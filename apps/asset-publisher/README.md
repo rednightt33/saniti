@@ -18,7 +18,11 @@ in the form of the stock files. Every key this job names is made in one place, w
   migration 006). An asset outside the rule, or with a calendar other than `24/7 UTC`, is left out and named in
   `state.json` `left_out` and the log.
 - **Logos** come from the sources of the asset's class in order (CoinMarketCap, then TradingView for crypto);
-  `logo_first.json` names the assets that try another source first, each with the user's decision.
+  `logo_first.json` names the assets that try another source first, each with the user's decision. The index
+  (`ref/logos.json.gz`) holds a row per published asset with a logo and names in `without` the ones asked for with none
+  found. A run asks only for what the index has no answer for (a new coin, the rest of the list after a trial of a few
+  assets), and for every logo once the index is older than 7 days; a run for a few assets keeps the others' rows
+  (ERRORS M1131).
 
 | Variable | Meaning |
 | --- | --- |

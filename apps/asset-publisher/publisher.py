@@ -14,7 +14,8 @@ Modes (ASSET_PUBLISH_MODE, or the first argument):
             changed (its manifest), and an asset that left (its files go). Does nothing while a loader runs or when
             nothing changed.
   backfill  every file of every asset from the database (the first load, a change of FORMAT or of the parts).
-  logos     every asset's logo; `daily` also refreshes them when the index is older than LOGO_MAX_AGE_DAYS.
+  logos     every asset's logo. `daily` and `backfill` also ask for the logo of an asset the index has no answer for (a new
+            coin, the rest of the list after a trial), and for every logo when the index is older than LOGO_MAX_AGE_DAYS.
   verify    every published file against the database, candle by candle; exit 1 with the differences.
   cleanup   deletes objects under assets/v1/ that no manifest and no index names (what a stopped run left).
   neighbours  lists the whole bucket, read-only, and logs per top folder its objects, bytes, newest change and a digest
@@ -541,17 +542,28 @@ class Publisher:
         return out
 
     # ---- logos -------------------------------------------------------------------------------------------------------
-    def logos_stale(self):
+    def logos_to_fetch(self, listed, chosen):
+        """The assets whose logo this run asks for. Every chosen one when the index is absent or older than
+        LOGO_MAX_AGE_DAYS; else the chosen ones the index has no answer for, neither a logo nor a note that none was
+        found: a coin listed since, or the rest of the list after a trial of a few assets (2026-12-25: a trial of 3 coins
+        wrote the index, and the first whole publication, finding one, asked for no logo of the other 483)."""
         index = self.store.get_json(ref_key('logos'))
-        return not index or not index.get('generated_at') or \
-            self.clock() - dt.datetime.fromisoformat(index['generated_at']) > dt.timedelta(days=LOGO_MAX_AGE_DAYS)
+        if not index or not index.get('generated_at') or \
+                self.clock() - dt.datetime.fromisoformat(index['generated_at']) > dt.timedelta(days=LOGO_MAX_AGE_DAYS):
+            return dict(chosen)
+        answered = set(index.get('ticker', [])) | set(index.get('without', []))
+        return {c: a for c, a in chosen.items() if c in listed and c not in answered}
 
-    def publish_logos(self, assets):
-        """Every asset's logo from its class's sources in order (logo_first.json names the source to try first for an
-        asset whose first source gives an image that cannot be recognised). An image is uploaded when its bytes changed;
-        an asset whose sources all fail keeps the logo it had."""
+    def publish_logos(self, assets, listed=None):
+        """The logos of `assets` from their class's sources in order (logo_first.json names the source to try first for
+        an asset whose first source gives an image that cannot be recognised). An image is uploaded when its bytes
+        changed; an asset whose sources all fail keeps the logo it had. The index is the list of `listed`, every
+        published asset: one not asked for in this run keeps its row, so a run for a few assets never shrinks it, and
+        one that left the list leaves the index. `without` names the listed assets asked for with no logo found."""
+        listed = assets if listed is None else listed
         old = self.store.get_json(ref_key('logos')) or {}
         known = {t: row for t, *row in zip(*(old.get(c, []) for c in ('ticker', 'file', 'sha256', 'source', 'fetched_at')))}
+        none_before = set(old.get('without', []))
         first = json.loads((HERE / 'logo_first.json').read_text())['first']
 
         def one(a):
@@ -569,27 +581,37 @@ class Publisher:
 
         with ThreadPoolExecutor(8) as ex:
             found = list(ex.map(one, assets.values()))
-        now, rows, uploaded, kept = self.clock().isoformat(), [], 0, []
-        for a, hit in zip(assets.values(), found):
-            code = a['code']
-            if not hit:
+        now, rows, uploaded, kept, without = self.clock().isoformat(), [], 0, [], []
+        hits = dict(zip(assets, found))
+        for code in listed:
+            if code not in hits:                                # not asked for in this run: what the index says stays
+                if code in known:
+                    rows.append((code, *known[code]))
+                elif code in none_before:
+                    without.append(code)
+                continue
+            if not hits[code]:
                 if code in known:
                     rows.append((code, *known[code]))
                     kept.append(code)
+                else:
+                    without.append(code)
                 continue
-            body, ext, source = hit
+            body, ext, source = hits[code]
             sha, name = hashlib.sha256(body).hexdigest(), f'{folder(code)}.{ext}'
             if known.get(code, [None, None])[:2] != [name, sha]:
                 self.uploads.put(f'logo/{name}', body, 'image/png' if ext == 'png' else 'image/svg+xml')
                 uploaded += 1
             rows.append((code, name, sha, source, now))
         names = ['ticker', 'file', 'sha256', 'source', 'fetched_at']
-        body, _ = encode({'schema_version': SCHEMA_VERSION, 'columns': names, **columnar(rows, names), 'generated_at': now})
+        # generated_at is when every listed asset was last asked for: a run for a few keeps the date of the whole one
+        whole = set(listed) <= set(hits) or not old.get('generated_at')
+        body, _ = encode({'schema_version': SCHEMA_VERSION, 'columns': names, **columnar(rows, names), 'without': without,
+                          'generated_at': now if whole else old['generated_at']})
         self.uploads.wait()                                     # the images before the index that names them
         self.store.put(ref_key('logos'), body, 'application/gzip')
         self.ref_written['logos'] = body
-        log('logos', assets=len(assets), with_logo=len(rows), uploaded=uploaded, kept_after_failure=kept[:40],
-            without=[a['code'] for a, hit in zip(assets.values(), found) if not hit and a['code'] not in known][:40])
+        log('logos', asked=len(assets), listed=len(listed), with_logo=len(rows), uploaded=uploaded, kept_after_failure=kept[:40], without=without[:40])
 
     # ---- a run -------------------------------------------------------------------------------------------------------
     def published(self):
@@ -623,7 +645,7 @@ class Publisher:
             log('left_out', assets=len(left), why=left)
         chosen = {c: a for c, a in assets.items() if not only or c in only}
         if mode == 'logos':
-            self.publish_logos(chosen)
+            self.publish_logos(chosen, assets)
             refs = self.index_refs(state.get('refs') or {})
             if state:
                 self.store.put('state.json', json.dumps({**state, 'refs': refs}, separators=(',', ':')).encode(), 'application/json')
@@ -645,7 +667,9 @@ class Publisher:
             if reason:
                 todo.append((a, reason))
                 why[reason] = why.get(reason, 0) + 1
-        logos_due = mode == 'daily' and not only and self.logos_stale()
+        # a logo is asked for an asset that is published or about to be: one without candles would stay due every hour
+        will_be = before | {a['code'] for a, _ in todo}
+        logos_due = self.logos_to_fetch(assets, {c: a for c, a in chosen.items() if c in will_be})
         if not todo and not gone and not logos_due:
             if state and not only and head != state.get('seen_load'):
                 # log rows that change no published file (a derived week, a series that failed): they are seen, and
@@ -671,8 +695,9 @@ class Publisher:
             replaced |= named_keys(manifests.get(code)) | {manifest_key(code)}
             manifests.pop(code, None)
         listed = self.publish_assets_ref({c: a for c, a in assets.items() if c in manifests}, manifests)
-        if logos_due or (mode == 'backfill' and not self.store.get_raw(ref_key('logos'))):
-            self.publish_logos(chosen if only else assets)
+        logos_due = {c: a for c, a in logos_due.items() if c in manifests}     # a logo only of an asset that is published
+        if logos_due:
+            self.publish_logos(logos_due, {c: a for c, a in assets.items() if c in manifests})
         refs = self.index_refs(state.get('refs') or {})
         replaced |= {e['key'][len(PREFIX) + 1:] for n, e in (state.get('refs') or {}).items() if e.get('key') != (refs.get(n) or {}).get('key')}
         through = max((m.get('datasets', {}).get('price', {}).get('data_through') or '' for m in manifests.values()), default='') or None

@@ -174,7 +174,7 @@ class World:
 
     def run(self, mode='daily', only=None, older=None):
         self.store.puts.clear()
-        p = P.Publisher(self.db, self.store, n=4, clock=lambda: NOW, sleep=self.sleeps.append, get=self.logo, older=older)
+        p = P.Publisher(self.db, self.store, n=4, clock=lambda: getattr(self, 'now', NOW), sleep=self.sleeps.append, get=self.logo, older=older)
         return p.run(mode, only), p
 
     def manifest(self, code):
@@ -449,6 +449,50 @@ def test_logos(world):
     again = world.store.get_json('ref/logos.json.gz')
     assert [k for k in world.store.puts if k.startswith('logo/')] == ['logo/CRYPTO/1INCH.svg']        # its bytes changed
     assert again['ticker'] == index['ticker'] and again['sha256'][1:] == index['sha256'][1:] and again['source'][1] == 'coinmarketcap'
+
+
+@needs_db
+def test_the_logo_index_covers_the_list_whatever_the_order_of_the_runs(world):
+    """2026-12-25: a trial of 3 coins wrote the index, and the first whole publication, finding an index, asked for no
+    logo of the other 483. The index is judged by what it answers, not by being there."""
+    keys = {c: world.asset(n, c) for n, c in ((1, 'AAA'), (2, 'BBB'), (3, 'CCC'), (4, 'DDD'))}
+    for key, vkey in keys.values():
+        world.history(key, vkey, days=3)
+
+    def logo(url):
+        world.fetched.append(url)
+        if '/4.png' in url or 'XTVCDDD' in url:                 # DDD has no logo at any source
+            raise OSError('none')
+        return (b'<svg>' if url.endswith('.svg') else b'\x89PNG') + url.encode()
+    world.logo = logo
+    world.run('backfill', only={'CRYPTO:AAA'})                  # the trial
+    assert world.store.get_json('ref/logos.json.gz')['ticker'] == ['CRYPTO:AAA']
+    world.fetched.clear()
+    world.run('backfill')                                       # the first whole publication
+    index = world.store.get_json('ref/logos.json.gz')
+    assert index['ticker'] == ['CRYPTO:AAA', 'CRYPTO:BBB', 'CRYPTO:CCC'] and index['without'] == ['CRYPTO:DDD']
+    assert not [u for u in world.fetched if '/1.png' in u]      # AAA has its answer: not asked again
+    # the next runs ask for nothing: every listed asset has an answer, "none found" included
+    world.fetched.clear()
+    assert world.run()[0] == {'nothing_new': True} and world.fetched == []
+    # a run for a few assets keeps the rows of the others, and an asset that left the list leaves the index
+    world.run('logos', only={'CRYPTO:BBB'})
+    assert world.store.get_json('ref/logos.json.gz')['ticker'] == ['CRYPTO:AAA', 'CRYPTO:BBB', 'CRYPTO:CCC']
+    world.db.execute("UPDATE asset_catalog SET status = 'skipped', status_reason = 'test' WHERE asset_key = %s", (keys['CCC'][0],))
+    world.run('logos', only={'CRYPTO:BBB'})
+    after = world.store.get_json('ref/logos.json.gz')
+    assert after['ticker'] == ['CRYPTO:AAA', 'CRYPTO:BBB'] and after['without'] == ['CRYPTO:DDD'] and after['generated_at'] == index['generated_at']
+    # an asset listed later gets its logo in the next run, without waiting for the index to grow old
+    key, vkey = world.asset(5, 'EEE')
+    world.history(key, vkey, days=3)
+    world.fetched.clear()
+    world.run()
+    assert 'CRYPTO:EEE' in world.store.get_json('ref/logos.json.gz')['ticker'] and all('/5.png' in u or 'XTVCEEE' in u for u in world.fetched)
+    # older than LOGO_MAX_AGE_DAYS: every asset is asked again, the one without a logo too
+    world.now = NOW + dt.timedelta(days=P.LOGO_MAX_AGE_DAYS + 1)
+    world.fetched.clear()
+    world.run()
+    assert [u for u in world.fetched if '/4.png' in u] and [u for u in world.fetched if '/1.png' in u]
 
 
 @needs_db
