@@ -17484,7 +17484,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD645 | (answered 2026-12-25: "Setuju semua usulan", proposal 1: go for the deploy of T1 as listed) (bucket answered 2026-12-24: first "Oke, buat bucket sendiri", then "Maaf, jadinya kita pakai bucket yang sama aja deh dengan saham. Dengan yang existing digunakan.": the stock files' bucket, under `assets/v1/`; the deploy itself still waits for the user's confirmation) (asked 2026-12-24 with context) EXEC-CRYPTO-PAGES T1 is built on the branch (asset-publisher, migration 006); nothing is deployed. Its deploy needs, each with the user's confirmation: the service and its bucket variables, an upload of the loader with `migrate,prepare` (migration 006 renames two active coins' ids to CRYPTO:CMC38590 and CRYPTO:CMC6953; the login), an upload of asset-price-cron, a trial with 3 coins, the full publication (about 35 to 40 million candles read from Postgres-Assets) and `verify`. Also: the same bucket under `assets/v1/` (the plan) or a bucket of its own (proposal: its own, so the job's key cannot write a stock file) | 2026-12-24 | T1's acceptance on the real database, then T2 | before T2 |
   | UD646 | (answered 2026-12-25: "Setuju semua usulan", proposal 5: yes, with T2) (asked 2026-12-24 with context) EXEC-CRYPTO-PAGES T1: a failed or late crypto publication sends no message (a new Telegram source needs a push of telegram-monitor to `main`). Proposal: add it with T2 | 2026-12-24 | nobody is told when the files stop | before the Terminal shows coins (T2) |
   | UD647 | (the user 2026-12-25: "ini harus di catat ya nanti, setelah ini beres, ini akan jadi standard guideline cara membuat suatu akses aktif dan accessible di main") EXEC-CRYPTO-PAGES: once crypto runs in the Terminal and the Screener on the beta, the road it took is written as the standard guide for making an asset class active and usable on `main`, and named in AGENTS.md. "akses" is read as "aset"; told to the user | 2026-12-25 | the guide | when S2 passes on the beta |
-  | UD648 | (asked 2026-12-25 with context and six pictures) EXEC-CRYPTO-PAGES T2: the picture of a coin in the Terminal (the search's market choice, the coin's page without Flow, broker and Events, the quote currency beside the code, 30M, the legend without Net and Cumulative, the volume in coins, hours in UTC, the price axis as wide as its price). Approve as drawn, or name what changes | 2026-12-25 | building T2 | before T2 is built |
+  | UD648 | (asked 2026-12-25 with six pictures; the user answered the same day with changes, "yang saya kotakin hitam perlu dirubah karena it's a very ugly. Coba kasih mockup yang rapih dalam 1 HTML" and the rules for crypto; asked again 2026-12-25 with the one-file mock-up) EXEC-CRYPTO-PAGES T2, what is still the user's to say: the search's market choice, variant A (pills) or B (tabs); BTC's own page without Relative performance; the Alert button muted or hidden on a coin; bonds showing the Flow indicators muted instead of not listing them | 2026-12-25 | building T2 | before T2 is built |
   | UD649 | (asked 2026-12-25 with context; AGENTS.md Findings and fixes, rule 8) the re-check of the crypto area the user approved in general on 2026-12-25 ("Setuju semua usulan", proposal 6: 3 agents after step 2 is installed): 10 fixes waiting and 4 features to check (RECHECK.md, "Pintu aset (crypto)"). The user picks the model and the thinking level | 2026-12-25 | the re-check | once T1's verification has ended |
   | UD580 | (answered 2026-12-15: "Setuju UD269 sampai 272"; built, B1-B3, ON in stockbit-updater since 2026-12-24) Same study: the IHSG and 76-entity INDEX steps re-stage 18 months of raw rows every day (IHSG 253 of 309 s; entities about 22 of 41 min on 2026-12-13). Asked: may a small internal table keep the collapsed INDEX rows with their frequency coverage (about 460 rows a date) so the warm-up comes from stored rows; and must a retroactive change of a member list force a full re-stage | 2026-12-15 in the report | the INDEX part (about 18 of the 58 minutes, estimated) | before the INDEX part is built |
   | UD581 | (answered 2026-12-15: "Setuju UD269 sampai 272"; built, B1-B3, ON in stockbit-updater since 2026-12-24) Same study: each INDEX entity is checked over its whole window after it is written, and entities run one after another. Asked: may an incremental run check only the dates it wrote, and may entities run over 2-3 connections | 2026-12-15 in the report | the INDEX part | before the INDEX part is built |
@@ -29246,6 +29246,44 @@ atasnya: `verification/asset_door/t2_mockup/` (skrip dan daftar gambarnya; gamba
 6. **Jam UTC** (UD640): catatan di kanan atas menulis "… 23:00 UTC"; label jam di sumbu waktu memakai UTC.
 7. **Sumbu harga selebar harganya:** ditemukan saat membuat gambar: lebar sumbu kiri sekarang 112 px (41 px toolbar gambar + ruang untuk harga saham), jadi
    harga 0,00000470 tertutup toolbar di digit depannya. Baris kerja T2: lebar sumbu diturunkan dari teks harga terpanjang.
+
+### Gambar contoh T2, putaran 2 (2026-12-25; satu file HTML, dikirim ke user, menunggu jawaban, UD648)
+
+**Kata user 2026-12-25 atas gambar putaran 1** (dengan gambar pencarian, pilihan pasar dikotaki hitam): "yang saya kotakin hitam perlu dirubah karena
+it's a very ugly. Coba kasih mockup yang rapih dalam 1 HTML. Kemudian kalau kamu lihat di edge, by default itu di sebelah kanan ada broker activity. Dan
+di bawahnya itu ada flow timeline. Ini dan di sebelah kiri ada statistik. Kalau kamu lihat. Yang perlu dibedakan adalah saham kita leave as is.
+Kemudian untuk kripto saja, kita cukup punya statistik. Yang mana relative performance-nya itu dibandingkan dengan BTC USDT. Untuk membuat page-nya,
+kamu harus lihat bagaimana terminal saat ini di load. Dan sesuaikan caranya. Perhatikan page performance, smoothness, dan lain-lain. Noun swap juga
+diperhatikan. Kemudian ada juga indikator FL, flow, yang sebenarnya kalau current selected asset adalah crypto, ataupun di luar saham Indonesia, maka
+it should be muted warnanya dan tidak bisa diklik. Nanti dikasih juga di mockup untuk saya proof dan review. Gunakan UI UX design system dan pastikan
+temanya sesuai dengan Edge." ("Noun swap" dibaca "known slop", `docs/known-slop/`; disampaikan ke user.)
+
+**Yang diputuskan user di pesan itu (aturan untuk T2):**
+- Saham: tidak berubah (Statistics kiri, Flow Timeline bawah, Broker activity kanan).
+- Crypto: hanya Statistics; Relative performance terhadap BTCUSDT (sejalan dengan D7: pembanding dibaca dari `ref/assets`).
+- Indikator Flow pada aset tanpa data broker (crypto, dan aset di luar saham Indonesia): tampil, redup, tidak bisa diklik. Ini mengganti aturan
+  ERRORS M332 ("tidak ditawarkan") untuk aset seperti itu; obligasi ikut (ditanyakan untuk diteguhkan).
+- Halaman dibangun dengan cara Terminal sekarang dimuat (`PAGE_LOAD_ARCHITECTURE.md`), dengan anggaran `PAGE_PERFORMANCE.md`, geser dan zoom halus,
+  dan daftar KNOWN SLOP dijalankan sebelum dikirim.
+- Tampilan memakai sistem desain EDGE; di dalam Terminal memakai komponen dan token Terminal sendiri.
+
+**Yang dibuat:** `verification/asset_door/t2_mockup/` (`build_scenes.mjs`, `assemble.mjs`, `qa.mjs`, README): satu file HTML dengan bingkai sistem desain
+EDGE dan tiga bagian, masing-masing halaman Terminal yang sebenarnya dibekukan (ERRORS M1067: gambar contoh tidak digambar ulang dengan tangan).
+1. **Pencarian:** balok abu-abu berkolom sama lebar dibuang. Varian A: pil dalam bentuk tombol "Group by sector" dialog itu (28 px, garis tepi sama,
+   hitam saat terpilih). Varian B: tab teks bergaris bawah. Dibuka dari halaman koin, Crypto terpilih; dari halaman saham, All. Daftar menampilkan
+   delapan baris utuh. Bisa diklik dan diketik.
+2. **Halaman koin:** hanya Statistics; Relative performance "Benchmark · BTCUSDT" (angka dihitung halaman dari candle PEPE dan BTC); untuk BTC sendiri
+   bagian itu tidak tampil. Tombol Alert diredupkan (alert untuk koin belum termasuk rencana).
+3. **Menu indikator:** 49 indikator Flow dan sembilan keluarganya redup dan tidak bisa diklik, dengan keterangan "IDX stocks only".
+
+**Diperiksa dengan pengukuran (bukan dengan mata):** `qa.mjs`, 243 pengukuran di lebar 1440, 1280, 1152, 390 dan 360, semua lulus (Inter termuat di
+halaman dan di tiap bagian, tidak ada permintaan gagal, tidak ada gulir samping, label utuh, baris daftar utuh, tinggi dan garis pilihan pasar terhadap
+tombol di sebelahnya, isi halaman koin, baris redup). Probe KNOWN SLOP pada bingkai dan bagian pencarian: tidak ada baris gagal. Pada bagian halaman
+koin probe menyebut teks rentang di kepala Statistics terpotong: itu cacat lama halaman (ERRORS M979, terbuka; T2 pemicunya, diperbaiki di T2). Dua
+cacat pada file saya sendiri ditemukan pengukuran dan diperbaiki sebelum dikirim: font halaman menunjuk file server (Inter kini dibawa di dalam file),
+dan sisa baris tergambar di atas tepi daftar ketika bagian diperkecil dengan `transform` (diganti `zoom`).
+
+**Menunggu user (UD648):** Varian A atau B; BTC tanpa Relative performance; tombol Alert redup atau disembunyikan; obligasi ikut "redup".
 
 ### Risiko dan biaya
 
