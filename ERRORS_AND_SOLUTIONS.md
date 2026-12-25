@@ -22380,6 +22380,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
   setting; a gesture that saves runs on the stand-in server. Status: closed.
 
+### M1124 — Four line pointers of SCREENER_ONBOARDING.md stale after the M1122 fix: the Backtest look-ahead gate red on `e4ccb0a42` (found 2026-12-25 by CI; the document fixed on the branch, no application code)
+
+- **Symptom:** the run's screener-worker job failed `onboarding_pointers.test.ts` (one test; the other five jobs green). Nothing on the beta is affected.
+- **Root cause (VERIFIED, the job's log):** `79978a4ab` added three lines to `apps/edge-bff/app/screener.py`; the document cites four places below them.
+  The author ran edge-bff's tests of the change and not this one, which lives with the screener-worker's.
+- **General class:** KS-30, a document that cites line numbers of a file changed elsewhere (M1085 the same). Every file the document cites can cause it.
+- **Solution:** the four pointers moved by three lines; the test passes.
+- **Status:** fixed on the branch; reaches `main` with the next push there. Tested by CI's own test.
+- **Lesson:** after a change of a file a guide cites, run `apps/screener-worker/tests/onboarding_pointers.test.ts` too (`grep -l "<file name>:" *.md` finds the guides).
+
 ### M1122 — A deploy of the beta wakes the sleeping workers: the old edge-bff closes connections it kept to them (found 2026-12-25 from the user's question; the screener-worker's part fixed in `79978a4ab`, on the beta since `e4ccb0a42` (2026-12-25); tested by its author only)
 
 - **Symptom:** the user, 2026-12-25: "saya lihat dari kemarin screener worker ini nggak tidur". It does sleep, but on

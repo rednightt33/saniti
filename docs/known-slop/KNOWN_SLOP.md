@@ -1161,6 +1161,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1120 | A setting's write without an answer never sent again (found by the CI, 2026-12-25) | KS-12 |
 | M1121 | A CI job that grew to its time limit and was ended unfinished (2026-12-25) | KS-29 |
 | M1122 | A deploy of the beta wakes the sleeping workers: kept connections closed at shutdown (found from the user's question) | KS-39 |
+| M1124 | Four line pointers of a guide stale after a file grew by three lines (found by the CI, 2026-12-25) | KS-30 |
 
 ### Checker findings with no ERRORS entry
 
