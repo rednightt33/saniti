@@ -10000,7 +10000,7 @@ in its staleness check.
 - **After gallery SM1 (the engine's own boxes, 14 of 24 accepted; EXEC CP222):** a box right under a spike is refused (`entry_bars`), the answers entered the limits; in galleries left out of the derivation 59 of 109 accepted boxes pass and 12 of 59 unsure or refused.
 - **After galleries SM2 (19 of 24 accepted) and SE7 (22 of 24), EXEC CP224:** the size of a box is its height times its length, with a least length and two touches a line; the same box for 94 of the 150 accepted (the engine on the beta 39) and 25 of the 66 others (10); 70 of 150 in galleries left out.
 - **Not covered:** a channel still unbroken is not listed; a lower timeframe's V may still show; the mark `lowerTimeframe` is right for 72 of 94.
-- **Status:** on the session branch, waits for gallery SM3 (EXEC CP224) and the user's word on a deploy.
+- **Status:** on the session branch, gallery SM3 accepted 22 of 24; waits for the full checks and the user's word on a deploy (EXEC CP225) and the user's word on a deploy.
 
 ### M1307 — Chart patterns: a wedge's line may run far over the price for most of its length (found 2026-12-23 by the user, gallery I2; fixed in `cdd88e4` and `0f0b288` on the beta since 2026-12-25 (`de61b005`))
 

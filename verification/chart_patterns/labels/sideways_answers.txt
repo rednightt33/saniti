@@ -35,3 +35,6 @@ p15: not sure
 SE7 f01=F f02=F f03=F f04=F f05=F f06=F f07=F f08=R f09=R f10=Y f11=F f12=Y f13=F f14=F f15=F f16=F f17=F f18=Y f19=F f20=F f21=F f22=Y f23=F f24=Y
 "yang di screenshot lampir sebenarnya sudah alright. Kebanyakan time frame yang kamu kasih itu lower time frame, yang main time frame sebenarnya bedanya kalau saya boleh notice adalah jarak horizontal atas dan horizontal bawah. Kalau semakin tinggi atau gapnya semakin tinggi, then it's likely a main time frame sideways."
 "Tapi tetap ada panjang minimal. Dan sesuai dengan aturan yang tadi kamu research, ataupun berdasarkan sampel-sampel kita sebelumnya."
+
+# Gallery SM3 (CP224, the engine's own boxes, sent 2026-12-25), answered by the user 2026-12-25, as pasted
+SM3 q01=Y q02=F q03=Y q04=Y q05=F q06=Y q07=Y q08=Y q09=Y q10=Y q11=Y q12=Y q13=L q14=Y q15=F q16=Y q17=Y q18=F q19=Y q20=F q21=M q22=Y q23=Y q24=Y
