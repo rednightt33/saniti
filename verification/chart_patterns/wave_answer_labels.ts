@@ -31,8 +31,12 @@ const OPEN = { loose: [opened(FLAG_V0_LOOSE, 0), opened(FLAG_V0_LOOSE, 1)], stri
 /* the same with the pole reader off: how the pictures were drawn */
 const DRAWN = { loose: [opened(FLAG_V0_LOOSE, 0, 0), opened(FLAG_V0_LOOSE, 1, 0)], strict: [opened(FLAG_V0, 0, 0), opened(FLAG_V0, 1, 0)] };
 const endOf = (p: Pattern) => p.anchors.find(a => a.role === 'pole_end')!.index;
-/* the pattern the engine reads now on the top of the one that was drawn: the same type, top and kind of box (continued or not); of several, the one confirmed on the same bar */
-const now = (list: Pattern[], p0: Pattern) => { const c = list.filter(q => q.type === p0.type && !q.id.includes(':ltf') && endOf(q) === endOf(p0) && q.fingerprint.box_continued === p0.fingerprint.box_continued); return c.find(q => q.times.confirmed === p0.times.confirmed) ?? c[0] ?? null };
+/* the pattern the engine reads now on the top of the one that was drawn: the same type, top and kind of box (continued
+   or not) AND confirmed on the same bar (both unconfirmed counts as the same): the box the user saw. A top whose box the
+   engine now ends elsewhere is another structure, not the picture judged: it is listed as not found, never read on its
+   first candidate (re-check rc1 B2-2, ERRORS M1331: C4 c21 and C8 c05 stood in the labels as boxes of 20 and 17 bars
+   where the user saw 62 and 129) */
+const now = (list: Pattern[], p0: Pattern) => { const c = list.filter(q => q.type === p0.type && !q.id.includes(':ltf') && endOf(q) === endOf(p0) && q.fingerprint.box_continued === p0.fingerprint.box_continued); return c.find(q => q.times.confirmed === p0.times.confirmed) ?? null };
 /* the galleries drawn from Strict (their keys may not say) */
 const STRICT_TAGS = new Set<string>();
 const datasetOf = new Map<string, string>();

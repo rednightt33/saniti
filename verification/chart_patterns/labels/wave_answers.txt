@@ -15,7 +15,13 @@ C4 c01=N c02=Y c03=Y c04=R c05=Y c06=Y c07=Y c08=Y c09=Y c10=N c11=N c12=N c13=R
 C6 c01=Y c02=Y c03=Y c04=Y c05=Y c06=Z c07=Z c08=Y c09=Y c10=Z c11=Y c12=Y c13=K c14=R c15=Y c16=Y c17=Y c18=Z c19=Y c20=Z c21=Z c22=Z c23=R c24=Y
 # C6 (CP121, by the box's touches): Z "Zigzag kurang jelas". With the answers: "zig zag nya bukan hana 1 sided, tapi side
 # atas bawah sepertinya?" (the touches of both lines, not only the more touched one)
-C8 c01=N c02=Y c03=Y c04=Y c05=Y c06=Y c07=Y c08=Y c09=D c10=D c11=Y c12=D c13=Y c14=Y c15=D c16=D c17=Y c18=Y c19=Y c20=Y c21=Y c22=D c23=D c24=D
+C8 c01=N c02=Y c03=Y c04=Y c05=Y c06=Y c07=Y c08=Y c09=Y c10=Y c11=Y c12=Y c13=Y c14=Y c15=Y c16=Y c17=Y c18=R c19=Y c20=Y c21=Y c22=Y c23=Y c24=R
+# C8 answered AGAIN by the user on 2026-12-25 (CP204 (2)), the page sent again unchanged, asked to judge the continuation
+# box alone and to leave the double or triple drawn in it aside (that rule is not in force): as pasted above, with
+# "c18: tiang terlalu pendek" and "c24: tiang terlalu pendek". This line replaces the first reading below.
+# The first answers (2026-12-20, CP125), kept for the record and read by nothing:
+#   C8 c01=N c02=Y c03=Y c04=Y c05=Y c06=Y c07=Y c08=Y c09=R c10=R c11=Y c12=R c13=Y c14=Y c15=R c16=R c17=Y c18=Y c19=Y c20=Y c21=Y c22=R c23=R c24=R
+#   and the agent's re-reading of the eight R as D, a refusal of the box (re-check rc1 B2-1, ERRORS M1331: not asked):
 # C8 (CP125, the box's double or triple drawn) as pasted: c09 c10 c12 c15 c16 c22 c23 c24 = R, each with the note "double
 # top salah, tidak ada pattern double top disini" (c09, c10, c12) or "double top/ bottom atau tripple top/bottom salah,
 # tidak ada disini" (c15, c16, c22, c23, c24); recorded as D (no double or triple in the box: by the user's rule of CP124

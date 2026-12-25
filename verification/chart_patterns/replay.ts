@@ -74,9 +74,13 @@ if(import.meta.url === `file://${process.argv[1]}`){
     }
   }
   const name = `candidates-${manifest.snapshot_id}-${config.profile}-${want}.json`;
-  fs.writeFileSync(path.join(OUT, name), JSON.stringify({ snapshot_id: manifest.snapshot_id, profile: config.profile, test_from: testFrom, set: want, patterns: rows }));
+  /* the candidates of a large intraday set in the Loose profile are more than one string holds: the counts and the
+     probe below do not read the file, so they go on without it and say so (ERRORS M1324) */
+  let written = true;
+  try { fs.writeFileSync(path.join(OUT, name), JSON.stringify({ snapshot_id: manifest.snapshot_id, profile: config.profile, test_from: testFrom, set: want, patterns: rows })) }
+  catch(e) { if(!(e instanceof RangeError)) throw e; written = false; console.error(`replay: ${name} not written (${rows.length} candidates are more than one string holds); the counts follow`) }
   console.log(JSON.stringify({ snapshot: manifest.snapshot_id, profile: config.profile, set: want, stocks: manifest.tickers.length, health,
-    patterns: rows.length, hidden_duplicates: hidden, without_target: noTarget, ms: Date.now() - t0, file: `out/${name}` }));
+    patterns: rows.length, hidden_duplicates: hidden, without_target: noTarget, ms: Date.now() - t0, file: written ? `out/${name}` : null }));
   for(const k of Object.keys(count).sort()) console.log(String(count[k]).padStart(6), k);
 
   if(probe > 0){

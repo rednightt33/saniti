@@ -65,21 +65,21 @@ export const WEDGE_LIMITS = {
   strict: { minHeightAtr: 2.552, minBars: 12, maxBars: 199, minOpenWidth: 0.113, minConverge: 0.181, maxOneSide: 0.633, containTol: 0.127, minLastLeg: 0.4, minAnchorSpan: 0.25, maxDrift: 2.0, minLegBars: 4, minLastLegBars: 4, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 1.169, maxEmptyRun: 0.743, emptyOver: 0.3, lineTol: 0.031, tidyMax: 1.88 },
   loose: { minHeightAtr: 2.535, minBars: 12, maxBars: 200, minOpenWidth: 0.1, minConverge: 0.163, maxOneSide: 0.65, containTol: 0.15, minLastLeg: 0.3, minAnchorSpan: 0.25, maxDrift: 2.0, minLegBars: 4, minLastLegBars: 4, maxLastLowAbove: 0.2, maxWaitBars: 60, maxWaitShare: 1.169, maxEmptyRun: 0.769, emptyOver: 0.3, lineTol: 0.031, tidyMax: 1.88 },
 } as const;
-/* The limits of continuation type A, the same way, from verification/chart_patterns/labels/wave.json (CP113, gallery C2; CP188: every picture read on the pole the box reading's own reader gives, WAVE_POLE_CUT below, and gallery T3's accepted pictures added). Answers read: B 1, D 8, K 9, N 16, O 3, Y 115, Z 7; Y kept by Loose: 111.
-   minBoxBars (the box's span X (bars)): Strict 21, Loose 21; Y 114, kept 111; refusals 28, refused here 10.
-   minBoxPole (the box against the pole (its bars over the pole's)): Strict 0.368, Loose 0.363; Y 111, kept 111; refusals 21, refused here 3.
-   maxBoxSlope (the slope of the box's closes (poles)): Strict 0.39, Loose 0.396; Y 111, kept 111; refusals 21, refused here 3.
-   maxBoxDepth (the box's low under its top (poles)): Strict 1.062, Loose 1.062; Y 111, kept 111; refusals 18, refused here 0.
-   maxPriorMove (the move against the pole before it (poles)): Strict 3.0, Loose 3.0; Y 111, kept 111; refusals 18, refused here 0.
-   minPoleAtr (the pole (ATR)): Strict 4.0, Loose 4.0; Y 111, kept 111; refusals 18, refused here 0.
-   maxPoleBars (the pole (bars)): Strict 250, Loose 250; Y 111, kept 111; refusals 18, refused here 0.
-   minTouchTop (the touches of the box's breakout line): Strict 1, Loose 1; Y 111, kept 111; refusals 20, refused here 2.
-   minTouchBottom (the touches of the box's far line): Strict 0, Loose 0; Y 111, kept 111; refusals 18, refused here 0.
-   minBoxShape (the box as a double (2) or triple (3) top or bottom): Strict 0, Loose 0; Y 111, kept 111; refusals 18, refused here 0.
-   minShapeHeightAtr (the height of that double or triple (ATR)): Strict 0.0, Loose 0.0; Y 111, kept 111; refusals 18, refused here 0. */
+/* The limits of continuation type A, the same way, from verification/chart_patterns/labels/wave.json (CP113, gallery C2; CP188: every picture read on the pole the box reading's own reader gives, WAVE_POLE_CUT below, and gallery T3's accepted pictures added). Answers read: B 1, K 9, N 16, O 3, Y 119, Z 7; Y kept by Loose: 119.
+   minBoxBars (the box's span X (bars)): Strict 18, Loose 17; Y 119, kept 119; refusals 21, refused here 5.
+   minBoxPole (the box against the pole (its bars over the pole's)): Strict 0.368, Loose 0.363; Y 119, kept 119; refusals 19, refused here 3.
+   maxBoxSlope (the slope of the box's closes (poles)): Strict 0.39, Loose 0.396; Y 119, kept 119; refusals 20, refused here 4.
+   maxBoxDepth (the box's low under its top (poles)): Strict 1.062, Loose 1.062; Y 119, kept 119; refusals 16, refused here 0.
+   maxPriorMove (the move against the pole before it (poles)): Strict 3.0, Loose 3.0; Y 119, kept 119; refusals 16, refused here 0.
+   minPoleAtr (the pole (ATR)): Strict 4.0, Loose 4.0; Y 119, kept 119; refusals 16, refused here 0.
+   maxPoleBars (the pole (bars)): Strict 250, Loose 250; Y 119, kept 119; refusals 16, refused here 0.
+   minTouchTop (the touches of the box's breakout line): Strict 1, Loose 1; Y 119, kept 119; refusals 18, refused here 2.
+   minTouchBottom (the touches of the box's far line): Strict 0, Loose 0; Y 119, kept 119; refusals 16, refused here 0.
+   minBoxShape (the box as a double (2) or triple (3) top or bottom): Strict 0, Loose 0; Y 119, kept 119; refusals 16, refused here 0.
+   minShapeHeightAtr (the height of that double or triple (ATR)): Strict 0.0, Loose 0.0; Y 119, kept 119; refusals 16, refused here 0. */
 export const WAVE_BOX_LIMITS = {
-  strict: { minBoxBars: 21, minBoxPole: 0.368, maxBoxSlope: 0.39, maxBoxDepth: 1.062, maxPriorMove: 3.0, minPoleAtr: 4.0, maxPoleBars: 250, minTouchTop: 1, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0.0 },
-  loose: { minBoxBars: 21, minBoxPole: 0.363, maxBoxSlope: 0.396, maxBoxDepth: 1.062, maxPriorMove: 3.0, minPoleAtr: 4.0, maxPoleBars: 250, minTouchTop: 1, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0.0 },
+  strict: { minBoxBars: 18, minBoxPole: 0.368, maxBoxSlope: 0.39, maxBoxDepth: 1.062, maxPriorMove: 3.0, minPoleAtr: 4.0, maxPoleBars: 250, minTouchTop: 1, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0.0 },
+  loose: { minBoxBars: 17, minBoxPole: 0.363, maxBoxSlope: 0.396, maxBoxDepth: 1.062, maxPriorMove: 3.0, minPoleAtr: 4.0, maxPoleBars: 250, minTouchTop: 1, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0.0 },
 } as const;
 /* The limits of the continuation's main reading as a pullback to buy, the same way, from verification/chart_patterns/labels/pullback.json (CP177, galleries P1 to P4; the pictures of the readers engine, flag). Answers read: N 1, P 25, R 12, Y 48; Y kept by Loose: 45.
    minReach (the blade main's reading needs to show a correction, from the pole's end to the price now: the pause's bars over the pole's bars and the last close's depth under the pole's end over the pole's height, as one distance (CP179 "A: lama dan dalam", CP182 "A: sembunyikan dulu")): Strict 0.472, Loose 0.47; Y 48, kept 45; refusals 26, refused here 19. */
