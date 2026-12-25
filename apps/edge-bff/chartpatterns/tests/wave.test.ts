@@ -269,9 +269,9 @@ test('a reading that ended never hides a living reading of the same top (core ra
   const B = fromCloses(path(100, [[114, 7], [109, 4], [132, 9], [100.0, 12], [104, 5], [101, 4], [105, 5]]));
   const at = (t: number) => scanPatterns(head(B, t + 1), { ...FLAG_V0, families: ['wave'] }).patterns.filter(p => p.type === 'continuation_up' && p.anchors.some(a => a.role === 'pole_end' && a.index === 49));
   const before = at(60), after = at(70);
-  /* while both live, the group shows one of them (which one is the family's order, unchanged) */
+  /* while both live, the one from the farther start is shown, as at a breakout (CP204 (5), the user 2026-12-25: A) */
   assert.deepEqual(before.map(p => p.stage).sort(), ['forming', 'forming'], show(scanPatterns(head(B, 61), { ...FLAG_V0, families: ['wave'] })));
-  assert.equal(before.filter(p => !p.duplicateOf).length, 1);
+  assert.deepEqual(before.filter(p => !p.duplicateOf).map(p => p.id.endsWith(':near')), [false]);
   /* once the nearer one is undone, the living one is the pattern shown and the ended one names it */
   const near = after.find(p => p.id.endsWith(':near'))!, far = after.find(p => p.id.endsWith(':ltf'))!;
   assert.equal(near.stage, 'failed'); assert.equal(far.stage, 'awaiting');

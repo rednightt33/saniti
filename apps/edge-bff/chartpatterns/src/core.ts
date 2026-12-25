@@ -292,7 +292,10 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
      "keluarga pola juga"): it would hide the living one behind a pattern that is over. Among the unconfirmed, the
      living come first; a confirmed one keeps its place as before */
   const over = (c: Cand) => c.confirmedAt === null && c.outcomeAt !== null ? 1 : 0;
-  const rank = (x: Listed) => [x.c.confirmedAt ?? Infinity, over(x.c), x.c.confirmedAt === null ? 0 : x.c.data.band ?? 0, x.c.confirmedAt === null ? 0 : x.c.data.near ?? 0, ...detOf.get(x.c.family)!.order(x.c)];
+  /* the pole's start is chosen by the same rule before the breakout as at it (EXEC-CHART-PATTERNS CP204 (5), the user
+     2026-12-25, "awal tiang pakai A": the farther start). Before, the one seen first was shown while the pattern waited,
+     the nearer start as a rule, and the pole and its target changed on the breakout bar itself */
+  const rank = (x: Listed) => [x.c.confirmedAt ?? Infinity, over(x.c), x.c.data.band ?? 0, x.c.data.near ?? 0, ...detOf.get(x.c.family)!.order(x.c)];
   const before = (a: Listed, b: Listed) => { const x = rank(a), y = rank(b); for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return x[i] - y[i]; const i = tail(a.p.id), j = tail(b.p.id); return i !== j ? (i < j ? -1 : 1) : a.p.id < b.p.id ? -1 : 1 };
   const firstOf = (g: Listed[]): Listed => {
     const det = detOf.get(g[0].c.family)!, first = g.slice().sort(before)[0];
