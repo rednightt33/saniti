@@ -39,15 +39,40 @@ export interface FlowRows {
   has: Uint8Array;          // 1 when the candle has at least one broker row
 }
 export interface InsiderRow { t: number; value: number }  // candle, signed value (BUY +, SELL -)
+/** EXEC-TRADE-FLOW-IND: a stock's trade flow per candle (the published dataset `trade_flow`: the Regular board's trades of
+    the whole day split by the side whose order came last, the aggressive buys and the aggressive sells), each measure
+    added over the candle's sessions: Rupiah (bv, sv), lots (bl, sl) and trades (bf, sf; NaN where the source has no
+    count). has[t] = 1 on a candle with a published row; a candle without one is never read as 0. */
+export interface TradeFlow { has: Uint8Array; bv: Float64Array; sv: Float64Array; bl: Float64Array; sl: Float64Array; bf: Float64Array; sf: Float64Array }
+/** TradeFlow from plain day rows (tests, and callers with row objects). `candleOf` maps a date to its candle (or -1);
+    the rows of one candle are added. */
+export function tradeFlow(rows: { d: string; bv: number; sv: number; bl: number; sl: number; bf?: number | null; sf?: number | null }[], N: number, candleOf: (d: string) => number): TradeFlow {
+  const T: TradeFlow = { has:new Uint8Array(N), bv:new Float64Array(N), sv:new Float64Array(N), bl:new Float64Array(N), sl:new Float64Array(N), bf:new Float64Array(N), sf:new Float64Array(N) };
+  for (const r of rows) {
+    const t = candleOf(r.d); if (t < 0 || t >= N) continue;
+    T.has[t] = 1; T.bv[t] += r.bv || 0; T.sv[t] += r.sv || 0; T.bl[t] += r.bl || 0; T.sl[t] += r.sl || 0;
+    T.bf[t] += r.bf == null ? NaN : r.bf; T.sf[t] += r.sf == null ? NaN : r.sf;
+  }
+  return T;
+}
 export interface FlowContext {
   rows: FlowRows;
   dates: string[];          // the candles' first session dates
   close: Series;
+  /** the close of the candle before the first one, for a caller whose candles are a window cut from a longer history (the
+      Screener); absent: the first candle is the first there is. A value that reads the close before a candle asks
+      closeBefore (below), never close[t - 1]: at a window's first candle that is a missing close, told as "no change"
+      (ERRORS M1404) */
+  before?: Num;
   volume: Series;
   insider: InsiderRow[];
   classification: Record<string, string>;  // broker code -> Institutional-heavy | Retail-heavy | Mixed | Niche
   index?: boolean;          // EXEC-IHSG-FLOW: the rows are an index's market aggregate (FL28 reads them, not the volume)
+  trade?: TradeFlow | null; // EXEC-TRADE-FLOW-IND: the stock's trade flow on the candles (absent or null: not loaded, or none published)
 }
+
+/** the close of the candle before t: the caller's own when t is the first candle of its window */
+export const closeBefore = (c: Pick<FlowContext, 'close' | 'before'>, t: number): Num => t > 0 ? c.close[t - 1] ?? null : c.before ?? null;
 
 const BOARD_INDEX: Record<string, number> = { Regular:0, Nego:1, Cash:2, Tunai:2 };
 const INVESTOR_INDEX: Record<string, number> = { Foreign:0, Domestic:1 };
@@ -520,7 +545,7 @@ export function autoInventoryBrokers(ctx: FlowContext, p: FlowParams): string[] 
       P.traded(R.bv[i]);
       if (okI.has(R.inv[i])) P.row(R.b[i], R.inv[i], R.bv[i], R.sv[i], R.bl[i], R.sl[i]);
     }
-    P.end(closeReturn(ctx.close[k], k > 0 ? ctx.close[k - 1] : null));
+    P.end(closeReturn(ctx.close[k], closeBefore(ctx, k)));
   }
   return P.pick().codes;
 }
@@ -1120,8 +1145,11 @@ export function refRead(x: Series, c: RefChoice): RefRead {
     return { line:upper, lower, above, below, out };
   }
   const line = c.kind === 'avg' ? meanOfLast(x, c.n) : percentileOfLast(x, c.n, c.q);
-  const side = (f: (v: number, l: number) => boolean): Series => x.map((v, t) => v === null || line[t] === null ? null : f(v, line[t] as number) ? 1 : 0);
-  return { line, lower:null, above:side((v, l) => v > l), below:side((v, l) => v < l), out:null };
+  /* ERRORS M1413 (A3-F3): the band's tolerance (pastBand) here too: a running mean keeps the rounding of values that left
+     its window, so a value equal to its line read above or below it (GOTO, a flat 0 against an average of -1.9e-16) */
+  const side = (f: (v: number, l: number, eps: number) => boolean): Series => x.map((v, t) => {
+    const l = line[t]; return v === null || l === null ? null : f(v, l, 1e-9 * Math.max(1, Math.abs(l))) ? 1 : 0 });
+  return { line, lower:null, above:side((v, l, eps) => v > l + eps), below:side((v, l, eps) => v < l - eps), out:null };
 }
 
 /** the outputs a reference line is drawn for: the indicator's own series, not its helper lines */
@@ -1134,8 +1162,10 @@ export const isRefParam = (q: { key: string; when?: Record<string, unknown> }): 
 export const REF_TESTS = ['above', 'below', 'out'] as const;
 export type RefTest = typeof REF_TESTS[number];
 /* derived from the registry, never a list of ids: every indicator with the parameter `ref`, each of its own series */
+/* EXEC-TRADE-FLOW-IND: an entry may name them itself (`ref_outputs`: its own series among several lines, e.g. the fast
+   line but not the slow one, a value but not the state that colours it) */
 const REF_KEYS: Record<string, string[]> = Object.fromEntries((REG as any).indicators.filter((r: any) => r.params.some((q: any) => q.key === 'ref'))
-  .map((r: any) => [r.id, r.outputs.filter((k: string) => !REF_SKIP.has(k))]));
+  .map((r: any) => [r.id, Array.isArray(r.ref_outputs) ? r.outputs.filter((k: string) => r.ref_outputs.includes(k)) : r.outputs.filter((k: string) => !REF_SKIP.has(k))]));
 /** the series of indicator `id` a reference line is drawn for (none without the parameter `ref`) */
 export const refKeysOf = (id: string): readonly string[] => REF_KEYS[id] || [];
 

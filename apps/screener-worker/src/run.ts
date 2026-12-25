@@ -38,7 +38,7 @@ import { DAILY, isIntradayTf, tfMinutes } from '../../edge-bff/backtest/src/core
 import { conditionTf, runScreen } from '../../edge-bff/screener/src/core/screen.ts';
 import type { ScreenEnv, ScreenFrame } from '../../edge-bff/screener/src/core/screen.ts';
 import { applyUniverse } from '../../edge-bff/screener/src/core/universe.ts';
-import { FLOW_BY_ID, FLOW_PRESENCE } from '../../edge-bff/screener/src/core/flowmetrics.ts'; import { isRefParam } from '../../edge-bff/terminal/src/calc/flow.ts';
+import { FLOW_BY_ID, FLOW_PRESENCE, TRADE_PRESENCE } from '../../edge-bff/screener/src/core/flowmetrics.ts'; import { isRefParam } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { argsRead, operandReach, resolveSignal } from '../../edge-bff/screener/src/core/transforms.ts';
 import { definitionHash, validateDefinition } from '../../edge-bff/screener/src/core/validate.ts';
 import type { ValidateContext } from '../../edge-bff/screener/src/core/validate.ts';
@@ -447,6 +447,8 @@ export const COST_ALPHA = 0.2;          // weight of a new measurement in plan.t
 /** The cost key of the broker-data series (flowmetrics.ts FLOW_PRESENCE: the candles of a ticker with broker data, read
     once per ticker before its first flow series). */
 export const PRESENCE_KEY = `flow:${String((FLOW_PRESENCE.ref as { metric: string }).metric)}`;
+/** The same of the trade flow's series (TRADE_PRESENCE): one row a session, observed on its own. */
+export const TRADE_PRESENCE_KEY = `flow:${String((TRADE_PRESENCE.ref as { metric: string }).metric)}`;
 /** The cost key of a ticker's window context (flowmetrics.ts contextOf: its rows into FlowRows, once per view, timed
     apart by the thread's meter, snapshot.ts ThreadSnapshot.contexts). */
 export const CONTEXT_KEY = 'flow:context';
@@ -514,6 +516,7 @@ export function costUnits(ref: unknown, sessions = BROKER_DAY_SESSIONS, reach?: 
     // its grid of brokers x (N + 2) cells. The broker-data series reads the rows' dates once.
     case 'flow': {
       const id = String(ref.metric), e = FLOW_BY_ID[id];
+      if (`flow:${id}` === TRADE_PRESENCE_KEY) return [{ key: TRADE_PRESENCE_KEY, costClass: 'O(N)', length: 1 }];
       if (`flow:${id}` === PRESENCE_KEY) return [{ key: PRESENCE_KEY, costClass: 'O(N)', length: 1, flow: { rows: 1, brokers: 0 } }];
       const p = obj(ref.params) ? ref.params : {};
       const choices = (e?.params ?? []).filter(q => q.condition && (q.kind === 'select' || q.kind === 'bool') && !isRefParam(q)).map(q => `${q.key}=${String(p[q.key] ?? q.default)}`);   // EXEC-FL-SD-REF: not the Reference line's choice (a test over the computed series, not a computation)

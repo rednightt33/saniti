@@ -27,6 +27,7 @@ import { INDICATORS, capOf, catalogIndicators } from '../../edge-bff/screener/sr
 import { availabilityMap } from '../../edge-bff/screener/src/core/validate.ts';
 import { catalogParams, indicatorDepth, refDepths, resolveFlowParams } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import type { FlowBindContext } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import type { FlowRegistryEntry } from '../../edge-bff/screener/src/core/registry.ts';
 import type { Limits } from './config.ts';
 import type { IndexEntry, SnapshotDesc } from './snapshot.ts';
 import { BROKER_DAY_SESSIONS } from './broker.ts';
@@ -44,7 +45,7 @@ const isFundamental = (x: MetricDefinition) => /fundamental/i.test(x.group);
 /** A catalog entry as the page reads it (contract.ts CatalogMetric plus the additive fields screener-metrics.json
     carries for the page: label, short, synonyms, default_test, ref, and a candlestick pattern's side, P6; the fixture
     tests/fixture/api.ts has the same shape); the internal fields (requires, decision, evidence, unavailable_reason) stay in the worker. */
-function catalogMetric(x: MetricDefinition, a: { availability: Availability; reason: string | null }, sessions: number): CatalogMetric {
+function catalogMetric(x: MetricDefinition, a: { availability: Availability; reason: string | null }, held: (f: FlowRegistryEntry) => number): CatalogMetric {
   const extra: Record<string, unknown> = {};
   // ERRORS M520 (3f): `access` too, the core's mark of the Screener's point-in-time Flow versions (catalog.ts
   // flowAdminOnly): edge-bff leaves them out of the catalog of a session without the right flow_point_in_time
@@ -53,11 +54,11 @@ function catalogMetric(x: MetricDefinition, a: { availability: Availability; rea
   // P5a: a flow indicator's Terminal setup (contract.ts CatalogFlow): the registry's parameters, each output's kind, and
   // the sessions it reads at its defaults against the loaded window (a built-in baseline shown capped to the window)
   if (x.flow) {
-    const f = x.flow, defaults = catalogParams(f, sessions);   // EXEC-FL-SD-REF: the Reference line's numbers at their own choice's
+    const f = x.flow, sessions = held(f), defaults = catalogParams(f, sessions);   // EXEC-FL-SD-REF: the Reference line's numbers at their own choice's
     // each output's key, kind and the Terminal's words for it (label, where the registry has one; EXEC-ALPHA-GROUP) (the
     // basis probe's reads stay in the worker: condition.ts marks the cells from them)
     extra.flow = { family: f.family, place: f.place, tip: f.tip, unit: f.unit, ...(f.collections?.length ? { collections: f.collections } : {}), outputs: f.outputs.map(({ key, kind, label, ref }) => ({ key, kind, ...(label ? { label } : {}), ...(ref ? { ref } : {}) })), default_output: f.default_output,
-      params: f.params.map(p => p.key in defaults ? { ...p, default: defaults[p.key] } : p), adv_floor: f.adv_floor, needs_classification: f.needs_classification,
+      params: f.params.map(p => p.key in defaults ? { ...p, default: defaults[p.key] } : p), adv_floor: f.adv_floor, needs_classification: f.needs_classification, ...(f.needs ? { needs: f.needs } : {}),
       version: f.version, depth: f.requires ? null : depthAt(f, defaults), sessions, ...refDepthAt(f, sessions) };
   }
   return { id: x.id, group: x.group, kind: x.kind, params: x.params, tests: x.tests, unit: x.unit, formula: x.formula, interpretation: x.interpretation,
@@ -147,9 +148,11 @@ function refDepthAt(f: NonNullable<MetricDefinition['flow']>, sessions: number):
 export function catalogDoc(c: CatalogInput): Doc {
   const metrics: CatalogMetric[] = [], fundamentals: CatalogMetric[] = [];
   const sessions = c.desc.data?.broker_window?.sessions || BROKER_DAY_SESSIONS;
+  // each entry's sessions are its own dataset's (ERRORS M1403)
+  const held = (f: FlowRegistryEntry) => f.needs === 'trade_flow' && c.desc.trade?.dates.length ? c.desc.trade.dates.length : sessions;
   for (const x of c.metrics.metrics) {
     const a = c.availability.get(x.id) ?? { availability: 'REQUIRES_DATA' as Availability, reason: 'Not evaluated.' };
-    (isFundamental(x) ? fundamentals : metrics).push(catalogMetric(x, a, sessions));
+    (isFundamental(x) ? fundamentals : metrics).push(catalogMetric(x, a, held));
   }
   const body: CatalogResponse = {
     versions: { ...c.desc.versions }, data: { ...c.desc.data, refresh: c.refresh, ...(c.desc.brokerList?.length ? { brokers: c.desc.brokerList } : {}) },

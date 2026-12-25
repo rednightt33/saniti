@@ -1,0 +1,97 @@
+{
+ "about": "The user's own screenshots of falling and rising wedges (EXEC-CHART-PATTERNS CP96, CP108): each answered Y must be found, as the wedge type the user named, in both profiles; one answered N is a picture the user sent back as wrong and must be refused (`of`: the gallery picture it is); one answered O is another reading of a Y case's bars that hides it and must be refused. Points by bar key of the dataset (the engine's id: its points before the last low); the bars stay out of Git.",
+ "cases": [
+  {
+   "case": "AALI 1H Sep 2026",
+   "dataset": "aali_1h",
+   "ticker": "AALI",
+   "said": "cek dengan mesin terakhir ini, bisa detect pattern wedge rising?",
+   "id": "rising_wedge:2026-09-03T09:00:2026-09-04T10:00:2026-09-14T14:00",
+   "answer": "Y"
+  },
+  {
+   "case": "AALI 1H Sep 2026, read as a wedge of four days",
+   "dataset": "aali_1h",
+   "ticker": "AALI",
+   "said": "not the user's words: their screenshot draws the wedge of 4 to 21 Sep; this small one inside it broke out an hour earlier and hid theirs in Loose (CP140)",
+   "id": "rising_wedge:2026-09-15T09:00:2026-09-15T15:00:2026-09-16T15:00",
+   "answer": "O"
+  },
+  {
+   "case": "BBRI 1H May-Jun 2024",
+   "dataset": "bbri_1h",
+   "ticker": "BBRI",
+   "said": "dengan mesin terbaru apakah terdetect falling wedge? BBRI 1H",
+   "id": "falling_wedge:2024-05-08T11:00:2024-05-20T09:00:2024-05-30T09:00:2024-06-11T10:00",
+   "answer": "Y"
+  },
+  {
+   "case": "BBRI 1H Feb 2026",
+   "dataset": "bbri_1h",
+   "ticker": "BBRI",
+   "said": "ini terdetect as rising wedge juga gak ya?",
+   "id": "rising_wedge:2026-02-05T10:00:2026-02-09T09:00:2026-02-19T15:00",
+   "answer": "Y"
+  },
+  {
+   "case": "ANTM 1D Oct 2024-Feb 2025",
+   "dataset": "antm_1d",
+   "ticker": "ANTM",
+   "said": "kita coba falling wedge dulu ANTM daily (a screenshot with the two lines the user drew)",
+   "id": "falling_wedge:2024-10-21:2024-11-15:2025-01-16",
+   "answer": "Y"
+  },
+  {
+   "case": "ANTM 1D Aug-Nov 2022",
+   "dataset": "antm_1d",
+   "ticker": "ANTM",
+   "said": "kita coba falling wedge dulu ANTM daily (a screenshot with the two lines the user drew)",
+   "id": "falling_wedge:2022-08-11:2022-08-29:2022-09-15",
+   "answer": "Y"
+  },
+  {
+   "case": "ANTM 1D Jul 2018-Jan 2019",
+   "dataset": "antm_1d",
+   "ticker": "ANTM",
+   "said": "kita coba falling wedge dulu ANTM daily (a screenshot with the two lines the user drew); 2026-12-23: ANTM 2018 tetap wedge; antm 2018 sebetulny wedge",
+   "id": "falling_wedge:2018-09-05:2018-09-28:2018-11-08",
+   "answer": "Y"
+  },
+  {
+   "case": "I1 i18, SIMP 1D Nov 2024-Feb 2025",
+   "of": "I1 i18",
+   "dataset": "idx_1d_300",
+   "ticker": "SIMP",
+   "said": "liat SS terlampir, ada garishitam yang sampa i bawh, kemudian titik biru sampai keluar spt it",
+   "id": "falling_wedge:2024-11-28:2024-12-10:2024-12-19:2024-12-30",
+   "answer": "N"
+  },
+  {
+   "case": "I2 i20, PNLF 1D",
+   "of": "I2 i20",
+   "dataset": "idx_1d_300",
+   "ticker": "PNLF",
+   "said": "ada gap besar X (a screenshot: the empty space between the upper line and the price)",
+   "id": "falling_wedge:2025-04-21:2025-07-07:2025-10-15:2025-10-30",
+   "answer": "N"
+  },
+  {
+   "case": "I2 i23, SSMS 1D",
+   "of": "I2 i23",
+   "dataset": "idx_1d_300",
+   "ticker": "SSMS",
+   "said": "ada gap besar X (a screenshot: the empty space between the upper line and the price)",
+   "id": "falling_wedge:2025-02-03:2025-03-12:2025-07-25:2025-08-20",
+   "answer": "N"
+  },
+  {
+   "case": "I3 i14, PWON 1D",
+   "of": "I3 i14",
+   "dataset": "idx_1d_300",
+   "ticker": "PWON",
+   "said": "ada space X besar spt SS (a screenshot: the empty space between the price and the lower line)",
+   "id": "falling_wedge:2024-07-30:2024-10-01:2025-03-07",
+   "answer": "N"
+  }
+ ]
+}

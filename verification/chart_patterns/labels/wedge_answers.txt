@@ -1,0 +1,67 @@
+# The user's answers to the wedge galleries (EXEC-CHART-PATTERNS CP192 to CP197 and CP98 to CP109; CP192 to CP197 were CP90 to CP95 until the merge of 2026-12-24), one line per gallery, as given in the
+# chat (EXEC.md quotes each). Y a wedge; R unsure (counts for neither side); every other letter refuses (N no pattern, T
+# triangle, S does not narrow / descending channel, G line off, E last point odd, W wick too long, O another pattern).
+# W5 ("Sudah oke semua") and G1 ("G1 sudah benar") were accepted whole. U1 had no answers; S2 was a naming gallery
+# (old against new drawing). Keys: verification/chart_patterns/out/wedge_gallery/key-<tag>.json (out of Git).
+W1 w01=Y w02=Y w03=R w04=Y w05=Y w06=R w07=Y w08=R w09=Y w10=Y w11=Y w12=R w13=R w14=R w15=Y w16=R w17=Y w18=Y w19=Y w20=Y w21=R w22=R w23=R w24=Y
+W2 w01=R w02=R w03=N w04=R w05=N w06=R w07=R w08=R w09=N w10=Y w11=Y w12=Y w13=R w14=R w15=N w16=R w17=Y w18=R w19=N w20=Y w21=N w22=Y w23=Y w24=Y w25=N w26=Y w27=N w28=R w29=Y w30=Y w31=R w32=Y w33=Y w34=R w35=Y
+W3 w01=Y w02=Y w03=R w04=Y w05=R w06=Y w07=Y w08=Y w09=Y w10=Y w11=Y w12=R w13=R w14=R w15=Y w16=Y w17=Y w18=Y w19=R w20=Y w21=Y w22=Y w23=R w24=R
+W4 w01=Y w02=Y w03=Y w04=Y w05=Y w06=Y w07=Y w08=Y w09=R w10=Y w11=Y w12=Y w13=Y w14=Y w15=Y w16=Y w17=R w18=Y w19=Y w20=Y w21=Y w22=Y w23=Y w24=Y
+W5 w01=Y w02=Y w03=Y w04=Y w05=Y w06=Y w07=Y w08=Y w09=Y w10=Y w11=Y w12=Y w13=Y w14=Y w15=Y w16=Y w17=Y w18=Y w19=Y w20=Y w21=Y w22=Y w23=Y w24=Y
+V1 w01=E w02=R w03=R w04=R w05=Y w06=Y w07=Y w08=Y w09=Y w10=Y w11=E w12=Y w13=Y w14=Y w15=Y w16=Y w17=Y w18=Y w19=Y w20=Y w21=Y w22=Y w23=Y w24=Y
+D1 w01=Y w02=Y w03=Y w04=E w05=Y w06=Y w07=Y w08=Y w09=Y w10=E w11=Y w12=Y w13=Y w14=E w15=Y w16=Y w17=Y w18=N w19=N w20=N w21=G w22=Y w23=Y w24=N
+G1 w01=Y w02=Y w03=Y w04=Y w05=Y w06=Y w07=Y w08=Y w09=Y w10=Y w11=Y w12=Y w13=Y w14=Y w15=Y w16=Y w17=Y w18=Y w19=Y w20=Y w21=Y w22=Y w23=Y w24=Y
+S1 w01=R w02=Y w03=Y w04=Y w05=Y w06=Y w07=Y w08=Y w09=Y w10=Y w11=Y w12=Y w13=Y w14=Y w15=Y w16=Y w17=Y w18=Y w19=Y w20=Y w21=R w22=Y w23=Y w24=Y
+K1 k01=Y k02=Y k03=Y k04=Y k05=Y k06=Y k07=Y k08=Y k09=Y k10=Y k11=R k12=Y k13=Y k14=Y k15=R k16=Y k17=Y k18=Y k19=Y k20=Y k21=Y k22=Y k23=Y k24=R
+# D1 w18: trendlinenya salah, therefore titik break jadi salah / w20: trendline salah / w24: bukan pola
+I1 i01=R i02=O i03=Y i04=Y i05=Y i06=Y i07=Y i08=Y i09=N i10=O i11=R i12=R i13=Y i14=O i15=R i16=O i17=Y i18=N i19=O i20=Y i21=Y i22=Y i23=O i24=O
+# I1 (CP131, wedges with breakouts from 2025 on, half weak and half strong breakouts): i02, i10, i14, i16, i19, i24 "lebih ke
+# channel", i23 "lebih ke channel atau double top". "tadi kayaknya wedge sudah rapih patternya, this time malah berantakan",
+# with a screenshot of i18: the lower line runs on down and the last point stands far outside the wedge. Its claim (strong
+# breakouts accepted more often) was read once and did not hold; from then on its answers set limits as any other (CP132).
+I2 i01=R i02=Y i03=Y i04=R i05=Y i06=Y i07=R i08=Y i09=Y i10=Y i11=Y i12=Y i13=Y i14=Y i15=Y i16=Y i17=O i18=Y i19=Y i20=G i21=R i22=Y i23=G i24=Y
+# I2 (CP133, the engine after CP132, at random, 150 stocks never shown): 17 of 24 accepted, one short of the 18 its claim
+# asked. As pasted i20 and i23 are R with the note "ada gap besar X"; a screenshot of i20 marks the empty space between the
+# upper line and the price, with "Bukan: garis tidak pas" pressed: both recorded G. i17 "mirip channel, tapi di catat saja
+# spek ini karna nanti kita juga akan bentuk channel pattern".
+I3 i01=Y i02=Y i03=Y i04=Y i05=Y i06=Y i07=Y i08=Y i09=Y i10=Y i11=Y i12=Y i13=Y i14=N i15=Y i16=Y i17=N i18=Y i19=Y i20=Y i21=Y i22=R i23=Y i24=Y
+# I3 (CP135, the engine after CP134, at random, no picture shown before): 21 of 24 accepted, its claim (18 or more) holds.
+# i14 "ada space X besar spt SS": a screenshot marks the empty space between the price and the lower line.
+I4 i01=G i02=Y i03=Y i04=Y i05=Y i06=Y i07=Y i08=Y i09=Y i10=Y i11=Y i12=Y i13=Y i14=Y i15=Y i16=Y i17=Y i18=Y i19=Y i20=Y i21=Y i22=Y i23=Y i24=Y
+# I4 (CP139, the engine after CP136, at random, no picture shown before): 23 of 24 accepted, its claim (18 or more) holds.
+# i01 "salah garis bagian atas, harusnya liat SS": the upper line stands on the tip of a one-bar wick; the user drew it over
+# the bodies. i18, accepted: "garisnya keluar2 liat kotak biru": candles stand above the upper line before its first high.
+I5 i01=Y i02=Y i03=Y i04=Y i05=Y i06=Y i07=Y i08=R i09=Y i10=Y i11=Y i12=Y i13=Y i14=Y i15=Y i16=Y i17=Y i18=Y i19=R i20=Y i21=Y i22=Y i23=Y i24=Y
+# I5 (CP141, the engine after CP140; 8 redrawn, 8 reported only since the new size, 8 as before, no wedge shown before):
+# 22 of 24 accepted, 2 unsure, none refused; no notes.
+I6 i01=Y i02=Y i03=Y i04=Y i05=Y i06=Y i07=Y i08=Y i09=Y i10=Y i11=Y i12=Y i13=Y i14=Y i15=Y i16=Y i17=Y i18=N i19=Y i20=Y i21=Y i22=Y i23=N i24=O
+# I6 (CP145, the engine after CP142 and CP144; 8 shown by another drawing since lineTol, 8 marked tidy, 8 with the longest
+# distance 3 times the shortest or more; the mark shown in the title): 21 of 24 accepted, 3 refused.
+# i24 "hampir seperti channel", with a screenshot marking the first high A and the first low B: "tinggi A dan B. Sepertinya
+# kalau dia terlalu tinggi, jatuhnya bukan channel lagi. Atau mungkin chance untuk ini pattern dianggap sebagai wedge bisa
+# semakin berkurang."
+# By part: 8 of 8 shown by another drawing accepted (the claim of lineTol holds); 7 of 8 tidy, 6 of 8 uneven. No limit moved.
+# The three refusals are 9.6 to 12.5 ATR tall with a nearly level floor: CP147, gallery I7.
+I7 i01=S i02=N i03=Y i04=N i05=Y i06=Y i07=Y i08=Y i09=Y i10=N i11=N i12=N i13=Y i14=Y i15=R i16=Y i17=O i18=N i19=Y i20=N i21=N i22=Y i23=N i24=Y
+# I7 (CP147, the engine as after I6; 12 at least 8 ATR tall with a nearly level floor, 6 as tall with a floor that slopes,
+# 6 lower with a level floor; nothing in a picture told its part). Notes: i01 "channel", i02 "terlalu tinggi",
+# i09 "sangat rising wedge", i10 "not sure", i15 "not sure", i17 "channel".
+# By part: tall with a level floor 8 of 12 refused (every one over 10.35 ATR, none under); tall with a floor that slopes
+# 2 of 6 refused, both called a channel, 1 unsure; lower with a level floor 1 of 6 refused. The first half of the claim
+# holds (3 or more of 12), the second does not (3 of the 12 others refused, 1 at most claimed). Derived: levelFloor and
+# maxLevelHeight (CP147). Six tall wedges on a level floor accepted in earlier galleries stand against it: gallery I8.
+I8 i01=Y i02=N i03=Y i04=Y i05=Y i06=Y i07=R i08=Y i09=Y i10=Y i11=R i12=Y i13=R i14=Y i15=Y i16=Y i17=R i18=R i19=Y i20=R i21=Y i22=Y i23=Y i24=Y
+# I8 (CP148, the engine after M1310): 24 pictures answered in earlier galleries, drawn again (the key's `again` names each);
+# the new answer stands for the old one. No notes. 17 accepted, 1 refused, 6 unsure. Earlier answer to today's: accepted
+# to accepted 15, unsure to accepted 2, accepted to unsure 3 (i13, i18, i20), unsure to refused 1 (i02), refused to unsure 1
+# (i17), unsure to unsure 2. No picture accepted before is refused today: of the five tall wedges on a level floor that
+# stood against I7's refusals, three are accepted again (i01, i08, i19) and two are unsure (i13, i20).
+I9 i01=R i02=Y i03=R i04=Y i05=Y i06=Y i07=R i08=Y i09=R i10=R i11=Y i12=Y i13=R i14=Y i15=Y i16=R i17=Y i18=Y i19=Y i20=Y i21=Y i22=Y i23=Y i24=R
+# I9 (CP151, drawn with the height limit of a level floor off): 24 new pictures, 16 accepted, 8 unsure, none refused; no
+# notes. By part: a long first swing on a level floor 3 accepted and 4 unsure (of the 5 over 8.7 ATR: 2 and 3); a shorter
+# first swing on a level floor 6 and 3; a long first swing on a floor that slopes 7 and 1. The claim's first half does not
+# hold (at least 3 of those 5 refused: none); the first swing is not built. Of I9's 14 wedges at least 8 ATR tall on a
+# level floor none is refused, where I7 had 8 of 12 from the same pool: gallery I10 shows those refusals again (CP152).
+# 2026-12-23, the user: "kembalikan saja mesin ke checkpoint yang tadi saya remark deh" (EXEC CP153). The engine, its limits
+# and the labels script stand as at the checkpoint (the engine that drew I6): the answers of I6 to I9 above are kept as
+# they were given and set no limit (the script reads the claims up to I5; a picture answered again keeps both answers here).

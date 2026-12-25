@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=2675d0828ebbcfd40fcae141449235d99c1a7e448781dd8dd95623f4a6b49152 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=12be260800293f3377093d60626e6579ed7f306fc501587a9c783c5b13e396a9 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -45,6 +45,7 @@ var EdgeWorkspace = (() => {
     accountPage: () => accountPage,
     alertChart: () => alertChart,
     askOpening: () => askOpening,
+    askReads: () => askReads,
     changeOf: () => changeOf,
     copyOpening: () => copyOpening,
     copyPairs: () => copyPairs,
@@ -55,6 +56,7 @@ var EdgeWorkspace = (() => {
     fitQuotes: () => fitQuotes,
     instrumentsOf: () => instrumentsOf,
     keptAsk: () => keptAsk,
+    keptHere: () => keptHere,
     keptToken: () => keptToken,
     mount: () => mount,
     openEarly: () => openEarly,
@@ -66,6 +68,7 @@ var EdgeWorkspace = (() => {
     tabTicker: () => tabTicker,
     takeOpening: () => takeOpening,
     validQuote: () => validQuote,
+    withAhead: () => withAhead,
     withOpen: () => withOpen
   });
 
@@ -436,16 +439,40 @@ var EdgeWorkspace = (() => {
       return "";
     }
   }
+  function pageKey(src) {
+    const path = src.replace(/^(?:[a-z][a-z0-9+.-]*:)?\/\/[^/?#]*/i, "").split(/[?#]/)[0];
+    return path.startsWith("/") ? "@" + path : "";
+  }
+  var AHEAD = "ahead";
+  var withAhead = (src) => `${src}${src.includes("?") ? "&" : "?"}${AHEAD}=1`;
+  function keptReads(raw, src) {
+    const key = pageKey(src);
+    return key ? keptOf(raw).find((a) => a[0] === key)?.[2] ?? [] : [];
+  }
+  function keptHere(src, w = typeof window === "undefined" ? null : window) {
+    try {
+      return keptReads(w.localStorage.getItem(OPENING_KEY), src);
+    } catch {
+      return [];
+    }
+  }
   var held = /* @__PURE__ */ new Map();
+  var sendHeld = (what, url, init, f, now) => {
+    const ctl = new AbortController();
+    held.get(what)?.end();
+    held.set(what, { at: now(), end: () => ctl.abort(), answer: f(url, { credentials: "same-origin", signal: ctl.signal, ...init }).then((r) => r.ok ? r : null, () => null) });
+  };
   function askOpening(ask, csrf, f = (...a) => fetch(...a), now = () => Date.now()) {
     dropOpening();
-    const send = (what, url, init) => {
-      const ctl = new AbortController();
-      held.set(what, { at: now(), end: () => ctl.abort(), answer: f(url, { credentials: "same-origin", signal: ctl.signal, ...init }).then((r) => r.ok ? r : null, () => null) });
-    };
-    send(ask.body, OPENING_URL, { method: "POST", body: ask.body, headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf } });
-    for (const url of readsOf(ask.reads)) send(url, url, {});
+    sendHeld(ask.body, OPENING_URL, { method: "POST", body: ask.body, headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf } }, f, now);
+    for (const url of readsOf(ask.reads)) sendHeld(url, url, {}, f, now);
     setTimeout(() => dropOpening(now() - HOLD_MS), HOLD_MS + 100);
+  }
+  function askReads(reads, f = (...a) => fetch(...a), now = () => Date.now()) {
+    const urls = readsOf(reads);
+    for (const url of urls) sendHeld(url, url, {}, f, now);
+    if (urls.length) setTimeout(() => dropOpening(now() - HOLD_MS), HOLD_MS + 100);
+    return urls.length > 0;
   }
   function takeOpening(what, signal, now = () => Date.now()) {
     const h = held.get(what);
@@ -995,8 +1022,9 @@ var EdgeWorkspace = (() => {
         const src = srcOf(cur), started = early && early.tab === cur.id && early.src === src ? early.frame : null;
         if (started) early = null;
         const f = started ?? doc.createElement("iframe");
+        const kept = !started && cur.page !== link.tickerPage ? keptHere(src) : [];
         f.className = "terminal-frame ws-frame";
-        if (!started) f.src = src;
+        if (!started) f.src = kept.length ? withAhead(src) : src;
         f.title = link.frameTitle(cur.page);
         f.dataset.tab = cur.id;
         if (cur.from) f.dataset.from = cur.from;
@@ -1020,6 +1048,8 @@ var EdgeWorkspace = (() => {
         };
         f.addEventListener("load", loaded);
         if (!started) stage.appendChild(f);
+        whenDrawn(f, () => ringOff(f, id));
+        if (kept.length) setTimeout(() => askReads(kept), 0);
         widths?.observe(f);
         frames.set(cur.id, f);
         frameUrl.set(cur.id, src);
@@ -1058,13 +1088,53 @@ var EdgeWorkspace = (() => {
         loadBox.innerHTML = `<span class="ws-load-in"><span class="ws-spin" aria-hidden="true"></span>${esc(text)}</span>`;
       }
     }
-    function painted(f, id) {
-      const w = f.contentWindow, done = () => {
-        if (frames.get(id) === f) {
-          starting.delete(id);
-          drawLoad();
+    function whenDrawn(f, fn) {
+      const until = Date.now() + 1e4;
+      const look = () => {
+        if (!f.isConnected || Date.now() > until) return;
+        try {
+          const d = f.contentDocument, w = f.contentWindow;
+          if (!d || !w) return;
+          if (pageLoaded(f)) {
+            const nav = w.performance.getEntriesByType("navigation")[0];
+            if (d.readyState === "complete" || (nav?.domContentLoadedEventStart ?? 0) > 0) {
+              fn();
+              return;
+            }
+            const script = () => d.readyState !== "loading" || !!d.querySelector("body > script[src]");
+            let own = script(), over = false;
+            const go = () => {
+              if (over) return;
+              over = true;
+              drew.disconnect();
+              fn();
+            };
+            const drew = new w.MutationObserver(() => {
+              if (own) go();
+              else own = script();
+            });
+            drew.observe(d, { childList: true, subtree: true });
+            d.addEventListener("readystatechange", () => {
+              if (!own) {
+                drew.takeRecords();
+                own = true;
+              }
+            }, { once: true });
+            w.addEventListener("DOMContentLoaded", go, { once: true });
+            return;
+          }
+        } catch {
+          return;
         }
+        requestAnimationFrame(look);
       };
+      requestAnimationFrame(look);
+    }
+    function ringOff(f, id) {
+      if (frames.get(id) === f && starting.delete(id)) drawLoad();
+    }
+    function painted(f, id) {
+      const w = f.contentWindow, done = () => ringOff(f, id);
       try {
         w.requestAnimationFrame(() => w.requestAnimationFrame(done));
       } catch {

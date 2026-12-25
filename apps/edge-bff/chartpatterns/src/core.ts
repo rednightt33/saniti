@@ -57,7 +57,9 @@ export interface Cand {
 export interface Env { n: number; config: PatternConfig; atr: (number | null)[]; key: (i: number) => string | null;
   /** Bollinger %B per bar (the band pole finder of pole.ts reads it; a value at x uses bars up to x) */
   pctb?: ArrayLike<number | null> }
-export type Draft = Pick<Cand, 'id' | 'type' | 'pts' | 'runRole' | 'lead' | 'data' | 'staticChecks'> & { anchorsKey: string };
+/** a draft may bring its running last low (x4, p4) when its shape began before its last point: wave.ts's continued box
+    (CP117), whose low may stand before the failed breakout it is proposed on */
+export type Draft = Pick<Cand, 'id' | 'type' | 'pts' | 'runRole' | 'lead' | 'data' | 'staticChecks'> & { anchorsKey: string; x4?: number; p4?: number };
 export interface Detector {
   family: string;
   /** nothing of a candidate is announced before its breakout (a family whose candidates overlap by the hundred while
@@ -81,13 +83,29 @@ export interface Detector {
       pattern's pole (its target is then the line + config.poleTargetK x M, CP69 B; else targetK x M) */
   measure(c: Cand, u: number): { M: number; I: number; pole?: boolean };
   /** the lines to draw, in view prices, as far as bar `end` */
-  lines(c: Cand, end: number): { role: Line['role']; a: [number, number]; b: [number, number] }[];
+  /** `level`: the breakout level the pattern reports at this bar (levels.breakout, in view prices), for a family whose
+      line before the breakout is not a fixed anchor (the continuation's box top; ERRORS M1328) */
+  lines(c: Cand, end: number, level?: number): { role: Line['role']; a: [number, number]; b: [number, number] }[];
   fingerprint(env: Env, c: Cand, v: View, f: Feats, ref: number): Record<string, number | null>;
-  /** marks of a confirmed pattern, read at its breakout bar (a level of quality the page can filter on; never a gate) */
-  marks?(env: Env, c: Cand, v: View, f: Feats, ref: number): { textbook?: boolean; lowerTimeframe?: boolean; volumeDriesUp?: boolean };
+  /** marks of a pattern (a level of quality the page can filter on; never a gate), read at bar `ref`: its breakout bar, or
+      before the breakout the newest bar (the bar it ended at). Before the breakout only `lowerTimeframe` is taken
+      (materialize) */
+  marks?(env: Env, c: Cand, v: View, f: Feats, ref: number): { textbook?: boolean; lowerTimeframe?: boolean; volumeDriesUp?: boolean; tidy?: boolean };
+  /** at bar u the candidate's breakout is not judged: another reading of the family holds the structure at that bar and
+      its own line is not passed (the continuation's short reading while the box reading shows the pause; ERRORS M1329).
+      The bar is then read as any other bar of the candidate; read from bars up to u only */
+  holds?(env: Env, c: Cand, v: View, u: number): boolean;
   /** one signal per group: the patterns of a group are duplicates of its first (group key, then the order after
       "breakout confirmed first": smaller sorts first) */
   group(c: Cand): string; order(c: Cand): number[];
+  /** of the readings of one structure with the group's first name and breakout bar, the one whose drawing fits the price
+      best is shown (CP140): figures to sort by, smallest first, read from bars up to the breakout only. The type, the bar
+      and so every event and signal are those of the group's first; without it the first is shown */
+  fit?(env: Env, c: Cand, v: View): number[];
+  /** the points that make a reading the pattern it is: of two shown readings of one type and direction with the same
+      key, one is shown (ERRORS M1311: a double or triple was reported twice, with another bar as its neckline point).
+      Without it only the group decides */
+  same?(c: Cand, env: Env): string;
 }
 /** the multiple of the height a target lies beyond the breakout line: poleTargetK where the height is a pole (CP69 B: "yang
     sifatnya pole, targetnya kita potong 80%"), targetK otherwise */
@@ -160,7 +178,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
     /* no level at or below zero leaves the engine: a sloping breakout line (a neckline, later a triangle's or a wedge's
        side) that has run out of the price range ends the candidate */
     if(!isPrice) return end(c, u, c.reported ? 'expired' : 'dead', 'breakout line left the price range', isLive);
-    if(v.cl[u] > line + buffer){
+    if(v.cl[u] > line + buffer && !(isLive && c.x4 >= 0 && det.holds?.(env, c, v, u))){
       if(!isLive) return end(c, u, 'dead', 'breakout before the structure was known', false);
       if(c.x4 < 0) return end(c, u, 'dead', 'breakout without a last low', true);
       const g = det.gates(env, c, v, u);
@@ -240,7 +258,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
         const seen = byAnchors.get(k) ?? (twin && twin.data.P === draft.data.P ? twin : undefined);
         /* the scales that found it up to its breakout (or its end): a later one changes nothing known before */
         if(seen) { if(seen.confirmedAt === null && !TERMINAL.has(seen.state) && !seen.scales.includes(scale)) seen.scales.push(scale); continue }
-        const c: Cand = { ...draft, id: draft.id + sfx.replaceAll('|', ':'), family: det.family, d: v.d, scale, scales: [scale], x4: -1, p4: NaN, lineAt: -1, state: 'pending', reported: false,
+        const c: Cand = { ...draft, id: draft.id + sfx.replaceAll('|', ':'), family: det.family, d: v.d, scale, scales: [scale], x4: draft.x4 ?? -1, p4: draft.p4 ?? NaN, lineAt: -1, state: 'pending', reported: false,
           firstSeen: -1, structureComplete: null, confirmedAt: null, outcomeAt: null, B: NaN, T: NaN, I: NaN, M: NaN,
           checks: draft.staticChecks, passedAtConfirm: false, deadReason: null };
         delete (c as unknown as { anchorsKey?: string }).anchorsKey;
@@ -268,12 +286,38 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
      order; the others of the group name it */
   /* the last tie-break reads the id after its type name: a change of a NAME never changes which structure is first */
   const tail = (id: string) => id.slice(id.indexOf(':') + 1);
-  const groups = new Map<string, { c: Cand; p: Pattern }[]>();
+  type Listed = { c: Cand; p: Pattern };
+  /* a reading that ended without a breakout (failed, expired: its pole undone, its pause too long, its shape lost)
+     never stands before one of the same structure that is still alive (ERRORS M1301, M1325; the user 2026-12-25:
+     "keluarga pola juga"): it would hide the living one behind a pattern that is over. Among the unconfirmed, the
+     living come first; a confirmed one keeps its place as before */
+  const over = (c: Cand) => c.confirmedAt === null && c.outcomeAt !== null ? 1 : 0;
+  /* the pole's start is chosen by the same rule before the breakout as at it (EXEC-CHART-PATTERNS CP204 (5), the user
+     2026-12-25, "awal tiang pakai A": the farther start). Before, the one seen first was shown while the pattern waited,
+     the nearer start as a rule, and the pole and its target changed on the breakout bar itself */
+  const rank = (x: Listed) => [x.c.confirmedAt ?? Infinity, over(x.c), x.c.data.band ?? 0, x.c.data.near ?? 0, ...detOf.get(x.c.family)!.order(x.c)];
+  const before = (a: Listed, b: Listed) => { const x = rank(a), y = rank(b); for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return x[i] - y[i]; const i = tail(a.p.id), j = tail(b.p.id); return i !== j ? (i < j ? -1 : 1) : a.p.id < b.p.id ? -1 : 1 };
+  const firstOf = (g: Listed[]): Listed => {
+    const det = detOf.get(g[0].c.family)!, first = g.slice().sort(before)[0];
+    if(!det.fit || first.c.confirmedAt === null) return first;
+    const same = g.filter(x => x.p.type === first.p.type && x.c.confirmedAt === first.c.confirmedAt), figures = new Map(same.map(x => [x, det.fit!(env, x.c, viewOf(x.c))]));
+    return same.reduce((best, x) => { const a = figures.get(x)!, b = figures.get(best)!; for(let i = 0; i < a.length; i++) if(a[i] !== b[i]) return a[i] < b[i] ? x : best; return best }, first);
+  };
+  const groups = new Map<string, Listed[]>();
   for(const x of listed){ const k = `${x.c.family}|${x.c.d}|${detOf.get(x.c.family)!.group(x.c)}`; groups.set(k, [...(groups.get(k) ?? []), x]) }
-  for(const g of groups.values()){
-    const det = detOf.get(g[0].c.family)!, rank = (x: { c: Cand }) => [x.c.confirmedAt ?? Infinity, x.c.confirmedAt === null ? 0 : x.c.data.band ?? 0, x.c.confirmedAt === null ? 0 : x.c.data.near ?? 0, ...det.order(x.c)];
-    const first = g.slice().sort((a, b) => { const x = rank(a), y = rank(b); for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return x[i] - y[i]; const i = tail(a.p.id), j = tail(b.p.id); return i !== j ? (i < j ? -1 : 1) : a.p.id < b.p.id ? -1 : 1 })[0];
-    for(const x of g) x.p.duplicateOf = x === first ? null : first.p.id;
+  for(const g of groups.values()){ const first = firstOf(g); for(const x of g) x.p.duplicateOf = x === first ? null : first.p.id }
+  /* one pattern per set of defining points as well (Detector.same, ERRORS M1311): of the readings shown after the step
+     above (each the first of its group) of one family, type and direction with the same key, the first by the same rank
+     stays shown; the others name it, and so do the readings of their groups. A reading already hidden in its group
+     changes nothing here: it does not hide a reading with its points that is shown (EXEC CP158). A confirmed pattern
+     never loses its place to a later one: the rank puts the earlier breakout first, the first of a group with a
+     confirmed breakout stays its first, and a key no longer moves once its breakout is confirmed */
+  const alike = new Map<string, Listed[]>();
+  for(const x of listed){ const det = detOf.get(x.c.family)!; if(!det.same || x.p.duplicateOf !== null) continue; const k = `${x.c.family}|${x.c.d}|${x.p.type}|${det.same(x.c, env)}`; alike.set(k, [...(alike.get(k) ?? []), x]) }
+  for(const g of alike.values()){
+    if(g.length < 2) continue;
+    const first = g.slice().sort(before)[0];
+    for(const x of g) if(x !== first){ for(const y of listed) if(y.p.duplicateOf === x.p.id) y.p.duplicateOf = first.p.id; x.p.duplicateOf = first.p.id }
   }
   const patterns = listed.map(x => x.p);
   patterns.sort((a, b) => a.times.firstSeen - b.times.firstSeen || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -293,7 +337,7 @@ function materialize(env: Env, det: Detector, c: Cand, v: View, f: Feats): Patte
   const end = Math.max(c.x4, c.pts[c.pts.length - 1].x);
   /* a line's role is named as it is on the real chart: a view's upper line is a bearish pattern's lower one */
   const roleOf = (r: Line['role']): Line['role'] => d === 1 ? r : r === 'upper' ? 'lower' : r === 'lower' ? 'upper' : r;
-  const lines: Line[] = det.lines(c, end).map(l => ({ role: roleOf(l.role), a: { index: l.a[0], price: real(l.a[1]) }, b: { index: l.b[0], price: real(l.b[1]) },
+  const lines: Line[] = det.lines(c, end, B).map(l => ({ role: roleOf(l.role), a: { index: l.a[0], price: real(l.a[1]) }, b: { index: l.b[0], price: real(l.b[1]) },
     slope: real(l.b[0] === l.a[0] ? 0 : (l.b[1] - l.a[1]) / (l.b[0] - l.a[0])) }));
   const at = Math.min(last, ENDED.has(c.state) ? (c.outcomeAt ?? last) : last);
   const cl = v.cl[at], stage = c.state as Stage;
@@ -309,7 +353,11 @@ function materialize(env: Env, det: Detector, c: Cand, v: View, f: Feats): Patte
       ageBars: at - (c.confirmedAt ?? c.firstSeen) },
     fingerprint: det.fingerprint(env, c, v, f, ref), checks: c.checks, duplicateOf: null,
     flags: { ...(c.passedAtConfirm ? { targetPassedAtConfirmation: true } : {}), ...(hasTarget ? {} : { noTarget: true }), ...(c.deadReason ? { deadReason: c.deadReason } : {}),
-      ...(confirmed && det.marks ? det.marks(env, c, v, f, ref) : {}) },
+      ...(confirmed && det.marks ? det.marks(env, c, v, f, ref) : {}),
+      /* "Lower TF" from the first bar the pattern is listed (EXEC-CHART-PATTERNS CP205 (2), the user 2026-12-25: "Tanda
+         Lower TF muncul sejak sebelum breakout"): it says how the pattern is to be read while one still decides. The other
+         marks are read at the breakout (a standard met, a volume, a shape) and stay there */
+      ...(!confirmed && det.marks?.(env, c, v, f, ref).lowerTimeframe ? { lowerTimeframe: true } : {}) },
   };
 }
 

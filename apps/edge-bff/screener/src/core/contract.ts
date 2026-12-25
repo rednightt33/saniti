@@ -49,6 +49,14 @@ export interface Versions {
   definition_hash?: string;           // 64 hex: sha256 of canonicalJson(definition, params resolved, labels removed); set on run. Report 8.3 also names counts, but a counts answer covers up to max_counts definitions, which one hash cannot name: its versions leave it out (each entry is keyed by item_id; the worker caches per definition_hash, report 8.6)
 }
 
+/** Data a flow entry reads instead of the broker rows (flowRegistry.json `needs`). */
+export type FlowNeed = 'trade_flow';
+/** The datasets a flow value reads. Each has its own sessions and its own last session: a condition is read at the stock's
+    last session of the data it needs, inside that data's own window (ERRORS M1403; P10 a for the broker data). */
+export type FlowData = 'broker' | FlowNeed;
+/** A dataset in words ("the last 60 sessions of trade flow data"). */
+export const FLOW_DATA_WORDS: Record<FlowData, string> = { broker: 'broker data', trade_flow: 'trade flow data' };
+
 /** The publication's outcome as the catalog reports it (report 8.3): equal on every worker replica, so the catalog
     bytes and their ETag are too (report 6d.4 rule 4). The transient 'refreshing' and the snapshot age are on /health
     only (WorkerHealth). */
@@ -59,6 +67,7 @@ export interface DataStatus {
   evaluation_date: string;            // E = price_through
   price_through: string;              // state.json
   flow_through: string | null;        // the newest loaded broker day (P4); null when none is loaded
+  trade_flow_through?: string | null; // additive (ERRORS M1403): the newest loaded session of the trade flow; absent when none is published
   broker_behind_sessions: number | null;
   published_at: string;               // state.json finished_at
   broker_window?: BrokerWindow;       // P4 (additive): the broker days the worker holds; set on every worker answer
@@ -653,8 +662,9 @@ export interface CatalogFlow {
   family: string; place: string; tip: string | null; unit: string;
   collections?: string[];   // additive (EXEC-ALPHA-GROUP): the groups the pickers also list it in (flowRegistry.json)
   outputs: { key: string; kind: unknown; label?: string; ref?: { of: string; test: 'above' | 'below' | 'out' } }[]; default_output: string;   // label: the Terminal's words (additive, EXEC-ALPHA-GROUP); ref: a reference test (additive, EXEC-FL-SD-REF)
-  params: { key: string; label: string; kind: string; status?: string; options?: unknown[]; default?: unknown; min?: number | null; max?: number | null; text?: string; condition: boolean; screener?: boolean; when?: Record<string, string[]>; lines?: Record<string, string>; bands?: string[] }[];   // when, lines, bands: the reference line's (additive, EXEC-FL-SD-REF)
+  params: { key: string; label: string; kind: string; status?: string; options?: unknown[]; default?: unknown; min?: number | null; max?: number | null; text?: string; condition: boolean; screener?: boolean; when?: Record<string, string[]>; lines?: Record<string, string>; bands?: string[]; of?: string[] }[];   // when, lines, bands: the reference line's (additive, EXEC-FL-SD-REF); of: the outputs it changes, where not all (additive, ERRORS M1404)
   adv_floor: boolean; needs_classification: boolean;
+  needs?: FlowNeed;         // additive (ERRORS M1403): the data it reads instead of the broker data, whose sessions `sessions` counts
   version?: 'terminal' | 'screener';
   depth: number | null; sessions: number; ref_depth?: Record<string, number | null>;   // ref_depth: the sessions each Reference line choice reads at the defaults (additive, EXEC-FL-SD-REF)
 }

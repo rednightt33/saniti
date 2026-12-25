@@ -28,14 +28,16 @@ import { IMPLEMENTED_PATTERNS, IMPLEMENTED_TRANSFORMS, resolveSignal } from '../
 import { resolveSeries, tickerCalc } from '../../edge-bff/screener/src/core/metrics.ts';
 import { METRICS_CATALOG } from '../../edge-bff/screener/src/core/catalog.ts';
 import { SCREENER_REGISTRY } from '../../edge-bff/screener/src/core/registry.ts';
-import { brokerColumns, head, intradayMarket, knownBy, market, type IntradayTicker, type Row, type Ticker } from './lookahead/fixture.ts';
+import { brokerColumns, head, intradayMarket, knownBy, market, tradeRows, type IntradayTicker, type Row, type Ticker } from './lookahead/fixture.ts';
 import { changeBars, cutsFor } from '../../edge-bff/screener/tests/core/cuts.ts';
 import { installBacktestGrammar, seriesOfRef } from '../src/grammar.ts';
-import { onPriceBasis } from '../../edge-bff/backtest/src/core/datafile.ts';
+import { onPriceBasis, tradeFlowDays } from '../../edge-bff/backtest/src/core/datafile.ts';
 import type { BasisAction } from '../../edge-bff/backtest/src/core/datafile.ts';
 
 installBacktestGrammar();
 const M = market(), A = M.stocks[0], N = A.dates.length, CUTS = [150, 260, 390, 520];
+const tradeDoc = (t: string, rows: ReturnType<typeof tradeRows>) => { const C = ['d', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf'] as const; return { schema_version: 1, dataset: 'trade_flow', ticker: t, columns: [...C], ...Object.fromEntries(C.map(c => [c, rows.map(r => r[c])])) } };
+const TRADE = tradeRows(A, 41);     // EXEC-TRADE-FLOW-IND: the gate's trade flow of stock A
 const TERMINAL_HINDSIGHT = ['FL18', 'FL19', 'FL20', 'FL23', 'FL44', 'FL45', 'FL51', 'FL52'];   // ERRORS M448; the backtest uses point-in-time versions
 
 type Out = Record<string, unknown> | null;
@@ -293,7 +295,9 @@ test('Flow FL01-FL52 with every option: only the Terminal hindsight group reads 
   const ctxAt = (t: Ticker, rows: Row[], n: number): TF.FlowContext => {
     const d = t.dates.slice(0, n), at = new Map(d.map((x, k) => [x, k])), b = head(t, n).bars;
     return { rows: TF.flowRows(rows.filter(r => r.d <= d[d.length - 1]), n, x => at.get(x) ?? -1), dates: d, close: b.C as number[], volume: b.V as number[],
-      insider: INSIDER.filter(x => x.t < n), classification: { AA: 'Institutional-heavy', BK: 'Retail-heavy', SQ: 'Institutional-heavy', YP: 'Retail-heavy', XL: 'Mixed' } };
+      insider: INSIDER.filter(x => x.t < n), classification: { AA: 'Institutional-heavy', BK: 'Retail-heavy', SQ: 'Institutional-heavy', YP: 'Retail-heavy', XL: 'Mixed' },
+      // EXEC-TRADE-FLOW-IND: the trade flow cut at n as every other input (a session after the cut is not in the data)
+      trade: TF.tradeFlow(TRADE.filter(r => r.d <= d[d.length - 1]), n, x => at.get(x) ?? -1) };
   };
   const leaking = new Set<string>(), cover = new Coverage(); let runs = 0;
   for (const r of (FLOW_REG as { indicators: { id: string; params: { key: string; kind: string; options?: unknown[] }[] }[] }).indicators) {
@@ -328,7 +332,7 @@ test('every Flow indicator of the registry has a formula and computes at its def
   // that answers only nulls at its defaults is as dead as a missing one
   const ctx: TF.FlowContext = { rows: TF.flowRows(M.rows[A.ticker], n, x => at.get(x) ?? -1), dates: d, close: A.bars.C as number[],
     volume: A.bars.V as number[], insider: [{ t: 120, value: 5e8 }, { t: 300, value: -2e8 }, { t: 450, value: 1e8 }],
-    classification: { AA: 'Institutional-heavy', BK: 'Retail-heavy', YP: 'Retail-heavy' } };
+    classification: { AA: 'Institutional-heavy', BK: 'Retail-heavy', YP: 'Retail-heavy' }, trade: TF.tradeFlow(TRADE, n, x => at.get(x) ?? -1) };
   const dead: string[] = [];
   for (const r of (FLOW_REG as { indicators: { id: string }[] }).indicators) {
     if (typeof TF.FLOW[r.id] !== 'function') { dead.push(`${r.id}: no formula (calc/flow.ts FLOW, or registerFlow from src/lab/index.ts)`); continue }
@@ -351,6 +355,8 @@ test('the engine as a whole: the same request on the full data and on the data c
     const k = n ?? t.dates.length, h = head(t, k), d = h.dates, act = flow === 'action' && t.ticker === 'AAAA';
     const rows = M.rows[t.ticker].filter(r => r.d <= d[d.length - 1]).map(r => act && r.d < EX ? { ...r, bl: r.bl / FX, sl: r.sl / FX } : r);
     return { prices: { ticker: t.ticker, dates: d, bars: h.bars, dropped: 0 }, corporate_actions: act ? [{ date: EX, type: 'RIGHT_ISSUE' }] : [],
+      // EXEC-TRADE-FLOW-IND, ERRORS M1418 (A2-F4): the stock's trade flow, cut at t as every other input
+      ...(flow && t.ticker === 'AAAA' ? { trade: tradeFlowDays(t.ticker, [tradeDoc(t.ticker, TRADE.filter(r => r.d <= d[d.length - 1]))] as never) } : {}),
       ...(flow ? { flow: flowData(rows, d), broker: onPriceBasis(brokerColumns(rows), act ? BASIS : []), ...(act ? { basis: BASIS } : {}) } : {}) };
   };
   const cutDate = (k: number) => A.dates[k];
@@ -382,7 +388,10 @@ test('the engine as a whole: the same request on the full data and on the data c
   const D_STATE = test_('ds', { kind: 'state', lhs: close, op: 'gt', rhs: { kind: 'flow', metric: 'FL18', params: { anchor: A.dates[120] } } });
   const D_EVENT = test_('de', { kind: 'event', within: 3, signal: { lhs: { kind: 'flow', metric: 'FL45', params: { anchor: A.dates[100] } }, op: 'crosses_above', rhs: { value: 2 } } });
   const D_VALUE = test_('dv', { kind: 'value', metric: { kind: 'flow', metric: 'FL51', output: 'distance', params: { start: A.dates[90] } }, op: 'lt', value: 0 });
+  const T_STATE = test_('ts', { kind: 'value', metric: { kind: 'flow', metric: 'FL61', params: {} }, op: 'gt', value: 0.4 });
+  const T_EVENT = test_('te', { kind: 'event', within: 3, signal: { lhs: { kind: 'flow', metric: 'FL58', params: {} }, op: 'crosses_above', rhs: { value: 0 } } });
   const cases: [string, Record<string, unknown>, boolean | 'action'][] = [
+    ['single trade flow', base({ mode: 'single', single: { ticker: 'AAAA', benchmark: 'buy_and_hold' }, entry: { logic: 'any', at_least: 1, window_bars: 2, conditions: [T_STATE, T_EVENT] } }), true],
     ['single', base({ mode: 'single', single: { ticker: 'AAAA', benchmark: 'buy_and_hold' }, entry: { logic: 'any', at_least: 1, window_bars: 3, conditions: [RSI, BRK] } }), false],
     ['portfolio fnet', base({ mode: 'portfolio', portfolio: { tickers: ['AAAA', 'BBBB', 'SUSP'], max_positions: 2, rank_by: 'fnet', min_avg_value_20d_idr: 0 },
       entry: { logic: 'any', at_least: 1, window_bars: 2, conditions: [RSI, FNET] } }), true],

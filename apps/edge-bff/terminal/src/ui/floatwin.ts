@@ -117,7 +117,13 @@ export function openWin(o: WinOptions): Win {
     if (!open.size) dimPage(false);                                  // R6: the last window took the dim with it
     o.onClose?.();
   };
-  const onViewport = () => { box = fill ? { x:0, y:0, w:innerWidth, h:innerHeight } : clampBox(box, innerWidth, innerHeight, minW, minH); place() };
+  /* ERRORS M1410 (B4-F15): a window that stood whole in the page stays whole when the page gets narrower or lower (its right edge and
+     its close cross ran past the screen); one the user pushed past an edge keeps its place */
+  let vw = innerWidth, vh = innerHeight;
+  const onViewport = () => { const inX = box.x >= 0 && box.x + box.w <= vw, inY = box.y + box.h <= vh; vw = innerWidth; vh = innerHeight;
+    box = fill ? { x:0, y:0, w:innerWidth, h:innerHeight } : clampBox(box, innerWidth, innerHeight, minW, minH);
+    if (!fill) box = { ...box, ...(inX ? { x:Math.max(0, Math.min(box.x, vw - box.w)) } : {}), ...(inY ? { y:Math.max(0, Math.min(box.y, vh - box.h)) } : {}) };
+    place() };
   // the page reports a size change once the window has settled (a drag of the grip, a page resize)
   let lastW = 0, lastH = 0;
   const ro = new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; if (w !== lastW || h !== lastH) { lastW = w; lastH = h; o.onResize?.() } });

@@ -8,7 +8,7 @@
    FLOW_UNAVAILABLE in its details and the catalog's words. */
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { computeFlow, flowDefaults, flowRows } from '../../edge-bff/terminal/src/calc/flow.ts';
+import { computeFlow, flowDefaults, flowRows, tradeFlow } from '../../edge-bff/terminal/src/calc/flow.ts';
 import { round12 } from '../../edge-bff/screener/src/core/evaluate.ts';
 import { createApp } from '../src/server.ts';
 import type { WorkerApp } from '../src/server.ts';
@@ -77,7 +77,10 @@ test('the catalog: the Terminal\'s flow indicators with their Terminal setup and
   assert.ok(generated.length >= 50, `${generated.length} generated flow entries`);
   assert.deepEqual(flows.map(m => m.id).sort(), [...generated].sort());
   assert.equal((cat.metrics as any[]).filter(m => m.kind === 'flow').length, generated.length, 'every flow entry is a generated one');
-  assert.deepEqual(flows.filter(m => m.availability !== 'AVAILABLE').map(m => m.id), ['FL31', 'ksei_net']);
+  // EXEC-TRADE-FLOW-IND: and the entries that read the trade flow (the registry's `needs`), this publication having no
+  // `tradeflow` file
+  const needy = (SCREENER_REGISTRY as { flows: { id: string; needs?: string }[] }).flows.filter(f => f.needs).map(f => f.id);
+  assert.deepEqual(flows.filter(m => m.availability !== 'AVAILABLE').map(m => m.id).sort(), ['FL31', 'ksei_net', ...needy].sort());
   assert.deepEqual(flows.filter(m => m.flow.version === 'screener').map(m => m.id), ['FL18', 'FL19', 'FL20', 'FL23', 'FL44', 'FL45', 'fnet', 'ksei_net']);
   const fl23 = flows.find(m => m.id === 'FL23'), fl18 = flows.find(m => m.id === 'FL18');
   assert.deepEqual([fl23.flow.outputs.map((o: any) => o.key), fl23.flow.depth, fl18.flow.depth, fl18.flow.params.find((p: any) => p.key === 'anchor_sessions')],
@@ -119,6 +122,100 @@ test('a run reads each stock at its last candle with broker data, with the Termi
     assert.ok(checked >= 3, `${id}: ${checked} stocks compared`);
     assert.ok(r.body.rows.every((x: any) => x.cells[0].eval_date === LAST || x.cells[0].eval_date < LAST), 'never after the last broker day');
     assert.ok(r.body.rows.some((x: any) => x.cells[0].eval_date === LAST && x.last_bar_date > LAST), 'the price runs ahead');
+  }
+});
+
+/** test rows (not published values) of the `tradeflow` file on these sessions: stocks T000 to T004, T005 without any */
+const tradeRows = (days: string[]) => days.flatMap((d, k) => STOCKS.slice(0, 5).map((t, j) => {
+  const up = (k + j) % 5 < 3, big = 4e9 + 1e7 * ((k * 7 + j * 13) % 31), small = 2e9 + 1e7 * ((k * 3 + j * 5) % 17);
+  return [t, d, up ? big : small, up ? small : big, 5e4 + 100 * k, 4e4 + 90 * j, j === 4 && k % 9 === 0 ? null : 300 + k, 250 + j];      // T004: a count the source lacks every ninth day
+}));
+/** computeFlow the Terminal's way for a trade flow indicator: on the stock's whole price history (as the Terminal has it:
+    the close before the file's first session is there, ERRORS M1404), the rows of the file on their candles */
+function terminalTrade(flows: unknown[][], t: string, id: string, params: Record<string, unknown>) {
+  const prices = u.prices[t] as unknown[][], candles = prices.map(r => r[0] as string), at = new Map(candles.map((d, k) => [d, k]));
+  const mine = flows.filter(r => r[0] === t).map(r => ({ d: r[1] as string, bv: r[2] as number, sv: r[3] as number, bl: r[4] as number, sl: r[5] as number, bf: r[6] as number | null, sf: r[7] as number | null }));
+  const ctx = { rows: flowRows([], candles.length, () => -1), dates: candles, close: prices.map(r => r[4] as number), volume: prices.map(r => r[5] as number), insider: [], classification: {},
+    trade: tradeFlow(mine as never, candles.length, d => at.get(d) ?? -1) };
+  return { out: computeFlow(id, ctx, params), candles, last: mine.length ? Math.max(...mine.map(r => at.get(r.d) ?? -1)) : -1 };
+}
+/** the settings the Screener computes at: the Terminal's defaults with the catalog's own (a baseline lowered to fit) */
+const settingsOf = (cat: any, id: string) => ({ ...flowDefaults(id), ...Object.fromEntries(((cat.metrics as any[]).find(x => x.id === id).flow.params as { key: string; default: unknown }[]).map(q => [q.key, q.default])) });
+
+test('EXEC-TRADE-FLOW-IND: the trade flow indicators read the file `tradeflow`: REQUIRES_DATA without it, and with it each stock\'s value is the Terminal\'s on the same sessions', async () => {
+  const flows = tradeRows(DAYS);
+  const IDS = (SCREENER_REGISTRY.flows as { id: string; needs?: string }[]).filter(f => f.needs === 'trade_flow').map(f => f.id);
+  assert.ok(IDS.length >= 5, `the registry's trade flow entries: ${IDS.join(',')}`);
+  // without the file: in the catalog with the reason, and a condition on one is refused, never run on empty values
+  const bare = await start(pubOf('2026-10-27T14:30:00Z'));
+  const catBare = (await call(bare.port, 'GET', '/v1/catalog', undefined, auth())).body;
+  for (const id of IDS) {
+    const m = (catBare.metrics as any[]).find(x => x.id === id);
+    assert.deepEqual([id, m.availability], [id, 'REQUIRES_DATA']);
+    assert.match(m.reason, /trade flow/i, id);
+  }
+  const refused = await run(bare.port, { kind: 'value', metric: { kind: 'flow', metric: IDS[0] }, op: 'gt', value: -1e9 });
+  assert.equal(refused.status, 422, JSON.stringify(refused.body).slice(0, 300));
+  // with the file
+  const { port, app } = await start(pubOf('2026-10-27T14:40:00Z', { tradeflow: flows }));
+  assert.deepEqual(app.state().current!.desc.trade!.dates, DAYS);
+  const cat = (await call(port, 'GET', '/v1/catalog', undefined, auth())).body;
+  for (const id of IDS) assert.deepEqual([id, (cat.metrics as any[]).find(x => x.id === id).availability], [id, 'AVAILABLE']);
+  // a baseline lowered to fit the loaded window (K1: FL61's 60 sessions of baseline and 5 of sum do not fit 60 sessions)
+  const fl61 = (cat.metrics as any[]).find(x => x.id === 'FL61');
+  if (fl61) assert.ok(fl61.flow.params.find((q: any) => q.key === 'baseline').default + 5 <= 60 && fl61.flow.depth <= 60, 'FL61 fits the window');
+  for (const id of IDS) {
+    const r = await run(port, { kind: 'value', metric: { kind: 'flow', metric: id }, op: 'gt', value: -1e9 });
+    assert.equal(r.status, 200, `${id}: ${JSON.stringify(r.body).slice(0, 400)}`);
+    let checked = 0;
+    for (const t of STOCKS) {
+      const T = terminalTrade(flows, t, id, settingsOf(cat, id)), k = T.last, want = T.out.value[k];
+      const cell = r.body.rows.find((x: any) => x.ticker === t)?.cells[0];
+      if (want === null || want === undefined || Number.isNaN(want)) { assert.ok(!cell || cell.status !== 'pass', `${id} ${t}: no value, so no pass`); continue }
+      assert.deepEqual([id, t, cell.status, cell.eval_date, cell.value], [id, t, 'pass', T.candles[k], round12(want)]);
+      checked++;
+    }
+    assert.ok(checked >= 3, `${id}: ${checked} stocks compared`);
+    // the stock the file does not hold has no value
+    assert.ok(r.body.rows.every((x: any) => x.ticker !== 'T005'), `${id}: T005 has no trade flow`);
+  }
+});
+
+test('ERRORS M1403: a condition is read at the last session of the data it reads: a trade flow file that ends before the broker data, or after it, gives the Terminal\'s value there, and the answers say its date', async () => {
+  const IDS = (SCREENER_REGISTRY.flows as { id: string; needs?: string }[]).filter(f => f.needs === 'trade_flow').map(f => f.id);
+  // behind: the file ends three sessions before the broker data; ahead: at the prices' last session, two after it
+  for (const [name, days] of [['behind', DAYS.slice(0, -3)], ['ahead', all.slice(-60)]] as const) {
+    const end = days[days.length - 1];
+    // T001's own rows end two sessions earlier than the file: read there (a stock with broker rows but no trade flow on the last session)
+    const flows = tradeRows([...days]).filter(r => r[0] !== 'T001' || (r[1] as string) <= days[days.length - 3]);
+    const { port } = await start(pubOf(name === 'behind' ? '2026-10-27T14:50:00Z' : '2026-10-27T14:55:00Z', { tradeflow: flows }));
+    const cat = (await call(port, 'GET', '/v1/catalog', undefined, auth())).body;
+    assert.deepEqual([name, cat.data.trade_flow_through, cat.data.flow_through], [name, end, LAST]);
+    for (const id of IDS) {
+      const m = (cat.metrics as any[]).find(x => x.id === id);
+      assert.deepEqual([id, m.availability, m.flow.needs, m.flow.sessions], [id, 'AVAILABLE', 'trade_flow', days.length], 'the sessions it holds are its own file\'s');
+      const r = await run(port, { kind: 'value', metric: { kind: 'flow', metric: id }, op: 'gt', value: -1e9 });
+      assert.equal(r.status, 200, `${id}: ${JSON.stringify(r.body).slice(0, 400)}`);
+      let checked = 0;
+      for (const t of STOCKS.slice(0, 5)) {
+        const T = terminalTrade(flows, t, id, settingsOf(cat, id)), want = T.out.value[T.last], cell = r.body.rows.find((x: any) => x.ticker === t)?.cells[0];
+        assert.equal(T.candles[T.last], t === 'T001' ? days[days.length - 3] : end);
+        if (want === null || Number.isNaN(want)) { assert.ok(!cell || cell.status === 'na', `${name} ${id} ${t}`); continue }
+        assert.deepEqual([name, id, t, cell.status, cell.eval_date, cell.value], [name, id, t, 'pass', T.candles[T.last], round12(want)]);
+        checked++;
+      }
+      assert.ok(checked >= 2, `${name} ${id}: ${checked} stocks compared`);
+      // a file that ends before the broker data is said once in the answer
+      assert.deepEqual(r.body.warnings.filter((w: any) => w.code === 'FLOW_LAGGED').map((w: any) => w.details), name === 'behind' ? [{ data: 'trade_flow', through: end }] : []);
+    }
+    // a condition on the broker data is read where it always was, and says nothing of the trade flow
+    const b = await run(port, { kind: 'value', metric: { kind: 'flow', metric: 'FL24' }, op: 'gt', value: -1e9 });
+    assert.ok(b.body.rows.some((x: any) => x.cells[0].eval_date === LAST) && b.body.rows.every((x: any) => !(x.cells[0].eval_date > LAST)));
+    assert.deepEqual(b.body.warnings.filter((w: any) => w.code === 'FLOW_LAGGED'), []);
+    // one that reads both is read at the stock's last session that has both
+    const both = (await Promise.all(['gt', 'lt'].map(op => run(port, { kind: 'state', lhs: { kind: 'flow', metric: 'FL24' }, op, rhs: { kind: 'flow', metric: IDS[0] } }))));
+    for (const x of both) assert.equal(x.status, 200, JSON.stringify(x.body).slice(0, 300));
+    assert.deepEqual([...new Set(both.flatMap(x => x.body.rows).filter((x: any) => x.ticker !== 'T001').map((x: any) => x.cells[0].eval_date))], [end < LAST ? end : LAST]);
   }
 });
 

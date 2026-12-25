@@ -33,7 +33,8 @@ outside a gesture). A chart that can zoom uses it; it does not write its own ges
 **C1. Hover: crosshair and axis chips.** Inside the plot, two dashed 1 px lines (`3 3`, `--text-3`) cross at the pointer.
 Each axis shows the value under the pointer in a 16 px dark chip (`axHover`): the Y chip's text ends on the y labels'
 right edge, the X chip sits on the x labels' row, held inside the plot at its ends; a tick label under a chip hides while
-the chip is there. On a point (within 12 px), the lines and chips read that point's values. When the pointer leaves the
+the chip is there (on the Terminal's indicator panes also under a last-value badge and under the fold chevron, ERRORS M1411:
+`app/indicators.ts` `clearTicks`). A day's label on a date axis names its month ("2 Apr", never a bare "2"). On a point (within 12 px), the lines and chips read that point's values. When the pointer leaves the
 plot nothing stays drawn. A tooltip (`.ctip` or the page's own) is optional; where it shows signed figures they are
 green (up) or red (down). The Terminal's right-panel map has no tooltip on its points (EXEC-RP-LOOK R7): the chips read
 them.
@@ -363,6 +364,62 @@ and `app/indicators.ts`; look_check11 "FA5") and the Broker inventory window (FA
 FL52) and `app/invWindow.ts` (the window's end badges, an inline style: a fill attribute loses to the window's
 `.iw-svg text` rule, ERRORS M890). Checked as drawn: look_check11 FA5 and FA6 (pixels).
 
+**C21. The indicator legend on the price chart, and a pane's title.** The user, 2026-12-25 (UD655; mockups `mkfont`), after seeing
+the denser legend of UD649 on the beta ("yang ini terlihat aneh"): "10 px oke", "24 px OK", "Bangun dengan 60%". Where a pointer
+hovers (a mouse):
+- the words and figures of the price chart's legend are 10 px, a row is 20 px tall and stands 24 px from the next;
+- a row lies on its own white veil, 86 %; a hidden indicator's veil is 60 %, so its pale words are readable and the candles
+  behind them stay in sight (as TradingView's). Its figures and switches stay on its row;
+- a row under the pointer shows its buttons and filters at the row's height, so no row moves. Only a row whose filters do
+  not fit the legend's width wraps them under it (1152 px with four filters), as before.
+A touch screen keeps its rows (its buttons are 30 px; a tap needs the room, design system rule 14).
+
+An indicator's own pane (ERRORS M1149; "ini adalah column chart warna hijau, tapi dia seperti tertutup background warna abu-abu
+tipis"): its title row is as wide as the pane, so the row has no veil: the name, the figures and the row's buttons each have
+their own (86 %), and nothing pale lies over the bars beside them. Its words are 10 px with a mouse.
+As a chart opens the drawing fills its pane (UD657, ERRORS M1150; the user, 2026-12-25: "banyak space kosong yang sebenarnya bisa
+digunakan untuk membuat indikator terlihat lebih jelas", "Bangun pilihan B"): it reaches 8 % under the pane's top, beside and behind
+the title's words. It stays under the title row where that row holds filter boxes or more than one line of words, in a chart too
+narrow for words and drawing side by side, and for a row of cells. Pointing at a title moves nothing that is drawn: the room is
+taken from the row at rest. A margin is kept whatever rebuilds the series: code that sets a pane's margins forgets the measured one
+with it. An axis stretched by hand stays as stretched.
+What a legend says (the small findings of 2026-12-25, UD813; ERRORS M1407, M1413): a mark reads "Yes" or "No" after its name, never
+0.0 or 1.0; a percent has its "%"; the title follows the choices (a z-score is not titled "Percentile", on W and M the words
+count weeks and months); an indicator with too little history says "Needs 98 months of history (39 so far)"; a line the user
+switched off in Style is not explained at all. On a phone a figure never parts from its name.
+
+A pane's height the user dragged stays with its pane (moved, folded, another pane added or removed, Undo; ERRORS M1411,
+`paneShare`); a floating box the user did not drag stays where it is while another is dragged (`boxPin`).
+
+In the code: `terminal/src/styles/terminal.css`, the block EXEC-LEGEND-COMPACT; `app/paneRoom.ts` (the one rule), applied by
+`app/indicators.ts` `placeRow`. Checked as drawn: look_check11 "legend (w1440, w1152)", "pane title", "pane room" and the block UD813.
+
+**C22. Adding a broker to an indicator's own list: one list, from its legend row and from its box.** The user, 2026-12-25
+(UD651: "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker", "opsi tuk add broker lewat this box juga"; "1B",
+"2A"; mockup `mk25`). An indicator that holds a list of brokers the user can add to (Broker Inventory on the price chart,
+Loaders) offers it in two places that open the same list:
+- its legend row: a plus in a circle, the last of the row's own buttons before Remove, named "Add broker";
+- its box: a button "Add broker" with a dashed outline in the list's foot (something to add, not a row of figures), its
+  left edge on the rows' line marks; an empty Broker Inventory says "No broker on this list yet." and shows the same button.
+The list is the Flow filters' broker list (the search by code or name, the dot of the broker's class, code and name, two
+columns), placed by L7 of UI_TABLES_LAYOUT.md under the button it was opened from. A broker on the indicator's list is ticked;
+a tick adds it, a tick taken away takes it off; the list stays open for the next one and follows its button when the box is
+drawn again; Enter ticks the first broker shown, Escape or a press elsewhere closes it and the focus returns to the button.
+Each tick is one step of the chart's undo.
+- Broker Inventory: a ticked broker is one of the user's (no A of Auto-pick: the rule never takes it off); the count reads
+  the brokers on the list of the most it holds (10), and a full list shuts the others.
+- Loaders: the list the rule makes (Top N) stays as it is; a ticked broker gets its own row under "Added by you" with the
+  figures the rule would give it and its cost line while Cost lines is on, and a × that takes it off again; at most 5.
+  A broker the rule already lists is not listed twice. One whose net over the period is exactly 0 reads 0 lots and no cost.
+- A plain click on a broker in the right panel (Top brokers, Broker summary): when the price chart's Broker Inventory
+  already draws that broker, its line is highlighted there (both lines when split by client); when it does not, the broker is
+  added to it, as before; with no Broker Inventory on the chart nothing is added to the chart (Ctrl+click adds the
+  indicator, UD514 A). Escape clears the panel's own lock first, then the chart's highlight.
+In the code: `terminal/src/ui/brokerAdd.ts` (the list), `app/indicators.ts` (`addBrokerOf`, `Ind.brokerPicked`),
+`app/flowIndicators.ts` (`addBroker` of each definition, `extraOf`, `withExtraRows`), `data/invPick.ts` (`holdsBroker`,
+`tickBroker`). Checked: `tests/app/add_broker.test.ts`; as drawn, look_check11 "Add broker in the legend row" and
+"Add broker in the boxes".
+
 ## 3. How a chart uses the module
 
 ```ts
@@ -426,8 +483,8 @@ chips). "—" = the chart has no such interaction.
 | Terminal · multi-chart, charts 2-4 (every build, by the plan's right since EXEC-SYNC-15DES SY6; EXEC-TERMINAL-MULTICHART) | each chart is a Terminal of its own: as the main price chart; Sync Time and Date range carry a pan or zoom of the chart moved to the others | LW labels; Sync Crosshair draws the crosshair on the others at the bar holding that time, its horizontal line at the value under the pointer (the user 2026-12-15, ERRORS M755: never the bar's close; as the axis shown reads it, on the Line chart too, ERRORS M1032); a chart in the other unit (Price against Return) or a pointer over an indicator pane gives the vertical line only, its horizontal line put above the pane (the chart's cursor options untouched), and the pointer leaving the chart it led clears the others (ERRORS M759) | the selected chart framed 2 px `--text`; the toolbar acts on it | each chart its own |
 | Terminal · deviation bands of a broker price line (FL17, FL18, FL19, FL42, FL43, FL44; EXEC-REFINE-23DEC D25, 2026-12-23, mockup option A) | the main price chart's (LW, C15) | the legend reads Upper and Lower after the line's value | dashed 1 px ink edges (dashes of 4, gaps of 3), a light fill whose colour and opacity are set in Style; off until "Deviation bands" is switched on | — |
 | Terminal · band candles (lab on the beta; EXEC-REFINE-23DEC D26, 2026-12-23, mockup V1 with label 2): every indicator with an upper and a lower line on the price chart | the main price chart's (LW, C15): the candles themselves take the colours, one band at a time; the volume bars, the drawings and the axis are untouched | pointing at a candle that left the band shows its distance to it in a one-line label of its colour, below its low or above its high, moved inside the chart at an edge; a click keeps that label with its candle through a pan and a zoom, Ctrl/Cmd+click keeps another too, the same click or Esc lets go, nothing is saved (D28, UD610 A; `kept_view_check.mjs` 6) | grey inside, blue left the band and came back, orange went on, dark grey not judged yet; the switch is on the legend row after the name and in Style | — |
-| Terminal · price chart's Loaders cost lines and Broker Inventory · Price Chart lines (FL51, FL52; EXEC-FEATURE-ADD-17DEC FA1-FA5, 2026-12-17) | the main price chart's (LW, C15); the legend's pick icon and each box's Select on chart pick a period with the range tool (C14, as Alt+B); Alt+B's own pick is Broker Inventory's period too, beside the right panel's (ERRORS M1028) | LW labels; each line's code at its end and FL52's value on a badge of its colour on the axis (C20: a split Domestic line dashed, its badge in the lighter shade, dark text) | a click on a box row highlights its line (the others faded, its badge alone on the axis), Ctrl/Cmd+click adds, a second click or Esc clears (one set for both boxes and FL23); the hint under each box says so. A click on a line itself, within 6 px, or on its code does the same, the nearest line where they cross (D29, the user 2026-12-24: "klik line maka meng highlight juga"; `kept_view_check.mjs` 7) | — |
-| Terminal · Flow Timeline's EDGE algo lines (lab on the beta, FUTURE_PLAN EDGE-ALGO-FLOW, 2026-12-15) | the Flow Timeline's own (LW, C15): the lines are series of that chart on their own scale (`edge`, no axis); summed again from the first candle in view when it changes (look_check11 "EDGE algo view change") | LW labels; each line's value at the pointer in the legend (look_check11 "EDGE algo legend") | — | — |
+| Terminal · price chart's Loaders cost lines and Broker Inventory · Price Chart lines (FL51, FL52; EXEC-FEATURE-ADD-17DEC FA1-FA5, 2026-12-17) | the main price chart's (LW, C15); the legend's pick icon and each box's Select on chart pick a period with the range tool (C14, as Alt+B); Alt+B's own pick is Broker Inventory's period too, beside the right panel's (ERRORS M1028) | LW labels; each line's code at its end and FL52's value on a badge of its colour on the axis (C20: a split Domestic line dashed, its badge in the lighter shade, dark text) | a click on a box row highlights its line (the others faded, its badge alone on the axis), Ctrl/Cmd+click adds, a second click or Esc clears (one set for both boxes and FL23); the hint under each box says so. A click on a line itself, within 6 px, or on its code does the same, the nearest line where they cross (D29, the user 2026-12-24: "klik line maka meng highlight juga"; `kept_view_check.mjs` 7) Since 2026-12-25 (C21, C22): the legend rows 20 px apart, a hidden indicator's row its name only; Add broker from the legend row and from each box; a plain click on a broker in the right panel highlights its line when Broker Inventory already draws it | — |
+| Terminal · Flow Timeline's EDGE algo lines (lab on the beta, FUTURE_PLAN EDGE-ALGO-FLOW, 2026-12-15) | the Flow Timeline's own (LW, C15): the lines are series of that chart on their own scale (`edge`, no axis); summed again from the first candle in view when it changes (look_check11 "EDGE algo view change"); on a phone (up to 640 px) the legend's list is folded into one row, its lines' marks and their count, and a press opens it for the page's life (UD810, the user 2026-12-25: "Legenda bisa dilipat"; look_check11 "EDGE algo legend's fold") | LW labels; each line's value at the pointer in the legend (look_check11 "EDGE algo legend") | — | — |
 | Terminal · EDGE algo marks A4, A5, A6, A7 and A6's cost (lab, UD309, 2026-12-16) | the charts' own (LW): the marks are markers of the Flow Timeline's anchor series (one per episode or valley, each kind its shape and colour), set again only when a choice or the file changes; A6's cost is a series of the price chart on its own scale (`left`, dots on its marked sessions, as a return on a return chart) | the legend gives A4's z, A6's cost and member count on a marked session, A7's move, else the marks in view (look_check11 "EDGE algo A4, A6, A7 on") | — | — |
 | Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip; follows the crosshair (C8) | — | — |
 | Terminal · Institutional vs Retail window | module, `home` (the period), per pane; C14 B: a drag picks a range, Shift + drag, a sideways scroll and the scrollbar move; Reset in the readout line | yes, no tooltip (the pane titles and the readout line read the day); X chip on the bottom pane | clicked day: band + dotted line through the three panes; picked range: blue band; the tables follow both; a broker row does not mark the chart | yes, three |

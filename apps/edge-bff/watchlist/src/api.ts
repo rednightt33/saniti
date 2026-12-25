@@ -6,8 +6,13 @@
      /api/terminal/v1/reference/logos, /logo/<T>  the Terminal's issuer logos (as apps/edge-bff/terminal/src/data/live.ts)
    A refusal keeps edge-bff's {error: {code, field, message}}: the page shows its message, which names the fix. */
 import { accessText, edge, isAccessRefusal, readError, SessionError } from '../../shared/edge-session.ts';
+import { pageAhead, pageRead } from '../../shared/opening-ask.ts';   // UD647: a read the shell sent ahead is taken, and noted for the next opening
 import { issuerLogoSrc, readIssuerLogos } from '../../shared/issuer-logos.ts';
 import type { AddAnswer, CreateBody, ListsAnswer, WList, WatchlistApi, WatchlistIndex } from './types.ts';
+
+/* UD647 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
+   when it sent them ahead, and noted for the next opening */
+edge.ahead = pageAhead();
 
 export class WatchlistError extends Error {
   constructor(public code: string, message: string, public status: number, public field?: string) { super(message) }
@@ -76,7 +81,7 @@ export const live: WatchlistApi = {
 const EXAMPLE = '/api/v1/examples/watchlist';
 async function exampleJson<T>(url: string): Promise<T> {
   let r: Response;
-  try { r = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } }) }
+  try { r = await pageRead(url, { credentials: 'same-origin', headers: { accept: 'application/json' } }) }
   catch { throw new WatchlistError('OFFLINE', OFFLINE, 0) }
   let data: any = null;
   try { data = await r.json() } catch { data = null }

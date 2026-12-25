@@ -294,7 +294,9 @@ indicator; these replace its steps 1-8:
    templates, at most two sentences each, one per broker scope or line, their slots those of
    `apps/edge-bff/terminal/src/data/flowMeaning.ts` SLOTS, which fills them in `meaningParas`; `check_texts` refuses a
    text that breaks a rule, `terminal/tests/data/flow_meaning.test.ts` one whose slot or template no choice fills); the
-   script writes the definition to `flowRegistry.json` `tip` and the rest to `terminal/src/data/flowTexts.json`; its menu family is the name's
+   script writes the definition to `flowRegistry.json` `tip` and the rest to `terminal/src/data/flowTexts.json`; a colour of its own in the
+   Terminal (a line, its Reference line, an area) goes in `terminal/src/data/flowLook.json`, a display file the registries are
+   not built from (the user 2026-12-25, ERRORS M1142: a colour change rebuilds no registry and deploys no worker); its menu family is the name's
    head before ` · ` looked up in `FAMILY_OF` (`Share`, `Transaction Size`, `Transactions`, `Activity Spike`,
    `Concentration HHI`, `Concentration Top-N`, `Top Brokers`, `Buy VWAP`, `Sell VWAP`, `Implied Cost`, `Flow Ratio`, the
    `Net Flow` names; any other head is `Other`); each spreadsheet word must be in `LABELS`, `OPTIONS`, `UNIT` or `PLACE`
@@ -336,6 +338,23 @@ indicator; these replace its steps 1-8:
    tests (check of steps 2-3, P2: `terminal/tests/data/pane_filters.test.ts` holds the final proposal's counts for
    FL01-FL52 and a rule for every later one, `flow.test.ts` the order, `screener/tests/core/catalog.test.ts` follows the
    generated registry). Preview: the rule of Part C step 0.
+9. **A Flow indicator that reads another dataset than the broker rows** (EXEC-TRADE-FLOW-IND, 2026-12-24: FL58-FL62 read
+   the stock's trade flow, the dataset `trade_flow`). The entry says so in the registry, `"needs": "trade_flow"`
+   (`scripts/build_flow_registry.py` `trade_flow_indicators`), and everything else is derived from that field, never from
+   a list of ids: the Terminal asks the dataset the first time such an indicator is drawn and says in the legend why
+   there is no value (`app/flowIndicators.ts` `wantTrade`, `note`); the Screener's validation answers `REQUIRES_DATA`
+   while the snapshot has no `tradeflow` file (`screener/src/core/validate.ts`, `screener-worker/src/snapshot.ts`
+   `tradeStore`); the Backtest refuses the condition with `FLOW_UNAVAILABLE` while the publication has no
+   `trade_flow_through`, and otherwise asks the dataset for the run's stocks (`backtest-worker/src/validate.ts`,
+   `run.ts`). Its formula reads `c.trade` (`calc/flow.ts` `TradeFlow`: per candle the Rupiah, lots and trades of the
+   aggressive buys and sells, `has` 1 where the stock has a row) and gives no value on a candle without it. A new
+   dataset of this kind adds: its value of `needs` in `screener/scripts/build-screener-registry.mjs` and
+   `screener/src/core/registry.ts`, its field of `FlowContext`, the publisher's files (per ticker for the Terminal and
+   the Backtest, one cross-section file of the newest 60 sessions for the Screener), terminal-api's `BUNDLE_DATASET`
+   and edge-bff's `terminal_access.DATASETS` (terminal-api deployed first), its stage in `catalog/releases.json` (kind
+   `dataset`), the fixture of the look-ahead gate (`tests/lookahead/fixture.ts` `tradeRows`) and the probe's synthetic
+   data (`screener/src/core/flowprobe.ts` `probeTrade`). A family whose every indicator is lab is left out of the public
+   registry with them (`shared/release-filter.mjs` `groups`).
 
 ## Part C: on the live site for the admin only (preview), on the user's OK
 

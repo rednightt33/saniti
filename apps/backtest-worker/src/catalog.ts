@@ -53,9 +53,10 @@ export async function buildCatalog(client: TerminalClient, cfg: Pick<Config, 'li
     data_through: d[d.length - 1], first_date: d[0],
     tickers: ref.tickers.map(r => ({ ticker: r.ticker, name: r.name, type: r.type as string, groups: { ...r.groups } })),
     groupings: groupingsOf(ref),
-    flow: { available: cfg.flow.enabled, reason: cfg.flow.reason, brokers: brokers.map(b => b.code), data_through: flowThrough },
+    flow: { available: cfg.flow.enabled, reason: cfg.flow.reason, brokers: brokers.map(b => b.code), data_through: flowThrough,
+      ...(cfg.flow.enabled && publication?.trade_flow_through ? { trade_flow_through: publication.trade_flow_through } : {}) },   // ERRORS M1403
     limits: cfg.limits,
-    flow_indicators: flowIndicators(cfg.flow.enabled),
+    flow_indicators: flowIndicators(cfg.flow.enabled, !!publication?.trade_flow_through),
     // Stage D (D5): the Screener's reference kinds a backtest refuses, with the refusal's reason (grammar.ts NOT_PER_DAY),
     // so the page marks them in its condition window from the engine, not from a list of its own
     grammar_refusals: { ...NOT_PER_DAY },
@@ -79,14 +80,16 @@ export async function buildCatalog(client: TerminalClient, cfg: Pick<Config, 'li
       shows `filled` (grammar.ts withBacktestDefaults, forms.ts flowRef): what it shows is what runs, and a request saved
       before computes and hashes as it did. Derived from the core's rule (a number a one-session window lowers), never a
       list. */
-export function flowIndicators(flowOn: boolean): NonNullable<Catalog['flow_indicators']> {
+export function flowIndicators(flowOn: boolean, tradeFlow = false): NonNullable<Catalog['flow_indicators']> {
   return (FLOW_REGISTRY as { indicators: { id: string; name: string }[] }).indicators.map(r => {
     const d = D_SPECS[r.id], e = FLOW_BY_ID[r.id], clean = !!e && e.compute === 'terminal' && !e.requires;
-    const reason = !flowOn ? FLOW_OFF : d || clean ? null
+    /* EXEC-TRADE-FLOW-IND: an indicator of the trade flow while the publication carries none (terminal-api /state) */
+    const noTrade = clean && e.needs === 'trade_flow' && !tradeFlow;
+    const reason = !flowOn ? FLOW_OFF : noTrade ? 'It needs the trade flow (the aggressive buys and sells of each stock), which is not published yet.' : d || clean ? null
       : e?.requires === 'insider' ? 'It needs insider transactions with the date they were made public, which are not published yet.'
       : r.id === 'FL52' ? 'It is FL23 on the price chart: use FL23.'
       : 'It is drawn on the Terminal only (its value is not a number per day).';
-    return { id: r.id, name: r.name, access: d || r.id === 'FL52' ? 'admin' : 'all', available: reason === null, reason, date_param: d ? d.date : null,
+    return { id: r.id, name: r.name, access: d || r.id === 'FL52' ? 'admin' : 'all', available: reason === null, reason, date_param: d ? d.date : null, ...(e?.needs ? { needs: e.needs } : {}),
       ...(clean && !d ? backtestNumbers(e) : {}) } as const;
   });
 }

@@ -192,6 +192,26 @@ def test_a_failed_refresh_is_a_partial_publication_and_the_rest_is_published(no_
     assert bucket.get_json('state.json')['finished_at']
 
 
+def test_a_failure_after_a_stock_was_changed_keeps_its_manifest_naming_files_that_exist(no_wait, offline, monkeypatch):
+    """ERRORS M1416, the trade flow step's failure on the EDGE algo's: BBCA's entry is changed in memory and its files are in the bucket, then the
+    step fails. The manifest is put all the same, and no object a manifest names is deleted."""
+    _, conn, bucket = publish()
+    old, _ = algo_files(bucket)
+    real = pub.Publisher.publish_algo
+
+    def half(self, ticker, changed_from=E.FIRST):
+        self.manifest(ticker)['algo'] = {**self.manifest(ticker)['algo'], 'rule': 'before'}
+        real(self, ticker, changed_from)
+        raise RuntimeError('statement timeout')
+    monkeypatch.setattr(pub.Publisher, 'publish_algo', half)
+    conn.days = conn.days[:-1]
+    p, _, _ = publish(conn, bucket, mode='edge_algo', only=['BBCA'])
+    assert p.edge_algo_failed == ['edge_algo']
+    now, docs = algo_files(bucket)                                  # reads every object the manifest names
+    assert now['parts']['recent']['key'] != old['parts']['recent']['key'] and docs['recent']
+    assert old['parts']['recent']['key'][3:] in p.replaced
+
+
 def test_a6_files_carry_the_largest_buyers_below_their_cost_and_count_the_rest():
     many = [[f'B{k}', 'Foreign', 4000.0 + k, 0.05 - k / 1000] for k in range(9)]
     day = DAYS[3][:23] + (many,) + DAYS[3][24:]

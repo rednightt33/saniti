@@ -22,7 +22,7 @@
    prepare(data) keeps one indicator memo per ticker (conditions.ts Calc), so the sensitivity grid's reruns of
    run(context, request) recompute only the comparisons, not the indicators. Pure module: no DOM and no Node API. */
 import type { BacktestRequest, ExitPhase, ExitReason, Limits, SkippedSignal, SignalTrack } from './contract.ts';
-import type { BasisAction, CorporateAction, PriceSeries, BrokerColumns } from './datafile.ts';
+import type { BasisAction, CorporateAction, PriceSeries, BrokerColumns, TradeDays } from './datafile.ts';
 import { unknownBasis } from './datafile.ts';
 import { capAnomalies, measurable } from '../../../screener/src/core/pricecheck.ts';
 import type { FlowData } from './flow.ts';
@@ -55,6 +55,7 @@ export interface TickerData {
   flow?: FlowData;                         // aligned with prices.bars (an intraday run: daily.bars); absent while catalog.flow.available is false
   broker?: BrokerColumns;                  // the broker rows as columns, when a Flow indicator in the grammar reads them (P3)
   basis?: BasisAction[];                   // P9: the price actions' broker basis (absent: unknown, datafile unknownBasis)
+  trade?: TradeDays;                       // EXEC-TRADE-FLOW-IND: the trade flow sessions, when a Flow indicator in the grammar needs them
   daily?: PriceSeries;                     // an intraday run only: the stock's daily bars
   frames?: Partial<Record<string, PriceSeries>>;   // an intraday run only: the higher intraday timeframes' bars
 }
@@ -177,7 +178,7 @@ export function prepare(data: MarketData): Context {
     session's close (`ref`, the auto-rejection limits' reference). */
 export function tickerCalc(data: MarketData, ticker: string, d: TickerData, field: string): { calc: Calc; ref?: Float64Array } {
   const b = d.prices.bars, tf = (data.timeframe ?? DAILY) as Timeframe;
-  const broker = () => d.broker ? { broker: { columns: d.broker, classification: data.classification ?? {}, basis: d.basis ?? unknownBasis(d.corporate_actions) } } : {};
+  const broker = () => d.broker ? { broker: { columns: d.broker, classification: data.classification ?? {}, basis: d.basis ?? unknownBasis(d.corporate_actions), ...(d.trade ? { trade: d.trade } : {}) } } : {};
   let calc: Calc, ref: Float64Array | undefined;
   if (tf === DAILY) {
     // conditions.ts Calc takes the ticker's flow data as its second argument (flow conditions, kind 'flow'), and the
@@ -289,12 +290,22 @@ export const ADJUSTED_HISTORY_BOUNDARY = '2026-09-12';
    - FLOW_LOTS_RESTATED (Stage C2, lens 1 F6): an action whose basis is `terms` falls after the first session read, so the
      broker lots before it are on the published prices' share basis (P9 onPriceBasis), not as the Terminal's chart
      shows them.
+   - FLOW_COVERAGE (ERRORS M1403): the trade flow, which a condition reads, starts after the stock's first session of the
+     period, or is not published for the stock: before it the condition has no value and cannot pass.
    A stock counts when a condition of the run reads its broker data (a flow condition, or the grammar noted it). */
 export const FLOW_PRE_2021 = '2021-01-01';
 function flowWarnings(prep: readonly Prepared[], active: ReturnType<typeof requestConditions>, from: string, to: string): Ledger['warnings'] {
   const legacy = [...active.entry, ...active.exit].filter(c => c.cond.kind === 'flow').map(c => Number((c.cond as { params?: { length?: unknown } }).params?.length) || 1);
   const legacyDepth = legacy.length ? Math.max(...legacy) : -1;
   const pre: string[] = [], basis: string[] = [], crossing: string[] = [], lots: string[] = [], gap = new Map<string, number>(), dropped = { Regular: 0, Nego: 0, Cash: 0 }, droppedTickers = new Set<string>();
+  // the datasets beside the broker files, loaded only for a run whose conditions read them, with their own first session
+  const late: { ticker: string; first: string | null }[] = [];
+  for (const p of prep) {
+    const T = p.data.trade;
+    if (!T) continue;
+    const day = (p.data.daily ?? p.data.prices).dates.find(d => d >= from);
+    if (day !== undefined && day <= to && !(T.dates.length && T.dates[0] <= day)) late.push({ ticker: p.ticker, first: T.dates[0] ?? null });
+  }
   for (const p of prep) {
     // an intraday run: the Flow conditions are the daily frame's (their notes, sessions and broker data; EXEC-MULTI-TIMEFRAME)
     const f = p.calc.meta.frames, notes = (f ? f.peek(DAILY) : p.calc)?.flowNotes ?? null;
@@ -322,6 +333,11 @@ function flowWarnings(prep: readonly Prepared[], active: ReturnType<typeof reque
   const out: Ledger['warnings'] = [], list = (t: string[]) => [...t].sort(byTicker), stocks = (k: number) => k === 1 ? '1 stock' : `${k} stocks`;
   if (pre.length) out.push({ code: 'FLOW_PRE_2021', count: pre.length, tickers: list(pre),
     message: `The Flow conditions read broker data from before 2021 for ${stocks(pre.length)}: the 2016-2020 source misses some brokers on some days, so flow values in those years are less complete than later ones.` });
+  if (late.length) {
+    const some = [...late].sort((a, b) => byTicker(a.ticker, b.ticker)), says = some.slice(0, 3).map(x => x.first ? `${x.ticker} from ${x.first}` : `${x.ticker} has none`).join(', ');
+    out.push({ code: 'FLOW_COVERAGE', count: late.length, tickers: list(late.map(x => x.ticker)),
+      message: `The trade flow data does not cover the start of the period for ${stocks(late.length)} (${says}${some.length > 3 ? ' and others' : ''}): on the days before it a condition on it has no value and cannot pass, so the run is only informative from there.` });
+  }
   if (basis.length) out.push({ code: 'FLOW_BASIS_CHANGE', count: basis.length, tickers: list(basis),
     message: `On some days of the period a Flow value of ${stocks(basis.length)} reads across a split, bonus share or rights issue whose broker data is not on the basis of the published prices, or whose basis is decided only once the 21 days after its ex date have passed, so its lots or broker prices mix two scales. The value is used as computed; the trades it opened are marked "Flow distorted".` });
   if (gap.size) { const days = [...gap.values()].reduce((a, b) => a + b, 0);

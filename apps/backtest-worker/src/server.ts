@@ -188,9 +188,9 @@ export function createApp(cfg: Config): WorkerApp {
   let replaced: string | null = null;                   // the FINISHED job the current one replaced: its result is gone
 
   // EXEC-BACKTEST-LOAD (K1): the reference lists and the catalog are kept per publication (catalog.ts ByPublication)
-  const refsKept = new ByPublication<References>(client, async () => {
+  const refsKept = new ByPublication<References>(client, async p => {
     const [tickers, brokers] = await Promise.all([client.reference('tickers'), client.reference('brokers')]);
-    return { tickers: tickers.tickers, brokers };
+    return { tickers: tickers.tickers, brokers, trade_flow_through: p?.trade_flow_through ?? null };   // EXEC-TRADE-FLOW-IND
   });
   const refs = () => refsKept.get();
   const catalog = new ByPublication(client, p => buildCatalog(client, cfg, versions, p));

@@ -85,6 +85,9 @@ class FakeConn:
         self.stock_lists = list(STOCK_LISTS)
         # ERRORS M668: open price_scale_break rows (ticker, ratio, old_through, first_seen); None: the table is missing
         self.scale_breaks = []
+        # EXEC-TRADE-FLOW-IND: IDX_Stock_Flow_Daily rows (ticker, date, buy value, sell value, buy lots, sell lots, buy
+        # trades, sell trades, written at); None: before migration 20261224_100
+        self.trade = None
 
     def execute(self, sql, params=()):
         self.statements.append(sql)
@@ -247,6 +250,30 @@ class FakeConn:
         # EXEC-LEADERBOARD: its size function is absent here too (tests/test_leaderboard.py answers its statements)
         if sql == pub.leaderboard.PROBE_SQL:
             return [(False,)]
+        # EXEC-TRADE-FLOW-IND: the trade flow table (absent unless a test sets `trade`)
+        TF = pub.trade_flow
+        if sql == TF.PROBE_SQL:
+            return [(self.trade is not None,)]
+        if sql == TF.THROUGH_SQL:
+            ds = [r[1] for r in self.trade or []]
+            return [(max(ds), min(ds))] if ds else [(None, None)]
+        if sql == TF.ROWS_SQL:
+            t, lo, hi = params
+            return sorted((r[1], *r[2:8]) for r in self.trade or [] if r[0] == t and lo <= r[1] <= hi)
+        if sql == TF.STAMPS_SQL:
+            groups = {}
+            for r in self.trade or []:
+                groups.setdefault((r[0], int(r[1][:4])), []).append(r)
+            return [(t, y, len(g), max(r[1] for r in g), max(r[8] for r in g), ','.join(str(sum(r[c] or 0 for r in g)) for c in range(2, 8))) for (t, y), g in sorted(groups.items())]
+        if sql == TF.VERIFY_SQL:
+            t, lo, hi = params
+            g = [r for r in self.trade or [] if r[0] == t and lo <= r[1] <= hi]
+            return [(len(g), min((r[1] for r in g), default=None), max((r[1] for r in g), default=None),
+                     *(float(sum(r[c] or 0 for r in g)) for c in range(2, 8)))]
+        if sql == TF.XSECTION_DATES_SQL:
+            return [(dt.date.fromisoformat(d),) for d in sorted({r[1] for r in self.trade or []}, reverse=True)[:params[0]]]
+        if sql == TF.XSECTION_SQL:
+            return sorted((r[0], r[1], *r[2:8]) for r in self.trade or [] if r[1] >= params[0].isoformat())
         # FUTURE_PLAN EDGE-ALGO-FLOW: its tables are absent here too (tests/test_edge_algo.py answers its statements)
         if sql == pub.edge_algo.PROBE_SQL:
             return [(False,)]
@@ -311,8 +338,7 @@ class FakeConn:
         if sql.startswith('SELECT count(*), min(trade_date)'):
             t, lo, hi = params
             r = [x for x in self.brokers if x[0] == t and lo <= x[1] <= hi]
-            return [(len(r), min(x[1] for x in r), max(x[1] for x in r), sum(x[5] + x[6] for x in r),
-                     sum((x[10] or 0) + (x[11] or 0) for x in r))]
+            return [(len(r), min(x[1] for x in r), max(x[1] for x in r), *(float(sum(x[c] or 0 for x in r)) for c in (5, 6, 7, 8, 10, 11)))]
         if 'min(trade_date)' in sql:
             return [(min(r[1] for r in self.brokers),)]
         if 'IDX_Broker_Profile' in sql:
@@ -1809,7 +1835,7 @@ def test_the_cleanup_comes_after_state_json_so_a_slow_or_failed_listing_never_ho
     assert names.index('done') < names.index('replaced') < names.index('gc_failed')
     assert 'price/IHSG/2019.json.gz' in bucket.objects and bucket.modified['state.json'] == bucket.clock
     done = [e for e in out if e['event'] == 'done'][0]
-    assert set(done['phases']) == {'plan', 'files', 'packs', 'intraday', 'edge_algo', 'xsection', 'radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl', 'leaderboard', 'manifests', 'refs', 'state'}
+    assert set(done['phases']) == {'plan', 'files', 'packs', 'intraday', 'edge_algo', 'trade_flow', 'xsection', 'radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl', 'leaderboard', 'manifests', 'refs', 'state'}
 
 
 def test_after_the_run_a_ticker_whose_manifest_a_run_that_did_not_finish_wrote_keeps_its_objects(capsys):
@@ -2093,6 +2119,7 @@ def test_a_key_the_new_publication_names_is_never_a_replaced_one():
                       'BBBB': {'price/BBBB/2026.b.json.gz'}}
     p.manifests = {'AAAA': manifest('price/AAAA/2025.a.json.gz', 'price/AAAA/2026.c.json.gz'),
                    'BBBB': manifest('price/BBBB/2026.b.json.gz', 'price/AAAA/2024.a.json.gz')}
+    p.saved = {'AAAA', 'BBBB'}
     previous = {'xsection': {'price': key('xsection/price.1111111111111111.json.gz'),
                              'actions': key('xsection/actions.2222222222222222.json.gz')}, 'ref': {}}
     now = {'xsection': {'price': key('xsection/price.3333333333333333.json.gz'),
@@ -2103,6 +2130,12 @@ def test_a_key_the_new_publication_names_is_never_a_replaced_one():
     assert p.replaced_keys(previous, now) == {'price/AAAA/2026.a.json.gz', 'xsection/price.1111111111111111.json.gz'}
     p.loaded_named['CCCC'] = {'price/CCCC/2026.c.json.gz'}               # read, but its manifest is no longer held
     assert 'price/CCCC/2026.c.json.gz' not in p.replaced_keys(previous, now)
+    # ERRORS M1416: a manifest changed in memory and not put: the bucket's still names the old key, so it stays
+    p.loaded_named['DDDD'], p.manifests['DDDD'] = {'price/DDDD/2026.d.json.gz'}, manifest('price/DDDD/2026.e.json.gz')
+    p.loaded_named['AAAA'].add('price/DDDD/2026.d.json.gz')
+    assert 'price/DDDD/2026.d.json.gz' not in p.replaced_keys(previous, now) and p.unsaved() == {'DDDD'}
+    p.saved.add('DDDD')
+    assert 'price/DDDD/2026.d.json.gz' in p.replaced_keys(previous, now) and p.unsaved() == set()
 
 
 def test_a_run_stopped_during_the_wait_deletes_nothing_and_the_full_cleanup_takes_what_it_left(monkeypatch):

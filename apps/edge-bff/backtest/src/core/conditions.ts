@@ -13,7 +13,7 @@
 import { F, isN } from '../../../terminal/src/calc/indicators.ts';
 import type { Bars, Num, Out, Params } from '../../../terminal/src/calc/indicators.ts';
 import type { FlowData } from './flow.ts';
-import type { BasisAction, BrokerColumns } from './datafile.ts';
+import type { BasisAction, BrokerColumns, TradeDays } from './datafile.ts';
 import { brokerNet, rollingSum, top5Accumulation } from './flow.ts';
 import { ValidationError, indicator, readsTimeframes, resolveParams } from './registry.ts';
 import { projectSignal } from './frames.ts';
@@ -47,7 +47,9 @@ export interface CalcMeta {
       today's labels used on every date: user decision 5, 2026-11-15), for the Flow indicators in the grammar */
   /** EXEC-BACKTEST-REVAMP P9: the ticker's price actions with their broker basis (datafile.ts brokerBasis); the
       columns' lots are already on the price basis (onPriceBasis) */
-  broker?: { columns: BrokerColumns; classification: Readonly<Record<string, string>>; basis?: readonly BasisAction[] };
+  /** EXEC-TRADE-FLOW-IND: `trade`, the ticker's trade flow sessions (datafile.ts tradeFlowDays), for the Flow indicators
+      that need them; absent when the run reads none */
+  broker?: { columns: BrokerColumns; classification: Readonly<Record<string, string>>; basis?: readonly BasisAction[]; trade?: TradeDays };
   /** EXEC-MULTI-TIMEFRAME: an intraday run's other timeframes of the ticker (frames.ts frameSet); absent in a daily run
       and on a frame's own Calc. A condition of another timeframe is computed on that frame and put on these bars as of
       (conditionSeries). */

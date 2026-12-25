@@ -55,6 +55,7 @@ export async function serve(DATA, TICKER) {
   /* 3e (the Terminal's lock prompts): LOCK.on answers the session with a principal that holds only the served ticker
      (terminal.tickers), and /bundle with broker and events locked, as the guest plan's are on the live site */
   const LOCK = { on:false };
+  const FAIL = { path:null };                               // ERRORS M1406: the bucket files that answer 500 while it is a RegExp (/trade_flow/)
   const ALGO = { as:null, locked:false, none:false };       // FUTURE_PLAN EDGE-ALGO-FLOW (the /bundle algo answer)
   /* EXEC-SYNC-15DES step 3 (multi-chart by right): WHO.access answers the session as an account that holds exactly that
      access ({ capabilities, limits }); WHO.guest answers it 401 and GET /api/v1/auth/guest with that access, as a visitor
@@ -202,12 +203,23 @@ export async function serve(DATA, TICKER) {
         if (d === 'broker') { const ys = brokerYears(ticker); if (!ys.length) { out[d] = { files:[], data_through:null }; continue }
           out[d] = { data_through:ys.at(-1).through, first_year:ys[0].year, files:ys.map(y => { const key = `/bucket/broker/${ticker}/${y.year}`; files.set(key, y.body);
             return { year:y.year, url:origin + key, sha256:sha(y.body), bytes:y.body.length, rows:y.rows } }) }; continue }
+        /* EXEC-TRADE-FLOW-IND: the ticker's trade flow from tfd_<TICKER>.json (rows [d, bv, sv, bl, sl, bf, sf]), as yearly
+           files of the dataset trade_flow (the publisher's trade_flow.py doc); none without the file */
+        if (d === 'trade_flow') { const rows = load(`tfd_${ticker}.json`); if (!rows?.length) { out[d] = { files:[], data_through:null }; continue }
+          const years = [...new Set(rows.map(r => r[0].slice(0, 4)))];
+          out[d] = { data_through:rows.at(-1)[0], first_year:+years[0], files:years.map(y => { const yr = rows.filter(r => r[0].startsWith(y)), cols = ['d', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf'];
+            const b = gz({ schema_version:1, dataset:'trade_flow', ticker, year:+y, columns:cols, ...columnar(yr, cols) }), key = `/bucket/trade_flow/${ticker}/${y}`; files.set(key, b);
+            return { year:+y, url:origin + key, sha256:sha(b), bytes:b.length, rows:yr.length } }) }; continue }
+        /* ERRORS M1402: the ticker's events document as it is published (evdoc_<TICKER>.json, its `basis` block with it) */
+        if (d === 'events' && existsSync(join(DATA, `evdoc_${ticker}.json`))) { const doc = JSON.parse(readFileSync(join(DATA, `evdoc_${ticker}.json`), 'utf8')), b = gz(doc), key = `/bucket/events/${ticker}`; files.set(key, b);
+          out[d] = { data_through:doc.d?.at(-1) ?? null, files:[{ url:origin + key, sha256:sha(b), bytes:b.length, rows:doc.d?.length ?? 0 }] }; continue }
         out[d] = { files:[], data_through:null };
       }
       return json({ ticker, datasets:out, ...(Object.keys(tfs).length ? { timeframes:tfs } : {}), expires_in_seconds:120,
         ...(references?.length ? { references:Object.fromEntries(references.map(n => [n, refOf(n) || { unavailable:true }])) } : {}) });
     }
     if (path.startsWith('/api/terminal/v1/logo/')) return json({ error:'no_logo' }, 404);
+    if (files.has(path) && FAIL.path?.test(path)) { res.writeHead(500); return res.end() }
     if (files.has(path)) { res.writeHead(200, { 'Content-Type':'application/gzip', 'Access-Control-Allow-Origin':'*' }); return res.end(files.get(path)) }
     /* EXEC-NAV-LEFT: the EDGE page preview (apps/edge-bff/preview/edge_preview.py build) on the same origin, so the real
        Terminal runs in its frame (EDGE_PREVIEW = the built file) */
@@ -232,5 +244,5 @@ export async function serve(DATA, TICKER) {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
   origin = `http://127.0.0.1:${server.address().port}`;
 
-  return { origin, close:() => { LIVE.drop(); server.close() }, layouts:LAYOUTS, presets:PRESETS, drawings:DRAWINGS, lock:LOCK, live:LIVE, algo:ALGO, who:WHO };
+  return { origin, close:() => { LIVE.drop(); server.close() }, layouts:LAYOUTS, presets:PRESETS, drawings:DRAWINGS, lock:LOCK, live:LIVE, algo:ALGO, who:WHO, fail:FAIL };
 }

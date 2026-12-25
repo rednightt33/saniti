@@ -14,6 +14,7 @@ import type {
   CatalogIndicator, CatalogOutput, CatalogParam, CostClass, DefaultTest, DisabledTestForm, HistoryClass, ParamMap,
   OutputCategory, Shape, TestFormSpec,
 } from './contract.ts';
+import type { FlowData, FlowNeed } from './contract.ts';
 import { ScreenerError } from './errors.ts';
 import doc from './screener-registry.json' with { type: 'json' };
 
@@ -144,8 +145,12 @@ export interface FlowRegistryParam {
   /** EXEC-FL-SD-REF: a field shown only with another field's choices (flowRegistry.json `when`: the reference line's
       numbers), and, on the reference line's choice `ref`, each line's words in a condition and the choices that are a band */
   when?: Record<string, string[]>;
+  /** the outputs the parameter changes, where it does not change them all (ERRORS M1404) */
+  of?: string[];
   lines?: Record<string, string>; bands?: string[];
 }
+/** The datasets a resolved flow series reads (one resolved without the word reads the broker rows). */
+export const flowDataOf = (r: { readonly flowData?: readonly FlowData[] }): readonly FlowData[] => r.flowData?.length ? r.flowData : ['broker'];
 /** An output's kind (flow-kinds.json): a letter of OPERATORS.md section 4, {kind, unit}, or by a select parameter (whose
     options may again follow another select parameter, FL23's value by series, then by unit). */
 export type FlowKindSpec = string | { kind: string; unit: string } | ({ by: string } & Record<string, unknown>);
@@ -178,6 +183,9 @@ export interface FlowRegistryEntry {
   outputs: FlowRegistryOutput[]; default_output: string;
   params: FlowRegistryParam[];
   adv_floor: boolean; requires: 'insider' | 'ksei' | null; needs_classification: boolean;
+  /** EXEC-TRADE-FLOW-IND: data the entry reads besides the broker rows (flowRegistry.json `needs`): `trade_flow`, the
+      stock's trade flow, which a publication may or may not carry (FlowBindContext.tradeFlow). Absent on every other entry. */
+  needs?: FlowNeed;
   /** 'screener' when the Screener changes the Terminal's parameters or outputs, or the entry is the Screener's own */
   version: 'terminal' | 'screener';
   compute: FlowCompute;

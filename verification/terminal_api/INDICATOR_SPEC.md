@@ -60,6 +60,11 @@ Inputs are final daily bars of one ticker in ascending date order (no gaps fille
 | I52 | `kvo` | Klinger Volume Oscillator | HLCV | fast_length=34; slow_length=55; signal_length=13 | trend=sign(Δ(H+L+C)) (unchanged keeps the previous); dm=H-L; cm accumulates dm while the trend holds; VF=V*\|2*(dm/cm-1)\|*trend*100; KVO=EMA(VF,fast)-EMA(VF,slow); signal=EMA(KVO,signal) | kvo, signal | HTML | — | — | — |  |
 | I53 | `market_fi` | Market Facilitation Index | HLV | volume_scale=1 | MarketFI=(H-L)/V*scale (null if V=0) | market_fi | HTML | — | — | — | Williams; not the Money Flow Index. |
 
+## Starts a recomputation cannot read from the formulas (ERRORS M1419, A3-F7)
+
+- I15 `stochastic`: K is written from the first bar that has a D (TA-Lib STOCH), `d_length - 1` bars after its own window is full.
+- I52 `kvo`: the cumulative measure starts at the second bar with that bar's range alone (`cm = dm` at bar 1; the first bar's range is not added, as in the reference engine). A source that adds it differs at the start and the difference fades with the averages.
+
 ## Parity tests the calculation module must pass
 
 - `FEATURE_04` rows: equal to `Feature_04_Technical_Indicator` (and `_INDEX`) on the full history of BBCA, GOTO, IHSG and 20 random tickers (relative difference ≤ 1e-9, same first valid bar).

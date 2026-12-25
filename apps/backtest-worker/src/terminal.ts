@@ -51,9 +51,9 @@ import { mkdir, readFile, readdir, rename, stat, unlink, utimes, writeFile } fro
 import path from 'node:path';
 import {
   DataError, brokerBasis, brokerColumns, brokerGaps, brokerRows, corporateActions, dataVersion, decodeColumnar, inflateVerified, onPriceBasis,
-  intradaySeries, priceSeries,
+  intradaySeries, priceSeries, tradeFlowDays,
 } from '../../edge-bff/backtest/src/core/datafile.ts';
-import type { BasisAction, BrokerColumns, BrokerGap, BrokerRow, Columnar, CorporateAction, FileEntry, PriceSeries } from '../../edge-bff/backtest/src/core/datafile.ts';
+import type { BasisAction, BrokerColumns, BrokerGap, BrokerRow, Columnar, CorporateAction, FileEntry, PriceSeries, TradeDays } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { flowData } from '../../edge-bff/backtest/src/core/flow.ts';
 import type { FlowData } from '../../edge-bff/backtest/src/core/flow.ts';
 import { isIsoDate } from '../../edge-bff/backtest/src/core/signals.ts';
@@ -62,8 +62,12 @@ import { barKey, inPeriod, isIntradayTf } from '../../edge-bff/backtest/src/core
 export const API = '/api/terminal/v1';
 export const PROXY_HEADER = 'x-terminal-proxy-key';
 export const TICKER = /^[A-Z0-9]{1,12}$/;                  // terminal-api TICKER
-export type Dataset = 'price' | 'broker' | 'events';
-export const DATASETS: readonly Dataset[] = ['price', 'broker', 'events'];
+/* EXEC-TRADE-FLOW-IND: `trade_flow`, a stock's trade flow by session, read only by a run whose conditions need it */
+export type Dataset = 'price' | 'broker' | 'events' | 'trade_flow';
+export const DATASETS: readonly Dataset[] = ['price', 'broker', 'events', 'trade_flow'];
+/** The datasets a ticker may lack without the load failing: the publisher writes an events file only for a ticker with
+    events, and a trade flow file only for a stock the source has trades of */
+const OPTIONAL_DATASETS: readonly string[] = ['events', 'trade_flow'];
 /** The file sets a /bundle answer can name: the datasets asked, and the intraday files of the timeframe asked. */
 export type FileSet = Dataset | 'intraday';
 /** A timeframe of a ticker as /bundle lists it (`timeframes`; `first`/`last` the bars' open times in UTC ISO). */
@@ -145,6 +149,7 @@ export interface LoadedTicker {
   flow: FlowData | null;                         // 'price' and 'broker' read: flow.ts on the ticker's price bars
   corporate_actions: CorporateAction[] | null;   // 'events' read; a ticker without events has an empty list
   broker_basis?: BasisAction[] | null;           // 'events' read: the price actions' broker basis (P9, datafile brokerBasis)
+  trade_flow?: TradeDays | null;                 // 'trade_flow' read: the sessions (empty for a ticker without a file)
   /** EXEC-MULTI-TIMEFRAME: the bars of the timeframe asked (null: none asked, or none published), keyed on the exchange's
       clock (datafile intradaySeries), with the bars a year the manifest gives that timeframe */
   intraday?: { timeframe: string; series: PriceSeries | null; bars_per_year: number | null } | null;
@@ -175,7 +180,10 @@ export const classification = (v: unknown): string | null => typeof v === 'strin
 export interface BrokerRef { code: string; name: string | null; type: string | null; classification?: string | null }
 /** EXEC-BACKTEST-LOAD (user 2026-10-27, K1): the publisher run the published files belong to (terminal-api GET /state:
     state.json, written last by each run) and the newest price and broker dates of the whole tables at that run. */
-export interface Publication { finished_at: string; price_through: string | null; broker_through: string | null }
+export interface Publication { finished_at: string; price_through: string | null; broker_through: string | null;
+  /** EXEC-TRADE-FLOW-IND: the newest session of the trade flow the run published (state.json trade_flow_through), null
+      when the publication carries none (an older publisher, or no table yet) */
+  trade_flow_through?: string | null }
 
 /** The caller's freshness check (CONTRACT.md sections 2-3, FLOW_DATA_CHECK.md): a dataset whose manifest data_through is
     before `to` (or has none) cannot serve a period that ends on `to`. */
@@ -188,7 +196,7 @@ export function checkDataThrough(t: LoadedTicker, dataset: Dataset, to: string):
     file (the publisher writes an events file only for a ticker with events, so no events file = no corporate action),
     as the DataError loadTicker raises for it; null when every dataset has its files. */
 export function unpublished(b: { ticker: string; datasets: Partial<Record<FileSet, { files: readonly unknown[] }>>; intraday?: { timeframe: string } | null }, datasets: readonly FileSet[]): DataError | null {
-  for (const name of datasets) if (name !== 'events' && !b.datasets[name]?.files.length)
+  for (const name of datasets) if (!OPTIONAL_DATASETS.includes(name) && !b.datasets[name]?.files.length)
     return name === 'intraday'
       ? new DataError('DATA_MISSING', `No ${b.intraday?.timeframe ?? 'intraday'} bars are published for ${b.ticker}.`, `${b.ticker}.intraday`)
       : new DataError('DATA_MISSING', `No ${name} file is published for ${b.ticker}.`, `${b.ticker}.${name}`);
@@ -591,6 +599,7 @@ export class TerminalClient {
       t.intraday = { timeframe: x.timeframe, series: d.length ? intradaySeries(ticker, x.timeframe, d, x.utc_offset_seconds as number) : null, bars_per_year: x.bars_per_year };
     }
     if (docs.events) { t.corporate_actions = corporateActions(docs.events); t.broker_basis = brokerBasis(docs.events, t.corporate_actions) }
+    if (docs.trade_flow) t.trade_flow = tradeFlowDays(ticker, docs.trade_flow);
     if (docs.broker) {
       const rows = brokerRows(docs.broker), gaps = brokerGaps(docs.broker);
       // P9: the columns the grammar's Flow indicators read have their lots on the published prices' basis
@@ -659,7 +668,7 @@ export class TerminalClient {
     catch (e) { if (e instanceof DataError) return null; throw e }
     if (!j || typeof j.finished_at !== 'string' || !j.finished_at) return null;
     const day = (v: unknown) => typeof v === 'string' && isIsoDate(v) ? v : null;
-    return { finished_at: j.finished_at, price_through: day(j.price_through), broker_through: day(j.broker_through) };
+    return { finished_at: j.finished_at, price_through: day(j.price_through), broker_through: day(j.broker_through), trade_flow_through: day(j.trade_flow_through) };
   }
 
   /** A reference list (terminal-api /reference/{name}): the tickers with name, type and every other column as a

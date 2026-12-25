@@ -386,7 +386,8 @@ body.has-pv .page{max-width:1736px;grid-template-columns:minmax(0,1fr) 360px}
 .tbl-meta .stats{display:flex;gap:14px;font-size:12px;color:var(--text-3);flex-wrap:wrap}
 .tbl-meta .stats b{color:var(--text);font-weight:600}
 .tbl-meta .rmeta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;min-width:0}
-.tbl-meta .rtools{display:flex;align-items:center;gap:10px}
+/* wraps on the narrowest phones (ERRORS M1404, A1-F6: at 360 px its last button made the page scroll sideways) */
+.tbl-meta .rtools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-width:0;max-width:100%}
 .tsearch{width:240px;height:var(--h-md)}
 .tsearch button{width:18px;height:18px;border-radius:4px}
 .tbl-meta label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);cursor:pointer}

@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/screener/src/core for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.",
-  "base_commit": "2da5d93db6e1d967e46feeccee9e23cd07825494",
-  "recorded_on": "2e746a815769c94554975f866253430ced36f0a9",
-  "recorded_at": "2026-12-20",
-  "engine_version": "f3d591ec79c5d404",
-  "base_engine_version": "229e1d6e95982875",
-  "registry_version": "0e67f32a37c230e6",
-  "base_registry_version": "cfac082009bea381",
-  "screener_tree": "1ea5ccf4fcdd1c0ae92b9922b207f6e993c82797e865c1d6a6e796b9ad029fc6",
+  "base_commit": "32af64fff2ffa304fd1d4f6b66a55eb23f0793a2",
+  "recorded_on": "0a5c7595854b976fa2eff624b002a7468b07b1fc",
+  "recorded_at": "2026-12-25",
+  "engine_version": "5f47c0c6ea6c05c9",
+  "base_engine_version": "83d0c244a246b7f7",
+  "registry_version": "446bde919c9ff12f",
+  "base_registry_version": "446bde919c9ff12f",
+  "screener_tree": "0f8a0c2184c1befd032722bf6755ba70caade17bd13bf66dbcbc8bf885bdec85",
   "screener_files": 25,
   "exec": {
-    "section": "EXEC-ALERT-LAYOUTS",
-    "decision": "\"Go gelombang 1\" with the plan L7 answered \"Ok\" (A-01, 2026-12-19)",
-    "date": "2026-12-19"
+    "section": "EXEC-TRADE-FLOW-IND",
+    "decision": "Kerjakan A, B, 6, 13",
+    "date": "2026-12-25"
   },
-  "note": "registry.ts ParamOptions.oneStock: a reading of one stock (an alert, BindContext.oneStock) takes every enum option the indicator computes; the Screener and the Backtest never set it, so P17 a stays for them Re-recorded for CP95 (the user 2026-12-20: \"Bagian terminal fully remove di bagian settingsnya\": I68's Textbook only setting removed from the registry, so the Backtest and Screener registries lose that parameter; no formula of the Backtest changes)."
+  "note": "screener-registry.json written again: Price Gap's description names no window (ERRORS M1404, A1-F5); its version and two source hashes follow, no indicator, output, limit or formula changes"
 }

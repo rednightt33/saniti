@@ -1,0 +1,76 @@
+{
+ "about": "The check out of sample of the crypto chance table (calibration.ts WAVE_CHANCE.crypto; EXEC-CHART-PATTERNS CP183, CP191): how a continuation shown inside its pause ended on Binance's public candles of the same 40 pairs from 2025-01-01 to 2026-12-24 (datasets binance_<4h|1h|30m|15m>_40_oos, written by binance_klines.py --like binance_4h_40, outside Git), counted as pullback_outcome_counts.py counts (once per pole and band, at the bars Strict shows: the reach at least strict_min_reach), the poles from 2025-01-01 on. band k: the last close is k x step to (k + 1) x step pole heights under the pole's end. Counts only: no pair, date or price. It sets nothing: the table is derived from the training counts of pullback_outcomes.json.",
+ "engine": "1b183211",
+ "strict_min_reach": 0.472,
+ "step": 0.1,
+ "poles_by_set": {
+  "binance_4h_40_oos": 8766,
+  "binance_1h_40_oos": 35293,
+  "binance_30m_40_oos": 70836,
+  "binance_15m_40_oos": 135145
+ },
+ "counts": {
+  "crypto": [
+   {
+    "shown": 79829,
+    "went_on": 67261,
+    "undone": 10892,
+    "too_long": 1676
+   },
+   {
+    "shown": 112517,
+    "went_on": 84538,
+    "undone": 24219,
+    "too_long": 3760
+   },
+   {
+    "shown": 129884,
+    "went_on": 84878,
+    "undone": 39955,
+    "too_long": 5051
+   },
+   {
+    "shown": 130698,
+    "went_on": 73459,
+    "undone": 51691,
+    "too_long": 5548
+   },
+   {
+    "shown": 121744,
+    "went_on": 57890,
+    "undone": 58601,
+    "too_long": 5253
+   },
+   {
+    "shown": 103686,
+    "went_on": 40270,
+    "undone": 58904,
+    "too_long": 4512
+   },
+   {
+    "shown": 82667,
+    "went_on": 24772,
+    "undone": 54344,
+    "too_long": 3551
+   },
+   {
+    "shown": 66469,
+    "went_on": 14358,
+    "undone": 49472,
+    "too_long": 2639
+   },
+   {
+    "shown": 50123,
+    "went_on": 6677,
+    "undone": 41905,
+    "too_long": 1541
+   },
+   {
+    "shown": 24705,
+    "went_on": 1373,
+    "undone": 22805,
+    "too_long": 527
+   }
+  ]
+ }
+}

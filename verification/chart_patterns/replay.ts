@@ -25,8 +25,12 @@ const PROFILES = { loose: FLAG_V0_LOOSE, v0: FLAG_V0, v1: FLAG_V1_CANDIDATE } as
 const config = PROFILES[opt('--profile', 'loose') as keyof typeof PROFILES] ?? FLAG_V0_LOOSE, probe = Number(opt('--probe', '0')), FINAL = process.argv.includes('--final-test');
 
 export interface Stock { ticker: string; T: string[]; O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; dropped: number }
-export function load(ticker: string): Stock {
-  const doc = JSON.parse(fs.readFileSync(path.join(DATA, `${ticker}.json`), 'utf8'));
+/** the bar a pattern id starts at: the id is <type>:<bar key>:..., and an hourly key holds a colon of its own */
+export function firstBar(T: string[], id: string): number { const rest = id.slice(id.indexOf(':') + 1); return T.findIndex(t => rest.startsWith(t) && (rest.length === t.length || rest[t.length] === ':')) }
+export function load(ticker: string): Stock { return loadFrom(DATA, ticker) }
+/** a stock of another dataset folder (the labels read several) */
+export function loadFrom(dir: string, ticker: string): Stock {
+  const doc = JSON.parse(fs.readFileSync(path.join(dir, `${ticker}.json`), 'utf8'));
   const s: Stock = { ticker, T: [], O: [], H: [], L: [], C: [], V: [], dropped: 0 };
   for(const [d, o, h, l, c, v] of doc.rows as [string, number, number, number, number, number | null][]){
     const ok = [o, h, l, c].every(x => typeof x === 'number' && Number.isFinite(x) && x > 0) && h >= Math.max(o, c) && l <= Math.min(o, c);
@@ -70,9 +74,13 @@ if(import.meta.url === `file://${process.argv[1]}`){
     }
   }
   const name = `candidates-${manifest.snapshot_id}-${config.profile}-${want}.json`;
-  fs.writeFileSync(path.join(OUT, name), JSON.stringify({ snapshot_id: manifest.snapshot_id, profile: config.profile, test_from: testFrom, set: want, patterns: rows }));
+  /* the candidates of a large intraday set in the Loose profile are more than one string holds: the counts and the
+     probe below do not read the file, so they go on without it and say so (ERRORS M1324) */
+  let written = true;
+  try { fs.writeFileSync(path.join(OUT, name), JSON.stringify({ snapshot_id: manifest.snapshot_id, profile: config.profile, test_from: testFrom, set: want, patterns: rows })) }
+  catch(e) { if(!(e instanceof RangeError)) throw e; written = false; console.error(`replay: ${name} not written (${rows.length} candidates are more than one string holds); the counts follow`) }
   console.log(JSON.stringify({ snapshot: manifest.snapshot_id, profile: config.profile, set: want, stocks: manifest.tickers.length, health,
-    patterns: rows.length, hidden_duplicates: hidden, without_target: noTarget, ms: Date.now() - t0, file: `out/${name}` }));
+    patterns: rows.length, hidden_duplicates: hidden, without_target: noTarget, ms: Date.now() - t0, file: written ? `out/${name}` : null }));
   for(const k of Object.keys(count).sort()) console.log(String(count[k]).padStart(6), k);
 
   if(probe > 0){

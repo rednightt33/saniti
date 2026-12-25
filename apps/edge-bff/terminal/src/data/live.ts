@@ -3,9 +3,11 @@
    Everything is mapped into the reference page's own shapes (types.ts). */
 import { openingTicker } from '../../../shared/opening-ticker';
 import { fromShell, keepAsk } from '../../../shared/opening-ask';
-import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Known, Locks, MarketData, MarketEvent, Point, VolumePoint } from './types';
-import { barRows, brokerData, download, priceRows, rowsOf, type PriceRow, type WorkerAnswer } from './worker';
+import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Known, Locks, MarketData, MarketEvent, Point, TradeFlowDay, VolumePoint } from './types';
+import { barRows, brokerData, download, onPriceBasis, priceRows, rowsOf, type PriceRow, type WorkerAnswer } from './worker';
 import { INTEGRITY_MESSAGE, isIntegrity, type FileRef } from './rack';
+import { basisRows, lotFactor, tradedSteps, type BasisRow } from '../../../shared/price-basis';
+import { NotPublished } from './notPublished';
 import { aggregateRows, alignCandles, alignCandlesCarry, buckets, candleOf, dayOfCandles, dayOfKey, isIntraday, type Timeframe, slotsAhead } from './timeframe';
 import { fileStats, mark } from '../app/perf';
 import { LockedData } from '../app/locked';
@@ -144,7 +146,7 @@ function sessionFailure(e: unknown): unknown {
 }
 
 /* EXEC-TERMINAL-UI-1026 U6: one call gives every file of the displayed ticker (terminal-api /bundle) */
-type Dataset = 'price' | 'broker' | 'events' | 'yield';
+type Dataset = 'price' | 'broker' | 'events' | 'yield' | 'trade_flow';
 /* EXEC-TERMINAL-SPEED step 2: with packs the price is one file and the broker the archive plus the last two years (5
    objects instead of 21); each file carries its sha256, the key of the browser cache */
 /* UD601 step 1: `lists`, the reference lists the page still needs, answered in the same transaction as the ticker's files: an
@@ -176,6 +178,7 @@ async function bundle(ticker: string, datasets: Dataset[], csrf: string, timefra
            timeframes:(answer.timeframes || {}) as Record<string, { first?: string; last?: string; rows?: number; bars_per_year?: number }>,
            // EXEC-FI-TERMINAL: a government bond: its yield files beside its price files, and what it is
            yieldFiles:refs('yield'), kind:(answer.kind || 'equity') as string, instrument:answer.instrument as any,
+           tradeFlow:refs('trade_flow'),       // EXEC-TRADE-FLOW-IND: only when asked (loadTradeFlow)
            algo:answer.datasets?.algo as AlgoRef | undefined,
            // each list's announcement, as GET /reference/<name> answers it ({unavailable:true}: that route says why)
            lists:(answer.references || {}) as Record<string, any> };
@@ -194,7 +197,9 @@ async function bondBundle(ticker: string, metric: 'yield' | 'price', csrf: strin
    Without Worker support the same functions run here. */
 type BrokerAnswer = Omit<Extract<WorkerAnswer, { type:'broker' | 'brokerAll' }>, 'id' | 'type'>;
 /* broker: the recent years (F5), brokerAll: the whole history, read after them */
-interface Job { price: Promise<PriceRow[]>; bars: Promise<PriceRow[] | undefined>; broker: Promise<BrokerAnswer>; brokerAll: Promise<BrokerAnswer>; events: Promise<Record<string, unknown>[]> }
+interface Job { price: Promise<PriceRow[]>; bars: Promise<PriceRow[] | undefined>; broker: Promise<BrokerAnswer>; brokerAll: Promise<BrokerAnswer>; events: Promise<Record<string, unknown>[]>;
+  /** the share basis of the ticker's lots, from the events file (shared/price-basis.ts; ERRORS M1401) */
+  basis: Promise<BasisRow[]> }
 let worker: Worker | null = null, jobs = 0;
 const waiting = new Map<number, Record<string, [(v: any) => void, (e: any) => void]>>();
 /** 3f checker SERVE-4 (the lab gaps' optional row; the user's go 2026-11-22): every stage still waiting ends with `err`,
@@ -205,8 +210,8 @@ export function failAll(w: Map<number, Record<string, [(v: any) => void, (e: any
 }
 function run(files: Files, tf: Timeframe = 'D', onto?: string[]): Job {
   const stage = <T>() => { let ok!: (v: T) => void, no!: (e: any) => void; const p = new Promise<T>((a, b) => { ok = a; no = b }); p.catch(() => {}); return { p, ok, no } };
-  const price = stage<PriceRow[]>(), bars = stage<PriceRow[] | undefined>(), broker = stage<any>(), brokerAll = stage<any>(), events = stage<Record<string, unknown>[]>();
-  const job = { price:price.p, bars:bars.p, broker:broker.p, brokerAll:brokerAll.p, events:events.p };
+  const price = stage<PriceRow[]>(), bars = stage<PriceRow[] | undefined>(), broker = stage<any>(), brokerAll = stage<any>(), events = stage<Record<string, unknown>[]>(), basis = stage<BasisRow[]>();
+  const job: Job = { price:price.p, bars:bars.p, broker:broker.p, brokerAll:brokerAll.p, events:events.p, basis:basis.p };
   const groups = (ds: string[]) => tf === 'W' || tf === 'M' ? buckets(ds, tf) : null;
   if (typeof Worker === 'undefined') {
     (async () => {
@@ -214,9 +219,10 @@ function run(files: Files, tf: Timeframe = 'D', onto?: string[]): Job {
       brokerDocs.catch(() => {}); eventDocs.catch(() => {});      // read below, after the price; no unhandled rejection (as worker.ts)
       const rows = priceRows(await Promise.all(files.price.map(download))); price.ok(rows);
       bars.ok(files.intraday?.length ? barRows(await Promise.all(files.intraday.map(download)), files.offset || 0) : undefined);
-      const ds = onto || rows.map(r => r.d), all = brokerData(await brokerDocs, ds, groups(ds)); broker.ok(all); brokerAll.ok(all);
-      events.ok((await eventDocs).flatMap(rowsOf));
-    })().catch(e => [price, bars, broker, brokerAll, events].forEach(s => s.no(e)));
+      const ds = onto || rows.map(r => r.d), lots = await eventDocs.then(basisRows, () => [] as BasisRow[]);
+      const all = brokerData(onPriceBasis(await brokerDocs, lots, rows), ds, groups(ds)); broker.ok(all); brokerAll.ok(all);
+      events.ok((await eventDocs).flatMap(rowsOf)); basis.ok(lots);
+    })().catch(e => [price, bars, broker, brokerAll, events, basis].forEach(s => s.no(e)));
     return job;
   }
   if (!worker) {
@@ -230,6 +236,7 @@ function run(files: Files, tf: Timeframe = 'D', onto?: string[]): Job {
         Object.values(w).forEach(([, no]) => no(err)); waiting.delete(id); return;
       }
       if (type === 'price' && w.bars) { w.bars[0](data.bars); delete w.bars }
+      if (type === 'events' && w.basis) { w.basis[0](data.basis || []); delete w.basis }
       w[type][0](type === 'price' ? data.rows : type === 'events' ? data.rows : data);
       delete w[type]; if (!Object.keys(w).length) waiting.delete(id);
     };
@@ -243,7 +250,7 @@ function run(files: Files, tf: Timeframe = 'D', onto?: string[]): Job {
     };
   }
   const id = ++jobs;
-  waiting.set(id, { price:[price.ok, price.no], bars:[bars.ok, bars.no], broker:[broker.ok, broker.no], brokerAll:[brokerAll.ok, brokerAll.no], events:[events.ok, events.no] });
+  waiting.set(id, { price:[price.ok, price.no], bars:[bars.ok, bars.no], broker:[broker.ok, broker.no], brokerAll:[brokerAll.ok, brokerAll.no], events:[events.ok, events.no], basis:[basis.ok, basis.no] });
   worker.postMessage({ id, price:files.price, broker:files.broker, events:files.events, intraday:files.intraday, offset:files.offset, tf, dates:onto, priceFirst:inCell() });
   return job;
 }
@@ -280,7 +287,7 @@ function checked(files: Files, again: () => Promise<Files>, tf: Timeframe = 'D',
     p.catch(() => {});
     return p;
   };
-  return { price:stage('price'), bars:stage('bars'), broker:stage('broker'), brokerAll:stage('brokerAll'), events:stage('events') };
+  return { price:stage('price'), bars:stage('bars'), broker:stage('broker'), brokerAll:stage('brokerAll'), events:stage('events'), basis:stage('basis') };
 }
 
 /* one ticker's datasets, checked (one new /bundle on a failed check) */
@@ -389,6 +396,8 @@ function onAllCandles<T extends { combos: any[]; flow?: any }>(b: T, n: number):
 /* what the opening page hears while it loads (not on a build in place): `asked`, the ticker the rights chose, as its /bundle
    is asked for (main.ts askEarly); `known` (ERRORS M821), that answer, before any file is read (main.ts tickerKnown) */
 export interface Opening { asked?: (ticker: string) => void; known?: (r: Known) => void }
+/** the open ticker's trade flow (loadTradeFlow), kept over a timeframe change */
+let KEPT_FLOW: { key: string; rows: Promise<TradeFlowDay[]> } | null = null;
 export async function liveData(stored: string | null, tf: Timeframe = 'D', bondMetric: 'yield' | 'price' = 'yield', again = false, reuse = false,
                                opening: Opening = {}): Promise<MarketData> {
   const asked = tf;
@@ -658,17 +667,44 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      Net the brokers' classification (absent from a reference file published before it: no list, no value) */
   /* EXEC-QA5-FIX (QA 2026-11-07, F2-03): a ticker with no events file published has no insider rows to read; that is "not
      available", not a flat "Rp 0" (the indicator says so) */
-  const loadInsider = async (): Promise<InsiderTx[]> => { if (!files.events?.length) throw new Error('no events file'); return (await job.events).flatMap((r: any) =>
+  const loadInsider = async (): Promise<InsiderTx[]> => { if (!files.events?.length) throw new NotPublished('no events file'); return (await job.events).flatMap((r: any) =>
     r.family === 'INSIDER' && (r.action === 'BUY' || r.action === 'SELL') && Number.isFinite(r.value) ? [{ d:r.d, value:r.action === 'BUY' ? r.value : -r.value }] : []) };
+  /* EXEC-TRADE-FLOW-IND: the ticker's trade flow, asked once, the first time an indicator reads it (never with the
+     opening: PAGE_PERFORMANCE.md rule 7, no read that counts in the quota for a visitor who draws no such indicator).
+     A locked dataset rejects as the other locked reads do; a ticker without a file (an index, a bond, a stock listed
+     before the source's first date and not traded since) or a data service that does not know the dataset yet has none
+     (NotPublished); any other failure is a read that may be asked again, so it is not kept (ERRORS M1406). Its lots are as
+     traded: they are put on the newest share basis here, by the corporate actions of the events file, so a candle of
+     several sessions adds lots of one basis (ERRORS M1401; events that cannot be read leave them as traded) */
+  /* ERRORS M1406 (A5-F2): kept while the ticker is open, so a timeframe change, which builds the page's data again, asks no new /bundle
+     (each counts four files of files_per_hour). `flowKey`: the ticker and what is published of it (the price and broker files'
+     dates and the events file the lots' basis comes from), so a new publication is read again */
+  const flowKey = [SYMBOL, files.through.price, files.through.broker, ...files.events.map(f => f.sha)].join('|');
+  if (!again || KEPT_FLOW?.key !== flowKey) KEPT_FLOW = null;   // `again`: built in place (a timeframe change); a load of the page reads it anew
+  const loadTradeFlow = (): Promise<TradeFlowDay[]> => { if (KEPT_FLOW?.key === flowKey) return KEPT_FLOW.rows; const p = (async () => {
+    const [f, lots] = await Promise.all([bundle(SYMBOL, ['trade_flow'], csrf).catch(e => { throw e?.status === 400 || e?.status === 404 ? new NotPublished('trade flow') : e }),
+      job.basis.catch(() => [] as BasisRow[])]);
+    if (f.locked.includes('trade_flow')) throw new LockedData({ kind:'feature', id:'terminal.dataset:trade_flow', name:'Trade flow data' });
+    if (!f.tradeFlow.length) throw new NotPublished('no trade flow file');
+    const factor = lotFactor(tradedSteps(lots));
+    const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : 0, cnt = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : null;
+    return (await Promise.all(f.tradeFlow.map(download))).flatMap(rowsOf).filter((r: any) => typeof r.d === 'string')
+      .map((r: any) => ({ d:r.d.slice(0, 10), bv:num(r.bv), sv:num(r.sv), bl:num(r.bl), sl:num(r.sl), bf:cnt(r.bf), sf:cnt(r.sf) }))
+      .map(r => { const k = factor(r.d); return k === 1 ? r : { ...r, bl:r.bl * k, sl:r.sl * k } })
+      .sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : 0);
+  })(); const kept = KEPT_FLOW = { key:flowKey, rows:p }; p.catch(e => { if (!(e instanceof NotPublished) && KEPT_FLOW === kept) KEPT_FLOW = null }); return p };
   const brokerInfo = brokerRefP.then((rows: any[]) => Object.fromEntries(rows.filter(r => typeof r.code === 'string').map(r => [r.code,
     { name: typeof r.name === 'string' ? r.name : '', cls: typeof r.classification === 'string' ? r.classification : null }])), () => ({}));
-  const brokerClass = brokerRefP.then((rows: any[]) => Object.fromEntries(rows.filter(r => typeof r.classification === 'string').map(r => [r.code, r.classification])), () => ({}));
+  /* a list that could not be read rejects (ERRORS M1406: it read as "no classification published") */
+  const brokerClass = brokerRefP.then((rows: any[]) => Object.fromEntries(rows.filter(r => typeof r.classification === 'string').map(r => [r.code, r.classification])));
+  brokerClass.catch(() => {});
 
   return {
     /* ERRORS M333: the logo list arrives after the chart (main.ts setLogos); a bond shows its country's flag */
     mode:'live', symbol:SYMBOL, instruments, locks, ohlc, volume, lineData, catalog, loadCompare, ihsg:[], loadIhsg, logosLater:logosP,
     countries:Object.fromEntries(bonds.filter((b: any) => b.country).map((b: any) => [b.ticker, b.country])),
     loadInsider, brokerClass, brokerInfo,
+    ...(bond || isIndex ? {} : { loadTradeFlow }),
     loadAsset, loadAssetFlow, isBond:(t: string) => bondOf.has(t),
     combos:[], flowSource:'real', flowFrom:N,
     ...(files.algo && !bond ? { algo:files.algo } : {}),     // FUTURE_PLAN EDGE-ALGO-FLOW (lab build only)
@@ -681,6 +717,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     // EXEC-INTRADAY-FEATURES C3-C4: the timeframes the ticker has, and on an intraday chart the daily sessions behind
     // the daily figures, the session each candle shows (dayOf) and the timeframe's bars per year
     timeframes:Object.keys(files.timeframes || {}),
+    yearBars:Object.values(files.timeframes || {}).flatMap(s => typeof s?.bars_per_year === 'number' && s.bars_per_year > 0 ? [s.bars_per_year] : []),
     // a locked timeframe is not "not published": the page opens the lock box instead (main.ts lockedPage)
     // a ticker asked for (an address typed or kept) that no list holds: the chart in its place says so (ERRORS M1106)
     ...(stored && !known.has(stored) && stored !== SYMBOL ? { note:`${stored} is not a ticker in EDGE; showing ${SYMBOL}.` }

@@ -13,7 +13,7 @@ import { Calc } from '../../../backtest/src/core/conditions.ts';
 import { canonicalJson } from '../../../backtest/src/core/hash.ts';
 import { liquidity } from '../../../backtest/src/core/signals.ts';
 import type { Bars, Num, Params } from '../../../terminal/src/calc/indicators.ts';
-import type { HistoryClass, IndicatorRef, MetricKind, MetricRef, ParamMap, PatternRef, PriceField, PriceRef } from './contract.ts';
+import type { FlowData, HistoryClass, IndicatorRef, MetricKind, MetricRef, ParamMap, PatternRef, PriceField, PriceRef } from './contract.ts';
 import { PRICE_FIELDS, WINDOW_MODES } from './contract.ts';
 import { ScreenerError } from './errors.ts';
 import { METRICS_CATALOG } from './catalog.ts';
@@ -106,6 +106,8 @@ export interface ResolvedSeries {
       operandReach null), and the series that are not flow it reads beside them, each with its own lookback (a price
       operand of a transform, the close a pct_distance reads itself). condition.ts marks a flow cell from them. */
   readonly flowReads?: readonly FlowRead[];
+  /** the datasets the flow values read (registry.ts FlowData; a transform: its flow operands'), ERRORS M1403 */
+  readonly flowData?: readonly FlowData[];
   readonly flowFromStart?: boolean;
   readonly flowPriceSides?: readonly ResolvedSeries[];
   /** EXEC-ALERT-LINE-GAP (open part a): set on a local operator (transforms.ts LOCAL, whose value at a session reads only

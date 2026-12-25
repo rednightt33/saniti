@@ -13,6 +13,7 @@
   "Top Brokers",
   "Buy VWAP & Implied Cost",
   "Net Flow",
+  "Trade Flow",
   "Ratio",
   "Other"
  ],
@@ -10330,6 +10331,910 @@
      "label": "Shown"
     }
    }
+  },
+  {
+   "id": "FL58",
+   "name": "Trade Flow · Net Ratio",
+   "family": "Trade Flow",
+   "place": "pane",
+   "unit": "%",
+   "needs_frequency": false,
+   "needs": "trade_flow",
+   "outputs": [
+    "value",
+    "slow"
+   ],
+   "ref_outputs": [
+    "value"
+   ],
+   "tip": "Selisih beli agresif dan jual agresif dibanding seluruh transaksi agresif, dalam persen. Beli agresif adalah transaksi yang order belinya datang belakangan (pembeli mengambil harga offer), jual agresif sebaliknya; dihitung dari nilai Rupiah di pasar reguler selama periode bergulir. Di atas 0 berarti pembeli lebih agresif, di bawah 0 penjual lebih agresif; angka ini menjelaskan tekanan hari itu, bukan ramalan harga.",
+   "params": [
+    {
+     "key": "window",
+     "label": "Sessions",
+     "status": "PROPOSED",
+     "kind": "int",
+     "default": 5,
+     "min": 1,
+     "max": 250
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "PROPOSED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "hist",
+     "terminal_only": true
+    },
+    {
+     "key": "slow",
+     "label": "Slow line",
+     "status": "PROPOSED",
+     "kind": "bool",
+     "default": true,
+     "line": true
+    },
+    {
+     "key": "slow_window",
+     "label": "Slow line over (sessions)",
+     "status": "PROPOSED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "when": {
+      "slow": [
+       "true"
+      ]
+     }
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ],
+      [
+       "sd",
+       "Standard deviation"
+      ]
+     ],
+     "default": "off",
+     "lines": {
+      "avg": "Average line",
+      "pctl": "Percentile line",
+      "sd": "SD band"
+     },
+     "bands": [
+      "sd"
+     ]
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_sd",
+     "label": "Standard deviations",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 1,
+     "min": 0.5,
+     "max": 5,
+     "when": {
+      "ref": [
+       "sd"
+      ]
+     }
+    },
+    {
+     "key": "ref_sd_len",
+     "label": "SD over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 120,
+     "min": 5,
+     "max": 250,
+     "when": {
+      "ref": [
+       "sd"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl",
+       "sd"
+      ]
+     },
+     "label_by": {
+      "ref": {
+       "sd": "Contrast colour outside the band"
+      }
+     }
+    }
+   ],
+   "guides": [
+    0
+   ]
+  },
+  {
+   "id": "FL59",
+   "name": "Trade Flow · Up-Day Net",
+   "family": "Trade Flow",
+   "place": "pane",
+   "unit": "%",
+   "needs_frequency": false,
+   "needs": "trade_flow",
+   "outputs": [
+    "value",
+    "down"
+   ],
+   "ref_outputs": [
+    "value"
+   ],
+   "tip": "Selisih beli dan jual agresif yang dihitung hanya pada hari harga naik (atau hari turun). Garis Up days memakai hari-hari yang ditutup lebih tinggi dari hari sebelumnya dalam periode, garis Down days hari-hari yang ditutup lebih rendah; keduanya dalam persen dari transaksi agresif di hari-hari itu. Up days yang tinggi berarti saat harga naik pembeli benar-benar mengejar harga, bukan hanya penjual yang menipis.",
+   "params": [
+    {
+     "key": "window",
+     "label": "Sessions",
+     "status": "PROPOSED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ],
+      [
+       "sd",
+       "Standard deviation"
+      ]
+     ],
+     "default": "off",
+     "lines": {
+      "avg": "Average line",
+      "pctl": "Percentile line",
+      "sd": "SD band"
+     },
+     "bands": [
+      "sd"
+     ]
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_sd",
+     "label": "Standard deviations",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 1,
+     "min": 0.5,
+     "max": 5,
+     "when": {
+      "ref": [
+       "sd"
+      ]
+     }
+    },
+    {
+     "key": "ref_sd_len",
+     "label": "SD over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 120,
+     "min": 5,
+     "max": 250,
+     "when": {
+      "ref": [
+       "sd"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl",
+       "sd"
+      ]
+     },
+     "label_by": {
+      "ref": {
+       "sd": "Contrast colour outside the band"
+      }
+     }
+    }
+   ],
+   "draw": {
+    "value": {
+     "r": "line",
+     "label": "Up days",
+     "colors": [
+      "#089981"
+     ]
+    },
+    "down": {
+     "r": "line",
+     "label": "Down days",
+     "colors": [
+      "#f23645"
+     ]
+    }
+   },
+   "guides": [
+    0
+   ]
+  },
+  {
+   "id": "FL60",
+   "name": "Trade Flow · Price Gap",
+   "family": "Trade Flow",
+   "place": "pane",
+   "unit": "%",
+   "needs_frequency": false,
+   "needs": "trade_flow",
+   "outputs": [
+    "value"
+   ],
+   "ref_outputs": [
+    "value"
+   ],
+   "tip": "Selisih harga rata-rata pembeli agresif dan penjual agresif, dalam persen. Tiap hari harga rata-rata beli agresif dibagi harga rata-rata jual agresif, lalu dirata-ratakan selama periode dengan bobot nilai transaksi hari itu. Angka yang jauh di atas biasanya saham ini sendiri berarti pembeli membayar jauh lebih mahal dari yang diterima penjual; pakai Reference line (misalnya Percentile 50) untuk melihat nilai biasanya.",
+   "params": [
+    {
+     "key": "window",
+     "label": "Sessions",
+     "status": "PROPOSED",
+     "kind": "int",
+     "default": 20,
+     "min": 1,
+     "max": 250
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "PROPOSED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "line",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ],
+      [
+       "sd",
+       "Standard deviation"
+      ]
+     ],
+     "default": "off",
+     "lines": {
+      "avg": "Average line",
+      "pctl": "Percentile line",
+      "sd": "SD band"
+     },
+     "bands": [
+      "sd"
+     ]
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_sd",
+     "label": "Standard deviations",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 1,
+     "min": 0.5,
+     "max": 5,
+     "when": {
+      "ref": [
+       "sd"
+      ]
+     }
+    },
+    {
+     "key": "ref_sd_len",
+     "label": "SD over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 120,
+     "min": 5,
+     "max": 250,
+     "when": {
+      "ref": [
+       "sd"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl",
+       "sd"
+      ]
+     },
+     "label_by": {
+      "ref": {
+       "sd": "Contrast colour outside the band"
+      }
+     }
+    }
+   ],
+   "decimals": 2
+  },
+  {
+   "id": "FL61",
+   "name": "Trade Flow · Unexplained Move",
+   "family": "Trade Flow",
+   "place": "pane",
+   "unit": "sd",
+   "needs_frequency": false,
+   "needs": "trade_flow",
+   "outputs": [
+    "value",
+    "zone"
+   ],
+   "ref_outputs": [
+    "value"
+   ],
+   "tip": "Seberapa jauh harga bergerak melebihi yang bisa dijelaskan oleh trade flow-nya sendiri. Hubungan antara perubahan harga harian dan selisih beli-jual agresif diukur dari sesi-sesi sebelumnya (Baseline sessions), lalu selisih antara perubahan harga yang terjadi dan yang diperkirakan dijumlahkan dan dinyatakan dalam simpangan baku (SD). Di atas garis atas berarti harga naik lebih jauh dari flow-nya, di bawah garis bawah turun lebih jauh; pergerakan seperti itu sering sebagian berbalik dalam beberapa hari.",
+   "params": [
+    {
+     "key": "window",
+     "label": "Sum over (sessions)",
+     "status": "PROPOSED",
+     "kind": "int",
+     "default": 5,
+     "min": 1,
+     "max": 60
+    },
+    {
+     "key": "baseline",
+     "label": "Baseline sessions",
+     "status": "PROPOSED",
+     "kind": "int",
+     "default": 60,
+     "min": 20,
+     "max": 250
+    },
+    {
+     "key": "level",
+     "label": "Highlight beyond (SD)",
+     "status": "PROPOSED",
+     "kind": "num",
+     "default": 1.5,
+     "min": 0.5,
+     "max": 5,
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ],
+      [
+       "sd",
+       "Standard deviation"
+      ]
+     ],
+     "default": "off",
+     "lines": {
+      "avg": "Average line",
+      "pctl": "Percentile line",
+      "sd": "SD band"
+     },
+     "bands": [
+      "sd"
+     ]
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_sd",
+     "label": "Standard deviations",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 1,
+     "min": 0.5,
+     "max": 5,
+     "when": {
+      "ref": [
+       "sd"
+      ]
+     }
+    },
+    {
+     "key": "ref_sd_len",
+     "label": "SD over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 120,
+     "min": 5,
+     "max": 250,
+     "when": {
+      "ref": [
+       "sd"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl",
+       "sd"
+      ]
+     },
+     "label_by": {
+      "ref": {
+       "sd": "Contrast colour outside the band"
+      }
+     }
+    }
+   ],
+   "terminal_only_outputs": [
+    "zone"
+   ],
+   "guides_param": "level",
+   "draw": {
+    "value": {
+     "r": "histogram",
+     "label": "Unexplained move",
+     "colors": [
+      "#b0b8b4",
+      "#f23645",
+      "#089981"
+     ],
+     "palette": [
+      "#b0b8b4",
+      "#f23645",
+      "#089981"
+     ],
+     "paletteFrom": "zone",
+     "paletteLabels": [
+      "Inside",
+      "Above",
+      "Below"
+     ]
+    },
+    "zone": {
+     "r": "state",
+     "label": "Zone"
+    }
+   }
+  },
+  {
+   "id": "FL62",
+   "name": "Trade Flow · Ticket Size Ratio",
+   "family": "Trade Flow",
+   "place": "pane",
+   "unit": "x",
+   "needs_frequency": false,
+   "needs": "trade_flow",
+   "outputs": [
+    "value"
+   ],
+   "ref_outputs": [
+    "value"
+   ],
+   "tip": "Ukuran rata-rata satu transaksi beli agresif dibanding satu transaksi jual agresif. Nilai Rupiah beli agresif dibagi jumlah transaksinya, lalu dibagi angka yang sama di sisi jual, selama periode bergulir. Di atas 1 berarti pembeli agresif bertransaksi dalam ukuran lebih besar daripada penjual agresif, di bawah 1 sebaliknya.",
+   "params": [
+    {
+     "key": "window",
+     "label": "Sessions",
+     "status": "PROPOSED",
+     "kind": "int",
+     "default": 20,
+     "min": 1,
+     "max": 250
+    },
+    {
+     "key": "plot",
+     "label": "Plot",
+     "status": "PROPOSED",
+     "kind": "select",
+     "options": [
+      [
+       "hist",
+       "Histogram"
+      ],
+      [
+       "line",
+       "Line"
+      ]
+     ],
+     "default": "line",
+     "terminal_only": true
+    },
+    {
+     "key": "ref",
+     "label": "Reference line",
+     "status": "DECIDED",
+     "kind": "select",
+     "options": [
+      [
+       "off",
+       "Off"
+      ],
+      [
+       "avg",
+       "Average"
+      ],
+      [
+       "pctl",
+       "Percentile"
+      ],
+      [
+       "sd",
+       "Standard deviation"
+      ]
+     ],
+     "default": "off",
+     "lines": {
+      "avg": "Average line",
+      "pctl": "Percentile line",
+      "sd": "SD band"
+     },
+     "bands": [
+      "sd"
+     ]
+    },
+    {
+     "key": "ref_avg",
+     "label": "Average of the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 20,
+     "min": 2,
+     "max": 250,
+     "when": {
+      "ref": [
+       "avg"
+      ]
+     }
+    },
+    {
+     "key": "ref_pct",
+     "label": "Percentile",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 90,
+     "min": 1,
+     "max": 99,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_window",
+     "label": "Percentile over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 40,
+     "min": 5,
+     "max": 250,
+     "when": {
+      "ref": [
+       "pctl"
+      ]
+     }
+    },
+    {
+     "key": "ref_sd",
+     "label": "Standard deviations",
+     "status": "DECIDED",
+     "kind": "num",
+     "default": 1,
+     "min": 0.5,
+     "max": 5,
+     "when": {
+      "ref": [
+       "sd"
+      ]
+     }
+    },
+    {
+     "key": "ref_sd_len",
+     "label": "SD over the last (sessions)",
+     "status": "DECIDED",
+     "kind": "int",
+     "default": 120,
+     "min": 5,
+     "max": 250,
+     "when": {
+      "ref": [
+       "sd"
+      ]
+     }
+    },
+    {
+     "key": "ref_color",
+     "label": "Contrast colour above the line",
+     "status": "DECIDED",
+     "kind": "bool",
+     "default": false,
+     "terminal_only": true,
+     "when": {
+      "ref": [
+       "avg",
+       "pctl",
+       "sd"
+      ]
+     },
+     "label_by": {
+      "ref": {
+       "sd": "Contrast colour outside the band"
+      }
+     }
+    }
+   ],
+   "guides": [
+    1
+   ]
   }
  ]
 }
