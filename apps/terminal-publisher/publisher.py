@@ -2953,9 +2953,11 @@ class Publisher:
             if self.manifest(ticker)['datasets'].get('events', {}).get('files'):
                 datasets['events'] = through['events']
             if self.manifest(ticker)['datasets'].get(trade_flow.DATASET, {}).get('files'):
-                # EXEC-TRADE-FLOW-IND: the table's newest date; after a failed step the date this manifest already says
-                datasets[trade_flow.DATASET] = (self.manifest(ticker)['datasets'][trade_flow.DATASET].get('data_through')
-                                                if self.trade_flow_failed else through.get('trade_flow'))
+                # EXEC-TRADE-FLOW-IND: the table's newest date; a run that did not bring its files to it (a failed step, a
+                # mode without the step) keeps the date this manifest already says (ERRORS M1416)
+                brought = mode in trade_flow.MAINTAINED_BY and not self.trade_flow_failed
+                datasets[trade_flow.DATASET] = (through.get('trade_flow') if brought
+                                                else self.manifest(ticker)['datasets'][trade_flow.DATASET].get('data_through'))
             self.save_manifest(ticker, datasets)
         meta = {row[0]: row for row in fi}
         for ticker in sorted(fi_touched):

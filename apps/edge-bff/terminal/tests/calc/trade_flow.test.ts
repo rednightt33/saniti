@@ -93,6 +93,12 @@ describe('FL62 Trade Flow · Ticket Size Ratio', () => {
     expect(w[1]).toBeCloseTo((4000 / 20) / (1000 / 5), 12);
     expect(w[2]).toBeNull();                                          // the window reads the candle without a count
   });
+  it('ERRORS M1414: a missing count empties only the windows that read it, never the candles after them', () => {
+    const c = ctx([day(1000, 600, 0, 0, 10, 3), day(500, 500, 0, 0, null, 5), day(100, 300, 0, 0, 2, 3), day(200, 100, 0, 0, 4, 1), day(50, 90, 0, 0, 5, 9)], [1, 1, 1, 1, 1]);
+    const o = computeFlow('FL62', c, { window:2 }).value;
+    expect(o.slice(0, 3)).toEqual([null, null, null]);
+    expect(o[3]).toBeCloseTo((300 / 6) / (400 / 4), 12); expect(o[4]).toBeCloseTo((250 / 9) / (190 / 10), 12);
+  });
 });
 
 describe('FL61 Trade Flow · Unexplained Move', () => {
@@ -125,6 +131,15 @@ describe('FL61 Trade Flow · Unexplained Move', () => {
       expect(got.slice(0, F + W - 1).every(v => v === null)).toBe(true);
       expect(got[F + W - 1]).not.toBeNull();
       got.forEach((v, t) => { if (want[t] === null) expect(v).toBeNull(); else expect(v as number).toBeCloseTo(want[t] as number, 9) });
+    }
+  });
+  it('ERRORS M1404: a window cut from a longer history reads the close before it, as the whole history does', () => {
+    const at = N - 26, cut = (before?: number | null) => ({ ...ctx(B.slice(at).map((b, t) => day(b, S[at + t])), close.slice(at)), ...(before === undefined ? {} : { before }) });
+    for (const [id, p] of [['FL59', { window:3 }], ['FL61', { window:5, baseline:20, level:1.5 }]] as const) {
+      const full = computeFlow(id, c, p).value.slice(at), got = computeFlow(id, cut(close[at - 1]), p).value;
+      got.forEach((v, t) => { if (v !== null) expect(v, `${id} ${t}`).toBeCloseTo(full[t] as number, 9) });
+      expect(got.at(-1), id).not.toBeNull();
+      expect(got.some((v, t) => v !== null && v !== computeFlow(id, cut(), p).value[t]), id).toBe(true);   // without it the first move counts as none
     }
   });
   it('zone: 1 at or above the level, 2 at or below its negative, 0 inside', () => {

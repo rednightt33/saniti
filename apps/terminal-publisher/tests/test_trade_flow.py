@@ -132,6 +132,19 @@ def test_a_failure_is_a_partial_publication_and_the_rest_is_published(no_wait, o
     assert 'trade_flow_failed' in capsys.readouterr().out
 
 
+def test_a_mode_without_the_step_keeps_the_manifests_own_date(no_wait, offline):
+    """ERRORS M1416 (C4-F5): the table gains a session, then a run that rewrites the manifests without this step: the
+    manifest does not claim a session its files do not hold."""
+    _, conn, bucket = publish()
+    conn.trade.append(('BBCA', '2026-01-05', 10.0, 20.0, 1.0, 2.0, 1, 1, '2026-01-05 10:00:00+00'))
+    publish(conn=conn, bucket=bucket, mode='packs')
+    ds, docs = files(bucket)
+    assert ds['data_through'] == docs['2026']['d'][-1] == '2026-01-02'
+    publish(conn=conn, bucket=bucket, mode='daily')
+    ds, docs = files(bucket)
+    assert ds['data_through'] == docs['2026']['d'][-1] == '2026-01-05'
+
+
 def test_a_failure_half_way_keeps_every_manifest_naming_files_that_exist(no_wait, offline):
     """ERRORS M1416: the step rebuilds 2025, then fails on 2026. The manifest names the new 2025 file and the old 2026
     one, both in the bucket; the dates stay the last whole publication's; the next run finishes."""

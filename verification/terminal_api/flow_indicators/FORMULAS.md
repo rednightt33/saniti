@@ -213,6 +213,10 @@ Shared rules:
   on data cut at `t`).
 - Each has the Reference line of every Flow indicator on its main line (section 2): off, an average, a percentile or
   standard deviations of its own history.
+- The Terminal, the Backtest and the Screener compute the same formula. The Screener holds the newest 60 sessions, so it
+  opens Unexplained Move at a baseline of 55 instead of 60 (5 + 55 = 60, `screener/src/core/flowmetrics.ts`
+  `catalogParams`); at the same settings the three give the same value (ERRORS M1404). A stock that did not trade on one of
+  the 60 sessions has fewer candles than 60 and no value there; the cell says so (user question UD808).
 
 | Id | Name | Outputs | Formula |
 |---|---|---|---|
