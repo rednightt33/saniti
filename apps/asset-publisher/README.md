@@ -17,6 +17,11 @@ in the form of the stock files. Every key this job names is made in one place, w
 - **The code of an asset** is `asset_catalog.asset_id`, `CLASS:CODE` (`apps/edge-bff/catalog/instrument_codes.json`,
   migration 006). An asset outside the rule, or with a calendar other than `24/7 UTC`, is left out and named in
   `state.json` `left_out` and the log.
+- **What a page reads of the market** is in every manifest's `instrument`, from data (EXEC-CRYPTO-PAGES D7): `market`
+  (`name`, the class as `asset_class.class_name` writes it; `timezone`, `utc_offset_seconds`, `days_per_year` and
+  `days_per_week`, the calendar's own facts, `CALENDARS`), `quote`, `symbol` (the unit of the volume) and `benchmark`
+  (`ticker`, `symbol`, `name`, `pair` of `asset_class.benchmark_asset_id`; null for the benchmark itself, for a class
+  without one and while that asset is not published). A change of any of them rewrites the manifests only.
 - **Logos** come from the sources of the asset's class in order (CoinMarketCap, then TradingView for crypto);
   `logo_first.json` names the assets that try another source first, each with the user's decision. The index
   (`ref/logos.json.gz`) holds a row per published asset with a logo and names in `without` the ones asked for with none

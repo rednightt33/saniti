@@ -429,6 +429,34 @@ def test_a_trial_with_a_few_assets_changes_nothing_else(world):
 
 
 @needs_db
+def test_the_manifest_says_the_market_and_the_benchmark_of_the_class(world):
+    """EXEC-CRYPTO-PAGES T2 (D7; the user 2026-12-25: a coin's Relative performance is against BTCUSDT): a page reads the
+    market's name and clock and the asset to compare with from the manifest; they are rows of asset_class and the
+    calendar's facts, so a change of either is a change of data."""
+    for n, c in ((1, 'BTC'), (2, 'PEPE')):
+        key, vkey = world.asset(n, c)
+        world.history(key, vkey, days=3)
+    world.run('backfill')
+    pepe, btc = world.manifest('CRYPTO:PEPE')['instrument'], world.manifest('CRYPTO:BTC')['instrument']
+    assert pepe['market'] == {'name': 'Crypto', 'timezone': 'UTC', 'utc_offset_seconds': 0, 'days_per_year': 365, 'days_per_week': 7}
+    assert pepe['benchmark'] == {'ticker': 'CRYPTO:BTC', 'symbol': 'BTC', 'name': btc['name'], 'pair': btc['pair']}
+    assert btc['benchmark'] is None and btc['market'] == pepe['market']          # the benchmark is compared with nothing
+    assert world.store.get_json('ref/assets.json.gz')['market'] == ['Crypto', 'Crypto']
+    # another benchmark is a row changed: the manifests say so, and no candle file is written again
+    world.db.execute("UPDATE asset_class SET benchmark_asset_id = 'CRYPTO:PEPE'")
+    summary, _ = world.run()
+    assert summary['why'] == {'name': 2} and not [k for k in world.store.puts if k.startswith(('price/', 'intraday/'))]
+    assert world.manifest('CRYPTO:BTC')['instrument']['benchmark']['ticker'] == 'CRYPTO:PEPE'
+    assert world.manifest('CRYPTO:PEPE')['instrument']['benchmark'] is None
+    # a benchmark that is not published, or none: no asset is compared with anything, and nothing fails
+    for value in ("'CRYPTO:NOPE'", 'NULL'):
+        world.db.execute(f'UPDATE asset_class SET benchmark_asset_id = {value}')
+        world.run()
+        assert [world.manifest(c)['instrument']['benchmark'] for c in ('CRYPTO:BTC', 'CRYPTO:PEPE')] == [None, None]
+    assert P.verify(world.db, world.store) == []
+
+
+@needs_db
 def test_logos(world):
     world.asset(8104, '1INCH')
     world.asset(1, 'BTC')

@@ -80,10 +80,14 @@ PART_MONTHS = (1, 3, 6, 12, 24, 48, 96)
 OLDER_TIMEFRAMES = '30m,1h,4h'  # ASSET_OLDER_TIMEFRAMES: the timeframes whose parts before `archive` are published (T4)
 # what a calendar of asset_catalog means for a file; an asset of another calendar is left out and logged, as
 # asset-redis-worker leaves it out: its day needs its own rule first
-CALENDARS = {'24/7 UTC': {'timezone': 'UTC', 'utc_offset_seconds': 0, 'seconds_per_year': 365 * 86400}}
+# what a page reads of a market's clock, so it writes no "when the market never closes" of its own (D7): the zone its
+# hours are shown in, the trading days of a year (the annual figure of a daily series) and of a week (a week's candles,
+# the days a weekday table has)
+CALENDARS = {'24/7 UTC': {'timezone': 'UTC', 'utc_offset_seconds': 0, 'seconds_per_year': 365 * 86400, 'days_per_year': 365,
+                          'days_per_week': 7}}
 COLUMNS = ['d', 'o', 'h', 'l', 'c', 'v']
 INTRADAY_COLUMNS = ['t', 'o', 'h', 'l', 'c', 'v']
-ASSET_COLUMNS = ['ticker', 'name', 'type', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes']
+ASSET_COLUMNS = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes']
 REF_NAMES = ('assets', 'logos')
 LOADER_LOCK = 'asset-price-loader'          # apps/asset-price-loader/loader.py main: held for a whole run
 RUN_LOCK = 'asset-publisher'
@@ -99,8 +103,9 @@ LOGO_SOURCES = {'CRYPTO': (('coinmarketcap', 'https://s2.coinmarketcap.com/stati
 RETRY_DELAYS = (2, 4, 8)
 
 ASSETS_SQL = """SELECT c.asset_key, c.asset_id, c.asset_class, c.symbol, c.name, c.categories, c.calendar, c.cmc_id, c.tv_id,
-       (SELECT s.cmc_rank FROM crypto_cmc_snapshot s WHERE s.cmc_id = c.cmc_id ORDER BY s.taken_at DESC LIMIT 1)
-FROM asset_catalog c WHERE c.status = 'active' ORDER BY c.asset_id"""
+       (SELECT s.cmc_rank FROM crypto_cmc_snapshot s WHERE s.cmc_id = c.cmc_id ORDER BY s.taken_at DESC LIMIT 1),
+       k.class_name, k.benchmark_asset_id
+FROM asset_catalog c JOIN asset_class k USING (asset_class) WHERE c.status = 'active' ORDER BY c.asset_id"""
 PAIRS_SQL = """SELECT v.asset_key, v.venue, t.venue_name, v.venue_symbol, v.quote_currency, v.role,
        extract(epoch FROM v.used_from)::bigint, extract(epoch FROM v.used_to)::bigint
 FROM asset_venue v JOIN asset_catalog c USING (asset_key)
@@ -339,7 +344,8 @@ def read_assets(conn):
         pairs.setdefault(key, []).append({'venue': venue, 'name': name or venue, 'symbol': symbol, 'quote': quote, 'role': role,
                                           'from': iso(lo) if lo is not None else None, 'to': iso(hi) if hi is not None else None})
     assets, left = {}, {}
-    for key, code, cls, symbol, name, categories, calendar, cmc_id, tv_id, rank in conn.execute(ASSETS_SQL).fetchall():
+    benchmarks = {}
+    for key, code, cls, symbol, name, categories, calendar, cmc_id, tv_id, rank, class_name, benchmark in conn.execute(ASSETS_SQL).fetchall():
         mine = pairs.get(key, [])
         primary = next((p for p in mine if p['role'] == 'primary'), None)
         why = 'code' if not CODE.fullmatch(code) else 'calendar' if calendar not in CALENDARS else 'no primary pair' if primary is None else None
@@ -351,7 +357,16 @@ def read_assets(conn):
         assets[code] = {'key': key, 'code': code, 'source': {'cmc_id': cmc_id, 'tv_id': tv_id}, 'instrument': {
             'asset_class': cls, 'symbol': symbol, 'name': name, 'categories': list(categories or []), 'calendar': calendar,
             'venue': primary['name'], 'venue_code': primary['venue'], 'pair': primary['symbol'], 'quote': primary['quote'],
-            'rank': rank, 'pairs': mine, 'units': units}}
+            'rank': rank, 'pairs': mine, 'units': units,
+            # the market as a page shows and reads it (asset_class.class_name and the calendar's own facts)
+            'market': {'name': class_name, **{k: CALENDARS[calendar][k] for k in ('timezone', 'utc_offset_seconds', 'days_per_year', 'days_per_week')}}}}
+        benchmarks[code] = benchmark
+    # the asset each one is compared with (asset_class.benchmark_asset_id): named with what a page writes of it; none for
+    # the benchmark itself, for a class without one, and while the benchmark is not published
+    for code, a in assets.items():
+        b = assets.get(benchmarks[code]) if benchmarks[code] != code else None
+        a['instrument']['benchmark'] = None if b is None else {
+            'ticker': b['code'], 'symbol': b['instrument']['symbol'], 'name': b['instrument']['name'], 'pair': b['instrument']['pair']}
     return assets, left
 
 
@@ -514,10 +529,10 @@ class Publisher:
             price = m.get('datasets', {}).get('price', {})
             if not price:
                 continue                                        # nothing published for it yet (a trial with ONLY)
-            rows.append((code, i['name'], i['asset_class'].lower(), i['symbol'], i['venue'], i['pair'], i['quote'], i['calendar'],
+            rows.append((code, i['name'], i['asset_class'].lower(), i['market']['name'], i['symbol'], i['venue'], i['pair'], i['quote'], i['calendar'],
                          i['categories'], i['rank'], min(f['first'] for f in price['files'].values()), price['data_through'],
                          [tf for tf in TIMEFRAMES if tf in m.get('intraday', {})]))
-        rows.sort(key=lambda r: (r[9] is None, r[9] or 0, r[0]))
+        rows.sort(key=lambda r: (r[10] is None, r[10] or 0, r[0]))
         doc = {'schema_version': SCHEMA_VERSION, 'columns': ASSET_COLUMNS, **columnar(rows, ASSET_COLUMNS),
                'ticker_means': 'the asset code CLASS:CODE (instrument_codes.json); symbol is the asset\'s own writing',
                'rank_means': 'the rank in the source\'s list when it was read (crypto: CoinMarketCap); null when the class has none',

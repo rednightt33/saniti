@@ -18,6 +18,7 @@ is written by hand from `database/asset_migrations/` (the source of the exact ty
 |---|---|---|
 | `asset_catalog` | an asset | `asset_id` (`CRYPTO:BTC`), symbol, name, categories, status `active` or `skipped` with the reason |
 | `asset_venue_tier` | an exchange of a class | the order of the exchanges, their accepted quote currencies in order, and `venue_name`, the exchange's name as it writes it (migration 006) |
+| `asset_class` | a class of assets | how a page names the class (`class_name`: Crypto) and the asset its members are compared with (`benchmark_asset_id`: CRYPTO:BTC, or none); `asset_catalog.asset_class` must name a row (migration 007, written 2026-12-25, not applied yet) |
 | `asset_venue` | a pair of an asset on an exchange | role `primary` (in use), `prefix` (the older history), `former` (in use before a move) or `alternate`; the switch time and the gap measured there |
 | `crypto_cmc_snapshot` | a coin of a snapshot | the CoinMarketCap top 600 as read on 2026-12-24 |
 | `asset_price` | a closed candle | OHLCV per asset and timeframe, with its exchange pair |
