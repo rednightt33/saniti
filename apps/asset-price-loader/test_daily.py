@@ -42,7 +42,7 @@ def world(db, monkeypatch):  # noqa: F811
     monkeypatch.setattr(tv, "fetch_daily", lambda x, **k: s.bars(x, "1D", **k))
     s.now = A0 + 300
     loader.backfill(URL, db, "a")
-    db.execute("INSERT INTO asset_venue_tier VALUES ('CRYPTO', 'KRAKEN', 9, '{USDT,USD}')")
+    db.execute("INSERT INTO asset_venue_tier (asset_class, venue, tier_rank, quotes, venue_name) VALUES ('CRYPTO', 'KRAKEN', 9, '{USDT,USD}', 'Kraken')")
     db.execute("INSERT INTO asset_venue (asset_key, venue, venue_symbol, quote_currency, role) SELECT asset_key, 'KRAKEN', 'KRAKEN:BBBUSD', 'USD', 'alternate' "
                "FROM asset_catalog WHERE symbol = 'BBB'")
     s.sent = []

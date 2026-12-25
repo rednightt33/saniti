@@ -89,12 +89,14 @@ TERMINAL_ASSET = re.compile(r'[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:js|css|wof
 # its datasets and /history's come from app/terminal_access.py (terminal-api's own names)
 # EXEC-MU-ACCOUNTS re-check R2-32: reference/<name>/cut, the plan's own copy of a reference file (terminal-api refcut.py),
 # relayed byte for byte like a cut (TERMINAL_BYTES)
-TERMINAL_BYTES = re.compile(rf'cut/[A-Z0-9]{{1,12}}/(?:{"|".join(terminal_access.CUT_DATASETS)})'
+TERMINAL_BYTES = re.compile(rf'cut/{terminal_access.INSTRUMENT}/(?:{"|".join(terminal_access.CUT_DATASETS)})'
                             r'|reference/[a-z0-9][a-z0-9_-]{0,31}/cut')
 # state: the publication's dates, no file (the Alerts page's "Broker data to" pill, UD343; it was refused here: ERRORS M1106)
-TERMINAL_ROUTES = {'GET': re.compile(r'state|manifest/[A-Z0-9]{1,12}|reference/[a-z0-9][a-z0-9_-]{0,31}'
+# EXEC-CRYPTO-PAGES T2: a path's ticker is an IDX code or an asset's CLASS:CODE (terminal_access.INSTRUMENT); who may
+# read an asset is terminal_access.check's
+TERMINAL_ROUTES = {'GET': re.compile(rf'state|manifest/{terminal_access.INSTRUMENT}|reference/[a-z0-9][a-z0-9_-]{{0,31}}'
                                       rf'|history/(?:{"|".join(terminal_access.HISTORY_DATASETS)})'
-                                      r'|logo/[A-Z0-9]{1,12}'   # logo: EXEC-TERMINAL-LOGO
+                                      rf'|logo/{terminal_access.INSTRUMENT}'   # logo: EXEC-TERMINAL-LOGO
                                       rf'|{TERMINAL_BYTES.pattern}'),
                    'POST': re.compile(r'files|bundle')}   # bundle: every file of one ticker in one call (EXEC-TERMINAL-UI-1026 U6)
 # the cut's answer: its gzip bytes exactly (no JSON parse, no decoding, no Content-Encoding, so the page's sha256 check

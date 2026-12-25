@@ -97,6 +97,14 @@ A new table (any asset class, any frequency) is ready for the AI only when every
     - Store raw units, not display scales ("miliar").
     - A table that mixes currencies has a currency column.
     - An empty unit disables the sandbox's unit preflight. (D07)
+    - A price may be of any size (a coin at 0.000004, a share at 4,000): the pages' formulas read a tolerance in the bar's
+      own price unit (ERRORS M1130), and a price below 1 is written with its own decimals. Before a new asset class
+      reaches a page, run `apps/edge-bff/terminal/tests/calc/price_unit.test.ts` and its smallest price through the
+      formulas; a class whose traded value is counted in a unit worth far more than one unit of a currency (a pair
+      quoted in BTC) needs MFI's floor of 1 looked at first.
+    - A series may touch or cross zero (a yield, a spread, a macro figure): at a value of exactly 0 the formulas use
+      the fixed tolerance (ERRORS M1130, its second part). Before such a series reaches a page, run it through
+      `verification/asset_door/price_unit/old_against_new.ts` (`SERIES=`), as the bond yields were on 2026-12-25.
 12. **Percent or decimal is declared.** A return of 5% is either `5` or `0.05`, and the catalog says which.
     - The declaration travels with every value computed from it: a research finding, an event-study table and any released table or JSON carry their unit (`FRACTION`, `PERCENT` or `P_VALUE`), declared by the code that produced them (`emit_table(..., units=...)`). The answer formats a figure by that unit, never by the words typed next to it. (P23)
     - A threshold compared with those values (a smallest effect, a success rule; for macro data basis points or index points) carries its own unit and is converted to the data's declared unit before the comparison; the code reads the data's unit from the approved declaration, never from a default. (P26)
@@ -11661,6 +11669,312 @@ in its staleness check.
 - **Solution:** job `asset-price-loader` with a disposable PostgreSQL 18, the version of Postgres-Assets. Ledger `errors/M1043`.
 - **Lesson:** after adding a folder under `apps/`, run `apps/edge-bff/tests/test_cdb_ci_coverage.py` before the push.
 
+### M1044 — TradingView gives two versions of the same past candle, so live and stored prices are never equal to the last candle (found 2026-12-24 by its author at the first check of the live crypto prices; OPEN: the size of a difference that is told is the user's, UD563)
+
+- **Symptom:** the first check of asset-redis-worker for 2026-12-23: of 193,339 candles 6 prices differ and 1 candle is absent; the same check
+  five minutes later, on a new connection and with the database unchanged: 2 and 1, partly on other coins.
+- **Root cause (VERIFIED):** the source. `verification/asset_door/probe_same_question.py` asks the same series on six connections at once: 3 of
+  1,100 candles of the four coins above came in two versions (GATE:DOGUSDT 30m 00:30: high 0.0006252 or 0.0006253), 0 of 8,382 on 36 coins
+  across the list. Why its servers differ is not known. Neither the worker nor the store changes a candle.
+- **General class:** two readings of an outside source compared for equality. It reaches every asset class read this way, and any later
+  check of Redis against the store.
+- **Consequence:** the daily check reports to Telegram when one price differs (EXEC.md C7), so it would speak on many days without a fault.
+- **Solution (proposed, UD563):** tell a difference only above a share of the candles or when one coin has many; always keep the counts and both
+  versions in the log (`check_bar`).
+- **Lesson for new data:** before demanding equality with a source, ask the source the same question twice.
+
+### M1132 — 57 crypto coins are read from an exchange that hardly trades them (found 2026-12-24 by the audit the user ordered; FIXED: 42 coins moved, UD565; tested by its author only)
+
+(Numbered M1067 on the branch until 2026-12-25; renumbered at the sync with `main`, where another session's entry had taken M1067. The deployed asset-redis-worker's comments still say M1068 until its next upload.)
+
+- **Symptom:** BGB has 3 candles of 5 minutes in a day on Kraken and 288 on Bitget; ONE's price on KuCoin is 13 % off the market's.
+- **Root cause (VERIFIED, `apps/asset-price-loader/discover.py`):** `_plan` takes the first exchange of the list that has daily bars, and the exchange with the
+  oldest day for the history before it. Neither asks whether the coin is traded there; one trade a day is a daily bar.
+- **General class:** a source chosen by rank or by age without a test that it is alive. It reaches the exchange of every later asset class,
+  the history before a switch (MON: Crypto.com), and the exchange the button Pindah proposes.
+- **Solution (UD565):** `discover.py` `traded`: the first exchange of the list that trades over a week (candles with a trade, price, value); the loader's
+  step `move` takes a coin over whole, in one transaction. 42 of the 57 move; 15 stay (`audit_20261224.md`). Open: the exchange before a switch is still the oldest
+  one (MON), and the button Pindah still proposes by days with a bar (`daily.py` `candidate`).
+- **Found on the way:** Gate has TRAC's days since 2024-04 but its 4h candles only since 2025-11, so the first move left a hole in between. An exchange is now used
+  from where its 4h candles begin (`from_intraday`), and `move` refuses a coin with such a hole. Looked for in the 486: no other.
+- **Lesson for new data:** a candle is no trade. Count candles with volume, and compare the value with the other sources.
+- **Evidence:** `verification/asset_door/audit_20261224.md`.
+
+### M1131 — The first whole publication of the coins published 3 logos of 486: an index left by a trial counted as "the logos are there" (found 2026-12-25 by its author in the publication's log, EXEC-CRYPTO-PAGES T1; fixed in `31b7677a`, on asset-publisher since `fafda4d3` (2026-12-25 05:25 UTC, a CLI upload; the code is on the session branch, not on `main`); tested by its author only)
+
+- **Symptom:** the whole publication of 2026-12-25 (486 coins, 10,064 files) logged no `logos` line; `ref/logos.json.gz` held the 3 coins of the trial run
+  made minutes before (BTC, ETH, PEPE). No page reads the files yet.
+- **Root cause (VERIFIED in `apps/asset-publisher/publisher.py` and the run's log):** `backfill` fetched logos only when no index existed, and `daily`
+  only when it was older than 7 days. The trial (`ASSET_PUBLISH_ONLY`, 3 coins) wrote an index of 3 rows, so the whole run found one and asked for
+  nothing. The same code wrote the index from the assets of the run alone, so a later run for a few coins (`logos` with `ASSET_PUBLISH_ONLY`) would
+  have shrunk a whole index to those coins.
+- **General class:** a reference list judged by its existence or age instead of by what it covers, and a list of everything rewritten from a run of a
+  part. The asset list (`ref/assets`) was already built from every manifest and is not affected; the logos index was the only list written from the
+  run's own assets.
+- **Solution (permanent, in the publisher):** `logos_to_fetch`: a run asks for the logo of every chosen published asset the index has no answer for
+  (neither a row nor a place in `without`, the assets asked for with no logo found), and for all of them when the index is absent or older than 7
+  days. `publish_logos(asked, listed)` writes the index of every listed asset: an asset not asked for keeps its row, one that left the list leaves the
+  index, and `generated_at` moves only when every listed asset was asked.
+- **Verified (2026-12-25, by its author):** `test_the_logo_index_covers_the_list_whatever_the_order_of_the_runs` (a trial of one coin, then the whole
+  run: every coin has its answer; no second request for a coin answered, "none found" included; a run for one coin keeps the others; a coin that left
+  the list leaves; a coin listed later is asked for in the next run; after 7 days all are asked again). It fails on the code before. The suite: 20
+  tests. On Railway (2026-12-25 05:26:44 UTC, deployment `fafda4d3`, its `logos` line): asked 483, uploaded 483, 486 of 486 listed with a logo,
+  none kept after a failure, none without.
+- **Does not cover:** a logo that changed at its source is seen only at the 7-day refresh, as before.
+- **Lesson:** a run for a part (a trial, `ONLY`) is a state the whole run must expect to find; a reference is due by coverage (which entries have an
+  answer), never by "the file exists".
+
+### M1130 — Indicators read a very small price as zero: Bollinger bands of PEPE collapse to a flat line (found 2026-12-24 by its author in a test of the coins' candles on the Terminal's formulas; EXEC-CRYPTO-PAGES T0, the user's go 2026-12-24; fixed in `e50faf15` and, its second part of 2026-12-25 (a price of exactly 0), `b5106422`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** PEPE's Bollinger bands are flat on 172 of 1,287 daily, 2,969 of 7,813 4h and 18,283 of 31,307 1h candles; ZIL (USD 0.0008) on none. A chart
+  writes PEPE's price as 0.00. Measured before the fix with every registry indicator on the same market in two price units: 22 of the 67 answer differently
+  (74 outputs): I01 and I02 (smoothing bands), I05, I07, I13, I14, I23, I25, I26, I27, I28, I29, I31, I32, I54 to I60, I64.
+- **Root cause (VERIFIED by running the formulas on Binance candles and in `apps/edge-bff/terminal/src/calc/indicators.ts`):** "equal to zero" is a fixed size:
+  `EPS = 1e-14` (TA-Lib's: a variance, a range, a sum of price changes), `PINE_EPS = 1e-10` (Pine's comparison of two prices) and a floor of `1e-10` in
+  EDGE Extract. A price of 0.000004 has a variance below the first and price steps near the second. `data/priceFormat.ts` caps the decimals at the two of a
+  share, and its rounding test reads a price below 0.000001 as 0, "written exactly" with no decimals.
+- **General class:** an absolute tolerance on a value that carries the price's unit; every formula, in every reader of `indicators.ts` (the Terminal, the
+  Screener, the Backtest, the alerts, Pattern Scan) and for every instrument quoted below about 1 (coins now, FX pairs and fractions later). 18 of the 470
+  coins matched to a CoinMarketCap price are below USD 0.0001.
+- **Solution (permanent, in the formula layer):** `unitOf(price)`, the bar's price unit: 1 from a price of 1 upward, the price itself below. Every tolerance
+  on a price, a difference, a range or a variance of prices is the fixed number times that unit (its square for a variance): `isZero`, `isZeroOrNeg`, the
+  five `pine*` comparisons (argument `u`), `kStd` and `kPo` (`level`), EDGE Extract's floor, I64's SMI (`lab/index.ts` `smiV2`) and the apex of a chart
+  pattern's drawing. Ratios, percentages, oscillators and volumes keep the fixed number. The unit is the bar's own price, never the compared number and
+  never a figure of the whole series (a value on day t reads data up to t). `priceFormat.ts`: a price below 1 takes the decimals it is written with, at
+  most six significant digits; a price of 1 and more keeps the caller's cap.
+- **Verified (2026-12-24, by its author):**
+  - `tests/calc/price_unit.test.ts`: every registry indicator, lab ones included (read from the registry file, so a new one is covered), on 7 IDX fixtures
+    with the highest price just below 1 and again 2^40 times smaller, the volume the other way: every output the same to the bit, or the same in the
+    new unit. 22 indicators fail it on the old code.
+  - Old code against new code, bit by bit: 8 IDX fixtures (IHSG among them) and 5 made-up series of 1 and more (flat stretches, a price of 1, adjusted
+    decimals), 67 indicators with each option and a shorter length, 8,560 runs: 0 values differ. BTC and ZIL: 0. PEPE: the bands, I54 and I58 change.
+  - The same market in rupiah and quoted just below 1: every output equal on the 7 fixtures and BTC, except GOTO's I58 line on 24 candles and I64 on 10
+    around its flat stretch of August 2026 (the fixed tolerance of a price of 1 and more is itself looser at 5,000 than at 50: left as it is, on purpose).
+  - The Terminal's suite (2,229 tests: parity with Feature 04, TA-Lib and TradingView), the workers' suites and both registries rebuilt
+    (`backtest-registry.json` `registry_version` `446bde919c9ff12f` to `1d7f99342adaa446`; in `screener-registry.json` only the versions change). Timing on
+    81,297 hourly candles, 60 indicators: 1.84 s before, 1.81 s after. The Screener's and the Backtest's page suites (2,086 and 146 tests, their bundle
+    tests after a build) and the Screener's frozen results (`golden-grammar`) pass. In this session's container three heap-limit tests fail the same way on
+    the code before the change (`backtest-worker` `server.test.ts` M463, `screener-worker` `heap.test.ts`), and the registry check takes 22 min 49 s against
+    21 min 59 s on the code before (its test allows 25).
+- **Does not cover:**
+  - An IDX price below 1 (possible only in a back-adjusted history; none in the 8 fixtures): its tolerance is now smaller than TA-Lib's, so a value there
+    can differ from Feature 04 by about one part in ten million on a flat stretch. Counted on 2026-12-25 (UD704, read-only): none of the 1,497,899
+    final daily rows of `Price_Stock_Indonesia_IDX` has an open, high, low or close below 1, and none of the 7.2 million 1h and 4h bars of
+    `price_stock_idx_intraday` (the smaller bars were not counted: the read-only statement limit).
+  - I47 (MFI): TA-Lib's floor "a money flow below 1 is none" is a traded value, the same in every price unit; wrong only for a market whose value is
+    counted in a unit worth far more than a currency unit (a pair quoted in BTC; none of the 486 coins: 474 USDT, 12 USD).
+  - Text: an indicator value in the price's unit below 0.000001 is written in exponent form, and 0 below 1e-9 (`data/specFormat.ts` `smart`); a price of
+    1 and more with finer steps than two decimals (2.3456) keeps two; the workspace tab's quote writes two. All three are rows of EXEC-CRYPTO-PAGES T2.
+  - The Screener's and the Backtest's "price distortion" rule (a day beyond 35 %, `screener/src/core/pricecheck.ts`): EXEC-CRYPTO-PAGES S2 and B1.
+- **Status:** FIXED on the branch; no page shows such a price yet (EXEC-CRYPTO-PAGES T1 to T3 not started).
+- **Lesson for new data:** before a new asset class reaches the formulas, run them on its smallest price, and state a tolerance in the unit of what it compares
+  (Part A item 11).
+- **Second part, found 2026-12-25 by its author before any deploy (fixed in `b5106422`): a price of exactly 0.**
+  - **Symptom:** with the fix of the first part, on a series whose value is exactly 0 on some bars (it stands at 0, or crosses it) RSI, ADX with +DI and
+    -DI, Stochastic RSI, the Ultimate Oscillator, PPO, BOP, NATR and EDGE Extract have no value on those bars where the formulas of before gave one,
+    and KAMA and EDGE Extract's levels differ. Seen on made-up series only; the 48 bond series of the database (13 with a yield below 1, the lowest
+    -14.459) did not show it.
+  - **How it was found:** UD704's count showed no stock price below 1 but 6,571 bond yields below 1, so every bond series was run through the formulas
+    of before and after; the one value that differed led to series made to stand at 0.
+  - **Root cause (VERIFIED by running both versions, `verification/asset_door/price_unit/result_20261225.json`):** `unitOf(0)` was 0, so at such a bar
+    every tolerance was 0: `isZero(v, 0)` and `isZeroOrNeg(v, 0)` are false for v = 0, and EDGE Extract's floor was 0. The tests that keep a division
+    from a zero denominator let 0 / 0 through.
+  - **General class:** a tolerance that follows a magnitude reaches 0 where the magnitude does; every series that touches zero (bond yields today;
+    spreads, rates and macro figures later), and a price so small that the square of its unit times 1e-14 underflows (below about 1e-154).
+  - **Solution (permanent, in the formula layer, one place):** `unitOf` is 1, the fixed tolerance, at a price of exactly 0 and below 2^-256. No formula
+    was changed: every tolerance takes its unit from `unitOf`. A zero bar computes as before the first part.
+  - **Verified (2026-12-25, by its author):** `price_unit.test.ts`: every tolerance the formulas take from a price is above 0 at 17 prices (0, -0, the
+    smallest floats, infinities, NaN); it fails with a unit of 0. Old against new: 9 made-up series that stand at, cross or start at 0, in whole ticks
+    and in thousandths, 3,852 runs, 18.8 million values: nothing differs in whole ticks; elsewhere only the smoothing band of an EMA that decays
+    toward 0 (values below 0.0000005, by design of the first part). The 48 bond series, 20,544 runs, 185.2 million values: 1 value differs in 2
+    outputs (the smoothing band of an SMA of the US 6-month yield on 2021-08-05, smoothing length 4, by 0.0000002); none at the registry defaults. The
+    Terminal's suite (2,246 tests) and `tsc`; both registries rebuilt (`registry_version` `7621a55d41cd6cfd`; in the Screener's only versions change).
+  - **Does not cover:** the suite has no test that runs every indicator on a series standing at 0 against a reference (the formulas of before are that
+    reference and are not in the repository; the run is `old_against_new.ts`). On such a series 16 outputs had no value before either (a width
+    divided by a middle of 0, a logarithm of 0): unchanged. A series below about 0.0000001 that also touches zero uses the fixed tolerance on its zero
+    bars, which is coarse there; none exists or is planned.
+  - **Lesson:** a tolerance derived from the data needs a floor above 0, and a formula change is run on every kind of series the page already shows
+    (the bond yields were not in the first part's check) before it is called unchanged for them. Part A item 11 has the rule for a new series.
+
+### M1133 — The live crypto worker never asks again for a coin TradingView did not answer (found 2026-12-24 by its author in the one-hour test; fixed in `f8672957`, live since 10:41 UTC, `008dded6`; tested by its author only)
+
+(Numbered M1068 on the branch until 2026-12-25; renumbered at the sync with `main`, where another session's entry had taken M1067. The deployed asset-redis-worker's comments still say M1068 until its next upload.)
+
+- **Symptom:** 09:15 UTC, `snapshot first=CRYPTO:G assets=50 answered=6`: 20 seconds after a reconnect 44 coins had no answer, where every other reconnect
+  had all of them. They answered later: the next reconnect (09:38) compared 4,030 candles, 0 missed, 0 different. No price was lost; the weakness is that
+  the worker would not have noticed had they stayed silent.
+- **Root cause (VERIFIED in the code, `apps/asset-redis-worker/worker.py` `socket`):** the answers are counted once, for the log. A coin without one keeps
+  its old bars and its state `ready`, so nothing tells it apart from a quiet coin until the next reconnect (up to 6 hours). Why TradingView did not answer is
+  not known.
+- **General class:** a subscription taken for granted because the connection is open; every feed that asks many series on one socket.
+- **Solution (the user's "Ok", 2026-12-24):** a coin unanswered 60 seconds after the connection is asked for again, alone and in a new chart session, then after
+  twice as long each time; the log names it (`unanswered`) and `asked_again` counts it. The other coins of the socket go on undisturbed.
+- **Verified:** `test_a_coin_without_an_answer_is_asked_again_alone` (fails on the old code); live 486 of 486 ready 48 s after the start. No coin has gone
+  unanswered since, so the new path has not run live yet.
+
+### M1156 — asset-publisher was never scheduled: the hourly schedule written in its `railway.json` is not read by Railway for a new service (found 2026-12-25 06:38 UTC by its author: the run of 06:35 did not happen; fixed on the service 06:39 UTC; tested by its author only)
+
+- **Symptom:** the "cron version" uploaded at 05:25 UTC (deployment `fafda4d3`) ran once at once and never again: no run at
+  06:35. Each earlier upload had run at once too, which was read as "an upload without a schedule runs once".
+- **Root cause (VERIFIED on the live service, 2026-12-25):** the service's own configuration had no `cronSchedule` and no
+  restart policy (`get-service-config`: `deploy` held neither, where asset-price-cron's holds `"cronSchedule":"10,50 0 * * *"`);
+  its builder read `RAILPACK`, not the file's `DOCKERFILE`. Railway reads a folder's `railway.json` only for services that
+  already used config-as-code; a service made today cannot opt in (the platform's own tool says so of `railwayConfigFile`).
+  `deploy.sh once` edited that same unread file, so it changed nothing either.
+- **General class:** a setting written where the platform does not read it, trusted without reading the outcome (KS-39).
+  The same holds for every service made by CLI upload from now on (asset-price-loader's `railway.json` is unread too: its
+  restart policy is the platform's default; asset-price-cron and asset-redis-worker have their settings on the service).
+- **Solution:** the schedule `35 * * * *` and the restart policy `NEVER` set on the service (06:39 UTC), then a redeploy
+  (`8e84efcf`) so they hold. `deploy.sh` no longer edits `railway.json`; it and the README say where the schedule lives and
+  how a run in another mode is made (variables, upload, Run Now). Permanent.
+- **Verified (2026-12-25, by its author):** `get-service-config` after the change shows both settings. The schedule holds:
+  `railway cron list` shows runs started 07:42:05 and 08:42:05 UTC by the schedule (Railway starts them about seven minutes
+  after the minute asked). The first of them ended on a canceled bucket read, another defect (M1155); the second ended well.
+- **Lesson:** after a service is made or its schedule changed, read the setting back from the service and read the first
+  scheduled run's log; "it ran when uploaded" is the sign of no schedule, not of one.
+- **Numbering:** written as M1150 on the branch; main's M1150 is the indicator pane's room (UD657), so this one is M1156
+  since the merge of 2026-12-25 16:20 UTC.
+
+### M1157 — The Terminal's look check failed on a page that draws right: codes covered by a longer label read as boxes without a text (two lines), a lab indicator asked for on the public build (one line) (seen on every run of 2026-12-25; the user 2026-12-25: "Kerjakan tugas ini di sini: Fix three look_check11 lines that fail on main"; fixed in `5aee3e20d`, on the branch; tested by its author only)
+
+- **Symptom:** `look_check11.mjs` ended red with "codes in boxes on the chart" at 1440 and at 1280 px (Inside Bar's last label
+  without any reading, others read 5 above and 7 to 12 below) and, on `main` since `88cf47529`'s round, "an indicator without
+  enough history says how much it needs and how much there is: undefined".
+- **Root cause (VERIFIED on the page, 1440 px, 46 Inside Bar labels):** (1) the check reads a code's ink only in a box no other box
+  covers, but its canvas spy kept boxes with a short code alone (`/^[A-Z0-9]{1,6}$/`). "IB BREAK ↑" and "IB BREAK ↓" were not
+  known, so an IB partly or wholly under one was read: 10 to 28 black pixels became 0 at the last one. (2) A label cut by the
+  pane's edge was dropped before the covering was judged, so the IB under it counted as free. The page is right: every IB with
+  nothing over it reads 5 above and 5 below. (3) The third line opened `alpha_atr_score`, which only the lab bundle holds (no
+  file of `static/terminal-app` names it).
+- **General class:** KS-29, a check that does not hold what it says: here a reading whose picture of the page is narrower than the
+  page (what covers a mark must be known whatever it is), and a check that names an item of another build. A line known to be
+  red "as before" hides the next real defect behind it: the lines had been compared by text with the unchanged build's since
+  the first run of the day.
+- **Solution (permanent, in the check):** the spy keeps every box with a text; a label cut by the edge covers what lies under it and
+  is not read itself; the last line uses a released indicator with a length no monthly history reaches (SMA of 500 months) and
+  asks for the sentence itself. **Self-test beside it, at each width:** three kinds of boxes drawn by the check: a centred code
+  passes, one 3 px low is caught, one under a longer label (whole, and cut by the edge) is left out.
+- **Verified (2026-12-25 17:13 UTC, by its author):** the whole `look_check11.mjs` on the public build of the tree merged with main
+  `61c8132e` ends PASS, exit 0, no line red.
+- **Not done, seen in passing:** many Inside Bar labels stand over one another on a daily chart of a year; that is the design of
+  the label primitive (the source's own), not measured here.
+- **Status:** fixed in `5aee3e20d`, on the branch; a check only, no page changed; tested by its author only.
+
+### M1151 — The Terminal's search drew its whole list again on every keystroke: 157-243 ms at 962 rows, over the 100 ms of a view change (found 2026-12-25 by its author measuring EXEC-CRYPTO-PAGES T2 at the real size; fixed in `3703e392`, on the branch; tested by its author only)
+
+- **Symptom:** a letter typed in the ticker search took 157, 165, 176, 183 and 243 ms to the next painted frame on the unchanged
+  build with a list of 962 instruments (the stand-in, `LOOK_LIST=960`); with the 493 assets added (1,455 rows) 167-185 ms.
+  PAGE_PERFORMANCE.md's budget for a view change is 100 ms.
+- **Root cause (VERIFIED in `apps/edge-bff/terminal/src/app/search.ts` before the change):** `render()` wrote every row of
+  the list as HTML on each keystroke, arrow key and toggle, and each row looked its own place up with `shown.indexOf(r)`:
+  the square of the list's length in comparisons. The list was never measured at its real size.
+- **General class:** KS-13 (work redone where it could be windowed), PAGE_PERFORMANCE.md rule 4. Other lists drawn whole on
+  each change are measured by their own pages' checks; the shell's new-tab search (`shared/workspace-tabs.ts`) shows 8 results.
+- **Solution (permanent):** the list is drawn a part at a time (60 rows; the row in use is among them), the next part when the
+  list is scrolled near its end; a row's place is counted once; the arrow keys move the mark without drawing the list again
+  and run through the whole list.
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` E1 (1,455 rows: a market chosen 49-75 ms, a letter typed
+  49-69 ms, best of 5; the page holds 60 rows until scrolled; scrolled to its end every row is there) and E3 (ArrowUp from the
+  first row is the last, in view; ArrowDown the first again). On 962 rows without assets: 60-81 ms.
+- **Status:** fixed in `3703e392`, on the branch; tested by its author only.
+
+### M1152 — A bond's page kept an empty 24 px rail under its chart: the events rail of an instrument that has no events and no Events button (found 2026-12-25 by its author building a coin's page; fixed in `3703e392`, on the branch; tested by its author only)
+
+- **Symptom:** on an instrument without events the chart ended 24 px above its frame, with a grey band under the dates.
+- **Root cause (VERIFIED in `apps/edge-bff/terminal/src/app/events.ts:84`, `styles/terminal.css:939-940`):** the rail is reserved
+  whenever the events switch is on. A bond's page hides the Events button (`.fi-mode #evBtn`), so the switch could not be
+  turned off there; the rail stayed, always empty. A locked events data set was already left out (3e); "no events at all" was not.
+- **General class:** KS-02 (room kept for a part that is not there). Every instrument whose shelf publishes no events: a
+  bond, an instrument of the asset door.
+- **Solution (permanent):** `MarketData.noEvents` (set from the instrument's kind in `data/live.ts`); the events layer makes
+  no rail and no marker for it, as for locked events.
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` A2 (a coin: no rail, the chart ends where its frame ends,
+  within 1 px, at three widths). A bond is not in the stand-in: its page was not measured (the same code path).
+- **Status:** fixed in `3703e392`, on the branch; tested by its author only.
+
+### M1153 — Terminal: after a weekly chart, a new Historical Volatility on the daily chart annualized with 52 (found 2026-12-25 by its author reading `main.ts` for a coin's 365 days; fixed in `3703e392`, on the branch; tested by its author only)
+
+- **Symptom:** on the unchanged build: BBRI daily, then W, then D (built in place), then Historical Volatility added: its label
+  reads "HV (20, close, log, 52)" and its value 16.79, where the same indicator added on a daily chart opened directly reads
+  "HV (20, close, log, 252)" and 36.96.
+- **Root cause (VERIFIED in `apps/edge-bff/terminal/src/main.ts` before the change):** the default of `annualization_periods`
+  is written into the page's indicator registry on a build whose timeframe is not daily
+  (`if (M.tf && M.tf !== 'D') ... inp.def = periodsPerYear(...)`), and never written back: the registry is one object for the
+  page's life, and a timeframe or a ticker is built in place since EXEC-TERMINAL-SESSION-TOGGLE.
+- **General class:** KS-11 (a state set for one subject and not ended when the subject changes). The same line would have
+  given a stock opened after a coin the coin's 365 days.
+- **Solution (permanent):** the default is set on every build, the daily one included, from the chart's timeframe and its
+  market's trading days (`periodsPerYear(M.tf || 'D', bars per year, market's days)`).
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` C4 (D after W in place: "HV (20, close, log, 252)"); the
+  unchanged build shows 52 with the same steps. An indicator already on the chart keeps the number it was added with (its own
+  saved setting), as before.
+- **The same defect as M1408**, found the same day by another session's check round and fixed on `main` (`c0aff414a`) in a
+  better place: the default is worked out at every build and never written into the shared registry, and a default is not
+  saved as the user's choice. Since the merge of 2026-12-25 16:20 UTC that fix is the one in the code; this branch's loop
+  is gone, and the default takes the market's own trading days (365 for a coin).
+- **Status:** closed by M1408's fix, on the beta since `f1190e7d0`; the market's days (`dc52df03c`) are on the branch;
+  tested by its author only.
+
+### M1154 — The search's market choices ran under "Group by sector" on a phone (found 2026-12-25 by its author measuring 360 and 390 px with the longest market name, before any deploy; fixed in `a704fe8a`, on the branch; tested by its author only)
+
+- **Symptom:** with the markets All, IDX, Crypto, Metals and Fixed income the pills were 317 px wide in a head of 294 px (360 px
+  screen): "Fixed income" lay over the grouping toggle; at 390 and 520 px the same.
+- **Root cause (VERIFIED, `styles/terminal.css` `.gp-section-head`, `.gp-markets` as first written for T2):** the head is one
+  line (`display:flex`, no wrap) and the pills do not wrap (`nowrap`), so a head narrower than its content overlapped. The
+  mock-up was measured at 390 and 360 px as a scaled picture, where the head had its desktop width.
+- **General class:** KS-08 and KS-36 (a control row measured only at the widths where it fits). The stand-in's lists had no
+  bond, so the longest name was not there: `LOOK_BONDS=1` now adds it.
+- **Solution (permanent):** the head wraps between its two groups (the grouping takes the next line, from the same left edge)
+  and the pills wrap among themselves; the list shows as many whole rows as the window has room for (3 to 8), so the
+  dialog's foot stays inside a short window.
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` B6 at 360 x 740, 390 x 800, 520 x 800 and 1280 x 560.
+- **Status:** fixed in `a704fe8a`, on the branch; never deployed; tested by its author only.
+
+
+### M1155 — asset-publisher's hourly run ended on one canceled bucket read, twice (`RequestCanceled`): the stock publisher's M263 a second time, its lesson not carried to the new publisher (found 2026-12-25 07:43 UTC by its author reading the first scheduled run; fixed in `16ced9fe`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the first run by the schedule (07:42:05 UTC, deployment `8e84efcf`) CRASHED after 10 s, and a Run Now at 07:49:41
+  after 20 s, both in `load_manifests` (486 manifests read through 8 threads): `botocore ClientError (RequestCanceled) when
+  calling the GetObject operation: Request is canceled.` Nothing was written. The runs of 08:42 (the schedule) and 09:32 UTC
+  (Run Now) ended well (`nothing_new`, 15 s). No page reads these files yet (T2 is not deployed).
+- **Root cause (VERIFIED: the two tracebacks, `publisher.py` at `791ba9dd`):** `transient()` held its own list of the bucket's
+  passing codes, a shorter copy of the stock publisher's `BUCKET_TRANSIENT_CODES`: without `RequestCanceled`,
+  `RequestTimeoutException` and `Throttling`. So `retried` raised the first canceled answer and the run ended. ERRORS M263
+  (2026-10-28) is this same failure in the stock publisher, and its lesson says every publisher's bucket call is asked again;
+  the new publisher was written beside it with its own list and with no test of what is asked again.
+- **Again at 12:42 UTC the same day** (the run by the schedule, the same `RequestCanceled` in the same read): three of the
+  first eleven runs ended so; the runs of 13:42, 14:42 and 15:42 ended well. It is no single episode.
+- **Suspected, not verified:** why the bucket canceled requests between 07:42 and 07:50 (an episode at the provider; no other
+  service logged a bucket error that day, the stock publisher was not running). The HTTP status that comes with
+  `RequestCanceled` is not known: the old log line did not hold it. Check that confirms both: the next `bucket_retry` line,
+  which now carries the code and the status.
+- **General class:** a rule that lists what is passing, one code at a time, where the provider decides the codes: every
+  code not yet seen ends a run, and every new copy of the list can be shorter (KS-23, KS-24). The same mechanism: the stock
+  publisher (`apps/terminal-publisher/publisher.py` `BUCKET_TRANSIENT_CODES`: it holds this code, and would end a run on the
+  next unlisted one); terminal-api's reader (`app/bucket.py`: botocore's own three attempts only, as M263 already noted;
+  it answers pages, both shelves). Not the same: the workers and the pages, which download by signed URL and ask again
+  themselves (M251).
+- **Solution (permanent, in the bucket layer of `apps/asset-publisher/publisher.py`):** the rule is turned round. A failed
+  answer is asked again after 2, 4 and 8 s unless its HTTP status says the request itself is refused (`FINAL_STATUS`: moved,
+  not allowed, no such object, a failed precondition, a range or method not served); the transport's failures are asked
+  again by family (a class named `HTTPClientError`, `ConnectionError` or `IncompleteReadError` in the error's ancestry:
+  botocore's own transient classes and a body cut short), so a new member is covered; our own errors never. A final answer
+  taken as passing costs 14 s once; a passing answer taken as final cost a whole run. `bucket_retry` now logs the code and
+  the status (no key, no text of the answer).
+- **Tests (`apps/asset-publisher/test_publisher.py`, six, all red on the code before):** every code of the stock publisher's
+  list, read from its source at test time, with ten statuses, and a code nobody has seen; twelve final answers; the transport
+  by family, against botocore's real classes where it is installed; the delays and the log line; every request of `Store`
+  (put, get, each page of both listings, delete) after a canceled answer, a missing object still `None` at once; and a
+  reading of the source that fails when a request reaches the bucket outside `retried`.
+- **Does not cover:** an outage longer than 14 s still ends the run, and the next hour's run does the work (the failure is
+  told by Telegram once T2's upload is in, UD706). **Not done, the user's to decide (UD711):** the same turn of the rule in
+  the stock publisher and a retry in terminal-api's reader; both are services this execution does not change.
+- **Status:** fixed in `16ced9fe`, on the branch; not deployed (asset-publisher runs `791ba9dd`): it goes with T2's upload of
+  asset-publisher (UD710), or alone before it if the user says so. Until then an hourly run can end this way; the next one
+  does its work. Tested by its author only.
+- **Lesson for new data:** a second service that talks to the same outside system starts from the first one's ERRORS entries
+  for that system, and its tests hold the first one's lessons by reading them from the first one's source, not by a copy.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',
@@ -11972,13 +12286,32 @@ in its staleness check.
 - **Status:** fixed in `434b0e3a9` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only (`flupdate_check.mjs` PASS; FAIL on the base).
 - **Lesson:** a check of "on the screen" says which scroll box it allows.
 
-### M979 — Terminal: the Statistics panel's range text cut at its default width (found 2026-12-19 by ROUND5-T's KNOWN SLOP probe, the same on `6580fdc07`; open)
+### M979 — Terminal: the Statistics panel's range text cut at its default width (found 2026-12-19 by ROUND5-T's KNOWN SLOP probe, the same on `6580fdc07`; fixed in `3703e392` and `f56e031a`, on the branch; tested by its author only)
 
 - **Symptom:** `#statsRange` ("184 sessions · 09 Mar 2026 – 10 Dec 2026") cut by 75 px at 1440 px and 105 px at 1152 px with
   the Statistics panel open (probe KS-01).
-- **Verified cause:** not read yet (outside round 5's items).
-- **Class:** KS-01. **Status:** open; owner the main agent; trigger the next Terminal round or check round (EXEC-REFINE-17DEC,
-  round 5 "Terbuka").
+- **Verified cause (2026-12-25, `apps/edge-bff/terminal/src/app/stats.ts`, `styles/terminal.css` `.side-title span`):** the line
+  is one `nowrap` span with an ellipsis in the head's title block, beside the view's select and the fold button: 143 px at the
+  panel's default width (measured), where the text needs about 250 px. It was written whatever its width.
+- **General class:** KS-01, a text measured against no width. The same head is every instrument's (a stock, a bond, a coin).
+- **Solution (permanent, in the page):** the line is the longest of its readings that fits (`rangeTexts`, `fitRange`): the
+  count with both dates; the two dates; the dates with the year once ("17 Apr – 24 Dec 2026"; the months across years); the
+  count alone. Each reading's width is read from the page itself (a hidden copy of the line, in parts of a pixel). It is
+  fitted again when the head's width changes and when the font arrives. The exact range stays in the tooltip. No size,
+  place or style of the head changed.
+- **Second part (found 2026-12-25 by its author in the picture beside the mock-up, before any deploy):** the first fit
+  measured each reading on a canvas, which wrote the digits 2.9 px narrower than the page draws them (the line's tabular
+  digits): "24 Mar 2026 – 30 Nov 2026" measured 140.2 px, is 143.1 px, in a line of 143.0 px, so it was taken and cut with
+  "…" by 0.1 px. The check read `scrollWidth - clientWidth`, whole pixels, and passed; so does the KNOWN SLOP probe, whose
+  `text-cut` allows 1 px. Fixed by measuring on the page; the check now reads the text's own width against its line's in
+  parts of a pixel, after five drags and zooms too (A10, A10b).
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` A10 at 1440, 1280 and 1152 px (no text cut, the tooltip
+  holds the dates); the KNOWN SLOP probe on the page: 0 rows (it named this line on the mock-up of the same morning);
+  `look_check11.mjs` fails the same four lines as the unchanged build, no other.
+- **Class:** KS-01. **Status:** fixed in `3703e392` and `f56e031a` (the second part), on the branch; tested by its author only.
+  **Does not cover:** at 1152 px the line reads the count alone ("252 sessions"), the dates in the tooltip: the head has no
+  room for more there. The KNOWN SLOP probe still allows a cut under 1 px (`docs/known-slop/probe/measure.mjs` `text-cut`:
+  whole pixels): open, EXEC-CRYPTO-PAGES "T2 dibangun", owner the main agent, trigger the next change of the probe.
 
 ### M982 — Terminal in a tab: Alt+T opened a new tab instead of arming the trend line (found 2026-12-19 by the user: "Bug di terminal, alt + T malah nambah tab, bukannya trend line"; fixed in `cef4e4e34` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
 
@@ -23866,7 +24199,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson 2:** a changed rule is searched in the tests of every app (`apps/*/tests`, `verification/`) by the figure it changes, here `scaleMargins`, before the deploy is asked; a cancelled CI run is an unread one.
 
 
-### M1151 — The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it (found 2026-12-25 when the user asked "cek lagi apakah sudah di apply di HTMLnya"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
+### M1158 — The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it (found 2026-12-25 when the user asked "cek lagi apakah sudah di apply di HTMLnya"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
 
 - **Symptom (measured on the mockup):** (1) every press wrote the whole table again; a border's drag took 47 ms of style work a move at a 4x slower processor. (2) In the Add window 61 rows
   broke their settings in the middle of a group. (3) On a touch screen the area of a preset's "!" covered the page, so other buttons did not answer. (4) "Try again" was in the page and not shown, and the broker list opened behind the window.
@@ -23879,6 +24212,8 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Seen after it was sent (the user, 2026-12-25: "gambar masih berantakan sih"):** the widths between 430 and 1152 px were on no list of the check, and the app's side panel is one of them: at 768 px a row of ticks stood past its card, at 1024 px the Add button was cut; two menus (More, Sectors) took the look of other parts because the menu's name was its class. Fixed the same day; measured at 620, 768, 900, 1024 and 1100 px, and every menu (`gates.cjs` look).
 - **Does not cover:** the pages that exist were not searched for (1) and (3); proposed as a search before the new page's stage 3.
 - **Lesson:** the checklist is run on a mockup before it is shown, not after the user asks; a touch area is tested by asking which element answers at each control's middle.
+- **Numbering:** written as M1151 on the branch; main's M1151 is the Terminal's ticker search, so this one is M1158 (merge of 2026-12-25)
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.

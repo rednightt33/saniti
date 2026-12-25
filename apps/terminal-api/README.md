@@ -86,7 +86,7 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
 - `x-terminal-capabilities`: compact ASCII JSON, at most 8 KiB, exactly these keys:
   `{"v":1,"version":"db-0123456789ab","admin":false,"tickers":["BBCA"],"datasets":["price"],"history_days":730,"quota":{"files_per_hour":300}}`.
   - `tickers` and `datasets` are `"*"` or lists without repeats. A dataset id is `price`, `broker`, `events`, `yield` or
-    `trade_flow` (the `/bundle` datasets, `BUNDLE_DATASET`), `intraday` or `reference`. An id of the right form that this build does
+    `trade_flow` (the `/bundle` datasets, `BUNDLE_DATASET`), `intraday`, `reference` or `assets` (the asset shelf, below). An id of the right form that this build does
     not know is left out and logged (`owner_datasets_ignored`), never a refusal of the call (re-check R2-5): an
     edge-bff one dataset ahead keeps working. Order rule: add a dataset on terminal-api first, remove it on edge-bff
     first.
@@ -223,6 +223,30 @@ days.
 - `/files` grants only files that lie entirely after the window start (manifest `first`); a pack, an older yearly file
   or the events `all` file is refused. `/history` is refused for a range that starts on or before the window start. The
   manifest lists only the files `/files` would grant.
+
+## The asset shelf (EXEC-CRYPTO-PAGES T2, the user's go 2026-12-25)
+
+An instrument that is not an IDX security (a coin first) is named `CLASS:CODE`, for example `CRYPTO:BTC`: the rule
+`^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$` of `apps/edge-bff/catalog/instrument_codes.json`, held equal here by
+`tests/test_asset_shelf.py`. Its files are written by `apps/asset-publisher` under the prefix `assets/v1` of the same
+bucket, with a `state.json`, manifests (`manifest/CLASS/CODE.json`), reference files and logos of their own, in the stock
+shelf's form. `app/bucket.py` `Bucket` reads one shelf (`prefix`); `create_app` makes a second one for `assets/v1` on the
+first one's client. The code's form decides the shelf (`main.py` `shelf`); no list of classes is kept.
+
+- **Who.** A caller whose plan holds the data set `assets` (`terminal.dataset:assets`, lab on EDGE) and the ticker.
+  Without it: 403 with `capability` `terminal.dataset:assets`. A caller without a plan (no owner header, or `*`) reads it.
+- **`POST /bundle`** with `"ticker": "CRYPTO:BTC"` answers in a stock's shape: `kind` `asset`, `instrument` as the
+  manifest writes it, `datasets.price` (yearly files), no files for `broker`, `events` and `yield`, and for a `timeframe`
+  its `archive` and `current` parts with `utc_offset_seconds` 0 and the calendar's `bars_per_year`. The parts before
+  `archive` (the manifest's `older`) are not answered yet.
+- **`GET /manifest/CRYPTO:BTC`, `GET /logo/CRYPTO:BTC`, `GET /cut/CRYPTO:BTC/...`** take the code. `POST /files` and
+  `/history` stay with IDX codes (yearly files by name and PostgreSQL).
+- **`GET /reference/assets`** is the asset list and **`GET /reference/asset_logos`** the assets' logo list (the shelf's
+  own names are `assets` and `logos`; `logos` here stays the stock shelf's). Both need `assets`; beside a ticker's files
+  (`references`) a caller without it gets `{"unavailable": true}`. A plan without `reference` cannot read them cut to its
+  tickers yet (no rule in `refcut.py`): 503, never the whole list.
+- **The audit row** names the asset by its code: `terminal.access_log.ticker` takes both rules since migration
+  `20261225_030`, which is applied before this build serves an asset.
 
 ## Tests
 

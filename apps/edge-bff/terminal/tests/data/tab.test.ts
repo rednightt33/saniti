@@ -56,7 +56,8 @@ describe('a choice in a tab', () => {
     // one door for another ticker (app/pick.ts, ERRORS M1086): stored and told to the tab before the page is built on it
     expect(searchSource).toMatch(/if\(r\) pickTicker\(r\[0\], SYMBOL\)/);
     expect(pickSource).toMatch(/store\.set\('ml\.symbol', ticker\); followTab\(ticker\);\n  going = ticker;\n  if \(build\?\.\(ticker, tf\)\) return;/);
-    expect(mainSource.match(/symbolNow\(\(\) => store\.get\('ml\.symbol'\)\)/g)).toHaveLength(2);
+    // the boot, the switch, and the timeframe buttons before the data (the class of the ticker's code: EXEC-CRYPTO-PAGES T2)
+    expect(mainSource.match(/symbolNow\(\(\) => store\.get\('ml\.symbol'\)\)/g)).toHaveLength(3);
     expect(mainSource).not.toMatch(/=\s*store\.get\('ml\.symbol'\)/);
     expect(mainSource).toMatch(/tellTab\(M\.symbol, quoteOf\(M\)\)/);
   });

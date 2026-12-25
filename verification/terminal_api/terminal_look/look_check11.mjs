@@ -1042,7 +1042,8 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
     if (!sessionStorage.getItem('u')) { sessionStorage.setItem('u', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL18', params:{ scope:'selected', brokers:['AK', 'CC', 'HP', 'NI', 'OD'] } }, { def:'FL52', params:{} }, { def:'inside_bar', params:{} }])) }
     const P = CanvasRenderingContext2D.prototype, rr = P.roundRect, ft = P.fillText, last = new WeakMap(); window.__lbl = [];
     P.roundRect = function (x, y, w, h) { last.set(this.canvas, { x, y, w, h, t:this.getTransform() }); return rr.apply(this, arguments) };
-    P.fillText = function (s) { const q = last.get(this.canvas); if (q && /^[A-Z0-9]{1,6}$/.test(s)) { window.__lbl.push({ canvas:this.canvas, s, fg:String(this.fillStyle), x:q.x * q.t.a + q.t.e, y:q.y * q.t.d + q.t.f, w:q.w * q.t.a, h:q.h * q.t.d }); last.delete(this.canvas) }
+    /* every box with a text in it, whatever the text: a code under a longer label ("IB BREAK \u2191") is known as covered */
+    P.fillText = function (s) { const q = last.get(this.canvas); if (q) { window.__lbl.push({ canvas:this.canvas, s, fg:String(this.fillStyle), x:q.x * q.t.a + q.t.e, y:q.y * q.t.d + q.t.f, w:q.w * q.t.a, h:q.h * q.t.d }); last.delete(this.canvas) }
       return ft.apply(this, arguments) };
   });
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
@@ -1142,21 +1143,37 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
   if (nm !== 'phone') {
     await p.addStyleTag({ content:'.ind-box{visibility:hidden !important}' });
     await p.evaluate(() => { window.__lbl = [] }); await p.mouse.move(600, 300); await p.mouse.move(640, 320); await p.waitForTimeout(300); await p.mouse.move(4, 4); await p.waitForTimeout(400);
-    const boxes = await p.evaluate(() => { const all = window.__lbl.map(l => { const cr = l.canvas.getBoundingClientRect(), k = l.canvas.width / cr.width, x = cr.left + l.x / k, y = cr.top + l.y / k, w = l.w / k, h = l.h / k;
-      return { s:l.s, fg:l.fg, x, y, w, h, whole:x >= cr.left && y >= cr.top && x + w <= cr.right && y + h <= cr.bottom } }).filter(q => q.whole);
+    const boxesOf = only => p.evaluate(only => { const all = window.__lbl.filter(l => only ? l.canvas.id === only : !l.canvas.id).map(l => { const cr = l.canvas.getBoundingClientRect(), k = l.canvas.width / cr.width, x = cr.left + l.x / k, y = cr.top + l.y / k, w = l.w / k, h = l.h / k;
+      return { s:l.s, fg:l.fg, x, y, w, h, whole:x >= cr.left && y >= cr.top && x + w <= cr.right && y + h <= cr.bottom } });
       const key = q => [q.s, Math.round(q.x), Math.round(q.y)].join('|'), uniq = [...new Map(all.map(q => [key(q), q])).values()];
       const apart = q => uniq.every(o => o === q || o.x > q.x + q.w + 1 || o.x + o.w < q.x - 1 || o.y > q.y + q.h + 1 || o.y + o.h < q.y - 1);
       /* a box under the page's own elements at its middle or a corner (a legend row, an event's mark) is not read */
       const bare = q => [[.5, .5], [0, 0], [1, 0], [0, 1], [1, 1]].every(([u, v]) => { const t = document.elementFromPoint(q.x + 1 + u * (q.w - 2), q.y + 1 + v * (q.h - 2)); return !!t && t.tagName === 'CANVAS' });
-      return uniq.filter(q => apart(q) && bare(q) && q.x >= 0 && q.y >= 0 && q.x + q.w <= innerWidth && q.y + q.h <= innerHeight) });
+      /* a label cut by the pane's edge is not read either, but it covers what lies under it */
+      return uniq.filter(q => q.whole && /^[A-Z0-9]{1,6}$/.test(q.s) && apart(q) && bare(q) && q.x >= 0 && q.y >= 0 && q.x + q.w <= innerWidth && q.y + q.h <= innerHeight) }, only);
+    const boxes = await boxesOf('');
     /* EXEC-REFINE-17DEC RF28: the candles filled 30 % of the pane from 2026-12-18 (RF48: 70 % again since 2026-12-19), so more of
-       Inside Bar's labels touched a candle beside them (a box drawn over is not read): up to 12 are looked at (4 before) */
+       Inside Bar's labels stood close together (a box drawn over is not read): up to 12 are looked at (4 before) */
     const tags = boxes.filter(q => /^[A-Z]{2}$/.test(q.s) && q.s !== 'IB').slice(0, 6), pine = boxes.filter(q => q.s === 'IB').slice(0, 12);
     U.tags = [];
     for (const q of [...tags, ...pine]) U.tags.push({ s:q.s, ...(await inkIn(p, { x:q.x, y:q.y, width:q.w, height:q.h }, q.fg)) });
     const read = U.tags.filter(t => !t.dirty);
     check(`codes in boxes on the chart (${nm}): Broker Inventory's end tags and Inside Bar's labels found and read, each code's ink within 1 px of its box's middle`,
       read.some(t => t.s !== 'IB') && read.some(t => t.s === 'IB') && read.every(t => t.above !== undefined && Math.abs(t.above - t.below) <= 1), U.tags);
+    /* the reading held to three boxes made here: a code in the middle is read as such, one 3 px low is caught, one under a
+       longer label is not read (until 2026-12-25 the spy kept short codes alone, so an IB wholly under "IB BREAK" was a box
+       without ink, and the line failed on a page that draws every label right) */
+    await p.evaluate(() => { const c = document.createElement('canvas'), k = devicePixelRatio; c.id = 'lblProbe'; c.width = 200 * k; c.height = 60 * k;
+      c.style.cssText = 'position:fixed;left:200px;top:200px;width:200px;height:60px;z-index:99999;background:#fff'; document.body.appendChild(c); window.__lbl = [];
+      const g = c.getContext('2d'); g.scale(k, k); g.fillStyle = '#fff'; g.fillRect(0, 0, 200, 60); g.font = '600 11px Inter, sans-serif'; g.textBaseline = 'alphabetic';
+      const box = (x, w, text, low = 0, bg = '#ffeb3b') => { const m = g.measureText(text); g.fillStyle = bg; g.beginPath(); g.roundRect(x, 20, w, 18, 3); g.fill(); g.fillStyle = '#000000';
+        g.fillText(text, x + (w - m.width) / 2, 29 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 + low) };
+      box(5, 24, 'IB'); box(45, 24, 'IB', 3); box(80, 24, 'IB'); box(75, 60, 'IB BREAK \u2191', 0, '#4caf50'); box(160, 24, 'IB'); box(150, 80, 'IB BREAK \u2191', 0, '#4caf50') });
+    const probe = []; for (const q of await boxesOf('lblProbe')) probe.push({ x:Math.round(q.x - 200), ...(await inkIn(p, { x:q.x, y:q.y, width:q.w, height:q.h }, q.fg)) });
+    await p.evaluate(() => document.getElementById('lblProbe').remove());
+    const off = t => Math.abs(t.above - t.below);
+    check(`codes in boxes, the reading itself (${nm}): a centred code passes, one 3 px low is caught, one under a longer label is left out, the longer label whole or cut by the edge`,
+      probe.length === 2 && probe[0].x === 5 && off(probe[0]) <= 1 && probe[1].x === 45 && off(probe[1]) > 1 && !probe.some(t => t.dirty), probe);
     if (nm === 'd1440' && tags.length) { const t = tags[0]; await p.screenshot({ path:`${SP}/look11_ud1207_tags.png`, clip:{ x:t.x - 80, y:Math.max(0, t.y - 20), width:t.w + 100, height:120 } }) }
   }
   await ctx.close();
@@ -3168,8 +3185,9 @@ for (const [nm, vp] of [['w1440', { width:1440, height:900 }], ['w1152', { width
     S.b0 = await boxes(); const g = await p.evaluate(() => { const r = document.querySelector('.ind-box[data-def="FL52"] [data-drag]').getBoundingClientRect(); return [r.x + 20, r.y + 8] });
     await p.mouse.move(...g); await p.mouse.down(); await p.mouse.move(g[0] + 40, g[1] + 40, { steps:6 }); await p.mouse.up(); await p.waitForTimeout(300); S.b1 = await boxes();
     check('one box dragged: the other one stays where it was', S.b1.FL52[0] !== S.b0.FL52[0] && S.b1.FL51.join() === S.b0.FL51.join(), [S.b0, S.b1]); await p.close() }
-  { const p = await page([{ def:'alpha_atr_score' }, { def:'FL12' }], { 'ml.tf':'M' }); S.short = await legend(p, 'alpha_atr_score');
-    check('an indicator without enough history says how much it needs and how much there is', /Needs \d+ months of history \(\d+ so far\)/.test(S.short || '') || /\d/.test((S.short || '').split(')').pop()), S.short); await p.close() }
+  /* a released indicator (the public build holds no lab one) with a length no monthly history reaches: 500 months */
+  { const p = await page([{ def:'sma', params:{ length:500 } }, { def:'FL12' }], { 'ml.tf':'M' }); S.short = await legend(p, 'sma');
+    check('an indicator without enough history says how much it needs and how much there is', /Needs 500 months of history \([1-9]\d* so far\)/.test(S.short || ''), S.short); await p.close() }
   { const p = await page([]); await p.evaluate(() => localStorage.setItem('ml.broker.collapsed', '0')); await p.reload(); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(1500);
     const open = await p.$('button[title="Open Broker summary in a window"], button[aria-label="Open Broker summary in a window"]');
     if (open) { await open.click(); await p.waitForTimeout(600); await p.setViewportSize({ width:820, height:720 }); await p.waitForTimeout(400);

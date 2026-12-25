@@ -10,9 +10,12 @@ series per asset, the other timeframes summed from it. Postgres-Assets is only r
 - **Nothing breaks when something restarts.** Every (re)connect reads 75 hours again and writes only what differs; an empty Redis is noticed
   within 10 seconds and written anew. Every 6 hours each socket does so by itself; the log line `snapshot` counts what the held bars
   had wrong (`missed`, `price`, `volume`).
+- **A coin without an answer** is asked for again 60 seconds after the connection, then after twice as long each time, alone and in a new
+  chart session; the log line `unanswered` names it and `asked_again` counts it (ERRORS M1133).
 - **The scope** is `asset_catalog` and `asset_venue`, read every hour at :05: a coin that left or changed exchange loses its bars first.
-- **The daily check** (01:20 UTC, 08:20 WIB) compares yesterday with what the cron stored; Telegram (`Asset_Redis_Live`) only when a price
-  differs or a candle is missing or open. Volume differences are counted in the log: TradingView corrects volumes later.
+- **The daily check** (01:20 UTC, 08:20 WIB) compares yesterday with what the cron stored; Telegram (`Asset_Redis_Live`) when
+  more than 0.05 % of the candles differ, are missing or are open, or 10 of one coin (UD563: TradingView itself gives a few in two versions);
+  the log counts all of them, `told=` says whether a message went. Volume differences are counted in the log: TradingView corrects volumes later.
 - **An asset with trading hours** (`calendar` other than `24/7 UTC`) is left out with a log line: its day needs its own rule first.
 
 | Variable | Value |

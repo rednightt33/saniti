@@ -1,6 +1,6 @@
 /* Main price chart, compare series and the toolbar groups (reference lines 1137-1384). */
 import type { Ctx } from './context';
-import { $, chartNote, hasLogos, logoHtml, store } from './context';
+import { $, chartNote, hasLogos, labelOf, logoHtml, store } from './context';
 import type { Point } from '../data/types';
 import { priceText, recentDecimals } from '../data/priceFormat';
 import { parkHiddenSeries } from '../data/chartTime';
@@ -70,10 +70,11 @@ export function initChart(ctx: Ctx) {
      the full pane height, like the right axis. EXEC-REFINE-17DEC RF48 (UD512 A): the visible candles fill 70 % of the pane
      (data/priceRoom.ts, the one home of this fit); in Price the axis stops at 0 */
   const withRoom = priceRoom(() => ctx.displayMode === 'return' ? null : 0);
-  ctx.mainTitle = { candle:SYMBOL, line:SYMBOL };
+  const NAME = labelOf(SYMBOL);                             // what a person reads for the chart's instrument (an asset: its own symbol)
+  ctx.mainTitle = { candle:NAME, line:NAME };
   ctx.pageLabels = ctx.M.mode === 'live' && !!ctx.M.live;   // ERRORS M681: the page draws the main labels (see below)
   const candle = ctx.candle = chart.addSeries(L.CandlestickSeries, {
-    title:ctx.pageLabels ? '' : SYMBOL,
+    title:ctx.pageLabels ? '' : NAME,
     lastValueVisible:!ctx.pageLabels,
     priceScaleId:'left',
     autoscaleInfoProvider:withRoom,
@@ -87,7 +88,7 @@ export function initChart(ctx: Ctx) {
     priceLineColor:'#089981'
   });
   const mainLine = ctx.mainLine = chart.addSeries(L.LineSeries, {
-    title:ctx.pageLabels ? '' : SYMBOL,
+    title:ctx.pageLabels ? '' : NAME,
     lastValueVisible:!ctx.pageLabels,
     priceScaleId:'left',
     autoscaleInfoProvider:withRoom,
@@ -130,7 +131,7 @@ export function initChart(ctx: Ctx) {
     const mainReturn = asReturn(lineData);
     if (useReturn) {
       candle.applyOptions({ visible:false });
-      ctx.mainTitle!.line = SYMBOL + ' return';
+      ctx.mainTitle!.line = NAME + ' return';
       mainLine.applyOptions({
         visible:true,
         title:ctx.pageLabels ? '' : ctx.mainTitle!.line,
@@ -140,7 +141,7 @@ export function initChart(ctx: Ctx) {
       mainLine.setData(mainReturn);
     } else {
       mainLine.setData(lineData);
-      ctx.mainTitle!.line = SYMBOL;
+      ctx.mainTitle!.line = NAME;
       mainLine.applyOptions({
         visible:ctx.chartStyle === 'line',
         title:ctx.pageLabels ? '' : ctx.mainTitle!.line,
@@ -408,7 +409,8 @@ function intradayMarks(ctx: Ctx, chart: any, series: any[], keys: string[], cont
   const day = (k: string) => dateFormat('en-GB', { day:'2-digit', month:'short', year:'numeric', timeZone:'UTC' }).format(new Date(k.slice(0, 10) + 'T00:00:00Z')).replace('Sept', 'Sep');
   const tf = String(ctx.M.tf || '').toUpperCase(), last = keys[keys.length - 1];
   const note = chartNote(container);                          // ERRORS M829: a line of the chart's note stack
-  note.textContent = `${tf} history from ${day(keys[0])} · Data through ${day(last)} ${last.slice(11, 16)} WIB`;
-  note.title = 'Intraday bars are updated once a day, after the market closes';
+  // the clock of the candle keys: the exchange's (WIB), or the instrument's own market's (EXEC-CRYPTO-PAGES T2: UTC for a coin)
+  note.textContent = `${tf} history from ${day(keys[0])} · Data through ${day(last)} ${last.slice(11, 16)} ${ctx.M.market?.timezone ?? 'WIB'}`;
+  note.title = ctx.M.market ? 'Intraday bars are updated once a day' : 'Intraday bars are updated once a day, after the market closes';
   ctx.tfNote = { el:note, head:`${tf} history from ${day(keys[0])}` };   // EXEC-IDX-REDIS-PILOT: the live badge follows the head
 }

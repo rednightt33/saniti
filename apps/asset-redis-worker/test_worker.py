@@ -165,6 +165,7 @@ class TradingView:
 
     def __init__(self, series):
         self.series, self.open, self.beats = series, {}, 0
+        self.deaf, self.asked, self.deleted = {}, [], []    # symbol -> how many of its next questions get no answer
 
     async def __call__(self, ws):
         names = {}
@@ -177,9 +178,15 @@ class TradingView:
                     m = json.loads(m)
                     if m["m"] == "resolve_symbol":
                         names[m["p"][0]] = json.loads(m["p"][2][1:])["symbol"]
+                    elif m["m"] == "chart_delete_session":
+                        self.deleted.append(names[m["p"][0]])
                     elif m["m"] == "create_series":
                         name = m["p"][0]
                         symbol, n = names[name], m["p"][5]
+                        self.asked.append(symbol)
+                        if self.deaf.get(symbol, 0) > 0:
+                            self.deaf[symbol] -= 1
+                            continue
                         self.open[symbol] = (ws, name)
                         await self.send(ws, "timescale_update", name, sorted(self.series[symbol].items())[-n:])
         except Exception:  # noqa: BLE001 - the worker left
@@ -276,10 +283,10 @@ def test_the_whole_way_with_a_drop_an_empty_redis_and_a_move(monkeypatch):
                     # the check: equal to the store, then one price off
                     day = D0 - DAY
                     store = {(tf, "CRYPTO:B"): {t: tuple(v) for t, v in truth(tv.series["GATE:BUSDT"].items(), tf).items() if day <= t < D0} for tf in w.TF}
-                    report = await w.check(worker, day, lambda ids, d: store)
-                    assert report["bars"] == 463 and not any(report[k] for k in w.KINDS) and report["volume_only"] == 0
+                    report, worth = await w.check(worker, day, lambda ids, d: store)
+                    assert report["bars"] == 463 and not any(report[k] for k in w.KINDS) and report["volume_only"] == 0 and not worth
                     store[("1h", "CRYPTO:B")][day] = (1.0, 2.0, 0.5, 1.5, 3.0)
-                    report = await w.check(worker, day, lambda ids, d: store)
+                    report, _ = await w.check(worker, day, lambda ids, d: store)
                     assert report["differing"] == 1 and report["examples"] == [{"asset": "CRYPTO:B", "tf": "1h", "kind": "differing"}]
                 finally:
                     task2.cancel()
@@ -289,6 +296,74 @@ def test_the_whole_way_with_a_drop_an_empty_redis_and_a_move(monkeypatch):
                 await asyncio.gather(task, return_exceptions=True)
                 await news.aclose()
     asyncio.run(main())
+
+
+@needs_redis
+def test_a_coin_without_an_answer_is_asked_again_alone(monkeypatch, caplog):
+    """ERRORS M1133: 44 coins had no answer after a reconnect; nothing asked again and nothing named them."""
+    from redis.asyncio import Redis
+    from redis.exceptions import RedisError
+    from websockets.asyncio.server import serve
+
+    monkeypatch.setattr(w, "ASK_AGAIN_S", 0.3)
+    now = D0 + 12 * 3600 + 10
+    tv = TradingView({s: dict(bars(D0 - 5 * DAY, D0 + 12 * 3600, i)) for i, s in enumerate(("BINANCE:AUSDT", "OKX:BUSDT"))})
+    tv.deaf["OKX:BUSDT"] = 2
+
+    async def main():
+        async with serve(tv, "127.0.0.1", 0) as server, Redis.from_url(REDIS, decode_responses=True) as client:
+            await client.flushdb()
+            monkeypatch.setattr(w, "URL", f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}")
+            worker = w.Worker(client, RedisError, clock=lambda: now)
+            a, b = (w.Asset("CRYPTO:A", "BINANCE:AUSDT"), w.Asset("CRYPTO:B", "OKX:BUSDT"))
+            worker.assets = {x.asset_id: x for x in (a, b)}
+            task = asyncio.create_task(worker.socket([a, b], 60))
+            try:
+                async def answered():                      # the others trade on: the socket itself is not silent
+                    if a.ready:
+                        await tv.trade("BINANCE:AUSDT", D0 + 12 * 3600, bar(D0 + 12 * 3600)[1])
+                    return b.ready
+                await until(answered)
+                assert await client.hlen(w.key("5m", "CRYPTO:B")) == 2 * 288 + 144
+                assert tv.asked == ["BINANCE:AUSDT"] + ["OKX:BUSDT"] * 3 and tv.deleted == ["OKX:BUSDT"] * 2
+                assert worker.stats["asked_again"] == 2 and worker.stats["sockets_open"] == 1
+                t = D0 + 12 * 3600                         # pushes reach the coin through its new session
+                await tv.trade("OKX:BUSDT", t, bar(t)[1])
+
+                async def pushed():
+                    return await client.hexists(w.key("5m", "CRYPTO:B"), str(t))
+                await until(pushed)
+                await asyncio.sleep(1.5)
+                assert len(tv.asked) == 4                  # all answered: nothing more is asked
+            finally:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+    with caplog.at_level("WARNING"):
+        asyncio.run(main())
+    assert "unanswered assets=1 CRYPTO:B" in caplog.text
+
+
+@pytest.mark.parametrize("off, told", [({}, False), ({"CRYPTO:C1": 9}, False), ({"CRYPTO:C1": 10}, True),
+                                       ({f"CRYPTO:C{i}": 1 for i in range(28)}, False), ({f"CRYPTO:C{i}": 1 for i in range(30)}, True)])
+def test_the_daily_check_tells_only_above_its_limits(off, told):
+    """UD563 A: 200 coins of 288 bars = 57,600; 0.05 % is 28.8."""
+    good, wrong, day = (1.0, 2.0, 0.5, 1.5, 9.0), (1.0, 2.0, 0.5, 1.6, 9.0), D0
+
+    class Pipe:
+        def __init__(self): self.keys = []
+        async def __aenter__(self): return self
+        async def __aexit__(self, *_): pass
+        def hgetall(self, k): self.keys.append(k)
+        async def execute(self):
+            return [{str(day + 300 * i): json.dumps([*good, 1, 1, None]) for i in range(288)} if ":5m:" in k else {} for k in self.keys]
+
+    class Client:
+        def pipeline(self, transaction): return Pipe()
+    worker = w.Worker(Client(), OSError)
+    worker.assets = {f"CRYPTO:C{i}": None for i in range(200)}
+    read = lambda ids, d: {("5m", a): {day + 300 * i: wrong if i < off.get(a, 0) else good for i in range(288)} for a in ids}   # noqa: E731
+    report, worth = asyncio.run(w.check(worker, day, read))
+    assert report["bars"] == 57_600 and report["differing"] == sum(off.values()) and worth is told
 
 
 def test_telegram_monitor_accepts_what_the_worker_sends(monkeypatch):

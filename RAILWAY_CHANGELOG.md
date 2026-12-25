@@ -91,6 +91,66 @@
 - **CI of `ab3dc8c88` on `main`, read to its end the same day:** four of six workflows green (Backtest page smoke, Generated files, Record statuses, edge-bff image builds); two red, neither in what the beta serves: the look-ahead gate's `screener-worker` (a line pointer of a guide, ERRORS M1144) and Backend tests' `edge-bff-pages` (a made-up host's text in the pages' bundles, M1147). Both fixed on `main` since `67cbeefb0`.
 - **Measured on the beta after it, in pairs:** seven pages complete 0.3 to 0.85 s sooner (PAGE_PERFORMANCE.md section 5); two defects found by it, M1145 and M1146 (the entry of `67cbeefb0`).
 - **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
+## 2026-12-25 — EXEC-CRYPTO-PAGES T1: `asset-publisher` (new), migration 006 on Postgres-Assets, asset-price-cron's code; the first publication of the coins
+
+- **The user's words (2026-12-25):** "Setuju semua usulan", to "Setuju dengan semua usulan saya, termasuk go pemasangan langkah 2?" (proposal 1: the
+  service, the database change, the cron's code, a trial of 3 coins, the whole publication, the verification; files in the stock files' bucket under
+  `assets/v1/`, UD705).
+- **Before:** `origin/main` `6ff7ab53` (in the branch); asset-price-loader `d2e23fc6`, asset-price-cron `face9693`, asset-redis-worker running, no user
+  run concerned (Postgres-Assets is not the market database). Nothing of the IDX Postgres, the IDX Redis, terminal-publisher, terminal-api or a site
+  was changed.
+- **Order (UTC):**
+  1. **asset-price-loader `0135e8c4`** SUCCESS 02:41 (CLI upload of `cbd8c624`, `LOADER_STEPS=migrate,prepare`; variable `ASSET_PUBLISH_PASSWORD`
+     set on it, name only): migration `20261224_006_asset_code_and_venue_name.sql` applied (sha256 printed by the job `9daf01f0…`, equal to the file),
+     logins `asset_live_login` and `asset_publish_login` ready, cache dropped twice. Rollback: redeploy `d2e23fc6` (the migration stays: it only adds a
+     column and a check and renames two ids).
+  2. **asset-price-cron `45a8b55e`** SUCCESS 02:43 (the same commit; schedule `10,50 0 * * *` unchanged; it does not run when deployed). Rollback:
+     `face9693`.
+  3. **asset-redis-worker** (not deployed): followed the two renamed ids by itself at its hourly scope read, 03:05 (`scope_changed`, `cleared` the two old
+     ids, `ready assets=486 sockets=10`, ten snapshots answered, none missed).
+  4. **`asset-publisher`** created (`778645f5-b005-4623-8b57-d581050d9874`, dev only, no domain, no volume). Variables (names only): `DATABASE_URL`
+     (login `asset_publish_login`, references to asset-price-loader's password and Postgres-Assets' host), `ASSET_BUCKET_NAME`, `_ENDPOINT`, `_REGION`,
+     `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` (references to terminal-publisher's bucket variables), `ASSET_PUBLISH_MODE`, and for the trial
+     `ASSET_PUBLISH_ONLY` (deleted after it).
+  5. **Trial, deployment `8bc6e324`** 02:53 (`deploy.sh once`: no schedule, it runs once; `neighbours,backfill,verify`, BTC, ETH and PEPE): the bucket
+     beside `assets/`: `v1/` 29,301 objects, 1,405,783,717 bytes, newest 00:37:13, digest `e7fe93bb048b71f4b11aa072`. 119 files, 14.5 MB, 744,817
+     candles read, 22.8 s; `verify`: 119 files, 753,470 candles against the database, 0 differences.
+  6. **Whole publication, the next deployment** 02:57 (`backfill,verify,neighbours`): 486 coins, 10,064 files, 780.9 MB, 57,117,693 candles read,
+     2,487 s; `price_through` 2026-12-24; one replaced file deleted after the 600 s wait. asset-publisher's memory 0.11-0.13 GB; Postgres-Assets at its
+     2.0 GB limit from 03:13 (file cache; nothing failed). `verify` and the second `neighbours`: see the lines added below when they end.
+- **Found in the run (ERRORS M1131):** no `logos` line: the trial's index of 3 logos counted as "the logos are there". Fixed in `31b7677a`; the hourly
+  run after the upload of the cron version fetches the other 483.
+- **Closed 2026-12-25 05:14-05:38 UTC (within the same go):**
+  7. **`verify`** ended 05:14:11 (5,100 s: one file read at a time): 10,183 files and 57,791,399 candles against the database, **0 differences**.
+     **`neighbours`** 05:14:59: `assets/` 10,677 objects, 800,488,917 bytes; `v1/` 32,772 objects, 1,421,565,279 bytes, newest 04:50:15, digest
+     `8a229ab507050fa35f64f3b4`. `v1/` is not what it was at the trial (29,301 objects, digest `e7fe93bb…`): the stock publisher ran twice meanwhile
+     by itself (terminal-publisher's containers 03:16:40 and 04:42:12; its `done` line of 04:50:17: `daily`, `files_written` 3,471, 14.54 MB), and
+     32,772 − 29,301 = 3,471, its own count. asset-publisher writes under `assets/v1/` only (`Store.key`, its test).
+  8. **asset-publisher `fafda4d3`** SUCCESS 05:25:49: the cron version (`35 * * * *`, `ASSET_PUBLISH_MODE=daily` set with deploys skipped), a CLI
+     upload of the folder as of `791ba9dd` (`DEPLOY_REF`: the publisher with the logos' fix `31b7677a`, without the change that reads the table of
+     migration 007, which is not applied). This upload ran once when deployed (05:26:00; asset-price-cron's did not at 02:43): `logos` asked 483,
+     uploaded 483, **486 of 486 with a logo**, none failed (ERRORS M1131 closed on the service); `published` `daily`, 0 files to write, 34.8 s; then
+     its 600 s wait before the replaced logo index is deleted, holding its run lock. Rollback: redeploy `de17be2c` (it would run `backfill,verify,
+     neighbours` once again: set `ASSET_PUBLISH_MODE` first).
+  9. **asset-price-loader `203f2f12`** 05:27 (a redeploy of `0135e8c4`'s build, `LOADER_STEPS=migrate,prepare`; nothing to migrate, both logins
+     ready). Its cache drop was refused (`reason` `job`, 1: the publisher's run lock of step 8) until its 600 s limit; none was needed: Postgres-Assets
+     went from 2.00 GB (05:14) to 0.69 GB (05:20) when the verification's session ended, and stayed there.
+  10. **The schedule was not in force (ERRORS M1156), found 06:38 UTC:** no run at 06:35. The service's own configuration held no
+      `cronSchedule` and no restart policy: Railway does not read `railway.json` for a service made today, so the upload of step 8
+      had simply run once. Set on the service 06:39 UTC (`cronSchedule` `35 * * * *`, `restartPolicyType` `NEVER`; read back), then
+      a redeploy of the same build, **`8e84efcf`**, which started no run (as a scheduled service does). `.railway/railway.ts` already
+      names both. Rollback of the schedule: set `cronSchedule` to null on the service.
+  11. **The schedule holds; the first run by it ended on the bucket (ERRORS M1155).** `railway cron list` (read-only):
+      runs started by the schedule at 07:42:05 and 08:42:05 UTC (Railway starts them about seven minutes after the minute
+      asked). 07:42:05 CRASHED after 10 s, and a Run Now at 07:49:41 after 20 s: one `GetObject` of the 486 manifests answered
+      `RequestCanceled`, which this publisher did not ask again. 08:42:05 EXITED (`nothing_new`, 486 assets, 15.5 s) and a
+      Run Now at 09:32:40 the same (15.1 s). Each Run Now started the current deployment (no new deployment, nothing
+      written). A third run ended the same way at 12:42:05; the runs of 09:42 to 11:42 and 13:42 to 15:42 ended well. The fix is on the branch (`16ced9fe`), not deployed: it goes with T2's upload of asset-publisher (UD710). No
+      other service logged a bucket error on 2026-12-25 (`logs{"RequestCanceled"}` and `logs{"bucket_retry"}` by service).
+  - **The CLI here:** with `RAILWAY_TOKEN` set in the container `railway up` answered "Failed to get data from GraphQL response" (it asks for a
+    project token; the session's credential is not one); the upload ran with `env -u RAILWAY_TOKEN`.
+- **Not verified:** `railway config plan` (the TypeScript SDK is not installed here); `.railway/railway.ts` was edited by hand (`asset-publisher`
+  added; the loader's variables listed as they are).
 
 ## 2026-12-25 — EXEC-TRADE-FLOW-IND, the push of `main` `4d7a725b8 → 46785067a`: the beta (`edge-bff` `cbdee185`) with the colours of Price Gap and Ticket Size Ratio
 
@@ -381,6 +441,22 @@
   M1080); no error and no `grant_slow` line in the logs; the screener-worker read its files at 12:19 UTC as before.
 - **Not changed:** edge-bff-live, terminal-api-live (`6c739f7f`), the shared workers.
 
+## 2026-12-24 — EXEC-ASSET-DOOR F4: Redis-Assets, asset-redis-worker (live crypto prices); the page-cache cleaner on Postgres-Assets
+
+- **The user's words:** "Go, Redis terpisah" (UD560 A); after the cost answer "Lanjut dengan keduanya" (UD561 A, UD562 A).
+- **New, private, without a domain or a volume:** `Redis-Assets` (`a38ac692`, `redis:8.2`, 300 MB maxmemory, nothing saved to disk; deployment
+  `51af3e54`) and `asset-redis-worker` (`0ab8e91d`, CLI upload, restart ALWAYS; `f0eff895` 08:46 UTC, `4dfcb67e` 08:52 UTC).
+- **Variables (names only):** `REDIS_PASSWORD`, `REDIS_URL` on Redis-Assets; `DATABASE_URL`, `REDIS_URL`, `TELEGRAM_NOTIFY_SECRET` (references),
+  `TELEGRAM_NOTIFY_URL` on the worker, and for the one-hour test `RESNAPSHOT_S`, `CHECK_ON_START`; `ASSET_LIVE_PASSWORD` (generated) on
+  asset-price-loader. Its run `e9ad574b` made the read-only login `asset_live_login`.
+- **Sync (08:47 UTC):** `origin/main` `55f9d810`, nothing newer; the beta `/version` `9f1244f9`, the live site `6c739f7f`. Tests: telegram-monitor 77,
+  loader and cron 32, worker 16, CI coverage 7, records 15 (11 skipped).
+- **Push:** `main` `55f9d810` -> `37905800` (08:49 UTC, fast-forward): **telegram-monitor `a2a45d38`** SUCCESS (the source `Asset_Redis_Live`).
+- **asset-price-loader `81e29215`** (08:52 UTC, `LOADER_STEPS=migrate`): migration 004 and the first cache drop: Postgres-Assets 1.41 GB -> 0.30 GB.
+  **asset-price-cron `face9693`** (08:53 UTC): the same code; it drops the cache after its daily run.
+- **Not touched:** the IDX Postgres, its postgres-memory-cron, the IDX Redis and idx-redis-worker, terminal-api, the beta and the live site.
+- **Rollback:** remove the worker's deployment, then Redis-Assets; telegram-monitor `b01dc694`; asset-price-cron `d52427ad`.
+
 ## 2026-12-24 — `main` `379058003` -> `1d7e2e18d`: the faster Stockbit round on `main` (EXEC-STOCKBIT-DAILY-SPEED), no service in its watch paths
 
 - **Why:** the user 2026-12-24: "Dorong ke main" (UD590). stockbit-updater is uploaded from the command line and already ran
@@ -411,7 +487,14 @@
   Now 07:49 UTC, cutoff 00:00 UTC): 0 failed, 0 holes, no exchange down, 481 seconds, the message accepted by telegram-monitor. The first
   scheduled run is 2026-12-25 00:10 UTC; accepted after three good days in a row.
 - **asset-price-loader `1e21dc4d`** (08:06 UTC, `LOADER_STEPS=migrate,seed,quality,report`): takes out the 12 coins the user dropped (UD558);
-  **`ec3d645e`** six more (UD559).
+  **`ec3d645e`** six more (UD559). **`75116cce`** (09:29 UTC, SUCCESS, commit `4c541db5`) three more: INIT, USDY, MX (UD564). **`4825de2b`** (09:43 UTC, SUCCESS, commit `2a26b439`) 23 more (UD566). **`d7ba8a3a`** (09:55 UTC, commit `598b4239`) and **`dfba1753`** (10:09 UTC, SUCCESS, the commit after it) moved 42 coins to another exchange
+  (UD565) with a new token of the user, set as `TV_AUTH_TOKEN` through stdin and deleted at 10:21 UTC; `LOADER_STEPS` is `migrate,seed,quality,report` again.
+- **asset-redis-worker `008dded6`** (10:41 UTC, SUCCESS, commit `f8672957`, the user's "Ok"): a coin without an answer is asked for again (ERRORS M1133), the daily check
+  tells above a limit (UD563 A). `RESNAPSHOT_S` 900 -> 21600 and `CHECK_ON_START` true -> false (the test's values taken back). 486 of 486 ready 48 s after the start.
+  Rollback: redeploy `4dfcb67e`.
+- **asset-price-loader `d2e23fc6`** (11:29-12:51 UTC, SUCCESS, commit `646fb581`, "Boleh, isi riwayat lama dari arsip Binance"): `LOADER_STEPS=migrate,archive,quality,report`,
+  `LOADER_WORKERS=4`, `ARCHIVE_MAX_GB=40` (new). The cache was dropped at the end. Back afterwards and read back: `migrate,seed,quality,report`, 8. The full `quality`
+  (18 minutes) and `report` (32 minutes) are slower on 205.8 million candles; the daily cron runs neither over the whole history.
 - **Not verified:** `railway config plan` (the installed CLI is refused by the package); `.railway/railway.ts` was edited by hand.
   Postgres-Assets keeps the backup schedule of its template (daily, weekly, monthly).
 - **Rollback:** redeploy telegram-monitor `579b589b` and telegram-trigger `65d5bb11`; the cron: leave its schedule empty.

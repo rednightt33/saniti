@@ -68,7 +68,11 @@ def test_the_registered_first_reads_are_what_the_pages_ask_at_their_start(gw):
     # them than terminal-api takes in one request
     live = (ROOT / 'terminal/src/data/live.ts').read_text()
     lists = re.findall(r"'([a-z_]+)'", re.search(r'export const LISTS = \[(.*?)\]', live).group(1))
-    assert set(re.findall(r"\breference\('([a-z_]+)'\)", live)) == set(lists)
+    # EXEC-CRYPTO-PAGES T2: a holder of everything also asks the asset shelf's two lists in that request (ASSET_LISTS)
+    shelf = re.findall(r"'([a-z_]+)'", re.search(r'export const ASSET_LISTS = \[(.*?)\]', live).group(1))
+    assert shelf == ['assets', 'asset_logos'] and 'const openingLists: readonly ListName[] = everything ? [...LISTS, ...ASSET_LISTS] : LISTS;' in live
+    assert set(re.findall(r"\breference\('([a-z_]+)'\)", live)) == set(lists) | set(shelf)
+    lists = lists + shelf
     api = (ROOT.parent / 'terminal-api/app/main.py').read_text()
     assert len(lists) <= int(re.search(r'^BUNDLE_REFERENCES = (\d+)', api, re.M).group(1))
     # the Screener: what "S2: everything at once" asks (screener/src/app.ts), at the addresses its client gives them

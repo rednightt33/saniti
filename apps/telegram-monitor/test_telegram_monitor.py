@@ -1467,6 +1467,37 @@ class AssetLiveTests(unittest.TestCase):
         self.assertTrue(tm.secret_opens("main", "main", "support")(tm.ASSET_LIVE_SOURCE))
 
 
+class AssetPublishTests(unittest.TestCase):
+    """EXEC-CRYPTO-PAGES UD706 (the user 2026-12-25: "Setuju semua usulan", proposal 5): asset-publisher's notices of its hourly run."""
+
+    FAILED = {"event": "failed", "since": "2026-12-26 08:35", "error": "EndpointConnectionError", "runs": 1}
+    LATE = {"event": "late", "since": "2026-12-26 08:36", "hours": 4}
+    BACK = {"event": "recovered", "since": "2026-12-26 08:35", "after": "failed"}
+
+    def test_what_each_notice_says(self):
+        import telegram_monitor as tm
+        say = lambda event, d: tm.build_asset_publish_message(tm.parse_asset_publish(f"asset-publish-{event}-20261226T013500", d))
+        self.assertEqual(say("failed", self.FAILED), "⚠️ Publikasi file crypto gagal (EndpointConnectionError)\nGagal sejak 2026-12-26 08:35 WIB. Halaman tetap "
+                         "memakai file terakhir; job mencoba lagi tiap jam, dan Anda dikabari saat berjalan lagi.")
+        self.assertIn("WIB. Sudah 7 kali berturut-turut. Halaman", say("failed", {**self.FAILED, "runs": 7}))
+        self.assertIn("Jalan terakhir yang selesai: 2026-12-26 08:36 WIB, 4 jam lalu (seharusnya tiap jam).", say("late", self.LATE))
+        self.assertEqual(say("recovered", self.BACK), "✅ Publikasi file crypto berjalan lagi, setelah gagal sejak 2026-12-26 08:35 WIB.")
+        self.assertIn("setelah tertinggal sejak", say("recovered", {**self.BACK, "after": "late"}))
+
+    def test_anything_else_is_refused(self):
+        import telegram_monitor as tm
+        good = "asset-publish-failed-20261226T013500"
+        for name, d in ((good, {**self.FAILED, "note": "x"}), (good, {**self.FAILED, "error": "a b"}), (good, {**self.FAILED, "error": "<b>x</b>"}), (good, {**self.FAILED, "runs": 0}),
+                        (good, {**self.FAILED, "runs": True}), (good, {**self.FAILED, "since": "2026-12-26"}), (good, self.LATE), (good, None),
+                        ("asset-publish-late-20261226T013500", {**self.LATE, "hours": 0}), ("asset-publish-recovered-20261226T013500", {**self.BACK, "after": "x"}),
+                        ("asset-publish-other-20261226T013500", self.FAILED), ("asset-publish-failed-2026", self.FAILED)):
+            with self.assertRaises(ValueError):
+                tm.parse_asset_publish(name, d)
+        self.assertIn(tm.ASSET_PUBLISH_SOURCE, tm.SUPPORTED_SOURCES)
+        self.assertNotIn(tm.ASSET_PUBLISH_SOURCE, tm.PUBLISH_TRIGGER_SOURCES)          # it never starts the IDX publisher
+        self.assertTrue(tm.secret_opens("main", "main", "support")(tm.ASSET_PUBLISH_SOURCE))
+
+
 class AssetDailyTests(unittest.TestCase):
     """EXEC-ASSET-DOOR F3 (user 2026-12-24: "Go, cek manual"): asset-price-cron's daily report and its buttons, one fixed shape."""
 

@@ -351,6 +351,15 @@ recent part, the full build, a new year), not with every new session of 861 stoc
 five numbers a session and the details of their marked sessions to the same two parts (A6: its six largest buyers and their
 count); measured on BBRI's stand-in, the recent part grows from about 23 to 28 KB gzip.
 
+An asset's intraday candles in parts (EXEC-CRYPTO-PAGES T1, `apps/asset-publisher/publisher.py`, 2026-12-24; written to the
+branch, no page reads them yet: step T2). A coin trades every hour of every day, so BTC's 5m history is 974,789 candles
+(19 MB gzip) where a stock's is about 7,400. Each timeframe is cut at calendar months into blocks of at most 10,000
+candles (5m a month, 15m three, 30m six, 1h a year, 4h four years). The manifest names the block of the newest candle as
+`files.current` and the one before it as `files.archive`, a stock's two names, so an opening chart reads between one and
+two blocks (about 15,000 candles and 350 KB for BTC); the blocks before them are listed under `older` and are read only
+when a chart asks for them. A closed block's file never changes, so a day's publication writes the current blocks only.
+Measured: `verification/asset_door/publisher_trial/README.md`.
+
 A per-ticker dataset asked only when it is needed (EXEC-TRADE-FLOW-IND, 2026-12-24): the stock's trade flow, the dataset
 `trade_flow` (yearly files named in the stock's manifest, `apps/terminal-publisher/trade_flow.py`), is not part of the
 chart's first `/bundle`. The Terminal asks it in a `/bundle` of its own the first time an indicator whose registry entry
@@ -359,6 +368,22 @@ says `needs: trade_flow` is computed for the ticker (`terminal/src/data/live.ts`
 builds the page's data again, asks nothing; a load of the page reads it anew; ERRORS M1406), and draws those indicators when it
 arrives; a chart without such an indicator downloads nothing more. The legend says why there is no value while it loads,
 when the stock has no file, or when the plan does not hold the dataset. A year is 6 to 7 KB gzipped (236 rows).
+
+An instrument of the asset door in the Terminal (EXEC-CRYPTO-PAGES T2, 2026-12-25; on the branch). The asset shelf has two
+reference lists of its own, `assets` and `asset_logos`. Who asks them, and how:
+- a principal that holds everything (`*`, known from the session answer alone: the beta's owner) asks them in the opening's
+  one `/bundle` with the four stock lists (six names; terminal-api takes eight), so a coin opens with one request as a stock does;
+- a plan that holds the data set `assets` without `*` is known only once its catalog is read, after that request has left: it
+  asks the two lists by their own route (two requests more, beside the files);
+- anyone else asks nothing of the shelf. A remembered coin's one `/bundle` is refused (403), the page opens the stock it would
+  open without one and says "PEPE is not a ticker in EDGE; showing …" (the live site, where the data set is lab).
+The opening's text the shell sends early (UD601) is built from the same list of names, so it is the page's own request for
+that principal (measured in the shell with a coin's tab reloaded: one request, sent before the session answered, no address
+twice; `apps/edge-bff/tests/test_opening_ahead_browser.py` `test_a_coin_opens_as_a_stock_does`). An asset's `/bundle` answer carries its manifest's `instrument` (`market`: name, clock, trading days of a
+year and a week; `benchmark`), from which the page takes everything it shows differently from a stock: no second request
+tells it "this is a coin". Its benchmark's prices (Statistics, Relative performance) are read when that panel first draws,
+as IHSG's are. Measured on the stand-in with lists of the real size (`look_check_assets.mjs` E2, best of 3): a coin's page
+362-446 ms from the address to the chart, a stock's 769-819 ms (the stock also reads and folds its broker files).
 
 ## 6. Measured (2026-12-11, before the deploy and on the beta after it)
 

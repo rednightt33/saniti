@@ -46686,17 +46686,23 @@
    "run": "",
    "finding_id": "F0-F2",
    "title": "Crypto prices in Postgres-Assets: catalog, 8 timeframes, switch between exchanges",
-   "finding": "Check a sample of coins against TradingView: first and last candle per timeframe, the switch day between exchanges, 1W and 1M built from 1D, volume unit, the skipped and held coins, and that a second run of the loader changes nothing. Since d9537db6: the 12 coins the user dropped (UD558) have no candle, pair or log row left, and a new seed or backfill does not bring them back.",
+   "finding": "Check a sample of coins against TradingView: first and last candle per timeframe, the switch day between exchanges, 1W and 1M built from 1D, volume unit, the skipped and held coins, and that a second run of the loader changes nothing. Since d9537db6: the 12 coins the user dropped (UD558) have no candle, pair or log row left, and a new seed or backfill does not bring them back. The choice of the exchange (UD565): that `traded` picks an exchange that really trades, and that a coin after the step `move` holds one exchange per period, no hole at the switch and no shorter history. ERRORS M1132. The older history from Binance's archive (UD567): that a filled series equals Binance's own candles in an old month, that the unit changes (SUN, SNDKB) and the renamed pairs (RENDER, XNO, FRAX) join without a jump, and that a second run writes nothing.",
    "errors": [],
    "fix_commits": [
     "ee26ddf9",
     "38386013",
     "77e5d864",
-    "d9537db6"
+    "d9537db6",
+    "4c541db5",
+    "2a26b439",
+    "598b4239",
+    "f81f8d5e",
+    "f8672957",
+    "646fb581"
    ],
    "fix_note": "",
-   "runs_on": "beta",
-   "author_test": "By its author only: test_loader.py and the loader's own report",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_loader.py, test_archive.py and the loader's own report",
    "status": "to_check",
    "open_row": "",
    "recheck": [],
@@ -50188,11 +50194,11 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1150; CHART_INTERACTIONS.md C21"
   },
   {
-   "key": "errors/M1151",
-   "finding_id": "M1151",
+   "key": "errors/M1158",
+   "finding_id": "M1158",
    "title": "The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it",
    "errors": [
-    "M1151"
+    "M1158"
    ],
    "finding": "Found when the user asked, 2026-12-25: \"Tolong untuk pembuatan HTML diperhatikan slop MD, page performance, dll ... cek lagi apakah sudah di apply di HTMLnya.\" Check on the built file (verification/screener/new_screener/README.md): a press writes only the nodes that change; a border dragged at a 4x slower processor stays under 25 ms of layout and style a move; the Add window's settings stand on their columns' edges at every laptop width and on a phone; on touch each control answers at its middle; an answer that does not come shows Try again.",
    "fix_note": "verification/screener/new_screener/page.ts (draw, kids, same; perFrame), page.css, window.css",
@@ -50210,7 +50216,7 @@
    "status": "waiting",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1151"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1158"
   },
   {
    "key": "feature/UD651-add-broker",
@@ -55742,6 +55748,421 @@
    "from": "fix",
    "area": "Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1421"
+  },
+  {
+   "key": "feature/asset-door-f4-live",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "F4",
+   "title": "Live crypto prices in Redis-Assets, their alarms and daily check, and the page-cache cleaner of Postgres-Assets",
+   "finding": "Check that a closed live candle equals TradingView's own and the database's on every timeframe, over midnight UTC too; that a dropped connection, an emptied Redis, a restart and a coin moved to another exchange leave no hole and no mixed prices; that silence and a differing day reach Telegram once; that the worker cannot write the database; and that the cache cleaner never runs beside other work or fails a load.",
+   "errors": [],
+   "fix_commits": [
+    "37905800",
+    "9309e939"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_worker.py, test_loader.py, test_telegram_monitor.py, the run on Railway",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/asset-redis-worker/test_worker.py",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1132",
+   "finding_id": "M1132",
+   "title": "57 crypto coins are read from an exchange that hardly trades them",
+   "errors": [
+    "M1132"
+   ],
+   "finding": "ERRORS M1132 symptom: BGB has 3 candles of 5 minutes in a day on Kraken and 288 on Bitget; ONE's price on KuCoin is 13 % off the market's. The exchange was chosen by the order of the list alone. Check that the 42 moved coins hold one exchange per period, no hole at the switch and no shorter history, and that the 15 that stayed have no better exchange.",
+   "fix_note": "discover.py traded, from_intraday; loader.py move; runs d7ba8a3a and dfba1753",
+   "author_test": "By its author only: test_loader.py (36 passed) and the load's report of 486 coins before and after (2026-12-24 10:21 UTC).",
+   "recheck_action": "Read ten moved coins on TradingView and in Postgres-Assets, every timeframe, around the switch; run audit_coins.py.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "598b4239",
+    "f81f8d5e"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1132; verification/asset_door/audit_20261224.md"
+  },
+  {
+   "key": "errors/M1133",
+   "finding_id": "M1133",
+   "title": "The live crypto worker never asks again for a coin TradingView did not answer",
+   "errors": [
+    "M1133"
+   ],
+   "finding": "ERRORS M1133 symptom: 20 seconds after a reconnect 44 of 50 coins had no answer; the worker counts it once for the log, keeps the coin ready and never asks again or names it until the next reconnect (up to 6 hours).",
+   "fix_note": "worker.py ask_again; uploaded as asset-redis-worker 008dded6",
+   "author_test": "By its author only: test_worker.py (22 passed; the new test fails on the old code). Live 486 of 486 ready; the new path has not run live yet.",
+   "recheck_action": "Play a TradingView that leaves a coin unanswered, and one that refuses its symbol; check the others keep their feed and Redis holds the coin after the answer.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-ASSET-DOOR",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "f8672957"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1133"
+  },
+  {
+   "key": "errors/M1130",
+   "finding_id": "M1130",
+   "title": "Indicators read a very small price as zero: Bollinger bands of a coin at 0.000004 collapse to a flat line",
+   "errors": [
+    "M1130"
+   ],
+   "finding": "ERRORS M1130 symptom: PEPE's Bollinger bands are flat on 172 of 1,287 daily, 2,969 of 7,813 4h and 18,283 of 31,307 1h candles; with the same market in two price units 22 of the 67 registry indicators answer differently (I01, I02, I05, I07, I13, I14, I23, I25 to I29, I31, I32, I54 to I60, I64); a chart writes the price as 0.00. Second part (found 2026-12-25 by its author with the fix on the branch): on a series whose value is exactly 0 on some bars (a yield or a spread standing at or crossing zero) RSI, ADX with +DI and -DI, Stochastic RSI, the Ultimate Oscillator, PPO, BOP, NATR and EDGE Extract have no value on those bars where the formulas before the fix gave one, and KAMA and EDGE Extract's levels differ: the bar's unit was 0, so every tolerance was 0 and 0 / 0 passed the zero tests.",
+   "fix_note": "indicators.ts unitOf and the u / level arguments of the tolerances; lab/index.ts smiV2 and the pattern drawing's apex; priceFormat.ts priceDecimals; both registries rebuilt; second part: unitOf is 1 at a price of 0 and below 2^-256, so no tolerance is 0",
+   "author_test": "By its author only: tests/calc/price_unit.test.ts (fails on the old code for 22 indicators); old against new to the bit on 8 IDX fixtures and 5 made-up series, 8,560 runs, 0 values differ (verification/asset_door/price_unit); the Terminal's 2,229 tests, the workers' suites, the Screener's and the Backtest's page suites. Second part: tests/calc/price_unit.test.ts (every tolerance above 0 at every price); old against new on 9 made-up series that stand at or cross 0 (3,852 runs: only the smoothing band of an EMA decaying toward 0 differs) and on the 48 bond series of the database (20,544 runs, 185.2 million values: 1 value differs, at a non-default smoothing length), verification/asset_door/price_unit/result_20261225.json.",
+   "recheck_action": "Run the registry indicators on candles of coins below 0.0001 and on IDX series through the formulas before and after (verification/asset_door/price_unit/old_against_new.ts); look for a fixed tolerance on a price left in any reader of indicators.ts (the Screener's transforms and metrics, the alert-worker's conditions, the Backtest's conditions, the chart-pattern engine); count the IDX closes below 1 and compare those series; read the decimals of a price below 1 and of a price below 0.000001 on a chart. Second part: run series that stand at 0, cross 0 and start at 0 (whole ticks and thousandths) and the bond yields through the formulas before and after (old_against_new.ts, ONLY=zero and SERIES=); look for a tolerance that can be 0 or that is worked out from anything but unitOf, in indicators.ts, lab/index.ts and every reader.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "e50faf15",
+    "b5106422"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1130"
+  },
+  {
+   "key": "errors/M1131",
+   "finding_id": "M1131",
+   "title": "The first whole publication of the coins published 3 logos of 486 after a trial of 3",
+   "errors": [
+    "M1131"
+   ],
+   "finding": "ERRORS M1131 symptom: after a trial publication of 3 coins (ASSET_PUBLISH_ONLY), the whole publication of 486 coins logged no logos line and ref/logos.json.gz held 3 rows; a logos run for a few coins would shrink a whole index to those coins.",
+   "fix_note": "publisher.py logos_to_fetch (due by what the index answers, without included) and publish_logos(asked, listed)",
+   "author_test": "By its author only: test_publisher.py test_the_logo_index_covers_the_list_whatever_the_order_of_the_runs (fails on the code before); the suite, 20 tests. On the service asset-publisher (a CLI upload of the branch code, deployment fafda4d3), 2026-12-25 05:26 UTC: its logos line, asked 483, uploaded 483, 486 of 486 with a logo.",
+   "recheck_action": "Run a trial of a few assets and then the whole publication against a local database (verification/asset_door/publisher_trial) in every order of modes (backfill, daily, logos, with and without ASSET_PUBLISH_ONLY) and read ref/logos.json.gz each time; look for any other reference or state written from the assets of the run alone (ref/assets, state.json refs, left_out) or judged by existence.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "31b7677a"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1131"
+  },
+  {
+   "key": "feature/crypto-pages-t1-publisher",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "T1",
+   "title": "asset-publisher: the display files of the asset door under assets/v1/, and one code rule for an asset",
+   "finding": "Check that every published file equals the database candle by candle after a first publication, a day's run, a new month, a corrected candle, a coin moved to another exchange and a coin that left; that a change no loader logged is found; that no key the job can name is outside assets/v1/ and no stock file can be read, written or deleted by it; that a run during a loader's run, two runs at once and a stopped run leave no manifest naming a missing file; that the parts are right at a month's, a year's and a four-year block's edge and across a leap day; that migration 006 renames only the ids outside the rule and that the loader, the live worker and the daily cron work with the new ids; that the files' form is what terminal-api and the Terminal's reader take for a stock.",
+   "errors": [],
+   "fix_commits": [
+    "9df5254d"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: apps/asset-publisher/test_publisher.py (17), the loader's and the live worker's suites, the trial on 1.7 million Binance candles (verification/asset_door/publisher_trial)",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/asset-publisher/test_publisher.py",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M979",
+   "finding_id": "M979",
+   "title": "Terminal: the Statistics panel's range text cut at its default width",
+   "errors": [
+    "M979"
+   ],
+   "finding": "ERRORS M979 symptom (found by ROUND5-T's KNOWN SLOP probe, 2026-12-19): #statsRange (\"184 sessions · 09 Mar 2026 – 10 Dec 2026\") cut by 75 px at 1440 px and 105 px at 1152 px with the Statistics panel open (probe KS-01). Second part (found 2026-12-25 by its author in the picture beside the mock-up): the first fit measured on a canvas and took a reading 0.1 px wider than the line, cut with an ellipsis; a check in whole pixels passed.",
+   "fix_note": "stats.ts rangeTexts and fitRange: the longest of four readings that fits the line, measured in its font; fitted again on a width change and when the font arrives",
+   "author_test": "By its author only: look_check_assets.mjs A10 and A10b at 1440, 1280 and 1152 px (the text's own width against its line's in parts of a pixel, after five drags and zooms); look_check11 with no new failing line.",
+   "recheck_action": "Open the Statistics panel on a stock, a bond and a coin at 1440, 1366, 1280 and 1152 px, with the panel dragged to its narrowest and widest, on D, W and an intraday chart, over a range within one year and across years: no text cut, each reading whole, the tooltip the exact range; run the KNOWN SLOP probe with --root #statsPanel.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "3703e392",
+    "f56e031a"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M979"
+  },
+  {
+   "key": "errors/M1156",
+   "finding_id": "M1156",
+   "title": "asset-publisher was never scheduled: its railway.json is not read by Railway for a new service",
+   "errors": [
+    "M1156"
+   ],
+   "finding": "ERRORS M1156 symptom: the cron version of asset-publisher uploaded 2026-12-25 05:25 UTC ran once and never again (no run at 06:35); the service's configuration held no cronSchedule and no restart policy.",
+   "fix_note": "the schedule 35 * * * * and the restart policy NEVER set on the service (2026-12-25 06:39 UTC) and a redeploy; deploy.sh no longer edits railway.json; README says where the schedule lives",
+   "author_test": "By its author only: the service's configuration read back with both settings; `railway cron list` shows the runs the schedule started at 07:42:05 and 08:42:05 UTC (the second ended well; the first ended on ERRORS M1155).",
+   "recheck_action": "Read the configuration of every service made by CLI upload since 2026-12-24 (asset-price-loader, asset-price-cron, asset-redis-worker, asset-publisher) against its railway.json and .railway/railway.ts: schedule, restart policy, builder; read three consecutive hourly runs of asset-publisher in its log; look for any other record that says a railway.json setting is in force.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "not_code",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "a704fe8a"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1156"
+  },
+  {
+   "key": "errors/M1151",
+   "finding_id": "M1151",
+   "title": "The Terminal's search drew its whole list on every keystroke: 157-243 ms at 962 rows",
+   "errors": [
+    "M1151"
+   ],
+   "finding": "ERRORS M1151 symptom: a letter typed in the ticker search took 157-243 ms to the next painted frame on the unchanged build with 962 instruments (budget 100 ms, PAGE_PERFORMANCE.md); every row was written again on each keystroke, arrow key and toggle, each looking its own place up in the list.",
+   "fix_note": "search.ts: the list drawn 60 rows at a time (the row in use among them), the next part on scroll; a row's place counted once; the arrow keys move the mark without drawing the list",
+   "author_test": "By its author only: look_check_assets.mjs E1 (1,455 rows: 49-75 ms) and E3 (the keys through the whole list).",
+   "recheck_action": "Measure a keystroke, a market chosen, the grouping toggled and a held ArrowDown on lists of 962 and 1,455 rows at a 4x slower processor; scroll the list by wheel, by dragging the bar to its end and by keys: no row missing, doubled or out of order, grouped and ungrouped; the row in use after a scroll then a key; the same dialog as \"Add asset\" and \"Change asset\"; a locked ticker's row.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "3703e392"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1151"
+  },
+  {
+   "key": "errors/M1152",
+   "finding_id": "M1152",
+   "title": "A bond's page kept an empty 24 px events rail under its chart",
+   "errors": [
+    "M1152"
+   ],
+   "finding": "ERRORS M1152 symptom: on an instrument without events (a bond: its Events button is hidden) the chart ended 24 px above its frame, a grey band under the dates.",
+   "fix_note": "MarketData.noEvents (a bond, an instrument of the asset door); events.ts makes no rail and no marker for it",
+   "author_test": "By its author only: look_check_assets.mjs A2 on a coin at three widths. A bond's page was not measured (the stand-in lists none).",
+   "recheck_action": "Open a bond (ID10Y, US10Y) on the beta and measure the chart's bottom against its frame's with the events switch on and off in storage, on D and W; a stock with no event at all keeps its rail; a stock whose events are locked has none.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "3703e392"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1152"
+  },
+  {
+   "key": "errors/M1153",
+   "finding_id": "M1153",
+   "title": "Terminal: a new Historical Volatility on D after W annualized with the weekly chart's 52",
+   "errors": [
+    "M1153"
+   ],
+   "finding": "ERRORS M1153 symptom: on the unchanged build, a stock's daily chart, then W, then D (built in place), then Historical Volatility added: \"HV (20, close, log, 52)\" 16.79 where a daily chart opened directly gives \"HV (20, close, log, 252)\" 36.96.",
+   "fix_note": "closed by main's fix of the same defect (M1408: the default worked out at every build, never written into the registry); this branch adds the market's own trading days to it",
+   "author_test": "By its author only: look_check_assets.mjs C4; the unchanged build shows 52 with the same steps.",
+   "recheck_action": "Walk D, W, M, 1H and back in every order in place and add Historical Volatility at each stop: its default is that chart's (252, 52, 12, the manifest's bars a year); a coin then a stock in place (365 then 252); an indicator added before keeps its own number; look for any other default written into the page's registry for one build (grep inp.def, IND_REG).",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "c0aff414a",
+    "dc52df03c"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1153"
+  },
+  {
+   "key": "errors/M1154",
+   "finding_id": "M1154",
+   "title": "The search's market pills ran under the grouping toggle at 360 and 390 px",
+   "errors": [
+    "M1154"
+   ],
+   "finding": "ERRORS M1154 symptom: with the markets All, IDX, Crypto, Metals and Fixed income the pills (317 px) lay over \"Group by sector\" in a head of 294 px at a 360 px screen; the same at 390 and 520 px.",
+   "fix_note": "terminal.css: the head wraps between the markets and the grouping (one left edge), the pills wrap among themselves; search.ts: as many whole rows as the window has room for (3 to 8)",
+   "author_test": "By its author only: look_check_assets.mjs B6 at 360 x 740, 390 x 800, 520 x 800 and 1280 x 560.",
+   "recheck_action": "Open the search at every width from 320 to 760 px in 20 px steps and heights 480 to 900, from a stock and from a coin, on every market, grouped and not, with a long query: nothing over anything, every line from one edge, whole rows, the foot inside the window; the stock-only dialog (no markets) is what it was.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "a704fe8a"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1154"
+  },
+  {
+   "key": "feature/crypto-pages-t2-terminal",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "T2",
+   "title": "A coin in the Terminal: the asset shelf in terminal-api and edge-bff, the page from the instrument's own data, the search's markets",
+   "finding": "Check, on the beta once deployed and on the stand-in before: (1) who reads the shelf: an account without the data set assets reads no asset list, bundle, manifest, logo or cut and saves no drawing under an asset code, on the beta and on the live site (the administrator included there); a plan that holds it reads only its tickers; the asset lists never reach a stock bundle of a principal without it. (2) the page of a coin, of BTC and of an asset of a class without a benchmark, on every timeframe it has and in place after a stock and before one: nothing of the page says its code (CRYPTO:...), IHSG, WIB, Rp, lots or sessions where the market's own word belongs; Statistics' figures against hand-made values for a 365-day year and a 7-day week (annualized volatility, weekday table, the week so far); the benchmark's line; the volume's unit; the price axis whole at the smallest and the largest price of the list (BTC, PEPE); drawings saved and read back per coin and per layout; indicators on prices below 1 (ERRORS M1130). (3) what is closed for a coin and says so: alerts (button, Alt+A, an indicator's menu, a drawing's menu), Flow indicators in the menu (rows, Add, star, the families, search), the Flow Timeline, Broker activity, Events, the live badge. (4) the search: the markets from the list, a coin and a stock of the same letters as two rows, typing, keys, grouping only where sectors exist, \"Add asset\" across markets (a stock on a coin's chart and the reverse), at every width. (5) the shell: a tab on a coin after a reload, its label and price text, two windows, the account's tabs opened on the live site (the stock opens, with its line). (6) a stock's and a bond's page: nothing changed but ERRORS M979, M1151, M1152, measured against the beta before the deploy. (7) the multi-chart grid with a coin in charts 2-4 and the interval box (not tested by its author in a browser). (8) the three migrations: expand-only, a second run refused, the older code of the live site unaffected.",
+   "errors": [],
+   "fix_commits": [
+    "0b1c23db",
+    "8f4524ea",
+    "791ba9dd",
+    "4d2ff012",
+    "5eec398d",
+    "3703e392",
+    "0aeb046b",
+    "a704fe8a",
+    "f56e031a",
+    "dc52df03c",
+    "9fc5d5d27"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: Terminal vitest 2,442 on the tree merged with main 61c8132e, a coin's opening in the shell (test_opening_ahead_browser.py) (asset_door.test.ts 15), terminal-api 240, edge-bff terminal access, releases, drawings and first reads 90, asset-publisher 26; look_check_assets.mjs 65 of 65 lines on made-up assets of two classes; look_check11 with no new failing line; the KNOWN SLOP probe on the coin's page, 0 rows. Not tested in a browser: a coin in the multi-chart grid, an added asset across markets, a bond's page.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "verification/terminal_api/terminal_look/look_check_assets.mjs",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/crypto-pages-ud706-publish-notice",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "run": "",
+   "finding_id": "UD706",
+   "title": "asset-publisher tells when its hourly run failed, is late, or runs again (telegram-monitor source Asset_Publish)",
+   "finding": "Check that a run that raises at each step (the database unreachable, the bucket unreadable, a manifest write refused, a SystemExit) sends one failed notice and the next ones none for six hours, that a run left out for a loader or another run for three hours sends late once, that the first run that ends sends recovered and clears the memory, that a notice that could not be sent is tried again, that a run in another mode or with ASSET_PUBLISH_ONLY sends nothing, that no secret, URL or error text is in a notice or a log line, that telegram-monitor refuses every other shape and never starts the IDX publisher for this source; on Railway after the deploy: the two variables set as references, one forced failure read in Telegram and its recovery.",
+   "errors": [],
+   "fix_commits": [
+    "05a2747b"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: apps/asset-publisher/test_publisher.py (5 tests of Watch, one holding its notices to telegram-monitor's parser), apps/telegram-monitor/test_telegram_monitor.py AssetPublishTests (2).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/asset-publisher/test_publisher.py",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1155",
+   "finding_id": "M1155",
+   "title": "asset-publisher's hourly run ended on one canceled bucket read (RequestCanceled): M263 a second time",
+   "errors": [
+    "M1155"
+   ],
+   "finding": "ERRORS M1155 symptom: the first scheduled run of asset-publisher (2026-12-25 07:42:05 UTC) and a Run Now at 07:49:41 CRASHED in load_manifests on botocore ClientError (RequestCanceled) when calling GetObject; transient() held a shorter copy of the stock publisher's list of passing codes, without RequestCanceled, so one canceled read among 486 ended the run. The runs of 08:42 and 09:32 ended well.",
+   "fix_note": "publisher.py: a failed answer of the bucket is asked again unless its HTTP status is final (FINAL_STATUS); the transport by family; bucket_retry logs code and status",
+   "author_test": "By its author only: apps/asset-publisher/test_publisher.py, six tests (every code of the stock publisher's list read from its source, a code nobody listed, final answers, the transport by family and against botocore's real classes, the delays and the log line, every request of Store after a canceled answer, no request outside retried); all six red on the code before. Not run against the real bucket: not deployed.",
+   "recheck_action": "Read FINAL_STATUS against what S3 and this provider answer: a status in it that can be passing, and a final answer outside it that is now asked again where a delay harms (a first run's 486 missing manifests must stay at once). Raise each botocore exception class the installed version has through transient() and name the ones on the wrong side. Run Store against a fake that cancels one request in ten, in every method, with 8 threads: no run ends. After the deploy: read bucket_retry lines of a week of hourly runs (code, status), every run EXITED. Look for the same list in every other service that talks to the bucket (terminal-publisher, terminal-api app/bucket.py, the workers) and say which would end on an unlisted code.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "16ced9fe"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1155"
+  },
+  {
+   "key": "errors/M1157",
+   "finding_id": "M1157",
+   "title": "The Terminal's look check failed on a page that draws right (three lines)",
+   "errors": [
+    "M1157"
+   ],
+   "finding": "ERRORS M1157 symptom: look_check11.mjs red on the public build of main (2026-12-25): \"codes in boxes on the chart\" at d1440 and s1280 (Inside Bar's last label without a reading, others 5 above and 7 to 12 below) and \"an indicator without enough history says how much it needs\": undefined.",
+   "fix_note": "look_check11.mjs: the canvas spy keeps every box with a text, a label cut by the pane's edge covers what lies under it; the history line on a released indicator (SMA 500 on monthly candles); a self-test of the reading at each width",
+   "author_test": "By its author only: the whole look_check11.mjs on the public build, PASS, exit 0 (2026-12-25 17:13 UTC), its self-test of the reading with it.",
+   "recheck_action": "Break the page on purpose and see the line go red: put LabelPrim's text 3 px low (app/indicators.ts paintLabels), then draw Inside Bar's labels under the candles; both must fail. Run the check on rows of another stock and another day, public and lab build. Read every other block of look_check11.mjs that filters what a spy records before judging what covers what, and every one that names an indicator of the lab.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "not_code",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Terminal",
+   "fix_commits": [
+    "5aee3e20d"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1157"
   }
  ]
 }

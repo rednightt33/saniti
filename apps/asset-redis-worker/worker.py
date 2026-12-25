@@ -41,6 +41,8 @@ HISTORY = 900             # 5m bars per (re)connect = 75 h; the window is at mos
 GRACE_S = 120             # with no later bar, a bar closes this long after its end
 SWEEP_S, HEARTBEAT_S = 30, 10
 SILENT_S, VENUE_SILENT_S, VENUE_MIN = 60, 900, 5
+ASK_AGAIN_S = 60          # a coin without an answer is asked for again after this long, then after twice as long each time
+TELL_SHARE, TELL_COIN = 0.0005, 10   # UD563: the daily check tells above this share of the candles, or this many of one coin
 RELOAD_ABOVE = 50         # more changes than this for one asset: one reload instead of the bars
 CHANNEL, HEARTBEAT, EPOCH, VENUES = "asset:live", "asset:worker:heartbeat", "asset:worker:epoch", "asset:venues"
 SOURCE = "Asset_Redis_Live"
@@ -221,10 +223,11 @@ def point(raw: list) -> tuple[int, Values] | None:
     return int(raw[0]), (o, h, low, c, v)
 
 
-async def subscribe(socket, sessions: dict[str, Asset]) -> None:
+async def subscribe(socket, sessions: dict[str, Asset], first: bool = True) -> None:
     async def send(method, params):
         await socket.send(frame(json.dumps({"m": method, "p": params}, separators=(",", ":"))))
-    await send("set_auth_token", ["unauthorized_user_token"])
+    if first:
+        await send("set_auth_token", ["unauthorized_user_token"])
     for name, asset in sessions.items():
         definition = "=" + json.dumps({"symbol": asset.symbol, "adjustment": "splits", "session": "regular"}, separators=(",", ":"))
         await send("chart_create_session", [name, ""])
@@ -241,7 +244,7 @@ class Worker:
         self.client, self.redis_error, self.clock = client, redis_error, clock
         self.per_socket, self.resnapshot_s = per_socket, resnapshot_s
         self.assets: dict[str, Asset] = {}
-        self.stats = dict(sockets_planned=0, sockets_open=0, reconnects=0, frames=0, rows=0, dropped=0, refused=0, last_write_ms=0)
+        self.stats = dict(sockets_planned=0, sockets_open=0, reconnects=0, frames=0, rows=0, dropped=0, refused=0, asked_again=0, last_write_ms=0)
         self.pushed: dict[str, float] = {}                 # venue -> its last bar
         self.pruned = 0
         self.trim = asyncio.Event()                        # memory to hand back: a socket ended, or its history was read
@@ -362,8 +365,11 @@ class Worker:
                 await subscribe(ws, sessions)
                 born = heard = time.monotonic()
                 audit: dict[str, int] = {}
-                told = False
+                told, ask = False, ASK_AGAIN_S
                 while time.monotonic() - born < life_s:
+                    if time.monotonic() - born > ask:
+                        ask *= 2
+                        await self.ask_again(ws, sessions)
                     try:
                         packet = await asyncio.wait_for(ws.recv(), timeout=SWEEP_S)
                     except TimeoutError:
@@ -387,6 +393,20 @@ class Worker:
                                  " ".join(f"{k}={n}" for k, n in audit.items()))
             finally:
                 self.stats["sockets_open"] -= 1
+
+    async def ask_again(self, ws, sessions: dict[str, Asset]) -> None:
+        """The coins TradingView never answered, by name and in a new chart session; the others go on undisturbed (ERRORS M1133)."""
+        quiet = {name: a for name, a in sessions.items() if not a.linked}
+        if not quiet:
+            return
+        LOG.warning("unanswered assets=%d %s", len(quiet), " ".join(a.asset_id for a in quiet.values()))
+        self.stats["asked_again"] += len(quiet)
+        for name in quiet:
+            del sessions[name]
+            await ws.send(frame(json.dumps({"m": "chart_delete_session", "p": [name]}, separators=(",", ":"))))
+        fresh = {"cs_" + secrets.token_hex(6): a for a in quiet.values()}
+        sessions.update(fresh)
+        await subscribe(ws, fresh, first=False)
 
     async def keep_socket(self, number: int, shard: list[Asset]) -> None:
         await asyncio.sleep(number * 0.5)
@@ -585,8 +605,10 @@ def compare(stored: dict[int, Values], live: dict[int, list]) -> dict[str, int]:
     return out
 
 
-async def check(worker: Worker, day: int, read=read_day) -> dict:
-    totals, examples = dict.fromkeys((*KINDS, "volume_only", "bars"), 0), []
+async def check(worker: Worker, day: int, read=read_day) -> tuple[dict, bool]:
+    """(the counts, whether they are worth a message). TradingView itself gives a few candles in two versions (ERRORS M1044), so some
+    differences are always there (UD563 A)."""
+    totals, examples, coins = dict.fromkeys((*KINDS, "volume_only", "bars"), 0), [], {}
     ids = list(worker.assets)
     for i in range(0, len(ids), 64):                       # 64 coins at a time: about 30,000 bars in memory
         part = ids[i:i + 64]
@@ -601,8 +623,19 @@ async def check(worker: Worker, day: int, read=read_day) -> dict:
             result = compare(stored.get((tf, a), {}), live)
             for k, n in result.items():
                 totals[k] += n
-            examples += [{"asset": a, "tf": tf, "kind": k} for k in KINDS if result[k]][:1]
-    return {**totals, "assets": len(ids), "examples": examples[:10], "error": None}
+            coins[a] = coins.get(a, 0) + sum(result[k] for k in KINDS)
+            found_here = [{"asset": a, "tf": tf, "kind": k} for k in KINDS if result[k]][:1]
+            examples += found_here
+            if found_here and len(examples) <= 30:         # both sides in the log: who changed it, TradingView or us?
+                old = stored.get((tf, a), {})
+                for t in sorted(old.keys() | live.keys()):
+                    if any(compare({t: old[t]} if t in old else {}, {t: live[t]} if t in live else {})[k] for k in KINDS):
+                        LOG.info("check_bar %s %s %s stored=%s live=%s", a, tf, datetime.fromtimestamp(t, timezone.utc).strftime("%d %H:%M"),
+                                 old.get(t), live.get(t) and live[t][:6])
+    examples.sort(key=lambda e: -coins[e["asset"]])        # the coin with the most first
+    LOG.info("check_worst_coin %s", max(coins.items(), key=lambda c: c[1], default=None))
+    worth = sum(coins.values()) > TELL_SHARE * totals["bars"] or max(coins.values(), default=0) >= TELL_COIN
+    return {**totals, "assets": len(ids), "examples": examples[:10], "error": None}, worth
 
 
 async def daily_check(worker: Worker) -> None:
@@ -614,12 +647,12 @@ async def daily_check(worker: Worker) -> None:
         await asyncio.sleep(90 if once else due - now if due > now else due + DAY - now)
         now, today = time.time(), int(time.time()) // DAY * DAY
         try:
-            report = await check(worker, today - DAY)
+            report, worth = await check(worker, today - DAY)
         except Exception as e:  # noqa: BLE001 - a failed check is reported, the feeds go on
-            report = {**dict.fromkeys((*KINDS, "volume_only", "bars"), 0), "assets": len(worker.assets), "examples": [], "error": type(e).__name__}
+            report, worth = {**dict.fromkeys((*KINDS, "volume_only", "bars"), 0), "assets": len(worker.assets), "examples": [], "error": type(e).__name__}, True
         report["day"] = datetime.fromtimestamp(today - DAY, timezone.utc).date().isoformat()
-        LOG.info("check %s", json.dumps(report, ensure_ascii=False))
-        if not once and (report["error"] or any(report[k] for k in KINDS)):
+        LOG.info("check told=%s %s", worth and not once, json.dumps(report, ensure_ascii=False))
+        if not once and worth:
             await asyncio.to_thread(notify, "check", now, report)
         once = False
 

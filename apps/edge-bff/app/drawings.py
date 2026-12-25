@@ -41,9 +41,13 @@ from .drawing_sets import SCHEMA_VERSION
 from .errors import plan_cap
 from .layouts import LAYOUT_ID, LayoutError, invalid, storable
 from .principal import Principal
+from .terminal_access import ASSET, ASSETS, DATASET, INSTRUMENT
 from .alerts import delete_orphans
 
-TICKER = re.compile(r'[A-Z0-9]{1,12}')                   # terminal-api's ticker rule; migration 20261107_001
+# the code of the instrument a set of drawings belongs to: an IDX code or an asset's CLASS:CODE (EXEC-CRYPTO-PAGES T2;
+# catalog/instrument_codes.json, terminal_access.INSTRUMENT; the tables' check: migrations 20261107_001, 20261225_031)
+TICKER = re.compile(INSTRUMENT)
+ASSETS_KEY = f'{DATASET}:{ASSETS}'
 SET_ID = re.compile(r'chart|flow|pane_[0-9a-f]{16}')     # migration 20261107_001; terminal src/data/drawingsApi.ts
 SET_BYTES = 100000                                        # migration 20261107_001 (octet_length(drawings::text))
 SET_LIMIT = 5000                                          # places per owner (tickers x places; HARD of the plan's cap)
@@ -258,9 +262,13 @@ class Drawings:
         self.settings, self.store = settings, DrawingStore(store)
 
     @staticmethod
-    def ticker(ticker):
+    def ticker(ticker, p=None):
+        """The instrument's code, checked. An asset's (CLASS:CODE) only for a principal holding the asset shelf
+        (terminal.dataset:assets, lab: on the live site nobody keeps drawings of an instrument nobody can open)."""
         if not isinstance(ticker, str) or not TICKER.fullmatch(ticker):
-            raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits')
+            raise invalid('ticker', 'ticker is 1 to 12 capital letters or digits, or an asset code such as CRYPTO:BTC')
+        if p is not None and ASSET.fullmatch(ticker) and not p.can(ASSETS_KEY):
+            raise p.refusal(ASSETS_KEY)
         return ticker
 
     @staticmethod
@@ -291,7 +299,7 @@ class Drawings:
         @app.get('/api/v1/terminal/drawings')
         async def drawings(ticker: str = '', layout: str = '', p: Principal = Depends(reader)):
             lay = self.layout(layout, p)
-            rows = await asyncio.to_thread(store.list, p.owner_key, self.ticker(ticker), lay)
+            rows = await asyncio.to_thread(store.list, p.owner_key, self.ticker(ticker, p), lay)
             return JSONResponse({'sets': [set_of(r, lay) for r in rows], 'limits': {'set_bytes': SET_BYTES, 'sets': p.capped(LIMIT_KEY, SET_LIMIT)}})
 
         @app.put('/api/v1/terminal/drawings/{ticker}/{set_id}')
@@ -309,7 +317,7 @@ class Drawings:
             revision = body.get('revision')
             if revision is not None and (isinstance(revision, bool) or not isinstance(revision, int) or revision < 1):
                 raise invalid('revision', 'revision is the positive whole number the drawings were read with')
-            row, created = await asyncio.to_thread(store.put, p.owner_key, self.ticker(ticker), self.set_id(set_id),
+            row, created = await asyncio.to_thread(store.put, p.owner_key, self.ticker(ticker, p), self.set_id(set_id),
                                                    checked_drawings(body.get('drawings')), revision,
                                                    p.capped(LIMIT_KEY, SET_LIMIT), lay)
             return JSONResponse(set_of(row, lay), status_code=201 if created else 200)
@@ -317,5 +325,5 @@ class Drawings:
         @app.delete('/api/v1/terminal/drawings/{ticker}/{set_id}', status_code=204)
         async def delete_drawings(ticker: str, set_id: str, layout: str = '', p: Principal = Depends(writer)):
             lay = self.layout(layout, p)
-            await asyncio.to_thread(store.delete, p.owner_key, self.ticker(ticker), self.set_id(set_id), lay)
+            await asyncio.to_thread(store.delete, p.owner_key, self.ticker(ticker, p), self.set_id(set_id), lay)
             return Response(status_code=204)

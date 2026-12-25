@@ -41,7 +41,7 @@ export default defineRailway(() => {
   const assetPriceLoader = service("asset-price-loader", {
     replicas: { "sfo": 1 },
     deploy: { restartPolicyType: "NEVER" },
-    env: { DATABASE_URL: preserve(), LOADER_CUTOFF: preserve(), LOADER_STEPS: preserve(), LOADER_WORKERS: preserve() },
+    env: { ARCHIVE_MAX_GB: preserve(), ASSET_LIVE_PASSWORD: preserve(), ASSET_PUBLISH_PASSWORD: preserve(), DATABASE_URL: preserve(), LOADER_CUTOFF: preserve(), LOADER_STEPS: preserve(), LOADER_WORKERS: preserve() },
   });
   // EXEC-ASSET-DOOR F3: the same code, step `daily`: 07:10 WIB, and 07:50 WIB for what failed
   const assetPriceCron = service("asset-price-cron", {
@@ -62,6 +62,14 @@ export default defineRailway(() => {
     replicas: { "sfo": 1 },
     deploy: { restartPolicyType: "ALWAYS" },
     env: { DATABASE_URL: preserve(), REDIS_URL: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
+  });
+  // EXEC-CRYPTO-PAGES T1 (user 2026-12-25: "Setuju semua usulan"): the display files of the assets, written under assets/v1/ of
+  // the stock files' bucket (UD705: "kita pakai bucket yang sama aja deh dengan saham"); every key goes through Store.key, which
+  // refuses a path outside that prefix. CLI upload (apps/asset-publisher/deploy.sh); reads Postgres-Assets as asset_publish_login.
+  const assetPublisher = service("asset-publisher", {
+    replicas: { "sfo": 1 },
+    deploy: { cronSchedule: "35 * * * *", restartPolicyType: "NEVER" },
+    env: { ASSET_BUCKET_ACCESS_KEY_ID: preserve(), ASSET_BUCKET_ENDPOINT: preserve(), ASSET_BUCKET_NAME: preserve(), ASSET_BUCKET_REGION: preserve(), ASSET_BUCKET_SECRET_ACCESS_KEY: preserve(), ASSET_PUBLISH_MODE: preserve(), DATABASE_URL: preserve() },
   });
   const orcTestRunner = service("orc-test-runner", {
     replicas: { "sfo": 1 },
@@ -501,6 +509,6 @@ export default defineRailway(() => {
   });
 
   return project("lucid-patience", {
-    resources: [PostgresAssets, assetPriceLoader, assetPriceCron, RedisAssets, assetRedisWorker, Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
+    resources: [PostgresAssets, assetPriceLoader, assetPriceCron, assetPublisher, RedisAssets, assetRedisWorker, Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
   });
 });

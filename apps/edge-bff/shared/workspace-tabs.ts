@@ -37,6 +37,7 @@ export { accountPage } from './workspace-account.ts';
 export { HAND, HAND_MESSAGE, alertChart, tabTicker } from './alert-open.ts';
 // EXEC UD601: the Terminal's first request, sent by the shell (the page takes the answer: takeOpening)
 import { HELD, askReads, keptHere, letGo, withAhead } from './opening-ask.ts';
+import { codeText, isInstrumentCode } from './instrument-code.ts';
 export { OPENING_KEY, askOpening, askReads, copyOpening, dropOpening, keptAsk, keptHere, keptToken, takeOpening, withAhead } from './opening-ask.ts';
 export const MAX_TABS = 8;
 /** the tabs that keep their page loaded: all of them (decision 4 as changed by UD202), so it follows MAX_TABS */
@@ -50,7 +51,11 @@ export const NEW = 'new';
     the tab. A page's own binding of one of them wins inside that page (mount's onKey); tests/test_shell_keys.py reads this
     list and every page's sources */
 export const SHELL_KEYS = { KeyT: 'new tab', KeyW: 'close the tab' } as const;
-const TICKER = /^[A-Z0-9]{1,12}$/;
+/* EXEC-CRYPTO-PAGES T2: a tab's ticker is an instrument's code: an IDX code, or an asset's CLASS:CODE (CRYPTO:BTC), kept
+   whole as the tab's ticker and shown without its class (shared/instrument-code.ts). The shell of a site that offers no
+   asset keeps such a tab as it keeps any ticker: its Terminal says the instrument is not there and opens its own */
+const TICKER = { test:(s: string) => isInstrumentCode(s) };
+export { isInstrumentCode };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** UD440 B (the user 2026-12-18, "B"): a new tab's id is unique across the browser's windows, not only in its own: 't' and
     ID_CHARS random letters or digits (36^8, about 2.8 x 10^12 ids). The Terminal keeps a tab's chart arrangement and the
@@ -350,7 +355,12 @@ const STALE_ICON = '<svg class="ws-stale" viewBox="0 0 16 16" aria-hidden="true"
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /** en-US digits with thousands commas; a price with cents (an index) keeps two decimals */
-export const priceText = (v: number) => v.toLocaleString('en-US', Number.isInteger(v) ? { maximumFractionDigits:0 } : { minimumFractionDigits:2, maximumFractionDigits:2 });
+/* EXEC-CRYPTO-PAGES T2 (ERRORS M1130's rule for the tab): a price below 1 (a coin priced in cents or less) takes the decimals
+   that write SMALL_DIGITS significant digits, at least two (0.37, 0.1302, 0.0000041); two decimals wrote it "0.00" */
+const SMALL_DIGITS = 6;
+export const priceText = (v: number) => { const a = Math.abs(v);
+  if (a > 0 && a < 1) return v.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:Math.min(20, SMALL_DIGITS - 1 - Math.floor(Math.log10(a))) });
+  return v.toLocaleString('en-US', Number.isInteger(v) ? { maximumFractionDigits:0 } : { minimumFractionDigits:2, maximumFractionDigits:2 }) };
 /** "Wed 10 Dec 2026" */
 export const dayText = (d: string) => { const [y, m, x] = d.split('-').map(Number); return `${WD[new Date(Date.UTC(y, m - 1, x)).getUTCDay()]} ${x} ${MON[m - 1]} ${y}` };
 /** the daily change of a quote: its direction, the arrow text of the tab ("▲ 2.55%"), and the signed words of the hover */
@@ -532,7 +542,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     const src = t.page === link.tickerPage && t.sym ? issuerLogoIcon(t.sym, logoVersions, noLogo) : null;
     return src ? `<img class="ws-tab-logo" src="${esc(src)}" alt="" data-t="${esc(t.sym!)}" decoding="async">` : iconOf(t.page);
   };
-  const nameOf = (t: { page: string; sym: string | null }) => t.page === NEW ? W.newTab : t.sym ? `${t.sym} · ${pageInfo(t.page)?.name || t.page}` : pageInfo(t.page)?.name || t.page;
+  const nameOf = (t: { page: string; sym: string | null }) => t.page === NEW ? W.newTab : t.sym ? `${codeText(t.sym)} · ${pageInfo(t.page)?.name || t.page}` : pageInfo(t.page)?.name || t.page;
   /* the tabs whose Terminal sent its figures since this page loaded; the others show the remembered ones in grey */
   const fresh = new Set<string>();
   const stale = (t: Tab) => !!t.q && !fresh.has(t.id);
@@ -541,9 +551,9 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
      has sent figures for the ticker, the second line names the page */
   const quotePx = (t: Tab) => `<span class="ws-px" data-hide="1">${esc(priceText(t.q!.c))}</span>`;
   const quoteCh = (t: Tab) => { const c = changeOf(t.q!); return `<span class="ws-ch ${c.dir}" data-hide="2">${esc(c.arrow)}</span>` };
-  const labelOf = (t: Tab) => t.pinned ? (t.sym ? `<span class="ws-t"><b>${esc(t.sym)}</b></span>` : '')
-    : t.page === link.tickerPage && t.sym ? `<span class="ws-t ws-two"><span class="ws-st"><b>${esc(t.sym)}</b>${t.q ? quotePx(t) : `<span class="ws-pg">${esc(pageInfo(t.page)?.name || t.page)}</span>`}</span>${t.q ? quoteCh(t) : ''}</span>${stale(t) ? STALE_ICON : ''}`
-    : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(t.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
+  const labelOf = (t: Tab) => t.pinned ? (t.sym ? `<span class="ws-t"><b>${esc(codeText(t.sym))}</b></span>` : '')
+    : t.page === link.tickerPage && t.sym ? `<span class="ws-t ws-two"><span class="ws-st"><b>${esc(codeText(t.sym))}</b>${t.q ? quotePx(t) : `<span class="ws-pg">${esc(pageInfo(t.page)?.name || t.page)}</span>`}</span>${t.q ? quoteCh(t) : ''}</span>${stale(t) ? STALE_ICON : ''}`
+    : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(codeText(t.sym))}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
   /** the tab's hover: its name, and a Terminal tab's figures with their dates */
   const titleOf = (t: Tab) => {
     let s = nameOf(t) + (t.pinned ? ` (${W.pinned})` : '');
@@ -644,7 +654,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     const cur = model.current, on = shown && !!cur && starting.has(cur.id) && frames.has(cur.id);
     loadBox.hidden = !on;
     if (!on) return;
-    const text = W.loading.replace('{name}', cur!.page === link.tickerPage && cur!.sym ? cur!.sym : pageInfo(cur!.page)?.name || cur!.page);
+    const text = W.loading.replace('{name}', cur!.page === link.tickerPage && cur!.sym ? codeText(cur!.sym) : pageInfo(cur!.page)?.name || cur!.page);
     if (loadBox.dataset.text !== text) { loadBox.dataset.text = text; loadBox.innerHTML = `<span class="ws-load-in"><span class="ws-spin" aria-hidden="true"></span>${esc(text)}</span>` }
   }
   /** ERRORS M1146: `fn` once, when the frame's own page first draws something by its script, or at the latest when its script
@@ -816,7 +826,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   const recentHtml = () => {
     const rec = model.recent.filter(r => pageInfo(r.page)).slice(0, RECENT_SHOWN);
     return `<span class="ws-h">${esc(W.recentHeading)}</span>` + (rec.length ? `<div class="ws-chips">${rec.map(r =>
-      `<button type="button" class="ws-rc" data-rec="${model.recent.indexOf(r)}" title="${esc(fill(W.recentOpen, 0).replace('{name}', nameOf(r)))}"><span class="ws-ic" aria-hidden="true">${recentIcon(r)}</span><span>${r.sym ? `<b>${esc(r.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(r.page)!.name)}</span>` : esc(pageInfo(r.page)!.name)}</span><span class="ws-ago">${esc(ago(r.at))}</span></button>`).join('')}</div>`
+      `<button type="button" class="ws-rc" data-rec="${model.recent.indexOf(r)}" title="${esc(fill(W.recentOpen, 0).replace('{name}', nameOf(r)))}"><span class="ws-ic" aria-hidden="true">${recentIcon(r)}</span><span>${r.sym ? `<b>${esc(codeText(r.sym))}</b><span class="ws-pg"> · ${esc(pageInfo(r.page)!.name)}</span>` : esc(pageInfo(r.page)!.name)}</span><span class="ws-ago">${esc(ago(r.at))}</span></button>`).join('')}</div>`
       : `<span class="ws-none">${esc(W.recentNone)}</span>`);
   };
   /* written only when it changed: a redraw of the tabs does not make the logos again (PAGE_PERFORMANCE.md rule 3); a logo

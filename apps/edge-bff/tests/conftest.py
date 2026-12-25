@@ -105,6 +105,27 @@ def pytest_report_collectionfinish(config, start_path, items):
         n,reruns=config._edge_browser_reruns
         return f'TEMPORARY (ERRORS M510): {n} browser tests may run again up to {reruns} times after a failure'
 
+CODE_RULE_MIGRATION=Path(__file__).resolve().parents[3]/'database/migrations/20261225_031_edge_bff_drawings_instrument_code.sql'
+CODE_RULE_TABLES={'edge_bff.terminal_drawings':'terminal_drawings_ticker_check','edge_bff.terminal_layout_drawings':'terminal_layout_drawings_ticker_check'}
+def widen_ticker_checks(conn):
+    """Migration 20261225_031's ticker check on a drawings table that has the IDX-only one again: that table's own
+    statements of the file (the file itself refuses a run unless both tables have the old check)."""
+    body=CODE_RULE_MIGRATION.read_text().split('COMMIT;')[0]
+    for table,name in CODE_RULE_TABLES.items():
+        old=conn.execute("SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass(%s) AND conname=%s AND pg_get_constraintdef(oid)='CHECK ((ticker ~ ''^[A-Z0-9]{1,12}$''::text))'",(table,name)).fetchone()
+        if old:
+            for statement in body.split(';'):
+                if f'ALTER TABLE {table} ' in statement or f' ON {table} IS' in statement: conn.execute(statement)
+
+@pytest.fixture(autouse=True)
+def _migrated_ticker_checks(request):
+    """The database is one for the whole run, and a test that rebuilds a drawings table from its first migration
+    (test_drawings, test_layout_drawings) leaves it with the older ticker check. The tests after it read the migrated
+    schema: the check of 20261225_031 is put back after every test that used the database."""
+    yield
+    if 'database' in request.fixturenames:
+        with psycopg.connect(request.getfixturevalue('database'),autocommit=True) as c: widen_ticker_checks(c)
+
 @pytest.fixture(scope='session')
 def database():
     """Every edge_bff migration but RIGHTS_CHANGES (below)."""
@@ -203,6 +224,7 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261219_020_edge_bff_terminal_layout_drawings.sql').read_text())
             # EXEC-ALERT-TELEGRAM (UD543, UD544): an account's Telegram chat, its link codes and the messages to send
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261223_010_edge_bff_alert_telegram.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261225_031_edge_bff_drawings_instrument_code.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:

@@ -1,0 +1,7 @@
+{
+ "what": "The logo source tried first for an asset, where the first source of its class gives an image that cannot be recognised (CoinMarketCap's is a nearly black square for these). The user, 2026-12-24: \"Pakai logo TradingView\". Every other asset takes its class's sources in their order (publisher.py LOGO_SOURCES).",
+ "first": {
+  "CRYPTO:1INCH": "tradingview",
+  "CRYPTO:FARTCOIN": "tradingview"
+ }
+}

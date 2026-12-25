@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/screener/src/core for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.",
-  "base_commit": "32af64fff2ffa304fd1d4f6b66a55eb23f0793a2",
-  "recorded_on": "0a5c7595854b976fa2eff624b002a7468b07b1fc",
+  "base_commit": "61c8132e518014ecf5e92f49de19ac3433cbc065",
+  "recorded_on": "3d45147b5478d367cb4ae9f0a08c07102f66d173",
   "recorded_at": "2026-12-25",
-  "engine_version": "5f47c0c6ea6c05c9",
-  "base_engine_version": "83d0c244a246b7f7",
-  "registry_version": "446bde919c9ff12f",
+  "engine_version": "d6c2064e9da44c00",
+  "base_engine_version": "da28d0a117d20d90",
+  "registry_version": "7621a55d41cd6cfd",
   "base_registry_version": "446bde919c9ff12f",
-  "screener_tree": "0f8a0c2184c1befd032722bf6755ba70caade17bd13bf66dbcbc8bf885bdec85",
+  "screener_tree": "80d180d51ced45776d691c4ccc880546ef162433f2ec0aa05e2c5de32a9d1f84",
   "screener_files": 25,
   "exec": {
-    "section": "EXEC-TRADE-FLOW-IND",
-    "decision": "Kerjakan A, B, 6, 13",
+    "section": "EXEC-CRYPTO-PAGES",
+    "decision": "Ok (to: \"Boleh saya pasang T2 ke beta sekarang: ... mencatat persetujuan Anda untuk perubahan rumus harga di bawah 1, lalu push ke main?\"); T0 itself: \"Setuju semua usulan\" (proposal 3: the formulas go to main with T2)",
     "date": "2026-12-25"
   },
-  "note": "screener-registry.json written again: Price Gap's description names no window (ERRORS M1404, A1-F5); its version and two source hashes follow, no indicator, output, limit or formula changes"
+  "note": "screener-registry.json: versions and file hashes alone, written again by its generator on T0's formulas; no Screener code changed"
 }
