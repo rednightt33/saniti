@@ -49622,7 +49622,7 @@
    ],
    "fix_note": "apps/terminal-publisher overview.moved_stocks and closes_print, used by overview.py and sector.py (ERRORS M1118); not deployed: EXEC.md UD622",
    "runs_on": "beta",
-   "author_test": "By its author only: tests/test_overview.py, tests/test_sector.py; read-only on the published files: exactly the five stocks",
+   "author_test": "By its author only: tests/test_overview.py, tests/test_sector.py; read-only on the published files: exactly the five stocks; after the deploy, every published close of overview-stocks and the eleven sector files equal to the price table (249,203 closes, 2026-12-25)",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
@@ -50144,7 +50144,7 @@
    "errors": [
     "M1149"
    ],
-   "finding": "The user, 2026-12-25, on Trade Flow · Net Ratio: \"ini adalah column chart warna hijau, tapi dia seperti tertutup background warna abu-abu tipis\", \"tebal\", \"sampai ke kanan\". Check: stretch the axis of a pane with bars until they rise into its title row: they keep their colour beside the words, at 1440 px, in a narrow chart and on a phone; change Plot to Line and back to Histogram (a flow indicator) and change a registry indicator's settings: the bars start under the title as before; hover the row: its buttons are readable over the bars.",
+   "finding": "The user, 2026-12-25, on Trade Flow · Net Ratio: \"ini adalah column chart warna hijau, tapi dia seperti tertutup background warna abu-abu tipis\", \"tebal\", \"sampai ke kanan\". Check: stretch the axis of a pane with bars until they rise into its title row: they keep their colour beside the words, at 1440 px, in a narrow chart and on a phone; change Plot to Line and back to Histogram (a flow indicator) and change a registry indicator's settings: the pane is drawn as before the change (since M1150 the bars reach 8 % under its top, not only the title's foot); hover the row: its buttons are readable over the bars.",
    "fix_note": "apps/edge-bff/terminal/src/styles/terminal.css (EXEC-LEGEND-COMPACT); app/indicators.ts (topMargin)",
    "author_test": "By its author only: look_check11 \"pane title\"; side by side with the agreed mockup; the Terminal's unit suite (2,394).",
    "recheck_action": "",
@@ -50152,7 +50152,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "fix_commits": [
     "289e93928"
@@ -50161,6 +50161,31 @@
    "from": "fix",
    "area": "Terminal: daftar indikator dan Add broker (UD649, UD651)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1149; CHART_INTERACTIONS.md C21"
+  },
+  {
+   "key": "errors/M1150",
+   "finding_id": "M1150",
+   "title": "Every indicator opened flat in the lower half of its own pane, and pointing at its title moved its bars",
+   "errors": [
+    "M1150"
+   ],
+   "finding": "The user, 2026-12-25, on EDGE Extract, Net Flow / Average Turnover and Concentration HHI: \"banyak space kosong yang sebenarnya bisa digunakan untuk membuat indikator terlihat lebih jelas\" (as the chart opens; they stretched the axis by hand to get what they want). Check: open several indicators in panes of their own, with the filters hidden: each drawing reaches close to the top of its pane (about 8 %) without touching the axis; show the filters: the bars stay clear of the boxes; point at each title and leave it: nothing drawn moves; change a plot, the timeframe, the ticker, reload: the same picture; a narrow window, two and four charts, a phone; Net Flow Streak as Strip; an axis stretched by hand stays; double click the axis: back to the default.",
+   "fix_note": "terminal/src/app/paneRoom.ts; app/indicators.ts (placeRow, the two places that set a pane's margins)",
+   "author_test": "By its author only: equal to mockup B to the pixel; tests/app/pane_room.test.ts; look_check11 \"pane room\" (fails on the build before); the Terminal's unit suite (2,399).",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "643cdbc99"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: daftar indikator dan Add broker (UD649, UD651)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1150; CHART_INTERACTIONS.md C21"
   },
   {
    "key": "feature/UD651-add-broker",

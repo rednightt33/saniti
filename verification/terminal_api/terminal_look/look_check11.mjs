@@ -909,9 +909,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['l
   await p.waitForSelector('.ind-row[data-def="bollinger"]', { timeout:15000 });
   await p.evaluate(() => (document.querySelector('.ind-row[data-def="bollinger"] [data-act="cfg"]')).click());
   await p.waitForSelector('.idlg-tabs [data-tab="Style"]', { timeout:5000 }); await p.click('.idlg-tabs [data-tab="Style"]');
-  /* the last LINE's colour button (EXEC-REFINE-23DEC D25: the fill's button follows it, its box has Opacity only) */
-  /* by its name, never its place: the Band candles' colours stand after the lines (ERRORS M1419, B1-F14) */
-  await p.locator('.idlg .idlg-cbtn[title="Lower"]').click(); await p.waitForSelector('.idlg-cpop .cpk', { timeout:5000 });
+  /* the last LINE's colour button, by its name: the fill's button follows it (EXEC-REFINE-23DEC D25, its box has Opacity only) and,
+     in the lab build, the Band candles' three (a box of colours alone), so its place from the end differs between the builds */
+  await p.click('.idlg .idlg-cbtn[aria-label="Lower colour"]'); await p.waitForSelector('.idlg-cpop .cpk', { timeout:5000 });
   const C = await p.evaluate(() => { const mid = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2 }, box = document.querySelector('.idlg-cpop'), a = box.getBoundingClientRect(), d = document.querySelector('.idlg').getBoundingClientRect();
     const btnTops = [...document.querySelectorAll('.idlg .idlg-cbtn')].map(x => x.getBoundingClientRect()).filter(r => r.top > a.top - 1);
     return { inside:a.left >= 0 && a.top >= 0 && a.right <= innerWidth && a.bottom <= innerHeight, side:box.dataset.side,
@@ -1884,7 +1884,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     F.mock.opts.join('|') === 'Regular|All boards' && F.mock.selH === 24 && F.mock.ctlL <= 0 && F.mock.ctlR <= 0 && F.mock.svgL === 20 && F.mock.svgR === 0
     && /^Each line adds up the broker's net lots \(or value\) bought since the first session drawn\. Corr\.: the broker's daily net .* vs close: the last close against the broker's average buy price\. Domestic lines are the broker's colour, lighter and dashed\.$/.test(F.mock.foot)
     && F.mock.add.w === 340 && F.mock.add.rows === 10 && Math.abs(F.mock.add.cut) <= 0.5 && F.mock.add.labels.join() === 'Add' && F.mock.add.note === 'Both = one line for all its clients · F / D = only its Foreign or Domestic clients. Add a broker twice for two lines.'
-    && /^Added as Both and marked A\./.test(F.mock.edge), F.mock);
+    && /^Added as Both and marked A[.;]/.test(F.mock.edge), F.mock);
   /* C1 + C7: one hover line through both panes and the border between them, the value chip on the pane under the pointer
      (its right axis), the date chip on the lower pane's axis, the close's title on the hovered day */
   const P2 = W + ' .iw-pane[data-p="2"]', p2 = await p.locator(P2 + ' > svg').boundingBox();
@@ -3033,6 +3033,24 @@ for (const [nm, vp, stats] of [['w1152', { width:1152, height:720 }, '1'], ['w11
   const d0 = await drawn(); await plot('Line'); const d1 = await drawn(); await plot('Histogram'); const d2 = await drawn(); V.line = d1 !== d0; V.same = d2 === d0;
   check('pane title: no veil across the row, one behind the name and the figures only, 10 px, both on one line (1440 and 960 px); a plot changed to Line and back to Histogram is drawn as before (its room for the title kept)',
     V.rows.length === 3 && V.rows.every(x => x.row === 'rgba(0,0,0,0)' && x.name === 'rgba(255,255,255,0.86)' && ['none', 'rgba(255,255,255,0.86)'].includes(x.fig) && x.size === '10px' && x.words < x.wide / 2) && V.level.every(d => d <= 1) && V.set && V.line && V.same, V);
+  await ctx.close() }
+/* UD657 (the user 2026-12-25: "banyak space kosong yang sebenarnya bisa digunakan untuk membuat indikator terlihat lebih jelas";
+   "Bangun pilihan B"): as a chart opens, an indicator's own pane is drawn up to 8 % under its top; filter boxes on its title row
+   stand clear of the bars; pointing at the title moves nothing that is drawn. Read from the pixels of FL10's green bars. */
+for (const flt of ['0', '1']) { const ctx = await b.newContext({ viewport:{ width:1440, height:1000 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('pane room ' + e.message));
+  await p.addInitScript(f => { localStorage.setItem('ml.ind.filters', f); localStorage.setItem('ml.ind.v1', JSON.stringify(['FL10', 'macd', 'rsi'].map(def => ({ def, params:{} })))) }, flt);
+  await p.goto(origin + '/terminal-app/?in=edge'); await booted(p, 3000);
+  const M = R['paneRoom_' + (flt === '1' ? 'filters' : 'plain')] = {}, look = async () => {
+    const q = await p.evaluate(() => { const r = [...document.querySelectorAll('.ind-row.in-pane')].map(x => x.getBoundingClientRect()); return { x:r[0].left, y:r[0].top - 6, w:r[0].width, h:r[1].top - r[0].top, row:r[0].height + 6 } });
+    const t = await p.addStyleTag({ content:'.ind-row.in-pane,.ind-move{visibility:hidden!important}' }); await p.waitForTimeout(250);
+    const png = (await p.screenshot({ clip:{ x:q.x, y:q.y, width:q.w - 2, height:q.h - 2 } })).toString('base64'); await t.evaluate(e => e.remove());
+    const [top, n] = await p.evaluate(async s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data; let top = -1, n = 0; for (let y = 2; y < c.height; y++) for (let x = 0; x < c.width; x++) { const k = 4 * (y * c.width + x); if (d[k + 1] - d[k] > 90) { if (top < 0) top = y; n++ } } return [top, n] }, png);
+    return { pane:Math.round(q.h), row:Math.round(q.row), top, n } };
+  await p.mouse.move(700, 130); await p.waitForTimeout(800); M.rest = await look();
+  await p.hover('.ind-row.in-pane[data-def="FL10"] .ind-k'); await p.waitForTimeout(900); M.at = await look();
+  check(`pane room (${flt === '1' ? 'filters shown' : 'no filters'}): ${flt === '1' ? 'the bars stay under the filter boxes' : 'the highest bar within 14 % of the pane\'s top as the chart opens'}; pointing at the title moves no bar`,
+    M.rest.n > 200 && M.at.top === M.rest.top && Math.abs(M.at.n - M.rest.n) <= M.rest.n * 0.005 && (flt === '1' ? M.rest.top >= M.rest.row : M.rest.top <= M.rest.pane * 0.14), M);
   await ctx.close() }
 /* EXEC-LEGEND-COMPACT (UD655, in place of UD649 A) and EXEC-ADD-BROKER (UD651), the user 2026-12-25 (the legend beside TradingView's: "Ini tulisannya
    terlalu fat"; "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker"; mockup mk25, "Bangun sesuai mockup"). With a

@@ -376,8 +376,13 @@ A touch screen keeps its rows (its buttons are 30 px; a tap needs the room, desi
 
 An indicator's own pane (ERRORS M1149; "ini adalah column chart warna hijau, tapi dia seperti tertutup background warna abu-abu
 tipis"): its title row is as wide as the pane, so the row has no veil: the name, the figures and the row's buttons each have
-their own (86 %), and nothing pale lies over the bars beside them. Its words are 10 px with a mouse. The pane keeps its room for
-the title (its top margin) whatever rebuilds its series: code that sets a pane's margins forgets the measured one with it.
+their own (86 %), and nothing pale lies over the bars beside them. Its words are 10 px with a mouse.
+As a chart opens the drawing fills its pane (UD657, ERRORS M1150; the user, 2026-12-25: "banyak space kosong yang sebenarnya bisa
+digunakan untuk membuat indikator terlihat lebih jelas", "Bangun pilihan B"): it reaches 8 % under the pane's top, beside and behind
+the title's words. It stays under the title row where that row holds filter boxes or more than one line of words, in a chart too
+narrow for words and drawing side by side, and for a row of cells. Pointing at a title moves nothing that is drawn: the room is
+taken from the row at rest. A margin is kept whatever rebuilds the series: code that sets a pane's margins forgets the measured one
+with it. An axis stretched by hand stays as stretched.
 What a legend says (the small findings of 2026-12-25, UD813; ERRORS M1407, M1413): a mark reads "Yes" or "No" after its name, never
 0.0 or 1.0; a percent has its "%"; the title follows the choices (a z-score is not titled "Percentile", on W and M the words
 count weeks and months); an indicator with too little history says "Needs 98 months of history (39 so far)"; a line the user
@@ -386,8 +391,8 @@ switched off in Style is not explained at all. On a phone a figure never parts f
 A pane's height the user dragged stays with its pane (moved, folded, another pane added or removed, Undo; ERRORS M1411,
 `paneShare`); a floating box the user did not drag stays where it is while another is dragged (`boxPin`).
 
-In the code: `terminal/src/styles/terminal.css`, the block EXEC-LEGEND-COMPACT; `app/indicators.ts` `placeRow`. Checked as drawn:
-look_check11 "legend (w1440, w1152)", "pane title" and the block UD813.
+In the code: `terminal/src/styles/terminal.css`, the block EXEC-LEGEND-COMPACT; `app/paneRoom.ts` (the one rule), applied by
+`app/indicators.ts` `placeRow`. Checked as drawn: look_check11 "legend (w1440, w1152)", "pane title", "pane room" and the block UD813.
 
 **C22. Adding a broker to an indicator's own list: one list, from its legend row and from its box.** The user, 2026-12-25
 (UD651: "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker", "opsi tuk add broker lewat this box juga"; "1B",

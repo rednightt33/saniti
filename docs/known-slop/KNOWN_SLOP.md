@@ -77,7 +77,7 @@ names what to measure.
 - **Examples.** Ledger `check/C1207/C1207-H11` (the "How to read" footer, 110-140 px of a 792 px phone screen). Also found by
   the user: EXEC-TERMINAL-REFINE R1 (2026-12-15: "Kalau kamu lihat yang saya kotakin, hitam, itu ada blank"), M406 (an empty
   band under "Search indicators to add"), and the remarks that made `UI_TABLES_LAYOUT.md` ("you always leave a blank
-  space", 2026-12-10).
+  space", 2026-12-10), M1150 (an indicator's pane: half of it kept free for a one-line title; look_check11 "pane room").
 - **Code.** EXEC-TERMINAL-REFINE R1, at `5114e633`: `apps/edge-bff/terminal/src/app/instRetail.ts:126-130` `stackCtls`
   stacks the two rows when they do not fit side by side, and `terminal.css:1989-1992` gives each stacked row a 78 px label
   (`.ir-ctls.stacked .ir-lab{flex:0 0 78px}`), so the rest of the row stays empty and grows with the panel. The user's
@@ -241,7 +241,7 @@ names what to measure.
   (underline, border) adds to the button's size.
 - **Detect (measured).** Read the chart's and the card's boxes before and after a zoom, a hover and a pick: no move over
   0.5 px (`PAGE_PERFORMANCE.md` rule 3, `CHART_INTERACTIONS.md` C11).
-- **Examples.** a section hint that changed place as the chart glided (EXEC-TERMINAL-REFINE R26, caught by its builder before the commit, `cf211f0da`), a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698; ledger `check/C1207/C1207-J03`.
+- **Examples.** a section hint that changed place as the chart glided (EXEC-TERMINAL-REFINE R26, caught by its builder before the commit, `cf211f0da`), a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698, M1150 (a pane's room taken from its title row while its buttons showed: the bars moved under the pointer); ledger `check/C1207/C1207-J03`.
 
 ## B. Interaction and page state
 
@@ -1167,6 +1167,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1142 | Two indicator panes in the engine's cycle colours, not the mockup's (found by the user on the beta, 2026-12-25) | KS-38 |
 | M1143 | The Terminal's indicator legend took the chart: 30 px a row on a white band, a hidden indicator keeping its figures (found by the user, 2026-12-25) | KS-08 |
 | M1149 | A pale box over the bars of an indicator's pane: the veil of its title row lay across the whole pane, and a changed plot lost the title's room (found by the user, 2026-12-25) | KS-08 |
+| M1150 | An indicator opened flat in the lower half of its own pane: 46 px kept free for a title of 24 px; pointing at the title moved the bars 5-6 px (found by the user, 2026-12-25) | KS-02, KS-09 |
 | M1401 | Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (agents_20261225-tf-r1, 3 findings) | KS-16, KS-19 |
 | M1402 | The Terminal's broker-lot Flow indicators mix pre-split broker lots with post-split prices (the mechanism of M450, wider than the Broker Inventory window of UD619) (agents_20261225-tf-r1, 3 findings) | KS-19, KS-24 |
 | M1403 | Trade Flow conditions on sessions the trade flow does not cover are silently empty in the Screener and the Backtest (agents_20261225-tf-r1, 4 findings) | KS-14, KS-16, KS-21 |

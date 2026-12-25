@@ -48,6 +48,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-02]** No blank space beside a row of controls, under a column of lists, or beside a chart: the side column's
   bottom equals the chart column's within 1 px (`UI_TABLES_LAYOUT.md` T3); a row of choices fills its row or ends where
   the design puts it.
+  A plot fills its pane: the room above it is what the words or controls over it need, read again when these change (M1150).
 - [ ] **[KS-03]** Every list that scrolls shows whole rows at rest and after a resize: the last row in view ends within
   ±0.5 px of the list's bottom (T2).
 - [ ] **[KS-04]** Every pop, list and dialog opened at each width is whole inside the window (one placement rule, L7;
