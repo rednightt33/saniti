@@ -56296,7 +56296,7 @@
    "errors": [],
    "finding": "Check on the beta: the newest candle of ten coins (large, tiny price, quiet, each exchange) on every timeframe equals Redis-Assets and TradingView at the same moment; the badge says Live with the UTC time and the countdown ends with the bar; a new bar joins without a jump of the view; over 00:00 UTC the old and the new day are both there, also between midnight and the publisher's run; a tab hidden for an hour and shown again is whole; Statistics against BTCUSDT and the indicators follow. That a stock's live prices are as before. That nobody without the asset data set gets a coin's bar, on the beta and on the live site, whatever is written in the address. That the user edge-bff reads Redis-Assets as can only read asset:* and hear asset:live. The cost of a coin's 5M chart left open for an hour: memory, processor, bytes.",
    "fix_note": "",
-   "author_test": "By its author only: apps/edge-bff/tests/test_live_assets.py (11), apps/asset-redis-worker/test_worker.py (3 new), asset_door.test.ts and live_candles.test.ts, live_check_assets.mjs (32 lines), live_check.mjs (a stock, PASS), look_check_assets.mjs 65/65; the whole way with TradingView and a local Redis: 1,892 rows, 0 differ.",
+   "author_test": "By its author only: apps/edge-bff/tests/test_live_assets.py (9), apps/asset-redis-worker/test_worker.py (2 new), asset_door.test.ts and live_candles.test.ts, live_check_assets.mjs (32 lines), live_check.mjs (a stock, PASS), look_check_assets.mjs 65/65; the whole way with TradingView and a local Redis: 1,892 rows, 0 differ.",
    "recheck_action": "",
    "step8_fate": null,
    "step8_key": null,
