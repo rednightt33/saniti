@@ -448,7 +448,7 @@ names what to measure.
 - **Examples.** M1084 (the sign-in's landing page became the last tab; the site's own address asks the same question, and drew that page's
   empty place with the tabs hidden: open every address that asks where to land, the bare one first, `test_site_address_browser.py`), M1032 (a hidden series moved to a scale of its own for the axis' sake; the drawings, the shared crosshair and a
   pane's drawings still read prices through it), M784 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
-  ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate).
+  ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate). Found by the user: M1320 (two readers of one chart pattern split by a length: the first stopped at the threshold "because the other takes over", the other refused the shape, and nobody showed it).
 
 ## E. Access, accounts and services
 
@@ -1168,6 +1168,21 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1143 | The Terminal's indicator legend took the chart: 30 px a row on a white band, a hidden indicator keeping its figures (found by the user, 2026-12-25) | KS-08 |
 | M1149 | A pale box over the bars of an indicator's pane: the veil of its title row lay across the whole pane, and a changed plot lost the title's room (found by the user, 2026-12-25) | KS-08 |
 | M1150 | An indicator opened flat in the lower half of its own pane: 46 px kept free for a title of 24 px; pointing at the title moved the bars 5-6 px (found by the user, 2026-12-25); two sections of the look check knew only the public build | KS-02, KS-09, KS-29 |
+| M1301 | Chart patterns: a candidate that expires while its rules fail is listed as an expired pattern of its type and picked over a twin whose rules hold (the picking confirmed by re-check rc1 and fixed, M1325; the listing open) | KS-24, KS-21 |
+| M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
+| M1325 | Chart patterns: a reading that ended hides a living one of the same structure, in every family; the case tool called the hidden one "held" (found by the main agent and re-check rc1, 2026-12-25) | KS-24, KS-29 |
+| M1326 | Chart patterns: a leaning pause longer than 60 bars shown by neither continuation reading (found by the user and re-check rc1, 2026-12-25) | KS-24 |
+| M1327 | Chart patterns: a continuation confirmed that no bar had shown (found by re-check rc1, 2026-12-25) | KS-24 |
+| M1328 | Chart patterns: a box continuation's line drawn at the pole's end before its breakout, not at its level; the galleries drew the same (found by re-check rc1, 2026-12-25; fixed on the session branch) | KS-21, KS-23 |
+| M1329 | Chart patterns: at the hand-over a breakout can be lost, a top can give two signals, one move several open boxes (found by re-check rc1, 2026-12-25; fixed on the session branch) | KS-24 |
+| M1330 | Chart patterns: decisions of the user built for one continuation reading only, or switched off (found by re-check rc1, 2026-12-25; open) | KS-24, KS-31 |
+| M1331 | Chart patterns: answers recorded as another letter or on another picture move a box limit (found by re-check rc1, 2026-12-25; the two that moved a limit fixed with the user's new answers) | KS-19, KS-31 |
+| M1332 | Chart patterns: the limits script can stop itself, its guards have weak tests, the internal chance table was stale (found by re-check rc1, 2026-12-25; partly open) | KS-22, KS-20, KS-29 |
+| M1333 | Pattern Scan would draw a box line nobody agreed; saved per-pattern choices lost with new ids (found by re-check rc1, 2026-12-25; the line hidden on the session branch, the ids open) | KS-38, KS-11 |
+| M1334 | Chart patterns: no check guards a living pattern's figures against later bars; the probe covers less than reported (found by re-check rc1, 2026-12-25; the guard, the counts and the probes done) | KS-29, KS-18 |
+| M1335 | Chart patterns: records and documents that differed from the code or the evidence (found by re-check rc1, 2026-12-25; partly open) | KS-30 |
+| M1336 | Pattern Scan: a point's label could be struck by a boundary line (found by the main agent, 2026-12-25; fixed on the session branch) | KS-08 |
+| M1337 | Chart patterns: a waiting pattern's pole and target changed on its breakout bar (found by the main agent, 2026-12-25; fixed on the session branch) | KS-21 |
 | M1401 | Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (agents_20261225-tf-r1, 3 findings) | KS-16, KS-19 |
 | M1402 | The Terminal's broker-lot Flow indicators mix pre-split broker lots with post-split prices (the mechanism of M450, wider than the Broker Inventory window of UD619) (agents_20261225-tf-r1, 3 findings) | KS-19, KS-24 |
 | M1403 | Trade Flow conditions on sessions the trade flow does not cover are silently empty in the Screener and the Backtest (agents_20261225-tf-r1, 4 findings) | KS-14, KS-16, KS-21 |

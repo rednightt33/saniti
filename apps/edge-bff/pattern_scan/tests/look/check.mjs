@@ -292,6 +292,43 @@ await step('C10b in the first view no badge lies over the candles (D5: "struktur
   { const b = await badgeOver(); if (b.length) bad.push(`the short pattern after Alt+R: ${b.join(', ')}`) }
   must(!bad.length, `${bad.length} of ${n + 2} views: ${bad.slice(0, 5).join(' | ')}`);
 });
+await step('CB1 a continuation box draws its breakout line and no other solid line: the low the engine sends (box_low) is left out (CP204 (3), M1333); the invalidation keeps its dashed line, light and dark', async () => {
+  const cw = SCREEN.filter(r => /^continuation_/.test(r.type) && r.lines.some(l => l.role === 'box_low') && ['awaiting', 'confirmed'].includes(r.stage)).slice(0, 4);
+  must(cw.length >= 2, `the fixture holds ${cw.length} continuation boxes with a low`);
+  const bad = [];
+  for (const theme of ['light', 'dark']) { await open(1440, theme); await chartReady();
+    for (const r of cw) { await pick(r);
+      const g = await page.evaluate(() => { const q = s => [...document.querySelectorAll(`#cvw g[data-s=${s}] line`)]; return { solid: q('bound').filter(l => !l.getAttribute('stroke-dasharray')).length, inval: q('inval').length } });
+      if (g.solid !== 1 || g.inval < 1) bad.push(`${theme} ${r.ticker} ${r.type}: ${JSON.stringify(g)}`) } }
+  must(!bad.length, bad.join(' | '));
+});
+await step('CB2 a continuation\'s blue area covers its whole pause, from the pole\'s end to the breakout or the newest bar, between the breakout line and the far point; the head counts the same bars (CP209 (1), the user 2026-12-25)', async () => {
+  const of = st => SCREEN.filter(r => /^continuation_/.test(r.type) && r.stage === st).slice(0, 2), rows = ['awaiting', 'confirmed', 'expired', 'failed'].flatMap(of), bad = [];
+  must(of('awaiting').length === 2 && of('confirmed').length === 2, 'the fixture holds too few continuations');
+  await open(1440); await chartReady();
+  let n = 0;
+  for (const r of rows) {
+    if (!await pick(r).then(() => true, () => false)) continue; n++;
+    const g = await page.evaluate(() => { const q = s => document.querySelector(`#cvw ${s}`), pt = (q('g[data-s=struct] polygon').getAttribute('points') || '').split(' ').map(x => x.split(',').map(Number)), b = [...document.querySelectorAll('#cvw g[data-s=bound] line')].map(l => ['x1', 'y1', 'x2', 'y2'].map(k => +l.getAttribute(k)));
+      const c = [...document.querySelectorAll('#cvw g[data-s=struct] circle')].map(e => [+e.getAttribute('cx'), +e.getAttribute('cy')]);
+      return { x: [Math.min(...pt.map(p => p[0])), Math.max(...pt.map(p => p[0]))], y: [Math.min(...pt.map(p => p[1])), Math.max(...pt.map(p => p[1]))], bx: Math.max(...b.map(l => l[2])), by: b[0][1], c, sub: document.querySelector('#cS')?.textContent || '' } });
+    const near = (a, b) => Math.abs(a - b) <= 1, end = g.c.at(-1), top = g.c[0];
+    // the breakout line runs to the breakout or the newest bar: the area ends there too (a pattern that ended unbroken: at its end)
+    if (!near(g.x[0], top[0]) || (['awaiting', 'confirmed'].includes(r.stage) && !near(g.x[1], g.bx)) || g.x[1] < end[0] - 1) bad.push(`${r.ticker} ${r.stage} across ${JSON.stringify(g)}`);
+    if (![g.by, end[1]].every(v => g.y.some(w => near(v, w)))) bad.push(`${r.ticker} ${r.stage} down ${JSON.stringify(g)}`);
+    if (!/^\d+ bars, \w+ \d+ \w+.* to /.test(g.sub)) bad.push(`${r.ticker} head "${g.sub}"`);
+  }
+  must(n >= 4 && !bad.length, `${n} drawn; ${bad.slice(0, 3).join(' | ')}`);
+});
+await step('CB3 no boundary line runs through a point\'s label (P1, B2 ...): the first 25 patterns and 6 continuations, 1440 and 390 (ERRORS M1336)', async () => {
+  const struck = () => page.evaluate(() => { const L = [...document.querySelectorAll('#cvw g[data-s=bound] line')].map(l => ['x1', 'y1', 'x2', 'y2'].map(k => +l.getAttribute(k)));
+    return [...document.querySelectorAll('#cvw text.lbl')].filter(t => { const b = t.getBBox(); return L.some(([a, c, d, e]) => { const s = Math.max(b.x, Math.min(a, d)), z = Math.min(b.x + b.width, Math.max(a, d)); if (s > z) return false; const y = x => (a === d ? c : c + (e - c) * (x - a) / (d - a)); return Math.max(y(s), y(z)) > b.y + 3 && Math.min(y(s), y(z)) < b.y + b.height - 3 }) }).map(t => t.textContent) });
+  const bad = []; let n = 0;
+  for (const w of [1440, 390]) { await open(w); await chartReady();
+    for (let i = 0; i < 25; i++) { await page.locator('#t tbody tr[data-k]').nth(i).click(); await chartReady(); await page.waitForTimeout(40); n++; const b = await struck(); if (b.length) bad.push(`${w} row ${i}: ${b.join(', ')}`) }
+    for (const r of SCREEN.filter(r => /^continuation_/.test(r.type) && ['awaiting', 'confirmed'].includes(r.stage)).slice(0, 6)) { await pick(r); n++; const b = await struck(); if (b.length) bad.push(`${w} ${r.ticker} ${r.type}: ${b.join(', ')}`) } }
+  must(!bad.length, `${bad.length} of ${n}: ${bad.slice(0, 6).join(' | ')}`);
+});
 await step('C1 hover: two dashed lines and the two axis chips; nothing stays when the pointer leaves', async () => {
   await open(1440); await chartReady();
   const p = await plot(); await page.mouse.move(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2); await page.waitForTimeout(80);

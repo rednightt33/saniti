@@ -24,7 +24,7 @@ export interface Anchor {
   /** true while the anchor is the running extreme after the last confirmed one (it may still move) */
   provisional: boolean;
 }
-export interface Line { role: 'upper' | 'lower' | 'pole' | 'neckline'; a: { index: number; price: number }; b: { index: number; price: number }; slope: number }
+export interface Line { role: 'upper' | 'lower' | 'pole' | 'neckline' | 'box_low'; a: { index: number; price: number }; b: { index: number; price: number }; slope: number }
 export interface Check { rule: string; value: number | null; op: '<=' | '>=' | '>' | '<'; limit: number; pass: boolean }
 export interface Levels {
   /** the breakout line's price at the breakout bar (confirmed) or at the last bar read (before the breakout) */
@@ -54,12 +54,18 @@ export interface Pattern {
   /** `textbook`: a confirmed flag or pennant that also meets the strict standard (config `textbook`; the user
       2026-12-15, CP18 A and C: every flag is shown, the strict ones carry this mark) */
   flags: { targetPassedAtConfirmation?: boolean; noTarget?: boolean; deadReason?: string; textbook?: boolean;
-    /** a confirmed sideways channel shorter than the profile's `sideways.lowerTfBelowBars`: potentially a sideways
-        channel of a lower timeframe (the user 2026-12-16, CP36) */
+    /** set from the first bar a pattern is listed, before its breakout too (the user 2026-12-25, CP205 (2)): a short
+        continuation, one whose pause is shorter than the box reading's minimum (wave.box.minBoxBars; CP129); a sideways channel shorter than the profile's `sideways.lowerTfBelowBars`: potentially a sideways
+        channel of a lower timeframe (the user 2026-12-16, CP36); a triple top or bottom that passes only by
+        its second way (`reversal.tripleSecond`): small after a large move, a triple of a lower timeframe (the user
+        2026-12-24, CP170) */
     lowerTimeframe?: boolean;
     /** a confirmed flag or pennant of a type the profile's `volumeDriesUpMax` names: the consolidation's average
         volume is at most that share of the pole's (the user 2026-12-17, CP43: a mark from results, never a rule) */
     volumeDriesUp?: boolean;
+    /** a confirmed wedge whose three distances A to C, B to D and C to E are about as long (the profile's wedge.tidyMax; the
+        user 2026-12-23, CP144); absent where the wedge has no point A (two distances said nothing of its outcome) */
+    tidy?: boolean;
     /** a confirmed continuation wave: the types of the other patterns confirmed inside its correction, same direction */
     inside?: string[] };
 }
