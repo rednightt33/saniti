@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-25 — EXEC-CHART-PATTERNS CP211: the refined pattern engine, the beta (`edge-bff`) and pattern-worker on `de61b005`
+
+- **The user's words (2026-12-25):** "Deploy sekarang", to "Boleh saya deploy mesin pola ini ke main (beta, pattern-worker, dan screener-worker) sekarang?", asked with what moves, the counts before and after, the checks, the three services, the live site and the rollback.
+- **What moved:** the chart pattern engine (wedges, double and triple tops and bottoms, continuations refined with the user's gallery answers; the pole's farther start shown while a pattern waits, ERRORS M1337), the Pattern Scan page (the blue area over the whole pause, Lower TF before the breakout, labels clear of the lines), records and tools. ERRORS M1302 to M1337.
+- **Sync (14:40 UTC, right before the push):** `origin/main` `5f09d535` (another session's deploy of 14:17 UTC, recorded by that session), contained; the beta, pattern-worker and screener-worker on it; nothing WAITING or BUILDING.
+- **`main` `5f09d535` → `de61b005`** (fast-forward, 14:40 UTC): **`edge-bff` (the beta) `801507e3`** SUCCESS (`/version` `de61b005` at 14:41 UTC, `/ready` 200); **pattern-worker `249fad7f`** SUCCESS (`swap` 14:41:27 UTC); **screener-worker SKIPPED** (`f0064566`): its watch paths on Railway do not hold `apps/edge-bff/chartpatterns/src` (`.railway/railway.ts` declares it, not applied), it stays on `cf86de63`; it computes no chart pattern.
+- **Rollback:** redeploy `edge-bff` `5f5d04f7`, pattern-worker `ea8140ab`.
+- **What the live site sees:** nothing: its code stays `6c739f7f`, and Pattern Scan and I68 are lab.
+- **Read back:** the services as above. Not read: the page as the signed-in admin, and a scan by the new engine: none had run by 14:45 UTC, and the stored scans of the old one still count as fresh (ERRORS M1338).
+- **Checks before, on the merged tree:** the engine's suite 136 of 136, look-ahead probes on real bars (six sets), pattern-worker 22, Pattern Scan 85 and its look check 50 steps, the Terminal 2,419, the tripwire. Red there and on `5f09d535` itself: `flow-defaults.test.ts` of the backtest-worker (29 of 267 series without a value) and three memory-limit tests of the workers (this container).
+- **Not changed:** edge-bff-live, terminal-api, the publisher, backtest-worker (its `engine_version` moves with the engine; the Backtest computes nothing new), alert-worker.
+
 ## 2026-12-25 — UD817 (UD813, UD810, ERRORS M1404 to M1420): the beta (`edge-bff`), screener-worker and pattern-worker on `5f09d535b`
 
 - **The user's words (2026-12-25):** "Sync dan pasang ke beta. Then check if those changes applied properly.", to "Boleh saya pasang perbaikan itu ke beta, termasuk screener-worker dan pattern-worker?", asked with what moves, the three services and what the live site sees.

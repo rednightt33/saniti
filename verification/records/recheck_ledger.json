@@ -54392,7 +54392,7 @@
     "1f4f2d23"
    ],
    "fix_note": "ERRORS M1302",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the fast wedge, reason and config tests 22 pass; wedge_retention.ts on the user's labels (Loose: 91 of 95 yes confirmed at the same bar, all of W4, W5, V1); gallery G1 of the engine's output accepted by the user (\"G1 sudah benar\"). Not run yet, by the user's direction (once at the end): the full suite, the replays of both profiles, the look-ahead probe CP96-CP98: AALI 1H rising wedge found with maxSkip 2; galleries S1 (22 of 24 Y) and S2 (both drawings wedges); fast tests 24 pass, the engine suite 99 of 100 before the U2 test was isolated.",
    "status": "waiting",
    "open_row": "",
@@ -54419,7 +54419,7 @@
     "37b47c8"
    ],
    "fix_note": "ERRORS M1303",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reversal tests 12 pass (each new rule checked to fail when removed), engine suite 106 pass, scripts/tests/test_chart_pattern_limits.py; the three ANTM cases found in both profiles; answers: Loose reports 38 of 41 Y and 3 of 26 refusals, Strict 18 and 2; gallery R4 sent.",
    "status": "waiting",
    "open_row": "",
@@ -54446,7 +54446,7 @@
     "609c814"
    ],
    "fix_note": "ERRORS M1306",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: reversal 13, consolidation 20, wave 7, outcome 5 tests pass, each new rule's test fails with the rule taken out; the 11 screenshot cases to be found are found in both profiles and I1 i18 is refused; on the galleries that set the limits I1 8 of 9 wrong refused and 9 of 11 accepted kept, R6 19 of 19 kept; scripts/tests/test_chart_pattern_limits.py. Gallery I2 (stocks never shown) with the user.",
    "status": "waiting",
    "open_row": "",
@@ -54474,7 +54474,7 @@
     "0f0b288"
    ],
    "fix_note": "ERRORS M1307",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: consolidation 21 and reversal 13 tests pass, the rule's test fails with the rule taken out; I2 i20, i23 and I3 i14 refused in both profiles, the 11 screenshot cases to be found still found; no accepted wedge the other limits keep is lost; the share picked by the answers has a test of its own (scripts/tests/test_chart_pattern_limits.py). Gallery I3 (pictures never shown, before the second part): 21 of 24 accepted.",
    "status": "waiting",
    "open_row": "",
@@ -54501,7 +54501,7 @@
     "650e5c6"
    ],
    "fix_note": "ERRORS M1308",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: consolidation 23 tests pass, reversal and wave 20; the test of the shown drawing fails with the rule taken out; the user's five screenshots drawn on their own lines in both profiles, every must-refuse case refused; 60 daily stocks compared before and after. Not run: the whole engine suite and the look-ahead check (at the end of the fine-tune, the user's order).",
    "status": "waiting",
    "open_row": "",
@@ -54528,7 +54528,7 @@
     "8b6bea2"
    ],
    "fix_note": "ERRORS M1309",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: consolidation 25 tests pass (two new: the shown drawing under a growing tolerance, the mark tidy), reversal and wave 20, the limits' tests 9; the seven wedge screenshot cases found in both profiles, every must-refuse case refused; the channels of gallery I1 still refused. Not run: the whole engine suite and the look-ahead check (at the end of the fine-tune, the user's order).",
    "status": "waiting",
    "open_row": "",
@@ -54557,7 +54557,7 @@
     "75cc571"
    ],
    "fix_note": "ERRORS M1310",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "Taken back out 2026-12-23 at the user's word (EXEC CP153: the engine returned to the checkpoint, commit a13e348); nothing is left to test out. While it was in: By its author only: consolidation 26 tests pass (one new: level and too tall refused, level and low enough reported, as tall on a floor that slopes reported, the mirror), reversal and wave 20, the limits' tests 6 (one new: wedge_level on answers a cut parts and on answers none parts); the 13 screenshot cases found in both profiles, the 6 must-refuse cases refused. With the values derived after gallery I9 (levelFloor 0.232, maxLevelHeight 11.898 Strict, 11.9 Loose), on every answered picture against the checkpoint engine (EXEC CP150): Strict no longer reports 9 refused (one of them by minLastLeg, which the same answers moved), 3 accepted (I6 i15, S1 w20, I9 i11) and 8 unsure. Whether the limit stays is open: gallery I9 refused none of its 14 tall wedges on a level floor (EXEC CP151), gallery I10 shows the refusals again (CP152). Not run: the whole engine suite and the look-ahead check (at the end of the fine-tune, the user's order).",
    "status": "obsolete",
    "open_row": "",
@@ -54592,7 +54592,7 @@
     "d0dbee5"
    ],
    "fix_note": "ERRORS M1304 (taken back in 111de8c, rebuilt in d0dbee5 as two readings, CP129)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: wave tests 6 pass (type A fixtures, the old reading with wave.box.on 0, causal at every cut with type A on), config, outcome, review tests pass; scripts/tests/test_chart_pattern_limits.py; the five C1 cases found in both profiles; gallery C2 refusals refused by the derived limits, gallery C3 24 of 24 accepted. Later (CP116 to CP121): pole length rederived from C4; Opsi A behind wave.box.closeTop (off; its fixture test fails when either rule is taken out); rally-base-rally merged (base.continuation 0, base tests with the switch on and a test of the profiles); the box's touches counted (a fixture test); the five C1 cases found in both profiles. Rebuilt (CP129): wave tests 9 pass with the short reading's own test (it fails when the end of the short reading is taken out), the five C1 cases found in both profiles, labels unchanged, the limits check passes.",
    "status": "partly",
    "open_row": "",
@@ -54627,7 +54627,7 @@
     "17e8539"
    ],
    "fix_note": "ERRORS M1311",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: a new test (a triple read twice with another neckline high and its mirror: one shown, the other names it, the scan of the bars so far equal to the full scan at every cut) that fails on the checkpoint engine; the whole engine suite 118 of 118; no pair left over the 300 stocks in either profile; every screenshot case and the 143 answered pictures compared before and after (8 accepted pictures and one screenshot case now shown by their second reading, none lost, no refused one shown); labels and limits unchanged; the look-ahead probe on real bars, 60 stocks: Strict pass (4,981 cuts), Loose pass (4,959 cuts).",
    "status": "waiting",
    "open_row": "",
@@ -54654,7 +54654,7 @@
     "1086abe"
    ],
    "fix_note": "ERRORS M1312",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pattern-worker 22 of 22; the Terminal's five chart-pattern test files 98 of 98 and its type check; opening each derived limit in turn, only minSeparation finds the old fixture again; the card rule of a replaced instance equals the mockup's number for the 32 other instances.",
    "status": "fixed",
    "open_row": "",
@@ -54689,7 +54689,7 @@
     "0051206"
    ],
    "fix_note": "ERRORS M1313",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tsc --noEmit 0 errors in apps/edge-bff/terminal and apps/edge-bff/pattern_scan; tests/wave.test.ts 7 of 7. The image itself was not built.",
    "status": "fixed",
    "open_row": "",
@@ -54722,7 +54722,7 @@
     "93493dd"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/reversal.test.ts (a new test of the four limits on made-up triples) and tests/wave.test.ts 22 of 22; the limits', document and generated-file tests; pattern-worker tests/patterns.test.ts 9 of 9; the Terminal's tsc --noEmit 0 errors; on every bar of the 300 stocks Strict shows the same 2,617 patterns with a breakout as the commit before (none different). The look-ahead probe was not run again.",
    "status": "to_check",
    "open_row": "",
@@ -54747,7 +54747,7 @@
     "5fa2ae2"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: scripts/tests/test_chart_pattern_limits.py (a new test: fewer than SUPPORT unsure pictures move nothing, SUPPORT move Strict to the furthest accepted one, Loose never, a family without the rule never) and --check; tests/reversal.test.ts and tests/wave.test.ts 22 of 22; pattern-worker 22 of 22; the Terminal's chart_patterns, _draw and _paint test files 57 of 57 and tsc 0 errors; on every bar of the 300 stocks Strict shows 157 triples with a breakout instead of 162 (six leave, another reading of one enters) and the same doubles and head and shoulders. The look-ahead probe was not run again.",
    "status": "to_check",
    "open_row": "",
@@ -54774,7 +54774,7 @@
     "8796550"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/reversal.test.ts (a new test: the band's value on a level and on an uneven triple, the limit refusing the uneven one only, the double of the two level bottoms left where the third bottom is one swing, nothing left where it is a whole leg, no such check on a double) and tests/wave.test.ts, 23 of 23; scripts/chart_pattern_limits.py --check; scripts/tests/test_chart_pattern_limits.py, test_generated_files.py, test_chart_patterns_doc.py 16 passed; pattern-worker 22 of 22; the Terminal's chart_patterns, _draw, _paint and _hide test files 82 of 82 and tsc 0 errors; the labels rebuilt before and after the change to reversal_labels.ts give the same 198 items; gallery R10 built with --again (24 pictures, each found, its cut the one of its first key). On the R9 pictures the Strict engine reports the 7 accepted, 7 of the 11 refused and 5 of the 6 unsure. Not run: the look-ahead probe, the whole engine suite, counts over the whole training set.",
    "status": "to_check",
    "open_row": "",
@@ -54802,7 +54802,7 @@
     "68e6ea6"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: scripts/chart_pattern_limits.py --check; scripts/tests/test_chart_pattern_limits.py, test_generated_files.py, test_chart_patterns_doc.py (16 passed); apps/edge-bff/chartpatterns tests/reversal.test.ts and tests/wave.test.ts (23 of 23); apps/pattern-worker tests (22 of 22); the Terminal's four chart-pattern files (82 of 82 with the new instance) and tsc; the engine run on every answered picture before and after. Not run, by the user's word for the fine-tune rounds: the look-ahead probe, the whole engine suite, counts over the whole training set.",
    "status": "to_check",
    "open_row": "",
@@ -54831,7 +54831,7 @@
     "c162cd2"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: scripts/chart_pattern_limits.py --check; scripts/tests/test_chart_pattern_limits.py (with the new test), test_generated_files.py, test_chart_patterns_doc.py (17 passed); apps/edge-bff/chartpatterns tests/reversal.test.ts and tests/wave.test.ts (23 of 23); apps/pattern-worker tests (22 of 22); the Terminal's four chart-pattern files (82 of 82) and tsc; the engine run on every answered picture. Not run, by the user's word for the fine-tune rounds: the look-ahead probe, the whole engine suite, counts over the whole training set.",
    "status": "to_check",
    "open_row": "",
@@ -54858,7 +54858,7 @@
     "6f82757"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: scripts/chart_pattern_limits.py --check; scripts/tests/test_chart_pattern_limits.py (8, with the new test), test_generated_files.py, test_chart_patterns_doc.py; apps/edge-bff/chartpatterns tests/reversal.test.ts and tests/wave.test.ts (23 of 23); apps/pattern-worker tests (22 of 22); the Terminal's four chart-pattern files (82 of 82, no synthetic instance lost) and tsc; the engine run on every answered picture before and after. Not run, by the user's word for the fine-tune rounds: the look-ahead probe, the whole engine suite, counts over the whole training set. No fresh picture judged: the training set has none left.",
    "status": "checked",
    "open_row": "",
@@ -54891,7 +54891,7 @@
     "a6f01a9"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: gallery F1 built (23 pictures, 15 triples, 8 doubles, set test in its key); the labels builder run with three made-up F1 answers and then with the user's 23: 222 items before and after, final_test_answers_left_out 3 and 23, labels/reversal.json unchanged; scripts/chart_pattern_limits.py --check ok.",
    "status": "checked",
    "open_row": "",
@@ -54925,7 +54925,7 @@
     "76fbbd8a"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: gallery R12 built from 24 picks (7 firm, 17 near; key classes read back, 24 stocks); its two overview sheets looked at; each picture scanned again on its own bars in Strict and Loose (none reported today) and with every limit opened but one (which limit refuses it). Gallery R13 built with --by rule from 24 picks in three bands (key classes read back: 4 per band per type, 24 stocks); the page searched for the band names (none); its two overview sheets looked at.",
    "status": "to_check",
    "open_row": "",
@@ -54952,7 +54952,7 @@
     "3e5d8677"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: apps/edge-bff/chartpatterns tests/reversal.test.ts 17 of 17 (a new test of the second way on fixed limits: the limits stated, a smaller move refused, a first-way triple identical with and without, the ending limits, a double, configProblems); scripts/tests/test_chart_pattern_limits.py 9 (a picture chosen another way sets the second way only; unknown via stops the script); chart_pattern_limits.py --check; test_chart_patterns_doc.py, test_generated_files.py; the Terminal's four chart-pattern test files 82 of 82; type checks of the engine, the Terminal and the Pattern Scan page; on real prices (scratch) the 48 pictures of R12 and R13 scanned with and without the second way and the user's eight screenshot cases read the same both ways. Not run: the look-ahead gate, the whole suites, the whole-set counts (held to the close on the user's order).",
    "status": "checked",
    "open_row": "",
@@ -54987,7 +54987,7 @@
     "2cb06ec6"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the engine's reversal tests 17 of 17 (the mark on the second-way triple only); apps/edge-bff/pattern_scan tests/model.test.ts 39 (two new: the sentence for a box, a triple top, a triple bottom, a continuation; the table's tag); apps/pattern-worker tests/patterns.test.ts 9; the Terminal's four chart-pattern test files 82; type checks of the engine, the page and the Terminal 0 errors. Not run: the page's look check (tests/look/check.mjs) and whole suite.",
    "status": "checked",
    "open_row": "",
@@ -55022,7 +55022,7 @@
     "9d9b1ac8"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only (targeted): apps/edge-bff/chartpatterns tsc; tests/wave.test.ts 8 of 8 (a leaning pause and a sideways box: exactly one reading shown at every bar from the box's minimum to the breakout, the mirror, causal cuts), tests/outcome.test.ts and tests/review.test.ts (17 of 17 together); apps/edge-bff/terminal tests/calc/chart_patterns.test.ts 30 of 30 and tsc; apps/edge-bff/patternscan tests/model.test.ts 39 of 39 and tsc; apps/pattern-worker tests/patterns.test.ts 9 of 9; verification/chart_patterns/pullback_cases.ts: the two HYPEUSDT cases shown at B and C in Strict and Loose (bars outside Git). Not run: the look-ahead gate and the whole engine, worker, Terminal and page suites (the user: after the fine-tune, CP171).",
    "status": "partly",
    "open_row": "",
@@ -55058,7 +55058,7 @@
     "74b3ef6e"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only (targeted), on 74b3ef6e: apps/edge-bff/chartpatterns tsc; tests/wave.test.ts 9 of 9 (the new test: listed, hidden and listed again at every cut with the figure the check states, the breakout counted when the blade was long enough before and not when it never was, the mirror, the profiles), outcome and review tests (18 of 18 together); the answered pictures of P2, P3 and P4 read again at their cut; verification/chart_patterns/pullback_cases.ts (both cases held, Strict and Loose); the Terminal's tests/calc/chart_patterns.test.ts 30 of 30 and tsc; apps/edge-bff/pattern_scan tests/model.test.ts 39 of 39 and tsc; apps/pattern-worker tests/patterns.test.ts 9 of 9; scripts/tests/test_chart_pattern_limits.py. Not run: the look-ahead gate and the whole suites (after the fine-tune, CP171).",
    "status": "checked",
    "open_row": "",
@@ -55091,7 +55091,7 @@
     "8774f788"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only (targeted): apps/edge-bff/chartpatterns tsc; tests/wave.test.ts 10 of 10 (the new test: the two figures at every cut the pattern is listed, the table's shape, null after the breakout), outcome and review tests (19 of 19 together); the Terminal's tests/calc/chart_patterns.test.ts 30 of 30 and tsc; apps/edge-bff/pattern_scan tests/model.test.ts 39 of 39 and tsc; apps/pattern-worker tests/patterns.test.ts 9 of 9; scripts/tests/test_chart_pattern_limits.py, test_generated_files.py; pullback_cases.ts. Not run: the look-ahead gate and the whole suites (after the fine-tune, CP171).",
    "status": "checked",
    "open_row": "",
@@ -55125,7 +55125,7 @@
     "e1c91b96"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only (targeted): apps/edge-bff/chartpatterns tsc; tests/wave.test.ts, outcome.test.ts, review.test.ts 20 of 20 (the cut, no cut for a move too short or too small, a cut pole under cutMinAtr stays whole, the whole move in the fingerprint, the rules on the cut pole, the mirror, every cut of the bars, on in both profiles); the Terminal's tests/calc/chart_patterns.test.ts 30 of 30 and tsc; Pattern Scan tests/model.test.ts 39 of 39 and tsc; pattern-worker tests/patterns.test.ts 9 of 9; test_chart_pattern_limits and test_generated_files 15 passed; pullback_cases.ts both HYPEUSDT cases held; the 35 judged pictures read by the whole engine. Not run: the look-ahead gate and the whole suites (the user: after the fine-tune).",
    "status": "checked",
    "open_row": "",
@@ -55160,7 +55160,7 @@
     "67537a49"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pole_cut_gallery.ts --table passes its cross-check (the engine's boxPole with the cut off reads the gallery's pole on all 35 box pictures); chart_pattern_limits.py --check ok.",
    "status": "fixed",
    "open_row": "",
@@ -55195,7 +55195,7 @@
     "efcbd036"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Terminal's five chart-pattern test files 108 of 108, its whole suite 2,240 of 2,240, its type check 0 errors.",
    "status": "fixed",
    "open_row": "",
@@ -55231,7 +55231,7 @@
     "0ac7686b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the new test of tests/wave.test.ts fails on 8f1e1b37 and passes; the six named cases before (hidden behind a failed or expired leader) and after (three shown, three behind a living reading); of the 56 screenshot-case results only HYPEUSDT pattern 2 Strict changes; counts on the daily 300 and Binance 4h, both profiles; the engine suite 125 of 125 with the rank change.",
    "status": "waiting",
    "open_row": "",
@@ -55258,7 +55258,7 @@
     "0ac7686b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the new test fails before and passes; BBRI 1h shown every day from 4 to 12 November on the fix; counts daily 300 and Binance 4h.",
    "status": "waiting",
    "open_row": "",
@@ -55285,7 +55285,7 @@
     "0ac7686b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the new test fails before and passes; the existing blade test adjusted to the listable bars.",
    "status": "waiting",
    "open_row": "",
@@ -55313,7 +55313,7 @@
     "a6ea1479"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the new test (line price equals levels.breakout, up and mirror) fails before and passes; the Terminal's five chart-pattern files 108 of 108 and Pattern Scan's tests on the fix. The galleries' drawing (a6ea1479): the 20 box pictures of P6 and F2 that differed drawn again with the engine's line and X (gallery Q1), judged by the user: 17 accepted, none with the line misplaced.",
    "status": "waiting",
    "open_row": "",
@@ -55340,7 +55340,7 @@
     "e9469772"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: three new tests of tests/wave.test.ts fail on 636f79cd and pass; the engine's suite 132 of 132; on 100 daily stocks, Strict: lost tops 126 to 0, tops with two main-timeframe signals 18 to 0, whole moves with several open boxes 7 of 82 to 0 of 83; AHAP and ASII as named; the Terminal's five chart-pattern files 108 of 108, Pattern Scan 82 of 82, pattern-worker 22 of 22; the 56 screenshot-case results unchanged.",
    "status": "waiting",
    "open_row": "",
@@ -55367,7 +55367,7 @@
     "994a90bd"
    ],
    "fix_note": "Of the decisions named: B1-2 (the blade rule on the box): kept as it is (EXEC CP204 (1), \"B\"). B1-1 (Opsi A): stays off (CP205 (1)). B1-5 (the chance), A2-2 (the whole-move pole), B1-7 and B4-4 (the Lower TF mark before the breakout): built (CP205 (2), (3)). B1-3 stays open (CP210).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: wave.test.ts (the mark at every cut of a waiting short continuation, both directions; every pattern of both readings states the figures and the box its own table), reversal.test.ts (the triple while it waits).",
    "status": "open",
    "open_row": "EXEC.md register CP210: B1-3",
@@ -55394,7 +55394,7 @@
     "1b183211"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the user's new answers to gallery C8 recorded as pasted, labels/wave.json rebuilt (155 pictures; C4 c21 and C8 c05 not found), chart_pattern_limits.py --check ok (minBoxBars 18 and 17); the continuation tests 28 of 28, the Terminal's five chart-pattern files 108 of 108, Pattern Scan 82 of 82, pattern-worker 22 of 22; the 56 screenshot-case results unchanged. Open in the entry: B2-6, B2-8, B4-7.",
    "status": "waiting",
    "open_row": "",
@@ -55446,7 +55446,7 @@
     "a6ea1479"
    ],
    "fix_note": "The line: hidden (the user 2026-12-25, EXEC CP204 (3)). The ids (A4-2, B4-3): recorded, nothing built (ERRORS M1333, owner and trigger there).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: a unit test (box_low and an unknown kind give the same geometry as without), look step CB1 on a fixture that sends box_low as the engine does (fails when the kind is drawn), the page's 83 tests, type check and build; measured on 48 daily stocks: the line stands at the invalidation's price in 1,508 of 1,508 boxes.",
    "status": "waiting",
    "open_row": "",
@@ -55473,7 +55473,7 @@
     "e9469772"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the pole reader's guard test passes on the engine and fails on a copy that reads 20 bars past the top; the before/after counts on the 1h stocks and Binance 15m (only the continuation types differ: all seven sets now); probes on the final engine dd5694bc, ten of ten pass (daily, 1h, 4h in Strict and Loose, Binance 15m Strict, Binance 30m Loose, HYPEUSDT 15m both). The other planted leak (the chance figure) changes no scan's output: no guard added (ERRORS M1334).",
    "status": "waiting",
    "open_row": "",
@@ -55523,7 +55523,7 @@
     "994a90bd"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: wave.test.ts 21, reversal.test.ts 17, the worker's 22, the limits script's tests; the check out of sample of the table (stocks at most 2.5 points, crypto 1.9).",
    "status": "to_check",
    "open_row": "",
@@ -55548,7 +55548,7 @@
     "994a90bd"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: model.test.ts, look steps CB2 and CB3, the page with real rows (DILD 2021, HEAL 2020, before and after the breakout).",
    "status": "to_check",
    "open_row": "",
@@ -55556,6 +55556,31 @@
    "recheck_action": "",
    "tested_out_by": "none",
    "evidence": "EXEC.md CP209",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/chart-patterns-cp214-lower-tf",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: Lower TF",
+   "run": "",
+   "finding_id": "CP214",
+   "title": "No pattern marked Lower TF on bars under one hour",
+   "finding": "To check (the user 2026-12-25: \"Potential Resistance Breakout Lower TF 15 mins --> ini tidak boleh ada\"): (1) Pattern Scan on 15m lists no row with the tag Lower TF, in either profile and at every stage; (2) the Terminal's I68 draws none on 5m, 15m and 30m; (3) 1h, 4h and 1D keep theirs; (4) a 15m continuation or box that grows past the mark is listed from that bar, and no other pattern of 15m is lost; (5) no signal and no alert fires for a pattern held back.",
+   "errors": [],
+   "fix_commits": [
+    "3d4f1cc2b"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/lowertf.test.ts, the pattern-worker's 15m test, counts on the crypto sets of 15 and 30 minutes (none left).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md CP214",
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
@@ -55575,7 +55600,7 @@
     "994a90bd"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: model.test.ts (clearOf), look step CB3 at 1440 and 390.",
    "status": "waiting",
    "open_row": "",
@@ -55602,7 +55627,7 @@
     "ddf18357"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: wave.test.ts and tightflag.test.ts (both fail on the engine before); before against after on 65 stocks: the same events, breakouts and number of patterns shown.",
    "status": "waiting",
    "open_row": "",
@@ -55610,6 +55635,60 @@
    "recheck_action": "Every pole family: no pattern, event or signal gained or lost; the shown start before the breakout equals the one at it while both live; Pattern Scan and the Terminal's I68 with a pattern hidden under one reading.",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1337; EXEC.md CP204 (5)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1338",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: stored scans",
+   "run": "",
+   "finding_id": "M1338",
+   "title": "After a deploy of a changed engine the old engine's stored scans still count as fresh",
+   "finding": "After the deploy of a changed engine Pattern Scan opens with the old engine's stored scans and a Screen can answer them again while the data has not changed; edge-bff learnt the engine only from the newest finished scan.",
+   "errors": [
+    "M1338"
+   ],
+   "fix_commits": [
+    "34eb05229"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: apps/edge-bff/tests/test_pattern_scan.py (37, five new) on a local PostgreSQL; the generated-file test.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Deploy a changed engine to a test build: the first Screen scans every timeframe asked, the second is answered from storage, opening the page asks no worker; the live site on older code beside a newer worker does not scan at every Screen.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1338; EXEC.md CP212",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1339",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: the engine",
+   "run": "",
+   "finding_id": "M1339",
+   "title": "The refined engine takes about twice the time a stock",
+   "finding": "The user on the beta: \"Ini saya kok ngeklik screen kayaknya lama banget ya. Berbeda dari sebelumnya.\" A Strict scan took 124 to 253 ms a stock on daily bars, 279 to 516 on 4h and 475 to 1,079 on 1h, the engine before the refinement against the deployed one; most of it in the rules of the wedges, triangles, doubles, triples and continuations, read whole at every bar.",
+   "errors": [
+    "M1339"
+   ],
+   "fix_commits": [
+    "76b324f8e"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: byte for byte against the deployed engine on 16 real sets, both profiles; the engine suite; tests/passes.test.ts.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run verification/chart_patterns/engine_compare.ts --same against the engine of de61b005 on sets of one hour and longer: no difference, and the milliseconds a scan; on the beta, the time a Screen of 1D, 4h and 1h takes against 15:08 UTC of 2026-12-25.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1339; EXEC.md CP213",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null

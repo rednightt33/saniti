@@ -1173,16 +1173,18 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1325 | Chart patterns: a reading that ended hides a living one of the same structure, in every family; the case tool called the hidden one "held" (found by the main agent and re-check rc1, 2026-12-25) | KS-24, KS-29 |
 | M1326 | Chart patterns: a leaning pause longer than 60 bars shown by neither continuation reading (found by the user and re-check rc1, 2026-12-25) | KS-24 |
 | M1327 | Chart patterns: a continuation confirmed that no bar had shown (found by re-check rc1, 2026-12-25) | KS-24 |
-| M1328 | Chart patterns: a box continuation's line drawn at the pole's end before its breakout, not at its level; the galleries drew the same (found by re-check rc1, 2026-12-25; fixed on the session branch) | KS-21, KS-23 |
-| M1329 | Chart patterns: at the hand-over a breakout can be lost, a top can give two signals, one move several open boxes (found by re-check rc1, 2026-12-25; fixed on the session branch) | KS-24 |
+| M1328 | Chart patterns: a box continuation's line drawn at the pole's end before its breakout, not at its level; the galleries drew the same (found by re-check rc1, 2026-12-25; fixed, on the beta) | KS-21, KS-23 |
+| M1329 | Chart patterns: at the hand-over a breakout can be lost, a top can give two signals, one move several open boxes (found by re-check rc1, 2026-12-25; fixed, on the beta) | KS-24 |
 | M1330 | Chart patterns: decisions of the user built for one continuation reading only, or switched off (found by re-check rc1, 2026-12-25; open) | KS-24, KS-31 |
 | M1331 | Chart patterns: answers recorded as another letter or on another picture move a box limit (found by re-check rc1, 2026-12-25; the two that moved a limit fixed with the user's new answers) | KS-19, KS-31 |
 | M1332 | Chart patterns: the limits script can stop itself, its guards have weak tests, the internal chance table was stale (found by re-check rc1, 2026-12-25; partly open) | KS-22, KS-20, KS-29 |
-| M1333 | Pattern Scan would draw a box line nobody agreed; saved per-pattern choices lost with new ids (found by re-check rc1, 2026-12-25; the line hidden on the session branch, the ids open) | KS-38, KS-11 |
+| M1333 | Pattern Scan would draw a box line nobody agreed; saved per-pattern choices lost with new ids (found by re-check rc1, 2026-12-25; the line hidden, on the beta, the ids open) | KS-38, KS-11 |
 | M1334 | Chart patterns: no check guards a living pattern's figures against later bars; the probe covers less than reported (found by re-check rc1, 2026-12-25; the guard, the counts and the probes done) | KS-29, KS-18 |
 | M1335 | Chart patterns: records and documents that differed from the code or the evidence (found by re-check rc1, 2026-12-25; partly open) | KS-30 |
-| M1336 | Pattern Scan: a point's label could be struck by a boundary line (found by the main agent, 2026-12-25; fixed on the session branch) | KS-08 |
-| M1337 | Chart patterns: a waiting pattern's pole and target changed on its breakout bar (found by the main agent, 2026-12-25; fixed on the session branch) | KS-21 |
+| M1336 | Pattern Scan: a point's label could be struck by a boundary line (found by the main agent, 2026-12-25; fixed, on the beta) | KS-08 |
+| M1337 | Chart patterns: a waiting pattern's pole and target changed on its breakout bar (found by the main agent, 2026-12-25; fixed, on the beta) | KS-21 |
+| M1338 | Pattern Scan: after a deploy of a changed engine the old engine's stored scans still count as fresh (found by the main agent, 2026-12-25; fixed on the session branch) | KS-13, KS-29 |
+| M1339 | Chart patterns: the refined engine takes about twice the time a stock (found by the user, 2026-12-25; fixed on the session branch) | KS-13 |
 | M1401 | Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (agents_20261225-tf-r1, 3 findings) | KS-16, KS-19 |
 | M1402 | The Terminal's broker-lot Flow indicators mix pre-split broker lots with post-split prices (the mechanism of M450, wider than the Broker Inventory window of UD619) (agents_20261225-tf-r1, 3 findings) | KS-19, KS-24 |
 | M1403 | Trade Flow conditions on sessions the trade flow does not cover are silently empty in the Screener and the Backtest (agents_20261225-tf-r1, 4 findings) | KS-14, KS-16, KS-21 |
