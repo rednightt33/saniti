@@ -37,4 +37,3 @@ def test_terminal_api_and_the_tables_it_and_edge_bff_write_take_both_rules():
     # the checks of the tables that keep a ticker of the Terminal: each takes either rule (three tables)
     migration = (ROOT / 'database/migrations/20261225_030_instrument_code_rule.sql').read_text()
     assert migration.count(f"CHECK (ticker ~ '{idx}' OR ticker ~ '{asset}') NOT VALID;") == 3
-
