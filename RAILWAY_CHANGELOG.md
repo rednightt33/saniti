@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-25 — UD657 (ERRORS M1150): the beta (`edge-bff`) on `d72736a0d`
+
+- **The user's words (2026-12-25):** "Pasang kalau lulus", the answer to "Pasang tinggi panel baru ke beta kalau pemeriksaan ulangnya lulus?", given for this deploy; the condition was met: look_check11 PASS (whole, the public build) and flupdate_check PASS at 14:03 UTC.
+- **What moved:** an indicator's own pane is drawn almost to its top as a chart opens, and pointing at a title moves nothing drawn (`643cdbc99`: `app/paneRoom.ts`, `app/indicators.ts`); two sections of look_check11 made right on the lab build (`d72736a0d`); records.
+- **Sync (14:04 UTC, right before the push):** `origin/main` `32af64fff`, contained in the branch; the beta on it (`7aeab20d-6cd0-4434-b61c-0ff5361eb962` SUCCESS); the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `32af64fff` → `d72736a0d`** (fast-forward, 14:04 UTC): **`edge-bff` (the beta) `def7ef81-c436-44e5-abe5-ca9000093bf5`** SUCCESS (`/version` `d72736a0d` at 14:05 UTC). screener-worker and market-ai-orc SKIPPED. Rollback: redeploy `7aeab20d`.
+- **Checks before:** the Terminal's unit suite (2,399 passed); the build equal to mockup B to the pixel. A first look_check11, on the lab build, was red in three places that are the check's own: the colour box opened by its place from the end (the lab build has three more buttons after it; red on the lab build before the change too) and the EDGE pick note's longer lab text, both corrected; the stand-in EDGE algo parts are not in the data folder used, so the lab's EDGE algo section was not run. The colour box, "pane title" and "pane room" pass on the lab build since; the corrected note was not run there again.
+- **Read on the beta after it:** the public Terminal's script is byte for byte the one checked. Not read there: the signed-in Terminal (no test session; no new sign-in is made for the user).
+- **CI:** noted here after its end.
+- **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
+
 ## 2026-12-25 — UD656 (UD655, ERRORS M1149): the beta (`edge-bff`) on `32af64fff`
 
 - **The user's words (2026-12-25):** "Deploy ke beta kalau pemeriksaan tampilan sudah lulus", given for this deploy after the report of what was built; the condition was met: look_check11 PASS (whole, alone on the machine) and flupdate_check PASS at 12:19 UTC.
