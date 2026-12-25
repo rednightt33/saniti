@@ -20,6 +20,15 @@ describe('the history an indicator needs', () => {
     for (const r of (FLOW as any).indicators.filter((x: any) => x.needs === 'trade_flow')) { const n = historyNeed(r.id, D(r.id)); expect(n, r.id).toBeGreaterThan(0); expect(n, r.id).toBeLessThanOrEqual(70) }
   });
 });
+describe('the longest settings the dialog allows', () => {
+  it('every indicator computed without broker rows still answers how much it needs (FL27 at a baseline of 1,000)', () => {
+    expect(historyNeed('FL27', D('FL27', { baseline:1000 }))).toBeGreaterThan(1000);
+    for (const r of (FLOW as any).indicators.filter((x: any) => x.needs === 'trade_flow' || x.id === 'FL27' || x.id === 'FL28')) {
+      const max = Object.fromEntries(r.params.filter((q: any) => typeof q.default === 'number' && Number.isFinite(q.max) && !/^ref/.test(q.key)).map((q: any) => [q.key, q.max]));
+      expect(historyNeed(r.id, D(r.id, max)), `${r.id} ${JSON.stringify(max)}`).toBeGreaterThan(0);
+    }
+  });
+});
 describe('a reading that is constant by its formula', () => {
   const whole = { scope:'all', investors:['Foreign', 'Domestic'] };
   it('a net or a share of every broker and both investor types is constant; a size, a concentration, the top buyer\'s days are not', () => {

@@ -65,10 +65,10 @@ export const carriesNothing = (o: any) => {
    LONG days with trades of six brokers on every board and side, each buy with its seller as on the exchange, and the trade
    flow of the same days */
 const LONG = 700;
-const madeUp = (() => { let c: FlowContext | null = null; return (): FlowContext => {
-  if (c) return c;
+const madeUp = (() => { const made = new Map<number, FlowContext>(); return (n = LONG): FlowContext => {
+  const had = made.get(n); if (had) return had;
   let x = 7; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647, day = (t: number) => new Date(Date.UTC(2000, 0, 1 + t)).toISOString().slice(0, 10);
-  const dates = Array.from({ length:LONG }, (_, t) => day(t)), at = new Map(dates.map((d, t) => [d, t])), rows: any[] = [], trade: any[] = [];
+  const dates = Array.from({ length:n }, (_, t) => day(t)), at = new Map(dates.map((d, t) => [d, t])), rows: any[] = [], trade: any[] = [];
   let last = 1000; const close = dates.map(() => last = Math.max(100, last * (1 + (rnd() - .5) / 20)));
   dates.forEach((d, t) => {
     for (const m of ['Regular', 'Nego', 'Cash']) {
@@ -80,13 +80,16 @@ const madeUp = (() => { let c: FlowContext | null = null; return (): FlowContext
     const bl = 100 + Math.floor(rnd() * 900), sl = 100 + Math.floor(rnd() * 900);
     trade.push({ d, bl, sl, bv:bl * 100 * close[t] * (1 + rnd() / 100), sv:sl * 100 * close[t], bf:1 + Math.floor(rnd() * 90), sf:1 + Math.floor(rnd() * 90) });
   });
-  return c = { rows:flowRows(rows, LONG, d => at.get(d) ?? -1), dates, close, volume:dates.map(() => 1000 + Math.floor(rnd() * 9000)), insider:[], classification:{},
-    trade:tradeFlow(trade, LONG, d => at.get(d) ?? -1) };
+  const c: FlowContext = { rows:flowRows(rows, n, d => at.get(d) ?? -1), dates, close, volume:dates.map(() => 1000 + Math.floor(rnd() * 9000)), insider:[], classification:{},
+    trade:tradeFlow(trade, n, d => at.get(d) ?? -1) };
+  made.set(n, c); return c;
 } })();
 const asked = new Map<string, number | boolean>();
 const remember = <T extends number | boolean>(key: string, make: () => T): T => { let v = asked.get(key) as T | undefined; if (v === undefined) { if (asked.size > 200) asked.clear(); asked.set(key, v = make()) } return v };
-/** the candles the Flow indicator `id` needs before its first value at the settings p (0: none in LONG days) */
-export const historyNeed = (id: string, p: any): number => remember(`need|${id}|${JSON.stringify(p)}`, () => firstValueAt(computeFlow(id, madeUp(), { ...p, ref:'off' })) + 1);
+/** the candles the Flow indicator `id` needs before its first value at the settings p. Asked on LONG days, then on four times as
+    many: a baseline may be 1,000 sessions (FL27, B4-F12). 0: no value there either */
+export const historyNeed = (id: string, p: any): number => remember(`need|${id}|${JSON.stringify(p)}`, () => {
+  const at = (n: number) => firstValueAt(computeFlow(id, madeUp(n), { ...p, ref:'off' })) + 1; return at(LONG) || at(4 * LONG) });
 /** whether a reading of every broker over both investor types is one constant by its formula (a net is 0, a share of
     everything 100 %), not by this stock's days: true when it is constant on the made-up history too. FL35 on GOTO read
     70.0 % in every month by chance and was hidden as "always 70.0%" (ERRORS M1407, B4-F10) */
@@ -95,10 +98,12 @@ export const alwaysConstant = (id: string, p: any): boolean => remember(`same|${
   for (const k of ['start', 'end', 'anchor']) if (typeof q[k] === 'string') q[k] = c.dates[k === 'end' ? LONG - 1 : 0];
   const o = computeFlow(id, c, q); return firstValueAt(o) < 0 || carriesNothing(o);
 });
-/** the first candle with a value in any output, or -1 */
+/** the first candle with a value, or -1: of the indicator's own value where it has one, else of any output. An optional mark
+    beside it is no value of its own (FL27's two broker marks have one from the first day, so its missing volume window was
+    never explained: ERRORS M1407, B4-F12) */
 export const firstValueAt = (o: any) => {
   let f = -1;
-  for (const a of Object.values(o || {}).filter(Array.isArray) as any[][]) {
+  for (const a of (Array.isArray(o?.value) ? [o.value] : Object.values(o || {}).filter(Array.isArray)) as any[][]) {
     const k = a.findIndex(v => v !== null && v !== undefined && Number.isFinite(v));
     if (k >= 0 && (f < 0 || k < f)) f = k;
   }
