@@ -84,7 +84,7 @@ function svgPen(S: number, L: number, T: number, X: (v: number) => number, Y: (v
   };
 }
 /** the svg of a canvas map: a point named for a screen reader (the panel's). The window's points have no element here
-    (ERRORS M1144): a transparent circle of 6 px per point, stacked in the sessions' order, took a click on the middle of
+    (ERRORS M1151): a transparent circle of 6 px per point, stacked in the sessions' order, took a click on the middle of
     an older point for the newer one beside it, while the hover named the older; a click is picked by fdNearest, as the hover */
 function targetPen(out: string[]): Pen {
   const no = () => {};
@@ -284,7 +284,7 @@ export { dayOf as trailDay };
 /** the point a pointer at (mx, my) of the map's svg is on: the one whose middle is nearest, within `reach` px; where two
     are as near, the later one (it is drawn on top); -1 for none. The one rule of the map for what the pointer is on: the
     hover's chips and cursor (fdCross) and the window's click read it, so a click selects the point the hover names
-    (ERRORS M1144: the click took the topmost of the points' transparent 6 px circles instead, the newer of two points
+    (ERRORS M1151: the click took the topmost of the points' transparent 6 px circles instead, the newer of two points
     closer than that, whatever the pointer was nearer to) */
 export function fdNearest(g: Pick<MapGeo, 'X' | 'Y'>, pts: { x: number; y: number; empty?: boolean }[], mx: number, my: number, reach = 12): number {
   let best = -1, bd = reach;

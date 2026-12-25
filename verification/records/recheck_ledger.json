@@ -50033,13 +50033,84 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1142"
   },
   {
+   "key": "feature/UD647-reads-with-the-click",
+   "finding_id": "UD647",
+   "title": "Every page's reads of an opening leave with the click",
+   "errors": [],
+   "finding": "Check on the deployed site, with tabs (the beta) and without (a phone's width): a page opened a second time shows the same figures as the first time and as a reload; its frame's address ends ?ahead=1 and no read is asked twice (the network panel: each address once, by the shell); a page opened for the first time in a browser is as before. After a new publication the page shows the new figures, not the kept ones. A write made while a page opens (the Watchlist's first list, an alert's setting) is followed by a read that shows it. A visitor's example pages and a Free account's locked pages open as before. Another account in the same browser gets none of the first account's reads. The Terminal opens as before. Nothing but a GET is ever sent by the shell.",
+   "fix_note": "apps/edge-bff/shared/opening-ask.ts (pageRead, pageAhead, askReads, keptHere), shared/workspace-tabs.ts syncFrames, static/edge-app.js PageFrame, app/main.py page_app (?ahead=1)",
+   "author_test": "By its author only: terminal/tests/data/page_ahead.test.ts (14 cases), tests/test_page_ahead_browser.py (Chromium: with tabs, a session-client page, without tabs), tests/test_first_reads.py (the server's document and the guard over every page), the page suites, 132 older browser tests of tabs and pages; measured locally with verification/page_load/ahead_ab.py. Not seen on a deployed site.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "from": "feature",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Semua halaman: pembukaan halaman (UD647)",
+   "fix_commits": [
+    "693c8a822"
+   ],
+   "evidence": "PAGE_LOAD_ARCHITECTURE.md section 3a; PAGE_PERFORMANCE.md section 5; EXEC.md register UD647, UD648"
+  },
+  {
    "key": "errors/M1143",
    "finding_id": "M1143",
-   "title": "look_check11 read Inside Bar labels lying under \"IB BREAK\" labels it did not know",
+   "title": "The Terminal's indicator legend took the chart: 30 px a row on a white band, a hidden indicator keeping its figures",
    "errors": [
     "M1143"
    ],
-   "finding": "ERRORS M1143 symptom: look_check11.mjs \"codes in boxes on the chart\" fails at 1440 and 1280 px on an unchanged build with BBRI's rows of 2026-12-25: several \"IB\" labels marked dirty (ink 5 px above, 7 to 12 px below) and the last one read without any ink. The labels lie under Inside Bar's own \"IB BREAK\" labels, which the step's canvas hook did not keep (a space and an arrow in their text).",
+   "finding": "The user, 2026-12-25, with the Terminal's legend beside TradingView's (BBRI on EDGE, HYPEUSDT on TradingView, the legend boxed in red): \"Ini tulisannya terlalu fat. Berbeda dengan trading view. Gimana caranya agar kita bisa buat tulisan ini meskipun ketika ditambahkan ke chart tetap tidak mengganggu.\" Chosen: A, as TradingView's (rows about 20 px, the backing only behind the text, a hidden indicator's row its name only).",
+   "fix_note": "apps/edge-bff/terminal/src/styles/terminal.css (EXEC-LEGEND-COMPACT)",
+   "author_test": "By its author only: look_check11 \"legend (w1440, w1152)\"; side by side with the agreed mockup on made-up rows; the phone layout read (unchanged).",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "ef860d8cc"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: daftar indikator dan Add broker (UD649, UD651)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1143; CHART_INTERACTIONS.md C21"
+  },
+  {
+   "key": "feature/UD651-add-broker",
+   "finding_id": "UD651",
+   "title": "Add broker from the legend row and the box of Broker Inventory and Loaders; a Top brokers click highlights a broker already on the chart",
+   "errors": [],
+   "finding": "Check on the deployed Terminal, at laptop widths and on a phone: the plus in the legend rows of Broker Inventory · Price Chart and Loaders (the last button before Remove) and the Add broker button in the foot of each box open the same list, inside the window, with the indicator's brokers ticked; a tick adds the broker and the list stays open, a tick taken away removes it, Enter adds the first match, Escape closes it; each is one undo step. Broker Inventory: the added broker has no A and Auto-pick does not take it off when the view moves; a list of 10 shuts the others; an empty list shows the button. Loaders: the added broker's figures equal what it shows when it is in the Top N (compare with a larger Top N), its cost line shows while Cost lines is on, it survives a reload, a layout save and a ticker change, its x removes it, a sixth is refused, a broker already in the Top N is not listed twice. A plain click in Top brokers and Broker summary: highlight when the chart already draws the broker (both lines when split), add when not, nothing on the chart when it has no Broker Inventory. Sorting the boxes leaves the button out. The Screener and the Backtest answer as before (calc/flow.ts unchanged).",
+   "fix_note": "terminal/src/ui/brokerAdd.ts, app/indicators.ts (addBrokerOf, Ind.brokerPicked), app/flowIndicators.ts (addBroker, extraOf, withExtraRows), data/invPick.ts (holdsBroker, tickBroker)",
+   "author_test": "By its author only: tests/app/add_broker.test.ts (14), the Terminal's unit suite (2,280 passed), look_check11 \"Add broker in the legend row\" and \"Add broker in the boxes\" at 1440 and 1152 px, the flows run on the page with made-up rows (add, remove, undo, reload, the phone), side by side with the mockup. Not seen on a deployed site.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "ef860d8cc"
+   ],
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal: daftar indikator dan Add broker (UD649, UD651)",
+   "evidence": "CHART_INTERACTIONS.md C22; EXEC.md register UD651"
+  },
+  {
+   "key": "errors/M1150",
+   "finding_id": "M1150",
+   "title": "look_check11 read Inside Bar labels lying under \"IB BREAK\" labels it did not know",
+   "errors": [
+    "M1150"
+   ],
+   "finding": "ERRORS M1150 symptom: look_check11.mjs \"codes in boxes on the chart\" fails at 1440 and 1280 px on an unchanged build with BBRI's rows of 2026-12-25: several \"IB\" labels marked dirty (ink 5 px above, 7 to 12 px below) and the last one read without any ink. The labels lie under Inside Bar's own \"IB BREAK\" labels, which the step's canvas hook did not keep (a space and an arrow in their text).",
    "fix_note": "verification/terminal_api/terminal_look/look_check11.mjs: the hook keeps every text written inside the box the canvas drew last, with the box's fill; apart counts every box; inkIn says covered for a box that does not show its own fill",
    "author_test": "By its author only: the two lines pass on the old page build and on the new one with the rows of 2026-12-25 (5 clear labels read at 1440 px, 3 at 1280 px, all 5 and 5 px); the full look_check11 PASS.",
    "recheck_action": "Run look_check11.mjs on a build of the Terminal with fresh exported rows: both \"codes in boxes\" lines pass. Then break the page on purpose (move the label's text 3 px down in paintLabels, or draw no text): the line must fail, so the step still measures. Check with another day's rows, or another stock, that at least one clear label is found, and what the line says when none is.",
@@ -50055,16 +50126,16 @@
    "fix_commits": [
     "2df8fb494"
    ],
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1143"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1150"
   },
   {
-   "key": "errors/M1144",
-   "finding_id": "M1144",
+   "key": "errors/M1151",
+   "finding_id": "M1151",
    "title": "Foreign x Domestic window: a click on a map point selected the newer of two points closer than 6 px",
    "errors": [
-    "M1144"
+    "M1151"
    ],
-   "finding": "ERRORS M1144 symptom: in the Terminal's Foreign x Domestic window (BBRI, 20 sessions, rolling 5D, Top 3, rows of 2026-12-25) a click on the middle of the point of 30 Nov selects the row of 10 Dec, a point drawn 4.9 px away; the hover at the same pixel shows 30 Nov's values on the axis chips.",
+   "finding": "ERRORS M1151 symptom: in the Terminal's Foreign x Domestic window (BBRI, 20 sessions, rolling 5D, Top 3, rows of 2026-12-25) a click on the middle of the point of 30 Nov selects the row of 10 Dec, a point drawn 4.9 px away; the hover at the same pixel shows 30 Nov's values on the axis chips.",
    "fix_note": "apps/edge-bff/terminal/src/app/fdMap.ts fdNearest (one rule for the hover and the click; the per-point transparent circles removed), app/popout.ts the map's click",
    "author_test": "By its author only: tests/data/fd_split.test.ts 4 new (red with the old rule or the circles put back), the Terminal's vitest; look_check11 \"UD188 map window\" fails on the old build (hover 30 Nov, row 10 Dec) and passes on the new one (30 Nov and 10 Dec each select their own row); the full look_check11 PASS.",
    "recheck_action": "On a build with the fix, open the Foreign x Domestic window on a stock and period whose map has two points closer than 6 px: click each one's middle, and points between them; the row selected is the one whose values the hover's chips show at that pixel. Click the newest (larger) point, a point at the plot's edge, and after a zoom, a pan and a resize; tap on a phone-sized screen. Collateral: a row clicked still marks its point, a second click unselects, a drag does not select, the right panel's small map still shows its hover; run tests/data/fd_split.test.ts and look_check11.mjs.",
@@ -50080,7 +50151,7 @@
    "fix_commits": [
     "2df8fb494"
    ],
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1144"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1151"
   }
  ]
 }

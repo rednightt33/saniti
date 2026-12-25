@@ -64,7 +64,9 @@ probe's output, the command and its result, file:line). A fail found here and fi
   `shared/fmt.ts`, `table-sort.ts`, `expand-window.ts`, `legend.ts`, `touch-words.ts`); its computed height, radius, font
   and states equal its neighbours'; one thing has one name across the page (a horizon, a sector, "Both").
 - [ ] **[KS-08]** Nothing drawn over anything: labels against dots, tiles and chips; a control against a plot's names (a
-  band above the plot); tooltips above their window; the layer of a shape that must hide something.
+  band above the plot); tooltips above their window; the layer of a shape that must hide something. A list drawn over
+  a plot (a legend, a list of compared items) is as tall as its text, backs only its
+  text and shows figures and switches only for what is shown (M1143).
 - [ ] **[KS-09]** A zoom, a hover and a pick move no part of the card or the chart by more than 0.5 px; an open mark does
   not change a button's size.
 
@@ -119,7 +121,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 - [ ] **[KS-23]** The rule or figure has one home; a search for a second implementation finds none; both paths given the
   same input agree. On a chart: the hover and the click at one pixel name the same item, also where two marks
-  stand closer than a pointer target (M1144).
+  stand closer than a pointer target (M1151).
 - [ ] **[KS-24]** Every sibling path of the change is listed and tested (bundles and Web Workers, workers, routes, draw
   kinds, every place of a definition): done means every part (AGENTS.md "Findings and fixes", rule 1).
 
@@ -144,7 +146,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
 
 - [ ] **[KS-29]** Each new test fails on the code before its fix (remove the fix, watch it go red) and a workflow runs it.
   A browser check that picks "the n-th item" or "the items clear of others" reads every item the page drew and says what
-  its sample needs, so the day's data does not decide the result (M1143, M1144).
+  its sample needs, so the day's data does not decide the result (M1150, M1151).
 - [ ] **[KS-30]** The records and documents say what the code does now: ERRORS statuses, pointers, the formulas documents
   (`--check`), counts.
 - [ ] **[KS-31]** Parts counted, not ids; every open part in the register with its trigger; nothing built that the user did

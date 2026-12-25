@@ -101,7 +101,7 @@ describe('Foreign × Domestic window', () => {
     const h = trailSvg(T, 15, 1);
     expect(h).toContain('class="fdw-pt hl"'); expect(h).toContain('>03 Nov<');
   });
-  /* ERRORS M1144: one rule for what the pointer is on. Made-up points on a map of 10 px per percent: an older session and a
+  /* ERRORS M1151: one rule for what the pointer is on. Made-up points on a map of 10 px per percent: an older session and a
      newer one 4.9 px apart (as the two of 2026-12-25), a third far from both, a session without buy value */
   const G = { X:(v: number) => 100 + v * 10, Y:(v: number) => 100 - v * 10 };
   const PTS = [{ x:0, y:0 }, { x:5, y:5 }, { x:-0.23, y:0.43 }, { x:0, y:0, empty:true }];

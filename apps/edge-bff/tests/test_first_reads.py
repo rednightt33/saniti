@@ -105,6 +105,13 @@ def test_the_frame_document_hints_the_first_reads_to_a_session_that_holds_them(g
     page = gw.get('/screener-app/').text
     assert all(page.count(t) == 1 for t in tags), page[:900]
     assert page.index('<meta charset') < page.index(tags[0]) < page.index('<title>')
+    # UD647 (shared/opening-ask.ts AHEAD): the shell sent what this page asked last time with the click that opens it, and
+    # says so in the frame's address: the document names no read, so none is asked twice. Any other address keeps the hints
+    sent = gw.get('/screener-app/?ahead=1')
+    assert sent.status_code == 200 and 'rel="preload" as="fetch"' not in sent.text and '<title>' in sent.text
+    assert sent.text == page.replace(''.join(tags), '') or not any(t in sent.text for t in tags)
+    for other in ('/screener-app/?ahead=0', '/screener-app/?ahead=', '/screener-app/?x=1'):
+        assert all(t in gw.get(other).text for t in tags), other
 
 
 def test_in_chromium_each_first_read_is_asked_once_by_the_hint(settings, store, sector_api, monkeypatch, tmp_path):   # noqa: F811
@@ -139,3 +146,50 @@ def test_in_chromium_each_first_read_is_asked_once_by_the_hint(settings, store, 
                 browser.close()
     finally:
         stop()
+
+
+# UD647 (shared/opening-ask.ts): every read a page makes while it opens passes one door, so the shell can send it with the
+# click at the next opening. The pages are read from the image (the Dockerfile's COPY lines), so a new page is held to it.
+# A page or a shared module that reads another way says why here.
+OWN_WAY = {
+    'terminal': 'its opening travels per workspace tab, with its declared /bundle (UD601: noteReads, readAhead)',
+    'admin': 'its frame is opened with a one-time ticket in its address, never through the tabs or PageFrame',
+}
+SHARED_FETCH = {
+    'opening-ask.ts': 'the door itself, and the shell\'s sender',
+    'live-quote.ts': 'a polled live figure (the address lists the tickers shown), not what the page draws first',
+    'reference-file.ts': 'a signed address of the bucket, another origin: never sent by the shell',
+    'workspace-tabs.ts': 'the shell\'s own read of the instrument list',
+}
+DIRECT_FETCH = re.compile(r'(?<![.\w])fetch\(')
+CODE_LINE = re.compile(r'^\s*(//|/\*|\*)')
+
+
+def direct_fetches(path):
+    return [f'{path.name}:{n}' for n, line in enumerate(path.read_text().splitlines(), 1)
+            if DIRECT_FETCH.search(line) and not CODE_LINE.match(line) and '=> fetch(...' not in line]
+
+
+def test_every_page_reads_through_the_door_the_shell_can_send_ahead():
+    pages = sorted(set(re.findall(r'^COPY --from=(\w+) /build/\S+ \./static/\S+-app\s*$', (ROOT / 'Dockerfile').read_text(), re.M)))
+    assert len(pages) >= 12 and {'sector', 'screener', 'alerts', 'terminal'} <= set(pages), pages
+    assert set(OWN_WAY) <= set(pages)
+    for page in pages:
+        if page in OWN_WAY:
+            continue
+        sources = [p for p in (ROOT / page / 'src').rglob('*.ts')]
+        text = {p: p.read_text() for p in sources}
+        # no read by a bare fetch: pageRead in its place (a test's own fetch handed to the session client is that client's)
+        assert not [hit for p in sources for hit in direct_fetches(p)], page
+        # a page with a session client gives it the door too
+        clients = [p for p, t in text.items() if re.search(r"import \{[^}]*\b(edge|sessionClient)\b[^}]*\} from '[./]+/shared/edge-session", t)
+                   and re.search(r'\bedge\.send\(|sessionClient\(', t)]
+        for p in clients:
+            assert re.search(r'\bedge\.ahead = pageAhead\(\)', text[p]), f'{page}/{p.name}: its session client has no `ahead`'
+        assert any('pageRead(' in t or 'pageAhead()' in t for t in text.values()), page
+    shared = {p.name: direct_fetches(p) for p in (ROOT / 'shared').glob('*.ts')}
+    assert {name for name, hits in shared.items() if hits} == set(SHARED_FETCH), shared
+    # the shell opens every page's frame through the one place that sends ahead: the tabs (syncFrames), or PageFrame
+    app_js = (ROOT / 'static/edge-app.js').read_text()
+    bare = re.findall(r'element\("iframe", \{ className: "terminal-frame", src: ([^,]+),', app_js)
+    assert sorted(b.split('?')[0].strip('`"') for b in bare) == ['/admin-app/${ticket ', '/terminal-app/', 'kept.length '], bare
