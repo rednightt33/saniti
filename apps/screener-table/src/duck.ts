@@ -5,7 +5,7 @@ import path from 'node:path';
 import { DuckDBDataChunk, DuckDBInstance, FLOAT, INTEGER, SMALLINT, type DuckDBConnection, type DuckDBType } from '@duckdb/node-api';
 import { readCatalog, readSeries } from './build.ts';
 import { KEEP } from './calc.ts';
-import { seriesKey } from './keys.ts';
+import { NOBODY, seriesKey } from './keys.ts';
 import { Table } from './table.ts';
 
 export const duckName = (id: string): string => `screener-${id}.duckdb`;
@@ -15,6 +15,7 @@ const GUIDE = [
   ['numbers', `d0 is the newest day, d1 the day before it, to d${KEEP - 1}. NULL: no figure (too little history or no data). Change over 5 days: d0 - d5.`],
   ['lines', 'gap: how far the first side is above (positive) or below (negative) the second, today; side: 1 above, 2 below, 3 both (a band read on the day before for "above"), 0 neither. crossed_above and crossed_below: trading days ago of the last crossing within 20 days (0 = today), NULL: none.'],
   ['signals', 'on_ago: trading days ago the state was last true (0 = true today); event_ago: trading days ago the event last happened; within 20 days, NULL: not seen.'],
+  ['one broker', "A series of one broker has a row only for the stocks it traded in the window. For the others take the same series with broker 'nobody': its figure there, often 0."],
   ['example', "SELECT s.ticker, n.d0 FROM numbers n JOIN series x USING (series_id) JOIN stocks s USING (stock_id) WHERE x.key = 'I13.n1:2' AND n.d0 < 30 ORDER BY n.d0;"],
 ] as const;
 export async function writeDuck(dir: string, id: string): Promise<Record<string, unknown> | null> {
@@ -38,7 +39,7 @@ export async function writeDuck(dir: string, id: string): Promise<Record<string,
     for (const i of indicators) for (const f of i.f) for (const p of i.p.reduce((xs: Record<string, number>[], q) => xs.flatMap(x => q.o.map((_, n) => ({ ...x, [q.k]: n }))), [{}])) for (const two of f.two ? i.p[0].o.map((_, n) => n) : [undefined]) for (const pick of f.pick ? f.pick.map(x => x.v) : [undefined]) {
       const u = i.p.map(q => q.o[p[q.k]].u).find(Boolean) ?? f.u ?? null; name.set(seriesKey(i, { f: f.k, p, two, pick }), { kind: f.kind, i: i.id, n: i.n, g: i.g, l: f.l, a: f.a ?? null, b: f.two ? `${i.n}, ${i.p[0].l.toLowerCase()} ${i.p[0].o[two!].t}` : f.b ?? null, u: f.kind === 'number' && u ? u.replace(/^Rp [BTM]$/, 'Rp') : null, s: [...i.p.map(q => `${q.l}: ${q.o[p[q.k]].t}`), ...(pick ? [`${f.l}: ${f.pick!.find(x => x.v === pick)!.t}`] : [])].join('; '), d: i.desc }) }
     const alias = new Map<string, string[]>(); for (const [k, v] of Object.entries(same)) alias.set(v, [...(alias.get(v) ?? []), k]); let id0 = 0;
-    for (const key of T.keys()) { const [k, br] = key.split('@'); number.set(key, ++id0); for (const q of [k, ...(alias.get(k) ?? [])]) { const x = name.get(q); if (x) list.push({ id: id0, key: br ? `${q}@${br}` : q, ...x, br: br ?? null }) } }
+    for (const key of T.keys()) { const [k, code] = key.split('@'), br = code === NOBODY ? 'nobody' : code; number.set(key, ++id0); for (const q of [k, ...(alias.get(k) ?? [])]) { const x = name.get(q); if (x) list.push({ id: id0, key: br ? `${q}@${br}` : q, ...x, br: br ?? null }) } }
     await json('series', list, "id, key, kind, i, n, g, l, a, b, u, s, br, d");
     let rows = 0; for (const [table, w] of [['numbers', KEEP], ['lines', 4], ['signals', 2]] as const) rows += await fill(c, table, w, T, number);
     await c.run('CHECKPOINT'); const n = Number((await (await c.runAndReadAll('SELECT (SELECT count(*) FROM numbers) + (SELECT count(*) FROM lines) + (SELECT count(*) FROM signals)')).getRowsJson())[0][0]); if (n !== rows) throw new Error(`the DuckDB file holds ${n} rows of ${rows}`);

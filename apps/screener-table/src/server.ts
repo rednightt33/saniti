@@ -31,7 +31,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
   async function look(): Promise<void> {
     if (job || closed) return; let at: string; try { at = (await api.state()).finished_at } catch (e) { log('warn', 'state_unavailable', errorFields(e)); return }
     if (job || closed || (at === seen && !failures) || (at === seen && Date.now() < retryAt)) return; calculating = true;
-    const p = job = fork(new URL('./job.ts', import.meta.url), failures >= 2 && at === seen ? ['--lenient'] : [], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'], execArgv: o.execArgv ?? [...process.execArgv.filter(a => !a.startsWith('--max-old-space-size')), '--max-old-space-size=3072'] }), timer = setTimeout(() => { log('error', 'JOB_TOO_LONG', { minutes: cfg.jobMinutes }); p.kill('SIGKILL') }, cfg.jobMinutes * 60_000);
+    const p = job = fork(new URL('./job.ts', import.meta.url), failures >= 2 && at === seen ? ['--lenient'] : [], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'], execArgv: o.execArgv ?? [...process.execArgv.filter(a => !a.startsWith('--max-')), '--max-old-space-size=3072'] }), timer = setTimeout(() => { log('error', 'JOB_TOO_LONG', { minutes: cfg.jobMinutes }); p.kill('SIGKILL') }, cfg.jobMinutes * 60_000);
     let done = false; await new Promise<void>(end => {
       p.on('message', (m: any) => { if (m.type === 'table' || m.type === 'same') { done = true; seen = at; failures = 0; calculating = false; last = null; open() } else if (m.type === 'failed') last = m.message });
       p.on('error', e => log('error', 'JOB_FAILED_TO_START', errorFields(e))); p.on('close', code => { clearTimeout(timer); job = null; calculating = false; if (!done && !closed) { failures = at === seen ? failures + 1 : 1; seen = at; const wait = (o.waitMs ?? 60_000) * 2 ** Math.min(failures - 1, 4); retryAt = Date.now() + wait; log('error', 'ROUND_FAILED', { code, failures, keeping: S?.table.file.id ?? null, retry_in_s: wait / 1000 }) } end() });
@@ -81,5 +81,6 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cfg = loadConfig(); log('info', 'start', describeConfig(cfg)); fs.mkdirSync(path.join(cfg.dir, 'tables'), { recursive: true });
-  const s = createService(cfg); s.server.listen(cfg.port, '::', () => log('info', 'listening', { port: cfg.port, ready: !!s.screener() })); for (const sig of ['SIGTERM', 'SIGINT'] as const) process.on(sig, () => void s.close().then(() => process.exit(0)));
+  const s = createService(cfg); s.server.listen(cfg.port, () =>   /* no address: Node takes :: where there is IPv6 (Railway's private network), else 0.0.0.0 */
+    log('info', 'listening', { port: cfg.port, ready: !!s.screener() })); for (const sig of ['SIGTERM', 'SIGINT'] as const) process.on(sig, () => void s.close().then(() => process.exit(0)));
 }

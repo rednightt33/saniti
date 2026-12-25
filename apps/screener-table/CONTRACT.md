@@ -40,8 +40,11 @@ Rules:
    day with broker data, as the current Screener does.
 2. A signal counts while its state is on, or on the day it happened, whichever is nearer.
 3. Figures are kept in single precision (seven digits); a typed number is compared in it too. A figure equal to the limit in
-   its first six digits may fall on the other side than in the Terminal's own arithmetic.
-4. A table is replaced whole. A question is answered from one table, never from two.
-5. A refusal is 400 `{error: "invalid_screen", field, message}`: `field` is the place (`conds[2].v`), `message` says what is
+   its first six digits may fall on the other side than in the Terminal's own arithmetic. A change (`sh`) is as exact as the
+   two figures it is the difference of.
+4. "One broker" in a stock that broker did not trade in the window: the figure the formula gives then, often 0, as in the
+   Terminal and the current Screener; not "no figure".
+5. A table is replaced whole. A question is answered from one table, never from two.
+6. A refusal is 400 `{error: "invalid_screen", field, message}`: `field` is the place (`conds[2].v`), `message` says what is
    wrong and what to send. Others: 401 `key_rejected`, 404 `not_found`, 413 `too_large`, 429 `too_many` and 503 `not_ready`
    (both with `retry-after`).

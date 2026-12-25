@@ -23,6 +23,8 @@ export function oldScreener(desc: SnapshotDesc, frames: readonly FrameDesc[], li
     const out = new Map<string, { v: number | null; ago: number | null }>(); for (const t of tests) for (const r of run(t).rows) if (r.status === 'match' || r.cells?.[0]?.status === 'pass') { const x = r.cells[0], was = out.get(r.ticker); out.set(r.ticker, { v: x.value ?? null, ago: was?.ago != null && x.bars_ago != null ? Math.min(was.ago, x.bars_ago) : x.bars_ago ?? was?.ago ?? null }) } return out;
   };
 }
+/** how far a figure of the table may stand from the exact one: six digits of it, and for a change six digits of the two figures it is the difference of */
+export const slackOf = (column: (c: Cond) => { v: Float64Array }, c: Cond, v: Float64Array): ((k: number) => number) => { const now = c.sh ? column({ ...c, sh: 0, op: 'gt', v: 0 }).v : null; return k => now ? 5e-7 * Math.max(Math.abs(now[k]), Math.abs(now[k] - v[k])) : 2e-6 * Math.max(1, Math.abs(v[k])) };
 /** a condition of the page drawn at random from the catalog; numbers come from the table itself, so that they divide the stocks */
 export function anyCondition(rnd: () => number, catalog: Catalog, brokers: readonly string[], figure: (c: Cond) => number[], only?: (id: string) => boolean): Cond {
   const pick = <T>(xs: readonly T[]) => xs[Math.floor(rnd() * xs.length)], i = pick(catalog.indicators.filter(x => !only || only(x.id))), f = pick(i.f), p = Object.fromEntries(i.p.map(q => [q.k, Math.floor(rnd() * q.o.length)])), op = pick(f.kind === 'number' ? ['gt', 'lt', 'bt', 'no', ...(f.x ? ['xu', 'xd'] : [])] : f.kind === 'line' ? ['ab', 'be', 'xu', 'xd'] : ['in']);

@@ -14,7 +14,7 @@ import { loadConfig } from '../src/config.ts';
 import { Publication, type Docs } from '../src/publication.ts';
 import { Screener } from '../src/screen.ts';
 import { Table } from '../src/table.ts';
-import { anyCondition, oldScreener, random } from './old.ts';
+import { anyCondition, oldScreener, random, slackOf } from './old.ts';
 import { BROKERS, market } from './market.ts';
 import { envFor, startTerminal } from './terminal.ts';
 
@@ -37,7 +37,7 @@ test('one broker with the others summed, and the shared cuts, give what the form
   const { bound } = bindAll(list.series, contextOf(desc)), plain = bound.filter(b => b.def.group === 'flow' && !b.def.broker), one = bound.filter(b => b.def.broker), w = desc.data.broker_window!; let same = 0;
   const equal = (a: Float32Array, b: Float32Array, what: string) => { assert.equal(a.length, b.length); for (let k = 0; k < a.length; k++) { const x = a[k], y = b[k]; assert.ok(Object.is(x, y) || Math.abs(x - y) <= 1e-6 * Math.max(1, Math.abs(x), Math.abs(y)), `${what} at ${k}: ${x} and ${y}`); same++ } };
   for (const j of [1, 4]) { const b = materialize(desc, j), R = brokerRowsOf(desc.broker, j, w.first, w.last) as any, s: StockInput = { bars: b, rows: () => R, flow: { first: w.first, last: w.last, classification: desc.brokerClasses ?? {} } as any }, days = new Set<string>(); for (let i = 0; i < R.rows; i++) days.add(R.dates[R.D[i]]); const at = barOf(b.dates, desc.data.evaluation_date, days);
-    equal(stockBlock(plain, s, at), stockBlock(plain, s, at, false), desc.tickers[j]); for (const br of ['AK', 'YP']) equal(brokerBlock(one, s, R, br, at), brokerBlock(one, s, R, br, at, true), `${desc.tickers[j]} ${br}`) }
+    equal(stockBlock(plain, s, at), stockBlock(plain, s, at, false), desc.tickers[j]); for (const br of ['', 'AK', 'YP']) equal(brokerBlock(one, s, R, br, at), brokerBlock(one, s, R, br, at, true), `${desc.tickers[j]} ${br}`) }
   assert.ok(same > 50_000);
 });
 test('600 conditions drawn from the whole catalog pass the same stocks as the current Screener', () => {
@@ -46,8 +46,8 @@ test('600 conditions drawn from the whole catalog pass the same stocks as the cu
     // the current Screener refuses a window its operator makes longer than the data it holds; the table has the figure of each day that has one
     try { want = old(c) } catch (e) { if ((e as any).code !== 'LIMIT_EXCEEDED') throw e; deep++; continue }
     // a figure on the limit itself, equal to six digits: which side it falls is the last digit of the arithmetic
-    const edge = (t: string) => { const x = col.v[S.table.at.get(t)!]; return c.v !== null && [c.v, c.v2 ?? c.v].some(a => Math.abs(x - a) <= 2e-6 * Math.max(1, Math.abs(a), Math.abs(x))) }, other = M.stocks.filter(t => got.includes(t) !== want.has(t) && !edge(t));
-    if (other.length) wrong.push(`${JSON.stringify(c)}: ${got} against ${[...want.keys()]}`); else for (const t of got) if (want.get(t) && want.get(t)!.ago !== null && col.ago[S.table.at.get(t)!] !== want.get(t)!.ago) wrong.push(`${JSON.stringify(c)} ${t}: ${col.ago[S.table.at.get(t)!]} days ago against ${want.get(t)!.ago}`); else { const w = want.get(t)?.v, x = col.v[S.table.at.get(t)!]; if (w !== undefined && w !== null && figures(c) && Math.abs(x - w / unitOf(c)) > 2e-6 * Math.max(1, Math.abs(x))) wrong.push(`${JSON.stringify(c)} ${t}: ${x} against ${w}`) } }
+    const slack = slackOf(x => S.column(x), c, col.v), edge = (t: string) => { const q = S.table.at.get(t)!; return c.v !== null && [c.v, c.v2 ?? c.v].some(a => Math.abs(col.v[q] - a) <= slack(q)) }, other = M.stocks.filter(t => got.includes(t) !== want.has(t) && !edge(t));
+    if (other.length) wrong.push(`${JSON.stringify(c)}: ${got} against ${[...want.keys()]}`); else for (const t of got) if (want.get(t) && want.get(t)!.ago !== null && col.ago[S.table.at.get(t)!] !== want.get(t)!.ago) wrong.push(`${JSON.stringify(c)} ${t}: ${col.ago[S.table.at.get(t)!]} days ago against ${want.get(t)!.ago}`); else { const w = want.get(t)?.v, q = S.table.at.get(t)!, x = col.v[q]; if (w !== undefined && w !== null && figures(c) && Math.abs(x - w / unitOf(c)) > slack(q)) wrong.push(`${JSON.stringify(c)} ${t}: ${x} against ${w}`) } }
   assert.deepEqual(wrong, []); assert.ok(hits > 500 && deep < 30, `${hits} hits, ${deep} refused by the current Screener`);
 });
 test('the Radar, the lists and the notes come from their files', () => {

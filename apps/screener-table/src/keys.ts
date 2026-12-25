@@ -9,4 +9,6 @@ export interface Ind { id: string; n: string; h: string; g: string; sub: string;
 export const BROKER = 'YP';
 export const seriesKey = (i: Pick<Ind, 'id' | 'p'>, c: { f: string; p: Record<string, number>; two?: number; pick?: string }): string =>
   `${i.id}.${c.f}${i.p.map(q => ':' + c.p[q.k]).join('')}${c.two === undefined ? '' : '~' + c.two}${c.pick ? '=' + c.pick : ''}`;
+/** the broker of the figures a broker has in a stock it did not trade in the window: often 0, not "no figure" */
+export const NOBODY = '';
 export const brokerKey = (key: string, broker: string): string => `${key}@${broker}`;

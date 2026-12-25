@@ -3,7 +3,7 @@
    stocks/<group>/<TICKER>.<signature>.bin   what one stock contributes (calc.ts), named by what it was computed from: a
        file with today's signature is used again, so a new price leaves the broker figures alone, a corrected stock is
        computed alone, and a job that was stopped goes on where it was. Uint32 count of brokers, their codes (4 bytes
-       each), the plain series, then each broker's series.
+       each; the first is NOBODY, a broker that did not trade the stock), the plain series, then each broker's series.
    tables/<id>/table.bin                     the same figures by series, what the server reads: a series is one block, the
        stocks that have it (Uint16, padded to 4 bytes), then its values day by day (Float32: today of every stock,
        then the day before): a comparison with today's value reads the first day only
@@ -14,7 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { brokerKey } from './keys.ts';
+import { NOBODY, brokerKey } from './keys.ts';
 
 /** the layout of a stock's file: raise it when writeStock changes, so the files of before are not read as today's */
 export const FORMAT = 1;
@@ -43,9 +43,9 @@ const CHUNK = 16;   // series put together at a time: the memory of the turning 
 export class TableWriter {
   private fd: number; private at = 0; readonly index: Record<string, Block> = {}; figures = 0;
   constructor(file: string) { this.fd = fs.openSync(file, 'w') }
-  /** a block: the stocks (ascending) and their values, `width` days each; a stock without any value is left out */
-  put(key: string, width: number, tickers: ArrayLike<number>, values: Float32Array): void {
-    const keep: number[] = []; for (let i = 0; i < tickers.length; i++) for (let d = 0; d < width; d++) if (!Number.isNaN(values[i * width + d])) { keep.push(i); break }
+  /** a block: the stocks (ascending) and their values, `width` days each; a stock without any value is left out, unless `also` says so */
+  put(key: string, width: number, tickers: ArrayLike<number>, values: Float32Array, also: (i: number) => boolean = () => false): void {
+    const keep: number[] = []; for (let i = 0; i < tickers.length; i++) if (some(values, i * width, width) || also(i)) keep.push(i);
     const m = keep.length; if (!m) return; const head = (m + m % 2) * 2, buf = Buffer.alloc(head + m * width * 4), u = new Uint16Array(buf.buffer, buf.byteOffset, m), v = new Float32Array(buf.buffer, buf.byteOffset + head, m * width);
     keep.forEach((i, k) => { u[k] = tickers[i]; for (let d = 0; d < width; d++) v[d * m + k] = values[i * width + d] });
     fs.writeSync(this.fd, buf); if (this.index[key]) throw new Error(`series ${key} twice`); this.index[key] = [this.at, m, width]; this.at += buf.length; this.figures += m * width;
@@ -55,13 +55,17 @@ export class TableWriter {
     const floats = (xs: readonly { width: number }[]) => xs.reduce((a, b) => a + b.width, 0), P = floats(plain), B = floats(broker), tick = Uint16Array.from(files, f => f.ticker);
     for (let a = 0, o = 0; a < plain.length; a += CHUNK) { const part = plain.slice(a, a + CHUNK), w = floats(part), all = new Float32Array(files.length * w); files.forEach((f, i) => read(f.fd, new Uint8Array(all.buffer, i * w * 4, w * 4), f.start + 4 * o)); let q = 0; for (const s of part) { const v = new Float32Array(files.length * s.width); for (let i = 0; i < files.length; i++) v.set(all.subarray(i * w + q, i * w + q + s.width), i * s.width); this.put(s.key, s.width, tick, v); q += s.width } o += w }
     if (!broker.length) return;
-    const codes = [...new Set(files.flatMap(f => f.brokers))].sort(), at = new Map<string, [number, number][]>(codes.map(c => [c, []])); files.forEach((f, i) => f.brokers.forEach((c, k) => at.get(c)!.push([i, k])));
+    const codes = [...new Set(files.flatMap(f => f.brokers))].sort(), /* NOBODY sorts first */ at = new Map<string, [number, number][]>(codes.map(c => [c, []])); files.forEach((f, i) => f.brokers.forEach((c, k) => at.get(c)!.push([i, k])));
     for (let a = 0, o = 0; a < broker.length; a += CHUNK) { const part = broker.slice(a, a + CHUNK), w = floats(part);
-      for (const c of codes) { const who = at.get(c)!, all = new Float32Array(who.length * w), t = Uint16Array.from(who, ([i]) => files[i].ticker); who.forEach(([i, k], n) => read(files[i].fd, new Uint8Array(all.buffer, n * w * 4, w * 4), files[i].start + 4 * (P + k * B + o))); let q = 0; for (const s of part) { const v = new Float32Array(who.length * s.width); for (let n = 0; n < who.length; n++) v.set(all.subarray(n * w + q, n * w + q + s.width), n * s.width); this.put(brokerKey(s.key, c), s.width, t, v); q += s.width } }
+      const nobody: Uint8Array[] = part.map(() => new Uint8Array(files.length));
+      for (const c of codes) { const who = at.get(c)!, all = new Float32Array(who.length * w), t = Uint16Array.from(who, ([i]) => files[i].ticker); who.forEach(([i, k], n) => read(files[i].fd, new Uint8Array(all.buffer, n * w * 4, w * 4), files[i].start + 4 * (P + k * B + o))); let q = 0; part.forEach((s, x) => { const v = new Float32Array(who.length * s.width); for (let n = 0; n < who.length; n++) v.set(all.subarray(n * w + q, n * w + q + s.width), n * s.width);
+          // a stock the broker traded but has no figure in is kept where NOBODY has one: else the reader would take that one for it
+          if (c === NOBODY) for (let n = 0; n < who.length; n++) nobody[x][who[n][0]] = +some(v, n * s.width, s.width); this.put(brokerKey(s.key, c), s.width, t, v, n => c !== NOBODY && !!nobody[x][who[n][0]]); q += s.width }) }
       o += w }
   }
   close(): number { fs.fsyncSync(this.fd); fs.closeSync(this.fd); return this.at }
 }
+const some = (v: Float32Array, at: number, n: number): boolean => { for (let d = 0; d < n; d++) if (!Number.isNaN(v[at + d])) return true; return false };
 function read(fd: number, into: Uint8Array, at: number): void { let n = 0; while (n < into.length) { const k = fs.readSync(fd, into, n, into.length - n, at + n); if (!k) throw new Error('a stock file ended early'); n += k } }
 
 /** What the system still holds in memory of these files given back: Railway counts it as the service's memory. One shell

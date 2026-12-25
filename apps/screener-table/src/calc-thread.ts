@@ -13,6 +13,7 @@ import { DAILY } from '../../edge-bff/backtest/src/core/timekey.ts';
 import type { BrokerRowsLike } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { contextOf } from './build.ts';
 import { bindAll, brokerBlock, brokersOf, barOf, stockBlock, type SeriesDef, type StockInput } from './calc.ts';
+import { NOBODY } from './keys.ts';
 import { stockPath, writeStock, type GroupName } from './table.ts';
 
 export interface ThreadInput { desc: SnapshotDesc; stocks: number[]; next: Int32Array; dir: string; series: SeriesDef[]; base: string; frames: FrameDesc[] }
@@ -38,7 +39,7 @@ for (;;) {
   }
   if (w?.first) {
     const h = hash().update('flow').update(`${w.first} ${w.last} ${w.sessions}`).update(classes); bars(h, j, w.last); h.update(rowsNow.brokers.join()).update(rowsNow.dates.join()); for (const c of ['D', 'B', 'I', 'M', 'BV', 'SV', 'BL', 'SL', 'BF', 'SF'] as const) put(h, rowsNow[c] as any);
-    make('flow', sig(h), () => { const days = new Set<string>(); for (let i = 0; i < rowsNow.rows; i++) days.add(rowsNow.dates[rowsNow.D[i]]); const at = barOf(b.dates, E, days), who = brokersOf(rowsNow); return [stockBlock(F, input, at), who, who.map(c => brokerBlock(B, input, rowsNow, c, at))] });
+    make('flow', sig(h), () => { const days = new Set<string>(); for (let i = 0; i < rowsNow.rows; i++) days.add(rowsNow.dates[rowsNow.D[i]]); const at = barOf(b.dates, E, days), who = [NOBODY, ...brokersOf(rowsNow)]; return [stockBlock(F, input, at), who, who.map(c => brokerBlock(B, input, rowsNow, c, at))] });
   }
   if (trade) { const d = tradeDaysOf(trade, j), h = hash().update('trade').update(trade.dates.join()); bars(h, j, trade.dates[trade.dates.length - 1]); if (d) for (const c of ['bv', 'sv', 'bl', 'sl', 'bf', 'sf'] as const) put(h, Float64Array.from(d[c])); if (d) h.update(d.dates.join()); make('trade', sig(h), () => [stockBlock(X, input, barOf(b.dates, E, d?.dates ?? [])), [], []]) }
   parentPort!.postMessage({ type: 'stock', done, ms: performance.now() - t0 });

@@ -30,4 +30,5 @@ COPY apps/edge-bff/shared/broker-entries.ts ./apps/edge-bff/shared/broker-entrie
 WORKDIR /app/apps/screener-table
 # root, unlike the other workers: the table is on a Railway volume, which is mounted as root's
 EXPOSE 8080
-CMD ["node", "--experimental-strip-types", "--no-warnings=ExperimentalWarning", "--import", "../backtest-worker/loader/register.mjs", "src/server.ts"]
+# the server alone is kept small (README "Measured"); its job takes limits of its own (server.ts)
+CMD ["node", "--max-old-space-size=160", "--max-semi-space-size=4", "--experimental-strip-types", "--no-warnings=ExperimentalWarning", "--import", "../backtest-worker/loader/register.mjs", "src/server.ts"]
