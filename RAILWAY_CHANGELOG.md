@@ -1,5 +1,27 @@
 # Railway changelog
 
+## 2026-12-25 — EXEC-TRADE-FLOW-IND: terminal-api `1ab338ce` and backtest-worker `c29ce1af` uploaded from `aa4aa389b` (the app trees of `main` `4d7a725b8`)
+
+- **The user's go (2026-12-25):** "Upload keduanya", to "Boleh saya upload terminal-api dan Backtest worker sekarang?" (UD639),
+  asked with what each carries, that neither writes to the storage, the live site's own terminal-api untouched, and the
+  rollback deployments.
+- **Sync (04:28 UTC):** `origin/main` `4d7a725b8`, contained in the session branch (`aa4aa389b`: records after it; `apps/` equal
+  to `main`'s, compared). Before: terminal-api **`42922400`** SUCCESS (2026-12-24 12:17 UTC); backtest-worker
+  **`9745d705`** SLEEPING since 03:42 UTC (2026-12-19; asleep, so no run in it; `edge_bff.backtest_jobs` cannot be read
+  by the pgweb role). Nothing WAITING or BUILDING. 11:29 WIB.
+- **How:** clean `git archive aa4aa389b` trees in the scratchpad: `apps/terminal-api` (tree `625c23feb`), and for the worker the
+  paths its Dockerfile copies with the Dockerfile at its path and at the root (107 files); `railway up <dir>
+  --path-as-root -p <project> -e <dev> -s <service id> --detach` (`RAILWAY_TOKEN` unset, ERRORS M589); not waiting for CI.
+- **Result:** **terminal-api `1ab338ce`** SUCCESS 04:29:34 UTC (the dataset `trade_flow` in `/bundle`, `trade_flow_through`
+  on `/state`; the worker's first bundle call 11 s later answered, 466 ms). **backtest-worker `c29ce1af`** SUCCESS 04:29:45
+  UTC; its start line `engine_version="e26176ffabbae9bb"` `registry_version="446bde919c9ff12f"`, the values the tripwire
+  approves on this commit; `flow_enabled` true. It carries the missing import of ERRORS M1125.
+- **What the sites see:** nothing new yet: no trade flow file is published, so the five indicators still say they have no
+  trade flow data (the beta, the admin only). The live site reads its own terminal-api (`live`) and holds the five as lab.
+- **Still to deploy:** terminal-publisher from `main` and one daily run (its trade flow step publishes every stock's years
+  on a daily run by itself: no mode change is needed).
+- **Rollback:** redeploy `42922400` and `9745d705`.
+
 ## 2026-12-25 — EXEC-TRADE-FLOW-IND, the push of `main`: the beta (`edge-bff`), screener-worker, pattern-worker and telegram-monitor on `4d7a725b8`
 
 - **The user's go (2026-12-25):** "Push ke main", to "Boleh saya push branch ini ke main sebagai langkah deploy pertama Trade Flow?"
