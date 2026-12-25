@@ -2,6 +2,7 @@
    (EDGE_Leaderboard_flow-participants-nego.html CARDS, WSUB, WFOOT, WREAD, BSUB, BFOOT, BREAD) with its preview words
    ("dummy", "Recorded") gone: the page has no dummy mode, and a part without data says what it waits for (decision 7). */
 import { dDay, dLong, dShort } from './fmt.ts';
+import { ownDaysTip } from '../../shared/own-days.ts';
 
 export const WLAB: Record<string, string> = { '1': '1D', '5': '5D', '10': '10D', '20': '1M', c: 'Custom' };
 const wl = (w: string, c?: string) => (w === 'c' ? c ?? 'the Custom range' : WLAB[w] ?? `${w}D`);
@@ -132,9 +133,9 @@ export const W = {
     listsOf: (w: string) => `lists of ${w}`,
   },
   f4: {
-    title: (g: string) => `Net ${g} vs price`, short: (g: string) => `Net ${g} 5D in rupiah against the 5-day return over the same sessions`,
-    foot: 'x = net 5D (Rp, symmetric log) · y = return 5D to the broker date · dot size = 20-session average value traded',
-    read: 'Right = net buying, left = net selling, in rupiah on a log scale so large and small stocks both show. Up = the price rose over the same 5 sessions. Bottom right: bought while the price fell; top left: sold while it rose. Bigger dot = more value traded.',
+    title: (g: string) => `Net ${g} vs price`, short: (g: string) => `Net ${g} 5D in rupiah against the return of the stock's own last 5 trading days`,
+    foot: 'x = net 5D (Rp, symmetric log) · y = return over the stock\'s own last 5 trading days to the broker date · dot size = 20-session average value traded',
+    read: 'Right = net buying, left = net selling, in rupiah on a log scale so large and small stocks both show. Up = the price rose over the last 5 days the stock traded (the same 5 sessions, unless it was suspended). Bottom right: bought while the price fell; top left: sold while it rose. Bigger dot = more value traded.',
     ex: (t: string, v: string, r: string) => `${t}: net ${v} over 5 sessions while the price moved ${r}`,
     x: 'Net 5D (Rp, symmetric log) →', y: 'Return 5D →',
   },
@@ -275,7 +276,7 @@ export const W = {
     cols: { t: 'Stock', nr: 'Foreign net (Off‑board)', reg: 'Foreign net (Regular)', tot: 'Total', dir: 'Direction', abs: 'size of the off-board foreign net' }, same: 'Same', opp: 'Opposite', count: (n: number) => `${n} stock${n === 1 ? '' : 's'}`,
     regFrom: (d: string) => `Regular foreign net starts ${dLong(d)}; this range starts earlier, so Regular and Direction are empty. Start on or after ${dLong(d)} to compare the boards.`,
   },
-  table: { rank: '#', side: 'Side', t: 'Ticker · name', s: 'Sector', close: 'Close', r: (w: string) => `Return ${w}`, size: 'Value 20D avg', tag: 'Tag', pctl: 'Pctl vs own 252',
+  table: { rank: '#', side: 'Side', t: 'Ticker · name', s: 'Sector', close: 'Close', r: (w: string) => ownDaysTip(w).replace(/^\S+/, `Return ${w}`) || `Return ${w}`, size: 'Value 20D avg', tag: 'Tag', pctl: 'Pctl vs own 252',
     closeAt: (d: string) => `Close ${dShort(d)}`, closeTip: (d: string) => `The Regular close at the broker date, ${dDay(d)}; the window's figures beside it cover its own sessions` },
   /** a window that starts before the series it reads (C1207-E01, F03) */
   range: { rows: (d: string) => `This window is longer than the non-regular rows the page holds, which start ${dLong(d)}. Pick a shorter window.`,

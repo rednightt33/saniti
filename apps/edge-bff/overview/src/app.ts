@@ -2,6 +2,7 @@
    publisher's files in place of its illustration (all English, decision 8). It loads three files (overview-meta,
    overview-series, the newest overview-day) and computes nothing of its own: src/model.ts picks the rows of the user's
    universe, period and metric. The state lives in the URL hash, as in the design. */
+import { ownDays, ownDaysTip } from '../../shared/own-days.ts';
 import { OverviewError, cached } from './api.ts';
 import { coverOnly } from '../../shared/example-view.ts';
 import { tap } from '../../shared/touch-words.ts';
@@ -214,7 +215,7 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
   function renderMapBar() {
     const u = uni(), n = inUni().filter(r => r.size != null && r.size > 0).length;
     // the foreign figures are of the broker date: named when it lags the price date (QA 2026-11-15)
-    const md = marketDate(), fbNote = (ST.cl === 'C' && ST.clr ? `${esc(M.rangeLabel(ST.clr.a, ST.clr.b))}${DOT}` : '')
+    const md = marketDate(), own = ST.mm === 'perf' ? ownDays(ST.cl) : '', fbNote = (own ? `<span title="${esc(ownDaysTip(ST.cl))}">${esc(own)}</span>${DOT}` : '') + (ST.cl === 'C' && ST.clr ? `${esc(M.rangeLabel(ST.clr.a, ST.clr.b))}${DOT}` : '')
       + (ST.mm === 'fb' && lagging() && md ? `foreign net to ${esc(M.dateLabel(md))}${DOT}` : '');
     $('#tbar').innerHTML = `<span>Metric</span>${seg('mm', [['perf', 'Performance'], ['fb', 'Foreign buy']], 'Market map metric')}<span class="sp"></span><span class="sum">${fbNote}${n} stocks${DOT}size: <b>${esc(M.sizeLabel(day.size_basis))}</b></span>`;
     $('#tper').innerHTML = `<span>Period</span>${seg('cl', [['1D', '1D'], ['5D', '5D'], ['1M', '1M'], ['C', 'Custom']], 'Market map period')}`;
@@ -559,7 +560,8 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     const m = M.movers(rows, ST.tmp), mx = Math.max(...[...m.up, ...m.down].map(r => Math.abs(r.ret[ST.tmp] as number))) || 1;
     const row = (r: M.Row) => { const v = r.ret[ST.tmp] as number; return `<div class="tmv-r" tabindex="0" role="button" data-t="${esc(r.t)}" aria-label="${esc(r.t)}, ${esc(r.name)}, ${pct(v)}, open in Terminal" title="${esc(r.t)}${DOT}${esc(r.name)}${DOT}${pct(v)}"><span class="tk">${esc(r.t)}</span><div class="tmv-t"><i class="${v >= 0 ? 'pos' : 'neg'}" style="width:${Math.max(1.5, (Math.abs(v) / mx) * 50)}%"></i></div><b class="${v >= 0 ? 'pos' : 'neg'}">${pct(v)}</b></div>` };
     $('#tmvb').innerHTML = `<div class="tmv-l"><div class="tmv-g" aria-label="Top gainers">${m.up.map(row).join('') || '<div class="tmv-none">No stock up</div>'}</div><div class="tmv-g" aria-label="Top losers">${m.down.map(row).join('') || '<div class="tmv-none">No stock down</div>'}</div></div><div class="tmv-f"><span>${m.count} stocks${DOT}${m.ups} up / ${m.downs} down</span><span>${ST.tmp === 'C' && ST.tmr ? esc(M.rangeLabel(ST.tmr.a, ST.tmr.b)) : 'All stocks'}</span></div>`;
-    $('#tmvs').textContent = 'All stocks' + DOT + 'by return';
+    // a 5D or 1M return names its days here (UD615 B): the foot's right words hide in a narrow card
+    $('#tmvs').textContent = ownDays(ST.tmp) ? 'By return' + DOT + ownDays(ST.tmp) : 'All stocks' + DOT + 'by return'; $('#tmvs').title = ownDaysTip(ST.tmp);
     $$('#tmvp button').forEach(x => { const on = x.dataset.p === ST.tmp; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)) });
   }
 

@@ -3,6 +3,7 @@
    and the publisher's watchlist-stocks file in place of the dev snapshot. Every figure is the file's (src/model.ts only
    formats and arranges); every limit is the one edge-bff publishes; every refusal shows edge-bff's message, which names
    the fix. The open list and the Table/Cards choice are this browser's convenience (localStorage). */
+import { ownDays, ownDaysTip } from '../../shared/own-days.ts';
 import { WatchlistError, cached } from './api.ts';
 import * as M from './model.ts';
 import { cls, price } from '../../shared/fmt.ts';   // design system rule 7 (EXEC-UI-CONSISTENCY decision 7)
@@ -51,6 +52,10 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
   const tk = (l: WList) => M.tickersOf(l);
   const ind = (l: WList) => M.indicatorsOf(l, CAT, LIM.indicators);
   const INFO = (k: string) => CAT.by[k];
+  /** the period of a stored return ("Return 5D" of the file's catalog, the 1M beside the price): it counts the stock's own trading days
+      (shared/own-days.ts, UD615 B); '' for every other column */
+  const ownPeriod = (k: string) => (k === 'r1m' ? '1M' : /^Return (\w+)$/.exec(INFO(k)?.name || '')?.[1] || '');
+  const noteOf = (k: string) => ownDays(ownPeriod(k)) || INFO(k).note;
   const asOf = (k: string) => (M.brokerDated(INFO(k)) ? BD : PD);
   const put = (l: WList) => { const i = LISTS.findIndex(x => x.id === l.id); if (i < 0) LISTS.push(l); else LISTS[i] = l };
   const max = (n: number) => (Number.isFinite(n) ? String(n) : '');
@@ -133,7 +138,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     const flowNote = shown.some(k => M.brokerDated(INFO(k))) ? `<div class="fnote">Foreign flow as of ${BD}</div>` : '';
     const sp = M.spark(s.trend, 300, 40, true), bg = badges(s);
     return `<div class="card wc${FLASH === t ? ' enter' : ''}" data-t="${esc(t)}"><div class="hd">${logo(t, 28)}<div class="id">${symBtn(t)}<span class="nm">${esc(s.n)}</span></div>${menuBtn(t)}</div>
-  <div class="px"><b data-px="last">${price(s.last)}</b><span class="chg ${cls(s.r1d)}" data-px="r1d">${M.fPct(s.r1d) || ''}</span><span class="m1">1M <span class="${cls(s.r1m)}">${M.fPct(s.r1m, 1) || '—'}</span></span></div>
+  <div class="px"><b data-px="last">${price(s.last)}</b><span class="chg ${cls(s.r1d)}" data-px="r1d">${M.fPct(s.r1d) || ''}</span><span class="m1" title="${esc(ownDaysTip('1M'))}">1M <span class="${cls(s.r1m)}">${M.fPct(s.r1m, 1) || '—'}</span></span></div>
   ${sp || '<div class="nospark">No price line</div>'}<div class="chips">${chips}</div>${flowNote}${bg ? `<div class="ftag">${bg}</div>` : ''}</div>`;
   }
   const noMatch = (l: WList) => `<strong>No stock in ${esc(l.name)} matches the filter</strong>${FILT.radar ? `Only stocks in Radar on ${RD}. ` : ''}${FILT.ev ? `Only stocks with a corporate action in the next ${F.event_days} days. ` : ''}<button class="lnk" data-act="f-clear">Clear filters</button>`;
@@ -151,7 +156,7 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
   function sth(k: string, label: string, unit: string, cl = '') {
     const mk = sortMark(TSORT, k), on = !!mk;
     SLAB[k] = label;
-    return `<th class="sort ${cl}${on ? ' on' : ''}" data-act="tsort" data-k="${esc(k)}" aria-sort="${on ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none'}" tabindex="0"><span class="thl"><span class="thb">${esc(label)}</span>${unit ? ` <small>${unit}</small>` : ''}${on ? `<span class="arr">${mk}</span>` : ''}</span></th>`;
+    return `<th class="sort ${cl}${on ? ' on' : ''}" data-act="tsort" data-k="${esc(k)}" aria-sort="${on ? (mk.includes('▲') ? 'ascending' : 'descending') : 'none'}" tabindex="0"${ownDaysTip(ownPeriod(k)) ? ` title="${esc(ownDaysTip(ownPeriod(k)))}"` : ''}><span class="thl"><span class="thb">${esc(label)}</span>${unit ? ` <small>${unit}</small>` : ''}${on ? `<span class="arr">${mk}</span>` : ''}</span></th>`;
   }
   /** T9 as the Leaderboard's tables: "Ranked by 1D ↓ + Stock ↑ · Clear sort" with two keys or more, "Clear sort" alone
       with one (its header mark names it), "In list order" with none */
@@ -513,14 +518,14 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
     const slots = free > 0 ? (Number.isFinite(free) ? `<span class="sx-plus">${ic('plus')}</span><b>${free} slot${free > 1 ? 's' : ''} left</b><span>Pick indicators from the list</span>` : `<span class="sx-plus">${ic('plus')}</span><b>Add more</b><span>Pick indicators from the list</span>`) : `<b>All ${mx} slots used</b><span>Remove one to add another</span>`;
     q$('#indL').innerHTML = `
    <div class="lbl2"><span>Chosen</span><span>${n}${Number.isFinite(mx) ? ` of ${mx}` : ''}</span></div>
-   <div class="sel2l">${k.map((x, i) => { const it = INFO(x), v = M.indVal(F, it, ps); return `<div class="si2 ${i >= CARD_IND ? 'off' : ''}" data-k="${esc(x)}" draggable="true" tabindex="0" aria-label="${esc(it.name)}, position ${i + 1}. Alt+arrow keys move it."><svg class="ic ic-sm gr"><use href="#i-grip"/></svg><span class="no">${i + 1}</span><div class="nm"><b>${esc(it.name)}</b><small>${esc(it.note)}${ps ? `${DOT}${esc(ps.t)} ${esc(v.v)}` : ''}</small></div><span class="pill">${esc(it.family.split(' ')[0])}</span><button class="iconbtn sm" data-act="ind-rm" data-k="${esc(x)}" aria-label="Remove ${esc(it.name)}">${ic('x')}</button></div>${i === CARD_IND - 1 && n > CARD_IND ? `<div class="cut"><span>Cards show the first ${CARD_IND}${DOT}Table shows all</span></div>` : ''}` }).join('')}</div>
+   <div class="sel2l">${k.map((x, i) => { const it = INFO(x), v = M.indVal(F, it, ps); return `<div class="si2 ${i >= CARD_IND ? 'off' : ''}" data-k="${esc(x)}" draggable="true" tabindex="0" aria-label="${esc(it.name)}, position ${i + 1}. Alt+arrow keys move it."><svg class="ic ic-sm gr"><use href="#i-grip"/></svg><span class="no">${i + 1}</span><div class="nm"><b>${esc(it.name)}</b><small>${esc(noteOf(x))}${ps ? `${DOT}${esc(ps.t)} ${esc(v.v)}` : ''}</small></div><span class="pill">${esc(it.family.split(' ')[0])}</span><button class="iconbtn sm" data-act="ind-rm" data-k="${esc(x)}" aria-label="Remove ${esc(it.name)}">${ic('x')}</button></div>${i === CARD_IND - 1 && n > CARD_IND ? `<div class="cut"><span>Cards show the first ${CARD_IND}${DOT}Table shows all</span></div>` : ''}` }).join('')}</div>
    <div class="slotx${free > 0 ? '' : ' full'}">${slots}</div>`;
     const q = IND.q.trim().toLowerCase();
     q$('#indR').innerHTML = CAT.families.map(([f, a]) => {
       const items = a.filter(c => !q || c.name.toLowerCase().includes(q) || c.note.toLowerCase().includes(q));
       if (q && !items.length) return '';
       const open = q || !IND!.closed.has(f);
-      return `<div class="fam2"><button class="fh" data-act="ind-fam" data-f="${esc(f)}" aria-expanded="${!!open}">${ic(open ? 'chev' : 'chevr')}<span class="fpill">${esc(f)}<span class="fc">${a.length}</span></span></button>${open ? items.map(c => { const on = k.includes(c.key); return `<div class="fi ${on ? 'fon' : ''}"><span>${esc(c.name)} <span class="muted">${esc(c.note)}</span></span>${on ? `<span class="chk" role="img" aria-label="Chosen" title="Chosen">${ic('check')}</span>` : `<button class="iconbtn sm add" data-act="ind-add" data-k="${esc(c.key)}" ${free > 0 ? '' : 'disabled'} aria-label="Add ${esc(c.name)}">${ic('plus')}</button>`}</div>` }).join('') : ''}</div>`;
+      return `<div class="fam2"><button class="fh" data-act="ind-fam" data-f="${esc(f)}" aria-expanded="${!!open}">${ic(open ? 'chev' : 'chevr')}<span class="fpill">${esc(f)}<span class="fc">${a.length}</span></span></button>${open ? items.map(c => { const on = k.includes(c.key); return `<div class="fi ${on ? 'fon' : ''}"><span>${esc(c.name)} <span class="muted">${esc(noteOf(c.key))}</span></span>${on ? `<span class="chk" role="img" aria-label="Chosen" title="Chosen">${ic('check')}</span>` : `<button class="iconbtn sm add" data-act="ind-add" data-k="${esc(c.key)}" ${free > 0 ? '' : 'disabled'} aria-label="Add ${esc(c.name)}">${ic('plus')}</button>`}</div>` }).join('') : ''}</div>`;
     }).join('') || `<div class="note" style="padding:var(--s-6) 0">No indicator matches “${esc(IND.q)}”.</div>`;
     q$('#indScope').innerHTML = `<span class="sl">Save to</span><div class="seg sm" role="group" aria-label="Save to"><button data-act="ind-scope" data-v="list" class="${IND.scope === 'list' ? 'on' : ''}" aria-pressed="${IND.scope === 'list'}">${esc(l.name)} only</button><button data-act="ind-scope" data-v="all" class="${IND.scope === 'all' ? 'on' : ''}" aria-pressed="${IND.scope === 'all'}">All ${LISTS.length} lists</button></div>`;
     q$('#indNote').textContent = IND.note;
