@@ -580,3 +580,125 @@ def test_the_modes_of_a_run(monkeypatch):
     assert P.main(['publisher.py', 'neighbours,cleanup,neighbours']) == 0 and seen == ['neighbours', 'cleanup', 'neighbours']
     with pytest.raises(SystemExit):
         P.main(['publisher.py', 'neighbours,delete'])
+
+
+# ---- UD706 (the user 2026-12-25: "Setuju semua usulan", proposal 5): the hourly run tells when it is in trouble ------------------------
+class Told:
+    def __init__(self, works=True):
+        self.sent, self.works = [], works
+
+    def __call__(self, event, details, now=None):
+        self.sent.append((event, details))
+        return self.works
+
+
+def watch_at(store, told, hour):
+    """a Watch whose clock reads `hour` hours after 2026-12-26 01:35 UTC (08:35 WIB)"""
+    return P.Watch(store, tell=told, clock=lambda: dt.datetime(2026, 12, 26, 1, 35, tzinfo=UTC).timestamp() + hour * 3600)
+
+
+def test_a_good_run_tells_nothing_and_writes_when_it_ended():
+    store, told = MemoryStore(), Told()
+    for hour in (0, 1, 2):
+        w = watch_at(store, told, hour)
+        w.started()
+        w.ended()
+    assert told.sent == [] and store.get_json(P.RUN_KEY) == {'ended': dt.datetime(2026, 12, 26, 3, 35, tzinfo=UTC).timestamp()}
+    assert store.get_json(P.ALERT_KEY) is None
+
+
+def test_a_failure_is_told_once_then_again_after_six_hours_and_its_end_is_told():
+    store, told = MemoryStore(), Told()
+    watch_at(store, told, 0).ended()
+    for hour in (1, 2, 3, 6):                              # four runs in a row fail (3 h after the last good one, `late` stays quiet: told already)
+        w = watch_at(store, told, hour)
+        w.started()
+        w.failed(ConnectionError('secret text never sent'))
+    assert told.sent == [('failed', {'since': '2026-12-26 09:35', 'error': 'ConnectionError', 'runs': 1})]
+    w = watch_at(store, told, 7)                           # six hours after it was told
+    w.started()
+    w.failed(KeyError('x'))
+    assert told.sent[1:] == [('failed', {'since': '2026-12-26 09:35', 'error': 'KeyError', 'runs': 5})]
+    w = watch_at(store, told, 8)
+    w.started()
+    w.ended()
+    assert told.sent[2:] == [('recovered', {'since': '2026-12-26 09:35', 'after': 'failed'})]
+    assert store.get_json(P.ALERT_KEY) is None
+    watch_at(store, told, 9).ended()
+    assert len(told.sent) == 3                             # nothing more once it runs
+
+
+def test_no_run_for_three_hours_is_told_late_once_and_its_end_is_told():
+    store, told = MemoryStore(), Told()
+    watch_at(store, told, 0).ended()
+    w = watch_at(store, told, 2.9)
+    w.started()                                            # under three hours: on time
+    assert told.sent == []
+    for hour in (4, 5):                                    # two runs that start and are left out (a loader runs): they do not end
+        watch_at(store, told, hour).started()
+    assert told.sent == [('late', {'since': '2026-12-26 08:35', 'hours': 4})]
+    w = watch_at(store, told, 6)
+    w.started()
+    w.ended()
+    assert told.sent[1:] == [('recovered', {'since': '2026-12-26 08:35', 'after': 'late'})] and store.get_json(P.ALERT_KEY) is None
+    # a first run ever has no earlier run to be late against
+    fresh, quiet = MemoryStore(), Told()
+    watch_at(fresh, quiet, 0).started()
+    assert quiet.sent == []
+
+
+def test_a_message_that_could_not_be_sent_is_tried_again_and_a_broken_bucket_still_tells():
+    store, told = MemoryStore(), Told(works=False)
+    watch_at(store, told, 0).ended()
+    watch_at(store, told, 1).failed(ValueError())
+    told.works = True
+    watch_at(store, told, 2).failed(ValueError())          # not told yet: told now, not six hours later
+    assert [e for e, _ in told.sent] == ['failed', 'failed'] and told.sent[1][1]['runs'] == 2
+
+    class Broken(MemoryStore):
+        def get_json(self, key):
+            raise OSError('bucket down')
+
+        def put(self, key, body, content_type):
+            raise OSError('bucket down')
+    told = Told()
+    w = watch_at(Broken(), told, 3)
+    w.started()
+    w.failed(OSError('bucket down'))
+    assert told.sent == [('failed', {'since': '2026-12-26 11:35', 'error': 'OSError', 'runs': 1})]
+
+
+def test_the_notice_is_the_shape_telegram_monitor_takes(monkeypatch):
+    """The two ends are held together: what Watch sends is parsed by apps/telegram-monitor's parse_asset_publish."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('telegram_monitor', ROOT / 'apps' / 'telegram-monitor' / 'telegram_monitor.py')
+    try:
+        tm = importlib.util.module_from_spec(spec)
+        monkeypatch.setitem(sys.modules, 'telegram_monitor', tm)       # its dataclasses look their module up by name
+        spec.loader.exec_module(tm)
+    except ImportError as e:                               # its own requirements are not installed here
+        pytest.skip(f'telegram_monitor cannot be imported: {e}')
+    store, told = MemoryStore(), Told()
+    watch_at(store, told, 0).ended()
+    watch_at(store, told, 4).started()
+    watch_at(store, told, 4).failed(RuntimeError())
+    watch_at(store, told, 5).ended()
+    # the run that started late then failed: both are said (no run ended for hours; this one raised), and its end names the failure
+    assert [e for e, _ in told.sent] == ['late', 'failed', 'recovered'] and told.sent[2][1]['after'] == 'failed'
+    store2, told2 = MemoryStore(), Told()
+    watch_at(store2, told2, 1).failed(RuntimeError())
+    watch_at(store2, told2, 2).ended()
+    for event, details in told.sent + told2.sent:
+        r = tm.parse_asset_publish(f'asset-publish-{event}-20261226T013500', {'event': event, **details})
+        assert tm.build_asset_publish_message(r)
+    # the request itself: the source's name, the secret in a header, nothing sent without the two variables
+    sent = []
+    monkeypatch.setattr(P.urllib.request, 'urlopen', lambda request, timeout: sent.append(request) or __import__('contextlib').nullcontext())
+    assert P.notify('late', {'since': '2026-12-26 08:35', 'hours': 4}, now=86400) is False and sent == []
+    monkeypatch.setenv('TELEGRAM_NOTIFY_URL', 'http://monitor.test/notify')
+    monkeypatch.setenv('TELEGRAM_NOTIFY_SECRET', 's3cret')
+    assert P.notify('late', {'since': '2026-12-26 08:35', 'hours': 4}, now=86400) is True
+    body = json.loads(sent[0].data)
+    assert body == {'source_table': 'Asset_Publish', 'execution_id': 'asset-publish-late-19700102T000000', 'details': {'event': 'late', 'since': '2026-12-26 08:35', 'hours': 4}}
+    assert sent[0].get_header('X-notify-secret') == 's3cret' and 's3cret' not in sent[0].data.decode()
+

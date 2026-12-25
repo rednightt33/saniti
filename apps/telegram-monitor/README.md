@@ -76,6 +76,11 @@ list and 10 questions. It never starts the IDX publisher.
 wrong: no live price for 60 s (or an exchange with five coins or more for 15 minutes), its end, and a daily check (08:20 WIB) that
 found Redis unlike the database. `parse_asset_live` accepts only its fixed shapes. A clean day sends nothing.
 
+`Asset_Publish` (EXEC-CRYPTO-PAGES, UD706, the user 2026-12-25: "Setuju semua usulan") is asked by `asset-publisher` only when its
+hourly run is in trouble: `failed` (the run raised; the error's class name, since when, how many runs in a row; at most one
+message in six hours), `late` (no run ended for three hours or more: it was left out or did not start), and `recovered` (it
+ran again). `parse_asset_publish` accepts only its fixed shapes. A good run sends nothing. It never starts the IDX publisher.
+
 `IDX_Redis_Check` (EXEC-IDX-REDIS-PILOT plan 1.6, the user 2026-12-10) is asked by `idx-redis-worker` after its daily
 check at `IDX_CHECK_AT` (20:30 WIB): the session's closed live bars in Redis compared with the database, per timeframe
 (5m, 15m, 1h, 4h, D). Only the worker sees Redis, so the counts come in the request's `details`, and `parse_redis_check`

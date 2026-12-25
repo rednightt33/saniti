@@ -50,6 +50,17 @@ not): set `ASSET_PUBLISH_MODE` back to `daily` before it. `DEPLOY_REF=<commit> d
 when HEAD holds a change that waits for a migration. A run that replaced a file keeps its run lock for the 600 s before it
 deletes the old one: the hourly run that falls inside is left out by Railway, and a cache drop asked meanwhile is refused.
 
+**When the hourly run is in trouble (EXEC-CRYPTO-PAGES UD706, the user 2026-12-25: "Setuju semua usulan").** `Watch` in
+`publisher.py`, for the scheduled run alone (`daily`, no `ASSET_PUBLISH_ONLY`): a run that raises sends `failed` through
+telegram-monitor (source `Asset_Publish`: the error's class name, since when, how many runs in a row), again only after six
+hours while it goes on; a run that starts and finds the last ended run three hours or more ago sends `late` (runs left out
+for a loader or another run do not count as ended); the first run that ends after either sends `recovered`. A good run
+sends nothing. What was told is kept in the bucket (`assets/v1/alert.json`; `run.json`: when the last run ended); when the
+bucket itself cannot be read the failure is told all the same, without that memory. It needs `TELEGRAM_NOTIFY_URL` and
+`TELEGRAM_NOTIFY_SECRET` on the service (references, as asset-redis-worker has them); without them nothing is sent and
+the log says `notice_skipped`. Not covered: a job that never starts again (nothing runs to tell); the price cron's own daily
+message (`Asset_Price_Daily`) and the files' date on the page are what show it.
+
 Tests: `TEST_DATABASE_URL=... python -m pytest` (the database is emptied; the bucket is a dictionary). Deploy:
 `apps/asset-publisher/deploy.sh` (a CLI upload; the user's confirmation first). A trial on real candles:
 `verification/asset_door/publisher_trial/`.

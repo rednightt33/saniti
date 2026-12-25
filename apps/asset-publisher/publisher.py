@@ -844,6 +844,88 @@ def neighbours(store):
 MODES = ('daily', 'backfill', 'logos', 'verify', 'cleanup', 'neighbours')
 
 
+# ---- the hourly run tells when it is in trouble (EXEC-CRYPTO-PAGES UD706, the user 2026-12-25: "Setuju semua usulan") -------------
+NOTIFY_SOURCE = 'Asset_Publish'         # apps/telegram-monitor parse_asset_publish: one fixed shape per event
+LATE_S, REPEAT_S = 3 * 3600, 6 * 3600   # no run ended for this long: late; a failure that goes on is told again after this long
+RUN_KEY, ALERT_KEY = 'run.json', 'alert.json'    # under assets/v1/: when the last run ended; the trouble told and not yet over
+
+
+def notify(event, details, now=None):
+    """One message through telegram-monitor (it wakes from sleep: the waits cover about 3 minutes). Never raises: a run does
+    not fail for a message. Without the two variables nothing is sent and the log says so."""
+    url, secret = os.environ.get('TELEGRAM_NOTIFY_URL', '').strip(), os.environ.get('TELEGRAM_NOTIFY_SECRET', '').strip()
+    if not url or not secret:
+        log('notice_skipped', notice=event)
+        return False
+    name = f"asset-publish-{event}-{dt.datetime.fromtimestamp(now or time.time(), dt.timezone.utc).strftime('%Y%m%dT%H%M%S')}"
+    body = json.dumps({'source_table': NOTIFY_SOURCE, 'execution_id': name, 'details': {'event': event, **details}}).encode()
+    for wait in (2, 4, 8, 15, 30, 60, 60, None):
+        try:
+            request = urllib.request.Request(url, data=body, method='POST', headers={'Content-Type': 'application/json', 'X-Notify-Secret': secret})
+            with urllib.request.urlopen(request, timeout=20):
+                log('notice_sent', id=name)
+                return True
+        except Exception as e:  # noqa: BLE001 - the class only: the request holds the secret
+            log('notice_failed', notice=event, error=type(e).__name__)
+            if wait:
+                time.sleep(wait)
+    return False
+
+
+class Watch:
+    """The scheduled run's own watch. A run that ends writes when (run.json); a run that starts and finds the last one ended
+    LATE_S ago or more says `late` (runs left out or not started); a run that raises says `failed`, again only after REPEAT_S
+    while it goes on; the first run that ends after either says `recovered`. What was told is kept in the bucket
+    (alert.json), so the next run knows; when the bucket itself cannot be read the failure is told without that memory.
+    It does not cover a job that never starts again: nothing runs to tell."""
+
+    def __init__(self, store, tell=notify, clock=time.time):
+        self.store, self.tell, self.clock = store, tell, clock
+
+    @staticmethod
+    def wib(t):
+        return dt.datetime.fromtimestamp(t, dt.timezone(dt.timedelta(hours=7))).strftime('%Y-%m-%d %H:%M')
+
+    def _alert(self):
+        try:
+            return self.store.get_json(ALERT_KEY)
+        except Exception:  # noqa: BLE001 - the bucket is what fails: told without the memory
+            return None
+
+    def _keep(self, alert):
+        try:
+            self.store.put(ALERT_KEY, json.dumps(alert, separators=(',', ':')).encode(), 'application/json')
+        except Exception as e:  # noqa: BLE001
+            log('watch_not_kept', error=type(e).__name__)
+
+    def started(self):
+        now = self.clock()
+        try:
+            last = (self.store.get_json(RUN_KEY) or {}).get('ended')
+        except Exception:  # noqa: BLE001 - the run itself will fail on the bucket and say so
+            return
+        if not isinstance(last, (int, float)) or now - last < LATE_S or self._alert():
+            return                                           # on time, a first run ever, or a trouble told already
+        if self.tell('late', {'since': self.wib(last), 'hours': int((now - last) // 3600)}, now):
+            self._keep({'event': 'late', 'since': last, 'told': now, 'runs': 0})
+
+    def failed(self, error):
+        now, alert = self.clock(), self._alert() or {}
+        since, runs = (alert.get('since', now), alert.get('runs', 0) + 1) if alert.get('event') == 'failed' else (now, 1)
+        told = alert.get('told') if alert.get('event') == 'failed' else None
+        if told is None or now - told >= REPEAT_S:
+            told = now if self.tell('failed', {'since': self.wib(since), 'error': re.sub(r'[^A-Za-z]', '', type(error).__name__)[:60] or 'Error', 'runs': runs}, now) else told
+        self._keep({'event': 'failed', 'since': since, 'told': told, 'runs': runs})
+
+    def ended(self):
+        now, alert = self.clock(), self._alert()
+        self.store.put(RUN_KEY, json.dumps({'ended': now}, separators=(',', ':')).encode(), 'application/json')
+        if alert and alert.get('told') is not None and self.tell('recovered', {'since': self.wib(alert['since']), 'after': alert['event']}, now):
+            self.store.delete([ALERT_KEY])
+        elif alert and alert.get('told') is None:
+            self.store.delete([ALERT_KEY])                   # a failure nobody was told of: nothing to take back
+
+
 def main(argv):
     import psycopg
     modes = [m.strip() for m in (argv[1] if len(argv) > 1 else os.environ.get('ASSET_PUBLISH_MODE') or 'daily').split(',') if m.strip()]
@@ -851,6 +933,10 @@ def main(argv):
         raise SystemExit(f'unknown mode in {modes!r}; the modes are {MODES}')
     only = {c.strip() for c in os.environ.get('ASSET_PUBLISH_ONLY', '').split(',') if c.strip()} or None
     store, conn = Store(), None
+    # the scheduled run alone is watched (UD706); a run in another mode is started by hand and read by who started it
+    watch = Watch(store) if modes == ['daily'] and not only else None
+    if watch:
+        watch.started()
     try:
         for mode in modes:
             started = time.monotonic()
@@ -875,8 +961,14 @@ def main(argv):
                     if problems:
                         return 1
                 else:
-                    Publisher(conn, store).run(mode, only)
+                    summary = Publisher(conn, store).run(mode, only)
+                    if watch and not (summary or {}).get('skipped'):
+                        watch.ended()                       # a run left out for a loader or another run has not ended: it counts towards `late`
             log('mode_done', mode=mode, seconds=round(time.monotonic() - started, 1))
+    except BaseException as e:
+        if watch and not isinstance(e, KeyboardInterrupt):
+            watch.failed(e)
+        raise
     finally:
         if conn is not None:
             conn.close()
