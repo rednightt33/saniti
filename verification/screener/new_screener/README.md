@@ -5,7 +5,7 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 
 | File | Role |
 |---|---|
-| `catalog.json` | the agreed list (Daftar_Screener_Baru_v4.xlsx): each indicator's filters, settings, units and common numbers, the presets, Radar, what waits for data. Written from the list of 2026-12-25; stage 1 of the plan derives it from the registries |
+| `apps/screener-table/catalog.json` | the agreed list, kept with the service since stage 1 (2026-12-25): each indicator's filters, settings, units and common numbers, the presets, Radar, what waits for data, what is left out |
 | `api.ts` | what the page asks its server: `meta`, `screen`, `counts`, `why`, `find`. The real page keeps it |
 | `page.ts` | the page. It knows `catalog.json` and `api.ts` only. Shared code used: number formats (`shared/fmt.ts`, `screener/src/format.ts`), sorting (`table-sort.ts`), one Tab stop (`table-rove.ts`), the indicator search, the broker row, the focus ring |
 | `dummy.ts` | the server of the mockup: the Screener's own formulas on the synthetic market; a choice the current engine does not hold gets an invented figure (`checks.cjs all` lists them) |

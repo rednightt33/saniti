@@ -3,20 +3,14 @@
 The user's go, 2026-12-25: "kita bisa mulai dari tahap 0"; then "Kita work the backend dulu". Nothing here is part of the app. The published files are read from a folder
 outside Git; no figure of the market is written into the repository.
 
-| File | Role |
-|---|---|
-| `jobs.ts` | every figure of `../catalog.json` as the current Screener's own test: 1,946 jobs (1,787 without a chosen broker, 159 for each broker) |
-| `calc.ts` | computes the jobs with the Screener's modules (`metrics.ts`, `condition.ts`, `calc/*`), stock after stock; `plain`, `broker`, `check` |
-| `pack.ts` | the figures put by figure instead of by stock: `table.bin` and its list |
-| `serve.ts` | the small server on that file |
-| `load.mjs` | many people at once: screens of 1 to 5 conditions, a new choice each time |
-| `build.mjs` | `node build.mjs <folder>` |
+The measuring tools (commit `d892b1277`) became the service `apps/screener-table/` in stages 1 and 2 and were removed here. That service, compared with the
+current Screener's own engine, showed three faults these tools had, none of them in what was shown to anyone: a line that ends today lost its last crossing, a price
+against a Donchian band read the band of the same day (the Screener reads the day before for "above"), and a change of category always read as today. The times and
+sizes below do not depend on them.
 
 Two shortcuts that leave the formulas as they are, each compared with the plain way:
 - **One broker:** the other brokers' rows of a day, investor type and board are summed into one before the formula runs. `check` on two stocks and 121 broker pairs: 596,409 values, none different.
 - **A broker's cost since N days ago (FL18, FL19, FL20, FL44, FL45):** each day's cut of the rows is made once for the five (`SHARE=0` turns it off). Equal to the byte on four stocks.
-
-Run it: `node build.mjs D`, then for part 1 to 4 `node D/calc.mjs <data> D 1/4 plain 90` and `broker 90`, then `node D/pack.mjs D` and `node D/serve.mjs D 7001`.
 
 ## Results (2026-12-25; 4 processors, 862 stocks, 121 broker days made of the 60 files at hand)
 
