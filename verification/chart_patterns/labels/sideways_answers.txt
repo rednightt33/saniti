@@ -1,0 +1,11 @@
+# Gallery SE1 (CP219, sent 2026-12-25), answered by the user 2026-12-25, as pasted
+SE1 m01=R m02=Y m03=Y m04=Y m05=Y m06=Y m07=Y m08=Y m09=Y m10=Y m11=Y m12=Y m13=R m14=R m15=Y m16=Y m17=Y m18=Y m19=Y m20=Y m21=Y m22=Y m23=Y m24=R
+m02: lower TF
+m08: lower TF
+m09: lower TF
+m10: lower TF
+m11: lower TF
+m12: lower TF
+m19: lower tf
+m20: lower tf
+m21: lower tf
