@@ -1681,6 +1681,10 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
     Diukur 2026-12-25 di wadah agen (700 saham, data asli): 4.900 SMA hari ini 3 ms, 250 hari 0,15 detik; Net Flow / Turnover untuk 89 broker x 4 rolling x 2 board x 21 hari 0,1 detik sesudah
     persiapan 0,4 detik, 42 MB; satu filter 0,013 ms atau kurang. Perkiraan sebelumnya (49 menit untuk 1 broker pilihan) berasal dari worker lama yang menghitung satu per satu dan tidak berlaku.
     Indikator Flow lain belum diukur.
+    2026-12-25: arah biaya dari user: "Saya lebih arahnya juga ke arah cost." lalu "Kenapa tidak datanya ada di DuckDB dan worker bisa sewaktu-waktu mengakses datanya DuckDB on demand? ... RAM-nya
+    idle saja, misalkan 200 MB." Diukur di wadah agen (DuckDB, 2 thread, 700 saham): tabel siap pakai 2.300 deret x 21 hari (angka buatan) = file 127 MB; program Python diam 84 MB, sesudah 120
+    permintaan 128 MB; 1 filter 1,3 ms, 3 filter 4,7 ms, 8 filter 12,6 ms (median); 7 SMA dari harga asli lewat SQL 0,05 detik (setahun) dan 0,18 detik (seluruh riwayat). Belum diuji: banyak
+    user bersamaan, deret 1 broker pilihan (sekitar 10.000 deret), dan di Railway. Usulan: pekerjaan harian menghitung dengan rumus Terminal lalu menulis file; server kecil membacanya per permintaan.
   - UD626: tinjauan user atas mockup statis Screener LAMA dengan tema EDGE (user 2026-12-24: "coba sekarang screener OLD di
     refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis"). Hanya tampilan, fungsi tetap; belum go untuk
     mengubah halamannya. Kode tanpa data pasar: `verification/screener/old_refined_mockup/`.
