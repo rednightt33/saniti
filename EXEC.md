@@ -29504,6 +29504,37 @@ Worker lama sekarang sekitar $2/bulan karena tidur; ia dimatikan di tahap 5.
 | 4. Cocokkan angka | tiap indikator di setelan bawaan dan 14 preset: saham yang lolos dibanding Screener lama pada terbitan yang sama | sama, atau bedanya dijelaskan satu per satu dan disetujui user | baca saja |
 | 5. Live | atas permintaan user: tab dilepas, Screener lama diganti, worker lama dimatikan bila tidak ada pembaca lain | catatan `live_diff`, `ACCESS_MATRIX.md` | live, sesudah konfirmasi |
 
+### Hasil tahap 0 (2026-12-25, diukur di wadah agen: 4 prosesor, data asli 862 saham, 60 hari broker yang diulang menjadi 121 hari)
+Alat dan cara: `verification/screener/new_screener/stage0/README.md`. Diuji oleh pembuatnya sendiri.
+
+| Yang diukur | Batas | Hasil |
+|---|---|---|
+| Hitung semua: 1.759 angka per saham + 159 per saham dan broker (46 ribu pasangan) | 10 menit | 8,1 menit dengan 90 hari broker; hitungan akhir dengan 121 hari sedang berjalan |
+| Hitung ulang teknikal saja (hanya harga baru yang masuk) | - | perkiraan 1,5 menit (20 saham diukur) |
+| Memori hitung | - | 0,7-0,8 GB per proses, 4 proses |
+| Ukuran tabel | - | 586 MB dengan 90 hari broker; angka akhir menyusul |
+| Server, file biasa: memori diam / di bawah beban | 250 MB | 53 / 106 MB |
+| Server, 50 orang (satu permintaan tiap ~2 detik), 1-5 syarat | 95% <= 300 ms | median 2-3 ms, 95% 27-97 ms, terlama 116 ms |
+| Server, 50 orang tanpa jeda sama sekali | - | 1.700-2.700 jawaban per detik, 95% 27-46 ms |
+| DuckDB, pertanyaan yang sama | sama | memori 115 / 426 MB; 50 orang: 95% 162 ms; tanpa jeda 300 jawaban per detik, 95% 200 ms |
+
+- **DuckDB atau file biasa:** jawabannya sama (500 pertanyaan acak, 1 beda karena pembulatan tepat di batas). File biasa sekitar 9 kali lebih cepat dan memakai seperempat memori,
+  sebab tiap syarat selalu "ambil satu deret", tidak ada yang perlu dicari. Saran: file biasa. Gagasan intinya tetap milik user: data siap pakai di disk, server kecil membaca seperlunya.
+  Yang hilang: tidak bisa ditanya bebas dengan SQL. Satu jebakan DuckDB: NaN dianggap lebih besar dari semua angka; kosong harus NULL.
+- **"Satu broker" (risiko terbesar di rencana) selesai:** broker lain dijumlahkan dulu per hari, dan lima indikator harga modal broker memakai potongan data yang sama. Sama persis dengan
+  rumus asli (596.409 angka di 2 saham; 412 MB hasil dibandingkan antara dua cara).
+- **Memori sistem:** Railway menagih isi file yang tersisa di memori. Sesudah tabel ditulis, sisanya dibuang (`posix_fadvise`; 239 MB menjadi 0 saat dicoba).
+- **Perkiraan biaya** ($20/vCPU/bulan, $10/GB/bulan): hitung penuh sekitar $0,02-0,03 sekali jalan, sekitar $1 sebulan; server ~0,1 GB, sekitar $1 sebulan.
+- **Lapisan percobaan di Railway tidak perlu lagi** (usulan): selisihnya jauh dari batas; ukur di layanan yang sebenarnya pada akhir tahap 2, sebelum halaman.
+
+Yang ditemukan dan masuk tahap 1:
+1. Setelan yang sama dengan bawaan tidak tertulis di definisi, lalu diisi menurut panjang data ("40 hari" terhitung 89). Semua setelan selalu ditulis (`jobs.ts`).
+2. Data broker yang dimuat 121 hari, bukan 90: persentil 60 hari dengan rolling 20 hari butuh 101, Group Activity Bubbles 121.
+3. FL34, FL56, FL57 hanya punya nilai hari ini (kelompok broker berlaku hari ini saja), jadi tanpa "perubahan 5/10 hari" dan tanpa Crosses.
+4. I67 (SMI tiga timeframe) membaca harga 1 jam dan 4 jam; dihitung dari file intraday yang sudah terbit.
+5. Batas angka dibandingkan dengan toleransi pembulatan yang sama dengan Terminal.
+6. Trade Flow (FL58-FL62) belum terukur: datanya tidak ada di salinan yang dipakai.
+
 ### Data yang dibutuhkan dan belum siap
 - **Riwayat broker: sudah ada (dicek 2026-12-25 di `state.json` dan `publisher.py:798-806`).** Publisher menerbitkan 466 file harian sejak
   2025-01-02; Screener lama saja yang membatasi diri pada 60. 140 hari = 37 MB. Publisher tidak diubah. Yang harus dibuktikan di tahap 1: basis lot
