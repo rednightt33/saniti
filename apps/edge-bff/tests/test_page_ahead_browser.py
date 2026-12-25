@@ -116,6 +116,43 @@ def kept_reads(page, key):
     return next(a[2] for a in page.evaluate(KEPT) if a[0] == key)
 
 
+LATE = {'a picture': ('<img src="{at}" alt="">', 'interactive', True), 'a deferred script': ('<script defer src="{at}"></script>', 'interactive', False),
+        'the rest of the document': ('<script src="{at}"></script>', 'loading', False)}
+
+
+@pytest.mark.parametrize('late', LATE)
+def test_the_ring_over_a_page_goes_when_the_page_first_draws(owner, late):
+    """ERRORS M1146: the ring over a starting page went two painted frames after the frame's load event. That event waits for
+    every picture in the page, and with the answers there before the page's script runs (UD647) each of those frames is a whole
+    drawing of the page under the ring. The ring goes with the first thing the page's script draws. Here what the browser
+    waits for is held back by the site: a picture (no load event yet), a deferred script (no DOMContentLoaded either), and a
+    script the parser stops at (the document itself is still being read, as it is when the built pages' script runs); the page
+    has drawn each time, so the ring is gone each time."""
+    page, held = owner, []
+    page.locator('.side-nav .nav-sector').click()
+    shown(page, '/sector-app/')
+    kept_reads(page, '@/sector-app/')
+    page.route('**/api/terminal/v1/logo/SLOW*', lambda route: held.append(route))
+    tag, reads, was_parsed = LATE[late][0].format(at='/api/terminal/v1/logo/SLOW?v=1'), *LATE[late][1:]
+
+    def with_late(route):
+        answer = route.fetch()
+        route.fulfill(response=answer, body=answer.text().replace('</body>', tag + '</body>'))
+    page.route('**/sector-app/?ahead=1', with_late)
+    new_tab(page, 'sector')
+    try:
+        page.wait_for_function("""() => { const f = document.querySelector('.ws-frame.on'), d = f && f.contentDocument;
+            return !!d && f.contentWindow.location.pathname === '/sector-app/' && d.body && d.body.innerText.length > 80 && document.querySelector('.ws-load').hidden }""", timeout=6000)
+        state, parsed = page.evaluate("""() => { const w = document.querySelector('.ws-frame.on').contentWindow;
+            return [w.document.readyState, w.performance.getEntriesByType('navigation')[0].domContentLoadedEventStart > 0] }""")
+        assert held and (state, parsed) == (reads, was_parsed), (len(held), state, parsed)   # what it waits for is still on its way
+    finally:
+        for route in held:
+            route.fulfill(status=404, body='')
+    shown(page, '/sector-app/?ahead=1')
+    assert not page.errors, page.errors
+
+
 def test_a_page_opened_again_finds_its_reads_on_their_way(owner):
     page = owner
     page.locator('.side-nav .nav-sector').click()

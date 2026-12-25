@@ -50005,7 +50005,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)",
    "fix_commits": [
@@ -50030,7 +50030,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)",
    "fix_commits": [
@@ -50053,7 +50053,7 @@
    "tested_out_by": "",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Semua halaman: pembukaan halaman (UD647)",
    "fix_commits": [
@@ -50076,7 +50076,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "fix_commits": [
     "ef860d8cc"
@@ -50099,7 +50099,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "fix_commits": [
     "ef860d8cc"
@@ -50108,6 +50108,132 @@
    "from": "feature",
    "area": "Terminal: daftar indikator dan Add broker (UD649, UD651)",
    "evidence": "CHART_INTERACTIONS.md C22; EXEC.md register UD651"
+  },
+  {
+   "key": "errors/M1144",
+   "finding_id": "",
+   "title": "The Screener guide's pointer into edge-bff/app/main.py went stale with the edit of 693c8a822",
+   "errors": [
+    "M1144"
+   ],
+   "finding": "CI job screener-worker red at ab3dc8c88: \"every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it on its first line\" (line 690 cites apps/edge-bff/app/main.py:1084 for screeners.routes, which stands on 1087 after 693c8a822 added three lines at 910). Check: the job green on main after the push that carries the fix; no other pointer of the guide stale, the ends of its ranges included (the check does not read them).",
+   "fix_note": "SCREENER_ONBOARDING.md: :1084 is :1087, the range of page_app ends at 941",
+   "author_test": "By its author only: the worker's pointer check (apps/screener-worker/tests/onboarding_pointers.test.ts) passes on the branch. Not on main yet.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Catatan dan CI",
+   "fix_commits": [
+    "d256837fc"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1144; CI run 51734200663, job 159930039010"
+  },
+  {
+   "key": "errors/M1145",
+   "finding_id": "",
+   "title": "A read the shell sent with the click and the page did not ask stayed answered and unread for 20 s",
+   "errors": [
+    "M1145"
+   ],
+   "finding": "On the beta (ab3dc8c88), Pattern Scan opened a second time in a browser: /api/terminal/v1/reference/logos leaves with the click, is answered and never read, open until the shell's 20 s limit. Check: on the deployed fix, open a page twice in one browser (Pattern Scan, Watchlist, any page that keeps a file) and read the requests: no read sent with the click stays unanswered or unread after the page has rested; the page shows the same; the Terminal's opening on another ticker than the kept one leaves no /bundle open.",
+   "fix_note": "apps/edge-bff/shared/opening-ask.ts endUntaken (pageOver, keepReads, keepAsk)",
+   "author_test": "By its author only: tests/data/page_ahead.test.ts and opening_ask.test.ts (each new case fails before the fix); the Terminal's unit suite; 46 browser tests of the shell and the opening.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Halaman: data berangkat saat klik (UD647)",
+   "fix_commits": [
+    "068e9c543"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1145; PAGE_PERFORMANCE.md section 5"
+  },
+  {
+   "key": "errors/M1146",
+   "finding_id": "",
+   "title": "The ring over a starting page stayed over a page that had drawn (Corporate Actions, up to 0.5 s)",
+   "errors": [
+    "M1146"
+   ],
+   "finding": "On the beta (ab3dc8c88) with the reads sent with the click, Corporate Actions opened again stands under the shell's ring until 0.96 s in the middle of eight openings though its rows are in the page at 0.55 s; a first fix (068e9c543, on the beta since 67cbeefb0) left 0.25 s in the middle, 0.41 s at most. Check: on the deployed second fix, open each page in a new tab a second time on a slow line (verification/page_load/ring_trace.cjs, several openings): the ring never stands over drawn content; no page shows blank or unstyled where the ring was; the Terminal's own ring takes over without a flash.",
+   "fix_note": "apps/edge-bff/shared/workspace-tabs.ts whenDrawn",
+   "author_test": "By its author only: ring_trace.cjs on the real page with the candidate (ten openings of Corporate Actions, one each of seven other pages); tests/test_page_ahead_browser.py::test_the_ring_over_a_page_goes_when_the_page_first_draws (two of its three cases fail on 67cbeefb0); 48 browser tests of the shell and the opening.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Halaman: data berangkat saat klik (UD647)",
+   "fix_commits": [
+    "068e9c543",
+    "745bebb6a"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1146; PAGE_PERFORMANCE.md section 5"
+  },
+  {
+   "key": "errors/M1147",
+   "finding_id": "",
+   "title": "A made-up host in every page's bundle: the CI job edge-bff-pages red on ab3dc8c88",
+   "errors": [
+    "M1147"
+   ],
+   "finding": "CI job edge-bff-pages red on main at ab3dc8c88: the Leaderboard's test \"the production bundle has no fixture, preview or dummy machinery and no outside host\" finds http://edge.invalid (shared/opening-ask.ts pageKey, 693c8a822). Check: the job green on main after the push that carries the fix; no built page names a host that is not this site's; a page opened again still finds its kept reads (the entry's name is the frame document's path, as before).",
+   "fix_note": "apps/edge-bff/shared/opening-ask.ts pageKey: the path cut from the address as text",
+   "author_test": "By its author only: tests/data/page_ahead.test.ts (the shared modules name no host: red on the code before; the entry's name for eight shapes of address); the pages built and their suites run.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Halaman: data berangkat saat klik (UD647)",
+   "fix_commits": [
+    "0cfe23f2c"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1147; CI job 159941319904"
+  },
+  {
+   "key": "errors/M1148",
+   "finding_id": "",
+   "title": "A Screener test timed the caller's leaving by the clock: the CI job edge-bff (2/2) red on 67cbeefb0",
+   "errors": [
+    "M1148"
+   ],
+   "finding": "CI job edge-bff (2/2) red on main at 67cbeefb0: test_a_run_its_caller_left_is_stopped_at_the_worker, the stand-in worker saw no closed call within 5 s; green on the same commit's other run, red once before (M957). Check: the job green on main after the push; the test fails when edge-bff does not close its call to the worker (take the cancel out of the run's path).",
+   "fix_note": "apps/edge-bff/tests/test_screener.py: the caller leaves once the run has reached the worker",
+   "author_test": "By its author only: leaving after 4 ms gives the CI's failure; the new test three of three, the whole file 43 passed.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Halaman: data berangkat saat klik (UD647)",
+   "fix_commits": [
+    "e904d242c"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1148; CI run 51747762878"
   },
   {
    "key": "feature/asset-door-f4-live",

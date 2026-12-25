@@ -68,7 +68,11 @@ export function withAsk(raw: string | null, tab: string, part: Partial<Ask>, tok
      asked once, by the shell or by the document, never by both. */
 const isPage = (key: string) => key.startsWith('@');
 /** the entry of the page whose frame document is `src` (an address or a path) */
-export function pageKey(src: string): string { try { return '@' + new URL(src, 'http://edge.invalid').pathname } catch { return '' } }
+export function pageKey(src: string): string {
+  // by text, not by `new URL` with a made-up base: a page's bundle names no host but this site's (ERRORS M1147)
+  const path = src.replace(/^(?:[a-z][a-z0-9+.-]*:)?\/\/[^/?#]*/i, '').split(/[?#]/)[0];
+  return path.startsWith('/') ? '@' + path : '';
+}
 /** the frame document's address that tells the server its first reads are on their way already */
 export const AHEAD = 'ahead';
 export const withAhead = (src: string) => `${src}${src.includes('?') ? '&' : '?'}${AHEAD}=1`;
@@ -167,10 +171,24 @@ export function fromShell(what: string, signal?: AbortSignal | null, w: any = ty
     return got;
   } catch { return null }
 }
+/** ERRORS M1145: what the shell sent for an opening and the page did not ask is nobody's once that opening is over (the page
+    holds that file from an earlier visit, shows something else, or asked it itself after a write), so its request ends then
+    instead of staying open until HOLD_MS. A taker gives an answer back by taking it with a signal that has ended
+    (takeOpening); what the page did take is no longer held, so naming everything that was sent ends only the rest. */
+function endUntaken(sent: string[], w: any) {
+  if (!sent.length) return;
+  const gone = new AbortController(); gone.abort();
+  try { for (const what of sent) w.parent.EdgeWorkspace.takeOpening?.(what, gone.signal) } catch { /* no shell here: nothing was sent */ }
+}
 function keep(part: Partial<Ask>, w: any, key?: string) {
   const tab = ownTab(w) === null ? null : key ?? ownTab(w);
   if (tab === null) return;
-  try { const was = w.localStorage.getItem(OPENING_KEY), next = withAsk(was, tab, part, w.parent.Edge?.auth?.csrf_token || undefined); if (next !== was) w.localStorage.setItem(OPENING_KEY, next) } catch { /* storage off: the page asks as before */ }
+  try {
+    const was = w.localStorage.getItem(OPENING_KEY), next = withAsk(was, tab, part, w.parent.Edge?.auth?.csrf_token || undefined);
+    if (next !== was) w.localStorage.setItem(OPENING_KEY, next);
+    const asked = keptOf(was).find(a => a[0] === tab)?.[1];
+    if (part.body !== undefined && asked && asked !== part.body) endUntaken([asked], w);   // the page asks another /bundle now: the answer to the kept one is not its
+  } catch { /* storage off: the page asks as before */ }
 }
 /** keeps `body` as the /bundle the page of this tab asks at an opening */
 export const keepAsk = (body: string, w: any = typeof window === 'undefined' ? null : window) => keep({ body }, w);
@@ -189,7 +207,11 @@ export function readRefused(url: string) { noted = noted?.filter(u => u !== url)
 /** the opening is over: what was noted is what the next one sends */
 export function keepReads(w: any = typeof window === 'undefined' ? null : window) {
   const reads = noted; noted = null;
-  if (reads) keep({ reads }, w);
+  if (!reads) return;
+  let sent: string[] = [];
+  try { sent = keptOf(w.localStorage.getItem(OPENING_KEY)).find(a => a[0] === ownTab(w))?.[2] ?? [] } catch { /* storage off: nothing was sent */ }
+  keep({ reads }, w);
+  endUntaken(sent, w);
 }
 /** a timeframe built in place asked `reads` again (the live prices of another timeframe): each takes the place of the kept
     address of the same path; what the opening itself did not ask is not added */
@@ -211,7 +233,9 @@ export function keepAgain(w: any = typeof window === 'undefined' ? null : window
    sends at the page's next opening. Outside the shell (a page opened alone, a test) it is a plain fetch and nothing is kept.
    A write the page makes while it opens (any request that is no GET) may change what a read of the same part of the site
    answers, and the shell's answer was asked before it: from that write on the page asks the reads of that part itself (`wrote`;
-   a part is the address up to its third name, /api/v1/alerts). They are still noted: the next opening sends them. */
+   a part is the address up to its third name, /api/v1/alerts). They are still noted: the next opening sends them.
+   When the opening is over, what the shell sent for it and the page did not take is ended (endUntaken, ERRORS M1145): a page
+   that holds a file from an earlier visit does not ask for it again, and an answer nobody reads would stay open for HOLD_MS. */
 const QUIET_MS = 400, NOTING_MS = 10_000;
 let page: { flying: number; rest: ReturnType<typeof setTimeout> | 0; over: boolean; written: Set<string> } | null = null;
 /** the part of the site an address belongs to: /api/v1/alerts/log?x=1 -> /api/v1/alerts */
@@ -221,7 +245,9 @@ function pageOver(w: any, p = page) {
   if (!p || p !== page || p.over) return;
   p.over = true; clearTimeout(p.rest);
   const reads = noted; noted = null;
+  const sent = keptHere(w.location.pathname, w);             // what the shell sent for this opening: read before it is replaced
   if (reads) keep({ reads }, w, pageKey(w.location.pathname));
+  endUntaken(sent, w);
 }
 /** the opening's state, started at the page's first read; null outside the shell and once the opening is over */
 function pageOpening(w: any) {

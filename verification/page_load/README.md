@@ -70,6 +70,22 @@ what the pages wrote in the browser between runs): `node first_open.cjs out.json
 `python3 first_open_report.py out.jsonl x` (the table, and each page's waits in a row). The account's writes are stopped by address through
 CDP, so the browser's cache stays in use (a Playwright route turns it off). The figures: PAGE_PERFORMANCE.md section 5.
 
+Two rules the measurement of 2026-12-25 after the deploy of `ab3dc8c88` taught (PAGE_PERFORMANCE.md section 5, ERRORS M1145):
+
+- **Compare inside one run, never across days.** The machine that measures is not the same each day: the Terminal's pattern scan
+  (code and data unchanged) took 254 ms on 25 December 03:17 UTC and 420 ms at 06:40 UTC, a session's container being another one
+  after a restart. A before and an after are measured as a pair, alternating, in the same run: `NOAHEAD=1` (with `KEEP=1`) opens
+  the page in the same browser with its kept reads removed right before the press, so the page asks them itself as it did before
+  UD647; each row says `ahead` 0 or 1. Nothing else runs on the machine meanwhile (a test suite beside it adds to every figure).
+- **The opening a browser makes for the first time is not the one it makes again.** Without `KEEP` the browser's storage is
+  emptied before every run, so nothing is kept to send; the shell still opens the page of the account's current tab first, and that
+  page's second opening in the run is the measured one.
+
+- **When the ring goes is read inside the page.** `first_open.cjs` asks from outside every 40 ms, and its question waits while the page
+  draws, so its "shown" says "at the latest". `ring_trace.cjs` reads the ring, the page's events and its frames with observers in the
+  page, and with `OLD=<edge-workspace.js>` it answers another build of the shell in place of the site's: a candidate is measured on
+  the real page before it is deployed.
+
 ## A page opened again, with and without its reads sent ahead (UD647, 2026-12-25)
 
 `ahead_ab.py` (its header says what it measures): the same build opened twice per round, once with the page's kept reads sent

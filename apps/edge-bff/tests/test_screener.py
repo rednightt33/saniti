@@ -11,6 +11,7 @@ import dataclasses
 import gzip
 import hashlib
 import hmac
+import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import logging
@@ -113,6 +114,7 @@ class FakeScreenerWorker:
         self.timeout_paths = set()     # these routes answer the worker's 504 TIMEOUT (timeout_error False: a bare 504)
         self.timeout_error = True
         self.delay = {}                # path -> seconds the route waits (and stops if its caller left first)
+        self.waiting = []              # routes that began to wait (`delay`): the call has reached the worker
         self.abandoned = []            # routes whose caller closed the connection while they waited
         self.refuse = {}               # path -> (status, error) answered instead
         self.max_length = 1000         # /v1/validate refuses an indicator length above it (PARAM_OUT_OF_RANGE)
@@ -157,6 +159,8 @@ class FakeScreenerWorker:
 
             def held(self, seconds):
                 end = time.monotonic() + seconds
+                with worker.lock:
+                    worker.waiting.append(self.path)
                 while (left := end - time.monotonic()) > 0:
                     ready, _, _ = select.select([self.connection], [], [], min(left, 0.02))
                     if ready and self.connection.recv(1, socket.MSG_PEEK) == b'':
@@ -739,15 +743,20 @@ def test_a_call_its_page_sent_before_a_newer_one_that_arrived_first_never_reache
 
 def test_a_run_its_caller_left_is_stopped_at_the_worker(configured, store, worker):
     """A run whose caller went away before the worker answered (the page aborted it for a newer edit) is cancelled
-    here, which closes its connection to the worker, and leaves its owner's place free."""
-    worker.delay = {'/v1/run': 5.0}
+    here, which closes its connection to the worker, and leaves its owner's place free. The caller goes once the run has
+    reached the worker, not after a fixed time: on a slow machine it left first, and nothing was there to stop (ERRORS M1148)."""
+    worker.delay = {'/v1/run': 30.0}
     local, stop = serve(configured, store)
     try:
         headers, cookies = sign_in(local)
-        with httpx.Client(base_url=local.origin, timeout=60, cookies=cookies) as h:
-            with pytest.raises(httpx.ReadTimeout):
-                h.post('/api/v1/screener/run', headers=headers, json=run_body(), timeout=httpx.Timeout(60, read=0.3))
-        assert wait_for(lambda: worker.abandoned)
+        address = httpx.URL(local.origin)
+        caller = http.client.HTTPConnection(address.host, address.port, timeout=60)
+        caller.request('POST', '/api/v1/screener/run', body=json.dumps(run_body()),
+                       headers={**headers, 'Content-Type': 'application/json', 'Cookie': '; '.join(f'{k}={v}' for k, v in dict(cookies).items())})
+        assert wait_for(lambda: worker.waiting, 20) and worker.waiting == ['/v1/run']
+        assert worker.abandoned == []
+        caller.close()
+        assert wait_for(lambda: worker.abandoned, 20)
         assert worker.abandoned == ['/v1/run']
         worker.delay = {}
         with httpx.Client(base_url=local.origin, timeout=60, cookies=cookies) as h:

@@ -100,7 +100,8 @@ service and a few reads of the account, and it could ask only once its document 
   addresses of the account's reads it made before it was shown (`ml.open.ask`, a `user` key: gone at a sign-out or with
   another account). At the next opening on that tab the shell sends exactly those; the page takes an answer only when it is
   about to ask for exactly that, else it asks itself. No rule about tickers, timeframes, plans or addresses is repeated in
-  the shell. An answer is kept in memory only, for one taker, 20 s at most.
+  the shell. An answer is kept in memory only, for one taker, 20 s at most. What the page did not ask by the end of its opening
+  (another `/bundle` text, a read it no longer makes) is ended then, not left open for those 20 s (ERRORS M1145).
 - *When.* Together with the shell's own read of the session, in a browser whose last session was an account's (the mark
   `lastLogin`) and with that session's write token (kept beside the ask; it opens nothing without the session's own cookie).
   The server decides on the cookie as for any request. No session, one that still waits for the authenticator, another
@@ -273,8 +274,11 @@ UD647 every page's do (`apps/edge-bff/shared/opening-ask.ts`, "any page's reads 
   frame at `<address>?ahead=1` and asks the kept reads a moment later (`askReads`). With tabs this is
   `shared/workspace-tabs.ts` `syncFrames`; without tabs (the live site, a phone, a visitor's example) it is `PageFrame` in
   `static/edge-app.js`, which decides once for a frame: a later drawing of the shell must not change the address, or the frame
-  would load again. An answer is one page's (`takeOpening`), is dropped when nobody took it within 20 s, and an answer that is
-  no success is nobody's: the page asks itself.
+  would load again. An answer is one page's (`takeOpening`), and an answer that is no success is nobody's: the page asks itself.
+  What was sent and the page did not ask (it holds that file from its last visit, shows another view, or asked it itself after
+  a write) is ended when that page's opening is over (`endUntaken`: at `pageOver` for a page, at `keepReads` and at a new
+  `/bundle` text for the Terminal; ERRORS M1145), and after 20 s when the page never ran (`HOLD_MS`). It is then no longer in
+  the page's kept list, so the next opening does not send it.
 - **The server's side.** `?ahead=1` on a frame's document means its reads are on their way: the document names no first-read
   hints (`main.py` `page_app`), so no read is asked twice. Any other address keeps the hints.
 - **Only reads.** A GET of this site's API (`READ` in `opening-ask.ts`); a POST is never repeated from what was seen (it may
