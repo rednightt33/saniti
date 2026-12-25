@@ -1374,7 +1374,7 @@ const glideDone = p => p.waitForFunction(() => !document.querySelector('[data-gl
 const yDrag = async (p, host) => { const sb = await p.locator(host + ' > svg').first().boundingBox(), pl = (await p.evaluate(h => document.querySelector(h).dataset.plot, host)).split(',').map(Number);
   // a map on a canvas (EXEC-SMOOTH-SCATTER) gives its y labels in host.__drawn (fully shown ones, top to bottom); a date chart in its svg
   const ticks = () => p.evaluate(h => { const d = document.querySelector(h)?.__drawn; if (d) return d.ticks.y.filter(k => k[2] > 0.98).sort((a, b) => a[3] - b[3]).map(k => k[1]).join(' ');
-    return [...document.querySelectorAll(h + ' > svg text[data-ax=yl]')].map(t => t.textContent).join(' ') }, host);
+    return [...document.querySelectorAll(h + ' > svg text[data-ax=yl]')].map(t => t.textContent + '@' + Math.round(+t.getAttribute('y'))).join(' ') }, host);   // each number with its place: a stretch may keep the same numbers (UD817)
   const ax = sb.x + pl[0] - 12, ay = sb.y + (pl[2] + pl[3]) / 2, t0 = await ticks();
   // a canvas map's numbers fade in after a stretch (EXEC-SMOOTH-SCATTER): read once they stand (glideDone waits for data-fade)
   await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay + 60, { steps:8 }); await p.mouse.up(); await glideDone(p); const t1 = await ticks();
@@ -1500,7 +1500,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   const M = '.fw[data-win="fd"]', mfit = async () => p.evaluate(M => { const w = document.querySelector(M); return { mapB:Math.round(w.querySelector('.pw-fd-map').getBoundingClientRect().bottom), sideB:Math.round(w.querySelector('.pw-fd-side').getBoundingClientRect().bottom), stacked:w.querySelector('.pw-fd').getBoundingClientRect().width < 620 } }, M);
   U.fdw = { ...(await mfit()), t:await UDT(p, M + ' .pw-fdt') };
   check(`UD188 map window (${nm}): the table ends at the map's foot (side by side), whole rows, equal gaps`, (U.fdw.stacked || Math.abs(U.fdw.mapB - U.fdw.sideB) <= 1) && U.fdw.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2), U.fdw);
-  const pt = await p.evaluate(M => { const c = [...document.querySelectorAll(M + ' .fdw-pt[data-i]')][3], r = c.getBoundingClientRect(); return { x:r.x + r.width / 2, y:r.y + r.height / 2, i:c.dataset.i } }, M);
+  // a point that stands clear of the others (two may lie 5 px apart: the click takes the one on top)
+  const pt = await p.evaluate(M => { const a = [...document.querySelectorAll(M + ' .fdw-pt[data-i]')].map(c => { const r = c.getBoundingClientRect(); return { x:r.x + r.width / 2, y:r.y + r.height / 2, i:c.dataset.i } });
+    const clear = a.filter(q => a.every(o => o === q || Math.hypot(o.x - q.x, o.y - q.y) > 14)); return clear[3] || clear[0] || a[3] }, M);
   await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(500);
   U.fdw.point = await p.evaluate(M => { const r = document.querySelector(M + ' .pw-fdt tr.sel'), sc = r?.closest('.pw-scroll'); if (!r) return null; const a = r.getBoundingClientRect(), s = sc.getBoundingClientRect(); return { i:r.dataset.i, inView:a.top >= s.top - 1 && a.bottom <= s.bottom + 1 } }, M);
   const row = p.locator(M + ' .pw-fdt tbody tr[data-i]').nth(1); await row.click(); await p.mouse.move(5, 5); await p.waitForTimeout(250);
@@ -2288,7 +2290,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     const codes = U.abs.map(c => c.k.split('·')[0]);
     check('UD428 B FA6 window (lab): EDGE algo Followers and then Absorbers add up to three members each as Both lines (the code alone, "Both ▾"), tagged, no broker twice; the menu says "added as Both"',
       U.fAdded.length >= 1 && U.fAdded.length <= 3 && U.aAdded.length >= 1 && U.aAdded.length <= 3 && [...U.fAdded, ...U.aAdded].every(c => !c.k.includes('·') && c.side === 'Both ▾' && c.tag === c.want)
-        && new Set(codes).size === codes.length && /each added as Both$/.test(U.folMenu.item || '') && /each added as Both$/.test(U.absMenu.item || '') && /Followers and Absorbers add their members on Both too/.test(U.folMenu.note || ''), U);
+        && new Set(codes).size === codes.length && /each added as Both$/.test(U.folMenu.item || '') && /each added as Both$/.test(U.absMenu.item || '') && /^Added as Both and marked A; Followers and Absorbers also carry that name\.$/.test(U.folMenu.note || ''), U);
     R.ud428 = U;
   }
   await ctx.close() }
