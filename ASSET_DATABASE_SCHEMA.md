@@ -6,7 +6,7 @@ is written by hand from `database/asset_migrations/` (the source of the exact ty
 
 - Service `Postgres-Assets`, private network only (`postgres-assets.railway.internal`), 2 GB memory, 50 GB volume.
 - Roles without login: `asset_loader` (writes), `asset_reader` (reads; logins `asset_live_login` for asset-redis-worker and
-  `asset_publish_login` for asset-publisher, EXEC-CRYPTO-PAGES T1: made by the loader's step `prepare` once its password is set). The loader connects with the service's own
+  `asset_publish_login` for asset-publisher, EXEC-CRYPTO-PAGES T1: made by the loader's step `prepare` on 2026-12-25). The loader connects with the service's own
   `DATABASE_URL` and takes the role `asset_loader`. `asset_decider` (login `asset_decider_login`, for `telegram-trigger`) can only
   answer a question in `asset_silence`.
 - Its readers are asset-redis-worker (the coin list and the daily check) and asset-publisher (the display files under `assets/v1/` of the
@@ -64,6 +64,6 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 ## Changing it
 
 Add a file to `database/asset_migrations/` and its line to `APPLIED.sha256`; the loader's step `migrate` applies what is new and refuses
-a changed old file (`APPLIED.sha256` lists the files applied on Postgres-Assets; `20261224_006_asset_code_and_venue_name.sql` waits for the
-user's go). Code, steps and how to run: `apps/asset-price-loader/README.md`. Evidence of the load:
+a changed old file (`APPLIED.sha256` lists the files applied on Postgres-Assets; `20261224_006_asset_code_and_venue_name.sql` was applied on
+2026-12-25, 02:42 UTC). Code, steps and how to run: `apps/asset-price-loader/README.md`. Evidence of the load:
 `verification/asset_door/`.

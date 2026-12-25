@@ -1,5 +1,18 @@
 # Database changelog
 
+## 2026-12-25 — EXEC-CRYPTO-PAGES T1: Postgres-Assets, the asset code rule and the publisher's login (not the IDX database)
+
+The user 2026-12-25: "Setuju semua usulan" (proposal 1). The IDX database is not touched.
+
+- **`database/asset_migrations/20261224_006_asset_code_and_venue_name.sql`** (02:42 UTC, run `0135e8c4`; sha256 printed by the job equals
+  `APPLIED.sha256`): `asset_catalog.asset_id` follows `CLASS:CODE` (`apps/edge-bff/catalog/instrument_codes.json`) with the check
+  `asset_catalog_asset_id_code`; the two active coins outside it take `CRYPTO:CMC<cmc_id>` (`CRYPTO:CMC38590`, `CRYPTO:CMC6953`); `asset_venue_tier`
+  gets `venue_name`. No price row changes (the prices are keyed by `asset_key`).
+- **Login `asset_publish_login`** (role `asset_reader`, read-only), made by the step `prepare` of the same run for asset-publisher.
+- **Read back:** the live worker's scope read at 03:05 UTC found 486 active assets with the two new ids; asset-publisher's trial and whole publication
+  read them (`verify` of the trial: 753,470 candles, 0 differences).
+- **Memory:** the whole publication read 57.1 million candles; Postgres-Assets stood at its 2.0 GB limit (file cache). The loader's next run drops it.
+
 ## 2026-12-24 — PRDA pulled again after its split 1:5 of 18 December (UD614), the Radar's cuts over stocks only (UD616 A), four list descriptions (UD617 B)
 
 - **Go:** user 2026-12-25 (03:10 WIB): "prda sekalian dikerjakan bisa?", to the question that asked the Radar's cut, the four descriptions and a beta deploy together. ERRORS D22, M1111, M1112, M1113, M1117. All times UTC; jobs on orc-test-runner, one at a time, each write after its dry run, `DATABASE_URL` removed after each (`VAR_REMOVED`).

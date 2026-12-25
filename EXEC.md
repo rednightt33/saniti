@@ -29215,6 +29215,19 @@ Urutan: T0, T1, T2, T3, lalu S1, S2. B1 ditunda. S1 boleh dimajukan karena riway
   (`xsection`, langkah S2); logo dipublikasikan seperti dari sumbernya, tidak dijadikan persegi.
 - **Diuji oleh pembuatnya saja**; masuk `RECHECK.md`.
 
+### T1 dipasang (2026-12-25, atas "Setuju semua usulan"; rincian di RAILWAY_CHANGELOG.md)
+
+- **Urutan:** pemuat `0135e8c4` (migrasi 006, login `asset_publish_login`), cron harga `45a8b55e` (kode baru), layanan `asset-publisher` dibuat,
+  uji coba 3 koin (119 file; `verify` 753.470 candle, 0 beda), lalu publikasi penuh: 486 koin, 10.064 file, 780,9 MB, 57.117.693 candle dibaca,
+  41 menit. Worker harga live mengikuti dua id yang berganti dengan sendirinya (03:05 UTC, 486 koin siap).
+- **File saham:** sebelum publikasi, folder `v1/` berisi 29.301 objek, 1.405.783.717 byte, sidik `e7fe93bb048b71f4b11aa072` (mode `neighbours`, dibuat
+  untuk bukti ini karena bucket dipakai bersama, UD645). Sidik sesudahnya dicatat di bawah saat `verify` selesai.
+- **Temuan saat pemasangan (ERRORS M1131):** logo hanya terbit untuk 3 koin uji coba, karena daftar logo yang sudah ada dianggap lengkap. Diperbaiki
+  di `31b7677a`: logo dinilai dari apa yang dijawab daftarnya. Sisa 483 logo terbit pada jalan per jam pertama sesudah versi cron diunggah.
+- **Memori Postgres-Assets** menyentuh batas 2,0 GB selama publikasi (cache file). Job publikasi masuk dengan login baca saja dan tidak bisa
+  membersihkannya; sesudah publikasi penuh atau `verify`, pemuat dijalankan sekali (akhir jalannya membersihkan cache). Ditulis di README job.
+- **Belum selesai saat catatan ini ditulis:** `verify` penuh dan `neighbours` kedua (berjalan), unggah versi cron, pembersihan cache.
+
 ### Risiko dan biaya
 
 - **Layanan bersama.** T0 mengubah rumus yang juga dipakai screener-worker dan alert-worker, dan keduanya melayani situs live. B1 mengubah backtest-worker, juga dipakai bersama. Karena itu syarat "sama sampai bit"

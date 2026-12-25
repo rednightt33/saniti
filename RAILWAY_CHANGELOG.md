@@ -1,5 +1,39 @@
 # Railway changelog
 
+## 2026-12-25 — EXEC-CRYPTO-PAGES T1: `asset-publisher` (new), migration 006 on Postgres-Assets, asset-price-cron's code; the first publication of the coins
+
+- **The user's words (2026-12-25):** "Setuju semua usulan", to "Setuju dengan semua usulan saya, termasuk go pemasangan langkah 2?" (proposal 1: the
+  service, the database change, the cron's code, a trial of 3 coins, the whole publication, the verification; files in the stock files' bucket under
+  `assets/v1/`, UD645).
+- **Before:** `origin/main` `6ff7ab53` (in the branch); asset-price-loader `d2e23fc6`, asset-price-cron `face9693`, asset-redis-worker running, no user
+  run concerned (Postgres-Assets is not the market database). Nothing of the IDX Postgres, the IDX Redis, terminal-publisher, terminal-api or a site
+  was changed.
+- **Order (UTC):**
+  1. **asset-price-loader `0135e8c4`** SUCCESS 02:41 (CLI upload of `cbd8c624`, `LOADER_STEPS=migrate,prepare`; variable `ASSET_PUBLISH_PASSWORD`
+     set on it, name only): migration `20261224_006_asset_code_and_venue_name.sql` applied (sha256 printed by the job `9daf01f0…`, equal to the file),
+     logins `asset_live_login` and `asset_publish_login` ready, cache dropped twice. Rollback: redeploy `d2e23fc6` (the migration stays: it only adds a
+     column and a check and renames two ids).
+  2. **asset-price-cron `45a8b55e`** SUCCESS 02:43 (the same commit; schedule `10,50 0 * * *` unchanged; it does not run when deployed). Rollback:
+     `face9693`.
+  3. **asset-redis-worker** (not deployed): followed the two renamed ids by itself at its hourly scope read, 03:05 (`scope_changed`, `cleared` the two old
+     ids, `ready assets=486 sockets=10`, ten snapshots answered, none missed).
+  4. **`asset-publisher`** created (`778645f5-b005-4623-8b57-d581050d9874`, dev only, no domain, no volume). Variables (names only): `DATABASE_URL`
+     (login `asset_publish_login`, references to asset-price-loader's password and Postgres-Assets' host), `ASSET_BUCKET_NAME`, `_ENDPOINT`, `_REGION`,
+     `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` (references to terminal-publisher's bucket variables), `ASSET_PUBLISH_MODE`, and for the trial
+     `ASSET_PUBLISH_ONLY` (deleted after it).
+  5. **Trial, deployment `8bc6e324`** 02:53 (`deploy.sh once`: no schedule, it runs once; `neighbours,backfill,verify`, BTC, ETH and PEPE): the bucket
+     beside `assets/`: `v1/` 29,301 objects, 1,405,783,717 bytes, newest 00:37:13, digest `e7fe93bb048b71f4b11aa072`. 119 files, 14.5 MB, 744,817
+     candles read, 22.8 s; `verify`: 119 files, 753,470 candles against the database, 0 differences.
+  6. **Whole publication, the next deployment** 02:57 (`backfill,verify,neighbours`): 486 coins, 10,064 files, 780.9 MB, 57,117,693 candles read,
+     2,487 s; `price_through` 2026-12-24; one replaced file deleted after the 600 s wait. asset-publisher's memory 0.11-0.13 GB; Postgres-Assets at its
+     2.0 GB limit from 03:13 (file cache; nothing failed). `verify` and the second `neighbours`: see the lines added below when they end.
+- **Found in the run (ERRORS M1131):** no `logos` line: the trial's index of 3 logos counted as "the logos are there". Fixed in `31b7677a`; the hourly
+  run after the upload of the cron version fetches the other 483.
+- **Still to do in this deploy (within the same go):** read `verify` and `neighbours`; upload the cron version (`deploy.sh`, `ASSET_PUBLISH_MODE`
+  `daily`, schedule `35 * * * *`); start asset-price-loader once so its end drops the file cache.
+- **Not verified:** `railway config plan` (the TypeScript SDK is not installed here); `.railway/railway.ts` was edited by hand (`asset-publisher`
+  added; the loader's variables listed as they are).
+
 ## 2026-12-24 — EXEC-REFINE-23DEC UD620 (ERRORS M1110): the beta (`edge-bff`) on `6ff7ab535`
 
 - **The user's words (2026-12-25, 03:10 WIB):** "prda sekalian dikerjakan bisa?", to "Boleh saya pasang keterangan 5D/1M ke beta, betulkan keterangan empat indeks itu di beta dan live, dan ubah batas Radar menjadi saham saja di beta dan live?".
