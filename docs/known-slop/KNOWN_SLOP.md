@@ -1174,7 +1174,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1331 | Chart patterns: answers recorded as another letter or on another picture move a box limit (found by re-check rc1, 2026-12-25; the two that moved a limit fixed with the user's new answers) | KS-19, KS-31 |
 | M1332 | Chart patterns: the limits script can stop itself, its guards have weak tests, the internal chance table was stale (found by re-check rc1, 2026-12-25; partly open) | KS-22, KS-20, KS-29 |
 | M1333 | Pattern Scan would draw a box line nobody agreed; saved per-pattern choices lost with new ids (found by re-check rc1, 2026-12-25; open) | KS-38, KS-11 |
-| M1334 | Chart patterns: no check guards a living pattern's figures against later bars; the probe covers less than reported (found by re-check rc1, 2026-12-25; open) | KS-29, KS-18 |
+| M1334 | Chart patterns: no check guards a living pattern's figures against later bars; the probe covers less than reported (found by re-check rc1, 2026-12-25; the guard, the counts and the probes done) | KS-29, KS-18 |
 | M1335 | Chart patterns: records and documents that differed from the code or the evidence (found by re-check rc1, 2026-12-25; partly open) | KS-30 |
 
 ### Checker findings with no ERRORS entry

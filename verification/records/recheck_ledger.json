@@ -51123,14 +51123,16 @@
    "errors": [
     "M1334"
    ],
-   "fix_commits": [],
+   "fix_commits": [
+    "e9469772"
+   ],
    "fix_note": "",
-   "runs_on": "none",
-   "author_test": "By its author only: the pole reader's guard test passes on the engine and fails on a copy that reads 20 bars past the top; the before/after counts on the 1h stocks and Binance 15m (only the continuation types differ); probes on e9469772: daily Strict and Loose, 1h Strict pass. Open: the remaining probes (EXEC CP208).",
-   "status": "open",
-   "open_row": "EXEC.md register CP202 (owed by the agent before a deploy question)",
+   "runs_on": "branch",
+   "author_test": "By its author only: the pole reader's guard test passes on the engine and fails on a copy that reads 20 bars past the top; the before/after counts on the 1h stocks and Binance 15m (only the continuation types differ: all seven sets now); probes on the final engine dd5694bc, ten of ten pass (daily, 1h, 4h in Strict and Loose, Binance 15m Strict, Binance 30m Loose, HYPEUSDT 15m both). The other planted leak (the chance figure) changes no scan's output: no guard added (ERRORS M1334).",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "After the build: the engine suite fails on each of the two planted leaks; the before/after counts exist for the 1h stocks and Binance 15m.",
+   "recheck_action": "Plant the two leaks again (poleCuts reading past the top; the chance figure reading one bar on) and run the engine's suite: the first must fail it; judge the author's reading that the second changes nothing a scan returns. Re-run two of the ten probes on dd5694bc or later.",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1334; scratch rc/A5",
    "from": "fix",
