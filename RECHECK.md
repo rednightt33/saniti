@@ -3379,7 +3379,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1339` | The refined engine takes about twice the time a stock | `76b324f8e` | beta | M1339 | 0 |
-| `errors/M1340` | The sideways channel draws its lines at the farthest wicks and misses most channels the eye sees | `536d7df99` | branch | M1340 | 0 |
+| `errors/M1340` | The sideways channel draws its lines at the farthest wicks and misses most channels the eye sees | `536d7df99`, `1a60a1ab6` | branch | M1340 | 0 |
 
 ## Hitungan per status
 
