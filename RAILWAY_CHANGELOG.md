@@ -10,6 +10,8 @@
 - **Read back from the storage:** `state.json` `finished_at` 16:25:28, `trade_flow_through` `2026-12-23`, 480 cross-section entries. The old and the new file of BBRI 2026 (236 rows) and AALI 2024 (237 rows) compared key by key: dates and the six series equal; only the sentence `means` differs (it now says that before 2024-02-07 some small stocks have part of the day). The 32 files of eight stocks grew by 41 to 50 bytes each, as that sentence does; not compared: the other files.
 - **What the sites see:** nothing changes in the figures; trade flow is lab (the beta, the admin only).
 - **Rollback:** redeploy `7cec717c`.
+- **After it (16:37 UTC):** the 3,470 replaced files deleted, none left over (`replaced` `deleted 3470`, `not_deleted 0`); the storage holds 3,470 trade flow files.
+- **CI of `main` `61c8132e5` (UD818, no service deployed), read to its end (16:54 UTC):** all four workflows it started green (Record statuses, Backtest look-ahead gate, Generated files, Backend tests).
 - **Not uploaded (UD815, still open):** backtest-worker and alert-worker.
 
 ## 2026-12-25 — EXEC-CHART-PATTERNS CP211: the refined pattern engine, the beta (`edge-bff`) and pattern-worker on `de61b005`
