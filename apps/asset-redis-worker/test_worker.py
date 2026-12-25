@@ -443,6 +443,8 @@ def test_scope_and_day_are_read_with_the_reader_role(monkeypatch):
         conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
         for f in sorted(root.glob("*.sql")):
             conn.execute(f.read_text())
+        # a class is named before its assets (migration 007: asset_catalog.asset_class must be a row of asset_class)
+        conn.execute("INSERT INTO asset_class (asset_class, class_name) VALUES ('FX', 'Currencies')")
         conn.execute("""INSERT INTO asset_catalog (asset_id, asset_class, symbol, name, calendar, status, status_reason) VALUES
             ('CRYPTO:A','CRYPTO','A','A','24/7 UTC','active',NULL), ('CRYPTO:B','CRYPTO','B','B','24/7 UTC','skipped','DROPPED'),
             ('FX:EURUSD','FX','EURUSD','E','FX 24/5','active',NULL)""")
