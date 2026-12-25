@@ -29486,6 +29486,28 @@ opening the five on the beta in a browser. Open: the daily update (UD640: the ta
 the foreign and domestic split (UD591), the first check by agents other than the author (rows TF1 to TF4, only with the
 user's approval).
 
+**The colours of two panes, then the initial check (2026-12-25; UD650; ERRORS M1142).** The user on the beta: "warnanya in
+terms of how it display visually tidak sama dengan mockup yang awalnya kamu kasih. Disamakan saja. Atau bisa nggak kamu kasih
+saya opsi warna-warna yang investment banking"; of four options shown: "B", then "yang saya pilih opsi B ini hanya berlaku
+untuk 2 indikator di atas ya, bukan seluruh indikator edge" and "Setelah itu langsung deploy saja, Untuk melakukan
+pengecekan." Built for FL60 and FL62 only, as a display file of the Terminal (`terminal/src/data/flowLook.json`: no registry
+rebuilt, no worker deployed), pushed to `main` (`46785067a`, edge-bff `cbdee185`; RAILWAY_CHANGELOG).
+**The initial check** (run `agents_20261225-tf-r1`, the user's order of the same message: 15 agents, Opus 5.6, effort medium;
+"Ini perintah cek dari saya; perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"): A1-A5 general (Screener,
+Backtest, formulas, access and stages, regression with performance and records), B1-B5 the look and interaction of every
+Terminal indicator (the list derived from the two registries: 68 price and 62 Flow indicators), C1-C5 Trade Flow (Terminal in
+depth, figures on screen against the table, determinism, the publisher, the table and its serving). Its conditions, as run:
+- the user ordered the agents started before the known-slop pre-check was complete ("Sudah, jalankan dulu subagent-nya!"):
+  the probe had been run on the page at the four widths (legend rows of Flow indicators cut and past the screen at 390 and
+  360 px, on the five and on older ones alike: not fixed, given to the agents), the settings dialog not measured, the
+  checklist's per-line report not written; the report of the check says so;
+- no admin session on the beta is in the session's reach: screens are tested on the lab build of `46785067a` served locally on
+  rows exported read-only from dev (12 tickers); a step that needs the signed-in admin is reported "cannot tell";
+- the first launch was refused by the tool; C2, C4 and C5 were then refused by the automatic mode's safety check and started
+  on the user's word "Luncurkan C2 C4 C5" (the user had offered "Kalau tidak, kita turunkan saja jadi 10 subagents").
+Journals: the session's scratchpad (real market data, not in Git). Its findings enter the ledger with their run ids; no fix
+without the user's approval.
+
 **What waits for the user** (pending-decisions register: UD637 answered, UD638 to UD642; UD591 for the ingestion). In order, each a
 confirmation of its own (AGENTS.md "Deploys"): the settings (UD637); the migration and the load on dev (UD638); the
 uploads and the push that deploy (UD639: terminal-api first, then the publisher with one run in mode `trade_flow`, then

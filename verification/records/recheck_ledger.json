@@ -49999,7 +49999,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)",
    "fix_commits": [
@@ -50024,7 +50024,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)",
    "fix_commits": [
