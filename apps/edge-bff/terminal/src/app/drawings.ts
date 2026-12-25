@@ -9,10 +9,13 @@
 import * as Lib from 'lightweight-charts-drawing';
 import type { Ctx } from './context';
 import { store } from './context';
-import { onDispose } from './life';
+import { onDispose, ownTool } from './life';
+import { labelsInView } from '../data/axisPills';
+import { barsOnce } from '../data/barsOnce';
+import { holdView, restTimers } from './firstView';
 import { fromChart, toChart } from '../data/chartTime';
 import { accountDrawings, drawingScope, SCOPE_MESSAGE } from '../data/drawingsApi';
-import { ACTIVE_KEY, activeLayoutId } from './layouts';
+import { learnScope } from './layoutScope';
 import { CELL } from './grid/cell';
 import { confirmBox, say } from '../ui/dialogs';
 import { DRAWING_NAMES, drawingOps } from './alertModel';
@@ -151,19 +154,16 @@ export function layoutHistory(hist: { push(e: { undo(): void; redo(): void }): v
   };
 }
 
-/** EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33): the drawing tools' column at the chart's left, drawn empty with the
-    page's first paint (main.ts chromeFirst) so it does not appear once the chart is drawn; initDrawings puts its tools in its
-    place. The same class, so the same rules (its width, its line, hidden where the tools are hidden) */
-export function drawBarFirst(): void {
-  const wrap = document.getElementById('chart')?.parentElement;
-  if (!wrap || wrap.querySelector('.dr-bar')) return;
-  const b = document.createElement('div'); b.className = 'dr-bar dr-first'; b.setAttribute('aria-hidden', 'true');
-  wrap.appendChild(b);
-}
-
 export function initDrawings(ctx: Ctx) {
   const { chart, candle, container, SYMBOL, dates, Hist, volCtl, Ind } = ctx;
   const LibAny = Lib as any;
+/** a chart's drawing layer: the candles copied once per change of the series (data/barsOnce.ts), its date labels only for lines in
+    view (data/axisPills.ts) */
+function manager(chart: any, series: any, opts: any): any {
+  const m = ownTool(new LibAny.DrawingManager(chart, series, { ...opts, bars:barsOnce(series) })), views = m.axisViews.bind(m);
+  m.axisViews = () => { const v = views(); return { ...v, time:labelsInView(v.time, chart.timeScale().width()) } };
+  return m;
+}
   const wrap = container.parentElement as HTMLElement;
 
   /* ---- persistence adapter (backend: replace the bodies with fetch calls) ---- */
@@ -186,9 +186,7 @@ export function initDrawings(ctx: Ctx) {
      ticker's drawings. Save layout, Make a copy or the open layout deleted change it in place (onChange below); opening a
      layout reloads the page. The guest's page memory and the fixture's browser keys are keyed by the layout as well
      (repo.key), and the undo history takes no drawing from one layout into another (push). */
-  const layoutsHeld = ctx.M.mode === 'live' && !guest && !ctx.M.locks?.feature('terminal.layouts');
-  drawingScope.readFrom(() => !layoutsHeld ? null : CELL ? (() => { try { return (window.parent as any).__mlDrawingLayout?.() ?? null } catch { return null } })()
-    : activeLayoutId(store.get(ACTIVE_KEY)));
+  learnScope(ctx);
   if (!CELL) (window as any).__mlDrawingLayout = () => drawingScope.layout();
   /* UD502 B: a layout's first save or removal of a set it showed from those kept without a layout makes it the layout's own;
      the alerts made before RF36 on it stay on the kept set: said once (keptNote), and the marks read again (they leave) */
@@ -204,7 +202,9 @@ export function initDrawings(ctx: Ctx) {
     : key.startsWith('pane.') ? [key.split('.')[1], 'pane_' + key.split('.')[2]] : [key, 'chart'];
   const repo = {
     key: (symbol: string) => localKey(drawingScope.layout(), symbol),
-    load: async (symbol: string) => {
+    /** a set as the chart shows it; the first view waits for the sets it opens with (ERRORS M1080) */
+    load: (symbol: string) => { const p = repo.read(symbol); holdView(p); return p },
+    read: async (symbol: string) => {
       const legacy = keep.get(`${repo.key(symbol)}.intraday`);
       if (legacy !== null) { keep.set(repo.key(symbol), mergeSets(keep.get(repo.key(symbol)) || '[]', legacy)); keep.remove(`${repo.key(symbol)}.intraday`) }
       const json = acct ? await acct.load(...where(symbol), repo.key(symbol)) : keep.get(repo.key(symbol)) || '[]';
@@ -258,7 +258,7 @@ export function initDrawings(ctx: Ctx) {
     if(base.backgroundColor){ o.backgroundColor = INK; o.transparency = Math.max(base.transparency ?? 0, 85); if(base.textColor === '#ffffff') o.textColor = '#ffffff' }
     return o;
   });
-  const dm = new LibAny.DrawingManager(chart, candle, { magnet: prefs.magnet ? 'weak' : 'off', stayInDrawingMode: false });
+  const dm = manager(chart, candle, { magnet: prefs.magnet ? 'weak' : 'off', stayInDrawingMode: false });
   patternPreview(dm);
   /* EXEC-SYNC-15DES SY5 (user 2026-12-15: "Tombol alat gambar membuka kotak sign in atau upgrade."): a principal that
      holds no terminal.drawings (read from the server's access, never from a plan's name) draws nothing: arming a tool
@@ -350,7 +350,7 @@ export function initDrawings(ctx: Ctx) {
     let lw = 0; try { lw = chart.priceScale('left').width() || 0 } catch(e) { /* no left scale */ }   // the plot starts after the left axis
     /* the price chart's drawings, and (ERRORS M845) each indicator pane's, on its own series below the pane's top */
     const top = container.getBoundingClientRect().top;
-    const places: { set: string; m: any; series: any; dy: number }[] = [{ set:'chart', m:dm, series:candle, dy:0 }];
+    const places: { set: string; m: any; series: any; dy: number }[] = ctx.displayMode === 'return' ? [] : [{ set:'chart', m:dm, series:candle, dy:0 }];   // on Return its drawings are hidden (M1032)
     for(const h of paneHosts.values() as Iterable<any>) {
       const r = h.series?.getPane?.().getHTMLElement?.()?.getBoundingClientRect?.();
       if(r && h.inst?.on !== false && !h.inst?.fold) places.push({ set:`pane_${h.inst.pid}`, m:h.m, series:h.series, dy:r.top - top });
@@ -378,12 +378,12 @@ export function initDrawings(ctx: Ctx) {
   const queueMarks = () => { if(!marksFrame) marksFrame = requestAnimationFrame(paintMarks) };
   /* EXEC-ALERT-LAYOUTS L4: the price scale settles after the view moved (its autoscale, a glide of smoothNav), and no event says
      so: the marks are placed once more after the moves end, so a mark stays on its line */
-  let settleT: ReturnType<typeof setTimeout> | undefined;
-  const marksOnRange = () => { queueMarks(); clearTimeout(settleT); settleT = setTimeout(queueMarks, 350) };
+  let settleT: unknown;
+  const marksOnRange = () => { queueMarks(); restTimers.clear(settleT); settleT = restTimers.set(queueMarks, 350) };
   if(ctx.alerts) {
     ctx.alerts.onChange(queueMarks); dm.on('change', queueMarks);
     chart.timeScale().subscribeVisibleLogicalRangeChange(marksOnRange);
-    onDispose(() => { cancelAnimationFrame(marksFrame); clearTimeout(settleT); try { chart.timeScale().unsubscribeVisibleLogicalRangeChange(marksOnRange) } catch(e) { /* the chart is gone */ } });
+    onDispose(() => { cancelAnimationFrame(marksFrame); restTimers.clear(settleT); try { chart.timeScale().unsubscribeVisibleLogicalRangeChange(marksOnRange) } catch(e) { /* the chart is gone */ } });
   }
   /** the drawing's value at the newest candle, for the dialog's "now 9,860" (shared/alert-geometry.ts) */
   const valueNow = (d: any, level?: number): number | null => {
@@ -503,7 +503,6 @@ export function initDrawings(ctx: Ctx) {
     };
     setFilters(store.get(FKEY) !== '0', false);
   }
-  wrap.querySelector('.dr-bar.dr-first')?.remove();          // RF45: the column drawn with the first paint (drawBarFirst)
   wrap.appendChild(bar);
 
   function syncTool(kind: string | null) {
@@ -712,7 +711,7 @@ export function initDrawings(ctx: Ctx) {
   const FLOW_TOOLS = new Set([...LINES.map(l => l.id).filter(id => id !== 'parallel-channel'), 'brush', 'text']);
   function attachFlow(fchart: any, fseries: any, fEl: HTMLElement, fkey: string) {
     const fwrap = fEl.parentElement as HTMLElement;
-    const fdm = new LibAny.DrawingManager(fchart, fseries, { magnet:'off', stayInDrawingMode:false });
+    const fdm = manager(fchart, fseries, { magnet:'off', stayInDrawingMode:false });
     const finput = document.createElement('input');
     finput.className = 'dr-text'; finput.hidden = true; finput.placeholder = 'Text'; finput.setAttribute('aria-label', 'Drawing text');
     fwrap.appendChild(finput);
@@ -805,16 +804,9 @@ export function initDrawings(ctx: Ctx) {
      pane moves every axis of that pane set by hand, and a press on a drawing still never moves the chart */
 
   /* ---- right-click menu: Reset chart view / Remove drawings / Remove indicators ---- */
-  /* "home" = the view the chart settles into after it opens (bars shown, latest bar at the right edge) */
-  const homeTimer = setTimeout(() => { if(ctx.homeView) return; const r = chart.timeScale().getVisibleLogicalRange(); if(r) ctx.homeView = { span:r.to - r.from, end:r.to - dates.length } }, 1200);
-  onDispose(() => clearTimeout(homeTimer));
-  function resetView() {
-    if(ctx.nav){ ctx.nav.reset(); return }                // glides back (app/smoothNav.ts), the price axes to the auto-fit
-    const home = ctx.homeView;
-    if(home) chart.timeScale().setVisibleLogicalRange({ from:dates.length + home.end - home.span, to:dates.length + home.end });
-    else chart.timeScale().resetTimeScale();
-    ['left','right'].forEach(id => chart.priceScale(id).applyOptions({ autoScale:true }));
-  }
+  /* the default view (chart.ts home), never the one the chart was left with (D27): it glides back (app/smoothNav.ts), the
+     price axes to the auto-fit */
+  const resetView = () => ctx.nav!.reset();
   const iconReset = svg('<path d="M8.5 14a5.5 5.5 0 1 0 1.8-4.1"/><path d="M8.5 7.5v3.4h3.4"/>');
   const iconTrash = svg('<path d="M8.5 10h11M12 10V8h4v2M10 10l.8 10h6.4l.8-10"/>');
   const iconInd   = svg('<path d="M5.5 18l4.5-5 3 3 5-7 4 4.5"/>');
@@ -875,7 +867,7 @@ export function initDrawings(ctx: Ctx) {
          the chart's own view keeps them when both fit in four times the view; any other drawing whole. The view never ends
          past the newest bars' place (no blank chart beside them, UI_TABLES_LAYOUT). */
       const lo = Math.min(...idx), hi = Math.max(...idx), span = r.to - r.from, pad = Math.max(3, span * 0.08);
-      const end = keys.length - 1 + Math.max(1, ctx.homeView?.end ?? 3);
+      const end = keys.length - 1 + Math.max(1, ctx.navHome!().to - dates.length);
       const show = (from: number, to: number) => { if(to > end) { from -= to - end; to = end } ts.setVisibleLogicalRange({ from, to }) };
       if(REACHES.has(d.kind)) {
         if(lo < r.from || lo > r.to) { const from = Math.min(lo - pad, end - span); if(end - from <= span * 4) show(from, end); else show(lo - span * 0.3, lo + span * 0.7) }
@@ -889,7 +881,7 @@ export function initDrawings(ctx: Ctx) {
       const out = prices.some(v => { const y = host.series.priceToCoordinate(v); return y === null || y < 0 || y > h });
       if(out && vr && ps.options().mode === 0) { const lo = Math.min(vr.from, ...prices), hi = Math.max(vr.to, ...prices), pad = (hi - lo) * 0.08; ps.setVisibleRange({ from:lo - pad, to:hi + pad }) }
     } catch(e) { /* the scale keeps its view */ } marksOnRange() };       // the marks placed on the scale as drawn now
-    requestAnimationFrame(() => requestAnimationFrame(priceIn));
+    if(setId !== 'chart' || ctx.displayMode !== 'return') requestAnimationFrame(() => requestAnimationFrame(priceIn));   // a percent scale never takes a price in (M1032)
     [dm, ...[...paneHosts.values()].map((x: any) => x.m), ...[...hosts].map(x => x.m)].forEach((m: any) => { if(m !== host.m && m.selection().length) m.select([]) });
     host.m.select([drawingId]);
     flash = { key:`${setId}/${drawingId}`, until:Date.now() + 2400 }; queueMarks(); setTimeout(queueMarks, 2500);
@@ -1027,7 +1019,7 @@ export function initDrawings(ctx: Ctx) {
     const v = t[k]; return typeof v === 'function' ? v.bind(t) : v;
   } });
   function paneManager(host: PaneHost, series: any) {
-    const m = new LibAny.DrawingManager(paneChart, series, { magnet:'off', stayInDrawingMode:false });
+    const m = manager(paneChart, series, { magnet:'off', stayInDrawingMode:false });
     m.on('change', () => { if(!(host as any).pressed) (host as any).queue() });
     m.on('change', queueMarks);                                         // ERRORS M845: its lines' alarm marks
     m.on('tool', (k: any) => { if(!k && !dm.tool() && !flowArmed()) syncTool(null) });
@@ -1106,7 +1098,7 @@ export function initDrawings(ctx: Ctx) {
   syncTool(null); syncMagnet(); syncRemove(); syncLineButton(); applyCursor();
 
   /* drawings are price-based: hide them while the chart shows % returns */
-  ctx.onDisplayMode = () => dm.setDrawingsVisible(ctx.displayMode !== 'return');
+  ctx.onDisplayMode = () => { dm.setDrawingsVisible(ctx.displayMode !== 'return'); if(ctx.alerts) queueMarks() };
 
   const loadChart = () => { const g = scopeGen; repo.load(SYMBOL).then(json => { if(g !== scopeGen) return; dm.importJSON(json); base = dm.exportJSON(); syncRemove(); queueMarks() }) };
   loadChart();

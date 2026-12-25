@@ -5,7 +5,7 @@
    shorter than its window gives no figure, never a zero (D-20); a missing input gives null, never a made-up number. */
 import type { NonReg, NRRow, Num, Series, Stock } from './types.ts';
 import { fin } from './fmt.ts';
-import { orderRows, type SortKey } from '../../shared/table-sort.ts';
+import { orderInTurn, orderRows, type SortKey } from '../../shared/table-sort.ts';
 export type { SortKey };
 
 /** the last index of `dates` (ascending) at or before `d`, or −1 */
@@ -158,18 +158,32 @@ export function nrKeep(r: NRRow, f: NRFilter): boolean {
   if (f.cls !== 'all' && !r.buyers.concat(r.sellers).some(x => f.clsOf.get(x.b) === f.cls)) return false;
   return true;
 }
-export interface NRStock { t: string; v: number; rows: number; nego: number; cash: number; premV: number; premOk: boolean; shares: number; pxOk: boolean; fb: number; fs: number; fOk: boolean }
+/** the picked brokers' own part of a row: the larger of what they bought and what they sold in it (a broker that crossed
+    its clients' block bought and sold the same shares: once), and what their foreign clients bought and sold. The whole row
+    counted before (ERRORS M1097: BBCA's Rp 78.7B stood as BB's, which traded Rp 294,000 in it). Without a pick or a class
+    the row stays as it is */
+export function nrOwn(r: NRRow, f: NRFilter): NRRow {
+  if (!f.brokers.length && f.cls === 'all') return r;
+  const mine = (x: { b: string }) => (!f.brokers.length || f.brokers.includes(x.b)) && (f.cls === 'all' || f.clsOf.get(x.b) === f.cls);
+  const sum = (xs: NRRow['buyers'], foreign = false) => xs.reduce((a, x) => a + (mine(x) && (!foreign || x.f === 'F') && fin(x.v) ? x.v : 0), 0);
+  return { ...r, own: { v: Math.max(sum(r.buyers), sum(r.sellers)), fb: sum(r.buyers, true), fs: sum(r.sellers, true) } };
+}
+/** a row's value as the figures count it */
+export const nrVal = (r: NRRow): number => r.own?.v ?? r.v;
+/** `all`: every broker's value of the same rows, the base of a share of the stock's whole value */
+export interface NRStock { t: string; v: number; all: number; rows: number; nego: number; cash: number; premV: number; premOk: boolean; shares: number; pxOk: boolean; fb: number; fs: number; fOk: boolean }
 /** per stock over a set of rows: the value, the value-weighted premium (null when a row lacks one, calculation-spec), the
     value-weighted price (Σ value ÷ Σ value/price), the foreign gross buy and sell */
 export function nrPerStock(rows: NRRow[]): Map<string, NRStock> {
   const m = new Map<string, NRStock>();
   for (const r of rows) {
     let o = m.get(r.t);
-    if (!o) m.set(r.t, (o = { t: r.t, v: 0, rows: 0, nego: 0, cash: 0, premV: 0, premOk: true, shares: 0, pxOk: true, fb: 0, fs: 0, fOk: true }));
-    o.v += r.v; o.rows++; if (r.board === 'nego') o.nego += r.v; else o.cash += r.v;
-    if (fin(r.prem)) o.premV += r.prem * r.v; else o.premOk = false;
-    if (fin(r.px) && r.px > 0) o.shares += r.v / r.px; else o.pxOk = false;
-    if (fin(r.fb) && fin(r.fs)) { o.fb += r.fb; o.fs += r.fs } else o.fOk = false;
+    if (!o) m.set(r.t, (o = { t: r.t, v: 0, all: 0, rows: 0, nego: 0, cash: 0, premV: 0, premOk: true, shares: 0, pxOk: true, fb: 0, fs: 0, fOk: true }));
+    const v = nrVal(r), fb = r.own ? r.own.fb : r.fb, fs = r.own ? r.own.fs : r.fs;
+    o.v += v; o.all += r.v; o.rows++; if (r.board === 'nego') o.nego += v; else o.cash += v;
+    if (fin(r.prem)) o.premV += r.prem * v; else o.premOk = false;
+    if (fin(r.px) && r.px > 0) o.shares += v / r.px; else o.pxOk = false;
+    if (fin(fb) && fin(fs)) { o.fb += fb; o.fs += fs } else o.fOk = false;
   }
   return m;
 }
@@ -179,7 +193,7 @@ export const nrFNet = (o: NRStock): Num => (o.fOk ? o.fb - o.fs : null);
 /** Nego and Cash value per session of `sessions` (rows on other dates are left out) */
 export function nrPerSession(rows: NRRow[], sessions: string[]): { nego: number[]; cash: number[] } {
   const ix = new Map(sessions.map((d, i) => [d, i])), nego = sessions.map(() => 0), cash = sessions.map(() => 0);
-  for (const r of rows) { const i = ix.get(r.d); if (i === undefined) continue; if (r.board === 'nego') nego[i] += r.v; else cash[i] += r.v }
+  for (const r of rows) { const i = ix.get(r.d); if (i === undefined) continue; if (r.board === 'nego') nego[i] += nrVal(r); else cash[i] += nrVal(r) }
   return { nego, cash };
 }
 /** the Nego and Cash value per session of `sessions` for a board: the recent file's market series, or the rows' sums
@@ -220,10 +234,11 @@ export function ownAvgRatio(perSession: number[], E: number, n: number, first: n
 /* The header sort is EDGE's one rule (shared/table-sort.ts, UI_TABLES_LAYOUT.md T9; EXEC-UI-CONSISTENCY decision 1A):
    table.ts takes its click rule, its mark and its note from there. The page keeps only the row order of its own rows,
    which read their figures through a getter and keep a row without a figure last whatever the direction. */
-/** rows in the order of the keys (up to three): numbers and text, nulls last whatever the direction */
-export function multiSort<T>(rows: T[], keys: SortKey[], get: (r: T, k: string) => number | string | null | undefined): T[] {
+/** rows in the order of the keys (up to three): numbers and text, nulls last whatever the direction; `own` = the table's own
+    order, its keys in turn (orderInTurn), not the reader's added ranks */
+export function multiSort<T>(rows: T[], keys: SortKey[], get: (r: T, k: string) => number | string | null | undefined, own = false): T[] {
   if (!keys.length) return rows;
-  return orderRows(rows, keys, (a, b, { k, dir }) => {
+  return (own ? orderInTurn : orderRows)(rows, keys, (a, b, { k, dir }) => {
     const x = get(a, k), y = get(b, k), xn = x === null || x === undefined || (typeof x === 'number' && !Number.isFinite(x)), yn = y === null || y === undefined || (typeof y === 'number' && !Number.isFinite(y));
     if (xn || yn) return xn && yn ? 0 : xn ? 1 : -1;
     return (typeof x === 'string' ? x.localeCompare(String(y)) : (x as number) - (y as number)) * dir;

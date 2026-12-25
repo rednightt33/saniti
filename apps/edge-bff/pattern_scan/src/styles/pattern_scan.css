@@ -199,6 +199,8 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
 .tw th,.tw td{height:44px;padding:0 var(--px,6px);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
 /* CP77 (KS-01): every head on one line (table.ts fit gives its column the head's width and the sort mark's room) */
 .tw th{position:sticky;top:0;z-index:2;background:var(--surface);color:var(--text-3);font-weight:500;line-height:1.25;height:40px;cursor:pointer;user-select:none;vertical-align:middle}
+.tw table.evg th{position:static;overflow:visible;background:none}.tw table.evg th .ar{position:absolute;margin-left:2px}   /* the sort mark in the room after its label, past its cell's edge where the next head leaves room (T9; UD540 A): the label stays over its figures and no column moves */
+.tw table.evg thead{position:sticky;top:0;z-index:2;background:var(--surface)}   /* the ground is the row's: a head's own ground covered the mark before it */
 .tw th:hover{color:var(--text)}.tw th.on{color:var(--text);font-weight:600}.tw th .ar{font-size:10px;white-space:nowrap}
 /* CP77: the dense size where the columns do not fit at the table's own (table.ts fit): the design system's dense table cell */
 .tw table.dense{font-size:var(--fs-12)}.tw table.dense th .ar{font-size:9px}

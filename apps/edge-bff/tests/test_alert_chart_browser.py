@@ -164,7 +164,8 @@ SEEN = '''() => { window.__seen = []; const look = () => { requestAnimationFrame
     let d = null; try { d = f.contentDocument } catch { return }
     if (!document.querySelector('.ws-load').hidden || !d) return;                     // the shell's cover is over the frame
     const n = d.querySelector('#layoutBtn .lay-name'), b = d.querySelector('#timeframeGroup button.active');
-    const s = (n && getComputedStyle(n).visibility !== 'hidden' ? n.textContent : '') + '|' + (b ? b.dataset.timeframe : '');
+    const painted = el => el && getComputedStyle(el).visibility !== 'hidden';           // the page is kept unseen until it is complete (M1080)
+    const s = (painted(n) ? n.textContent : '') + '|' + (painted(b) ? b.dataset.timeframe : '');
     if (window.__seen.at(-1) !== s) window.__seen.push(s) }; look() }'''
 
 
@@ -242,3 +243,38 @@ def test_a_toast_opens_the_same_way(start):
     wait_shown(page, sym='BBRI', tf='W', layout='Swing')
     page.wait_for_timeout(1200)
     assert page.evaluate(SHOWN)['says'] == ''
+
+
+LATE = '''() => { if (!/terminal-app/.test(location.pathname) || sessionStorage.getItem('__late') || !(localStorage.getItem('ml.layout.active') || '').includes('%s')) return;
+    sessionStorage.setItem('__late', '1'); localStorage.setItem('ml.flow.cum', '1') }''' % SWING
+
+
+@pytest.mark.parametrize('start', [False], indirect=True, ids=['without tabs'])
+def test_a_setting_written_late_does_not_take_the_layout_away(start):
+    """ERRORS M1119: the page the alert's layout was opened from, or the account's copy of a setting, writes one setting after the layout
+    was stored and before the new page starts. The new page took that for a change of another device and read the layout again: the
+    alert's timeframe was lost, and with no answer the layout itself (red at its first tries on the CI, 2026-12-24)"""
+    page, store = start
+    page.context.add_init_script(f'({LATE})()')
+    page.locator('.side-nav .nav-terminal').click()
+    wait_shown(page, layout='Daily work')
+    page.wait_for_timeout(800)                                          # the stream is open
+    seen = {'opened': False, 'again': 0}
+
+    def swing(route):
+        method = route.request.method
+        seen['opened'] |= method == 'PATCH'
+        if method == 'GET' and seen['opened']:                          # asked a second time: no answer
+            seen['again'] += 1
+            route.abort()
+        else:
+            route.continue_()
+    page.route(f'**/api/v1/terminal/layouts/{SWING}', swing)
+    assert A.AlertStore(store, 'beta').apply({'firing_id': 'f3', 'alert_id': aid(0), 'bar_time': '2026-11-13', 'values': {'close': 1}}, lambda k: _Can()) is not None
+    page.locator('.edge-alert-toast', has_text='BBRI').get_by_role('button', name='Open chart').click(timeout=15000)
+    wait_shown(page, sym='BBRI', tf='W', layout='Swing')
+    assert page.evaluate("sessionStorage.getItem('__late')") == '1'     # the late write was there
+    page.wait_for_timeout(4500)                                         # past the wait for an answer (FIRST_WAIT_MS) and the settling
+    got = page.evaluate(SHOWN)
+    assert (got['sym'], got['tf'], got['layout'], got['says']) == ('BBRI', 'W', 'Swing', '') and seen == {'opened': True, 'again': 0}, (got, seen)
+    assert saved(store, SWING)['state'].get('ml.tf') == 'D'             # opening it changed nothing of it

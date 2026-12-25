@@ -10,11 +10,12 @@
      seen). So "never while a pointer is held" is true only of a pointer that still moves the view (C1207-I02).
    A time gap alone was not enough: with the CPU four times slower the frames of one drag are more than 150 ms apart, so
    the 1-1.7 s recompute ran in the middle of the drag (BBCA, the owner's 4 Flow indicators, 1 to 8 times per drag). */
+import { restTimers } from './firstView';
+
 export interface FollowTimers { set: (fn: () => void, ms: number) => unknown; clear: (id: unknown) => void }
 export interface FollowOptions { quiet?: number; hold?: number; timers?: FollowTimers }
-const realTimers: FollowTimers = { set: (fn, ms) => setTimeout(fn, ms), clear: id => clearTimeout(id as ReturnType<typeof setTimeout>) };
 
-export function viewFollower(settle: () => void, { quiet = 150, hold = 1000, timers = realTimers }: FollowOptions = {}) {
+export function viewFollower(settle: () => void, { quiet = 150, hold = 1000, timers = restTimers }: FollowOptions = {}) {
   let held = false, timer: unknown = null;
   const fire = () => { timer = null; settle() };
   const arm = (ms: number) => { if (timer !== null) timers.clear(timer); timer = timers.set(fire, ms) };

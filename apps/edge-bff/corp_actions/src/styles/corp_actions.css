@@ -6,6 +6,7 @@
    a phone (D13: no 1,176 px table at 390 px). */
 @import './spec-v1.2.css';
 @import './edge-canonical.css';
+@import '../../../shared/even-gaps.css';
 
 /* ---------- the frame (the Sector page's: the page scrolls inside the shell's frame) ---------- */
 html,body{width:auto;height:100%;overflow:hidden;background:var(--bg)}
@@ -148,11 +149,12 @@ svg{flex:none}
    "vs last close 23 Dec 26", Event "Rp 695 · exercise price"; the table scrolls sideways for the rest */
 #tb col.c-tk{width:140px} #tb col.c-ev{width:166px} #tb col.c-key{width:80px} #tb col.c-val{width:144px} #tb col.c-rmk{width:144px}
 #tb col.c-stat{width:84px} #tb col.c-cum,#tb col.c-ex{width:64px} #tb col.c-rec{width:96px} #tb col.c-pay{width:88px} #tb col.c-per{width:180px}
-#tb th,#tb td{padding:0 var(--s-4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tb th,#tb td{padding:0 var(--pr,var(--s-4)) 0 var(--pl,var(--s-4));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* a column's width: its border over the table's whole visible height (UD248, shared/col-borders.ts and .css) */
 #tb thead th{position:sticky;top:0;z-index:2;height:var(--h-th);background:var(--surface);box-shadow:inset 0 -1px 0 var(--border);border-bottom:0;font-weight:var(--fw-medium);color:var(--text-3)}
 #tb td{height:36px;border-bottom:1px solid var(--border)}   /* decision 6 (EXEC-UI-CONSISTENCY): 36 px rows */
-#tb td[data-c="stat"]{padding-right:var(--s-2);text-overflow:clip}
+#tb td[data-c="stat"]{text-overflow:clip}
+#tb.nat{table-layout:auto;width:auto;min-width:0}   /* while its texts are read (app.ts readCols) */
 #tb .l{text-align:left} #tb .c{text-align:center} #tb .r{text-align:right}
 /* ca-check1 V-10: the sticky column's edge is a border, not an inset shadow (scrolled cells showed 1-2 px slivers past it) */
 #tb th:first-child,#tb td:first-child{position:sticky;left:0;z-index:1;background:var(--surface);border-right:1px solid var(--border)}
@@ -169,6 +171,7 @@ svg{flex:none}
 .tbl-wrap.xs-sl #tb tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--text),6px 0 6px -5px color-mix(in srgb,var(--text) 22%,transparent)}
 #tb tbody tr:focus-visible{outline:none}
 #tb tbody tr:focus-visible td{box-shadow:inset 0 2px 0 var(--focus-ring),inset 0 -2px 0 var(--focus-ring)}
+#tb tbody tr.later,#tb tbody tr.later td{cursor:default;padding:0;border:0;background:none}
 #tb tbody tr.empty-row{cursor:default}
 #tb tbody tr.empty-row:hover td{background:var(--surface)}
 #tb tbody tr.empty-row td{height:auto;white-space:normal;position:static;box-shadow:none}
@@ -200,6 +203,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .two small,.ev5 .evt small{display:block;font-size:var(--fs-2xs);line-height:13px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis}
 .ev5 .evt small{display:flex;flex-wrap:wrap;height:13px;white-space:nowrap}   /* whole parts only (app.ts detailHtml): one that does not fit wraps out of the line's height */
 .ev5 .evt small>span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.two small.vp{display:flex;flex-wrap:wrap;justify-content:flex-end;height:13px;white-space:nowrap}   /* its words wrap out of the line where they do not fit (app.ts valueSub) */
 .two b.kd{font-weight:var(--fw-semibold)}
 #tb td .tipx{display:none}
 .two b.up{color:var(--green)} .two b.down{color:var(--red)}

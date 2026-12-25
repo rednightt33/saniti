@@ -337,7 +337,7 @@ await step('D11 two meetings of one day differ by their time and venue; no fisca
   await open(1440);
   await search('q', 'GGGG');
   await page.click('#scope [data-act="types-all"]'); await settle();
-  const d = await page.evaluate(() => [...document.querySelectorAll('#tbody tr[data-tk="GGGG"]')].filter(r => r.querySelector('.evt b').textContent === 'Shareholder meeting').map(r => r.querySelector('.evt small').textContent));
+  const d = await page.evaluate(() => [...document.querySelectorAll('#tbody tr[data-tk="GGGG"]')].filter(r => r.querySelector('.evt b').textContent === 'Shareholder meeting').map(r => r.querySelector('.evt small').textContent.replace(/\u00a0/g, ' ')));
   must(d.length === 2 && d[0] !== d[1] && d.some(x => x.startsWith('10:00 WIB · Hotel Contoh')) && d.some(x => x.startsWith('14:00 WIB · Gedung Contoh')), `meetings: ${JSON.stringify(d)}`);
   must(!/fiscal|FY ?\d/i.test(await page.locator('#tb').textContent()), 'a fiscal year is shown');
 });
@@ -732,7 +732,8 @@ for (const iw of [1181, 1224, 1384]) await step(`CA-V1 at a ${iw} px page (the s
   page.on('pageerror', e => errs.push(e.message));
   await page.goto(BASE + `?today=${T}`); await page.waitForFunction(() => document.body.dataset.ready); await settle(200);
   for (const k of ['rmk', 'stat']) {
-    const v = await inView(`#tb th[data-sort="${k}"]`, '#wrap');
+    // the column's content (UD540 A: the gap after it is the next column's room)
+    const v = await inView(`#tb th[data-sort="${k}"]`, '#wrap'); v.right -= await page.evaluate(k => Math.floor(parseFloat(getComputedStyle(document.querySelector(`#tb th[data-sort="${k}"]`)).paddingRight)), k);
     must(v && v.right <= v.box - 20, `${k} head ends at ${v?.right}, the table box at ${v?.box} (the fade takes the last 24 px)`);
   }
   must(await page.locator('#wrap.xs-r').count() === 1, 'no right-edge cue while columns sit past the edge');
@@ -756,11 +757,35 @@ for (const iw of [1181, 1224, 1384]) await step(`CA-V1 at a ${iw} px page (the s
 await step('CA-V4 a right-aligned head stands over its values (Value, Remarks); Recording is not cut', async () => {
   await open(1440);
   for (const k of ['val', 'rmk']) {
-    const d = await page.evaluate(k => { const h = document.querySelector(`#tb th[data-sort="${k}"] .hl > span:first-child`).getBoundingClientRect(), c = document.querySelector(`#tbody tr[data-tk] td[data-c="${k}"]`).getBoundingClientRect(); return Math.round(c.right - 8 - h.right) }, k);
+    const d = await page.evaluate(k => { const h = document.querySelector(`#tb th[data-sort="${k}"] .hl > span:first-child`).getBoundingClientRect(), c = document.querySelector(`#tbody tr[data-tk] td[data-c="${k}"]`).getBoundingClientRect(); return Math.round(c.right - parseFloat(getComputedStyle(document.querySelector(`#tbody tr[data-tk] td[data-c="${k}"]`)).paddingRight) - h.right) }, k);
     must(Math.abs(d) <= 1, `${k}: its head ends ${d} px left of its values`);
   }
   const rec = await page.evaluate(() => { const s = document.querySelector('#tb th[data-sort="rec"] .hl > span:first-child'); return s.scrollWidth - s.clientWidth });
   must(rec <= 0, `Recording is cut by ${rec} px`);
+});
+/* EXEC-REFINE-23DEC UD540 A (the user 2026-12-24: "3A", the picture "Jarak rata"; UI_TABLES_LAYOUT T1; KNOWN SLOP KS-40): every
+   gap of a typical row equal within 1 px, measured from the drawn texts (a name cut with "…" as shown); no figure, date or tag
+   cut; a sort moves no column. A phone lists cards. */
+const evenGapsNow = () => page.evaluate(() => {
+  const t = document.querySelector('#tb'), rg = document.createRange(), rows = [...t.querySelectorAll('#tbody tr[data-tk]')], n = t.tHead.rows[0].cells.length;
+  const ink = c => { let a = Infinity, z = -Infinity; const add = q => { if (q.width) { a = Math.min(a, q.left); z = Math.max(z, q.right) } };
+    const walk = x => x.childNodes.forEach(y => { if (y.nodeType === 3) { if (y.textContent.trim()) { rg.selectNodeContents(y); for (const q of rg.getClientRects()) { const b = y.parentElement.getBoundingClientRect(), o = y.parentElement.closest('small,b'), k = o ? o.getBoundingClientRect() : b; if (q.top < k.bottom - 2) add({ left:Math.max(q.left, k.left), right:Math.min(q.right, k.right), width:q.width }) } } } else if (y.nodeType === 1 && getComputedStyle(y).display !== 'none') { if (y.matches('.slg,.cir,.tag')) add(y.getBoundingClientRect()); else walk(y) } });
+    walk(c); return z > a ? z - a : 0 };
+  const med = v => { const s = v.filter(x => x > 0).sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 };
+  const at = [...Array(n).keys()].map(i => { const c = rows[0].cells[i], q = c.getBoundingClientRect(), s = getComputedStyle(c), l = q.left + parseFloat(s.paddingLeft), r = q.right - parseFloat(s.paddingRight), w = med(rows.map(x => ink(x.cells[i])));
+    return s.textAlign === 'right' ? [r - w, r] : s.textAlign === 'center' ? [(l + r - w) / 2, (l + r + w) / 2] : [l, l + w] });
+  const cut = [...t.querySelectorAll('#tbody td[data-c="val"] b,#tbody td[data-c="rmk"] b,#tbody td[data-c="rmk"] small,#tbody td[data-c="key"] b,#tbody td[data-c="cum"],#tbody td[data-c="ex"],#tbody td[data-c="rec"],#tbody td[data-c="pay"],#tbody td[data-c="per"] b')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent);
+  return { gaps:at.slice(1).map((x, i) => x[0] - at[i][1]), cut, cols:[...t.querySelectorAll('col')].map(c => c.getBoundingClientRect().width.toFixed(1)).join(' ') };
+});
+for (const w of [1384, 1440, 1864]) for (const theme of ['light', 'dark']) await step(`UD540 A at ${w} px (${theme}) the gaps of a typical row are equal, no figure is cut, a sort moves no column`, async () => {
+  await open(w, theme); await page.click('#range [data-period="all"]'); await settle(150);
+  const g = await evenGapsNow(), d = Math.max(...g.gaps) - Math.min(...g.gaps);
+  // a page of 1384 px (a 1440 px screen) is a little under the width all gaps are equal at: two of them stand at what their own
+  // widest texts need, 1.7 px over the others, and took nothing (T1)
+  must(d <= (w < 1440 ? 2 : 1), `gaps ${g.gaps.map(x => x.toFixed(1)).join(' ')}`);
+  must(!g.cut.length, `cut: ${g.cut.slice(0, 5).join(', ')}`);
+  for (const k of ['val', 'stat']) { await page.click(`#tb th[data-sort="${k}"]`); await settle(80) }
+  const s = await evenGapsNow(); must(s.cols === g.cols, `a sort moved the columns: ${g.cols} -> ${s.cols}`);
 });
 /* UD426 "A" (the user 2026-12-17; found by REFINE-A's KNOWN SLOP probe): the Events table box took the height its card left
    it, so its foot fell inside a row (23 px at 1440, 3 px at 1152), and a Period range across two years ended in "…" in its
@@ -938,6 +963,21 @@ await step('M972 (the user 2026-12-18: "geser besarin/ kecilin kolom bit laggy")
   must(lt <= N / 2 && perMove <= 25, `long tasks ${lt} of ${N} moves, ${perMove.toFixed(1)} ms of layout and style per move`);
   const w = await page.evaluate(() => Math.round(document.querySelector('#cols col.c-ev').getBoundingClientRect().width));
   must(w > 100, `the column did not follow the drag: ${w}`);
+});
+
+/* the rows are measured by the browser, so the test counts what the browser did: PAGE_PERFORMANCE rule 3 (read first, write
+   after). Before (2d0e8307f) a period laid the 200 rows out for the new head, the measuring rows, the box's width, the
+   borders and the rows' heights, one after the other */
+await step('ERRORS M1089 (UD607): a longer period is drawn within its budget, and the browser works on the whole table once or twice, not at every reading', async () => {
+  await open(1440, 'light', { query: 'filler=19000' });
+  const cdp = await ctx.newCDPSession(page); await cdp.send('Performance.enable');
+  const met = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value]));
+  const press = async p => { const m0 = await met(); const ms = await page.evaluate(p => new Promise(ok => { const t0 = performance.now(); document.querySelector(`#range [data-period="${p}"]`).click(); requestAnimationFrame(() => setTimeout(() => ok(performance.now() - t0), 0)) }), p); await settle(300); const m1 = await met(); return { ms, n:m1.LayoutCount - m0.LayoutCount, work:(m1.LayoutDuration + m1.RecalcStyleDuration - m0.LayoutDuration - m0.RecalcStyleDuration) * 1000 } };
+  await press('1y'); await press('3m');
+  const ys = []; for (let k = 0; k < 3; k++) { ys.push(await press('1y')); await press('3m') }
+  const best = ys.sort((a, b) => a.ms - b.ms)[0];
+  console.log(`     (M1089: 3M to 1Y ${best.ms.toFixed(0)} ms, ${best.n} layouts, ${best.work.toFixed(0)} ms of layout and style)`);
+  must(best.ms <= 250 && best.n <= 8, `3M to 1Y: ${best.ms.toFixed(0)} ms, ${best.n} layouts`);
 });
 
 await browser.close(); await barsB?.close(); local?.srv.close();

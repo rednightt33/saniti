@@ -45,6 +45,12 @@ jobs:
     # the sandbox's supports Ubuntu 26.04 (EXEC.md register UD216).
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    # ERRORS M1121: the suite took 51 of these 60 minutes and a slow runner ended it unfinished; two parts at once, each the
+    # whole job on half of the test files (tests/conftest.py shard_of). A part red does not end the other
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['1/2', '2/2']
     services:
       postgres:
         image: postgres:16
@@ -105,7 +111,9 @@ jobs:
       # -rR and --rerun-show-tracebacks (the example-mode checker and its re-check, ERRORS M510 and M527): a test that
       # passed only on its rerun is named in the summary (-rR) and its first failure's traceback is printed, so a rerun
       # never hides which test failed and where
-      - run: python -m pytest -q -rR --rerun-show-tracebacks -p no:cacheprovider tests
+      - run: python -m pytest -q -rR --rerun-show-tracebacks --durations=15 -p no:cacheprovider tests
+        env:
+          EDGE_TEST_SHARD: ${{ matrix.part }}
 
   # EXEC-MU-ACCOUNTS fix round (re-check R1-39): the page suites no other workflow runs. Each step typechecks, builds
   # and runs the page's vitest suite (the Screener's and the Backtest page's are in backtest-lookahead.yml).
@@ -241,6 +249,75 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt pytest==8.4.2
       - run: python -m pytest -q -p no:cacheprovider test_telegram_monitor.py
+
+  # EXEC-ASSET-DOOR (ERRORS M1043): the crypto loader and its daily cron. The database tests apply database/asset_migrations to
+  # the disposable database themselves; without TEST_DATABASE_URL they skip.
+  asset-price-loader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: apps/asset-price-loader
+    env:
+      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest==8.4.2
+      - run: python -m pytest -q -p no:cacheprovider
+
+  # EXEC-ASSET-DOOR F4: the live prices, with a Redis, the asset database's own migrations and a local TradingView
+  asset-redis-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:8.2
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: apps/asset-redis-worker
+    env:
+      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      TEST_REDIS_URL: redis://127.0.0.1:6379/1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest==8.4.2
+      - run: python -m pytest -q -p no:cacheprovider
 
   # EXEC-MCAP MC8 (user 2026-12-14: "MC8 tambahkan CI"; ERRORS M678): the daily price job's suites ran in no workflow.
   # The database tests (test_price_no_trade_db.py, test_price_mcap_db.py) make and drop their own scratch database on

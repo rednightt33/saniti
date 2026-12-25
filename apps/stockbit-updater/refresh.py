@@ -17,8 +17,10 @@ from __future__ import annotations
 
 import os
 import sys
+import threading
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
 import psycopg
@@ -133,6 +135,162 @@ class RefreshFailed(RuntimeError):
     pass
 
 
+# EXEC-STOCKBIT-DAILY-SPEED B2 (UD588, the user 2026-12-15: "Setuju UD269 sampai 272"): Feature 02 and 06 for many
+# tickers in one statement (migration 20261215_020), sent over a few reused connections. FEATURE_BATCH_MODE:
+#   OFF    (default) one call of refresh_feature_02/06 per ticker, as before;
+#   SHADOW the old calls write the public tables, then feature_02_insert/feature_06_insert write the same tickers and
+#          dates into shadow."Feature_02_Broker_Rolling"/"Feature_06_Foreign_Domestic" and both are compared (EXCEPT ALL
+#          both ways, every column but calculated_at): the equality gate's step 4, recorded in features.batch_shadow;
+#          a difference or a shadow error never changes the public rows nor fails the round;
+#   ON     refresh_feature_02_batch/_06_batch write the public tables; the Radar's ticker step uses the same pool.
+# The steps keep their order and checks: every batch of a step ends before its count check and before the next step.
+BATCH_MODES = ('OFF', 'SHADOW', 'ON')
+BATCH_SIZE = int(os.environ.get('FEATURE_BATCH_SIZE', '10'))            # tickers per statement (REPORT.md P1: 10)
+BATCH_CONNECTIONS = int(os.environ.get('FEATURE_BATCH_CONNECTIONS', '4'))  # statements at once (4 vCPU, P4)
+BATCH_WORK_MEM = '16MB'                                                 # per statement: 10 tickers fit (REPORT.md 4.2)
+SHADOW_F02 = 'shadow."Feature_02_Broker_Rolling"'
+SHADOW_F06 = 'shadow."Feature_06_Foreign_Domestic"'
+F02_BATCH = 'SELECT public.refresh_feature_02_batch(%(t)s::text[], %(d)s::date[])'
+F06_BATCH = 'SELECT public.refresh_feature_06_batch(%(t)s::text[], %(d)s::date[])'
+F02_SHADOW = f"""SELECT public.feature_02_insert(%(t)s::text[], %(d)s::date[], '{F05}'::regclass, '{SHADOW_F02}'::regclass)"""
+F06_SHADOW = (f"""SELECT public.feature_06_insert(%(t)s::text[], %(d)s::date[], '{F05}'::regclass, '{SHADOW_F06}'::regclass, """
+              f"""'{F06}'::regclass)""")
+RADAR_BATCH = ('SELECT count(public.refresh_feature_07(u.t, u.d)) '
+               'FROM unnest(%(t)s::text[], %(d)s::date[]) AS u(t, d)')
+BATCH_FUNCTIONS = ('public.refresh_feature_02_batch(text[],date[])', 'public.refresh_feature_06_batch(text[],date[])',
+                   'public.feature_02_insert(text[],date[],regclass,regclass)',
+                   'public.feature_06_insert(text[],date[],regclass,regclass,regclass)')
+
+
+def batch_mode() -> str:
+    mode = os.environ.get('FEATURE_BATCH_MODE', 'OFF').strip().upper() or 'OFF'
+    if mode not in BATCH_MODES:
+        raise RefreshFailed(f'FEATURE_BATCH_MODE must be one of {", ".join(BATCH_MODES)}, not {mode!r}')
+    return mode
+
+
+def batch_functions_missing() -> list[str]:
+    with connect() as c:
+        return [f for f in BATCH_FUNCTIONS if c.execute('SELECT to_regprocedure(%s)', (f,)).fetchone()[0] is None]
+
+
+def chunks(pairs, size: int) -> list[list]:
+    """consecutive tickers in ticker order (adjacent tickers share pages), each part at most `size`"""
+    pairs = sorted(pairs, key=lambda p: p[0])
+    return [pairs[i:i + size] for i in range(0, len(pairs), size)]
+
+
+def run_pool(statement: str, pairs, emit, event: str, timeout: str = '30min', size: int | None = None,
+             workers: int | None = None, every: int = 100) -> int:
+    """Run `statement` (params t: tickers, d: start dates) for every part of `pairs` over at most `workers` connections,
+    each reused and committed per part. A failure stops the parts not yet started, lets the running ones end (each is
+    its own transaction) and raises RefreshFailed after all have ended, so no batch runs on into the next step."""
+    parts = chunks(pairs, size or BATCH_SIZE)
+    if not parts:
+        return 0
+    total = sum(len(p) for p in parts)
+    local, guard, stop = threading.local(), threading.Lock(), threading.Event()
+    conns, state, t0 = [], {'done': 0, 'rows': 0}, time.monotonic()
+
+    def work(part):
+        if stop.is_set():
+            return
+        c = getattr(local, 'c', None)
+        try:
+            if c is None:
+                c = local.c = connect()
+                with guard:
+                    conns.append(c)
+            c.execute(f"SET LOCAL statement_timeout = '{timeout}'")
+            c.execute(f"SET LOCAL work_mem = '{BATCH_WORK_MEM}'")
+            n = c.execute(statement, {'t': [t for t, _ in part], 'd': [d for _, d in part]}).fetchone()[0]
+            c.commit()
+        except BaseException:
+            stop.set()
+            try:
+                if c is not None:
+                    c.rollback()
+            except Exception:  # noqa: BLE001 - the connection may be gone; the first error is the one reported
+                pass
+            raise
+        with guard:
+            before = state['done']
+            state['done'] += len(part)
+            state['rows'] += n or 0
+            if state['done'] // every > before // every or state['done'] == total:
+                emit(event, done=state['done'], of=total, seconds=round(time.monotonic() - t0, 1))
+
+    errors = []
+    try:
+        with ThreadPoolExecutor(max_workers=min(workers or BATCH_CONNECTIONS, len(parts))) as pool:
+            for future in [pool.submit(work, p) for p in parts]:
+                try:
+                    future.result()
+                except Exception as exc:  # noqa: BLE001 - collected, the first is raised below
+                    errors.append(exc)
+    finally:
+        for c in conns:
+            try:
+                c.close()
+            except Exception:  # noqa: BLE001
+                pass
+    if errors:
+        raise RefreshFailed(f'{event}: {len(errors)} batch(es) failed; first: {type(errors[0]).__name__}: '
+                            f'{str(errors[0])[:300]}') from errors[0]
+    return state['rows']
+
+
+SHADOW_COMPARE = """WITH k AS (SELECT * FROM unnest(%(t)s::text[], %(d)s::date[]) AS u(ticker, p_from)),
+     a AS MATERIALIZED (SELECT {cols} FROM {public} r JOIN k ON k.ticker = r.ticker
+                        WHERE k.p_from IS NULL OR r.{date} >= k.p_from),
+     b AS MATERIALIZED (SELECT {cols} FROM {shadow} r)
+SELECT (SELECT count(*) FROM (TABLE a EXCEPT ALL TABLE b) x), (SELECT count(*) FROM (TABLE b EXCEPT ALL TABLE a) y),
+       (SELECT count(*) FROM a), (SELECT count(*) FROM b)"""
+
+
+def shadow_compare(public: str, shadow: str, date_col: str, pairs) -> dict:
+    """public rows of the batch's tickers from their start dates against the shadow rows, every column but
+    calculated_at; the column list is read from the table, so a new column is compared without a code change"""
+    with connect() as c:
+        c.execute("SET LOCAL statement_timeout = '60min'")
+        c.execute("SET LOCAL work_mem = '64MB'")
+        cols = [r[0] for r in c.execute("""SELECT quote_ident(attname) FROM pg_attribute WHERE attrelid = %s::regclass
+                 AND attnum > 0 AND NOT attisdropped AND attname <> 'calculated_at' ORDER BY attnum""", (public,))]
+        sql = SHADOW_COMPARE.format(cols=', '.join('r.' + x for x in cols), public=public, shadow=shadow, date=date_col)
+        only_public, only_shadow, n_public, n_shadow = c.execute(
+            sql, {'t': [t for t, _ in pairs], 'd': [d for _, d in pairs]}).fetchone()
+        c.commit()
+    return {'only_public': only_public, 'only_shadow': only_shadow, 'public_rows': n_public, 'shadow_rows': n_shadow,
+            'equal': only_public == 0 and only_shadow == 0 and n_public == n_shadow}
+
+
+def shadow_run(tickers, emit) -> dict:
+    """FEATURE_BATCH_MODE=SHADOW, after the old path wrote Feature 02 and 06: the new path into the shadow tables, then
+    the comparison. Any error is recorded and reported, never raised: the public rows are the old path's."""
+    out, t0 = {}, time.monotonic()
+    try:
+        missing = batch_functions_missing()
+        if missing:
+            raise RefreshFailed(f'migration 20261215_020 is not applied (missing {", ".join(missing)})')
+        with connect() as c:
+            c.execute(f'TRUNCATE {SHADOW_F02}, {SHADOW_F06}')
+            c.commit()
+        for key, statement, public, shadow, date_col in (('f02', F02_SHADOW, F02, SHADOW_F02, 'date'),
+                                                         ('f06', F06_SHADOW, F06, SHADOW_F06, 'trade_date')):
+            s0 = time.monotonic()
+            rows = run_pool(statement, tickers, emit, f'shadow_{key}_progress')
+            seconds = round(time.monotonic() - s0, 1)
+            out[key] = {'written': rows, 'seconds': seconds, **shadow_compare(public, shadow, date_col, tickers),
+                        'compare_seconds': round(time.monotonic() - s0 - seconds, 1)}
+        out['equal'] = all(out[k]['equal'] for k in ('f02', 'f06'))
+    except Exception as exc:  # noqa: BLE001 - the shadow never stops a round
+        out['error'] = f'{type(exc).__name__}: {str(exc)[:300]}'
+        out['equal'] = False
+    out['seconds'] = round(time.monotonic() - t0, 1)
+    emit('batch_shadow', **out)
+    return out
+
+
 def connect():
     return psycopg.connect(os.environ['DATABASE_URL'], connect_timeout=30, application_name='stockbit-updater-refresh')
 
@@ -243,10 +401,18 @@ def refresh_broker_features(emit) -> dict:
     with connect() as c:  # per ticker, the first changed date it appears on (source or Feature 05)
         tickers = c.execute(f"""SELECT ticker, min(trade_date) FROM {F05} WHERE trade_date = ANY(%s) GROUP BY 1
                                 ORDER BY 1""", (dates,)).fetchall()
-    for i, (t, d) in enumerate(tickers, 1):
-        run_in('SELECT public.refresh_feature_02(%s, %s)', (t, d))
-        if i % 100 == 0 or i == len(tickers):
-            emit('f02_progress', done=i, of=len(tickers), seconds=round(time.monotonic() - started, 1))
+    mode, f02_started = batch_mode(), time.monotonic()
+    if mode == 'ON':
+        missing = batch_functions_missing()
+        if missing:
+            raise RefreshFailed(f'FEATURE_BATCH_MODE=ON needs migration 20261215_020 (missing {", ".join(missing)})')
+        run_pool(F02_BATCH, tickers, emit, 'f02_progress')
+    else:
+        for i, (t, d) in enumerate(tickers, 1):
+            run_in('SELECT public.refresh_feature_02(%s, %s)', (t, d))
+            if i % 100 == 0 or i == len(tickers):
+                emit('f02_progress', done=i, of=len(tickers), seconds=round(time.monotonic() - started, 1))
+    f02_seconds = round(time.monotonic() - f02_started, 1)
     analyze(F02)
     src_n, f02_n = run_in(f"""SELECT (SELECT count(*) FROM {F05} WHERE trade_date >= %(a)s),
                                      (SELECT count(*) FROM {F02} WHERE date >= %(a)s)""", {'a': first})
@@ -263,15 +429,22 @@ def refresh_broker_features(emit) -> dict:
     if groups != f03_n:
         raise RefreshFailed(f'Feature 03 rows {f03_n} != Feature 02 groups {groups} from {first}')
     emit('f02_f03_done', tickers=len(tickers), f03_dates=len(f03_dates), f02_rows=f02_n, f03_rows=f03_n)
-    for i, (t, d) in enumerate(tickers, 1):
-        run_in('SELECT public.refresh_feature_06(%s, %s)', (t, d))
+    f06_started = time.monotonic()
+    if mode == 'ON':
+        run_pool(F06_BATCH, tickers, emit, 'f06_progress')
+    else:
+        for t, d in tickers:
+            run_in('SELECT public.refresh_feature_06(%s, %s)', (t, d))
+    f06_seconds = round(time.monotonic() - f06_started, 1)
     analyze(F06)
     groups6, differing6, f06_n = run_in(RECON06, {'a': first}, '60min')
     if differing6 or groups6 != f06_n:
         raise RefreshFailed(f'Feature 06 reconcile: groups {groups6}, rows {f06_n}, differing {differing6}')
     emit('f06_done', tickers=len(tickers), rows=f06_n)
+    shadow = shadow_run(tickers, emit) if mode == 'SHADOW' else None
     return {'changed_dates': [str(d) for d in dates], 'f05_rows': f05_rows, 'f02_tickers': len(tickers),
             'f03_dates': len(f03_dates), 'f06_tickers': len(tickers), 'seconds': round(time.monotonic() - started, 1),
+            'batch_mode': mode, 'f02_seconds': f02_seconds, 'f06_seconds': f06_seconds, 'batch_shadow': shadow,
             **PLAN_INFO}
 
 
@@ -298,10 +471,13 @@ def refresh_radar(emit, events_changed: bool = False) -> dict:
         if events_changed:
             event_from = c.execute(f"""SELECT min(d) FROM (SELECT DISTINCT trade_date AS d FROM {F07_GATE}
                                        ORDER BY 1 DESC LIMIT %s) x""", (RADAR_EVENT_DATES,)).fetchone()[0]
-    for i, (t, d) in enumerate(tickers, 1):
-        run_in('SELECT public.refresh_feature_07(%s, %s)', (t, d))
-        if i % 200 == 0 or i == len(tickers):
-            emit('radar_progress', done=i, of=len(tickers), seconds=round(time.monotonic() - started, 1))
+    if batch_mode() == 'ON':  # each ticker is its own call (per-ticker lock, reads and writes only its rows)
+        run_pool(RADAR_BATCH, tickers, emit, 'radar_progress', every=200)
+    else:
+        for i, (t, d) in enumerate(tickers, 1):
+            run_in('SELECT public.refresh_feature_07(%s, %s)', (t, d))
+            if i % 200 == 0 or i == len(tickers):
+                emit('radar_progress', done=i, of=len(tickers), seconds=round(time.monotonic() - started, 1))
     if tickers:
         analyze(F07)
     with connect() as c:
@@ -346,6 +522,16 @@ def index_from_date(c) -> date:
     return (newest + timedelta(days=1)) if newest else None
 
 
+def index_stage_mode(b) -> str:
+    """INDEX_STAGE_MODE (scripts/backfill_index_features.py): OFF (default) the INDEX path before B3; SHADOW that path
+    writes, then the new path (warmup from stored rows, UD580) runs as a dry run and is compared with the rows just
+    written, the result in index_result.shadow and index_result.entities.shadow, never raised; ON the new path writes."""
+    try:
+        return b.stage_mode()
+    except ValueError as exc:
+        raise RefreshFailed(str(exc)) from exc
+
+
 def refresh_index(emit, ticker: str = 'IHSG', sample: date = date(2026, 8, 31)) -> dict:
     """scripts/backfill_index_features.py prepare + apply_chunks (UPDATE_TABLE.md step 5). EXEC-INDEX-INCREMENTAL: the
     broker INDEX features from the first changed date (warmup window before it), prices in full; INDEX_FULL=1 forces
@@ -354,6 +540,9 @@ def refresh_index(emit, ticker: str = 'IHSG', sample: date = date(2026, 8, 31)) 
     import backfill_index_features as b
     from psycopg.rows import dict_row
     t0 = time.monotonic()
+    mode = index_stage_mode(b)
+    b.set_new_path(mode == 'ON')
+    shadow = None
     with psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row, autocommit=True,
                          application_name='stockbit-updater-index') as db:
         db.execute("SET statement_timeout='20min'")
@@ -371,11 +560,16 @@ def refresh_index(emit, ticker: str = 'IHSG', sample: date = date(2026, 8, 31)) 
                                     f'FROM public."{t}_INDEX"').fetchone()['d']) for f, t in b.BASE.items()}
         for t in b.BASE.values():
             db.execute(f'ANALYZE public."{t}_INDEX"')
+        if mode == 'SHADOW':  # the new path as a dry run on a session of its own, compared with the rows just written
+            shadow = b.shadow_ihsg(ticker, sample, info['from_date'])
     emit('index_done', newest=newest, from_date=info['from_date'], window_first=info['window_first'],
-         seconds=round(time.monotonic() - t0, 1))
-    return {'newest': newest, 'from_date': str(info['from_date']) if info['from_date'] else None,
-            'window_first': str(info['window_first']) if info['window_first'] else None,
-            'seconds': round(time.monotonic() - t0, 1)}
+         seconds=round(time.monotonic() - t0, 1), stage_mode=mode, warm=info.get('warm'))
+    out = {'newest': newest, 'from_date': str(info['from_date']) if info['from_date'] else None,
+           'window_first': str(info['window_first']) if info['window_first'] else None,
+           'seconds': round(time.monotonic() - t0, 1), 'stage_mode': mode}
+    if shadow is not None:
+        out['shadow'] = shadow
+    return out
 
 
 def refresh_index_entities(emit, batch: int | None = None) -> dict:
@@ -396,13 +590,15 @@ def refresh_index_entities(emit, batch: int | None = None) -> dict:
         db.execute("SET lock_timeout='10s'")
         db.execute("SET work_mem='64MB'")
         db.execute('SET max_parallel_workers_per_gather=0')
-        result = x.run(db, None, apply=True, batch=batch, since=since)
+        result = x.run(db, None, apply=True, batch=batch, since=since, mode=index_stage_mode(x.b))
         if result['entities']:
             for t in x.b.BASE.values():
                 db.execute(f'ANALYZE public."{t}_INDEX"')
     out = {'entities': result['entities'], 'since': str(since) if since else None,
            'window_first': str(result.get('window_first')) if result.get('window_first') else None,
            'last': str(result.get('last')) if result.get('last') else None,
-           'seconds': round(time.monotonic() - t0, 1)}
+           'seconds': round(time.monotonic() - t0, 1), 'stage_mode': result.get('stage_mode')}
+    if result.get('shadow') is not None:
+        out['shadow'] = result['shadow']
     emit('index_entities_done', **out)
     return out

@@ -27,7 +27,7 @@ yang meringkas semuanya menjadi 20 filter **batal**.
 - **†** 46 pilihan yang arah atau bentuknya tidak ditawarkan Screener lama (misalnya "MACD di bawah signal"). Dihitung dengan
   rumus indikator yang sama. Pada 326 pilihan yang bisa dihitung lewat dua jalan, hasilnya sama persis; 6 pilihan I67 tidak
   bisa dibandingkan karena memakai tiga timeframe.
-- **‡** 12 pilihan "Baru tembus" pada garis flow gagal di Screener lama (ERRORS M1028). Dihitung dengan harga dipotong pada
+- **‡** 12 pilihan "Baru tembus" pada garis flow gagal di Screener lama (ERRORS M1123). Dihitung dengan harga dipotong pada
   tanggal data broker.
 
 ## 3. Cara kerja filter
@@ -368,4 +368,4 @@ file Leaderboard yang terbit.
 - Modul menjadi tab lab di beta (`apps/edge-bff/catalog/lab_tabs.json`), lalu ke live hanya atas permintaan user. Screener lama
   tidak diubah.
 - Filter yang membandingkan harga dengan garis flow (FL17-FL19, FL42-FL44) harus membaca harga pada tanggal data broker
-  terakhir. Screener lama gagal di titik ini (ERRORS M1028); uji modul baru memakai data broker yang tertinggal.
+  terakhir. Screener lama gagal di titik ini (ERRORS M1123); uji modul baru memakai data broker yang tertinggal.

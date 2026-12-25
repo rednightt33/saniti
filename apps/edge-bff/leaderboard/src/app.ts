@@ -128,6 +128,19 @@ export function start(view: HTMLElement, src: Source = source(), nav: Nav = navL
     grid(); fill();
     if (focus) ($(`#tab-${t}`, view) as HTMLElement)?.focus();
   }
+  /* UD607 (the user 2026-12-24: "Bangun keempatnya"): the pointer resting on a tab, the focus on it or a finger down on it
+     starts what the tab reads (data.ts `ahead`); a pointer that only crosses the tabs reads nothing */
+  const AHEAD_MS = 40;
+  let aheadT = 0;
+  const readTab = (e: Event, wait: number) => {
+    clearTimeout(aheadT);
+    const t = (e.target as Element).closest?.('.tabs [data-tab]') as HTMLElement | null; if (!t || t.dataset.tab === S.tab || !C.okOf(S.base)) return;
+    aheadT = window.setTimeout(() => S.src.ahead(t.dataset.tab as Tab), wait);
+  };
+  view.addEventListener('pointerover', e => readTab(e, AHEAD_MS));
+  view.addEventListener('pointerleave', () => clearTimeout(aheadT));
+  view.addEventListener('pointerdown', e => readTab(e, 0));
+  view.addEventListener('focusin', e => readTab(e, 0));
   /* ---------------- the selection: marks only (rule 3) ---------------- */
   /* EXEC-UI-CONSISTENCY 3A (C6, T5, T6): a pick on a chart or a list marks the stock everywhere it shows, and every table
      that lists it brings its row into view in its own box; the selected treemap tile is drawn last (its shadow on top) */

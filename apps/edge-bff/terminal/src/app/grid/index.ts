@@ -2,6 +2,7 @@
    EXEC-SYNC-15DES SY6 (the user 2026-12-16: "boleh"): who sees several charts is the plan's right (rights.ts:
    terminal.multichart and terminal.charts_max, which the server enforces), not the build. It is not under src/lab: the
    workers import '@edge-lab' (src/lab/index.ts) in Node for the lab formulas, and this page module must not reach them. */
+import { pickTicker } from '../pick';
 import './grid.css';
 import { gridHooks } from '../gridHooks';
 import type { Ctx } from '../context';
@@ -22,9 +23,9 @@ gridHooks.boot = () => {
   grid = startGrid();
   gridHooks.layoutGrid = grid.layout;                         // step 1.5: a saved layout holds the grid (app/layouts.ts)
 };
-gridHooks.chrome = () => { if (!CELL) grid?.chrome() };
 gridHooks.life = (ctx: Ctx) => {
-  (window as any).__mcChart = { ctx };                      // the grid's bridge to this chart (sync, the toolbar's state)
+  // the grid's bridge to this chart (sync, the toolbar's state; `pick`: another ticker, in place)
+  (window as any).__mcChart = { ctx, pick:(t: string) => pickTicker(t, ctx.SYMBOL) };
   if (CELL) {                                               // a chart frame names its ticker and timeframe in its legend
     if (!label) { label = document.createElement('style'); document.head.appendChild(label) }
     label.textContent = `#flowTip::before{content:"${ctx.SYMBOL}  ${TFL[(ctx.M as any).tf || 'D'] || ''}";font-weight:600;color:var(--text);margin-right:10px;white-space:pre}`;

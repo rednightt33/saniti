@@ -145,7 +145,9 @@ names what to measure.
 - **Examples.** M921 part 1 (the Pattern Scan heatmap fitted its rows on the window's resize only: a wrapped filter row cut
   its last row), M688 (`fit` decided the narrow layout once, at opening), M619 (row windowing assumed its own box scrolls:
   `.fw-r .fw-tab{flex:1}` beat `height:520px`), M580 class 1 (a page's own scroll box not measured), M575 class 1 (a chart
-  sized before its box settles), M408 (U2 a sticky heading measured; U3, U8 the screen's width, not the container's).
+  sized before its box settles), M408 (U2 a sticky heading measured; U3, U8 the screen's width, not the container's), M1080 (the
+  Terminal's opening dates set at a width that was not the last: about 450 candles on a maximised chart, 252 after Reset; a pane's
+  room measured on its legend before the values gave it a second line). Detect it: the opened view equals the view after Reset.
 - **Code.** M619, `apps/edge-bff/leaderboard/src/styles` narrow block (fix `57faca31`): the table box grew to its full height
   and never scrolled while `table.ts` `paint()` redrew only on the box's own scroll.
 
@@ -286,7 +288,8 @@ names what to measure.
 - **Detect (measured).** `apps/edge-bff/terminal/tests/data/life.test.ts` (every `<html>` state decided: rebuilt or
   carried), `apps/edge-bff/tests/test_storage_registry.py` with `apps/edge-bff/shared/edge-session.ts` `STORAGE` (every
   browser key `browser` or `user`), a second render in the page test, sign out and sign in as another account in the
-  browser test.
+  browser test. A page that builds itself again: elements, listeners and memory after a garbage collection, once after a few
+  builds and once after many (`verification/terminal_api/terminal_look/ticker_switch_check.mjs` path 8, M1091: 41 MB a build).
 - **Examples.** M311, M473, M490, M477 (C1 M1, C2 #2/#3), M478 (C2 #2/#3), M506, M518 (SHELL-1); ledger
   `check-3c/wf_02484734-f40/C3-6`, `a2-3e/wf_0f14e7f0-edd/SHELL-1`, `SHELL-2`,
   `wf_c72ae04c-a73/round:SERVE-2/SERVE-4/CAT-5`. Also found by CI: M781 (`--mc-w` on `<html>` without its life decision).
@@ -307,7 +310,13 @@ names what to measure.
   A drag (a column border, a splitter, an edge): count the long tasks and the layout and style time per pointer move at a 4x
   slower processor (`corp_actions/tests/look/check.mjs` M972); a handler that sets a width and reads layout per move, or refits
   every row on each, is this class: gather the moves into one update per frame, measure the still parts at the start, fit at the end.
-- **Examples.** M1012 (the Terminal's Chart Patterns scanned every candle again on the page's main thread at each timeframe switch and live change, 0.4-0.6 s on intraday; now a computation measured at a frame or more runs in a Web Worker), M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
+  A press: count the layouts the browser made for it (`Performance.getMetrics` `LayoutCount`, the same check's M1089): more than a
+  handful means a width or a height was read between two writes. A press that waits for a file: is the file known before it (the row
+  or the tab under the pointer)? Then it is read ahead (PAGE_PERFORMANCE.md rule 7).
+  A move of the pointer: count what a library reads per move (wrap the chart series' `data()`): a third-party tool that asks for the
+  whole series each time is this class, however small its own drawing (M1109: 435 copies of 6,103 candles in 30 moves). A tab switch:
+  the hidden pages' own layouts count too.
+- **Examples.** M1109 (the drawing tools' copies, now one until the series changes), M1089 (Corporate Actions: one period press laid the table of 200 rows out 32 times, now 7), M1086 (another ticker loaded the whole page again), M1087, M1088 (a row's chart, a tab's file asked for only at the press), M1012 (the Terminal's Chart Patterns scanned every candle again on the page's main thread at each timeframe switch and live change, 0.4-0.6 s on intraday; now a computation measured at a frame or more runs in a Web Worker), M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
   every bar); ledger `check/C1207/C1207-F06`, `C1207-H03`, `C1207-H04`, `C1207-H05`, `C1207-H12`.
 
 ## C. Figures and data
@@ -434,7 +443,9 @@ names what to measure.
   fixes", rule 1: done means every part).
 - **Detect (measured).** List every path that draws or reads the same value (bundles, workers, routes, draw kinds) and test
   each; a coverage test that derives the paths (`apps/edge-bff/terminal/tests/lab/coverage.test.mjs`).
-- **Examples.** M784 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
+- **Examples.** M1084 (the sign-in's landing page became the last tab; the site's own address asks the same question, and drew that page's
+  empty place with the tabs hidden: open every address that asks where to land, the bare one first, `test_site_address_browser.py`), M1032 (a hidden series moved to a scale of its own for the axis' sake; the drawings, the shared crosshair and a
+  pane's drawings still read prices through it), M784 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
   ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate).
 
 ## E. Access, accounts and services
@@ -548,6 +559,12 @@ names what to measure.
   own settings instead of the rights: the folded "Broker activity" label, the Flow Timeline open, no Alert or Layout button, then
   the icon rail, the folded Flow Timeline and the buttons once the chart was drawn; the user, 2026-12-19). Detect it the same way:
   the Terminal's guard records these parts too (`CHROME` in `test_rights_first_paint_browser.py`).
+  M1080 (the user, 2026-12-24: the same page again, for what that list did not name: a maximised chart opened with the Flow
+  Timeline's empty header, the Alerts panel opened as Broker activity, sample text of the shipped markup): take the states to
+  record from the list of kept view keys, never from the parts seen last time. Its fix paints nothing early at all: the page is shown
+  once, when it is built from everything kept (`terminal/src/app/firstView.ts`); a screen recording of a reload holds the ring,
+  then one picture. The same recording found a word of the class the fix itself had brought: "Loading earlier broker data"
+  for a tenth of a second behind a picture that was right without it, now said only after 600 ms (`sayWhenLate`).
 - **Code.** M821, `apps/edge-bff/terminal/src/main.ts` `paintRights` (fix `30e36616`): the rights drawn in one step that
   the first paint and the built page share, so the two cannot differ:
   ```ts
@@ -708,12 +725,28 @@ names what to measure.
   24 px wider than another), `head-off-its-figures` (more than 2 px off).
 - **Code.** Before: `<col style="width:18%">` per column, `.ar{margin-left:3px}` for the mark in the flow. After: the
   columns measured, the room left over shared by `gapSpread(widths, medians, left, room, …)`; the mark in a zero-width box
-  inside the cell's padding, so the head's text keeps the figures' edge.
+  inside the cell's padding, so the head's text keeps the figures' edge. Since UD540 A (2026-12-24) one call for a table of any
+  mix of sides: `evenTable(table, width, { sides })`. Two traps it answers: the widest text of a column and the widest text of
+  the next one stand in different rows, so the room they need together is asked per row (`roomsOf`); two tables with the same
+  columns one under the other are measured as one, or their columns do not line up.
 - **Picture.** ![KS-40: uneven gaps and a head off its figures; and the rule](screenshots/ks40-uneven-columns.png)
 - **Examples.** The first mockup of the Leaderboard's Nego + Cash tables (EXEC-REFINE-23DEC D18, the user 2026-12-23: "Cuma
   perlu dipastikan aja alignment, jarak antara kolom harus rapi… Masukkan ini ke slot MD juga nanti"); M1017 (the page's
   tables before the fix, and the Pattern Scan's heads 3 px beside their figures); M1067 (the Screener mockup's results
   table left `width:100%` with automatic layout: a wide strip after Stock).
+
+### KS-41 A window opened from an object that forgets the object
+
+- **Looks like.** "Add alert on Buy VWAP · Rolling" opens a box whose lists hold every other indicator on the chart, whose
+  first condition is not the one a person wants from that line, and which asks for the band numbers that are already set on
+  the chart ("ini mabok, karena artinya user mesti inget spek bands indikator").
+- **Why.** The opener passes one id and the window falls back to its general defaults: the lists are built from the whole
+  page, the first choice is one for every object, and a setting known only to the drawing never reaches the window.
+- **Detect (measured).** For each kind of object the window can be opened from: open it there and read its first choices, its
+  lists and its numbers. The lists hold that object and what it is compared with; the first choice makes sense for it (a
+  price against a price line); every number the object already has is filled in, says where it comes from, and follows it.
+  Opened from a neutral place (a toolbar button) the lists are complete. `verification/terminal_api/alerts/from_indicator_check.mjs` does it for 29 indicators.
+- **Examples.** M1035 (the Terminal's alert box, found by the user 2026-12-24).
 
 ## Index
 
@@ -730,8 +763,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M289 | EXEC-MU-RUNTIME: terminal-api got a Railway healthcheck without `PORT` while its port is fixed | KS-27 |
 | M308 | Pencarian web selalu gagal: web-governor memakai kunci OpenRouter lama dari deploy 2026-10-18 | KS-27 |
 | M311 | Terminal Broker panel: the second render stopped at "Cannot read properties of null (reading 'closest')" | KS-12 |
+| M328 | RVOL shows two settings its calculation does not read (open) | KS-21 |
 | M408 | UI audit 2026-11-08: 27 frontend defects found by five auditors | KS-04, KS-05, KS-08, KS-10 |
 | M417 | Screener smoke run did not start since 2026-11-08 (a quote in a step name); five steps fail once it runs | KS-29 |
+| M450 | Broker prices as traded beside prices adjusted for a split or a rights issue (the Terminal's Broker Inventory window; open) | KS-19 |
 | M471 | Every EDGE front-end reads any 403 as a CSRF or session failure | KS-26 |
 | M473 | Sign-out leaves account data in browser storage | KS-12 |
 | M477 | EXEC-MU-ACCOUNTS Phase 0: findings of the independent checkers C1 and C2 | KS-12, KS-23, KS-25, KS-26, KS-27 |
@@ -812,6 +847,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M636 | UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble… | KS-15, KS-16, KS-21, KS-24 |
 | M637 | UD186 reference lines: the contrast did nothing over FL34's STD band, a renamed line kept its old label, and s… | KS-11, KS-24 |
 | M638 | Check round CHK1210 A5: the release record not made again after the fixes, the section rebuilt its controls on… | KS-13, KS-30, KS-31 |
+| M668 | A split the source applies late is written over the last sessions only: two scales in one price history (PRDA 2026-12-18, pulled again 2026-12-24; the intraday guard open) | KS-19 |
 | M684 | Sector Analysis initial check SECTOR-QA-20261214: 101 findings, how they were sorted | KS-01, KS-03, KS-08, KS-10, KS-11, KS-21 |
 | M685 | Sector Analysis (K1): a window's tables kept the old zoom's sessions after the chart changed its subject | KS-11 |
 | M686 | Sector Analysis (K2): a click on a window scatter did nothing after a zoom | KS-11 |
@@ -1074,6 +1110,57 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1027 | The alert dialog's red refusal stayed after the field was corrected | KS-11 |
 | M1067 | Screener mockup: two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found by the user) | KS-38, KS-40 |
 | M1122 | A deploy of the beta wakes the sleeping workers: kept connections closed at shutdown (found from the user's question) | KS-39 |
+| M1028 | Alt+B's period reached the right panel, not the Broker Inventory lines on the chart (found by checkers) | KS-24 |
+| M1029 | Another device's chart could be saved under the open layout's name after a sign-in (found by the main agent while building UD538 A) | KS-24, KS-33 |
+| M1030 | An alert on a Flow line kept a start date before the first broker day, unlike its title, and the dialog did not say the date is fixed (found by the main agent) | KS-24 |
+| M1031 | Uneven gaps in four older tables; Corporate Actions' Status cut at the table's edge on 1,181 to 1,224 px pages (found by the main agent) | KS-01, KS-40 |
+| M1032 | On the Line chart a drawing stood, and was stored, at a wrong price: it read the scale a hidden series is parked on; the shared crosshair and a pane's drawings too (found by the main agent; fixed) | KS-24 |
+| M1033 | The beta answered 503 to sign-in and saving for 75 seconds while a broker round read a whole table (found by the main agent; open) | KS-27 |
+| M1034 | The alert box cut an indicator's name and settings, its lists scrolled sideways, a word stood twice (found by the user) | KS-01 |
+| M1035 | An alert opened from an indicator listed the others, opened on the wrong side and asked for band numbers the chart holds (found by the user) | KS-41 |
+| M1036 | The alert box offered comparisons that mean nothing or are refused at Save; an edited alert said "once a day" (found by the main agent) | KS-23, KS-26 |
+| M1037 | The access CONTRACT's deletion and recipient tables did not name the Telegram tables and `t.me`; red in CI, unread (found by the main agent) | KS-30 |
+| M1080 | The Terminal opened on the Flow Timeline's empty header, Broker activity and sample text, then changed to the kept view (found by the user); its opening dates and a legend's room measured at a size that was not the last | KS-33, KS-05 |
+| M1082 | Two look checks read a neighbour: a rounded bar under the pointer, the next label's colour as white text (found by the main agent; fixed) | KS-29 |
+| M1083 | On a phone the note "No broker data yet" beside an indicator's name ends in "No broke…" (found by the main agent; open) | KS-01 |
+| M1084 | EDGE opened at the site's own address, signed in, showed an empty page: the page drawn and the page the tabs follow were two answers (found by the user) | KS-24, KS-23 |
+| M1085 | A browser test read without its library stopped the generated-files check; six line pointers of a document stale; a test kept asking what a page no longer does (found by CI) | KS-29, KS-30 |
+| M1086 | Another ticker in the Terminal loaded the whole page again, so the rule made for an opening (shown once, complete) held the candles back at every pick (found by the user) | KS-24, KS-13 |
+| M1087 | A row picked in the Screener emptied the chart, waited a fixed 120 ms and asked for what could have been prepared (found by the user) | KS-13 |
+| M1088 | A Leaderboard tab asked for its file only at the press (found by the main agent; a stock on Broker P&L and Pattern Scan still does: UD141) | KS-13 |
+| M1089 | Corporate Actions laid its table out 32 times for one period press, over the budget (found by the main agent) | KS-13 |
+| M1090 | The Terminal built again in place ended an observer that belongs to the whole page: the grid no longer noticed a menu or window opened in chart 2 (found by the main agent) | KS-24, KS-12 |
+| M1091 | Every timeframe switch of the Terminal kept the ended page in memory: 71 to 564 MB after twelve (found by the main agent) | KS-12 |
+| M1092 | Eleven steps of the Screener's smoke fail on every version; it is not run in CI (found by the main agent) | KS-29 |
+| M1093 | A ticker or timeframe built in place ended what EDGE's shell listens for in the Terminal's frame: its "Show tabs" button was gone (found by the main agent on the beta) | KS-24, KS-12 |
+| M1094 | The Terminal forgets the zoom: a chart closed and opened again shows its default view (found by the user on the beta) | KS-10, KS-12 |
+| M1095 | A drag of the Terminal's chart wrote two unchanged legends and read the page's sizes after them on every frame (found by the main agent after the user's question on lag) | KS-13 |
+| M1096 | A setting changed in the last second before a tab closes was written over by the account's older copy (found by the main agent) | KS-12 |
+| M1097 | Leaderboard: rank sums under words that promise an order, a broker given the whole Nego row, one empty stock blanking a sector, a ratio of 0 breaking the bars (found by a checker, 2026-12-24) | KS-21, KS-14, KS-08, KS-01 |
+| M1098 | Terminal: a coming dividend on the last candle, a weekly month that was not a month, "updated" at the hour the page opened (found by a checker, 2026-12-24) | KS-21, KS-14 |
+| M1099 | Sector and Overview: a rank without a return, "Net buy" over a net sale, a stray separator (found by a checker, 2026-12-24) | KS-14, KS-21, KS-01 |
+| M1100 | Broker P&L: brokers that sold out missing from the past, small figures drawn at the floor, an axis with another figure's name (found by a checker, 2026-12-24) | KS-18, KS-21, KS-04 |
+| M1101 | An indicator added in one Terminal tab erased by another tab's save (found by a checker, 2026-12-24) | KS-11, KS-12 |
+| M1102 | Terminal indicators: two units on one axis, "5D" that was five candles, an index read as a stock, reversed or unsaid starts (found by a checker, 2026-12-24) | KS-21 |
+| M1103 | Terminal on a phone and in a grid: the legend over the chart, pane names gone (found by a checker, 2026-12-24) | KS-08, KS-01 |
+| M1104 | Watchlist and Pattern Scan: an error hidden by a good word, a filter that did nothing, a wrong first date (found by a checker, 2026-12-24) | KS-21, KS-24, KS-06 |
+| M1105 | Radar: the days counted every stock while the list showed one index (found by a checker, 2026-12-24) | KS-24, KS-14 |
+| M1106 | Alerts and addresses: "1.25e+11" in a message, a refused read nobody saw, raw code at a wrong address (found by a checker, 2026-12-24) | KS-21, KS-24 |
+| M1107 | Backtest and Screener: the lenient luck test, no trades shown as zero, conditions that hid half their settings, a ghost sort key (found by a checker, 2026-12-24) | KS-31, KS-14, KS-21, KS-35, KS-11, KS-01 |
+| M1108 | Terminal chart: BUMI and Enter opened BBSS, dates of lines out of view, a kept view that came back different (found by a checker, 2026-12-24) | KS-04, KS-10, KS-08, KS-21 |
+| M1109 | The candles copied at every pointer move, hidden pages laid out again, whole tables written for a few rows (found by a checker, 2026-12-24) | KS-13 |
+| M1110 | "1M" of a suspended stock covers months on the Overview, the Leaderboard and the Watchlist (kept by the user, the words added) (found by a checker, 2026-12-24) | KS-21, KS-19 |
+| M1111 | PRDA's share count divided by its split ratio instead of multiplied (the row corrected, the loader's guard open) (found by a checker, 2026-12-24) | KS-19 |
+| M1112 | 21 funds counted in the Radar's Broad and Liquid cuts (found by a checker, 2026-12-24) | KS-19 |
+| M1113 | The lists "IHSG", ISSI, MBX and DBX described as they were before BEI took the HSC stocks out of its indices (found by a checker, 2026-12-24) | KS-19 |
+| M1114 | A bearish tight flag that fails before it breaks out (open) (found by a checker, 2026-12-24) | KS-21 |
+| M1115 | A Terminal leaving after a sign-out could write the last account's zoom back (found by the CI, 2026-12-24) | KS-28, KS-12 |
+| M1116 | The relay walk had no sample of a new address; a test of the account's tabs red at its first try (found by the CI, 2026-12-24) | KS-29, KS-12 |
+| M1117 | A history pulled again after a split did not reach the sector figures: a fall of an industry that did not happen (2026-12-24) | KS-19 |
+| M1118 | A published history carried forward and never compared with its source: five stocks on their old price scale after a split (2026-12-24) | KS-20, KS-31 |
+| M1119 | An alert's chart without its layout or on another timeframe: one late write read as another device's change (found by the CI, 2026-12-25) | KS-20, KS-12 |
+| M1120 | A setting's write without an answer never sent again (found by the CI, 2026-12-25) | KS-12 |
+| M1121 | A CI job that grew to its time limit and was ended unfinished (2026-12-25) | KS-29 |
 
 ### Checker findings with no ERRORS entry
 
@@ -1091,7 +1178,7 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-10**: `check/C1207/C1207-D04`, `check/C1207/C1207-D05`, `check/C1207/C1207-E03`, `check/C1207/C1207-F05`, `check/C1207/C1207-H07`
 - **KS-11**: `check/C1207/C1207-H02`, `check/C1207/C1207-H06`, `check/C1207/C1207-I02`, `check/C1207/C1207-I04`
 - **KS-12**: `check-3c/wf_02484734-f40/C3-6`, `a2-3e/wf_0f14e7f0-edd/SHELL-1`, `a2-3e/wf_0f14e7f0-edd/SHELL-2`, `example-mode/wf_33a88511-3e1/pages-shell-example-no-reread`, `example-mode/wf_33a88511-3e1/pages-shell-backtest-panel-state`, `wf_c72ae04c-a73/round:SERVE-2/SERVE-4/CAT-5`, `round-2026-11-22/round:C3-6`
-- **KS-13**: `check/C1207/C1207-F06`, `check/C1207/C1207-H03`, `check/C1207/C1207-H04`, `check/C1207/C1207-H05`, `check/C1207/C1207-H12`
+- **KS-13**: `check/C1207/C1207-F06`, `check/C1207/C1207-H03`, `check/C1207/C1207-H04`, `check/C1207/C1207-H05`, `check/C1207/C1207-H12`, `agents_20261224-all-r1/A1-F4`
 - **KS-14**: `3f/SERVE-4`, `3f/SERVE-8`, `phase4/wf_9a01b336-48e/actions-3`, `wf_c72ae04c-a73/round:CRIT-1`, `check/C1207/C1207-A05`, `check/C1207/C1207-C03`, `check/C1207/C1207-F02`, `check/C1207/C1207-F03`, `check/C1207/C1207-F04`, `check/C1207/C1207-I03`
 - **KS-15**: `check/C1207/C1207-A01`, `check/C1207/C1207-B02`, `check/C1207/C1207-D10`, `check/C1207/C1207-G01`, `check/C1207/C1207-G03`
 - **KS-16**: `check/C1207/C1207-A06`, `check/C1207/C1207-B04`, `check/C1207/C1207-C04`, `check/C1207/C1207-G02`

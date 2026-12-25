@@ -170,7 +170,8 @@ def test_a_running_backfill_is_left_alone(fake):
 
 def test_the_round_runs_the_radar_after_events_and_keeps_it_in_features():
     src = open(refresh.__file__.replace('refresh.py', 'updater.py')).read()
-    assert src.index("steps['events'] = run_events") < src.index("steps['radar'] = refresh.refresh_radar")
+    # EXEC-STOCKBIT-DAILY-SPEED P2: the events run beside the round (SideSteps) and are joined before the Radar
+    assert src.index("steps['events'], steps['stock_lists'] = side.join()") < src.index("steps['radar'] = refresh.refresh_radar")
     assert src.index("steps['radar'] = refresh.refresh_radar") < src.index("steps['table_status']")
     assert "features={**steps['features'], 'radar': steps['radar']}" in src
     # a Radar failure is a warning of the round (as the stock lists'), never the round's failure

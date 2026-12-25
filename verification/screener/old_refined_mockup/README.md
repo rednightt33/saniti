@@ -1,7 +1,7 @@
 # The current Screener page in the EDGE look (static mockup, 2026-12-24)
 
 The user, 2026-12-24: "coba sekarang screener OLD di refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis".
-A picture of the page only: no change of `apps/edge-bff/screener`, no deploy. Its review is UD547 (EXEC.md, pending decisions).
+A picture of the page only: no change of `apps/edge-bff/screener`, no deploy. Its review is UD626 (EXEC.md, pending decisions).
 
 - `gen.mjs`, `refined.css`: write `screener_old_refined.html`, one file without a script: the design system's style sheets,
   six boards (main page light, dark with a changed screen, the Add an indicator window, More filters, the open menus, the phone).

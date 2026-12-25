@@ -168,17 +168,19 @@ def checked_src(c, field):
     the condition, the chart's indicator each was read from: `at` the source's place in the condition ("test.signal.lhs",
     "subject"), `iid` the indicator's id on the chart (16 lowercase hexadecimal digits), `layout_id` the layout it is in
     (absent: the chart without a layout). The Terminal gives the alert that indicator's new settings when they change; the
-    worker never reads it (the feed leaves it out)."""
+    worker never reads it (the feed leaves it out). `bands` true (UD548, the user 2026-12-24 "Go, bangun sesuai gambar"): the
+    condition's Std dev amount and its bars are that indicator's Deviation bands, so they follow the bands' settings too;
+    only on the line of a price's distance in Std dev (the transform gap, unit sd)."""
     src = c.get('src')
     if src is None:
         return
-    rule = 'src lists the indicators the sources were read from: [{"at": "test.lhs", "iid": "<16 hex>", "layout_id"?: "lay_<32 hex>"}], at most 8, each place once'
+    rule = 'src lists the indicators the sources were read from: [{"at": "test.lhs", "iid": "<16 hex>", "layout_id"?: "lay_<32 hex>", "bands"?: true}], at most 8, each place once'
     if not isinstance(src, list) or not 1 <= len(src) <= SRC_MAX:
         raise invalid(f'{field}.src', rule)
     places = set()
     for i, r in enumerate(src):
         f = f'{field}.src[{i}]'
-        if not isinstance(r, dict) or set(r) - {'at', 'iid', 'layout_id'} or not {'at', 'iid'} <= set(r):
+        if not isinstance(r, dict) or set(r) - {'at', 'iid', 'layout_id', 'bands'} or not {'at', 'iid'} <= set(r):
             raise invalid(f, rule)
         if not isinstance(r['at'], str) or not SRC_AT.fullmatch(r['at']) or r['at'].split('.')[0] == 'src' or r['at'] in places:
             raise invalid(f'{f}.at', 'at is the place of an indicator or Flow source in this condition, e.g. "test.lhs" or "subject", each place once')
@@ -189,6 +191,11 @@ def checked_src(c, field):
             raise invalid(f'{f}.iid', 'iid is the indicator\'s id on the chart, 16 lowercase hexadecimal digits')
         if 'layout_id' in r and (not isinstance(r['layout_id'], str) or not LAYOUT_ID.fullmatch(r['layout_id'])):
             raise invalid(f'{f}.layout_id', 'layout_id is the layout the indicator is in, lay_ followed by 32 lowercase hexadecimal digits (absent: no layout)')
+        if 'bands' in r:
+            m = value_at(c, r['at'][:-3]) if r['at'].endswith('.of') else None
+            sd = isinstance(m, dict) and m.get('fn') == 'gap' and isinstance(m.get('args'), dict) and m['args'].get('unit') == 'sd'
+            if r['bands'] is not True or not sd:
+                raise invalid(f'{f}.bands', 'bands is true on the line of a price\'s distance in Std dev only (the "of" of a gap with unit sd, e.g. "test.metric.of"); leave it out elsewhere')
         places.add(r['at'])
 
 
@@ -410,6 +417,18 @@ def checked_settings(body):
     return out
 
 
+def figure(x):
+    """A number as a person reads it in a message or an email, None as it is: grouped digits, two decimals from 1,000 up
+    and four below, no zeros at the end, never a power of ten (ERRORS M1106: 125,000,000,000 read 1.25e+11)."""
+    if not isinstance(x, (int, float)) or isinstance(x, bool) or x != x or x in (float('inf'), float('-inf')):
+        return None if x is None else str(x)
+    s = f'{x:,.{2 if abs(x) >= 1000 else 4}f}'
+    s = s.rstrip('0').rstrip('.') if '.' in s else s
+    if s in ('0', '-0') and x:                      # smaller than four decimals show: as many as it takes, up to ten
+        s = f'{x:.10f}'.rstrip('0').rstrip('.')
+    return '0' if s in ('-0', '') else s
+
+
 def message_of(alert, values):
     """The alert's message with its placeholders filled (CONTRACT.md 2.5); one without a value reads as a dash."""
     v = values or {}
@@ -417,7 +436,7 @@ def message_of(alert, values):
             'close': v.get('close'), 'value': v.get('value'), 'target': v.get('target'), 'time': v.get('time')}
     def one(m):
         x = fill.get(m.group(1))
-        return '—' if x is None else (f'{x:,.10g}' if isinstance(x, (int, float)) and not isinstance(x, bool) else str(x))
+        return '—' if x is None else figure(x)
     return PLACEHOLDER.sub(one, alert.get('message') or '') or f'{alert["ticker"]}, {alert["timeframe"]} {alert["name"]}'
 
 
@@ -485,7 +504,7 @@ def alert_email(alert, text, fired_at, bar_time, data_date, late, values=None, o
     of what it read (the condition, the close, the value compared, the line, the data's date, the trigger) and a button
     that opens the Terminal on the ticker; the text part says the same in lines."""
     v = values or {}
-    num = lambda x: f'{x:,.10g}' if isinstance(x, (int, float)) and not isinstance(x, bool) else (str(x) if x not in (None, '') else None)
+    num = lambda x: None if x in (None, '') else figure(x)
     when = fired_at.astimezone(WIB).strftime('%a %d %b %Y, %H:%M WIB')
     data = data_words(alert['timeframe'], bar_time, data_date, late, fired_at)      # ERRORS D-10: the toast's and the Log's words
     # ERRORS I2-13: the name is the heading (box 10), so no row repeats it; the condition in words is not known here (the

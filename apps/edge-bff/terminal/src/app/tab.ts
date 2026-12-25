@@ -7,7 +7,7 @@ export const TICKER = /^[A-Z0-9]{1,12}$/;
 
 /** the tab's own ticker (`s` of the page's address), or null outside a workspace tab or for a value that is no ticker */
 export function tabSymbol(search: string = location.search): string | null {
-  const s = new URLSearchParams(search).get('s');
+  const s = new URLSearchParams(search).get('s')?.trim().toUpperCase();   // typed by hand: ?s=bbri is BBRI (ERRORS M1106)
   return s && TICKER.test(s) ? s : null;
 }
 
@@ -44,7 +44,7 @@ export function tellTab(symbol: string, quote: TabQuote | null = null) {
   catch { /* not framed by this origin */ }
 }
 
-/** before a reload on a new ticker: the tab's address names it (a reload keeps the address), and the shell is told */
+/** the page goes to a new ticker (app/pick.ts, a layout): the tab's address names it, so a reload opens on it, and the shell is told */
 export function followTab(symbol: string) {
   if (tabSymbol() && TICKER.test(symbol)) {
     const u = new URL(location.href); u.searchParams.set('s', symbol);

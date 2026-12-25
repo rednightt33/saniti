@@ -80,6 +80,33 @@ export function candleOf(date: string, b: Buckets, sessions: string[]): string |
   return lo >= sessions.length ? b.starts[b.starts.length - 1] : b.starts[b.of[lo]];
 }
 
+/** the candles after the last one that a later date is away (1 = the next candle): weekdays on a daily chart (a holiday counts
+    as a day: the calendar ahead is not known), weeks and months on theirs, `perDay` bars a day on an intraday one; 0 for a
+    date the last candle's session already reached (ERRORS M1098) */
+export function slotsAhead(date: string, lastSession: string, tf: Timeframe, perDay = 1): number {
+  if (date <= lastSession) return 0;
+  const day = 86400000, t = (d: string) => Date.parse(`${d.slice(0, 10)}T00:00:00Z`), monday = (d: string) => t(d) - ((new Date(t(d)).getUTCDay() + 6) % 7) * day;
+  if (tf === 'W') return Math.round((monday(date) - monday(lastSession)) / (7 * day));
+  if (tf === 'M') return (+date.slice(0, 4) - +lastSession.slice(0, 4)) * 12 + (+date.slice(5, 7) - +lastSession.slice(5, 7));
+  let n = 0;
+  for (let x = t(lastSession) + day; x <= t(date); x += day) { const w = new Date(x).getUTCDay(); if (w !== 0 && w !== 6) n++ }
+  return Math.max(1, n) * perDay;
+}
+
+/** a series' calendar months from its daily closes: each month's return is its last close against the last close of the month
+    before (none for the first), with the date of that last close. A weekly candle spans two months, so its closes cannot tell
+    them apart (ERRORS M1098: September read -9.02% on 1W and -3.54% on 1D) */
+export function monthReturns(d: readonly string[], c: readonly number[]): { month: number; end: string; from: number; to: number }[] {
+  const out: { month: number; end: string; from: number; to: number }[] = [];
+  let before: number | null = null;
+  for (let i = 0; i < d.length; i++) {
+    if (i + 1 < d.length && d[i + 1].slice(0, 7) === d[i].slice(0, 7)) continue;
+    if (before !== null) out.push({ month:+d[i].slice(5, 7) - 1, end:d[i], from:before, to:c[i] });
+    before = c[i];
+  }
+  return out;
+}
+
 /** EXEC-TERMINAL-ASSETS: another ticker's daily rows as candles of the chart (`starts`: each candle's date, `of`: the
     candle of each chart session). A session the ticker did not trade repeats its last close; candles before its first
     row are left out. */

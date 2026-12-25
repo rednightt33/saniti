@@ -20,6 +20,8 @@ Aturan:
 
 Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
+## ASSET-DOOR — dipindah ke `EXEC.md` EXEC-ASSET-DOOR (rencana ditulis 2026-12-17, user: "Oke tulis rencana"; menunggu go)
+
 ## MULTI-TIMEFRAME — dipindah ke `EXEC.md` EXEC-MULTI-TIMEFRAME (go user 2026-12-07)
 
 ## SECTOR-ANALYSIS — dipindah ke `EXEC.md` EXEC-SECTOR-ANALYSIS (2026-11-26)
@@ -115,6 +117,8 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
   `tests/look/windows.mjs` XW-2/3 (the general class: a layout rule checked at one size).
 - Owner: the agent of the next Sector page change. Trigger: the next change of `apps/edge-bff/sector`, or the user's go
   (not part of EXEC-MCAP: the cut is the same on the traded-value basis).
+
+## STOCKBIT-DAILY-SPEED — dipindah ke `EXEC.md` EXEC-STOCKBIT-DAILY-SPEED (rencana 2026-12-15, user: "Buat rencana eksekusi"; belum "go")
 
 ## RADAR — halaman Radar untuk library screener S1-S8 (desain disetujui 2026-11-12 s.d. 2026-11-14; rancangan, belum "go")
 

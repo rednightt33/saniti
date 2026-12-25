@@ -17183,7 +17183,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD227 | (renumbered 2026-12-13 at the merge of `main` `4b3f1fa7`: was UD218) (renumbered 2026-12-11 at the merge of `main` `2b6c51a4`: was UD209) EXEC-IDX-REDIS-PILOT, ERRORS M467 (recurrence 2026-12-11): CI on the session branch was red twice for repository-wide guards a targeted test run does not reach (the Screener guide's line pointers when a cited file moves or a same-named file is added; the record-status test, which skips on a shallow clone). It is the third recurrence; the lesson "run the guard before the push" did not hold. (a) keep the lesson only; (b) a pre-push check in the repository (`scripts/preflight.py`, run by a git pre-push hook a session installs): it reads the diff, runs the pointer tests whose documents cite a changed file and the record tests (unshallowing first), and refuses the push on red. Proposal: (b) | 2026-12-11 in the chat with context | how often the session branch's CI is red before a merge | before the next merge to `main` |
   | UD228 | (renumbered 2026-12-13 at the merge of `main` `4b3f1fa7`: was UD219) (renumbered 2026-12-11 at the merge of `main` `2b6c51a4`: was UD210) (answered 2026-12-11: "Opsi 2 ya": the 250 ms glide that slows at its end) EXEC-IDX-REDIS-PILOT 1.5, `CHART_INTERACTIONS.md` C17 (C14 until the merge of `main` `4b3f1fa7`) (asked 2026-12-11 after the user's "saya lebih ngomong ke interaksinya pergerakan naik turnnnya saja sih.. ini hanya masalah UX/UI saja... boleh kasih 10 opsi dalam 1 HTML gerak naik turunnya gimana?"): how the Terminal's live candle moves when its price changes. Ten movements were shown side by side on recorded IDX updates (jump, glide 250 ms, slow glide, spring, step, flash and others; a static HTML page, not in Git) | 2026-12-11 in the chat, with the HTML page | nothing held; built on the branch, tested by its author only (RECHECK.md), not deployed | before the beta deploy (1.9) |
   | UD229 | (renumbered 2026-12-13 at the merge of `main` `4b3f1fa7`: was UD220) (renumbered 2026-12-11 at the merge of `main` `2b6c51a4`: was UD211) (the two readings confirmed 2026-12-11: "UD211 ok": the count runs to the bar's end plus the feed delay, none on W/M) (asked and answered 2026-12-11, with a picture of a price label "DOID 189 / 53:35": "boleh tambahkan juga detik seperti terlampir... ini detik to candle close") EXEC-IDX-REDIS-PILOT 1.5, `CHART_INTERACTIONS.md` C18 (C15 until the merge of `main` `4b3f1fa7`): the countdown to the newest live candle's close, under its price on the axis. Built with two readings the user did not name, to confirm: (1) it counts to the bar's end plus the feed's delay (10 minutes), so it reaches zero when the candle on the screen is final, not at the exchange's own bar end; (2) none on a weekly or monthly chart (the feed's daily bar does not tell when the week or month ends) | 2026-12-11 in the chat, with the report | nothing held; built on the branch, tested by its author only (RECHECK.md), not deployed | before the beta deploy (1.9) |
-  | UD230 | (renumbered 2026-12-13 at the merge of `main` `4b3f1fa7`: was UD221) (renumbered 2026-12-11 at the merge of `main` `2b6c51a4`: was UD212) (answered 2026-12-11: "UD212 ya jalankan": the republish runs after the re-pull, before the Postgres restart) (tried 2026-12-11: the variable set with `--skip-deploys` and Run Now at 20:14 WIB ran the `daily` mode, 0 files, ERRORS M671; the route that works needs two CLI uploads, which are deploys: waits for the user's confirmation, asked with context in the report of 2026-12-11) the Market Overview republish after the re-pull of PPGL, PSSI, BMAS and RDTX (UD219): the publisher rechecks by content only the newest 3 market dates, and the re-pull rewrites older dates of the price table, so the Overview keeps the old-scale figures of the four stocks until it is republished (`AGENTS.md`, Postgres memory, item 4). The republish is a deploy-class action: `TERMINAL_PUBLISH_MODE=overview` on terminal-publisher, Run Now, back to `daily`; it reads about 1.2 GB of Feature 04, so a Postgres restart follows | 2026-12-11 in the report | the Overview page's figures of the four stocks on the new scale | after the re-pull, before the Postgres restart of that night |
+  | UD230 | (2026-12-25: never done; replaced by UD622, ERRORS M1118) (renumbered 2026-12-13 at the merge of `main` `4b3f1fa7`: was UD221) (renumbered 2026-12-11 at the merge of `main` `2b6c51a4`: was UD212) (answered 2026-12-11: "UD212 ya jalankan": the republish runs after the re-pull, before the Postgres restart) (tried 2026-12-11: the variable set with `--skip-deploys` and Run Now at 20:14 WIB ran the `daily` mode, 0 files, ERRORS M671; the route that works needs two CLI uploads, which are deploys: waits for the user's confirmation, asked with context in the report of 2026-12-11) the Market Overview republish after the re-pull of PPGL, PSSI, BMAS and RDTX (UD219): the publisher rechecks by content only the newest 3 market dates, and the re-pull rewrites older dates of the price table, so the Overview keeps the old-scale figures of the four stocks until it is republished (`AGENTS.md`, Postgres memory, item 4). The republish is a deploy-class action: `TERMINAL_PUBLISH_MODE=overview` on terminal-publisher, Run Now, back to `daily`; it reads about 1.2 GB of Feature 04, so a Postgres restart follows | 2026-12-11 in the report | the Overview page's figures of the four stocks on the new scale | after the re-pull, before the Postgres restart of that night |
   | UD231 | (renumbered 2026-12-13 at the merge of `main` `4b3f1fa7`: was UD222) ERRORS M671, the class it leaves: every manual mode of a cron job service that reads its mode from a variable (terminal-publisher's `overview`, `radar`, `watchlist`, `broker-range`, `broker-days`, `intraday`, `backfill`) runs only after a new deployment, and its route lives in prose (AGENTS.md, OVERVIEW_FORMULAS.md, UPDATE_TABLE.md C2), which left out the upload once. Proposal: one script that runs a manual mode end to end (the mode variable, a CLI upload of the commit the service already runs, Run Now, the variable back, a second upload, every step read back, refusing a mode the publisher does not list), as `scripts/set_postgres_restart_times.py` does for the restart times; every upload still waits for the user's deploy confirmation | 2026-12-11 in the report | a manual publisher run that cannot run the wrong mode silently | before the next manual publisher run after this one |
   | UD232 | (answered 2026-12-14: "Opsi A.": this session finds and fixes M673 after the live deploy of that morning) (built 2026-12-14 on the session branch in `5386da09`: the shared zoom module's glide starts from the chart's current window; deploy confirmed 2026-12-14 ±02:20 WIB: "Ok push", to the question of a push of `main` with M673 and the M674 document fix after the market check of 09:14 WIB) (asked 2026-12-13; the user the same night: "Ya, cara halaman sudah dibuat berbeda. Kau bisa refer ke page interaction bagian smooth"; C15 read and the check's timing ruled out, M673: the double-click keeps the dragged scale, so the question stays) ERRORS M673: on `main` `4b3f1fa7` the Terminal's Broker inventory Y axis no longer changes its scale both ways when dragged, and a double-click does not give it back (look_check11 UD188 item, d1440 and d1152; the rest of the check passes). Not this session's change: the suspects are main's smooth-axis commits (`b5dd2bfc`, `8404d989`, `2fccf0c7`). Asked: find the commit by running the check before and after each, then fix, in this session or by the session that owns EXEC-SMOOTH-ALL | 2026-12-13 in the report | the inventory panel's axis as UD188 approved it | before the next push of `main` that touches the Terminal |
   | UD233 | (asked 2026-12-14) ERRORS M676: the Terminal header's buttons run under the right panel at 1366 px and narrower when both side panels are open (1366: Full screen; 1280: Search, Full screen; 1152: Return, Layout, Search, Full screen), so they take no click; old, not from the live prices. Options: (A) the row scrolls sideways with a thin scrollbar, every button kept; (B) the least-used buttons move into a '⋯' menu when the row does not fit; (C) the row wraps to two lines | 2026-12-14 in the report | every header button reachable at laptop widths | before the live site's release of the Terminal at those widths |
@@ -17315,9 +17315,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD350 | (answered 2026-12-18: "A tanpa panah": the head keeps the chart's symbol without a chevron, as built; nothing to change) (asked 2026-12-18 with context) EXEC-TERMINAL-ALERTS, ERRORS M911 (box 2): the mockup draws a chevron after the symbol in the dialog's head ("BBCA, 15m ⌄"), which suggests the symbol can be changed there; the build shows the symbol without a chevron. Options: A no chevron (the alert is made on the chart's symbol; to change it, change the chart); B a chevron that opens the symbol search and makes the alert on another symbol (its drawings and indicators are then not offered) | 2026-12-18 in the chat with context | the head's symbol chevron | before the next deploy of the Terminal's alert work |
   | UD351 | (answered 2026-12-24: A, "Buat mockup Screener", with the design rule "Jangan pakai tampilan screener yang lama karena itu bukan desain Edge. Anggaplah tampilan screener yang lama tidak ada. Feel free untuk buat from scratch menggunakan Edge design agar konsisten dengan page-page lainnya kecuali page screener."; the go is for the mockup only) (asked 2026-12-24 with context) SCREENER-PARAM (FUTURE_PLAN.md): the go to make the mockup of the new Screener page from the finished catalogue (200 old filters, 163 usable with 872 fixed choices, plus 7 Radar filters; `verification/screener/PARAMETRIZED_REVIEW.md`). Options: A go for the mockup; B the user changes choices first | 2026-12-24 in the chat with context | the mockup, then the build | before the new module is designed |
   | UD352 | (asked 2026-12-24 with context) SCREENER-PARAM: whether the new module reads the running day's bars during market hours. Today every Screener timeframe ends at the last published session (published about 17:55 WIB); the running bars are in Redis (about 10 minutes late) and only the Terminal reads them. Options: A once per publication, as today; B a server job recomputes the price filters on an interval during market hours, one fixed cost for every user, measured first | 2026-12-24 in the chat with context | the new module's data path for intraday | before the new module is built; the mockup does not wait for it |
-  | UD353 | (asked 2026-12-24 with context) ERRORS M1028: the go to fix the current Screener, where "price crosses a flow line" fails whenever the broker data is behind the prices | 2026-12-24 in the chat with context | the fix of M1028 | no date; the new module does not wait for it |
-  | UD546 Asked again 2026-12-24 after the user's questions on how the figures would be prepared: whether the new module lets the user TYPE the threshold numbers and the length of SMA, EMA and RSI (1 to 250), each length prepared in advance as its own small file, instead of fixed lists (agent's synthetic size test: 900 stocks, 3-5 s and 8-15 MB per indicator for all lengths, 40-60 KB per length downloaded; not the Screener's code, not measured on the server). | (asked 2026-12-24 with context) SCREENER-PARAM: the review of the mockup of the new Screener page (sent 2026-12-24, `verification/screener/param_mockup/README.md`). Options: A agreed, the build plan is written next; B changes to the mockup first | 2026-12-24 in the chat with context | the build plan of the new module | before the new module is built |
-  | UD547 | (asked 2026-12-24 with context) The current Screener in the EDGE look: the review of the static mockup (sent 2026-12-24; user: "coba sekarang screener OLD di refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis"; `verification/screener/old_refined_mockup/README.md`). Answered in effect B on 2026-12-24 (user: "yang bagian sini hilangkan saja chartnya, jadi yang di display hanya why it passed", "boleh buat HTML fully operational? pakai data dummy saja", numbers "mengikuti format old screener", add indicator box "pakai yang ada diterminal"); the interactive version with these changes was sent the same day. Answered in effect B again the same day (user: editable numbers blue "seperti di module screener page", side panels draggable, icons, timeframe not clickable; then "Ini sepertinya masalah struktural ... Identify dulu deh dan feel free to confirm ke saya mana-mana saja yang perlu ditambahkan ke screener baru"). The page and the mockup were compared side by side and the list of 18 differences was sent with the question how to repair it: A (recommended) the current page's layout and every control are kept, only the theme changes, plus the user's own requests; B the mockup's simpler layout is kept and the missing items are added; C the user names the numbers to add. The user, 2026-12-24: "Coba kasih opsi A dan B dalam HTMl terpisah": both were built as two HTML files and sent the same day (README of the folder, "Two options in two files"); the user chose B the same day, with changes: "Opsi B tapi dengan catatan yang saya SS 1 di OPSI B diganti dengan HTML terlampir SS 2", "saya minta dikasih 10 opsi, bagaimana kita bisa display informasi yang sama di X dengan layout yang baik", "di panel kanan opsi B, tidak perlu ada fundamental dan market cap, purely tulisan why it passed". Option B now has the results table of the first interactive file (two-line Stock column, one-line heads), a stock panel with only "Why it passed", and ten switchable filter bars (`interactive/bars.ts`); which of the ten to keep is open (recommended: 1), and the page itself is unchanged. Answered in effect B on 2026-12-24 (user: "pake opsi 1", "more filters (di SS) pakai modelan old screener saja, di sesuaikan font dll mengikuti yang baru", "liat SS A - jarak kolomnya terlalu jauh", "bagian indicators yang ada di HTMl contoh, tidak 1:1 dengan yang ada di OLD screener saat ini"): filter bar 1 only, the two windows are the current page's own code, equal column gaps (ERRORS M1067). Third round the same day (user: "kotak merah itu bisa dijadikan tooltip definisi indikator preset", "liat A ini adalah tinggi kolom ideal... bisa kita apply ke garis vertical biru dan lain2 yang applicable?"): each preset chip carries a circled "!" whose tooltip is its sentence, and the bands are the table head's height (36 px). Fourth round (user: "ini kembalikan seperti sediakala deh" on the band heights; "tanpa tombole export ini, tidak perlu ada"): heights as before, the circled "!" kept, the header's Export button and the menu only it opened removed; where "Method & sources" goes on the real page is open. After it, the look itself is still to be agreed. Options: A agreed, this look is applied to the current Screener on the beta (same functions); B changes to the mockup first; C the current page stays as it is and work goes on with the new module (UD546) | 2026-12-24 in the chat with context | the refined look of the current Screener | before the page is changed; no date |
+  | UD353 | (asked 2026-12-24 with context) ERRORS M1123: the go to fix the current Screener, where "price crosses a flow line" fails whenever the broker data is behind the prices | 2026-12-24 in the chat with context | the fix of M1123 | no date; the new module does not wait for it |
+  | UD625 Asked again 2026-12-24 after the user's questions on how the figures would be prepared: whether the new module lets the user TYPE the threshold numbers and the length of SMA, EMA and RSI (1 to 250), each length prepared in advance as its own small file, instead of fixed lists (agent's synthetic size test: 900 stocks, 3-5 s and 8-15 MB per indicator for all lengths, 40-60 KB per length downloaded; not the Screener's code, not measured on the server). | (asked 2026-12-24 with context) SCREENER-PARAM: the review of the mockup of the new Screener page (sent 2026-12-24, `verification/screener/param_mockup/README.md`). Options: A agreed, the build plan is written next; B changes to the mockup first | 2026-12-24 in the chat with context | the build plan of the new module | before the new module is built |
+  | UD626 | (asked 2026-12-24 with context) The current Screener in the EDGE look: the review of the static mockup (sent 2026-12-24; user: "coba sekarang screener OLD di refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis"; `verification/screener/old_refined_mockup/README.md`). Answered in effect B on 2026-12-24 (user: "yang bagian sini hilangkan saja chartnya, jadi yang di display hanya why it passed", "boleh buat HTML fully operational? pakai data dummy saja", numbers "mengikuti format old screener", add indicator box "pakai yang ada diterminal"); the interactive version with these changes was sent the same day. Answered in effect B again the same day (user: editable numbers blue "seperti di module screener page", side panels draggable, icons, timeframe not clickable; then "Ini sepertinya masalah struktural ... Identify dulu deh dan feel free to confirm ke saya mana-mana saja yang perlu ditambahkan ke screener baru"). The page and the mockup were compared side by side and the list of 18 differences was sent with the question how to repair it: A (recommended) the current page's layout and every control are kept, only the theme changes, plus the user's own requests; B the mockup's simpler layout is kept and the missing items are added; C the user names the numbers to add. The user, 2026-12-24: "Coba kasih opsi A dan B dalam HTMl terpisah": both were built as two HTML files and sent the same day (README of the folder, "Two options in two files"); the user chose B the same day, with changes: "Opsi B tapi dengan catatan yang saya SS 1 di OPSI B diganti dengan HTML terlampir SS 2", "saya minta dikasih 10 opsi, bagaimana kita bisa display informasi yang sama di X dengan layout yang baik", "di panel kanan opsi B, tidak perlu ada fundamental dan market cap, purely tulisan why it passed". Option B now has the results table of the first interactive file (two-line Stock column, one-line heads), a stock panel with only "Why it passed", and ten switchable filter bars (`interactive/bars.ts`); which of the ten to keep is open (recommended: 1), and the page itself is unchanged. Answered in effect B on 2026-12-24 (user: "pake opsi 1", "more filters (di SS) pakai modelan old screener saja, di sesuaikan font dll mengikuti yang baru", "liat SS A - jarak kolomnya terlalu jauh", "bagian indicators yang ada di HTMl contoh, tidak 1:1 dengan yang ada di OLD screener saat ini"): filter bar 1 only, the two windows are the current page's own code, equal column gaps (ERRORS M1067). Third round the same day (user: "kotak merah itu bisa dijadikan tooltip definisi indikator preset", "liat A ini adalah tinggi kolom ideal... bisa kita apply ke garis vertical biru dan lain2 yang applicable?"): each preset chip carries a circled "!" whose tooltip is its sentence, and the bands are the table head's height (36 px). Fourth round (user: "ini kembalikan seperti sediakala deh" on the band heights; "tanpa tombole export ini, tidak perlu ada"): heights as before, the circled "!" kept, the header's Export button and the menu only it opened removed; where "Method & sources" goes on the real page is open. After it, the look itself is still to be agreed. Options: A agreed, this look is applied to the current Screener on the beta (same functions); B changes to the mockup first; C the current page stays as it is and work goes on with the new module (UD625) | 2026-12-24 in the chat with context | the refined look of the current Screener | before the page is changed; no date |
   | UD624 | (asked 2026-12-25 with context) ERRORS M1122: a deploy of the beta starts the sleeping workers for about 11 minutes each, because the old edge-bff closes connections it kept to them. Options: A `wake.py` closes a kept connection after one quiet minute (one place, every sleeping worker; no slower call, measured in M1122; reaches the beta and later the live site, each deploy confirmed by the user); B the same for the screener-worker only; C left as it is | 2026-12-25 in the chat with context | the fix of M1122 | no deadline |
   | UD400 | (answered 2026-12-17: "1B": only a period picked with Alt+B leaves the view; the period buttons keep framing the new period as today) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF3: on the Broker P&L chart a period picked with Alt+B no longer moves the view; should the period buttons (20D, 1M, 3M, 6M, YTD, Custom) also leave the view where it is (A, recommended: the view moves only when the person zooms or presses Reset zoom, which frames the period), or only Alt+B (B: the buttons still frame the new period's last 63 sessions as today) | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
   | UD401 | (answered 2026-12-17: "2A": one fixed colour per sector everywhere, five new colours added to the design system (shown to the user before the build)) (asked 2026-12-17 with context) EXEC-REFINE-17DEC RF8/RF13: how a sector keeps its colour (today the Cumulative return card colours by the sector's place among the sectors turned on, the windows by the order a sector was added, the chosen one black): A, recommended, one fixed colour per sector everywhere (card, windows, legends, tables; the design system's six chart colours plus five new ones for the eleven sectors); B, the colour a sector takes when it is turned on is kept until it is turned off | 2026-12-17 in the chat with context | the matching RF item of EXEC-REFINE-17DEC | before EXEC-REFINE-17DEC is executed |
@@ -17445,14 +17445,66 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD535 | (answered 2026-12-23: "7 subagents 5.6 sonnet high to check": seven agents, after the build and the KNOWN SLOP pre-check) (asked 2026-12-23 in the chat with context) EXEC-REFINE-23DEC: an independent check of the build by 4 sub-agents while the user is away (Broker Inventory and Loaders; chart, bands and Style; Pattern Scan, Leaderboard, Alerts; tabs, icons, cut texts), the model and the effort the user's choice; not named: not run | 2026-12-23 in the chat with context | the first check of the round | after the build |
   | UD536 | (answered 2026-12-23: A, "gapapa biar saja") (asked 2026-12-23 in the chat with context) D24: the Screener's names come from the screener-worker the live site shares (deployed from main), so a beta deploy shows EDGE on the live Screener too for the six released indicators (I54, I56-I60) while the live Terminal and Backtest still say Alpha until `live` moves (the earlier answer to the user, that live changes only on request, was wrong for the Screener). A accept the mix until the next live move (recommended); B D24 waits and ships with a live move | 2026-12-23 in the chat with context | D24's deploy | before the deploy |
   | UD537 | (answered 2026-12-23: A, "ok") (asked 2026-12-23 in the chat with context) D13: Shift + drag already moves the plot on charts whose plain drag picks a range (C14 B, e.g. Institutional vs Retail). A only the Terminal's charts that hold drawings change (Ctrl + drag selects, Shift + drag zooms), every other chart keeps Ctrl + drag as the box zoom (recommended); B every chart moves its box zoom to Shift + drag except those | 2026-12-23 in the chat with context | D13 | before the build |
-  | UD538 | (asked 2026-12-23 in the chat with context) EXEC-REFINE-23DEC D11: after a sign-in the open tabs come back from the account, but the mark of which saved Terminal layout was open does not, so drawings kept in a layout show only after that layout is chosen again. A the mark comes back with the tabs (recommended); B as built (the Terminal opens without a layout chosen) | 2026-12-23 in the chat with context | D11's last part | after the user has used it |
-  | UD539 | (asked 2026-12-23 in the chat with context) EXEC-REFINE-23DEC D17: an alert opened from the Alerts page opens its layout and sets the alert's timeframe; with Autosave on that timeframe is saved into the layout, as pressing the timeframe button does. A as built (recommended: the same rule as the button); B the timeframe an alert sets is not saved into the layout | 2026-12-23 in the chat with context | D17's last part | after the user has used it |
-  | UD540 | (asked with the report) EXEC-REFINE-23DEC D20: the new rule of equal gaps between columns (KNOWN SLOP KS-40) holds for the tables of this order (Leaderboard, the Loaders and Broker Inventory boxes, the Broker inventory window). Older tables measured uneven: Corporate Actions (gaps 14-88 px), Pattern Scan (6-90), Watchlist (22-135), the Terminal's right-panel tables. A apply it to them too (recommended); B leave them | 2026-12-23 in the report of the beta deploy | those tables | before a page-wide audit |
-  | UD541 | (answered 2026-12-24 in EXEC-REFINE-23DEC's session: A; built as ERRORS M1026, on the beta since `69a5c110`) (asked with the report) An alert on a Flow line that starts at the first candle in view (FL18, FL19, FL20, FL44, FL45) is refused: the start moves with the chart and the worker needs a date (before this order too, ERRORS M1022). A the alert keeps the date the line starts at when the alert is made (recommended); B as now, refused until a start date is chosen in the indicator's settings | 2026-12-23 in the report of the beta deploy | alerts on those five lines | none |
-  | UD542 | (asked with the report) EXEC-REFINE-23DEC D19: Alt+B picks the period of the right panel's Broker summary; the period of the Broker Inventory lines on the chart is picked by "Select on chart" in their box or the legend's icon. A Alt+B sets both when the lines are on the chart (recommended: the mockup's title said "Select on chart (Alt+B)"); B as now, apart | 2026-12-23 in the report of the beta deploy | D19's last part | after the user has used it |
+  | UD538 | (answered 2026-12-24, after the A/B pictures: "1A 2A 3A 4A 5B": A; go 2026-12-24 "Go, bangun dan deploy"; built in `74b9daad7`, on the beta since `3a0617d3`, ERRORS M1029: the account's copy of the tabs names the open layout, and the Terminal reads it again when the chart in the browser is another one) (asked 2026-12-23 in the chat with context) EXEC-REFINE-23DEC D11: after a sign-in the open tabs come back from the account, but the mark of which saved Terminal layout was open does not, so drawings kept in a layout show only after that layout is chosen again. A the mark comes back with the tabs (recommended); B as built (the Terminal opens without a layout chosen) | 2026-12-23 in the chat with context | D11's last part | after the user has used it |
+  | UD539 | (answered 2026-12-24, after the A/B pictures: "1A 2A 3A 4A 5B": A, as built; closed) (asked 2026-12-23 in the chat with context) EXEC-REFINE-23DEC D17: an alert opened from the Alerts page opens its layout and sets the alert's timeframe; with Autosave on that timeframe is saved into the layout, as pressing the timeframe button does. A as built (recommended: the same rule as the button); B the timeframe an alert sets is not saved into the layout | 2026-12-23 in the chat with context | D17's last part | after the user has used it |
+  | UD540 | (answered 2026-12-24, after the A/B pictures: "1A 2A 3A 4A 5B": A; go 2026-12-24 "Go, bangun dan deploy"; built in `9f99459c8`, on the beta since `3a0617d3`, ERRORS M1031: Corporate Actions 46 px between every two columns, Watchlist 41, the Terminal's Broker summary 54, Pattern Scan 34 to 41 except its Pattern column) (asked with the report) EXEC-REFINE-23DEC D20: the new rule of equal gaps between columns (KNOWN SLOP KS-40) holds for the tables of this order (Leaderboard, the Loaders and Broker Inventory boxes, the Broker inventory window). Older tables measured uneven: Corporate Actions (gaps 14-88 px), Pattern Scan (6-90), Watchlist (22-135), the Terminal's right-panel tables. A apply it to them too (recommended); B leave them | 2026-12-23 in the report of the beta deploy | those tables | before a page-wide audit |
+  | UD541 | (answered 2026-12-24, after the A/B pictures: "1A 2A 3A 4A 5B": A; go 2026-12-24 "Go, bangun dan deploy"; the date in use is sent since ERRORS M1026, built by EXEC-ALERT-TELEGRAM's session, on the beta since `69a5c110`; the dialog's line, the first broker day and a drawing on the pane in `54167fcfb`, on the beta since `3a0617d3`, ERRORS M1030) (asked with the report) An alert on a Flow line that starts at the first candle in view (FL18, FL19, FL20, FL44, FL45) is refused: the start moves with the chart and the worker needs a date (before this order too, ERRORS M1022). A the alert keeps the date the line starts at when the alert is made (recommended); B as now, refused until a start date is chosen in the indicator's settings | 2026-12-23 in the report of the beta deploy | alerts on those five lines | none |
+  | UD542 | (closed 2026-12-23 by the user's own words of D19, "kalau saya OLTB [Alt+B], let's say, dari 29 Juli, sampai 29 Agustus, maka cukup broker overlay line yang di-show di rentan tanggal itu saja": A, built in `d7df6bfde`, ERRORS M1028; on the beta since `3a0617d3`, go 2026-12-24 "Go, bangun dan deploy") EXEC-REFINE-23DEC D19: Alt+B picks the period of the right panel's Broker summary; the period of the Broker Inventory lines on the chart is picked by "Select on chart" in their box or the legend's icon. A Alt+B sets both when the lines are on the chart (recommended: the mockup's title said "Select on chart (Alt+B)"); B as now, apart | 2026-12-23 in the report of the beta deploy | D19's last part | after the user has used it |
   | UD543 | (answered 2026-12-23: A, "Yes, betul. ... Nanti tambahin aja 1. Send to Telegram. Kalau user belum bind their Telegram, ya tulis aja nanti link your Telegram misalkan.") (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: which alerts go to Telegram once an account is linked: (A, recommended) a Telegram choice per alert beside toast, browser and email, on by itself for alerts made after linking, the alerts made before unchanged with one button "Turn on for all my alerts"; (B) one switch for the account, every alert goes | 2026-12-23 in the chat with context | the alert dialog, the settings window and `notify` | before the build |
   | UD544 | (answered 2026-12-23: A, "digabung jadi satu pesan berisi daftar, supaya HP tidak berbunyi berkali-kali") (asked 2026-12-23 with context) EXEC-ALERT-TELEGRAM: several alerts of one person firing at the same moment (a bar's close): (A, recommended) one message that lists them; (B) one message each | 2026-12-23 in the chat with context | the Telegram sender | before the build |
   | UD545 | (clarified by the user 2026-12-23 with two pictures: FL14 Concentration HHI · Buy − Sell above its Percentile line, and the price 2 standard deviations away from FL17 Buy VWAP · Rolling; "nanti build sekalian dengan alert keluar band"; answered 2026-12-23: "Go, bangun keduanya") (asked 2026-12-23 with context; it reopens UD451, answered 2026-12-18 "A: biarkan tanpa alert.") EXEC-ALERT-LINE-GAP: the user 2026-12-23: "kita harus buat alert untuk mendeteksi apabila suatu value itu keluar dari standard deviation band". Built: the price against a line in standard deviations, and a value against an indicator's own band lines. Not offered: a Flow value (net buy and the like) leaving its Standard deviation reference band (28 Flow indicators have it, FL34 its own STD band too), though the worker already accepts the value-outside-the-band output (tried for FL34). (A) offer it in the alert dialog: above, below or outside the band; (B) leave it | 2026-12-23 in the chat with context | the alert dialog and `shared/alert-output-kinds.json` | none; when the user answers |
+  | UD546 | EXEC-REFINE-23DEC, found 2026-12-24 while checking the sign-in: on the Terminal's Line chart a drawing stands at a wrong price (3,445 where the axis reads 3,258), and one drawn there is stored with a wrong price, so an alert on it can fire at another price; the drawings read the hidden candles' scale (ERRORS M1032; since 2026-11-11, `f87d68167`, corrected from 2026-10-25; the live site too). **Answered 2026-12-24: A, "Perbaiki dan deploy"** (built in `10f481e14` with the two other places of the same mechanism, on the beta since `bee62d13`). (A) tie the drawings to the series shown, with a check on both chart styles, then the beta on the user's word; drawings already made on Line keep their stored price; (B) leave it | 2026-12-24 in the report with context | every drawing made or read on the Line chart, on the beta and the live site | before the next promotion of `live` |
+  | UD547 | EXEC-REFINE-23DEC, found 2026-12-24 (ERRORS M1033): the daily broker round first reads the whole broker table to find which dates changed (`stockbit-updater`, about 6 to 7 minutes); on 2026-12-24 the beta answered 503 to sign-in and saving for 75 seconds in the middle of it. A short version that reads only the dates touched is built since 2026-11-09 and gave the same answer in all three rounds that ran both (0.1 to 2.5 s against 364 to 396 s). (A) switch the round to the short version (`PLAN_MODE=BOUNDED` on stockbit-updater; the full read stays once every 7 days and after the stock list changes); (B) leave it | 2026-12-24 in the report with context | sign-in and saving during a broker round, on both sites (one database) | before the next broker round |
+  | UD548 | (answered 2026-12-24 after the picture of the proposal: "Go, bangun sesuai gambar"; built on the branch in `91652bb0`, `aedfff80`, `cbbecbf8`, ERRORS M1034, M1035, M1036; its deploy asked in the report) (the user's points 2026-12-24 with five pictures, in the section EXEC-ALERT-TELEGRAM) an alert opened from an indicator: opens as the price against its line, lists that indicator only, takes its Deviation bands without typing them, names never cut | 2026-12-24 in the chat with the picture | the alert dialog | before the build |
+  | UD549 | (answered 2026-12-24: "A — Simpan semua timeframe asli.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR storage: crypto prices in all native timeframes grow about 12-13 GB a year (5m about 55 million rows); keep all, build 15m/30m/1h/4h from 5m after the backfill (about 8 GB), or keep 5m rolling | 2026-12-17 | F1 table design (partitions, retention) | before F1 |
+  | UD550 | (answered 2026-12-24: "A — Sambungan tetap dipakai.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR stitch check: a close gap above 2 % on the overlap days between the earlier exchange and the primary one is flagged and reported; keep the stitch or drop it for that coin | 2026-12-17 | F2 backfill | before F2 |
+  | UD551 | (answered 2026-12-24: "A — Dibentuk dari data harian yang sudah disambung, supaya konsisten.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR 1W/1M: built from the stitched 1D (proposal) or TradingView's own weekly/monthly series of the primary exchange | 2026-12-17 | F1/F2 | before F2 |
+  | UD552 | (answered 2026-12-24: "A — Otomatis pindah ke bursa kasta berikutnya, dengan catatan sambungan.") (asked 2026-12-17 with context) EXEC-ASSET-DOOR primary exchange stops (delisting, no new bars for N days): move to the next tier automatically with a stitch note, or flag and wait for the user | 2026-12-17 | F3 daily cron | before F3 |
+  | UD553 | (answered 2026-12-24: the proposal, by "Go F0 sampai F2" on the plan that states it) (direction accepted 2026-12-24: "Ok, buat plan dulu", the answer to the question that proposed a Postgres of its own; the go to build is still open) (asked 2026-12-24 with context, the user's own question "lebih mudah dan lebih aman apabila kita membuat database sendir?") EXEC-ASSET-DOOR: a Postgres of its own for the prices of every class but IDX stocks (proposal), or the present one | 2026-12-24 | F1 | before F1 |
+  | UD554 | (asked 2026-12-24 with context) EXEC-ASSET-DOOR features: returns and technical indicators for crypto stored for 1D only first (proposal), for every timeframe, or none yet | 2026-12-24 | a phase after F2 | before the feature tables |
+  | UD555 | (answered 2026-12-24: the proposal, by "Go F0 sampai F2" on the plan that states it) (asked 2026-12-24 with context) EXEC-ASSET-DOOR stitch gap above 50 %: UD550 A keeps every stitch; a gap that large means another coin or a changed unit; hold only the earlier exchange's part and list the coin (proposal), or keep it as well | 2026-12-24 | F2 step 4 | with the go |
+  | UD556 | (answered 2026-12-24: C, "Go, cek manual") (asked 2026-12-24 with context) EXEC-ASSET-DOOR cron B, when a silent pair counts as delisted: longer than 3 days and than twice the coin's own longest silence in 180 days, with the next exchange trading (proposal), or the fixed 3 days of UD552's text (would have moved 10 living coins in about six months); third option C after the user's question 2026-12-24 "Apakah lebih baik kalau token yang idle maka dilakukan cek manual oleh user" (now the proposal): the cron never moves a coin by itself, it reports the silent coin with its evidence and the user decides (replaces the automatic move of UD552 A); 5m history allows about 24 days for the answer | 2026-12-24 | cron B | before B |
+  | UD557 | (answered 2026-12-24: every day, by "Go, cek manual" on the question that states it) (asked 2026-12-24 with context) EXEC-ASSET-DOOR cron B, Telegram: one message every day (proposal: its absence shows that the cron did not run), or only when something is wrong | 2026-12-24 | cron B | before B |
+  | UD558 | (answered 2026-12-24: neither, "drop saja coin2 itu, tidak perlu ada": the twelve coins are taken out, 862,990 candles deleted, `DROPPED` in `discover.py`; the order of the exchanges stays) (asked 2026-12-24 with context) EXEC-ASSET-DOOR, a preferred exchange that hardly trades: the order of the exchanges alone chose KuCoin, Gate or Kraken for twelve coins that hardly trade there or whose price is off (ELF by 71 %), while another exchange trades every day (ELF, SPYx, SPYon, QQQon, NVDAon, TSLAon, INTCx, MUon, GOOGLon, POWER, USDP, USDGO). A (proposal): a pair is preferred only when it traded on at least 27 of the last 30 days and its price is within 3 % of the middle of the other exchanges (7 days); when none passes, the most traded one; those coins are loaded again from the next exchange. B: keep the order as it is | 2026-12-24 | the right price of these coins | before a page or a feature reads them |
+  | UD559 | (answered 2026-12-24 A: "Keluarkan 6, lalu push"; 422,241 candles deleted) (asked 2026-12-24 with context) EXEC-ASSET-DOOR, six more coins with an unreliable price after the twelve of UD558: QQQx (KuCoin, 21 % off CoinMarketCap), MUx (KuCoin, 7 days silent), POD (HTX, silent, 63 % off), ARDR (HTX, 46 %), TORN (HTX, 26 %), UNP (MEXC, 23 %). A (proposal): take them out as well. B: keep them | 2026-12-24 | the price of these coins | before a page or a feature reads them |
+  | UD560 | (answered 2026-12-24 A: "Go, Redis terpisah"; the build paused the same day on the user's question about the cost) (asked 2026-12-24 with context) EXEC-ASSET-DOOR C2, where the live crypto prices are kept: A (proposal) a Redis of their own; B the Redis of the IDX live prices | 2026-12-24 | F4, the live prices | before F4 is deployed |
+  | UD561 | (asked 2026-12-24 with context) EXEC-ASSET-DOOR C3, how a live candle is kept: A (proposal) one hash per coin and timeframe with short rows, 97 bytes a candle, 69 MB for 512 coins x 3 days; B the IDX form, one hash per candle, 507 bytes, 360 MB | 2026-12-24 | F4 | before F4 is built |
+  | UD562 | (asked 2026-12-24 with context) Postgres-Assets stands at 1.89 GB of memory after the load of 2026-12-24 (metrics, limit 2 GB; most likely the page cache, as M443 and M660 on the IDX Postgres; not proven here) and no cleanup reaches it: A (proposal) the same cache drop after the daily cron; B leave it | 2026-12-24 | up to USD 19 a month | with F4 |
+  | UD580 | (answered 2026-12-15: "Setuju UD269 sampai 272"; built, B1-B3, ON in stockbit-updater since 2026-12-24) Same study: the IHSG and 76-entity INDEX steps re-stage 18 months of raw rows every day (IHSG 253 of 309 s; entities about 22 of 41 min on 2026-12-13). Asked: may a small internal table keep the collapsed INDEX rows with their frequency coverage (about 460 rows a date) so the warm-up comes from stored rows; and must a retroactive change of a member list force a full re-stage | 2026-12-15 in the report | the INDEX part (about 18 of the 58 minutes, estimated) | before the INDEX part is built |
+  | UD581 | (answered 2026-12-15: "Setuju UD269 sampai 272"; built, B1-B3, ON in stockbit-updater since 2026-12-24) Same study: each INDEX entity is checked over its whole window after it is written, and entities run one after another. Asked: may an incremental run check only the dates it wrote, and may entities run over 2-3 connections | 2026-12-15 in the report | the INDEX part | before the INDEX part is built |
+  | UD582 | (answered 2026-12-15: option (a), "UD272 pilih a, tidak usah dibangun": the full changed-date search stays before the feature steps; not built) Same study: the full changed-date search (SHADOW, kept by the user) reads about 13 GB, limited by the disk (about 37 MB/s), and no CPU change speeds it. Asked: may it run after the feature steps instead of before (the total stays the same; the features land about 6 min earlier), which changes the round's order | 2026-12-15 in the report | the order of the round | before the runner change is built |
+  | UD583 | ERRORS M1063 (2026-12-16): the cache drop of postgres-memory-cron is held from about 05:20 to 09:15 WIB every morning by the restart guards it shares (another cron within 45 minutes, B6), while the price crons and the publisher fill the cache to 2 GB. Asked: may the cache drop alone use a narrow cron margin (about 5 minutes) and keep the running-work guards, the restart keeping its 45 minutes and B6; then an upload of postgres-memory-cron | 2026-12-16 in chat; the user: "nanti" | the morning cache drop | when the user takes it up |
+  | UD584 | terminal-publisher (2026-12-16 read-only study): every signal runs the full daily mode; a run with nothing new still takes 8.5-13 min (the intraday watermark re-reads all 3,444 series, ERRORS M1064; the price xsection always rebuilt; the 19:00 WIB run wrote 0 files); the run after a Stockbit round took 92 min (events stamps all changed, 18.8 min). Asked: which of options A-H (study in the session report) to plan | 2026-12-16 in chat | publisher speed | when the user answers |
+  | UD585 | (answered 2026-12-24: "B. Semua tetap bayangan. Paling hati-hati": both modes stay SHADOW for the next round) (after that round, 2026-12-24: "Nyalakan Feature 02 06": Feature 02/06 ON, the INDEX steps stay SHADOW) (asked 2026-12-24 with context) EXEC-STOCKBIT-DAILY-SPEED: the round that loads the 6 missing broker dates needs a new `STOCKBIT_TOKEN`. Asked: run it with `FEATURE_BATCH_MODE=ON` (Feature 02/06 written by the new path: one shadow round and 519,621 stored rows with 0 differences) and `INDEX_STAGE_MODE=SHADOW` (its first real shadow round), or keep both in SHADOW for one more round | 2026-12-24 in chat | the switch of Feature 02/06 to the new path | before the next round |
+  | UD586 | (answered 2026-12-15: option A, the user changed the CPU in the dashboard, "Sudah saya ubah, coba cek.", then "Biarkan 4 vCPU"; M1065 itself stays open: the next limit change still has no path from an agent session) ERRORS M1065: the user asked for a temporary 2 vCPU test of Postgres (2026-12-14: "Oke, jalankan uji 2 vCPU sementara sekarang"; STOCKBIT-DAILY-SPEED step 5). The only limit script (`set_postgres_memory.py`) refuses from an agent session: the 30-minute eviction cron is always in its 45-minute margin, and pgweb cannot see other sessions (M443 guard). Asked: (a) the user changes the CPU in the Railway dashboard after the agent reads what it can see, then back to 1 after the test; or (b) first build a limit change that runs in postgres-memory-cron (it waits for jobs, as the Restart button) and skips its own cron | 2026-12-14 in the report | the 2 vCPU measurement (STOCKBIT-DAILY-SPEED step 5) and any later Postgres limit change | before the next Postgres limit change |
+  | UD587 | ERRORS M1060: Railway redeployed the market Postgres by itself ("vuln-remediation", 2026-12-13 13:44 UTC) and cut every connection; the Stockbit round then running stopped after 4 of 24 dates and resumed when run again. Asked: (a) find out whether Railway announces such a redeploy or lets it be scheduled (a project setting), and (b) whether the long jobs (the updater, the publisher) reconnect and retry the unit once on `AdminShutdown` instead of failing the round | 2026-12-15 in the report (written 2026-12-13 as "to ask", entered now) | a decision on M1060 | before the next round planned at a fixed hour |
+  | UD588 | (answered 2026-12-15: "Setuju UD269 sampai 272"; built, B1-B3, ON in stockbit-updater since 2026-12-24) STOCKBIT-DAILY-SPEED design study (`verification/stockbit_daily_speed/REPORT.md`): Feature 02 takes about 33 of the round's 58 feature minutes because each of 894 calls recomputes 312 sessions for every broker pair and keeps only the newest date. Asked: go or no-go to build the Feature 02 and 06 batch functions (same formulas; equal to the stored rows for every ticker on 1 and 24 dates) and the runner change (4 reused connections, batches of about 10 tickers); about 36 of the 58 minutes, the measured part | 2026-12-15 in the report | the batch functions and the runner change | before the next build of STOCKBIT-DAILY-SPEED |
+  | UD589 | (answered 2026-12-24: "Nyalakan indeks"; ON in `52272a02`) (asked 2026-12-24 with context) EXEC-STOCKBIT-DAILY-SPEED: may the INDEX steps write with the new path (`INDEX_STAGE_MODE=ON`, a redeploy of stockbit-updater)? Proof: shadow round `fadcb7a7` (raw route) and job `cbcb7602` (stored route), all 77 entities, 0 differing rows; 6 dates in 4 minutes against about 47 | 2026-12-24 in chat | the INDEX part of the faster round | before the next trading day's round |
+  | UD590 | (asked 2026-12-24 with context) EXEC-STOCKBIT-DAILY-SPEED: push this branch (the round's new path, migrations 20261215_010/_020/_030 already applied, records) to `main` as a fast-forward; no service's watch paths are touched. Until then an upload of stockbit-updater from `main` brings the old path back | 2026-12-24 in chat | the new path on `main` | before anyone uploads stockbit-updater |
+  | UD600 | (answered 2026-12-24: "Bangun semuanya": the build of UD600 and of all four steps of UD601, step 3 included; the deploy is asked on its own: UD602; on the beta since 2026-12-24 (`2d0e8307f`); built in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`) (asked 2026-12-24 with context) the Terminal's first paint (ERRORS M1080; the user's task 1 of 2026-12-24: "sekilas atau sekelibat akan terlihat page membuka seperti screenshot B"): the go to build that the page opens straight on the kept view: every kept view state painted first by its owner's own rule, the last panel copied in the browser, sample text removed, the shell's menu and tabs decided before the first paint, the chart shown once with its drawings, the guard on the list of kept keys. No Railway cost | 2026-12-24 | the opening of the Terminal | the user's go |
+  | UD601 | (answered 2026-12-24: "Bangun semuanya": the build of UD600 and of all four steps of UD601, step 3 included; the deploy is asked on its own: UD602; on the beta since 2026-12-24 (terminal-api `42922400`, `2d0e8307f`); built in `708e127ad`, `f09f9f089`, `d6a50e529`, `c64cd592f`) (asked 2026-12-24 with context) a faster opening without Railway cost (ERRORS M1081; the user's task 2 of 2026-12-24: "proses yang bisa diefisiensikan dari sisi bagaimana site di load supaya cepat tanpa ada additional cost di railway"). Measured on the beta at the delay of the user's own connection (chart after about 1.43 s): 1. one grant instead of five and one more try after a 503; 2. the first reads start in the shell beside the page (about -0.15 s); 3. the frame's page starts, hidden, before the session answers, in a browser that was signed in last time (with 2: about -0.34 s, 10 reloads against 9; changes UD199's choice of 2026-12-11); 4. repeated reads dropped (alerts read 5 times, alert settings twice per opening), a hidden panel not built. Proposal: all four | 2026-12-24 | the opening of the Terminal; terminal-api needs an upload for 1 | the user's go |
+  | UD602 | (answered 2026-12-24: "Deploy ke beta": terminal-api `42922400`, then `main` `2d0e8307f`, edge-bff `17b26f46`; RAILWAY_CHANGELOG) (asked 2026-12-24 with context) the deploy of UD600 and UD601 to the beta: 1. terminal-api by a CLI upload (the beta's data service, which the shared workers ask too; the live site has its own, terminal-api-live, and is not touched). It runs `e41804537` since 2026-12-16 (`f9ec3d32`, redeployed `ddc1472b`), so the upload also carries `main`'s own changes: the intraday window of a plan with a history cap (EXEC-SYNC-15DES step 3) and the split of the two sites' logins, both on terminal-api-live since 2026-12-16; 2. `main` as a fast-forward: `edge-bff` (the beta) builds. The live site changes only when `live` moves. Told with it: a chart maximised or full screen over open panels opens on 252 sessions, as Reset chart view, where the beta opens on about 450 (M1080) | 2026-12-24 | the opening of the Terminal on the beta | the user's go |
+  | UD603 | (answered 2026-12-24: "Bangun dan deploy"; the same day, before the build was done: "minta tolong untuk dibandingkan terlebih dahulu before and after, latest deploy, untuk modul2 lain juga, agar perbaika bisa kita jalankan sekaligus": the build and the deploy wait for the comparison and are done together with what UD607 adds) (asked 2026-12-24 with context) the deploy of M1084 (the empty page at the site's own address) and M1085 (two red CI checks) to the beta: `main` as a fast-forward, `edge-bff` builds; no data service, worker, variable or migration; the live site unchanged | the beta opens empty at its bare address until then; `/terminal` opens as it should | before the beta is used further |
+  | UD604 | (answered 2026-12-24: "Bangun dan deploy"; the same day, before the build was done: "minta tolong untuk dibandingkan terlebih dahulu before and after, latest deploy, untuk modul2 lain juga, agar perbaika bisa kita jalankan sekaligus": the build and the deploy wait for the comparison and are done together with what UD607 adds) (asked 2026-12-24 with context) the go to build the Terminal's ticker switch in place (ERRORS M1086): the old chart stays until the new one is built, as a timeframe switch does, for the search, the watchlist, an alert and a cell of the grid; a failure loads the page as today. Measured in a scratch copy on 1D: 1.1-1.5 s for a new ticker (now 2.0-2.2, before that day's deploy 1.4-1.5) and 0.6-0.7 s for one opened before (now 1.8, before 0.9-1.1). The broker lines join 0.3-1 s later. No Railway cost | until then every pick is slower than before `2d0e8307f` | the user's go |
+  | UD605 | (answered 2026-12-24: "Bangun dan deploy"; the same day, before the build was done: "minta tolong untuk dibandingkan terlebih dahulu before and after, latest deploy, untuk modul2 lain juga, agar perbaika bisa kita jalankan sekaligus": the build and the deploy wait for the comparison and are done together with what UD607 adds) (asked 2026-12-24 with context) the go to build the Screener's chart prepared ahead (ERRORS M1087): no wait after a click, the answers kept, the row under the pointer and the next rows asked for ahead, the old chart kept until the new one is there. Measured in a scratch copy: about 15 ms when prepared, about 145 ms when not (now 240-300). The worker computes 3-7 ms for each; no new service | until then the chart is empty for a quarter of a second at each pick | the user's go |
+  | UD606 | (asked 2026-12-24 with context, not recommended by the agent without the user's wish) the Screener's worker woken when EDGE is opened instead of when the Screener is: the 20-44 s start is over before the page is chosen. Cost by estimate under one US cent of memory an opening (about 1.15 GB for about 15 minutes); it still sleeps afterwards | the first screen after ten idle minutes waits 20-44 s | when the user wants it |
+  | UD607 | (answered 2026-12-24: "Bangun keempatnya", to "Boleh saya bangun perbaikan Terminal, Screener, Leaderboard, dan Corporate Actions, lalu deploy ke beta?": both parts of this row join, and it is the go for the build and the beta deploy of UD603, UD604, UD605 and this row together; built and on the beta since `41eca0a91`, 2026-12-24) (asked 2026-12-24 with context) what joins the build of UD604 and UD605 after the comparison of every module (ERRORS M1088, M1089): the last deploy changed the Terminal only; every other module presses and opens as before it. Slow since before it: 1. Leaderboard, a tab opened for the first time 0.36-0.48 s: its file read when the pointer reaches the tab (0.15-0.20 s, measured with the file held); 2. Corporate Actions, 3M to 1Y 0.35-0.60 s, over the 0.25 s budget: the row heights measured once (about 0.2 s, an estimate). Recommended by the agent: both. Not in the round: a stock opened for the first time on Broker P&L (1.0-1.9 s) and Pattern Scan (0.6-1.5 s): reading it ahead counts against the viewer's Terminal quota (PAGE_PERFORMANCE.md rule 7); the ways are UD141's | the build and the deploy of UD603-UD605 | the user's go |
+  | UD608 | (answered 2026-12-24: "Pasang ke beta", to "Boleh saya pasang perbaikan tombol \"Show tabs\" ke beta?"; on the beta since `52da14b7d`, 2026-12-24) (asked 2026-12-24 with context) the beta deploy of M1093: after a ticker or timeframe chosen in the Terminal, the "Show tabs" button of its right rail is gone and EDGE's edges and keys do not work over it until a reload; the fix is built and tested on the branch | the Terminal on the beta | the user's go |
+  | UD609 | (answered 2026-12-24: "1-3 = A", to "Bangun keempatnya sesuai saran saya (1A, 2A, 3A)?": A: each layout, ticker and timeframe its own zoom; the go for the build of D27 to D30, the deploy asked on its own) (asked 2026-12-24 with context) EXEC-REFINE-23DEC D27 (ERRORS M1094): what the Terminal's kept zoom belongs to: (A, recommended) each layout, ticker and timeframe has its own, a ticker not looked at yet opens on the default view as today; (B) one zoom for every ticker of the layout: the dates stay when the ticker changes, the price axis fits each stock | 2026-12-24 in the chat with context | D27 | before the build |
+  | UD610 | (answered 2026-12-24: "1-3 = A", to "Bangun keempatnya sesuai saran saya (1A, 2A, 3A)?": A: a click locks one, Ctrl + click adds; the go for the build of D27 to D30, the deploy asked on its own) (asked 2026-12-24 with context) EXEC-REFINE-23DEC D28: how many labels a click locks: (A, recommended) a click locks one, Ctrl + click adds another, as the broker lines; (B) every click adds one | 2026-12-24 in the chat with context | D28 | before the build |
+  | UD611 | (answered 2026-12-24: "1-3 = A", to "Bangun keempatnya sesuai saran saya (1A, 2A, 3A)?": A: blue with white text; the go for the build of D27 to D30, the deploy asked on its own) (asked 2026-12-24 with context) EXEC-REFINE-23DEC D30: the colour of the picked period's date pills: (A, recommended) blue with white text, as the period's edges; (B) black with white text, as the vertical line's | 2026-12-24 in the chat with context | D30 | before the build |
+  | UD612 | (answered 2026-12-24 before it was asked: "once done feel free langsung deploy") the beta deploy of D27 to D30, M1095 and M1096 (`482be09ed`) | 2026-12-24, the user's own words | the beta | with the build |
+  | UD613 | (done 2026-12-24: 80 findings by ten checkers (`agents_20261224-all-r1`; what else they recomputed agreed with the data), each verified by the main agent; 69 fixed in `19deaaa68` (ERRORS M1097 to M1109), on the beta since `0dc5ba13`, 11 open: UD614 to UD619, M328 and PAGE_PERFORMANCE.md section 5) (ordered 2026-12-24: "jalakan 10 subagets sonnet 5.6 high to check keseluruhan.. kamu verified dan fix it then re-deploy. page performance, bug dll, laggy, misrepresent, angka salah, tidak akurat, harusnya A tapi B, uninteded functions") the check of the whole of EDGE on the beta by 10 agents (the initial check of rule 8; model and effort the user's), their findings verified and fixed by the main agent, then the beta deployed again (the go for that deploy is in the same words); the live site is not touched | 2026-12-24, the user's own words | the fixes and the second deploy | after UD612 |
+  | UD614 | (done 2026-12-24 UTC: prices, indicators, share count and sector figures, DATABASE_CHANGELOG.md; answered 2026-12-25 (03:10 WIB): "prda sekalian dikerjakan bisa?", to the question that asked UD620, UD617 B and UD616 A together; read as a yes to the three with PRDA added, and told back so) (answered 2026-12-24: "1 2 B": B, left as it is for now; told back in the same reply, so that a different meaning can be said) (asked 2026-12-24 with context) PRDA's price history (ERRORS D22, M668; checker findings A3-F4, A6-F1, A7-F2): the split 1:5 of 18 December 2026 is not in the stored prices before that day, so every page shows a fall of about 81% that did not happen, and its share count of that day is wrong (M1111). The go to pull PRDA's history again from TradingView (UPDATE_TABLE.md part C: daily and intraday), to correct that one row, and to let the publisher write its files again; it reaches the live site too (one database) | 2026-12-24 in the chat with context | PRDA's figures on every page of both sites | as soon as the user can |
+  | UD615 | (answered 2026-12-24: "1 2 B": B: the counting stays and the pages say it; built on the branch, ERRORS M1110; its beta deploy asked: UD620) (asked 2026-12-24 with context) "5D" and "1M" on the Overview, the Leaderboard and the Watchlist (ERRORS M1110): (A, recommended) the market's sessions, as Sector Analysis and the Custom ranges count, empty for a stock without a close there; (B) the stock's own trading days, as now, and the words say so. A is a change of the publisher and of three pages' figures on both sites | 2026-12-24 in the chat with context | the Top Movers and every return of a stock that was suspended | before the next publisher release |
+  | UD616 | (done 2026-12-24 UTC: A, migration 20261225_010 and every Radar day worked out again; answered 2026-12-25 (03:10 WIB): "prda sekalian dikerjakan bisa?", to the question that asked UD620, UD617 B and UD616 A together; read as a yes to the three with PRDA added, and told back so) (asked again 2026-12-24: the answer "1 2 B / 4 A" left it out) (asked 2026-12-24 with context) the Radar's Broad and Liquid cuts (ERRORS M1112): (A, recommended) stocks only, the Broad cut of 23 December Rp 993.2M instead of 918.9M; (B) the 21 funds stay in and the documents say so. A is a migration and the Radar's days worked out again, on both sites | 2026-12-24 in the chat with context | which stocks the Radar lists near the cut | before the Radar's next change |
+  | UD617 | (done 2026-12-24 UTC: B, migration 20261225_020; answered 2026-12-25 (03:10 WIB): "prda sekalian dikerjakan bisa?", to the question that asked UD620, UD617 B and UD616 A together; read as a yes to the three with PRDA added, and told back so) (answered 2026-12-24: "4 A cek apa root cause": the cause was read first and it takes A's ground away: BEI itself left 381 HSC stocks out of the IHSG since 2 November 2026, our list follows the index (ERRORS M1113); A not built; asked again the same day: (A) every listed stock under the name IHSG all the same, (B, recommended now) the list stays the index and its description, with those of ISSI, MBX and DBX, says so) (asked 2026-12-24 with context) the stock list "IHSG" (ERRORS M1113): 560 names, without BREN, DSSA, BYAN, BRIS and others: (A, recommended) every listed stock of IDX_Stock_Universe (834); (B) the list kept as the source gives it and described so, once IDX's own list has been read | 2026-12-24 in the chat with context | the universe "IHSG" on the Leaderboard, the Radar, the Overview | with UD616 |
+  | UD618 | (asked 2026-12-24, in the list of open items) a bearish tight flag whose "Fails at" lies beyond its breakout (ERRORS M1114; 35 stored, 5 in play): (A, recommended) measured first by CHART_PATTERNS.md section 6, then dropped as a pattern; (B) kept as now | 2026-12-24 | the tight flags of the Pattern Scan and the Terminal | with the next pattern change |
+  | UD619 | (asked 2026-12-24, in the list of open items) the Terminal's Broker Inventory window across a split or a rights issue (ERRORS M450; A3-F1: RDTX shows IF at −94% where one basis gives about +14%): the broker prices stay as traded there by the user's word ("Terminal jangan disentuh", EXEC-BACKTEST-REVAMP): (A) on the prices' basis, as the Backtest already reads them; (B, until then) a line in the window that says the period crosses a split | 2026-12-24 | average buy, "vs close" and lots of a period that crosses a split | when the user wants it |
+  | UD620 | (done 2026-12-24 UTC: the beta on `6ff7ab535`; answered 2026-12-25 (03:10 WIB): "prda sekalian dikerjakan bisa?", to the question that asked UD620, UD617 B and UD616 A together; read as a yes to the three with PRDA added, and told back so) (asked 2026-12-24 with context) the beta deploy of UD615 B (the words beside 5D and 1M on the Overview, the Leaderboard and the Watchlist): `main` as a fast-forward, `edge-bff` builds; no figure, data, worker or variable changes; the live site is not touched | 2026-12-24 in the chat with context | the words on the beta | the user's go |
+  | UD621 | (asked 2026-12-25 with context) a guard so that the next split does not repeat what PRDA showed (ERRORS M1111, M1117): (A, recommended) the daily price cron holds back a share count that moves against its split's ratio until the next day's count, and reports it; the sector figures' worker works a date out again by itself when a stock's history was rewritten; (B) both stay steps a person runs (`UPDATE_TABLE.md` part C2, written 2026-12-24). A changes two shared services (idx-price-cron, feature-04-worker), so their deploy is asked when it is built | 2026-12-25 in the chat with context | nothing now; the next split of a stock | before the next split |
+  | UD622 | (asked 2026-12-25 with context) one upload of terminal-publisher (a shared service: its files feed both sites) with the fix of ERRORS M1118: the Overview and Sector Analysis still hold the old prices of PRDA, RDTX, PPGL, PSSI and BMAS; with the fix the next daily run (07:30 or 19:00 WIB, or sooner on a price signal) finds and publishes them by itself, and every later split; no manual mode. It closes UD230 | 2026-12-25 in the chat with context | the five stocks' returns that start before their split, on both sites | the user's go |
+  | UD623 | (asked 2026-12-25 with context) the beta deploy of M1119, M1120 and M1121: `main` as a fast-forward, `edge-bff` builds (the Terminal and the shell's settings module on every page); no figure, data, worker or variable; the live site is not touched. With it the publisher's code of UD622 is on `main` | 2026-12-25 in the chat with context | an alert's layout that may be lost on a slow connection; settings that may not reach the account | the user's go |
   | MC1 | (answered 2026-12-14: "1A": on with the data; the bucket thresholds are still the user's, asked before the Screener step) EXEC-MCAP: market cap in the Screener (filter, column, buckets Mega/Big/Mid/Small/Micro whose thresholds are prototype values) on with the data, or later; free float stays off (user 2026-12-14) | 2026-12-14 with context | the Screener's market-cap metric | before M3 ends |
   | MC2 | (answered 2026-12-14: "2A": switched to market cap once the data is in) EXEC-MCAP: the Sector and Overview weight basis (port SW1, `feature_08_weight`, `overview_stock_size`) switched to market cap, or kept on traded value | 2026-12-14 with context | Sector Analysis, Market Overview | before M3 ends |
   | MC3 | (answered 2026-12-14: "3A": yes, through the onboarding of NEW_TABLE_ONBOARDING_PLAN.md) EXEC-MCAP: may the AI (orc) read `market_cap` and `free_float_pct` (`AI_column_catalog`, onboarding per NEW_TABLE_ONBOARDING_PLAN.md) | 2026-12-14 with context | AI answers about size | before M1 |
@@ -27600,7 +27652,7 @@ artifact Design System `SQwji2RLWXAf8ZKEcfcNww` versi `1797675158-5b84`, enam be
 tokens.json, bundle.css, dua standar; berkas komponen sama); UD461, UD501-UD504
 menunggu jawaban. M992 (tes browser halaman admin gagal juga di `main`, karena waktu; pemicu ronde cek berikutnya).
 
-## EXEC-REFINE-23DEC — bug dan fitur kecil Terminal dan Pattern Scan (dibuka user 2026-12-23; go user 2026-12-23, sedang dibangun)
+## EXEC-REFINE-23DEC — bug dan fitur kecil Terminal dan Pattern Scan (dibuka user 2026-12-23; go user 2026-12-23; di beta sejak `f19fa3c4`, 2026-12-23; susulan 2026-12-24 (go user "Go, bangun dan deploy"): Alt+B untuk garis Broker Inventory, UD538 A, UD540 A, UD541 A di beta sejak `3a0617d3`; UD546 A (gambar di mode Line chart, M1032; go user "Perbaiki dan deploy") di beta sejak `bee62d13`; terbuka: UD547 (503 saat putaran broker, M1033); "Sisa putaran cek")
 
 **Go user 2026-12-23:** "Jangan lupa nantikan juga slope MD, page interaction, dan lain sebagainya. Ensure hal-hal yang di slope MD tidak ada ketika nanti kita deploy. Go and deploy to beta". Dibaca: bangun 25 item; sebelum deploy, KNOWN_SLOP.md dan CHECKLIST.md dijalankan pada hasilnya,
 CHART_INTERACTIONS.md, UI_TABLES_LAYOUT.md dan PAGE_PERFORMANCE.md dipenuhi; 7 agen pengecek (UD535) sesudah cek awal itu dan sebelum
@@ -27660,6 +27712,10 @@ default"; D13 "A". Pertanyaan kelancaran chart Pattern Scan tidak dijawab: diuku
 | D25 (pengaturan gaya) | User 2026-12-23 (dua screenshot dialog Style: kisi warna, opacity, thickness, line style; isi latar dengan warna dan opacity 5%): "opsi A, tapi kalau bisa line-nya itu kita atur di grid-nya seperti apa, kemudian fill warnanya mau warna apa dan seberapa tebal." | diperiksa di beta (tab Style Bollinger): garis sudah punya semua itu (`app/colorPicker.ts`); isi pita belum punya warna, dan opacity-nya hanya 5 pilihan (`app/indicators.ts` styleMulti, `sel([5, 10, 15, 20, 30]...)`). Dibangun: Background fill memakai kotak warna yang sama (warna + opacity 0-100%) untuk SEMUA indikator berisi area `fill` (Bollinger, Keltner, Donchian, VWAP, dan pita FL), bukan hanya FL; bawaan lama tidak berubah | jelas |
 | D26 | User 2026-12-23: "Also, ini mungkin fitur hanya untuk admin. Dimana kalau seandainya indikator yang seperti ini [band], termasuk Bollinger Band, bisa kita bikin satu toggle, dimana toggle ini hanya available ketika ada indikator sifatnya band ditambahkan ke chart. Fungsinya adalah ketika indikator yang ditoggle, maka semua candle line warnanya akan jadi abu-abu atau warna apapun itu, satu warna. Tapi hanya candle yang keluar dari band itu nanti warnanya bisa diatur satu warna juga. Konfirmasi." | dibaca: tombol "Band candles" di baris nama setiap indikator pita (seperti tombol Session lines di legend), dan di tab Style-nya dengan dua warna (Inside the band abu-abu, Outside the band biru); satu pita aktif per chart (menyalakan yang lain mematikan yang ini); candle tanpa nilai pita memakai warna dalam; mati = warna hijau/merah seperti biasa; volume tidak berubah. Jenis pita diturunkan dari registry (batas atas dan bawah di skala harga dengan area di antaranya): Bollinger, Keltner, Donchian, VWAP saat pitanya tampil, SMA Band, SMA/EMA dengan smoothing Bollinger, enam FL dengan Deviation bands. Donchian memuat bar itu sendiri, jadi dibandingkan dengan kanal bar sebelumnya seperti alert (ERRORS M950). Mockup `g23/m8/candles.png`, `style2.png`. BBRI harian 250 sesi, FL17 2 SD: close di luar 17 candle, ada bagian (sumbu) menyentuh atau di luar 36, seluruh candle di luar 1 | dijawab 2026-12-23: 1B, 2A; desain awal dikunci ("kita sudah lock dulu desainnya yang tadi kamukasih") |
 | D26 (variasi) | User 2026-12-23: "bisa nggak kamu kasih saya maybe variasi on how we can enhance this? The initial design looks okay. Goalnya adalah sebenarnya kita mau tahu sih, atau men-spotlight, memberikan highlight ketika harga itu keluar, maka mana-mana saja yang segera bounce back atau mana-mana saja yang lanjut turun. Tapi kita sudah lock dulu desainnya yang tadi kamukasih." | desain awal terkunci; tambahan di atasnya, mockup `g23/m8/var.png`: V1 warna menurut hasil (memantul biru, lanjut oranye, belum genap 5 hari abu-abu tua), V2 V1 + label persen, V3 jejak 5 hari, V4 kotak statistik per saham, V5 semua jejak ditumpuk. Hasil = close 5 sesi sesudah candle pertama yang keluar (1B) terhadap close candle itu. Diukur, FL17 2 SD: BBRI sejak Jan 2018 116 kali keluar: atas 46 (memantul 30%, lanjut 65%; hari biasa 47%), bawah 70 (51% / 44%; 48%); FUTR sejak Mar 2023 41: bawah 20 (15% / 75%; 35%), atas 21 (29% / 48%; 47%), sampel kecil. Hasil memakai harga sesudahnya: hanya tampilan Terminal, tidak pernah ke Backtest | dijawab 2026-12-23: "kita pakai versi 1. Tapi kalau seandainya mouse di hover ke candle yang keluar dari band, maka akan ada label seperti V2. Yang keterangan di label tersebut adalah seberapa jauh closing price dengan band yang ditembus. Misalkan band yang ditembus adalah value-nya di 3.000. Closing price di 2.900. Nah, perbedaan dari 2.900 ke 3.000 itulah yang akan di-show ketika mouse menghover ke specific candle. Fungsi ini harus bisa di-on dan di-off-kan juga ya." Dibangun: V1 (candle luar pita diberi warna hasil; abu-abu tua selama belum genap; jumlah sesi bisa diubah, bawaan 5; warna Inside, Bounced, Continued bisa diganti) dan label saat kursor di candle luar pita: close dikurangi batas pita yang ditembus, dalam rupiah dan % dari batas itu (contoh BBRI 8 Jun 2026: 2,590 lawan 2,705 = -115, -4.3%), dengan dua garis pendek di batas dan di close; candle yang hanya sumbunya menembus (19 dari 36) menampilkan jarak yang sama dengan kata "closed inside"; label pindah ke kiri bila tepi kanan tidak cukup; sakelar sendiri "Distance label on hover" di tab Style, bawaan menyala. V2-V5 tidak dibangun. Bentuk label: nomor 2 (UD532), pil warna satu baris "-115 (-4.3%)", menggantikan kotak dua baris di `hov.png`; tutup kembali di dalam pita: ditambah kata "inside". Mockup `g23/m8/hov.png` (posisi, pengaturan), `labels.png` (bentuk label) |
+| D27 | User 2026-12-24 (dua screenshot BBRI, Untitled 5 copy, 1D): "A adalah kondisi sebelum saya meng-close tab, dan ketika saya buka, maka tampilan langsung seperti zoom in pada screenshot B." | Zoom dan geseran chart harga (tanggal dan tinggi sumbu harga) tidak pernah disimpan: setiap kali chart dibangun ia dibuka di tampilan bawaan (`app/chart.ts` `home()`: 1D 252 candle). ERRORS M1094. Usul: diingat per layout, ticker dan timeframe, di akun; tampilan bawaan kembali lewat reset (Alt+R). Dijawab user 2026-12-24 ("1-3 = A"): dibangun (`482be09ed`), di beta sejak `aaef6f9e` (2026-12-24) |
+| D28 | User 2026-12-24 (screenshot label band candles): "saat ini hanya hover saja untuk activate badge, tapi kalau klik maka kita lock tetap activate" | Label jarak D26 (`app/bandCandles/index.ts`, hanya di beta) muncul saat pointer di candle itu saja. Usul: klik mengunci, klik lagi atau Esc melepas; tidak disimpan. Dijawab user 2026-12-24 ("1-3 = A"): dibangun (`482be09ed`), di beta sejak `aaef6f9e` (2026-12-24) |
+| D29 | User 2026-12-24 (screenshot garis Broker Inventory): "klik line maka meng highlight juga" | Sorotan sekarang hanya dari baris tabel (`app/indicators.ts` `setHL`); garis dan label kodenya di chart belum bisa diklik. Usul: aturan yang sama dengan baris tabel (klik satu, Ctrl+klik menambah, klik lagi atau Esc melepas), untuk semua garis broker yang punya sorotan itu. Dijawab user 2026-12-24 ("1-3 = A"): dibangun (`482be09ed`), di beta sejak `aaef6f9e` (2026-12-24) |
+| D30 | User 2026-12-24 (screenshot yang sama, "15 Dec" dan "09 Jun" di sumbu tanggal dilingkari): "tambah pill" | Label tanggal periode Alt+B sekarang teks biru di atas putih (`app/indicators.ts` `pickSpan`). Usul: pill seperti label garis vertikal, dengan tahun. Dijawab user 2026-12-24 ("1-3 = A"): dibangun (`482be09ed`), di beta sejak `aaef6f9e` (2026-12-24) |
 | D18 | Tabel Leaderboard Foreign: non-regular vs Regular board: "tidak ada garis pembatas antara kolom. Yang ada hanyalah garis pembatas top kolom saja. Yang saya mau ditambahkan adalah garis pembatas agar memudahkan user untuk melihat bahwa bar ini milik kolom apa, data ini milik kolom yang mana. Coba kasih 10 opsi dalam HTML" | sepuluh opsi dikirim (`g23/sep/sep_10.html`, `.png`); unsur baru standar tabel (UI_TABLES_LAYOUT.md) | dijawab (UD523) |
 
 D16 dan D15 di tab Nego + Cash (dijelaskan ke user 2026-12-23): keenam panel tab itu (`leaderboard/src/words.ts` b1-b6) punya paragraf
@@ -27682,7 +27738,7 @@ M1016-M1020). Dijalankan lagi sesudah perbaikan temuan agen.
 **Putaran cek (UD535, izin user "7 subagents 5.6 sonnet high to check"; 2026-12-23, `agents_20261223-refine-r1`):** tujuh agen, satu
 bagian masing-masing, pada commit `58d2af58b`; 62 temuan (setiap temuan satu baris di `verification/records/recheck_ledger.json`,
 kata-kata pemeriksa apa adanya). 54 diperbaiki sebelum deploy (ERRORS M1021-M1025), termasuk yang sudah ada di beta sebelum pekerjaan
-ini; 1 tidak berlaku (A5-F4: pilihan terakhir user "Label nomor 2" memang tanpa garis pendek); 7 tersisa di bawah. Perbaikannya diuji
+ini; 1 tidak berlaku (A5-F4: pilihan terakhir user "Label nomor 2" memang tanpa garis pendek); 6 tersisa di bawah (A4-F5, Alt+B untuk garis Broker Inventory, diperbaiki sesudah deploy pertama: `d7df6bfde`, M1028, menunggu deploy). Perbaikannya diuji
 oleh pembuatnya saja; cek ulang menunggu izin user (AGENTS.md aturan 8).
 
 **Sisa putaran cek (dilaporkan ke user bersama deploy):**
@@ -27692,10 +27748,46 @@ oleh pembuatnya saja; cek ulang menunggu izin user (AGENTS.md aturan 8).
 | A1-F3 | Leaderboard, tab Nego + Cash: pada 1280-1440 px ikon ⓘ berdiri di samping judul kartu, bukan di tiap judul kolom (kolomnya terlalu sempit); penjelasan tetap muncul saat judul kolom disentuh | agen utama | jawaban user atas laporan |
 | A1-F7 | Kartu Foreign vs Domestic punya kotak cari dan jumlah saham yang tidak ada di mockup (dipakai kartu lain di tab itu); 8 baris pada 1440 x 900 | agen utama | jawaban user atas laporan |
 | A2-F9 | Broker P&L: nama sektor panjang berakhir "…", nama lengkap di tooltip | agen utama | perubahan berikutnya pada tabel itu |
-| A4-F5 | Alt+B belum ikut mengatur periode overlay Broker Inventory | user (UD542) | jawaban UD542 |
 | A4-F8 | Di ponsel (390 px) kotak Loaders dan Broker Inventory menutup sebagian besar chart (sama seperti sebelumnya); di layout 2 chart sudah beres | agen utama | perubahan tampilan ponsel Terminal berikutnya |
 | A5-F7 | Mencari nama lama "Alpha …" di jendela Indicators hanya menemukan sebagian | agen utama | bila user memintanya |
 | A6-F5 | Ctrl + drag yang dimulai di dalam kotak gambar yang berisi warna memilih gambar itu, bukan membuat kotak pilih (aturan ditulis di CHART_INTERACTIONS C15) | agen utama | bila user memintanya |
+| D22 (agen utama, membandingkan beta dengan mockup sesudah deploy) | Jendela Broker inventory, chart harga dalam bentuk candle: sumbu harga dibulatkan ke kelipatan penuh, jadi FUTR (terendah 99, langkah 100) mulai dari 0, sedangkan mockup D22 berhenti di sekitar 100. Aturannya dari mockup FA6 v8 (`data/invWindow.ts` `niceDomain`); angkanya benar, ada ruang kosong di bawah candle | selesai | dijawab user 2026-12-24 "5B": dibiarkan seperti sekarang |
+
+**Susulan: pembukaan Terminal (UD600, UD601; go user 2026-12-24: "Bangun semuanya"; deploy ditanya sendiri, UD602).** Permintaan
+user 2026-12-24: "ini ada masalah, di mana kalau seandainya kita layout terakhir sebelum saat di close adalah pure chart ... sekilas
+atau sekelibat akan terlihat page membuka seperti screenshot B. Kadang-kadang bahkan sekelibat juga ada flow timeline tapi tidak ada
+datanya. ... Dan cek kira-kira proses yang bisa diefisiensikan dari sisi bagaimana site di load supaya cepat tanpa ada additional
+cost di railway.. Jadi 2 tasks".
+
+| Bagian | Isi | Status |
+|---|---|---|
+| Kedipan (UD600, ERRORS M1080) | halaman tampil satu kali, sudah lengkap: selama dimuat hanya ada lingkaran "Loading", lalu semua tampilan tersimpan, garis broker, gambar dan tanda aksi korporasi muncul bersamaan | di beta sejak 2026-12-24 |
+| Langkah 1 (UD601, M1081) | lima permintaan data menjadi satu; bila ditolak karena sibuk, dicoba sekali lagi otomatis; catatan waktu per tahap di terminal-api | di beta sejak 2026-12-24 (terminal-api `42922400`) |
+| Langkah 2 | permintaan data berangkat bersama cek masuk, sama persis dengan yang diminta halaman terakhir kali | di beta sejak 2026-12-24 |
+| Langkah 3 | halaman Terminal mulai dimuat sebelum cek masuk selesai, tersembunyi, hanya di browser yang terakhir kali masuk; mengubah pilihan UD199 (2026-12-11) untuk halaman ini saja; berlaku di mana tab EDGE ada (beta) | di beta sejak 2026-12-24 |
+| Langkah 4 | satu alamat dibaca sekali per pembukaan (20 permintaan menjadi 12); panel dan indikator yang tidak terlihat dihitung saat terlihat atau sesudah halaman tampil | di beta sejak 2026-12-24 |
+| Rentang tanggal saat dibuka (bagian UD600, M1080) | chart selalu dibuka pada 252 hari bursa (104 minggu), sama dengan "Reset chart view"; di beta chart yang dibesarkan di atas panel yang terbuka dibuka pada ±450 candle karena lebar chart belum final saat rentangnya dipasang | di beta sejak 2026-12-24, `9530e2d82` |
+
+Ukuran sebelum dan sesudah: `PAGE_LOAD_ARCHITECTURE.md` bagian 2. Chart selesai dihitung ±0,4 detik lebih awal; gambar lengkap
+±1,0 detik lebih awal (1,73 detik, dulu 2,74); chart pertama terlihat ±0,2 detik lebih lambat daripada chart pertama yang belum lengkap
+dulu (1,73 dan 1,53 detik). Di beta (25 reload direkam, `2d0e8307f`): tidak ada panel tertutup yang muncul, 12 sampai 14 permintaan, 252
+hari bursa; pada 5 di antaranya garis Chart Patterns menyusul dan skala harga bergeser ±0,3 detik (M1080, FUTURE_PLAN
+TERMINAL-LATE-INDICATOR). Diuji oleh
+pembuatnya saja; cek ulang menunggu izin user (AGENTS.md aturan 8).
+
+Daftar periksa cacat yang dikenal (`docs/known-slop/CHECKLIST.md`), dijalankan agen utama 2026-12-24 pada `9530e2d82`:
+
+| Baris | Hasil | Bukti |
+|---|---|---|
+| Langkah 0 (KS-01, 02, 03, 04, 06, 08, 34, 35, 40), KS-36 | lulus, sama dengan beta | probe seluruh halaman pada 1536 sampai 360 px, terang dan gelap, tiga keadaan tersimpan: 57 baris di beta dan 57 baris yang sama di versi baru; satu cacat lama di ponsel dicatat (M1083) |
+| KS-05, KS-33 | gagal, diperbaiki di `9530e2d82` | rentang tanggal, Statistics dan ruang legenda diukur sebelum ukuran akhir (M1080); penjaga 25 kasus lulus |
+| KS-10, KS-11 | lulus | `multichart_check`, `multichart_sync_check`, `view_work_check`, `smooth_nav` (12 dari 12), `look_check11` lulus |
+| KS-12, KS-20 | lulus | `life.test.ts`, `test_storage_registry.py`, `test_opening_ahead_browser.py` (akun lain, keluar masuk) |
+| KS-13 | lulus | `PAGE_PERFORMANCE.md`: gambar lengkap 1.731 ms (dulu 2.742), 12 permintaan (dulu 20) |
+| KS-24, KS-26, KS-27 | lulus | halaman baru dengan terminal-api lama dan sebaliknya, 503 lalu satu percobaan lagi (`opening_ask.test.ts`, 221 tes terminal-api) |
+| KS-29 | lulus | penjaga merah pada kode sebelum perbaikan; dua pemeriksaan tampilan yang salah baca dibetulkan (M1082) |
+| KS-30, KS-31 | lulus | tes catatan 31 lulus; bagian yang terbuka: sebab lambatnya izin pertama (M1081, menunggu log `grant_slow`), UD547, M1083 |
+| KS-07, 09, 14 sampai 19, 21, 22, 23, 25, 28, 32, 37 sampai 39, 41 | tidak berlaku | tidak ada tampilan, angka, input, formula atau layanan baru |
 
 ## EXEC-FEATURE-ADD-17DEC — tambahan fitur Terminal: Loaders dan Broker Inventory di chart harga, dan jendela Broker inventory (dibuka user 2026-12-17; dijalankan sejak 2026-12-17 dengan go user, di branch sesi; pembagian kerja di EXEC-REFINE-17DEC "Eksekusi")
 
@@ -27968,7 +28060,7 @@ buat draft mockupnya dulu dan kirim ke saya."
   diperbarui ke `.iw-*` atau dipensiunkan.
 - Pertanyaan ke user: UD427-UD431 (register).
 
-## EXEC-ALERT-TELEGRAM — alert terkirim ke Telegram pengguna yang ditautkan ke akunnya, dan alert keluar band; pilot di beta (go user 2026-12-23; di beta sejak 2026-12-24, `69a5c110`; tes nyata menunggu user menautkan Telegram)
+## EXEC-ALERT-TELEGRAM — alert terkirim ke Telegram pengguna yang ditautkan ke akunnya, dan alert keluar band; pilot di beta (go user 2026-12-23; di beta sejak 2026-12-24, `69a5c110`; tes nyata user berhasil 2026-12-24; kotak alert dari indikator, UD548, dibangun di branch, menunggu konfirmasi deploy)
 
 **Permintaan user 2026-12-23:** "Rencananya kita mau buat agar ketika alert trigger, maka bisa connect ke Telegram yang
 di-link berdasarkan user ID. Sebagai pilot project atau proof of concept, kita akan lakukan ini di main atau beta. Coba
@@ -28070,9 +28162,32 @@ bagian 8; untuk pengguna: `ALERTS_RULES.md` bagian 5.
   gabungan `a9e59155`: Terminal 2.147 tes, Alerts 14, alert-worker 80, server 148 yang terkait, 47/84/60 alert tersimpan dari
   dialog, pemeriksa tampilan alert lolos; `look_check11` merah hanya di dua hal lama (label kotak di chart, d1440 dan s1280).
   User 2026-12-24: "Sync dulu, deploy." Di beta sejak `69a5c110` (edge-bff `d0cc46de`, alert-worker `e8eead8b`); bot tersambung
-  (`telegram_bot_ready`). Sisa: tes nyata, menunggu user menautkan Telegram-nya di Notification settings.
+  (`telegram_bot_ready`). **Tes nyata selesai 2026-12-24:** user menautkan Telegram-nya dan menulis "sudah works"; log beta
+  mencatat `telegram_linked` (05:41 UTC) dan dua pesan alert terkirim (`telegram_alert`, `result="sent"`).
 - Pembersihan baris lama (30 hari) berjalan di server live, yang baru mengenal tabel ini setelah live memuat kode ini; sebelum
   itu baris uji beta hanya menumpuk (teksnya dikosongkan saat selesai). Pemicu: promosi alert ke live.
+
+**Kotak alert yang dibuka dari indikator (UD548), dibangun di branch 2026-12-24 (`91652bb0`, `aedfff80`, `cbbecbf8`), belum di-deploy.**
+Kata user 2026-12-24 sesudah mencoba di beta: "sudah works, hanya ada masalah liat ss terlampir ada yang terpotong"; "ideally
+kondisi awalnya adalah price"; "kalau saya activate deviation bands untuk buy vwap tersebut, cara set alert kalau price outside
+that bands gimana ya?"; "Seharunya hanya VWAP rolling saja, karena kita add alertnya dari indikator VWAP rolling right?"; "ini
+mabok, karena artinya user mesti inget spek bands indikator". Gambar usulan disetujui: "Go, bangun sesuai gambar".
+- Pembuka: indikator yang garisnya di chart harga membuka alert sebagai Price (Close) → Crossing → garis itu; rata-rata volume
+  sebagai Volume → Crossing → garisnya; indikator di panel sendiri dan yang berupa sinyal seperti sebelumnya. Diturunkan dari
+  registry, jadi indikator baru ikut tanpa kode baru.
+- Daftar pilihan dari sebuah indikator hanya memuat harga dan indikator itu. Dari tombol Alert, Alt+A, atau + di panel Alerts
+  daftarnya tetap lengkap: di situ dua indikator dibandingkan.
+- Deviation bands: "Upper band" dan "Lower band" bisa dipilih sebagai garis; Above By, Below By, Above or Below By dan keempat
+  Channel terisi dari pita itu, dengan catatan asalnya; bila pitanya diubah di chart, alert ikut. Angka yang ditulis sendiri tidak diubah.
+- Bollinger, Keltner, Donchian, VWAP: Channel terisi garis atas dan bawahnya.
+- Nama panjang dua baris (nama, lalu pengaturan), daftar tidak bergeser ke samping (ERRORS M1034).
+- Donchian: "Crossing" ke dua arah tidak bisa dihitung untuk garis yang dibentuk High dan Low bar itu sendiri, jadi Upper membuka
+  Crossing Up dan Lower Crossing Down; Crossing tampil nonaktif dengan alasannya (ERRORS M1036).
+- Batas: alert mengukur sebaran 5 sampai 250 sesi. Bila Band length di luar itu, pilihan pitanya nonaktif dengan alasannya.
+- Alert-worker tidak berubah: pita dikirim sebagai jarak dalam std dev yang sudah dikenalnya. Yang berubah halaman Terminal,
+  kata-kata di halaman Alerts, dan satu pemeriksaan di edge-bff (`src[].bands`); jadi hanya edge-bff yang di-deploy.
+- Diuji pembuatnya saja: 2.169 tes Terminal, alert-worker 82, `test_alerts.py` 35, `from_indicator_check.mjs` (29 indikator, 28 alert),
+  `flow_save_check.mjs` (47, 84, 60 alert tersimpan), KNOWN SLOP 80 keadaan tanpa FAIL, mockup di samping hasil build sama.
 
 ## EXEC-ALERT-LAYOUTS — alert mengikuti layout dan indikator, siap multiuser (go gelombang 1 dan 2 user 2026-12-19; gelombang 3 menunggu go)
 
@@ -28404,3 +28519,817 @@ dengan anggaran waktu satu putaran; waktu putaran di `/health` dan peringatan Te
 **Pertanyaan yang tersisa (register UD464):** deviasi standar dari
 selisih harga−garis (usulan) atau dari harga saja; N bar untuk deviasi standar (bawaan dan batasnya); apakah Screener dan
 Backtest ikut menawarkan kondisi ini (tata bahasa kondisi dipakai bersama, jadi ia lolos uji look-ahead di ketiganya).
+
+## EXEC-ASSET-DOOR — pintu aset baru untuk EDGE, mulai dari crypto top 600: tabel, backfill riwayat, Redis live (rencana ditulis 2026-12-17 atas permintaan user "Oke tulis rencana"; menunggu persetujuan dan go)
+
+Butir ini dipindah dari `PLAN.md` (ASSET-DOOR). Persetujuan menulis rencana bukan perintah jalan: tidak ada migrasi,
+layanan atau backfill sebelum user memberi go, dan setiap deploy ditanyakan tersendiri (AGENTS.md "Deploys").
+
+### Riwayat keputusan (dari PLAN.md, kata-kata user)
+
+**Arah user 2026-12-17:** "Arahnya nanti tickers tersebut Akan juga kita tarik harganya melalui TradingView. Akan dibuatkan
+database historical beserta juga dengan real-time price . Untuk digabungkan ke Edge. Saat ini belum ada pintu yang mudah
+untuk menambahkan aset. Kita akan buat pintu ini untuk Edge, yang kemudian nanti kita akan isi juga komoditas, fixed
+income, FX, dan lain sebagainya. But we'll start with crypto first."
+
+**Keputusan user 2026-12-17:** "1A 2B 3A pakai kasta karna harga crypto bisa banyak Starts with Binance > Bybit > Bithumb >
+Kucoin... tidak semua token list on every exchange. 3A / 4 10 tahun kebelakang / 5 months weekly daily 4H 1H 30M 15M 5M /
+6A / ini proses buat table dulu. Sukses adalah ketika kita bisa backfill historical data untuk setipa ticker dengan benar,
+dan sudah ada redis yang update price feed daily. Connect dengan terminal API live dan beta adalah 2 hal yang berbeda."
+- 1A: semua 600 koin masuk, tiap koin diberi label kategori dari tag CMC (stablecoin, tokenized stock, meme, ...).
+- 2B: daftar dibekukan (snapshot CMC), diperbarui manual.
+- 3: harga per koin dari bursa menurut kasta Binance > Bybit > Bithumb > KuCoin > ...; urutan kasta disimpan sebagai data
+  katalog, bukan ditulis di kode (bentuk pastinya: pertanyaan Q1-Q2 di bawah).
+- 4: riwayat 10 tahun ke belakang. 5: timeframe 1M, 1W, 1D, 4H, 1H, 30M, 15M, 5M.
+- 6A: katalog aset dan tabel harga umum untuk semua kelas aset; crypto isi pertama.
+- Lingkup tahap ini: tabel, backfill riwayat yang benar per ticker, Redis price feed. Sambungan ke terminal-api beta dan
+  live adalah dua langkah terpisah di luar tahap ini.
+
+**Fakta terukur 2026-12-17 (sesi ini, probe baca saja):**
+- Daftar: `https://api.coinmarketcap.com/data-api/v3/cryptocurrency/listing` (API situs CMC, tanpa key, tidak resmi;
+  sumber: `scripts/pull_top600.py` dan `app/criteria/market_universe.py` di zip alert-flexibility dari user). HTTP 200, 600
+  koin, peringkat 1-600 utuh, dari 7.672. Tag: 43 stablecoin, 42 tokenized-stock, 52 memes. Ticker tidak unik (FRAX, GUSD,
+  LUSD dua kali): kunci adalah id CMC.
+- Kasta bursa di TradingView (dicocokkan lewat ticker, belum dicek per koin): Binance USDT 362, Bybit USDT 43, Bithumb KRW
+  19, KuCoin USDT 35, OKX/Coinbase 13, hanya agregat `CRYPTO:` 67, tidak ada sama sekali 61 (11 stablecoin, 10 aset
+  ter-token-kan). Pencocokan ticker saja salah untuk sedikitnya 7 koin (mis. ONE: CMC "ONEchain", TradingView "Harmony").
+- Kedalaman riwayat TradingView (sesi anonim, cara yang dipakai `apps/idx-price-cron`), BINANCE:BTCUSDT: 1M/1W/1D sejak
+  listing (2017-08); 4H sejak 2024-01-01 (6.490 bar); 1H dan 30M sejak 2026-01-01; 15M sejak 2026-10-01; 5M sejak
+  2026-11-30 (5.056 bar). Sama untuk Bybit, KuCoin, Bithumb dan `CRYPTO:BTCUSD` pada 1H. Jadi "10 tahun" hanya tercapai
+  untuk 1M/1W/1D; intraday terbatas oleh TradingView.
+- Bithumb diperdagangkan dalam KRW, bukan USD.
+
+**Jawaban user 2026-12-17 atas Q1-Q6:** "B - 67 coin apa saja? / C — Lewati Bithumb, langsung ke KuCoin. / A — Ambil semua
+yang tersedia sekarang, lalu terus ditambah setiap hari ... / A — Live seperti IDX ... / A — Pakai endpoint gratis itu ... /
+B — Disambung: riwayat awal dari bursa lain, lalu pindah ke bursa yang kastanya lebih tinggi. Not untuk pertanyaan nomor 6
+adalah biasa Binance melis koin terakhir. Biasa dia koin-koin harus list di another exchange before they being able to be
+listed on Binance. Jadi untuk setiap ticker yang list di Binance, you might as well check whether historical wise they also
+previously been listed on another exchange."
+- Q1B: hanya harga bursa menurut kasta; tidak memakai `CRYPTO:` agregat. Q2C: Bithumb tidak dipakai (kasta Binance > Bybit >
+  KuCoin > ...). Q3A: ambil kedalaman yang tersedia, lalu bertambah setiap hari (penyimpanan 5M/15M: rancangan tabel).
+  Q4A: Redis live 24 jam seperti `idx-redis-worker`, candle selesai disimpan ke Postgres setiap hari. Q5A: endpoint CMC
+  gratis, hasilnya disimpan sebagai data. Q6B: riwayat disambung; setiap koin dicek di semua bursa kasta, termasuk koin
+  Binance, karena Binance biasanya listing paling akhir.
+- Fakta Q6 (1D, 2026-12-17): HYPE di Binance sejak 2026-09-24, di KuCoin sejak 2024-12-07 (sambungan menambah ~2 tahun);
+  PEPE di Binance, KuCoin, OKX, Bybit mulai hampir bersamaan (2023-05-01 s.d. 05-06).
+- Fakta Q1 tanpa Bithumb: kasta Binance/Bybit/KuCoin/OKX/Coinbase mencakup 465 koin; 74 koin hanya punya `CRYPTO:` agregat
+  (12 stablecoin, 10 aset ter-token-kan Ondo, 9 meme, 43 lainnya; diperdagangkan di Gate 32, MEXC 17, Kraken 10, HTX 4,
+  Bitget 1, DEX saja 9); 61 koin tidak ada di daftar koin TradingView (36 hanya DEX/bursa kecil, 23 tidak ada sama sekali).
+
+**Jawaban user 2026-12-17, putaran 2:** P3: "B — Bursa awal hanya dipakai sampai koin listing di Binance, lalu langsung
+pindah ke Binance (Bybit/KuCoin di tengahnya dilewati). yes". P1: "Gate, Kraken, Bitget, MEXC bisa menjadi alternatif
+juga.. berapa sisanya kalau tidak di perdagangkan disana? Berapa yang hanya ada di DEX, keuarin listnya".
+- Fakta (semua bursa TradingView, dicocokkan lewat ticker, 2026-12-17): Binance/Bybit/KuCoin 449; hanya OKX/Coinbase 16
+  (14 di antaranya juga di Gate/Kraken/Bitget/MEXC); Gate/Kraken/Bitget/MEXC 61; CEX lain saja (Poloniex, HTX, BTSE, ...)
+  15; DEX saja 36; tidak ada di TradingView 23.
+
+**Jawaban user 2026-12-17, putaran 3:** "HTX, crypto com alright / Skip yang tidak ada di tradingview/ hanya ada di DEX."
+- HTX dan Crypto.com masuk kasta. Koin DEX saja (36) dan yang tidak ada di TradingView (23) dilewati.
+- Usulan urutan kasta (menunggu konfirmasi user): Binance > Bybit > KuCoin > OKX > Gate > Kraken > Bitget > MEXC > HTX >
+  Crypto.com > Coinbase. Dengan urutan ini 532 koin dapat harga (Binance 363, Bybit 43, KuCoin 43, Gate 38, Kraken 16,
+  MEXC 13, OKX 7, HTX 5, Bitget 2, Coinbase 1, Crypto.com 1); 68 dilewati (23 tidak di TradingView, 36 DEX saja, 9 hanya
+  di Poloniex/BTSE/Bitrue/WEEX/KCEX: diusulkan dilewati juga).
+- Usulan: daftar CMC 600 tetap disimpan utuh sebagai data sumber; yang dilewati tidak masuk katalog aset. Sebelum dimuat: Part A `ERRORS_AND_SOLUTIONS.md` dan
+`NEW_TABLE_ONBOARDING_PLAN.md` (`PLAN.md` §12). Pencocokan koin CMC ke simbol bursa tidak boleh lewat ticker saja (7 koin
+salah, mis. ONE): dicek dengan nama dan market cap, sisanya dilaporkan.
+
+
+**Konfirmasi user 2026-12-17:** "Oke tulis rencana", jawaban atas pertanyaan "Urutan kasta dan 9 koin bursa kecil yang
+dilewati sudah oke, lalu saya tulis rencana eksekusinya?" Jadi urutan kasta Binance > Bybit > KuCoin > OKX > Gate > Kraken >
+Bitget > MEXC > HTX > Crypto.com > Coinbase berlaku, dan 9 koin yang hanya di Poloniex/BTSE/Bitrue/WEEX/KCEX dilewati.
+
+### Fakta baru saat menulis rencana (2026-12-17, probe baca saja)
+
+1. **TradingView punya identitas koin yang unik**, kolom scanner `base_currency_id`: Harmony = `XTVCONE`, ONEchain =
+   `XTVCONECH`, padahal keduanya bertiker ONE. Pencocokan dibuat lewat id ini, bukan ticker: koin CMC dicocokkan ke daftar
+   koin TradingView (`coin/scan`) dengan ticker plus market cap 0,5-2x; pasangan bursa diambil dengan filter
+   `base_currency_id`. Hasil: 532 dari 600 koin CMC punya pasangan tunggal; 68 tidak (ambigu atau tidak ada) dan dilaporkan.
+2. **Spot saja.** Hitungan per ticker di PLAN.md ikut menghitung kontrak perpetual (`.P`). Dengan id dan pasangan spot
+   (quote USDT, USD atau USDC) jumlah per kasta: Binance 280, Bybit 69, KuCoin 80, OKX 9, Gate 48, Kraken 16, Bitget 3,
+   MEXC 13, HTX 3, Crypto.com 1, Coinbase 1 = **523 koin berharga**; 9 koin hanya di bursa luar kasta; 68 tidak cocok.
+   Angka final dihitung ulang oleh pemuat saat build dan dicatat di katalog.
+3. **Kedalaman TradingView anonim** (BINANCE:BTCUSDT; sama di Bybit, KuCoin dan `CRYPTO:` untuk 1H): 1M/1W/1D sejak
+   listing; 4H sejak 2024-01-01; 1H dan 30M sejak 2026-01-01; 15M sejak 2026-10-01; 5M sejak 2026-11-30. Bar harian crypto
+   dibuka 00:00 UTC.
+4. **Sambungan:** HYPE di Binance sejak 2026-09-24, KuCoin sejak 2024-12-07; PEPE di keempat bursa mulai 2023-05-01 s.d.
+   05-06.
+
+### Lingkup
+
+Masuk: katalog aset umum, tabel harga umum, snapshot CMC, pemuat dan backfill riwayat semua timeframe, cron harian yang
+menyimpan candle selesai ke Postgres, worker Redis live 24 jam, cek kualitas dan bukti per ticker, katalog
+(`Table_Catalog`, `Column_Catalog`), migrasi dan changelog.
+
+Tidak masuk (kata user: "Connect dengan terminal API live dan beta adalah 2 hal yang berbeda"): terminal-api, publisher,
+halaman EDGE (beta maupun live), onboarding AI (`NEW_TABLE_ONBOARDING_PLAN.md`), Feature (indikator) crypto. Tabel IDX
+yang ada tidak diubah dan tidak dipindah.
+
+### Rancangan
+
+**R1. Katalog aset umum (kelas aset apa pun, crypto yang pertama; 6A).** Semua nilai turunan ada di data, bukan di kode.
+- `asset_venue_tier` — urutan bursa per kelas aset: `(asset_class, venue, tier_rank)`, plus quote yang diterima dan
+  urutannya (`USDT` > `USD` > `USDC` untuk crypto). Mengubah kasta = mengubah baris, tanpa ubah kode.
+- `asset_catalog` — satu baris per aset: `asset_id` (kode sistem kita, mis. `CRYPTO:BTC` dari id CMC, unik walau ticker
+  kembar), `asset_class`, nama, simbol tampilan, id sumber (`cmc_id`, `tv_base_currency_id`), kategori (tag CMC: stablecoin,
+  tokenized-stock, memes, ...), `calendar` (`24/7 UTC`), `status` (`active`, `skipped` + alasan: DEX saja, tidak di
+  TradingView, ambigu, bursa luar kasta), `added_at`.
+- `asset_venue` — sumber harga per aset: simbol bursa (mis. `KUCOIN:HYPEUSDT`), bursa, quote, `role` (`primary` atau
+  `prefix`), bar pertama yang ada per timeframe, `used_from` / `used_to`. Ini yang mencatat sambungan.
+- `crypto_cmc_snapshot` — 600 baris CMC apa adanya pada tanggal snapshot (id, peringkat, nama, simbol, slug, tag, harga,
+  market cap, supply). Daftar dibekukan (2B): snapshot baru hanya atas perintah user.
+
+**R2. Tabel harga umum `asset_price`** (pola `price_stock_idx_intraday`, Part A 20 snake_case).
+- Kunci `(asset_id, timeframe, bar_time)`; `timeframe` CHECK `5m, 15m, 30m, 1h, 4h, 1D, 1W, 1M`; `bar_time timestamptz` =
+  waktu buka bar (UTC untuk crypto).
+- `open`, `high`, `low`, `close`, `volume` numeric (CHECK low <= open, close <= high); `venue_symbol` dan `quote_currency`
+  per baris (harga dalam quote aslinya; USDT tidak dikonversi ke USD, Part A 11 unit dinyatakan); `is_final`; `source`
+  (`TradingView`), `derivation` (`native` atau `from_1D`), `query_date`, `ingestion_time` = `statement_timestamp()`.
+- Partisi LIST per timeframe; 5m dan 15m ditambah RANGE per bulan, supaya ukuran, indeks dan (kalau diputuskan)
+  retensinya bisa diatur.
+- `asset_price_quality` — satu baris per kelas aset, timeframe dan hari: aset ber-bar, bar per aset dibanding hari penuh
+  (24/7: 288 bar 5m per hari), status `COMPLETE`/`INCOMPLETE`/`UNCHECKED` dan catatan (Part A 28; muatan tidak ditolak).
+- `asset_load_log` — satu baris per proses muat (sumber, rentang, jumlah, galat).
+
+**R3. Aturan sambung (P3B).** Per aset: `primary` = bursa kasta tertinggi yang punya pasangan spot. Bila ada bursa lain
+dengan bar harian yang lebih tua, bursa dengan riwayat tertua (seri: kasta lebih tinggi) menjadi `prefix` dan dipakai
+sampai sehari sebelum bar pertama `primary`. Paling banyak satu sambungan per aset, sama untuk semua timeframe.
+- Cek titik sambung: pada hari-hari yang tumpang tindih, selisih close `prefix` vs `primary`; di atas ambang (usulan 2 %,
+  UD550) sambungan ditandai di katalog dan dilaporkan, tidak diam-diam dipakai.
+- Volume beda per bursa: catatan di `Column_Catalog`, dan `venue_symbol` di setiap baris menunjukkan sumbernya.
+
+**R4. Timeframe (5).** 5m, 15m, 30m, 1h, 4h dan 1D ditarik langsung dari TradingView (riwayat tiap timeframe berbeda
+dalamnya, jadi tidak dibentuk dari yang lebih kecil saat backfill). 1W dan 1M dibentuk dari 1D yang sudah disambung
+(minggu Senin 00:00 UTC, bulan kalender), supaya konsisten dengan sambungan; dicocokkan dengan 1W/1M asli TradingView pada
+periode tanpa sambungan (UD551).
+
+**R5. Backfill (sukses tahap ini, bagian 1).** Satu job (`scripts/onboarding/run_job.sh`, `declare_job.py`,
+`"large_write": true`): per aset per timeframe, semua bar yang tersedia dari `prefix` lalu `primary`, 10 tahun untuk 1D
+(Q3A). Satu chart session per seri (batas sesi anonim), konkurensi terbatas, galat per seri dicatat tanpa menghentikan
+seluruh job; galat autentikasi menghentikan job (Part A 22). Perkiraan: ±48.000 bar per aset × 523 = ±25 juta baris.
+
+**R6. Cron harian (Q4A, candle selesai ke Postgres).** Layanan cron baru `crypto-price-cron` (pola `idx-price-cron`,
+klien TradingView yang sama): sekali sehari sesudah 00:00 UTC, setiap timeframe ditarik dengan tumpang tindih beberapa
+hari, upsert, lalu baris kualitas. Riwayat 5m hanya ±17 hari di TradingView: cron yang absen lebih lama dari itu
+menghilangkan 5m; baris kualitas dan Telegram memberitahu sebelum batas itu.
+
+**R7. Worker Redis live 24 jam (sukses tahap ini, bagian 2).** Layanan baru `asset-redis-worker` dengan mesin
+`idx-redis-worker` (kode bersama, tidak mengubah worker IDX yang sedang dipakai situs), Redis yang sama (`Redis`,
+redis:8.2). Lingkup dibaca dari `asset_catalog` (aktif), tanpa daftar di kode.
+- Seri live: 1D, 5m, 15m langsung; 30m, 1h, 4h dijumlah dari 15m dalam bucket UTC (kesamaan dengan bar asli TradingView
+  diukur dulu, seperti IDX 2026-12-10); 1W, 1M dari 1D. ±523 × 3 = ±1.570 seri, ±32 socket.
+- Kunci `asset:ohlcv:{tf}:{asset_id}:{bar_open_s}`, `asset:bars:{tf}:{asset_id}`, kanal `asset:live`,
+  `asset:worker:heartbeat`; aturan tulis sama dengan IDX (tulis hanya bila berubah, `seq`, `status` live/closed, TTL 2 hari).
+- Tidak menulis Postgres (pola IDX; arsip dari R6).
+
+**R8. Ukuran (Part A 25, diukur dari sampel sebelum tabel dibuat).** Perkiraan dari ukuran baris IDX intraday (±145
+byte per baris termasuk indeks): backfill ±25 juta baris ≈ 3,6 GB; bertambah per tahun 5m ±55 juta, 15m ±18 juta, 30m ±9
+juta, 1h ±4,6 juta, 4h ±1,1 juta, 1D ±0,2 juta = ±88 juta baris ≈ **12-13 GB per tahun**. Ini menyentuh disk dan memori
+Postgres (batas 2 GB): UD549.
+
+### Fase
+
+- **F0 (baca saja, tanpa deploy):** ukur ukuran baris dari sampel, ukur kesamaan 15m → 30m/1h/4h untuk crypto, pemetaan
+  CMC → TradingView id dan daftar skip ditulis ke `verification/asset_door/`; Part A dicek butir per butir.
+- **F1 (migrasi di dev, expand-only):** tabel R1-R2, katalog, `DATABASE_SCHEMA.md`, `DATABASE_CHANGELOG.md`.
+- **F2 (backfill):** snapshot CMC, katalog dan venue, lalu R5; cache Postgres dibersihkan sesudahnya (AGENTS.md "Postgres
+  memory").
+- **F3 (cron harian):** layanan `crypto-price-cron` (deploy dengan konfirmasi user).
+- **F4 (Redis):** layanan `asset-redis-worker` (deploy dengan konfirmasi user).
+- **F5 (bukti dan catatan):** laporan per ticker, ERRORS/changelog, ledger RECHECK sebagai `to_check`.
+
+### Bukti sukses (kata user: "Sukses adalah ketika kita bisa backfill historical data untuk setipa ticker dengan benar,
+dan sudah ada redis yang update price feed daily")
+
+Per aset aktif, dicatat di `verification/asset_door/`:
+1. Ada bar di setiap timeframe; bar pertama = bar pertama sumbernya (`prefix` atau `primary`); bar terakhir = kemarin
+   (UTC) untuk 1D.
+2. Tidak ada lubang di luar gangguan bursa yang tercatat (24/7: setiap hari punya 1D, 288 bar 5m dalam jendela 5m).
+3. OHLC sah; tidak ada duplikat; quote dan venue terisi.
+4. Kesamaan antar timeframe pada periode bersama: high/low/close 1D = gabungan 1h hari itu, dsb. (diukur, selisih
+   dilaporkan).
+5. Close 1D terakhir dibanding harga CMC pada snapshot (selisih wajar karena beda bursa; di atas ambang dilaporkan).
+6. Titik sambung: selisih close di hari tumpang tindih (R3).
+7. Redis: heartbeat hidup, setiap seri punya bar terbaru < 2 menit, bar yang tutup sama dengan baris Postgres sesudah cron
+   R6 (sampel per timeframe).
+Laporan menyebut jumlah aset lulus, gagal (dengan alasan) dan dilewati.
+
+### Jawaban user 2026-12-24 (UD549-UD552; nomor semula UD342-UD345, diganti karena `main` sudah memakainya)
+
+- **UD549 A:** "Simpan semua timeframe asli." Tidak ada retensi bergulir dan tidak ada turunan dari 5m.
+- **UD550 A:** "Sambungan tetap dipakai." Selisih di atas 2 % ditandai dan dilaporkan.
+- **UD551 A:** 1W dan 1M "dibentuk dari data harian yang sudah disambung, supaya konsisten".
+- **UD552 A:** "Otomatis pindah ke bursa kasta berikutnya, dengan catatan sambungan." Karena itu `asset_venue` boleh punya lebih
+  dari satu sambungan per aset (R3 "paling banyak satu" hanya untuk backfill awal). Ambang "tidak ada bar baru" diusulkan 3
+  hari UTC berturut-turut, dan hanya bila aset lain di bursa yang sama tetap ber-bar (gangguan bursa bukan delisting).
+
+### Skrip dan token TradingView dari user (2026-12-24, dicek dan diuji baca saja)
+
+- Paket `tradingview-history-batch`: `price_update.py` dan `intraday_update.py` repo ini ditambah `TV_AUTH_TOKEN` (variabel
+  lingkungan, disensor di galat) dan halaman mundur `request_more_data` (`probe_history_paged.py`), server `prodata`. Tidak
+  menulis database; hanya menghubungi TradingView.
+- Token berlaku 4 jam dan tidak disimpan di Git. Dipakai hanya untuk backfill; cron harian dan worker Redis tetap anonim
+  (5m anonim mencakup sekitar 24 hari, jauh di atas tumpang tindih harian).
+- Kedalaman BINANCE:BTCUSDT, tanpa token lalu dengan token (halaman mundur dipakai di keduanya):
+
+  | Timeframe | Tanpa token | Dengan token |
+  |---|---|---|
+  | 5m | 2026-11-30 (6.975 bar) | 2026-10-12 (21.087) |
+  | 15m | 2026-11-01 (5.109) | 2026-05-01 (22.773) |
+  | 30m | 2026-01-01 (17.147) | 2025-01-01 (34.667) |
+  | 1h | 2026-01-01 (8.574) | 2024-01-01 (26.118) |
+  | 4h | 2024-01-01 (6.530) | 2017-08-17, sejak listing (20.480) |
+  | 1D | 2017-08-17, sejak listing (3.417) | sama |
+
+  KUCOIN:HYPEUSDT dan GATE:GTUSDT memberi batas yang sama, atau sejak listing bila lebih muda. Dua dari 12 seri dengan token
+  selain BTC (GATE 15m dan 1h) butuh ±116 detik, yang lain 0,3-5,4 detik; penyebabnya belum diperiksa, jadi pemuat
+  memakai batas waktu dan ulangan per seri.
+- Ini mengganti angka R5 dan R8: batas atas backfill ±128.000 bar per aset × 523 = ±67 juta baris (±9,7 GB), lebih kecil
+  untuk koin muda; diukur di F0 sebelum tabel diisi.
+
+**Status 2026-12-24:** F0-F2 selesai (go user "Go F0 sampai F2"): 530 koin, 50,4 juta candle, 0 seri gagal; bukti
+`verification/asset_door/README.md`. F3 (cron) terpasang. UD558 dan UD559: 18 koin dikeluarkan atas kata user, sisa 512 koin. Terbuka: UD554 (fitur).
+
+### Arahan user 2026-12-24: garis waktu A, B, C, dan database sendiri (belum go)
+
+Gambar user: garis A, B, C berurutan. Kata user: "A = backfil pakai script terlampir tadi, sampai dengan data 24 DES 12 PM.
+B = dimulai dengan cron/ whatever that is untuk menyambung data live, melihat crypto price feed tidak break." C tidak
+dijelaskan; dibaca sebagai harga live (R7) dan ditanyakan ke user. Batas A dibaca 24 Des 2026 12:00 WIB (05:00 UTC).
+- Batas A berlaku untuk bar yang sudah tutup pada saat itu; bar yang masih berjalan (1D 24 Des, 4h 04:00 UTC) milik B.
+- B menarik ulang dengan tumpang tindih dan upsert, jadi mulai B tidak harus tepat pada batas A selama jeda < kedalaman
+  anonim 5m (±24 hari).
+
+**Ukuran terukur di Postgres sekarang (Railway get-database-stats, 2026-12-24):** database 68,0 GB; harga 5m IDX 151 byte per
+baris termasuk indeks; Feature 01 + 04 intraday 5m bersama 686 byte per baris. Untuk ±67 juta baris crypto: harga ±10 GB,
+Feature 01 + 04 semua timeframe ±46 GB; per tahun (±88 juta baris) ±13 GB dan ±60 GB.
+- **UD553** database sendiri (usulan: ya). **UD554** fitur crypto yang disimpan (usulan: 1D dulu).
+
+Nomor keputusan: UD543-UD552 menjadi UD549-UD555 pada merge `main` 2026-12-24 (nomor 543-545 terpakai di sana). Migrasi
+`20261224_001_asset_door.sql` sudah berjalan dan tetap menyebut UD547 (sekarang UD553).
+
+### Rencana implementasi F0-F2 (ditulis 2026-12-24, user: "Ok, buat plan dulu"; go user 2026-12-24: "Go F0 sampai F2", termasuk layanan Postgres baru dan layanan loader di Railway)
+
+Menggantikan R1, R2, R5 dan R8 di atas bila berbeda. "B" (cron) dan "C" (Redis) punya konfirmasi sendiri sesudah F2. User
+juga menerima volume masuk ("also data volume juga ditarik ya"); cara tulis cron (tarik, cek, tulis langsung, satu transaksi)
+diusulkan 2026-12-24 dan ikut dikonfirmasi bersama rencana ini.
+
+**Fakta yang menentukan rancangan (diukur 2026-12-24, baca saja)**
+- Volume TradingView = jumlah koin dasar di ke-11 bursa (4 koin × 11 bursa; volume × harga sejalan dengan nilai 24 jam quote).
+- Harga PEPE 0,00000392; HTX memberi 3,911954e-06. `numeric(24,8)` milik tabel IDX memotongnya: harga dan volume di sini
+  `double precision`.
+- `scripts/onboarding/run_job.sh` hanya menunjuk Postgres lama, dan layanannya (`orc-test-runner`) dipakai bersama: job berjam-jam di sana
+  menghalangi job lain dan pembersihan memori Postgres lama. Backfill berjalan di layanannya sendiri.
+
+**P1. Database.** Layanan Railway baru `Postgres-Assets` (dev, sfo, jaringan privat, tanpa alamat publik), volume 50 GB
+dengan peringatan 80/95 %, batas memori 2 GB, cadangan harian (5m yang lebih tua dari jendela TradingView tidak bisa
+ditarik lagi). Role: pemilik migrasi, `asset_loader` (tulis), `asset_reader` (baca). Migrasi di `database/asset_migrations/`
+dengan `APPLIED.sha256` sendiri; skema di `ASSET_DATABASE_SCHEMA.md`. Postgres lama tidak disentuh.
+
+**P2. Tabel (8).**
+1. `asset_catalog`: kunci `asset_key` integer; `asset_id` teks unik huruf besar; kelas, nama, simbol, id sumber, kategori,
+   kalender, status + alasan.
+2. `asset_venue_tier`: kelas, bursa, urutan, urutan quote.
+3. `asset_venue`: `venue_key`; aset, simbol bursa, quote, peran, bar pertama per timeframe, `used_from`/`used_to`, selisih di
+   titik sambung.
+4. `crypto_cmc_snapshot`: 600 baris apa adanya.
+5. `asset_price`: kunci `(asset_key, timeframe, bar_time)`; `venue_key`, OHLC dan volume `double precision`,
+   `ingestion_time`. Partisi per timeframe; 5m per tahun. Hanya bar yang sudah tutup, jadi tanpa `is_final`. View
+   `asset_price_view` menampilkan `asset_id`, bursa dan quote sebagai teks.
+6. `asset_price_quality`: kelas, timeframe, hari.
+7. `asset_load_log`: satu baris per seri (aset, bursa, timeframe): status, rentang, jumlah bar, galat, percobaan. Dari sini
+   job melanjutkan bila berhenti.
+8. `table_catalog` dan `column_catalog`: arti, satuan, aturan NULL (volume: koin dasar, bursa sumber saja).
+
+**P3. Kode.** `apps/asset-price-loader`, satu layanan dengan mode `discover`, `backfill` dan (tahap B) `daily`; klien
+TradingView dari `price_update.py` + halaman mundur paket user, dengan `TV_AUTH_TOKEN` dari lingkungan. Kelas aset dibaca
+dari katalog, bukan ditulis di kode. Tes: identitas koin (ONE), pilihan bursa dan sambungan, batas bar tutup, harga kecil,
+1W/1M, melanjutkan sesudah berhenti, tulis ulang tidak menggandakan, token tidak pernah tercetak.
+
+**P4. Langkah.**
+1. **F0:** ambil snapshot CMC, cocokkan lewat `base_currency_id`, cari bar harian pertama di setiap bursa kasta (tanpa
+   token), tetapkan bursa utama dan awal. Keluaran: daftar koin final, daftar yang dilewati beserta alasannya.
+2. **F1:** buat `Postgres-Assets`, jalankan migrasi, baca kembali skemanya.
+3. **F2a uji coba 10 koin** semua timeframe (tua, muda, disambung, murah, tiap jenis bursa): ukur lama, byte per baris,
+   lalu semua cek P5. Gagal = berhenti dan diperbaiki sebelum lanjut.
+4. **F2b penuh:** semua koin dengan token user. Batas: bar yang tutup paling lambat 2026-12-24 05:00 UTC (12:00 WIB).
+   Token ditaruh sebagai variabel layanan lewat stdin, dihapus sesudah selesai. Token habis: job berhenti rapi dan
+   melanjutkan dengan token baru. Galat autentikasi menghentikan job, tidak menandai koin gagal.
+5. **F2c:** 1W dan 1M dari 1D; baris kualitas; laporan.
+
+Titik pindah bursa: 00:00 UTC pada hari penuh pertama bursa utama (hari listing biasanya tidak penuh), sama untuk semua
+timeframe. Selisih > 2 %: dipakai dan dilaporkan (UD550 A). Selisih > 50 %: bagian bursa awal ditahan dan didaftar (UD555).
+
+**P5. Cek kelulusan per koin.** Bar pertama = bar pertama sumber; hari hilang dan bar intraday hilang dihitung; OHLC sah;
+tanpa duplikat; harga > 0; 1D dibanding gabungan 1h pada masa bersama; harga terakhir dibanding CMC; titik sambung; volume
+tidak negatif. Hasil: lulus, lulus dengan catatan, atau gagal, di `verification/asset_door/`. Koin sepi yang tidak punya
+bar karena tidak ada transaksi dicatat sebagai sepi, tidak diisi.
+
+**P6. Ukuran dan waktu.** Paling banyak ±67 juta baris, ±8-10 GB. Lama penarikan diperkirakan 1-2 jam dengan 8 sambungan
+(dari 0,3-5 detik per seri, ada dua seri ±116 detik); angka sebenarnya dari uji coba F2a.
+
+**P7. Risiko.** Akun: izin akses otomatis TradingView belum dipastikan (UD2). Sambungan: pembatasan laju TradingView; mulai
+4 sambungan, naik ke 8 bila bersih. Mundur: hapus layanan loader dan `Postgres-Assets`; tidak ada yang lain bergantung padanya.
+
+**P8. Tidak termasuk.** Fitur (UD554, sesudah F2), cron B, Redis C, terminal-api, halaman EDGE, AI.
+
+### Rencana implementasi F3 = "B", cron harian crypto (ditulis 2026-12-24, user: "sambil nunggu, buat plan untuk cron B dulu"; go user 2026-12-24: "Go, cek manual", jawaban atas "Apakah saya boleh membangun cron B sesudah F2 selesai, dengan koin yang diam Anda putuskan sendiri dan satu pesan Telegram setiap hari?")
+
+Menggantikan R6. Tujuan (kata user): "menyambung data live, melihat crypto price feed tidak break". Sudah diputuskan: sekali
+sehari ("terus ditambah setiap hari", Q3A; "candle selesai disimpan ke Postgres setiap hari", Q4A), tarik lalu cek lalu tulis
+langsung ke tabel (diterima dengan go F0-F2), semua timeframe asli (UD549 A), pindah bursa otomatis (UD552 A). Harga di dalam
+hari berjalan adalah bagian C (Redis), bukan cron ini.
+
+**Fakta yang menentukan rancangan (diukur 2026-12-24, tanpa token)**
+- 180 seri (30 koin acak x 6 timeframe) selesai 18,5 detik dengan 8 sambungan, 0 galat. 530 koin x 6 = 3.180 seri: sekitar
+  5-6 menit.
+- 9.729 candle tutup (10 koin, 5m dan 1h) tanpa token sama persis dengan yang bertoken: 0 beda. Cron tidak butuh token.
+- Data tidak tertunda: candle 5m terbaru dibuka 2,3 menit sebelum dibaca (median).
+- 5m tanpa token menjangkau sekitar 24 hari: cron boleh mati selama itu tanpa kehilangan 5m.
+- Pasangan yang sepi tetapi hidup: dalam sekitar enam bulan, 26 dari 530 koin pernah sehari atau lebih tanpa candle, 10 di
+  antaranya 3 hari atau lebih (TSLAon 3, TORN 6, ARDR 8, FIDD 9). Batas tetap 3 hari (usulan di UD552) akan memindahkan koin yang
+  hidup. 489 koin punya pasangan lain; 41 tidak.
+- Pembersih memori Postgres IDX berhenti 45 menit di sekitar jadwal cron layanan lain mana pun (`scripts/restart_postgres.py`
+  `crons_due`). Cron per jam akan mematikannya terus; jadwal di dalam 00:00-01:45 UTC tidak menambah larangan, karena jam itu
+  sudah tertutup (B6).
+
+**B1. Layanan.** `asset-price-cron` baru (jaringan privat, tanpa domain, restart `NEVER`), kode yang sama dengan
+`apps/asset-price-loader`, langkah baru `daily`. Terpisah dari loader supaya token dan backfill tidak pernah tercampur dengan
+jadwal. Upload CLI seperti loader. Kelas aset dibaca dari katalog: komoditas atau FX nanti memakai cron yang sama dengan
+kalender sendiri.
+
+**B2. Jadwal.** `10,50 0 * * *` = 07:10 dan 07:50 WIB. Hari crypto tutup 07:00 WIB. Jalan kedua hanya mengerjakan seri yang belum
+beres di jalan pertama; bila semua beres ia selesai dalam hitungan detik.
+
+**B3. Cara kerja per seri.**
+1. Baca candle terakhir yang tersimpan. Minta dari sana ditambah tumpang tindih 2 hari (1D: 5 candle). Bila cron absen beberapa
+   hari, tarikan memanjang sendiri dan menutup lubangnya.
+2. Buang candle yang belum tutup pada 00:00 UTC hari ini.
+3. Cek sebelum tulis: ada tumpang tindih dengan yang tersimpan (bila tidak, tarik mundur lagi; tetap tidak ada = lubang,
+   dicatat); OHLC sah; skala sama. Candle bersama yang beda lebih dari 3x berarti koin lain memakai kode yang sama atau
+   redenominasi (ERRORS M1038): seri ditahan, tidak ditulis, dilaporkan.
+4. Tulis satu seri dalam satu transaksi, hanya baris yang baru atau berubah. Candle lama yang direvisi sumber dihitung.
+
+**B4. Sesudah semua seri.** 1W dan 1M hanya untuk minggu dan bulan yang tersentuh; baris kualitas hanya untuk hari yang tersentuh;
+partisi 5m tahun berikutnya dibuat sendiri mulai Desember.
+
+**B5. Koin yang diam: diputuskan user (UD556 C, 2026-12-24; menggantikan pindah otomatis UD552 A).** Cron tidak pernah memindahkan
+koin sendiri.
+1. Koin yang tidak punya candle 3 hari UTC penuh dilaporkan di Telegram sekali, dengan bukti: candle terakhir, berapa koin lain di
+   bursa itu yang tetap ber-candle, diam terpanjang koin itu sebelumnya, dan pasangan pengganti (harga, volume, selisih harga
+   pada hari bersama terakhir).
+2. User mengecek pengumuman bursa, lalu menekan **Pindah** atau **Biarkan**. Koin tanpa pasangan pengganti hanya dilaporkan.
+3. **Pindah:** jalan cron berikutnya menarik bursa pengganti sejak candle terakhir bursa lama, jadi hari yang kosong terisi. Selisih
+   di atas 50 % tidak dipindah, hanya dilaporkan (UD555). Bursa lama tetap tercatat sebagai `former`.
+4. **Biarkan:** tidak dilaporkan lagi sampai diamnya dua kali lebih lama dari saat dijawab. Koin yang ber-candle lagi kembali biasa.
+Waktu menjawab sekitar 24 hari (kedalaman 5m tanpa token). Butuh migrasi `20261224_002_asset_daily.sql`: peran `former`, lebih dari satu
+sambungan per aset, dan tabel keputusan.
+
+**B6. Pemantauan "tidak putus".** Satu pesan Telegram per hari sesudah jalan kedua: koin diperbarui dari 530, seri gagal, lubang,
+seri ditahan, pindah bursa, koin yang diam melewati kebiasaannya, lama jalan. `telegram-monitor` hanya menerima sumber yang
+dikenalnya, jadi perlu sumber baru `Asset_Price_Daily` berbentuk tetap (angka dan kode aset, tanpa teks bebas) yang **tidak**
+memicu publisher IDX. Pesan yang tidak datang = cron tidak jalan; alarm otomatis untuk itu masuk ke C, yang hidup 24 jam.
+
+**Status B, 2026-12-24 (terpasang, menunggu 3 hari jadwal yang bersih).** Jadwal `10,50 0 * * *` UTC sejak deployment `d52427ad`; dua jalan
+manual tanpa kegagalan atau lubang (RAILWAY_CHANGELOG 2026-12-24); ERRORS M1042 diperbaiki. Belum terbukti: jalan terjadwal pertama
+(25 Des 07:10 WIB) dan tombol Pindah/Biarkan yang ditekan di Telegram.
+
+**Catatan pembuatan.** `apps/asset-price-loader/daily.py`, migrasi `20261224_002`, sumber
+`Asset_Price_Daily` di `telegram-monitor`, tombol di `telegram-trigger`. Tes: 28 di loader dan cron, 75 di monitor, 20 di trigger,
+termasuk satu jalan utuh cron ke pesan ke tombol ke pindah bursa. Uji ke sumber asli dengan database lokal: 8 koin, jeda 2 hari
+tertutup dalam 6 detik, POD (HTX) terdeteksi diam 3 hari. Perubahan dari rancangan: seri diperiksa per koin, bukan per timeframe
+(satu ditahan = seluruh koin ditahan, supaya timeframe tidak saling berbeda); pesan dikirim setelah jalan pertama yang bersih, atau
+setelah jalan kedua bila ada yang gagal; bursa yang lebih dari separuh koinnya kosong dilaporkan sebagai bursa, koinnya tidak
+ditanyakan. Tombol diterima `telegram-trigger`, layanan ketiga. **Izin deploy, user 2026-12-24: "Boleh, deploy keduanya"**, jawaban atas
+"Bolehkah saya deploy `telegram-monitor` dan `telegram-trigger` lewat push ke `main`, sesudah backfill selesai?".
+
+**B7. Tes.** Lanjut dari candle terakhir; absen 10 hari tertutup sendiri; jalan dua kali tidak mengubah apa pun; candle berjalan
+tidak tersimpan; skala berubah = ditahan; koin sepi tidak dipindah; koin yang benar-benar berhenti pindah sekali; gangguan satu
+bursa tidak memindahkan siapa pun; satu seri gagal tidak menghentikan yang lain.
+
+**B8. Langkah.**
+1. Kode, migrasi dan tes di database lokal.
+2. Migrasi di `Postgres-Assets`; deploy `asset-price-cron` dengan jadwal kosong; satu jalan manual yang menutup jeda dari akhir A
+   (24 Des 12:00 WIB) sampai hari ini 07:00 WIB.
+3. Cek sambungan A ke B di 530 koin: tidak ada candle hilang di titik sambung selain yang memang tidak ada di sumber.
+4. Deploy `telegram-monitor` (layanan bersama, dibaca juga oleh cron IDX), lalu nyalakan jadwal.
+5. Lulus setelah 3 hari berturut-turut: 07:10 jalan sendiri, pesan datang, tidak ada lubang baru.
+
+**B9. Ukuran.** Paling banyak 245 ribu baris per hari, sekitar 33 MB per hari atau 12 GB per tahun (uji 10 koin: 133 byte per
+baris 5m). Volume 50 GB cukup sekitar 3 tahun.
+
+**B10. Risiko.** TradingView membatasi laju: ulangan per seri dan jalan kedua. Izin akses otomatis belum dipastikan (UD2). Mundur:
+kosongkan jadwal; data yang sudah masuk tetap sah, dan loader dapat melanjutkannya.
+
+**B11. Tidak termasuk.** Redis C, fitur (UD554), terminal-api, halaman EDGE, koin baru di luar 600 (2B: daftar dibekukan). Koin sepi yang harganya
+beda jauh dari CMC ditanyakan bersama laporan F2.
+
+**Yang ditanyakan ke user:** go untuk B, termasuk dua layanan yang disentuh (`asset-price-cron` baru, `telegram-monitor`), dan
+UD556 (batas pindah bursa B5) serta UD557 (pesan harian B6).
+
+### Rencana implementasi F4 = "C", Redis harga live crypto (ditulis 2026-12-24, user: "Susun rencana Redis"; menunggu go)
+
+Menggantikan R7. Tujuan (kata user): "sudah ada redis yang update price feed daily", "Live seperti IDX" (Q4A), "melihat crypto price
+feed tidak break". Database berisi candle sampai akhir kemarin (UTC); Redis memegang hari yang sedang berjalan.
+
+**Fakta yang menentukan rancangan (diukur 2026-12-24 dari sandbox, tanpa token)**
+- 512 koin x satu seri 5m di 11 sambungan (50 per sambungan): 512 dari 512 menerima data, semuanya dalam 5 detik, 0 galat, tundaan 0
+  detik menurut TradingView, 36 pembaruan per detik, 375 koin bergerak dalam 75 detik (`probe_live_series.py`). Satu ukuran 75
+  detik, bukan uji ketahanan.
+- Candle 15m, 30m, 1h, 4h dan 1D yang dijumlah dari 5m dibanding candle asli TradingView: 21.914 candle, 39 koin, 10 bursa; open, high, low
+  dan close 0 beda; volume beda di 29 candle (`probe_5m_sums.py`, toleransi 1e-6). Karena itu satu seri per koin cukup, bukan tiga (R7).
+- Redis 8 kolom waktu dan status plus harga: 507 byte per candle; 512 koin x 463 candle per hari = 120 MB per hari
+  (`probe_redis_memory.py`).
+- Redis IDX memakai 46-62 MB dan menyimpan dirinya ke disk tiap 60 detik; worker IDX 56 sambungan, 302 MB (metrik Railway).
+
+**C1. Layanan.** `asset-redis-worker` baru: satu replika, selalu dihidupkan lagi, jaringan privat, upload CLI. Kode sendiri di
+`apps/asset-redis-worker`, karena worker IDX terikat jam bursa, WIB dan simbol `IDX:`; worker IDX tidak diubah. Bentuk kunci dan pesan sama
+dengan IDX, supaya pembaca yang sudah ada dapat dipakai ulang. Kelas aset dan bursa dibaca dari katalog, bukan daftar di kode.
+
+**C2. Redis (UD560).** Usulan: `Redis-Assets` terpisah, tanpa volume dan tanpa simpan ke disk. Isinya selalu dapat dibangun ulang dari TradingView
+(900 candle 5m = 75 jam per koin) dalam hitungan detik sesudah restart.
+
+**C3. Isi.** 5m dari TradingView; 15m, 30m, 1h, 4h, 1D dijumlah dalam hari UTC. Kunci `asset:ohlcv:{tf}:{asset_key}:{bar_open_s}`,
+`asset:bars:{tf}:{asset_key}`, kanal `asset:live`, detak `asset:worker:heartbeat`; aturan tulis, `seq`, `prev_s`, `end_s` dan status live/closed
+seperti IDX. Penutupan: candle berikutnya datang, atau jam lewat batasnya. 1W dan 1M tidak disimpan: pembaca membentuknya dari 1D
+tersimpan ditambah 1D berjalan (UD551 A).
+
+**C4. Umur 3 hari, bukan 2.** Bila cron satu hari gagal total, data tersimpan berakhir dua hari penuh lalu baru terisi sekitar 00:20 UTC;
+2 hari kurang beberapa menit. 3 hari = sekitar 360 MB.
+
+**C5. Tidak putus.** Sambungan putus: sambung lagi dengan jeda naik, potret ulang mengisi yang terlewat. Daftar koin dibaca lagi 01:05 UTC sesudah
+cron; koin yang pindah bursa (UD552, UD556 C) dibersihkan dari Redis lalu diisi dari bursa barunya, supaya dua bursa tidak bercampur.
+
+**C6. Worker tidak menulis database.** Login baca saja (migrasi `004`, hanya `asset_catalog`, `asset_venue`, `asset_price` yang dibutuhkan). Cron tetap
+satu-satunya penulis.
+
+**C7. Cek harian dan peringatan.** 01:20 UTC (08:20 WIB): semua candle tutup hari kemarin di Redis dibanding database, enam timeframe. Beda harga,
+candle hilang atau belum tutup dilaporkan ke Telegram; volume dihitung terpisah karena TradingView merevisinya. Hari bersih tidak mengirim
+pesan (seperti IDX). Tidak ada data sama sekali 60 detik, atau satu bursa dengan 5 koin atau lebih diam 10 menit: peringatan. Koin sepi satu per
+satu tetap urusan cron (UD556 C).
+
+**C8. Langkah.** (1) Kode dan tes, termasuk hari yang berganti, sambungan putus, koin pindah bursa. (2) Pasang Redis, login, worker. (3) Uji 1 jam:
+candle tutup di Redis dibanding riwayat TradingView. (4) Tiga hari cek harian bersih. Lolos bila: 512 koin terisi, 0 beda harga, 0 candle
+hilang, restart pulih sendiri, layanan IDX tidak berubah.
+
+**C9. Layanan yang disentuh.** Baru: `Redis-Assets`, `asset-redis-worker`. Diubah: `telegram-monitor` (kalimat pesan baru, lewat push ke `main`),
+`Postgres-Assets` (satu login baca). Situs beta dan live, terminal-api, Redis IDX dan worker IDX tidak.
+
+**C10. Biaya dan risiko.** Memori sekitar 0,4 GB Redis ditambah 0,1-0,3 GB worker (perkiraan; diukur di langkah 3). Sambungan bertambah dari 56 ke 67
+dari proyek yang sama; pembatasan oleh TradingView dapat mengenai worker IDX juga, maka sambungan dibuka bertahap dan `reconnects` worker IDX
+dibandingkan sebelum dan sesudah. Bila naik, worker crypto dimatikan dulu. Izin akses otomatis belum dipastikan (UD2). Mundur: hentikan worker;
+database dan situs tidak terpengaruh.
+
+**C11. Tidak termasuk.** terminal-api, halaman EDGE, fitur (UD554), akun pembaca untuk situs (dibuat saat sambungan ke beta), situs live.
+
+**Tambahan 2026-12-24 (user: "total berapa asset yang kita query, dan kenapa bisa mahal sekali biaya compared to asset IDX?").** Tarif Railway: RAM
+USD 10 per GB per bulan, disk 0,15 (docs.railway.com/pricing/plans, dibaca 2026-12-24). Live IDX sekarang 0,30 GB worker + 0,05 GB Redis =
+sekitar USD 3,5. Perkiraan C10 (USD 5-7) berasal dari bentuk simpan IDX yang boros untuk pasar 24 jam. Dengan baris ringkas (UD561 A,
+`probe_redis_memory_compact.py`) Redis 69 MB; worker sekitar 0,1 GB (alat ukur memuncak di 73 MB); total sekitar USD 2.
+
+**Yang ditanyakan ke user:** UD561 dan UD562 (go untuk C dan UD560 A sudah diberikan 2026-12-24).
+
+
+
+## EXEC-STOCKBIT-ACTIVITY — the broker import reads by broker (`/order-trade/broker/activity`) instead of by symbol (ERRORS M1066, M753) (plan and tests approved 2026-12-13)
+
+**The user's words, 2026-12-13:** "Coba saja kamu cek menggunakan kontainer sendiri instead of menggunakan railway kita.
+Setelah kamu fix atau sure dengan jawabannya, baru kita exercise. Termasuk juga event. dan corporate action yang saat ini
+juga ditarik."; after the verified root cause and the proposal: "Oke, buat implementation plan dan lakukan tes dulu 1-3
+sebelum kita rubah script stock bit runner." Reading: the plan and tests 1-3 now, from this session's container, without
+writing to the database and without changing `apps/stockbit-updater/broker_import.py`; the change of the updater, its
+upload and the round each wait for the user's go.
+
+**Why (ERRORS M1066, verified):** Stockbit answers `GET /marketdetectors/{symbol}` (the importer's per-symbol broker
+summary, 6 asks per symbol and date: 5,454 a date, about 131,000 for the 24-session gap) about 2 times per 30 seconds per
+account and every other ask "200" with no data. `GET /order-trade/broker/activity` (per broker, date, investor type and
+board, every symbol: value, lot, average price, frequency) answered all 672 filters of 2026-11-09 in 108 s at 2 at a time
+and matched the 22,733 stored rows (value and frequency on every row; 5 RDTX rows on today's post-split basis, as the
+per-symbol endpoint answers today too). Events, corporate actions, insider and stock lists use other endpoints, which
+answered in full.
+
+**Plan (the updater's fetch layer only; the upload, the checks of `upload_day`, VERIFY, Features, INDEX unchanged):**
+1. A per-date fetch by broker: the broker directory (`/findata-view/marketdetectors/brokers`, paged until short), then
+   every broker x {DOMESTIC, FOREIGN} x {REGULER, NEGO, TUNAI}, paged by 1,000, at most `BROKER_ACTIVITY_WORKERS` (2) at a
+   time. An answer whose `from`/`to` is not the date is "not answered" (throttled), asked again after 5, 10, 20, 40, 60 s;
+   still not answered = the date stops with the filter named (never stored as no trades). An answer naming the date with
+   empty lists is a filter with no trades.
+2. The same row checks as the per-symbol fetch: broker code `[A-Z0-9]{2}`, identity (symbol, broker, date) of every row,
+   no conflicting duplicate per filter and side, no negative value, lot, frequency or average, whole frequencies, the
+   missing average on a positive trade as an issue, the per-symbol buy/sell imbalance as an issue.
+3. Rows kept to the round's symbols (`symbols()`, M753's window) plus, with `BROKER_LONG_CODES`, every non-four-letter code
+   traded that date (as today); a payload per symbol in the shape `upload_day` reads (`rows`, `issues`, `filters`,
+   `checked_at`), so `upload_day`, `compare_day` and the cache stay as they are; `discover_long` and `cross_check` (the
+   long codes' second source) become the same source and are dropped.
+4. M753 (`edecb9e4`): the price-date window starts at the newest broker date.
+5. Tests: the fake-Stockbit tests below move into `apps/stockbit-updater/test_broker_import.py`; VERIFY on Railway reads
+   one stored date.
+
+**Tests before the updater is changed (this container, read-only, prototype `verification/stockbit_activity/`):**
+1. Automated tests with a fake Stockbit: throttled-then-answered, never answered, paging, a filter with no trades,
+   conflicting duplicates, identity mismatch, negatives, fractional frequency, symbols outside the round, long codes, the
+   payload shape `upload_day` reads.
+2. VERIFY 2026-11-09 against `IDX_Broker_Summary`, all 15 columns, both ways, with `compare_day`'s exact comparison.
+3. Two dates not yet stored (2026-11-10 and 2026-12-11) fetched without writing: rows, brokers and symbols against the
+   median of the 20 stored dates before them (`broker_summary_date_quality`'s rule: 5 x MAD, at least 10%), the buy and
+   sell totals per symbol, and each symbol's Regular buy lots x 100 against its price-table volume.
+
+**Results 2026-12-13 (this container, read-only; prototype `verification/stockbit_activity/activity_fetch.py`):**
+1. Test 1, fake Stockbit (`test_activity_fetch.py`): 14 passed (throttled then answered, never answered named, no-trade
+   filter, paging, outside the round dropped, long codes kept, identity, negatives, fractional frequency, non-number,
+   duplicates, issues, broker directory pages).
+2. Test 2, VERIFY 2026-11-09 (`live_check.py verify`): 674 asks in 139 s at 2 at a time, 0 throttled; 22,733 fetched =
+   22,733 stored, 0 missing, 0 new; 191 rows differ only in an average's last digits (at most 1e-12 relative: two float
+   computations of the same quotient, e.g. 32.00000000000001 against 32); 5 rows differ for real, all RDTX, lots x20 and
+   averages /20: the split 1:20 ex 2026-11-24, which the per-symbol endpoint answers today too. So `compare_day`'s exact
+   rule needs an average tolerance (1e-12 relative) once the fetch changes, or VERIFY of a stored date reports them.
+3. Test 3, dates not stored (`live_check.py new`): 2026-11-10: 23,005 rows (median of the 20 stored dates before 24,939.5,
+   allowed 4,245), 88 brokers (89), 867 four-letter symbols (866), 362 long codes, 0 buy/sell imbalance, Regular buy lots x
+   100 equal to the price-table volume for 818 of 860 symbols, the other 42 within float noise (e.g. BRPT 364,401,599.99999998
+   against 364,401,600) except BMAS (54,200 against a volume of 55,588.09 in the price table); 0 throttled, 122 s.
+   2026-12-11: 21,003 rows, 89 brokers, 861 symbols, 261 long codes, 0 imbalance, volume equal for 817 of 859, the rest
+   float noise; 0 throttled, 117 s. Both within the date-quality rule. Symbols outside the round dropped: MKNT, BUAT (no
+   price rows).
+Waiting: the user's go to change `apps/stockbit-updater/broker_import.py` (plan items 1-5), its upload and the round.
+
+**Go 2026-12-13, the user: "Oke, proceed. Lakukan monitor. Terus to ensure data yang aneh terhighlight, karena ini akan
+hubungan langsung dengan front end."** Covers: the updater change (plan items 1-5), its upload, one Run Now round for the
+gap, monitoring, and a per-date anomaly report (date quality, counts against history, buy/sell balance, lots against the
+price volume, basis after splits) before the publisher's files reach the pages.
+
+**2026-12-13, after the round (EXEC-STOCKBIT-ACTIVITY):** the user: "Sudah oke, jalankan sesuai business as usual.
+Deployment terakhir sudah commit. Dan cek publisher apakah membawa perubahan di front end yang terbaru." The publisher run
+the round started carried `f662cf50` (upload `72a6fa0c`), without `424146d3` (sector-stocks weight history, the Sector
+windows page, contract 3.4) that `main` holds; asked with context, the user: "ok" to upload terminal-publisher from
+`main` once that run ends, and one Run Now to republish the sector files.
+The user, then: "monitor terus, ensure data yang di storage yang dibawa oleh publisher sudah sesuai dengan backend. That's
+the end goal." and "ok" to the publisher's verify mode (`TERMINAL_PUBLISH_MODE=verify`, Run Now, back to `daily`) after
+the new publisher's run.
+
+## EXEC-STOCKBIT-DAILY-SPEED — round Stockbit harian lebih cepat: JIT dimatikan untuk panggilan berulang, event dan daftar saham bersamaan (rencana 2026-12-15; belum "go")
+
+**Nomor (2026-12-24, saat menggabungkan `main` `f19fa3c42`, `3d09a4efc` dan `379058003`, yang memakai nomor yang sama untuk hal lain):** di chat dan di
+migration yang sudah diterapkan (20261215_010, _020, _030, tidak boleh diubah) UD267 = UD586, UD268 = UD587, UD269 = UD588,
+UD270 = UD580, UD271 = UD581, UD272 = UD582, UD274 = UD583,
+UD275 = UD584; UD551 dan UD555 di chat 2026-12-24 = UD585 dan UD589; ERRORS M751 = M1065, M754 = M1066, M755 = M1060, M769 = M1061, M770 = M1062, M771 = M1063, M772 = M1064.
+
+**Kata user:** 2026-12-14 "Kita akan jalankan step 2 sampai step 5. Step 1 kita drop dulu."; 2026-12-15 "Biarkan 4 vCPU",
+"Buat rencana eksekusi", lalu (2026-12-15, mempersempit): "UD234 itu asalnya dari nomor4 which pindah ke bounded. Ini kita
+cancel saja AKA tidak usah di masukan. Which tetap as is. Update lagi exec plan." (UD234 di sini nomor sementara di
+branch ini untuk pertanyaan BOUNDED, ditarik sebelum masuk `main`; bukan UD234 `main`.) " Jaid yang kita jalankan: 2. Matikan JIT
+untuk panggilan kecil yang berulang. - Bentuknya: pengaturan fungsi SET jit = off. Rumusnya tidak berubah sama sekali. [...]
+3. Langkah event dan daftar saham jalan bersamaan dengan langkah hitung." Tafsiran: lingkup hanya langkah 2 dan 3;
+pencarian tanggal tetap SHADOW (langkah 4 batal); langkah 5 selesai sebagai 4 vCPU (RAILWAY_CHANGELOG 2026-12-15),
+langkah hitung paralel tidak dibangun; langkah 1 tetap di-drop. Membangun menunggu "go"; setiap deploy (migration di dev,
+upload stockbit-updater) menunggu konfirmasi tersendiri. Dipindah dari `PLAN.md` STOCKBIT-DAILY-SPEED. Angka ukur:
+`FUTURE_PLAN.md` STOCKBIT-DAILY-SPEED.
+
+**Fakta yang dipakai (terverifikasi 2026-12-14/15):**
+- Round berjalan satu langkah sesudah langkah lain (`apps/stockbit-updater/updater.py:306-340`); publisher dipicu sekali
+  di akhir (`:353`). Postgres 4 vCPU sejak 2026-12-15.
+- JIT (kompilasi kueri) menyala bawaan server; Feature 02 rata-rata 2,14 → 1,85 detik per saham tanpa JIT (30 saham,
+  sekitar 14%). Langkah lain belum diukur. JIT bisa menolong kueri besar, jadi tidak dimatikan di semua tempat.
+- Langkah event 787 detik, 694 di antaranya menunggu Stockbit; daftar saham 42 detik. Keduanya tidak membaca data
+  broker. Radar membaca event round itu (`updater.py:329-336`); indeks membaca anggota daftar yang berlaku mulai esok
+  hari (`scripts/backfill_index_entities.py:11-13`), jadi daftar yang ditulis di tengah round tidak mengubah hitungan hari
+  itu.
+
+**P0. Ukur dulu (hanya membaca, sebelum membangun).**
+- JIT nyala dan mati untuk fungsi yang dipanggil berulang oleh runner: `refresh_feature_02` (sudah: 14%),
+  `refresh_feature_03_stock_broker_daily`, `refresh_feature_05`, `refresh_feature_06`, `refresh_feature_07`,
+  `refresh_feature_07_day` (isi kuerinya dengan EXPLAIN ANALYZE, seperti untuk Feature 02). Fungsi yang lebih cepat tanpa
+  JIT masuk P1; yang tidak, tetap.
+- Batas Stockbit saat event dan tarik broker berjalan bersamaan dengan token yang sama: tarik broker satu tanggal (mode
+  VERIFY, tidak menulis) bersamaan dengan event mode DRYRUN, dari kontainer sesi, dengan token yang user berikan. Lulus
+  bila tidak ada jawaban kosong atau penolakan yang tidak muncul saat berjalan sendiri.
+
+**P1. JIT (langkah 2).**
+- Akar masalah (terverifikasi untuk Feature 02): setiap panggilan kecil membayar kompilasi JIT ulang, 894 kali per round.
+- Pola umum: fungsi yang dipanggil berulang per saham atau per tanggal; fungsi baru seperti itu (makro, lintas aset)
+  ikut aturan yang sama.
+- Perbaikan dan lapisannya (bentuk yang disetujui user): migration baru `ALTER FUNCTION ... SET jit = off` untuk fungsi
+  yang P0 buktikan lebih cepat. Berlaku untuk setiap pemanggil fungsi itu (runner, publisher, backfill); kueri di luar
+  fungsi itu tetap memakai JIT. Rumus dan hasil tidak berubah. Permanen. Catatan katalog: `Table_Catalog.related_functions`
+  tidak berubah; `DATABASE_SCHEMA.md` dan `DATABASE_CHANGELOG.md` diperbarui.
+- Tidak tercakup: langkah indeks (IHSG dan entitas) bukan fungsi tetapi skrip dengan tabel sementara; bila P0 menunjukkan
+  JIT juga mahal di sana, ditanyakan dulu.
+- Verifikasi: hasil fungsi sama sebelum dan sesudah (pengaturan JIT tidak mengubah hasil, dicek dengan EXPLAIN dan jumlah
+  baris); waktu langkah dari log round harian sebelum dan sesudah; rekonsiliasi tiap langkah tetap lulus.
+
+**P2. Event dan daftar saham bersamaan (langkah 3).**
+- Akar masalah (terverifikasi): event dan daftar saham menunggu semua langkah hitung padahal tidak membaca data broker.
+- Perbaikan dan lapisannya (runner, `apps/stockbit-updater/updater.py`): di awal round, event (subproses yang sudah ada)
+  dan daftar saham (dengan koneksinya sendiri, bukan koneksi `pg` round) jalan di samping tarik broker dan langkah hitung;
+  Radar menunggu keduanya selesai. Catatan `Monitoring_Stockbit_Update` tetap ditulis oleh thread utama. Gagalnya event
+  tetap membuat round FAILED; gagalnya daftar saham tetap peringatan (keputusan D2). SIGTERM menghentikan subproses dan
+  thread sebelum akhir round ditulis. Permanen.
+- Tidak tercakup: menaikkan jumlah permintaan Stockbit sekaligus dan memecah langkah di dalam event (di luar persetujuan).
+- Risiko: batas Stockbit gabungan (diuji di P0); event berjalan lebih lama karena berebut koneksi jaringan.
+- Verifikasi: tes runner dengan Stockbit palsu (urutan, event gagal, daftar saham gagal, SIGTERM); round harian
+  sungguhan: event selesai sebelum Radar, jumlah corporate action dan insider sama dengan round sebelumnya.
+
+**Urutan dan deploy:** P0 → bangun P1 dan P2 di branch, tes → migration P1 di dev (konfirmasi) dan upload stockbit-updater
+(konfirmasi) → round harian, ukur dan catat. Setiap perbaikan masuk ledger re-check saat dibangun; temuan ke
+`ERRORS_AND_SOLUTIONS.md`, upload ke `RAILWAY_CHANGELOG.md`, ukuran ke `FUTURE_PLAN.md` STOCKBIT-DAILY-SPEED.
+
+**Perkiraan (belum diukur sebagai round utuh):** P1 sekitar 4-5 menit dari Feature 02 saja (lainnya menunggu P0); P2
+hingga sekitar 13 menit. Angka sungguhannya dari round harian sesudah upload.
+
+**Di luar lingkup (kata user):** langkah 1 (Feature 02 hanya menghitung baris yang disimpan), langkah 4 (BOUNDED; tetap
+SHADOW), langkah hitung paralel (4 vCPU sudah terpasang, tetap dipakai pengguna dan publisher).
+
+
+**Go P0, user 2026-12-15:** "Go, mulai P0 untuk langkah 2 dan 3". P0 hanya membaca; P1 dan P2 dibangun sesudah hasil P0
+dilaporkan.
+
+**Hasil P0 bagian JIT (2026-12-15, hanya membaca lewat pgweb, isi kueri fungsi dengan EXPLAIN ANALYZE, JIT nyala lalu
+mati, waktu terbaik dari dua kali, tanggal 2026-12-11, 12 saham contoh yang sama untuk F02, F06 dan Radar):**
+
+| Fungsi (dipanggil) | JIT nyala | JIT mati | Waktu kompilasi JIT | Keputusan P1 |
+|---|---|---|---|---|
+| `refresh_feature_02` (per saham, 894) | 28,7 s / 12 saham | 21,1 s | 70-95 ms; 1,5-1,8 s pada saham besar | matikan JIT |
+| `refresh_feature_06` (per saham) | 2,87 s / 12 saham | 1,44 s | 0 pada saham kecil; 260-365 ms pada saham besar | matikan JIT |
+| `refresh_feature_03_stock_broker_daily` (per tanggal) | 165 ms | 126 ms | 28 ms | matikan JIT (kecil, sekali per tanggal) |
+| `refresh_feature_05` (per tanggal) | 65 ms | 65 ms | tidak terpicu | biarkan |
+| `refresh_feature_07` Radar (per saham) | 33-56 ms | 31-53 ms | tidak terpicu | biarkan |
+| `refresh_feature_07_day` (per tanggal) | tidak diukur: banyak pernyataan dan perulangan | | | biarkan (sekali per tanggal) |
+
+Kompilasi JIT yang mahal (1,5-1,8 s di F02, 0,3 s di F06) terjadi pada saham besar, saat perkiraan biaya kueri melewati
+ambang optimasi JIT. Perkiraan hemat round harian: Feature 02 sekitar 14-26% (5-8 menit dari sekitar 33), Feature 06
+sekitar separuh (sekitar 1 menit). P1 menjadi: `ALTER FUNCTION ... SET jit = off` untuk F02, F06 dan F03.
+
+**Hasil P0 bagian Stockbit (2026-12-15 09:33-09:58 UTC, token baru dari user, dari kontainer sesi, hanya membaca dari
+Stockbit, tidak ada yang ditulis):** `STOCKBIT_TOKEN` di stockbit-updater kedaluwarsa 2026-12-14 10:38 UTC; round
+berikutnya juga butuh token baru.
+
+| Uji | Tarik broker satu tanggal (672 filter, 2 sekaligus) | Event: corporate action + daftar ticker insider (3 sekaligus) |
+|---|---|---|
+| Sendiri | 2026-12-11: 250,7 detik, 674 permintaan, 0 jawaban kosong, 21.003 baris | 492,6 detik, 2.514 permintaan, corporate action 21.045 baris, 969 ticker insider, 0 gagal |
+| Bersamaan | 2026-12-10: 214,7 detik, 674 permintaan, 0 jawaban kosong, 21.175 baris | 472,6 detik, 2.514 permintaan, hasil sama, 0 gagal |
+
+Lulus: berjalan bersamaan dengan token yang sama tidak menimbulkan jawaban kosong, penolakan atau perlambatan. P2 boleh
+dibangun seperti rencananya. Token disimpan sementara di folder sesi (mode 600) dan dihapus sesudah uji.
+
+**Go bangun, user 2026-12-15:** "Jalankan dulu langkah 2 dan 3."
+
+**Status 2026-12-15 (dibangun di branch; menerapkan dan meng-upload menunggu konfirmasi):**
+1. P2 `96c93a2b5`: `SideSteps` di `apps/stockbit-updater/updater.py` menjalankan event dan daftar saham di samping tarik
+   broker sejak awal round; Radar menunggu `side.join()`; daftar saham memakai koneksinya sendiri; round yang gagal atau
+   dihentikan menghentikan subproses event (transaksinya batal). `test_side_steps.py` (6 tes) dan seluruh tes updater
+   lulus (41, tes database dilewati).
+2. P1 `9ccdd69e9`: migration `20261215_010_round_functions_jit_off.sql` (`ALTER FUNCTION ... SET jit = off` untuk
+   `refresh_feature_02`, `_06`, `_03_stock_broker_daily`). Diuji dua kali di PostgreSQL 16 lokal: JIT mati di dalam
+   fungsi, menyala lagi sesudahnya. Pengisian ulang seluruh riwayat diukur: Feature 06 25% lebih cepat tanpa JIT, Feature
+   02 sekitar 7% lebih lambat (SKLT 19,8 → 21,2 detik); diterima karena jarang.
+3. Keduanya diuji oleh pembuatnya saja (ledger `feature/stockbit-side-steps`, `feature/round-functions-jit-off`,
+   `to_check`).
+4. Menunggu: migration diterapkan di dev; stockbit-updater di-upload (`deploy.sh`); `STOCKBIT_TOKEN` diganti token baru
+   (yang tersimpan kedaluwarsa 2026-12-14); satu round harian diukur dan dicatat.
+**Gerbang kesamaan 1:1 (user 2026-12-15: "Boleh dikonfirmasi dulu apabila kita menjalankan proses yang sudah dipropose,
+apakah hasilnya akan 1:1 in terms of kesamaan data dengan proses existing ... kita tidak mau mengorbankan kualitas data
+karena kecepatan."; atas usulan gerbang: "Oke, coba."):** cara baru (desain `verification/stockbit_daily_speed/`) hanya
+dipakai bila lulus 0 beda pada setiap langkah:
+1. kode final (bukan prototipe) dibandingkan dengan baris tersimpan untuk semua saham, termasuk saham muda, pada 1, 5 dan
+   24 tanggal serta seluruh riwayat saham muda;
+2. setiap tabel yang tersentuh, baris per baris (`EXCEPT ALL` dua arah, semua kolom kecuali `calculated_at`), termasuk
+   versi indeks Feature 01-06 untuk 77 entitas; tidak memakai sidik jari;
+3. proses menulis diuji ke tabel bayangan, lalu dibandingkan dengan tabel asli;
+4. round bayangan: cara lama menulis tabel asli, cara baru menulis tabel bayangan untuk tanggal yang sama; ganti hanya
+   sesudah satu atau beberapa round 0 beda;
+5. pengecekan jumlah baris dan rekonsiliasi yang ada tetap dipakai.
+Langkah 1 dan 2 (hanya membaca) dijalankan sekarang; 3 dan 4 menulis ke tabel bayangan dan menunggu keputusan UD588 dan UD580-UD582
+serta konfirmasi. Catatan: batas 30 detik pgweb bisa dinaikkan per kueri (`SET statement_timeout`, diuji 40 detik).
+
+Hasil langkah 1 dan 2 (2026-12-15 13:26-14:50 UTC, hanya membaca, `verification/stockbit_daily_speed/gate/GATE.md`):
+LULUS, 0 baris beda di setiap perbandingan yang dijalankan (lebih dari 2,5 juta baris; F02 dan F06 final vs tersimpan
+pada 1/5/24 tanggal untuk 861/884/894 saham dan seluruh riwayat 21 saham muda + 12 saham matang; 62 kasus per fitur vs
+kueri fungsi yang berjalan; F03 dari baris F02 baru; F05, F03, ukuran Radar; satu batch vs satu per satu; INDEX F02, F03,
+F05, F06 untuk 77 entitas pada 1 dan 24 tanggal; nilai desimal sama sampai bit terakhir). Diperiksa ulang oleh agen utama
+dari `gate1.jsonl` (394 pernyataan) dan `gate2.jsonl` (setiap entitas punya perbandingan berhasil di kedua rentang).
+Belum tercakup (bagian 4 GATE.md): INDEX Feature 01 dan 04 (jalur harga, tidak diubah usulan; padahal langkah 2 di atas
+menyebutnya, jadi masuk round bayangan langkah 4); Radar Gate/Result (butuh tabel sementara, langkah 3); ukuran Radar
+hanya 72 kasus; tabel internal baris INDEX ringkas belum ada (aturan agregasi ulang bila data mentah berubah belum
+dibangun); pemanasan dari baris INDEX tersimpan yang basi (penjaga untuk 76 entitas belum ada); proses menulis, kunci dan
+urutan tunggu runner belum diuji (langkah 3 dan 4); pemeriksaan Python skrip INDEX belum dijalankan pada jalur baru.
+
+**Go bangun UD588 dan UD580-UD582, user 2026-12-15:** "Setuju UD269 sampai 272". Tafsiran: UD588 membangun fungsi batch Feature 02
+dan 06 serta perubahan runner (4 koneksi dipakai ulang, batch sekitar 10 saham); UD580 tabel internal kecil berisi baris
+INDEX ringkas, dan perubahan riwayat anggota yang mundur (retroaktif) WAJIB memicu staging ulang penuh (jawaban "setuju" atas
+"must a retroactive change ... force a full re-stage"); UD581 pemeriksaan INDEX pada run inkremental hanya tanggal yang
+ditulis, entitas lewat 2-3 koneksi; UD582 pencarian tanggal penuh dijalankan sesudah langkah fitur. Gerbang kesamaan
+tetap syarat: cara baru masuk tabel bayangan dulu (langkah 3-4) dan menggantikan cara lama hanya sesudah 0 beda dan
+konfirmasi user. Setiap migration di dev dan upload stockbit-updater tetap menunggu konfirmasi tersendiri.
+
+**Rencana bangun (urutan):**
+- B1 (UD588): migration fungsi `feature_02_insert`/`feature_06_insert` (rumus final yang lulus gerbang, tabel sumber dan
+  tujuan sebagai parameter, `jit = off`, `enable_mergejoin = off`) dan `refresh_feature_02_batch`/`refresh_feature_06_batch`
+  (kunci per saham sama dengan fungsi lama, urut ticker); skema `shadow` berisi tabel bayangan UNLOGGED; fungsi lama tidak
+  diubah (expand-only, gerbang langkah 4 butuh keduanya). Tes penjaga: rumus fungsi batch sama dengan fungsi lama.
+- B2 (UD588): runner `refresh.py` dengan `FEATURE_BATCH_MODE` OFF (bawaan, cara lama) / SHADOW (cara lama menulis tabel
+  asli, cara baru menulis tabel bayangan, dibandingkan `EXCEPT ALL` dua arah, hasilnya di catatan round) / ON (cara baru
+  menulis tabel asli); 4 koneksi dipakai ulang, batch 10 saham, urutan tunggu antar langkah tetap.
+- B3 (UD580, UD581): skrip INDEX memakai pemanasan dari baris INDEX tersimpan dan tabel internal baris ringkas; staging
+  ulang penuh bila riwayat anggota berubah mundur atau data mentah tanggal lama berubah; pemeriksaan hanya tanggal yang
+  ditulis; entitas lewat 2-3 koneksi.
+- B4 (UD582): urutan pencarian tanggal penuh sesudah langkah fitur, dengan putaran kedua bila menemukan tanggal tambahan.
+
+**Status bangun 2026-12-15 (branch; belum diterapkan, belum di-upload):**
+- B1 `fcb333865`: migration `20261215_020_feature_02_06_batch.sql` dan `scripts/tests/test_feature_batch_formula.py`
+  (gagal bila rumus satu jalur berubah sendiri). Diuji di PostgreSQL 16 lokal dengan baris Feature 05 asli AADI, CDIA, SKLT,
+  XKGS: seluruh riwayat dan inkremental (1 dan 24 tanggal terakhir) sama dengan fungsi lama, 0 baris beda; penolakan
+  ticker ganda/kosong/tidak berpasangan. Diterapkan kedua kali ditolak oleh pemeriksaan awal (sengaja).
+- B2 `86c924169`: `FEATURE_BATCH_MODE` di `refresh.py` (bawaan OFF), `test_feature_batch.py` 12 tes; terhadap PostgreSQL
+  lokal mode SHADOW dan ON 0 baris beda.
+- B3 (UD580-UD581): sedang dibangun.
+- B4 (UD582), temuan sebelum membangun: publisher tetap dipicu di akhir round, jadi memindahkan pencarian tanggal penuh
+  ke sesudah langkah fitur tidak mempercepat data terbit (total round sama). Ditanyakan ke user sebelum dibangun.
+  **Keputusan user 2026-12-15: "UD272 pilih a, tidak usah dibangun".** B4 tidak dibangun; urutan round tetap (pencarian
+  tanggal penuh SHADOW sebelum langkah fitur). Varian (b) (pencarian penuh sebagai pengecek sesudah publisher dipicu) tidak
+  dibangun.
+- Ledger: `feature/feature-02-06-batch-functions`, `feature/feature-batch-runner` (`to_check`).
+
+**Round bayangan, user 2026-12-15: "Jalankan round bayangan".** Dikerjakan 15:00-15:20 UTC:
+1. Migration `20261215_010` dan `20261215_020` di dev: DRYRUN (job `a80116c2`, di dalam transaksi yang dibatalkan: BBRI, SKLT,
+   XKGS 24 tanggal, fungsi baru ke tabel bayangan dan fungsi batch yang menulis ulang tabel asli sama dengan baris tersimpan,
+   0 beda), lalu APPLY (job `b26de078`), dibaca balik lewat pgweb (DATABASE_CHANGELOG 2026-12-15).
+2. `FEATURE_BATCH_MODE=SHADOW` di stockbit-updater, upload dari `git archive` `8fa6c84b6` (deployment `8b123793` SUCCESS;
+   RAILWAY_CHANGELOG 2026-12-15).
+3. Menunggu user: `STOCKBIT_TOKEN` baru (yang tersimpan kedaluwarsa 2026-12-14), lalu Run Now di luar B6. Hasil dibaca dari
+   `Monitoring_Stockbit_Update.features.batch_shadow` dan waktu langkah.
+
+**Hasil round bayangan pertama (2026-12-15, execution `5440ef95`, deployment `e5c24034`, 15:27-17:03 UTC, SUCCESS, 1 jam 36 menit;
+round sebelumnya `cea87231` gagal di pemeriksaan token karena Run Now ditekan 7 detik sebelum deployment dengan token baru
+siap; tidak ada yang ditulis):** tanggal 14 dan 15 Desember, 875 saham.
+- Gerbang langkah 4: `features.batch_shadow.equal = true`. Feature 02 42.235 baris, Feature 06 1.937 baris, 0 / 0 beda (semua
+  kolom kecuali `calculated_at`, dua arah, jumlah baris sama).
+- Waktu: Feature 02 cara lama 1.321,6 detik, cara baru 70 detik; Feature 06 cara lama 211,3 detik (dengan rekonsiliasi), cara
+  baru 46,5 detik; pencocokan bayangan 202 detik (hanya di mode SHADOW). Cara baru jalan sesudah cara lama membaca halaman yang
+  sama (memori hangat), jadi di mode ON perkiraannya 1-2 menit untuk Feature 02.
+- Langkah lain: tarik broker 2 tanggal sekitar 6,5 menit (0 throttled); pencarian tanggal 398,9 detik; event (887 detik) dan
+  daftar saham selesai di samping, sebelum Feature 02 selesai (P2 bekerja); indeks IHSG 441,4 detik; entitas 2.466,5 detik;
+  Radar 137,2 detik.
+- Menunggu: round bayangan berikutnya (gerbang: satu atau beberapa round 0 beda) lalu keputusan user untuk mode ON; B3.
+
+**B3, keputusan user 2026-12-15 atas `apply_chunks(replace=True)`:** "Ok hapus otomatis", lalu "dan arsip" (pilihan A
+dengan arsip: entitas yang dihitung ulang penuh karena riwayat anggotanya berubah mundur menghapus baris tersimpan yang tidak
+lagi dihasilkan; sebelum dihapus baris itu disalin ke `migration_archive.index_feature_rows`, jumlahnya dicatat di laporan
+round). Di mode SHADOW hanya dilaporkan ("akan menghapus N baris"). B3 juga mendapat saklar `INDEX_STAGE_MODE`
+OFF/SHADOW/ON (celah review: kode B3 semula aktif sendiri begitu migration 030 diterapkan, melewati gerbang).
+
+**Status B3 (2026-12-15, `7c66ee4ed`, branch; migration 030 belum diterapkan, belum di-upload):** dibuktikan hanya membaca di dev
+(77 entitas, 1 dan 26 tanggal, 0 beda; pemanasan tersimpan sama dengan mentah, 3.068.820 baris) dan di PostgreSQL 16 lokal
+(OFF sama dengan jalur lama dan tidak menyentuh `index_stage`; SHADOW 0 beda dua round, beda yang disuntikkan dilaporkan;
+ON 0 beda; 124 baris diarsipkan, dihapus, bisa dikembalikan). Uji oleh pembuatnya saja (ledger `feature/index-stage`).
+Round bayangan pertama dengan B3 membaca mentah dua kali (lebih lama); round kedua memakai baris tersimpan.
+
+**Round bayangan kedua, user 2026-12-15: "Oke, jalankan."** Migration 030 diterapkan di dev (DRYRUN `5a13381c`, APPLY,
+dibaca balik); stockbit-updater `ad6165e0` dari `4d61ea535`, lalu `3473c629` dengan `INDEX_STAGE_MODE=SHADOW`
+(`FEATURE_BATCH_MODE=SHADOW` tetap). Run Now oleh user 2026-12-16 02:52 UTC: execution `f6e06e78` (deployment `3473c629`). Publisher (UD584): user "Publisher nanti saja". Hasil: SUCCESS dalam 14 menit 54 detik, bukan uji bayangan: data broker hanya EOD (user: "data broker hanya di update EOD dari
+stockbit"), `broker_plan dates=[]`, tidak ada tanggal berubah, Feature dan indeks dilewati ("no changed broker date and no
+newer IHSG price"); event dan daftar saham disegarkan, Radar menghitung ulang 17.171 baris tanggal event. Round bayangan
+yang sesungguhnya menunggu data broker 16 Desember (token berlaku sampai 2026-12-16 22:23 WIB).
+
+**Keadaan 2026-12-24 12:30 WIB (user: "sync to latest main. data blm terupdate cukup lama. proses efisiensi belum
+berjalan. terakhir sudah sampai mana"):** `main` `f19fa3c42` digabung ke branch. Tidak ada round sejak `f6e06e78`
+(2026-12-16); data broker sampai 2026-12-15, harga sampai 2026-12-23, jadi 6 tanggal tertinggal (16, 17, 18, 21, 22, 23
+Desember); `STOCKBIT_TOKEN` tersimpan kedaluwarsa 2026-12-16 15:23 UTC. stockbit-updater `3473c629` masih dengan
+`FEATURE_BATCH_MODE=SHADOW` dan `INDEX_STAGE_MODE=SHADOW`; `index_stage` 0 baris (jalur indeks baru belum pernah jalan di
+round). Cara baru belum menulis tabel publik apa pun. Ditanyakan: UD585. **Dijawab 2026-12-24: "B. Semua tetap
+bayangan."**: round berikutnya dengan `FEATURE_BATCH_MODE=SHADOW` dan `INDEX_STAGE_MODE=SHADOW`, tanpa perubahan di
+Railway; menunggu `STOCKBIT_TOKEN` baru dan Run Now dari user.
+
+**Hasil round bayangan ketiga (2026-12-24, execution `fadcb7a7`, deployment `111acb25`, 06:06-08:24 UTC, SUCCESS, 2 jam 18
+menit 40 detik; 16-23 Desember, 6 tanggal, 880 saham):**
+
+| Bagian | Baris dicocokkan | Beda | Cara lama | Cara baru |
+|---|---|---|---|---|
+| Feature 02 | 118.863 | 0 / 0 | 1.173,7 detik | 57,9 detik |
+| Feature 06 | 5.880 | 0 / 0 | 194,7 detik (dengan rekonsiliasi) | 81,4 detik |
+| Indeks IHSG, 6 tabel | semua | 0 / 0 | 411 detik | 388,5 detik, jalur mentah |
+| Indeks 76 entitas, 6 tabel | 98.608 | 0 / 0 | sekitar 2.417 detik | 1.737 detik, jalur mentah |
+
+Waktu cara lama indeks = waktu langkah (IHSG 799,5, entitas 4.153,9 detik) dikurangi bagian bayangan. Jalur tersimpan
+belum pernah jalan di round: `index_stage` baru terisi di round ini (77 entitas x 336 tanggal). Radar 124,3 detik.
+
+**Keputusan user 2026-12-24: "Nyalakan Feature 02 06".** Sesudah round selesai: `FEATURE_BATCH_MODE=ON`, deployment `6d61ec6c`
+SUCCESS 08:26 UTC, `INDEX_STAGE_MODE=SHADOW` tetap. Bursa tutup 24 Desember (user: "hari ini bursa tutup"), jadi round
+berikutnya menunggu hari bursa berikutnya dan token baru; ia menguji: tulisan cara baru Feature
+02/06 di tabel asli, langkah Radar per saham lewat 4 koneksi, dan jalur tersimpan indeks (hasil dan waktu). Sesudah itu
+ditanyakan: `INDEX_STAGE_MODE=ON`.
+
+**Uji jalur tersimpan indeks, user 2026-12-24: "Uji indeks sekarang": LULUS** (job `cbcb7602` di orc-test-runner, 08:51-08:59
+UTC, sesudah publisher selesai; `verification/stockbit_daily_speed/stored_route_20261224/`; dry run dengan fungsi yang
+dipakai round, tidak menulis apa pun: jumlah baris dan xmin terbaru setiap tabel sama sebelum dan sesudah):
+
+| Dari tanggal | Entitas di jalur tersimpan | Baris (F02 dan F05 / F03 dan F06) | Beda | Waktu | Cara lama |
+|---|---|---|---|---|---|
+| 2026-12-23 (1 tanggal), IHSG | 1 dari 1 | 190 / 3 | 0 / 0 | 9,4 detik | - |
+| 2026-12-23, entitas | 76 dari 76 | 7.730 / 158 | 0 / 0 | 198,6 detik | - |
+| 2026-12-16 (6 tanggal), IHSG | 1 dari 1 | 1.123 / 18 | 0 / 0 | 15,3 detik | 411 detik (round `fadcb7a7`) |
+| 2026-12-16, entitas | 76 dari 76 | 48.024 / 1.022 | 0 / 0 | 225,3 detik | sekitar 2.417 detik (round `fadcb7a7`) |
+
+Feature 01 dan 04 juga 0 beda. Waktu uji belum memuat penulisan ke tabel publik; waktu cara lama memuatnya. Dua koneksi.
+Belum teruji di round: penulisan indeks oleh jalur baru (di lokal 0 beda) dan langkah Radar lewat 4 koneksi. Ditanyakan: UD589.
+
+**Keputusan user 2026-12-24: "Nyalakan indeks".** `INDEX_STAGE_MODE=ON`, deployment `52272a02` SUCCESS 09:08 UTC, dibaca
+ulang; `FEATURE_BATCH_MODE=ON` tetap. Belum selesai sampai round hari bursa berikutnya (token baru dari user) diperiksa:
+status, rekonsiliasi, tulisan indeks cara baru (dibandingkan dengan hitungan cara lama dari data mentah), Radar, dan waktu
+tiap langkah.

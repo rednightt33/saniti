@@ -1,7 +1,7 @@
 // EXEC-UD188-PANELS, UI_TABLES_LAYOUT.md (the user 2026-12-10: equal column gaps, whole rows, no blank space): the arithmetic of
 // shared/table-fit.ts. The rendered result is measured by the Terminal look check (look_check11.mjs, the UD188 steps).
 import { describe, expect, it } from 'vitest';
-import { gapExtras, LAYOUT_STEP, median, onGrid, rowFit, shareHeights } from '../../../shared/table-fit';
+import { evenCols, evenGaps, gapExtras, LAYOUT_STEP, median, onGrid, rowFit, shareHeights } from '../../../shared/table-fit';
 
 describe('equal gaps between the columns of a typical row', () => {
   const gaps = (med: number[], max: number[], free: number) => {
@@ -74,5 +74,43 @@ describe('the typical row (UD188)', () => {
     const typical = [(w[0] - 10 - med[0]) + 8 + (w[1] - 8 - med[1]) - 8 + 8, w[2] - med[2], w[3] - med[3]];
     expect(Math.max(...typical) - Math.min(...typical)).toBeLessThan(0.01);
     for (const tw of [46.1, 53.9]) expect(Math.abs((w[2] - tw) - typical[1])).toBeCloseTo(3.9, 6);   // half a character, not 7.8
+  });
+});
+
+/* EXEC-REFINE-23DEC UD540 A (the user 2026-12-24: "3A", the picture "Jarak rata"): one rule for columns that read from the left,
+   the middle and the right in any order (Corporate Actions, the Watchlist, the Pattern Scan, the Terminal's broker tables) */
+describe('equal gaps for any mix of left, centred and right columns (UD540 A)', () => {
+  const sides = ['l', 'l', 'l', 'r', 'r', 'l', 'c', 'c', 'l'] as const;
+  const max = [124, 140, 70, 82, 107, 71, 42, 42, 159], med = [124, 96, 57, 47, 107, 58, 41, 41, 109];
+  const cols = sides.map((side, i) => ({ side, max: max[i], med: med[i] }));
+  /** the empty room between two neighbours of a typical row, from the widths and the paddings the cells are given */
+  const seen = (g: ReturnType<typeof evenGaps>) => { const at = g.w.map((_, i) => g.w.slice(0, i).reduce((a, b) => a + b, 0));
+    const box = cols.map((c, i) => { const l = at[i] + g.pl[i], r = at[i] + g.w[i] - g.pr[i]; return c.side === 'l' ? [l, l + c.med] : c.side === 'r' ? [r - c.med, r] : [(l + r - c.med) / 2, (l + r + c.med) / 2] });
+    return box.slice(1).map((b, i) => b[0] - box[i][1]) };
+  it('at the width it asks for, every gap is the same, and the widths fill the table', () => {
+    const { need } = evenGaps(cols, 0), g = evenGaps(cols, need), x = seen(g);
+    expect(Math.max(...x) - Math.min(...x)).toBeLessThan(1e-6);
+    expect(g.w.reduce((a, b) => a + b, 0)).toBeCloseTo(need, 6);
+    // wider: still the same
+    const y = seen(evenGaps(cols, need + 300)); expect(Math.max(...y) - Math.min(...y)).toBeLessThan(1e-6); expect(y[0]).toBeGreaterThan(x[0]);
+  });
+  it('narrower, the narrowest gaps take the room first; no text is ever cut and the table is never under its least width', () => {
+    const { least, need } = evenGaps(cols, 0), g = evenGaps(cols, (least + need) / 2), x = seen(g), b = seen(evenGaps(cols, 0)), low = Math.min(...x);
+    x.forEach((v, i) => expect(v > low + 1e-6 ? Math.abs(v - b[i]) < 1e-6 : true).toBe(true));   // a wider one took nothing
+    for (const W of [0, 300, least]) { const z = evenGaps(cols, W); expect(z.w.reduce((a, q) => a + q, 0)).toBeCloseTo(least, 6); z.w.forEach((w, i) => expect(w - z.pl[i] - z.pr[i]).toBeCloseTo(max[i], 6)) }
+  });
+  it('the room between two columns is what one row needs, not the widest texts of two different rows', () => {
+    // the widest figure stands beside a short date, the longest date beside a short figure
+    const q = evenCols([[70, 47], [57, 82], [57, 47]], [55, 40], ['l', 'r']);
+    expect(q.cols.map(c => c.max)).toEqual([70, 82]);
+    expect(q.room).toEqual([0]);                                           // 13 px of the date's own slack are already there
+    expect(evenCols([[70, 82]], [55, 40], ['l', 'r']).room).toEqual([8]);  // in one row: 8 px between them
+  });
+  it('a sort mark keeps its room after a head (T9): never less before the border', () => {
+    const g = evenGaps(cols, 0, { room: Array(8).fill(20), after: 17 });
+    g.pr.slice(0, -1).forEach(v => expect(v).toBeGreaterThanOrEqual(17));
+  });
+  it('a name that gives way counts as shown', () => {
+    expect(evenCols([[300, 10], [90, 10]], [40, 20], ['l', 'r'], [160]).cols[0]).toEqual({ side: 'l', med: 125, max: 160 });
   });
 });

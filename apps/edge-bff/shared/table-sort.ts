@@ -37,6 +37,13 @@ export function orderRows<T>(rows: readonly T[], keys: readonly SortKey[], cmpKe
   }
   return idx.sort((i, j) => sum[i] - sum[j] || lex(i, j)).map(i => rows[i]);
 }
+/** a page's own order of two keys or more, before a reader sorts: by the first key, then the next where it is equal ("most buy
+    days, then net buy"). The ranks added up (orderRows) are for the columns a reader clicks (UD250; ERRORS M1097: the default
+    orders added them too, so a stock with 19 buy days of 20 stood under one with 13). */
+export function orderInTurn<T>(rows: readonly T[], keys: readonly SortKey[], cmpKey: (a: T, b: T, key: SortKey) => number): T[] {
+  const tie = (a: T, b: T) => { for (const key of keys.slice(1)) { const c = cmpKey(a, b, key); if (c) return c } return 0 };
+  return orderRows(rows, keys.slice(0, 1), cmpKey, tie);
+}
 /** the shared rows' one-key comparison: text by locale, figures by value */
 export const cmpValue = <T extends Record<string, unknown>>(x: T, y: T, { k, dir }: SortKey): number => {
   const a = x[k], b = y[k];

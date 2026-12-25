@@ -1,5 +1,172 @@
 # Railway changelog
 
+## 2026-12-24 — EXEC-REFINE-23DEC UD620 (ERRORS M1110): the beta (`edge-bff`) on `6ff7ab535`
+
+- **The user's words (2026-12-25, 03:10 WIB):** "prda sekalian dikerjakan bisa?", to "Boleh saya pasang keterangan 5D/1M ke beta, betulkan keterangan empat indeks itu di beta dan live, dan ubah batas Radar menjadi saham saja di beta dan live?".
+- **What moved:** the words beside "5D", "1M" and "3M" on the Overview, the Leaderboard and the Watchlist (`3978a9560`, `shared/own-days.ts`), two tests and the records. No figure, migration, variable, worker or terminal-api.
+- **Sync (20:19 UTC):** `origin/main` `0dc5ba13`, contained in the session branch; the beta `/version` `0dc5ba13`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `0dc5ba13` → `6ff7ab535`** (fast-forward, 20:19 UTC): **`edge-bff` (the beta) `5b11288b-5ca1-4210-9865-4119ce10223d`** SUCCESS (`/version` 20:20 UTC); screener-worker and market-ai-orc SKIPPED. Rollback: redeploy `4242efcd` (`0dc5ba13`).
+- **Checks before:** the unit tests of the three pages (32, 32, 133) and their formula documents' tests. **After, on the beta** (as admin, every write blocked): "By return · own last 20 trading days" on the Top Movers at 1M, the whole sentence on hover on
+  the Watchlist's 1M, 5D and 3M and on the Leaderboard; no page error.
+- **Runner jobs of the same night (orc-test-runner):** PRDA's prices, indicators, share count and sector figures, and two migrations: `DATABASE_CHANGELOG.md` 2026-12-24.
+- **CI:** five of the six runs green; the edge-bff job of Backend tests was ended by its 60-minute limit at 96 %, no failure until then (ERRORS M1121). The same edge-bff code passed whole on the branch (`1cf04b966`: 1,869 passed, two browser tests green only on their second or third try: M1119, M1120).
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
+## 2026-12-24 — EXEC-REFINE-23DEC UD613 (the check by ten agents; ERRORS M1097 to M1109, M1115): the beta (`edge-bff`) on `0dc5ba13`
+
+- **The user's words (2026-12-24):** "jalakan 10 subagets sonnet 5.6 high to check keseluruhan.. kamu verified dan fix it then re-deploy."
+- **What moved:** 69 of the 80 findings of the check (`19deaaa68`) and a gap the CI found (`743875565`), on every page of EDGE: speed (the drawing tools' copies of the candles, hidden pages laid out again, two lists), figures (the Leaderboard's
+  orders and broker filter, the Backtest's stricter luck test, the Terminal's months, "5D", coming events and axis, Broker P&L's past holders, the Radar's days), use (the ticker search, an indicator lost between two tabs, the phone's legend,
+  a page for a wrong address). edge-bff forwards terminal-api's `/state` (the Alerts page's broker date). No migration, no variable, no worker, no terminal-api.
+- **Sync (18:40 UTC):** `origin/main` `aaef6f9e`, contained in the session branch; the beta `/version` `aaef6f9e`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `aaef6f9e` → `0dc5ba13`** (fast-forward, 18:40 UTC): **`edge-bff` (the beta) `4242efcd-d809-4fbe-b976-f3f0fa2ca9b2`** SUCCESS (`/version` 18:42 UTC); screener-worker, pattern-worker and market-ai-orc SKIPPED. Rollback: redeploy
+  `05a26f02` (`aaef6f9e`).
+- **Checks before:** the unit tests of every changed page, `look_check11`, `kept_view_check` (34), `ticker_switch_check`, `multichart_sync_check` (24), the look checks of Corporate Actions, Pattern Scan and Leaderboard, the shell's, the alerts'
+  and the rights' browser tests. **After, on the beta** (as admin, every write blocked): twelve pages without an error, BUMI and MEGA first in their own search, "Broker data to" on the Alerts page; at a 4x slower processor the 5M chart with the
+  user's drawings 50 to 85 ms a block on hover and none on a drag; Corporate Actions sorts 200 rows in 69 to 92 ms; the Pattern Scan list 17 ms a frame.
+- **CI (read when it ended):** five of six runs green; Backend tests red on two tests that lacked a sample of the newly forwarded `/state` (tests only, fixed in `a752d6d65`; no fault of the site), and one browser test red at its first try, green at
+  its second (ERRORS M1116).
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
+## 2026-12-24 — EXEC-REFINE-23DEC UD612 (D27 to D30; ERRORS M1094, M1095, M1096): the beta (`edge-bff`) on `aaef6f9e`
+
+- **The user's words (2026-12-24):** "once done feel free langsung deploy.", while the build was being finished.
+- **What moved (`482be09ed`):** a chart opens as it was left (per layout, ticker and timeframe, on the account; Alt+R forgets it); a click keeps a band candle's distance label; a click on a broker's line highlights it; the picked period's
+  days as blue pills with the year; a drag no longer rewrites two unchanged legends; a setting changed as the tab closes is kept. No migration, no variable, no worker, no terminal-api.
+- **Sync (16:31 UTC):** `origin/main` `52da14b7`, contained in the session branch; the beta `/version` `52da14b7`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `52da14b7` → `aaef6f9e`** (fast-forward, 16:33 UTC): **`edge-bff` (the beta) `05a26f02-5950-4c3a-9aff-00d6614705f0`** SUCCESS (`/version` 16:34 UTC). Rollback: redeploy `de792247` (`52da14b7`).
+- **Checks before:** `look_check11`, `kept_view_check` (33), `ticker_switch_check`, `tf_switch_parity`, `multichart_check`, `multichart_sync_check` (24), the browser tests of the sign-in, the account tabs, the alert charts and the lab
+  pages; the Terminal's unit tests. **After, on the beta** (as admin, every write blocked, the user's layout): the zoom and the price axis back after a reload, a click on a line highlights its broker, no page error.
+- **CI (read 18:16 UTC):** five of the six runs of `aaef6f9e` green; Backend tests red: two edge-bff tests that did not know the kept zoom's new setting, one of them a true gap (ERRORS M1115), fixed with UD613. Two
+  browser tests were red at their first try and green at the second.
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
+## 2026-12-24 — EXEC-REFINE-23DEC UD608 (ERRORS M1093): the beta (`edge-bff`) on `52da14b7`
+
+- **The user's words (2026-12-24):** "Pasang ke beta", to "Boleh saya pasang perbaikan tombol "Show tabs" ke beta?".
+- **What moved:** the Terminal, built again in place, leaves alone what EDGE's shell listens for in its frame (`terminal/src/app/life.ts`), and the records of the deploy before. No migration, no
+  variable, no worker, no terminal-api.
+- **Sync (15:19 UTC):** `origin/main` `41eca0a9`, contained in the session branch; the beta `/version` `41eca0a9`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `41eca0a9` → `52da14b7`** (fast-forward, 15:20 UTC): **`edge-bff` (the beta) `de792247-74ab-4f8d-b5ea-aee33a067fcb`** SUCCESS (`/version` 15:20 UTC); screener-worker and pattern-worker
+  SKIPPED. Rollback: redeploy `ceb7d46e` (`41eca0a9`).
+- **Checks (after, on the beta as admin, every write blocked, the user's layout):** the "Show tabs" button there after a ticker and after a timeframe, and working; a tab's menu closed by a press in the chart; Alt + W
+  closed the tab; a new ticker on 1D 0.9-1.2 s (first of all 1.2), one opened before 0.4 s to the drawing, no page load, no page error.
+- **CI:** the Backend tests of `41eca0a9` were cancelled by this push (a newer commit replaces the run); all six runs of `52da14b7` on `main` are green (read 16:15 UTC), which covers both.
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
+## 2026-12-24 — EXEC-REFINE-23DEC UD603, UD604, UD605, UD607 (ERRORS M1084 to M1091): the beta (`edge-bff`) on `41eca0a9`
+
+- **The user's words (2026-12-24):** "Bangun keempatnya", to "Boleh saya bangun perbaikan Terminal, Screener, Leaderboard, dan Corporate Actions, lalu
+  deploy ke beta?", with the empty page of M1084 already waiting on the branch (UD603).
+- **What moved:** a ticker built in place, the chart in view kept until the new one stands; the Screener's preview read ahead; the Leaderboard's tabs
+  read at the pointer; Corporate Actions laid out once; EDGE's bare address opens the last tab; the Terminal's memory given back at every
+  switch. No migration, no variable, no worker, no terminal-api.
+- **Sync (14:55 UTC):** `origin/main` `2d0e8307`, contained in the session branch; the beta `/version` `2d0e8307`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `2d0e8307` → `41eca0a9`** (fast-forward, 14:58 UTC): **`edge-bff` (the beta) `ceb7d46e-9c02-4219-9b30-9a442369c4a9`** SUCCESS (`/version` 14:59 UTC). Rollback: redeploy
+  `17b26f46` (`2d0e8307`).
+- **Checks (after, on the beta as admin, every write blocked):** the Terminal's new candles on 1D 0.9-1.3 s and 0.6 s for a ticker opened before, on 15M 1.3-1.6 and 0.7-0.8 s; the
+  Screener's chart 0.013-0.016 s after a rest on the row, 0.01-0.2 s at once; a Leaderboard tab 0.14-0.16 s (one 0.29); Corporate Actions 0.07-0.24 s; memory over twelve timeframes 72 to 69 MB;
+  the bare address filled in three of three openings. `look_check11.mjs` passed whole (it ended after the push).
+- **Found after it:** ERRORS M1093 (the shell's button in the Terminal's rail gone after a switch), fixed on the branch, its deploy asked.
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
+## 2026-12-24 — EXEC-REFINE-23DEC UD600, UD601 (ERRORS M1080, M1081): terminal-api, then the beta (`edge-bff`) on `2d0e8307`
+
+- **The user's words (2026-12-24):** "Bangun semuanya" (the build), "Deploy ke beta", to the question naming terminal-api's upload, what it
+  carries of `main`, and the beta's page (UD602).
+- **What moved:** the Terminal is shown once, complete; one grant an opening with one more try after a 503; the opening's requests and
+  the tab's frame start before the session answered; repeated reads dropped. No migration, no variable, no worker.
+- **Sync (12:15 and 12:18 UTC):** `origin/main` `1d7e2e18`, contained in the session branch; the beta `/version` `9f1244f9`, the live site
+  `6c739f7f`; nothing WAITING or BUILDING. The beta's `9f1244f9` (edge-bff `606ed510`, 07:06 UTC, UD548: an alert opened from an
+  indicator) was another session's deploy, not recorded until now. Tests: terminal-api 221, Terminal vitest 2,202, the browser guards
+  25, 9 and 115, the look checks, the record tests.
+- **Order:**
+  1. **terminal-api `42922400`** SUCCESS 12:17 UTC: CLI upload (`railway up --path-as-root`, `RAILWAY_TOKEN` unset) of
+     `git archive 2d0e8307f apps/terminal-api`. Beside UD601 it carries what terminal-api-live runs since 2026-12-16: the intraday
+     window of a plan with a history cap and the two sites' own logins (EXEC-SYNC-15DES). Rollback: `ddc1472b`.
+  2. **`main` `1d7e2e18` → `2d0e8307`** (fast-forward, 12:18 UTC): **`edge-bff` (the beta) `17b26f46`** SUCCESS. Rollback: redeploy
+     `606ed510` (`9f1244f9`); the older page works with the new terminal-api, and the new page with the older one.
+- **Checks (after):** the beta `/version` `2d0e8307`, `/ready` 200; `/bundle` as the older page asks it 200 in 157 ms, with four reference
+  lists 170 ms, an unknown name answered "unavailable"; the page signed in as admin (every write blocked), 25 recorded reloads (ERRORS
+  M1080); no error and no `grant_slow` line in the logs; the screener-worker read its files at 12:19 UTC as before.
+- **Not changed:** edge-bff-live, terminal-api-live (`6c739f7f`), the shared workers.
+
+## 2026-12-24 — EXEC-ASSET-DOOR F0-F3: Postgres-Assets, asset-price-loader, asset-price-cron; telegram-monitor and telegram-trigger on `8bc0de2a`
+
+- **The user's words:** "Go F0 sampai F2"; the cron: "Go, cek manual"; the two Telegram services, to the question naming both and the push
+  of `main` after the backfill: "Boleh, deploy keduanya".
+- **New, private, without a domain:** `Postgres-Assets` (`a23c7d85`, 2 GB memory, 50 GB volume); `asset-price-loader` (`a8baf355`, one-shot);
+  `asset-price-cron` (`72e7a163`, `10,50 0 * * *` UTC). The two apps are CLI uploads (`apps/asset-price-loader/deploy.sh`), restart `NEVER`.
+- **Loader runs:** `74d16660` (pilot), `a34a497a` (all coins), `ed50e5f4` (7 more coins): `verification/asset_door/README.md`. Its
+  `TV_AUTH_TOKEN` was deleted after the last run (read back: the name is gone).
+- **Sync (07:12 UTC):** `origin/main` `9f1244f9` merged; the beta `/version` `9f1244f9`, the live site `6c739f7f`. Tests on the merged result:
+  telegram-monitor 75, telegram-trigger 20, loader and cron 28, records 14.
+- **Push:** `main` `9f1244f9` → `8bc0de2a` (07:14 UTC, fast-forward): **telegram-monitor `b01dc694`**, **telegram-trigger `fd45ef34`**, both
+  started and healthy, then asleep. No other service watches the changed paths; the beta and the live site stay.
+- **Variables:** `ASSET_DATABASE_URL` on telegram-trigger (a reference to `ASSET_DECIDER_PASSWORD` of asset-price-cron; redeploy `958401a2`);
+  on asset-price-cron references to Postgres-Assets and to telegram-monitor's secret, a generated password for the buttons' login.
+- **Cron, two manual runs:** `c4c3f35c` (07:36 UTC, cutoff 07:00 UTC, migration 002): 530 coins, 15,909 new candles, 0 failed, 0 holes, 486
+  seconds; its report wrongly called seven exchanges down (ERRORS M1042, fixed in `e88c30a5`). `d52427ad` (07:48 UTC, with the schedule; Run
+  Now 07:49 UTC, cutoff 00:00 UTC): 0 failed, 0 holes, no exchange down, 481 seconds, the message accepted by telegram-monitor. The first
+  scheduled run is 2026-12-25 00:10 UTC; accepted after three good days in a row.
+- **asset-price-loader `1e21dc4d`** (08:06 UTC, `LOADER_STEPS=migrate,seed,quality,report`): takes out the 12 coins the user dropped (UD558);
+  **`ec3d645e`** six more (UD559).
+- **Not verified:** `railway config plan` (the installed CLI is refused by the package); `.railway/railway.ts` was edited by hand.
+  Postgres-Assets keeps the backup schedule of its template (daily, weekly, monthly).
+- **Rollback:** redeploy telegram-monitor `579b589b` and telegram-trigger `65d5bb11`; the cron: leave its schedule empty.
+
+## 2026-12-24 — EXEC-REFINE-23DEC UD546 A (ERRORS M1032): the beta (`edge-bff`) on `bee62d13`
+
+- **The user's words (2026-12-24):** "Perbaiki dan deploy", to the question whether to fix the drawings on the Line chart and deploy
+  to the beta.
+- **What moved:** on the Terminal's Line chart a drawing stands, and is stored, at the price the axis reads; the shared crosshair of a
+  grid and a drawing in an indicator pane whose first line is off too. The records of M1032 and M1033. No migration, no variable, no worker.
+- **Sync (06:43 UTC):** `origin/main` `3a0617d3`, contained in the session branch; the beta `/version` `3a0617d3`, the live site `6c739f7f`;
+  nothing WAITING or BUILDING. The Stockbit round started 06:06 UTC was still refreshing Feature 02; no statement timeout since 06:29.
+  Tests: Terminal vitest 2,157 and tsc, `multichart_check`, `look_check11` (whole; two steps failed on a cut copy of the test data, as
+  on the build before, and pass on the full export), `look_check12`, `look_check13`, `smooth_nav`, `countdown_box_check`, the record tests.
+- **Push:** `main` `3a0617d3` → `bee62d13` (fast-forward, 06:44 UTC): **`edge-bff` (the beta) `4a1b39bf`** SUCCESS; every other service SKIPPED.
+- **Checks (after):** the beta `/version` `bee62d13`, `/ready` 200; BBRI 1D and ANTM 15M on the beta (every write blocked): a drawing's price
+  equals the axis on candles and on Line.
+- **Rollback:** redeploy edge-bff `38653ec4` (`3a0617d3`).
+
+## 2026-12-24 — EXEC-REFINE-23DEC, the follow-up (UD538 A, UD540 A, UD541 A, Alt+B; ERRORS M1028-M1031): the beta (`edge-bff`) on `3a0617d3`
+
+- **The user's words (2026-12-24):** "1A 2A 3A 4A 5B", then "Go, bangun dan deploy", to the question naming the three items, the deploy to
+  the beta and the Alt+B follow-up.
+- **What moved:** the open saved layout comes back after a sign-in; equal gaps between the columns of Corporate Actions, Watchlist,
+  Pattern Scan and the Terminal's Broker summary; the alert dialog names the start date it keeps for a Flow line; Alt+B sets the Broker
+  Inventory lines' period too. No migration, no variable, no worker.
+- **Sync (06:08 UTC):** `origin/main` `3d09a4ef` merged into the session branch (`9f99459c8` before it; ids renumbered to M1028-M1031);
+  the beta `/version` `69a5c110`, the live site `6c739f7f`; nothing WAITING or BUILDING. Tests on the merged result: Terminal vitest 2,155
+  and tsc, the three pages' vitest, alert-worker 80, the browser tests of sign-in, tabs, alerts on the chart, Watchlist, Pattern Scan and
+  releases, `look_check11` (whole, no failure), the Watchlist's look check (46), the record tests.
+- **Push:** `main` `3d09a4ef` → `3a0617d3` (fast-forward, 06:08 UTC): **`edge-bff` (the beta) `38653ec4`** SUCCESS; every other service SKIPPED.
+- **Checks (after):** the beta `/version` `3a0617d3`; on the beta itself (every write blocked in the test browser): Corporate Actions 46 px
+  between columns, Watchlist 41, Broker summary 49 to 55, Pattern Scan 34 to 41 but its Pattern column (84); an alert on FL18: title, note and the
+  date sent all 05 Dec 2025. The sign-in was checked with a test account here, not with the user's.
+- **Rollback:** redeploy edge-bff `d0cc46de` (`69a5c110`).
+
+## 2026-12-24 — stockbit-updater `52272a02`: INDEX_STAGE_MODE=ON (the INDEX steps write with the new path)
+
+- **Why:** the user 2026-12-24: "Nyalakan indeks", after shadow round `fadcb7a7` (raw route) and job `cbcb7602` (stored
+  route), all 77 entities, 0 differing rows (EXEC.md EXEC-STOCKBIT-DAILY-SPEED).
+- **What:** variable `INDEX_STAGE_MODE` SHADOW -> ON with no round running; Railway redeployed the same code (commit
+  `4d61ea535`): `52272a02` SUCCESS 09:08 UTC; read back `FEATURE_BATCH_MODE=ON`, `INDEX_STAGE_MODE=ON`. No round ran.
+- **Job the same day:** orc-test-runner `cbcb7602` (08:51-08:59 UTC, the stored-route dry run, nothing written,
+  `DATABASE_URL` removed after it).
+- **Way back:** `INDEX_STAGE_MODE=OFF` or `SHADOW`, `FEATURE_BATCH_MODE=OFF`.
+
+## 2026-12-24 — stockbit-updater `6d61ec6c`: FEATURE_BATCH_MODE=ON (Feature 02/06 written by the batch functions), INDEX_STAGE_MODE stays SHADOW
+
+- **Why:** the user 2026-12-24: "Nyalakan Feature 02 06", after two shadow rounds with 0 differing rows (`5440ef95`,
+  `fadcb7a7`; EXEC.md EXEC-STOCKBIT-DAILY-SPEED).
+- **What:** variable `FEATURE_BATCH_MODE` SHADOW -> ON, set after round `fadcb7a7` had ended; Railway redeployed the same
+  code (commit `4d61ea535`): `6d61ec6c` SUCCESS 08:26 UTC, the variables read back. A cron service: no round ran. With ON the
+  Radar's per-ticker step also runs on the pool of 4 connections (not exercised by the shadow rounds).
+- **Earlier the same day:** `111acb25` (06:05 UTC), the redeploy of the user's new `STOCKBIT_TOKEN` (name only).
+- **Way back:** `FEATURE_BATCH_MODE=SHADOW` or `OFF`; the one-ticker functions are unchanged.
+
 ## 2026-12-24 — EXEC-ALERT-TELEGRAM (alerts to Telegram, alerts out of a band): the beta (`edge-bff`) on `69a5c110`; alert-worker; migration 20261223_010
 
 - **The user's words:** "Go, bangun keduanya" (2026-12-23); the bot made by the user ("EDGEAlertsPublicBot / EDGE Alerts"); the
@@ -42,6 +209,7 @@
   two-line heads); D12, D19, D22, D25, D26 and D18 pictured beside their mockups. The live site stays `6c739f7f`.
 - **Not moved:** backtest-worker and alert-worker (CLI uploads; the project token is refused): their figures are the same, they show
   the "Alpha" names until their next upload.
+- **CI:** the six runs of `f19fa3c4` on `main` all green (read to their end, 22:49 UTC).
 - **Rollback:** redeploy edge-bff `ffa460e3`, pattern-worker `ed071366` and screener-worker `6e786e36` (`2d674bc5`).
 
 ## 2026-12-20 — EXEC-CHART-PATTERNS CP95 (Strict | Loose over the Pattern Scan matrix, I68 without Textbook only): the beta (`edge-bff`), pattern-worker and screener-worker on `2d674bc5`
@@ -1268,6 +1436,54 @@
 - **Not changed:** edge-bff-live, terminal-api, terminal-publisher; no variable, no migration; the screener-worker watch
   paths (UD272 open).
 
+## 2026-12-15 — stockbit-updater `ad6165e0` (commit `4d61ea535`), then `3473c629` with INDEX_STAGE_MODE=SHADOW (B3)
+
+- **Why:** the user 2026-12-15: "Oke, jalankan." (the second shadow round: Feature 02/06 and now the INDEX steps).
+- **What:** `apps/stockbit-updater/deploy.sh` from a clean `git archive` of `4d61ea535` (deployment `ad6165e0` SUCCESS
+  19:24 UTC). The variable `INDEX_STAGE_MODE=SHADOW` could not be set before it (Railway API "error sending request"), so
+  it was set afterwards with a redeploy of the same code: `3473c629` SUCCESS 19:26 UTC; read back `INDEX_STAGE_MODE=SHADOW`,
+  `FEATURE_BATCH_MODE=SHADOW`. A cron service: no round ran.
+- **Way back:** `INDEX_STAGE_MODE` unset (OFF: the INDEX path before B3, with the M1061 fix).
+
+## 2026-12-15 — stockbit-updater `8b123793` (commit `8fa6c84b6`): events and stock lists beside the round (P2), FEATURE_BATCH_MODE=SHADOW (B2)
+
+- **Why:** the user 2026-12-15: "Jalankan round bayangan" (the equality gate's steps 3-4 for UD588: the old path writes the
+  public tables, the new path the shadow tables, compared in `features.batch_shadow`).
+- **What:** variable `FEATURE_BATCH_MODE=SHADOW` (set with `--skip-deploys`, read back), then `apps/stockbit-updater/deploy.sh`
+  run from a clean `git archive` of `8fa6c84b6` (so the B3 work in progress was not uploaded). Deployment `8b123793`
+  SUCCESS 15:17 UTC; a cron service, so the upload ran no round. Replaces `72bb9a05` (2026-12-13).
+- **Before the next round:** `STOCKBIT_TOKEN` is the expired one (2026-12-14); the user replaces it, then Run Now.
+- **Way back:** `FEATURE_BATCH_MODE` unset (or `OFF`) gives the old path without a new upload; the side steps return only with
+  an upload of an older commit.
+
+## 2026-12-15 — `main` `00516bf2` → `fa79c3783` with no deployment: broker-pnl-worker and its cache volume in the resources list of `.railway/railway.ts` (ERRORS M752), Postgres `cpu: 4` as live
+
+- **Why:** `railway config plan` read broker-pnl-worker and `broker-pnl-worker-cache` as "to destroy" (declared, not in
+  `resources`), so a `railway config apply` from `main` would have deleted them. The user: "Jalankan yang saya remark
+  untuk memperbaiki kondisi broker PNL yg bisa terphapus karena railway config apply", then the permission for this one
+  push (2026-12-15).
+- **What moved:** only `.railway/railway.ts` and `scripts/tests/test_railway_ts_patterns.py`. Read back 08:38 UTC: every
+  GitHub-connected service made a SKIPPED deployment for the commit (edge-bff, screener-worker, market-ai-orc, the price
+  crons and the others); the live site's `live` branch unchanged. `railway config plan` from `main`: 0 to destroy; its 4
+  remaining changes are the IDX Redis pilot's. Nothing applied.
+
+## 2026-12-15 — Postgres CPU limit raised from 1 to 4 vCPU by the user in the dashboard (STOCKBIT-DAILY-SPEED step 5 test), then kept
+
+- **Who and why:** the user, in the Railway dashboard, after ERRORS M1065 (the limit script refuses from an agent session;
+  UD586 option A): "Sudah saya ubah, coba cek." (2026-12-15). The test asked for 2 vCPU ("Oke, jalankan uji 2 vCPU
+  sementara sekarang"); the live limit read back is 4.
+- **Read back:** `serviceInstanceLimits` of Postgres `bb21a9f4`: `cpu: 4`, `memoryBytes: 2000000000` (unchanged);
+  deployment `96d9e595` SUCCESS (created 06:54:57 UTC); `pg_postmaster_start_time` 06:55:07 UTC; no Stockbit round was
+  running.
+- **Measured (read-only, pgweb, 06:57-07:10 UTC):** Feature 02 for the same 16 tickers as on 2026-12-14, seconds a ticker
+  at 1 / 2 / 4 calls at once: function as it runs (JIT on) 2.21 / 1.10 / 0.63; JIT off 1.78 / 0.95 / 0.50; the dropped
+  step-1 prototype with JIT off 0.70 / 0.39 / 0.22. CPU peak 2.21 vCPU; memory peak 0.47 GB of 2 GB. On 1 vCPU the same
+  test gave 1.74 / 1.57 / 1.65 (JIT off).
+- **Kept (the user, 2026-12-15: "Biarkan 4 vCPU"):** `.railway/railway.ts` set to `cpu: 4` (`f37f87a8c`); `railway
+  config plan` then shows no Postgres change. The same plan showed broker-pnl-worker and its cache volume as "to
+  destroy" (ERRORS M752): both added to the file's resources list, plan now 0 to destroy. Its 4 remaining changes are
+  the IDX Redis pilot's, left to that execution. Nothing applied.
+
 ## 2026-12-15 — `main` `b65aada9` → `d90446ac` with no deployment: the SCREENER_ONBOARDING.md pointers (ERRORS M729) and records
 
 - **The user's go (2026-12-15):** the permission for `git push origin HEAD:main` (one run), after the report that the
@@ -1581,6 +1797,28 @@
 - **What the live site sees:** nothing (edge-bff-live not deployed; the gateway answers 404 there before a session is read).
 - **Not changed:** no migration beyond the night's two (previous entries), terminal-publisher not uploaded (its break
   report waits for the next upload).
+## 2026-12-13 — stockbit-updater broker-first (`9d36769c`) and the broker round of 2026-11-10 … 12-11; terminal-publisher from `main` `4b3f1fa7` (`5e0f77c0`); a verify run of the published files; the live site's own code unchanged
+
+- **The user's words (2026-12-13):** "Oke, proceed. Lakukan monitor." (EXEC-STOCKBIT-ACTIVITY); "Sudah oke, jalankan sesuai
+  business as usual ... cek publisher apakah membawa perubahan di front end yang terbaru"; "ok" to upload the publisher
+  from `main`; "ok" to the publisher's verify run; "Oke, kalau semua sudah cocok, matikan saja, kemudian cek apa yang
+  masih membuat Postgres memorinya stuck di 1,5 GB."
+- **stockbit-updater:** `STOCKBIT_TOKEN` replaced (the user's token; name only here) 11:00 UTC (`812182dc`, no round);
+  round `5950b830` FAILED (Stockbit's limit, ERRORS M1066); upload `9d36769c` from `9bf7228e` (broker-first fetch, M753 and
+  M1066) 13:21 UTC; round `e604ce5d` FAILED after 4 dates when Railway redeployed Postgres by itself (`bda4c8fc`,
+  `vuln-remediation`, ERRORS M1060); round `ba6fb701` (Run Now 13:49 UTC) SUCCESS 16:42 UTC, 24 dates
+  (DATABASE_CHANGELOG 2026-12-13).
+- **terminal-publisher:** the run the round triggered (`72a6fa0c`, 16:43-17:10 UTC): 1,599 files, 119 MB, 1,647 s,
+  `broker_behind_sessions` 0, no failed file. Then upload `5e0f77c0` from `main` `4b3f1fa7` (adds `424146d3`, the
+  sector-stocks weight history of the Sector windows page; rollback `72a6fa0c`) 17:21 UTC and one Run Now (17:24-17:44 UTC):
+  33 sector files rebuilt, nothing failed. The broker basis check: 9 actions measured, 1 unresolved (2 before the round).
+- **Verify:** `TERMINAL_PUBLISH_MODE=verify` (`1dc7d023`) and Run Now 17:48 UTC: every published file against SQL; it read
+  the files one by one from the bucket (about 4 MB a minute) and logged no mismatch, no bad object and no missing manifest
+  in 1 h 58 min, then was stopped on the user's word by `TERMINAL_PUBLISH_MODE=daily` (`858e12f3` SUCCESS 19:46 UTC) before
+  it finished (it logs each mismatch when found; its full count was not reached).
+- **Postgres memory:** postgres-memory-cron dropped the cache at 18:20, 18:50 and 19:20 UTC, and the memory stood at
+  0.99-1.50 GB right after each: the verify run read the tables again at once. With nothing running (19:47 UTC: no
+  statement, autovacuum or advisory lock), a Run Now of postgres-memory-cron dropped it 2.00 -> 0.25 GB in 2.2 s, no restart.
 
 ## 2026-12-14 — EXEC-IDX-REDIS-PILOT tahap 1 on dev: Redis and idx-redis-worker created; edge-bff's read-only Redis address set (no deploy of edge-bff yet)
 

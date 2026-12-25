@@ -781,6 +781,27 @@ def test_l1_a_condition_names_its_indicators_kept_by_edge_bff_and_never_sent_to_
     assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef'}] * 2}) == (422, 'conditions[0].src[1].at')  # each place once
     assert field({**RSI_CROSS, 'src': []}) == (422, 'conditions[0].src')
     assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'colour': 'red'}]}) == (422, 'conditions[0].src[0]')
+    # UD548: only the line of a distance in Std dev follows the indicator's Deviation bands (`bands`)
+    assert field({**RSI_CROSS, 'src': [{'at': 'test.signal.lhs', 'iid': '0123456789abcdef', 'bands': True}]}) == (422, 'conditions[0].src[0].bands')
+
+
+def test_ud548_a_condition_on_an_indicators_deviation_bands_says_so_in_src(app, store):
+    """UD548 (the user 2026-12-24: "tidak bisa kita buat default / atau ambil dari parameter yang VWAP rolling indicator yang user
+    currently applied?"; "Go, bangun sesuai gambar"): an alert on a Flow line's Deviation bands follows the bands' own settings,
+    so `src` says it is on them (`bands` true), on the line of a distance in Std dev and nowhere else."""
+    line = {'kind': 'flow', 'metric': 'FL17', 'output': 'value', 'params': {}}
+    def cond(unit, bands, at='test.signal.lhs.of'):
+        args = {'unit': unit, 'base': 'close', **({'length': 20} if unit == 'sd' else {})}
+        return {'kind': 'test', 'test': {'kind': 'event', 'within': 1, 'signal': {'lhs': {'kind': 'transform', 'fn': 'gap', 'of': line, 'args': args}, 'op': 'crosses', 'rhs': {'value': 2}}},
+                'src': [{'at': at, 'iid': '0123456789abcdef', 'bands': bands}]}
+    r = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[cond('sd', True)]))
+    assert r.status_code == 201, r.text
+    a = r.json()
+    assert a['conditions'][0]['src'] == cond('sd', True)['src'] and 'src' not in app.calls[-1]['conditions'][0]
+    for bad in (cond('sd', False), cond('sd', 'yes'), cond('pct', True)):
+        r = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[bad]))
+        assert (r.status_code, r.json()['error'].get('field')) == (422, 'conditions[0].src[0].bands'), bad
+        assert 'Std dev' in r.json()['error']['message']
 
 
 def test_the_ways_an_alert_reaches_the_person_are_the_pages_own_list():

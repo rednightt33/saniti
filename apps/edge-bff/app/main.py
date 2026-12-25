@@ -14,7 +14,7 @@ import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -91,7 +91,8 @@ TERMINAL_ASSET = re.compile(r'[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:js|css|wof
 # relayed byte for byte like a cut (TERMINAL_BYTES)
 TERMINAL_BYTES = re.compile(rf'cut/[A-Z0-9]{{1,12}}/(?:{"|".join(terminal_access.CUT_DATASETS)})'
                             r'|reference/[a-z0-9][a-z0-9_-]{0,31}/cut')
-TERMINAL_ROUTES = {'GET': re.compile(r'manifest/[A-Z0-9]{1,12}|reference/[a-z0-9][a-z0-9_-]{0,31}'
+# state: the publication's dates, no file (the Alerts page's "Broker data to" pill, UD343; it was refused here: ERRORS M1106)
+TERMINAL_ROUTES = {'GET': re.compile(r'state|manifest/[A-Z0-9]{1,12}|reference/[a-z0-9][a-z0-9_-]{0,31}'
                                       rf'|history/(?:{"|".join(terminal_access.HISTORY_DATASETS)})'
                                       r'|logo/[A-Z0-9]{1,12}'   # logo: EXEC-TERMINAL-LOGO
                                       rf'|{TERMINAL_BYTES.pattern}'),
@@ -179,6 +180,11 @@ WATCHLIST_CSP = TERMINAL_CSP
 # 2026-12-10: "untuk search bar, kamu bisa refer di bagian terminal"): a new tab's search lists the Terminal's tickers
 # and logos from its reference files (shared/reference-file.ts), whose presigned URLs are on the bucket, so the shell
 # connects to the bucket host the pages it frames already use (TERMINAL_CSP; no new host). Everything else is unchanged.
+# no script and no file of its own: it is the answer to an address that names nothing
+NO_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Page not found · EDGE</title><style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:14px/1.5 system-ui,sans-serif}
+main{max-width:360px;padding:24px;text-align:center}h1{font-size:18px;margin:0 0 8px}p{margin:0 0 16px;opacity:.75}a{color:inherit;font-weight:600}</style></head>
+<body><main><h1>Page not found</h1><p>This address names no page of EDGE. It may be misspelled or no longer in use.</p><a href="/">Open EDGE</a></main></body></html>"""
 SHELL_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; "
              "img-src 'self' data: blob:; connect-src 'self' https://*.t3.storageapi.dev; object-src 'none'; "
              "base-uri 'self'; form-action 'self'; frame-ancestors 'self'")
@@ -556,7 +562,11 @@ def create_app(settings=None, store=None, orc=None):
         return validation_refusal(exc)
 
     @app.exception_handler(StarletteHTTPException)
-    async def http_error(_, exc):
+    async def http_error(request, exc):
+        # an address typed by hand that names no page: a page with a way back, not the API's JSON (ERRORS M1106)
+        if (exc.status_code == 404 and request.method == 'GET' and not request.url.path.startswith('/api/')
+                and 'text/html' in request.headers.get('accept', '')):
+            return HTMLResponse(NO_PAGE, status_code=404)
         return http_refusal(exc)
 
     @app.exception_handler(Refusal)
@@ -1059,11 +1069,6 @@ def create_app(settings=None, store=None, orc=None):
     @app.get('/api/terminal/v1/{path:path}')
     async def terminal_read(path: str, request: Request, p: Principal = Depends(terminal_read_gate)):
         return await forward_terminal('GET', path, request, p)
-
-    # UD199 (the user 2026-12-11: "Go with option B"): the reference lists the Terminal page reads at every load
-    # (terminal/src/data/live.ts liveData `reference(...)`, tests/test_first_reads.py) start with its frame's document
-    for name in ('tickers', 'brokers', 'logos', 'fixed_income'):
-        shell_files.first_read(app, 'terminal', f'/api/terminal/v1/reference/{name}')
 
     @app.post('/api/terminal/v1/{path:path}')
     async def terminal_write(path: str, request: Request, p: Principal = Depends(terminal_write_gate)):

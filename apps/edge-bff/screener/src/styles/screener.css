@@ -832,13 +832,23 @@ img.slg{object-fit:cover;background:var(--surface-2)}
     #resPane>.tbl-foot>span{grid-row:3;grid-column:1;padding:var(--s-2) 0 var(--s-4) var(--s-8)}
     #resPane>.tbl-foot>.acts{grid-row:3;grid-column:2/-1;justify-self:end;padding-bottom:var(--s-2)}
   }
-  @container (max-width:640px){
+  /* the count, the filter and the tools need about 790 px side by side: narrower (1152 px with the preview open), the tools take a
+     line with the filter (ERRORS M1107: "Near misses" was cut in half) */
+  @container (max-width:800px){
     #cardR .main-pane{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto auto}
     #resMeta{grid-column:1/-1}
     #cardR .tsearch{grid-row:3;grid-column:1/4;width:auto;margin-left:var(--s-8)}
     #resTools{grid-row:3;grid-column:4/-1;padding-right:var(--s-8)}
     #resPane>.tbl-foot>span{grid-row:4}
     #resPane>.tbl-foot>.acts{grid-row:4}
+  }
+  /* and beside the preview at 1152 px (a pane of 468 px) the filter, the tools and the pager each take a line */
+  @container (max-width:590px){
+    #cardR .main-pane{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto auto auto}
+    #cardR .tsearch{grid-row:3;grid-column:1/-1;width:auto;margin:var(--s-2) var(--s-8) 0}
+    #resTools{grid-row:4;grid-column:1/-1;justify-self:start;padding:var(--s-2) var(--s-8) 0}
+    #resPane>.tbl-foot>span{grid-row:5;grid-column:1}
+    #resPane>.tbl-foot>.acts{grid-row:5;grid-column:2/-1;justify-self:end}
   }
 }
 

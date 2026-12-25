@@ -124,7 +124,8 @@ export function match(r: Row, F: Filters, o: { noTf?: boolean; noPat?: boolean; 
   const vv = thr(VOL, F.vol); if (vv > 0 && !((r.rvol ?? -1) >= vv)) return false;
   if (F.sec !== 'all' && r.sector !== F.sec) return false;
   if (F.near !== 'all' && !((r.stage === 'forming' || r.stage === 'awaiting') && r.to_breakout != null && Math.abs(r.to_breakout) <= +F.near / 100)) return false;
-  if (+F.tgt > 0 && act && !(r.to_target != null && r.dir * r.to_target * 100 >= +F.tgt)) return false;
+  // a closed pattern has no way left to its target: with this filter it is no answer, as with To breakout above (ERRORS M1104)
+  if (+F.tgt > 0 && !(act && r.to_target != null && r.dir * r.to_target * 100 >= +F.tgt)) return false;
   if (F.q && !searchHit(r, F.q)) return false;
   return true;
 }

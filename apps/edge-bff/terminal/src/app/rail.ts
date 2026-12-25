@@ -11,7 +11,7 @@
    - Alerts: the account's alerts (this ticker or all) with their status, Edit, Pause / Resume, Delete; the Log of the last
      30 days with Mark all read; a red dot on the rail's icon while a firing is unread (decision: a dot, not a count). */
 import { alertsApi, expiredNow } from '../data/alertsApi';
-import type { Alert, AlertEvent } from '../data/alertsApi';
+import type { Alert, AlertEvent, AlertList } from '../data/alertsApi';
 import { watchlistApi, figuresOf } from '../data/watchlistApi';
 import type { StocksFile, WList } from '../data/watchlistApi';
 import { askName, confirmBox, say } from '../ui/dialogs';
@@ -20,7 +20,8 @@ import { onDispose } from './life';
 import { cls, int, pct, price } from '../../../shared/fmt';
 import type { Ctx } from './context';
 import { hasLogos, logoHtml, onLogos, store } from './context';
-import { followTab } from './tab';
+import { pickTicker } from './pick';
+import { holdView } from './firstView';
 import { gridHooks } from './gridHooks';
 import { chartWith } from '../../../shared/alert-open';
 import { floatAt } from '../ui/floatPlace';
@@ -89,31 +90,31 @@ function railNav(): HTMLElement {
   }
   return rail;
 }
-/** EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33; the user 2026-12-19, two screenshots: the page first opened with
-    the folded "Broker activity" label, the Flow Timeline open and no Alert or Layout button, then the icon rail, the folded
-    Flow Timeline and the buttons once the chart was drawn): the rail is the same for every principal and ticker of the live
-    page, so it is drawn with the first paint (main.ts chromeFirst) and initRail takes it over when the page is built */
-export function railFirst(): void {
-  const aside = document.getElementById('brokerPanel'), ws = document.getElementById('workspace');
-  if (!aside || !ws || document.getElementById('rpRail')) return;
-  aside.classList.add('has-rail'); ws.classList.add('has-rail'); aside.dataset.view = 'broker';
-  aside.appendChild(railNav());
-  document.dispatchEvent(new Event('edge-room-pins'));      // RF43: EDGE paints its pin
+/** the panel shown last (the account's alert settings, `panel`, UD335 8A), once this page read or chose it: a page built again
+    in place opens on it at once and does not ask again */
+let last: View | null = null;
+/** UD604: what the Watchlist and the Alerts panel show, kept over a build in place (a ticker chosen from the list itself, a
+    timeframe, a new live candle): the next build draws the panel at once as it stood, its place in the list included, and
+    reads it again beside that. Without it every choice emptied the list it was made in ("Loading…"). A page that reloads
+    (another account too, shared/edge-session.ts) starts without it */
+interface Held {
+  lists: WList[]; perList: number | null; maxLists: number | null; file: StocksFile | null; hasRadar: boolean; quotes: Map<string, LiveQuote>;
+  sortK: 'ticker' | 'last' | 'chg' | 'pct'; sortDir: number; show: 'all' | 'ev' | 'radar'; wlTop: number;
+  alerts: Alert[] | null; events: AlertEvent[]; logTotal: number; unread: number; tab: 'list' | 'log'; scope: 'ticker' | 'all'; aq: string; lq: string; alTop: number;
 }
+let held: Held | null = null;
+const viewOf = (v: unknown): View | null => v === 'broker' || v === 'watchlist' || v === 'alerts' ? v : null;
 
 export function initRail(ctx: Ctx): void {
   const aside = document.getElementById('brokerPanel'), ws = document.getElementById('workspace'), inner = aside?.querySelector('.side-inner');
-  const pre = document.getElementById('rpRail');
-  if (!aside || !ws || !inner || pre?.dataset.live) return;   // this build's rail is there already
+  if (!aside || !ws || !inner || document.getElementById('rpRail')) return;   // this build's rail is there already
   const ticker = ctx.SYMBOL;
-  let view: View = 'broker';
+  let view: View = last ?? 'broker';
   aside.classList.add('has-rail'); ws.classList.add('has-rail'); aside.dataset.view = view;
 
-  // the rail: the one drawn with the first paint (railFirst), else a new one
-  const rail = pre ?? railNav();
-  rail.dataset.live = '1';
+  const rail = railNav();
   rail.querySelectorAll<HTMLButtonElement>('.rb[data-view]').forEach(b => { b.onclick = () => choose(b.dataset.view as View, true) });
-  if (!pre) { aside.appendChild(rail); document.dispatchEvent(new Event('edge-room-pins')) }   // RF43: EDGE paints its pin
+  aside.appendChild(rail); document.dispatchEvent(new Event('edge-room-pins'));   // RF43: EDGE paints its pin
 
   // the two panels, each with its own head (Broker activity keeps its own)
   const panel = (v: 'watchlist' | 'alerts', body: string) => {
@@ -135,16 +136,15 @@ export function initRail(ctx: Ctx): void {
   });
   function choose(v: View, byUser: boolean) {
     if (byUser && v === view && !collapsed()) { (document.getElementById('rpCollapse') as HTMLElement | null)?.click(); paintRail(); return }
-    view = v; aside!.dataset.view = v;
+    view = last = v; aside!.dataset.view = v;
     if (collapsed()) (document.getElementById('rpExpand') as HTMLElement | null)?.click();
     paintRail();
     if (v !== 'watchlist') stopQuotes();
-    if (v === 'watchlist') loadWatchlist();
-    if (v === 'alerts') loadAlerts();
+    if (v === 'watchlist') holdView(loadWatchlist());     // the panel the page opens on is filled when it is first seen
+    if (v === 'alerts') holdView(loadAlerts());
     if (byUser) alertsApi.putSettings({ panel: v }).catch(() => {});      // remembered (8A); a plan without alerts keeps no memory
   }
   new MutationObserver(() => { paintRail(); if (collapsed()) stopQuotes() }).observe(ws, { attributes: true, attributeFilter: ['class'] });
-  alertsApi.settings().then(s => { const p = (s.settings as { panel?: View }).panel; if (p && p !== 'broker' && ['watchlist', 'alerts'].includes(p)) { view = p; aside.dataset.view = p; if (!collapsed()) choose(p, false) } paintRail() }, () => paintRail());
 
   /* ---- the panels' parts (TERMINAL_RIGHT_PANELS_MOCKUP.html sections 2 and 3, ERRORS M918): a head of +, ⋯ and », a
      control row of small fields ("List Mining ▾", "Show All ▾", a search), menus placed by the Terminal's one rule
@@ -201,7 +201,7 @@ export function initRail(ctx: Ctx): void {
   /* ---- Watchlist ---- */
   /* A7: the list's live quotes, asked only while the Watchlist panel is open (pollQuotes: every 30 s while the page is
      seen); a change repaints the table only when a shown figure changed */
-  let quotes = new Map<string, LiveQuote>(), quoteKey = '', stopPoll: (() => void) | null = null, shownSig = '';
+  let quotes = held?.quotes ?? new Map<string, LiveQuote>(), quoteKey = '', stopPoll: (() => void) | null = null, shownSig = '';
   function stopQuotes() { stopPoll?.(); stopPoll = null; quoteKey = '' }
   function ensureQuotes(tickers: string[]) {
     const key = tickers.join(',');
@@ -216,12 +216,13 @@ export function initRail(ctx: Ctx): void {
      (context.ts logoHtml: the logo, else its monogram); the list arrives after the chart, so the table is drawn again then */
   let wlPainted = false;
   onLogos(() => { if (wlPainted && view === 'watchlist') { shownSig = ''; paintWatchlist() } });
-  let lists: WList[] = [], perList: number | null = null, maxLists: number | null = null, listId = store.get('ml.wl.list') || '', file: StocksFile | null = null, hasRadar = false;
-  let sortK: 'ticker' | 'last' | 'chg' | 'pct' = 'pct', sortDir = -1, show: 'all' | 'ev' | 'radar' = 'all', adding: string | null = null, pick = 0, lastTable = '';
+  let lists: WList[] = held?.lists ?? [], perList = held?.perList ?? null, maxLists = held?.maxLists ?? null, listId = store.get('ml.wl.list') || '', file: StocksFile | null = held?.file ?? null, hasRadar = held?.hasRadar ?? false;
+  let sortK: Held['sortK'] = held?.sortK ?? 'pct', sortDir = held?.sortDir ?? -1, show: Held['show'] = held?.show ?? 'all', adding: string | null = null, pick = 0, lastTable = '';
   const wlCtl = wl.querySelector('.wl-ctl') as HTMLElement, wlBody = wl.querySelector('.wl-body') as HTMLElement, wlFoot = wl.querySelector('.wl-foot') as HTMLElement;
   const wlSub = wl.querySelector('.rl-sub') as HTMLElement, wlActs = wl.querySelector('.rl-acts') as HTMLElement;
   async function loadWatchlist() {
     if (!lists.length) wlBody.innerHTML = '<p class="rl-empty">Loading…</p>';
+    else if (!wlPainted) { paintWatchlist(); wlBody.scrollTop = held?.wlTop ?? 0 }      // as the last build left it, then read again
     try {
       const got = await watchlistApi.lists(); lists = got.lists;
       perList = got.limits?.find(l => l.name === 'tickers')?.value ?? null;   // the plan's own numbers (app/watchlist.py limits)
@@ -318,7 +319,7 @@ export function initRail(ctx: Ctx): void {
       `<tr data-t="${esc(r.t)}" class="${r.t === ticker ? 'on' : ''}" title="${esc(r.name)}"><td class="rl-sym"><span class="rl-symw">${hasLogos() ? logoHtml(r.t, 'tk-sm') : ''}<b>${esc(r.t)}</b>${flags(r)}</span></td><td class="num">${price(r.last)}</td><td class="num ${cls(r.chg)}">${r.chg === null ? '—' : (r.chg > 0 ? '' : r.chg < 0 ? '−' : '') + price(Math.abs(r.chg))}</td><td class="num ${cls(r.pct)}">${pct(r.pct)}</td></tr>`).join('')}</tbody></table>`;
     wlBody.innerHTML = lastTable + none;
     wlBody.querySelectorAll<HTMLButtonElement>('[data-sort]').forEach(b => b.onclick = () => { const k = b.dataset.sort as typeof sortK; sortDir = sortK === k ? (-sortDir as 1 | -1) : (k === 'ticker' ? 1 : -1); sortK = k; paintWatchlist() });
-    wlBody.querySelectorAll<HTMLTableRowElement>('tr[data-t]').forEach(tr => tr.onclick = () => { const t = tr.dataset.t!; if (t !== ticker) { store.set('ml.symbol', t); followTab(t); location.reload() } });
+    wlBody.querySelectorAll<HTMLTableRowElement>('tr[data-t]').forEach(tr => tr.onclick = () => { pickTicker(tr.dataset.t!, ticker) });
     // section 1: the prices' line with its dot, then the Watchlist page
     wlFoot.innerHTML = `<span class="rl-dot${shown.length ? '' : ' off'}"></span><span class="rl-fw">${shown.length ? esc(quoteWords(shown)) : file ? `Prices to ${esc(dayWords(file.prices_through))}` : 'Prices not loaded'}</span>${link('/watchlist', 'Watchlist page')}`;
     wlPainted = true;
@@ -327,7 +328,8 @@ export function initRail(ctx: Ctx): void {
 
   /* ---- Alerts ---- */
   // logTotal: the 30 days' firings on the server (check round r2 P-04: the Log lists the newest page of them)
-  let alerts: Alert[] = [], events: AlertEvent[] = [], logTotal = 0, unread = 0, tab: 'list' | 'log' = 'list', scope: 'ticker' | 'all' = 'ticker', aq = '', lq = '';
+  let alerts: Alert[] = held?.alerts ?? [], events: AlertEvent[] = held?.events ?? [], logTotal = held?.logTotal ?? 0, unread = held?.unread ?? 0, tab: Held['tab'] = held?.tab ?? 'list', scope: Held['scope'] = held?.scope ?? 'ticker', aq = held?.aq ?? '', lq = held?.lq ?? '';
+  let alRead = !!held?.alerts, alPainted = false;             // the alerts were read once; this build's panel was drawn
   const alCtl = al.querySelector('.al-ctl') as HTMLElement, alBody = al.querySelector('.al-pane') as HTMLElement, alFoot = al.querySelector('.al-foot') as HTMLElement;
   const alSub = al.querySelector('.rl-sub') as HTMLElement, alActs = al.querySelector('.rl-acts') as HTMLElement, badge = rail.querySelector('.badge') as HTMLElement;
   // ERRORS R2-01: the Log is read again each time it is opened (a firing and a read elsewhere can leave the count as it was)
@@ -338,9 +340,10 @@ export function initRail(ctx: Ctx): void {
     tip.textContent = unread ? `Alerts · ${unread} new in Log` : 'Alerts';
     (al.querySelector('.al-unread') as HTMLElement).textContent = unread ? String(unread) : '';
   };
-  async function loadAlerts() {
+  async function loadAlerts(read?: AlertList | null) {        // `read`: the list app/alerts.ts has just read, no second request
+    if (alRead && !alPainted && view === 'alerts') { syncTabs(); paintAlerts(); alBody.scrollTop = held?.alTop ?? 0 }   // as the last build left it
     try {
-      const r = await alertsApi.list(), was = unread; alerts = r.alerts; unread = r.unread;
+      const r = read ?? await alertsApi.list(), was = unread; alerts = r.alerts; unread = r.unread; alRead = true;
       if (view === 'alerts' && tab === 'log') { const g = await alertsApi.log(30); events = g.events; logTotal = g.total ?? g.events.length }
       else if (unread !== was) events = [];       // ERRORS R-01: the Log is read again when it opens (the count changed)
     } catch (e: any) {
@@ -365,6 +368,7 @@ export function initRail(ctx: Ctx): void {
     catch (e: any) { say(e?.message || 'Not paused. Try again in a minute.', true) }
   }
   function paintAlerts() {
+    alPainted = true;
     const active = alerts.filter(a => a.status === 'active').length, mine = alerts.filter(a => a.ticker === ticker).length;
     alSub.textContent = tab === 'log' ? 'Log · last 30 days' : `${alerts.length} alert${alerts.length === 1 ? '' : 's'} · ${active} active`;
     (al.querySelector('.al-n') as HTMLElement).textContent = String(alerts.length);
@@ -407,7 +411,7 @@ export function initRail(ctx: Ctx): void {
             // EXEC-ALERT-LAYOUTS L4: the alert's line shown (another ticker's: once the Terminal opened on it)
             // (a chart of the grid that shows it already: that chart, and chart 1 keeps its ticker)
             else if (a.ticker !== ticker && grid?.held() && chartWith(grid.get(), a.ticker)) { ctx.alerts?.later(a); grid.show(chartWith(grid.get(), a.ticker)!, null) }
-            else if (a.ticker !== ticker) { ctx.alerts?.later(a); store.set('ml.symbol', a.ticker); followTab(a.ticker); location.reload() }
+            else if (a.ticker !== ticker) { ctx.alerts?.later(a); pickTicker(a.ticker, ticker) }
             else await ctx.alerts?.focus(a);
           } catch (err: any) { say(err?.message || 'Not changed. Try again in a minute.', true) }
         }; li.onkeydown = e => { if (e.key === 'Enter' && e.target === li) li.click() } });
@@ -453,12 +457,19 @@ export function initRail(ctx: Ctx): void {
   let pushed = 0;
   if (window.parent !== window) addEventListener('message', (e: MessageEvent) => {
     if (e.origin !== location.origin || e.source !== window.parent || e.data?.source !== 'edge' || e.data.type !== 'alert-fired') return;
-    clearTimeout(pushed); pushed = window.setTimeout(() => { loadAlerts() }, 400);
+    clearTimeout(pushed); pushed = window.setTimeout(() => { alertsApi.fresh(); loadAlerts() }, 400);
   });
   /* EXEC-ALERT-LAYOUTS L1: the Terminal's own changes of the alerts (one made or edited in the dialog, one following its
      indicator's new settings, those deleted with an indicator) read again here at once, not at the next minute's look */
   let changed = 0;
-  ctx.alerts?.onChange(() => { clearTimeout(changed); changed = window.setTimeout(() => { loadAlerts() }, 300) });
-  loadAlerts();
+  ctx.alerts?.onChange(() => { clearTimeout(changed); changed = window.setTimeout(() => { loadAlerts(ctx.alerts?.answer()) }, 300) });
+  if (alRead) paintBadge();
+  onDispose(() => { held = { lists, perList, maxLists, file, hasRadar, quotes, sortK, sortDir, show, wlTop:wlPainted ? wlBody.scrollTop : held?.wlTop ?? 0,
+    alerts:alRead ? alerts : null, events, logTotal, unread, tab, scope, aq, lq, alTop:alPainted ? alBody.scrollTop : held?.alTop ?? 0 } });
+  holdView(loadAlerts());
   paintRail();
+  /* 8A: the last panel, the account's; the first view waits for it (ERRORS M1080: it opened on Broker activity and turned) */
+  const open = (v: View) => { view = last = v; aside.dataset.view = v; if (v !== 'broker' && !collapsed()) choose(v, false); paintRail() };
+  if (last) open(last);
+  else holdView(alertsApi.settings().then(s => { if (!last) open(viewOf((s.settings as { panel?: unknown }).panel) ?? 'broker') }, () => {}));
 }

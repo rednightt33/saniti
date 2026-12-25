@@ -1185,6 +1185,10 @@ html.fit .rp-count{display:inline-block;padding:0 7px;border-radius:999px;backgr
      row ends with an ellipsis before the right axis instead of running off the chart (V5) */
 html.fit .chart-legend{right:72px}
 html.fit .ind-row{background:rgba(255,255,255,.86);border-radius:4px;padding:0 4px;margin-left:-4px;max-width:100%;box-sizing:border-box}
+/* the legend's first line and the chart's notes stand on the same veil: a pattern's name under them was read through their text
+   (ERRORS M1108) */
+html.fit .flow-tip:not(:empty){background:rgba(255,255,255,.86);border-radius:4px;padding:0 4px;margin-left:-4px;box-sizing:border-box}
+html.fit .tf-note:not(:empty){background:rgba(255,255,255,.86);border-radius:4px;padding:0 4px;margin-right:-4px}
 html.fit .ind-row.in-pane{max-width:calc(100% - var(--ax-l,94px) - 72px)}
 html.fit .ind-row .ind-k{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* - Flow settings dialogs: every select as wide as the multi-selects, labels on one line, the date field and its
@@ -1249,7 +1253,7 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 .tf-notes{position:absolute;top:calc(6px + var(--chart-top,0px));right:calc(var(--ax-r, 0px) + 12px);z-index:3;display:flex;flex-direction:column;
   align-items:flex-end;gap:2px;pointer-events:none}
 .tf-note{font-size:11px;color:#7b8798;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
-@media(max-width:900px){.tf-notes{top:auto;bottom:40px;right:8px}.tf-note{font-size:10px}}
+@media(max-width:900px){.tf-notes{top:auto;bottom:40px;right:8px}.chart-wrap.ev-rail>.tf-notes{bottom:58px}.tf-note{font-size:10px}}
 /* EXEC-REFINE-17DEC RF21: where the chart has notes at its top right, its legend ends before them (app/flow.ts --tfn-w); a
    phone has them at the foot (above) */
 @media(min-width:901px){.chart-wrap.has-tfn>.chart-legend{right:calc(var(--ax-r,0px) + 12px + var(--tfn-w,0px) + 12px)}}
@@ -1627,6 +1631,31 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
   html.ind-narrow .ind-row.flt-open .ind-fltnote:not(:empty){display:block;flex-basis:100%;order:-1;padding:0 2px 8px;margin-bottom:2px;border-bottom:1px solid var(--border);font-size:var(--fs-xs);color:var(--text-2);white-space:normal;line-height:1.4}
   html.ind-narrow .ind-actbtn{height:32px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-size:var(--fs-xs);color:var(--text);cursor:pointer}
 
+/* a phone (the check of 2026-12-24, KS-01, KS-08, ERRORS M1103): five buttons a row left a pane's name 0 px (MACD, RSI, Stochastic) and
+   its values ran over the axis; nine rows on the price chart covered the panes under it. A row keeps its "…", whose menu
+   holds what the other buttons do (indicators.ts openRowMenu); a pane's name and values share its line, each ending in "…";
+   the names on the price chart end with that chart and scroll in it (`--p0-h`, `lg-scroll`: indicators.ts legendRoom) */
+html .ind-row > .ind-more.ph-only,html.fit .ind-row > .ind-more.ph-only{display:none!important}
+/* a pane too narrow for its name and values (a chart of a grid): the name gives way first, down to a few letters, then the values, and
+   neither runs over the axis (ERRORS M1103) */
+html .ind-row.in-pane:not(:has(.ind-fltbtn)) > .ind-k,html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)) > .ind-k{flex:0 1000 auto;min-width:min(96px,40%)}
+html .ind-row.in-pane:not(:has(.ind-fltbtn)) > b,html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)) > b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){
+  html .ind-row > .ind-more.ph-only,html.fit .ind-row > .ind-more.ph-only{display:grid!important}
+  html .ind-row > .ind-eye:not(.ind-more),html.fit .ind-row > .ind-eye:not(.ind-more){display:none!important}
+  html .ind-row.in-pane:not(:has(.ind-fltbtn)),html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)){flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+  html .ind-row.in-pane:not(:has(.ind-fltbtn)) > .ind-k,html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)) > .ind-k{flex:0 1 auto;min-width:56px;max-width:55%}
+  html .ind-row.in-pane:not(:has(.ind-fltbtn)) > b,html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)) > b{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  html .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > .ind-k,html.fit .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > .ind-k{flex:1 1 0;min-width:calc(100% - 96px);line-height:1.35}
+  html .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > b,html.fit .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > b{flex-basis:100%;order:3}
+  .chart-legend{max-height:calc(var(--p0-h,60vh) - 12px);overflow:hidden}
+  .chart-legend.lg-scroll{overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;scrollbar-width:none}
+  .chart-legend.lg-scroll > .legend-fold{position:sticky;bottom:0}
+  /* the chart's note (its delay) stands on the line above the legend, not over the dates or the last pane's marks (ERRORS M1108) */
+  .chart-wrap > .tf-notes,.chart-wrap.ev-rail > .tf-notes{top:calc(4px + var(--chart-top,0px));bottom:auto;right:calc(var(--ax-r,0px) + 8px)}
+  .chart-wrap.has-tfn > .chart-legend{top:calc(20px + var(--chart-top,0px));max-height:calc(var(--p0-h,60vh) - 26px)}
+}
+
 /* QA H2 (phone check 2026-11-06): the legend over the price chart stays inside its column; a long name shortens */
 @media(max-width:1024px){
   .chart-legend{grid-template-columns:minmax(0,1fr)}
@@ -1968,13 +1997,17 @@ select.idlg-in,.side.right select{-webkit-appearance:none;appearance:none;backgr
 @media(min-width:1101px){.workspace.chart-max.has-right.has-rail{grid-template-columns:minmax(0,1fr) calc(var(--right-w) + var(--rail-w)) !important}}
 .pane-max .max-off,.pane-max[data-max-pane]:not([data-max-pane="0"]) .chart-legend{visibility:hidden}
 .workspace.chart-max .main-col,html.fit .workspace.chart-max .main-col{grid-template-rows:46px minmax(200px,1fr) 0}
-/* ERRORS M821: until the page knows what this person holds (main.ts paintRights, at the ticker's /bundle answer), nothing
-   that depends on it is drawn: no side column, Flow Timeline or ticker, and the controls a plan decides keep their place
-   unseen; the chart's column holds the loading ring alone (the same columns as chart-max) */
-body.rights-pending .workspace{grid-template-columns:minmax(0,1fr) !important}
-body.rights-pending .workspace > .side,body.rights-pending .workspace > .side-resize,body.rights-pending #statsPanel,body.rights-pending #brokerPanel,body.rights-pending #flowPanel,body.rights-pending .flow-grip{display:none !important}
-body.rights-pending .main-col,html.fit body.rights-pending .main-col{grid-template-rows:46px minmax(200px,1fr) 0}
-body.rights-pending #symbolPill,body.rights-pending #toggleAddPanel,body.rights-pending #timeframeGroup,body.rights-pending #styleGroup,body.rights-pending #indBtn,body.rights-pending #evBtn,body.rights-pending #rpDrawerBtn,body.rights-pending #modeGroup,body.rights-pending #seriesTabs{visibility:hidden}
+/* ERRORS M1080 (after M821 and M1007; app/firstView.ts): until the page is complete as the person left it, only the loading ring
+   and a failure's message show. Everything else is there, at its real size, unseen (never display:none: the parts are built on
+   their real sizes), and takes its final state without a transition that would still run when the page is shown. The other
+   charts of a multi-chart Terminal stand on <html> (app/grid) and show with the main one. */
+html.view-pending body > *,html.view-pending .mc-frames,html.view-pending .mc-ov{visibility:hidden}
+html.view-pending *,html.view-pending *::before,html.view-pending *::after{transition:none !important}
+html.view-pending .ml-boot,html.view-pending .st-tip[role="alert"]{visibility:visible}
+/* the first load failed (main.ts failed): its message, the ticker and the timeframes, which may still load; the other charts */
+html.view-failed #symbolPill,html.view-failed #timeframeGroup,html.view-failed .mc-frames,html.view-failed .mc-ov{visibility:visible}
+/* the ring stands where EDGE's own ring stood while the page itself was loading (static/index.html .frame-boot) */
+.ml-first{position:fixed}
 /* user 2026-11-08: a box over the whole Terminal page (placeBox keeps it in the window). EXEC-TERMINAL-REFINE R6: under the
    floating windows (z 50-59) and their dim (49), so an open window is never covered by a box (FL51's and FL52's z 60 drew them
    over the Broker inventory window and its chart) and the box is dimmed with the page behind it; above the page's own layers */
@@ -2447,15 +2480,18 @@ html.fit #invLegend .rp-autosw{padding:0}
 .al-pick > svg{flex:none;color:var(--text-2)}
 .al-pick-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .al-pick[aria-expanded="true"]{border-color:transparent;box-shadow:var(--sel-shadow)}
-.al-pop{position:fixed;z-index:120;display:flex;flex-direction:column;gap:2px;max-width:min(340px,calc(100vw - 16px));max-height:min(360px,calc(100vh - 16px));overflow:auto;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 10px 30px rgba(0,0,0,.14)}
+.al-pop{position:fixed;z-index:120;display:flex;flex-direction:column;gap:2px;max-width:min(340px,calc(100vw - 16px));max-height:min(360px,calc(100vh - 16px));overflow:hidden auto;padding:6px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 10px 30px rgba(0,0,0,.14)}
 .al-pop-head{padding:6px 8px 3px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.al-pop-head.al-pop-name{text-transform:none;letter-spacing:0;line-height:1.4;overflow-wrap:anywhere}   /* UD548: an indicator's name as it is written, whole */
 .al-pop-head:not(:first-child){margin-top:4px;border-top:1px solid var(--border);padding-top:8px}
 .al-pop-opt{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 8px;border:0;border-radius:6px;background:none;font:inherit;font-size:13px;font-weight:500;color:var(--text);text-align:left;cursor:pointer}
 .al-pop-opt > svg{flex:none;color:var(--text-2)}
 .al-pop-opt:has(.al-pop-h){align-items:flex-start;padding:8px}
 .al-pop-opt:has(.al-pop-h) > svg{margin-top:1px}
 .al-pop-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
-.al-pop-t{white-space:nowrap}
+.al-pop-t{white-space:normal;overflow-wrap:anywhere}
+.al-pop-n{font-weight:400;color:var(--text-3)}
+.al-pop-opt.on .al-pop-n{color:#cfcfcf}
 .al-pop-h{font-size:12px;font-weight:400;line-height:1.4;color:var(--text-3);white-space:normal}
 .al-pop-side{margin-left:auto;padding-left:12px;font-size:12px;font-weight:400;color:var(--text-3);white-space:nowrap}
 .al-pop-opt:hover:not([disabled]),.al-pop-opt:focus-visible{background:var(--hover);outline:none}
@@ -2600,7 +2636,7 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .al-dlg .idlg-head h2{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;white-space:nowrap;min-width:0}
 .al-dlg .al-onsym{display:inline-flex;align-items:center;gap:7px;min-width:0;height:30px;padding:0 8px 0 5px;border-radius:999px;font-size:13px;font-weight:600}
 .al-dlg .al-onsym .al-sym{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis}
-.al-dlg .idlg-body{max-height:none;min-height:0;flex:1 1 auto;overflow:auto;padding-top:2px}
+.al-dlg .idlg-body{max-height:none;min-height:0;flex:1 1 auto;overflow:auto;padding-top:2px;padding-bottom:5px;margin-bottom:-5px}   /* 5 px under the last row for the keyboard's ring, which the scrolling box cut (found 2026-12-24, ERRORS M1034) */
 .al-grid{display:grid;grid-template-columns:88px minmax(0,1fr);column-gap:12px;row-gap:8px;align-items:start}
 .al-l{padding-top:8px;font-size:13px;line-height:1.5;font-weight:400;color:var(--text-3)}
 .al-l.mid{padding-top:0;align-self:center}
@@ -2612,6 +2648,12 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .al-sel .al-v,.al-sel .al-pick-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .al-sel .al-k,.al-sel .al-pick-k{color:var(--text-3);font-weight:400;white-space:nowrap}
 .al-sel .al-pick-pre{flex:none}
+/* UD548 (ERRORS M1034; the user's mockup of 2026-12-24): a name its box cannot hold on one line stands whole on two: the
+   indicator, its settings in grey under it; the box grows. A fixed box (an edited alert's condition, a pane's name) wraps */
+.idlg button.idlg-in.al-pick.al-sel.al-two,.idlg .al-sel.al-fixedbox{height:auto;min-height:36px;padding-top:7px;padding-bottom:7px}
+.al-sel.al-two .al-pick-t,.al-sel.al-fixedbox .al-v{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.35}
+.idlg.al-dlg .al-stack > button.idlg-in.al-pick,.idlg.al-dlg .al-stacked > button.idlg-in.al-pick{flex:none}   /* one above the other each is as high as its words (a phone's rule shares a row's width, which cut the second line) */
+.al-pick-s{display:block;margin-top:1px;font-size:12px;font-weight:400;color:var(--text-3)}
 .al-sel > .al-pick-chev{width:14px;height:14px;flex:none;color:var(--text-2)}
 .idlg .al-sel.al-fixedbox{background:var(--sel);border-color:transparent;cursor:default}
 .al-sel.al-fixedbox > svg{flex:none;color:var(--text-2)}
@@ -2640,6 +2682,10 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .al-hr{grid-column:1/-1;height:1px;margin:6px 0 4px;background:var(--border)}
 .al-note{display:flex;gap:8px;padding:8px 10px;border-radius:8px;background:var(--hover);color:var(--text-2);font-size:12px;line-height:1.45}
 .al-note svg{flex:none;margin-top:1px;color:var(--text-3)}
+.al-note[hidden]{display:none}
+/* EXEC-REFINE-23DEC UD541 A: the date an alert keeps for a line that starts at the first candle in view (the agreed picture's
+   green box) */
+.al-note.al-starts{background:color-mix(in srgb,var(--up) 10%,transparent);color:var(--text)}.al-note.al-starts svg{width:16px;height:16px;color:var(--up)}.al-note.al-starts b{font-weight:600}
 /* the delivery rows: their value as text with a chevron (.setv) */
 .idlg button.idlg-in.al-pick.al-setv,.idlg .al-msgbtn.al-setv{display:inline-flex;align-items:center;gap:4px;width:auto;max-width:100%;min-width:0;height:auto;min-height:28px;
   padding:0 6px;margin-left:-6px;border:0;border-radius:6px;background:none;box-shadow:none;font:500 13px var(--sans);color:var(--text);text-align:left;justify-self:start}

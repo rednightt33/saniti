@@ -7,16 +7,17 @@
    unit from the registries (alertModel.ts). The account's alerts are read once and after each save, for the drawings'
    marks and the confirm before a drawing with an alert is removed (drawings.ts). */
 import { alertsApi } from '../data/alertsApi';
-import type { Alert, AlertTimeframe, Notify, Schedule } from '../data/alertsApi';
+import type { Alert, AlertList, AlertTimeframe, Notify, Schedule } from '../data/alertsApi';
 import { drawingScope } from '../data/drawingsApi';
 import { openAlertDialog } from './alertDialog';
 import type { AlertDrawingTarget, AlertSourceOption } from './alertDialog';
 import { justLinked } from '../../../shared/telegram-link';
 import type { TelegramState } from '../../../shared/telegram-link';
-import { alertParams, followed, followedParams, kindOf, outputLabel, preferred, srcInScope, srcOf } from './alertModel';
+import { alertParams, followed, followedParams, isPriceLevel, keptStart, kindOf, outputLabel, preferred, srcInScope, srcOf, staying } from './alertModel';
 import type { LiveIndicator } from './alertModel';
 import type { Source } from './alertModel';
 import type { Ctx } from './context';
+import { afterView, holdView } from './firstView';
 import { say } from '../ui/dialogs';
 import FLOW_REG from '../data/flowRegistry.json';
 import { FOCUS_KEY } from '../../../shared/alert-open';
@@ -52,6 +53,8 @@ export interface AlertsSurface {
   /** UD502 B: the alerts made before RF36 (naming no layout) that read this ticker's set `setId` */
   keptOutside(setId: string): number;
   refresh(): Promise<void>;
+  /** the whole list as this page read it last, null when that read failed */
+  answer(): AlertList | null;
   onChange(fn: () => void): void;
 }
 
@@ -86,10 +89,8 @@ export function keptNote(n: number): string {
 }
 const refOf = (c: { drawing: unknown }) => c.drawing as { set_id: string; drawing_id: string; layout_id?: string };
 
-/** the toolbar's Alert button, after Events (the fitted bar keeps it on its line: toolbarFit.ts). EXEC-REFINE-17DEC RF45
-    (ERRORS M1007, KS-33): the same for every principal and ticker of the live page, so drawn with the first paint
-    (main.ts chromeFirst); initAlerts gives it its click when the page is built */
-export function alertButtonFirst(): void {
+/** the toolbar's Alert button, after Events (the fitted bar keeps it on its line: toolbarFit.ts) */
+function alertButton(): void {
   const ev = document.getElementById('evBtn');
   if (!ev || document.getElementById('alertBtn')) return;
   const b = document.createElement('button');
@@ -104,14 +105,18 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   let alerts: Alert[] = [], notify: Partial<Notify> | undefined, schedule: Schedule | undefined;
   let telegram: TelegramState | null = null;                 // EXEC-ALERT-TELEGRAM: the account's Telegram, read with its defaults
   const watchers: (() => void)[] = [];
+  let answer: AlertList | null = null;
   const refresh = async () => {
-    try { alerts = (await alertsApi.list(ticker)).alerts } catch { alerts = [] }      // no account, no plan: no marks
+    // the whole list, the one the Alerts panel and the indicators ask for: one request for all of them (ERRORS M1081)
+    try { answer = await alertsApi.list() } catch { answer = null }      // no account, no plan: no marks
+    alerts = answer ? answer.alerts.filter(a => a.ticker === ticker) : [];
     watchers.forEach(f => f());
   };
   alertsApi.settings().then(s => { const st = s.settings as { notify?: Partial<Notify>; schedule?: Schedule };
     if (st.notify && typeof st.notify === 'object') notify = st.notify;
     if (st.schedule && typeof st.schedule === 'object') schedule = st.schedule }, () => {});
-  alertsApi.telegram().then(s => { telegram = s }, () => {});
+  // only the alert dialog says it: read once the page is on the screen, not beside what the page waits for (UD601)
+  afterView(() => { alertsApi.telegram().then(s => { telegram = s }, () => {}) });
   const tg = () => ({ telegram, onTelegram: (s: TelegramState) => { if (notify && justLinked(telegram, s)) notify = { ...notify, telegram: true }; telegram = s } });
 
   function sources(): AlertSourceOption[] {
@@ -124,8 +129,10 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
       if (kind === 'none') continue;
       const o = x.reg?.outs?.find((y: any) => y.k === x.output);
       const label = x.title.endsWith(x.label) || x.label === x.title ? x.title : `${x.title} · ${x.label}`;
-      out.push({ id: x.key, label, source, kind, unit: x.flowId ? FLOW_UNIT[x.flowId] ?? null : x.reg?.unit ?? null, flow: !!x.flowId,
-        group: `ind:${x.uid}`, groupLabel: x.base, outLabel: outputLabel(x.label, x.title, x.base), pid: x.pid, iid: x.iid,
+      // UD548: a direction code or a percent of an indicator in price units is no price level (isPriceLevel): it has no unit here
+      const own = x.flowId ? FLOW_UNIT[x.flowId] ?? null : x.reg?.unit ?? null, unit = own === 'price' && !isPriceLevel(source, own) ? null : own;
+      out.push({ id: x.key, label, source, kind, unit, flow: !!x.flowId, ...(x.bands ? { bands: x.bands } : {}),
+        group: `ind:${x.uid}`, groupLabel: x.base, outLabel: outputLabel(x.label, x.title, x.base), pid: x.pid, iid: x.iid, starts: keptStart(params, x.moves), ...(x.moves?.length ? { moves: x.moves } : {}),
         ...(Array.isArray(o?.categories) ? { categories: o.categories.map((c: any) => ({ key: String(c.key), label: String(c.label) })) } : {}) });
     }
     return out;
@@ -134,10 +141,13 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
      (an overlay); on an indicator's pane (set pane_<pid>) that pane's lines */
   const subjectsOf = (all: AlertSourceOption[], setId: string) => all.filter(s => s.kind === 'value' && (setId.startsWith('pane_')
     ? s.pid === setId.slice(5) : (s.source.kind === 'price' && s.source.field !== 'volume') || (!s.pid && s.unit === 'price')));
+  /* UD548 (the user 2026-12-24: "Seharusnya hanya VWAP rolling saja, karena kita add alertnya dari indikator VWAP rolling"): opened
+     from an indicator (its key), the dialog's lists are the price's and that indicator's (`scope`); from the toolbar, Alt+A or
+     the Alerts panel, every indicator's on the chart */
   function open(key?: string, drawing?: AlertDrawingTarget) {
     const all = sources(), pick = key ? all.find(s => s.id === key) ?? preferred(all.filter(s => s.id.startsWith(key))) : undefined;
     const target = drawing ? { ...drawing, subjects: subjectsOf(all, drawing.setId).map(s => s.id) } : undefined;
-    openAlertDialog({ ticker, timeframe, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}), ...tg(),
+    openAlertDialog({ ticker, timeframe, sources: all, priceNow: ctx.closes[ctx.closes.length - 1] ?? null, ...(pick ? { source: pick.id, ...(pick.group ? { scope: pick.group } : {}) } : {}), ...(target ? { drawing: target } : {}), ...(notify ? { notify } : {}), ...(schedule ? { schedule } : {}), ...tg(),
       layoutId: drawingScope.layout(),
       onSaved: (a: Alert) => {
         // EXEC-ALERT-LAYOUTS L1: an alert names its indicators by their ids: they are saved with the chart's indicators now
@@ -155,8 +165,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     && a.conditions.some(c => c.kind === 'drawing' && refOf(c).set_id === setId && !refOf(c).layout_id)).length;
 
   // the toolbar's Alert button, after Events (the fitted bar keeps it on its line: toolbarFit.ts)
-  // RF45: the one drawn with the first paint (alertButtonFirst), else a new one
-  alertButtonFirst();
+  alertButton();
   const ab = document.getElementById('alertBtn');
   if (ab) ab.onclick = () => open();
   document.addEventListener('keydown', e => {
@@ -192,7 +201,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
         const pid = c.drawing.set_id.slice(5), subject = c.subject as Record<string, unknown>;
         const cur = now.find(s => s.pid === pid && s.kind === 'value' && sameSeries(s.source, subject));
         // ERRORS M1026: compared on the settings the alert holds (the worker keeps no setting that only draws the pane)
-        const params = cur && cur.source.kind !== 'price' ? followedParams((subject.params ?? {}) as Record<string, unknown>, cur.source.params) : null;
+        const params = cur && cur.source.kind !== 'price' ? followedParams((subject.params ?? {}) as Record<string, unknown>, staying(cur.source.params, cur.moves)) : null;   // UD541 A: nor a start that moved with the view
         if (!params) return c;
         changed = true; return { ...c, subject: { ...subject, params } };
       });
@@ -209,25 +218,27 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
      an indicator whose settings changed in this page is followed (a copy of the layout, or another tab holding the same
      indicator, never sends its own settings back on an unrelated save). An alert made before L1 (no `src`) keeps its own;
      a line drawn on a pane keeps following the pane (followPanes, ERRORS M845). */
-  type Live = LiveIndicator & { params: Record<string, unknown> };
+  type Live = LiveIndicator & { params: Record<string, unknown> };          // UD548: with its Deviation bands, so a change of the bands alone is one too
   const indicatorsNow = () => {
     const out = new Map<string, Live>();
     for (const x of ctx.Ind.alertSources?.() ?? []) {
       if (!x.iid) continue;
       // ERRORS M1022: the settings a condition reads; M1026: one that moves with the chart's view (a start date on "view") is not
       // the user's change
-      const params = Object.fromEntries(Object.entries(alertParams(x.flowId, x.params)).filter(([k]) => !x.moves?.includes(k)));
-      const e = out.get(x.iid) ?? { params, titleOf: x.titleOf, base: x.base, outs: new Map() };
+      const params = staying(alertParams(x.flowId, x.params), x.moves);
+      const e: Live = out.get(x.iid) ?? { params, titleOf: x.titleOf, base: x.base, outs: new Map() };
+      if (x.bands) e.bands = x.bands;
       e.outs.set(`${x.flowId ? 'flow' : 'indicator'}:${x.flowId ?? x.reg?.id}:${x.output}`, params);
       out.set(x.iid, e);
     }
     return out;
   };
   let seen = new Map<string, string>();
-  const snapshot = (now: Map<string, Live>) => new Map([...now].map(([k, v]) => [k, JSON.stringify(v.params)]));
+  const keyOf = (v: Live) => JSON.stringify([v.params, v.bands ?? null]);
+  const snapshot = (now: Map<string, Live>) => new Map([...now].map(([k, v]) => [k, keyOf(v)]));
   async function followIndicators() {
     const now = indicatorsNow(), changed = new Map<string, { live: Live; was: string }>();
-    for (const [iid, live] of now) { const w = seen.get(iid); if (w !== undefined && w !== JSON.stringify(live.params)) changed.set(iid, { live, was: w }) }
+    for (const [iid, live] of now) { const w = seen.get(iid); if (w !== undefined && w !== keyOf(live)) changed.set(iid, { live, was: w }) }
     seen = snapshot(now);
     if (!changed.size) return;
     const layout = drawingScope.layout();
@@ -255,7 +266,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
     return all.filter(a => a.conditions.some(c => srcOf(c).some(r => set.has(r.iid) && srcInScope(r, layout)))).map(a => ({ id: a.alert_id, ticker: a.ticker }));
   };
   ctx.Ind.deleteAlerts = (ids: string[]) => { if (ids.length) alertsApi.bulk('delete', ids).then(() => refresh(), () => refresh()) };
-  refresh();
+  holdView(refresh());                                       // the marks of the drawings with an alert (ERRORS M1080)
   const edit = (a: Alert) => openAlertDialog({ ticker, timeframe: a.timeframe, sources: sources(), edit: a, ...(schedule ? { schedule } : {}), ...tg(), layoutId: drawingScope.layout(), onSaved: () => { refresh() } });
   /* EXEC-TERMINAL-ALERTS A8: the Alerts page's New alert and Edit open this dialog (one dialog for both pages) through the
      session key edge-alert-open ('new' or an alert's id), read at the start and when the page sets it while this Terminal
@@ -283,7 +294,7 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   let looks = 0, lookT = 0;
   const lookFor = () => { clearTimeout(lookT); looks = 0; const go = () => { takeOpen(); let v: string | null = null; try { v = sessionStorage.getItem(OPEN_KEY) } catch { /* off */ }
     if (v && ++looks < 32) lookT = window.setTimeout(go, 250) }; lookT = window.setTimeout(go, 0) };
-  lookFor();
+  afterView(lookFor);
   addEventListener('storage', e => { if (e.key === OPEN_KEY && e.newValue) lookFor() });
   addEventListener('resize', () => takeOpen());
   /* EXEC-ALERT-LAYOUTS L4 (the user 2026-12-19: "ketika di klik maka akan auto hover/ mengarahkan langsung ke respective alert
@@ -336,5 +347,5 @@ export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   const openFor = (d: AlertDrawingTarget) => { const a = alertOf(d); if (a) edit(a); else open(undefined, d) };
   return { open, edit, focus: a => focus(a), later, alertOf, openFor, byDrawing: () => alertsByShownDrawing(alerts, ticker),
     removedBy: () => alertsByShownDrawing(alerts, ticker, (_t, ref) => drawingScope.removes(ref)), keptOutside,
-    refresh, onChange: fn => { watchers.push(fn) } };
+    refresh, answer: () => answer, onChange: fn => { watchers.push(fn) } };
 }

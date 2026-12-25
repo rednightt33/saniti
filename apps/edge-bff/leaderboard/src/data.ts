@@ -16,6 +16,7 @@ import { byCode } from '../../shared/broker-picker.ts';
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
 import { companyName } from '../../shared/company-name.ts';
 import type { Base, Brokers, Cls, Custom, CustomFig, Group, GroupStock, Inv, NonReg, NRRow, Num, Series, Side, Stock, Wait } from './types.ts';
+import type { Tab } from './state.ts';
 import { W } from './words.ts';
 
 export class DataError extends Error {
@@ -245,7 +246,7 @@ export function source(t: Transport = live) {
     return parts.get(k) as Promise<T>;
   };
   const wait = (what: string): Wait => ({ wait: W.wait.notPublished(what) });
-  return {
+  const src = {
     base: () => once('base', async (): Promise<Base | Wait> => {
       /* ERRORS M651 (UD196 A): the day file is read with the Overview files, not after them (its index entry is known as
          soon as the index is): one round trip less before the figures */
@@ -269,6 +270,11 @@ export function source(t: Transport = live) {
     },
     /** forget the parts (a Retry after a failure) */
     reset: () => parts.clear(),
+    /** what a tab reads when it opens, read before the press (ERRORS M1088, UD607: the reader waited 0.36-0.48 s for a file
+        of 0.5-1.1 MB after it). The tab's own ask then takes the same promise, so a file is read once; a failure is not
+        shown: the part is forgotten and the tab asks by itself. No plan counts these files (one per publication). */
+    ahead: (tab: Tab): void => { const part = tab === 'who' ? src.daily() : tab === 'blk' ? src.nonregRecent() : null; part?.catch(() => { /* the tab asks again */ }) },
   };
+  return src;
 }
 export type Source = ReturnType<typeof source>;

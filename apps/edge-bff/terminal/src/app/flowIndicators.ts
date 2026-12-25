@@ -79,7 +79,9 @@ export function emptyChoice(p: any): string {
 export const SINGLE_SECURITY = new Set(['FL01', 'FL03', 'FL05', 'FL06', 'FL07', 'FL08', 'FL09', 'FL13', 'FL14', 'FL15',
   'FL17', 'FL18', 'FL19', 'FL20', 'FL27', 'FL31', 'FL39',
   /* EXEC-TERMINAL-IND-EDIT (user 2026-11-05 "Ok, masukan exec"): the new ones built on a Rupiah-per-share price */
-  'FL42', 'FL43', 'FL44', 'FL45']);
+  'FL42', 'FL43', 'FL44', 'FL45',
+  /* Loaders: a broker's average price over every stock is no level of an index (ERRORS M1102: IHSG 5,189 against 294.55) */
+  'FL51']);
 /** on an index: what the indicator means there (the "bandar" ones: the brokers that drive the market's net flow) */
 const INDEX_NOTE: Record<string, string> = {
   FL24:' Pada indeks (IHSG): broker penggerak arus bersih seluruh pasar, bukan bandar satu saham.',
@@ -562,7 +564,10 @@ export function initFlowIndicators(ctx: Ctx) {
     }
     const rowOf = (b: string, j: number) => {
       const a: (number | null)[] = raw[SLOTS[j]] || []; let i = a.length - 1; while (i >= 0 && (a[i] === null || a[i] === undefined)) i--;
-      const last = i >= 0 ? a[i]! : null; let k = i, n = 0; while (k > 0 && n < 5) { k--; if (a[k] !== null && a[k] !== undefined) n++ }
+      const last = i >= 0 ? a[i]! : null; let k = i, n = 0;
+      // five sessions back: on an intraday chart a session is several candles (ERRORS M1102: five hours read as "5D")
+      if (DAY) { const to = i >= 0 ? DAY.dayOf[i] - 5 : -1; if (to < 0) k = -1; else while (k >= 0 && DAY.dayOf[k] > to) k-- }
+      else while (k > 0 && n < 5) { k--; if (a[k] !== null && a[k] !== undefined) n++ }
       const d5 = last !== null && k >= 0 && a[k] !== null && a[k] !== undefined && k < i ? last - a[k]! : null;
       return { b, j, net:last, d5 };
     };
@@ -821,10 +826,17 @@ export function initFlowIndicators(ctx: Ctx) {
          the same date every day, and does not move as the chart is scrolled. A growing broker list (FL23) is the rule's while
          the user has touched nothing, else the brokers drawn now. `moves`: the settings that change with the view alone,
          which an alert does not follow (alerts.ts followIndicators) */
+      /* UD548 (the user 2026-12-24): a price line's Deviation bands as the chart holds them, for the alert dialog (the bands as
+         lines, Above or Below By filled from them) and the alerts that follow them */
+      ...(devBands ? { bandsOf:(p: any) => ({ on:bandsOn(p), sd:Number(p.band_sd) || 2, bars:Number(p.band_length) || 20 }) } : {}),
       alertParams:(p: any) => {
         const q = { ...p }, moves: string[] = [], dq = r.params.find(x => x.kind === 'date' && x.key !== 'end');
         const key = dq ? dq.key : fixedStart ? 'start' : null, from = key ? startOf(p) : null;
-        if (key && from) { q[key] = from; if (!dq || (p[key] ?? 'view') === 'view') moves.push(key) }
+        if (key && from) {
+          // UD541 A, M1030: the date the line is drawn from, which its title says: never before the first broker day (as compute's start)
+          const follows = !dq || (p[key] ?? 'view') === 'view', fbd = firstBrokerDay();
+          q[key] = follows && fbd && from < fbd ? fbd : from; if (follows) moves.push(key);
+        }
         const tok = byKey.brokers?.default as string;
         if (tok in GROW_CAP) {
           const l = growOf(p, ctx.SYMBOL); delete q.brokers_auto;
@@ -1071,9 +1083,10 @@ export function initFlowIndicators(ctx: Ctx) {
         if (p.recent && p.baseline) parts.push(`last ${p.recent}${letter} vs ${p.baseline}${letter}`);
         else if (p.baseline && baseUsed) parts.push(`vs ${p.baseline}${letter}`);
         // the date the value starts from (QA F2-01: the anchor followed the zoom without being shown)
-        const start0 = startOf(p, p0), fbd = firstBrokerDay(), start = start0 && fbd && start0 < fbd ? fbd : start0;   // re-test N5
+        const start0 = startOf(p, p0), fbd = firstBrokerDay(), d0 = String(dates[0] ?? '').slice(0, 10), low = fbd > d0 ? fbd : d0, until = picks && !untilLatest(p) ? pickedEnd(p) : null, start = start0 && low && start0 < low && !(until && until < low) ? low : start0;   // re-test N5; the chart's first day too (M1102)
         if (start) parts.push(`from ${dayText(start)}`);
-        if (byKey.end) { const e = endOf(p, p0); if (e) parts.push(`to ${dayText(e)}`) }
+        // a start after the last day has no period yet: no end before its start (M1102)
+        if (byKey.end) { const e = endOf(p, p0); if (e && !(start && e < start)) parts.push(`to ${dayText(e)}`) }
         else if (picks && pickedEnd(p) && !untilLatest(p)) parts.push(`to ${dayText(pickedEnd(p)!)}`);
         /* QA round 2/3 (open Low "units not written"): a figure in lots per trade says so (a lot/value choice is named by
            its select above, Rupiah figures carry "Rp" themselves) */

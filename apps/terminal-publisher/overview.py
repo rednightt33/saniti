@@ -106,6 +106,10 @@ TICKER_CLOSES_SQL = (f"SELECT ticker, date::text, close::float8 FROM {PRICE} WHE
                      'AND is_final AND date BETWEEN %s AND %s')
 TICKER_FNET_SQL = (f"SELECT ticker, trade_date::text, foreign_net_1d::float8 FROM {F06} WHERE ticker = ANY(%s) "
                    "AND market_board = 'Regular' AND trade_date BETWEEN %s AND %s")
+# ERRORS M1118: every carried close against the table, one statement (dev 2026-12-24: 296 dates, 246,700 rows, 9,159
+# pages, 0.1 s warm). Rounded as the file is (num, 2 digits)
+CLOSE_SUMS_SQL = (f"SELECT ticker, count(close), sum(round(close::numeric, 2))::float8 FROM {PRICE} WHERE date = ANY(%s::date[]) "
+                  f"AND timeframe = 'Daily' AND is_final AND ticker IN {STOCK_SET} GROUP BY 1")
 # ERRORS M442: content fingerprints of the input rows dated within the newest RECHECK_SESSIONS market dates (one statement
 # per source; measured on dev for 21 dates: Feature 01 0.8 s, Feature 04 0.5 s, Feature 06 3.0 s, bars 0.5 s, prices 0.9 s,
 # so a few dates cost about 1 s)
@@ -231,7 +235,7 @@ def stamp(conn):
         need = SERIES_SESSIONS + VOL_BASE + VOL_WINDOW + 1
         first = [r[0] for r in run(DATES_SQL, (m, need))]
         flow = run(MARKET_FLOW_SQL, (m, first[-1])) if first else []
-        inputs = digest([window_inputs(run, m, flow)[1], flow])
+        inputs = digest([window_inputs(run, m, flow)[1], flow, closes_print(run, first[:SERIES_SESSIONS])])
     return [None if v is None else str(v) for v in row] + [inputs, CODE]
 
 
@@ -365,6 +369,43 @@ def chunks(items, n):
     return [items[k:k + n] for k in range(0, len(items), n)]
 
 
+def closes_print(run, dates):
+    """ERRORS M1118: the content of every stock's daily closes over `dates` (its count and sum), for a stamp: a history
+    written again (a split's re-pull) is published by the next run whatever its age."""
+    return digest(sorted([t, n, s] for t, n, s in run(CLOSE_SUMS_SQL, (sorted(dates),)))) if dates else None
+
+
+def moved_stocks(stream, prev, tickers, dates, recheck_dates):
+    """ERRORS M1118: the stocks of `tickers` whose closes the previous file carries are no longer the table's: their history
+    was written again after it was published (a split, a bonus share or a rights issue pulled again; a filled gap; a
+    corrected day). Every carried date is compared, by the stock's count and sum, so nothing is assumed about which dates a
+    repair changes. The caller drops these stocks from `prev` (stock_history then reads them whole) and builds every day
+    file again. The slack covers a half at the third decimal, which Python and PostgreSQL round apart (at most 0.01 on a
+    close with decimals; none on a whole one)."""
+    if not (isinstance(prev, dict) and prev.get('schema') == STOCKS_SCHEMA and isinstance(prev.get('ticker'), list)):
+        return set()
+    at = {d: i for i, d in enumerate(prev.get('dates') or [])}
+    kept = [d for d in dates if d in at and d not in recheck_dates]
+    if not kept:
+        return set()
+    known, out = set(tickers), set()
+    now = {t: (n, s or 0) for t, n, s in stream(CLOSE_SUMS_SQL, (kept,))}
+    for t, row in zip(prev['ticker'], prev['close']):
+        if t not in known:
+            continue
+        held = [row[at[d]] for d in kept if row[at[d]] is not None]
+        n, s = now.get(t, (0, 0))
+        if n != len(held) or abs(s - sum(held)) > 0.001 + 0.01 * sum(1 for c in held if c != int(c)):
+            out.add(t)
+    return out
+
+
+def without(prev, tickers):
+    """The previous overview-stocks (or its shape) without these stocks: stock_history reads them as it reads a listing."""
+    keep = [k for k, t in enumerate(prev['ticker']) if t not in tickers]
+    return {**prev, **{c: [prev[c][k] for k in keep] for c in ('ticker', 'close', 'fnet')}}
+
+
 def stock_history(stream, prev, tickers, dates, fdates, recheck_dates, recheck_brokers):
     """F1: ({ticker: {date: close}}, {ticker: {broker date: foreign net}}, reads) over `dates` (the series dates) and
     `fdates` (the broker dates from the first series date). The previous overview-stocks (prev, None for a full read) is
@@ -448,6 +489,15 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     with_f04 = {r[0] for r in stream(F04_DATES_SQL, (series_dates,))}
     flow = stream(MARKET_FLOW_SQL, (m, market_dates[0]))
     window, fp, window_counts = window_inputs(stream, m, flow)
+    prev_stocks = None
+    if not full_history and read and previous.get('overview-stocks'):
+        try:
+            prev_stocks = read('overview-stocks')
+        except Exception:  # noqa: BLE001 - unreadable: read the history whole rather than fail the publication
+            prev_stocks = None
+    moved = moved_stocks(stream, prev_stocks, [t for t, _, _ in stocks], series_dates, set(window))
+    if moved:                              # ERRORS M1118: a history written again: read whole, every day and count again
+        prev_stocks, carry = without(prev_stocks, moved), None
     breadth = {d: tuple(v) for d, v in ((carry or {}).get('breadth') or {}).items() if d in with_f04}
     breadth.update((d, tuple(v)) for d, v in window_counts.items() if d in with_f04)   # M442: never a partial fill's
     tickers = digest([t for t, _, _ in stocks])      # the positions day files hold (M442: a new or removed stock)
@@ -492,12 +542,6 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     # F1: overview-stocks for the page's Custom periods
     tickers = [t for t, _, _ in stocks]
     fdates = [r[0] for r in flow if r[0] >= series_dates[0]]
-    prev_stocks = None
-    if not full_history and read and previous.get('overview-stocks'):
-        try:
-            prev_stocks = read('overview-stocks')
-        except Exception:  # noqa: BLE001 - unreadable: read the history whole rather than fail the publication
-            prev_stocks = None
     brokers = {b for b in (broker_date_of(flow, d) for d in window) if b}
     hist_c, hist_f, reads = stock_history(stream, prev_stocks, tickers, series_dates, fdates, set(window), brokers)
     out = [('overview-meta', meta_doc(stocks, sectors, lists, m, day_dates, basis, prices_through, broker_through),

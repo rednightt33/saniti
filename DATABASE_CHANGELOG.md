@@ -1,5 +1,51 @@
 # Database changelog
 
+## 2026-12-24 — PRDA pulled again after its split 1:5 of 18 December (UD614), the Radar's cuts over stocks only (UD616 A), four list descriptions (UD617 B)
+
+- **Go:** user 2026-12-25 (03:10 WIB): "prda sekalian dikerjakan bisa?", to the question that asked the Radar's cut, the four descriptions and a beta deploy together. ERRORS D22, M1111, M1112, M1113, M1117. All times UTC; jobs on orc-test-runner, one at a time, each write after its dry run, `DATABASE_URL` removed after each (`VAR_REMOVED`).
+- **PRDA, daily prices** (`price_job.py`, dry run `c3dcc574`, write `3c99f6f9`): 2,140 stored rows (2018-01-04 to 2026-12-23) against TradingView: one ratio, exactly 5, on the 2,136 rows up to 17 December, 1 on the four after; no date missing, no odd day. All rewritten.
+  17 December closes at 612 (was 3,060); 18 December 590, −3.59 % (read as −80.7 %).
+- **PRDA, intraday** (`intraday_job.py`, dry run `6f022732`, write `1d110a2a`): four series `rescale`, factor 0.2, 0 invalid: 5m 6,367 of 6,824 rows changed (1,797 older than TradingView's reach multiplied), 15m 5,653 of 5,819 (425 multiplied), 1h 6,334 of 6,380, 4h 3,308 of 3,320;
+  intraday Feature 01 and 04 22,343 rows each, 0 failed.
+- **PRDA, indicators:** Feature 01 by its worker, 2,140 rows, every close equal to the price; Feature 04 by `f04_job.py` (`ac589eca`, `claim_repair`), 2,140 rows, 7 checkpoints, every close equal; the queue DONE.
+- **PRDA, the share count of 18 December** (`verification/price_gap_0917/jobs/shares_row_job.py`, new; dry run `91e668f6`, write `8bf348ff`): 187,500,002.8 → 4,687,500,000 shares (the split had been turned round in the source's row); `IDX_Shares_History` and the price table's `market_cap`
+  110,625,001,649 → 2,765,625,000,000, `free_float_pct` empty → 24.2113.
+- **Sector figures** (Feature 08, `backfill_job.py` from 2026-12-17; dry run `4fe470b1`, write `e9b49673`): 5 dates, 350 rows, the independent validator 0 differences. 18 December: Healthcare −0.02 % → +0.72 %, Healthcare Providers −1.35 % → −0.31 %.
+- **`20261225_010_feature_07_radar_stocks_only.sql`** (sha256 `a5ca3065…`) and **`20261225_020_stock_list_index_definitions.sql`** (sha256 `23782890…`): DRYRUN `9ff859a7` (with 23 December worked out inside the rolled-back transaction), APPLY `1fe6297c`. Read back: `refresh_feature_07_day` takes
+  `Security Type` stock (fingerprint `b5878874…`), the catalog row of `g2_eligible` says so; `definition` and `definition_en` of INDEX:467, 558, 552 and 553 name the HSC rule, the other 62 lists untouched. No table, column or grant changes (`DATABASE_SCHEMA.md` stays).
+- **Every Radar day worked out again** (`redo_days_job.py`, new param `gates_change`): dry run `04e0410f` (20 dates), write `d41c4a86` (300 s): 282 dates, 2025-10-24 to 2026-12-23, VERDICT APPLY_OK; no fund in G2 on any date, no date's universe grew; 242,473 measure rows equal to Feature 06 as before.
+  23 December: 852 instruments → 831 stocks, Broad Rp 918.9M / 426 → Rp 993.2M / 416, Liquid Rp 12.06B / 171 → Rp 12.30B / 167; GOLD (S1) and PEGE (S2, S7) no longer listed. 9 November: 832 stocks, Broad Rp 1.96B / 416, Liquid Rp 18.40B / 167.
+- **Publication (read back 00:27 UTC):** terminal-publisher's daily run of 23:04 to 23:14 UTC (06:04 to 06:14 WIB, 25 December; 127 files, no family failed) published PRDA's years and intraday series, the Radar (31 files), 16 sector files, the newest dates of the Overview and the lists to both sites. On the beta: PRDA
+  no longer among the Top Movers of 1M, the Radar without GOLD and PEGE. The Overview and Sector Analysis carry their older closes and keep PRDA's old scale before 18 December (and RDTX, PPGL, PSSI and BMAS since 11 December) until terminal-publisher runs the fix of ERRORS M1118 (asked, EXEC.md UD622).
+- **Memory:** no restart; postgres-memory-cron drops the cache at :15 or :45.
+
+## 2026-12-24 — EXEC-ASSET-DOOR F0-F3: the asset database `Postgres-Assets` and the crypto price history (not the IDX database)
+
+The user 2026-12-24: "Go F0 sampai F2"; for the daily cron "Go, cek manual". No table, role or row of the IDX database changes.
+
+- **`database/asset_migrations/20261224_001_asset_door.sql`** (05:45 UTC) and **`20261224_002_asset_daily.sql`** (07:37 UTC, the cron's step
+  `migrate`; sha256 in `APPLIED.sha256`, both printed by the job). The second adds `asset_silence`, `asset_run`, the role `former`, the
+  load status `HELD` and the role `asset_decider` (the Telegram buttons: it may only answer a question). Tables: `ASSET_DATABASE_SCHEMA.md`.
+- **Source:** TradingView candles of the CoinMarketCap top 600 (read 2026-12-24), cutoff 05:00 UTC. **Loaded:** 530 coins, 50,360,996
+  candles in six timeframes, 0 failed series; 101,824 weeks and 23,317 months built from days, equal to the source's own on five coins.
+  6.7 GB. 70 coins skipped. Verdicts per coin, joins and the skipped list: `verification/asset_door/`.
+- **12 coins taken out the same day** (the user, UD558: "drop saja coin2 itu, tidak perlu ada"): USDGO, SPYx, SPYon, QQQon, NVDAon, ELF, POWER, TSLAon, INTCx, MUon, GOOGLon, USDP. Run
+  `1e21dc4d` (08:07 UTC; migration `20261224_003_drop_asset.sql`, a DELETE grant): 862,990 candles deleted, 518 coins active, 82 skipped
+  (status_reason `DROPPED`). **Six more** (UD559, "Keluarkan 6, lalu push"): QQQx, MUx, POD, ARDR, TORN, UNP; run `ec3d645e`
+  (08:16 UTC): 422,241 candles deleted, 512 active, 88 skipped. To bring one back: remove it from `DROPPED`, run `discover.py`, then the loader (5m needs a new token).
+- **Rollback:** nothing reads this database; the service and its volume can be removed.
+
+## 2026-12-24 — Stockbit broker summary 2026-12-16 … 2026-12-23 (6 dates) loaded, Features, INDEX and Radar refreshed (round `fadcb7a7`)
+
+- **Load:** Run Now by the user, 06:06-08:24 UTC, SUCCESS (2 h 18 min 40 s): 21,340 + 20,924 + 21,148 + 20,732 + 20,097 +
+  19,980 = 124,221 rows of `IDX_Broker_Summary`, 0 requests throttled. Feature 05 and 02: 118,863 rows (universe tickers),
+  Feature 03 and 06: 5,880 rows, 880 tickers; the 77 `_INDEX` entities and the Radar gate to 2026-12-23.
+- **Written by the old path** (`FEATURE_BATCH_MODE` and `INDEX_STAGE_MODE` SHADOW). The new path compared with it, EXCEPT ALL
+  both ways, every column but `calculated_at`: Feature 02 118,863 and Feature 06 5,880 rows, 0 / 0; INDEX of IHSG and all 76
+  entities, six tables, 0 / 0 (entities: Feature 02 and 05 48,024 rows each, 03 and 06 1,022 each, 01 and 04 258 each).
+- **Internal:** `index_stage.collapsed` 105,352 rows and `staged_date` 25,872 rows (77 entities x 336 dates), filled by the
+  dry run of the entities that compared equal.
+
 ## 2026-12-23 — EXEC-ALERT-TELEGRAM: migration 20261223_010 (alerts to Telegram), applied on the shared database 2026-12-24
 
 The user 2026-12-23: "Go, bangun keduanya"; the deploy go 2026-12-24: "Sync dulu, deploy."
@@ -505,6 +551,35 @@ alamat admin"; "Ok mulai notifikasi registrasi dan ACCESS_MATRIX di branch".
   does not change with this migration.)
 - **Rollback:** the commented block at the end of the file (drop the table), after edge-bff runs code that does not read it.
 
+## 2026-12-15 — EXEC-STOCKBIT-DAILY-SPEED B3: migration 20261215_030 (schema `index_stage`) applied on dev
+
+The user 2026-12-15: "Oke, jalankan." (apply 030, upload with INDEX_STAGE_MODE=SHADOW, a second shadow round).
+- DRYRUN job `5a13381c` (`params030_dryrun.json`, `dryrun030.log`): body OK; `index_stage.collapsed` (21 columns) and
+  `index_stage.staged_date` (5 columns), permanent, one index each, 0 rows; `pgweb_reader` may read both.
+- APPLY (`apply030.log`) (sha256 `6fb938b1…`, in `APPLIED.sha256`); read back through pgweb:
+  both tables exist, 0 rows. No public row changed; the tables fill in a SHADOW or ON round (internal, not exposed to the AI
+  or the pages).
+
+## 2026-12-15 — EXEC-STOCKBIT-DAILY-SPEED: migrations 20261215_010 (JIT off for the round's functions) and 20261215_020 (Feature 02/06 batch functions, schema shadow) applied on dev
+
+The user 2026-12-15: "Jalankan round bayangan" (after the question to apply both migrations and upload stockbit-updater
+in SHADOW mode; earlier "Setuju UD269 sampai 272" and "Jalankan dulu langkah 2 dan 3").
+
+- **DRYRUN** (orc-test-runner job `a80116c2`, `scripts/onboarding/migration_job.py`,
+  `verification/stockbit_daily_speed/apply_20261215/params_dryrun.json`, `dryrun.log`; one transaction, rolled back):
+  both bodies OK; inside it, for BBRI, SKLT and XKGS from 2026-11-10 (24 dates): `feature_02_insert`/`feature_06_insert`
+  into the shadow tables equal the stored rows (2,501 and 100 rows, 0 / 0 differing, every column but `calculated_at`,
+  `to_jsonb` both ways); `refresh_feature_02_batch`/`_06_batch` rewriting the public rows give the same rows again (0 / 0);
+  a repeated ticker refused.
+- **APPLY** (job `b26de078`, `params_apply.json`, `apply.log`): sha256 `13f2e1e4…` and `2e0320d6…` added to
+  `APPLIED.sha256`. Read back through pgweb: `proconfig` `{jit=off}` on `refresh_feature_02`, `_06`,
+  `_03_stock_broker_daily`; `{jit=off,enable_mergejoin=off,max_parallel_workers_per_gather=0}` on the four new functions;
+  `feature_batch_check` without settings; `shadow."Feature_02_Broker_Rolling"`/`"Feature_06_Foreign_Domestic"` UNLOGGED
+  (pgweb's role may not read schema `shadow`, as intended); `Table_Catalog.related_functions` of Feature 02 and 06 list the
+  new routines.
+- **Data:** no public row changed (expand-only; the new functions are called only by the round in `FEATURE_BATCH_MODE`
+  SHADOW or ON). `DATABASE_SCHEMA.md` follows from the daily schema workflow.
+
 ## 2026-12-15 — EXEC-MCAP MC18: market-cap history of 51 stocks rewritten on the corrected share-count rule, Feature 08 recomputed from 2021-01-25 (ERRORS M724)
 
 The user 2026-12-15: "Setuju untuk MC18-MC20 dan MC22 untuk di benarkan sesuai advice" (MC18: rewrite, after the
@@ -722,6 +797,27 @@ The user's go 2026-12-14 ±01:45 WIB: "Opsi A." (EXEC.md EXEC-IDX-REDIS-PILOT, s
   3 relations. Read back with pgweb.
 - **Not yet:** `DATABASE_SCHEMA.md` is refreshed after the market hours of 2026-12-14 (`scripts/sync_database_schema.py`
   reads the large tables; not run before the open).
+## 2026-12-13 — Stockbit broker summary 2026-11-10 … 2026-12-11 loaded broker-first (EXEC-STOCKBIT-ACTIVITY, ERRORS M753, M1066, M1060), Features, INDEX, events, stock lists and Radar refreshed
+
+- **Source:** Stockbit `/order-trade/broker/activity` (every broker x Domestic/Foreign x Regular/Nego/Tunai per date),
+  the user's token of 2026-12-13 (expiry 2026-12-14 10:38 UTC; never written to Git, logs or tables). Loader:
+  `apps/stockbit-updater` from `9bf7228e` (upload `9d36769c`), rounds `e604ce5d` (FAILED after 4 dates: Railway's own
+  Postgres redeploy, M1060) and `ba6fb701` (Run Now 13:49 UTC, SUCCESS 16:42 UTC).
+- **Rows:** 24 dates, 21,003-24,240 rows a date (`IDX_Broker_Summary`), 88-89 brokers, 856-869 four-letter symbols,
+  261-378 long codes a date; 0 throttled asks; `broker_summary_date_quality` COMPLETE on every date.
+- **Features (only the 24 dates):** Feature 05 519,621 rows (checked row by row against the source), Feature 02 and 06
+  per ticker from 2026-11-10 (894 tickers), Feature 03 from 2026-11-10, all counts and the Feature 06 reconcile passed;
+  INDEX IHSG from 2026-11-10 (0 chunk mismatches), the 76 indexes, sectors and groups continued from 2026-11-10 (independent
+  checks of Features 2, 3 and 6 passed).
+- **Events:** corporate actions pulled 19,618 (240 new, 5,819 changed, mostly Stockbit's payload fields, 4 removed);
+  insider pulled 107,541 (2,663 new, 777 changed, 120 removed); `idx_event_annotation` 127,159 rows. New basis actions
+  since 2026-11-10: RDTX stock split 1:20 ex 2026-11-24, BMAS rights issue ex 2026-11-24.
+- **Anomaly report** (`verification/stockbit_activity/anomaly_report.py`, read-only, every new date): buy and sell values
+  equal per symbol on every date; Regular lots x 100 equal to the price volume except the known PSSI and BMAS gaps; no
+  average outside the day's low-high beyond the known PSSI/RDTX/BMAS; codes with broker rows and no price row are
+  Nego-only trades (YULE, AKKU, FIRE, IDEA, SMMA, MORA) or suspended stocks; 2026-12-11 rows below the 20-date band with
+  normal broker and symbol counts (a quieter Friday). Basis: the lots of RDTX and BMAS on 2026-11-10 … 11-21 were fetched on
+  the post-action basis, those up to 2026-11-09 on the old one; the publisher marks the step (`basis_step`).
 
 ## 2026-12-13 — EXEC-PG-EVICT: `public.evict_file_cache()` (migration 20261212_050), applied on dev
 

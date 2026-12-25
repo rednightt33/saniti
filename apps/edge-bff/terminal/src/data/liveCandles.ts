@@ -92,6 +92,9 @@ export function planCandles(bars: readonly LiveBar[], f: CandleFrame): CandlePla
 const WIB_TIME = new Intl.DateTimeFormat('en-GB', { timeZone:'Asia/Jakarta', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23' });
 /** a page-clock time (ms) as the exchange's clock, HH:MM:SS */
 export const wibTime = (ms: number) => WIB_TIME.format(new Date(ms));
+const WIB_DATE = new Intl.DateTimeFormat('en-GB', { timeZone:'Asia/Jakarta', day:'2-digit', month:'short' });
+/** the same with its day in front when that is not today: "23 Dec 16:14:59" */
+const wibMoment = (ms: number, now: number) => (WIB_DATE.format(new Date(ms)) === WIB_DATE.format(new Date(now)) ? '' : `${WIB_DATE.format(new Date(ms)).replace('Sept', 'Sep')} `) + wibTime(ms);
 
 const DAY = new Intl.DateTimeFormat('en-GB', { timeZone:'UTC', weekday:'short', day:'2-digit', month:'short' });
 /** a stored candle key as words: "Wed 10 Dec" (a date), "Wed 10 Dec 15:45" (an intraday open on the exchange clock) */
@@ -104,10 +107,10 @@ export function storedDay(key: string): string {
 
 /** the live badge of the chart's ticker (the user 2026-12-10, plan 1.5: "Live · tertunda 10 menit · update terakhir
     HH:MM:SS", in the Terminal's English): null when the feed does not carry the ticker or has not answered yet */
-export function badgeText(s: LiveState, ticker: string, refusal: JoinRefusal | null = null, storedLast = '', joinedLast = ''): string | null {
+export function badgeText(s: LiveState, ticker: string, refusal: JoinRefusal | null = null, storedLast = '', joinedLast = '', now = Date.now()): string | null {
   const delay = s.delay[ticker], at = s.changedAt[ticker];
   if (delay == null && at == null) return null;                              // the stream has nothing of this ticker
-  const when = at != null ? wibTime(at) : '';
+  const when = at != null ? wibMoment(at, now) : '';
   if (s.status === 'live' && refusal) return refusal === 'behind'           // solution B: the live bars do not join (joinPart)
     ? `Live off · stored prices end ${storedDay(storedLast)}; back after the next price update`
     : joinedLast                                                             // UD226 (a): drawn up to the hole
@@ -117,7 +120,7 @@ export function badgeText(s: LiveState, ticker: string, refusal: JoinRefusal | n
   if (s.status === 'live') {
     /* SY14 A (the user 2026-12-17: "SY14 A"; asked with "bukan live, data kita saat ini maks hanya delay 10 menit"): data
        held back by the feed's delay is not called live: "Delayed 10 min · updated HH:MM WIB"; without a delay, "Live" */
-    if (delay != null && delay > 0) return `Delayed ${Math.round(delay / 60)} min${when ? ` · updated ${when.slice(0, 5)} WIB` : ''}`;
+    if (delay != null && delay > 0) return `Delayed ${Math.round(delay / 60)} min${when ? ` · updated ${when.slice(0, -3)} WIB` : ''}`;
     return `Live${when ? ` · updated ${when} WIB` : ''}`;
   }
   if (s.status === 'paused' || s.status === 'retrying') return `Live data paused${when ? ` · last update ${when} WIB` : ''}`;

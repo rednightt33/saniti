@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { followTab, symbolNow, tabSymbol, tellTab } from '../../src/app/tab';
 import searchSource from '../../src/app/search.ts?raw';
+import pickSource from '../../src/app/pick.ts?raw';
 import mainSource from '../../src/main.ts?raw';
 
 const page = (href: string, framed = true) => {
@@ -21,7 +22,8 @@ describe('the tab\'s own ticker', () => {
   it('reads s= when it is a ticker, else nothing', () => {
     expect(tabSymbol('?in=edge&s=BBRI')).toBe('BBRI');
     expect(tabSymbol('?in=edge')).toBeNull();
-    for (const bad of ['?s=bbri', '?s=BB%20RI', '?s=' + 'A'.repeat(13), '?s=<x>']) expect(tabSymbol(bad)).toBeNull();
+    expect(tabSymbol('?s=bbri')).toBe('BBRI');               // typed by hand (ERRORS M1106)
+    for (const bad of ['?s=BB%20RI', '?s=' + 'A'.repeat(13), '?s=<x>']) expect(tabSymbol(bad)).toBeNull();
   });
   it('opens on the tab\'s ticker first, on ml.symbol outside a tab', () => {
     page('https://e.example/terminal-app/?in=edge&s=TLKM');
@@ -51,7 +53,9 @@ describe('a choice in a tab', () => {
     expect(sent).toEqual([]);
   });
   it('is what the search\'s choice, the boot and the timeframe switch use', () => {
-    expect(searchSource).toMatch(/store\.set\('ml\.symbol', r\[0\]\); followTab\(r\[0\]\); location\.reload\(\)/);
+    // one door for another ticker (app/pick.ts, ERRORS M1086): stored and told to the tab before the page is built on it
+    expect(searchSource).toMatch(/if\(r\) pickTicker\(r\[0\], SYMBOL\)/);
+    expect(pickSource).toMatch(/store\.set\('ml\.symbol', ticker\); followTab\(ticker\);\n  going = ticker;\n  if \(build\?\.\(ticker, tf\)\) return;/);
     expect(mainSource.match(/symbolNow\(\(\) => store\.get\('ml\.symbol'\)\)/g)).toHaveLength(2);
     expect(mainSource).not.toMatch(/=\s*store\.get\('ml\.symbol'\)/);
     expect(mainSource).toMatch(/tellTab\(M\.symbol, quoteOf\(M\)\)/);
