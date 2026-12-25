@@ -53,7 +53,10 @@ export async function serve(DATA, TICKER) {
   const PROFILE = existsSync(join(DATA, 'brokers.json')) ? new Map(JSON.parse(readFileSync(join(DATA, 'brokers.json'), 'utf8')).map(r => [r[0], r])) : new Map();
   const REFS = { tickers:TICKERS, brokers:gz({ columns:['code', 'name', 'type', 'classification'], code:brokerCodes, name:brokerCodes.map(c => PROFILE.get(c)?.[1] || `${c} Sekuritas`),  // UD166: a name per code (the code lists show it)
     type:brokerCodes.map(() => 'Domestic'), classification:brokerCodes.map(c => PROFILE.get(c)?.[2] ?? null) }),
-    logos:gz({ columns:['ticker', 'sha256'], ticker:[], sha256:[] }) };
+    logos:gz({ columns:['ticker', 'sha256'], ticker:[], sha256:[] }),
+    /* LOOK_BONDS=1: two government bonds in the lists (names only, no file), so the search has the market "Fixed income" beside
+       the others (its longest name); without it the route answers 404, as before, and a page lists no bond */
+    ...(process.env.LOOK_BONDS ? { fixed_income:gz({ columns:['ticker', 'name', 'country'], ticker:['ID10Y', 'US10Y'], name:['Indonesia 10 Year Government Bonds', 'United States 10 Year Government Bonds'], country:['Indonesia', 'United States'] }) } : {}) };
 
   const files = new Map(); let origin = '';
   const LAYOUTS = { rows:new Map(), calls:[], tick:0 }, PRESETS = { rows:new Map(), calls:[], tick:0 }, DRAWINGS = { rows:new Map(), calls:[], down:false };

@@ -49,7 +49,7 @@ export function initSearch(ctx: Ctx) {
     layer.innerHTML = `<div class="gp-dialog" role="dialog" aria-modal="true" aria-label="Search markets">
         <div class="gp-searchbar">${ICON}<input type="text" placeholder="${MARKETS.length ? 'Search ticker or name' : 'Search ticker or company name'}" role="combobox" aria-expanded="true" aria-controls="gp-results" autocomplete="off" spellcheck="false">
           <div class="gp-shortcuts"><kbd>Ctrl K</kbd><span>/</span><kbd>⌘ K</kbd></div></div>
-        <div class="gp-section-head">${head}
+        <div class="gp-section-head${MARKETS.length ? ' has-markets' : ''}">${head}
           <button type="button" class="gp-toggle" aria-pressed="false"><span>Group by sector</span><span class="gp-track" aria-hidden="true"><span class="gp-knob"></span></span></button></div>
         <div class="gp-results" id="gp-results" role="listbox"></div>
         <div class="gp-foot"><span>↑↓ Navigate · Enter Select · Esc Close</span><span>${MARKETS.length ? 'Search by ticker, name or sector' : 'Search by ticker, company or sector'}</span></div></div>`;
@@ -60,10 +60,13 @@ export function initSearch(ctx: Ctx) {
     let shown = [];
     const tagOf = use.tag || (t => t === SYMBOL ? 'Current' : '');
     if(use.label) layer.querySelector('.gp-dialog').setAttribute('aria-label', use.label);
-    /* the list at rest shows whole rows (UI_TABLES_LAYOUT T2): its top padding and ROWS rows, measured from a row */
-    const ROWS = 8;
+    /* the list at rest shows whole rows (UI_TABLES_LAYOUT T2): its top padding and ROWS rows, measured from a row; fewer on a
+       window too short for them (never under MIN_ROWS), so the dialog's foot stays inside the window */
+    const ROWS = 8, MIN_ROWS = 3;
     const wholeRows = () => { const one = results.querySelector('.gp-row') as HTMLElement | null; if(!one || !MARKETS.length) return;
-      results.style.maxHeight = (parseFloat(getComputedStyle(results).paddingTop) + one.getBoundingClientRect().height * ROWS) + 'px' };
+      const pad = parseFloat(getComputedStyle(results).paddingTop), h = one.getBoundingClientRect().height;
+      const room = innerHeight - results.getBoundingClientRect().top - (layer.querySelector('.gp-foot') as HTMLElement).offsetHeight - 16 - pad;
+      results.style.maxHeight = (pad + h * Math.max(MIN_ROWS, Math.min(ROWS, Math.floor(room / h)))) + 'px' };
     /* EXEC-CRYPTO-PAGES T2 (PAGE_PERFORMANCE.md rule 4, measured by look_check_assets.mjs E1): the list is drawn a part at a
        time. Every row at once took 167-185 ms a keystroke or a market at 1,455 rows (962 stocks and 493 assets; each row also
        looked its own index up in the list), over the 100 ms of a view change. The rows are the whole list still (`shown`: the

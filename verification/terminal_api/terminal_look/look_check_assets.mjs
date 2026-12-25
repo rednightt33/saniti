@@ -193,7 +193,38 @@ async function axisInk(p) {
       !/no-broker/.test(after.body) && after.right === before.right && after.bottom && after.events && after.tfs.join() === before.tfs.join() && !after.tfs.includes('30M')
       && after.alert && !after.alert.na && after.alert.disabled === null && after.unit === null && !/ [A-Z]+$/.test(after.vol) && after.axis === before.axis, { before, after });
     check('C3 the two switches: no page error', errs.length === 0, errs);
+    /* a stock's daily chart after a weekly one, built in place: a new Historical Volatility takes the exchange's 252 days a year
+       (it kept the weekly chart's 52 before: ERRORS M1153; the same reset gives a stock built after a coin its own number back) */
+    const tfTo = async tf => { await p.click(`#timeframeGroup [data-timeframe="${tf}"]`);
+      await p.waitForFunction(t => document.querySelector('#timeframeGroup .active')?.dataset.timeframe === t && !document.querySelector('.ml-boot'), tf, { timeout:20000 }); await p.waitForTimeout(1200) };
+    await tfTo('W'); await tfTo('D');
+    await p.click('#indBtn'); await p.waitForSelector('#indMenu .im-row'); await p.fill('#indMenu input[type="text"], #indMenu input[type="search"]', 'Historical Volatility'); await p.waitForTimeout(400);
+    await p.locator('#indMenu .im-row', { hasText:'Historical Volatility' }).first().locator('.im-add').click(); await p.waitForTimeout(800); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    const hv = await p.evaluate(() => [...document.querySelectorAll('.ind-row')].map(r => r.innerText.replace(/\s+/g, ' ')).filter(t => /^HV /.test(t)));
+    check('C4 a stock on D after W in place: a new Historical Volatility annualizes with 252', hv.length === 1 && /^HV \(20, close, log, 252\)/.test(hv[0]), hv);
     await close(); }
+  s.close(); }
+
+/* the search on a phone and in a short window, with the longest market name (Fixed income): nothing over anything, lines from one edge */
+{ process.env.LOOK_BONDS = '1'; const s = await serve(DATA, 'BBRI'); s.shelf.on = true; delete process.env.LOOK_BONDS;
+  for (const [nm, width, height] of [['p360', 360, 740], ['p390', 390, 800], ['w520', 520, 800], ['short', 1280, 560]]) {
+    const ctx = await browser.newContext({ viewport:{ width, height }, ...(width < 500 ? { isMobile:true, hasTouch:true } : {}) }), p = await ctx.newPage();
+    await p.addInitScript(() => { localStorage.setItem('ml.symbol', 'BBRI') });
+    await p.goto(s.origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(1200);
+    await p.evaluate(() => document.getElementById('symbolPill').click()); await p.waitForSelector('.gp-dialog'); await p.waitForTimeout(300);
+    const v = await p.evaluate(() => { const d = document.querySelector('.gp-dialog'), t = d.querySelector('.gp-toggle'), res = d.querySelector('.gp-results'), rows = [...res.querySelectorAll('.gp-row')];
+      const b = e => e.getBoundingClientRect(), pills = [...d.querySelectorAll('.gp-mk')], D = b(d), T = b(t);
+      const hits = (x, y) => x.left < y.right - .5 && x.right > y.left + .5 && x.top < y.bottom - .5 && x.bottom > y.top + .5;
+      const lines = [...new Set(pills.map(e => Math.round(b(e).top)))].map(top => Math.round(Math.min(...pills.filter(e => Math.round(b(e).top) === top).map(e => b(e).left))));
+      const pad = parseFloat(getComputedStyle(res).paddingTop), rowH = rows[0].getBoundingClientRect().height;
+      return { names:pills.map(e => e.textContent), over:pills.filter(e => hits(b(e), T)).length + pills.filter((e, i) => pills.some((f, j) => j > i && hits(b(e), b(f)))).length,
+        outside:[...pills, t].filter(e => b(e).left < D.left - .5 || b(e).right > D.right + .5).length, edges:[...lines, Math.round(T.top) > Math.round(b(pills[0]).top) + 4 ? Math.round(T.left) : lines[0]],
+        whole:(b(res).height - pad) / rowH, foot:Math.round(D.bottom), win:innerHeight } });
+    check(`B6 the search (${nm}, ${width} x ${height}): the markets and the grouping lie over nothing, stay inside the dialog, every line starts at one edge; whole rows, and the dialog ends inside the window`,
+      v.names.includes('Fixed income') && v.over === 0 && v.outside === 0 && new Set(v.edges).size === 1 && Math.abs(v.whole - Math.round(v.whole)) < .02 && v.whole >= 3 && v.whole <= 8 && v.foot <= v.win, v);
+    if (nm === 'p360') await p.screenshot({ path:join(OUT, 'assets_search_360.png') });
+    await ctx.close();
+  }
   s.close(); }
 
 /* ---------------------------------------------------------------- D: who does not hold the shelf ---------------------------------------------------------------- */

@@ -44,7 +44,7 @@ them, start `asset-price-loader` once (`LOADER_STEPS=migrate,prepare`, `apps/ass
 the loader ends with the cache drop, as the price cron's does each morning. The hourly run reads one day and needs nothing.
 
 The schedule (`35 * * * *`) and the restart policy `NEVER` are the service's own settings on Railway (set 2026-12-25 06:39
-UTC, ERRORS M1143), not this folder's `railway.json`, which Railway does not read for this service: until they were set,
+UTC, ERRORS M1150), not this folder's `railway.json`, which Railway does not read for this service: until they were set,
 every upload simply ran once and nothing ran by the hour. With the schedule set an upload starts no run, and Run Now runs
 the latest deployment with the variables it was deployed with. For a run in another mode: set the variables (deploys
 skipped), upload (the new deployment carries them), Run Now, then set `ASSET_PUBLISH_MODE` back to `daily` and upload again.

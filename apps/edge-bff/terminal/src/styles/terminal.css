@@ -671,7 +671,11 @@ body{font-variant-numeric:tabular-nums}
 /* EXEC-CRYPTO-PAGES T2 (the user 2026-12-25, mock-up variant A): the market choice at the head of the list, where the
    instruments are of more than one market: pills in the form of the dialog's own "Group by sector" (28 px, the same line,
    ink when chosen). The grouping has no place on a market without sectors: it is taken out, the pills keep their line */
-.gp-markets{display:flex;align-items:center;gap:6px;min-width:0}
+.gp-markets{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+/* a dialog too narrow for the markets and the grouping on one line (a phone; found measuring 360 and 390 px with the longest
+   market name: the pills ran under the toggle): the grouping takes the next line, from the same left edge, and the pills
+   wrap among themselves before any is cut */
+.gp-section-head.has-markets{flex-wrap:wrap;row-gap:8px}
 .gp-mk{height:28px;display:inline-flex;align-items:center;padding:0 11px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text-3);font:500 11px/1 var(--sans);white-space:nowrap;cursor:pointer}
 .gp-mk:hover{background:var(--hover);color:var(--text)}
 .gp-mk.on{border-color:#171717;background:#171717;color:#fff}

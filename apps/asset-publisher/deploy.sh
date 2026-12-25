@@ -4,7 +4,7 @@
 # DEPLOY_REF=<commit>: upload that commit's folder instead of HEAD's, when HEAD holds a change that waits for something not
 # deployed yet (a migration of database/asset_migrations the publisher reads: it would fail every run until then).
 # The hourly schedule (35 * * * *) and the restart policy NEVER are the service's own settings on Railway, not this folder's
-# railway.json: a service made after Railway ended config-as-code for new services does not read that file (ERRORS M1143: the
+# railway.json: a service made after Railway ended config-as-code for new services does not read that file (ERRORS M1150: the
 # first "cron" upload ran once and had no schedule). With the schedule set, an upload does not start a run.
 # A run in another mode: set the variables (deploys skipped), upload (the new deployment carries them), Run Now, then set the
 # variables back and upload again. README.md, "Modes".
