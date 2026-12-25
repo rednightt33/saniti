@@ -414,7 +414,9 @@ before running it:
    upload reaches (`railway deployment list`: SUCCESS, WAITING, BUILDING). Compare them with `origin/main`,
    `origin/live` and `verification/records/deployed_commits.json`. A deploy another session made and did not record is
    named in the question and recorded with this deploy.
-3. Run the targeted tests on the merged result, not on the branch as it was before the merge.
+3. Run the targeted tests on the merged result, not on the branch as it was before the merge, and always the tests marked
+   `generated_file` (`python -m pytest -m generated_file` in `scripts/tests` and in `apps/edge-bff`): two sides that change a
+   generated file's sources merge without a conflict and leave the file of neither tree (ERRORS M1158).
 4. Push as a fast-forward of the head just fetched. If the remote moved after the user's confirmation, sync again; when
    the new commits change which services deploy or what the live site sees, tell the user before pushing.
 A CLI upload of a shared service (terminal-api, a worker) is made from a commit that contains the latest `origin/main`,

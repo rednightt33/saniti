@@ -69,7 +69,7 @@ export default defineRailway(() => {
   const assetPublisher = service("asset-publisher", {
     replicas: { "sfo": 1 },
     deploy: { cronSchedule: "35 * * * *", restartPolicyType: "NEVER" },
-    env: { ASSET_BUCKET_ACCESS_KEY_ID: preserve(), ASSET_BUCKET_ENDPOINT: preserve(), ASSET_BUCKET_NAME: preserve(), ASSET_BUCKET_REGION: preserve(), ASSET_BUCKET_SECRET_ACCESS_KEY: preserve(), ASSET_PUBLISH_MODE: preserve(), DATABASE_URL: preserve() },
+    env: { ASSET_BUCKET_ACCESS_KEY_ID: preserve(), ASSET_BUCKET_ENDPOINT: preserve(), ASSET_BUCKET_NAME: preserve(), ASSET_BUCKET_REGION: preserve(), ASSET_BUCKET_SECRET_ACCESS_KEY: preserve(), ASSET_PUBLISH_MODE: preserve(), DATABASE_URL: preserve(), TELEGRAM_NOTIFY_SECRET: preserve(), TELEGRAM_NOTIFY_URL: preserve() },
   });
   const orcTestRunner = service("orc-test-runner", {
     replicas: { "sfo": 1 },
