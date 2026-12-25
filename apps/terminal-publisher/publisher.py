@@ -1892,6 +1892,7 @@ class Publisher:
         self.phases = {}                                    # step -> seconds (the done line)
         self.previous_finished = None                       # state.json finished_at when the run started (alerts)
         self.loaded_named = {}                              # ticker -> the keys its manifest named when it was read
+        self.saved = set()                                  # the tickers whose manifest this run put (replaced_keys)
         self.replaced = None                                # the keys this run's publication stopped naming (run())
         self.finished_at = None                             # this run's state.json finished_at (still_current)
         self.intraday_seen = None                           # the newest change record this run published (state.json)
@@ -1939,6 +1940,12 @@ class Publisher:
         for t, m in zip(todo, found):
             self.keep_manifest(t, m)
 
+    def unsaved(self):
+        """The tickers whose manifest names other files than the bucket's does (read, then edited in memory). What must be
+        saved is derived here, from the manifests themselves: a step that fails after it changed some of them returns no
+        list, and its new files were then named nowhere while the replaced ones were deleted (ERRORS M1416)."""
+        return {t for t, m in self.manifests.items() if named_keys(m) != self.loaded_named.get(t, set())} - self.saved
+
     def save_manifest(self, ticker, data_through):
         m = self.manifest(ticker)
         m['window'] = {'first_year': self.first_year, 'last_year': self.last_year,
@@ -1951,6 +1958,7 @@ class Publisher:
             ds['files'] = {y: f for y, f in ds['files'].items() if not y.isdigit() or int(y) >= first}
         m['generated_at'] = dt.datetime.now(dt.timezone.utc).isoformat()
         self.uploads.put(f'manifest/{ticker}.json', json.dumps(m, separators=(',', ':')).encode(), 'application/json')
+        self.saved.add(ticker)
 
     # ---- one file --------------------------------------------------------------------------------------------
     def store(self, entry, family, ticker, name, body, sha, present=None, counted=True, now=False):
@@ -2776,7 +2784,7 @@ class Publisher:
             # on this object reads the manifests from the bucket again (review 2026-10-29)
             if self.uploads.error_key:
                 self.stage = PUT_STEPS.get(self.uploads.error_key.split('/', 1)[0], self.stage)
-            self.manifests, self.changed, self.loaded_named = {}, set(), {}
+            self.manifests, self.changed, self.loaded_named, self.saved = {}, set(), {}, set()
             raise
         finally:
             self.uploads.close()
@@ -2934,6 +2942,8 @@ class Publisher:
         # barrier: every data file, pack and xsection file is in the bucket before a manifest names it
         self.uploads.wait()
         self.step('manifests')
+        # ERRORS M1416: with the tickers a failed step had already changed (its files are in the bucket, one by one whole)
+        touched |= self.unsaved() - fi_touched
         for ticker in sorted(touched):
             datasets = {'price': through['price']}
             if kind.get(ticker) == 'stock':
@@ -2943,7 +2953,11 @@ class Publisher:
             if self.manifest(ticker)['datasets'].get('events', {}).get('files'):
                 datasets['events'] = through['events']
             if self.manifest(ticker)['datasets'].get(trade_flow.DATASET, {}).get('files'):
-                datasets[trade_flow.DATASET] = through.get('trade_flow')       # EXEC-TRADE-FLOW-IND: the table's newest date
+                # EXEC-TRADE-FLOW-IND: the table's newest date; a run that did not bring its files to it (a failed step, a
+                # mode without the step) keeps the date this manifest already says (ERRORS M1416)
+                brought = mode in trade_flow.MAINTAINED_BY and not self.trade_flow_failed
+                datasets[trade_flow.DATASET] = (through.get('trade_flow') if brought
+                                                else self.manifest(ticker)['datasets'][trade_flow.DATASET].get('data_through'))
             self.save_manifest(ticker, datasets)
         meta = {row[0]: row for row in fi}
         for ticker in sorted(fi_touched):
@@ -2971,8 +2985,10 @@ class Publisher:
             'schema_version': SCHEMA_VERSION, 'price_through': through['price'], 'broker_through': broker_through,
             'broker_index_through': broker_index_through,
             # EXEC-TRADE-FLOW-IND: the trade flow table's newest date as this run read it (None before the table exists);
-            # a mode that does not maintain the files keeps the date of the run that last did
-            'trade_flow_through': (through.get('trade_flow') if mode in trade_flow.MAINTAINED_BY else state.get('trade_flow_through')),
+            # a mode that does not maintain the files, and a run whose step failed (ERRORS M1416), keep the date of the run
+            # that last published them
+            'trade_flow_through': (through.get('trade_flow') if mode in trade_flow.MAINTAINED_BY and not self.trade_flow_failed
+                                   else state.get('trade_flow_through')),
             # publisher-private: the stamps' digest the indexed `tradeflow` file was built from (kept as it was when the
             # file failed or was not built by this run, so the next daily run builds it)
             'trade_flow_stamp': (self.trade_stamp if self.trade_stamp and trade_flow.XSECTION in self.xsection
@@ -3066,7 +3082,7 @@ class Publisher:
         except Exception as e:  # noqa: BLE001 - the class only: a driver error may carry connection details
             self.trade_flow_failed = ['trade_flow']
             log('trade_flow_failed', error=type(e).__name__)
-            return set()
+            return set()                                    # what it changed before is saved from the manifests (unsaved)
 
     # ---- EDGE algo (FUTURE_PLAN EDGE-ALGO-FLOW, edge_algo.py) ----------------------------------------------------------
     def publish_edge_algo(self, mode, kind, todo, through, start_from=None, only=None):
@@ -3109,7 +3125,7 @@ class Publisher:
         except Exception as e:  # noqa: BLE001 - the class only: a driver error may carry connection details
             self.edge_algo_failed = ['edge_algo']
             log('edge_algo_failed', error=type(e).__name__)
-            return set()
+            return set()                                    # what it changed before is saved from the manifests (unsaved)
 
     def publish_algo(self, ticker, changed_from=edge_algo.FIRST):
         """The stock's two EDGE algo parts (edge_algo.parts) and its manifest entry; the older part is read again only when
@@ -3154,15 +3170,17 @@ class Publisher:
     def replaced_keys(self, previous_indexes, indexes):
         """The objects this run's publication stopped naming: keys a manifest named when this run read it and no longer
         names, and keys the previous state.json index named and the new one does not. A key the new publication names
-        (any manifest this run holds, either index) is never one of them."""
+        (any manifest this run holds, either index) is never one of them, and neither is a key of a manifest this run
+        changed and did not put: the bucket's one still names it (ERRORS M1416)."""
         index_keys = lambda entries: {e['key'][len(PREFIX) + 1:] for e in (entries or {}).values()}
         gone = set()
         for ticker, was in self.loaded_named.items():
-            if ticker in self.manifests:                          # a manifest this run no longer holds replaced nothing
+            if ticker in self.manifests and ticker in self.saved:   # one this run no longer holds, or did not put, replaced nothing
                 gone |= was - named_keys(self.manifests[ticker])
         for family, entries in previous_indexes.items():
             gone |= index_keys(entries) - index_keys(indexes.get(family))
         named_now = set().union(*(named_keys(m) for m in self.manifests.values())) if self.manifests else set()
+        named_now |= set().union(*(was for t, was in self.loaded_named.items() if t in self.manifests and t not in self.saved))
         named_now |= set().union(*(index_keys(e) for e in indexes.values()))
         return gone - named_now
 
@@ -3545,6 +3563,7 @@ class Publisher:
             ds['data_through'] = max((v[2] for _, v in mine), default=None)
         m['generated_at'] = dt.datetime.now(dt.timezone.utc).isoformat()
         self.uploads.put(f'manifest/{ticker}.json', json.dumps(m, separators=(',', ':')).encode(), 'application/json')
+        self.saved.add(ticker)
 
     def publish_fi_ref(self, fi, stamps):
         """ref/fixed_income: every bond with its name, country, units and the first and last date of each dataset."""

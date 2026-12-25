@@ -803,7 +803,9 @@ body{font-variant-numeric:tabular-nums}
 .ind-row b .ind-ok{font-style:normal;color:var(--text-3);font-weight:500}
 .idlg-foot .sp{flex:1}
 .idlg-btn{height:36px;padding:0 16px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:600;color:var(--text)}
+@media (max-width:380px){.idlg-foot{flex-wrap:wrap;gap:6px}}   /* ERRORS M1410 (B1-F2, B5-F11): four buttons in 300 px; Ok hung over the edge */
 @media (max-width:640px){.idlg-foot .idlg-btn{padding:0 11px;white-space:nowrap}}   /* "Save as preset…" on one line at 390 px (EXEC-REFINE-23DEC D14) */
+@media (max-width:380px){.idlg-foot .idlg-btn{padding:0 8px}}
 .idlg-btn:hover{background:var(--hover)}
 .idlg-btn.pri{background:#171717;border-color:#171717;color:#fff}
 .idlg-btn.pri:hover{background:#000}
@@ -1401,6 +1403,7 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 .ind-row{font-size:var(--fs-12);font-weight:var(--fw-regular);color:var(--text-2);font-variant-numeric:tabular-nums}
 .ind-row b{font-weight:var(--fw-medium)}
 .ind-row b .ind-ok{font-weight:var(--fw-medium)}
+.ind-row b .ind-w{font-style:normal}
 .ind-tip{font-size:var(--fs-sm);line-height:var(--lh-tight);border-radius:var(--r-md)}
 .ind-eye::after{font-size:var(--fs-xs);font-weight:var(--fw-medium);border-radius:var(--r-sm)}
 /* settings dialog (indicators and added assets): the spec's dialog, title 15/600, fields 32 px */
@@ -1424,7 +1427,8 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 .idlg-mean{margin:-4px 0 12px}
 .idlg-mean-tog{display:flex;align-items:center;gap:8px;width:100%;min-height:28px;padding:0;border:0;background:none;font:var(--fw-semibold) var(--fs-md)/1.35 var(--sans);color:var(--text);text-align:left;cursor:pointer}
 .idlg-mean-tog small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-xs);font-weight:var(--fw-regular);color:var(--text-3)}
-.idlg-mean-tog .chev{margin-left:auto;margin-right:4px}
+@media (max-width:480px){.idlg-mean-tog small{overflow:visible;white-space:normal}}   /* M1410: the ticker and its day whole */
+.idlg-mean-tog .chev{margin-left:auto;margin-right:4px;flex:none}
 .idlg-mean-tog[aria-expanded="false"] .chev{transform:rotate(-45deg)}
 .idlg-mean-box{margin-top:4px;padding:9px 11px;background:var(--soft);border:1px solid var(--border);border-radius:var(--r-md);font-size:var(--fs-md);line-height:var(--lh-base);color:var(--text-2)}
 .idlg-mean-box[hidden]{display:none}
@@ -1621,13 +1625,10 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
      the chart and left its name no room (Bollinger: name 0 px, "Lower 2,845" off the screen). They go on under the name */
   html.ind-narrow .ind-row:not(.in-pane):not(:has(.ind-fltbtn)){flex-wrap:wrap;row-gap:0;white-space:normal}
   html.ind-narrow .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > b{min-width:0;white-space:normal;line-height:1.35}
-  html.ind-narrow .ind-row.flt-open .ind-act{display:flex;flex-basis:100%;gap:6px;padding-top:8px;margin-top:2px;border-top:1px solid var(--border)}
-  /* QA round 3 (Q3-H1, R2-M4): a pane row keeps one line, its name and its value or note shortened with "…"; the Filters
-     panel repeats them in full (.ind-fltnote), and the folded pane is sized from this one-line row */
+  html.ind-narrow .ind-row.flt-open .ind-act{display:flex;flex-wrap:wrap;flex-basis:100%;gap:6px;padding-top:8px;margin-top:2px;border-top:1px solid var(--border)}
+  /* QA round 3 (Q3-H1, R2-M4): a pane row keeps one line; the Filters panel repeats its name and its value or note in full
+     (.ind-fltnote), and the folded pane is sized from this row. What gives way, in turn: `.ind-k` and `b` below (M1410) */
   html.ind-narrow .ind-row.in-pane:has(.ind-fltbtn),html.fit.ind-narrow .ind-row.in-pane:has(.ind-fltbtn){flex-wrap:nowrap;white-space:nowrap}
-  html.ind-narrow .ind-row.in-pane:has(.ind-fltbtn) .ind-k,html.fit.ind-narrow .ind-row.in-pane:has(.ind-fltbtn) .ind-k{flex:1 1 0;min-width:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  html.ind-narrow .ind-row.in-pane:has(.ind-fltbtn) > b,html.fit.ind-narrow .ind-row.in-pane:has(.ind-fltbtn) > b{flex:0 1 auto;flex-basis:auto;min-width:0;max-width:55%;order:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  html.ind-narrow .ind-row.in-pane:has(.ind-fltbtn) > b .flow-nodata-tip{white-space:nowrap}
   html.ind-narrow .ind-row.flt-open .ind-fltnote:not(:empty){display:block;flex-basis:100%;order:-1;padding:0 2px 8px;margin-bottom:2px;border-bottom:1px solid var(--border);font-size:var(--fs-xs);color:var(--text-2);white-space:normal;line-height:1.4}
   html.ind-narrow .ind-actbtn{height:32px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-size:var(--fs-xs);color:var(--text);cursor:pointer}
 
@@ -1636,16 +1637,39 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
    holds what the other buttons do (indicators.ts openRowMenu); a pane's name and values share its line, each ending in "…";
    the names on the price chart end with that chart and scroll in it (`--p0-h`, `lg-scroll`: indicators.ts legendRoom) */
 html .ind-row > .ind-more.ph-only,html.fit .ind-row > .ind-more.ph-only{display:none!important}
-/* a pane too narrow for its name and values (a chart of a grid): the name gives way first, down to a few letters, then the values, and
-   neither runs over the axis (ERRORS M1103) */
-html .ind-row.in-pane:not(:has(.ind-fltbtn)) > .ind-k,html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)) > .ind-k{flex:0 1000 auto;min-width:min(96px,40%)}
-html .ind-row.in-pane:not(:has(.ind-fltbtn)) > b,html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)) > b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a pane's name and figures without room for both (a chart of a grid, a phone; ERRORS M1103, M1410). A figure is whole or not
+   there, never cut (KNOWN SLOP KS-01): `b` is one line tall and what does not fit it goes to a line that is not seen, so the
+   first figure always stands. The name gives way by its parts: its settings, then its family, then its own word. Only a note
+   (words, not figures) ends in "…"; the row's Filters or More opens all of it */
+html .ind-row.in-pane > .ind-k,html.fit .ind-row.in-pane > .ind-k{display:flex;flex:0 1 auto;min-width:0;max-width:none;overflow:hidden;white-space:pre}
+.ind-row.in-pane > .ind-k > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* the shares lie so far apart that what is asked last loses less than 1/64 px: at 1000 to 1 the own word lost a hair, enough to
+   end it in "…" while the family still had room to give */
+.ind-row.in-pane > .ind-k > .ind-set{flex:0 10000000000 auto}
+.ind-row.in-pane > .ind-k > .ind-fam{flex:0 100000 auto}
+.ind-row.in-pane > .ind-k > .ind-own{flex:0 1 auto}
+html.ind-narrow .ind-row.in-pane > b,html.fit.ind-narrow .ind-row.in-pane > b{flex:0 1 auto;order:0;min-width:min-content;max-width:none;height:18px;line-height:18px;overflow:hidden;white-space:normal}
+html.ind-narrow .ind-row.in-pane > b > span{white-space:nowrap}
+html.ind-narrow .ind-row.in-pane > b:has(.flow-nodata-tip){min-width:0;white-space:nowrap;text-overflow:ellipsis}
+html.ind-narrow .ind-row.in-pane > b:has(.flow-nodata-tip) .flow-nodata-tip{white-space:nowrap}
 @media(max-width:600px){
   html .ind-row > .ind-more.ph-only,html.fit .ind-row > .ind-more.ph-only{display:grid!important}
   html .ind-row > .ind-eye:not(.ind-more),html.fit .ind-row > .ind-eye:not(.ind-more){display:none!important}
-  html .ind-row.in-pane:not(:has(.ind-fltbtn)),html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)){flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
-  html .ind-row.in-pane:not(:has(.ind-fltbtn)) > .ind-k,html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)) > .ind-k{flex:0 1 auto;min-width:56px;max-width:55%}
-  html .ind-row.in-pane:not(:has(.ind-fltbtn)) > b,html.fit .ind-row.in-pane:not(:has(.ind-fltbtn)) > b{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  /* a phone: the figures under the name, each with the row's whole width, in the height the row's button takes already */
+  html.ind-narrow .ind-row.in-pane,html.fit.ind-narrow .ind-row.in-pane,html.ind-narrow .ind-row.in-pane:has(.ind-fltbtn),html.fit.ind-narrow .ind-row.in-pane:has(.ind-fltbtn){display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:6px;row-gap:0;align-items:center;align-content:center;white-space:nowrap}
+  html.ind-narrow .ind-row.in-pane > .ind-k,html.fit.ind-narrow .ind-row.in-pane > .ind-k{grid-area:1/1;line-height:16px}
+  /* the settings whole or not at all: with no room their text goes to a second line, outside the box (no lone "." of "(5D)") */
+  html.ind-narrow .ind-row.in-pane > .ind-k > .ind-set{display:flex;flex-wrap:wrap;height:16px}
+  html.ind-narrow .ind-row.in-pane > .ind-k > .ind-set::before{content:"";flex:0 0 1px;height:16px}
+  html.ind-narrow .ind-row.in-pane > b,html.fit.ind-narrow .ind-row.in-pane > b{grid-area:2/1;min-width:0;height:15px;line-height:15px}
+  /* a figure wider than the row: its words shorten, its number does not (Loaders, Accumulation Days 35.0%) */
+  html.ind-narrow .ind-row.in-pane > b > span:not(.flow-nodata-tip),html.fit.ind-narrow .ind-row.in-pane > b > span:not(.flow-nodata-tip){display:inline-flex;max-width:100%;gap:3px}
+  html.ind-narrow .ind-row.in-pane > b > span > .ind-ok,html.fit.ind-narrow .ind-row.in-pane > b > span > .ind-ok,html.ind-narrow .ind-row.in-pane > b > span > .ind-w,html.fit.ind-narrow .ind-row.in-pane > b > span > .ind-w{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  /* the four colours' names (FL49) have no room on the row: the name of the day's colour and its size stand there */
+  html.ind-narrow .ind-row.in-pane > b > .ind-keys,html.fit.ind-narrow .ind-row.in-pane > b > span.ind-keys{display:none}
+  html.ind-narrow .ind-row.in-pane > b:empty,html.fit.ind-narrow .ind-row.in-pane > b:empty{display:none}
+  html.ind-narrow .ind-row.in-pane:has(> b:empty) > .ind-k,html.fit.ind-narrow .ind-row.in-pane:has(> b:empty) > .ind-k{grid-row:1/3}
+  html.ind-narrow .ind-row.in-pane > .ind-fltbtn,html.fit.ind-narrow .ind-row.in-pane > .ind-fltbtn,html.ind-narrow .ind-row.in-pane > .ind-more,html.fit.ind-narrow .ind-row.in-pane > .ind-more{grid-area:1/2/3/3}
   html .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > .ind-k,html.fit .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > .ind-k{flex:1 1 0;min-width:calc(100% - 96px);line-height:1.35}
   html .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > b,html.fit .ind-row:not(.in-pane):not(:has(.ind-fltbtn)) > b{flex-basis:100%;order:3}
   .chart-legend{max-height:calc(var(--p0-h,60vh) - 12px);overflow:hidden}
@@ -2025,6 +2049,10 @@ html.edge-rail .st-open{display:grid;place-items:center;position:absolute;left:5
 html.edge-rail .main-col .tvbar{padding-left:max(var(--lab-l,36px), 44px)}
 @media(max-width:900px){html.edge-rail .main-col .tvbar{padding-left:44px}}
 /* EXEC-DQ-SIZE (user 2026-11-11: "perlu dibuatkan legend"): Daily Quadrant's colour key on its legend row */
+/* ERRORS M1411: with the colour names on the row (FL49) the filters stand beside the title and the names under both; three lines of
+   row left the bars a third of the pane at 1152 px */
+html.fit:not(.ind-narrow) .ind-row.in-pane:has(.ind-keys) > .ind-flt{order:1}
+html.fit:not(.ind-narrow) .ind-row.in-pane:has(.ind-keys) > b{order:2}
 .ind-keys{display:inline-flex;flex-wrap:wrap;gap:4px 12px;margin-right:14px;font-weight:400;font-size:11.5px;color:var(--text-2)}
 .ind-key{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .ind-key i{display:inline-block;width:9px;height:9px;border-radius:2px}
@@ -2902,3 +2930,36 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .al-ntf-x .idlg-btn.tg-btn svg{width:15px;height:15px;flex:none}
 .al-ntf-l span span.tg-warn{color:#b42318}
 .al-ntf-l span span,.al-foot-note{text-wrap:pretty}
+
+/* EXEC-LEGEND-COMPACT (UD649 A, the user 2026-12-25 on the legend beside TradingView's: "Ini tulisannya terlalu fat. Berbeda dengan
+   trading view. Gimana caranya agar kita bisa buat tulisan ini meskipun ketika ditambahkan ke chart tetap tidak mengganggu"; "A";
+   mockup mk25, "Bangun sesuai mockup"). Measured on the page: a row was 24 px with a 6 px gap (30 px a row; TradingView about 20),
+   on a white band 86 % opaque as wide as the row, and a hidden indicator's row kept its values and switches. Where a pointer
+   hovers (a mouse), the legend of the price chart is now 20 px a row with no gap, the backing lies behind the text only, and a
+   hidden indicator's row is its name and its eye. The text keeps its 12 px. A touch screen keeps its rows: its buttons are
+   30 px and a tap needs the room (design system rule 14); a pane's own row keeps its 24 px. */
+@media (hover:hover) and (pointer:fine){
+  .chart-legend{gap:0}
+  .chart-legend > .ind-row,html.fit .chart-legend > .ind-row{min-height:20px;line-height:20px}
+  html.fit .chart-legend > .ind-row:not(.ind-flash){background:none;padding:0;margin-left:0}
+  html.fit .chart-legend > .ind-row > .ind-k,html.fit .chart-legend > .ind-row > b,html.fit .chart-legend > .ind-row > .ind-bandc{background:rgba(255,255,255,.62);box-shadow:0 0 0 2px rgba(255,255,255,.62);border-radius:2px}
+  .chart-legend > .ind-row.off > b,.chart-legend > .ind-row.off > .ind-bandc{display:none}
+  /* the filters a row shows under the pointer are as tall as the row, so the rows under it stay where they are */
+  .chart-legend > .ind-row .ind-flt .fl-btn,.chart-legend > .ind-row .ind-fltbtn,.chart-legend > .ind-row .ind-sel,.chart-legend > .ind-row .ind-num{height:20px;min-height:20px;padding-top:0;padding-bottom:0;line-height:18px}
+}
+
+/* EXEC-ADD-BROKER (UD651; mockup mk25, the user 2026-12-25: "Bangun sesuai mockup"): the Add broker button of the Broker
+   Inventory and Loaders boxes, the foot of the list (a dashed outline: something to add, not a row of figures), the same
+   button under an empty list's sentence, and their list (ui/brokerAdd.ts: the Flow filters' broker list, its width too). A
+   broker the user added to Loaders has its × beside its code. */
+/* its left edge on the rows' own start (a row's line mark), in both boxes */
+.ldb-t tfoot .ldb-addrow td:first-child{padding:6px 0 4px 6px;text-align:left}
+.ldb-addb{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 6px;border:1px dashed var(--border-2);border-radius:6px;background:none;color:var(--text-2);font:inherit;font-size:12px;font-weight:var(--fw-regular);line-height:1;white-space:nowrap;cursor:pointer}
+.ldb-addb svg{width:14px;height:14px;flex:none}
+.ldb-addb:hover,.ldb-addb[aria-expanded="true"]{border-style:solid;color:var(--text);background:var(--hover)}
+.ldb-addwrap{margin-top:8px}
+.ldb-rmx{margin-left:6px;vertical-align:middle}
+.fl-pop.ba-pop{font-size:12px;text-shadow:none}
+.ba-pop .ba-hint{color:var(--text-2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ind-row .ind-addb[aria-expanded="true"]{opacity:1;color:var(--text)}
+@media (hover:none){.ldb-addb{height:32px}}

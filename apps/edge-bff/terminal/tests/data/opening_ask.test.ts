@@ -83,6 +83,38 @@ describe('an opening asks the data service once (M1081)', () => {
   });
 });
 
+describe('the trade flow, asked when an indicator reads it (ERRORS M1406, M1401)', () => {
+  /* the service above plus its trade_flow answers, in turn: an HTTP status, 'none' (no file), 'locked', or a file */
+  async function withTrade(turns: (number | 'none' | 'locked' | 'file')[]) {
+    await service(); const base = fetch, doc = await gz({ schema_version:1, dataset:'trade_flow', ticker:'MAPI', year:2026, columns:['d', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf'], d:D, bv:[1, 2, 3], sv:[3, 2, 1], bl:[1, 1, 1], sl:[1, 1, 1], bf:[1, null, 1], sf:[1, 1, 1] });
+    const sha = await sha256Hex(doc); let asked = 0;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url === 'https://bucket.test/trade') return new Response(doc.slice());
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      if (url !== OPENING_URL || !body?.datasets?.includes('trade_flow')) return base(url, init);
+      const t = turns[Math.min(asked++, turns.length - 1)];
+      if (typeof t === 'number') return Response.json({ error:'x' }, { status:t });
+      return Response.json({ ticker:'MAPI', datasets:{ trade_flow:t === 'locked' ? { locked:true, capability:'terminal.dataset:trade_flow' } : { data_through:D[2], files:t === 'file' ? [{ year:'2026', url:'https://bucket.test/trade', sha256:sha, bytes:doc.byteLength, rows:3 }] : [] } } });
+    });
+    return { M:await liveData('MAPI'), asked:() => asked };
+  }
+  const why = async (p: Promise<unknown>) => (await p.then(() => null, e => e))?.constructor?.name;
+  it('a read that failed is told apart from "nothing published" and is asked again; the rows come then', async () => {
+    const { M, asked } = await withTrade([429, 429, 'file']);
+    const first = await M.loadTradeFlow!().catch(e => e);
+    expect(first).toBeInstanceOf(Error); expect(first.constructor.name).not.toBe('NotPublished');
+    let rows: any = null; for (let k = 0; k < 4 && !rows; k++) rows = await M.loadTradeFlow!().catch(() => null);
+    expect(rows.map((r: any) => [r.d, r.bv, r.bf])).toEqual([[D[0], 1, 1], [D[1], 2, null], [D[2], 3, 1]]);
+    const n = asked(); await M.loadTradeFlow!(); expect(asked()).toBe(n);            // read once: kept
+  });
+  it('no file, and a data service that does not know the dataset, are "not published" and are not asked again', async () => {
+    for (const t of ['none', 400] as const) { const { M, asked } = await withTrade([t]);
+      expect(await why(M.loadTradeFlow!()), String(t)).toBe('NotPublished'); const n = asked();
+      expect(await why(M.loadTradeFlow!())).toBe('NotPublished'); expect(asked()).toBe(n) }
+  });
+  it('a locked dataset says so', async () => { const { M } = await withTrade(['locked']); expect(await why(M.loadTradeFlow!())).toBe('LockedData') });
+});
+
 describe('the shell sends what this tab asked last (UD601 step 2)', () => {
   it('the page keeps its request; sent again by the shell it is not asked a second time', async () => {
     const kept = framed(), asked = await service();
@@ -136,6 +168,20 @@ describe('the shell sends what this tab asked last (UD601 step 2)', () => {
       askOpening(ask, 't', f); takeOpening(ask.reads[0]); vi.advanceTimersByTime(HOLD_MS + 200);
       expect(over()).toEqual([false, true]);                 // taken: the page's own, whatever its age
     } finally { vi.useRealTimers() }
+  });
+  it('ERRORS M1145: when the Terminal\'s opening is over, a read the shell sent that the page did not ask is ended; so is the answer to a /bundle text the page no longer asks', () => {
+    const kept = framed(), signals: Record<string, AbortSignal> = {}, f = ((url: string, init: RequestInit) => { signals[String(init.body ?? url)] = init.signal!; return new Promise(() => {}) }) as any;
+    const ask = { body:JSON.stringify({ ticker:'MAPI', timeframe:'D' }), reads:['/api/v1/live/bars?tf=D', '/api/v1/alerts', '/api/v1/terminal/drawings'] };
+    kept.set(OPENING_KEY, withAsk(null, 't1a2b', ask));
+    const over = () => [ask.body, ...ask.reads].map(k => signals[k].aborted);
+    askOpening(ask, 't', f);
+    noteReads(); readAhead(ask.reads[0]); readAhead('/api/v1/alerts/settings');   // the page asks the bars and something new, not the other two
+    expect(over()).toEqual([false, false, false, false]);
+    keepAsk(JSON.stringify({ ticker:'MAPI', timeframe:'1h' }));                    // and another /bundle than the kept one
+    expect(over()).toEqual([true, false, false, false]);
+    keepReads();
+    expect(over()).toEqual([true, false, true, true]);                             // the taken read is the page's own
+    expect(keptAsk(kept.get(OPENING_KEY)!, 't1a2b')!.reads).toEqual([ask.reads[0], '/api/v1/alerts/settings']);
   });
   it('each tab keeps its own, the newest eight; a ticker the tab does not name is no match', () => {
     let raw: string | null = null;

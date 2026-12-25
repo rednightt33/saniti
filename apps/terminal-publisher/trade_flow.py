@@ -65,8 +65,9 @@ def doc(schema_version, ticker, year, rows):
     data = clean(rows)
     return {'schema_version': schema_version, 'dataset': DATASET, 'ticker': ticker, 'year': year,
             'units': {'bv': 'IDR', 'sv': 'IDR', 'bl': 'lots as traded', 'sl': 'lots as traded', 'bf': 'trades', 'sf': 'trades'},
-            'means': 'the Regular board, the whole day (opening and closing auctions included), by the side whose order came '
-                     'last: b = aggressive buys, s = aggressive sells; a count the source lacks is null',
+            'means': 'the Regular board, the whole day (opening and closing auctions included; before 2024-02-07 part of the '
+                     'day for some small stocks), by the side whose order came last: b = aggressive buys, s = aggressive '
+                     'sells; a count the source lacks is null',
             'columns': COLUMNS, **{c: [r[i] for r in data] for i, c in enumerate(COLUMNS)}}
 
 

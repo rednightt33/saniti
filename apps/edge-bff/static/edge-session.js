@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=5153caef7382e837c6138451c9f6cc9f7f44a9b0aa559e2b7feb6721a3d17823 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=b5ee170f8ac80e99c2df45894fb1b93e5fd9e06f8233321ba6a96eac3ac15515 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -127,7 +127,7 @@ var EdgeSession = (() => {
     { key: "ml.grid", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the chart arrangement, the selected chart, Maximise, Sync across charts and the tickers of charts 2-4 (EXEC-TERMINAL-MULTICHART); each workspace tab its own under `tabs`, by the tab id, the last written also at the top (EXEC-REFINE-17DEC RF19); every tab still open in a window of this browser keeps its entry, at most 32, and the closed tabs' go first once more than 8 are held (UD444 C); a duplicated tab takes its source tab's entry at the moment of Duplicate (UD439 B, UD446 B)" },
     { key: "mc.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal (multi-chart)", what: "the settings of charts 2-4, each under mc.<k>. (EXEC-TERMINAL-MULTICHART); in a workspace tab the tab's own under mc.<tab>.<k>., started from mc.<k>. (a duplicated tab from its source tab's at the moment of Duplicate, UD439 B, UD446 B) and marked started, dropped with the tab's ml.grid entry (UD424 B)" },
     // EXEC UD601: what the next opening's first request is, so the shell can send it with the session (shared/opening-ask.ts)
-    { key: "ml.open.ask", match: "exact", area: "local", kind: "user", cache: true, where: "Shell, Terminal", what: "what the Terminal asked at its last opening, word for word (its data request: the ticker, the timeframe, the data sets; and the addresses of its reads of the account) and the write token of the session it asked with, for each of the 8 workspace tabs used last: the shell sends the same at the next opening before the page runs. The token opens nothing without that session's own cookie" },
+    { key: "ml.open.ask", match: "exact", area: "local", kind: "user", cache: true, where: "Shell, Terminal, every page", what: "what the Terminal asked at its last opening, word for word (its data request: the ticker, the timeframe, the data sets; and the addresses of its reads of the account) and the write token of the session it asked with, for each of the 8 workspace tabs used last: the shell sends the same at the next opening before the page runs. The token opens nothing without that session's own cookie. And for each of the 16 pages opened last, the addresses of the reads (GET, this site's API) it made while it opened (UD647): the shell asks them as the page's frame starts" },
     { key: "ml.flow.h", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height" },
     { key: "ml.flow.ratio", match: "exact", area: "local", kind: "user", cache: true, where: "Terminal (layout)", what: "Flow Timeline height share" },
     { key: "ml.layout.", match: "prefix", area: "local", kind: "user", cache: true, where: "Terminal", what: "the open saved layout, its autosave and base" },
@@ -731,8 +731,14 @@ ${identity}`;
         if (!retried && !expected) expected = identity;
         if (expected && identity !== expected) return changed();
       }
-      const sent = method === "GET" && !retried ? client.ahead?.take(url, init.signal) : null;
-      const res = sent && await sent || await f(url, { credentials: "same-origin", ...init, method, headers });
+      if (method !== "GET") client.ahead?.wrote?.(url);
+      const ahead = method === "GET" && !retried ? client.ahead : null, sent = ahead?.take(url, init.signal) ?? null;
+      let res;
+      try {
+        res = sent && await sent || await f(url, { credentials: "same-origin", ...init, method, headers });
+      } finally {
+        ahead?.done?.(url);
+      }
       noteVersion(res);
       if (!res.ok && method === "GET") client.ahead?.refused(url);
       if (res.status === 401) {

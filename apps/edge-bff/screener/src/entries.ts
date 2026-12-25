@@ -8,6 +8,7 @@ import type {
   Availability, BrokerWindow, CatalogFlow, CatalogIndicator, CatalogOperators, CatalogMetric, CatalogOutput, CatalogParam, CatalogResponse,
   MetricKind, ParamMap, ParamValue, PatternSide, TestForm, TestFormSpec, TestKind, TestOp,
 } from './core/contract.ts';
+import { FLOW_DATA_WORDS, type FlowData, type FlowNeed } from './core/contract.ts';
 import { formatOfMetric, formatOfOutput, type ValueFormat } from './format.ts';
 
 /** The prototype's group order (GORD): the 53-indicator catalogue first, then technical metrics, the candlestick patterns
@@ -34,7 +35,10 @@ export interface Opt {
   within: boolean;
   unit: string | null;         // unit of the value fields
   defaults: Record<string, ParamValue>;
-  disabled?: string;           // a form shown disabled with its reason (raw cumulative levels)
+  disabled?: string;           // a form shown disabled with its reason (raw cumulative levels), at every setup
+  /** a flow condition: what it reads beyond the indicator's own sessions at the card's setup (a cross 1, the session
+      before), so whether it fits the broker sessions held is read at the setup, never once at the defaults (optOff) */
+  reads?: { more: number; what: string };
   /** a category form's choice (state_category: the categories; event_category_change: the from -> to changes), a list
       of the output's categories (catalog outputs[].categories) the card keeps as Card.pick and sends as the transform's
       argument (EXEC-PINE-INDICATORS) */
@@ -355,7 +359,7 @@ function flowParamsOf(f: CatalogFlow, w: BrokerWindow | null | undefined): Entry
     if (!q.condition || q.default === undefined) continue;
     const filled = (q as { filled?: unknown }).filled;   // the Backtest page's (EntryParam.filled)
     const label = q.label || q.key, base = { key:q.key, label, exclusive_min:false, integer:false,
-      ...(q.when ? { when:q.when } : {}), ...(scopeWhen(f, q.key) ? { shownWith:scopeWhen(f, q.key) } : {}), ...(q.lines ? { lines:q.lines } : {}), ...(q.bands ? { bands:q.bands } : {}),
+      ...(q.when ? { when:q.when } : {}), ...(q.of ? { of:q.of } : {}), ...(scopeWhen(f, q.key) ? { shownWith:scopeWhen(f, q.key) } : {}), ...(q.lines ? { lines:q.lines } : {}), ...(q.bands ? { bands:q.bands } : {}),
       ...(typeof filled === 'number' || typeof filled === 'string' || typeof filled === 'boolean' ? { filled } : {}) };
     const opts = (q.options || []) as (string | [string, string])[];
     const values = opts.map(o => String(Array.isArray(o) ? o[0] : o));
@@ -461,10 +465,24 @@ export function flowExactBudget(e: Entry, params: ParamMap = defaultParams(e)): 
 }
 /** The broker sessions the Screener holds: the hard maximum of a session field on a flow series (none fits beyond it). */
 export const flowSessions = (e: Entry): number | null => e.flow ? e.flow.sessions : null;
+/** The data a flow entry reads (ERRORS M1403: each has its own sessions and last date), and its words */
+export const flowDataOfEntry = (e: { flow?: { needs?: FlowNeed } | undefined } | null | undefined): FlowData => e?.flow?.needs ?? 'broker';
+export const flowWords = (e: Entry): string => FLOW_DATA_WORDS[flowDataOfEntry(e)];
+/** Why a condition is not offered at a setup, or undefined (ERRORS M1404): its own reason at every setup (`disabled`), or a
+    flow condition whose sessions there (flowOwnDepth, what it pins set, plus what the test reads itself) are more than the
+    broker sessions held. Read at the card's parameters: Unexplained Move at its baseline of 55 fills all 60 sessions and has
+    no room for a Reference line or a cross, at a baseline of 30 it has. The words name the numbers to lower. */
+export function optOff(e: Entry, o: Opt, params: ParamMap = defaultParams(e)): string | undefined {
+  if (o.disabled || !o.reads || !e.flow) return o.disabled;
+  const at = withPins(e, params, o.key), own = flowOwnDepth(e, at), S0 = e.flow.sessions;
+  if (own == null || own + o.reads.more <= S0) return undefined;
+  const lower = shownParams(e, at, o.output ? [o.output] : []).filter(p => p.sessions && typeof at[p.key] === 'number' && (at[p.key] as number) > (p.min ?? 1)).map(p => p.label || p.key);
+  return `The Screener holds the last ${S0} sessions of ${flowWords(e)} and ${e.label}${o.reads.what ? ` ${o.reads.what}` : ''} reads ${own + o.reads.more} at these settings, more than it holds, so this condition is not offered${lower.length ? ` until ${lower.join(' or ')} is lower` : ''}.`;
+}
 /** The hint of a session field on a flow series (OPERATORS.md section 5: the field shows its maximum for that
     indicator): about how many sessions of broker data the setup leaves; the worker refuses beyond what it reads. */
-export function depthHint(left: number | null): string {
-  return left == null ? '' : left < 1 ? 'about no session of broker data left at this setup' : `about ${left} session${left === 1 ? '' : 's'} of broker data left at this setup`;
+export function depthHint(left: number | null, words: string = FLOW_DATA_WORDS.broker): string {
+  return left == null ? '' : left < 1 ? `about no session of ${words} left at this setup` : `about ${left} session${left === 1 ? '' : 's'} of ${words} left at this setup`;
 }
 /** The words of a flow entry's broker choice rule (the core's flowmetrics.ts emptyChoice: a scope of selected brokers
     names at least one), where the entry has that scope: param key -> message. */
@@ -503,11 +521,11 @@ function flowEntry(m: CatalogMetric, cat: CatalogResponse): Entry {
     if (o.comparable === 'close') opts.push(...gapOpts(o.key, () => o.label));
     const label = (op: TestOp) => multi ? `${o.label} ${OPLABEL[op]}` : cap(OPLABEL[op]);
     const add = (kind: TestKind, op: TestOp) => opts.push({ key:`flow|${o.key}|${kind}|${op}`, label:label(op), kind, form:'metric', output:o.key, op, value:'input',
-      between:op === 'between', within:kind === 'event', unit:o.unit, defaults:{} });
+      between:op === 'between', within:kind === 'event', unit:o.unit, defaults:{}, reads:kind === 'event' ? { more:1, what:'and the session before' } : { more:0, what:'' } });
     if (testTakes(ops, 'value', o.kind)) { add('value', 'gt'); add('value', 'lt') }
     if (testTakes(ops, 'range', o.kind)) add('value', 'between');
-    // a cross reads the session before as well, and at least one session of `within` (K1)
-    if (testTakes(ops, 'cross', o.kind, true) && (budget == null || budget >= 1)) { add('event', 'crosses_above'); add('event', 'crosses_below') }
+    // a cross reads the session before as well, and at least one session of `within` (K1): optOff
+    if (testTakes(ops, 'cross', o.kind, true)) { add('event', 'crosses_above'); add('event', 'crosses_below') }
   }
   /* EXEC-FL-SD-REF (the user 2026-12-15: "ya, termasuk diatas percentile dan average line juga"; "di luar pita SD"): each
      series against each line of its Reference line, the condition setting the line's choice itself (`pin`): above and
@@ -520,12 +538,10 @@ function flowEntry(m: CatalogMetric, cat: CatalogResponse): Entry {
     const words = line.lines?.[v], band = (line.bands || []).includes(v);
     if (!words || !o.ref || (o.ref.test === 'out' && !band)) continue;
     const of = outs.find(x => x.key === o.ref!.of), what = `${o.ref.test === 'out' ? 'Outside' : o.ref.test === 'above' ? 'Above' : 'Below'} the ${words}`;
-    // K1: a line whose sessions at the catalog's setup do not fit the broker sessions held is shown, not offered (as a cross
-    // that does not fit is left out), with why: the worker would refuse it
-    const need = f.ref_depth?.[v], S0 = f.sessions;
+    // K1: a line whose sessions do not fit the broker sessions held at the card's setup is shown, not offered, with why
+    // (optOff): the worker would refuse it
     opts.push({ key:`flow_ref|${o.key}|${v}`, label:multi && of ? `${of.label} ${what[0].toLowerCase()}${what.slice(1)}` : what, kind:'value', form:'metric', output:o.key, op:'gt', value:'fixed',
-      between:false, within:false, unit:null, defaults:{ value:0.5 }, pin:{ [line.key]:v },
-      ...(typeof need === 'number' && need > S0 ? { disabled:`The Screener holds the last ${S0} sessions of broker data and ${base.label} with its ${words} reads ${need}, more than it holds, so this condition is not offered.` } : {}) });
+      between:false, within:false, unit:null, defaults:{ value:0.5 }, pin:{ [line.key]:v }, reads:{ more:0, what:`with its ${words}` } });
   }
   // the parameters a condition pins are no fields (withPins, shownParams)
   const params = base.params.map(p => opts.some(o => o.pin && p.key in o.pin) ? { ...p, pinned:true } : p);

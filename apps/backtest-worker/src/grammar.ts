@@ -262,10 +262,16 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
     for (let k = 0; k < cols.rows; k++) { const b0 = cols.brokers[cols.B[k]], d0 = firstAt.get(b0); if (d0 === undefined || cols.D[k] < d0) firstAt.set(b0, cols.D[k]) }
     const at = new Map(dates.slice(lo, lo + N).map((d, j) => [d, j]));
     const firstIn = (code: string) => { const d = firstAt.get(code); return d === undefined ? undefined : at.get(cols.dates[d]) };
+    // ERRORS M1403: the trade flow's own sessions (the run's rows of it), and its first candle
+    const T = b.trade?.dates.length ? { first: b.trade.dates[0], last: b.trade.dates[b.trade.dates.length - 1] } : null;
+    const loT = T ? (() => { let i = 0; while (i < dates.length && dates[i] < T.first) i++; return i })() : lo;
     let ctx: FlowContext | undefined, computed = false;
     const set = (k: string, out: FlowOut) => {
       const key = JSON.parse(k) as [string, string, Record<string, FlowParamValue>, string?, number?], [, id, params] = key, e = FLOW_BY_ID[id];
-      for (const s of Object.values(out)) {
+      // an entry of the trade flow reads no broker row: a session without one says nothing of it (its kernel leaves the
+      // sessions without trade flow empty)
+      const own = !!e?.needs;
+      if (!own) for (const s of Object.values(out)) {
         if (key.length === 5) { if (noRow[key[4]!]) s.fill(null) }
         else for (let j = 0; j < s.length && j < N; j++) if (noRow[j]) s[j] = null;
       }
@@ -277,7 +283,7 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
         try { key = seriesKeyOf(e, o.key, params, 'mask') } catch { continue }
         const s = out[key];
         if (!s) continue;
-        noteDistorted(c, lo, s, d, BROKER_PRICE.has(id), notes);
+        noteDistorted(c, own ? loT : lo, s, d, BROKER_PRICE.has(id), notes);
       }
       memo.set(k, out); computed = true;
     };
@@ -305,7 +311,7 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
       return memo.get(k);
     };
     f = { first, last, rows: () => cols, classification: b.classification, memo: { get: k => memo.get(k) ?? members(k), set }, ...(c.meta.carryFlow ? { carry: true } : {}),
-      ...(b.trade ? { trade: () => b.trade } : {}),            // EXEC-TRADE-FLOW-IND: the sessions the run loaded for this ticker
+      ...(T ? { trade: () => b.trade, tradeWindow: T } : {}),  // EXEC-TRADE-FLOW-IND: the sessions the run loaded for this ticker
       meter: { context: <T>(build: () => T): T => { const x = build(); ctx = x as unknown as FlowContext; return x } } };
     map.set(c, f);
     if (share) {

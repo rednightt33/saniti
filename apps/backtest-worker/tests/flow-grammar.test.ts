@@ -72,7 +72,8 @@ const same = (a: ArrayLike<unknown>, b: ArrayLike<unknown>, what: string) => {
 const FIRST = (rows: readonly Row[], t: Ticker) => { const m = new Map<string, number>(); for (const r of rows) if (!m.has(r.b)) m.set(r.b, t.dates.indexOf(r.d)); return m };
 const asOfDay = (t: Ticker, rows: readonly Row[], id: string, params: Record<string, unknown>, key: string): (number | null)[] => {
   const first = FIRST(rows, t), lists = Object.entries(params).filter(([k, v]) => /brokers$|^inst$|^retail$/.test(k) && Array.isArray(v)) as [string, string[]][];
-  const days = new Set(rows.map(r => r.d)), full = terminal(t, rows, id, params)[key];
+  // an entry of the trade flow has its own sessions, whatever the broker data has that day (ERRORS M1403)
+  const days = new Set((FLOW_BY_ID[id]?.needs === 'trade_flow' ? TRADE : rows).map(r => r.d)), full = terminal(t, rows, id, params)[key];
   return Array.from(full, (x, i) => {
     if (!days.has(t.dates[i])) return null;
     const late = lists.some(([, codes]) => codes.some(code => (first.get(code) ?? -1) > i));
@@ -82,7 +83,7 @@ const asOfDay = (t: Ticker, rows: readonly Row[], id: string, params: Record<str
   });
 };
 test('every offered Flow indicator, output and option: the grammar series equals the Terminal formula on the data up to each session', () => {
-  const rows = M.rows[A.ticker], c = calcAt(A, rows, A.dates.length), lastRow = A.dates.indexOf(rows[rows.length - 1].d);
+  const rows = M.rows[A.ticker], c = calcAt(A, rows, A.dates.length), lastRow = (id: string) => { const r = FLOW_BY_ID[id]?.needs === 'trade_flow' ? TRADE : rows; return A.dates.indexOf(r[r.length - 1].d) };
   let n = 0, refused = 0;
   for (const e of FLOWS) for (const v of e.variants) for (const o of e.outputs) {
     let s: ArrayLike<number | null | undefined>;
@@ -90,7 +91,7 @@ test('every offered Flow indicator, output and option: the grammar series equals
     catch (err) { if (err instanceof ValidationError) { refused++; continue } throw err }
     const q = e.normalized(v), k = e.seriesKey(o, v);
     if (!(k in terminal(A, rows, e.id, q))) continue;                            // a sided line the side does not draw
-    const want = asOfDay(A, rows, e.id, q, k).map((x, i) => i > lastRow ? null : x);   // after the last broker date: empty
+    const want = asOfDay(A, rows, e.id, q, k).map((x, i) => i > lastRow(e.id) ? null : x);   // after the last session of its data: empty
     same(s, want, `${e.id}.${o} ${JSON.stringify(v)}`);
     n++;
   }

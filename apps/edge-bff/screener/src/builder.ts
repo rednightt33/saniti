@@ -9,7 +9,7 @@ import { esc, nf } from './format.ts';
 import { refuse } from './refuse.ts';
 import { COLORS, IC, ico } from './icons.ts';
 import { activeCards, ctx, entryOf, S, ui } from './state.ts';
-import { defaultParams, depthHint, flowBudget, flowSessions, isDefP, isFlowType, optionText, paramError, rangeText, shownParams, withPins, type Entry } from './entries.ts';
+import { defaultParams, depthHint, flowBudget, flowDataOfEntry, flowSessions, flowWords, isDefP, isFlowType, optionText, optOff, paramError, rangeText, shownParams, withPins, type Entry } from './entries.ts';
 import { flowControlHtml, paramFieldValue, paramTitle } from './param-fields.ts';
 import { cardErrors, cardName, condText, defaultOffered, displayUnit, gapFields, gapOfOpt, isCustom, optOf, paramSummary, type Card, syncMetric, cardReads } from './forms.ts';
 import { confirmDialog, openSaveMetric, toast, toastAction } from './dialogs.ts';
@@ -69,7 +69,7 @@ function condRow(c: Card): string {
   // an operator card says where it is changed (QA5 D7): in the Add a condition window, as a new card
   const opNote = c.op && e ? `<div class="note" data-opnote="${c.id}">${esc(T.operatorCardNote)}</div>` : '';
   // the close against a flow price level: both read at the broker data date (P10 a)
-  const asOf = levelAtFlowDate(c, e) ? `<div class="note" data-asof="${c.id}">${esc(levelAsOfText(ctx.catalog?.data))}</div>` : '';
+  const asOf = levelAtFlowDate(c, e) ? `<div class="note" data-asof="${c.id}">${esc(levelAsOfText(ctx.catalog?.data, flowDataOfEntry(e)))}</div>` : '';
   if (!e || c.raw || c.op) return `<div class="mc ${c.on ? '' : 'off'} ${x}" data-card="${c.id}"${tip}>${head}<div class="note msum" data-sum="${c.id}">${esc(condText(e, c, cardTf(c)))}</div>${asOf}${opNote}${review}${pass}</div>`;
   const o = optOf(e, c), cus = isCustom(e, c) || S.open.has(c.id);
   const u = displayUnit(o?.unit);
@@ -78,7 +78,7 @@ function condRow(c: Card): string {
   const vals = o && o.value === 'input' && o.form !== 'gap' ? `<div class="vrow"><input class="inp" type="number" step="any" data-c="${c.id}" data-k="value" value="${c.value}" ${inv('value')} aria-label="${o.between ? 'From' : 'Value'}">${o.between ? `<span class="unit">–</span><input class="inp" type="number" step="any" data-c="${c.id}" data-k="value2" value="${c.value2}" ${inv('value2')} aria-label="To">` : ''}${u ? `<span class="unit">${esc(u)}</span>` : ''}</div>${err('value')}${err('value2')}` : '';
   // a flow indicator's "within": at most the broker sessions held, with about how many the setup leaves as a hint (K1:
   // the worker judges the setup, its refusal shown on this card)
-  const S0 = e.flow ? flowSessions(e) : null, wmax = S0 == null ? withinMax() : Math.min(withinMax(), S0), wh = e.flow ? depthHint(flowBudget(e, c.params)) : '';
+  const S0 = e.flow ? flowSessions(e) : null, wmax = S0 == null ? withinMax() : Math.min(withinMax(), S0), wh = e.flow ? depthHint(flowBudget(e, c.params), flowWords(e)) : '';
   // EXEC-MULTI-TIMEFRAME F4: "within" counts the bars of the card's timeframe (sessions on daily)
   const wu = withinUnit(cardTf(c));
   const within = o?.within ? `<div class="vrow"><span class="unit">within</span><input class="inp" type="number" min="1" max="${wmax}" step="1" data-c="${c.id}" data-k="within" value="${c.within}" ${inv('within')} aria-label="Within ${esc(wu)}"${wh ? ` title="${esc(wh)}"` : ''}><span class="unit">${esc(wu)}${wh ? ` · ${esc(wh)}` : ''}</span></div>${err('within')}` : '';
@@ -107,7 +107,7 @@ function condRow(c: Card): string {
   // the same choices as Add a condition (user 2026-11-08: "A ada operator tapi B tidak"): "Operator…" where the
   // indicator takes one; choosing it opens Add a condition on this indicator with the operator panel open
   const opOpt = offersOperators(e.ops, e) ? `<option value="${OP_OPT}" title="${esc(tw(operatorTitle(e.ops!, e, c.params as any)))}">Operator…</option>` : '';
-  const ops = `<select class="sel" data-c="${c.id}" data-k="op" aria-label="Condition">${e.opts.map(x => `<option value="${esc(x.key)}" ${x.key === c.opt ? 'selected' : ''} ${x.disabled ? `disabled title="${esc(tw(x.disabled))}"` : ''}>${esc(tw(x.label))}${x.disabled ? ' — not offered' : ''}</option>`).join('')}${opOpt}</select>${err('op')}`;
+  const ops = `<select class="sel" data-c="${c.id}" data-k="op" aria-label="Condition">${e.opts.map(x => { const off = optOff(e, x, c.params); return `<option value="${esc(x.key)}" ${x.key === c.opt ? 'selected' : ''} ${off ? `disabled title="${esc(tw(off))}"` : ''}>${esc(tw(x.label))}${off ? ' — not offered' : ''}</option>` }).join('')}${opOpt}</select>${err('op')}`;
   return `<div class="mc ${c.on ? '' : 'off'} ${cus ? 'cus' : ''} ${x}" data-card="${c.id}"${tip}>${head}
     <div class="note msum" data-sum="${c.id}">${esc(condText(e, c, cardTf(c)))}</div>${asOf}${review}
     ${mode}${grid}${ops}${vals}${pick}${gap}${within}${pass}</div>`;

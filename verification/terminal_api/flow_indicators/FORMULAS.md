@@ -197,7 +197,10 @@ They read another dataset than the broker rows: the stock's **trade flow** (`tra
 `public."IDX_Stock_Flow_Daily"`). Per session it holds the Rupiah `B`, `S`, the lots `BL`, `SL` and the number of trades
 `BF`, `SF` of the aggressive buys and the aggressive sells: a trade is an aggressive buy when the buy order came after
 the sell order it met (the buyer took the offer), an aggressive sell the other way round. Regular board, the whole day
-(the opening and closing auctions included), from 2023-09-01. There is no broker, market board or investor type choice.
+(the opening and closing auctions included), from 2023-09-01. From 2023-09-01 to 2024-02-06 the source holds only part of
+the day, or no row, for 31 to 38 of the published stocks a month (2,151 stock-dates; every date from 2024-02-07 is whole):
+a value whose window reaches into those months reads what the source has (ERRORS M1417; what to do with them is the user's
+question UD804). There is no broker, market board or investor type choice.
 The formulas are in `apps/edge-bff/terminal/src/lab/index.ts` while lab; the study they come from is
 `verification/stockbit_intraday_flow/README.md` ("Indicator candidates") and `indicator_study/`.
 
@@ -210,12 +213,16 @@ Shared rules:
   on data cut at `t`).
 - Each has the Reference line of every Flow indicator on its main line (section 2): off, an average, a percentile or
   standard deviations of its own history.
+- The Terminal, the Backtest and the Screener compute the same formula. The Screener holds the newest 60 sessions, so it
+  opens Unexplained Move at a baseline of 55 instead of 60 (5 + 55 = 60, `screener/src/core/flowmetrics.ts`
+  `catalogParams`); at the same settings the three give the same value (ERRORS M1404). A stock that did not trade on one of
+  the 60 sessions has fewer candles than 60 and no value there; the cell says so (user question UD808).
 
 | Id | Name | Outputs | Formula |
 |---|---|---|---|
 | FL58 | Trade Flow · Net Ratio | value, slow | `100 Σ(B-S) / Σ(B+S)` over the last `Sessions` candles (default 5), in %; `slow` the same over `Slow line over (sessions)` (default 20) |
 | FL59 | Trade Flow · Up-Day Net | value (Up days), down (Down days) | the net ratio over the last `Sessions` candles (default 20) counting only the candles that closed above the close before them (`value`), and only those that closed below it (`down`); a candle whose close equals the close before it, or without a close before it, is in neither; no value while the window holds no such candle with a trade |
-| FL60 | Trade Flow · Price Gap | value | per candle `g = (B/BL) / (S/SL) - 1` (the average price the aggressive buyers paid over the average price the aggressive sellers got; a candle needs Rupiah and lots on both sides; both sides of one candle are on one share basis, so a split does not move it); the value is `100 Σ g (B+S) / Σ (B+S)` over the last `Sessions` candles (default 20), in % |
+| FL60 | Trade Flow · Price Gap | value | per candle `g = (B/BL) / (S/SL) - 1` (the average price the aggressive buyers paid over the average price the aggressive sellers got; a candle needs Rupiah and lots on both sides; the lots are as traded, and before a weekly or monthly candle sums them they are put on one share basis at each split or bonus share inside the history, `shared/price-basis.ts` `tradedSteps`, so a candle that holds one does not mix two, ERRORS M1401); the value is `100 Σ g (B+S) / Σ (B+S)` over the last `Sessions` candles (default 20), in % |
 | FL61 | Trade Flow · Unexplained Move | value, zone | per candle `x = (B-S)/(B+S)` (0 without a trade) and `y = 100 (close/close before - 1)` limited to ±35 (0 where a close is missing). The line `y = a + b x` is fitted by least squares on the `F` candles before the candle (`F` = `Baseline sessions`, default 60), and the candle's residual is `y - (a + b x)` (none while `x` did not vary). The value is the sum of the last `W` residuals (`W` = `Sum over (sessions)`, default 5) over `(the sample standard deviation of y over the last F candles) x sqrt(W)`: in standard deviations. `zone` (the Terminal's colours only) is 1 at or above `+Highlight beyond`, 2 at or below its negative, else 0 |
 | FL62 | Trade Flow · Ticket Size Ratio | value | `(ΣB / ΣBF) / (ΣS / ΣSF)` over the last `Sessions` candles (default 20): the Rupiah per aggressive buy trade over the Rupiah per aggressive sell trade, in x |
 

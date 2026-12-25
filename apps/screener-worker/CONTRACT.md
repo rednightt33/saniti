@@ -64,7 +64,12 @@ the publication's outcome: two replicas at one publication answer the same bytes
 - `data` adds, P4: `flow_through` (the newest loaded broker day, null when none) and `broker_window` `{first, last,
   sessions, complete}` (the loaded broker days; `complete` false while days of the publication's window, its newest 60
   indexed broker days, wait for a follow-up refresh; `{null, null, 0, true}` when the index names none). It is the last
-  field of `data`. Pinning stays on `price_data`: a change of the broker days alone is a new snapshot at the same
+  field of `data`. `trade_flow_through` (ERRORS M1403, 2026-12-25; absent while the publication has no trade flow file) is the
+  last session of that file. A flow condition is read at the last session of the dataset its indicator reads
+  (`metrics[].flow.needs`, absent for the broker data): the broker days end at `flow_through`, the trade flow at
+  `trade_flow_through`, and one may be newer than the other. While the trade flow ends first, a run with a condition on it
+  answers with the warning `FLOW_LAGGED` (the date it was read at). A setting is refused when the dataset holds fewer sessions
+  than it needs, each dataset with its own count. Pinning stays on `price_data`: a change of the broker days alone is a new snapshot at the same
   `price_data`, which replaces the previous one at once.
 - Flow conditions (EXEC-SCREENER-FLOW-CANDLES P5a; `verification/screener/P5_FLOW.md`): `metrics[]` holds the Terminal's
   48 flow indicators (`kind` `flow`, `id` `FL01`-`FL48`, their setup in `flow`: parameters, output kinds, the sessions

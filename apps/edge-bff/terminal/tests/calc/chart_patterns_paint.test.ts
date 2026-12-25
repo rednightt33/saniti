@@ -37,9 +37,9 @@ function frame(type: string) {
   return { X, Y, ts, drawing, drawn, B, A, last };
 }
 /** the instance alone painted (the walk's other patterns of its type left out), unless a drawing is given */
-function paint(type: string, o: { hot?: number | null; sel?: number | null; sels?: Set<number>; locked?: Set<number>; on?: Record<string, boolean>; drawing?: any; fr?: any } = {}) {
+function paint(type: string, o: { hot?: number | null; sel?: number | null; sels?: Set<number>; locked?: Set<number>; on?: Record<string, boolean>; drawing?: any; fr?: any; op?: number } = {}) {
   const fr = o.fr ?? frame(type), d = o.drawing ?? { ...fr.drawing, patterns: [fr.drawn] }, { c, ops } = recorder();
-  const prim: any = { d: { patterns: { list: d.patterns, high: d.high, off: 0, conv: (v: number) => v, on: { area: true, lines: true, names: true, points: true, levels: true, ...(o.on || {}) } } },
+  const prim: any = { d: { patterns: { ...(o.op === undefined ? {} : { op: o.op }), list: d.patterns, high: d.high, off: 0, conv: (v: number) => v, on: { area: true, lines: true, names: true, points: true, levels: true, ...(o.on || {}) } } },
     chart: { timeScale: () => fr.ts }, series: { priceToCoordinate: (v: number) => fr.Y(v) }, sel: o.sel ?? null, sels: o.sels, lockedG: o.locked, hot: o.hot ?? null, hits: [] };
   for(const layer of ['bg', 'mid', 'top'] as const) cpPaint(prim, c, W, H, layer);
   return { ops, prim, fr };
@@ -55,6 +55,14 @@ const MEAS = (t: string) => /^continuation_|_tight_flag$/.test(t);
 
 describe('CP82: I68\'s painter, every type', () => {
   it('the 36 instances scanned', () => { for(const t of TYPES) expect(instance(t).drawn, t).toBeTruthy() }, 120000);
+  it('ERRORS M1412: the Style tab\'s Opacity dims every fill, stroke and word by the same share, and 100 % is the drawing as it was', () => {
+    for(const t of TYPES.slice(0, 12)) {
+      const one = paint(t).ops, dim = paint(t, { op: 0.4 }).ops, full = paint(t, { op: 1 }).ops; expect(full).toEqual(one);
+      const al = (ops: any[]) => ops.filter(q => typeof q.globalAlpha === 'number').map(q => q.globalAlpha);
+      expect(al(dim).length).toBe(al(one).length); expect(al(one).length).toBeGreaterThan(3);
+      al(dim).forEach((a, k) => expect(a, `${t} ${k}`).toBeCloseTo(0.4 * al(one)[k], 9));
+    }
+  }, 120000);
   it('no breakout dot, no invalidation; the words: the name without an arrow, the points, "Target" without its price', () => {
     for(const t of TYPES) {
       const { ops } = paint(t), { drawn } = instance(t), words = texts(ops).map(q => q.t);
