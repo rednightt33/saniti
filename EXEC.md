@@ -29550,6 +29550,15 @@ build. That last pass found one fix that did not work (B4-F12), then mended, and
 squeezed "(5D)"). The Screener's `registry-check.test.mjs` ran past its 25 minutes beside the other suites; its result alone is in
 the deploy's RAILWAY_CHANGELOG entry. `main` reaches three services: the beta, screener-worker and pattern-worker (its watch
 paths hold the Screener's and the Terminal's calculation folders).
+Known-slop checklist on what the round changed (`docs/known-slop/CHECKLIST.md`; the probe's measurements on the lab build with
+eight panes, at 1440, 1152, 390 and 360 px and eight laptop widths, against the build before the round): KS-01 pass (no figure
+cut or off the screen; before, the second figure lay outside at 390 and 360 px; now a second figure that does not fit the line is
+left to its axis chip), KS-04 pass (130 settings dialogs at 390 and 360 px), KS-08 pass for the labels (the open menu over the
+chart is the design), KS-14 and KS-21 pass (each blocked file, too short a history), KS-18 pass (the look-ahead gate), KS-23 and
+KS-24 pass (one basis rule, one coverage rule; the images' import checks), KS-36 one row more than before: Broker Inventory's
+filters stand on a second line at the right at 1152 to about 1216 px, as Transaction Size's did, since its name and five codes are
+now whole. Not measured again by this round: KS-02, KS-03, KS-06, KS-09 to KS-13, KS-25, KS-26, KS-33, KS-34, KS-40 (their parts
+not changed, `look_check11` apart: 6 failing lines, each failing with the same values before the round).
 
 
 **What waits for the user** (pending-decisions register: UD637 answered, UD638 to UD642; UD591 for the ingestion). In order, each a
