@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FLAG_V0, FLAG_V0_LOOSE, knownBy, patternSignals, scanPatterns, type PatternConfig, type ScanResult } from '../src/index.ts';
+import { poleCuts } from '../src/wave.ts';
 
 interface Raw { O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; T: string[] }
 function fromCloses(closes: number[], wick = 0.2): Raw {
@@ -326,4 +327,93 @@ test('type A: before the breakout the line drawn is the level a close must pass,
   /* the mirror */
   for(const p of scanPatterns(mirror(B, 300), cfg).patterns.filter(p => p.type === 'continuation_down' && !p.id.includes(':ltf') && (p.stage === 'forming' || p.stage === 'awaiting')))
     assert.equal(p.lines.find(l => l.role === 'neckline')!.a.price, p.levels.breakout);
+});
+
+/* the hand-over between the two readings (re-check rc1 A1-3, A1-4, A2-1; ERRORS M1329; the user 2026-12-25: "Bangun
+   perbaikannya"), with the profiles' own box top (closeTop 0: the box's highest high) */
+const A0 = (box: Partial<typeof BOXA> = {}): PatternConfig => ({ ...FLAG_V0, families: ['wave'], wave: { ...FLAG_V0.wave, box: { ...BOXA, closeTop: 0, ...box } } });
+const onTop = (r: ScanResult, top: number, type = 'continuation_up') => r.patterns.filter(p => p.type === type && p.anchors.some(a => a.role === 'pole_end' && a.index === top));
+
+test('hand-over: a close above the pole\'s end while the box holds the pause ends nothing; when the box refuses the pause, the short reading has it back and names its breakout', () => {
+  /* the pole to 130 (bar 41), a box between 123 and 129 with a wick to 134 (the box's top), a close at 131.5 (above the
+     pole's end, under the box's top), then down to 112 (too deep for the box), then up through the pole's end */
+  const B = fromCloses(path(100, [[116, 6], [112, 2], [130, 4], ...zig(123, 129, 7, 4), [131.5, 2], [129, 2], [112, 6], [118, 4], [140, 8]])), top = 41;
+  B.H[top + 6] = 134;
+  const r = scanPatterns(B, A0()), f = onTop(r, top).filter(p => p.times.confirmed !== null && !p.duplicateOf);
+  assert.equal(f.length, 1, show(r)); assert.ok(f[0].id.includes(':ltf') && !f[0].flags.lowerTimeframe);
+  const poke = B.C.findIndex((c, i) => i > top && c > 130.2), out = f[0].times.confirmed!;
+  assert.ok(poke > top + BOXA.minBoxBars && poke < out, 'the close above the pole\'s end comes inside the box, before the breakout named');
+  assert.equal(r.events.some(e => e.type === 'dead' && e.id === f[0].id), false);
+  /* at that close the box is the pattern shown, and it is no breakout of either reading */
+  const at = (t: number) => onTop(scanPatterns(head(B, t + 1), A0()), top).filter(p => !p.duplicateOf && (p.stage === 'forming' || p.stage === 'awaiting'));
+  assert.deepEqual(at(poke).map(p => p.id.includes(':ltf')), [false], JSON.stringify(at(poke).map(p => [p.id, p.stage])));
+  /* from the box's minimum to the breakout: never two readings shown on this top */
+  for(let t = top + 1 + BOXA.minBoxBars; t < out; t++) assert.ok(at(t).length <= 1, `bar ${t}: ${JSON.stringify(at(t).map(p => p.id))}`);
+  /* a close beyond the box's own top is the box's breakout, as before: one signal, the box's */
+  const S = fromCloses(path(100, [[116, 6], [112, 2], [130, 4], ...zig(123, 129, 8, 4), [140, 6]])), fs = onTop(scanPatterns(S, A0()), top).filter(p => p.times.confirmed !== null && !p.duplicateOf);
+  assert.deepEqual(fs.map(p => p.id.includes(':ltf')), [false]);
+  /* the mirror, and causal at every cut */
+  const M = mirror(B, 260), m = onTop(scanPatterns(M, A0()), top, 'continuation_down').filter(p => p.times.confirmed !== null && !p.duplicateOf);
+  assert.deepEqual(m.map(p => p.times.confirmed), [out]);
+  for(const X of [B, M]){ const full = scanPatterns(X, A0()); for(let t = 50; t < X.C.length; t++) assert.deepEqual(knownBy(scanPatterns(head(X, t + 1), A0()), t), knownBy(full, t), `cut ${t}`) }
+});
+
+test('hand-over: one signal a top for the main timeframe: the box of a top the short reading already named is its duplicate', () => {
+  /* a leaning pause (no box), a close above the pole's end: the short reading's breakout, unmarked (21 bars); then a
+     flat stretch under an early wick at 134 and a close above it: the box's own, later breakout on the same top */
+  const B = fromCloses(path(100, [[116, 6], [112, 2], [130, 4], [118, 12], [131.5, 10], ...zig(128, 131.8, 10, 4), [142, 6]])), top = 41;
+  B.H[top + 3] = 134;
+  const r = scanPatterns(B, A0()), c = onTop(r, top).filter(p => p.times.confirmed !== null);
+  const short = c.find(p => p.id.includes(':ltf'))!, box = c.find(p => !p.id.includes(':ltf'))!;
+  assert.ok(short && box && short.times.confirmed! < box.times.confirmed! && !short.flags.lowerTimeframe, show(r));
+  assert.equal(short.duplicateOf, null); assert.equal(box.duplicateOf, short.id);
+  assert.equal(patternSignals(r).continuation_up[box.times.confirmed!] ?? 0, 0, 'no second signal');
+  /* fixed by the box's breakout bar (causal) */
+  for(let t = short.times.confirmed!; t < B.C.length; t++) assert.deepEqual(knownBy(scanPatterns(head(B, t + 1), A0()), t), knownBy(r, t), `cut ${t}`);
+  /* a short reading marked potentially of a lower timeframe is that timeframe's: the main timeframe's box stays beside it (CP129) */
+  const L = scanPatterns(B, A0({ minBoxBars: 30 })), lc = onTop(L, top).filter(p => p.times.confirmed !== null);
+  const ls = lc.find(p => p.id.includes(':ltf')), lb = lc.find(p => !p.id.includes(':ltf'));
+  if(ls && lb){ assert.equal(ls.flags.lowerTimeframe, true); assert.equal(lb.duplicateOf, null) }
+});
+
+test('hand-over: the boxes of one whole move are one structure before a breakout, also when the pole reader starts their poles apart (CP188)', () => {
+  /* one rise from the base: a first top at 130 and its box, then a higher top on a wick and its box. With the pole
+     reader on, the second top's pole starts inside the first box; with it off, at the base */
+  const B = fromCloses(path(100, [[116, 6], [112, 2], [130, 4], ...zig(121, 129, 6, 4), [128, 2], ...zig(127, 129.5, 8, 4)])), t1 = 41, t2 = 41 + 24 + 2;
+  B.H[t2] = 132.5;
+  for(const cut of [1, 0]){
+    const r = scanPatterns(B, A0({ cut })), open = r.patterns.filter(p => p.type === 'continuation_up' && !p.id.includes(':ltf') && (p.stage === 'forming' || p.stage === 'awaiting'));
+    const a = open.find(p => p.anchors.some(x => x.role === 'pole_end' && x.index === t1))!, b = open.find(p => p.anchors.some(x => x.role === 'pole_end' && x.index === t2))!;
+    assert.ok(a && b, `cut ${cut}: ${show(r)}`);
+    const start = (p: typeof a) => p.anchors.find(x => x.role === 'pole_start')!.index;
+    if(cut === 1) assert.ok(start(b) > t1, 'the fixture: the reader starts the second pole inside the first box');
+    assert.equal(start(a) - 0, t1 - (a.fingerprint.pole_whole_bars as number), 'the first pole is the whole move');
+    assert.equal(t2 - (b.fingerprint.pole_whole_bars as number), start(a), 'one whole move');
+    assert.equal(a.duplicateOf, null, `cut ${cut}`); assert.equal(b.duplicateOf, a.id, `cut ${cut}: the later top names the earliest`);
+  }
+});
+
+test('the pole reader reads no bar after the pole\'s top (re-check rc1 A5-1, ERRORS M1334: a read past the top is fixed by nothing else, the bars exist when the top is known)', () => {
+  /* a long walk with rises, falls and pauses; every (start, top) pair of a grid: the cuts on the series as it is, on the
+     series cut at the top, and on the series with every later bar replaced */
+  const legs: [number, number][] = []; let p = 100;
+  for(let i = 0; i < 40; i++){ const to = p + (i % 3 === 1 ? -(6 + (i * 7) % 9) : 5 + (i * 5) % 13), n = 4 + (i * 3) % 9; legs.push([to, n]); p = to }
+  const B = fromCloses(path(100, legs)), n = B.C.length;
+  const view = (X: Raw) => ({ d: 1 as const, hi: Float64Array.from(X.H), lo: Float64Array.from(X.L), cl: Float64Array.from(X.C), op: Float64Array.from(X.O) });
+  const k = { ...BOXA, cut: 1 }, whole = view(B);
+  let pairs = 0, withCut = 0;
+  for(let top = 45; top < n - 25; top += 7) for(const back of [12, 25, 40]){
+    const at = top - back, here = poleCuts(whole as never, at, top, k);
+    const short = poleCuts(view(head(B, top + 1)) as never, at, top, k);
+    const other = head(B, n); for(let x = top + 1; x < n; x++){ const v = 50 + ((x * 37) % 90); other.O[x] = v; other.C[x] = v + 1; other.H[x] = v + 2; other.L[x] = v - 1 }
+    assert.deepEqual(short, here, `cut at the top: ${at}..${top}`); assert.deepEqual(poleCuts(view(other) as never, at, top, k), here, `later bars replaced: ${at}..${top}`);
+    pairs++; if(here.length) withCut++;
+  }
+  assert.ok(pairs >= 60 && withCut >= 10, `the fixture exercises the reader: ${withCut} of ${pairs} poles cut`);
+  /* the sharp case: a shallow pause that is still open at the top (the top is a wick), and a deep fall after the top:
+     read to the top, the pause is too small to cut the pole; a reader that looked on would see the fall and cut it */
+  const D = fromCloses(path(100, [[130, 10], [127, 2], ...zig(127.6, 127, 5, 2), [128, 1], [110, 8]])), dt = 30 + 10 + 2 + 10 + 1 - 1;
+  D.H[dt] = 131.5;
+  assert.deepEqual(poleCuts(view(D) as never, 29, dt, k), [], 'no cut: the pause is shallow up to the top');
+  assert.deepEqual(poleCuts(view(head(D, dt + 1)) as never, 29, dt, k), []);
 });

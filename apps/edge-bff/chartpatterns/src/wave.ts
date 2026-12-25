@@ -284,14 +284,18 @@ function reach(env: Env, c: Cand, v: View, u: number): number {
     proposed (its pole found and passed, carried in the short reading's data) is not over (wave.over) and its own rules
     pass at u (boxGates, on the same top and the same low). The box is judged by the rules it is shown by, at each bar:
     a correction the box takes for a while and then refuses goes back to the short reading */
-function boxShows(env: Env, c: Cand, v: View, u: number): boolean {
+function boxOf(env: Env, c: Cand, u: number): Cand | null {
   const k = env.config.wave.box, h1 = c.pts[1];
-  if(c.data.boxP === undefined || c.x4 < 0 || u - 1 - h1.x > k.maxBoxBars || c.p4 <= c.data.boxLp) return false;
+  if(c.data.boxP === undefined || c.x4 < 0 || u - 1 - h1.x > k.maxBoxBars || c.p4 <= c.data.boxLp) return null;
   /* the scale is the short reading's own (the same top, found at the same scale): the box's shape rule reads it
      (boxShape; without it the rule failed here whenever box.minBoxShape was on, and both readings showed; re-check rc1 A1-6) */
   const b = { pts: [{ x: c.data.boxL, p: c.data.boxLp }, h1], x4: c.x4, p4: c.p4, scale: c.scale, scales: c.scales,
     data: { P: c.data.boxP, ct: k.closeTop, ...(c.data.boxHb !== undefined ? { hb: c.data.boxHb, hB: c.data.boxHB } : {}) } } as unknown as Cand;
-  return boxGates(env, b, v, u).every(q => q.pass);
+  return b;
+}
+function boxShows(env: Env, c: Cand, v: View, u: number): boolean {
+  const b = boxOf(env, c, u);
+  return b !== null && boxGates(env, b, v, u).every(q => q.pass);
 }
 
 /** main's reading (CP129: kept as it is): a pole of pole.ts, a correction of any shape above the pole's start, lasting
@@ -339,6 +343,18 @@ export const wave: Detector = {
     return shortReading(env, v, sw, m);
   },
   line: (c, x, v) => c.data.box === 1 ? boxTop(c, v, x) : c.pts[1].p,
+  /* while the box reading shows the pause, the pause is the box's: a close above the pole's end that has not passed the
+     box's own line (its highest high) is no breakout, and the short reading is not ended by it (it stays, hidden by its
+     check box_reading_shows_it) and takes the pause back when the box lets go. Before, that close ended the short
+     reading ("breakout while a rule fails"), and when the box later refused the pause nobody showed it or named its
+     breakout (re-check rc1 A1-3, ERRORS M1329: 293 tops in Strict; the user 2026-12-25: "Bangun perbaikannya").
+     A close beyond the box's line is the box's breakout: the short reading is judged then as before */
+  holds(env, c, v, u) {
+    if(c.data.ltf !== 1 || u - 1 - c.pts[1].x < env.config.wave.box.minBoxBars) return false;
+    const b = boxOf(env, c, u);
+    if(b === null || !boxGates(env, b, v, u).every(q => q.pass)) return false;
+    return !(v.cl[u] > boxTop(b, v, u) + env.config.breakoutBufferAtr * (num(env.atr[u]) ?? 0));
+  },
   gates(env, c, v, u) {
     const k = env.config.wave, l0 = c.pts[0], h1 = c.pts[1];
     if(c.x4 < 0) return [check('correction', 0, '>=', 1)];
@@ -435,6 +451,15 @@ export const wave: Detector = {
      the box); before a breakout, one per pole's start */
   /* the short reading under type A (ltf) joins type A's group on its breakout bar, after it: one pattern per breakout,
      the main timeframe's first (CP129) */
-  group: c => c.data.box === 1 || (c.data.ltf === 1 && c.confirmedAt !== null) ? (c.confirmedAt !== null ? `bc${c.confirmedAt}` : `bo${c.pts[0].x}`) : String(c.pts[1].x),
+  /* before a breakout the boxes of one whole move are one structure, read from the earliest top that still lives (the
+     longest box): the pole reader (CP188) may start each top's pole elsewhere inside that move, and one move then showed
+     several open boxes with targets of their own (re-check rc1 A2-1, ERRORS M1329: 6 of 81 moves on 100 daily stocks, 0
+     before the reader). The whole move's start is the pole's start when the pole is not cut */
+  group: c => c.data.box === 1 || (c.data.ltf === 1 && c.confirmedAt !== null) ? (c.confirmedAt !== null ? `bc${c.confirmedAt}` : `bo${c.data.wholeX ?? c.pts[0].x}`) : String(c.pts[1].x),
+  /* one signal a top for the main timeframe (re-check rc1 A1-4, ERRORS M1329: the short reading confirmed, and later the
+     box of the same top on its own higher line, 69 tops in Strict): of the readings of one top the earliest breakout is
+     the pattern, the others name it. A short reading marked potentially of a lower timeframe is that timeframe's own
+     and stays beside the main timeframe's box (CP129) */
+  same: (c, env) => `${c.data.ltf === 1 && c.confirmedAt !== null && c.confirmedAt - 1 - c.pts[1].x < env.config.wave.box.minBoxBars ? 'l' : ''}${c.pts[1].x}${c.pts.length > 2 ? ':' + c.pts[2].x : ''}`,   // a continued box (CP117) is the box after a failed breakout: its own signal
   order: c => c.data.box === 1 ? [0, c.pts[1].x, c.pts.length > 2 ? c.pts[2].x : 0] : c.data.ltf === 1 ? [1, c.firstSeen, -c.pts[0].x] : [c.firstSeen, -c.pts[0].x],
 };

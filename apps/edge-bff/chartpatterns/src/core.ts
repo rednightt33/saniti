@@ -89,6 +89,10 @@ export interface Detector {
   fingerprint(env: Env, c: Cand, v: View, f: Feats, ref: number): Record<string, number | null>;
   /** marks of a confirmed pattern, read at its breakout bar (a level of quality the page can filter on; never a gate) */
   marks?(env: Env, c: Cand, v: View, f: Feats, ref: number): { textbook?: boolean; lowerTimeframe?: boolean; volumeDriesUp?: boolean; tidy?: boolean };
+  /** at bar u the candidate's breakout is not judged: another reading of the family holds the structure at that bar and
+      its own line is not passed (the continuation's short reading while the box reading shows the pause; ERRORS M1329).
+      The bar is then read as any other bar of the candidate; read from bars up to u only */
+  holds?(env: Env, c: Cand, v: View, u: number): boolean;
   /** one signal per group: the patterns of a group are duplicates of its first (group key, then the order after
       "breakout confirmed first": smaller sorts first) */
   group(c: Cand): string; order(c: Cand): number[];
@@ -99,7 +103,7 @@ export interface Detector {
   /** the points that make a reading the pattern it is: of two shown readings of one type and direction with the same
       key, one is shown (ERRORS M1311: a double or triple was reported twice, with another bar as its neckline point).
       Without it only the group decides */
-  same?(c: Cand): string;
+  same?(c: Cand, env: Env): string;
 }
 /** the multiple of the height a target lies beyond the breakout line: poleTargetK where the height is a pole (CP69 B: "yang
     sifatnya pole, targetnya kita potong 80%"), targetK otherwise */
@@ -172,7 +176,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
     /* no level at or below zero leaves the engine: a sloping breakout line (a neckline, later a triangle's or a wedge's
        side) that has run out of the price range ends the candidate */
     if(!isPrice) return end(c, u, c.reported ? 'expired' : 'dead', 'breakout line left the price range', isLive);
-    if(v.cl[u] > line + buffer){
+    if(v.cl[u] > line + buffer && !(isLive && c.x4 >= 0 && det.holds?.(env, c, v, u))){
       if(!isLive) return end(c, u, 'dead', 'breakout before the structure was known', false);
       if(c.x4 < 0) return end(c, u, 'dead', 'breakout without a last low', true);
       const g = det.gates(env, c, v, u);
@@ -304,7 +308,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
      never loses its place to a later one: the rank puts the earlier breakout first, the first of a group with a
      confirmed breakout stays its first, and a key no longer moves once its breakout is confirmed */
   const alike = new Map<string, Listed[]>();
-  for(const x of listed){ const det = detOf.get(x.c.family)!; if(!det.same || x.p.duplicateOf !== null) continue; const k = `${x.c.family}|${x.c.d}|${x.p.type}|${det.same(x.c)}`; alike.set(k, [...(alike.get(k) ?? []), x]) }
+  for(const x of listed){ const det = detOf.get(x.c.family)!; if(!det.same || x.p.duplicateOf !== null) continue; const k = `${x.c.family}|${x.c.d}|${x.p.type}|${det.same(x.c, env)}`; alike.set(k, [...(alike.get(k) ?? []), x]) }
   for(const g of alike.values()){
     if(g.length < 2) continue;
     const first = g.slice().sort(before)[0];
