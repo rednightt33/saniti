@@ -7,7 +7,7 @@
 - **Sync (09:30 UTC, right before the push):** `origin/main` `67cbeefb0`, contained in the branch; the beta on `67cbeefb0` (`6cdc1c77` SUCCESS); the live site `6c739f7f`; nothing WAITING or BUILDING; the branch's CI of `91184c1d1` green.
 - **`main` `67cbeefb0` → `91184c1d1`** (fast-forward, 09:31 UTC): **`edge-bff` (the beta) `a1e8c05b-8e3b-492d-b707-3f5ed9c91a04`** SUCCESS (`/version` `91184c1d1` at 09:31 UTC). No other service. Rollback: redeploy `6cdc1c77`.
 - **Read on the beta after it (09:32 UTC, the account's writes stopped):** Corporate Actions, eight openings: the ring gone at 0.31 to 0.32 s, never over a drawn row (0.25 s over it in the middle on `67cbeefb0`, 0.41 s before); Radar, Watchlist, Broker P&L, Leaderboard, the Terminal: 0.31 to 0.44 s.
-- **CI:** the branch's run of the same commit was green whole before the push; the run on `main` was still going when this was written (every job finished by then green), and is noted here after its end.
+- **CI:** the branch's run of the same commit was green whole before the push; the run on `main`, read to its end (09:59 UTC): all six workflows green.
 - **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
 
 ## 2026-12-25 — UD653 (ERRORS M1144, M1145, M1146 in part, M1147): the beta (`edge-bff`) on `67cbeefb0`
