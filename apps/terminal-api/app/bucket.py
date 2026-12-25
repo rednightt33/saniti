@@ -43,6 +43,63 @@ log = logging.getLogger('terminal-api')
 BODY_CACHE_BYTES = 16 * 1024 * 1024   # the small files kept by content per process (about 950 logos of 3-7 KB today)
 
 
+# --- the bucket's answers: what is asked again (one text in apps/asset-publisher/publisher.py, apps/terminal-publisher/
+# publisher.py and apps/terminal-api/app/bucket.py: scripts/tests/test_bucket_rule.py holds the three equal) ---
+# An answer of the bucket that asking again cannot change: the request itself is refused (moved, not allowed, no such
+# object, a failed precondition, a range or a method the bucket does not serve). Every other failed answer is asked
+# again, and so is a failure of the transport (ERRORS M263, M1155): which codes are passing is the provider's own matter
+# and changes (RequestCanceled is in none of botocore's lists); a passing answer taken as final ends a run or a request,
+# and a final answer asked again costs the delays once.
+FINAL_STATUS = frozenset({301, 302, 303, 304, 307, 308, 401, 403, 404, 405, 410, 412, 416, 501})
+# the transport's families by the name of a class in the error's ancestry: botocore's own transient classes
+# (botocore.retries.standard) and a body cut short. By name, so a new member of a family is covered and reading the rule
+# needs no botocore.
+TRANSPORT = frozenset({'HTTPClientError', 'ConnectionError', 'IncompleteReadError'})
+
+
+def answer_of(error):
+    """(code, HTTP status) of a failed answer of the bucket; None when the error is not an answer of the bucket."""
+    response = getattr(error, 'response', None)
+    if not isinstance(response, dict):
+        return None
+    code = str((response.get('Error') or {}).get('Code') or '')
+    status = (response.get('ResponseMetadata') or {}).get('HTTPStatusCode')
+    if not isinstance(status, int):
+        status = int(code) if code.isdigit() else None      # a HEAD's answer names its status as its code
+    return code, status
+
+
+def transient(error):
+    """Whether asking the bucket again may mend it: any failed answer HTTP does not call final, and the transport."""
+    answer = answer_of(error)
+    if answer is not None:
+        return answer[1] not in FINAL_STATUS
+    return any(c.__name__ in TRANSPORT for c in type(error).__mro__)
+# --- end of the rule ---
+
+
+# ERRORS M1160: a read the bucket cancels in passing is asked again here, within the request that waits for it: it answered
+# 503 (a stock's manifest, a logo: five on 2026-12-25) or left an old publication in the process. Short waits, and none
+# once RETRY_WITHIN seconds have passed since the first ask: botocore has by then asked a hung read again by itself, and
+# a reader behind it has its own time limit (edge-bff: 30 s).
+RETRY_DELAYS = (0.25, 0.75, 1.5)
+RETRY_WITHIN = 6.0
+
+
+def retried(call, sleep=None):
+    """call(), again after each of RETRY_DELAYS while it fails in passing (`transient`) and time is left."""
+    started = time.monotonic()
+    for delay in (*RETRY_DELAYS, None):
+        try:
+            return call()
+        except Exception as e:  # noqa: BLE001 - only what asking again may mend is asked again
+            if delay is None or not transient(e) or time.monotonic() - started + delay > RETRY_WITHIN:
+                raise
+            code, status = answer_of(e) or ('', None)               # no key, no text of the answer
+            log.warning(json.dumps({'event': 'bucket_retry', 'error': type(e).__name__, 'code': code, 'status': status, 'wait_s': delay}))
+            (sleep or time.sleep)(delay)
+
+
 class Bodies:
     """Bytes kept by their sha256, the least recently used dropped past `limit` bytes. A sha256 names one content for
     good, so nothing here goes stale; the routes run in threads, hence the lock."""
@@ -182,6 +239,11 @@ class Bucket:
         self._version, self._checked = None, None
         self._state = None                                  # the last state.json read (state())
 
+    def _get(self, key):
+        """The bytes of one object, the one place this service reads the bucket: asked again in passing (`retried`), the
+        body's read with it; the bucket's NoSuchKey goes to the caller at once."""
+        return retried(lambda: self.s3.get_object(Bucket=self.name, Key=key)['Body'].read())
+
     def _fresh(self):
         """EXEC-TERMINAL-SPEED step 4: the cache holds until the publisher finishes a run (state.json `finished_at`),
         checked at most every cache_seconds; the bucket is in another region (sin vs sfo), so a manifest read costs ~1 s
@@ -191,7 +253,7 @@ class Bucket:
             return
         self._checked = now
         try:
-            state = json.loads(self.s3.get_object(Bucket=self.name, Key=f'{self.prefix}/state.json')['Body'].read())
+            state = json.loads(self._get(f'{self.prefix}/state.json'))
             if not isinstance(state, dict):
                 raise ValueError('state.json is not an object')
             version = state.get('finished_at')
@@ -251,7 +313,7 @@ class Bucket:
             return self._cache[ticker]
         try:
             # an asset's files stand under CLASS/CODE (apps/asset-publisher/publisher.py folder); an IDX code has no colon
-            body = self.s3.get_object(Bucket=self.name, Key=f"{self.prefix}/manifest/{ticker.replace(':', '/')}.json")['Body'].read()
+            body = self._get(f"{self.prefix}/manifest/{ticker.replace(':', '/')}.json")
             value = json.loads(body)
         except self.s3.exceptions.NoSuchKey:
             value = None
@@ -264,7 +326,7 @@ class Bucket:
         self._fresh()
         if '#logos' not in self._cache:
             try:
-                doc = json.loads(gzip.decompress(self.s3.get_object(Bucket=self.name, Key=f'{self.prefix}/ref/logos.json.gz')['Body'].read()))
+                doc = json.loads(gzip.decompress(self._get(f'{self.prefix}/ref/logos.json.gz')))
                 self._cache['#logos'] = {t: (f, h) for t, f, h in zip(doc['ticker'], doc['file'], doc['sha256'])}
             except self.s3.exceptions.NoSuchKey:
                 self._cache['#logos'] = {}
@@ -280,7 +342,7 @@ class Bucket:
         kept = self._bodies.get(sha)
         if kept is not None:
             return kept, ctype, sha
-        body = self.s3.get_object(Bucket=self.name, Key=f'{self.prefix}/logo/{name}')['Body'].read()
+        body = self._get(f'{self.prefix}/logo/{name}')
         if hashlib.sha256(body).hexdigest() == sha:
             self._bodies.put(sha, body)
         return body, ctype, sha
@@ -289,7 +351,7 @@ class Bucket:
         """EXEC-MU-ACCOUNTS Phase 3c: the bytes of one published file, read server-side for a cut (cut.py), or None
         when it is absent."""
         try:
-            return self.s3.get_object(Bucket=self.name, Key=key)['Body'].read()
+            return self._get(key)
         except self.s3.exceptions.NoSuchKey:
             return None
 
@@ -298,6 +360,6 @@ class Bucket:
 
     def head(self, key):
         try:
-            return self.s3.head_object(Bucket=self.name, Key=key)['ContentLength']
+            return retried(lambda: self.s3.head_object(Bucket=self.name, Key=key))['ContentLength']
         except Exception:  # noqa: BLE001 - absent or unreadable: the caller answers 404
             return None

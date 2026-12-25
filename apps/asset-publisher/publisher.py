@@ -220,11 +220,13 @@ def parts_between(first, last, months):
 
 # ---- the bucket --------------------------------------------------------------------------------------------------------
 
+# --- the bucket's answers: what is asked again (one text in apps/asset-publisher/publisher.py, apps/terminal-publisher/
+# publisher.py and apps/terminal-api/app/bucket.py: scripts/tests/test_bucket_rule.py holds the three equal) ---
 # An answer of the bucket that asking again cannot change: the request itself is refused (moved, not allowed, no such
 # object, a failed precondition, a range or a method the bucket does not serve). Every other failed answer is asked
-# again, and so is a failure of the transport (ERRORS M1155, the stock publisher's M263 a second time): which codes are
-# passing is the provider's own matter and changes (RequestCanceled is in none of botocore's lists), a passing answer
-# taken as final ends a whole run, and a final answer asked again costs RETRY_DELAYS once.
+# again, and so is a failure of the transport (ERRORS M263, M1155): which codes are passing is the provider's own matter
+# and changes (RequestCanceled is in none of botocore's lists); a passing answer taken as final ends a run or a request,
+# and a final answer asked again costs the delays once.
 FINAL_STATUS = frozenset({301, 302, 303, 304, 307, 308, 401, 403, 404, 405, 410, 412, 416, 501})
 # the transport's families by the name of a class in the error's ancestry: botocore's own transient classes
 # (botocore.retries.standard) and a body cut short. By name, so a new member of a family is covered and reading the rule
@@ -250,6 +252,7 @@ def transient(error):
     if answer is not None:
         return answer[1] not in FINAL_STATUS
     return any(c.__name__ in TRANSPORT for c in type(error).__mro__)
+# --- end of the rule ---
 
 
 def retried(call, sleep=time.sleep):

@@ -70,11 +70,11 @@ def family(name, *bases):
     return type(name, bases or (Exception,), {})
 
 
-def test_every_code_the_stock_publisher_learned_is_asked_again_here_and_so_is_one_nobody_listed():
-    """The stock publisher's list is the record of what this bucket has answered in passing (ERRORS M263): each of its
-    codes, whatever status it comes with, is asked again, read from its source so a code added there is held here."""
-    learned = stock_publisher().BUCKET_TRANSIENT_CODES
-    assert 'RequestCanceled' in learned and len(learned) >= 8
+def test_every_code_the_bucket_answered_in_passing_is_asked_again_and_so_is_one_nobody_listed():
+    """What this bucket has answered in passing (ERRORS M263, the stock publisher's record): each code, whatever status it
+    comes with, is asked again. The rule is one text in three services: scripts/tests/test_bucket_rule.py."""
+    learned = {'RequestCanceled', 'RequestTimeout', 'RequestTimeoutException', 'InternalError', 'ServiceUnavailable', 'SlowDown', 'Throttling',
+               '500', '502', '503', '504'}
     for code in sorted(learned) + ['ACodeNobodyHasSeenYet', '']:
         for status in (None, 400, 408, 409, 429, 499, 500, 502, 503, 504):
             if code.isdigit() and status is None:

@@ -56,8 +56,9 @@ out by Railway, and a cache drop asked meanwhile is refused.
 failed answer is asked again after 2, 4 and 8 s unless its HTTP status says the request itself is refused (`FINAL_STATUS`:
 not found, no right, a failed precondition and the like), and so is a failure of the transport (a dropped connection, a
 timeout, a body cut short). Which codes are passing is the provider's matter, so none is listed here; a `bucket_retry` log
-line names the code and the status of each. A test reads the stock publisher's own list and holds every code of it here
-(`test_every_code_the_stock_publisher_learned_...`), and another fails when a request reaches the bucket outside `retried`.
+line names the code and the status of each. The rule is one text in three services (this one, `apps/terminal-publisher`,
+`apps/terminal-api/app/bucket.py`): `scripts/tests/test_bucket_rule.py` holds them equal, and fails when a request reaches the
+bucket outside `retried`.
 An outage longer than 14 s still ends the run; the next hour's run does the work.
 
 **When the hourly run is in trouble (EXEC-CRYPTO-PAGES UD706, the user 2026-12-25: "Setuju semua usulan").** `Watch` in
