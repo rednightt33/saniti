@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
-  "base_commit": "0dc5ba13736091607290c581c3c8226cfe26eb9b",
-  "recorded_on": "8e6c82e24db66e52f5313def1ff3a61c253dcb6c",
-  "recorded_at": "2026-12-24",
-  "engine_version": "e26176ffabbae9bb",
-  "base_engine_version": "0877e45f84aada05",
-  "registry_version": "446bde919c9ff12f",
-  "core_tree": "c9f3da03b2cf5780a80ca75f178e74ba3edaca23f17dce3296032bf7bc77927e",
+  "base_commit": "61c8132e518014ecf5e92f49de19ac3433cbc065",
+  "recorded_on": "1003e30b891c325ba8c662924c39e089fff2c0d2",
+  "recorded_at": "2026-12-25",
+  "engine_version": "010c74aaed14aca9",
+  "base_engine_version": "da28d0a117d20d90",
+  "registry_version": "bf0bc836ab8a437b",
+  "core_tree": "b1de22e002ea64e293bb56c2d197e6149ba74d4284dacc88333df4318c115aad",
   "core_files": 22,
   "exec": {
-    "section": "EXEC-TRADE-FLOW-IND",
-    "decision": "Setelah itu, I think kita bisa mulai dulu dari indikator trade flow yang tadi sudah kamu buat mockupnya. which is ini yang saya remark. Bisa ensure that ini ready di terminal, screener Dan backtest.",
-    "date": "2026-12-24"
+    "section": "EXEC-CHART-PATTERNS",
+    "decision": "hapus base, tapi kita perlu refine sideways channel (to: \"Boleh saya hapus kedua pola Base dan pertahankan Sideways?\")",
+    "date": "2026-12-25"
   },
-  "note": "The Backtest core carries a stock's trade flow to the Flow grammar: datafile.ts tradeFlowDays (the dataset trade_flow, checked as the publisher writes it), CalcMeta.broker.trade, engine.ts TickerData.trade; no existing condition computes otherwise"
+  "note": "The core's generated registry (backtest-registry.json) alone: the content hash of the Terminal's indicator registry, whose Chart Patterns list (I68, lab, Terminal only) no longer holds the four Base types; no Backtest condition reads it, no result changes"
 }
