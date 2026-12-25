@@ -92,7 +92,10 @@
   replaces it).
 - **Rollback:** redeploy `edge-bff` to its deployment of `e4ccb0a42`, screener-worker, pattern-worker and telegram-monitor
   to their previous ones (Railway's list), or revert the Trade Flow commits on `main`.
-- **CI:** read once at the end of the release (AGENTS.md).
+- **CI of `4d7a725b8` (read 2026-12-25 05:00 UTC, at the end of the release):** 71 jobs green; **`screener-worker` red**, 197 of
+  198: the Screener guide's four line pointers into `edge-bff/app/screener.py`, stale since another session's `79978a4ab`
+  (already red on `main` at `e4ccb0a42`; ERRORS M1141, fixed on the branch, to reach `main` with the next push); `edge-bff
+  (2/2)` still running when read (its earlier run cancelled by the newer push).
 
 ## 2026-12-25 — terminal-publisher `e6d6b5de` uploaded from the session branch `c3663aa9e`: PUBLISHER-SPEED-2 P1-P4 (ERRORS M1064, M1124, M1126); no run started
 

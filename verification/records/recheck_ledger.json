@@ -49981,6 +49981,29 @@
    "area": "Publisher: kecepatan terbit (PUBLISHER-SPEED-2)",
    "fix_commits": [],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1126"
+  },
+  {
+   "key": "errors/M1141",
+   "finding_id": "",
+   "title": "The Screener guide's four line pointers into edge-bff/app/screener.py went stale",
+   "errors": [
+    "M1141"
+   ],
+   "finding": "CI job screener-worker red on main at e4ccb0a42 and 4d7a725b8: \"every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it on its first line\" (lines 690, 718, 720, 723 cite apps/edge-bff/app/screener.py three lines early after 79978a4ab). Check: the job green on main after the push that carries the fix; no other pointer of the guide stale.",
+   "fix_note": "SCREENER_ONBOARDING.md: the four pointers moved by a diff mapping",
+   "author_test": "By its author only: the worker's pointer check (apps/screener-worker/tests/doc-pointers) answers no problem on the branch. Not on main yet.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)",
+   "fix_commits": [],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1141; CI of 4d7a725b8"
   }
  ]
 }
