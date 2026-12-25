@@ -9510,6 +9510,11 @@ in its staleness check.
   `fbe7b073` was the worker's first deployment after it. Every deployment that received the 30 s requests has
   `HTTP`, none without it did; not every `HTTP` deployment receives them (`1574c984`, pattern-worker `896c5e17`). Suspected,
   not verified: the requests are a periodic HTTP check Railway started with that change on some hosts.
+  Railway support's answer (pasted by the user 2026-12-25): the 30 s requests were their new continuous health checks,
+  launched on 16 December; since late 17 December a sleep-enabled service gets the health check at deploy time only, and
+  nothing has to change on our side. Read against `flows` the same day: from the worker's host gateways 6 or 7
+  flows per replica (its deploy checks) and nothing else from 18 Dec 10:00 UTC to 25 Dec 03:00 UTC (442 on 18 Dec for the
+  old replica, until the deploy of 05:50 UTC replaced it). The cause suspected above is confirmed by them.
 - **Lesson:** a setting that saves cost is checked by its outcome (the service slept), not by the absence of requests in
   the application's own log.
 
@@ -10679,6 +10684,32 @@ in its staleness check.
   (ledger `agents_20261223-refine-r1/…`).
 - **Lesson:** an audit of cut texts opens every dialog, chooses the longest choice and scrolls to the end, at 1,440, 1,152 and 390 px.
 
+### M1123 — Screener: "price crosses a flow line" fails while the broker data is behind the prices (found 2026-12-24 by the agent, running every fixed choice of SCREENER-PARAM through the worker; OPEN)
+
+- **Symptom:** a condition where a price or a price indicator crosses a flow level answers `INTERNAL_ERROR` ("The worker failed; the
+  error is in its log."), so the whole screen fails. Reproduced on a local screener-worker with the files published 2026-12-24
+  (prices to 2026-12-23, broker data to 2026-12-15): close crossing FL17, FL18, FL19, FL42, FL43 and FL44, up and down, with a
+  window of 1 and of 3, and SMA(20) crossing FL17. Not reproduced on the beta or the live site: that needs a signed-in account. The
+  shared worker's code there is the same (`condition.ts`, `metrics.ts` and `apps/screener-worker/src` have no difference between
+  `2d674bc5` and this branch).
+- **Verified cause (log and code):** `RangeError: condition: the tail of close on AADI starts at bar 358, but bar 352 is needed`.
+  A condition with a flow side is evaluated at the stock's last candle with broker data, six bars before the last price bar. An
+  event always reads `withinMax` (130) bars back from there, whatever its own window (`condition.ts`, `reach = ctx.withinMax`), while
+  a price series keeps only `withinMax + 1` bars from the last price bar (`metrics.ts` `tailLength`). M395 (2026-11-07) made flow
+  series keep every value; the price side of the same comparison was left. With the prices cut at 2026-12-15 (no lag) the same 12
+  conditions answer (16 to 62 stocks).
+- **General class:** two evaluation dates share one tail rule: any series cut from its own last bar and read at an earlier date.
+- **Covers:** every price field and price indicator crossing a flow level, now or added later, with any lag. **Not affected (run and
+  answered):** flow only (FL11 crossing 0; M395), price only (close crossing SMA(20)), a state today, and Ever / On K of / Streak
+  windows of 5 and 10 sessions. No shipped preset holds such a condition.
+- **Proposed fix (not built, waits for the user's go, EXEC register UD353), permanent, in the worker:** the tail of a price series is
+  as long as `withinMax + 1` plus the largest broker lag among the stocks, derived from the snapshot at each publication, never a
+  fixed number. Cost: about 5 % more tail memory at a lag of six sessions; to be measured with a cold start.
+- **Tests to add:** broker data 0, 1, 6 and 20 sessions behind, a price field and a price indicator crossing a rolling, an anchored
+  and a distance flow series, against brute force on the full series.
+- **Status:** OPEN.
+- **Lesson:** a fix of a rule that two sides share is tested with each side at its limit; a lag test runs every condition kind that
+  mixes the two dates, not only the kind that failed.
 ### M1028 — Alt+B set the right panel's period but not the Broker Inventory lines' on the chart (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A4-F5, and seen again on the beta by the main agent; fixed in `d7df6bfde`, on the beta since `3a0617d3` (2026-12-24, edge-bff `38653ec4`); tested by its author only)
 
 - **Symptom:** with Broker Inventory on the chart, Alt+B and a drag over 29 July to 28 August set Broker summary in the right panel; the
@@ -22369,6 +22400,86 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
   setting; a gesture that saves runs on the stand-in server. Status: closed.
 
+### M1122 — A deploy of the beta wakes the sleeping workers: the old edge-bff closes connections it kept to them (found 2026-12-25 from the user's question; the screener-worker's part fixed in `79978a4ab`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, 2026-12-25: "saya lihat dari kemarin screener worker ini nggak tidur". It does sleep, but on
+  2026-12-24 it was started 13 times and stood awake 4.5 hours (270 minutes; between 12:19 and 20:32 UTC 236 of 493 minutes).
+- **Who started it (VERIFIED: its start and stop lines, edge-bff's request log by user agent, DNS queries, network flows):**
+  only the beta's edge-bff ever looks up the worker's address (386 DNS queries from 24 Dec 00:00 UTC; edge-bff-live and
+  every other service 0).
+  1. An automated browser (HeadlessChrome, the page checks of agent sessions) opening the Screener: 6 starts, 161 minutes,
+     the longest 16:37-17:59 UTC. Since 23 Dec it sent 170 of 173 runs and 492 of 497 previews.
+  2. A deploy of the beta: 6 starts (05:03, 12:19, 14:59, 15:21, 18:41, 20:20 UTC, each 9-20 s after the new edge-bff
+     started). After three of them (05:03, 15:21, 20:20) nobody asked for the Screener: 33 minutes awake for nothing.
+  3. A person's browser: 1 start, 10 minutes (and the one of 25 Dec 02:43 UTC).
+- **Root cause of 2 (VERIFIED in the flows and with a local test):** the worker closes an idle connection after 5 s
+  (`apps/screener-worker/src/server.ts:754`), but edge-bff's httpx pool keeps its side open until the next call or its own
+  shutdown (`apps/edge-bff/app/main.py` `screeners.aclose()`). When a deploy stops the old edge-bff, closing that side
+  sends one packet to the worker's address, which Railway takes as traffic and starts it. The first packet of the starts of
+  18:41:30 and 20:20:33 came from the address of the edge-bff deployment being replaced (110 bytes, before any request).
+  The deploys whose old edge-bff had never called the worker (05:33, 06:09, 06:44, 07:07, 16:33 UTC) did not start it.
+  Local test (httpx default pool against a server that closes after 1 s): the socket stays in CLOSE_WAIT; with
+  `max_keepalive_connections=0` none is left.
+- **General class:** a client that keeps a connection to a service that sleeps wakes it when the client ends. The same
+  deploys started backtest-worker at 05:03, 14:59, 18:41 and 20:20 UTC. Every client of `apps/edge-bff/app/wake.py` can hit it
+  (backtest, screener, pattern, broker-pnl workers, telegram-monitor), and `apps/market-ai-orc/app/wake.py` for the
+  sandbox (not measured). It does not apply to a service that never sleeps (terminal-api): there the kept connection only saves time.
+- **Each start costs about 11 minutes awake:** its load (18-45 s), 5 minutes of polling (`SCREENER_IDLE_POLL_S`), then
+  Railway's own wait after the last outbound traffic. Billed memory: 24 Dec 19,206 GB-seconds, about $0.07.
+- **Solution (`79978a4ab`; the user 2026-12-25: "Screener worker saja"):** `wake.AsyncWakeTransport` takes `idle_close_s`: its
+  kept connections are closed that long after the last answer ended, never while an answer is still read. The
+  screener-worker's client uses `wake.IDLE_CLOSE_S` (60 s): the worker is still awake then (about 11 minutes after a
+  call), so the closing packet wakes nothing, and nothing is left to close at a deploy. The time stands over the worker's
+  own keep-alive (5 s, read from its `server.ts` by the test), so no reuse is lost.
+  - Measured with the app's own client against a server with the worker's keep-alive: 1.12 ms per call before and after
+    (five rounds of 400); three connections left open 7 s after the calls, none once the quiet time passed.
+  - Left as they are by the user's choice: the backtest, broker-pnl and pattern workers and telegram-monitor (a deploy can
+    still start them; for an async client the fix is that one argument; the Backtest's sync client needs the same in
+    `WakeTransport`).
+  - Not chosen: keeping no connection at all (`max_keepalive_connections=0`). Measured 2026-12-25 (the user asked whether
+    pages load slower): a new connection costs 1-24 ms for the address lookup and 2-8 ms to connect (flows of edge-bff,
+    24 Dec 17:43 UTC) and about 1 ms in httpx (local, 400 calls, three rounds), so about 0.03 s per call; today about one call in four
+    already opens a new one (206 lookups for 756 worker calls).
+  - Effect that stays: a deploy no longer warms the workers by accident, so the first person who opens the Screener or the
+    Backtest right after a deploy waits for the worker's load (18-45 s), as at any other quiet moment.
+  - It does not cover 1 and 3, nor the platform's own requests (M940).
+- **Not the cause:** M940's 30-second requests from the Railway host did not return; the publisher, the crons and the
+  scheduled pattern scans do not call this worker.
+- **Railway support's reading (pasted by the user 2026-12-25):** "most likely edge-bff connecting to both workers at
+  startup. Any new connection wakes a sleeping service." Half of it holds: the traffic comes from edge-bff at its deploy.
+  The startup part does not: the edge-bff of 18:41 UTC first looked up either worker's address at 18:42, after both had
+  started at 18:41:30, and the edge-bff of 20:20 UTC looked up neither one until 20:33 (DNS queries); the packets came from
+  the replaced deployment. The packet itself is seen for two of the six starts; the other four are matched by their timing.
+- **Tests:** `apps/edge-bff/tests/test_wake.py` (a server that ends an idle connection as the worker does: closed after the
+  quiet time and nothing at the end, and the defect shown without it; reuse; a slow answer not cut; a failed call; only the
+  screener-worker's client), red when the closing or the count of open answers is taken out. `test_screener.py` 43 and
+  `test_pattern_scan.py` 32 passed.
+- **Status:** fixed in `79978a4ab` for the screener-worker, on the branch, not deployed. Tested by its author only (ledger
+  `errors/M1122`). The deploy that brings it still wakes the worker once: the edge-bff it replaces is the old one. To read
+  after the next deploy but one: no start of the screener-worker within a minute of edge-bff's own start without a request.
+
+### M1067 — Screener mockup (option B): the two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found 2026-12-24 by the user; fixed in the mockup, no app code changed; tested by its author only)
+
+- **Symptom:** the user, 2026-12-24, with screenshots of the interactive mockup: "more filters (di SS) pakai modelan old
+  screener saja", "liat SS A - jarak kolomnya terlalu jauh", "bagian indicators yang ada di HTMl contoh, tidak 1:1 dengan
+  yang ada di OLD screener saat ini".
+- **Root cause (VERIFIED in the mockup's source and in the browser):**
+  1. The windows "Add a condition" and "More filters" were written by hand in `interactive/app.ts` (after the Terminal's
+     Indicators window and from memory), although the mockup already ran on the page's own `state.ts`, so the page's
+     `add-condition.ts` and `universe-ui.ts` could be mounted as they are. A redrawn window drifts in its title, columns,
+     rows and footer.
+  2. The results table had no `UI_TABLES_LAYOUT.md` T1 step (`width:100%` with automatic layout, T1's own wrong example),
+     and the gaps were not measured before the file was sent.
+- **Solution:** `interactive/oldwin.ts` mounts the page's two windows; the page's `screener.css` is scoped to them
+  (`interactive/scope.mjs`); `interactive/columns.ts` shares the free width into equal gaps with `shared/table-fit.ts`
+  `gapSpread`. Found by the author while fixing it: the first `scope.mjs` cut `:root` off `:root:not(.dark)…`, so a
+  light-theme rule of the page also held in the dark theme (white group bands); the root part is now kept.
+- **Verified by the author:** every element of both windows compared with the page's (box, font, colour, border):
+  "Add a condition" 224 elements, no difference in light and dark; "More filters" 203 elements, 5 differences, all from
+  the mockup's type scale (two notes 12 px instead of 11.5 px). The median row's gaps are equal at 1152, 1366, 1384, 1536
+  and 1920 px, within 9 px at 1280 px (the columns near their narrowest); 22 clicks through both windows without an error.
+- **Lesson:** a mockup of a window that exists mounts the page's own code instead of redrawing it; a mockup's table gets
+  its T1 step and is measured before it is sent. KNOWN SLOP KS-38, KS-40.
 ### M1080 — The Terminal opened on parts of a view the person had closed: the Flow Timeline's empty header, Broker activity and "Volume", then the kept view (found 2026-12-24 by the user on the beta; M1007's class again; fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`, on the beta since `2d0e8307f`; tested by its author only)
 
 - **Symptom (the user's words):** "kalau seandainya kita layout terakhir sebelum saat di close adalah pure chart ... sekelibat akan

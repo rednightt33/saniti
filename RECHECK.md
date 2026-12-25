@@ -251,7 +251,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Indikator Trade Flow (FL58-FL62) | `feature/TF3-backtest` | The Trade Flow indicators in the Backtest | `693242e15`, `fe8a2c07e` | branch |
 | Indikator Trade Flow (FL58-FL62) | `feature/TF4-data-path` | The trade flow from the table to the files: migration, loader, publisher, terminal-api | `693242e15`, `fe8a2c07e`, `fe9faefdd` | branch |
 
-## Menunggu uji ulang: 1038 item
+## Menunggu uji ulang: 1040 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -564,6 +564,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek 24 Des: Radar, Watchlist dan Pattern Scan | EXEC-REFINE-23DEC | 8 | 0 | 7 | 1 | 0 | 0 |
 | Cek 24 Des: Backtest dan Screener | EXEC-REFINE-23DEC | 10 | 0 | 10 | 0 | 0 | 0 |
 | Cek 24 Des: Alerts, tab dan alamat halaman | EXEC-REFINE-23DEC | 5 | 0 | 5 | 0 | 0 | 0 |
+| Contoh tampilan Screener (mockup, belum di aplikasi) | EXEC-SCREENER | 1 | 0 | 0 | 1 | 0 | 0 |
+| Screener worker: terbangun oleh deploy beta | EXEC-SCREENER | 1 | 0 | 0 | 1 | 0 | 0 |
 | Indikator Trade Flow (FL58-FL62) | EXEC-TRADE-FLOW-IND | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -3138,6 +3140,18 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261224-all-r1/A10-F4` | A direct address with an unknown or lowercase ticker opens a different stock without saying so | `19deaaa68` | beta | M1106 | 0 |
 | `agents_20261224-all-r1/A10-F5` | An unknown address (/nothing_here, /terminal/extra) shows the raw JSON {"error":{"code":"NOT_FOUND",...}} instead of a page with a way back. addr.py | `19deaaa68` | beta | M1106 | 0 |
 
+### Contoh tampilan Screener (mockup, belum di aplikasi) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1067` | Screener mockup: two windows redrawn by hand were not the page's own, and the results table's gaps were uneven | `ba6e395f7` | branch | M1067 | 0 |
+
+### Screener worker: terbangun oleh deploy beta (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1122` | A deploy of the beta wakes the screener-worker without anyone using the Screener | `79978a4ab` | branch | M1122 | 0 |
+
 ### Indikator Trade Flow (FL58-FL62) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
@@ -3148,7 +3162,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1038 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1040 |
 | `fixed` | diuji ulang agen lain: beres | 354 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3158,7 +3172,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 10 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 225 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 70 |
-| **Total** | | **1854** |
+| **Total** | | **1856** |
 
 Dari 129 baris `open`, 62 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

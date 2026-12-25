@@ -1653,6 +1653,37 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
 - Usulan (belum diputuskan): menawarkannya di Screener dan Backtest (form, label, uji golden, gerbang look-ahead untuk
   Backtest). Ditanyakan ke user bila diminta; user 2026-12-17: "Go 1A 2A" (1A: bukan bagian eksekusi alert).
 
+## SCREENER-PARAM — modul Screener baru dengan pilihan tetap (usulan 2026-12-23, isi ditentukan 2026-12-24, menunggu go)
+
+- User 2026-12-23: "kita akan bikin modul baru, yang mana modul ini saat ini ada di main. Kemudian setelah nanti review dan
+  lain-lain, modul ini akan digunakan untuk live site. Bisa nggak kamu review dulu indikator-indikator baik technical, edge,
+  dan FL ... pilihan filternya ada apa saja ... indikator radar ... bisa dijadikan gabungan juga."
+- User 2026-12-24: "semua filter yangsaat ini ada di OLD screener, harus ada di NEW screener, tapi bedanya yang new screener
+  parametrized." dan "Jadi NEW screener filter = OLD screener filter parameterized + Radar filter". Usulan 20 filter
+  (2026-12-23) batal. Ini menentukan isi, belum go untuk membangun.
+- Isi: 200 filter Screener lama (163 bisa dipakai dengan 872 pilihan tetap, 37 tampil tanpa data) dan 7 filter Radar.
+  Tabel lengkap: `verification/screener/PARAMETRIZED_REVIEW.md`; aturan persis: `verification/screener/param_catalog.json`.
+- Terbuka, ditanyakan 2026-12-24 (register "Pending decisions" di EXEC.md):
+  - UD351: dijawab 2026-12-24, A: "Buat mockup Screener". Aturan desain dari user pada hari yang sama: "Jangan pakai tampilan
+    screener yang lama karena itu bukan desain Edge. Anggaplah tampilan screener yang lama tidak ada. Feel free untuk buat from
+    scratch menggunakan Edge design agar konsisten dengan page-page lainnya kecuali page screener." Go ini hanya untuk mockup.
+    Mockup dikirim 2026-12-24; kode tanpa data pasar: `verification/screener/param_mockup/`.
+  - UD625: tinjauan user atas mockup itu, sebelum rencana pembangunan ditulis.
+  - UD626: tinjauan user atas mockup statis Screener LAMA dengan tema EDGE (user 2026-12-24: "coba sekarang screener OLD di
+    refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis"). Hanya tampilan, fungsi tetap; belum go untuk
+    mengubah halamannya. Kode tanpa data pasar: `verification/screener/old_refined_mockup/`.
+    Revisi user pada hari yang sama: panel saham tanpa chart ("hanya why it passed"), HTML yang bisa diklik dengan data dummy,
+    kolom angka mengikuti Screener lama, jendela Add indicator mengikuti Terminal. Versi interaktif dikirim 2026-12-24; opsi A
+    (kode halaman asli, tema dirapikan) dan B (tata letak ringkas, fitur dilengkapi) dikirim sebagai dua HTML pada hari yang sama,
+    pilihan A atau B belum dijawab
+    (`old_refined_mockup/interactive/`); menunggu tinjauan.
+    2026-12-24: user memilih opsi B dengan perubahan ("Opsi B tapi dengan catatan yang saya SS 1 di OPSI B diganti dengan HTML terlampir SS 2", "saya minta dikasih 10 opsi, bagaimana kita bisa display informasi yang sama di X dengan layout yang baik", "di panel kanan opsi B, tidak perlu ada fundamental dan market cap, purely tulisan why it passed"). Sudah dibuat di mockup; yang terbuka: bar filter nomor berapa dari 10 (saran: 1).
+    2026-12-24: user: "pake opsi 1", "more filters (di SS) pakai modelan old screener saja, di sesuaikan font dll mengikuti yang baru", "liat SS A - jarak kolomnya terlalu jauh", "bagian indicators yang ada di HTMl contoh, tidak 1:1 dengan yang ada di OLD screener saat ini". Sudah dibuat di mockup (bar 1, dua jendela memakai kode halaman asli, jarak kolom rata; ERRORS M1067); menunggu tinjauan.
+    2026-12-24 (ronde ketiga): user: "kotak merah itu bisa dijadikan tooltip definisi indikator preset", "liat A ini adalah tinggi kolom ideal... bisa kita apply ke garis vertical biru". Selesai di mockup: tanda "!" dalam lingkaran di tiap preset, baris setinggi judul tabel; menunggu tinjauan. Diminta juga daftar indikator Screener dalam Excel (dikirim di chat, tidak disimpan di Git).
+    2026-12-24 (ronde keempat): user: "ini kembalikan seperti sediakala deh" (tinggi baris), "tanpa tombole export ini, tidak perlu ada". Tinggi baris dikembalikan, tombol Export di atas dihapus dari mockup.
+  - UD352: modul baru memakai data hari berjalan selama jam bursa, atau data terbitan sesudah tutup seperti sekarang. Bila
+    ya: biaya hitung ulang diukur dulu (belum diukur).
+  - UD353: perbaikan M1123 di Screener lama.
 
 ## STOCKBIT-DAILY-SPEED — the daily Stockbit round and publication faster (explore; asked 2026-12-13)
 
