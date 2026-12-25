@@ -49999,7 +49999,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)",
    "fix_commits": [
@@ -50024,7 +50024,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)",
    "fix_commits": [
@@ -50047,7 +50047,7 @@
    "tested_out_by": "",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Semua halaman: pembukaan halaman (UD647)",
    "fix_commits": [
@@ -50070,7 +50070,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "fix_commits": [
     "ef860d8cc"
@@ -50093,7 +50093,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "fix_commits": [
     "ef860d8cc"
