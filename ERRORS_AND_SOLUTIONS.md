@@ -23147,7 +23147,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Where the same fix would apply, and where not:** a pane's legend row and the multi-chart cells' legend line could take the same density (asked with the next Terminal round, not changed here: the user's two screenshots are the price chart's legend); the Flow Timeline's head is a control row, not a list over a plot, and keeps its size.
 - **Lesson:** a list drawn over a plot is as tall as its text, backs only its text, and shows controls only for what is shown.
 
-### M1144 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; open: not fixed, a fix waits for the user's approval)
+### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23156,11 +23156,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `C2-F1` [high, figures, cause verified] Weekly/monthly Price Gap is wrong once a split falls inside a candle, and stays wrong while that candle is in the window (20 weeks or months by default). RDTX W, default settings: week of 23 Nov 2026 reads 17.75% (2.66% with lots on one basis; week before 2.50%), still 15.73% on 21 Dec 2026. CUAN W week of 14 Jul 2025 reads 4.77% (0.52%). PRDA W with Sessions=1, week of 14 Dec 2026, reads -8.22% (-0.53%). Same stocks on the da… *Cause:* Lots before and after the ex-date are summed into one candle although they are on two share bases; FORMULAS.md section 4 ("both sides of one candle are on one share basis, so a split does not move it") is true for a daily candle only. Lots factors used for the "one basis" values were inferred from traded prices against the adjus…
 - **General class (KS-16, KS-19):** Any average price (Rupiah over lots) taken over several sessions of IDX_Stock_Flow_Daily, whose lots are as traded: today FL60 on W and M, in the Terminal and wherever a worker computes weekly or monthly candles; bonus shares and reverse splits do the same. FL58, FL59 and FL62 read no lots and are safe.
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD652 (EXEC.md, pending decisions).
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD801 (EXEC.md, pending decisions).
 - **Status:** open.
 - **Lesson for new data and new indicators:** Any average price (Rupiah over lots) taken over several sessions of IDX_Stock_Flow_Daily, whose lots are as traded: today FL60 on W and M, in the Terminal and wherever a worker computes weekly or monthly candles; bonus shares and reverse splits do the same. FL58, FL59 and FL62 read no lots and are s…
 
-### M1145 — The Terminal's broker-lot Flow indicators mix pre-split broker lots with post-split prices (the mechanism of M450, wider than the Broker Inventory window of UD619) (found 2026-12-25 by check round `agents_20261225-tf-r1`: B3-F6, B4-F8, B5-F12; open: not fixed, a fix waits for the user's approval)
+### M1402 — The Terminal's broker-lot Flow indicators mix pre-split broker lots with post-split prices (the mechanism of M450, wider than the Broker Inventory window of UD619) (found 2026-12-25 by check round `agents_20261225-tf-r1`: B3-F6, B4-F8, B5-F12; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 12 parts: 2 high, 1 medium.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23169,11 +23169,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `B5-F12` [medium, figures, cause verified] On PRDA the broker costs are on the prices before the split and the chart on the prices after it: Sell VWAP Rolling 1,258 and Anchored 3,086 against a price of 540, lines at 2,400-3,500 squeeze the candles to the foot of the chart; Buy VWAP Distance reads -81.7%, Loaders "vs price" -79% to -82%. Nothing on the page says it. *Cause:* The Terminal reads broker lots and prices as traded and has no basis factor (calc/invPick.ts:33-34). Same root as the open question UD619 (ERRORS M450), which names only the Broker Inventory window; these four indicators are further places. The Backtest reads them on one basis.
 - **General class (KS-19, KS-24):** Every Terminal figure that divides Rupiah by lots, or compares lots per trade, over a period crossing a split, bonus share or rights issue (M450). In this third FL17-FL20 and FL08 are measured; by the formula also FL01, FL05, FL06, FL09 and the lot shares with rolling days or on a W/M candle that holds the split, and the reference lines of FL01: not measured.
 - **Read by the main agent (2026-12-25):** no file under `apps/edge-bff/terminal/src` reads the broker basis the publisher measures (searched for its field names); only `apps/backtest-worker/src/run.ts` and `terminal.ts` do. So the Terminal draws broker lots as filed and the Backtest converts them first: the finding is not an effect of the local stand-in.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD653 (EXEC.md, pending decisions).
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD802 (EXEC.md, pending decisions).
 - **Status:** open.
 - **Lesson for new data and new indicators:** Every Terminal figure that divides Rupiah by lots, or compares lots per trade, over a period crossing a split, bonus share or rights issue (M450). In this third FL17-FL20 and FL08 are measured; by the formula also FL01, FL05, FL06, FL09 and the lot shares with rolling days or on a W/M candle that ho…
 
-### M1146 — Trade Flow conditions on sessions the trade flow does not cover are silently empty in the Screener and the Backtest (found 2026-12-25 by check round `agents_20261225-tf-r1`: A1-F1, A2-F1, C5-F2, A2-F3; open: not fixed, a fix waits for the user's approval)
+### M1403 — Trade Flow conditions on sessions the trade flow does not cover are silently empty in the Screener and the Backtest (found 2026-12-25 by check round `agents_20261225-tf-r1`: A1-F1, A2-F1, C5-F2, A2-F3; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 4 findings, 9 parts: 1 high, 2 medium, 1 low.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23183,11 +23183,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `A2-F3` [low, function, cause verified] On a session with trade flow but no broker row for the stock, FL58-FL62 have no value in the Backtest. The run also downloads the broker files it does not use, and a stock without a broker file cannot run a trade flow condition. *Cause:* The trade flow is read through the broker window's context and its missing-row mask.
 - **General class (KS-14, KS-16, KS-21):** A flow entry reading a second dataset (needs) is evaluated and declared available by the first dataset's dates; any future `needs` dataset, and any single stock with broker rows but no trade flow on its last session (HILL, SMMA, WIDI on 2026-12-23), is hit the same way.
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD654 (EXEC.md, pending decisions).
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD803 (EXEC.md, pending decisions).
 - **Status:** open.
 - **Lesson for new data and new indicators:** A flow entry reading a second dataset (needs) is evaluated and declared available by the first dataset's dates; any future `needs` dataset, and any single stock with broker rows but no trade flow on its last session (HILL, SMMA, WIDI on 2026-12-23), is hit the same way.
 
-### M1147 — The Screener's 60-session window: Unexplained Move and Up-Day Net differ from the Terminal, a limit skipped, conditions not offered, wording (found 2026-12-25 by check round `agents_20261225-tf-r1`: A1-F2, A1-F3, A1-F4, C3-F1, C3-F2, A1-F5, A1-F6, C3-F3; open: not fixed, a fix waits for the user's approval)
+### M1404 — The Screener's 60-session window: Unexplained Move and Up-Day Net differ from the Terminal, a limit skipped, conditions not offered, wording (found 2026-12-25 by check round `agents_20261225-tf-r1`: A1-F2, A1-F3, A1-F4, C3-F1, C3-F2, A1-F5, A1-F6, C3-F3; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 8 findings, 14 parts: 5 medium, 3 low.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23201,11 +23201,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `C3-F3` [low, records, cause verified] The formula document does not say that the Screener computes FL61 with a baseline of 55 instead of 60. Only EXEC.md says it is lowered, without the number or its effect. With each side's own default on 2026-12-23 the two lists differ: at or above +1.5 SD the Terminal has 27 stocks and the Screener 23 (6 only in the Terminal, 2 only in the Screener); at or below -1.5 SD 15 against 12 (3 only in the Terminal). Largest difference… *Cause:* The rule K1 is general and was not written at the indicator it changes.
 - **General class (KS-04, KS-16, KS-21, KS-23, KS-24):** A value that reads close[t-1] at the first candle of a cut window, with a silent 0 for the missing one, so the depth probe undercounts; flow.ts:540 (automatic broker pick, closeReturn at the window start) has the same shape and was not measured.
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD659 (EXEC.md, pending decisions).
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD808 (EXEC.md, pending decisions).
 - **Status:** open.
 - **Lesson for new data and new indicators:** A value that reads close[t-1] at the first candle of a cut window, with a silent 0 for the missing one, so the depth probe undercounts; flow.ts:540 (automatic broker pick, closeReturn at the window start) has the same shape and was not measured.
 
-### M1148 — An indicator's look: a saved style keeps the old look after a colour fix, cycle colours by position, legend and Style tab colours that disagree with the drawing (found 2026-12-25 by check round `agents_20261225-tf-r1`: C1-F1, B4-F2, B5-F3, C1-F5, C1-F8, B1-F11, B2-F7, C1-F12, C1-F13, C1-F14, C1-F6, C1-F7, B2-F13, B5-F16, C1-F18; open: not fixed, a fix waits for the user's approval)
+### M1405 — An indicator's look: a saved style keeps the old look after a colour fix, cycle colours by position, legend and Style tab colours that disagree with the drawing (found 2026-12-25 by check round `agents_20261225-tf-r1`: C1-F1, B4-F2, B5-F3, C1-F5, C1-F8, B1-F11, B2-F7, C1-F12, C1-F13, C1-F14, C1-F6, C1-F7, B2-F13, B5-F16, C1-F18; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 15 findings, 37 parts: 1 high, 4 medium, 7 low, 3 note.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23226,11 +23226,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `C1-F18` [note, visual, cause verified] Bars start at 0, so with values around 1 they are all nearly the same height and the part above or below 1 is small. On the line the segment that crosses 1 has one colour (that of its end), the mockup changed colour exactly at 1. UNVR 2026-12-22 reads 1.00x in burgundy (0.99999). *Cause:* A histogram has the base 0; the colour is per bar.
 - **General class (KS-06, KS-21, KS-23, KS-24, KS-38):** Terminal indicators, saved style over new defaults: any later change of a default colour, dash, area or guide of any indicator never reaches charts, layouts and presets already saved (ml.ind.v1, account layouts, presets).
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD656, UD661 (EXEC.md, pending decisions).
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD805, UD810 (EXEC.md, pending decisions).
 - **Status:** open.
 - **Lesson for new data and new indicators:** Terminal indicators, saved style over new defaults: any later change of a default colour, dash, area or guide of any indicator never reaches charts, layouts and presets already saved (ml.ind.v1, account layouts, presets).
 
-### M1149 — A failed or refused data load is told as "no data" and is not asked again; a timeframe change asks for the trade flow files again (found 2026-12-25 by check round `agents_20261225-tf-r1`: A5-F1, B5-F10, C1-F4, A5-F2, B2-F16; open: not fixed, a fix waits for the user's approval)
+### M1406 — A failed or refused data load is told as "no data" and is not asked again; a timeframe change asks for the trade flow files again (found 2026-12-25 by check round `agents_20261225-tf-r1`: A5-F1, B5-F10, C1-F4, A5-F2, B2-F16; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 5 findings, 15 parts: 3 medium, 2 low.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23241,11 +23241,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `B2-F16` [low, function, cause verified] When the 1h/4h bars fail to load (connection lost or a 500) the row says "No 1h bars for BBRI - No 4h bars for BBRI", the same words as a stock without intraday data, and they are not asked again until the page is loaded again. *Cause:* Every rejection becomes "no data".
 - **General class (KS-13, KS-14, KS-21, KS-26):** A failed read shown as an absent value, and a rejection kept in a cache
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); the fix round is asked as UD663.
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); the fix round is asked as UD812.
 - **Status:** open.
 - **Lesson for new data and new indicators:** A failed read shown as an absent value, and a rejection kept in a cache
 
-### M1150 — No value, or nothing at all, without its reason (too little history, an index, a hidden output, a hand-picked group) (found 2026-12-25 by check round `agents_20261225-tf-r1`: B4-F10, C1-F3, C1-F9, A3-F4, B1-F8, B2-F9, B3-F7, B4-F12, B5-F4, B5-F5, C2-F2, B2-F19; open: not fixed, a fix waits for the user's approval)
+### M1407 — No value, or nothing at all, without its reason (too little history, an index, a hidden output, a hand-picked group) (found 2026-12-25 by check round `agents_20261225-tf-r1`: B4-F10, C1-F3, C1-F9, A3-F4, B1-F8, B2-F9, B3-F7, B4-F12, B5-F4, B5-F5, C2-F2, B2-F19; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 12 findings, 45 parts: 3 medium, 8 low, 1 note.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23263,22 +23263,22 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `B2-F19` [note, function, cause verified] On IHSG the 16 volume based panels (I37-I41, I44-I53, I62) are left out of the chart and nothing on the chart says so; they come back unchanged on the next stock. *Cause:* The index file has no volume, so these definitions are not usable there and are parked.
 - **General class (KS-14, KS-16, KS-21, KS-23):** A guard infers a mathematical identity from the data being constant; also possible for any other all-broker measure flat over a short series.
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); the fix round is asked as UD663.
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); the fix round is asked as UD812.
 - **Status:** open.
 - **Lesson for new data and new indicators:** A guard infers a mathematical identity from the data being constant; also possible for any other all-broker measure flat over a short series.
 
-### M1151 — Historical Volatility reads another figure after a timeframe change: the shared registry is changed and not restored (found 2026-12-25 by check round `agents_20261225-tf-r1`: B2-F1; open: not fixed, a fix waits for the user's approval)
+### M1408 — Historical Volatility reads another figure after a timeframe change: the shared registry is changed and not restored (found 2026-12-25 by check round `agents_20261225-tf-r1`: B2-F1; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 1 findings, 2 parts: 1 high.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
   - `B2-F1` [high, figures, cause verified] The same HV on the same chart reads another figure depending on where it was added. BBRI: added on D then 1H reads 7.31 (added on 1H: 19.35); 15M 3.75 (17.76); W 87.30 (39.65); M 137.08 (29.91). And after a visit to M, a NEW HV added on D takes 12 periods and reads 6.31 where the right daily figure is 28.93. *Cause:* (a) the factor is saved as an ordinary parameter, so the timeframe default only reaches a newly added indicator; (b) the default is written into the shared registry object and never put back for D, while the page is rebuilt in place (no reload) on a timeframe change.
 - **General class (KS-12, KS-21):** A parameter default that depends on the timeframe is stored as if the user chose it, and is written into a shared module object that outlives the rebuild; anything that adjusts IND_REG per timeframe has it (VWAP Anchor uses fitAnchor: same storage, not in this part).
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); the fix round is asked as UD663.
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); the fix round is asked as UD812.
 - **Status:** open.
 - **Lesson for new data and new indicators:** A parameter default that depends on the timeframe is stored as if the user chose it, and is written into a shared module object that outlives the rebuild; anything that adjusts IND_REG per timeframe has it (VWAP Anchor uses fitAnchor: same storage, not in this part).
 
-### M1152 — Reset in the Broker Inventory settings empties the indicator until the view changes (found 2026-12-25 by check round `agents_20261225-tf-r1`: B5-F1, B4-F9; open: not fixed, a fix waits for the user's approval)
+### M1409 — Reset in the Broker Inventory settings empties the indicator until the view changes (found 2026-12-25 by check round `agents_20261225-tf-r1`: B5-F1, B4-F9; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 2 findings, 3 parts: 1 high, 1 medium.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23286,11 +23286,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `B4-F9` [medium, function, cause verified] Reset in the Broker Inventory settings empties the indicator: all lines disappear and the row says "No value: nothing to measure here". *Cause:* indicators.ts:2641 Reset replaces params (brokers_auto is lost) while growStep (~1786) returns early because inst.autoAt still equals the period in view, so the picks are not made again.
 - **General class (KS-11):** A cached "already done for this key" mark survives a reset of the state it describes
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); the fix round is asked as UD663.
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); the fix round is asked as UD812.
 - **Status:** open.
 - **Lesson for new data and new indicators:** A cached "already done for this key" mark survives a reset of the state it describes
 
-### M1153 — Narrow widths in the Terminal: legend names and figures cut, a row action off the screen, the Ok button outside the settings dialog (found 2026-12-25 by check round `agents_20261225-tf-r1`: B1-F2, B2-F2, B3-F1, B3-F2, B4-F4, B5-F11, B5-F7, C1-F10, B1-F10, B2-F15, B2-F3, B3-F3, B3-F4, B4-F15, B5-F8, C1-F16; open: not fixed, a fix waits for the user's approval)
+### M1410 — Narrow widths in the Terminal: legend names and figures cut, a row action off the screen, the Ok button outside the settings dialog (found 2026-12-25 by check round `agents_20261225-tf-r1`: B1-F2, B2-F2, B3-F1, B3-F2, B4-F4, B5-F11, B5-F7, C1-F10, B1-F10, B2-F15, B2-F3, B3-F3, B3-F4, B4-F15, B5-F8, C1-F16; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 16 findings, 130 parts: 8 medium, 8 low.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23312,11 +23312,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `C1-F16` [low, visual, cause verified] The Ok button ends at 359.4 px while the dialog ends at 348 px: 11.4 px stick out of its box (all indicators with the Save as preset button). In the Style tab of FL62 the thickness list of the Reference line ends at 350 px and is cut. *Cause:* The footer's four buttons and gaps need about 330 px and do not wrap in 300 px.
 - **General class (KS-01, KS-04):** a control row sized for 390 px overflows at 360 px
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD657 (EXEC.md, pending decisions).
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD806 (EXEC.md, pending decisions).
 - **Status:** open.
 - **Lesson for new data and new indicators:** a control row sized for 390 px overflows at 360 px
 
-### M1154 — Things drawn over one another on a pane (chips, badges, labels, the fold arrow) and small interaction slips (found 2026-12-25 by check round `agents_20261225-tf-r1`: B4-F11, B4-F3, B4-F5, B1-F6, B2-F10, B2-F11, B2-F6, B4-F16, B4-F6, B4-F7, B5-F13, B5-F14, B5-F15, B5-F9, B1-F12, B2-F17, B3-F9; open: not fixed, a fix waits for the user's approval)
+### M1411 — Things drawn over one another on a pane (chips, badges, labels, the fold arrow) and small interaction slips (found 2026-12-25 by check round `agents_20261225-tf-r1`: B4-F11, B4-F3, B4-F5, B1-F6, B2-F10, B2-F11, B2-F6, B4-F16, B4-F6, B4-F7, B5-F13, B5-F14, B5-F15, B5-F9, B1-F12, B2-F17, B3-F9; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 17 findings, 52 parts: 3 medium, 11 low, 3 note.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23339,11 +23339,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `B3-F9` [note, visual, cause suspected] Twice, while the machine was overloaded, the collapse arrow of the FL01 pane stood at the left of the y-axis over a tick label (about x = 1,325 instead of 1,380). Four quiet repeats of three panes and four of one pane did not show it. *Cause:* apps/edge-bff/terminal/src/app/indicators.ts:1047-1060: the place depends on the axis width when the row is placed (under 62 px, 60 as default, goes left), and :1086 places again only when the pane or the row changes size, not when the axis widens.
 - **General class (KS-07, KS-08, KS-12, KS-23):** Overlapping axis labels.
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD661 (EXEC.md, pending decisions).
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD810 (EXEC.md, pending decisions).
 - **Status:** open.
 - **Lesson for new data and new indicators:** Overlapping axis labels.
 
-### M1155 — Indicator settings that do nothing, round with a false reason or accept crossed values (found 2026-12-25 by check round `agents_20261225-tf-r1`: B1-F1, B2-F14, B1-F3, B1-F4, B1-F5, B1-F7, B2-F18, B4-F13, B5-F6, B1-F13, B3-F5; open: not fixed, a fix waits for the user's approval)
+### M1412 — Indicator settings that do nothing, round with a false reason or accept crossed values (found 2026-12-25 by check round `agents_20261225-tf-r1`: B1-F1, B2-F14, B1-F3, B1-F4, B1-F5, B1-F7, B2-F18, B4-F13, B5-F6, B1-F13, B3-F5; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 11 findings, 41 parts: 2 medium, 7 low, 2 note.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23360,11 +23360,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `B3-F5` [note, function, cause verified] A decimal typed in a whole-number field is rounded with a reason that is not the reason: 2.5 in Top N says "Set to 3: the allowed range is 1-20", though 2.5 is inside the range. The words "whole numbers only" are missing. *Cause:* apps/edge-bff/terminal/src/app/indicators.ts:2256-2259: Math.round, then the note of the range for any change.
 - **General class (KS-21, KS-22, KS-23):** a style control offered that the drawing ignores
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD661 (EXEC.md, pending decisions).
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD810 (EXEC.md, pending decisions).
 - **Status:** open.
 - **Lesson for new data and new indicators:** a style control offered that the drawing ignores
 
-### M1156 — Names, units and number formats that do not say what the figure is (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F3, B4-F1, B5-F2, A3-F5, B1-F9, B2-F4, B2-F5, B2-F8, B4-F14, C1-F11, C1-F15, C2-F3, B2-F12, B3-F8, C2-F4, C2-F5; open: not fixed, a fix waits for the user's approval)
+### M1413 — Names, units and number formats that do not say what the figure is (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F3, B4-F1, B5-F2, A3-F5, B1-F9, B2-F4, B2-F5, B2-F8, B4-F14, C1-F11, C1-F15, C2-F3, B2-F12, B3-F8, C2-F4, C2-F5; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 16 findings, 31 parts: 3 medium, 9 low, 4 note.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23386,11 +23386,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `C2-F5` [note, figures, cause verified] "20D" counts candles, and a stock has no candle on a day without a trade, so the window can span months. MPRO: median 30 calendar days, at most 104, 68 on its newest candle; BBMD at most 92; DSSA 59; MINA 64. *Cause:* The price history is sparse; the formula document says candles, the settings field says Sessions. Same for every windowed indicator of the Terminal.
 - **General class (KS-07, KS-15, KS-21, KS-22):** Every one of the 33 Flow indicators with the parameter ref, in the Terminal contrast, the Screener and Backtest conditions Above/Below the Average line, on stocks whose value stays constant (price at Rp 50, one-sided days).
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD658, UD661 (EXEC.md, pending decisions).
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD807, UD810 (EXEC.md, pending decisions).
 - **Status:** open.
 - **Lesson for new data and new indicators:** Every one of the 33 Flow indicators with the parameter ref, in the Terminal contrast, the Screener and Backtest conditions Above/Below the Average line, on stocks whose value stays constant (price at Rp 50, one-sided days).
 
-### M1157 — One session without a trade count empties Ticket Size Ratio for every later candle (latent) (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F2, C1-F17; open: not fixed, a fix waits for the user's approval)
+### M1414 — One session without a trade count empties Ticket Size Ratio for every later candle (latent) (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F2, C1-F17; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 2 findings, 3 parts: 1 medium, 1 note.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23398,11 +23398,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `C1-F17` [note, function, cause verified] One session without a count (bf or sf null) empties FL62 for every later candle, not only for the windows that read it, against FORMULAS.md. Latent: the table holds 0 rows with a null count today. *Cause:* NaN is added into a running sum and never leaves it.
 - **General class (KS-14):** A missing value carried as NaN through a prefix sum. The broker grid (calc/flow.ts build, column miss) counts missing rows separately and is right; the trade flow sums are the only copy of the wrong form I found. The Terminal, the Screener and the Backtest share it.
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); the fix round is asked as UD663.
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); the fix round is asked as UD812.
 - **Status:** open.
 - **Lesson for new data and new indicators:** A missing value carried as NaN through a prefix sum. The broker grid (calc/flow.ts build, column miss) counts missing rows separately and is right; the trade flow sums are the only copy of the wrong form I found. The Terminal, the Screener and the Backtest share it.
 
-### M1158 — Access and alerts around a lab item: the alerts path does not check the indicator, lab names in public answers and bundles (found 2026-12-25 by check round `agents_20261225-tf-r1`: A4-F1, A4-F2, A4-F3, A4-F4, A4-F6, A4-F7, A4-F5, A4-F8, A4-F9, C5-F7; open: not fixed, a fix waits for the user's approval)
+### M1415 — Access and alerts around a lab item: the alerts path does not check the indicator, lab names in public answers and bundles (found 2026-12-25 by check round `agents_20261225-tf-r1`: A4-F1, A4-F2, A4-F3, A4-F4, A4-F6, A4-F7, A4-F5, A4-F8, A4-F9, C5-F7; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 10 findings, 12 parts: 2 medium, 4 low, 4 note.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23418,11 +23418,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `C5-F7` [note, access, cause verified] A visitor on the live site receives, in GET /api/terminal/v1/manifest/BBCA, `"trade_flow": {"locked": true, "capability": "terminal.dataset:trade_flow"}`. No file, date or figure. By UD215 A a data set's name may be public, so this is recorded, not called a defect; it is the one trace of the release found on the live site in this area. *Cause:* The shared terminal-api lists all manifest datasets, locked ones by name.
 - **General class (KS-24, KS-27, KS-29, KS-30):** A 'not offered' rule held in the dialog only; the worker, reached by a direct request, does not hold it (also for any other output of kind none). No test sends a none output to the worker (dialog-contract.test.ts tests offered outputs).
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD660 (EXEC.md, pending decisions).
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD809 (EXEC.md, pending decisions).
 - **Status:** open.
 - **Lesson for new data and new indicators:** A 'not offered' rule held in the dialog only; the worker, reached by a direct request, does not hold it (also for any other output of kind none). No test sends a none output to the worker (dialog-contract.test.ts tests offered outputs).
 
-### M1159 — The publisher's trade flow step: a failed step deletes files still named, the state says more than was published, the stamp and verify miss changes (found 2026-12-25 by check round `agents_20261225-tf-r1`: C4-F1, C4-F2, C4-F3, C4-F4, C3-F4, C4-F5, C4-F6; open: not fixed, a fix waits for the user's approval)
+### M1416 — The publisher's trade flow step: a failed step deletes files still named, the state says more than was published, the stamp and verify miss changes (found 2026-12-25 by check round `agents_20261225-tf-r1`: C4-F1, C4-F2, C4-F3, C4-F4, C3-F4, C4-F5, C4-F6; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 7 findings, 12 parts: 1 medium, 3 low, 3 note.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23435,11 +23435,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `C4-F6` [note, records, cause suspected] The table's 2,269 unpublished codes are left out by one rule (not a non-index row of IDX_Stock_Universe). The rule fits, but trade_flow.py only says "every published stock", and the mode text says "7,000 files" where the real number is 3,470. Three codes traded on 2026-12-23 and are in the table but not in the universe: BUAT, ANDA, WSKT, and none of them has a daily price row either, so EDGE does not show them. *Cause:* The universe list is upkept apart from this release.
 - **General class (KS-20, KS-29):** Any publisher step that edits manifests per ticker and swallows an exception with `return set()`: publish_edge_algo (publisher.py, except branch) has the same shape by reading, not run.
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD662 (EXEC.md, pending decisions).
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD811 (EXEC.md, pending decisions).
 - **Status:** open.
 - **Lesson for new data and new indicators:** Any publisher step that edits manifests per ticker and swallows an exception with `return set()`: publish_edge_algo (publisher.py, except branch) has the same shape by reading, not run.
 
-### M1160 — IDX_Stock_Flow_Daily: partial days in its first five months, one fetch time on every row, catalog and schema records (found 2026-12-25 by check round `agents_20261225-tf-r1`: C5-F1, C5-F3, C5-F4, C5-F5, C5-F6; open: not fixed, a fix waits for the user's approval)
+### M1417 — IDX_Stock_Flow_Daily: partial days in its first five months, one fetch time on every row, catalog and schema records (found 2026-12-25 by check round `agents_20261225-tf-r1`: C5-F1, C5-F3, C5-F4, C5-F5, C5-F6; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 5 findings, 10 parts: 1 medium, 3 low, 1 note.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23450,11 +23450,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `C5-F6` [note, data, cause verified] The load left no row in a PostgreSQL load log and no quality row per date; the evidence is in DATABASE_CHANGELOG.md and the job log only. Harmless for a one-off backfill, needed when the daily step (UD640) is built. *Cause:* Not built; the header of the migration does not list items 21 (log) and 28 as open.
 - **General class (KS-19, KS-30):** A known source gap written in a plan but not in the catalog, the file or the page: every consumer of a table (Terminal, Backtest, any later AI onboarding) reads it as complete. Part A item 15a asks that the identity and the period it fails in be in the description.
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD655, UD662 (EXEC.md, pending decisions).
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); what needs the user's decision is asked as UD804, UD811 (EXEC.md, pending decisions).
 - **Status:** open.
 - **Lesson for new data and new indicators:** A known source gap written in a plan but not in the catalog, the file or the page: every consumer of a table (Terminal, Backtest, any later AI onboarding) reads it as complete. Part A item 15a asks that the identity and the period it fails in be in the description.
 
-### M1161 — The Backtest around Trade Flow: broker-lot warnings on a run that reads no broker lots, thin parts of the gate, sensitivity steps, a self-test outside CI (found 2026-12-25 by check round `agents_20261225-tf-r1`: A2-F2, A2-F4, A2-F6, A2-F5; open: not fixed, a fix waits for the user's approval)
+### M1418 — The Backtest around Trade Flow: broker-lot warnings on a run that reads no broker lots, thin parts of the gate, sensitivity steps, a self-test outside CI (found 2026-12-25 by check round `agents_20261225-tf-r1`: A2-F2, A2-F4, A2-F6, A2-F5; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 4 findings, 8 parts: 3 low, 1 note.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23464,11 +23464,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `A2-F5` [note, figures, cause verified] At a threshold of 0 the grid steps by 1, and around 1.1 it steps by 0.22: most columns lie outside the indicator's usual range and have no trade. *Cause:* One step rule for every grammar threshold, whatever the unit's scale.
 - **General class (KS-24, KS-29):** A rule written for "all Flow indicators read broker rows" applied to Flow indicators of another dataset.
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); the fix round is asked as UD663.
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); the fix round is asked as UD812.
 - **Status:** open.
 - **Lesson for new data and new indicators:** A rule written for "all Flow indicators read broker rows" applied to Flow indicators of another dataset.
 
-### M1162 — Records and documents behind the code after the Trade Flow release; two CI jobs of main red after another session's push (found 2026-12-25 by check round `agents_20261225-tf-r1`: A5-F5, A3-F6, A5-F3, A5-F4, A5-F6, A3-F7, A5-F7, A5-F8, B1-F14; open: not fixed, a fix waits for the user's approval)
+### M1419 — Records and documents behind the code after the Trade Flow release; two CI jobs of main red after another session's push (found 2026-12-25 by check round `agents_20261225-tf-r1`: A5-F5, A3-F6, A5-F3, A5-F4, A5-F6, A3-F7, A5-F7, A5-F8, B1-F14; open: not fixed, a fix waits for the user's approval)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 9 findings, 22 parts: 1 medium, 4 low, 4 note.
 - **Symptoms and causes, as each checker wrote them (shortened; whole in the ledger row):**
@@ -23483,6 +23483,6 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   - `B1-F14` [note, records, cause verified] The repository look check fails 8 lines (colour box, 4 screens x 2) although the box is right: it opens the second-to-last colour button, which on the lab build is now a Band candles colour with no Opacity/Thickness/Line style rows. *Cause:* verification/terminal_api/terminal_look/look_check11.mjs:914-915 picks btns.nth(count - 2); the Band candles rows were added after the lines.
 - **General class (KS-29, KS-30):** Documents that cite line numbers go stale with any edit; the check is not run on the merged tree
 - **Not verified again by the main agent:** the evidence is each checker's (its journal and work folder); a cause marked suspected names its confirming check in the ledger row.
-- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); the fix round is asked as UD663.
+- **Solution:** none applied. The check was ordered as a check only (the user 2026-12-25: "perbaikan dan re-check sesudahnya butuh persetujuan saya lagi"); the fix round is asked as UD812.
 - **Status:** open.
 - **Lesson for new data and new indicators:** Documents that cite line numbers go stale with any edit; the check is not run on the merged tree
