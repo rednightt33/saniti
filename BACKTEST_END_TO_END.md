@@ -146,7 +146,8 @@ Facts that matter downstream:
 - **Which ticks run.** `should_run` lets a `daily` run go ahead only within 20 minutes after a listed WIB time, or
   away from every cron tick (a manual run). The other ticks log `skipped`, never connect to the database, and check
   that the last run time's publication came out (`check_publication`: `state.json` `finished_at` at or after that run
-  time, else the `missing` alert, section 4.3).
+  time, else the `missing` alert, section 4.3; on the branch of PUBLISHER-SPEED-2, not deployed yet: a `state.json` that
+  still names `pages_pending` is missing too, step 8).
 - **Manual runs.** A Railway service with a cron does not run on deploy, and `railway redeploy` keeps the old cron.
   A manual run therefore follows ERRORS M229: clear the cron, set `TERMINAL_PUBLISH_MODE`, `railway up` a new
   deployment, then restore the cron and mode. A `daily` run that starts within 20 minutes after any tick (07:00, 07:30,
@@ -167,7 +168,9 @@ Facts that matter downstream:
      Every listed ticker's manifest is read once before planning, `TERMINAL_BUCKET_THREADS` (16) at a time
      (`load_manifests`, EXEC-PUBLISHER-SPEED): 845 GETs took 8.7 minutes one at a time on 2026-10-29, about 30 s at
      16 (rehearsal).
-   - `changed_events`: the same idea per ticker, with `format=2;rows;last;ing`.
+   - `changed_events`: the same idea per ticker, with `format=2;rows;last;ing` (on the branch of PUBLISHER-SPEED-2 P3,
+     not deployed yet: `format;rows;last;content=<digest of the rows>`, without the load time, which every Stockbit
+     round moves for every ticker, ERRORS M1117).
    - Broker: the ticker-years of trading dates newer than `state.json` `broker_through`.
 3. **Cleanup baseline (the daily run at `TERMINAL_SWEEP_WIB`, 19:00 WIB, only; before the first write).**
    `cleanup_baseline` lists `state.json` and `manifest/` (two requests, about 2 s; given up after `BASELINE_SECONDS`,
@@ -240,6 +243,13 @@ Facts that matter downstream:
    `state.json`, as for an xsection file. **`state.json` is written last of the publication**, with `finished_at`, the
    `xsection` index and the `refs` index; nothing is written after it. terminal-api's manifest cache keys on
    `finished_at` (section 6.3). The `done` log line follows, with the seconds of each step (`phases`) and `threads`.
+   **On the branch of PUBLISHER-SPEED-2 (the user 2026-12-25, P4; not deployed yet): a run that builds pages publishes
+   twice.** The page families (Radar, Overview, Watchlist, Sector, Corporate Actions, Broker P&L, Leaderboard) were
+   built before the manifests, so the files of this document waited for them (Broker P&L alone 225 s after a Stockbit
+   round). Now the manifests, the reference files and a first `state.json` come before the pages: it carries every
+   page's index as the last publication left it and the publisher-private `pages_pending`. The pages follow, then
+   `state.json` again: with a new `finished_at` when a page's index changed, else with the first one's (the readers
+   act once). The Backtest reads no page, so for it the first publication is the whole one.
    Then every mode that publishes waits `TERMINAL_DELETE_AFTER_SECONDS` (600, never below 300) and deletes, by name and
    without a listing, the objects its publication stopped naming (`delete_replaced`, section 4.3; user 2026-10-29
    "Ok setuju"). The daily run at `TERMINAL_SWEEP_WIB` (19:00 WIB, `sweep_due`) then runs the full cleanup

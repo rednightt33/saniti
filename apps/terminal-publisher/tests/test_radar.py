@@ -102,6 +102,78 @@ def test_every_radar_file_is_content_keyed_and_written_before_the_state_json_tha
     assert bucket.puts[-1] == 'state.json'
 
 
+def publications(bucket):
+    """Wraps the bucket's put: -> the list every state.json put is added to, as (puts before it, its document)."""
+    out, put = [], bucket.put
+    def seen(key, body, ctype):
+        if key == 'state.json':
+            out.append((len(bucket.puts), json.loads(body)))
+        put(key, body, ctype)
+    bucket.put = seen
+    return out
+
+
+def test_a_run_publishes_its_data_before_it_builds_its_pages_and_the_pages_after():
+    # PUBLISHER-SPEED-2 P4 (the user 2026-12-25): the Terminal's, the Screener's and the Backtest's data waited for
+    # every page (Broker P&L alone 225 s on a broker day). The first state.json carries every page as the last
+    # publication left it and names the pages to come; the second carries the pages this run built
+    conn, bucket = RadarConn(PRICES, BROKERS, UNIVERSE), FakeBucket()
+    states = publications(bucket)
+    pub.Publisher(conn, bucket, today=TODAY).run('backfill')
+    assert len(states) == 2
+    (n1, first), (n2, second) = states
+    where = lambda prefix: [i for i, k in enumerate(bucket.puts) if k.startswith(prefix)]
+    assert where('radar/') and n1 <= min(where('radar/')) and max(where('radar/')) < n2
+    assert max(where('manifest/') + where('xsection/') + where('ref/')) < n1      # everything it names is in the bucket
+    assert first['radar'] == {} and first['radar_stamp'] is None and 'radar' in first['pages_pending']
+    assert set(first['pages_pending']) == {f for f in pub.PAGES if 'backfill' in pub.PAGES[f].MAINTAINED_BY}
+    assert second['radar'] and 'pages_pending' not in second and second['finished_at'] > first['finished_at']
+    same = lambda a, b, skip: {k: v for k, v in a.items() if k not in skip} == {k: v for k, v in b.items() if k not in skip}
+    assert same(first, second, {'radar', 'radar_stamp', 'radar_carry', 'pages_pending', 'finished_at'})
+    # a daily run whose pages did not change: the first publication carries the published pages, the second keeps its
+    # finished_at (the readers act on a new one) and only clears the pending list
+    states.clear()
+    pub.Publisher(conn, bucket, today=TODAY).run('daily')
+    (_, a), (_, b) = states
+    assert a['radar'] == second['radar'] and a['radar_stamp'] == second['radar_stamp'] and a['pages_pending']
+    assert b['finished_at'] == a['finished_at'] > second['finished_at'] and 'pages_pending' not in b
+    assert same(a, b, {'pages_pending'})
+    # a page that changed: a new finished_at for the publication that carries it
+    conn.results[-1] = (*conn.results[-1][:11], 5.5, None)
+    states.clear()
+    pub.Publisher(conn, bucket, today=TODAY).run('daily')
+    (_, a), (_, b) = states
+    assert a['radar'] == second['radar'] and b['radar'] != second['radar'] and b['finished_at'] > a['finished_at']
+    # a page's own mode and a mode that builds no page publish once
+    for mode in ('radar', 'logos'):
+        states.clear()
+        pub.Publisher(conn, bucket, today=TODAY).run(mode)
+        assert len(states) == 1 and 'pages_pending' not in states[0][1], mode
+
+
+def test_a_run_that_stops_while_building_its_pages_leaves_its_data_published_and_the_pages_named_as_pending(monkeypatch):
+    p, conn, bucket = run()
+    before = bucket.get_json('state.json')
+    conn.prices.append(('BBCA', PRICE_DATES[-1][:8] + '28', 100.0, 110.0, 95.0, 105.0, 1000.0))
+    def killed(self, family, *a, **kw):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(pub.Publisher, 'publish_page', killed)
+    p2 = pub.Publisher(conn, bucket, today=TODAY)
+    try:
+        p2.run('daily')
+    except KeyboardInterrupt:
+        pass
+    left = bucket.get_json('state.json')
+    assert left['pages_pending'] and left['finished_at'] > before['finished_at']
+    assert left['radar'] == before['radar'] and left['radar_stamp'] == before['radar_stamp']     # the pages as they were
+    assert left['xsection']['price'] != before['xsection']['price']                            # the data is out
+    for e in [*left['radar'].values(), *left['xsection'].values()]:
+        assert e['key'][3:] in bucket.objects
+    monkeypatch.undo()
+    pub.Publisher(conn, bucket, today=TODAY).run('daily')                                       # the next run completes it
+    assert 'pages_pending' not in bucket.get_json('state.json')
+
+
 def test_the_documents_carry_what_the_page_reads():
     _, _, bucket = run()
     state = bucket.get_json('state.json')['radar']
