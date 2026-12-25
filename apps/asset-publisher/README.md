@@ -24,12 +24,14 @@ in the form of the stock files. Every key this job names is made in one place, w
 | --- | --- |
 | `DATABASE_URL` | Postgres-Assets as `asset_publish_login` (role `asset_reader`; made by the loader's step `prepare` from `ASSET_PUBLISH_PASSWORD`) |
 | `ASSET_BUCKET_NAME`, `_ENDPOINT`, `_REGION`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` | the display bucket `terminal-display` (references to its variables) |
-| `ASSET_PUBLISH_MODE` | `daily` (default), `backfill`, `logos`, `verify`, `cleanup` |
+| `ASSET_PUBLISH_MODE` | `daily` (default), `backfill`, `logos`, `verify`, `cleanup`, `neighbours` (lists the bucket, read-only: what is beside `assets/`); several in order with commas |
 | `ASSET_PUBLISH_ONLY` | optional, a comma list of asset codes: a trial with those assets only |
 | `ASSET_OLDER_TIMEFRAMES` | the timeframes whose parts before the two newest are published (default `30m,1h,4h`; 15m and 5m: step T4) |
 | `ASSET_BUCKET_THREADS` (16), `ASSET_DELETE_AFTER_SECONDS` (600) | only to change the default |
 
-A service with a cron schedule does not run when it is deployed: for a run now, set the mode and use Run Now.
+A service with a cron schedule does not run when it is deployed, and Run Now runs the latest deployment with the variables it
+was deployed with. For a run in another mode set the variables, then upload with `deploy.sh once` (no cron schedule: it runs
+once); upload without `once` afterwards to put the hourly cron back.
 
 Tests: `TEST_DATABASE_URL=... python -m pytest` (the database is emptied; the bucket is a dictionary). Deploy:
 `apps/asset-publisher/deploy.sh` (a CLI upload; the user's confirmation first). A trial on real candles:

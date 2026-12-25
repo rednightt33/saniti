@@ -17,6 +17,12 @@ Modes (ASSET_PUBLISH_MODE, or the first argument):
   logos     every asset's logo; `daily` also refreshes them when the index is older than LOGO_MAX_AGE_DAYS.
   verify    every published file against the database, candle by candle; exit 1 with the differences.
   cleanup   deletes objects under assets/v1/ that no manifest and no index names (what a stopped run left).
+  neighbours  lists the whole bucket, read-only, and logs per top folder its objects, bytes, newest change and a digest
+            of every (key, bytes, etag). Run before and after a publication it shows that nothing beside assets/ changed
+            (UD645: the stock files are in the same bucket). It reads no file and is the one place that looks outside
+            assets/v1/.
+Several modes run in order when separated by commas (ASSET_PUBLISH_MODE=neighbours,backfill,verify,neighbours); the first
+that fails ends the run.
 ASSET_PUBLISH_ONLY=CRYPTO:BTC,CRYPTO:ETH limits daily, backfill, logos and verify to those assets (a trial): nothing is
 removed and `seen_load` stays.
 
@@ -282,6 +288,17 @@ class Store:
     def get_json(self, key):
         body = self.get_raw(key)
         return None if body is None else json.loads(gzip.decompress(body) if key.endswith('.gz') else body)
+
+    def everything(self):
+        """(key, bytes, etag, last modified) of every object of the bucket: a listing only, for `neighbours`."""
+        token = None
+        while True:
+            page = retried(lambda: self.s3.list_objects_v2(Bucket=self.name, **({'ContinuationToken': token} if token else {})))
+            for o in page.get('Contents', []):
+                yield o['Key'], o['Size'], o.get('ETag', ''), o['LastModified']
+            token = page.get('NextContinuationToken') if page.get('IsTruncated') else None
+            if not token:
+                return
 
 
 def threads():
@@ -768,31 +785,61 @@ def cleanup(store, now=None):
     return old
 
 
+def neighbours(store):
+    """Per top folder of the bucket (assets/ is this job's, v1/ the stock files'): objects, bytes, the newest change and
+    a digest of every (key, bytes, etag) -> {folder: {...}}. Two equal digests: nothing in the folder changed between."""
+    groups = {}
+    for key, size, etag, at in store.everything():
+        g = groups.setdefault(key.split('/', 1)[0], {'objects': 0, 'bytes': 0, 'newest': None, 'lines': []})
+        g['objects'] += 1
+        g['bytes'] += size
+        g['newest'] = at if g['newest'] is None or at > g['newest'] else g['newest']
+        g['lines'].append(f'{key}\t{size}\t{etag}')
+    out = {name: {'objects': g['objects'], 'bytes': g['bytes'], 'newest': g['newest'].isoformat() if g['newest'] else None,
+                  'digest': hashlib.sha256('\n'.join(sorted(g['lines'])).encode()).hexdigest()[:24]} for name, g in sorted(groups.items())}
+    log('neighbours', folders=out)
+    return out
+
+
+MODES = ('daily', 'backfill', 'logos', 'verify', 'cleanup', 'neighbours')
+
+
 def main(argv):
     import psycopg
-    mode = (argv[1] if len(argv) > 1 else os.environ.get('ASSET_PUBLISH_MODE') or 'daily').strip()
-    if mode not in ('daily', 'backfill', 'logos', 'verify', 'cleanup'):
-        raise SystemExit(f'unknown mode {mode!r}')
+    modes = [m.strip() for m in (argv[1] if len(argv) > 1 else os.environ.get('ASSET_PUBLISH_MODE') or 'daily').split(',') if m.strip()]
+    if not modes or any(m not in MODES for m in modes):
+        raise SystemExit(f'unknown mode in {modes!r}; the modes are {MODES}')
     only = {c.strip() for c in os.environ.get('ASSET_PUBLISH_ONLY', '').split(',') if c.strip()} or None
-    store = Store()
-    if mode == 'cleanup':
-        cleanup(store)
-        return 0
-    for attempt in range(10):                                   # private DNS needs a few seconds after a start
-        try:
-            conn = psycopg.connect(os.environ['DATABASE_URL'], autocommit=True, connect_timeout=10)
-            break
-        except psycopg.OperationalError:
-            if attempt == 9:
-                raise SystemExit('the database cannot be reached') from None
-            time.sleep(3)
-    with conn:
-        if mode == 'verify':
-            problems = verify(conn, store, only)
-            for p in problems[:200]:
-                log('difference', what=p)
-            return 1 if problems else 0
-        Publisher(conn, store).run(mode, only)
+    store, conn = Store(), None
+    try:
+        for mode in modes:
+            started = time.monotonic()
+            if mode == 'neighbours':
+                neighbours(store)
+            elif mode == 'cleanup':
+                cleanup(store)
+            else:
+                for attempt in range(10):                       # private DNS needs a few seconds after a start
+                    if conn is not None:
+                        break
+                    try:
+                        conn = psycopg.connect(os.environ['DATABASE_URL'], autocommit=True, connect_timeout=10)
+                    except psycopg.OperationalError:
+                        if attempt == 9:
+                            raise SystemExit('the database cannot be reached') from None
+                        time.sleep(3)
+                if mode == 'verify':
+                    problems = verify(conn, store, only)
+                    for p in problems[:200]:
+                        log('difference', what=p)
+                    if problems:
+                        return 1
+                else:
+                    Publisher(conn, store).run(mode, only)
+            log('mode_done', mode=mode, seconds=round(time.monotonic() - started, 1))
+    finally:
+        if conn is not None:
+            conn.close()
     return 0
 
 

@@ -51,6 +51,10 @@ class MemoryStore:
             self.deleted.append(k)
         return []
 
+    def everything(self):
+        for k, (body, _, at) in self.objects.items():
+            yield k, len(body), hashlib.md5(body).hexdigest(), at
+
 
 # ---- the form of a file ------------------------------------------------------------------------------------------------
 
@@ -479,3 +483,28 @@ def test_a_month_without_candles_is_remembered_and_a_weekly_log_row_starts_nothi
     _, p = world.run()
     assert p.read_rows == 288 and world.manifest('CRYPTO:AAA')['intraday']['5m']['empty'] == ['2026-11']
     assert P.verify(world.db, world.store) == []
+
+
+def test_neighbours_shows_what_changed_beside_the_assets_folder():
+    """The stock files share the bucket (UD645): the digest of v1/ before and after a publication is the evidence that
+    nothing of theirs was touched."""
+    store = MemoryStore()
+    store.objects['v1/state.json'] = (b'{}', 'application/json', store.at)
+    store.objects['v1/price/BBCA/2026.x.json.gz'] = (b'stock', 'application/gzip', store.at)
+    before = P.neighbours(store)
+    assert list(before) == ['v1'] and before['v1']['objects'] == 2 and before['v1']['bytes'] == 7
+    store.put('price/CRYPTO/BTC/2026.x.json.gz', b'coin', 'application/gzip')
+    after = P.neighbours(store)
+    assert after['v1'] == before['v1'] and after['assets']['objects'] == 1
+    store.objects['v1/price/BBCA/2026.x.json.gz'] = (b'other', 'application/gzip', store.at)
+    assert P.neighbours(store)['v1']['digest'] != before['v1']['digest']
+
+
+def test_the_modes_of_a_run(monkeypatch):
+    seen = []
+    monkeypatch.setattr(P, 'Store', lambda: MemoryStore())
+    monkeypatch.setattr(P, 'neighbours', lambda store: seen.append('neighbours'))
+    monkeypatch.setattr(P, 'cleanup', lambda store: seen.append('cleanup'))
+    assert P.main(['publisher.py', 'neighbours,cleanup,neighbours']) == 0 and seen == ['neighbours', 'cleanup', 'neighbours']
+    with pytest.raises(SystemExit):
+        P.main(['publisher.py', 'neighbours,delete'])
