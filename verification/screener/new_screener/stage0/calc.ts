@@ -6,7 +6,9 @@ import '@edge-lab';
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 import { resolveSeries, tickerCalc, type ResolvedSeries, type TickerBars, type TickerCalc } from '../../../../apps/edge-bff/screener/src/core/metrics.ts';
 import { bindTest, conditionSignal, type BindContext, type BoundCondition } from '../../../../apps/edge-bff/screener/src/core/condition.ts';
-import type { BrokerRowsLike, FlowBindContext } from '../../../../apps/edge-bff/screener/src/core/flowmetrics.ts';
+import { brokerFlowRows, type BrokerRowsLike, type FlowBindContext } from '../../../../apps/edge-bff/screener/src/core/flowmetrics.ts';
+import { firstCandle, sliceContext, terminalParams } from '../../../../apps/edge-bff/screener/src/core/flowscreener.ts';
+import { computeFlow } from '../../../../apps/edge-bff/terminal/src/calc/flow.ts';
 const [dir, outDir, share, mode, sessions_ = '60', limit = '0', from_ = ''] = process.argv.slice(2), SESS = Number(sessions_), KEEP = 21, now = () => performance.now(), t0 = now();
 const read = (n: string) => JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, n + '.json.gz'))).toString()), mem = () => Math.round(process.memoryUsage().rss / 1e6); let peak = 0; const tick = () => { peak = Math.max(peak, mem()) };
 const { jobs } = JSON.parse(fs.readFileSync(path.join(outDir, 'jobs.json'), 'utf8')) as { jobs: any[] };
@@ -39,11 +41,21 @@ function compute(j: J, t: TickerCalc, full: (r: ResolvedSeries) => any, end: num
   if (j.k === 'line') { const a = j.a!, b = j.b!, A = 'v' in a ? null : full(a.r), B = 'v' in b ? null : full(b.r), g = (i: number) => { const x = A ? A[i] : (a as any).v, y = B ? B[i] : (b as any).v; return x == null || y == null ? NaN : x - y }; out[o] = g(end); out[o + 1] = NaN; out[o + 2] = NaN; for (let d = 0; d < 20; d++) { const x = g(end - d), y = g(end - d - 1); if (x > 0 && y <= 0 && Number.isNaN(out[o + 1])) out[o + 1] = d; if (x < 0 && y >= 0 && Number.isNaN(out[o + 2])) out[o + 2] = d } return }
   const n = t.dates.length; for (const [q, b] of [[0, j.now], [1, j.ev]] as const) { out[o + q] = NaN; if (!b) continue; const s = conditionSignal(b, full, n); if (s) for (let d = 0; d < 20; d++) if (s[end - d]) { out[o + q] = d; break } }
 }
-const idx: any[] = []; const spent: Record<string, number> = {}, fd = fs.openSync(path.join(outDir, `${mode}-${part}.bin`), 'w'), t2 = now(); let used: number[] = [], nOut = 0, nPairs = 0, worst = 0, diff = 0, compared = 0; const bad: Record<string, number> = {};
+const idx: any[] = []; /** the series of a stock, each computed once. An anchored figure (a broker's cost since N days ago) cuts the days N back out of the rows for every
+    day it is given on: the five that do it share those cuts here (flowscreener.ts anchoredAt with the slice kept), the formula is the same call */
+const SHARE = process.env.SHARE !== '0';
+function reader(t: TickerCalc, rows: () => BrokerRowsLike) {
+  const memo = new Map<string, any>(), cuts = new Map<string, any>(); let ctx: any, lo = 0;
+  const context = () => { if (ctx) return ctx; const D = t.dates as string[]; lo = D.findIndex(d => d >= cal[0]); if (lo < 0) lo = D.length; let hi = D.length; while (hi > lo && D[hi - 1] > lastFlow) hi--; const dates = D.slice(lo, hi), num = (x: any) => typeof x === 'number' && Number.isFinite(x) ? x : null, C = (t.bars as any).C, V = (t.bars as any).V; return ctx = { rows: brokerFlowRows(rows(), dates), dates, close: dates.map((_, i) => num(C[lo + i])), before: lo > 0 ? num(C[lo - 1]) : null, volume: dates.map((_, i) => num(V[lo + i])), insider: [], classification: { ...classes } } };
+  function anchored(r: any) { const c = context(), p = r.ref.params, n = p.anchor_sessions as number, q = terminalParams(r.flowEntry, p), R = c.rows, out = new Array(t.dates.length).fill(null); let last = R.N - 1; while (last >= 0 && !R.has[last]) last--;
+    for (let s = Math.max(n, last - KEEP); s <= last; s++) { if (!R.has[s] || s - n < firstCandle(R)) continue; const k = `${n}:${s}`; let cut = cuts.get(k); if (!cut) cuts.set(k, cut = sliceContext(c, s - n, s)); const v = (computeFlow(r.flowEntry.id, cut, { ...q, anchor: c.dates[s - n] }) as any)[r.ref.output]; out[lo + s] = v && typeof v[n] === 'number' ? v[n] : null } return out }
+  return (r: ResolvedSeries) => { let x = memo.get(r.key); if (!x) memo.set(r.key, x = SHARE && (r as any).flowEntry?.compute === 'anchored' ? anchored(r) : r.full(t)); return x };
+}
+const spent: Record<string, number> = {}, fd = fs.openSync(path.join(outDir, `${mode}-${part}.bin`), 'w'), t2 = now(); let used: number[] = [], nOut = 0, nPairs = 0, worst = 0, diff = 0, compared = 0; const bad: Record<string, number> = {};
 const plain = jobs.map((j, i) => [j, i] as const).filter(([j]) => !j.broker), per = jobs.map((j, i) => [j, i] as const).filter(([j]) => j.broker);
 if (mode === 'plain') {
   const J = plain.map(([j, i]) => bind(j, i)).filter(Boolean) as J[], tb = now() - t2, only = from_ ? new Set(from_.split(',')) : null, use = only ? J.filter(j => only.has(j.id)) : J; used = use.map(j => j.i);
-  for (const s of mine) { const t = tickerCalc({ ...slice(s), flow: flowOf(() => rowsOf(s)) } as any), memo = new Map<string, any>(), full = (r: ResolvedSeries) => { let x = memo.get(r.key); if (!x) memo.set(r.key, x = r.full(t)); return x }, last = t.dates.length - 1; let lf = last; while (lf >= 0 && t.dates[lf] > lastFlow) lf--;
+  for (const s of mine) { const t = tickerCalc({ ...slice(s), flow: flowOf(() => rowsOf(s)) } as any), full = reader(t, () => rowsOf(s)), last = t.dates.length - 1; let lf = last; while (lf >= 0 && t.dates[lf] > lastFlow) lf--;
     const out = new Float32Array(use.length * KEEP), ts = now(); use.forEach((j, q) => { const a = now(); compute(j, t, full, jobs[j.i].flow ? lf : last, out, q * KEEP); spent[j.id] = (spent[j.id] ?? 0) + now() - a }); worst = Math.max(worst, now() - ts); fs.writeSync(fd, out); idx.push(s); nOut += use.length; tick() }
   console.log(JSON.stringify({ mode, part, stocks: mine.length, jobs: use.length, bind_s: +(tb / 1000).toFixed(1) }));
 } else {
@@ -51,7 +63,7 @@ if (mode === 'plain') {
   const J = per.map(([j, i]) => bind(j, i)).filter(Boolean) as J[]; used = J.map(j => j.i); console.log(`bound ${J.length} of ${per.length} in ${((now() - t2) / 1000).toFixed(1)} s`);
   const named = (R: any, b: number) => ({ ...R, brokers: codes.map((c, k) => k === b ? 'YP' : c === 'YP' ? '~YP' : c) });
   for (const s of mine) { const base = slice(s), R: any = rowsOf(s), act = [...new Set<number>(R.B)].sort((a, b) => a - b); let lf = base.dates.length - 1; while (lf >= 0 && base.dates[lf] > lastFlow) lf--; const ts = now();
-    for (const b of act) { const run = (rows: () => BrokerRowsLike) => { const t = tickerCalc({ ...base, flow: flowOf(rows) } as any), memo = new Map<string, any>(), full = (r: ResolvedSeries) => { let x = memo.get(r.key); if (!x) memo.set(r.key, x = r.full(t)); return x }, out = new Float32Array(J.length * KEEP); J.forEach((j, q) => { const a = now(); compute(j, t, full, lf, out, q * KEEP); spent[j.id] = (spent[j.id] ?? 0) + now() - a }); return out };
+    for (const b of act) { const run = (rows: () => BrokerRowsLike) => { const t = tickerCalc({ ...base, flow: flowOf(rows) } as any), full = reader(t, rows), out = new Float32Array(J.length * KEEP); J.forEach((j, q) => { const a = now(); compute(j, t, full, lf, out, q * KEEP); spent[j.id] = (spent[j.id] ?? 0) + now() - a }); return out };
       const out = run(() => onlyBroker(R, b)); nPairs++; nOut += J.length;
       if (mode === 'check') { const w = run(() => named(R, b)); J.forEach((j, q) => { for (let d = 0; d < KEEP; d++) { const x = out[q * KEEP + d], y = w[q * KEEP + d]; compared++; if (!(Object.is(x, y) || Math.abs(x - y) <= 2e-6 * Math.max(1, Math.abs(y)))) { diff++; bad[j.id] = (bad[j.id] ?? 0) + 1 } } }) } else { fs.writeSync(fd, out); idx.push([s, codes[b]]) } }
     worst = Math.max(worst, now() - ts); tick() }

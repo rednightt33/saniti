@@ -29450,6 +29450,8 @@ kata-kata user dan pengukurannya.
 
 ### Yang diputuskan user
 - Go tahap 0 (2026-12-25): "ya gambar masih berantakan sih, tapi kita bisa mulai dari tahap 0 sembari kita refine the HTML along the way." Hanya mengukur, di wadah agen.
+- Urutan (2026-12-25): "nanti saja untuk HTML. Kita work the backend dulu. Let me know kalau sudah waktunya saya touch front end nanti." Halaman diparkir di versi 2; user
+  diberi tahu saat tahap 3 (halaman) akan dimulai.
 - Halaman baru, "pertama-tama kita akan buat dulu di main", lalu live atas permintaan user; "simple, yang straightforward, terutama dari
   sisi filter atau operator dan angkanya."
 - Isi: semua filter Screener lama ditambah Radar. Parameter dari daftar tetap; angka batas diketik; "dalam N hari" diketik, 1 sampai 20.
@@ -29503,8 +29505,9 @@ Worker lama sekarang sekitar $2/bulan karena tidur; ia dimatikan di tahap 5.
 | 5. Live | atas permintaan user: tab dilepas, Screener lama diganti, worker lama dimatikan bila tidak ada pembaca lain | catatan `live_diff`, `ACCESS_MATRIX.md` | live, sesudah konfirmasi |
 
 ### Data yang dibutuhkan dan belum siap
-- **Riwayat broker:** file harian yang terbit hanya 60 hari, sedangkan yang terpanjang butuh 140 (Group Activity Bubbles), kebanyakan 90.
-  Tahap 0 mengukur dua jalan: file broker per saham yang sudah terbit (riwayat penuh, tanpa mengubah publisher) atau 140 file harian.
+- **Riwayat broker: sudah ada (dicek 2026-12-25 di `state.json` dan `publisher.py:798-806`).** Publisher menerbitkan 466 file harian sejak
+  2025-01-02; Screener lama saja yang membatasi diri pada 60. 140 hari = 37 MB. Publisher tidak diubah. Yang harus dibuktikan di tahap 1: basis lot
+  saham yang split di antara hari ke-61 dan ke-140 (kolom `basis` file `actions` hanya mencakup 60 hari terbaru).
 - **Trade Flow:** tabelnya berhenti di 23 Desember 2026 karena pembaruan hariannya belum dibangun (UD640). Halaman menulis tanggalnya sendiri
   ("Trade flow to ...") dan kelimanya tidak ikut ke live sebelum UD640 selesai.
 - **Broker:** masuk hanya sesudah putaran Stockbit manual, jadi bisa beberapa hari di belakang harga; tanggalnya selalu tampil.
