@@ -86,6 +86,14 @@ DATASETS = ('price', 'broker', 'events', 'yield')
 FILES_DATASETS = ('price', 'broker', 'events')
 BUNDLE_DEFAULT = ('price', 'broker', 'events')
 INTRADAY, REFERENCE = 'intraday', 'reference'
+# EXEC-CRYPTO-PAGES T2 (the user's go 2026-12-25): the asset shelf, a data set of its own (terminal-api
+# entitlements.EXTRA_DATASETS). It covers an instrument named CLASS:CODE (catalog/instrument_codes.json `asset`), the asset
+# list and the assets' logo list. Lab in catalog/releases.json: on the live site nobody holds it, the administrator
+# included (principal.beta_only), so check() refuses it before the administrator's unchanged pass.
+ASSETS = 'assets'
+ASSET = re.compile(r'[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}')
+INSTRUMENT = rf'(?:[A-Z0-9]{{1,12}}|{ASSET.pattern})'      # a path part: an IDX code or an asset's (main.py TERMINAL_ROUTES)
+ASSET_REFERENCES = ('assets', 'asset_logos')
 # terminal-api's bounds of the header (apps/terminal-api/app/entitlements.py MAX_HISTORY_DAYS, TICKER_RE; tests compare)
 MAX_HISTORY_DAYS = 36600
 TICKER = re.compile(r'[A-Z0-9]{1,12}')
@@ -104,7 +112,7 @@ SAID_DENIED = re.compile(r'\b(?:worker|railway|internal|https?|api|json|sql|post
                          r'|leaderboard-day', re.I)
 # check C1207-C01: a 429 of a computing gate (the worker's or terminal-api's queue, error `busy`) is not a plan limit
 BUSY, BUSY_LANES = 'busy', ('account', 'all')
-DATASET_IDS = DATASETS + (INTRADAY, REFERENCE)
+DATASET_IDS = DATASETS + (INTRADAY, REFERENCE, ASSETS)
 # GET /history/<name> reads the dataset of the same name
 HISTORY_DATASETS = ('price', 'broker')
 # the datasets terminal-api cuts to the last N days (GET /cut/<TICKER>/<dataset>; CONTRACT.md 8b D2 = A): the dated
@@ -274,14 +282,43 @@ def _body(body):
     return data
 
 
+def _assets(p, method, head, rest, body):
+    """The asset shelf's own gate, for every principal (on the live site the data set is held by nobody, and an
+    administrator's request is otherwise forwarded unchanged): a request that names an asset (the code in the path or the
+    body) or an asset list is refused without the data set; a stock's /bundle that also asks an asset list loses those
+    names (the answer then has none for them, as from a terminal-api before the lists). Returns the body to go on with."""
+    key = f'{DATASET}:{ASSETS}'
+    if p.can(key):
+        return body
+    if method == 'GET':
+        named = rest.partition('/')[0]
+        if (head in ('manifest', 'logo', 'cut') and ASSET.fullmatch(named)) or (head == 'reference' and named in ASSET_REFERENCES):
+            raise p.refusal(key)
+        return body
+    try:
+        data = json.loads(body or b'')
+    except (ValueError, UnicodeDecodeError):
+        return body                                         # not JSON: refused below (or by terminal-api) as before
+    if not isinstance(data, dict):
+        return body
+    if isinstance(data.get('ticker'), str) and ASSET.fullmatch(data['ticker']):
+        raise p.refusal(key)
+    asked = data.get('references')
+    if isinstance(asked, list) and any(n in ASSET_REFERENCES for n in asked):
+        data['references'] = [n for n in asked if n not in ASSET_REFERENCES]
+        return json.dumps(data, separators=(',', ':'), ensure_ascii=True).encode()
+    return body
+
+
 def check(p, method, path, query, body):
     """Refuse before terminal-api (module docstring). path is the route regex's match (main.py TERMINAL_ROUTES), query
     the request's query parameters, body the POST bytes. Returns the body to forward: the request's own bytes for an
     admin (unchanged, as before 3c), else the checked JSON re-serialised."""
+    head, _, rest = path.partition('/')
+    body = _assets(p, method, head, rest, body)
     if admin(p):
         return body
     caps = capabilities(p)
-    head, _, rest = path.partition('/')
     if caps['history_days'] == 0 and head in ('files', 'bundle', 'cut', 'history'):
         # R1-22: a window of 0 days holds no dated row (every /files, /bundle and /cut dataset is dated). R1-23: the
         # request asks at least one day, judged against an ended plan's own window (renewing it is the way when it held
