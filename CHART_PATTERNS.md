@@ -469,8 +469,10 @@ before step 9.
    tuned on the outcome. Claims for a final test are written in `final_test_claims.json` before it is read, and a locked
    period is read once (`--final-test`, `final_claims.py`).
 8. **What depends on the engine.** Nothing is raised by hand: the engine's identity is derived from its files (section 2,
-   CP71 A), so the change itself makes every stored scan stale; they are scanned again at the next scheduled scan or Screen
-   after the first scan of the new engine (CP60 B). A new file of the folder is covered without a list; a new module the
+   CP71 A), so the change itself makes every stored scan stale; they are scanned again at the first Screen after the deploy
+   or the next scheduled scan (CP60 B, CP212). Run `node --experimental-strip-types scripts/build_chart_patterns_identity.mjs`
+   in the same commit: it writes `apps/edge-bff/catalog/chart_patterns.json`, by which edge-bff knows the engine of its
+   build (also after a change of `terminal/src/calc/indicators.ts` or of the pattern-worker's `patterns.ts`). A new file of the folder is covered without a list; a new module the
    engine imports from outside the folder is followed too, and must be in the pattern-worker's image
    (`node scripts/check_image_imports.mjs apps/pattern-worker/Dockerfile`; `apps/pattern-worker/tests/version-sources.test.ts`).
    A change of the worker's row rules (`apps/pattern-worker/src/patterns.ts`) changes it too (`ROW_RULES_FILE` of
