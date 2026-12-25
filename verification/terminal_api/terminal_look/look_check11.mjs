@@ -590,7 +590,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   await p.screenshot({ path:`${SP}/look11_inv_legend.png`, clip:{ x:row51.x - 4, y:row51.y - 30, width:Math.min(900, row51.width + 220), height:row51.height + 60 } });
   for (const d of ['FL51', 'FL52']) { const L = I.leg[d], k = L.acts.indexOf('box');
     /* EXEC-FEATURE-ADD-17DEC FA1: the pick button sits between the box button and Remove */
-    check(`${d} legend: a box button, then the pick button, before Remove (after Settings and Save as preset), on the row's line, pressed while shown`, k > 0 && L.acts[k + 1] === 'pick' && L.acts[k + 2] === 'del' && k > L.acts.indexOf('cfg')
+    check(`${d} legend: a box button, then the pick button, then Add broker (UD651), before Remove (after Settings and Save as preset), on the row's line, pressed while shown`, k > 0 && L.acts[k + 1] === 'pick' && L.acts[k + 2] === 'addb' && L.acts[k + 3] === 'del' && k > L.acts.indexOf('cfg')
       && L.pressed === 'true' && L.label === 'Hide the box' && Math.abs(L.dy) <= 0.5 && L.shown, L) }
   /* the user 2026-12-07 (SS: "hilangkan yang saya kotakin, tidak perlu ada value indicatornya"): FL52's legend is its title
      alone, no broker and no value (the box lists them) */
