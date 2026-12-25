@@ -1017,15 +1017,21 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
    (roundRect then fillText); boxes that touch another box are not read. */
 /* the ink of a box's text: rows holding a pixel far from the box's colour or, with fg (the text's colour, a canvas label's:
    a see-through label shows a candle under it), near the text's colour */
-const inkIn = async (p, clip, fg = null) => {
+/* `bg` (ERRORS M1127): the box's own fill, as the canvas drew it. A box that does not show it where its fill should be
+   bare (2 px in from its left edge, half-way down) lies under something drawn later, whole: its strips are then all of
+   that one colour, so the test below finds nothing odd and the read gave "no ink" for a label the page did draw. Such a
+   box is said covered and not read. Only an opaque fill is compared (a see-through one is a blend with what is under it). */
+const inkIn = async (p, clip, fg = null, bg = null) => {
   const png = await p.screenshot({ clip });
-  return p.evaluate(async ([data, h, fg]) => {
+  return p.evaluate(async ([data, h, fg, bg]) => {
     const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
     const d = g.getImageData(0, 0, c.width, c.height).data, sc = c.height / h, lum = k => 0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2];
-    const bg = lum((Math.floor(c.height / 2) * c.width + Math.round(2 * sc)) * 4), x0 = Math.round(4 * sc), x1 = c.width - Math.round(4 * sc), rows = [];
-    let rgb = null; if (fg) { const t = document.createElement('canvas').getContext('2d'); t.fillStyle = fg; t.fillRect(0, 0, 1, 1); rgb = t.getImageData(0, 0, 1, 1).data }
-    const isInk = k => rgb ? Math.abs(d[k] - rgb[0]) + Math.abs(d[k + 1] - rgb[1]) + Math.abs(d[k + 2] - rgb[2]) < 150 : Math.abs(lum(k) - bg) > 60;
+    const bg0 = lum((Math.floor(c.height / 2) * c.width + Math.round(2 * sc)) * 4), x0 = Math.round(4 * sc), x1 = c.width - Math.round(4 * sc), rows = [];
+    const rgbOf = col => { const t = document.createElement('canvas').getContext('2d'); t.fillStyle = col; t.fillRect(0, 0, 1, 1); return t.getImageData(0, 0, 1, 1).data };
+    const rgb = fg ? rgbOf(fg) : null, own = bg ? rgbOf(bg) : null, kb = (Math.floor(c.height / 2) * c.width + Math.round(2 * sc)) * 4;
+    if (own && own[3] === 255 && Math.abs(d[kb] - own[0]) + Math.abs(d[kb + 1] - own[1]) + Math.abs(d[kb + 2] - own[2]) > 60) return { covered:true };
+    const isInk = k => rgb ? Math.abs(d[k] - rgb[0]) + Math.abs(d[k + 1] - rgb[1]) + Math.abs(d[k + 2] - rgb[2]) < 150 : Math.abs(lum(k) - bg0) > 60;
     for (let y = 0; y < c.height; y++) { let n = 0; for (let x = x0; x < x1; x++) if (isInk((y * c.width + x) * 4)) n++; rows.push(n) }
     const yy = rows.map((n, y) => n ? y : -1).filter(y => y >= 0); if (!yy.length) return null;
     /* with fg, a box something else is drawn over (another mark on its edge: the strips beside the text are not all the
@@ -1033,14 +1039,22 @@ const inkIn = async (p, clip, fg = null) => {
     let dirty = false; if (fg) { const k0 = (Math.floor(c.height / 2) * c.width + Math.round(2 * sc)) * 4, base = [d[k0], d[k0 + 1], d[k0 + 2]];
       for (let y = Math.round(3 * sc); y < c.height - Math.round(3 * sc); y++) for (const x of [Math.round(1.5 * sc), c.width - 1 - Math.round(1.5 * sc)]) { const k = (y * c.width + x) * 4;
         if (Math.abs(d[k] - base[0]) + Math.abs(d[k + 1] - base[1]) + Math.abs(d[k + 2] - base[2]) > 60) dirty = true } }
-    return { above:+(yy[0] / sc).toFixed(1), below:+((c.height - 1 - yy.at(-1)) / sc).toFixed(1), ...(dirty ? { dirty } : {}) } }, [png.toString('base64'), clip.height, fg]) };
+    return { above:+(yy[0] / sc).toFixed(1), below:+((c.height - 1 - yy.at(-1)) / sc).toFixed(1), ...(dirty ? { dirty } : {}) } }, [png.toString('base64'), clip.height, fg, bg]) };
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s1280', { viewport:{ width:1280, height:640 } }], ['phone', devices['iPhone 13']]]) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud1207 ' + nm + ' ' + e.message));
   await p.addInitScript(() => {
     if (!sessionStorage.getItem('u')) { sessionStorage.setItem('u', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL18', params:{ scope:'selected', brokers:['AK', 'CC', 'HP', 'NI', 'OD'] } }, { def:'FL52', params:{} }, { def:'inside_bar', params:{} }])) }
-    const P = CanvasRenderingContext2D.prototype, rr = P.roundRect, ft = P.fillText, last = new WeakMap(); window.__lbl = [];
-    P.roundRect = function (x, y, w, h) { last.set(this.canvas, { x, y, w, h, t:this.getTransform() }); return rr.apply(this, arguments) };
-    P.fillText = function (s) { const q = last.get(this.canvas); if (q && /^[A-Z0-9]{1,6}$/.test(s)) { window.__lbl.push({ canvas:this.canvas, s, fg:String(this.fillStyle), x:q.x * q.t.a + q.t.e, y:q.y * q.t.d + q.t.f, w:q.w * q.t.a, h:q.h * q.t.d }); last.delete(this.canvas) }
+    /* every boxed text of a canvas: a rounded box, filled, then a text written inside it. ERRORS M1127: until 2026-12-25 only a
+       text of capitals and digits was kept ("IB", a broker's code), so Inside Bar's own "IB BREAK ↑" and "IB BREAK ↓" (a
+       space and an arrow) were boxes the step did not know, and an "IB" under one of them was read as a box clear of others.
+       The text must start inside the box (a scale's number written after a box of another mark is not that box's text);
+       `bg` is the fill the box was painted with (inkIn: a box that does not show it is covered) */
+    const P = CanvasRenderingContext2D.prototype, rr = P.roundRect, ft = P.fillText, fl = P.fill, last = new WeakMap(); window.__lbl = [];
+    P.roundRect = function (x, y, w, h) { last.set(this.canvas, { x, y, w, h, t:this.getTransform(), bg:null }); return rr.apply(this, arguments) };
+    P.fill = function () { const q = last.get(this.canvas); if (q && q.bg === null) q.bg = String(this.fillStyle); return fl.apply(this, arguments) };
+    P.fillText = function (s, tx, ty) { const q = last.get(this.canvas);
+      if (q) { const m = this.getTransform(), X = tx * m.a + m.e, Y = ty * m.d + m.f, x = q.x * q.t.a + q.t.e, y = q.y * q.t.d + q.t.f, w = q.w * q.t.a, h = q.h * q.t.d;
+        if (X >= x - 1 && X <= x + w + 1 && Y >= y - 1 && Y <= y + h + 1) { window.__lbl.push({ canvas:this.canvas, s:String(s), fg:String(this.fillStyle), bg:q.bg, x, y, w, h }); last.delete(this.canvas) } }
       return ft.apply(this, arguments) };
   });
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
@@ -1141,20 +1155,28 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
     await p.addStyleTag({ content:'.ind-box{visibility:hidden !important}' });
     await p.evaluate(() => { window.__lbl = [] }); await p.mouse.move(600, 300); await p.mouse.move(640, 320); await p.waitForTimeout(300); await p.mouse.move(4, 4); await p.waitForTimeout(400);
     const boxes = await p.evaluate(() => { const all = window.__lbl.map(l => { const cr = l.canvas.getBoundingClientRect(), k = l.canvas.width / cr.width, x = cr.left + l.x / k, y = cr.top + l.y / k, w = l.w / k, h = l.h / k;
-      return { s:l.s, fg:l.fg, x, y, w, h, whole:x >= cr.left && y >= cr.top && x + w <= cr.right && y + h <= cr.bottom } }).filter(q => q.whole);
+      return { s:l.s, fg:l.fg, bg:l.bg, x, y, w, h, whole:x >= cr.left && y >= cr.top && x + w <= cr.right && y + h <= cr.bottom } });
+      /* a box cut by its canvas's edge is not read, but it still lies over the boxes beside it: every box counts for `apart` */
       const key = q => [q.s, Math.round(q.x), Math.round(q.y)].join('|'), uniq = [...new Map(all.map(q => [key(q), q])).values()];
       const apart = q => uniq.every(o => o === q || o.x > q.x + q.w + 1 || o.x + o.w < q.x - 1 || o.y > q.y + q.h + 1 || o.y + o.h < q.y - 1);
       /* a box under the page's own elements at its middle or a corner (a legend row, an event's mark) is not read */
       const bare = q => [[.5, .5], [0, 0], [1, 0], [0, 1], [1, 1]].every(([u, v]) => { const t = document.elementFromPoint(q.x + 1 + u * (q.w - 2), q.y + 1 + v * (q.h - 2)); return !!t && t.tagName === 'CANVAS' });
-      return uniq.filter(q => apart(q) && bare(q) && q.x >= 0 && q.y >= 0 && q.x + q.w <= innerWidth && q.y + q.h <= innerHeight) });
+      return { seen:{ boxes:uniq.length, ib:uniq.filter(q => q.s === 'IB').length, breaks:uniq.filter(q => /^IB BREAK/.test(q.s)).length },
+        clear:uniq.filter(q => q.whole && apart(q) && bare(q) && q.x >= 0 && q.y >= 0 && q.x + q.w <= innerWidth && q.y + q.h <= innerHeight) } });
     /* EXEC-REFINE-17DEC RF28: the candles filled 30 % of the pane from 2026-12-18 (RF48: 70 % again since 2026-12-19), so more of
        Inside Bar's labels touched a candle beside them (a box drawn over is not read): up to 12 are looked at (4 before) */
-    const tags = boxes.filter(q => /^[A-Z]{2}$/.test(q.s) && q.s !== 'IB').slice(0, 6), pine = boxes.filter(q => q.s === 'IB').slice(0, 12);
+    /* ERRORS M1127 (2026-12-25): which labels are read is chosen from what the canvas drew, never from the day's candles. A
+       label is read only when it is clear of every other boxed text of the chart, whatever that text says (`apart` over all
+       of them, the "IB BREAK" labels of the candles beside it included), and shows its own fill (inkIn `bg`). What is
+       measured did not change: at least one end tag and one Inside Bar label read, each read code's ink within 1 px of its
+       box's middle, and a clear box without its code's ink still fails (`above` undefined). `seen` says how many boxes
+       the canvas drew, so a day without one clear label reads as that and not as a label off its middle. */
+    const tags = boxes.clear.filter(q => /^[A-Z]{2}$/.test(q.s) && q.s !== 'IB').slice(0, 6), pine = boxes.clear.filter(q => q.s === 'IB').slice(0, 12);
     U.tags = [];
-    for (const q of [...tags, ...pine]) U.tags.push({ s:q.s, ...(await inkIn(p, { x:q.x, y:q.y, width:q.w, height:q.h }, q.fg)) });
-    const read = U.tags.filter(t => !t.dirty);
+    for (const q of [...tags, ...pine]) U.tags.push({ s:q.s, ...(await inkIn(p, { x:q.x, y:q.y, width:q.w, height:q.h }, q.fg, q.bg)) });
+    const read = U.tags.filter(t => !t.dirty && !t.covered);
     check(`codes in boxes on the chart (${nm}): Broker Inventory's end tags and Inside Bar's labels found and read, each code's ink within 1 px of its box's middle`,
-      read.some(t => t.s !== 'IB') && read.some(t => t.s === 'IB') && read.every(t => t.above !== undefined && Math.abs(t.above - t.below) <= 1), U.tags);
+      read.some(t => t.s !== 'IB') && read.some(t => t.s === 'IB') && read.every(t => t.above !== undefined && Math.abs(t.above - t.below) <= 1), { seen:boxes.seen, tags:U.tags });
     if (nm === 'd1440' && tags.length) { const t = tags[0]; await p.screenshot({ path:`${SP}/look11_ud1207_tags.png`, clip:{ x:t.x - 80, y:Math.max(0, t.y - 20), width:t.w + 100, height:120 } }) }
   }
   await ctx.close();
@@ -1499,15 +1521,41 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   const M = '.fw[data-win="fd"]', mfit = async () => p.evaluate(M => { const w = document.querySelector(M); return { mapB:Math.round(w.querySelector('.pw-fd-map').getBoundingClientRect().bottom), sideB:Math.round(w.querySelector('.pw-fd-side').getBoundingClientRect().bottom), stacked:w.querySelector('.pw-fd').getBoundingClientRect().width < 620 } }, M);
   U.fdw = { ...(await mfit()), t:await UDT(p, M + ' .pw-fdt') };
   check(`UD188 map window (${nm}): the table ends at the map's foot (side by side), whole rows, equal gaps`, (U.fdw.stacked || Math.abs(U.fdw.mapB - U.fdw.sideB) <= 1) && U.fdw.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2), U.fdw);
-  const pt = await p.evaluate(M => { const c = [...document.querySelectorAll(M + ' .fdw-pt[data-i]')][3], r = c.getBoundingClientRect(); return { x:r.x + r.width / 2, y:r.y + r.height / 2, i:c.dataset.i } }, M);
-  await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(500);
-  U.fdw.point = await p.evaluate(M => { const r = document.querySelector(M + ' .pw-fdt tr.sel'), sc = r?.closest('.pw-scroll'); if (!r) return null; const a = r.getBoundingClientRect(), s = sc.getBoundingClientRect(); return { i:r.dataset.i, inView:a.top >= s.top - 1 && a.bottom <= s.bottom + 1 } }, M);
-  const row = p.locator(M + ' .pw-fdt tbody tr[data-i]').nth(1); await row.click(); await p.mouse.move(5, 5); await p.waitForTimeout(250);
+  /* ERRORS M1128 (2026-12-25). The step clicked the middle of the fourth point and failed on a day whose fourth point (30 Nov)
+     had a newer one (10 Dec) 4.9 px beside it: the page gave the click to the newer point while the hover at that pixel named
+     the older. That was the page (two rules for what the pointer is on), now one rule, the nearest point, for hover and click.
+     The points are read where the canvas drew them (host.__drawn, each with its session's index), and each claim says which
+     point it needs, so the day's sessions do not decide the result:
+     - "a point clicked selects its row in view": the fourth drawn point, or the next, that has no other point within 2 px of
+       its middle (there a pointer on whole pixels cannot be on one of the two, and no rule could tell them apart);
+     - "a click selects the point the hover names" (the defect): both points of the map's closest pair, when it lies within
+       the pointer's reach of 12 px: with the pointer on each one's middle the chips name it, the click selects its row, and
+       the chips the selection holds are the ones the hover showed. A day whose points all stand further apart leaves that
+       rule to tests/data/fd_split.test.ts (made-up points); `pair` says which it was.
+     Nothing that was measured before is left out: the row, in view, for the point clicked. */
+  const dotsOf = () => p.evaluate(M => { const h = document.querySelector(M + ' .pw-fd-map'), cv = h.querySelector(':scope > canvas.ssc').getBoundingClientRect();
+    return (h.__drawn?.dots || []).filter(d => /^fdw-pt/.test(d.tag || '') && d.n !== undefined).map(d => ({ i:d.n, x:+(cv.left + d.x).toFixed(1), y:+(cv.top + d.y).toFixed(1) })) }, M);
+  const chipsOf = () => p.evaluate(M => [...document.querySelectorAll(M + ' .pw-fd-map .axc')].map(t => t.textContent), M);
+  const selOf = () => p.evaluate(M => { const r = document.querySelector(M + ' .pw-fdt tr.sel'), sc = r?.closest('.pw-scroll'); if (!r) return null; const a = r.getBoundingClientRect(), s = sc.getBoundingClientRect(); return { i:r.dataset.i, inView:a.top >= s.top - 1 && a.bottom <= s.bottom + 1 } }, M);
+  const D = await dotsOf(), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), alone = d => D.every(o => o === d || gap(o, d) >= 2);
+  const pt = D.slice(3).find(alone) || D.find(alone) || null;
+  let pair = null; for (const a of D) for (const b of D) if (+a.i < +b.i && alone(a) && alone(b) && gap(a, b) < 12 && (!pair || gap(a, b) < gap(...pair))) pair = [a, b];
+  U.fdw.points = D.length; U.fdw.pair = pair ? { i:pair.map(q => q.i), px:+gap(...pair).toFixed(1) } : null; U.fdw.picks = [];
+  for (const q of [...new Set([pt, ...(pair || [])].filter(Boolean))]) {
+    await p.mouse.move(q.x - 30, q.y - 30); await p.mouse.move(q.x, q.y, { steps:4 }); await p.waitForTimeout(200); const hover = await chipsOf();
+    await p.mouse.click(q.x, q.y); await p.waitForTimeout(500); const sel = await selOf();
+    await p.mouse.move(5, 5); await p.waitForTimeout(250); U.fdw.picks.push({ i:q.i, hover, sel, held:await chipsOf() });
+  }
+  /* a click on the selected row takes the selection away: the row clicked is the second, or the third when a point's click
+     above left the second one selected */
+  const rowAt = await p.evaluate(([M, cur]) => [...document.querySelectorAll(M + ' .pw-fdt tbody tr[data-i]')].findIndex((r, k) => k >= 1 && r.dataset.i !== cur), [M, U.fdw.picks.at(-1)?.sel?.i ?? null]);
+  const row = p.locator(M + ' .pw-fdt tbody tr[data-i]').nth(Math.max(1, rowAt)); await row.click(); await p.mouse.move(5, 5); await p.waitForTimeout(250);
   U.fdw.row = await p.evaluate(M => ({ chips:[...document.querySelectorAll(M + ' .pw-fd-map .axc')].map(t => t.textContent), sel:document.querySelector(M + ' .pw-fdt tr.sel td')?.textContent }), M);
   await zoomIn(p, M + ' .pw-fd-map');
   U.fdw.reset = await p.evaluate(M => { const b = document.querySelector(M + ' .pw-fd-map > .zrs'), s = document.querySelector(M + ' .pw-fd-map > svg'), pl = document.querySelector(M + ' .pw-fd-map').dataset.plot.split(',').map(Number); return b && !b.hidden ? +(s.getBoundingClientRect().top + pl[2] - b.getBoundingClientRect().bottom).toFixed(1) : null }, M);
-  check(`UD188 map window (${nm}): a point clicked selects its row in view; a row clicked marks its point with both axis chips; Reset zoom shows above the map after a zoom`,
-    U.fdw.point && U.fdw.point.i === pt.i && U.fdw.point.inView && U.fdw.row.chips.length === 2 && !!U.fdw.row.sel && U.fdw.reset !== null && U.fdw.reset >= 0, U.fdw);
+  const picked = q => !!q.sel && q.sel.i === q.i && q.sel.inView && q.hover.length === 2 && q.hover.join() === q.held.join();
+  check(`UD188 map window (${nm}): a point clicked selects its row in view, the point the hover named at that pixel (both points of the map's closest pair too); a row clicked marks its point with both axis chips; Reset zoom shows above the map after a zoom`,
+    !!pt && U.fdw.picks.every(picked) && U.fdw.row.chips.length === 2 && !!U.fdw.row.sel && U.fdw.reset !== null && U.fdw.reset >= 0, U.fdw);
   const mb = await p.locator(M).boundingBox(), mh = await p.locator(M + ' .fw-grip').first().boundingBox().catch(() => null);
   if (mh) { await p.mouse.move(mh.x + mh.width / 2, mh.y + mh.height / 2); await p.mouse.down(); await p.mouse.move(mh.x - 100, mh.y - 80, { steps:6 }); await p.mouse.up(); await p.waitForTimeout(500) }
   U.fdr = { resized:!!mh && Math.round((await p.locator(M).boundingBox()).height) !== Math.round(mb.height), ...(await mfit()), t:await UDT(p, M + ' .pw-fdt') };

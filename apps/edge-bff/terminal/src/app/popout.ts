@@ -12,7 +12,7 @@ import { longDay, openRangeCalendar } from '../ui/calendar';
 import { getWin, isWinOpen, openWin, type Win } from '../ui/floatwin';
 import { aggregate, avgPrice, FD_DP, fdNomShown, fdNomText, fdNomUnit, fdShown, sessionSpan, sidesTable, SPLIT_LEGEND, splitFill, toCsv, type SumKey, type SumRow, type SumSide } from '../data/brokerAgg';
 import { fdTrail } from './broker';
-import { fdCls, fdCross, fdPct, mapLimit, trailDay, trailDeltas, trailPlot, type MapWin, type TrailPoint } from './fdMap';
+import { fdCls, fdCross, fdNearest, fdPct, mapLimit, trailDay, trailDeltas, trailPlot, type MapWin, type TrailPoint } from './fdMap';
 import { axHover, scatterZoom, EASE_MS, type AxLayer } from '../../../shared/chart-zoom';
 import { invState, mountInvWindow, type InvState, type InvWindow } from './invWindow';
 import { joinLine } from '../data/invWindow';
@@ -316,10 +316,9 @@ export function initPopout(ctx: Ctx) {
     const rows = [...w.body.querySelectorAll('.pw-fdt tbody tr[data-i]')] as HTMLElement[];
     const pickRow = (i: number, scroll: boolean) => { FW.sel = FW.sel === i ? -1 : i; rows.forEach(r => r.classList.toggle('sel', +r.dataset.i! === FW.sel)); paint();
       if (scroll && FW.sel >= 0) { const k = rows.findIndex(r => +r.dataset.i! === FW.sel); if (k >= 0) scrollToRow(sc, k) } };
-    box.onclick = (e: MouseEvent) => { if ((box as any).__noClick) return; const t = (e.target as Element).closest('.fdw-pt[data-i]') as HTMLElement | null;
-      if (t) { pickRow(+t.dataset.i!, true); return }
-      const r = (box.querySelector(':scope > svg') as SVGSVGElement).getBoundingClientRect(); let best = -1, bd = 12;
-      T.forEach((p, i) => { if (p.empty) return; const d = Math.hypot(geo!.X(p.x) - (e.clientX - r.left), geo!.Y(p.y) - (e.clientY - r.top)); if (d < bd) { bd = d; best = i } });
+    /* a click selects the point the hover names at that pixel (fdNearest, the map's one rule; ERRORS M1128) */
+    box.onclick = (e: MouseEvent) => { if ((box as any).__noClick) return;
+      const r = (box.querySelector(':scope > svg') as SVGSVGElement).getBoundingClientRect(), best = fdNearest(geo!, pts, e.clientX - r.left, e.clientY - r.top);
       if (best >= 0) pickRow(best, true) };
     rows.forEach(tr => {
       tr.onpointerenter = () => { hov = +tr.dataset.i!; paint(); tr.classList.add('hl') };

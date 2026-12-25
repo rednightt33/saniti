@@ -83,7 +83,9 @@ function svgPen(S: number, L: number, T: number, X: (v: number) => number, Y: (v
     text: (t, x, y, cls, a = 'start') => { out.push(`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="${cls}"${a !== 'start' ? ` text-anchor="${a}"` : ''}>${t}</text>`) },
   };
 }
-/** the svg of a canvas map: a point named for a screen reader (the panel's), a point a click reaches (the window's) */
+/** the svg of a canvas map: a point named for a screen reader (the panel's). The window's points have no element here
+    (ERRORS M1128): a transparent circle of 6 px per point, stacked in the sessions' order, took a click on the middle of
+    an older point for the newer one beside it, while the hover named the older; a click is picked by fdNearest, as the hover */
 function targetPen(out: string[]): Pen {
   const no = () => {};
   return {
@@ -91,7 +93,6 @@ function targetPen(out: string[]): Pen {
     dot(x, y, r, d) {
       const at = `cx="${x.toFixed(1)}" cy="${y.toFixed(1)}"`;
       if (d.aria) out.push(`<g class="fdm-pt" role="img" aria-label="${d.aria}"><circle class="dot" ${at} r="${r + 3}" fill="transparent"/></g>`);
-      else if (d.i !== undefined) out.push(`<circle class="${d.cls || ''}" data-i="${d.i}" ${at} r="${Math.max(6, r + 2)}" fill="transparent"/>`);
     },
   };
 }
@@ -280,13 +281,22 @@ export function trailPlot(T: TrailPoint[], lim: number, hover = -1, o: { S?: num
 }
 export { dayOf as trailDay };
 
+/** the point a pointer at (mx, my) of the map's svg is on: the one whose middle is nearest, within `reach` px; where two
+    are as near, the later one (it is drawn on top); -1 for none. The one rule of the map for what the pointer is on: the
+    hover's chips and cursor (fdCross) and the window's click read it, so a click selects the point the hover names
+    (ERRORS M1128: the click took the topmost of the points' transparent 6 px circles instead, the newer of two points
+    closer than that, whatever the pointer was nearer to) */
+export function fdNearest(g: Pick<MapGeo, 'X' | 'Y'>, pts: { x: number; y: number; empty?: boolean }[], mx: number, my: number, reach = 12): number {
+  let best = -1, bd = reach;
+  pts.forEach((p, i) => { if (p.empty || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return; const d = Math.hypot(g.X(p.x) - mx, g.Y(p.y) - my); if (d < reach && d <= bd) { bd = d; best = i } });
+  return best;
+}
 /** the map's crosshair (CHART_INTERACTIONS.md): on a point (within 12 px) the lines and the axis chips read that point, else
     the values under the pointer; no tooltip (EXEC-RP-LOOK R7) */
 /** the crosshair at a point (hover), or with `sel` the selected point's mark (CHART_INTERACTIONS.md C6a opsi 2, the standard
     since the user 2026-12-13 "1A"): a dashed line from each axis stopping at the point, its values held on both axes */
 export function fdCross(g: MapGeo, ax: AxLayer, pts: { x: number; y: number; empty?: boolean }[], mx: number, my: number, sel = false): boolean {
-  let best: { x: number; y: number } | null = null, bd = 12;
-  for (const p of pts) { if (p.empty || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue; const d = Math.hypot(g.X(p.x) - mx, g.Y(p.y) - my); if (d < bd) { bd = d; best = p } }
+  const k = fdNearest(g, pts, mx, my), best = k >= 0 ? pts[k] : null;
   const z = g.z, P = g.P, x = best ? best.x : z.x0 + (mx - P.L) / (P.R - P.L) * (z.x1 - z.x0), y = best ? best.y : z.y1 - (my - P.T) / (P.B - P.T) * (z.y1 - z.y0);
   const px = best ? g.X(best.x) : mx, py = best ? g.Y(best.y) : my;
   ax.show({ lines:sel ? [[P.L, py, px, py], [px, py, px, P.B]] : [[px, P.T, px, P.B], [P.L, py, P.R, py]], chips:[{ ax:'yl', x:P.L - 4, y:py + 3, a:'end', t:fdPct(y) }, { ax:'x', x:px, y:P.B + 12, a:'middle', t:fdPct(x) }] });
