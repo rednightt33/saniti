@@ -50,4 +50,3 @@ the deploy question (KNOWN SLOP KS-38). What the build does differently, each to
 - the search's list is eight whole rows, and on a phone the grouping stands under the markets (ERRORS M1154).
 
 The measured checks of the build: `verification/terminal_api/terminal_look/look_check_assets.mjs`.
-
