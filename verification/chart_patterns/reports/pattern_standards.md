@@ -296,3 +296,31 @@ Murphy, Edwards & Magee or Darvas was found.
 
 Not stated in any source read: the range's width, an ATR filter for the break, the spacing of touches, the bars within
 which a false break closes back inside. Those are the user's eye (CP18).
+
+## 8. The pullback after a pole as an entry: its depth and its length (2026-12-24, CP173 to CP176)
+
+The user (2026-12-24): the continuation "seperti kepala cangkul", shown while the pause forms ("lebih diperuntukkan
+untuk buy on pullback"), measured by A (the blade's length) and X (the pullback's depth); a blade too short is refused.
+Verification: two web searches, read as search summaries only (no page opened; Bulkowski's own site and book were not
+among the results, so every figure given as his is a snippet of a third party). Pages the summaries drew on:
+infinox.com, roboforex.com, chartinglens.com, trade-ideas.com, tradingstrategyguides.com, babypips.com (Flags,
+Fibonacci retracements), investing.com (Fibonacci retracements), kotakneo.com, therighttrader.com, tradingview.com
+(education posts).
+
+| Aspect | What the sources say | Source |
+|---|---|---|
+| Depth of a flag | The flag gives back about 38 to 50% of the pole; 38.2% or less is called ideal; beyond 50% (some: beyond 62%) the flag is called invalid. | trading-education sites (snippet) |
+| Depth and success | Flags retracing under 38% of the pole: 71% succeed; 50 to 62%: 54%; target met 66% (given as Bulkowski's by one site; not confirmed). | snippet, unconfirmed |
+| Depth of a pullback entry | The usual window is 38.2 to 61.8% of the move; 50% and 61.8% are common in a steady trend; 78.6% is the deep level where "the move is nearly erased" and is where a stop is put for an entry at 61.8%. One source: the deeper the pullback went, the lower the odds of continuation, with no level that changes that. | babypips, investing.com and others (snippet) |
+| Length of a flag | Daily bars: 5 to 20 bars, or 3 to 15; one site says at least 28 days. No agreement. | trading-education sites (snippet) |
+| Length against the pole | Nothing found: no source read compares the pause's length with the pole's. | - |
+| Confirmation | Not the level alone: a signal inside the zone (a close back over the level, the break of a rejection candle's high). | snippet |
+
+**Against the engine today (wave.ts, FLAG_V0).** The flag family follows the flag's standard (a shallow, short pause).
+The continuation's main reading takes a correction of any depth above the pole's start (X under 100%), from
+`wave.minBars` (4) to `wave.maxBars` (60) bars, with no rule of depth. The user's own two cases (HYPEUSDT 15m, 22 and
+23 December 2026) are 73% and 79% deep and 34 and 30 candles long (2.6 and 1.4 times their poles): deeper and longer
+than any flag standard and inside the pullback entry's deep zone. So the standards do not decide this pattern: by the
+flag's rule the user's cases are invalid, by the pullback entry's they are the deep end of the usual window. Not stated
+in any source read: the shortest pause worth an entry, a length limit against the pole, where a deep pullback stops
+being a continuation. Those are the user's eye (galleries P1 and P2).

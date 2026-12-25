@@ -77,7 +77,7 @@ names what to measure.
 - **Examples.** Ledger `check/C1207/C1207-H11` (the "How to read" footer, 110-140 px of a 792 px phone screen). Also found by
   the user: EXEC-TERMINAL-REFINE R1 (2026-12-15: "Kalau kamu lihat yang saya kotakin, hitam, itu ada blank"), M406 (an empty
   band under "Search indicators to add"), and the remarks that made `UI_TABLES_LAYOUT.md` ("you always leave a blank
-  space", 2026-12-10).
+  space", 2026-12-10), M1150 (an indicator's pane: half of it kept free for a one-line title; look_check11 "pane room").
 - **Code.** EXEC-TERMINAL-REFINE R1, at `5114e633`: `apps/edge-bff/terminal/src/app/instRetail.ts:126-130` `stackCtls`
   stacks the two rows when they do not fit side by side, and `terminal.css:1989-1992` gives each stacked row a 78 px label
   (`.ir-ctls.stacked .ir-lab{flex:0 0 78px}`), so the rest of the row stays empty and grows with the panel. The user's
@@ -220,9 +220,9 @@ names what to measure.
   is counted; EXEC-TERMINAL-REFINE R23).
   `verification/terminal_api/terminal_look/countdown_box_check.mjs` (the live label), the Sector check scripts (0 names on
   a dot over 11 sectors at four widths, M578). A list over a plot (M1143, the Terminal's indicator legend): look_check11 "legend" reads each row's height and
-  pitch, what a hidden indicator's row shows, the backing's colour of the row and of its text, and whether a row under the
-  pointer moves another.
-- **Examples.** M1143 (the Terminal's legend: a band as wide as the row over the candles, 30 px a row, the figures of hidden indicators), M787 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M783 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick M829 (the Terminal's history note and hourly badge at one place, seen once the hourly candle reached visitors).
+  pitch, its words' size, its veil's colour, shown and hidden, and whether a row under the pointer moves another; "pane title" (M1149)
+  reads that a pane's title row has no veil of its own and its words have.
+- **Examples.** M1149 (the veil of a pane's title row, as wide as the pane, over the bars that rose into it), M1143 (the Terminal's legend: a band as wide as the row over the candles, 30 px a row, the figures of hidden indicators), M787 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M783 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick M829 (the Terminal's history note and hourly badge at one place, seen once the hourly candle reached visitors).
   labels over the live box), M767 (A9-09 the fold chevron over the axis's top label), M699 (B-01 tooltip behind the window,
   A-04 the selected tile under its neighbours' shadow), M578 (quadrant names on a dot on phones), M576 (44 px touch areas
   overlapping), M580 class 3, M408 (U1 the Loaders box under the pane separators); ledger `check/C1207/C1207-D08`,
@@ -241,7 +241,7 @@ names what to measure.
   (underline, border) adds to the button's size.
 - **Detect (measured).** Read the chart's and the card's boxes before and after a zoom, a hover and a pick: no move over
   0.5 px (`PAGE_PERFORMANCE.md` rule 3, `CHART_INTERACTIONS.md` C11).
-- **Examples.** a section hint that changed place as the chart glided (EXEC-TERMINAL-REFINE R26, caught by its builder before the commit, `cf211f0da`), a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698; ledger `check/C1207/C1207-J03`.
+- **Examples.** a section hint that changed place as the chart glided (EXEC-TERMINAL-REFINE R26, caught by its builder before the commit, `cf211f0da`), a wrapping legend line whose height followed the hovered reading and moved the rows under it (EXEC-TERMINAL-REFINE R19, caught by look_check11 before the commit), M698, M1150 (a pane's room taken from its title row while its buttons showed: the bars moved under the pointer); ledger `check/C1207/C1207-J03`.
 
 ## B. Interaction and page state
 
@@ -448,7 +448,7 @@ names what to measure.
 - **Examples.** M1084 (the sign-in's landing page became the last tab; the site's own address asks the same question, and drew that page's
   empty place with the tabs hidden: open every address that asks where to land, the bare one first, `test_site_address_browser.py`), M1032 (a hidden series moved to a scale of its own for the axis' sake; the drawings, the shared crosshair and a
   pane's drawings still read prices through it), M784 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
-  ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate).
+  ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate). Found by the user: M1320 (two readers of one chart pattern split by a length: the first stopped at the threshold "because the other takes over", the other refused the shape, and nobody showed it).
 
 ## E. Access, accounts and services
 
@@ -1166,12 +1166,51 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1122 | A deploy of the beta wakes the sleeping workers: kept connections closed at shutdown (found from the user's question) | KS-39 |
 | M1142 | Two indicator panes in the engine's cycle colours, not the mockup's (found by the user on the beta, 2026-12-25) | KS-38 |
 | M1143 | The Terminal's indicator legend took the chart: 30 px a row on a white band, a hidden indicator keeping its figures (found by the user, 2026-12-25) | KS-08 |
+| M1149 | A pale box over the bars of an indicator's pane: the veil of its title row lay across the whole pane, and a changed plot lost the title's room (found by the user, 2026-12-25) | KS-08 |
+| M1150 | An indicator opened flat in the lower half of its own pane: 46 px kept free for a title of 24 px; pointing at the title moved the bars 5-6 px (found by the user, 2026-12-25); two sections of the look check knew only the public build | KS-02, KS-09, KS-29 |
 | M1151 | The Terminal's search drew its whole list on every keystroke: 157-243 ms at 962 rows (found by its author measuring at the real size, 2026-12-25) | KS-13 |
 | M1152 | A bond's page kept an empty 24 px events rail under its chart (found by its author, 2026-12-25) | KS-02 |
 | M1153 | Terminal: a new Historical Volatility on D after W annualized with the weekly chart's 52 (found by its author, 2026-12-25) | KS-11 |
 | M1154 | The search's market pills ran under the grouping toggle at 360 and 390 px (found by its author with the longest name, before any deploy, 2026-12-25) | KS-08, KS-36 |
 | M1155 | A second publisher with its own, shorter list of the bucket's passing codes: one canceled read ended its run (M263 again; found by its author in the first scheduled run, 2026-12-25) | KS-23, KS-24 |
 | M1156 | A cron schedule written in a file the platform does not read: the job ran once and never by the hour (found by its author, 2026-12-25) | KS-39 |
+| M1301 | Chart patterns: a candidate that expires while its rules fail is listed as an expired pattern of its type and picked over a twin whose rules hold (the picking confirmed by re-check rc1 and fixed, M1325; the listing open) | KS-24, KS-21 |
+| M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
+| M1325 | Chart patterns: a reading that ended hides a living one of the same structure, in every family; the case tool called the hidden one "held" (found by the main agent and re-check rc1, 2026-12-25) | KS-24, KS-29 |
+| M1326 | Chart patterns: a leaning pause longer than 60 bars shown by neither continuation reading (found by the user and re-check rc1, 2026-12-25) | KS-24 |
+| M1327 | Chart patterns: a continuation confirmed that no bar had shown (found by re-check rc1, 2026-12-25) | KS-24 |
+| M1328 | Chart patterns: a box continuation's line drawn at the pole's end before its breakout, not at its level; the galleries drew the same (found by re-check rc1, 2026-12-25; fixed, on the beta) | KS-21, KS-23 |
+| M1329 | Chart patterns: at the hand-over a breakout can be lost, a top can give two signals, one move several open boxes (found by re-check rc1, 2026-12-25; fixed, on the beta) | KS-24 |
+| M1330 | Chart patterns: decisions of the user built for one continuation reading only, or switched off (found by re-check rc1, 2026-12-25; open) | KS-24, KS-31 |
+| M1331 | Chart patterns: answers recorded as another letter or on another picture move a box limit (found by re-check rc1, 2026-12-25; the two that moved a limit fixed with the user's new answers) | KS-19, KS-31 |
+| M1332 | Chart patterns: the limits script can stop itself, its guards have weak tests, the internal chance table was stale (found by re-check rc1, 2026-12-25; partly open) | KS-22, KS-20, KS-29 |
+| M1333 | Pattern Scan would draw a box line nobody agreed; saved per-pattern choices lost with new ids (found by re-check rc1, 2026-12-25; the line hidden, on the beta, the ids open) | KS-38, KS-11 |
+| M1334 | Chart patterns: no check guards a living pattern's figures against later bars; the probe covers less than reported (found by re-check rc1, 2026-12-25; the guard, the counts and the probes done) | KS-29, KS-18 |
+| M1335 | Chart patterns: records and documents that differed from the code or the evidence (found by re-check rc1, 2026-12-25; partly open) | KS-30 |
+| M1336 | Pattern Scan: a point's label could be struck by a boundary line (found by the main agent, 2026-12-25; fixed, on the beta) | KS-08 |
+| M1337 | Chart patterns: a waiting pattern's pole and target changed on its breakout bar (found by the main agent, 2026-12-25; fixed, on the beta) | KS-21 |
+| M1338 | Pattern Scan: after a deploy of a changed engine the old engine's stored scans still count as fresh (found by the main agent, 2026-12-25; fixed on the session branch) | KS-13, KS-29 |
+| M1339 | Chart patterns: the refined engine takes about twice the time a stock (found by the user, 2026-12-25; fixed on the session branch) | KS-13 |
+| M1401 | Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (agents_20261225-tf-r1, 3 findings) | KS-16, KS-19 |
+| M1402 | The Terminal's broker-lot Flow indicators mix pre-split broker lots with post-split prices (the mechanism of M450, wider than the Broker Inventory window of UD619) (agents_20261225-tf-r1, 3 findings) | KS-19, KS-24 |
+| M1403 | Trade Flow conditions on sessions the trade flow does not cover are silently empty in the Screener and the Backtest (agents_20261225-tf-r1, 4 findings) | KS-14, KS-16, KS-21 |
+| M1404 | The Screener's 60-session window: Unexplained Move and Up-Day Net differ from the Terminal, a limit skipped, conditions not offered, wording (agents_20261225-tf-r1, 8 findings) | KS-04, KS-16, KS-21, KS-23, KS-24 |
+| M1405 | An indicator's look: a saved style keeps the old look after a colour fix, cycle colours by position, legend and Style tab colours that disagree with the drawing (agents_20261225-tf-r1, 15 findings) | KS-06, KS-21, KS-23, KS-24, KS-38 |
+| M1406 | A failed or refused data load is told as "no data" and is not asked again; a timeframe change asks for the trade flow files again (agents_20261225-tf-r1, 5 findings) | KS-13, KS-14, KS-21, KS-26 |
+| M1407 | No value, or nothing at all, without its reason (too little history, an index, a hidden output, a hand-picked group) (agents_20261225-tf-r1, 12 findings) | KS-14, KS-16, KS-21, KS-23 |
+| M1408 | Historical Volatility reads another figure after a timeframe change: the shared registry is changed and not restored (agents_20261225-tf-r1, 1 findings) | KS-12, KS-21 |
+| M1409 | Reset in the Broker Inventory settings empties the indicator until the view changes (agents_20261225-tf-r1, 2 findings) | KS-11 |
+| M1410 | Narrow widths in the Terminal: legend names and figures cut, a row action off the screen, the Ok button outside the settings dialog (agents_20261225-tf-r1, 16 findings) | KS-01, KS-04 |
+| M1411 | Things drawn over one another on a pane (chips, badges, labels, the fold arrow) and small interaction slips (agents_20261225-tf-r1, 17 findings) | KS-07, KS-08, KS-12, KS-23 |
+| M1412 | Indicator settings that do nothing, round with a false reason or accept crossed values (agents_20261225-tf-r1, 11 findings) | KS-21, KS-22, KS-23 |
+| M1413 | Names, units and number formats that do not say what the figure is (agents_20261225-tf-r1, 16 findings) | KS-07, KS-15, KS-21, KS-22 |
+| M1414 | One session without a trade count empties Ticket Size Ratio for every later candle (latent) (agents_20261225-tf-r1, 2 findings) | KS-14 |
+| M1415 | Access and alerts around a lab item: the alerts path does not check the indicator, lab names in public answers and bundles (agents_20261225-tf-r1, 10 findings) | KS-24, KS-27, KS-29, KS-30 |
+| M1416 | The publisher's trade flow step: a failed step deletes files still named, the state says more than was published, the stamp and verify miss changes (agents_20261225-tf-r1, 7 findings) | KS-20, KS-29 |
+| M1417 | IDX_Stock_Flow_Daily: partial days in its first five months, one fetch time on every row, catalog and schema records (agents_20261225-tf-r1, 5 findings) | KS-19, KS-30 |
+| M1418 | The Backtest around Trade Flow: broker-lot warnings on a run that reads no broker lots, thin parts of the gate, sensitivity steps, a self-test outside CI (agents_20261225-tf-r1, 4 findings) | KS-24, KS-29 |
+| M1419 | Records and documents behind the code after the Trade Flow release; two CI jobs of main red after another session's push (agents_20261225-tf-r1, 9 findings) | KS-29, KS-30 |
+| M1420 | Two notes a user cannot read: a Screener refusal that is not drawn, a settings note under its field's border (the main agent) | KS-08, KS-24, KS-26 |
 
 ### Checker findings with no ERRORS entry
 

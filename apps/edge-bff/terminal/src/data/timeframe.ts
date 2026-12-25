@@ -20,6 +20,11 @@ export const PERIODS_PER_YEAR: Record<string, number> = { D:252, W:52, M:12 };
     market that never closes); without it the exchange's 252 */
 export const periodsPerYear = (tf: Timeframe, barsPerYear?: number, daysPerYear = PERIODS_PER_YEAR.D) =>
   isIntraday(tf) ? (barsPerYear || daysPerYear) : tf === 'D' ? daysPerYear : PERIODS_PER_YEAR[tf];
+/** whether `v` is the periods of a year of some timeframe: D, W, M, or one of the ticker's intraday timeframes (`intraday`: their
+    manifest's bars per year, which moves a little as the history grows, hence 5 %); `daysPerYear`: the trading days of the
+    instrument's own market, the daily chart's default there (365 where it never closes) */
+export const isYearDefault = (v: unknown, intraday: readonly number[] = [], daysPerYear?: number): boolean => typeof v === 'number'
+  && (Object.values(PERIODS_PER_YEAR).includes(v) || v === daysPerYear || intraday.some(n => Math.abs(v / n - 1) <= .05));
 /** the word for one candle in panel labels */
 const UNITS: Record<string, { one: string; many: string; adj: string }> = {
   D:{ one:'day', many:'sessions', adj:'daily' }, W:{ one:'week', many:'weeks', adj:'weekly' }, M:{ one:'month', many:'months', adj:'monthly' }

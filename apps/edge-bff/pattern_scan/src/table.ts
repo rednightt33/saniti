@@ -9,7 +9,7 @@
 import { evenGaps, median, roomsOf, setGaps, type Col } from '../../shared/table-fit.ts';
 import { stepOf } from '../../shared/table-rove.ts';
 import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
-import { cmpKey, COL, colName, COLS, defaultCmp, endOf, esc, fPct, fPrice, fRp, fTimes, patOf, pglyph, pname, rowKey, stageTag, stocksOf, upDown } from './model.ts';
+import { cmpKey, COL, colName, COLS, defaultCmp, endOf, esc, fPct, fPrice, fRp, fTimes, lowerTfNote, patOf, pglyph, pname, rowKey, stageTag, stocksOf, upDown } from './model.ts';
 import { logo } from './logos.ts';
 import type { Row } from './types.ts';
 
@@ -22,7 +22,7 @@ const VIRT = () => ((globalThis as any).__PS_VIRT as number) || 160, MARGIN = 20
    keep their own widths and the table scrolls sideways inside its box (T1) */
 const NAME_MAX = 180, NAME_MID = 120, NAME_MIN = 72, PAD_MIN = 4, PAT_MIN = 160;
 const tags = (r: Row) => (r.textbook ? '<span class="tag tb" title="Meets the strict published standard of this pattern">Textbook</span>' : '')
-  + (r.lower_tf ? `<span class="tag ltf" title="A box of ${r.box_bars ?? '—'} bars: it may read as a sideways channel on a lower timeframe">Lower TF</span>` : '');
+  + (r.lower_tf ? `<span class="tag ltf" title="${lowerTfNote(r, true)}">Lower TF</span>` : '');
 export function cell(r: Row, k: string): string {
   switch (k) {
     case 'tk': { const sub = [r.name, r.sector].filter(Boolean).join(' · '); return `<td class="l" title="${esc([r.ticker, r.name, r.sector].filter(Boolean).join(' · '))}"><div class="tkc">${logo(r.ticker, 24)}<div><b>${esc(r.ticker)}</b><small>${esc(sub)}</small></div></div></td>` }
@@ -266,7 +266,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
       say it too) */
   function notesLine() {
     if (!rows.length) return;
-    foot.textContent = 'Breakout and target are geometry from the pattern\'s height, not a forecast. Textbook = meets the strict published standard of its pattern; Lower TF = a sideways box short enough to read as a channel on a lower timeframe. Both are marks, not filters (a search for "Textbook" finds them). '
+    foot.textContent = 'Breakout and target are geometry from the pattern\'s height, not a forecast. Textbook = meets the strict published standard of its pattern; Lower TF = small enough to read as the same pattern on a lower timeframe (a short sideways box, a short continuation, a small triple top or bottom). Both are marks, not filters (a search for "Textbook" finds them). '
       + (short ? 'To go = To breakout or To target, the move from the close to the breakout (passed once broken) or to the target; Fails at = Invalidation, the price that ends the pattern; '
         + 'Age = Age bars, since the breakout or since first seen; Value = Value 20D, the average value traded a day over 20 days; Vol = Volume ÷ 20 bars, the last bar\'s volume ÷ its 20-bar average.'
         : 'Value 20D = average value traded a day; Volume ÷ 20 bars = the last bar\'s volume ÷ its 20-bar average.');

@@ -10,7 +10,7 @@
      line's numbers with their line), runs the series of every number it shows;
    - UD310: the hash form (canonical.ts) names the numbers the run computes: two requests with one hash form run one
      series, and the card at 250 and a request at 59 are two trials.
-   Synthetic market (tests/lookahead/fixture.ts; its broker gaps filled so a 120-session band has values), no database.
+   Synthetic market (tests/lookahead/fixture.ts; its broker and trade flow gaps filled so a 120-session band has values), no database.
    Derived from the catalog and the registry, never a list of ids. The page's side: apps/edge-bff/backtest/tests/
    flow-defaults.test.ts. */
 import assert from 'node:assert/strict';
@@ -20,7 +20,7 @@ import { canonicalJson } from '../../edge-bff/backtest/src/core/hash.ts';
 import { ValidationError } from '../../edge-bff/backtest/src/core/registry.ts';
 import { FLOW_BY_ID } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { brokerColumns, market, tradeRows } from './lookahead/fixture.ts';
-import type { Row } from './lookahead/fixture.ts';
+import type { Row, TradeRow } from './lookahead/fixture.ts';
 import { canonicalCondition } from '../src/canonical.ts';
 import { flowIndicators } from '../src/catalog.ts';
 import { checkTest, grammarEvaluator, installBacktestGrammar, seriesOfRef } from '../src/grammar.ts';
@@ -36,10 +36,17 @@ function filledRows(rows: readonly Row[], dates: readonly string[]): Row[] {
   let last: Row[] = [];
   return dates.flatMap(d => { const day = by.get(d); if (day) last = day; return day ?? last.map(r => ({ ...r, d })) });
 }
+/** the same for the trade flow, whose fixture has the holes of the published data (a later start, a session without a row, a
+    side without a count): each takes the session before it */
+function filledTrade(rows: readonly TradeRow[], dates: readonly string[]) {
+  const by = new Map(rows.map(r => [r.d, r]));
+  let last: TradeRow | null = null;
+  return dates.flatMap(d => { const r = by.get(d) ?? last; if (!r) return []; const bf: number = r.bf ?? last?.bf ?? 1, sf: number = r.sf ?? last?.sf ?? 1; last = { ...r, d, bf, sf }; return [{ ...r, d, bf, sf }] });
+}
 const calc = new Calc(A.bars as never, undefined, { ticker: A.ticker, dates: A.dates, index: { dates: M.ihsg.dates, bars: M.ihsg.bars as never },
   broker: { columns: brokerColumns(filledRows(M.rows[A.ticker], A.dates)), classification: CLS,
     // EXEC-TRADE-FLOW-IND: and the stock's trade flow, so the cards of FL58-FL62 have their numbers to run
-    trade: (rows => { const f = (k: 'bv' | 'sv' | 'bl' | 'sl' | 'bf' | 'sf') => Float64Array.from(rows, r => r[k]); return { dates: rows.map(r => r.d), bv: f('bv'), sv: f('sv'), bl: f('bl'), sl: f('sl'), bf: f('bf'), sf: f('sf') } })(tradeRows(A, 41)) } });
+    trade: (rows => { const f = (k: 'bv' | 'sv' | 'bl' | 'sl' | 'bf' | 'sf') => Float64Array.from(rows, r => r[k]); return { dates: rows.map(r => r.d), bv: f('bv'), sv: f('sv'), bl: f('bl'), sl: f('sl'), bf: f('bf'), sf: f('sf') } })(filledTrade(tradeRows(A, 41), A.dates)) } });
 
 type P = Record<string, unknown>;
 const cond = (id: string, output: string, params: P) => ({ id: 'c1', kind: 'test', enabled: true,

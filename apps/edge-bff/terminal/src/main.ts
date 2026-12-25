@@ -72,7 +72,7 @@ import { initLive } from './app/liveBar';
 import { inCell, gridHooks } from './app/gridHooks';
 import { algoHooks } from './app/algoHooks';
 import { askLocked, lockMark, lockWord, type LockedItem } from './app/locked';
-import { asTimeframe, isIntraday, periodsPerYear, tfLabel, tfTitle, type Timeframe } from './data/timeframe';
+import { asTimeframe, isIntraday, tfLabel, tfTitle, type Timeframe } from './data/timeframe';
 import { keyedCharts, safeCharts } from './data/chartTime';
 import { densePriceAxes } from './ui/priceAxis';
 import { dateFormat } from './data/intlCache';
@@ -246,14 +246,6 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   ctx.endDates = M.endDates || ctx.dates;
   // an intraday candle has broker data when its session has (its key is later than the date)
   ctx.brokerEnd = brokerEnd(M.intraday ? ctx.endDates : ctx.dates, M.through?.broker);
-  // EXEC-TERMINAL-WM: an annualising input's default follows the candles (registry: "252 only proposed for daily");
-  // an intraday timeframe's bars per year come from its manifest (EXEC-INTRADAY-FEATURES C3)
-  // EXEC-CRYPTO-PAGES T2: a daily chart's is the trading days of the instrument's market (365 where it never closes). Set on
-  // every build, the daily chart included: the registry is the page's own, and a chart built in place after a weekly one, or
-  // a stock after a coin, would keep the other's number
-  for (const ind of IND_REG as any[]) for (const inp of ind.params || [])
-    if (inp.k === 'annualization_periods') inp.def = periodsPerYear(M.tf || 'D', M.intraday?.barsPerYear, M.market?.daysPerYear);
-
   setLabels(M.instruments);                                // EXEC-CRYPTO-PAGES T2: an asset's own symbol in the place of its code
   setLogos(M.logos);                                       // live only: the fixture has no logos (1:1 check)
   setCountries(M.countries);                               // a bond's flag (user 2026-11-01)

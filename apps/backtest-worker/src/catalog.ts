@@ -53,7 +53,8 @@ export async function buildCatalog(client: TerminalClient, cfg: Pick<Config, 'li
     data_through: d[d.length - 1], first_date: d[0],
     tickers: ref.tickers.map(r => ({ ticker: r.ticker, name: r.name, type: r.type as string, groups: { ...r.groups } })),
     groupings: groupingsOf(ref),
-    flow: { available: cfg.flow.enabled, reason: cfg.flow.reason, brokers: brokers.map(b => b.code), data_through: flowThrough },
+    flow: { available: cfg.flow.enabled, reason: cfg.flow.reason, brokers: brokers.map(b => b.code), data_through: flowThrough,
+      ...(cfg.flow.enabled && publication?.trade_flow_through ? { trade_flow_through: publication.trade_flow_through } : {}) },   // ERRORS M1403
     limits: cfg.limits,
     flow_indicators: flowIndicators(cfg.flow.enabled, !!publication?.trade_flow_through),
     // Stage D (D5): the Screener's reference kinds a backtest refuses, with the refusal's reason (grammar.ts NOT_PER_DAY),
@@ -88,7 +89,7 @@ export function flowIndicators(flowOn: boolean, tradeFlow = false): NonNullable<
       : e?.requires === 'insider' ? 'It needs insider transactions with the date they were made public, which are not published yet.'
       : r.id === 'FL52' ? 'It is FL23 on the price chart: use FL23.'
       : 'It is drawn on the Terminal only (its value is not a number per day).';
-    return { id: r.id, name: r.name, access: d || r.id === 'FL52' ? 'admin' : 'all', available: reason === null, reason, date_param: d ? d.date : null,
+    return { id: r.id, name: r.name, access: d || r.id === 'FL52' ? 'admin' : 'all', available: reason === null, reason, date_param: d ? d.date : null, ...(e?.needs ? { needs: e.needs } : {}),
       ...(clean && !d ? backtestNumbers(e) : {}) } as const;
   });
 }

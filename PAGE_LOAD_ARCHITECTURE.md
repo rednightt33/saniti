@@ -364,7 +364,8 @@ A per-ticker dataset asked only when it is needed (EXEC-TRADE-FLOW-IND, 2026-12-
 `trade_flow` (yearly files named in the stock's manifest, `apps/terminal-publisher/trade_flow.py`), is not part of the
 chart's first `/bundle`. The Terminal asks it in a `/bundle` of its own the first time an indicator whose registry entry
 says `needs: trade_flow` is computed for the ticker (`terminal/src/data/live.ts` `loadTradeFlow`,
-`app/flowIndicators.ts` `wantTrade`), keeps the answer for the ticker while it is open, and draws those indicators when it
+`app/flowIndicators.ts` `wantTrade`), keeps the answer while the ticker stays open and its publication is the same (`KEPT_FLOW`: a timeframe change, which
+builds the page's data again, asks nothing; a load of the page reads it anew; ERRORS M1406), and draws those indicators when it
 arrives; a chart without such an indicator downloads nothing more. The legend says why there is no value while it loads,
 when the stock has no file, or when the plan does not hold the dataset. A year is 6 to 7 KB gzipped (236 rows).
 

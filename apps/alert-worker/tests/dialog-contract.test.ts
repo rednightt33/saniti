@@ -135,6 +135,7 @@ test('every output the dialog offers passes the worker\'s check', () => {
 /* ERRORS E2-03, E2-05 (the re-check of 2026-12-18): "Add alert on …" is offered only on an indicator with an output an alert
    can read; a drawing on a point-in-time Flow output (FL18) is checked as a test's side is, not refused as the Screener's
    own entry */
+import { FLOW_BY_ID } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { hasAlertKind } from '../../edge-bff/terminal/src/app/alertModel.ts';
 test('the alert is offered only where an output can be read; a drawing on a point-in-time Flow output passes', () => {
   assert.equal(hasAlertKind('I13', false), true);
@@ -170,6 +171,34 @@ test('every output with an alert kind is one the worker reads (an output it cann
   }
   assert.ok(offered > 250, `the walk reads the kinds file (${offered} offered outputs)`);
   assert.deepEqual(refused, [], 'outputs the dialog offers and the worker refuses: set their kind to none in apps/edge-bff/shared/alert-output-kinds.json');
+});
+
+/* ERRORS M1415: the other way round. What the dialog does not offer the worker refuses too, for a request that did not come
+   from the dialog: every output of kind none, as a test's side, inside a transform and as a drawing's subject; and every
+   output of a Flow whose data the worker does not load (`needs`), its Reference line tests included, which would be kept
+   and stay silent for ever. */
+test('every output without an alert is refused by name, however the request came', () => {
+  const K = KINDS as unknown as Record<'indicators' | 'flows', Record<string, Record<string, string>>>;
+  const taken: string[] = [], geometry = { type: 'horizontal-line', points: [{ time: B.T[200], price: 0 }] };
+  let seen = 0;
+  const refusedAll = (key: string, ref: Record<string, unknown>) => {
+    seen++;
+    const at = [[{ kind: 'test', test: { kind: 'value', metric: ref, op: 'gt', value: 0 } }],
+      [{ kind: 'test', test: { kind: 'event', within: 1, signal: { lhs: { kind: 'transform', fn: 'change', of: ref, args: { bars: 1 } }, op: 'crosses_above', rhs: { value: 0 } } } }],
+      [{ kind: 'drawing', subject: ref, op: 'crosses', drawing: { set_id: 'pane_0123456789abcdef', drawing_id: 'h' }, geometry }]];
+    at.forEach((c, k) => { try { checkConditions(c); taken.push(`${key} #${k}`) } catch (e) { if (!(e instanceof AlertError)) throw e } });
+  };
+  for (const table of ['indicators', 'flows'] as const) for (const [id, outs] of Object.entries(K[table])) for (const [output, kind] of Object.entries(outs))
+    if (kind === 'none') refusedAll(`${id}.${output}`, table === 'indicators' ? { kind: 'indicator', indicator: id, output } : { kind: 'flow', metric: id, output });
+  const needs = Object.values(FLOW_BY_ID).filter(e => (e as { needs?: string }).needs);
+  for (const e of needs) for (const o of e.outputs) refusedAll(`${e.id}.${o.key}`, { kind: 'flow', metric: e.id, output: o.key });
+  assert.ok(needs.length >= 5 && seen > 25, `${seen} outputs asked, ${needs.length} Flow entries on data the worker does not load`);
+  assert.deepEqual(taken, [], 'outputs the dialog does not offer and the worker takes');
+  // the refusal says where and what to use instead
+  const why = (c: unknown) => { try { checkConditions([c]); return null } catch (e) { return [(e as AlertError).field, (e as Error).message] as const } };
+  const flow = why({ kind: 'test', test: { kind: 'value', metric: { kind: 'flow', metric: needs[0].id }, op: 'gt', value: 0 } })!;
+  assert.equal(flow[0], 'conditions[0].test.metric.metric');
+  assert.match(flow[1], /it reads the trade flow data, which alerts do not read yet\); use another Terminal Flow indicator \(right: "FL24"\)/);
 });
 
 test('the check above finds an offered output the worker cannot read (its self-test)', () => {

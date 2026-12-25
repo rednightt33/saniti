@@ -19,6 +19,7 @@ import hashlib
 import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import re
 import threading
 import time
 from urllib.parse import parse_qs, urlsplit
@@ -184,6 +185,12 @@ def clean(database):
     with psycopg.connect(database, autocommit=True) as c:
         c.execute('TRUNCATE edge_bff.pattern_scan_results, edge_bff.pattern_scan_events RESTART IDENTITY')
     yield
+
+
+@pytest.fixture(autouse=True)
+def build(monkeypatch):
+    """CP212: the engine this build was made with is the fake worker's, as after every deploy of the two together."""
+    monkeypatch.setattr(pattern_scan, 'built_engine', lambda: 'cp-0.1.0')
 
 
 def with_worker(settings, worker, **over):
@@ -771,8 +778,10 @@ def test_a_new_engine_makes_the_stored_results_of_the_old_one_stale_and_they_are
     """CP60 B (the user 2026-12-17: "Setuju CP58 sampai CP61"): a stored result counts as fresh only while its data and its
     engine are the newest; the engine the worker reported last decides, so the first scan after a new engine (here a new 1h
     file) makes the other results stale, and the same scheduled run scans them again on the same data (Loose at once, after
-    the Strict scan reported it; Strict in the run's second look)."""
+    the Strict scan reported it; Strict in the run's second look). Without the build's own identity (CP212: its file not
+    read) that is the one way a new engine is learnt."""
     monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
+    monkeypatch.setattr(pattern_scan, 'built_engine', lambda: '')
 
     async def go():
         s = scans_of(settings, store, worker)
@@ -803,7 +812,9 @@ def test_a_new_engine_makes_the_stored_results_of_the_old_one_stale_and_they_are
 
 
 def test_a_screen_answers_from_a_stored_result_only_of_the_engine_the_worker_reported_last(app, worker, database):
-    """CP60 B: Screen takes a stored result of the newest data but of an older engine for stale, and asks the worker."""
+    """CP60 B: Screen takes a stored result of the newest data but of an older engine for stale, and asks the worker. The build
+    (CP212) knows another engine than the worker here, and the process has run longer than a deploy takes."""
+    app.app.state.pattern_scan.started -= timedelta(hours=1)
     r = call(app, 'POST', '/api/pattern-scan/v1/scan', {'timeframes': ['1D'], 'profile': 'strict'}, app.h)
     assert r.status_code == 200
     asked = len(worker.scans())
@@ -817,6 +828,88 @@ def test_a_screen_answers_from_a_stored_result_only_of_the_engine_the_worker_rep
     worker.engine = 'cp-0.2.0'
     assert call(app, 'POST', '/api/pattern-scan/v1/scan', {'timeframes': ['1D'], 'profile': 'strict'}, app.h).status_code in (200, 202)
     assert len(worker.scans()) > asked, 'the 1D result of the old engine is stale'
+
+
+def test_the_engine_a_result_must_be_of():
+    """CP212, engine_now: the build's engine, until a scan that ended after the deploy window says what the worker runs."""
+    t0, now = datetime(2026, 12, 25, 14, 41, tzinfo=timezone.utc), pattern_scan.engine_now
+    last = lambda engine, minutes: {'engine': engine, 'finished_at': t0 + timedelta(minutes=minutes)}
+    assert now(None, 'cp-new', t0) == 'cp-new' and now(None, '', t0) == ''
+    assert now(last('cp-old', -400), 'cp-new', t0) == 'cp-new', 'a deploy of a changed engine: known before its first scan'
+    assert now(last('cp-new', 5), 'cp-new', t0) == 'cp-new'
+    assert now(last('cp-old', 1), 'cp-new', t0) == 'cp-new', 'the old worker answered while the deploy replaced it'
+    assert now(last('cp-old', 16), 'cp-new', t0) == 'cp-old', 'the worker runs another engine than this build: its word counts'
+    assert now(last('cp-old', -400), '', t0) == 'cp-old', 'no identity in the build: learnt from the last scan (CP60 B)'
+
+
+def test_the_build_names_its_engine_from_the_generated_file(tmp_path, monkeypatch):
+    """CP212: catalog/chart_patterns.json (scripts/build_chart_patterns_identity.mjs); one that cannot be read names none."""
+    monkeypatch.undo()
+    assert re.fullmatch(r'cp-[0-9a-f]{16}', pattern_scan.built_engine())
+    for text in ('', '[]', '{"engine": "cp-0.2.0"}', '{"engine": 5}', '{}'):
+        (tmp_path / 'x.json').write_text(text)
+        assert pattern_scan.built_engine(tmp_path / 'x.json') == ''
+    assert pattern_scan.built_engine(tmp_path / 'none.json') == ''
+
+
+def test_after_a_deploy_of_a_changed_engine_the_first_screen_scans_again_on_the_same_data(settings, store, worker, monkeypatch):
+    """CP212, ERRORS M1338: every stored result is of the newest data and of the old engine; the page opens with them, not
+    fresh and without asking the worker; the first Screen scans again; the next one is answered from storage."""
+    body, path = {'timeframes': ['1D', '4h'], 'profile': 'strict'}, '/api/pattern-scan/v1/stored?timeframes=1D,4h&profile=strict'
+    with TestClient(create_app(with_worker(settings, worker), store, FakeOrc())) as c:
+        c.h = login(c)
+        assert call(c, 'POST', '/api/pattern-scan/v1/scan', body, c.h).json()['result']['engine'] == 'cp-0.1.0'
+        assert {k: v['fresh'] for k, v in call(c, 'GET', path, None, c.h).json()['stored'].items()} == {'1D': True, '4h': True}
+    worker.engine = 'cp-0.2.0'                                                          # the deploy: worker and build
+    monkeypatch.setattr(pattern_scan, 'built_engine', lambda: 'cp-0.2.0')
+    with TestClient(create_app(with_worker(settings, worker), store, FakeOrc())) as c:
+        c.h = login(c)
+        n = len(worker.scans())
+        opened = call(c, 'GET', path, None, c.h).json()
+        assert opened['result']['engine'] == 'cp-0.1.0' and {k: v['fresh'] for k, v in opened['stored'].items()} == {'1D': False, '4h': False}
+        assert len(worker.scans()) == n, 'opening the page asks nothing of the worker'
+        got = call(c, 'POST', '/api/pattern-scan/v1/scan', body, c.h)
+        assert got.status_code == 200 and got.json()['result']['engine'] == 'cp-0.2.0'
+        assert sorted(p['timeframes'][0] for p in posts(worker, n)) == ['1D', '4h']
+        n = len(worker.scans())
+        assert call(c, 'POST', '/api/pattern-scan/v1/scan', body, c.h).json()['result']['engine'] == 'cp-0.2.0'
+        assert len(worker.scans()) == n, 'answered from the stored results of the new engine'
+
+
+def test_the_next_slot_after_a_deploy_of_a_changed_engine_scans_everything_once(settings, store, worker, database, monkeypatch):
+    """CP212: the schedule needs no first scan to learn the engine: every (timeframe, profile) once, no second look."""
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
+
+    async def go():
+        s = scans_of(settings, store, worker)
+        try:
+            assert (await s.scheduled(at(16, 11)))['scanned'] == ['1D/strict', '4h/strict', '1D/loose', '4h/loose']
+        finally:
+            await s.aclose()
+        ran_at(database, at(16, 11, 1))
+        n, worker.engine = len(worker.scans()), 'cp-0.2.0'
+        monkeypatch.setattr(pattern_scan, 'built_engine', lambda: 'cp-0.2.0')
+        s = scans_of(settings, store, worker)
+        try:
+            assert await s.scheduled(at(16, 15)) == {'slot': '2026-12-16 15:00', 'scanned': ['1D/strict', '4h/strict', '1D/loose', '4h/loose'], 'failed': []}
+            assert len(posts(worker, n)) == 4
+        finally:
+            await s.aclose()
+    run(go())
+
+
+def test_a_site_whose_build_is_of_another_engine_than_the_worker_does_not_scan_at_every_screen(settings, store, worker):
+    """CP212: the live site on older code beside the shared worker: once the worker has answered after the deploy window, its
+    engine is the one that counts, and a Screen of the same data is answered from storage."""
+    worker.engine = 'cp-0.9.0'
+    body = {'timeframes': ['1D'], 'profile': 'strict'}
+    with TestClient(create_app(with_worker(settings, worker), store, FakeOrc())) as c:
+        c.h = login(c)
+        c.app.state.pattern_scan.started -= timedelta(hours=1)
+        assert call(c, 'POST', '/api/pattern-scan/v1/scan', body, c.h).json()['result']['engine'] == 'cp-0.9.0'
+        n = len(worker.scans())
+        assert call(c, 'POST', '/api/pattern-scan/v1/scan', body, c.h).json()['result']['engine'] == 'cp-0.9.0'
+        assert len(worker.scans()) == n
 
 
 def test_a_claim_after_another_instance_stored_the_version_is_refused(settings, store, worker, database):

@@ -6,7 +6,7 @@
    the broker sessions held is shown not offered, and the core refuses it too. */
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { CatalogResponse, Test } from '../../src/core/contract.ts';
-import { entriesOf, flowOutputs, shownParams, withPins, type Entry } from '../../src/entries.ts';
+import { byGroup, entriesOf, flowOutputs, optOff, shownParams, withPins, type Entry } from '../../src/entries.ts';
 import { cardErrors, condText, fromWire, isCustom, newCard, optOf, toWire, type Card } from '../../src/forms.ts';
 import { canonical, ctx, freshUniverse, S } from '../../src/state.ts';
 import { resetRules } from '../../src/add-condition.ts';
@@ -83,7 +83,7 @@ describe('the conditions of a Reference line', () => {
     let offered = 0, shown = 0;
     for (const e of lined()) for (const o of refOpts(e)) {
       const c = newCard(e, [], { opt:o.key }), w = toWire(e, c), r = refusal(w.test);
-      if (o.disabled) { expect([e.key, o.key, r?.code, r?.details?.limit]).toEqual([e.key, o.key, 'LIMIT_EXCEEDED', 'broker_depth']); shown++; continue }
+      if (optOff(e, o)) { expect([e.key, o.key, r?.code, r?.details?.limit]).toEqual([e.key, o.key, 'LIMIT_EXCEEDED', 'broker_depth']); shown++; continue }
       // a series its setup does not draw (a Sell line at side Buy) says so on the card, as the plain conditions do
       if (!flowOutputs(e, c.params).find(x => x.key === o.output)?.drawn) { expect([e.key, o.key, cardErrors(e, c).op]).toEqual([e.key, o.key, expect.stringMatching(/is drawn only with/)]); continue }
       expect([e.key, o.key, cardErrors(e, c)]).toEqual([e.key, o.key, {}]);
@@ -94,6 +94,23 @@ describe('the conditions of a Reference line', () => {
     // most are offered; the few that are not are the indicators whose own window already fills the 60 sessions
     expect(offered).toBeGreaterThan(25 * 5);
     expect(shown).toBeLessThan(offered);
+  }, 60_000);
+  it('whether a condition fits is read at the card\'s own numbers, not once at the defaults (ERRORS M1404): lowered, it is offered and the core accepts it; the words name the numbers to lower', () => {
+    let opened = 0;
+    for (const e of byGroup(entriesOf(catalog)).filter(x => x.flow && x.available)) for (const o of e.opts) {
+      const why = optOff(e, o);
+      if (!why) continue;
+      expect([e.key, o.key, why]).toEqual([e.key, o.key, expect.stringMatching(/The Screener holds the last \d+ sessions of (broker|trade flow) data .* reads \d+ at these settings/)]);
+      // every number of sessions the card shows, halved until it fits
+      const c = newCard(e, [], { opt:o.key }), start = { ...c.params };
+      for (let k = 0; k < 6 && optOff(e, o, c.params); k++) for (const p of e.params) if (p.sessions && typeof c.params[p.key] === 'number')
+        c.params[p.key] = Math.max(p.min ?? 1, Math.floor((c.params[p.key] as number) / 2));
+      expect([e.key, o.key, optOff(e, o, c.params), refusal(toWire(e, c).test)]).toEqual([e.key, o.key, undefined, null]);
+      const lowered = e.params.filter(p => c.params[p.key] !== start[p.key]).map(p => p.label || p.key);
+      expect(lowered.some(l => why.includes(l))).toBe(true);
+      opened++;
+    }
+    expect(opened).toBeGreaterThan(0);
   }, 60_000);
   it('in words: the card names its line and its numbers, its cell reads Yes or No', () => {
     const e = lined().find(x => x.key === 'FL07') ?? lined()[0], c = card(e, 'Above the Average line');

@@ -5,7 +5,7 @@
    the catalog (the conditions' `pin`), never by an indicator id. */
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CatalogResponse } from '../../screener/src/core/contract.ts';
-import { entriesOf, flowOutputs, shownParams, type Entry } from '../../screener/src/entries.ts';
+import { entriesOf, flowOutputs, optOff, shownParams, type Entry } from '../../screener/src/entries.ts';
 import { cardErrors } from '../../screener/src/forms.ts';
 import { mkTest, setScreenerCatalog, testName, testWire } from '../src/grammar.ts';
 import { screenerCatalog } from './screener-catalog.ts';
@@ -15,9 +15,9 @@ beforeAll(async () => { const cat = await screenerCatalog() as CatalogResponse; 
 
 describe('a Backtest test card at a Reference line condition', () => {
   it('sets the line, shows only its numbers, and its wire states them', () => {
-    const lined = entries.filter(e => e.flow && e.opts.some(o => o.pin && !o.disabled));
+    const lined = entries.filter(e => e.flow && e.opts.some(o => o.pin && !optOff(e, o)));
     expect(lined.length).toBeGreaterThanOrEqual(25);
-    for (const e of lined) for (const o of e.opts.filter(x => x.pin && !x.disabled)) {
+    for (const e of lined) for (const o of e.opts.filter(x => x.pin && !optOff(e, x))) {
       const t = mkTest(e, 'r1', o.key), w = testWire(t) as any, m = w.test.metric, line = String(o.pin!.ref);
       // (a Sell line at side Buy says so on the card, as its plain conditions do)
       const drawn = flowOutputs(e, t.sc.params).find(x => x.key === o.output)?.drawn;

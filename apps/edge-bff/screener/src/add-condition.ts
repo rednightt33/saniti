@@ -20,7 +20,7 @@ import type { ConditionDef, ParamValue, SavedItem } from './core/contract.ts';
 import { esc } from './format.ts';
 import { IC, ico } from './icons.ts';
 import { ctx, entryOf, S, ui } from './state.ts';
-import { defaultParams, depthHint, entrySearch, flowBudget, flowSessions, GHEAD, GORD, isFlowType, optionText, paramError, rangeText, shownParams, type Entry, type EntryParam, type Opt } from './entries.ts';
+import { defaultParams, depthHint, entrySearch, flowBudget, flowSessions, flowWords, GHEAD, GORD, isFlowType, optionText, optOff, paramError, rangeText, shownParams, type Entry, type EntryParam, type Opt } from './entries.ts';
 import { searchIndex, searchRank } from '../../shared/indicator-search.ts';
 import { cardErrors, displayUnit, fromWire, gapFields, gapOfOpt, newCard, newCardId, optOf, syncMetric, toWire, type Card, cardReads } from './forms.ts';
 import { closeDialog, dialog, toast, toastAction } from './dialogs.ts';
@@ -54,7 +54,7 @@ export function ruleOf(e: Entry): Rule {
   if (!r) {
     r = { opt:e.def.opt, value:e.def.value, value2:e.def.value2, within:e.def.within, params:defaultParams(e) as Params };
     // an indicator with no condition of its own (a flow output of lots per transaction, P5c) opens on the operator
-    if (!e.opts.some(o => !o.disabled && !o.pin) && offersOperators(e.ops, e)) { r.op = defaultOp(e.ops!, e, undefined, r.params); r.opt = OP_OPT }   // a Reference line condition is not its own (EXEC-FL-SD-REF)
+    if (!e.opts.some(o => !optOff(e, o, r!.params) && !o.pin) && offersOperators(e.ops, e)) { r.op = defaultOp(e.ops!, e, undefined, r.params); r.opt = OP_OPT }   // a Reference line condition is not its own (EXEC-FL-SD-REF)
     RULE.set(e.key, r);
   }
   return r;
@@ -78,7 +78,7 @@ const withinMax = () => ctx.catalog?.limits.find(l => l.name === 'within_max')?.
 /** the most "within" takes on this row: within_max, and on a flow indicator the broker sessions held (K1) */
 const withinOf = (e: Entry) => { const S0 = flowSessions(e); return S0 == null ? withinMax() : Math.min(withinMax(), S0) };
 /** on a flow indicator, the hint of a "within": about how many broker sessions the setup leaves (the worker judges) */
-const withinHint = (e: Entry, params: Params) => e.flow ? depthHint(flowBudget(e, params)) : '';
+const withinHint = (e: Entry, params: Params) => e.flow ? depthHint(flowBudget(e, params), flowWords(e)) : '';
 /** the card this rule adds (fresh id among the page's cards) */
 export function cardOfRule(e: Entry, r = ruleOf(e)): Card {
   const c = newCard(e, S.cards.map(x => x.id), { opt:r.op ? e.def.opt : r.opt, value:r.value, value2:r.value2, within:r.within, params:{ ...r.params } as Card['params'],
@@ -275,7 +275,7 @@ function ruleHtml(it: AddItem, i: number): [string, string] {
 function condSelect(e: Entry, i: number): string {
   const r = ruleOf(e), er = ruleErrors(e), tw = rowWords(e);
   const opOpt = offersOperators(e.ops, e) ? `<option value="${OP_OPT}" ${r.op ? 'selected' : ''} title="${esc(tw(operatorTitle(e.ops!, e, r.params)))}">Operator…</option>` : '';
-  return `<select class="sel" data-af="opt" data-ai="${i}" aria-label="Condition for ${esc(e.label)}"${er.op ? ` aria-invalid="true" title="${esc(er.op)}"` : ''}>${e.opts.map(x => `<option value="${esc(x.key)}" ${!r.op && x.key === r.opt ? 'selected' : ''} ${x.disabled ? `disabled title="${esc(tw(x.disabled))}"` : ''}>${esc(tw(x.label))}${x.disabled ? ' — not offered' : ''}</option>`).join('')}${opOpt}</select>`;
+  return `<select class="sel" data-af="opt" data-ai="${i}" aria-label="Condition for ${esc(e.label)}"${er.op ? ` aria-invalid="true" title="${esc(er.op)}"` : ''}>${e.opts.map(x => { const off = optOff(e, x, r.params); return `<option value="${esc(x.key)}" ${!r.op && x.key === r.opt ? 'selected' : ''} ${off ? `disabled title="${esc(tw(off))}"` : ''}>${esc(tw(x.label))}${off ? ' — not offered' : ''}</option>` }).join('')}${opOpt}</select>`;
 }
 
 /* ---- the settings column: every blue box of the row (user 2026-11-06, the HTML of ten options, then "Pokoknya kalau
@@ -353,7 +353,7 @@ function opBoxes(e: Entry, op: OpState, i: number, er: Record<string, string>, p
   // on a flow series a session field takes at most the broker sessions held, and shows as a hint about how many the
   // setup leaves (K1: the worker judges the setup; its refusal is shown on the card)
   const argMax = fieldMax(ops, e, op, 'arg', withinMax(), params), nMax = fieldMax(ops, e, op, 'n', withinMax(), params) ?? withinMax();
-  const argHint = e.flow ? depthHint(fieldHint(ops, e, op, 'arg', params)) : '', nHint = e.flow ? depthHint(fieldHint(ops, e, op, 'n', params)) : '';
+  const argHint = e.flow ? depthHint(fieldHint(ops, e, op, 'arg', params), flowWords(e)) : '', nHint = e.flow ? depthHint(fieldHint(ops, e, op, 'n', params), flowWords(e)) : '';
   /** a measure argument counting sessions with a broker-data hint (a flow series) */
   const sessionsLeft = (key: string) => !!argHint && (key === 'length' || key === 'bars');
   for (const a of m?.args || []) {

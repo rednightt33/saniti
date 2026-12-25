@@ -278,7 +278,7 @@ export interface BacktestResult {
         with (UD175 B: the value the manifest gave when the run read it; it shifts as sessions are added) */
     timeframe?: string; bars_per_year?: number;
     warnings: Warning[];             // PERIOD_CLIPPED, TICKERS_EXCLUDED, DATA_GAP, PRICES_RESTATED, ADJUSTED_HISTORY_BOUNDARY, ARB_NOT_MODELLED, TICK_NOT_MODELLED, SURVIVORSHIP,
-                                     // FLOW_PRE_2021, FLOW_BASIS_CHANGE, FLOW_SOURCE_GAP, FLOW_ROWS_DROPPED, FLOW_CROSSING_BOARDS, FLOW_LOTS_RESTATED (EXEC-BACKTEST-REVAMP)
+                                     // FLOW_PRE_2021, FLOW_BASIS_CHANGE, FLOW_SOURCE_GAP, FLOW_ROWS_DROPPED, FLOW_CROSSING_BOARDS, FLOW_LOTS_RESTATED (EXEC-BACKTEST-REVAMP), FLOW_COVERAGE (ERRORS M1403)
     trials: {
       prior: number; this_run: number; total: number;
       /** The distinct variants this run evaluated (the run itself and the sensitivity cells), which edge-bff records
@@ -403,6 +403,7 @@ export interface Catalog {
     available: boolean; reason: string | null; brokers: string[];
     data_through: string | null;                         // the newest broker data_through of the stocks' manifests: the last day a
                                                          // flow run can reach (period.to after it: FLOW_DATA_THROUGH); null while flow is off
+    trade_flow_through?: string;                         // additive (ERRORS M1403): the same of the trade flow, for a run whose conditions read it; absent when none is published
   };
   limits: Limits;
   /** EXEC-BACKTEST-REVAMP P3-P5: the Flow indicators a condition in the grammar may read ({"kind":"flow","metric":id}),
@@ -418,6 +419,7 @@ export interface Catalog {
       left-out number at the core's design window, grammar.ts checkTest). The page opens a Flow condition at `defaults`
       and states a `filled` number unless it equals `filled` at the default setup (grammar.ts withBacktestDefaults). */
   flow_indicators?: { id: string; name: string; access: 'all' | 'admin'; available: boolean; reason: string | null; date_param: 'anchor' | 'start' | null;
+    needs?: 'trade_flow';                                // additive (ERRORS M1403): the data it reads instead of the broker data
     defaults?: Record<string, number | string | boolean | string[]>; filled?: Record<string, number | string | boolean | string[]> }[];   // filled: {} where the window lowers nothing
   /** EXEC-BACKTEST-REVAMP Stage D (D5): the reference kinds of the Screener's grammar a backtest refuses (universe,
       xsection, rank: no per-day value without look-ahead), each with the refusal's reason (the worker's grammar.ts) */

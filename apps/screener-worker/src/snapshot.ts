@@ -438,7 +438,7 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
   const flow_data = brokerFlowData(broker.store.days);
   const versions = { screener_engine: input.engine.screener_engine, registry: input.engine.registry, screener_registry: input.engine.screener_registry, price_data, flow_data };
   const data = { evaluation_date: E, price_through: input.state.price_through ?? E, flow_through: broker.store.dates[broker.store.dates.length - 1] ?? null,
-    broker_behind_sessions: input.state.broker_behind_sessions, published_at: input.state.finished_at, broker_window: brokerWindowOf(broker.store) };
+    broker_behind_sessions: input.state.broker_behind_sessions, published_at: input.state.finished_at, ...(trade?.dates.length ? { trade_flow_through: trade.dates[trade.dates.length - 1] } : {}), broker_window: brokerWindowOf(broker.store) };
   // EXEC-PRICE-DISTORTION D-5: per listed stock, the actions inside the loaded broker window whose lots are not on one basis
   const flowBasis: Record<string, string[]> = {};
   for (const r of rows) { const ds = flowBasisDates(actions.get(r.ticker) ?? [], data.broker_window?.first ?? null, data.broker_window?.last ?? null); if (ds.length) flowBasis[r.ticker] = ds }
@@ -680,7 +680,7 @@ export class ThreadSnapshot {
     const w = this.desc.data.broker_window, store = this.desc.broker;
     const flow: TickerFlow = { first: w?.first ?? null, last: w?.last ?? null, classification: this.desc.brokerClasses ?? {}, memo: this.flowMemo, meter: this.contexts,
       rows: () => brokerRowsOf(store, j, w?.first ?? null, w?.last ?? null),
-      ...(this.desc.trade ? { trade: () => tradeDaysOf(this.desc.trade, j) } : {}) };
+      ...(this.desc.trade?.dates.length ? { trade: () => tradeDaysOf(this.desc.trade, j), tradeWindow: { first: this.desc.trade.dates[0], last: this.desc.trade.dates[this.desc.trade.dates.length - 1] } } : {}) };
     return new TickerView(this.desc, j, dates, () => { this.stats.columns++ }, flow, this.reuse);
   }
   /** The thread's meter of reused work on this snapshot: its computeFlow memo and every view's Calc memo report a read
@@ -788,5 +788,7 @@ export function flowContextOf(d: Pick<SnapshotDesc, 'data' | 'brokerClasses'> & 
   // ERRORS M757 (A2-02): the published broker list, so a broker outside it is refused as the Backtest refuses it
   const brokers = d.brokerList?.length ? d.brokerList.map(b => b.code) : undefined;
   return { sessions: w?.sessions ?? 0, first: w?.first ?? null, last: w?.last ?? null, complete: w?.complete ?? false, classification: Object.keys(d.brokerClasses ?? {}).length > 0, ...(brokers ? { brokers } : {}),
-    tradeFlow: !!d.trade?.dates.length };          // EXEC-TRADE-FLOW-IND: the publication carries the trade flow file
+    tradeFlow: !!d.trade?.dates.length,            // EXEC-TRADE-FLOW-IND: the publication carries the trade flow file
+    // ERRORS M1403: its own sessions, which may end before or after the broker data's
+    ...(d.trade?.dates.length ? { trade: { sessions: d.trade.dates.length, first: d.trade.dates[0], last: d.trade.dates[d.trade.dates.length - 1] } } : {}) };
 }

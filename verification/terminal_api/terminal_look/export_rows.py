@@ -1,87 +1,79 @@
-"""The rows the look checks read (px_<T>, px_IHSG, bk_<T>, brokers, ix_<T>_<tf>), exported read-only through pgweb.
+#!/usr/bin/env python3
+"""The rows look_check11.mjs (and the checks beside it) read, exported read-only (EXEC-CHART-PATTERNS CP201, the user
+2026-12-25: "ok boleh"; until then each session made them by hand and nothing said what the columns were).
 
-The checks of this folder need a folder of exported rows ("real rows stay out of Git", serve.mjs); until 2026-12-25 every
-session wrote its own export. This one asks the publisher's own statements (apps/terminal-publisher/publisher.py PRICE_SQL,
-broker_sql, INTRADAY_SQL, BROKERS_SQL), so the files have the form the stand-in serves.
+  python3 verification/terminal_api/terminal_look/export_rows.py OUT [--ticker BBRI] [--years 3]
+  node verification/terminal_api/terminal_look/look_check11.mjs SHOTS OUT
 
-    PGWEB_URL=https://<pgweb host> PGWEB_AUTH_USER=... PGWEB_AUTH_PASS=... \
-        python3 verification/terminal_api/terminal_look/export_rows.py <out folder> [TICKER] [--broker-from YYYY-MM-DD]
-
-It only reads (pgweb's role is read-only). The files hold market data: keep the folder out of the repository.
-"""
-import base64
+The rows are market data: OUT stays out of Git (the script refuses a folder Git would track). Every query is the
+publisher's own (apps/terminal-publisher/publisher.py, read from there, never a copy), run through the read-only pgweb
+service (verification/terminal_api/pgq.py); a column added there comes with it. Files, each {"rows": [...]} unless said:
+  px_<TICKER>.json, px_IHSG.json   PRICE_SQL: date, open, high, low, close, volume (every day the table holds)
+  bk_<TICKER>.json                 BROKER_SQL of the last --years: date, broker, investor type, board, buy value, sell
+                                   value, buy lots, sell lots, source_balance_gap (the "gap" of the published file: the
+                                   day's total buy differs from its total sell), buy_freq, sell_freq
+  ix_<TICKER>_<tf>.json            INTRADAY_SQL for 5m, 15m, 1h, 4h: bar time (UTC seconds), open, high, low, close, volume
+  brokers.json                     a plain list of [code, name, classification] from BROKERS_SQL"""
+import argparse
+import datetime as dt
 import json
-import os
+import subprocess
 import sys
-import urllib.parse
-import urllib.request
+from pathlib import Path
 
-TIMEFRAMES = ('5m', '15m', '1h', '4h')
+HERE = Path(__file__).resolve()
+ROOT = HERE.parents[3]
+sys.path[:0] = [str(HERE.parents[1]), str(ROOT / 'apps/terminal-publisher')]
+import pgq  # noqa: E402
+import publisher  # noqa: E402
 
-
-def query(sql):
-    url = os.environ['PGWEB_URL'].rstrip('/') + '/api/query'
-    auth = base64.b64encode(f"{os.environ['PGWEB_AUTH_USER']}:{os.environ['PGWEB_AUTH_PASS']}".encode()).decode()
-    req = urllib.request.Request(url, data=urllib.parse.urlencode({'query': sql}).encode(), headers={'Authorization': 'Basic ' + auth})
-    with urllib.request.urlopen(req, timeout=110) as r:
-        doc = json.load(r)
-    if doc.get('error'):
-        raise SystemExit(f"{doc['error']}: {sql[:120]}")
-    return doc.get('rows') or []
+INTRADAY = ('5m', '15m', '1h', '4h')
 
 
-def lit(text):
-    if not all(c.isalnum() or c in '-_' for c in text):
-        raise SystemExit(f'not a ticker or a date: {text!r}')
-    return "'" + text + "'"
+def run(sql, *args):
+    """the publisher's query with its values written in: only this script's own ticker, timeframe and dates"""
+    for a in args:
+        if not isinstance(a, str) or not a.replace('-', '').replace(':', '').replace(' ', '').replace('+', '').isalnum():
+            raise SystemExit(f'export_rows: {a!r} is no plain value')
+        sql = sql.replace('%s', f"'{a}'", 1)
+    r = pgq.q(sql)
+    if 'error' in r:
+        raise SystemExit('export_rows: ' + r['error'][:400])
+    return r['rows'] or []
 
 
-def main(argv):
-    if len(argv) < 2:
-        raise SystemExit(__doc__)
-    out, rest = argv[1], argv[2:]
-    since = '2024-01-01'
-    if '--broker-from' in rest:
-        k = rest.index('--broker-from'); since = rest[k + 1]; del rest[k:k + 2]
-    ticker = rest[0] if rest else 'BBRI'
-    os.makedirs(out, exist_ok=True)
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('out', type=Path)
+    ap.add_argument('--ticker', default='BBRI')
+    ap.add_argument('--years', type=int, default=3)
+    a = ap.parse_args()
+    out = a.out.resolve()
+    if ROOT in out.parents and subprocess.run(['git', 'check-ignore', '-q', str(out / 'x.json')], cwd=ROOT).returncode != 0:
+        raise SystemExit(f'export_rows: {out} is a folder Git tracks: the rows are market data, give one outside it')
+    out.mkdir(parents=True, exist_ok=True)
 
-    def put(name, rows):
-        with open(os.path.join(out, name), 'w') as f:
-            json.dump({'rows': rows}, f, separators=(',', ':'))
-        print(name, len(rows), 'rows')
+    def save(name, doc):
+        (out / name).write_text(json.dumps(doc))
+        n = len(doc['rows']) if isinstance(doc, dict) else len(doc)
+        if not n:
+            raise SystemExit(f'export_rows: {name} is empty')
+        print(f'{name}: {n} rows', flush=True)
 
-    num = lambda r, cols: [float(v) if k in cols and v is not None else v for k, v in enumerate(r)]
-    for t in (ticker, 'IHSG'):
-        rows = query('SELECT date::text, open::float8, high::float8, low::float8, close::float8, volume::float8 '
-                     'FROM public."Price_Stock_Indonesia_IDX" '
-                     f"WHERE ticker = {lit(t)} AND timeframe = 'Daily' AND is_final ORDER BY date")
-        put(f'px_{t}.json', [num(r, (1, 2, 3, 4, 5)) for r in rows])
-    bk, year = [], int(since[:4])
-    while True:                                                 # a year a statement: pgweb ends a long one
-        rows = query('SELECT trade_date::text, broker, investor_type, market_board, buy_value::float8, sell_value::float8, '
-                     'buy_lots::float8, sell_lots::float8, source_balance_gap, buy_freq, sell_freq '
-                     'FROM public."Feature_05_Foreign_Domestic_Broker_Detail" '
-                     f"WHERE ticker = {lit(ticker)} AND trade_date BETWEEN {lit(max(since, f'{year}-01-01'))} AND {lit(f'{year}-12-31')} "
-                     'ORDER BY trade_date, broker, investor_type, market_board')
-        if not rows and year > int(since[:4]) + 1:
-            break
-        bk += [num(r, (4, 5, 6, 7)) for r in rows]
-        year += 1
-        if year > 2100:
-            break
-    put(f'bk_{ticker}.json', bk)
-    with open(os.path.join(out, 'brokers.json'), 'w') as f:
-        rows = query('SELECT broker_code, broker_name, broker_classification FROM public."IDX_Broker_Profile" ORDER BY 1')
-        json.dump(rows, f, separators=(',', ':'))
-        print('brokers.json', len(rows), 'rows')
-    for t in (ticker, 'IHSG'):
-        for tf in TIMEFRAMES:
-            rows = query('SELECT extract(epoch FROM bar_time)::bigint, open::float8, high::float8, low::float8, close::float8, volume::float8 '
-                         f"FROM public.price_stock_idx_intraday WHERE ticker = {lit(t)} AND timeframe = {lit(tf)} ORDER BY bar_time")
-            if rows:
-                put(f'ix_{t}_{tf}.json', [[int(r[0])] + [float(v) if v is not None else None for v in r[1:]] for r in rows])
+    today = dt.date.today()
+    for t in dict.fromkeys((a.ticker, 'IHSG')):
+        save(f'px_{t}.json', {'rows': run(publisher.PRICE_SQL, t, '2000-01-01', today.isoformat())})
+    # by quarter: a broker year of a large stock is tens of thousands of rows
+    rows, start = [], today - dt.timedelta(days=365 * a.years)
+    while start <= today:
+        end = min(today, start + dt.timedelta(days=91))
+        rows += run(publisher.BROKER_SQL, a.ticker, start.isoformat(), end.isoformat())
+        start = end + dt.timedelta(days=1)
+    save(f'bk_{a.ticker}.json', {'rows': rows})
+    for tf in INTRADAY:
+        save(f'ix_{a.ticker}_{tf}.json', {'rows': run(publisher.INTRADAY_SQL, a.ticker, tf, '2000-01-01', (today + dt.timedelta(days=1)).isoformat())})
+    save('brokers.json', [[r[0], r[1], r[3]] for r in run(publisher.BROKERS_SQL)])
 
 
 if __name__ == '__main__':
-    main(sys.argv)
+    main()

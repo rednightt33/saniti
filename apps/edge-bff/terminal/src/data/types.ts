@@ -166,6 +166,8 @@ export interface MarketData {
   loadAssetFlow?(ticker: string): Promise<AssetFlow>;
   /** live (EXEC-INTRADAY-FEATURES C3): the intraday timeframes the ticker has (its /bundle answer) */
   timeframes?: string[];
+  /** live: the bars of a year of each of them (the default of an annualised figure's periods, app/indicators.ts) */
+  yearBars?: number[];
   /** live: why the chart is not the timeframe asked (the ticker lacks it) */
   note?: string;
   /** live, on an intraday chart (C3-C4): the daily sessions behind the daily figures, their price rows, the session each

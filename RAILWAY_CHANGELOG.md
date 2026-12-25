@@ -1,13 +1,83 @@
 # Railway changelog
 
+## 2026-12-25 — EXEC-CHART-PATTERNS CP211: the refined pattern engine, the beta (`edge-bff`) and pattern-worker on `de61b005`
+
+- **The user's words (2026-12-25):** "Deploy sekarang", to "Boleh saya deploy mesin pola ini ke main (beta, pattern-worker, dan screener-worker) sekarang?", asked with what moves, the counts before and after, the checks, the three services, the live site and the rollback.
+- **What moved:** the chart pattern engine (wedges, double and triple tops and bottoms, continuations refined with the user's gallery answers; the pole's farther start shown while a pattern waits, ERRORS M1337), the Pattern Scan page (the blue area over the whole pause, Lower TF before the breakout, labels clear of the lines), records and tools. ERRORS M1302 to M1337.
+- **Sync (14:40 UTC, right before the push):** `origin/main` `5f09d535` (another session's deploy of 14:17 UTC, recorded by that session), contained; the beta, pattern-worker and screener-worker on it; nothing WAITING or BUILDING.
+- **`main` `5f09d535` → `de61b005`** (fast-forward, 14:40 UTC): **`edge-bff` (the beta) `801507e3`** SUCCESS (`/version` `de61b005` at 14:41 UTC, `/ready` 200); **pattern-worker `249fad7f`** SUCCESS (`swap` 14:41:27 UTC); **screener-worker SKIPPED** (`f0064566`): its watch paths on Railway do not hold `apps/edge-bff/chartpatterns/src` (`.railway/railway.ts` declares it, not applied), it stays on `cf86de63`; it computes no chart pattern.
+- **Rollback:** redeploy `edge-bff` `5f5d04f7`, pattern-worker `ea8140ab`.
+- **What the live site sees:** nothing: its code stays `6c739f7f`, and Pattern Scan and I68 are lab.
+- **Read back:** the services as above. Not read: the page as the signed-in admin, and a scan by the new engine: none had run by 14:45 UTC, and the stored scans of the old one still count as fresh (ERRORS M1338).
+- **Checks before, on the merged tree:** the engine's suite 136 of 136, look-ahead probes on real bars (six sets), pattern-worker 22, Pattern Scan 85 and its look check 50 steps, the Terminal 2,419, the tripwire. Red there and on `5f09d535` itself: `flow-defaults.test.ts` of the backtest-worker (29 of 267 series without a value) and three memory-limit tests of the workers (this container).
+- **Not changed:** edge-bff-live, terminal-api, the publisher, backtest-worker (its `engine_version` moves with the engine; the Backtest computes nothing new), alert-worker.
+
+## 2026-12-25 — UD817 (UD813, UD810, ERRORS M1404 to M1420): the beta (`edge-bff`), screener-worker and pattern-worker on `5f09d535b`
+
+- **The user's words (2026-12-25):** "Sync dan pasang ke beta. Then check if those changes applied properly.", to "Boleh saya pasang perbaikan itu ke beta, termasuk screener-worker dan pattern-worker?", asked with what moves, the three services and what the live site sees.
+- **What moved:** the small findings of the check round `agents_20261225-tf-r1`, groups A and B, and the EDGE algo legend that folds on a phone (`0a8098665`, `88cf47529`); the schema document (`e50ac6ffb`); look_check11 (`e8cdb1d1c`); records.
+- **Sync (14:13 UTC):** `origin/main` had moved to `d72736a0d` (another session's UD657, its own entry below) in a file this round changes too (`app/indicators.ts`); merged into the session branch (`5f09d535b`): the code merged without a conflict, the documents and one line of look_check11 by hand, both sides kept. Right before the push (14:17 UTC) `origin/main` had not moved; `origin/live` `6c739f7f`; nothing WAITING or BUILDING.
+- **Checks on the merged result (the author's):** the Terminal's suite 2,419 passed, `tsc` clean; look_check11's EDGE algo block and block UD813 PASS on a build of the merge (the whole file ran on the build before the merge, up to a stop of the check's own on a phone, corrected; whole on the merge after the deploy, below); the browser checks of the changed behaviours repeated; the Backtest tripwire, the guide's pointers, the release, live-switch, storage and registry tests.
+- **`main` `d72736a0d` → `5f09d535b`** (fast-forward, 14:17 UTC). **Deployments (read back):** `edge-bff` (the beta) `5f5d04f7-8c2c-4787-abcf-93b94c252039` SUCCESS (`/version` `5f09d535b` at 14:18 UTC, `/ready` 200; rollback: redeploy `def7ef81`); pattern-worker `ea8140ab-de55-4fb7-81fe-8e7b0b36f39c` SUCCESS (rollback `87b48464`); screener-worker `cf86de63-0958-4b17-b050-f44dbaf58a5c` SUCCESS (rollback `a15bc26f`).
+- **Read on the beta after it:** the public files of the Terminal (5), the Screener (3) and the Backtest page (4) are byte for byte a build of this commit; the Terminal's, run in a browser on stand-in data, show the new behaviour (a rounded, an empty and an out-of-range number say so under the field; Yes / No marks; "Needs 56 months of history (39 so far)"; "need volume: IHSG has none"; a dragged pane keeps its height when moved). screener-worker started with `registry` `446bde919c9ff12f` and `screener_registry` `3e2af99f5385e4ba`, the ones of this commit, and holds 60 of 60 broker days at 14:20 UTC with the row count of its previous start (1,346,815). Not read there: the signed-in Terminal and the admin's lab build (FL58 to FL62, the EDGE algo legend): no test session.
+- **What the live site sees:** its code stays `6c739f7f`; its Screener asks the same screener-worker.
+- **Not carried by `main`:** the backtest-worker's broker-lot notes (M1418) and the publisher's stamp and verify (M1416): CLI uploads, UD815; the migration `20261225_110` (UD814). edge-bff-live, terminal-api unchanged.
+- **look_check11 whole on the lab build of `5f09d535b`, after the deploy (14:40 UTC):** no page error; seven failing lines, none from this deploy. Four (UD188: the Y axis of Institutional vs Retail, a point of the map, each at two widths) are the check's own reading, the page measured the same on the build before the round: the stretched axis kept its numbers and moved their places, and the point clicked lies 4.9 px from another; one (UD428 B) looked for the menu's sentence of before 2026-12-18 (UD452). The three readings corrected in the check, their blocks PASS. Two are the known "codes in boxes" lines (EXEC.md, the label IB without readable ink).
+- **CI of `5f09d535b` on `main`:** Backtest page smoke, edge-bff image builds, Record statuses and Generated files green; the look-ahead gate and Backend tests cancelled at 14:41 UTC by the next push of `main`; the same code is read on the session branch, whose runs start again with this record.
+- **After it:** another session's push `de61b0058` (chart patterns; it contains `5f09d535b`) is on the beta since 14:42 UTC; its own entry is that session's.
+
+## 2026-12-25 — UD657 (ERRORS M1150): the beta (`edge-bff`) on `d72736a0d`
+
+- **The user's words (2026-12-25):** "Pasang kalau lulus", the answer to "Pasang tinggi panel baru ke beta kalau pemeriksaan ulangnya lulus?", given for this deploy; the condition was met: look_check11 PASS (whole, the public build) and flupdate_check PASS at 14:03 UTC.
+- **What moved:** an indicator's own pane is drawn almost to its top as a chart opens, and pointing at a title moves nothing drawn (`643cdbc99`: `app/paneRoom.ts`, `app/indicators.ts`); two sections of look_check11 made right on the lab build (`d72736a0d`); records.
+- **Sync (14:04 UTC, right before the push):** `origin/main` `32af64fff`, contained in the branch; the beta on it (`7aeab20d-6cd0-4434-b61c-0ff5361eb962` SUCCESS); the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `32af64fff` → `d72736a0d`** (fast-forward, 14:04 UTC): **`edge-bff` (the beta) `def7ef81-c436-44e5-abe5-ca9000093bf5`** SUCCESS (`/version` `d72736a0d` at 14:05 UTC). screener-worker and market-ai-orc SKIPPED. Rollback: redeploy `7aeab20d`.
+- **Checks before:** the Terminal's unit suite (2,399 passed); the build equal to mockup B to the pixel. A first look_check11, on the lab build, was red in three places that are the check's own: the colour box opened by its place from the end (the lab build has three more buttons after it; red on the lab build before the change too) and the EDGE pick note's longer lab text, both corrected; the stand-in EDGE algo parts are not in the data folder used, so the lab's EDGE algo section was not run. The colour box, "pane title" and "pane room" pass on the lab build since; the corrected note was not run there again.
+- **Read on the beta after it:** the public Terminal's script is byte for byte the one checked. Not read there: the signed-in Terminal (no test session; no new sign-in is made for the user).
+- **CI on `main`:** edge-bff image builds, Backtest page smoke and Record statuses green; the look-ahead gate, Generated files and Backend tests cancelled at 14:17 UTC by the next push of `main`. On the branch at the same commit the look-ahead gate and Generated files are green; Backend tests has no finished run of this commit; on `de61b0058`, which contains it, 4 of its tests were red: a test that kept the old room of a pane (M1150), corrected in `cc402300e`.
+- **After it:** another session's push `5f09d535b` (the small findings of the trade flow check; it contains `d72736a0d`) is on the beta since 14:17 UTC (edge-bff `5f5d04f7-8c2c-4787-abcf-93b94c252039`); its own entry is that session's.
+- **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
+
+## 2026-12-25 — UD656 (UD655, ERRORS M1149): the beta (`edge-bff`) on `32af64fff`
+
+- **The user's words (2026-12-25):** "Deploy ke beta kalau pemeriksaan tampilan sudah lulus", given for this deploy after the report of what was built; the condition was met: look_check11 PASS (whole, alone on the machine) and flupdate_check PASS at 12:19 UTC.
+- **What moved:** the indicator legend at 10 px, 24 px a row, a hidden indicator's veil at 60 % (UD655); a pane's title without its wide veil, and its room kept when a plot is changed (M1149), both in `289e93928`; records.
+- **Sync (12:19 UTC, right before the push):** `origin/main` `f1190e7d0`, contained in the branch; the beta on it (`1a6b355c-f0a4-4d88-a120-edfcd733cf09` SUCCESS of 11:12 UTC: another session's fix round of `agents_20261225-tf-r1`, its own entry below); the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `f1190e7d0` → `32af64fff`** (fast-forward, 12:19 UTC): **`edge-bff` (the beta) `7aeab20d-6cd0-4434-b61c-0ff5361eb962`** SUCCESS (`/version` `32af64fff` at 12:20 UTC). No other service: the changed files under `apps/` are the Terminal's `app/indicators.ts` and `styles/terminal.css`. Rollback: redeploy `1a6b355c`.
+- **Checks before:** the Terminal's unit suite (2,394 passed), the two look checks, side by side with the agreed mockups (each row's place, size and veil the same).
+- **Read on the beta after it:** the Terminal's script and style of the public build are byte for byte the ones checked. Not read there: the signed-in Terminal (the test session had ended two minutes before; no new sign-in is made for the user).
+- **CI:** on `main`, read to its end (12:57 UTC): five of six workflows green; Record statuses red (the statuses of the ledger and of ERRORS M1401 to M1419 after two deploys: documents only), brought up to date with this record, green on the branch, on `main` with its next push.
+- **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
+
+## 2026-12-25 — EXEC-TRADE-FLOW-IND, the fix round of `agents_20261225-tf-r1`: the beta (`edge-bff`), screener-worker and pattern-worker on `f1190e7d0`
+
+- **The user's go (2026-12-25):** "Coba sync with main dan untuk setiap temuan berat dan sedang. Lakukan pengecekan apakah masih relevan given main kondisi Jika masih relevan, feel free untuk lakukan perbaikan. Setiap perbaikan kamu verifikasi lagi, baru deploy ke main." (UD812). The three services were named to the user in chat before the push.
+- **Sync (11:11 UTC, right before the push):** `origin/main` `91184c1d1`, merged into the session branch at the start of the round and not moved since; `origin/live` `6c739f7f`; the beta `/version` `91184c1d1`, its deployment `a1e8c05b-8e3b-492d-b707-3f5ed9c91a04` SUCCESS of 09:31 UTC: a push of another session (the ring over a starting page, ERRORS M1146's fix `745bebb6a`; a Screener test, M1148) that had no entry here, recorded with this one, the headings of M1146 and M1148 included; nothing WAITING or BUILDING.
+- **`main` `91184c1d1` → `f1190e7d0`** (13 commits, fast-forward, 11:11 UTC): ERRORS M1401 to M1416 as far as `main` carries them: the Terminal (split basis, reasons for an empty value, failed loads, Reset, saved looks, phone legend), the Screener and the Backtest page (the trade flow's own dates and limits), the alerts' rights check in edge-bff.
+- **Deployments (read back):** `edge-bff` (the beta) `1a6b355c-f0a4-4d88-a120-edfcd733cf09` SUCCESS (`/version` `f1190e7d0` at 11:12 UTC, `/ready` 200; rollback: redeploy `a1e8c05b`); pattern-worker `87b48464-f3e9-48c1-91eb-f4e53364733f` SUCCESS (rollback: redeploy `494edd0d`); screener-worker `a15bc26f-0d2b-4845-903c-b4d282dd7df7` SUCCESS (11:13 UTC) (rollback `50ea6272`). Every other service of `main` SKIPPED.
+- **What the live site sees:** its code stays `6c739f7f`; its Screener asks the same screener-worker, so the worker's part reaches it: a value equal to its average within rounding counts as neither above nor below it (M1413). The five trade flow indicators stay on the beta (lab).
+- **Checks before (the author's):** the Terminal's suite 2,394 passed, `tsc` clean; the Screener's page and core suite 2,101 passed, its registry check run alone and current (beside the other suites it ran past its 25 minutes); the Backtest page and worker suites with the look-ahead gate; the screener-worker's and pattern-worker's suites; the Alerts page and worker; the publisher's 417 and its SQL tests 37; edge-bff's release, access, alert, bundle and image checks; the records and generated-file tests; `look_check11` on the final build in three parts: 6 failing lines, each failing with the same values before the round.
+- **CI of `f1190e7d0` on `main`, read to its end (11:39 UTC):** all six workflows green (edge-bff image builds, Backtest page smoke, Record statuses, Generated files, Backtest look-ahead gate, Backend tests).
+- **Not carried by `main`:** backtest-worker, alert-worker and terminal-publisher (CLI uploads, UD815) and the migration `20261225_110` (UD814), each waiting for the user; edge-bff-live, terminal-api unchanged.
+
+## 2026-12-25 — UD654 (ERRORS M1146, M1148): the beta (`edge-bff`) on `91184c1d1`
+
+- **The user's words (2026-12-25):** "Ok", to "Boleh saya pasang perbaikan kedua untuk lingkaran loading ini ke beta?", asked with what the first fix left, the measurement on the beta's own page, the one service and the rollback.
+- **What moved:** the ring over a starting page goes when the page first draws (M1146, `745bebb6a`); a Screener test that no longer times its caller by the clock (M1148, `e904d242c`); records.
+- **Sync (09:30 UTC, right before the push):** `origin/main` `67cbeefb0`, contained in the branch; the beta on `67cbeefb0` (`6cdc1c77` SUCCESS); the live site `6c739f7f`; nothing WAITING or BUILDING; the branch's CI of `91184c1d1` green.
+- **`main` `67cbeefb0` → `91184c1d1`** (fast-forward, 09:31 UTC): **`edge-bff` (the beta) `a1e8c05b-8e3b-492d-b707-3f5ed9c91a04`** SUCCESS (`/version` `91184c1d1` at 09:31 UTC). No other service. Rollback: redeploy `6cdc1c77`.
+- **Read on the beta after it (09:32 UTC, the account's writes stopped):** Corporate Actions, eight openings: the ring gone at 0.31 to 0.32 s, never over a drawn row (0.25 s over it in the middle on `67cbeefb0`, 0.41 s before); Radar, Watchlist, Broker P&L, Leaderboard, the Terminal: 0.31 to 0.44 s.
+- **CI:** the branch's run of the same commit was green whole before the push; the run on `main`, read to its end (09:59 UTC): all six workflows green.
+- **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
+
 ## 2026-12-25 — UD653 (ERRORS M1144, M1145, M1146 in part, M1147): the beta (`edge-bff`) on `67cbeefb0`
 
 - **The user's words (2026-12-25):** "Ok gaskan", to "Boleh saya pasang keempat perbaikan ini ke beta?", asked with the four findings, the one service, what waiting means and the rollback.
 - **What moved:** an untaken read ends with the page's opening (M1145) and the ring over a starting page no longer waits for the load event (M1146, `068e9c543`); a page's entry named without a made-up host (M1147, `0cfe23f2c`); two line pointers of the Screener guide (M1144, `d256837fc`); records.
 - **Sync (07:30 UTC, right before the push):** `origin/main` `ab3dc8c88`, contained in the branch; the beta on `ab3dc8c88` (`1be31190` SUCCESS); the live site `6c739f7f`; nothing WAITING or BUILDING.
 - **`main` `ab3dc8c88` → `67cbeefb0`** (fast-forward, 07:30 UTC): **`edge-bff` (the beta) `6cdc1c77-6baf-4f67-9f8c-87d6a6382e37`** SUCCESS (`/version` `67cbeefb0` at 07:31 UTC). No other service. Rollback: redeploy `1be31190`.
-- **Read on the beta after it:** Pattern Scan opened again: `/reference/logos` ended 0.71 s after the press (20 s before): M1145 done. Corporate Actions: the ring still over the drawn page, 0.25 s in the middle of eight openings, 0.41 s at most (0.41 and 0.53 s before): **M1146 not done by this deploy**; its second fix is on the branch, asked (UD654).
-- **CI:** on `main` at `67cbeefb0`: five of six workflows green, among them the two jobs that were red on `ab3dc8c88` (`screener-worker`, `edge-bff-pages`); one job red, `edge-bff (2/2)` in Backend tests, one Screener test that timed its caller by the clock (green on the same commit's branch run; ERRORS M1148, fixed on the branch).
+- **Read on the beta after it:** Pattern Scan opened again: `/reference/logos` ended 0.71 s after the press (20 s before): M1145 done. Corporate Actions: the ring still over the drawn page, 0.25 s in the middle of eight openings, 0.41 s at most (0.41 and 0.53 s before): **M1146 not done by this deploy**; its second fix went with `91184c1d1` (UD654).
+- **CI:** on `main` at `67cbeefb0`: five of six workflows green, among them the two jobs that were red on `ab3dc8c88` (`screener-worker`, `edge-bff-pages`); one job red, `edge-bff (2/2)` in Backend tests, one Screener test that timed its caller by the clock (green on the same commit's branch run; ERRORS M1148, fixed on `main` since `91184c1d1`).
 - **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
 
 ## 2026-12-25 — UD647, UD649, UD651 (ERRORS M1143): the beta (`edge-bff`) on `ab3dc8c88`
@@ -81,6 +151,28 @@
     project token; the session's credential is not one); the upload ran with `env -u RAILWAY_TOKEN`.
 - **Not verified:** `railway config plan` (the TypeScript SDK is not installed here); `.railway/railway.ts` was edited by hand (`asset-publisher`
   added; the loader's variables listed as they are).
+
+## 2026-12-25 — EXEC-TRADE-FLOW-IND, the push of `main` `4d7a725b8 → 46785067a`: the beta (`edge-bff` `cbdee185`) with the colours of Price Gap and Ticket Size Ratio
+
+- **The user's go (2026-12-25):** "Setelah itu langsung deploy saja, Untuk melakukan pengecekan. By the way, yang saya pilih
+  opsi B ini hanya berlaku untuk 2 indikator di atas ya, bukan seluruh indikator edge" (UD650), after the choice "B" of the
+  four colour options shown for the two panes (ERRORS M1142).
+- **Sync before:** `git fetch origin main live` at 05:24 UTC: `origin/main` still `4d7a725b8` (no commit of another session),
+  `origin/live` `6c739f7f`; the branch held `main`, so a fast-forward. Nothing waiting on the services it reaches.
+- **What moved (9 commits, `4d7a725b8..46785067a`):** the Terminal's display file `terminal/src/data/flowLook.json` with its
+  engine parts (`app/flowIndicators.ts`, `app/indicators.ts`, `data/palette.ts`, `data/plotKey.ts`), the release filter's entry
+  for it and the trial of `tests/test_releases.py`; the four line pointers of `SCREENER_ONBOARDING.md` (ERRORS M1141); records.
+- **Deployments (read back):** `edge-bff` (the beta) `cbdee185-d10f-4fbc-a5e0-f0f5a1486e22` SUCCESS on `46785067a`
+  (before: `09544334`, the rollback);
+  screener-worker `972c34bd`, pattern-worker `b09f4003` and telegram-monitor `861b7687` SKIPPED (no file of their watch
+  paths changed), so they stay on `50ea6272`, `494edd0d` and `7e20be3c`. The beta's `/version`: `46785067a`; the live site's:
+  `6c739f7f`, unchanged. No registry, no worker and no database object changed.
+- **Checks before (the author's):** Terminal vitest 133 files, 2,257 passed; `tsc --noEmit` clean; `tests/test_releases.py`
+  and `test_live_switch.py` 32 passed, 10 skipped; the Screener guide's pointer check clean; the lab build rendered on BBRI
+  with the five panes (FL58, FL59, FL61 as the mockup; FL60 navy; FL62 navy with its area to 1); the public build holds
+  neither id nor colour. `look_check11.mjs` not run (its data folder is not in the session's container).
+- **After:** the initial check of 15 agents the user ordered (`agents_20261225-tf-r1`) runs on this state; the five
+  indicators were not opened on the beta in a browser by the author (no admin session in the session's reach).
 
 ## 2026-12-25 — EXEC-TRADE-FLOW-IND: terminal-publisher `7cec717c` uploaded from `0e0e5597a` (the publisher's tree of `main` `4d7a725b8`) and one daily run: the trade flow files published
 

@@ -33,8 +33,8 @@ import { headRow, watchHeadRow } from './headrow.ts';
 import { atRest, axHover, dateZoom, reducedMotion, viewMoving, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import {
-  barLab, dateTicks, dayLab, esc, fitY, fPct, fPrice, fTimes, geoOf, homeX, homeY, joined, joinStep, keyLab, limits, lineAt, overlaps, ownTarget, parseKey, patOf, pglyph, placeBox,
-  endOf, pname, poleNear, poleOf, polePrice, poleStep, rowKey, shapeAnchors, slotsOf, stageTag, tfPlace, TFS, timeAt, upDown, type Box, type Geo, type Place, type Pole,
+  barLab, dateTicks, dayLab, esc, fitY, fPct, fPrice, fTimes, geoOf, homeX, homeY, joined, joinStep, keyLab, limits, lineAt, lowerTfNote, overlaps, ownTarget, parseKey, patOf, pglyph, placeBox,
+  clearOf, endOf, farPoint, pauseEnd, pname, poleNear, poleOf, polePrice, poleStep, rowKey, shapeAnchors, slotsOf, stageTag, tfPlace, TFS, timeAt, upDown, type Box, type Geo, type Place, type Pole,
 } from './model.ts';
 import { logo } from './logos.ts';
 import type { PoleStore } from './poles.ts';
@@ -152,7 +152,9 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     // the pattern's area: a neutral blue tint
     const up = g.lines.find(l => l.role === 'upper'), lw = g.lines.find(l => l.role === 'lower'), xf = g.xForm, xe = g.xEnd;
     let poly: [number, number][] = [];
-    if (up && lw) poly = [[xf, lineAt(up, xf)], [xe, lineAt(up, xe)], [xe, lineAt(lw, xe)], [xf, lineAt(lw, xf)]];
+    // an open pause (a continuation): the whole of it, from the breakout line to its far point (CP209 (1))
+    if (g.pause != null && g.brk) poly = [[xf, lineAt(g.brk, xf)], [g.xArea, lineAt(g.brk, g.xArea)], [g.xArea, g.pause], [xf, g.pause]];
+    else if (up && lw) poly = [[xf, lineAt(up, xf)], [xe, lineAt(up, xe)], [xe, lineAt(lw, xe)], [xf, lineAt(lw, xf)]];
     else { const pts = g.an.filter(a => a.x >= xf); poly = pts.map(a => [a.x, a.p] as [number, number]); if (g.brk && pts.length) poly.push([pts[pts.length - 1].x, lineAt(g.brk, pts[pts.length - 1].x)], [pts[0].x, lineAt(g.brk, pts[0].x)]) }
     if (poly.length > 2) o += `<g class="ser" data-s="struct"><polygon points="${poly.map(p => f(X(p[0])) + ',' + f(Y(p[1]))).join(' ')}" fill="var(--blue-bg)"/></g>`;
     // the candles in view, one path per colour (a bar without its four prices is left out); joined where a bar has under 1 px
@@ -173,10 +175,14 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     // PS-R2: the pole runs from the start being dragged, else the start kept, else EDGE's
     const ownP = own(s), p0 = s.pole ? s.draft || ownP : null;
     let sS = '', sB = '';
+    /* the boundary lines on the screen: a point's label stands clear of them (its text was struck by a breakout line close
+       beyond its point; ERRORS M1336) */
+    const bounds: Box[] = [];
     for (const l of g.lines) {
       if (l.role === 'pole') { sS += p0 ? Ln(p0.x, p0.p, l.xb, l.pb, dc, 1.6, '2 3') : Ln(l.xa, l.pa, l.xb, l.pb, dc, 1.6, '2 3'); continue }
-      sB += Ln(l.xa, l.pa, l.xb, l.pb, ink, l === up || l === lw ? 1.6 : 1.4);
-      if (end > l.xb && (l.role === 'upper' || l.role === 'lower' || l.role === 'neckline')) sB += Ln(l.xb, l.pb, end, lineAt(l, end), ink, 1.2, '4 3');
+      const dash = end > l.xb && (l.role === 'upper' || l.role === 'lower' || l.role === 'neckline'), xz = dash ? end : l.xb;
+      sB += Ln(l.xa, l.pa, l.xb, l.pb, ink, l === up || l === lw ? 1.6 : 1.4); bounds.push([X(l.xa), Y(l.pa), X(xz), Y(lineAt(l, xz))]);
+      if (dash) sB += Ln(l.xb, l.pb, end, lineAt(l, end), ink, 1.2, '4 3');
     }
     // a pole pattern's start is its handle (drawn last), never a point
     const pts = g.an.filter(a => (s.pole ? a.role !== 'pole_start' : !/^(pole_start|leg_start)$/.test(a.role) || g.an.length < 3));
@@ -189,7 +195,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     for (const a of pts) {
       const ax = X(a.x), ay = Y(a.p); occ.push([ax - 4, ay - 4, ax + 4, ay + 4]);
       sS += `<circle cx="${f(ax)}" cy="${f(ay)}" r="3.2" fill="${a.prov ? 'var(--surface)' : dc}" stroke="${dc}" stroke-width="1.4"${a.prov ? ' stroke-dasharray="2 1.5"' : ''}/>`;
-      if (a.lab) { const below = a.kind === 'L', ty = ay + (below ? 14 : -8), tx = a.lab + (a.prov ? '?' : ''), tw = tx.length * 6.6 + 2;
+      if (a.lab) { const below = a.kind === 'L', tx = a.lab + (a.prov ? '?' : ''), tw = tx.length * 6.6 + 2, ty = clearOf(bounds, ax - tw / 2, ax + tw / 2, ay + (below ? 14 : -8), below);
         occ.push([ax - tw / 2, ty - 10, ax + tw / 2, ty + 3]); sS += `<text class="ax lbl" x="${f(ax)}" y="${f(ty)}" text-anchor="middle">${esc(tx)}</text>` }
     }
     o += `<g class="ser" data-s="struct">${sS}</g><g class="ser" data-s="bound">${sB}</g>`;
@@ -498,11 +504,12 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   }
 
   /* ---------- the lines the row describes: written when it is chosen, before its bars ---------- */
-  /** the formation's dates (its first point after the pole or leg to its last) and, once its own bars are read, its length */
-  function dates(r: Row, n: number | null) {
+  /** the formation's dates (its first point after the pole or leg to its last; an open pause to its breakout, or to the
+      newest bar `to` while it waits, CP209 (1)) and, once its own bars are read, its length */
+  function dates(r: Row, n: number | null, to: string | null = null) {
     const own = shapeAnchors(r), pts = own.filter((a, i) => !(i === 0 && own.length > 1 && /^(pole_start|leg_start)$/.test(a.role)));
-    const a = pts[0]?.t ?? r.t_start, b = pts[pts.length - 1]?.t ?? null;
-    E.sub.textContent = a && b ? `${n != null ? `${n} bars, ` : ''}${dayLab(parseKey(a).d)} to ${dayLab(parseKey(b).d)}` : n != null ? `${n} bars` : '';
+    const a = pts[0]?.t ?? r.t_start, b = farPoint(r) ? pauseEnd(r) ?? to : pts[pts.length - 1]?.t ?? null;
+    E.sub.textContent = !b && farPoint(r) && a ? `${n != null ? `${n} bars, ` : ''}since ${dayLab(parseKey(a).d)}` : a && b ? `${n != null ? `${n} bars, ` : ''}${dayLab(parseKey(a).d)} to ${dayLab(parseKey(b).d)}` : n != null ? `${n} bars` : '';
     headRowNow();
   }
   function texts(r: Row, tf: Tf) {
@@ -519,7 +526,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     E.lv.innerHTML = lv.map(x => `<span>${x}</span>`).join('');
     const mk: string[] = [];
     if (r.textbook) mk.push(`<span><span class="tag tb">Textbook</span> meets the strict published standard of a ${esc(p.n.toLowerCase())}</span>`);
-    if (r.lower_tf) mk.push(`<span><span class="tag ltf">Lower TF</span> a box of ${r.box_bars ?? '—'} bars: may read as a sideways channel on a lower timeframe</span>`);
+    if (r.lower_tf) mk.push(`<span><span class="tag ltf">Lower TF</span> ${lowerTfNote(r)}</span>`);
     else if (r.box_bars != null) mk.push(`<span>Box <b>${r.box_bars} bars</b></span>`);
     if (r.vol_ratio != null) mk.push(`<span>Volume in the ${/pennant/.test(r.type) ? 'pennant' : 'flag'} <b>${fTimes(r.vol_ratio, 2)}</b> the pole's</span>`);
     E.mk.innerHTML = mk.join('');
@@ -565,7 +572,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     choose(r, tf);
     if (!n) { message(`No ${tf} bars of ${r.ticker} to draw.`, r, tf); return }
     const lo = bars.l, hi = bars.h, place = tfPlace(keys, lo, hi, r.tf, tf), geo = geoOf(r, keys, place);
-    { const og = tf === r.tf ? geo : geoOf(r, ownBars.t, tfPlace(ownBars.t, ownBars.l, ownBars.h, r.tf, r.tf)); dates(r, ownBars.t.length ? Math.max(0, og.xEnd - og.xForm) : null) }
+    { const og = tf === r.tf ? geo : geoOf(r, ownBars.t, tfPlace(ownBars.t, ownBars.l, ownBars.h, r.tf, r.tf)); dates(r, ownBars.t.length ? Math.max(0, og.xArea - og.xForm) : null, ownBars.t[ownBars.t.length - 1] ?? null) }
     const pole0 = poleOf(r), xTop = pole0 ? place(pole0.top.t, pole0.top.price, pole0.top.kind) : null;
     const keep = S && rowKey(S.row) === rowKey(r) && S.tf === tf ? S : null;
     E.msg.hidden = true;

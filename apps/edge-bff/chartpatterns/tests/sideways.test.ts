@@ -33,7 +33,7 @@ test('sideways channel: a flat box whose two lines are touched several times, th
   assert.ok(Math.abs(p.levels.invalidation - 99.8) < 1e-9 && Math.abs(p.levels.target! - (110.2 + 10.4)) < 1e-9);
   assert.ok((p.fingerprint.upper_line_touches as number) >= 2 && (p.fingerprint.lower_line_touches as number) >= 2 && (p.fingerprint.choppiness as number) >= 61.8);
   assert.equal(p.fingerprint.box_bars, t - p.anchors[0].index); assert.ok((p.fingerprint.box_bars as number) >= 30);
-  assert.equal(p.flags.lowerTimeframe, false); assert.equal(patternSignals(r).resistance_breakout[t], 1);
+  assert.equal(p.flags.lowerTimeframe, undefined); assert.equal(patternSignals(r).resistance_breakout[t], 1);
   assert.deepEqual(p.lines.map(l => [l.role, l.a.price, l.b.index]).sort(), [['lower', 99.8, t - 1], ['upper', 110.2, t - 1]]);
   /* nothing is listed before the break (one box per start bar would be listed many times), and nothing is dated early */
   const before = scanPatterns(head(B, t), ONLY);
@@ -49,7 +49,7 @@ test('sideways channel: a short box is reported with the lower-timeframe mark; t
   assert.ok(f.length >= 1 && f.every(p => p.type === 'resistance_breakout' && p.flags.lowerTimeframe === true), show(r));
   assert.ok((f[0].fingerprint.box_bars as number) < 30 && (f[0].fingerprint.box_bars as number) >= 15);
   const all = confirmed(scanPatterns(B, { ...ONLY, sideways: { ...ONLY.sideways, lowerTfBelowBars: 0 } }));
-  assert.deepEqual(all.map(p => [p.id, p.times.confirmed, p.flags.lowerTimeframe]), f.map(p => [p.id, p.times.confirmed, false]));
+  assert.deepEqual(all.map(p => [p.id, p.times.confirmed, p.flags.lowerTimeframe]), f.map(p => [p.id, p.times.confirmed, undefined]));
 });
 
 test('no sideways channel: one touch of a line, a box under the least length, or a trend', () => {

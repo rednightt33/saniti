@@ -97,6 +97,7 @@ export function scaledLots(c: FlowContext, t0: number, factor: number): FlowCont
 export function scaledBars(c: FlowContext, t0: number, field: 'close' | 'volume', factor: number): FlowContext {
   const x = copyContext(c), s = x[field];
   for (let t = 0; t <= t0 && t < s.length; t++) { const v = s[t]; if (typeof v === 'number') s[t] = v * factor }
+  if (field === 'close' && typeof x.before === 'number') x.before *= factor;
   return x;
 }
 

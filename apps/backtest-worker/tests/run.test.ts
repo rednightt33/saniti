@@ -793,7 +793,8 @@ test('EXEC-TRADE-FLOW-IND: a trade flow condition through the worker: refused wh
   const docs = years.map(y => { const yr = flows.filter(r => String(r[0]).startsWith(String(y)));
     return { year: y, doc: { schema_version: 1, dataset: 'trade_flow', ticker: 'UNVR', year: y, columns: cols, ...Object.fromEntries(cols.map((c, j) => [c, yr.map(r => r[j])])) } } });
   const fake2 = await startFakeTerminal({ key: KEY, refs: REFS,
-    tickers: market({ UNVR: { broker: { data_through: THROUGH, doc: brokerArchive('UNVR', rows, [2026, 2026]) }, trade: { data_through: THROUGH, docs } } }) });
+    tickers: market({ UNVR: { broker: { data_through: THROUGH, doc: brokerArchive('UNVR', rows, [2026, 2026]) }, trade: { data_through: THROUGH, docs } },
+      BBCA: { broker: { data_through: THROUGH, doc: brokerArchive('BBCA', FX.get('BBCA')!.T.slice(-150).map(d => [d, 'YU', 'Foreign', 'Regular', 1e9, 5e8, 1e4, 5e3, false]), [2026, 2026]) } } }) });
   try {
     const on: Config['flow'] = { enabled: true, reason: null }, e2 = () => env({ url: fake2.url, flow: on });
     const c = { id: 't1', kind: 'test', test: { kind: 'value', metric: { kind: 'flow', metric: 'FL58', output: 'value', params: {} }, op: 'gt', value: 0 } } as Condition;
@@ -821,10 +822,47 @@ test('EXEC-TRADE-FLOW-IND: a trade flow condition through the worker: refused wh
     // the files of the run are in its data version: another trade flow is another version
     const p = await runSignals({ schema_version: 1, tickers: ['UNVR'], period, entry: q.entry }, withTrade, e2());
     assert.ok(p.rows[0].entry_signals > 0);
-    // a stock without a trade flow file runs, with no value and so no signal (never an error)
-    const bb = await runSignals({ schema_version: 1, tickers: ['UNVR', 'BBCA'], period, entry: q.entry }, withTrade, e2()).catch(x => x);
-    assert.ok(!(bb instanceof Error) || bb instanceof ValidationError, String(bb));
+    // a stock without a trade flow file: left out by name beside others, refused by name alone, never an unnamed error
+    // (ERRORS M1418, A2-F4: the assertion before passed on any refusal)
+    const bb = await runSignals({ schema_version: 1, tickers: ['UNVR', 'BBCA'], period, entry: q.entry }, withTrade, e2());
+    assert.deepEqual(bb.warnings.filter(w => w.code === 'TICKERS_EXCLUDED').flatMap(w => w.tickers ?? []), ['BBCA']);
+    assert.ok(bb.rows.find(x => x.ticker === 'UNVR')!.entry_signals > 0);
+    const alone = await runJob({ ...q, single: { ...q.single, ticker: 'BBCA' } } as never, { prior_trials: [] }, withTrade, e2()).catch(x => x);
+    assert.equal(alone instanceof ValidationError && alone.code, 'FLOW_OUTPUT_EMPTY', String(alone));
+    assert.ok(!r.meta.warnings.some(w => w.code === "FLOW_COVERAGE"), 'the trade flow covers the period: nothing to say');
   } finally { await fake2.close() }
+});
+
+test('ERRORS M1403: the trade flow has its own last session and its own first one: a run on it alone is not held to the broker data\'s last day, one that ends after it is refused by name, one that starts before it says so', async () => {
+  const fx = FX.get('UNVR')!, days = fx.T.slice(-150), early = days[days.length - 40], start = days[60];
+  const rows = days.filter(d => d <= early).map(d => [d, 'YU', 'Foreign', 'Regular', 1e9, 5e8, 1e4, 5e3, false]);
+  const cols = ['d', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf'], day = (d: string, k: number) => [d, Math.floor(k / 7) % 2 ? 4e9 : 9e9, Math.floor(k / 7) % 2 ? 9e9 : 4e9, 9e4, 8e4, 300, 280];
+  const docsOf = (ds: string[]) => [...new Set(ds.map(d => +d.slice(0, 4)))].map(y => { const yr = ds.map(day).filter(r => String(r[0]).startsWith(String(y)));
+    return { year: y, doc: { schema_version: 1, dataset: 'trade_flow', ticker: 'UNVR', year: y, columns: cols, ...Object.fromEntries(cols.map((c, j) => [c, yr.map(r => r[j])])) } } });
+  // the broker files end 40 sessions before the prices; the trade flow starts at session 60 and reaches the last one
+  const f = await startFakeTerminal({ key: KEY, refs: REFS,
+    tickers: market({ UNVR: { broker: { data_through: early, doc: brokerArchive('UNVR', rows, [2026, 2026]) }, trade: { data_through: THROUGH, docs: docsOf(days.filter(d => d >= start && d <= THROUGH)) } } }) });
+  try {
+    const on: Config['flow'] = { enabled: true, reason: null }, e2 = () => env({ url: f.url, flow: on }), pub = { ...refs, trade_flow_through: THROUGH };
+    const cond = (metric: string) => ({ id: 't1', kind: 'test', test: { kind: 'value', metric: { kind: 'flow', metric, output: 'value', params: {} }, op: 'gt', value: 0 } } as Condition);
+    const reads = (metric: string, from: string, to: string) => ({ ...pageDefault('UNVR'), period: { ...pageDefault('UNVR').period, from, to }, entry: { logic: 'all', at_least: 1, window_bars: 1, conditions: [cond(metric)] } } as BacktestRequest);
+    const covered = await runJob(reads('FL58', days[70], THROUGH), { prior_trials: [] }, pub, e2());
+    assert.deepEqual(covered.meta.warnings.filter(w => w.code === 'FLOW_COVERAGE'), []);
+    // the broker data's own rule is as before
+    assert.deepEqual(await refusal(runJob(reads('FL24', days[70], THROUGH), { prior_trials: [] }, pub, e2())), ['FLOW_DATA_THROUGH', 'period.to']);
+    // before its first session the condition has no value: said, with the stock and the date
+    const before = await runJob(reads('FL58', days[10], THROUGH), { prior_trials: [] }, pub, e2()), w = before.meta.warnings.filter(x => x.code === 'FLOW_COVERAGE');
+    assert.deepEqual(w.map(x => [x.count, x.tickers]), [[1, ['UNVR']]]);
+    assert.match(w[0].message, new RegExp(`UNVR from ${start}`));
+    // after its last session: refused by name, in the job and in the preview, before any file is read
+    const b0 = f.requests.length, short = { ...refs, trade_flow_through: days[days.length - 30] }, late = reads('FL58', days[70], THROUGH);
+    for (const p of [runJob(late, { prior_trials: [] }, short, e2()), runSignals({ schema_version: 1, tickers: ['UNVR'], period: { from: days[70], to: THROUGH }, entry: late.entry }, short, e2())]) {
+      const e = await p.catch(x => x);
+      assert.ok(e instanceof ValidationError && e.code === 'FLOW_DATA_THROUGH' && e.field === 'period.to', String(e));
+      assert.match(e.message, new RegExp(`^The trade flow data is published through ${days[days.length - 30]}: `));
+    }
+    assert.equal(f.requests.length, b0, 'a refused run reads nothing');
+  } finally { await f.close() }
 });
 
 test('grammar conditions: the preview reads IHSG for vs_index; refusals name the field', async () => {

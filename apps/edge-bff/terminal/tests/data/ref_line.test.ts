@@ -37,6 +37,12 @@ describe('reference line', () => {
     expect(p.buy_ref.slice(0, 4)).toEqual(q.buy_ref.slice(0, 4));
     const none: any = { buy:[1, 2] }; addRefLines(none, { ref:'off' }, ['buy']); expect(Object.keys(none)).toEqual(['buy']);
   });
+  it('ERRORS M1413: a value equal to its average is neither above nor below it (the average keeps a rounding)', () => {
+    const x = [0.1, 0.2, 0.3, ...Array(8).fill(0)], r = refRead(x, { kind:'avg', n:3, q:0 });
+    expect(r.line.slice(-3).some(v => v !== 0)).toBe(true);                        // the rounding this test is about is there
+    expect([r.above.slice(-3), r.below.slice(-3)]).toEqual([[0, 0, 0], [0, 0, 0]]);
+    const up = refRead([1, 1, 1, 2], { kind:'avg', n:3, q:0 }); expect([up.above[3], up.below[3]]).toEqual([1, 0]);
+  });
   // CHK1210-A4-8: the window kept sorted as it moves gives the very numbers of a sort at every candle
   it('the moving percentile equals a fresh sort at every candle (gaps, ties, every n and q)', () => {
     const slow = (x: (number | null)[], n: number, q: number) => { const out: (number | null)[] = Array(x.length).fill(null); let run = 0;

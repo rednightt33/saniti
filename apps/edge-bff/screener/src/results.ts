@@ -8,7 +8,7 @@
    ADV20 (the prototype's, as the core's screen.ts); pagination
    returns to page 1 only when the row set or its order changes; rows are keyboard-reachable; aria-sort on sortable
    headers; the watchlist is the server's (P12 a). Sort, page, search, near toggle and CSV never call the server. */
-import type { Cell } from './core/contract.ts';
+import { FLOW_DATA_WORDS, type Cell } from './core/contract.ts';
 import { capText, compact, esc, fmtValue, nf, sectorTag, slug } from './format.ts';
 import { cls, pct, price } from '../../shared/fmt.ts';
 import { IC, ico } from './icons.ts';
@@ -17,7 +17,7 @@ import { orderRows, sortClick, sortMark, sortNote } from '../../shared/table-sor
 import { condText, isCustom, optOf, paramSummary, shortName, shortParts, shortPv, type Card, cardReads } from './forms.ts';
 import { onBuilderClick } from './builder.ts';
 import { cellTitle, chg1dBreakText, extraCellView, extraColumnTitle, flowDateShown, rowRemarkLabel, rowRemarkTitle, sideOf, staleValueText, T } from './texts.ts';
-import { formatOfOpt, formatOfSide, shownParams } from './entries.ts';
+import { flowDataOfEntry, formatOfOpt, formatOfSide, shownParams } from './entries.ts';
 import { pageCardOf, screenedCards } from './run.ts';
 import { colorOf } from './builder.ts';
 import { csvText, metaOf } from './csv.ts';
@@ -123,11 +123,11 @@ function cellHtml(r: Row, c: Card): string {
     // a window operator's count in words ("Detected on 3 of the last 10 sessions"; QA of unit C item 1)
     cellNote(e, c, x, tf),
     // a flow value's date against the stock's own prices (a stale stock's are of its last session)
-    cellTitle(x, r.remarks, flow ? (r.last_bar_date || evalDate()) : evalDate(), flow, tf),
+    cellTitle(x, r.remarks, flow ? (r.last_bar_date || evalDate()) : evalDate(), flow ? flowDataOfEntry(e) : null, tf),
   ].filter(Boolean).join('\n');
   const mark = x.remark ? ` <i class="rmk" aria-label="Distorted value">${ico(IC.warn, 's')}</i>` : '';
   const fd = flow ? flowDateShown(x, r.last_bar_date || evalDate()) : null;
-  const date = fd ? ` <small class="fdate" aria-label="broker data of ${esc(x.eval_date)}">${esc(fd)}</small>` : '';
+  const date = fd ? ` <small class="fdate" aria-label="${FLOW_DATA_WORDS[flowDataOfEntry(e)]} of ${esc(x.eval_date)}">${esc(fd)}</small>` : '';
   return `<td class="${x.status === 'pass' ? '' : 'fail'}" title="${esc(tip)}"><span>${esc(txt)}</span>${date}${mark}</td>`;
 }
 /* ---- EXEC-SCREENER-V21 extra columns: header and cells from extra-columns.ts, nothing computed here ---------- */
