@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=02945d3057c9eaa7e227c0b4055650ec38c171ae07d5e996efd5df7f5fef027e by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=931747e2d204bd11d0e0ce3162f26db15e745e905340daba9797505c13f95e3f by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -440,11 +440,8 @@ var EdgeWorkspace = (() => {
     }
   }
   function pageKey(src) {
-    try {
-      return "@" + new URL(src, "http://edge.invalid").pathname;
-    } catch {
-      return "";
-    }
+    const path = src.replace(/^(?:[a-z][a-z0-9+.-]*:)?\/\/[^/?#]*/i, "").split(/[?#]/)[0];
+    return path.startsWith("/") ? "@" + path : "";
   }
   var AHEAD = "ahead";
   var withAhead = (src) => `${src}${src.includes("?") ? "&" : "?"}${AHEAD}=1`;

@@ -2,6 +2,8 @@
    click that opens it, for every page, as the Terminal's does since UD601 (shared/opening-ask.ts). The page's side (the one door
    its reads pass, what it notes and when its opening is over) and the shell's (what it sends, who takes it). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
+import { readdirSync, readFileSync } from 'node:fs';
 import { sessionClient } from '../../../shared/edge-session';
 import { askReads, dropOpening, forgetPageOpening, HOLD_MS, keptAsk, keptHere, keptReads, OPENING_KEY, pageAhead, pageKey, pageRead, partOf, takeOpening, withAhead, withAsk } from '../../../shared/opening-ask';
 
@@ -24,6 +26,22 @@ const rest = () => vi.advanceTimersByTimeAsync(450);
 /** the page opens as a page-file page does: its index, then the files the index names */
 async function opens(w: Win) { const first = await (await pageRead(INDEX, undefined, w)).text(); const rest = await Promise.all([META, DAY].map(u => pageRead(u, undefined, w).then(r => r.text()))); return [first, ...rest] }
 const keptOf = (w: Win, src: string) => keptReads(w.kept.get(OPENING_KEY) ?? null, src);
+
+/* ERRORS M1147: every page's bundle takes these modules in, and two pages check their built bundle for a host that is not this
+   site's (leaderboard and pattern_scan, tests/bundle.test.mjs: skipped where the page is not built). `pageKey` parsed an address
+   against a made-up base, `http://edge.invalid`, and that text went into every bundle. Read here from the source, built or not. */
+describe('the shared modules every page takes in', () => {
+  it('name no host: no address with a scheme in their code (the SVG namespace aside)', () => {
+    const dir = new URL('../../../shared/', import.meta.url);
+    const code = (name: string) => readFileSync(new URL(name, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map(l => l.replace(/(^|\s)\/\/.*$/, '')).join('\n');
+    const named = readdirSync(dir).filter(n => n.endsWith('.ts')).flatMap(n => (code(n).match(/https?:\/\/(?!www\.w3\.org)[^\s'"`]*/g) ?? []).map(u => `${n}: ${u}`));
+    expect(named).toEqual([]);
+  });
+  it('a page\'s entry is named by its path, whatever the address looks like', () => {
+    expect(['/sector-app/', '/sector-app/?ahead=1#x', 'https://edge.test/sector-app/?ahead=1', 'HTTPS://edge.test:8443/sector-app/', '//edge.test/sector-app/', '', 'sector-app/', 'https://edge.test'].map(pageKey))
+      .toEqual(['@/sector-app/', '@/sector-app/', '@/sector-app/', '@/sector-app/', '@/sector-app/', '', '', '']);
+  });
+});
 
 describe('a page notes what it reads while it opens', () => {
   it('from its first read until its reads have rested: the index, then the files asked after it answered', async () => {

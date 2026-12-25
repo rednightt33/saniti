@@ -68,7 +68,11 @@ export function withAsk(raw: string | null, tab: string, part: Partial<Ask>, tok
      asked once, by the shell or by the document, never by both. */
 const isPage = (key: string) => key.startsWith('@');
 /** the entry of the page whose frame document is `src` (an address or a path) */
-export function pageKey(src: string): string { try { return '@' + new URL(src, 'http://edge.invalid').pathname } catch { return '' } }
+export function pageKey(src: string): string {
+  // by text, not by `new URL` with a made-up base: a page's bundle names no host but this site's (ERRORS M1147)
+  const path = src.replace(/^(?:[a-z][a-z0-9+.-]*:)?\/\/[^/?#]*/i, '').split(/[?#]/)[0];
+  return path.startsWith('/') ? '@' + path : '';
+}
 /** the frame document's address that tells the server its first reads are on their way already */
 export const AHEAD = 'ahead';
 export const withAhead = (src: string) => `${src}${src.includes('?') ? '&' : '?'}${AHEAD}=1`;
