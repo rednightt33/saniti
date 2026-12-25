@@ -29464,7 +29464,7 @@ confirmation of its own (AGENTS.md "Deploys"): the settings (UD634); the migrati
 uploads and the push that deploy (UD636: terminal-api first, then the publisher with one run in mode `trade_flow`, then
 `main`, which deploys the beta's edge-bff and the workers); the daily update (UD637); alerts (UD638).
 
-## EXEC-PUBLISHER-SPEED-2 — publisher lebih cepat: run tanpa data baru tidak mengulang kerja, dan data terbit sebelum halaman (P1-P4; go user 2026-12-25 "Tambah P4 juga"; di-upload ke terminal-publisher `e6d6b5de` 2026-12-25 atas go "Upload publisher"; hasil run pertama belum dibaca)
+## EXEC-PUBLISHER-SPEED-2 — publisher lebih cepat: run tanpa data baru tidak mengulang kerja, dan data terbit sebelum halaman (P1-P4; go user 2026-12-25 "Tambah P4 juga"; di-upload ke terminal-publisher `e6d6b5de` 2026-12-25 atas go "Upload publisher"; run pertama 204,5 detik, run kedua dan run setelah putaran Stockbit belum dibaca)
 
 **The user's words.** 2026-12-24: "Sebelum deploy ke dev atau push, kindly ensure bahwa proses penguploadan data dari
 table Postgres ke publisher bisa cepat nanti ketika run daily dijalankan. Setelah itu selesai, lakukan pengecekan dari sisi
@@ -29547,15 +29547,23 @@ out about 8 minutes after the run starts. Read from the publisher's log: `planni
 `already_published` and `series 0`; `xsection_skipped` `price` `unchanged since the last run`; `event stamps read`
 `changed` near the number of tickers whose events changed; `published` `part data` with its seconds, then `done`.
 
-**The first run after the upload** does three things once: every intraday series is planned and published again to write
-its mark (about 5 minutes, about 900 manifests saved, no data file changes), the price file is built (state.json has no
-digest yet), and terminal-api's manifest cache refills. From the second run on the figures above hold.
+**Measured on dev, the first run (2026-12-25, Run Now on the user's go "Jalankan run sekarang"; deployment `e6d6b5de`;
+RAILWAY_CHANGELOG):** 204.5 s for a run with nothing new (474 to 654 s on 21 to 24 December), the data published at
+113.7 s and the pages 91 s later. P3: `changed 0` (no events file republished for the stamp's new form). P1: 4 series
+planned (the records inside the overlap), all marked, no file changed and no intraday cross-section built. P2: the price
+file built once (44.7 s; its skip shows on the next run without a new price stamp). P4: two publications, no error or
+warning line of any reader in the five minutes after. The run also built the Overview and Sector files whole (74 s:
+the first run of the other session's M1118 code). Without those one-time parts the same run is about 85 s.
+**Written wrongly before the run, corrected:** the first run does not publish every intraday series again; only the
+records inside the overlap are planned, and every other series takes its mark at its own next load.
+**Not measured yet:** a second run (`already_published`, the price file kept), the workers' lines for a second
+publication, and the run after a Stockbit round.
 
 **Carried open parts** (owner: the main agent).
 - The upload of terminal-publisher: done 2026-12-25 03:04 UTC on the user's go "Upload publisher" (UD641), deployment
-  `e6d6b5de` from the branch's tree (`c3663aa9e`; RAILWAY_CHANGELOG). No run since: the log lines above are read after the next
-  runs (the first does the one-time work, the second shows the steady state), then the statuses of ERRORS M1064, M1122
-  and M1124 and the ledger follow (rule 9).
+  `e6d6b5de` from the branch's tree (`c3663aa9e`; RAILWAY_CHANGELOG); its first run read (above). Still to read: the second
+  run and the run after the next Stockbit round (a check-in of this session is set for 12:40 UTC, after the 19:00 WIB
+  run); then the statuses of ERRORS M1064, M1122 and M1124 and the ledger follow (rule 9).
 - The publisher's tree is not on `main`: an upload from `main` by another session before the branch is merged puts the
   slower code back. The merge is part of the Trade Flow release (UD636); trigger: the user's go for that release, or
   for a merge of the publisher's files alone.

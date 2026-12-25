@@ -22,13 +22,31 @@
   upload of the publisher from `main` before the branch is merged there puts the slower code back (no data is harmed:
   the older code ignores the manifests' `changed_at` and the state's `price_xsection_stamp`). The merge to `main` is part
   of the Trade Flow release (UD636: it also deploys the beta's edge-bff, screener-worker and telegram-monitor).
-- **What its first run does once:** every intraday series is planned and published again to take its mark (about 5
-  minutes, about 900 manifests saved, no data file changes), the price cross-section is built (state.json has no digest
-  yet); no events file is republished for the stamp's new form. From the second run: EXEC.md EXEC-PUBLISHER-SPEED-2
-  "Expected".
+- **The first run (the user's go 2026-12-25: "Jalankan run sekarang", to "Mau saya jalankan satu run publisher sekarang
+  supaya bisa langsung diukur?"):** Run Now at 03:14 UTC (10:14 WIB; no run going, the latest deployment `e6d6b5de`, more
+  than 20 minutes from every cron tick), container 03:16:40, `done` 03:20:05 UTC: **204.5 s**, mode `daily`, nothing
+  failed (a run with nothing new took 474 to 654 s on 21 to 24 December). Read from its log:
+  - `published` `part data` at **113.7 s** (state.json `finished_at` 03:18:33), the seven page families pending; `done`
+    91 s later with the second state.json (P4).
+  - `event stamps read` `changed 0`, `basis_measured 12`: no events file republished for the stamp's new form (P3).
+  - `planning` `step intraday` `series 4`, `already_published 0` (`seen_before` 2026-12-24T20:18:31: four records inside
+    the overlap, not the 3,424 of 23 December, which a later load had moved out of it); `intraday` `changed 4`,
+    `files_changed 0`; `intraday_xsection` `rebuild {}`: the four series took their mark and no cross-sectional file was
+    built, where the older code built one per planned timeframe (36 to 124 s each on 24 December) (P1).
+  - `xsection` `price` built once, 44.7 s, `uploaded false` (state.json had no digest yet; the skip shows on the next
+    run without a new price stamp) (P2).
+  - Phases: plan 44 (manifests read 24.7), intraday 0.8, EDGE algo 9, cross-sections 53.5, manifests 0.8, refs 4.3,
+    state 2.2, Overview 36.5 and Sector 37.4 (both built whole, 23 and 33 files: the first run of the other session's
+    M1118 code on this deployment), Corporate Actions 9.2, Leaderboard 2.8, the rest under 2 s.
+  - Readers, 03:18 to 03:23 UTC: no error or warning line of terminal-api, edge-bff (both sites), the Screener, Broker
+    P&L, pattern, Backtest or alert workers; one worker logged the first publication as `refresh_skipped` `same files`
+    (18 ms). No worker line for the second publication yet when read (to be read with the next run).
+  - **Correction of what was written before the run:** the first run does not publish every intraday series again. Only
+    the records inside the 6-hour overlap are planned; every other series takes its mark at its own next load.
 - **What the sites see:** the same files; on a run whose pages change, the charts' data a few minutes before the pages.
-- **To read after the next runs (not read yet: no run since the upload):** `planning` `step intraday`
-  (`already_published`), `xsection_skipped` `price`, `event stamps read`, `published` `part data`, `done` with `phases`.
+- **Still to read:** the second run (`already_published 4`, `series 0`; `xsection_skipped` `price`), the workers'
+  lines for a second publication, and the run after the next Stockbit round (`event stamps read` `changed`, the seconds
+  of `published` `part data`).
 - **Rollback:** redeploy `21860291` (the tree with M1118 and without P1 to P4).
 
 ## 2026-12-24 — EXEC-REFINE-23DEC UD620 (ERRORS M1110): the beta (`edge-bff`) on `6ff7ab535`
