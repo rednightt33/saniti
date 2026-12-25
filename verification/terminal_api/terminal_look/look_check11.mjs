@@ -590,7 +590,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
   await p.screenshot({ path:`${SP}/look11_inv_legend.png`, clip:{ x:row51.x - 4, y:row51.y - 30, width:Math.min(900, row51.width + 220), height:row51.height + 60 } });
   for (const d of ['FL51', 'FL52']) { const L = I.leg[d], k = L.acts.indexOf('box');
     /* EXEC-FEATURE-ADD-17DEC FA1: the pick button sits between the box button and Remove */
-    check(`${d} legend: a box button, then the pick button, before Remove (after Settings and Save as preset), on the row's line, pressed while shown`, k > 0 && L.acts[k + 1] === 'pick' && L.acts[k + 2] === 'del' && k > L.acts.indexOf('cfg')
+    check(`${d} legend: a box button, then the pick button, then Add broker (UD651), before Remove (after Settings and Save as preset), on the row's line, pressed while shown`, k > 0 && L.acts[k + 1] === 'pick' && L.acts[k + 2] === 'addb' && L.acts[k + 3] === 'del' && k > L.acts.indexOf('cfg')
       && L.pressed === 'true' && L.label === 'Hide the box' && Math.abs(L.dy) <= 0.5 && L.shown, L) }
   /* the user 2026-12-07 (SS: "hilangkan yang saya kotakin, tidak perlu ada value indicatornya"): FL52's legend is its title
      alone, no broker and no value (the box lists them) */
@@ -2998,6 +2998,87 @@ for (const [nm, vp, stats] of [['w1152', { width:1152, height:720 }, '1'], ['w11
   const iconOnly = m.w <= 72.5;
   check(`M964 (${nm}): Search markets ${iconOnly ? 'squeezed to its icon: the icon alone in the box\'s middle within 1 px' : 'wide: its name shows'} (box ${m.w} px)`,
     iconOnly ? !m.words && Math.abs(m.dx) <= 1 && Math.abs(m.dy) <= 1 : m.words, m);
+  await ctx.close();
+}
+/* EXEC-LEGEND-COMPACT (UD649 A) and EXEC-ADD-BROKER (UD651), the user 2026-12-25 (the legend beside TradingView's: "Ini tulisannya
+   terlalu fat"; "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker"; mockup mk25, "Bangun sesuai mockup"). With a
+   mouse, at 1440 and 1152 px:
+   - the price chart's legend rows stand 20 px apart, none taller; a hidden indicator's row shows its name and its eye only; a row
+     under the pointer keeps every row where it was (its filters and buttons are as tall as the row), unless its filters do not
+     fit one line and wrap under it as they did before; the backing lies behind the text, not across the row;
+   - Broker Inventory's and Loaders' rows have Add broker as their last button before Remove, in the row's middle; it opens the list
+     under it, inside the window, with the indicator's brokers ticked; a tick adds the broker, the list stays open, Escape closes it
+     and gives the focus back;
+   - both boxes end their list with the Add broker button, at the first column's start, whole inside the box; a broker added to
+     Loaders is listed under "Added by you" with its × and is still there after a reload; an empty Broker Inventory says so and
+     shows the button. */
+for (const [nm, vp] of [['w1440', { width:1440, height:900 }], ['w1152', { width:1152, height:720 }]]) {
+  const ctx = await b.newContext({ viewport:vp }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('addb ' + e.message));
+  await p.addInitScript(() => { if (sessionStorage.getItem('addb')) return; sessionStorage.setItem('addb', '1');
+    localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'bollinger', params:{} }, { def:'FL52', params:{} }, { def:'FL17', params:{} }, { def:'FL51', params:{} }])) });
+  await p.goto(origin + '/terminal-app/?in=edge'); await booted(p, 3000);
+  const G = R['addb_' + nm] = {};
+  await p.evaluate(() => { for (const d of ['bollinger', 'FL17']) document.querySelector(`.ind-row[data-def="${d}"] [data-act="eye"]`).click() });
+  await p.mouse.move(vp.width / 2, vp.height / 2); await p.waitForTimeout(400);
+  const rows = () => p.evaluate(() => [...document.querySelectorAll('.chart-legend > .ind-row')].filter(r => r.offsetWidth).map(r => { const q = r.getBoundingClientRect(); return [+q.top.toFixed(1), +q.height.toFixed(1)] }));
+  const r0 = G.rows = await rows();
+  G.off = await p.evaluate(() => [...document.querySelectorAll('.chart-legend > .ind-row.off')].map(r => [...r.children].filter(c => c.getBoundingClientRect().width > 0).map(c => c.className.split(' ')[0]).join('+')));
+  G.backing = await p.evaluate(() => { const r = document.querySelector('.chart-legend > .ind-row[data-def="FL52"]'), k = r.querySelector('.ind-k');
+    return { row:getComputedStyle(r).backgroundColor, name:getComputedStyle(k).backgroundColor } });
+  G.moved = {};
+  for (const d of ['FL52', 'FL51', 'FL17', 'bollinger']) { await p.hover(`.ind-row[data-def="${d}"] .ind-k`); await p.waitForTimeout(350); const r1 = await rows();
+    /* a row whose filters do not fit the legend's width wraps them under it, as before the change (1152 px, four filters): only then may a row move */
+    const wrapped = await p.evaluate(d => { const f = document.querySelector(`.ind-row[data-def="${d}"] .ind-flt`); return !!f && f.getBoundingClientRect().height > 30 }, d);
+    G.moved[d] = !wrapped && (r1.length !== r0.length || r1.some((q, i) => Math.abs(q[0] - r0[i][0]) > 0.5 || q[1] > 20.5)); if (wrapped) (G.wrapped ||= []).push(d) }
+  check(`legend (${nm}): rows 20 px apart and none taller; a hidden indicator's row is its name and its eye; a row under the pointer moves no row; the backing is behind the text only`,
+    r0.length >= 5 && r0.every((q, i) => q[1] <= 20.5 && (!i || Math.abs(q[0] - r0[i - 1][0] - 20) <= 0.5)) && G.off.length === 2 && G.off.every(x => x === 'ind-k+ind-eye')
+      && /rgba\(0, 0, 0, 0\)|transparent/.test(G.backing.row) && /rgba\(255, 255, 255, 0\.6/.test(G.backing.name) && Object.values(G.moved).every(v => !v), G);
+  /* the row's Add broker */
+  const A = G.add = {};
+  for (const d of ['FL52', 'FL51']) { await p.hover(`.ind-row[data-def="${d}"] .ind-k`); await p.waitForTimeout(300);
+    A[d] = await p.evaluate(d => { const r = document.querySelector(`.ind-row[data-def="${d}"]`), q = r.getBoundingClientRect(), shown = [...r.querySelectorAll(':scope > button.ind-eye')].filter(x => x.getBoundingClientRect().width > 0);
+      const a = r.querySelector(':scope > [data-act="addb"]'), aq = a.getBoundingClientRect();
+      return { acts:shown.map(x => x.dataset.act), dy:+((aq.top + aq.height / 2) - (q.top + q.height / 2)).toFixed(1), label:a.dataset.label, size:[aq.width, aq.height] } }, d) }
+  await p.hover('.ind-row[data-def="FL52"] .ind-k'); await p.waitForTimeout(250);
+  await p.click('.ind-row[data-def="FL52"] > [data-act="addb"]'); await p.waitForTimeout(400);
+  const list = () => p.evaluate(() => { const q = document.querySelector('.ba-pop'); if (!q || q.hidden) return null; const r = q.getBoundingClientRect(), o = [...q.querySelectorAll('.fl-opt')];
+    return { in:r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, w:Math.round(r.width), ticked:[...q.querySelectorAll('.fl-list input:checked')].map(i => i.value).sort().join(','), n:o.length,
+      count:q.querySelector('.fl-count').textContent, hint:q.querySelector('.ba-hint').textContent, cut:o.filter(l => l.scrollWidth > l.clientWidth + 1).length, focus:document.activeElement === q.querySelector('.fl-search') } });
+  const invList = () => p.evaluate(() => [...document.querySelectorAll('.ind-box[data-def="FL52"] tr[data-hl]')].map(r => r.dataset.hl + (r.querySelector('.ldb-am') ? 'a' : '')));
+  A.open = await list(); A.before = await invList();
+  A.under = await p.evaluate(() => { const b = document.querySelector('.ind-row[data-def="FL52"] > [data-act="addb"]').getBoundingClientRect(), q = document.querySelector('.ba-pop').getBoundingClientRect(); return +(q.top - b.bottom).toFixed(1) });
+  const fresh = await p.evaluate(() => [...document.querySelectorAll('.ba-pop .fl-list input:not(:checked)')][0]?.value);
+  await p.keyboard.type(fresh); await p.waitForTimeout(200); A.typed = await p.evaluate(() => [...document.querySelectorAll('.ba-pop .fl-opt input')].map(i => i.value));
+  await p.keyboard.press('Enter'); await p.waitForTimeout(700); A.afterEnter = await list(); A.after = await invList();
+  await p.keyboard.press('Escape'); await p.waitForTimeout(250); A.closed = await list(); A.focusBack = await p.evaluate(() => document.activeElement?.dataset?.act || null);
+  check(`Add broker in the legend row (${nm}): the last button before Remove on Broker Inventory and Loaders, in the row's middle; its list opens under it inside the window with the chart's brokers ticked and no name cut; a typed code and Enter add that broker without the A of Auto-pick, the list stays open; Escape closes it and gives the focus back`,
+    ['FL52', 'FL51'].every(d => A[d].acts.at(-2) === 'addb' && A[d].acts.at(-1) === 'del' && Math.abs(A[d].dy) <= 1 && A[d].label === 'Add broker' && A[d].size.every(v => v === 20))
+      && A.open && A.open.in && A.open.focus && A.open.cut === 0 && A.open.ticked === A.before.map(x => x.replace(/a$/, '')).sort().join(',') && /^\d+\/\d+$/.test(A.open.count) && A.under >= 2 && A.under <= 10
+      && A.typed[0] === fresh && A.afterEnter && A.afterEnter.ticked === fresh && A.after.includes(fresh) && A.closed === null && A.focusBack === 'addb', A);
+  /* the boxes */
+  const B = G.box = {};
+  const btn = d => p.evaluate(d => { const box = document.querySelector(`.ind-box[data-def="${d}"]`), bq = box.getBoundingClientRect(), b = box.querySelector('[data-act="addb"]'); if (!b) return null; b.scrollIntoView({ block:'nearest' });
+    const q = b.getBoundingClientRect(), first = box.querySelector('tbody tr[data-hl] .ldb-b')?.getBoundingClientRect(), cs = getComputedStyle(b), sv = b.querySelector('svg').getBoundingClientRect();
+    return { in:q.left >= bq.left && q.right <= bq.right && q.bottom <= bq.bottom + 0.5, dx:first ? +(q.left - first.left).toFixed(1) : null, h:q.height, text:b.textContent.trim(), style:cs.borderTopStyle, wrap:cs.whiteSpace,
+      icon:+((sv.top + sv.height / 2) - (q.top + q.height / 2)).toFixed(1), last:!!b.closest('tfoot') && b.closest('table') === box.querySelector('.ldb-t') } }, d);
+  B.inv = await btn('FL52'); B.ld = await btn('FL51');
+  await p.click('.ind-box[data-def="FL51"] [data-act="addb"]'); await p.waitForTimeout(400); B.ldOpen = await list();
+  const mine = await p.evaluate(() => { const top = new Set([...document.querySelectorAll('.ind-box[data-def="FL51"] tr[data-hl]')].map(r => r.dataset.hl)); return [...document.querySelectorAll('.ba-pop .fl-list input')].map(i => i.value).find(v => !top.has(v)) });
+  await p.click(`.ba-pop input[value="${mine}"]`); await p.waitForTimeout(700);
+  const ldRows = () => p.evaluate(() => [...document.querySelectorAll('.ind-box[data-def="FL51"] tbody tr')].map(r => r.classList.contains('ldb-grp') ? '[' + r.textContent.trim() + ']' : r.dataset.hl + (r.querySelector('.ldb-rmx') ? ' x' : '')));
+  B.ldAdded = await ldRows(); B.ldStill = await list(); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  await p.reload(); await booted(p, 3000); B.ldReload = await ldRows();
+  await p.click(`.ind-box[data-def="FL51"] [data-rmx="${mine}"]`); await p.waitForTimeout(600); B.ldRemoved = await ldRows();
+  await p.click('.ind-box[data-def="FL52"] .ldb-sw[data-act="autooff"]'); await p.waitForTimeout(500);
+  for (let i = 0; i < 14; i++) { const x = await p.$('.ind-box[data-def="FL52"] .ldb-rm'); if (!x) break; await x.click(); await p.waitForTimeout(300) }
+  B.empty = await p.evaluate(() => { const box = document.querySelector('.ind-box[data-def="FL52"]'), e = box.querySelector('.ldb-empty'), b = e?.querySelector('[data-act="addb"]'), bq = box.getBoundingClientRect(), q = b?.getBoundingClientRect();
+    return { text:e?.firstChild?.textContent.trim() || null, btn:!!b, in:!!q && q.left >= bq.left && q.right <= bq.right && q.bottom <= bq.bottom + 0.5 } });
+  check(`Add broker in the boxes (${nm}): the list's foot in both, one line, a dashed outline, its left edge on the rows' line marks, whole inside the box, its icon in its middle; Loaders' list opens inside the window with no broker ticked and a count of 5; a broker ticked is listed under "Added by you" with its ×, the list stays open, the row is there after a reload and leaves by its ×; an empty Broker Inventory says so and shows the button`,
+    [B.inv, B.ld].every(x => x && x.in && x.last && x.text === 'Add broker' && x.style === 'dashed' && x.wrap === 'nowrap' && x.h === 24 && Math.abs(x.dx) <= 1 && Math.abs(x.icon) <= 1)
+      && B.ldOpen && B.ldOpen.in && B.ldOpen.ticked === '' && B.ldOpen.count === '0/5' && B.ldOpen.cut === 0
+      && !!mine && B.ldAdded.at(-1) === mine + ' x' && B.ldAdded.at(-2) === '[Added by you · 1]' && B.ldStill && B.ldStill.ticked === mine
+      && B.ldReload.join('|') === B.ldAdded.join('|') && !B.ldRemoved.some(x => /Added by you/.test(x)) && B.ldRemoved.length === B.ldAdded.length - 2
+      && B.empty.text === 'No broker on this list yet.' && B.empty.btn && B.empty.in, B);
   await ctx.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');

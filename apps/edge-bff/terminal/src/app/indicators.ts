@@ -7,6 +7,7 @@
    Ported line for line; closure values the reference reassigns are read from ctx. */
 import { DATE_LABEL } from '../data/axisPills';
 import { floatAt } from '../ui/floatPlace';
+import { closeBrokerAdd, openBrokerAdd, refreshBrokerAdd } from '../ui/brokerAdd';
 import { confirmBox } from '../ui/dialogs';
 import { hasAlertKind } from './alertModel';
 /* ERRORS E2-03 (the re-check of 2026-12-18): "Add alert on …" only on an indicator with an output an alert can read (its kinds
@@ -646,6 +647,7 @@ export function initIndicators(ctx: Ctx) {
   const BOXICON = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M3.5 8h13"/><rect class="bx-fill" x="5" y="9.5" width="10" height="4.5" rx=".5" fill="currentColor" stroke="none"/></svg>';
   /* EXEC-FEATURE-ADD-17DEC FA1: pick a period on the chart: the span's two edges and its band between them (the range
      tool's band, app/rangeSelect.ts), the line icons' style */
+  const ADDBICON = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 6.9v6.2M6.9 10h6.2"/></svg>';
   const PICKICON = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 4H4v12h1.5M14.5 4H16v12h-1.5"/><rect x="7.2" y="7" width="5.6" height="6" rx=".6" fill="currentColor" stroke="none" opacity=".4"/><path d="M7.2 10h5.6"/></svg>';
   /* EXEC-TERMINAL-INV-UI: Auto of a growing broker list (FL23): two arrows round, choose again */
   const REPICK = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 8.5A5.5 5.5 0 0 0 5.6 6.2L4.5 7.5"/><path d="M4.5 4.5v3h3"/><path d="M4.5 11.5a5.5 5.5 0 0 0 9.9 2.3l1.1-1.3"/><path d="M15.5 15.5v-3h-3"/></svg>';
@@ -1034,7 +1036,7 @@ export function initIndicators(ctx: Ctx) {
        the name keeps its room; they press the row's own buttons */
     const acts = document.createElement('span'); acts.className = 'ind-act';
     /* EXEC-TERMINAL-LAYOUTS: a pane indicator's Collapse joins them there too (on a phone the row keeps one line) */
-    for(const [act, label] of [['eye', 'Hide or show'], ...(Ind.addAlert && alertable(inst) ? [['alert', 'Add alert']] : []), ['cfg', 'Settings'], ...(PRESETS ? [['preset', 'Save as preset']] : []), ...(inst.def.box ? [['box', 'Show or hide the box']] : []), ...(inst.def.pickPeriod ? [['pick', inst.def.pickLabel]] : []), ...(inst.def.grow && !inst.def.box ? [['repick', 'Auto: choose the brokers again']] : []), ['del', 'Remove']] as [string, string][]) {
+    for(const [act, label] of [['eye', 'Hide or show'], ...(Ind.addAlert && alertable(inst) ? [['alert', 'Add alert']] : []), ['cfg', 'Settings'], ...(PRESETS ? [['preset', 'Save as preset']] : []), ...(inst.def.box ? [['box', 'Show or hide the box']] : []), ...(inst.def.pickPeriod ? [['pick', inst.def.pickLabel]] : []), ...(inst.def.addBroker ? [['addb', 'Add broker']] : []), ...(inst.def.grow && !inst.def.box ? [['repick', 'Auto: choose the brokers again']] : []), ['del', 'Remove']] as [string, string][]) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ind-actbtn'; b.textContent = label; b.dataset.act = act;
       b.onclick = e => { e.stopPropagation(); if(act === 'alert') Ind.addAlert?.(`${list.indexOf(inst)}:`); else (inst.row.querySelector(`:scope > [data-act="${act}"]`) as HTMLElement | null)?.click(); if(act !== 'eye') fltClose() };
       acts.appendChild(b);
@@ -1524,6 +1526,8 @@ export function initIndicators(ctx: Ctx) {
            alone; its broker stays with its other clients (data/invPick.ts dropSide) */
         if(b.dataset.rmb) { if(inst.def.grow) setGrow(inst, l => b.dataset.side ? dropSide(l, b.dataset.rmb, b.dataset.side, inst.params.investors) : dropBroker(l, b.dataset.rmb));
           else { const now = Array.isArray(inst.params.brokers) ? inst.params.brokers : inst.raw?._labels || []; setFromBox(inst, { brokers:now.filter(x => x !== b.dataset.rmb) }) } return }
+        if(b.dataset.act === 'addb') { addBrokerOf(inst, 'box'); return }
+        if(b.dataset.rmx) { const A = inst.def.addBroker; if(A) setFromBox(inst, A.set(inst.params, b.dataset.rmx, false)); return }
         if(b.dataset.keep) { setGrow(inst, l => keepBroker(l, b.dataset.keep)); return }
         if(b.dataset.unkeep) { setGrow(inst, l => unkeepBroker(l, b.dataset.unkeep)); return }
         if(b.dataset.act === 'repick') { repickInst(inst); return }
@@ -1575,6 +1579,7 @@ export function initIndicators(ctx: Ctx) {
       if(fk) ([...inst.boxBody.querySelectorAll('button, input, select, th[data-sk]')] as HTMLElement[]).find(b => keyOf(b) === fk)?.focus();
       placeBoxes(); if(!list.includes(inst)) placeBox(inst);   // C1207-J01: a box's new size moves the boxes after it, clear of it
     }
+    refreshBrokerAdd();                                     // EXEC-ADD-BROKER: an open Add broker list follows its button, or closes with it
   }
 
   /* EXEC-FLOW-NEW-3 (user 2026-11-08: "nama broker bisa taruh saja di ujung line-nya ... sekarang ada di sebelah kiri, di
@@ -1844,6 +1849,17 @@ export function initIndicators(ctx: Ctx) {
     const g = inst.def.grow; if(!g) return;
     setFromBox(inst, growParams(f(growOf(inst.params, SYMBOL)), g.token, SYMBOL));
   };
+  /* EXEC-ADD-BROKER (UD651): the Add broker list of an indicator (ui/brokerAdd.ts), from its legend row or its box. What a tick
+     does is the indicator's own (def.addBroker: Broker Inventory adds one of the user's brokers to its list, Loaders a row and
+     cost line beside its Top N), one step of the undo timeline each */
+  const addBrokerOf = (inst, where: 'row' | 'box') => { const A = inst.def.addBroker; if(!A) return;
+    const hid = inst.hid, now = () => byHid(hid);
+    openBrokerAdd({ key:`${hid}:${where}`, hint:A.hint, max:A.max,
+      anchor:() => { const i = now(); return (where === 'row' ? i?.row?.querySelector(':scope > [data-act="addb"]') : i?.box && !i.box.hidden ? i.box.querySelector('[data-act="addb"]') : null) as HTMLElement | null },
+      codes:() => ctx.allBrokers?.() || [], names:() => brokerNames,
+      has:code => { const i = now(); return !!i && A.has(i.params, code) },
+      toggle:(code, on) => { const i = now(); if(i) setFromBox(i, A.set(i.params, code, on)) } });
+  };
   const repickInst = inst => { const g = inst.def.grow; if(!g) return; const picks = inst.def.autoPicks(inst.params) || [];
     setGrow(inst, l => repick(l, picks, g.cap)) };
   /* EXEC-FEATURE-ADD-17DEC FA1 (UD408 "FA1 permanen"): the legend's pick icon picks a period on the chart (the range tool,
@@ -2053,6 +2069,9 @@ export function initIndicators(ctx: Ctx) {
       /* EXEC-TERMINAL-INV-UI: a growing list without a box (FL23) has its Auto on the row: the brokers marked auto taken off,
          the rule's brokers of the view added again (the box of FL52 has its own) */
       + (inst.def.grow && !inst.def.box ? `<button class="ind-eye ind-repick" type="button" data-act="repick" data-label="Auto: choose the brokers again" aria-label="Auto: take off the brokers marked auto and add the rule's brokers of the view again">${REPICK}</button>` : '')
+      /* EXEC-ADD-BROKER (UD651; mockup mk25): an indicator that holds a list of brokers the user can add to (def.addBroker: Broker
+         Inventory on the price chart, Loaders) opens the Add broker list from its row, the last of its own buttons */
+      + (inst.def.addBroker ? `<button class="ind-eye ind-addb" type="button" data-act="addb" data-label="Add broker" aria-label="Add broker" aria-haspopup="dialog" aria-expanded="false">${ADDBICON}</button>` : '')
       + `<button class="ind-eye ind-x" type="button" data-act="del" data-label="Remove" aria-label="Remove">${XICON}</button>`;
     /* EXEC-TERMINAL-LOOK-3 (user 2026-11-06: "collapse panel di bawah, bisa disamakan juga dengan B ... taruh saja di atas
        y-axis"): the pane's chevron sits on its right, above the y-axis, as the Flow Timeline's does */
@@ -2110,6 +2129,7 @@ export function initIndicators(ctx: Ctx) {
       else if(a.dataset.act === 'preset') askPreset(inst)
       else if(a.dataset.act === 'box') setFromBox(inst, { box:inst.params.box === false })
       else if(a.dataset.act === 'pick') pickInst(inst)
+      else if(a.dataset.act === 'addb') addBrokerOf(inst, 'row')
       else if(a.dataset.act === 'repick') repickInst(inst)
       else if(a.dataset.act === 'keep') { if(a.dataset.b) setGrow(inst, l => keepBroker(l, a.dataset.b)) }
       else if(a.dataset.act === 'unkeep') { if(a.dataset.b) setGrow(inst, l => unkeepBroker(l, a.dataset.b)) }
@@ -2157,6 +2177,7 @@ export function initIndicators(ctx: Ctx) {
     if(inst.foldBtn) inst.foldBtn.remove();
     if(inst.moveBox) inst.moveBox.remove();
     if(inst.box) inst.box.remove();
+    closeBrokerAdd();
     if(inst.drawPrim) { try { inst.drawHost.detachPrimitive(inst.drawPrim) } catch(e) {} }       // a drawing sits on the price series, which stays
     if(inst.drawMarks) inst.drawMarks.detach();
     if(inst.guideHost) { chart.removeSeries(inst.guideHost); inst.guideHost = null }
@@ -2806,7 +2827,7 @@ export function initIndicators(ctx: Ctx) {
     /* EXEC-REFINE-23DEC D3 (UD514 A): with `line` the broker is drawn on the price chart whatever it holds: with no Broker
        Inventory (FL52) one is added with the broker on its list (the rule's brokers join it, as on a new one); one hidden by its
        eye is shown again. The same undo step as the pick */
-    let added: any = null; const shown: number[] = [];
+    let added: any = null; const shown: number[] = [], onChart: any[] = [];
     if(line) { const inv = list.filter(i => i.def.id === 'FL52');
       if(!inv.length) { const def = DEFS.find(d => d.id === 'FL52'), g = def?.grow;
         const inst = g ? add('FL52', { params:growParams(addBroker(growOf({}, SYMBOL), code, g.cap), g.token, SYMBOL) }) : null; if(inst) added = snapOf(inst) }
@@ -2815,7 +2836,7 @@ export function initIndicators(ctx: Ctx) {
     list.filter(inst => inst.def.joinsPicks).forEach(inst => {
       const inp = inst.def.inputs.find(f => f.key === 'brokers'); if(!inp) return;
       /* EXEC-TERMINAL-INV-UI: on a growing list (FL23, FL52) the pick is one of the user's (data/invPick.ts addBroker) */
-      if(inst.def.grow) { const l = growOf(inst.params, SYMBOL); if(drawnList(l, inst.def.grow.cap).includes(code)) return;
+      if(inst.def.grow) { const l = growOf(inst.params, SYMBOL); if(drawnList(l, inst.def.grow.cap).includes(code)) { if(inst.def.box && inst.on) onChart.push(inst); return }
         const before = JSON.stringify(inst.params);
         inst.params = { ...inst.params, ...growParams(addBroker(l, code, inst.def.grow.cap), inst.def.grow.token, SYMBOL) }; recompute(inst);
         steps.push({ hid:inst.hid, before, after:JSON.stringify(inst.params) }); return }
@@ -2826,6 +2847,11 @@ export function initIndicators(ctx: Ctx) {
       inst.params = { ...inst.params, brokers:next }; recompute(inst);
       steps.push({ hid:inst.hid, before, after:JSON.stringify(inst.params) });
     });
+    /* EXEC-ADD-BROKER (UD651 1B, the user 2026-12-25: "klik top broker kalau: broker sudah ada di overlay: highlight; broker blm
+       ada: menambah"): a broker picked that the price chart's Broker Inventory already draws is highlighted there (its lines,
+       both when it is split by client); one not on it is added, as before. A pick of the highlighted broker keeps it */
+    if(!line && onChart.length) { const keys = onChart.flatMap(i => ((i.raw?._labels || []) as string[]).filter((e, j) => (i.raw?._from?.[j] ?? e) === code)), H = ctx.invHL!;
+      if(keys.length && !(H.size === keys.length && keys.every(k => H.has(k)))) { setHL(null); keys.forEach((k, n) => setHL(k, n > 0)) } }
     if(steps.length || added || shown.length) { save(); Ind.onChange && Ind.onChange() }
     const panelMoved = !!panel && panel.before.join() !== panel.after.join();
     if(!steps.length && !panelMoved && !added && !shown.length) return;

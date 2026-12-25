@@ -219,8 +219,10 @@ names what to measure.
   clamp with its overflow hidden cuts are not counted, while a clamp whose overflow is visible paints its later lines and
   is counted; EXEC-TERMINAL-REFINE R23).
   `verification/terminal_api/terminal_look/countdown_box_check.mjs` (the live label), the Sector check scripts (0 names on
-  a dot over 11 sectors at four widths, M578).
-- **Examples.** M787 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M783 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick M829 (the Terminal's history note and hourly badge at one place, seen once the hourly candle reached visitors).
+  a dot over 11 sectors at four widths, M578). A list over a plot (M1143, the Terminal's indicator legend): look_check11 "legend" reads each row's height and
+  pitch, what a hidden indicator's row shows, the backing's colour of the row and of its text, and whether a row under the
+  pointer moves another.
+- **Examples.** M1143 (the Terminal's legend: a band as wide as the row over the candles, 30 px a row, the figures of hidden indicators), M787 (the FL51/FL52 boxes at z 60 over the Terminal's windows at 50-59), M783 (the design system's signal matrix: `minmax(0,1fr)` columns narrower than their one-word heads at 390/360), M697 (Reset zoom covered LEADING and other names), M690 (labels over dots, tiles and axis chips), M762 (tick M829 (the Terminal's history note and hourly badge at one place, seen once the hourly candle reached visitors).
   labels over the live box), M767 (A9-09 the fold chevron over the axis's top label), M699 (B-01 tooltip behind the window,
   A-04 the selected tile under its neighbours' shadow), M578 (quadrant names on a dot on phones), M576 (44 px touch areas
   overlapping), M580 class 3, M408 (U1 the Loaders box under the pane separators); ledger `check/C1207/C1207-D08`,
@@ -1163,6 +1165,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1121 | A CI job that grew to its time limit and was ended unfinished (2026-12-25) | KS-29 |
 | M1122 | A deploy of the beta wakes the sleeping workers: kept connections closed at shutdown (found from the user's question) | KS-39 |
 | M1142 | Two indicator panes in the engine's cycle colours, not the mockup's (found by the user on the beta, 2026-12-25) | KS-38 |
+| M1143 | The Terminal's indicator legend took the chart: 30 px a row on a white band, a hidden indicator keeping its figures (found by the user, 2026-12-25) | KS-08 |
 | M1150 | A cron schedule written in a file the platform does not read: the job ran once and never by the hour (found by its author, 2026-12-25) | KS-39 |
 | M1151 | The Terminal's search drew its whole list on every keystroke: 157-243 ms at 962 rows (found by its author measuring at the real size, 2026-12-25) | KS-13 |
 | M1152 | A bond's page kept an empty 24 px events rail under its chart (found by its author, 2026-12-25) | KS-02 |

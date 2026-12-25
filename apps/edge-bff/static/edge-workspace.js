@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/instrument-code.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=42bd22fd28718034a81cb0f6ae3603e6856c3d46ead2b45a7197a569581c79bc by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/instrument-code.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=70c9d1af751a548427381b51b81ba06a82ab3b437a7070c13a161d1624a6c829 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -45,6 +45,7 @@ var EdgeWorkspace = (() => {
     accountPage: () => accountPage,
     alertChart: () => alertChart,
     askOpening: () => askOpening,
+    askReads: () => askReads,
     changeOf: () => changeOf,
     copyOpening: () => copyOpening,
     copyPairs: () => copyPairs,
@@ -56,6 +57,7 @@ var EdgeWorkspace = (() => {
     instrumentsOf: () => instrumentsOf,
     isInstrumentCode: () => isInstrumentCode,
     keptAsk: () => keptAsk,
+    keptHere: () => keptHere,
     keptToken: () => keptToken,
     mount: () => mount,
     openEarly: () => openEarly,
@@ -67,6 +69,7 @@ var EdgeWorkspace = (() => {
     tabTicker: () => tabTicker,
     takeOpening: () => takeOpening,
     validQuote: () => validQuote,
+    withAhead: () => withAhead,
     withOpen: () => withOpen
   });
 
@@ -437,16 +440,43 @@ var EdgeWorkspace = (() => {
       return "";
     }
   }
+  function pageKey(src) {
+    try {
+      return "@" + new URL(src, "http://edge.invalid").pathname;
+    } catch {
+      return "";
+    }
+  }
+  var AHEAD = "ahead";
+  var withAhead = (src) => `${src}${src.includes("?") ? "&" : "?"}${AHEAD}=1`;
+  function keptReads(raw, src) {
+    const key = pageKey(src);
+    return key ? keptOf(raw).find((a) => a[0] === key)?.[2] ?? [] : [];
+  }
+  function keptHere(src, w = typeof window === "undefined" ? null : window) {
+    try {
+      return keptReads(w.localStorage.getItem(OPENING_KEY), src);
+    } catch {
+      return [];
+    }
+  }
   var held = /* @__PURE__ */ new Map();
+  var sendHeld = (what, url, init, f, now) => {
+    const ctl = new AbortController();
+    held.get(what)?.end();
+    held.set(what, { at: now(), end: () => ctl.abort(), answer: f(url, { credentials: "same-origin", signal: ctl.signal, ...init }).then((r) => r.ok ? r : null, () => null) });
+  };
   function askOpening(ask, csrf, f = (...a) => fetch(...a), now = () => Date.now()) {
     dropOpening();
-    const send = (what, url, init) => {
-      const ctl = new AbortController();
-      held.set(what, { at: now(), end: () => ctl.abort(), answer: f(url, { credentials: "same-origin", signal: ctl.signal, ...init }).then((r) => r.ok ? r : null, () => null) });
-    };
-    send(ask.body, OPENING_URL, { method: "POST", body: ask.body, headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf } });
-    for (const url of readsOf(ask.reads)) send(url, url, {});
+    sendHeld(ask.body, OPENING_URL, { method: "POST", body: ask.body, headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf } }, f, now);
+    for (const url of readsOf(ask.reads)) sendHeld(url, url, {}, f, now);
     setTimeout(() => dropOpening(now() - HOLD_MS), HOLD_MS + 100);
+  }
+  function askReads(reads, f = (...a) => fetch(...a), now = () => Date.now()) {
+    const urls = readsOf(reads);
+    for (const url of urls) sendHeld(url, url, {}, f, now);
+    if (urls.length) setTimeout(() => dropOpening(now() - HOLD_MS), HOLD_MS + 100);
+    return urls.length > 0;
   }
   function takeOpening(what, signal, now = () => Date.now()) {
     const h = held.get(what);
@@ -1007,8 +1037,9 @@ var EdgeWorkspace = (() => {
         const src = srcOf(cur), started = early && early.tab === cur.id && early.src === src ? early.frame : null;
         if (started) early = null;
         const f = started ?? doc.createElement("iframe");
+        const kept = !started && cur.page !== link.tickerPage ? keptHere(src) : [];
         f.className = "terminal-frame ws-frame";
-        if (!started) f.src = src;
+        if (!started) f.src = kept.length ? withAhead(src) : src;
         f.title = link.frameTitle(cur.page);
         f.dataset.tab = cur.id;
         if (cur.from) f.dataset.from = cur.from;
@@ -1032,6 +1063,7 @@ var EdgeWorkspace = (() => {
         };
         f.addEventListener("load", loaded);
         if (!started) stage.appendChild(f);
+        if (kept.length) setTimeout(() => askReads(kept), 0);
         widths?.observe(f);
         frames.set(cur.id, f);
         frameUrl.set(cur.id, src);
