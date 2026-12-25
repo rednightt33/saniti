@@ -50226,7 +50226,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Halaman: data berangkat saat klik (UD647)",
    "fix_commits": [
@@ -50277,7 +50277,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Halaman: data berangkat saat klik (UD647)",
    "fix_commits": [
@@ -50301,7 +50301,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1401, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on the exported rows (the final build): PRDA W with Sessions 1, week of 14 Dec 2026, -0.53% (was -8.22%), and 0.86% at the default 20 weeks, the checkers' one-basis figures; unit tests of `price-basis`; the whole Terminal suite, 2,394 passed. RDTX and CUAN were not run (no exported rows).",
    "status": "waiting",
    "open_row": "",
@@ -50329,7 +50329,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1401, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on the exported rows (the final build): PRDA W with Sessions 1, week of 14 Dec 2026, -0.53% (was -8.22%), and 0.86% at the default 20 weeks, the checkers' one-basis figures; unit tests of `price-basis`; the whole Terminal suite, 2,394 passed. RDTX and CUAN were not run (no exported rows).",
    "status": "waiting",
    "open_row": "",
@@ -50357,7 +50357,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1401, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on the exported rows (the final build): PRDA W with Sessions 1, week of 14 Dec 2026, -0.53% (was -8.22%), and 0.86% at the default 20 weeks, the checkers' one-basis figures; unit tests of `price-basis`; the whole Terminal suite, 2,394 passed. RDTX and CUAN were not run (no exported rows).",
    "status": "waiting",
    "open_row": "",
@@ -50384,7 +50384,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1402, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on the exported rows of PRDA (the final build): FL17 638, FL19 589, FL20 -8.4%, FL08 4.0, exactly the figures checker B3 computed on one basis; the whole Terminal suite, 2,394 passed.",
    "status": "waiting",
    "open_row": "",
@@ -50411,7 +50411,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1402, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on the exported rows of PRDA (the final build): FL17 638, FL19 589, FL20 -8.4%, FL08 4.0, exactly the figures checker B3 computed on one basis; the whole Terminal suite, 2,394 passed.",
    "status": "waiting",
    "open_row": "",
@@ -50438,7 +50438,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1402, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on the exported rows of PRDA (the final build): FL17 638, FL19 589, FL20 -8.4%, FL08 4.0, exactly the figures checker B3 computed on one basis; the whole Terminal suite, 2,394 passed.",
    "status": "waiting",
    "open_row": "",
@@ -50465,7 +50465,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1403, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: worker tests with a trade flow that ends before the broker data, with one that starts inside the period and with a stock without broker rows; the backtest-worker's suite (35 files, the look-ahead gate included) and the screener-worker's (every file) passed.",
    "status": "waiting",
    "open_row": "",
@@ -50492,7 +50492,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1403, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: worker tests with a trade flow that ends before the broker data, with one that starts inside the period and with a stock without broker rows; the backtest-worker's suite (35 files, the look-ahead gate included) and the screener-worker's (every file) passed.",
    "status": "waiting",
    "open_row": "",
@@ -50519,7 +50519,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1403, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: worker tests with a trade flow that ends before the broker data, with one that starts inside the period and with a stock without broker rows; the backtest-worker's suite (35 files, the look-ahead gate included) and the screener-worker's (every file) passed.",
    "status": "waiting",
    "open_row": "",
@@ -50546,7 +50546,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1403, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: worker tests with a trade flow that ends before the broker data, with one that starts inside the period and with a stock without broker rows; the backtest-worker's suite (35 files, the look-ahead gate included) and the screener-worker's (every file) passed.",
    "status": "waiting",
    "open_row": "",
@@ -50574,7 +50574,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1404, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Screener's figures against the Terminal's formula on the full history at window + baseline = 60 (the test cuts the window as the worker does and fails on the old code); validation and page tests of the limits and options; Screener page and worker suites.",
    "status": "waiting",
    "open_row": "",
@@ -50602,7 +50602,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1404, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Screener's figures against the Terminal's formula on the full history at window + baseline = 60 (the test cuts the window as the worker does and fails on the old code); validation and page tests of the limits and options; Screener page and worker suites.",
    "status": "waiting",
    "open_row": "",
@@ -50655,7 +50655,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1404, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Screener's figures against the Terminal's formula on the full history at window + baseline = 60 (the test cuts the window as the worker does and fails on the old code); validation and page tests of the limits and options; Screener page and worker suites.",
    "status": "waiting",
    "open_row": "",
@@ -50683,7 +50683,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1404, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Screener's figures against the Terminal's formula on the full history at window + baseline = 60 (the test cuts the window as the worker does and fails on the old code); validation and page tests of the limits and options; Screener page and worker suites.",
    "status": "waiting",
    "open_row": "",
@@ -50711,7 +50711,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1404, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the Screener's figures against the Terminal's formula on the full history at window + baseline = 60 (the test cuts the window as the worker does and fails on the old code); validation and page tests of the limits and options; Screener page and worker suites.",
    "status": "waiting",
    "open_row": "",
@@ -50788,7 +50788,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1405, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of saving and opening; in the browser on the final build an entry saved whole on the old purple opens navy (rgb(11,37,69)), a colour the user chose stays after a reload, and Unexplained Move's Style tab has Inside, Above and Below.",
    "status": "waiting",
    "open_row": "",
@@ -50815,7 +50815,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1405, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of saving and opening; in the browser on the final build an entry saved whole on the old purple opens navy (rgb(11,37,69)), a colour the user chose stays after a reload, and Unexplained Move's Style tab has Inside, Above and Below.",
    "status": "waiting",
    "open_row": "",
@@ -50842,7 +50842,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1405, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of saving and opening; in the browser on the final build an entry saved whole on the old purple opens navy (rgb(11,37,69)), a colour the user chose stays after a reload, and Unexplained Move's Style tab has Inside, Above and Below.",
    "status": "waiting",
    "open_row": "",
@@ -50894,7 +50894,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1405, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of saving and opening; in the browser on the final build an entry saved whole on the old purple opens navy (rgb(11,37,69)), a colour the user chose stays after a reload, and Unexplained Move's Style tab has Inside, Above and Below.",
    "status": "waiting",
    "open_row": "",
@@ -51021,7 +51021,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1405, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of saving and opening; in the browser on the final build an entry saved whole on the old purple opens navy (rgb(11,37,69)), a colour the user chose stays after a reload, and Unexplained Move's Style tab has Inside, Above and Below.",
    "status": "waiting",
    "open_row": "",
@@ -51048,7 +51048,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1405, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of saving and opening; in the browser on the final build an entry saved whole on the old purple opens navy (rgb(11,37,69)), a colour the user chose stays after a reload, and Unexplained Move's Style tab has Inside, Above and Below.",
    "status": "waiting",
    "open_row": "",
@@ -51175,7 +51175,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1406, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests of the read (failed, not published, locked, asked again, kept once read); in the browser with the trade flow request blocked: \"could not be loaded\", and the figures by themselves once it answers. The same with the broker files blocked (FL01, FL52, the boxes of Loaders and Broker Inventory) and with the broker list blocked (FL56, FL34): each says it could not be loaded.",
    "status": "waiting",
    "open_row": "",
@@ -51202,7 +51202,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1406, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests of the read (failed, not published, locked, asked again, kept once read); in the browser with the trade flow request blocked: \"could not be loaded\", and the figures by themselves once it answers. The same with the broker files blocked (FL01, FL52, the boxes of Loaders and Broker Inventory) and with the broker list blocked (FL56, FL34): each says it could not be loaded.",
    "status": "waiting",
    "open_row": "",
@@ -51229,7 +51229,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1406, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests of the read (failed, not published, locked, asked again, kept once read); in the browser with the trade flow request blocked: \"could not be loaded\", and the figures by themselves once it answers. The same with the broker files blocked (FL01, FL52, the boxes of Loaders and Broker Inventory) and with the broker list blocked (FL56, FL34): each says it could not be loaded.",
    "status": "waiting",
    "open_row": "",
@@ -51307,7 +51307,7 @@
     "854b2477d"
    ],
    "fix_note": "ERRORS M1407, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser (the final build): GOTO monthly draws FL35 with 70.0%, BBRI monthly says \"Needs 65 months of trade flow history (40 so far)\", FL27 at a baseline of 1,000 says \"Needs 1005 days of history (948 so far)\", the menu on IHSG finds no Trade Flow; unit tests (`tests/app/flow_probe.test.ts`). B4-F12 was first written down as fixed and was not: this measurement found it.",
    "status": "waiting",
    "open_row": "",
@@ -51335,7 +51335,7 @@
     "854b2477d"
    ],
    "fix_note": "ERRORS M1407, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser (the final build): GOTO monthly draws FL35 with 70.0%, BBRI monthly says \"Needs 65 months of trade flow history (40 so far)\", FL27 at a baseline of 1,000 says \"Needs 1005 days of history (948 so far)\", the menu on IHSG finds no Trade Flow; unit tests (`tests/app/flow_probe.test.ts`). B4-F12 was first written down as fixed and was not: this measurement found it.",
    "status": "waiting",
    "open_row": "",
@@ -51363,7 +51363,7 @@
     "854b2477d"
    ],
    "fix_note": "ERRORS M1407, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser (the final build): GOTO monthly draws FL35 with 70.0%, BBRI monthly says \"Needs 65 months of trade flow history (40 so far)\", FL27 at a baseline of 1,000 says \"Needs 1005 days of history (948 so far)\", the menu on IHSG finds no Trade Flow; unit tests (`tests/app/flow_probe.test.ts`). B4-F12 was first written down as fixed and was not: this measurement found it.",
    "status": "waiting",
    "open_row": "",
@@ -51441,7 +51441,7 @@
     "854b2477d"
    ],
    "fix_note": "ERRORS M1407, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser (the final build): GOTO monthly draws FL35 with 70.0%, BBRI monthly says \"Needs 65 months of trade flow history (40 so far)\", FL27 at a baseline of 1,000 says \"Needs 1005 days of history (948 so far)\", the menu on IHSG finds no Trade Flow; unit tests (`tests/app/flow_probe.test.ts`). B4-F12 was first written down as fixed and was not: this measurement found it.",
    "status": "waiting",
    "open_row": "",
@@ -51544,7 +51544,7 @@
     "854b2477d"
    ],
    "fix_note": "ERRORS M1407, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser (the final build): GOTO monthly draws FL35 with 70.0%, BBRI monthly says \"Needs 65 months of trade flow history (40 so far)\", FL27 at a baseline of 1,000 says \"Needs 1005 days of history (948 so far)\", the menu on IHSG finds no Trade Flow; unit tests (`tests/app/flow_probe.test.ts`). B4-F12 was first written down as fixed and was not: this measurement found it.",
    "status": "waiting",
    "open_row": "",
@@ -51572,7 +51572,7 @@
     "854b2477d"
    ],
    "fix_note": "ERRORS M1407, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser (the final build): GOTO monthly draws FL35 with 70.0%, BBRI monthly says \"Needs 65 months of trade flow history (40 so far)\", FL27 at a baseline of 1,000 says \"Needs 1005 days of history (948 so far)\", the menu on IHSG finds no Trade Flow; unit tests (`tests/app/flow_probe.test.ts`). B4-F12 was first written down as fixed and was not: this measurement found it.",
    "status": "waiting",
    "open_row": "",
@@ -51624,7 +51624,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1408, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on BBRI (the final build), changed D, W, M, 1H, D: 28.93, 39.65, 29.91, 19.35 and 28.93 again, each with its own periods of a year; a saved 252 opens as the default.",
    "status": "waiting",
    "open_row": "",
@@ -51651,7 +51651,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1409, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on BBRI (the final build): after Reset, and after a reload, the five automatic brokers YU LG XL ZP AK stay; no unit test (the code lives in the page's closure).",
    "status": "waiting",
    "open_row": "",
@@ -51678,7 +51678,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1409, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in the browser on BBRI (the final build): after Reset, and after a reload, the five automatic brokers YU LG XL ZP AK stay; no unit test (the code lives in the page's closure).",
    "status": "waiting",
    "open_row": "",
@@ -51706,7 +51706,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51759,7 +51759,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51787,7 +51787,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51815,7 +51815,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51843,7 +51843,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51871,7 +51871,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51899,7 +51899,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51952,7 +51952,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -51980,7 +51980,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -52008,7 +52008,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -52036,7 +52036,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -52064,7 +52064,7 @@
     "f2fdc11f4"
    ],
    "fix_note": "ERRORS M1410, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: measured in the browser on the final build: 96 pane rows at 1440, 1152, 390 and 360 px, no figure cut or partly shown and every name with its own word (at 390 px \"Trade Flow · Net Ratio\" with its figure under it, the settings whole or not shown); the settings dialogs of all 130 indicators at 390 and 360 px, nothing outside the card; `title_parts` unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -52141,7 +52141,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1411, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of the placing (crowded, at both ends, no room); in the browser on the final build FL23, FL34 and four panes with a reference line at 1152 px: each value whole and clear of the others.",
    "status": "waiting",
    "open_row": "",
@@ -52168,7 +52168,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1411, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of the placing (crowded, at both ends, no room); in the browser on the final build FL23, FL34 and four panes with a reference line at 1152 px: each value whole and clear of the others.",
    "status": "waiting",
    "open_row": "",
@@ -52245,7 +52245,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1411, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests of the placing (crowded, at both ends, no room); in the browser on the final build FL23, FL34 and four panes with a reference line at 1152 px: each value whole and clear of the others.",
    "status": "waiting",
    "open_row": "",
@@ -52572,7 +52572,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1412, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `chart_patterns_paint.test.ts` (opacity) and `params_read.test.ts` (every parameter of every indicator).",
    "status": "waiting",
    "open_row": "",
@@ -52799,7 +52799,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1412, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `chart_patterns_paint.test.ts` (opacity) and `params_read.test.ts` (every parameter of every indicator).",
    "status": "waiting",
    "open_row": "",
@@ -52976,7 +52976,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1413, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `ref_line.test.ts` (a value equal to its average) and title tests; the button named YU LG XL ZP AK in the browser.",
    "status": "waiting",
    "open_row": "",
@@ -53028,7 +53028,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1413, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `ref_line.test.ts` (a value equal to its average) and title tests; the button named YU LG XL ZP AK in the browser.",
    "status": "waiting",
    "open_row": "",
@@ -53205,7 +53205,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1413, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `ref_line.test.ts` (a value equal to its average) and title tests; the button named YU LG XL ZP AK in the browser.",
    "status": "waiting",
    "open_row": "",
@@ -53257,7 +53257,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1414, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `trade_flow.test.ts`: one null count, Sessions 1 and 5, the value back after the window.",
    "status": "waiting",
    "open_row": "",
@@ -53284,7 +53284,7 @@
     "c0aff414a"
    ],
    "fix_note": "ERRORS M1414, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: `trade_flow.test.ts`: one null count, Sessions 1 and 5, the value back after the window.",
    "status": "waiting",
    "open_row": "",
@@ -53311,7 +53311,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1415, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the alert-worker's tests (83 passed) and `test_alerts.py` with `test_allow.py` (51 passed), the new cases among them; not with the real worker over HTTP.",
    "status": "waiting",
    "open_row": "",
@@ -53338,7 +53338,7 @@
     "35ef76c39"
    ],
    "fix_note": "ERRORS M1415, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the alert-worker's tests (83 passed) and `test_alerts.py` with `test_allow.py` (51 passed), the new cases among them; not with the real worker over HTTP.",
    "status": "waiting",
    "open_row": "",
@@ -53566,7 +53566,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1416, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests that fail the step half way and in the algo step (both fail on the old code: the manifest named a deleted file), and a mode without the step after the table gained a session; publisher suite 417 passed, the SQL tests on a throwaway Postgres 37 passed.",
    "status": "waiting",
    "open_row": "",
@@ -53594,7 +53594,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1416, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests that fail the step half way and in the algo step (both fail on the old code: the manifest named a deleted file), and a mode without the step after the table gained a session; publisher suite 417 passed, the SQL tests on a throwaway Postgres 37 passed.",
    "status": "waiting",
    "open_row": "",
@@ -53672,7 +53672,7 @@
     "a081b6aa8"
    ],
    "fix_note": "ERRORS M1416, Solution.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests that fail the step half way and in the algo step (both fail on the old code: the manifest named a deleted file), and a mode without the step after the table gained a session; publisher suite 417 passed, the SQL tests on a throwaway Postgres 37 passed.",
    "status": "waiting",
    "open_row": "",
