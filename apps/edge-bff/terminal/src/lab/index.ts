@@ -645,7 +645,7 @@ DEFAULTS.alpha_smi_mtf = SMI_MTF_DEFAULTS;
 F.alpha_smi_mtf = alphaSmiMtf as unknown as typeof F[string];
 
 /* ==== EXEC-CHART-PATTERNS F4 (the user 2026-12-17: "Gas both.", after the Terminal mockup v2): I68 Chart Patterns, lab ====
-   The EDGE pattern engine (apps/edge-bff/chartpatterns: 36 types, causal bar by bar, final test read 2026-12-17) on the
+   The EDGE pattern engine (apps/edge-bff/chartpatterns: 32 types, causal bar by bar, final test read 2026-12-17) on the
    chart's candles. Every pattern is named "Potential ..." (the user 2026-12-17: "untuk setiap pattern kita harus menulis
    bahwa ini potential").
    Causal outputs (the Screener and the Backtest; the look-ahead gate): breakout_up and breakout_down, 1 on the bar a
@@ -658,7 +658,7 @@ F.alpha_smi_mtf = alphaSmiMtf as unknown as typeof F[string];
    (CHART_INTERACTIONS C6a). Show: "Every pattern" (the default since CP74 A, the user 2026-12-18 "yes": the old default drew only the three
    newest of the last 260 bars, "cumaujung2nya aja yang ada") or "Recent, one per move" (those three newest; a pattern
    whose bars mostly overlap a newer or active one is another reading of the same move).
-   EXEC-CHART-PATTERNS T-R1 (CP73 A, the user 2026-12-18 "yes", and "yes" to "keduanya"): Patterns, the 36 types of the
+   EXEC-CHART-PATTERNS T-R1 (CP73 A, the user 2026-12-18 "yes", and "yes" to "keduanya"): Patterns, the 32 types of the
    engine ticked in the settings (the registry's `hidden_types`, the list of the types left unticked; data/typeChoice.ts):
    an unticked type is neither drawn nor counted in the outputs. Its quick choice All · Bullish · Bearish · None replaced
    Direction ("yes"); a saved Direction Bullish or Bearish reads as the other column unticked (the registry's `was`).
@@ -721,7 +721,7 @@ const CP_NAME: Record<string, string> = { bullish_flag: 'Bullish Flag', bearish_
   descending_triangle_up: 'Descending Triangle', descending_triangle_down: 'Descending Triangle', symmetrical_triangle_up: 'Symmetrical Triangle', symmetrical_triangle_down: 'Symmetrical Triangle',
   rectangle_up: 'Rectangle', rectangle_down: 'Rectangle', falling_wedge: 'Falling Wedge', rising_wedge: 'Rising Wedge', cup_and_handle: 'Cup and Handle', inverted_cup_and_handle: 'Inverted Cup and Handle',
   cup_breakout: 'Cup Breakout', inverted_cup_breakout: 'Inverted Cup Breakout', cup_short_handle: 'Cup with Short Handle', inverted_cup_short_handle: 'Inverted Cup with Short Handle',
-  rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop', drop_base_rally: 'Drop-Base-Rally', rally_base_drop: 'Rally-Base-Drop', continuation_up: 'Continuation Up', continuation_down: 'Continuation Down',
+  continuation_up: 'Continuation Up', continuation_down: 'Continuation Down',
   resistance_breakout: 'Resistance Breakout', support_breakdown: 'Support Breakdown' };
 /* EXEC-CHART-PATTERNS CP82 (the user 2026-12-18, after two reference pictures: "chart pattern masih kurang yang di terminal,
    tulisan target dll.. bandingkan dengan SS terlampir for every pattern"; mockup v1 verification/pattern_scan/
@@ -732,7 +732,6 @@ const CP_NAME: Record<string, string> = { bullish_flag: 'Bullish Flag', bearish_
 export const CP_FAMILIES: readonly { label: string; color: string; types: readonly string[] }[] = [
   { label: 'Flag and pennant', color: '#e8890c', types: ['bullish_flag', 'bearish_flag', 'bullish_pennant', 'bearish_pennant', 'bullish_tight_flag', 'bearish_tight_flag'] },
   { label: 'Continuation', color: '#7928ca', types: ['continuation_up', 'continuation_down'] },
-  { label: 'Base', color: '#17348c', types: ['rally_base_rally', 'drop_base_drop', 'drop_base_rally', 'rally_base_drop'] },
   { label: 'Sideways channel', color: '#a16207', types: ['resistance_breakout', 'support_breakdown'] },
   { label: 'Triangle and rectangle', color: '#2962ff', types: ['ascending_triangle_up', 'ascending_triangle_down', 'descending_triangle_up', 'descending_triangle_down',
     'symmetrical_triangle_up', 'symmetrical_triangle_down', 'rectangle_up', 'rectangle_down', 'falling_wedge', 'rising_wedge'] },
@@ -757,9 +756,6 @@ const cpSlope = (l: any) => l.b.index === l.a.index ? 0 : (l.b.price - l.a.price
      later of the two first touches (CP90 (2), the user 2026-12-19: "ganti dengan your proposed kecuali yang diatas": a left
      edge from one line's first touch to the other's shaded the move into the pattern), the wedges' from each line's own
      first touch as before (the user kept them as they were: "Falling Wedge / Rising Wedge ... keep as is");
-   - a base: a box from the leg's end to the breakout bar between the breakout line and the base's far side (ERRORS M958:
-     before, a box to the anchor `base_low`, which on a base that reverses is the leg's own low: a strip of a few rupiah);
-     the breakout line dotted;
    - a measured move (continuation waves, tight flags; CP89, the user 2026-12-19 with a sketch: "Opsi D tapi yang di draw
      hanya garis merah saja"): the pole, the breakout line dotted from the pole's end to the breakout bar, and the target as a
      dotted leg from the breakout to the target's level (`leg`, half the breakout line's run, at least 3 bars); no correction
@@ -779,7 +775,7 @@ function cpShape(x: any, last: number) {
   /* CP89, CP90 (1): a continuation wave and a tight flag are measured moves (see above) */
   const measured = /^continuation_|_tight_flag$/.test(x.type);
   const bi = conf ?? (ACT_STAGES.has(x.stage) ? Math.max(fe, last) : fe);
-  const zigA = own.filter((a: any) => !/^(pole_start|leg_start|box_start)$/.test(a.role));
+  const zigA = own.filter((a: any) => !/^(pole_start|box_start)$/.test(a.role));
   const fill: CpPt[] = [], lines: CpLine[] = [], seg = (i0: number, v0: number, i1: number, v1: number, dash: boolean, r: string) => lines.push({ i0, v0, i1, v1, dash, role: r });
   let zig: CpPt[] = zigA.length > 1 ? zigA.map((a: any) => [a.index, a.price]) : [], zw = 2, nameAt: number = own[0].index;
   if (upper && lower) {
@@ -796,11 +792,6 @@ function cpShape(x: any, last: number) {
     seg(ux, cpLineAt(upper, ux), xe, cpLineAt(upper, xe), false, 'upper'); seg(lx, cpLineAt(lower, lx), xe, cpLineAt(lower, xe), false, 'lower');
     if (!pole) nameAt = Math.min(ux, lx);
     zw = 1.6;
-  } else if (/_base_/.test(x.type)) {
-    const e = own.find((a: any) => a.role === 'leg_end'), b = own.find((a: any) => a.role === 'base_low');
-    if (e && b) { const far = Math.abs(b.price - brk) > Math.abs(e.price - brk) ? b.price : e.price;
-      fill.push([e.index, brk], [bi, brk], [bi, far], [e.index, far]); seg(e.index, brk, bi, brk, true, 'neckline') }
-    zig = [];
   } else {
     const br = neck || (up ? upper : lower) || upper || lower, P = (i: number) => br ? cpLineAt(br, i) : brk;
     let pts: CpPt[] = zigA.map((a: any) => [a.index, a.price]);

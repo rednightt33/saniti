@@ -7050,19 +7050,6 @@
 ]
 },
 {
-"label": "Base",
-"rows": [
-[
-"rally_base_rally",
-"drop_base_drop"
-],
-[
-"drop_base_rally",
-"rally_base_drop"
-]
-]
-},
-{
 "label": "Sideways channel",
 "rows": [
 [
@@ -7140,10 +7127,6 @@
 "bearish_tight_flag": "Bearish Tight Flag",
 "continuation_up": "Continuation Up",
 "continuation_down": "Continuation Down",
-"rally_base_rally": "Rally-Base-Rally",
-"drop_base_drop": "Drop-Base-Drop",
-"drop_base_rally": "Drop-Base-Rally",
-"rally_base_drop": "Rally-Base-Drop",
 "resistance_breakout": "Resistance Breakout",
 "support_breakdown": "Support Breakdown",
 "ascending_triangle_up": "Ascending Triangle",
@@ -7179,8 +7162,6 @@
 "bearish_pennant",
 "bearish_tight_flag",
 "continuation_down",
-"drop_base_drop",
-"rally_base_drop",
 "support_breakdown",
 "ascending_triangle_down",
 "descending_triangle_down",
@@ -7205,8 +7186,6 @@
 "bullish_pennant",
 "bullish_tight_flag",
 "continuation_up",
-"rally_base_rally",
-"drop_base_rally",
 "resistance_breakout",
 "ascending_triangle_up",
 "descending_triangle_up",

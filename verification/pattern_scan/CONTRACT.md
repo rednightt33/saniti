@@ -2,7 +2,7 @@
 
 EXEC-CHART-PATTERNS F3 (the user 2026-12-17: "Gas both."; design: mockup v8 "Pattern Scan", locked "Ok locked"; name
 "Pattern Scan"). The page scans the market on demand for the chart patterns of the EDGE engine
-(`apps/edge-bff/chartpatterns`, 36 types) on the timeframes the user chooses (1D, 4h, 1h, 15m; 15m: EXEC-CHART-PATTERNS
+(`apps/edge-bff/chartpatterns`, 32 types) on the timeframes the user chooses (1D, 4h, 1h, 15m; 15m: EXEC-CHART-PATTERNS
 PS-R3, CP63, the user 2026-12-18: "15"; the Screen toggles beside the
 button) and lists them; filters only hide what the scan found. No score: the only quality mark shown is Textbook (CP50). Since CP95 (the user 2026-12-20, "A") Textbook is a tag on a row and in the chart's marks, never a filter; the segment over the matrix is the detection profile, Strict | Loose, which shows at once the stored screen of that profile.
 Every pattern is named "Potential <name>" on the page.
@@ -25,8 +25,7 @@ finished scan (section 5). Only a Screen and those scans reach the worker: openi
   profile (`minBarMinutes`: no tight flag on a bar under one hour, so none on 15m; PS-R8, CP68 A, the user 2026-12-18:
   "tight kita exclude untuk time frame di bawah 1 jam", "No, terminal juga tetap hide it"; `minBarMinutesLowerTf`: no pattern
   marked Lower TF there either, so no `15m` row has `lower_tf` true; CP214, the user 2026-12-25), never a list here or in the
-  page. A pole's target is the breakout + 0.8 x the pole (flags, pennants, tight flags, continuation waves,
-  Rally-Base-Rally, Drop-Base-Drop; the profile's `poleTargetK`, CP69 B, the user 2026-12-18: "yang sifatnya pole,
+  page. A pole's target is the breakout + 0.8 x the pole (flags, pennants, tight flags, continuation waves; the profile's `poleTargetK`, CP69 B, the user 2026-12-18: "yang sifatnya pole,
   targetnya kita potong 80%"); every other height keeps 1 x. It loads the publication
   with the screener-worker's modules, imported (refresh, snapshot with `barsOnly`, frames, pool): the price and actions
   files and the tickers reference only, no indicator pre-warmed, no broker day, no optional file. A scan of one timeframe is

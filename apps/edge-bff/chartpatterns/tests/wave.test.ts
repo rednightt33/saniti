@@ -35,8 +35,8 @@ test('continuation: a pole, a correction of any shape that holds above the pole\
   assert.ok(Math.abs(p.levels.target! - (130.2 + 0.8 * pole)) < 1e-9 && Math.abs(p.levels.invalidation - 107.8) < 1e-9, 'CP69 B: 0.8 x the pole');
   assert.ok((p.fingerprint.rollback as number) > 0.7 && (p.fingerprint.correction_bars as number) >= 16);
   assert.deepEqual(p.flags.inside, []); assert.equal(patternSignals(r).continuation_up[t], 1);
-  /* the flag and the base on this pole have nothing to say about a correction this deep: the wave is its only signal */
-  assert.equal(confirmed(scanPatterns(B, { ...FLAG_V0, families: ['flag', 'base'] })).filter(x => x.dir === 1 && x.anchors[1].index === a.pole_end.index).length, 0);
+  /* the flag on this pole has nothing to say about a correction this deep: the wave is its only signal */
+  assert.equal(confirmed(scanPatterns(B, { ...FLAG_V0, families: ['flag'] })).filter(x => x.dir === 1 && x.anchors[1].index === a.pole_end.index).length, 0);
   const m = confirmed(scanPatterns(mirror(B, 260), ONLY));
   assert.deepEqual(m.map(x => [x.type, x.times.confirmed]), [['continuation_down', t]]);
 });

@@ -1,5 +1,5 @@
-/* EXEC-CHART-PATTERNS F3: the Pattern Scan page's pure part (the tests' target): the catalogue of the engine's 36 types as
-   18 shapes in 7 families with their glyphs, the filters, the heatmap's counts, the table's order, the chart's default view
+/* EXEC-CHART-PATTERNS F3: the Pattern Scan page's pure part (the tests' target): the catalogue of the engine's 32 types as
+   16 shapes in 6 families with their glyphs, the filters, the heatmap's counts, the table's order, the chart's default view
    and its date axis, and the formats (shared/fmt.ts; design system rule 7). No DOM here. The page computes no pattern: every
    figure is the worker's (verification/pattern_scan/CONTRACT.md section 2). */
 import { companyName } from '../../shared/company-name.ts';
@@ -9,8 +9,8 @@ import type { Anchor, Bars, Dir, EndKind, Row, Stage, Tf } from './types.ts';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
-/* ---------- the catalogue (mockup v8: the engine's 36 types, apps/edge-bff/chartpatterns PATTERN_TYPES) ---------- */
-export const FAMS = ['Flag and pennant', 'Continuation', 'Base', 'Sideways channel', 'Triangle and rectangle', 'Reversal', 'Cup'] as const;
+/* ---------- the catalogue (mockup v8: the engine's 32 types, apps/edge-bff/chartpatterns PATTERN_TYPES) ---------- */
+export const FAMS = ['Flag and pennant', 'Continuation', 'Sideways channel', 'Triangle and rectangle', 'Reversal', 'Cup'] as const;
 export interface Shape { s: string; n: string; f: number; up: [string, string]; dn: [string, string] }
 /** each shape with its up type and its down type: [the engine's type, its name] */
 export const SHAPES: Shape[] = [
@@ -18,20 +18,18 @@ export const SHAPES: Shape[] = [
   { s: 'pen', n: 'Pennant', f: 0, up: ['bullish_pennant', 'Bullish Pennant'], dn: ['bearish_pennant', 'Bearish Pennant'] },
   { s: 'tfl', n: 'Tight flag', f: 0, up: ['bullish_tight_flag', 'Bullish Tight Flag'], dn: ['bearish_tight_flag', 'Bearish Tight Flag'] },
   { s: 'cw', n: 'Continuation wave', f: 1, up: ['continuation_up', 'Continuation Up'], dn: ['continuation_down', 'Continuation Down'] },
-  { s: 'bc', n: 'Base, continues', f: 2, up: ['rally_base_rally', 'Rally-Base-Rally'], dn: ['drop_base_drop', 'Drop-Base-Drop'] },
-  { s: 'brv', n: 'Base, reverses', f: 2, up: ['drop_base_rally', 'Drop-Base-Rally'], dn: ['rally_base_drop', 'Rally-Base-Drop'] },
-  { s: 'sw', n: 'Sideways break', f: 3, up: ['resistance_breakout', 'Resistance Breakout'], dn: ['support_breakdown', 'Support Breakdown'] },
-  { s: 'asc', n: 'Ascending triangle', f: 4, up: ['ascending_triangle_up', 'Ascending Triangle'], dn: ['ascending_triangle_down', 'Ascending Triangle'] },
-  { s: 'desc', n: 'Descending triangle', f: 4, up: ['descending_triangle_up', 'Descending Triangle'], dn: ['descending_triangle_down', 'Descending Triangle'] },
-  { s: 'sym', n: 'Symmetrical triangle', f: 4, up: ['symmetrical_triangle_up', 'Symmetrical Triangle'], dn: ['symmetrical_triangle_down', 'Symmetrical Triangle'] },
-  { s: 'rect', n: 'Rectangle', f: 4, up: ['rectangle_up', 'Rectangle'], dn: ['rectangle_down', 'Rectangle'] },
-  { s: 'wedge', n: 'Wedge', f: 4, up: ['falling_wedge', 'Falling Wedge'], dn: ['rising_wedge', 'Rising Wedge'] },
-  { s: 'dbl', n: 'Double bottom / top', f: 5, up: ['double_bottom', 'Double Bottom'], dn: ['double_top', 'Double Top'] },
-  { s: 'tpl', n: 'Triple bottom / top', f: 5, up: ['triple_bottom', 'Triple Bottom'], dn: ['triple_top', 'Triple Top'] },
-  { s: 'hs', n: 'Head and shoulders', f: 5, up: ['inverse_head_and_shoulders', 'Inverse Head and Shoulders'], dn: ['head_and_shoulders', 'Head and Shoulders'] },
-  { s: 'ch', n: 'Cup and handle', f: 6, up: ['cup_and_handle', 'Cup and Handle'], dn: ['inverted_cup_and_handle', 'Inverted Cup and Handle'] },
-  { s: 'cb', n: 'Cup breakout', f: 6, up: ['cup_breakout', 'Cup Breakout'], dn: ['inverted_cup_breakout', 'Inverted Cup Breakout'] },
-  { s: 'csh', n: 'Cup, short handle', f: 6, up: ['cup_short_handle', 'Cup with Short Handle'], dn: ['inverted_cup_short_handle', 'Inverted Cup with Short Handle'] },
+  { s: 'sw', n: 'Sideways break', f: 2, up: ['resistance_breakout', 'Resistance Breakout'], dn: ['support_breakdown', 'Support Breakdown'] },
+  { s: 'asc', n: 'Ascending triangle', f: 3, up: ['ascending_triangle_up', 'Ascending Triangle'], dn: ['ascending_triangle_down', 'Ascending Triangle'] },
+  { s: 'desc', n: 'Descending triangle', f: 3, up: ['descending_triangle_up', 'Descending Triangle'], dn: ['descending_triangle_down', 'Descending Triangle'] },
+  { s: 'sym', n: 'Symmetrical triangle', f: 3, up: ['symmetrical_triangle_up', 'Symmetrical Triangle'], dn: ['symmetrical_triangle_down', 'Symmetrical Triangle'] },
+  { s: 'rect', n: 'Rectangle', f: 3, up: ['rectangle_up', 'Rectangle'], dn: ['rectangle_down', 'Rectangle'] },
+  { s: 'wedge', n: 'Wedge', f: 3, up: ['falling_wedge', 'Falling Wedge'], dn: ['rising_wedge', 'Rising Wedge'] },
+  { s: 'dbl', n: 'Double bottom / top', f: 4, up: ['double_bottom', 'Double Bottom'], dn: ['double_top', 'Double Top'] },
+  { s: 'tpl', n: 'Triple bottom / top', f: 4, up: ['triple_bottom', 'Triple Bottom'], dn: ['triple_top', 'Triple Top'] },
+  { s: 'hs', n: 'Head and shoulders', f: 4, up: ['inverse_head_and_shoulders', 'Inverse Head and Shoulders'], dn: ['head_and_shoulders', 'Head and Shoulders'] },
+  { s: 'ch', n: 'Cup and handle', f: 5, up: ['cup_and_handle', 'Cup and Handle'], dn: ['inverted_cup_and_handle', 'Inverted Cup and Handle'] },
+  { s: 'cb', n: 'Cup breakout', f: 5, up: ['cup_breakout', 'Cup Breakout'], dn: ['inverted_cup_breakout', 'Inverted Cup Breakout'] },
+  { s: 'csh', n: 'Cup, short handle', f: 5, up: ['cup_short_handle', 'Cup with Short Handle'], dn: ['inverted_cup_short_handle', 'Inverted Cup with Short Handle'] },
 ];
 export interface Pat { k: string; n: string; d: Dir; s: string; f: number; g: string }
 export const PATTERNS: Pat[] = SHAPES.flatMap(sh => ([[sh.up, 1], [sh.dn, -1]] as const).map(([[k, n], d]) => ({ k, n, d: d as Dir, s: sh.s, f: sh.f, g: FAMS[sh.f] })));
@@ -40,7 +38,7 @@ export const SBY: Record<string, Shape> = Object.fromEntries(SHAPES.map(s => [s.
 export const ALL_TYPES = () => new Set(PATTERNS.map(p => p.k));
 /** a type the catalogue does not know yet (a newer engine) is shown by its own words, never dropped */
 export const patOf = (type: string, dir: Dir): Pat => PBY[type] || { k: type, n: type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), d: dir, s: '', f: -1, g: '' };
-/** the user 2026-12-17: every pattern found is named as a potential one ("Potential Rally-Base-Drop"), in the table, the
+/** the user 2026-12-17: every pattern found is named as a potential one ("Potential Rally-Base-Drop", a kind the user took out on 2026-12-25), in the table, the
     chart's title and its badge; the heatmap and the pattern list name the kinds, so they keep the plain names */
 export const pname = (r: Pick<Row, 'type' | 'dir'>) => 'Potential ' + patOf(r.type, r.dir).n;
 
@@ -48,13 +46,13 @@ export const pname = (r: Pick<Row, 'type' | 'dir'>) => 'Potential ' + patOf(r.ty
    bearish flag) is drawn flipped; a family by its first shape's */
 export const GLYPH: Record<string, string> = {
   flag: 'M2 14 6 3M6 3l7 3M6 7.5l7 3', pen: 'M2 14 6 3M6 3l7 4M6 10l7-3', tfl: 'M2 14 7 4l3 3 4-5', cw: 'M1 14 5 5l2 3 2-2 2 3 4-7',
-  bc: 'M1 14 5 8l2 1 2-1 2 .5L15 2', brv: 'M1 2 5 9l2 1 2-1 2 .5L15 3', sw: 'M1 5h11M1 11h11M4 9.5 6 6.5l2 3M12 7.5 15 2',
+  sw: 'M1 5h11M1 11h11M4 9.5 6 6.5l2 3M12 7.5 15 2',
   asc: 'M2 4h11M2 13 13 5', desc: 'M2 3 13 11M2 12h11', sym: 'M2 2 14 7.5M2 13 14 8', rect: 'M2 4h11M2 12h11M3 11l2-6 3 6 3-6', wedge: 'M2 2 14 9M2 8 14 11',
   dbl: 'M1 3 4 12 8 6 12 12 15 3', tpl: 'M1 3 3 12 6 6 8 12 10 6 12 12 15 3', hs: 'M1 3 4 9 6 6 8 13 10 6 12 9 15 3',
   ch: 'M1 4Q6 16 11 4L13 6.5 15 3.5', cb: 'M1 5Q6 16 11 5L15 1', csh: 'M1 4Q6 16 11 4L12.5 5.5 15 2',
 };
-export const FAMG = ['flag', 'cw', 'bc', 'sw', 'sym', 'dbl', 'ch'];
-export const FLIP = new Set(['flag', 'pen', 'tfl', 'cw', 'bc', 'brv', 'wedge', 'dbl', 'tpl', 'hs', 'ch', 'cb', 'csh']);
+export const FAMG = ['flag', 'cw', 'sw', 'sym', 'dbl', 'ch'];
+export const FLIP = new Set(['flag', 'pen', 'tfl', 'cw', 'wedge', 'dbl', 'tpl', 'hs', 'ch', 'cb', 'csh']);
 export const glyph = (sh: string, d: Dir, cls = '') => GLYPH[sh]
   ? `<svg class="pgl${cls ? ' ' + cls : ''}" viewBox="0 0 16 16" aria-hidden="true"${d === -1 && FLIP.has(sh) ? ' style="transform:scaleY(-1)"' : ''}><path d="${GLYPH[sh]}"/></svg>` : '';
 /** a pattern's glyph in its direction's colour (the table, the chart's title, the pattern list) */
@@ -297,12 +295,12 @@ export interface Geo {
   xSeen: number | null; xComplete: number | null; xConf: number | null; xOut: number | null;
 }
 /* pullback_low: a tight flag's one pullback, "L" as mockup v9 marks it */
-const ROLE_LAB: Record<string, string> = { pole_start: 'P0', pole_end: 'P1', pullback_low: 'L', leg_end: 'Leg', shoulder_left: 'LS', head: 'H', shoulder_right: 'RS', lip_left: 'L', bottom: 'B', lip_right: 'R' };
+const ROLE_LAB: Record<string, string> = { pole_start: 'P0', pole_end: 'P1', pullback_low: 'L', shoulder_left: 'LS', head: 'H', shoulder_right: 'RS', lip_left: 'L', bottom: 'B', lip_right: 'R' };
 /** an anchor's short label: the engine's role ("extreme_2" of a bottom: B2, of a top: T2; a neckline point: none) */
 export function anchorLabel(role: string, kind: 'H' | 'L'): string {
   if (ROLE_LAB[role] !== undefined) return ROLE_LAB[role];
   const m = /^extreme_(\d+)$/.exec(role); if (m) return (kind === 'L' ? 'B' : 'T') + m[1];
-  if (/^neckline/.test(role) || /^leg_start/.test(role)) return '';
+  if (/^neckline/.test(role)) return '';
   const n = /_(\d+)$/.exec(role); return n ? n[1] : '';
 }
 /** a line's price at bar x */
@@ -349,7 +347,7 @@ export function geoOf(r: Row, keys: string[], place: Place = keyPlace(keys)): Ge
   const brk = lines.find(l => l.role === 'neckline') || lines.find(l => l.role === (r.dir === 1 ? 'upper' : 'lower')) || null;
   const last = keys.length - 1, xs = startAt(r.t_start), x0 = an.length ? an[0].x : (xs ?? last);
   // the formation after its pole or leg: from the second anchor when the first opens a move
-  const xForm = an.length > 1 && /^(pole_start|leg_start)$/.test(an[0].role) ? an[1].x : x0;
+  const xForm = an.length > 1 && an[0].role === 'pole_start' ? an[1].x : x0;
   const xEnd = Math.min(last, an.length ? an[an.length - 1].x : last);
   const far = farPoint(r), over = far ? at(pauseEnd(r), 'end') : null, xArea = far ? Math.max(xEnd, Math.min(last, over ?? last)) : xEnd;
   // the outcome's bar: the one that reached the target (its high, or low on a pattern that breaks down) or broke the invalidation
@@ -479,7 +477,7 @@ export function poleOf(r: Pick<Row, 'type' | 'anchors'>): Pole | null {
 }
 /** CP69 B (the user 2026-12-18: "betul"): a pole pattern's target is the breakout plus 0.8 of the pole's height. This is the
     engine profile's pole factor (apps/edge-bff/chartpatterns, its profile's target of flags, pennants, tight flags,
-    continuation waves and Rally-Base-Rally / Drop-Base-Drop: chartpatterns/src/config.ts poleTargetK); the page reads it
+    continuation waves: chartpatterns/src/config.ts poleTargetK); the page reads it
     from here only. Its image build copies no chartpatterns/, so scripts/tests/test_chart_patterns_doc.py holds this
     constant to every profile's poleTargetK and fails when they differ. */
 export const POLE_TARGET_FACTOR = 0.8;

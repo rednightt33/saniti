@@ -1,4 +1,4 @@
-/* EXEC-CHART-PATTERNS CP82: one SYNTHETIC instance of each of the engine's 36 types, the ones mockup v1 of I68's drawing
+/* EXEC-CHART-PATTERNS CP82: one SYNTHETIC instance of each of the engine's 32 types, the ones mockup v1 of I68's drawing
    drew (verification/pattern_scan/mockup_i68_drawing_data.json; made-up daily bars of a seeded walk in trend regimes, never
    market data). Each is the walk of `seed` cut at `bars` bars, a few bars after the instance's breakout (`confirmed`), so
    it stands "Breakout confirmed" with its target drawn. The walk is the one the comparison of 2026-12-18 scanned
@@ -20,7 +20,7 @@ export const INSTANCES: Record<string, [number, number, number]> = {
   descending_triangle_up: [144, 841, 835], descending_triangle_down: [40, 602, 596], symmetrical_triangle_up: [109, 438, 432], symmetrical_triangle_down: [8, 357, 351],
   rectangle_up: [231, 1211, 1205], rectangle_down: [164, 444, 438], falling_wedge: [1, 116, 110], rising_wedge: [4, 70, 64], cup_and_handle: [67, 220, 214],
   inverted_cup_and_handle: [15, 1417, 1411], cup_breakout: [46, 286, 280], inverted_cup_breakout: [3, 790, 784], cup_short_handle: [8, 484, 478],
-  inverted_cup_short_handle: [27, 935, 929], rally_base_rally: [14, 66, 60], drop_base_drop: [10, 562, 556], drop_base_rally: [26, 135, 129], rally_base_drop: [16, 1447, 1441],
+  inverted_cup_short_handle: [27, 935, 929],
   continuation_up: [1, 641, 635], continuation_down: [1, 84, 78], resistance_breakout: [4, 507, 501], support_breakdown: [14, 326, 320],
 };
 /** the types whose mockup instance the engine no longer shows, with that instance: the limits of the wedges and of the

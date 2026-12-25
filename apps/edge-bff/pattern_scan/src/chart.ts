@@ -185,7 +185,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
       if (dash) sB += Ln(l.xb, l.pb, end, lineAt(l, end), ink, 1.2, '4 3');
     }
     // a pole pattern's start is its handle (drawn last), never a point
-    const pts = g.an.filter(a => (s.pole ? a.role !== 'pole_start' : !/^(pole_start|leg_start)$/.test(a.role) || g.an.length < 3));
+    const pts = g.an.filter(a => (a.role !== 'pole_start' || (!s.pole && g.an.length < 3)));
     const firm = pts.filter(a => !a.prov), prov = pts.find(a => a.prov);
     if (firm.length > 1) sS += `<polyline points="${firm.map(a => f(X(a.x)) + ',' + f(Y(a.p))).join(' ')}" fill="none" stroke="${dc}" stroke-width="${up && lw ? 1.2 : 1.8}"${up && lw ? ' opacity=".75"' : ''}/>`;
     if (prov) { const q = pts[pts.indexOf(prov) - 1]; if (q) sS += Ln(q.x, q.p, prov.x, prov.p, dc, 1.6, '4 3') }
@@ -507,7 +507,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   /** the formation's dates (its first point after the pole or leg to its last; an open pause to its breakout, or to the
       newest bar `to` while it waits, CP209 (1)) and, once its own bars are read, its length */
   function dates(r: Row, n: number | null, to: string | null = null) {
-    const own = shapeAnchors(r), pts = own.filter((a, i) => !(i === 0 && own.length > 1 && /^(pole_start|leg_start)$/.test(a.role)));
+    const own = shapeAnchors(r), pts = own.filter((a, i) => !(i === 0 && own.length > 1 && a.role === 'pole_start'));
     const a = pts[0]?.t ?? r.t_start, b = farPoint(r) ? pauseEnd(r) ?? to : pts[pts.length - 1]?.t ?? null;
     E.sub.textContent = !b && farPoint(r) && a ? `${n != null ? `${n} bars, ` : ''}since ${dayLab(parseKey(a).d)}` : a && b ? `${n != null ? `${n} bars, ` : ''}${dayLab(parseKey(a).d)} to ${dayLab(parseKey(b).d)}` : n != null ? `${n} bars` : '';
     headRowNow();

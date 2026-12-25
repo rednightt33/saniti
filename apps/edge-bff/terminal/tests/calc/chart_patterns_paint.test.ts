@@ -8,8 +8,8 @@ import { INSTANCES, cardStart, instance, walk } from './cp_instances';
 import { CP_DOT, CP_LABEL, cpAxis, cpHit, cpPaint } from '../../src/app/cpDraw';
 import { DRAWINGS } from '../../src/calc/indicators';
 
-const FAMCOL: Record<string, string> = { flag: '#e8890c', continuation: '#7928ca', base: '#17348c', sideways: '#a16207', triangle: '#2962ff', reversal: '#0e8f7e', cup: '#c026d3' };
-const famOf = (t: string) => /flag|pennant/.test(t) ? 'flag' : /continuation/.test(t) ? 'continuation' : /_base_/.test(t) ? 'base' : /resistance|support/.test(t) ? 'sideways'
+const FAMCOL: Record<string, string> = { flag: '#e8890c', continuation: '#7928ca', sideways: '#a16207', triangle: '#2962ff', reversal: '#0e8f7e', cup: '#c026d3' };
+const famOf = (t: string) => /flag|pennant/.test(t) ? 'flag' : /continuation/.test(t) ? 'continuation' : /resistance|support/.test(t) ? 'sideways'
   : /triangle|rectangle|wedge/.test(t) ? 'triangle' : /double|triple|head/.test(t) ? 'reversal' : 'cup';
 const W = 560, H = 300, L = 8, R = 62, T = 12, Bm = 22, PW = W - L - R, PH = H - T - Bm, CHAR = 7;
 

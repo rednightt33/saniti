@@ -9,8 +9,6 @@ export const PATTERN_TYPES = ['bullish_flag', 'bearish_flag', 'bullish_pennant',
   'ascending_triangle_up', 'ascending_triangle_down', 'descending_triangle_up', 'descending_triangle_down',
   'symmetrical_triangle_up', 'symmetrical_triangle_down', 'rectangle_up', 'rectangle_down', 'falling_wedge', 'rising_wedge',
   'cup_and_handle', 'inverted_cup_and_handle', 'cup_breakout', 'inverted_cup_breakout', 'cup_short_handle', 'inverted_cup_short_handle',
-  /* the base family: a leg, a base, a breakout that goes on (rally-base-rally, drop-base-drop) or undoes the leg */
-  'rally_base_rally', 'drop_base_drop', 'drop_base_rally', 'rally_base_drop',
   /* the continuation wave: a pole, a correction of any shape, a close beyond the pole's end */
   'continuation_up', 'continuation_down',
   /* the sideways channel's break: a close beyond the upper line (resistance) or the lower line (support) of a flat box */
@@ -29,7 +27,7 @@ export interface Check { rule: string; value: number | null; op: '<=' | '>=' | '
 export interface Levels {
   /** the breakout line's price at the breakout bar (confirmed) or at the last bar read (before the breakout) */
   /** target: the breakout line + targetK x height, or poleTargetK x height where the height is a pole (flags, pennants,
-      tight flags, continuation waves, Rally-Base-Rally, Drop-Base-Drop; CP69 B: 0.8); null when the measured target would be at or below zero (a bearish pattern whose height exceeds the price
+      tight flags, continuation waves; CP69 B: 0.8); null when the measured target would be at or below zero (a bearish pattern whose height exceeds the price
       left; flags.noTarget): the pattern is still reported, it can fail or expire but never reach */
   breakout: number; target: number | null; invalidation: number; height: number;
   /** true before the breakout: the levels move with the line and the running last anchor */

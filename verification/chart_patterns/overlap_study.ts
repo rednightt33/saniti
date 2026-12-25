@@ -6,6 +6,9 @@
      CP_SET=idx_1d_300 [BARS=1500] node --experimental-strip-types --no-warnings=ExperimentalWarning \
        --import ./apps/backtest-worker/loader/register.mjs verification/chart_patterns/overlap_study.ts --part 0/3 > out/overlap-....json
 
+   The Base family left the engine after this study (the user 2026-12-25: "hapus base"): its rows need the engine of
+   1c7269ffb or older; the sideways rows run on any.
+
    Read per pattern P (first of its group, Strict), at its breakout bar t:
    - `cont`: a continuation of the same direction, first of its group, whose pause (the pole's end to its breakout, or to
      the bar it ended or the newest) shares at least half of the shorter of the two pauses, and which was listed no later

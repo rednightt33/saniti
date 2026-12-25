@@ -69,7 +69,7 @@ export interface Detector {
   quietBeforeBreakout?: boolean;
   /** its candidates start with a pole of pole.ts (asked a second time for the pole's nearer start: config.poleStartFar) */
   usesPole?: boolean;
-  /** also asked when the newest point is a view low (a pattern whose first leg runs against its breakout: base.ts) */
+  /** also asked when the newest point is a view low (a pattern that may start at any bar: sideways.ts) */
   alsoOnLows?: boolean;
   /** New candidates from one scale's swing view (highs and lows in turn, view kinds), called at the bar its newest
       point, a view high, became known. A draft's static checks have all passed; a refusal names its rule. */
