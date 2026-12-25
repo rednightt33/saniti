@@ -29855,7 +29855,8 @@ piksel utuh; ERRORS M979 bagian kedua ditemukan lewat gambar, bukan lewat probe)
 Sesudah gabungan 16:20 UTC `look_check11.mjs` gagal di tiga baris yang bukan dari pekerjaan ini; diperbaiki di branch atas permintaan user
 (2026-12-25: "Kerjakan tugas ini di sini: Fix three look_check11 lines that fail on main"): pembaca ceknya yang salah, bukan halamannya (ERRORS M1157). Sesudahnya seluruh `look_check11.mjs` lulus tanpa baris merah (17:13 UTC).
 Suite lain di pohon yang sama: Terminal 2.442, backtest-worker 331 (tes batas memori dijalankan ulang tanpa `NODE_OPTIONS` milik mesin kerja ini),
-screener-worker 199, halaman Backtest 155, edge-bff 257 (terpilih), terminal-api 240.
+screener-worker 199, halaman Backtest 155, edge-bff 257 (terpilih), terminal-api 240. Halaman Screener 2.138 lulus; dua tes "daftar indikator masih baru" berhenti di batas 25 menitnya
+di mesin ini (satu pemeriksaan butuh 26 menit di sini), bukan karena berbeda: daftar itu ditulis generatornya dari 14 sumber yang sama persis. CI membacanya.
 
 **Banding dengan mock-up (2026-12-25, sebelum pertanyaan pemasangan; KS-38):** tiga gambar berdampingan pada lebar 1440 px, candle dan logo yang sama
 (pencarian varian A; halaman koin dengan Statistics; menu indikator di koin), dikirim ke user. Struktur dibandingkan dulu, lalu gaya. Yang berbeda dari
