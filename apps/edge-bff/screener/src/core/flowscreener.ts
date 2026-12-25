@@ -80,9 +80,12 @@ export function sliceContext(c: FlowContext, lo: number, hi: number): FlowContex
     S.bv[j] = R.bv[k]; S.sv[j] = R.sv[k]; S.bl[j] = R.bl[k]; S.sl[j] = R.sl[k]; S.bf[j] = R.bf[k]; S.sf[j] = R.sf[k];
     S.has[t - lo] = 1; j++;
   }
+  /* EXEC-TRADE-FLOW-IND: the trade flow of those candles (a field left out here would read as "none published") */
+  const T = c.trade, cut = <A extends Uint8Array | Float64Array>(a: A): A => a.slice(lo, hi + 1) as A;
   return { rows: S, dates: c.dates.slice(lo, hi + 1), close: c.close.slice(lo, hi + 1), volume: c.volume.slice(lo, hi + 1),
     insider: c.insider.filter(r => r.t >= lo && r.t <= hi).map(r => ({ t: r.t - lo, value: r.value })), classification: c.classification,
-    ...(c.index ? { index: true } : {}) };
+    ...(c.index ? { index: true } : {}),
+    ...(T ? { trade: { has: cut(T.has), bv: cut(T.bv), sv: cut(T.sv), bl: cut(T.bl), sl: cut(T.sl), bf: cut(T.bf), sf: cut(T.sf) } } : {}) };
 }
 
 /* ---- FL18, FL19, FL20, FL44, FL45 with the anchor N sessions back (decisions D, E) ---------------------------------- */

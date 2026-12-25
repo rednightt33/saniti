@@ -234,7 +234,10 @@ function sharedKey(c: Calc, traded: boolean): string | null {
   // the window's dates and every price in it: a Calc whose window differs in either builds its own
   let h = 0;
   for (let i = lo; i < hi; i++) for (const a of [c.bars.O, c.bars.H, c.bars.L, c.bars.C, c.bars.V]) { const v = Number(a[i]); h = (Math.imul(h, 31) + (Number.isFinite(v) ? Math.round(v * 1e4) : 7)) | 0 }
-  return `${traded}|${!!c.meta.carryFlow}|${lo}|${hi}|${dates[lo] ?? ''}|${dates[hi - 1] ?? ''}|${h}`;
+  // EXEC-TRADE-FLOW-IND: and the trade flow it carries (its sessions and their totals), so a Calc with other sessions builds its own
+  const T = b?.trade; let th = 0;
+  if (T) for (let k = 0; k < T.dates.length; k++) th = (Math.imul(th, 31) + Math.round(T.bv[k] + 3 * T.sv[k]) % 1000003) | 0;
+  return `${traded}|${!!c.meta.carryFlow}|${lo}|${hi}|${dates[lo] ?? ''}|${dates[hi - 1] ?? ''}|${h}${T ? `|${T.dates.length}|${T.dates[T.dates.length - 1] ?? ''}|${th}` : ''}`;
 }
 function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
   const b = c.meta.broker;
@@ -302,6 +305,7 @@ function tickerFlow(c: Calc, traded = false): TickerFlow | undefined {
       return memo.get(k);
     };
     f = { first, last, rows: () => cols, classification: b.classification, memo: { get: k => memo.get(k) ?? members(k), set }, ...(c.meta.carryFlow ? { carry: true } : {}),
+      ...(b.trade ? { trade: () => b.trade } : {}),            // EXEC-TRADE-FLOW-IND: the sessions the run loaded for this ticker
       meter: { context: <T>(build: () => T): T => { const x = build(); ctx = x as unknown as FlowContext; return x } } };
     map.set(c, f);
     if (share) {
@@ -354,7 +358,10 @@ function pointInTime(c: Calc, r: ResolvedSeries, s: ArrayLike<number | null | un
   return out;
 }
 const flowBind = (f: TickerFlow | undefined): FlowBindContext | undefined => f && ({ sessions: Number.MAX_SAFE_INTEGER, first: f.first, last: f.last, complete: true,
-  classification: Object.keys(f.classification).length > 0, allDates: true });
+  classification: Object.keys(f.classification).length > 0, allDates: true,
+  /* EXEC-TRADE-FLOW-IND: a run reads the trade flow only when the publication carries it (validate.ts refuses the
+     condition otherwise); a stock without sessions of it has an empty series, as one before its first broker day */
+  tradeFlow: true });
 
 /** The test of a kind-'test' condition checked by the Screener's validation and normalized (parameters complete), or
     the refusal. A reference kind without a per-day value is refused with its reason (CONDITION_UNAVAILABLE). */

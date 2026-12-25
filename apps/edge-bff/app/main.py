@@ -910,7 +910,7 @@ def create_app(settings=None, store=None, orc=None):
             # (app/pages.py) and the fixed-address answers its script asks at once (registered beside their routes,
             # shell_files.first_read), named only to a session that holds what each route requires (an account without
             # it opens the page's example, another read)
-            # UD627 (shared/opening-ask.ts AHEAD): the shell sent this page's reads of its last opening with the click that
+            # UD647 (shared/opening-ask.ts AHEAD): the shell sent this page's reads of its last opening with the click that
             # opens it, so the document names none: a read is asked once, by the shell or by the document
             ahead = request.query_params.get('ahead') == '1'
             first = None if ahead else getattr(request.app.state, 'first_reads', {}).get(tab)

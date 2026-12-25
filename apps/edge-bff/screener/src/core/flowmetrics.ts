@@ -36,6 +36,7 @@
    dispatches on the entry's `compute`).
    Worker-side module (imports the Terminal's flow module); the page reads the entries from GET /catalog. */
 import { boardIndex, computeFlow, flowDefaults, investorIndex } from '../../../terminal/src/calc/flow.ts';
+import type { TradeFlow } from '../../../terminal/src/calc/flow.ts';
 import { listProblem, unknownBroker, unknownBrokerText } from '../../../shared/broker-entries.ts';
 import type { FlowContext, FlowOut, FlowRows, Num } from '../../../terminal/src/calc/flow.ts';
 import { canonicalJson } from '../../../backtest/src/core/hash.ts';
@@ -63,6 +64,9 @@ export const FLOW_DESIGN_SESSIONS: number = (kindsDoc as { window_sessions: numb
     its sessions and dates, whether every day of it is loaded, and whether the broker classification is published. */
 export interface FlowBindContext {
   sessions: number; first: string | null; last: string | null; complete: boolean; classification: boolean;
+  /** EXEC-TRADE-FLOW-IND: the publication carries the stocks' trade flow (the loaded window's sessions of it); an entry
+      that needs it is METRIC_UNAVAILABLE without it, never a series of empty values */
+  tradeFlow?: boolean;
   /** EXEC-BACKTEST-REVAMP P3: the caller reads every candle of the ticker's whole broker history (the Backtest worker,
       per bar): an entry kept on the last date only (current_only, FL34's guard on today's classification) keeps every
       date, because the Backtest uses today's classification on every date (user decision 5, 2026-11-15). The Screener
@@ -355,9 +359,29 @@ export function brokerFlowRows(v: BrokerRowsLike, candles: readonly string[]): F
 /** A ticker's broker data as the series path reads it (metrics.ts TickerBars.flow; the worker's TickerView): the loaded
     window's first and last date, the ticker's rows in it, the broker classification, and the memo of computeFlow
     answers (the thread's, per snapshot) so one call per (ticker, id, parameters) serves every output and request. */
+/** EXEC-TRADE-FLOW-IND: one ticker's trade flow as a caller's store gives it: one entry per session in date order, the
+    aggressive buys' and sells' Rupiah, lots and trades (a count the source lacks NaN). */
+export interface TradeDaysLike {
+  dates: readonly string[];
+  bv: ArrayLike<number>; sv: ArrayLike<number>; bl: ArrayLike<number>; sl: ArrayLike<number>; bf: ArrayLike<number>; sf: ArrayLike<number>;
+}
+/** flow.ts tradeFlow on a store's columns: the sessions that are candles, each on its candle (a session that is no candle
+    is left out, never moved); has[t] = 1 on a candle with a session. */
+export function tradeOnCandles(v: TradeDaysLike, candles: readonly string[]): TradeFlow {
+  const N = candles.length, at = new Map(candles.map((d, k) => [d, k]));
+  const T: TradeFlow = { has: new Uint8Array(N), bv: new Float64Array(N), sv: new Float64Array(N), bl: new Float64Array(N), sl: new Float64Array(N), bf: new Float64Array(N), sf: new Float64Array(N) };
+  for (let k = 0; k < v.dates.length; k++) {
+    const t = at.get(v.dates[k]); if (t === undefined) continue;
+    T.has[t] = 1; T.bv[t] += v.bv[k] || 0; T.sv[t] += v.sv[k] || 0; T.bl[t] += v.bl[k] || 0; T.sl[t] += v.sl[k] || 0; T.bf[t] += v.bf[k]; T.sf[t] += v.sf[k];
+  }
+  return T;
+}
 export interface TickerFlow {
   first: string | null; last: string | null;
   rows(): BrokerRowsLike | undefined;
+  /** EXEC-TRADE-FLOW-IND: the ticker's trade flow sessions (undefined: none loaded or none published for it); read only
+      when the window's context is built */
+  trade?(): TradeDaysLike | undefined;
   classification: Readonly<Record<string, string>>;
   memo?: { get(key: string): FlowOut | undefined; set(key: string, v: FlowOut): void };
   /** the caller's meter (the worker's cost model, QA unit B, QA4): the window's context is built through it, once per
@@ -395,8 +419,9 @@ function contextOf(t: TickerBars): FlowContext {
     const C = t.bars.C as ArrayLike<unknown>, V = t.bars.V as ArrayLike<unknown>;
     const close: Num[] = [], volume: Num[] = [];
     for (let i = lo; i < lo + N; i++) { close.push(num(C[i])); volume.push(num(V[i])) }
-    const rows = N ? t.flow!.rows() : undefined;
-    return { rows: rows ? brokerFlowRows(rows, dates) : EMPTY_ROWS(N), dates, close, volume, insider: [], classification: { ...t.flow!.classification } };
+    const rows = N ? t.flow!.rows() : undefined, trade = N ? t.flow!.trade?.() : undefined;
+    return { rows: rows ? brokerFlowRows(rows, dates) : EMPTY_ROWS(N), dates, close, volume, insider: [], classification: { ...t.flow!.classification },
+      ...(trade ? { trade: tradeOnCandles(trade, dates) } : {}) };
   };
   fr.ctx = t.flow!.meter ? t.flow!.meter.context(build) : build();
   return fr.ctx;
@@ -503,6 +528,7 @@ export function resolveFlow(ref: FlowRef, field: string, ctx: { flow?: FlowBindC
     if (!w.sessions) throw unavailable(FLOW_REASONS.none);
     if (!w.complete) throw unavailable(FLOW_REASONS.loading(w.sessions), 'FLOW_UNAVAILABLE');
     if (e.needs_classification && !w.classification && Object.values(params).some(v => typeof v === 'string' && v.startsWith('class:'))) throw unavailable(FLOW_REASONS.classification);
+    if (e.needs === 'trade_flow' && !w.tradeFlow) throw unavailable(FLOW_REASONS.trade_flow);
     if (w.brokers?.length) { const known = new Set(w.brokers);
       for (const q of e.params) if (q.kind === 'brokers') { const miss = unknownBroker(params[q.key], c => known.has(c));
         if (miss) { const f = `${field}.params.${q.key}[${miss.index}]`; throw new ScreenerError('INVALID_CONDITION', unknownBrokerText(f, miss.code) + '.', f) } } }

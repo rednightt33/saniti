@@ -1,4 +1,4 @@
-"""UD627 (the user 2026-12-25: "Usulan 1 saja"; PAGE_PERFORMANCE.md section 5, shared/opening-ask.ts): the reads a page made at
+"""UD647 (the user 2026-12-25: "Usulan 1 saja"; PAGE_PERFORMANCE.md section 5, shared/opening-ask.ts): the reads a page made at
 its last opening leave with the click that opens it. In Chromium through the shell with a real edge-bff, the built pages and a
 made-up publication:
 - a page opened for the first time in a browser asks as before (its document's hints);

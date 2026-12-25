@@ -19,7 +19,7 @@ import { accessText, edge, isAccessRefusal, readError, SessionError } from '../.
 import { pageAhead } from '../../../shared/opening-ask.ts';
 import { issuerLogoSrc, readIssuerLogos } from '../../../shared/issuer-logos.ts';
 
-/* UD627 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
+/* UD647 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
    when it sent them ahead, and noted for the next opening */
 edge.ahead = pageAhead();
 

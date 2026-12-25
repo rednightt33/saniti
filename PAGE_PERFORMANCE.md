@@ -250,7 +250,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   waits for) or `drawOnce` (what an answer redraws); one nobody sees at first is drawn by `seenOnly` or `whenShown`.
 - **The Screener's browser smoke does not follow its page (ERRORS M1092, 2026-12-24):** eleven steps fail on every version. Owner: the
   main agent; trigger: the next change of the Screener page, or the user's go. Then it runs in CI, as the Backtest's.
-- **A page opened in a new tab, in a browser started anew (the user 2026-12-25: "dari titik add tab sector analysis ... sampai dia beres load, berapa lama, dan bisa suggest proses percepatan"; measured, nothing built; proposals asked: EXEC.md UD627).** On the beta
+- **A page opened in a new tab, in a browser started anew (the user 2026-12-25: "dari titik add tab sector analysis ... sampai dia beres load, berapa lama, dan bisa suggest proses percepatan"; measured, nothing built; proposals asked: EXEC.md UD647).** On the beta
   (`df5cf11e9`), `verification/page_load/first_open.cjs`: from the press on the page's button of the new tab page until nothing is asked or drawn for 0.7 s; a browser started for every run, three runs each, the median. "Kept": the browser's cache from
   an earlier visit; "first": none. "Far": 250 ms added to every request and 20 Mbit/s (the servers are in `sfo`, the readers in Indonesia; an estimate, not a measured line).
 
@@ -272,7 +272,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   The logos of a first visit took 2.1 s (Radar) and 3.1 s (Corporate Actions) near; the far figure of those two may overstate (the throttle queues them). The Terminal in a browser just signed in (no `ml.calc.cost`, the open
   layout read again): 2.6 s near, 3.2 s far; its heaviest work on the page is then the Chart Patterns scan (a CPU profile: `detect` 254 ms, its life cycle 133 ms, the sideways family 90 ms).
   What the figures say: a kept browser pays the distance once per wait in a row (0.27 s each), so three waits are 0.9 s whatever the page draws; two answers are downloaded whole at every opening; only the Terminal is held by its own work.
-- **Every page's reads leave with the click (UD627, the user 2026-12-25: "Usulan 1 saja"; PAGE_LOAD_ARCHITECTURE.md section 3a): built on the branch, not deployed.**
+- **Every page's reads leave with the click (UD647, the user 2026-12-25: "Usulan 1 saja"; PAGE_LOAD_ARCHITECTURE.md section 3a): built on the branch, not deployed.**
   Measured before the deploy with `verification/page_load/ahead_ab.py`: one build, a local edge-bff with made-up publications, 250 ms added to every
   request and 20 Mbit/s, a page opened again from the press until what it shows has rested; "before" is the same build with the page's kept entry
   removed (the document's hints, then the page's own reads). Five openings each, the median (least to most); with the tabs | without them (the shell
@@ -291,7 +291,7 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   publication is small), the time between edge-bff, terminal-api and the bucket, and the pages without a made-up publication here (Leaderboard,
   Radar, Corporate Actions, Broker P&L, Pattern Scan). The Screener's run, Pattern Scan's and the Backtest's `/bundle` and Broker P&L's worker
   questions are a POST and start after the page's script, as before. The first opening of a page in a browser is as before (nothing is kept yet).
-  Trigger: measured on the beta the same way as the table above it (`first_open.cjs`) after the deploy the user confirms (register UD628).
+  Trigger: measured on the beta the same way as the table above it (`first_open.cjs`) after the deploy the user confirms (register UD648).
 - **Another ticker in the Terminal, another row in the Screener, a Leaderboard tab, a period of Corporate Actions (ERRORS M1086 to
   M1089; the user 2026-12-24: "Bangun keempatnya"): built, UD604, UD605, UD607.** Before | after, on the beta's data with the page's
   files from the build: the Terminal's new candles on 1D 1.8-2.2 s | 1.2-1.3 s for a ticker not opened before (one of four 2.0, the first)

@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 222 item
+## Fitur baru menunggu cek pertama: 226 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -246,9 +246,13 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: zoom dan kelancaran (D27-D30) | `feature/D29-line-click` | A click on a broker's line highlights it | `482be09ed` | beta |
 | Terminal: zoom dan kelancaran (D27-D30) | `feature/D30-date-pills` | The picked period's first and last day as pills (UD611 A) | `482be09ed` | beta |
 | Cek 24 Des: Market Overview dan Sector Analysis | `feature/UD615-own-days` | 5D, 1M and 3M returns say they count the stock's own trading days | `3978a9560` | beta |
-| Semua halaman: pembukaan halaman (UD627) | `feature/UD627-reads-with-the-click` | Every page's reads of an opening leave with the click | `693c8a822` | branch |
+| Indikator Trade Flow (FL58-FL62) | `feature/TF1-terminal` | The five Trade Flow indicators in the lab Terminal | `693242e15`, `fe8a2c07e` | branch |
+| Indikator Trade Flow (FL58-FL62) | `feature/TF2-screener` | The Trade Flow indicators in the Screener | `693242e15`, `fe8a2c07e` | branch |
+| Indikator Trade Flow (FL58-FL62) | `feature/TF3-backtest` | The Trade Flow indicators in the Backtest | `693242e15`, `fe8a2c07e` | branch |
+| Indikator Trade Flow (FL58-FL62) | `feature/TF4-data-path` | The trade flow from the table to the files: migration, loader, publisher, terminal-api | `693242e15`, `fe8a2c07e`, `fe9faefdd` | branch |
+| Semua halaman: pembukaan halaman (UD647) | `feature/UD647-reads-with-the-click` | Every page's reads of an opening leave with the click | `693c8a822` | branch |
 
-## Menunggu uji ulang: 1039 item
+## Menunggu uji ulang: 1040 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -563,6 +567,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek 24 Des: Alerts, tab dan alamat halaman | EXEC-REFINE-23DEC | 5 | 0 | 5 | 0 | 0 | 0 |
 | Contoh tampilan Screener (mockup, belum di aplikasi) | EXEC-SCREENER | 1 | 0 | 0 | 1 | 0 | 0 |
 | Screener worker: terbangun oleh deploy beta | EXEC-SCREENER | 1 | 0 | 0 | 1 | 0 | 0 |
+| Indikator Trade Flow (FL58-FL62) | EXEC-TRADE-FLOW-IND | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3148,21 +3153,27 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1122` | A deploy of the beta wakes the screener-worker without anyone using the Screener | `79978a4ab` | branch | M1122 | 0 |
 
+### Indikator Trade Flow (FL58-FL62) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1125` | The Backtest worker called tradeFlowDays without importing it | `fe8a2c07e` | branch | M1125 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1039 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1040 |
 | `fixed` | diuji ulang agen lain: beres | 354 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 126 |
+| `open` | belum diperbaiki | 129 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 10 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 222 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 226 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 70 |
-| **Total** | | **1849** |
+| **Total** | | **1857** |
 
-Dari 126 baris `open`, 59 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 129 baris `open`, 62 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

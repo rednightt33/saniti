@@ -81,6 +81,7 @@ export function availabilityOf(m: MetricDefinition, index: Readonly<Record<strin
     if (!flow || !flow.sessions) return { availability: 'REQUIRES_DATA', reason: FLOW_REASONS.none };
     if (!flow.complete) return { availability: 'REQUIRES_DATA', reason: FLOW_REASONS.loading(flow.sessions) };
     if (m.flow.needs_classification && !flow.classification) return { availability: 'REQUIRES_DATA', reason: FLOW_REASONS.classification };
+    if (m.flow.needs === 'trade_flow' && !flow.tradeFlow) return { availability: 'REQUIRES_DATA', reason: FLOW_REASONS.trade_flow };
     return { availability: 'AVAILABLE', reason: null };
   }
   if (m.decision) return { availability: 'REQUIRES_DECISION', reason: m.decision };

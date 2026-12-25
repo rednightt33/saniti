@@ -179,7 +179,8 @@ class FilesRequest(Strict):
         return self
 
 
-BUNDLE_DATASET = Literal['price', 'broker', 'events', 'yield']
+# EXEC-TRADE-FLOW-IND: `trade_flow`, a stock's trade flow by session (yearly files, the publisher's trade_flow.py)
+BUNDLE_DATASET = Literal['price', 'broker', 'events', 'yield', 'trade_flow']
 BUNDLE_REFERENCES = 8                                       # reference files one /bundle may ask beside its ticker
 # EXEC-MU-ACCOUNTS Phase 3c: the dataset ids a plan grants (terminal.dataset:<id>): every per-ticker file dataset of
 # /bundle, each one dated (its files carry the date column `d`, so a capped owner gets it as a cut, cut.py), plus the

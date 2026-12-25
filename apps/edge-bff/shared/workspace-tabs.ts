@@ -598,7 +598,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
       const src = srcOf(cur), started = early && early.tab === cur.id && early.src === src ? early.frame : null;
       if (started) early = null;                             // UD601 step 3: its page is loading already
       const f = started ?? doc.createElement('iframe');
-      /* UD627 (shared/opening-ask.ts): what this page asked at its last opening leaves with its frame, and the frame's document
+      /* UD647 (shared/opening-ask.ts): what this page asked at its last opening leaves with its frame, and the frame's document
          is asked without its own hints of the same reads. The Terminal's opening travels its own way (UD601: per tab, at a load) */
       const kept = !started && cur.page !== link.tickerPage ? keptHere(src) : [];
       f.className = 'terminal-frame ws-frame'; if (!started) f.src = kept.length ? withAhead(src) : src; f.title = link.frameTitle(cur.page);

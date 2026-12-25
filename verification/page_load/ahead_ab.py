@@ -1,6 +1,6 @@
-"""A measurement, not a test (UD627, the user 2026-12-25: "Usulan 1 saja"): a page opened again in the shell with what it asked
+"""A measurement, not a test (UD647, the user 2026-12-25: "Usulan 1 saja"): a page opened again in the shell with what it asked
 last time sent with the click (after), and without it (before: the kept entry removed, so the shell and the server do what they
-did before UD627: the document's hints, then the page's own reads). The same build, browser and data for both, so the
+did before UD647: the document's hints, then the page's own reads). The same build, browser and data for both, so the
 difference is the mechanism alone. Chrome adds 250 ms to every request (the servers are in `sfo`, the readers in Indonesia: an
 estimate, not a measured line) and caps the download at 20 Mbit/s. A local edge-bff with the suite's stand-ins for terminal-api
 and the workers and made-up publications: the waits in a row are real, the size of the files is not.

@@ -62,7 +62,7 @@ function limitsOf(x: unknown): Record<string, number | string[]> {
 export function liveApi(opts: { fetchImpl?: typeof fetch } = {}): ScreenerApi {
   const f: typeof fetch = opts.fetchImpl ?? ((...a) => fetch(...a));
   const edge = sessionClient(f);
-  /* UD627 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the
+  /* UD647 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the
      shell when it sent them ahead, and noted for the next opening */
   edge.ahead = pageAhead();
   const session = (): Promise<Session> => edge.session().then(s => ({ login:s.login, csrf:s.csrf,

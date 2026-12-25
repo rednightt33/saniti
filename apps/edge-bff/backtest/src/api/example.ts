@@ -13,7 +13,7 @@
    (the worker computed them on the whole history; no broker file is sent). Nothing else is asked: no Terminal data, no
    job. The page stays still (shared/example-view.ts): a click asks to sign in or to upgrade. */
 import type { BacktestRequest, BacktestResultCore, Catalog, Condition, JobStatus, SignalTrack } from '../core/contract.ts';
-import { pageRead } from '../../../shared/opening-ask.ts';   // UD627: a read the shell sent ahead is taken, and noted for the next opening
+import { pageRead } from '../../../shared/opening-ask.ts';   // UD647: a read the shell sent ahead is taken, and noted for the next opening
 import { ApiFailure, type BacktestApi, type Card, type TickerBars, type TickerEvents } from './types.ts';
 import { PUBLISHED_TEXTS } from './texts.ts';
 import { toWire } from './compute.ts';

@@ -1,4 +1,4 @@
-/* UD627 (the user 2026-12-25: "Usulan 1 saja"; PAGE_PERFORMANCE.md section 5): what a page read at its last opening leaves with the
+/* UD647 (the user 2026-12-25: "Usulan 1 saja"; PAGE_PERFORMANCE.md section 5): what a page read at its last opening leaves with the
    click that opens it, for every page, as the Terminal's does since UD601 (shared/opening-ask.ts). The page's side (the one door
    its reads pass, what it notes and when its opening is over) and the shell's (what it sends, who takes it). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

@@ -1,5 +1,57 @@
 # Railway changelog
 
+## 2026-12-25 — terminal-publisher `e6d6b5de` uploaded from the session branch `c3663aa9e`: PUBLISHER-SPEED-2 P1-P4 (ERRORS M1064, M1124, M1126); no run started
+
+- **The user's go (2026-12-25):** "Upload publisher", answering "Boleh saya upload publisher ini ke dev sekarang?" (UD644),
+  asked with what the upload carries: P1 to P4 (`229349e96`), the trade flow step of EXEC-TRADE-FLOW-IND (it publishes nothing
+  before migration `20261224_100` is applied), the same files for both sites, no variable change, the first run about 5
+  minutes longer once, rollback by redeploying the deployment before it.
+- **Sync (03:03 UTC):** `origin/main` `df5cf11e9`, contained in the session branch (merge `eba0f0e41`); no remote branch
+  holds a publisher commit since 2026-12-20 that the branch lacks. Publisher tests on the merged result: 424 passed, 34
+  skipped (they need a disposable PostgreSQL).
+- **Before:** terminal-publisher **`21860291`** SUCCESS, an upload of 2026-12-25 02:42 UTC by another session (the fix
+  of ERRORS M1118, UD622; not in this file at `df5cf11e9`, recorded here); its log was empty (no run since the upload;
+  the last container starts were the check ticks of 01:00 and 01:31 UTC). Nothing WAITING or BUILDING, nothing staged.
+  10:03 WIB: outside 07:00-08:45 and 19:00-20:20 WIB.
+- **How:** a clean `git archive c3663aa9e apps/terminal-publisher` (its tree `706fb84b`) in the scratchpad, then `railway up
+  <dir>/apps/terminal-publisher --path-as-root -p <project> -e <dev> -s <service id> --detach` (the CLI with
+  `RAILWAY_TOKEN` unset, ERRORS M589); not waiting for CI.
+- **Result:** **terminal-publisher `e6d6b5de`** SUCCESS 03:04:53 UTC. A cron service: the upload started no run (its log is
+  empty at 03:06 UTC); schedule `0,30 0,1,12 * * *`, the 12 variable names and nothing staged (read back).
+- **Later the same day (the user: "P1-P4 leave it dulu, sehingga ketika nanti push branch ini, itu jangan ter push
+  juga"):** P1 to P4 are on hold and out of the branch's tip (`33a738c48` reverts `229349e96`); this deployment still runs them
+  until the publisher's next upload (UD646 asks whether to put `21860291` back before that).
+- **This tree is not on `main`.** The publisher's code on `main` (`df5cf11e9`) lacks P1 to P4 and the trade flow step: an
+  upload of the publisher from `main` before the branch is merged there puts the slower code back (no data is harmed:
+  the older code ignores the manifests' `changed_at` and the state's `price_xsection_stamp`). The merge to `main` is part
+  of the Trade Flow release (UD639: it also deploys the beta's edge-bff, screener-worker and telegram-monitor).
+- **The first run (the user's go 2026-12-25: "Jalankan run sekarang", to "Mau saya jalankan satu run publisher sekarang
+  supaya bisa langsung diukur?"):** Run Now at 03:14 UTC (10:14 WIB; no run going, the latest deployment `e6d6b5de`, more
+  than 20 minutes from every cron tick), container 03:16:40, `done` 03:20:05 UTC: **204.5 s**, mode `daily`, nothing
+  failed (a run with nothing new took 474 to 654 s on 21 to 24 December). Read from its log:
+  - `published` `part data` at **113.7 s** (state.json `finished_at` 03:18:33), the seven page families pending; `done`
+    91 s later with the second state.json (P4).
+  - `event stamps read` `changed 0`, `basis_measured 12`: no events file republished for the stamp's new form (P3).
+  - `planning` `step intraday` `series 4`, `already_published 0` (`seen_before` 2026-12-24T20:18:31: four records inside
+    the overlap, not the 3,424 of 23 December, which a later load had moved out of it); `intraday` `changed 4`,
+    `files_changed 0`; `intraday_xsection` `rebuild {}`: the four series took their mark and no cross-sectional file was
+    built, where the older code built one per planned timeframe (36 to 124 s each on 24 December) (P1).
+  - `xsection` `price` built once, 44.7 s, `uploaded false` (state.json had no digest yet; the skip shows on the next
+    run without a new price stamp) (P2).
+  - Phases: plan 44 (manifests read 24.7), intraday 0.8, EDGE algo 9, cross-sections 53.5, manifests 0.8, refs 4.3,
+    state 2.2, Overview 36.5 and Sector 37.4 (both built whole, 23 and 33 files: the first run of the other session's
+    M1118 code on this deployment), Corporate Actions 9.2, Leaderboard 2.8, the rest under 2 s.
+  - Readers, 03:18 to 03:23 UTC: no error or warning line of terminal-api, edge-bff (both sites), the Screener, Broker
+    P&L, pattern, Backtest or alert workers; one worker logged the first publication as `refresh_skipped` `same files`
+    (18 ms). No worker line for the second publication yet when read (to be read with the next run).
+  - **Correction of what was written before the run:** the first run does not publish every intraday series again. Only
+    the records inside the 6-hour overlap are planned; every other series takes its mark at its own next load.
+- **What the sites see:** the same files; on a run whose pages change, the charts' data a few minutes before the pages.
+- **Still to read:** the second run (`already_published 4`, `series 0`; `xsection_skipped` `price`), the workers'
+  lines for a second publication, and the run after the next Stockbit round (`event stamps read` `changed`, the seconds
+  of `published` `part data`).
+- **Rollback:** redeploy `21860291` (the tree with M1118 and without P1 to P4).
+
 ## 2026-12-25 — ERRORS M1118 to M1121 (UD622, UD623): the beta (`edge-bff`) on `df5cf11e9`; terminal-publisher uploaded from the same commit
 
 - **The user's words (2026-12-25):** "Pasang keduanya", to "Boleh saya pasang publisher ke beta dan live, serta perbaikan Terminal ke beta?".
@@ -105,6 +157,17 @@
   lists 170 ms, an unknown name answered "unavailable"; the page signed in as admin (every write blocked), 25 recorded reloads (ERRORS
   M1080); no error and no `grant_slow` line in the logs; the screener-worker read its files at 12:19 UTC as before.
 - **Not changed:** edge-bff-live, terminal-api-live (`6c739f7f`), the shared workers.
+
+## 2026-12-24 — `main` `379058003` -> `1d7e2e18d`: the faster Stockbit round on `main` (EXEC-STOCKBIT-DAILY-SPEED), no service in its watch paths
+
+- **Why:** the user 2026-12-24: "Dorong ke main" (UD590). stockbit-updater is uploaded from the command line and already ran
+  this code (`52272a02`, commit `4d61ea535`; only the ids in comments differ); an upload from `main` would have brought the
+  old path back.
+- **What moved (fast-forward, 79 files):** `apps/stockbit-updater`, `scripts/backfill_index_features.py`,
+  `scripts/backfill_index_entities.py`, their tests, the migrations 20261215_010, _020 and _030 (applied since 2026-12-15),
+  evidence and records.
+- **Read back 09:24 UTC:** the 19 GitHub-connected services each made a SKIPPED deployment for `1d7e2e18d`; the beta, the live
+  site and `live` unchanged; no other deployment started.
 
 ## 2026-12-24 — EXEC-ASSET-DOOR F0-F3: Postgres-Assets, asset-price-loader, asset-price-cron; telegram-monitor and telegram-trigger on `8bc0de2a`
 

@@ -2,7 +2,7 @@
    EDGE session. A file is asked for with its sha256, so the browser keeps it for good under that URL and a newer
    publication is a new URL. */
 import { accessText, isAccessRefusal, readError } from '../../shared/edge-session.ts';
-import { pageRead } from '../../shared/opening-ask.ts';   // UD627: a read the shell sent ahead is taken, and noted for the next opening
+import { pageRead } from '../../shared/opening-ask.ts';   // UD647: a read the shell sent ahead is taken, and noted for the next opening
 import type { OverviewApi, OverviewIndex } from './types.ts';
 
 export class OverviewError extends Error {
