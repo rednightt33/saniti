@@ -2924,8 +2924,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1041` | Renamed coins were reported as absent from TradingView | `77e5d864` | beta | M1041 | 0 |
 | `errors/M1042` | A run of the crypto cron with a cutoff inside a day called seven exchanges down | `e88c30a5` | beta | M1042 | 0 |
 | `errors/M1043` | The crypto loader's tests ran in no CI workflow | `3e2c5c75` | beta | M1043 | 0 |
-| `errors/M1067` | 57 crypto coins are read from an exchange that hardly trades them | `598b4239`, `f81f8d5e` | branch | M1067 | 0 |
-| `errors/M1068` | The live crypto worker never asks again for a coin TradingView did not answer | `f8672957` | branch | M1068 | 0 |
+| `errors/M1132` | 57 crypto coins are read from an exchange that hardly trades them | `598b4239`, `f81f8d5e` | branch | M1132 | 0 |
+| `errors/M1133` | The live crypto worker never asks again for a coin TradingView did not answer | `f8672957` | branch | M1133 | 0 |
 | `errors/M1130` | Indicators read a very small price as zero: Bollinger bands of a coin at 0.000004 collapse to a flat line | `e50faf15`, `b5106422` | branch | M1130 | 0 |
 | `errors/M1131` | The first whole publication of the coins published 3 logos of 486 after a trial of 3 | `31b7677a` | branch | M1131 | 0 |
 

@@ -395,7 +395,7 @@ class Worker:
                 self.stats["sockets_open"] -= 1
 
     async def ask_again(self, ws, sessions: dict[str, Asset]) -> None:
-        """The coins TradingView never answered, by name and in a new chart session; the others go on undisturbed (ERRORS M1068)."""
+        """The coins TradingView never answered, by name and in a new chart session; the others go on undisturbed (ERRORS M1133)."""
         quiet = {name: a for name, a in sessions.items() if not a.linked}
         if not quiet:
             return

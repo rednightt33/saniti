@@ -46686,7 +46686,7 @@
    "run": "",
    "finding_id": "F0-F2",
    "title": "Crypto prices in Postgres-Assets: catalog, 8 timeframes, switch between exchanges",
-   "finding": "Check a sample of coins against TradingView: first and last candle per timeframe, the switch day between exchanges, 1W and 1M built from 1D, volume unit, the skipped and held coins, and that a second run of the loader changes nothing. Since d9537db6: the 12 coins the user dropped (UD558) have no candle, pair or log row left, and a new seed or backfill does not bring them back. The choice of the exchange (UD565): that `traded` picks an exchange that really trades, and that a coin after the step `move` holds one exchange per period, no hole at the switch and no shorter history. ERRORS M1067. The older history from Binance's archive (UD567): that a filled series equals Binance's own candles in an old month, that the unit changes (SUN, SNDKB) and the renamed pairs (RENDER, XNO, FRAX) join without a jump, and that a second run writes nothing.",
+   "finding": "Check a sample of coins against TradingView: first and last candle per timeframe, the switch day between exchanges, 1W and 1M built from 1D, volume unit, the skipped and held coins, and that a second run of the loader changes nothing. Since d9537db6: the 12 coins the user dropped (UD558) have no candle, pair or log row left, and a new seed or backfill does not bring them back. The choice of the exchange (UD565): that `traded` picks an exchange that really trades, and that a coin after the step `move` holds one exchange per period, no hole at the switch and no shorter history. ERRORS M1132. The older history from Binance's archive (UD567): that a filled series equals Binance's own candles in an old month, that the unit changes (SUN, SNDKB) and the renamed pairs (RENDER, XNO, FRAX) join without a jump, and that a second run writes nothing.",
    "errors": [],
    "fix_commits": [
     "ee26ddf9",
@@ -49623,13 +49623,13 @@
    "step8_key": null
   },
   {
-   "key": "errors/M1067",
-   "finding_id": "M1067",
+   "key": "errors/M1132",
+   "finding_id": "M1132",
    "title": "57 crypto coins are read from an exchange that hardly trades them",
    "errors": [
-    "M1067"
+    "M1132"
    ],
-   "finding": "ERRORS M1067 symptom: BGB has 3 candles of 5 minutes in a day on Kraken and 288 on Bitget; ONE's price on KuCoin is 13 % off the market's. The exchange was chosen by the order of the list alone. Check that the 42 moved coins hold one exchange per period, no hole at the switch and no shorter history, and that the 15 that stayed have no better exchange.",
+   "finding": "ERRORS M1132 symptom: BGB has 3 candles of 5 minutes in a day on Kraken and 288 on Bitget; ONE's price on KuCoin is 13 % off the market's. The exchange was chosen by the order of the list alone. Check that the 42 moved coins hold one exchange per period, no hole at the switch and no shorter history, and that the 15 that stayed have no better exchange.",
    "fix_note": "discover.py traded, from_intraday; loader.py move; runs d7ba8a3a and dfba1753",
    "author_test": "By its author only: test_loader.py (36 passed) and the load's report of 486 coins before and after (2026-12-24 10:21 UTC).",
    "recheck_action": "Read ten moved coins on TradingView and in Postgres-Assets, every timeframe, around the switch; run audit_coins.py.",
@@ -49646,16 +49646,16 @@
     "598b4239",
     "f81f8d5e"
    ],
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1067; verification/asset_door/audit_20261224.md"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1132; verification/asset_door/audit_20261224.md"
   },
   {
-   "key": "errors/M1068",
-   "finding_id": "M1068",
+   "key": "errors/M1133",
+   "finding_id": "M1133",
    "title": "The live crypto worker never asks again for a coin TradingView did not answer",
    "errors": [
-    "M1068"
+    "M1133"
    ],
-   "finding": "ERRORS M1068 symptom: 20 seconds after a reconnect 44 of 50 coins had no answer; the worker counts it once for the log, keeps the coin ready and never asks again or names it until the next reconnect (up to 6 hours).",
+   "finding": "ERRORS M1133 symptom: 20 seconds after a reconnect 44 of 50 coins had no answer; the worker counts it once for the log, keeps the coin ready and never asks again or names it until the next reconnect (up to 6 hours).",
    "fix_note": "worker.py ask_again; uploaded as asset-redis-worker 008dded6",
    "author_test": "By its author only: test_worker.py (22 passed; the new test fails on the old code). Live 486 of 486 ready; the new path has not run live yet.",
    "recheck_action": "Play a TradingView that leaves a coin unanswered, and one that refuses its symbol; check the others keep their feed and Redis holds the coin after the answer.",
@@ -49671,7 +49671,7 @@
    "fix_commits": [
     "f8672957"
    ],
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1068"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1133"
   },
   {
    "key": "errors/M1130",

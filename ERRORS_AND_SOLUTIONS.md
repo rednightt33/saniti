@@ -11000,7 +11000,9 @@ in its staleness check.
   versions in the log (`check_bar`).
 - **Lesson for new data:** before demanding equality with a source, ask the source the same question twice.
 
-### M1067 — 57 crypto coins are read from an exchange that hardly trades them (found 2026-12-24 by the audit the user ordered; FIXED: 42 coins moved, UD565; tested by its author only)
+### M1132 — 57 crypto coins are read from an exchange that hardly trades them (found 2026-12-24 by the audit the user ordered; FIXED: 42 coins moved, UD565; tested by its author only)
+
+(Numbered M1067 on the branch until 2026-12-25; renumbered at the sync with `main`, where another session's entry had taken M1067. The deployed asset-redis-worker's comments still say M1068 until its next upload.)
 
 - **Symptom:** BGB has 3 candles of 5 minutes in a day on Kraken and 288 on Bitget; ONE's price on KuCoin is 13 % off the market's.
 - **Root cause (VERIFIED, `apps/asset-price-loader/discover.py`):** `_plan` takes the first exchange of the list that has daily bars, and the exchange with the
@@ -11110,7 +11112,9 @@ in its staleness check.
   - **Lesson:** a tolerance derived from the data needs a floor above 0, and a formula change is run on every kind of series the page already shows
     (the bond yields were not in the first part's check) before it is called unchanged for them. Part A item 11 has the rule for a new series.
 
-### M1068 — The live crypto worker never asks again for a coin TradingView did not answer (found 2026-12-24 by its author in the one-hour test; fixed in `f8672957`, live since 10:41 UTC, `008dded6`; tested by its author only)
+### M1133 — The live crypto worker never asks again for a coin TradingView did not answer (found 2026-12-24 by its author in the one-hour test; fixed in `f8672957`, live since 10:41 UTC, `008dded6`; tested by its author only)
+
+(Numbered M1068 on the branch until 2026-12-25; renumbered at the sync with `main`, where another session's entry had taken M1067. The deployed asset-redis-worker's comments still say M1068 until its next upload.)
 
 - **Symptom:** 09:15 UTC, `snapshot first=CRYPTO:G assets=50 answered=6`: 20 seconds after a reconnect 44 coins had no answer, where every other reconnect
   had all of them. They answered later: the next reconnect (09:38) compared 4,030 candles, 0 missed, 0 different. No price was lost; the weakness is that

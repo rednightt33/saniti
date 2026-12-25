@@ -11,7 +11,7 @@ series per asset, the other timeframes summed from it. Postgres-Assets is only r
   within 10 seconds and written anew. Every 6 hours each socket does so by itself; the log line `snapshot` counts what the held bars
   had wrong (`missed`, `price`, `volume`).
 - **A coin without an answer** is asked for again 60 seconds after the connection, then after twice as long each time, alone and in a new
-  chart session; the log line `unanswered` names it and `asked_again` counts it (ERRORS M1068).
+  chart session; the log line `unanswered` names it and `asked_again` counts it (ERRORS M1133).
 - **The scope** is `asset_catalog` and `asset_venue`, read every hour at :05: a coin that left or changed exchange loses its bars first.
 - **The daily check** (01:20 UTC, 08:20 WIB) compares yesterday with what the cron stored; Telegram (`Asset_Redis_Live`) when
   more than 0.05 % of the candles differ, are missing or are open, or 10 of one coin (UD563: TradingView itself gives a few in two versions);

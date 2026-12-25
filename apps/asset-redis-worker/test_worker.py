@@ -300,7 +300,7 @@ def test_the_whole_way_with_a_drop_an_empty_redis_and_a_move(monkeypatch):
 
 @needs_redis
 def test_a_coin_without_an_answer_is_asked_again_alone(monkeypatch, caplog):
-    """ERRORS M1068: 44 coins had no answer after a reconnect; nothing asked again and nothing named them."""
+    """ERRORS M1133: 44 coins had no answer after a reconnect; nothing asked again and nothing named them."""
     from redis.asyncio import Redis
     from redis.exceptions import RedisError
     from websockets.asyncio.server import serve
