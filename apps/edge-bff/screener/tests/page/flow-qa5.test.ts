@@ -138,7 +138,7 @@ describe('broker data that is not there (item 5)', () => {
     const cell = row.cells.find(c => c.id === flow.id)!;
     expect(cell).toMatchObject({ status: 'na', reason: 'FLOW_UNAVAILABLE', eval_date: null });
     expect(cellText(e, flow, cell)).toBe('n/a');
-    expect(cellTitle(cell, row.remarks, r.data.evaluation_date, true)).toMatch(/no broker data in the sessions the Screener holds/);
+    expect(cellTitle(cell, row.remarks, r.data.evaluation_date, 'broker')).toMatch(/no broker data in the sessions the Screener holds/);
     expect(r.conditions.find(s => s.id === flow.id)!.na).toBeGreaterThanOrEqual(1);
   });
   it('the broker data still loading: flow entries and flow presets unavailable, a flow screen refused FLOW_UNAVAILABLE on its card', async () => {

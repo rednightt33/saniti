@@ -12,7 +12,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CatalogResponse } from '../../screener/src/core/contract.ts';
 import { FLOW_BY_ID, FLOW_DESIGN_SESSIONS, resolveFlowParams } from '../../screener/src/core/flowmetrics.ts';
-import { shownParams, type Entry } from '../../screener/src/entries.ts';
+import { optOff, shownParams, type Entry } from '../../screener/src/entries.ts';
 import { cardErrors } from '../../screener/src/forms.ts';
 import { canonicalRequest, lineageKey, variantHash } from '../src/core/hash.ts';
 import type { BacktestRequest, Catalog, Condition } from '../src/core/contract.ts';
@@ -38,7 +38,7 @@ const on = (cat: Catalog) => { setEnv({} as never, cat); setScreenerCatalog(raw)
 beforeAll(async () => { raw = await screenerCatalog() as CatalogResponse; on(backtestCatalog) });
 
 /** every card the condition window can make on a Flow entry: each condition it offers, and its operator */
-const cardsOf = (e: Entry) => [...e.opts.filter(o => !o.disabled).map(o => o.key), ...(e.ops ? [undefined] : [])];
+const cardsOf = (e: Entry) => [...e.opts.filter(o => !optOff(e, o)).map(o => o.key), ...(e.ops ? [undefined] : [])];
 const flowEntries = (entries: Entry[]) => entries.filter(e => e.flow && !refusalOf(e));
 /** the Flow references a wire condition names, with their params */
 function flowRefs(x: unknown, out: Obj[] = []): Obj[] {
@@ -134,11 +134,11 @@ describe('a Backtest Flow condition shows the numbers its run computes', () => {
 
   it('a Reference line condition states its line\'s numbers, the Backtest\'s (UD306: the SD look-back opens at 120); every line is offered', () => {
     on(older);
-    const was = flowEntries(SC.entries).flatMap(e => e.opts.filter(o => o.pin && o.disabled).map(o => `${e.key} ${o.key}`));
+    const was = flowEntries(SC.entries).flatMap(e => e.opts.filter(o => o.pin && optOff(e, o)).map(o => `${e.key} ${o.key}`));
     on(backtestCatalog);
     let n = 0;
     for (const e of flowEntries(SC.entries)) for (const o of e.opts.filter(x => x.pin)) {
-      expect([e.key, o.key, o.disabled ?? null]).toEqual([e.key, o.key, null]);
+      expect([e.key, o.key, optOff(e, o) ?? null]).toEqual([e.key, o.key, null]);
       const t = mkTest(e, 'r1', o.key), m = flowRefs((testWire(t) as unknown as Obj).test)[0];
       for (const p of shownParams(e, t.sc.params).filter(p => p.when)) { expect([e.key, o.key, p.key, m.params[p.key]]).toEqual([e.key, o.key, p.key, t.sc.params[p.key]]); n++ }
       if (t.sc.params.ref === 'sd') expect([e.key, t.sc.params.ref_sd_len]).toEqual([e.key, FLOW_BY_ID[e.key].params.find(p => p.key === 'ref_sd_len')!.default]);
@@ -152,7 +152,7 @@ describe('a Backtest Flow condition shows the numbers its run computes', () => {
       on(cat);
       const out = { within: [] as string[], short: [] as string[] };
       for (const e of flowEntries(SC.entries)) {
-        for (const o of e.opts.filter(x => x.within && !x.disabled)) {
+        for (const o of e.opts.filter(x => x.within && !optOff(e, x))) {
           const t = mkTest(e, 'w1', o.key);
           if (cardErrors(e, { ...t.sc, within: 61 }).within) out.within.push(`${e.key} ${o.key}`);
         }

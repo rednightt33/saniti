@@ -26,7 +26,11 @@ import { keyedMarkers } from '../data/chartTime';
 import { bandHooks } from './bandHooks';
 import { DashLine } from './dashLine';
 import { ColorBoxHost, lineOptions, mix, LINE_STYLE_KEYS, type LineStyleKey } from './colorPicker';
-import { isIntraday, onCandles, tfLabel, UNIT } from '../data/timeframe';
+import { isIntraday, isYearDefault, onCandles, periodsPerYear, tfLabel, UNIT, type Timeframe } from '../data/timeframe';
+import { lookRead, paramsKept, paramsRead, styleDiff } from '../data/savedLook';
+import { readParams } from '../data/unreadParams';
+import { titleParts } from '../data/titleParts';
+import { stackLabels } from '../data/labelStack';
 import { closeKey, sessionEnds, type FrameBars, type MtfInput } from '../calc/mtf';
 import { frameRows } from '../data/live';
 import { SETTLE, cutOf, settled, unsettledAt } from '../calc/settle';
@@ -113,6 +117,12 @@ export function initIndicators(ctx: Ctx) {
     if(!q.opts || !q.opts.every(o => o in PERIOD_DAYS) || barsIn(q.def) >= 10) return q.def;
     return q.opts.find(o => barsIn(o) >= 10) || q.def;
   };
+  /* ERRORS M1408: a parameter whose default follows the candles (the periods of a year behind an annualised figure): the
+     default of this chart's timeframe, worked out here at every build and never written into the registry, which every
+     build shares. `byTf`: whether a value is one of these defaults (data/savedLook.ts: such a value is not saved, and in a list
+     saved before that it is read as the default, not as the user's choice) */
+  const tfDefault = (q): { def: number; byTf: (v: unknown) => boolean } | null => q.k !== 'annualization_periods' ? null
+    : { def:periodsPerYear((ctx.M.tf || 'D') as Timeframe, ctx.M.intraday?.barsPerYear), byTf:v => isYearDefault(v, ctx.M.yearBars) };
   const ORDER_KEYS = [['fast_length', 'middle_length', 'slow_length'], ['short_length', 'long_length']];
   const LABEL = k => k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
   /* EXEC-PINE-INDICATORS UD33 option B (user 2026-11-24: "UD33: Alpha KAMA --> ok pakai opsi B"): an indicator with a
@@ -183,9 +193,12 @@ export function initIndicators(ctx: Ctx) {
       const { out, runs } = settled(F[r.key], bars, p, settle, r.req || 'OHLC', cutOf(settle, onDays ? 'D' : TF));
       return Object.assign(onDays ? onTheCandles(out) : out, { _settle:runs });     // after onTheCandles: the runs are bars of `bars`
     };
-    const inputs = r.params.map(q => {
+    const params: any[] = readParams(r.key, r.params);            // ERRORS M1412: a parameter the formula does not read is not offered nor named
+    const inputs = params.map(q => {
       const base = { key:q.k, label:q.label, hint:q.hint, evidence:q.ev };
       if(q.type === 'fixed') return { ...base, kind:'fixed', text:q.def === 'none' ? 'No adjustable inputs' : `Uses ${q.def} (fixed)` };
+      const tfd = tfDefault(q);
+      if(tfd) return { ...base, kind:q.type === 'integer' ? 'int' : 'num', min:q.min ?? 1, max:q.max ?? 1e12, step:q.step || 'any', ...tfd };
       if(q.type === 'integer') return { ...base, kind:'int', min:q.min ?? 1, max:q.max ?? 5000, def:q.def };
       if(q.type === 'number') return { ...base, kind:'num', min:q.min ?? -1e12, max:q.max ?? 1e12, step:q.step || 'any', def:q.def };
       if(q.type === 'boolean') return { ...base, kind:'bool', def:!!q.def };
@@ -230,11 +243,14 @@ export function initIndicators(ctx: Ctx) {
       },
       // "RSI (14, close)" (Design Spec v1.2); the smoothing settings only while a smoothing line is shown (titleParams); a
       // list of ticks as "N of M", a choice the registry leaves out at one value (`title_omit`) not named then (typeChoice.ts)
-      title:(p, shown?: (k: string) => boolean) => spec.titled(r.short, spec.titleParams(r.params, shown).map(q => titleValue(q, p[q.k])))
+      title:(p, shown?: (k: string) => boolean) => spec.titled(r.short, spec.titleParams(params, shown).map(q => titleValue(q, p[q.k])))
     };
   }
   /* EXEC-DQ-COLORS: a quadrant code's colour, the user's own (style) first, else the definition's (a flat part grey) */
   const quadColor = (s: any, o: any, v: number) => (v >= 0 && v < 4 && s?.quad?.[v]) || o.quad[v] || '#8f8f8f';
+  /* a bar's colour at index k of its registry palette: the user's (the first two are the style's colours, a longer palette's
+     own list is `pal`), else the palette's. The chart, the legend and the Style tab read this one rule (ERRORS M1405, M1413) */
+  const palInk = (s: any, o: any, k: number): string => (o.paletteFixed ? null : s.pal?.[k] ?? (k === 0 ? s.color : k === 1 ? s.color2 : null)) || o.palette[k];
   /* default look per output, from its renderer / visual role / colour rule */
   function regStyle(def, base) {
     const r = def.reg, out = {}; let n = 0;
@@ -698,7 +714,9 @@ export function initIndicators(ctx: Ctx) {
   /* one list for every open tab (UD438 A): `held` is the list as this page wrote it last, `at` each entry's place in it; a save
      writes this page's difference on what is stored now (data/savedList.ts, ERRORS M1101). The first write of a build, and a
      list imported whole, is the page's own */
-  const entryOf = (i: any) => ({ def:i.def.id, params:i.params, style:i.style, on:i.on, base:i.base, ...(i.fold ? { fold:true } : {}), ...(i.pid ? { pid:i.pid } : {}), ...(i.iid && i.iid !== i.pid ? { iid:i.iid } : {}) });
+  /* data/savedLook.ts (ERRORS M1405, M1408): an entry holds what differs from the defaults (`d`), so a default changed later, or the
+     default of another timeframe, reaches a chart saved before it */
+  const entryOf = (i: any) => ({ def:i.def.id, params:paramsKept(i.params, i.def.inputs || []), ...(i.def.multi ? { style:styleDiff(i.style, regStyle(i.def, i.base), i.def.fill?.[0]), d:1 } : { style:i.style }), on:i.on, base:i.base, ...(i.fold ? { fold:true } : {}), ...(i.pid ? { pid:i.pid } : {}), ...(i.iid && i.iid !== i.pid ? { iid:i.iid } : {}) });
   let held: string[] | null = null;
   const at = new WeakMap<object, number>();
   const storedList = (): string[] => { try { const a = JSON.parse(store.get(KEY) || '[]'); return Array.isArray(a) ? a.map(x => JSON.stringify(x)) : [] } catch { return [] } };
@@ -1011,7 +1029,8 @@ export function initIndicators(ctx: Ctx) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'fl-btn ind-btp'; b.setAttribute('aria-label', `Brokers of ${inst.def.name}: open the settings`);
         b.onclick = e => { e.stopPropagation(); fltClose(); (inst.row.querySelector(':scope > [data-act="cfg"]') as HTMLElement | null)?.click() };
         root.appendChild(b);
-        inst.flt.push({ root, close(){}, refresh(){}, sync:() => { root.hidden = !shown(f); b.textContent = typedSummary(inst.params.brokers, inst.params.investors) } });
+        inst.flt.push({ root, close(){}, refresh(){}, sync:() => { root.hidden = !shown(f); /* ERRORS M1413 (B4-F1): a growing list's button names what is drawn, its saved and its automatic brokers, not the stored word ("auto_c" read "None") */
+          b.textContent = typedSummary(inst.def.grow ? drawnList(growOf(inst.params, SYMBOL), inst.def.grow.cap) : inst.params.brokers, inst.params.investors) } });
       } else if(k === 'brokers') {
         const state = new Set<string>(codes());
         const summary: any = (s: Set<string>) => s.size === 0 ? 'None' : s.size <= 3 ? [...s].join(', ') : `${s.size} selected`;
@@ -1080,7 +1099,9 @@ export function initIndicators(ctx: Ctx) {
     }
     /* the pane's top margin is its row's height (not a fixed 20 %), so the lines, the axis labels and the last-value badge
        stay under the row and the chevron */
-    const ph = er.height, want = ph > 0 && !inst.fold ? Math.min(0.5, Math.max(0.2, (inst.row.offsetHeight + 22) / ph)) : 0.2;
+    /* ERRORS M1411: half of the pane at most for that air, but never less than the row itself (a row of two lines in a low pane:
+       its filters stood on the bars), up to 65 % */
+    const ph = er.height, rh = inst.row.offsetHeight, want = ph > 0 && !inst.fold ? Math.max(0.2, Math.min(0.5, (rh + 22) / ph), Math.min(0.65, (rh + 9) / ph)) : 0.2;
     if(Math.abs((inst.topMargin ?? 0.2) - want) > 0.01) { inst.topMargin = want; const k = inst.series.getPane().paneIndex();
       for(const side of ['right', 'left']) try { chart.priceScale(side, k).applyOptions({ scaleMargins:{ top:want, bottom:.06 } }) } catch(e) { /* no such scale */ } }
     if(inst.row.classList.contains('flt-open')) fltPlace();
@@ -1218,6 +1239,10 @@ export function initIndicators(ctx: Ctx) {
     if(inst.def.endLabels) { const host = inst.parts.find(pt => pt.series)?.series;
       if(inst.endPrim && inst.endHost !== host) { try { inst.endHost.detachPrimitive(inst.endPrim) } catch(e) {} inst.endPrim = null }
       if(!inst.endPrim && host) { inst.endPrim = new EndLabels(inst); host.attachPrimitive(inst.endPrim); inst.endHost = host } }
+    const own2 = badged(inst), stack = own2.length > 1;      // AxisBadges below
+    { const host = stack ? own2[0].series : null;
+      if(inst.badgePrim && inst.badgeHost !== host) { try { inst.badgeHost.detachPrimitive(inst.badgePrim) } catch(e) { /* a series taken away */ } inst.badgePrim = null; inst.badgeHost = null }
+      if(host && !inst.badgePrim) { inst.badgePrim = new AxisBadges(inst); host.attachPrimitive(inst.badgePrim); inst.badgeHost = host } }
     const breaks = new Set((inst.raw._breaks || []).map(i => i + off));         // calculation restarts here: never draw a line into this bar
     const dir = inst.disp.direction, T = i => ohlc[i].time;
     // EXEC-FLOW-NEW-3: an output a parameter turns off (FL50 verdict, FL51 cost lines, a reference line) is not drawn (partShown)
@@ -1237,7 +1262,7 @@ export function initIndicators(ctx: Ctx) {
       const cv = own(pt) ? (v => v) : conv;                   // the right axis is not the price: no return conversion
       /* a growing broker list (FL23, FL52) labels its lines on the axis itself (EndLabels: each broker's last value, in its
          colour, white text, also when the prices run past the broker data): the series' own label stays off */
-      if(pt.series && (r.zone !== 'overlay' || own(pt)) && pt.kind !== 'marker' && pt.kind !== 'strip' && pt.kind !== 'cells') pt.series.applyOptions({ lastValueVisible:inst.def.grow ? false : a ? a[a.length - 1] !== null && a[a.length - 1] !== undefined : false });
+      if(pt.series && (r.zone !== 'overlay' || own(pt)) && pt.kind !== 'marker' && pt.kind !== 'strip' && pt.kind !== 'cells') pt.series.applyOptions({ lastValueVisible:inst.def.grow || (stack && own2.includes(pt)) ? false : a ? a[a.length - 1] !== null && a[a.length - 1] !== undefined : false });
       if(pt.kind === 'bubble') {
         /* CHK1210-A3-5: on an intraday chart the session's figure is on every candle of the session: its mark goes on the
            session's last candle only */
@@ -1299,7 +1324,7 @@ export function initIndicators(ctx: Ctx) {
         /* CHK1210-A2-1: a bar inside FL34's STD band is the user's own colour faded, not a fixed pale one */
         /* UD188: a contrast as Block Money's: grey below its line, orange above, both the Style tab's colours */
         const palColor = (i: number) => { const k = pal ? pal[i] : null; if(pt.o.contrast && (k === 0 || k === 1)) return alpha(k ? (s.cAbove || pt.o.palette[1]) : (s.cBelow || pt.o.palette[0]), op); if(pt.o.bandFade && isN(k) && k >= 0 && k <= 3) return alpha(k % 2 ? (s.color2 || s.color) : s.color, op * (k >= 2 ? .4 : 1));
-          return isN(k) && pt.o.palette[k] ? alpha((pt.o.paletteFixed ? null : k === 0 ? s.color : k === 1 ? s.color2 : null) || pt.o.palette[k], op) : null };
+          return isN(k) && pt.o.palette[k] ? alpha(palInk(s, pt.o, k), op) : null };
         /* EXEC-QA5-FIX (QA 2026-11-07, agent 5 F1): a day without a value is a gap (whitespace), never bridged */
         pt.series.setData(inRange(a, (v, i) => v === null ? [{ time:T(i) }] : [{ time:T(i), value:pt.o.mirror ? -v : v,   // UD186: a Sell bar down
           color: palColor(i) || (pt.o.lineInk ? c1 : states ? (i && a[i - 1] !== null ? alpha(STATE_COLORS[v >= a[i - 1] ? (V[i] >= V[i - 1] ? 0 : 2) : (V[i] >= V[i - 1] ? 3 : 1)], op) : c1)
@@ -1395,7 +1420,7 @@ export function initIndicators(ctx: Ctx) {
         labels:marks.filter(m => m.style === 'label' && isN(m.price)).map(m => ({ i:m.i, price:conv(m.price), text:m.text || '', bg:alpha(m.color, op), fg:m.textColor || '#ffffff', dir:m.position === 'aboveBar' ? 'down' : 'up', size:m.size })),
         /* CP84 (1): `low`, `close` and `line` (the series the drawing sits on fits closes) for the axis; CP85: the patterns hidden
            on this chart (its ticker and timeframe) */
-        patterns:D.patterns ? { list:D.patterns, high:D.high, low:D.low, close:D.close, line:host === ctx.mainLine, off, conv, hidden:new Set(cpHiddenOf(st, CP_SCOPE).map(e => e.k)), locked:new Set(cpLockedOf(st, CP_SCOPE)),
+        patterns:D.patterns ? { list:D.patterns, high:D.high, low:D.low, close:D.close, line:host === ctx.mainLine, off, conv, op, hidden:new Set(cpHiddenOf(st, CP_SCOPE).map(e => e.k)), locked:new Set(cpLockedOf(st, CP_SCOPE)),
           on:{ area:on('area'), lines:on('lines'), names:on('names'), points:on('points'), levels:on('levels') } } : null } : null);
       if(D?.patterns) { inst.drawPrim.cp = { hide:(pt: any, focus: boolean) => cpHidePattern(inst, pt, focus), lock:(pt: any, on: boolean) => cpLockPattern(inst, pt, on) }; cpChipOf(inst) }
       paintCpChip(inst);
@@ -1586,6 +1611,30 @@ export function initIndicators(ctx: Ctx) {
      Y-axis"): a line named by its broker (FL51 cost lines, FL52 positions) carries the broker's code in a tag of its colour
      at its last point, inside the pane; tags of one indicator are stacked so they never overlap */
   const DAY_LABEL = DATE_LABEL;                             // a day pill of a picked period ("29 Jul '26") with its room
+  /* data/labelStack.ts for this pane: the labels left, each at its place (`y`), 18 px from middle to middle (a badge is 17 tall) */
+  const LABEL_GAP = 18;
+  const placed = (inst: any, tags: any[]): any[] => { let h = 0; try { h = inst.parts.find(pt => pt.series)?.series.getPane().getHeight() ?? 0 } catch(e) { /* a pane being removed */ }
+    if(!h) return tags; const at = stackLabels(tags, h, LABEL_GAP); return tags.flatMap((g, k) => at[k] === null ? [] : [{ ...g, y:at[k] }]) };
+  /* ERRORS M1411 (B4-F11): a pane with more than one last value on its axis (an indicator with its reference line, FL34's band)
+     labels them itself, in one stack: the library stacks the upper and the lower half of a pane each on their own, and the
+     indicator's own value lay under its reference's. The indicator's outputs rank above reference lines, in their order */
+  class AxisBadges {
+    inst: any; chart: any; req: any; axis: any[] = [];
+    constructor(inst) { this.inst = inst }
+    attached(p) { this.chart = p.chart; this.req = p.requestUpdate }
+    detached() { this.chart = null }
+    updateAllViews() {
+      const inst = this.inst; this.axis = []; if(!this.chart || !drawn(inst)) return;
+      const tags = badged(inst).flatMap((pt, k) => { const d = pt.series.dataByIndex(N - 1, -1), y = d && isN(d.value) ? pt.series.priceToCoordinate(d.value) : null; if(y === null) return [];
+        const c = String(d.color ?? pt.series.options().color), n = c.match(/[\d.]+/g), hex = /^#[0-9a-f]{6}$/i.test(c), [r, g, b] = hex ? [1, 3, 5].map(q => parseInt(c.slice(q, q + 2), 16)) : (n || [0, 0, 0]).map(Number);
+        return [{ y, rank:-k - (pt.o.refOf ? 1000 : 0), text:pt.series.priceFormatter().format(d.value), back:`rgb(${r},${g},${b})`, ink:.199 * r + .687 * g + .114 * b > 160 ? '#000000' : '#ffffff' }] });   // the library's own rule of the ink
+      this.axis = placed(inst, tags).map(g => ({ coordinate:() => g.y, text:() => g.text, textColor:() => g.ink, backColor:() => g.back, visible:() => true, tickVisible:() => true }));
+    }
+    priceAxisViews() { return this.axis }
+  }
+  /* the outputs of a pane whose last value stands on its right axis */
+  const badged = (inst: any): any[] => inst.def.grow || inst.raw?._labels || inst.def.reg?.zone === 'overlay' ? [] : inst.parts.filter(pt => pt.series && (pt.kind === 'line' || pt.kind === 'hist') && !pt.series2 && pt.o.scale !== 'left' && !pt.o.hidden && partShown(inst, pt)
+    && (() => { const a = inst.disp?.[pt.o.k]; return a && a[a.length - 1] !== null && a[a.length - 1] !== undefined })());
   class EndLabels {
     inst: any; chart: any; req: any; view: any; axis: any[] = []; days: any[] = []; boxes: { code: string; x: number; y: number; w: number; h: number }[] = []; band: any; span: [number, number] | null = null; spanAt: any = null;
     constructor(inst) { this.inst = inst; const self = this; this.band = { zOrder:() => 'bottom', renderer:() => ({ draw:t => self.shade(t) }) }; this.view = { zOrder:() => 'top', renderer:() => ({ draw:t => self.draw(t) }) } }
@@ -1600,7 +1649,7 @@ export function initIndicators(ctx: Ctx) {
     updateAllViews() {
       const inst = this.inst; this.axis = []; this.pickSpan();
       if(!this.chart || !inst.def.grow || !drawn(inst) || !inst.disp) return;
-      const H = ctx.invHL, tags: any[] = [];
+      let tags: any[] = []; const H = ctx.invHL;
       inst.parts.forEach(pt => {
         if(!pt.series || pt.o.hidden || !inst.style.out[pt.o.k]?.on || !pt.o.label || /^Broker \d+$/.test(pt.o.label)) return;
         if(H?.size && pt.o.k !== 'total' && !H.has(partKey(pt))) return;
@@ -1608,10 +1657,9 @@ export function initIndicators(ctx: Ctx) {
         if(i < 0) return;
         const y = pt.series.priceToCoordinate(a[i]); if(y === null) return;
         const c = inst.style.out[pt.o.k].color, fmt = pt.o.fmt || inst.def.format;
-        tags.push({ y, text:fmt ? fmt(a[i]) : String(a[i]), back:c === '#171717' ? '#171717' : c, ink:badgeInk(c) });   // UD427 A (C20): white or the ink, by contrast
+        tags.push({ y, rank:pt.o.k === 'total' ? Infinity : Math.abs(a[i]), text:fmt ? fmt(a[i]) : String(a[i]), back:c === '#171717' ? '#171717' : c, ink:badgeInk(c) });   // UD427 A (C20): white or the ink, by contrast
       });
-      tags.sort((p, q) => p.y - q.y);
-      for(let k = 1; k < tags.length; k++) if(tags[k].y - tags[k - 1].y < 16) tags[k].y = tags[k - 1].y + 16;
+      tags = placed(inst, tags);                             // ERRORS M1411: whole, inside the pane, clear of each other
       this.axis = tags.map(g => ({ coordinate:() => g.y, text:() => g.text, textColor:() => g.ink, backColor:() => g.back, visible:() => true, tickVisible:() => true }));
     }
     priceAxisViews() { return this.axis }
@@ -1648,7 +1696,7 @@ export function initIndicators(ctx: Ctx) {
     draw(target) {
       this.boxes = [];                                      // where each code stands, for a click on it (D29)
       const inst = this.inst; if(!this.chart || !drawn(inst) || !inst.disp) return;
-      const ts = this.chart.timeScale(), tags: any[] = [];
+      const ts = this.chart.timeScale(); let tags: any[] = [];
       inst.parts.forEach(pt => {
         if(!pt.series || pt.o.hidden || !inst.style.out[pt.o.k]?.on || !pt.o.label || /^Broker \d+$/.test(pt.o.label)) return;
         const a = inst.disp[pt.o.k] || []; let i = a.length - 1; while(i >= 0 && (a[i] === null || a[i] === undefined)) i--;
@@ -1660,11 +1708,10 @@ export function initIndicators(ctx: Ctx) {
         /* UD427 A (C20): the code's colour by contrast with the tag's own colour (white or the ink, data/brokerAgg.ts badgeInk);
            a faded tag fades a dark code too, a white one stays */
         const col = inst.style.out[pt.o.k].color, ink = badgeInk(col);
-        tags.push({ code:partKey(pt), x, y, t:pt.o.label, c:dim ? alpha(col, .3) : col, ink:dim && ink === SPLIT_INK ? alpha(SPLIT_INK, .45) : ink });
+        tags.push({ code:partKey(pt), x, y, rank:pt.o.k === 'total' ? Infinity : Math.abs(a[i]), t:pt.o.label, c:dim ? alpha(col, .3) : col, ink:dim && ink === SPLIT_INK ? alpha(SPLIT_INK, .45) : ink });
       });
       if(!tags.length) return;
-      tags.sort((p, q) => p.y - q.y);
-      for(let k = 1; k < tags.length; k++) if(tags[k].y - tags[k - 1].y < 18) tags[k].y = tags[k - 1].y + 18;
+      tags = placed(inst, tags);                             // the same places as their values on the axis
       const ratio = labelRatio(target);                     // re-check 3 NEW-1: the tag's every edge on the canvas's pixels
       target.useMediaCoordinateSpace(({ context:c, mediaSize }) => {
         /* the Terminal's font token (ERRORS M411). The code sits in the middle of its box from the font's own ink (textBaseline
@@ -1795,7 +1842,10 @@ export function initIndicators(ctx: Ctx) {
      data could answer) */
   const growStep = inst => {
     const g = inst.def.grow; if(!g || !inst.def.autoKey) return;
-    const k = inst.def.autoKey(inst.params); if(k === null || k === inst.autoAt) return;
+    const k = inst.def.autoKey(inst.params);
+    /* ERRORS M1409: "already read for this period" counts only while the parameters hold what was read (`brokers_auto` of this
+       ticker). Reset, or any other replacement of the parameters, takes it out, so the rule is asked again */
+    if(k === null || (k === inst.autoAt && inst.params.brokers_auto?.t === SYMBOL)) return;
     const picks = inst.def.autoPicks(inst.params); if(!picks) return;
     inst.autoAt = k;
     const l = growOf(inst.params, SYMBOL), next = growList(l, picks, g.cap);
@@ -1952,7 +2002,7 @@ export function initIndicators(ctx: Ctx) {
   /* EXEC-INV-AUTO (Q2 = B): a broker list that follows the view as it last settled (FL52 on Auto), computed again when the
      period it was chosen for changed */
   ctx.refreshAutoBrokers = () => list.forEach(inst => { if(!inst.def.autoKey) return; const k = inst.def.autoKey(inst.params);
-    if(k !== null && k !== inst.autoAt) recompute(inst) });
+    if(k !== null && (k !== inst.autoAt || inst.params.brokers_auto?.t !== SYMBOL)) recompute(inst) });
   /* EXEC-TERMINAL-FLOW-IND: an anchor on the first visible candle (FL18-FL20) and Broker Inventory (FL23) follow the view */
   /* recomputed once the view has stopped moving for 150 ms, and only when the candle it follows changed (2026-11-22, user:
      "sangat laggy kalau di klik kiri kemudian drag"): a recompute (the whole series, setData, the legend) costs 100-200 ms,
@@ -1979,7 +2029,10 @@ export function initIndicators(ctx: Ctx) {
        written only when it changed (an unchanged write still costs the browser a style and layout pass) */
     const put = (el, prop: string, v) => { if(el[prop] !== v) el[prop] = v };
     const t = inst.def.title(inst.params, (k: string) => !!inst.style.out[k]?.on);
-    { const k = r.querySelector('.ind-k'); put(k, 'textContent', t); put(k, 'title', t) }   // re-test R2-06: the full title on a narrow screen
+    /* re-test R2-06: the full title on a narrow screen. ERRORS M1410: the title in its parts (data/titleParts.ts), so a row with no
+       room for all of it gives up the settings first, then the family, and keeps what tells it from its neighbours */
+    { const k = r.querySelector('.ind-k'); if(k._t !== t) { k._t = t; k.title = t; const [fam, own, set] = titleParts(t);
+        k.replaceChildren(...([['ind-fam', fam], ['ind-own', own], ['ind-set', set]] as const).filter(([, x]) => x).map(([c, x]) => { const e = document.createElement('span'); e.className = c; e.textContent = x; return e })) } }
     const b = r.querySelector('b');
     const html = (h: string) => { if(b._html !== h) { b.innerHTML = h; b._html = h; return true } return false };
     if(inst.def.multi) {                                     // one coloured value per visible output
@@ -2009,13 +2062,13 @@ export function initIndicators(ctx: Ctx) {
         if(late) return many && inst.raw?._labels?.includes(partKey(pt)) ? `<span style="color:${s.color === '#171717' ? 'var(--text)' : s.color}"><i class="ind-ok">${pt.o.label}</i>${am}</span>` : '';
         const prev = inst.disp[pt.o.k][i - 1];
         const c = pt.kind === 'marker' ? (v === 1 ? s.color : 'var(--text-3)') : pt.o.quad ? quadColor(s, pt.o, v) : pt.kind === 'strip' || pt.kind === 'cells' || pt.kind === 'bubble' ? (v >= 0 ? s.color : s.color2) : pt.kind === 'seg' || pt.kind === 'dots' ? (dir && dir[i] === -1 ? s.color2 : s.color)
-                : pt.kind === 'hist' ? (/rising/.test(pt.o.rule) ? (prev !== null && prev !== undefined && v < prev ? s.color2 : s.color) : /optional_state/.test(pt.o.rule) ? 'var(--text)' : (v >= 0 ? s.color : s.color2)) : s.color;
+                : pt.kind === 'hist' ? (pt.o.lineInk ? s.color : /rising/.test(pt.o.rule) ? (prev !== null && prev !== undefined && v < prev ? s.color2 : s.color) : /optional_state/.test(pt.o.rule) ? 'var(--text)' : (v >= 0 ? s.color : s.color2)) : s.color;
         /* checker V2-2: a line coloured per bar by its palette (EDGE KAMA, EDGE Extract's BDO) reads in that bar's colour */
-        const pk = paletteSource(pt.o, inst.params, inst.disp)?.[i] ?? null, cc = pt.o.contrast && isN(pk) && pk <= 1 ? (pk ? (s.cAbove || pt.o.palette[1]) : (s.cBelow || pt.o.palette[0])) : pt.o.bandFade ? (isN(pk) && pk > 3 ? pt.o.palette[pk] : isN(pk) && pk % 2 ? (s.color2 || s.color) : s.color) : isN(pk) && pt.o.palette[pk] ? pt.o.palette[pk] : c;   // CHK1210-A2-8: never the faded colour
+        const pk = paletteSource(pt.o, inst.params, inst.disp)?.[i] ?? null, cc = pt.o.contrast && isN(pk) && pk <= 1 ? (pk ? (s.cAbove || pt.o.palette[1]) : (s.cBelow || pt.o.palette[0])) : pt.o.bandFade ? (isN(pk) && pk > 3 ? pt.o.palette[pk] : isN(pk) && pk % 2 ? (s.color2 || s.color) : s.color) : isN(pk) && pt.o.palette[pk] ? (pt.kind === 'hist' ? palInk(s, pt.o, pk) : pt.o.palette[pk]) : c;   // CHK1210-A2-8: never the faded colour
         /* EXEC-QA5-FIX (agent 5 F8): a line on the price reads in the price's own decimals, as the price axis (2,903 · 3,316) */
         /* EXEC-DQ-SIZE (FL49): the quadrant's name and the bar's size */
         const sz = pt.o.quad ? inst.raw?.[pt.o.size]?.[i - (inst.style.offset | 0)] : null;
-        const txt = pt.o.quad ? `${pt.o.qname(v)}${sz != null ? ` · ${pt.o.fmt(sz)}` : ''}`
+        const txt = pt.o.quad ? `<i class="ind-w">${pt.o.qname(v)}</i>${sz != null ? ` · ${pt.o.fmt(sz)}` : ''}`
           : overlay && pt.kind !== 'marker' && pt.kind !== 'bubble' && pt.o.scale !== 'right' ? (ret ? spec.change((v / closes[0] - 1) * 100) : ctx.priceText ? ctx.priceText(v) : spec.indicator(v)) : (pt.o.fmt || inst.def.format)(v);   // a mark reads Yes/No
         return `<span style="color:${cc === '#171717' ? 'var(--text)' : cc}">${many && !pt.o.bare && pt.kind !== 'seg' ? `<i class="ind-ok">${pt.o.label}</i>${am} ` : ''}${txt}</span>`;
       }).filter(Boolean).join(' &nbsp;');
@@ -2564,6 +2617,10 @@ export function initIndicators(ctx: Ctx) {
         /* EXEC-FL-SD-REF: a Standard deviation band names them "Inside the band" and "Outside the band" (data/refLine.ts) */
         else if(pt.o.contrast) { const [lo, hi] = Array.isArray(pt.o.paletteLabels) && pt.o.paletteLabels.length === 2 ? pt.o.paletteLabels : ['Below the line', 'Above the line'];
           right.append(colorBtn(() => s.cBelow || pt.o.palette[0], c => { s.cBelow = c }, lo, lines), colorBtn(() => s.cAbove || pt.o.palette[1], c => { s.cAbove = c }, hi, lines)) }
+        /* ERRORS M1405 (C1-F5): a palette of three or more named colours (Unexplained Move: Inside, Above, Below) has one button
+           each; "Positive" and "Negative" changed the first two and the third could not be changed */
+        else if(pt.kind === 'hist' && Array.isArray(pt.o.paletteLabels) && pt.o.paletteLabels.length > 2 && !pt.o.paletteFixed)
+          pt.o.paletteLabels.forEach((t: string, k: number) => right.append(colorBtn(() => palInk(s, pt.o, k), c => { s.pal = pt.o.palette.map((_: string, j: number) => j === k ? c : palInk(s, pt.o, j)) }, t, lines)));
         else if(pair) right.append(colorBtn(() => s.color, c => { s.color = c }, pair[0], lines), colorBtn(() => s.color2, c => { s.color2 = c }, pair[1], lines));
         else if(/optional_state/.test(pt.o.rule)) {
           const lab = document.createElement('label'); lab.className = 'idlg-mini';
@@ -2882,7 +2939,10 @@ export function initIndicators(ctx: Ctx) {
     const d = defOf(o.def); if(!d) return o;
     /* EXEC-CHART-PATTERNS T-R1, T-R2: a choice an older version of the registry offered reads as what it means now (the
        registry's `was`: I68's Direction Bullish as the bearish types unticked, its Show "Active only" as Status Active) */
-    const params: any = d.reg ? migrateParams(o.params, d.reg.params) : { ...(o.params || {}) };
+    let params: any = d.reg ? migrateParams(o.params, d.reg.params) : { ...(o.params || {}) };
+    /* an entry saved whole (before `d`): what stands on a default of its time is the default (data/savedLook.ts) */
+    if(!o.d) { params = paramsRead(params, d.inputs || []);
+      if(d.reg?.was && o.base && o.style) o = { ...o, style:lookRead(o.style, regStyle({ reg:{ ...d.reg, ...d.reg.was } }, o.base), regStyle(d, o.base)) } }
     for (const f of d.inputs || []) { const all = f.allOptions || f.options; if(f.kind === 'select' && Array.isArray(all) && params[f.key] !== undefined && !all.includes(params[f.key])) delete params[f.key] }
     /* CHK1210-A4-5: a setting that took the place of an old on/off line (registry `replaces`, FL14's 10-day average): a
        layout saved with that line on opens with the new setting on its choice, and the old line's colour goes to the line

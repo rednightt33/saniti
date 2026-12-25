@@ -32,6 +32,28 @@
 - **Measured on the beta after it, in pairs:** seven pages complete 0.3 to 0.85 s sooner (PAGE_PERFORMANCE.md section 5); two defects found by it, M1145 and M1146 (the entry of `67cbeefb0`).
 - **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
 
+## 2026-12-25 — EXEC-TRADE-FLOW-IND, the push of `main` `4d7a725b8 → 46785067a`: the beta (`edge-bff` `cbdee185`) with the colours of Price Gap and Ticket Size Ratio
+
+- **The user's go (2026-12-25):** "Setelah itu langsung deploy saja, Untuk melakukan pengecekan. By the way, yang saya pilih
+  opsi B ini hanya berlaku untuk 2 indikator di atas ya, bukan seluruh indikator edge" (UD650), after the choice "B" of the
+  four colour options shown for the two panes (ERRORS M1142).
+- **Sync before:** `git fetch origin main live` at 05:24 UTC: `origin/main` still `4d7a725b8` (no commit of another session),
+  `origin/live` `6c739f7f`; the branch held `main`, so a fast-forward. Nothing waiting on the services it reaches.
+- **What moved (9 commits, `4d7a725b8..46785067a`):** the Terminal's display file `terminal/src/data/flowLook.json` with its
+  engine parts (`app/flowIndicators.ts`, `app/indicators.ts`, `data/palette.ts`, `data/plotKey.ts`), the release filter's entry
+  for it and the trial of `tests/test_releases.py`; the four line pointers of `SCREENER_ONBOARDING.md` (ERRORS M1141); records.
+- **Deployments (read back):** `edge-bff` (the beta) `cbdee185-d10f-4fbc-a5e0-f0f5a1486e22` SUCCESS on `46785067a`
+  (before: `09544334`, the rollback);
+  screener-worker `972c34bd`, pattern-worker `b09f4003` and telegram-monitor `861b7687` SKIPPED (no file of their watch
+  paths changed), so they stay on `50ea6272`, `494edd0d` and `7e20be3c`. The beta's `/version`: `46785067a`; the live site's:
+  `6c739f7f`, unchanged. No registry, no worker and no database object changed.
+- **Checks before (the author's):** Terminal vitest 133 files, 2,257 passed; `tsc --noEmit` clean; `tests/test_releases.py`
+  and `test_live_switch.py` 32 passed, 10 skipped; the Screener guide's pointer check clean; the lab build rendered on BBRI
+  with the five panes (FL58, FL59, FL61 as the mockup; FL60 navy; FL62 navy with its area to 1); the public build holds
+  neither id nor colour. `look_check11.mjs` not run (its data folder is not in the session's container).
+- **After:** the initial check of 15 agents the user ordered (`agents_20261225-tf-r1`) runs on this state; the five
+  indicators were not opened on the beta in a browser by the author (no admin session in the session's reach).
+
 ## 2026-12-25 — EXEC-TRADE-FLOW-IND: terminal-publisher `7cec717c` uploaded from `0e0e5597a` (the publisher's tree of `main` `4d7a725b8`) and one daily run: the trade flow files published
 
 - **The user's go (2026-12-25):** "Upload dan jalankan", then "Data kripto Sudah dan upload dan jalan di storage. Run harian

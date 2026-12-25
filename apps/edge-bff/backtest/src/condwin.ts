@@ -19,8 +19,8 @@ import { CATALOG, REG_BY, catOf, condReady, mkReg, regMedian, regShown, switched
 import type { Card, TestCard } from './api/types.ts';
 import type { LegacyCard, RegCard } from './core/catalog.ts';
 import { OP_CHOICE, SC, entryOf, mkTest, opWords, refusalOf, type Entry } from './grammar.ts';
-import { shownParams, withPins } from '../../screener/src/entries.ts';
-import { gapFields, gapOfOpt } from '../../screener/src/forms.ts';
+import { optOff, shownParams, withPins } from '../../screener/src/entries.ts';
+import { cardReads, gapFields, gapOfOpt } from '../../screener/src/forms.ts';
 import { listOf, LIST_SEP } from '../../screener/src/entries.ts';
 import { rowSearch, searchIds } from './cwsearch.ts';
 import { listProblem } from '../../shared/broker-entries.ts';
@@ -74,8 +74,8 @@ function rows(): Row[] {
     if (why) { out.push({ ...base, kind: 'na', na: why, opts: [] }); continue }
     // EXEC-FL-SD-REF: a Reference line's conditions (`pin`) are listed too; an entry with no condition of its own still
     // offers its operator (FL01's lots per transaction)
-    const own = e.opts.some(o => !o.pin), ref: Opt[] = e.opts.filter(o => o.pin).map(o => [o.key, o.label, !o.disabled]);
-    const opts: Opt[] = own ? e.opts.map(o => [o.key, o.label, !o.disabled]) : e.ops ? [[OP_CHOICE, opWords(e, mkTest(e, 'probe')), true], ...ref] : ref;
+    const own = e.opts.some(o => !o.pin), ref: Opt[] = e.opts.filter(o => o.pin).map(o => [o.key, o.label, !optOff(e, o)]);
+    const opts: Opt[] = own ? e.opts.map(o => [o.key, o.label, !optOff(e, o)]) : e.ops ? [[OP_CHOICE, opWords(e, mkTest(e, 'probe')), true], ...ref] : ref;
     const reg = e.kind === 'indicator' && !!REG_BY[e.key] && e.opts.some(o => cwMap(e.key, o));
     out.push({ ...base, kind: reg ? 'reg' : 'test', opts, cs: own ? e.def.opt : e.ops ? OP_CHOICE : ref[0]?.[0] ?? '' });
   }
@@ -116,7 +116,7 @@ function fields(c: Card): Field[] {
     const e = entryOf(c);
     if (!e) return [];
     // EXEC-FL-SD-REF: the Screener's fields of the card (not the Reference line its condition sets, nor a line not chosen)
-    const o = e.opts.find(x => x.key === c.sc.opt), out: Field[] = shownParams(e, c.sc.params).map(p => {
+    const o = e.opts.find(x => x.key === c.sc.opt), out: Field[] = shownParams(e, c.sc.params, cardReads(e, c.sc)).map(p => {
       const v = c.sc.params[p.key], base = { k: 's.' + p.key, l: p.label || p.key, v, def: p.default };
       if (p.type === 'enum' && p.options) return { ...base, t: 'enum' as const, opt: p.options.map(x => [x, p.option_labels?.[x] ?? x] as [string, string]) };
       if (p.type === 'boolean') return { ...base, t: 'bool' as const };
