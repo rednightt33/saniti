@@ -50300,6 +50300,33 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "fix/chart-patterns-m1322-terminal-continuation-instances",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "",
+   "finding_id": "M1322",
+   "title": "The Terminal's drawing tests of I68 lost both continuation instances when the blade rule came in",
+   "finding": "ERRORS M1322 as its symptom: on the session branch the Terminal's suite was red in tests/calc/chart_patterns_draw.test.ts and chart_patterns_paint.test.ts (12 failed, 15 on the merge with main): \"continuation_up: no instance confirmed at 60 on walk 14\" and \"continuation_down: no instance confirmed at 345 on walk 10\"; with wave.minReach at 0 the engine shows both instances again.",
+   "errors": [
+    "M1322"
+   ],
+   "fix_commits": [
+    "efcbd036"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: the Terminal's five chart-pattern test files 108 of 108, its whole suite 2,240 of 2,240, its type check 0 errors.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run the Terminal's whole suite and type check; confirm the two new instances are the first verification/pattern_scan/find_cp_instance.ts gives and that the engine does not show the two listed in MOCKUP_GONE; look for another consumer fixture that names an engine instance (pattern-worker, Pattern Scan).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1322; EXEC.md EXEC-CHART-PATTERNS CP191, CP198; apps/edge-bff/terminal/tests/calc/cp_instances.ts",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
