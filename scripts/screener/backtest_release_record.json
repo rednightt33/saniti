@@ -2,9 +2,9 @@
   "schema": 1,
   "about": "The approved indicator release for scripts/screener/check_backtest_untouched.mjs: the tripwire passes apps/edge-bff/terminal/src/calc/indicators.ts and apps/edge-bff/terminal/src/data/indRegistry.json that differ from origin/main only while their content hash is formula_tree and the difference stays within ids (no row of another id added, changed or gone; every other formula computing as the base's), and, while the core and the worker are the base's, only while the versions are these. Recorded with --record-release and changed only by a deliberate commit (EXEC-TRIPWIRE-LAB, ERRORS M553).",
   "base_commit": "61c8132e518014ecf5e92f49de19ac3433cbc065",
-  "recorded_on": "400110f7ade6f79d64aaa05b4429e2a1c76fe6c1",
+  "recorded_on": "dcc29d70bdef6b9fd5f3feebe8d31fe4021b78f3",
   "recorded_at": "2026-12-25",
-  "engine_version": "1ce5a4692204e1b2",
+  "engine_version": "789cb92e3b5cdb45",
   "base_engine_version": "da28d0a117d20d90",
   "registry_version": "bf0bc836ab8a437b",
   "base_registry_version": "446bde919c9ff12f",
@@ -15,8 +15,8 @@
   ],
   "exec": {
     "section": "EXEC-CHART-PATTERNS",
-    "decision": "hapus base, tapi kita perlu refine sideways channel (to: \"Boleh saya hapus kedua pola Base dan pertahankan Sideways?\"); and \"ok boleh\" to this record for the chart-pattern engine (CP199)",
+    "decision": "baru nanti diambil fingerprintnya. kita apply ke mesin pendeteksi sideway (and: \"zigzagnya harus lebih jelas ... tidak boleh ada satu candle atau dua candle yang ada di atas horizontal line sebelum dinyatakan breakout\")",
     "date": "2026-12-25"
   },
-  "note": "The chart-pattern engine behind the lab indicator I68 without the Base family (CP217): its four types leave the engine and the indicator's Patterns list. The Backtest reads no chart pattern output: its results do not change, only engine_version and registry_version"
+  "note": "The chart pattern engine's sideways channel alone (CP221): its lines at the candle bodies, its limits from the answered galleries, found at the breakout; the Terminal's lab indicator I68 and Pattern Scan read it, no Backtest condition does"
 }

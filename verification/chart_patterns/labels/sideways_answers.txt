@@ -9,3 +9,14 @@ m12: lower TF
 m19: lower tf
 m20: lower tf
 m21: lower tf
+
+# Galleries SE2 to SE6 (CP220, sent 2026-12-25), answered by the user 2026-12-25, as pasted
+SE2 a01=R a02=Y a03=R a04=R a05=Y a06=R a07=R a08=R a09=F a10=R a11=F a12=Y a13=R a14=F a15=F a16=Y a17=Y a18=Y a19=Y a20=Y a21=F a22=F a23=F a24=Y
+SE3 b01=Y b02=F b03=F b04=R b05=F b06=R b07=R b08=F b09=F b10=M b11=Y b12=F b13=M b14=F b15=Y b16=F b17=F b18=Y b19=Y b20=F b21=Y b22=Y b23=Y b24=F
+SE4 c01=F c02=M c03=M c04=Y c05=F c06=F c07=M c08=R c09=F c10=F c11=F c12=R c13=Y c14=R c15=R c16=R c17=Y c18=R c19=Y c20=F c21=Y c22=R c23=Y c24=R
+c08: too short
+c18: tidak horizontal, banyak candle yg keluar diatas border atas di awal2nya
+SE5 d01=F d02=N d03=R d04=F d05=F d06=F d07=F d08=F d09=R d10=R d11=R d12=F d13=F d14=F d15=R d16=R d17=R d18=R d19=F d20=R d21=R d22=R d23=F d24=R
+SE6 e01=F e02=R e03=Y e04=Y e05=Y e06=R e07=Y e08=F e09=F e10=Y e11=R e12=F e13=R e14=Y e15=R e16=R e17=Y e18=Y e19=Y e20=Y e21=R e22=F e23=R e24=Y
+"Yang time frame utama zigzagnya kurang jelas, tapi untuk lower time frame most of the time sudah hampir benar."
+"zigzagnya harus lebih jelas, dan ya karena sideways kan berarti tidak boleh ada satu candle atau dua candle yang ada di atas horizontal line sebelum dinyatakan breakout."

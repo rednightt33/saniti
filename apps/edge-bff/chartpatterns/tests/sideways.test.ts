@@ -20,46 +20,96 @@ function series(swings: number, to: number, per = 4): number[] {
   const from = c[c.length - 1], n = 6; for(let i = 1; i <= n; i++) c.push(from + (to - from) * i / n);
   return c;
 }
-const ONLY: PatternConfig = { ...FLAG_V0, families: ['sideways'] };
+/* the rules under test stand on limits written here, so a new answer set (calibration.ts) moves no test */
+const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6 };
+const ONLY: PatternConfig = { ...FLAG_V0, families: ['sideways'], sideways: { ...FLAG_V0.sideways, main: LIMITS, low: LIMITS, lowerTfShare: 0.255 } };
+const limits = (o: Partial<typeof LIMITS>): PatternConfig => ({ ...ONLY, sideways: { ...ONLY.sideways, main: { ...LIMITS, ...o }, low: { ...LIMITS, ...o } } });
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
 const show = (r: ScanResult) => JSON.stringify(r.patterns.map(p => [p.id, p.stage, p.duplicateOf, p.flags, p.fingerprint, p.checks.filter(c => !c.pass).map(c => c.rule)]));
 
-test('sideways channel: a flat box whose two lines are touched several times, then a close above it; mirrored below it', () => {
+test('sideways channel: a level box whose two lines are touched several times, then a close above it; mirrored below it', () => {
   const B = fromCloses(series(9, 125)), r = scanPatterns(B, ONLY), f = confirmed(r);
   assert.deepEqual(f.map(p => p.type), ['resistance_breakout'], show(r));
   const p = f[0], t = p.times.confirmed!;
-  /* the lines are the box's highest high and lowest low; the break is the first close above the upper one */
-  assert.ok(Math.abs(p.levels.breakout - 110.2) < 1e-9 && B.C[t] > 110.2 && B.C[t - 1] <= 110.2, show(r));
-  assert.ok(Math.abs(p.levels.invalidation - 99.8) < 1e-9 && Math.abs(p.levels.target! - (110.2 + 10.4)) < 1e-9);
-  assert.ok((p.fingerprint.upper_line_touches as number) >= 2 && (p.fingerprint.lower_line_touches as number) >= 2 && (p.fingerprint.choppiness as number) >= 61.8);
-  assert.equal(p.fingerprint.box_bars, t - p.anchors[0].index); assert.ok((p.fingerprint.box_bars as number) >= 30);
-  assert.equal(p.flags.lowerTimeframe, undefined); assert.equal(patternSignals(r).resistance_breakout[t], 1);
-  assert.deepEqual(p.lines.map(l => [l.role, l.a.price, l.b.index]).sort(), [['lower', 99.8, t - 1], ['upper', 110.2, t - 1]]);
+  /* the lines are the highest and the lowest candle BODY of the box (the user 2026-12-25); a wick stands out of it */
+  assert.ok(Math.abs(p.levels.breakout - 110) < 1e-9 && B.C[t] > 110 && B.C[t - 1] <= 110 && Math.max(...B.H.slice(p.anchors[0].index, t)) > 110.1, show(r));
+  assert.ok(Math.abs(p.levels.invalidation - 100) < 1e-9 && Math.abs(p.levels.target! - 120) < 1e-9);
+  const g = p.fingerprint as Record<string, number>;
+  assert.ok(g.line_touches === g.upper_line_touches + g.lower_line_touches && g.line_touches >= 6 && g.one_side < 0.4 && g.middle_crossings >= 6, show(r));
+  assert.ok(Math.abs(g.closes_slope) < 0.3 && Math.abs(g.closes_bow) < 0.2, show(r));
+  assert.equal(g.box_bars, t - p.anchors[0].index); assert.ok(g.box_bars >= 30); assert.equal(patternSignals(r).resistance_breakout[t], 1);
+  assert.deepEqual(p.lines.map(l => [l.role, l.a.price, l.b.index]).sort(), [['lower', 100, t - 1], ['upper', 110, t - 1]]);
   /* nothing is listed before the break (one box per start bar would be listed many times), and nothing is dated early */
   const before = scanPatterns(head(B, t), ONLY);
   assert.deepEqual([before.patterns.length, before.events.length], [0, 0]);
-  assert.equal(r.events.filter(e => e.id === p.id)[0].t, t);
+  assert.deepEqual(r.events.filter(e => e.id === p.id).slice(0, 1).map(e => [e.type, e.t]), [['confirmed', t]]); assert.deepEqual([p.times.firstSeen, p.times.structureComplete], [t, t]);
   const m = confirmed(scanPatterns(mirror(B, 500), ONLY));
-  assert.deepEqual(m.map(x => [x.type, x.times.confirmed, x.levels.breakout]), [['support_breakdown', t, 500 - 110.2]]);
+  assert.deepEqual(m.map(x => [x.type, x.times.confirmed, x.levels.breakout]), [['support_breakdown', t, 500 - 110]]);
 });
 
-test('sideways channel: a short box is reported with the lower-timeframe mark; the mark gates nothing', () => {
-  const B = fromCloses(series(11, 125, 2)), r = scanPatterns(B, ONLY), f = confirmed(r);
-  /* a second, wider box (it starts in the fall's last bars and holds the first break) may break later: both are short */
-  assert.ok(f.length >= 1 && f.every(p => p.type === 'resistance_breakout' && p.flags.lowerTimeframe === true), show(r));
-  assert.ok((f[0].fingerprint.box_bars as number) < 30 && (f[0].fingerprint.box_bars as number) >= 15);
-  const all = confirmed(scanPatterns(B, { ...ONLY, sideways: { ...ONLY.sideways, lowerTfBelowBars: 0 } }));
+test('sideways channel: one far wick moves neither line and does not hold the break back (ERRORS M1340)', () => {
+  const B = fromCloses(series(9, 125)), W = { ...B, H: B.H.slice() }; W.H[70] = 135;
+  const a = confirmed(scanPatterns(B, ONLY)), b = confirmed(scanPatterns(W, ONLY));
+  assert.ok(a.length === 1); assert.deepEqual(b.map(p => [p.times.confirmed, p.levels.breakout, p.levels.invalidation]), a.map(p => [p.times.confirmed, p.levels.breakout, p.levels.invalidation]));
+});
+
+test('sideways channel: the lower-timeframe mark is a box low against the prices around it, whatever its bars; the mark gates nothing', () => {
+  /* the box after the fall from 350 is low: marked; the same box where the prices before it moved as little is not */
+  const low = fromCloses(series(9, 125)), flat = fromCloses(Array.from({ length: 51 }, (_, i) => 105 + (i % 4 < 2 ? 8 : -8)).concat(series(9, 125).slice(51)));
+  const ANY = limits({ maxShare: 1 }), f = confirmed(scanPatterns(low, ANY)), g = confirmed(scanPatterns(flat, ANY));
+  assert.ok(f.length >= 1 && f.every(p => p.flags.lowerTimeframe === true && (p.fingerprint.box_bars as number) >= 30), show(scanPatterns(low, ANY)));
+  assert.ok(g.length >= 1 && g.every(p => p.flags.lowerTimeframe === undefined), show(scanPatterns(flat, ANY)));
+  const all = confirmed(scanPatterns(low, { ...ANY, sideways: { ...ANY.sideways, lowerTfShare: 0 } }));
   assert.deepEqual(all.map(p => [p.id, p.times.confirmed, p.flags.lowerTimeframe]), f.map(p => [p.id, p.times.confirmed, undefined]));
 });
 
-test('no sideways channel: one touch of a line, a box under the least length, or a trend', () => {
+test('no sideways channel: too few touches, a box under the least length, a trend, a hump that meets its line only at its ends', () => {
   /* the user's rule (2026-12-16): each line touched several times. One swing down and up touches each line once */
-  assert.deepEqual(confirmed(scanPatterns(fromCloses(series(9, 125)), { ...ONLY, sideways: { ...ONLY.sideways, minTouches: 6 } })), []);
-  assert.deepEqual(confirmed(scanPatterns(fromCloses(series(3, 125)), ONLY)), []);                    // 12 bars: under 3 weeks
+  assert.deepEqual(confirmed(scanPatterns(fromCloses(series(9, 125)), { ...ONLY, sideways: { ...ONLY.sideways, main: { ...LIMITS, minTouches: 20 }, low: { ...LIMITS, minTouches: 20 } } })), []);
+  assert.deepEqual(confirmed(scanPatterns(fromCloses(series(3, 125)), ONLY)), []);                    // 12 bars: under the least length
   const up: number[] = []; for(let i = 0; i < 120; i++) up.push(100 + i + (i % 4 < 2 ? 1 : -1));
   assert.deepEqual(confirmed(scanPatterns(fromCloses(up), ONLY)), []);
+  /* a rise into a round hump and back down: it meets its lower line only where it starts and ends */
+  const hump = (rule: object) => { const c: number[] = []; for(let i = 0; i <= 40; i++) c.push(20 + 2 * i); for(let i = 1; i <= 40; i++) c.push(100 + 30 * Math.sin(Math.PI * i / 41) + (i % 4 < 2 ? 4 : 0)); c.push(97, 90, 85); return confirmed(scanPatterns(fromCloses(c), limits({ minCross: 0, ...rule }))) };
+  assert.deepEqual(hump({}).map(p => [p.type, p.fingerprint.box_bars, p.fingerprint.closes_bow]), []);
+  assert.ok(hump({ maxBow: 1, maxOneSide: 1, minTouches: 1, minSwings: 1, maxShare: 1 }).length >= 1);
   /* the family adds its own types and takes no other pattern's place */
   const B = fromCloses(series(9, 125)), without = scanPatterns(B, { ...FLAG_V0, families: FLAG_V0.families.filter(x => x !== 'sideways') }), withIt = scanPatterns(B, FLAG_V0);
-  assert.deepEqual(withIt.patterns.filter(p => !p.type.endsWith('breakout') || p.type.includes('cup')).filter(p => p.type !== 'support_breakdown').map(p => [p.id, p.stage, p.duplicateOf]),
+  assert.deepEqual(withIt.patterns.filter(p => p.type !== 'resistance_breakout' && p.type !== 'support_breakdown').map(p => [p.id, p.stage, p.duplicateOf]),
     without.patterns.map(p => [p.id, p.stage, p.duplicateOf]));
+});
+
+test('sideways channel: one structure is reported once; a break whose price came back past the middle leaves room for the next', () => {
+  const base = series(9, 114), on = [...base, 115, 114.6, 115.4, 114.8, 115.6, 116.4, 117.2], back = [...base]; for(let k = 0; k < 6; k++) for(let i = 1; i <= 4; i++) back.push(k % 2 === 0 ? 114 - 3.5 * i : 100 + 3.5 * i); back.push(120, 124);
+  const ups = (c: number[]) => { const r = scanPatterns(fromCloses(c), ONLY); return { shown: confirmed(r).filter(p => p.type === 'resistance_breakout'), signals: Array.from(patternSignals(r).resistance_breakout).filter(Boolean).length } };
+  assert.equal(ups(on).shown.length, 1); assert.equal(ups(on).signals, 1);
+  assert.ok(ups(back).shown.length >= 2, String(ups(back).shown.length));
+});
+
+test('sideways channel: no candle body stands outside the box before the breakout (the user 2026-12-25)', () => {
+  /* one candle opens and closes above the swings in the middle of the box: the line goes up to its body, so the closes at
+     111 and 112 after it break nothing; its wick alone moves no line */
+  const c = series(12, 125), at = 50 + 24, B = fromCloses(c); c[at] = 113; const O = fromCloses(c);
+  const a = confirmed(scanPatterns(B, ONLY)), b = confirmed(scanPatterns(O, ONLY));
+  for(const [R, ps] of [[B, a], [O, b]] as const) for(const p of ps) for(let x = p.anchors[0].index; x < p.times.confirmed!; x++){
+    const open = x === p.anchors[0].index ? R.C[x] : R.O[x];
+    assert.ok(Math.max(open, R.C[x]) <= Math.max(p.levels.breakout, p.levels.invalidation) + 1e-9 && Math.min(open, R.C[x]) >= Math.min(p.levels.breakout, p.levels.invalidation) - 1e-9, `${p.id} bar ${x}`);
+  }
+  assert.ok(a.length > 0 && b.length > 0);
+});
+
+test('sideways channel: the zigzag: a box whose price stays on one side for most of its bars is none', () => {
+  /* the same touches of both lines and as many bars; the second holds its lower half for its last two thirds */
+  const base = series(8, 104).slice(0, 51 + 32), quiet = [...base, ...Array.from({ length: 40 }, (_, i) => 100.5 + (i % 4 < 2 ? 1 : 0)), 112, 118], brisk = [...base, ...Array.from({ length: 40 }, (_, i) => 105 + 5 * Math.sin(i / 2.2)), 112, 118];
+  const of = (x: number[], o = {}) => confirmed(scanPatterns(fromCloses(x), limits(o))).filter(p => p.type === 'resistance_breakout' && (p.fingerprint.box_bars as number) >= 60);
+  assert.equal(of(quiet).length, 0); assert.ok(of(brisk).length >= 1); assert.ok(of(quiet, { maxOneSide: 1, minCross: 0, maxBow: 1, maxSlope: 5, minTouches: 1, minSwings: 1 }).length >= 1);
+});
+
+test('sideways channel: a V is none: each side of the box is visited twice', () => {
+  /* down, a stay at the low with small swings, and up again: up, down, up is three; a second visit to the top makes five */
+  const leg = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + (b - a) * (i + 1) / n), rise = leg(20, 110, 40), end = [116, 122];
+  const vee = [...rise, ...leg(110, 100, 10), 101, 100, 101.5, 100.5, 101, 100, ...leg(100, 110, 10), ...end], wave = [...rise, ...leg(110, 100, 7), ...leg(100, 110, 7), ...leg(110, 100, 7), ...leg(100, 109.5, 6), ...end];
+  const of = (x: number[], minSwings: number) => scanPatterns(fromCloses(x), limits({ minCross: 0, maxBow: 1, maxOneSide: 1, minTouches: 2, minSwings })).patterns.filter(p => p.type === 'resistance_breakout' && !p.duplicateOf).map(p => [p.anchors[0].index, p.fingerprint.side_swings as number]);
+  assert.deepEqual(of(vee, 3)[0], [42, 3]);                                                      // the V itself, from its first top
+  assert.ok(of(vee, 4).every(([start, swings]) => start !== 42 && swings >= 4)); assert.ok(of(wave, 4).length === 1 && of(wave, 4)[0][1] >= 4);
 });

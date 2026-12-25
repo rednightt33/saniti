@@ -51,6 +51,21 @@ that region hold no blind picture of a small triple after a weak move (R12's eye
 its strongest third), so Loose, which counts no unsure answer, would open there on no answer at all. When no accepted
 picture passes the set, there is no second way (null). A double has none.
 
+The sideways channel (the user 2026-12-25: "didetek oleh mata kamu, baru nanti diambil fingerprintnya. kita apply ke mesin
+pendeteksi sideway"; "zigzagnya harus lebih jelas"; CP221). Its pictures are boxes the agent drew by eye on plain charts
+(galleries SE1 to SE6), so no limit of the engine hid any: the starting values (BASE_S) are what the agent looked for. An
+answer Y or F ("benar, tapi Lower TF") accepts. First the share that tells the two apart (the box's height against the
+range around it): the value that puts the most Y at or above it and F under it. Then the same derivation twice, on the
+pictures at or above the share (the chart's own timeframe) and on those under it (a lower one): the user calls the zigzag
+of the first not clear enough and the second nearly right, so one set cannot serve both. An unsure answer counts against
+Strict, as for the doubles. Last, the boxes the agent's eye passed over on the same charts: the engine finds about three
+times as many boxes as the eye marked, and no gallery showed the user one of those, so the answers alone let them through
+(150 of 162). They may move at most two of the limits they differ in (the swings from side to side, the crossings of its middle, its height against the
+range around the box, the bars), each only when it pays: the share of accepted boxes shown, less half that of the unsure
+and refused, less half that of the passed over, must rise by PAY_S (the passed-over
+ones counted among those the answers' own limits show). They are the agent's eye and not the user's answer,
+hence the half and the two limits; a gallery of what the engine shows replaces them as it is answered.
+
     python3 scripts/chart_pattern_limits.py --write    # after reversal_labels.ts, with each new answer set
     python3 scripts/chart_pattern_limits.py --check    # the committed file equals what the answers give
 """
@@ -515,6 +530,94 @@ def pullback_items(doc):
     return out + [{**c, 'kind': 'case', 'type': 'continuation'} for c in doc['cases']]
 
 
+# the sideways channel (the header); figures of labels/sideways.json, written by verification/chart_patterns/sideways_answer_labels.ts
+LABELS_S = ROOT / 'verification/chart_patterns/labels/sideways.json'
+PASSED_S = ROOT / 'verification/chart_patterns/labels/sideways_passed.json'     # the boxes the agent's eye passed over (sideways_passed.ts)
+LIMITS_S = [
+    ('minBars', 'bars', 'min', True, None, 'bars of the box'),
+    ('maxBars', 'bars', 'max', True, None, 'bars of the box'),
+    ('minTouches', 'touches', 'min', True, None, 'touches of its two lines together'),
+    ('minSwings', 'swings', 'min', True, None, 'the times its closes come to its two sides in turn: the zigzag'),
+    ('maxOneSide', 'one_side', 'max', False, None, 'the longest stretch before the closes pass from one side to the other (share of the bars): the zigzag'),
+    ('minCross', 'cross', 'min', True, None, 'crossings of its middle: the zigzag'),
+    ('maxSlope', 'slope', 'max', False, None, 'the lean of its closes (share of the height)'),
+    ('maxBow', 'bow', 'max', False, None, 'the bend of its closes (share of the height)'),
+    ('minHeightAtr', 'height_atr', 'min', False, None, 'the height (ATR)'),
+    ('maxShare', 'share', 'max', False, None, 'the height against the range of its bars and the ones before it'),
+]
+ACCEPT_S = {'Y', 'F'}
+REFUSE_S = {'A', 'L', 'M', 'C', 'N'}
+BASE_S = {p: {'minBars': 20, 'maxBars': 80, 'minTouches': 4, 'minSwings': 3, 'maxOneSide': 0.6, 'minCross': 3, 'maxSlope': 0.6, 'maxBow': 0.3, 'minHeightAtr': 1, 'maxShare': 0.6} for p in ('strict', 'loose')}
+# the limits the boxes passed over may move: what they differ in from the accepted ones (a small box's height against the
+# range is what makes it a small one: bounded by `share` already)
+EYE_S = {'SIDEWAYS_LIMITS': ('minSwings', 'minCross', 'maxShare', 'minBars'), 'SIDEWAYS_LOW_LIMITS': ('minSwings', 'minCross', 'minBars')}
+PAY_S = 0.05
+# a definition in the user's own words and not a split of the answers: "menyentuh ... BEBERAPA KALI" (2026-12-16), "zigzagnya harus
+# lebih jelas" (2026-12-25, of the chart's own timeframe): the price comes to each side of the box at least twice. A V or a bowl is 3
+FLOOR_S = {'SIDEWAYS_LIMITS': {'minSwings': 4}}
+
+
+def eye_passed(limits, items, gone, may):
+    """move at most two of `may` so that the boxes the eye passed over go (the header): the greatest share of the accepted
+    boxes shown, less half the share of the unsure and refused ones, less half the share of the passed-over ones that
+    `limits` show"""
+    ok = lambda i, m: all(passes(i, l, m[l[0]]) for l in LIMITS_S)
+    good, bad, gone = [i for i in items if i['answer'] == 'Y'], [i for i in items if i['answer'] != 'Y'], [i for i in gone if ok(i, limits)]
+    shown = lambda xs, m: sum(1 for i in xs if ok(i, m)) / max(1, len(xs))
+    score = lambda m: shown(good, m) - 0.5 * shown(bad, m) - 0.5 * shown(gone, m)
+    values = {}
+    for lim in LIMITS_S:
+        if lim[0] in may:
+            v = sorted({i[lim[1]] for i in good if ok(i, limits)})
+            v = v if len(v) <= 14 else [v[int(n * (len(v) - 1) / 13)] for n in range(14)]
+            values[lim[0]] = [tighter(lim, limits[lim[0]], rounded(lim, x)) for x in v]
+    best = max(({**limits, k: v} for k in may for v in values[k]), key=score)
+    if score(best) < score(limits) + PAY_S:
+        return limits, None
+    pair = max(({**limits, a: x, b: y} for n, a in enumerate(may) for b in may[n + 1:] for x in values[a] for y in values[b]), key=score)
+    if score(pair) >= score(best) + PAY_S:
+        best = pair
+    pc = lambda xs, m: f'{round(shown(xs, m) * len(xs))} of {len(xs)}'
+    return best, f'accepted {pc(good, best)} (by the limits above {pc(good, limits)}), unsure or refused {pc(bad, best)} ({pc(bad, limits)}), passed over {pc(gone, best)} ({len(gone)})'
+
+
+def sideways_blocks(doc, passed):
+    """the share that parts Y from F, then the limits of each side of it (the header)"""
+    items = doc['items']
+    odd = sorted({i['answer'] for i in items} - ACCEPT_S - REFUSE_S - {'R'})
+    if odd:
+        raise SystemExit(f'chart_pattern_limits: the sideways labels hold answer {", ".join(odd)}, which is neither accepted {sorted(ACCEPT_S)}, a refusal {sorted(REFUSE_S)} nor unsure')
+    told = [i for i in items if i['answer'] in ACCEPT_S]
+    vals = sorted({i['share'] for i in told})
+    right = lambda t: sum(1 for i in told if (i['share'] < t) == (i['answer'] == 'F'))
+    best = max(range(1, len(vals)), key=lambda n: (right(vals[n]), -n))
+    share = round((vals[best - 1] + vals[best]) / 2, 3)
+    count = lambda a: sum(1 for i in told if i['answer'] == a)
+    lines = [f'/* The sideways channel (CP221): galleries SE1 to SE6, boxes the agent drew by eye (labels/sideways.json), and the {len(passed["items"])} boxes its eye passed over on the same charts',
+             f'   (labels/sideways_passed.json). share: a box whose height is under {share} of the range of its bars and the ones before it is a lower timeframe\'s; right for {right(share)} of {len(told)} accepted boxes (Y {count("Y")}, F {count("F")}). */']
+    fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in d.items()) + ' }'
+    for name, title, side in (('SIDEWAYS_LIMITS', "A box of the chart's own timeframe.", lambda i: i['share'] >= share), ('SIDEWAYS_LOW_LIMITS', 'A box that reads as one of a lower timeframe.', lambda i: i['share'] < share)):
+        part = [{**i, 'answer': 'Y' if i['answer'] in ACCEPT_S else i['answer'], 'type': 'sideways'} for i in items if side(i)]
+        text = block(name, title, part, LIMITS_S, REFUSE_S, BASE_S, unsure={'R'})
+        limits = {p: {k: json.loads(v) for k, v in (x.split(': ') for x in re.search(rf'  {p}: {{ ([^}}]+) }}', '\n'.join(text)).group(1).split(', '))} for p in ('strict', 'loose')}
+        gone, notes = [i for i in passed['items'] if side(i)], []
+        for p in limits:
+            limits[p].update({l[0]: tighter(l, limits[p][l[0]], FLOOR_S[name][l[0]]) for l in LIMITS_S if l[0] in FLOOR_S.get(name, {})})
+        was = limits['strict']
+        limits['strict'], note = eye_passed(was, part, gone, EYE_S[name])
+        # what moved in Strict moves in Loose too: a box Strict shows is always one Loose shows
+        moved = {k: limits['strict'][k] for k in EYE_S[name] if limits['strict'][k] != was[k]}
+        limits['loose'].update({l[0]: tighter(l, limits['loose'][l[0]], moved[l[0]]) for l in LIMITS_S if l[0] in moved})
+        if FLOOR_S.get(name):
+            notes.append(f'   By definition (the user\'s words, the script): {fmt(FLOOR_S[name])}.')
+        notes.append('   The boxes the eye passed over: ' + (f'{fmt(moved)} in both profiles; {note}.' if moved else 'no limit moved.'))
+        head = [x for x in text if not x.startswith(('export', '  strict', '  loose', '}'))]
+        head[-1] = head[-1].removesuffix(' */')
+        notes[-1] += ' */'
+        lines += head + notes + [f'export const {name} = {{', f'  strict: {fmt(limits["strict"])},', f'  loose: {fmt(limits["loose"])},'] + ([f'  share: {share},'] if name == 'SIDEWAYS_LOW_LIMITS' else []) + ['} as const;']
+    return lines
+
+
 def family(limits, refuse, base, unsure=frozenset()):
     """derive with another family's limits, refusals and starting values (the functions above read the globals); only the
     doubles and triples count an unsure answer against Strict (UNSURE)"""
@@ -600,7 +703,7 @@ def tidy_max(items):
     return round((v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2, 2), len(v)
 
 
-def render(items, witems=None, aitems=None, pitems=None, outcomes=None, pole_cut_doc=None, wave_read_with=None, pending=None):
+def render(items, witems=None, aitems=None, pitems=None, outcomes=None, pole_cut_doc=None, wave_read_with=None, pending=None, sideways_doc=None):
     known(items, 'double and triple')
     odd = sorted({i['via'] for i in items if i.get('via')} - VIA)
     if odd:
@@ -666,6 +769,8 @@ def render(items, witems=None, aitems=None, pitems=None, outcomes=None, pole_cut
         if aitems is not None and wave_read_with != {'cut': 1, **values}:
             wait_or_stop(pending, f"chart_pattern_limits: {LABELS_A.relative_to(ROOT)} was read with the pole reader {wave_read_with}, the answers to gallery T3 give {values} (and wave.box.cut 1): "
                              'write this file with --write --first, read the labels again (verification/chart_patterns/wave_answer_labels.ts), then --write (CHART_PATTERNS.md section 6)')
+    if sideways_doc is not None:
+        lines += sideways_blocks(*sideways_doc)
     if pending:
         lines = [f'/* {PENDING_MARK}this file was written with --first and is NOT the answers\' own yet. Still to do, then --write again:'] + [f'   - {m}' for m in pending] + ['*/'] + lines
     return '\n'.join(lines) + '\n'
@@ -678,7 +783,7 @@ def main():
     ap.add_argument('--first', action='store_true', help='with --write: write also when the outcomes or the box labels wait to be read again with the new values; the file is marked and --check refuses it until they are')
     a = ap.parse_args()
     pending = [] if a.write and a.first else None
-    text = render(json.loads(LABELS.read_text())['items'], json.loads(LABELS_W.read_text())['items'], json.loads(LABELS_A.read_text())['items'], pullback_items(json.loads(LABELS_P.read_text())), json.loads(OUTCOMES_P.read_text()), json.loads(POLE_CUT_P.read_text()), json.loads(LABELS_A.read_text()).get('pole_cut'), pending)
+    text = render(json.loads(LABELS.read_text())['items'], json.loads(LABELS_W.read_text())['items'], json.loads(LABELS_A.read_text())['items'], pullback_items(json.loads(LABELS_P.read_text())), json.loads(OUTCOMES_P.read_text()), json.loads(POLE_CUT_P.read_text()), json.loads(LABELS_A.read_text()).get('pole_cut'), pending, (json.loads(LABELS_S.read_text()), json.loads(PASSED_S.read_text())))
     if a.write:
         OUT.write_text(text)
         print(text)

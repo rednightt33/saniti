@@ -47,7 +47,6 @@ const OUT_OF_TIME: Record<string, W> = {
   'no breakout in time after the last bottom': ['no breakout in time after its last bottom', 'no breakdown in time after its last top'],
   'correction too long': 'the pullback lasted too long',
   'handle too long': 'the handle lasted too long',
-  'box too long': 'the range lasted too long',
   'the breakout line\'s points are too far back': 'its breakout line\'s points are too far back',
   'the upper line\'s points are too far back': ['its upper line\'s points are too far back', 'its lower line\'s points are too far back'],
   'left the wedge while a rule fails': 'the price left the wedge while one of its rules failed',

@@ -184,12 +184,12 @@ def _docs():
     read = lambda p: json.loads(p.read_text())
     wave = read(L.LABELS_A)
     return L, copy.deepcopy, {'items': read(L.LABELS)['items'], 'witems': read(L.LABELS_W)['items'], 'aitems': wave['items'], 'pull': read(L.LABELS_P),
-                               'outcomes': read(L.OUTCOMES_P), 'pole': read(L.POLE_CUT_P), 'with': wave.get('pole_cut')}
+                               'outcomes': read(L.OUTCOMES_P), 'pole': read(L.POLE_CUT_P), 'with': wave.get('pole_cut'), 'sideways': (read(L.LABELS_S), read(L.PASSED_S))}
 
 
 def _render(L, d, pending=None, **over):
     k = {**d, **over}
-    return L.render(k['items'], k['witems'], k['aitems'], L.pullback_items(k['pull']), k['outcomes'], k['pole'], k['with'], pending)
+    return L.render(k['items'], k['witems'], k['aitems'], L.pullback_items(k['pull']), k['outcomes'], k['pole'], k['with'], pending, k['sideways'])
 
 
 def test_box_labels_read_with_another_pole_reader_or_with_none_named_are_refused():
@@ -308,3 +308,30 @@ def test_a_thin_band_of_the_chance_table_takes_the_share_of_the_band_before_it_t
     share = [float(x) for x in re.search(cls + r': \[([^\]]+)\]', text).group(1).split(', ')]
     both = round((rows[2]['went_on'] + rows[3]['went_on']) / (rows[2]['shown'] + rows[3]['shown']), 2)
     assert share[2] == share[3] == both and both != 1.0, share
+
+
+def _sideways(text, name):
+    import json
+    body = re.search(rf'{name} = \{{\n  strict: \{{ (.+?) \}},\n  loose: \{{ (.+?) \}},', text)
+    return [{k: json.loads(v) for k, v in (x.split(': ') for x in part.split(', '))} for part in body.groups()]
+
+
+def test_the_sideways_limits_hold_the_users_definition_and_loose_shows_all_strict_shows():
+    """CP221: the zigzag of a box of the chart's own timeframe is the user's word, whatever the answers would allow, and a
+    limit the passed-over boxes move in Strict moves in Loose too, so a box Strict shows is always one Loose shows"""
+    L, copy, d = _docs()
+    for doc in (d['sideways'], ({'items': [{**i, 'swings': 1} if i['answer'] == 'Y' else i for i in d['sideways'][0]['items']]}, d['sideways'][1])):
+        text = '\n'.join(L.sideways_blocks(*doc))
+        for name in ('SIDEWAYS_LIMITS', 'SIDEWAYS_LOW_LIMITS'):
+            strict, loose = _sideways(text, name)
+            for lim in L.LIMITS_S:
+                assert L.looser(lim, strict[lim[0]], loose[lim[0]]) == loose[lim[0]], (name, lim[0], strict, loose)
+        assert all(p['minSwings'] >= 4 for p in _sideways(text, 'SIDEWAYS_LIMITS'))
+
+
+def test_a_sideways_answer_letter_no_set_holds_stops_the_derivation():
+    L, copy, d = _docs()
+    doc = copy(d['sideways'][0])
+    doc['items'][0]['answer'] = 'Q'
+    with pytest.raises(SystemExit, match='Q'):
+        L.sideways_blocks(doc, d['sideways'][1])

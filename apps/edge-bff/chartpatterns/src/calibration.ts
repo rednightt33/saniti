@@ -111,3 +111,39 @@ export const WAVE_CHANCE = {
    this one is right on 38, wrong on 2, not judged on 0; the whole move alone: right on 31, wrong on 9. 10 forms score the same: the one gallery T3 showed is kept.
    The 27 judged poles of main's reading (pole.ts, 3 refused) are not cut. */
 export const WAVE_POLE_CUT = { cutShare: 0.2, cutBars: 8, cutSize: 0.25, cutMinAtr: 4.96 } as const;
+/* The sideways channel (CP221): galleries SE1 to SE6, boxes the agent drew by eye (labels/sideways.json), and the 494 boxes its eye passed over on the same charts
+   (labels/sideways_passed.json). share: a box whose height is under 0.255 of the range of its bars and the ones before it is a lower timeframe's; right for 75 of 95 accepted boxes (Y 45, F 50). */
+/* A box of the chart's own timeframe. Answers read: M 3, N 1, R 24, Y 39; Y kept by Loose: 34.
+   minBars (bars of the box): Strict 24, Loose 19; Y 39, kept 39; refusals 4, refused here 1.
+   maxBars (bars of the box): Strict 86, Loose 86; Y 39, kept 39; refusals 3, refused here 0.
+   minTouches (touches of its two lines together): Strict 4, Loose 4; Y 39, kept 39; refusals 3, refused here 0.
+   minSwings (the times its closes come to its two sides in turn: the zigzag): Strict 1, Loose 1; Y 39, kept 39; refusals 3, refused here 0.
+   maxOneSide (the longest stretch before the closes pass from one side to the other (share of the bars): the zigzag): Strict 0.489, Loose 1.0; Y 39, kept 39; refusals 3, refused here 0; Strict moved in by the majority: 13 unsure or refused pictures beyond it, 6 accepted.
+   minCross (crossings of its middle: the zigzag): Strict 3, Loose 3; Y 39, kept 39; refusals 3, refused here 0.
+   maxSlope (the lean of its closes (share of the height)): Strict 0.6, Loose 0.6; Y 39, kept 39; refusals 3, refused here 0.
+   maxBow (the bend of its closes (share of the height)): Strict 0.3, Loose 0.3; Y 39, kept 39; refusals 3, refused here 0.
+   minHeightAtr (the height (ATR)): Strict 1.0, Loose 1.0; Y 39, kept 39; refusals 3, refused here 0.
+   maxShare (the height against the range of its bars and the ones before it): Strict 0.6, Loose 0.6; Y 39, kept 39; refusals 3, refused here 0.
+   By definition (the user's words, the script): { minSwings: 4 }.
+   The boxes the eye passed over: { minCross: 7, maxShare: 0.445 } in both profiles; accepted 18 of 39 (by the limits above 23 of 39), unsure or refused 1 of 28 (4 of 28), passed over 6 of 33 (33). */
+export const SIDEWAYS_LIMITS = {
+  strict: { minBars: 24, maxBars: 86, minTouches: 4, minSwings: 4, maxOneSide: 0.489, minCross: 7, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1.0, maxShare: 0.445 },
+  loose: { minBars: 19, maxBars: 86, minTouches: 4, minSwings: 4, maxOneSide: 1.0, minCross: 7, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1.0, maxShare: 0.445 },
+} as const;
+/* A box that reads as one of a lower timeframe. Answers read: M 2, R 19, Y 56; Y kept by Loose: 54.
+   minBars (bars of the box): Strict 17, Loose 17; Y 56, kept 56; refusals 2, refused here 0.
+   maxBars (bars of the box): Strict 80, Loose 80; Y 56, kept 56; refusals 2, refused here 0.
+   minTouches (touches of its two lines together): Strict 5, Loose 4; Y 56, kept 56; refusals 2, refused here 0; Strict moved in by the majority: 7 unsure or refused pictures beyond it, 4 accepted.
+   minSwings (the times its closes come to its two sides in turn: the zigzag): Strict 2, Loose 1; Y 56, kept 56; refusals 2, refused here 0.
+   maxOneSide (the longest stretch before the closes pass from one side to the other (share of the bars): the zigzag): Strict 0.929, Loose 1.0; Y 56, kept 56; refusals 2, refused here 0.
+   minCross (crossings of its middle: the zigzag): Strict 2, Loose 0; Y 56, kept 56; refusals 2, refused here 0.
+   maxSlope (the lean of its closes (share of the height)): Strict 0.6, Loose 0.6; Y 56, kept 56; refusals 2, refused here 0.
+   maxBow (the bend of its closes (share of the height)): Strict 0.354, Loose 0.354; Y 56, kept 56; refusals 2, refused here 0.
+   minHeightAtr (the height (ATR)): Strict 1.0, Loose 1.0; Y 56, kept 56; refusals 2, refused here 0.
+   maxShare (the height against the range of its bars and the ones before it): Strict 0.6, Loose 0.6; Y 56, kept 56; refusals 2, refused here 0.
+   The boxes the eye passed over: { minBars: 26 } in both profiles; accepted 38 of 56 (by the limits above 50 of 56), unsure or refused 4 of 21 (9 of 21), passed over 27 of 88 (88). */
+export const SIDEWAYS_LOW_LIMITS = {
+  strict: { minBars: 26, maxBars: 80, minTouches: 5, minSwings: 2, maxOneSide: 0.929, minCross: 2, maxSlope: 0.6, maxBow: 0.354, minHeightAtr: 1.0, maxShare: 0.6 },
+  loose: { minBars: 26, maxBars: 80, minTouches: 4, minSwings: 1, maxOneSide: 1.0, minCross: 0, maxSlope: 0.6, maxBow: 0.354, minHeightAtr: 1.0, maxShare: 0.6 },
+  share: 0.255,
+} as const;

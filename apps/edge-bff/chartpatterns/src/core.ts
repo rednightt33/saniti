@@ -69,8 +69,9 @@ export interface Detector {
   quietBeforeBreakout?: boolean;
   /** its candidates start with a pole of pole.ts (asked a second time for the pole's nearer start: config.poleStartFar) */
   usesPole?: boolean;
-  /** also asked when the newest point is a view low (a pattern that may start at any bar: sideways.ts) */
-  alsoOnLows?: boolean;
+  /** asked at every bar, and not when a swing point becomes known: a family whose shape is found at its breakout, looking
+      back from it (sideways.ts) */
+  everyBar?: boolean;
   /** New candidates from one scale's swing view (highs and lows in turn, view kinds), called at the bar its newest
       point, a view high, became known. A draft's static checks have all passed; a refusal names its rule. */
   propose(env: Env, v: View, sw: Pivot[], t: number): (Draft | { refused: string; anchors: number[] })[];
@@ -115,6 +116,10 @@ export interface Detector {
       key, one is shown (ERRORS M1311: a double or triple was reported twice, with another bar as its neckline point).
       Without it only the group decides */
   same?(c: Cand, env: Env): string;
+  /** whether a later breakout is the one already shown, seen again (the same way, a box that began before that breakout and
+      whose price never came back; sideways.ts): it is hidden behind the first. Reads bars up to the later breakout only, so
+      what was shown stays shown */
+  again?(later: Cand, first: Cand, v: View): boolean;
 }
 /** the multiple of the height a target lies beyond the breakout line: poleTargetK where the height is a pole (CP69 B: "yang
     sifatnya pole, targetnya kita potong 80%"), targetK otherwise */
@@ -270,6 +275,31 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
     const m = Object.hasOwn(config.minBarMinutes, type) ? config.minBarMinutes[type] : undefined, b = barLength.minutes;
     return m !== undefined && b !== null && b < m;
   };
+  /** take a family's drafts of bar t in as candidates, and bring each up to that bar */
+  const admit = (det: Detector, v: View, scale: number, drafts: ReturnType<Detector['propose']>, t: number) => {
+    for(const draft of drafts){
+     if('refused' in draft) { if(config.diagnostics && rejections.length < config.maxRejections) rejections.push({ t, dir: v.d, scale, reason: `${det.family}: ${draft.refused}`, anchors: draft.anchors }); continue }
+     if(heldBack(draft.type)) { if(config.diagnostics && rejections.length < config.maxRejections) rejections.push({ t, dir: v.d, scale, reason: `${det.family}: bar_minutes (${barLength.minutes} < ${config.minBarMinutes[draft.type]} for ${draft.type})`, anchors: draft.pts.map(p => p.x) }); continue }
+     /* a candidate on a pole the band finder found (pole.ts) is one of its own beside the swings' candidate on the same
+        anchors: it never takes that one's place (the swings' pole may only be known later, at a larger scale) */
+     const viaBand = draft.data.band === 1, sfx = (viaBand ? '|band' : '') + (draft.data.near === 1 ? '|near' : '');
+     const k = `${det.family}|${v.d}|${draft.anchorsKey}${sfx}`;
+     /* the same pole reached as the nearer start by one scale and as the only start by another is one candidate
+        (review 2026-12-17: it was listed twice, as X and X:near) */
+     const twinKey = draft.data.near === 1 ? k.slice(0, -'|near'.length) : `${k}|near`, twin = byAnchors.get(twinKey);
+     const seen = byAnchors.get(k) ?? (twin && twin.data.P === draft.data.P ? twin : undefined);
+     /* the scales that found it up to its breakout (or its end): a later one changes nothing known before */
+     if(seen) { if(seen.confirmedAt === null && !TERMINAL.has(seen.state) && !seen.scales.includes(scale)) seen.scales.push(scale); continue }
+     /* every field written out, in one order: each candidate is read at every bar, and one shape of object for all of
+        them keeps those reads fast (a spread of the draft and a `delete` made each a slow one; ERRORS M1339) */
+     const c: Cand = { id: draft.id + sfx.replaceAll('|', ':'), family: det.family, type: draft.type, d: v.d, scale, scales: [scale], pts: draft.pts, runRole: draft.runRole, lead: draft.lead,
+       x4: draft.x4 ?? -1, p4: draft.p4 ?? NaN, lineAt: -1, data: draft.data, state: 'pending', reported: false,
+       firstSeen: -1, structureComplete: null, confirmedAt: null, outcomeAt: null, B: NaN, T: NaN, I: NaN, M: NaN,
+       staticChecks: draft.staticChecks, checks: draft.staticChecks, passedAtConfirm: false, deadReason: null, gatedAt: -1 };
+     byAnchors.set(k, c); all.push(c); live.push({ c, det, v, from: c.pts[c.pts.length - 1].knownAt });
+     for(let u = c.pts[c.pts.length - 1].x + 1; u <= t && !TERMINAL.has(c.state); u++) step(det, c, v, u, u === t);
+    }
+  };
   for(let t = 0; t < n; t++){
     barLength.push(key(t));
     for(let k = 0; k < live.length; k++){
@@ -282,7 +312,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
       const h = highPivotAt(v.hi, t, scale), l = lowPivotAt(v.lo, t, scale);
       const lastKind = sw.points[sw.points.length - 1]?.kind;
       const order = lastKind === 'H' ? [l, h] : [h, l];                   // the kind that alternates first
-      for(const p of order) if(p && sw.add(p)) for(const det of detectors) if(p.kind === 'H' || det.alsoOnLows){
+      for(const p of order) if(p && sw.add(p)) for(const det of detectors) if(p.kind === 'H' && !det.everyBar){
        const drafts = det.propose(env, v, sw.points, t);
        /* a pole whose start pole.ts moved far back (config.poleStartFar) changes the pattern's size, and a rule measured
           against the pole can fail on it: the candidate on the nearer start is kept beside it, so that what the engine
@@ -291,30 +321,10 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
          if('refused' in d || drafts.some(x => !('refused' in x) && x.anchorsKey === d.anchorsKey && x.data.P === d.data.P && x.data.band === d.data.band)) continue;
          d.data.near = 1; drafts.push(d);
        }
-       for(const draft of drafts){
-        if('refused' in draft) { if(config.diagnostics && rejections.length < config.maxRejections) rejections.push({ t, dir: v.d, scale, reason: `${det.family}: ${draft.refused}`, anchors: draft.anchors }); continue }
-        if(heldBack(draft.type)) { if(config.diagnostics && rejections.length < config.maxRejections) rejections.push({ t, dir: v.d, scale, reason: `${det.family}: bar_minutes (${barLength.minutes} < ${config.minBarMinutes[draft.type]} for ${draft.type})`, anchors: draft.pts.map(p => p.x) }); continue }
-        /* a candidate on a pole the band finder found (pole.ts) is one of its own beside the swings' candidate on the same
-           anchors: it never takes that one's place (the swings' pole may only be known later, at a larger scale) */
-        const viaBand = draft.data.band === 1, sfx = (viaBand ? '|band' : '') + (draft.data.near === 1 ? '|near' : '');
-        const k = `${det.family}|${v.d}|${draft.anchorsKey}${sfx}`;
-        /* the same pole reached as the nearer start by one scale and as the only start by another is one candidate
-           (review 2026-12-17: it was listed twice, as X and X:near) */
-        const twinKey = draft.data.near === 1 ? k.slice(0, -'|near'.length) : `${k}|near`, twin = byAnchors.get(twinKey);
-        const seen = byAnchors.get(k) ?? (twin && twin.data.P === draft.data.P ? twin : undefined);
-        /* the scales that found it up to its breakout (or its end): a later one changes nothing known before */
-        if(seen) { if(seen.confirmedAt === null && !TERMINAL.has(seen.state) && !seen.scales.includes(scale)) seen.scales.push(scale); continue }
-        /* every field written out, in one order: each candidate is read at every bar, and one shape of object for all of
-           them keeps those reads fast (a spread of the draft and a `delete` made each a slow one; ERRORS M1339) */
-        const c: Cand = { id: draft.id + sfx.replaceAll('|', ':'), family: det.family, type: draft.type, d: v.d, scale, scales: [scale], pts: draft.pts, runRole: draft.runRole, lead: draft.lead,
-          x4: draft.x4 ?? -1, p4: draft.p4 ?? NaN, lineAt: -1, data: draft.data, state: 'pending', reported: false,
-          firstSeen: -1, structureComplete: null, confirmedAt: null, outcomeAt: null, B: NaN, T: NaN, I: NaN, M: NaN,
-          staticChecks: draft.staticChecks, checks: draft.staticChecks, passedAtConfirm: false, deadReason: null, gatedAt: -1 };
-        byAnchors.set(k, c); all.push(c); live.push({ c, det, v, from: c.pts[c.pts.length - 1].knownAt });
-        for(let u = c.pts[c.pts.length - 1].x + 1; u <= t && !TERMINAL.has(c.state); u++) step(det, c, v, u, u === t);
-       }
+       admit(det, v, scale, drafts, t);
       }
     }
+    for(const det of detectors) if(det.everyBar) for(const v of views) admit(det, v, config.scales[0], det.propose(env, v, [], t), t);
     let kept = 0;
     for(let k = 0; k < live.length; k++) if(!TERMINAL.has(live[k].c.state)) live[kept++] = live[k];
     live.length = kept;
@@ -369,6 +379,15 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
     if(g.length < 2) continue;
     const first = g.slice().sort(before)[0];
     for(const x of g) if(x !== first){ for(const y of listed) if(y.p.duplicateOf === x.p.id) y.p.duplicateOf = first.p.id; x.p.duplicateOf = first.p.id }
+  }
+  /* one pattern per structure over time (Detector.again): of the breakouts shown so far, in time order, one that a family
+     says is the last one of its way seen again names that one, and so do the readings of its group */
+  for(const det of detectors) if(det.again) for(const v of views){
+    let first: Listed | null = null;
+    for(const x of listed.filter(x => x.c.family === det.family && x.c.d === v.d && x.p.duplicateOf === null && x.c.confirmedAt !== null).sort((a, b) => (a.c.confirmedAt as number) - (b.c.confirmedAt as number))){
+      if(first && det.again(x.c, first.c, v)) { for(const y of listed) if(y.p.duplicateOf === x.p.id) y.p.duplicateOf = first.p.id; x.p.duplicateOf = first.p.id }
+      else first = x;
+    }
   }
   const patterns = listed.map(x => x.p);
   patterns.sort((a, b) => a.times.firstSeen - b.times.firstSeen || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

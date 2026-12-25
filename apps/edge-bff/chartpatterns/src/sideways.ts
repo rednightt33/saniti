@@ -1,99 +1,125 @@
 /* EXEC-CHART-PATTERNS: the sideways channel and its break (the user 2026-12-15: "support breakdown ... Termasuk
    resistance breakout juga"; 2026-12-16, CP35 "Rancang sideway channel", then "sideway adalah seberapa banyak candle
-   menyentuh tapi tidak close di upper/ lower line BEBERAPA KALI", and CP36: "Bangun harian dulu, tapi untuk yang saya
-   remark tadi bisa di remark as potential sideway lower TF"). Written for the side that breaks UP; core.ts mirrors it.
+   menyentuh tapi tidak close di upper/ lower line BEBERAPA KALI"; refined 2026-12-25, CP218 to CP221, on galleries SE1 to
+   SE6: 144 boxes the agent drew by eye, 95 accepted). Written for the side that breaks UP; core.ts mirrors it.
 
-   A box starts at any bar (one candidate per start bar) and holds every bar from there on: its upper line is the
-   highest high so far, its lower line the lowest low. The box is a sideways channel when it lasts minBars to maxBars,
-   its bars go sideways (Choppiness Index at least minChop), its closes end near where they began (at most maxDrift of
-   the height apart), and EACH line is touched at least minTouches times (a touch: a bar reaching within touchZone of
-   the height of the line; touches more than touchGap bars apart count apart). The break is a close beyond the upper
-   line of a box that is a sideways channel on the bars before it: Resistance Breakout (mirrored: Support Breakdown).
-   While the box is not one, a close beyond its line only widens it (the galleries' draft: the box is the bars before
-   the break, whatever they did). Target = the line + targetK x the box's height (the literature's measure);
-   invalidation = the other line. The mark `lowerTimeframe`: a confirmed box shorter than lowerTfBelowBars (gallery W2:
-   every accepted box of 15 to 25 bars carried the user's note "ya lower TF"); a mark, never a gate. One signal per
-   breakout bar: of the boxes broken by one bar, the longest. Nothing is announced before the break (core.ts
-   quietBeforeBreakout): the boxes of neighbouring starts are one box seen many times, so a channel still unbroken is
-   not listed yet (EXEC.md, open).
+   Its upper line is the highest candle body of the box, its lower line the lowest: no body stands outside the box before the
+   breakout (the user 2026-12-25: "tidak boleh ada satu candle atau dua candle yang ada di atas horizontal line sebelum
+   dinyatakan breakout"); a wick may (one does in each of the 95 accepted boxes). The first build drew the lines at the
+   farthest wick (ERRORS M1340). The open of the first bar belongs to the move into the box and is not read.
 
-   The box's figures live in the candidate's `data`, moved on one bar at a time by `gates` (core.ts asks it once per
-   bar, in order); `line` only reads them. */
+   Found at the breakout, looking back (`propose`, asked at every bar t): each start whose box up to t - 1 the close of t
+   leaves upwards is read, and the boxes that are sideways channels are weighed. A box followed from its start instead ends
+   at the first close beyond a smaller box inside it, and the larger one the eye sees is never reached (49 of the 95
+   accepted boxes against 65; measured before this build). A box is a channel when it passes the limits of its size
+   (config.sideways.main, or .low for a box that reads as one of a lower timeframe), derived from the answers by
+   scripts/chart_pattern_limits.py:
+     box_bars        its bars, minBars to maxBars
+     line_touches    touches of its two lines together: a bar whose high, or low, reaches within touchZone of the height of
+                     the line; touches more than touchGap bars apart count apart
+     side_swings     the zigzag ("zigzagnya harus lebih jelas"): how many times in turn the closes come to the upper side of
+                     the box (its upper sideZone) and to the lower one. A V or a bowl is 3 (up, down, up); 4 is each side
+                     visited twice
+     one_side        the zigzag too: the longest stretch, as a share of the bars, before the closes pass to the other side
+     middle_crossings        the zigzag too: how often the closes pass the middle of the box
+     box_height_to_range     its height against the range of its own bars and the lowerTfBack before it: a taller box is the
+                     move itself, not a pause in it
+     closes_level (the lean, least squares), closes_not_bent (a hump or a bowl), box_height_atr
+   Shown: of the boxes one bar breaks, the longest that is level and well touched (`weight`; of eight ways tried the one
+   that most often chose the user's start). The best of each size is proposed, so that on bars too short for a lower
+   timeframe's pattern the other still stands. The break is that close: Resistance Breakout (mirrored: Support Breakdown).
+   Target = the line + targetK x the box's height; invalidation = the other line.
+   The mark `lowerTimeframe`: a box low against the prices around it, its height under lowerTfShare of the range of its own
+   bars and the lowerTfBack before it (the user's "lower TF"; the bars do not tell it).
+   A later break of the same way whose box began before that one's break is the same structure (`again`) unless the price
+   had closed back inside the box: the break had failed, and what forms next is a box of its own (of four forms tried this
+   one kept the most accepted boxes, 58 of 95 against 49 for "past its middle"). A channel still unbroken is not listed (EXEC.md, open). */
 import { check, type Cand, type Detector, type Draft, type Env, type View } from './core.ts';
-import type { PatternConfig } from './config.ts';
+import type { PatternConfig, SidewaysConfig, SidewaysLimits } from './config.ts';
 import type { Check } from './types.ts';
 
-/** take bar x into the box */
-function add(c: Cand, v: View, x: number) {
-  const D = c.data;
-  D.tr += Math.max(v.hi[x] - v.lo[x], Math.abs(v.hi[x] - v.cl[x - 1]), Math.abs(v.lo[x] - v.cl[x - 1]));
-  D.top = Math.max(D.top, v.hi[x]); D.bot = Math.min(D.bot, v.lo[x]); D.end = x; D.bars = x - c.pts[0].x + 1;
-  if(v.hi[x] === v.lo[x]) D.still++;
-}
-/** whether the box as it stands passes every rule, the cheapest first (Detector.passes): the figures it needs no more are
-    left as they were, and `rules` works them out when they are stated */
-function passes(config: PatternConfig, c: Cand, v: View): boolean {
-  const k = config.sideways, D = c.data, s = c.pts[0].x, h = D.top - D.bot;
-  D.valid = 0;
-  if(!(D.bars >= k.minBars) || !((h > 0 ? Math.abs(v.cl[D.end] - v.cl[s]) / h : 9) <= k.maxDrift)) return false;
-  return rules(config, c, v).every(x => x.pass);
-}
-/** bar u joins the box, unless u breaks it out: at the breakout bar the box is the bars before it (already read) */
-function takeIn(env: Env, c: Cand, v: View, u: number) {
-  const breaking = c.data.valid === 1 && c.data.end === u - 1 && v.cl[u] > c.data.top + env.config.breakoutBufferAtr * (env.atr[u] as number ?? 0);
-  if(!breaking && c.data.end < u) for(let x = c.data.end + 1; x <= u; x++) add(c, v, x);
-}
-/** the rules of the box as it stands (its bars: the start to data.end) */
-function rules(config: PatternConfig, c: Cand, v: View): Check[] {
-  const k = config.sideways, D = c.data, s = c.pts[0].x, e = D.end, h = D.top - D.bot;
-  D.chop = h > 0 && D.bars > 1 ? 100 * Math.log10(D.tr / h) / Math.log10(D.bars) : 0;
-  D.drift = h > 0 ? Math.abs(v.cl[e] - v.cl[s]) / h : 9;
-  const first = [check('box_bars', D.bars, '>=', k.minBars), check('choppiness', D.chop, '>=', k.minChop), check('close_drift', D.drift, '<=', k.maxDrift)];
-  D.up = D.down = 0;
-  if(first.every(x => x.pass)){                                           // the touches are counted only for a box the cheap rules pass
-    const zone = k.touchZone * h;
-    let lu = -Infinity, ld = -Infinity;
-    for(let x = s; x <= e; x++){
-      if(v.hi[x] >= D.top - zone){ if(x - lu > k.touchGap) D.up++; lu = x }
-      if(v.lo[x] <= D.bot + zone){ if(x - ld > k.touchGap) D.down++; ld = x }
-    }
+/** the figures of the box of bars s to e, whose bodies reach from `bot` to `top`: what its rules judge. The labels of the
+    answered galleries are read with it (verification/chart_patterns/sideways_answer_labels.ts), so the limits derived from
+    them stand on the engine's own figures */
+export interface BoxFigures { bars: number; up: number; down: number; touches: number; swings: number; oneSide: number; cross: number; slope: number; bow: number; heightAtr: number; share: number; still: number }
+export function boxFigures(v: Pick<View, 'hi' | 'lo' | 'cl'>, s: number, e: number, top: number, bot: number, atr: number, k: Pick<SidewaysConfig, 'touchZone' | 'touchGap' | 'sideZone' | 'lowerTfBack'>): BoxFigures {
+  const n = e - s + 1, h = top - bot, zone = k.touchZone * h, mid = (top + bot) / 2, high = top - k.sideZone * h, low = bot + k.sideZone * h, third = Math.max(1, Math.floor(n / 3));
+  let up = 0, down = 0, swings = 0, lu = -Infinity, ld = -Infinity, cross = 0, half = 0, side = 0, since = s, longest = 0, ends = 0, middle = 0, sy = 0, sxy = 0, still = 0;
+  let hi = -Infinity, lo = Infinity;
+  for(let x = Math.max(0, s - k.lowerTfBack); x < s; x++){ if(v.hi[x] > hi) hi = v.hi[x]; if(v.lo[x] < lo) lo = v.lo[x] }
+  for(let x = s; x <= e; x++){
+    const y = v.cl[x], H = v.hi[x], L = v.lo[x];
+    if(H > hi) hi = H; if(L < lo) lo = L; if(H === L) still++;
+    if(H >= top - zone){ if(x - lu > k.touchGap) up++; lu = x }
+    if(L <= bot + zone){ if(x - ld > k.touchGap) down++; ld = x }
+    const now = y >= mid ? 1 : -1; if(half !== 0 && now !== half) cross++; half = now;
+    const at = y >= high ? 1 : y <= low ? -1 : 0; if(at !== 0 && at !== side){ swings++; if(x - since > longest) longest = x - since; since = x; side = at }
+    if(x - s < third || e - x < third) ends += y; else middle += y;
+    sy += y; sxy += (x - s) * y;
   }
-  const out = [...first, check('upper_line_touches', D.up, '>=', k.minTouches), check('lower_line_touches', D.down, '>=', k.minTouches),
-    check('bars_without_range', D.still / D.bars, '<=', config.maxStillShare)];
-  D.valid = out.every(x => x.pass) ? 1 : 0;
-  return out;
+  if(e + 1 - since > longest) longest = e + 1 - since;
+  const inside = n - 2 * third, sx = n * (n - 1) / 2, sxx = (n - 1) * n * (2 * n - 1) / 6;
+  return { bars: n, up, down, touches: up + down, swings, oneSide: longest / n, cross, slope: n > 1 && h > 0 ? (n * sxy - sx * sy) / (n * sxx - sx * sx) * n / h : 0,
+    bow: h > 0 && inside > 0 ? (middle / inside - ends / (2 * third)) / h : 0, heightAtr: atr > 0 ? h / atr : 0, share: hi > lo ? h / (hi - lo) : 0, still: still / n };
 }
+/** the limits a box of this share is judged by */
+export const limitsOf = (k: SidewaysConfig, share: number): SidewaysLimits => share < k.lowerTfShare ? k.low : k.main;
+
+/** of the boxes broken by one bar the greatest is shown: the longest that is level and well touched (its bars, less what its
+    closes lean, less what it lacks of eight touches) */
+const weight = (f: BoxFigures): number => f.bars * (1 - Math.min(1, Math.abs(f.slope))) * Math.min(1, f.touches / 8);
+/** the rules of a box, from its figures */
+function rules(env: Env, f: BoxFigures): Check[] {
+  const m = limitsOf(env.config.sideways, f.share);
+  return [check('box_bars', f.bars, '>=', m.minBars), check('box_bars_max', f.bars, '<=', m.maxBars), check('box_height_atr', f.heightAtr, '>=', m.minHeightAtr), check('box_height_to_range', f.share, '<=', m.maxShare),
+    check('line_touches', f.touches, '>=', m.minTouches), check('side_swings', f.swings, '>=', m.minSwings), check('one_side', f.oneSide, '<=', m.maxOneSide), check('middle_crossings', f.cross, '>=', m.minCross),
+    check('closes_level', Math.abs(f.slope), '<=', m.maxSlope), check('closes_not_bent', Math.abs(f.bow), '<=', m.maxBow), check('bars_without_range', f.still, '<=', env.config.maxStillShare)];
+}
+const figures = (c: Cand): BoxFigures => c.data as unknown as BoxFigures;
 
 export const sideways: Detector = {
-  family: 'sideways', alsoOnLows: true, quietBeforeBreakout: true,
+  family: 'sideways', everyBar: true, quietBeforeBreakout: true,
   propose(env, v, _sw, t) {
-    /* a box may start at any bar: every bar of the last startBack bars not proposed yet (core.ts keeps one candidate per
-       start) */
+    const k = env.config.sideways, least = Math.min(k.main.minBars, k.low.minBars), most = Math.max(k.main.maxBars, k.low.maxBars), y = v.cl[t], beyond = y - env.config.breakoutBufferAtr * (env.atr[t] as number ?? 0);
+    let top = -Infinity, bot = Infinity, a: number | null = null;
+    const best: { main: Found | null; low: Found | null } = { main: null, low: null };
+    for(let s = t - 1; s >= Math.max(0, t - most); s--){
+      const c = v.cl[s], hi = c > top ? c : top, lo = c < bot ? c : bot;                         // the start bar: its close alone
+      if(!(beyond > hi)) break;                                                                  // from here back the close of t leaves no box
+      if(t - s >= least && hi > lo){
+        a ??= typeof env.atr[t - 1] === 'number' ? env.atr[t - 1] as number : 0;
+        const f = boxFigures(v, s, t - 1, hi, lo, a, k), size = f.share < k.lowerTfShare ? 'low' : 'main', w = weight(f), was = best[size];
+        if((was === null || w > was.w) && rules(env, f).every(x => x.pass)) best[size] = { s, top: hi, bot: lo, f, w };
+      }
+      const o = v.op[s]; top = o > hi ? o : hi; bot = o < lo ? o : lo;
+    }
     const type = v.d === 1 ? 'resistance_breakout' as const : 'support_breakdown' as const, out: Draft[] = [];
-    for(let s = Math.max(0, t - env.config.sideways.startBack); s < t; s++) out.push({ id: `${type}:${env.key(s) ?? String(s)}`, type, anchorsKey: String(s),
-      pts: [{ role: 'box_start', x: s, p: v.cl[s], kind: 'H', knownAt: s }], runRole: 'box_low',
-      data: { top: v.hi[s], bot: v.lo[s], end: s, bars: 1, tr: v.hi[s] - v.lo[s], still: v.hi[s] === v.lo[s] ? 1 : 0, valid: 0, chop: 0, drift: 0, up: 0, down: 0 }, staticChecks: [] });
+    for(const b of [best.main, best.low]) if(b) out.push({ id: `${type}:${env.key(b.s) ?? String(b.s)}:${env.key(t) ?? String(t)}`, type, anchorsKey: `${b.s}:${t}`,
+      pts: [{ role: 'box_start', x: b.s, p: v.cl[b.s], kind: 'H', knownAt: b.s }], runRole: 'box_low', data: { top: b.top, bot: b.bot, at: t, weight: b.w, ...b.f }, staticChecks: [] });
     return out;
   },
-  /* the upper line of a box that is a sideways channel (or of one that has ended: what is drawn); else a level no close
-     reaches, so a close beyond the highs of a box that is not yet a channel widens it instead of breaking it */
-  line: c => c.data.valid || c.outcomeAt !== null ? c.data.top : c.d === 1 ? Number.MAX_VALUE : -Number.MIN_VALUE,
-  gates(env, c, v, u) { takeIn(env, c, v, u); return rules(env.config, c, v) },
-  passes(env, c, v, u) { takeIn(env, c, v, u); return passes(env.config, c, v) },
-  over(env, c, _v, u) {
-    return u - c.pts[0].x > env.config.sideways.maxBars ? { how: 'expired', reason: 'box too long' } : null;
-  },
+  /* the upper line, a price from the breakout bar on; before it a level no close reaches (core.ts reads the box's bars again
+     on their way to that bar) */
+  line: (c, u) => u >= c.data.at ? c.data.top : c.d === 1 ? Number.MAX_VALUE : -Number.MIN_VALUE,
+  gates: (env, c) => rules(env, figures(c)),
+  passes: () => false,                                                                           // no pattern before its breakout
+  over: () => null,
   measure: c => ({ M: c.data.top - c.data.bot, I: c.data.bot }),
   lines(c) {
-    const s = c.pts[0].x, e = c.data.end;
+    const s = c.pts[0].x, e = c.data.at - 1;
     return [{ role: 'upper', a: [s, c.data.top], b: [e, c.data.top] }, { role: 'lower', a: [s, c.data.bot], b: [e, c.data.bot] }];
   },
-  fingerprint(env, c) {
-    const a = env.atr[c.pts[0].x], D = c.data;
-    return { box_bars: D.bars, box_height_atr: typeof a === 'number' && a > 0 ? (D.top - D.bot) / a : null, choppiness: D.chop, close_drift: D.drift,
-      upper_line_touches: D.up, lower_line_touches: D.down };
+  fingerprint(_env, c) {
+    const f = figures(c);
+    return { box_bars: f.bars, box_height_atr: f.heightAtr, box_height_to_range: f.share, line_touches: f.touches, upper_line_touches: f.up, lower_line_touches: f.down, side_swings: f.swings, one_side: f.oneSide, middle_crossings: f.cross, closes_slope: f.slope, closes_bow: f.bow };
   },
-  lowerTimeframe: (env, c) => c.data.bars < env.config.sideways.lowerTfBelowBars,
-  group: c => c.confirmedAt !== null ? `c${c.confirmedAt}` : c.outcomeAt !== null ? `e${c.outcomeAt}` : 'open',
-  order: c => [c.pts[0].x],
+  lowerTimeframe: (env, c) => c.data.share < env.config.sideways.lowerTfShare,
+  group: c => `c${c.data.at}`,
+  order: c => [-c.data.weight, c.pts[0].x],
+  again(later, first, v) {
+    if(later.pts[0].x >= (first.confirmedAt as number)) return false;
+    for(let x = (first.confirmedAt as number) + 1; x < (later.confirmedAt as number); x++) if(v.cl[x] <= first.data.top) return false;
+    return true;
+  },
 };
+interface Found { s: number; top: number; bot: number; f: BoxFigures; w: number }

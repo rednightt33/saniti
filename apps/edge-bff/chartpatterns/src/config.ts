@@ -5,7 +5,7 @@
    continuation are not typed here: they come from calibration.ts, which scripts/chart_pattern_limits.py derives from
    the user's gallery answers (re-check rc1 B3-13; the values still typed by hand that decide results: EXEC CP206). */
 import { DAY_MINUTES } from './barlength.ts';
-import { REVERSAL_DT_LIMITS, REVERSAL_TRIPLE_SECOND, WAVE_BOX_LIMITS, WAVE_CHANCE, WAVE_POLE_CUT, WAVE_PULLBACK_LIMITS, WEDGE_LIMITS } from './calibration.ts';
+import { REVERSAL_DT_LIMITS, REVERSAL_TRIPLE_SECOND, SIDEWAYS_LIMITS, SIDEWAYS_LOW_LIMITS, WAVE_BOX_LIMITS, WAVE_CHANCE, WAVE_POLE_CUT, WAVE_PULLBACK_LIMITS, WEDGE_LIMITS } from './calibration.ts';
 import { PATTERN_TYPES } from './types.ts';
 /** The reversal family's rules (reversal.ts): Double and Triple Top / Bottom, Head and Shoulders and its inverse. */
 export interface ReversalConfig {
@@ -204,8 +204,8 @@ export interface FlagConfig {
         minTouchTop, minTouchBottom (CP120, CP122; the user 2026-12-20: "zigzagnya itu harus beberapa kali, either
         mengenai touch point garis B atau touch point yang atas garis A", then on gallery C6: "zig zag nya bukan hana 1
         sided, tapi side atas bawah"): the box's breakout line (its top for a move up, its bottom for a move down) and its
-        far line are each touched at least this many times (a touch: a bar within sideways.touchZone of the box's height
-        of the line, touches more than sideways.touchGap bars apart count apart; the pole's top is not one), derived from
+        far line are each touched at least this many times (a touch: a bar within touchZone of the box's height
+        of the line, touches more than touchGap bars apart count apart; the pole's top is not one), derived from
         the answers (calibration.ts WAVE_BOX_LIMITS).
         minBoxShape (CP124, the user 2026-12-20: "kita ambil saja logik penentuan double top double bottom, triple top, dan
         triple bottom. Dan kita aplikasikan logic tersebut untuk BOX konsolidasinya"): the box holds a double (2) or a
@@ -228,12 +228,9 @@ export interface FlagConfig {
         2026-12-24 (CP188: "saya pilih A + simpan abu-abu"); cut 0 reads the whole move.
         Off (0): the wave as before. On in both profiles since the user's go 2026-12-20 ("Nyalakan tipe A", after gallery C3:
         24 of 24). Type B (a correction leaning against the pole) is the flag, tight flag and pennant */
-    box: { on: number; closeTop: number; minTouchTop: number; minTouchBottom: number; minBoxShape: number; minShapeHeightAtr: number; lookback: number; eqTol: number; minPoleAtr: number; maxPriorMove: number; maxPoleBars: number; minBoxBars: number; minBoxPole: number; maxBoxBars: number; maxBoxDepth: number; maxBoxSlope: number; cut: number; cutShare: number; cutBars: number; cutSize: number; cutMinAtr: number } };
-  /** the sideways channel (sideways.ts): the box lasts minBars to maxBars, its Choppiness Index is at least minChop,
-      its closes drift at most maxDrift of its height, each line is touched at least minTouches times (a touch: a bar
-      within touchZone of the height of the line; touches more than touchGap bars apart count apart); the mark
-      `lowerTimeframe` of a confirmed box under lowerTfBelowBars bars (never a gate) */
-  sideways: { minBars: number; maxBars: number; minChop: number; maxDrift: number; touchZone: number; touchGap: number; minTouches: number; lowerTfBelowBars: number; startBack: number };
+    box: { on: number; closeTop: number; touchZone: number; touchGap: number; minTouchTop: number; minTouchBottom: number; minBoxShape: number; minShapeHeightAtr: number; lookback: number; eqTol: number; minPoleAtr: number; maxPriorMove: number; maxPoleBars: number; minBoxBars: number; minBoxPole: number; maxBoxBars: number; maxBoxDepth: number; maxBoxSlope: number; cut: number; cutShare: number; cutBars: number; cutSize: number; cutMinAtr: number } };
+  /** the sideways channel (sideways.ts) */
+  sideways: SidewaysConfig;
   /** pivot scales: a pivot at scale s is the extreme of s bars on its left and s on its right, known s bars later */
   scales: number[];
   atrLength: number;
@@ -327,12 +324,20 @@ export const CUP_V0_LOOSE: CupConfig = { ...CUP_V0, minCupBars: 20, minDepthAtr:
    a clear flag in 13 of 13 pictures, a shorter one in 8 of 17 */
 export const TIGHT_V0: TightFlagConfig = { minPullbackBars: 3, minRollback: 0.15, minAnchorSpan: 0.4, textbookMinPauseBars: 7 };
 export const TIGHT_V0_LOOSE: TightFlagConfig = { minPullbackBars: 2, minRollback: 0.1, minAnchorSpan: 0.3, textbookMinPauseBars: 7 };
-/* the sideways channel as the user judged it (galleries W1 and W2 of 2026-12-16): with two touches of each line 17 of
-   24 boxes accepted (13 of 24 without); under 30 bars the accepted ones carry "ya lower TF". 15 bars = 3 weeks, the
-   floor under which the literature calls a range a flag; 61.8 = the Choppiness Index's usual sideways level */
-export const SIDEWAYS_V0 = { minBars: 15, maxBars: 60, minChop: 61.8, maxDrift: 0.35, touchZone: 0.15, touchGap: 2, minTouches: 2, lowerTfBelowBars: 30, startBack: 12 };
+/** the limits of a sideways box of one size: its bars, the touches of its two lines together, the times its
+    closes come to its two sides in turn, the longest stretch on one side
+    of it (share of its bars), the crossings of its middle, the lean and the bend of its closes (shares of its height), its
+    height in ATR and against the range around it (maxShare); derived from the user's answers (calibration.ts SIDEWAYS_LIMITS) */
+export interface SidewaysLimits { minBars: number; maxBars: number; minTouches: number; minSwings: number; maxOneSide: number; minCross: number; maxSlope: number; maxBow: number; minHeightAtr: number; maxShare: number }
+/** the sideways channel (sideways.ts), its lines at the highest and the lowest candle body: `main` judges a box of the
+    chart's own timeframe, `low` one that reads as a lower timeframe's (its height under lowerTfShare of the range of its own
+    bars and the lowerTfBack before it: the mark `lowerTimeframe`). A touch: a bar within touchZone of the height of a line,
+    touches more than touchGap bars apart count apart; a side: the outer sideZone of the height */
+export interface SidewaysConfig { main: SidewaysLimits; low: SidewaysLimits; touchZone: number; touchGap: number; sideZone: number; lowerTfShare: number; lowerTfBack: number }
+export const SIDEWAYS_V0: SidewaysConfig = { main: SIDEWAYS_LIMITS.strict, low: SIDEWAYS_LOW_LIMITS.strict, touchZone: 0.2, touchGap: 2, sideZone: 0.3, lowerTfShare: SIDEWAYS_LOW_LIMITS.share, lowerTfBack: 60 };
+export const SIDEWAYS_V0_LOOSE: SidewaysConfig = { ...SIDEWAYS_V0, main: SIDEWAYS_LIMITS.loose, low: SIDEWAYS_LOW_LIMITS.loose };
 export const FLAG_V0: FlagConfig = {
-  profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'wave', 'sideways'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, wave: { minBars: 4, maxBars: 60, ...WAVE_PULLBACK_LIMITS.strict, chance: { step: WAVE_CHANCE.step, share: WAVE_CHANCE.stock, box: WAVE_CHANCE.box.stock }, box: { on: 1, closeTop: 0, lookback: 250, eqTol: 0.05, maxBoxBars: 200, ...WAVE_BOX_LIMITS.strict, cut: 1, ...WAVE_POLE_CUT } }, sideways: SIDEWAYS_V0, scales: [2, 3, 5, 8], atrLength: 14,
+  profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'wave', 'sideways'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, wave: { minBars: 4, maxBars: 60, ...WAVE_PULLBACK_LIMITS.strict, chance: { step: WAVE_CHANCE.step, share: WAVE_CHANCE.stock, box: WAVE_CHANCE.box.stock }, box: { on: 1, closeTop: 0, touchZone: 0.15, touchGap: 2, lookback: 250, eqTol: 0.05, maxBoxBars: 200, ...WAVE_BOX_LIMITS.strict, cut: 1, ...WAVE_POLE_CUT } }, sideways: SIDEWAYS_V0, scales: [2, 3, 5, 8], atrLength: 14,
   /* the pole as the user judged it on 36 pictures (2026-12-15): long and uneven poles are poles (up to 31 bars,
      efficiency from 0.42), small ones are not (under about 4.5 ATR), and a move that only wins back part of a larger
      move the other way is that move's correction. In sample: all 12 accepted poles kept, 9 of 12 refused ones dropped */
@@ -353,7 +358,7 @@ export const FLAG_V0: FlagConfig = {
   minBarMinutesLowerTf: 60,
 };
 export const FLAG_V0_LOOSE: FlagConfig = {
-  ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', wave: { minBars: 4, maxBars: 60, ...WAVE_PULLBACK_LIMITS.loose, chance: { step: WAVE_CHANCE.step, share: WAVE_CHANCE.stock, box: WAVE_CHANCE.box.stock }, box: { on: 1, closeTop: 0, lookback: 250, eqTol: 0.05, maxBoxBars: 200, ...WAVE_BOX_LIMITS.loose, cut: 1, ...WAVE_POLE_CUT } }, reversal: REVERSAL_V0_LOOSE, consolidation: CONSOLIDATION_V0_LOOSE, cup: CUP_V0_LOOSE, tight: TIGHT_V0_LOOSE,
+  ...FLAG_V0, profile: 'flag-v0-loose-uncalibrated', sideways: SIDEWAYS_V0_LOOSE, wave: { minBars: 4, maxBars: 60, ...WAVE_PULLBACK_LIMITS.loose, chance: { step: WAVE_CHANCE.step, share: WAVE_CHANCE.stock, box: WAVE_CHANCE.box.stock }, box: { on: 1, closeTop: 0, touchZone: 0.15, touchGap: 2, lookback: 250, eqTol: 0.05, maxBoxBars: 200, ...WAVE_BOX_LIMITS.loose, cut: 1, ...WAVE_POLE_CUT } }, reversal: REVERSAL_V0_LOOSE, consolidation: CONSOLIDATION_V0_LOOSE, cup: CUP_V0_LOOSE, tight: TIGHT_V0_LOOSE,
   minPoleAtr: 3.5, maxPolePause: 0.35, maxPriorMove: 2, bandPole: { minCloses: 2, maxGap: 2, startBack: 10, minAtr: 2.5 },
   maxRollback: 0.62, maxWidthRatio: 0.7, flatTol: 0.2, requireDrift: false, parallelTol: 0.9, pennantMinConverge: 0.25,
   containTol: 0.2, minLastLeg: 0.25, maxConsolBars: 45, maxDurationRatio: 5,
@@ -451,21 +456,25 @@ export function configProblems(c: FlagConfig): string[] {
       out.push(`${name}: ${int ? 'whole numbers' : 'numbers'} from ${lo} to ${hi} per pattern type, of ${types.join(', ')}`);
   }
   /* a lower bound above its upper bound finds nothing, silently */
-  for(const [name, lo, hi] of [['wave.minBars <= wave.maxBars', c?.wave?.minBars, c?.wave?.maxBars], ['sideways.minBars <= sideways.maxBars', c?.sideways?.minBars, c?.sideways?.maxBars],
+  for(const [name, lo, hi] of [['wave.minBars <= wave.maxBars', c?.wave?.minBars, c?.wave?.maxBars], ['sideways.main.minBars <= sideways.main.maxBars', c?.sideways?.main?.minBars, c?.sideways?.main?.maxBars], ['sideways.low.minBars <= sideways.low.maxBars', c?.sideways?.low?.minBars, c?.sideways?.low?.maxBars],
     ['consolidation.minBars <= consolidation.maxBars', c?.consolidation?.minBars, c?.consolidation?.maxBars], ['cup.minCupBars <= cup.maxCupBars', c?.cup?.minCupBars, c?.cup?.maxCupBars], ['cup.minHandleDepth <= cup.maxHandleDepth', c?.cup?.minHandleDepth, c?.cup?.maxHandleDepth]] as [string, unknown, unknown][])
     if(typeof lo === 'number' && typeof hi === 'number' && lo > hi) out.push(name);
   /* the same across keys (re-check 2026-12-17): a mark or a second limit that the first limit makes unreachable */
   for(const [name, lo, hi] of [['reversal.minSeparation <= reversal.dtMaxFormationBars', c?.reversal?.minSeparation, c?.reversal?.dtMaxFormationBars],
-    ['tight.textbookMinPauseBars <= maxConsolBars', c?.tight?.textbookMinPauseBars, c?.maxConsolBars], ['sideways.lowerTfBelowBars: 0 (no mark) or above sideways.minBars', c?.sideways?.lowerTfBelowBars === 0 ? undefined : c?.sideways?.minBars, Number(c?.sideways?.lowerTfBelowBars) - 1]] as [string, unknown, unknown][])
+    ['tight.textbookMinPauseBars <= maxConsolBars', c?.tight?.textbookMinPauseBars, c?.maxConsolBars]] as [string, unknown, unknown][])
     if(typeof lo === 'number' && typeof hi === 'number' && lo > hi) out.push(name);
   for(const k of ['minBars', 'maxBars'] as const){ const v = c?.wave?.[k] as unknown; if(typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 5000) out.push(`wave.${k}: a whole number from 1 to 5000`) }
-  for(const [k, lo, hi, int] of [['on', 0, 1, true], ['closeTop', 0, 1, true], ['minTouchTop', 0, 100, true], ['minTouchBottom', 0, 100, true], ['minBoxShape', 0, 3, true], ['minShapeHeightAtr', 0, 100, false], ['lookback', 5, 5000, true], ['eqTol', 0, 1, false], ['minPoleAtr', 0, 100, false], ['maxPriorMove', 0, 50, false], ['maxPoleBars', 1, 5000, true], ['minBoxBars', 1, 5000, true], ['minBoxPole', 0, 50, false], ['maxBoxBars', 1, 5000, true], ['maxBoxDepth', 0, 5, false], ['maxBoxSlope', 0, 20, false], ['cut', 0, 1, true], ['cutShare', 0, 1, false], ['cutBars', 1, 5000, true], ['cutSize', 0, 5, false], ['cutMinAtr', 0, 100, false]] as [string, number, number, boolean][]){
+  for(const [k, lo, hi, int] of [['on', 0, 1, true], ['closeTop', 0, 1, true], ['touchZone', 0, 0.5, false], ['touchGap', 0, 500, true], ['minTouchTop', 0, 100, true], ['minTouchBottom', 0, 100, true], ['minBoxShape', 0, 3, true], ['minShapeHeightAtr', 0, 100, false], ['lookback', 5, 5000, true], ['eqTol', 0, 1, false], ['minPoleAtr', 0, 100, false], ['maxPriorMove', 0, 50, false], ['maxPoleBars', 1, 5000, true], ['minBoxBars', 1, 5000, true], ['minBoxPole', 0, 50, false], ['maxBoxBars', 1, 5000, true], ['maxBoxDepth', 0, 5, false], ['maxBoxSlope', 0, 20, false], ['cut', 0, 1, true], ['cutShare', 0, 1, false], ['cutBars', 1, 5000, true], ['cutSize', 0, 5, false], ['cutMinAtr', 0, 100, false]] as [string, number, number, boolean][]){
     const v = (c?.wave?.box as Record<string, unknown> | undefined)?.[k];
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`wave.box.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
-  for(const [k, lo, hi, int] of [['minBars', 2, 5000, true], ['maxBars', 2, 5000, true], ['minChop', 0, 100, false], ['maxDrift', 0, 1, false], ['touchZone', 0, 0.5, false], ['touchGap', 0, 500, true], ['minTouches', 0, 100, true], ['lowerTfBelowBars', 0, 5000, true], ['startBack', 1, 500, true]] as [keyof FlagConfig['sideways'], number, number, boolean][]){
+  for(const [k, lo, hi, int] of [['touchZone', 0, 0.5, false], ['touchGap', 0, 500, true], ['sideZone', 0, 0.5, false], ['lowerTfShare', 0, 1, false], ['lowerTfBack', 0, 5000, true]] as [keyof SidewaysConfig, number, number, boolean][]){
     const v = c?.sideways?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`sideways.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
+  }
+  for(const size of ['main', 'low'] as const) for(const [k, lo, hi, int] of [['minBars', 2, 5000, true], ['maxBars', 2, 5000, true], ['minTouches', 0, 1000, true], ['minSwings', 0, 1000, true], ['maxOneSide', 0, 1, false], ['minCross', 0, 5000, true], ['maxSlope', 0, 10, false], ['maxBow', 0, 1, false], ['minHeightAtr', 0, 100, false], ['maxShare', 0, 1, false]] as [keyof SidewaysLimits, number, number, boolean][]){
+    const v = c?.sideways?.[size]?.[k] as unknown;
+    if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`sideways.${size}.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
   for(const [k, lo, hi, int] of TIGHT_RULES){
     const v = c?.tight?.[k] as unknown;

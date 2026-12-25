@@ -1,0 +1,36 @@
+/* EXEC-CHART-PATTERNS CP221: the answer labels of the sideways channel, the input of scripts/chart_pattern_limits.py, as
+   reversal_labels.ts is for the doubles. Reads the user's answers as pasted (labels/sideways_answers.txt), the galleries'
+   keys (out/key-SE<n>.json) and the agent's marks (labels/eye_sideways*), and takes each answered box from its marked start
+   to the bar before its breakout. Its lines are the engine's (the highest and the lowest candle body, sideways.ts), not the
+   ones drawn, and its figures come from the engine's own reader (boxFigures). Writes labels/sideways.json: answers and
+   figures, no stock, date or price. SE1 had no button for a lower timeframe: its notes "lower TF" are read as F.
+     node --experimental-strip-types --no-warnings=ExperimentalWarning --import ./apps/backtest-worker/loader/register.mjs \
+       verification/chart_patterns/sideways_answer_labels.ts */
+import fs from 'node:fs';
+import { FLAG_V0 } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { boxFigures } from '../../apps/edge-bff/chartpatterns/src/sideways.ts';
+import { F } from '../../apps/edge-bff/terminal/src/calc/indicators.ts';
+import { loadFrom, type Stock } from './replay.ts';
+import { marksOf, range } from './sideways_eye.ts';
+const V = 'verification/chart_patterns/', text = fs.readFileSync(V + 'labels/sideways_answers.txt', 'utf8').split('\n').filter(l => !l.startsWith('#'));
+const answers = new Map<string, string>(), num = (x: number) => +x.toFixed(4);
+for(const l of text) for(const m of l.matchAll(/\b([a-m]\d\d)=([A-Z])\b/g)) answers.set(m[1], m[2]);
+for(const l of text) { const m = l.match(/^([a-m]\d\d): lower tf$/i); if(m && answers.get(m[1]) === 'Y') answers.set(m[1], 'F') }
+/** each answered box of the galleries: the stock, its first bar and its breakout bar on it */
+export function answered() {
+  const out: { id: string; gallery: string; answer: string; sure: string; set: string; ticker: string; s: Stock; a: number; t: number; dir: number }[] = [];
+  for(const tag of ['E1', 'E2', 'E3', 'E4', 'E5', 'E6']){
+    const wins = Object.fromEntries(JSON.parse(fs.readFileSync(V + `out/eye/windows-${tag}.json`, 'utf8')).windows.map((w: { id: string }) => [w.id, w])), marks = marksOf(tag);
+    for(const k of JSON.parse(fs.readFileSync(V + `out/key-S${tag}.json`, 'utf8')).items){ const m = marks[k.box], w = wins[m.window], s = loadFrom(V + 'datasets/' + w.set, w.ticker) as Stock, a = s.T.indexOf(w.from) + m.first, answer = answers.get(k.id);
+      if(!answer) throw new Error(`sideways_answer_labels: no answer for ${k.id}`);
+      out.push({ id: k.id, gallery: 'S' + tag, answer, sure: m.sure, set: w.set, ticker: w.ticker, s, a, t: a + k.bars, dir: k.dir }) }
+  }
+  return out;
+}
+if(process.argv[1]?.endsWith('sideways_answer_labels.ts')){
+  const items = answered().map(x => { const { s, a, t } = x, atr = F.atr(s as never, { length: 14 }).atr as (number | null)[]; let top = s.C[a], bot = s.C[a]; for(let i = a + 1; i < t; i++){ top = Math.max(top, s.O[i], s.C[i]); bot = Math.min(bot, s.O[i], s.C[i]) }
+    const f = boxFigures({ hi: s.H as never, lo: s.L as never, cl: s.C as never }, a, t - 1, top, bot, atr[t - 1] ?? 0, FLAG_V0.sideways);
+    return { id: x.id, gallery: x.gallery, kind: 'gallery', answer: x.answer, tf: x.set.slice(4, 6), bars: f.bars, touches: f.touches, swings: f.swings, one_side: num(f.oneSide), cross: f.cross, slope: num(Math.abs(f.slope)), bow: num(Math.abs(f.bow)), height_atr: num(f.heightAtr), share: num(f.share) } });
+  fs.writeFileSync(V + 'labels/sideways.json', '{\n "what": "EXEC CP221: the answered sideways boxes and the figures the engine reads on them (sideways_answer_labels.ts). answer: Y right, F right but a lower timeframe, M leans or bends, N no, R unsure",\n "items": [\n' + items.map(x => '  ' + JSON.stringify(x)).join(',\n') + '\n ]\n}\n');
+  console.log(items.length, 'boxes');
+}
