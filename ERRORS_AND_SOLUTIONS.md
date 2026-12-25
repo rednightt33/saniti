@@ -11883,7 +11883,12 @@ in its staleness check.
 - **Verified (2026-12-25, by its author):** `look_check_assets.mjs` C4 (D after W in place: "HV (20, close, log, 252)"); the
   unchanged build shows 52 with the same steps. An indicator already on the chart keeps the number it was added with (its own
   saved setting), as before.
-- **Status:** fixed in `3703e392`, on the branch; tested by its author only.
+- **The same defect as M1408**, found the same day by another session's check round and fixed on `main` (`c0aff414a`) in a
+  better place: the default is worked out at every build and never written into the shared registry, and a default is not
+  saved as the user's choice. Since the merge of 2026-12-25 16:20 UTC that fix is the one in the code; this branch's loop
+  is gone, and the default takes the market's own trading days (365 for a coin).
+- **Status:** closed by M1408's fix, on the beta since `f1190e7d0`; the market's days (`dc52df03c`) are on the branch;
+  tested by its author only.
 
 ### M1154 — The search's market choices ran under "Group by sector" on a phone (found 2026-12-25 by its author measuring 360 and 390 px with the longest market name, before any deploy; fixed in `a704fe8a`, on the branch; tested by its author only)
 

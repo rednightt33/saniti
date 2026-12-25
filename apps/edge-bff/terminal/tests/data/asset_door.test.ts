@@ -5,7 +5,7 @@
    reads the files on the page. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ASSET_CODE, IDX_CODE, codeText, isAssetCode, isInstrumentCode } from '../../../shared/instrument-code';
-import { isTimeframe, minutesTf, periodsPerYear, tfSeconds, tfText } from '../../src/data/timeframe';
+import { isTimeframe, minutesTf, isYearDefault, periodsPerYear, tfSeconds, tfText } from '../../src/data/timeframe';
 import { parseInterval } from '../../src/app/grid/interval';
 import { cssText } from '../../src/app/context';
 import { rankInstruments } from '../../src/data/searchRank';
@@ -175,10 +175,11 @@ describe('the market\'s own days, prices and words', () => {
   it('a daily chart\'s year is the market\'s trading days; the exchange\'s stays 252', () => {
     expect([periodsPerYear('D'), periodsPerYear('D', undefined, 365), periodsPerYear('W', undefined, 365), periodsPerYear('M', undefined, 365)]).toEqual([252, 365, 52, 12]);
     expect([periodsPerYear('1h', 8760, 365), periodsPerYear('1h', undefined, 365), periodsPerYear('1h')]).toEqual([8760, 365, 252]);
-    const main = readFileSync(new URL('../../src/main.ts', import.meta.url), 'utf8');
-    // set on every build: a stock built in place after a coin takes its own number back
-    expect(main).toMatch(/if \(inp\.k === 'annualization_periods'\) inp\.def = periodsPerYear\(M\.tf \|\| 'D', M\.intraday\?\.barsPerYear, M\.market\?\.daysPerYear\);/);
-    expect(main).not.toMatch(/if \(M\.tf && M\.tf !== 'D'\) for \(const ind of IND_REG/);
+    /* the default of an annualised figure (ERRORS M1408: worked out at every build, never written into the shared registry)
+       takes the market's own days, and they are a default there, not a choice to keep */
+    const ind = readFileSync(new URL('../../src/app/indicators.ts', import.meta.url), 'utf8');
+    expect(ind).toContain("def:periodsPerYear((ctx.M.tf || 'D') as Timeframe, ctx.M.intraday?.barsPerYear, ctx.M.market?.daysPerYear), byTf:v => isYearDefault(v, ctx.M.yearBars, ctx.M.market?.daysPerYear)");
+    expect([isYearDefault(365), isYearDefault(365, [], 365), isYearDefault(360, [], 365), isYearDefault(252, [], 365), isYearDefault(8760, [8760], 365)]).toEqual([false, true, false, true, true]);
   });
   it('the search ranks an asset by the symbol a person types, beside a stock of the same letters', () => {
     const rows = [['LINK', 'Link Net', 'Infrastructures', 0, { market:'IDX · Equity', group:'IDX' }], ['BTPS', 'Bank BTPN Syariah', 'Financials', 0, { market:'IDX · Equity', group:'IDX' }],

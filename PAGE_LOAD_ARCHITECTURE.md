@@ -378,7 +378,8 @@ reference lists of its own, `assets` and `asset_logos`. Who asks them, and how:
 - anyone else asks nothing of the shelf. A remembered coin's one `/bundle` is refused (403), the page opens the stock it would
   open without one and says "PEPE is not a ticker in EDGE; showing …" (the live site, where the data set is lab).
 The opening's text the shell sends early (UD601) is built from the same list of names, so it is the page's own request for
-that principal. An asset's `/bundle` answer carries its manifest's `instrument` (`market`: name, clock, trading days of a
+that principal (measured in the shell with a coin's tab reloaded: one request, sent before the session answered, no address
+twice; `apps/edge-bff/tests/test_opening_ahead_browser.py` `test_a_coin_opens_as_a_stock_does`). An asset's `/bundle` answer carries its manifest's `instrument` (`market`: name, clock, trading days of a
 year and a week; `benchmark`), from which the page takes everything it shows differently from a stock: no second request
 tells it "this is a coin". Its benchmark's prices (Statistics, Relative performance) are read when that panel first draws,
 as IHSG's are. Measured on the stand-in with lists of the real size (`look_check_assets.mjs` E2, best of 3): a coin's page

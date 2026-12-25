@@ -29832,6 +29832,18 @@ termasuk 360 dan 390 px, pindah saham-koin di tempat, akun tanpa kunci, waktu pa
 dengan build tanpa perubahan (kode kotak di chart pada 1440 dan 1280; jendela peta UD188 pada 1440 dan 1152), tidak ada yang lain; probe KNOWN SLOP
 di halaman koin 0 baris pada 1440, 1152, 390, 360 dan lebar laptop. Yang gagal di build lama itu diusulkan sebagai tugas terpisah.
 
+**Digabung lagi dengan `main` (2026-12-25 16:20 UTC, permintaan user: "Cara terminal di load dan lain-lain itu sudah berubah cukup banyak. Sync to
+main. suggest next step-nya apa?"):** 263 komit (`61c8132e`), 13 file bentrok, dua sisi dipertahankan. Yang menyentuh halaman koin:
+- **Cara muat** (UD601, UD647: permintaan dikirim saat klik, sebelum halaman jalan). Halaman koin memakainya apa adanya; diuji di browser dengan kerangka
+  EDGE (`tests/test_opening_ahead_browser.py` `test_a_coin_opens_as_a_stock_does`): satu permintaan pembuka, dikirim sebelum sesi terjawab, tidak ada
+  alamat yang diminta dua kali, tidak ada data khas saham yang diminta.
+- **Historical Volatility:** `main` memperbaiki cacat yang sama (M1408) di tempat yang lebih baik; perbaikan branch (M1153) dibuang, 365 hari koin
+  dimasukkan ke cara `main`.
+- **Catatan indikator** (M1406, M1407) menyebut koin dengan simbolnya. **Lot sesudah split** (M1401, M1402) tidak menyentuh koin.
+- **Penjaga rumus Backtest** (`scripts/screener/check_backtest_untouched.mjs`) merah di branch karena T0 mengubah `calc/indicators.ts`: penjaga itu minta
+  catatan persetujuan user. Dicoba di salinan terpisah: catatan bisa dibuat dan penjaga lulus, artinya tidak satu rumus pun menghitung lain dari
+  `main` pada deret uji saham. Catatan yang sebenarnya dibuat dengan kata-kata user saat pemasangan disetujui (UD710).
+
 **Temuan di T1 sesudah jadwal hidup (ERRORS M1155, 2026-12-25):** run terjadwal pertama (07:42 UTC) dan satu Run Now (07:49) berhenti karena bucket
 membatalkan satu dari 486 permintaan baca (`RequestCanceled`); dua run berikutnya (08:42 terjadwal, 09:32 Run Now) selesai baik. Penyebab di kode kita:
 publisher crypto punya daftar "kode sementara" sendiri yang lebih pendek dari daftar publisher saham (pelajaran ERRORS M263 tidak terbawa). Perbaikan
