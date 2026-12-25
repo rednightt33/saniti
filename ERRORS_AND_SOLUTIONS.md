@@ -22890,7 +22890,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the kept view drops what it holds on a reset (`onReset`), and the first-paint test opens a chart left zoomed as one of its states.
 - **Checked:** both tests, `life.test.ts`. The same run had two browser tests red at their first try and green at the second, on a slow machine (`test_account_tabs_browser`, `test_alert_chart_browser` "without tabs"): the second red is not explained and stays under watch; it passed here seven of seven.
 
-### M1116 — The Backtest worker called a function it did not import: a run with a trade flow condition failed while loading (found 2026-12-24 by the author's own whole-run test, before any deploy; fixed in `fe8a2c07e`; tested by its author only)
+### M1118 — The Backtest worker called a function it did not import: a run with a trade flow condition failed while loading (found 2026-12-24 by the author's own whole-run test, before any deploy; fixed in `fe8a2c07e`; tested by its author only)
 
 - **Symptom:** on the session branch (`693242e15`, EXEC-TRADE-FLOW-IND), a Backtest run whose condition reads a Trade Flow indicator (FL58-FL62) ended with `tradeFlowDays is not defined` as soon as a stock's trade flow file was read. Nothing was deployed: no user saw it.
 - **Verified cause:** `apps/backtest-worker/src/terminal.ts` `loadTicker` calls `tradeFlowDays` (the decoder of the dataset `trade_flow`, `backtest/src/core/datafile.ts`) and its import line named the type `TradeDays` only. The worker runs its TypeScript with Node's type stripping and has no type check, so a name that is not defined is found only when its line runs; the unit tests of the decoder and of the grammar did not pass through `loadTicker`.

@@ -1807,7 +1807,7 @@ di-formalize." And: "Jangan jalankan perhitungan apapun, konfirmasi apa yang say
 - **The neutral list is prepared (2026-12-24, "Siapkan daftarnya"):** 48 jumps and six reference jumps on a marking page given
   to the user; how it was made is in `verification/block_money/README.md`.
 - **Open (pending-decisions register):** UD630 (the user's marks), UD622 a mark in the Terminal, UD624 the Screener's parameters and columns, UD625,
-  UD627 (a jump shown from its day as a candidate, or only once the flat stretch after it is met). Answered: UD620, UD621, UD623 and the net in rupiah of UD622.
+  UD627 (a jump shown from its day as a candidate, or only once the flat stretch after it is met). Answered: UD637, UD621, UD623 and the net in rupiah of UD622.
 - **On hold (the user 2026-12-24, to "Mau saya buatkan rencana eksekusinya?"): "catat dulu, saya akan minta indikator lain untuk
   di tambah sekalian".** No execution plan yet: it is written together with the other indicators the user will name.
 - **Trigger and owner:** the user names the other indicators or gives the go for an execution plan; the main agent then proposes the definition with its evidence, as
