@@ -9989,6 +9989,14 @@ in its staleness check.
 - **Why nobody had met the wait before (the user: "Seingat saya seharusnya ini tidak terjadi deh. Pada mesin sebelumnya."):** the wait was there; the 11:00 slot took it. From 22 to 25 December every scan in the worker's log was the slot's (04:00 to 04:12 UTC, both profiles), none a Screen's, so every Screen was answered from storage. On 25 December two things made the stored results old after that slot: the 4h price file was published again (`e1751829` at 11:00 WIB, `2b01ebd8` by 22:08 WIB), and the engine changed twice.
 - **Lesson:** the before-and-after of an engine change carries the milliseconds a stock beside the counts.
 
+### M1340 — Chart patterns: the sideways channel draws its lines at the farthest wicks and so misses most channels the eye sees (found 2026-12-25 by the main agent on gallery SE1, confirmed by the user's answers; open, EXEC CP220)
+
+- **Symptom:** of 32 sideways channels the agent marked by eye on plain charts, the engine shows the same box for 10, another box in the same place for 8 and none for 14. The user accepted 20 of the 24 shown to them and refused none.
+- **Verified cause (`verification/chart_patterns/sideways_eye_rules.ts`, the engine's rules on the marked boxes):** `apps/edge-bff/chartpatterns/src/sideways.ts` puts the upper line at the highest high and the lower line at the lowest low of the box. One long wick moves a line for good: the box is 1.5 times as tall as the accepted one at the median, the price turns at the accepted lines and seldom comes near the wick again (fewer than two touches: 18 of 32), and the close that leaves the accepted box has not passed the wick (19 of 32). Boxes longer than 60 bars are refused (5 of 32).
+- **General class:** a level read from one extreme bar where the pattern is a level many bars agree on. The same reading elsewhere: the Continuation's box (its bottom is the lowest low of the pause); a triangle's or a double's level is a fitted or a repeated point, so it does not apply there. Not verified for the Continuation: its boxes were accepted by the user on C3 to C8.
+- **Solution (planned, permanent, the engine's own layer):** lines at the closes, limits derived from the answers of SE1 to SE6 by script. Draft `0e880b027`, kept in the history, reverted by `0e59af7c6`.
+- **Status:** open; waits for the answers to galleries SE2 to SE6 (EXEC CP220). On the beta and in the Terminal's lab indicator as before.
+
 ### M1307 — Chart patterns: a wedge's line may run far over the price for most of its length (found 2026-12-23 by the user, gallery I2; fixed in `cdd88e4` and `0f0b288` on the beta since 2026-12-25 (`de61b005`))
 
 - **Symptom:** gallery I2 (24 wedges at random after M1306's fix, stocks never shown): 17 accepted, one short of the 18

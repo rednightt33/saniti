@@ -29,6 +29,14 @@ import { rng } from './items.ts';
 import { loadFrom, type Stock } from './replay.ts';
 import { page, TF } from './sideways_page.ts';
 const opt = (n: string, d = '') => { const k = process.argv.indexOf(n); return k > 0 ? process.argv[k + 1] : d }, TAG = opt('--tag', 'E1'), WIN = 150, OUT = 'verification/chart_patterns/out/eye', SETS = TAG === 'E1' ? ['idx_1d_300', 'idx_4h_300'] : ['idx_1d_300', 'idx_4h_300', 'idx_1h_300'];
+/** the marked lines, moved out to a close that stands at most 8% of the box's height past one: the ruler is read by eye, and
+    on a cheap stock a line a hair under a price step cuts every close at that step (E1 is as it was sent) */
+export function snapped(s: Stock, a: number, end: number, up: number, dn: number, tag: string): [number, number] {
+  if(tag === 'E1') return [up, dn];
+  const near = 0.08 * (up - dn); let u = up, d = dn;
+  for(let x = a; x < end; x++){ if(s.C[x] > u && s.C[x] <= up + near) u = s.C[x]; if(s.C[x] < d && s.C[x] >= dn - near) d = s.C[x] }
+  return [u, d];
+}
 interface Mark { window: string; first: number; last: number; upper: number; lower: number; sure: string }
 /** the marks of a tag, as the agent wrote them */
 export function marksOf(tag: string): Mark[] {
@@ -63,7 +71,7 @@ if(process.argv.includes('--windows')){
 if(process.argv.includes('--gallery')){
   const { FLAG_V0, FLAG_V0_LOOSE, scanPatterns } = await import('../../apps/edge-bff/chartpatterns/src/index.ts'), { renderSvg } = await import('./render.ts'), target = opt('--gallery'), max = Number(opt('--max', '24'));
   const wins: Record<string, Win> = Object.fromEntries(JSON.parse(fs.readFileSync(`${OUT}/windows-${TAG}.json`, 'utf8')).windows.map((w: Win) => [w.id, w])), marks = marksOf(TAG), G = 'S' + TAG, letter = TAG === 'E1' ? 'm' : 'abcdefghij'[Number(TAG.slice(1)) - 2];
-  const rows = marks.map((m, k) => { const w = wins[m.window], s = loadFrom(`verification/chart_patterns/datasets/${w.set}`, w.ticker) as Stock, i0 = s.T.indexOf(w.from), [lo, hi] = range(s, i0), px = (v: number) => lo + (hi - lo) * v / 100, a = i0 + m.first, end = i0 + m.last, up = px(m.upper), dn = px(m.lower);
+  const rows = marks.map((m, k) => { const w = wins[m.window], s = loadFrom(`verification/chart_patterns/datasets/${w.set}`, w.ticker) as Stock, i0 = s.T.indexOf(w.from), [lo, hi] = range(s, i0), px = (v: number) => lo + (hi - lo) * v / 100, a = i0 + m.first, end = i0 + m.last, [up, dn] = snapped(s, a, end, px(m.upper), px(m.lower), TAG);
     /* the breakout: the first close beyond a line from two bars before the last one marked, at most eight after it */
     let t = -1; for(let x = end - 2; x <= Math.min(s.C.length - 1, end + 8); x++) if(s.C[x] > up || s.C[x] < dn){ t = x; break }
     const dir = t < 0 ? 0 : s.C[t] > up ? 1 : -1, stop = t < 0 ? end : t, from = Math.max(0, a - 900), q = Object.fromEntries((['T', 'O', 'H', 'L', 'C', 'V'] as const).map(c => [c, s[c].slice(from, Math.min(s.C.length, stop + 40))])) as unknown as Stock;
