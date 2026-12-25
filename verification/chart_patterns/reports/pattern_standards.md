@@ -297,6 +297,19 @@ Murphy, Edwards & Magee or Darvas was found.
 Not stated in any source read: the range's width, an ATR filter for the break, the spacing of touches, the bars within
 which a false break closes back inside. Those are the user's eye (CP18).
 
+### Does a range start from a pole? (2026-12-25, the user: "bedanya continuation dengan sideways apa ya ... biasa 2-2nya dimulai dengan pole? coba researach dulu")
+
+| Question | What the sources say | Source |
+|---|---|---|
+| The move before a continuation shape | "Flags and pennants require evidence of a sharp advance or decline in heavy volume" (the flagpole). | StockCharts Flag, Pennant (read) |
+| The move before a rectangle or range | "To qualify as a continuation pattern, a prior trend should exist. Ideally, the trend should be a few months old": a trend, not a sharp move. Without it the range is still a range. | StockCharts Rectangle (read) |
+| Which way it breaks | "rectangles are neutral patterns dependent on the direction of the future breakout"; "they can also mark significant tops and bottoms in trends". | StockCharts Rectangle (read) |
+| How often it goes on | About 61% go on and 39% turn (Katsanos 2007); up breaks 63% of rectangle tops and 59% of rectangle bottoms (Bulkowski). | search summaries, not read |
+| Length | A flag one to twelve weeks, ideally one to four, "once a flag is over 12 weeks old, it would be classified as a rectangle"; a rectangle "a few weeks or many months"; under three weeks a flag. | StockCharts (read) |
+
+**In our own data** (the engine's pole reader against its sideways breaks, Strict, 150 stocks a timeframe, the newest 1,500 bars): no pole ends at the box's start in 49% (1D), 51% (4h) and 55% (1h) of the boxes; a pole and a break with it 25, 24 and 22%; a pole and a break against it 26, 25 and 24%. Of 30 bars and more: 47, 50 and 52% without a pole.
+Not read (refused): thepatternsite.com, traders.com.
+
 ## 8. The pullback after a pole as an entry: its depth and its length (2026-12-24, CP173 to CP176)
 
 The user (2026-12-24): the continuation "seperti kepala cangkul", shown while the pause forms ("lebih diperuntukkan
