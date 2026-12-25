@@ -257,7 +257,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp205-mark-and-records` | Lower TF from the first bar a pattern is listed; the whole move and the chance recorded by both continuation readings | `994a90bd` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp209-whole-blade` | Pattern Scan: the blue area of a continuation covers its whole pause | `994a90bd` | beta |
 
-## Menunggu uji ulang: 1179 item
+## Menunggu uji ulang: 1180 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -583,6 +583,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Chart patterns: wedges, double and triple tops and bottoms | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 9 | 0 | 9 | 0 | 0 | 0 |
 | Chart patterns: the engine's shown reading | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Pattern Scan: stored scans | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3363,11 +3364,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1337` | A waiting pattern's pole and target changed on its breakout bar | `ddf18357` | beta | M1337 | 0 |
 
+### Pattern Scan: stored scans (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1338` | After a deploy of a changed engine the old engine's stored scans still count as fresh | `34eb05229` | branch | M1338 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1179 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1180 |
 | `fixed` | diuji ulang agen lain: beres | 360 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 19 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3377,7 +3384,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 231 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 81 |
-| **Total** | | **2061** |
+| **Total** | | **2062** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

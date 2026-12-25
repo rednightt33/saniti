@@ -9964,15 +9964,25 @@ in its staleness check.
 - **Verified by its author only:** two tests that fail on the engine before (`wave.test.ts`, `tightflag.test.ts`, both directions); before against after on 65 stocks: the same events, breakouts and number of patterns shown. Ledger `errors/M1337`.
 - **Lesson:** what is shown before an event is chosen by the rule that holds at the event.
 
-### M1338 — Pattern Scan: after a deploy of a changed engine the old engine's stored scans still count as fresh (found 2026-12-25 by the main agent while reading back the deploy of `de61b005`; open, asked with the report of the deploy)
+### M1338 — Pattern Scan: after a deploy of a changed engine the old engine's stored scans still count as fresh (found 2026-12-25 by the main agent while reading back the deploy of `de61b005`; fixed in `34eb05229` on the session branch, not deployed, tested by its author only)
 
 - **Symptom:** the beta and the pattern-worker run the new engine, and no scan has run on it: the page opens with the results stored by the old one, and a press on Screen can answer them again at once.
 - **Verified cause (code):** `apps/edge-bff/app/pattern_scan.py` `fresh()` takes a stored result as fresh when its data version is the publication's and its engine is `current_engine()`, the engine of the NEWEST FINISHED SCAN in the table. An engine that has not scanned yet is unknown to edge-bff, so the old one stays "current" until some timeframe and profile is scanned again, which only new data (or one that was not fresh) starts. CP60's B says "a changed engine scans again at once"; that holds from the first new scan on, not from the deploy.
-- **Not verified:** whether every stored scan is of the newest data at this moment (the table is not readable from the session): then the first new scan waits for the slot of the next exchange day, 11:00 WIB on Monday 28 December. One timeframe and profile that is not fresh is enough to renew all.
+- **Seen on the beta (2026-12-25, 15:08 UTC):** the user's Screen started one scan alone, 4h Strict; whichever other timeframes it asked were answered from the old engine's results. From the end of that scan on the new engine is known, and the next Screen of the others scans them.
 - **General class (KS-13, KS-29):** a cache keyed by a version that its reader learns only from the cache itself; the same question holds for every stored result whose maker is another service.
-- **Way out now:** a Screen on a timeframe and profile that is not of the newest data, for example Loose; or the next slot.
-- **Proposed fix (permanent, edge-bff), waits for the user:** edge-bff knows the engine's identity by itself: a file generated from the engine's sources by the same rule as `version.ts`, with a generated-file test, compared in `fresh()`. The worker is still not woken by a page that opens.
+- **Solution (permanent, edge-bff; the user 2026-12-25: "Ya, perbaiki", EXEC CP212):** edge-bff knows the engine of its own build: `apps/edge-bff/catalog/chart_patterns.json`, written by `scripts/build_chart_patterns_identity.mjs` with the worker's own rule (`version.ts`), a generated file with its test; `engine_now()` takes it until a scan that ends more than 15 minutes after the process began says otherwise (a site and a worker deployed apart). The first Screen after a deploy scans again, the next slot scans each once, and opening the page still wakes no worker.
+- **Verified by its author only:** `tests/test_pattern_scan.py` 37 on a local PostgreSQL, five of them new (the deploy of a changed engine, the slot after it, a site of another engine, the rule, the file); the generated-file test. Ledger `errors/M1338`.
 - **Lesson:** the read-back of an engine deploy includes one scan by the new engine, planned before the push.
+
+### M1339 — Chart patterns: the refined engine takes about twice the time a stock; a Screen that scans is twice as long (found 2026-12-25 by the user on the beta, after the deploy of `de61b005`; open)
+
+- **Symptom (the user):** "Ini saya kok ngeklik screen kayaknya lama banget ya. Berbeda dari sebelumnya." The 4h Strict scan took 271 s for 833 stocks (pattern-worker, 15:08 to 15:13 UTC).
+- **Measured (local, one Strict scan a stock, the engine before the deploy against ours):** daily 600 bars 124 to 253 ms, 4h 1,421 bars 279 to 516 ms, 1h 3,000 bars 475 to 1,079 ms. By family, 4h: consolidation (wedges, triangles) 27 to 142 ms, reversal (doubles, triples) 17 to 57, continuation 20 to 41; the others the same.
+- **Verified cause (profile):** the refined families keep more candidates alive for longer and read each one's whole span again at every bar: consolidation `gates`, `emptyRun`, `oneSide`; reversal `gates`, `height`; wave `boxGates`. The scan's time was not measured before the deploy: the checks compared patterns, not time.
+- **What it touches:** a Screen, only when a timeframe is not stored yet (new data or a new engine), and the scheduled scans; a stored scan opens at once as before. Deadlines were not reached (96 chunks, none failed).
+- **General class (KS-13):** work redone at every bar where a running value would do; a change of the engine is measured in time as well as in patterns.
+- **Status:** open; the speed-up changes no rule (the same patterns, events and figures, compared on every set) but edits the wedge and double or triple files the user set aside, so it is asked (EXEC CP213).
+- **Lesson:** the before-and-after of an engine change carries the milliseconds a stock beside the counts.
 
 ### M1307 — Chart patterns: a wedge's line may run far over the price for most of its length (found 2026-12-23 by the user, gallery I2; fixed in `cdd88e4` and `0f0b288` on the beta since 2026-12-25 (`de61b005`))
 
