@@ -55719,6 +55719,33 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1340",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: the engine",
+   "run": "",
+   "finding_id": "M1340",
+   "title": "The sideways channel draws its lines at the farthest wicks and misses most channels the eye sees",
+   "finding": "Of 32 sideways channels marked by eye on plain charts the engine showed the same box for 10, another box in the same place for 8 and none for 14; the user accepted 20 of the 24 shown to them. Its lines stood at the highest high and the lowest low of the box, so one long wick moved a line for good; and a larger box was never shown once a smaller one inside it had been left.",
+   "errors": [
+    "M1340"
+   ],
+   "fix_commits": [
+    "536d7df99"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: verification/chart_patterns/sideways_engine_check.ts (55 of the 95 accepted boxes shown as the same box, 23 before); the other patterns the same on 226 scans; 4,158 cut series without a difference; tests of the engine (sideways, wave, reversal, lower timeframe, passes, review, outcome) and of the limits script.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run sideways_engine_check.ts and python3 scripts/chart_pattern_limits.py --check; scan cut series and compare with the whole; compare every other pattern with the engine of 6fe491175 (engine_compare.ts, sideways types left out); look at 24 random boxes of a set no gallery used: no body outside the lines before the breakout, each side visited twice on the chart's own timeframe.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1340; EXEC.md CP221",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M1421",
    "finding_id": "M1421",
    "title": "CI red: a shared test fixture changed without its other readers",
