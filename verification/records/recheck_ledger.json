@@ -56163,6 +56163,31 @@
     "f04bea5f4"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1158"
+  },
+  {
+   "key": "errors/M1159",
+   "finding_id": "M1159",
+   "title": "A migration's new foreign key broke asset-redis-worker's test",
+   "errors": [
+    "M1159"
+   ],
+   "finding": "ERRORS M1159 symptom: CI job asset-redis-worker on d1a8ff333: ForeignKeyViolation, Key (asset_class)=(FX) is not present in table asset_class (migration 20261225_007).",
+   "fix_note": "test_worker.py names the class FX before its asset",
+   "author_test": "By its author only: asset-redis-worker 19 passed (3 need Redis), asset-price-loader 48, asset-publisher 32.",
+   "recheck_action": "Run the suites of every service on Postgres-Assets with TEST_DATABASE_URL and TEST_REDIS_URL; look in each for an insert into asset_catalog of a class with no row in asset_class, in the code as in the tests (the loader of a new class must write it first).",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "not_code",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "29212de35"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1159"
   }
  ]
 }

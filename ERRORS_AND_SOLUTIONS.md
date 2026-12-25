@@ -9982,7 +9982,7 @@ in its staleness check.
 - **Verified by its author only:** `tests/test_pattern_scan.py` 37 on a local PostgreSQL, five of them new (the deploy of a changed engine, the slot after it, a site of another engine, the rule, the file); the generated-file test. Ledger `errors/M1338`.
 - **Lesson:** the read-back of an engine deploy includes one scan by the new engine, planned before the push.
 
-### M1339 — Chart patterns: the refined engine takes about twice the time a stock; a Screen that scans is twice as long (found 2026-12-25 by the user on the beta, after the deploy of `de61b005`; fixed in `76b324f8e` on the session branch, not deployed, tested by its author only)
+### M1339 — Chart patterns: the refined engine takes about twice the time a stock; a Screen that scans is twice as long (found 2026-12-25 by the user on the beta, after the deploy of `de61b005`; fixed in `76b324f8e`, on the beta since `a6609b0d` (2026-12-25, edge-bff `e77c55f3`, that session's push, read back with the deploy of `d1a8ff333`); tested by its author only)
 
 - **Symptom (the user):** "Ini saya kok ngeklik screen kayaknya lama banget ya. Berbeda dari sebelumnya." The 4h Strict scan took 271 s for 833 stocks (pattern-worker, 15:08 to 15:13 UTC).
 - **Measured (local, one Strict scan a stock, the engine before the deploy against ours):** daily 600 bars 124 to 253 ms, 4h 1,421 bars 279 to 516 ms, 1h 3,000 bars 475 to 1,079 ms. By family, 4h: consolidation (wedges, triangles) 27 to 142 ms, reversal (doubles, triples) 17 to 57, continuation 20 to 41; the others the same.
@@ -11880,6 +11880,18 @@ in its staleness check.
   the Screener's registry, 26 minutes, by its 14 sources' hashes), Pattern Scan's 37.
 - **Status:** fixed in `f04bea5f4`, on the branch, not deployed: it moves with the next push of `main` (edge-bff, the beta), the user's to confirm.
 - **Lesson:** a clean merge says nothing about what is written from the merged files.
+
+### M1159 — A migration's new foreign key broke the test of a service that shares the database (found 2026-12-25 18:13 UTC by the CI of `d1a8ff333`; a test only; fixed in `29212de35`, on the branch; tested by its author only)
+
+- **Symptom:** CI "Backend tests", job asset-redis-worker: `test_scope_and_day_are_read_with_the_reader_role` ends with
+  `ForeignKeyViolation: Key (asset_class)=(FX) is not present in table "asset_class"`. The service itself is not touched: it reads.
+- **Root cause (VERIFIED):** migration `20261225_007` makes every asset name a row of `asset_class`; the test applies all migrations and
+  then adds an asset of a class it had not named. The author ran the tests of the two services it changed (asset-publisher,
+  asset-price-loader), not of the third that reads the same database.
+- **General class (KS-24):** a migration of Postgres-Assets concerns every service on it (asset-price-loader and its cron,
+  asset-redis-worker, asset-publisher), whether its code changed or not.
+- **Solution:** the test names the class first, as a real new class must. The other two suites: 48 and 32 passed.
+- **Status:** fixed in `29212de35`, on the branch; tested by its author only (19 passed; three need Redis, which the CI has).
 
 ### M1151 — The Terminal's search drew its whole list again on every keystroke: 157-243 ms at 962 rows, over the 100 ms of a view change (found 2026-12-25 by its author measuring EXEC-CRYPTO-PAGES T2 at the real size; fixed in `3703e392`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
 
@@ -24632,7 +24644,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed; checked in a browser: the Screener with 40, 60 and 120 sessions typed (no text, then the refusal at 60 and 120), the Terminal's note 0 px under its field at 1440 px (look_check11, block UD813).
 - **Lesson:** a check that reads only the state (`S.errors`) passes while the page is silent: the test asks that a dead button has a visible reason.
 
-### M1421 — CI red after a push: a shared test fixture changed without the other tests that read it (found 2026-12-25 by the CI after the deploy of UD817; a test only; fixed in `761ada2c3`, on the branch; tested by its author only)
+### M1421 — CI red after a push: a shared test fixture changed without the other tests that read it (found 2026-12-25 by the CI after the deploy of UD817; a test only; fixed in `761ada2c3`, on `main` since `a6609b0d` (2026-12-25); tested by its author only)
 
 - **Symptom (CI of `aa4b4120f`, 15:17 UTC; the same line on `main`, `de61b0058`):** Backtest look-ahead gate, backtest-worker, `tests/flow-defaults.test.ts` "a card at the Backtest's numbers …": 267 series compared, 29 without a value (at most a tenth allowed). The run of the deployed commit on `main` had been cut short by the next push.
 - **Root cause (verified: the empty series listed):** the small findings' commit gave the trade flow of the gate's fixture (`tests/lookahead/fixture.ts` `tradeRows`) the holes of the published data (M1418, A2-F4), one session in 67 among them; an SD band needs 120 sessions in a row, so the 15 SD series of FL58 to FL62 had no value in this test (14 broker ones never had). The author ran the gate's own suites, not this other reader of the fixture.
