@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=a91f94f3cd2737649ca4e9ec0a1ec13cbd7695744429fd31e07c382719852157 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=5153caef7382e837c6138451c9f6cc9f7f44a9b0aa559e2b7feb6721a3d17823 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -861,6 +861,8 @@ ${identity}`;
   var PREFERENCES_URL = "/api/v1/preferences";
   var BASE_KEY = "edge-prefs-base";
   var DEFAULT_VALUE_BYTES = 65536;
+  var RETRY_MS = 5e3;
+  var RETRY_MAX_MS = 6e4;
   var asText = (v) => v == null ? null : typeof v === "string" ? v : JSON.stringify(v);
   var jsonBytes = (v) => {
     try {
@@ -870,7 +872,8 @@ ${identity}`;
     }
   };
   function preferences(client, opts = {}) {
-    const delay = opts.delayMs ?? 1e3;
+    const delay = opts.delayMs ?? 1e3, again0 = opts.retryMs ?? RETRY_MS;
+    const failed = /* @__PURE__ */ new Map();
     const state = /* @__PURE__ */ new Map();
     const timers = /* @__PURE__ */ new Map();
     const running = /* @__PURE__ */ new Map();
@@ -934,9 +937,15 @@ ${identity}`;
           body: JSON.stringify({ value, version: was?.version ?? null }),
           ...leaving ? { keepalive: true } : {}
         });
-      } catch {
+      } catch (e) {
+        if (!(e instanceof SessionError && e.error?.kind === "signin")) later(key, mine, leaving);
         return;
       }
+      if (res.status === 429 || res.status >= 500) {
+        later(key, mine, leaving, Number(res.headers.get("Retry-After")) * 1e3);
+        return;
+      }
+      failed.delete(key);
       let body = null;
       try {
         body = await res.json();
@@ -973,6 +982,14 @@ ${identity}`;
       }
       if (res.status === 422 && error?.code === "PREFERENCE_LIMIT") refused.add(key);
       else if (res.status === 403 && isAccessRefusal(readError(res.status, body))) refused.add(key);
+    }
+    function later(key, mine, leaving, wait = 0) {
+      if (!on || mine !== life || leaving || timers.has(key)) return;
+      const n = failed.get(key) ?? 0;
+      failed.set(key, n + 1);
+      timers.set(key, setTimeout(() => {
+        void write(key);
+      }, Math.max(wait || 0, Math.min(RETRY_MAX_MS, again0 * 2 ** n))));
     }
     function write(key) {
       const t = timers.get(key);
@@ -1056,6 +1073,7 @@ ${identity}`;
       running.clear();
       timers.forEach((t) => clearTimeout(t));
       timers.clear();
+      failed.clear();
       state.clear();
     }
     async function flush() {

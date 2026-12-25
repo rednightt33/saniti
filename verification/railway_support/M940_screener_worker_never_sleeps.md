@@ -182,6 +182,13 @@ Project `8aef1702-030b-49cb-9df7-5ac2e0a42691`, environment `dev` (`4d3e5af2-302
 
 Thank you.
 
+## 2e. Railway support's final answer (pasted by the user 2026-12-25)
+
+- The 30 s requests: their new continuous health checks, launched on 16 December; since late 17 December a sleep-enabled
+  service gets the health check at deploy time only; nothing to change on our side. Our flows agree (ERRORS M940).
+- The wake after an edge-bff deploy: "most likely edge-bff connecting to both workers at startup". Our data shows another
+  cause: the replaced edge-bff closing connections it had kept (ERRORS M1122, UD624).
+
 ## 3. How to read the evidence again (before sending)
 
 The queries, run with the Railway MCP `railql-query` (project and environment above):

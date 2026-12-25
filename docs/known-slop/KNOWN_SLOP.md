@@ -694,7 +694,9 @@ names what to measure.
 - **Examples.** ERRORS M899 (EXEC-FEATURE-ADD-17DEC FA6 window, EXEC-REFINE-17DEC RF15 tiles); ERRORS M911 (the Terminal's
   alert dialog: its controls changed to the mockup's, its layout left as it was: a label column with controls at the right,
   two source fields, the rows Operator, Drawing and Name, a bordered Add condition, no divider; the user's screenshot); ERRORS M923 (the check
-  of M899 compared controls and the first 1,500 characters of text, so a foot note, insets, dividers and pop notes still differed).
+  of M899 compared controls and the first 1,500 characters of text, so a foot note, insets, dividers and pop notes still differed); M1067 (a
+  mockup redrew two windows that exist, from memory, instead of mounting the page's own code; the user: "tidak 1:1"); M1142 (two of five
+  indicator panes drawn in the engine's cycle colours: the build was compared with the mockup for its numbers and settings, not pane by pane for its colours).
 
 ### KS-39 A cost or resource setting trusted without a measurement of its outcome
 
@@ -705,7 +707,7 @@ names what to measure.
 - **Detect (measured).** For every service with `sleepApplication: true` in `.railway/railway.ts`, the platform's memory
   metric has gaps (asleep) over a quiet night; where it has none, its network flows name what reached it.
 - **Examples.** M940 (screener-worker awake 16-18 Dec; the same finding as M925, which another session classed KS-27: a request every 30 s from the Railway host's own gateway, not in the
-  worker's log).
+  worker's log); M1122 (deploys of the beta started the sleeping workers: the old edge-bff closed connections it had kept to them).
 
 ### KS-40 Columns with uneven gaps, or a head that does not stand on its figures' edge
 
@@ -731,7 +733,8 @@ names what to measure.
 - **Picture.** ![KS-40: uneven gaps and a head off its figures; and the rule](screenshots/ks40-uneven-columns.png)
 - **Examples.** The first mockup of the Leaderboard's Nego + Cash tables (EXEC-REFINE-23DEC D18, the user 2026-12-23: "Cuma
   perlu dipastikan aja alignment, jarak antara kolom harus rapi… Masukkan ini ke slot MD juga nanti"); M1017 (the page's
-  tables before the fix, and the Pattern Scan's heads 3 px beside their figures).
+  tables before the fix, and the Pattern Scan's heads 3 px beside their figures); M1067 (the Screener mockup's results
+  table left `width:100%` with automatic layout: a wide strip after Stock).
 
 ### KS-41 A window opened from an object that forgets the object
 
@@ -845,7 +848,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M636 | UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble… | KS-15, KS-16, KS-21, KS-24 |
 | M637 | UD186 reference lines: the contrast did nothing over FL34's STD band, a renamed line kept its old label, and s… | KS-11, KS-24 |
 | M638 | Check round CHK1210 A5: the release record not made again after the fixes, the section rebuilt its controls on… | KS-13, KS-30, KS-31 |
-| M668 | A split the source applies late is written over the last sessions only: two scales in one price history (PRDA 2026-12-18; open) | KS-19 |
+| M668 | A split the source applies late is written over the last sessions only: two scales in one price history (PRDA 2026-12-18, pulled again 2026-12-24; the intraday guard open) | KS-19 |
 | M684 | Sector Analysis initial check SECTOR-QA-20261214: 101 findings, how they were sorted | KS-01, KS-03, KS-08, KS-10, KS-11, KS-21 |
 | M685 | Sector Analysis (K1): a window's tables kept the old zoom's sessions after the chart changed its subject | KS-11 |
 | M686 | Sector Analysis (K2): a click on a window scatter did nothing after a zoom | KS-11 |
@@ -1116,6 +1119,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1035 | An alert opened from an indicator listed the others, opened on the wrong side and asked for band numbers the chart holds (found by the user) | KS-41 |
 | M1036 | The alert box offered comparisons that mean nothing or are refused at Save; an edited alert said "once a day" (found by the main agent) | KS-23, KS-26 |
 | M1037 | The access CONTRACT's deletion and recipient tables did not name the Telegram tables and `t.me`; red in CI, unread (found by the main agent) | KS-30 |
+| M1067 | Screener mockup: two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found by the user) | KS-38, KS-40 |
 | M1080 | The Terminal opened on the Flow Timeline's empty header, Broker activity and sample text, then changed to the kept view (found by the user); its opening dates and a legend's room measured at a size that was not the last | KS-33, KS-05 |
 | M1082 | Two look checks read a neighbour: a rounded bar under the pointer, the next label's colour as white text (found by the main agent; fixed) | KS-29 |
 | M1083 | On a phone the note "No broker data yet" beside an indicator's name ends in "No broke…" (found by the main agent; open) | KS-01 |
@@ -1146,12 +1150,19 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1108 | Terminal chart: BUMI and Enter opened BBSS, dates of lines out of view, a kept view that came back different (found by a checker, 2026-12-24) | KS-04, KS-10, KS-08, KS-21 |
 | M1109 | The candles copied at every pointer move, hidden pages laid out again, whole tables written for a few rows (found by a checker, 2026-12-24) | KS-13 |
 | M1110 | "1M" of a suspended stock covers months on the Overview, the Leaderboard and the Watchlist (kept by the user, the words added) (found by a checker, 2026-12-24) | KS-21, KS-19 |
-| M1111 | PRDA's share count divided by its split ratio instead of multiplied (open) (found by a checker, 2026-12-24) | KS-19 |
-| M1112 | 21 funds count in the Radar's Broad and Liquid cuts (open) (found by a checker, 2026-12-24) | KS-19 |
-| M1113 | The lists "IHSG", ISSI, MBX and DBX described as they were before BEI took the HSC stocks out of its indices (found by a checker, 2026-12-24; open) | KS-19 |
+| M1111 | PRDA's share count divided by its split ratio instead of multiplied (the row corrected, the loader's guard open) (found by a checker, 2026-12-24) | KS-19 |
+| M1112 | 21 funds counted in the Radar's Broad and Liquid cuts (found by a checker, 2026-12-24) | KS-19 |
+| M1113 | The lists "IHSG", ISSI, MBX and DBX described as they were before BEI took the HSC stocks out of its indices (found by a checker, 2026-12-24) | KS-19 |
 | M1114 | A bearish tight flag that fails before it breaks out (open) (found by a checker, 2026-12-24) | KS-21 |
 | M1115 | A Terminal leaving after a sign-out could write the last account's zoom back (found by the CI, 2026-12-24) | KS-28, KS-12 |
 | M1116 | The relay walk had no sample of a new address; a test of the account's tabs red at its first try (found by the CI, 2026-12-24) | KS-29, KS-12 |
+| M1117 | A history pulled again after a split did not reach the sector figures: a fall of an industry that did not happen (2026-12-24) | KS-19 |
+| M1118 | A published history carried forward and never compared with its source: five stocks on their old price scale after a split (2026-12-24) | KS-20, KS-31 |
+| M1119 | An alert's chart without its layout or on another timeframe: one late write read as another device's change (found by the CI, 2026-12-25) | KS-20, KS-12 |
+| M1120 | A setting's write without an answer never sent again (found by the CI, 2026-12-25) | KS-12 |
+| M1121 | A CI job that grew to its time limit and was ended unfinished (2026-12-25) | KS-29 |
+| M1122 | A deploy of the beta wakes the sleeping workers: kept connections closed at shutdown (found from the user's question) | KS-39 |
+| M1142 | Two indicator panes in the engine's cycle colours, not the mockup's (found by the user on the beta, 2026-12-25) | KS-38 |
 | M1301 | Chart patterns: a candidate that expires while its rules fail is listed as an expired pattern of its type and picked over a twin whose rules hold (the picking confirmed by re-check rc1 and fixed, M1325; the listing open) | KS-24, KS-21 |
 | M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
 | M1325 | Chart patterns: a reading that ended hides a living one of the same structure, in every family; the case tool called the hidden one "held" (found by the main agent and re-check rc1, 2026-12-25) | KS-24, KS-29 |

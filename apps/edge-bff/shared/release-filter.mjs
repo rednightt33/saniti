@@ -34,10 +34,14 @@ const asList = (key) => ({ list: d => d[key], put: (d, l) => ({ ...d, [key]: l }
     here, so the proof builds hold these four too. */
 export const REGISTRIES = [
   { file: 'terminal/src/data/indRegistry.json', kind: 'indicator', list: d => d, put: (d, l) => l },
-  { file: 'terminal/src/data/flowRegistry.json', kind: 'flow_indicator', ...asList('indicators') },
+  // EXEC-TRADE-FLOW-IND: `groups`, a list of group names beside the entries ([its key, the entry field that names one]):
+  // a name no kept entry uses is left out with them (a family whose every indicator is lab is not in a public file)
+  { file: 'terminal/src/data/flowRegistry.json', kind: 'flow_indicator', ...asList('indicators'), groups: ['families', 'family'] },
   // EXEC-TERMINAL-REFINE R7: the Flow indicators' list lines and "Arti angka ini" templates, keyed by id (generated beside
   // flowRegistry.json by scripts/build_flow_registry.py)
   { file: 'terminal/src/data/flowTexts.json', keyedParts: [['indicators', ['flow_indicator']]] },
+  // the Terminal's own colours of a Flow indicator, keyed by id (data/flowLook.json, the user 2026-12-25)
+  { file: 'terminal/src/data/flowLook.json', keyedParts: [['indicators', ['flow_indicator']]] },
   // its indicators and, apart, the Terminal-only rows (EXEC-CHART-PATTERNS CP55 B: `terminal_only`, I68): both named by id
   { file: 'backtest/src/core/backtest-registry.json', lists: [['indicators', 'indicator'], ['terminal_only', 'indicator']] },
   { file: 'backtest/src/core/candle-registry.json', kind: 'candle_pattern', ...asList('patterns') },
@@ -125,7 +129,12 @@ export function filtered(spec, doc, { lab, stages }) {
   }
   const list = spec.list(doc);
   if (!Array.isArray(list)) throw new Error(`release filter: ${spec.file} has no list of entries where it is expected`);
-  return spec.put(doc, list.filter(keep(spec.kind)).map(mark(spec.kind)));
+  const kept = list.filter(keep(spec.kind)).map(mark(spec.kind)), out = spec.put(doc, kept);
+  if (!spec.groups) return out;
+  // the group names the kept entries use, in their order; one no kept entry uses goes with the entries it grouped
+  const [key, field] = spec.groups;
+  if (!Array.isArray(doc[key])) throw new Error(`release filter: ${spec.file} has no list "${key}" (its groups)`);
+  return { ...out, [key]: doc[key].filter(g => kept.some(e => e[field] === g)) };
 }
 
 /** The Vite plugin: it loads each registry filtered for the build (lab: every entry; else the released and preview

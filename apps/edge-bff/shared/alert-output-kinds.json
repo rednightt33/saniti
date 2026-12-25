@@ -592,6 +592,24 @@
   "FL57": {
    "net": "value",
    "shown": "none"
+  },
+  "FL58": {
+   "value": "none",
+   "slow": "none"
+  },
+  "FL59": {
+   "value": "none",
+   "down": "none"
+  },
+  "FL60": {
+   "value": "none"
+  },
+  "FL61": {
+   "value": "none",
+   "zone": "none"
+  },
+  "FL62": {
+   "value": "none"
   }
  },
  "units": {
@@ -637,7 +655,8 @@
    "diff": "signed",
    "days": "positive",
    "quadrant": "signed",
-   "lot": "signed"
+   "lot": "signed",
+   "sd": "signed"
   }
  },
  "price_levels": {

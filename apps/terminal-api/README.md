@@ -85,8 +85,8 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
 - `x-terminal-proxy-owner`: the principal's owner key, `^[A-Za-z0-9._:@-]{1,128}$` (Orc's owner rule).
 - `x-terminal-capabilities`: compact ASCII JSON, at most 8 KiB, exactly these keys:
   `{"v":1,"version":"db-0123456789ab","admin":false,"tickers":["BBCA"],"datasets":["price"],"history_days":730,"quota":{"files_per_hour":300}}`.
-  - `tickers` and `datasets` are `"*"` or lists without repeats. A dataset id is `price`, `broker`, `events` or `yield`
-    (the `/bundle` datasets, `BUNDLE_DATASET`), `intraday` or `reference`. An id of the right form that this build does
+  - `tickers` and `datasets` are `"*"` or lists without repeats. A dataset id is `price`, `broker`, `events`, `yield` or
+    `trade_flow` (the `/bundle` datasets, `BUNDLE_DATASET`), `intraday` or `reference`. An id of the right form that this build does
     not know is left out and logged (`owner_datasets_ignored`), never a refusal of the call (re-check R2-5): an
     edge-bff one dataset ahead keeps working. Order rule: add a dataset on terminal-api first, remove it on edge-bff
     first.
@@ -195,7 +195,7 @@ part), the window is the rows dated strictly after D − N days, with no upper b
 D − 730 = 2024-11-17 is not served and 2024-11-18 is the first date served; 2024-11-18 .. 2026-11-17 are 730 calendar
 days.
 
-- `/bundle` answers each dated dataset (price, broker, events, yield) with one file entry, whatever `packs` says:
+- `/bundle` answers each dated dataset (price, broker, events, yield, trade_flow) with one file entry, whatever `packs` says:
   `{"year": null, "pack": "cut", "url": "/api/terminal/v1/cut/<TICKER>/<dataset>?sha256=<hex>", "sha256", "bytes",
   "rows"}`, and `cut: {history_days, after}` on the dataset. The url is relative: edge-bff relays it. `/bundle` builds
   the cuts after checking the ticker quotas, but logs no audit row for them.

@@ -152,7 +152,8 @@ function marketOf(loaded: Loaded, checked: CheckedRequest, classification: Recor
   }
   for (const t of stocks) {
     const d: TickerData = { prices: intraday ? own(t) : t.prices!, corporate_actions: t.corporate_actions ?? [], ...(t.flow ? { flow: t.flow } : {}),
-      ...(t.broker_columns ? { broker: t.broker_columns } : {}), ...(t.broker_basis ? { basis: t.broker_basis } : {}) };
+      ...(t.broker_columns ? { broker: t.broker_columns } : {}), ...(t.broker_basis ? { basis: t.broker_basis } : {}),
+      ...(t.trade_flow?.dates.length ? { trade: t.trade_flow } : {}) };          // EXEC-TRADE-FLOW-IND
     if (intraday) { d.daily = t.prices!; d.frames = higher(t.ticker) }
     else if (checked.frames.length) d.frames = higher(t.ticker);   // EXEC-ALPHA-SMI-MTF: read by the formulas only
     market.tickers[t.ticker] = d;
@@ -196,7 +197,7 @@ export async function runJob(request: unknown, context: RunContext, refs: Refs, 
   report('loading', 0, 0);
   const checked = checkRequest(request, refs, env.config, new Set(context.rights ?? []), context.allow);
   const q = canonicalRequest(request as BacktestRequest), single = q.mode === 'single', { from, to } = q.period;
-  const datasets: Dataset[] = checked.broker ? ['price', 'events', 'broker'] : ['price', 'events'];
+  const datasets: Dataset[] = [...(checked.broker ? ['price', 'events', 'broker'] : ['price', 'events']) as Dataset[], ...(checked.trade ? ['trade_flow'] as Dataset[] : [])];
   const field = single ? 'single.ticker' : 'portfolio.tickers', intraday = isIntradayTf(checked.timeframe);
   if (intraday) await checkTimeframes(checked, env.client);
   const loaded = await loadMarket(env.client, groupsOf(checked, datasets, !single),
@@ -305,7 +306,7 @@ export async function runSignals(request: unknown, refs: Refs, env: RunEnv, hook
   // IHSG's prices too, as a run loads them: a grammar condition may compare with the index (vs_index), and a preview
   // never fails where the matching run succeeds (EXEC-BACKTEST-REVAMP P2)
   if (isIntradayTf(checked.timeframe)) await checkTimeframes(checked, env.client);
-  const datasets: Dataset[] = checked.columns ? ['price', 'broker', 'events'] : checked.broker ? ['price', 'broker'] : ['price'];
+  const datasets: Dataset[] = [...(checked.columns ? ['price', 'broker', 'events'] : checked.broker ? ['price', 'broker'] : ['price']) as Dataset[], ...(checked.trade ? ['trade_flow'] as Dataset[] : [])];
   const loaded = await loadMarket(env.client, groupsOf(checked, datasets, true), env.config.limits, 'tickers',
     env.config.terminal.concurrency, {
       shouldStop: hooks.shouldStop, progress: (d, t) => hooks.progress?.({ phase: 'loading', done: d, total: t }),

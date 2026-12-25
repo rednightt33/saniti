@@ -587,13 +587,32 @@ def test_bundle_gives_a_bonds_yield_and_price_packs_and_says_it_is_a_bond(env):
     assert client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': ['price']}).json()['kind'] == 'equity'
     # M327: the page's first request asks for every dataset at once (a remembered ticker may be a bond); the bound is the
     # number of datasets, not a fixed 3
-    every = ['price', 'broker', 'events', 'yield']
+    every = ['price', 'broker', 'events', 'yield', 'trade_flow']      # EXEC-TRADE-FLOW-IND: the fifth dataset
     for ticker in ('ID10Y', 'BBCA'):
         r = client.post(f'{API}/bundle', json={'ticker': ticker, 'datasets': every, 'packs': True})
         assert r.status_code == 200, (ticker, r.text)
     assert 'yield' in client.post(f'{API}/bundle', json={'ticker': 'ID10Y', 'datasets': every, 'packs': True}).json()['datasets']
     r = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': every + ['price']})
     assert r.status_code == 400 and r.json()['fields'][0]['field'] == 'datasets'
+
+
+def test_bundle_gives_a_stocks_trade_flow_years_and_no_file_for_a_ticker_without_them(env):
+    """EXEC-TRADE-FLOW-IND: the dataset `trade_flow` is yearly files under the manifest's datasets, answered as any
+    dataset's files and counted; a ticker without it answers the dataset with no file (the page then has none)."""
+    client, store, bucket = env
+    sign_in(client)
+    year = lambda y, n: {'key': f'v1/trade_flow/BBCA/{y}.json.gz', 'sha256': n * 64, 'bytes': 7000, 'rows': 236}
+    bucket.manifests['BBCA']['datasets']['trade_flow'] = {'data_through': '2026-10-30', 'first_year': 2023,
+                                                          'files': {'2025': year(2025, 'a'), '2026': year(2026, 'b')}}
+    r = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': ['trade_flow']})
+    assert r.status_code == 200, r.text
+    ds = r.json()['datasets']['trade_flow']
+    assert [f['year'] for f in ds['files']] == [2025, 2026] and ds['data_through'] == '2026-10-30'
+    assert all(f['url'] and f['sha256'] and f['bytes'] == 7000 for f in ds['files'])
+    assert store.access[-1]['files'] == 2
+    del bucket.manifests['BBCA']['datasets']['trade_flow']
+    none = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': ['trade_flow']})
+    assert none.status_code == 200 and none.json()['datasets']['trade_flow']['files'] == []
 
 
 PROXY_KEY = 'p' * 40
@@ -723,11 +742,16 @@ def test_bucket_state_keeps_the_last_read_publication(monkeypatch):
                          'broker_behind_sessions': 1,                       # only the publication fields
                          'xsection': {'price': XSECTION['price']},          # and the index's well-formed entries
                          'refs': None,                                      # a run before the reference index
-                         'intraday': None}                                  # and before EXEC-MULTI-TIMEFRAME F1
-    state.update(finished_at='run-2', broker_through='2026-10-27', xsection=XSECTION)
+                         'intraday': None,                                  # and before EXEC-MULTI-TIMEFRAME F1
+                         'trade_flow_through': None}                        # and before EXEC-TRADE-FLOW-IND
+    state.update(finished_at='run-2', broker_through='2026-10-27', xsection=XSECTION, trade_flow_through='2026-10-27')
     assert b.state()['finished_at'] == 'run-1'                              # within the check interval
     clock[0] += 61
     assert b.state()['finished_at'] == 'run-2' and b.state()['broker_through'] == '2026-10-27'
+    assert b.state()['trade_flow_through'] == '2026-10-27'                  # EXEC-TRADE-FLOW-IND: a date as text
+    state.update(finished_at='run-3', trade_flow_through={'not': 'a date'})
+    clock[0] += 61
+    assert b.state()['finished_at'] == 'run-3' and b.state()['trade_flow_through'] is None   # anything else is not served
     assert b.state()['xsection'] == XSECTION                                # the index of the same read
     del state['xsection']
     clock[0] += 61
@@ -880,7 +904,8 @@ def test_state_returns_xsection_when_state_json_holds_it_and_still_answers_the_b
              'xsection': {**XSECTION, 'price': {**XSECTION['price'], 'stamp': 'publisher-only'}}}
     client, store = gateway_client(s3_bucket(state))
     s = client.get(f'{API}/state', headers=GATEWAY).json()
-    assert s == {**publication, 'xsection': XSECTION, 'refs': None, 'intraday': None}   # each entry's five fields only
+    assert s == {**publication, 'xsection': XSECTION, 'refs': None, 'intraday': None,
+                 'trade_flow_through': None}                      # each entry's five fields only
     # what apps/backtest-worker/src/terminal.ts publication() reads is unchanged
     assert {k: s[k] for k in ('finished_at', 'price_through', 'broker_through')} == \
         {k: publication[k] for k in ('finished_at', 'price_through', 'broker_through')}
@@ -891,7 +916,7 @@ def test_state_returns_xsection_when_state_json_holds_it_and_still_answers_the_b
     del state['xsection']                                                  # the same app, a state without an index
     client2, _ = gateway_client(s3_bucket(state))
     assert client2.get(f'{API}/state', headers=GATEWAY).json() == {**publication, 'xsection': None, 'refs': None,
-                                                                    'intraday': None}
+                                                                    'intraday': None, 'trade_flow_through': None}
 
 
 # EXEC-MULTI-TIMEFRAME F1 (user go 2026-12-07): the intraday cross-sectional files and state.json `intraday`
@@ -914,7 +939,8 @@ def test_state_serves_the_intraday_field_and_xsection_grants_the_intraday_files(
              'intraday_xsection_stamps': {'5m': '0123456789abcdef', '1h': None}}
     client, store = gateway_client(s3_bucket(state))
     s = client.get(f'{API}/state', headers=GATEWAY).json()
-    assert s == {**publication, 'xsection': {**XSECTION, **INTRADAY_XSECTION}, 'refs': None, 'intraday': INTRADAY}
+    assert s == {**publication, 'xsection': {**XSECTION, **INTRADAY_XSECTION}, 'refs': None, 'intraday': INTRADAY,
+                 'trade_flow_through': None}
     assert 'intraday_xsection_stamps' not in s                              # publisher-private
     r = client.post(f'{API}/xsection', headers=GATEWAY, json={'names': ['intraday-5m', 'intraday-1h', 'price']})
     assert r.status_code == 200, r.text

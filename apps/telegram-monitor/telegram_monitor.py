@@ -358,12 +358,14 @@ HEALTH_STAGES = {
     "connect": "koneksi database", "start": "persiapan", "plan": "perencanaan", "files": "menulis file data",
     "packs": "menulis paket harga", "intraday": "menulis harga intraday", "xsection": "file Screener", "radar": "file Radar", "overview": "file Overview", "watchlist": "file Watchlist", "sector": "file Sector Analysis", "corp_actions": "file Corporate Actions", "broker_pnl": "file Broker P&L",
     "leaderboard": "file Leaderboard", "edge_algo": "EDGE algo (anggota dan file per saham)",
+    "trade_flow": "file trade flow per saham",
     "manifests": "menulis daftar isi",
     "refs": "file referensi", "state": "menulis state.json", "cleanup": "bersih-bersih",
     "loaders": "menunggu cron data selesai menulis",
 }
 HEALTH_FILES = {
     "price": "harga lintas-saham (Screener)", "actions": "aksi korporasi lintas-saham (Screener)",
+    "tradeflow": "trade flow lintas-saham (Screener)", "trade_flow": "file trade flow per saham",
     "tickers": "daftar saham", "brokers": "daftar broker", "logos": "daftar logo",
 }
 ERROR_CLASS = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]{0,80}$")

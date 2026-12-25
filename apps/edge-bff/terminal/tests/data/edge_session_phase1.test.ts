@@ -222,6 +222,32 @@ describe('account preferences (contract 4b)', () => {
     let_go(); await new Promise(r => setTimeout(r, 10));
     expect(p.state.has(TABS)).toBe(false);
   });
+  it('M1120: a write without an answer, or answered 503, goes out again by itself, once per try and with the value of then', async () => {
+    const s = server({ [TABS]:{ value:'"old"', version:1 } }), fates: ('no answer' | 503)[] = ['no answer', 'no answer', 503], sent: string[] = [];
+    const send = async (url: string, init: RequestInit = {}) => {
+      if (init.method !== 'PUT') return s.send(url, init);
+      sent.push(JSON.parse(String(init.body)).value);
+      const fate = fates.shift();
+      if (sent.length === 3) local.setItem(TABS, '"b"');                       // the value moves on while the third is on its way
+      if (fate === 'no answer') throw new TypeError('Failed to fetch');
+      return fate ? answer(fate, { error:{ code:'X' } }) : s.send(url, init);
+    };
+    const p = preferences({ send:send as any }, { delayMs:0, retryMs:5 });
+    await p.load(); local.setItem(TABS, '"a"'); p.note(TABS);                  // one change, nothing after it
+    await vi.waitFor(() => expect(s.rows.get(TABS)).toEqual({ value:'"b"', version:2 }));
+    await new Promise(r => setTimeout(r, 60));
+    expect(sent).toEqual(['"a"', '"a"', '"a"', '"b"']);                        // through: nothing more
+    fates.push('no answer'); local.setItem(TABS, '"c"'); p.note(TABS);
+    await new Promise(r => setTimeout(r, 2)); p.stop();                        // signed out before the second try
+    await new Promise(r => setTimeout(r, 40));
+    expect(sent.length).toBe(5); expect(s.rows.get(TABS)?.value).toBe('"b"');
+  });
+  it('M1120: a refusal of the server (403, 422) is not sent again', async () => {
+    const s = server(); let tries = 0;
+    const p = preferences({ send:(async (url: string, init: RequestInit = {}) => { if (init.method === 'PUT') { tries++; return answer(422, { error:{ code:'PREFERENCE_LIMIT' } }) } return s.send(url, init) }) as any }, { delayMs:0, retryMs:5 });
+    await p.load(); local.setItem(TABS, '"a"'); p.note(TABS);
+    await new Promise(r => setTimeout(r, 40)); expect(tries).toBe(1);
+  });
   it('without the route (404: switch off) nothing is read or written; after stop() nothing more is sent', async () => {
     const off = server({}, 404);
     const p = preferences(off, { delayMs:0 });

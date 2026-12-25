@@ -22,7 +22,7 @@
    prepare(data) keeps one indicator memo per ticker (conditions.ts Calc), so the sensitivity grid's reruns of
    run(context, request) recompute only the comparisons, not the indicators. Pure module: no DOM and no Node API. */
 import type { BacktestRequest, ExitPhase, ExitReason, Limits, SkippedSignal, SignalTrack } from './contract.ts';
-import type { BasisAction, CorporateAction, PriceSeries, BrokerColumns } from './datafile.ts';
+import type { BasisAction, CorporateAction, PriceSeries, BrokerColumns, TradeDays } from './datafile.ts';
 import { unknownBasis } from './datafile.ts';
 import { capAnomalies, measurable } from '../../../screener/src/core/pricecheck.ts';
 import type { FlowData } from './flow.ts';
@@ -55,6 +55,7 @@ export interface TickerData {
   flow?: FlowData;                         // aligned with prices.bars (an intraday run: daily.bars); absent while catalog.flow.available is false
   broker?: BrokerColumns;                  // the broker rows as columns, when a Flow indicator in the grammar reads them (P3)
   basis?: BasisAction[];                   // P9: the price actions' broker basis (absent: unknown, datafile unknownBasis)
+  trade?: TradeDays;                       // EXEC-TRADE-FLOW-IND: the trade flow sessions, when a Flow indicator in the grammar needs them
   daily?: PriceSeries;                     // an intraday run only: the stock's daily bars
   frames?: Partial<Record<string, PriceSeries>>;   // an intraday run only: the higher intraday timeframes' bars
 }
@@ -177,7 +178,7 @@ export function prepare(data: MarketData): Context {
     session's close (`ref`, the auto-rejection limits' reference). */
 export function tickerCalc(data: MarketData, ticker: string, d: TickerData, field: string): { calc: Calc; ref?: Float64Array } {
   const b = d.prices.bars, tf = (data.timeframe ?? DAILY) as Timeframe;
-  const broker = () => d.broker ? { broker: { columns: d.broker, classification: data.classification ?? {}, basis: d.basis ?? unknownBasis(d.corporate_actions) } } : {};
+  const broker = () => d.broker ? { broker: { columns: d.broker, classification: data.classification ?? {}, basis: d.basis ?? unknownBasis(d.corporate_actions), ...(d.trade ? { trade: d.trade } : {}) } } : {};
   let calc: Calc, ref: Float64Array | undefined;
   if (tf === DAILY) {
     // conditions.ts Calc takes the ticker's flow data as its second argument (flow conditions, kind 'flow'), and the

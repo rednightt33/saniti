@@ -82,7 +82,7 @@ from .errors import Refusal, capability_required
 logger = logging.getLogger('edge_bff.terminal_access')
 
 # terminal-api's dataset names (app/main.py BUNDLE_DATASET, FilesRequest.dataset, BundleRequest.datasets default)
-DATASETS = ('price', 'broker', 'events', 'yield')
+DATASETS = ('price', 'broker', 'events', 'yield', 'trade_flow')
 FILES_DATASETS = ('price', 'broker', 'events')
 BUNDLE_DEFAULT = ('price', 'broker', 'events')
 INTRADAY, REFERENCE = 'intraday', 'reference'

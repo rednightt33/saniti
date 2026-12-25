@@ -383,6 +383,27 @@ def test_an_events_cut_keeps_upcoming_events_and_cuts_the_basis_block_by_its_ex_
     assert doc['basis'] == {'means': {'factor': 'x'}, 'columns': ['ex', 'factor'], 'ex': ['2025-06-02'], 'factor': [5.0]}
 
 
+def test_a_trade_flow_cut_holds_the_window_with_its_columns():
+    """EXEC-TRADE-FLOW-IND: the dataset trade_flow is dated like the others (yearly files with the date column `d`,
+    apps/terminal-publisher/trade_flow.py doc): a capped owner gets it as one cut of the same window; an owner without
+    the dataset gets the lock, never the files."""
+    client, _, bucket = make()
+    cols = ['d', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf']
+    year = lambda y, dates: bucket.put(f'v1/trade_flow/BBCA/{y}', {
+        'schema_version': 1, 'dataset': 'trade_flow', 'ticker': 'BBCA', 'year': y, 'units': {'bv': 'IDR'}, 'columns': cols,
+        'd': dates, 'bv': [5.0] * len(dates), 'sv': [3.0] * len(dates), 'bl': [2.0] * len(dates), 'sl': [1.0] * len(dates),
+        'bf': [None] + [4] * (len(dates) - 1), 'sf': [2] * len(dates)})
+    bucket.manifests['BBCA']['datasets']['trade_flow'] = {'data_through': THROUGH, 'first_year': 2024, 'files': {
+        '2024': year(2024, ['2024-11-15', '2024-11-17', '2024-11-18']), '2026': year(2026, ['2026-11-16', '2026-11-17'])}}
+    _, _, doc = cut_doc(client, owner(capabilities=caps(datasets=['trade_flow'])), 'trade_flow')
+    assert doc['d'] == ['2024-11-18', '2026-11-16', '2026-11-17']            # 2024-11-17 (= data_through - 730) is out
+    assert doc['columns'] == cols and all(len(doc[c]) == 3 for c in cols)
+    assert doc['bf'] == [4, None, 4] and doc['dataset'] == 'trade_flow-cut' and doc['units'] == {'bv': 'IDR'}
+    locked = client.post(f'{API}/bundle', headers=FREE, json={'ticker': 'BBCA', 'datasets': ['trade_flow']})
+    assert locked.status_code == 200 and locked.json()['datasets']['trade_flow'] == {
+        'locked': True, 'capability': 'terminal.dataset:trade_flow'}
+
+
 def test_the_cut_is_built_once_per_publication_and_n_and_the_cache_is_bounded():
     client, _, bucket = make()
     cut_doc(client, FREE, 'price')

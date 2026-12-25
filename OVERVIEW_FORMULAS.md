@@ -1,6 +1,6 @@
 # Rumus Market Overview (dev)
 
-<!-- explained-for: overview.py=0eafbf0e8e9067d4a34c18cd88ff66f6, model.ts=41c726bf8eee6a85b4afee42edd0b86e, overview_stock_size=c92044bc9b3f37ce497a4fa30212a332 -->
+<!-- explained-for: overview.py=d1ab730e4ed7bd2b1f147e5a498a1745, model.ts=41c726bf8eee6a85b4afee42edd0b86e, overview_stock_size=c92044bc9b3f37ce497a4fa30212a332 -->
 
 Dokumen ini menjelaskan **setiap angka di halaman Market Overview** (tab "Overview" di EDGE) dengan bahasa sederhana
 dan contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka
@@ -358,7 +358,7 @@ periode, maksimal 1 tahun", lalu "1A Rentang tanggal "dari–sampai"", "2 A — 
   - tanggal baru;
   - 3 tanggal terbaru (`RECHECK_SESSIONS`);
   - tanggal broker yang dipakai 3 tanggal itu;
-  - saham baru (dibaca per ticker).
+  - saham baru, dan saham yang riwayat harganya ditulis ulang (bagian 13; dibaca per ticker).
 - Pembacaan penuh hanya pada lari pertama dan mode manual `overview`: dipecah per 20 tanggal (`HISTORY_CHUNK`);
   Feature 06 ±75 detik dan ±1,6 GB, jadi sesudahnya restart Postgres. Perubahan rumus tidak memicu pembacaan penuh,
   karena baris harian mentah tidak bergantung pada rumus.
@@ -381,6 +381,7 @@ periode, maksimal 1 tahun", lalu "1A Rentang tanggal "dari–sampai"", "2 A — 
     semua kode (termasuk market cap), bar IHSG 5 menit dan 1 jam, Feature 01, Feature 04, dan Feature 06 pada tanggal broker yang dipakai
     tanggal-tanggal itu;
   - seluruh deret arus asing pasar (Feature 06 _INDEX, IHSG, Regular);
+  - jumlah hari dan jumlah harga penutupan setiap saham pada 300 tanggal series (`closes_print`, M1118);
   - sidik jari `overview.py`.
 - **Kenapa 3 tanggal terbaru dicek isinya:** loader harian menulis tanggal terbaru dan bisa terlambat atau bertahap:
   - publisher jalan pada sinyal harga pukul 17:00 WIB, sedangkan bar intraday IHSG baru dimuat 17:30 WIB;
@@ -409,8 +410,14 @@ periode, maksimal 1 tahun", lalu "1A Rentang tanggal "dari–sampai"", "2 A — 
   berbeda tidak pernah dicampur.
 - Perubahan rumus (`overview.py`) atau fungsi ukuran kotak (atau fungsi yang dipanggilnya) membuat publisher menghitung
   **semua** file lagi. Itu pembacaan besar (±1,2 GB Feature 04): ikuti aturan restart Postgres sesudahnya (AGENTS.md).
-- **Perbaikan data tanggal lama** (di luar 3 tanggal terbaru) tidak terdeteksi stempel. Contoh: backfill atau hitung
-  ulang Feature 01/04/06, koreksi harga atau market cap, atau isi ulang bar intraday lama. Sesudahnya jalankan publisher mode manual
+- **Harga lama yang ditulis ulang** (split, saham bonus atau rights yang ditarik ulang; hari yang diisi atau dikoreksi):
+  setiap lari membandingkan penutupan yang dibawa dari file sebelumnya dengan tabel harga, untuk semua saham dan semua
+  tanggal (`moved_stocks`: jumlah hari dan jumlah harga per saham, satu kueri ±0,1 detik; ERRORS M1118). Saham yang
+  berbeda dibaca ulang utuh, dan semua file harian serta hitungan EMA dibuat lagi. Sidik jari yang sama ada di stempel,
+  jadi tarik ulang terbit pada lari berikutnya tanpa mode manual. Contoh: PRDA (split 1:5, 18 Des 2026) dibawa 3.060 pada
+  17 Des, tabelnya 612.
+- **Perbaikan data tanggal lama yang lain** (di luar 3 tanggal terbaru) tidak terdeteksi stempel. Contoh: hitung ulang
+  Feature 01/04/06 tanpa perubahan harga, koreksi market cap, atau isi ulang bar intraday lama. Sesudahnya jalankan publisher mode manual
   `overview`: variabel `TERMINAL_PUBLISH_MODE=overview` (`--skip-deploys`), upload CLI kode yang sedang berjalan,
   Run Now, lalu kembalikan ke `daily` dan upload lagi. Tanpa upload, Run Now menjalankan deployment lama dengan
   variabel lamanya (mode `daily`, ERRORS M671). Kedua upload adalah deploy: perlu konfirmasi user (AGENTS.md, langkah
@@ -451,7 +458,7 @@ Ditulis oleh `scripts/overview_formulas_doc.py --write` dari kode di repo; janga
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `overview.py` | `apps/terminal-publisher/overview.py` (= `CODE` publisher) | `0eafbf0e8e9067d4a34c18cd88ff66f6` |
+| `overview.py` | `apps/terminal-publisher/overview.py` (= `CODE` publisher) | `d1ab730e4ed7bd2b1f147e5a498a1745` |
 | `model.ts` | `apps/edge-bff/overview/src/model.ts` | `41c726bf8eee6a85b4afee42edd0b86e` |
 | `overview_stock_size` | isi fungsi di `database/migrations/20261214_004_overview_size_market_cap.sql` | `c92044bc9b3f37ce497a4fa30212a332` |
 

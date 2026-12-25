@@ -19,7 +19,7 @@ import { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import { canonicalJson } from '../../edge-bff/backtest/src/core/hash.ts';
 import { ValidationError } from '../../edge-bff/backtest/src/core/registry.ts';
 import { FLOW_BY_ID } from '../../edge-bff/screener/src/core/flowmetrics.ts';
-import { brokerColumns, market } from './lookahead/fixture.ts';
+import { brokerColumns, market, tradeRows } from './lookahead/fixture.ts';
 import type { Row } from './lookahead/fixture.ts';
 import { canonicalCondition } from '../src/canonical.ts';
 import { flowIndicators } from '../src/catalog.ts';
@@ -37,7 +37,9 @@ function filledRows(rows: readonly Row[], dates: readonly string[]): Row[] {
   return dates.flatMap(d => { const day = by.get(d); if (day) last = day; return day ?? last.map(r => ({ ...r, d })) });
 }
 const calc = new Calc(A.bars as never, undefined, { ticker: A.ticker, dates: A.dates, index: { dates: M.ihsg.dates, bars: M.ihsg.bars as never },
-  broker: { columns: brokerColumns(filledRows(M.rows[A.ticker], A.dates)), classification: CLS } });
+  broker: { columns: brokerColumns(filledRows(M.rows[A.ticker], A.dates)), classification: CLS,
+    // EXEC-TRADE-FLOW-IND: and the stock's trade flow, so the cards of FL58-FL62 have their numbers to run
+    trade: (rows => { const f = (k: 'bv' | 'sv' | 'bl' | 'sl' | 'bf' | 'sf') => Float64Array.from(rows, r => r[k]); return { dates: rows.map(r => r.d), bv: f('bv'), sv: f('sv'), bl: f('bl'), sl: f('sl'), bf: f('bf'), sf: f('sf') } })(tradeRows(A, 41)) } });
 
 type P = Record<string, unknown>;
 const cond = (id: string, output: string, params: P) => ({ id: 'c1', kind: 'test', enabled: true,
@@ -59,7 +61,7 @@ const same = (a: (number | null)[], b: (number | null)[]) => a.length === b.leng
     the Backtest's numbers, every number stated, the left-out request at that choice] */
 function cases() {
   const out: { id: string; output: string; page: P; all: P; left: P; capped: string[] }[] = [];
-  for (const f of flowIndicators(true).filter(x => x.defaults)) {
+  for (const f of flowIndicators(true, true).filter(x => x.defaults)) {
     const e = FLOW_BY_ID[f.id], d = f.defaults!, filled = f.filled ?? {}, line = e.params.find(p => p.key === 'ref' && p.condition);
     const choices: (string | undefined)[] = [undefined, ...(line?.options ?? []).map(o => String(Array.isArray(o) ? o[0] : o)).filter(v => v !== String(line?.default))];
     for (const v of choices) {
