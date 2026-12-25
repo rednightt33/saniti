@@ -163,7 +163,8 @@ export function build(o = {}) {
     if (tf === '15m' && s === 'tfl') { rr(); rr(); return }                  // CP68: no tight flag under 1 hour
     const { row, bars: b } = series(st, tf, type, tpl, stageAt(rr), Math.floor(rr() * 1e9));
     row.textbook = (s === 'flag' || s === 'pen' || s === 'tfl' || type === 'rally_base_drop') && T3() < 0.3;
-    row.box_bars = s === 'sw' ? Math.round(15 + T3() * 45) : null; row.lower_tf = s === 'sw' && row.box_bars < 30;
+    row.box_bars = s === 'sw' ? Math.max(tf === '15m' ? 30 : 0, Math.round(15 + T3() * 45)) : null;  // CP214: no Lower TF under 1 hour
+    row.lower_tf = s === 'sw' && row.box_bars < 30;
     row.vol_ratio = s === 'flag' || s === 'pen' ? +(0.35 + T3() * 1.1).toFixed(2) : null;
     row.value20 = st.val; row.rvol = +(0.4 + Math.pow(T3(), 1.6) * 2.8).toFixed(2);
     rows.push(row); bars.set(`${st.tk}|${tf}`, b);

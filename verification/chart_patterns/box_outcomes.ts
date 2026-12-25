@@ -16,14 +16,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FLAG_V0, scanPatterns } from '../../apps/edge-bff/chartpatterns/src/index.ts';
-import { loadFrom } from './replay.ts';
+import { FLAG_V0 as SHIPPED, scanPatterns } from '../../apps/edge-bff/chartpatterns/src/index.ts';
+import { everyBar, loadFrom } from './replay.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), opt = (k: string, d = '') => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv[i + 1] };
 const set = opt('--set'), test = opt('--part', 'train') === 'test', out = opt('--out'), [sh, of] = opt('--shard', '0/1').split('/').map(Number), D = path.join(HERE, 'datasets', set);
 if(!set || !out) throw new Error('box_outcomes: give --set and --out');
 const man = JSON.parse(fs.readFileSync(path.join(D, 'manifest.json'), 'utf8')), from: string = man.split.test_from;
 if(!from) throw new Error(`box_outcomes: ${set} states no test_from`);
+const FLAG_V0 = everyBar(SHIPPED);                                        // the crypto sets are of 15 and 30 minutes (CP214)
 const WAVE = { ...FLAG_V0, families: ['wave'] } as typeof FLAG_V0, rows: unknown[] = [];
 const names = fs.readdirSync(D).filter(f => f.endsWith('.json') && f !== 'manifest.json').map(f => f.slice(0, -5)).sort().filter((_, i) => i % of === sh);
 for(const t of names){

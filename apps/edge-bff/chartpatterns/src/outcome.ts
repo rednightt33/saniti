@@ -59,7 +59,7 @@ const OUT_OF_TIME: Record<string, W> = {
   'breakout line left the price range': 'its breakout line left the price range',
 };
 /** the reasons that end a candidate only before it is reported (core.ts `dead`): never on a pattern's card */
-export const DEAD_ONLY = ['breakout before the structure was known', 'breakout without a last low', 'breakout while a rule fails'];
+export const DEAD_ONLY = ['breakout before the structure was known', 'breakout without a last low', 'breakout while a rule fails', 'a lower timeframe pattern on bars this short'];
 /** every reason this module has words for (the test compares it with the engine's files) */
 export const REASONS_WITH_WORDS = [...Object.keys(AFTER), ...Object.keys(OTHER_WAY), ...Object.keys(OUT_OF_TIME)];
 

@@ -78,6 +78,7 @@ import logging
 import re
 import secrets
 import time
+from pathlib import Path
 
 import httpx
 import psycopg
@@ -126,6 +127,11 @@ EVENT_NEW_MAX = 2000        # new patterns one event carries at most (the rest c
 DELIVER_PER_TICK = 20
 DELIVER_TIMEOUT = 15
 WIB = timezone(timedelta(hours=7))
+# CP212 (the user 2026-12-25: "Ya, perbaiki"; ERRORS M1338): the chart pattern engine this build was made with, written from
+# the engine's files by scripts/build_chart_patterns_identity.mjs (the pattern-worker's own rule, its version.ts); the image
+# copies catalog/ beside app/. So a changed engine is known from the deploy, not only from its first scan
+IDENTITY_FILE = Path(__file__).resolve().parent.parent / 'catalog' / 'chart_patterns.json'
+ENGINE_SWAP_MINUTES = 15    # a deploy replaces edge-bff and the pattern-worker one after the other, within minutes
 EVENT_KIND = 'pattern_scan.finished'
 MESSAGES = {
     'PATTERN_SCAN_DISABLED': 'Pattern Scan is switched off on this environment (no pattern-worker is configured).',
@@ -154,6 +160,33 @@ def failure(code, status, field=None, message=None, details=None, headers=None):
 
 def invalid(field, message):
     return failure('INVALID_INPUT', 422, field, message)
+
+
+def built_engine(path=IDENTITY_FILE):
+    """The engine identity of this build ('' when the file cannot be read, logged: the engine is then learnt from a scan
+    alone, as before CP212)."""
+    try:
+        engine = json.loads(path.read_text(encoding='utf-8'))['engine']
+        if isinstance(engine, str) and re.fullmatch(r'cp-[0-9a-f]{16}', engine):
+            return engine
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    logger.warning(json.dumps({'event': 'pattern_scan_identity_unreadable', 'file': path.name}))
+    return ''
+
+
+def engine_now(last, built, started):
+    """The engine a stored result must be of to count as fresh (CP60 B, CP212). `last`: the newest finished scan of any
+    timeframe and profile {engine, finished_at} or None; `built`: this build's engine; `started`: when this process began.
+    The build's engine, until the worker itself has said otherwise: a scan that ended later than ENGINE_SWAP_MINUTES after
+    this process began tells what the worker runs now. That is another engine only when the two are deployed apart (the live
+    site on older code beside the shared worker, a worker rolled back alone), and without this rule such a site would scan
+    again at every Screen."""
+    if not last:
+        return built
+    if not built or last['finished_at'] >= started + timedelta(minutes=ENGINE_SWAP_MINUTES):
+        return last['engine']
+    return built
 
 
 def scan_body(raw):
@@ -316,13 +349,12 @@ class PatternStore:
             row = c.execute("SELECT result FROM edge_bff.pattern_scan_results WHERE result_id=%s AND state='done'", (result_id,)).fetchone()
         return bytes(row['result']) if row else None
 
-    def current_engine(self):
-        """CP60 B: the engine version of the newest finished scan of any timeframe and profile, the one the worker reported
-        last ('' before any): a stored result of another engine is not fresh."""
+    def last_engine(self):
+        """CP60 B: {engine, finished_at} of the newest finished scan of any timeframe and profile, the engine the worker
+        reported last (None before any)."""
         with self.connect() as c:
-            row = c.execute("""SELECT engine FROM edge_bff.pattern_scan_results WHERE state='done'
+            return c.execute("""SELECT engine, finished_at FROM edge_bff.pattern_scan_results WHERE state='done'
                 ORDER BY finished_at DESC, result_id DESC LIMIT 1""").fetchone()
-        return row['engine'] if row else ''
 
     def handled(self, slot):
         """PS-R13, the missed-run rule: {(timeframe, profile)} that a scheduled scan (or a Screen) has handled since the slot
@@ -474,6 +506,7 @@ class PatternScan:
     def __init__(self, settings, store, worker=None):
         self.settings = settings
         self.results = PatternStore(store, settings.site)
+        self.built, self.started = built_engine(), datetime.now(timezone.utc)      # CP212: engine_now
         self.worker = worker or (ScreenerWorker(settings, url=settings.pattern_worker_url, key=settings.pattern_worker_key,
                                                 key_header=WORKER_KEY_HEADER, service='pattern-worker')
                                  if settings.pattern_worker_url else None)
@@ -654,15 +687,15 @@ class PatternScan:
         return Response(gzip.decompress(gz), media_type='application/json', headers=headers)
 
     async def current_engine(self):
-        """CP60 B: the engine the worker reported last ('' when nothing is stored or the table cannot be read)."""
+        """CP60 B, CP212: the engine a stored result must be of (engine_now; '' when the table cannot be read)."""
         try:
-            return await asyncio.to_thread(self.results.current_engine)
+            return engine_now(await asyncio.to_thread(self.results.last_engine), self.built, self.started)
         except (NotStored, psycopg.Error):
             return ''
 
     @staticmethod
     def fresh(row, version, engine):
-        """A stored row of the newest data and of the engine the worker reported last (CP60 B)."""
+        """A stored row of the newest data and of the engine that makes results now (CP60 B, CP212: engine_now)."""
         return row is not None and row['data_version'] == version and (not engine or row['engine'] == engine)
 
     async def stored_parts(self, tfs, profile):
@@ -777,9 +810,9 @@ class PatternScan:
         first then Loose (CP72 (b)), the timeframes the publication serves whose newest result is not of the newest data
         and engine, claimed and scanned together; a fresh one marked for the slot. A (timeframe, profile) handled since the
         slot began (PatternStore.handled: by another instance, or before this process restarted) is left as it is, so a
-        missed slot is run once at start and a slot is never run twice. CP60 B: a result of another engine than the one the
-        worker reported last is scanned again, and when a scan of this run reports a new engine the run looks once more
-        (again: the results it handled are of the old engine)."""
+        missed slot is run once at start and a slot is never run twice. CP60 B, CP212: a result of another engine than the one
+        that makes results now (engine_now) is scanned again, and when a scan of this run reports an engine this build does
+        not know the run looks once more (again: the results it handled are of the old engine)."""
         now = now or datetime.now(WIB)
         slot = due_slot(now)
         if slot is None:

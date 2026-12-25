@@ -33,13 +33,15 @@ engine that changes every round must not move the version of the live Backtest a
 | `src/types.ts` | the result contract (EXEC.md "Output mesin") |
 | `tests/engine.test.ts`, `tests/reversal.test.ts`, `tests/consolidation.test.ts`, `tests/cup.test.ts`, `tests/tightflag.test.ts` | formula tests on synthetic series, the mirror tests, the causality probe and its mutation self-test; `tightflag.test.ts` also the tight flags on 5m, 15m, 1h, 4h and 1D keys (CP68 A) |
 | `tests/barlength.test.ts` | the bar length from the keys and the profile's `minBarMinutes` |
+| `tests/lowertf.test.ts` | no pattern marked Lower TF on bars under one hour (CP214), and none lost from one hour on |
+| `tests/passes.test.ts` | asking whether the rules pass (`Detector.passes`) agrees with stating them, at every bar (ERRORS M1339) |
 | `tests/outcome.test.ts` | every reason the engine's files give has its words (read from the files), the kinds, the direction of the words, and ERRORS M959: a pattern that ended before its breakout keeps its last low (wedge, flag, wave, reversal, both directions) |
 
 A new family is one file: a `Detector` (core.ts) written for the side that breaks up; the core runs it on the mirrored
 view for the other side, and gives it the timing, the stages, the levels' freezing and the causality checks.
 
-A rule by timeframe is a row of the profile's `minBarMinutes` (pattern type -> the shortest bar in minutes), never a list
-in a caller: the engine reads the bar length from the keys it is given, so a caller passes its bars' own keys
+A rule by timeframe is a row of the profile's `minBarMinutes` (pattern type -> the shortest bar in minutes) or its
+`minBarMinutesLowerTf` (the shortest bar of a pattern marked Lower TF, CP214), never a list in a caller: the engine reads the bar length from the keys it is given, so a caller passes its bars' own keys
 (`YYYY-MM-DD`, `YYYY-MM-DDTHH:MM`); without readable keys the rule cannot be applied and every type is reported.
 The engine carries no identity of its own (it runs in the browser for I68 and cannot read its files): the identity the
 Pattern Scan stores its results by (CP60 B) is derived from this folder by the pattern-worker (CP71 A, the user
