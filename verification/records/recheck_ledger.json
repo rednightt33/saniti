@@ -50170,7 +50170,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Halaman: data berangkat saat klik (UD647)",
    "fix_commits": [
@@ -50221,7 +50221,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Halaman: data berangkat saat klik (UD647)",
    "fix_commits": [
