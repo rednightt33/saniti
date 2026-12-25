@@ -2085,7 +2085,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
      Corr. below 0). */
 const blue = c => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(c || ''); return !!m && (m[4] === undefined || +m[4] > 0) && +m[3] > +m[1] + 40 && +m[3] > +m[2] + 20 };
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }], ['phone', devices['iPhone 13']]]) {
-  const ctx = await b.newContext(opt); let p = await ctx.newPage(); p.on('pageerror', e => errs.push('edge algo ' + nm + ' ' + e.message));
+  /* a low window (a phone) opens with the Flow Timeline folded (UD496): this block reads it open, the reader's own choice kept */
+  const ctx = await b.newContext(opt), openFlow = c => c.addInitScript(() => localStorage.setItem('ml.flow.collapsed', '0')); await openFlow(ctx);
+  let p = await ctx.newPage(); p.on('pageerror', e => errs.push('edge algo ' + nm + ' ' + e.message));
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
   if (!await p.evaluate(() => !!document.querySelector('#flEdge'))) { R['edge_algo_' + nm] = 'not in this build (public)'; await ctx.close(); continue }
   const hasData = await p.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).then(() => true, () => false);
@@ -2122,7 +2124,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     return { shown:!!q?.width, open:f?.getAttribute('aria-expanded'), text:f?.textContent.trim(), marks:f?.querySelectorAll('.ea-marks i').length, items:[...document.querySelectorAll('.ea-leg')].filter(x => x.offsetParent).length,
       legend:Math.round(lg.height), plot:Math.round(fc.bottom - lg.bottom), inside:!q?.width || q.left >= lg.left - 0.5 && q.right <= lg.right + 0.5 && q.bottom <= lg.bottom + 0.5 } });
   E.fold = await foldNow();
-  if (E.fold.shown) { await p.click('.ea-fold'); await p.waitForTimeout(250); E.unfold = await foldNow() }
+  if (E.fold.shown) { await p.click('.ea-fold'); await p.waitForTimeout(250); E.unfold = await foldNow(); await p.evaluate(() => document.querySelector('#flowChart').scrollIntoView({ block:'end' })); await p.waitForTimeout(250) }   // the open list made the chart taller: its plot in view again
   check(`EDGE algo legend's fold (${nm}, lab): on a phone one row with the lines' marks and their count, the plot at least as tall as the legend's lower half allows; a press opens the list; none on a desktop`,
     nm === 'phone' ? E.fold.shown && E.fold.open === 'false' && E.fold.text === '3 lines' && E.fold.marks === 3 && E.fold.items === 0 && E.fold.inside && E.unfold.open === 'true' && E.unfold.items === 3 && E.unfold.legend > E.fold.legend
       : !E.fold.shown && E.fold.items === 3, { fold:E.fold, unfold:E.unfold });
@@ -2231,7 +2233,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   /* a stock with a correlation break (A4): the stand-in serves BUMI's parts on the chart's dates */
   ALGO.as = 'BUMI';
   {
-    const c3 = await b.newContext(opt), p3 = await c3.newPage(); p3.on('pageerror', e => errs.push('edge algo A4 ' + nm + ' ' + e.message));
+    const c3 = await b.newContext(opt); await openFlow(c3); const p3 = await c3.newPage(); p3.on('pageerror', e => errs.push('edge algo A4 ' + nm + ' ' + e.message));
     await p3.goto(origin + '/terminal-app/'); await p3.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
     await p3.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 });
     await p3.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await p3.click('#flEdge .fl-btn'); await p3.waitForTimeout(250); await p3.click('.ea-tg'); await p3.waitForTimeout(300);
@@ -2244,7 +2246,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   ALGO.as = null;
   /* a stock whose newest pick is not ok: the reason on the button and in the pop, the switch off and disabled */
   ALGO.as = 'JECX';
-  const c2 = await b.newContext(opt), q = await c2.newPage(); q.on('pageerror', e => errs.push('edge algo na ' + nm + ' ' + e.message));
+  const c2 = await b.newContext(opt); await openFlow(c2); const q = await c2.newPage(); q.on('pageerror', e => errs.push('edge algo na ' + nm + ' ' + e.message));
   await q.goto(origin + '/terminal-app/'); await q.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
   await q.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).catch(() => {});
   await q.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await q.click('#flEdge .fl-btn'); await q.waitForTimeout(250);
