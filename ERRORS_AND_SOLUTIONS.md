@@ -9313,6 +9313,11 @@ in its staleness check.
   `fbe7b073` was the worker's first deployment after it. Every deployment that received the 30 s requests has
   `HTTP`, none without it did; not every `HTTP` deployment receives them (`1574c984`, pattern-worker `896c5e17`). Suspected,
   not verified: the requests are a periodic HTTP check Railway started with that change on some hosts.
+  Railway support's answer (pasted by the user 2026-12-25): the 30 s requests were their new continuous health checks,
+  launched on 16 December; since late 17 December a sleep-enabled service gets the health check at deploy time only, and
+  nothing has to change on our side. Read against `flows` the same day: from the worker's host gateways 6 or 7
+  flows per replica (its deploy checks) and nothing else from 18 Dec 10:00 UTC to 25 Dec 03:00 UTC (442 on 18 Dec for the
+  old replica, until the deploy of 05:50 UTC replaced it). The cause suspected above is confirmed by them.
 - **Lesson:** a setting that saves cost is checked by its outcome (the service slept), not by the absence of requests in
   the application's own log.
 
@@ -21961,6 +21966,11 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   private connection per call (not measured). It does not cover 1 and 3, nor the platform's own requests (M940).
 - **Not the cause:** M940's 30-second requests from the Railway host did not return; the publisher, the crons and the
   scheduled pattern scans do not call this worker.
+- **Railway support's reading (pasted by the user 2026-12-25):** "most likely edge-bff connecting to both workers at
+  startup. Any new connection wakes a sleeping service." Half of it holds: the traffic comes from edge-bff at its deploy.
+  The startup part does not: the edge-bff of 18:41 UTC first looked up either worker's address at 18:42, after both had
+  started at 18:41:30, and the edge-bff of 20:20 UTC looked up neither one until 20:33 (DNS queries); the packets came from
+  the replaced deployment. The packet itself is seen for two of the six starts; the other four are matched by their timing.
 - **Status:** open; asked 2026-12-25 (UD624).
 
 ### M1067 — Screener mockup (option B): the two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found 2026-12-24 by the user; fixed in the mockup, no app code changed; tested by its author only)
