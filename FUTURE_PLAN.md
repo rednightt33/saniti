@@ -1675,6 +1675,12 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
     2026-12-25: user: "Untuk length, coba siapkan yang umum saja deh ... Kita buat parameterize saja semua": tidak ada angka yang diketik, semua dari daftar; menunggu tinjauan.
     2026-12-25: user meminta daftar indikator, filter, dan parameternya, dengan contoh "Greater than [value atau angka fix input user] ... not in ..., Change 5D, change 10D | Invetor Board
     (Dom/ Foreign), Rolling days (5/20)": dikirim sebagai Excel (159 indikator). Angka batas diketik user, parameter tetap; data broker perlu 100 hari (sekarang 60). Menunggu tinjauan.
+    2026-12-25: arah dari user: "karena kita akan membuat page screener baru, yang mana rencananya screener ini akan kita rilis di live, tapi pertama-tama kita akan buat dulu di main. Assume
+    semuanya pakai worker ... Kita mau bikin screener yang simple, yang straightforward, terutama dari sisi filter atau operator dan angkanya." Ini arah, belum go untuk membangun. Usulan agen:
+    worker baru yang terpisah, memuat data lalu menghitung semua kombinasi tetap sekaligus ke satu tabel di memori, permintaan user hanya membandingkan; tiga jenis filter (angka, garis, sinyal).
+    Diukur 2026-12-25 di wadah agen (700 saham, data asli): 4.900 SMA hari ini 3 ms, 250 hari 0,15 detik; Net Flow / Turnover untuk 89 broker x 4 rolling x 2 board x 21 hari 0,1 detik sesudah
+    persiapan 0,4 detik, 42 MB; satu filter 0,013 ms atau kurang. Perkiraan sebelumnya (49 menit untuk 1 broker pilihan) berasal dari worker lama yang menghitung satu per satu dan tidak berlaku.
+    Indikator Flow lain belum diukur.
   - UD626: tinjauan user atas mockup statis Screener LAMA dengan tema EDGE (user 2026-12-24: "coba sekarang screener OLD di
     refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis"). Hanya tampilan, fungsi tetap; belum go untuk
     mengubah halamannya. Kode tanpa data pasar: `verification/screener/old_refined_mockup/`.
