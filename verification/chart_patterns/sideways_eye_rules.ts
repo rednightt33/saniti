@@ -1,0 +1,11 @@
+/* EXEC-CHART-PATTERNS CP219: each box marked by eye (sideways_eye.ts, labels/eye_sideways.json) read by the engine's own
+   sideways rules on the bars from its first bar to its breakout: which rule refuses it, and how much taller the engine's box
+   (the farthest wicks) is than the one drawn. Run from the repository root, with out/eye/windows-E1.json on disk. */
+import fs from 'node:fs'; import { FLAG_V0 } from '../../apps/edge-bff/chartpatterns/src/index.ts'; import { loadFrom } from './replay.ts';
+const V = 'verification/chart_patterns/', W = Object.fromEntries(JSON.parse(fs.readFileSync(V + 'out/eye/windows-E1.json', 'utf8')).windows.map((w: any) => [w.id, w])), M = JSON.parse(fs.readFileSync(V + 'labels/eye_sideways.json', 'utf8')).boxes, k = FLAG_V0.sideways as any;
+console.log(JSON.stringify(k));
+for(const m of M){ const w = W[m.window], s = loadFrom(V + 'datasets/' + w.set, w.ticker) as any, i0 = s.T.indexOf(w.from); let lo = Infinity, hi = -Infinity; for(let i = i0; i < i0 + 150; i++){ lo = Math.min(lo, s.L[i]); hi = Math.max(hi, s.H[i]) } const px = (v: number) => lo + (hi - lo) * v / 100, a = i0 + m.first, e0 = i0 + m.last, up = px(m.upper), dn = px(m.lower);
+  let t = e0 + 1; for(let x = e0 - 2; x <= e0 + 8; x++) if(s.C[x] > up || s.C[x] < dn){ t = x; break } const e = t - 1, H = Math.max(...s.H.slice(a, t)), L = Math.min(...s.L.slice(a, t)), h = H - L, n = t - a; let tr = 0; for(let x = a; x < t; x++) tr += Math.max(s.H[x] - s.L[x], x > a ? Math.abs(s.H[x] - s.C[x - 1]) : 0, x > a ? Math.abs(s.L[x] - s.C[x - 1]) : 0);
+  const chop = 100 * Math.log10(tr / h) / Math.log10(n), drift = Math.abs(s.C[e] - s.C[a]) / h; let u = 0, d = 0, lu = -99, ld = -99; for(let x = a; x < t; x++){ if(s.H[x] >= H - k.touchZone * h){ if(x - lu > k.touchGap) u++; lu = x } if(s.L[x] <= L + k.touchZone * h){ if(x - ld > k.touchGap) d++; ld = x } }
+  const beyond = m && (s.C[t] > H || s.C[t] < L), f = [n > k.maxBars && `panjang ${n}`, n < k.minBars && `pendek ${n}`, chop < k.minChop && `chop ${chop.toFixed(1)}`, drift > k.maxDrift && `geser ${drift.toFixed(2)}`, u < k.minTouches && `atas ${u}x`, d < k.minTouches && `bawah ${d}x`, !beyond && 'close belum lewat ekor terjauh'].filter(Boolean);
+  console.log(m.window, m.sure, n, 'tinggi mesin/mata', (h / (up - dn)).toFixed(2), f.length ? 'GAGAL: ' + f.join(', ') : 'lolos') }
