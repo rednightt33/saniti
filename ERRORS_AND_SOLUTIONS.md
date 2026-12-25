@@ -22380,7 +22380,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
   setting; a gesture that saves runs on the stand-in server. Status: closed.
 
-### M1122 — A deploy of the beta wakes the sleeping workers: the old edge-bff closes connections it kept to them (found 2026-12-25 from the user's question; the screener-worker's part fixed in `79978a4ab`, on the branch, not deployed; tested by its author only)
+### M1122 — A deploy of the beta wakes the sleeping workers: the old edge-bff closes connections it kept to them (found 2026-12-25 from the user's question; the screener-worker's part fixed in `79978a4ab`, on the beta since `e4ccb0a42` (2026-12-25); tested by its author only)
 
 - **Symptom:** the user, 2026-12-25: "saya lihat dari kemarin screener worker ini nggak tidur". It does sleep, but on
   2026-12-24 it was started 13 times and stood awake 4.5 hours (270 minutes; between 12:19 and 20:32 UTC 236 of 493 minutes).
@@ -22434,9 +22434,10 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   quiet time and nothing at the end, and the defect shown without it; reuse; a slow answer not cut; a failed call; only the
   screener-worker's client), red when the closing or the count of open answers is taken out. `test_screener.py` 43 and
   `test_pattern_scan.py` 32 passed.
-- **Status:** fixed in `79978a4ab` for the screener-worker, on the branch, not deployed. Tested by its author only (ledger
-  `errors/M1122`). The deploy that brings it still wakes the worker once: the edge-bff it replaces is the old one. To read
-  after the next deploy but one: no start of the screener-worker within a minute of edge-bff's own start without a request.
+- **Status:** fixed in `79978a4ab` for the screener-worker, on the beta since `e4ccb0a42` (2026-12-25). Tested by its author
+  only (ledger `errors/M1122`). The deploy that brought it still woke both workers, at the stop of the old edge-bff
+  (03:35:22 UTC; the new one had started at 03:35:04), with no request: the defect seen once more, and again not at the start.
+  To read at the next deploy of the beta: no start of the screener-worker at the stop of the replaced edge-bff.
 
 ### M1067 — Screener mockup (option B): the two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found 2026-12-24 by the user; fixed in the mockup, no app code changed; tested by its author only)
 

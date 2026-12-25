@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-25 — ERRORS M1122 (UD624): the beta (`edge-bff`) on `e4ccb0a42`
+
+- **The user's words (2026-12-25, 10:34 WIB):** "Deploy ke beta", to "Deploy perbaikan screener worker ini ke beta sekarang?"; before it "Screener worker saja".
+- **What moved:** the screener-worker's client closes its kept connections after a quiet minute (`79978a4ab`: `apps/edge-bff/app/wake.py`, `app/screener.py`), its tests, the records and the
+  Screener mockups' code of this session (`verification/screener/`, not served). No migration, variable, worker or terminal-api.
+- **Sync (03:34 UTC):** `origin/main` `df5cf11e9`, contained in the session branch; the beta `/version` `df5cf11e9` (`9825ad1d`, another session's deploy of 02:42 UTC, tests only, not recorded here before), the live site
+  `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `df5cf11e9` → `e4ccb0a42`** (fast-forward, 03:34 UTC): **`edge-bff` (the beta) `0b17b342-760f-4d6b-84c4-655c9f7c90a1`** SUCCESS (`/version` 03:35 UTC, `/ready` 200); every other
+  service SKIPPED, the screener-worker included. Rollback: redeploy `9825ad1d` (`df5cf11e9`).
+- **Checks before:** `test_wake.py` 15, `test_screener.py` 43, `test_pattern_scan.py` 32. **After:** the start line without an error. The deploy still woke the screener-worker and the
+  backtest-worker (03:35:22 and 03:35:23 UTC), as said before it: at the stop of the replaced edge-bff (03:35:22), 18 s after the new one started and without a request. The effect is read at the next deploy.
+- **Not changed:** edge-bff-live, terminal-api, the workers.
+
 ## 2026-12-24 — EXEC-REFINE-23DEC UD620 (ERRORS M1110): the beta (`edge-bff`) on `6ff7ab535`
 
 - **The user's words (2026-12-25, 03:10 WIB):** "prda sekalian dikerjakan bisa?", to "Boleh saya pasang keterangan 5D/1M ke beta, betulkan keterangan empat indeks itu di beta dan live, dan ubah batas Radar menjadi saham saja di beta dan live?".
