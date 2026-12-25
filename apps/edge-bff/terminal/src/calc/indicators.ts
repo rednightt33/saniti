@@ -39,8 +39,14 @@ export const isN = (v: unknown): v is number => typeof v === 'number' && Number.
    what it was, to the bit, and the price itself below 1, so the same market quoted in a smaller unit gives the same
    answers (tests/calc/price_unit.test.ts runs every registry indicator in two units). The unit is the bar's own price,
    never the compared number (a difference near 0 would lose its tolerance) and never a figure of the whole series (a
-   value on day t reads data up to t only). A ratio, a percentage or an oscillator keeps the fixed number. */
-export const unitOf = (price: number): number => { const a = Math.abs(price); return a < 1 ? a : 1 };
+   value on day t reads data up to t only). A ratio, a percentage or an oscillator keeps the fixed number.
+   A tolerance is never 0: a price of exactly 0 has no size to scale by (a yield, a spread or a macro series that
+   touches zero), and below UNIT_FLOOR the square of the unit times 1e-14 would underflow to 0. Both take the unit 1,
+   the fixed tolerance, as a missing price does. With a tolerance of 0 the tests that keep a division from a zero
+   denominator (TA_IS_ZERO, the floors of the Pine ports) let 0 / 0 through (found 2026-12-25 on a series standing at
+   0: RSI, ADX, PPO, BOP, NATR and others without a value where the fixed tolerance gave one). */
+const UNIT_FLOOR = 2 ** -256;
+export const unitOf = (price: number): number => { const a = Math.abs(price); return a >= UNIT_FLOOR && a < 1 ? a : 1 };
 /* Pine's float comparison (UD261, the user 2026-12-15, "Perbaiki 261"; measured on TradingView, IDX:BBCA, 2026-12-15:
    1e-10 != 0 is false, 1e-9 != 0 true, 1 < 1 + 5e-11 false, 1 < 1 + 1e-9 true): two floats closer than PINE_EPS are
    equal. The ports of the user's Pine scripts (EDGE Volatile, Inside Bar, EDGE Price Action, EDGE KAMA, EDGE

@@ -4,7 +4,9 @@
      mv /tmp/old/apps/edge-bff/terminal/src apps/edge-bff/terminal/_old_src
      cp verification/asset_door/price_unit/old_against_new.ts apps/edge-bff/terminal/tests/calc/_tmp_diff.test.ts
      cd apps/edge-bff/terminal && OUT=/tmp/diff.json [COINS=<folder of <PAIR>_<tf>.json candle files>] npx vitest run tests/calc/_tmp_diff.test.ts
-   and remove both again. It writes, per series, the outputs with a value that differs and how many. */
+   and remove both again. It writes, per series, the outputs with a value that differs and how many.
+   SERIES=<file> adds series of another source ({name: {T, O, H, L, C}}, named ext:<name>; the bond prices and yields of
+   2026-12-25 were read from the database this way). ONLY=zero,ext runs the series of those kinds only. */
 import { it } from 'vitest';
 // @ts-nocheck
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,7 +16,7 @@ import '../../_old_src/lab/index';
 import { F as OLD } from '../../_old_src/calc/indicators';
 const registry = JSON.parse(readFileSync(new URL('../../src/data/indRegistry.json', import.meta.url), 'utf8'));
 import { loadFixtures } from './fixtures.mjs';
-const OUT = process.env.OUT || '/tmp/diff.json', COINS = process.env.COINS || '';
+const OUT = process.env.OUT || '/tmp/diff.json', COINS = process.env.COINS || '', SERIES = process.env.SERIES || '', ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 const REG = registry as any[];
 type D = { name: string; T: string[]; O: number[]; H: number[]; L: number[]; C: number[]; V: (number | null)[] };
 const sets: D[] = [];
@@ -40,6 +42,24 @@ const mul = (d: D, f: number, name: string): D => ({ name, T: d.T, O: d.O.map(x 
   sets.push(mul(mk('x', 2700, 50, 1, flatWalk), 1 / 128, 'sub1:flat50/128'));
   sets.push(mul(fx.find(d => d.name === 'idx:BBCA')!, 2 ** -30, 'sub1:BBCA/2^30'));
 }
+// series that touch zero (a yield, a spread, a macro figure): a bar whose price is exactly 0 takes the unit 1. `zero:whole`
+// moves in whole ticks, so every price is 0 or at least 1 in size and no value may differ; `zero:milli` moves in
+// thousandths, as a yield near 0 does, where the smaller tolerance applies between the zero bars and a difference is counted
+{ let s = 11; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const walk = (name: string, n: number, tick: number, close: (i: number, p: number) => number): D => { const d: D = { name, T: [], O: [], H: [], L: [], C: [], V: [] }; let p = close(0, 0);
+    for (let i = 0; i < n; i++) { const o = p, c = close(i, p), still = i > 0 && o === 0 && c === 0, up = still ? 0 : Math.floor(rnd() * 4), dn = still ? 0 : Math.floor(rnd() * 4);
+      d.T.push(day(i)); d.O.push(o * tick); d.C.push(c * tick); d.H.push((Math.max(o, c) + up) * tick); d.L.push((Math.min(o, c) - dn) * tick); d.V.push(null); p = c }
+    return d };
+  const step = (p: number) => p + Math.round((rnd() - 0.5) * 24);
+  for (const [kind, tick] of [['whole', 1], ['milli', 0.001]] as const) {
+    sets.push(walk(`zero:${kind} crosses zero`, 1500, tick, (i, p) => i === 0 ? 40 : step(p)));
+    sets.push(walk(`zero:${kind} stands at zero for 60 bars`, 1500, tick, (i, p) => i === 0 ? 25 : (i > 300 && i < 360) || (i > 900 && i < 960) ? 0 : step(p)));
+    sets.push(walk(`zero:${kind} zero, then trades`, 1500, tick, (i, p) => i < 120 ? 0 : step(p)));
+    sets.push(walk(`zero:${kind} zero, then above zero only`, 1500, tick, (i, p) => i < 120 ? 0 : Math.abs(step(p))));
+  }
+  sets.push(walk('zero:all zero', 600, 1, () => 0));
+}
+if (SERIES) for (const [name, d] of Object.entries<any>(JSON.parse(readFileSync(SERIES, 'utf8')))) sets.push({ name: 'ext:' + name, T: d.T, O: d.O, H: d.H, L: d.L, C: d.C, V: d.V || d.C.map(() => null) });
 for (const f of ['BTCUSDT_1d', 'PEPEUSDT_1d', 'ZILUSDT_1d', 'PEPEUSDT_4h']) { if (!COINS || !existsSync(`${COINS}/${f}.json`)) continue; const d = JSON.parse(readFileSync(`${COINS}/${f}.json`, 'utf8'));
   sets.push({ name: 'coin:' + f, T: d.t.map((x: number) => new Date(x * (x < 1e11 ? 1000 : 1)).toISOString().slice(0, f.endsWith('1d') ? 10 : 16)), O: d.o, H: d.h, L: d.l, C: d.c, V: d.v }) }
 const variants = (r: any): Record<string, unknown>[] => { const base = Object.fromEntries(r.params.map((q: any) => [q.k, q.def])), out = [base];
@@ -49,7 +69,7 @@ const variants = (r: any): Record<string, unknown>[] => { const base = Object.fr
   return out };
 it('old against new', () => {
   const res: any = {}; let runs = 0, values = 0;
-  for (const d of sets) { const B = { T: d.T, O: d.O, H: d.H, L: d.L, C: d.C, V: d.V }, row: any = {};
+  for (const d of sets) { if (ONLY.length && !ONLY.includes(d.name.split(':')[0])) continue; const B = { T: d.T, O: d.O, H: d.H, L: d.L, C: d.C, V: d.V }, row: any = {};
     for (const r of REG) { if (r.key === 'alpha_smi_mtf') continue;
       for (const p of variants(r)) { let a: any, b: any; try { a = OLD[r.key](B as never, p) } catch (e) { a = { _e: String(e) } } try { b = NEW[r.key](B as never, p) } catch (e) { b = { _e: String(e) } }
         runs++;

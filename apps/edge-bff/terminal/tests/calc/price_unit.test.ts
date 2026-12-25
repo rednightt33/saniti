@@ -39,7 +39,22 @@ function power(a: any[], b: any[], step: number): number | null {
 
 describe('the price unit (ERRORS M1130)', () => {
   it('is 1 from a price of 1 upward and the price itself below', () => {
-    expect([unitOf(1), unitOf(4380), unitOf(-7), unitOf(0.25), unitOf(-0.25), unitOf(0), unitOf(NaN)]).toEqual([1, 1, 1, 0.25, 0.25, 0, 1]);
+    expect([unitOf(1), unitOf(4380), unitOf(-7), unitOf(0.25), unitOf(-0.25), unitOf(0), unitOf(NaN)]).toEqual([1, 1, 1, 0.25, 0.25, 1, 1]);
+  });
+  /* A series that touches zero (a yield, a spread, a macro figure) has bars whose price is exactly 0, and a tolerance
+     that follows the price would be 0 there: the tests that keep a division from a zero denominator then let 0 / 0
+     through, and RSI, ADX, PPO, BOP, NATR and others lost their value on a series standing at 0 (found 2026-12-25,
+     before any deploy; verification/asset_door/price_unit/ holds the run against the formulas of before). So whatever
+     the price, every tolerance the formulas take from it is a positive number: the unit itself (times 1e-10, 1e-12 and
+     1e-14) and its square (times 1e-14, a variance). */
+  it('gives a tolerance above 0 for every price, 0 and the smallest floats included', () => {
+    const prices = [0, -0, 5e-324, -5e-324, 2.3e-308, 1e-200, -1e-200, 2 ** -256, 2 ** -257, 1e-60, 4e-6, 0.999, 1, 1e300, Infinity, -Infinity, NaN];
+    for (const p of prices) {
+      const u = unitOf(p);
+      expect(u > 0 && u <= 1, `unit of ${p}`).toBe(true);
+      for (const t of [1e-10 * u, 1e-12 * u, 1e-14 * u, 1e-14 * u * u]) expect(t > 0, `tolerance of ${p}`).toBe(true);
+    }
+    expect([unitOf(2 ** -256), unitOf(2 ** -257), unitOf(1e-60), unitOf(5e-324)]).toEqual([2 ** -256, 1, 1e-60, 1]);
   });
   it('every registry indicator answers the same in another price unit', () => {
     const bad: string[] = [];
