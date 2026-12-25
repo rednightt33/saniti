@@ -29566,6 +29566,13 @@ now whole. Not measured again by this round: KS-02, KS-03, KS-06, KS-09 to KS-13
 not changed, `look_check11` apart: 6 failing lines, each failing with the same values before the round).
 
 
+**The small findings (2026-12-25).** After the list of the 60 small findings with a recommendation each and the HTML of group A, the
+user: "Kerjakan A, B, 6, 13", to "Boleh saya mulai kerjakan kelompok A, sekalian kelompok B (30 temuan ringan lain), no. 6
+(legenda EDGE algo di HP), dan no. 13 (dokumen skema database)?", asked with: on the branch only, the deploy asked apart, no
+formula changed, P1 to P4 untouched. Built the same day (`0a8098665`, `88cf47529`, `e50ac6ffb`): 54 findings, each named in ERRORS
+M1404 to M1419 with its test, and M1420. No formula, default or figure of an indicator changed; what the Backtest says about the broker
+data no longer appears on a run that reads none (M1418). Tested by its author only; the deploy is UD817, the re-check UD816.
+
 **What waits for the user** (pending-decisions register): the daily update of the table (UD640) and alerts on the five (UD641); the
 ingestion of the investor split (UD591). Answered and done 2026-12-24 and 2026-12-25: the settings (UD637), the migration and the load
 (UD638), the uploads and the push that deploy (UD639), the publisher's P4 (UD642).
