@@ -29228,7 +29228,15 @@ Urutan: T0, T1, T2, T3, lalu S1, S2. B1 ditunda. S1 boleh dimajukan karena riway
   di `31b7677a`: logo dinilai dari apa yang dijawab daftarnya. Sisa 483 logo terbit pada jalan per jam pertama sesudah versi cron diunggah.
 - **Memori Postgres-Assets** menyentuh batas 2,0 GB selama publikasi (cache file). Job publikasi masuk dengan login baca saja dan tidak bisa
   membersihkannya; sesudah publikasi penuh atau `verify`, pemuat dijalankan sekali (akhir jalannya membersihkan cache). Ditulis di README job.
-- **Belum selesai saat catatan ini ditulis:** `verify` penuh dan `neighbours` kedua (berjalan), unggah versi cron, pembersihan cache.
+- **Ditutup 2026-12-25 05:14-05:38 UTC:** `verify` penuh: 10.183 file dan 57.791.399 candle dibandingkan dengan database, **0 beda** (85 menit,
+  karena file dibaca satu per satu). `neighbours` kedua: `v1/` 32.772 objek, sidik `8a229ab5…`, berbeda dari sebelum publikasi (29.301). Sebabnya
+  terbaca di log: publisher saham sendiri berjalan dua kali di antaranya (03:16 dan 04:42 UTC) dan menulis 3.471 file, persis selisihnya; job koin hanya
+  menulis di `assets/v1/`. Versi cron `fafda4d3` terpasang (per jam, menit 35), diunggah dari kode sebelum perubahan T2 yang butuh migrasi 007.
+  Jalan pertamanya menerbitkan 483 logo sisanya: **486 dari 486 koin berlogo** (M1131 selesai di layanan). Pemuat dijalankan sekali; pembersihan
+  cache-nya ditolak karena job publikasi masih memegang kuncinya (jeda 600 detik sebelum menghapus file lama), dan memang tidak diperlukan: memori
+  Postgres-Assets sudah turun sendiri dari 2,00 GB ke 0,69 GB saat `verify` selesai. **Masih dibaca:** jalan terjadwal pertama (06:35 UTC).
+- **Pelajaran pemasangan:** unggahan versi cron sesudah unggahan "sekali jalan" ternyata langsung berjalan sekali; mode harus diset sebelum
+  mengunggah (sudah begitu, jadi aman). Ditulis di `deploy.sh` dan README job.
 
 ### Gambar contoh T2 (2026-12-25; dikirim ke user, menunggu persetujuan, UD648)
 

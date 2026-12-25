@@ -43,9 +43,12 @@ as file cache (the limit, 2 GB, was reached on 2026-12-25). This job logs in rea
 them, start `asset-price-loader` once (`LOADER_STEPS=migrate,prepare`, `apps/asset-price-loader/deploy.sh`); every run of
 the loader ends with the cache drop, as the price cron's does each morning. The hourly run reads one day and needs nothing.
 
-A service with a cron schedule does not run when it is deployed, and Run Now runs the latest deployment with the variables it
-was deployed with. For a run in another mode set the variables, then upload with `deploy.sh once` (no cron schedule: it runs
-once); upload without `once` afterwards to put the hourly cron back.
+Run Now runs the latest deployment with the variables it was deployed with. For a run in another mode set the variables, then
+upload with `deploy.sh once` (no cron schedule: it runs once); upload without `once` afterwards to put the hourly cron back.
+That upload may run once at once too (it did on 2026-12-25, after a `once` upload; asset-price-cron's upload the same day did
+not): set `ASSET_PUBLISH_MODE` back to `daily` before it. `DEPLOY_REF=<commit> deploy.sh` uploads that commit's folder, for
+when HEAD holds a change that waits for a migration. A run that replaced a file keeps its run lock for the 600 s before it
+deletes the old one: the hourly run that falls inside is left out by Railway, and a cache drop asked meanwhile is refused.
 
 Tests: `TEST_DATABASE_URL=... python -m pytest` (the database is emptied; the bucket is a dictionary). Deploy:
 `apps/asset-publisher/deploy.sh` (a CLI upload; the user's confirmation first). A trial on real candles:

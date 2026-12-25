@@ -11048,7 +11048,7 @@ in its staleness check.
 - **Lesson for new data:** a candle is no trade. Count candles with volume, and compare the value with the other sources.
 - **Evidence:** `verification/asset_door/audit_20261224.md`.
 
-### M1131 — The first whole publication of the coins published 3 logos of 486: an index left by a trial counted as "the logos are there" (found 2026-12-25 by its author in the publication's log, EXEC-CRYPTO-PAGES T1; fixed in `31b7677a`, on the branch, asset-publisher not yet uploaded with it; tested by its author only)
+### M1131 — The first whole publication of the coins published 3 logos of 486: an index left by a trial counted as "the logos are there" (found 2026-12-25 by its author in the publication's log, EXEC-CRYPTO-PAGES T1; fixed in `31b7677a`, on asset-publisher since `fafda4d3` (2026-12-25 05:25 UTC, a CLI upload; the code is on the session branch, not on `main`); tested by its author only)
 
 - **Symptom:** the whole publication of 2026-12-25 (486 coins, 10,064 files) logged no `logos` line; `ref/logos.json.gz` held the 3 coins of the trial run
   made minutes before (BTC, ETH, PEPE). No page reads the files yet.
@@ -11066,7 +11066,8 @@ in its staleness check.
 - **Verified (2026-12-25, by its author):** `test_the_logo_index_covers_the_list_whatever_the_order_of_the_runs` (a trial of one coin, then the whole
   run: every coin has its answer; no second request for a coin answered, "none found" included; a run for one coin keeps the others; a coin that left
   the list leaves; a coin listed later is asked for in the next run; after 7 days all are asked again). It fails on the code before. The suite: 20
-  tests. On Railway: the next hourly run after the upload fetches the 483 logos (read from its `logos` line; recorded in EXEC.md when read).
+  tests. On Railway (2026-12-25 05:26:44 UTC, deployment `fafda4d3`, its `logos` line): asked 483, uploaded 483, 486 of 486 listed with a logo,
+  none kept after a failure, none without.
 - **Does not cover:** a logo that changed at its source is seen only at the 7-day refresh, as before.
 - **Lesson:** a run for a part (a trial, `ONLY`) is a state the whole run must expect to find; a reference is due by coverage (which entries have an
   answer), never by "the file exists".

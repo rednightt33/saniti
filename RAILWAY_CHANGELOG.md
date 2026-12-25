@@ -29,8 +29,24 @@
      2.0 GB limit from 03:13 (file cache; nothing failed). `verify` and the second `neighbours`: see the lines added below when they end.
 - **Found in the run (ERRORS M1131):** no `logos` line: the trial's index of 3 logos counted as "the logos are there". Fixed in `31b7677a`; the hourly
   run after the upload of the cron version fetches the other 483.
-- **Still to do in this deploy (within the same go):** read `verify` and `neighbours`; upload the cron version (`deploy.sh`, `ASSET_PUBLISH_MODE`
-  `daily`, schedule `35 * * * *`); start asset-price-loader once so its end drops the file cache.
+- **Closed 2026-12-25 05:14-05:38 UTC (within the same go):**
+  7. **`verify`** ended 05:14:11 (5,100 s: one file read at a time): 10,183 files and 57,791,399 candles against the database, **0 differences**.
+     **`neighbours`** 05:14:59: `assets/` 10,677 objects, 800,488,917 bytes; `v1/` 32,772 objects, 1,421,565,279 bytes, newest 04:50:15, digest
+     `8a229ab507050fa35f64f3b4`. `v1/` is not what it was at the trial (29,301 objects, digest `e7fe93bb…`): the stock publisher ran twice meanwhile
+     by itself (terminal-publisher's containers 03:16:40 and 04:42:12; its `done` line of 04:50:17: `daily`, `files_written` 3,471, 14.54 MB), and
+     32,772 − 29,301 = 3,471, its own count. asset-publisher writes under `assets/v1/` only (`Store.key`, its test).
+  8. **asset-publisher `fafda4d3`** SUCCESS 05:25:49: the cron version (`35 * * * *`, `ASSET_PUBLISH_MODE=daily` set with deploys skipped), a CLI
+     upload of the folder as of `791ba9dd` (`DEPLOY_REF`: the publisher with the logos' fix `31b7677a`, without the change that reads the table of
+     migration 007, which is not applied). This upload ran once when deployed (05:26:00; asset-price-cron's did not at 02:43): `logos` asked 483,
+     uploaded 483, **486 of 486 with a logo**, none failed (ERRORS M1131 closed on the service); `published` `daily`, 0 files to write, 34.8 s; then
+     its 600 s wait before the replaced logo index is deleted, holding its run lock. Rollback: redeploy `de17be2c` (it would run `backfill,verify,
+     neighbours` once again: set `ASSET_PUBLISH_MODE` first).
+  9. **asset-price-loader `203f2f12`** 05:27 (a redeploy of `0135e8c4`'s build, `LOADER_STEPS=migrate,prepare`; nothing to migrate, both logins
+     ready). Its cache drop was refused (`reason` `job`, 1: the publisher's run lock of step 8) until its 600 s limit; none was needed: Postgres-Assets
+     went from 2.00 GB (05:14) to 0.69 GB (05:20) when the verification's session ended, and stayed there.
+  - **Still to read:** the first scheduled run (06:35 UTC; the one of 05:35 falls inside the wait of step 8).
+  - **The CLI here:** with `RAILWAY_TOKEN` set in the container `railway up` answered "Failed to get data from GraphQL response" (it asks for a
+    project token; the session's credential is not one); the upload ran with `env -u RAILWAY_TOKEN`.
 - **Not verified:** `railway config plan` (the TypeScript SDK is not installed here); `.railway/railway.ts` was edited by hand (`asset-publisher`
   added; the loader's variables listed as they are).
 
