@@ -62,6 +62,17 @@ export function brokerRows(t: Ticker, seed: number): Row[] {
 }
 
 /** The gate's market: IHSG (no volume) and three stocks, one with a suspension (12 sessions missing). */
+/** EXEC-TRADE-FLOW-IND: a made-up trade flow session per bar of a ticker (the aggressive buys and sells: Rupiah, lots at
+    slightly different average prices on the two sides, trades), every figure drawn from the seed, so each session
+    differs and a value that read a later one would change with the cut. */
+export interface TradeRow { d: string; bv: number; sv: number; bl: number; sl: number; bf: number; sf: number }
+export function tradeRows(t: Ticker, seed: number): TradeRow[] {
+  const r = rng(seed);
+  return t.dates.map((d, k) => {
+    const price = Number(t.bars.C[k]) || 1000, bl = Math.round(500 + 4500 * r()), sl = Math.round(500 + 4500 * r());
+    return { d, bl, sl, bv: Math.round(bl * 100 * price * (1 + 0.004 * r())), sv: Math.round(sl * 100 * price * (1 - 0.004 * r())), bf: Math.round(20 + 400 * r()), sf: Math.round(20 + 400 * r()) };
+  });
+}
 export function market() {
   const N = 560, ALL = sessions('2018-01-02', N), skip = new Set(Array.from({ length: 12 }, (_, k) => 300 + k));
   const ihsg = ticker('IHSG', 11, ALL, true);

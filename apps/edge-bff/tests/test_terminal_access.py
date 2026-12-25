@@ -48,7 +48,7 @@ QUOTA = {'tickers_per_hour': 60, 'tickers_per_day': 200, 'files_per_hour': 300, 
 # what a plan holding every data set ({"all": true}) sends from the beta: terminal-api's ids, the lab one included
 # (`assets`, EXEC-CRYPTO-PAGES T2: a lab item is held on the beta by a plan that holds the family; on the live site by
 # nobody, test_the_asset_shelf_is_closed_on_the_live_site_for_everyone_the_administrator_included)
-ALL_DATASETS = ['price', 'broker', 'events', 'yield', 'intraday', 'reference', 'assets']
+ALL_DATASETS = ['price', 'broker', 'events', 'yield', 'trade_flow', 'intraday', 'reference', 'assets']
 
 
 class FakeApi:

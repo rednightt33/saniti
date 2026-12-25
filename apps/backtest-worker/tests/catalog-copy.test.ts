@@ -10,10 +10,14 @@ import { NOT_PER_DAY } from '../src/grammar.ts';
 import { grammarCatalog } from '../../edge-bff/backtest/tests/grammar-catalog.ts';
 
 test('the page tests\' copy of the catalog\'s grammar part is the worker\'s rule for a session without the admin right', () => {
-  for (const flowOn of [true, false]) {
-    const copy = grammarCatalog(flowOn);
-    assert.deepEqual(copy.flow_indicators, flowIndicators(flowOn).filter(x => x.access !== 'admin'), `flow ${flowOn ? 'on' : 'off'}`);
+  // EXEC-TRADE-FLOW-IND: and with and without the publication's trade flow (the indicators that read it)
+  for (const flowOn of [true, false]) for (const trade of [false, true]) {
+    // the copy computes `defaults` and `filled` when first read (getters): compared as the plain values JSON carries
+    const copy = JSON.parse(JSON.stringify(grammarCatalog(flowOn, trade)));
+    assert.deepEqual(copy.flow_indicators, JSON.parse(JSON.stringify(flowIndicators(flowOn, trade).filter(x => x.access !== 'admin'))), `flow ${flowOn ? 'on' : 'off'}, trade flow ${trade ? 'published' : 'not published'}`);
     assert.deepEqual(copy.grammar_refusals, { ...NOT_PER_DAY });
   }
   assert.ok(grammarCatalog(true).flow_indicators!.length > 30, 'the copy lists the registry\'s indicators');
+  const needy = flowIndicators(true, false).filter(x => !x.available && /trade flow/.test(x.reason ?? '')).map(x => x.id);
+  assert.ok(needy.length >= 5 && flowIndicators(true, true).filter(x => needy.includes(x.id)).every(x => x.available), `the trade flow entries follow the publication: ${needy.join(',')}`);
 });

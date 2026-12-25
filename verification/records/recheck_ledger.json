@@ -47930,7 +47930,7 @@
     "b7448e94d"
    ],
    "fix_note": "data on the shared database (both sites), jobs 3c99f6f9, 1d110a2a, ac589eca, 2026-12-24 UTC; the procedure UPDATE_TABLE.md part C2 (ERRORS D22, M1117)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: 2,140 daily rows one ratio 5 before the split and 1 after; Feature 01 and 04 closes equal to the price on every row; four intraday series rescaled; validate_feature_08 0 differences on 5 dates",
    "status": "waiting",
    "open_row": "",
@@ -48495,7 +48495,7 @@
     "b7448e94d"
    ],
    "fix_note": "migration 20261225_020 on the shared database: four descriptions (ERRORS M1113)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the four rows read back, 66 lists as before",
    "status": "waiting",
    "open_row": "",
@@ -48576,7 +48576,7 @@
     "b7448e94d"
    ],
    "fix_note": "data on the shared database (both sites), jobs 3c99f6f9, 1d110a2a, ac589eca, 2026-12-24 UTC; the procedure UPDATE_TABLE.md part C2 (ERRORS D22, M1117)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: 2,140 daily rows one ratio 5 before the split and 1 after; Feature 01 and 04 closes equal to the price on every row; four intraday series rescaled; validate_feature_08 0 differences on 5 dates",
    "status": "waiting",
    "open_row": "",
@@ -48792,7 +48792,7 @@
     "b7448e94d"
    ],
    "fix_note": "data on the shared database (both sites), jobs 3c99f6f9, 1d110a2a, ac589eca, 2026-12-24 UTC; the procedure UPDATE_TABLE.md part C2 (ERRORS D22, M1117)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: 2,140 daily rows one ratio 5 before the split and 1 after; Feature 01 and 04 closes equal to the price on every row; four intraday series rescaled; validate_feature_08 0 differences on 5 dates",
    "status": "waiting",
    "open_row": "",
@@ -48846,7 +48846,7 @@
     "b7448e94d"
    ],
    "fix_note": "shares_row_job.py, job 8bf348ff on the shared database; the loader guard is open: EXEC.md register UD621 (ERRORS M1111)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: a dry run and the row read back (4,687,500,000 shares, Rp 2.766T)",
    "status": "waiting",
    "open_row": "",
@@ -48954,7 +48954,7 @@
     "b7448e94d"
    ],
    "fix_note": "migration 20261225_010 on the shared database and every Radar day worked out again (ERRORS M1112)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: DRYRUN of the migration with 23 December (831 stocks, Broad Rp 993.2M, Liquid Rp 12.30B), then redo_days_job.py over 282 dates",
    "status": "waiting",
    "open_row": "",
@@ -49600,7 +49600,7 @@
     "b7448e94d"
    ],
    "fix_note": "job e9b49673 on the shared database and the step in UPDATE_TABLE.md part C2; an automatic recount is asked: EXEC.md register UD621 (ERRORS M1117)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: validate_feature_08.py, 5 dates, 0 differences",
    "status": "waiting",
    "open_row": "",
@@ -49627,7 +49627,7 @@
     "5d9f85a75"
    ],
    "fix_note": "apps/terminal-publisher overview.moved_stocks and closes_print, used by overview.py and sector.py (ERRORS M1118); not deployed: EXEC.md UD622",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_overview.py, tests/test_sector.py; read-only on the published files: exactly the five stocks",
    "status": "waiting",
    "open_row": "",
@@ -49654,7 +49654,7 @@
     "2c2f31bba"
    ],
    "fix_note": "ERRORS M1119",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_a_setting_written_late_does_not_take_the_layout_away (red on the old code with the same text), the alert, layout and sign-in browser tests",
    "status": "waiting",
    "open_row": "",
@@ -49681,7 +49681,7 @@
     "2c2f31bba"
    ],
    "fix_note": "ERRORS M1120",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: two tests in edge_session_phase1.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -49708,7 +49708,7 @@
     "2c2f31bba"
    ],
    "fix_note": "ERRORS M1121",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_the_parts_of_the_edge_bff_job_hold_every_test_file_once; both parts collected, 954 and 918 of 1,872",
    "status": "waiting",
    "open_row": "",
@@ -49913,7 +49913,7 @@
     "ba6e395f7"
    ],
    "fix_note": "verification/screener/old_refined_mockup/interactive: oldwin.ts, scope.mjs, columns.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: computed box and style of every element of both windows against the page's, gaps at 1152-1920 px, 22 clicks without an error",
    "status": "waiting",
    "open_row": "",
@@ -49942,13 +49942,254 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER",
    "area": "Screener worker: terbangun oleh deploy beta",
    "fix_commits": [
     "79978a4ab"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1122"
+  },
+  {
+   "key": "feature/TF1-terminal",
+   "finding_id": "TF1",
+   "title": "The five Trade Flow indicators in the lab Terminal",
+   "finding": "Check on the beta, after the data is loaded and published: Indicators menu, family Trade Flow: FL58 Net Ratio, FL59 Up-Day Net, FL60 Price Gap, FL61 Unexplained Move, FL62 Ticket Size Ratio. Each draws in its own pane on D, W, M and on 1H (read daily); its Settings show its own numbers and the Reference line (Off, Average, Percentile, Standard deviation, Contrast colour above the line); the legend says why there is no value (loading, no file, before 2023-09-01, not enough history). Recompute one value of each by hand from IDX_Stock_Flow_Daily for one stock and date. No value may read a later day. An index (IHSG) and a bond are not offered them.",
+   "fix_note": "terminal/src/lab/index.ts; app/flowIndicators.ts wantTrade, note; data/live.ts loadTradeFlow; scripts/build_flow_registry.py trade_flow_indicators",
+   "author_test": "By its author only: tests/calc/trade_flow.test.ts (11, by hand and a second implementation of FL61); the study parity on 8 real stocks (outside Git); a browser on real BBRI rows served locally (D, W, 1H, the dialog).",
+   "status": "to_check",
+   "from": "feature",
+   "fix_commits": [
+    "693242e15",
+    "fe8a2c07e"
+   ],
+   "evidence": "verification/terminal_api/flow_indicators/FORMULAS.md section 4",
+   "errors": [],
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)"
+  },
+  {
+   "key": "feature/TF2-screener",
+   "finding_id": "TF2",
+   "title": "The Trade Flow indicators in the Screener",
+   "finding": "Check: without the tradeflow file the five are REQUIRES_DATA with the reason and a condition on one is refused; with it a value condition and the Reference line tests (above, below, out) give each stock the Terminal's value at its last candle; Unexplained Move's baseline is lowered to fit 60 sessions; a stock without a row has no value; a file refused by its check leaves the snapshot usable and is named.",
+   "fix_note": "screener/src/core/flowmetrics.ts tradeOnCandles, validate.ts, catalog.ts; screener-worker/src/snapshot.ts tradeStore",
+   "author_test": "By its author only: screener-worker tests/flow.test.ts and snapshot.test.ts (the two EXEC-TRADE-FLOW-IND tests), the Screener page suite.",
+   "status": "to_check",
+   "from": "feature",
+   "fix_commits": [
+    "693242e15",
+    "fe8a2c07e"
+   ],
+   "evidence": "SCREENER_ONBOARDING.md (the tradeflow file)",
+   "errors": [],
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)"
+  },
+  {
+   "key": "feature/TF3-backtest",
+   "finding_id": "TF3",
+   "title": "The Trade Flow indicators in the Backtest",
+   "finding": "Check: a condition on FL58-FL62 is refused with FLOW_UNAVAILABLE naming the trade flow while the publication has none, and nothing is downloaded; with it the run reads the dataset and the condition is on exactly the days the formula gives; the look-ahead gate holds for every output and option (data cut at t); a stock without a file runs without a value; the catalog marks the five by the publication; a card of each runs its shown numbers.",
+   "fix_note": "backtest/src/core/datafile.ts tradeFlowDays; backtest-worker/src/terminal.ts, validate.ts, run.ts, catalog.ts, grammar.ts",
+   "author_test": "By its author only: backtest-worker tests (lookahead, flow-grammar, flow-defaults, catalog-copy, datafile, run): 329 of 330, the other one (M463, a heap limit) fails on unchanged main in the same container.",
+   "status": "to_check",
+   "from": "feature",
+   "fix_commits": [
+    "693242e15",
+    "fe8a2c07e"
+   ],
+   "evidence": "apps/edge-bff/backtest/CONTRACT.md (Trade flow)",
+   "errors": [],
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)"
+  },
+  {
+   "key": "feature/TF4-data-path",
+   "finding_id": "TF4",
+   "title": "The trade flow from the table to the files: migration, loader, publisher, terminal-api",
+   "finding": "Check after the apply and the first publication on dev: IDX_Stock_Flow_Daily holds the pulled rows (count, dates, sum per date against the pulled files; Table_Catalog and Column_Catalog rows; grants to the publisher's and pgweb's roles only); the loader run twice changes nothing; the publisher's yearly files and the tradeflow file equal the table (verify mode), state.json trade_flow_through is the newest date; terminal-api answers the dataset, cuts it for an owner with a history cap and locks it for one without the right; the dataset is lab (beta only). A daily run on an unchanged table writes nothing and keeps the tradeflow file (xsection_skipped, unchanged since the last run).",
+   "fix_note": "database/migrations/20261224_100_idx_stock_flow_daily.sql; verification/stockbit_intraday_flow/load_full_day.py; terminal-publisher/trade_flow.py, publisher.py; terminal-api app/main.py, bucket.py; edge-bff app/terminal_access.py, catalog/releases.json",
+   "author_test": "By its author only, on a local test PostgreSQL (not dev): the migration, a load of 884,658 rows and a second load of 0; the publisher's statements as a reader-only login; publisher tests (406), terminal-api tests (223).",
+   "status": "to_check",
+   "from": "feature",
+   "fix_commits": [
+    "693242e15",
+    "fe8a2c07e",
+    "fe9faefdd"
+   ],
+   "evidence": "EXEC.md EXEC-TRADE-FLOW-IND",
+   "errors": [],
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)"
+  },
+  {
+   "key": "errors/M1125",
+   "finding_id": "",
+   "title": "The Backtest worker called tradeFlowDays without importing it",
+   "errors": [
+    "M1125"
+   ],
+   "finding": "A Backtest run with a trade flow condition (FL58-FL62) ended with \"tradeFlowDays is not defined\" when a stock's trade flow file was read (apps/backtest-worker/src/terminal.ts loadTicker). Check: the run completes; and no other worker source names something it does not import or define.",
+   "fix_note": "backtest-worker/src/terminal.ts import; tests/run.test.ts the whole-run test",
+   "author_test": "By its author only: tests/run.test.ts \"EXEC-TRADE-FLOW-IND: a trade flow condition through the worker\"; one type-checker scan of the three workers' sources for names not defined.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)",
+   "fix_commits": [
+    "fe8a2c07e"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1125"
+  },
+  {
+   "key": "errors/M1064",
+   "finding_id": "",
+   "title": "The publisher re-read every intraday series on every run until the next intraday load",
+   "errors": [
+    "M1064"
+   ],
+   "finding": "Runs between two intraday loads planned every series again (3,424 on dev, 4 to 5.5 minutes, nothing written) and rebuilt each timeframe's cross-sectional file with the same bytes, because the mark never passes the last load and a planned series counted as changed. Check on dev after the upload: the second run after an intraday load logs planning step intraday with series 0 and already_published near the number of records, builds no intraday-{tf} file and writes no manifest for it; a record committed late (changed_at before the mark, newer than its series holds) is still published; a real load publishes its series and rebuilds its timeframes' files; verify mode finds no difference.",
+   "fix_note": "built in 229349e96, taken out of the branch in 33a738c48 on the user's word of 2026-12-25 (on hold); terminal-publisher/publisher.py intraday_plan, intraday_published, publish_intraday (manifest intraday.<tf>.changed_at), the series passed to intraday_xsection_plan",
+   "author_test": "By its author only: tests/test_intraday_xsection.py (the records of the last load inside the overlap; a record committed late; a planned series whose files did not change); the publisher suite, 424 passed. terminal-publisher runs it since e6d6b5de (2026-12-25); its first run read by the author (204.5 s, RAILWAY_CHANGELOG 2026-12-25), the second run and the run after a Stockbit round not yet.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "EXEC.md EXEC-PUBLISHER-SPEED-2 \"On hold\" (UD645, UD646)",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "open",
+   "from": "fix",
+   "runs_on": "none",
+   "execution": "EXEC-PUBLISHER-SPEED-2",
+   "area": "Publisher: kecepatan terbit (PUBLISHER-SPEED-2)",
+   "fix_commits": [],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1064"
+  },
+  {
+   "key": "errors/M1124",
+   "finding_id": "",
+   "title": "Every Stockbit round made the publisher plan every events file again (the stamp read the load time)",
+   "errors": [
+    "M1124"
+   ],
+   "finding": "After a round every ticker's events stamp moved (the table is deleted and written whole), so 864 events files were planned, read and measured again (163 s in \"event stamps read\"). Check on dev after the upload: the first run after the upload republishes no events file for the stamp's new form; the run after a Stockbit round logs event stamps read with changed near the number of tickers whose events really changed; a ticker whose event row changed is still republished and its broker basis measured; the actions file and Corporate Actions page follow a real change.",
+   "fix_note": "built in 229349e96, taken out of the branch in 33a738c48 on the user's word of 2026-12-25 (on hold); terminal-publisher/publisher.py EVENT_STAMPS_SQL (no max(ingestion_time)), EVENT_STAMP_LOAD_TIME, changed_events",
+   "author_test": "By its author only: tests/test_publisher.py \"an events stamp does not read the load time and an older stamp with it still matches\" and the events tests beside it; the publisher suite, 424 passed. terminal-publisher runs it since e6d6b5de (2026-12-25); its first run read by the author (204.5 s, RAILWAY_CHANGELOG 2026-12-25), the second run and the run after a Stockbit round not yet. The database part (the function writing only the rows that differ) is not built.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "EXEC.md EXEC-PUBLISHER-SPEED-2 \"On hold\" (UD645, UD646)",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "open",
+   "from": "fix",
+   "runs_on": "none",
+   "execution": "EXEC-PUBLISHER-SPEED-2",
+   "area": "Publisher: kecepatan terbit (PUBLISHER-SPEED-2)",
+   "fix_commits": [],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1124"
+  },
+  {
+   "key": "errors/M1126",
+   "finding_id": "",
+   "title": "The charts' data waited for every page, and the price cross-section was built on every run",
+   "errors": [
+    "M1126"
+   ],
+   "finding": "The manifests and state.json were written after every page (the broker files of 2026-12-24 waited about 17 minutes in the bucket), and the price cross-sectional file was read and encoded in every daily run (55 to 73 s, same bytes). Check on dev after the upload: a run logs published part data before the pages and done after them; the first state.json names only objects the bucket holds, carries the pages of the last publication and pages_pending, the second has none; finished_at changes once when no page changed and twice when one did; terminal-api, the Screener, Broker P&L, pattern and Backtest workers follow both publications without an error (their logs across one run with new pages); a check tick reports a state.json left with pending pages; xsection_skipped price on a run without a new price stamp, the 07:30 WIB run builds it, and every ticker's slice equals its pack (verify mode).",
+   "fix_note": "built in 229349e96, taken out of the branch in 33a738c48 on the user's word of 2026-12-25 (on hold); terminal-publisher/publisher.py _run (the order), put_state, carry_page, check_publication, xsection_price, changed_prices (price_stamp), state.json price_xsection_stamp and pages_pending",
+   "author_test": "By its author only: tests/test_radar.py (the two publications; a run stopped among its pages), tests/test_publisher.py (the price file kept, built by the cleanup run, on a lost object and after a failed build; the check tick); the publisher suite, 424 passed; terminal-api's suite unchanged. terminal-publisher runs it since e6d6b5de (2026-12-25); its first run read by the author (204.5 s, RAILWAY_CHANGELOG 2026-12-25), the second run and the run after a Stockbit round not yet.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "EXEC.md EXEC-PUBLISHER-SPEED-2 \"On hold\" (UD645, UD646)",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "open",
+   "from": "fix",
+   "runs_on": "none",
+   "execution": "EXEC-PUBLISHER-SPEED-2",
+   "area": "Publisher: kecepatan terbit (PUBLISHER-SPEED-2)",
+   "fix_commits": [],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1126"
+  },
+  {
+   "key": "errors/M1141",
+   "finding_id": "",
+   "title": "The Screener guide's four line pointers into edge-bff/app/screener.py went stale",
+   "errors": [
+    "M1141"
+   ],
+   "finding": "CI job screener-worker red on main at e4ccb0a42 and 4d7a725b8: \"every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it on its first line\" (lines 690, 718, 720, 723 cite apps/edge-bff/app/screener.py three lines early after 79978a4ab). Check: the job green on main after the push that carries the fix; no other pointer of the guide stale.",
+   "fix_note": "SCREENER_ONBOARDING.md: the four pointers moved by a diff mapping",
+   "author_test": "By its author only: the worker's pointer check (apps/screener-worker/tests/doc-pointers) answers no problem on the branch. Not on main yet.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)",
+   "fix_commits": [
+    "6589c01d3"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1141; CI of 4d7a725b8"
+  },
+  {
+   "key": "errors/M1142",
+   "finding_id": "",
+   "title": "Trade Flow Price Gap and Ticket Size Ratio in the engine's cycle colours, not the mockup's",
+   "errors": [
+    "M1142"
+   ],
+   "finding": "The user on the beta, 2026-12-25: \"warnanya in terms of how it display visually tidak sama dengan mockup yang awalnya kamu kasih\"; then option B of four (navy and slate) for these two indicators only. Check on the beta: Price Gap a navy line (#0B2545), its Reference line slate (#8D99AE) dashed; Ticket Size Ratio navy at or above 1 and burgundy (#7A1F2B) below, a soft area to 1; on line and bars, with a Reference line and with \"Contrast colour above the line\" on (the contrast wins); a colour set in the Style tab is kept; no other indicator changed colour; the public Terminal bundle names neither id nor look.",
+   "fix_note": "terminal/src/data/flowLook.json; app/flowIndicators.ts (the look merged into the outputs, the Reference line and the areas); app/indicators.ts (a fixed-value area, a Reference line keeps its own colour); data/palette.ts ({of, level}); shared/release-filter.mjs; tests/test_releases.py",
+   "author_test": "By its author only: the lab build on BBRI (five panes beside the mockup; line and bars; with and without a Reference line); Terminal vitest 2,257 passed; tests/test_releases.py; the public build read for the ids and colours.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)",
+   "fix_commits": [
+    "3acfbb976"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1142"
   }
  ]
 }

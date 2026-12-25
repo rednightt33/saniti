@@ -6,7 +6,8 @@
    The candles are MADE UP (a seeded walk: the same every run, no market data), so the checks of a coin's page run without an
    exported file and their pictures may be kept. A folder that holds real rows serves them instead, per asset:
    ax_<CLASS>_<CODE>.json (rows [date, o, h, l, c, v]) and aix_<CLASS>_<CODE>_<tf>.json (rows [t UTC seconds, o, h, l, c, v]);
-   those stay out of Git as every exported row does.
+   those stay out of Git as every exported row does. logos/<CODE>.svg in the folder is the asset's logo (the list `asset_logos`
+   names it, GET /logo/CLASS:CODE serves it); without one the page shows its monogram.
 
    Two classes on purpose: nothing a page does for an asset may depend on the word "crypto" (EXEC.md, "Uji keberlakuan
    umum"). METAL has no benchmark, CRYPTO's is CRYPTO:BTC; CRYPTO:LINK shares its symbol with an IDX stock. */
@@ -81,8 +82,10 @@ export function assetShelf(DATA, { sha, gz, columnar }) {
   const rows = [...LIST, ...MORE].sort((x, y) => x.rank - y.rank || (x.ticker < y.ticker ? -1 : 1)).map(a => [a.ticker, a.name, a.cls.toLowerCase(), CLASSES[a.cls].name, a.symbol, a.venue, a.pair, a.quote,
     CALENDAR.name, [], a.rank, '2024-01-01', '2026-12-24', Object.keys(ASSET_TIMEFRAMES)]);
   const COLUMNS = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes'];
+  const logoFile = a => DATA && existsSync(join(DATA, 'logos', `${a.code}.svg`)) ? readFileSync(join(DATA, 'logos', `${a.code}.svg`)) : null;
+  const logos = LIST.map(a => [a.ticker, logoFile(a)]).filter(([, b]) => b);
   const refs = { assets:gz({ schema_version:1, dataset:'reference', name:'assets', columns:COLUMNS, ...columnar(rows, COLUMNS) }),
-    asset_logos:gz({ schema_version:1, dataset:'reference', name:'logos', columns:['ticker', 'sha256'], ticker:[], sha256:[] }) };
+    asset_logos:gz({ schema_version:1, dataset:'reference', name:'logos', columns:['ticker', 'sha256'], ticker:logos.map(l => l[0]), sha256:logos.map(l => sha(l[1])) }) };
   /** POST /bundle for an asset, or null for a code the shelf does not hold */
   function bundle(ticker, datasets, timeframe, files, origin) {
     const a = of(ticker); if (!a) return null;
@@ -103,5 +106,5 @@ export function assetShelf(DATA, { sha, gz, columnar }) {
     }
     return { ticker, window:null, generated_at:null, expires_in_seconds:120, encoding:'gzip json', datasets:out, timeframes, kind:'asset', instrument:instrument(a) };
   }
-  return { refs, bundle, has:t => !!of(t), list:LIST };
+  return { refs, bundle, has:t => !!of(t), list:LIST, logo:t => { const a = of(t); return a ? logoFile(a) : null } };
 }

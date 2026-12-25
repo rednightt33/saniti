@@ -59,3 +59,31 @@ describe('FL53 in the registry', () => {
     for (const v of ['above_avg', 'above_pctl']) expect(computeFlow('FL53', ctx, { ...base, bar_color:v })).toEqual(off);
   });
 });
+
+/* data/flowLook.json (the user 2026-12-25, option B): a line and its bars coloured by the side of a fixed level their own
+   output is on (Trade Flow Ticket Size Ratio: navy at or above 1, burgundy below) */
+describe('a palette chosen by the side of a fixed level', () => {
+  const o = { palette:['#0B2545', '#7A1F2B'], paletteFrom:{ of:'value', level:1 } };
+  it('gives 0 at or above the level, 1 below it and no index without a value', () => {
+    const value = [1.2, 1, 0.99, null, undefined, NaN, 0.4];
+    expect(paletteSource(o, {}, { value })).toEqual([0, 0, 1, null, null, null, 1]);
+    expect(paletteSource(o, {}, { value })).toBe(paletteSource(o, {}, { value }));          // kept while the array lives
+    expect(paletteSource({ ...o, paletteFrom:{ of:'value', level:0 } }, {}, { value })).toEqual([0, 0, 0, null, null, null, 0]);
+    expect(paletteSource(o, {}, {})).toBeNull();
+    expect(paletteSource({ paletteFrom:{ of:'value', level:1 } }, {}, { value })).toBeNull();   // no palette
+  });
+  it('is what the look file gives Ticket Size Ratio, and every id of that file is a Flow indicator with those outputs', () => {
+    const LOOK = JSON.parse(readFileSync(new URL('../../src/data/flowLook.json', import.meta.url), 'utf8'));
+    const byId = new Map<string, any>(FLOW.indicators.map((r: any) => [r.id, r]));
+    for (const [id, look] of Object.entries<any>(LOOK.indicators)) {
+      const r = byId.get(id);
+      expect(r, id).toBeTruthy();
+      for (const k of Object.keys(look.outs || {})) expect(r.outputs, `${id}.${k}`).toContain(k);
+      for (const f of look.fills || []) { expect(r.outputs, `${id} fill`).toContain(f.a); expect(typeof f.value === 'number' || r.outputs.includes(f.b) || typeof f.level === 'string').toBe(true) }
+      const from = look.outs?.value?.paletteFrom;
+      if (from && typeof from === 'object' && 'of' in from) expect(r.outputs).toContain(from.of);
+    }
+    expect(LOOK.indicators.FL62.outs.value.paletteFrom).toEqual({ of:'value', level:1 });
+    expect(byId.get('FL62').guides).toEqual([1]);                                       // the level is the indicator's own guide
+  });
+});

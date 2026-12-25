@@ -1,0 +1,82 @@
+"""EXEC-TRADE-FLOW-IND T3 (the user 2026-12-24): the trade flow step of the publisher's run.
+
+public."IDX_Stock_Flow_Daily" (migration 20261224_100: per code and date the Regular board's aggressive buys and sells of the
+whole day) is published in two shapes, both small:
+
+  trade_flow/{TICKER}/{YEAR}.<sha256>.json.gz   one stock's sessions of a year (dataset `trade_flow`, under the manifest's
+                                                `datasets`, as its price and broker years): the Terminal, the Backtest
+                                                worker and the alert worker read them through terminal-api /bundle
+  xsection/tradeflow.<sha>.json.gz              every published stock's newest XSECTION_SESSIONS sessions in one file, for
+                                                the Screener (the window of its broker day files)
+
+A ticker-year is written again when its source stamp (rows, last date, last write, sum of the values) differs from the
+manifest's, as a price year is, so a corrected old date is seen. state.json `trade_flow_through` is the table's newest
+date; terminal-api /state serves it and the workers offer the indicators that need the trade flow only while it is set.
+
+Modes: daily and backfill (the changed years; backfill every year), trade_flow (manual: every year of every stock, or of
+TERMINAL_TICKERS). Before the migration is applied, or while the publisher's login may not read the table, the step logs
+trade_flow_unavailable and publishes nothing (the publisher may be deployed first); an index and a bond have no trade flow."""
+
+DATASET = 'trade_flow'
+XSECTION = 'tradeflow'
+MAINTAINED_BY = ('daily', 'backfill', 'trade_flow')
+UNAVAILABLE = 'public."IDX_Stock_Flow_Daily" is not in the database or not readable (migration 20261224_100 not applied yet)'
+BOARD = 'Regular'
+COLUMNS = ['d', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf']
+TABLE = 'public."IDX_Stock_Flow_Daily"'
+PROBE_SQL = ("SELECT to_regclass('public.\"IDX_Stock_Flow_Daily\"') IS NOT NULL "
+             "AND coalesce(has_table_privilege(current_user, to_regclass('public.\"IDX_Stock_Flow_Daily\"'), 'SELECT'), false)")
+THROUGH_SQL = f"SELECT max(trade_date)::text, min(trade_date)::text FROM {TABLE} WHERE market_board = '{BOARD}'"
+ROWS_SQL = ('SELECT trade_date::text, buy_value::float8, sell_value::float8, buy_lots::float8, sell_lots::float8, buy_freq, sell_freq '
+            f"FROM {TABLE} WHERE ticker = %s AND market_board = '{BOARD}' AND trade_date BETWEEN %s AND %s ORDER BY trade_date")
+STAMPS_SQL = ("SELECT ticker, extract(year FROM trade_date)::int, count(*), max(trade_date)::text, "
+              "coalesce(max(ingestion_time)::text, ''), sum(buy_value + sell_value)::text "
+              f"FROM {TABLE} WHERE market_board = '{BOARD}' GROUP BY 1, 2")
+VERIFY_SQL = ('SELECT count(*), min(trade_date)::text, max(trade_date)::text, coalesce(sum(buy_value + sell_value), 0)::float8, '
+              f"coalesce(sum(coalesce(buy_freq, 0) + coalesce(sell_freq, 0)), 0)::bigint FROM {TABLE} "
+              f"WHERE ticker = %s AND market_board = '{BOARD}' AND trade_date BETWEEN %s AND %s")
+# the Screener's window: the sessions its broker day files hold (publisher.py BROKER_DAY_SESSIONS, given by the caller)
+XSECTION_COLUMNS = ['t', 'd', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf']
+XSECTION_DATES_SQL = (f"SELECT DISTINCT trade_date FROM {TABLE} WHERE market_board = '{BOARD}' ORDER BY trade_date DESC LIMIT %s")
+XSECTION_SQL = ('SELECT ticker, trade_date::text, buy_value::float8, sell_value::float8, buy_lots::float8, sell_lots::float8, buy_freq, sell_freq '
+                f"FROM {TABLE} WHERE market_board = '{BOARD}' AND trade_date >= %s ORDER BY ticker, trade_date")
+
+
+def available(conn):
+    return bool(conn.execute(PROBE_SQL).fetchone()[0])
+
+
+def count(v):
+    """A trade count as an integer, or None when the source has none."""
+    return None if v is None else int(v)
+
+
+def whole(v):
+    """Rupiah and lots are whole numbers in the source: written as integers (1.0 -> 1), a fraction kept as it is."""
+    return int(v) if float(v).is_integer() else float(v)
+
+
+def clean(rows):
+    return [(d, whole(bv), whole(sv), whole(bl), whole(sl), count(bf), count(sf)) for d, bv, sv, bl, sl, bf, sf in rows]
+
+
+def doc(schema_version, ticker, year, rows):
+    """One stock's sessions of a year: rows (date, buy value, sell value, buy lots, sell lots, buy trades, sell trades)."""
+    data = clean(rows)
+    return {'schema_version': schema_version, 'dataset': DATASET, 'ticker': ticker, 'year': year,
+            'units': {'bv': 'IDR', 'sv': 'IDR', 'bl': 'lots as traded', 'sl': 'lots as traded', 'bf': 'trades', 'sf': 'trades'},
+            'means': 'the Regular board, the whole day (opening and closing auctions included), by the side whose order came '
+                     'last: b = aggressive buys, s = aggressive sells; a count the source lacks is null',
+            'columns': COLUMNS, **{c: [r[i] for r in data] for i, c in enumerate(COLUMNS)}}
+
+
+def stamp(count_, last, ingested, total):
+    return f'rows={count_};last={last};ing={ingested};sum={total}'
+
+
+def xsection_doc(schema_version, rows, as_of, sessions):
+    """The `tradeflow` xsection file: rows (ticker, date, ...) of the newest `sessions` dates, by ticker then date."""
+    data = [(t, *r) for t, *rest in rows for r in clean([tuple(rest)])]
+    return {'schema_version': schema_version, 'dataset': 'xsection', 'name': XSECTION, 'as_of': as_of, 'sessions': sessions,
+            'units': {'bv': 'IDR', 'sv': 'IDR', 'bl': 'lots as traded', 'sl': 'lots as traded', 'bf': 'trades', 'sf': 'trades'},
+            'columns': XSECTION_COLUMNS, **{c: [r[i] for r in data] for i, c in enumerate(XSECTION_COLUMNS)}}

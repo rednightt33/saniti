@@ -1210,6 +1210,7 @@ export function flowEntries(reg, kinds) {
   const flows = reg.indicators.filter(r => !r.terminal_only).map(r => {
     const row = rows[r.id];
     if (!row) { problems.push(`flow-kinds.json: ${r.id} ${r.name} has no row`); return null }
+    if (r.needs !== undefined && r.needs !== 'trade_flow') problems.push(`flowRegistry.json: ${r.id} needs ${r.needs}: only trade_flow is known`);
     const sv = row.screener, params = entryParams(r, sv, shared, W, problems), outKeys = sv?.replace_outputs ? Object.keys(row.outputs || {}) : r.outputs.filter(o => !(r.terminal_only_outputs || []).includes(o));
     const keys = Object.keys(row.outputs || {});
     for (const o of outKeys) if (!keys.includes(o)) problems.push(`flow-kinds.json: ${r.id} output ${o} has no kind`);
@@ -1228,6 +1229,7 @@ export function flowEntries(reg, kinds) {
       adv_floor: !!row.adv_floor,
       requires: row.requires ?? null,
       needs_classification: params.some(p => typeof p.default === 'string' && p.default.startsWith('class:')),
+      ...(r.needs !== undefined ? { needs: r.needs } : {}),          // EXEC-TRADE-FLOW-IND: the registry's own word (trade_flow)
       version: sv && (sv.compute || sv.replace || sv.add || sv.replace_outputs) ? 'screener' : 'terminal', compute,
       current_only: !!row.current_only,
       formula: sv?.formula ?? null, misuse: sv?.misuse ?? null,

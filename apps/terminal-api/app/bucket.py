@@ -21,8 +21,10 @@ ASSET = re.compile(r'^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$')
 # EXEC-MU-RUNTIME T5 (user 2026-10-28, option A): `refs` is the index of the run's reference files (refs_index).
 # EXEC-MULTI-TIMEFRAME F1 (user go 2026-12-07): `intraday` is, per published intraday-{tf} file, its newest session with
 # bars and its bars per year (intraday_index); additive, a reader of the older fields is unaffected.
+# EXEC-TRADE-FLOW-IND: `trade_flow_through`, the newest date of the published trade flow (None before the publisher
+# writes it, or before its table exists); additive.
 STATE_FIELDS = ('finished_at', 'price_through', 'broker_through', 'broker_behind_sessions', 'xsection', 'refs',
-                'intraday')
+                'intraday', 'trade_flow_through')
 MAX_CACHED = 4000   # manifests (a few KB each) and the logo index: a few MB at most
 XSECTION_NAME = re.compile(r'^[a-z0-9][a-z0-9_-]{0,31}$')
 XSECTION_FIELDS = ('key', 'sha256', 'bytes', 'rows', 'as_of')
@@ -219,6 +221,9 @@ class Bucket:
         out['xsection'] = xsection_index(out['xsection'])
         out['refs'] = refs_index(out['refs'], self.prefix)
         out['intraday'] = intraday_index(out['intraday'])
+        # a date as text or nothing: anything else in state.json is not served
+        tf = out['trade_flow_through']
+        out['trade_flow_through'] = tf if isinstance(tf, str) and ISO_DATE.fullmatch(tf) else None
         return out
 
     def page(self, family):

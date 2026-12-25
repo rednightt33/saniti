@@ -178,6 +178,9 @@ export interface FlowRegistryEntry {
   outputs: FlowRegistryOutput[]; default_output: string;
   params: FlowRegistryParam[];
   adv_floor: boolean; requires: 'insider' | 'ksei' | null; needs_classification: boolean;
+  /** EXEC-TRADE-FLOW-IND: data the entry reads besides the broker rows (flowRegistry.json `needs`): `trade_flow`, the
+      stock's trade flow, which a publication may or may not carry (FlowBindContext.tradeFlow). Absent on every other entry. */
+  needs?: 'trade_flow';
   /** 'screener' when the Screener changes the Terminal's parameters or outputs, or the entry is the Screener's own */
   version: 'terminal' | 'screener';
   compute: FlowCompute;

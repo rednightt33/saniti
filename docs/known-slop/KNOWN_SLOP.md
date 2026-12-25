@@ -695,7 +695,8 @@ names what to measure.
   alert dialog: its controls changed to the mockup's, its layout left as it was: a label column with controls at the right,
   two source fields, the rows Operator, Drawing and Name, a bordered Add condition, no divider; the user's screenshot); ERRORS M923 (the check
   of M899 compared controls and the first 1,500 characters of text, so a foot note, insets, dividers and pop notes still differed); M1067 (a
-  mockup redrew two windows that exist, from memory, instead of mounting the page's own code; the user: "tidak 1:1").
+  mockup redrew two windows that exist, from memory, instead of mounting the page's own code; the user: "tidak 1:1"); M1142 (two of five
+  indicator panes drawn in the engine's cycle colours: the build was compared with the mockup for its numbers and settings, not pane by pane for its colours).
 
 ### KS-39 A cost or resource setting trusted without a measurement of its outcome
 
@@ -1161,6 +1162,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1120 | A setting's write without an answer never sent again (found by the CI, 2026-12-25) | KS-12 |
 | M1121 | A CI job that grew to its time limit and was ended unfinished (2026-12-25) | KS-29 |
 | M1122 | A deploy of the beta wakes the sleeping workers: kept connections closed at shutdown (found from the user's question) | KS-39 |
+| M1142 | Two indicator panes in the engine's cycle colours, not the mockup's (found by the user on the beta, 2026-12-25) | KS-38 |
 
 ### Checker findings with no ERRORS entry
 

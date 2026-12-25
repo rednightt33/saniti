@@ -28,7 +28,7 @@ import { IMPLEMENTED_PATTERNS, IMPLEMENTED_TRANSFORMS, resolveSignal } from '../
 import { resolveSeries, tickerCalc } from '../../edge-bff/screener/src/core/metrics.ts';
 import { METRICS_CATALOG } from '../../edge-bff/screener/src/core/catalog.ts';
 import { SCREENER_REGISTRY } from '../../edge-bff/screener/src/core/registry.ts';
-import { brokerColumns, head, intradayMarket, knownBy, market, type IntradayTicker, type Row, type Ticker } from './lookahead/fixture.ts';
+import { brokerColumns, head, intradayMarket, knownBy, market, tradeRows, type IntradayTicker, type Row, type Ticker } from './lookahead/fixture.ts';
 import { changeBars, cutsFor } from '../../edge-bff/screener/tests/core/cuts.ts';
 import { installBacktestGrammar, seriesOfRef } from '../src/grammar.ts';
 import { onPriceBasis } from '../../edge-bff/backtest/src/core/datafile.ts';
@@ -36,6 +36,7 @@ import type { BasisAction } from '../../edge-bff/backtest/src/core/datafile.ts';
 
 installBacktestGrammar();
 const M = market(), A = M.stocks[0], N = A.dates.length, CUTS = [150, 260, 390, 520];
+const TRADE = tradeRows(A, 41);     // EXEC-TRADE-FLOW-IND: the gate's trade flow of stock A
 const TERMINAL_HINDSIGHT = ['FL18', 'FL19', 'FL20', 'FL23', 'FL44', 'FL45', 'FL51', 'FL52'];   // ERRORS M448; the backtest uses point-in-time versions
 
 type Out = Record<string, unknown> | null;
@@ -293,7 +294,9 @@ test('Flow FL01-FL52 with every option: only the Terminal hindsight group reads 
   const ctxAt = (t: Ticker, rows: Row[], n: number): TF.FlowContext => {
     const d = t.dates.slice(0, n), at = new Map(d.map((x, k) => [x, k])), b = head(t, n).bars;
     return { rows: TF.flowRows(rows.filter(r => r.d <= d[d.length - 1]), n, x => at.get(x) ?? -1), dates: d, close: b.C as number[], volume: b.V as number[],
-      insider: INSIDER.filter(x => x.t < n), classification: { AA: 'Institutional-heavy', BK: 'Retail-heavy', SQ: 'Institutional-heavy', YP: 'Retail-heavy', XL: 'Mixed' } };
+      insider: INSIDER.filter(x => x.t < n), classification: { AA: 'Institutional-heavy', BK: 'Retail-heavy', SQ: 'Institutional-heavy', YP: 'Retail-heavy', XL: 'Mixed' },
+      // EXEC-TRADE-FLOW-IND: the trade flow cut at n as every other input (a session after the cut is not in the data)
+      trade: TF.tradeFlow(TRADE.filter(r => r.d <= d[d.length - 1]), n, x => at.get(x) ?? -1) };
   };
   const leaking = new Set<string>(), cover = new Coverage(); let runs = 0;
   for (const r of (FLOW_REG as { indicators: { id: string; params: { key: string; kind: string; options?: unknown[] }[] }[] }).indicators) {
@@ -328,7 +331,7 @@ test('every Flow indicator of the registry has a formula and computes at its def
   // that answers only nulls at its defaults is as dead as a missing one
   const ctx: TF.FlowContext = { rows: TF.flowRows(M.rows[A.ticker], n, x => at.get(x) ?? -1), dates: d, close: A.bars.C as number[],
     volume: A.bars.V as number[], insider: [{ t: 120, value: 5e8 }, { t: 300, value: -2e8 }, { t: 450, value: 1e8 }],
-    classification: { AA: 'Institutional-heavy', BK: 'Retail-heavy', YP: 'Retail-heavy' } };
+    classification: { AA: 'Institutional-heavy', BK: 'Retail-heavy', YP: 'Retail-heavy' }, trade: TF.tradeFlow(TRADE, n, x => at.get(x) ?? -1) };
   const dead: string[] = [];
   for (const r of (FLOW_REG as { indicators: { id: string }[] }).indicators) {
     if (typeof TF.FLOW[r.id] !== 'function') { dead.push(`${r.id}: no formula (calc/flow.ts FLOW, or registerFlow from src/lab/index.ts)`); continue }

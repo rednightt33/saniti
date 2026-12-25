@@ -10,9 +10,9 @@ import { presetDefinitions } from '../../edge-bff/screener/src/core/validate.ts'
 import { declaredDerivedSeries } from '../../edge-bff/screener/src/core/condition.ts';
 import { round12 } from '../../edge-bff/screener/src/core/evaluate.ts';
 import { groupingsOf as backtestGroupings } from '../../backtest-worker/src/catalog.ts';
-import { ThreadSnapshot, buildSnapshot, filesToRead, groupingsOf, marketCaps, materialize, pinnedTail, prewarmChunk, resolvePinned, snapshotDigest } from '../src/snapshot.ts';
+import { ThreadSnapshot, buildSnapshot, filesToRead, flowContextOf, groupingsOf, marketCaps, materialize, pinnedTail, prewarmChunk, resolvePinned, snapshotDigest, tradeDaysOf, tradeStore } from '../src/snapshot.ts';
 import { encode, pricePack } from '../../backtest-worker/tests/fake-terminal.mjs';
-import { xsectionMcapDoc, xsectionPriceDoc } from './fake-terminal.mjs';
+import { xsectionMcapDoc, xsectionPriceDoc, xsectionTradeflowDoc } from './fake-terminal.mjs';
 import { CAP, decode, input, market, refOf, state } from './fixtures.ts';
 
 const integrity = (field?: string) => (e: unknown) => { assert.ok(e instanceof DataError && e.code === 'DATA_INTEGRITY', String(e)); if (field) assert.equal((e as DataError).field, field); return true };
@@ -156,6 +156,43 @@ test('groupings: the Backtest rule (backtest-worker catalog.ts groupingsOf) on t
     ['ADRO', 'Adaro', 'stock', 'Energy', 'Coal'], ['BMRI', 'Mandiri', 'stock', 'Financials', 'Banks'], ['ODD', 'Odd', 'stock', 'Energy', '']]);
   assert.deepEqual(groupingsOf(ref), backtestGroupings(ref));
   assert.deepEqual(groupingsOf(ref)[0], { key: 'sector', values: [{ value: 'Energy', tickers: 2 }, { value: 'Financials', tickers: 2 }], unclassified: 1 });
+});
+
+test('EXEC-TRADE-FLOW-IND: the tradeflow file is a store of each stock\'s sessions; checked as the publisher writes it; another snapshot with it; left out with its reason when its content is refused', async () => {
+  const u = market(), inp = await input(u.prices, u.ref), stocks = Object.keys(u.prices).filter(t => t !== 'IHSG').sort();
+  assert.deepEqual(filesToRead({ price: {}, actions: {}, tradeflow: {} }), ['price', 'actions', 'tradeflow'], 'optional: read when indexed');
+  const days = ['2026-10-23', '2026-10-26', '2026-10-27'];
+  // stocks[0] on every day, stocks[1] on the last only, a ticker the snapshot does not hold (left out), no other stock
+  const rows = [...days.map((d, k) => [stocks[0], d, 10 + k, 4, 3, 2, k === 1 ? null : 7, 5]), [stocks[1], days[2], 1, 2, 3, 4, 5, 6], ['ZZZZ', days[0], 9, 9, 9, 9, 9, 9]];
+  const base = await buildSnapshot(inp), withFlow = await buildSnapshot({ ...inp, tradeflow: await decode(xsectionTradeflowDoc(rows)) });
+  assert.equal(base.desc.trade, null);
+  assert.equal(flowContextOf(base.desc).tradeFlow, false);
+  assert.equal(flowContextOf(withFlow.desc).tradeFlow, true);
+  assert.notEqual(withFlow.desc.sid, base.desc.sid, 'the file read is part of the identity');
+  const S = withFlow.desc.trade!, j0 = withFlow.desc.tickers.indexOf(stocks[0]), j1 = withFlow.desc.tickers.indexOf(stocks[1]), j2 = withFlow.desc.tickers.indexOf(stocks[2]);
+  assert.deepEqual(S.dates, days);
+  const d0 = tradeDaysOf(S, j0)!, d1 = tradeDaysOf(S, j1)!;
+  assert.deepEqual([d0.dates, [...d0.bv], [...d0.sv], [...d0.bf], [...d0.sf]], [days, [10, 11, 12], [4, 4, 4], [7, NaN, 7], [5, 5, 5]]);
+  assert.deepEqual([d1.dates, [...d1.bv], [...d1.sl]], [[days[2]], [1], [4]]);
+  assert.equal(tradeDaysOf(S, j2), undefined, 'a stock without a row has no trade flow');
+  assert.equal(tradeDaysOf(null, 0), undefined);
+  assert.equal(tradeStore(undefined, stocks), null);
+  // the publisher's format, refused otherwise (DATA_INTEGRITY on the tradeflow file)
+  const bad = (doc: unknown) => assert.throws(() => tradeStore(doc as never, stocks), integrity('tradeflow'));
+  bad({ ...xsectionTradeflowDoc(rows), columns: ['t', 'd', 'bv'] });
+  bad({ ...xsectionTradeflowDoc(rows), dataset: 'price' });
+  bad(xsectionTradeflowDoc([[stocks[0], days[0], 1, 1, 1, 1, 1, 1], [stocks[0], days[0], 2, 2, 2, 2, 2, 2]]));     // a stock and date twice
+  bad(xsectionTradeflowDoc([[stocks[0], days[0], -1, 1, 1, 1, 1, 1]]));
+  bad(xsectionTradeflowDoc([[stocks[0], days[0], 1, null, 1, 1, 1, 1]]));
+  bad(xsectionTradeflowDoc([[stocks[0], days[0], 1, 1, 1, 1, 1.5, 1]]));
+  bad(xsectionTradeflowDoc([[stocks[0], '27 Oct 2026', 1, 1, 1, 1, 1, 1]]));
+  bad({ ...xsectionTradeflowDoc(rows), sf: [1] });
+  // in a build such a file is left out and named, the prices kept (as the market cap file, EXEC-MCAP check D-02)
+  const broken = await buildSnapshot({ ...inp, tradeflow: await decode(xsectionTradeflowDoc([[stocks[0], days[0], -1, 1, 1, 1, 1, 1]])) });
+  assert.equal(broken.desc.trade, null);
+  assert.deepEqual(broken.desc.unusable, ['tradeflow']);
+  assert.match(broken.stats.unusable[0].reason, /bv -1/);
+  assert.equal(flowContextOf(broken.desc).tradeFlow, false);
 });
 
 test('EXEC-MCAP M5-4: the mcap file gives each stock row its cap; checked as the publisher writes it; its content names the snapshot, none keeps the id it had', async () => {

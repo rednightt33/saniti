@@ -71,7 +71,7 @@ import type { TickerReference } from '../../backtest-worker/src/terminal.ts';
 import { brokerFlowData, brokerRowsOf, brokerWindowOf, buildBrokerStore } from './broker.ts';
 import { readsFlow } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { readsFrames } from '../../edge-bff/backtest/src/core/registry.ts';
-import type { FlowBindContext, TickerFlow } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import type { FlowBindContext, TickerFlow, TradeDaysLike } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import type { FlowOut } from '../../edge-bff/terminal/src/calc/flow.ts';
 import type { BrokerDay, BrokerRows, BrokerStats, BrokerStore } from './broker.ts';
 import { stockListsOf } from './stocklists.ts';
@@ -90,7 +90,11 @@ export type ReadFile = typeof PHASE1_FILES[number];
     stay REQUIRES_DATA (catalog.ts metricAvailability reads `read`, which names them only when they were read). `mcap`:
     each stock's market cap at the newest market date (publisher.py xsection_mcap_doc), the universe row's cap. */
 export const MCAP_FILE = 'mcap';
-export const OPTIONAL_FILES = [MCAP_FILE] as const;
+/** EXEC-TRADE-FLOW-IND: `tradeflow`: every stock's trade flow of the newest sessions (publisher.py xsection_tradeflow_doc),
+    the data of the Flow indicators that need it (flowRegistry.json `needs: trade_flow`); without it they stay
+    REQUIRES_DATA (flowContextOf tradeFlow). */
+export const TRADEFLOW_FILE = 'tradeflow';
+export const OPTIONAL_FILES = [MCAP_FILE, TRADEFLOW_FILE] as const;
 export type OptionalFile = typeof OPTIONAL_FILES[number];
 /** The files a refresh reads from a publication's index: every required one and the optional ones it indexes. */
 export const filesToRead = (index: Readonly<Record<string, unknown>>): (ReadFile | OptionalFile)[] =>
@@ -135,6 +139,50 @@ export interface SnapshotDesc {
   stockLists: StockListsBlock;             // EXEC-SCREENER-STOCK-LISTS: catalog stock_lists (REQUIRES_DATA without a readable file)
   flowBasis: Record<string, string[]>;     // EXEC-PRICE-DISTORTION D-5: ticker -> ex dates whose lots are not on one basis (universe.ts flowBasisDates)
   unusable: string[];                      // EXEC-MCAP check D-02: optional files read but refused by their check (left out; their metrics not available)
+  trade: TradeStore | null;                // EXEC-TRADE-FLOW-IND: the stocks' trade flow of the file `tradeflow` (null: not published, or refused by its check)
+}
+/** EXEC-TRADE-FLOW-IND: the trade flow of every ticker of `tickers` on the file's sessions, a grid ticker x session in
+    shared buffers (cell j * dates.length + k): has 1 where the file has a row, the six measures (a count the file lacks
+    NaN). About 0.4 MB per 1,000 tickers and 60 sessions. */
+export interface TradeStore { dates: string[]; has: Uint8Array; bv: Float64Array; sv: Float64Array; bl: Float64Array; sl: Float64Array; bf: Float64Array; sf: Float64Array }
+const TRADE_COLUMNS = ['t', 'd', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf'] as const;
+/** The `tradeflow` file as a TradeStore, checked as the publisher writes it (dataset xsection, the eight columns of one
+    length, a ticker and a date per row, no ticker and date twice, Rupiah and lots finite and not negative, a count a
+    whole number or null); null without the file. A ticker the snapshot does not hold is left out. */
+export function tradeStore(doc: Columnar | undefined, tickers: readonly string[]): TradeStore | null {
+  if (!doc) return null;
+  const bad = (m: string) => integrity(m, TRADEFLOW_FILE);
+  if (doc.dataset !== undefined && doc.dataset !== 'xsection') throw bad(`The tradeflow file is a ${String(doc.dataset)} file, not xsection.`);
+  for (const c of TRADE_COLUMNS) if (!doc.columns.includes(c) || !Array.isArray(doc[c])) throw bad(`The tradeflow file has no column ${c}.`);
+  const col = (c: string) => doc[c] as unknown[], t = col('t'), d = col('d'), n = t.length;
+  for (const c of TRADE_COLUMNS) if (col(c).length !== n) throw bad(`The tradeflow file's columns t and ${c} differ in length.`);
+  for (let k = 0; k < n; k++) if (typeof t[k] !== 'string' || typeof d[k] !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d[k] as string)) throw bad(`The tradeflow file's row ${k + 1} has no ticker or no date (${JSON.stringify(t[k])}, ${JSON.stringify(d[k])}).`);
+  const dates = [...new Set(d as string[])].sort(), D = dates.length, at = new Map(dates.map((x, k) => [x, k])), pos = new Map(tickers.map((x, j) => [x, j])), T = tickers.length;
+  const S: TradeStore = { dates, has: shared(Uint8Array, T * D), bv: shared(Float64Array, T * D), sv: shared(Float64Array, T * D), bl: shared(Float64Array, T * D),
+    sl: shared(Float64Array, T * D), bf: shared(Float64Array, T * D), sf: shared(Float64Array, T * D) };
+  const seen = new Set<string>();
+  for (let k = 0; k < n; k++) {
+    const key = `${t[k]}|${d[k]}`;
+    if (seen.has(key)) throw bad(`The tradeflow file has ${String(t[k])} on ${String(d[k])} twice.`);
+    seen.add(key);
+    const amount = (c: 'bv' | 'sv' | 'bl' | 'sl') => { const x = col(c)[k]; if (typeof x !== 'number' || !Number.isFinite(x) || x < 0) throw bad(`The tradeflow file's row ${k + 1} has ${c} ${JSON.stringify(x)}, not a number of 0 or more.`); return x };
+    const count = (c: 'bf' | 'sf') => { const x = col(c)[k]; if (x === null) return NaN; if (typeof x !== 'number' || !Number.isInteger(x) || x < 0) throw bad(`The tradeflow file's row ${k + 1} has ${c} ${JSON.stringify(x)}, not a whole number of 0 or more or null.`); return x };
+    const bv = amount('bv'), sv = amount('sv'), bl = amount('bl'), sl = amount('sl'), bf = count('bf'), sf = count('sf');
+    const j = pos.get(t[k] as string); if (j === undefined) continue;
+    const i = j * D + at.get(d[k] as string)!;
+    S.has[i] = 1; S.bv[i] = bv; S.sv[i] = sv; S.bl[i] = bl; S.sl[i] = sl; S.bf[i] = bf; S.sf[i] = sf;
+  }
+  return S;
+}
+/** One ticker's trade flow sessions as the core reads them (flowmetrics.ts TradeDaysLike), or undefined when the store
+    has none for it. */
+export function tradeDaysOf(S: TradeStore | null, j: number): TradeDaysLike | undefined {
+  if (!S) return undefined;
+  const D = S.dates.length, o = j * D, idx: number[] = [];
+  for (let k = 0; k < D; k++) if (S.has[o + k]) idx.push(k);
+  if (!idx.length) return undefined;
+  const cut = (a: Float64Array) => Float64Array.from(idx, k => a[o + k]);
+  return { dates: idx.map(k => S.dates[k]), bv: cut(S.bv), sv: cut(S.sv), bl: cut(S.bl), sl: cut(S.sl), bf: cut(S.bf), sf: cut(S.sf) };
 }
 /** The reference the refresh hands the build: the tickers file, and (P5a) the brokers' classification of the reference
     file `brokers` (code -> IDX_Broker_Profile class, as the Terminal reads it), absent when it could not be read; and
@@ -239,6 +287,8 @@ function sliceDoc(doc: Columnar, e: TickerEntry, at: number): Columnar {
 export interface BuildInput extends Record<ReadFile, Columnar> {
   /** EXEC-MCAP M5-4: an optional file the publication indexes (OPTIONAL_FILES), decoded; absent: not indexed */
   mcap?: Columnar;
+  /** EXEC-TRADE-FLOW-IND: the optional `tradeflow` file, decoded; absent: not indexed */
+  tradeflow?: Columnar;
   /** EXEC-MCAP check D-01: the sha256 of every file the build read, by name (refresh.ts `files`, the map its sameFiles
       compares): the snapshot's identity follows it; absent (a test calling buildSnapshot itself): the documents' content */
   fileShas?: Readonly<Record<string, string>>;
@@ -305,6 +355,13 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
   catch (e) {
     if (!(e instanceof DataError) || e.field !== MCAP_FILE) throw e;
     unusable.push({ file: MCAP_FILE, reason: e.message.slice(0, 300) }); caps = new Map();
+  }
+  // EXEC-TRADE-FLOW-IND: the same rule for the trade flow file (refused by its check: left out, its indicators not available)
+  let trade: TradeStore | null;
+  try { trade = tradeStore(input.tradeflow, entries.map(e => e.t)) }
+  catch (e) {
+    if (!(e instanceof DataError) || e.field !== TRADEFLOW_FILE) throw e;
+    unusable.push({ file: TRADEFLOW_FILE, reason: e.message.slice(0, 300) }); trade = null;
   }
 
   const N = (doc.t as unknown[]).length, T = entries.length;
@@ -429,6 +486,7 @@ export async function buildSnapshot(input: BuildInput): Promise<{ desc: Snapshot
     stockLists,
     flowBasis,
     unusable: unusable.map(u => u.file),
+    trade,
   };
   const stats: BuildStats = { tickers: T, stocks: rows.length, bars: w, dropped, no_price: input.ref.tickers.filter(r => r.type === 'stock' && !entries.some(e => e.t === r.ticker)).length, actions: nActions, series: S, skipped, broker: broker.stats,
     market_cap: rows.filter(r => r.cap != null).length, unusable };
@@ -621,7 +679,8 @@ export class ThreadSnapshot {
     const dates = this.dates[j] ??= datesOf(this.desc, j);
     const w = this.desc.data.broker_window, store = this.desc.broker;
     const flow: TickerFlow = { first: w?.first ?? null, last: w?.last ?? null, classification: this.desc.brokerClasses ?? {}, memo: this.flowMemo, meter: this.contexts,
-      rows: () => brokerRowsOf(store, j, w?.first ?? null, w?.last ?? null) };
+      rows: () => brokerRowsOf(store, j, w?.first ?? null, w?.last ?? null),
+      ...(this.desc.trade ? { trade: () => tradeDaysOf(this.desc.trade, j) } : {}) };
     return new TickerView(this.desc, j, dates, () => { this.stats.columns++ }, flow, this.reuse);
   }
   /** The thread's meter of reused work on this snapshot: its computeFlow memo and every view's Calc memo report a read
@@ -724,9 +783,10 @@ export function brokerCounts(d: Pick<SnapshotDesc, 'broker'>): Uint16Array {
 /** The loaded broker window of a snapshot as the core checks a flow condition against it (P5a): its sessions and dates,
     whether every day of the window is loaded (data.broker_window.complete) and whether the brokers' classification is
     published. */
-export function flowContextOf(d: Pick<SnapshotDesc, 'data' | 'brokerClasses'> & { brokerList?: readonly BrokerRef[] }): FlowBindContext {
+export function flowContextOf(d: Pick<SnapshotDesc, 'data' | 'brokerClasses'> & { brokerList?: readonly BrokerRef[]; trade?: TradeStore | null }): FlowBindContext {
   const w = d.data.broker_window;
   // ERRORS M757 (A2-02): the published broker list, so a broker outside it is refused as the Backtest refuses it
   const brokers = d.brokerList?.length ? d.brokerList.map(b => b.code) : undefined;
-  return { sessions: w?.sessions ?? 0, first: w?.first ?? null, last: w?.last ?? null, complete: w?.complete ?? false, classification: Object.keys(d.brokerClasses ?? {}).length > 0, ...(brokers ? { brokers } : {}) };
+  return { sessions: w?.sessions ?? 0, first: w?.first ?? null, last: w?.last ?? null, complete: w?.complete ?? false, classification: Object.keys(d.brokerClasses ?? {}).length > 0, ...(brokers ? { brokers } : {}),
+    tradeFlow: !!d.trade?.dates.length };          // EXEC-TRADE-FLOW-IND: the publication carries the trade flow file
 }

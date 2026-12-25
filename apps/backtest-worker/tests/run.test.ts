@@ -48,7 +48,7 @@ const SECTOR: Record<string, string> = { BBCA: 'Sector A', UNVR: 'Sector A', GOT
 const rowsOf = (f: Fixture) => f.T.map((d, i) => [d, f.O[i], f.H[i], f.L[i], f.C[i], f.V[i]]);
 const PACK = new Map([...FX.values()].map(f => [f.ticker, pricePack(f.ticker, rowsOf(f))]));
 const series = (t: string): PriceSeries => { const f = FX.get(t)!; return { ticker: t, dates: f.T, dropped: 0, bars: { O: f.O, H: f.H, L: f.L, C: f.C, V: f.V, T: f.T } } };
-type Extra = Record<string, { events?: object; broker?: { data_through: string; doc: object } }>;
+type Extra = Record<string, { events?: object; broker?: { data_through: string; doc: object }; trade?: { data_through: string; docs: { year: number; doc: object }[] } }>;
 function market(extra: Extra = {}) {
   const out: Record<string, unknown> = {};
   for (const [t, f] of FX) {
@@ -57,6 +57,8 @@ function market(extra: Extra = {}) {
       price: { data_through: THROUGH, first_year: +f.T[0].slice(0, 4), files: [{ pack: 'price', doc: PACK.get(t) }] },
       ...(t === 'IHSG' ? {} : { events: { data_through: e.events ? '2026-10-25 17:04:28+00' : null, files: e.events ? [{ doc: e.events }] : [] } }),
       ...(e.broker ? { broker: { data_through: e.broker.data_through, first_year: 2026, files: [{ pack: 'broker-archive', doc: e.broker.doc }] } } : {}),
+      // EXEC-TRADE-FLOW-IND: the dataset trade_flow, yearly files (apps/terminal-publisher/trade_flow.py doc)
+      ...(e.trade ? { trade_flow: { data_through: e.trade.data_through, first_year: e.trade.docs[0].year, files: e.trade.docs.map(d => ({ year: d.year, doc: d.doc })) } } : {}),
     } };
   }
   return out;
@@ -778,6 +780,51 @@ test('a job on FL27\'s net trigger through the worker: the grid varies its N bro
     assert.ok(differ > 1 && r.meta.trials.this_run >= differ && r.meta.trials.this_run <= 25, `${r.meta.trials.this_run} trials for ${differ} different cells`);
     assert.equal(r.robustness.deflated.trials, r.meta.trials.total);
   } finally { await flowFake.close() }
+});
+
+test('EXEC-TRADE-FLOW-IND: a trade flow condition through the worker: refused while the publication has no trade flow, else read from the dataset of that name on the days the formula gives', async () => {
+  // test rows (not published values): UNVR's last 150 sessions, one broker (the Flow grammar reads on the broker window)
+  // and a trade flow whose net side turns every 7 sessions
+  const fx = FX.get('UNVR')!, days = fx.T.slice(-150);
+  const rows = days.map(d => [d, 'YU', 'Foreign', 'Regular', 1e9, 5e8, 1e4, 5e3, false]);
+  const flows = days.map((d, k) => { const buy = Math.floor(k / 7) % 2 === 0; return [d, buy ? 9e9 : 4e9 + k * 1e6, buy ? 4e9 + k * 1e6 : 9e9, 9e4, 8e4, k % 11 === 0 ? null : 300, 280] });
+  const cols = ['d', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf'];
+  const years = [...new Set(days.map(d => +d.slice(0, 4)))];
+  const docs = years.map(y => { const yr = flows.filter(r => String(r[0]).startsWith(String(y)));
+    return { year: y, doc: { schema_version: 1, dataset: 'trade_flow', ticker: 'UNVR', year: y, columns: cols, ...Object.fromEntries(cols.map((c, j) => [c, yr.map(r => r[j])])) } } });
+  const fake2 = await startFakeTerminal({ key: KEY, refs: REFS,
+    tickers: market({ UNVR: { broker: { data_through: THROUGH, doc: brokerArchive('UNVR', rows, [2026, 2026]) }, trade: { data_through: THROUGH, docs } } }) });
+  try {
+    const on: Config['flow'] = { enabled: true, reason: null }, e2 = () => env({ url: fake2.url, flow: on });
+    const c = { id: 't1', kind: 'test', test: { kind: 'value', metric: { kind: 'flow', metric: 'FL58', output: 'value', params: {} }, op: 'gt', value: 0 } } as Condition;
+    const q = { ...pageDefault('UNVR'), entry: { logic: 'all', at_least: 1, window_bars: 1, conditions: [c] } } as BacktestRequest;
+    q.period.from = days[10];
+    // a publication without trade flow (state.json has no trade_flow_through): refused by name before any file is read
+    const b0 = fake2.requests.length;
+    const no = await runJob(q, { prior_trials: [] }, refs, e2()).catch(x => x);
+    assert.ok(no instanceof ValidationError && no.code === 'FLOW_UNAVAILABLE' && no.field === 'entry.conditions[0].test.metric', String(no));
+    assert.match(no.message, /needs the trade flow/);
+    assert.equal(fake2.requests.length, b0, 'a refused condition reads nothing');
+    const period = { from: q.period.from, to: q.period.to };
+    assert.deepEqual(await refusal(runSignals({ schema_version: 1, tickers: ['UNVR'], period, entry: q.entry }, refs, e2())), ['FLOW_UNAVAILABLE', 'entry.conditions[0].test.metric']);
+    // published: the run asks the dataset, and the condition is on exactly where the 5-session net ratio is above 0
+    const withTrade = { ...refs, trade_flow_through: THROUGH };
+    const r = await runJob(q, { prior_trials: [] }, withTrade, e2());
+    assert.ok(fake2.requests.some(x => x.path.includes('/trade_flow/')), 'the trade flow files were read');
+    const net = (k: number) => { let b = 0, s = 0; for (let j = k - 4; j <= k; j++) { b += flows[j][1] as number; s += flows[j][2] as number } return 100 * (b - s) / (b + s) };
+    const want = new Set(days.filter((d, k) => k >= 10 && d <= q.period.to && net(k) > 0));
+    const runs = r.events.conditions.find(x => x.condition_id === 't1')!.track.runs, got = new Set<string>();
+    for (let k = 0; k < runs.length; k += 2) for (let i = runs[k]; i <= runs[k + 1]; i++) got.add(r.dates[i]);
+    assert.ok(want.size > 30 && want.size < 120, `${want.size} days on`);
+    assert.deepEqual([...got].sort(), [...want].sort());
+    assert.ok(r.trades.length > 0, 'the condition trades');
+    // the files of the run are in its data version: another trade flow is another version
+    const p = await runSignals({ schema_version: 1, tickers: ['UNVR'], period, entry: q.entry }, withTrade, e2());
+    assert.ok(p.rows[0].entry_signals > 0);
+    // a stock without a trade flow file runs, with no value and so no signal (never an error)
+    const bb = await runSignals({ schema_version: 1, tickers: ['UNVR', 'BBCA'], period, entry: q.entry }, withTrade, e2()).catch(x => x);
+    assert.ok(!(bb instanceof Error) || bb instanceof ValidationError, String(bb));
+  } finally { await fake2.close() }
 });
 
 test('grammar conditions: the preview reads IHSG for vs_index; refusals name the field', async () => {

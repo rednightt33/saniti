@@ -190,3 +190,34 @@ draws the Buy and the Sell line in one panel.
 | FL50 | Foreign × Domestic · Rotation | foreign, domestic, verdict | `x`, `y` as FL49 (formula locked 2026-11-08), shown with two decimals that add up to `verdict = x + y` (`fdShown`) = Top brokers' verdict; default rolling 5 candles, Top 3, Regular; verdict line an option |
 | FL51 | Loaders | per broker (cost line) + box | over the candles `s..e` (default the first and last candle in view; or a range picked on the chart): `n_b = BL-SL` (boards, investors); loaders = the 3 largest positive `n_b`, sellers = the 2 largest negative; cost A = `BV / (100 BL)` since `s`, B = FL19's implied cost of the broker's own position (`Q`, `K` as FL19, null when `Q <= 0`); distance `100 (close_e' / cost - 1)`, `close_e'` the last close with broker data in the period; buy days = candles with `n_b,k > 0` of the candles with broker data; share = `100 Σ loaders n_b / Σ max(n_b, 0)`; the cost line is the running cost from `s`; option E (2026-11-08): Show `side` (loaders / sellers / both) and Top N `top` (3, 5, 10): N loaders, N sellers (both sides: at most 5), the share over the N loaders shown |
 | FL52 | Broker Inventory · Price Chart | per broker | FL23 cumulative net position (`view` cum, no total) of its own list of up to 10 brokers, from the first candle in view (or a date picked on the chart), lots or Rupiah; drawn on the price pane's right axis, each code at its line's end. The list: the user's saved brokers plus the brokers the 4 + 3 rule adds for each period it reads (In view: the sessions in view as the view settles; Select on chart: the picked date to the last broker session), on its boards and investors, at most 10 lines (EXEC-TERMINAL-INV-UI, above); in the box an added broker carries its "auto" mark (click: Keep), × takes a broker off for good, Auto chooses the added ones again. calc/flow.ts FL23 draws at most 7 brokers, so the Terminal computes a longer FL52 list 7 at a time (`inventoryInChunks`). |
+
+## 4. The Trade Flow indicators FL58-FL62 (EXEC-TRADE-FLOW-IND, lab since 2026-12-24)
+
+They read another dataset than the broker rows: the stock's **trade flow** (`trade_flow`, from
+`public."IDX_Stock_Flow_Daily"`). Per session it holds the Rupiah `B`, `S`, the lots `BL`, `SL` and the number of trades
+`BF`, `SF` of the aggressive buys and the aggressive sells: a trade is an aggressive buy when the buy order came after
+the sell order it met (the buyer took the offer), an aggressive sell the other way round. Regular board, the whole day
+(the opening and closing auctions included), from 2023-09-01. There is no broker, market board or investor type choice.
+The formulas are in `apps/edge-bff/terminal/src/lab/index.ts` while lab; the study they come from is
+`verification/stockbit_intraday_flow/README.md` ("Indicator candidates") and `indicator_study/`.
+
+Shared rules:
+- A candle of a week or a month sums the sessions inside it. A candle without a trade flow row has no value, and a value
+  whose window would start before the stock's first candle with trade flow has no value either.
+- Inside a window a candle without trade flow adds nothing. A ratio whose divisor is 0 has no value. A missing count
+  (`BF` or `SF` null) leaves every window that reads it without a value.
+- Every value at candle `t` reads candle `t` and earlier ones only (the Backtest's look-ahead gate computes each of them
+  on data cut at `t`).
+- Each has the Reference line of every Flow indicator on its main line (section 2): off, an average, a percentile or
+  standard deviations of its own history.
+
+| Id | Name | Outputs | Formula |
+|---|---|---|---|
+| FL58 | Trade Flow · Net Ratio | value, slow | `100 Σ(B-S) / Σ(B+S)` over the last `Sessions` candles (default 5), in %; `slow` the same over `Slow line over (sessions)` (default 20) |
+| FL59 | Trade Flow · Up-Day Net | value (Up days), down (Down days) | the net ratio over the last `Sessions` candles (default 20) counting only the candles that closed above the close before them (`value`), and only those that closed below it (`down`); a candle whose close equals the close before it, or without a close before it, is in neither; no value while the window holds no such candle with a trade |
+| FL60 | Trade Flow · Price Gap | value | per candle `g = (B/BL) / (S/SL) - 1` (the average price the aggressive buyers paid over the average price the aggressive sellers got; a candle needs Rupiah and lots on both sides; both sides of one candle are on one share basis, so a split does not move it); the value is `100 Σ g (B+S) / Σ (B+S)` over the last `Sessions` candles (default 20), in % |
+| FL61 | Trade Flow · Unexplained Move | value, zone | per candle `x = (B-S)/(B+S)` (0 without a trade) and `y = 100 (close/close before - 1)` limited to ±35 (0 where a close is missing). The line `y = a + b x` is fitted by least squares on the `F` candles before the candle (`F` = `Baseline sessions`, default 60), and the candle's residual is `y - (a + b x)` (none while `x` did not vary). The value is the sum of the last `W` residuals (`W` = `Sum over (sessions)`, default 5) over `(the sample standard deviation of y over the last F candles) x sqrt(W)`: in standard deviations. `zone` (the Terminal's colours only) is 1 at or above `+Highlight beyond`, 2 at or below its negative, else 0 |
+| FL62 | Trade Flow · Ticket Size Ratio | value | `(ΣB / ΣBF) / (ΣS / ΣSF)` over the last `Sessions` candles (default 20): the Rupiah per aggressive buy trade over the Rupiah per aggressive sell trade, in x |
+
+Checked against the study's own code on 8 real stocks (outside Git, `tests/calc/trade_flow_parity.test.ts` with
+`TRADE_FLOW_PARITY_DIR`): every value equal to a relative 1e-9 (FL61 1e-6) on more than 300 sessions each.
