@@ -717,4 +717,3 @@ def test_an_account_reads_an_asset_only_with_the_data_set_and_the_ticker():
     # the same account on the live site: the lab key is not held there
     with pytest.raises(terminal_access.Refusal):
         terminal_access.check(dataclasses.replace(held, live=True), 'POST', 'bundle', httpx.QueryParams(), ASSET_ASKS[0][2])
-

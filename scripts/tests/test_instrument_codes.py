@@ -34,6 +34,14 @@ def test_terminal_api_and_the_tables_it_and_edge_bff_write_take_both_rules():
     assert f"TICKER = re.compile(r'{idx}')" in bucket and f"ASSET = re.compile(r'{asset}')" in bucket
     main = (ROOT / 'apps/terminal-api/app/main.py').read_text()
     assert f"TICKER = re.compile(r'{idx}')" in main and "INSTRUMENT = rf'^(?:{TICKER.pattern[1:-1]}|{ASSET.pattern[1:-1]})$'" in main
-    # the checks of the tables that keep a ticker of the Terminal: each takes either rule (three tables)
-    migration = (ROOT / 'database/migrations/20261225_030_instrument_code_rule.sql').read_text()
-    assert migration.count(f"CHECK (ticker ~ '{idx}' OR ticker ~ '{asset}') NOT VALID;") == 3
+    # the checks of the tables that keep a ticker of the Terminal: each takes either rule (terminal-api's audit rows; the
+    # drawings of a chart and of a chart in a layout)
+    check = f"CHECK (ticker ~ '{idx}' OR ticker ~ '{asset}') NOT VALID;"
+    assert (ROOT / 'database/migrations/20261225_030_terminal_access_log_instrument_code.sql').read_text().count(check) == 1
+    assert (ROOT / 'database/migrations/20261225_031_edge_bff_drawings_instrument_code.sql').read_text().count(check) == 2
+    # edge-bff: the relay's paths, the drawings and a grid chart of a layout read the same rule
+    access = (ROOT / 'apps/edge-bff/app/terminal_access.py').read_text()
+    assert f"ASSET = re.compile(r'{asset[1:-1]}')" in access and "INSTRUMENT = rf'(?:[A-Z0-9]{{1,12}}|{ASSET.pattern})'" in access
+    assert idx == '^[A-Z0-9]{1,12}$'
+    for name in ('drawings.py', 'layouts.py'):
+        assert 'TICKER = re.compile(INSTRUMENT)' in (ROOT / 'apps/edge-bff/app' / name).read_text(), name
