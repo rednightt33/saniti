@@ -2,17 +2,17 @@
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
   "base_commit": "61c8132e518014ecf5e92f49de19ac3433cbc065",
-  "recorded_on": "dcc29d70bdef6b9fd5f3feebe8d31fe4021b78f3",
+  "recorded_on": "f2f05c7edb319f5301ddd8de6673f97b9ed022de",
   "recorded_at": "2026-12-25",
-  "engine_version": "789cb92e3b5cdb45",
+  "engine_version": "2cfa9bbcdb0cb1b6",
   "base_engine_version": "da28d0a117d20d90",
   "registry_version": "bf0bc836ab8a437b",
   "core_tree": "b1de22e002ea64e293bb56c2d197e6149ba74d4284dacc88333df4318c115aad",
   "core_files": 22,
   "exec": {
     "section": "EXEC-CHART-PATTERNS",
-    "decision": "baru nanti diambil fingerprintnya. kita apply ke mesin pendeteksi sideway (and: \"zigzagnya harus lebih jelas ... tidak boleh ada satu candle atau dua candle yang ada di atas horizontal line sebelum dinyatakan breakout\")",
+    "decision": "Keduanya punya kesamaan yang mana membuat ini bukan sideways. Yang mana harga naik dulu, kemudian baru ada channel di bawahnya candle peak, yang mana peak candle itu tidak termasuk atau tidak berada di dalam channel (after: \"baru nanti diambil fingerprintnya. kita apply ke mesin pendeteksi sideway\")",
     "date": "2026-12-25"
   },
-  "note": "The chart pattern engine's sideways channel alone (CP221): its lines at the candle bodies, its limits from the answered galleries, found at the breakout; the Terminal's lab indicator I68 and Pattern Scan read it, no Backtest condition does"
+  "note": "The chart pattern engine's sideways channel alone (CP221, CP222): lines at the candle bodies, limits from the answered galleries, no box right under a spike; the Terminal's lab indicator I68 and Pattern Scan read it, no Backtest condition does"
 }

@@ -327,6 +327,8 @@ def test_the_sideways_limits_hold_the_users_definition_and_loose_shows_all_stric
             for lim in L.LIMITS_S:
                 assert L.looser(lim, strict[lim[0]], loose[lim[0]]) == loose[lim[0]], (name, lim[0], strict, loose)
         assert all(p['minSwings'] >= 4 for p in _sideways(text, 'SIDEWAYS_LIMITS'))
+        spike = min(i['entry'] for i in doc[0]['items'] if i['answer'] in L.ACCEPT_S)
+        assert spike >= 3 and all(p['minEntryBars'] >= spike for n in ('SIDEWAYS_LIMITS', 'SIDEWAYS_LOW_LIMITS') for p in _sideways(text, n))
 
 
 def test_a_sideways_answer_letter_no_set_holds_stops_the_derivation():

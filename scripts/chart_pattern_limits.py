@@ -544,14 +544,18 @@ LIMITS_S = [
     ('maxBow', 'bow', 'max', False, None, 'the bend of its closes (share of the height)'),
     ('minHeightAtr', 'height_atr', 'min', False, None, 'the height (ATR)'),
     ('maxShare', 'share', 'max', False, None, 'the height against the range of its bars and the ones before it'),
+    # gallery SM1, two screenshots: "harga naik dulu, kemudian baru ada channel di bawahnya candle peak"
+    ('minEntryBars', 'entry', 'min', True, None, 'bars from under the box over a peak above it and down to its start (60: no such peak)'),
+    ('maxHead', 'head', 'max', False, None, 'the share of the height only its first bars hold'),
 ]
 ACCEPT_S = {'Y', 'F'}
 REFUSE_S = {'A', 'L', 'M', 'C', 'N'}
-BASE_S = {p: {'minBars': 20, 'maxBars': 80, 'minTouches': 4, 'minSwings': 3, 'maxOneSide': 0.6, 'minCross': 3, 'maxSlope': 0.6, 'maxBow': 0.3, 'minHeightAtr': 1, 'maxShare': 0.6} for p in ('strict', 'loose')}
+BASE_S = {p: {'minBars': 20, 'maxBars': 80, 'minTouches': 4, 'minSwings': 3, 'maxOneSide': 0.6, 'minCross': 3, 'maxSlope': 0.6, 'maxBow': 0.3, 'minHeightAtr': 1, 'maxShare': 0.6, 'minEntryBars': 0, 'maxHead': 0.1} for p in ('strict', 'loose')}
 # the limits the boxes passed over may move: what they differ in from the accepted ones (a small box's height against the
 # range is what makes it a small one: bounded by `share` already)
 EYE_S = {'SIDEWAYS_LIMITS': ('minSwings', 'minCross', 'maxShare', 'minBars'), 'SIDEWAYS_LOW_LIMITS': ('minSwings', 'minCross', 'minBars')}
 PAY_S = 0.05
+NEAR_S = 2
 # a definition in the user's own words and not a split of the answers: "menyentuh ... BEBERAPA KALI" (2026-12-16), "zigzagnya harus
 # lebih jelas" (2026-12-25, of the chart's own timeframe): the price comes to each side of the box at least twice. A V or a bowl is 3
 FLOOR_S = {'SIDEWAYS_LIMITS': {'minSwings': 4}}
@@ -590,10 +594,17 @@ def sideways_blocks(doc, passed):
     told = [i for i in items if i['answer'] in ACCEPT_S]
     vals = sorted({i['share'] for i in told})
     right = lambda t: sum(1 for i in told if (i['share'] < t) == (i['answer'] == 'F'))
-    best = max(range(1, len(vals)), key=lambda n: (right(vals[n]), -n))
-    share = round((vals[best - 1] + vals[best]) / 2, 3)
+    # the middle of the cuts that are right for as many boxes as the best one but for NEAR_S of them: the curve is flat around
+    # its top, and one gallery (SM1, 24 answers) had moved the single best cut from 0.255 to 0.201
+    cuts = [(vals[n - 1] + vals[n]) / 2 for n in range(1, len(vals))]
+    most = max(right(c) for c in cuts)
+    near = [c for c in cuts if right(c) >= most - NEAR_S]
+    share = round((min(near) + max(near)) / 2, 3)
+    # the spike before a box is the user's rule for every size (one of the two screenshots is a small box): one value, the
+    # shortest an accepted box has
+    spike = min(i['entry'] for i in told)
     count = lambda a: sum(1 for i in told if i['answer'] == a)
-    lines = [f'/* The sideways channel (CP221): galleries SE1 to SE6, boxes the agent drew by eye (labels/sideways.json), and the {len(passed["items"])} boxes its eye passed over on the same charts',
+    lines = [f'/* The sideways channel (CP221, CP222): galleries SE1 to SE6 (boxes the agent drew by eye) and SM1 (the engine\'s own; labels/sideways.json), and the {len(passed["items"])} boxes its eye passed over on the same charts',
              f'   (labels/sideways_passed.json). share: a box whose height is under {share} of the range of its bars and the ones before it is a lower timeframe\'s; right for {right(share)} of {len(told)} accepted boxes (Y {count("Y")}, F {count("F")}). */']
     fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in d.items()) + ' }'
     for name, title, side in (('SIDEWAYS_LIMITS', "A box of the chart's own timeframe.", lambda i: i['share'] >= share), ('SIDEWAYS_LOW_LIMITS', 'A box that reads as one of a lower timeframe.', lambda i: i['share'] < share)):
@@ -602,14 +613,14 @@ def sideways_blocks(doc, passed):
         limits = {p: {k: json.loads(v) for k, v in (x.split(': ') for x in re.search(rf'  {p}: {{ ([^}}]+) }}', '\n'.join(text)).group(1).split(', '))} for p in ('strict', 'loose')}
         gone, notes = [i for i in passed['items'] if side(i)], []
         for p in limits:
-            limits[p].update({l[0]: tighter(l, limits[p][l[0]], FLOOR_S[name][l[0]]) for l in LIMITS_S if l[0] in FLOOR_S.get(name, {})})
+            floor = {**FLOOR_S.get(name, {}), 'minEntryBars': spike}
+            limits[p].update({l[0]: tighter(l, limits[p][l[0]], floor[l[0]]) for l in LIMITS_S if l[0] in floor})
         was = limits['strict']
         limits['strict'], note = eye_passed(was, part, gone, EYE_S[name])
         # what moved in Strict moves in Loose too: a box Strict shows is always one Loose shows
         moved = {k: limits['strict'][k] for k in EYE_S[name] if limits['strict'][k] != was[k]}
         limits['loose'].update({l[0]: tighter(l, limits['loose'][l[0]], moved[l[0]]) for l in LIMITS_S if l[0] in moved})
-        if FLOOR_S.get(name):
-            notes.append(f'   By definition (the user\'s words, the script): {fmt(FLOOR_S[name])}.')
+        notes.append(f'   By the user\'s words (the script): {fmt(floor)}; the spike\'s bars are the fewest any of the {len(told)} accepted boxes has.')
         notes.append('   The boxes the eye passed over: ' + (f'{fmt(moved)} in both profiles; {note}.' if moved else 'no limit moved.'))
         head = [x for x in text if not x.startswith(('export', '  strict', '  loose', '}'))]
         head[-1] = head[-1].removesuffix(' */')

@@ -327,14 +327,15 @@ export const TIGHT_V0_LOOSE: TightFlagConfig = { minPullbackBars: 2, minRollback
 /** the limits of a sideways box of one size: its bars, the touches of its two lines together, the times its
     closes come to its two sides in turn, the longest stretch on one side
     of it (share of its bars), the crossings of its middle, the lean and the bend of its closes (shares of its height), its
-    height in ATR and against the range around it (maxShare); derived from the user's answers (calibration.ts SIDEWAYS_LIMITS) */
-export interface SidewaysLimits { minBars: number; maxBars: number; minTouches: number; minSwings: number; maxOneSide: number; minCross: number; maxSlope: number; maxBow: number; minHeightAtr: number; maxShare: number }
+    height in ATR and against the range around it (maxShare), the bars of a spike just before it and the height only its first
+    bars hold; derived from the user's answers (calibration.ts SIDEWAYS_LIMITS) */
+export interface SidewaysLimits { minBars: number; maxBars: number; minTouches: number; minSwings: number; maxOneSide: number; minCross: number; maxSlope: number; maxBow: number; minHeightAtr: number; maxShare: number; minEntryBars: number; maxHead: number }
 /** the sideways channel (sideways.ts), its lines at the highest and the lowest candle body: `main` judges a box of the
     chart's own timeframe, `low` one that reads as a lower timeframe's (its height under lowerTfShare of the range of its own
     bars and the lowerTfBack before it: the mark `lowerTimeframe`). A touch: a bar within touchZone of the height of a line,
     touches more than touchGap bars apart count apart; a side: the outer sideZone of the height */
-export interface SidewaysConfig { main: SidewaysLimits; low: SidewaysLimits; touchZone: number; touchGap: number; sideZone: number; lowerTfShare: number; lowerTfBack: number }
-export const SIDEWAYS_V0: SidewaysConfig = { main: SIDEWAYS_LIMITS.strict, low: SIDEWAYS_LOW_LIMITS.strict, touchZone: 0.2, touchGap: 2, sideZone: 0.3, lowerTfShare: SIDEWAYS_LOW_LIMITS.share, lowerTfBack: 60 };
+export interface SidewaysConfig { main: SidewaysLimits; low: SidewaysLimits; touchZone: number; touchGap: number; sideZone: number; lowerTfShare: number; lowerTfBack: number; headShare: number }
+export const SIDEWAYS_V0: SidewaysConfig = { main: SIDEWAYS_LIMITS.strict, low: SIDEWAYS_LOW_LIMITS.strict, touchZone: 0.2, touchGap: 2, sideZone: 0.3, lowerTfShare: SIDEWAYS_LOW_LIMITS.share, lowerTfBack: 60, headShare: 0.15 };
 export const SIDEWAYS_V0_LOOSE: SidewaysConfig = { ...SIDEWAYS_V0, main: SIDEWAYS_LIMITS.loose, low: SIDEWAYS_LOW_LIMITS.loose };
 export const FLAG_V0: FlagConfig = {
   profile: 'flag-v0-uncalibrated', families: ['flag', 'tight_flag', 'reversal', 'consolidation', 'cup', 'wave', 'sideways'], reversal: REVERSAL_V0, consolidation: CONSOLIDATION_V0, cup: CUP_V0, tight: TIGHT_V0, wave: { minBars: 4, maxBars: 60, ...WAVE_PULLBACK_LIMITS.strict, chance: { step: WAVE_CHANCE.step, share: WAVE_CHANCE.stock, box: WAVE_CHANCE.box.stock }, box: { on: 1, closeTop: 0, touchZone: 0.15, touchGap: 2, lookback: 250, eqTol: 0.05, maxBoxBars: 200, ...WAVE_BOX_LIMITS.strict, cut: 1, ...WAVE_POLE_CUT } }, sideways: SIDEWAYS_V0, scales: [2, 3, 5, 8], atrLength: 14,
@@ -468,11 +469,11 @@ export function configProblems(c: FlagConfig): string[] {
     const v = (c?.wave?.box as Record<string, unknown> | undefined)?.[k];
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`wave.box.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
-  for(const [k, lo, hi, int] of [['touchZone', 0, 0.5, false], ['touchGap', 0, 500, true], ['sideZone', 0, 0.5, false], ['lowerTfShare', 0, 1, false], ['lowerTfBack', 0, 5000, true]] as [keyof SidewaysConfig, number, number, boolean][]){
+  for(const [k, lo, hi, int] of [['touchZone', 0, 0.5, false], ['touchGap', 0, 500, true], ['sideZone', 0, 0.5, false], ['lowerTfShare', 0, 1, false], ['lowerTfBack', 0, 5000, true], ['headShare', 0, 1, false]] as [keyof SidewaysConfig, number, number, boolean][]){
     const v = c?.sideways?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`sideways.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }
-  for(const size of ['main', 'low'] as const) for(const [k, lo, hi, int] of [['minBars', 2, 5000, true], ['maxBars', 2, 5000, true], ['minTouches', 0, 1000, true], ['minSwings', 0, 1000, true], ['maxOneSide', 0, 1, false], ['minCross', 0, 5000, true], ['maxSlope', 0, 10, false], ['maxBow', 0, 1, false], ['minHeightAtr', 0, 100, false], ['maxShare', 0, 1, false]] as [keyof SidewaysLimits, number, number, boolean][]){
+  for(const size of ['main', 'low'] as const) for(const [k, lo, hi, int] of [['minBars', 2, 5000, true], ['maxBars', 2, 5000, true], ['minTouches', 0, 1000, true], ['minSwings', 0, 1000, true], ['maxOneSide', 0, 1, false], ['minCross', 0, 5000, true], ['maxSlope', 0, 10, false], ['maxBow', 0, 1, false], ['minHeightAtr', 0, 100, false], ['maxShare', 0, 1, false], ['minEntryBars', 0, 1000, true], ['maxHead', 0, 1, false]] as [keyof SidewaysLimits, number, number, boolean][]){
     const v = c?.sideways?.[size]?.[k] as unknown;
     if(typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || (int && !Number.isInteger(v))) out.push(`sideways.${size}.${k}: ${int ? 'a whole number' : 'a number'} from ${lo} to ${hi}`);
   }

@@ -2,6 +2,7 @@
    not evidence of accuracy on market data. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { entryBars } from '../src/sideways.ts';
 import { FLAG_V0, patternSignals, scanPatterns, type PatternConfig, type ScanResult } from '../src/index.ts';
 
 interface Raw { O: number[]; H: number[]; L: number[]; C: number[]; V: number[]; T: string[] }
@@ -21,7 +22,7 @@ function series(swings: number, to: number, per = 4): number[] {
   return c;
 }
 /* the rules under test stand on limits written here, so a new answer set (calibration.ts) moves no test */
-const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6 };
+const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6, minEntryBars: 0, maxHead: 1 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['sideways'], sideways: { ...FLAG_V0.sideways, main: LIMITS, low: LIMITS, lowerTfShare: 0.255 } };
 const limits = (o: Partial<typeof LIMITS>): PatternConfig => ({ ...ONLY, sideways: { ...ONLY.sideways, main: { ...LIMITS, ...o }, low: { ...LIMITS, ...o } } });
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
@@ -112,4 +113,17 @@ test('sideways channel: a V is none: each side of the box is visited twice', () 
   const of = (x: number[], minSwings: number) => scanPatterns(fromCloses(x), limits({ minCross: 0, maxBow: 1, maxOneSide: 1, minTouches: 2, minSwings })).patterns.filter(p => p.type === 'resistance_breakout' && !p.duplicateOf).map(p => [p.anchors[0].index, p.fingerprint.side_swings as number]);
   assert.deepEqual(of(vee, 3)[0], [42, 3]);                                                      // the V itself, from its first top
   assert.ok(of(vee, 4).every(([start, swings]) => start !== 42 && swings >= 4)); assert.ok(of(wave, 4).length === 1 && of(wave, 4)[0][1] >= 4);
+});
+
+test('sideways channel: a box right under a spike is none (the user on gallery SM1: the peak is no part of the channel)', () => {
+  /* a quiet stretch at 98, one candle up through the whole box to 125, one back, then level swings between 100 and 110 */
+  const quiet = Array.from({ length: 50 }, (_, i) => 96 + (i % 3)), swing = series(9, 125).slice(51), spike = [...quiet, 125, 110, ...swing], slow = [...quiet, ...Array.from({ length: 9 }, (_, i) => 99 + 3 * i), 118, 112, ...swing];
+  const of = (x: number[], minEntryBars: number) => confirmed(scanPatterns(fromCloses(x), limits({ maxShare: 1, minEntryBars }))).filter(p => p.type === 'resistance_breakout').map(p => [p.anchors[0].index, p.fingerprint.entry_bars as number]);
+  assert.ok(of(spike, 0).some(([, entry]) => entry <= 5)); assert.ok(of(spike, 6).every(([, entry]) => entry >= 6));
+  assert.ok(of(slow, 6).length >= 1);                                                             // the same peak reached slowly
+  /* read on prices, whichever way the box breaks: in the mirrored view the peak stands under the view's lower line */
+  const B = fromCloses(spike), v = (d: 1 | -1) => ({ d, cl: Float64Array.from(B.C, x => d * x), op: Float64Array.from(B.O, x => d * x) });
+  assert.equal(entryBars(v(1), 51, 110, 100, 0.3), 1); assert.equal(entryBars(v(-1), 51, -100, -110, 0.3), 1);   // the spike candle opens under the box
+  const M = mirror(B, 500), w = (d: 1 | -1) => ({ d, cl: Float64Array.from(M.C, x => d * x), op: Float64Array.from(M.O, x => d * x) });
+  assert.equal(entryBars(w(1), 51, 400, 390, 0.3), 60);                                           // a sharp low before the box is no peak
 });

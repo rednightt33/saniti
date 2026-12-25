@@ -21,7 +21,7 @@ export const INSTANCES: Record<string, [number, number, number]> = {
   rectangle_up: [231, 1211, 1205], rectangle_down: [164, 444, 438], falling_wedge: [1, 116, 110], rising_wedge: [4, 70, 64], cup_and_handle: [67, 220, 214],
   inverted_cup_and_handle: [15, 1417, 1411], cup_breakout: [46, 286, 280], inverted_cup_breakout: [3, 790, 784], cup_short_handle: [8, 484, 478],
   inverted_cup_short_handle: [27, 935, 929],
-  continuation_up: [1, 641, 635], continuation_down: [1, 84, 78], resistance_breakout: [4, 617, 611], support_breakdown: [2, 331, 325],
+  continuation_up: [1, 641, 635], continuation_down: [1, 84, 78], resistance_breakout: [101, 430, 424], support_breakdown: [144, 97, 91],
 };
 /** the types whose mockup instance the engine no longer shows, with that instance: the limits of the wedges and of the
     doubles and triples are derived from the user's gallery answers since the mockup (chartpatterns/src/calibration.ts) and
