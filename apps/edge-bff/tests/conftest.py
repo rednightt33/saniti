@@ -46,7 +46,30 @@ def opens_browser(item):
     defs=getattr(getattr(item,'_fixtureinfo',None),'name2fixturedefs',{})
     return any(_starts_browser(d.func) for name in item.fixturenames for d in defs.get(name,()))
 
+# ERRORS M1121: the whole suite took 51 minutes of the CI job's 60, so a slow runner ended it unfinished (6ff7ab535 on main). The
+# workflow runs it as several jobs at once, each with EDGE_TEST_SHARD=k/n: the k-th of every n test files by name (whole files, so
+# what a file's tests share stays together). Every file is in exactly one part, a new one too; unset, as in a local run, all run.
+def shard_of(value):
+    if not value:
+        return None
+    m=re.fullmatch(r'([1-9]\d?)/([1-9]\d?)',value)
+    if not m or int(m[1])>int(m[2]):
+        raise pytest.UsageError('EDGE_TEST_SHARD is k/n: the part k of n, for example 1/2')
+    return int(m[1]),int(m[2])
+
+def in_shard(files, shard):
+    k,n=shard
+    return {f for i,f in enumerate(sorted(set(files))) if i%n==k-1}
+
 def pytest_collection_modifyitems(config, items):
+    shard=shard_of(os.environ.get('EDGE_TEST_SHARD','').strip())
+    if shard:
+        # by the files there are, not the ones collected: a part never depends on what else was asked for
+        mine=in_shard([p.name for p in Path(__file__).parent.glob('test_*.py')],shard)
+        left=[item for item in items if Path(str(item.fspath)).name not in mine]
+        if left:
+            config.hook.pytest_deselected(items=left)
+            items[:]=[item for item in items if Path(str(item.fspath)).name in mine]
     reruns=browser_reruns()
     if not reruns:
         return
