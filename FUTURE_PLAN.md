@@ -1826,7 +1826,7 @@ di komputernya, atau pengukuran berikutnya atas pembukaan Terminal; pemilik: age
 Di layar ponsel (390 dan 360 px) catatan di samping nama indikator broker berakhir "No broke…". Kalimat lengkapnya ada di atas
 chart. Dikerjakan bersama perubahan berikutnya pada baris legenda indikator atau tata letak ponsel Terminal; pemilik: agen utama.
 
-## PUBLISHER-SPEED-2 — dari selesainya putaran Stockbit sampai data terbit: sisa usulan percepatan publisher (P1-P4 disetujui dan dibangun, `EXEC.md` EXEC-PUBLISHER-SPEED-2; P5 dan P6 usulan, belum disetujui)
+## PUBLISHER-SPEED-2 — dari selesainya putaran Stockbit sampai data terbit: sisa usulan percepatan publisher (P1-P4 disetujui dan dibangun lalu ditunda user 2026-12-25 dan dikeluarkan dari branch, `EXEC.md` EXEC-PUBLISHER-SPEED-2; P5 dan P6 usulan, belum disetujui)
 
 **The user, 2026-12-24:** "lakukan pengecekan dari sisi bagaimana data Postgres dipindahkan ke storage business as usual.
 Karena proses pemindahan data dari Postgres ke terminal atau storage lama Feel free to suggest cara-cara agar kita bisa

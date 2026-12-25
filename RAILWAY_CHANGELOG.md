@@ -18,6 +18,9 @@
   `RAILWAY_TOKEN` unset, ERRORS M589); not waiting for CI.
 - **Result:** **terminal-publisher `e6d6b5de`** SUCCESS 03:04:53 UTC. A cron service: the upload started no run (its log is
   empty at 03:06 UTC); schedule `0,30 0,1,12 * * *`, the 12 variable names and nothing staged (read back).
+- **Later the same day (the user: "P1-P4 leave it dulu, sehingga ketika nanti push branch ini, itu jangan ter push
+  juga"):** P1 to P4 are on hold and out of the branch's tip (`33a738c48` reverts `229349e96`); this deployment still runs them
+  until the publisher's next upload (UD643 asks whether to put `21860291` back before that).
 - **This tree is not on `main`.** The publisher's code on `main` (`df5cf11e9`) lacks P1 to P4 and the trade flow step: an
   upload of the publisher from `main` before the branch is merged there puts the slower code back (no data is harmed:
   the older code ignores the manifests' `changed_at` and the state's `price_xsection_stamp`). The merge to `main` is part
