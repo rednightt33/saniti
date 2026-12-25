@@ -247,7 +247,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: zoom dan kelancaran (D27-D30) | `feature/D30-date-pills` | The picked period's first and last day as pills (UD611 A) | `482be09ed` | beta |
 | Cek 24 Des: Market Overview dan Sector Analysis | `feature/UD615-own-days` | 5D, 1M and 3M returns say they count the stock's own trading days | `3978a9560` | beta |
 
-## Menunggu uji ulang: 1034 item
+## Menunggu uji ulang: 1037 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -551,7 +551,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: zoom dan kelancaran (D27-D30) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
 | Semua halaman: pengaturan yang ikut akun | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek 24 Des: Kecepatan semua halaman | EXEC-REFINE-23DEC | 5 | 0 | 5 | 0 | 0 | 0 |
-| Cek 24 Des: Terminal: chart, pencarian dan zoom | EXEC-REFINE-23DEC | 11 | 0 | 11 | 0 | 0 | 0 |
+| Cek 24 Des: Terminal: chart, pencarian dan zoom | EXEC-REFINE-23DEC | 14 | 0 | 11 | 3 | 0 | 0 |
 | Cek 24 Des: Terminal: angka, peristiwa dan statistik | EXEC-REFINE-23DEC | 6 | 0 | 5 | 1 | 0 | 0 |
 | Cek 24 Des: Terminal: indikator | EXEC-REFINE-23DEC | 8 | 0 | 8 | 0 | 0 | 0 |
 | Cek 24 Des: Leaderboard | EXEC-REFINE-23DEC | 11 | 0 | 10 | 1 | 0 | 0 |
@@ -3011,7 +3011,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261224-all-r1/A1-F5` | Alerts: the "Broker data to <date>" pill never shows; a 404 on every opening | `19deaaa68` | beta | M1106 | 0 |
 | `agents_20261224-all-r1/A1-F6` | Pattern Scan: scrolling the list drops frames | `19deaaa68` | beta | M1109 | 0 |
 
-### Cek 24 Des: Terminal: chart, pencarian dan zoom (11)
+### Cek 24 Des: Terminal: chart, pencarian dan zoom (14)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3026,6 +3026,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261224-all-r1/A2-F9` | Phone: "Delayed 10 min · updated HH:MM WIB" drawn over the date axis labels | `19deaaa68` | beta | M1108 | 0 |
 | `agents_20261224-all-r1/A2-F10` | Search shows "Undefined" as the sector of indices (IHSG, IDXSMCCOM). s31_ihsg.png | `19deaaa68` | beta | M1108 | 0 |
 | `errors/M1115` | A Terminal that leaves after a sign-out could write the last account's zoom back | `743875565` | beta | M1115 | 0 |
+| `errors/M1119` | An alert's chart lost its layout or its timeframe | `2c2f31bba` | branch | M1119 | 0 |
+| `errors/M1120` | A setting whose write got no answer was never sent again | `2c2f31bba` | branch | M1120 | 0 |
+| `errors/M1121` | The edge-bff tests ended by the time limit of their CI job | `2c2f31bba` | branch | M1121 | 0 |
 
 ### Cek 24 Des: Terminal: angka, peristiwa dan statistik (6)
 
@@ -3134,7 +3137,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1034 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1037 |
 | `fixed` | diuji ulang agen lain: beres | 354 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 16 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3144,7 +3147,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 10 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 221 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 70 |
-| **Total** | | **1843** |
+| **Total** | | **1846** |
 
 Dari 126 baris `open`, 59 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

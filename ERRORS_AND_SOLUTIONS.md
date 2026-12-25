@@ -22896,7 +22896,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the kept view drops what it holds on a reset (`onReset`), and the first-paint test opens a chart left zoomed as one of its states.
 - **Checked:** both tests, `life.test.ts`. The same run had two browser tests red at their first try and green at the second, on a slow machine (`test_account_tabs_browser`, `test_alert_chart_browser` "without tabs"): the second red is not explained and stays under watch; it passed here seven of seven.
 
-### M1116 — The walk over terminal-api's relayed answers had no sample of the new address; a test of the account's tabs is red at its first try on the CI (found 2026-12-24 by the CI of `0dc5ba13`; the first fixed in `a752d6d65`, on the beta since `6ff7ab535` (2026-12-24, edge-bff `5b11288b`), tests only; the second open)
+### M1116 — The walk over terminal-api's relayed answers had no sample of the new address; a test of the account's tabs is red at its first try on the CI (found 2026-12-24 by the CI of `0dc5ba13`; the first fixed in `a752d6d65`, on the beta since `6ff7ab535` (2026-12-24, edge-bff `5b11288b`), tests only; the second read again 2026-12-25: M1120)
 
 - **Symptom:** Backend tests red: two tests of `test_decisions_small.py`, "GET state: add a sample path". `test_the_tabs_come_back_at_the_next_sign_in` red at its first try and green at its second, for the second run in a row.
 - **Verified cause (the first):** M1106 let edge-bff forward terminal-api's `/state`, and the walk that plants private values into every relayed answer names a sample per address; it was not run before the push. With the sample the walk passes: no private key or internal
@@ -22928,3 +22928,29 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   EMA count is made again in that run. The same content is in both stamps (`closes_print`), so a re-pull is published by the next run whatever its age. No name, date or ratio is written anywhere: a filled gap, a corrected day or the next split are found alike.
 - **Not covered:** a foreign flow written again for an older date without a price change (Feature 06: the same comparison reads 1.3 GB, 19 s); the manual mode stays for it.
 - **Checked:** two tests over the two pages' whole path and five cases of the rounding; run read-only on the files published now it names exactly the five stocks (0.5 s), and none on files made from the table; the publisher's eight suites.
+
+### M1119 — An alert's chart lost its layout, or its timeframe, when a setting was written a moment after the layout opened (found 2026-12-25 by the CI of `6ff7ab535` and `1cf04b966`, `test_a_toast_opens_the_same_way[without tabs]` red at its first tries; fixed in `2c2f31bba`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** "Open chart" on an alert's notification: the ticker and the timeframe are right, the button says "Layout" (none open) instead of the alert's layout. With a quick answer the layout stays and the timeframe is the layout's (1D), not the alert's (1W).
+- **Verified cause (the CI's exact text reproduced here on the old code):** a layout that opens is stored in the browser with a fingerprint of its settings, then the page loads again. One setting written after that and before the new page starts makes the fingerprint differ. The new page
+  took every difference for a change made on another device (UD538 A, `layoutAgainFirst`), read the layout again and, with no answer in 3 seconds or a failed one, left no layout open. **Not seen:** which write came late on the CI (the page being left, still finishing its work, or the
+  account's copy of a setting); both write these keys.
+- **General class (KS-20, KS-12):** a mark compared with a state others may write, and every difference read as one cause. Same mechanism: any layout opened from the Layout menu or the Alerts panel (the same `storeLayout`), with a slow or failed second read.
+- **Solution (permanent):** a layout this browser opened a moment ago (`ml.layout.rebase`) cannot have been changed by another device: it is put back from what the browser holds of it (`ml.layout.base`), nothing is asked, the timeframe stays the one it was opened on. A layout of an earlier visit is read from
+  the account as before.
+- **Checked:** `test_a_setting_written_late_does_not_take_the_layout_away` (a late write, and no answer to a second read): the CI's failure on the old code, green on the new; the alert, layout, sign-in and storage tests (22), 879 data tests of the Terminal.
+
+### M1120 — A change of a setting whose write got no answer was never sent again (found 2026-12-25 while the red test of M1116 was read; fixed in `2c2f31bba`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the last change of a session (the open tabs, an indicator, the Screener's last screen) stays in this browser only; another browser opens on the older one. On the CI the tabs' change was in the browser and not on the account 12 seconds later (`test_the_tabs_come_back_at_the_next_sign_in`, three runs, always
+  green at the second try).
+- **Verified cause (by the code and a unit test):** `shared/edge-session.ts` `put` dropped a write without an answer, or answered 429 or 5xx, until the next change of that key. **Suspected, not seen:** that this is what happened on the CI; what became of the write was not recorded. The check: the test now hands
+  out the browser's events while it waits, so the next red run names the write's answer.
+- **General class (KS-12):** a failed write that nothing repeats. Same module, so every one of the 24 settings that follow the account. Not of the class: drawings and layouts, whose failed saves say so and stay marked unsaved.
+- **Solution (permanent):** such a write goes out again by itself after 5 seconds, then twice as long each time, at most a minute apart (or after the server's Retry-After), with the value of that moment; a newer change takes its place; a refusal (403, 422), a sign-out and an ended sign-in end it.
+
+### M1121 — The edge-bff tests took 51 minutes of the CI job's 60, and a slow runner ended them unfinished (found 2026-12-25: the run of `6ff7ab535` on `main` cancelled at 60 minutes, 96 % done, no failure until then; fixed in `2c2f31bba`, on the branch; tested by its author only)
+
+- **Verified cause:** 1,872 tests in one job; three runs of the same code took 51.4, 51.6 and more than 57 minutes. The code itself was judged by the run of `1cf04b966` (the same edge-bff files): 1,869 passed.
+- **General class (KS-29):** a check that grows until its limit ends it. The other 23 jobs of that run took at most 2 minutes of their 5 to 30.
+- **Solution (permanent):** the job runs as two parts at once (`EDGE_TEST_SHARD`, whole test files, every other one by name), about 27 minutes each; a guard test holds that the parts together are every test file once. One line adds a third part.

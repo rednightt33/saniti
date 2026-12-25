@@ -1154,6 +1154,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1116 | The relay walk had no sample of a new address; a test of the account's tabs red at its first try (found by the CI, 2026-12-24) | KS-29, KS-12 |
 | M1117 | A history pulled again after a split did not reach the sector figures: a fall of an industry that did not happen (2026-12-24) | KS-19 |
 | M1118 | A published history carried forward and never compared with its source: five stocks on their old price scale after a split (2026-12-24) | KS-20, KS-31 |
+| M1119 | An alert's chart without its layout or on another timeframe: one late write read as another device's change (found by the CI, 2026-12-25) | KS-20, KS-12 |
+| M1120 | A setting's write without an answer never sent again (found by the CI, 2026-12-25) | KS-12 |
+| M1121 | A CI job that grew to its time limit and was ended unfinished (2026-12-25) | KS-29 |
 
 ### Checker findings with no ERRORS entry
 

@@ -9,7 +9,7 @@
 - **Checks before:** the unit tests of the three pages (32, 32, 133) and their formula documents' tests. **After, on the beta** (as admin, every write blocked): "By return · own last 20 trading days" on the Top Movers at 1M, the whole sentence on hover on
   the Watchlist's 1M, 5D and 3M and on the Leaderboard; no page error.
 - **Runner jobs of the same night (orc-test-runner):** PRDA's prices, indicators, share count and sector figures, and two migrations: `DATABASE_CHANGELOG.md` 2026-12-24.
-- **CI:** five of the six runs green (read 20:44 UTC); the edge-bff job of Backend tests still running then: read with the check of the 07:00 WIB publication.
+- **CI:** five of the six runs green; the edge-bff job of Backend tests was ended by its 60-minute limit at 96 %, no failure until then (ERRORS M1121). The same edge-bff code passed whole on the branch (`1cf04b966`: 1,869 passed, two browser tests green only on their second or third try: M1119, M1120).
 - **Not changed:** edge-bff-live, terminal-api, the workers.
 
 ## 2026-12-24 — EXEC-REFINE-23DEC UD613 (the check by ten agents; ERRORS M1097 to M1109, M1115): the beta (`edge-bff`) on `0dc5ba13`
