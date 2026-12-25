@@ -1,0 +1,275 @@
+{
+ "what": "EXEC CP219: sideways channels the agent marked by eye on plain charts (sideways_eye.ts --windows 32 --tag E1 --seed 9), written before any output of the engine was seen on them. window; first and last bar inside the box, on the window's ruler; upper and lower line on its 0 to 100 price ruler; sure: P meets all eight things looked for, M fails one mildly.",
+ "tag": "E1",
+ "seed": 9,
+ "win": 150,
+ "boxes": [
+  {
+   "window": "e01",
+   "first": 120,
+   "last": 149,
+   "upper": 19,
+   "lower": 10,
+   "sure": "M"
+  },
+  {
+   "window": "e02",
+   "first": 68,
+   "last": 94,
+   "upper": 67,
+   "lower": 43,
+   "sure": "P"
+  },
+  {
+   "window": "e03",
+   "first": 38,
+   "last": 77,
+   "upper": 84,
+   "lower": 48,
+   "sure": "P"
+  },
+  {
+   "window": "e04",
+   "first": 124,
+   "last": 149,
+   "upper": 47,
+   "lower": 35,
+   "sure": "M"
+  },
+  {
+   "window": "e05",
+   "first": 88,
+   "last": 119,
+   "upper": 62,
+   "lower": 52,
+   "sure": "P"
+  },
+  {
+   "window": "e06",
+   "first": 39,
+   "last": 59,
+   "upper": 70,
+   "lower": 57,
+   "sure": "M"
+  },
+  {
+   "window": "e07",
+   "first": 18,
+   "last": 36,
+   "upper": 37.5,
+   "lower": 27.5,
+   "sure": "M"
+  },
+  {
+   "window": "e07",
+   "first": 79,
+   "last": 99,
+   "upper": 18,
+   "lower": 6,
+   "sure": "P"
+  },
+  {
+   "window": "e10",
+   "first": 97,
+   "last": 122,
+   "upper": 22,
+   "lower": 7,
+   "sure": "P"
+  },
+  {
+   "window": "e12",
+   "first": 31,
+   "last": 60,
+   "upper": 49,
+   "lower": 30,
+   "sure": "M"
+  },
+  {
+   "window": "e12",
+   "first": 111,
+   "last": 134,
+   "upper": 33,
+   "lower": 8,
+   "sure": "M"
+  },
+  {
+   "window": "e13",
+   "first": 4,
+   "last": 102,
+   "upper": 75,
+   "lower": 60,
+   "sure": "M"
+  },
+  {
+   "window": "e14",
+   "first": 48,
+   "last": 117,
+   "upper": 41,
+   "lower": 10,
+   "sure": "P"
+  },
+  {
+   "window": "e15",
+   "first": 28,
+   "last": 64,
+   "upper": 64,
+   "lower": 50,
+   "sure": "P"
+  },
+  {
+   "window": "e15",
+   "first": 102,
+   "last": 142,
+   "upper": 34,
+   "lower": 24,
+   "sure": "P"
+  },
+  {
+   "window": "e16",
+   "first": 28,
+   "last": 49,
+   "upper": 46,
+   "lower": 27,
+   "sure": "M"
+  },
+  {
+   "window": "e17",
+   "first": 63,
+   "last": 113,
+   "upper": 56,
+   "lower": 46,
+   "sure": "P"
+  },
+  {
+   "window": "e19",
+   "first": 51,
+   "last": 78,
+   "upper": 41,
+   "lower": 18,
+   "sure": "P"
+  },
+  {
+   "window": "e20",
+   "first": 51,
+   "last": 132,
+   "upper": 25,
+   "lower": 14,
+   "sure": "P"
+  },
+  {
+   "window": "e21",
+   "first": 23,
+   "last": 66,
+   "upper": 33,
+   "lower": 9,
+   "sure": "P"
+  },
+  {
+   "window": "e22",
+   "first": 11,
+   "last": 42,
+   "upper": 31.5,
+   "lower": 24,
+   "sure": "P"
+  },
+  {
+   "window": "e22",
+   "first": 43,
+   "last": 83,
+   "upper": 42.5,
+   "lower": 32,
+   "sure": "P"
+  },
+  {
+   "window": "e23",
+   "first": 10,
+   "last": 38,
+   "upper": 30,
+   "lower": 17.5,
+   "sure": "M"
+  },
+  {
+   "window": "e23",
+   "first": 70,
+   "last": 101,
+   "upper": 95,
+   "lower": 67,
+   "sure": "P"
+  },
+  {
+   "window": "e27",
+   "first": 25,
+   "last": 46,
+   "upper": 21,
+   "lower": 12,
+   "sure": "M"
+  },
+  {
+   "window": "e27",
+   "first": 95,
+   "last": 118,
+   "upper": 43,
+   "lower": 33,
+   "sure": "M"
+  },
+  {
+   "window": "e29",
+   "first": 45,
+   "last": 118,
+   "upper": 43,
+   "lower": 22,
+   "sure": "M"
+  },
+  {
+   "window": "e29",
+   "first": 124,
+   "last": 145,
+   "upper": 15,
+   "lower": 8.5,
+   "sure": "P"
+  },
+  {
+   "window": "e30",
+   "first": 2,
+   "last": 26,
+   "upper": 34,
+   "lower": 18,
+   "sure": "M"
+  },
+  {
+   "window": "e30",
+   "first": 89,
+   "last": 149,
+   "upper": 38,
+   "lower": 20,
+   "sure": "P"
+  },
+  {
+   "window": "e31",
+   "first": 12,
+   "last": 58,
+   "upper": 72,
+   "lower": 49,
+   "sure": "P"
+  },
+  {
+   "window": "e31",
+   "first": 70,
+   "last": 132,
+   "upper": 36,
+   "lower": 16,
+   "sure": "P"
+  }
+ ],
+ "none": {
+  "e08": "price steps only, no level holds apart from them",
+  "e09": "no range",
+  "e11": "the scale is one crash",
+  "e18": "leans down all the way",
+  "e24": "a flat line, no turns",
+  "e25": "swings too wide and uneven",
+  "e26": "a bowl",
+  "e28": "opens far from the closes, bars not readable",
+  "e32": "uneven steps"
+ }
+}
