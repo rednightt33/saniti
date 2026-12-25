@@ -6,7 +6,7 @@ import { DuckDBDataChunk, DuckDBInstance, FLOAT, INTEGER, SMALLINT, type DuckDBC
 import { readCatalog, readSeries } from './build.ts';
 import { KEEP } from './calc.ts';
 import { seriesKey } from './keys.ts';
-import { Table, dropCache } from './table.ts';
+import { Table } from './table.ts';
 
 export const duckName = (id: string): string => `screener-${id}.duckdb`;
 const GUIDE = [
@@ -42,7 +42,7 @@ export async function writeDuck(dir: string, id: string): Promise<Record<string,
     await json('series', list, "id, key, kind, i, n, g, l, a, b, u, s, br, d");
     let rows = 0; for (const [table, w] of [['numbers', KEEP], ['lines', 4], ['signals', 2]] as const) rows += await fill(c, table, w, T, number);
     await c.run('CHECKPOINT'); const n = Number((await (await c.runAndReadAll('SELECT (SELECT count(*) FROM numbers) + (SELECT count(*) FROM lines) + (SELECT count(*) FROM signals)')).getRowsJson())[0][0]); if (n !== rows) throw new Error(`the DuckDB file holds ${n} rows of ${rows}`);
-    c.closeSync(); db.closeSync(); fs.renameSync(tmp, file); for (const f of fs.readdirSync(out)) if (f !== duckName(id)) fs.rmSync(path.join(out, f), { force: true }); dropCache([file, path.join(T.dir, 'table.bin')]);
+    c.closeSync(); db.closeSync(); fs.renameSync(tmp, file); for (const f of fs.readdirSync(out)) if (f !== duckName(id)) fs.rmSync(path.join(out, f), { force: true });
     return { file: duckName(id), mb: Math.round(fs.statSync(file).size / 1e6), series: list.length, rows, seconds: Math.round((performance.now() - t0) / 100) / 10 };
   } catch (e) { try { c.closeSync(); db.closeSync() } catch { /* closed */ } fs.rmSync(tmp, { force: true }); fs.rmSync(`${tmp}.wal`, { force: true }); throw e } finally { T.close() }
 }

@@ -1,7 +1,7 @@
 /* The service end to end: a publication calculated by the job in its own process, asked over HTTP, replaced, and kept when
    the next one is broken. */
 import assert from 'node:assert/strict';
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
 import { DuckDBInstance } from '@duckdb/node-api';
@@ -52,7 +52,8 @@ test('a wrong request is refused in words that name the place and the way out', 
   await no([], 'body', /Send an object/); await no({}, 'conds', /list of conditions/); await no(c({ i: 'X9' }), 'conds[0].i', /id of the catalog/); await no(c({ f: 'z' }), 'conds[0].f', /It has: n1/); await no(c({ op: 'ab' }), 'conds[0].op', /"gt" \(greater than\)/); await no(c({ v: 'x' }), 'conds[0].v', /Send the number/); await no(c({ op: 'bt', v: 5, v2: 1 }), 'conds[0].v2', /smaller number as v/);
   await no(c({ op: 'xu', n: 21 }), 'conds[0].n', /1 \(today\) to 20/); await no(c({ p: { period: 99 } }), 'conds[0].p.period', /0 = /); await no(c({ sh: 3 }), 'conds[0].sh', /5 or 10/); await no({ conds: [RSI, RSI] }, 'conds[1].id', /used twice/); await no({ conds: Array(21).fill(RSI) }, 'conds', /at most 20/); await no({ logic: 'some', need: 3, conds: [RSI] }, 'need', /from 1 to/);
   await no(c({ i: 'FL11', p: brokerChoice('FL11') }), 'conds[0].br', /send its code/); await no({ conds: [], uni: { radar: { S1: 'x' } } }, 'uni.radar.S1', /Loose, Standard, Strict/); await no([c({ v: null })], '[0].conds[0].v', /Send the number/, '/v1/counts');
-  assert.equal((await call('/v1/screen', '{')).body.error, 'invalid_json'); assert.equal((await call('/v1/nothing')).status, 404); assert.equal((await call('/v1/meta', undefined, { 'x-screener-table-key': KEY, 'x-screener-table-owner': 'me' })).body.error, 'invalid_owner');
+  assert.equal((await call('/v1/screen', '{')).body.error, 'invalid_json'); assert.equal((await call('/v1/nothing')).status, 404); assert.equal((await call('/v1/screen', { conds: [], x: 'y'.repeat(300_000) })).status, 413);
+  const odd = await new Promise<number>((ok, no) => { http.get({ port: Number(new URL(base).port), path: '//' }, r => { r.resume(); ok(r.statusCode!) }).on('error', no) }); assert.equal(odd, 400); assert.equal((await call('/health')).status, 200); assert.equal((await call('/v1/meta', undefined, { 'x-screener-table-key': KEY, 'x-screener-table-owner': 'me' })).body.error, 'invalid_owner');
 });
 test('fifty people at once are answered; one who asks without pause is slowed, the others not', async () => {
   const ask = (k: number) => call('/v1/screen', { conds: [{ ...RSI, v: k }, { ...RSI, id: 'b', op: 'xu', v: 50, n: 20 }] }, { 'x-screener-table-key': KEY, 'x-screener-table-owner': k.toString(16).padStart(16, '0') }), rs = await Promise.all(Array.from({ length: 50 }, (_, k) => ask(k))); assert.ok(rs.every(r => r.status === 200));

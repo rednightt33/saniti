@@ -16,6 +16,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { brokerKey } from './keys.ts';
 
+/** the layout of a stock's file: raise it when writeStock changes, so the files of before are not read as today's */
+export const FORMAT = 1;
 export const GROUPS = ['tech', 'mtf', 'flow', 'trade'] as const;
 export type GroupName = typeof GROUPS[number];
 export type Block = [offset: number, stocks: number, width: number];
@@ -62,8 +64,11 @@ export class TableWriter {
 }
 function read(fd: number, into: Uint8Array, at: number): void { let n = 0; while (n < into.length) { const k = fs.readSync(fd, into, n, into.length - n, at + n); if (!k) throw new Error('a stock file ended early'); n += k } }
 
-/** The files' bytes left in the system's memory given back: Railway counts them as the service's memory. Best effort. */
-export function dropCache(files: readonly string[]): void { for (const f of files) spawnSync('dd', [`if=${f}`, 'iflag=nocache', 'count=0'], { stdio: 'ignore' }) }
+/** What the system still holds in memory of these files given back: Railway counts it as the service's memory. One shell
+    for all of them (thousands of small files; a process started by the large one that calls this costs far more each). Best effort. */
+export function dropCache(files: readonly string[]): void { spawnSync('sh', ['-c', 'while IFS= read -r f; do dd if="$f" iflag=nocache count=0 2>/dev/null; done'], { input: files.join('\n') + '\n', stdio: ['pipe', 'ignore', 'ignore'] }) }
+/** every file under a folder */
+export const filesUnder = (dir: string): string[] => fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter(d => d.isFile()).map(d => path.join(d.parentPath, d.name)) : [];
 
 export class Table {
   readonly dir: string; readonly file: TableFile; private fd: number; readonly at: Map<string, number>;

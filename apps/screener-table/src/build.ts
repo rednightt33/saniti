@@ -17,13 +17,13 @@ import { bindAll, type SeriesDef } from './calc.ts';
 import type { StockDone } from './calc-thread.ts';
 import { seriesKey, type Catalog } from './keys.ts';
 import type { Docs, RadarDocs } from './publication.ts';
-import { GROUPS, TableWriter, dropCache, openStock, readCurrent, stockPath, writeCurrent, type GroupName, type TableFile } from './table.ts';
+import { FORMAT, GROUPS, TableWriter, openStock, readCurrent, stockPath, writeCurrent, type GroupName, type TableFile } from './table.ts';
 
 const HERE = import.meta.dirname, sha = (x: string | Buffer) => crypto.createHash('sha256').update(x).digest('hex');
 export const readSeries = (): { same: Record<string, string>; series: SeriesDef[] } => JSON.parse(fs.readFileSync(path.join(HERE, 'series.json'), 'utf8'));
 export const readCatalog = (): Catalog & { radar: { id: string; lv: [string, string][] }[]; presets: unknown[] } => JSON.parse(fs.readFileSync(path.join(HERE, '../catalog.json'), 'utf8'));
 /** what a kept figure was computed with: the formulas, the list of series and how they are read */
-export const engineOf = (): string => sha([ENGINE_VERSION, ...['series.json', 'calc.ts', 'calc-thread.ts', 'table.ts'].map(f => sha(fs.readFileSync(path.join(HERE, f))))].join()).slice(0, 16);
+export const engineOf = (): string => sha([ENGINE_VERSION, String(FORMAT), ...['series.json', 'calc.ts', 'calc-thread.ts'].map(f => sha(fs.readFileSync(path.join(HERE, f))))].join()).slice(0, 16);
 /** what the series are bound against, the same in the job and in every thread */
 export const contextOf = (desc: SnapshotDesc): BindContext => ({ capBudgetMs: 1e9, index: materialize(desc, desc.index), withinMax: 130, flow: flowContextOf(desc) }) as any;
 
@@ -64,9 +64,9 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
   writeCurrent(o.dir, { id, files: { ...docs.files, engine }, published_at: state.finished_at });
   // the table before this one: the server that has it open reads on until it opens the new one (the space is given back then)
   for (const d of fs.readdirSync(path.join(o.dir, 'tables'))) if (d !== id) fs.rmSync(path.join(o.dir, 'tables', d), { recursive: true, force: true });
-  // the files of figures no table is made from any more, and what the writing left in the system's memory
+  // the files of figures no table is made from any more
   const keep = new Set(used); for (const g of GROUPS) for (const f of fs.readdirSync(path.join(o.dir, 'stocks', g))) { const p = path.join(o.dir, 'stocks', g, f); if (!keep.has(p)) fs.rmSync(p, { force: true }) }
-  dropCache([...used, path.join(file, 'table.bin'), ...(fs.existsSync(path.join(o.dir, 'files')) ? fs.readdirSync(path.join(o.dir, 'files'), { recursive: true, withFileTypes: true }).filter(d => d.isFile()).map(d => path.join(d.parentPath, d.name)) : [])]); lap('write');
+  lap('write');
   log('info', 'table', { id, engine, previous: held?.id ?? null, stocks: rows.length, series: Object.keys(T.index).length, figures: T.figures, mb: Math.round(bytes / 1e6), seconds, groups: per, thread_seconds: Math.round(sum(d => d.ms) / 1000), rss_mb: Math.round(Math.max(rss, process.memoryUsage().rss) / 1e6), waiting: Object.keys(refused).length, empty: empty.length, unreadable: stats.unusable, broker_days: table.meta.broker_days });
   return { id, file, seconds, series: Object.keys(T.index).length, figures: T.figures, bytes };
 }

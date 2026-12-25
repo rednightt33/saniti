@@ -8,7 +8,7 @@ import { errorFields, log } from '../../screener-worker/src/log.ts';
 import { buildTable, engineOf, readSeries } from './build.ts';
 import { loadConfig } from './config.ts';
 import { Publication } from './publication.ts';
-import { readCurrent, writeCurrent } from './table.ts';
+import { dropCache, filesUnder, readCurrent, writeCurrent } from './table.ts';
 
 const cfg = loadConfig(), say = (m: Record<string, unknown>) => new Promise<void>(ok => { if (process.send) process.send(m, () => ok()); else ok() });
 process.on('disconnect', () => process.exit(1));   // the server is gone: the next one starts its own round, never two at once
@@ -20,5 +20,5 @@ try {
   else { const b = await buildTable(docs, { dir: cfg.dir, threads: cfg.threads, engine }); id = b.id; await say({ type: 'table', id, published_at: st.finished_at }) }
   // the AI's file is made after the Screener has its table; when it fails the Screener is not touched and the next round tries again
   if (cfg.duckdb && id) try { const { writeDuck } = await import('./duck.ts'), r = await writeDuck(cfg.dir, id); if (r) { log('info', 'duckdb', r); await say({ type: 'duckdb', id }) } } catch (e) { log('error', 'DUCKDB_FAILED', errorFields(e, true)) }
-  process.exit(0);
+  dropCache(filesUnder(cfg.dir)); process.exit(0);
 } catch (e) { log('error', 'TABLE_FAILED', { keeping_previous: !!readCurrent(cfg.dir), ...errorFields(e, true) }); await say({ type: 'failed', message: String((e as Error)?.message).slice(0, 300) }); process.exit(1) }
