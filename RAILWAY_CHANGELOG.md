@@ -1,5 +1,38 @@
 # Railway changelog
 
+## 2026-12-25 — EXEC-TRADE-FLOW-IND: terminal-publisher `7cec717c` uploaded from `0e0e5597a` (the publisher's tree of `main` `4d7a725b8`) and one daily run: the trade flow files published
+
+- **The user's go (2026-12-25):** "Upload dan jalankan", then "Data kripto Sudah dan upload dan jalan di storage. Run harian
+  ini seharusnya tidak akan menghilangkan data yang sudah ada kan, hanya menambah saja sifatnya. Jika ya, feel free to
+  proceed.", to "Boleh saya upload publisher dari main lalu jalankan satu run harian sekarang?" (UD639).
+- **The check the user asked for, before the upload (read from the code):** every put, list, read and delete of this
+  publisher is under the key prefix `v1/` (`publisher.py` `Bucket`, `PREFIX`); the asset publisher of another session
+  (`apps/asset-publisher`, branch `claude/practical-ptolemy-8yk907`) writes only under `assets/v1/`, with its own
+  `state.json` and manifests. So this run cannot read, replace or delete a crypto object. Inside `v1/` a manual daily run
+  adds files and replaces the ones whose content changed (the replaced ones are deleted by name 600 s after the
+  publication); the full cleanup runs only in the scheduled 07:30 WIB run.
+- **Sync (04:35 UTC):** `origin/main` `4d7a725b8`, contained in the session branch (`0e0e5597a`: records after it;
+  `apps/terminal-publisher` equal to `main`'s, tree `7f3f258f0`). Before: terminal-publisher **`e6d6b5de`** SUCCESS (the
+  tree with PUBLISHER-SPEED-2 P1 to P4), no run going (its run ended 03:20, its deletion 03:30 UTC). 11:35 WIB.
+- **How:** a clean `git archive 0e0e5597a apps/terminal-publisher`, `railway up <dir>/apps/terminal-publisher --path-as-root ...
+  --detach` (`RAILWAY_TOKEN` unset); then Run Now (mode `daily`, no variable changed: the trade flow step publishes every
+  stock's years on a daily run by itself).
+- **Result:** **terminal-publisher `7cec717c`** SUCCESS 04:36:03 UTC. **P1 to P4 no longer run on dev** (on hold, the
+  user's word; they ran from 03:04 to 04:35 UTC, one run). The run: container 04:42, `done` 04:50:17 UTC, 482 s, no failed
+  step: `trade_flow` `ticker_years 3470`, `published 3470`, `tickers 906`, `through 2026-12-23`, 85.6 s; `xsection`
+  `tradeflow` 51,585 rows, 60 sessions, 892 stocks, 798,869 bytes, uploaded; `price`, `actions`, `mcap` and the four
+  intraday files built with the bytes the storage held (`uploaded false`); every page family `unchanged`; `event stamps
+  read` `changed 0`.
+- **Read back from the storage:** `state.json` `finished_at` 04:50:15, `trade_flow_through` `2026-12-23`, `xsection`
+  480 entries with `tradeflow`, the seven page indexes as before (31, 23, 2, 33, 3, 12, 3), no `pages_pending`; BBRI's
+  manifest names `trade_flow` 2023 to 2026; BBRI's 2026 file (its sha256 the key's): 236 rows, value sum
+  191,980,261,892,000 and the row of 23 December equal to the table (pgweb).
+- **What the sites see:** the beta, the admin only: the five Trade Flow indicators have their data in the Terminal, the
+  Screener and the Backtest. Not opened in a browser by this session. The Screener, pattern and Broker P&L workers logged
+  nothing in the three minutes after (asleep: they refresh when a request wakes them). The live site: nothing.
+- **Rollback:** redeploy `21860291` (the tree with ERRORS M1118, without the trade flow step); the published trade flow
+  files are read by nothing older.
+
 ## 2026-12-25 — EXEC-TRADE-FLOW-IND: terminal-api `1ab338ce` and backtest-worker `c29ce1af` uploaded from `aa4aa389b` (the app trees of `main` `4d7a725b8`)
 
 - **The user's go (2026-12-25):** "Upload keduanya", to "Boleh saya upload terminal-api dan Backtest worker sekarang?" (UD639),
