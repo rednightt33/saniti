@@ -319,18 +319,30 @@ export function initStats(ctx: Ctx) {
     const brief = from.slice(0, 4) === to.slice(0, 4) ? `${f.slice(0, -5)} – ${t}` : `${f.slice(3)} – ${t.slice(3)}`;   // "17 Apr – 24 Dec 2026" · "Apr 2025 – Dec 2026"
     return [`${count} · ${f} – ${t}`, `${f} – ${t}`, brief, count];
   };
-  let rangeParts: string[] = [], rangeFont = '', rangePen: CanvasRenderingContext2D | null = null;
+  /* a reading's width is read from the page itself (a hidden copy of the line: its font, its tabular digits), in parts of a
+     pixel: a canvas measured the digits 3 px narrower than the page draws them, and a text 0.1 px wider than its line is cut */
+  let rangeParts: string[] = [], rangeProbe: HTMLElement | null = null;
+  const rangeWidths = new Map<string, number>();
+  const rangeWidth = (el: HTMLElement, text: string) => {
+    let w = rangeWidths.get(text);
+    if(w === undefined) {
+      if(!rangeProbe || !rangeProbe.isConnected) { rangeProbe = el.cloneNode(false) as HTMLElement; rangeProbe.removeAttribute('id'); rangeProbe.removeAttribute('title'); rangeProbe.setAttribute('aria-hidden', 'true');
+        rangeProbe.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;width:auto;max-width:none;overflow:visible'; el.parentElement!.appendChild(rangeProbe) }
+      rangeProbe.textContent = text; w = rangeProbe.getBoundingClientRect().width;
+      if(rangeWidths.size > 200) rangeWidths.clear();
+      rangeWidths.set(text, w);
+    }
+    return w;
+  };
   const fitRange = () => {
-    const el = $('statsRange'), room = el.clientWidth;
+    const el = $('statsRange'), room = el.getBoundingClientRect().width;
     if(!rangeParts.length) return;
-    if(!rangePen) { rangePen = document.createElement('canvas').getContext('2d'); const cs = getComputedStyle(el); rangeFont = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}` }
-    if(rangePen) rangePen.font = rangeFont;
     // a line not laid out yet (the panel folded) keeps its longest reading: it is fitted when the panel opens
-    const text = !room || !rangePen ? rangeParts[0] : rangeParts.find(x => rangePen!.measureText(x).width <= room - 1) ?? rangeParts[rangeParts.length - 1];
+    const text = !room ? rangeParts[0] : rangeParts.find(x => rangeWidth(el, x) <= room - .5) ?? rangeParts[rangeParts.length - 1];
     if(el.textContent !== text) el.textContent = text;
   };
   new ResizeObserver(() => fitRange()).observe($('statsRange').parentElement as HTMLElement);
-  document.fonts?.ready.then(() => fitRange(), () => {});       // measured again in the page's own font once it is there
+  document.fonts?.ready.then(() => { rangeWidths.clear(); fitRange() }, () => {});       // measured again in the page's own font once it is there
   const renderStats = () => {
     if(ws.classList.contains('left-collapsed')) return;
     const [a,b] = visRange();

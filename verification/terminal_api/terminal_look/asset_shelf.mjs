@@ -21,7 +21,7 @@ export const ASSET_TIMEFRAMES = { '5m':300, '15m':900, '30m':1800, '1h':3600, '4
 const CALENDAR = { name:'24/7 UTC', timezone:'UTC', utc_offset_seconds:0, days_per_year:365, days_per_week:7 };
 const CLASSES = { CRYPTO:{ name:'Crypto', benchmark:'CRYPTO:BTC' }, METAL:{ name:'Metals', benchmark:null } };
 /* [class, code, the asset's own symbol, name, exchange, quote, last price, a day's move, rank] */
-const LIST = [
+const ALL = [
   ['CRYPTO', 'BTC', 'BTC', 'Bitcoin', 'Binance', 'USDT', 88000, .022, 1], ['CRYPTO', 'ETH', 'ETH', 'Ethereum', 'Binance', 'USDT', 3000, .03, 2],
   ['CRYPTO', 'XRP', 'XRP', 'XRP', 'Binance', 'USDT', 1.9, .04, 3], ['CRYPTO', 'BNB', 'BNB', 'BNB', 'Binance', 'USDT', 840, .025, 4],
   ['CRYPTO', 'SOL', 'SOL', 'Solana', 'Binance', 'USDT', 125, .04, 5], ['CRYPTO', 'DOGE', 'DOGE', 'Dogecoin', 'Binance', 'USDT', .13, .05, 6],
@@ -64,6 +64,8 @@ function madeUp(a) {
 }
 
 export function assetShelf(DATA, { sha, gz, columnar }) {
+  /* LOOK_ASSET_CLASS=CRYPTO: the assets of that class alone (a picture beside a mock-up that showed one class) */
+  const LIST = process.env.LOOK_ASSET_CLASS ? ALL.filter(a => a.cls === process.env.LOOK_ASSET_CLASS) : ALL;
   const made = new Map();
   const real = n => DATA && existsSync(join(DATA, n)) ? JSON.parse(readFileSync(join(DATA, n), 'utf8')).rows : null;
   const candles = a => { if (!made.has(a.ticker)) made.set(a.ticker, madeUp(a)); return made.get(a.ticker) };

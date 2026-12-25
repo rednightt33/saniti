@@ -96,11 +96,21 @@ const facts = p => p.evaluate(() => {
     const st = await p.evaluate(() => { const rel = document.querySelector('#statsPanel .st[data-sec="rel"]'), range = document.getElementById('statsRange');
       return { head:rel.querySelector('.st-head small').textContent, hidden:rel.hidden, rows:[...rel.querySelectorAll('#relStats .st-row')].map(r => r.innerText.replace(/\s+/g, ' ').trim()),
         legend:rel.querySelector('.st-legend')?.innerText.replace(/\s+/g, ' ').trim(), vol:document.querySelector('#statsPanel .st[data-sec="vol"] .st-head small').textContent,
-        range:{ text:range.textContent, cut:range.scrollWidth - range.clientWidth, room:range.clientWidth, title:range.title } } });
+        range:(() => { const ink = document.createRange(); ink.selectNodeContents(range);       // the text's own width in parts of a pixel: 0.1 px over its line is an ellipsis
+          return { text:range.textContent, cut:Math.round((ink.getBoundingClientRect().width - range.getBoundingClientRect().width) * 100) / 100, room:range.clientWidth, title:range.title } })() } });
     check(`A9 Statistics of a coin (${nm}): Relative performance against the benchmark its market names (BTCUSDT), no word of IHSG`,
       !st.hidden && st.head === 'Benchmark · BTCUSDT' && st.legend === 'PEPE BTC' && /^PEPE /.test(st.rows[0]) && /^BTC /.test(st.rows[1]) && /^Difference /.test(st.rows[2])
       && !/IHSG|CRYPTO:/.test(await p.locator('#statsPanel').innerText()), st);
-    check(`A10 Statistics (${nm}): the head's range is whole (ERRORS M979): no text cut, the exact dates in its tooltip`, st.range.cut <= 0 && st.range.text.length > 5 && /^Visible range: \d{4}-/.test(st.range.title), st.range);
+    check(`A10 Statistics (${nm}): the head's range is whole (ERRORS M979): the text no wider than its line by any part of a pixel, the exact dates in its tooltip`, st.range.cut <= .05 && st.range.text.length > 5 && /^Visible range: \d{4}-/.test(st.range.title), st.range);
+    /* every range the chart can show: the line is fitted again as the view moves (a drag to the left, a zoom out) */
+    const moved = [];
+    for (const [dx, wheel] of [[260, 0], [520, 0], [0, 600], [0, 1500], [-300, -900]]) {
+      const box = await p.locator('#chart').boundingBox(), x = box.x + box.width * .5, y = box.y + box.height * .45;
+      await p.mouse.move(x, y); if (dx) { await p.mouse.down(); await p.mouse.move(x + dx, y, { steps:6 }); await p.mouse.up() } if (wheel) await p.mouse.wheel(0, wheel);
+      await p.waitForTimeout(700);
+      moved.push(await p.evaluate(() => { const e = document.getElementById('statsRange'), ink = document.createRange(); ink.selectNodeContents(e);
+        return { text:e.textContent, over:Math.round((ink.getBoundingClientRect().width - e.getBoundingClientRect().width) * 100) / 100 } })) }
+    check(`A10b Statistics (${nm}): whole after every drag and zoom of the chart (five views)`, moved.every(m => m.over <= .05 && m.text.length > 5) && new Set(moved.map(m => m.text)).size > 1, moved);
     await p.click('#seasToggle [data-mode="weekday"]'); await p.waitForTimeout(300);
     const days = await p.evaluate(() => [...document.querySelectorAll('#seasChart .sz-row .k, #seasRows .sz-row .k, .st[data-sec="seas"] .sz-row .k')].map(k => k.textContent));
     check(`A11 Statistics of a coin (${nm}): a week has the market's seven days`, days.join(' ') === 'MON TUE WED THU FRI SAT SUN', days);
