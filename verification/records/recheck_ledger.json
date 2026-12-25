@@ -55692,6 +55692,31 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1421",
+   "finding_id": "M1421",
+   "title": "CI red: a shared test fixture changed without its other readers",
+   "errors": [
+    "M1421"
+   ],
+   "finding": "The CI of 5f09d535b's code (aa4b4120f), 2026-12-25: backtest-worker tests/flow-defaults.test.ts, 267 series compared, 29 without a value. Check: the test still catches what it was written for (a left-out number run at another value), and no other reader of the fixture tests/lookahead/fixture.ts became empty or trivially true.",
+   "fix_note": "apps/backtest-worker/tests/flow-defaults.test.ts (filledTrade); a test only",
+   "author_test": "By its author only: the tests themselves, the other readers of the fixture.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "fix_commits": [
+    "761ada2c3"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1421"
   }
  ]
 }
