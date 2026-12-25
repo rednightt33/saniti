@@ -131,6 +131,26 @@ subtraction. It resumes, waits for a new token after a 401, and lets a running S
 A stock whose trades all have one aggressor side has no row for the other side in `top-stock`, so the full-day file's `foreign_value` is blank there
 although foreigners may have traded (BRNA and TBMS, 2026-12-23; 0 to 2 stocks a date on four dates): a blank is "not given", never 0.
 
+## The pulled foreign flow, cross-checked (the user 2026-12-25: "lakukan pengecekan untuk data yang sudah diinjak so far")
+
+144 dates (2026-06-02 to 2026-12-23), 182,414 stock-dates: 124,390 of stocks (four letters), 58,024 of warrants and other codes.
+Read-only; nothing loaded. `check_investor_flow.py` (16 s) and `check_investor_direct.py` (9 minutes beside the pull).
+
+- **Same total as the indicators:** the foreign files hold exactly the stock-dates of `IDX_Stock_Flow_Daily`; the published
+  files equal that table (the Screener's 60 sessions, 51,585 rows; BBCA and TPIA 2026 of the Terminal, 144 dates each): 0 different.
+- **Against the broker table (its own investor type, not used by the pull for its flow):** foreign buying and selling (flow plus
+  passive) and domestic buying and selling (total minus foreign) equal it to the rupiah on 124,357 of 124,357 stocks' dates it holds
+  (foreign buying Rp 630.40 tn, selling 698.88; domestic 1,210.99 and 1,142.51). Trades equal but for RELF 2026-07-10, lots but
+  for 168 dates that differ by one ratio on all sides (the split basis above). Warrants: 28,457 compared, 1 differs
+  (MAPADRCU6A 2026-07-27, domestic selling). Both exceptions are the broker table's own (ERRORS M1422).
+- **Not comparable:** 33 stock-dates the broker table lacks (MKNT 14, BUAT 11, ANDA 7, WSKT 1: UD811) and the warrants after 2026-08-31.
+- **No value below 0** in any of the six parts (foreign and domestic, buy, sell and passive; value, lots, trades).
+- **Every trade read again without a filter and sorted here:** 27 of 27 stock-dates, 76,204 trades (24 spread over the dates, 3 large:
+  TPIA 23,702 trades, MDKA, BDKR): total, foreign and domestic, buy and sell, value, lots and trades all equal. This is the only check of
+  who came last for the DOMESTIC side; the broker table cannot show it. The pull's own direct check reads 3 stocks a date.
+- **Average price inside the day's range:** 63 of 122,589 stock-dates outside, all with an adjusted price history (dividends), none
+  with whole prices.
+
 ## Indicator candidates from the full-day flow (`indicator_study/`, asked 2026-12-24)
 
 The user: "Propose ke saya 5 indikator yang bisa kita build dengan data trade flow yang sudah ada", then "Nama Indikator | Rumus |

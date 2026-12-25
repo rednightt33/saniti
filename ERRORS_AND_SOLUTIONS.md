@@ -24287,3 +24287,12 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the test fills the trade flow's gaps as it already filled the broker's (`filledTrade`); the fixture keeps its holes for the gate. No product code changed.
 - **Status:** fixed; flow-defaults 3 passed; the fixture's other readers that had not been run (intraday, grammar, point-in-time; the alert-worker's three) 70 passed, none failed. The other red of the same CI, `test_rights_first_paint_browser.py`, is M1150's, fixed in its session.
 - **Lesson:** before a commit that changes a fixture or a helper, list its readers (`grep -rl`) and run them all; a push that cuts another run short leaves that commit unread: read the same code on the branch.
+
+### M1422 — The broker table's two sides of a stock-date do not balance on two rows (found 2026-12-25 by the cross-check of the foreign flow; not fixed, nothing depends on it yet)
+
+- **Symptom:** of 152,814 stock-dates compared (2026-06-02 to 2026-12-23, Regular board), two differ from the trade flow: RELF 2026-07-10, domestic trades bought 120 and sold 105 with equal value (Rp 34,220,500 each); MAPADRCU6A 2026-07-27 (a warrant), domestic selling Rp 555,000 against Rp 1,408,200.
+- **Root cause:** verified: the difference is inside the broker table (every trade has one buyer and one seller, so both sides must be equal; the trade flow's are). Suspected: the source's broker list lacked a broker that day; the check is to ask the source for those two again.
+- **General class:** a broker row missing or partial at the source. It can hit every reader of the broker tables (Feature 02 to 06). Feature 05's `source_balance_gap` marks a gap in value (true for MAPADRCU6A), not one in the trade count alone (false for RELF).
+- **Solution:** none applied: about 1 in 76,000 stock-dates and Rp 0.9 million. A re-pull of the two dates goes with the next correction of the broker data.
+- **Status:** open, not urgent. The foreign flow needs no change.
+- **Lesson:** a new source that splits the same trades another way is a check on the old one: compare them to the rupiah before the load.
