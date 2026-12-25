@@ -1690,7 +1690,12 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
     setiap terbitan baru, file lama tetap dipakai bila gagal; (2) server kecil: tiga jenis filter (angka, garis, sinyal), Radar, batas per user; (3) halaman di template opsi B, beta untuk admin;
     (4) angka dicocokkan dengan Screener lama; (5) live sesudah go user, lalu worker lama dimatikan bila tidak ada pembaca lain. Tiga jenis filter (angka, garis, sinyal) dijelaskan
     ulang; user menjawab "ok" untuk menambah perubahan 5 / 10 hari ("terutama untuk Flow") dan "ok" untuk menunda perbandingan dengan kebiasaan saham itu sendiri, lalu meminta Excel diperbarui:
-    `Daftar_Screener_Baru_v2.xlsx` dikirim 2026-12-25 (158 indikator, FL01 tidak dimasukkan). Terbuka: apakah "indikator menembus angka" (RSI naik menembus 30) masuk ke jenis Angka.
+    `Daftar_Screener_Baru_v2.xlsx` dikirim 2026-12-25 (158 indikator, FL01 tidak dimasukkan). User 2026-12-25: "Crosses boleh" (Crosses above / below angka masuk ke jenis
+    Angka). Terbuka: N pada "dalam N hari terakhir" diketik 1-20 atau dari daftar.
+    Alur data yang dibaca 2026-12-25 (Monitoring_Price_ALL, terminal_publish_signal, Monitoring_Stockbit_Update, log terminal-publisher dan screener-worker; WIB): harga dimuat 17:01-17:06,
+    terbit 17:12-17:24 (15-23 Desember), koreksi pagi 06:00 terbit sekitar 06:10-06:15; broker hanya masuk sesudah putaran Stockbit manual (24 Desember 13:06-15:24 untuk enam hari, terbit 15:50; putaran
+    satu hari sekitar satu jam), jadi tertinggal 6 sesi pada 23 Desember; screener-worker baru membaca terbitan saat ada yang memakainya, 19-157 detik. File lama dihapus 10 menit sesudah terbit.
+    Usulan: tugas hitung Screener baru dimulai oleh terbitan, bukan oleh jam.
   - UD626: tinjauan user atas mockup statis Screener LAMA dengan tema EDGE (user 2026-12-24: "coba sekarang screener OLD di
     refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis"). Hanya tampilan, fungsi tetap; belum go untuk
     mengubah halamannya. Kode tanpa data pasar: `verification/screener/old_refined_mockup/`.
