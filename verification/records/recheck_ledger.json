@@ -50171,7 +50171,7 @@
    ],
    "finding": "The user, 2026-12-25, on EDGE Extract, Net Flow / Average Turnover and Concentration HHI: \"banyak space kosong yang sebenarnya bisa digunakan untuk membuat indikator terlihat lebih jelas\" (as the chart opens; they stretched the axis by hand to get what they want). Check: open several indicators in panes of their own, with the filters hidden: each drawing reaches close to the top of its pane (about 8 %) without touching the axis; show the filters: the bars stay clear of the boxes; point at each title and leave it: nothing drawn moves; change a plot, the timeframe, the ticker, reload: the same picture; a narrow window, two and four charts, a phone; Net Flow Streak as Strip; an axis stretched by hand stays; double click the axis: back to the default.",
    "fix_note": "terminal/src/app/paneRoom.ts; app/indicators.ts (placeRow, the two places that set a pane's margins)",
-   "author_test": "By its author only: equal to mockup B to the pixel; tests/app/pane_room.test.ts; look_check11 \"pane room\" (fails on the build before); the Terminal's unit suite (2,399).",
+   "author_test": "By its author only: equal to mockup B to the pixel; tests/app/pane_room.test.ts; look_check11 \"pane room\" (fails on the build before); the Terminal's unit suite (2,399); edge-bff tests/test_rights_first_paint_browser.py written to the new rule (`cc402300e`, 26 passed).",
    "recheck_action": "",
    "run": "",
    "open_row": "",
