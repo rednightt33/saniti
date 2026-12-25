@@ -47924,7 +47924,7 @@
     "b7448e94d"
    ],
    "fix_note": "data on the shared database (both sites), jobs 3c99f6f9, 1d110a2a, ac589eca, 2026-12-24 UTC; the procedure UPDATE_TABLE.md part C2 (ERRORS D22, M1117)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: 2,140 daily rows one ratio 5 before the split and 1 after; Feature 01 and 04 closes equal to the price on every row; four intraday series rescaled; validate_feature_08 0 differences on 5 dates",
    "status": "waiting",
    "open_row": "",
@@ -48489,7 +48489,7 @@
     "b7448e94d"
    ],
    "fix_note": "migration 20261225_020 on the shared database: four descriptions (ERRORS M1113)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the four rows read back, 66 lists as before",
    "status": "waiting",
    "open_row": "",
@@ -48570,7 +48570,7 @@
     "b7448e94d"
    ],
    "fix_note": "data on the shared database (both sites), jobs 3c99f6f9, 1d110a2a, ac589eca, 2026-12-24 UTC; the procedure UPDATE_TABLE.md part C2 (ERRORS D22, M1117)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: 2,140 daily rows one ratio 5 before the split and 1 after; Feature 01 and 04 closes equal to the price on every row; four intraday series rescaled; validate_feature_08 0 differences on 5 dates",
    "status": "waiting",
    "open_row": "",
@@ -48786,7 +48786,7 @@
     "b7448e94d"
    ],
    "fix_note": "data on the shared database (both sites), jobs 3c99f6f9, 1d110a2a, ac589eca, 2026-12-24 UTC; the procedure UPDATE_TABLE.md part C2 (ERRORS D22, M1117)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: 2,140 daily rows one ratio 5 before the split and 1 after; Feature 01 and 04 closes equal to the price on every row; four intraday series rescaled; validate_feature_08 0 differences on 5 dates",
    "status": "waiting",
    "open_row": "",
@@ -48840,7 +48840,7 @@
     "b7448e94d"
    ],
    "fix_note": "shares_row_job.py, job 8bf348ff on the shared database; the loader guard is open: EXEC.md register UD621 (ERRORS M1111)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: a dry run and the row read back (4,687,500,000 shares, Rp 2.766T)",
    "status": "waiting",
    "open_row": "",
@@ -48948,7 +48948,7 @@
     "b7448e94d"
    ],
    "fix_note": "migration 20261225_010 on the shared database and every Radar day worked out again (ERRORS M1112)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: DRYRUN of the migration with 23 December (831 stocks, Broad Rp 993.2M, Liquid Rp 12.30B), then redo_days_job.py over 282 dates",
    "status": "waiting",
    "open_row": "",
@@ -49594,7 +49594,7 @@
     "b7448e94d"
    ],
    "fix_note": "job e9b49673 on the shared database and the step in UPDATE_TABLE.md part C2; an automatic recount is asked: EXEC.md register UD621 (ERRORS M1117)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: validate_feature_08.py, 5 dates, 0 differences",
    "status": "waiting",
    "open_row": "",
@@ -49621,7 +49621,7 @@
     "5d9f85a75"
    ],
    "fix_note": "apps/terminal-publisher overview.moved_stocks and closes_print, used by overview.py and sector.py (ERRORS M1118); not deployed: EXEC.md UD622",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_overview.py, tests/test_sector.py; read-only on the published files: exactly the five stocks",
    "status": "waiting",
    "open_row": "",
@@ -49648,7 +49648,7 @@
     "2c2f31bba"
    ],
    "fix_note": "ERRORS M1119",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_a_setting_written_late_does_not_take_the_layout_away (red on the old code with the same text), the alert, layout and sign-in browser tests",
    "status": "waiting",
    "open_row": "",
@@ -49675,7 +49675,7 @@
     "2c2f31bba"
    ],
    "fix_note": "ERRORS M1120",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: two tests in edge_session_phase1.test.ts",
    "status": "waiting",
    "open_row": "",
@@ -49702,7 +49702,7 @@
     "2c2f31bba"
    ],
    "fix_note": "ERRORS M1121",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_the_parts_of_the_edge_bff_job_hold_every_test_file_once; both parts collected, 954 and 918 of 1,872",
    "status": "waiting",
    "open_row": "",
@@ -49754,7 +49754,7 @@
     "ba6e395f7"
    ],
    "fix_note": "verification/screener/old_refined_mockup/interactive: oldwin.ts, scope.mjs, columns.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: computed box and style of every element of both windows against the page's, gaps at 1152-1920 px, 22 clicks without an error",
    "status": "waiting",
    "open_row": "",
@@ -49783,7 +49783,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER",
    "area": "Screener worker: terbangun oleh deploy beta",
    "fix_commits": [
@@ -49811,7 +49811,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)"
   },
@@ -49835,7 +49835,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)"
   },
@@ -49859,7 +49859,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)"
   },
@@ -49884,7 +49884,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)"
   },
@@ -49905,7 +49905,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "area": "Indikator Trade Flow (FL58-FL62)",
    "fix_commits": [
@@ -49930,12 +49930,10 @@
    "tested_out_by": "",
    "status": "open",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "none",
    "execution": "EXEC-PUBLISHER-SPEED-2",
    "area": "Publisher: kecepatan terbit (PUBLISHER-SPEED-2)",
-   "fix_commits": [
-    "229349e96"
-   ],
+   "fix_commits": [],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1064"
   },
   {
@@ -49955,12 +49953,10 @@
    "tested_out_by": "",
    "status": "open",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "none",
    "execution": "EXEC-PUBLISHER-SPEED-2",
    "area": "Publisher: kecepatan terbit (PUBLISHER-SPEED-2)",
-   "fix_commits": [
-    "229349e96"
-   ],
+   "fix_commits": [],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1124"
   },
   {
@@ -49980,13 +49976,61 @@
    "tested_out_by": "",
    "status": "open",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "none",
    "execution": "EXEC-PUBLISHER-SPEED-2",
    "area": "Publisher: kecepatan terbit (PUBLISHER-SPEED-2)",
-   "fix_commits": [
-    "229349e96"
-   ],
+   "fix_commits": [],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1126"
+  },
+  {
+   "key": "errors/M1141",
+   "finding_id": "",
+   "title": "The Screener guide's four line pointers into edge-bff/app/screener.py went stale",
+   "errors": [
+    "M1141"
+   ],
+   "finding": "CI job screener-worker red on main at e4ccb0a42 and 4d7a725b8: \"every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it on its first line\" (lines 690, 718, 720, 723 cite apps/edge-bff/app/screener.py three lines early after 79978a4ab). Check: the job green on main after the push that carries the fix; no other pointer of the guide stale.",
+   "fix_note": "SCREENER_ONBOARDING.md: the four pointers moved by a diff mapping",
+   "author_test": "By its author only: the worker's pointer check (apps/screener-worker/tests/doc-pointers) answers no problem on the branch. Not on main yet.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)",
+   "fix_commits": [
+    "6589c01d3"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1141; CI of 4d7a725b8"
+  },
+  {
+   "key": "errors/M1142",
+   "finding_id": "",
+   "title": "Trade Flow Price Gap and Ticket Size Ratio in the engine's cycle colours, not the mockup's",
+   "errors": [
+    "M1142"
+   ],
+   "finding": "The user on the beta, 2026-12-25: \"warnanya in terms of how it display visually tidak sama dengan mockup yang awalnya kamu kasih\"; then option B of four (navy and slate) for these two indicators only. Check on the beta: Price Gap a navy line (#0B2545), its Reference line slate (#8D99AE) dashed; Ticket Size Ratio navy at or above 1 and burgundy (#7A1F2B) below, a soft area to 1; on line and bars, with a Reference line and with \"Contrast colour above the line\" on (the contrast wins); a colour set in the Style tab is kept; no other indicator changed colour; the public Terminal bundle names neither id nor look.",
+   "fix_note": "terminal/src/data/flowLook.json; app/flowIndicators.ts (the look merged into the outputs, the Reference line and the areas); app/indicators.ts (a fixed-value area, a Reference line keeps its own colour); data/palette.ts ({of, level}); shared/release-filter.mjs; tests/test_releases.py",
+   "author_test": "By its author only: the lab build on BBRI (five panes beside the mockup; line and bars; with and without a Reference line); Terminal vitest 2,257 passed; tests/test_releases.py; the public build read for the ids and colours.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)",
+   "fix_commits": [
+    "3acfbb976"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1142"
   }
  ]
 }
