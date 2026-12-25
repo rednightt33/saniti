@@ -1671,6 +1671,7 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
   - UD625: tinjauan user atas mockup itu, sebelum rencana pembangunan ditulis.
     2026-12-25: user: "lanjut mockup screener baru, angka batas dan length bisa diketik bebas". Batas angka di 107 filter dan length
     SMA/EMA/RSI (1-250) sekarang bisa diketik di mockup; menunggu tinjauan versi ini.
+    2026-12-25: user mengirim file opsi B: "pake template yang ini, coba edit dulu". Screener baru dibuat di atas template opsi B; menunggu tinjauan.
   - UD626: tinjauan user atas mockup statis Screener LAMA dengan tema EDGE (user 2026-12-24: "coba sekarang screener OLD di
     refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis"). Hanya tampilan, fungsi tetap; belum go untuk
     mengubah halamannya. Kode tanpa data pasar: `verification/screener/old_refined_mockup/`.

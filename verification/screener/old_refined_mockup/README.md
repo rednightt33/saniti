@@ -132,3 +132,20 @@ header's Export button: "tanpa tombole export ini, tidak perlu ada".
   screen", "Method and sources" and "Send to Backtest" (not available yet): the four are gone with it. "Export CSV" for
   selected rows stays in the table's toolbar, and a saved screen is still duplicated in the Saved tab. On the real page the
   same menu holds "Method & sources": if the mockup is applied, its new place is for the user to say.
+
+## The new Screener on this template (2026-12-25)
+
+The user, with the file of option B: "pake template yang ini, coba edit dulu". `node interactive/build.mjs <out.html> --new` builds it from
+the same code (`interactive/new.ts` holds what differs; without `--new` option B is built as before). Made-up data, as option B.
+
+- The list follows every change at once: no Screen now, in the header, the builder's foot or a column's box. A wrong or empty number keeps the last
+  list and a strip says so.
+- A limit is any number; the length of SMA, EMA and RSI is typed, 1 to 250; other settings are picked from the prepared values of
+  `../param_mockup/gen.py`, or stand at their standard. One chosen broker. The general "Operator…" tool is gone (FL01, which has no
+  condition of its own, still opens on it in the Add window).
+- "Ready choice" in a condition: 702 of the 872 choices of `../param_catalog.json` (`ready.py` writes `ready.json`). The other 170 are filters or
+  sides the page's cards do not hold ("MACD below signal", a band's distance): open, for the build plan.
+- Radar: a filter beside the indices, seven filters with their levels, saved with a screen and named in "Why it passed". It always narrows the list, also under
+  "Any". Its hits here are invented.
+- Checked by its author only: every ready choice runs without an error; typing, wrong numbers, Radar, saving, the Add window, 1384, 1152 and 390 px;
+  option B's own 22 steps on its build. `slop_probe`: the kinds option B already has (KS-01, KS-06, KS-36), 10 rows at four widths.
