@@ -350,7 +350,7 @@ LIMITS_A = [
 BASE_A = {p: {'minBoxBars': 8, 'minBoxPole': 0, 'maxBoxSlope': 0.6, 'maxBoxDepth': 0.6, 'maxPriorMove': 3, 'minPoleAtr': 4, 'maxPoleBars': 250, 'minTouchTop': 0, 'minTouchBottom': 0, 'minBoxShape': 0, 'minShapeHeightAtr': 0} for p in ('strict', 'loose')}
 
 
-# the continuation as a pullback to buy (CP173 to CP177, galleries P1 and P2; the user 2026-12-24: "yang saya mau adalah
+# the continuation as a pullback to buy (CP173 to CP177, galleries P1 to P4; the user 2026-12-24: "yang saya mau adalah
 # kepala cangkul itu panjang enough, baru ke titik dia terdetek oleh filter kita"): verification/chart_patterns/labels/
 # pullback.json. The limit is of main's reading of the continuation (wave.ts, a pole of pole.ts), so only the pictures
 # whose pole that reader read judge it: pole_reader `engine` (what the engine showed) and `flag` (scanPoles); a picture
@@ -618,7 +618,7 @@ def render(items, witems=None, aitems=None, pitems=None, outcomes=None, pole_cut
         odd = sorted({i['answer'] for i in pitems} - {'Y'} - REFUSE_P - {'R'})
         if odd:
             raise SystemExit(f'chart_pattern_limits: the pullback labels hold answer {", ".join(odd)}, which is neither Y, a refusal {sorted(REFUSE_P)} nor unsure')
-        lines += block('WAVE_PULLBACK_LIMITS', "The limits of the continuation's main reading as a pullback to buy, the same way, from verification/chart_patterns/labels/pullback.json (CP177, galleries P1 and P2; the pictures of the readers " + ', '.join(sorted(READERS_P)) + ').',
+        lines += block('WAVE_PULLBACK_LIMITS', "The limits of the continuation's main reading as a pullback to buy, the same way, from verification/chart_patterns/labels/pullback.json (CP177, galleries P1 to P4; the pictures of the readers " + ', '.join(sorted(READERS_P)) + ').',
                        pitems, LIMITS_P, REFUSE_P, BASE_P, unsure={'R'})
         if outcomes is not None:
             lines += chance_block(outcomes, float(re.findall(r'strict: \{ minReach: ([0-9.]+) \}', '\n'.join(lines))[-1]))

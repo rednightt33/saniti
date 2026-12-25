@@ -49811,9 +49811,17 @@
    "fix_note": "ERRORS M1304 (taken back in 111de8c, rebuilt in d0dbee5 as two readings, CP129)",
    "runs_on": "branch",
    "author_test": "By its author only: wave tests 6 pass (type A fixtures, the old reading with wave.box.on 0, causal at every cut with type A on), config, outcome, review tests pass; scripts/tests/test_chart_pattern_limits.py; the five C1 cases found in both profiles; gallery C2 refusals refused by the derived limits, gallery C3 24 of 24 accepted. Later (CP116 to CP121): pole length rederived from C4; Opsi A behind wave.box.closeTop (off; its fixture test fails when either rule is taken out); rally-base-rally merged (base.continuation 0, base tests with the switch on and a test of the profiles); the box's touches counted (a fixture test); the five C1 cases found in both profiles. Rebuilt (CP129): wave tests 9 pass with the short reading's own test (it fails when the end of the short reading is taken out), the five C1 cases found in both profiles, labels unchanged, the limits check passes.",
-   "status": "waiting",
+   "status": "partly",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261225-cp-continuation-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-25",
+     "evidence": "Checker A1: 4 of the 5 C1 cases found by id in both profiles; c14 read on another pole (told in CP188 (c)); at the gallery cut Strict still shows a continuation on 9 of 15 refused C1 tops and 11 of 16 refused C2 tops, most from the short reading (the CP129 design)."
+    }
+   ],
    "recheck_action": "Scan the five C1 cases (labels/wave_cases.json) in both profiles and read the pole start, the box and the breakout; rebuild labels (wave_answer_labels.ts) and run chart_pattern_limits.py --check; check that a C2 picture answered 'X terlalu pendek' or 'continuation turun' stays refused and every Y passes; check the flag/pennant still report type B corrections; run tests/wave.test.ts and the causal test.",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1303; EXEC.md EXEC-CHART-PATTERNS CP102, CP103, CP104",
@@ -49865,9 +49873,17 @@
    "fix_note": "ERRORS M1312",
    "runs_on": "branch",
    "author_test": "By its author only: pattern-worker 22 of 22; the Terminal's five chart-pattern test files 98 of 98 and its type check; opening each derived limit in turn, only minSeparation finds the old fixture again; the card rule of a replaced instance equals the mockup's number for the 32 other instances.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261225-cp-continuation-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-25",
+     "evidence": "Checker A4: pattern-worker 22 of 22, the Terminal's chart-pattern files 108 of 108; with reversal.minSeparation at 9 and 16 in scratch copies patterns.test.ts 9 of 9 and chart_patterns.test.ts 31 of 31. The cp_instances.ts comment \"the first\" was untrue for two types (A4-5, corrected in 0ac7686b)."
+    }
+   ],
    "recheck_action": "Run the pattern-worker suite and the Terminal's chart_patterns*.test.ts and type_choice.test.ts. Move reversal.minSeparation in a scratch copy of calibration.ts (for example 9 and 16) and see the two fixtures still found by the engine. Put one MOCKUP_GONE instance back as the engine's shown one (a scratch profile with the old limits) and see the drawing test say so. Check that the four replaced instances are drawn as their family's rules say (lines to the breakout bar, the lead-in of the triples) and that find_cp_instance.ts gives the instances written in INSTANCES. Look for other tests outside apps/edge-bff/chartpatterns that carry a number of a derived limit (the Pattern Scan page's tests, the edge-bff Python tests of the pattern scan).",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1312; EXEC.md EXEC-CHART-PATTERNS CP146, CP155",
@@ -49892,9 +49908,17 @@
    "fix_note": "ERRORS M1313",
    "runs_on": "branch",
    "author_test": "By its author only: tsc --noEmit 0 errors in apps/edge-bff/terminal and apps/edge-bff/pattern_scan; tests/wave.test.ts 7 of 7. The image itself was not built.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261225-cp-continuation-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-25",
+     "evidence": "Checkers A4 and B4: tsc --noEmit 0 errors in chartpatterns, terminal, pattern_scan, backtest and screener; npm run build exits 0 for terminal and pattern_scan in a scratch copy. New: Pattern Scan draws the box_low line (A4-1, row rc1/A4-1)."
+    }
+   ],
    "recheck_action": "Run tsc --noEmit in apps/edge-bff/terminal and apps/edge-bff/pattern_scan, then the Terminal's full build (npm run build) as the Dockerfile's stage does. Check how the Terminal (src/lab/index.ts, src/app/cpDraw.ts) and the Pattern Scan page (src/chart.ts, src/model.ts) draw a line whose role is box_low on a continuation with a box: no line carried past its end, the breakout line still the neckline. Look for other packages that build with a type check their tests never run.",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1313; EXEC.md EXEC-CHART-PATTERNS CP155",
@@ -50053,9 +50077,17 @@
    "fix_note": "",
    "runs_on": "branch",
    "author_test": "By its author only: scripts/chart_pattern_limits.py --check; scripts/tests/test_chart_pattern_limits.py (8, with the new test), test_generated_files.py, test_chart_patterns_doc.py; apps/edge-bff/chartpatterns tests/reversal.test.ts and tests/wave.test.ts (23 of 23); apps/pattern-worker tests (22 of 22); the Terminal's four chart-pattern files (82 of 82, no synthetic instance lost) and tsc; the engine run on every answered picture before and after. Not run, by the user's word for the fine-tune rounds: the look-ahead probe, the whole engine suite, counts over the whole training set. No fresh picture judged: the training set has none left.",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261225-cp-continuation-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-25",
+     "evidence": "Checker A3: reproduced (triples accepted 39 to 33, unsure 15 to 5, refused 8 to 5; doubles unchanged); disabling the majority loop fails 4 tests. The order of the typed list changes the result (A3-6, row rc1/A3-1)."
+    }
+   ],
    "recheck_action": "Run scripts/chart_pattern_limits.py --check and scripts/tests/test_chart_pattern_limits.py; read derive()'s majority loop against the header; recompute the per-limit counts of EXEC CP164 from labels/reversal.json; run tests/reversal.test.ts and the Terminal's chart-pattern tests.",
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP164; ERRORS M1314; CHART_PATTERNS.md section 6 step 6",
@@ -50078,9 +50110,17 @@
    "fix_note": "",
    "runs_on": "branch",
    "author_test": "By its author only: gallery F1 built (23 pictures, 15 triples, 8 doubles, set test in its key); the labels builder run with three made-up F1 answers and then with the user's 23: 222 items before and after, final_test_answers_left_out 3 and 23, labels/reversal.json unchanged; scripts/chart_pattern_limits.py --check ok.",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261225-cp-continuation-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-25",
+     "evidence": "Checkers A3 and B2: indicator_gallery throws on R99 --set test and on F9 without it; reversal_labels throws on an F1 key saying train; 23 made-up F1 answers leave reversal.json byte-identical; flipping every F2 answer leaves the limits identical. Limits of the guard: tags such as F2b without `set`, and rows typed straight into reversal.json."
+    }
+   ],
    "recheck_action": "Build a final-test gallery under an R tag and a training gallery under an F tag (both must throw); add an F answer line and rebuild the labels (labels/reversal.json and calibration.ts must not change); read reversal_labels.ts for any other path from an answer to the labels.",
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP155, CP165; verification/chart_patterns/indicator_gallery.ts; verification/chart_patterns/reversal_labels.ts",
@@ -50131,9 +50171,17 @@
    "fix_note": "",
    "runs_on": "branch",
    "author_test": "By its author only: apps/edge-bff/chartpatterns tests/reversal.test.ts 17 of 17 (a new test of the second way on fixed limits: the limits stated, a smaller move refused, a first-way triple identical with and without, the ending limits, a double, configProblems); scripts/tests/test_chart_pattern_limits.py 9 (a picture chosen another way sets the second way only; unknown via stops the script); chart_pattern_limits.py --check; test_chart_patterns_doc.py, test_generated_files.py; the Terminal's four chart-pattern test files 82 of 82; type checks of the engine, the Terminal and the Pattern Scan page; on real prices (scratch) the 48 pictures of R12 and R13 scanned with and without the second way and the user's eight screenshot cases read the same both ways. Not run: the look-ahead gate, the whole suites, the whole-set counts (held to the close on the user's order).",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261225-cp-continuation-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-25",
+     "evidence": "Checker A3 (its part): REVERSAL_DT_LIMITS identical before and after 3e5d8677; on 60 stocks with against without the second way 0 first-way patterns missing, no confirmed one changes its bar, 16 newly hidden. Owed: its final-test gallery (B1-8, CP207)."
+    }
+   ],
    "recheck_action": "Run the engine's reversal tests and scripts/tests/test_chart_pattern_limits.py; read gates(), propose() and over() of reversal.ts for a path where a double, a head and shoulders or a first-way triple reads tripleSecond, and for a check stated with the limit of a way other than the one that judged; scan a few stocks with tripleSecond null and with it and confirm every pattern of the first scan is in the second with the same checks (hidden under another reading only by the engine's own order); run apps/backtest-worker/tests/lookahead.test.ts on the pattern conditions; rebuild the labels and run chart_pattern_limits.py without --write: no diff; recompute the region and the second set from labels/reversal.json by hand for two limits.",
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP167, CP168; ERRORS M1316, M1317; CHART_PATTERNS.md pattern table (triple_bottom) and section 6 step 6; apps/edge-bff/chartpatterns/src/reversal.ts, config.ts, calibration.ts; scripts/chart_pattern_limits.py triple_second",
@@ -50158,9 +50206,17 @@
    "fix_note": "",
    "runs_on": "branch",
    "author_test": "By its author only: the engine's reversal tests 17 of 17 (the mark on the second-way triple only); apps/edge-bff/pattern_scan tests/model.test.ts 39 (two new: the sentence for a box, a triple top, a triple bottom, a continuation; the table's tag); apps/pattern-worker tests/patterns.test.ts 9; the Terminal's four chart-pattern test files 82; type checks of the engine, the page and the Terminal 0 errors. Not run: the page's look check (tests/look/check.mjs) and whole suite.",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261225-cp-continuation-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-25",
+     "evidence": "Checkers A4 and B4: holds as written (second-way triples 5 of 5 marked at confirmation, first-way and doubles 0; the tag and sentence fit at 1440, 1280, 1152, 390, 360 and dark in a scratch fixture). Gap: no mark before the breakout (12 of 12 awaiting second-way triples unmarked; B1-7, B4-4), row rc1/B1-2."
+    }
+   ],
    "recheck_action": "Run the three test files named; on the Pattern Scan fixture give one triple_top row lower_tf true and run the page's look check at the design system's widths: the tag in the table (the two-line cell) and the line under the chart fit, no clipped text, the tooltip reads for a triple; confirm on a real scan (pattern-worker local) that a second-way triple's row has lower_tf true and a first-way triple's false; read every other place a page words lower_tf (search, filters, alerts, the Terminal's I68).",
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP170; ERRORS M1318; CHART_PATTERNS.md section 5; verification/pattern_scan/CONTRACT.md; apps/edge-bff/pattern_scan/src/model.ts lowerTfNote",
@@ -50185,9 +50241,17 @@
    "fix_note": "",
    "runs_on": "branch",
    "author_test": "By its author only (targeted): apps/edge-bff/chartpatterns tsc; tests/wave.test.ts 8 of 8 (a leaning pause and a sideways box: exactly one reading shown at every bar from the box's minimum to the breakout, the mirror, causal cuts), tests/outcome.test.ts and tests/review.test.ts (17 of 17 together); apps/edge-bff/terminal tests/calc/chart_patterns.test.ts 30 of 30 and tsc; apps/edge-bff/patternscan tests/model.test.ts 39 of 39 and tsc; apps/pattern-worker tests/patterns.test.ts 9 of 9; verification/chart_patterns/pullback_cases.ts: the two HYPEUSDT cases shown at B and C in Strict and Loose (bars outside Git). Not run: the look-ahead gate and the whole engine, worker, Terminal and page suites (the user: after the fine-tune, CP171).",
-   "status": "waiting",
+   "status": "partly",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261225-cp-continuation-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-25",
+     "evidence": "Checker A1: the original failure reproduced on e72227c6 (shown +4..+20, then expired); at 8f1e1b37 case 1 shown 28 of 34 bars in both profiles, case 2 Strict 21 of 30 (hidden +25..+29 behind an ended reading, A1-1), Loose 24 of 30; \"exactly one reader\" does not hold (A1-1, A1-3, A1-4); 0 bars with both readings forming on one top. A5: boxShows and the gate read only up to the bar judged. Rows rc1/A1-1, rc1/A1-3, rc1/B1-6."
+    }
+   ],
    "recheck_action": "Reproduce the original failure on the commit before (e72227c6) with a leaning or deep pause of more than 21 bars, then on the fix; run the look-ahead gate; look for the same hand-over hole in the other families.",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1320; EXEC.md EXEC-CHART-PATTERNS CP175; apps/edge-bff/chartpatterns/src/wave.ts (boxShows, gates, over, marks); apps/edge-bff/chartpatterns/tests/wave.test.ts; verification/chart_patterns/labels/pullback.json (cases)",
@@ -50213,9 +50277,17 @@
    "fix_note": "",
    "runs_on": "branch",
    "author_test": "By its author only (targeted), on 74b3ef6e: apps/edge-bff/chartpatterns tsc; tests/wave.test.ts 9 of 9 (the new test: listed, hidden and listed again at every cut with the figure the check states, the breakout counted when the blade was long enough before and not when it never was, the mirror, the profiles), outcome and review tests (18 of 18 together); the answered pictures of P2, P3 and P4 read again at their cut; verification/chart_patterns/pullback_cases.ts (both cases held, Strict and Loose); the Terminal's tests/calc/chart_patterns.test.ts 30 of 30 and tsc; apps/edge-bff/pattern_scan tests/model.test.ts 39 of 39 and tsc; apps/pattern-worker tests/patterns.test.ts 9 of 9; scripts/tests/test_chart_pattern_limits.py. Not run: the look-ahead gate and the whole suites (after the fine-tune, CP171).",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261225-cp-continuation-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-25",
+     "evidence": "Checker A1: hidden while short, back on a further pullback, breakout judged by the earlier reach: hold as coded on constructed series, boundary equal shows, up and down identical; a breakout confirmed for a pattern never shown (A1-5: 69 of 1,443; B1-4: 12 of 202); the rule is in main's reading only (B1-2). A5: reach reads cl[u], atr[u] and closes before u only. Rows rc1/B1-4, rc1/B1-2."
+    }
+   ],
    "recheck_action": "Check the five points; run the look-ahead gate.",
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP176 to CP183; apps/edge-bff/chartpatterns/src/wave.ts (gates), src/calibration.ts WAVE_PULLBACK_LIMITS, tests/wave.test.ts; scripts/chart_pattern_limits.py; verification/chart_patterns/labels/pullback.json",
@@ -50238,9 +50310,17 @@
    "fix_note": "",
    "runs_on": "branch",
    "author_test": "By its author only (targeted): apps/edge-bff/chartpatterns tsc; tests/wave.test.ts 10 of 10 (the new test: the two figures at every cut the pattern is listed, the table's shape, null after the breakout), outcome and review tests (19 of 19 together); the Terminal's tests/calc/chart_patterns.test.ts 30 of 30 and tsc; apps/edge-bff/pattern_scan tests/model.test.ts 39 of 39 and tsc; apps/pattern-worker tests/patterns.test.ts 9 of 9; scripts/tests/test_chart_pattern_limits.py, test_generated_files.py; pullback_cases.ts. Not run: the look-ahead gate and the whole suites (after the fine-tune, CP171).",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261225-cp-continuation-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-25",
+     "evidence": "Checker A3: the table equals its counts file and the script refuses another minReach; the counts were of engine 74b3ef6e and the engine at 8f1e1b37 gives others (280,082 against 263,397 shown; three bands one point off). A5: the figures read only up to the bar and are null after a breakout or an end; the row's test could not detect a violation (A5-1). No page or worker reads the two fields (A4, B5). Rows rc1/A3-1, rc1/A5-1."
+    }
+   ],
    "recheck_action": "Check the five points; run the look-ahead gate.",
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP180, CP183; apps/edge-bff/chartpatterns/src/wave.ts (fingerprint), src/config.ts wave.chance, src/calibration.ts WAVE_CHANCE; scripts/chart_pattern_limits.py chance_block; verification/chart_patterns/pullback_outcome_counts.py, labels/pullback_outcomes.json",
@@ -50264,9 +50344,17 @@
    "fix_note": "",
    "runs_on": "branch",
    "author_test": "By its author only (targeted): apps/edge-bff/chartpatterns tsc; tests/wave.test.ts, outcome.test.ts, review.test.ts 20 of 20 (the cut, no cut for a move too short or too small, a cut pole under cutMinAtr stays whole, the whole move in the fingerprint, the rules on the cut pole, the mirror, every cut of the bars, on in both profiles); the Terminal's tests/calc/chart_patterns.test.ts 30 of 30 and tsc; Pattern Scan tests/model.test.ts 39 of 39 and tsc; pattern-worker tests/patterns.test.ts 9 of 9; test_chart_pattern_limits and test_generated_files 15 passed; pullback_cases.ts both HYPEUSDT cases held; the 35 judged pictures read by the whole engine. Not run: the look-ahead gate and the whole suites (the user: after the fine-tune).",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261225-cp-continuation-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-25",
+     "evidence": "Checker A2: points 1, 2, 3, 6 hold (floor boundary; 49,243 box patterns, 13,556 cut, 0 mismatches of every rule on the red pole; continued box and hand-over on the same pole; whole move stored right up and down; pole.ts diff empty, 163,241 short pole proposals identical; poleCuts no later bar on 25,701 tops; the 35 pictures reproduced: 31, 14, 17, 3, 1); new: one whole move shows several open boxes (A2-1). A3: point 4 partly (floor, score, tie and one-way derivation hold; a deadlock and a missing-block hole), point 5 holds (writers byte-identical, no leak). A5: no look-ahead. Rows rc1/A1-3, rc1/A3-1."
+    }
+   ],
    "recheck_action": "Check the seven points; run the look-ahead gate.",
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP185 to CP189; apps/edge-bff/chartpatterns/src/wave.ts (poleCuts, boxPole, fingerprint), src/config.ts wave.box.cut, src/calibration.ts WAVE_POLE_CUT and WAVE_BOX_LIMITS; scripts/chart_pattern_limits.py pole_cut; verification/chart_patterns/pole_cut_gallery.ts, wave_answer_labels.ts, labels/pole_cut.json, labels/wave.json",
@@ -50291,9 +50379,17 @@
    "fix_note": "",
    "runs_on": "branch",
    "author_test": "By its author only: pole_cut_gallery.ts --table passes its cross-check (the engine's boxPole with the cut off reads the gallery's pole on all 35 box pictures); chart_pattern_limits.py --check ok.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261225-cp-continuation-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-25",
+     "evidence": "Checkers A3 and B4: on 67537a49~1 P5, T1, T2 hold 16 wrong readers (6, 6, 4); at 8f1e1b37 0 mismatches in the 9 pullback galleries, pole_reader agrees with the id on 120 of 120 (B2). Residue: pullback_gallery.ts:311 endsWith in grid mode (no effect on the data; corrected in 0ac7686b)."
+    }
+   ],
    "recheck_action": "Read the reader of every item of P5, T1 and T2 in labels/pullback.json against its engine id in the keys; look for other tools of verification/chart_patterns that sort a pattern by an id suffix.",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1321; verification/chart_patterns/pullback_gallery.ts, pole_cut_gallery.ts, labels/pullback.json",
@@ -50318,12 +50414,304 @@
    "fix_note": "",
    "runs_on": "branch",
    "author_test": "By its author only: the Terminal's five chart-pattern test files 108 of 108, its whole suite 2,240 of 2,240, its type check 0 errors.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261225-cp-continuation-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-25",
+     "evidence": "Checkers A4 and B5: on 071b34a5 15 failed, 93 passed, all \"no instance\" for the two continuation walks; with wave.minReach 0, 108 of 108; on 8f1e1b37 108 of 108; find_cp_instance.ts gives the two new instances first; no pattern-worker or Pattern Scan fixture names an engine instance. The Terminal's whole suite was not re-run by a checker."
+    }
+   ],
    "recheck_action": "Run the Terminal's whole suite and type check; confirm the two new instances are the first verification/pattern_scan/find_cp_instance.ts gives and that the engine does not show the two listed in MOCKUP_GONE; look for another consumer fixture that names an engine instance (pattern-worker, Pattern Scan).",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1322; EXEC.md EXEC-CHART-PATTERNS CP191, CP198; apps/edge-bff/terminal/tests/calc/cp_instances.ts",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "rc1/A1-1",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "agents_20261225-cp-continuation-r1",
+   "finding_id": "A1-1",
+   "title": "An ended reading hides a living reading of the same structure (every family); the case tool called it held",
+   "finding": "rc1, A1, A1-1, high, verified: core.ts:271-285 ranks the group without looking at stage, so a failed or expired reading stays first. HYPE pattern 2, Strict: `...22T20:00:...22T22:45:ltf:near` fails at 2026-12-23T05:15; the live `...T17:15:...T22:45:ltf` (awaiting) is duplicateOf that failed one from candle +25 to +29, including mark C. Strict: 1,490 tops with a short reading behind a failed short one, 728 with a box behind an expired box, of 36,633. Other families on 100 daily stocks: reversal 263, consolidation 245, base 139, tight flag 60, cup 46, flag 1 (CASA double_bottom:2024-01-03:2024-02-02 at 2024-03-25; ARKO falling_wedge:2022-09-09:2022-09-22:2022-11-28 at 2023-02-06; HOMI bearish_tight_flag:2023-11-16:2023-12-11 at 2024-01-02; ICBP cup_and_handle:2021-03-23:2021-06-21:2021-10-15 at 2021-11-08; BULL drop_base_drop:2018-03-08:2018-04-26 at 2018-05-21). A1-2: pullback_cases.ts:33-36 never reads duplicateOf and prints HELD for the hidden case. B5-1 the same.",
+   "errors": [
+    "M1325",
+    "M1301"
+   ],
+   "fix_commits": [
+    "0ac7686b"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: the new test of tests/wave.test.ts fails on 8f1e1b37 and passes; the six named cases before (hidden behind a failed or expired leader) and after (three shown, three behind a living reading); of the 56 screenshot-case results only HYPEUSDT pattern 2 Strict changes; counts on the daily 300 and Binance 4h, both profiles; the engine suite 125 of 125 with the rank change.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the HYPEUSDT case and the five family cases on 8f1e1b37, then on the fix: no living reading is the duplicate of an ended one at any bar (measure over sets, every family, both profiles); a confirmed reading keeps its place; the case tool reads duplicateOf; look for another verification tool that reads stage alone.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1325; EXEC.md CP202; apps/edge-bff/chartpatterns/src/core.ts rank; scratch rc/A1",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "rc1/B1-6",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "agents_20261225-cp-continuation-r1",
+   "finding_id": "B1-6",
+   "title": "A leaning pause longer than 60 bars was shown by neither continuation reading",
+   "finding": "rc1, B1, B1-6, medium, verified: main's reading expires after wave.maxBars 60 (wave.ts:362), the box after 200; the user (CP173): \"bisa berjalan mendatar selama tidak menembus titik terendah atau tertinggi\". On 5 stocks 13 to 25 readings a stock end \"correction too long\" with the pole neither undone nor passed. A1: 1,112 pauses alive at candle 62 (HYPE, 80 daily, 15 4h stocks, Strict), 247 never shown again, 138 broke out with no continuation signal on that top. The user's BBRI 1h, October to November 2026: nothing shown 5 to 12 November.",
+   "errors": [
+    "M1326"
+   ],
+   "fix_commits": [
+    "0ac7686b"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: the new test fails before and passes; BBRI 1h shown every day from 4 to 12 November on the fix; counts daily 300 and Binance 4h.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce BBRI 1h and the count of pauses alive at bar 62 before; on the fix a leaning pause of 61 to 200 bars is shown at every bar its rules pass, both directions and profiles, and ends at 200; with the box reading off the pause still ends at wave.maxBars; what the chance table and the galleries read from wave.maxBars (pullback_gallery.ts A2).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1326; EXEC.md CP202; wave.ts over()",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "rc1/B1-4",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "agents_20261225-cp-continuation-r1",
+   "finding_id": "B1-4",
+   "title": "A continuation was confirmed that no bar had shown",
+   "finding": "rc1, B1, B1-4, high, verified: reach() at the breakout takes the maximum over all bars from pole end +1 (wave.ts:275), including the first 4 bars, which minBars 4 never lists. 8 daily stocks, Strict: of 202 confirmed short-reading continuations 12 were never listed before the breakout (ADRO continuation_down:2024-11-05:2024-11-11:ltf, confirmed 2024-11-18, reach 0.821 before bar 4 and 0.000 afterwards). A1-5: 69 of 1,443 on 80 daily stocks and HYPE (AALI continuation_up:2019-11-01:2019-11-25:ltf:near, one event, confirmed 2019-12-06).",
+   "errors": [
+    "M1327"
+   ],
+   "fix_commits": [
+    "0ac7686b"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: the new test fails before and passes; the existing blade test adjusted to the listable bars.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Recount on the fix: every confirmed short reading was listed (forming or awaiting, any bar) before its breakout, both profiles, stocks and crypto; the two named cases are not confirmed; the boundary (a reach met exactly on the wave.minBars-th bar).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1327; wave.ts reach()",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "rc1/B4-1",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "agents_20261225-cp-continuation-r1",
+   "finding_id": "B4-1",
+   "title": "Before its breakout a box continuation's line was drawn at the pole's end, not at its level",
+   "finding": "rc1, B4, B4-1, high, verified: wave.ts:377 uses top = isFinite(c.B) ? c.B : h1.p, and c.B is set only on confirmation; the engine confirms against boxTop (wave.ts:335), the highest high of the box. MTDL 1h (F2 p11): levels.breakout 525, both pages draw 515; SRTG 4h (F2 p04): 2200 against a drawn 2080. Active non-duplicate box patterns that differ: idx_1d_300 104 of 264 (largest gap 17.6%), idx_1h_300 119 of 236 (20.6%), binance_4h_40 13 of 56 (7%). B4-2: the galleries drew the dashed line at the pole's end and X from it on box pictures (F2 11 of 17, P6 11 of 19, T4 13 of 24 differ from the engine). A4-3 the same from the pages.",
+   "errors": [
+    "M1328"
+   ],
+   "fix_commits": [
+    "0ac7686b"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: the new test (line price equals levels.breakout, up and mirror) fails before and passes; the Terminal's five chart-pattern files 108 of 108 and Pattern Scan's tests on the fix.",
+   "status": "waiting",
+   "open_row": "EXEC.md register CP204 (4): the galleries' drawing",
+   "recheck": [],
+   "recheck_action": "On the fix, for every living box pattern of the three sets the neckline's price equals levels.breakout (0 differ); the same for every other family's line before a breakout; the pages draw it (I68, Pattern Scan); the galleries still draw the pole's end (open, CP204 (4)).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1328; core.ts Detector.lines; wave.ts lines",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "rc1/A1-3",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "agents_20261225-cp-continuation-r1",
+   "finding_id": "A1-3",
+   "title": "At the hand-over a breakout can be lost, a top can give two signals, one move several open boxes",
+   "finding": "rc1, A1, A1-3, high, verified: the short reading dies with \"breakout while a rule fails: box_reading_shows_it\" (wave.ts:352, core.ts:182) because the box claims the pause; the box's line is higher and later the box fails a rule: nothing is shown or confirmed (AHAP 1d, top 2023-08-15; 293 tops Strict, 370 Loose). A1-4, medium: the short reading confirms, then the box, neither a duplicate (ASII 1d, top 2023-11-30: targets 5040 and 4060; 69 tops Strict without the Lower TF mark, 388 with it). A2-1, medium: before a breakout the group key is the pole start, now the red start: 6 of 81 whole moves on 100 daily stocks show several open boxes with the cut on, 0 with it off (ARCI daily: two awaiting continuation-downs from one whole start, targets 64 and 188).",
+   "errors": [
+    "M1329"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register CP203",
+   "recheck": [],
+   "recheck_action": "After the user's answer and the build: no top is left without a signal when a close passes the pole's end and no reader shows the pause; one signal a top; one open box a whole move.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1329; EXEC.md CP203",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "rc1/B1-2",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "agents_20261225-cp-continuation-r1",
+   "finding_id": "B1-2",
+   "title": "Decisions built for one continuation reading only, or switched off",
+   "finding": "rc1, B1, B1-2, high, verified: reach() is called only in main's gates (wave.ts:339 returns boxGates first); box patterns are listed as awaiting under the 0.472 limit (ANTM continuation_up:2020-03-24:2020-06-09 cut 2020-07-09; ADRO ...2022-07-04:2022-09-06 cut 2022-10-06, reach 0.468; BBRI continuation_down:2021-03-02:2021-05-20 cut 2021-06-23, reach 0.419). B1-1, high: CP117 \"Opsi A\" not in force (closeTop 0 in both profiles; HEAL 2020 read as the user complained). B1-3: a pause of at least 0.472 of the pole stays listed with the price at the pole's end. B1-5: the chance for main's reading only. A2-2: the whole-move pole for box patterns only. B1-7 and B4-4: the Lower TF mark only after the breakout (12 of 12 awaiting second-way triples unmarked).",
+   "errors": [
+    "M1330"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register CP204 (1), CP205",
+   "recheck": [],
+   "recheck_action": "After the user's answers: each decision holds for the readers the answer names.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1330; EXEC.md CP204, CP205",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "rc1/B2-1",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "agents_20261225-cp-continuation-r1",
+   "finding_id": "B2-1",
+   "title": "Answers recorded as another letter or on another picture move a box limit",
+   "finding": "rc1, B2, B2-1, high, verified: C8 c09, c10, c12, c15, c16, c22, c23 and c24 were pasted as R with the note \"double top salah, tidak ada pattern double top disini\" and are recorded as D (wave_answers.txt:18-21); with the eight dropped minBoxBars goes from 21/21 to 17/17; on 40 daily stocks, Strict, 17 adds 187 continuation readings and removes 110 of 3,976. B2-2, medium: C4 c21 and C8 c05 are judged on a structure the user never saw (boxes of 20 and 17 bars on cut poles where the user saw 62 and 129 bars with a breakout; now() at wave_answer_labels.ts:35 falls back to c[0]). B2-6: the wedge galleries I1 to I5 of the test period train the wedge limits (109 of 300 items). B2-8: R4 r19 (R) dropped. B4-7: box labels mix A and A-1.",
+   "errors": [
+    "M1331"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register CP204 (2)",
+   "recheck": [],
+   "recheck_action": "After the user's answer: the eight answers recorded as answered; C4 c21 and C8 c05 out of the labels; the limits derived again and stated before and after on every answered picture.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1331; EXEC.md CP204",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "rc1/A3-1",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "agents_20261225-cp-continuation-r1",
+   "finding_id": "A3-1",
+   "title": "The limits script can stop itself, its guards have weak tests, the internal chance table was stale",
+   "finding": "rc1, A3, A3-1, medium, verified: render() raises before main() writes (chart_pattern_limits.py:381-383, :628-630, :639-642) and the recovery it names reads the old values from the unwritten calibration.ts (reproduced: minReach to 0.552, floor to 6.12). A3-2: WAVE_CHANCE counted on 74b3ef6e, stale (280,082 against 263,397 shown). A3-3: 9 of 14 broken guards pass all 9 tests. A3-4: wave.json without pole_cut renders as current. A3-6: the order of the typed LIMITS list changes the derived limits (reversal 8 of 12 orders, box 12 of 12). B2-3: ten forms tie, the tie goes to T3's form. A3-5, B1-10: typed values decide results.",
+   "errors": [
+    "M1332"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "By its author only (the chance table): recounted on 0ac7686b; chart_pattern_limits.py --check ok; the tests that read the table pass.",
+   "status": "open",
+   "open_row": "EXEC.md register CP206",
+   "recheck": [],
+   "recheck_action": "The table equals a fresh count on the engine named in it; then, after the build: --write succeeds when answers move the blade limit or the pole floor; each guard has a test that fails when it is removed; the derived limits do not change with the order of the list.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1332; EXEC.md CP206",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "rc1/A4-1",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "agents_20261225-cp-continuation-r1",
+   "finding_id": "A4-1",
+   "title": "Pattern Scan would draw a box line nobody agreed; saved per-pattern choices lost with new ids",
+   "finding": "rc1, A4, A4-1, medium, verified: every box continuation now carries box_low (wave.ts:378) and pattern_scan/src/chart.ts:176-179 draws every non-pole line: a solid 1.4 px ink line under the legend \"Breakout line\", ending at the box's low bar; main's engine emits only pole and neckline, so it appears on deploy; 1,819 of 4,505 non-duplicate daily continuations carry it; no mockup or decision. A4-4: on a bearish continuation the role names the box's high. B4-5: the line is a stub to the low's bar. A4-2 and B4-3: ids change (163 of 176 main continuation rows have no row of the same id on the branch), so a pattern hidden in I68 comes back and a kept pole start is gone (lab pages).",
+   "errors": [
+    "M1333"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register CP204 (3)",
+   "recheck": [],
+   "recheck_action": "After the user's answer: Pattern Scan shows no line the agreed mockup does not show (or the new mockup's), measured in a browser on real box rows, up and down.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1333; EXEC.md CP204",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "rc1/A5-1",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "agents_20261225-cp-continuation-r1",
+   "finding_id": "A5-1",
+   "title": "No check guards a living pattern's figures against later bars; the probe covers less than reported",
+   "finding": "rc1, A5, A5-1, medium, verified: causal.ts:12-26 compares only confirmed patterns, events and signals; the chance test reads only cut scans. A leak planted at wave.ts:414 (cl[last+1]) passes the engine suite 125 of 125 and replay --probe; poleCuts reading top+20 passes both too; the state comparison or the read-guard catches them. B5-6: the probe never compares the chance; no probe on 15m, 30m, 4h nor intraday Loose. B5-3: the before/after comparison of other families covers 3 of 7 sets.",
+   "errors": [
+    "M1334"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register CP202 (owed by the agent before a deploy question)",
+   "recheck": [],
+   "recheck_action": "After the build: the engine suite fails on each of the two planted leaks; the before/after counts exist for the 1h stocks and Binance 15m.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1334; scratch rc/A5",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "rc1/B3-1",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "run": "agents_20261225-cp-continuation-r1",
+   "finding_id": "B3-1",
+   "title": "Records and documents that differed from the code or the evidence",
+   "finding": "rc1, B3, B3-1 to B3-19, verified: CHART_PATTERNS.md:291 the wedge's last leg \"at least 5\" against minLastLegBars 4; :325-338 \"one set for both profiles\" against 8 differing wedge keys; the triangles' target \"line + width\" against min(width, range); the continuation row names box.minBoxTouches; lowerTimeframe on a short continuation only once confirmed; the cup names need 10% of the cup's bars; :389 on unsure answers false; stale headers in wave.ts 28-36, reversal.ts 14-22, consolidation.ts:30, engine.ts:3, config.ts comments; the calibration comment \"galleries P1 and P2\"; README gaps; M1302 to M1304 describe superseded code; REFINE_HANDOFF.md:164 a duplicate heading. B1-9, B2-4, B2-5, B5-2 to B5-5: wrong figures in EXEC (37/24, CP187's counts, CP99, CP147, R3, CP197). A4-5, A4-6, A2-3: a test comment, two old row numbers, CP187's wording.",
+   "errors": [
+    "M1335"
+   ],
+   "fix_commits": [],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "",
+   "status": "open",
+   "open_row": "EXEC.md register CP202 (owed by the agent before a deploy question)",
+   "recheck": [],
+   "recheck_action": "Each listed line reads as the code or the labels do; the open list of M1335 is empty.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1335",
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
