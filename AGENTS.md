@@ -6,6 +6,13 @@ Before touching Railway or PostgreSQL, read `README.md`, `PROJECT_CONTEXT.md`, `
 
 `ERRORS_AND_SOLUTIONS.md` lists every error found so far, with its root cause, solution and status. Check it before diagnosing a failure: the error may already be known. Its Part A is the data-format standard. Before adding a new data source or table (for example cross-asset or macro data), confirm that it meets every item of Part A, and settle any gap with the user before loading. To expose a table or Feature to the AI (onboarding), follow `NEW_TABLE_ONBOARDING_PLAN.md` end to end, Feature 04 being the benchmark; its index acceptance (section 3) is part of every onboarding.
 
+To bring in prices of anything that is not an IDX security (gold, commodities, FX, indices, foreign shares, more coins), or a new table about such an
+asset (funding rate, open interest), follow `ASSET_PRICE_ONBOARDING.md` end to end: from the outside source to Postgres-Assets, Redis-Assets, the display
+files and the Terminal, with the traps the crypto prices fell into (user 2026-12-25: "Dokumen ini akan dijadikan referensi kalau seandainya kita mau buat
+table baru atau mau input di Postgres existing, misalkan harga emas dan lain sebagainya. Agar bisa di-display di terminal. Mention dokumen ini di agents
+MD."). Read it whole before reading a candle from a new source: a market that is not open 24 hours is not supported by the code yet (its section 5). A new
+mistake on that road adds its row to section 6 in the same commit; `scripts/tests/test_asset_price_onboarding_doc.py` fails when the document and the code part.
+
 To add an indicator (the Terminal, the Screener and the Backtest) on the beta only, or to release one to the live site,
 follow `INDICATOR_BETA_TO_LIVE.md` literally (user 2026-11-23: "Ok untuk indicator beta to live MD, masukan ke agents md
 beserta 2 docs sebelumnya agar AI bisa refer that"), with `SCREENER_ONBOARDING.md` §2.11 (the worked example of an

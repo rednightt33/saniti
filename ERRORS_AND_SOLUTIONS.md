@@ -11893,6 +11893,58 @@ in its staleness check.
 - **Solution:** the test names the class first, as a real new class must. The other two suites: 48 and 32 passed.
 - **Status:** fixed in `29212de35`, on `main` since `aee642aa9` (2026-12-25); tested by its author only (19 passed; three need Redis, which the CI has).
 
+### M1164 — The Screener guide's line pointers went stale for the fourth time in a day: the look-ahead gate's job `screener-worker` red on `main` (found 2026-12-25 19:11 UTC by the CI of `36a4e95a0`; fixed in `257a1467f`, on the branch, not deployed: a document, no service runs it)
+
+- **Symptom:** 28 pointers of `SCREENER_ONBOARDING.md` into `apps/terminal-publisher/publisher.py` and `apps/terminal-api/app/bucket.py` no longer named the line of
+  their symbol. Every other job of that push passed; the running services and every backtest are untouched.
+- **Root cause (VERIFIED):** ERRORS M1160's fix (`33362c47d`) added lines above them. The pointer check lives in `apps/screener-worker/tests`, and its author did not run
+  it after an edit of two other services: M1141's and M1144's mechanism.
+- **General class (KS-29):** a document that cites code by line number goes stale with any edit above the line. EXEC-CRYPTO-PAGES T3's own edits of `edge-bff/app/main.py` and
+  `config.py` had moved five more before they were pushed.
+- **Solution (TEMPORARY):** the 33 pointers moved by git's own diff; the check passes. It does not keep the next edit from doing it again: that is the general part
+  already asked in UD652, which this fourth time supports.
+- **Status:** fixed in `257a1467f`. Tested by its author only.
+
+### M1163 — The live prices' own look check failed on every run: three of its lines were out of date, not the page (found 2026-12-25 by its author before changing the live prices; fixed in `257a1467f`, on the branch, not deployed: a check, no service runs it)
+
+- **Symptom:** `live_check.mjs` on `36a4e95a0` ended with three failures: 42 page errors; the countdown's block 45 px high against 43.2 allowed;
+  the view after a new day starting 0.43 candles later than expected.
+- **Root cause (VERIFIED, each line measured on the unchanged build):** the page asks the alerts and the asset lists since those were built,
+  and this stand-in serves neither; a label is 21/12 of the font high since ERRORS M751 (2026-12-15), the check still counted 18/12;
+  the price axis grew by under 2 px with the new price, so the plot has room for 0.43 candles less while the candles keep their width and the right edge.
+- **General class (KS-29):** a check nobody runs after the page moved on: its red says nothing, so a real break of the live prices would not have been seen.
+- **Solution (permanent):** the addresses it does without are named; the height is the standard's (CHART_INTERACTIONS.md C18); the view's start is compared
+  after the plot's own change of width, and the candles' width must be the same.
+- **Does not cover:** it runs by hand (real rows, out of Git), so it can fall behind again; `live_check_assets.mjs` beside it is on made-up assets.
+- **Status:** fixed in `257a1467f`; the check ends in PASS. Tested by its author only.
+
+### M1162 — A coin added to a stock's intraday chart stood seven hours off; at 4H it was one flat line or nothing (found 2026-12-25 by its author while planning the live prices; on the beta since `d1a8ff333`, for its administrator; fixed in `257a1467f`, on the branch, not deployed)
+
+- **Symptom:** BTC added to BBRI at 15M: 1,622 of 1,623 candles held another moment's price (the coin's 09:00 UTC on the stock's 09:00 WIB). At 4H no candle
+  of the coin was found. Daily, weekly and monthly charts were right.
+- **Root cause (VERIFIED, measured on the unchanged build):** an intraday candle is found by its open as text on the exchange's clock. Another
+  ticker's bars were written on their own clock (`load` took the offset of their own answer), so two clocks were compared as if they were one. And `alignBars`
+  looked a bar up by exactly the chart's open: the 4H bars of a market of 24 hours (07:00, 11:00, 15:00 WIB) never open when a stock's do (09:00, 13:30).
+- **General class (KS-16):** a key made on one source's axis used on another's. Any two instruments of markets with different clocks or hours:
+  a coin on a stock's chart, a stock on a coin's, later FX and commodities. Two IDX instruments share both, so nothing showed before the asset door.
+- **Solution (permanent, `data/live.ts`):** another ticker's bars are keyed on the chart's clock, and a candle without a bar of the same open holds the last
+  close before it, those between two candles included. Two IDX instruments give the same line as before, but for a bar the chart's own ticker did not trade in: its close now counts.
+- **Does not cover:** a day is a market's own (a coin's day ends 07:00 WIB): on a daily chart the same date is compared, as TradingView does.
+- **Status:** fixed in `257a1467f`. `live_check_assets.mjs` D1/D2 (15M: 1,887 candles, 4H: 170, all at their moment; the unchanged build fails them) and
+  `asset_door.test.ts`. Tested by its author only.
+
+### M1161 — A coin added to a stock's chart ended the stock's live prices (found 2026-12-25 by its author while planning the live prices; on the beta since `d1a8ff333`, for its administrator; fixed in `257a1467f`, on the branch, not deployed)
+
+- **Symptom:** with a coin added, a stock's chart asks one stream for `BBRI,IHSG,CRYPTO:BTC`; edge-bff answers 422 and the page asks the same again every 30 s: no
+  live candle, no badge, no message. Not reported by anyone: the exchange was closed on 25 December.
+- **Root cause (VERIFIED, `tickers_of` of the unchanged code answers 422 for that list):** the stream's own rule for a ticker (`terminal_access.TICKER`, an IDX code) was
+  not widened when T2 let a coin be added; T2's record said that part was only read in the code, not tried in a browser.
+- **General class (KS-24):** one refused item refuses the whole shared request. Every list of tickers a page sends in one request.
+- **Solution (permanent, `app/live_prices.py`):** the stream takes both kinds, each from its own Redis. The chart's own source decides; the other one's bars join when
+  that source is there, and leave the chart alone when it is not.
+- **Does not cover:** the lists of the Watchlist and the alerts (`/live/quotes`) still take IDX tickers only: no coin can be put in them yet.
+- **Status:** fixed in `257a1467f`. `test_live_assets.py` (both orders, one source away, the plan without coins) and `live_check_assets.mjs` D3/D4. Tested by its author only.
+
 ### M1160 — terminal-api answered 503 on one canceled bucket read, and the stock publisher asked again only for the codes of a list (found 2026-12-25 from the user's question on ERRORS M1155's open part, UD711; fixed in `33362c47d`, on terminal-api since `d9b0c57c` and on terminal-publisher since `a2843a87` (2026-12-25 18:37 UTC, CLI uploads of `aee642aa9`); tested by its author only)
 
 - **Symptom:** terminal-api logged five `request_failed` with `botocore ClientError` on 2026-12-25: `/manifest` of KKES and PRDL

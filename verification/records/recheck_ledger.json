@@ -56213,6 +56213,156 @@
     "33362c47d"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1160"
+  },
+  {
+   "key": "errors/M1161",
+   "finding_id": "M1161",
+   "title": "a coin added to a stock's chart ended the stock's live prices",
+   "errors": [
+    "M1161"
+   ],
+   "finding": "ERRORS M1161 symptom: a stock's chart with a coin added asks GET /api/v1/live/bars?tickers=BBRI,IHSG,CRYPTO:BTC, answered 422; the page asks again every 30 s and shows no live candle, no badge and no message.",
+   "fix_note": "the stream takes both kinds of codes, each from its own Redis (live_prices.events with parts); the chart's own source decides the timeframes and the status",
+   "author_test": "By its author only: tests/test_live_assets.py (both orders, one source away and back, 30M), live_check_assets.mjs D3 and D4.",
+   "recheck_action": "On the beta during a session of the exchange: a stock with a coin added, a coin with a stock added, on D and 15M; both lines move and the badge is the chart's own. Stop one Redis in a test and see that the other chart goes on. Look for other requests that carry a list of tickers and are refused whole for one of them.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1161",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "257a1467f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1162",
+   "finding_id": "M1162",
+   "title": "a coin added to a stock's intraday chart stood seven hours off; at 4H a flat line",
+   "errors": [
+    "M1162"
+   ],
+   "finding": "ERRORS M1162 symptom: BTC added to BBRI at 15M held another moment's price on 1,622 of 1,623 candles (09:00 UTC on 09:00 WIB); at 4H no candle of the coin was found.",
+   "fix_note": "another ticker's intraday bars are keyed on the chart's clock; a candle without a bar of the same open holds the last close before it (data/live.ts load clock, alignBars)",
+   "author_test": "By its author only: live_check_assets.mjs D1/D2 (15M 1,887 candles, 4H 170, all equal; the unchanged build fails), asset_door.test.ts \"an added instrument's intraday bars\".",
+   "recheck_action": "Compare the added line with the coin's own chart at the same moments on every intraday timeframe, both ways round (a stock on a coin's chart: nights and weekends hold the last close), in Return mode too. Two IDX stocks, one of them thinly traded: the line may differ from before only where the chart's own ticker has no bar.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1162",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "257a1467f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1163",
+   "finding_id": "M1163",
+   "title": "the live prices' look check was red for three lines the page had outgrown",
+   "errors": [
+    "M1163"
+   ],
+   "finding": "ERRORS M1163 symptom: live_check.mjs on 36a4e95a0 ended with three failures (42 page errors, the countdown block 45 px against 43.2, the view 0.43 candles later) while the page was right.",
+   "fix_note": "the addresses the stand-in does not serve are named, a label is 21/12 of the font, the view is compared after the plot's own change of width",
+   "author_test": "By its author only: live_check.mjs ends in PASS on the unchanged live prices of a stock.",
+   "recheck_action": "Break the page on purpose (a build that drops the kept zoom, a countdown on a row of its own, an uncaught error) and see each line go red.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1163",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "257a1467f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/crypto-pages-t3",
+   "finding_id": "T3",
+   "title": "EXEC-CRYPTO-PAGES T3: the live prices of a coin in the Terminal (beta, administrator)",
+   "errors": [],
+   "finding": "Check on the beta: the newest candle of ten coins (large, tiny price, quiet, each exchange) on every timeframe equals Redis-Assets and TradingView at the same moment; the badge says Live with the UTC time and the countdown ends with the bar; a new bar joins without a jump of the view; over 00:00 UTC the old and the new day are both there, also between midnight and the publisher's run; a tab hidden for an hour and shown again is whole; Statistics against BTCUSDT and the indicators follow. That a stock's live prices are as before. That nobody without the asset data set gets a coin's bar, on the beta and on the live site, whatever is written in the address. That the user edge-bff reads Redis-Assets as can only read asset:* and hear asset:live. The cost of a coin's 5M chart left open for an hour: memory, processor, bytes.",
+   "fix_note": "",
+   "author_test": "By its author only: apps/edge-bff/tests/test_live_assets.py (11), apps/asset-redis-worker/test_worker.py (3 new), asset_door.test.ts and live_candles.test.ts, live_check_assets.mjs (32 lines), live_check.mjs (a stock, PASS), look_check_assets.mjs 65/65; the whole way with TradingView and a local Redis: 1,892 rows, 0 differ.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "verification/terminal_api/terminal_look/live_check_assets.mjs",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "257a1467f"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1164",
+   "finding_id": "M1164",
+   "title": "the Screener guide's line pointers stale for the fourth time: a CI job red on main",
+   "errors": [
+    "M1164"
+   ],
+   "finding": "ERRORS M1164 symptom: 28 pointers of SCREENER_ONBOARDING.md into publisher.py and bucket.py no longer name the line of their symbol; the job screener-worker of the look-ahead gate red on 36a4e95a0.",
+   "fix_note": "33 pointers moved by git's diff between the guide's last commit and the tree",
+   "author_test": "By its author only: tests/onboarding_pointers.test.ts 2 of 2.",
+   "recheck_action": "Read ten moved pointers with a range by eye: the range still ends where the cited code ends.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1164",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Dokumen dan CI",
+   "fix_commits": [
+    "257a1467f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/asset-price-onboarding-doc",
+   "finding_id": "UD707",
+   "title": "ASSET_PRICE_ONBOARDING.md: the road of a new asset's prices from the outside source to the Terminal",
+   "errors": [],
+   "finding": "Follow the document for gold (section 8) on paper, with nothing but it and what it names: is every step possible, in that order, and is anything asked of the reader that is written nowhere? Check section 5 against the code for other limits of a market that closes (terminal-api, the page's week and month candles, the live badge, the countdown). Check every trap of section 6 against its ERRORS entry. Is there a mistake of 24 and 25 December in ERRORS_AND_SOLUTIONS.md or RAILWAY_CHANGELOG.md that section 6 leaves out?",
+   "fix_note": "",
+   "author_test": "By its author only: scripts/tests/test_asset_price_onboarding_doc.py (16: files, incidents, services, limits still in the code, the checklist, AGENTS.md).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ASSET_PRICE_ONBOARDING.md",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "257a1467f"
+   ],
+   "from": "feature"
   }
  ]
 }
