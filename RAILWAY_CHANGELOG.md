@@ -9,7 +9,7 @@
 - **Rollback:** redeploy `edge-bff` `b1b4b9d6` and pattern-worker `249fad7f`.
 - **What the live site sees:** nothing: its code stays `6c739f7f`; Pattern Scan and I68 are lab.
 - **Read after it:** the user's Screen of 16:10 UTC: 1D 63 s, 4h 201 s, 1h 359 s, 15m 497 s from the start, 833 stocks each, no chunk failed (ERRORS M1339); 15m with 228 rows fewer than the engine before (CP214). Not read: the 15m rows themselves on the page.
-- **CI on `main` at this commit:** image builds and Backtest page smoke green; Record statuses red (13 entries M1404 to M1420 of another session say not deployed); the look-ahead gate, Generated files and Backend tests cancelled at 16:18 UTC by that session's next push `61c8132e5`, which contains this commit: read there.
+- **CI on `main` at this commit:** image builds and Backtest page smoke green; Record statuses red (13 entries M1404 to M1420 of another session say not deployed); the look-ahead gate, Generated files and Backend tests cancelled at 16:18 UTC by that session's next push `61c8132e5`, which contains this commit: all four runs green there (the look-ahead gate, Generated files, Backend tests, Record statuses).
 - **Checks before, on the merged tree:** the engine's suite 144, the pattern-worker 22, Pattern Scan's server tests 37, page tests 85 and look check 50 steps, the Terminal's chart-pattern tests, the tripwire; the patterns equal to the last figure against `de61b005` on bars of one hour and longer.
 - **Not changed:** edge-bff-live, terminal-api, the publisher, the other workers.
 
