@@ -1146,6 +1146,28 @@ export function displayOnlyParams(r) {
     return valued;
   }).map(p => p.key);
 }
+/** The outputs of indicator r that parameter `key` changes (ERRORS M1404): computeFlow at the defaults against the same with
+    the parameter one step from its default, on the depth probe's context. Measured, never listed. */
+export function scopedOutputs(r, params, key) {
+  const defaults = Object.fromEntries(r.params.filter(p => p.default !== undefined).map(p => [p.key, p.default])), p = params.find(q => q.key === key);
+  const moved = { ...defaults, [key]: p.kind === 'int' || p.kind === 'num' ? (p.default + 1 <= (p.max ?? Infinity) ? p.default + 1 : p.default - 1) : choicesOf(p).find(v => v !== p.default) };
+  const ctx = probeContext(Math.max(probeLength(params, defaults), probeLength(params, moved))), a = computeFlow(r.id, ctx, defaults), b = computeFlow(r.id, ctx, moved);
+  return Object.keys(a).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+}
+/** A parameter the Terminal shows only with a display choice (`when`: FL58's "Slow line over" with the Slow line drawn)
+    has no such choice in a condition, which never carries what only draws: that clause is dropped, or every reader of
+    `when` would take the parameter as not chosen (the depth without its sessions, the page without its field; ERRORS
+    M1404). What it belongs to instead is the outputs it changes (`of`, as an indicator's smoothing settings: a card shows
+    it where it reads one of them). */
+function conditionWhen(r, params) {
+  return params.map(p => {
+    const gone = Object.keys(p.when || {}).filter(k => params.some(q => q.key === k && q.display_only));
+    if (!gone.length || !p.condition) return p;
+    const { when, ...rest } = p, left = Object.fromEntries(Object.entries(when).filter(([k]) => !gone.includes(k))), base = params.map(q => q === p ? { ...rest, ...(Object.keys(left).length ? { when: left } : {}) } : q);
+    const of = scopedOutputs(r, base, p.key), all = r.outputs.length;
+    return { ...base.find(q => q.key === p.key), ...(of.length && of.length < all ? { of } : {}) };
+  });
+}
 /** One entry's parameters: the registry's (every kind; condition false for the kinds that only draw and, with
     display_only true, for a select or switch that changes no value, displayOnlyParams), with a row's screener version
     applied (replace: a registry key replaced in place by the listed parameters, a shared one of screener_params by its
@@ -1162,7 +1184,7 @@ function entryParams(r, sv, shared, W, problems) {
   for (const x of sv?.add || []) params.push(screenerParam(typeof x === 'string' ? shared[x] ?? { key: x } : x, W, `flow-kinds.json ${r.id}.screener`, problems));
   const keys = params.map(p => p.key);
   for (const k of keys.filter((k, i) => keys.indexOf(k) !== i)) problems.push(`flow-kinds.json ${r.id}: parameter ${k} twice`);
-  return params;
+  return conditionWhen(r, params);
 }
 /* EXEC-FL-SD-REF (the user 2026-12-15: "ya, termasuk diatas percentile dan average line juga"): where each series of an
    indicator stands against its Reference line, the outputs computeFlow adds while a line is chosen (calc/flow.ts

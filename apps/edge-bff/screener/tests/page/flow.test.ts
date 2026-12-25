@@ -9,7 +9,7 @@
    so a change of the catalog needs no change here. */
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { CatalogResponse, Test } from '../../src/core/contract.ts';
-import { depthHint, entriesOf, flowBudget, flowOutputs, type Entry } from '../../src/entries.ts';
+import { depthHint, entriesOf, flowBudget, flowOutputs, optOff, type Entry } from '../../src/entries.ts';
 import { cardErrors, condText, fromWire, newCard, toWire, type Card } from '../../src/forms.ts';
 import { canonical, ctx, freshUniverse, S } from '../../src/state.ts';
 import { cancelRun, screenNow, sync } from '../../src/run.ts';
@@ -69,7 +69,7 @@ describe('every flow condition the page offers is one the core accepts, and read
     for (const e of flows()) for (const o of e.opts) {
       // at the card's own setup (a Reference line condition sets its line, EXEC-FL-SD-REF; one shown not offered aside)
       const c = newCard(e, [], { opt: o.key, value: 1, value2: 2 });
-      if (o.disabled || !flowOutputs(e, c.params).find(x => x.key === o.output)?.drawn) continue;
+      if (optOff(e, o) || !flowOutputs(e, c.params).find(x => x.key === o.output)?.drawn) continue;
       accepts(e, c, `${e.key} ${o.key}`); n++;
     }
     expect(n).toBeGreaterThan(150);
@@ -142,7 +142,8 @@ describe('the broker sessions (K1): the fields stop where the broker data does',
     expect(measuresFor(ops, full, s.key)).toEqual([]);
     const plain: OpState = { output: s.key, measure: 'none', margs: {}, by: '', test: 'value', cmp: 'gt', value: 1, value2: '', n: '', k: '' };
     expect(testsFor(ops, full, plain).filter(t => t.within || t.length)).toEqual([]);
-    expect(full.opts.some(o => o.within)).toBe(false);
+    // listed with why it is not offered at this setup, so lowering a number brings it back (ERRORS M1404)
+    expect(full.opts.some(o => o.within && !optOff(full, o))).toBe(false);
     const w = toWire(full, newCard(full, [], { op: { ...plain, measure: 'change', margs: { bars: 1 } } }));
     expect(refusal(w.test)).toMatchObject({ code: 'LIMIT_EXCEEDED' });
   });
@@ -307,7 +308,7 @@ describe('a flow cell names its broker data date (P10 a)', () => {
     expect(run.body.conditions[0]).toMatchObject({ eval_date_basis: 'flow_date', source: 'flow' });
     const row = run.body.rows.find(r => r.ticker === 'BBCA')!, cell = row.cells[0];
     expect(cell.eval_date).toBe(BROKER_WINDOW.last);
-    expect(cellTitle(cell, [], catalog.data.evaluation_date, true)).toBe(`Broker data of ${BROKER_WINDOW.last} (the stock's latest broker data; prices are of ${catalog.data.evaluation_date})`);
+    expect(cellTitle(cell, [], catalog.data.evaluation_date, 'broker')).toBe(`Broker data of ${BROKER_WINDOW.last} (the stock's latest broker data; prices are of ${catalog.data.evaluation_date})`);
     expect(flowDateShown(cell, row.last_bar_date)).toMatch(/^\d{1,2} [A-Z][a-z]{2}$/);
     expect(cellText(e, c, cell)).not.toBe('n/a');
     // a stock without broker data in the window: n/a FLOW_UNAVAILABLE, no date (the core's noFlowCell)
@@ -315,7 +316,7 @@ describe('a flow cell names its broker data date (P10 a)', () => {
     expect(none.body.conditions[0]).toMatchObject({ evaluated: 1, na: 1, passed: 0 });
     const cellOf = (await api.preview({ schema_version: 1, definition: def, ticker: 'MTDL', data_version: catalog.versions.price_data })).cells[0];
     expect(cellOf).toMatchObject({ status: 'na', reason: 'FLOW_UNAVAILABLE', eval_date: null });
-    expect(cellTitle(cellOf, [], catalog.data.evaluation_date, true)).toMatch(/no broker data/);
+    expect(cellTitle(cellOf, [], catalog.data.evaluation_date, 'broker')).toMatch(/no broker data/);
   });
   it('is shown only when older than the stock\'s prices', () => {
     const cell = { id: 'a', status: 'pass', value: 1, eval_date: '2026-10-22', reason: null, remark: null } as const;

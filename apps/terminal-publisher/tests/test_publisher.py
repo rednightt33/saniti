@@ -2120,6 +2120,7 @@ def test_a_key_the_new_publication_names_is_never_a_replaced_one():
                       'BBBB': {'price/BBBB/2026.b.json.gz'}}
     p.manifests = {'AAAA': manifest('price/AAAA/2025.a.json.gz', 'price/AAAA/2026.c.json.gz'),
                    'BBBB': manifest('price/BBBB/2026.b.json.gz', 'price/AAAA/2024.a.json.gz')}
+    p.saved = {'AAAA', 'BBBB'}
     previous = {'xsection': {'price': key('xsection/price.1111111111111111.json.gz'),
                              'actions': key('xsection/actions.2222222222222222.json.gz')}, 'ref': {}}
     now = {'xsection': {'price': key('xsection/price.3333333333333333.json.gz'),
@@ -2130,6 +2131,12 @@ def test_a_key_the_new_publication_names_is_never_a_replaced_one():
     assert p.replaced_keys(previous, now) == {'price/AAAA/2026.a.json.gz', 'xsection/price.1111111111111111.json.gz'}
     p.loaded_named['CCCC'] = {'price/CCCC/2026.c.json.gz'}               # read, but its manifest is no longer held
     assert 'price/CCCC/2026.c.json.gz' not in p.replaced_keys(previous, now)
+    # ERRORS M1416: a manifest changed in memory and not put: the bucket's still names the old key, so it stays
+    p.loaded_named['DDDD'], p.manifests['DDDD'] = {'price/DDDD/2026.d.json.gz'}, manifest('price/DDDD/2026.e.json.gz')
+    p.loaded_named['AAAA'].add('price/DDDD/2026.d.json.gz')
+    assert 'price/DDDD/2026.d.json.gz' not in p.replaced_keys(previous, now) and p.unsaved() == {'DDDD'}
+    p.saved.add('DDDD')
+    assert 'price/DDDD/2026.d.json.gz' in p.replaced_keys(previous, now) and p.unsaved() == set()
 
 
 def test_a_run_stopped_during_the_wait_deletes_nothing_and_the_full_cleanup_takes_what_it_left(monkeypatch):

@@ -12,7 +12,8 @@ import { CandlestickSeries, ColorType, createChart, createSeriesMarkers, LineSer
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import { wholeLabels } from '../../shared/lw-axis.ts';
 import type { PerfPeriod, PreviewResponse } from './core/contract.ts';
-import { PERF_PERIODS } from './core/contract.ts';
+import { FLOW_DATA_WORDS, PERF_PERIODS } from './core/contract.ts';
+import { flowDataOfEntry } from './entries.ts';
 import { capText, compact, esc, fmtValue, pts, sectorTag, timeText } from './format.ts';
 import { cls, int, pct, price } from '../../shared/fmt.ts';
 import { headLogo, logo } from './logos.ts';   // the issuer logo of the head and the lookup (the user 2026-12-06)
@@ -247,10 +248,10 @@ export function renderDetails() {
   const why = A.length && a ? `<div class="sec-title">Why it ${a.status === 'match' ? 'passed' : 'did not pass'}</div><div class="chk-list">${A.map(c => {
       // the table's own cell text (cell-text.ts): an operator card in its unit, never by the card's default condition
       const x = a.cells.find(y => y.id === c.id), e = entryOf(c), tf = screenedTf(c), txt = cellText(e, c, x, tf), flow = readsFlow(c, e);
-      const tip = x ? [cellNote(e, c, x, tf), cellTitle(x, remarks, flow ? (lastBar ?? evalDate()) : evalDate(), flow, tf)].filter(Boolean).join('\n') : '';
+      const tip = x ? [cellNote(e, c, x, tf), cellTitle(x, remarks, flow ? (lastBar ?? evalDate()) : evalDate(), flow ? flowDataOfEntry(e) : null, tf)].filter(Boolean).join('\n') : '';
       const mark = x?.status === 'pass' ? '<span class="up">✓</span>' : x?.status === 'na' ? '<span class="muted">–</span>' : '<span class="down">✕</span>';
       // a flow condition names the date of the broker data it read (P10 a), under its rule
-      const fd = flow && x?.eval_date ? `<small class="fdate">${esc(flowDateTitle(x.eval_date, lastBar ?? evalDate()))}</small>` : '';
+      const fd = flow && x?.eval_date ? `<small class="fdate">${esc(flowDateTitle(x.eval_date, lastBar ?? evalDate(), flowDataOfEntry(e)))}</small>` : '';
       return `<div title="${esc(tip)}"><i class="cdot" style="background:${colorOf(c)}"></i><span>${esc(condText(e, c, screenedTf(c)))}${fd}</span><b>${esc(txt)}${x?.remark ? ` ${ico(IC.warn, 's')}` : ''}</b>${mark}</div>`;
     }).join('')}</div>` : '';
   // Fundamentals: drawn from the catalog, only the fundamentals it offers as AVAILABLE (user 2026-11-07, "bagian fundamental
@@ -353,7 +354,7 @@ function renderMethod(): string {
   const bandar = `<div class="sec"><h6>Bandar thresholds</h6><p class="note" style="margin:0">${esc(T.bandarOwn)}</p></div>`;
   return `${ctxBox}${bandar}
     <div class="sec"><h6>How conditions work</h6><p class="note" style="margin:0">${esc(methodText(d?.evaluation_date || '—'))}</p></div>
-    <div class="sec"><h6>Data</h6><div class="facts"><div><span>Evaluation date</span><b>${esc(d?.evaluation_date || '—')}</b></div><div><span>Prices through</span><b>${esc(d?.price_through || '—')}</b></div><div><span>Broker data through</span><b>${esc(brokerDataText(d))}</b></div><div><span>Published</span><b>${esc(timeText(d?.published_at))}</b></div><div><span>Listings</span><b>${int(ctx.universe?.rows.length)}</b></div></div>${refresh ? `<p class="note">${esc(refresh)}</p>` : ''}
+    <div class="sec"><h6>Data</h6><div class="facts"><div><span>Evaluation date</span><b>${esc(d?.evaluation_date || '—')}</b></div><div><span>Prices through</span><b>${esc(d?.price_through || '—')}</b></div><div><span>Broker data through</span><b>${esc(brokerDataText(d))}</b></div>${d?.trade_flow_through ? `<div><span>Trade flow data through</span><b>${esc(d.trade_flow_through)}</b></div>` : ''}<div><span>Published</span><b>${esc(timeText(d?.published_at))}</b></div><div><span>Listings</span><b>${int(ctx.universe?.rows.length)}</b></div></div>${refresh ? `<p class="note">${esc(refresh)}</p>` : ''}
       <p class="note" style="margin:0">${esc(noDataNote())}</p></div>
     ${limits ? `<div class="sec"><h6>Limits</h6>${limits}</div>` : ''}
     <div class="sec"><h6>Preset sources</h6>${[['Stockbit & Ajaib screeners', 'Bandarmology, valuation and technical categories'], ['Mark Minervini', 'Trend template'], ['Joel Greenblatt', 'Magic Formula: earnings yield + return on capital'], ['Benjamin Graham', 'Defensive investor: P/E × P/B < 22.5'], ['Joseph Piotroski', 'F-score, 9 binary tests'], ['William O’Neil', 'CANSLIM (loosened for IDX)']].map(([x, y]) => `<div class="src"><b>${x}</b><small>${y}</small></div>`).join('')}</div>`;
@@ -403,7 +404,7 @@ export function bindPreview() {
     const a = previewAnswer(), A = screenedCards(), row = ctx.R?.rows.find(r => r.ticker === tk), last = a ? a.bars.c[a.bars.c.length - 1] : row?.last;
     const lines = A.map(c => { const x = a?.cells.find(y => y.id === c.id), e = entryOf(c), o = e && optOf(e, c), kind = o?.kind || (c.raw as any)?.kind;
       const v = !x ? '—' : x.status === 'na' ? 'n/a' : kind === 'event' ? eventText(x, screenedTf(c)) : kind === 'state' ? (x.status === 'pass' ? 'yes' : 'no') : fmtValue(x.value, formatOfCard(e, c));
-      const fd = readsFlow(c, e) && x?.eval_date ? ` (broker data of ${x.eval_date})` : '';
+      const fd = readsFlow(c, e) && x?.eval_date ? ` (${FLOW_DATA_WORDS[flowDataOfEntry(e)]} of ${x.eval_date})` : '';
       return `${x?.status === 'pass' ? '✓' : x?.status === 'na' ? '–' : '✕'} ${condText(e, c, screenedTf(c))} → ${v}${fd}` });
     const text = `${tk} ${row?.name || ''} · ${price(last)} · evaluated ${a?.data.evaluation_date || ctx.catalog?.data.evaluation_date || ''}\n${lines.join('\n')}`;
     try { await navigator.clipboard.writeText(text); toast('Summary copied') } catch { toast('Copy blocked by the browser') }

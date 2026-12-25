@@ -59,12 +59,20 @@ export interface FlowContext {
   rows: FlowRows;
   dates: string[];          // the candles' first session dates
   close: Series;
+  /** the close of the candle before the first one, for a caller whose candles are a window cut from a longer history (the
+      Screener); absent: the first candle is the first there is. A value that reads the close before a candle asks
+      closeBefore (below), never close[t - 1]: at a window's first candle that is a missing close, told as "no change"
+      (ERRORS M1404) */
+  before?: Num;
   volume: Series;
   insider: InsiderRow[];
   classification: Record<string, string>;  // broker code -> Institutional-heavy | Retail-heavy | Mixed | Niche
   index?: boolean;          // EXEC-IHSG-FLOW: the rows are an index's market aggregate (FL28 reads them, not the volume)
   trade?: TradeFlow | null; // EXEC-TRADE-FLOW-IND: the stock's trade flow on the candles (absent or null: not loaded, or none published)
 }
+
+/** the close of the candle before t: the caller's own when t is the first candle of its window */
+export const closeBefore = (c: Pick<FlowContext, 'close' | 'before'>, t: number): Num => t > 0 ? c.close[t - 1] ?? null : c.before ?? null;
 
 const BOARD_INDEX: Record<string, number> = { Regular:0, Nego:1, Cash:2, Tunai:2 };
 const INVESTOR_INDEX: Record<string, number> = { Foreign:0, Domestic:1 };
@@ -537,7 +545,7 @@ export function autoInventoryBrokers(ctx: FlowContext, p: FlowParams): string[] 
       P.traded(R.bv[i]);
       if (okI.has(R.inv[i])) P.row(R.b[i], R.inv[i], R.bv[i], R.sv[i], R.bl[i], R.sl[i]);
     }
-    P.end(closeReturn(ctx.close[k], k > 0 ? ctx.close[k - 1] : null));
+    P.end(closeReturn(ctx.close[k], closeBefore(ctx, k)));
   }
   return P.pick().codes;
 }

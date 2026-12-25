@@ -39,7 +39,8 @@ import type { Bars } from '../../../terminal/src/calc/indicators.ts';
 import type {
   Cell, CellRemark, ChannelTest, ConditionDef, FlowRef, MetricRef, NaReason, ParamMap, PatternRef, RankRef, ResolvedParams, Side, Test, TestKind, UniverseRow, ValueTest, WindowTest, XsectionRef,
 } from './contract.ts';
-import { CHANNEL_OPS, WINDOW_MODES } from './contract.ts';
+import { CHANNEL_OPS, FLOW_DATA_WORDS, WINDOW_MODES } from './contract.ts';
+import type { FlowData } from './contract.ts';
 import { channel } from '../../../backtest/src/core/conditions.ts';
 import { ScreenerError } from './errors.ts';
 import { METRICS_CATALOG, appliesTo, metricSpec, resolveCatalogParams } from './catalog.ts';
@@ -53,9 +54,9 @@ import { laggedSeries, missingInput, notSeriesRefusal, resolveSeries } from './m
 import type { ResolvedSeries, SeriesSource, Tail, TestPlace, TickerBars } from './metrics.ts';
 import { canonicalJson } from '../../../backtest/src/core/hash.ts';
 import { operatorTakes, outputType, resolveSignal } from './transforms.ts';
-import { FLOW_BY_ID, FLOW_PRESENCE, FLOW_DESIGN_SESSIONS, depthRefusal, readsFlow, resolveFlowParams } from './flowmetrics.ts';
+import { FLOW_BY_ID, FLOW_DESIGN_SESSIONS, PRESENCE_OF, depthRefusal, heldSessions, readsFlow, resolveFlowParams } from './flowmetrics.ts';
 import type { FlowBindContext } from './flowmetrics.ts';
-import { FLOW_READS, INDICATORS, SBY_ID, isDefaultParams } from './registry.ts';
+import { FLOW_READS, INDICATORS, SBY_ID, flowDataOf, isDefaultParams } from './registry.ts';
 import type { ParamOptions } from './registry.ts';
 import { priceBreakDates } from './universe.ts';
 
@@ -140,6 +141,8 @@ export interface BoundCondition {
   /** P5a: the condition reads a flow indicator: evaluate() reads it at the stock's last candle with broker data on or
       before the evaluation bar (P10 a; eval_date that candle's date, source flow, eval_date_basis flow_date) */
   readsFlow: boolean;
+  /** the datasets its flow series read (ERRORS M1403); absent without one */
+  flowData?: readonly FlowData[];
   evaluate(input: TickerInput): { cell: Cell; source: SeriesSource };
   /** evaluate() at input.at exactly (a window test reads its inner test on each of its sessions this way); for a
       condition without flow it is evaluate() */
@@ -226,8 +229,19 @@ export function flowBarOf(tail: Tail, at: number): number {
   for (let i = Math.min(at, tail.n - 1); i >= tail.from && i >= 0; i--) if (tail.values[i - tail.from] === 1) return i;
   return -1;
 }
-const hasBrokerData = (input: TickerInput, i: number): boolean => { const { tail } = input.series(FLOW_PRESENCE); return i >= tail.from && i < tail.n && tail.values[i - tail.from] === 1 };
-/** The cell of a flow condition on a stock without broker data in the window: NA FLOW_UNAVAILABLE, no evaluation date. */
+/** The bar of a ticker's last candle, on or before `at`, with every dataset the flow series read (ERRORS M1403: each has its
+    own last session; one that reads the broker data alone is read where it always was); -1 when it has none. */
+export function flowBar(series: (r: ResolvedSeries) => { tail: Tail }, data: readonly FlowData[], at: number): number {
+  for (let i = at; ;) {
+    let j = i;
+    for (const d of data) j = flowBarOf(series(PRESENCE_OF[d]).tail, j);
+    if (j === i || j < 0) return j;
+    i = j;
+  }
+}
+const hasFlowData = (input: TickerInput, data: readonly FlowData[], i: number): boolean =>
+  data.every(d => { const { tail } = input.series(PRESENCE_OF[d]); return i >= tail.from && i < tail.n && tail.values[i - tail.from] === 1 });
+/** The cell of a flow condition on a stock without the data it reads in the window: NA FLOW_UNAVAILABLE, no evaluation date. */
 const noFlowCell = (b: RawBound, input: TickerInput): Cell => naCellOf(b, 'FLOW_UNAVAILABLE', input.ihsgCalendar);
 /** An NA cell of a bound condition evaluated nowhere (no evaluation date; the nulls its kind carries, contract.ts Cell):
     a flow condition without broker data (FLOW_UNAVAILABLE), and (EXEC-MULTI-TIMEFRAME F3, screen.ts) a condition on an
@@ -245,22 +259,26 @@ export function naCellOf(b: Pick<BoundCondition, 'id' | 'kind' | 'test' | 'summa
 function withFlow(b: RawBound, f: string, ctx: BindContext): BoundCondition {
   const flows = b.series.filter(readsFlow);
   if (!flows.length) return { ...b, readsFlow: false, evaluateAt: b.evaluate };
+  const data = [...new Set(flows.flatMap(flowDataOf))];
   if (ctx.flow) {
     const extra = testSessions(b.test);
     for (const r of flows) {
       if (typeof r.flowDepth !== 'number') continue;
       const own = typeof r.flowOwn === 'number' ? r.flowOwn : r.flowDepth, total = r.flowDepth + extra;
-      if (total > ctx.flow.sessions) throw depthRefusal(f, `${r.label}${own !== r.flowDepth ? ' with its operators' : ''}`, own, total - own, ctx.flow.sessions);
+      for (const d of flowDataOf(r)) {
+        const held = heldSessions(ctx.flow, d);
+        if (total > held) throw depthRefusal(f, `${r.label}${own !== r.flowDepth ? ' with its operators' : ''}`, own, total - own, held, FLOW_DATA_WORDS[d]);
+      }
     }
   }
   const evaluateAt = (input: TickerInput) => {
     const r = b.evaluate(input);
-    return r.cell.status === 'na' && r.cell.reason !== 'FLOW_UNAVAILABLE' && !hasBrokerData(input, input.at) ? { ...r, cell: { ...r.cell, reason: 'FLOW_UNAVAILABLE' as const } } : r;
+    return r.cell.status === 'na' && r.cell.reason !== 'FLOW_UNAVAILABLE' && !hasFlowData(input, data, input.at) ? { ...r, cell: { ...r.cell, reason: 'FLOW_UNAVAILABLE' as const } } : r;
   };
   return {
-    ...b, readsFlow: true, evaluateAt,
+    ...b, readsFlow: true, flowData: data, evaluateAt,
     evaluate: input => {
-      const at = flowBarOf(input.series(FLOW_PRESENCE).tail, input.at);
+      const at = flowBar(r => input.series(r), data, input.at);
       return at < 0 ? { cell: noFlowCell(b, input), source: 'dynamic' } : evaluateAt({ ...input, at });
     },
   };
@@ -639,14 +657,17 @@ function bindWindow(id: string, t: WindowTest, f: string, ctx: BindContext): Raw
 /** One series a cell read at input.at, with the sessions its test reads beyond the series' own (an EVENT's within). */
 /** `ws`: the start of the data the series reads when its own (TickerInput.series windowStart, UD260 A) */
 interface ReadSide { r: ResolvedSeries; tail: Tail; extra: number; ws?: string }
-/** The ticker's first candle with broker data in the loaded window (the bar of FLOW_PRESENCE's first value; at when it
-    has none, so nothing before it is read). */
-const flowFirst = (input: TickerInput): number => { const f = input.series(FLOW_PRESENCE).tail.firstValid; return f < 0 ? input.at : f };
+/** The ticker's first candle, in the loaded window, with the data a flow series reads (the first value of its presence
+    series; at when it has none, so nothing before it is read). */
+const flowFirst = (input: TickerInput, r?: ResolvedSeries): number => {
+  const first = (r ? flowDataOf(r) : ['broker'] as const).map(d => input.series(PRESENCE_OF[d]).tail.firstValid);
+  return first.some(f => f < 0) ? input.at : Math.max(...first);
+};
 /** EXEC-PRICE-DISTORTION D-5: the first candle a flow series' values at input.at read: from the loaded window's start
     when its output reads so (flowFromStart) or its depth is not known, else its flowDepth plus the test's sessions
     ending at input.at, never before the first candle with broker data (no lot before it is read). */
 function flowStart(input: TickerInput, r: ResolvedSeries, extra: number): number {
-  const first = flowFirst(input);
+  const first = flowFirst(input, r);
   return r.flowFromStart !== false || typeof r.flowDepth !== 'number' ? first : Math.max(first, input.at - (r.flowDepth + extra) + 1);
 }
 /** What the series of a test read that a price break or an action's lot basis distorts: prices (a series that is not

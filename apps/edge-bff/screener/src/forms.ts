@@ -6,7 +6,7 @@
 import type {
   ConditionDef, IndicatorRef, MetricRef, ParamMap, ParamValue, Side, Test, TestOp, ValueTest,
 } from './core/contract.ts';
-import { defaultParams, displayScale, flowSessions, flowSetupErrors, formatOfOpt, isDefP, LIST_SEP, listOf, OPLABEL, optionText, shownParams, testTakes, whenHolds, withPins, type Entry, type EntryParam, type Opt } from './entries.ts';
+import { defaultParams, displayScale, flowSessions, flowSetupErrors, flowWords, formatOfOpt, isDefP, LIST_SEP, listOf, OPLABEL, optionText, optOff, shownParams, testTakes, whenHolds, withPins, type Entry, type EntryParam, type Opt } from './entries.ts';
 import type { ValueFormat } from './format.ts';
 import { GAP_N, GAP_UNITS, type GapUnit } from '../../shared/alert-words.ts';   // EXEC-ALERT-LINE-GAP: the units and sessions the alert dialog offers
 import { isSignal, opErrors, opFromTest, opShort, opTest, opText, seriesList, seriesOf, signalInner, testsFor, type OpState } from './operators.ts';
@@ -62,7 +62,7 @@ export const syncMetric = (c: Card) => { if (c.metric && JSON.stringify(c.metric
 /** A new card on an entry, at its default test (the overlay's default_test) and default parameters. */
 export function newCard(e: Entry, taken: Iterable<string>, over: Partial<Card> = {}): Card {
   // a Reference line condition only when asked for (EXEC-FL-SD-REF): an entry with no condition of its own opens without one
-  const opt = e.opts.find(o => o.key === (over.opt ?? e.def.opt)) || e.opts.find(o => !o.disabled && !o.pin) || e.opts.find(o => !o.pin);
+  const opt = e.opts.find(o => o.key === (over.opt ?? e.def.opt)) || e.opts.find(o => !optOff(e, o) && !o.pin) || e.opts.find(o => !o.pin);
   return {
     // EXEC-FL-SD-REF: a condition that pins a parameter (a Reference line condition) sets it (entries.ts withPins)
     id:newCardId(taken), on:true, entry:e.key, params:withPins(e, { ...defaultParams(e), ...(over.params || {}) }, opt?.key), opt:opt?.key || '',
@@ -228,7 +228,8 @@ export function cardErrors(e: Entry | undefined, c: Card, withinMax = 130): Reco
   Object.assign(out, setup);
   const o = optOf(e, c);
   if (!o) { out.op = 'Pick a condition.'; return out }
-  if (o.disabled) out.op = o.disabled;
+  const off = optOff(e, o, c.params);
+  if (off) out.op = off;
   // a category form needs at least one choice (the worker refuses an empty one: transforms.ts categoryArg)
   if (o.pick && !listOf(c.pick).length) out.pick = o.form === 'state_category' ? 'Choose at least one category.' : 'Choose at least one change (from → to).';
   if (e.flow) {
@@ -241,7 +242,7 @@ export function cardErrors(e: Entry | undefined, c: Card, withinMax = 130): Reco
     else if (!testTakes(e.ops, key, sr.type, key === 'cross')) out.op = `${sr.label} ${e.ops?.types[sr.type!]?.words ?? 'does not take this test'} at this setup, so "${o.label}" is not offered; pick another condition or an operator.`;
     const S0 = flowSessions(e);
     if (o.within && S0 != null && Number.isInteger(num(c.within)) && num(c.within) > S0)
-      out.within = `Within: the Screener holds the last ${S0} sessions of broker data, so no condition on it reads more (right: 5; wrong: ${S0 + 1}).`;
+      out.within = `Within: the Screener holds the last ${S0} sessions of ${flowWords(e)}, so no condition on it reads more (right: 5; wrong: ${S0 + 1}).`;
   }
   if (o.value === 'input') {
     if (!Number.isFinite(num(c.value))) out.value = 'Enter a value.';

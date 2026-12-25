@@ -235,6 +235,8 @@ def test_a_firing_is_applied_once_with_its_trigger_schedule_and_log(app, store, 
 
 
 class _P:
+    capabilities, grants, kinds = frozenset({'*'}), {}, {}                 # every catalog item (allow.allow_of)
+
     def __init__(self, emails=None, alerts=True):
         self.emails, self.alerts = emails, alerts
 
@@ -271,6 +273,38 @@ def test_email_limits_per_person_none_for_everyone_and_a_lapsed_plan(app, store)
     # a plan that no longer holds alerts: logged, nothing sent
     s.apply({'firing_id': 'g9', 'alert_id': a['alert_id'], 'values': {}}, lambda key: _P(alerts=False), now=when + timedelta(minutes=11))
     assert app.get('/api/v1/alerts/log').json()['events'][0]['sent'] == {'toast': 'plan_ended', 'browser': 'plan_ended', 'email': 'plan_ended'}
+
+
+def test_an_alert_reads_only_items_the_account_holds(app, store, monkeypatch):
+    """ERRORS M1415: the alerts API checks each catalog item of the conditions, as the Screener's and the Backtest's do: a
+    direct request on an item outside the plan is refused before the worker reads it, a change or a resume too, and what
+    an alert made before the plan changed fires is logged and not sent."""
+    flow = {'kind': 'test', 'test': {'kind': 'value', 'metric': {'kind': 'transform', 'fn': 'change', 'args': {'bars': 1},
+                                                                 'of': {'kind': 'flow', 'metric': 'FL24', 'output': 'value'}}, 'op': 'gt', 'value': 0}}
+    kept = app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[RSI_CROSS, flow])).json()
+    assert kept['status'] == 'active'
+    held = {'indicator': ['I13'], 'flow_indicator': [], 'candle_pattern': [], 'screener_metric': [], 'timeframe': []}
+    monkeypatch.setattr(A.allow, 'allow_of', lambda p, worker: held)
+    asked = len(app.calls)
+    path = 'conditions[1].test.metric.of.metric'
+    for send in (lambda: app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[RSI_CROSS, flow])),
+                 lambda: app.patch(f'/api/v1/alerts/{kept["alert_id"]}', headers=app.h, json={'conditions': [RSI_CROSS, flow]}),
+                 lambda: app.patch(f'/api/v1/alerts/{kept["alert_id"]}', headers=app.h, json={'status': 'active'})):
+        r = send()
+        assert r.status_code == 403, r.text
+        e = r.json()['error']
+        assert (e['code'], e['field'], e['details']['id'], e['details']['capability']) == ('CAPABILITY_REQUIRED', path, 'FL24', 'terminal.flow_indicator:FL24')
+        assert e['message'].startswith(f'{path}: the Flow indicator FL24 is not included in your plan. To keep the alert')
+    assert len(app.calls) == asked, 'the worker is not asked'
+    drawing = {**ON_LINE, 'subject': {'kind': 'indicator', 'indicator': 'I01'}}
+    assert app.post('/api/v1/alerts', headers=app.h, json=alert(conditions=[drawing])).json()['error']['field'] == 'conditions[0].subject.indicator'
+    # what the plan holds is made; renaming or pausing the one it no longer holds stays possible
+    assert app.post('/api/v1/alerts', headers=app.h, json=alert()).status_code == 201
+    assert app.patch(f'/api/v1/alerts/{kept["alert_id"]}', headers=app.h, json={'name': 'kept'}).status_code == 200
+    # its firing: in the log, nothing sent; one that waited for its schedule likewise
+    s = A.AlertStore(store, 'beta')
+    s.apply({'firing_id': 'p1', 'alert_id': kept['alert_id'], 'values': {}}, _star)
+    assert app.get('/api/v1/alerts/log').json()['events'][0]['sent'] == {'toast': 'plan_item', 'browser': 'plan_item', 'email': 'plan_item'}
 
 
 def test_a_firing_for_a_bar_closed_over_an_hour_before_goes_to_the_log_only(app, store):

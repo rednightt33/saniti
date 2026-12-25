@@ -3,6 +3,7 @@
    it puts into markup (format.ts esc). The API sends codes, never messages for the page to show verbatim where the
    page has its own wording (report 9.2: remarks are worded here from the API's codes). */
 import type { ApiError, Cell, CellRemark, DataStatus, Definition, ErrorCode, LimitEntry, LimitName, NaReason, PatternSide, RowRemark } from './core/contract.ts';
+import { FLOW_DATA_WORDS, type FlowData } from './core/contract.ts';
 import type { ExtraCellState } from './extra-columns.ts';
 import { ApiFailure } from './api/types.ts';
 import { comparableAcrossStocks, fmtValue, nf, timeText, unitWords, type ValueFormat } from './format.ts';
@@ -82,13 +83,15 @@ export const sideOf = (e: { side?: PatternSide } | undefined | null) => e?.side 
 export const NA_TEXT: Record<NaReason, string> = {
   INSUFFICIENT_HISTORY: 'n/a: not enough history for this indicator up to the evaluation date',
   NULL_AT_EVALUATION: 'n/a: no value on the evaluation date (flat window, zero band width or zero volume)',
-  FLOW_UNAVAILABLE: 'n/a: this stock has no broker data in the sessions the Screener holds',
+  FLOW_UNAVAILABLE: 'n/a: this stock has none of the data this condition reads (broker data or trade flow data) in the sessions the Screener holds',   // a cell names which (noFlowData)
   FLOW_LAGGED: 'n/a: flow data is older than the price data',
   NOT_APPLICABLE: 'n/a: this metric does not apply to this stock',
   DATA_INTEGRITY: 'n/a: the data failed its integrity check in this publication',
   // P11 (i): any price-affecting action in the TTM window (adjusted or not), not only an unadjusted one
   MIXED_ADJUSTMENT_BASIS: 'n/a: the window contains a corporate action that changes the price, such as a split',
 };
+/** the same for a cell whose entry is known: the data it reads, by name (ERRORS M1403) */
+const noFlowData = (d: FlowData) => `n/a: this stock has no ${FLOW_DATA_WORDS[d]} in the sessions the Screener holds`;
 export const naText = (r: string | null | undefined) => r ? (NA_TEXT as Record<string, string>)[r] || `n/a (${r.toLowerCase().replace(/_/g, ' ')})` : 'n/a';
 
 // the action types as the data names them (idx_event_annotation, pricecheck.ts PRICE_ACTIONS: RIGHT_ISSUE, BONUS_SHARE)
@@ -404,8 +407,8 @@ export const methodText = (evalDate: string) =>
   `VALUE tests read each stock's value on the evaluation date (${evalDate}). STATE tests compare two values on that date. ` +
   `EVENT tests (crosses, breakouts, divergences, flips) pass when the event happened within the chosen number of sessions, ` +
   `counted on the stock's own bars. A stock without a trade on ${evalDate} is stale: it is hidden by default, and when shown ` +
-  `it is evaluated at its own last bar with a remark. Flow conditions read each stock's broker data at its last session with ` +
-  `broker data; the value shows that date when it is older than the prices. Near misses are one condition short of the match.`;
+  `it is evaluated at its own last bar with a remark. Flow conditions read each stock at its last session with the data they ` +
+  `need, broker data or trade flow data; the value shows that date when it is older than the prices. Near misses are one condition short of the match.`;
 
 /* ---- EXEC-SCREENER-V21 (data audit, report v21/reports/s2_data.md): the words of a cell and of an extra column ------
    One rule for every number of the table, the preview and the extra columns: an NA cell says n/a with its reason, a
@@ -413,43 +416,45 @@ export const methodText = (evalDate: string) =>
    number or as 0. */
 
 /** The tooltip lines of a cell (contract Cell): the date it was evaluated on (and that it is the stock's last trade
-    when that is before the screen's evaluation date; for a flow condition, `flow`, the date of its broker data and that
+    when that is before the screen's evaluation date; for a flow condition, `flow` (the data it reads), the date of that data and that
     it is older than the stock's prices, `evalDate` being then the stock's price date), the event date and bars ago,
     the last event, the NA reason, not evaluated, and the distortion remark naming the dates it crossed (cellRemarkText).
     `tf`: the timeframe the condition reads, whose bars its counts are (ERRORS M632; sessions on daily). */
-export function cellTitle(c: Cell, rowRemarks: readonly RowRemark[], evalDate: string | null, flow = false, tf?: string): string {
+export function cellTitle(c: Cell, rowRemarks: readonly RowRemark[], evalDate: string | null, flow: FlowData | null = null, tf?: string): string {
   return onTimeframe([
-    // a flow condition is read at the stock's last session with broker data (P10 a): its date is the broker data's
-    flow && c.eval_date ? flowDateTitle(c.eval_date, evalDate)
+    // a flow condition is read at the stock's last session with the data it reads (P10 a; ERRORS M1403): its date is that data's
+    flow && c.eval_date ? flowDateTitle(c.eval_date, evalDate, flow)
       : c.eval_date ? `Evaluated ${c.eval_date}${evalDate && c.eval_date !== evalDate ? ` (the stock's last trade; the screen's date is ${evalDate})` : ''}` : '',
     c.event_date ? `Event ${c.event_date}${c.bars_ago != null ? ` (${c.bars_ago} session${c.bars_ago === 1 ? '' : 's'} ago)` : ''}` : '',
     c.last_event_date && c.last_event_date !== c.event_date ? `Last event ${c.last_event_date}` : '',
-    c.status === 'na' ? naText(c.reason) : '',
+    c.status === 'na' ? (flow && c.reason === 'FLOW_UNAVAILABLE' ? noFlowData(flow) : naText(c.reason)) : '',
     c.status === 'not_evaluated' ? 'Not evaluated: the row could no longer match' : '',
     c.remark ? cellRemarkText(c.remark, rowRemarks, c.remark_dates) : '',
   ].filter(Boolean).join('\n'), tf);
 }
 
 /* ---- EXEC-SCREENER-FLOW-CANDLES P5c: the broker data date of a flow value (P10 a, OPERATORS.md section 6) ---------
-   A flow condition is read at the stock's last session with broker data, on or before the screen's date; its cell
+   A flow condition is read at the stock's last session with the data it reads, on or before the screen's date; its cell
    carries that date. The tooltip always names it; the cell shows it beside the value when it is older than the stock's
    prices; the preview names it under the condition. */
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** '2026-10-22' as '22 Oct' (the cell's few characters; the tooltip has the full date) */
 export const shortDate = (iso: string) => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(iso); return m ? `${Number(m[2])} ${MONTHS[Number(m[1]) - 1] ?? m[1]}` : iso };
-/** a flow cell's date line: the broker data's date, and that it is older than the prices when it is */
-export const flowDateTitle = (date: string, priceDate: string | null | undefined) =>
-  `Broker data of ${date}${priceDate && date < priceDate ? ` (the stock's latest broker data; prices are of ${priceDate})` : ''}`;
+/** a flow cell's date line: its data's date, and that it is older than the prices when it is */
+export const flowDateTitle = (date: string, priceDate: string | null | undefined, data: FlowData = 'broker') => {
+  const w = FLOW_DATA_WORDS[data];
+  return `${w[0].toUpperCase()}${w.slice(1)} of ${date}${priceDate && date < priceDate ? ` (the stock's latest ${w}; prices are of ${priceDate})` : ''}`;
+};
 /** the date a flow cell shows beside its value: only when the broker data is older than the stock's prices */
 export const flowDateShown = (c: Cell, priceDate: string | null | undefined): string | null =>
   c.eval_date && c.status !== 'na' && c.status !== 'not_evaluated' && priceDate && c.eval_date < priceDate ? shortDate(c.eval_date) : null;
 /** The words under a card that compares a bar field with a flow price level (cell-text.ts levelAtFlowDate): both sides
     are of the stock's broker data date, the publication's latest broker session, and that it is older than the prices
     when it is (the 20-question test, item C). */
-export function levelAsOfText(d: Partial<DataStatus> | null | undefined): string {
-  const last = d?.broker_window?.last ?? d?.flow_through ?? null, prices = d?.price_through ?? d?.evaluation_date ?? null;
-  if (!last) return 'Both sides as of each stock\'s broker data date, not its price date.';
-  return `Both sides as of the broker data date, ${shortDate(last)}${prices && last < prices ? ` (each stock's latest broker data; prices are of ${shortDate(prices)})` : ''}.`;
+export function levelAsOfText(d: Partial<DataStatus> | null | undefined, data: FlowData = 'broker'): string {
+  const w = FLOW_DATA_WORDS[data], last = data === 'trade_flow' ? d?.trade_flow_through ?? null : d?.broker_window?.last ?? d?.flow_through ?? null, prices = d?.price_through ?? d?.evaluation_date ?? null;
+  if (!last) return `Both sides as of each stock's ${w} date, not its price date.`;
+  return `Both sides as of the ${w} date, ${shortDate(last)}${prices && last < prices ? ` (each stock's latest ${w}; prices are of ${shortDate(prices)})` : ''}.`;
 }
 /** The broker data the publication holds, for Method & sources: its last session and how many are loaded. */
 export function brokerDataText(d: Partial<DataStatus> | null | undefined): string {

@@ -29,7 +29,7 @@
 
 /* ==== EXEC-ALPHA-INDICATORS (the user 2026-12-06; INDICATOR_BETA_TO_LIVE.md Part A): lab since 2026-12-06 ==== */
 import { DEFAULTS, DRAWINGS, F, SRC, def, ema, pineGe, pineGt, pineLe, pineLt, pineNe, rma, sma, srcOf, stdev, type Bars, type Drawing, type Num, type Params, type Seg, type Series } from '../calc/indicators';
-import { above, flowKit as K, registerFlow, type FlowContext, type FlowParams } from '../calc/flow';
+import { above, closeBefore, flowKit as K, registerFlow, type FlowContext, type FlowParams } from '../calc/flow';
 import { frameIndex, mtfOf } from '../calc/mtf';
 
 /* ---- I61 EDGE Bullish Price Structure: the user's Pine v6 "Nic - HH LL" (EXEC-ALPHA-INDICATORS; the user's "B": the
@@ -925,7 +925,7 @@ const pct = (a: number, b: number): Num => { const v = K.div(a, b); return v ===
 /** 100 x (B - S) / (B + S) in Rupiah over the last W candles */
 const netRatio = (c: FlowContext, W: number): Series => eachTrade(c, W, (s, a, t) => { const B = tsum(s, 'bv', a, t), S = tsum(s, 'sv', a, t); return pct(B - S, B + S) });
 /** the candle's direction against the close before it: 1 up, -1 down, 0 flat or not known (no close on either) */
-const candleDir = (c: FlowContext, t: number) => { const x = c.close[t], y = t > 0 ? c.close[t - 1] : null; return x === null || y === null ? 0 : x > y ? 1 : x < y ? -1 : 0 };
+const candleDir = (c: FlowContext, t: number) => { const x = c.close[t], y = closeBefore(c, t); return x === null || y === null ? 0 : x > y ? 1 : x < y ? -1 : 0 };
 
 /* FL58 Trade Flow · Net Ratio: the net of the aggressive buys over all aggressive trades, in %, over the window; its slow
    line the same over a longer window */
@@ -971,7 +971,7 @@ registerFlow('FL61', (c, p) => {
   const x = new Float64Array(N), y = new Float64Array(N);
   for (let t = 0; t < N; t++) {
     const B = s.day('bv', t), S = s.day('sv', t); x[t] = B + S > 0 ? (B - S) / (B + S) : 0;
-    const a = c.close[t], b = t > 0 ? c.close[t - 1] : null; y[t] = a === null || b === null || !b ? 0 : Math.max(-MOVE_LIMIT, Math.min(MOVE_LIMIT, 100 * (a / b - 1)));
+    const a = c.close[t], b = closeBefore(c, t); y[t] = a === null || b === null || !b ? 0 : Math.max(-MOVE_LIMIT, Math.min(MOVE_LIMIT, 100 * (a / b - 1)));
   }
   const run = (v: (t: number) => number) => { const a = new Float64Array(N + 1); for (let t = 0; t < N; t++) a[t + 1] = a[t] + v(t); return a };
   const px = run(t => x[t]), py = run(t => y[t]), pxx = run(t => x[t] * x[t]), pxy = run(t => x[t] * y[t]), pyy = run(t => y[t] * y[t]);
