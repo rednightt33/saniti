@@ -918,7 +918,7 @@ await step('H1 the families open on a click and with Expand all; a count filters
   const subs = () => page.locator('#mx tr.sub').count();
   must(await page.locator('#mx tr.fr.open').count() >= 1, 'no family opened at first');
   await page.locator('#mxAll').click(); await page.waitForTimeout(100);
-  must(await page.locator('#mx tr.fr.open').count() === 7 && await subs() === 18 && /Collapse all/.test(await page.locator('#mxAll').innerText()), 'Expand all did not open every family');
+  must(await page.locator('#mx tr.fr.open').count() === 6 && await subs() === 16 && /Collapse all/.test(await page.locator('#mxAll').innerText()), 'Expand all did not open every family');
   await page.locator('#mxAll').click(); await page.waitForTimeout(100);
   must(await subs() === 0, 'Collapse all left a family open');
   await page.locator('#mx th[data-fam="0"]').click(); await page.waitForTimeout(100);

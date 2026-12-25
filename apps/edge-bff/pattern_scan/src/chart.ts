@@ -163,7 +163,8 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     for (let i = Math.floor(Math.max(0, Math.floor(i0)) / st) * st, n = Math.min(s.last, Math.ceil(i1)); i <= n; i += st) {
       // joined bars: the ones in view only, so a price outside the view's dates never shows (R1: the axis is on the dates in view)
       const e = Math.min(s.last, i + st - 1), k = st > 1 ? joined(b0, Math.max(i, Math.ceil(i0)), Math.min(e, Math.floor(i1))) : joined(b0, i, e); if (!k) continue;
-      const [op, hh, ll, cl] = k, x = X((i + e) / 2), upc = cl >= op, yt = Y(Math.max(op, cl)), bh = Math.max(1, Math.abs(Y(op) - Y(cl)));
+      const [op, hh, ll, cl] = k, x = X((i + e) / 2); if (x + cw / 2 <= X(i0) || x - cw / 2 >= X(i1)) continue;   // wholly outside the view (clipped away)
+      const upc = cl >= op, yt = Y(Math.max(op, cl)), bh = Math.max(1, Math.abs(Y(op) - Y(cl)));
       const yh = Y(hh), yl = Y(ll), w = `M${f(x)} ${f(yh)}V${f(yl)}`, bx = `M${f(x - cw / 2)} ${f(yt)}h${f(cw)}v${f(bh)}h${f(-cw)}z`;
       if (upc) { wu += w; bu += bx } else { wd += w; bd += bx }
       drawn.push([x - cw / 2, yh, x + cw / 2, yl]);
