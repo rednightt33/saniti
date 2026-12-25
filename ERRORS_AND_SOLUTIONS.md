@@ -11860,7 +11860,7 @@ in its staleness check.
   the label primitive (the source's own), not measured here.
 - **Status:** fixed in `5aee3e20d`, on `main` since `d1a8ff333` (a check, no page); a check only, no page changed; tested by its author only.
 
-### M1158 — After a merge a generated file named the pattern engine of the other side: Pattern Scan on the beta knows another engine than the pattern-worker runs (found 2026-12-25 17:52 UTC by its author reading back the deploy of `d1a8ff333`; fixed in `f04bea5f4`, on the branch, not deployed; tested by its author only)
+### M1158 — After a merge a generated file named the pattern engine of the other side: Pattern Scan on the beta knows another engine than the pattern-worker runs (found 2026-12-25 17:52 UTC by its author reading back the deploy of `d1a8ff333`; fixed in `f04bea5f4`, on the beta since `aee642aa9` (2026-12-25, edge-bff `a0b40331`); tested by its author only)
 
 - **Symptom:** `apps/edge-bff/catalog/chart_patterns.json` on the beta holds `cp-4b4366a9aad7d179`; pattern-worker `9c034ffc` starts with
   `chart_patterns` `cp-99fa237225ea82d5`. Until the new engine has finished one scan (at the earliest 15 minutes after the
@@ -11878,10 +11878,10 @@ in its staleness check.
   `apps/edge-bff`, whatever the merge touched.
 - **Verified by its author only:** all tests marked `generated_file` of `scripts/tests` and `apps/edge-bff` on the corrected tree (61 and 2 passed;
   the Screener's registry, 26 minutes, by its 14 sources' hashes), Pattern Scan's 37.
-- **Status:** fixed in `f04bea5f4`, on the branch, not deployed: it moves with the next push of `main` (edge-bff, the beta), the user's to confirm.
+- **Status:** fixed in `f04bea5f4`, on the beta since `aee642aa9` (2026-12-25 18:37 UTC, edge-bff `a0b40331`); tested by its author only.
 - **Lesson:** a clean merge says nothing about what is written from the merged files.
 
-### M1159 — A migration's new foreign key broke the test of a service that shares the database (found 2026-12-25 18:13 UTC by the CI of `d1a8ff333`; a test only; fixed in `29212de35`, on the branch; tested by its author only)
+### M1159 — A migration's new foreign key broke the test of a service that shares the database (found 2026-12-25 18:13 UTC by the CI of `d1a8ff333`; a test only; fixed in `29212de35`, on `main` since `aee642aa9` (2026-12-25); tested by its author only)
 
 - **Symptom:** CI "Backend tests", job asset-redis-worker: `test_scope_and_day_are_read_with_the_reader_role` ends with
   `ForeignKeyViolation: Key (asset_class)=(FX) is not present in table "asset_class"`. The service itself is not touched: it reads.
@@ -11891,9 +11891,9 @@ in its staleness check.
 - **General class (KS-24):** a migration of Postgres-Assets concerns every service on it (asset-price-loader and its cron,
   asset-redis-worker, asset-publisher), whether its code changed or not.
 - **Solution:** the test names the class first, as a real new class must. The other two suites: 48 and 32 passed.
-- **Status:** fixed in `29212de35`, on the branch; tested by its author only (19 passed; three need Redis, which the CI has).
+- **Status:** fixed in `29212de35`, on `main` since `aee642aa9` (2026-12-25); tested by its author only (19 passed; three need Redis, which the CI has).
 
-### M1160 — terminal-api answered 503 on one canceled bucket read, and the stock publisher asked again only for the codes of a list (found 2026-12-25 from the user's question on ERRORS M1155's open part, UD711; fixed in `33362c47d`, not deployed; tested by its author only)
+### M1160 — terminal-api answered 503 on one canceled bucket read, and the stock publisher asked again only for the codes of a list (found 2026-12-25 from the user's question on ERRORS M1155's open part, UD711; fixed in `33362c47d`, on terminal-api since `d9b0c57c` and on terminal-publisher since `a2843a87` (2026-12-25 18:37 UTC, CLI uploads of `aee642aa9`); tested by its author only)
 
 - **Symptom:** terminal-api logged five `request_failed` with `botocore ClientError` on 2026-12-25: `/manifest` of KKES and PRDL
   (02:43 UTC) and TIFA (07:56), `/logo` of HRME (06:18) and AEGS (12:27); each answered 503. Four `state_read_failed` between 12:13 and 12:27
@@ -11915,8 +11915,10 @@ in its staleness check.
   attempts, no failure of this kind seen); a hung read's 60 s time limit in terminal-api. terminal-api-live takes it with the next move of `live`.
 - **Verified by its author only:** terminal-api 261 tests (21 new: every read, canceled, cut in its body or with a code nobody listed), the publisher 427,
   asset-publisher 32, the rule 6. On the real bucket and database before the deploy (`verification/terminal_api/publication_check_job.py`,
-  read-only): 14 tickers, 418 files and the 5 reference files equal to the database, 0 differences.
-- **Status:** fixed in `33362c47d`, not deployed; tested by its author only.
+  read-only): 14 tickers, 418 files and the 5 reference files equal to the database, 0 differences. After it: a daily run computed
+  everything again and wrote 0 files, and 15 other tickers, 380 files, 0 differences.
+- **Status:** fixed in `33362c47d`; terminal-api `d9b0c57c`, terminal-publisher `a2843a87` (2026-12-25 18:37 UTC, CLI uploads of `aee642aa9`).
+  Tested by its author only.
 
 ### M1151 — The Terminal's search drew its whole list again on every keystroke: 157-243 ms at 962 rows, over the 100 ms of a view change (found 2026-12-25 by its author measuring EXEC-CRYPTO-PAGES T2 at the real size; fixed in `3703e392`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
 

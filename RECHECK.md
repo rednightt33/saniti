@@ -538,7 +538,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alerts | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Teks terpotong | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Leaderboard, Pattern Scan | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Pattern Scan | EXEC-REFINE-23DEC, EXEC-CRYPTO-PAGES | 2 | 0 | 1 | 1 | 0 | 0 |
+| Pattern Scan | EXEC-REFINE-23DEC, EXEC-CRYPTO-PAGES | 2 | 0 | 2 | 0 | 0 | 0 |
 | Leaderboard: tab Nego + Cash | EXEC-REFINE-23DEC | 6 | 0 | 6 | 0 | 0 | 0 |
 | Teks terpotong di semua halaman (audit D14) | EXEC-REFINE-23DEC | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: jendela Broker inventory dan panel kanan | EXEC-REFINE-23DEC | 7 | 0 | 7 | 0 | 0 | 0 |
@@ -591,7 +591,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Pattern Scan: stored scans | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Chart patterns: the engine | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal | EXEC-CRYPTO-PAGES | 1 | 0 | 0 | 0 | 1 | 0 |
-| terminal-api dan publisher | EXEC-CRYPTO-PAGES | 1 | 0 | 0 | 1 | 0 | 0 |
+| terminal-api dan publisher | EXEC-CRYPTO-PAGES | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2816,7 +2816,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1020` | A row's first click opened the chart too close, and its chart jumped where the others glide | `bf23293a8` | beta | M1020 | 1 |
-| `errors/M1158` | After a merge the pattern engine's identity file was of neither tree | `f04bea5f4` | branch | M1158 | 0 |
+| `errors/M1158` | After a merge the pattern engine's identity file was of neither tree | `f04bea5f4` | beta | M1158 | 0 |
 
 ### Leaderboard: tab Nego + Cash (6)
 
@@ -3408,7 +3408,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1160` | terminal-api answered 503 on one canceled bucket read; the stock publisher asked again only for listed codes | `33362c47d` | branch | M1160 | 0 |
+| `errors/M1160` | terminal-api answered 503 on one canceled bucket read; the stock publisher asked again only for listed codes | `33362c47d` | beta | M1160 | 0 |
 
 ## Hitungan per status
 

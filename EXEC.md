@@ -29881,8 +29881,8 @@ variabel Telegram; (3) unggah terminal-api beta; (4) push `main`: edge-bff beta,
   pattern-worker `9c034ffc`, telegram-monitor `e06db09f`. T0 ikut, dengan tiga catatan penjaga rumus Backtest (23 indikator).
 - **Dibaca kembali dengan data asli** (`verification/asset_door/t2_live_check.py`): 486 aset, 486 logo; 17 koin di D dan semua timeframe-nya; BBCA seperti
   sebelumnya. Halaman sebagai admin yang masuk belum dilihat siapa pun: itu bagian user dan putaran cek.
-- **Cacat dari pemasangan ini:** ERRORS M1158 (identitas mesin pola di beta dari sebelum T0); berkasnya sudah betul di branch, ikut push `main` berikutnya
-  (UD712).
+- **Cacat dari pemasangan ini:** ERRORS M1158 (identitas mesin pola di beta dari sebelum T0); dibetulkan dan terpasang di `aee642aa9`
+  (UD712), bersama aturan baca bucket untuk publisher saham dan terminal-api (ERRORS M1160, UD711).
 - **Berikutnya:** cek oleh 3 agent (UD709: model dan tingkat berpikir dari user), lalu T3 (harga live koin).
 
 ### Risiko dan biaya

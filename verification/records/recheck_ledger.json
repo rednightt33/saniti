@@ -56156,7 +56156,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pattern Scan",
    "fix_commits": [
@@ -56198,7 +56198,7 @@
    ],
    "finding": "ERRORS M1160 symptom: terminal-api request_failed (botocore ClientError) five times on 2026-12-25 (manifests of KKES, PRDL, TIFA; logos of HRME, AEGS), each a 503; four state_read_failed. The stock publisher asks again only for the codes of BUCKET_TRANSIENT_CODES: a passing code not in it would end a run.",
    "fix_note": "one rule (FINAL_STATUS, TRANSPORT, transient) as one text in terminal-publisher, asset-publisher and terminal-api; terminal-api reads through Bucket._get with short waits within 6 s",
-   "author_test": "By its author only: terminal-api 261, terminal-publisher 427, asset-publisher 32, scripts/tests/test_bucket_rule.py 6; publication_check_job.py on the real bucket and database: 418 files, 0 differences.",
+   "author_test": "By its author only: terminal-api 261, terminal-publisher 427, asset-publisher 32, scripts/tests/test_bucket_rule.py 6; publication_check_job.py on the real bucket and database: 418 files before the deploy and 380 of other tickers after it, 0 differences; a daily run on the new code wrote 0 files.",
    "recheck_action": "Run each service's Bucket against a fake that cancels one read in ten with 16 threads: no run ends, no request answers 503, and a missing object answers at once. In terminal-api: hold the bucket down for a minute under 40 parallel requests and measure the threads and the time of the other routes. Read the bucket_retry lines of a week (code, status) and every request_failed of terminal-api: none of a ClientError that a second ask would have mended. Compare the published files of a day before and after with verify. Look at the other S3 clients (market-ai-orc result_store.py, market-sql-governor store.py, market-audit-store storage.py) for the same gap.",
    "run": "",
    "open_row": "",
@@ -56206,7 +56206,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "terminal-api dan publisher",
    "fix_commits": [
