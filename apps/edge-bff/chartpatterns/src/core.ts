@@ -75,8 +75,9 @@ export interface Detector {
       point, a view high, became known. A draft's static checks have all passed; a refusal names its rule. */
   propose(env: Env, v: View, sw: Pivot[], t: number): (Draft | { refused: string; anchors: number[] })[];
   /** the breakout line at bar x (view price). A line that follows the bars (a tight flag's) reads the view, and only
-      bars before x */
-  line(c: Cand, x: number, v: View): number;
+      bars before x. With `env` the replay asks at bar x itself, after every bar before it: sideways.ts answers then whether
+      the box x leaves is one at all */
+  line(c: Cand, x: number, v: View, env?: Env): number;
   /** the rules that read the running last low, at bar u */
   gates(env: Env, c: Cand, v: View, u: number): Check[];
   /** whether every rule of `gates` passes at bar u, without stating them: the same rules (one list, `Rule` below), the ones
@@ -115,6 +116,10 @@ export interface Detector {
       key, one is shown (ERRORS M1311: a double or triple was reported twice, with another bar as its neckline point).
       Without it only the group decides */
   same?(c: Cand, env: Env): string;
+  /** whether a later breakout is the one already shown, seen again (the same way, a box that began before that breakout and
+      whose price never came back; sideways.ts): it is hidden behind the first. Reads bars up to the later breakout only, so
+      what was shown stays shown */
+  again?(later: Cand, first: Cand, v: View): boolean;
 }
 /** the multiple of the height a target lies beyond the breakout line: poleTargetK where the height is a pole (CP69 B: "yang
     sifatnya pole, targetnya kita potong 80%"), targetK otherwise */
@@ -197,7 +202,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
     /* an end before the breakout is an outcome of a pattern that was reported; one never reported, or too small for these
        bars when it ends (tooSmall), is withdrawn */
     const ended = (how: 'expired' | 'failed'): State => c.reported && !tooSmall(det, c, v, u) ? how : 'dead';
-    const line = det.line(c, u, v), buffer = config.breakoutBufferAtr * (num(atr[u]) ?? 0), isPrice = c.d * line > 0;
+    const line = det.line(c, u, v, env), buffer = config.breakoutBufferAtr * (num(atr[u]) ?? 0), isPrice = c.d * line > 0;
     if(isPrice) c.lineAt = u;
     const expired = det.over(env, c, v, u);
     if(expired && expired.how === 'expired') return end(c, u, ended('expired'), expired.reason, isLive);
@@ -369,6 +374,15 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
     if(g.length < 2) continue;
     const first = g.slice().sort(before)[0];
     for(const x of g) if(x !== first){ for(const y of listed) if(y.p.duplicateOf === x.p.id) y.p.duplicateOf = first.p.id; x.p.duplicateOf = first.p.id }
+  }
+  /* one pattern per structure over time (Detector.again): of the breakouts shown so far, in time order, one that a family
+     says is the last one of its way seen again names that one, and so do the readings of its group */
+  for(const det of detectors) if(det.again) for(const v of views){
+    let first: Listed | null = null;
+    for(const x of listed.filter(x => x.c.family === det.family && x.c.d === v.d && x.p.duplicateOf === null && x.c.confirmedAt !== null).sort((a, b) => (a.c.confirmedAt as number) - (b.c.confirmedAt as number))){
+      if(first && det.again(x.c, first.c, v)) { for(const y of listed) if(y.p.duplicateOf === x.p.id) y.p.duplicateOf = first.p.id; x.p.duplicateOf = first.p.id }
+      else first = x;
+    }
   }
   const patterns = listed.map(x => x.p);
   patterns.sort((a, b) => a.times.firstSeen - b.times.firstSeen || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

@@ -53,7 +53,7 @@ export interface Pattern {
       2026-12-15, CP18 A and C: every flag is shown, the strict ones carry this mark) */
   flags: { targetPassedAtConfirmation?: boolean; noTarget?: boolean; deadReason?: string; textbook?: boolean;
     /** set from the first bar a pattern is listed, before its breakout too (the user 2026-12-25, CP205 (2)): a short
-        continuation, one whose pause is shorter than the box reading's minimum (wave.box.minBoxBars; CP129); a sideways channel shorter than the profile's `sideways.lowerTfBelowBars`: potentially a sideways
+        continuation, one whose pause is shorter than the box reading's minimum (wave.box.minBoxBars; CP129); a sideways channel low against the prices around it (the profile's `sideways.lowerTfShare`): potentially a sideways
         channel of a lower timeframe (the user 2026-12-16, CP36); a triple top or bottom that passes only by
         its second way (`reversal.tripleSecond`): small after a large move, a triple of a lower timeframe (the user
         2026-12-24, CP170) */
