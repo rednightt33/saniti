@@ -56163,6 +56163,31 @@
     "5aee3e20d"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1157"
+  },
+  {
+   "key": "feature/screener-table",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the service (table and server)",
+   "run": "",
+   "finding_id": "screener-table",
+   "title": "The new Screener's service: calculation, table, server, DuckDB file",
+   "finding": "To check (EXEC-SCREENER-SIMPLE stages 1 and 2, apps/screener-table/README.md and CONTRACT.md): (1) for conditions drawn from the whole catalog the stocks that pass, the days ago and the figures equal the current Screener's engine and the Terminal's formulas on the same publication, one broker that did not trade a stock included; (2) a publication that is broken, half read or late never replaces a good table, and the next round repairs it; (3) new prices alone leave the broker figures as they were, a changed broker day changes them; (4) wrong requests are refused in words that name the place and the way out, one owner cannot slow the others; (5) memory and time of a full round and of the server under fifty people; (6) the DuckDB file holds the same figures, NULL where there is none, and its failure does not touch the Screener.",
+   "errors": [],
+   "fix_commits": [
+    "838b0c805"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/table.test.ts (6,000 conditions on an invented market), tests/service.test.ts, tests/bench on published files (README Measured).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/screener-table/README.md",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }
