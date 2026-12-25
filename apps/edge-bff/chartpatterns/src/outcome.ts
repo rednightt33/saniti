@@ -35,6 +35,7 @@ const AFTER: Record<string, W> = {
 };
 const OTHER_WAY: Record<string, W> = {
   'close below the lower line': ['closed below the lower line', 'closed above the upper line'],
+  'close below the invalidation before the breakout': ['closed below its invalidation before the breakout', 'closed above its invalidation before the breakout'],
   'the leg went on': ['the move before the base went on', 'the move before the base went on'],
   'the base gave back too much of the leg': 'the base gave back too much of the move before it',
   'handle too deep': ['the handle fell too deep', 'the handle rose too high'],
@@ -45,11 +46,15 @@ const OTHER_WAY: Record<string, W> = {
 };
 const OUT_OF_TIME: Record<string, W> = {
   'formation too long': 'the pattern took too long to break out',
+  'no breakout in time after the last bottom': ['no breakout in time after its last bottom', 'no breakdown in time after its last top'],
   'correction too long': 'the pullback lasted too long',
   'base too long': 'the base lasted too long',
   'handle too long': 'the handle lasted too long',
   'box too long': 'the range lasted too long',
   'the breakout line\'s points are too far back': 'its breakout line\'s points are too far back',
+  'the upper line\'s points are too far back': ['its upper line\'s points are too far back', 'its lower line\'s points are too far back'],
+  'left the wedge while a rule fails': 'the price left the wedge while one of its rules failed',
+  'no close above the last high in time': ['no close above its last high in time', 'no close below its last low in time'],
   'the lines met': 'its lines met before a breakout',
   'breakout line left the price range': 'its breakout line left the price range',
 };

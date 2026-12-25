@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 223 item
+## Fitur baru menunggu cek pertama: 231 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -248,8 +248,16 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Cek 24 Des: Market Overview dan Sector Analysis | `feature/UD615-own-days` | 5D, 1M and 3M returns say they count the stock's own trading days | `3978a9560` | beta |
 | Semua halaman: pembukaan halaman (UD647) | `feature/UD647-reads-with-the-click` | Every page's reads of an opening leave with the click | `693c8a822` | beta |
 | Terminal: daftar indikator dan Add broker (UD649, UD651) | `feature/UD651-add-broker` | Add broker from the legend row and the box of Broker Inventory and Loaders; a Top brokers click highlights a broker already on the chart | `ef860d8cc` | beta |
+| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp159-lengths` | The lengths of the user's sketch (distances between neighbouring bottoms, hump widths, outer legs) are figures of doubles and triples, with limits derived from the answers | `93493dd` | branch |
+| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp159-unsure-strict` | An unsure answer counts against a double or triple in the Strict profile's derived limits; Strict asks every two tops or bottoms of a triple to be 7 bars apart | `5fa2ae2` | branch |
+| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp160-band` | A triple's three tops or bottoms in one band (derived, open today); an answered double or triple can be judged again, the newer answer standing for the older | `8796550` | branch |
+| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp161-level` | Gallery R10's answers: a triple's middle top or bottom closer to its neighbours (derived); the gallery's thirds by a figure the tool computes | `dd91df9`, `68e6ea6` | branch |
+| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp162-r11` | Gallery R11's answers: a triple's band limit derived (0.179); every "Bukan" answer of a double or triple is a refusal and an unknown answer letter stops the derivation | `c162cd2` | branch |
+| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp166-picks` | A gallery of pictures a list names (--picks), and the agent's own marks on triple-top candidates | `2e70c15c`, `76fbbd8a` | branch |
+| Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp205-mark-and-records` | Lower TF from the first bar a pattern is listed; the whole move and the chance recorded by both continuation readings | `994a90bd` | branch |
+| Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp209-whole-blade` | Pattern Scan: the blue area of a continuation covers its whole pause | `994a90bd` | branch |
 
-## Menunggu uji ulang: 1163 item
+## Menunggu uji ulang: 1180 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -570,6 +578,11 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi) | EXEC-TRADE-FLOW-IND | 27 | 0 | 26 | 1 | 0 | 0 |
 | Cek 25 Des: Trade Flow | EXEC-TRADE-FLOW-IND | 24 | 0 | 24 | 0 | 0 | 0 |
 | Cek 25 Des: Visual dan interaksi semua indikator Terminal | EXEC-TRADE-FLOW-IND | 65 | 0 | 65 | 0 | 0 | 0 |
+| Chart patterns: wedges | EXEC-CHART-PATTERNS | 4 | 0 | 0 | 4 | 0 | 0 |
+| Chart patterns: double and triple tops and bottoms | EXEC-CHART-PATTERNS | 2 | 0 | 0 | 2 | 0 | 0 |
+| Chart patterns: wedges, double and triple tops and bottoms | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 9 | 0 | 0 | 9 | 0 | 0 |
+| Chart patterns: the engine's shown reading | EXEC-CHART-PATTERNS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3309,21 +3322,63 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261225-tf-r1/B5-F2` | Flow Ratio's title says only "Top 3" whatever "rank Top-N by" is: ranked by net buyers, net sellers, gross buyers or gross sellers the title is letter… | `c0aff414a` | beta | M1413 | 0 |
 | `agents_20261225-tf-r1/B1-F14` | The repository look check fails 8 lines (colour box, 4 screens x 2) although the box is right: it opens the second-to-last colour button, which on the… | `0a8098665` | beta | M1419 | 0 |
 
+### Chart patterns: wedges (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1302` | Falling and rising wedge: breakout on the sloping line, no distance between points, last point frozen early, named a triangle or refused by Strict | `1629773f`, `8ce30c60`, `3811db55`, `e5906ce`, `1f4f2d23` | branch | M1302 | 0 |
+| `errors/M1307` | A wedge's line runs far over the price for most of its length | `cdd88e4`, `0f0b288` | branch | M1307 | 0 |
+| `errors/M1308` | The wedge the user drew is found but another drawing is shown, or its size is measured too small | `650e5c6` | branch | M1308 | 0 |
+| `errors/M1309` | The user's wedge of ANTM daily 2018 was found and hidden behind a small wedge inside it | `8b6bea2` | branch | M1309 | 0 |
+
+### Chart patterns: double and triple tops and bottoms (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1303` | Double and triple tops and bottoms: the user's ANTM 1H patterns missed, a double named a triple, limits typed in by hand | `37b47c8` | branch | M1303 | 0 |
+| `errors/M1311` | One double or triple top or bottom is reported twice, with another bar as its neckline point | `17e8539` | branch | M1311 | 0 |
+
+### Chart patterns: wedges, double and triple tops and bottoms (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1306` | Parallel channels reported as wedges, wedges wandering on after the price left, a double's leg a sliver | `609c814` | branch | M1306 | 0 |
+
+### Chart patterns: continuation (the pause after a pole) (9)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `rc1/A1-1` | An ended reading hides a living reading of the same structure (every family); the case tool called it held | `0ac7686b` | branch | M1325, M1301 | 0 |
+| `rc1/B1-6` | A leaning pause longer than 60 bars was shown by neither continuation reading | `0ac7686b` | branch | M1326 | 0 |
+| `rc1/B1-4` | A continuation was confirmed that no bar had shown | `0ac7686b` | branch | M1327 | 0 |
+| `rc1/B4-1` | Before its breakout a box continuation's line was drawn at the pole's end, not at its level | `0ac7686b`, `a6ea1479` | branch | M1328 | 0 |
+| `rc1/A1-3` | At the hand-over a breakout can be lost, a top can give two signals, one move several open boxes | `e9469772` | branch | M1329 | 0 |
+| `rc1/B2-1` | Answers recorded as another letter or on another picture move a box limit | `1b183211` | branch | M1331 | 0 |
+| `rc1/A4-1` | Pattern Scan would draw a box line nobody agreed; saved per-pattern choices lost with new ids | `a6ea1479` | branch | M1333 | 0 |
+| `rc1/A5-1` | No check guards a living pattern's figures against later bars; the probe covers less than reported | `e9469772` | branch | M1334 | 0 |
+| `errors/M1336` | Pattern Scan: a point's label struck by a boundary line | `994a90bd` | branch | M1336 | 0 |
+
+### Chart patterns: the engine's shown reading (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1337` | A waiting pattern's pole and target changed on its breakout bar | `ddf18357` | branch | M1337 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1163 |
-| `fixed` | diuji ulang agen lain: beres | 356 |
-| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 17 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1180 |
+| `fixed` | diuji ulang agen lain: beres | 360 |
+| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 19 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 164 |
+| `open` | belum diperbaiki | 167 |
 | `accepted` | diterima user apa adanya | 10 |
-| `obsolete` | tidak berlaku lagi | 11 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 223 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 74 |
-| **Total** | | **2020** |
+| `obsolete` | tidak berlaku lagi | 12 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 231 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 81 |
+| **Total** | | **2062** |
 
-Dari 164 baris `open`, 97 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

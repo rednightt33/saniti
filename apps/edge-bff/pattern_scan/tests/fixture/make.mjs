@@ -34,7 +34,7 @@ const TPL = {
   bf: { pts: [[0, .78], [.38, 1.10], [.52, 1.02], [.66, 1.075], [.82, .995]], roles: ['pole_start', 'pole_end', 'channel_low_1', 'channel_high_2', 'channel_low_2'], up: [1, 3], dn: [2, 4], inv: 4, pole: [0, 1], kind: 'chan' },
   bp: { pts: [[0, .78], [.38, 1.10], [.52, .99], [.66, 1.07], [.84, 1.015]], roles: ['pole_start', 'pole_end', 'channel_low_1', 'channel_high_2', 'channel_low_2'], up: [1, 3], dn: [2, 4], inv: 4, pole: [0, 1], kind: 'chan' },
   tfl: { pts: [[0, .80], [.55, 1.10], [.86, 1.035]], roles: ['pole_start', 'pole_end', 'pullback_low'], up: [1, 1], inv: 2, pole: [0, 1], kind: 'rev' },
-  cw: { pts: [[0, .76], [.36, 1.10], [.50, 1.00], [.62, 1.065], [.80, .975]], roles: ['pole_start', 'pole_end', 'correction_1', 'correction_2', 'correction_3'], up: [1, 1], inv: 4, pole: [0, 1], kind: 'rev' },
+  cw: { pts: [[0, .76], [.36, 1.10], [.50, 1.00], [.62, 1.065], [.80, .975]], roles: ['pole_start', 'pole_end', null, null, 'correction_low'], up: [1, 1], inv: 4, pole: [0, 1], kind: 'rev' },
   bc: { pts: [[0, .80], [.34, 1.06], [.44, 1.015], [.55, 1.05], [.66, 1.02], [.78, 1.048], [.9, 1.025]], roles: ['leg_start', 'leg_end', 'base_1', 'base_2', 'base_3', 'base_4', 'base_5'], up: [1, 1], inv: 4, pole: [0, 1], kind: 'rev' },
   brv: { pts: [[0, 1.26], [.34, .95], [.44, .99], [.55, .962], [.66, .996], [.78, .968], [.9, .985]], roles: ['leg_start', 'leg_end', 'base_1', 'base_2', 'base_3', 'base_4', 'base_5'], up: [4, 4], inv: 1, pole: [0, 1], kind: 'rev' },
   sw: { pts: [[0, .86], [.06, 1.04], [.2, .962], [.35, 1.042], [.5, .958], [.65, 1.038], [.8, .964], [.92, 1.0]], roles: ['', 'box_high_1', 'box_low_1', 'box_high_2', 'box_low_2', 'box_high_3', 'box_low_3', ''], up: [1, 3], dn: [2, 4], inv: 4, kind: 'chan', box: 1 },
@@ -104,7 +104,9 @@ function series(st, tf, type, tpl, stage, seed, len = 0) {
   const tick = p => (p < 200 ? 1 : p < 500 ? 2 : p < 2000 ? 5 : p < 5000 ? 10 : 25), toP = y => st.base * (mirror ? 2 - y : y), rp = p => { const t = tick(p); return Math.max(t, Math.round(p / t) * t) };
   const pb = bars.map(b => { const o = rp(toP(b.o)), c = rp(toP(b.c)), h = rp(toP(mirror ? b.l : b.h)), l = rp(toP(mirror ? b.h : b.l)); return { o, c, h: Math.max(h, o, c), l: Math.min(l, o, c) } });
   const keys = keysFor(tf, n), last = n - 1, C = pb[last].c, d = dir;
-  const neckP = x => toP(neck(x)), Mp = st.base * M, xb = bBar !== null ? bBar : last, B = neckP(xb), Tg = B + d * Mp, I = toP(invY);
+  // a continuation box breaks at its highest high after the pole's end (the engine's line, ERRORS M1328), a little beyond the pole's end
+  const boxTop = () => { const e = bBar !== null ? bBar : n; let v = toP(ys[1]); for (let x = ax[1] + 1; x < e; x++) v = mirror ? Math.min(v, pb[x].l) : Math.max(v, pb[x].h); return v };
+  const neckP = x => toP(neck(x)), Mp = st.base * M, xb = bBar !== null ? bBar : last, B = tpl === 'cw' ? boxTop() : neckP(xb), Tg = B + d * Mp, I = toP(invY);
   const anchors = ax.map((x, i) => ({ role: T.roles[i], t: keys[x], price: rp(toP(ys[i])), kind: ((ys[i] < (ys[i - 1] ?? 9)) !== mirror) ? 'L' : 'H', provisional: provisional && i === L }))
     .filter((a, i) => a.role && ax[i] < n);
   const lines = [];
@@ -113,7 +115,9 @@ function series(st, tf, type, tpl, stage, seed, len = 0) {
     const endX = Math.min(ax[L], last), up = { role: mirror ? 'lower' : 'upper', a: { t: keys[ax[U[0]]], price: rp(neckP(ax[U[0]])) }, b: { t: keys[endX], price: rp(neckP(endX)) } };
     const lw = { role: mirror ? 'upper' : 'lower', a: { t: keys[ax[T.dn[0]]], price: rp(toP(lower(ax[T.dn[0]]))) }, b: { t: keys[endX], price: rp(toP(lower(endX))) } };
     lines.push(up, lw);
-  } else lines.push({ role: 'neckline', a: { t: keys[ax[U[0]]], price: rp(neckP(ax[U[0]])) }, b: { t: keys[Math.min(ax[L], last)], price: rp(neckP(Math.min(ax[L], last))) } });
+  } else lines.push({ role: 'neckline', a: { t: keys[ax[U[0]]], price: rp(tpl === 'cw' ? B : neckP(ax[U[0]])) }, b: { t: keys[Math.min(ax[L], last)], price: rp(tpl === 'cw' ? B : neckP(Math.min(ax[L], last))) } });
+  // a continuation box as the engine sends it: its low too, at the invalidation's price; this page does not draw it (CP204 (3))
+  if (tpl === 'cw') lines.push({ role: 'box_low', a: { t: keys[ax[1]], price: rp(I) }, b: { t: keys[Math.min(ax[L], last)], price: rp(I) } });
   const detBar = Math.min(last, ax[L - 1] + 5), valBar = stage === 'forming' ? null : Math.min(last, ax[L] + 5);
   const act = ['forming', 'awaiting', 'confirmed'].includes(stage), pre2 = stage === 'forming' || stage === 'awaiting';
   const outBar = hitBar ?? failBar ?? (stage === 'expired' ? last : null);

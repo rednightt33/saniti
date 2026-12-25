@@ -1857,6 +1857,34 @@ di komputernya, atau pengukuran berikutnya atas pembukaan Terminal; pemilik: age
 Di layar ponsel (390 dan 360 px) catatan di samping nama indikator broker berakhir "No broke…". Kalimat lengkapnya ada di atas
 chart. Dikerjakan bersama perubahan berikutnya pada baris legenda indikator atau tata letak ponsel Terminal; pemilik: agen utama.
 
+## CHANNEL-PATTERN — pola channel (arah user 2026-12-23, belum ada go membangun)
+
+User 2026-12-23, galeri wedge I2 gambar i17: "mirip channel, tapi di catat saja spek ini karna nanti kita juga akan bentuk
+channel pattern."; di galeri I1: "lebih ke channel" untuk i02, i10, i14, i16, i19, i24 dan "lebih ke channel atau double
+top" untuk i23. Pola baru dibangun lewat CHART_PATTERNS.md bagian 6 (riset standar dulu) sesudah user memberi go.
+
+Contoh pertama (gambar dan sahamnya di kunci galeri `verification/chart_patterns/out/wedge_gallery/key-I1.json` dan
+`key-I2.json`, di luar Git; jawabannya di `labels/wedge_answers.txt`). Kedelapannya channel NAIK yang ditembus ke bawah
+(mesin menyebutnya Rising Wedge):
+
+| Gambar | Garis menyempit | Candle di dalam | Lebar (ATR) | Naik garis atas / bawah (kali lebar) |
+|---|---|---|---|---|
+| I1 i02 | 11% | 59 | 5,2 | 0,64 / 1,36 |
+| I1 i10 | 3% | 66 | 4,1 | 0,46 / 0,56 |
+| I1 i14 | 12% | 27 | 3,5 | 1,00 / 1,00 |
+| I1 i16 | 8% | 40 | 2,6 | 0,09 / 0,18 |
+| I1 i19 | 6% | 45 | 3,3 | 0,83 / 1,16 |
+| I1 i23 | 19% | 55 | 5,6 | 0,07 / 0,16 |
+| I1 i24 | 15% | 44 | 5,8 | 0,44 / 0,47 |
+| I2 i17 | 25% | 102 | 3,2 | 0,44 / 0,63 |
+
+- Yang sudah terbaca: dua garis searah dan hampir sejajar (menyempit 3% sampai 25%). Wedge sekarang mulai di 18% (Strict),
+  jadi antara 18% dan 25% kedua nama bertemu: wedge yang user terima mulai dari sekitar 18%, i17 (25%) channel.
+- Belum diketahui: channel turun (belum ada contoh), channel mendatar lawan `resistance_breakout` / `support_breakdown`
+  (keluarga sideways), jumlah sentuhan minimum, dan breakout mana yang dilaporkan (searah atau berlawanan channel).
+- Di mesin sekarang: wedge yang nyaris sejajar ditolak `converges` (`wedge.minConverge`), jadi channel tidak dilaporkan
+  sebagai pola apa pun sampai pola ini ada.
+
 ## PUBLISHER-SPEED-2 — dari selesainya putaran Stockbit sampai data terbit: sisa usulan percepatan publisher (P1-P4 disetujui dan dibangun lalu ditunda user 2026-12-25 dan dikeluarkan dari branch, `EXEC.md` EXEC-PUBLISHER-SPEED-2; P5 dan P6 usulan, belum disetujui)
 
 **The user, 2026-12-24:** "lakukan pengecekan dari sisi bagaimana data Postgres dipindahkan ke storage business as usual.

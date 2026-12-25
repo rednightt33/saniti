@@ -9,6 +9,7 @@
    OUT   where the screenshots go: the argument, else $LOOK_OUT, else a new temporary directory (printed);
    DATA  the exported rows (px_BBRI, px_IHSG, bk_BBRI, brokers, ix_BBRI_5m/15m/1h/4h .json): the argument, else $LOOK_DATA,
          else OUT/look. A missing file is named and the check does not start (ERRORS M1001).
+         export_rows.py beside this file writes them, read-only (python3 .../export_rows.py DATA)
    Playwright is taken from beside this file, else from the global npm folder ($PLAYWRIGHT_MODULE_DIR to name another). */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
