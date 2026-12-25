@@ -23,6 +23,14 @@
 .rs.wait .tbl tbody,.rs.wait .big{opacity:.45;transition:opacity .12s}
 @media(prefers-reduced-motion:reduce){.rs.wait .tbl tbody,.rs.wait .big{transition:none}}
 .stale .btn{display:inline-flex;margin-left:auto}#pop .mn{z-index:120}
-@media(max-width:760px){.brp .brow{min-height:40px}.bx-e{flex-direction:column;align-items:flex-start;gap:8px}.scn{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:6px}.scn .pill{grid-column:1/-1;justify-self:start}.mock{flex-wrap:nowrap}.bx-r:first-child{position:relative}.bx-r>[data-fold]{position:absolute;right:0;top:-6px}.mock .xl{display:none}}
+@media(max-width:760px){.brp .brow{min-height:40px}.scn{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:6px}.scn .pill{grid-column:1/-1;justify-self:start}.mock{flex-wrap:nowrap}.bx-r:first-child{position:relative}.bx-r>[data-fold]{position:absolute;right:0;top:-6px}.mock .xl{display:none}}
 /* a panel's width is read by the grid alone: without this every node under it takes a new style on each move of a drag */
 @property --lw{syntax:'*';inherits:false}@property --rw{syntax:'*';inherits:false}
+/* a narrow window (a side panel, a small laptop): the filters over the full width, the builder and the table under them */
+@container (max-width:1000px){.g3,.g3.nod,.g3.nob,.g3.nob.nod{grid-template-columns:var(--lw,264px) minmax(0,1fr);grid-template-rows:auto auto auto}.g3.nob,.g3.nob.nod{grid-template-columns:44px minmax(0,1fr)}.g3>.tb{grid-column:1/-1;grid-row:1}.g3>.bl{grid-column:1;grid-row:2}.g3>.rs{grid-column:2;grid-row:2}.g3>.dt{grid-column:1/-1;grid-row:3}}
+@container (max-width:760px){.g3,.g3.nod,.g3.nob,.g3.nob.nod{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.g3>.tb,.g3>.bl,.g3>.rs,.g3>.dt{grid-column:1;grid-row:auto}}
+@container (max-width:1000px){.bl .mt{gap:6px}.bl .mt .seg{flex-wrap:nowrap}.bl .mt .seg button{padding-inline:8px}}
+/* a table wider than its card fades at the edge it goes on past */
+.tw.ox{mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+/* a menu's own class is m-<menu>: the menu's bare name was a class of another part too (.more, .sec) and took its look */
+.mn.m-radar{width:min(380px,calc(100vw - 16px))}#pop .mn.m-na{width:360px}#pop .mn:is(.m-adv,.m-cap){width:264px}
