@@ -50102,6 +50102,31 @@
    "from": "feature",
    "area": "Terminal: daftar indikator dan Add broker (UD649, UD651)",
    "evidence": "CHART_INTERACTIONS.md C22; EXEC.md register UD651"
+  },
+  {
+   "key": "errors/M1144",
+   "finding_id": "",
+   "title": "The Screener guide's pointer into edge-bff/app/main.py went stale with the edit of 693c8a822",
+   "errors": [
+    "M1144"
+   ],
+   "finding": "CI job screener-worker red at ab3dc8c88: \"every line pointer of SCREENER_ONBOARDING.md names one file, existing lines, and the symbol written next to it on its first line\" (line 690 cites apps/edge-bff/app/main.py:1084 for screeners.routes, which stands on 1087 after 693c8a822 added three lines at 910). Check: the job green on main after the push that carries the fix; no other pointer of the guide stale, the ends of its ranges included (the check does not read them).",
+   "fix_note": "SCREENER_ONBOARDING.md: :1084 is :1087, the range of page_app ends at 941",
+   "author_test": "By its author only: the worker's pointer check (apps/screener-worker/tests/onboarding_pointers.test.ts) passes on the branch. Not on main yet.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Catatan dan CI",
+   "fix_commits": [
+    "d256837fc"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1144; CI run 51734200663, job 159930039010"
   }
  ]
 }
