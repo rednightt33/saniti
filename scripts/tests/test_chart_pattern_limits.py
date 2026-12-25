@@ -329,6 +329,15 @@ def test_the_sideways_limits_hold_the_users_definition_and_loose_shows_all_stric
         assert all(p['minSwings'] >= 4 for p in _sideways(text, 'SIDEWAYS_LIMITS'))
         # the public rule under both sizes: two touches a line, three weeks; the height is never bounded by the agent's eye
         assert all(p['minEach'] >= 2 and p['minBars'] >= 15 for n in ('SIDEWAYS_LIMITS', 'SIDEWAYS_LOW_LIMITS') for p in _sideways(text, n)) and not any('maxShare' in v for v in L.EYE_S.values())
+        # a box the user refused with a reason passes neither profile on the figure that reads it (gallery SE8 g04); a box of the
+        # chart's own timeframe is asked no fewer bars than a lower one's
+        named = [i for i in doc[0]['items'] if i.get('named')]
+        both = [p for n in ('SIDEWAYS_LIMITS', 'SIDEWAYS_LOW_LIMITS') for p in _sideways(text, n)]
+        assert named and all(not L.passes(i, l, p[l[0]]) for i in named for l in L.LIMITS_S if l[1] == i['named'] for p in both)
+        assert all(m['minBars'] >= w['minBars'] for m, w in zip(_sideways(text, 'SIDEWAYS_LIMITS'), _sideways(text, 'SIDEWAYS_LOW_LIMITS')))
+        # the box the user drew over another (kind case) passes both
+        drawn = [i for i in doc[0]['items'] if i['kind'] == 'case' and i['answer'] == 'Y' and i['swings'] >= 4]
+        assert all(L.passes(i, l, p[l[0]]) for i in drawn for l in L.LIMITS_S for p in _sideways(text, 'SIDEWAYS_LIMITS'))
         spike = min(i['entry'] for i in doc[0]['items'] if i['answer'] in L.ACCEPT_S)
         assert spike >= 3 and all(p['minEntryBars'] >= spike for n in ('SIDEWAYS_LIMITS', 'SIDEWAYS_LOW_LIMITS') for p in _sideways(text, n))
 

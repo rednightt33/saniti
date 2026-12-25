@@ -8,13 +8,19 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import type { Stock } from './replay.ts';
 import { answered } from './sideways_answer_labels.ts';
-/** the bars of each leg of the box [a, t): from a turn at one line to the next turn at the other, a leg being at least 60% of the
-    box's height, read on candle bodies as the engine does (the first bar by its close alone) */
-export function legsOf(s: Stock, a: number, t: number, least = 0.6): number[] {
+/** the turns of the box [a, t), in time order: a leg from one line to the other is at least 60% of the box's height, read on
+    candle bodies as the engine does (the first bar by its close alone). k: 1 at the upper line, -1 at the lower one */
+export function turnsOf(s: Stock, a: number, t: number, least = 0.6): { i: number; p: number; k: 1 | -1 }[] {
   const up = (i: number) => i === a ? s.C[i] : Math.max(s.O[i], s.C[i]), dn = (i: number) => i === a ? s.C[i] : Math.min(s.O[i], s.C[i]); let top = -Infinity, bot = Infinity; for(let i = a; i < t; i++){ top = Math.max(top, up(i)); bot = Math.min(bot, dn(i)) }
-  const h = least * (top - bot), turns: number[] = []; let hi = a, lo = a, d = 0;
-  for(let i = a; i < t; i++){ if(d >= 0 && up(i) > up(hi)) hi = i; if(d <= 0 && dn(i) < dn(lo)) lo = i; if(d >= 0 && up(hi) - dn(i) >= h && i > hi){ turns.push(hi); d = -1; lo = i } else if(d <= 0 && up(i) - dn(lo) >= h && i > lo){ turns.push(lo); d = 1; hi = i } }
-  if(d) turns.push(d === 1 ? hi : lo); return turns.slice(1).map((x, j) => x - turns[j]);
+  const h = least * (top - bot), turns: { i: number; p: number; k: 1 | -1 }[] = []; let hi = a, lo = a, d = 0;
+  for(let i = a; i < t; i++){ if(d >= 0 && up(i) > up(hi)) hi = i; if(d <= 0 && dn(i) < dn(lo)) lo = i; if(d >= 0 && up(hi) - dn(i) >= h && i > hi){ turns.push({ i: hi, p: up(hi), k: 1 }); d = -1; lo = i } else if(d <= 0 && up(i) - dn(lo) >= h && i > lo){ turns.push({ i: lo, p: dn(lo), k: -1 }); d = 1; hi = i } }
+  if(d) turns.push(d === 1 ? { i: hi, p: up(hi), k: 1 } : { i: lo, p: dn(lo), k: -1 }); return turns;
+}
+/** the bars of each leg of the box [a, t) */
+export function legsOf(s: Stock, a: number, t: number, least = 0.6): number[] { const T = turnsOf(s, a, t, least); return T.slice(1).map((x, j) => x.i - T[j].i) }
+/** the line under a picture: the box's height and the bars of its legs */
+export function legNote(s: Stock, a: number, t: number): string {
+  const l = legsOf(s, a, t); return `tinggi kotak ${Math.round(100 * shareOf(s, a, t))}% dari rentang harga di sekitarnya` + (l.length ? ` · tiap kaki: ${l.join(', ')} candle (rata-rata ${(l.reduce((p, c) => p + c, 0) / l.length).toFixed(1).replace('.', ',')})` : '');
 }
 /** the box's height as a share of the range of its bars and the 60 before them (the engine's box_height_to_range) */
 export function shareOf(s: Stock, a: number, t: number): number {

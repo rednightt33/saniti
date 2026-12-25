@@ -22,7 +22,7 @@ function series(swings: number, to: number, per = 4): number[] {
   return c;
 }
 /* the rules under test stand on limits written here, so a new answer set (calibration.ts) moves no test */
-const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minEach: 1, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6, minEntryBars: 0, maxHead: 1 };
+const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minEach: 1, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6, minEntryBars: 0, maxHead: 1, maxHalves: 2, minTurns: 0, minLeg: 0 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['sideways'], sideways: { ...FLAG_V0.sideways, main: LIMITS, low: LIMITS, lowerTfSize: 8 } };
 const limits = (o: Partial<typeof LIMITS>): PatternConfig => ({ ...ONLY, sideways: { ...ONLY.sideways, main: { ...LIMITS, ...o }, low: { ...LIMITS, ...o } } });
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
@@ -135,4 +135,23 @@ test('sideways channel: each line is touched at least minEach times, and a box u
   const each = of({}).map(p => Math.min(p.fingerprint.upper_line_touches as number, p.fingerprint.lower_line_touches as number)), bars = of({}).map(p => p.fingerprint.box_bars as number);
   assert.ok(each.length > 0 && Math.min(...each) >= 2); assert.equal(of({ minEach: Math.max(...each) + 5 }).length, 0);
   assert.equal(of({ minBars: Math.max(...bars) + 40, maxBars: 200 }).length, 0);
+});
+
+test('sideways channel: both halves of the box reach both lines (halves_apart), and the bars of a leg are read from line to line', async () => {
+  const { boxTurns, halvesApart } = await import('../src/sideways.ts');
+  const read = (C: number[], least = 0.6) => { const b = fromCloses(C), v = { cl: b.C, op: b.O }, e = C.length - 1, top = Math.max(...C, ...b.O.slice(1)), bot = Math.min(...C, ...b.O.slice(1)); return { halves: halvesApart(v as never, 0, e, top, bot), ...boxTurns(v as never, 0, e, top, bot, least) } };
+  /* up and down between 100 and 110, five bars a leg */
+  const wave = Array.from({ length: 41 }, (_, i) => { const x = i % 10; return 100 + 2 * (x <= 5 ? x : 10 - x) });
+  assert.ok(read(wave).halves < 1e-9 && Math.abs(read(wave).leg - 5) < 1e-9 && read(wave).turns === 9, JSON.stringify(read(wave)));
+  /* gallery SE8 g04: the first half stays low, the second one high, each line held by one of them */
+  const stairs = wave.map((c, i) => 100 + (c - 100) * 0.6 + (i > 20 ? 4 : 0));
+  assert.ok(read(stairs).halves > 0.7, String(read(stairs).halves));
+  /* the same read upside down and back to front */
+  const flip = stairs.map(c => 210 - c); assert.ok(Math.abs(read(flip).halves - read(stairs).halves) < 1e-9 && Math.abs(read(flip).leg - read(stairs).leg) < 1e-9 && read(flip).turns === read(stairs).turns);
+  /* a bowl turns twice and once: two highs, one low */
+  assert.equal(read(Array.from({ length: 41 }, (_, i) => 100 + Math.abs(i - 20) / 2)).turns, 3);
+  const B = fromCloses(series(9, 125)), all = confirmed(scanPatterns(B, limits({}))), worst = Math.min(...all.map(p => p.fingerprint.halves_apart as number)), quick = Math.max(...all.map(p => p.fingerprint.leg_bars as number));
+  assert.ok(all.length > 0 && quick > 0); assert.equal(confirmed(scanPatterns(B, limits({ maxHalves: 0 }))).filter(p => (p.fingerprint.halves_apart as number) > 0).length, 0); assert.ok(Number.isFinite(worst));
+  assert.equal(confirmed(scanPatterns(B, limits({ minLeg: quick + 50 }))).length, 0);
+  const turns = Math.max(...all.map(p => p.fingerprint.turns as number)); assert.ok(turns >= 4); assert.equal(confirmed(scanPatterns(B, limits({ minTurns: turns + 50 }))).length, 0);
 });

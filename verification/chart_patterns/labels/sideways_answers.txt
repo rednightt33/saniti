@@ -39,3 +39,10 @@ SE7 f01=F f02=F f03=F f04=F f05=F f06=F f07=F f08=R f09=R f10=Y f11=F f12=Y f13=
 # Gallery SM3 (CP224, the engine's own boxes, sent 2026-12-25), answered by the user 2026-12-25, as pasted
 SM3 q01=Y q02=F q03=Y q04=Y q05=F q06=Y q07=Y q08=Y q09=Y q10=Y q11=Y q12=Y q13=L q14=Y q15=F q16=Y q17=Y q18=F q19=Y q20=F q21=M q22=Y q23=Y q24=Y
 "[sketch: one leg from the lower horizontal line to the upper one, marked 1] yg di liat coba ke tinggi jaraj horizontal atas dan bawah + berapa banyak candlenya. Ini lebih untuk menentukan keakurasian apakah sebuah pattern it's indeed sideways, dan kalau sideways dia lower time frame atau main time frame. Coba lakukan lagi pengecekan dengan mata kamu. Kasih saya HTML. Dari situ kita ambil distribusinya. Menggunakan distribusi tersebut untuk fine tune mesin yang ada di branch sebelum melakukan uji-uji lainnya."
+
+# Gallery SE8 (CP226, by the agent's eye on charts of 220 bars, sent 2026-12-25), answered by the user 2026-12-25, as pasted
+SE8 g01=F g02=F g03=Y g04=M g05=F g06=Y g07=Y g08=Y g09=F g10=R g11=Y g12=Y g13=Y g14=Y g15=F g16=R g17=Y g18=Y g19=Y g20=Y g21=F g22=R g23=M g24=F
+g04: garis horizontal tidak sejajar dengan titik panah biru
+g17: ini bisa jadi fat sideways, start dr garis merah
+# the two pictures with it: on g04 an arrow at the first top, about a quarter of the height under the upper line; on g17 two red
+# lines that start about 38 candles before the box, at the low before it, and run to the breakout

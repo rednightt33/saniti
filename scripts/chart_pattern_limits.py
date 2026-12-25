@@ -53,7 +53,7 @@ picture passes the set, there is no second way (null). A double has none.
 
 The sideways channel (the user 2026-12-25: "didetek oleh mata kamu, baru nanti diambil fingerprintnya. kita apply ke mesin
 pendeteksi sideway"; "zigzagnya harus lebih jelas"; CP221). Its pictures are boxes the agent drew by eye on plain charts
-(galleries SE1 to SE6), so no limit of the engine hid any: the starting values (BASE_S) are what the agent looked for. An
+(galleries SE1 to SE8), so no limit of the engine hid any: the starting values (BASE_S) are what the agent looked for. An
 answer Y or F ("benar, tapi Lower TF") accepts. First the size that tells the two apart (the box's height against the
 range around it, times its bars): the value that puts the most Y at or above it and F under it. Then the same derivation twice, on the
 pictures at or above the size (the chart's own timeframe) and on those under it (a lower one): the user calls the zigzag
@@ -547,19 +547,27 @@ LIMITS_S = [
     # gallery SM1, two screenshots: "harga naik dulu, kemudian baru ada channel di bawahnya candle peak"
     ('minEntryBars', 'entry', 'min', True, None, 'bars from under the box over a peak above it and down to its start (60: no such peak)'),
     ('maxHead', 'head', 'max', False, None, 'the share of the height only its first bars hold'),
+    # gallery SE8: "garis horizontal tidak sejajar dengan titik"; the sketch: "berapa banyak candlenya" from line to line
+    ('maxHalves', 'halves', 'max', False, None, 'how far each half of the box stays from the two lines, together (share of the height)'),
+    ('minTurns', 'turns', 'min', True, None, 'its turns: the price goes from one line to the other, at least legShare of the height'),
+    ('minLeg', 'leg', 'min', False, None, 'the bars from one line to the other, on average'),
 ]
 ACCEPT_S = {'Y', 'F'}
 REFUSE_S = {'A', 'L', 'M', 'C', 'N'}
-BASE_S = {p: {'minBars': 20, 'maxBars': 80, 'minTouches': 4, 'minEach': 2, 'minSwings': 3, 'maxOneSide': 0.6, 'minCross': 3, 'maxSlope': 0.6, 'maxBow': 0.3, 'minHeightAtr': 1, 'maxShare': 0.6, 'minEntryBars': 0, 'maxHead': 0.1} for p in ('strict', 'loose')}
+# maxShare 1: its start had been .6, the tallest the agent had looked for, and stood as a limit no answer had set; of the 11 answered
+# boxes higher than half the range around them 10 were accepted (EXEC CP227)
+BASE_S = {p: {'minBars': 20, 'maxBars': 80, 'minTouches': 4, 'minEach': 2, 'minSwings': 3, 'maxOneSide': 0.6, 'minCross': 3, 'maxSlope': 0.6, 'maxBow': 0.3, 'minHeightAtr': 1, 'maxShare': 1, 'minEntryBars': 0, 'maxHead': 0.1, 'maxHalves': 2, 'minTurns': 0, 'minLeg': 0} for p in ('strict', 'loose')}
 # the limits the boxes passed over may move: what they differ in from the accepted ones. Not the height (maxShare), though the eye
 # passed tall boxes over: the user on gallery SE7, "Kalau semakin tinggi atau gapnya semakin tinggi, then it's likely a main time
 # frame sideways", so only an answer may bound it
-EYE_S = {'SIDEWAYS_LIMITS': ('minSwings', 'minCross', 'minBars'), 'SIDEWAYS_LOW_LIMITS': ('minSwings', 'minCross', 'minBars')}
+EYE_S = {'SIDEWAYS_LIMITS': ('minSwings', 'minCross', 'minBars', 'minTurns'), 'SIDEWAYS_LOW_LIMITS': ('minSwings', 'minCross', 'minBars', 'minTurns')}
 PAY_S = SUPPORT     # accepted boxes' worth a move must bring
 NEAR_S = 2
 # a definition in the user's own words and not a split of the answers: "menyentuh ... BEBERAPA KALI" (2026-12-16), "zigzagnya harus
 # lebih jelas" (2026-12-25, of the chart's own timeframe): the price comes to each side of the box at least twice. A V or a bowl is 3
-FLOOR_S = {'SIDEWAYS_LIMITS': {'minSwings': 4}}
+# and turns at least four times, two highs and two lows (the public minimum; of the answered boxes with three turns more were doubted
+# or refused than accepted, EXEC CP227)
+FLOOR_S = {'SIDEWAYS_LIMITS': {'minSwings': 4, 'minTurns': 4}}
 # the public rule under the answers' own limits (the user 2026-12-25: "tetap ada panjang minimal. Dan sesuai dengan aturan yang tadi
 # kamu research, ataupun berdasarkan sampel-sampel kita"; EXEC CP223): two highs and two lows at least, and three weeks (15 bars), under
 # which a range is a flag (StockCharts ChartSchool). The answers are stricter on the length: what they derive stands above it
@@ -607,23 +615,36 @@ def sideways_blocks(doc, passed):
     # the spike before a box is the user's rule for every size (one of the two screenshots is a small box): one value, the
     # shortest an accepted box has
     spike = min(i['entry'] for i in told)
+    # a box the user refused with a reason (`named`, sideways_answer_labels.ts): the limit on the figure that reads it stands just
+    # past it, halfway to the nearest accepted box, for every size
+    said = {}
+    for i in items:
+        lim = next((l for l in LIMITS_S if l[1] == i.get('named')), None)
+        if lim:
+            inside = [j[lim[1]] for j in told if (j[lim[1]] > i[lim[1]] if lim[2] == 'min' else j[lim[1]] < i[lim[1]])]
+            near = min(inside) if lim[2] == 'min' else max(inside)
+            said[lim[0]] = tighter(lim, said.get(lim[0], BASE_S['loose'][lim[0]]), round((i[lim[1]] + near) / 2, 3))
     count = lambda a: sum(1 for i in told if i['answer'] == a)
-    lines = [f'/* The sideways channel (CP221 to CP224): galleries SE1 to SE7 (boxes the agent drew by eye), SM1 and SM2 (the engine\'s own; labels/sideways.json), and the {len(passed["items"])} boxes its eye passed over on the same charts',
+    lines = [f'/* The sideways channel (CP221 to CP227): galleries SE1 to SE8 (boxes the agent drew by eye), SM1 to SM3 (the engine\'s own; labels/sideways.json), and the {len(passed["items"])} boxes its eye passed over on the same charts',
              f'   (labels/sideways_passed.json). size: a box whose height, as a share of the range of its bars and the ones before it, times its bars is under {size} is a lower timeframe\'s; right for {right(size)} of {len(told)} accepted boxes (Y {count("Y")}, F {count("F")}). */']
     fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in d.items()) + ' }'
-    for name, title, side in (('SIDEWAYS_LIMITS', "A box of the chart's own timeframe.", lambda i: i['size'] >= size), ('SIDEWAYS_LOW_LIMITS', 'A box that reads as one of a lower timeframe.', lambda i: i['size'] < size)):
+    # the lower timeframe's first: a box of the chart's own timeframe is the greater one, so its least length is no shorter
+    least = {'strict': 0, 'loose': 0}
+    for name, title, side in (('SIDEWAYS_LOW_LIMITS', 'A box that reads as one of a lower timeframe.', lambda i: i['size'] < size), ('SIDEWAYS_LIMITS', "A box of the chart's own timeframe.", lambda i: i['size'] >= size)):
         part = [{**i, 'answer': 'Y' if i['answer'] in ACCEPT_S else i['answer'], 'type': 'sideways'} for i in items if side(i)]
         text = block(name, title, part, LIMITS_S, REFUSE_S, BASE_S, unsure={'R'})
         limits = {p: {k: json.loads(v) for k, v in (x.split(': ') for x in re.search(rf'  {p}: {{ ([^}}]+) }}', '\n'.join(text)).group(1).split(', '))} for p in ('strict', 'loose')}
         gone, notes = [i for i in passed['items'] if side(i)], []
         for p in limits:
-            floor = {**PUBLIC_S, **FLOOR_S.get(name, {}), 'minEntryBars': spike}
+            floor = {**PUBLIC_S, **FLOOR_S.get(name, {}), 'minEntryBars': spike, **said}
+            floor['minBars'] = max(floor['minBars'], least[p])
             limits[p].update({l[0]: tighter(l, limits[p][l[0]], floor[l[0]]) for l in LIMITS_S if l[0] in floor})
         was = limits['strict']
         limits['strict'], note = eye_passed(was, part, gone, EYE_S[name])
         # what moved in Strict moves in Loose too: a box Strict shows is always one Loose shows
         moved = {k: limits['strict'][k] for k in EYE_S[name] if limits['strict'][k] != was[k]}
         limits['loose'].update({l[0]: tighter(l, limits['loose'][l[0]], moved[l[0]]) for l in LIMITS_S if l[0] in moved})
+        least = {p: limits[p]['minBars'] for p in limits}
         notes.append(f'   By the user\'s words (the script): {fmt(floor)}; the spike\'s bars are the fewest any of the {len(told)} accepted boxes has.')
         notes.append('   The boxes the eye passed over: ' + (f'{fmt(moved)} in both profiles; {note}.' if moved else 'no limit moved.'))
         head = [x for x in text if not x.startswith(('export', '  strict', '  loose', '}'))]
