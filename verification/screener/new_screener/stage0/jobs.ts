@@ -6,7 +6,7 @@ import * as St from '../../../../apps/edge-bff/screener/src/state.ts';
 import * as En from '../../../../apps/edge-bff/screener/src/entries.ts';
 import * as Fo from '../../../../apps/edge-bff/screener/src/forms.ts';
 import { fixtureApi } from '../../../../apps/edge-bff/screener/tests/fixture/api.ts';
-import catalog from '../catalog.json';
+import catalog from '../../../../apps/screener-table/catalog.json';
 import reg from '../../../../apps/edge-bff/screener/src/core/screener-registry.json';
 export const BROKER = 'YP';   // stands for "this broker" in a job; calc.ts puts each broker in its place
 const api: any = fixtureApi({ mcap: true } as any), cat: any = (await api.catalog()).body, { ctx } = St as any;
