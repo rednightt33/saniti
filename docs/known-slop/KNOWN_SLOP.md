@@ -1177,6 +1177,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1157 | The Terminal's look check read codes under a longer label as empty boxes, and asked the public build for a lab indicator (seen on every run of 2026-12-25; the user asked for the fix) | KS-29 |
 | M1158 | After a clean merge a generated file (the chart pattern engine's identity) was of neither tree: the page knew another engine than the worker ran (found by its author reading back a deploy, 2026-12-25) | KS-23, KS-29 |
 | M1159 | A migration's new foreign key broke the test of a third service on the same database, whose code had not changed (found by the CI, 2026-12-25) | KS-24 |
+| M1160 | terminal-api answered 503 on one canceled bucket read; the stock publisher's list of passing codes (M1155's class in the two other services; found from the user's question, 2026-12-25) | KS-23, KS-24 |
 | M1301 | Chart patterns: a candidate that expires while its rules fail is listed as an expired pattern of its type and picked over a twin whose rules hold (the picking confirmed by re-check rc1 and fixed, M1325; the listing open) | KS-24, KS-21 |
 | M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
 | M1325 | Chart patterns: a reading that ended hides a living one of the same structure, in every family; the case tool called the hidden one "held" (found by the main agent and re-check rc1, 2026-12-25) | KS-24, KS-29 |

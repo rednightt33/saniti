@@ -11893,6 +11893,31 @@ in its staleness check.
 - **Solution:** the test names the class first, as a real new class must. The other two suites: 48 and 32 passed.
 - **Status:** fixed in `29212de35`, on the branch; tested by its author only (19 passed; three need Redis, which the CI has).
 
+### M1160 — terminal-api answered 503 on one canceled bucket read, and the stock publisher asked again only for the codes of a list (found 2026-12-25 from the user's question on ERRORS M1155's open part, UD711; fixed in `33362c47d`, not deployed; tested by its author only)
+
+- **Symptom:** terminal-api logged five `request_failed` with `botocore ClientError` on 2026-12-25: `/manifest` of KKES and PRDL
+  (02:43 UTC) and TIFA (07:56), `/logo` of HRME (06:18) and AEGS (12:27); each answered 503. Four `state_read_failed` between 12:13 and 12:27
+  kept the publication the process held (told apart since M661). The stock publisher's run of 12:04 asked 18 requests again
+  and ended well; no run of it was lost since M263.
+- **Root cause (VERIFIED, `app/bucket.py`, `publisher.py`, the logs):** terminal-api asked the bucket once; botocore's own three attempts
+  do not count `RequestCanceled` as passing. The publisher's `BUCKET_TRANSIENT_CODES` holds that code since M263, but a passing code
+  not yet in it would end a run (a latent gap: none seen).
+- **General class (KS-23, KS-24):** M1155's: a rule that lists what is passing, copied or missing per service. Every reader and writer of
+  the display bucket with an S3 client: these two and asset-publisher.
+- **Solution (permanent):** one rule in the three (`FINAL_STATUS`, `TRANSPORT`, `answer_of`, `transient`: every failed answer HTTP does not call
+  final, and the transport), as one text; each is built from its own folder, so the text stands in each and
+  `scripts/tests/test_bucket_rule.py` (CI, Backend tests) holds them equal and every request inside `retried`. The publisher waits 2, 4 and 8 s;
+  terminal-api 0.25, 0.75 and 1.5 s and stops 6 s after the first ask, because a person waits (edge-bff gives up at 30 s) and
+  botocore has by then asked a hung read again itself. A missing object is still `None` at once, a refused read is never kept as
+  "no such stock". Both logs name the code and the HTTP status (`bucket_retry`), no key.
+- **Does not cover:** an outage longer than those waits (503, or the next run); the browser's own downloads by signed address (they ask again
+  themselves, M251); the AI services' stores (`market-ai-orc`, `market-sql-governor`, `market-audit-store`: another bucket, botocore's three
+  attempts, no failure of this kind seen); a hung read's 60 s time limit in terminal-api. terminal-api-live takes it with the next move of `live`.
+- **Verified by its author only:** terminal-api 261 tests (21 new: every read, canceled, cut in its body or with a code nobody listed), the publisher 427,
+  asset-publisher 32, the rule 6. On the real bucket and database before the deploy (`verification/terminal_api/publication_check_job.py`,
+  read-only): 14 tickers, 418 files and the 5 reference files equal to the database, 0 differences.
+- **Status:** fixed in `33362c47d`, not deployed; tested by its author only.
+
 ### M1151 — The Terminal's search drew its whole list again on every keystroke: 157-243 ms at 962 rows, over the 100 ms of a view change (found 2026-12-25 by its author measuring EXEC-CRYPTO-PAGES T2 at the real size; fixed in `3703e392`, on the beta since `d1a8ff333` (2026-12-25, edge-bff `58573c39`); tested by its author only)
 
 - **Symptom:** a letter typed in the ticker search took 157, 165, 176, 183 and 243 ms to the next painted frame on the unchanged
@@ -12000,8 +12025,8 @@ in its staleness check.
   (put, get, each page of both listings, delete) after a canceled answer, a missing object still `None` at once; and a
   reading of the source that fails when a request reaches the bucket outside `retried`.
 - **Does not cover:** an outage longer than 14 s still ends the run, and the next hour's run does the work (the failure is
-  told by Telegram once T2's upload is in, UD706). **Not done, the user's to decide (UD711):** the same turn of the rule in
-  the stock publisher and a retry in terminal-api's reader; both are services this execution does not change.
+  told by Telegram once T2's upload is in, UD706). The same turn of the rule in the
+  stock publisher and terminal-api: ERRORS M1160 (UD711, the user 2026-12-25: "Perbaiki saja dulu").
 - **Status:** fixed in `16ced9fe`, on asset-publisher since `e24c6c1e` (2026-12-25 17:33 UTC; the first run, 486 manifests read and
   written, ended without a retry). Tested by its author only.
 - **Lesson for new data:** a second service that talks to the same outside system starts from the first one's ERRORS entries

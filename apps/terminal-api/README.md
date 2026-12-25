@@ -226,6 +226,11 @@ days.
 
 ## The asset shelf (EXEC-CRYPTO-PAGES T2, the user's go 2026-12-25)
 
+- **A read the bucket cancels in passing** (ERRORS M1160) is asked again within the request (`app/bucket.py` `retried`: 0.25, 0.75 and
+  1.5 s, none past 6 s; the log line `bucket_retry` names the code and the HTTP status). What is asked again is one rule in three
+  services (`scripts/tests/test_bucket_rule.py`). A missing object is absent at once; a read that still fails is a 503, never "no such
+  stock".
+
 An instrument that is not an IDX security (a coin first) is named `CLASS:CODE`, for example `CRYPTO:BTC`: the rule
 `^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$` of `apps/edge-bff/catalog/instrument_codes.json`, held equal here by
 `tests/test_asset_shelf.py`. Its files are written by `apps/asset-publisher` under the prefix `assets/v1` of the same
