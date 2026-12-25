@@ -1,7 +1,9 @@
 /* EXEC-CHART-PATTERNS F1: the detection profile. Every threshold the detectors read is here, validated, and part of
-   the config hash; a detector holds no number of its own. The values are STARTING POINTS, NOT CALIBRATED (MD 03 section
-   8: "No numeric threshold values are represented as empirical optimum"): FLAG_V0 is the first guess, FLAG_V0_LOOSE the
-   wider net the pilot's candidate search uses so that the verifiers see the near misses too. */
+   the config hash; a detector holds no number of its own. The values typed in this file are STARTING POINTS, NOT
+   CALIBRATED (MD 03 section 8: "No numeric threshold values are represented as empirical optimum"): FLAG_V0 is the
+   first guess, FLAG_V0_LOOSE the wider net. Since CP102 the limits of the wedges, the doubles and triples and the
+   continuation are not typed here: they come from calibration.ts, which scripts/chart_pattern_limits.py derives from
+   the user's gallery answers (re-check rc1 B3-13; the values still typed by hand that decide results: EXEC CP206). */
 import { DAY_MINUTES } from './barlength.ts';
 import { REVERSAL_DT_LIMITS, REVERSAL_TRIPLE_SECOND, WAVE_BOX_LIMITS, WAVE_CHANCE, WAVE_POLE_CUT, WAVE_PULLBACK_LIMITS, WEDGE_LIMITS } from './calibration.ts';
 import { PATTERN_TYPES } from './types.ts';

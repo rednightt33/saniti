@@ -172,3 +172,121 @@ def test_a_picture_chosen_another_way_sets_the_triples_second_way_only():
         L.family(*saved)
     with pytest.raises(SystemExit, match='via guess'):
         L.render([{'answer': 'Y', 'kind': 'gallery', 'type': 'triple_top', 'source': '', 'via': 'guess'}])
+
+
+def _docs():
+    """the label files as main() reads them, and the script"""
+    import copy
+    import json
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import chart_pattern_limits as L
+    read = lambda p: json.loads(p.read_text())
+    wave = read(L.LABELS_A)
+    return L, copy.deepcopy, {'items': read(L.LABELS)['items'], 'witems': read(L.LABELS_W)['items'], 'aitems': wave['items'], 'pull': read(L.LABELS_P),
+                               'outcomes': read(L.OUTCOMES_P), 'pole': read(L.POLE_CUT_P), 'with': wave.get('pole_cut')}
+
+
+def _render(L, d, pending=None, **over):
+    k = {**d, **over}
+    return L.render(k['items'], k['witems'], k['aitems'], L.pullback_items(k['pull']), k['outcomes'], k['pole'], k['with'], pending)
+
+
+def test_box_labels_read_with_another_pole_reader_or_with_none_named_are_refused():
+    """re-check rc1 A3-3, A3-4 (ERRORS M1332): the box limits are derived from labels read WITH the pole reader the answers
+    give; labels read with another one, or that do not say, stop the derivation"""
+    L, copy, d = _docs()
+    assert d['with'] is not None and _render(L, d) == L.OUT.read_text()
+    other = {**d['with'], 'cutBars': d['with']['cutBars'] + 1}
+    with pytest.raises(SystemExit, match='was read with the pole reader'):
+        _render(L, d, **{'with': other})
+    with pytest.raises(SystemExit, match='was read with the pole reader'):
+        _render(L, d, **{'with': None})
+
+
+def test_outcomes_counted_at_another_blade_limit_are_refused():
+    L, copy, d = _docs()
+    stale = copy(d['outcomes']); stale['strict_min_reach'] = round(stale['strict_min_reach'] + 0.05, 3)
+    with pytest.raises(SystemExit, match='were counted at wave.minReach'):
+        _render(L, d, outcomes=stale)
+
+
+def test_first_writes_a_marked_file_the_check_refuses_so_the_tools_can_read_the_new_values():
+    """re-check rc1 A3-1 (ERRORS M1332): when answers move the blade limit or the pole reader, the outcomes and the box
+    labels wait to be read again by tools that read this file. --first writes it from the labels as they are, marked; the
+    file is not what --check accepts, and it carries the new values the tools need"""
+    L, copy, d = _docs()
+    stale = copy(d['outcomes']); stale['strict_min_reach'] = round(stale['strict_min_reach'] + 0.05, 3)
+    other = {**d['with'], 'cutBars': d['with']['cutBars'] + 1}
+    pending = []
+    text = _render(L, d, pending, outcomes=stale, **{'with': other})
+    assert len(pending) == 2 and text.startswith('/* ' + L.PENDING_MARK), pending
+    assert text != L.OUT.read_text() and L.PENDING_MARK not in L.OUT.read_text(), 'the committed file is never a pending one'
+    for name in ('WAVE_PULLBACK_LIMITS', 'WAVE_POLE_CUT', 'WAVE_CHANCE', 'WAVE_BOX_LIMITS'):
+        assert f'export const {name} = ' in text, name
+    assert _render(L, d, []) == L.OUT.read_text(), 'nothing waiting: --first writes the same file'
+
+
+def test_a_final_test_gallery_sets_nothing_whatever_else_its_entry_says():
+    """re-check rc1 A3-3: F2 is both `held` and of the test period; taking `held` away must still leave it out"""
+    L, copy, d = _docs()
+    base = L.pullback_items(d['pull'])
+    doc = copy(d['pull'])
+    finals = [g for g in doc['galleries'] if g.get('set') == 'test']
+    assert finals, 'the labels hold a final-test gallery'
+    for g in finals:
+        g.pop('held', None)
+        for i in g['items']:
+            i['answer'] = 'P'; i['pole_reader'] = sorted(L.READERS_P)[0]
+    assert L.pullback_items(doc) == base
+    # the tag and the set must agree: a final-test tag without the set, and the set under another tag, both stop it
+    for tag, st in (('F2b', None), ('f3', None), ('P9', 'test')):
+        bad = copy(d['pull']); g = copy(bad['galleries'][0]); g['tag'] = tag; g.pop('set', None)
+        if st:
+            g['set'] = st
+        bad['galleries'].append(g)
+        with pytest.raises(SystemExit, match='disagree between their tag'):
+            L.pullback_items(bad)
+
+
+def test_a_held_gallery_sets_nothing_until_it_is_released():
+    """re-check rc1 A3-3: the held galleries' readers are not the ones that judge the limit today, so nothing showed that
+    `held` is read; here a held training gallery is given a picture of a judging reader"""
+    L, copy, d = _docs()
+    base = L.pullback_items(d['pull'])
+    doc = copy(d['pull']); g = next(g for g in doc['galleries'] if g.get('held') and g.get('set') != 'test')
+    g['items'][0]['pole_reader'] = sorted(L.READERS_P)[0]
+    assert L.pullback_items(doc) == base, 'held: its picture sets nothing'
+    g.pop('held')
+    assert len(L.pullback_items(doc)) == len(base) + 1, 'released: it sets one'
+
+
+def test_an_unknown_letter_of_the_pullback_or_the_pole_answers_stops_the_derivation():
+    L, copy, d = _docs()
+    doc = copy(d['pull']); g = next(g for g in doc['galleries'] if not g.get('held') and g.get('set') != 'test'); i = next(i for i in g['items'] if i['pole_reader'] in L.READERS_P); i['answer'] = 'Q'
+    with pytest.raises(SystemExit, match='answer Q'):
+        _render(L, d, pull=doc)
+    for part in ('poles', 't3'):
+        pole = copy(d['pole']); pole[part][0]['answer'] = 'Q'
+        with pytest.raises(SystemExit, match='holds answer Q'):
+            L.pole_cut(pole)
+
+
+def test_the_pole_floor_must_part_the_accepted_cut_poles_from_the_refused():
+    L, copy, d = _docs()
+    pole = copy(d['pole'])
+    fine = min(t['new_atr'] for t in pole['t3'] if t['reader'] == 'box' and t['answer'] in L.CUT_FINE)
+    old = next(t for t in pole['t3'] if t['reader'] == 'box' and t['answer'] == 'L')
+    old['new_atr'] = fine + 1
+    with pytest.raises(SystemExit, match='floor of the pole reader'):
+        L.pole_cut(pole)
+
+
+def test_a_thin_band_of_the_chance_table_takes_the_share_of_the_band_before_it_together():
+    L, copy, d = _docs()
+    doc = copy(d['outcomes']); cls = sorted(doc['train']['counts'])[0]; rows = doc['train']['counts'][cls]
+    rows[3]['shown'], rows[3]['went_on'] = L.CHANCE_MIN_SHOWN - 1, L.CHANCE_MIN_SHOWN - 1      # a thin band where every correction went on
+    text = '\n'.join(L.chance_block(doc, doc['strict_min_reach']))
+    import re
+    share = [float(x) for x in re.search(cls + r': \[([^\]]+)\]', text).group(1).split(', ')]
+    both = round((rows[2]['went_on'] + rows[3]['went_on']) / (rows[2]['shown'] + rows[3]['shown']), 2)
+    assert share[2] == share[3] == both and both != 1.0, share

@@ -377,10 +377,23 @@ OUTCOMES_P = ROOT / 'verification/chart_patterns/labels/pullback_outcomes.json'
 CHANCE_MIN_SHOWN = 1000
 
 
-def chance_block(doc, strict_min_reach):
+PENDING_MARK = 'PENDING: '
+
+
+def wait_or_stop(pending, message):
+    """a part of the file that waits for labels another tool reads from this very file (the outcomes counted at the blade
+    limit, the box labels read with the pole reader): refused, or with --first written from the labels as they are and
+    marked, so that the tools can read the new values and refresh their labels (re-check rc1 A3-1: the refusal came before
+    the write, and the tools read the old values: no way through)"""
+    if pending is None:
+        raise SystemExit(message)
+    pending.append(message)
+
+
+def chance_block(doc, strict_min_reach, pending=None):
     if doc['strict_min_reach'] != strict_min_reach:
-        raise SystemExit(f"chart_pattern_limits: the outcomes of {OUTCOMES_P.relative_to(ROOT)} were counted at wave.minReach {doc['strict_min_reach']}, the answers now give {strict_min_reach}: "
-                         'collect them again (verification/chart_patterns/pullback_gallery.ts --engine --around --outcomes-out, then pullback_outcome_counts.py --write; CHART_PATTERNS.md section 6)')
+        wait_or_stop(pending, f"chart_pattern_limits: the outcomes of {OUTCOMES_P.relative_to(ROOT)} were counted at wave.minReach {doc['strict_min_reach']}, the answers now give {strict_min_reach}: "
+                         'write this file with --write --first, collect them again (verification/chart_patterns/pullback_gallery.ts --engine --around --outcomes-out, then pullback_outcome_counts.py --write), then --write (CHART_PATTERNS.md section 6)')
     out, notes = {}, []
     for cls, rows in sorted(doc['train']['counts'].items()):
         share, groups = [], []
@@ -474,7 +487,7 @@ def pullback_items(doc):
     """the flat items of labels/pullback.json: the gallery pictures of the readers that judge the limit, and the cases. A
     gallery marked `held` (with the reason and the register row that releases it) sets no limit yet"""
     # a gallery of the final test period (its tag F<n>, its key and its entry say set test; CP191) never sets a limit
-    odd = [g['tag'] for g in doc['galleries'] if (re.fullmatch(r'F\d+', g['tag']) is not None) != (g.get('set') == 'test')]
+    odd = [g['tag'] for g in doc['galleries'] if g['tag'][:1].upper() == 'F' and g.get('set') != 'test' or g.get('set') == 'test' and re.fullmatch(r'F\d+', g['tag']) is None]
     if odd:
         raise SystemExit(f'chart_pattern_limits: the pullback galleries {", ".join(odd)} disagree between their tag (F<n> is the final test period) and their set')
     out = [{**i, 'kind': 'gallery', 'type': 'continuation', 'gallery': g['tag']} for g in doc['galleries'] if not g.get('held') and g.get('set') != 'test' for i in g['items'] if i['pole_reader'] in READERS_P]
@@ -566,7 +579,7 @@ def tidy_max(items):
     return round((v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2, 2), len(v)
 
 
-def render(items, witems=None, aitems=None, pitems=None, outcomes=None, pole_cut_doc=None, wave_read_with=None):
+def render(items, witems=None, aitems=None, pitems=None, outcomes=None, pole_cut_doc=None, wave_read_with=None, pending=None):
     known(items, 'double and triple')
     odd = sorted({i['via'] for i in items if i.get('via')} - VIA)
     if odd:
@@ -621,13 +634,16 @@ def render(items, witems=None, aitems=None, pitems=None, outcomes=None, pole_cut
         lines += block('WAVE_PULLBACK_LIMITS', "The limits of the continuation's main reading as a pullback to buy, the same way, from verification/chart_patterns/labels/pullback.json (CP177, galleries P1 to P4; the pictures of the readers " + ', '.join(sorted(READERS_P)) + ').',
                        pitems, LIMITS_P, REFUSE_P, BASE_P, unsure={'R'})
         if outcomes is not None:
-            lines += chance_block(outcomes, float(re.findall(r'strict: \{ minReach: ([0-9.]+) \}', '\n'.join(lines))[-1]))
+            lines += chance_block(outcomes, float(re.findall(r'strict: \{ minReach: ([0-9.]+) \}', '\n'.join(lines))[-1]), pending)
     if pole_cut_doc is not None:
         values, text = pole_cut(pole_cut_doc)
         lines += text
-        if wave_read_with is not None and wave_read_with != {'cut': 1, **values}:
-            raise SystemExit(f"chart_pattern_limits: {LABELS_A.relative_to(ROOT)} was read with the pole reader {wave_read_with}, the answers to gallery T3 give {values} (and wave.box.cut 1): "
-                             'read the labels again (verification/chart_patterns/wave_answer_labels.ts, after --write of this script; CHART_PATTERNS.md section 6)')
+        # the box labels say which pole reader they were read with; labels that do not say are not current either
+        if aitems is not None and wave_read_with != {'cut': 1, **values}:
+            wait_or_stop(pending, f"chart_pattern_limits: {LABELS_A.relative_to(ROOT)} was read with the pole reader {wave_read_with}, the answers to gallery T3 give {values} (and wave.box.cut 1): "
+                             'write this file with --write --first, read the labels again (verification/chart_patterns/wave_answer_labels.ts), then --write (CHART_PATTERNS.md section 6)')
+    if pending:
+        lines = [f'/* {PENDING_MARK}this file was written with --first and is NOT the answers\' own yet. Still to do, then --write again:'] + [f'   - {m}' for m in pending] + ['*/'] + lines
     return '\n'.join(lines) + '\n'
 
 
@@ -635,11 +651,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--write', action='store_true')
     ap.add_argument('--check', action='store_true')
+    ap.add_argument('--first', action='store_true', help='with --write: write also when the outcomes or the box labels wait to be read again with the new values; the file is marked and --check refuses it until they are')
     a = ap.parse_args()
-    text = render(json.loads(LABELS.read_text())['items'], json.loads(LABELS_W.read_text())['items'], json.loads(LABELS_A.read_text())['items'], pullback_items(json.loads(LABELS_P.read_text())), json.loads(OUTCOMES_P.read_text()), json.loads(POLE_CUT_P.read_text()), json.loads(LABELS_A.read_text()).get('pole_cut'))
+    pending = [] if a.write and a.first else None
+    text = render(json.loads(LABELS.read_text())['items'], json.loads(LABELS_W.read_text())['items'], json.loads(LABELS_A.read_text())['items'], pullback_items(json.loads(LABELS_P.read_text())), json.loads(OUTCOMES_P.read_text()), json.loads(POLE_CUT_P.read_text()), json.loads(LABELS_A.read_text()).get('pole_cut'), pending)
     if a.write:
         OUT.write_text(text)
         print(text)
+        if pending:
+            print('\n'.join(['chart_pattern_limits: written with --first; still to do, then --write again:'] + [f'  - {m}' for m in pending]), file=sys.stderr)
     elif a.check:
         if OUT.read_text() != text:
             sys.exit(f'{OUT.relative_to(ROOT)} differs from what the answers give: run python3 scripts/chart_pattern_limits.py --write')

@@ -25,9 +25,11 @@ import { highPivotAt, lowPivotAt, type Pivot } from './pivots.ts';
    - the box: every bar after the pole's top up to the breakout; its span X from box.minBoxBars to box.maxBoxBars, its low
      at most box.maxBoxDepth of the pole under the top, and sideways: the slope of its closes (least squares, over its
      span) at most box.maxBoxSlope of the pole either way (leaning further it is type B);
-   - the breakout: a close above the box's top: the pole's top or the highest CLOSE of the bars after it, whichever is
-     higher: the user reads the box at the candles' bodies, not their wicks (CP117, C4 c04: "salah kotak", Opsi A);
-   - a breakout that falls back into its box does not start a new pole: the box goes on from its start (CP117, Opsi A,
+   - the breakout: a close above the box's top. In both profiles (box.closeTop 0, CP118) the top is the pole's top or
+     the highest HIGH of the bars after it, whichever is higher. With box.closeTop 1 (built, OFF in both profiles; asked
+     again in CP205) it is the highest CLOSE: the user reads the box at the candles' bodies, not their wicks (CP117, C4
+     c04: "salah kotak", Opsi A);
+   - with box.closeTop 1 only (OFF in both profiles): a breakout that falls back into its box does not start a new pole: the box goes on from its start (CP117, Opsi A,
      the user 2026-12-20: "kalau breakout gagal dan harga kembali ke kotak, pole tetap ... dan kotak tetap mulai dari
      ..."). On the swing high a box's breakout made, a continued box is proposed beside the new pole's: the same pole
      and the same start, its top the highest close of the whole box (the failed breakout's closes included), its low the
