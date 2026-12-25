@@ -1653,7 +1653,7 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
 - Usulan (belum diputuskan): menawarkannya di Screener dan Backtest (form, label, uji golden, gerbang look-ahead untuk
   Backtest). Ditanyakan ke user bila diminta; user 2026-12-17: "Go 1A 2A" (1A: bukan bagian eksekusi alert).
 
-## SCREENER-PARAM — modul Screener baru dengan pilihan tetap (usulan 2026-12-23, isi ditentukan 2026-12-24, menunggu go)
+## SCREENER-PARAM — modul Screener baru dengan pilihan tetap (usulan 2026-12-23; rencananya `EXEC.md` EXEC-SCREENER-SIMPLE, menunggu go)
 
 - User 2026-12-23: "kita akan bikin modul baru, yang mana modul ini saat ini ada di main. Kemudian setelah nanti review dan
   lain-lain, modul ini akan digunakan untuk live site. Bisa nggak kamu review dulu indikator-indikator baik technical, edge,
@@ -1697,6 +1697,9 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
     terbit 17:12-17:24 (15-23 Desember), koreksi pagi 06:00 terbit sekitar 06:10-06:15; broker hanya masuk sesudah putaran Stockbit manual (24 Desember 13:06-15:24 untuk enam hari, terbit 15:50; putaran
     satu hari sekitar satu jam), jadi tertinggal 6 sesi pada 23 Desember; screener-worker baru membaca terbitan saat ada yang memakainya, 19-157 detik. File lama dihapus 10 menit sesudah terbit.
     Usulan: tugas hitung Screener baru dimulai oleh terbitan, bukan oleh jam.
+    User 2026-12-25: "sembari buat rencana. sekaligus kirimkan HTML-nya. Yang akan dijadikan page nanti di admin. Plus mockup-nya.": rencana detail di `EXEC.md`
+    EXEC-SCREENER-SIMPLE (menunggu go, UD658), halamannya `verification/screener/new_screener/`. User bertanya "belum ada indikator trade flow ya?" lalu mengirim gambar
+    FL58-FL62: lima indikator itu masuk (`Daftar_Screener_Baru_v4.xlsx`: 163 indikator, 119 Angka, 87 di antaranya Crosses, 43 Garis, 50 Sinyal, perkiraan tabel 485 MB).
   - UD626: tinjauan user atas mockup statis Screener LAMA dengan tema EDGE (user 2026-12-24: "coba sekarang screener OLD di
     refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis"). Hanya tampilan, fungsi tetap; belum go untuk
     mengubah halamannya. Kode tanpa data pasar: `verification/screener/old_refined_mockup/`.

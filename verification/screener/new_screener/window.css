@@ -3,7 +3,7 @@
 .qwin.nw .qwin-l{--qcols-h:34px}.qwin.nw .qcols{height:34px;padding-block:0;box-sizing:border-box}
 .qwin.nw .fo{display:contents}
 .qwin.nw .qrow{align-items:start;height:auto;min-height:56px;padding-block:calc(11px + var(--rx,0px)/2)}
-.qwin.nw .qrow>.qnm{padding-top:1px;height:auto;overflow:visible}.qwin.nw .qnl{display:block}.qwin.nw .qnm b{display:inline;white-space:normal;overflow:visible}.qwin.nw .qcode{margin-left:8px;white-space:nowrap}.qwin.nw .qrow>.qnm:only-child{align-self:center}
+.qwin.nw .qrow>.qnm{padding-top:1px;height:auto;overflow:visible}.qwin.nw .qnl{display:block}.qwin.nw .qnm b{display:inline;white-space:normal;overflow:visible}.qwin.nw .qnm .qcode{display:inline;margin:0 0 0 8px;white-space:nowrap}.qwin.nw .qrow>.qnm:only-child{align-self:center}
 .qwin.nw .qnm small.qdesc{display:block;-webkit-line-clamp:none;white-space:normal;text-wrap:pretty}
 .qwin.nw .qact{justify-content:center;width:100%}
 .qwin.nw .only{display:block;font-size:var(--fs-12);color:var(--text-2);line-height:32px}

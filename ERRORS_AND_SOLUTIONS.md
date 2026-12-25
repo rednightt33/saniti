@@ -23865,6 +23865,19 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Missed before the deploy, found by CI (2026-12-25 15:00 UTC, Backend tests of `de61b0058`):** `apps/edge-bff/tests/test_rights_first_paint_browser.py` (M1080) still asked for the title's height plus 22 px over every drawing: 4 tests red, the page right (55 px over the bars for a title of two lines). Written to the new rule, both ways, in `cc402300e`: 26 passed. It was not seen earlier because the tests run before the deploy were the Terminal's and the look checks, and the Backend tests of `d72736a0d` were cancelled on `main` and on the branch by later pushes.
 - **Lesson 2:** a changed rule is searched in the tests of every app (`apps/*/tests`, `verification/`) by the figure it changes, here `scaleMargins`, before the deploy is asked; a cancelled CI run is an unread one.
 
+
+### M1151 — The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it (found 2026-12-25 when the user asked "cek lagi apakah sudah di apply di HTMLnya"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
+
+- **Symptom (measured on the mockup):** (1) every press wrote the whole table again; a border's drag took 47 ms of style work a move at a 4x slower processor. (2) In the Add window 61 rows
+  broke their settings in the middle of a group. (3) On a touch screen the area of a preset's "!" covered the page, so other buttons did not answer. (4) "Try again" was in the page and not shown, and the broker list opened behind the window.
+- **Verified cause:** (1) `innerHTML` a part at a time; the panel's width was a CSS variable that every node under the grid inherits, so each move gave thousands of nodes a new style.
+  (2) `flex-wrap` over label and control pairs of unequal width. (3) `.hit` (edge-canonical.css) needs a positioned element; a class with `all:unset` in a later layer took the position away, and the 44 px box grew to the page. (4) two rules of the template's style sheet (`.stale .btn{display:none}`, a pop under the window's z-index).
+- **General class:** KS-13, KS-36, KS-04, KS-08. (1) holds for every page that drags a width through a variable; (3) for every control that takes `.hit` and unsets its look.
+- **Solution (permanent, in the mockup):** the text of a part is compared and only the nodes that differ are written; the width variable is registered `inherits:false` (`@property`), 5.5 ms a move; the settings stand in a grid under their columns;
+  a position given to each unset control; the two rules replaced. The page's own copies of the number formats, the sort rule and the search were replaced by the shared ones.
+- **Verification:** `gates.cjs` (performance at 940 stocks, slow and failed answers, gaps, whole rows, touch areas) and the KNOWN SLOP probe at 15 widths, light and dark: only the template's blue Add button is reported (KS-06). Tested by its author only.
+- **Does not cover:** the pages that exist were not searched for (1) and (3); proposed as a search before the new page's stage 3.
+- **Lesson:** the checklist is run on a mockup before it is shown, not after the user asks; a touch area is tested by asking which element answers at each control's middle.
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.

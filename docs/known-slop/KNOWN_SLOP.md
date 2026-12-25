@@ -315,6 +315,8 @@ names what to measure.
   A press: count the layouts the browser made for it (`Performance.getMetrics` `LayoutCount`, the same check's M1089): more than a
   handful means a width or a height was read between two writes. A press that waits for a file: is the file known before it (the row
   or the tab under the pointer)? Then it is read ahead (PAGE_PERFORMANCE.md rule 7).
+  A drag that sets a CSS variable on a parent: read `RecalcStyleDuration` a move; an inherited variable gives every node under it a new style,
+  so a variable only the parent's own layout reads is registered `@property ... inherits:false` (M1151: 47 to 5.5 ms a move).
   A move of the pointer: count what a library reads per move (wrap the chart series' `data()`): a third-party tool that asks for the
   whole series each time is this class, however small its own drawing (M1109: 435 copies of 6,103 candles in 30 moves). A tab switch:
   the hidden pages' own layouts count too.
@@ -1169,6 +1171,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1143 | The Terminal's indicator legend took the chart: 30 px a row on a white band, a hidden indicator keeping its figures (found by the user, 2026-12-25) | KS-08 |
 | M1149 | A pale box over the bars of an indicator's pane: the veil of its title row lay across the whole pane, and a changed plot lost the title's room (found by the user, 2026-12-25) | KS-08 |
 | M1150 | An indicator opened flat in the lower half of its own pane: 46 px kept free for a title of 24 px; pointing at the title moved the bars 5-6 px (found by the user, 2026-12-25); two sections of the look check knew only the public build | KS-02, KS-09, KS-29 |
+| M1151 | A mockup shown before the checklist: whole table written at each press, a drag's width inherited by every node, settings broken in a group, a touch area over the page, a hidden Try again (found when the user asked for the check, 2026-12-25) | KS-13, KS-36, KS-04, KS-08 |
 | M1301 | Chart patterns: a candidate that expires while its rules fail is listed as an expired pattern of its type and picked over a twin whose rules hold (the picking confirmed by re-check rc1 and fixed, M1325; the listing open) | KS-24, KS-21 |
 | M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
 | M1325 | Chart patterns: a reading that ended hides a living one of the same structure, in every family; the case tool called the hidden one "held" (found by the main agent and re-check rc1, 2026-12-25) | KS-24, KS-29 |

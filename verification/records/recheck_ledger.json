@@ -50188,6 +50188,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1150; CHART_INTERACTIONS.md C21"
   },
   {
+   "key": "errors/M1151",
+   "finding_id": "M1151",
+   "title": "The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it",
+   "errors": [
+    "M1151"
+   ],
+   "finding": "Found when the user asked, 2026-12-25: \"Tolong untuk pembuatan HTML diperhatikan slop MD, page performance, dll ... cek lagi apakah sudah di apply di HTMLnya.\" Check on the built file (verification/screener/new_screener/README.md): a press writes only the nodes that change; a border dragged at a 4x slower processor stays under 25 ms of layout and style a move; the Add window's settings stand on their columns' edges at every laptop width and on a phone; on touch each control answers at its middle; an answer that does not come shows Try again.",
+   "fix_note": "verification/screener/new_screener/page.ts (draw, kids, same; perFrame), page.css, window.css",
+   "author_test": "By its author only: gates.cjs (perf, net, look), checks.cjs (all, walk), the KNOWN SLOP probe at 15 widths",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "7c28cc02d"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1151"
+  },
+  {
    "key": "feature/UD651-add-broker",
    "finding_id": "UD651",
    "title": "Add broker from the legend row and the box of Broker Inventory and Loaders; a Top brokers click highlights a broker already on the chart",

@@ -1,0 +1,50 @@
+# The new Screener's page on made-up data (EXEC.md EXEC-SCREENER-SIMPLE)
+
+The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admin. Plus mockup-nya." The page as it is to be built: option B's look
+(`../old_refined_mockup/`), three kinds of filter, 163 indicators, Radar, 14 presets. 94 invented stocks; no market data, no server, nothing deployed.
+
+| File | Role |
+|---|---|
+| `catalog.json` | the agreed list (Daftar_Screener_Baru_v4.xlsx): each indicator's filters, settings, units and common numbers, the presets, Radar, what waits for data. Written from the list of 2026-12-25; stage 1 of the plan derives it from the registries |
+| `api.ts` | what the page asks its server: `meta`, `screen`, `counts`, `why`, `find`. The real page keeps it |
+| `page.ts` | the page. It knows `catalog.json` and `api.ts` only. Shared code used: number formats (`shared/fmt.ts`, `screener/src/format.ts`), sorting (`table-sort.ts`), one Tab stop (`table-rove.ts`), the indicator search, the broker row, the focus ring |
+| `dummy.ts` | the server of the mockup: the Screener's own formulas on the synthetic market; a choice the current engine does not hold gets an invented figure (`checks.cjs all` lists them) |
+| `page.css`, `window.css` | what is added to the template's style sheets |
+| `build.mjs` | `node build.mjs out.html` writes one file with everything in it (never committed) |
+| `checks.cjs` | `node checks.cjs out.html all` (every filter and setting answers) or `walk` (a person's steps) |
+| `gates.cjs` | `node gates.cjs out.html perf`, `net` or `look`: the rules below, measured. Run where `require('playwright')` works |
+
+## The checklist (docs/known-slop/CHECKLIST.md), run 2026-12-25 by the author
+
+| Line | Result | Evidence |
+|---|---|---|
+| 0 Probe | pass, one judged | 15 widths from 1152 to 1536, 390 and 360, dark, the Add window, the menus, the gear, the save dialog: the only failing kind is KS-06 on the blue "Add indicator" button, which is the template the user chose |
+| KS-38 against the agreed mockup | pass | 27 of 29 shared parts equal in size, font, colour and radius to option B at 1384 px; the two others on purpose: the short name on a card, its full sentence under it |
+| KS-37 Inter | pass | `gates look` |
+| KS-36 laptop widths, sticky heads | fail, fixed | the Add window broke 61 settings in a group: now a grid; a gap between its two heads closed |
+| KS-01 text whole | fail, fixed | long names on a card: a short name with the full one as its title; descriptions in the window are not cut |
+| KS-40, KS-02, KS-03 gaps, blank space, whole rows | pass | 58, 43.2 and 70 px between every two columns at 1440, 1366 and 1152; the same after three sorts and a resize; last row cut 0 px |
+| KS-04, KS-08 | fail, fixed | the broker list opened behind the window; on touch the area of "!" lay over the page |
+| KS-05, KS-09, KS-10, KS-11 | pass | after a resize; the table, rows, cards and bar are the same nodes after each press; focus and cursor stay |
+| KS-06, KS-07 | fail, fixed | own copies of formats, sorting and search replaced by the shared ones |
+| KS-12 | pass here, open for the page | twelve screens hold no more elements or listeners than four; the five `scrn.*` keys need their `STORAGE` entries when the page is built |
+| KS-13 performance | fail, fixed | below |
+| KS-14, KS-21, KS-22 | pass | a missing value shows "—"; 1,200 filters and 536 settings give a full sentence; a wrong number or day count is refused in words |
+| KS-26 | fail, fixed | an answer that does not come: said in words, the old list kept, Try again (it was hidden) |
+| KS-32 | pass | sent with pictures |
+| KS-15 to KS-20, KS-23 to KS-25, KS-27, KS-28, KS-33, KS-39 | not applicable | no real figure, server, account or service in a mockup; they belong to stages 1 to 3 |
+
+## Performance (PAGE_PERFORMANCE.md section 1), 940 stocks, 100 rows drawn, Chromium in the agent's container
+
+| Action | Budget | Measured (median) |
+|---|---|---|
+| a row chosen, a star, a tick | 100 ms | 25-32 ms, 1 layout |
+| a sort | 100 ms | 66-91 ms, 3 layouts |
+| the detail closed or opened | 100 ms | 56-73 ms |
+| a card opened | 100 ms | 6-9 ms |
+| the Add window (163 indicators) | 100 ms | 63-76 ms; a search in it 31-43 ms |
+| a condition switched, the answer and its column included | 250 ms | 130-164 ms (354 ms in one of six runs, the container's load) |
+| a panel's border dragged, 4x slower processor | 25 ms a move | 5.5-10.6 ms |
+
+A typed number asks the server once, 200 ms after the last key; the old rows are dimmed after 150 ms; a late old answer is dropped (`gates net`).
+Not measured: the real server and network (stage 0), a first visit (`PAGE_LOAD_ARCHITECTURE.md` section 7).
