@@ -294,7 +294,9 @@ indicator; these replace its steps 1-8:
    templates, at most two sentences each, one per broker scope or line, their slots those of
    `apps/edge-bff/terminal/src/data/flowMeaning.ts` SLOTS, which fills them in `meaningParas`; `check_texts` refuses a
    text that breaks a rule, `terminal/tests/data/flow_meaning.test.ts` one whose slot or template no choice fills); the
-   script writes the definition to `flowRegistry.json` `tip` and the rest to `terminal/src/data/flowTexts.json`; its menu family is the name's
+   script writes the definition to `flowRegistry.json` `tip` and the rest to `terminal/src/data/flowTexts.json`; a colour of its own in the
+   Terminal (a line, its Reference line, an area) goes in `terminal/src/data/flowLook.json`, a display file the registries are
+   not built from (the user 2026-12-25, ERRORS M1142: a colour change rebuilds no registry and deploys no worker); its menu family is the name's
    head before ` · ` looked up in `FAMILY_OF` (`Share`, `Transaction Size`, `Transactions`, `Activity Spike`,
    `Concentration HHI`, `Concentration Top-N`, `Top Brokers`, `Buy VWAP`, `Sell VWAP`, `Implied Cost`, `Flow Ratio`, the
    `Net Flow` names; any other head is `Other`); each spreadsheet word must be in `LABELS`, `OPTIONS`, `UNIT` or `PLACE`

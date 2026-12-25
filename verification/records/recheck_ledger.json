@@ -50006,6 +50006,29 @@
     "6589c01d3"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1141; CI of 4d7a725b8"
+  },
+  {
+   "key": "errors/M1142",
+   "finding_id": "",
+   "title": "Trade Flow Price Gap and Ticket Size Ratio in the engine's cycle colours, not the mockup's",
+   "errors": [
+    "M1142"
+   ],
+   "finding": "The user on the beta, 2026-12-25: \"warnanya in terms of how it display visually tidak sama dengan mockup yang awalnya kamu kasih\"; then option B of four (navy and slate) for these two indicators only. Check on the beta: Price Gap a navy line (#0B2545), its Reference line slate (#8D99AE) dashed; Ticket Size Ratio navy at or above 1 and burgundy (#7A1F2B) below, a soft area to 1; on line and bars, with a Reference line and with \"Contrast colour above the line\" on (the contrast wins); a colour set in the Style tab is kept; no other indicator changed colour; the public Terminal bundle names neither id nor look.",
+   "fix_note": "terminal/src/data/flowLook.json; app/flowIndicators.ts (the look merged into the outputs, the Reference line and the areas); app/indicators.ts (a fixed-value area, a Reference line keeps its own colour); data/palette.ts ({of, level}); shared/release-filter.mjs; tests/test_releases.py",
+   "author_test": "By its author only: the lab build on BBRI (five panes beside the mockup; line and bars; with and without a Reference line); Terminal vitest 2,257 passed; tests/test_releases.py; the public build read for the ids and colours.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "area": "Indikator Trade Flow (FL58-FL62)",
+   "fix_commits": [],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1142"
   }
  ]
 }
