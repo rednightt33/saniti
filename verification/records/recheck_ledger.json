@@ -55123,13 +55123,14 @@
     "M1328"
    ],
    "fix_commits": [
-    "0ac7686b"
+    "0ac7686b",
+    "a6ea1479"
    ],
    "fix_note": "",
    "runs_on": "branch",
-   "author_test": "By its author only: the new test (line price equals levels.breakout, up and mirror) fails before and passes; the Terminal's five chart-pattern files 108 of 108 and Pattern Scan's tests on the fix.",
+   "author_test": "By its author only: the new test (line price equals levels.breakout, up and mirror) fails before and passes; the Terminal's five chart-pattern files 108 of 108 and Pattern Scan's tests on the fix. The galleries' drawing (a6ea1479): the 20 box pictures of P6 and F2 that differed drawn again with the engine's line and X (gallery Q1), judged by the user: 17 accepted, none with the line misplaced.",
    "status": "waiting",
-   "open_row": "EXEC.md register CP204 (4): the galleries' drawing",
+   "open_row": "",
    "recheck": [],
    "recheck_action": "On the fix, for every living box pattern of the three sets the neckline's price equals levels.breakout (0 differ); the same for every other family's line before a breakout; the pages draw it (I68, Pattern Scan); the galleries still draw the pole's end (open, CP204 (4)).",
    "tested_out_by": "none",
@@ -55177,7 +55178,7 @@
     "M1330"
    ],
    "fix_commits": [],
-   "fix_note": "B1-2 (the blade rule on the box reading): the user chose to keep the box as it is (EXEC CP204 (1), 2026-12-25, \"B\", after an illustration from two engines): accepted, nothing built. B1-1, B1-3, B1-5, A2-2, B1-7 and B4-4 stay open (CP204 (5), CP205).",
+   "fix_note": "B1-2 (the blade rule on the box reading): the user chose to keep the box as it is (EXEC CP204 (1), 2026-12-25, \"B\", after an illustration from two engines): accepted, nothing built. B1-1, B1-3, B1-5, A2-2, B1-7 and B4-4 stay open (CP204 (5), CP205). CP205: explained to the user with pictures and figures on 2026-12-25; awaits the choice.",
    "runs_on": "none",
    "author_test": "",
    "status": "open",
@@ -55253,12 +55254,14 @@
    "errors": [
     "M1333"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register CP204 (3)",
+   "fix_commits": [
+    "a6ea1479"
+   ],
+   "fix_note": "The line: hidden (the user 2026-12-25, EXEC CP204 (3)). The ids (A4-2, B4-3): recorded, nothing built (ERRORS M1333, owner and trigger there).",
+   "runs_on": "branch",
+   "author_test": "By its author only: a unit test (box_low and an unknown kind give the same geometry as without), look step CB1 on a fixture that sends box_low as the engine does (fails when the kind is drawn), the page's 83 tests, type check and build; measured on 48 daily stocks: the line stands at the invalidation's price in 1,508 of 1,508 boxes.",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
    "recheck_action": "After the user's answer: Pattern Scan shows no line the agreed mockup does not show (or the new mockup's), measured in a browser on real box rows, up and down.",
    "tested_out_by": "none",
