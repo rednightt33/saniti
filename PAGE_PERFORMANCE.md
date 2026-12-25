@@ -294,12 +294,15 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 
   What the figures say: seven pages are complete 0.3 to 0.85 s sooner (one wait in a row where there were three); the Backtest, the
   Screener and Pattern Scan gain little or nothing, as said before the deploy (their long wait is a POST, or 1.5 MB at every opening,
-  or the page's own work). Two defects the measurement found, both fixed on the branch after it:
+  or the page's own work). Two defects the measurement found:
   - ERRORS M1145: a read the shell sent that the page did not ask (Pattern Scan's logos list, held by the page from its last visit)
     stayed answered and unread for 20 s. Nothing a person sees; it is ended when the page's opening is over now.
-  - ERRORS M1146: the ring over a starting page waited for the frame's load event, which waits for the pictures the page draws; with
-    the answers there before that event, Corporate Actions stayed under the ring until 1.15 s (it had shown its frame at 0.38 s and its
-    rows at 0.88 s). The ring goes when the page is parsed now.
+  - ERRORS M1146: the ring over a starting page went two painted frames after the frame's load event; with the answers there before
+    the page's script runs, each of those frames is a whole drawing of the page, and the ring stood over drawn rows. A first fix
+    (`068e9c543`, on the beta since `67cbeefb0`) ended the wait for the load event only. Corporate Actions, read inside the page
+    (`ring_trace.cjs`), the ring over rows already drawn, in the middle and at most: 0.41 and 0.53 s before, 0.25 and 0.41 s with the
+    first fix (eight openings each), none in ten openings with the second (`745bebb6a`, on the branch: the ring gone at 0.30 to 0.32 s).
+    The table's last column is a poll from outside, which reads the ring late: "at the latest".
   **Not comparable with the table of the morning above:** the machine that measured was another one after a restart (the Terminal's
   pattern scan, code and data unchanged, 254 ms at 03:17 UTC and 420 ms at 06:40 UTC), and a first run of the day ran beside a test
   suite. Read alone it made the Terminal look 0.8 s slower; three builds of the Terminal (`df5cf11e9`, `46785067a`, `ab3dc8c88`)

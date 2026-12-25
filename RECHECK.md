@@ -570,8 +570,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener worker: terbangun oleh deploy beta | EXEC-SCREENER | 1 | 0 | 1 | 0 | 0 | 0 |
 | Indikator Trade Flow (FL58-FL62) | EXEC-TRADE-FLOW-IND | 3 | 0 | 3 | 0 | 0 | 0 |
 | Terminal: daftar indikator dan Add broker (UD649, UD651) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Catatan dan CI | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Halaman: data berangkat saat klik (UD647) | EXEC-REFINE-23DEC | 3 | 0 | 0 | 3 | 0 | 0 |
+| Catatan dan CI | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Halaman: data berangkat saat klik (UD647) | EXEC-REFINE-23DEC | 3 | 0 | 2 | 1 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3175,15 +3175,15 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1144` | The Screener guide's pointer into edge-bff/app/main.py went stale with the edit of 693c8a822 | `d256837fc` | branch | M1144 | 0 |
+| `errors/M1144` | The Screener guide's pointer into edge-bff/app/main.py went stale with the edit of 693c8a822 | `d256837fc` | beta | M1144 | 0 |
 
 ### Halaman: data berangkat saat klik (UD647) (3)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1145` | A read the shell sent with the click and the page did not ask stayed answered and unread for 20 s | `068e9c543` | branch | M1145 | 0 |
-| `errors/M1146` | The ring over a starting page waited for the pictures the page draws (Corporate Actions under the ring until 1.15 s) | `068e9c543` | branch | M1146 | 0 |
-| `errors/M1147` | A made-up host in every page's bundle: the CI job edge-bff-pages red on ab3dc8c88 | `0cfe23f2c` | branch | M1147 | 0 |
+| `errors/M1145` | A read the shell sent with the click and the page did not ask stayed answered and unread for 20 s | `068e9c543` | beta | M1145 | 0 |
+| `errors/M1146` | The ring over a starting page stayed over a page that had drawn (Corporate Actions, up to 0.5 s) | `068e9c543`, `745bebb6a` | branch | M1146 | 0 |
+| `errors/M1147` | A made-up host in every page's bundle: the CI job edge-bff-pages red on ab3dc8c88 | `0cfe23f2c` | beta | M1147 | 0 |
 
 ## Hitungan per status
 

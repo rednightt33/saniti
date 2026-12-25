@@ -50120,7 +50120,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Catatan dan CI",
    "fix_commits": [
@@ -50145,7 +50145,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Halaman: data berangkat saat klik (UD647)",
    "fix_commits": [
@@ -50156,13 +50156,13 @@
   {
    "key": "errors/M1146",
    "finding_id": "",
-   "title": "The ring over a starting page waited for the pictures the page draws (Corporate Actions under the ring until 1.15 s)",
+   "title": "The ring over a starting page stayed over a page that had drawn (Corporate Actions, up to 0.5 s)",
    "errors": [
     "M1146"
    ],
-   "finding": "On the beta (ab3dc8c88) with the reads sent with the click, Corporate Actions opened again stays under the shell's ring until 1.15 s (0.38 s before), though its rows are in the page at 0.67 s. Check: on the deployed fix, open each page in a new tab a second time on a slow line and read when the ring goes against when the rows are there: the ring is gone before the logos have loaded, no page shows unstyled or blank under it, and the Terminal's own start screen shows as before.",
-   "fix_note": "apps/edge-bff/shared/workspace-tabs.ts whenParsed",
-   "author_test": "By its author only: tests/test_page_ahead_browser.py::test_the_ring_over_a_page_does_not_wait_for_the_pictures_the_page_draws (times out before the fix); 46 browser tests of the shell and the opening.",
+   "finding": "On the beta (ab3dc8c88) with the reads sent with the click, Corporate Actions opened again stands under the shell's ring until 0.96 s in the middle of eight openings though its rows are in the page at 0.55 s; a first fix (068e9c543, on the beta since 67cbeefb0) left 0.25 s in the middle, 0.41 s at most. Check: on the deployed second fix, open each page in a new tab a second time on a slow line (verification/page_load/ring_trace.cjs, several openings): the ring never stands over drawn content; no page shows blank or unstyled where the ring was; the Terminal's own ring takes over without a flash.",
+   "fix_note": "apps/edge-bff/shared/workspace-tabs.ts whenDrawn",
+   "author_test": "By its author only: ring_trace.cjs on the real page with the candidate (ten openings of Corporate Actions, one each of seven other pages); tests/test_page_ahead_browser.py::test_the_ring_over_a_page_goes_when_the_page_first_draws (two of its three cases fail on 67cbeefb0); 48 browser tests of the shell and the opening.",
    "recheck_action": "",
    "run": "",
    "open_row": "",
@@ -50174,7 +50174,8 @@
    "execution": "EXEC-REFINE-23DEC",
    "area": "Halaman: data berangkat saat klik (UD647)",
    "fix_commits": [
-    "068e9c543"
+    "068e9c543",
+    "745bebb6a"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1146; PAGE_PERFORMANCE.md section 5"
   },
@@ -50195,7 +50196,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Halaman: data berangkat saat klik (UD647)",
    "fix_commits": [
