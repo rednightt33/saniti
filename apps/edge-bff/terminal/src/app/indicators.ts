@@ -19,7 +19,7 @@ import type { Ctx } from './context';
 import { floatDialog } from '../ui/floatDialog';
 import { isAside, markFloating } from '../ui/aside';
 import * as spec from '../data/specFormat';
-import { $, nfCompact, rupiah, store, visibleBars } from './context';
+import { $, labelOf, nfCompact, rupiah, store, visibleBars } from './context';
 import { besideView, drawOnce, holdView, viewWaits, whenShown, nextFrameOnce } from './firstView';
 import { keyedMarkers } from '../data/chartTime';
 import { bandHooks } from './bandHooks';
@@ -172,7 +172,7 @@ export function initIndicators(ctx: Ctx) {
   };
   /** the legend's word for a timeframe the indicator reads and has no bars of (not published or not in the plan; or loading) */
   const mtfNote = (r, p) => mtfTfs(r, p).filter(tf => tf !== MTF_BASE).map(tf =>
-    mtfFrames[tf] === null || (!(tf in mtfFrames) && ctx.M.mode !== 'live') ? `No ${tf} bars for ${ctx.SYMBOL}` : !(tf in mtfFrames) ? `Loading ${tf} bars` : '').filter(Boolean).join(' · ');
+    mtfFrames[tf] === null || (!(tf in mtfFrames) && ctx.M.mode !== 'live') ? `No ${tf} bars for ${labelOf(ctx.SYMBOL)}` : !(tf in mtfFrames) ? `Loading ${tf} bars` : '').filter(Boolean).join(' · ');
   function regDef(r) {
     const u = unitFormat(r.unit);
     const settle = SETTLE[r.key], onDays = !!DAY && dailyOnly(r), unitOne = onDays ? 'day' : UNIT[TF].one;
@@ -723,7 +723,7 @@ export function initIndicators(ctx: Ctx) {
      layout), never its parameters: the outputs, the Backtest, the Screener and the alerts read those, and hiding changes none
      of them ("Sinyal dan alert tidak berubah"). The chart is rebuilt for another ticker or timeframe, so the scope is fixed
      for this closure. ---- */
-  const CP_TF = (ctx.M as any).tf || 'D', CP_SCOPE = cpScope(ctx.SYMBOL, CP_TF), CP_SCOPE_TEXT = `${ctx.SYMBOL} · ${tfLabel(CP_TF)}`;
+  const CP_TF = (ctx.M as any).tf || 'D', CP_SCOPE = cpScope(ctx.SYMBOL, CP_TF), CP_SCOPE_TEXT = `${labelOf(ctx.SYMBOL)} · ${tfLabel(CP_TF)}`;
   function cpSetHidden(inst, style) {
     const inList = !!document.activeElement?.closest?.('.cp-hidlist');
     inst.style = style; save();

@@ -16,7 +16,10 @@ export const isIntraday = (tf: unknown): tf is IntradayTf => typeof tf === 'stri
 /** periods per year for annualising (Statistics' realized volatility); an intraday timeframe's comes from its manifest
     (`bars_per_year`, the same definition Feature 01 uses) */
 export const PERIODS_PER_YEAR: Record<string, number> = { D:252, W:52, M:12 };
-export const periodsPerYear = (tf: Timeframe, barsPerYear?: number) => isIntraday(tf) ? (barsPerYear || 252) : PERIODS_PER_YEAR[tf];
+/** `daysPerYear` (EXEC-CRYPTO-PAGES T2): the trading days of the instrument's market in a year, from its data (365 for a
+    market that never closes); without it the exchange's 252 */
+export const periodsPerYear = (tf: Timeframe, barsPerYear?: number, daysPerYear = PERIODS_PER_YEAR.D) =>
+  isIntraday(tf) ? (barsPerYear || daysPerYear) : tf === 'D' ? daysPerYear : PERIODS_PER_YEAR[tf];
 /** the word for one candle in panel labels */
 const UNITS: Record<string, { one: string; many: string; adj: string }> = {
   D:{ one:'day', many:'sessions', adj:'daily' }, W:{ one:'week', many:'weeks', adj:'weekly' }, M:{ one:'month', many:'months', adj:'monthly' }

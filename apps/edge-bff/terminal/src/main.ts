@@ -30,9 +30,9 @@ import * as L from 'lightweight-charts';
 import IND_REG from './data/indRegistry.json';
 import { fixtureData } from './data/fixture';
 import { liveData, TerminalError } from './data/live';
-import type { Known, MarketData, Point } from './data/types';
+import type { Known, Market, MarketData, Point } from './data/types';
 import type { Ctx } from './app/context';
-import { $, brokerEnd, chartNote, foldedAtStart, logoSlot, setCountries, setLogos, spin, store } from './app/context';
+import { $, brokerEnd, chartNote, foldedAtStart, labelOf, logoSlot, setCountries, setLabels, setLogos, spin, store } from './app/context';
 import { mark } from './app/perf';
 import { initChart } from './app/chart';
 import { initStats } from './app/stats';
@@ -42,7 +42,7 @@ import { initPicker } from './app/picker';
 import { finishFlow, initFlow } from './app/flow';
 import { initEvents } from './app/events';
 import { initDrawings } from './app/drawings';
-import { initAlerts } from './app/alerts';
+import { alertsNotYet, initAlerts } from './app/alerts';
 import { initRail } from './app/rail';
 import { initIndicators } from './app/indicators';
 import { initSearch } from './app/search';
@@ -58,6 +58,7 @@ import { alertLayoutFirst, initLayouts, layoutAgainFirst, openLayoutId } from '.
 import { alertsApi } from './data/alertsApi';
 import { drawingScope, drawingsApi } from './data/drawingsApi';
 import { edge } from '../../shared/edge-session';
+import { codeText, isAssetCode } from '../../shared/instrument-code';
 import { keepAgain, keepReads, noteReads, readAhead, readRefused, whenLetGo } from '../../shared/opening-ask';
 import { afterView, holdView, joinView, nextFrame, settleView, showView } from './app/firstView';
 import { warmUp } from './app/offCompute';
@@ -107,11 +108,21 @@ function paintTimeframes(tf: Timeframe, offered: string[], have?: string[]) {
 /* the buttons: every intraday timeframe seen so far (remembered for the next load), the ticker's own enabled and the
    others off with their tooltip (ERRORS M326 F4: the same list was passed twice, so none was ever off); one rule for the
    buttons before the data (tickerKnown) and the built page (finish) */
-function offeredWith(have: string[]): string[] {
-  let seen: string[] = [];
-  try { seen = JSON.parse(store.get('ml.tfs') || '[]') } catch (_) {}
-  const offered = [...new Set([...(Array.isArray(seen) ? seen : []), ...have].filter(t => typeof t === 'string' && isIntraday(t)))];
-  store.set('ml.tfs', JSON.stringify(offered));
+/* EXEC-CRYPTO-PAGES T2: the timeframes seen are kept per market (ml.tfs: a list for the exchange's own instruments, as
+   before, or { "": that list, "<CLASS>": an asset class's }), from the code's class (CLASS:CODE). A coin has 30M; kept in one
+   list, 30M stood switched off on every stock afterwards */
+const classOf = (code: string | null | undefined) => code && isAssetCode(code) ? code.slice(0, code.indexOf(':')) : '';
+function seenTimeframes(): Record<string, string[]> {
+  let v: unknown = null;
+  try { v = JSON.parse(store.get('ml.tfs') || '[]') } catch (_) {}
+  const all = Array.isArray(v) ? { '':v } : v && typeof v === 'object' ? v as Record<string, unknown> : {};
+  return Object.fromEntries(Object.entries(all).map(([k, l]) => [k, Array.isArray(l) ? l.filter(t => typeof t === 'string' && isIntraday(t)) as string[] : []]));
+}
+function offeredWith(have: string[], symbol: string | null): string[] {
+  const all = seenTimeframes(), cls = classOf(symbol);
+  const offered = [...new Set([...(all[cls] || []), ...have].filter(t => typeof t === 'string' && isIntraday(t)))];
+  all[cls] = offered;
+  store.set('ml.tfs', JSON.stringify(Object.keys(all).every(k => k === '') ? all[''] : all));     // only the exchange's: the list, as before
   return offered;
 }
 /* ERRORS P-08 (the 21-item check of 2026-12-17): EDGE asks an open Terminal for an alert's interval (the Alerts page's Open
@@ -124,8 +135,7 @@ if (window.parent !== window) addEventListener('message', (e: MessageEvent) => {
 
 /* the buttons before the ticker's own timeframes are known: `tf` pressed, those seen before */
 function timeframesFirst(tf: Timeframe) {
-  let offered: string[] = [];
-  try { offered = JSON.parse(store.get('ml.tfs') || '[]') } catch {}
+  const offered = seenTimeframes()[classOf(symbolNow(() => store.get('ml.symbol')))] || [];
   paintTimeframes(tf, isIntraday(tf) && !offered.includes(tf) ? [...offered, tf] : offered);
 }
 function timeframeButtons(tf: Timeframe = asTimeframe(store.get('ml.tf'))): Timeframe {
@@ -164,6 +174,16 @@ function bondPage(M: MarketData) {
   }, true);
   const unit = fi.metric === 'yield' ? 'Yield, %' : fi.units.price === 'PCTDY' ? 'Discount quote' : 'Price, % of par';
   $('symText').insertAdjacentHTML('afterend', `<span class="fi-unit" title="${title(fi.metric)} · ${fi.name}${fi.country ? ', ' + fi.country : ''}">${unit}</span>`);
+}
+
+/* EXEC-CRYPTO-PAGES T2 (the user's go 2026-12-25, the mock-up of that day): the page of an instrument of the asset door (a coin
+   first). What it lacks is not drawn (no Flow Timeline, broker panel or events: `no-broker`, drawRights); what a person must
+   know of its prices stands beside the symbol: the currency they are in (USDT), with the exchange, the pair and the clock of
+   its candles in the tooltip. Every word here is the instrument's own data (MarketData.market) */
+function assetPage(m: Market) {
+  const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' } as Record<string, string>)[c]);
+  const where = [m.venue && m.pair ? `${m.venue} ${m.pair}` : m.venue || m.pair, `times in ${m.timezone}`].filter(Boolean).join(' · ');
+  if (m.quote) $('symText').insertAdjacentHTML('afterend', `<span class="fi-unit" title="${esc(where)}">${esc(m.quote)}</span>`);
 }
 
 /* 3e (CONTRACT 8b, the Terminal's lock prompts; it replaces the F1 stopgap of the live checker after the switch-on): a
@@ -228,14 +248,19 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   ctx.brokerEnd = brokerEnd(M.intraday ? ctx.endDates : ctx.dates, M.through?.broker);
   // EXEC-TERMINAL-WM: an annualising input's default follows the candles (registry: "252 only proposed for daily");
   // an intraday timeframe's bars per year come from its manifest (EXEC-INTRADAY-FEATURES C3)
-  if (M.tf && M.tf !== 'D') for (const ind of IND_REG as any[]) for (const inp of ind.params || [])
-    if (inp.k === 'annualization_periods') inp.def = periodsPerYear(M.tf, M.intraday?.barsPerYear);
+  // EXEC-CRYPTO-PAGES T2: a daily chart's is the trading days of the instrument's market (365 where it never closes). Set on
+  // every build, the daily chart included: the registry is the page's own, and a chart built in place after a weekly one, or
+  // a stock after a coin, would keep the other's number
+  for (const ind of IND_REG as any[]) for (const inp of ind.params || [])
+    if (inp.k === 'annualization_periods') inp.def = periodsPerYear(M.tf || 'D', M.intraday?.barsPerYear, M.market?.daysPerYear);
 
+  setLabels(M.instruments);                                // EXEC-CRYPTO-PAGES T2: an asset's own symbol in the place of its code
   setLogos(M.logos);                                       // live only: the fixture has no logos (1:1 check)
   setCountries(M.countries);                               // a bond's flag (user 2026-11-01)
   // ERRORS M333: after the chart, not before it; RF45: a failed list takes the logo's empty frame away (context.ts logoSlot)
   M.logosLater?.then(setLogos, () => { document.querySelector('#symbolPill .tk-wait')?.remove() });
   if (M.fixedIncome) bondPage(M);
+  if (M.market) assetPage(M.market);
   drawRights(M);                                            // ERRORS M821
   initChart(ctx);
   historyNote(M);
@@ -248,7 +273,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   finishFlow(ctx, flow);
   if (M.mode === 'live') algoHooks.algo?.(ctx);              // FUTURE_PLAN EDGE-ALGO-FLOW (lab build): its button beside the filters
   // EXEC-TERMINAL-ALERTS A6: live only, before the drawings and the indicators build their menus and legend rows
-  if (M.mode === 'live') ctx.alerts = initAlerts(ctx, M.tf);
+  if (M.mode === 'live') { if (M.market) alertsNotYet(M.market.name); else ctx.alerts = initAlerts(ctx, M.tf) }
   initDrawings(ctx);
   initIndicators(ctx);
   ctx.presets = initPresets(ctx);                          // EXEC-IND-PRESETS: live only (null in the fixture)
@@ -380,7 +405,7 @@ function boot() {
 function prepare() {
   const loading = document.createElement('div');            // EXEC-TERMINAL-SPIN: a spinning ring, no box
   const own = tabSymbol();
-  loading.className = 'ml-boot ml-first'; loading.innerHTML = spin(own ? `Loading ${own}` : 'Loading');
+  loading.className = 'ml-boot ml-first'; loading.innerHTML = spin(own ? `Loading ${codeText(own)}` : 'Loading');
   document.body.appendChild(loading);
 }
 /* ERRORS M1080: the account's parts of the first view (the ticker's drawings, the alerts and their settings), asked beside the
@@ -400,10 +425,12 @@ const openingOver = () => { keepReads(); endOpeningReads() };
    ring names it, and the toolbar has both, so a load that fails afterwards still offers another timeframe (failed) */
 function tickerKnown(r: Known) {
   known = true;
-  $('symText').textContent = r.symbol;
+  const name = r.label ?? codeText(r.symbol);                // an asset's own symbol, never its CLASS:CODE
+  $('symText').textContent = name;
   if (r.bond) document.body.classList.add('fi-mode');        // no intraday buttons
-  paintTimeframes(r.tf, offeredWith(r.timeframes), r.timeframes);
-  const ring = document.querySelector<HTMLElement>('.ml-first'), words = spin(`Loading ${r.symbol}`);
+  if (r.asset) document.body.classList.add('no-broker');     // EXEC-CRYPTO-PAGES T2: no Flow Timeline, broker panel or events
+  paintTimeframes(r.tf, offeredWith(r.timeframes, r.symbol), r.timeframes);
+  const ring = document.querySelector<HTMLElement>('.ml-first'), words = spin(`Loading ${name}`);
   if (ring && ring.innerHTML !== words) ring.innerHTML = words;
 }
 /* the first load failed: its message, and the ticker and the timeframes once they are known (terminal.css .view-failed) */
@@ -417,9 +444,10 @@ function failed(message: string) {
    and the side panels' folds (foldedAtStart, the panels' own rule) */
 function drawRights(M: MarketData) {
   const ws = $('workspace');
-  $('symText').textContent = M.symbol;
+  $('symText').textContent = M.market?.label ?? M.symbol;
   if (M.mode === 'live') logoFirst(M.symbol);
   if (M.fixedIncome) { document.body.classList.add('fi-mode'); ws.classList.remove('has-right') }
+  if (M.market) { document.body.classList.add('no-broker'); ws.classList.remove('has-right') }   // EXEC-CRYPTO-PAGES T2
   lockedPage(M.lockedData || []);
   ws.classList.toggle('left-collapsed', foldedAtStart('stats', !!M.later));
   ws.classList.toggle('right-collapsed', foldedAtStart('broker', !!M.later));
@@ -433,7 +461,7 @@ function logoFirst(symbol: string) {
 
 /* the page once its data is there (the first load and a timeframe built in place) */
 function finish(M: MarketData) {
-    if (M.timeframes) paintTimeframes(M.tf || 'D', offeredWith(M.timeframes), M.timeframes);
+    if (M.timeframes) paintTimeframes(M.tf || 'D', offeredWith(M.timeframes, M.symbol), M.timeframes);
     const ctx = start(M, {}); mark('chart drawn');
     tellTab(M.symbol, quoteOf(M));                            // WORKSPACE-TABS: the EDGE tab's label and price (app/tab.ts)
     if (M.note) { const n = notice(M.note); setTimeout(() => n.remove(), 6000) }
@@ -447,7 +475,7 @@ function finish(M: MarketData) {
    wins, whichever it is: a timeframe pressed while a ticker loads is that ticker's (its choice is stored already), a ticker
    chosen while a timeframe loads takes that timeframe. A failure (data or build) reloads the page, which opens on the same
    ticker and timeframe. */
-async function switchTo(tf: Timeframe, ticker: string | null = null, words = ticker ?? tfTitle(tf)) {
+async function switchTo(tf: Timeframe, ticker: string | null = null, words = ticker ? labelOf(ticker) : tfTitle(tf)) {
   const ticket = ++switching, stored = ticker ?? symbolNow(() => store.get('ml.symbol')), what = ticker ? 'ticker' : 'timeframe';
   const again = (why: string, e: unknown) => { console.error(`Terminal: ${words} could not be ${why} in place, reloading`, e); store.set('ml.tf', tf); location.reload() };
   pendingTf = tf;

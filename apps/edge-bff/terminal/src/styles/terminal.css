@@ -668,6 +668,17 @@ body{font-variant-numeric:tabular-nums}
 .gp-toggle.active .gp-track{background:rgba(255,255,255,.35)}
 .gp-toggle.active .gp-knob{transform:translateX(10px)}
 .gp-results{max-height:392px;overflow:auto;padding:4px 7px 8px}
+/* EXEC-CRYPTO-PAGES T2 (the user 2026-12-25, mock-up variant A): the market choice at the head of the list, where the
+   instruments are of more than one market: pills in the form of the dialog's own "Group by sector" (28 px, the same line,
+   ink when chosen). The grouping has no place on a market without sectors: it is taken out, the pills keep their line */
+.gp-markets{display:flex;align-items:center;gap:6px;min-width:0}
+.gp-mk{height:28px;display:inline-flex;align-items:center;padding:0 11px;border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text-3);font:500 11px/1 var(--sans);white-space:nowrap;cursor:pointer}
+.gp-mk:hover{background:var(--hover);color:var(--text)}
+.gp-mk.on{border-color:#171717;background:#171717;color:#fff}
+.gp-toggle[hidden]{display:none}
+/* a toolbar button of something the instrument does not have yet (alerts on an instrument of the asset door): in its place,
+   muted, no click */
+.tool-btn.mk-na{color:var(--text-3);cursor:not-allowed;opacity:.55}.tool-btn.mk-na:hover{background:none;color:var(--text-3)}
 .gp-group{position:relative;padding:11px 10px 5px;color:var(--text-3);font-size:10px;font-weight:600}
 .gp-group:not(:first-child){margin-top:12px;padding-top:13px}
 .gp-group:not(:first-child)::before{content:"";position:absolute;top:0;left:57px;right:13px;height:1px;background:var(--border)}
@@ -1266,8 +1277,12 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 .tf-note .ln{display:block;text-align:right}.tf-note .sep{font-size:0}
 
 /* EXEC-FI-TERMINAL (user go 2026-11-01): a government bond's page: no Flow Timeline, broker panel or events */
-.fi-mode .main-col{grid-template-rows:46px minmax(240px,1fr) 0px !important}
+.fi-mode .main-col,.no-broker .main-col{grid-template-rows:46px minmax(240px,1fr) 0px !important}
 .fi-mode .main-col > .bottom,.fi-mode .side.right,.fi-mode #evBtn{display:none !important}
+/* EXEC-CRYPTO-PAGES T2 (the user 2026-12-25: "untuk kripto saja, kita cukup punya statistik"): an instrument without broker
+   data or events that is not a bond (an instrument of the asset door, a coin first) has no Flow Timeline, no right side and no
+   Events, as a bond's page; the class says what the instrument lacks, not what it is */
+.no-broker .main-col > .bottom,.no-broker .side.right,.no-broker #evBtn{display:none !important}
 /* the live checker after the switch-on (F1; TEMPORARY until 3e): a dataset the server answered as locked for this
    principal is left out as for a bond (main.ts lockedPage), never shown as empty or zero */
 /* 3e: broker data the principal does not hold: the Flow Timeline keeps its head, which says so (main.ts lockedPage: its

@@ -35,6 +35,15 @@ export function priceText(v: number, decimals: number): string {
   return numberFormat('en-US', { minimumFractionDigits:decimals, maximumFractionDigits:decimals }).format(v);
 }
 
+/** EXEC-CRYPTO-PAGES T2: the longest price a price axis of these bars writes at `decimals` (its highest high or its lowest
+    low), so the axis can be given the room its instrument needs */
+export function widestPriceText(bars: { high?: number; low?: number; close?: number }[], decimals: number): string {
+  let hi = -Infinity, lo = Infinity;
+  for (const b of bars) { const h = b.high ?? b.close, l = b.low ?? b.close; if (Number.isFinite(h) && h! > hi) hi = h!; if (Number.isFinite(l) && l! < lo) lo = l! }
+  const a = priceText(hi, decimals), b = priceText(lo, decimals);
+  return a.length >= b.length ? a : b;
+}
+
 /** the decimals of a bar list (open, high, low, close) */
 export function barDecimals(bars: { open?: number; high?: number; low?: number; close?: number }[], max = 4): number {
   function* all() { for (const b of bars) { if (b.open != null) yield b.open; if (b.high != null) yield b.high; if (b.low != null) yield b.low; if (b.close != null) yield b.close } }

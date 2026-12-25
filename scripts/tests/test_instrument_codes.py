@@ -45,3 +45,21 @@ def test_terminal_api_and_the_tables_it_and_edge_bff_write_take_both_rules():
     assert idx == '^[A-Z0-9]{1,12}$'
     for name in ('drawings.py', 'layouts.py'):
         assert 'TICKER = re.compile(INSTRUMENT)' in (ROOT / 'apps/edge-bff/app' / name).read_text(), name
+
+
+def test_the_pages_and_the_shell_read_one_copy_of_the_two_rules():
+    """EXEC-CRYPTO-PAGES T2: a page's build has no catalog/ folder, so apps/edge-bff/shared/instrument-code.ts writes the two
+    rules once; every place of the Terminal and the shell that takes a ticker reads that module, never a pattern of its own."""
+    shared = (ROOT / 'apps/edge-bff/shared/instrument-code.ts').read_text()
+    assert f"export const IDX_CODE = /{RULE['idx']}/;" in shared and f"export const ASSET_CODE = /{RULE['asset']}/;" in shared
+    edge = ROOT / 'apps/edge-bff'
+    for path in ('terminal/src/app/tab.ts', 'terminal/src/data/drawingsApi.ts', 'shared/workspace-tabs.ts'):
+        text = (edge / path).read_text()
+        assert 'TICKER = { test:(s: string) => isInstrumentCode(s) }' in text, path
+        assert '[A-Z0-9]{1,12}' not in text, path                 # no pattern of its own beside it
+    app = (edge / 'static/edge-app.js').read_text()
+    assert 'EdgeWorkspace.isInstrumentCode(s)' in app and app.count('[A-Z0-9]{1,12}') == 1     # the IDX rule alone only without the workspace script
+    assert 'isInstrumentCode' in (edge / 'static/edge-workspace.js').read_text()                 # the shell's built copy carries it
+    # the look checks' stand-in takes the same codes for a drawing's ticker and an asset's /bundle
+    stand_in = (ROOT / 'verification/terminal_api/terminal_look/serve.mjs').read_text()
+    assert f"const ASSET_CODE = /{RULE['asset']}/;" in stand_in

@@ -13,7 +13,7 @@ import type { Ctx, FilterApi } from './context';
 import { $, cls, keyOf, nfCompact, rupiah, spin, store } from './context';
 import { dateFormat } from '../data/intlCache';
 import { PIN_KEY, startsFolded } from '../data/flowFold';
-import { changeText } from '../data/priceFormat';
+import { changeText, widestPriceText } from '../data/priceFormat';
 import { legendSessionSwitch } from './chart';
 import { lifeId } from './life';
 import { beforeView, drawOnce, nextFrame, restTimers, sayWhenLate } from './firstView';
@@ -105,6 +105,15 @@ export function fitFlowHead(head: HTMLElement | null) {
   run();
 }
 
+/* EXEC-CRYPTO-PAGES T2: the room the left price axis needs for the instrument's widest price: the drawing toolbar that lies over
+   its left (TOOLBAR px), the library's own space around a label (AXIS_PAD) and the label, measured in the chart's font */
+const TOOLBAR = 41, AXIS_PAD = 18;
+function priceAxisRoom(chart: any, bars: { high?: number; low?: number; close?: number }[], decimals: number): number {
+  const text = widestPriceText(bars, decimals), o = chart.options().layout, c = document.createElement('canvas').getContext('2d');
+  if (!text || !c) return 0;
+  c.font = `${o.fontSize}px ${o.fontFamily}`;
+  return Math.ceil(TOOLBAR + AXIS_PAD + c.measureText(text).width);
+}
 export function initFlow(ctx: Ctx) {
   const { L, chart, ohlc, volume, dates, N, idxByTime, closes } = ctx;
   const BOARDS = ctx.BOARDS = [{id:'Regular',label:'Regular'},{id:'Nego',label:'Nego'},{id:'Cash',label:'Cash (Tunai)'}];
@@ -404,13 +413,18 @@ export function initFlow(ctx: Ctx) {
   };
   ctx.tipHooks = [];                                       // crosshair listeners (indicator legend values)
   const noFlow = !inputsOf(ctx.M).has('flow');
+  const VOL_UNIT = ctx.M.market?.unit ? ` ${ctx.M.market.unit}` : '';
   // EXEC-IDX-REDIS-PILOT tahap 1: a live change of the candle under the legend paints it again (app/liveBar.ts)
   ctx.repaintTip = () => showTip(ctx.lastTipIdx);
   const showTip = (i: number) => {
     ctx.lastTipIdx = i;
     ctx.tipHooks.forEach(fn => fn(i));
-    const vb = $('volVal'); if(vb){ vb.textContent = nfCompact.format(volume[i].value); vb.className = ohlc[i].close >= ohlc[i].open ? 'up' : 'down' }
-    if(noFlow){ $('flowTip').hidden = true; return }       // ERRORS M332: a ticker without broker files (a bond) has no Flow readout
+    // the volume of an instrument of the asset door says what it counts (the asset itself: 569.9B PEPE); a share's is in shares, as before
+    const vb = $('volVal'); if(vb){ vb.textContent = nfCompact.format(volume[i].value) + VOL_UNIT; vb.className = ohlc[i].close >= ohlc[i].open ? 'up' : 'down' }
+    /* ERRORS M332: a ticker without broker files has no Flow readout. A bond has no line at all (its change in percent of a
+       yield would mislead); an instrument of the asset door (EXEC-CRYPTO-PAGES T2, the mock-up of 2026-12-25) keeps the date and
+       the candle's change, the part of the line that is the price's own */
+    if(noFlow){ if(!ctx.M.market || i == null || i < 0){ $('flowTip').hidden = true; return } $('flowTip').hidden = false; put(i, `<b>${fmtDMY(i)}</b>`); return }
     if(ctx.brokerFailed && i != null && i >= 0) { $('flowTip').hidden = false;      // QA R2-M3: not "Net Rp 0" when the files failed
       put(i, `<b>${fmtDMY(i)}</b> &nbsp; <span class="flow-nodata-tip">Broker data could not be loaded</span>`); return }
     if(i > ctx.brokerEnd){                                   // EXEC-TERMINAL-FRESH: no broker data yet on this session
@@ -482,7 +496,10 @@ export function initFlow(ctx: Ctx) {
   flowChart.timeScale().subscribeVisibleLogicalRangeChange(() => { if(flowOver) pushRange(flowChart,chart) });
 
   // Same left/right axis widths in both charts => identical plot area => bars sit exactly under their candles.
-  const axisW = ctx.axisWidths = { left:112, right:0 };   // 112 = toolbar (41) + breathing room before the price labels
+  /* EXEC-CRYPTO-PAGES T2: the room is for a price of up to eight characters (7,123.45). A longer one (a coin priced in
+     millionths: 0.00000412) ran under the drawing toolbar, its first digits cut. The left axis is as wide as the toolbar
+     and the instrument's own widest price need (priceAxisRoom, from its prices and their decimals), never under 112 */
+  const axisW = ctx.axisWidths = { left:Math.max(112, priceAxisRoom(chart, ohlc, ctx.priceDecimals)), right:0 };   // 112 = toolbar (41) + breathing room before the price labels
   [chart,flowChart].forEach(c => c.applyOptions({ leftPriceScale:{ minimumWidth:axisW.left } }));
   // EXEC-TERMINAL-ASSETS: the asset Flow Timelines under this one share the widths too
   const aligned = () => [chart, flowChart, ...(ctx.extraFlowCharts?.() || [])];

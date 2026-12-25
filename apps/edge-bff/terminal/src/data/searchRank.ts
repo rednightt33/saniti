@@ -7,11 +7,13 @@ export function rankInstruments<T extends Row>(rows: readonly T[], query: string
   const q = query.trim().toLowerCase();
   if (!q) return [...rows];
   const rank = (r: T): number => {
-    const t = r[0].toLowerCase(), extra = r[4] as { market?: string; place?: string } | undefined;
+    /* EXEC-CRYPTO-PAGES T2: the ticker a person types is the one they read: an asset's own symbol (BTC), not its code
+       (CRYPTO:BTC), so "btc" finds it as "bbri" finds BBRI */
+    const extra = r[4] as { market?: string; place?: string; label?: string } | undefined, t = (extra?.label || r[0]).toLowerCase();
     if (t === q) return 0;
     if (t.startsWith(q)) return 1;
     if (` ${r[1].toLowerCase()}`.includes(` ${q}`)) return 2;
-    return `${r[0]} ${r[1]} ${r[2]} ${extra?.market || ''} ${extra?.place || ''}`.toLowerCase().includes(q) ? 3 : 4;
+    return `${extra?.label || r[0]} ${r[1]} ${r[2]} ${extra?.market || ''} ${extra?.place || ''}`.toLowerCase().includes(q) ? 3 : 4;
   };
   return rows.map((r, i) => ({ r, i, k:rank(r) })).filter(x => x.k < 4).sort((a, b) => a.k - b.k || a.i - b.i).map(x => x.r);
 }

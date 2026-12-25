@@ -18,6 +18,7 @@
    The copy kept in this browser while the account is away is keyed by the layout too (drawings.ts repo.key). */
 import { savedClient, sendOnLeave, primeToken, LayoutApiError } from './layoutsApi';
 import { store } from '../app/context';
+import { isInstrumentCode } from '../../../shared/instrument-code';
 import { edge, isLastLogin, loginKey, onReset, stampedCopy } from '../../../shared/edge-session';
 
 /* M468 (EXEC-MU-ACCOUNTS Phase 0): a copy kept in this browser is stamped with the login that wrote it,
@@ -49,7 +50,8 @@ const foreign = (local: string) => { const v = store.get(local); return stampedC
 
 const BASE = '/api/v1/terminal/drawings';
 const call = savedClient(BASE, 'drawing');
-export const TICKER = /^[A-Z0-9]{1,12}$/;                  // terminal-api's ticker rule (app/drawings.py)
+/* an instrument's code: an IDX code or an asset's CLASS:CODE (shared/instrument-code.ts; app/drawings.py takes the same) */
+export const TICKER = { test:(s: string) => isInstrumentCode(s) };
 export const SET_ID = /^(chart|flow|pane_[0-9a-f]{16})$/;  // app/drawings.py, migration 20261107_001
 export const LAYOUT_ID = /^lay_[0-9a-f]{32}$/;             // app/layouts.py, data/layoutsApi.ts newLayoutId
 export const newPaneId = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');

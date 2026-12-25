@@ -413,7 +413,9 @@ let shellGo = null;
 let workspace = null, wsCause = "load", appView = null, appRoute = null;
 const wideScreen = () => !(typeof matchMedia === "function" && matchMedia("(max-width:720px)").matches);
 const wsInUse = () => !!workspace && wideScreen();
-const TICKER_RE = /^[A-Z0-9]{1,12}$/;
+// a ticker is an instrument's code: an IDX code or an asset's CLASS:CODE (shared/instrument-code.ts, through the workspace's
+// copy: EXEC-CRYPTO-PAGES T2); the IDX rule alone where the workspace script is not there
+const TICKER_RE = { test: s => typeof EdgeWorkspace !== "undefined" && EdgeWorkspace.isInstrumentCode ? EdgeWorkspace.isInstrumentCode(s) : /^[A-Z0-9]{1,12}$/.test(s) };
 // the ticker a new Terminal tab opens on: the account's last (ml.symbol, set by the page that asks for the Terminal)
 const storedSymbol = () => { try { const s = localStorage.getItem("ml.symbol"); return s && TICKER_RE.test(s) ? s : null; } catch { return null; } };
 // whether this account opens a tab's page (else the shell shows its example or lock page under the strip; App below)

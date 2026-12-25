@@ -3,7 +3,8 @@
    Everything is mapped into the reference page's own shapes (types.ts). */
 import { openingTicker } from '../../../shared/opening-ticker';
 import { fromShell, keepAsk } from '../../../shared/opening-ask';
-import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Known, Locks, MarketData, MarketEvent, Point, VolumePoint } from './types';
+import { codeText, isAssetCode } from '../../../shared/instrument-code';
+import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Known, Locks, Market, MarketData, MarketEvent, Point, VolumePoint } from './types';
 import { barRows, brokerData, download, priceRows, rowsOf, type PriceRow, type WorkerAnswer } from './worker';
 import { INTEGRITY_MESSAGE, isIntegrity, type FileRef } from './rack';
 import { aggregateRows, alignCandles, alignCandlesCarry, buckets, candleOf, dayOfCandles, dayOfKey, isIntraday, type Timeframe, slotsAhead } from './timeframe';
@@ -368,7 +369,26 @@ function alignBars(keys: string[], rows: PriceRow[]): Bar[] {
 const REFERENCES = new Map<string, Promise<any[]>>();      // the reference lists this page read (liveData)
 /** the reference lists a page's load reads (liveData `reference`); tests/test_first_reads.py compares */
 export const LISTS = ['tickers', 'brokers', 'logos', 'fixed_income'] as const;
-type ListName = typeof LISTS[number];
+/* EXEC-CRYPTO-PAGES T2 (the user's go 2026-12-25): the lists of the asset shelf (terminal-api README "The asset shelf"): the
+   instruments that are not IDX securities (a coin first) and their logos. Read only by a principal that holds the data set
+   `assets` (lab: the beta's owner; on the live site nobody). A holder of everything ('*', known from the session answer
+   alone) asks them in the opening's one request with the others; any other holder is known only once its catalog is read
+   (lockRules), after that request left, and asks them by their own route */
+export const ASSET_LISTS = ['assets', 'asset_logos'] as const;
+export const ASSET_DATASET = 'assets';
+type ListName = typeof LISTS[number] | typeof ASSET_LISTS[number];
+/** the market of an instrument of the asset door, from its manifest's `instrument` block (apps/asset-publisher): every
+    property the page reads of it is data. Without the block (a manifest from before the publisher wrote it) the page
+    would have to guess the market's days and clock, so the instrument is not drawn */
+export function marketOf(code: string, i: any): Market | null {
+  const m = i?.market;
+  if (!m || typeof m.name !== 'string' || !(m.days_per_year > 0) || !(m.days_per_week > 0)) return null;
+  const label = typeof i.symbol === 'string' && i.symbol ? i.symbol : codeText(code), b = i.benchmark;
+  return { name:m.name, label, venue:i.venue || '', pair:i.pair || '', quote:i.quote || '', unit:label,
+    timezone:m.timezone || 'UTC', utcOffsetSeconds:Number(m.utc_offset_seconds) || 0, daysPerYear:m.days_per_year, daysPerWeek:m.days_per_week,
+    benchmark:b && isAssetCode(b.ticker) && b.ticker !== code
+      ? { ticker:b.ticker, label:b.symbol || codeText(b.ticker), name:b.name || b.symbol || codeText(b.ticker), pair:b.pair || '' } : null };
+}
 const OPENING_SETS: Dataset[] = ['price', 'broker', 'events', 'yield'];
 /* EXEC-IDX-REDIS-PILOT tahap 1 (1.5): a chart built again for a new live candle (main.ts liveRebuild, `reuse`) takes the
    files and the worker's answers of the last load of the same ticker, timeframe and metric, for REUSE_MS after they were
@@ -402,7 +422,9 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     ? { url:a.url, sha:a.sha256, bytes:a.bytes, name:`ref/${name}` } : a?.url;
   /* EXEC-TERMINAL-SESSION-TOGGLE item 2: a timeframe or a ticker built in place (main.ts switchTo, `again`) takes the reference
      lists the page's last load read; a load of the page reads them (a failed read is asked again next time) */
-  const lists = LISTS.filter(name => !(again && REFERENCES.has(name)));
+  const everything = !!edge.access()?.capabilities.includes('*');   // holds every data set, the asset shelf's included
+  const openingLists: readonly ListName[] = everything ? [...LISTS, ...ASSET_LISTS] : LISTS;
+  const lists = openingLists.filter(name => !(again && REFERENCES.has(name)));
   /* track guest: a remembered ticker the plan does not hold never locks the page: the first ticker of the plan instead */
   const planTickers = edge.limit('terminal.tickers');
   const firstHeld = Array.isArray(planTickers) ? planTickers[0] : undefined;
@@ -415,7 +437,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const algo = !!algoHooks.algo;                              // FUTURE_PLAN EDGE-ALGO-FLOW: the lab build's EDGE algo parts
   /* UD601 step 2: what a load of this page asks, as a text: the shell sent it already when the last opening of this tab asked
      the same (shared/opening-ask.ts); a timeframe built in place has the lists, and what the next load asks is kept all the same */
-  const opens = JSON.stringify(bundleBody(guess, OPENING_SETS, want, algo, LISTS));
+  const opens = JSON.stringify(bundleBody(guess, OPENING_SETS, want, algo, openingLists));
   const guessP = reusing ? Promise.resolve(reusing.first)
     : bundle(guess, OPENING_SETS, csrf, want, algo, lists, again || inCell() ? null : fromShell(opens))
       .then(f => { if (!inCell()) keepAsk(opens); return f })
@@ -441,7 +463,8 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   };
   const tickersP = reference('tickers'), brokerRefP = reference('brokers');
   /* EXEC-TERMINAL-LOGO: ticker → logo version (sha256 prefix); a ticker without one shows its monogram */
-  const logosP = reference('logos').then(rows => Object.fromEntries(rows.map((r: any) => [r.ticker, String(r.sha256).slice(0, 12)])), () => ({}));
+  const versions = (rows: any[]) => Object.fromEntries(rows.map((r: any) => [r.ticker, String(r.sha256).slice(0, 12)]));
+  const stockLogosP: Promise<Record<string, string>> = reference('logos').then(versions, () => ({}));
   /* a promise awaited later gets its handler at once: the ticker list is awaited only after the locks (below), and a
      refusal of it meanwhile would otherwise be an unhandled rejection besides the error liveData throws (fix-int2, M490) */
   brokerRefP.catch(() => {}); tickersP.catch(() => {});
@@ -454,11 +477,18 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   liveFeed.setMode(hourly);
   liveFeed.setHolds(t => !Array.isArray(planTickers) || planTickers.includes(t));    // the session's terminal.tickers
   const live = streamed || hourly ? liveFeed : null;
-  const askLive = (t: Timeframe, sym: string, isBond: boolean) => { const ftf = live && !isBond ? feedTimeframe(t) : null;
+  /* an instrument of the asset door has no live candles here yet (EXEC-CRYPTO-PAGES T3) */
+  const askLive = (t: Timeframe, sym: string, isBond: boolean) => { const ftf = live && !isBond && !isAssetCode(sym) ? feedTimeframe(t) : null;
     if (ftf) live!.chart(ftf, sym); else liveFeed.stop(); return ftf };
   askLive(tf, guess, false);
   /* EXEC-FI-TERMINAL: the government bonds (ref/fixed_income), a group of their own in the search */
   const bondsP = reference('fixed_income').catch(() => []) as Promise<any[]>;
+  /* EXEC-CRYPTO-PAGES T2: the asset list and its logos, for a holder of the data set. A list that cannot be read is no list:
+     the page opens with the stocks and bonds, and an asset asked for says it is not a ticker here (ERRORS M1106) */
+  const holdsAssets = !!locks.dataset?.(ASSET_DATASET);
+  const assetsP = (holdsAssets ? reference('assets').catch(() => []) : Promise.resolve([])) as Promise<any[]>;
+  const logosP = !holdsAssets ? stockLogosP
+    : Promise.all([stockLogosP, reference('asset_logos').then(versions, () => ({}))]).then(([a, b]) => ({ ...a, ...b }));
   const metric = bondMetric;                                  // a bond's metric (main.ts: remembered as ml.fi.metric)
   type Answer = Awaited<ReturnType<typeof bundle>>;
   const asBond = (f: Answer) => ({ ...f, price:metric === 'yield' ? f.yieldFiles : f.price, broker:[], events:[],
@@ -480,16 +510,20 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      (a 200 answer means the ticker is published, and it says whether it is a bond); before, the download
      waited for the ticker list's own download (up to ~2 s on a first visit) */
   const isBondAnswer = (f: Answer) => f.kind === 'fixed_income' || f.yieldFiles.length > 0;   // only a bond has yield files
+  const isAssetAnswer = (f: Answer) => f.kind === 'asset';                                    // its manifest says so
   const early = reusing ? Promise.resolve(reusing.ready as Awaited<ReturnType<typeof prepare>>) : guessP.then(f => prepare(guess, f, isBondAnswer(f)));
   early.catch(() => {});
   /* ERRORS M821: from this same answer (the ticker below is `guess` whenever it is published: the same candidates in the
      same order) */
   if (opening.known && !reusing) Promise.all([guessP, early]).then(([f, r]) =>
-    opening.known!({ symbol:guess, bond:isBondAnswer(f), timeframes:Object.keys(r.files.timeframes || {}), tf:r.tf }), () => {});
+    opening.known!({ symbol:guess, bond:isBondAnswer(f), ...(isAssetAnswer(f) ? { asset:true, label:marketOf(guess, f.instrument)?.label ?? codeText(guess) } : {}),
+                     timeframes:Object.keys(r.files.timeframes || {}), tf:r.tf }), () => {});
   const tickers = await tickersP as { ticker: string; name: string; type: string; sector: string | null; instrument?: string | null }[];
   const bonds = await bondsP;
   const bondOf = new Map(bonds.map((b: any) => [b.ticker as string, b]));
-  const known = new Set([...tickers.map(t => t.ticker), ...bondOf.keys()]);
+  const assets = (await assetsP).filter((a: any) => isAssetCode(a.ticker)) as { ticker: string; name?: string; market?: string; symbol?: string; venue?: string }[];
+  const assetOf = new Map(assets.map(a => [a.ticker, a]));
+  const known = new Set([...tickers.map(t => t.ticker), ...bondOf.keys(), ...assetOf.keys()]);
   /* the search's right column: the market each instrument trades in, from its own data (the ticker list's `type`, a bond
      from ref/fixed_income); a bond's upper line names its country (user 2026-11-01: "ini obligasi, tapi kenapa IDX equity?") */
   const typeWord = (t: string) => t === 'stock' ? 'Equity' : t ? t[0].toUpperCase() + t.slice(1) : 'Equity';
@@ -500,22 +534,34 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     : detail(t.instrument) || (t.type === 'index' ? 'Index' : t.sector === 'Undefined' || !t.sector ? 'Other' : t.sector);
   /* track guest: every ticker of the list is searchable; one the plan does not hold is marked (search.ts opens the box) */
   const lockedOf = (t: string) => locks.ticker(t) ? { locked:true } : {};
+  /* EXEC-CRYPTO-PAGES T2: `group`, the market an instrument stands under in the search; an asset's is its class as its list
+     names it (asset_class.class_name), with the exchange its candles come from in the place of a sector (a coin has no
+     category yet: step S1) and its own symbol as what a person reads */
+  const OTHER_MARKET = 'Other';
   const instruments: Instrument[] = [...tickers.map(t => [t.ticker, t.name || t.ticker, sectorOf(t), 0,
-      { market:`IDX · ${detail(t.instrument) || typeWord(t.type)}`, ...lockedOf(t.ticker) }] as Instrument),
-    ...bonds.map((b: any) => [b.ticker, b.name || b.ticker, 'Fixed income', 0, { market:'Fixed income', place:b.country || undefined, ...lockedOf(b.ticker) }] as Instrument)];
+      { market:`IDX · ${detail(t.instrument) || typeWord(t.type)}`, group:'IDX', ...lockedOf(t.ticker) }] as Instrument),
+    ...bonds.map((b: any) => [b.ticker, b.name || b.ticker, 'Fixed income', 0, { market:'Fixed income', group:'Fixed income', place:b.country || undefined, ...lockedOf(b.ticker) }] as Instrument),
+    ...assets.map(a => { const label = a.symbol || codeText(a.ticker), market = a.market || OTHER_MARKET;
+      return [a.ticker, a.name || label, market, 0, { market, group:market, place:a.venue || undefined, label, ...lockedOf(a.ticker) }] as Instrument })];
+  /* the markets of the search, in the order of its choices: the exchange's own, each asset class, the bonds */
+  const markets = [...new Set([...(tickers.length ? ['IDX'] : []), ...assets.map(a => a.market || OTHER_MARKET), ...(bonds.length ? ['Fixed income'] : [])])];
   const open = (t: string | null | undefined) => !!t && known.has(t) && !locks.ticker(t);
   /* ERRORS M821: the candidates of `guess`, in its order (the plan's first ticker included), so the ticker drawn first
      (opening.known) is the ticker loaded whenever it is published */
   const SYMBOL = [stored, 'MAPI', firstHeld].find(open) ?? tickers.find(t => open(t.ticker))?.ticker ?? bonds.find((b: any) => open(b.ticker))?.ticker;
   if (!SYMBOL) throw new TerminalError(edge.guest ? NO_TICKER_VISITOR : NO_TICKER);
   const bond = bondOf.get(SYMBOL);
+  const asset = assetOf.has(SYMBOL);
   const isIndex = tickers.some(t => t.ticker === SYMBOL && t.type === 'index');     // EXEC-IHSG-FLOW
   /* the ticker's own request failed, its repeat too (api, AGAIN_MS): that is the message; asked again here it would be the same
      question for a third and a fourth time (M1081) */
   const first = SYMBOL === guess ? await guessP : null;
   const ready = first && isBondAnswer(first) === !!bond ? await early
-    : await prepare(SYMBOL, await bundle(SYMBOL, bond ? ['yield', 'price'] : ['price', 'broker', 'events'], csrf, want, algo && !bond), !!bond);
+    : await prepare(SYMBOL, await bundle(SYMBOL, bond ? ['yield', 'price'] : asset ? ['price'] : ['price', 'broker', 'events'], csrf, want, algo && !bond && !asset), !!bond);
   const { files, intraday, job } = ready;
+  /* EXEC-CRYPTO-PAGES T2: an instrument of the asset door is drawn with its market's own properties, or not at all */
+  const market = asset ? marketOf(SYMBOL, files.instrument) : null;
+  if (asset && !market) throw new TerminalError(`${assetOf.get(SYMBOL)!.symbol || codeText(SYMBOL)} cannot be shown yet: its market's days and clock are not published.`);
   tf = ready.tf;
   if (first) LAST = { stored, tf:asked, metric:bondMetric, first, ready, at:reusing ? reusing.at : Date.now() };
   const feedTf = askLive(tf, SYMBOL, !!bond);
@@ -535,7 +581,8 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const rows = (intraday ? storedRows : withLive(SYMBOL, storedRows)) as PriceRow[];
   const bars = storedBars ? withLive(SYMBOL, storedBars) as PriceRow[] : null;
   const storedLast = (storedBars || storedRows).at(-1)?.d ?? '';
-  if (!rows.length && !bars?.length) throw new TerminalError(`No price data is published for ${SYMBOL}.`);
+  const NAME = market?.label ?? SYMBOL, textOf = (code: string) => assetOf.get(code)?.symbol || codeText(code);   // what a person reads for a code
+  if (!rows.length && !bars?.length) throw new TerminalError(`No price data is published for ${NAME}.`);
   /* EXEC-TERMINAL-WM: the chart's candles (daily, or built from the daily sessions); `ends` = each candle's last session.
      EXEC-INTRADAY-FEATURES C3: an intraday candle's session is its key's date; `dayOf` = the daily session each candle
      shows for the daily figures (Flow, Bandar, Broker, a daily-only indicator; C4, timeframe.ts dayOfCandles) */
@@ -572,13 +619,17 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     }) };
   };
 
-  /* IHSG for Statistics → Relative performance; sessions before its first close take its first close */
+  /* the benchmark for Statistics → Relative performance: IHSG for an IDX security; for an instrument of the asset door the
+     one its market names (`market.benchmark`, from data: BTCUSDT for a coin), or none (the benchmark itself, a class
+     without one). Sessions before its first close take its first close */
+  const BENCH = market ? market.benchmark?.ticker ?? null : 'IHSG';
+  const benchName = market ? market.benchmark?.name ?? '' : 'Composite Index';
   let ihsgP: Promise<{ d: string; c: number }[]> | null = null;
-  const ihsgRows = () => ihsgP ||= intraday ? barsOf('IHSG') : SYMBOL === 'IHSG' ? Promise.resolve(rows) : dailyOf('IHSG');
+  const ihsgRows = () => ihsgP ||= intraday ? barsOf(BENCH!) : SYMBOL === BENCH ? Promise.resolve(rows) : dailyOf(BENCH!);
   const loadIhsg = async (): Promise<Point[]> => {
     // 3e: a principal that does not hold IHSG (a visitor, the free plan: decision D3) is never sent to ask for it
-    if (SYMBOL !== 'IHSG' && locks.ticker('IHSG')) throw new LockedData({ kind:'ticker', id:'IHSG', name:'Composite Index' });
-    return ihsgOnCandles(dates, alignTo(dates, withLive('IHSG', await ihsgRows()), intraday ? dates : ends));
+    if (SYMBOL !== BENCH && locks.ticker(BENCH!)) throw new LockedData({ kind:'ticker', id:BENCH!, name:benchName });
+    return ihsgOnCandles(dates, alignTo(dates, withLive(BENCH!, await ihsgRows()), intraday ? dates : ends));
   };
 
   /* broker files: Flow Timeline (net per broker × investor type × board) and Broker activity (every broker date, EXEC-BROKER-FULL) */
@@ -597,7 +648,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const catalog = COMPARE.filter(c => known.has(c.symbol));
   const loadCompare = async (id: string) => {
     const spec = catalog.find(c => c.id === id); if (!spec) return [];
-    const series = spec.symbol === 'IHSG' ? await ihsgRows() : intraday ? await barsOf(spec.symbol) : spec.symbol === SYMBOL ? rows : await prices(spec.symbol, csrf);
+    const series = spec.symbol === BENCH ? await ihsgRows() : intraday ? await barsOf(spec.symbol) : spec.symbol === SYMBOL ? rows : await prices(spec.symbol, csrf);
     return alignTo(dates, series, intraday ? dates : ends);
   };
 
@@ -666,12 +717,13 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
 
   return {
     /* ERRORS M333: the logo list arrives after the chart (main.ts setLogos); a bond shows its country's flag */
-    mode:'live', symbol:SYMBOL, instruments, locks, ohlc, volume, lineData, catalog, loadCompare, ihsg:[], loadIhsg, logosLater:logosP,
+    mode:'live', symbol:SYMBOL, instruments, markets, locks, ohlc, volume, lineData, catalog, loadCompare, ihsg:[], ...(BENCH ? { loadIhsg } : {}), logosLater:logosP,
+    ...(market ? { market } : {}),
     countries:Object.fromEntries(bonds.filter((b: any) => b.country).map((b: any) => [b.ticker, b.country])),
     loadInsider, brokerClass, brokerInfo,
-    loadAsset, loadAssetFlow, isBond:(t: string) => bondOf.has(t),
+    loadAsset, loadAssetFlow, isBond:(t: string) => bondOf.has(t), isAsset:(t: string) => assetOf.has(t),
     combos:[], flowSource:'real', flowFrom:N,
-    ...(files.algo && !bond ? { algo:files.algo } : {}),     // FUTURE_PLAN EDGE-ALGO-FLOW (lab build only)
+    ...(files.algo && !bond && !asset ? { algo:files.algo } : {}),     // FUTURE_PLAN EDGE-ALGO-FLOW (lab build only)
     broker: { dates:[], rows:() => [], label:SYMBOL, category:() => 'L' },
     later: { broker, brokerAll },
     tf, endDates:ends, barOf,
@@ -683,8 +735,8 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     timeframes:Object.keys(files.timeframes || {}),
     // a locked timeframe is not "not published": the page opens the lock box instead (main.ts lockedPage)
     // a ticker asked for (an address typed or kept) that no list holds: the chart in its place says so (ERRORS M1106)
-    ...(stored && !known.has(stored) && stored !== SYMBOL ? { note:`${stored} is not a ticker in EDGE; showing ${SYMBOL}.` }
-      : want && !intraday && !(files.locked || []).includes('intraday') ? { note:`No ${want.toUpperCase()} data is published for ${SYMBOL}; showing the daily chart.` } : {}),
+    ...(stored && !known.has(stored) && stored !== SYMBOL ? { note:`${textOf(stored)} is not a ticker in EDGE; showing ${NAME}.` }
+      : want && !intraday && !(files.locked || []).includes('intraday') ? { note:`No ${want.toUpperCase()} data is published for ${NAME}; showing the daily chart.` } : {}),
     lockedData:files.locked || [], ...(files.history ? { history:files.history } : {}),
     // a principal without the broker data has no Flow input at all (as a bond): no Flow Timeline, readout or broker panel
     ...((files.locked || []).includes('broker') ? { later:undefined } : {}),
@@ -694,6 +746,9 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     ...(feedTf ? { live:{ tf:feedTf, offset, storedLast, ...(intraday ? {} : { daily:rows }), ihsg:loadIhsg, asset:loadAsset } } : {}),
     ...(bond ? { fixedIncome:{ metric, name:bond.name || SYMBOL, country:bond.country || '',
                                units:{ yield:bond.yield_unit ?? undefined, price:bond.price_unit ?? undefined } }, later:undefined } : {}),
+    // an instrument of the asset door has no broker or events files: no Flow input at all, as a bond
+    ...(asset ? { later:undefined } : {}),
+    ...(asset || bond ? { noEvents:true as const } : {}),
     // the broker-action gauge has no approved formula yet; the Bandar detector's sums and verdict live in Top brokers
     // (EXEC-BANDAR-MERGE, user 2026-11-01: "Pakai opsi 10 ya Tarik tambang")
     hide: { brokerGauge:true, bandar:true }

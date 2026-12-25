@@ -75,7 +75,10 @@ export function assetShelf(DATA, { sha, gz, columnar }) {
       units:{ price:`${a.quote} per ${a.symbol}`, volume:a.symbol },
       market:{ name:CLASSES[a.cls].name, timezone:CALENDAR.timezone, utc_offset_seconds:CALENDAR.utc_offset_seconds, days_per_year:CALENDAR.days_per_year, days_per_week:CALENDAR.days_per_week },
       benchmark:b && b !== a ? { ticker:b.ticker, symbol:b.symbol, name:b.name, pair:b.pair } : null } };
-  const rows = [...LIST].sort((x, y) => x.rank - y.rank || (x.ticker < y.ticker ? -1 : 1)).map(a => [a.ticker, a.name, a.cls.toLowerCase(), CLASSES[a.cls].name, a.symbol, a.venue, a.pair, a.quote,
+  /* LOOK_ASSETS = n: n made-up rows more in the asset list (rows only: their /bundle answers 404), for a search of the real size */
+  const MORE = Array.from({ length:+process.env.LOOK_ASSETS || 0 }, (_, k) => ({ ticker:`CRYPTO:Q${String(k).padStart(4, '0')}`, cls:'CRYPTO', symbol:`Q${String(k).padStart(4, '0')}`,
+    name:`Made Up Coin ${k + 1}`, venue:k % 3 ? 'Binance' : 'Bybit', pair:`Q${String(k).padStart(4, '0')}USDT`, quote:'USDT', rank:100 + k }));
+  const rows = [...LIST, ...MORE].sort((x, y) => x.rank - y.rank || (x.ticker < y.ticker ? -1 : 1)).map(a => [a.ticker, a.name, a.cls.toLowerCase(), CLASSES[a.cls].name, a.symbol, a.venue, a.pair, a.quote,
     CALENDAR.name, [], a.rank, '2024-01-01', '2026-12-24', Object.keys(ASSET_TIMEFRAMES)]);
   const COLUMNS = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes'];
   const refs = { assets:gz({ schema_version:1, dataset:'reference', name:'assets', columns:COLUMNS, ...columnar(rows, COLUMNS) }),

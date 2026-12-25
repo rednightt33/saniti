@@ -1,0 +1,205 @@
+/* EXEC-CRYPTO-PAGES T2 (the user's go 2026-12-25, "Go langkah 3"): an instrument of the asset door (a coin first) in the
+   Terminal's data layer. What the page reads of it comes from its data (the asset list, its /bundle answer's `instrument`),
+   never from the name of its class: the second class here (METAL) is made up to show that. fetch is answered here: the
+   session, the catalog route, terminal-api's /reference and /bundle, and the files; vitest runs without Worker, so live.ts
+   reads the files on the page. */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ASSET_CODE, IDX_CODE, codeText, isAssetCode, isInstrumentCode } from '../../../shared/instrument-code';
+import { periodsPerYear } from '../../src/data/timeframe';
+import { rankInstruments } from '../../src/data/searchRank';
+import { priceText, widestPriceText } from '../../src/data/priceFormat';
+import { onIntradayCandles } from '../../src/app/drawings';
+import { tabSymbol } from '../../src/app/tab';
+import { sha256Hex } from '../../src/data/rack';
+// @ts-expect-error node builtins have no types in this project (the test runs in node)
+import { readFileSync } from 'node:fs';
+
+const gz = async (doc: unknown) => new Uint8Array(await new Response(new Blob([JSON.stringify(doc)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+const sha = sha256Hex;
+const days = (n: number) => Array.from({ length:n }, (_, k) => `2026-10-${String(k + 1).padStart(2, '0')}`);
+const priceDoc = (ticker: string, closes: number[]) => ({ schema_version:1, dataset:'price-pack', ticker, columns:['d', 'o', 'h', 'l', 'c', 'v'],
+  d:days(closes.length), o:closes, h:closes, l:closes, c:closes, v:closes.map(() => 1000) });
+const columnar = (cols: string[], rows: unknown[][]) => ({ columns:cols, ...Object.fromEntries(cols.map((c, k) => [c, rows.map(r => r[k])])) });
+
+const TICKERS = columnar(['ticker', 'name', 'type', 'sector'], [['MAPI', 'Mitra Adiperkasa', 'stock', 'Consumer'], ['LINK', 'Link Net', 'stock', 'Infrastructures'], ['IHSG', 'Composite', 'index', null]]);
+const ASSET_COLUMNS = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes'];
+const asset = (t: string, name: string, market: string, symbol: string, venue: string, quote: string, rank: number) =>
+  [t, name, t.split(':')[0].toLowerCase(), market, symbol, venue, symbol + quote, quote, '24/7 UTC', [], rank, '2024-01-01', '2026-10-05', ['30m', '1h']];
+const ASSETS = columnar(ASSET_COLUMNS, [asset('CRYPTO:BTC', 'Bitcoin', 'Crypto', 'BTC', 'Binance', 'USDT', 1), asset('CRYPTO:PEPE', 'Pepe', 'Crypto', 'PEPE', 'Binance', 'USDT', 2),
+  asset('CRYPTO:LINK', 'Chainlink', 'Crypto', 'LINK', 'Bybit', 'USDT', 3), asset('METAL:XAU', 'Gold', 'Metals', 'XAU', 'OANDA', 'USD', 1)]);
+const MARKET = { timezone:'UTC', utc_offset_seconds:0, days_per_year:365, days_per_week:7 };
+const BTC = { ticker:'CRYPTO:BTC', symbol:'BTC', name:'Bitcoin', pair:'BTCUSDT' };
+const instrument = (symbol: string, market: string, benchmark: unknown, quote = 'USDT', venue = 'Binance') =>
+  ({ asset_class:'X', symbol, name:symbol, venue, pair:symbol + quote, quote, calendar:'24/7 UTC', market:{ name:market, ...MARKET }, benchmark });
+const INSTRUMENTS: Record<string, unknown> = { 'CRYPTO:BTC':instrument('BTC', 'Crypto', null), 'CRYPTO:PEPE':instrument('PEPE', 'Crypto', BTC),
+  'CRYPTO:LINK':instrument('LINK', 'Crypto', BTC, 'USDT', 'Bybit'), 'METAL:XAU':instrument('XAU', 'Metals', null, 'USD', 'OANDA') };
+const CLOSES: Record<string, number[]> = { MAPI:[800, 810, 820], IHSG:[7000, 7100, 7200], 'CRYPTO:BTC':[90000, 91000, 92000, 93000, 94000], 'CRYPTO:PEPE':[.0000040, .0000041, .0000042, .0000043, .0000044],
+  'CRYPTO:LINK':[12, 12.4, 12.8, 13, 13.2], 'METAL:XAU':[4400, 4410, 4420, 4430, 4440] };
+
+/* EDGE and terminal-api as the page sees them. `capabilities`: the session's; `datasets`: what the catalog route lists for a
+   principal without '*'; `holds`: whether terminal-api serves the asset shelf to it (else 403, as on the live site);
+   `instruments`: the manifest's instrument block per asset (to take one away) */
+async function world(o: { capabilities: string[]; datasets?: string[]; holds?: boolean; instruments?: Record<string, unknown> }) {
+  vi.resetModules();
+  const files: Record<string, Uint8Array> = {}, asked: string[] = [], bundles: any[] = [];
+  const put = async (url: string, doc: unknown) => { const b = await gz(doc); files[url] = b; return { url, sha256:await sha(b), bytes:b.byteLength, rows:1 } };
+  const holds = o.holds ?? true, shelf = (n: string) => n === 'assets' || n === 'asset_logos';
+  const refs: Record<string, unknown> = { tickers:TICKERS, brokers:columnar(['code', 'name', 'type'], []), logos:columnar(['ticker', 'sha256'], []),
+    fixed_income:columnar(['ticker', 'name', 'country'], [['ID10Y', 'Indonesia 10Y', 'Indonesia']]), assets:ASSETS, asset_logos:columnar(['ticker', 'sha256'], [['CRYPTO:BTC', 'a'.repeat(64)]]) };
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers:{ 'Content-Type':'application/json' } });
+  const NO = { error:{ code:'FORBIDDEN', message:'no', details:{ capability:'terminal.dataset:assets' } } };
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const u = String(url);
+    if (u === '/api/v1/auth/session') return json({ authenticated:true, login:'a', owner_key:'u_1', csrf_token:'t', access:{ plan:'x', role:'user', status:'active', mfa_ok:true, seed:false,
+      owner_key:'u_1', next:null, version:'db-0123456789ab', capabilities:o.capabilities, limits:{} } });
+    const cat = /^\/api\/v1\/catalog\/(.+)$/.exec(u);
+    if (cat) return json({ kind:cat[1], entries:(cat[1] === 'dataset' ? o.datasets || [] : []).map(id => ({ id, stage:'lab' })) });
+    const ref = /^\/api\/terminal\/v1\/reference\/(\w+)$/.exec(u);
+    if (ref) { asked.push(`reference ${ref[1]}`); return shelf(ref[1]) && !holds ? json(NO, 403) : json(await put(`https://bucket.test/ref/${ref[1]}`, refs[ref[1]])) }
+    if (u === '/api/terminal/v1/bundle') {
+      const body = JSON.parse(String(init!.body)); bundles.push(body); asked.push(`bundle ${body.ticker}`);
+      if (isAssetCode(body.ticker) && !holds) return json(NO, 403);
+      const closes = CLOSES[body.ticker]; if (!closes) return json({ error:'not_found' }, 404);
+      const datasets: Record<string, unknown> = {};
+      for (const d of body.datasets) datasets[d] = d === 'price' ? { data_through:'2026-10-05', files:[{ ...(await put(`https://bucket.test/${body.ticker}/price`, priceDoc(body.ticker, closes))), pack:'price' }] } : { files:[], data_through:null };
+      const references = body.references ? Object.fromEntries(await Promise.all(body.references.map(async (n: string) =>
+        [n, shelf(n) && !holds ? { unavailable:true } : await put(`https://bucket.test/ref/${n}`, refs[n])]))) : undefined;
+      const inst = (o.instruments || INSTRUMENTS)[body.ticker];
+      return json({ ticker:body.ticker, datasets, ...(isAssetCode(body.ticker) ? { kind:'asset', instrument:inst, timeframes:{ '30m':{ rows:10 }, '1h':{ rows:5 } } } : {}), ...(references ? { references } : {}) });
+    }
+    if (files[u]) return new Response(files[u].slice());
+    return json({}, 404);
+  });
+  const { liveData, LISTS, ASSET_LISTS } = await import('../../src/data/live');
+  return { liveData, LISTS, ASSET_LISTS, asked, bundles };
+}
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() });
+
+describe('the code of an instrument (shared/instrument-code.ts)', () => {
+  it('is the rule of catalog/instrument_codes.json, and no code is both', () => {
+    const rule = JSON.parse(readFileSync(new URL('../../../catalog/instrument_codes.json', import.meta.url), 'utf8'));
+    expect([IDX_CODE.source, ASSET_CODE.source]).toEqual([rule.idx, rule.asset]);
+    for (const ok of ['BBRI', 'IHSG', 'ID10Y', 'A', 'CRYPTO:BTC', 'METAL:XAU', 'CRYPTO:CMC90001', 'CRYPTO:1INCH']) expect(isInstrumentCode(ok), ok).toBe(true);
+    for (const bad of ['', 'bbri', 'crypto:BTC', 'CRYPTO:', ':BTC', 'C:BTC', 'CRYPTO:BTC:X', 'CRYPTO:btc', 'ABCDEFGHIJKLM', 'BB RI', null, 7]) expect(isInstrumentCode(bad), String(bad)).toBe(false);
+    expect([isAssetCode('LINK'), isAssetCode('CRYPTO:LINK')]).toEqual([false, true]);
+    expect([codeText('CRYPTO:BTC'), codeText('BBRI')]).toEqual(['BTC', 'BBRI']);
+  });
+  it('is what a tab\'s address and the drawings\' requests take', () => {
+    expect([tabSymbol('?in=edge&s=CRYPTO:PEPE'), tabSymbol('?s=crypto:pepe'), tabSymbol('?s=bbri'), tabSymbol('?s=CRYPTO:'), tabSymbol('?s=A B')]).toEqual(['CRYPTO:PEPE', 'CRYPTO:PEPE', 'BBRI', null, null]);
+    const api = readFileSync(new URL('../../src/data/drawingsApi.ts', import.meta.url), 'utf8');
+    expect(api).toMatch(/export const TICKER = \{ test:\(s: string\) => isInstrumentCode\(s\) \};/);
+  });
+});
+
+describe('a holder of everything (the beta\'s owner) opens a coin', () => {
+  it('in one /bundle with the asset lists, and the page\'s facts are the instrument\'s own data', async () => {
+    const w = await world({ capabilities:['*'] });
+    const M = await w.liveData('CRYPTO:PEPE');
+    // the opening's one request asks the stock lists and the shelf's; nothing is asked by its own route
+    expect(w.bundles[0].references).toEqual([...w.LISTS, ...w.ASSET_LISTS]);
+    expect(w.asked.filter(a => a.startsWith('reference'))).toEqual([]);
+    expect(M.symbol).toBe('CRYPTO:PEPE');
+    expect(M.market).toEqual({ name:'Crypto', label:'PEPE', venue:'Binance', pair:'PEPEUSDT', quote:'USDT', unit:'PEPE', timezone:'UTC', utcOffsetSeconds:0, daysPerYear:365, daysPerWeek:7,
+      benchmark:{ ticker:'CRYPTO:BTC', label:'BTC', name:'Bitcoin', pair:'BTCUSDT' } });
+    // no broker, events or live data: no Flow input at all (as a bond), no events rail, no live candles
+    expect([M.later, M.noEvents, M.live, M.fixedIncome, M.algo]).toEqual([undefined, true, undefined, undefined, undefined]);
+    expect(M.timeframes).toEqual(['30m', '1h']);
+    expect(M.ohlc.map(b => b.close)).toEqual(CLOSES['CRYPTO:PEPE']);
+    expect([M.isAsset!('CRYPTO:BTC'), M.isAsset!('MAPI'), M.isBond!('CRYPTO:BTC')]).toEqual([true, false, false]);
+    expect(await M.logosLater).toEqual({ 'CRYPTO:BTC':'a'.repeat(12) });
+  });
+  it('lists every market\'s instruments with its market, its exchange and what a person reads for it', async () => {
+    const M = await (await world({ capabilities:['*'] })).liveData('CRYPTO:PEPE');
+    const row = (t: string) => M.instruments.find(r => r[0] === t);
+    expect(row('CRYPTO:PEPE')).toEqual(['CRYPTO:PEPE', 'Pepe', 'Crypto', 0, { market:'Crypto', group:'Crypto', place:'Binance', label:'PEPE' }]);
+    expect(row('METAL:XAU')![4]).toEqual({ market:'Metals', group:'Metals', place:'OANDA', label:'XAU' });
+    expect(row('MAPI')![4]).toEqual({ market:'IDX · Equity', group:'IDX' });
+    expect(row('ID10Y')![4]).toEqual({ market:'Fixed income', group:'Fixed income', place:'Indonesia' });
+    // the search's choices: the exchange's own, each asset class as its data names it, the bonds
+    expect(M.markets).toEqual(['IDX', 'Crypto', 'Metals', 'Fixed income']);
+    // a coin and a stock that share a symbol are two instruments
+    expect([row('LINK')![1], row('CRYPTO:LINK')![1]]).toEqual(['Link Net', 'Chainlink']);
+  });
+  it('compares it with the benchmark its market names, read from the shelf; the benchmark itself and a class without one are compared with nothing', async () => {
+    let w = await world({ capabilities:['*'] });
+    let M = await w.liveData('CRYPTO:PEPE');
+    const series = await M.loadIhsg!();
+    expect(series.map(p => p.value)).toEqual(CLOSES['CRYPTO:BTC']);
+    expect(w.asked).toContain('bundle CRYPTO:BTC');
+    expect(w.asked).not.toContain('bundle IHSG');
+    for (const own of ['CRYPTO:BTC', 'METAL:XAU']) {
+      w = await world({ capabilities:['*'] }); M = await w.liveData(own);
+      expect([own, M.loadIhsg, M.market!.benchmark]).toEqual([own, undefined, null]);
+    }
+    expect(M.market).toMatchObject({ name:'Metals', label:'XAU', quote:'USD', venue:'OANDA' });
+  });
+  it('does not draw an asset whose manifest says nothing of its market, and says so', async () => {
+    const w = await world({ capabilities:['*'], instruments:{ ...INSTRUMENTS, 'CRYPTO:PEPE':{ symbol:'PEPE', quote:'USDT' } } });
+    const e = await w.liveData('CRYPTO:PEPE').catch(x => x);
+    expect(e.message).toBe("PEPE cannot be shown yet: its market's days and clock are not published.");
+  });
+  it('keeps a stock\'s page as it was: IHSG, broker data, no market', async () => {
+    const w = await world({ capabilities:['terminal.view'], datasets:['price', 'broker', 'events'] });
+    const M = await w.liveData('MAPI');
+    expect([M.market, M.noEvents, typeof M.loadIhsg, !!M.later]).toEqual([undefined, undefined, 'function', true]);
+    expect((await M.loadIhsg!()).map(p => p.value)).toEqual(CLOSES.IHSG);
+  });
+});
+
+describe('who reads the asset shelf', () => {
+  it('a plan that holds the data set asks the lists by their own route, after its catalog is read', async () => {
+    const w = await world({ capabilities:['terminal.view'], datasets:['price', 'assets'] });
+    const M = await w.liveData('MAPI');
+    expect(w.bundles[0].references).toEqual([...w.LISTS]);                  // the opening's request is every account's
+    expect(w.asked.filter(a => a.startsWith('reference')).sort()).toEqual(['reference asset_logos', 'reference assets']);
+    expect(M.instruments.some(r => r[0] === 'CRYPTO:BTC')).toBe(true);
+  });
+  it('a principal without it asks nothing of the shelf, and a remembered coin opens the stock with a line that says why', async () => {
+    const w = await world({ capabilities:['terminal.view'], datasets:['price'], holds:false });
+    const M = await w.liveData('CRYPTO:PEPE');
+    expect(w.asked.filter(a => /asset/.test(a))).toEqual([]);
+    expect(w.asked.filter(a => a === 'bundle CRYPTO:PEPE')).toHaveLength(1);    // the remembered ticker's one request, refused
+    expect([M.symbol, M.note, M.markets]).toEqual(['MAPI', 'PEPE is not a ticker in EDGE; showing MAPI.', ['IDX', 'Fixed income']]);
+    expect(M.instruments.some(r => isAssetCode(r[0]))).toBe(false);
+  });
+  it('a holder of everything on a site whose shelf is closed (the live site) opens the stock too', async () => {
+    const w = await world({ capabilities:['terminal.view', 'terminal.multichart'], datasets:['price'], holds:false });
+    const M = await w.liveData('CRYPTO:BTC');
+    expect([M.symbol, M.market]).toEqual(['MAPI', undefined]);
+  });
+});
+
+describe('the market\'s own days, prices and words', () => {
+  it('a daily chart\'s year is the market\'s trading days; the exchange\'s stays 252', () => {
+    expect([periodsPerYear('D'), periodsPerYear('D', undefined, 365), periodsPerYear('W', undefined, 365), periodsPerYear('M', undefined, 365)]).toEqual([252, 365, 52, 12]);
+    expect([periodsPerYear('1h', 8760, 365), periodsPerYear('1h', undefined, 365), periodsPerYear('1h')]).toEqual([8760, 365, 252]);
+    const main = readFileSync(new URL('../../src/main.ts', import.meta.url), 'utf8');
+    // set on every build: a stock built in place after a coin takes its own number back
+    expect(main).toMatch(/if \(inp\.k === 'annualization_periods'\) inp\.def = periodsPerYear\(M\.tf \|\| 'D', M\.intraday\?\.barsPerYear, M\.market\?\.daysPerYear\);/);
+    expect(main).not.toMatch(/if \(M\.tf && M\.tf !== 'D'\) for \(const ind of IND_REG/);
+  });
+  it('the search ranks an asset by the symbol a person types, beside a stock of the same letters', () => {
+    const rows = [['LINK', 'Link Net', 'Infrastructures', 0, { market:'IDX · Equity', group:'IDX' }], ['BTPS', 'Bank BTPN Syariah', 'Financials', 0, { market:'IDX · Equity', group:'IDX' }],
+      ['CRYPTO:BTC', 'Bitcoin', 'Crypto', 0, { market:'Crypto', group:'Crypto', place:'Binance', label:'BTC' }],
+      ['CRYPTO:LINK', 'Chainlink', 'Crypto', 0, { market:'Crypto', group:'Crypto', place:'Bybit', label:'LINK' }]] as any[];
+    expect(rankInstruments(rows, 'btc').map(r => r[0])).toEqual(['CRYPTO:BTC']);
+    expect(rankInstruments(rows, 'link').map(r => r[0])).toEqual(['LINK', 'CRYPTO:LINK']);          // both typed whole: the list's order
+    expect(rankInstruments(rows, 'bt').map(r => r[0])).toEqual(['BTPS', 'CRYPTO:BTC']);
+    expect(rankInstruments(rows, 'bybit').map(r => r[0])).toEqual(['CRYPTO:LINK']);
+    expect(rankInstruments(rows, 'crypto').map(r => r[0])).toEqual(['CRYPTO:BTC', 'CRYPTO:LINK']);    // the market's name, not the code's class
+  });
+  it('the price axis is given the room of the instrument\'s longest price', () => {
+    const bars = [{ high:.0000044, low:.0000011, close:.000004 }, { high:.0000041, low:.0000012, close:.000004 }];
+    expect(widestPriceText(bars, 9)).toBe('0.000004400');
+    expect(widestPriceText([{ high:10125, low:9875 }], 0)).toBe('10,125');
+    expect(widestPriceText([{ close:7123.45 }], 2)).toBe(priceText(7123.45, 2));
+    expect(widestPriceText([], 2)).toBe('');
+  });
+  it('a drawing\'s day without a candle starts where the market\'s day starts', () => {
+    const point = (json: string) => JSON.parse(json)[0].points[0].time;
+    const drawn = JSON.stringify([{ id:'d1', points:[{ time:'2026-10-09', price:1 }] }]);
+    const keys = ['2026-10-01T00:00', '2026-10-01T01:00'];
+    expect(point(onIntradayCandles(drawn, keys, '00:00'))).toBe(point(onIntradayCandles(JSON.stringify([{ id:'d1', points:[{ time:'2026-10-09', price:1 }] }]), ['2026-10-09T00:00'])));
+    expect(point(onIntradayCandles(drawn, keys))).not.toBe(point(onIntradayCandles(drawn, keys, '00:00')));       // the exchange's 09:00, as before
+  });
+});

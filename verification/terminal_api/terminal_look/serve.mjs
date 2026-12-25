@@ -42,7 +42,11 @@ export async function serve(DATA, TICKER) {
       return { year:+y, body:gz(doc), rows:yr.length, through:yr.at(-1)[0] } });
   }
   const NAMES = { BBRI:'Bank Rakyat Indonesia', BBCA:'Bank Central Asia' };   // the served ticker is listed whichever it is
-  const TICKERS = gz({ columns:['ticker', 'name', 'type', 'sector'], ticker:[TICKER, 'IHSG'], name:[NAMES[TICKER] || TICKER, 'Composite Index'], type:['stock', 'index'], sector:['Finance', null] });
+  /* LOOK_LIST = n: n made-up rows more in the ticker list (ZA00, ZA01 ...: names and sectors only, no file), so a check of the
+     search measures a list of the real size (PAGE_PERFORMANCE.md: measured at the real data size) */
+  const MORE = Array.from({ length:+process.env.LOOK_LIST || 0 }, (_, k) => [`Z${String.fromCharCode(65 + Math.floor(k / 100) % 26)}${String(k % 100).padStart(2, '0')}`, `PT Made Up ${k + 1} Tbk`, ['Energy', 'Financials', 'Technology', 'Industrials'][k % 4]]);
+  const TICKERS = gz({ columns:['ticker', 'name', 'type', 'sector'], ticker:[TICKER, 'IHSG', ...MORE.map(m => m[0])], name:[NAMES[TICKER] || TICKER, 'Composite Index', ...MORE.map(m => m[1])],
+    type:['stock', 'index', ...MORE.map(() => 'stock')], sector:['Finance', null, ...MORE.map(m => m[2])] });
 
   /* UD185: the brokers' class when DATA holds brokers.json ([code, name, class] rows of IDX_Broker_Profile, read-only), so
      the Institutional vs Retail section and FL34 have their lists offline; without it every broker is unclassified */
