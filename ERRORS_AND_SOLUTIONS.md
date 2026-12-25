@@ -21961,9 +21961,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   sandbox (not measured). It does not apply to a service that never sleeps (terminal-api): there the kept connection only saves time.
 - **Each start costs about 11 minutes awake:** its load (18-45 s), 5 minutes of polling (`SCREENER_IDLE_POLL_S`), then
   Railway's own wait after the last outbound traffic. Billed memory: 24 Dec 19,206 GB-seconds, about $0.07.
-- **Solution (proposed, not built):** the two functions `transport` and `async_transport` of `wake.py` keep no idle
-  connection (`httpx.Limits(max_keepalive_connections=0)`), so every sleeping service is covered in one place. Cost: a new
-  private connection per call (not measured). It does not cover 1 and 3, nor the platform's own requests (M940).
+- **Solution (proposed, not built):** in `wake.py` (one place, every sleeping service) a kept connection is closed after one
+  quiet minute. The worker is still awake then (it stays up about 11 minutes after a call), so the closing packet wakes
+  nothing, and nothing is left to close at a deploy. Calls that follow each other keep reusing it as today.
+  - Not chosen: keeping no connection at all (`max_keepalive_connections=0`). Measured 2026-12-25 (the user asked whether
+    pages load slower): a new connection costs 1-24 ms for the address lookup and 2-8 ms to connect (flows of edge-bff,
+    24 Dec 17:43 UTC) and about 1 ms in httpx (local, 400 calls, three rounds), so about 0.03 s per call; today about one call in four
+    already opens a new one (206 lookups for 756 worker calls).
+  - Effect that stays: a deploy no longer warms the workers by accident, so the first person who opens the Screener or the
+    Backtest right after a deploy waits for the worker's load (18-45 s), as at any other quiet moment.
+  - It does not cover 1 and 3, nor the platform's own requests (M940).
 - **Not the cause:** M940's 30-second requests from the Railway host did not return; the publisher, the crons and the
   scheduled pattern scans do not call this worker.
 - **Railway support's reading (pasted by the user 2026-12-25):** "most likely edge-bff connecting to both workers at
