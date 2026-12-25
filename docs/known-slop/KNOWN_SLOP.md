@@ -1166,12 +1166,12 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1122 | A deploy of the beta wakes the sleeping workers: kept connections closed at shutdown (found from the user's question) | KS-39 |
 | M1142 | Two indicator panes in the engine's cycle colours, not the mockup's (found by the user on the beta, 2026-12-25) | KS-38 |
 | M1143 | The Terminal's indicator legend took the chart: 30 px a row on a white band, a hidden indicator keeping its figures (found by the user, 2026-12-25) | KS-08 |
-| M1150 | A cron schedule written in a file the platform does not read: the job ran once and never by the hour (found by its author, 2026-12-25) | KS-39 |
 | M1151 | The Terminal's search drew its whole list on every keystroke: 157-243 ms at 962 rows (found by its author measuring at the real size, 2026-12-25) | KS-13 |
 | M1152 | A bond's page kept an empty 24 px events rail under its chart (found by its author, 2026-12-25) | KS-02 |
 | M1153 | Terminal: a new Historical Volatility on D after W annualized with the weekly chart's 52 (found by its author, 2026-12-25) | KS-11 |
 | M1154 | The search's market pills ran under the grouping toggle at 360 and 390 px (found by its author with the longest name, before any deploy, 2026-12-25) | KS-08, KS-36 |
 | M1155 | A second publisher with its own, shorter list of the bucket's passing codes: one canceled read ended its run (M263 again; found by its author in the first scheduled run, 2026-12-25) | KS-23, KS-24 |
+| M1156 | A cron schedule written in a file the platform does not read: the job ran once and never by the hour (found by its author, 2026-12-25) | KS-39 |
 
 ### Checker findings with no ERRORS entry
 

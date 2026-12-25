@@ -11180,7 +11180,7 @@ in its staleness check.
 - **Verified:** `test_a_coin_without_an_answer_is_asked_again_alone` (fails on the old code); live 486 of 486 ready 48 s after the start. No coin has gone
   unanswered since, so the new path has not run live yet.
 
-### M1150 — asset-publisher was never scheduled: the hourly schedule written in its `railway.json` is not read by Railway for a new service (found 2026-12-25 06:38 UTC by its author: the run of 06:35 did not happen; fixed on the service 06:39 UTC; tested by its author only)
+### M1156 — asset-publisher was never scheduled: the hourly schedule written in its `railway.json` is not read by Railway for a new service (found 2026-12-25 06:38 UTC by its author: the run of 06:35 did not happen; fixed on the service 06:39 UTC; tested by its author only)
 
 - **Symptom:** the "cron version" uploaded at 05:25 UTC (deployment `fafda4d3`) ran once at once and never again: no run at
   06:35. Each earlier upload had run at once too, which was read as "an upload without a schedule runs once".
@@ -11200,6 +11200,8 @@ in its staleness check.
   after the minute asked). The first of them ended on a canceled bucket read, another defect (M1155); the second ended well.
 - **Lesson:** after a service is made or its schedule changed, read the setting back from the service and read the first
   scheduled run's log; "it ran when uploaded" is the sign of no schedule, not of one.
+- **Numbering:** written as M1150 on the branch; main's M1150 is the indicator pane's room (UD657), so this one is M1156
+  since the merge of 2026-12-25 16:20 UTC.
 
 ### M1151 — The Terminal's search drew its whole list again on every keystroke: 157-243 ms at 962 rows, over the 100 ms of a view change (found 2026-12-25 by its author measuring EXEC-CRYPTO-PAGES T2 at the real size; fixed in `3703e392`, on the branch; tested by its author only)
 

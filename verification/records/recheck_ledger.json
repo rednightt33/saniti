@@ -50415,13 +50415,13 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M979"
   },
   {
-   "key": "errors/M1150",
-   "finding_id": "M1150",
+   "key": "errors/M1156",
+   "finding_id": "M1156",
    "title": "asset-publisher was never scheduled: its railway.json is not read by Railway for a new service",
    "errors": [
-    "M1150"
+    "M1156"
    ],
-   "finding": "ERRORS M1150 symptom: the cron version of asset-publisher uploaded 2026-12-25 05:25 UTC ran once and never again (no run at 06:35); the service's configuration held no cronSchedule and no restart policy.",
+   "finding": "ERRORS M1156 symptom: the cron version of asset-publisher uploaded 2026-12-25 05:25 UTC ran once and never again (no run at 06:35); the service's configuration held no cronSchedule and no restart policy.",
    "fix_note": "the schedule 35 * * * * and the restart policy NEVER set on the service (2026-12-25 06:39 UTC) and a redeploy; deploy.sh no longer edits railway.json; README says where the schedule lives",
    "author_test": "By its author only: the service's configuration read back with both settings; `railway cron list` shows the runs the schedule started at 07:42:05 and 08:42:05 UTC (the second ended well; the first ended on ERRORS M1155).",
    "recheck_action": "Read the configuration of every service made by CLI upload since 2026-12-24 (asset-price-loader, asset-price-cron, asset-redis-worker, asset-publisher) against its railway.json and .railway/railway.ts: schedule, restart policy, builder; read three consecutive hourly runs of asset-publisher in its log; look for any other record that says a railway.json setting is in force.",
@@ -50437,7 +50437,7 @@
    "fix_commits": [
     "a704fe8a"
    ],
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1150"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1156"
   },
   {
    "key": "errors/M1151",
