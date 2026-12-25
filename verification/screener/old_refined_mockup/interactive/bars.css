@@ -1,0 +1,37 @@
+/* the filter and preset bar (bars.ts) */
+.tb{gap:0}.bx{display:grid;gap:10px;min-width:0;font-size:var(--fs-12)}
+.bx-r{display:flex;align-items:center;gap:8px;min-width:0}
+.bx-l{flex:none;width:48px;color:var(--text-3)}
+.bx-f{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}.bx-r:has(>.bx-f){align-items:flex-start}.bx-r:has(>.bx-f)>:is(.bx-l,.bx-n){line-height:32px}.bx-r:has(>.bx-f)>.iconbtn{margin-top:2px}
+.bx .btn{padding:0 10px;gap:6px;font-weight:var(--fw-medium);white-space:nowrap;flex:none}.bx .btn .ic{width:14px;height:14px;color:var(--text-3)}
+.bx .btn b{font-weight:var(--fw-semibold)}
+.bx .btn.set{color:var(--blue-tag);background:var(--blue-bg);border-color:transparent}.bx .btn.set .ic{color:currentColor}
+.bx-n{flex:none;margin-left:auto;padding-left:8px;color:var(--text-3);white-space:nowrap;line-height:28px}.bx-n b{color:var(--text);font-weight:var(--fw-semibold)}
+.bx-p{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0;height:32px;overflow:hidden}
+.bx .pc{height:32px;padding:0 12px;gap:7px;font-size:var(--fs-12)}.bx .pc i,.bx .pc.on i{all:unset;color:var(--text-3);font-weight:var(--fw-regular)}.bx .pc.on{background:var(--sel);border-color:var(--border-2);font-weight:var(--fw-semibold)}.bx .pc[disabled]{background:none;color:var(--text-3)}
+.bx-e{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;flex:none;line-height:20px;color:var(--text-2)}
+.bx-e .bx-a{line-height:20px}.bx-t{display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}.bx-t input{margin:0;width:14px;height:14px}.bx-t i,.bx-a i{font-style:normal;color:var(--text-3)}
+.bx-a{all:unset;box-sizing:border-box;cursor:pointer}
+.bx-a{color:var(--text-2);white-space:nowrap}.bx-a:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.bx .bx-a:focus-visible,.mock button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px;border-radius:6px}
+.bx-q{color:var(--text-3);line-height:32px}
+#pop .mn.preset{width:330px}#pop .mn.addf,#pop .mn.flt{width:280px}
+/* a preset's circled "!" (bars.ts): on the chip's right end, one unit with it */
+.pcw{display:inline-grid;flex:none}.pcw>.pc{grid-area:1/1}.bx .pcw>.pc{padding:0 25px 0 10px;gap:6px}
+.why{all:unset;box-sizing:border-box;grid-area:1/1;justify-self:end;align-self:stretch;z-index:1;display:inline-grid;place-items:center;width:23px;margin-right:1px;border-radius:var(--r-md);color:var(--text-3);cursor:help}
+.why .ic{width:14px;height:14px}.why:hover,.why[aria-describedby]{color:var(--text)}.ttip{max-width:280px}
+/* the checkboxes on the filters' line stand in the middle of its buttons */
+.bx-r:has(>.bx-f)>.bx-e{min-height:32px;margin-left:8px}
+/* the note strip */
+.mock{position:sticky;top:0;z-index:40;flex-wrap:wrap}.mock .btn{height:28px;font-size:var(--fs-12);padding:0 10px}.mock .seg button{min-width:26px;padding:0 7px}
+/* ---- the results as in the first interactive file (the user 2026-12-24, picture 2) ---- */
+.rs .tbl,.rs .tbl td{font-size:12.5px}.rs .tbl th{height:37px}.rs .tbl td{height:36px}
+.rs .stk{display:grid;grid-template-columns:24px max-content;gap:0 8px;width:auto}.rs .stk .logo{width:24px;height:24px;font-size:9px}.rs .tbl .sub{max-width:var(--sub,200px);font-size:var(--fs-xs);color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:var(--fw-regular)}
+.rs .tbl td{white-space:nowrap}.rs .tbl th button,.rs .tbl th button span{white-space:normal;text-align:inherit;overflow:visible;text-overflow:clip}.rs .tbl th button{line-height:15px;vertical-align:middle}
+.rs .tbl th.cc{line-height:inherit;white-space:nowrap}.rs .tbl th.cc>button:last-child{max-width:150px;vertical-align:middle}
+.rs .tbl th.cc .hv{display:inline-grid;place-items:center;vertical-align:middle;width:18px;height:22px;margin:0 2px 0 -4px;padding:0;background:none;box-shadow:none;color:var(--text-2);border-radius:var(--r-xs);opacity:0}.rs .tbl th.cc .hv:hover{box-shadow:none;color:var(--text)}.rs .tbl th.cc:hover .hv,.rs .tbl th.cc .hv:focus-visible,.rs .tbl th.cc .hv[aria-expanded=true]{opacity:1}.rs .tbl th.cc .hv .ic{width:13px;height:13px}
+@media (hover:none){.rs .tbl th.cc .hv{display:none}}
+@container (max-width:1330px){.rs .stk .logo{display:grid}.rs .tbl .sub{max-width:var(--sub,132px)}}
+
+@container (max-width:760px){.bx-r{flex-wrap:wrap}.bx-l{width:auto}.bx-l:empty{display:none}.bx-f,.bx-p{flex:1 1 100%}.bx-p{height:70px}.bx-e{flex:1 1 100%}.bx-n{margin-left:0;padding:0}.bx .btn{max-width:100%;overflow:hidden}.rs .stk{grid-template-columns:104px}.rs .stk .logo{display:none}.rs .tbl .sub{max-width:104px}}
+@media (max-width:760px){.mock{position:static}}

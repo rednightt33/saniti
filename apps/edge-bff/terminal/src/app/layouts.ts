@@ -142,6 +142,8 @@ const alertOn = (ask: AlertChart) => {
   if (ask.tf) store.set('ml.tf', ask.tf);
   markAlert(ask);
 };
+/** the state in a `canonical` text (BASE_KEY), or null when there is none or it cannot be read */
+const stateOf = (text: string | null): Record<string, string> | null => { try { const a = JSON.parse(text || 'null'); return Array.isArray(a) ? Object.fromEntries(a) : null } catch { return null } };
 /** the stored page becomes the layout (its settings, its mark, its saved state), for an alert on its ticker and timeframe */
 const storeLayout = (state: Record<string, string>, a: Active, ask?: AlertChart) => {
   applyState(state, (k, v) => store.set(k, v), k => store.remove(k));
@@ -158,10 +160,20 @@ const worthKeeping = (s: Record<string, string>) => { let n = 0; try { const a =
     layout as it is saved, before anything is loaded, so that device's chart is neither shown under its name nor saved into it.
     The arrangement and charts 2-4 are this browser's and stay. Null in every other start, and with Autosave off: nothing is
     saved by itself then, and what differs may be work not saved yet (the unsaved mark says so). A layout that is gone, or
-    no answer in time: no layout is open, as after a sign-in before UD538 */
+    no answer in time: no layout is open, as after a sign-in before UD538.
+    ERRORS M1119: a layout this browser opened a moment ago (REBASE_KEY: opened, not settled yet) was changed by no other device. What
+    differs was written after it was stored: by the page it was opened from, still finishing its work, or by the account's copy of a
+    setting. The layout as it was opened is in this browser (BASE_KEY), so it is put back from there: nothing is asked, it is never
+    dropped, and the timeframe stays the one it was opened on (an alert's) */
 export function layoutAgainFirst(): Promise<void> | null {
   const id = activeLayoutId(store.get(ACTIVE_KEY)), left = store.get(WITH_KEY)?.replace(UNSAVED, '');
   if (!id || !left || store.get(AUTO_KEY) === '0' || left === fingerprint(snapshotOf(k => store.get(k)))) return null;
+  const opened = store.get(REBASE_KEY) === '1' ? stateOf(store.get(BASE_KEY)) : null;
+  if (opened && fingerprint(opened) === left) {
+    const tf = store.get('ml.tf');
+    applyState(tf ? { ...opened, 'ml.tf':tf } : opened, (k, v) => store.set(k, v), k => store.remove(k));
+    return null;
+  }
   let done = false;
   const none = () => { if (done) return; done = true; for (const k of [ACTIVE_KEY, WITH_KEY, BASE_KEY, GRID_BASE_KEY, REBASE_KEY]) store.remove(k) };
   const read = layoutsApi.get(id).then(l => {

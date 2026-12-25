@@ -203,7 +203,7 @@ A new table (any asset class, any frequency) is ready for the AI only when every
 | D19 | 2026-09-12 | First Feature 01 migration failed | A renamed CTE alias; PostgreSQL rolled the whole transaction back | Alias corrected, absence of partial objects verified, re-applied | FIXED | Migrations run in one transaction and are rehearsed on a scratch database |
 | D20 | 2026-10-11 | Fixed-income prices had separate daily/recovery crons and monitoring rows, but no Feature04 enqueue or Telegram tracking path | Feature04 and telegram-monitor recognized only the IDX price source; the fixed-income updater source was deployed separately and is not present in this repository | Universe-classified database triggers enqueue only fixed-income `price/1D` tickers and translate each committed `Monitoring_Fixed_Income` row into a source-specific price event plus gated Feature04 run. Existing worker/monitor/trigger services were extended; cron services and schedules stay independent. Rollback trigger tests, 24-ticker backfill, and live Telegram completion passed | FIXED | A new source with its own scheduler needs a committed monitoring-to-feature bridge and source-specific notification acknowledgement; do not couple it through a hardcoded ticker list |
 | D21 | 2026-10-25 | Stockbit insider (`/insider/company/majorholder`, pulled 2026-10-25, not loaded): 38 percentage values are `±922337203685477.62`; 475 rows show previous % `0.00` although previous shares > 0 (e.g. ABBA 2020-02-25, 1,592,831,618 shares); 2.8% of previous/current % do not match shares ÷ shares outstanding; change % differs from current % − previous % in 22% of rows; the API `id` repeats across rows | Verified by recomputation (shares outstanding derived per ticker and date from holders ≥5%): 93.1% of 209,438 values match exactly and 3.3% within one last digit. The sentinel is an int64 overflow (division by a missing share base). Previous % uses the share base of the previous report: after a rights issue or placement it differs (546 of 1,278 previous-only mismatches match an earlier base, e.g. ACST 2020-09-07 86.13% → 73.11% with no change in shares). Change % is change shares ÷ current base (97% match), not the difference of the rounded percentages (78%), except when the base changed. `id` is the holder id, not a transaction id (153 rows stay identical on every transaction field). Shares: current − previous = change in 104,738 of 104,738 rows | Planned for `idx_event_annotation` (PLAN.md, EVENT-ANNOTATION): sentinel and placeholder 0 stored as NULL with a reason; a percentage-quality flag per row; key = transaction fields + sequence number | OPEN | A percentage needs its denominator: declare which base (previous or current report) each percentage uses and validate it by recomputation on the full history, not a sample; a source `id` is not a row key until its uniqueness is measured (A1.1, A1.4, A3.15a) |
-| D22 | 2026-10-27 | Split history is mixed in `Price_Stock_Indonesia_IDX`: PBSA closes 845 on 2026-10-13 and 384 on 2026-10-14 (its split ex-date) with every older row on the pre-split scale, while RAJA is adjusted across its 2026-07-16 split. Every indicator over such a boundary is distorted (Feature 04 PBSA 2026-10-27: `rsi_14` 22.8, `sma_50` 706.4 against a close near 300); the Backtest warns with `ADJUSTED_HISTORY_BOUNDARY` 2026-09-12 (CONTRACT.md K4). Second observed instance, FORU (rights issue, ex-date 2026-09-22): close 2,560 → 176, Feature 04 `bb_lower_20` negative on 16 sessions 2026-09-25..10-16 (lowest −2,114.1) and `sma_50` 1,484.04 against a close of 94 on 2026-10-27. Derived count (live 2026-10-28: `idx_event_annotation` family `CORPORATE_ACTION`, type in `PRICE_ACTION_TYPES` (`apps/edge-bff/backtest/src/core/datafile.ts:236`), ex-date from `ADJUSTED_HISTORY_BOUNDARY` to the last bar 2026-10-27): 8 price-affecting actions on 8 tickers: rights issues FORU 09-22, BAJA 09-28, ENRG 10-05 (1,440 → 1,030), VKTR 10-07 (835 → 670), AHAP 10-09, BRNA 10-09, BUVA 10-14 and the PBSA split 10-14; 5 more are dated later (MGLV, CBRE, PPGL, BMAS, PRDA, 2026-11-02..12-18). Found by the Screener audit (`verification/screener/AUDIT.md`) | Verified from code: `apps/idx-price-cron/price_update.py` asks TradingView for split-adjusted candles (`request_symbol`, `"adjustment": "splits"`) but only the last `--request-bars` (default 5) per run, and upserts them; rows loaded earlier are never rewritten, so a split after a row was loaded leaves that row on the old scale. Suspected, not verified: the history before 2026-09-12 was adjusted once at the bulk load. Verified 2026-10-31 (PRICE-GAP-0917, `verification/price_gap_0917/full_scan.py`, read-only): all 1,331,073 stored rows of 844 stocks against TradingView now: 829 stocks equal on every day since 2018 (the bulk-load history is adjusted, e.g. AGRO 2020-12-02 close 591.928975); AHAP, BUVA, ENRG, FORU, PBSA and VKTR on the raw scale from their first row to the day before the ex-date (constant ratio); 9 stocks differ by at most 0.0004 % on 2020-12-02 only. User decision 2026-10-31: the current TradingView version is correct for the six; plan PRICE-GAP-0917 (full re-pull of the six, Feature 01/04 full recalculation; S8 proposes detection in the daily price run). Done 2026-10-31 (EXEC-PRICE-GAP-0917): the six stocks' 10,229 stored rows replaced with TradingView's candles (PBSA 2026-10-08 from the stored candle ÷ 2, M313), Feature 01 and Feature 04 recalculated in full for them; every other stock already equals TradingView. Still OPEN as a class: the next price-affecting actions (MGLV 2026-11-02, PPGL and CBRE 2026-11-03, BMAS 2026-11-24, PRDA 2026-12-18) leave the same scale break until handled by hand with the same procedure (user: "S7 saja", S8 not approved). **Class:** any incrementally loaded series whose source revises history retroactively (splits, bonus shares, rights; later index rebasing, macro revisions); every consumer computed from it (Feature 01/04, Terminal, Backtest, Screener, AI answers) inherits it | None yet. The fix belongs to the data layer: on a split/bonus/rights event (`idx_event_annotation`), re-pull or rescale the ticker's full history, then let Feature 04 recalculate the affected suffix (needs the user's go). Until then the Backtest warns (`ADJUSTED_HISTORY_BOUNDARY`), and the Screener applies a TEMPORARY rule (user decision P4, 2026-10-28, `EXEC.md` EXEC-SCREENER): a ticker with such an action between the boundary and its last bar is hidden by default; when the user shows it through the filter, its row and its values are shown with a remark naming the action and the ex-date. Proposal: `FUTURE_PLAN.md` E2. 2026-11-16 (EXEC-BACKTEST-REVAMP P9.4, user "opsi A"): the daily terminal-publisher run reports on Telegram the corporate actions of the last 60 days whose published close was not pulled again after them (`Broker_Basis_Report`), and `UPDATE_TABLE.md` part C lists the steps; the pull itself stays manual (S7). 2026-12-11 (user go UD219/UD223): PPGL, PSSI, BMAS and RDTX pulled again, daily and intraday, with Feature 01/04 recomputed (`UPDATE_TABLE.md` C2, `DATABASE_CHANGELOG.md` 2026-12-11); these four instances are done, the class stays OPEN | OPEN | A3.14: a source that adjusts history retroactively needs a history refresh triggered by the corporate-action event, not only a daily tail |
+| D22 | 2026-10-27 | Split history is mixed in `Price_Stock_Indonesia_IDX`: PBSA closes 845 on 2026-10-13 and 384 on 2026-10-14 (its split ex-date) with every older row on the pre-split scale, while RAJA is adjusted across its 2026-07-16 split. Every indicator over such a boundary is distorted (Feature 04 PBSA 2026-10-27: `rsi_14` 22.8, `sma_50` 706.4 against a close near 300); the Backtest warns with `ADJUSTED_HISTORY_BOUNDARY` 2026-09-12 (CONTRACT.md K4). Second observed instance, FORU (rights issue, ex-date 2026-09-22): close 2,560 → 176, Feature 04 `bb_lower_20` negative on 16 sessions 2026-09-25..10-16 (lowest −2,114.1) and `sma_50` 1,484.04 against a close of 94 on 2026-10-27. Derived count (live 2026-10-28: `idx_event_annotation` family `CORPORATE_ACTION`, type in `PRICE_ACTION_TYPES` (`apps/edge-bff/backtest/src/core/datafile.ts:236`), ex-date from `ADJUSTED_HISTORY_BOUNDARY` to the last bar 2026-10-27): 8 price-affecting actions on 8 tickers: rights issues FORU 09-22, BAJA 09-28, ENRG 10-05 (1,440 → 1,030), VKTR 10-07 (835 → 670), AHAP 10-09, BRNA 10-09, BUVA 10-14 and the PBSA split 10-14; 5 more are dated later (MGLV, CBRE, PPGL, BMAS, PRDA, 2026-11-02..12-18). Found by the Screener audit (`verification/screener/AUDIT.md`) | Verified from code: `apps/idx-price-cron/price_update.py` asks TradingView for split-adjusted candles (`request_symbol`, `"adjustment": "splits"`) but only the last `--request-bars` (default 5) per run, and upserts them; rows loaded earlier are never rewritten, so a split after a row was loaded leaves that row on the old scale. Suspected, not verified: the history before 2026-09-12 was adjusted once at the bulk load. Verified 2026-10-31 (PRICE-GAP-0917, `verification/price_gap_0917/full_scan.py`, read-only): all 1,331,073 stored rows of 844 stocks against TradingView now: 829 stocks equal on every day since 2018 (the bulk-load history is adjusted, e.g. AGRO 2020-12-02 close 591.928975); AHAP, BUVA, ENRG, FORU, PBSA and VKTR on the raw scale from their first row to the day before the ex-date (constant ratio); 9 stocks differ by at most 0.0004 % on 2020-12-02 only. User decision 2026-10-31: the current TradingView version is correct for the six; plan PRICE-GAP-0917 (full re-pull of the six, Feature 01/04 full recalculation; S8 proposes detection in the daily price run). Done 2026-10-31 (EXEC-PRICE-GAP-0917): the six stocks' 10,229 stored rows replaced with TradingView's candles (PBSA 2026-10-08 from the stored candle ÷ 2, M313), Feature 01 and Feature 04 recalculated in full for them; every other stock already equals TradingView. Still OPEN as a class: the next price-affecting actions (MGLV 2026-11-02, PPGL and CBRE 2026-11-03, BMAS 2026-11-24, PRDA 2026-12-18) leave the same scale break until handled by hand with the same procedure (user: "S7 saja", S8 not approved). **Class:** any incrementally loaded series whose source revises history retroactively (splits, bonus shares, rights; later index rebasing, macro revisions); every consumer computed from it (Feature 01/04, Terminal, Backtest, Screener, AI answers) inherits it | None yet. The fix belongs to the data layer: on a split/bonus/rights event (`idx_event_annotation`), re-pull or rescale the ticker's full history, then let Feature 04 recalculate the affected suffix (needs the user's go). Until then the Backtest warns (`ADJUSTED_HISTORY_BOUNDARY`), and the Screener applies a TEMPORARY rule (user decision P4, 2026-10-28, `EXEC.md` EXEC-SCREENER): a ticker with such an action between the boundary and its last bar is hidden by default; when the user shows it through the filter, its row and its values are shown with a remark naming the action and the ex-date. Proposal: `FUTURE_PLAN.md` E2. 2026-11-16 (EXEC-BACKTEST-REVAMP P9.4, user "opsi A"): the daily terminal-publisher run reports on Telegram the corporate actions of the last 60 days whose published close was not pulled again after them (`Broker_Basis_Report`), and `UPDATE_TABLE.md` part C lists the steps; the pull itself stays manual (S7). 2026-12-11 (user go UD219/UD223): PPGL, PSSI, BMAS and RDTX pulled again, daily and intraday, with Feature 01/04 recomputed (`UPDATE_TABLE.md` C2, `DATABASE_CHANGELOG.md` 2026-12-11); these four instances are done. 2026-12-24 (user, UD614): PRDA pulled again the same way (`DATABASE_CHANGELOG.md` 2026-12-24); no price break is open now. The class stays OPEN | OPEN | A3.14: a source that adjusts history retroactively needs a history refresh triggered by the corporate-action event, not only a daily tail |
 | D23 | 2026-10-27 | `Universe_Equity_Description` has `Sector` and `Industry` swapped relative to `IDX_Stock_Universe`: 844 of 844 rows are consistent with a swap; 841 differ, the other 3 are `Undefined` in both columns (XCID, XCIS, XSPI) (ADRO: Sector `Coal`, Industry `Energy`; BBCA: Sector `Banks`, Industry `Financials`; pgweb query 2026-10-27, re-checked 2026-10-28). The table is in the AI backend's table list (`apps/market-ai-backend/app/tools.py`) | Verified: `IDX_Stock_Universe` took its classification from this table on 2026-09-07 (migration `20260907_001`), and D01's swap (2026-09-12) corrected `IDX_Stock_Universe` only. **Class:** a column-meaning fix applied to one table while copies of the same columns live in other tables | None yet: a one-transaction swap of the two columns, verified against `IDX_Stock_Universe`, needs the user's go. The Screener reads classification from `IDX_Stock_Universe` only. Proposal: `FUTURE_PLAN.md` E3 | OPEN | A1.4: after fixing a column's meaning, search every table and catalog row that carries the same column and fix or document each |
 | D24 | 2026-10-27 | stockbit-updater round `3323340d` (`Monitoring_Stockbit_Update`, APPLY, deployment `255ca937`, 2026-10-27 14:18:02–14:24:52 UTC) ended `FAILED` with `TypeError: Object of type date is not JSON serializable`, after its broker step (no pending date, 0 rows) and its Feature step were recorded and before `index_result` (pgweb read 2026-10-28). The next round, `51a399f1` of a new deployment `168cfa9e` (14:28–14:53 UTC), succeeded; its `index_result` carries `"mode": "incremental"` and a `tickers.IHSG.price` block with first and last dates. None of these IDs is in `RAILWAY_CHANGELOG.md` or this file. Found by the Screener audit (`verification/screener/AUDIT.md`; `verification/screener/audit/verify_flow.json`, additional findings) | Suspected: the deployed index step returned `date` objects inside `index_result`, and `record()` wraps a dict in psycopg `Jsonb` (`apps/stockbit-updater/updater.py:59-62`), which serialises with plain `json.dumps` (no `default=str`, unlike `emit()` at :44). Verified: the code of both deployments is not in Git: `refresh_index` at HEAD and at `origin/main` `010af1e` returns only `newest` and `seconds` (`apps/stockbit-updater/refresh.py:157-180`), no branch holds `incremental` or `p_from` there, and `deploy.sh` uploads the local working tree. Check: the `round_failed` trace in the log of deployment `255ca937`, and the uploaded source of `168cfa9e` compared with Git. **Class:** every JSON column written from Python values through `Jsonb` without a serialiser (dates, `Decimal`); every CLI-uploaded service deployed from a tree that is not committed (M217) | None yet: commit the deployed stockbit-updater code (from whoever deployed it), then give `record()` an explicit serialiser (`Jsonb(v, dumps=...)` with `default=str`) and a test that records each step's real payload; needs the user's go | OPEN | A load log writes its payloads with an explicit serialiser and is tested with the types the steps really return; the code a service runs is in Git before it is deployed |
 | D25 | 2026-10-27 | `Monitoring_Stockbit_Update` row `e3331473` (APPLY, deployment `255ca937`, started 2026-10-27 14:25:02 UTC, 10 s after round `3323340d` of the same deployment failed, D24) is still `RUNNING`: no `finished_at`, `updated_at` 14:25:08, broker step recorded, Feature step not (pgweb read 2026-10-28). Round `51a399f1` (deployment `168cfa9e`) started 14:28:31 and succeeded. A reader that waits for "no RUNNING row" would wait forever. Found by the Screener audit (`verification/screener/AUDIT.md`; `verification/screener/audit/verify_flow.json`, additional findings) | Suspected: the process was stopped during the Feature step, most likely when deployment `168cfa9e` replaced `255ca937` at 14:28:31. `updater.py` writes the final status only on a normal return or a caught `Exception` (`apps/stockbit-updater/updater.py:129-169`); it has no signal handler, and no start closes an earlier `RUNNING` row. Unknown: why a second round ran in the same deployment while the documented restart policy is `NEVER` (`apps/stockbit-updater/railway.json`, `PROJECT_CONTEXT.md:35`; `.railway/railway.ts:170-174` sets none). Check: the events and log of deployment `255ca937` (a restart; a SIGTERM at 14:28) and the live restart policy (`railway config plan`). **Class:** every run-log row whose writer can be killed by a deploy, a restart or the OOM killer (the `Monitoring_*` tables; per-date control rows such as `stockbit_full_broker_import_status` `fetching`) | None yet: at start, close older `RUNNING` rows of the service as `FAILED` with a `last_error` that names the abandoned round (the table's CHECK allows only `RUNNING`, `SUCCESS`, `FAILED`), and record `FAILED` on SIGTERM; readers take the newest row by `started_at` (as `UPDATE_TABLE.md` §0 reads it) or the publisher's `broker_through` (M243). Needs the user's go. The Screener gates on the newest row, never on the absence of a `RUNNING` row | OPEN | A run-log row reaches a final state even when its process is killed; a `RUNNING` row is never read as "a load is in progress" without a staleness rule |
@@ -9498,6 +9498,11 @@ in its staleness check.
   `fbe7b073` was the worker's first deployment after it. Every deployment that received the 30 s requests has
   `HTTP`, none without it did; not every `HTTP` deployment receives them (`1574c984`, pattern-worker `896c5e17`). Suspected,
   not verified: the requests are a periodic HTTP check Railway started with that change on some hosts.
+  Railway support's answer (pasted by the user 2026-12-25): the 30 s requests were their new continuous health checks,
+  launched on 16 December; since late 17 December a sleep-enabled service gets the health check at deploy time only, and
+  nothing has to change on our side. Read against `flows` the same day: from the worker's host gateways 6 or 7
+  flows per replica (its deploy checks) and nothing else from 18 Dec 10:00 UTC to 25 Dec 03:00 UTC (442 on 18 Dec for the
+  old replica, until the deploy of 05:50 UTC replaced it). The cause suspected above is confirmed by them.
 - **Lesson:** a setting that saves cost is checked by its outcome (the service slept), not by the absence of requests in
   the application's own log.
 
@@ -10667,6 +10672,32 @@ in its staleness check.
   (ledger `agents_20261223-refine-r1/…`).
 - **Lesson:** an audit of cut texts opens every dialog, chooses the longest choice and scrolls to the end, at 1,440, 1,152 and 390 px.
 
+### M1123 — Screener: "price crosses a flow line" fails while the broker data is behind the prices (found 2026-12-24 by the agent, running every fixed choice of SCREENER-PARAM through the worker; OPEN)
+
+- **Symptom:** a condition where a price or a price indicator crosses a flow level answers `INTERNAL_ERROR` ("The worker failed; the
+  error is in its log."), so the whole screen fails. Reproduced on a local screener-worker with the files published 2026-12-24
+  (prices to 2026-12-23, broker data to 2026-12-15): close crossing FL17, FL18, FL19, FL42, FL43 and FL44, up and down, with a
+  window of 1 and of 3, and SMA(20) crossing FL17. Not reproduced on the beta or the live site: that needs a signed-in account. The
+  shared worker's code there is the same (`condition.ts`, `metrics.ts` and `apps/screener-worker/src` have no difference between
+  `2d674bc5` and this branch).
+- **Verified cause (log and code):** `RangeError: condition: the tail of close on AADI starts at bar 358, but bar 352 is needed`.
+  A condition with a flow side is evaluated at the stock's last candle with broker data, six bars before the last price bar. An
+  event always reads `withinMax` (130) bars back from there, whatever its own window (`condition.ts`, `reach = ctx.withinMax`), while
+  a price series keeps only `withinMax + 1` bars from the last price bar (`metrics.ts` `tailLength`). M395 (2026-11-07) made flow
+  series keep every value; the price side of the same comparison was left. With the prices cut at 2026-12-15 (no lag) the same 12
+  conditions answer (16 to 62 stocks).
+- **General class:** two evaluation dates share one tail rule: any series cut from its own last bar and read at an earlier date.
+- **Covers:** every price field and price indicator crossing a flow level, now or added later, with any lag. **Not affected (run and
+  answered):** flow only (FL11 crossing 0; M395), price only (close crossing SMA(20)), a state today, and Ever / On K of / Streak
+  windows of 5 and 10 sessions. No shipped preset holds such a condition.
+- **Proposed fix (not built, waits for the user's go, EXEC register UD353), permanent, in the worker:** the tail of a price series is
+  as long as `withinMax + 1` plus the largest broker lag among the stocks, derived from the snapshot at each publication, never a
+  fixed number. Cost: about 5 % more tail memory at a lag of six sessions; to be measured with a cold start.
+- **Tests to add:** broker data 0, 1, 6 and 20 sessions behind, a price field and a price indicator crossing a rolling, an anchored
+  and a distance flow series, against brute force on the full series.
+- **Status:** OPEN.
+- **Lesson:** a fix of a rule that two sides share is tested with each side at its limit; a lag test runs every condition kind that
+  mixes the two dates, not only the kind that failed.
 ### M1028 — Alt+B set the right panel's period but not the Broker Inventory lines' on the chart (found 2026-12-23 by the checkers, run `agents_20261223-refine-r1`, A4-F5, and seen again on the beta by the main agent; fixed in `d7df6bfde`, on the beta since `3a0617d3` (2026-12-24, edge-bff `38653ec4`); tested by its author only)
 
 - **Symptom:** with Broker Inventory on the chart, Alt+B and a drag over 29 July to 28 August set Broker summary in the right panel; the
@@ -15780,7 +15811,7 @@ in its staleness check.
   idx-price-recovery-cron and telegram-monitor run it (RAILWAY_CHANGELOG, the beta on `31e12954`); the publisher's list of
   the open breaks in the broker-basis Telegram uploaded with terminal-publisher `348ff8ba` (EXEC-MCAP MC12), from its run
   of 2026-12-15 07:30 WIB. Intraday guard not built by decision (UD221 = A).
-  Repair of the four stocks DONE on dev 2026-12-11.
+  Repair of the four stocks DONE on dev 2026-12-11, of PRDA (ex 2026-12-18) 2026-12-24.
 - **Lesson:** a check for a retroactive revision compares bars the revision would change and the loader would not
   rewrite (older than its window), not only the window it writes.
 
@@ -22499,6 +22530,86 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
   setting; a gesture that saves runs on the stand-in server. Status: closed.
 
+### M1122 — A deploy of the beta wakes the sleeping workers: the old edge-bff closes connections it kept to them (found 2026-12-25 from the user's question; the screener-worker's part fixed in `79978a4ab`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the user, 2026-12-25: "saya lihat dari kemarin screener worker ini nggak tidur". It does sleep, but on
+  2026-12-24 it was started 13 times and stood awake 4.5 hours (270 minutes; between 12:19 and 20:32 UTC 236 of 493 minutes).
+- **Who started it (VERIFIED: its start and stop lines, edge-bff's request log by user agent, DNS queries, network flows):**
+  only the beta's edge-bff ever looks up the worker's address (386 DNS queries from 24 Dec 00:00 UTC; edge-bff-live and
+  every other service 0).
+  1. An automated browser (HeadlessChrome, the page checks of agent sessions) opening the Screener: 6 starts, 161 minutes,
+     the longest 16:37-17:59 UTC. Since 23 Dec it sent 170 of 173 runs and 492 of 497 previews.
+  2. A deploy of the beta: 6 starts (05:03, 12:19, 14:59, 15:21, 18:41, 20:20 UTC, each 9-20 s after the new edge-bff
+     started). After three of them (05:03, 15:21, 20:20) nobody asked for the Screener: 33 minutes awake for nothing.
+  3. A person's browser: 1 start, 10 minutes (and the one of 25 Dec 02:43 UTC).
+- **Root cause of 2 (VERIFIED in the flows and with a local test):** the worker closes an idle connection after 5 s
+  (`apps/screener-worker/src/server.ts:754`), but edge-bff's httpx pool keeps its side open until the next call or its own
+  shutdown (`apps/edge-bff/app/main.py` `screeners.aclose()`). When a deploy stops the old edge-bff, closing that side
+  sends one packet to the worker's address, which Railway takes as traffic and starts it. The first packet of the starts of
+  18:41:30 and 20:20:33 came from the address of the edge-bff deployment being replaced (110 bytes, before any request).
+  The deploys whose old edge-bff had never called the worker (05:33, 06:09, 06:44, 07:07, 16:33 UTC) did not start it.
+  Local test (httpx default pool against a server that closes after 1 s): the socket stays in CLOSE_WAIT; with
+  `max_keepalive_connections=0` none is left.
+- **General class:** a client that keeps a connection to a service that sleeps wakes it when the client ends. The same
+  deploys started backtest-worker at 05:03, 14:59, 18:41 and 20:20 UTC. Every client of `apps/edge-bff/app/wake.py` can hit it
+  (backtest, screener, pattern, broker-pnl workers, telegram-monitor), and `apps/market-ai-orc/app/wake.py` for the
+  sandbox (not measured). It does not apply to a service that never sleeps (terminal-api): there the kept connection only saves time.
+- **Each start costs about 11 minutes awake:** its load (18-45 s), 5 minutes of polling (`SCREENER_IDLE_POLL_S`), then
+  Railway's own wait after the last outbound traffic. Billed memory: 24 Dec 19,206 GB-seconds, about $0.07.
+- **Solution (`79978a4ab`; the user 2026-12-25: "Screener worker saja"):** `wake.AsyncWakeTransport` takes `idle_close_s`: its
+  kept connections are closed that long after the last answer ended, never while an answer is still read. The
+  screener-worker's client uses `wake.IDLE_CLOSE_S` (60 s): the worker is still awake then (about 11 minutes after a
+  call), so the closing packet wakes nothing, and nothing is left to close at a deploy. The time stands over the worker's
+  own keep-alive (5 s, read from its `server.ts` by the test), so no reuse is lost.
+  - Measured with the app's own client against a server with the worker's keep-alive: 1.12 ms per call before and after
+    (five rounds of 400); three connections left open 7 s after the calls, none once the quiet time passed.
+  - Left as they are by the user's choice: the backtest, broker-pnl and pattern workers and telegram-monitor (a deploy can
+    still start them; for an async client the fix is that one argument; the Backtest's sync client needs the same in
+    `WakeTransport`).
+  - Not chosen: keeping no connection at all (`max_keepalive_connections=0`). Measured 2026-12-25 (the user asked whether
+    pages load slower): a new connection costs 1-24 ms for the address lookup and 2-8 ms to connect (flows of edge-bff,
+    24 Dec 17:43 UTC) and about 1 ms in httpx (local, 400 calls, three rounds), so about 0.03 s per call; today about one call in four
+    already opens a new one (206 lookups for 756 worker calls).
+  - Effect that stays: a deploy no longer warms the workers by accident, so the first person who opens the Screener or the
+    Backtest right after a deploy waits for the worker's load (18-45 s), as at any other quiet moment.
+  - It does not cover 1 and 3, nor the platform's own requests (M940).
+- **Not the cause:** M940's 30-second requests from the Railway host did not return; the publisher, the crons and the
+  scheduled pattern scans do not call this worker.
+- **Railway support's reading (pasted by the user 2026-12-25):** "most likely edge-bff connecting to both workers at
+  startup. Any new connection wakes a sleeping service." Half of it holds: the traffic comes from edge-bff at its deploy.
+  The startup part does not: the edge-bff of 18:41 UTC first looked up either worker's address at 18:42, after both had
+  started at 18:41:30, and the edge-bff of 20:20 UTC looked up neither one until 20:33 (DNS queries); the packets came from
+  the replaced deployment. The packet itself is seen for two of the six starts; the other four are matched by their timing.
+- **Tests:** `apps/edge-bff/tests/test_wake.py` (a server that ends an idle connection as the worker does: closed after the
+  quiet time and nothing at the end, and the defect shown without it; reuse; a slow answer not cut; a failed call; only the
+  screener-worker's client), red when the closing or the count of open answers is taken out. `test_screener.py` 43 and
+  `test_pattern_scan.py` 32 passed.
+- **Status:** fixed in `79978a4ab` for the screener-worker, on the branch, not deployed. Tested by its author only (ledger
+  `errors/M1122`). The deploy that brings it still wakes the worker once: the edge-bff it replaces is the old one. To read
+  after the next deploy but one: no start of the screener-worker within a minute of edge-bff's own start without a request.
+
+### M1067 — Screener mockup (option B): the two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found 2026-12-24 by the user; fixed in the mockup, no app code changed; tested by its author only)
+
+- **Symptom:** the user, 2026-12-24, with screenshots of the interactive mockup: "more filters (di SS) pakai modelan old
+  screener saja", "liat SS A - jarak kolomnya terlalu jauh", "bagian indicators yang ada di HTMl contoh, tidak 1:1 dengan
+  yang ada di OLD screener saat ini".
+- **Root cause (VERIFIED in the mockup's source and in the browser):**
+  1. The windows "Add a condition" and "More filters" were written by hand in `interactive/app.ts` (after the Terminal's
+     Indicators window and from memory), although the mockup already ran on the page's own `state.ts`, so the page's
+     `add-condition.ts` and `universe-ui.ts` could be mounted as they are. A redrawn window drifts in its title, columns,
+     rows and footer.
+  2. The results table had no `UI_TABLES_LAYOUT.md` T1 step (`width:100%` with automatic layout, T1's own wrong example),
+     and the gaps were not measured before the file was sent.
+- **Solution:** `interactive/oldwin.ts` mounts the page's two windows; the page's `screener.css` is scoped to them
+  (`interactive/scope.mjs`); `interactive/columns.ts` shares the free width into equal gaps with `shared/table-fit.ts`
+  `gapSpread`. Found by the author while fixing it: the first `scope.mjs` cut `:root` off `:root:not(.dark)…`, so a
+  light-theme rule of the page also held in the dark theme (white group bands); the root part is now kept.
+- **Verified by the author:** every element of both windows compared with the page's (box, font, colour, border):
+  "Add a condition" 224 elements, no difference in light and dark; "More filters" 203 elements, 5 differences, all from
+  the mockup's type scale (two notes 12 px instead of 11.5 px). The median row's gaps are equal at 1152, 1366, 1384, 1536
+  and 1920 px, within 9 px at 1280 px (the columns near their narrowest); 22 clicks through both windows without an error.
+- **Lesson:** a mockup of a window that exists mounts the page's own code instead of redrawing it; a mockup's table gets
+  its T1 step and is measured before it is sent. KNOWN SLOP KS-38, KS-40.
 ### M1080 — The Terminal opened on parts of a view the person had closed: the Flow Timeline's empty header, Broker activity and "Volume", then the kept view (found 2026-12-24 by the user on the beta; M1007's class again; fixed in `d34c5a0bc`, `d6a50e529`, `c64cd592f`, `9530e2d82`, on the beta since `2d0e8307f`; tested by its author only)
 
 - **Symptom (the user's words):** "kalau seandainya kita layout terakhir sebelum saat di close adalah pure chart ... sekelibat akan
@@ -22991,7 +23102,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   231-265 → 152 ms; Pattern Scan's frame 31-42 → 17 ms; a switch to 5M 390-447 → 247-303 ms.
 - **Checked:** `bars_once.test.ts`, `test_workspace_tabs_browser.py`, the pages' look checks. **Not covered:** a timeframe switch still builds the whole chart (A1-F4, PAGE_PERFORMANCE.md section 5).
 
-### M1110 — "5D" and "1M" of a stock that was suspended cover months: TRUK +333% heads the Top Movers (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F1; kept by the user's choice, UD615 B; the words added in `3978a9560`, on the branch; tested by its author only)
+### M1110 — "5D" and "1M" of a stock that was suspended cover months: TRUK +333% heads the Top Movers (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F1; kept by the user's choice, UD615 B; the words added in `3978a9560`, on the beta since `6ff7ab535` (2026-12-24, edge-bff `5b11288b`); tested by its author only)
 
 - **Symptom:** Overview, Top Movers 1M: TRUK +333.10%, BIKE +168.80%, IDEA +145.87%; Sector Analysis shows IDEA +37.1% and no figure for the other two. The Leaderboard and the Watchlist show the Overview's figures.
 - **Verified cause:** the Overview reads Feature 01 `return_5d_pct` and `return_20d_pct`, which count the stock's own trading days; TRUK's 20th day back is 18 September. The Sector page and the Custom ranges count the market's sessions.
@@ -23001,21 +23112,24 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** the figures themselves (TRUK still heads the list), and a stock whose days reach back is not marked one by one: the published files hold no date of their base.
 - **Checked:** `overview/tests/own-days.test.ts`, the three pages' unit tests, the Overview at nine widths and the Watchlist at three on the beta's data.
 
-### M1111 — PRDA's share count of 18 December divided by 5 instead of multiplied (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F4; open: with PRDA's price history, UD614)
+### M1111 — PRDA's share count of 18 December divided by 5 instead of multiplied (found 2026-12-24 by the check agents_20261224-all-r1, area 7, A7-F4; the row corrected 2026-12-24 with `verification/price_gap_0917/jobs/shares_row_job.py`, live on the shared database; the guard open: UD621; tested by its author only)
 
 - **Symptom:** PRDA's market value is Rp 110.6B on 18 December, between Rp 2.87T and Rp 2.65T; its tile and its weight that day are 25 times too small.
 - **Verified cause:** `IDX_Shares_History` holds 187,500,002.8 shares on 18 December; 937.5 million before and 4,687.5 million after. The source is TradingView's row of that day.
 - **General class (KS-19):** a source's row on the day of a split. Any stock with a split on the day it is read; the price has a guard for it (Telegram "Basis harga lawan data broker"), the share count has none.
-- **Proposed solution:** the row corrected with PRDA's price history (UPDATE_TABLE.md part C), and a guard in the shares' loader: a day whose count moves against its split's ratio is held back and reported.
+- **Solution, the row (done, the user 2026-12-25: "prda sekalian dikerjakan bisa?"):** `shares_row_job.py` reads the splits of the named stocks from `idx_event_annotation` and corrects the ex-date's row only when the row before times the factor equals the row after and the ex-date's row equals the row before divided by it.
+  PRDA 2026-12-18: 4,687,500,000 shares, market value Rp 2.766T (was 110.6B), free float 24.21 % (was empty), in `IDX_Shares_History` and the price table. It is a step of `UPDATE_TABLE.md` part C2 now.
+- **Still open (UD621):** the guard in the loader, so that the next split is not stored turned round at all: a day whose count moves against its split's ratio is held back until the next day's count and reported. It changes the shared daily price cron.
 
-### M1112 — 21 funds count in the Radar's Broad and Liquid cuts (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F2; open: asked, UD616)
+### M1112 — 21 funds count in the Radar's Broad and Liquid cuts (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F2; fixed by migration 20261225_010 (`b7448e94d`, applied on the shared database of both sites 2026-12-24); tested by its author only)
 
 - **Symptom:** the Broad cut of 23 December is Rp 918.9M over 852 instruments; over the 831 stocks alone it is Rp 993.2M, and Liquid Rp 12.30B instead of 12.06B. GOLD (S1) and PEGE (S2, S7) are listed only because of it.
 - **Verified cause:** `Radar_Measure.g2_eligible` takes every instrument of `IDX_Stock_Universe`, funds included (`database/migrations/20261114_005`); the Radar's documents say "saham".
 - **General class (KS-19):** a percentile over a population that is not the one named. The Screener's liquidity uses a fixed amount and is not of the class.
-- **Proposed solution (permanent):** the gate takes stocks only (Security Type), in a migration, then the Radar's days are worked out again.
+- **Solution (permanent, UD616 A, the user 2026-12-25: "prda sekalian dikerjakan bisa?"):** the gate takes stocks only (`Security Type` = `stock`, read from the universe table, so a fund added later is out by itself). Every one of the Radar's days worked out again in date order (`verification/radar/redo_days_job.py`, `gates_change`). 282 dates, no fund in G2 on any of them (21 to 34 a day before); 23 December: Broad Rp 993.2M / 416 stocks, Liquid Rp 12.30B / 167, GOLD and PEGE gone. On the pages after the next publication (07:00 WIB 25 December).
+- **The same mechanism elsewhere (read in the code):** the Overview, the Leaderboard, the Watchlist, the Sector page and Broker P&L already take `Security Type` stock; the Screener's liquidity floor is a fixed amount.
 
-### M1113 — The stock list "IHSG" is described as every listed stock, and the index no longer is that: BEI took 381 stocks out of it (found 2026-12-24 by the check agents_20261224-all-r1, areas 5 and 7, A5-F9 and a note of area 7; the list is right, its description is not; open: asked again, UD617)
+### M1113 — The stock list "IHSG" is described as every listed stock, and the index no longer is that: BEI took 381 stocks out of it (found 2026-12-24 by the check agents_20261224-all-r1, areas 5 and 7, A5-F9 and a note of area 7; the list is right, its description was not; the four descriptions corrected by migration 20261225_020 (`b7448e94d`, applied on the shared database of both sites 2026-12-24); tested by its author only)
 
 - **Symptom:** with the universe "IHSG" the Leaderboard says "287 of 376 stocks match", and BREN, that day's largest foreign net sale, is not in it (nor DSSA, BYAN, BRIS, BNGA, BDMN, PANI, DCII).
 - **Verified cause (2026-12-24, after the user's "4 A cek apa root cause"):** the exchange changed the index, not our loader. BEI leaves stocks of high shareholding concentration (HSC: ten holders with 92.5 % or more) out of the IHSG since 2 November 2026: 82 on that day, 296
@@ -23025,7 +23139,8 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class (KS-19):** a list taken from a source and described by what it was on the day it was seeded (`semantic_review_status` INFERRED, seeded 2026-11-09, a week after the first change). Not of the class: IHSG's own flow and turnover, which sum every symbol of the
   broker summary (`Feature_Index_Entity` ALL_SOURCE_SYMBOLS), never this list.
 - **What option A would do (every listed stock under the name "IHSG"):** the choice would no longer be the index of that name, and every page has "All stocks" for it already. Not built; asked again with these facts.
-- **Proposed solution:** the four descriptions say what the lists hold (a forward migration of `Stock_List.definition` and `definition_en`); the members stay as the source gives them.
+- **Solution (UD617 B, the user 2026-12-25: "prda sekalian dikerjakan bisa?"):** the four descriptions say what the lists hold (migration 20261225_020, `definition` and `definition_en` of IHSG, ISSI, MBX and DBX); the members stay as the source gives them. The share of HSC codes among those that left was read per list: IHSG 386 of 404, ISSI 252 of 266, MBX 102 of 129, DBX 257 of 271.
+- **Not covered:** the next change of an index's rule: a description is text somebody wrote; the member count beside it moves by itself.
 
 ### M1114 — A bearish tight flag whose "Fails at" is below its breakout (found 2026-12-24 by the check agents_20261224-all-r1, area 8, A8-F4; open: asked, UD618)
 
@@ -23042,7 +23157,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the kept view drops what it holds on a reset (`onReset`), and the first-paint test opens a chart left zoomed as one of its states.
 - **Checked:** both tests, `life.test.ts`. The same run had two browser tests red at their first try and green at the second, on a slow machine (`test_account_tabs_browser`, `test_alert_chart_browser` "without tabs"): the second red is not explained and stays under watch; it passed here seven of seven.
 
-### M1116 — The walk over terminal-api's relayed answers had no sample of the new address; a test of the account's tabs is red at its first try on the CI (found 2026-12-24 by the CI of `0dc5ba13`; the first fixed in `a752d6d65`, on the branch, tests only; the second open)
+### M1116 — The walk over terminal-api's relayed answers had no sample of the new address; a test of the account's tabs is red at its first try on the CI (found 2026-12-24 by the CI of `0dc5ba13`; the first fixed in `a752d6d65`, on the beta since `6ff7ab535` (2026-12-24, edge-bff `5b11288b`), tests only; the second read again 2026-12-25: M1120)
 
 - **Symptom:** Backend tests red: two tests of `test_decisions_small.py`, "GET state: add a sample path". `test_the_tabs_come_back_at_the_next_sign_in` red at its first try and green at its second, for the second run in a row.
 - **Verified cause (the first):** M1106 let edge-bff forward terminal-api's `/state`, and the walk that plants private values into every relayed answer names a sample per address; it was not run before the push. With the sample the walk passes: no private key or internal
@@ -23051,3 +23166,52 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   holds and what became of its writes, so the next red names the step; the suspects are a write refused or lost once and not sent again (`shared/edge-session.ts` `put`: only the next change sends it) and a wait begun anew by each event (`workspace-tabs.ts` `accountSoon`).
 - **General class (KS-29, KS-12):** a gate that lists its cases, and an address added without its case; targeted tests chosen by the file changed miss a walk over the routes.
 - **Owner and trigger (the second):** the main agent; the next run of the CI that shows it red.
+
+### M1117 — A stock's history pulled again after a split did not reach the sector figures: Healthcare Providers fell 1.35% on 18 December on a fall of PRDA that did not happen (found 2026-12-24 while PRDA was pulled again; the figures corrected 2026-12-24, live on the shared database, and the step written into the procedure; tested by its author only)
+
+- **Symptom:** after PRDA's prices, Feature 01 and Feature 04 were right, `Feature_08_Group_Daily` still held 18 December as counted on 23 December: the industry Healthcare Providers −1.35 %, its index level lower on every later day.
+- **Verified cause:** `feature-04-worker` works Feature 08 out again only after a daily run that finished (`FEATURE08_DUE_SQL` reads `Monitoring_Feature04`), from five sessions before that run's date. The repair job of a split (`f04_job.py`) finishes no such run, and
+  `UPDATE_TABLE.md` part C2 did not name Feature 08.
+- **General class (KS-19):** a figure derived from a history that is rewritten outside the daily path. Same mechanism: the Radar and Broker P&L (both follow by their own stamps: broker data and the publisher's basis), Market Overview's older dates (named in the procedure
+  already). Not of the class: the splits of PPGL, PSSI, BMAS and RDTX (pulled again 11 December): Feature 08 was filled again in full on 15 December.
+- **Solution:** the step in part C2 (`backfill_job.py` from the market day before the ex-date, checked by the independent validator: 5 dates, 0 differences). Healthcare Providers −0.31 % and Healthcare +0.72 % on 18 December (were −1.35 % and −0.02 %).
+- **Not covered:** a person must still run the step. A worker that compares each date's Feature 01 and Feature 04 rows with its Feature 08 row would need no step; it reads every date's rows, so it is proposed with UD621, not built.
+
+### M1118 — The Overview and Sector Analysis kept the old prices of five stocks after their splits were pulled again: RDTX at 12,800 on 23 November where the table says 640 (found 2026-12-24 while PRDA was pulled again; fixed on the branch in `5d9f85a75`, not deployed: asked, EXEC.md UD622; tested by its author only)
+
+- **Symptom:** the published `overview-stocks` and `sector-stocks-*` files (both sites) hold the old scale before the ex-date for BMAS (274 dates), PPGL (203), PRDA (296), PSSI (266) and RDTX (237); the other 857 stocks are equal to the table on every date (compared
+  close by close, 300 dates, 2026-12-24). What shows it: the Overview's Custom period, and on Sector Analysis every return that starts before the ex-date (3M to 23 December: RDTX −95.7 % where Feature 01 has −17.6 %; PRDA −80.8 %, −3.9 %).
+- **Verified cause:** both files carry their history from the previous publication and read again only the three newest dates (`overview.stock_history`, `RECHECK_SESSIONS`; M442). A re-pull rewrites older dates. The way out was a manual republish that needs two
+  uploads of the publisher; after the re-pull of 11 December it was asked (UD230) and never done. A new formula did not help either: the raw closes are carried across a code change on purpose.
+- **General class (KS-20, KS-31):** a published history that is carried forward and never compared with its source. Same mechanism: the sector weights of the same files, the picker's 20 day files, the EMA counts. Checked and not of the class: the price packs (a changed year is
+  published by its stamp), EDGE algo (recomputes from the changed year), the Leaderboard and Broker P&L (read whole), the Watchlist (one date).
+- **Solution (permanent, in the publisher):** `overview.moved_stocks` compares every carried close with the table on every run, per stock by count and sum (one statement: 246,700 rows, 9,159 pages, 0.1 s warm on dev); a stock that differs is read whole, and every day file, weight and
+  EMA count is made again in that run. The same content is in both stamps (`closes_print`), so a re-pull is published by the next run whatever its age. No name, date or ratio is written anywhere: a filled gap, a corrected day or the next split are found alike.
+- **Not covered:** a foreign flow written again for an older date without a price change (Feature 06: the same comparison reads 1.3 GB, 19 s); the manual mode stays for it.
+- **Checked:** two tests over the two pages' whole path and five cases of the rounding; run read-only on the files published now it names exactly the five stocks (0.5 s), and none on files made from the table; the publisher's eight suites.
+
+### M1119 — An alert's chart lost its layout, or its timeframe, when a setting was written a moment after the layout opened (found 2026-12-25 by the CI of `6ff7ab535` and `1cf04b966`, `test_a_toast_opens_the_same_way[without tabs]` red at its first tries; fixed in `2c2f31bba`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** "Open chart" on an alert's notification: the ticker and the timeframe are right, the button says "Layout" (none open) instead of the alert's layout. With a quick answer the layout stays and the timeframe is the layout's (1D), not the alert's (1W).
+- **Verified cause (the CI's exact text reproduced here on the old code):** a layout that opens is stored in the browser with a fingerprint of its settings, then the page loads again. One setting written after that and before the new page starts makes the fingerprint differ. The new page
+  took every difference for a change made on another device (UD538 A, `layoutAgainFirst`), read the layout again and, with no answer in 3 seconds or a failed one, left no layout open. **Not seen:** which write came late on the CI (the page being left, still finishing its work, or the
+  account's copy of a setting); both write these keys.
+- **General class (KS-20, KS-12):** a mark compared with a state others may write, and every difference read as one cause. Same mechanism: any layout opened from the Layout menu or the Alerts panel (the same `storeLayout`), with a slow or failed second read.
+- **Solution (permanent):** a layout this browser opened a moment ago (`ml.layout.rebase`) cannot have been changed by another device: it is put back from what the browser holds of it (`ml.layout.base`), nothing is asked, the timeframe stays the one it was opened on. A layout of an earlier visit is read from
+  the account as before.
+- **Checked:** `test_a_setting_written_late_does_not_take_the_layout_away` (a late write, and no answer to a second read): the CI's failure on the old code, green on the new; the alert, layout, sign-in and storage tests (22), 879 data tests of the Terminal.
+
+### M1120 — A change of a setting whose write got no answer was never sent again (found 2026-12-25 while the red test of M1116 was read; fixed in `2c2f31bba`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the last change of a session (the open tabs, an indicator, the Screener's last screen) stays in this browser only; another browser opens on the older one. On the CI the tabs' change was in the browser and not on the account 12 seconds later (`test_the_tabs_come_back_at_the_next_sign_in`, three runs, always
+  green at the second try).
+- **Verified cause (by the code and a unit test):** `shared/edge-session.ts` `put` dropped a write without an answer, or answered 429 or 5xx, until the next change of that key. **Suspected, not seen:** that this is what happened on the CI; what became of the write was not recorded. The check: the test now hands
+  out the browser's events while it waits, so the next red run names the write's answer.
+- **General class (KS-12):** a failed write that nothing repeats. Same module, so every one of the 24 settings that follow the account. Not of the class: drawings and layouts, whose failed saves say so and stay marked unsaved.
+- **Solution (permanent):** such a write goes out again by itself after 5 seconds, then twice as long each time, at most a minute apart (or after the server's Retry-After), with the value of that moment; a newer change takes its place; a refusal (403, 422), a sign-out and an ended sign-in end it.
+
+### M1121 — The edge-bff tests took 51 minutes of the CI job's 60, and a slow runner ended them unfinished (found 2026-12-25: the run of `6ff7ab535` on `main` cancelled at 60 minutes, 96 % done, no failure until then; fixed in `2c2f31bba`, on the branch; tested by its author only)
+
+- **Verified cause:** 1,872 tests in one job; three runs of the same code took 51.4, 51.6 and more than 57 minutes. The code itself was judged by the run of `1cf04b966` (the same edge-bff files): 1,869 passed.
+- **General class (KS-29):** a check that grows until its limit ends it. The other 23 jobs of that run took at most 2 minutes of their 5 to 30.
+- **Solution (permanent):** the job runs as two parts at once (`EDGE_TEST_SHARD`, whole test files, every other one by name), about 27 minutes each; a guard test holds that the parts together are every test file once. One line adds a third part.

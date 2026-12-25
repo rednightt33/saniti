@@ -89,7 +89,10 @@ def wait_kept(store, right, seconds=12, page=None, puts=None):
         value, _v = kept(store)
         if value and right(value):
             return value
-        time.sleep(0.1)
+        if page:
+            page.wait_for_timeout(100)                                  # the browser's events are handed out meanwhile (what became of its writes)
+        else:
+            time.sleep(0.1)
     # red at its first try and green at its second in two runs of the CI (2026-12-24, ERRORS M1116), never here: what the browser holds
     # and what became of its writes say where the change stopped
     said = page and page.evaluate("""() => ({ held: localStorage.getItem('edge-workspace-account'), tabs: localStorage.getItem('edge-workspace-tabs'),

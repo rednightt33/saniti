@@ -546,7 +546,9 @@ After a large update and its reader checks:
 3. A restart is not part of this procedure. If Postgres itself misbehaves, ask the user to press "🔄 Restart Postgres";
    it waits for running jobs (M443).
 4. Market Overview (ERRORS M442): the publisher rechecks by content only the newest 3 market dates
-   (`RECHECK_SESSIONS`). When the update rewrote older dates of the price table, the IHSG bars, Feature 01, 04 or 06,
+   (`RECHECK_SESSIONS`), and every stock's closes of the 300 series dates (ERRORS M1118, once terminal-publisher runs that code:
+   RAILWAY_CHANGELOG): a price history written again, a split's re-pull included, is published by the next daily run by itself.
+   When the update rewrote older dates of the IHSG bars, or of Feature 01, 04 or 06 without the prices,
    republish the Overview with the manual mode: `TERMINAL_PUBLISH_MODE=overview` on terminal-publisher
    (`--skip-deploys`), a CLI upload of the commit the publisher already runs (`git archive`, so no undeployed change
    ships), Run Now, then `daily` again and a second upload (no run). Run Now starts the latest deployment with its own

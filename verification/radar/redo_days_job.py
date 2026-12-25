@@ -8,6 +8,8 @@ Run with scripts/onboarding/run_job.sh (orc-test-runner, Railway dev) or locally
 params.json:
   DRYRUN: {"mode": "DRYRUN", "sample_dates": 20}   the oldest sample_dates dates in one transaction, then ROLLBACK
   APPLY:  {"mode": "APPLY", "large_write": true}    every date (one commit each), then the checks
+  "gates_change": true   the rule of the gates changed (20261225_010: stocks only), so the gate rows may differ on every date; what must
+                         hold then: no date's universe grew, and each universe is the date's stocks
 
 Checks (APPLY): every date has a G2 universe; the gate rows from the 16th date on equal the ones before (from there the
 old window was already whole); the result rows of a date differ only while the change carries (the last differing date
@@ -110,7 +112,13 @@ with psycopg.connect(os.environ['DATABASE_URL'], autocommit=True, application_na
                             WHERE trade_date = %s AND status = 'hit' AND level = 'standard' GROUP BY 1, 2 ORDER BY 1, 2""",
                          (d,)).fetchall()
         out('check_date', date=d, gate=after.get(datetime.date.fromisoformat(d)), standard_hits=[list(h) for h in hits])
-    ok = (not empty and not gate_changed_late and regular == measured and net_equal and buy_equal and not no_xs
+    grew = [d for d in dates if after[d][0] > before[d][0]]
+    funds = c.execute("""SELECT count(*) FROM public."Feature_07_Radar_Measure" m JOIN public."IDX_Stock_Universe" u ON u."Ticker" = m.ticker
+                          WHERE m.g2_eligible AND u."Security Type" <> 'stock'""").fetchone()[0]
+    last = dates[-1]
+    out('universe', grew=grew, funds_in_g2=funds, last=[last, before[last], after[last]])
+    gates_ok = not grew and not funds if p.get('gates_change') else not gate_changed_late
+    ok = (not empty and gates_ok and regular == measured and net_equal and buy_equal and not no_xs
           and len(after) == len(dates))
     out('done', seconds=round(time.monotonic() - t0, 1))
     print('VERDICT ' + ('APPLY_OK' if ok else 'APPLY_MISMATCH'), flush=True)

@@ -47926,14 +47926,16 @@
    "errors": [
     "M668"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register UD614",
+   "fix_commits": [
+    "b7448e94d"
+   ],
+   "fix_note": "data on the shared database (both sites), jobs 3c99f6f9, 1d110a2a, ac589eca, 2026-12-24 UTC; the procedure UPDATE_TABLE.md part C2 (ERRORS D22, M1117)",
+   "runs_on": "branch",
+   "author_test": "By its author only: 2,140 daily rows one ratio 5 before the split and 1 after; Feature 01 and 04 closes equal to the price on every row; four intraday series rescaled; validate_feature_08 0 differences on 5 dates",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "PRDA on the Terminal (daily and 15m), the Overview Top Movers of 18 to 23 December, Sector Analysis Healthcare Providers of 18 December: no fall of about 80% anywhere (ERRORS D22, M1117)",
    "tested_out_by": "none",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
@@ -48489,14 +48491,16 @@
    "errors": [
     "M1113"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register UD617",
+   "fix_commits": [
+    "b7448e94d"
+   ],
+   "fix_note": "migration 20261225_020 on the shared database: four descriptions (ERRORS M1113)",
+   "runs_on": "branch",
+   "author_test": "By its author only: the four rows read back, 66 lists as before",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "The Screener tooltip of IHSG, ISSI, MBX and DBX after a publication; the HSC counts of the entry (ERRORS M1113)",
    "tested_out_by": "none",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
@@ -48568,14 +48572,16 @@
    "errors": [
     "M668"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register UD614",
+   "fix_commits": [
+    "b7448e94d"
+   ],
+   "fix_note": "data on the shared database (both sites), jobs 3c99f6f9, 1d110a2a, ac589eca, 2026-12-24 UTC; the procedure UPDATE_TABLE.md part C2 (ERRORS D22, M1117)",
+   "runs_on": "branch",
+   "author_test": "By its author only: 2,140 daily rows one ratio 5 before the split and 1 after; Feature 01 and 04 closes equal to the price on every row; four intraday series rescaled; validate_feature_08 0 differences on 5 dates",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "PRDA on the Terminal (daily and 15m), the Overview Top Movers of 18 to 23 December, Sector Analysis Healthcare Providers of 18 December: no fall of about 80% anywhere (ERRORS D22, M1117)",
    "tested_out_by": "none",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
@@ -48755,14 +48761,16 @@
    "errors": [
     "M1110"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register UD615 (B: words only; the counting stays)",
+   "fix_commits": [
+    "3978a9560"
+   ],
+   "fix_note": "the counting stays (UD615 B); the words beside 5D, 1M and 3M (ERRORS M1110)",
+   "runs_on": "beta",
+   "author_test": "By its author only: overview/tests/own-days.test.ts and the three pages on the beta",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "The words on the Overview, the Leaderboard and the Watchlist at 1M and 5D, on a phone too (ERRORS M1110)",
    "tested_out_by": "none",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
@@ -48780,14 +48788,16 @@
    "errors": [
     "M668"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register UD614",
+   "fix_commits": [
+    "b7448e94d"
+   ],
+   "fix_note": "data on the shared database (both sites), jobs 3c99f6f9, 1d110a2a, ac589eca, 2026-12-24 UTC; the procedure UPDATE_TABLE.md part C2 (ERRORS D22, M1117)",
+   "runs_on": "branch",
+   "author_test": "By its author only: 2,140 daily rows one ratio 5 before the split and 1 after; Feature 01 and 04 closes equal to the price on every row; four intraday series rescaled; validate_feature_08 0 differences on 5 dates",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "PRDA on the Terminal (daily and 15m), the Overview Top Movers of 18 to 23 December, Sector Analysis Healthcare Providers of 18 December: no fall of about 80% anywhere (ERRORS D22, M1117)",
    "tested_out_by": "none",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
@@ -48832,14 +48842,16 @@
    "errors": [
     "M1111"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register UD614",
+   "fix_commits": [
+    "b7448e94d"
+   ],
+   "fix_note": "shares_row_job.py, job 8bf348ff on the shared database; the loader guard is open: EXEC.md register UD621 (ERRORS M1111)",
+   "runs_on": "branch",
+   "author_test": "By its author only: a dry run and the row read back (4,687,500,000 shares, Rp 2.766T)",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "PRDA market value on 18 December near Rp 2.77T on the Overview and in the sector weights (ERRORS M1111)",
    "tested_out_by": "none",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
@@ -48938,14 +48950,16 @@
    "errors": [
     "M1112"
    ],
-   "fix_commits": [],
-   "fix_note": "",
-   "runs_on": "none",
-   "author_test": "",
-   "status": "open",
-   "open_row": "EXEC.md register UD616",
+   "fix_commits": [
+    "b7448e94d"
+   ],
+   "fix_note": "migration 20261225_010 on the shared database and every Radar day worked out again (ERRORS M1112)",
+   "runs_on": "branch",
+   "author_test": "By its author only: DRYRUN of the migration with 23 December (831 stocks, Broad Rp 993.2M, Liquid Rp 12.30B), then redo_days_job.py over 282 dates",
+   "status": "waiting",
+   "open_row": "",
    "recheck": [],
-   "recheck_action": "",
+   "recheck_action": "Radar_Measure g2_eligible holds no fund on any date; the cuts of a few dates counted again over stocks only (ERRORS M1112)",
    "tested_out_by": "none",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
@@ -49572,6 +49586,141 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1117",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Market Overview dan Sector Analysis",
+   "run": "",
+   "finding_id": "",
+   "title": "A history pulled again after a split did not reach the sector figures",
+   "finding": "After PRDA's prices, Feature 01 and Feature 04 were right, Feature_08_Group_Daily still held 18 December as counted on 23 December: Healthcare Providers -1.35 %, its index level lower on every later day.",
+   "errors": [
+    "M1117"
+   ],
+   "fix_commits": [
+    "b7448e94d"
+   ],
+   "fix_note": "job e9b49673 on the shared database and the step in UPDATE_TABLE.md part C2; an automatic recount is asked: EXEC.md register UD621 (ERRORS M1117)",
+   "runs_on": "branch",
+   "author_test": "By its author only: validate_feature_08.py, 5 dates, 0 differences",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "The sector figures of 17 to 23 December counted again from Feature 01 and 04 (validate_feature_08.py); other splits since November (ERRORS M1117)",
+   "tested_out_by": "none",
+   "evidence": "found by the main agent while PRDA was pulled again, 2026-12-24",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1118",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Market Overview dan Sector Analysis",
+   "run": "",
+   "finding_id": "",
+   "title": "The Overview and Sector Analysis kept the old prices of five stocks after their splits were pulled again",
+   "finding": "The published overview-stocks and sector-stocks files hold the old price scale before the ex-date for BMAS, PPGL, PRDA, PSSI and RDTX (RDTX 12,800 on 23 November, 640 in the table); the Custom period of the Overview and every sector-page return that starts before the ex-date count a fall that did not happen.",
+   "errors": [
+    "M1118"
+   ],
+   "fix_commits": [
+    "5d9f85a75"
+   ],
+   "fix_note": "apps/terminal-publisher overview.moved_stocks and closes_print, used by overview.py and sector.py (ERRORS M1118); not deployed: EXEC.md UD622",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_overview.py, tests/test_sector.py; read-only on the published files: exactly the five stocks",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "After the publisher runs it: every published close of the two pages equal to the price table (compare overview-stocks and sector-stocks-* close by close); a stock without a split read as before (ERRORS M1118)",
+   "tested_out_by": "none",
+   "evidence": "every published close compared with the price table, 2026-12-24",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1119",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: chart, pencarian dan zoom",
+   "run": "",
+   "finding_id": "",
+   "title": "An alert's chart lost its layout or its timeframe",
+   "finding": "test_a_toast_opens_the_same_way[without tabs] red at its first tries on the CI: BBRI W, layout \"Layout\" instead of \"Swing\".",
+   "errors": [
+    "M1119"
+   ],
+   "fix_commits": [
+    "2c2f31bba"
+   ],
+   "fix_note": "ERRORS M1119",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_a_setting_written_late_does_not_take_the_layout_away (red on the old code with the same text), the alert, layout and sign-in browser tests",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Open chart from an alert on a slow connection, and a layout from the menu with one setting written as the page reloads: the layout and the timeframe stay (ERRORS M1119)",
+   "tested_out_by": "none",
+   "evidence": "CI runs 51660389982, 51655080813, 51664053004",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1120",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: chart, pencarian dan zoom",
+   "run": "",
+   "finding_id": "",
+   "title": "A setting whose write got no answer was never sent again",
+   "finding": "test_the_tabs_come_back_at_the_next_sign_in red at its first try on the CI three times: the change in the browser, not on the account 12 seconds later.",
+   "errors": [
+    "M1120"
+   ],
+   "fix_commits": [
+    "2c2f31bba"
+   ],
+   "fix_note": "ERRORS M1120",
+   "runs_on": "branch",
+   "author_test": "By its author only: two tests in edge_session_phase1.test.ts",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Cut the connection for ten seconds after a change of the tabs or an indicator: another browser opens on it afterwards (ERRORS M1120)",
+   "tested_out_by": "none",
+   "evidence": "CI runs 51660389982, 51655080813, 51664053004",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1121",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 24 Des: Terminal: chart, pencarian dan zoom",
+   "run": "",
+   "finding_id": "",
+   "title": "The edge-bff tests ended by the time limit of their CI job",
+   "finding": "The edge-bff job of Backend tests on main 6ff7ab535 cancelled at 60 minutes, 96 % done.",
+   "errors": [
+    "M1121"
+   ],
+   "fix_commits": [
+    "2c2f31bba"
+   ],
+   "fix_note": "ERRORS M1121",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_the_parts_of_the_edge_bff_job_hold_every_test_file_once; both parts collected, 954 and 918 of 1,872",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Both parts run on the CI and each stays well under its limit (ERRORS M1121)",
+   "tested_out_by": "none",
+   "evidence": "CI runs 51660389982, 51655080813, 51664053004",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "feature/UD615-own-days",
    "finding_id": "UD615",
    "title": "5D, 1M and 3M returns say they count the stock's own trading days",
@@ -49588,7 +49737,7 @@
    "tested_out_by": "",
    "status": "to_check",
    "from": "feature",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "area": "Cek 24 Des: Market Overview dan Sector Analysis",
    "fix_commits": [
@@ -49748,6 +49897,58 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1067",
+   "execution": "EXEC-SCREENER",
+   "area": "Contoh tampilan Screener (mockup, belum di aplikasi)",
+   "run": "",
+   "finding_id": "M1067",
+   "title": "Screener mockup: two windows redrawn by hand were not the page's own, and the results table's gaps were uneven",
+   "finding": "ERRORS M1067 symptom (the user 2026-12-24): \"more filters (di SS) pakai modelan old screener saja\", \"jarak kolomnya terlalu jauh\", \"bagian indicators yang ada di HTMl contoh, tidak 1:1 dengan yang ada di OLD screener saat ini\".",
+   "errors": [
+    "M1067"
+   ],
+   "fix_commits": [
+    "ba6e395f7"
+   ],
+   "fix_note": "verification/screener/old_refined_mockup/interactive: oldwin.ts, scope.mjs, columns.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: computed box and style of every element of both windows against the page's, gaps at 1152-1920 px, 22 clicks without an error",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "ERRORS M1067",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1122",
+   "finding_id": "M1122",
+   "title": "A deploy of the beta wakes the screener-worker without anyone using the Screener",
+   "errors": [
+    "M1122"
+   ],
+   "finding": "The user, 2026-12-25: \"saya lihat dari kemarin screener worker ini nggak tidur\". Read on Railway: on 24 December 6 of its 13 starts came 9 to 20 seconds after an edge-bff deploy, three of them with no Screener request before it slept again.",
+   "fix_note": "apps/edge-bff/app/wake.py (idle_close_s), app/screener.py (the screener-worker only)",
+   "author_test": "By its author only: tests/test_wake.py 15 (red without the fix), test_screener.py 43, test_pattern_scan.py 32; the app's client against a server with the worker's keep-alive: no slower, no connection left.",
+   "recheck_action": "After two deploys of edge-bff that carry the fix, read the worker's start lines and edge-bff's: no start without a request of the Screener. Use the Screener with pauses over a minute, run a screen longer than a minute if one exists, open many previews at once: no error, no cut answer.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER",
+   "area": "Screener worker: terbangun oleh deploy beta",
+   "fix_commits": [
+    "79978a4ab"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1122"
   }
  ]
 }

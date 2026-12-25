@@ -1,6 +1,6 @@
 # Rumus Radar (dev)
 
-<!-- explained-for: feature_07_below_percentile=159754d9ef7ace0cf3550ee42252debd, feature_07_robust_z=d1fe81a0de4be41621702bcea79466d3, feature_07_rule_version=cd41aa9aefc7dc9807be3466a74d27a6, refresh_feature_07=1073ab6d3793846a7ca8727a597d570e, refresh_feature_07_day=a032a5372e79594e9d6b38f812bd57bf -->
+<!-- explained-for: feature_07_below_percentile=159754d9ef7ace0cf3550ee42252debd, feature_07_robust_z=d1fe81a0de4be41621702bcea79466d3, feature_07_rule_version=cd41aa9aefc7dc9807be3466a74d27a6, refresh_feature_07=1073ab6d3793846a7ca8727a597d570e, refresh_feature_07_day=b587887443594f50f7fe38567e557c2f -->
 
 Dokumen ini menjelaskan **setiap rumus halaman Radar yang berjalan di dev**, dengan bahasa sederhana dan contoh angka
 asli. Pakai dokumen ini sebagai rujukan saat ingin mengubah ambang, atau saat bertanya kenapa sebuah saham masuk atau
@@ -138,12 +138,13 @@ hari ekstrem:
 
 Saham ikut dihitung pada suatu tanggal kalau tiga syarat ini terpenuhi semua:
 
-- saham ada di `IDX_Stock_Universe` (waran dan right tidak ikut);
+- saham biasa di `IDX_Stock_Universe` (`Security Type` = `stock`): waran, right, reksa dana dan ETF tidak ikut. Sampai
+  24 Desember 2026 reksa dana dan ETF ikut dihitung dan menurunkan kedua batas gerbang (M1112);
 - punya minimal **5 sesi Regular dalam 16 tanggal pasar terakhir**. Tanggal dan sesi ini dibaca dari Feature 06. Tanggal
   pasar = hari dengan transaksi Regular saham mana pun;
 - jendela 5 sesinya lengkap (`total_buy_5d` tidak kosong).
 
-Contoh 9 Nov: **855 saham**. CSMI dan XSPI bertransaksi hari itu, tetapi hanya punya 2 sesi Regular dalam 16 tanggal,
+Contoh 9 Nov: **832 saham**. CSMI dan XSPI bertransaksi hari itu, tetapi hanya punya 2 sesi Regular dalam 16 tanggal,
 jadi tidak ikut.
 
 ### 4.2 Gerbang G3: Luas (Broad) dan Likuid (Liquid)
@@ -152,11 +153,11 @@ Gerbang menyaring saham menurut **total beli 5 sesi** (`total_buy_5d`) di antara
 
 | Gerbang | Lolos kalau | 9 Nov |
 |---|---|---|
-| **Luas** | total beli 5 sesi ≥ median (P50) → separuh teratas | batas Rp 1,85 M; 428 saham |
-| **Likuid** | total beli 5 sesi ≥ P80 → 20% teratas | batas Rp 17,61 M; 171 saham |
+| **Luas** | total beli 5 sesi ≥ median (P50) → separuh teratas | batas Rp 1,96 M; 416 saham |
+| **Likuid** | total beli 5 sesi ≥ P80 → 20% teratas | batas Rp 18,40 M; 167 saham |
 
 Batas dihitung ulang setiap tanggal (persentil linear, seperti numpy). Halaman menampilkan batasnya, misalnya
-"≥ Rp 1.85B / 5 days".
+"≥ Rp 1.96B / 5 days".
 
 ### 4.3 Peringkat S2
 
@@ -303,6 +304,6 @@ Angka kedua (`a / b`) adalah `threshold2`: S1 Ketat = persentil / z minimum; S6�
 | `feature_07_robust_z` | `d1fe81a0de4be41621702bcea79466d3` |
 | `feature_07_rule_version` | `cd41aa9aefc7dc9807be3466a74d27a6` |
 | `refresh_feature_07` | `1073ab6d3793846a7ca8727a597d570e` |
-| `refresh_feature_07_day` | `a032a5372e79594e9d6b38f812bd57bf` |
+| `refresh_feature_07_day` | `b587887443594f50f7fe38567e557c2f` |
 
 <!-- radar-live:end -->
