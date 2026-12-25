@@ -8,7 +8,8 @@
 - **`main` `2d07745a3` → `a6609b0d`** (fast-forward, 16:03 UTC): **`edge-bff` (the beta) `e77c55f3`** SUCCESS (`/version` `a6609b0d` at 16:04 UTC, `/ready` 200); **pattern-worker `1ff3ad84`** SUCCESS (start 16:04:01 UTC with engine `cp-4b4366a9aad7d179`, the identity edge-bff's build names). screener-worker and market-ai-orc SKIPPED.
 - **Rollback:** redeploy `edge-bff` `b1b4b9d6` and pattern-worker `249fad7f`.
 - **What the live site sees:** nothing: its code stays `6c739f7f`; Pattern Scan and I68 are lab.
-- **Not read yet:** a scan by this engine (none asked by 16:05 UTC): its time, and that 15m lists no Lower TF row of real stocks.
+- **Read after it:** the user's Screen of 16:10 UTC: 1D 63 s, 4h 201 s, 1h 359 s, 15m 497 s from the start, 833 stocks each, no chunk failed (ERRORS M1339); 15m with 228 rows fewer than the engine before (CP214). Not read: the 15m rows themselves on the page.
+- **CI on `main` at this commit:** image builds and Backtest page smoke green; Record statuses red (13 entries M1404 to M1420 of another session say not deployed); the look-ahead gate, Generated files and Backend tests cancelled at 16:18 UTC by that session's next push `61c8132e5`, which contains this commit: read there.
 - **Checks before, on the merged tree:** the engine's suite 144, the pattern-worker 22, Pattern Scan's server tests 37, page tests 85 and look check 50 steps, the Terminal's chart-pattern tests, the tripwire; the patterns equal to the last figure against `de61b005` on bars of one hour and longer.
 - **Not changed:** edge-bff-live, terminal-api, the publisher, the other workers.
 
