@@ -49622,7 +49622,7 @@
    ],
    "fix_note": "apps/terminal-publisher overview.moved_stocks and closes_print, used by overview.py and sector.py (ERRORS M1118); not deployed: EXEC.md UD622",
    "runs_on": "beta",
-   "author_test": "By its author only: tests/test_overview.py, tests/test_sector.py; read-only on the published files: exactly the five stocks",
+   "author_test": "By its author only: tests/test_overview.py, tests/test_sector.py; read-only on the published files: exactly the five stocks; after the deploy, every published close of overview-stocks and the eleven sector files equal to the price table (249,203 closes, 2026-12-25)",
    "status": "waiting",
    "open_row": "",
    "recheck": [],
