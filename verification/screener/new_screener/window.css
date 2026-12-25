@@ -1,0 +1,21 @@
+/* the Add a condition window: indicator, filter, operator, number, settings, Add. Every group starts on its column's edge */
+.qwin.nw .qcols,.qwin.nw .qrow{grid-template-columns:minmax(200px,1fr) 164px 132px 148px 276px 72px;column-gap:14px;cursor:default}
+.qwin.nw .qwin-l{--qcols-h:34px}.qwin.nw .qcols{height:34px;padding-block:0;box-sizing:border-box}
+.qwin.nw .fo{display:contents}
+.qwin.nw .qrow{align-items:start;height:auto;min-height:56px;padding-block:calc(11px + var(--rx,0px)/2)}
+.qwin.nw .qrow>.qnm{padding-top:1px;height:auto;overflow:visible}.qwin.nw .qnl{display:block}.qwin.nw .qnm b{display:inline;white-space:normal;overflow:visible}.qwin.nw .qcode{margin-left:8px;white-space:nowrap}.qwin.nw .qrow>.qnm:only-child{align-self:center}
+.qwin.nw .qnm small.qdesc{display:block;-webkit-line-clamp:none;white-space:normal;text-wrap:pretty}
+.qwin.nw .qact{justify-content:center;width:100%}
+.qwin.nw .only{display:block;font-size:var(--fs-12);color:var(--text-2);line-height:32px}
+.qwin.nw .qv{display:grid;gap:6px;min-width:0}.qwin.nw .qv1{display:flex;align-items:center;gap:6px;min-height:32px;white-space:nowrap}
+.qwin.nw .qv .inp{width:68px;height:32px;flex:none;color:var(--blue);font-weight:var(--fw-semibold)}
+.qwin.nw .unit{font-size:var(--fs-12);color:var(--text-2)}
+.qwin.nw .ferr{white-space:normal;font-size:var(--fs-xs);line-height:1.35}.qwin.nw .ferr:empty{display:none}
+.qwin.nw .qp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-top:-5px}
+.qwin.nw .pf{display:grid;gap:2px;min-width:0}.qwin.nw .pf>span:first-child{font-size:var(--fs-xs);line-height:14px;color:var(--text-2)}
+.qwin.nw .pf .sel{width:100%;height:30px;min-width:0;max-width:none;font-size:var(--fs-12);color:var(--blue);font-weight:var(--fw-semibold);text-align:left}
+.qwin.nw .sel.brb{display:flex;align-items:center}.qwin.nw .sel.brb>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qwin.nw .none{padding:24px;color:var(--text-2)}
+.qwin .ic{width:16px;height:16px}
+@media(max-width:1340px){.qwin.nw .qcols,.qwin.nw .qrow{grid-template-columns:minmax(160px,1fr) 160px 144px 250px 72px}.qwin.nw .fo{display:grid;gap:6px}.qwin.nw .qcols .fo{display:block}.qwin.nw .qcols .qop{margin-left:4px}.qwin.nw .qcols .qop::before{content:"· "}}
+@media(max-width:1000px){.qwin.nw .qcols{display:none}.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 72px;row-gap:10px}.qwin.nw .qrow>.fo,.qwin.nw .qrow>.qv,.qwin.nw .qrow>.qp{grid-column:1/-1}.qwin.nw .fo{grid-template-columns:1fr 1fr;gap:10px}.qwin.nw .qp{margin-top:0}.qwin.nw .qrow>.qact{grid-column:2;grid-row:1}.qwin.nw .qp:empty{display:none}.qwin.nw .qwin-t{flex-wrap:nowrap}.qwin.nw .qwin-t .searchbox{min-width:0}}
