@@ -50789,7 +50789,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1404: the indicator's description names no window (\"Percentile 50\", not \"atas 120 sesi\"); \"Broker data\" was already \"Trade flow data\" since `f1190e7d0`.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the registry's generator and its test; the Screener page in a browser.",
    "status": "waiting",
    "open_row": "",
@@ -50816,7 +50816,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1404: the results' tools wrap (screener.css .rtools).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser after a run at 360 and 390 px: page width 360 and 390, no sideways scroll.",
    "status": "waiting",
    "open_row": "",
@@ -51205,7 +51205,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1405: the settings window lists the four bar colours with their words.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser: the key of Market Facilitation Index read.",
    "status": "waiting",
    "open_row": "",
@@ -51313,7 +51313,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1406: a failed 1h or 4h read says it could not be loaded and is asked again after 4, 15 and 60 s.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser with the reads cut: the sentence, then the values once they answer.",
    "status": "waiting",
    "open_row": "",
@@ -51340,7 +51340,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1406: the trade flow answer is kept while the ticker and its publication stay (live.ts KEPT_FLOW); PAGE_LOAD_ARCHITECTURE.md section 5 says it.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/data/opening_ask.test.ts: a timeframe change asks nothing, a load of the page does.",
    "status": "waiting",
    "open_row": "",
@@ -51451,7 +51451,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1407: the need is asked of the formula on a made-up history (data/historyNeed.ts).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser on BREN monthly: 50, 98, 113 and 56 months, 39 so far; tests/data/setting_words.test.ts for every indicator.",
    "status": "waiting",
    "open_row": "",
@@ -51478,7 +51478,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1407: as B1-F8, any Length included (up to 5,000).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: as B1-F8; RSI 5000 says 5,001.",
    "status": "waiting",
    "open_row": "",
@@ -51533,7 +51533,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1407: with every output switched off nothing is explained.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser: Unexplained Move with its line off, the title alone.",
    "status": "waiting",
    "open_row": "",
@@ -51560,7 +51560,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1407: any broker list in use and empty says \"Choose at least one broker\".",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser: Group Activity Bubbles, Chosen brokers.",
    "status": "waiting",
    "open_row": "",
@@ -51587,7 +51587,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1407: the note names the brokers the title names.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser: \"AK, ZP hold no net position\".",
    "status": "waiting",
    "open_row": "",
@@ -51670,7 +51670,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1407: a chart note names the indicators that need volume.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser on IHSG with OBV, CMF, MFI, RVOL.",
    "status": "waiting",
    "open_row": "",
@@ -51806,7 +51806,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1410: the row fits: a mark reads Yes or No, the figures give up no width.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser at 1152 px, hovered: title and values cut by 0 px.",
    "status": "waiting",
    "open_row": "",
@@ -52001,7 +52001,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1410: on a phone a name and its figure go to the next line together.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser at 390 px: every pair on one line.",
    "status": "waiting",
    "open_row": "",
@@ -52168,7 +52168,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1410: a mark has no thickness list, so the row fits.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser: the dialog's body 396 of 396 px.",
    "status": "waiting",
    "open_row": "",
@@ -52195,7 +52195,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1410: a window that stood whole stays whole when the page shrinks (floatwin.ts onViewport).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser, 1440 to 800 px: 0 to 800.",
    "status": "waiting",
    "open_row": "",
@@ -52276,7 +52276,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1411: the left zero line has no axis label.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser on FL29.",
    "status": "waiting",
    "open_row": "",
@@ -52303,7 +52303,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1411: an axis label a last-value badge would cover is left out (clearTicks).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser on FL25, FL29, FL34, FL35, FL40, FL50.",
    "status": "waiting",
    "open_row": "",
@@ -52357,7 +52357,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1411: an axis label the fold chevron would cover is left out, one that fits beside it stays.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser on FL50 and RSI.",
    "status": "waiting",
    "open_row": "",
@@ -52384,7 +52384,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1411: on a phone the EDGE algo legend's list folds into one row (UD810).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser at 390 and 360 px: legend 108 px instead of 268; look_check11.",
    "status": "waiting",
    "open_row": "",
@@ -52411,7 +52411,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1411: Vol SMA and Vol EMA have no axis label; the legend has the figure.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser.",
    "status": "waiting",
    "open_row": "",
@@ -52538,7 +52538,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1411: a day's label names its month (chartTime.ts dayTick), on every chart.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser: \"2 Apr\", \"4 Jun\"; unit test.",
    "status": "waiting",
    "open_row": "",
@@ -52565,7 +52565,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1411: the pane selects take the chips' chevron.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser on FL26, FL33, FL37.",
    "status": "waiting",
    "open_row": "",
@@ -52592,7 +52592,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1411: a box not dragged stays where it is (boxPin).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser and look_check11 (UD813): Broker Inventory dragged, Loaders still.",
    "status": "waiting",
    "open_row": "",
@@ -52619,7 +52619,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1411: Valley's mark is a circle in the legend too.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser.",
    "status": "waiting",
    "open_row": "",
@@ -52646,7 +52646,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1411: a dragged height is kept by its pane (paneShare).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser and look_check11 (UD813): dragged, moved, Undo, hidden, folded.",
    "status": "waiting",
    "open_row": "",
@@ -52700,7 +52700,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1412: a mark offers no thickness.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser on Inside Bar and FL09.",
    "status": "waiting",
    "open_row": "",
@@ -52727,7 +52727,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1412: an emptied field keeps its number and says so (data/fieldNote.ts).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests; in a browser and look_check11.",
    "status": "waiting",
    "open_row": "",
@@ -52754,7 +52754,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1412: rounding has its own words.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests; in a browser and look_check11.",
    "status": "waiting",
    "open_row": "",
@@ -52781,7 +52781,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1412: as B1-F5, the same field on every indicator.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -52808,7 +52808,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1412: as B1-F5, the same field on every indicator.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests.",
    "status": "waiting",
    "open_row": "",
@@ -52835,7 +52835,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1412: a bound the value must be above is named once, the value stays.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests; in a browser on EDGE Frequency Analyzer.",
    "status": "waiting",
    "open_row": "",
@@ -52862,7 +52862,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1412: two bounds of one indicator may not cross, by their names (boundPairs).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser on EDGE ATR Score and EDGE SMI MTF; unit test over the registry.",
    "status": "waiting",
    "open_row": "",
@@ -52889,7 +52889,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1412: the smoothing fields say which lines they act on while those are off; a multiplier is 100 at most.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser on SMA and Supertrend; unit test over the registry.",
    "status": "waiting",
    "open_row": "",
@@ -52968,7 +52968,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1413: a mark reads Yes or No after its name, alone too.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser and look_check11.",
    "status": "waiting",
    "open_row": "",
@@ -52995,7 +52995,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1413: as B1-F9.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser on EDGE Extract.",
    "status": "waiting",
    "open_row": "",
@@ -53022,7 +53022,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1413: Historical Volatility reads with %, on the axis too.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser: 28.9%.",
    "status": "waiting",
    "open_row": "",
@@ -53049,7 +53049,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1413: Market Facilitation Index reads per 1M shares while its scale is 1; the value is not changed.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser: 0.28 per 1M shares on BBRI D.",
    "status": "waiting",
    "open_row": "",
@@ -53076,7 +53076,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1413: parameter labels and choices in words, derived from the registry (shared/param-words.ts), in the Backtest too.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: unit tests over the registry; in a browser.",
    "status": "waiting",
    "open_row": "",
@@ -53130,7 +53130,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1413: the title and the value's name follow the statistic.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser: \"Net Flow Z-score\", \"Z-score −0.0148\".",
    "status": "waiting",
    "open_row": "",
@@ -53209,7 +53209,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1413: every \"days\" and \"sessions\" of a label, an output's name and the definition counts weeks or months on W and M; the slow line's window is in the title.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser on PRDA W.",
    "status": "waiting",
    "open_row": "",
@@ -53287,7 +53287,7 @@
     "88cf47529"
    ],
    "fix_note": "ERRORS M1413: the field says what it counts, and the sentence names the first day of a window that spans far more than its candles.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: in a browser on MPRO (15 Oct to 22 Dec 2026) and BBRI (unchanged); unit test.",
    "status": "waiting",
    "open_row": "",
@@ -53624,7 +53624,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1415: no page warm-up starts inside a test (conftest.py).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the two tests and their file; the full suite is CI's.",
    "status": "waiting",
    "open_row": "",
@@ -53757,7 +53757,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1416: the stamp holds the sum of every column, the counts present and the file's form.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_trade_flow.py: each column changed alone, two sides swapped, a new form; the statement run on dev for one stock.",
    "status": "waiting",
    "open_row": "",
@@ -53784,7 +53784,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1416: verify compares every column on its own, for the broker files too, and reports a year the table holds and no file does.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_trade_flow.py; the statement run on dev for one stock.",
    "status": "waiting",
    "open_row": "",
@@ -53964,7 +53964,7 @@
     "e50ac6ffb"
    ],
    "fix_note": "ERRORS M1417: DATABASE_SCHEMA.md and Database_Table_Status refreshed on dev (18 tables and views added); the daily workflow that should do it is red for want of a secret only the user can set (R33).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the job's document read back whole, the status row read back through pgweb.",
    "status": "waiting",
    "open_row": "",
@@ -54016,7 +54016,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1418: the broker warnings and flags only for a series that reads the broker files.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the checker's own case on today's code: no warning, no flagged trade; tests/flow-grammar.test.ts with and without a broker condition.",
    "status": "waiting",
    "open_row": "",
@@ -54044,7 +54044,7 @@
     "88cf47529"
    ],
    "fix_note": "ERRORS M1418: the gate's four gaps closed: a parameter goes with its choice, an engine case of the trade flow, missing sessions, counts and a late start in the fixture, a stock without a file named.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the look-ahead suite, flow-grammar 8 of 8, run.test.",
    "status": "waiting",
    "open_row": "",
@@ -54096,7 +54096,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1418: the test's formula returns every output; the file runs in the look-ahead workflow.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the file, 11 of 11.",
    "status": "waiting",
    "open_row": "",
@@ -54123,7 +54123,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1419: FORMULAS.md brought up to the registry and held to it by scripts/tests/test_flow_formulas_doc.py.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: that test.",
    "status": "waiting",
    "open_row": "",
@@ -54150,7 +54150,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1419: the three conventions are written (FORMULAS.md, INDICATOR_SPEC.md).",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: read against the code.",
    "status": "waiting",
    "open_row": "",
@@ -54177,7 +54177,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1419: the execution's four places say what was done.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: read.",
    "status": "waiting",
    "open_row": "",
@@ -54204,7 +54204,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1419: the three sentences are current.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: read.",
    "status": "waiting",
    "open_row": "",
@@ -54284,7 +54284,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1419: the empty second heading is gone, its commit kept in the one that has the entry.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: no id is used twice.",
    "status": "waiting",
    "open_row": "",
@@ -54336,7 +54336,7 @@
     "0a8098665"
    ],
    "fix_note": "ERRORS M1419: the look check opens the button by its name.",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: look_check11 on the lab build.",
    "status": "waiting",
    "open_row": "",
@@ -54363,7 +54363,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "fix_commits": [
     "0a8098665"
