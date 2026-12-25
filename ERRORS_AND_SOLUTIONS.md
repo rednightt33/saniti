@@ -11180,6 +11180,91 @@ in its staleness check.
 - **Verified:** `test_a_coin_without_an_answer_is_asked_again_alone` (fails on the old code); live 486 of 486 ready 48 s after the start. No coin has gone
   unanswered since, so the new path has not run live yet.
 
+### M1150 — asset-publisher was never scheduled: the hourly schedule written in its `railway.json` is not read by Railway for a new service (found 2026-12-25 06:38 UTC by its author: the run of 06:35 did not happen; fixed on the service 06:39 UTC; tested by its author only)
+
+- **Symptom:** the "cron version" uploaded at 05:25 UTC (deployment `fafda4d3`) ran once at once and never again: no run at
+  06:35. Each earlier upload had run at once too, which was read as "an upload without a schedule runs once".
+- **Root cause (VERIFIED on the live service, 2026-12-25):** the service's own configuration had no `cronSchedule` and no
+  restart policy (`get-service-config`: `deploy` held neither, where asset-price-cron's holds `"cronSchedule":"10,50 0 * * *"`);
+  its builder read `RAILPACK`, not the file's `DOCKERFILE`. Railway reads a folder's `railway.json` only for services that
+  already used config-as-code; a service made today cannot opt in (the platform's own tool says so of `railwayConfigFile`).
+  `deploy.sh once` edited that same unread file, so it changed nothing either.
+- **General class:** a setting written where the platform does not read it, trusted without reading the outcome (KS-39).
+  The same holds for every service made by CLI upload from now on (asset-price-loader's `railway.json` is unread too: its
+  restart policy is the platform's default; asset-price-cron and asset-redis-worker have their settings on the service).
+- **Solution:** the schedule `35 * * * *` and the restart policy `NEVER` set on the service (06:39 UTC), then a redeploy
+  (`8e84efcf`) so they hold. `deploy.sh` no longer edits `railway.json`; it and the README say where the schedule lives and
+  how a run in another mode is made (variables, upload, Run Now). Permanent.
+- **Verified (2026-12-25, by its author):** `get-service-config` after the change shows both settings. The run of 07:35 UTC:
+  read and entered in RAILWAY_CHANGELOG.md when it has happened.
+- **Lesson:** after a service is made or its schedule changed, read the setting back from the service and read the first
+  scheduled run's log; "it ran when uploaded" is the sign of no schedule, not of one.
+
+### M1151 — The Terminal's search drew its whole list again on every keystroke: 157-243 ms at 962 rows, over the 100 ms of a view change (found 2026-12-25 by its author measuring EXEC-CRYPTO-PAGES T2 at the real size; fixed in `3703e392`, on the branch; tested by its author only)
+
+- **Symptom:** a letter typed in the ticker search took 157, 165, 176, 183 and 243 ms to the next painted frame on the unchanged
+  build with a list of 962 instruments (the stand-in, `LOOK_LIST=960`); with the 493 assets added (1,455 rows) 167-185 ms.
+  PAGE_PERFORMANCE.md's budget for a view change is 100 ms.
+- **Root cause (VERIFIED in `apps/edge-bff/terminal/src/app/search.ts` before the change):** `render()` wrote every row of
+  the list as HTML on each keystroke, arrow key and toggle, and each row looked its own place up with `shown.indexOf(r)`:
+  the square of the list's length in comparisons. The list was never measured at its real size.
+- **General class:** KS-13 (work redone where it could be windowed), PAGE_PERFORMANCE.md rule 4. Other lists drawn whole on
+  each change are measured by their own pages' checks; the shell's new-tab search (`shared/workspace-tabs.ts`) shows 8 results.
+- **Solution (permanent):** the list is drawn a part at a time (60 rows; the row in use is among them), the next part when the
+  list is scrolled near its end; a row's place is counted once; the arrow keys move the mark without drawing the list again
+  and run through the whole list.
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` E1 (1,455 rows: a market chosen 49-75 ms, a letter typed
+  49-69 ms, best of 5; the page holds 60 rows until scrolled; scrolled to its end every row is there) and E3 (ArrowUp from the
+  first row is the last, in view; ArrowDown the first again). On 962 rows without assets: 60-81 ms.
+- **Status:** fixed in `3703e392`, on the branch; tested by its author only.
+
+### M1152 — A bond's page kept an empty 24 px rail under its chart: the events rail of an instrument that has no events and no Events button (found 2026-12-25 by its author building a coin's page; fixed in `3703e392`, on the branch; tested by its author only)
+
+- **Symptom:** on an instrument without events the chart ended 24 px above its frame, with a grey band under the dates.
+- **Root cause (VERIFIED in `apps/edge-bff/terminal/src/app/events.ts:84`, `styles/terminal.css:939-940`):** the rail is reserved
+  whenever the events switch is on. A bond's page hides the Events button (`.fi-mode #evBtn`), so the switch could not be
+  turned off there; the rail stayed, always empty. A locked events data set was already left out (3e); "no events at all" was not.
+- **General class:** KS-02 (room kept for a part that is not there). Every instrument whose shelf publishes no events: a
+  bond, an instrument of the asset door.
+- **Solution (permanent):** `MarketData.noEvents` (set from the instrument's kind in `data/live.ts`); the events layer makes
+  no rail and no marker for it, as for locked events.
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` A2 (a coin: no rail, the chart ends where its frame ends,
+  within 1 px, at three widths). A bond is not in the stand-in: its page was not measured (the same code path).
+- **Status:** fixed in `3703e392`, on the branch; tested by its author only.
+
+### M1153 — Terminal: after a weekly chart, a new Historical Volatility on the daily chart annualized with 52 (found 2026-12-25 by its author reading `main.ts` for a coin's 365 days; fixed in `3703e392`, on the branch; tested by its author only)
+
+- **Symptom:** on the unchanged build: BBRI daily, then W, then D (built in place), then Historical Volatility added: its label
+  reads "HV (20, close, log, 52)" and its value 16.79, where the same indicator added on a daily chart opened directly reads
+  "HV (20, close, log, 252)" and 36.96.
+- **Root cause (VERIFIED in `apps/edge-bff/terminal/src/main.ts` before the change):** the default of `annualization_periods`
+  is written into the page's indicator registry on a build whose timeframe is not daily
+  (`if (M.tf && M.tf !== 'D') ... inp.def = periodsPerYear(...)`), and never written back: the registry is one object for the
+  page's life, and a timeframe or a ticker is built in place since EXEC-TERMINAL-SESSION-TOGGLE.
+- **General class:** KS-11 (a state set for one subject and not ended when the subject changes). The same line would have
+  given a stock opened after a coin the coin's 365 days.
+- **Solution (permanent):** the default is set on every build, the daily one included, from the chart's timeframe and its
+  market's trading days (`periodsPerYear(M.tf || 'D', bars per year, market's days)`).
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` C4 (D after W in place: "HV (20, close, log, 252)"); the
+  unchanged build shows 52 with the same steps. An indicator already on the chart keeps the number it was added with (its own
+  saved setting), as before.
+- **Status:** fixed in `3703e392`, on the branch; tested by its author only.
+
+### M1154 — The search's market choices ran under "Group by sector" on a phone (found 2026-12-25 by its author measuring 360 and 390 px with the longest market name, before any deploy; fixed in `a704fe8a`, on the branch; tested by its author only)
+
+- **Symptom:** with the markets All, IDX, Crypto, Metals and Fixed income the pills were 317 px wide in a head of 294 px (360 px
+  screen): "Fixed income" lay over the grouping toggle; at 390 and 520 px the same.
+- **Root cause (VERIFIED, `styles/terminal.css` `.gp-section-head`, `.gp-markets` as first written for T2):** the head is one
+  line (`display:flex`, no wrap) and the pills do not wrap (`nowrap`), so a head narrower than its content overlapped. The
+  mock-up was measured at 390 and 360 px as a scaled picture, where the head had its desktop width.
+- **General class:** KS-08 and KS-36 (a control row measured only at the widths where it fits). The stand-in's lists had no
+  bond, so the longest name was not there: `LOOK_BONDS=1` now adds it.
+- **Solution (permanent):** the head wraps between its two groups (the grouping takes the next line, from the same left edge)
+  and the pills wrap among themselves; the list shows as many whole rows as the window has room for (3 to 8), so the
+  dialog's foot stays inside a short window.
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` B6 at 360 x 740, 390 x 800, 520 x 800 and 1280 x 560.
+- **Status:** fixed in `a704fe8a`, on the branch; never deployed; tested by its author only.
+
 ### M893 — The Terminal's alert dialog offered outputs the alert-worker cannot read, refused at Save (I68 without a kind, CI red on `main` `2ea6301c`; FL31, FL34's STD band, FL49, FL50, FL55/FL56's zero line) (found 2026-12-18 by FIX-CI while fixing M874's red; fixed in `2590b713e` on the beta since `05453e2b` (2026-12-18, edge-bff `5840fb24`); tested by its author only)
 
 - **Symptom:** `tests/test_alert_output_kinds.py` red: "I68 outputs without an alert kind: ['breakout_up',
@@ -11491,13 +11576,23 @@ in its staleness check.
 - **Status:** fixed in `434b0e3a9` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only (`flupdate_check.mjs` PASS; FAIL on the base).
 - **Lesson:** a check of "on the screen" says which scroll box it allows.
 
-### M979 — Terminal: the Statistics panel's range text cut at its default width (found 2026-12-19 by ROUND5-T's KNOWN SLOP probe, the same on `6580fdc07`; open)
+### M979 — Terminal: the Statistics panel's range text cut at its default width (found 2026-12-19 by ROUND5-T's KNOWN SLOP probe, the same on `6580fdc07`; fixed in `3703e392`, on the branch; tested by its author only)
 
 - **Symptom:** `#statsRange` ("184 sessions · 09 Mar 2026 – 10 Dec 2026") cut by 75 px at 1440 px and 105 px at 1152 px with
   the Statistics panel open (probe KS-01).
-- **Verified cause:** not read yet (outside round 5's items).
-- **Class:** KS-01. **Status:** open; owner the main agent; trigger the next Terminal round or check round (EXEC-REFINE-17DEC,
-  round 5 "Terbuka").
+- **Verified cause (2026-12-25, `apps/edge-bff/terminal/src/app/stats.ts`, `styles/terminal.css` `.side-title span`):** the line
+  is one `nowrap` span with an ellipsis in the head's title block, beside the view's select and the fold button: 143 px at the
+  panel's default width (measured), where the text needs about 250 px. It was written whatever its width.
+- **General class:** KS-01, a text measured against no width. The same head is every instrument's (a stock, a bond, a coin).
+- **Solution (permanent, in the page):** the line is the longest of its readings that fits, measured in its own font
+  (`rangeTexts`, `fitRange`): the count with both dates; the two dates; the dates with the year once ("17 Apr – 24 Dec 2026";
+  the months across years); the count alone. It is fitted again when the head's width changes and when the font arrives.
+  The exact range stays in the tooltip. No size, place or style of the head changed.
+- **Verified (2026-12-25, by its author):** `look_check_assets.mjs` A10 at 1440, 1280 and 1152 px (no text cut, the tooltip
+  holds the dates); the KNOWN SLOP probe on the page: 0 rows (it named this line on the mock-up of the same morning);
+  `look_check11.mjs` fails the same four lines as the unchanged build, no other.
+- **Class:** KS-01. **Status:** fixed in `3703e392`, on the branch; tested by its author only. **Does not cover:** at 1152 px the
+  line reads the count alone ("252 sessions"), the dates in the tooltip: the head has no room for more there.
 
 ### M982 — Terminal in a tab: Alt+T opened a new tab instead of arming the trend line (found 2026-12-19 by the user: "Bug di terminal, alt + T malah nambah tab, bukannya trend line"; fixed in `cef4e4e34` on the beta since `8ee3a90f` (2026-12-19, edge-bff `df919684`); tested by its author only)
 

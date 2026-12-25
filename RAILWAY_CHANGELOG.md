@@ -44,7 +44,12 @@
   9. **asset-price-loader `203f2f12`** 05:27 (a redeploy of `0135e8c4`'s build, `LOADER_STEPS=migrate,prepare`; nothing to migrate, both logins
      ready). Its cache drop was refused (`reason` `job`, 1: the publisher's run lock of step 8) until its 600 s limit; none was needed: Postgres-Assets
      went from 2.00 GB (05:14) to 0.69 GB (05:20) when the verification's session ended, and stayed there.
-  - **Still to read:** the first scheduled run (06:35 UTC; the one of 05:35 falls inside the wait of step 8).
+  10. **The schedule was not in force (ERRORS M1150), found 06:38 UTC:** no run at 06:35. The service's own configuration held no
+      `cronSchedule` and no restart policy: Railway does not read `railway.json` for a service made today, so the upload of step 8
+      had simply run once. Set on the service 06:39 UTC (`cronSchedule` `35 * * * *`, `restartPolicyType` `NEVER`; read back), then
+      a redeploy of the same build, **`8e84efcf`**, which started no run (as a scheduled service does). `.railway/railway.ts` already
+      names both. Rollback of the schedule: set `cronSchedule` to null on the service.
+  - **Still to read:** the run of 07:35 UTC, the first by the schedule.
   - **The CLI here:** with `RAILWAY_TOKEN` set in the container `railway up` answered "Failed to get data from GraphQL response" (it asks for a
     project token; the session's credential is not one); the upload ran with `env -u RAILWAY_TOKEN`.
 - **Not verified:** `railway config plan` (the TypeScript SDK is not installed here); `.railway/railway.ts` was edited by hand (`asset-publisher`

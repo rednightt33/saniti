@@ -17486,6 +17486,7 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD707 | (the user 2026-12-25: "ini harus di catat ya nanti, setelah ini beres, ini akan jadi standard guideline cara membuat suatu akses aktif dan accessible di main") EXEC-CRYPTO-PAGES: once crypto runs in the Terminal and the Screener on the beta, the road it took is written as the standard guide for making an asset class active and usable on `main`, and named in AGENTS.md. "akses" is read as "aset"; told to the user | 2026-12-25 | the guide | when S2 passes on the beta |
   | UD708 | (asked 2026-12-25 with six pictures; the user answered the same day with changes, "yang saya kotakin hitam perlu dirubah karena it's a very ugly. Coba kasih mockup yang rapih dalam 1 HTML" and the rules for crypto; asked again 2026-12-25 with the one-file mock-up) EXEC-CRYPTO-PAGES T2. Answered 2026-12-25, "Pakai varian A": the search's market choice is variant A (pills). Answered the same day, "Go langkah 3" (build T2 on the branch with the mock-up as drawn; its deploy is asked separately). What was asked: BTC's own page without Relative performance; the Alert button muted or hidden on a coin; bonds showing the Flow indicators muted instead of not listing them | 2026-12-25 | nothing more | answered |
   | UD709 | (asked 2026-12-25 with context; AGENTS.md Findings and fixes, rule 8) the re-check of the crypto area the user approved in general on 2026-12-25 ("Setuju semua usulan", proposal 6: 3 agents after step 2 is installed): 10 fixes waiting and 4 features to check (RECHECK.md, "Pintu aset (crypto)"). The user picks the model and the thinking level | 2026-12-25 | the re-check | once T1's verification has ended |
+  | UD710 | (asked 2026-12-25 with context and the side-by-side pictures) EXEC-CRYPTO-PAGES T2: the deploy of crypto in the Terminal to the beta (admin only). What moves: three expand-only migrations (`20261225_030`, `20261225_031` on the IDX Postgres; `007` on Postgres-Assets), an upload of asset-publisher (manifests written again with the market's properties; two Telegram variables), an upload of terminal-api (the beta's, shared with the workers: it only adds), and a push of `main` that deploys edge-bff (the beta), screener-worker, pattern-worker and telegram-monitor (T0's formulas with it). The live site does not change. Also told: what changes for stocks and bonds (ERRORS M979, M1151, M1152, M1153) | 2026-12-25 | crypto in the Terminal on the beta; T3 (live prices) and the Screener steps wait for it | before T3 |
   | UD580 | (answered 2026-12-15: "Setuju UD269 sampai 272"; built, B1-B3, ON in stockbit-updater since 2026-12-24) Same study: the IHSG and 76-entity INDEX steps re-stage 18 months of raw rows every day (IHSG 253 of 309 s; entities about 22 of 41 min on 2026-12-13). Asked: may a small internal table keep the collapsed INDEX rows with their frequency coverage (about 460 rows a date) so the warm-up comes from stored rows; and must a retroactive change of a member list force a full re-stage | 2026-12-15 in the report | the INDEX part (about 18 of the 58 minutes, estimated) | before the INDEX part is built |
   | UD581 | (answered 2026-12-15: "Setuju UD269 sampai 272"; built, B1-B3, ON in stockbit-updater since 2026-12-24) Same study: each INDEX entity is checked over its whole window after it is written, and entities run one after another. Asked: may an incremental run check only the dates it wrote, and may entities run over 2-3 connections | 2026-12-15 in the report | the INDEX part | before the INDEX part is built |
   | UD582 | (answered 2026-12-15: option (a), "UD272 pilih a, tidak usah dibangun": the full changed-date search stays before the feature steps; not built) Same study: the full changed-date search (SHADOW, kept by the user) reads about 13 GB, limited by the disk (about 37 MB/s), and no CPU change speeds it. Asked: may it run after the feature steps instead of before (the total stays the same; the features land about 6 min earlier), which changes the round's order | 2026-12-15 in the report | the order of the round | before the runner change is built |
@@ -29364,6 +29365,51 @@ melayani aset, uji tampilan baru untuk halaman koin dan pencarian, ukuran kecepa
 **Tidak termasuk T2 (dicatat supaya tidak dianggap selesai):** harga live koin (T3); bagian lama 5m dan 15m (T4); alert dan watchlist untuk koin; koin
 di daftar ticker paket Free dan Paid (dibuka saat rilis, dengan `refcut` untuk daftar aset); pencarian tab baru di kerangka EDGE
 (`shared/workspace-tabs.ts` punya salinan daftar sendiri) hanya menampilkan saham dan obligasi sampai T2 selesai diperiksa.
+
+### T2 dibangun di branch (2026-12-25, atas "Go langkah 3"; belum dipasang, menunggu konfirmasi pemasangan: UD710)
+
+**Yang sekarang ada di branch** (komit `0b1c23db` sampai `a704fe8a`; `origin/main` `46785067` sudah digabung):
+
+- **Menu indikator (a):** di instrumen tanpa data broker (koin, obligasi) indikator Flow tetap tampil, redup, tidak bisa diklik, dengan tulisan
+  "IDX stocks only". Sebelumnya indikator itu hilang dari daftar.
+- **terminal-api (b):** rak kedua `assets/v1` di bucket yang sama; kode `CLASS:CODE` diterima `/bundle`, `/manifest`, `/logo`, `/cut`; daftar `assets`
+  dan `asset_logos`; semuanya hanya untuk pemegang data set `assets`. 240 tes lulus.
+- **edge-bff (c):** data set `assets` bertahap lab di `releases.json` (di situs live tertutup untuk semua, admin juga); relay menolak kode aset tanpa
+  kunci itu sebelum jalur admin; gambar di chart koin disimpan dengan kode asetnya. Tiga migrasi ditulis, belum diterapkan:
+  `20261225_030` (catatan akses terminal-api), `20261225_031` (dua tabel gambar), dan `007` di Postgres-Assets (tabel `asset_class`).
+- **Sifat pasar sebagai data (d):** tabel `asset_class` (nama pasar, aset pembanding) dan kalender menjadi `instrument.market` dan
+  `instrument.benchmark` di tiap manifest. Halaman membacanya dari jawaban `/bundle`; tidak ada "bila crypto" di kode halaman. Tes memakai kelas
+  kedua buatan (METAL) untuk membuktikannya.
+- **Halaman (d, e):** daftar aset hanya diminta pemegang kunci (pemegang semua hak memintanya dalam satu permintaan pembuka); halaman koin tanpa Flow
+  Timeline, Broker activity, Events dan rel event; Statistics dengan Relative performance lawan pembanding dari data (BTCUSDT; tidak ada untuk BTC
+  dan kelas tanpa pembanding); 365 hari setahun dan 7 hari seminggu dari data; tombol waktu milik instrumennya (30M), diingat per pasar sehingga
+  30M tidak muncul mati di saham; tombol Alert redup dengan alasannya; tag mata uang (USDT) dengan bursa, pasangan dan jam (UTC); legenda tanggal
+  dan perubahan; volume dengan satuannya; sumbu harga selebar harga terpanjangnya; pencarian varian A (pasar sebagai pil, 8 baris utuh).
+- **Kerangka EDGE:** tab menyimpan kode aset utuh dan menampilkannya tanpa kelasnya (PEPE); harga di bawah 1 ditulis dengan angkanya (bukan 0.00).
+- **Pesan Telegram (UD706):** job publikasi mengabari saat gagal, tertinggal 3 jam, dan saat berjalan lagi (sumber `Asset_Publish`).
+
+**Yang ikut berubah untuk saham dan obligasi (diberitahukan ke user sebelum pemasangan):**
+
+1. Baris rentang di kepala Statistics tidak lagi terpotong (ERRORS M979): ditulis dalam bentuk terpanjang yang muat, tanggal lengkap di tooltip.
+2. Pencarian ticker digambar sebagian demi sebagian: 49-75 ms per ketikan pada 1.455 baris; di build lama 157-243 ms pada 962 baris (M1151).
+3. Halaman obligasi tidak lagi menyisakan rel kosong 24 px di bawah chart (M1152).
+4. Historical Volatility yang ditambahkan di chart harian sesudah chart mingguan memakai 252, bukan 52 (M1153).
+5. Kotak "Change interval" dan label multi-chart tidak lagi punya daftar waktu sendiri; untuk saham hasilnya sama.
+
+**Uji (semua oleh pembuatnya, belum oleh agent lain):** vitest Terminal 2.280 lulus, `tsc` bersih; terminal-api 240; edge-bff (akses terminal, rilis,
+gambar, first reads) 90; asset-publisher 26; telegram-monitor 79; `look_check_assets.mjs` 62 dari 62 baris (halaman koin di tiga lebar, pencarian
+termasuk 360 dan 390 px, pindah saham-koin di tempat, akun tanpa kunci, waktu pada ukuran asli); `look_check11.mjs` gagal di empat baris yang sama
+dengan build tanpa perubahan (kode kotak di chart pada 1440 dan 1280; jendela peta UD188 pada 1440 dan 1152), tidak ada yang lain; probe KNOWN SLOP
+di halaman koin 0 baris pada 1440, 1152, 390, 360 dan lebar laptop. Yang gagal di build lama itu diusulkan sebagai tugas terpisah.
+
+**Belum termasuk (tetap seperti dicatat di rancangan):** harga live koin (T3), bagian lama 5m dan 15m (T4), alert dan watchlist untuk koin, koin di
+daftar ticker paket, pencarian tab baru di kerangka EDGE (hanya saham dan obligasi), logo koin di tab kerangka. **Belum diuji di browser:** koin di
+chart 2-4 multi-chart; aset tambahan lintas pasar (saham di chart koin atau sebaliknya) hanya dibaca kodenya.
+
+**Urutan pemasangan yang akan ditanyakan (UD710; tiap deploy tetap dengan konfirmasi):** (1) migrasi `030` dan `031` di Postgres IDX dan `007` di
+Postgres-Assets (hanya memperluas); (2) unggah asset-publisher (manifest ditulis ulang dengan sifat pasar, tanpa menyentuh file candle) dengan dua
+variabel Telegram; (3) unggah terminal-api beta; (4) push `main`: edge-bff beta, screener-worker, pattern-worker dan telegram-monitor ikut terpasang
+(T0 ikut: rumus sama sampai bit untuk harga 1 ke atas); (5) cek di beta sebagai admin. Situs live tidak berubah.
 
 ### Risiko dan biaya
 
