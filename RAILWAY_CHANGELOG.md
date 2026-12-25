@@ -1,5 +1,11 @@
 # Railway changelog
 
+## 2026-12-25 — UD819: a copy of the pulled foreign flow in the bucket `terminal-display`
+
+- **The user's go (2026-12-25):** "ok boleh", to "Boleh saya simpan cadangan data asing/domestik ini di penyimpanan Railway?".
+- **What:** 144 files (3.8 MB) put under `backup/stockbit_investor_flow/` with `verification/stockbit_intraday_flow/backup_investor_flow.py`; all read back equal, a full restore identical. No service, variable or deployment changed. The publisher's cleanup and terminal-api work under `v1/` only (`PREFIX`, `publisher.py:225`, `terminal-api/app/bucket.py:11`).
+- **Next:** the same command after each round of the pull (new dates only). To undo: delete that folder.
+
 ## 2026-12-25 — UD815, the publisher's part (ERRORS M1416, M1417): terminal-publisher `8db1803d` uploaded from `main` `61c8132e5`, and one daily run
 
 - **The user's go (2026-12-25):** "Upload dan jalankan", to "Boleh saya upload publisher dari `main` lalu jalankan satu run harian malam ini?", asked with what is fixed, what comes with it, the one-time rewrite of about 3,470 files and the schedule.

@@ -151,6 +151,11 @@ Read-only; nothing loaded. `check_investor_flow.py` (16 s) and `check_investor_d
 - **Average price inside the day's range:** 63 of 122,589 stock-dates outside, all with an adjusted price history (dividends), none
   with whole prices.
 
+**The copy (UD819, the user 2026-12-25: "ok boleh"):** `backup_investor_flow.py save DIR` puts the dates the copy lacks into the private
+bucket `terminal-display`, `backup/stockbit_investor_flow/` (outside `v1/`, the only part the publisher cleans and terminal-api serves),
+and reads all of it back; run it after each round of the pull. On a new machine: `backup_investor_flow.py restore DIR`, then the pull goes
+on from there (it also needs the full-day files: `pull_full_day.py`, about 40 minutes). 2026-12-25: 144 files saved, a full restore identical.
+
 ## Indicator candidates from the full-day flow (`indicator_study/`, asked 2026-12-24)
 
 The user: "Propose ke saya 5 indikator yang bisa kita build dengan data trade flow yang sudah ada", then "Nama Indikator | Rumus |
