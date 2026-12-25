@@ -1,5 +1,36 @@
 # Railway changelog
 
+## 2026-12-25 — terminal-publisher `e6d6b5de` uploaded from the session branch `c3663aa9e`: PUBLISHER-SPEED-2 P1-P4 (ERRORS M1064, M1122, M1124); no run started
+
+- **The user's go (2026-12-25):** "Upload publisher", answering "Boleh saya upload publisher ini ke dev sekarang?" (UD641),
+  asked with what the upload carries: P1 to P4 (`229349e96`), the trade flow step of EXEC-TRADE-FLOW-IND (it publishes nothing
+  before migration `20261224_100` is applied), the same files for both sites, no variable change, the first run about 5
+  minutes longer once, rollback by redeploying the deployment before it.
+- **Sync (03:03 UTC):** `origin/main` `df5cf11e9`, contained in the session branch (merge `eba0f0e41`); no remote branch
+  holds a publisher commit since 2026-12-20 that the branch lacks. Publisher tests on the merged result: 424 passed, 34
+  skipped (they need a disposable PostgreSQL).
+- **Before:** terminal-publisher **`21860291`** SUCCESS, an upload of 2026-12-25 02:42 UTC by another session (the fix
+  of ERRORS M1118, UD622; not in this file at `df5cf11e9`, recorded here); its log was empty (no run since the upload;
+  the last container starts were the check ticks of 01:00 and 01:31 UTC). Nothing WAITING or BUILDING, nothing staged.
+  10:03 WIB: outside 07:00-08:45 and 19:00-20:20 WIB.
+- **How:** a clean `git archive c3663aa9e apps/terminal-publisher` (its tree `706fb84b`) in the scratchpad, then `railway up
+  <dir>/apps/terminal-publisher --path-as-root -p <project> -e <dev> -s <service id> --detach` (the CLI with
+  `RAILWAY_TOKEN` unset, ERRORS M589); not waiting for CI.
+- **Result:** **terminal-publisher `e6d6b5de`** SUCCESS 03:04:53 UTC. A cron service: the upload started no run (its log is
+  empty at 03:06 UTC); schedule `0,30 0,1,12 * * *`, the 12 variable names and nothing staged (read back).
+- **This tree is not on `main`.** The publisher's code on `main` (`df5cf11e9`) lacks P1 to P4 and the trade flow step: an
+  upload of the publisher from `main` before the branch is merged there puts the slower code back (no data is harmed:
+  the older code ignores the manifests' `changed_at` and the state's `price_xsection_stamp`). The merge to `main` is part
+  of the Trade Flow release (UD636: it also deploys the beta's edge-bff, screener-worker and telegram-monitor).
+- **What its first run does once:** every intraday series is planned and published again to take its mark (about 5
+  minutes, about 900 manifests saved, no data file changes), the price cross-section is built (state.json has no digest
+  yet); no events file is republished for the stamp's new form. From the second run: EXEC.md EXEC-PUBLISHER-SPEED-2
+  "Expected".
+- **What the sites see:** the same files; on a run whose pages change, the charts' data a few minutes before the pages.
+- **To read after the next runs (not read yet: no run since the upload):** `planning` `step intraday`
+  (`already_published`), `xsection_skipped` `price`, `event stamps read`, `published` `part data`, `done` with `phases`.
+- **Rollback:** redeploy `21860291` (the tree with M1118 and without P1 to P4).
+
 ## 2026-12-24 — EXEC-REFINE-23DEC UD620 (ERRORS M1110): the beta (`edge-bff`) on `6ff7ab535`
 
 - **The user's words (2026-12-25, 03:10 WIB):** "prda sekalian dikerjakan bisa?", to "Boleh saya pasang keterangan 5D/1M ke beta, betulkan keterangan empat indeks itu di beta dan live, dan ubah batas Radar menjadi saham saja di beta dan live?".
