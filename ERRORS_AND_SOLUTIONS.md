@@ -11015,6 +11015,29 @@ in its staleness check.
 - **Lesson for new data:** a candle is no trade. Count candles with volume, and compare the value with the other sources.
 - **Evidence:** `verification/asset_door/audit_20261224.md`.
 
+### M1131 — The first whole publication of the coins published 3 logos of 486: an index left by a trial counted as "the logos are there" (found 2026-12-25 by its author in the publication's log, EXEC-CRYPTO-PAGES T1; fixed in `31b7677a`, on the branch, asset-publisher not yet uploaded with it; tested by its author only)
+
+- **Symptom:** the whole publication of 2026-12-25 (486 coins, 10,064 files) logged no `logos` line; `ref/logos.json.gz` held the 3 coins of the trial run
+  made minutes before (BTC, ETH, PEPE). No page reads the files yet.
+- **Root cause (VERIFIED in `apps/asset-publisher/publisher.py` and the run's log):** `backfill` fetched logos only when no index existed, and `daily`
+  only when it was older than 7 days. The trial (`ASSET_PUBLISH_ONLY`, 3 coins) wrote an index of 3 rows, so the whole run found one and asked for
+  nothing. The same code wrote the index from the assets of the run alone, so a later run for a few coins (`logos` with `ASSET_PUBLISH_ONLY`) would
+  have shrunk a whole index to those coins.
+- **General class:** a reference list judged by its existence or age instead of by what it covers, and a list of everything rewritten from a run of a
+  part. The asset list (`ref/assets`) was already built from every manifest and is not affected; the logos index was the only list written from the
+  run's own assets.
+- **Solution (permanent, in the publisher):** `logos_to_fetch`: a run asks for the logo of every chosen published asset the index has no answer for
+  (neither a row nor a place in `without`, the assets asked for with no logo found), and for all of them when the index is absent or older than 7
+  days. `publish_logos(asked, listed)` writes the index of every listed asset: an asset not asked for keeps its row, one that left the list leaves the
+  index, and `generated_at` moves only when every listed asset was asked.
+- **Verified (2026-12-25, by its author):** `test_the_logo_index_covers_the_list_whatever_the_order_of_the_runs` (a trial of one coin, then the whole
+  run: every coin has its answer; no second request for a coin answered, "none found" included; a run for one coin keeps the others; a coin that left
+  the list leaves; a coin listed later is asked for in the next run; after 7 days all are asked again). It fails on the code before. The suite: 20
+  tests. On Railway: the next hourly run after the upload fetches the 483 logos (read from its `logos` line; recorded in EXEC.md when read).
+- **Does not cover:** a logo that changed at its source is seen only at the 7-day refresh, as before.
+- **Lesson:** a run for a part (a trial, `ONLY`) is a state the whole run must expect to find; a reference is due by coverage (which entries have an
+  answer), never by "the file exists".
+
 ### M1130 — Indicators read a very small price as zero: Bollinger bands of PEPE collapse to a flat line (found 2026-12-24 by its author in a test of the coins' candles on the Terminal's formulas; EXEC-CRYPTO-PAGES T0, the user's go 2026-12-24; fixed in `e50faf15` and, its second part of 2026-12-25 (a price of exactly 0), `b5106422`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** PEPE's Bollinger bands are flat on 172 of 1,287 daily, 2,969 of 7,813 4h and 18,283 of 31,307 1h candles; ZIL (USD 0.0008) on none. A chart

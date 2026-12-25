@@ -49700,6 +49700,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1130"
   },
   {
+   "key": "errors/M1131",
+   "finding_id": "M1131",
+   "title": "The first whole publication of the coins published 3 logos of 486 after a trial of 3",
+   "errors": [
+    "M1131"
+   ],
+   "finding": "ERRORS M1131 symptom: after a trial publication of 3 coins (ASSET_PUBLISH_ONLY), the whole publication of 486 coins logged no logos line and ref/logos.json.gz held 3 rows; a logos run for a few coins would shrink a whole index to those coins.",
+   "fix_note": "publisher.py logos_to_fetch (due by what the index answers, without included) and publish_logos(asked, listed)",
+   "author_test": "By its author only: test_publisher.py test_the_logo_index_covers_the_list_whatever_the_order_of_the_runs (fails on the code before); the suite, 20 tests.",
+   "recheck_action": "Run a trial of a few assets and then the whole publication against a local database (verification/asset_door/publisher_trial) in every order of modes (backfill, daily, logos, with and without ASSET_PUBLISH_ONLY) and read ref/logos.json.gz each time; look for any other reference or state written from the assets of the run alone (ref/assets, state.json refs, left_out) or judged by existence.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "31b7677a"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1131"
+  },
+  {
    "key": "feature/crypto-pages-t1-publisher",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
