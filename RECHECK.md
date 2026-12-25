@@ -3221,7 +3221,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261225-tf-r1/A5-F4` | Three more sentences are out of date: BACKTEST_END_TO_END.md:92 "nothing is published before migration 20261224_100 is applied" (it is applied and pub… | `0a8098665` | beta | M1419 | 0 |
 | `agents_20261225-tf-r1/A5-F7` | Two headings carry the id M412 (lines 5997 and 6025), the same subject; older than this release. | `0a8098665` | beta | M1419 | 0 |
 | `errors/M1420` | A Screener refusal that is not drawn, a settings note under its field's border | `0a8098665` | beta | M1420 | 0 |
-| `errors/M1421` | CI red: a shared test fixture changed without its other readers; a browser test held a replaced rule | `761ada2c3` | branch | M1421 | 0 |
+| `errors/M1421` | CI red: a shared test fixture changed without its other readers | `761ada2c3` | branch | M1421 | 0 |
 
 ### Cek 25 Des: Trade Flow (24)
 

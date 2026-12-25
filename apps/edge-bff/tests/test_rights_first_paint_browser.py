@@ -262,13 +262,13 @@ def recorded(page, who):
     page.wait_for_timeout(700)
     view['reset'] = frame.evaluate('''() => { const n = document.getElementById('chart').__smoothNav, r = n?.chart.timeScale().getVisibleLogicalRange();
         return r ? [r.from, r.to] : null }''')
-    # a pane's legend and the room its scale keeps for it (indicators.ts placeRow, paneRoom.ts): [legend px, room px, pane px, where its words stand]
+    # a pane's legend, the room its scale keeps over the drawing and what decides it (paneRoom.ts): filter boxes on the row, a narrow chart
     view['rooms'] = frame.evaluate('''() => { const c = document.getElementById('chart').__smoothNav?.chart; if (!c) return [];
         return c.panes().slice(1).flatMap((p, k) => { const er = p.getHTMLElement().getBoundingClientRect();
           const row = [...document.querySelectorAll('.ind-row')].find(r => { const t = r.getBoundingClientRect().top; return r.offsetHeight && t >= er.top - 2 && t < er.bottom });
           if (!row) return []; let m; try { m = c.priceScale('right', k + 1).options().scaleMargins.top } catch (_) { return [] }
-          const under = row.offsetHeight > 30 || [...row.querySelectorAll(':scope > .ind-flt, :scope > .ind-fltbtn')].some(b => b.offsetWidth > 0);
-          return [[row.offsetHeight, Math.round(m * er.height), Math.round(er.height), under ? 'over' : document.documentElement.classList.contains('ind-narrow') ? 'narrow' : 'beside']] }) }''')
+          return [{ legend:row.offsetHeight, room:Math.round(m * er.height), pane:Math.round(er.height), narrow:document.documentElement.classList.contains('ind-narrow'),
+            boxes:[...row.querySelectorAll(':scope > .ind-flt, :scope > .ind-fltbtn')].some(b => b.offsetWidth > 0) }] }) }''')
     return view
 
 
@@ -286,11 +286,12 @@ def judge(view, who, own_view=False):
     if view['reset'] and not own_view:
         opened = [float(v) for v in first['dates'].split(' to ')]
         assert all(abs(a - b) < 1 for a, b in zip(opened, view['reset'])), f'{who}: opened on the candles {opened}, Reset chart view shows {view["reset"]}'
-    # the user's rule since UD657 ("Bangun pilihan B", 2026-12-25; paneRoom.ts): under the title row where it holds filter boxes or a
-    # second line, or where the chart is narrow; beside one line of words the drawing reaches 8 % under the pane's top
-    for legend, room, pane, words in view['rooms']:
-        need = {'over': min(legend + 9, pane * .65), 'narrow': min(legend + 4, pane * .5), 'beside': pane * .08}[words]
-        assert room >= need - 3, f'{who}: a pane keeps {room} px of {pane} above its lines for a legend of {legend} px ({words}), {need:.0f} needed'
+    for r in view['rooms']:
+        # UD657 (ERRORS M1150): under filter boxes, words of more than one line (M1080, M1411) or, in a narrow chart, any words;
+        # beside a title of one line the drawing reaches 8 % under the pane's top, and no room is kept that nothing needs
+        under = r['legend'] + 9 if r['boxes'] or r['legend'] > 30 else r['legend'] + 4 if r['narrow'] else 0
+        need = max(r['pane'] * .08, min(under, r['pane'] * (.65 if under > r['legend'] + 4 else .5)))
+        assert abs(r['room'] - need) <= 3, f"{who}: a pane keeps {r['room']} px above its lines, {need:.0f} needed: {r}"
     return first
 
 
@@ -491,7 +492,7 @@ def test_a_panes_lines_stay_below_its_legend(live, chromium, late):
                 'ml.grid': json.dumps({'a': '2h', 'active': 0, 'max': False, 'sync': {}, 'cells': {'1': {'s': 'TLKM'}}})})
     view = recorded(page, 'the legend')
     judge(view, 'the legend')
-    assert any(legend > 40 for legend, *_ in view['rooms']), f'no legend of two lines: the test proves nothing: {view["rooms"]}'
+    assert any(r['legend'] > 40 for r in view['rooms']), f'no legend of two lines: the test proves nothing: {view["rooms"]}'
 
 
 def test_a_part_later_than_the_wait_does_not_keep_the_chart_back(live, chromium):

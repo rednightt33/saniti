@@ -50171,7 +50171,7 @@
    ],
    "finding": "The user, 2026-12-25, on EDGE Extract, Net Flow / Average Turnover and Concentration HHI: \"banyak space kosong yang sebenarnya bisa digunakan untuk membuat indikator terlihat lebih jelas\" (as the chart opens; they stretched the axis by hand to get what they want). Check: open several indicators in panes of their own, with the filters hidden: each drawing reaches close to the top of its pane (about 8 %) without touching the axis; show the filters: the bars stay clear of the boxes; point at each title and leave it: nothing drawn moves; change a plot, the timeframe, the ticker, reload: the same picture; a narrow window, two and four charts, a phone; Net Flow Streak as Strip; an axis stretched by hand stays; double click the axis: back to the default.",
    "fix_note": "terminal/src/app/paneRoom.ts; app/indicators.ts (placeRow, the two places that set a pane's margins)",
-   "author_test": "By its author only: equal to mockup B to the pixel; tests/app/pane_room.test.ts; look_check11 \"pane room\" (fails on the build before); the Terminal's unit suite (2,399).",
+   "author_test": "By its author only: equal to mockup B to the pixel; tests/app/pane_room.test.ts; look_check11 \"pane room\" (fails on the build before); the Terminal's unit suite (2,399); edge-bff tests/test_rights_first_paint_browser.py written to the new rule (`cc402300e`, 26 passed).",
    "recheck_action": "",
    "run": "",
    "open_row": "",
@@ -55617,12 +55617,12 @@
   {
    "key": "errors/M1421",
    "finding_id": "M1421",
-   "title": "CI red: a shared test fixture changed without its other readers; a browser test held a replaced rule",
+   "title": "CI red: a shared test fixture changed without its other readers",
    "errors": [
     "M1421"
    ],
-   "finding": "The CI of 5f09d535b read on the session branch (aa4b4120f), 2026-12-25. (a) backtest-worker tests/flow-defaults.test.ts: 267 series compared, 29 without a value. (b) edge-bff tests/test_rights_first_paint_browser.py, 4 tests: a pane keeps 12 px above its lines for a legend of 24 px. Check: both tests still catch what they were written for (a left-out number run at another value; a pane whose bars stand behind a legend of two lines), and no other reader of the fixture tests/lookahead/fixture.ts became empty or trivially true.",
-   "fix_note": "apps/backtest-worker/tests/flow-defaults.test.ts (filledTrade); apps/edge-bff/tests/test_rights_first_paint_browser.py (judge); tests only",
+   "finding": "The CI of 5f09d535b's code (aa4b4120f), 2026-12-25: backtest-worker tests/flow-defaults.test.ts, 267 series compared, 29 without a value. Check: the test still catches what it was written for (a left-out number run at another value), and no other reader of the fixture tests/lookahead/fixture.ts became empty or trivially true.",
+   "fix_note": "apps/backtest-worker/tests/flow-defaults.test.ts (filledTrade); a test only",
    "author_test": "By its author only: the tests themselves, the other readers of the fixture.",
    "recheck_action": "",
    "run": "",
