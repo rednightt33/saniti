@@ -701,4 +701,3 @@ def test_the_notice_is_the_shape_telegram_monitor_takes(monkeypatch):
     body = json.loads(sent[0].data)
     assert body == {'source_table': 'Asset_Publish', 'execution_id': 'asset-publish-late-19700102T000000', 'details': {'event': 'late', 'since': '2026-12-26 08:35', 'hours': 4}}
     assert sent[0].get_header('X-notify-secret') == 's3cret' and 's3cret' not in sent[0].data.decode()
-
