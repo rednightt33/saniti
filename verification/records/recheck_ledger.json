@@ -56896,7 +56896,7 @@
    "runs_on": "branch",
    "execution": "EXEC-REFINE-23DEC",
    "fix_commits": [
-    "PENDING"
+    "b7761b164"
    ],
    "key": "errors/M1197",
    "finding_id": "M1197",

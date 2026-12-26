@@ -266,11 +266,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-layout-v3` | The Pattern Scan page: the list beside the chart, the heatmap under it, borders to drag | `c7424d26a`, `b1e878565`, `d1140c2a1` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-kept-candles` | The candles kept since the scan, read for the rows in view before a click | `c573208ca`, `87f6d6378`, `87b43ec35` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-stage-menu` | Pattern Scan: the Stage menu in two groups, All stages, Liquidity from 1B at the opening | `180946130` | beta |
-<<<<<<< HEAD
-=======
 | Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-settings-window` | Pattern Scan: Detection settings with its two rules, the Stage menu on one grid | `6a318894b` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-heatmap-lit` | Pattern Scan: the heatmap lights what the list shows | `84ed29994` | beta |
->>>>>>> origin/main
 | Chart patterns: Lower TF | `feature/chart-patterns-cp214-lower-tf` | No pattern marked Lower TF on bars under one hour | `3d4f1cc2b` | beta |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/loaders-four-views` | Loaders' four views, the user's groups, the eyes, Hide overlay, the pick from Top brokers and Alt+B | `2056ade2e`, `ae447ac5b`, `a1a7348c6` | beta |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/broker-inventory-own-brokers` | The user's own brokers always drawn in Broker Inventory | `2056ade2e` | beta |
@@ -281,7 +278,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the service (table and server) | `feature/screener-table` | The new Screener's service: calculation, table, server, DuckDB file | `995639a2b`, `880146908`, `838b0c805`, `a50900146`, `2b3083300`, `d71f4a906`, `515bf6ea3` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener2` | The new Screener as a lab tab: the page, edge-bff's routes, the service's account at terminal-api | `1d43b1457`, `2c6ab81ae` | beta |
 
-## Menunggu uji ulang: 1247 item
+## Menunggu uji ulang: 1248 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -605,11 +602,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Chart patterns: wedges | EXEC-CHART-PATTERNS | 4 | 0 | 4 | 0 | 0 | 0 |
 | Chart patterns: double and triple tops and bottoms | EXEC-CHART-PATTERNS | 2 | 0 | 2 | 0 | 0 | 0 |
 | Chart patterns: wedges, double and triple tops and bottoms | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-<<<<<<< HEAD
-| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 14 | 0 | 14 | 0 | 0 | 0 |
-=======
 | Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 19 | 0 | 19 | 0 | 0 | 0 |
->>>>>>> origin/main
 | Chart patterns: the engine's shown reading | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: stored scans | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Chart patterns: the engine | EXEC-CHART-PATTERNS | 5 | 0 | 5 | 0 | 0 | 0 |
@@ -619,6 +612,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | EXEC-REFINE-23DEC | 4 | 0 | 4 | 0 | 0 | 0 |
 | Radar: ikon filter dan baris "ditemukan oleh" (UD659) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: warna Loaders (UD660) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| CI: uji backend di main (M1197) | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 10 | 0 | 10 | 0 | 0 | 0 |
 | Telegram senders and CI | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -3428,14 +3422,11 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1424` | The new Pattern Scan page against the architecture of a page's load | `c8eef0700`, `87b43ec35` | beta | M1424 | 0 |
 | `errors/M1425` | Pattern Scan: a changed filter in a black border | `180946130` | beta | M1425 | 0 |
 | `errors/M1426` | Pattern Scan: a level's label on the candles | `b7ec63fc9` | beta | M1426 | 0 |
-<<<<<<< HEAD
-=======
 | `errors/M1427` | The settings icon a sun | `6a318894b` | beta | M1427 | 0 |
 | `errors/M1428` | A running screen looks as if it stood still | `6a318894b` | beta | M1428 | 0 |
 | `errors/M1429` | A filter's words cut | `84ed29994` | beta | M1429 | 0 |
 | `errors/M1430` | A Loose Screen stores nothing | `83bef6b57` | beta | M1430 | 0 |
 | `errors/M1431` | The login script and the candles' table | `83bef6b57` | beta | M1431 | 0 |
->>>>>>> origin/main
 
 ### Chart patterns: the engine's shown reading (1)
 
@@ -3499,6 +3490,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1196` | The brokers' colours in Loaders cannot be told apart | `5fc2dd7c4` | beta | M1196 | 0 |
 
+### CI: uji backend di main (M1197) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1197` | main's backend tests cancelled by each next push, red unseen; two tests that listed the lab tabs | `b7761b164` | branch | M1197 | 0 |
+
 ### Alert (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
@@ -3538,7 +3535,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1247 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1248 |
 | `fixed` | diuji ulang agen lain: beres | 360 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 19 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3548,7 +3545,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 252 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 81 |
-| **Total** | | **2150** |
+| **Total** | | **2151** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
