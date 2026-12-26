@@ -31,7 +31,7 @@ from app.errors import MESSAGES
 from app import allow, backtest, catalog, errors, main, releases
 from app.backtest import BacktestLoop, ResultTooLarge, WorkerClient, WorkerTimeout, WorkerUnavailable, loads, split_result
 from app.main import create_app
-from conftest import FakeOrc
+from conftest import LAB_TABS, FakeOrc
 
 # the conftest settings' switch-off owner is an admin (EDGE_ADMIN_OWNERS unset means the owner, as in production;
 # EXEC-MU-ACCOUNTS Phase 3a), so edge-bff sends it the admin rights in every worker call's context
@@ -2183,7 +2183,7 @@ def test_backtest_tab_in_the_browser(configured, store, worker, monkeypatch, tmp
                 page.get_by_role('button', name='Sign In', exact=True).click()
                 tabs = page.locator('.side-nav > button[class*="nav-"]')   # EXEC-NAV-LEFT: the pages' menu on the left, icons only
                 tabs.first.wait_for()
-                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Monitor', 'Terminal', 'Backtest', 'Screener', 'Pattern Scan']   # EXEC-SCREENER: Screener last; EXEC-CHART-PATTERNS F3: Pattern Scan after the pages a session without terminal-api still opens
+                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Monitor', 'Terminal', 'Backtest', 'Screener'] + LAB_TABS   # EXEC-SCREENER: Screener last; the lab tabs after the pages a session without terminal-api still opens
                 page.locator('.side-nav button.nav-backtest').click()
                 page.wait_for_url(local.origin + '/backtest')
                 assert page.locator('.side-nav button.nav-backtest').get_attribute('aria-current') == 'page'

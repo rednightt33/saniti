@@ -1224,6 +1224,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1194 | A browser check that no CI job runs stopped at a pattern its made-up data no longer gives, and reported nothing (the main agent, 2026-12-26; open) | KS-29 |
 | M1195 | A tooltip that a scroll puts away and that only comes back once the pointer has left its tag (found by its author, 2026-12-26) | KS-11 |
 | M1196 | Loaders' brokers in five browns and five greys, given out by place (found by the user, 2026-12-26) | KS-42 |
+| M1197 | The backend tests of main cancelled by each next push for two hours, red unseen; two tests that listed the lab tabs one by one (found by the agent, 2026-12-26) | KS-29 |
 | M1240 | A mockup shown before the checklist: whole table written at each press, a drag's width inherited by every node, settings broken in a group, a touch area over the page, a hidden Try again (found when the user asked for the check, 2026-12-25) | KS-13, KS-36, KS-04, KS-08 |
 | M1241 | A box ticked in a filter bar went to another row: buttons as wide as their text, a Reset that comes and goes (found by the user, 2026-12-26) | KS-09 |
 | M1242 | A blank band between a table's last row and its foot: the box as tall as the window, not as its rows (found by the user, 2026-12-26) | KS-02, KS-05 |

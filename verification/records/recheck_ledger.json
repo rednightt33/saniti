@@ -56909,6 +56909,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1196"
   },
   {
+   "errors": [
+    "M1197"
+   ],
+   "fix_note": "apps/edge-bff/tests/conftest.py, test_seg_selected_dark.py",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "b7761b164"
+   ],
+   "key": "errors/M1197",
+   "finding_id": "M1197",
+   "title": "main's backend tests cancelled by each next push, red unseen; two tests that listed the lab tabs",
+   "finding": "Do the shell's tests hold with one lab tab more and one fewer in catalog/lab_tabs.json? Does test_seg_selected_dark.py still refuse a page rule that keeps a selected segment light in the dark theme, in a window too?",
+   "author_test": "By its author only: the 13 tests that were red in run 51947256957, run on the merged tree.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "CI: uji backend di main (M1197)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1197"
+  },
+  {
    "errors": [],
    "fix_note": "",
    "recheck_action": "",
