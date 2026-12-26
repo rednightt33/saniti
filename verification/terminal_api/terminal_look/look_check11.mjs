@@ -1518,17 +1518,41 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   const M = '.fw[data-win="fd"]', mfit = async () => p.evaluate(M => { const w = document.querySelector(M); return { mapB:Math.round(w.querySelector('.pw-fd-map').getBoundingClientRect().bottom), sideB:Math.round(w.querySelector('.pw-fd-side').getBoundingClientRect().bottom), stacked:w.querySelector('.pw-fd').getBoundingClientRect().width < 620 } }, M);
   U.fdw = { ...(await mfit()), t:await UDT(p, M + ' .pw-fdt') };
   check(`UD188 map window (${nm}): the table ends at the map's foot (side by side), whole rows, equal gaps`, (U.fdw.stacked || Math.abs(U.fdw.mapB - U.fdw.sideB) <= 1) && U.fdw.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2), U.fdw);
-  // a point that stands clear of the others (two may lie 5 px apart: the click takes the one on top)
-  const pt = await p.evaluate(M => { const a = [...document.querySelectorAll(M + ' .fdw-pt[data-i]')].map(c => { const r = c.getBoundingClientRect(); return { x:r.x + r.width / 2, y:r.y + r.height / 2, i:c.dataset.i } });
-    const clear = a.filter(q => a.every(o => o === q || Math.hypot(o.x - q.x, o.y - q.y) > 14)); return clear[3] || clear[0] || a[3] }, M);
-  await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(500);
-  U.fdw.point = await p.evaluate(M => { const r = document.querySelector(M + ' .pw-fdt tr.sel'), sc = r?.closest('.pw-scroll'); if (!r) return null; const a = r.getBoundingClientRect(), s = sc.getBoundingClientRect(); return { i:r.dataset.i, inView:a.top >= s.top - 1 && a.bottom <= s.bottom + 1 } }, M);
-  const row = p.locator(M + ' .pw-fdt tbody tr[data-i]').nth(1); await row.click(); await p.mouse.move(5, 5); await p.waitForTimeout(250);
+  /* ERRORS M1460. The step clicked the middle of the fourth point and failed on a day whose fourth point (30 Nov) had a newer one
+     (10 Dec) 4.9 px beside it: the page gave the click to the newer point while the hover at that pixel named the older.
+     From 2026-12-25 to the fix the step clicked a point clear of the others by 14 px, so the page's defect passed unseen. The
+     page has one rule now, the nearest point, for hover and click (fdMap.ts fdNearest). The points are read where the canvas
+     drew them (host.__drawn, each with its session's index), and each claim says which point it needs, so the day's sessions
+     do not decide the result:
+     - "a point clicked selects its row in view": the fourth drawn point, or the next, that has no other point within 2 px of
+       its middle (there a pointer on whole pixels cannot be on one of the two, and no rule could tell them apart);
+     - "a click selects the point the hover names" (the defect): both points of the map's closest pair, when it lies within
+       the pointer's reach of 12 px: with the pointer on each one's middle the chips name it, the click selects its row, and
+       the chips the selection holds are the ones the hover showed. A day whose points all stand further apart leaves that
+       rule to tests/data/fd_split.test.ts (made-up points); `pair` says which it was. */
+  const dotsOf = () => p.evaluate(M => { const h = document.querySelector(M + ' .pw-fd-map'), cv = h.querySelector(':scope > canvas.ssc').getBoundingClientRect();
+    return (h.__drawn?.dots || []).filter(d => /^fdw-pt/.test(d.tag || '') && d.n !== undefined).map(d => ({ i:d.n, x:+(cv.left + d.x).toFixed(1), y:+(cv.top + d.y).toFixed(1) })) }, M);
+  const chipsOf = () => p.evaluate(M => [...document.querySelectorAll(M + ' .pw-fd-map .axc')].map(t => t.textContent), M);
+  const selOf = () => p.evaluate(M => { const r = document.querySelector(M + ' .pw-fdt tr.sel'), sc = r?.closest('.pw-scroll'); if (!r) return null; const a = r.getBoundingClientRect(), s = sc.getBoundingClientRect(); return { i:r.dataset.i, inView:a.top >= s.top - 1 && a.bottom <= s.bottom + 1 } }, M);
+  const D = await dotsOf(), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), alone = d => D.every(o => o === d || gap(o, d) >= 2);
+  const pt = D.slice(3).find(alone) || D.find(alone) || null;
+  let pair = null; for (const a of D) for (const b of D) if (+a.i < +b.i && alone(a) && alone(b) && gap(a, b) < 12 && (!pair || gap(a, b) < gap(...pair))) pair = [a, b];
+  U.fdw.points = D.length; U.fdw.pair = pair ? { i:pair.map(q => q.i), px:+gap(...pair).toFixed(1) } : null; U.fdw.picks = [];
+  for (const q of [...new Set([pt, ...(pair || [])].filter(Boolean))]) {
+    await p.mouse.move(q.x - 30, q.y - 30); await p.mouse.move(q.x, q.y, { steps:4 }); await p.waitForTimeout(200); const hover = await chipsOf();
+    await p.mouse.click(q.x, q.y); await p.waitForTimeout(500); const sel = await selOf();
+    await p.mouse.move(5, 5); await p.waitForTimeout(250); U.fdw.picks.push({ i:q.i, hover, sel, held:await chipsOf() });
+  }
+  /* a click on the selected row takes the selection away: the row clicked is the second, or the third when a point's click
+     above left the second one selected */
+  const rowAt = await p.evaluate(([M, cur]) => [...document.querySelectorAll(M + ' .pw-fdt tbody tr[data-i]')].findIndex((r, k) => k >= 1 && r.dataset.i !== cur), [M, U.fdw.picks.at(-1)?.sel?.i ?? null]);
+  const row = p.locator(M + ' .pw-fdt tbody tr[data-i]').nth(Math.max(1, rowAt)); await row.click(); await p.mouse.move(5, 5); await p.waitForTimeout(250);
   U.fdw.row = await p.evaluate(M => ({ chips:[...document.querySelectorAll(M + ' .pw-fd-map .axc')].map(t => t.textContent), sel:document.querySelector(M + ' .pw-fdt tr.sel td')?.textContent }), M);
   await zoomIn(p, M + ' .pw-fd-map');
   U.fdw.reset = await p.evaluate(M => { const b = document.querySelector(M + ' .pw-fd-map > .zrs'), s = document.querySelector(M + ' .pw-fd-map > svg'), pl = document.querySelector(M + ' .pw-fd-map').dataset.plot.split(',').map(Number); return b && !b.hidden ? +(s.getBoundingClientRect().top + pl[2] - b.getBoundingClientRect().bottom).toFixed(1) : null }, M);
-  check(`UD188 map window (${nm}): a point clicked selects its row in view; a row clicked marks its point with both axis chips; Reset zoom shows above the map after a zoom`,
-    U.fdw.point && U.fdw.point.i === pt.i && U.fdw.point.inView && U.fdw.row.chips.length === 2 && !!U.fdw.row.sel && U.fdw.reset !== null && U.fdw.reset >= 0, U.fdw);
+  const picked = q => !!q.sel && q.sel.i === q.i && q.sel.inView && q.hover.length === 2 && q.hover.join() === q.held.join();
+  check(`UD188 map window (${nm}): a point clicked selects its row in view, the point the hover named at that pixel (both points of the map's closest pair too); a row clicked marks its point with both axis chips; Reset zoom shows above the map after a zoom`,
+    !!pt && U.fdw.picks.every(picked) && U.fdw.row.chips.length === 2 && !!U.fdw.row.sel && U.fdw.reset !== null && U.fdw.reset >= 0, U.fdw);
   const mb = await p.locator(M).boundingBox(), mh = await p.locator(M + ' .fw-grip').first().boundingBox().catch(() => null);
   if (mh) { await p.mouse.move(mh.x + mh.width / 2, mh.y + mh.height / 2); await p.mouse.down(); await p.mouse.move(mh.x - 100, mh.y - 80, { steps:6 }); await p.mouse.up(); await p.waitForTimeout(500) }
   U.fdr = { resized:!!mh && Math.round((await p.locator(M).boundingBox()).height) !== Math.round(mb.height), ...(await mfit()), t:await UDT(p, M + ' .pw-fdt') };
