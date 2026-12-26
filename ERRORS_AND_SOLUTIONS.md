@@ -24761,7 +24761,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified.** `verification/screener/new_screener/gates.cjs still`: every line of the bar holds something a person sees, 21 widths from 620 to 2200 px; it fails on the version before (1320 and 1352 px) and nothing moves when a filter is chosen.
 - **Lesson.** The earlier checks compared the build with the HTML, so a defect both had was not seen: a picture is also looked at for itself.
 
-### M1256 — On the beta the new Screener's logos lay over the table and the detail at the size of their files, and a watched stock's eye was a black blot (found 2026-12-26 by the user, with a picture, an hour after the page was put there; fixed in `527c3c806`; tested by its author only)
+### M1256 — On the beta the new Screener's logos lay over the table and the detail at the size of their files, and a watched stock's eye was a black blot (found 2026-12-26 by the user, with a picture, an hour after the page was put there; fixed in `527c3c806`, on the beta since `a3d2cf6ed`; tested by its author only)
 
 - **Symptom.** Logos of 218 px and more in circles of 24 px, over names and figures; the circle itself empty. The eye of a stock on the watchlist without its pupil.
 - **Root cause (verified).** The agreed HTML draws two letters in the circle. The images came with the page's connection to EDGE (stage 3), without a rule of their own: no size, and a circle that does not cut what is larger. The eye was filled with one colour, its pupil too.

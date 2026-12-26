@@ -267,7 +267,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-kept-candles` | The candles kept since the scan, read for the rows in view before a click | `c573208ca`, `87f6d6378`, `87b43ec35` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-stage-menu` | Pattern Scan: the Stage menu in two groups, All stages, Liquidity from 1B at the opening | `180946130` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-settings-window` | Pattern Scan: Detection settings with its two rules, the Stage menu on one grid | `6a318894b` | beta |
-| Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-heatmap-lit` | Pattern Scan: the heatmap lights what the list shows | `84ed29994` | branch |
+| Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-heatmap-lit` | Pattern Scan: the heatmap lights what the list shows | `84ed29994` | beta |
 | Chart patterns: Lower TF | `feature/chart-patterns-cp214-lower-tf` | No pattern marked Lower TF on bars under one hour | `3d4f1cc2b` | beta |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/loaders-four-views` | Loaders' four views, the user's groups, the eyes, Hide overlay, the pick from Top brokers and Alt+B | `2056ade2e`, `ae447ac5b`, `a1a7348c6` | beta |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/broker-inventory-own-brokers` | The user's own brokers always drawn in Broker Inventory | `2056ade2e` | beta |
@@ -602,7 +602,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Chart patterns: wedges | EXEC-CHART-PATTERNS | 4 | 0 | 4 | 0 | 0 | 0 |
 | Chart patterns: double and triple tops and bottoms | EXEC-CHART-PATTERNS | 2 | 0 | 2 | 0 | 0 | 0 |
 | Chart patterns: wedges, double and triple tops and bottoms | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 17 | 0 | 16 | 1 | 0 | 0 |
+| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 17 | 0 | 17 | 0 | 0 | 0 |
 | Chart patterns: the engine's shown reading | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: stored scans | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Chart patterns: the engine | EXEC-CHART-PATTERNS | 5 | 0 | 5 | 0 | 0 | 0 |
@@ -615,7 +615,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 10 | 0 | 10 | 0 | 0 | 0 |
 | Telegram senders and CI | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 3 | 0 | 2 | 1 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 3 | 0 | 3 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3423,7 +3423,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1426` | Pattern Scan: a level's label on the candles | `b7ec63fc9` | beta | M1426 | 0 |
 | `errors/M1427` | The settings icon a sun | `6a318894b` | beta | M1427 | 0 |
 | `errors/M1428` | A running screen looks as if it stood still | `6a318894b` | beta | M1428 | 0 |
-| `errors/M1429` | A filter's words cut | `84ed29994` | branch | M1429 | 0 |
+| `errors/M1429` | A filter's words cut | `84ed29994` | beta | M1429 | 0 |
 
 ### Chart patterns: the engine's shown reading (1)
 
@@ -3520,7 +3520,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1253` | The new Screener: a tab of EDGE come back to does not look for new data; a starting service is given up on at once | `2c6ab81ae` | beta | M1253 | 0 |
 | `errors/M1255` | A blank band in the new Screener's filter bar on laptops of about 1376 to 1430 px | `0d6f4a9f5` | beta | M1255 | 0 |
-| `errors/M1256` | The new Screener's logos at the size of their files over the table and the detail; a watched stock's eye a black blot | `527c3c806` | branch | M1256 | 0 |
+| `errors/M1256` | The new Screener's logos at the size of their files over the table and the detail; a watched stock's eye a black blot | `527c3c806` | beta | M1256 | 0 |
 
 ## Hitungan per status
 

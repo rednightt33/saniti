@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-26 — ERRORS M1256, UD923, UD925: the new Screener's logos in their circle, three usual columns, Minervini among stocks of Rp 5 billion a day; `screener-table` `7079e98f`, the beta (`edge-bff`) on `a3d2cf6ed`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perbaikan logo dan tiga kolom ini ke beta?", asked with pictures of the page, what was never tried before (the logos, the page as a signed-in user), the order of the two steps, the recalculation of about 9 minutes and that the live site does not change.
+- **Sync (12:52 UTC):** `origin/main` `6eb104e32` (Pattern Scan of another session, on the beta by its own deploy), merged and tested with; nothing WAITING or BUILDING.
+- **1. `screener-table` `7079e98f`** SUCCESS 12:53:29 UTC (CLI upload of the paths its Dockerfile copies, `74aa4a1ea`): it answered from the old table at once and calculated everything again beside it, because the registries `main` changed are part of a figure's name. Its new table 13:02:38 UTC: 9 min 4 s, 862 stocks, 17,728 series, the job at 2.5 GB. Rollback: redeploy `1541a441`.
+- **2. `main` `6eb104e32` → `a3d2cf6ed`** (fast-forward, 13:05:07 UTC): **`edge-bff` (the beta) `1dc51be2`** SUCCESS (`/version` `a3d2cf6ed`, `/ready` 200). No variable, no migration. Rollback: redeploy `1dae3342`.
+- **Read back:** over the private network (`live_check.py`, job `c2557453`, `VAR_REMOVED`): VERDICT PASS; the line of 30 closes, the changes over 5 and 30 days and the volume for 862 of 862 stocks; Minervini 5 stocks, as on the current Screener; the 11 presets both have: the same 184 stocks; median 9 ms, longest 14 ms. The figures of
+  the three columns against the published prices by hand: 862 of 862 equal, in the agent's container before the deploy.
+- **Not read back:** the page as a signed-in user: the user's eye, the logos first.
+- **What the live site sees:** nothing (`6c739f7f`).
+
 ## 2026-12-26 — EXEC-CHART-PATTERNS CP246 (ERRORS M1427, M1428): Pattern Scan's running screen, Stage menu, Detection settings; the beta (`edge-bff`) on `8fe5cc079`; pattern-worker with ten threads
 
 - **The user's words (2026-12-26):** "Pasang keduanya", to "Pasang tampilan baru ini ke beta dan naikkan mesin scan dari 2 ke 6 prosesor sekarang?"; then "memori ini tidak akan selalu stuck kan ketika dia selesai melakukan scan, maka akan kembali turun? jadikan 10 processor saja" and "Itu dari saya, dan saya merubah prosesor jadi 20. Tapi untuk kita pakai 10 prosesor saja."
