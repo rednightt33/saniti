@@ -46,6 +46,7 @@ svg{flex:none}
 .tb .seg button.on,.tb .seg button[aria-pressed="true"]{background:var(--text);color:var(--surface);box-shadow:none}
 .tb .seg button:not(.on):hover{color:var(--text);background:color-mix(in srgb,var(--text) 6%,transparent)}
 .seg button[disabled]{opacity:.45;cursor:not-allowed}
+@media (max-width:430px){.tb .seg.sm{gap:1px}.tb .seg.sm button{padding:0 clamp(2px,calc((100vw - 340px)*.09),8px)}}   /* a phone: the Broker class choice on one line (KS-36, the check of 2026-12-26: "Niche" alone on a second one) */
 .btn.dd{gap:6px;min-width:112px;justify-content:space-between}
 
 /* ---------- the grids ---------- */

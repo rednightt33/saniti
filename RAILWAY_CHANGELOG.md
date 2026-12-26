@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-26 — UD662 (ERRORS M1198, M1199): the check round over the whole of EDGE, its findings put right; the beta (`edge-bff`) on `9e03977e1`
+
+- **The user's words (2026-12-26):** "sync to main assign 10 subagent Sonnet 5,5 medium. Lakukan pengecekan seperti sebelumnya. [...] Setiap temuan kamu verifikasi kembali dan perbaiki. Apabila tidak ada yang perlu dikonfirmasi ke saya, sync to main, langsung lakukan deploy." No finding needed the user. Beta only; the live site is not named and does not change.
+- **Sync:** `origin/main` `45b1df06b`, then `0b4af5a7e` (documents only), merged and tested with; nothing WAITING or BUILDING.
+- **`main` `0b4af5a7e` → `9e03977e1`** (fast-forward, 16:07:59 UTC): **`edge-bff` (the beta) `edb8cdf6`** SUCCESS (`/version` `9e03977e1`, `/ready` 200). No other service, no variable, no migration. Rollback: redeploy `7af3078c`.
+- **What it carries:** `962f487d5`: the dates stay when a price axis widens (M1198), eighteen smaller defects on the Terminal, the shell, the alerts, Corporate Actions, Watchlist, Overview, Pattern Scan, the new Screener, and three rows on a phone (M1199).
+- **Tested before:** the Terminal's 2,532 unit tests, `look_check11`, `kept_view_check` (its new step 10), `ticker_switch_check`, `loaders_views_check`, `smooth_nav`, `view_work_check`; each finding's steps in a browser on a local EDGE over the publisher's real files.
+- **Not read back:** the page as a signed-in user (signing in with the owner's account was refused to the session).
+
 ## 2026-12-26 — ERRORS M1257 to M1262, UD927: what ten checkers found on the new Screener, put right; `screener-table` `5ba4779d`, `telegram-monitor` `000e2d2a`, the beta (`edge-bff`) on `36d4316f7`
 
 - **The user's words (2026-12-26):** "Sekarang jalankan 10 subagent Sonnet 5,6 medium. To actually check the result. [...] Setiap temuan, kamu verifikasi kembali, dan kamu perbaiki. Kecuali ada yang perlu saya confirm, feel free untuk melakukan deployment lagi. Setelah itu diperbaiki." Beta only; the live site is not named and does not change.
@@ -8,7 +17,18 @@
 - **2. `main` `558195912` → `36d4316f7`** (fast-forward, 14:55:49 UTC): **`edge-bff` (the beta) `7af3078c`** SUCCESS (`/version` `36d4316f7`, `/ready` 200) and **`telegram-monitor` `000e2d2a`** (its watch path: the source `Screener_Table_Health`). No variable, no migration. Rollback: redeploy `955e77bf` and `e06db09f`.
 - **Read back:** over the private network (`live_check.py`, job `90f8115f`, `VAR_REMOVED`): VERDICT PASS; the seven questions of the check round (position in band, the Donchian line, "Unexplained price move", top 3 brokers, no size without a cap, two refusals) answered right on the real table; the usual columns for 862 of 862 stocks; the 11 presets both Screeners have: the same 184 stocks; median 8 ms, longest 11 ms.
 - **Not read back:** the page as a signed-in user; a Telegram message of the new kind (none is due while the service is well).
+- **3. `main` `45b1df06b` → `b38e87442`** (fast-forward, 15:57:23 UTC): documents only (three line numbers of `SCREENER_ONBOARDING.md` that left CI's `screener-worker` red, UD652). **`telegram-monitor` `3cc015ee`** SUCCESS, the same code with its README (its watch path holds the file); `edge-bff` not deployed. Rollback: redeploy `000e2d2a`.
+- **The watch, an hour later (15:56 UTC):** edge-bff looked the service's address up 22 times since 14:57 UTC and wrote no `table_health_unreadable`; no error in the three services.
 - **What the live site sees:** nothing (`6c739f7f`); telegram-monitor serves its messages as before.
+
+## 2026-12-26 — UD661 (ERRORS M1197): the backend tests of `main` put right, and a run of `main` is let finish; the beta (`edge-bff`) on `d3c8c44d0`
+
+- **The user's words (2026-12-26):** "Kirim dan atur CI", to "Boleh saya kirim pembetulan uji ke `main` dan atur agar uji panjang di `main` selalu selesai?".
+- **Sync (13:40 UTC):** `origin/main` `e658028fe`, contained; the beta on `d6155b11f` (`af5478b9`); nothing WAITING or BUILDING.
+- **Push of `main` 13:40:37 UTC, a fast-forward to `d3c8c44d0`: `edge-bff` deployment `435e8884` SUCCESS by 13:41:12.** Rollback: `af5478b9`. No variable, no migration, no upload.
+- **What it carries:** four test files of edge-bff, the cancel rule of five workflows, `scripts/tests/test_workflows_main_ends.py`, records. The application's own files are those the beta ran before.
+- **Read back:** `/version` `d3c8c44d0`, `/ready` ready.
+- **What the live site sees:** nothing; it stays on `6c739f7fc`.
 
 ## 2026-12-26 — EXEC-CHART-PATTERNS CP250: a Pattern Scan screen is stored though its page is closed; the beta (`edge-bff`) on `558195912`
 

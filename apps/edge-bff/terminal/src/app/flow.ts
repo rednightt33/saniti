@@ -486,7 +486,7 @@ export function initFlow(ctx: Ctx) {
     const r = from.timeScale().getVisibleLogicalRange(); if(!r) return;
     rangeLock = true; try{ to.timeScale().setVisibleLogicalRange(r) } finally { rangeLock = false }
   };
-  chart.timeScale().subscribeVisibleLogicalRangeChange(() => pushRange(chart,flowChart));
+  chart.timeScale().subscribeVisibleLogicalRangeChange(() => { if(!ctx.chartHold?.turning()) pushRange(chart,flowChart) });
   /* EXEC-INTRADAY-FEATURES (2026-11-01): the Flow chart moves the main chart only while the pointer is on it (a drag, a
      wheel, a touch there), as an asset's Flow pane does (assets.ts). Its own re-anchoring when its data is set (its bars
      end at the broker data's last session, the sessions after it are whitespace) pushed its range back onto the main
@@ -495,7 +495,7 @@ export function initFlow(ctx: Ctx) {
   const flowEl = $('flowChart') as HTMLElement;
   flowEl.addEventListener('pointerenter', () => { flowOver = true });
   flowEl.addEventListener('pointerleave', () => { flowOver = false; pushRange(chart, flowChart) });
-  flowChart.timeScale().subscribeVisibleLogicalRangeChange(() => { if(flowOver) pushRange(flowChart,chart) });
+  flowChart.timeScale().subscribeVisibleLogicalRangeChange(() => { if(flowOver && !ctx.flowHold?.turning()) pushRange(flowChart,chart) });   // an axis that widened is no move (app/holdAtAxis.ts)
 
   // Same left/right axis widths in both charts => identical plot area => bars sit exactly under their candles.
   /* EXEC-CRYPTO-PAGES T2: the room is for a price of up to eight characters (7,123.45). A longer one (a coin priced in
@@ -505,10 +505,13 @@ export function initFlow(ctx: Ctx) {
   [chart,flowChart].forEach(c => c.applyOptions({ leftPriceScale:{ minimumWidth:axisW.left } }));
   // EXEC-TERMINAL-ASSETS: the asset Flow Timelines under this one share the widths too
   const aligned = () => [chart, flowChart, ...(ctx.extraFlowCharts?.() || [])];
+  /* the widest each axis has been, taken at the moment of the change: with labels near the limit the axis went 8 px wider and back inside
+     every drawing (app/holdAtAxis.ts), so the read after the drawing always found the narrow one and the two never settled */
+  const widest = { left:0, right:0 };
   const syncAxisWidths = ctx.syncAxisWidths = () => {
     (['left','right'] as const).forEach(side => {
       let w = 0;
-      try{ w = Math.max(...aligned().map(c => c.priceScale(side).width())) }catch(e){ return }
+      try{ w = Math.max(widest[side], ...aligned().map(c => c.priceScale(side).width())) }catch(e){ return }
       if(w > axisW[side]){
         axisW[side] = w;
         const opt = { [side+'PriceScale']:{ minimumWidth:w } };
@@ -518,6 +521,7 @@ export function initFlow(ctx: Ctx) {
     document.documentElement.style.setProperty('--ax-l', (axisW.left + 8) + 'px'); document.documentElement.style.setProperty('--ax-r', axisW.right + 'px'); document.documentElement.style.setProperty('--lab-l', Math.max(10, axisW.left - 64) + 'px');   // left edge of the Y-axis labels   // overlays (legend, tooltip) sit just right of the left axis
   };
   [chart,flowChart].forEach(c => { c.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(syncAxisWidths)) });
+  [chart,flowChart].forEach(c => { c.timeScale().subscribeSizeChange(() => { try{ (['left','right'] as const).forEach(side => { widest[side] = Math.max(widest[side], c.priceScale(side).width()) }) }catch(e){ /* the chart is gone */ } }) });
 
   new ResizeObserver(() => requestAnimationFrame(syncAxisWidths)).observe($('chart'));
 

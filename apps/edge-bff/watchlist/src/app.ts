@@ -141,10 +141,10 @@ export function start(api0: WatchlistApi, PAGE: HTMLElement, opts: { example?: b
   <div class="px"><b data-px="last">${price(s.last)}</b><span class="chg ${cls(s.r1d)}" data-px="r1d">${M.fPct(s.r1d) || ''}</span><span class="m1" title="${esc(ownDaysTip('1M'))}">1M <span class="${cls(s.r1m)}">${M.fPct(s.r1m, 1) || '—'}</span></span></div>
   ${sp || '<div class="nospark">No price line</div>'}<div class="chips">${chips}</div>${flowNote}${bg ? `<div class="ftag">${bg}</div>` : ''}</div>`;
   }
-  const noMatch = (l: WList) => `<strong>No stock in ${esc(l.name)} matches the filter</strong>${FILT.radar ? `Only stocks in Radar on ${RD}. ` : ''}${FILT.ev ? `Only stocks with a corporate action in the next ${F.event_days} days. ` : ''}<button class="lnk" data-act="f-clear">Clear filters</button>`;
+  const noMatch = (l: WList) => `<strong>No stock in ${esc(l.name)} matches the filter</strong><span>${FILT.radar ? `Only stocks in Radar on ${RD}. ` : ''}${FILT.ev ? `Only stocks with a corporate action in the next ${F.event_days} days. ` : ''}<button class="lnk" data-act="f-clear">Clear filters</button></span>`;
   function cardsView(l: WList) {
     const n = tk(l).length, ts = filtered(l), full = n >= LIM.tickers;
-    const empty = !n ? `<div class="card empty emptyc"><strong>${esc(l.name)} is empty</strong>Add stocks with <b>Add ticker</b>.</div>` : !ts.length ? `<div class="card empty emptyc">${noMatch(l)}</div>` : '';
+    const empty = !n ? `<div class="card empty emptyc"><strong>${esc(l.name)} is empty</strong><span>Add stocks with <b>Add ticker</b>.</span></div>` : !ts.length ? `<div class="card empty emptyc">${noMatch(l)}</div>` : '';
     return `<div class="cg">${ts.map(t => card(t, l)).join('')}
   <button class="card wc addc" data-act="open-add" ${full ? 'disabled' : ''}>${ic('plus')}<span>${full ? 'List is full' : 'Add stock'}</span><span style="font-size:var(--fs-xs)">${n}${Number.isFinite(LIM.tickers) ? ` of ${LIM.tickers}` : ''}</span></button>${empty}</div>`;
   }
