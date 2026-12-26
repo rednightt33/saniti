@@ -56926,7 +56926,8 @@
    "finding": "To check (EXEC-SCREENER-SIMPLE stage 3, apps/edge-bff/screener2/README.md, app/screener2.py): (1) the tab, its page and its six routes answer the admin on the beta only: 404 on the live site for everyone, 403 for a plan, a visitor signs in first; every POST needs the write token; (2) what the page sends is what the person chose (each kind of filter, the timeframes, one broker, saved screens of before the timeframes), and what it shows is the service's answer for the same question; (3) a service that is loading, gone or not configured, a refusal, a lost connection and an ended session are each told in words, with the old list kept; (4) saved screens and extra columns follow the account to another browser, a full account of saved screens is refused in words; the star is the first list of the Watchlist page; Open in Terminal opens the stock; (5) a publication that comes while the page is open; (6) the page in the shell at 1152 to 1536 px, dark, on a phone, with the keyboard alone; Alt+T opens the indicators there, Alt+S screens; (7) the screener-table account reads the market files and the Radar's, nothing else.",
    "errors": [],
    "fix_commits": [
-    "1d43b1457"
+    "1d43b1457",
+    "2c6ab81ae"
    ],
    "fix_note": "",
    "runs_on": "branch",
@@ -57166,6 +57167,56 @@
    "from": "fix",
    "area": "New Screener: the page on made-up data",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1249"
+  },
+  {
+   "key": "errors/M1252",
+   "finding_id": "M1252",
+   "title": "Four Telegram senders outside the shared retry rule; its test ran in no workflow",
+   "errors": [
+    "M1252"
+   ],
+   "finding": "ERRORS M1252 symptoms: asset-price-loader (5, 20, 60 s), idx-redis-worker (2, 4, 8 s), asset-publisher and asset-redis-worker (the right waits, not listed); eleven files of scripts/tests run by no workflow.",
+   "fix_note": "the senders' notify functions, scripts/tests/test_notify_retry.py, .github/workflows/backend-tests.yml",
+   "author_test": "By its author only: test_notify_retry.py, the four services' suites, scripts/tests whole in a clean shallow clone.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "4f977bc2d"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "Telegram senders and CI",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1252"
+  },
+  {
+   "key": "errors/M1253",
+   "finding_id": "M1253",
+   "title": "The new Screener: a tab of EDGE come back to does not look for new data; a starting service is given up on at once",
+   "errors": [
+    "M1253"
+   ],
+   "finding": "ERRORS M1253 symptoms (1) and (2).",
+   "fix_note": "apps/edge-bff/screener2/src/{page,live,main,api}.ts",
+   "author_test": "By its author only: screener2/tests/live.test.ts, and in EDGE's shell with two tabs and a service that refuses twice.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "2c6ab81ae"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1253"
   }
  ]
 }

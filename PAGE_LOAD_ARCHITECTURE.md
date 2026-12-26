@@ -28,7 +28,8 @@ Three kinds of page reach their data differently:
 - **Page-file pages** (Overview, Sector Analysis, Radar, Watchlist, Corporate Actions, Broker P&L, Leaderboard): an
   index, then files by name and sha256, through `apps/edge-bff/app/pages.py` (`PageFiles`).
 - **Worker pages** (Screener, Backtest): a catalog and answers from a worker, through `app/screener.py` and
-  `app/backtest.py`.
+  `app/backtest.py`. The new Screener (EXEC-SCREENER-SIMPLE, a lab tab) the same way from the screener-table service, through
+  `app/screener2.py`: its list and dates are first reads (section 3), its questions are POSTs.
 - **The Terminal**: per-ticker bundles and cuts from terminal-api (`apps/edge-bff/terminal`; the user: "Terminal jangan
   disentuh").
 

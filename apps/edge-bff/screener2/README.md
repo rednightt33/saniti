@@ -21,7 +21,8 @@ page (this folder) -> edge-bff app/screener2.py (/api/screener2/v1: session, scr
 **Kept per account** (`shared/edge-session.ts` `STORAGE`, copied by the shell): `scrn.saved` (the saved screens, at most 60 KB together), `scrn.cols`. Per browser: `scrn.order`,
 `scrn.panes`. The star is the first list of the account's Watchlist page. "Open in Terminal" and the logos are EDGE's own.
 
-**A new publication while the page is open.** An answer names its table: when it is another than the page's dates are of, or the person comes back after a minute, the dates and lists are
-read again and the screen runs again.
+**A new publication while the page is open.** An answer names its table: when it is another than the page's dates are of, or the person comes back to the tab after a minute
+(`shared/seen.ts`: a tab of EDGE, not only the browser's), the dates and lists are read again and the screen runs again. A service that is starting is waited for by the shared rule
+(`shared/warming.ts`).
 
 `npm run build` writes `../static/screener2-app` (not in Git); `npm test`: what is sent, refusals in words, timeframes, the sheets, the build. edge-bff's side: `tests/test_screener2.py`.

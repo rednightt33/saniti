@@ -24656,6 +24656,34 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed.
 - **Lesson.** `git diff --check` finds the marks: it goes before the commit, and its failure stops the line.
 
+### M1252 — Four services that send Telegram messages stood outside the shared retry rule, and the test that says so ran in no workflow (found 2026-12-26 by its author; fixed on the branch in `4f977bc2d`, not deployed; tested by its author only)
+
+- **Symptom.** `scripts/tests/test_notify_retry.py` failed on `main` (`500695d33`): asset-price-loader, asset-publisher, asset-redis-worker and idx-redis-worker read `TELEGRAM_NOTIFY_URL` and are in neither of its lists. No CI run was red.
+- **Root cause (verified in the code).** (1) The rule of M662 (tries over about 3 minutes, because telegram-monitor sleeps and a request can be lost while it wakes) is written into each sender by hand. The asset services came after it (2026-12-24, 2026-12-25): two copied the waits as a bare list, one waited 5, 20 and 60 s only. idx-redis-worker sent since 2026-12-10 with three tries 2, 4 and 8 s apart (its last wait after the last try): its daily check and its "feed silent" notice could be lost. Whether one was lost is not known: the log lines `notice_failed` and `check_report_failed` of that service would tell.
+  (2) CI named the files of `scripts/tests` one by one; eleven files were named nowhere, this one among them.
+- **General class.** (1) A rule each service writes for itself, joined by a new service only when something catches it. (2) A guard test that no workflow runs guards nothing.
+- **Solution.** The four take `NOTIFY_RETRY_DELAYS` and are in the test's list; idx-redis-worker's two senders are one (`send_notice`). CI runs the whole folder `scripts/tests` (`backend-tests.yml`, 8 s in a clean shallow clone), so a file added later runs without being named. telegram-monitor keeps one notice per source and id (`ON CONFLICT`), so more tries never send twice.
+- **Covers / not.** Every sender of today and a new one. Not a notice that fails for more than about 3 minutes (logged). While idx-redis-worker's watch waits out a failed notice it does not look at the feed (at most about 6 minutes); what happened meanwhile is told after it.
+- **Status.** The four services are CLI uploads: each runs its old code until it is uploaded (register UD672).
+- **Lesson.** A new sender copies the constant's name, not its numbers; a test folder is run whole.
+
+### M1253 — The new Screener asked the browser whether it is seen, and gave up on a service that was starting (found 2026-12-26 by its author, reading the page against `main`'s page loading as the user asked; fixed on the branch in `2c6ab81ae`, never deployed; tested by its author only)
+
+- **Symptom.** (1) A New Screener tab of EDGE left open and come back to did not look for a newer publication. (2) While the service prepares its table the page said "could not open" at once.
+- **Root cause (verified).** (1) `visibilitychange` speaks of the browser's tab; a tab of EDGE put away is a frame the browser still calls visible (M1171, `shared/seen.ts`, on `main` since the same day). (2) The page did not use `shared/warming.ts`, the rule of the other pages that ask a service.
+- **General class.** A page built beside `main` keeps its own version of what `main` has made one rule. Other places read: Corporate Actions also listens to `visibilitychange`, but has a timer of its own for the new day, so it is not concerned.
+- **Solution.** `onSeen` of `shared/seen.ts`; every question to the service through `warmDelay` (its own wait, two minutes in all, the page says "The Screener is preparing its figures…").
+- **Verified.** In EDGE's shell with two tabs: away, no request in 2.5 s; back, the dates are read within 30 ms; a service that refuses twice opens by itself at the third ask. Opened and reloaded with 200 ms added to every request: nothing asked twice, the reads leave with the frame; the frame starts as Pattern Scan's and the Radar's do (435 to 460 ms).
+- **Lesson.** A feature built on a branch is read against `PAGE_LOAD_ARCHITECTURE.md` and `PAGE_PERFORMANCE.md` section 7 again after every merge of `main`, not once.
+
+### M1254 — CI red on `main`: a test imports a function from the file it was moved out of (found 2026-12-26 by its author at the merge of `f87f957e2`; the import fixed on the branch; the beta's image holds no test and is not concerned)
+
+- **Symptom.** `screener-and-backtest-page` and `edge-bff (1/2)` failed on `f87f957e2`: `workspace-tabs.test.ts(6,98): error TS2459 ... 'instrumentsOf' locally, but it is not exported`. Behind it one expectation of the same file (a security without a sector: "Undefined") was out of date too.
+- **Root cause (verified).** `b21ab356f` (UD715 b) moved `instrumentsOf` from `shared/workspace-tabs.ts` to `shared/instruments.ts`; the shell module's tests live in `screener/tests/page/`, another page's folder, which that change did not run.
+- **General class.** A shared file's readers are more than the page being changed: the tests of `shared/` stand in several pages' folders (M1421 is the same class).
+- **Solution.** The test imports it from `shared/instruments.ts` and expects "Other", as UD715 b decided. Before a change of a `shared/` file is pushed: `grep -rl <its name> apps/edge-bff --include=*.ts`, and the type check of every page found.
+- **Status.** Fixed on the branch; `main` has it when the branch is pushed there, or by the session that made the change.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.
