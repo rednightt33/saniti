@@ -56909,21 +56909,6 @@
    "from": "fix"
   },
   {
-<<<<<<< HEAD
-   "key": "feature/asset-derivatives",
-   "finding_id": "EXEC-ASSET-DERIVATIVES",
-   "title": "The coins' perpetual contracts per hour, their funding and the spot taker buy, from Binance's archive",
-   "errors": [
-    "M1177"
-   ],
-   "finding": "Is a stored hour the file's hour: candle, taker buy, open interest and each ratio (at the close of the hour, never later), per one coin for a contract of 1000? Is the right column the top traders' accounts and the right one their positions? Is a contract of another coin held or cut, and does a long stop of the same coin stay? Does every spot hour equal the stored candle, SUN's change of unit and LUNA's older coin included? Do days a monthly file lacks arrive? Is CVD the running sum of its own market? Does a second run change nothing, a stopped one continue, a shorter source keep what is stored? What does a coin that is dropped or moved leave behind?",
-   "fix_note": "",
-   "author_test": "By its author only: test_derivatives.py (16); ten coins from the real archive into a scratch database, 120 random hours read again with another reader: 0 differ.",
-   "recheck_action": "",
-   "step8_fate": null,
-   "step8_key": null,
-   "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES",
-=======
    "key": "feature/chart-patterns-cp217-no-base",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: the types",
@@ -57078,21 +57063,12 @@
    "step8_fate": null,
    "step8_key": null,
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP238 to CP241",
->>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
    "runs_on": "branch",
-<<<<<<< HEAD
-   "execution": "EXEC-ASSET-DERIVATIVES",
-   "area": "Pintu aset (crypto)",
-   "fix_commits": [
-    "062145cca"
-   ],
-   "from": "feature"
-=======
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
@@ -57214,7 +57190,33 @@
     "87b43ec35"
    ],
    "from": "fix"
->>>>>>> origin/main
+  },
+  {
+   "key": "feature/asset-derivatives",
+   "finding_id": "EXEC-ASSET-DERIVATIVES",
+   "title": "The coins' perpetual contracts per hour, their funding and the spot taker buy, from Binance's archive",
+   "errors": [
+    "M1177"
+   ],
+   "finding": "Is a stored hour the file's hour: candle, taker buy, open interest and each ratio (at the close of the hour, never later), per one coin for a contract of 1000? Is the right column the top traders' accounts and the right one their positions? Is a contract of another coin held or cut, and does a long stop of the same coin stay? Does every spot hour equal the stored candle, SUN's change of unit and LUNA's older coin included? Do days a monthly file lacks arrive? Is CVD the running sum of its own market? Does a second run change nothing, a stopped one continue, a shorter source keep what is stored? What does a coin that is dropped or moved leave behind?",
+   "fix_note": "",
+   "author_test": "By its author only: test_derivatives.py (16); ten coins from the real archive into a scratch database, 120 random hours read again with another reader: 0 differ.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "062145cca"
+   ],
+   "from": "feature"
   }
  ]
 }
