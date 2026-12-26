@@ -11957,7 +11957,7 @@ in its staleness check.
   (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
-### M1176 — The search of a new tab knew no coin, and wrote "Undefined" for a share without a sector: it was a copy of the Terminal's (found 2026-12-26 by its author; there since the coins came, `d1a8ff333`; fixed in `b21ab356f`, on the session branch, not deployed; tested by its author only)
+### M1176 — The search of a new tab knew no coin, and wrote "Undefined" for a share without a sector: it was a copy of the Terminal's (found 2026-12-26 by its author; there since the coins came, `d1a8ff333`; fixed in `b21ab356f`, on the beta since `4d75dfd96` (2026-12-26, edge-bff `9ca49366`); tested by its author only)
 
 - **Symptom:** "btc" in a new tab finds nothing, though the Terminal's search finds BTCUSDT (register UD715 b, asked 2026-12-26). A share whose sector is not known reads "Undefined" there and "Other" in the Terminal; a company whose name starts with the typed word stands
   under the ones that only hold it. A list of more than six rows ends in a cut one.
@@ -11968,7 +11968,7 @@ in its staleness check.
   its pair from the first frame. Six whole rows, the rest by scrolling.
 - **Measured (made-up lists of the real size, 958 shares and 486 coins):** a letter typed 2 to 4 ms of work, drawn within 32 ms.
 - **Does not cover:** the market pills of the Terminal's search are not in the new tab; the first letter still waits for the lists (they are not read when the tab opens: PAGE_PERFORMANCE.md rule 7).
-- **Status:** fixed in `b21ab356f`, on the session branch. `terminal/tests/data/instruments.test.ts`, `tests/test_new_tab_search_browser.py` (fails on the code before). Tested by its author only.
+- **Status:** fixed in `b21ab356f`, on the beta since `4d75dfd96` (2026-12-26, edge-bff `9ca49366`). `terminal/tests/data/instruments.test.ts`, `tests/test_new_tab_search_browser.py` (fails on the code before). Tested by its author only.
 
 ### M1175 — A coin's tab loses its price and its change when the coin moves 10 % or more: the tab is as wide as a share's name needs (found 2026-12-26 by its author while UD715 was built; there since the coins came, `753d2b482`; fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`); tested by its author only)
 
