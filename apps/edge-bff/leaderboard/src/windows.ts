@@ -14,7 +14,7 @@ import { chosenLabel, chosenTitle } from './dialogs.ts';
 import * as C from './ctx.ts';
 import * as P from './panels.ts';
 import { drawBody, mapBody, p1Data, b1Data, tiles, fitTiles, p2Legend, p2Svg, p3Html, p6Html, scatterSpec, spCols, spRows, spBase, b4Cols, b4Rows, B4_BASE, b5Cols, b5Rows, b6Rows, b6Cols, B6_BASE, SEARCH } from './cards.ts';
-import { drawDist, drawScatter, drawSessions, scatterPeek, sessMark } from './charts.ts';
+import { distRange, drawDist, drawScatter, drawSessions, scatterPeek, sessMark } from './charts.ts';
 import { drawTable, type Col } from './table.ts';
 import { keepFocus } from './focus.ts';
 import { cls, dDay, dShort, esc, fin, int, pctNz, price, rp, rpAxis, snum, times } from './fmt.ts';
@@ -26,8 +26,10 @@ import { openExpandWindow, type ExpandWindow } from '../../shared/expand-window.
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 /** the open window's own state (sp-net, sp-cons, b4, b5: their own pick and filters; p1, b1: the day picked on the chart or
     in the table) */
-export const WS = { id: '', sec: 'all', who: { ...S.who } as Who, sortK: 'b20', sortSet: '', sel: null as string | null, range: null as [number, number] | null, wsec: null as string | null, day: null as string | null, big: false };
+export const WS = { id: '', sec: 'all', who: { ...S.who } as Who, sortK: 'b20', sortSet: '', sel: null as string | null, range: null as { at: [number, number]; of: string } | null, wsec: null as string | null, day: null as string | null, big: false };
 let win: ExpandWindow | null = null;
+
+const readOf = (p: P.Panel) => p.readNow?.() ?? p.read;
 
 export function isOpen() { return !!S.win }
 /** the window's controls in Tab order */
@@ -80,7 +82,7 @@ function drawWinBody(id: string, fw: HTMLElement) {
   const p = P.PANELS[id];
   const to = W.win.to9(C.base().brokerDate);                         // C1207-D12: the date the window's figures end on
   win?.setTitle(p.title(), id === 'spnet' ? `${W.spnet.winSub(C.groupDesc(WS.who), W.bar.gate[S.gate])} · ${to}` : id === 'spcons' ? `${W.spcons.winSub(C.groupDesc(WS.who))} · ${to}` : p.sub());
-  ($('.fw-f', fw) as HTMLElement).innerHTML = `<b>${esc(W.howToRead)}</b> · ${esc(p.read)}${p.info ? ` <button type="button" class="inf" aria-label="${esc(W.infoLabel)}" data-tip="${esc(infoHtml(p.info()))}">${INFO_BTN}</button>` : p.foot() ? ` <b>${esc(W.basis)}</b> · ${esc(p.foot())}` : ''}`;
+  ($('.fw-f', fw) as HTMLElement).innerHTML = `<b>${esc(W.howToRead)}</b> · ${esc(readOf(p))}${p.info ? ` <button type="button" class="inf" aria-label="${esc(W.infoLabel)}" data-tip="${esc(infoHtml(p.info()))}">${INFO_BTN}</button>` : p.foot() ? ` <b>${esc(W.basis)}</b> · ${esc(p.foot())}` : ''}`;
   fw.className = `xw fw ${p.rank ? 'fw-rank' : ''} fw-${id}${fw.classList.contains('xw-full') ? ' xw-full' : ''}`;
   const k = $('.fw-k', fw) as HTMLElement, l = $('.fw-l', fw) as HTMLElement, r = $('.fw-r', fw) as HTMLElement;
   k.innerHTML = ctlHtml(id); l.innerHTML = ''; r.innerHTML = '';
@@ -115,10 +117,12 @@ function ctlHtml(id: string): string {
   }
   return p.ctl ? ctlSeg(id) : '';
 }
+/** the switch of a panel that can count the toolbar's group (S.scope), beside its window control on the card and in the window */
+const scopeSeg = (id: string) => (S.scope[id] ? `<div class="seg sm" role="group" aria-label="${esc(P.PANELS[id].title())}: ${esc(W.scope.label)}" data-scope="${id}">${(['all', 'bar'] as const).map(v => `<button type="button" data-v="${v}"${v === S.scope[id] ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'} title="${esc(W.scope.tips[v])}">${esc(W.scope.opts[v])}</button>`).join('')}</div>` : '');
 export function ctlSeg(id: string): string {
   const p = P.PANELS[id]; if (!p.ctl) return '';
   const w = S.w[id], c = C.custDates();
-  return `<span class="g"><span class="plab">${esc(p.ctl.label)}</span><div class="seg sm" role="group" aria-label="${esc(p.title())} ${esc(p.ctl.label)}" data-w="${id}">${p.ctl.opts.map(([v, t]) => `<button type="button" data-v="${v}"${v === w ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${esc(t)}</button>`).join('')}</div></span>${w === 'c' ? custHtml(c) : ''}`;
+  return `${scopeSeg(id)}<span class="g"><span class="plab">${esc(p.ctl.label)}</span><div class="seg sm" role="group" aria-label="${esc(p.title())} ${esc(p.ctl.label)}" data-w="${id}">${p.ctl.opts.map(([v, t]) => `<button type="button" data-v="${v}"${v === w ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${esc(t)}</button>`).join('')}</div></span>${w === 'c' ? custHtml(c) : ''}`;
 }
 export function custHtml(c = C.custDates()) {
   const ds = C.brokerDates();
@@ -146,15 +150,24 @@ function rankWin(p: P.Panel, l: HTMLElement, r: HTMLElement) {
   const byT = new Map(items.map(x => [x.s.t, x]));
   // a search reads every stock of the chart above, not only the 20 + 20 listed (C1207-D11: a plotted stock was not found)
   const q = () => (S.q.get('w:' + p.id) ?? '').trim();
-  const rowsFor = () => (WS.range ? all.slice(WS.range[0], WS.range[1] + 1).map(x => byT.get(x.t) as P.Item) : q() ? items : [...a, ...b]);
-  const head = () => { ($('.fw-tn', r) as HTMLElement).textContent = WS.range ? W.dist.range(WS.range[1] - WS.range[0] + 1, all[WS.range[0]].t, all[WS.range[1]].t) : q() ? W.dist.found(q()) : P.sideWords(p, 20).head.map((x, k) => (k ? x.toLowerCase() : x)).join(' and '); ($('.fw-ts', r) as HTMLElement).innerHTML = WS.range ? `<button type="button" class="lnk" data-clrr>${esc(W.dist.clear)}</button>` : esc(q() ? W.dist.foundSub : `20 per side · ${C.wLabel(w)}`) };
+  /* a picked range holds the stocks it was drawn over: another window, filter or publication ranks others there (or fewer
+     stocks than the range names), so the range is let go instead of naming stocks nobody picked */
+  const names = ([x, y]: [number, number]) => all.slice(x, y + 1).map(v => v.t).join();
+  if (WS.range && names(WS.range.at) !== WS.range.of) WS.range = null;
+  const at = () => WS.range?.at ?? null;
+  const rowsFor = () => (WS.range ? all.slice(WS.range.at[0], WS.range.at[1] + 1).map(x => byT.get(x.t) as P.Item) : q() ? items : [...a, ...b]);
+  const head = () => { ($('.fw-tn', r) as HTMLElement).textContent = WS.range ? W.dist.range(WS.range.at[1] - WS.range.at[0] + 1, all[WS.range.at[0]].t, all[WS.range.at[1]].t) : q() ? W.dist.found(q()) : P.sideWords(p, 20).head.map((x, k) => (k ? x.toLowerCase() : x)).join(' and '); ($('.fw-ts', r) as HTMLElement).innerHTML = WS.range ? `<button type="button" class="lnk" data-clrr>${esc(W.dist.clear)}</button>` : esc(q() ? W.dist.foundSub : `20 per side · ${C.wLabel(w)}`) };
   const tv = drawTable($('.fw-tab', r) as HTMLElement, { id: 'w:' + p.id, cols: p.rank!.cols(w), rows: rowsFor(), key: x => x.s.t, name: x => x.s.name, rowH: 36, empty: W.noRows, base: [{ k: 'v', dir: p.rank!.split === 'sign' ? -1 : -1 }] }, pick);
   head();
-  if (!WS.big) drawDist($('.dist', r) as HTMLElement, { rows: all, listed, fmt: p.rank!.distFmt, log: p.rank!.distLog, sel: () => S.sel, pick, range: (x, y) => { WS.range = [x, y]; tv.update(rowsFor()); head() } });
-  r.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-clrr]')) { WS.range = null; tv.update(rowsFor()); head() } });
+  // while a drag moves, the title and the table's rows follow once a frame; its columns are fitted when it ends
+  let raf = 0;
+  const later = () => { raf ||= requestAnimationFrame(() => { raf = 0; if (r.isConnected) { tv.update(rowsFor(), false); head() } }) };
+  if (!WS.big) drawDist($('.dist', r) as HTMLElement, { rows: all, listed, fmt: p.rank!.distFmt, log: p.rank!.distLog, sel: () => S.sel, pick, picked: at, range: (v, done) => { WS.range = v && { at: v, of: names(v) }; if (done) { cancelAnimationFrame(raf); raf = 0; tv.update(rowsFor()); head() } else later() } });
+  // on the title's own line, drawn anew with the panel (a listener on the panel itself gathered one more per redraw)
+  ($('.fw-ts', r) as HTMLElement).addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-clrr]')) { WS.range = null; tv.update(rowsFor()); head(); distRange($('.dist', r)) } });
   bindSearch(r, 'w:' + p.id, () => { tv.update(rowsFor()); head() });
   const ex = items[0] && p.ex ? p.ex(items.slice().sort((x, y) => Math.abs(y.v) - Math.abs(x.v))[0]) : '';
-  if (ex) ($('.fw-f') as HTMLElement).innerHTML = `<b>${esc(W.howToRead)}</b> · ${esc(p.read)} <b>${esc(W.example)}</b> · ${esc(ex)}.`;
+  if (ex) ($('.fw-f') as HTMLElement).innerHTML = `<b>${esc(W.howToRead)}</b> · ${esc(readOf(p))} <b>${esc(W.example)}</b> · ${esc(ex)}.`;
 }
 
 /* ---------------- the scatter windows ---------------- */

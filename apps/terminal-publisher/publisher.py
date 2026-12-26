@@ -174,8 +174,8 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
                                    -stocks-<period>, -sides-<period>, -returns), indexed in state.json `broker_pnl`;
                                    `broker_pnl_carry` holds the basis rows read per events file and the stamp's main part
   leaderboard/{name}.<sha16>.json.gz  EXEC-LEADERBOARD (user go 2026-12-07): the Leaderboard files (leaderboard.py:
-                                   leaderboard-day, leaderboard-nonreg, leaderboard-nonreg-recent), indexed in state.json
-                                   `leaderboard`;
+                                   leaderboard-day, leaderboard-investor, leaderboard-nonreg, leaderboard-nonreg-recent),
+                                   indexed in state.json `leaderboard`;
                                    `leaderboard_carry` holds the basis rows read per events file and the stamp's main part
   volatile/volatile-levels.<sha16>.json.gz  UD664 (user go 2026-12-26): the bars of EDGE Volatile's Market temperature
                                    (volatile.py), computed from the rows of the `price` xsection file in the runs that build

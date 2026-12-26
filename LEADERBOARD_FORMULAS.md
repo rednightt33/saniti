@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=249526a69ce12f92cea1f363eef29f00, src/leaderboard.ts=aa3616f3c47260cdc45c5c0f0a60dcf6, page/model.ts=83c21cbb85e644581e9fa44e6a578a45, page/ctx.ts=78d5a4e3dee1e50eb479be7e1c901540, page/panels.ts=66db303ec254d4d5c0363d90268c0e37, page/cards.ts=ba2dbc8976ed12a1484b731e2014de74 -->
+<!-- explained-for: leaderboard.py=96220cc8e02bc99231f92d3cf67f9c45, src/leaderboard.ts=6f333f007e939f74c85a9051f4248a8b, page/model.ts=83c21cbb85e644581e9fa44e6a578a45, page/ctx.ts=25ca051b67f90c8f4ee1b08e92a827c5, page/panels.ts=19563ae8700e795567981d536faa54eb, page/cards.ts=ba2dbc8976ed12a1484b731e2014de74 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -112,6 +112,45 @@ Aturan spesifikasi (keputusan 8), sama untuk semua panel dan semua grup:
 Contoh BBCA 9 Nov dengan 252 pembanding: net 5 sesi Rp 1.155,46 M, **z = 1,10, persentil 94,84** (Feature 06 memberi z
 yang sama 1,105; persentilnya midrank, sama pada BBCA). `z5_n` menuliskan banyak pembanding yang dipakai.
 
+### 2.7 Follow toolbar: f3 dan f6 untuk investor atau broker tertentu
+
+Keputusan user 26 Desember 2026 ("B, bangun keduanya"). Panel f3 (Top 3 buyers vs top 3 sellers) dan f6 (Institution vs
+retail) punya tombol **All investors | Follow toolbar**:
+
+- **All investors** (posisi awal): rumus 2.3 dan 2.5, klien asing dan domestik lewat semua broker, apa pun isi toolbar.
+- **Follow toolbar**: rumusnya sama, tetapi net setiap broker hanya menghitung transaksi yang dipilih di toolbar.
+  **Pembaginya tetap total beli saham itu seluruhnya**, jadi skor selalu berarti "sekian persen dari perdagangan saham itu".
+- Contoh BBCA 5D (17-23 Des 2026):
+
+  | Yang dihitung | Skor | Pembeli top-3 | Penjual top-3 |
+  |---|---|---|---|
+  | All investors | +21,62 | ZP, YU, SH | SQ, XL, RX |
+  | Foreign | +22,97 | YU, ZP, CC | RX, BK, KZ |
+  | Domestic | −6,03 | ZP, AK, KZ | SQ, CC, XL |
+
+  Skor Foreign + Domestic **tidak** sama dengan skor All, karena tiga broker teratasnya berbeda.
+- **f6** hanya mengikuti Investor type. Skor Foreign + Domestic = skor All: BBCA 1M −1,02 + 5,88 = +4,86. Broker class tidak
+  dipakai (satu sisi pembandingnya akan hilang; keterangan panel menulis "Broker class not used"), dan broker pilihan
+  ditolak dengan alasannya, tidak pernah diganti angka semua investor.
+- Dengan paling banyak tiga broker, skor f3 sama dengan net grup ÷ total beli.
+- Tidak ada broker grup itu yang bertransaksi (net) di jendela: skornya **kosong**, bukan 0, dan sahamnya tidak ikut
+  diperingkat.
+- Label Big Acc/Acc/Dist (FL24) hanya untuk All investors, karena batasnya dibuat untuk semua investor.
+- Sumber: Foreign/Domestic lewat semua broker dari file `leaderboard-investor` (dibaca hanya saat tombol dipakai, tanpa
+  worker); kelas dan broker pilihan dari jawaban grup worker yang sama dengan f1, f2 dan f4 (bagian 4); Custom dari worker.
+- **f5 belum punya tombol ini** (menunggu keputusan user, EXEC.md UD950). Diukur di dev, 376 saham likuid, data 26 Nov-23 Des:
+  saham dengan minimal 10 pembeli bersih, 1D / 5D / 1M:
+
+  | Yang dihitung | 1D | 5D | 1M |
+  |---|---|---|---|
+  | All investors | 301 | 363 | 369 |
+  | Domestic | 286 | 356 | 366 |
+  | Foreign | 1 | 20 | 51 |
+  | Retail-heavy (kedua investor) | 109 | 187 | 202 |
+  | Mixed (kedua investor) | 14 | 66 | 124 |
+  | Niche (kedua investor) | 4 | 22 | 72 |
+  | Institutional-heavy (kedua investor) | 0 | 1 | 0 |
+
 ## 3. File `leaderboard-nonreg`: transaksi Nego dan Cash
 
 Satu baris = **satu saham, satu hari, satu papan** (Nego atau Cash/Tunai), keputusan 3. EDGE tidak menyimpan crossing
@@ -205,6 +244,8 @@ Leaderboard yang sama dibaca dari disk (`days_from_disk` 60 di log `leaderboard_
   berlaku, Broker class di toolbar kembali ke All; memilih kelas di toolbar membatalkan kelas dari kotak.
 - **Net grup per hari** = jumlah (beli − jual) baris broker dan jenis investor anggota grup. 0 bila grup tidak bertransaksi
   hari itu tetapi sahamnya ditransaksikan; kosong bila sahamnya tidak ditransaksikan sama sekali.
+- **Skor top-3 (1D/5D/10D), k dan CR3 (1D/5D/1M) grup** (sejak Follow toolbar, bagian 2.7) ada di jawaban grup yang sama:
+  f3 tidak menambah permintaan ke worker. Hanya baris grup di 20 tanggal terbaru yang dibaca untuk ini, sekali.
 - Net 1D/5D/20D, beli/jual kotor 1D/5D (f2 grup), Net ÷ nilai 5D/20D, z-score dan persentil (aturan 2.6), dan seri
   harian per saham (untuk Buy days 5/20/60, streak, p2, p3, p5, p6). Worker memegang 312 tanggal broker terakhir, angka `history`
   dari file leaderboard-day (sama dengan riwayat Nego/Cash, UD153), jadi rentang Custom apa pun yang ditawarkan tab Nego +
@@ -216,7 +257,8 @@ Leaderboard yang sama dibaca dari disk (`days_from_disk` 60 di log `leaderboard_
 - **Share grup** (p1) = (beli grup + jual grup) ÷ (2 × nilai transaksi semua saham itu) × 100. Share asing/domestik p1
   membaca `series.flow` (IHSG, semua efek): pasarnya sedikit lebih luas (0,06% nilai transaksi pada 9 Nov).
 - **Jendela Custom** (f2, f3, f5, f6; keputusan 7) dihitung **tepat** di rentang yang dipilih: net setiap broker
-  dijumlah di seluruh rentang, lalu rumus 2.2-2.5 dipakai sekali. Bukan rata-rata skor harian (rata-rata skor top-3 harian
+  dijumlah di seluruh rentang, lalu rumus 2.2-2.5 dipakai sekali; dengan grup, juga sekali lagi untuk transaksi grup itu
+  saja (kolom `g...`, bagian 2.7). Bukan rata-rata skor harian (rata-rata skor top-3 harian
   memakai broker top-3 yang berbeda tiap hari, jadi tidak sebanding dengan 5D/10D).
 
 ## 5. Angka yang dihitung halaman
@@ -429,16 +471,17 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 | File | Kolom |
 |---|---|
 | `leaderboard-day` `stocks` | `t`, `industry`, `close`, `r1d`, `r5d`, `r1m`, `size`, `value_1d`, `value_5d`, `value_10d`, `value_1m`, `fnet_1d`, `fnet_5d`, `fnet_1m`, `fnv_5d`, `fnv_1m`, `fbuy_1d`, `fsell_1d`, `fbuy_5d`, `fsell_5d`, `dbuy_1d`, `dsell_1d`, `dbuy_5d`, `dsell_5d`, `top3_score_1d`, `top3_score_5d`, `top3_score_10d`, `top3_buyers_1d`, `top3_buyers_5d`, `top3_buyers_10d`, `top3_sellers_1d`, `top3_sellers_5d`, `top3_sellers_10d`, `foreign_z5`, `foreign_pctl5`, `domestic_pctl5`, `z5_n`, `buyers_1d`, `cr3_1d`, `inst_retail_5d`, `inst_retail_20d`, `inst_top_broker_5d`, `inst_top_broker_20d`, `inst_top_share_5d`, `inst_top_share_20d` |
+| `leaderboard-investor` `F`, `D` | `top3_score_1d`, `top3_score_5d`, `top3_score_10d`, `top3_buyers_1d`, `top3_buyers_5d`, `top3_buyers_10d`, `top3_sellers_1d`, `top3_sellers_5d`, `top3_sellers_10d`, `k_1d`, `k_5d`, `k_1m`, `cr3_1d`, `cr3_5d`, `cr3_1m`, `inst_retail_5d`, `inst_retail_20d`, `inst_top_broker_5d`, `inst_top_broker_20d`, `inst_top_share_5d`, `inst_top_share_20d` |
 | `leaderboard-nonreg` `rows` | `d`, `t`, `board`, `value`, `lots`, `price`, `close`, `prem_pct`, `fbuy`, `fsell`, `tx_buy`, `tx_sell`, `single`, `buyers`, `sellers` |
-| worker Custom `rows` | `t`, `value`, `fbuy`, `fsell`, `dbuy`, `dsell`, `fnet`, `top3_score`, `top3_buyers`, `top3_sellers`, `k`, `cr3`, `inst_retail`, `inst_top_broker`, `inst_top_share` (+ `gbuy`, `gsell`, `gnet` dengan grup) |
+| worker Custom `rows` | `t`, `value`, `fbuy`, `fsell`, `dbuy`, `dsell`, `fnet`, `top3_score`, `top3_buyers`, `top3_sellers`, `k`, `cr3`, `inst_retail`, `inst_top_broker`, `inst_top_share` (+ `gbuy`, `gsell`, `gnet`, `gtop3_score`, `gtop3_buyers`, `gtop3_sellers`, `gk`, `gcr3`, `ginst_retail`, `ginst_top_broker`, `ginst_top_share` dengan grup) |
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `leaderboard.py` | `249526a69ce12f92cea1f363eef29f00` |
-| `src/leaderboard.ts` | `aa3616f3c47260cdc45c5c0f0a60dcf6` |
+| `leaderboard.py` | `96220cc8e02bc99231f92d3cf67f9c45` |
+| `src/leaderboard.ts` | `6f333f007e939f74c85a9051f4248a8b` |
 | `page/model.ts` | `83c21cbb85e644581e9fa44e6a578a45` |
-| `page/ctx.ts` | `78d5a4e3dee1e50eb479be7e1c901540` |
-| `page/panels.ts` | `66db303ec254d4d5c0363d90268c0e37` |
+| `page/ctx.ts` | `25ca051b67f90c8f4ee1b08e92a827c5` |
+| `page/panels.ts` | `19563ae8700e795567981d536faa54eb` |
 | `page/cards.ts` | `ba2dbc8976ed12a1484b731e2014de74` |
 
 <!-- leaderboard-live:end -->

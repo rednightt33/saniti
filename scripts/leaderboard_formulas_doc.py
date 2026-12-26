@@ -3,7 +3,7 @@
 "formula2 yang live saat ini di DEV harus selalu terupdate MDnya").
 
 The Leaderboard's figures live in the publisher module apps/terminal-publisher/leaderboard.py (leaderboard-day,
-leaderboard-nonreg), in the broker-pnl-worker's module apps/broker-pnl-worker/src/leaderboard.ts (broker groups and
+leaderboard-investor, leaderboard-nonreg), in the broker-pnl-worker's module apps/broker-pnl-worker/src/leaderboard.ts (broker groups and
 Custom windows), and in the page itself (apps/edge-bff/leaderboard/src: model.ts, ctx.ts, panels.ts, cards.ts: buy days,
 streaks, window percentiles, sector sums, the f5 rank, the Nego + Cash aggregates per stock). No formula lives in the
 database (every figure is computed in those modules from stored rows), so there is nothing to compare on dev, as for the
@@ -82,7 +82,7 @@ def md5(path):
 
 def constants():
     """The module's top-level literal assignments named in CONSTANTS (a tuple assignment `A, B = 1, 2` included)."""
-    wanted = {n for n, _ in CONSTANTS} | {'DAY_COLUMNS', 'NONREG_COLUMNS'}
+    wanted = {n for n, _ in CONSTANTS} | {'DAY_COLUMNS', 'INVESTOR_COLUMNS', 'NONREG_COLUMNS'}
     found = {}
     for node in ast.parse(PUBLISHER.read_text()).body:
         if not (isinstance(node, ast.Assign) and len(node.targets) == 1):
@@ -146,6 +146,7 @@ def section():
     lines += [f'| `{n}` | `{f}` | {pg[n]} | {meaning} |' for n, f, _, meaning in PAGE_CONSTANTS]
     lines += ['', '| File | Kolom |', '|---|---|',
               f'| `leaderboard-day` `stocks` | {", ".join(f"`{x}`" for x in c["DAY_COLUMNS"])} |',
+              f'| `leaderboard-investor` `F`, `D` | {", ".join(f"`{x}`" for x in c["INVESTOR_COLUMNS"])} |',
               f'| `leaderboard-nonreg` `rows` | {", ".join(f"`{x}`" for x in c["NONREG_COLUMNS"])} |',
               f'| worker Custom `rows` | {", ".join(f"`{x}`" for x in w["CUSTOM_COLUMNS"])} (+ {", ".join(f"`{x}`" for x in w["GROUP_COLUMNS"])} dengan grup) |']
     lines += ['', '| Kode | Sidik jari (md5) |', '|---|---|']

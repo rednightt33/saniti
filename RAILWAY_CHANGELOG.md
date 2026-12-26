@@ -1,5 +1,32 @@
 # Railway changelog
 
+## 2026-12-26 — EXEC-LEADERBOARD LB-SCOPE (UD952, ERRORS M1470): "Follow toolbar" and the rank chart's range; terminal-publisher `359d5fad` with one daily run, broker-pnl-worker `4d373ea1`, the beta (`edge-bff`) on `0d744800e`
+
+- **The user's words (2026-12-27 WIB):** "deploy yang ada dulu, kemudian siapkan untuk bangun keduanya.", to "Mau saya bangun keduanya dulu, atau deploy yang sudah jadi ke beta?", asked with what it reaches: the publisher, the worker, then the beta's page; the live site does not show the Leaderboard.
+- **Sync (19:21 UTC, again before each step):** `origin/main` `d770942b` merged (one conflict, RECHECK.md, written again from the ledger); the beta already ran it (`0aa6b0bb`, 18:53 UTC, a push of another session not yet in this file); nothing staged, WAITING or BUILDING; the publisher at rest (its last tick 12:32 UTC); 02:28 WIB, outside every window.
+- **terminal-publisher `359d5fad`** SUCCESS 19:28 UTC: a CLI upload of `git archive 0d744800e apps/terminal-publisher` (tree `a05a7b99`, without its tests; `railway up --path-as-root --detach`, `RAILWAY_TOKEN` unset, ERRORS M589); against `a2843a87` it adds `leaderboard.py` alone. No variable changed. Rollback `a2843a87`.
+- **One daily run** (Run Now): 150.6 s, `done`, **1 file written**: `leaderboard-investor` (860 stocks, 0.09 MB); the three other Leaderboard files were computed again and came out the same bytes, no other family changed, none failed.
+- **broker-pnl-worker `4d373ea1`** SUCCESS 19:47 UTC (it was `fa9100a8` of 2026-12-13, asleep): a CLI upload of the Dockerfile's 13 paths of the same commit; its own code differs in `leaderboard.ts` alone, the shared modules it imports are `main`'s of today; variables, volume and `sleepApplication` unchanged; it listens. Rollback `fa9100a8`.
+- **`main` `d770942b` → `0d744800e`** (fast-forward, 19:51 UTC): **`edge-bff` (the beta) `de037f97`** SUCCESS (`/version` `0d744800e`). No migration. Rollback `0aa6b0bb`.
+- **Tested before, on the merged tree:** the page's 144 unit tests, the worker's 46, the publisher's 429 (34 skipped: they need a PostgreSQL), edge-bff's Leaderboard routes 18, the page's look check (54 steps), the tests marked `generated_file` except the Screener's registry, which does not end in this container (its files are untouched here; CI runs it).
+- **Read back:** the page's script on the beta is the build tested, byte for byte. The module's top-3 scores, brokers and buyer counts for Foreign and Domestic over 1, 5 and 10 sessions against a separate SQL on dev (read-only, broker data to 2026-12-23): 5,064 figures, 0 different; institution minus retail of 8 stocks, 16 figures, 0 different. Not read back: the page as a signed-in user, and an answer of the worker on the beta.
+- **What the live site sees:** nothing (`6c739f7fc`).
+
+## 2026-12-26 — ERRORS M1258, M1259, M1262, M1263: the five findings of the new Screener's check round that were not whole, and the Radar menu's switch; `screener-table` `ff1027e9`, the beta (`edge-bff` `0aa6b0bb`) on `d770942bf`
+
+- **The user's words (2026-12-26):** "Perbaiki & pasang", to the question whether to fix the five parts left with the Corporate Actions test and put them on the beta; then a picture of the Radar menu: "sekalian ini di cek, kenapa pillnya kaya gini, harusnya sebelahan right". The live site is not named and does not change.
+- **Sync:** `origin/main` `33932b638` and `eedb74ce8` (other sessions, UD942 and CP253) merged and tested with; the Corporate Actions test had been put right by another session (`c2a50545b`), the same words. Nothing WAITING or BUILDING.
+- **1. `screener-table` `ff1027e9`** SUCCESS, listening 18:32:29 UTC (CLI upload of the paths its Dockerfile copies, `e980938a9`; the commits merged after it touch none of them): the same table, nothing calculated again (`screen.ts` is not among the formulas). Rollback: redeploy `5ba4779d`.
+- **2. `main` `eedb74ce8` → `d770942bf`** (fast-forward, 18:53:36 UTC): **`edge-bff` `0aa6b0bb`** SUCCESS (`/version` `d770942bf`, `/ready` 200). telegram-monitor and pattern-worker not deployed. No variable, no migration. Rollback: redeploy `cb91709e`.
+- **Read back:** `live_check.py` over the private network (job `07dd5ecd`, `VAR_REMOVED`): VERDICT PASS, the 11 presets both Screeners have give the same 184 stocks, median 10.9 ms, longest 16.1 ms.
+- **Not read back:** the page as a signed-in user.
+- **What the live site sees:** nothing (`6c739f7f`).
+
+## 2026-12-26 — EXEC-CHART-PATTERNS CP251 to CP253, ERRORS M1432 to M1440: a deploy of another session, written down by the session that merged it
+
+- **`main` `33932b638` → `eedb74ce8`** (pushed by the session of `claude/compassionate-sagan-4yiuze`, 18:32:23 UTC): `edge-bff` (the beta) `cb91709e`, `pattern-worker` `181bf409` and `screener-worker` `1110ca47`, read from Railway and `/version` afterwards. That session wrote no entry by 19:59 UTC; the words of the user for it, its tests and its read-back are not known here. Rollback: redeploy `4da5a86d` (edge-bff), and the deployment before each of the two workers.
+- **What the live site sees:** the shared screener-worker runs that commit (pattern-worker is not asked by the live site yet, `LIVE_PROMOTION.md`); `edge-bff-live` unchanged (`6c739f7f`).
+
 ## 2026-12-26 — UD663: the corrected test of Corporate Actions on `main`; the beta (`edge-bff`) on `33932b638`
 
 - **The user's words (2026-12-26):** "Kirim setelah lulus", after being told that `main`'s backend tests were red on a new test and that the push may deploy the beta again with the same content. Beta only; the live site does not change.
