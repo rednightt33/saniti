@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 252 item
+## Fitur baru menunggu cek pertama: 253 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -268,6 +268,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-stage-menu` | Pattern Scan: the Stage menu in two groups, All stages, Liquidity from 1B at the opening | `180946130` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-settings-window` | Pattern Scan: Detection settings with its two rules, the Stage menu on one grid | `6a318894b` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-heatmap-lit` | Pattern Scan: the heatmap lights what the list shows | `84ed29994` | beta |
+| Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-screen-without-page` | Pattern Scan: a screen is stored though its page is closed | `c3a184905` | branch |
 | Chart patterns: Lower TF | `feature/chart-patterns-cp214-lower-tf` | No pattern marked Lower TF on bars under one hour | `3d4f1cc2b` | beta |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/loaders-four-views` | Loaders' four views, the user's groups, the eyes, Hide overlay, the pick from Top brokers and Alt+B | `2056ade2e`, `ae447ac5b`, `a1a7348c6` | beta |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/broker-inventory-own-brokers` | The user's own brokers always drawn in Broker Inventory | `2056ade2e` | beta |
@@ -3536,9 +3537,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 167 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 252 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 253 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 81 |
-| **Total** | | **2150** |
+| **Total** | | **2151** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

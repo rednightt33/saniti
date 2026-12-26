@@ -57910,6 +57910,31 @@
     "83bef6b57"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/pattern-scan-screen-without-page",
+   "finding_id": "pattern-scan-screen-without-page",
+   "title": "Pattern Scan: a screen is stored though its page is closed",
+   "errors": [],
+   "finding": "CP250: press Screen and close the tab, put the computer to sleep, or lose the connection, before and after the first timeframe ends: every timeframe is stored with its candles; with the page open the worker gets no more questions than before; two people screening the same data make one scan; a failing timeframe does not keep the others.",
+   "fix_note": "",
+   "author_test": "By its author only: test_pattern_scan.py, four tests.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md CP250",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "c3a184905"
+   ],
+   "from": "feature"
   }
  ]
 }
