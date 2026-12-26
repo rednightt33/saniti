@@ -56606,7 +56606,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "not_code",
+   "runs_on": "branch",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
