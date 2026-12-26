@@ -56596,6 +56596,31 @@
    "step8_key": null
   },
   {
+   "key": "feature/screener2",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "screener2",
+   "title": "The new Screener as a lab tab: the page, edge-bff's routes, the service's account at terminal-api",
+   "finding": "To check (EXEC-SCREENER-SIMPLE stage 3, apps/edge-bff/screener2/README.md, app/screener2.py): (1) the tab, its page and its six routes answer the admin on the beta only: 404 on the live site for everyone, 403 for a plan, a visitor signs in first; every POST needs the write token; (2) what the page sends is what the person chose (each kind of filter, the timeframes, one broker, saved screens of before the timeframes), and what it shows is the service's answer for the same question; (3) a service that is loading, gone or not configured, a refusal, a lost connection and an ended session are each told in words, with the old list kept; (4) saved screens and extra columns follow the account to another browser, a full account of saved screens is refused in words; the star is the first list of the Watchlist page; Open in Terminal opens the stock; (5) a publication that comes while the page is open; (6) the page in the shell at 1152 to 1536 px, dark, on a phone, with the keyboard alone; Alt+T opens the indicators there, Alt+S screens; (7) the screener-table account reads the market files and the Radar's, nothing else.",
+   "errors": [],
+   "fix_commits": [
+    "1d43b1457"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_screener2.py, screener2/tests, terminal-api tests/test_screener_table.py, the mockup's checks on the same sources, and one walk through the page in the shell on the real table (2026-12-26).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/screener-table/README.md",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M1191",
    "finding_id": "M1191",
    "title": "A box ticked in the new Screener's filter bar went to another row",

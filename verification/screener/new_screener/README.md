@@ -6,15 +6,12 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | File | Role |
 |---|---|
 | `apps/screener-table/catalog.json` | the agreed list, kept with the service since stage 1 (2026-12-25): each indicator's filters, settings, units and common numbers, the presets, Radar, what waits for data, what is left out |
-| `api.ts` | what the page asks its server: `meta`, `screen`, `counts`, `why`, `find`. The real page keeps it |
-| `page.ts` | the page. It knows `catalog.json` and `api.ts` only. Shared code used: number formats (`shared/fmt.ts`, `screener/src/format.ts`), sorting (`table-sort.ts`), one Tab stop (`table-rove.ts`), the indicator search, the broker row, the focus ring |
-| `menus.ts`, `menus.css`, `sector-icons.json` | the filter row in one line with the presets in it, and its menus as the user chose them (2026-12-26, UD661): chips for index, size, value, price, groups and industries, cards for presets and for sectors with an icon (Lucide, ISC). The row never moves (ERRORS M1191) |
-| `tf.ts` | a condition's timeframe (UD668): its names, and the catalog's words in candles instead of days. Which indicators have the choice comes from the server (`meta.day_only`), never from a list here |
+| `apps/edge-bff/screener2/` | the page itself since stage 3 (2026-12-26): its document, script and sheets (its README). This mockup is built from it, so what is changed there is changed here; on the day of the move 112 states of the page, 114,000 elements, were compared with the version the user had seen: none different |
 | `names.ts` | the names of the real indices, groups and industries, so that a list is as long as it will be; their members are invented |
 | `dummy.ts` | the server of the mockup: the new service's own answers (`apps/screener-table/src/screen.ts`) over a table of invented figures drawn when asked for. No formula runs in the browser (ERRORS M1193) |
 | `sample.ts` | runs once, in Node, when the file is built: the older Screener's formulas on the synthetic market, read for how the figures of each filter spread |
 | `purge.mjs`, `look.cjs` | styles no element of the page can use are left out; `node look.cjs out.html full.html [0-3]` compares every element in 28 states of the page with a build made with `--full-css` |
-| `page.css`, `window.css` | what is added to the template's style sheets |
+| `main.ts`, `mock.css` | the grey strip over the page with its switch of the theme, and the start on the invented server |
 | `build.mjs` | `node build.mjs out.html` writes one file with everything in it (never committed) |
 | `checks.cjs` | `node checks.cjs out.html all` (every filter and setting answers), `walk` (a person's steps), `keys` (the keyboard, and what a screen reader is told), `now` (Screen now, Alt+S, Alt+T), `arrows` (the Add window without a mouse) or `tf` (a timeframe for each condition) |
 | `gates.cjs` | `node gates.cjs out.html load`, `perf`, `net`, `look`, `rows`, `still` or `ends`: the rules below, measured. Run where `require('playwright')` works |

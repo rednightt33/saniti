@@ -24535,6 +24535,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Open on main. The new Screener on the branch does not have it.
 - **Lesson.** A figure "per year" names its candles a year.
 
+### M1201 — A merge was pushed with its conflict marks still in four record files (2026-12-26, session branch only; put right in `3bda6d4bf` minutes later)
+
+- **Symptom.** `d03d9e041` on the session branch held `<<<<<<<` and `>>>>>>>` in EXEC.md, KNOWN_SLOP.md, RECHECK.md and the ledger (no valid JSON). Nothing deploys from that branch; no code file was touched.
+- **Root cause.** The script that joins the two sides stopped on its own check, and the commands after it (`git add -A`, commit, push) stood in the same line without `&&`, so they ran all the same.
+- **General class.** A chain of shell commands whose later steps assume the earlier ones worked: any generate, check, commit, push line.
+- **Solution.** The files joined again from the two parents of the merge (JSON by its rows, never as text); the commit and the push now stand behind `set -euo pipefail` or `&&`, after a search for the marks.
+- **Status.** Fixed.
+- **Lesson.** `git diff --check` finds the marks: it goes before the commit, and its failure stops the line.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.

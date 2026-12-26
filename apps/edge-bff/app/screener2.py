@@ -116,4 +116,3 @@ class Screener2:
         @app.post(BASE + '/why')
         async def screener2_why(request: Request, p: Principal = Depends(writer)):
             return await self.ask(request, p, 'POST', '/v1/why', await self.body(request))
-
