@@ -10236,12 +10236,15 @@ in its staleness check.
 - **Lesson:** a breakout level, a spacing rule and a last point are read from the user's eye on pictures cut at the
   claimed breakout; a limit shared by a family is not assumed to fit each of its shapes.
 
-### M1190 — The volume bars rise to three quarters of the price chart, over the candles (found 2026-12-25 by the user on the beta, SMRA, daily, the layout "Untitled 5 copy" with 17 indicators folded; OPEN, the cause not found, to be fixed with the items of UD658)
+### M1190 — The volume bars rise to three quarters of the price chart, over the candles (found 2026-12-25 by the user on the beta, SMRA, daily, the layout "Untitled 5 copy" with 17 indicators folded; cause found 2026-12-26; the fix waits for the go of UD658)
 
 - **Symptom (the user, beside TradingView's chart):** "volume kmau liat barnya sampai tinggi sekali, berbeda dengan punya trading view - catat untuk dikerjakan bersamaan dengan yang lain nanti". Read off the picture: the tallest bar takes about 77 % of the pane; TradingView's about 25 %.
 - **What the code asks for:** the volume has a scale of its own in the lowest 18 % (`terminal/src/app/chart.ts`, `scaleMargins` top .82, bottom 0).
 - **Not reproduced (2026-12-25, the built page of `643cdbc99` on the BBRI fixture, read from the scale and the tallest bar in view):** 18 % as the chart opens, with each of the 32 released indicators drawn on the price chart, after W, D, 1H, Return and Price, after a stretch of either price axis, a drag, a zoom and a reload.
 - **Not tried yet, so suspected at most:** the lab indicators; a saved layout opened on the server's settings; a ticker switched in place (UD604); the maximised pane with 17 folded rows; the volume of a live candle.
+- **Cause, verified 2026-12-26 on the build the beta runs:** the volume hidden and shown again (its eye, or opened hidden and then shown) goes from 18 % of the pane to 80 %. The library drops an overlay price scale with its last visible series and makes a new one at the next showing, with margins of its own (top .2, bottom .1); the band is given once, at the chart's creation (`terminal/src/app/chart.ts`). A page opened again is right (18 %).
+- **What is not explained:** in the user's picture the bars' foot stands at the pane's foot and the tallest at 77 %; after the eye the foot stands 10 % higher. The same mechanism with another margin, or a second route: to be checked on the user's layout after the fix.
+- **Fix (in `verification/loaders_views/prototype.patch`, not deployed; tested by its author only):** the band is one constant, given again at every showing of the volume (`app/volume.ts`): 18 % after the eye, after a reload and opened hidden.
 - **To confirm the cause:** open the same layout on the beta and read `priceScale('volume').options()` and its range; the first step of the fix is a check in look_check11 that the tallest bar in view stays within the band after each of the steps above.
 - **Class (KS-08, KS-24):** a drawing that leaves the band kept for it, on one path of several.
 

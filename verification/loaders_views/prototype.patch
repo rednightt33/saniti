@@ -1,0 +1,759 @@
+diff --git a/apps/edge-bff/terminal/src/app/chart.ts b/apps/edge-bff/terminal/src/app/chart.ts
+index e24254c7a..b18086dc1 100644
+--- a/apps/edge-bff/terminal/src/app/chart.ts
++++ b/apps/edge-bff/terminal/src/app/chart.ts
+@@ -1,4 +1,5 @@
+ /* Main price chart, compare series and the toolbar groups (reference lines 1137-1384). */
++import { VOLUME_BAND } from './volume';
+ import type { Ctx } from './context';
+ import { $, chartNote, hasLogos, labelOf, logoHtml, store } from './context';
+ import type { Point } from '../data/types';
+@@ -118,7 +119,7 @@ export function initChart(ctx: Ctx) {
+   candle.setData(ohlc);
+   mainLine.setData(lineData);
+   volumeSeries.setData(volume);
+-  chart.priceScale('volume').applyOptions({ scaleMargins:{ top:.82, bottom:0 }, borderVisible:false });
++  chart.priceScale('volume').applyOptions({ scaleMargins:VOLUME_BAND, borderVisible:false });
+ 
+   ctx.chartStyle = 'candle';
+   ctx.displayMode = 'price';
+diff --git a/apps/edge-bff/terminal/src/app/context.ts b/apps/edge-bff/terminal/src/app/context.ts
+index cb251f81c..75e0b6768 100644
+--- a/apps/edge-bff/terminal/src/app/context.ts
++++ b/apps/edge-bff/terminal/src/app/context.ts
+@@ -321,6 +321,8 @@ export interface Ctx {
+   /** the brokers highlighted on the chart (the user 2026-12-07: a click on a Broker Inventory row, Ctrl+click adds; Esc
+       clears): their lines drawn bold, every other broker line faded, their axis badges alone shown */
+   invHL?: Set<string>;
++  /** Loaders' daily bars stand where the volume does (UD658): the volume is not drawn while they are */
++  volCovered?: boolean;
+   /** D28, D29: a part that answers a click on the chart's panes (app/chartClick.ts) */
+   onChartClick?: (part: import('./chartClick').ClickPart, first?: boolean) => void;
+   setInvHL?: (code: string | null, add?: boolean) => void;
+diff --git a/apps/edge-bff/terminal/src/app/flowIndicators.ts b/apps/edge-bff/terminal/src/app/flowIndicators.ts
+index 96ea44fb5..ef02ee10b 100644
+--- a/apps/edge-bff/terminal/src/app/flowIndicators.ts
++++ b/apps/edge-bff/terminal/src/app/flowIndicators.ts
+@@ -7,6 +7,8 @@
+ import { entryLabel, isTyped, listOfParams } from '../../../shared/broker-entries';
+ import { A_MARK } from './autoMark';
+ import { addRefLines, refOutputs } from '../data/refLine';
++import { GROUP_COLORS, LOAD_COLORS, MINE_COLORS, SELL_COLORS, SHAPES, SHAPE_LABELS, asOne, combinedRow, groupName, groupsOf, netDays, shapeOf } from '../data/loadersView';
++import type { Lv, LvEnt, LvZone } from './loadersPaint';
+ import { boardIndex, classBrokers, computeFlow, defaultInventoryBrokers, fdParts, flowFacts, investorIndex, flowRows, loadersTable, refKeysOf, tradeFlow, type FlowContext, type FlowRows, type InsiderRow, type LoaderRow, type TradeFlow } from '../calc/flow';
+ import { fdShown } from '../calc/fd';
+ import { deviationBands } from '../calc/deviation';
+@@ -234,6 +236,19 @@ export const pickedEnd = (p: any): string | null => isDay(p?.start) && isDay(p?.
+ export const untilLatest = (p: any) => p?.until === 'latest';
+ const UNTIL_LABELS: Record<string, string> = { pick:'End of pick', latest:'Latest data' };
+ const UNTIL_INPUT = { key:'until', label:'Lines until', kind:'select', options:['pick', 'latest'], labels:UNTIL_LABELS, def:'pick', when:(p: any) => !!pickedEnd(p) };
++/* UD658 (the user 2026-12-26: "kita pakai indikator loader saja ... akan ada 4 tab"): Loaders' views. Display choices of the
++   Terminal, as INV_VIEW_INPUTS: they choose what of the same rows is drawn and how, so they are not in flowRegistry.json */
++export const LOADER_VIEW_INPUTS = [
++  { key:'shape', label:'View', kind:'select', options:[...SHAPES], labels:SHAPE_LABELS, def:'lines', hint:'Lines: each broker’s average as it moved. Profile + days: lots per price, and the largest buyer and seller of each day. Profile + zone: lots per price and the cost zones. Zone only: the cost zones.' },
++  { key:'names', label:'Broker labels', kind:'bool', def:false, when:(p: any) => shapeOf(p) !== 'lines' },
++  { key:'overlay', label:'Show on the chart', kind:'bool', def:true, when:(p: any) => shapeOf(p) !== 'lines' },
++  { key:'loadOn', label:'Loaders on the chart', kind:'bool', def:true, when:() => false },
++  { key:'sellOn', label:'Net sellers on the chart', kind:'bool', def:true, when:() => false },
++  { key:'groups', label:'Groups', kind:'list', def:[] as any[], when:() => false },
++];
++const EYE_ON = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8S4 3.7 8 3.7 14.5 8 14.5 8 12 12.3 8 12.3 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.9"/>', EYE_OFF = EYE_ON + '<path d="M2.5 13.5l11-11"/></svg>';
++const eyeSvg = (on: boolean) => on ? EYE_ON + '</svg>' : EYE_OFF;
++const CHEV = '<svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+ /** the picked period's end on Broker Inventory (Loaders has its own in the registry): set by the pick, not a field of the dialog */
+ const END_INPUT = { key:'end', label:'End', kind:'date', def:'view', when:() => false };
+ /* EXEC-ADD-BROKER (UD651; mockup mk25): the brokers the user added to Loaders by hand (the parameter `extra`, kept with the
+@@ -261,7 +276,7 @@ const addBrokerBtn = '<button type="button" class="ldb-addb" data-act="addb" ari
+ /** the list's foot: not one of its rows (the rows are the brokers: what sorts, counts and is measured as a row) */
+ const addBrokerFoot = (cols: number) => `<tfoot><tr class="ldb-addrow"><td colspan="${cols}">${addBrokerBtn}</td></tr></tfoot>`;
+ /** the box's row "Lines until", only while a period is picked */
+-const untilRow = (p: any) => !pickedEnd(p) ? '' : `<div class="ldb-ctl ldb-until"><span class="ldb-dd-n" id="ldb-until-l">Lines until</span><span class="ldb-sg" role="group" aria-label="Lines until">${(['pick', 'latest'] as const).map(v =>
++const untilRow = (p: any, shape = 'lines') => !pickedEnd(p) ? '' : `<div class="ldb-ctl ldb-until"><span class="ldb-dd-n" id="ldb-until-l">${shape === 'lines' ? 'Lines until' : shape === 'days' ? 'Period until' : 'Zones until'}</span><span class="ldb-sg" role="group" aria-label="Lines until">${(['pick', 'latest'] as const).map(v =>
+   `<button type="button" data-param="until" data-v="${v}" aria-pressed="${untilLatest(p) === (v === 'latest')}" title="${v === 'pick' ? 'The lines and the figures stop at the last day of the picked period' : 'The lines and the figures go on from the start of the pick to the latest broker data'}">${UNTIL_LABELS[v]}</button>`).join('')}</span></div>`;
+ /* EXEC-REFINE-23DEC D21 (UD525, the user 2026-12-23: "baik di showbox, indikator, loaders, dan broker inventory overlay, kolomnya harus
+    bisa di-sort?", "Mute juga ikut"): the two boxes' columns sort as every EDGE table (shared/table-sort.ts: a click adds a
+@@ -284,6 +299,8 @@ const boxKeys = (sort: unknown, cols: readonly BoxCol[]): SortKey[] => (Array.is
+     and the dashed lines are (FA5, CHART_INTERACTIONS.md C20) */
+ export const hlHint = (split: boolean) => '<p class="ldb-hint"><span>Click a broker to highlight its line ·</span> <span>Ctrl+click adds · Esc clears</span>'
+   + (split ? '<br><span>Solid line = Foreign clients ·</span> <span>dashed = Domestic clients</span>' : '') + '</p>';
++/** UD658: Loaders' own line: the same clicks, and how a group is made */
++const loadersHint = (shape: string) => `<p class="ldb-hint"><span>Click a broker to highlight ${shape === 'lines' ? 'its line' : 'it'} ·</span> <span>Ctrl+click adds · Esc clears</span><br><span>Ctrl+click two or more, then right-click to group them</span></p>`;
+ /** FA3: the Loaders row's button that adds its broker to Broker Inventory (a plus), and its mark once there (a check) */
+ const ADD_SVG = '<svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>';
+ const ADDED_SVG = '<svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+@@ -587,7 +604,8 @@ export function initFlowIndicators(ctx: Ctx) {
+     : from.slice(-5) === to.slice(-5) && / \d{4}$/.test(from) ? `${from.slice(0, -5)} – ${to}` : `${from} – ${to}`;
+   /** what stands in for the broker rows that are not there: still loading, or a load that failed (the legend and the boxes) */
+   const noRowsYet = () => ctx.brokerFailed ? 'Broker data could not be loaded: reload the page' : 'Loading broker data';
+-  const loadersBox = (raw: any, p: any, sort0?: unknown): string => {
++  const loadersBox = (raw: any, p: any, sort0?: unknown, style?: any): string => {
++    const shape = shapeOf(p), lv = raw?._lv as Lv | undefined;
+     const T = raw?._box as { rows: LoaderRow[]; share: number | null; s: number; e: number; nl?: number; ns?: number } | undefined;
+     const price = (v: number | null) => v === null ? '—' : ctx.priceText ? ctx.priceText(v) : spec.indicator(v);
+     /* the period as read: from its first candle with broker data (the view may start before the data) */
+@@ -600,7 +618,7 @@ export function initFlowIndicators(ctx: Ctx) {
+     const inView = (p.start ?? 'view') === 'view' && (p.end ?? 'view') === 'view';
+     const head = `<div class="ldb-head" data-drag="1"><b>Loaders</b><span class="ldb-when">${from && to ? esc(whenText(p, from, to)) : ''}</span>
+       <span class="ldb-acts">${periodSwitch(inView, 'Choose a period on the chart (as Alt+B); off: the candles in view')}
+-      <button type="button" class="ldb-x" data-param="box" data-v="false" aria-label="Hide the box" title="Hide the box (Settings → Show box brings it back; the cost lines stay)">×</button></span></div>${untilRow(p)}`;
++      <button type="button" class="ldb-x" data-param="box" data-v="false" aria-label="Hide the box" title="Hide the box (Settings → Show box brings it back; the chart keeps what it shows)">×</button></span></div><div class="ldb-ctl ldb-tabs"><span class="ldb-sg" role="group" aria-label="View">${SHAPES.map(v => `<button type="button" data-param="shape" data-v="${v}" aria-pressed="${v === shape}">${SHAPE_LABELS[v]}</button>`).join('')}</span></div>${untilRow(p, shape)}`;
+     /* option E (user 2026-11-08: "Opsi E sudah oke"): the side the box lists and how many, as labelled choices; each one is
+        the indicator's own parameter (data-param), the same as in its Settings */
+     /* user 2026-12-07 (Loaders box option 4, "Dropdown ringkas tapi ensure font size sama untuk Investor, Show dan Top"):
+@@ -619,7 +637,9 @@ export function initFlowIndicators(ctx: Ctx) {
+     const invNow = (Array.isArray(p.investors) ? p.investors : invOpts) as string[], invAll = invOpts.every(o => invNow.includes(o));
+     const invCur = invAll ? invOpts.join(',') : invNow.length === 1 ? invNow[0] : invOpts.join(',');
+     const inv = invOpts.length > 1 ? dd('investors', 'Investor', [[invOpts.join(','), 'All'], ...invOpts.map(o => [o, o] as [string, string])], invCur) : '';
+-    const ctl = `<div class="ldb-ctl">${seg('side', p.side ?? 'both')}${seg('top', String(p.top ?? '3'))}${inv}${lines}</div>`;
++    const tick = (key: string, on: boolean, val: boolean, text: string, tip: string) => `<label class="ldb-chk" title="${esc(tip)}"><input type="checkbox" data-param="${key}"${val ? '' : ' data-not="1"'}${on ? ' checked' : ''}>${esc(text)}</label>`;
++    const ctl = `<div class="ldb-ctl">${seg('side', p.side ?? 'both')}${seg('top', String(p.top ?? '3'))}${inv}${shape === 'lines' ? lines : ''}</div>`
++      + (shape === 'lines' ? '' : `<div class="ldb-ctl ldb-flt">${tick('names', !!p.names, true, 'Broker labels', 'Each broker’s code on its bars and its average buy at the period’s edge')}${tick('overlay', p.overlay === false, false, 'Hide overlay', 'Everything this view draws leaves the chart; the box stays')}</div>`);
+     if (!T || !T.rows.length) return head + ctl + `<div class="ldb-empty">${!ctx.flowRows ? noRowsYet() : !ctx.flowRows.n ? 'No broker data for this ticker' : 'No broker data in this period'}</div>`;
+     const costLabel = p.cost === 'model' ? 'Cost held' : 'Avg buy', nl = T.nl ?? 0, ns = T.ns ?? 0, na = Math.max(0, T.rows.length - nl - ns);
+     /* a broker already in Broker Inventory (the right panel's list) is marked; a click still highlights it there (audit U20).
+@@ -629,21 +649,30 @@ export function initFlowIndicators(ctx: Ctx) {
+        code is no longer the button that adds the broker to Broker Inventory; that is the small + after it (✓ once it is
+        there). FA2: every row has its cost line now, the sellers' too, in the colour of its place in the list */
+     const held = ctx.brokerShared?.invSel, H = ctx.invHL;
+-    const line = (x: LoaderRow, j: number) => { const load = j < nl, mine = j >= nl + ns, col = p.lines ? LOADER_COLORS[j % LOADER_COLORS.length] : '', inInv = !!held?.has(x.b), hl = !!H?.has(x.b);
++    const cells = (x: LoaderRow) => `<td class="${x.lots >= 0 ? 'up' : 'down'}">${x.lots >= 0 ? '+' : '−'}${nfCompact.format(Math.abs(x.lots))}</td><td>${price(x.cost)}</td><td class="${x.dist === null ? '' : x.dist >= 0 ? 'up' : 'down'}">${x.dist === null ? '—' : spec.pctChange(x.dist)}</td><td>${x.buyDays}/${x.days}</td>`;
++    const line = (x: LoaderRow, j: number) => { const load = j < nl, mine = j >= nl + ns, col = shape !== 'lines' ? lv?.ents.find(e => e.side !== 'g' && e.id === x.b)?.c ?? '' : p.lines ? LOADER_COLORS[j % LOADER_COLORS.length] : '', inInv = !!held?.has(x.b), hl = !!H?.has(x.b);
+       /* a broker the user added: its × takes it off Loaders again */
+       const add = mine ? `<button type="button" class="ldb-x ldb-rm ldb-rmx" data-rmx="${esc(x.b)}" aria-label="Take ${esc(x.b)} off Loaders" title="Take ${esc(x.b)} off Loaders">×</button>` : `<button type="button" class="ldb-add${inInv ? ' in' : ''}" data-broker="${esc(x.b)}" aria-label="${inInv ? `${esc(x.b)} is in Broker Inventory` : `Add ${esc(x.b)} to Broker Inventory`}" title="${inInv ? `${esc(x.b)} is in Broker Inventory` : `Add ${esc(x.b)} to Broker Inventory`}">${inInv ? ADDED_SVG : ADD_SVG}</button>`;
+-      return `<tr data-hl="${esc(x.b)}" class="${load ? 'ldb-load' : mine ? 'ldb-mine' : 'ldb-sell'}${hl ? ' ldb-hl' : H?.size ? ' ldb-dim' : ''}" title="Click to highlight ${esc(x.b)} on the chart (Ctrl+click: add)"><td><span class="ldb-b"${col ? ` style="--c:${col}"` : ''}>${esc(x.b)}</span>${add}</td>
+-        <td class="${x.lots >= 0 ? 'up' : 'down'}">${x.lots >= 0 ? '+' : '−'}${nfCompact.format(Math.abs(x.lots))}</td><td>${price(x.cost)}</td>
+-        <td class="${x.dist === null ? '' : x.dist >= 0 ? 'up' : 'down'}">${x.dist === null ? '—' : spec.pctChange(x.dist)}</td><td>${x.buyDays}/${x.days}</td></tr>` };
+-    const grp = (t: string) => `<tr class="ldb-grp"><td colspan="5">${t}</td></tr>`;
++      return `<tr data-hl="${esc(x.b)}" class="${load ? 'ldb-load' : mine ? 'ldb-mine' : 'ldb-sell'}${hl ? ' ldb-hl' : H?.size ? ' ldb-dim' : ''}" title="Click to highlight ${esc(x.b)} on the chart (Ctrl+click: add; right-click: group)"><td><span class="ldb-b"${col ? ` style="--c:${col}"` : ''}>${esc(x.b)}</span>${dots(x.b)}${add}</td>
++        ${cells(x)}</tr>` };
++    const groups = groupsOf(p), dots = (b: string) => groups.filter(g => g.m.includes(b)).map(g => `<i class="ldb-gd" style="background:${GROUP_COLORS[g.c]}" title="In ${esc(groupName(g.m))}"></i>`).join('');
++    /* the eye of a list (the loaders, the sellers) and of a group: on or off the chart, its rows stay in the box */
++    const eye = (on: boolean, what: string, data: string) => `<button type="button" class="ldb-eye${on ? '' : ' off'}" ${data} aria-pressed="${on}" aria-label="${on ? 'Hide' : 'Show'} ${esc(what)} on the chart" title="${on ? 'Hide' : 'Show'} ${esc(what)} on the chart">${eyeSvg(on)}</button>`;
++    const grp = (t: string, key?: 'loadOn' | 'sellOn') => `<tr class="ldb-grp"><td colspan="5">${t}${key ? eye(p[key] !== false, key === 'loadOn' ? 'the loaders' : 'the net sellers', `data-param="${key}" data-v="${p[key] === false}"`) : ''}</td></tr>`;
++    const openG: number[] = Array.isArray(style?.grpOpen) ? style.grpOpen : [];
++    const groupRow = (g: typeof groups[number]) => { const x = lv?.ents.find(e => e.id === 'g' + g.c), open = openG.includes(g.c), name = groupName(g.m), full = g.m.join(' + '), c = GROUP_COLORS[g.c], r = x as any;
++      const mine = (b: string) => { const q = r?.rows?.[b] as LoaderRow | undefined, hl = !!H?.has(b); return `<tr data-hl="${esc(b)}" class="ldb-gm${hl ? ' ldb-hl' : H?.size ? ' ldb-dim' : ''}" style="--g:${c}"><td><span class="ldb-b">${esc(b)}</span><button type="button" class="ldb-x ldb-rm ldb-rmx" data-gout="${g.c}|${esc(b)}" aria-label="Take ${esc(b)} out of the group" title="Take ${esc(b)} out of the group">×</button></td>${q ? cells(q) : '<td>—</td><td>—</td><td>—</td><td>—</td>'}</tr>` };
++      return `<tr class="ldb-gr${g.on ? '' : ' off'}" data-g="${g.c}" style="--g:${c}" title="${esc(full)} · click to ${open ? 'fold' : 'see its brokers'}, right-click for more"><td><button type="button" class="ldb-chv${open ? ' open' : ''}" data-gopen="${g.c}" aria-expanded="${open}" aria-label="${open ? 'Fold' : 'Unfold'} ${esc(full)}">${CHEV}</button><span class="ldb-b" style="--c:${c}">${esc(name)}</span>${eye(g.on, name, `data-geye="${g.c}"`)}</td>${r?.row ? cells(r.row) : '<td>—</td><td>—</td><td>—</td><td>—</td>'}</tr>`
++        + (open ? g.m.map(mine).join('') + `<tr class="ldb-gm ldb-gf" style="--g:${c}"><td colspan="5"><button type="button" class="ldb-lnk" data-act="addg" data-gadd="${g.c}" aria-haspopup="dialog">Add to group</button><button type="button" class="ldb-lnk" data-gdel="${g.c}">Remove group</button></td></tr>` : '') };
+     const cols: BoxCol[] = [{ k:'b', t:'Broker' }, { k:'lots', t:'Net lot' }, { k:'cost', t:costLabel }, { k:'dist', t:'vs price', tip:'The last close against the cost' }, { k:'buyDays', t:`Buy ${word}`, tip:`Net-buy ${word} of the ${word} with broker data` }];
+     const sort = boxKeys(sort0, cols);
+-    const body = sort.length ? boxOrder(T.rows.map((x, j) => ({ x, j })), sort, (r, k) => (r.x as any)[k] ?? null).map(r => line(r.x, r.j)).join('')
+-      : (nl ? grp(`Top ${nl} loaders (net buyers)`) + T.rows.slice(0, nl).map(line).join('') : '')
+-      + (ns ? grp(`Top ${ns} net sellers`) + T.rows.slice(nl, nl + ns).map((x, k) => line(x, nl + k)).join('') : '')
+-      + (na ? grp(`Added by you · ${na}`) + T.rows.slice(nl + ns).map((x, k) => line(x, nl + ns + k)).join('') : '');
++    const gOrder = sort.length ? boxOrder(groups, sort, (g, k) => k === 'b' ? groupName(g.m) : ((lv?.ents.find(e => e.id === 'g' + g.c) as any)?.row?.[k] ?? null)) : groups;
++    const body = (groups.length ? grp(`Your groups · ${groups.length}`) + gOrder.map(groupRow).join('') + (sort.length ? grp('Brokers') : '') : '') + (sort.length ? boxOrder(T.rows.map((x, j) => ({ x, j })), sort, (r, k) => (r.x as any)[k] ?? null).map(r => line(r.x, r.j)).join('')
++      : (nl ? grp(`Top ${nl} loaders (net buyers)`, 'loadOn') + T.rows.slice(0, nl).map(line).join('') : '')
++      + (ns ? grp(`Top ${ns} net sellers`, 'sellOn') + T.rows.slice(nl, nl + ns).map((x, k) => line(x, nl + k)).join('') : '')
++      + (na ? grp(`Added by you · ${na}`) + T.rows.slice(nl + ns).map((x, k) => line(x, nl + ns + k)).join('') : ''));
+     const foot = T.share === null ? '' : `<p class="ldb-foot">Top ${nl} hold ${NF2.format(T.share)}% of total accumulation</p>`;
+-    return head + ctl + `<div class="ldb-scroll"><table class="ldb-t ldb-ld">${boxHead(cols, sort)}<tbody>${body}</tbody>${addBrokerFoot(5)}</table>${boxSortNote(cols, sort)}${foot}${hlHint(false)}</div>`;
++    return head + ctl + `<div class="ldb-scroll"><table class="ldb-t ldb-ld">${boxHead(cols, sort)}<tbody>${body}</tbody>${addBrokerFoot(5)}</table>${boxSortNote(cols, sort)}${foot}${loadersHint(shape)}</div>`;
+   };
+ 
+   /* user 2026-11-08 ("broker inventory ... muncul kayak semacam box juga ... kalau kita select chart, ya inventory dihitung
+@@ -716,6 +745,27 @@ export function initFlowIndicators(ctx: Ctx) {
+   const invLineColor = (raw: any, j: number) => { const e = raw?._labels?.[j] ?? '', c = brokerColor(raw?._from?.[j] ?? e);
+     return raw?._side?.[j] === 'D' ? splitShade(c) : c };
+ 
++  /** UD658: what Loaders draws beside or in place of its lines (app/loadersPaint.ts): every row, the groups and the zones, each
++      with the figures its row of the box shows. `cx`, `q`: the context and the settings its rows were computed with */
++  const lvOf = (cx: FlowContext, q: any, p: any, T: { rows: LoaderRow[]; s: number; e: number; nl?: number; ns?: number }, _o: any): Lv => {
++    const shape = shapeOf(p), nl = T.nl ?? 0, ns = T.ns ?? 0, gs = groupsOf(p), ends = ctx.endDates;
++    const codes = [...new Set([...T.rows.map(x => x.b), ...gs.flatMap(g => g.m)])], days = shape === 'days' || shape === 'combo' ? netDays(cx.rows, codes, q, T.s, T.e) : new Map();
++    const ents: LvEnt[] = T.rows.map((x, j) => { const side = j < nl ? 'l' as const : j < nl + ns ? 's' as const : 'x' as const;
++      return { id:x.b, name:x.b, codes:[x.b], side, c:side === 'l' ? LOAD_COLORS[j % LOAD_COLORS.length] : side === 's' ? SELL_COLORS[(j - nl) % SELL_COLORS.length] : MINE_COLORS[(j - nl - ns) % MINE_COLORS.length],
++        on:side === 'l' ? p.loadOn !== false : side === 's' ? p.sellOn !== false : true, net:x.lots, cost:x.cost, dist:x.dist, line:x.line as (number | null)[], days:days.get(x.b) ?? [] } });
++    const zones: LvZone[] = [], zone = (id: string, name: string, c: string, ink: string, m: string[], row: LoaderRow | null, costs: (number | null)[]) => { const v = costs.filter((n): n is number => n !== null);
++      if (row?.cost != null && v.length) zones.push({ id, name, c, ink, lo:Math.min(...v, row.cost), hi:Math.max(...v, row.cost), cost:row.cost, dist:row.dist, codes:m }) };
++    const zoned = shape === 'combo' || shape === 'zone', part = (s: 'l' | 's') => ents.filter(e => e.side === s);
++    if (zoned && nl && p.loadOn !== false) zone('l', 'Loaders', '#f59e0b', '#b45309', part('l').map(e => e.id), combinedRow(cx, q, part('l').map(e => e.id)), part('l').map(e => e.cost));
++    if (zoned && ns && p.sellOn !== false) zone('s', 'Sellers', '#64748b', '#475569', part('s').map(e => e.id), combinedRow(cx, q, part('s').map(e => e.id)), part('s').map(e => e.cost));
++    for (const g of gs) { const row = combinedRow(cx, q, g.m), rows: Record<string, LoaderRow> = {}; for (const b of g.m) { const r = T.rows.find(x => x.b === b) ?? combinedRow(cx, q, [b]); if (r) rows[b] = r }
++      ents.push({ id:'g' + g.c, name:groupName(g.m), codes:g.m, side:'g', c:GROUP_COLORS[g.c], on:g.on, net:row?.lots ?? 0, cost:row?.cost ?? null, dist:row?.dist ?? null, line:(row?.line ?? []) as (number | null)[],
++        days:days.size ? [...netDays(asOne(cx.rows, g.m), [g.m.join('+')], q, T.s, T.e).values()][0] ?? [] : [], ...({ row, rows } as any) });
++      if (zoned && g.on) zone('g' + g.c, groupName(g.m), GROUP_COLORS[g.c], GROUP_COLORS[g.c], g.m, row, g.m.map(b => rows[b]?.cost ?? null)) }
++    const range = (t: number): [number, number] => { if (!DAY) return [t, t]; let a = -1, b = -1; for (let i = 0; i < DAY.dayOf.length; i++) if (DAY.dayOf[i] === t) { if (a < 0) a = i; b = i } else if (a >= 0) break; return [Math.max(0, a), Math.max(0, b)] };
++    const memo = new Map<number, [number, number]>();
++    return { shape, s:T.s, e:T.e, ents, zones, names:!!p.names, show:shape === 'lines' || p.overlay !== false, candles:t => { let v = memo.get(t); if (!v) memo.set(t, v = range(t)); return v }, day:t => dayText(((!DAY && ends?.[t]) || dates[t] || '').slice(0, 10)).replace(/ \d{4}$/, '') };
++  };
+   return FLOW_REG.indicators.map(r => {
+     const F = flowFormat(r.unit, Number((r as any).decimals) || undefined), byKey = Object.fromEntries(r.params.map(q => [q.key, q]));
+     const levels = String(byKey.levels?.default ?? '').split(/[,;\s]+/).filter(Boolean).map(Number).filter(Number.isFinite);
+@@ -893,7 +943,7 @@ export function initFlowIndicators(ctx: Ctx) {
+     /* D19: the end of a picked period and how far its lines run (both boxes) */
+     const picks = brokerLines && (byKey.start as any)?.kind === 'date';
+     if (picks) { const at = inputs.findIndex((f: any) => f.key === (byKey.end ? 'end' : 'start')) + 1; inputs.splice(at, 0, ...(byKey.end ? [] : [END_INPUT]), UNTIL_INPUT) }
+-    if (byKey.end) inputs.push(EXTRA_INPUT);                // EXEC-ADD-BROKER: Loaders' own brokers
++    if (byKey.end) inputs.push(EXTRA_INPUT, ...LOADER_VIEW_INPUTS);                // EXEC-ADD-BROKER: Loaders' own brokers
+     /* a start fixed to the first candle in view (Broker Inventory, on its pane or on the price chart) */
+     const fixedStart = r.params.some(q => q.key === 'start' && q.kind === 'fixed');
+     const viewBound = r.params.some(q => q.kind === 'date') || fixedStart;
+@@ -943,7 +993,7 @@ export function initFlowIndicators(ctx: Ctx) {
+          parameters, kept: Loaders the period, Buyers, Top 5, every investor type and its cost lines on; Broker Inventory
+          counts from the picked date */
+       ...(byKey.end ? { pickPeriod:(from: string, to: string) => ({ start:from, end:to, side:'load', top:'5', investors:[...(byKey.investors?.options || [])], lines:true }),
+-          pickLabel:'Pick a period: Top 5 buyers\' cost lines' }
++          spanParams:(from: string, to: string) => ({ start:from, end:to }), spanColor:'#b45309', view:true, pickLabel:'Pick a period: Top 5 buyers\' cost lines' }
+         : brokerLines && ownAxis ? { pickPeriod:(from: string, to: string) => ({ start:from, end:to }), pickLabel:'Pick the period to count on the chart' } : {}),
+       /* EXEC-ADD-BROKER (UD651): what the Add broker list of the legend row and of the box holds and does (app/indicators.ts
+          addBrokerOf): Loaders the user's own rows; Broker Inventory on the price chart its list, a tick adding one of the user's
+@@ -954,7 +1004,7 @@ export function initFlowIndicators(ctx: Ctx) {
+             return { addBroker:{ hint:'Tick to add, untick to remove', max:cap, has:(p: any, code: string) => holdsBroker(growOf(p, ctx.SYMBOL), code, cap),
+               set:(p: any, code: string, on: boolean) => growParams(tickBroker(growOf(p, ctx.SYMBOL), code, on, cap), tok, ctx.SYMBOL) } } })() : {}),
+       /* D19: the picked period, shaded on the price chart while it is picked (app/indicators.ts EndLabels) */
+-      ...(brokerLines && ownAxis ? { pickSpan:(p: any): [string, string] | null => { const e = pickedEnd(p); return e ? [String(p.start).slice(0, 10), e] : null } } : {}),
++      ...(brokerLines && (ownAxis || byKey.end) ? { pickSpan:(p: any): [string, string] | null => { const e = pickedEnd(p); return e && !(byKey.end && shapeOf(p) !== 'lines' && p.overlay === false) ? [String(p.start).slice(0, 10), e] : null } } : {}),
+       /* EXEC-DQ-SIZE: what the colours and the height mean, always on the legend row */
+       /* user 2026-11-11: the four colours first, the session's reading after them; no Flat, no height note */
+       ...(r.unit === 'quadrant' ? { key:(col: ((v: number) => string) | null) => ([[0, 'Both accumulate'], [2, 'Foreign absorbs'], [1, 'Domestic absorbs'], [3, 'Both leave']] as [number, string][])
+@@ -1073,8 +1123,10 @@ export function initFlowIndicators(ctx: Ctx) {
+         const slots: any = { _labels:codes, ...(added.length ? { _auto:added } : {}), ...(keptL.length ? { _kept:keptL } : {}) };
+         if (shown) Object.assign(slots, { _from:shown.map(x => x.from), _names:shown.map(splitName), _hold:listed, _hiddenN:split!.length - shown.length,
+           ...(p.split ? { _side:shown.map(x => x.side) } : {}) });
+-        if (T) slots._box = T;
+-        codes.forEach((c, j) => { slots[SLOTS[j]] = o[c] });
++        if (T) { slots._box = T; slots._lv = lvOf(cx, q, p, T, o) }
++        /* UD658: Loaders draws its cost lines in the view Lines only, without the list whose eye is off */
++        const nl = T?.nl ?? 0, ns = T?.ns ?? 0, off = (j: number) => !!T && (shapeOf(p) !== 'lines' || (j < nl ? p.loadOn === false : j < nl + ns && p.sellOn === false)), blank = off(0) || codes.some((_, j) => off(j)) ? new Array(ctx.dates.length).fill(null) : null;
++        codes.forEach((c, j) => { slots[SLOTS[j]] = off(j) ? blank : o[c] });
+         if (o.total) slots.total = o.total;
+         return slots;
+       },
+diff --git a/apps/edge-bff/terminal/src/app/indicators.ts b/apps/edge-bff/terminal/src/app/indicators.ts
+index 5f66d8b6e..4ca17fc4e 100644
+--- a/apps/edge-bff/terminal/src/app/indicators.ts
++++ b/apps/edge-bff/terminal/src/app/indicators.ts
+@@ -31,6 +31,9 @@ import { lookRead, paramsKept, paramsRead, styleDiff } from '../data/savedLook';
+ import { readParams } from '../data/unreadParams';
+ import { titleParts } from '../data/titleParts';
+ import { stackLabels } from '../data/labelStack';
++import { LoadersPaint } from './loadersPaint';
++import { openBoxMenu } from '../ui/boxMenu';
++import { GROUPS_MAX, GROUP_COLORS, groupName, groupsOf, withGroup } from '../data/loadersView';
+ import { closeKey, sessionEnds, type FrameBars, type MtfInput } from '../calc/mtf';
+ import { frameRows } from '../data/live';
+ import { SETTLE, cutOf, settled, unsettledAt } from '../calc/settle';
+@@ -1313,6 +1316,7 @@ export function initIndicators(ctx: Ctx) {
+     /* EXEC-INV-SYNC (user 2026-11-01: "Ditambahin juga ... nama brokernya di sebelah kanannya ... KZ - 234.1K"): a line whose
+        name comes from the data (Broker Inventory's brokers) names itself beside its value on the axis */
+     if(inst.raw._labels && !inst.def.endLabels) inst.parts.forEach(pt => { if(pt.series && pt.kind !== 'marker') pt.series.applyOptions({ title:pt.o.k === 'total' ? 'Total' : pt.o.label || '' }) });
++    paintLoaders(inst);
+     if(inst.def.endLabels) { const host = inst.parts.find(pt => pt.series)?.series;
+       if(inst.endPrim && inst.endHost !== host) { try { inst.endHost.detachPrimitive(inst.endPrim) } catch(e) {} inst.endPrim = null }
+       if(!inst.endPrim && host) { inst.endPrim = new EndLabels(inst); host.attachPrimitive(inst.endPrim); inst.endHost = host } }
+@@ -1613,6 +1617,41 @@ export function initIndicators(ctx: Ctx) {
+   }
+   /* EXEC-REFINE-23DEC D21: a click (or Enter, Space) on a head of the box sorts its rows (shared/table-sort.ts), kept with the chart */
+   const sortBox = (inst, th: HTMLElement) => { inst.style.boxSort = sortClick(Array.isArray(inst.style.boxSort) ? inst.style.boxSort : [], th.dataset.sk!, !!th.dataset.text); save(); paintBox(inst) };
++  /* UD658: the groups the user makes of Loaders' brokers (the parameter `groups`), each change one step of the undo timeline */
++  const editGroups = (inst, f: (gs: ReturnType<typeof groupsOf>) => ReturnType<typeof groupsOf>) => setFromBox(inst, { groups:f(groupsOf(inst.params)) });
++  const foldGroup = (inst, c: number) => { const o: number[] = Array.isArray(inst.style.grpOpen) ? inst.style.grpOpen : []; inst.style.grpOpen = o.includes(c) ? o.filter(x => x !== c) : [...o, c]; save(); paintBox(inst) };
++  const MI = (d: string) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
++  const MI_GROUP = MI('<circle cx="6" cy="8" r="3.6"/><circle cx="10" cy="8" r="3.6"/>'), MI_X = MI('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>'), MI_EYE = MI('<path d="M1.5 8S4 3.7 8 3.7 14.5 8 14.5 8 12 12.3 8 12.3 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.9"/>');
++  /** a right-click on the box: the brokers picked (Ctrl+click) become a group, or join one; on a group's row, its own actions */
++  const groupMenu = (inst, e: MouseEvent) => {
++    e.preventDefault(); if(e.button !== 2 && e.ctrlKey) return;             // a Mac's Ctrl+click asks for a menu too: there Cmd+click picks
++    const t = e.target as HTMLElement, gr = t.closest<HTMLElement>('tr[data-g]'), tr = t.closest<HTMLElement>('tr[data-hl]'), H = ctx.invHL!;
++    if(gr) { const c = +gr.dataset.g!, g = groupsOf(inst.params).find(x => x.c === c); if(!g) return;
++      openBoxMenu(e.clientX, e.clientY, [{ icon:MI_EYE, text:g.on ? 'Hide on the chart' : 'Show on the chart', run:() => editGroups(inst, gs => gs.map(x => x.c === c ? { ...x, on:!x.on } : x)) }, null,
++        { icon:MI_X, text:'Remove group', run:() => editGroups(inst, gs => gs.filter(x => x.c !== c)) }]); return }
++    if(tr && !H.has(tr.dataset.hl!)) setHL(tr.dataset.hl!, false);
++    if(!H.size) return;
++    const gs = groupsOf(inst.params), m = [...H], full = gs.length >= GROUPS_MAX;
++    openBoxMenu(e.clientX, e.clientY, [{ icon:MI_GROUP, text:m.length > 1 ? `Group ${m.length} brokers` : 'Group', keys:full ? `Up to ${GROUPS_MAX} groups` : m.length > 1 ? '' : 'Ctrl+click more', on:m.length > 1 && !full, run:() => { setHL(null); editGroups(inst, x => withGroup(x, m) ?? x) } },
++      ...gs.filter(g => m.some(b => !g.m.includes(b))).map(g => ({ icon:`<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="7" width="10" height="2.5" rx="1" fill="${GROUP_COLORS[g.c]}"/></svg>`, text:`Add to ${groupName(g.m)}`, run:() => { setHL(null); editGroups(inst, x => x.map(q => q.c === g.c ? { ...q, m:[...new Set([...q.m, ...m])], on:true } : q)) } })),
++      null, { icon:MI_X, text:'Clear selection', keys:'Esc', run:() => setHL(null) }]);
++  };
++  /* what stands under the pointer in Loaders' views: a bar, a zone, a day */
++  let lvTip: HTMLElement | null = null;
++  const lvHover = (e: PointerEvent) => { const host = chart.chartElement(), r = host.getBoundingClientRect(), left = chart.priceScale('left').width(), x = e.clientX - r.left - left, y = e.clientY - r.top;
++    const p = e.buttons ? null : list.map(i => i.lvPrim).find(q => q?.lv), t = p && y >= 0 && y < (chart.panes()[0]?.getHeight() ?? 0) && host.contains(e.target as Node) ? p.tipAt(x, y) : null;
++    if(!t) { if(lvTip) lvTip.hidden = true; return }
++    if(!lvTip) { lvTip = document.createElement('div'); lvTip.className = 'lv-tip'; document.body.appendChild(lvTip) }
++    lvTip.innerHTML = ''; const h = document.createElement('b'); h.textContent = t.head; lvTip.appendChild(h);
++    for(const [a, b] of t.rows) { const d = document.createElement('div'), s = document.createElement('span'), i = document.createElement('i'); s.textContent = a; i.textContent = b; d.append(s, i); lvTip.appendChild(d) }
++    lvTip.hidden = false; lvTip.style.left = Math.min(innerWidth - lvTip.offsetWidth - 8, e.clientX + 14) + 'px'; lvTip.style.top = Math.min(innerHeight - lvTip.offsetHeight - 8, e.clientY + 14) + 'px' };
++  chart.chartElement().addEventListener('pointermove', lvHover); chart.chartElement().addEventListener('pointerleave', () => { if(lvTip) lvTip.hidden = true });
++  /** the volume gives its place to Loaders' daily bars while they are drawn */
++  const coverVolume = () => { const on = list.some(i => i.lvPrim?.overVolume); if(!!ctx.volCovered === on) return; ctx.volCovered = on; ctx.volCtl?.apply?.() };
++  const paintLoaders = inst => { if(!inst.def.view) return;
++    if(!inst.lvPrim) { const fmt = { lots:(v: number) => nfCompact.format(v), price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), pct:(v: number) => spec.pctChange(v) };
++      inst.lvPrim = new LoadersPaint(inst, ctx, drawn, fmt); chart.panes()[0].attachPrimitive(inst.lvPrim) }
++    inst.lvPrim.update(); queueMicrotask(coverVolume) };
+   function paintBox(inst) {
+     if(!inst.def.box) return;
+     let el = inst.box;
+@@ -1625,7 +1664,13 @@ export function initIndicators(ctx: Ctx) {
+         const b = e.target.closest('button');
+         /* the user 2026-12-07: a click on a broker's row highlights its line on the chart, Ctrl+click adds it */
+         if(!b) { const th = e.target.closest('th[data-sk]'); if(th) { sortBox(inst, th); return }
++          const gr = e.target.closest('tr[data-g]'); if(gr) { foldGroup(inst, +gr.dataset.g); return }
+           const tr = e.target.closest('tr[data-hl]'); if(tr) setHL(tr.dataset.hl, e.ctrlKey || e.metaKey); return }
++        if(b.dataset.gopen) { foldGroup(inst, +b.dataset.gopen); return }
++        if(b.dataset.geye) { editGroups(inst, gs => gs.map(g => g.c === +b.dataset.geye ? { ...g, on:!g.on } : g)); return }
++        if(b.dataset.gdel) { editGroups(inst, gs => gs.filter(g => g.c !== +b.dataset.gdel)); return }
++        if(b.dataset.gout) { const [c, code] = b.dataset.gout.split('|'); editGroups(inst, gs => gs.map(g => g.c === +c ? { ...g, m:g.m.filter(x => x !== code) } : g).filter(g => g.m.length)); return }
++        if(b.dataset.act === 'addg') { addBrokerOf(inst, 'box', +b.dataset.gadd); return }
+         if(b.dataset.broker) { ctx.brokerShared?.pick(b.dataset.broker); return }
+         /* a list still on its token (FL52 on Auto) is the one drawn (raw._labels): taking a broker off makes it the user's */
+         /* EXEC-TERMINAL-INV-UI: × takes the broker off (not added again by the rule); the "auto" mark keeps an added one;
+@@ -1648,12 +1693,13 @@ export function initIndicators(ctx: Ctx) {
+         if(b.dataset.act === 'view') setFromBox(inst, Object.fromEntries(ds.map(f => [f.key, 'view'])));
+         if(b.dataset.act === 'pick') ctx.selectRangeOnChart((f, t) => setFromBox(inst, { [ds[0].key]:f, ...(ds[1] ? { [ds[1].key]:t } : {}) }), () => paintBox(inst));
+       });
++      if(inst.def.view) el.addEventListener('contextmenu', (e: any) => groupMenu(inst, e));
+       el.addEventListener('keydown', (e: any) => { const th = e.target.closest?.('th[data-sk]'); if(th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBox(inst, th) } });
+       /* the press on a border captures the pointer to the box, so the border is read from the place, not from the event */
+       el.addEventListener('dblclick', (e: any) => { const rz = (document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-rz]') as HTMLElement | null)?.dataset.rz; if(!rz) return;   // D7: the box's own size again
+         const { w, h, ...at } = inst.style.box || {}; inst.style.box = { ...at, ...(rz === 'b' && w ? { w } : {}), ...((rz === 'l' || rz === 'r') && h ? { h } : {}) }; placeBoxes(); save() });
+       /* EXEC-INV-AUTO: a checkbox of the box (Loaders' Cost lines) sets its parameter */
+-      el.addEventListener('change', (e: any) => { const c = e.target; if(c?.matches?.('input[type="checkbox"][data-param]')) setFromBox(inst, { [c.dataset.param]:!!c.checked });
++      el.addEventListener('change', (e: any) => { const c = e.target; if(c?.matches?.('input[type="checkbox"][data-param]')) setFromBox(inst, { [c.dataset.param]:c.dataset.not ? !c.checked : !!c.checked });
+         /* the Loaders box's dropdowns (user 2026-12-07, option 4): a select sets its parameter as a button did */
+         if(c?.matches?.('select[data-param]')) { const f = inst.def.inputs.find(x => x.key === c.dataset.param); if(f) setFromBox(inst, { [f.key]:f.kind === 'multi' ? String(c.value).split(',').filter(Boolean) : c.value }) } });
+       el.addEventListener('pointerdown', (e: any) => {
+@@ -1684,7 +1730,7 @@ export function initIndicators(ctx: Ctx) {
+       /* audit U18: the content is drawn again on every change; the focused control and the table's scroll are kept */
+       const fa = document.activeElement as HTMLElement | null, keyOf = (b: HTMLElement) => [b.tagName, ...['param', 'v', 'act', 'broker', 'sk'].map(k => b.dataset[k] ?? '')].join('|');
+       const fk = fa && el.contains(fa) ? keyOf(fa) : null, sc = inst.boxBody.querySelector('.ldb-scroll')?.scrollTop || 0;
+-      inst.boxBody.innerHTML = inst.def.box(inst.raw, inst.params, inst.style.boxSort);
++      inst.boxBody.innerHTML = inst.def.box(inst.raw, inst.params, inst.style.boxSort, inst.style);
+       const s2 = inst.boxBody.querySelector('.ldb-scroll'); if(s2) s2.scrollTop = sc;
+       if(fk) ([...inst.boxBody.querySelectorAll('button, input, select, th[data-sk]')] as HTMLElement[]).find(b => keyOf(b) === fk)?.focus();
+       placeBoxes(); if(!list.includes(inst)) placeBox(inst);   // C1207-J01: a box's new size moves the boxes after it, clear of it
+@@ -1748,7 +1794,7 @@ export function initIndicators(ctx: Ctx) {
+       this.axis = tags.map(g => ({ coordinate:() => g.y, text:() => g.text, textColor:() => g.ink, backColor:() => g.back, visible:() => true, tickVisible:() => true }));
+     }
+     priceAxisViews() { return this.axis }
+-    paneViews() { return [this.band, this.view] }
++    paneViews() { return this.inst.lvPrim ? [this.band, this.view, this.inst.lvPrim.names] : [this.band, this.view] }
+     timeAxisViews() { return this.days }
+     /* EXEC-REFINE-23DEC D19 (mockup g23/m4/d19): the picked period behind the candles, light blue between two dashed lines, its first
+        and last day on the time axis; the colours of the pick itself (terminal.css .rs-band). D30 (UD611 A, the user 2026-12-24:
+@@ -1768,12 +1814,13 @@ export function initIndicators(ctx: Ctx) {
+       const inView = (x: number | null) => x !== null && x >= 0 && x <= W, near = at.length === 2 && at.every(q => inView(q.x)) && at[1].x! - at[0].x! < DAY_LABEL;
+       const mid = near ? Math.min(Math.max((at[0].x! + at[1].x!) / 2, DAY_LABEL), W - DAY_LABEL) : 0;
+       this.days = at.map(({ x, t }, k) => { const c = near ? mid + (k ? .5 : -.5) * DAY_LABEL : x, on = inView(x);
+-        return { coordinate:() => c ?? -100, text:() => t, textColor:() => '#ffffff', backColor:() => '#0070f3', visible:() => on, tickVisible:() => false } });
++        return { coordinate:() => c ?? -100, text:() => t, textColor:() => '#ffffff', backColor:() => inst.def.spanColor ?? '#0070f3', visible:() => on, tickVisible:() => false } });
+     }
+     shade(target) {
+       if(!this.span || !this.chart) return; const ts = this.chart.timeScale(), a = ts.logicalToCoordinate(this.span[0]), b = ts.logicalToCoordinate(this.span[1]); if(a === null || b === null) return;
+       target.useMediaCoordinateSpace(({ context:c, mediaSize }) => { const x0 = Math.max(-2, a), x1 = Math.min(mediaSize.width + 2, Math.max(b, a + 1)); if(x1 <= x0) return;
+-        c.fillStyle = 'rgba(0,112,243,.06)'; c.fillRect(x0, 0, x1 - x0, mediaSize.height);
++        const col = this.inst.def.spanColor; c.fillStyle = col ? alpha(col, .035) : 'rgba(0,112,243,.06)'; c.fillRect(x0, 0, x1 - x0, mediaSize.height);
++        if(col) return;                                     // Loaders draws its edges over the grid (app/loadersPaint.ts)
+         c.strokeStyle = 'rgba(0,112,243,.55)'; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath();
+         for(const x of [a, b]) if(x > -2 && x < mediaSize.width + 2) { c.moveTo(Math.round(x) + .5, 0); c.lineTo(Math.round(x) + .5, mediaSize.height) } c.stroke(); c.setLineDash([]) });
+     }
+@@ -1952,13 +1999,14 @@ export function initIndicators(ctx: Ctx) {
+     else if(add) { if(H.has(code)) H.delete(code); else H.add(code) }
+     else if(H.size === 1 && H.has(code)) H.clear();
+     else { H.clear(); H.add(code) }
+-    list.forEach(i => { if(i.def.grow || i.def.endLabels || i.def.hl) { if(i.disp) refreshMulti(i); i.endPrim?.update?.(); if(i.box && !i.box.hidden) paintBox(i) } });
++    list.forEach(i => { if(i.def.grow || i.def.endLabels || i.def.hl) { if(i.disp) refreshMulti(i); i.endPrim?.update?.(); i.lvPrim?.update(); if(i.box && !i.box.hidden) paintBox(i) } });
+   };
+   ctx.setInvHL = setHL;
+   /* EXEC-REFINE-23DEC D29 (the user 2026-12-24: "klik line maka meng highlight juga"): a click on a broker's line, or on its code at
+      the line's end, does what a click on its row does (Ctrl adds, the same one again clears), for every indicator whose rows
+      highlight (def.hl). Among lines that cross, the nearest to the pointer */
+   ctx.onChartClick?.(c => {
++    if(c.pane === 0) for(const i of list) { const code = i.lvPrim?.codeAt(c.x, c.y); if(code) { const was = [...ctx.invHL!]; setHL(code, c.add); return () => { setHL(null); was.forEach(b => setHL(b, true)) } } }
+     let best = LINE_NEAR, hit: string | null = null;
+     const ts = chart.timeScale(), mid = ts.coordinateToLogical(c.x), reach = Math.ceil((LINE_NEAR + 2) / ts.options().barSpacing) + 1; if(mid === null) return null;
+     for(const inst of list) {
+@@ -1989,10 +2037,13 @@ export function initIndicators(ctx: Ctx) {
+   /* EXEC-ADD-BROKER (UD651): the Add broker list of an indicator (ui/brokerAdd.ts), from its legend row or its box. What a tick
+      does is the indicator's own (def.addBroker: Broker Inventory adds one of the user's brokers to its list, Loaders a row and
+      cost line beside its Top N), one step of the undo timeline each */
+-  const addBrokerOf = (inst, where: 'row' | 'box') => { const A = inst.def.addBroker; if(!A) return;
++  const addBrokerOf = (inst, where: 'row' | 'box', group?: number) => { const g0 = group === undefined ? null : { hint:'Tick to put it in the group', max:undefined,
++      has:(p: any, code: string) => !!groupsOf(p).find(g => g.c === group)?.m.includes(code),
++      set:(p: any, code: string, on: boolean) => ({ groups:groupsOf(p).map(g => g.c === group ? { ...g, m:on ? [...g.m, code] : g.m.filter(b => b !== code) } : g).filter(g => g.m.length) }) };
++    const A = g0 ?? inst.def.addBroker; if(!A) return;
+     const hid = inst.hid, now = () => byHid(hid);
+-    openBrokerAdd({ key:`${hid}:${where}`, hint:A.hint, max:A.max,
+-      anchor:() => { const i = now(); return (where === 'row' ? i?.row?.querySelector(':scope > [data-act="addb"]') : i?.box && !i.box.hidden ? i.box.querySelector('[data-act="addb"]') : null) as HTMLElement | null },
++    openBrokerAdd({ key:`${hid}:${where}${group ?? ''}`, hint:A.hint, max:A.max,
++      anchor:() => { const i = now(); return (where === 'row' ? i?.row?.querySelector(':scope > [data-act="addb"]') : i?.box && !i.box.hidden ? i.box.querySelector(group === undefined ? '[data-act="addb"]' : `[data-gadd="${group}"]`) : null) as HTMLElement | null },
+       codes:() => ctx.allBrokers?.() || [], names:() => brokerNames,
+       has:code => { const i = now(); return !!i && A.has(i.params, code) },
+       toggle:(code, on) => { const i = now(); if(i) setFromBox(i, A.set(i.params, code, on)) } });
+@@ -2006,7 +2057,7 @@ export function initIndicators(ctx: Ctx) {
+     ctx.selectRangeOnChart((f: string, t: string) => { const cur = byHid(inst.hid); if(cur) setFromBox(cur, cur.def.pickPeriod(f, t)) }) };
+   /* EXEC-REFINE-23DEC D19 (UD542): Alt+B's period is also the period of every indicator on the chart that shades its picked
+      period (def.pickSpan: Broker Inventory). Not Loaders, whose pick changes its side and its lines too. One undo step */
+-  Ind.periodPicked = (f: string, t: string) => { for(const inst of list.filter(i => i.def.pickSpan && i.def.pickPeriod)) setFromBox(inst, inst.def.pickPeriod(f, t)) };
++  Ind.periodPicked = (f: string, t: string) => { for(const inst of list.filter(i => i.def.pickSpan && i.def.pickPeriod)) setFromBox(inst, (inst.def.spanParams ?? inst.def.pickPeriod)(f, t)) };
+   /* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012; the user 2026-12-19: "jalankan 70% dan perbaikan 15 dan 5 menit ... ini efek juga
+      ya ke 1 jam"): a computation is timed every time it runs (app/offCompute.ts measured, per definition and candle); a registry
+      indicator expected to hold a frame or more on this chart's candles is computed in the Web Worker and drawn when its answer
+@@ -2319,6 +2370,7 @@ export function initIndicators(ctx: Ctx) {
+     if(inst.foldBtn) inst.foldBtn.remove();
+     if(inst.moveBox) inst.moveBox.remove();
+     if(inst.box) inst.box.remove();
++    if(inst.lvPrim) { try { chart.panes()[0].detachPrimitive(inst.lvPrim) } catch(e) { /* a pane being removed */ } inst.lvPrim = null; queueMicrotask(coverVolume) }
+     closeBrokerAdd();
+     if(inst.drawPrim) { try { inst.drawHost.detachPrimitive(inst.drawPrim) } catch(e) {} }       // a drawing sits on the price series, which stays
+     if(inst.drawMarks) inst.drawMarks.detach();
+diff --git a/apps/edge-bff/terminal/src/app/labelText.ts b/apps/edge-bff/terminal/src/app/labelText.ts
+new file mode 100644
+index 000000000..febaa062e
+--- /dev/null
++++ b/apps/edge-bff/terminal/src/app/labelText.ts
+@@ -0,0 +1,10 @@
++/* A small label drawn on the chart by Loaders' views: the Terminal's font (its token) at weight 500, and a text's width and ink
++   on the alphabetic baseline, so it stands in the middle of its box from the font's own ink. */
++let family = '';
++export const labelFont = (px: number) => `500 ${px}px ${family || (family = getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() || 'Inter, sans-serif')}`;
++const seen = new Map<string, { w: number; asc: number; desc: number }>();
++export function measureLabel(c: CanvasRenderingContext2D, font: string, text: string) {
++  const k = font + '|' + text; let m = seen.get(k);
++  if (!m) { if (seen.size > 600) seen.clear(); const f = c.font; c.font = font; const w = c.measureText(text).width, h = c.measureText('H0'); c.font = f; seen.set(k, m = { w, asc:h.actualBoundingBoxAscent, desc:h.actualBoundingBoxDescent }) }
++  return m;
++}
+diff --git a/apps/edge-bff/terminal/src/app/loadersPaint.ts b/apps/edge-bff/terminal/src/app/loadersPaint.ts
+new file mode 100644
+index 000000000..0616c9e83
+--- /dev/null
++++ b/apps/edge-bff/terminal/src/app/loadersPaint.ts
+@@ -0,0 +1,154 @@
++/* ==========================================================================
++   Loaders' views on the price chart (UD658): the profile (lots per price, the loaders from the period's first day, the
++   sellers from its last), the cost zones, the largest buyer and seller of each day at the chart's foot, and the groups the
++   user made. One pane primitive per Loaders, drawn from raw._lv (app/flowIndicators.ts lvOf), under the candles; its names
++   and averages stand over them. The first view, Lines, keeps the indicator's own cost lines; here only a group's line.
++   ========================================================================== */
++import type { Ctx } from './context';
++import { labelFont, measureLabel } from './labelText';
++import { stackLabels } from '../data/labelStack';
++import { badgeInk } from '../data/brokerAgg';
++import { dayCap, niceStep, perPrice, type NetDay, type Shape } from '../data/loadersView';
++
++export interface LvEnt { id: string; name: string; codes: string[]; side: 'l' | 's' | 'x' | 'g'; c: string; on: boolean; net: number; cost: number | null; dist: number | null; line: (number | null)[]; days: NetDay[] }
++export interface LvZone { id: string; name: string; c: string; ink: string; lo: number; hi: number; cost: number; dist: number | null; codes: string[] }
++export interface Lv { shape: Shape; s: number; e: number; ents: LvEnt[]; zones: LvZone[]; names: boolean; show: boolean; candles: (t: number) => [number, number]; day: (t: number) => string }
++export interface LvTip { head: string; rows: [string, string][] }
++interface Hit { x: number; y: number; w: number; h: number; code: string | null; tip: () => LvTip }
++
++const FOOT = .21, STEP_PX = 11, TAG_H = 16;                 // the days' share of the pane; a price step's least height; a tag's
++const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})` };
++
++export class LoadersPaint {
++  inst: any; ctx: Ctx; drawn: (i: any) => boolean; fmt: { lots: (v: number) => string; price: (v: number) => string; pct: (v: number) => string };
++  chart: any = null; req: (() => void) | null = null; hits: Hit[] = []; views: any[]; cache: { of: unknown; step: number; bins: Map<LvEnt, Map<number, { lots: number; t: number[] }>> } | null = null;
++  constructor(inst: any, ctx: Ctx, drawn: (i: any) => boolean, fmt: LoadersPaint['fmt']) {
++    this.inst = inst; this.ctx = ctx; this.drawn = drawn; this.fmt = fmt;
++    this.views = [{ zOrder:() => 'bottom', renderer:() => ({ draw:(t: any) => t.useMediaCoordinateSpace((s: any) => this.under(s.context, s.mediaSize.width, s.mediaSize.height)) }) },
++      { zOrder:() => 'top', renderer:() => ({ draw:(t: any) => t.useMediaCoordinateSpace((s: any) => this.over(s.context, s.mediaSize.width, s.mediaSize.height)) }) }];
++  }
++  attached(p: any) { this.chart = p.chart; this.req = p.requestUpdate }
++  detached() { this.chart = null; this.req = null }
++  paneViews() { return [this.views[0]] }
++  /** the names, over the candles: drawn by the indicator's own label primitive (indicators.ts EndLabels), which stands on a series */
++  get names() { return this.views[1] }
++  update() { this.req?.() }
++  get lv(): Lv | null { const v = this.inst.raw?._lv as Lv | undefined; return v && v.show && this.chart && this.drawn(this.inst) ? v : null }
++  /** the days at the foot take the volume's place while they are shown */
++  get overVolume() { return this.lv?.shape === 'days' }
++  tipAt(x: number, y: number): LvTip | null { const h = this.at(x, y); return h ? h.tip() : null }
++  codeAt(x: number, y: number): string | null { return this.at(x, y)?.code ?? null }
++  private at(x: number, y: number) { if (!this.lv) return null; for (let i = this.hits.length - 1; i >= 0; i--) { const h = this.hits[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h } return null }
++
++  private y(price: number): number | null {
++    const ret = this.ctx.displayMode === 'return', host = ret || this.ctx.chartStyle === 'line' ? this.ctx.mainLine : this.ctx.candle;
++    return (host as any).priceToCoordinate(ret ? (price / this.ctx.closes[0] - 1) * 100 : price);
++  }
++  private frame(v: Lv, W: number) {
++    const ts = this.chart.timeScale(), half = ts.options().barSpacing / 2, a = ts.logicalToCoordinate(v.candles(v.s)[0]), b = ts.logicalToCoordinate(v.candles(v.e)[1]);
++    if (a === null || b === null || b + half < 0 || a - half > W) return null;
++    return { ts, half, x0:Math.max(0, a), x1:Math.min(W, b) };
++  }
++  /** what is drawn: the shown groups first, then the shown brokers that are in none of them (a broker is drawn once) */
++  private shown(v: Lv) {
++    const H = this.ctx.invHL, all = v.ents.filter(e => e.on); if (H?.size) { const one = v.ents.filter(e => e.side !== 'g' && H.has(e.id)); if (one.length) return one }
++    const inGroup = new Set(all.filter(e => e.side === 'g').flatMap(e => e.codes));
++    return [...all.filter(e => e.side === 'g'), ...all.filter(e => e.side !== 'g' && !inGroup.has(e.id))];
++  }
++
++  private under(c: CanvasRenderingContext2D, W: number, H: number) {
++    this.hits = []; const v = this.lv, f = v && this.frame(v, W); if (!v || !f) return;
++    c.save();
++    if (v.shape === 'combo' || v.shape === 'zone') this.zones(c, v, f.x0, f.x1);
++    if (v.shape === 'days' || v.shape === 'combo') this.profile(c, v, f.x0, f.x1);
++    if (v.shape === 'days') this.days(c, v, f, H);
++    if (v.shape === 'lines') this.groupLines(c, v, f.ts);
++    c.restore();
++  }
++  private zones(c: CanvasRenderingContext2D, v: Lv, x0: number, x1: number) {
++    const picked = !!this.ctx.invHL?.size && this.shown(v).some(e => this.ctx.invHL!.has(e.id));
++    for (const z of v.zones) { const a = this.y(z.hi), b = this.y(z.lo), m = this.y(z.cost); if (a === null || b === null || m === null) continue;
++      const top = Math.min(a, m - 1.5), h = Math.max(3, b - top), dim = picked ? .3 : 1;
++      c.fillStyle = rgba(z.c, .16 * dim); c.fillRect(x0, top, x1 - x0, h);
++      if (!picked) { this.dash(c, z.ink, x0, x1, m);
++        this.hits.push({ x:x0, y:top - 2, w:x1 - x0, h:h + 4, code:null, tip:() => ({ head:`${z.name} · average buy`, rows:z.codes.map(b => { const e = v.ents.find(q => q.id === b); return [b, e?.cost == null ? '—' : this.fmt.price(e.cost)] as [string, string] }) }) }) } }
++    for (const e of picked ? this.shown(v) : v.ents.filter(e => e.side === 'x' && e.on)) { const y = e.cost === null ? null : this.y(e.cost); if (y !== null) this.dash(c, e.c, x0, x1, y) }
++  }
++  private dash(c: CanvasRenderingContext2D, col: string, x0: number, x1: number, y: number) { c.strokeStyle = col; c.lineWidth = 1.5; c.setLineDash([5, 3]); c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); c.setLineDash([]) }
++  private profile(c: CanvasRenderingContext2D, v: Lv, x0: number, x1: number) {
++    const ents = this.shown(v).filter(e => e.days.length), pr = ents.flatMap(e => e.days.map(d => d.price)); if (!pr.length) return;
++    /* the price step from the scale on screen: a bar is never lower than STEP_PX */
++    const mid = (Math.max(...pr) + Math.min(...pr)) / 2, d = Math.max(mid * .01, 1), a = this.y(mid), b = this.y(mid + d); if (a === null || b === null || a === b) return;
++    const step = niceStep(STEP_PX * d / Math.abs(a - b));
++    if (this.cache?.of !== v || this.cache.step !== step) this.cache = { of:v, step, bins:new Map() };
++    const bins = this.cache.bins, of = (e: LvEnt) => { let m = bins.get(e); if (!m) bins.set(e, m = perPrice(e.days, step, e.net >= 0)); return m };
++    const sides = [ents.filter(e => e.net >= 0), ents.filter(e => e.net < 0)], total = (list: LvEnt[], k: number) => list.reduce((s, e) => s + (of(e).get(k)?.lots || 0), 0);
++    const keys = sides.map(list => [...new Set(list.flatMap(e => [...of(e).keys()]))]), most = Math.max(1, ...sides.flatMap((list, i) => keys[i].map(k => total(list, k)))), full = Math.min(300, (x1 - x0) * .4);
++    c.font = labelFont(10); c.textBaseline = 'alphabetic';
++    sides.forEach((list, i) => keys[i].forEach(k => {
++      const t = this.y((k + 1) * step), u = this.y(k * step); if (t === null || u === null || u < 0) return;
++      const top = Math.round(t) + .5, h = Math.max(1, Math.round(u) - Math.round(t) - 1); let x = i ? x1 : x0;
++      for (const e of list) { const q = of(e).get(k); if (!q) continue; const w = q.lots / most * full; if (i) x -= w;
++        c.fillStyle = rgba(e.c, .82); c.fillRect(x, top, w, h);
++        if (v.names && h >= 9) { const m = measureLabel(c, labelFont(10), e.name); if (m.w + 6 < w) { c.fillStyle = badgeInk(e.c); c.fillText(e.name, x + (w - m.w) / 2, top + h / 2 + (m.asc - m.desc) / 2) } }
++        const bx = x; this.hits.push({ x:bx, y:top, w:Math.max(3, w), h, code:e.side === 'g' ? null : e.id, tip:() => ({ head:`${e.name} · ${this.fmt.price(k * step)} – ${this.fmt.price((k + 1) * step)}`,
++          rows:[[i ? 'Net sold' : 'Net bought', this.fmt.lots(q.lots)], ['Days', `${q.t.slice(-3).map(v.day).join(', ')}${q.t.length > 3 ? ` +${q.t.length - 3}` : ''}`], ['Avg buy', e.cost === null ? '—' : this.fmt.price(e.cost)]] }) });
++        if (!i) x += w }
++    }));
++  }
++  /** each day at the chart's foot: up what was net bought, down what was net sold. A shown group and a highlighted broker keep
++      their colour; of the others, the day's largest buyer and seller do, the rest is grey */
++  private days(c: CanvasRenderingContext2D, v: Lv, f: { ts: any; half: number; x0: number; x1: number }, H: number) {
++    const ents = this.shown(v), byT = new Map<number, [LvEnt, number][]>(), pick = !!this.ctx.invHL?.size;
++    for (const e of ents) for (const d of e.days) { const a = byT.get(d.t); if (a) a.push([e, d.net]); else byT.set(d.t, [[e, d.net]]) }
++    if (!byT.size) return;
++    const up = H * FOOT * .6, dn = H * FOOT * .37, mid = Math.round(H - dn - 3) + .5, one = (a: [LvEnt, number][], s: number) => a.filter(q => q[1] * s > 0).sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]));
++    const parts = [...byT].map(([t, a]) => ({ t, a, side:[1, -1].map(s => { const l = one(a, s), big = l.find(q => q[0].side !== 'g'), own = l.filter(q => q[0].side === 'g' || pick || q === big); return { own, rest:l.filter(q => !own.includes(q)).reduce((n, q) => n + Math.abs(q[1]), 0) } }) }));
++    const cap = dayCap(parts.flatMap(p => p.side.map(s => s.own.reduce((n, q) => n + Math.abs(q[1]), 0)))), sc = Math.min(up, dn * 1.4) / cap;
++    for (const p of parts) {
++      const [i, j] = v.candles(p.t), a = f.ts.logicalToCoordinate(i), b = f.ts.logicalToCoordinate(j); if (a === null || b === null) continue;
++      const l = a - f.half, r = b + f.half; if (r < 0 || l > f.x1 + f.half) continue; const gap = r - l > 4 ? 1 : 0, x = l + gap / 2, w = Math.max(1, r - l - gap);
++      p.side.forEach((s, n) => { const lim = n ? dn : up, all = (s.own.reduce((m, q) => m + Math.abs(q[1]), 0) + s.rest) * sc, k = all > lim ? lim / all : 1; let at = 0;
++        for (const [col, lots] of [...s.own.map(q => [q[0].c, Math.abs(q[1])] as const), ['#d4d4d4', s.rest] as const]) { const h = lots * sc * k; if (!h) continue; c.fillStyle = col; c.fillRect(x, n ? mid + at : mid - at - h, w, h); at += h }
++        if (k < 1) { c.strokeStyle = '#ffffff'; c.lineWidth = 2; const y = n ? mid + lim * .84 : mid - lim * .84; c.beginPath(); c.moveTo(x - 1, y + 2); c.lineTo(x + w + 1, y - 2); c.stroke() } });
++      this.hits.push({ x:l, y:mid - up, w:r - l, h:up + dn, code:null, tip:() => ({ head:v.day(p.t), rows:[...p.a].sort((m, n) => n[1] - m[1]).map(q => [q[0].name, (q[1] < 0 ? '−' : '+') + this.fmt.lots(Math.abs(q[1]))] as [string, string]) }) });
++    }
++    c.strokeStyle = '#a3a3a3'; c.lineWidth = 1; c.beginPath(); c.moveTo(f.x0 - f.half, mid); c.lineTo(f.x1 + f.half, mid); c.stroke();
++  }
++  /** the Lines view: a group's own running average, as a broker's cost line */
++  private groupLines(c: CanvasRenderingContext2D, v: Lv, ts: any) {
++    for (const e of v.ents) if (e.side === 'g' && e.on) { c.strokeStyle = rgba(e.c, this.ctx.invHL?.size ? .25 : 1); c.lineWidth = 2; c.beginPath(); let pen = false;
++      for (let t = v.s; t <= v.e; t++) { const q = e.line[t]; if (q == null) continue; const y = this.y(q); if (y === null) continue;
++        const [i, j] = v.candles(t); for (const k of i === j ? [i] : [i, j]) { const x = ts.logicalToCoordinate(k); if (x === null) continue; pen ? c.lineTo(x, y) : c.moveTo(x, y); pen = true } }
++      c.stroke() }
++  }
++
++  /** the names and averages at the period's edges, each clear of the others */
++  private over(c: CanvasRenderingContext2D, W: number, H: number) {
++    const v = this.lv, f = v && this.frame(v, W); if (!v || !f) return;
++    const pct = (d: number | null) => d === null ? '' : ` · ${this.fmt.pct(d)}`, tag = (e: LvEnt, t: string) => ({ y:e.cost === null ? null : this.y(e.cost), rank:Math.abs(e.net), t, c:e.c, mark:true });
++    const left: any[] = [], right: any[] = [], ents = this.shown(v), pick = !!this.ctx.invHL?.size;
++    if (v.shape === 'lines') { if (!pick) right.push(...v.ents.filter(e => e.side === 'g' && e.on).map(e => ({ ...tag(e, e.name), mark:false }))) }
++    else if (v.shape === 'days') for (const e of ents) { if (e.side === 'g') right.push({ ...tag(e, `${e.name} avg ${e.cost === null ? '—' : this.fmt.price(e.cost)}`), rank:Infinity, across:true }); else if (v.names || pick) (e.net >= 0 ? left : right).push(tag(e, `${e.name} ${e.cost === null ? '—' : this.fmt.price(e.cost)}`)) }
++    else {
++      if (pick) right.push(...ents.map(e => ({ ...tag(e, `${e.name} cost ${e.cost === null ? '—' : this.fmt.price(e.cost)}${pct(e.dist)}`), mark:false })));
++      else { right.push(...v.zones.map(z => ({ y:this.y(z.cost), rank:Infinity, t:`${z.name} cost ${this.fmt.price(z.cost)}${pct(z.dist)}`, c:z.ink, mark:false })), ...v.ents.filter(e => e.side === 'x' && e.on).map(e => ({ ...tag(e, `${e.name} cost ${e.cost === null ? '—' : this.fmt.price(e.cost)}${pct(e.dist)}`), mark:false })));
++        if (v.names) left.push(...ents.filter(e => e.side !== 'g').map(e => tag(e, `${e.name} ${e.cost === null ? '—' : this.fmt.price(e.cost)}`))) }
++    }
++    c.save();
++    /* the picked period's two edges, over the chart's grid (a month's line stood on the first of them) */
++    const span = this.inst.endPrim?.span as [number, number] | null, col = this.inst.def.spanColor; if (span && col) { c.strokeStyle = rgba(col, .75); c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath();
++      for (const i of span) { const x = f.ts.logicalToCoordinate(i); if (x !== null && x >= 0 && x <= W) { c.moveTo(Math.round(x) + .5, 0); c.lineTo(Math.round(x) + .5, H) } } c.stroke(); c.setLineDash([]) }
++    this.tags(c, left, f.x0, -1, W, H); this.tags(c, right, f.x1, 1, W, H); c.restore();
++  }
++  private tags(c: CanvasRenderingContext2D, all: any[], edge: number, dir: 1 | -1, W: number, H: number) {
++    const list = all.filter(t => t.y !== null); if (!list.length) return; const font = labelFont(11); c.font = font; c.textBaseline = 'alphabetic';
++    const m = list.map(t => measureLabel(c, font, t.t)), wide = Math.max(...m.map(q => q.w)) + 12, room = (dir > 0 ? W - edge : edge) > wide + 18, at = stackLabels(list, H, TAG_H + 2);
++    list.forEach((t, k) => { const y = at[k]; if (y === null) return; const w = m[k].w + 10, x = room ? (dir > 0 ? edge + 14 : edge - 14 - w) : dir > 0 ? edge - w - 4 : edge + 4;
++      if (t.across) { const v = this.lv, f = v && this.frame(v, W); if (f) this.dash(c, t.c, f.x0, f.x1, t.y) }
++      if (t.mark || (room && !t.across)) { c.strokeStyle = t.c; c.lineWidth = 1.5; c.beginPath(); if (t.mark && !t.across) { c.moveTo(edge - dir * 46, t.y); c.lineTo(edge, t.y) } else c.moveTo(edge, t.y); if (room) c.lineTo(x + (dir > 0 ? 0 : w), y); c.stroke() }
++      else if (t.across && room) { c.strokeStyle = t.c; c.lineWidth = 1.5; c.beginPath(); c.moveTo(edge, t.y); c.lineTo(x, y); c.stroke() }
++      const top = Math.round(y - TAG_H / 2); c.fillStyle = t.c; c.beginPath(); c.roundRect(Math.round(x), top, Math.ceil(w), TAG_H, 3); c.fill();
++      c.fillStyle = badgeInk(t.c); c.fillText(t.t, Math.round(x) + 5, top + TAG_H / 2 + (m[k].asc - m[k].desc) / 2) });
++  }
++}
+diff --git a/apps/edge-bff/terminal/src/app/volume.ts b/apps/edge-bff/terminal/src/app/volume.ts
+index 8a55dcedc..3a43e6d5b 100644
+--- a/apps/edge-bff/terminal/src/app/volume.ts
++++ b/apps/edge-bff/terminal/src/app/volume.ts
+@@ -4,6 +4,9 @@ import type { Ctx, HistEntry } from './context';
+ import { $, store } from './context';
+ import { inputsOf } from '../data/inputs';
+ 
++/** the volume's part of the price pane: its lowest 18 % */
++export const VOLUME_BAND = { top:.82, bottom:0 };
++
+ export function initVolume(ctx: Ctx) {
+   /* ERRORS M332: a ticker without volume (a bond; an index whose source has none) draws no histogram and no "Volume 0"
+      row; the user's own removed / hidden choice is kept for the next ticker */
+@@ -11,8 +14,11 @@ export function initVolume(ctx: Ctx) {
+   {
+     const eye = $('volEye'), row = $('indRow'), x = $('volX');
+     volCtl.apply = () => {
+-      const show = volCtl.on && !volCtl.removed && !volCtl.absent;
++      const show = volCtl.on && !volCtl.removed && !volCtl.absent && !ctx.volCovered;
+       ctx.volumeSeries.applyOptions({ visible:show });
++      /* ERRORS M1190: the library drops an overlay scale with its last visible series and makes a new one, with margins of its own
++         (20 % and 10 %), when the series is shown again: the bars then rose over the candles. Given again at every showing */
++      if(show) ctx.chart.priceScale('volume').applyOptions({ scaleMargins:VOLUME_BAND, borderVisible:false });
+       eye.setAttribute('aria-pressed', String(volCtl.on)); eye.dataset.label = volCtl.on ? 'Hide' : 'Show'; eye.setAttribute('aria-label', (volCtl.on ? 'Hide' : 'Show') + ' Volume');
+       row.classList.toggle('off', !volCtl.on); row.style.display = volCtl.removed || volCtl.absent ? 'none' : '';
+     };
+diff --git a/apps/edge-bff/terminal/src/data/loadersView.ts b/apps/edge-bff/terminal/src/data/loadersView.ts
+new file mode 100644
+index 000000000..946d386c5
+--- /dev/null
++++ b/apps/edge-bff/terminal/src/data/loadersView.ts
+@@ -0,0 +1,86 @@
++/* ==========================================================================
++   The figures behind Loaders' views (UD658): the brokers' net lots per price and per day, and a group of brokers read as one.
++   Pure functions; the formula of a row (net lots, average buy, buy days, running cost) is calc/flow.ts loadersTable's own, also
++   for a group: its brokers' rows are handed to it as one broker's, so a group's average is weighted by lots by construction.
++   ========================================================================== */
++import { BOARDS, INVESTORS, loadersTable, type FlowContext, type FlowParams, type FlowRows, type LoaderRow } from '../calc/flow';
++
++export const SHAPES = ['lines', 'days', 'combo', 'zone'] as const;
++export type Shape = typeof SHAPES[number];
++export const SHAPE_LABELS: Record<Shape, string> = { lines:'Lines', days:'Profile + days', combo:'Profile + zone', zone:'Zone only' };
++export const shapeOf = (p: any): Shape => (SHAPES as readonly string[]).includes(p?.shape) ? p.shape : 'lines';
++
++/** the loaders in warm colours, the sellers in greys: which side a bar belongs to is read before which broker it is */
++export const LOAD_COLORS = ['#9a3412', '#f08c00', '#f7cf4b', '#c2571a', '#fbb666', '#7c2d12', '#fde08a', '#d97706', '#e9a15b', '#b98900'];
++export const SELL_COLORS = ['#334155', '#7c8aa0', '#bcc6d3', '#556579', '#98a6ba', '#1e293b', '#a8b3c2', '#64748b', '#cbd5e1', '#475569'];
++export const MINE_COLORS = ['#4d7c0f', '#a3b86c', '#365314', '#84a63a', '#6b8e23'];
++export const GROUP_COLORS = ['#6d28d9', '#0e7490', '#be185d'];
++
++/** a group the user made: `c` its colour (its place in GROUP_COLORS, one of its own as long as it lives), `m` its brokers */
++export interface LoaderGroup { c: number; m: string[]; on: boolean }
++export const GROUPS_MAX = GROUP_COLORS.length;
++export function groupsOf(p: any): LoaderGroup[] {
++  const seen = new Set<number>(), out: LoaderGroup[] = [];
++  for (const g of Array.isArray(p?.groups) ? p.groups : []) {
++    const m = Array.isArray(g?.m) ? [...new Set((g.m as unknown[]).filter((b): b is string => typeof b === 'string' && !!b))] : [];
++    if (!m.length || !(g.c >= 0 && g.c < GROUPS_MAX) || seen.has(g.c)) continue;
++    seen.add(g.c); out.push({ c:g.c, m, on:g.on !== false });
++  }
++  return out;
++}
++export const groupName = (m: readonly string[]) => m.length < 3 ? m.join(' + ') : `${m[0]} + ${m.length - 1} more`;
++/** a new group of these brokers, in the first free colour; null when there is no room */
++export function withGroup(gs: readonly LoaderGroup[], m: readonly string[]): LoaderGroup[] | null {
++  const c = GROUP_COLORS.findIndex((_, i) => !gs.some(g => g.c === i));
++  return c < 0 || m.length < 2 ? null : [...gs, { c, m:[...m], on:true }];
++}
++
++/** the brokers' rows as one broker's, on the same candles */
++export function asOne(R: FlowRows, codes: readonly string[]): FlowRows {
++  const want = new Set(codes.map(c => R.brokers.indexOf(c)).filter(i => i >= 0)), at: number[] = [];
++  for (let k = 0; k < R.n; k++) if (want.has(R.b[k])) at.push(k);
++  const F = (a: Float64Array) => Float64Array.from(at, k => a[k]);
++  return { n:at.length, N:R.N, t:Int32Array.from(at, k => R.t[k]), b:new Uint16Array(at.length), inv:Uint8Array.from(at, k => R.inv[k]), brd:Uint8Array.from(at, k => R.brd[k]),
++    bv:F(R.bv), sv:F(R.sv), bl:F(R.bl), sl:F(R.sl), bf:F(R.bf), sf:F(R.sf), brokers:[codes.join('+')], has:R.has };
++}
++/** the row of a set of brokers read as one; null where they did not trade in the period, or net to exactly 0 */
++export function combinedRow(cx: FlowContext, p: FlowParams, codes: readonly string[]): LoaderRow | null {
++  if (!codes.length) return null;
++  const one = { ...cx, rows:asOne(cx.rows, codes) };
++  for (const side of ['load', 'sell']) { const r = loadersTable(one, { ...p, side, top:'1' }).rows[0]; if (r) return r }
++  return null;
++}
++
++/** one broker's day (a candle of the context): its net lots and the average price of the side it was on */
++export interface NetDay { t: number; net: number; price: number }
++/** each broker's days from candle s to e, on the chosen boards and investor types, every day once (the types and boards added) */
++export function netDays(R: FlowRows, codes: readonly string[], p: { boards?: unknown; investors?: unknown }, s: number, e: number): Map<string, NetDay[]> {
++  const pick = (all: readonly string[], v: unknown) => Array.isArray(v) && v.length ? new Set(all.map((x, i) => (v as string[]).includes(x) ? i : -1)) : null;
++  const brd = pick(BOARDS, p.boards), inv = pick(INVESTORS, p.investors), idx = new Map(codes.map(c => [R.brokers.indexOf(c), c] as const));
++  const sums = new Map<string, Map<number, [number, number, number, number]>>(codes.map(c => [c, new Map()]));
++  for (let k = 0; k < R.n; k++) {
++    const c = idx.get(R.b[k]), t = R.t[k]; if (c === undefined || t < s || t > e || (brd && !brd.has(R.brd[k])) || (inv && !inv.has(R.inv[k]))) continue;
++    const m = sums.get(c)!, x = m.get(t) ?? [0, 0, 0, 0]; x[0] += R.bl[k]; x[1] += R.sl[k]; x[2] += R.bv[k]; x[3] += R.sv[k]; m.set(t, x);
++  }
++  return new Map([...sums].map(([c, m]) => [c, [...m].sort((a, b) => a[0] - b[0]).flatMap(([t, [bl, sl, bv, sv]]) => {
++    const net = bl - sl, lots = net > 0 ? bl : sl, val = net > 0 ? bv : sv;
++    return net === 0 || !(lots > 0) ? [] : [{ t, net, price:val / (100 * lots) }] })]));
++}
++
++/** a round step of price (1, 2, 2.5 or 5 times a power of ten) of at least `raw` */
++export function niceStep(raw: number): number {
++  if (!(raw > 0) || !Number.isFinite(raw)) return 1;
++  const p = 10 ** Math.floor(Math.log10(raw)); for (const k of [1, 2, 2.5, 5, 10]) if (k * p >= raw * .999) return k * p;
++  return 10 * p;
++}
++/** lots per price step on one side: the days the broker net bought (`up`) or net sold */
++export function perPrice(days: readonly NetDay[], step: number, up: boolean): Map<number, { lots: number; t: number[] }> {
++  const out = new Map<number, { lots: number; t: number[] }>();
++  for (const d of days) { if (up !== d.net > 0) continue; const k = Math.floor(d.price / step + 1e-9), x = out.get(k) ?? { lots:0, t:[] }; x.lots += Math.abs(d.net); x.t.push(d.t); out.set(k, x) }
++  return out;
++}
++/** the height one day's bar is drawn to at most: a few very large days are cut (marked) so the others stay readable */
++export function dayCap(values: readonly number[]): number {
++  const a = values.map(Math.abs).filter(v => v > 0).sort((x, y) => x - y); if (!a.length) return 1;
++  return Math.min(a[a.length - 1], a[Math.floor((a.length - 1) * .95)] * 1.15);
++}
+diff --git a/apps/edge-bff/terminal/src/styles/terminal.css b/apps/edge-bff/terminal/src/styles/terminal.css
+index 6dfd6ef4f..f6a0efa31 100644
+--- a/apps/edge-bff/terminal/src/styles/terminal.css
++++ b/apps/edge-bff/terminal/src/styles/terminal.css
+@@ -3012,3 +3012,30 @@ html.fit .ind-row.in-pane:not(.ind-flash) > .ind-eye:not(:hover){background:rgba
+ .ba-pop .ba-hint{color:var(--text-2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+ .ind-row .ind-addb[aria-expanded="true"]{opacity:1;color:var(--text)}
+ @media (hover:none){.ldb-addb{height:32px}}
++
++/* UD658: Loaders' four views and the user's groups */
++.ldb-tabs{padding:6px 10px}
++.ldb-tabs .ldb-sg{display:flex;flex:1 1 auto;font-size:11px}
++.ldb-tabs .ldb-sg button{flex:1 1 auto;height:22px}
++.ldb-t tr.ldb-grp td{white-space:nowrap}
++.ldb-eye{display:inline-grid;place-items:center;width:20px;height:20px;margin:-5px 0 -5px 4px;padding:0;border:0;border-radius:5px;background:none;color:var(--text-3);cursor:pointer;vertical-align:middle}
++.ldb-eye:hover{background:var(--hover);color:var(--text)}
++.ldb-eye.off{color:var(--text-3);opacity:.7}
++.ldb-t .ldb-gr{cursor:pointer}
++.ldb-t .ldb-gr td{background:color-mix(in srgb,var(--g) 8%,var(--surface))}
++.ldb-t .ldb-gr.off td{background:none}
++.ldb-t .ldb-gr.off .ldb-b::before{opacity:.4}
++.ldb-t .ldb-gr>td:first-child,.ldb-t .ldb-gm>td:first-child{white-space:nowrap}
++.ldb-t .ldb-gr>td:first-child{padding-left:4px}
++.ldb-t .ldb-gm>td:first-child{padding-left:26px;box-shadow:inset 3px 0 var(--g)}
++.ldb-chv{display:inline-grid;place-items:center;width:16px;height:20px;margin-right:4px;padding:0;border:0;background:none;color:var(--text-3);cursor:pointer;vertical-align:middle;transform:rotate(-90deg)}
++.ldb-chv.open{transform:none}
++.ldb-gf .ldb-lnk{margin-right:14px;font-size:11px}
++.ldb-gd{display:inline-block;width:6px;height:6px;margin-left:3px;border-radius:50%;vertical-align:1px}
++.dr-menu.box-menu[hidden]{display:none}
++.box-menu:focus{outline:none}
++.lv-tip{position:fixed;z-index:70;pointer-events:none;min-width:150px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);box-shadow:0 6px 18px rgba(0,0,0,.1);font-size:11px;color:var(--text-2)}
++.lv-tip[hidden]{display:none}
++.lv-tip b{display:block;margin-bottom:3px;font-weight:600;color:var(--text)}
++.lv-tip div{display:flex;justify-content:space-between;gap:16px;font-variant-numeric:tabular-nums}
++.lv-tip i{font-style:normal;color:var(--text)}
+diff --git a/apps/edge-bff/terminal/src/ui/boxMenu.ts b/apps/edge-bff/terminal/src/ui/boxMenu.ts
+new file mode 100644
+index 000000000..eedfe1cf7
+--- /dev/null
++++ b/apps/edge-bff/terminal/src/ui/boxMenu.ts
+@@ -0,0 +1,24 @@
++/* The right-click menu of an indicator's floating box (UD658: Loaders' groups): the chart's own menu (.dr-menu), over the page. */
++export interface BoxMenuItem { icon: string; text: string; keys?: string; on?: boolean; run: () => void }
++let el: HTMLElement | null = null;
++export const boxMenuOpen = () => !!el && !el.hidden;
++export function closeBoxMenu() { if (el) el.hidden = true }
++export function openBoxMenu(x: number, y: number, items: (BoxMenuItem | null)[]) {
++  if (!el) {
++    el = document.createElement('div'); el.className = 'dr-menu ind-menu box-menu'; el.tabIndex = -1; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Broker actions'); document.body.appendChild(el);
++    document.addEventListener('pointerdown', e => { if (boxMenuOpen() && !el!.contains(e.target as Node)) closeBoxMenu() }, true);
++    addEventListener('blur', closeBoxMenu); addEventListener('resize', closeBoxMenu);
++    /* Esc closes the menu only: the selection it was opened on stays (indicators.ts clears that on the next Esc) */
++    addEventListener('keydown', e => { if (!boxMenuOpen()) return; const list = [...el!.querySelectorAll<HTMLElement>('.dr-mi:not([disabled])')], k = list.indexOf(document.activeElement as HTMLElement);
++      if (e.key === 'Escape') { e.stopImmediatePropagation(); closeBoxMenu() }
++      else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && list.length) { e.preventDefault(); list[(k + (e.key === 'ArrowDown' ? 1 : list.length - (k < 0 ? 0 : 1))) % list.length].focus() } }, true);
++    el.addEventListener('contextmenu', e => e.preventDefault());
++  }
++  el.replaceChildren(...items.map(q => { if (!q) return Object.assign(document.createElement('i'), { className:'dr-msep' });
++    const b = document.createElement('button'); b.type = 'button'; b.className = 'dr-mi'; b.setAttribute('role', 'menuitem'); b.disabled = q.on === false; b.innerHTML = q.icon;
++    const s = document.createElement('span'); s.textContent = q.text; b.appendChild(s); if (q.keys) { const k = document.createElement('kbd'); k.textContent = q.keys; b.appendChild(k) }
++    b.onclick = () => { closeBoxMenu(); q.run() }; return b }));
++  el.hidden = false;
++  el.style.left = Math.max(8, Math.min(x, innerWidth - el.offsetWidth - 8)) + 'px'; el.style.top = Math.max(8, Math.min(y, innerHeight - el.offsetHeight - 8)) + 'px';
++  el.focus({ preventScroll:true });
++}
