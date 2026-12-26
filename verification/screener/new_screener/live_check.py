@@ -2,7 +2,10 @@
 
   RUN_JOB_EXTRA_VARS='ST_KEY=${{screener-table.SCREENER_TABLE_KEY}}' scripts/onboarding/run_job.sh verification/screener/new_screener/live_check.py <params.json: {}> <log>
 
+With the pair OLD_KEY=${{screener-worker.SCREENER_WORKER_KEY}} and the extra file apps/edge-bff/screener/src/core/presets.json it also asks the current Screener the presets both have and compares the stocks.
+
 Prints the dates, how many stocks pass each preset, one condition on each timeframe, the refusals, and how long the answers took. Counts and times only, never a key."""
+import gzip
 import json
 import os
 import time
@@ -68,6 +71,42 @@ bad += [] if status == 400 else ['no number']
 status, a, _ = ask('GET', '/v1/meta', key='x' * 64)
 out('a wrong key', status=status)
 bad += [] if status == 401 else ['key']
+
+
+def old(definition, n):
+    """the current Screener's worker on the same presets.json (an extra file of the job); it may be asleep: asked again for two minutes"""
+    body = {'schema_version': 1, 'client_order': {'page': 'livecheck00000001', 'seq': n}, 'definition': definition,
+            'context': {'rights': ['flow_point_in_time'], 'allow': dict.fromkeys(('indicator', 'flow_indicator', 'candle_pattern', 'screener_metric', 'timeframe'), '*')}}   # the administrator's, as edge-bff sends it
+    for _ in range(24):
+        try:
+            request = urllib.request.Request('http://screener-worker.railway.internal:8080/v1/run', method='POST', data=json.dumps(body).encode(), headers={
+                'content-type': 'application/json', 'x-screener-worker-key': os.environ['OLD_KEY'], 'x-screener-owner': '0' * 16})
+            with urllib.request.urlopen(request, timeout=60) as r:
+                raw = r.read()
+                return r.status, json.loads(gzip.decompress(raw) if raw[:2] == b'\x1f\x8b' else raw)
+        except urllib.error.HTTPError as e:
+            if e.code != 503:
+                return e.code, json.loads(e.read() or b'{}')
+        except urllib.error.URLError:
+            pass
+        time.sleep(5)
+    return 503, {}
+
+
+if os.environ.get('OLD_KEY'):
+    mine, same, stocks = {p['id']: p for p in cat['presets']}, 0, 0
+    for n, p in enumerate([p for p in json.load(open('presets.json'))['presets'] if p['id'] in mine], 1):
+        d = p['definition']
+        status, a = old(d, n)
+        uni = {**UNI, 'adv': d['universe']['adv20_min_idr'] / 1e9, 'price': d['universe']['price_min']}
+        _, b, _ = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'conds': [cond(k, q) for k, q in enumerate(mine[p['id']]['c'])], 'uni': uni})
+        was, now = ({r['ticker'] for r in a.get('rows', []) if r['status'] == 'match'}, {r['t'] for r in b['rows'] if not r['near']})
+        same, stocks = same + (was == now and status == 200), stocks + len(was)
+        out('old and new ' + p['id'], status=status, old=len(was), new=len(now), eligible=[a.get('universe', {}).get('eligible'), b['eligible']], only_old=len(was - now), only_new=len(now - was),
+            examples=sorted(was ^ now)[:6], old_data=(a.get('data') or {}).get('price_through') or a.get('error', {}).get('code'))
+        if status != 200 or was != now:
+            bad.append('old and new ' + p['id'])
+    out('presets alike', same=same, of=n, stocks=stocks)
 times.sort()
 out('times', n=len(times), median=times[len(times) // 2], longest=times[-1])
 print('VERDICT ' + ('PASS' if not bad else 'FAIL ' + json.dumps(bad)), flush=True)

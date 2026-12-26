@@ -56749,7 +56749,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "fix_commits": [
     "453ef7022"
@@ -56843,7 +56843,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "fix_commits": [
     "453ef7022"
@@ -56921,7 +56921,7 @@
     "1003e30b8"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the engine suite, the page, Terminal and worker tests; the other families byte for byte against the engine before.",
    "status": "to_check",
    "open_row": "",
@@ -56956,7 +56956,7 @@
     "b6bb7f78b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: verification/chart_patterns/sideways_engine_check.ts (162 of the 286 accepted boxes shown as the same box and 23 of the 103 others, 66 and 13 with the engine on the beta); the other patterns the same on real sets; 864 cut series without a difference; tests of the engine, the limits script, the Terminal's patterns, the Pattern Scan page and the pattern-worker.",
    "status": "waiting",
    "open_row": "",
@@ -56983,7 +56983,7 @@
     "7721b2ade"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/sideways.test.ts reads every figure of a box both ways, closes on the middle included; the figures in out/key-SM5.json equal the labels' reading.",
    "status": "waiting",
    "open_row": "",
@@ -57010,7 +57010,7 @@
     "b55f4575d"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: a made-up channel with one close back inside (tests/sideways.test.ts, fails with the rule before); on the answered charts boxes shown twice 366 before, 31 after.",
    "status": "waiting",
    "open_row": "",
@@ -57037,7 +57037,7 @@
     "b4111a1a4"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/sideways.test.ts (made-up paths: a price that falls through the first bar, one that starts in a rise, a complete channel); the five boxes with the user's own lines pass Strict (scripts/tests/test_chart_pattern_limits.py); of the answered boxes of the chart's own timeframe 42 right and none wrong pass.",
    "status": "waiting",
    "open_row": "",
@@ -57068,7 +57068,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
@@ -57097,7 +57097,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
@@ -57126,7 +57126,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
@@ -57154,7 +57154,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
@@ -57182,7 +57182,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
@@ -57206,7 +57206,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "7c28cc02d"
@@ -57235,7 +57235,7 @@
     "515bf6ea3"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/table.test.ts (6,000 conditions on an invented market), tests/service.test.ts, tests/bench on published files (README Measured).",
    "status": "to_check",
    "open_row": "",
@@ -57261,7 +57261,7 @@
     "2c6ab81ae"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_screener2.py, screener2/tests, terminal-api tests/test_screener_table.py, the mockup's checks on the same sources, and one walk through the page in the shell on the real table (2026-12-26).",
    "status": "to_check",
    "open_row": "",
@@ -57288,7 +57288,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "d64e6b718"
@@ -57313,7 +57313,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "7ad6016c1"
@@ -57338,7 +57338,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "7ad6016c1"
@@ -57363,7 +57363,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "d5de1b11e",
@@ -57389,7 +57389,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "d5de1b11e"
@@ -57414,7 +57414,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "8e607c00b"
@@ -57439,7 +57439,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "45357fef9"
@@ -57464,7 +57464,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "759ea3508"
@@ -57489,7 +57489,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "759ea3508"
@@ -57514,7 +57514,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "4f977bc2d"
@@ -57539,7 +57539,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "2c6ab81ae"
@@ -57564,7 +57564,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "0d6f4a9f5"

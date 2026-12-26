@@ -24660,7 +24660,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed on the branch in the mockup; tested by its author only. Not measured: the Screener on main and the other pages' heads.
 - **Lesson.** A head that stays is looked at in the zooms people use, not at 100% alone.
 
-### M1246 — The new Screener's catalog: a setting that changed nothing, and a number of brokers read in billions of rupiah (found 2026-12-26 by the sub-agent that rewrote the words, the second part by the author while checking it; not deployed; fixed in `8e607c00b`)
+### M1246 — The new Screener's catalog: a setting that changed nothing, and a number of brokers read in billions of rupiah (found 2026-12-26 by the sub-agent that rewrote the words, the second part by the author while checking it; fixed in `8e607c00b`, on the beta since `ac7f499eb`, 2026-12-26)
 
 - **Symptom.** EDGE Big-Trade Spike (FL54): the four choices of "Marked when" gave one answer. Broker Inventory (FL23): "Top 3, in %" was labelled "lots"; and with "Top 3, today" or "One broker" its filter "Brokers adding" (how many brokers) was divided by a billion, so "more than 2" never passed.
 - **Root cause (verified).** FL54's choices carried no parameter (`"s": {}`) although the engine has `spike_method` and `z_threshold`. The unit of a setting was applied to every filter of the indicator, by the same expression written in seven files, the comparison with the old Screener included, so that comparison could not see it.
@@ -24705,7 +24705,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Open on main. The new Screener on the branch does not have it.
 - **Lesson.** A figure "per year" names its candles a year.
 
-### M1251 — A merge was pushed with its conflict marks still in four record files (2026-12-26, session branch only; put right in `3bda6d4bf` minutes later)
+### M1251 — A merge was pushed with its conflict marks still in four record files (2026-12-26, a session's branch, before any deploy; put right in `3bda6d4bf` minutes later)
 
 - **Symptom.** `d03d9e041` on the session branch held `<<<<<<<` and `>>>>>>>` in EXEC.md, KNOWN_SLOP.md, RECHECK.md and the ledger (no valid JSON). Nothing deploys from that branch; no code file was touched.
 - **Root cause.** The script that joins the two sides stopped on its own check, and the commands after it (`git add -A`, commit, push) stood in the same line without `&&`, so they ran all the same.
@@ -24714,7 +24714,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed.
 - **Lesson.** `git diff --check` finds the marks: it goes before the commit, and its failure stops the line.
 
-### M1252 — Four services that send Telegram messages stood outside the shared retry rule, and the test that says so ran in no workflow (found 2026-12-26 by its author; fixed on the branch in `4f977bc2d`, not deployed; tested by its author only)
+### M1252 — Four services that send Telegram messages stood outside the shared retry rule, and the test that says so ran in no workflow (found 2026-12-26 by its author; fixed in `4f977bc2d`; each of the four services runs it from its next upload, register UD922; tested by its author only)
 
 - **Symptom.** `scripts/tests/test_notify_retry.py` failed on `main` (`500695d33`): asset-price-loader, asset-publisher, asset-redis-worker and idx-redis-worker read `TELEGRAM_NOTIFY_URL` and are in neither of its lists. No CI run was red.
 - **Root cause (verified in the code).** (1) The rule of M662 (tries over about 3 minutes, because telegram-monitor sleeps and a request can be lost while it wakes) is written into each sender by hand. The asset services came after it (2026-12-24, 2026-12-25): two copied the waits as a bare list, one waited 5, 20 and 60 s only. idx-redis-worker sent since 2026-12-10 with three tries 2, 4 and 8 s apart (its last wait after the last try): its daily check and its "feed silent" notice could be lost. Whether one was lost is not known: the log lines `notice_failed` and `check_report_failed` of that service would tell.
@@ -24725,7 +24725,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** The four services are CLI uploads: each runs its old code until it is uploaded (register UD922).
 - **Lesson.** A new sender copies the constant's name, not its numbers; a test folder is run whole.
 
-### M1253 — The new Screener asked the browser whether it is seen, and gave up on a service that was starting (found 2026-12-26 by its author, reading the page against `main`'s page loading as the user asked; fixed on the branch in `2c6ab81ae`, never deployed; tested by its author only)
+### M1253 — The new Screener asked the browser whether it is seen, and gave up on a service that was starting (found 2026-12-26 by its author, reading the page against `main`'s page loading as the user asked; fixed in `2c6ab81ae` before the page was first on the beta; tested by its author only)
 
 - **Symptom.** (1) A New Screener tab of EDGE left open and come back to did not look for a newer publication. (2) While the service prepares its table the page said "could not open" at once.
 - **Root cause (verified).** (1) `visibilitychange` speaks of the browser's tab; a tab of EDGE put away is a frame the browser still calls visible (M1171, `shared/seen.ts`, on `main` since the same day). (2) The page did not use `shared/warming.ts`, the rule of the other pages that ask a service.
@@ -24734,7 +24734,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified.** In EDGE's shell with two tabs: away, no request in 2.5 s; back, the dates are read within 30 ms; a service that refuses twice opens by itself at the third ask. Opened and reloaded with 200 ms added to every request: nothing asked twice, the reads leave with the frame; the frame starts as Pattern Scan's and the Radar's do (435 to 460 ms).
 - **Lesson.** A feature built on a branch is read against `PAGE_LOAD_ARCHITECTURE.md` and `PAGE_PERFORMANCE.md` section 7 again after every merge of `main`, not once.
 
-### M1254 — CI red on `main`: a test imports a function from the file it was moved out of (found 2026-12-26 by its author at the merge of `f87f957e2`; the import fixed on the branch; the beta's image holds no test and is not concerned)
+### M1254 — CI red on `main`: a test imports a function from the file it was moved out of (found 2026-12-26 by its author at the merge of `f87f957e2`; fixed on `main` in `850777e02`; the beta's image holds no test and is not concerned)
 
 - **Symptom.** `screener-and-backtest-page` and `edge-bff (1/2)` failed on `f87f957e2`: `workspace-tabs.test.ts(6,98): error TS2459 ... 'instrumentsOf' locally, but it is not exported`. Behind it one expectation of the same file (a security without a sector: "Undefined") was out of date too.
 - **Root cause (verified).** `b21ab356f` (UD715 b) moved `instrumentsOf` from `shared/workspace-tabs.ts` to `shared/instruments.ts`; the shell module's tests live in `screener/tests/page/`, another page's folder, which that change did not run.
@@ -24742,7 +24742,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution.** The test imports it from `shared/instruments.ts` and expects "Other", as UD715 b decided. Before a change of a `shared/` file is pushed: `grep -rl <its name> apps/edge-bff --include=*.ts`, and the type check of every page found.
 - **Status.** Fixed. The session that made the change fixed it on `main` in the same hour (`850777e02`, the note under M1176); this branch takes that version.
 
-### M1255 — A blank band in the new Screener's filter bar on laptops of about 1376 to 1430 px (found 2026-12-26 by its author in the side by side before the deploy; the agreed HTML had it too; fixed on the branch before it was ever deployed; tested by its author only)
+### M1255 — A blank band in the new Screener's filter bar on laptops of about 1376 to 1430 px (found 2026-12-26 by its author in the side by side before the deploy; the agreed HTML had it too; fixed in `0d6f4a9f5` before the page was first on the beta; tested by its author only)
 
 - **Symptom.** Under the filter buttons stood an empty line of 37 px. On a 1366 px laptop "More" stood alone on a second line.
 - **Root cause (verified).** Reset keeps its room while no filter was changed (`visibility: hidden`, so that nothing moves when it appears: KNOWN SLOP KS-09). Where the row was a few pixels too short, that unseen button alone went to a second line.
