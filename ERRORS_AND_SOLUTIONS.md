@@ -25489,3 +25489,32 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **After the merge with `main` `2617d1e3a`:** the same 180 clicks: 0 wrong (29 on `main`'s build the same hour; the hover named the point under it 180 of 180 times on both). The full `look_check11` PASS with fresh rows, run as three parts that hold every block once (381 s); the changed map step fails on `main`'s build at both widths (30 Nov clicked, 10 Dec selected). Terminal vitest 2,536.
 - **Status:** fixed in `2df8fb494`, on the beta since `54060ab99` (2026-12-26, edge-bff `7df7a8c5`); the script the beta serves is the build tested, byte for byte; not on the live site (`6c739f7fc`); tested by its author only.
 - **Lesson:** what the hover names and what a click selects come from one function; a check changed to step around a failing sample first says why the sample failed.
+
+### M1461 — Sector Analysis: the Beta and correlation window shows "120" for every sector's and every company's name, and a click on a sector empties the chart (found 2026-12-26 while the Sector scatters were measured for UD940; open, the fix asked in UD943)
+
+- **Symptom:** the window of the card Beta and correlation (`pmT`), opened on the files of 2026-12-23: its left list names all eleven sectors "120", the line under every ticker of its table (the company's name) reads "120" (or the stock's own smaller count, "110"), and a click on a sector's row gives "Stocks in 120" with no dot and no stock. The number is the count of daily returns of the chosen window (20D shows 20).
+- **Verified cause:** `apps/edge-bff/sector/src/xv-pm.ts`: `m()` returns its figures with a key `n` (the count of paired returns), and both users spread it over an object whose `n` is the name: `({ n, ...m(D.sec(n)) })` (the sectors) and `({ ...s, ...m(s.c), ws })` (the stocks). The later key wins. `n` was added to `m()` in `c54f85421` (2026-12-14, the coverage mark H-06).
+- **Where:** the beta and the live site (`origin/live` `6c739f7fc` holds the same line). The card itself is not affected.
+- **General class:** two meanings of one short key merged by a spread; the type check does not see it here.
+- **Fix (not built):** the count under a name of its own (`cov`), read by the mark and the note; a unit test on both rows' names, and a look step that reads the list's names. In a temporary copy with the sectors' line corrected the list and the chart worked for all eleven sectors.
+- **Status:** open; asked, UD943.
+
+### M1462 — Sector Analysis scatters: a click on a dot that is seen selects another stock or sector standing close (measured 2026-12-26 for UD940; open, the fix asked in UD940)
+
+- **Measured** on a local build of `54060ab99` with the page's real files of 2026-12-23 (made by the publisher's own `sector.files`, read-only): the pointer put on the middle of every dot. A dot whose middle another dot's ink covers is left out (there the dot on top is the right answer). Wrong = the dot seen at that pixel is not the one picked.
+
+  | Chart | Maps | Dots seen | Wrong |
+  |---|---|---|---|
+  | Card Momentum | 12 horizon pairs | 132 | 1 (0.8 %) |
+  | Card Rotation map | 14 dates | 150 | 4 (2.7 %) |
+  | Card stock momentum quadrant | 11 sectors | 780 | 55 (7.1 %) |
+  | Window Momentum | 11 sectors | 706 | 144 (20.4 %) |
+  | Window stock momentum quadrant | 11 sectors | 589 | 127 (21.6 %) |
+  | Window Beta and correlation (M1461's line corrected in the copy) | 11 sectors | 764 | 72 (9.4 %) |
+  | Window Rotation map | 1 | 10 | 0 |
+
+  All at 1440 px: 403 of 3,131 (12.9 %). The cards at 390 px: 3 of 132, 1 of 145, 83 of 753 (11.0 %). Real clicks agreed with the reading 100 of 100 times (60 on the quadrant card, 40 on its window).
+- **What the reader sees:** hover and click agree here (unlike M1460): the tip already names the wrong stock, so a small stock beside a larger or later one cannot be pointed at without zooming in.
+- **Verified cause:** the cards (`cards/ov.ts`, `cards/rot.ts`): click and tip read the transparent circle under the pointer, larger than the dot (10, 8, `max(6, r + 1)` px). The windows (`xv.ts` `nearAt`): `q < Math.max(bd, (r + 3)²)` lets a later dot replace a nearer one whenever the pointer is within its own radius plus 3 px.
+- **General class:** KS-23: which item the pointer is on, answered by something else than the distance to the marks (M1460).
+- **Status:** open; asked, UD940; plan in `PLAN.md` SCATTER-PICK.
