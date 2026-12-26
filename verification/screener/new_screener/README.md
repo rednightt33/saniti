@@ -8,6 +8,8 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | `apps/screener-table/catalog.json` | the agreed list, kept with the service since stage 1 (2026-12-25): each indicator's filters, settings, units and common numbers, the presets, Radar, what waits for data, what is left out |
 | `api.ts` | what the page asks its server: `meta`, `screen`, `counts`, `why`, `find`. The real page keeps it |
 | `page.ts` | the page. It knows `catalog.json` and `api.ts` only. Shared code used: number formats (`shared/fmt.ts`, `screener/src/format.ts`), sorting (`table-sort.ts`), one Tab stop (`table-rove.ts`), the indicator search, the broker row, the focus ring |
+| `menus.ts`, `menus.css` | the bar's menus in three designs behind a switch in the grey strip, until the user chooses (UD661); the bar that never moves (ERRORS M1159) |
+| `names.ts` | the names of the real indices, groups and industries, so that a list is as long as it will be; their members are invented |
 | `dummy.ts` | the server of the mockup: the Screener's own formulas on the synthetic market; a choice the current engine does not hold gets an invented figure (`checks.cjs all` lists them) |
 | `page.css`, `window.css` | what is added to the template's style sheets |
 | `build.mjs` | `node build.mjs out.html` writes one file with everything in it (never committed) |

@@ -24214,6 +24214,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson:** the checklist is run on a mockup before it is shown, not after the user asks; a touch area is tested by asking which element answers at each control's middle.
 - **Numbering:** written as M1151 on the branch; main's M1151 is the Terminal's ticker search, so this one is M1158 (merge of 2026-12-25)
 
+### M1159 — A box ticked in the new Screener's filter bar went to another row (found 2026-12-26 by the user on version 1 of the HTML: "liat 1 dan 2 box merah saya cek malah pindah ke row paling awah"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
+
+- **Symptom.** With "Hide stale" ticked, the box, its neighbours and the count of stocks moved from the first row of the bar to a third row that was not there before.
+- **Root cause (measured).** A choice changed the width of the bar's parts: "Reset filters" came into the row, and each button was as wide as its own text ("All sectors", "Consumer Non-Cyclicals +1"), so the row broke at another place. Version 2 had taken the
+  two boxes out of the row but kept the cause: over 18 widths and 12 choices, 1,206 of 4,320 positions of its controls changed.
+- **General class.** KNOWN SLOP KS-09: a control row whose parts are as wide as their state. Any bar of EDGE whose buttons show what is chosen, or that shows Reset, Clear or a count only at times.
+- **Solution.** Every filter button has a width of its own (its longest usual text; a longer one ends in "…" with the full text as its title, the "+2" always seen), Reset and "Near misses" keep their place when they have nothing to do, the two counts have room for three digits.
+  `gates.cjs still`: at 18 widths from 620 to 2,200 px no choice of a filter moves a control of the bar, of the results' head or of the page's head: 0 of 4,536.
+- **Status.** Fixed on the branch in the mockup; tested by its author only. The page built in stage 3 takes the same rule and the same gate.
+- **Lesson.** A layout checked in its first state is not checked: each state a person can put it in is measured against the first.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.

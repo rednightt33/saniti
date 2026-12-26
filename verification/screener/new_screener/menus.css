@@ -1,0 +1,44 @@
+/* The filter bar: no control changes its width, comes or goes with a choice, so nothing beside or under it moves (KNOWN SLOP KS-09; the user 2026-12-26). */
+.bx .fb{justify-content:flex-start;gap:5px;flex:none;padding:0 10px}.fb .fbt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.fb .fbt{flex:0 1 auto}.fb .fbn{flex:none}.fb>.ic:last-child{margin-left:auto}.f-radar{width:90px}.f-idx{width:126px}.f-sec{width:130px}.f-cap{width:112px}.f-adv{width:126px}.f-price{width:126px}.f-more{width:82px;justify-content:flex-start!important}.bx-a[disabled]{visibility:hidden}
+.bx .f-more .cnt{margin:0;width:16px;min-width:0;padding:0;text-align:center;flex:none}
+#mnu{display:flex;align-items:center;gap:8px;margin-left:auto}#mnu+#thm{margin-left:0}
+/* ---- the three designs: what they share is the Radar menu's build ---- */
+#pop .mn.mo{padding:0;max-height:min(620px,78vh);overflow:hidden}
+.mo .mo-mh,.mo .mo-own,.mo .mo-mft,.mo .mo-ms,.mo .mo-hd,.mo .mo-pr{padding-left:14px;padding-right:14px}.mo :is(.mo-mh,.mo-own,.mo-mft,.mo-hd){padding-right:calc(14px + var(--sb,0px))}
+.mo-mh{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:var(--fs-sm);color:var(--text-2);border-bottom:1px solid var(--border)}.mo-mh i{font-style:normal;color:var(--text-3)}
+.mo>.srch{flex:none;margin:10px calc(14px + var(--sb,0px)) 8px 14px}.mo>.srch .inp{width:100%}
+.mo .lsc{max-height:none;flex:1 1 auto;padding-bottom:0}.mo .lsc.mo-pad{padding:12px 0}.o-b .lsc.mo-pad{padding:4px 0}
+.mo-ms{display:grid;gap:2px;padding-top:12px;padding-bottom:6px}.mo-ms b{font-weight:var(--fw-semibold)}
+.mo-mft{flex:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;border-top:1px solid var(--border);font-size:var(--fs-sm);color:var(--text-2)}.mo-mft b{color:var(--text);font-weight:var(--fw-semibold)}.mo-mft .btn{margin-right:-9px}.mo-mft .btn[disabled]{visibility:hidden}
+.mo-own{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;border-top:1px solid var(--border);font-size:var(--fs-sm);color:var(--text-2)}.mo-own .vrow{flex-wrap:nowrap}
+.mo-nb{white-space:nowrap}.mo-dt0{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%}
+.mo-nmx{min-width:0;line-height:var(--lh-tight);text-wrap:pretty}
+.mo-hds{flex:none;border-bottom:1px solid var(--border)}.mo-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:9px;padding-bottom:9px}.mo-hd+.mo-hd{padding-top:0}.mo-hd b{font-weight:var(--fw-semibold)}.mo-hd b i{font-style:normal;font-weight:var(--fw-regular);color:var(--text-3)}.mo-hd small{display:block;font-size:var(--fs-sm);color:var(--text-2);line-height:var(--lh-tight)}
+.mo-mh.mo-sg{border-bottom:0;padding-top:4px}.mo-mh.mo-sg+.srch{margin-top:2px}
+/* a preset: a name, what it screens, how many stocks pass */
+.mo-prs{display:grid}.mo-pr{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding-top:9px;padding-bottom:10px;border-top:1px solid var(--border)}.mo-pr:first-child{border-top-color:transparent}.mo-pr:hover{background:var(--hover)}.mo-pr.on{background:var(--pick)}
+.mo-pt{display:grid;gap:3px;min-width:0}.mo-pr b{font-weight:var(--fw-semibold)}.mo-pr small{font-size:var(--fs-sm);line-height:var(--lh-tight);color:var(--text-2);text-wrap:pretty}
+.mo-pn{font-weight:var(--fw-semibold);text-align:right;min-width:24px}.mo-pn.z{color:var(--text-3);font-weight:var(--fw-regular)}
+.mo-cds{display:flex;flex-wrap:wrap;gap:4px 10px;padding-top:3px;font-size:var(--fs-sm);color:var(--text-2)}.mo-cds span{display:inline-flex;align-items:center;gap:5px}.mo-cds i{width:7px;height:7px;border-radius:2px}
+/* ---- A: chips, as the Radar's levels ---- */
+#pop .mn.o-a{width:352px}#pop .mn.o-a:is(.m-cap,.m-adv,.m-price){width:320px}
+.mo-chs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px}.mo-pad>.mo-chs{padding:0 14px}.mo-chs .mo-ch{height:26px;padding:0 9px;color:var(--text-2);max-width:100%;min-width:0}.mo-chs .mo-ch i{font-style:normal;color:var(--text-3)}.mo-chs .mo-ch .mo-dt0{margin-right:1px}.mo-chs .mo-ch.on{background:var(--text);border-color:var(--text);color:var(--surface)}.mo-chs .mo-ch.on i:not(.mo-dt0){color:inherit}
+/* ---- B: rows with a mark, a bar and a number, each on its own line of the list ---- */
+#pop .mn.o-b{width:380px}#pop .mn.o-b:is(.m-cap,.m-adv,.m-price){width:336px}#pop .mn.o-b.m-presets{width:420px}
+.o-b .mo-mh i{width:44px;text-align:right}
+.mo-rbs{display:grid;padding:4px 0}.mo-pad>.mo-rbs{padding:0}.mo-rb{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:14px minmax(0,1fr) 76px 30px;gap:0 10px;align-items:center;min-height:32px;padding:5px 14px}.mo-rb:hover{background:var(--hover)}.mo-rb.on{background:var(--pick)}
+.mo-rbt{display:flex;align-items:center;gap:8px;min-width:0}.mo-rbt small{flex:none;font-size:var(--fs-sm);color:var(--text-3)}.mo-rb.on .mo-nmx{font-weight:var(--fw-semibold)}
+.mo-ckb,.mo-rdo{box-sizing:border-box;width:14px;height:14px;border:1px solid var(--border-strong,var(--gray-400));background:var(--surface);display:grid;place-items:center}.mo-ckb{border-radius:3px}.mo-rdo{border-radius:50%}.mo-rb.on .mo-ckb{background:var(--text);border-color:var(--text);color:var(--surface)}.mo-ckb .ic{width:10px;height:10px;stroke-width:2.6}.mo-rb.on .mo-rdo{border:4px solid var(--text)}
+.mo-brx{display:block;height:6px;border-radius:3px;background:var(--sel);overflow:hidden}.mo-brx i{display:block;height:100%;border-radius:3px;background:var(--text-3)}.mo-rb.on .mo-brx i:not([style*=background]){background:var(--text)}.mo-nx{text-align:right;color:var(--text-2)}
+.o-b .mo-pr{grid-template-columns:minmax(0,1fr) 56px 24px}.o-b .mo-pr .mo-brx{margin-top:7px}.o-b .mo-pr.on .mo-brx i{background:var(--text)}
+/* ---- C: tiles ---- */
+#pop .mn.o-c{width:432px}#pop .mn.o-c.m-presets{width:640px}#pop .mn.o-c:is(.m-adv,.m-price){width:352px}
+.mo-tls{display:grid;gap:8px;padding:10px 14px}.mo-pad>.mo-tls{padding:0 14px}.mo-tls.c2{grid-template-columns:1fr 1fr}.mo-tls.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mo-tl{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:grid;gap:1px;align-content:center;min-height:48px;padding:6px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}.mo-tl:hover{background:var(--hover)}.mo-tl .mo-nmx{font-weight:var(--fw-medium);display:block}.mo-tl .mo-dt0{margin-right:7px;vertical-align:1px}.mo-tl.on .mo-nmx,.mo-tl .mo-nmx{overflow-wrap:anywhere}.mo-tl small{font-size:var(--fs-sm);color:var(--text-2)}.mo-tl.on{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}.mo-tl.on .mo-nmx{padding-right:16px}.mo-tl .mo-tk{position:absolute;right:8px;top:9px;width:12px;height:12px;stroke-width:2.4}
+.mo-strs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:0 14px}.mo-st{all:unset;box-sizing:border-box;cursor:pointer;display:grid;justify-items:center;gap:1px;padding:8px 2px;border:1px solid var(--border);border-radius:var(--r-md)}.mo-st:hover{background:var(--hover)}.mo-st b{font-weight:var(--fw-semibold)}.mo-st small{font-size:var(--fs-xs);color:var(--text-2);white-space:nowrap}.mo-stb{display:flex;align-items:flex-end;height:56px;padding-bottom:6px}.mo-stb i{width:22px;border-radius:3px 3px 0 0;background:var(--gray-300,#d4d4d4)}.mo-st.on{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}.mo-st.on .mo-stb i{background:var(--text)}
+.o-c .mo-prs{grid-template-columns:1fr 1fr;gap:8px;padding:2px 14px 6px}.o-c .mo-pr{border:1px solid var(--border)!important;border-radius:var(--r-md);padding:10px 12px;align-content:start}.o-c .mo-pr.on{border-color:var(--text)!important;box-shadow:inset 0 0 0 1px var(--text);background:none}
+.mo :is(.mo-rb,.mo-tl,.mo-st,.mo-pr):focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px;border-radius:6px}
+@media(max-width:760px){#pop .mn.mo{width:calc(100vw - 16px)!important}.mo-rb{min-height:44px}.o-c .mo-prs{grid-template-columns:1fr}.mo-chs .mo-ch{height:32px}.bx .fb{width:auto;flex:1 1 30%}}
+/* the two counts keep their room: a shorter number moved the buttons beside it */
+.rs-h .big{min-width:104px}.rs-h .sw{min-width:140px;flex:none}.rs-h .sw.none0{visibility:hidden}.rs.nar .rs-h .big{min-width:88px}.rs.nar .rs-h .sw{min-width:122px}#mnu button{white-space:nowrap}@media(max-width:760px){.mock{flex-wrap:wrap!important}#mnu{margin:0;max-width:100%;overflow-x:auto}#mnu>span{display:none}}.bx .bx-n{min-width:124px;text-align:right}@container (max-width:1500px){.bx .bx-n{min-width:80px}.bx-w{display:none}}

@@ -56193,6 +56193,31 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1159",
+   "finding_id": "M1159",
+   "title": "A box ticked in the new Screener's filter bar went to another row",
+   "errors": [
+    "M1159"
+   ],
+   "finding": "ERRORS M1159 symptom: with \"Hide stale\" ticked, the box, its neighbours and the count of stocks moved from the first row of the filter bar to a third row (the user, 2026-12-26, version 1 of the HTML); over 18 widths and 12 choices 1,206 of 4,320 positions changed in version 2.",
+   "fix_note": "verification/screener/new_screener/page.ts (draw, kids, same; perFrame), page.css, window.css",
+   "author_test": "By its author only: gates.cjs still, 18 widths, 12 choices, none moves.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "PENDING"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1159"
   }
  ]
 }
