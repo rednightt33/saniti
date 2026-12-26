@@ -1147,6 +1147,29 @@ def test_the_candles_of_a_scan_are_kept_beside_the_newest_result_and_answered_fo
     assert c.get(url + 'AAAA,BBBB', headers=c.h).json()['candles'] == {'1D': {'AAAA': {**PACK, 'c': [200, 1]}}}
 
 
+def test_a_timeframe_larger_than_the_screeners_answers_is_read_and_stored(app, worker, database):
+    """ERRORS M1430 (2026-12-26): 1D of Loose with every stock's candles is about 18 MB of JSON; read under the Screener's 16 MB it was
+    refused at the end of the scan, 503, and nothing was stored. A pattern scan's answers have their own limit."""
+    c = app
+    big = {'ZZZZ': {**PACK, 'pad': 'x' * (17 * 1024 * 1024)}}
+    worker.candles = {'1D': {'AAAA': PACK, **big}}
+    r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'loose'})
+    assert r.status_code == 200, r.text[:200]
+    assert rows_of(database, "SELECT profile, timeframe, state FROM edge_bff.pattern_scan_results") == [('loose', '1D', 'done')]
+    assert c.get('/api/pattern-scan/v1/candles?profile=loose&1D=AAAA', headers=c.h).json()['candles'] == {'1D': {'AAAA': PACK}}
+
+
+def test_an_answer_over_the_limit_is_refused_and_said_in_the_log(app, worker, database, monkeypatch, caplog):
+    c = app
+    monkeypatch.setattr(pattern_scan, 'ANSWER_BYTES', 4096)
+    worker.candles = {'1D': {'AAAA': {**PACK, 'pad': 'x' * 8192}}}
+    with caplog.at_level('ERROR', logger='edge_bff.pattern_scan'):
+        r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'})
+    assert r.status_code == 503 and r.json()['error']['code'] == 'PATTERN_SCAN_UNAVAILABLE'
+    said = [json.loads(x.getMessage()) for x in caplog.records if 'pattern_scan_answer_unreadable' in x.getMessage()]
+    assert len(said) == 1 and said[0]['allowed'] == 4096 and said[0]['gzip_bytes'] > 0 and '4096' in said[0]['reason']
+
+
 def test_no_request_reads_candles_from_the_database_a_restart_fills_the_memory_beside_them(settings, store, worker, database, monkeypatch):
     """PAGE_PERFORMANCE.md section 7.2, principle 1: a person's request never reads a price from the database. A new process holds
     nothing: its loop reads the stored packs beside the requests, the route itself only memory; a result another site stored is

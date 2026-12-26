@@ -115,7 +115,9 @@ proposed values are **not measured on Railway**: the scan's cost is the screener
 
 Memory (Railway, not a variable): the daily bars (about 60 MB), at most three frames (4h, 1h, 15m) of about 75 MB each, and the threads'
 heaps. Measured on the service 2026-12-26: 942 MiB at the peak of a screen of four timeframes with 2 threads, 834 MiB after it until the service
-sleeps; about 106 MB more a thread (measured on another machine). The limit is 2 GB.
+sleeps; about 106 MB more a thread (measured on another machine). With 10 threads, Loose, the same day:
+2,007 MiB at the peak, about 7 cores, 2 min 21 s for the four timeframes. The limits are 4 GB and 20 vCPU
+since 2026-12-26 (the user's; one update call sends both, or Railway resets the other).
 
 ## Logs
 

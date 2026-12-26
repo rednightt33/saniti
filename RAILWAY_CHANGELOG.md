@@ -11,6 +11,18 @@
 - **Not read back:** the page as a signed-in user: the user's eye, the logos first.
 - **What the live site sees:** nothing (`6c739f7f`).
 
+## 2026-12-26 — EXEC-CHART-PATTERNS CP248, CP247 (ERRORS M1429): Pattern Scan's heatmap lights what the list shows; the beta (`edge-bff`) on `6eb104e32`; pattern-worker's memory limit 4 GB
+
+- **The user's words (2026-12-26):** "Pasang keduanya", to "Pasang perbaikan heatmap ke beta dan naikkan batas memori mesin scan dari 2 ke 4 GB sekarang?".
+- **Sync (12:49 UTC):** `origin/main` `8fe5cc079`, contained; the beta on it; the worker asleep since 12:44, no scan and no user job running.
+- **`main` `8fe5cc079` → `6eb104e32`** (fast-forward, 12:49:49 UTC): **`edge-bff` (the beta) `1dae3342`** SUCCESS (`/version` `6eb104e32` at 12:50:37, `/ready` 200); pattern-worker `37fb3917` SUCCESS (its README is in its watch paths: the same code); screener-worker SKIPPED.
+- **pattern-worker's limits:** memory 2 → 4 GB (`8421023f`, 12:50). That call had set the CPU limit to the plan's 24 as well: an update of one limit resets the other. Put back to the user's 20 vCPU with the memory in the same call (`46c91c39` SUCCESS 12:52, `threads=10`, data loaded 12:52:13); read back: `cpu` 20, `memoryBytes` 4,000,000,000. **For the next change: send both limits.**
+- **Seen:** the worker without work since 12:34:38 slept at 12:44:06 and then used no memory.
+- **Rollback:** redeploy edge-bff `2247c0ec`; the limits as they were (20 vCPU, 2 GB).
+- **Checks before:** the page's look check 56 steps and its border drag, 100 server tests, the generated files whose sources moved. **Not read back:** the page as the signed-in admin; a screen with ten threads.
+- **CI of `8fe5cc079`:** image builds and Record statuses green; Backend tests, the look-ahead gate and Generated files cancelled by this push; read on `6eb104e32`.
+- **What the live site sees:** nothing: `6c739f7f`.
+
 ## 2026-12-26 — EXEC-CHART-PATTERNS CP246 (ERRORS M1427, M1428): Pattern Scan's running screen, Stage menu, Detection settings; the beta (`edge-bff`) on `8fe5cc079`; pattern-worker with ten threads
 
 - **The user's words (2026-12-26):** "Pasang keduanya", to "Pasang tampilan baru ini ke beta dan naikkan mesin scan dari 2 ke 6 prosesor sekarang?"; then "memori ini tidak akan selalu stuck kan ketika dia selesai melakukan scan, maka akan kembali turun? jadikan 10 processor saja" and "Itu dari saya, dan saya merubah prosesor jadi 20. Tapi untuk kita pakai 10 prosesor saja."
