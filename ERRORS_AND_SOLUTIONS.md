@@ -11905,6 +11905,27 @@ in its staleness check.
   already asked in UD652, which this fourth time supports.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
+### M1171 — Every open tab kept drawing its live prices behind the one shown: with coins, changing and opening tabs grew ten times slower (reported by the user 2026-12-26: "saya merasa sekarang load asset malah tambah lama, baik untuk saham dan crypto, switcihg tabs, tambah tabs jadi lebh lama juga"; on the beta since `753d2b482`; OPEN, the fix waits for the user's go, UD716)
+
+- **Symptom, measured (the beta's build `753d2b482` in the real shell, processor slowed 4x, made-up candles, one change a second per coin, a stock on top and four coin tabs behind it):** a change of tab 0.62-1.84 s, 0.10-0.12 s with
+  the changes stopped; opening the first to the fourth coin tab 2.3, 2.7, 3.7 and 7.3 s. On the build before crypto (`a6609b0d`) and on this one without live prices: 0.1 s and 1.8-2.9 s.
+- **Root cause (VERIFIED, `data/liveFeed.ts`, `app/liveBar.ts`; the hidden tabs' own counter of drawn changes):** the feed pauses on `document.visibilityState`, which speaks of the browser's tab. A tab of EDGE that is not shown is an `inert` frame of a visible document, so
+  its stream, its candle, its indicators and its Statistics go on, and all frames share one thread. All eight tabs stay loaded (UD202). The stocks have the same mechanism since the live prices of 2026-12-11, but trade a few hours a day; a coin trades always.
+- **Why no check saw it:** `live_check_assets.mjs` loads one page alone, never several tabs in the shell.
+- **General class (KS-13):** work done for what nobody sees. Everything of a page that runs by a clock or a stream in a tab not shown.
+- **Fix tried in a copy (not on the branch):** the feed also pauses while its frame is `inert`: four coin tabs open in 1.7, 1.9, 2.0 and 2.1 s and a change of tab takes 0.18-0.50 s with the changes running.
+- **Status:** OPEN.
+
+### M1170 — Every opening of a Terminal tab waited for one more file from the bucket's region since the coins came, a stock's too (reported by the user 2026-12-26, with M1171; on the beta since terminal-api `fbd10b44` and `d1a8ff333`; OPEN, the fix waits for the user's go, UD716)
+
+- **Symptom, from the server's log of the user's own openings:** the opening's `/bundle` took 926, 1,188, 1,302 and 1,349 ms on 26 December (4 of 4), a median of 162 ms in the 51 openings before crypto (22 to 25 December; 28 of them at most 200 ms). From the page's document to its data: 1.98 s, before 0.62 s.
+- **Root cause (VERIFIED, `apps/terminal-api/app/bucket.py` `_fresh`, `main.py` `bundled_references`):** a holder of everything asks the asset list and the assets' logos in the opening's request. Each shelf's `state.json` is read again when it is older than 60 s, inside the request that finds it old, one after the other;
+  the bucket stands in another region (about 0.45 s a read). The stock shelf's is often fresh because screener-worker asks for it every minute while it is awake; nobody else asks for the asset shelf's. With both old and the ticker's manifest not held: three reads, 1.35 s (the same three with a bucket that answers in 0.45 s).
+- **General class (KS-24, KS-13):** a second shelf read the way of the first, on the path a person waits on. Every shelf added later, and the stock shelf itself when no worker is awake.
+- **Proposed fix (permanent):** the state of each shelf is read in the background once a minute and a request takes the last one, so no opening waits for it.
+- **Not from this change:** the first opening of a ticker's manifest after a publication (0.45 s, the same before); the Screener's first minute when its worker had slept (65 s on 26 December, 04:49 UTC).
+- **Status:** OPEN.
+
 ### M1169 — A test of the crypto archive step failed when the step took under half a second (found 2026-12-26 by its author on a full run of the loader's tests; test only; fixed in `7a2dc08b3`; tested by its author only)
 
 - **Symptom:** `test_archive.py::test_the_older_part_arrives_whole_and_only_once` red once, green in the next seven runs.

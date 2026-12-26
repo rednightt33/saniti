@@ -1187,6 +1187,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1167 | A coin's tab and its Recently opened entry without its logo: the page knew the new kind of instrument, the shell around it did not (found by the user, 2026-12-26) | KS-24 |
 | M1168 | An alert's chart without the alert's layout on a slow machine, after M1119's fix (found by the CI, 2026-12-26; open) | KS-12, KS-20 |
 | M1169 | A test that failed when the step it checks took under half a second (found by its author, 2026-12-26) | KS-29 |
+| M1170 | Every opening of a Terminal tab waited for one more file from the bucket's region since a second shelf was added (found by the user, 2026-12-26) | KS-24, KS-13 |
+| M1171 | Tabs not shown kept drawing their live prices: changing and opening tabs grew slower with every coin tab (found by the user, 2026-12-26) | KS-13 |
 | M1301 | Chart patterns: a candidate that expires while its rules fail is listed as an expired pattern of its type and picked over a twin whose rules hold (the picking confirmed by re-check rc1 and fixed, M1325; the listing open) | KS-24, KS-21 |
 | M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
 | M1325 | Chart patterns: a reading that ended hides a living one of the same structure, in every family; the case tool called the hidden one "held" (found by the main agent and re-check rc1, 2026-12-25) | KS-24, KS-29 |
