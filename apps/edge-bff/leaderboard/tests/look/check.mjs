@@ -38,7 +38,7 @@ let ctx, page, errs = [], expected = [];
 const set = q => fetch(`${ORIGIN}/__set?${q}`).then(r => r.json());
 async function open(w = 1440, theme = 'light', o = {}) {
   await ctx?.close();
-  await set('fail=0&worker=1&slow=0&nonreg=1&daily=1&reason=0');
+  await set('fail=0&worker=1&slow=0&nonreg=1&daily=1&investor=1&reason=0');
   if (o.set) await set(o.set);
   ctx = await (o.bars ? await withBars() : browser).newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: o.h ?? (w >= 1000 ? 900 : 844) }, deviceScaleFactor: 1 });
   await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
@@ -261,8 +261,9 @@ await step('F3 without the worker, the group and Custom panels wait with the rea
   must(!WAIT.test(await text('#card-f1 [data-body]')), 'f1 waits though its files are in');
   await page.click('.tb [data-f=cls] [data-v=ret]'); await settle(800);
   must(WAIT.test(await text('#card-f1 [data-body]')), 'f1 for a class did not wait');
-  must(!WAIT.test(await text('#card-f3 [data-body]')), 'f3 (not changed by the group) waits');
-  must(/Not changed by Investor/.test(await text('#card-f3 .fnf')), 'the note of f3 is gone (D-13)');
+  must(!WAIT.test(await text('#card-f3 [data-body]')) && /all investors, all brokers/.test(await text('#card-f3 .ttl-s')), 'f3 counts every investor and broker, and waits or does not say so');
+  await page.click('#card-f3 [data-scope] [data-v=bar]'); await settle(400);
+  must(WAIT.test(await text('#card-f3 [data-body]')) && /not available on this server/.test(await text('#card-f3 [data-body]')), 'f3 following the toolbar without the worker: ' + await text('#card-f3 [data-body]'));
 });
 await step('F4 a Custom range: broker dates only, an emptied date keeps the range, a start after the end is moved and said', async () => {
   await open();
@@ -595,6 +596,72 @@ await step('U5 UI-ENHANCE-BATCH 1, 3, 5, 6, 10: the rank chart zooms with the wh
   const ol = await page.evaluate(() => { const e = document.activeElement, s = getComputedStyle(e); return { tag: e.tagName, style: s.outlineStyle, w: s.outlineWidth, c: s.outlineColor } });
   must(ol.style === 'none' || /rgba\(0, 0, 0, 0\)|transparent/.test(ol.c) || ol.w === '0px', 'a clicked sector draws an outline: ' + JSON.stringify(ol));
   await page.keyboard.press('Escape'); await settle(300);
+});
+/* the user 2026-12-26 ("B, bangun keduanya"): "Follow toolbar" on f3 and f6, and the picked range that stays on the rank chart */
+await step('SC1 Follow toolbar: the switch on the card and in its window, Foreign and Domestic without the worker, a class with the answer the page asks for anyway', async () => {
+  await open();
+  const asks0 = (await set('')).asks, sub = id => text(`#card-${id} .ttl-s`), first = id => text(`#card-${id} .lbr`);
+  must(await count('#card-f3 [data-scope] [data-v=all].on') && await count('#card-f6 [data-scope] [data-v=all].on') && !(await count('#card-f5 [data-scope]')), 'the switches are not f3 and f6 on All investors');
+  const all = await first('f3');
+  await page.click('.tb [data-f=inv] [data-v=D]'); await settle(200); must(await first('f3') === all, 'All investors followed the toolbar');
+  await page.click('.tb [data-f=inv] [data-v=F]'); await page.click('#card-f3 [data-scope] [data-v=bar]'); await page.click('#card-f6 [data-scope] [data-v=bar]'); await settle(400);
+  const f = await first('f3'); must(f !== all && /Foreign investors, all brokers/.test(await sub('f3')), 'f3 did not follow Foreign: ' + await sub('f3'));
+  must(await page.evaluate(() => document.activeElement?.closest('[data-scope]')?.dataset.scope) === 'f6', 'the focus left the pressed switch');
+  const ms = await timed(`() => document.querySelector('.tb [data-f=inv] [data-v=D]').click()`); must(ms <= 250 && await first('f3') !== f, `Domestic took ${ms.toFixed(0)} ms or changed nothing`);
+  let a = (await set('')).asks; must(a.group === asks0.group && a.custom === asks0.custom, 'Foreign or Domestic asked the worker');
+  await page.click('.tb [data-f=cls] [data-v=inst]'); await settle(800);
+  a = (await set('')).asks; must(a.group === asks0.group + 1 && a.custom === asks0.custom, `a class asked the worker ${a.group - asks0.group} times for a group, ${a.custom - asks0.custom} for a range`);
+  must(/institutional-heavy brokers only/.test(await sub('f3')) && /Broker class not used/.test(await sub('f6')), 'the subtitles do not say whose trades: ' + await sub('f6'));
+  await page.click('#card-f3 .fwx'); await settle(700);
+  must(await count('.xw [data-scope=f3] [data-v=bar].on') === 1 && /institutional-heavy/.test(await text('.xw .xw-s')) && /no tag shows here/.test(await text('.xw .fw-f')), 'the window does not follow its card');
+  await page.click('.xw [data-scope=f3] [data-v=all]'); await settle(400);
+  must(await count('#card-f3 [data-scope] [data-v=all].on') === 1 && await first('f3') === all && /Big Acc, ≥ \+6 Acc/.test(await text('.xw .fw-f')), 'the window\'s switch did not move its card');
+  await page.keyboard.press('Escape');
+});
+await step('SC2 the two switch cards at every laptop width and a phone: one line or two, alike on both cards, on one left edge, nothing past the card', async () => {
+  const bad = [];
+  for (const w of [390, 800, 1152, 1184, 1216, 1248, 1280, 1312, 1344, 1366, 1376, 1408, 1440, 1472, 1504, 1536, 1920]) {
+    await page.setViewportSize({ width: w >= 1000 ? w - 56 : w, height: 900 }); await settle(260);
+    const g = await page.evaluate(() => ['f3', 'f6'].map(id => { const c = document.querySelector(`#card-${id} .ctls`), b = c.getBoundingClientRect(), k = [...c.children].map(e => e.getBoundingClientRect()); return { lines: new Set(k.map(x => Math.round(x.top + x.height / 2))).size, left: k.map(x => Math.round(x.left - b.left)), over: Math.max(...k.map(x => x.right)) - b.right, sw: document.getElementById('view').scrollWidth - document.getElementById('view').clientWidth } }));
+    if (g[0].lines !== g[1].lines || g.some(x => x.over > 0.5 || x.sw > 1 || (x.lines === 2 ? x.left.some(v => v) : x.left[0]))) bad.push(`${w}: ${JSON.stringify(g)}`);
+  }
+  must(!bad.length, bad.join(' | '));
+  // every row of cards starts its figures at one height and ends at one, whatever the lines of the heads (Flow and Nego + Cash)
+  const rows = [];
+  for (const w of [780, 1100, 1160, 1248, 1366, 1440, 1536, 1920]) for (const t of ['flow', 'blk']) {
+    await page.setViewportSize({ width: w >= 1000 ? w - 56 : w, height: 900 }); await page.click(`#tab-${t}`); await settle(300);
+    const r = await page.evaluate(() => { const by = new Map(); for (const c of document.querySelectorAll('.lb-g.g3>.lbcard')) { const b = c.getBoundingClientRect(), k = Math.round(b.top); by.set(k, [...(by.get(k) ?? []), [Math.round(c.querySelector('.card-b').getBoundingClientRect().top), Math.round(b.bottom)]]) } return [...by.values()].filter(x => new Set(x.map(String)).size > 1) });
+    if (r.length) rows.push(`${w} ${t}: ${JSON.stringify(r)}`);
+  }
+  must(!rows.length, 'cards of a row stand at different heights: ' + rows.join(' | '));
+});
+await step('RG1 a range picked on the rank chart stays marked after the release, through a zoom, a redraw and Show chart, until it is cleared (C14)', async () => {
+  await open(); await page.click('#card-f5 .fwx'); await settle(700);
+  const st = () => page.evaluate(() => { const q = s => [...document.querySelectorAll('.xw ' + s)], b = document.querySelector('.xw .dist .rb')?.getBBox(); return { band: b && [Math.round(b.x), Math.round(b.width)], edges: q('.dist .re').length, pills: q('.dist .rpt').map(t => t.textContent), px: q('.dist .rp').map(r => { const x = r.getBBox(); return [x.x, x.x + x.width] }), ticks: q('.dist .dax text[data-ax="x"]').map(t => { const x = t.getBBox(); return [x.x, x.x + x.width] }), head: document.querySelector('.xw .fw-tn')?.textContent, rows: +(document.querySelector('.xw .fw-tab tbody')?.dataset.n ?? 0), svg: document.querySelector('.xw .dist svg')?.clientWidth } });
+  const sv = await page.locator('.xw .dist svg').boundingBox(), X = f => sv.x + 62 + (sv.width - 70) * f, Y = sv.y + sv.height * 0.4;
+  const drag = async (a, b, up = true) => { await page.mouse.move(X(a), Y); await page.mouse.down(); await page.mouse.move(X((a + b) / 2), Y, { steps: 3 }); await page.mouse.move(X(b), Y, { steps: 3 }); if (up) { await page.mouse.up(); await page.mouse.move(sv.x + 5, sv.y - 30) } await settle(150) };
+  const apart = s => { const p = s.px; return p.every(([a, b]) => a >= 0 && b <= s.svg) && (p.length < 2 || p[1][0] - p[0][1] >= 3) && s.ticks.every(([a, b]) => p.every(([c, d]) => b <= c || a >= d)) };
+  must((await st()).band === undefined, 'a range is marked before any was picked');
+  await drag(0.3, 0.5, false); let s = await st();
+  must(s.band && /in the selected range · \d+ stocks/.test(s.head), 'the band and the table do not follow the drag: ' + JSON.stringify(s));
+  await page.mouse.up(); await page.mouse.move(sv.x + 5, sv.y - 30); await settle(150); s = await st();
+  const n = +s.head.match(/· (\d+) stocks/)[1], [r0, r1] = s.pills.map(t => +t.split('#')[1]), names = s.head.split('· ').pop().split(' → ');
+  must(s.band && s.edges === 2 && s.pills.length === 2 && r1 - r0 + 1 === n && s.pills[0].startsWith(names[0] + ' ·') && s.pills[1].startsWith(names[1] + ' ·') && apart(s), 'the mark after the release: ' + JSON.stringify(s));
+  // the ends of the chart and a few stocks: the pills stay apart and inside, no tick label under them
+  for (const [a, b] of [[0, 0.015], [0.985, 0.999], [0.5, 0.512]]) { await drag(a, b); const q = await st(); must(q.pills.length === 2 && apart(q), `the pills of ${a}-${b}: ` + JSON.stringify(q)) }
+  await drag(0.3, 0.5); s = await st();
+  // Escape while dragging gives the range before it back, and the window stays
+  await drag(0.7, 0.9, false); must((await st()).head !== s.head, 'the second drag changed nothing'); await page.keyboard.press('Escape'); await page.mouse.up(); await settle(200);
+  must(await count('.xw') === 1 && (await st()).head === s.head && JSON.stringify((await st()).pills) === JSON.stringify(s.pills), 'Escape did not give the range back, or closed the window');
+  // a zoom moves the mark with its bars; Reset zoom gives it back; a click still picks a stock beside it
+  await page.mouse.move(X(0.4), Y); for (let k = 0; k < 4; k++) { await page.mouse.wheel(0, -200); await settle(60) } await settle(300);
+  const z = await st(); must(z.band[1] > s.band[1] * 1.3 && z.head === s.head, 'the band did not zoom with the bars: ' + JSON.stringify([s.band, z.band]));
+  await page.click('.xw .dist .zrs'); await settle(400); must(JSON.stringify((await st()).band) === JSON.stringify(s.band), 'Reset zoom did not give the mark back');
+  await page.mouse.click(X(0.4), Y); await settle(200); must((await st()).head === s.head && (await st()).band && await count('.xw .fw-tab tr.on') === 1, 'a click on a stock lost the range or picked nothing');
+  await page.click('.xw [data-big]'); await settle(400); await page.click('.xw [data-big]'); await settle(500); must(JSON.stringify((await st()).pills) === JSON.stringify(s.pills), 'Show chart lost the mark');
+  await page.click('.xw [data-clrr]'); await settle(200); let c = await st(); must(!c.band && !c.pills.length && !/selected range/.test(c.head) && c.ticks.length >= 6, 'Clear range left the mark: ' + JSON.stringify(c));
+  // another window ranks other stocks there: the range is let go, never moved onto stocks nobody picked
+  await drag(0.3, 0.5); await page.click('.xw [data-w] [data-v="20"]'); await settle(500); c = await st(); must(!c.band && !/selected range/.test(c.head), 'the range outlived the window it was picked in: ' + c.head);
 });
 /* EXEC-TERMINAL-REFINE R13 (the user 2026-12-15: "shift + scroll = horizontal scroll"; CHART_INTERACTIONS C2, C3): on the
    rank chart Shift + wheel, and a sideways swipe, move along the ranks and keep the span; zoomed out to the whole universe it

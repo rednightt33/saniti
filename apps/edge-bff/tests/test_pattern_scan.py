@@ -1214,6 +1214,131 @@ def test_a_timeframe_that_fails_keeps_no_other_from_being_stored_and_is_given_up
     assert len([x for x in worker.scans() if x['path'].endswith(bad)]) <= pattern_scan.FINISH_TRIES + 1
 
 
+def test_a_failing_timeframe_does_not_end_the_screen_of_the_others(app, worker, database, monkeypatch, caplog):
+    """E5-1 (check round 2026-12-26): 1D fails for good while 4h needs many more rounds than FINISH_TRIES; the page's polls stay 202
+    while 4h goes on, and the server, asked by nobody, stores 4h when it ends and gives up 1D alone."""
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.03)
+    c, scans = app, app.app.state.pattern_scan
+    worker.running = True
+    with caplog.at_level('WARNING', logger='edge_bff.pattern_scan'):
+        key = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D', '4h'], 'profile': 'strict'}).json()['key']
+        bad = next(k for k, v in worker.keys.items() if v == ('1D', 'strict'))
+        worker.answers[f'/v1/patterns/{bad}'] = (500, {'error': {'code': 'INTERNAL', 'message': 'broken'}}, {})
+        assert c.get(f'/api/pattern-scan/v1/scan/{key}', headers=c.h).status_code == 202, 'the others go on: no error yet'
+        n = len(worker.scans())
+        assert until(lambda: len(worker.scans()) > n + 6 * pattern_scan.FINISH_TRIES), 'asked on, long after 1D was given up'
+        assert len(scans.finishing) == 1 and stored_now(database) == []
+        worker.running = False
+        assert until(lambda: stored_now(database) == [('4h', 'strict')] and not scans.finishing)
+    said = [json.loads(x.getMessage()) for x in caplog.records if 'pattern_scan_left_unfinished' in x.getMessage()]
+    assert [x['timeframes'] for x in said] == [['1D']]
+    assert c.get(f'/api/pattern-scan/v1/scan/{key}', headers=c.h).status_code == 503, 'only the failing one is left: said to the page'
+
+
+def test_a_timeframe_refused_at_the_press_does_not_keep_the_others_from_being_scanned(app, worker, database, monkeypatch):
+    """E5-2: the first ask of 1D fails, 4h is taken: the screen runs, and is finished without its page."""
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.03)
+    c, scans, real = app, app.app.state.pattern_scan, app.app.state.pattern_scan.ask
+    worker.running = True
+
+    async def ask(method, path, body=None):
+        if body and body['timeframes'] == ['1D']:
+            raise pattern_scan.failure('PATTERN_SCAN_UNAVAILABLE', 503)
+        return await real(method, path, body)
+    monkeypatch.setattr(scans, 'ask', ask)
+    r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D', '4h'], 'profile': 'strict'})
+    assert r.status_code == 202 and set(r.json()['timeframes']) == {'1D', '4h'}
+    worker.running = False
+    assert until(lambda: stored_now(database) == [('4h', 'strict')] and not scans.finishing)
+    # nothing goes on at all: refused at the press, nothing held
+    r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'})
+    assert r.status_code == 503 and not scans.finishing
+
+
+def test_a_screen_waits_for_the_publication_terminal_api_names_as_the_scheduled_scan_does(app, worker, database, monkeypatch):
+    """E5-3: the worker still holds the publication before: its answer is not stored; once it has the new one, that is. A worker that
+    stays behind is taken after BEHIND_SECONDS."""
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.05)
+    c = app
+    worker.behind = publication()
+    worker.state = publication(price='9' * 64, finished='2026-10-28T13:00:00Z')
+    want = pattern_scan.data_version('1D', '9' * 64, None)
+    r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'})
+    assert r.status_code == 202 and stored_now(database) == []
+    n = len(worker.scans())
+    assert c.get(f'/api/pattern-scan/v1/scan/{r.json()["key"]}', headers=c.h).status_code == 202 and len(worker.scans()) == n, 'not asked again at once'
+    worker.behind = None
+    assert until(lambda: c.get(f'/api/pattern-scan/v1/scan/{r.json()["key"]}', headers=c.h).status_code == 200)
+    assert rows_of(database, 'SELECT data_version FROM edge_bff.pattern_scan_results') == [(want,)]
+    monkeypatch.setattr(pattern_scan, 'BEHIND_SECONDS', 0)
+    worker.behind = publication()
+    r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'loose'})
+    assert r.status_code == 200 and r.json()['result']['timeframes']['1D']['data_version'] != want
+
+
+def test_the_newest_results_candles_are_taken_whatever_their_ids(app, database):
+    """E5-4: a claim's row (made first, the smaller id) becomes the newest result after a Screen stored an older publication."""
+    scans = app.app.state.pattern_scan
+    st = scans.results
+
+    def result(version, published):
+        return {'profile': 'strict', 'engine': 'cp-0.1.0', 'published_at': published, 'patterns': [],
+                'timeframes': {'1D': {'as_of': '2026-10-27', 'stocks': 1, 'scanned': 1, 'data_version': version}}}
+    claim = st.claim('1D', 'strict', 'b' * 32, 'hourly', 'cp-0.1.0')
+    old = st.save(result('a' * 32, '2026-10-27T01:00:00Z'), b'x', 'screen', None, [], 0, [('AAAA', zlib.compress(b'{"v":1}'))])
+    run(scans.candles.refresh())
+    assert old[0] > claim and scans.candles.held[('1D', 'strict')][0] == old[0]
+    new = st.save(result('b' * 32, '2026-10-28T01:00:00Z'), b'x', 'hourly', None, [], 0, [('AAAA', zlib.compress(b'{"v":2}'))])
+    run(scans.candles.refresh())
+    held = scans.candles.held[('1D', 'strict')]
+    assert new[0] < old[0] and held[0] == new[0] and zlib.decompress(held[2]['AAAA']) == b'{"v":2}'
+    # what a scan puts here while the table is read stays
+    real = st.candles_newer
+
+    def newer(ids):
+        rows = real({}); scans.candles.put('1D', 'strict', 99, 'c' * 32, {}); return rows
+    st.candles_newer = newer
+    run(scans.candles.refresh())
+    assert scans.candles.held[('1D', 'strict')][0] == 99
+
+
+def test_a_slot_that_could_not_run_or_left_one_failed_is_tried_again(settings, store, worker, database, monkeypatch):
+    """E5-5: terminal-api unreadable at 11:00: the slot runs at 11:05; a failed timeframe is scanned again, the others are not, and
+    after SLOT_TRIES runs it waits for the next slot."""
+    monkeypatch.setattr(pattern_scan, 'SLOT_AGAIN_SECONDS', 0)
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.01)
+    now, down, out = [at(22, 11, 0)], [True], []
+
+    async def go():
+        s = scans_of(settings, store, worker)
+        loop, ok, real, end = pattern_scan.PatternScanLoop(s, clock=lambda: now[0]), s.read_state, s.scheduled, s.scan_to_end
+
+        async def state():
+            return None if down[0] else await ok()
+
+        async def scheduled(t):
+            out.append(await real(t))
+            return out[-1]
+
+        async def to_end(tf, profile, *rest):
+            if (tf, profile) == ('4h', 'strict'):
+                raise pattern_scan.failure('PATTERN_SCAN_UNAVAILABLE', 503)
+            return await end(tf, profile, *rest)
+        s.read_state, s.scheduled, s.scan_to_end = state, scheduled, to_end
+        try:
+            await (await loop.once())
+            down[0] = False; now[0] = at(22, 11, 5)
+            for _ in range(6):
+                await (await loop.once())
+        finally:
+            await s.aclose()
+    run(go())
+    assert out[0].get('skipped') == 'state_unreadable'
+    assert '1D/strict' in out[1]['scanned'] and [x['timeframe'] for x in out[1]['failed']] == ['4h']
+    assert out[2]['scanned'] == [] and [x['timeframe'] for x in out[2]['failed']] == ['4h'], 'the finished ones are left as they are'
+    assert len(out) == pattern_scan.SLOT_TRIES, 'then the next slot'
+
+
 def test_a_server_that_stops_takes_its_unfinished_screens_with_it(settings, store, worker, monkeypatch):
     monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.05)
     worker.running = True

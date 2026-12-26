@@ -254,6 +254,10 @@ await step('KR1 each control row breaks only between whole groups and its lines 
   for (const w of PAGE_WIDTHS) { await page.setViewportSize({ width: w, height: w > 500 ? 900 : 844 }); await page.waitForTimeout(150); await check(w, 'light') }
   await open(1440, 'dark'); await chartReady();
   for (const w of [1096, 1152, 1384, 1440, 390, 360]) { await page.setViewportSize({ width: w, height: w > 500 ? 900 : 844 }); await page.waitForTimeout(150); await check(w, 'dark') }
+  // E4-7 (check round 2026-12-26): the filters that leave Reset the only one without room
+  await page.setViewportSize({ width: 1384, height: 900 }); await pickStage('reached'); await page.locator('#fTgt').selectOption({ index: 1 }).catch(() => {});
+  for (const w of [1384, 1320, 1256, 1192, 1128, 1096, 390]) { await page.setViewportSize({ width: w, height: w > 500 ? 900 : 844 }); await page.waitForTimeout(150); await check(`${w} reached, to target`, 'dark') }
+  await page.locator('#fReset').click(); await page.waitForTimeout(100);
   // every row of the table chosen in turn at the narrowest laptop screen: the chart's title row keeps its rule with each title
   await page.setViewportSize({ width: 1096, height: 900 }); await page.waitForTimeout(150);
   for (let i = 0; i < 8; i++) { await page.locator('#t tbody tr[data-k]').nth(i).click(); await page.waitForTimeout(120); await check(`1096 row ${i}`, 'dark') }
@@ -315,6 +319,23 @@ await step('C10b in the first view no badge lies over the candles (D5: "struktur
   const p = await plot(); await page.mouse.move(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2); await page.mouse.wheel(0, -400); await settle(500); await page.keyboard.press('Alt+r'); await settle(700);
   { const b = await badgeOver(); if (b.length) bad.push(`the short pattern after Alt+R: ${b.join(', ')}`) }
   must(!bad.length, `${bad.length} of ${n + 2} views: ${bad.slice(0, 5).join(' | ')}`);
+});
+await step('C10c on a narrow chart too a badge lies over candles only when no place of the plot is free of them (1096 and 390 px, every type; check round 2026-12-26, E4-4)', async () => {
+  // the badges over candles for which a place clear of the candles and of the other badges stands empty, scanned every 6 px
+  const roomFor = () => page.evaluate(() => {
+    const s = document.querySelector('#cvw > svg'), wicks = [...s.querySelectorAll(':scope > g[clip-path] > path')].slice(0, 4).filter((_, i) => i % 2 === 0)
+      .flatMap(p => [...(p.getAttribute('d') || '').matchAll(/M([\d.-]+) ([\d.-]+)V([\d.-]+)/g)].map(m => [+m[1], Math.min(+m[2], +m[3]), Math.max(+m[2], +m[3])]));
+    const clip = s.querySelector('clipPath rect'), [L, T, W, H] = ['x', 'y', 'width', 'height'].map(k => +clip.getAttribute(k)), B = [...s.querySelectorAll('g.bdg')].map(g => { const q = g.querySelector('rect'); return { t: g.textContent, b: ['x', 'y', 'width'].map(k => +q.getAttribute(k)) } });
+    const names = [...s.querySelectorAll('text')].filter(t => !t.closest('g.bdg')).map(t => t.getBBox()).map(b => [b.x, b.y, b.x + b.width, b.y + b.height]);
+    const on = (x, y, w) => wicks.some(([cx, a, b]) => cx > x - 1 && cx < x + w + 1 && a < y + 19 && b > y - 1);
+    return B.filter(({ b: [x, y, w] }) => on(x, y, w)).map(({ t, b: [, , w] }) => { const occ = [...B.filter(o => o.t !== t).map(o => [o.b[0], o.b[1], o.b[0] + o.b[2], o.b[1] + 18]), ...names];
+      for (let y = T + 6; y < T + H - 24; y += 6) for (let x = L + 10; x < L + W - w - 8; x += 6) if (!on(x, y, w) && !occ.some(o => o[0] < x + w + 4 && o[2] > x - 4 && o[1] < y + 21 && o[3] > y - 3)) return `${t} (free at ${x}, ${y})`; return null }).filter(Boolean) });
+  const bad = []; let n = 0;
+  for (const w of [1096, 390]) { await open(w); await chartReady();
+    for (const t of new Set(SCREEN.map(r => r.type))) { const q = SCREEN.find(r => r.type === t && ['awaiting', 'confirmed'].includes(r.stage)); if (!q) continue;
+      await page.locator('#q').fill(q.ticker); await anyLiq(); const e = page.locator(`#t tbody tr[data-k="${keyOf(q)}"]`); if (!await e.count()) continue; await e.first().click(); await chartReady(); await page.waitForTimeout(40); n++;
+      const b = await roomFor(); if (b.length) bad.push(`${w} ${t}: ${b.join(', ')}`) } }
+  must(n > 40 && !bad.length, `${bad.length} of ${n} charts: ${bad.slice(0, 5).join(' | ')}`);
 });
 await step('CB1 a continuation box draws its breakout line and no other solid line: the low the engine sends (box_low) is left out (CP204 (3), M1333); the invalidation keeps its dashed line, light and dark', async () => {
   const cw = SCREEN.filter(r => /^continuation_/.test(r.type) && r.lines.some(l => l.role === 'box_low') && ['awaiting', 'confirmed'].includes(r.stage)).slice(0, 4);
@@ -669,6 +690,7 @@ await step('B1 a heatmap count clicked keeps the page and the count where they w
   for (const v of ['bear', 'all', 'bull', 'all']) await kept('#fDir', `Direction ${v}`, () => clickAt(`#fDir button[data-v="${v}"]`));
   await kept('#fPatB', 'Pattern: Only one', async () => { await clickAt('#fPatB'); await page.waitForTimeout(100); await clickAt('#fPat button[data-all="0"]') }); await page.keyboard.press('Escape');
   await kept('#fMoreB', 'More: Distance to breakout', async () => { await clickAt('#fMoreB'); await page.waitForTimeout(80); await page.selectOption('#fNear', { index: 1 }) }); await page.keyboard.press('Escape');
+  for (const id of ['fTgt', 'fVol']) await kept('#fMoreB', `More: ${id}, its last choice`, async () => { await clickAt('#fMoreB'); await page.waitForTimeout(80); await page.evaluate(id => { const s = document.getElementById(id); s.selectedIndex = s.options.length - 1; s.dispatchEvent(new Event('change', { bubbles: true })) }, id) }); await page.keyboard.press('Escape');
   await page.locator('#fReset').click(); await page.waitForTimeout(250);
   const tk = await page.evaluate(() => document.querySelector('#t tbody tr[data-k]').dataset.k.split('|')[0]); await kept('#q', `the search "${tk}"`, async () => { await page.locator('#q').focus(); await page.keyboard.type(tk) });
   must(changed >= 3, `only ${changed} of the filters changed the list's height: the step proves little`);
@@ -787,17 +809,40 @@ await step('FB1 CP245: the filters open on Liquidity from 1B without a Reset; on
 await step('HM2 the heatmap lights the tiles the list shows and no other (CP248): by timeframe, direction and pattern, alone and together; a row and a head without a lit tile fade; the lit tiles count the list\'s rows', async () => {
   await open(1440); await chartReady(); await page.click('#mAll').catch(() => {}); await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent === 'Expand all'); b?.click() }); await settle(200);
   const dirOf = Object.fromEntries(SCREEN.map(r => [r.type, r.dir]));
-  const read = () => page.evaluate(() => { const n = e => +(e.querySelector('.nf') || e).textContent || 0; return { sub: [...document.querySelectorAll('#mx td[data-cell]')].map(e => [...e.dataset.cell.split('|'), !e.classList.contains('far'), n(e)]), fam: [...document.querySelectorAll('#mx td[data-fcell]')].map(e => [...e.dataset.fcell.split('|'), !e.classList.contains('far')]),
+  const read = () => page.evaluate(() => { const n = e => +(e.querySelector('.nf') || e).textContent || 0; return { sub: [...document.querySelectorAll('#mx td[data-cell]')].map(e => [...e.dataset.cell.split('|'), !e.classList.contains('far'), n(e)]), fam: [...document.querySelectorAll('#mx td[data-fcell]')].map(e => [...e.dataset.fcell.split('|'), !e.classList.contains('far'), n(e)]),
     rows: [...document.querySelectorAll('#mx tbody tr')].map(t => [t.classList.contains('faded'), [...t.querySelectorAll('td:not(.ex):not(.ns)')].some(x => !x.classList.contains('far'))]), list: +document.getElementById('tS').textContent.replace(/,/g, '').match(/^\d+/)[0], op: +getComputedStyle(document.querySelector('#mx td.far') || document.body).opacity } });
   const only = async k => { await page.click('#fPatB'); await page.click('#fPat button[data-all="1"]'); await page.click('#fPat button[data-all="0"]'); if (!await page.locator(`#fPat input[data-pk="${k}"]`).isChecked()) { const first = await page.evaluate(() => document.querySelector('#fPat input:checked').dataset.pk); await page.click(`#fPat input[data-pk="${k}"]`); await page.click(`#fPat input[data-pk="${first}"]`) } await page.keyboard.press('Escape') };
   const see = async (what, tf, dir, pat) => { await settle(150); const h = await read(), ok = (k, t) => (tf === 'all' || t === tf) && (dir === 0 || dirOf[k] === dir) && (!pat || k === pat);
     const bad = h.sub.filter(([k, t, on]) => on !== ok(k, t)); must(!bad.length, `${what}: ${bad.length} tiles, first ${bad[0]}`); must(h.rows.every(([faded, lit]) => faded === !lit), `${what}: a row fades otherwise than its tiles`);
-    const sum = h.sub.filter(x => x[2]).reduce((a, x) => a + x[3], 0); must(sum === h.list, `${what}: the lit tiles count ${sum}, the list ${h.list}`); return h };
+    const sum = h.sub.filter(x => x[2]).reduce((a, x) => a + x[3], 0); must(sum === h.list, `${what}: the lit tiles count ${sum}, the list ${h.list}`);
+    const fam = h.fam.filter(x => x[3]).reduce((a, x) => a + x[4], 0); must(fam === h.list, `${what}: the families' lit tiles count ${fam}, the list ${h.list}`); return h };
   await see('all', 'all', 0, null);
   await page.click('th[data-tfh="4h"]'); await see('4h', '4h', 0, null);
   await only('continuation_up'); const h = await see('4h, Continuation Up', '4h', 0, 'continuation_up'); must(h.sub.filter(x => x[2]).length === 1 && h.fam.filter(x => x[3]).length === 1 && h.op < 0.4, `one tile and its family's: ${JSON.stringify(h.fam.filter(x => x[3]))}`);
   await page.click('th[data-tfh="4h"]'); await see('Continuation Up', 'all', 0, 'continuation_up');
   await page.click('#fReset'); await page.click('#fDir button[data-v="bear"]'); await see('down', 'all', -1, null);
+  /* CP253 (1): the families closed, one pattern of a family of several chosen: its row counts that one, its bar too, and a press on its
+     count keeps to it (before: 35 lit in the Cup row beside a list of 8) */
+  await page.click('#fReset'); await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent === 'Collapse all'); b?.click() }); await settle(150);
+  await only('cup_short_handle'); await settle(150); const k = await read(); must(!k.sub.length, 'the families are not closed'); const lit = k.fam.filter(x => x[3]);
+  must(lit.length > 1 && lit.reduce((a, x) => a + x[4], 0) === k.list, `closed: the lit counts ${lit.map(x => x[4])}, the list ${k.list}`);
+  must(+await page.evaluate(() => [...document.querySelectorAll('#mx tr.fr')].find(t => t.querySelector('th').innerText.includes('Cup')).querySelector('td.ex b').textContent.replace(/\D/g, '')) === k.list, 'the bar of the Cup row counts more than the list');
+  await page.click(`#mx td[data-fcell="${lit[0].slice(0, 3).join('|')}"]`); await settle(150); const q = await read(); must(q.list === lit[0][4], `the count ${lit[0][4]} pressed gives a list of ${q.list}`);
+});
+await step('HM3 the heatmap by the keyboard (check round 2026-12-26, E4-8): from a row\'s name the arrows reach its counts and the bar of all timeframes, Enter presses, the focus stays on the cell', async () => {
+  await open(1440); await chartReady(); const at = () => page.evaluate(() => { const e = document.activeElement; return e?.dataset?.fcell ?? e?.dataset?.cell ?? (e?.dataset?.every ? 'every' : e?.dataset?.fam !== undefined ? 'fam' + e.dataset.fam : e?.tagName) }), list = () => page.locator('#tS').innerText();
+  await page.evaluate(() => document.querySelector('#mx th[data-fam]').focus()); const all = await list();
+  await page.keyboard.press('ArrowRight'); must(await at() === 'every', `the first step right: ${await at()}`); await page.keyboard.press('ArrowRight'); const a = await at(); must(/^\d\|/.test(a), `the second: ${a}`);
+  await page.keyboard.press('Enter'); await settle(150); must(await at() === a && await list() !== all, `after Enter: the focus on ${await at()}, the list ${await list()}`);
+  await page.keyboard.press(' '); await settle(150); must(await at() === a && await list() === all, `pressed again: ${await at()}, ${await list()}`);
+  await page.keyboard.press('ArrowDown'); must(await at() !== a && /\|/.test(await at()), `down: ${await at()}`); await page.keyboard.press('ArrowUp'); must(await at() === a, `up again: ${await at()}`);
+});
+await step('T6 a sorted list keeps the line under it whole (check round 2026-12-26, E4-3): the words "Sorted by" take their room from the list, at 1096, 1384 and 1864 px and in All columns', async () => {
+  const foot = q => page.evaluate(q => { const f = document.querySelector(q), c = f.parentElement, a = f.getBoundingClientRect(), b = c.getBoundingClientRect(); return [Math.round(a.height), Math.round(b.bottom - a.bottom), f.scrollHeight - f.clientHeight] }, q);
+  for (const w of [1096, 1384, 1864]) { await open(w); await chartReady(); const a = await foot('#tF'); await page.locator('#t th[data-k]').nth(3).click(); await settle(150); const b = await foot('#tF');
+    must(Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1 && b[2] <= 1, `${w}: the line ${a} before, ${b} sorted`);
+    await allCols(); const all = '.allc .ft', c = await foot(all); await page.locator('.allc th[data-k]').nth(4).click(); await settle(150); const d = await foot(all);
+    must(d[1] >= -1 && Math.abs(c[0] - d[0]) <= 1 && d[2] <= 1, `${w}, All columns: the line ${c} before, ${d} sorted`) }
 });
 await step('FB2 the words of every filter are whole at every width of the list, with the longest pattern and stage (ERRORS M1429)', async () => {
   await open(1990); await chartReady(); await page.evaluate(() => { const c = document.getElementById('fPat'); }); const longest = await page.evaluate(() => { document.getElementById('fPatB').click(); const e = [...document.querySelectorAll('#fPat label.ck')].sort((a, b) => b.textContent.length - a.textContent.length)[0]; return e.querySelector('input').dataset.pk }); await page.keyboard.press('Escape');
@@ -1165,6 +1210,17 @@ await step('S2 the settings dialog: its two rules and nothing else (CP246), no p
   await page.locator('#bScr').click(); await page.waitForFunction(() => document.getElementById('bScrT').textContent === 'Screen', null, { timeout: 8000 });
   const a = await asks(); must(a.bodies[a.bodies.length - 1].profile === 'loose', 'the screen did not ask the loose profile');
 });
+await step('S5 Strict | Loose pressed while a screen runs, or whose stored screen cannot be read: the segment always says what the list shows (check round 2026-12-26, E4-2)', async () => {
+  const seg = () => page.evaluate(() => document.querySelector('#fProf button.on').dataset.v), pill = () => page.locator('#pPrice').getAttribute('title'), n = () => page.locator('#tS').innerText();
+  await open(1440, 'light', { set: 'polls=6' }); await chartReady(); const strict = await n();
+  await page.locator('#bScr').click(); await page.waitForTimeout(200); await page.locator('#fProf button[data-v="loose"]').click(); await page.waitForTimeout(500);
+  const loose = await n(); must(loose !== strict && await seg() === 'loose' && /loose/i.test(await pill()), `during the screen: ${await seg()}, ${loose} against ${strict}, ${await pill()}`);
+  await page.waitForFunction(() => document.getElementById('bScrT').textContent === 'Screen', null, { timeout: 15000 }); await page.waitForTimeout(200);
+  must(await seg() === 'loose' && await n() === loose && /loose/i.test(await pill()), `after it: ${await seg()}, ${await n()}, ${await pill()}`);
+  await page.locator('#fProf button[data-v="strict"]').click(); await page.waitForTimeout(400); must(await n() === strict, `Strict again: ${await n()}`);
+  await set('fail=1'); expected.push(/503/); await page.locator('#fProf button[data-v="loose"]').click(); await page.waitForTimeout(500); await set('fail=0');
+  must(await seg() === 'strict' && await n() === strict, `a stored screen that cannot be read: ${await seg()}, ${await n()}`);
+});
 await step('S3 a timeframe the publication does not serve (CP76): the Screen screens the others; the heatmap\'s note, the toast and the 15m toggle say which is not available; the next screen asks it again and the marks go', async () => {
   // the page opens with the stored results of every timeframe (PS-R14: 15m on by default); then a publication without 15m
   await open(1440, 'light', { expect: [/status of 400/] }); await chartReady(); await set('unavailable=15m');
@@ -1193,10 +1249,13 @@ await step('S3 a timeframe the publication does not serve (CP76): the Screen scr
   await page.waitForFunction(() => document.getElementById('bScrT').textContent === 'Screen' && !document.getElementById('bScr').hasAttribute('aria-busy'), null, { timeout: 8000 });
   must(await page.locator('#mNote').innerText() === '15m and 4h data is not available right now; screened 1h and 1D.', `two missing: "${await page.locator('#mNote').innerText()}"`);
   // served again: the next screen asks every timeframe, reads 15m, and the marks go
-  await set('unavailable='); await page.locator('#bScr').click();
+  // (while it runs the stored patterns of 15m may show again: the note never names a timeframe both as missing and as read, E4-5)
+  await page.evaluate(() => { window.__notes = []; new MutationObserver(() => window.__notes.push(document.getElementById('mNote').textContent)).observe(document.getElementById('mNote'), { childList: true, characterData: true, subtree: true }) });
+  await set('unavailable=&polls=8'); await page.locator('#bScr').click();
   await page.waitForFunction(() => document.getElementById('bScrT').textContent === 'Screen' && !document.getElementById('bScr').hasAttribute('aria-busy'), null, { timeout: 8000 });
   const a = await asks(); must(a.bodies[a.bodies.length - 1].timeframes.join(',') === '15m,1h,4h,1D', `the next screen did not ask 15m again: ${JSON.stringify(a.bodies.slice(-1))}`);
   must(await page.locator('#mNote').isHidden() && !(await page.locator('[data-sc="15m"]').evaluate(b => b.classList.contains('na') || !!b.title)) && !(await f15.isDisabled()), 'the marks stayed once 15m was served again');
+  { const both = await page.evaluate(() => window.__notes.filter(t => { const [off, on] = t.split(' data is not available right now'); return on && (off.match(/15m|1h|4h|1D/g) ?? []).some(x => (on.match(/15m|1h|4h|1D/g) ?? []).includes(x)) })); must(!both.length, `the note contradicts itself: ${both[0]}`); await set('polls=2') }
   // none of the chosen served: the refusal names the ones served, the last screen stays
   await page.locator('[data-sc="1h"]').click(); await page.locator('[data-sc="4h"]').click(); await page.locator('[data-sc="1D"]').click();
   const n1 = await page.locator('#tS').innerText(); await set('unavailable=15m'); await page.locator('#bScr').click(); await page.waitForTimeout(600);

@@ -2947,6 +2947,7 @@ a.rl-act{display:inline-grid;place-items:center;color:var(--text-2)}
 .ind-cphid svg{width:13px;height:13px;flex:none}
 .cp-hidlist{position:fixed;z-index:96;box-sizing:border-box;width:min(360px,calc(100vw - 16px));padding:8px;overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 8px 28px rgba(0,0,0,.16);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}
 .cp-hidlist[hidden]{display:none}
+.cp-ltf{max-width:260px;margin-bottom:6px;color:var(--text-2);font-size:11.5px;line-height:1.45}.cp-ltf b{display:inline-block;margin-right:4px;padding:0 5px;border-radius:4px;background:rgba(245,166,35,.14);color:#ad5009;font-size:10.5px;font-weight:600;line-height:17px}
 .cp-hl-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:2px 6px 6px;font-weight:600}
 .cp-hl-h small{color:var(--text-3);font-size:smaller;font-weight:400}
 .cp-hl-it{display:flex;align-items:center;gap:8px;padding:6px;border-radius:6px}

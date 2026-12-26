@@ -5,6 +5,7 @@
 import { HIST_LENGTHS, HIST_MIN, historyBars } from '../../shared/candle-pack.ts';
 import { companyName } from '../../shared/company-name.ts';
 import { num, pct, price, rp } from '../../shared/fmt.ts';
+import { lowerTfWords } from '../../shared/lower-tf.ts';
 import type { SortKey } from '../../shared/table-sort.ts';
 import type { Anchor, Bars, Dir, EndKind, Row, Stage, Tf, Shares } from './types.ts';
 
@@ -162,7 +163,14 @@ export function counts(rows: Row[]): Map<string, number> {
 }
 export const shapeN = (c: Map<string, number>, sh: Shape, tf: Tf, d: Dir) => c.get(`${sh[d === 1 ? 'up' : 'dn'][0]}|${tf}`) || 0;
 export const famShapes = (f: number) => SHAPES.filter(s => s.f === f);
-export const famN = (c: Map<string, number>, f: number, tf: Tf, d: Dir) => famShapes(f).reduce((a, s) => a + shapeN(c, s, tf, d), 0);
+/** of the types a count stands for, those it counts: the ones chosen in the Pattern filter, or all of them while none is (a faded count
+    then says what the filter leaves out). So a lit count is always the rows the list shows for it, a closed family's too (CP253 (1), the
+    user 2026-12-26: with only Cup with Short Handle chosen the Cup row said 35 beside a list of 8) */
+export const counted = (types: readonly string[], chosen: ReadonlySet<string>): string[] => { const on = types.filter(k => chosen.has(k)); return on.length ? on : [...types] };
+/** the types of some shapes, both ways or one */
+export const typesOf = (ss: readonly Shape[], d: Dir | null = null): string[] => ss.flatMap(x => (d === null ? [x.up[0], x.dn[0]] : [(d === 1 ? x.up : x.dn)[0]]));
+export const typesN = (c: Map<string, number>, types: readonly string[], tf: Tf) => types.reduce((a, k) => a + (c.get(`${k}|${tf}`) || 0), 0);
+export const famN = (c: Map<string, number>, f: number, tf: Tf, d: Dir, chosen: ReadonlySet<string> = new Set()) => typesN(c, counted(typesOf(famShapes(f), d), chosen), tf);
 /** a tile's shade: 16 % to 74 % of its direction's colour by its share of the largest count (white text past 46 %) */
 export const shade = (n: number, max: number) => Math.round(16 + 58 * n / Math.max(1, max));
 /** the heatmap's sort keys: 'name', or '<tf>|<1|-1>' */
@@ -589,11 +597,5 @@ export function placeBox(tries: [number, number][], w: number, h: number, occ: B
 export const stocksOf = (rows: Row[]) => new Set(rows.map(r => r.ticker)).size;
 export const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 
-/* why a row carries Lower TF, one sentence for the table's tooltip and the chart's line: a box says its bars (a short
-   sideways channel, CP36); any other pattern is a small one of its own kind, named by its own name (a triple top or
-   bottom small after a large move, the engine's second way: the user 2026-12-24, CP170; a short continuation, CP129) */
-export const lowerTfNote = (r: Pick<Row, 'type' | 'dir' | 'box_bars'>, capital = false): string => {
-  const a = capital ? 'A' : 'a', may = capital ? 'it may' : 'may', n = patOf(r.type, r.dir).n.toLowerCase();
-  return r.box_bars != null ? `${a} box of ${r.box_bars} bars: ${may} read as a sideways channel on a lower timeframe`
-    : `${a} small ${esc(n)}: ${may} read as a ${esc(n)} on a lower timeframe`;
-};
+/** why a row carries Lower TF (shared/lower-tf.ts: the Terminal says it in the same words), as HTML */
+export const lowerTfNote = (r: Pick<Row, 'type' | 'dir' | 'box_bars'>, capital = false): string => esc(lowerTfWords(patOf(r.type, r.dir).n, r.box_bars, capital));

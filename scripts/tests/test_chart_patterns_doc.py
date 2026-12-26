@@ -71,3 +71,31 @@ def test_the_page_moves_a_pole_target_by_the_engines_own_factor():
 def test_the_factor_readers_on_made_up_texts():
     assert pole_factors('  poleTargetK: number;\n  poleTargetK: 0.8,\n  x: 1,\n  poleTargetK: 0.75,\n') == [0.8, 0.75]
     assert page_pole_factor('export const POLE_TARGET_FACTOR = 0.8;') == 0.8
+
+
+# ---- the sideways channel's limits by profile (check round 2026-12-26, E2-5 and E2-6: the text named one profile's value) ----
+
+NOT_ASKED = {'maxStep': 1.0, 'maxFar': 1.0, 'minReal': 0, 'maxSecond': 1.0, 'minPrices': 0}
+
+
+def limits_of(code, name):
+    """{profile: {limit: value}} of a constant of calibration.ts."""
+    body = code[code.index(f'export const {name} = '):]
+    body = body[:body.index('} as const;')]
+    return {profile: {k: float(v) for k, v in re.findall(r'(\w+): (-?[\d.]+)', re.search(rf'^  {profile}: \{{(.*?)\}}', body, re.M).group(1))}
+            for profile in ('strict', 'loose')}
+
+
+def table_of(doc):
+    """{limit: (Strict, Loose, Lower TF)} of the document's table."""
+    rows = re.findall(r'^  \| [^|]*\(`(\w+)`\) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$', doc, re.M)
+    return {k: tuple(NOT_ASKED[k] if v.strip() == 'not asked' else float(v) for v in row) for k, *row in rows}
+
+
+def test_the_sideways_limits_in_the_document_are_the_engines():
+    code, table = (ROOT / 'apps/edge-bff/chartpatterns/src/calibration.ts').read_text(), table_of(DOC.read_text())
+    main, low = limits_of(code, 'SIDEWAYS_LIMITS'), limits_of(code, 'SIDEWAYS_LOW_LIMITS')
+    assert len(table) == 8
+    for name, row in table.items():
+        assert low['strict'][name] == low['loose'][name], f'{name}: the lower timeframe has one column, the profiles two values'
+        assert row == (main['strict'][name], main['loose'][name], low['strict'][name]), name

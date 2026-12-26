@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import { TerminalClient } from '../../backtest-worker/src/terminal.ts';
 import { TerminalApi } from '../src/api.ts';
 import { closesOf } from '../src/data.ts';
-import { HISTORY_MAX, HISTORY_MIN, MAX48, WINDOW, bvAt, concentration, instTop, pack48, parseGroup, parseLbDay, svAt, top3, zscore } from '../src/leaderboard.ts';
+import { CONC_WINDOWS, GROUP_COLUMNS, HISTORY_MAX, HISTORY_MIN, MAX48, TOP3_WINDOWS, WINDOW, bvAt, concentration, groupInstRetail, groupTop3, instTop, pack48, parseGroup, parseLbDay, svAt, top3, zscore } from '../src/leaderboard.ts';
 import { TICKERS, positionsOf, tickIds } from '../src/data.ts';
 import { pyRound } from '../src/round.ts';
 import { createWorker } from '../src/server.ts';
@@ -40,6 +40,16 @@ test('top 3, concentration and the top institution broker equal the publisher\'s
   assert.deepEqual(concentration([['AK', -1]]), [0, null]);
   const cls = new Map<string, string | null>([['AK', 'inst'], ['KZ', 'inst'], ['YP', 'ret'], ['CC', 'mixed'], ['ZZ', 'niche']]);
   assert.deepEqual(instTop(nets, cls), ['AK', 66.6667]);
+});
+
+test('Follow toolbar: a group\'s score is null when none of its brokers traded on net, as the publisher\'s of_investor', () => {
+  // the cases of apps/terminal-publisher/tests/test_leaderboard.py (a client type that traded nothing has no score)
+  const cls = new Map<string, string | null>([['AK', 'inst'], ['YP', 'ret'], ['CC', 'mixed']]);
+  assert.deepEqual(groupTop3([['AK', 0], ['YP', 0]], 100), [null, [], []]);
+  assert.equal(groupInstRetail([['AK', 0], ['YP', 0]], cls, 100), null);
+  assert.deepEqual(groupTop3([['CC', 50]], 100), [50, ['CC'], []]);
+  assert.equal(groupInstRetail([['CC', 50]], cls, 100), null);
+  assert.equal(groupInstRetail([['AK', 30], ['YP', -10], ['CC', 50]], cls, 200), 20);
 });
 
 test('a group key is checked and made canonical; the refusals name the field and the form', () => {
@@ -93,6 +103,17 @@ function sayable(text: string) {
   assert.doesNotMatch(text, /\b(worker|railway|internal|https?|api|json|sql|postgres|publisher|terminal|snapshot|sha256|leaderboard-day)\b/i, text);
 }
 
+/** The group's net per broker and the stock's whole buy over some dates, restated from the market's rows (Regular). */
+function restateNets(m: Market, t: string, days: string[], inGroup: (broker: string, inv: string) => boolean): { nets: [string, number][]; total: number; rows: number } {
+  const nets = new Map<string, number>();
+  let total = 0, rows = 0;
+  for (const d of days) for (const [s, b, inv, board, bv, sv] of m.broker[d]) {
+    if (s !== t || board !== 'Regular') continue;
+    rows++; total += bv;
+    if (inGroup(b, inv)) nets.set(b, (nets.get(b) ?? 0) + bv - sv);
+  }
+  return { nets: [...nets], total, rows };
+}
 /** The group's net, buy and sell per stock and date restated from the market's rows (Regular board). */
 function restate(m: Market, inGroup: (broker: string, inv: string) => boolean) {
   const out = new Map<string, Map<string, { net: number; buy: number; sell: number; tv: number }>>();
@@ -143,6 +164,38 @@ test('a group answer holds the group\'s nets, gross, Net / value, z-score and da
     // a caller that takes no gzip gets the same JSON inflated
     const plain = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||inst' }, { ...H, 'accept-encoding': 'identity' });
     assert.equal(plain.headers.get('content-encoding'), null); assert.equal(plain.text, again.text);
+  } finally { await w.close() }
+});
+
+test('Follow toolbar: a group answer carries f3 and f5 of the group\'s brokers over the stock\'s whole buy, for every kind of group', async () => {
+  const { w, base } = await start(M);
+  try {
+    await w.leaderboard.tick();
+    const cls = classOf(M), [c1, c2, c3] = [...cls.keys()].sort();
+    const groups: [string, (b: string, inv: string) => boolean][] = [
+      ['f|all|||all', (_b, inv) => inv === 'Foreign'], ['d|all|||ret', (b, inv) => inv === 'Domestic' && cls.get(b) === 'ret'],
+      ['all|all|||inst', b => cls.get(b) === 'inst'], [`all|sel||${c1}|all`, b => b === c1],
+      [`mix|sel||${c1}F${c2}D${c3}D${c3}F|all`, (b, inv) => (b === c1 && inv === 'Foreign') || (b === c2 && inv === 'Domestic') || b === c3]];
+    let scored = 0;
+    for (const [key, inGroup] of groups) {
+      const a = (await call(base, 'POST', '/v1/leaderboard/group', { group: key }, H)).body;
+      assert.equal(a.group, key);
+      for (const [j, t] of a.stocks.t.entries()) {
+        for (const [n, name] of TOP3_WINDOWS) {
+          const x = restateNets(M, t, M.sessions.slice(-n), inGroup);
+          const want = x.rows ? groupTop3(x.nets, x.total) : [null, [], []];
+          assert.deepEqual([a.stocks[`top3_score_${name}`][j], a.stocks[`top3_buyers_${name}`][j], a.stocks[`top3_sellers_${name}`][j]], want, `${key} ${t} ${name}`);
+          if (want[0] !== null) scored++;
+          // at most three buyers and three sellers in the group: the score is the group's net over the stock's buy
+          if (key.startsWith('all|sel') && want[0] !== null) assert.equal(want[0], pyRound(x.nets[0][1] / x.total * 100, 4));
+        }
+        for (const [n, name] of CONC_WINDOWS) {
+          const x = restateNets(M, t, M.sessions.slice(-n), inGroup);
+          assert.deepEqual([a.stocks[`k_${name}`][j], a.stocks[`cr3_${name}`][j]], x.rows ? concentration(x.nets) : [null, null], `${key} ${t} ${name}`);
+        }
+      }
+    }
+    assert.ok(scored > 50, `the market gives scores to compare (${scored})`);
   } finally { await w.close() }
 });
 
@@ -206,7 +259,7 @@ test('a custom window sums every broker over the range: f2, f3, f5, f6 and the g
     assert.equal(r.status, 200, r.text);
     const a = r.body, col = (n: string) => a.columns.indexOf(n);
     assert.equal(a.sessions, 13); assert.equal(a.group, 'all|sel||AABA|all');
-    assert.deepEqual(a.columns.slice(-3), ['gbuy', 'gsell', 'gnet']);
+    assert.deepEqual(a.columns.slice(-GROUP_COLUMNS.length), GROUP_COLUMNS);
     const days = new Set(M.sessions.slice(-15, -2)), cls = classOf(M);
     for (const row of a.rows) {
       const t = row[0], rows = M.sessions.filter(d => days.has(d)).flatMap(d => M.broker[d]).filter(x => x[0] === t && x[3] === 'Regular');
@@ -220,7 +273,24 @@ test('a custom window sums every broker over the range: f2, f3, f5, f6 and the g
       assert.deepEqual([row[col('k')], row[col('cr3')]], concentration(list));
       assert.deepEqual([row[col('inst_top_broker')], row[col('inst_top_share')]], instTop(list, cls));
       assert.equal(row[col('gbuy')], rows.filter(x => x[1] === 'AA' || x[1] === 'BA').reduce((s, x) => s + x[4], 0));
+      // Follow toolbar: the same rules on the group's trades alone, over the stock's whole buy
+      const mine = list.filter(([c]) => c === 'AA' || c === 'BA');
+      assert.deepEqual([row[col('gtop3_score')], row[col('gtop3_buyers')], row[col('gtop3_sellers')]], groupTop3(mine, total));
+      assert.deepEqual([row[col('gk')], row[col('gcr3')]], concentration(mine));
+      assert.equal(row[col('ginst_retail')], groupInstRetail(mine, cls, total));
+      assert.deepEqual([row[col('ginst_top_broker')], row[col('ginst_top_share')]], instTop(mine, cls));
     }
+    // f6 follows the investor type: foreign and domestic trades add up to every investor's score
+    const [fo, dom] = await Promise.all(['f|all|||all', 'd|all|||all'].map(async group => (await call(base, 'POST', '/v1/leaderboard/custom', { from, to, group }, H)).body));
+    for (const [i, row] of a.rows.entries()) {
+      const parts = [fo, dom].map(x => x.rows[i][col('ginst_retail')] as number | null);
+      assert.equal(fo.rows[i][0], row[0]);
+      assert.ok(Math.abs((parts[0] ?? 0) + (parts[1] ?? 0) - row[col('inst_retail')]) < 2e-4, row[0]);
+    }
+    assert.ok(a.rows.some((x: unknown[]) => x[col('inst_retail')]), 'a score to compare');
+    // without a group the answer is what it was
+    const none = await call(base, 'POST', '/v1/leaderboard/custom', { from, to }, H);
+    assert.ok(!none.body.columns.some((c: string) => GROUP_COLUMNS.includes(c)) && none.body.rows[0].length === none.body.columns.length);
     const out = await call(base, 'POST', '/v1/leaderboard/custom', { from: '2024-01-02', to }, H);
     assert.equal(out.status, 400); assert.match(out.body.fields[0].problem, new RegExp(`on or after ${M.sessions[0]}`));
     assert.match(out.body.say, new RegExp(`Pick a start on or after ${M.sessions[0]}\\.`)); sayable(out.body.say);

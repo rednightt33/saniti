@@ -4,7 +4,7 @@
    made-up files of tests/fixture/make.mjs, or around the data agent's real samples when LB_FILES names their folder
    (outside Git). GET /__set?<k>=<v> changes the server's behaviour for the next requests: fail=1 (every data read 503),
    worker=0 (the worker routes 503 LEADERBOARD_NOT_CONFIGURED), slow=<ms> (the worker answers wait), nonreg=0 (no
-   leaderboard-nonreg nor leaderboard-nonreg-recent in the index), daily=0 (no overview-stocks), fullslow=<ms> (the
+   leaderboard-nonreg nor leaderboard-nonreg-recent in the index), investor=0 (no leaderboard-investor), daily=0 (no overview-stocks), fullslow=<ms> (the
    year's file leaderboard-nonreg answers wait). /__asks counts the file reads by name (`files`). */
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
@@ -19,10 +19,10 @@ export function serve(o = {}) {
   if (!existsSync(join(dist, 'index.html'))) throw new Error('serve: run `npm run build` first');
   // the Universe picker's real size (round4-u): 58 made-up industries and 33 made-up index lists, unless `uni` says otherwise
   const B = build({ real: process.env.LB_FILES || o.real, stocks: o.stocks, uni: o.uni ?? 'big' });
-  const cfg = { fail: false, worker: true, slow: 0, nonreg: true, daily: true, fullslow: 0, reason: false };
+  const cfg = { fail: false, worker: true, investor: true, slow: 0, nonreg: true, daily: true, fullslow: 0, reason: false };
   const asks = { group: 0, custom: 0, files: {} };
   const idx = fam => ({ finished_at: '2026-12-07T01:00:00Z', files: Object.fromEntries(Object.keys(B.files).filter(k => (fam === 'overview' ? k.startsWith('overview-') : k.startsWith('leaderboard-')))
-    .filter(k => (cfg.nonreg || !k.startsWith('leaderboard-nonreg')) && (cfg.daily || k !== 'overview-stocks')).map(k => [k, { sha256: fakeSha(k), bytes: 1, rows: 1, as_of: '2026-11-09' }])) });
+    .filter(k => (cfg.nonreg || !k.startsWith('leaderboard-nonreg')) && (cfg.daily || k !== 'overview-stocks') && (cfg.investor || k !== 'leaderboard-investor')).map(k => [k, { sha256: fakeSha(k), bytes: 1, rows: 1, as_of: '2026-11-09' }])) });
   return new Promise(ok => {
     const srv = createServer(async (req, res) => {
       const u = new URL(req.url, 'http://x'), p = u.pathname;

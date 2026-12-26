@@ -51,6 +51,8 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     /** PS-R5: the timeframe of the candles drawn under the chosen row (null: its own), kept while that row stays chosen */
     vtf: null as Tf | null, vtfFor: '' as string,
     /** CP76: the timeframes chosen that the publication did not serve at the last screen (left out; asked again on the next) */
+    /** the profile the running screen reads (the segment may be moved meanwhile) */
+    scanning: 'strict' as Profile,
     unserved: new Set<Tf>(),
   };
 
@@ -121,6 +123,8 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     const words = [...row.querySelectorAll<HTMLElement>('.sel-b')].map(e => e.textContent).concat(['fTfS', 'fLiq'].map(id => ($(id) as HTMLSelectElement).selectedOptions[0]?.text ?? ''), String($('fReset').hidden)).join('|');
     if (words !== barFor) { barFor = words; row.style.width = 'max-content'; barNeeds = SHAPES_OF_BAR.map(([m]) => (m === 'two' ? 0 : (barShape(m), row.offsetWidth))); row.style.width = '' }
     barShape(SHAPES_OF_BAR[SHAPES_OF_BAR.findIndex(([, least], k) => W >= least && barNeeds[k] <= W)][0]);
+    /* two lines: Reset never alone on the second (KR1): where it is the only one that did not fit, More goes down with it */
+    const reset = $('fReset'); if (row.classList.contains('two') && !reset.hidden && reset.offsetTop > $('moreD').offsetTop + 4) row.classList.add('brk');
   }
   if (typeof ResizeObserver !== 'undefined') { let was = 0; new ResizeObserver(() => {
     const W = $('tfl').offsetWidth; if (!W || W === was) return; was = W;
@@ -166,14 +170,17 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   const wanted = () => [...S.scope].filter(t => !S.unserved.has(t));
   const dirty = () => !S.busy && !!S.result && (S.stale.size > 0 || S.profile !== S.scannedProfile || wanted().length !== S.scanned.size || wanted().some(t => !S.scanned.has(t)));
   /** CP76: "15m data is not available right now; screened 1h, 4h and 1D." */
-  const naWords = (t: Tf) => `${t} data is not available right now; the last screen read ${andList(tfOrder(S.scanned))}`;
+  const naWords = (t: Tf) => { const read = tfOrder(S.scanned).filter(x => !S.unserved.has(x)); return `${t} data is not available right now${read.length ? `; the last screen read ${andList(read)}` : ''}` };
   function unservedNote() {
     const off = tfOrder(S.unserved).filter(t => S.scope.has(t)), n = $('mNote');
-    n.textContent = off.length && S.result ? `${andList(off)} data is not available right now; screened ${andList(tfOrder(S.scanned))}.` : '';
+    /* a timeframe named as missing is not named as read as well: the patterns shown may hold an older screen of it (E4-5) */
+    const read = tfOrder(S.scanned).filter(t => !off.includes(t));
+    n.textContent = off.length && S.result ? `${andList(off)} data is not available right now${read.length ? `; screened ${andList(read)}` : ''}.` : '';
     n.hidden = !n.textContent;
   }
   /** the words of the table and the chart before a result shows: a screen running, none stored (PS-R12), the stored read */
-  const waitWords = () => (S.busy ? 'Screening the market for chart patterns…' : S.none ? `No screen of ${tfList(S.scope)} is stored yet. Press Screen to find the market's chart patterns.` : 'Loading the patterns…');
+  const waitWords = () => (S.busy && S.scanning === S.profile ? 'Screening the market for chart patterns…' : S.none ? `No screen of ${tfList(S.scope)} is stored yet. Press Screen to find the market's chart patterns.` : 'Loading the patterns…');
+  const profName = (p: Profile) => (p === 'loose' ? 'Loose' : 'Strict');
   const dirtyMark = () => $('bScr').classList.toggle('ready', dirty());
   /* D6 (EXEC-REFINE-23DEC, the user 2026-12-23: "pindah ke atas tulisan select all dan only one"): Select all and Only one
      stand over the list and stay there while it scrolls (they were under its last pattern), first in the Tab order too */
@@ -304,7 +311,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     const shown = S.rows.filter(r => match(r, F));
     if (S.sel && !shown.some(r => rowKey(r) === S.sel)) S.sel = null;
     const empty = !S.result ? (S.error ? `${esc(S.error)} Press Screen to try again.` : esc(waitWords()))
-      : 'No pattern matches these filters. Widen the stage, timeframe, quality or liquidity, or <button class="lnk" type="button" id="emptyR">reset the filters</button>.';
+      : 'No pattern matches these filters. Widen the timeframe, pattern, stage or liquidity, or <button class="lnk" type="button" id="emptyR">reset the filters</button>.';
     table.set(shown, S.sel, { empty, keepScroll: o.keepScroll });
     if (!S.sel && shown.length) S.sel = rowKey(table.first() as Row);
     table.mark(S.sel);
@@ -316,7 +323,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   async function screen() {
     if (S.busy) return;
     if (!S.scope.size) { toast('Choose at least one timeframe to screen'); return }
-    S.busy = true; const my = ++S.seq, tfs = tfOrder(S.scope), prof = S.profile;
+    S.busy = true; const my = ++S.seq, tfs = tfOrder(S.scope), prof = S.scanning = S.profile;
     const btn = $('bScrT'); $('bScr').classList.remove('ready'); $('bScr').setAttribute('aria-busy', 'true');
     /* CP246: the share of each timeframe fills its button beside Screen, the words before them say how long it still takes, and the
        patterns of a timeframe show as soon as it is finished: the others go on */
@@ -340,10 +347,10 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     try {
       const res = await runServedScan(api, tfs, prof, prog, () => my !== S.seq);
       if (!res || my !== S.seq) return;
-      const first = !S.result;
+      const first = !S.result, mine = S.profile === prof;
       // CP76: the timeframes left out are marked until a screen reads them again
       for (const t of tfs) if (res.missing.includes(t)) S.unserved.add(t); else S.unserved.delete(t);
-      show(res.result, tfs.filter(t => !res.missing.includes(t)), prof);
+      if (mine) show(res.result, tfs.filter(t => !res.missing.includes(t)), prof); else { controls(); toast(`${profName(prof)} screen done and stored`); return }
       if (res.missing.length) toast($('mNote').textContent || '');
       else if (!first) toast(`Screen done: ${tfList(S.scanned)}`);
     } catch (e) {
@@ -380,15 +387,21 @@ export function start(api: PatternScanApi, root: HTMLElement) {
      matrix and the table); none stored, the page says to press Screen. The settings dialog keeps the fixed rules only ---------- */
   async function setProfile(v: Profile) {
     if (v === S.profile) return;
-    S.profile = v; controls();
-    if (S.busy) return;                                   // a screen running: its answer comes, the Screen button says the rest
-    const my = ++S.seq, tfs = tfOrder(S.scope);
+    /* while a screen runs it goes on as it is (its own sequence): the list shows the stored screen of the profile chosen, and the
+       screen's answer shows only while its profile is still the one chosen (check round 2026-12-26, E4-2: the segment said Loose
+       over Strict's patterns, during the screen and after it) */
+    const was = S.scannedProfile; S.profile = v; controls();
+    const my = S.busy ? S.seq : ++S.seq, tfs = tfOrder(S.scope), here = () => my === S.seq && S.profile === v;
     try {
       const kept = await api.stored(tfs, v);
-      if (my !== S.seq) return;
+      if (!here()) return;
       if (kept) show(kept.result, tfs, v, kept.stale);
-      else { S.result = null; S.rows = []; S.none = true; S.chartFor = ''; all(); toast(`No ${v === 'loose' ? 'Loose' : 'Strict'} screen is stored yet: press Screen`) }
-    } catch (e) { if (my === S.seq) toast(e instanceof PatternScanError ? e.message : 'The stored screens could not be read. Try again in a minute.') }
+      else { S.result = null; S.rows = []; S.none = true; S.chartFor = ''; all(); toast(`No ${profName(v)} screen is stored yet: press Screen${S.busy ? ' once this one is done' : ''}`) }
+    } catch (e) {
+      if (!here()) return;
+      if (S.result) { S.profile = was; controls() }          // what the list shows is still the other profile's: the segment says so
+      toast(e instanceof PatternScanError ? e.message : 'The stored screens could not be read. Try again in a minute.');
+    }
   }
   const dlg = $('dlg');
   const dlgOpen = () => { dlg.hidden = false; $('dlgX').focus() };

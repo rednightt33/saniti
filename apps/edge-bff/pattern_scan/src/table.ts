@@ -294,7 +294,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     const r = rows.find(x => rowKey(x) === tr.dataset.k); if (r) { mark(rowKey(r)); hooks.select(r, 'key') } });
   function sort(k: string) {
     keys = sortClick(keys, k, !!COL[k]?.text);
-    rows = sorted(rows); t.querySelector(':scope > thead')?.remove(); t.insertAdjacentHTML('afterbegin', head()); body(); apply(); notes(); tw.scrollTop = 0;
+    rows = sorted(rows); t.querySelector(':scope > thead')?.remove(); t.insertAdjacentHTML('afterbegin', head()); body(); apply(); notes(); height(); tw.scrollTop = 0;      // the line "Sorted by" takes its room from the list, never from the line under it (E4-3)
     (t.querySelector(`th[data-k="${k}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
     hooks.sortChanged();
   }

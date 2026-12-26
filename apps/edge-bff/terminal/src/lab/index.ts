@@ -765,7 +765,7 @@ const cpSlope = (l: any) => l.b.index === l.a.index ? 0 : (l.b.price - l.a.price
    - every other shape (reversals, cups): the zigzag solid, the breakout line (neckline, rim) dotted from the first point to
      the breakout bar, a dotted leg from the last point to the breakout, the area its points closed to the line up to the
      breakout; a reversal's lead-in leg (the engine's `lead_in`) solid, its area from where that leg crosses the neckline;
-   - a pole (flags, bases, continuation waves) solid: the price drew it (before: dotted).
+   - a pole (flags, continuation waves) solid: the price drew it (before: dotted).
    Every pattern but a measured move keeps an area (CP80, the user 2026-12-18: "Semua pola diberi arsiran"). */
 function cpShape(x: any, last: number) {
   const up = x.dir === 1, an = [...x.anchors].sort((a: any, b: any) => a.index - b.index);
@@ -856,6 +856,8 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
     d.patterns.push({ g: k, key: x.id, t0: bars.T[x.times.start] ?? null, t1: bars.T[span(x)[1]] ?? null,
       type: x.type, name: 'Potential ' + (CP_NAME[x.type] || x.type), suffix: stage, dir: x.dir, color: fam.color, family: fam.label,
       closed: !ACT.has(x.stage), quietAll: p.show === 'Every pattern', stage: STAGE_TXT[ended ?? x.stage], textbook: !!x.flags?.textbook,
+      /* CP253 (3): the mark Lower TF, as Pattern Scan shows it, for the pattern's card (a sideways channel with its bars) */
+      lowerTf: !!x.flags?.lowerTimeframe, boxBars: /^(resistance_breakout|support_breakdown)$/.test(x.type) ? x.fingerprint?.box_bars ?? null : null,
       why: endReason(x.stage, confirmed, x.flags?.deadReason, x.dir),
       fill: g.fill.map(P), lines: g.lines.map(l => ({ ...l, i0: I(l.i0), i1: I(l.i1) })), zig: g.zig.map(P), zw: g.zw, pts: g.labels.map((q: any) => ({ ...q, i: I(q.i) })),
       nameAt: I(g.nameAt), breakout: x.times.confirmed !== null ? { i: bx, v: L.breakout } : null,

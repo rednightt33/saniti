@@ -339,14 +339,14 @@ export default defineRailway(() => {
   });
   // EDGE pattern worker (apps/pattern-worker; EXEC-CHART-PATTERNS CP55 B, the user 2026-12-17: "B — Worker hanya untuk halaman
   // Pattern Scan"): the Pattern Scan page's chart pattern scans, moved out of the screener-worker so the Screener's worker
-  // computes no pattern. DECLARED, NOT CREATED (RAILWAY_CHANGELOG.md 2026-12-17): creating it and connecting it to GitHub
-  // is the user's own action on Railway (ERRORS M514); every deploy waits for the user's go. Built from GitHub main with the
+  // computes no pattern. Created by the user on 2026-12-18 (RAILWAY_CHANGELOG.md; connecting a repository is the user's own
+  // action, ERRORS M514); every deploy waits for the user's go. Built from GitHub main with the
   // repository root as context (as the screener-worker); its watch paths are every path its Dockerfile copies
   // (scripts/tests/test_railway_ts_patterns.py). Private network only; edge-bff (the beta) reaches it with
   // PATTERN_WORKER_URL / PATTERN_WORKER_KEY. Sleeps when idle: its /state poll pauses after PATTERN_IDLE_POLL_S without a
   // request, and edge-bff's first call wakes it (app/wake.py); only a Screen and the scans of 11:00 and 15:00 WIB call it,
   // and only when the data changed (EXEC-CHART-PATTERNS PS-R12, PS-R13); opening the page does not.
-  // 2 GB proposed, not measured (apps/pattern-worker/README.md "Configuration").
+  // 4 GB and 20 vCPU, the user's, for ten threads (EXEC-CHART-PATTERNS CP247; measured: apps/pattern-worker/README.md "Memory").
   const patternWorker = service("pattern-worker", {
     source: github("rednightt33/saniti", { checkSuites: false, rootDirectory: "/" }),
     build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "apps/pattern-worker/Dockerfile",

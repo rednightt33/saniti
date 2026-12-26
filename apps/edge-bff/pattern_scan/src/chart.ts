@@ -93,8 +93,13 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   function placeKept(s: St, k: string, pref: [number, number][], tries: [number, number][], w: number, h: number, occ: Box[], plot: Box, candles: Box[]) {
     const all = [...pref, ...tries], i = s.slot.get(k), free = (t: [number, number][]) => placeBox(t, w, h, occ, plot);
     const clear = ([x, cy]: [number, number]) => !overlaps([x, cy - h / 2, x + w, cy + h / 2], candles);
-    const at = (i != null && i < all.length && (moving() || clear(all[i])) ? free([all[i]]) : null) || free(pref.filter(clear)) || free(tries.filter(clear)) || free(tries);
-    if (at) s.slot.set(k, all.findIndex(t => t[0] === at[0] && t[1] === at[1])); else s.slot.delete(k);
+    /* and, before it is laid on candles, any clear place of the plot, the nearest first: on a narrow chart none of the places named
+       is, while a corner stands empty (check round 2026-12-26, E4-4: 21 of 108 charts at 1096 and 390 px) */
+    const [L, T, R, B] = plot, nx = Math.max(1, Math.floor((R - L - w - 10) / 24) + 1), ny = Math.max(1, Math.floor((B - T - h - 4) / 12) + 1), cell = (n: number): [number, number] => [L + 6 + 24 * (n % nx), T + 2 + h / 2 + 12 * Math.floor(n / nx)];
+    const had: [number, number] | null = i == null ? null : i < all.length ? all[i] : i - all.length < nx * ny ? cell(i - all.length) : null;
+    const anywhere = () => { const [x0, y0] = pref[0] ?? tries[0] ?? [L, T]; return free(Array.from({ length: nx * ny }, (_, n) => cell(n)).filter(clear).sort((a, b) => Math.hypot(a[0] - x0, a[1] - y0) - Math.hypot(b[0] - x0, b[1] - y0))) };
+    const at = (had && (moving() || clear(had)) ? free([had]) : null) || free(pref.filter(clear)) || free(tries.filter(clear)) || (moving() ? null : anywhere()) || free(tries);
+    if (at) { const n = all.findIndex(t => t[0] === at[0] && t[1] === at[1]); s.slot.set(k, n >= 0 ? n : all.length + Math.round((at[0] - L - 6) / 24) + nx * Math.round((at[1] - T - 2 - h / 2) / 12)) } else s.slot.delete(k);
     if (at && !clear(at)) s.over.add(k);
     return at;
   }

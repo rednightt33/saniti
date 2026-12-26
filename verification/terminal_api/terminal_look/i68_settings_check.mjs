@@ -46,26 +46,10 @@ cpSync(join(STATIC, 'terminal-app-lab', 'assets'), join(BUILD, 'lab', 'assets'),
 cpSync(join(STATIC, 'fonts'), join(OUT, 'build', 'fonts'), { recursive:true });
 process.env.TERMINAL_BUILD = BUILD;
 
-/* ---- the synthetic rows: a seeded walk in regimes (made-up prices), 1h bars 09:00-16:00 WIB without 12:00, and the days ---- */
-{
-  let a = 68; const r = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
-  const tick = x => Math.max(5, Math.round(x / 5) * 5), ix = [];
-  let p = 4000, drift = 0, left = 0;
-  for (let d = new Date(Date.UTC(2023, 0, 2)); d <= new Date(Date.UTC(2026, 11, 17)); d.setUTCDate(d.getUTCDate() + 1)) {
-    if ([0, 6].includes(d.getUTCDay())) continue;
-    const base = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 2, 0) / 1000;
-    for (let m = 0; m < 420; m += 60) {
-      if (m >= 180 && m < 240) continue;
-      if (left-- <= 0) { const k = r(); drift = k < .3 ? .0015 + r() * .003 : k < .55 ? -(.0015 + r() * .003) : (r() - .5) * .0008; left = 6 + Math.floor(r() * 40) }
-      const o = p; p = p * (1 + drift + (r() - .5) * .012);
-      ix.push([base + m * 60, tick(o), tick(Math.max(o, p) * (1 + r() * .004)), tick(Math.min(o, p) * (1 - r() * .004)), tick(p), Math.round(1e5 * (0.5 + r()))]);
-    }
-  }
-  const daily = []; for (const [t, o, h, l, c, v] of ix) { const day = new Date((t + 7 * 3600) * 1000).toISOString().slice(0, 10), g = daily.at(-1);
-    if (g && g[0] === day) { g[2] = Math.max(g[2], h); g[3] = Math.min(g[3], l); g[4] = c; g[5] += v } else daily.push([day, o, h, l, c, v]) }
-  const put = (n, rows) => writeFileSync(join(DATA, n), JSON.stringify({ rows }));
-  put('ix_SYNX_1h.json', ix); put('px_SYNX.json', daily); put('px_IHSG.json', daily.map(x => [x[0], x[1] / 2, x[2] / 2, x[3] / 2, x[4] / 2, x[5]]));
-}
+/* ---- the synthetic rows (made-up prices), ended where an active pattern's target is in view ---- */
+const { writeRows } = await import('./i68_rows.mjs');
+await writeRows(DATA);
+const { PATTERN_TYPES } = await import('../../../apps/edge-bff/chartpatterns/src/index.ts');
 const { serve } = await import('./serve.mjs');
 const { origin, close } = await serve(DATA, 'SYNX');
 const browser = await playwright.chromium.launch();
@@ -163,8 +147,9 @@ for (const width of [1440, 1152, 390, 360]) {
   const seen = new Set();
   for (let k = 0; k < 120; k++) { await p.keyboard.press('Tab'); const d = await desc(); seen.add(d); if (d === 'act:ok') break }
   const types = await p.$$eval('.idlg-back:not([hidden]) input[data-t]', xs => xs.map(x => 't:' + x.dataset.t));
-  const missing = [...types, ...[0, 1, 2, 3, 4, 5, 6].map(k => 'g:' + k), 'select:Status', 'seg:hidden_types-quick:all'].filter(x => !seen.has(x));
-  check('Tab reaches the Status choice, the quick choice, every family box and every type box (32 + 6)', missing.length === 0 && types.length === 32, missing);
+  const groups = await p.$$eval('.idlg-back:not([hidden]) input[data-group]', xs => xs.map(x => 'g:' + x.dataset.group));
+  const missing = [...types, ...groups, 'select:Status', 'seg:hidden_types-quick:all'].filter(x => !seen.has(x));
+  check('Tab reaches the Status choice, the quick choice, every family box and every type box', missing.length === 0 && types.length === PATTERN_TYPES.length && groups.length > 1, { missing, types:types.length, groups:groups.length });
   /* CP83: the Status is a select (six choices: All, Active, Reached, Failed, Expired, Not broken out; a pill of six did not fit
      the 420 px window, "Not broken out" 83 px past its edge); the arrow keys move it as any select */
   const stSel = statusSel(p), stOpts = await stSel.locator('option').allTextContents();

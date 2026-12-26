@@ -204,7 +204,12 @@ edges `rgba(0,112,243,.6)`) and a line with the range's dates and sessions ("06 
 the release the range stays marked through every pane (the Terminal's main chart: its first and last day stand on the time axis
 as pills like the crosshair's, blue with white text and the year, "15 Dec '25"; the user 2026-12-24: "tambah pill", UD611 A), what the chart's side shows (its table) is summed over the range,
 and the reset control (C5) or "Back to …" clears it together with the zoom. Chosen so far: the Terminal's main chart, A;
-the Institutional vs Retail window, B (the user 2026-12-11: "bukan alt b, tapi klik kiri tahan").
+the Institutional vs Retail window, B (the user 2026-12-11: "bukan alt b, tapi klik kiri tahan"); the Leaderboard's rank chart,
+B on ranks instead of dates (its drag since 2026-12-07; until 2026-12-27 its grey mark went with the release, ERRORS M1470). On it
+the range stays as the band and two blue pills on the rank axis, the first and the last stock with their ranks ("KDTN · #105"),
+which never touch each other nor stand on a tick label; the table follows while the drag moves; Clear range takes the mark away;
+Reset zoom keeps it (it is no part of the view), and a window or a filter that ranks other stocks there lets it go (the user
+2026-12-26, of three options in `verification/leaderboard/mockups/`: "B").
 
 **C15. Smooth: every chart that zooms (the standard).** The user, 2026-12-12, with the guide "Chart Statik dengan Zoom
 Scroll dan Geser Time Series yang Halus": "kita akan aplikasikan ini pertama-tama di terminal terlebih dahulu. Yang di-copy
@@ -530,7 +535,7 @@ chips). "—" = the chart has no such interaction.
 | Terminal · Broker inventory panel | module, `home`, ↻ | yes; follows the crosshair (C8) | — | — |
 | Terminal · Broker inventory window (EXEC-FEATURE-ADD-17DEC FA6, 2026-12-17, the final mockup; replaced R5's) | module per pane (C4 both value axes, C15), its own view (the whole history by default, it no longer follows the main chart's view), Alt+B or Select on chart picks a period: the table counts it and the lines start from 0 at its first day, the view stays (EXEC-REFINE-23DEC D4); the header's Line | Candle draws the price as an area or as candles (D22); Reset zoom | yes, with a switch to hide the tooltip; the crosshair synced with the main chart both ways (C8) | a chip, a row or a line pointed spotlights its broker (C16); a pill click locks it, shared with the right panel (RF11) | yes, two (the close as an area without grid, the brokers), the border between them and the one above the tables dragged as rows (C19); end badges C20 |
 | Terminal · Foreign × Domestic map panel | module, `home`, ↻ above the map, C15a (canvas) | yes, no tooltip (R7) | — | — |
-| Terminal · Foreign × Domestic window | module, `home`, Reset above the map, C15a (canvas) | yes | point ↔ row both ways; the selected point as opsi 2 (C6a) | — |
+| Terminal · Foreign × Domestic window | module, `home`, Reset above the map, C15a (canvas) | yes | point ↔ row both ways; a click selects the point the hover names at that pixel, the nearest within 12 px (`fdMap.ts` `fdNearest`, one rule for both; ERRORS M1460; look step "UD188 map window", `tests/data/fd_split.test.ts`); the selected point as opsi 2 (C6a) | — |
 | Terminal · Stats (drawdown, volatility, relative performance, distributions) | — | line and tooltip, no chips | — | — |
 | Broker P&L · Depth vs size card | module, Ctrl box, C15a (canvas) | yes, tooltip | dot ↔ row marked; no scroll to the row | — |
 | Broker P&L · Depth vs size window | module, Ctrl box, C15a (canvas) | yes | row → crosshair and chips kept; dot → row scrolled into view | — |
@@ -538,7 +543,7 @@ chips). "—" = the chart has no such interaction.
 | Broker P&L · Close and avg cost, stock window | LW, smooth (C15, `shared/smooth-nav.ts`), own Reset (glides back); the default view from the stock's first close (RF34, ERRORS M989) | LW labels | cost line ↔ row; a picked bar marked in the lots pane only | LW panes; the picked day not marked on the price pane |
 | Leaderboard · scatters (card, window) | module, Ctrl box, C15a (canvas) | yes | dot ↔ row marked; no scroll | — |
 | Leaderboard · per-session charts (card, windows) | module | yes | — (p1/b1 tables not linked) | — |
-| Leaderboard · rank chart (windows) | own wheel zoom with its glide (C15), Shift + wheel and a sideways swipe move along the ranks (C2, R13; `wheelPx`, `clampWin` of the module), Reset zoom, double-click on the rank axis | yes (C6a) | click picks; drag picks a range | — |
+| Leaderboard · rank chart (windows) | own wheel zoom with its glide (C15), Shift + wheel and a sideways swipe move along the ranks (C2, R13; `wheelPx`, `clampWin` of the module), Reset zoom, double-click on the rank axis | yes (C6a) | click picks; drag picks a range (C14 B: blue band and pills, kept until Clear range; Escape while dragging gives the one before back) | — |
 | Leaderboard · treemap, sector bars | — | line / tooltip | click picks | — |
 | Sector · Cumulative return, · stocks, pair ratio, Breadth vs price | module | yes | row → line or marker; no chart click | — |
 | Sector · Momentum, stock momentum quadrant | module, C15a (canvas; focusable targets in the svg) | yes | dot ↔ row marked, the selected dot as opsi 2 (C6a, `scat.ts` `sel`); no scroll | — |

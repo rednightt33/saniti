@@ -44,6 +44,15 @@ const withTarget = (drawn: any, v1: number, g = drawn.g, key = drawn.key) => ({ 
 const P = (drawing: any, list: any[], o: { hidden?: string[]; line?: boolean; conv?: (v: number) => number; levels?: boolean } = {}) =>
   ({ list, high: drawing.high, low: drawing.low, close: drawing.close, off: 0, conv: o.conv ?? ((v: number) => v), line: !!o.line, hidden: new Set(o.hidden ?? []), on: { levels: o.levels ?? true } });
 
+describe('the made-up series of the I68 browser checks (verification/terminal_api/terminal_look/i68_rows.mjs)', () => {
+  /* no workflow runs those checks: when the engine moved, their series held no living pattern and they stopped with no result, unseen
+     (check round 2026-12-26, E3-2) */
+  it('still holds a living pattern whose target alone widens the price axis', async () => {
+    const { living, walk } = await import('../../../../../verification/terminal_api/terminal_look/i68_rows.mjs' as string);
+    const x = living(DRAWINGS, cpAxis); expect(x.length).toBeGreaterThan(3000); expect(x.length).toBeLessThanOrEqual(walk().length);
+  }, 60000);
+});
+
 describe('CP84 (1): the price axis takes the targets in view, by at most 1.3 times the candles\' range', () => {
   const { drawing, drawn, B } = instance('double_bottom'), last = B.C.length - 1, A = last - 80, [lo, hi] = range(B, A, last), span = hi - lo;
   it('the candles in view are the range (their lows and highs; on a line or return chart their closes)', () => {
