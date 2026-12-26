@@ -527,7 +527,8 @@ window marks a picked day in its lots pane only; the Terminal main chart and its
 shared line breaks at the Flow header.
 
 C17 (live movement) and C18 (the countdown) hold on the Terminal's main price chart and on each chart of the multi-chart Terminal (EXEC-TERMINAL-MULTICHART; `verification/terminal_api/terminal_look/multichart_check.mjs`): the newest candle, its volume bar and the main line
-(2026-12-11, on the session branch with the IDX Redis pilot, not deployed). No other chart of EDGE follows a live price
+(2026-12-11). They hold the same for a coin (EXEC-CRYPTO-PAGES T3; `verification/terminal_api/terminal_look/live_check_assets.mjs`): its day ends at
+00:00 UTC, so the countdown runs to that hour, and its badge names its own clock ("Live · updated 14:02:12 UTC"). No other chart of EDGE follows a live price
 yet; one that does takes the rule and the constant from the same file.
 
 ## 6. Changing this standard

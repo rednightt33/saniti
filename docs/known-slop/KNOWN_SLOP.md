@@ -317,7 +317,8 @@ names what to measure.
   or the tab under the pointer)? Then it is read ahead (PAGE_PERFORMANCE.md rule 7).
   A move of the pointer: count what a library reads per move (wrap the chart series' `data()`): a third-party tool that asks for the
   whole series each time is this class, however small its own drawing (M1109: 435 copies of 6,103 candles in 30 moves). A tab switch:
-  the hidden pages' own layouts count too.
+  the hidden pages' own layouts count too, and what they draw by a stream or a clock (M1171: count it in a tab that is not shown;
+  it must be 0). An opening: count the reads its request waits for one after the other (M1170).
 - **Examples.** M1109 (the drawing tools' copies, now one until the series changes), M1089 (Corporate Actions: one period press laid the table of 200 rows out 32 times, now 7), M1086 (another ticker loaded the whole page again), M1087, M1088 (a row's chart, a tab's file asked for only at the press), M1012 (the Terminal's Chart Patterns scanned every candle again on the page's main thread at each timeframe switch and live change, 0.4-0.6 s on intraday; now a computation measured at a frame or more runs in a Web Worker), M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
   every bar); ledger `check/C1207/C1207-F06`, `C1207-H03`, `C1207-H04`, `C1207-H05`, `C1207-H12`.
 
@@ -1168,6 +1169,28 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1143 | The Terminal's indicator legend took the chart: 30 px a row on a white band, a hidden indicator keeping its figures (found by the user, 2026-12-25) | KS-08 |
 | M1149 | A pale box over the bars of an indicator's pane: the veil of its title row lay across the whole pane, and a changed plot lost the title's room (found by the user, 2026-12-25) | KS-08 |
 | M1150 | An indicator opened flat in the lower half of its own pane: 46 px kept free for a title of 24 px; pointing at the title moved the bars 5-6 px (found by the user, 2026-12-25); two sections of the look check knew only the public build | KS-02, KS-09, KS-29 |
+| M1151 | The Terminal's search drew its whole list on every keystroke: 157-243 ms at 962 rows (found by its author measuring at the real size, 2026-12-25) | KS-13 |
+| M1152 | A bond's page kept an empty 24 px events rail under its chart (found by its author, 2026-12-25) | KS-02 |
+| M1153 | Terminal: a new Historical Volatility on D after W annualized with the weekly chart's 52 (found by its author, 2026-12-25) | KS-11 |
+| M1154 | The search's market pills ran under the grouping toggle at 360 and 390 px (found by its author with the longest name, before any deploy, 2026-12-25) | KS-08, KS-36 |
+| M1155 | A second publisher with its own, shorter list of the bucket's passing codes: one canceled read ended its run (M263 again; found by its author in the first scheduled run, 2026-12-25) | KS-23, KS-24 |
+| M1156 | A cron schedule written in a file the platform does not read: the job ran once and never by the hour (found by its author, 2026-12-25) | KS-39 |
+| M1157 | The Terminal's look check read codes under a longer label as empty boxes, and asked the public build for a lab indicator (seen on every run of 2026-12-25; the user asked for the fix) | KS-29 |
+| M1158 | After a clean merge a generated file (the chart pattern engine's identity) was of neither tree: the page knew another engine than the worker ran (found by its author reading back a deploy, 2026-12-25) | KS-23, KS-29 |
+| M1159 | A migration's new foreign key broke the test of a third service on the same database, whose code had not changed (found by the CI, 2026-12-25) | KS-24 |
+| M1160 | terminal-api answered 503 on one canceled bucket read; the stock publisher's list of passing codes (M1155's class in the two other services; found from the user's question, 2026-12-25) | KS-23, KS-24 |
+| M1161 | A coin added to a stock's chart had the whole live stream refused, the stock's prices with it (found by its author, 2026-12-25) | KS-24 |
+| M1162 | Another market's intraday bars matched to the chart by the text of their own clock: seven hours off, and a flat line at 4H (found by its author, 2026-12-25) | KS-16 |
+| M1163 | The live prices' look check red on every run for three lines the page had outgrown (found by its author, 2026-12-25) | KS-29 |
+| M1164 | A guide's line pointers stale again after an edit of two other services (M1141, M1144; found by the CI, 2026-12-25) | KS-29 |
+| M1165 | A coin's price cut at two decimals, the shares' rule: UNIUSDT 4.38 beside the source's 4.379 (found by the user, 2026-12-26) | KS-24, KS-21 |
+| M1166 | A pair published with its exchange before it ("BINANCE:BTCUSDT"): the stand-in held a shape nobody publishes (found by its author, 2026-12-26) | KS-29, KS-35 |
+| M1167 | A coin's tab and its Recently opened entry without its logo: the page knew the new kind of instrument, the shell around it did not (found by the user, 2026-12-26) | KS-24 |
+| M1168 | An alert's chart without the alert's layout on a slow machine, after M1119's fix (found by the CI, 2026-12-26; open) | KS-12, KS-20 |
+| M1169 | A test that failed when the step it checks took under half a second (found by its author, 2026-12-26) | KS-29 |
+| M1170 | Every opening of a Terminal tab waited for one more file from the bucket's region since a second shelf was added (found by the user, 2026-12-26) | KS-24, KS-13 |
+| M1171 | Tabs not shown kept drawing their live prices: changing and opening tabs grew slower with every coin tab (found by the user, 2026-12-26) | KS-13 |
+| M1172 | An opening waits now and then for the database's disk under its audit row (found by its author, 2026-12-26) | KS-13 |
 | M1301 | Chart patterns: a candidate that expires while its rules fail is listed as an expired pattern of its type and picked over a twin whose rules hold (the picking confirmed by re-check rc1 and fixed, M1325; the listing open) | KS-24, KS-21 |
 | M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
 | M1325 | Chart patterns: a reading that ended hides a living one of the same structure, in every family; the case tool called the hidden one "held" (found by the main agent and re-check rc1, 2026-12-25) | KS-24, KS-29 |

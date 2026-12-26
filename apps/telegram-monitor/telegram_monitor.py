@@ -95,6 +95,7 @@ PUBLISH_SIGNAL_TABLE = "public.terminal_publish_signal"
 # The daily report of asset-price-cron (EXEC-ASSET-DOOR F3): crypto candles in Postgres-Assets. It never starts the IDX publisher.
 ASSET_DAILY_SOURCE = "Asset_Price_Daily"
 ASSET_LIVE_SOURCE = "Asset_Redis_Live"      # EXEC-ASSET-DOOR F4: asset-redis-worker, only when something is wrong
+ASSET_PUBLISH_SOURCE = "Asset_Publish"      # EXEC-CRYPTO-PAGES (UD706): asset-publisher, only when its hourly run fails, is late, or runs again
 PUBLISH_TRIGGER_SOURCES = PRICE_MONITORING_SOURCES | {STOCKBIT_SOURCE, PUBLISH_REQUEST_SOURCE}
 RAILWAY_API_URL = "https://backboard.railway.com/graphql/v2"
 RUN_NOW_MUTATION = """
@@ -106,7 +107,7 @@ SUPPORTED_SOURCES = PRICE_MONITORING_SOURCES | {"Monitoring_Feature04", STOCKBIT
                                                 CONSENSUS_SOURCE, AUDIT_QUEUE_SOURCE, POSTGRES_RESTART_SOURCE,
                                                 PUBLISH_REQUEST_SOURCE, BASIS_SOURCE, SUPPORT_SOURCE,
                                                 REDIS_CHECK_SOURCE, ACCOUNT_SOURCE, REDIS_WATCH_SOURCE,
-                                                ALERT_HEALTH_SOURCE, ASSET_DAILY_SOURCE, ASSET_LIVE_SOURCE}
+                                                ALERT_HEALTH_SOURCE, ASSET_DAILY_SOURCE, ASSET_LIVE_SOURCE, ASSET_PUBLISH_SOURCE}
 MAX_REQUEST_BYTES = 16_384
 MAX_TELEGRAM_TEXT = 4_000
 JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
@@ -1416,6 +1417,48 @@ def build_asset_live_message(r: AssetLive) -> str:
             f"{d['sockets_open']} dari {d['sockets_planned']}. Worker terus mencoba; Anda dikabari saat datanya masuk lagi.")
 
 
+ASSET_PUBLISH_ID = re.compile(r"^asset-publish-(failed|late|recovered)-\d{8}T\d{6}$")
+ASSET_PUBLISH_FIELDS = {"failed": {"event", "since", "error", "runs"}, "late": {"event", "since", "hours"}, "recovered": {"event", "since", "after"}}
+ASSET_PUBLISH_AFTER = {"failed": "gagal", "late": "tertinggal"}
+
+
+@dataclass(frozen=True)
+class AssetPublish:
+    execution_id: str
+    details: dict
+
+
+def parse_asset_publish(execution_id: str, details: object) -> AssetPublish:
+    """asset-publisher's notice of its hourly run (EXEC-CRYPTO-PAGES, UD706): it failed, no run ended for hours, or it runs again.
+    One fixed shape per event; `since` is a WIB minute, `error` an exception's class name, never its text."""
+    bad = ValueError("invalid asset publish report")
+    name = ASSET_PUBLISH_ID.fullmatch(execution_id)
+    if not name or not isinstance(details, dict) or details.get("event") != name[1] or set(details) != ASSET_PUBLISH_FIELDS[name[1]]:
+        raise bad
+    whole = lambda v: not isinstance(v, bool) and isinstance(v, int) and 0 <= v <= 10 ** 6
+    if not isinstance(details["since"], str) or not ASSET_LIVE_AT.fullmatch(details["since"]):
+        raise bad
+    if name[1] == "failed" and not (isinstance(details["error"], str) and re.fullmatch(r"[A-Za-z]{1,60}", details["error"]) and whole(details["runs"]) and details["runs"] >= 1):
+        raise bad
+    if name[1] == "late" and not (whole(details["hours"]) and details["hours"] >= 1):
+        raise bad
+    if name[1] == "recovered" and details["after"] not in ASSET_PUBLISH_AFTER:
+        raise bad
+    return AssetPublish(execution_id, details)
+
+
+def build_asset_publish_message(r: AssetPublish) -> str:
+    d = r.details
+    if d["event"] == "failed":
+        again = "" if d["runs"] == 1 else f" Sudah {d['runs']} kali berturut-turut."
+        return (f"⚠️ Publikasi file crypto gagal ({d['error']})\nGagal sejak {d['since']} WIB.{again} Halaman tetap memakai file terakhir; "
+                "job mencoba lagi tiap jam, dan Anda dikabari saat berjalan lagi.")
+    if d["event"] == "late":
+        return (f"⚠️ Publikasi file crypto tertinggal\nJalan terakhir yang selesai: {d['since']} WIB, {d['hours']} jam lalu (seharusnya tiap jam). "
+                "Jalan ini sedang mencoba lagi; Anda dikabari saat selesai.")
+    return f"✅ Publikasi file crypto berjalan lagi, setelah {ASSET_PUBLISH_AFTER[d['after']]} sejak {d['since']} WIB."
+
+
 def parse_publish_request(execution_id: str, details: object) -> tuple[str, int]:
     """Terminal_Publish_Request: (loader, changed) in a fixed shape; anything else is a ValueError (400)."""
     if not isinstance(details, dict) or set(details) != {"loader", "changed"}:
@@ -2129,6 +2172,8 @@ class TelegramMonitor:
             health = parse_asset_daily(execution_id, details)
         if source_table == ASSET_LIVE_SOURCE:
             health = parse_asset_live(execution_id, details)
+        if source_table == ASSET_PUBLISH_SOURCE:
+            health = parse_asset_publish(execution_id, details)
         if source_table == PUBLISH_REQUEST_SOURCE:
             loader, changed = parse_publish_request(execution_id, details)
             with psycopg.connect(self.database_url) as connection:
@@ -2208,6 +2253,8 @@ class TelegramMonitor:
                                                          asset_daily_markup(summary)))
                 elif isinstance(summary, AssetLive):             # only a silence, its end or a check that found something
                     message_ids.append(self.send_message(self.token, self.chat_id, build_asset_live_message(summary)))
+                elif isinstance(summary, AssetPublish):          # only a failed or late publication of the asset files, and its end
+                    message_ids.append(self.send_message(self.token, self.chat_id, build_asset_publish_message(summary)))
                 elif isinstance(summary, ConsensusReport):       # every weekly report is sent, a clean one included
                     message_ids.append(self.send_message(self.token, self.chat_id, build_consensus_message(summary)))
                 elif isinstance(summary, StockbitUpdateSummary):

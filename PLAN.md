@@ -22,6 +22,14 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ASSET-DOOR — dipindah ke `EXEC.md` EXEC-ASSET-DOOR (rencana ditulis 2026-12-17, user: "Oke tulis rencana"; menunggu go)
 
+## ASSET-DERIVATIVES — data derivatif koin, mulai dari funding rate (arah user 2026-12-25; belum ada rencana, belum go)
+
+User: "Nextnya adalah menarik data derivatif seperti funding rate dan lain-lain. Once this is done. Dan maksudnya adalah dokumen sudah jadi, kemudian terminal sudah
+secara sukses bisa mengupdate data real time dan flow harian sudah berjalan dengan baik." Mulai hanya sesudah ketiganya (EXEC-CRYPTO-PAGES, "Dokumen onboarding harga aset").
+- Jalannya: `ASSET_PRICE_ONBOARDING.md`. Funding rate bukan harga, jadi tabel baru di Postgres-Assets dengan `asset_key` yang sama (bagian 2), bukan kolom di `asset_price`.
+- Ditanyakan dulu saat rencananya ditulis: data apa saja (funding rate, open interest, likuidasi, rasio long/short), bursa mana, seberapa jauh ke belakang, untuk koin mana,
+  dan dipakai di mana (indikator Terminal, Screener, atau disimpan dulu).
+
 ## MULTI-TIMEFRAME — dipindah ke `EXEC.md` EXEC-MULTI-TIMEFRAME (go user 2026-12-07)
 
 ## SECTOR-ANALYSIS — dipindah ke `EXEC.md` EXEC-SECTOR-ANALYSIS (2026-11-26)
@@ -39,6 +47,13 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
   does), or spread the publish over the cycles; measure with `scripts/loadtest.ts` at 10,000 alerts.
 - **Owner:** the EXEC-TERMINAL-ALERTS session. **Trigger:** the active alerts of a site pass 3,000 (`/health` `alerts`), or
   the Telegram `slow` event on the evening publish.
+
+## ALERT-LAYOUT-SLOW — an alert's chart opens without the alert's layout on a slow machine (ERRORS M1168; found 2026-12-26 by the CI)
+
+- **What:** `test_a_toast_opens_the_same_way[without tabs]` red three times in a row on `main` `aeb9f7981`, green for the same commit on the branch and in 8 local runs. The cause is not verified (M1168 names the
+  suspected one and the check).
+- **First step:** the test hands out the layout keys and the times of the layout requests when it fails; then the cause, then the fix in `terminal/src/app/layouts.ts`.
+- **Owner and trigger:** the next session that changes the alerts or the layouts, or the next red of this test, whichever comes first.
 
 ## ALERT-GEOMETRY-HOLIDAYS — a drawing's point past the last bar counts a future holiday as a bar (ERRORS M914, re-check r2 of E2-08; found 2026-12-18)
 

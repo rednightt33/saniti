@@ -28,6 +28,7 @@
    LAYOUT_ALERTS: the delete button asks again, naming the alerts). */
 import type { Ctx } from './context';
 import { $, store, storeWatch } from './context';
+import { isTimeframe, tfLabel } from '../data/timeframe';
 import { LayoutApiError, layoutsApi, newLayoutId, type LayoutBody, type LayoutGrid, type LayoutMeta } from '../data/layoutsApi';
 import { drawingScope } from '../data/drawingsApi';
 import { gridHooks } from './gridHooks';
@@ -84,7 +85,6 @@ export function activeLayoutId(mark: string | null): string | null {
 export const openLayoutId = () => activeLayoutId(store.get(ACTIVE_KEY));
 export const GRID_BASE_KEY = 'ml.layout.gridbase';      // step 1.5: the saved grid of the open layout (as BASE_KEY for chart 1's settings)
 const RECENT = 5, AUTOSAVE_MS = 1500, SETTLE_MAX_MS = 8000;
-const TF_LABEL: Record<string, string> = { '5m':'5M', '15m':'15M', '1h':'1H', '4h':'4H', D:'D', W:'W', M:'M' };
 
 /** the layout settings as stored now (absent ones left out) */
 export function snapshotOf(get: (k: string) => string | null): Record<string, string> {
@@ -98,7 +98,7 @@ export const canonical = (s: Record<string, string>) => JSON.stringify(Object.ke
 export function summaryOf(s: Record<string, string>, grid?: LayoutGrid | null) {
   let n = 0; try { const a = JSON.parse(s['ml.ind.v1'] || '[]'); n = Array.isArray(a) ? a.length : 0 } catch { /* none */ }
   const tf = s['ml.tf'] || 'D', charts = chartsOf(grid);
-  return `${charts > 1 ? `${charts} charts · ` : ''}${TF_LABEL[tf] || tf} · ${n} indicator${n === 1 ? '' : 's'}`;
+  return `${charts > 1 ? `${charts} charts · ` : ''}${isTimeframe(tf) ? tfLabel(tf) : tf} · ${n} indicator${n === 1 ? '' : 's'}`;
 }
 /** one text per grid, whatever the order of its keys; '' for a layout of one chart (the unsaved-changes check) */
 export function gridCanonical(g?: LayoutGrid | null): string {

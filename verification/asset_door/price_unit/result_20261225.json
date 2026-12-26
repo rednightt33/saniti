@@ -1,0 +1,149 @@
+{
+ "date": "2026-12-25",
+ "what": "the formulas before the price unit (commit e50faf15^) against the formulas with it, a price of exactly 0 taking the unit 1",
+ "database_counts_read_only": {
+  "Price_Stock_Indonesia_IDX Daily final rows": 1497899,
+  "of them with an open, high, low or close below 1": 0,
+  "price_stock_idx_intraday 1h bars": 4889342,
+  "1h below 1": 0,
+  "price_stock_idx_intraday 4h bars": 2337825,
+  "4h below 1": 0,
+  "price_stock_idx_intraday all timeframes": "not counted: the read-only statement limit of pgweb ended it",
+  "Price_Fixed_Income price rows": 61653,
+  "price rows below 1": 0,
+  "lowest price": 40.84375,
+  "Price_Fixed_Income yield rows": 62478,
+  "yield rows below 1": 6571,
+  "lowest yield": -14.459
+ },
+ "series_that_touch_zero": {
+  "runs": 3852,
+  "values": 18799200,
+  "differ": {
+   "zero:whole crosses zero": {},
+   "zero:whole stands at zero for 60 bars": {},
+   "zero:whole zero, then trades": {},
+   "zero:whole zero, then above zero only": {},
+   "zero:milli crosses zero": {},
+   "zero:milli stands at zero for 60 bars": {
+    "I02 ema.smooth_upper": {
+     "values": 23,
+     "first": [
+      351,
+      7.660292983502335e-08,
+      2.563139847436943e-07,
+      "2015-12-18",
+      "{\"length\":6,\"source\":\"close\",\"ma_type\":\"SMA\",\"ma_length\":14,\"bb_mult\":2}"
+     ]
+    },
+    "I02 ema.smooth_lower": {
+     "values": 23,
+     "first": [
+      351,
+      7.660292983502335e-08,
+      -1.0310812507364757e-07,
+      "2015-12-18",
+      "{\"length\":6,\"source\":\"close\",\"ma_type\":\"SMA\",\"ma_length\":14,\"bb_mult\":2}"
+     ]
+    }
+   },
+   "zero:milli zero, then trades": {
+    "I02 ema.smooth_upper": {
+     "values": 47,
+     "first": [
+      87,
+      -2.299542458484604e-07,
+      -4.741913527510171e-08,
+      "2015-03-29",
+      "{\"length\":20,\"source\":\"low\",\"ma_type\":\"SMA\",\"ma_length\":14,\"bb_mult\":2}"
+     ]
+    },
+    "I02 ema.smooth_lower": {
+     "values": 47,
+     "first": [
+      87,
+      -2.299542458484604e-07,
+      -4.124893564218191e-07,
+      "2015-03-29",
+      "{\"length\":20,\"source\":\"low\",\"ma_type\":\"SMA\",\"ma_length\":14,\"bb_mult\":2}"
+     ]
+    }
+   },
+   "zero:milli zero, then above zero only": {
+    "I02 ema.smooth_upper": {
+     "values": 40,
+     "first": [
+      80,
+      2.3167079743191408e-07,
+      4.1556848746926464e-07,
+      "2015-03-22",
+      "{\"length\":20,\"source\":\"high\",\"ma_type\":\"SMA\",\"ma_length\":14,\"bb_mult\":2}"
+     ]
+    },
+    "I02 ema.smooth_lower": {
+     "values": 40,
+     "first": [
+      80,
+      2.3167079743191408e-07,
+      4.7773107394563516e-08,
+      "2015-03-22",
+      "{\"length\":20,\"source\":\"high\",\"ma_type\":\"SMA\",\"ma_length\":14,\"bb_mult\":2}"
+     ]
+    }
+   },
+   "zero:all zero": {
+    "I02 ema.smooth_upper": {
+     "values": 440,
+     "first": [
+      160,
+      2.3159919515442305e-07,
+      4.154485364280072e-07,
+      "2015-06-10",
+      "{\"length\":20,\"source\":\"high\",\"ma_type\":\"SMA\",\"ma_length\":14,\"bb_mult\":2}"
+     ]
+    },
+    "I02 ema.smooth_lower": {
+     "values": 440,
+     "first": [
+      160,
+      2.3159919515442305e-07,
+      4.7749853880838916e-08,
+      "2015-06-10",
+      "{\"length\":20,\"source\":\"high\",\"ma_type\":\"SMA\",\"ma_length\":14,\"bb_mult\":2}"
+     ]
+    }
+   }
+  }
+ },
+ "bond_series_from_the_database": {
+  "series": 48,
+  "series_with_a_value_below_1": 13,
+  "runs": 20544,
+  "values": 185203452,
+  "differ": {
+   "ext:US06MY|yield_to_maturity": {
+    "I01 sma.smooth_upper": {
+     "values": 1,
+     "first": [
+      1412,
+      0.051549874999998406,
+      0.051550074085311724,
+      "2021-08-05",
+      "{\"length\":20,\"source\":\"close\",\"ma_type\":\"SMA\",\"ma_length\":4,\"bb_mult\":2}"
+     ]
+    },
+    "I01 sma.smooth_lower": {
+     "values": 1,
+     "first": [
+      1412,
+      0.051549874999998406,
+      0.05154967591468509,
+      "2021-08-05",
+      "{\"length\":20,\"source\":\"close\",\"ma_type\":\"SMA\",\"ma_length\":4,\"bb_mult\":2}"
+     ]
+    }
+   }
+  }
+ },
+ "before_the_zero_rule": "with a unit of 0 at a price of 0, on made-up series standing at or crossing 0: adx, plus_di, minus_di, rsi and its smoothing, stoch_rsi, ultimate_osc, ppo, bop, natr and alpha_extract had no value where the formulas of before gave one, and kama and alpha_extract levels differed; none of it on the 48 bond series"
+}

@@ -3,7 +3,7 @@
    here, beside the other shared module the pages read (logos.test.ts); the tabs in the shell are tested in Chromium
    (tests/test_workspace_tabs_browser.py). Pages are named by the shell's rail at run time; the names below are fixtures. */
 import { describe, expect, it } from 'vitest';
-import { ID_CHARS, KEPT_LOADED, MAX_TABS, NEW, RECENT_MAX, TAB_ID, Workspace, changeOf, dayText, instrumentsOf, priceText, randomTabId, search, validQuote,
+import { ID_CHARS, KEPT_LOADED, MAX_TABS, NEW, RECENT_MAX, TAB_ID, Workspace, changeOf, dayText, instrumentsOf, priceText, randomTabId, search, validFace, validQuote,
   OPEN_BEAT, OPEN_TTL, OPEN_WINDOWS, WIN_ID, WS_KEY, copyPairs, copyText, openTabs, withOpen } from '../../../shared/workspace-tabs.ts';
 
 const PAGES = ['terminal', 'screener', 'radar', 'overview', 'backtest', 'watchlist'];
@@ -415,5 +415,34 @@ describe('UD446 B: the copies waiting for their source\'s settings', () => {
     expect(copyPairs('t1:t1 t1:t2:t3 T1:t2 t1: :t2 t3:t4 t3:t5')).toEqual([['t3', 't4']]);
     for (const bad of [null, undefined, 7, {}, ['t1:t2']]) expect(copyPairs(bad)).toEqual([]);
     expect(copyText([['t1', 't2'], ['t3', 't4']])).toBe('t1:t2 t3:t4');
+  });
+});
+
+/* UD714, ERRORS M1167 (the user 2026-12-26, a coin's tab: "tidak ada logo"): a tab of an instrument the shell holds no list of */
+describe('a coin\'s tab is written as its Terminal says', () => {
+  const F = { label:'UNIUSDT', decimals:3, logo:'ab12cd34ef56' };
+  it('takes the name, the decimals and the logo of its own ticker, keeps a part not sent again, and says when something changed', () => {
+    const w = make(); const t = w.open('terminal', 'CRYPTO:UNI')!;
+    expect(w.face(t.id, 'BBCA', F)).toBe(false);                           // a late message of the ticker before
+    expect(w.face(t.id, 'CRYPTO:UNI', { label:'UNIUSDT', decimals:3 })).toBe(true);
+    expect(w.face(t.id, 'CRYPTO:UNI', F)).toBe(true);                      // the logo, once the page's list is there
+    expect(w.face(t.id, 'CRYPTO:UNI', { label:'UNIUSDT', decimals:3 })).toBe(false);
+    expect([w.get(t.id)!.f, w.recent[0].f]).toEqual([F, F]);
+  });
+  it('is remembered with the tab and its Recently opened entry, goes with a copy, and leaves with the ticker', () => {
+    const w = make(); const t = w.open('terminal', 'CRYPTO:UNI')!; w.face(t.id, 'CRYPTO:UNI', F); w.duplicate([t.id]);
+    const again = make(); again.restore(JSON.parse(JSON.stringify(w.save())));
+    expect([...again.tabs.map(x => x.f), again.recent[0].f]).toEqual([F, F, F]);
+    again.follow(t.id, 'BBCA'); expect(again.get(t.id)!.f).toBeUndefined();
+    again.follow(t.id, 'CRYPTO:UNI'); expect(again.get(t.id)!.f).toEqual(F);    // the copy still says it
+    expect(again.open('terminal', 'CRYPTO:UNI')!.f).toEqual(F);
+  });
+  it('refuses what is no name, decimals or version', () => {
+    expect([validFace(null), validFace({}), validFace({ label:'<b>' }), validFace({ label:'A B' }), validFace({ label:'x'.repeat(25) })]).toEqual([null, null, null, null, null]);
+    expect(validFace({ label:'币USDT', decimals:99, logo:'../x' })).toEqual({ label:'币USDT' });
+  });
+  it('writes the price and its change with the source\'s decimals; without them as before', () => {
+    expect([priceText(4.38, 3), priceText(48815.84, 2), priceText(0.00000387, 8), priceText(4.379), priceText(9875)]).toEqual(['4.380', '48,815.84', '0.00000387', '4.38', '9,875']);
+    expect(changeOf({ d:'2026-12-26', c:4.379, pd:'2026-12-25', pc:4.412 }, 3).abs).toBe('\u22120.033');
   });
 });

@@ -116,7 +116,12 @@ export function initStats(ctx: Ctx) {
   /* ---- series derived once over the full history ---- */
   /* EXEC-TERMINAL-WM: weekly and monthly candles annualise with 52 and 12 periods and say weeks / months; the weekday
      seasonality has no meaning there and is switched off; daily (and the fixture) keep the reference's words */
-  const TF = ctx.M.tf || 'D', U = UNIT[TF], ONE = TF === 'D' ? 'session' : U.one, PER = periodsPerYear(TF, ctx.M.intraday?.barsPerYear);   // intraday: the manifest's bars per year
+  /* EXEC-CRYPTO-PAGES T2 (D7): the days of a year and of a week, and the benchmark, are the market's own (ctx.M.market, from
+     its data); an IDX security keeps the exchange's 252 days, Monday to Friday and IHSG */
+  const MK = ctx.M.market, NAME = MK?.label ?? SYMBOL;
+  const BENCH = MK ? MK.benchmark?.label ?? '' : 'IHSG', BENCH_HEAD = MK ? MK.benchmark?.pair || BENCH : 'IHSG';
+  const WEEK_DAYS = MK?.daysPerWeek ?? 5;                 // the days of a weekday table, from Monday
+  const TF = ctx.M.tf || 'D', U = UNIT[TF], ONE = TF === 'D' ? 'session' : U.one, PER = periodsPerYear(TF, ctx.M.intraday?.barsPerYear, MK?.daysPerYear);   // intraday: the manifest's bars per year
   if(TF !== 'D'){
     const small = (sec: string, text: string) => { const el = document.querySelector(`#statsPanel .st[data-sec="${sec}"] .st-head small`); if(el) el.textContent = text };
     // EXEC-INTRADAY-FEATURES C3: an intraday candle is a bar of its timeframe ("20-bar annualized", "Volume / 20 bars")
@@ -131,6 +136,12 @@ export function initStats(ctx: Ctx) {
   const bp = (v: number, d = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(d)} bp`;
   const chg = (v: number, d = 2) => BPS ? bp(v, Math.min(d, 1)) : pct(v, d);
   if(FI) ['rel', 'vdist'].forEach(k => { const el = document.querySelector(`#statsPanel .st[data-sec="${k}"]`) as HTMLElement | null; if(el) el.hidden = true });
+  /* an instrument with nothing to compare with (the benchmark of its class itself, a class without one) has no Relative
+     performance; one with a benchmark names it in the section's head */
+  const NO_REL = !!FI || !BENCH;
+  { const rel = document.querySelector('#statsPanel .st[data-sec="rel"]') as HTMLElement | null, small = rel?.querySelector('.st-head small');
+    if(rel && !FI && !BENCH) rel.hidden = true;
+    if(small && MK && BENCH) small.textContent = `Benchmark · ${BENCH_HEAD}` }
   if(BPS){
     const head = (sec: string, title: string, small: string) => { const h = document.querySelector(`#statsPanel .st[data-sec="${sec}"] .st-head`); if(!h) return; (h.querySelector('span') as HTMLElement).textContent = title; (h.querySelector('small') as HTMLElement).textContent = small };
     head('dist', 'Change distribution', `${U.one[0].toUpperCase() + U.one.slice(1)} change, bp`);
@@ -166,7 +177,7 @@ export function initStats(ctx: Ctx) {
       vol20[i] = Math.sqrt(v/19*PER)*100;
     }
     for(let i=Math.max(19, from);i<N;i++){ let s=0; for(let k=i-19;k<=i;k++) s+=volume[k].value; volRatio[i] = volume[i].value/(s/20); }
-    if(ihsg && ihsgSeries.length && ctx.M.live && !FI)
+    if(ihsg && ihsgSeries.length && ctx.M.live && !NO_REL)
       ctx.M.live.ihsg().then(sr => { if (sr.some(p => Number.isFinite(p.value))) { ihsgSeries = sr; scheduleStats() } }, () => {});
     scheduleStats();
   };
@@ -279,9 +290,9 @@ export function initStats(ctx: Ctx) {
       const names = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
       rows = buckets.map((x,i)=>({k:names[i], v:x.length ? avgOf(x)*100 : null, n:x.length, unit:'monthly observations'}));
     } else {
-      const buckets: number[][] = [[],[],[],[],[]];
-      for(let i=Math.max(1,a);i<=b;i++){ const d = new Date(dates[i].slice(0,10)+'T00:00:00Z').getUTCDay(); if(d>=1&&d<=5) buckets[d-1].push(dayRet[i]) }
-      const names = ['MON','TUE','WED','THU','FRI'];
+      const names = ['MON','TUE','WED','THU','FRI','SAT','SUN'].slice(0, WEEK_DAYS);
+      const buckets: number[][] = names.map(() => []);
+      for(let i=Math.max(1,a);i<=b;i++){ const d = (new Date(dates[i].slice(0,10)+'T00:00:00Z').getUTCDay() + 6) % 7; if(d < WEEK_DAYS) buckets[d].push(dayRet[i]) }
       rows = buckets.map((x,i)=>({k:names[i], v:x.length ? avgOf(x)*100 : null, n:x.length, unit:'sessions'}));
     }
     const mx = Math.max(.05, ...rows.map(r=>Math.abs(r.v||0)));
@@ -299,11 +310,45 @@ export function initStats(ctx: Ctx) {
   };
 
   const shortDate = (d: string) => dateFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(d.slice(0,10)+'T00:00:00Z')).replace('Sept', 'Sep');
+  /* ERRORS M979 (KS-01; found 2026-12-19, fixed with EXEC-CRYPTO-PAGES T2): the head's range line ("184 sessions · 09 Mar 2026 –
+     10 Dec 2026") was written whatever its width and cut at the panel's default width (144 px beside the view's select). It is
+     now the longest of its readings that fits the line, measured: the count with both dates; the dates; the dates with the
+     year once (or the months, across years); the count. Every reading is whole, and the tooltip keeps the exact range */
+  const rangeTexts = (n: number, from: string, to: string): string[] => {
+    const f = shortDate(from), t = shortDate(to), count = `${n} ${U.many}`;
+    const brief = from.slice(0, 4) === to.slice(0, 4) ? `${f.slice(0, -5)} – ${t}` : `${f.slice(3)} – ${t.slice(3)}`;   // "17 Apr – 24 Dec 2026" · "Apr 2025 – Dec 2026"
+    return [`${count} · ${f} – ${t}`, `${f} – ${t}`, brief, count];
+  };
+  /* a reading's width is read from the page itself (a hidden copy of the line: its font, its tabular digits), in parts of a
+     pixel: a canvas measured the digits 3 px narrower than the page draws them, and a text 0.1 px wider than its line is cut */
+  let rangeParts: string[] = [], rangeProbe: HTMLElement | null = null;
+  const rangeWidths = new Map<string, number>();
+  const rangeWidth = (el: HTMLElement, text: string) => {
+    let w = rangeWidths.get(text);
+    if(w === undefined) {
+      if(!rangeProbe || !rangeProbe.isConnected) { rangeProbe = el.cloneNode(false) as HTMLElement; rangeProbe.removeAttribute('id'); rangeProbe.removeAttribute('title'); rangeProbe.setAttribute('aria-hidden', 'true');
+        rangeProbe.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;width:auto;max-width:none;overflow:visible'; el.parentElement!.appendChild(rangeProbe) }
+      rangeProbe.textContent = text; w = rangeProbe.getBoundingClientRect().width;
+      if(rangeWidths.size > 200) rangeWidths.clear();
+      rangeWidths.set(text, w);
+    }
+    return w;
+  };
+  const fitRange = () => {
+    const el = $('statsRange'), room = el.getBoundingClientRect().width;
+    if(!rangeParts.length) return;
+    // a line not laid out yet (the panel folded) keeps its longest reading: it is fitted when the panel opens
+    const text = !room ? rangeParts[0] : rangeParts.find(x => rangeWidth(el, x) <= room - .5) ?? rangeParts[rangeParts.length - 1];
+    if(el.textContent !== text) el.textContent = text;
+  };
+  new ResizeObserver(() => fitRange()).observe($('statsRange').parentElement as HTMLElement);
+  document.fonts?.ready.then(() => { rangeWidths.clear(); fitRange() }, () => {});       // measured again in the page's own font once it is there
   const renderStats = () => {
     if(ws.classList.contains('left-collapsed')) return;
     const [a,b] = visRange();
     // EXEC-TERMINAL-1026C C1 (user 2026-10-26: "date covered ... tanggal berapa sampai tanggal berapa"): live shows the dates
-    $('statsRange').textContent = `${b-a+1} ${U.many}` + (ctx.M.mode === 'live' ? ` · ${shortDate(dates[a])} – ${shortDate(ctx.endDates[b])}` : '');
+    rangeParts = ctx.M.mode === 'live' ? rangeTexts(b-a+1, dates[a], String(ctx.endDates[b])) : [`${b-a+1} ${U.many}`];
+    fitRange();
     $('statsRange').title = `Visible range: ${dates[a]} → ${dates[b]}`;
 
     /* 1 · Return distribution */
@@ -342,7 +387,7 @@ export function initStats(ctx: Ctx) {
     } else { $('volChart').innerHTML = ''; $('volStats').innerHTML = empty(`Not enough ${U.many} in range`) }
 
     /* 5 · Relative performance vs IHSG (both rebased to the first visible session); not for a bond (hidden) */
-    if(FI){ /* hidden */ } else if(!ihsgSeries.length){
+    if(NO_REL){ /* hidden */ } else if(!ihsgSeries.length){
       if(ctx.M.loadIhsg && !ihsgAsked){
         ihsgAsked = true;
         // ERRORS M565: IHSG without a close on this chart's candles is said, not drawn as NaN lines
@@ -351,8 +396,8 @@ export function initStats(ctx: Ctx) {
           e => { if (e instanceof LockedData) ihsgLocked = e.item; else ihsgFailed = true; scheduleStats() }));
       }
       $('relChart').innerHTML = '';
-      $('relStats').innerHTML = ihsgLocked ? `<div class="st-row st-lock-row"><span>IHSG comparison</span><button class="st-lock-btn" type="button">${lockMark('st-lock')}<span>${lockWord()}</span></button></div>`
-        : ihsgFailed ? empty('IHSG could not be loaded') : ihsgNone ? empty('No IHSG data for this chart') : `<div class="st-row">${spin('Loading IHSG')}</div>`;
+      $('relStats').innerHTML = ihsgLocked ? `<div class="st-row st-lock-row"><span>${BENCH} comparison</span><button class="st-lock-btn" type="button">${lockMark('st-lock')}<span>${lockWord()}</span></button></div>`
+        : ihsgFailed ? empty(`${BENCH} could not be loaded`) : ihsgNone ? empty(`No ${BENCH} data for this chart`) : `<div class="st-row">${spin(`Loading ${BENCH}`)}</div>`;
     } else {
       const m0 = closes[a], i0 = ihsgSeries[a].value, mp: number[] = [], ip: number[] = [];
       for(let i=a;i<=b;i++){ mp.push((closes[i]/m0-1)*100); ip.push((ihsgSeries[i].value/i0-1)*100) }
@@ -360,11 +405,11 @@ export function initStats(ctx: Ctx) {
       const zpos = (0-rlo)/((rhi-rlo)||1), rdp = rhi-rlo>5 ? 0 : 1;
       const rticks = (zpos>.18 && zpos<.82) ? [rhi,0,rlo] : [rhi,(rhi+rlo)/2,rlo];
       lineChart($('relChart'), { series:[{vals:ip,color:'#a1a1a1',dash:'4 3'},{vals:mp,color:'#0070f3'}], idx:mp.map((_,k)=>a+k), lo:rlo, hi:rhi, ticks:rticks, zero:0,
-        fmtY:(v: number)=>Number(v.toFixed(rdp))===0 ? '0%' : (v>0?'+':'')+v.toFixed(rdp)+'%', tipFn:(k: number)=>`${SYMBOL} ${pct(mp[k],1)} · IHSG ${pct(ip[k],1)} · Δ ${(mp[k]-ip[k]).toFixed(1)} pp` });
+        fmtY:(v: number)=>Number(v.toFixed(rdp))===0 ? '0%' : (v>0?'+':'')+v.toFixed(rdp)+'%', tipFn:(k: number)=>`${NAME} ${pct(mp[k],1)} · ${BENCH} ${pct(ip[k],1)} · Δ ${(mp[k]-ip[k]).toFixed(1)} pp` });
       const diff = mp.at(-1)!-ip.at(-1)!;
-      $('relStats').innerHTML = `<div class="st-legend"><span><i style="border-color:#0070f3"></i>${SYMBOL}</span><span><i style="border-color:#a1a1a1;border-top-style:dashed"></i>IHSG</span></div>`
-        + row(SYMBOL, pct(mp.at(-1)!,1), cls(mp.at(-1)!), `${SYMBOL} return since the first visible ${ONE}`) + row('IHSG', pct(ip.at(-1)!,1), cls(ip.at(-1)!), `IHSG return since the first visible ${ONE}`)
-        + row('Difference', `${diff>=0?'+':''}${diff.toFixed(1)} pp`, cls(diff), `${SYMBOL} minus IHSG, in percentage points`);
+      $('relStats').innerHTML = `<div class="st-legend"><span><i style="border-color:#0070f3"></i>${NAME}</span><span><i style="border-color:#a1a1a1;border-top-style:dashed"></i>${BENCH}</span></div>`
+        + row(NAME, pct(mp.at(-1)!,1), cls(mp.at(-1)!), `${NAME} return since the first visible ${ONE}`) + row(BENCH, pct(ip.at(-1)!,1), cls(ip.at(-1)!), `${BENCH} return since the first visible ${ONE}`)
+        + row('Difference', `${diff>=0?'+':''}${diff.toFixed(1)} pp`, cls(diff), `${NAME} minus ${BENCH}, in percentage points`);
     }
 
     /* 6 · Volume distribution */

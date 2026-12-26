@@ -74,7 +74,9 @@ export function initEvents(ctx: Ctx) {
   const RAIL = 24, railed = ctx.M.mode === 'live';
   // 3e: events the principal does not hold (MarketData.lockedData) draw no rail and no marker: the Events button says
   // Locked (main.ts lockedPage), and an empty 24 px rail under the dates would read as "no events"
-  const eventsLocked = (ctx.M.lockedData || []).includes('events');
+  /* EXEC-CRYPTO-PAGES T2: the same for an instrument that has no events at all (MarketData.noEvents: an instrument of the asset
+     door, a bond): its Events button is not shown, so the empty rail could not even be switched off */
+  const eventsLocked = (ctx.M.lockedData || []).includes('events') || !!ctx.M.noEvents;
   let sig = '';
   // RF44: a chart frame of the grid shows no events layer (grid.css), so it never lays one out
   const inFrame = document.documentElement.classList.contains('ml-cell');

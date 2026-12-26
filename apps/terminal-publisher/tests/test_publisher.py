@@ -1269,12 +1269,15 @@ def test_the_cleanup_lists_each_folder_and_the_indexed_files_their_prefix_only()
     assert all(at_put == len(bucket.puts) for _, at_put in asked[4:]) and bucket.puts[-1] == 'state.json'
 
 # ---- bucket retries (ERRORS M263; M253 on PR #41's branch) ----------------------------------------------------------
-def client_error(code):
+def client_error(code, status=None):
+    """a failed answer of the bucket as botocore raises it: with its HTTP status (400 where the test names none)"""
     from botocore.exceptions import ClientError
-    return ClientError({'Error': {'Code': code, 'Message': 'x'}}, 'GetObject')
+    known = {'AccessDenied': 403, 'NoSuchKey': 404, 'RequestCanceled': 499, 'SlowDown': 503, '503': 503}
+    return ClientError({'Error': {'Code': code, 'Message': 'x'}, 'ResponseMetadata': {'HTTPStatusCode': status or known.get(code, 400)}}, 'GetObject')
 
 
-@pytest.mark.parametrize('error', ['RequestCanceled', 'SlowDown', '503', 'connection'])
+# ERRORS M1160: a code nobody has listed is asked again too; the rule names what is final (scripts/tests/test_bucket_rule.py)
+@pytest.mark.parametrize('error', ['RequestCanceled', 'SlowDown', '503', 'connection', 'ACodeNobodyHasSeenYet'])
 def test_a_transient_bucket_error_is_asked_again(error):
     from botocore.exceptions import EndpointConnectionError
     calls, waits = [], []
@@ -1347,7 +1350,7 @@ def test_every_bucket_call_is_asked_again_after_a_canceled_answer(monkeypatch):
         def get_object(self, Bucket, Key):
             if Key == 'v1/manifest/NONE.json':
                 calls.append('missing')
-                raise NoSuchKey({'Error': {'Code': 'NoSuchKey', 'Message': 'x'}}, 'GetObject')
+                raise NoSuchKey({'Error': {'Code': 'NoSuchKey', 'Message': 'x'}, 'ResponseMetadata': {'HTTPStatusCode': 404}}, 'GetObject')
             self.once('get')
             return {'Body': type('Body', (), {'read': lambda self: b'{"a": 1}'})()}
         def delete_objects(self, Bucket, Delete):
@@ -1683,7 +1686,7 @@ def test_the_real_bucket_client_puts_and_lists_the_reference_copies_as_the_s3_ap
             self.objects[Key] = (Body, dt.datetime(2026, 10, 25, tzinfo=dt.timezone.utc))
         def get_object(self, Bucket, Key):
             if Key not in self.objects:
-                raise NoSuchKey({'Error': {'Code': 'NoSuchKey', 'Message': 'x'}}, 'GetObject')
+                raise NoSuchKey({'Error': {'Code': 'NoSuchKey', 'Message': 'x'}, 'ResponseMetadata': {'HTTPStatusCode': 404}}, 'GetObject')
             return {'Body': type('Body', (), {'read': lambda _, b=self.objects[Key][0]: b})()}
         def list_objects_v2(self, Bucket, Prefix, **kw):
             self.calls.append(('list', Prefix))
@@ -2361,6 +2364,7 @@ def test_a_retried_request_names_itself_in_the_log(capsys):
     assert pub.retried(call, sleep=lambda s: None, what='list price/ page 3') == 'ok'
     (retry,) = [e for e in logged(capsys) if e['event'] == 'bucket_retry']
     assert retry['request'] == 'list price/ page 3' and retry['error'] == 'ClientError'
+    assert (retry['code'], retry['status']) == ('RequestCanceled', 499)          # what to look for at the provider (M1160)
 
 
 def test_a_publisher_used_again_after_a_failed_run_deletes_nothing_a_manifest_still_names(monkeypatch):

@@ -86,7 +86,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   // the Terminal (terminal/src): a chart's content and the account's saved things are the user's; panel sizes are the browser's
   { key:'ml.symbol', match:'exact', area:'local', kind:'user', sync:true, where:'Terminal, Backtest, Screener, Radar, Overview, Watchlist, Sector Analysis, Corporate Actions, Broker P&L, Leaderboard, a lab tab\'s page', what:'the ticker the Terminal opens on' },
   { key:'ml.tf', match:'exact', area:'local', kind:'user', sync:true, cap:'terminal.view', where:'Terminal (layout)', what:'timeframe' },
-  { key:'ml.tfs', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'timeframes the data offered' },
+  { key:'ml.tfs', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'timeframes the data offered (the exchange\'s instruments; with an asset class seen, each market\'s own list)' },
   { key:'ml.logo.seen', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'the logo version of each ticker this browser drew, so the ticker pill shows it at the first paint (RF45)' },
   { key:'ml.calc.cost', match:'exact', area:'local', kind:'browser', where:'Terminal', what:'what each indicator computation cost in this browser (ms per candle), so one that holds a frame runs in a Web Worker beside the chart (RF49)' },
   { key:'ml.fi.metric', match:'exact', area:'local', kind:'user', sync:true, cap:'terminal.view', where:'Terminal (layout)', what:'bond yield or price' },

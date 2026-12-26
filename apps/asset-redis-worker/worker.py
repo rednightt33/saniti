@@ -8,9 +8,11 @@ Redis (nothing saved to disk: every (re)connect asks HISTORY 5m bars, more than 
 - asset:bars:{tf}:{asset_id}  hash, bar_open_s -> JSON [open, high, low, close, volume, closed 0/1, seq, prev_open_s]: today and the two
   UTC days before (cron down for a whole day leaves no gap).
 - asset:venues                hash, asset_id -> the TradingView pair of its bars.
+- asset:delay                 hash, asset_id -> the seconds TradingView holds that pair back (0: real time), as it said on the last connect.
 - channel asset:live          JSON list of {tf, t, b, o, h, l, c, v, st, seq, p, e} as idx:live, or {t, reload: 1}: read the hashes again.
 - asset:worker:heartbeat      counters every HEARTBEAT_S, gone 30 s after the last. asset:worker:epoch: gone when Redis started empty.
-A reader loads the hashes after it subscribes, and again after a reconnect or a reload; per bar the newest seq wins.
+A reader loads the hashes after it subscribes, and again after a reconnect or a reload; per bar the newest seq wins. The sites read as
+REDIS_READER_USER, whom this worker makes (READER_RULES: these keys and this channel, reading only).
 """
 from __future__ import annotations
 
@@ -41,8 +43,13 @@ HISTORY = 900             # 5m bars per (re)connect = 75 h; the window is at mos
 GRACE_S = 120             # with no later bar, a bar closes this long after its end
 SWEEP_S, HEARTBEAT_S = 30, 10
 SILENT_S, VENUE_SILENT_S, VENUE_MIN = 60, 900, 5
+ASK_AGAIN_S = 60          # a coin without an answer is asked for again after this long, then after twice as long each time
+TELL_SHARE, TELL_COIN = 0.0005, 10   # UD563: the daily check tells above this share of the candles, or this many of one coin
 RELOAD_ABOVE = 50         # more changes than this for one asset: one reload instead of the bars
 CHANNEL, HEARTBEAT, EPOCH, VENUES = "asset:live", "asset:worker:heartbeat", "asset:worker:epoch", "asset:venues"
+DELAY = "asset:delay"
+READER_RULES = ("~asset:*", "resetchannels", f"&{CHANNEL}", "-@all", "+@connection", "+hget", "+hmget", "+hgetall", "+hlen", "+exists",
+                "+ttl", "+subscribe", "+unsubscribe")
 SOURCE = "Asset_Redis_Live"
 CALENDAR = "24/7 UTC"      # asset_catalog.calendar
 KINDS = ("differing", "missing_in_redis", "missing_in_postgres", "not_closed")
@@ -221,10 +228,11 @@ def point(raw: list) -> tuple[int, Values] | None:
     return int(raw[0]), (o, h, low, c, v)
 
 
-async def subscribe(socket, sessions: dict[str, Asset]) -> None:
+async def subscribe(socket, sessions: dict[str, Asset], first: bool = True) -> None:
     async def send(method, params):
         await socket.send(frame(json.dumps({"m": method, "p": params}, separators=(",", ":"))))
-    await send("set_auth_token", ["unauthorized_user_token"])
+    if first:
+        await send("set_auth_token", ["unauthorized_user_token"])
     for name, asset in sessions.items():
         definition = "=" + json.dumps({"symbol": asset.symbol, "adjustment": "splits", "session": "regular"}, separators=(",", ":"))
         await send("chart_create_session", [name, ""])
@@ -237,11 +245,12 @@ class Stop(Exception):
 
 
 class Worker:
-    def __init__(self, client, redis_error, *, per_socket=50, resnapshot_s=21600, clock=time.time) -> None:
+    def __init__(self, client, redis_error, *, per_socket=50, resnapshot_s=21600, clock=time.time, reader=None) -> None:
         self.client, self.redis_error, self.clock = client, redis_error, clock
         self.per_socket, self.resnapshot_s = per_socket, resnapshot_s
+        self.reader = reader                               # (user, password) of the sites' read-only user, or None
         self.assets: dict[str, Asset] = {}
-        self.stats = dict(sockets_planned=0, sockets_open=0, reconnects=0, frames=0, rows=0, dropped=0, refused=0, last_write_ms=0)
+        self.stats = dict(sockets_planned=0, sockets_open=0, reconnects=0, frames=0, rows=0, dropped=0, refused=0, asked_again=0, last_write_ms=0)
         self.pushed: dict[str, float] = {}                 # venue -> its last bar
         self.pruned = 0
         self.trim = asyncio.Event()                        # memory to hand back: a socket ended, or its history was read
@@ -281,6 +290,7 @@ class Worker:
             for a in gone:
                 p.delete(*(key(tf, a) for tf in TF))
                 p.hdel(VENUES, a)
+                p.hdel(DELAY, a)
             if new:
                 p.hset(VENUES, mapping=new)
             await p.execute()
@@ -312,7 +322,7 @@ class Worker:
     # -- one socket --
 
     async def take(self, packets: list[dict], sessions: dict[str, Asset]) -> dict:
-        now, rows, whole, audits, touched = self.clock(), [], [], {}, []
+        now, rows, whole, audits, touched, delay = self.clock(), [], [], {}, [], {}
         for event in packets:
             method, params = event.get("m"), event.get("p") or []
             if method in ("critical_error", "protocol_error"):
@@ -323,6 +333,10 @@ class Worker:
             if method in ("symbol_error", "series_error"):
                 self.stats["refused"] += 1
                 LOG.warning("refused asset=%s symbol=%s event=%s", asset.asset_id, asset.symbol, method)
+            if method == "symbol_resolved" and len(params) > 2 and isinstance(params[2], dict):
+                held = params[2].get("delay", 0)           # TradingView names a delay only when there is one
+                if type(held) is int and held >= 0:
+                    delay[asset.asset_id] = held
             if method not in ("du", "timescale_update") or len(params) < 2 or not isinstance(params[1], dict):
                 continue
             raw = (params[1].get("s1") or {}).get("s") or []
@@ -343,6 +357,8 @@ class Worker:
                 for k, n in audit.items():
                     audits[k] = audits.get(k, 0) + n
         try:
+            if delay:                                      # on every connect: an emptied Redis gets it again
+                await self.client.hset(DELAY, mapping=delay)
             await self.write(rows, whole)
         except BaseException:
             for asset in touched:                          # Redis may hold none of it: the next snapshot writes it all
@@ -362,8 +378,11 @@ class Worker:
                 await subscribe(ws, sessions)
                 born = heard = time.monotonic()
                 audit: dict[str, int] = {}
-                told = False
+                told, ask = False, ASK_AGAIN_S
                 while time.monotonic() - born < life_s:
+                    if time.monotonic() - born > ask:
+                        ask *= 2
+                        await self.ask_again(ws, sessions)
                     try:
                         packet = await asyncio.wait_for(ws.recv(), timeout=SWEEP_S)
                     except TimeoutError:
@@ -387,6 +406,20 @@ class Worker:
                                  " ".join(f"{k}={n}" for k, n in audit.items()))
             finally:
                 self.stats["sockets_open"] -= 1
+
+    async def ask_again(self, ws, sessions: dict[str, Asset]) -> None:
+        """The coins TradingView never answered, by name and in a new chart session; the others go on undisturbed (ERRORS M1133)."""
+        quiet = {name: a for name, a in sessions.items() if not a.linked}
+        if not quiet:
+            return
+        LOG.warning("unanswered assets=%d %s", len(quiet), " ".join(a.asset_id for a in quiet.values()))
+        self.stats["asked_again"] += len(quiet)
+        for name in quiet:
+            del sessions[name]
+            await ws.send(frame(json.dumps({"m": "chart_delete_session", "p": [name]}, separators=(",", ":"))))
+        fresh = {"cs_" + secrets.token_hex(6): a for a in quiet.values()}
+        sessions.update(fresh)
+        await subscribe(ws, fresh, first=False)
 
     async def keep_socket(self, number: int, shard: list[Asset]) -> None:
         await asyncio.sleep(number * 0.5)
@@ -442,6 +475,8 @@ class Worker:
                     p.hset(HEARTBEAT, mapping=record)
                     p.pexpire(HEARTBEAT, int(3000 * HEARTBEAT_S))
                     await p.execute()
+                if self.reader and beat % 6 == 0:          # again every minute: a Redis that restarted forgot the user
+                    await grant_reader(self.client, *self.reader)
             except self.redis_error as e:
                 LOG.warning("heartbeat_failed error=%s", type(e).__name__)
             if beat % 6 == 0:
@@ -509,6 +544,22 @@ class Worker:
                     group.create_task(task)
         except* Stop:
             pass
+
+
+async def grant_reader(client, user: str, password: str) -> None:
+    await client.execute_command("ACL", "SETUSER", user, "reset", "on", f">{password}", *READER_RULES)
+
+
+def reader_of(env) -> tuple[str, str] | None:
+    """The sites' read-only user, or None when it is not set. Half of it, or a name Redis reads otherwise, stops the start."""
+    user, password = env.get("REDIS_READER_USER", "").strip(), env.get("REDIS_READER_PASSWORD", "")
+    if not user and not password:
+        return None
+    if not user or len(password) < 24:
+        raise ValueError("Set REDIS_READER_USER and REDIS_READER_PASSWORD (at least 24 characters) together, or neither.")
+    if user == "default" or re.fullmatch(r"[A-Za-z0-9._-]+", user) is None:
+        raise ValueError("REDIS_READER_USER: letters, digits, dot, dash or underscore, and not Redis's own default user.")
+    return user, password
 
 
 async def reaper(trim: asyncio.Event) -> None:
@@ -585,8 +636,10 @@ def compare(stored: dict[int, Values], live: dict[int, list]) -> dict[str, int]:
     return out
 
 
-async def check(worker: Worker, day: int, read=read_day) -> dict:
-    totals, examples = dict.fromkeys((*KINDS, "volume_only", "bars"), 0), []
+async def check(worker: Worker, day: int, read=read_day) -> tuple[dict, bool]:
+    """(the counts, whether they are worth a message). TradingView itself gives a few candles in two versions (ERRORS M1044), so some
+    differences are always there (UD563 A)."""
+    totals, examples, coins = dict.fromkeys((*KINDS, "volume_only", "bars"), 0), [], {}
     ids = list(worker.assets)
     for i in range(0, len(ids), 64):                       # 64 coins at a time: about 30,000 bars in memory
         part = ids[i:i + 64]
@@ -601,8 +654,19 @@ async def check(worker: Worker, day: int, read=read_day) -> dict:
             result = compare(stored.get((tf, a), {}), live)
             for k, n in result.items():
                 totals[k] += n
-            examples += [{"asset": a, "tf": tf, "kind": k} for k in KINDS if result[k]][:1]
-    return {**totals, "assets": len(ids), "examples": examples[:10], "error": None}
+            coins[a] = coins.get(a, 0) + sum(result[k] for k in KINDS)
+            found_here = [{"asset": a, "tf": tf, "kind": k} for k in KINDS if result[k]][:1]
+            examples += found_here
+            if found_here and len(examples) <= 30:         # both sides in the log: who changed it, TradingView or us?
+                old = stored.get((tf, a), {})
+                for t in sorted(old.keys() | live.keys()):
+                    if any(compare({t: old[t]} if t in old else {}, {t: live[t]} if t in live else {})[k] for k in KINDS):
+                        LOG.info("check_bar %s %s %s stored=%s live=%s", a, tf, datetime.fromtimestamp(t, timezone.utc).strftime("%d %H:%M"),
+                                 old.get(t), live.get(t) and live[t][:6])
+    examples.sort(key=lambda e: -coins[e["asset"]])        # the coin with the most first
+    LOG.info("check_worst_coin %s", max(coins.items(), key=lambda c: c[1], default=None))
+    worth = sum(coins.values()) > TELL_SHARE * totals["bars"] or max(coins.values(), default=0) >= TELL_COIN
+    return {**totals, "assets": len(ids), "examples": examples[:10], "error": None}, worth
 
 
 async def daily_check(worker: Worker) -> None:
@@ -614,12 +678,12 @@ async def daily_check(worker: Worker) -> None:
         await asyncio.sleep(90 if once else due - now if due > now else due + DAY - now)
         now, today = time.time(), int(time.time()) // DAY * DAY
         try:
-            report = await check(worker, today - DAY)
+            report, worth = await check(worker, today - DAY)
         except Exception as e:  # noqa: BLE001 - a failed check is reported, the feeds go on
-            report = {**dict.fromkeys((*KINDS, "volume_only", "bars"), 0), "assets": len(worker.assets), "examples": [], "error": type(e).__name__}
+            report, worth = {**dict.fromkeys((*KINDS, "volume_only", "bars"), 0), "assets": len(worker.assets), "examples": [], "error": type(e).__name__}, True
         report["day"] = datetime.fromtimestamp(today - DAY, timezone.utc).date().isoformat()
-        LOG.info("check %s", json.dumps(report, ensure_ascii=False))
-        if not once and (report["error"] or any(report[k] for k in KINDS)):
+        LOG.info("check told=%s %s", worth and not once, json.dumps(report, ensure_ascii=False))
+        if not once and worth:
             await asyncio.to_thread(notify, "check", now, report)
         once = False
 
@@ -651,7 +715,7 @@ async def run() -> None:
     from redis.exceptions import RedisError
     async with Redis.from_url(os.environ["REDIS_URL"], decode_responses=True, socket_timeout=10, socket_connect_timeout=5) as client:
         worker = Worker(client, RedisError, per_socket=int(os.environ.get("TV_SERIES_PER_SOCKET", "50")),
-                        resnapshot_s=int(os.environ.get("RESNAPSHOT_S", "21600")))
+                        resnapshot_s=int(os.environ.get("RESNAPSHOT_S", "21600")), reader=reader_of(os.environ))
         while True:
             await worker.feeds(read_scope)
             await asyncio.sleep(2)

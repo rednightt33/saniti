@@ -1,11 +1,39 @@
 # Database changelog
 
+## 2026-12-26 — UD714: the decimals a pair's price is written with (Postgres-Assets, not the IDX database)
+
+- **The user's go (2026-12-26):** "Perbaiki lalu pasang" (UD714 with UD716; RAILWAY_CHANGELOG.md holds the question).
+- **`database/asset_migrations/20261226_008_price_decimals.sql`** (`5904b778…`, the job's print equals `APPLIED.sha256`), by asset-price-loader `ce9a83fb` 06:19:03 UTC (`LOADER_STEPS=migrate,precision`): the column `asset_venue.price_decimals`
+  (0 to 18, may be empty) and its row in `column_catalog`. Expand-only.
+- **Filled by the step `precision` of the same run** from TradingView's price scale: 486 of 486 pairs in use answered, 486 written, none without decimals (4.4 s). The daily cron reads it again every morning.
+- **Read back** through asset-publisher and terminal-api: every one of the 486 rows of the asset list holds a pair without its exchange and a whole number of decimals (UNIUSDT 3, BTCUSDT 2, PEPEUSDT 8, USDCUSDT 5).
+
+## 2026-12-25 — EXEC-CRYPTO-PAGES T2: an instrument's code where the Terminal keeps one (IDX Postgres), the classes of assets (Postgres-Assets)
+
+- **The user's go (2026-12-25):** "Ok" (UD710; RAILWAY_CHANGELOG.md holds the question).
+- **`20261225_030_terminal_access_log_instrument_code.sql`** (sha256 `0ddf8e91…`) and **`20261225_031_edge_bff_drawings_instrument_code.sql`** (`230b38e8…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied 17:29 UTC. The checks on the ticker of `terminal.access_log` (43,230 rows), `edge_bff.terminal_drawings` (35) and `edge_bff.terminal_layout_drawings` (47) take an IDX code or an asset's `CLASS:CODE`; validated; no row changed. Read back: the three definitions. `edge_bff.alerts`, `alert_events` and `watchlist_items` keep the IDX-only rule on purpose.
+- **`database/asset_migrations/20261225_007_asset_class.sql`** (`4b3ae5bd…`, the job's print equals `APPLIED.sha256`), by asset-price-loader `d35f637d` 17:31 UTC: the table `asset_class` with one row (`CRYPTO`, "Crypto", benchmark `CRYPTO:BTC`) and the foreign key from `asset_catalog.asset_class`. Read back through asset-publisher: 486 manifests carry the market and the benchmark.
+- **DATABASE_SCHEMA.md:** unchanged (it covers the schema `public`; these are `terminal` and `edge_bff`). ASSET_DATABASE_SCHEMA.md holds `asset_class`.
+
 ## 2026-12-25 — DATABASE_SCHEMA.md and Database_Table_Status refreshed (UD811, ERRORS M1417 C5-F5)
 
 - **The user's go (2026-12-25):** "ini di update dulu", then "Kerjakan A, B, 6, 13", run after 20.20 WIB.
 - **How:** `verification/database_table_status_20261025/refresh_job.py` (`scripts/sync_database_schema.py`) on orc-test-runner, first `DRYRUN` (job `e3a19fff`, rolled back: 1 row to insert, 7 to update), then `APPLY` (job `fa3f492c`, 13:27 UTC, 27 s, `"large_write": true`). The job takes its statement timeout from `params.json` now. Two earlier starts (13:23 and 13:26 UTC) ended before a job existed: the Railway API did not answer.
 - **Database_Table_Status:** 125 to 126 rows: `IDX_Stock_Flow_Daily` added (latest data date 2026-12-23); the latest dates of seven tables moved on (Feature 04, the three of Feature 09, Monitoring_Price_ALL, Monitoring_Fixed_Income, Price_Fixed_Income). No trigger added, no data table touched. Read back through pgweb.
 - **DATABASE_SCHEMA.md:** 18 tables and views it did not hold are in it (the five of Feature 07's rules and results, Feature 08, Feature_Index_Entity, IDX_Shares_History, IDX_Stock_Flow_Daily, the five Stock_List ones, the three `edge_algo_*`, `price_scale_break`); none is gone.
+
+## 2026-12-25 — EXEC-CRYPTO-PAGES T1: Postgres-Assets, the asset code rule and the publisher's login (not the IDX database)
+
+The user 2026-12-25: "Setuju semua usulan" (proposal 1). The IDX database is not touched.
+
+- **`database/asset_migrations/20261224_006_asset_code_and_venue_name.sql`** (02:42 UTC, run `0135e8c4`; sha256 printed by the job equals
+  `APPLIED.sha256`): `asset_catalog.asset_id` follows `CLASS:CODE` (`apps/edge-bff/catalog/instrument_codes.json`) with the check
+  `asset_catalog_asset_id_code`; the two active coins outside it take `CRYPTO:CMC<cmc_id>` (`CRYPTO:CMC38590`, `CRYPTO:CMC6953`); `asset_venue_tier`
+  gets `venue_name`. No price row changes (the prices are keyed by `asset_key`).
+- **Login `asset_publish_login`** (role `asset_reader`, read-only), made by the step `prepare` of the same run for asset-publisher.
+- **Read back:** the live worker's scope read at 03:05 UTC found 486 active assets with the two new ids; asset-publisher's trial and whole publication
+  read them (`verify` of the trial: 753,470 candles, 0 differences).
+- **Memory:** the whole publication read 57.1 million candles; Postgres-Assets stood at its 2.0 GB limit (file cache). The loader's next run drops it.
 
 ## 2026-12-25 — `IDX_Stock_Flow_Daily`: the daily trade flow per stock on dev (migration `20261224_100`, 884,658 rows loaded) (EXEC-STOCKBIT-FLOW F3, EXEC-TRADE-FLOW-IND)
 
@@ -36,6 +64,15 @@
   no longer among the Top Movers of 1M, the Radar without GOLD and PEGE. The Overview and Sector Analysis carry their older closes and keep PRDA's old scale before 18 December (and RDTX, PPGL, PSSI and BMAS since 11 December) until terminal-publisher runs the fix of ERRORS M1118 (asked, EXEC.md UD622).
 - **Memory:** no restart; postgres-memory-cron drops the cache at :15 or :45.
 
+## 2026-12-24 — EXEC-ASSET-DOOR F4: Postgres-Assets, `evict_file_cache()` and the login of the live worker
+
+The user 2026-12-24: "Lanjut dengan keduanya". No table or row changes; the IDX database is not touched.
+
+- **`database/asset_migrations/20261224_004_evict_file_cache.sql`** (08:52 UTC, run `81e29215`; sha256 printed by the job equals `APPLIED.sha256`): the IDX
+  Postgres's function word for word, EXECUTE revoked from PUBLIC. Called by the loader after its steps.
+- **Login `asset_live_login`** (role `asset_reader`, five connections at most), made by the step `prepare` (run `e9ad574b`, 08:44 UTC) for
+  asset-redis-worker, which opens read-only sessions.
+
 ## 2026-12-24 — EXEC-ASSET-DOOR F0-F3: the asset database `Postgres-Assets` and the crypto price history (not the IDX database)
 
 The user 2026-12-24: "Go F0 sampai F2"; for the daily cron "Go, cek manual". No table, role or row of the IDX database changes.
@@ -50,6 +87,19 @@ The user 2026-12-24: "Go F0 sampai F2"; for the daily cron "Go, cek manual". No 
   `1e21dc4d` (08:07 UTC; migration `20261224_003_drop_asset.sql`, a DELETE grant): 862,990 candles deleted, 518 coins active, 82 skipped
   (status_reason `DROPPED`). **Six more** (UD559, "Keluarkan 6, lalu push"): QQQx, MUx, POD, ARDR, TORN, UNP; run `ec3d645e`
   (08:16 UTC): 422,241 candles deleted, 512 active, 88 skipped. To bring one back: remove it from `DROPPED`, run `discover.py`, then the loader (5m needs a new token).
+  **Three more** (UD564, "drop this coin"): INIT 91,623, USDY 81,634 and MX 119,297 candles (292,554); run `75116cce`, read back 09:35 UTC: 509 active, 91
+  skipped, 48,924,261 candles, no FAIL verdict left.
+  **23 more** (UD566, "ok drop keluarkan"; thin on every exchange: `verification/asset_door/audit_20261224.md`): 1,317,409 candles; run `4825de2b`, read back
+  09:46 UTC: 486 active, 114 skipped, 47,606,852 candles.
+  **42 moved to the exchange that really trades** (UD565, "ok"), history and all: run `d7ba8a3a` (42 moved, 0 kept), TRAC again in `dfba1753` (Gate has its
+  4h candles only since 2025-11). Read back 10:21 UTC: 47,842,971 candles, 486 active, no FAIL; no 1h, 4h or 1D history begins later than before, the 444 others are unchanged,
+  and the empty 5m share of the 42 fell from 44.6 % to 8.0 % (median).
+- **The older history from Binance's own archive** (UD567, "Boleh, isi riwayat lama dari arsip Binance"): migration `20261224_005_older_history.sql` (11:29 UTC, yearly
+  5m partitions 2016-2025) and run `d2e23fc6` (11:29-12:51 UTC). Source: `data.binance.vision`, monthly spot files up to 2026-11. **Written: 157,924,842 candles**, 879 series
+  of 276 coins, 0 failed; 2 held (币安人生, 5m and 15m: no file under its name). 7,428,859 candles both sources have: 0 unequal, 0 on one side only.
+  1,598 of 1,151,166 days differ more than 0.1 % from the stored daily candle (at most 2 % of one series).
+  Read back 12:50 UTC: 205,767,813 candles (5m 119,211,718; 15m 43,445,722; 30m 25,010,852; 1h 13,337,367; 4h, 1D, 1W and 1M unchanged), 27.6 GB, no FAIL; the 206
+  coins of other exchanges unchanged, no series shorter or later. Every Binance pair but that one now goes back to its first day there. What stays cut: `verification/asset_door/depth_20261224.md`.
 - **Rollback:** nothing reads this database; the service and its volume can be removed.
 
 ## 2026-12-24 — Stockbit broker summary 2026-12-16 … 2026-12-23 (6 dates) loaded, Features, INDEX and Radar refreshed (round `fadcb7a7`)

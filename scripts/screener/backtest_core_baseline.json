@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
-  "base_commit": "aeb9f79819cd441239f52d3b44dfa8db1de0abb2",
-  "recorded_on": "e81d026ecde0548913a999fd1bf352b54cd005fd",
-  "recorded_at": "2026-12-26",
-  "engine_version": "a256764f2ece55fa",
-  "base_engine_version": "d6c2064e9da44c00",
-  "registry_version": "bf0bc836ab8a437b",
-  "core_tree": "b1de22e002ea64e293bb56c2d197e6149ba74d4284dacc88333df4318c115aad",
+  "base_commit": "61c8132e518014ecf5e92f49de19ac3433cbc065",
+  "recorded_on": "3d45147b5478d367cb4ae9f0a08c07102f66d173",
+  "recorded_at": "2026-12-25",
+  "engine_version": "d6c2064e9da44c00",
+  "base_engine_version": "da28d0a117d20d90",
+  "registry_version": "7621a55d41cd6cfd",
+  "core_tree": "66613c0e801cafad0e8f868e06b60c95f7427f0b374e5f513e84212c796aed4f",
   "core_files": 22,
   "exec": {
-    "section": "EXEC-CHART-PATTERNS",
-    "decision": "w24: yang seperti ini jangan ada harusnya, horizontal line bawah tidak di  touch sama sekali / kalua titik ini touch ke horizontal line Bawah, baru pantas disebuty sideways",
-    "date": "2026-12-26"
+    "section": "EXEC-CRYPTO-PAGES",
+    "decision": "Ok (to: \"Boleh saya pasang T2 ke beta sekarang: ... mencatat persetujuan Anda untuk perubahan rumus harga di bawah 1, lalu push ke main?\"); T0 itself: \"Setuju semua usulan\" (proposal 3: the formulas go to main with T2)",
+    "date": "2026-12-25"
   },
-  "note": "The chart pattern engine's sideways channel alone (CP221 to CP233): real swings, each line reached twice, A and B level; the Terminal's lab indicator I68 and Pattern Scan read it, no Backtest condition does"
+  "note": "backtest-registry.json: the version and the formula file's hash alone (T0's formulas); no core code changed"
 }

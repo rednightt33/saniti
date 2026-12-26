@@ -2,6 +2,7 @@
    is one object every section module receives, with the same names. Values that the reference reassigns
    (displayMode, chartStyle, axisLabel, onDisplayMode, COMBOS, lastTipIdx …) live on it so every module sees the change. */
 import { flagOf } from './flags';
+import { codeText } from '../../../shared/instrument-code';
 import type { FlowRows } from '../calc/flow';
 import type * as LWC from 'lightweight-charts';
 import type { Bar, Combo, CompareSpec, Instrument, MarketData, Point, VolumePoint } from '../data/types';
@@ -101,15 +102,23 @@ export const setLogos = (logos: Record<string, string> | undefined) => {
   document.addEventListener('error', (e: Event) => {
     const img = e.target as HTMLElement;
     if (img instanceof HTMLImageElement && img.classList.contains('tk-logo')) img.replaceWith(Object.assign(document.createElement('span'),
-      { className:'tk-mono ' + [...img.classList].filter(c => c !== 'tk-logo').join(' '), textContent:img.dataset.t!.slice(0, 2) }));
+      { className:'tk-mono ' + [...img.classList].filter(c => c !== 'tk-logo').join(' '), textContent:labelOf(img.dataset.t!).slice(0, 2) }));
   }, true);
 };
 export const hasLogos = () => !!LOGOS || Object.keys(COUNTRY).length > 0;
+/* EXEC-CRYPTO-PAGES T2: what a person reads for an instrument's code. An asset's code is CLASS:CODE (CRYPTO:BTC), which no
+   label, title or tooltip shows: its own symbol from the instrument list (BTC), or the code without its class where the
+   list does not say. An IDX code reads as itself */
+let LABELS = new Map<string, string>();
+export const setLabels = (rows: readonly Instrument[]) => { LABELS = new Map(rows.flatMap(r => r[4]?.label ? [[r[0], r[4].label] as [string, string]] : [])) };
+export const labelOf = (code: string) => LABELS.get(code) ?? codeText(code);
+/** a text inside a CSS string ("…"): its quotes and backslashes escaped, a line break a space */
+export const cssText = (s: string) => s.replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ');
 const logoImg = (ticker: string, v: string, cls: string) => `<img class="tk-logo ${cls}" src="/api/terminal/v1/logo/${ticker}?v=${v}" alt="" data-t="${ticker}" loading="lazy" decoding="async">`;
 export const logoHtml = (ticker: string, cls = '') => LOGOS && LOGOS[ticker]
   ? logoImg(ticker, LOGOS[ticker], cls)
   : flagOf(COUNTRY[ticker]) ? `<span class="tk-flag ${cls}" title="${COUNTRY[ticker]}">${flagOf(COUNTRY[ticker])}</span>`
-  : `<span class="tk-mono ${cls}">${ticker.slice(0, 2)}</span>`;
+  : `<span class="tk-mono ${cls}">${labelOf(ticker).slice(0, 2)}</span>`;
 
 /* EXEC-REFINE-17DEC RF45 (ERRORS M1007, KNOWN SLOP KS-33): the ticker pill's logo before the logo list arrives (it comes after
    the chart, ERRORS M333). The version of each logo this browser has drawn is kept (LOGO_SEEN, the newest 200), so the pill is

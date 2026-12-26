@@ -2,6 +2,7 @@
 import copy
 import datetime as dt
 import json
+import time
 from contextlib import contextmanager
 
 import pytest
@@ -37,13 +38,15 @@ class FakeStore:
         self.admin = []
         self.events = []
         self.txs = 0
+        self.waited, self.recorded = [], []
         self.hours = {}                                  # terminal.usage_hour: (sid, hour_start) -> counters
         self.hour = NOW.replace(minute=0, second=0, microsecond=0)
 
     @contextmanager
-    def tx(self):
+    def tx(self, records=False):
         self.txs += 1
         self.events.append(('tx',))
+        self.waited.append(not records)                  # whether this transaction's commit waits for the disk
         access, hours = len(self.access), copy.deepcopy(self.hours)
         try:
             yield None
@@ -73,6 +76,7 @@ class FakeStore:
                            sum(a['bytes'] for a in mine), sum(1 for a in mine if a['kind'].startswith('history')))
 
     def log_access(self, c, sid, kind, ticker, ip, dataset=None, year=None, key=None, bytes_=0, keys=None):
+        self.recorded.append(self.waited[-1])            # whether the transaction of this row waits for the disk
         self.access.append({'sid': sid, 'kind': kind, 'ticker': ticker, 'key': key or (keys[0] if keys else None),
                             'keys': keys, 'files': len(keys) if keys else 1, 'bytes': bytes_, 'dataset': dataset})
 
@@ -222,6 +226,15 @@ def env():
         'expires_at': (NOW + dt.timedelta(days=30)).isoformat()})
     assert r.status_code == 201, r.text
     return client, store, bucket
+
+
+def until(test, seconds=5):
+    """waits for what another thread does"""
+    for _ in range(int(seconds * 200)):
+        if test():
+            return True
+        time.sleep(0.005)
+    return False
 
 
 def sign_in(client, password='correct horse battery'):
@@ -410,7 +423,8 @@ def test_bundle_gives_every_file_of_the_ticker_in_one_call_with_the_same_countin
     assert b['datasets']['events']['files'][0]['year'] is None and b['expires_in_seconds'] == 120
     assert b['datasets']['broker']['data_through'] == '2026-08-31'
     assert len(store.access) == 1 and store.access[0]['files'] == 13 and store.locks == 1   # one row counts 13 files
-    assert store.access[0]['bytes'] == 6 * 2000 + 6 * 250_000 + 9000 and store.pruned == 90
+    assert store.access[0]['bytes'] == 6 * 2000 + 6 * 250_000 + 9000
+    assert until(lambda: getattr(store, 'pruned', None) == 90)        # on a thread of its own (ERRORS M1172)
     r = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': ['price']})
     assert list(r.json()['datasets']) == ['price'] and sum(a['files'] for a in store.access) == 19
 
@@ -438,6 +452,7 @@ def test_bundle_grants_the_reference_files_of_an_opening_in_its_own_transaction(
     bucket.state_doc = refs_state('tickers', 'brokers')
     sign_in(client)
     plain = client.post(f'{API}/bundle', json={'ticker': 'BBCA', 'datasets': ['price']}).json()   # the account is read, the audit pruned
+    assert until(lambda: getattr(store, 'pruned', None) == 90)
     store.locks, store.txs, store.access = 0, 0, []
     store.lock_subscriber = lambda c, sid: setattr(store, 'locks', store.locks + 1)
     ask = {'ticker': 'BBCA', 'datasets': ['price'], 'references': ['tickers', 'brokers', 'logos', 'nothing', 'tickers']}
@@ -1132,7 +1147,7 @@ def test_inactive_account_is_refused_at_the_grant(monkeypatch):
     store.events.clear()
     assert client.post(f'{API}/bundle', headers=GATEWAY, json={'ticker': 'BBCA'}).status_code == 200
     # one transaction: the lock, then the account read (a process's first grant prunes after it, in its own)
-    assert store.events[:4] == [('tx',), ('lock', 1), ('account', 'sub@example.com'), ('tx',)]
+    assert until(lambda: store.events[:4] == [('tx',), ('lock', 1), ('account', 'sub@example.com'), ('tx',)])
     # deactivated by the administrator through another process (this process's cache is not cleared)
     store.subs[1]['active'] = False
     assert client.get(f'{API}/manifest/BBCA', headers=GATEWAY).status_code == 200            # reads: up to 60 s more
@@ -1176,6 +1191,7 @@ def test_read_routes_reuse_the_account_for_60_seconds(monkeypatch):
     assert (lookups(), store.txs) == (2, 3)                     # 61 s after the check: read once more
     # one transaction per grant once the account is known (the first grant of a process also prunes, once)
     client.post(f'{API}/bundle', headers=BACKTEST, json={'ticker': 'BBCA', 'datasets': ['events']})
+    assert until(lambda: getattr(store, 'pruned', None) == 90)
     before = store.txs
     for _ in range(3):
         assert client.post(f'{API}/bundle', headers=BACKTEST, json={'ticker': 'BBCA', 'datasets': ['events']}).status_code == 200

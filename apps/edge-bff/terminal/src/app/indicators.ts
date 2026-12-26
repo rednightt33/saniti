@@ -20,7 +20,7 @@ import type { Ctx } from './context';
 import { floatDialog } from '../ui/floatDialog';
 import { isAside, markFloating } from '../ui/aside';
 import * as spec from '../data/specFormat';
-import { $, chartNote, nfCompact, rupiah, store, visibleBars } from './context';
+import { $, chartNote, labelOf, nfCompact, rupiah, store, visibleBars } from './context';
 import { besideView, drawOnce, holdView, viewWaits, whenShown, nextFrameOnce } from './firstView';
 import { keyedMarkers } from '../data/chartTime';
 import { bandHooks } from './bandHooks';
@@ -127,7 +127,7 @@ export function initIndicators(ctx: Ctx) {
      build shares. `byTf`: whether a value is one of these defaults (data/savedLook.ts: such a value is not saved, and in a list
      saved before that it is read as the default, not as the user's choice) */
   const tfDefault = (q): { def: number; byTf: (v: unknown) => boolean } | null => q.k !== 'annualization_periods' ? null
-    : { def:periodsPerYear((ctx.M.tf || 'D') as Timeframe, ctx.M.intraday?.barsPerYear), byTf:v => isYearDefault(v, ctx.M.yearBars) };
+    : { def:periodsPerYear((ctx.M.tf || 'D') as Timeframe, ctx.M.intraday?.barsPerYear, ctx.M.market?.daysPerYear), byTf:v => isYearDefault(v, ctx.M.yearBars, ctx.M.market?.daysPerYear) };
   const ORDER_KEYS = [['fast_length', 'middle_length', 'slow_length'], ['short_length', 'long_length']];
   const LABEL = k => k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
   /* ERRORS M1413 (B2-F12): the registry's parameter labels and choices in words (shared/param-words.ts) */
@@ -202,7 +202,7 @@ export function initIndicators(ctx: Ctx) {
   const mtfNote = (r, p) => {
     const tfs = mtfTfs(r, p).filter(tf => tf !== MTF_BASE), failed = tfs.filter(tf => mtfFailed.has(tf));
     const lost = failed.length ? `${failed.join(' and ')} bars could not be loaded: ${failed.some(tf => MTF_AGAIN_MS[mtfFailed.get(tf)! - 1]) ? 'trying again' : 'reload the page'}` : '';
-    return [lost, ...tfs.filter(tf => !mtfFailed.has(tf)).map(tf => mtfFrames[tf] === null || (!(tf in mtfFrames) && ctx.M.mode !== 'live') ? `No ${tf} bars for ${ctx.SYMBOL}` : !(tf in mtfFrames) ? `Loading ${tf} bars` : '')].filter(Boolean).join(' · ');
+    return [lost, ...tfs.filter(tf => !mtfFailed.has(tf)).map(tf => mtfFrames[tf] === null || (!(tf in mtfFrames) && ctx.M.mode !== 'live') ? `No ${tf} bars for ${labelOf(ctx.SYMBOL)}` : !(tf in mtfFrames) ? `Loading ${tf} bars` : '')].filter(Boolean).join(' · ');
   };
   function regDef(r) {
     const u = unitFormat(r.unit);
@@ -777,7 +777,7 @@ export function initIndicators(ctx: Ctx) {
      layout), never its parameters: the outputs, the Backtest, the Screener and the alerts read those, and hiding changes none
      of them ("Sinyal dan alert tidak berubah"). The chart is rebuilt for another ticker or timeframe, so the scope is fixed
      for this closure. ---- */
-  const CP_TF = (ctx.M as any).tf || 'D', CP_SCOPE = cpScope(ctx.SYMBOL, CP_TF), CP_SCOPE_TEXT = `${ctx.SYMBOL} · ${tfLabel(CP_TF)}`;
+  const CP_TF = (ctx.M as any).tf || 'D', CP_SCOPE = cpScope(ctx.SYMBOL, CP_TF), CP_SCOPE_TEXT = `${labelOf(ctx.SYMBOL)} · ${tfLabel(CP_TF)}`;
   function cpSetHidden(inst, style) {
     const inList = !!document.activeElement?.closest?.('.cp-hidlist');
     inst.style = style; save();
@@ -3081,7 +3081,7 @@ export function initIndicators(ctx: Ctx) {
      unsaid: a bond's chart is the price alone (the user 2026-11-01) */
   if(ctx.M.mode === 'live') { const names = [...new Set(parked.map(p => defOf(p.o.def)).filter(d => d && !d.flow && !lockedDef(d) && lacking(needsOf(d), HAVE).includes('V')).map(d => d.reg?.short || d.name))] as string[];
     if(names.length) { const n = chartNote(ctx.container, 'novol-note'), rest = names.length - 3;
-      n.textContent = `${names.slice(0, 3).join(', ')}${rest > 0 ? ` and ${rest} more` : ''} ${names.length === 1 ? 'needs' : 'need'} volume: ${ctx.SYMBOL} has none`; n.title = `Kept for the next ticker with volume: ${names.join(', ')}` } }
+      n.textContent = `${names.slice(0, 3).join(', ')}${rest > 0 ? ` and ${rest} more` : ''} ${names.length === 1 ? 'needs' : 'need'} volume: ${labelOf(ctx.SYMBOL)} has none`; n.title = `Kept for the next ticker with volume: ${names.join(', ')}` } }
   /* ERRORS M754: the pane kept maximised gets the whole chart again; one this life no longer has is forgotten */
   { const by = ownerOfKey(store.get(MAX_KEY)), k = by === null ? null : by === 'price' ? 0 : paneOfInst(by)?.paneIndex() ?? null;
     maxMine = mineFrom((store.get(MAX_KEY) || '').split('|')[1] || '');

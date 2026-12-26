@@ -3,7 +3,9 @@
    Terminal's ticker is the tab's own, so choosing a ticker in one tab never changes the chart of another tab. Without `s`
    (the Terminal opened alone, the fixture) the ticker is ml.symbol, as before. A choice still writes ml.symbol: it is the
    account's last ticker, the one a new Terminal tab opens on. Nothing here changes the look of the page. */
-export const TICKER = /^[A-Z0-9]{1,12}$/;
+import { isInstrumentCode } from '../../../shared/instrument-code';
+/** EXEC-CRYPTO-PAGES T2: a tab's ticker is an instrument's code: an IDX code or an asset's CLASS:CODE (shared/instrument-code.ts) */
+export const TICKER = { test:(s: string) => isInstrumentCode(s) };
 
 /** the tab's own ticker (`s` of the page's address), or null outside a workspace tab or for a value that is no ticker */
 export function tabSymbol(search: string = location.search): string | null {
@@ -37,10 +39,19 @@ export function quoteOf(M: DailySource): TabQuote | null {
   return j >= 0 ? { d:src.d[i], c:src.c[i], pd:src.d[j], pc:src.c[j] } : null;
 }
 
-/** tells the EDGE shell which ticker this tab shows (the tab's label) and its last close (`quote`); only inside EDGE's
-    frame, only to this origin */
-export function tellTab(symbol: string, quote: TabQuote | null = null) {
-  try { if (parent !== window && TICKER.test(symbol)) parent.postMessage({ source:'terminal', type:'symbol', symbol, ...(quote ? { quote } : {}) }, location.origin) }
+/** what the EDGE shell writes of an instrument it holds no list of (UD714, ERRORS M1167; the user 2026-12-26: "tidak ada logo"): its
+    name (UNIUSDT), the decimals of its price and, once the page's logo list is here, its logo's version. The shell knows the
+    IDX's tickers and logos alone; the page has them for every instrument, from its data, and a list read by the shell too would
+    count twice in the account's quota. Null for an IDX security and a bond: the shell writes those itself, as before */
+export interface TabFace { label: string; decimals?: number; logo?: string }
+export function faceOf(M: { market?: { label: string; priceDecimals: number | null } }, logo?: string): TabFace | null {
+  return M.market ? { label:M.market.label, ...(M.market.priceDecimals === null ? {} : { decimals:M.market.priceDecimals }), ...(logo ? { logo } : {}) } : null;
+}
+
+/** tells the EDGE shell which ticker this tab shows (the tab's label), its last close (`quote`) and how it is written (`face`);
+    only inside EDGE's frame, only to this origin */
+export function tellTab(symbol: string, quote: TabQuote | null = null, face: TabFace | null = null) {
+  try { if (parent !== window && TICKER.test(symbol)) parent.postMessage({ source:'terminal', type:'symbol', symbol, ...(quote ? { quote } : {}), ...(face ? { face } : {}) }, location.origin) }
   catch { /* not framed by this origin */ }
 }
 

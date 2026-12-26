@@ -14,12 +14,20 @@
      an older one, and each next one links to the one before. Otherwise the chart stays on the stored prices and the badge
      says why; a bar missed during a reconnect never makes a hole the chart hides.
    - Its candle key is the chart's: an intraday bar's open on the exchange's clock (timeframe.ts barKey, the offset
-     /bundle gives), a daily bar's session date in Asia/Jakarta.
+     /bundle gives), a daily bar's session date in Asia/Jakarta (a 24-hour market's day opens at 00:00 UTC, 07:00 there: the
+     same date).
+   - EXEC-CRYPTO-PAGES T3: an instrument of the asset door (CLASS:CODE) comes through the same stream, from its own Redis:
+     nothing else differs here but the timeframes it has and what its chart is compared with (its market's benchmark, from
+     its data, in the place of IHSG).
    - The stream sends a snapshot of the bars Redis holds (on every connection), then each change; `end` closes it
      (renew: connect again at once; signed_out: stop; unavailable: wait). A refused request (401, 403, 404) stops the
-     feed: the account or this site does not have the live prices. A page hidden for HIDDEN_PAUSE_MS closes it, and it
-     opens again with a fresh snapshot when the page is shown. */
+     feed: the account or this site does not have the live prices.
+   - A page nobody sees (shared/seen.ts: the browser's tab behind another, or an EDGE tab that is not shown) draws nothing
+     (ERRORS M1171): what comes is kept, the newest of each bar, and given in one piece when the page is seen again (hold).
+     After HIDDEN_PAUSE_MS unseen the stream closes too, and opens again with a fresh snapshot. */
 import { readAhead, readRefused } from '../../../shared/opening-ask';
+import { isAssetCode } from '../../../shared/instrument-code';
+import { onSeen, seen } from '../../../shared/seen';
 import { barKey, isIntraday, type Timeframe } from './timeframe';
 import type { PriceRow } from './worker';
 
@@ -31,10 +39,12 @@ export const LIVE_URL = '/api/v1/live/bars';
 export const HOURLY_CAPABILITY = 'terminal.dataset:live_hourly';
 export const HOURLY_URL = '/api/v1/live/hourly';
 const HOURLY_JITTER_MS = 60_000;           // visitors spread their next ask over a minute after next_at
-/** the stream's timeframes (live_prices.TIMEFRAMES); a weekly or monthly chart is built from the daily bars */
+/** the stream's timeframes (live_prices.TIMEFRAMES, ASSET_TIMEFRAMES); a weekly or monthly chart is built from the daily bars */
 export const LIVE_TIMEFRAMES = ['5m', '15m', '1h', '4h', 'D'] as const;
+export const ASSET_LIVE_TIMEFRAMES = ['5m', '15m', '30m', '1h', '4h', 'D'] as const;
 export const LIVE_WAIT_MS = 1500;          // a load waits at most this long for the first snapshot
 export const HIDDEN_PAUSE_MS = 60_000;
+const SHOWN_FIRST_MS = 100;                // where no frame comes (the browser's tab went away again): what was missed is given after this
 const BACKOFF_FIRST_MS = 2000, BACKOFF_MAX_MS = 30_000, LIMITED_MS = 30_000;
 /** the wait a 429 names (Retry-After, in seconds: the gateway owns its limits), else LIMITED_MS; kept within 1 s and 10 minutes */
 export function retryAfterMs(res: { headers: { get(name: string): string | null } }): number {
@@ -55,10 +65,11 @@ export interface LiveState {
   hourly?: { asOf: number; nextAt: number } | null;
 }
 
-/** the stream's timeframe for a chart's: its own for an intraday chart the stream carries, the daily bars for D, W, M */
-export function feedTimeframe(tf: Timeframe): string | null {
+/** the stream's timeframe for a chart's: its own for an intraday chart the stream carries (`ticker` decides which source it
+    is), the daily bars for D, W, M */
+export function feedTimeframe(tf: Timeframe, ticker = ''): string | null {
   if (tf === 'D' || tf === 'W' || tf === 'M') return 'D';
-  return isIntraday(tf) && (LIVE_TIMEFRAMES as readonly string[]).includes(tf) ? tf : null;
+  return isIntraday(tf) && (isAssetCode(ticker) ? ASSET_LIVE_TIMEFRAMES : LIVE_TIMEFRAMES as readonly string[]).includes(tf) ? tf : null;
 }
 
 const WIB_DAY = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Jakarta', year:'numeric', month:'2-digit', day:'2-digit' });
@@ -162,7 +173,7 @@ export class LiveFeed {
   readonly store = new LiveStore();
   state: LiveState = { status:'off', delay:{}, changedAt:{} };
   private wanted: { tf: string; tickers: string[] } | null = null;
-  private base: { tf: string; symbol: string } | null = null;
+  private base: { tf: string; symbol: string; bench: string | null } | null = null;
   private extra: string[] = [];
   private refused = false;
   /** hourly mode (setMode): the hourly candle instead of the stream */
@@ -173,6 +184,8 @@ export class LiveFeed {
   private ctl: AbortController | null = null;
   private gen = 0;
   private hidden = false;
+  /** while nobody sees the page: the bars that came, the newest of each, and whether the state changed; null: given at once */
+  private held: { bars: Map<string, LiveBar>; state: boolean } | null = null;
   private firstSnapshot: Promise<void> = Promise.resolve();
   private settleFirst: () => void = () => {};
   private barListeners = new Set<(bars: LiveBar[]) => void>();
@@ -186,16 +199,21 @@ export class LiveFeed {
     this.sleep = opts.sleep || pause;
   }
 
-  /** the chart's stream: its ticker and IHSG (Statistics), and the added assets while the ticker and timeframe stay */
-  chart(tf: string, symbol: string) {
-    if (!this.base || this.base.tf !== tf || this.base.symbol !== symbol) { this.base = { tf, symbol }; this.extra = [] }
-    this.want(tf, [symbol, 'IHSG', ...this.extra]);
+  /** the chart's stream: its ticker and what Statistics compares it with (`bench`: IHSG, or its own market's; null: nothing),
+      and the added assets while the ticker and timeframe stay */
+  chart(tf: string, symbol: string, bench: string | null = 'IHSG') {
+    if (!this.on(tf, symbol)) { this.base = { tf, symbol, bench }; this.extra = [] }
+    this.base!.bench = bench;
+    this.want(tf, this.names());
   }
+  /** whether the stream is this chart's */
+  on(tf: string, symbol: string) { return !!this.base && this.base.tf === tf && this.base.symbol === symbol }
+  private names() { const b = this.base!; return [b.symbol, ...(b.bench ? [b.bench] : []), ...this.extra] }
   /** the added assets of the chart (assets.ts), streamed beside it */
   assets(tickers: string[]) {
     if (!this.base) return;
-    this.extra = tickers.filter(t => t !== this.base!.symbol && t !== 'IHSG');
-    this.want(this.base.tf, [this.base.symbol, 'IHSG', ...this.extra]);
+    this.extra = tickers.filter(t => t !== this.base!.symbol && t !== this.base!.bench);
+    this.want(this.base.tf, this.names());
   }
   /** the stream for these tickers of the timeframe; the same request keeps the open stream */
   want(tf: string, tickers: string[]) {
@@ -224,6 +242,15 @@ export class LiveFeed {
   }
   onBars(fn: (bars: LiveBar[]) => void) { this.barListeners.add(fn); return () => { this.barListeners.delete(fn) } }
   onState(fn: (s: LiveState) => void) { this.stateListeners.add(fn); return () => { this.stateListeners.delete(fn) } }
+  /** nobody sees the page (`on`): what comes is kept, not given; else what was kept is given now, in one piece */
+  hold(on: boolean) {
+    if (on === !!this.held) return;
+    if (on) { this.held = { bars:new Map(), state:false }; return }
+    const { bars, state } = this.held!;
+    this.held = null;
+    if (state) this.setState({});
+    this.emit([...bars.values()].sort((a, b) => a.b - b.b));
+  }
   /** the page was hidden (a later stream would only queue up bars nobody sees) or shown again */
   setHidden(hidden: boolean) {
     if (hidden === this.hidden) return;
@@ -234,6 +261,7 @@ export class LiveFeed {
 
   private setState(part: Partial<LiveState>) {
     this.state = { ...this.state, ...part };
+    if (this.held) { this.held.state = true; return }
     this.stateListeners.forEach(fn => fn(this.state));
   }
   private close() { this.gen++; this.ctl?.abort(); this.ctl = null }
@@ -378,6 +406,7 @@ export class LiveFeed {
   }
   private emit(bars: LiveBar[]) {
     if (!bars.length) return;
+    if (this.held) { for (const b of bars) this.held.bars.set(`${b.tf}|${b.t}|${b.b}`, b); return }
     this.barListeners.forEach(fn => { try { fn(bars) } catch (err) { console.error('Terminal: a live update could not be drawn', err) } });
   }
 }
@@ -386,9 +415,15 @@ export class LiveFeed {
 export const liveFeed = new LiveFeed();
 if (typeof document !== 'undefined') {
   let timer: ReturnType<typeof setTimeout> | null = null;
-  document.addEventListener('visibilitychange', () => {
+  const follow = (on: boolean) => {
     if (timer) { clearTimeout(timer); timer = null }
-    if (document.visibilityState === 'hidden') timer = setTimeout(() => liveFeed.setHidden(true), HIDDEN_PAUSE_MS);
-    else liveFeed.setHidden(false);
-  });
+    if (!on) { liveFeed.hold(true); timer = setTimeout(() => liveFeed.setHidden(true), HIDDEN_PAUSE_MS); return }
+    liveFeed.setHidden(false);
+    // the page comes back as it was, in the frame that shows it; what it missed is drawn right after that frame is on the screen
+    const give = () => { if (timer !== mine) return; clearTimeout(mine); timer = null; liveFeed.hold(false) };
+    const mine = timer = setTimeout(give, SHOWN_FIRST_MS);
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(give)));
+  };
+  onSeen(follow);
+  if (!seen()) follow(false);                                // started behind another tab
 }

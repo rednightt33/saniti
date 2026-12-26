@@ -13,6 +13,7 @@
    at most HOLD_MS after the build (a slow answer never keeps the candles back; the part then joins as it did before).
    A page built again in place (a timeframe switch, a new live candle) is shown at once: the chart was on the screen. */
 import { mark } from './perf';
+import { seen } from '../../../shared/seen';
 
 /** how long the built chart waits for its last parts. Measured on the beta (2026-12-24, BULL 1D, 200 ms of delay): the
     drawings 70-120 ms, the events 130-190 ms, the broker rows of the averages 250-310 ms after the build. */
@@ -120,10 +121,10 @@ export function nextFrameOnce(draw: () => void): () => void {
 let drawn = false;
 export function joinView(fn: () => void): void { if (drawn) whenShown(fn); else fn() }
 
-/** a look taken every `ms` at something no event reports (whether a series lives on the right axis, an axis' width): it is
-    also taken as the last step before the page is shown, so what it corrects is right in the first picture */
+/** a look taken every `ms`, while the page is seen (shared/seen.ts), at something no event reports (whether a series lives on
+    the right axis, an axis' width): it is also taken as the last step before the page is shown, so what it corrects is right in the first picture */
 const looks: (() => void)[] = [];
-export function watchEvery(look: () => void, ms: number): number { if (holds) looks.push(look); return window.setInterval(look, ms) }
+export function watchEvery(look: () => void, ms: number): number { if (holds) looks.push(look); return window.setInterval(() => { if (seen()) look() }, ms) }
 
 /** the page is shown now, as it stands */
 export function showView(): void {
