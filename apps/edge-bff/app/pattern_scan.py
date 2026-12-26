@@ -25,11 +25,13 @@ SCREENER_NOT_READY while it loads, which a Screen answers 202 and asks again on 
                                           when it opens): 200 {state: "done", key, result, stored: {tf: {data_version,
                                           finished_at, fresh}}}; 200 {state: "none", stored: {}} when none is stored (not a
                                           404: the page reads it when it opens, and a browser logs every 404 as an error)
-  GET  /api/pattern-scan/v1/candles?timeframe=4h&profile=strict&tickers=BBCA,TLKM
-                                          the candles the chart's first view needs, of the stocks asked (at most
-                                          CANDLE_TICKERS) that have a pattern in the newest stored result: 200 {timeframe,
-                                          profile, candles: {ticker: pack}} (shared/candle-pack.ts CandlePack); a stock
-                                          without a pack is left out, and the page reads its published files as below
+  GET  /api/pattern-scan/v1/candles?profile=strict&4h=BBCA,TLKM&1D=BBCA
+                                          the candles the chart's first view needs, of the stocks asked by timeframe (at most
+                                          CANDLE_TICKERS in all) that have a pattern in the newest stored result: 200 {profile,
+                                          candles: {tf: {ticker: pack}}} (shared/candle-pack.ts CandlePack); a stock without
+                                          a pack is left out, and the page reads its published files as below. One request
+                                          for every timeframe, its address short enough to travel with the click that opens
+                                          the page (shared/opening-ask.ts, PAGE_LOAD_ARCHITECTURE.md section 3a)
 The candles (CP241, the user 2026-12-26: "saya mau prosesnya instan kalau bisa"): the pattern-worker hands over each scanned
 stock's candles with its rows; they are kept beside the newest result of a timeframe and profile
 (edge_bff.pattern_scan_candles, migration 20261226_010; without the table nothing is kept or answered) and read for the
@@ -97,7 +99,7 @@ from fastapi import Depends, Request, Response
 from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 
-from . import terminal_access
+from . import shell_files, terminal_access
 from .backtest import CONTROL_TIMEOUT, accepts_gzip, dumps, error_of, loads
 from .config import LIVE
 from .principal import Principal, beta_only
@@ -228,17 +230,20 @@ def checked_profile(profile):
     return profile
 
 
-def checked_timeframe(tf):
-    if tf not in TIMEFRAMES:
-        raise invalid('timeframe', f'timeframe is one of {", ".join(TIMEFRAMES)} (right: timeframe=4h; wrong: timeframe=4H).')
-    return tf
-
-
-def checked_tickers(tickers):
-    asked = list(dict.fromkeys((tickers or '').split(','))) if isinstance(tickers, str) else []
-    if not 1 <= len(asked) <= CANDLE_TICKERS or any(not CANDLE_TICKER.fullmatch(t) for t in asked):
-        raise invalid('tickers', f'tickers is 1 to {CANDLE_TICKERS} stock codes with a comma between them (right: '
-                                 'tickers=BBCA,TLKM; wrong: tickers=bbca or an empty list).')
+def checked_candles(params):
+    """{timeframe: tickers} of a /candles request's parameters: one a timeframe (4h=BBCA,TLKM), CANDLE_TICKERS in all."""
+    asked = {}
+    for name, value in params:
+        if name == 'profile':
+            continue
+        if name not in TIMEFRAMES or name in asked:
+            raise invalid(name[:40], f'the stocks are named by timeframe, each once: {", ".join(TIMEFRAMES)} (right: 4h=BBCA,TLKM&1D=BBCA; '
+                                     'wrong: tickers=BBCA or 4H=BBCA).')
+        asked[name] = list(dict.fromkeys(value.split(',')))
+        if any(not CANDLE_TICKER.fullmatch(t) for t in asked[name]):
+            raise invalid(name, f'{name} is stock codes with a comma between them (right: {name}=BBCA,TLKM; wrong: {name}=bbca or an empty list).')
+    if not 1 <= sum(len(x) for x in asked.values()) <= CANDLE_TICKERS:
+        raise invalid('timeframes', f'ask 1 to {CANDLE_TICKERS} stocks in all, by timeframe (right: 4h=BBCA,TLKM&1D=BBCA).')
     return asked
 
 
@@ -370,6 +375,7 @@ def result_of(raw):
 
 # ---- the store (migration 20261217_020) -----------------------------------------------------------------------------
 
+FIRST_READ = '/api/pattern-scan/v1/stored?timeframes=15m%2C1h%2C4h%2C1D&profile=strict'
 CANDLE_TICKERS = 60                       # stocks one GET /candles may ask: the rows in view and the next ones
 CANDLE_BYTES = 131072                     # one stock's pack (the table's check): a larger one is not kept
 CANDLE_TICKER = re.compile(r'[A-Z0-9][A-Z0-9.-]{0,19}')
@@ -402,17 +408,17 @@ class PatternStore:
             row = c.execute("SELECT result FROM edge_bff.pattern_scan_results WHERE result_id=%s AND state='done'", (result_id,)).fetchone()
         return bytes(row['result']) if row else None
 
-    def candles(self, tf, profile, tickers):
-        """[(ticker, pack text)] of the stocks asked that the newest stored result of a timeframe and profile holds; [] before
-        the table's migration (CP241)."""
+    def candles(self, profile, asked):
+        """{timeframe: [(ticker, pack text)]} of the stocks asked ({timeframe: tickers}) that the newest stored result of each
+        timeframe and the profile holds; {} before the table's migration (CP241)."""
         try:
             with self.connect() as c:
-                return [(x['ticker'], x['candles']) for x in c.execute("""SELECT k.ticker, k.candles FROM edge_bff.pattern_scan_candles k
+                return {tf: [(x['ticker'], x['candles']) for x in c.execute("""SELECT k.ticker, k.candles FROM edge_bff.pattern_scan_candles k
                     WHERE k.result_id = (SELECT result_id FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
                         AND state='done' ORDER BY published_at DESC, result_id DESC LIMIT 1) AND k.ticker = ANY(%s)""",
-                    (tf, profile, list(tickers))).fetchall()]
+                    (tf, profile, list(tickers))).fetchall()] for tf, tickers in asked.items()}
         except NotStored:
-            return []
+            return {}
 
     def last_engine(self):
         """CP60 B: {engine, finished_at} of the newest finished scan of any timeframe and profile, the engine the worker
@@ -1017,19 +1023,23 @@ class PatternScan:
             return await self.stored(request, tfs, checked_profile(profile))
 
         @app.get('/api/pattern-scan/v1/candles')
-        async def pattern_scan_candles(request: Request, timeframe: str | None = None, profile: str | None = None, tickers: str | None = None,
-                                       p: Principal = Depends(reader)):
-            """The candles of the rows in view (CP241): the packs of the stocks asked, from PostgreSQL only."""
-            tf, prof, asked = checked_timeframe(timeframe), checked_profile(profile), checked_tickers(tickers)
-            asked = candles_of_plan(p, tf, asked)
+        async def pattern_scan_candles(request: Request, profile: str | None = None, p: Principal = Depends(reader)):
+            """The candles of the rows in view (CP241): the packs of the stocks asked, by timeframe, from PostgreSQL only."""
+            prof, asked = checked_profile(profile), checked_candles(request.query_params.multi_items())
+            held = {tf: mine for tf, tickers in asked.items() if (mine := candles_of_plan(p, tf, tickers))}
             try:
-                packs = await asyncio.to_thread(self.results.candles, tf, prof, asked) if asked else []
+                packs = await asyncio.to_thread(self.results.candles, prof, held) if held else {}
             except psycopg.Error as e:
                 logger.warning(json.dumps({'event': 'pattern_scan_candles_unreadable', 'error': type(e).__name__}))
-                packs = []
-            body = f'{{"timeframe":{json.dumps(tf)},"profile":{json.dumps(prof)},"candles":{{{",".join(f"{json.dumps(t)}:{x}" for t, x in packs)}}}}}'.encode()
+                packs = {}
+            by = ','.join(f'{json.dumps(tf)}:{{{",".join(f"{json.dumps(t)}:{x}" for t, x in rows)}}}' for tf, rows in packs.items())
+            body = f'{{"profile":{json.dumps(prof)},"candles":{{{by}}}}}'.encode()
             gz = await asyncio.to_thread(gzip.compress, body, 5)
             return self.packed_response(request, gz, '"' + hashlib.sha256(body).hexdigest() + '"')
+
+        # the page's first read, at the address its script gives it (pattern_scan/src/app.ts boot): its frame's document names it
+        # (PAGE_LOAD_ARCHITECTURE.md sections 3 and 7)
+        shell_files.first_read(app, 'pattern_scan', FIRST_READ)
 
 
 class PatternScanLoop:

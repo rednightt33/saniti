@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from app import main
+from app import main, pattern_scan
 from app.screener import WATCHLIST_VIEW
 from app.shell_files import first_read, hints, needs_of
 from test_edge import login
@@ -40,6 +40,7 @@ def test_every_first_read_is_answered_by_a_route_that_requires_a_capability(gw):
     reads = gw.app.state.first_reads
     assert reads['screener'] == SCREENER
     assert reads['backtest'] == ['/api/v1/backtests/catalog', '/api/v1/screener/catalog']
+    assert reads['pattern_scan'] == [pattern_scan.FIRST_READ] and needs_of(gw.app, pattern_scan.FIRST_READ) == ('pattern_scan.view',)
     # UD601 step 1 (ERRORS M1081): the Terminal's reference lists come with its /bundle, so none is hinted: a hint would
     # ask the data service for a list the page no longer reads by itself, one more of the account's queued requests
     assert 'terminal' not in reads
@@ -90,6 +91,12 @@ def test_the_registered_first_reads_are_what_the_pages_ask_at_their_start(gw):
     bt = (ROOT / 'backtest/src/api/live.ts').read_text()
     assert "call<Catalog>(BACKTESTS, '/catalog')" in bt and "call<CatalogResponse>('/api/v1/screener', '/catalog'" in bt
     assert 'api.screenerCatalog()' in (ROOT / 'backtest/src/app.ts').read_text()
+    # Pattern Scan: the stored results of every timeframe, Strict, at the address its client gives them (pattern_scan/src)
+    ps = (ROOT / 'pattern_scan/src/api.ts').read_text() + (ROOT / 'pattern_scan/src/app.ts').read_text() + (ROOT / 'pattern_scan/src/model.ts').read_text()
+    assert "const BASE = '/api/pattern-scan/v1'" in ps and "`${BASE}/stored?timeframes=${enc(timeframes.join(','))}&profile=${enc(profile)}`" in ps
+    assert "scope: new Set<Tf>(TFS.map(t => t.k)), profile: 'strict' as Profile" in ps and 'api.stored(tfs, S.profile)' in ps
+    order = re.findall(r"\{ k: '(\w+)', n: '\w+' \}", ps[ps.index('export const TFS'):].split('\n')[0])
+    assert pattern_scan.FIRST_READ == '/api/pattern-scan/v1/stored?timeframes=' + '%2C'.join(order) + '&profile=strict'
 
 
 def screener_dir(tmp_path, script=''):

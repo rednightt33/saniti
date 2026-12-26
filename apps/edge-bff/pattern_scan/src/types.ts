@@ -54,8 +54,8 @@ export interface PatternScanApi {
   stored(timeframes: Tf[], profile: Profile): Promise<Stored | null>;
   poll(key: string): Promise<ScanAnswer>;
   bars(ticker: string, tf: Tf, from?: string | null): Promise<Bars>;
-  /** CP241: the candles kept since the scan of the stocks asked (ahead.ts), those that have them */
-  candles(tf: Tf, profile: Profile, tickers: string[]): Promise<Record<string, CandlePack>>;
+  /** CP241: the candles kept since the scan of the stocks asked by timeframe (ahead.ts), those that have them */
+  candles(profile: Profile, asked: Partial<Record<Tf, string[]>>): Promise<Partial<Record<Tf, Record<string, CandlePack>>>>;
   /** the Terminal's issuer logo list (ticker -> version); {} when it cannot be read (monograms) */
   logos(): Promise<Record<string, string>>;
   logoSrc(ticker: string, version: string): string;

@@ -15,33 +15,40 @@ const ok = (v: unknown): number | null => (typeof v === 'number' && v > 0 && v <
 export const readSizes = (text: string | null): Sizes => { try { const o = JSON.parse(text || '{}'); return { v: ok(o?.v), h: ok(o?.h) } } catch { return { v: null, h: null } } };
 export const dragging = () => document.documentElement.classList.contains('spl-drag');
 
-/** `page`: the left half beside the table (--wkc); `left`: the chart over the heatmap (--lcr); `moved` after each change of a size */
-export function makeSplit(page: HTMLElement, left: HTMLElement, beside: HTMLElement, under: HTMLElement, moved: (which: 'v' | 'h') => void) {
+/** `page`: the grid of the left half and the table; `left`: the grid of the chart over the heatmap; `moved` as a drag starts and once a border rests: while one is
+    dragged the panels follow and the chart is drawn, what is fitted to a size (whole rows, columns, open families) waits (PAGE_PERFORMANCE rule 3) */
+export function makeSplit(page: HTMLElement, left: HTMLElement, beside: HTMLElement, under: HTMLElement, moved: (which: 'v' | 'h', rests: boolean) => void) {
   let size: Sizes = { v: null, h: null };
   try { size = readSizes(localStorage.getItem(KEY)) } catch { /* storage off: the defaults */ }
   const keep = () => { try { if (size.v == null && size.h == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, JSON.stringify(size)) } catch { /* storage off */ } };
+  /* the sizes are written on the two grids themselves, never as a custom property: that is inherited, so a change of it made the browser
+     style everything in the page again on every move (47 ms of a move at a 4x slower processor) */
   function put() {
-    const l = sizeOf(size.v, page.clientWidth - GAP, LEAST.chart, LEAST.table), h = sizeOf(size.h, left.clientHeight - GAP, LEAST.heat, LEAST.chartH);
-    if (l == null) page.style.removeProperty('--wkc'); else page.style.setProperty('--wkc', `${l.toFixed(1)}px ${GAP}px minmax(0,1fr)`);
-    if (h == null) left.style.removeProperty('--lcr'); else left.style.setProperty('--lcr', `minmax(0,1fr) ${GAP}px ${h.toFixed(1)}px`);
+    const one = !beside.offsetParent;                               // one column (a narrow page): nothing beside anything
+    const l = one ? null : sizeOf(size.v, page.clientWidth - GAP, LEAST.chart, LEAST.table), h = one ? null : sizeOf(size.h, left.clientHeight - GAP, LEAST.heat, LEAST.chartH);
+    page.style.gridTemplateColumns = l == null ? '' : `${l.toFixed(1)}px ${GAP}px minmax(0,1fr)`;
+    left.style.gridTemplateRows = h == null ? '' : `minmax(0,1fr) ${GAP}px ${h.toFixed(1)}px`;
   }
   function border(el: HTMLElement, k: 'v' | 'h') {
-    let raf = 0, last = 0;
+    let raf = 0, last = 0, b = page.getBoundingClientRect();        // the room, measured once when a drag starts: it does not move
+    const room = () => { b = (k === 'v' ? page : left).getBoundingClientRect() };
     const at = (p: number) => {
-      if (k === 'v') { const b = page.getBoundingClientRect(); size.v = Math.min(0.99, Math.max(0.01, (p - b.left - GAP / 2) / (b.width - GAP))) }
-      else { const b = left.getBoundingClientRect(); size.h = Math.min(0.99, Math.max(0.01, (b.bottom - p - GAP / 2) / (b.height - GAP))) }
-      put(); moved(k);
+      if (k === 'v') size.v = Math.min(0.99, Math.max(0.01, (p - b.left - GAP / 2) / (b.width - GAP)));
+      else size.h = Math.min(0.99, Math.max(0.01, (b.bottom - p - GAP / 2) / (b.height - GAP)));
+      put();
     };
     const go = () => { raf = 0; at(last) }, H = document.documentElement.classList;
-    el.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); el.focus({ preventScroll: true }); el.setPointerCapture(e.pointerId); el.classList.add('on'); H.add('spl-drag', `spl-${k}d`) });
+    el.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); room(); el.focus({ preventScroll: true }); el.setPointerCapture(e.pointerId); el.classList.add('on'); H.add('spl-drag', `spl-${k}d`); moved(k, false) });
     el.addEventListener('pointermove', e => { if (!el.classList.contains('on')) return; last = k === 'v' ? e.clientX : e.clientY; raf ||= requestAnimationFrame(go) });
-    const end = () => { if (!el.classList.contains('on')) return; if (raf) { cancelAnimationFrame(raf); go() } el.classList.remove('on'); H.remove('spl-drag', `spl-${k}d`); keep(); moved(k) };
+    const end = () => { if (!el.classList.contains('on')) return; if (raf) { cancelAnimationFrame(raf); go() } el.classList.remove('on'); H.remove('spl-drag', `spl-${k}d`); keep(); moved(k, true) };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
-    el.addEventListener('dblclick', () => { size[k] = null; put(); moved(k); keep() });
+    el.addEventListener('dblclick', () => { size[k] = null; put(); moved(k, true); keep() });
     el.addEventListener('keydown', e => {
       const d = k === 'v' ? (e.key === 'ArrowLeft' ? -STEP : e.key === 'ArrowRight' ? STEP : 0) : e.key === 'ArrowUp' ? -STEP : e.key === 'ArrowDown' ? STEP : 0; if (!d) return;
-      e.preventDefault(); const b = el.getBoundingClientRect(); at((k === 'v' ? b.left + b.width / 2 : b.top + b.height / 2) + d); keep();
+      e.preventDefault(); room(); const q = el.getBoundingClientRect(); at((k === 'v' ? q.left + q.width / 2 : q.top + q.height / 2) + d); moved(k, true); keep();
     });
   }
-  border(beside, 'v'); border(under, 'h'); put(); addEventListener('resize', put);
+  border(beside, 'v'); border(under, 'h'); put();
+  // the room changes with the window (and once the page's layout stands): a share holds on any of them
+  if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(put); ro.observe(page); ro.observe(left) }
 }

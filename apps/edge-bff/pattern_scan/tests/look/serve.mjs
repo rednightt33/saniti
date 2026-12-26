@@ -93,13 +93,13 @@ export function serve(o = {}) {
       }
       // CP241: the candles kept since the scan, of the stocks asked (packs=0: none kept, a scan before them; packdelay=<ms>)
       if (p === '/api/pattern-scan/v1/candles') {
-        const tf = u.searchParams.get('timeframe'), prof = u.searchParams.get('profile'), tks = (u.searchParams.get('tickers') || '').split(',').filter(Boolean); asks.packs.push({ tf, prof, tickers: tks });
+        const prof = u.searchParams.get('profile'), want = ['15m', '1h', '4h', '1D'].map(tf => [tf, (u.searchParams.get(tf) || '').split(',').filter(Boolean)]).filter(x => x[1].length); asks.packs.push({ prof, tickers: want.flatMap(([tf, t]) => t.map(x => `${tf}:${x}`)) });
         if (cfg.packdelay) await new Promise(r => setTimeout(r, cfg.packdelay));
         if (cfg.packs === 'fail') return err(503, 'PATTERN_SCAN_UNAVAILABLE', 'The pattern scan service did not answer.');
-        const by = new Map(); for (const x of M.result([tf], prof).patterns) by.set(x.ticker, [...(by.get(x.ticker) || []), x]);
-        const candles = {}; if (cfg.packs) for (const t of tks) { const b = by.has(t) && M.bars(t, tf); if (!b) continue; const at = new Map(b.t.map((k, i) => [k, i])), n = b.t.length;
-          const spans = by.get(t).map(x => { const xs = [x.t_start, ...x.anchors.map(a => a.t)].map(k => at.get(k)).filter(i => i !== undefined); return xs.length ? [Math.min(...xs), Math.max(...xs)] : [n - 1, n - 1] }), pk = packCandles(b.t, b.o, b.h, b.l, b.c, packFrom(spans, n)); if (pk) candles[t] = pk }
-        return json(200, { timeframe: tf, profile: prof, candles });
+        const candles = {}; if (cfg.packs) for (const [tf, tks] of want) { const by = new Map(), out = candles[tf] = {}; for (const x of M.result([tf], prof).patterns) by.set(x.ticker, [...(by.get(x.ticker) || []), x]);
+          for (const t of tks) { const b = by.has(t) && M.bars(t, tf); if (!b) continue; const at = new Map(b.t.map((k, i) => [k, i])), n = b.t.length;
+            const spans = by.get(t).map(x => { const xs = [x.t_start, ...x.anchors.map(a => a.t)].map(k => at.get(k)).filter(i => i !== undefined); return xs.length ? [Math.min(...xs), Math.max(...xs)] : [n - 1, n - 1] }), pk = packCandles(b.t, b.o, b.h, b.l, b.c, packFrom(spans, n)); if (pk) out[t] = pk } }
+        return json(200, { profile: prof, candles });
       }
       // CP56: the stored results of the timeframes asked (each with its `fresh`), or none (stored=0: before any scan is stored)
       if (p === '/api/pattern-scan/v1/stored') {

@@ -56917,6 +56917,33 @@
     "d1140c2a1"
    ],
    "from": "fix"
+  },
+  {
+   "key": "errors/M1424",
+   "finding_id": "M1424",
+   "title": "The new Pattern Scan page against the architecture of a page's load",
+   "errors": [
+    "M1424"
+   ],
+   "finding": "ERRORS M1424 symptoms: the kept candles asked one request a timeframe, too long for the door that sends a page's reads with the click; /stored not registered as a first read; an opening's drawing done twice (205 ms against 80); a border's drag 82 ms of layout and style a move; the packs held without a bound; catalog/chart_patterns.json of the engine before the rows carried candles; a shared module and the architecture document changed for this page.",
+   "fix_note": "each adjusted on the branch; no shared module changed",
+   "author_test": "By its author only: test_first_reads.py, test_opening_ahead_browser.py, test_two_users_every_route.py, door.test.mjs, check.mjs SP2, the opening measured beside main in the shell.",
+   "recheck_action": "Read section 7 of PAGE_LOAD_ARCHITECTURE.md against the page item by item; open the page from the rail, by a second opening and a reload on the beta and read which requests leave with the click; drag both borders on a slow laptop; after a deploy, one Screen answers from the stored scan at the second press.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1424",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "@FIX@"
+   ],
+   "from": "fix"
   }
  ]
 }

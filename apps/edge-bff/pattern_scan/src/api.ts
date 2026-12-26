@@ -7,7 +7,7 @@
                                         the page posts again)
      GET  /stored?timeframes=&profile=  CP56: the stored results as they are (the page shows them when it opens); state
                                         "none" when none is stored
-     GET  /candles?timeframe=&profile=&tickers=   CP241: the candles the first view of these stocks' patterns needs, kept
+     GET  /candles?profile=&<timeframe>=<stocks>   CP241: the candles the first view of these stocks' patterns needs, kept
                                         since the scan; read for the rows in view before a click (ahead.ts)
      /api/terminal/v1/reference/logos, /logo/<T>   the Terminal's issuer logos (shared/issuer-logos.ts)
    The chart's candles (CP70 B, the user 2026-12-18: "B"): no longer the worker's /bars (which waited for a sleeping worker)
@@ -118,13 +118,16 @@ export async function bundleBars(ticker: string, tf: Tf, from: string | null = n
   return barsOf(ticker, tf, rows, from);
 }
 
+/** one address for the stocks of every timeframe, short enough for the door that sends a page's reads with the click (shared/opening-ask.ts READ) */
+export const candlesUrl = (profile: Profile, asked: Partial<Record<Tf, string[]>>) => `${BASE}/candles?profile=${profile}` + Object.entries(asked).map(([tf, t]) => `&${tf}=${(t as string[]).map(enc).join(',')}`).join('');
+
 export const live: PatternScanApi = {
   scan: (timeframes: Tf[], profile: Profile) => post<ScanAnswer>(`${BASE}/scan`, { timeframes, profile }),
   poll: (key: string) => get<ScanAnswer>(`${BASE}/scan/${enc(key)}`),
   stored: (timeframes: Tf[], profile: Profile) => get<(ScanAnswer & { stored?: Record<string, { fresh?: boolean | null }> }) | { state: 'none' }>(`${BASE}/stored?timeframes=${enc(timeframes.join(','))}&profile=${enc(profile)}`)
     .then(a => (a && a.state === 'done' ? { result: a.result, stale: timeframes.filter(t => !a.result.timeframes[t] || a.stored?.[t]?.fresh === false) } : null)),
   bars: (ticker: string, tf: Tf, from?: string | null) => bundleBars(ticker, tf, from ?? null),
-  candles: (tf: Tf, profile: Profile, tickers: string[]) => get<{ candles: Record<string, CandlePack> }>(`${BASE}/candles?timeframe=${tf}&profile=${profile}&tickers=${tickers.map(enc).join(',')}`).then(a => a.candles),
+  candles: (profile: Profile, asked: Partial<Record<Tf, string[]>>) => get<{ candles: Partial<Record<Tf, Record<string, CandlePack>>> }>(candlesUrl(profile, asked)).then(a => a.candles),
   // the Terminal's issuer logos: the Watchlist's list and images (shared/issuer-logos.ts); a viewer without them sees
   // monograms (the reference answers a presigned URL on the bucket: the page's policy is the Watchlist's, app/main.py)
   logos: () => readIssuerLogos(() => get<{ url: string; sha256: string | null }>('/api/terminal/v1/reference/logos')).catch(() => ({})),

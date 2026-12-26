@@ -73,12 +73,15 @@ body{background:var(--bg);color:var(--text);margin:0}
 
 /* the page on one screen (EXEC CP238 to CP241, the user 2026-12-26: "chart oke lah di sebelah kiri, di atas ... heat map-nya ini kita
    pindahkan saja ke pojok kiri ... tabel kita pindahkan ke bagian kanan sebelah chart"): the chart over the heatmap | the table; the
-   borders between them are dragged (split.ts writes --wkc and --lcr). Under 1011 px one column: the chart, the table, the heatmap */
+   borders between them are dragged (split.ts writes the two grids' tracks). Under 1011 px one column: the chart, the table, the heatmap */
 .pg{max-width:none;height:100vh;min-height:716px;padding:var(--s-8) var(--s-10);display:flex;flex-direction:column}
 .head{flex:none;margin-bottom:var(--s-6);align-items:center}
 .head h1{font-size:20px;cursor:default}
-.wk{flex:1 1 0;min-height:0;display:grid;grid-template-columns:var(--wkc,minmax(0,1fr) 12px minmax(0,1.08fr));grid-template-rows:minmax(0,1fr)}
-.lc{display:grid;min-width:0;min-height:0;grid-template-rows:var(--lcr,minmax(0,1fr) 12px clamp(244px,33%,340px))}
+.wk{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 12px minmax(0,1.08fr);grid-template-rows:minmax(0,1fr)}
+.lc{display:grid;min-width:0;min-height:0;grid-template-rows:minmax(0,1fr) 12px clamp(244px,33%,340px)}
+/* while a border is dragged the heatmap's box takes its panel's room, its rows as they are; they are fitted once it rests */
+html.spl-vd .tabc{overflow:clip}
+html.spl-drag .heatc .mxw{height:auto!important;max-height:none!important;flex:1 1 0!important}
 .wk .pn{height:100%}
 /* PS-R6: the chart's card changes inside as a row is drawn (its figures, marks and steps wrap to one line or two): no node in it
    anchors the page's scroll, so the arrow keys in the table never move the page (the browser's scroll anchoring moved it) */
@@ -287,7 +290,7 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
 .df{display:flex;justify-content:flex-end;gap:8px;padding:10px 18px;border-top:1px solid var(--border)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gray-900);color:var(--gray-50);padding:8px 14px;border-radius:var(--r-pill);font-size:12px;z-index:var(--z-toast);box-shadow:var(--shadow-lg);max-width:calc(100vw - 32px)}
 
-@media (max-width:1239px){.wk{grid-template-columns:var(--wkc,minmax(0,1fr) 12px minmax(0,1.12fr))}.tw table.nonm .slg{display:none}.tabc .srch input{width:104px}}
+@media (max-width:1239px){.wk{grid-template-columns:minmax(0,1fr) 12px minmax(0,1.12fr)}.tw table.nonm .slg{display:none}.tabc .srch input{width:104px}}
 /* one column: the chart, the table, the heatmap; the page scrolls */
 @media (max-width:1010px){.pg{height:auto;min-height:0;display:block}.spl{display:none}.wk{display:flex;flex-direction:column;gap:12px}.lc{display:contents}.wk .pn{height:auto}
   .chartc{order:1}.wk .tabc{order:2;height:560px}.heatc{order:3}#cvw{flex:none;height:320px}.mxw{flex:none;max-height:420px}}

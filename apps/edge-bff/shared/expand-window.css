@@ -6,9 +6,7 @@
 .xw:focus{outline:none}
 .xw.xw-full{inset:0;width:auto;height:auto;border-radius:0;resize:none;border:0}
 @media (prefers-reduced-motion:no-preference){.xw{animation:xwIn .14s ease-out}.xw-bd{animation:xwBd .14s ease-out}}
-/* it slides and never scales: a page lays its content out while this runs, and a scaled box measures every text and column 1 % too narrow
-   (EXEC-CHART-PATTERNS CP241, ERRORS M1423: "15m" read "1…") */
-@keyframes xwIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes xwIn{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
 @keyframes xwBd{from{opacity:0}to{opacity:1}}
 .xw-h{display:flex;align-items:center;gap:8px;padding:12px 12px 12px 24px;border-bottom:1px solid var(--border);cursor:move;flex:none;user-select:none}
 .xw.xw-full .xw-h{cursor:default;padding-left:16px}

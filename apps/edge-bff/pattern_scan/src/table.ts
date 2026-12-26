@@ -66,14 +66,17 @@ export function ink(el: Element): number {
   walk(el);
   const b = el.getBoundingClientRect(), s = getComputedStyle(el);
   if (s.overflowX !== 'visible') { lo = Math.max(lo, b.left + parseFloat(s.paddingLeft)); hi = Math.min(hi, b.right - parseFloat(s.paddingRight)) }
-  return hi > lo ? hi - lo : 0;
+  return hi > lo ? (hi - lo) * grown : 0;
 }
 /** the natural width of an element's text (a Range: whole, even where its box cuts it) */
-const textW = (e: Element | null) => { if (!e || !rg) return 0; rg.selectNodeContents(e); return rg.getBoundingClientRect().width };
+const textW = (e: Element | null) => { if (!e || !rg) return 0; rg.selectNodeContents(e); return rg.getBoundingClientRect().width * grown };
+/** EDGE's window opens at 99 % of its size for 0.14 s (shared/expand-window.css) and a box in it measures that much too narrow ("15m" read "1…", ERRORS
+    M1423): what a drawn width is multiplied by to be the laid out one, taken when a table is measured */
+let grown = 1;
+const scaleOf = (e: HTMLElement) => { const w = e.getBoundingClientRect().width; return w > 0 && e.offsetWidth > 0 ? e.offsetWidth / w : 1 };
 
-/** seen: the rows drawn now and the SEEN_ON after them, whenever they change (CP241: their candles are read before a click) */
+/** seen: the rows drawn now (those in view and MARGIN on each side), whenever they change (CP241: their candles are read before a click) */
 export interface TableHooks { select(r: Row, how: 'click' | 'enter' | 'key'): void; sortChanged(): void; seen?(rows: Row[]): void }
-const SEEN_ON = 20;
 /** cols: the columns shown (every one by default); fill: the list is as tall as its card or window leaves it; brief: it stands beside the
     chart (the short line of keys under it, the name line dropped before a pattern's name is cut) */
 export interface TableOpts { cols?: Column[]; fill?: boolean; brief?: boolean }
@@ -102,7 +105,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     let tb = t.tBodies[0]; if (!tb) { tb = document.createElement('tbody'); t.appendChild(tb) }
     tb.innerHTML = html; seen();
   }
-  const seen = () => { if (rows.length) hooks.seen?.(rows.slice(i0, i1 + 1 + SEEN_ON)) };
+  const seen = () => { if (rows.length) hooks.seen?.(rows.slice(i0, i1 + 1)) };
   /* a scroll or a key moves the window: the rows that stay keep their nodes and the columns their widths, only the rows that come
      and go are written (ERRORS M1109: the 50 rows and every column were written anew each frame of a scroll, 31 to 42 ms a frame) */
   function slide() {
@@ -155,12 +158,13 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
       head on one line in the weight of a sorted head; the widest sort mark (" ▼3" as this browser draws it) stands in the room
       after it (T9) */
   function measure(drawn: HTMLTableRowElement[], far: HTMLTableRowElement[]) {
+    grown = scaleOf(tw);
     t.querySelector(':scope > colgroup')?.remove(); t.style.tableLayout = 'auto'; t.style.width = 'auto';
     t.style.setProperty('--nm', NAME_MAX + 'px'); t.style.setProperty('--px', PADX + 'px');
     const ths = [...(t.tHead as HTMLTableSectionElement).rows[0].cells];
     const cx = (fit as any).c || ((fit as any).c = document.createElement('canvas').getContext('2d'));
     const probe = document.createElement('span'); probe.className = 'ar'; probe.style.fontWeight = '600'; probe.textContent = '▼3'; ths[0].appendChild(probe);
-    const mark = Math.ceil(probe.getBoundingClientRect().width + Math.max(MARK_GAP, parseFloat(getComputedStyle(probe).marginLeft))); probe.remove();
+    const mark = Math.ceil(probe.getBoundingClientRect().width * grown + Math.max(MARK_GAP, parseFloat(getComputedStyle(probe).marginLeft))); probe.remove();
     const fonts = ths.map(h => { const f = getComputedStyle(h); return `${f.fontStyle} 600 ${f.fontSize} ${f.fontFamily}` });
     const sample = drawn.slice(0, 200), wf = COLS.map((_, i) => Math.max(0, ...far.map(r => ink(r.cells[i])))), ws = COLS.map((_, i) => sample.map(r => ink(r.cells[i])));
     const p90 = (v: number[]) => { const q = [...v].sort((a, b) => a - b); return q[Math.floor(q.length * 0.9)] ?? 0 };
@@ -168,10 +172,10 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     // the two text columns as they give way: the ticker's cell (logo, ticker, the name line at most nm px) and the pattern's
     const iTk = COLS.findIndex(c => c.k === 'tk'), iPat = COLS.findIndex(c => c.k === 'pat');
     const tkRows = sample.map(r => { const c = r.cells[iTk], d = c.querySelector('.tkc > div'), lo = c.querySelector('.tkc')?.getBoundingClientRect().left ?? 0;
-      return { lead: d ? d.getBoundingClientRect().left - lo : 0, b: textW(c.querySelector('b')), nm: textW(c.querySelector('small')) } });
+      return { lead: d ? (d.getBoundingClientRect().left - lo) * grown : 0, b: textW(c.querySelector('b')), nm: textW(c.querySelector('small')) } });
     // the longest name, not most of them: a pattern's name is one of a short list and is cut only where nothing else gives way (EXEC-REFINE-23DEC D14)
     const patInk = Math.ceil(Math.max(0, ...[...sample, ...far].map(r => { const c = r.cells[iPat], g = c.querySelector('svg'), tx = [...c.childNodes].find(x => x.nodeType === 3);
-      if (!tx || !rg) return 0; rg.selectNodeContents(tx); const q = rg.getBoundingClientRect(); return q.right - (g ? g.getBoundingClientRect().left : q.left) })));
+      if (!tx || !rg) return 0; rg.selectNodeContents(tx); const q = rg.getBoundingClientRect(); return (q.right - (g ? g.getBoundingClientRect().left : q.left)) * grown })));
     return (labels: string[]) => {
       const hw = labels.map((l, i) => { cx.font = fonts[i]; return Math.ceil(cx.measureText(l).width) });
       const own = cells.map((v, i) => Math.ceil(Math.max(hw[i], v)));
@@ -201,8 +205,10 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     pc = most(PAT_MIN, Math.max(PAT_MIN, M.patInk), v => fits(nm, px, v)); if (fits(nm, px, pc)) return { nm, px, pc };
     return null;
   }
+  /** the box the columns were fitted to: its observer asks for no second fit of the same size */
+  let w0 = 0, h0 = 0;
   function fit() {
-    const W = tw.clientWidth; if (!W || !t.tBodies[0]) return;
+    const W = tw.clientWidth; if (!W || !t.tBodies[0]) return; w0 = W;
     const drawn = [...t.tBodies[0].rows].filter(r => !r.classList.contains('vsp'));
     if (!drawn.length) { t.querySelector(':scope > colgroup')?.remove(); t.style.tableLayout = ''; t.style.width = ''; return }
     const n = COLS.length, left = COLS.map(c => !!c.l);
@@ -250,9 +256,9 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
   function height() {
     if (opt.fill) {
       tw.style.height = ''; tw.style.flex = '1 1 0';
-      const fr = tw.offsetHeight - tw.clientHeight, base = t.classList.contains('nonm') ? ROW_SHORT : ROW, room = tw.getBoundingClientRect().height - fr - headH(), k = Math.max(3, Math.floor(room / base)), was = RH;
+      const fr = tw.offsetHeight - tw.clientHeight, base = t.classList.contains('nonm') ? ROW_SHORT : ROW, up = scaleOf(tw), room = (tw.getBoundingClientRect().height - headH()) * up - fr, k = Math.max(3, Math.floor(room / base)), was = RH;
       RH = rows.length > k ? Math.floor(Math.max(base, room / k) * 64) / 64 : base; t.style.setProperty('--rh', RH + 'px');
-      tw.style.flex = 'none'; tw.style.height = rows.length ? (headH() + fr + Math.min(k, rows.length) * RH) + 'px' : '';
+      tw.style.flex = 'none'; tw.style.height = rows.length ? (headH() * up + fr + Math.min(k, rows.length) * RH) + 'px' : '';
       if (was !== RH) body();
       return;
     }
@@ -342,7 +348,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
   }
   /* a new width fits the columns again; while a border is dragged, once the pointer rests (split.ts) */
   if (typeof ResizeObserver !== 'undefined') {
-    let w0 = 0, h0 = 0, wait = 0; const card = tw.parentElement as HTMLElement;
+    let wait = 0; const card = tw.parentElement as HTMLElement;
     const again = () => { clearTimeout(wait); if (dragging()) wait = window.setTimeout(again, 90); else { fit(); height() } };
     new ResizeObserver(() => { const w = tw.clientWidth, h = opt.fill ? card.clientHeight : 0; if (w !== w0) { w0 = w; h0 = h; again() } else if (h !== h0) { h0 = h; height() } }).observe(opt.fill ? card : tw);
   }
@@ -354,5 +360,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     t.querySelector(':scope > colgroup')?.remove(); t.tHead.remove(); if (other) rows = sorted(rows);
     t.insertAdjacentHTML('afterbegin', head()); body(); if (rows.length) { fit(); height() } notes();
   }
-  return { set, setCols, mark, reveal, rows: () => rows, keys: () => keys, refit: () => { fit(); height() }, first: () => rows[0] ?? null };
+  /** while the border beside it is dragged the list keeps its width (its card clips it): its rows are not laid out on every move */
+  const hold = (on: boolean) => { tw.style.width = on ? tw.offsetWidth + 'px' : '' };
+  return { set, setCols, hold, mark, reveal, rows: () => rows, keys: () => keys, refit: () => { fit(); height() }, first: () => rows[0] ?? null };
 }

@@ -8,7 +8,8 @@
    the user: "pake B"): how many on every timeframe and the share that breaks up; a click lists them; a timeframe's head filters the
    page to it, the other timeframes' tiles fade (CP240); the tile under the pointer takes its direction's full colour and its
    pattern's and timeframe's names turn bold (CP240, the user: "3 Warna penuh"): three class changes, nothing drawn again. */
-import { fitList } from '../../shared/table-fit.ts';
+import { fitList, listMetrics } from '../../shared/table-fit.ts';
+import { dragging } from './split.ts';
 import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
 import { counts, esc, famN, famShapes, FAMG, FAMS, glyph, PBY, shade, shapeN, SHAPES, TFS, type Shape } from './model.ts';
 import type { Dir, Row, Tf } from './types.ts';
@@ -79,15 +80,15 @@ export function makeHeat(box: HTMLElement, table: HTMLTableElement, sortHint: HT
   }
   /* T2: whole rows in the room the panel leaves (rows grow at most 1.5 times to fill it); the phone's stacked layout caps it */
   function fit() { if (box.clientHeight) fitList(box, { rows: 'tbody tr' }) }
-  /** the families opened, from the first, that leave the list without a scroll */
+  /** the families opened, from the first, that leave the list without a scroll: counted from the shared list's own measure of a row
+      (table-fit.ts listMetrics), so the matrix is drawn twice, not once a family (30 ms of every opening) */
   function fillOpen() {
-    H.open.clear(); draw();
-    for (let f = 0; f < FAMS.length; f++) {
-      H.open.add(f); draw();
-      box.style.height = ''; box.style.maxHeight = ''; box.style.flex = '';
-      const room = box.getBoundingClientRect().height;
-      if (table.getBoundingClientRect().height > room + 1) { H.open.delete(f); draw() }
-    }
+    H.open.clear(); draw(); if (!box.clientHeight) return;
+    // the most the box may take: its panel's room, or on a phone, where it is as tall as its rows, what the sheet caps it at
+    box.style.maxHeight = ''; box.style.flex = ''; box.style.height = '9999px'; const room = box.getBoundingClientRect().height; box.style.height = '';
+    const m = listMetrics(box, { rows: 'tbody tr' }); let n = m.n;
+    FAMS.forEach((_, f) => { const k = famShapes(f).length; if (m.head + m.first + (n + k) * m.row + m.fr <= room + 1) { H.open.add(f); n += k } });
+    if (H.open.size) draw(); else fit();
   }
   box.addEventListener('click', e => {
     const el = e.target as Element;
@@ -128,7 +129,7 @@ export function makeHeat(box: HTMLElement, table: HTMLTableElement, sortHint: HT
   allBtn.addEventListener('click', () => { auto = false; if (H.open.size === FAMS.length) H.open.clear(); else FAMS.forEach((_, f) => H.open.add(f)); draw() });
   /* the room changes with the panel, and with the filters' row above the list when it wraps to a second line (a narrower
      panel; 15m's button since PS-R3): either fits the rows again */
-  if (typeof ResizeObserver !== 'undefined') { let h0 = 0, b0 = 0; const ro = new ResizeObserver(() => { const h = box.parentElement?.clientHeight || 0, b = box.clientHeight; if (h !== h0 || b !== b0) { h0 = h; b0 = b; fit() } }); ro.observe(box.parentElement as HTMLElement); ro.observe(box) }
+  if (typeof ResizeObserver !== 'undefined') { let h0 = 0, b0 = 0; const ro = new ResizeObserver(() => { if (dragging()) return; const h = box.parentElement?.clientHeight || 0, b = box.clientHeight; if (h !== h0 || b !== b0) { h0 = h; b0 = b; fit() } }); ro.observe(box.parentElement as HTMLElement); ro.observe(box) }
   return {
     state: H,
     /** the rows the other filters keep (every timeframe, pattern and direction), the timeframes of the last screen, the

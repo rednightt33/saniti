@@ -161,7 +161,7 @@ The points the sections above leave open, as the worker answers them (the page r
 | `POST /api/pattern-scan/v1/scan` | CSRF as the Screener's writes; body checked (timeframes, profile). `200 {state: done, key, result}` at once when every timeframe's newest stored result (section 4) is of the newest data; else each timeframe that is not is asked of the worker (`POST /v1/patterns` with that one timeframe) and stored when it ends: `202 {state: running, key, progress}` (progress: the mean share over the timeframes, a stored one counting 1). A timeframe the publication does not serve: `400 TIMEFRAME_UNAVAILABLE` before the worker |
 | `GET /api/pattern-scan/v1/scan/{key}` | the same shapes for a key a POST gave: each timeframe not finished asked of the worker again (its key polled; a key the worker lost posted again; a worker still loading asked again); `404 NOT_FOUND` (field `key`) for a key this edge-bff process does not hold (a restart): the page posts again |
 | `GET /api/pattern-scan/v1/stored?timeframes=1D,4h&profile=strict` | CP56: the newest stored result of each timeframe asked, whatever its data (the page shows it when it opens): `200 {state: done, key, result, stored: {tf: {data_version, finished_at, fresh}}}` (`fresh` true, false, or null when terminal-api could not be read); `200 {state: none, key: null, stored: {}, message}` when none is stored (not a 404: a browser logs every 404 as an error). Reads PostgreSQL (and terminal-api's `/state` for `fresh`) only, never the worker, not in the background either: opening the page wakes nothing (PS-R12, section 4) |
-| `GET /api/pattern-scan/v1/candles?timeframe=4h&profile=strict&tickers=BBCA,TLKM` | CP241: `200 {timeframe, profile, candles: {ticker: CandlePack}}`, the candles kept with the newest stored result, of at most 60 stocks (`CANDLE_TICKERS`), a stock without them left out; PostgreSQL only, no worker, no account limit of terminal-api. No wider than the plan (`candles_of_plan`, `terminal_access.capabilities`): none of a dataset the plan does not hold or with a history window, only its stocks; the page then reads the stock through terminal-api, which cuts or refuses it. 422 by field `timeframe`, `profile`, `tickers` |
+| `GET /api/pattern-scan/v1/candles?profile=strict&4h=BBCA,TLKM&1D=BBCA` | CP241: `200 {profile, candles: {tf: {ticker: CandlePack}}}`, the candles kept with the newest stored results, of at most 60 stocks in all (`CANDLE_TICKERS`), a stock without them left out; one request for every timeframe, its address short enough for the door that sends a page's reads with the click (PAGE_LOAD_ARCHITECTURE section 3a); PostgreSQL only, no worker, no account limit of terminal-api. No wider than the plan (`candles_of_plan`, `terminal_access.capabilities`): none of a dataset the plan does not hold or with a history window, only its stocks; the page then reads the stock through terminal-api, which cuts or refuses it. 422 by field (`profile`, the timeframe, `timeframes`) |
 
 The route of one stock's bars for the chart, relayed to the worker, was removed 2026-12-18: the page reads a stock's whole
 history from its published files through terminal-api `POST /api/terminal/v1/bundle`, the Terminal's path (CP70 B, the
@@ -345,12 +345,15 @@ the Terminal's, the user 2026-12-17), `shared/table-fit.ts` (T1 equal gaps, T2 w
 Mockup v9 (`verification/pattern_scan/mockup_v9.html`, the user 2026-12-18: "Mockup sudah OK"; items PS-R1 to PS-R11):
 - **The instant chart** (CP241, the user 2026-12-26: "ketika kita klik satu ticker dan kita klik ticker yang lain ... take some
   time to load data yang di chartnya ... saya mau prosesnya instan kalau bisa"; ERRORS M1422): the table names the rows it
-  draws and the 20 after them (`table.ts` `seen`); `src/ahead.ts` asks their kept candles together (section 3, `/candles`), each
-  stock once, 60 ms after the first of them; a click draws at once from what is held (a click before they came waits for that
+  draws, 20 beyond the view on each side included (`table.ts` `seen`); `src/ahead.ts` asks their kept candles together (section 3, `/candles`),
+  each stock once, 60 ms after the first of them, and holds at most 600; a click draws at once from what is held (a click before they came waits for that
   request). The whole history is read by the road below only when the pointer, a finger or the focus is on the chart
   (`app.ts` `whole`), and takes the kept candles' place without moving the view (`chart.ts` `more`), so browsing the list reads
   no file. That road is also taken for a stock without kept candles, kept candles that start after the pattern (or the
-  person's own pole start) and another timeframe under Candles. `check.mjs` IN1, `tests/ahead.test.ts`.
+  person's own pole start) and another timeframe under Candles. `check.mjs` IN1, `tests/ahead.test.ts`, `tests/door.test.mjs`.
+- **The page's load follows PAGE_LOAD_ARCHITECTURE.md** (the user 2026-12-26: "branch inilah yang harus menyesuaikan arsitektur
+  tersebut"): every read through the door of section 3a, `/stored` the frame document's first read, the kept candles read ahead by the
+  rule of the Screener and the Leaderboard; no shared module, cache rule or load step of it is changed.
 - **The chart's candles** (CP70 B, the user: "B") come from the stock's published files through terminal-api
   `POST /api/terminal/v1/bundle` (1D: the `price` dataset; 15m, 1h, 4h: the `timeframe` packs, keys on the exchange's
   clock by `utc_offset_seconds`), read by content (`shared/reference-file.ts`) and decoded by the Terminal's own code
@@ -415,7 +418,8 @@ Mockup v3 of the layout (`verification/pattern_scan/mockup_layout_v3.html`, the 
   list, the heatmap. The filters of the list and the heatmap stand in the list's head ("bisa kita taruh di somewhere, maybe di
   table header"): the timeframe (a list, buttons where there is room), Strict | Loose, Pattern, ▲ ▼, Stage, Liquidity, and
   More with the others; a filter changed is marked, Reset shows only then.
-- **The borders** between the chart, the heatmap and the list are dragged (`src/split.ts`; CHART_INTERACTIONS C19): kept in the
+- **The borders** between the chart, the heatmap and the list are dragged (`src/split.ts`; CHART_INTERACTIONS C19): while one is dragged the panels and the
+  chart follow, whole rows, columns and open families are fitted once it rests (`check.mjs` SP2); kept in the
   browser as shares of the room (`edge.pattern_split`), a double-click or the arrow keys; the least sizes `LEAST`.
 - **The list's columns** follow its width (`model.ts` `listCols`: six, then one more at each width); "All columns" opens every
   one in EDGE's one window (`shared/expand-window.ts`); the name line goes before a pattern's name is cut (`table.ts` `nonm`).

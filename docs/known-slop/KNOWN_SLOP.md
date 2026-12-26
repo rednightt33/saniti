@@ -1238,6 +1238,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1420 | Two notes a user cannot read: a Screener refusal that is not drawn, a settings note under its field's border (the main agent) | KS-08, KS-24, KS-26 |
 | M1422 | Pattern Scan: the second stock clicked in the list waits for its chart (found by the user, 2026-12-26) | KS-13 |
 | M1423 | The new Pattern Scan layout: a menu cut on a phone, a hovered count in the wrong colour, a sort mark past the edge, a card that grows as its candles come, a crosshair that stays (the main agent) | KS-04, KS-05, KS-09, KS-11, KS-38 |
+| M1424 | The new Pattern Scan page against the architecture of a page's load: a request too long for the click's door, work done twice at an opening, a border drag over its budget, the engine's identity left behind (the main agent, at the user's ask) | KS-13, KS-20, KS-30 |
 
 ### Checker findings with no ERRORS entry
 

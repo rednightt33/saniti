@@ -47,7 +47,7 @@ AS_OF = {'1D': '2026-10-27', '4h': '2026-10-27 13:00', '1h': '2026-10-27 15:00',
 ROUTES = (('POST', '/api/pattern-scan/v1/scan', {'timeframes': ['1D'], 'profile': 'strict'}),
           ('GET', '/api/pattern-scan/v1/scan/' + '0' * 32, None),
           ('GET', '/api/pattern-scan/v1/stored?timeframes=1D&profile=strict', None),
-          ('GET', '/api/pattern-scan/v1/candles?timeframe=1D&profile=strict&tickers=AAAA', None))
+          ('GET', '/api/pattern-scan/v1/candles?profile=strict&1D=AAAA', None))
 
 
 def row(ticker, tf, pid, stage, t_seen, t_confirmed=None):
@@ -1113,33 +1113,33 @@ PACK = {'t0': '2026-10-26', 'd': [1], 'k': 0, 'c': [100, 2], 'o': [0, -2], 'h': 
 def test_the_candles_of_a_scan_are_kept_beside_the_newest_result_and_answered_for_the_stocks_asked(app, worker, database):
     """CP241: a scan's candles never reach the page's result or the stored one; they are answered by stock, of the newest result
     only, without the worker or terminal-api; a stock without a pack is left out."""
-    c, url = app, '/api/pattern-scan/v1/candles?timeframe=1D&profile=strict&tickers='
-    assert c.get(url + 'AAAA', headers=c.h).json() == {'timeframe': '1D', 'profile': 'strict', 'candles': {}}, 'nothing stored yet'
-    worker.candles = {'1D': {'AAAA': PACK, 'BBBB': {**PACK, 't0': '2026-10-01'}, 'bad code': PACK, 'CCCC': 'no pack', 'DDDD': {'x': 'y' * pattern_scan.CANDLE_BYTES}}}
-    res = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).json()['result']
-    assert 'candles' not in res and [p['id'] for p in res['patterns']] == ['p1']
+    c, url = app, '/api/pattern-scan/v1/candles?profile=strict&1D='
+    assert c.get(url + 'AAAA', headers=c.h).json() == {'profile': 'strict', 'candles': {'1D': {}}}, 'nothing stored yet'
+    worker.candles = {'4h': {'BBBB': PACK}, '1D': {'AAAA': PACK, 'BBBB': {**PACK, 't0': '2026-10-01'}, 'bad code': PACK, 'CCCC': 'no pack', 'DDDD': {'x': 'y' * pattern_scan.CANDLE_BYTES}}}
+    res = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D', '4h'], 'profile': 'strict'}).json()['result']
+    assert 'candles' not in res and [p['id'] for p in res['patterns']] == ['p1', 'q1']
     stored = rows_of(database, 'SELECT result FROM edge_bff.pattern_scan_results')[0][0]
     assert 'candles' not in json.loads(gzip.decompress(bytes(stored)))
     calls = len(worker.calls)
-    r = c.get(url + 'BBBB,AAAA,ZZZZ,CCCC,DDDD', headers={**c.h, 'Accept-Encoding': 'gzip'})
+    r = c.get(url + 'BBBB,AAAA,ZZZZ,CCCC,DDDD&4h=BBBB,AAAA', headers={**c.h, 'Accept-Encoding': 'gzip'})
     assert r.status_code == 200 and r.headers['content-encoding'] == 'gzip' and r.headers['cache-control'] == 'private, no-store'
-    assert r.json()['candles'] == {'AAAA': PACK, 'BBBB': {**PACK, 't0': '2026-10-01'}} and len(worker.calls) == calls, 'PostgreSQL alone'
-    assert c.get(url.replace('strict', 'loose') + 'AAAA', headers=c.h).json()['candles'] == {}, 'another profile is another result'
+    assert r.json()['candles'] == {'1D': {'AAAA': PACK, 'BBBB': {**PACK, 't0': '2026-10-01'}}, '4h': {'BBBB': PACK}} and len(worker.calls) == calls, 'PostgreSQL alone'
+    assert c.get(url.replace('strict', 'loose') + 'AAAA', headers=c.h).json()['candles'] == {'1D': {}}, 'another profile is another result'
     # a newer scan takes the place of the candles before it, a worker without candles leaves none, and the results stay two
     worker.state = publication(price='9' * 64, finished='2026-10-28T13:03:23Z')
     c.app.state.pattern_scan.state_at = -1e18                 # the publication read again
     worker.candles = {'1D': {'AAAA': {**PACK, 'c': [200, 1]}}}
     assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).status_code == 200
-    assert rows_of(database, "SELECT count(*) FROM edge_bff.pattern_scan_results WHERE state='done'")[0][0] == 2
-    assert rows_of(database, 'SELECT ticker FROM edge_bff.pattern_scan_candles') == [('AAAA',)]
-    assert c.get(url + 'AAAA,BBBB', headers=c.h).json()['candles'] == {'AAAA': {**PACK, 'c': [200, 1]}}
+    assert rows_of(database, "SELECT count(*) FROM edge_bff.pattern_scan_results WHERE state='done' AND timeframe='1D'")[0][0] == 2
+    assert rows_of(database, 'SELECT ticker, candles::json->>$$c$$ FROM edge_bff.pattern_scan_candles ORDER BY ticker') == [('AAAA', '[200,1]'), ('BBBB', '[100,2]')], "the other timeframe's stay"
+    assert c.get(url + 'AAAA,BBBB', headers=c.h).json()['candles'] == {'1D': {'AAAA': {**PACK, 'c': [200, 1]}}}
 
 
 def test_the_candles_route_refuses_what_it_cannot_answer_by_field(app):
     c = app
-    for query, field in (('profile=strict&tickers=AAAA', 'timeframe'), ('timeframe=4H&profile=strict&tickers=AAAA', 'timeframe'),
-                         ('timeframe=4h&profile=x&tickers=AAAA', 'profile'), ('timeframe=4h&profile=strict', 'tickers'), ('timeframe=4h&profile=strict&tickers=aaaa', 'tickers'),
-                         ('timeframe=4h&profile=strict&tickers=' + ','.join(f'A{i}' for i in range(pattern_scan.CANDLE_TICKERS + 1)), 'tickers')):
+    many = ','.join(f'A{i}' for i in range(pattern_scan.CANDLE_TICKERS))
+    for query, field in (('profile=strict&tickers=AAAA', 'tickers'), ('4H=AAAA&profile=strict', '4H'), ('4h=AAAA&profile=x', 'profile'), ('profile=strict', 'timeframes'),
+                         ('4h=aaaa&profile=strict', '4h'), ('4h=&profile=strict', '4h'), ('4h=AAAA&4h=BBBB&profile=strict', '4h'), (f'4h={many}&1D=AAAA&profile=strict', 'timeframes')):
         r = c.get('/api/pattern-scan/v1/candles?' + query, headers=c.h)
         assert r.status_code == 422 and r.json()['error']['field'] == field, query
 
@@ -1166,7 +1166,7 @@ def test_before_the_candles_migration_a_scan_is_stored_and_no_candles_are_answer
             c = app
             assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).status_code == 200
             assert rows_of(database, "SELECT count(*) FROM edge_bff.pattern_scan_results WHERE state='done'")[0][0] == 1
-            assert c.get('/api/pattern-scan/v1/candles?timeframe=1D&profile=strict&tickers=AAAA', headers=c.h).json()['candles'] == {}
+            assert c.get('/api/pattern-scan/v1/candles?profile=strict&1D=AAAA', headers=c.h).json()['candles'] == {}
         finally:
             d.execute('ALTER TABLE edge_bff.pattern_scan_candles_away RENAME TO pattern_scan_candles')
 

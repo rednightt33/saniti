@@ -965,6 +965,19 @@ await step('SP1 the borders between the panels (CP239, C19, T12): dragged beside
   await page.locator('#splV').dblclick(); await page.locator('#splH').dblclick(); await page.waitForTimeout(300); const g = await box(); must(Math.abs(g.table - a.table) <= 1 && Math.abs(g.heat - a.heat) <= 1 && await page.evaluate(() => localStorage.getItem('edge.pattern_split')) === null, `a double-click did not give the default back: ${JSON.stringify([a, g])}`);
   await open(390); must(!(await page.locator('#splV').isVisible()) && !(await page.locator('#splH').isVisible()), 'a border to drag on a phone');
 });
+await step('SP2 a border dragged over 60 moves on a CPU slowed 4 times: at most one long task in two moves and at most 25 ms of layout and style work per move (PAGE_PERFORMANCE rule 3, ERRORS M972), beside and under the chart', async () => {
+  const said = [];
+  for (const [sel, dx, dy] of [['#splV', -2, 0], ['#splH', 0, -1.5]]) {
+    await open(1440); await chartReady(); await settle(300); const b = await page.locator(sel).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await cdp.send('Performance.enable');
+    const met = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(q => [q.name, q.value]));
+    await page.evaluate(() => { window.__lt = 0; new PerformanceObserver(l => { window.__lt += l.getEntries().length }).observe({ type: 'longtask' }) });
+    await page.mouse.move(x, y); await settle(100); const m0 = await met(); await page.mouse.down(); const N = 60; for (let i = 1; i <= N; i++) await page.mouse.move(x + i * dx, y + i * dy); await page.mouse.up(); await settle(400);
+    const m1 = await met(), lt = await page.evaluate(() => window.__lt), per = ((m1.LayoutDuration - m0.LayoutDuration) + (m1.RecalcStyleDuration - m0.RecalcStyleDuration)) * 1000 / N; await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    said.push(`${sel} ${lt} long tasks, ${per.toFixed(1)} ms a move`); must(lt <= N / 2 && per <= 25, `${sel}: long tasks ${lt} of ${N} moves, ${per.toFixed(1)} ms of layout and style per move`);
+  }
+  note.push(`SP2: ${said.join('; ')}`);
+});
 await step('HM1 the heatmap (CP240): the bar over every timeframe counts and filters; a timeframe\'s head filters and fades the others; the tile under the pointer turns full colour with its names bold and its count light on it, both themes', async () => {
   for (const theme of ['light', 'dark']) {
     await open(1440, theme); await chartReady();

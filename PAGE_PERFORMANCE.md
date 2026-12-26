@@ -407,8 +407,17 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   the Direction filter 41-48 ms, a sort 22-34 ms; the candles come from the stock's published files (CP70 B, rule 6: by
   their sha256 from the browser's file cache), so a chart no longer waits for a sleeping worker; to be measured on the
   beta.
-  The instant chart (CP241, 2026-12-26; same sandbox, files made to take 250 ms): a click on another stock to its chart drawn 279 → 6 ms
-  (IN1: median 7, slowest 21 ms with files of 400 ms), no file read while the list is browsed; the candles of 20 stocks are 28 to 36 KB.
+  The layout of mockup v3 and the instant chart (CP238 to CP241, 2026-12-26; same sandbox), built to the rules above:
+  - *Rule 7*: a click on another stock to its chart drawn 279 → 6 ms with files made to take 250 ms (`check.mjs` IN1), no file read while the
+    list is browsed; the candles of 20 stocks are 28 to 36 KB, 35 rows are asked at an opening.
+  - *An opening in the shell*, 100 ms added to every request, `origin/main` 7b425ce3d against the branch, medians of five, ms from the
+    click to the list / to the first chart: a first visit 742 / 1,000 → 618 / 758; opened again 409 / 658 → 421 / 438; a reload
+    1,237 / 1,520 → 1,294 / 1,306 (the first chart is drawn in the list's own frame now). The page's work at an opening is one task of
+    about 90 ms (main 80): it had been two, 205 ms, until the columns were chosen before the first drawing and the heatmap's open
+    families were counted, not tried one by one (ERRORS M1424).
+  - *Rule 3, a drag of a control*: a border between the panels over 60 moves at a 4x slower processor, layout and style a move: 82 →
+    16 to 21 ms beside the chart, 46 → 10 ms under it (`check.mjs` SP2): the sizes stand on the two grids, not in an inherited custom property, and
+    the list, the heatmap and the filters are fitted once the border rests.
   To be measured on the beta.
   The longer first view (EXEC-REFINE-23DEC D5, 2026-12-23; same sandbox, the made-up market, 1440 px, a 4x slower
   processor, each frame that moved the view, before → after): a wheel's zoom on a pattern of its own timeframe 5.2-7.2 →

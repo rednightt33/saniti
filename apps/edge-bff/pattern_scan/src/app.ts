@@ -66,8 +66,10 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     },
     sortChanged: () => {}, seen: rs => ahead.want(rs),
   }, { cols: listCols($('tw').clientWidth || 640), fill: true, brief: true });
-  /* the columns the list's width holds, chosen again once a drag rests (CP239) */
-  { let wait = 0; const pick = () => { clearTimeout(wait); if (document.documentElement.classList.contains('spl-drag')) wait = window.setTimeout(pick, 80); else table.setCols(listCols($('tw').clientWidth)) };
+  /* the columns the list's width holds, chosen again once a drag rests (CP239), and before a result is drawn: the list was drawn and
+     measured once for the width the page had before its layout stood and again for the right one (110 ms of an opening) */
+  const cols = () => { const w = $('tw').clientWidth; if (w) table.setCols(listCols(w)) };
+  { let wait = 0; const pick = () => { clearTimeout(wait); if (document.documentElement.classList.contains('spl-drag')) wait = window.setTimeout(pick, 80); else cols() };
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(pick).observe($('tw')) }
   /* "All columns": the same rows with every column in EDGE's one window (UI_TABLES_LAYOUT L6); a row clicked there is drawn and the
      window closes, the arrow keys draw and stay */
@@ -104,11 +106,11 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   });
 
   watchHeadRow($('mS').parentElement as HTMLElement);
-  makeSplit($('wk'), $('lc'), $('splV'), $('splH'), which => { requestAnimationFrame(() => heat.roomed(which === 'h')) });
+  makeSplit($('wk'), $('lc'), $('splV'), $('splH'), (which, rests) => { if (which === 'v') table.hold(!rests); if (rests) heat.roomed(which === 'h') });
   /* the filters in the table's head, on one line where it is wide enough: the timeframe as a list and Liquidity inside More under
      800 px, two lines under 610 px */
-  if (typeof ResizeObserver !== 'undefined') { let w0 = 0; new ResizeObserver(() => {
-    const row = $('tfl'), W = row.clientWidth, nar = W < 800; if (!W || W === w0) return; w0 = W;
+  if (typeof ResizeObserver !== 'undefined') { let was = ''; new ResizeObserver(() => {
+    const row = $('tfl'), W = row.clientWidth, nar = W < 800, now = `${nar}|${W < 610}|${W >= 1010}`; if (!W || now === was) return; was = now;
     row.classList.toggle('nar', nar); row.classList.toggle('two', W < 610); row.classList.toggle('wide', W >= 1010);
     if (nar) $('mLiq').appendChild($('fLiq')); else $('moreD').before($('fLiq'));
     $('mLiq').hidden = !nar; if (S.result) controls();
@@ -327,7 +329,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     const ends = Object.values(res.timeframes).map(x => x?.finished_at).filter((x): x is string => !!x).sort();
     S.scannedProfile = res.profile || prof; S.scanAt = ends.length ? new Date(ends[0]) : new Date(); S.error = '';
     if (S.F.tf !== 'all' && !S.scanned.has(S.F.tf)) S.F.tf = 'all';
-    S.chartFor = ''; ahead.reset(S.scannedProfile); pill(); all();
+    S.chartFor = ''; ahead.reset(S.scannedProfile); pill(); cols(); all();
   }
 
   /* ---------- CP95 A (the user 2026-12-20): Strict | Loose over the matrix shows at once the stored screen of that profile (the
