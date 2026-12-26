@@ -612,7 +612,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | EXEC-REFINE-23DEC | 4 | 0 | 4 | 0 | 0 | 0 |
 | Radar: ikon filter dan baris "ditemukan oleh" (UD659) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: warna Loaders (UD660) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| CI: uji backend di main (M1197) | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| CI: uji backend di main (M1197) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 10 | 0 | 10 | 0 | 0 | 0 |
 | Telegram senders and CI | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -3494,7 +3494,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1197` | main's backend tests cancelled by each next push, red unseen; two tests that listed the lab tabs | `b7761b164` | branch | M1197 | 0 |
+| `errors/M1197` | main's backend tests cancelled by each next push, red unseen; two tests that listed the lab tabs | `b7761b164` | beta | M1197 | 0 |
 
 ### Alert (1)
 

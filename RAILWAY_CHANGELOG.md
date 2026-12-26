@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-26 — UD661 (ERRORS M1197): the backend tests of `main` put right, and a run of `main` is let finish; the beta (`edge-bff`) on `d3c8c44d0`
+
+- **The user's words (2026-12-26):** "Kirim dan atur CI", to "Boleh saya kirim pembetulan uji ke `main` dan atur agar uji panjang di `main` selalu selesai?".
+- **Sync (13:40 UTC):** `origin/main` `e658028fe`, contained; the beta on `d6155b11f` (`af5478b9`); nothing WAITING or BUILDING.
+- **Push of `main` 13:40:37 UTC, a fast-forward to `d3c8c44d0`: `edge-bff` deployment `435e8884` SUCCESS by 13:41:12.** Rollback: `af5478b9`. No variable, no migration, no upload.
+- **What it carries:** four test files of edge-bff, the cancel rule of five workflows, `scripts/tests/test_workflows_main_ends.py`, records. The application's own files are those the beta ran before.
+- **Read back:** `/version` `d3c8c44d0`, `/ready` ready.
+- **What the live site sees:** nothing; it stays on `6c739f7fc`.
+
 ## 2026-12-26 — UD926: the new Screener's "Days" is "SMA length", "EMA length", "RSI length", with the value; `screener-table` `fef12b0d`, the beta (`edge-bff`) on `d6155b11f`
 
 - **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perubahan nama dan letak kotak ini ke beta?", asked with a picture and the HTML, the 17 indicators, what keeps the word "days", the order of the two steps, that nothing is calculated again and that the live site does not change.
