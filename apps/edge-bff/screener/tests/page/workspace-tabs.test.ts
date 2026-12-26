@@ -3,8 +3,9 @@
    here, beside the other shared module the pages read (logos.test.ts); the tabs in the shell are tested in Chromium
    (tests/test_workspace_tabs_browser.py). Pages are named by the shell's rail at run time; the names below are fixtures. */
 import { describe, expect, it } from 'vitest';
-import { ID_CHARS, KEPT_LOADED, MAX_TABS, NEW, RECENT_MAX, TAB_ID, Workspace, changeOf, dayText, instrumentsOf, priceText, randomTabId, search, validFace, validQuote,
+import { ID_CHARS, KEPT_LOADED, MAX_TABS, NEW, RECENT_MAX, TAB_ID, Workspace, changeOf, dayText, priceText, randomTabId, search, validFace, validQuote,
   OPEN_BEAT, OPEN_TTL, OPEN_WINDOWS, WIN_ID, WS_KEY, copyPairs, copyText, openTabs, withOpen } from '../../../shared/workspace-tabs.ts';
+import { instrumentsOf } from '../../../shared/instruments.ts';
 
 const PAGES = ['terminal', 'screener', 'radar', 'overview', 'backtest', 'watchlist'];
 const make = (pages = PAGES) => { let t = 1000; return new Workspace(p => pages.includes(p), p => p === 'terminal', () => ++t) };
@@ -170,13 +171,13 @@ describe("a new tab's search: the Terminal's rows and matching", () => {
     [{ ticker:'FR0100', name:'Obligasi FR0100', country:'ID' }]);
   const pages = [{ key:'terminal', name:'Terminal' }, { key:'radar', name:'Radar' }, { key:'backtest', name:'Backtest' }];
 
-  it("builds the Terminal's sector and market words (terminal/src/data/live.ts sectorOf, typeWord, detail)", () => {
+  it("builds the Terminal's sector and market words (shared/instruments.ts, which the Terminal's search reads too)", () => {
     const by = Object.fromEntries(insts.map(i => [i.ticker, i]));
     expect(by.BBCA).toMatchObject({ sector:'Financials', market:'IDX · Equity' });
     expect(by['BBCA-W']).toMatchObject({ sector:'WARRANT', market:'IDX · WARRANT' });
     expect(by.COMPOSITE).toMatchObject({ sector:'Index', market:'IDX · Index' });
     expect(by.XLKQ).toMatchObject({ sector:'Other', market:'IDX · Etf' });
-    expect(by.ZZZZ).toMatchObject({ sector:'Undefined', market:'IDX · Equity' });      // as the Terminal shows it
+    expect(by.ZZZZ).toMatchObject({ sector:'Other', market:'IDX · Equity' });          // as the Terminal shows it (ERRORS M1176)
     expect(by.FR0100).toMatchObject({ sector:'Fixed income', market:'Fixed income', place:'ID' });
   });
   it('puts the exact ticker first, then the tickers it starts, then the rest; a ticker opens the Terminal', () => {
