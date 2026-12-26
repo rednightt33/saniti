@@ -4,8 +4,8 @@ export interface PageItem { id: string; tf: string; /** bars of the box */ n: nu
 /** the answers. F since gallery SE2: on SE1 the user typed "lower TF" under nine accepted boxes */
 export const BUTTONS: [string, string][] = [['Y', 'Benar, kotaknya pas'], ['F', 'Benar, tapi Lower TF'], ['A', 'Sideways, tapi kotak mulai terlalu awal'], ['L', 'Sideways, tapi garisnya kurang pas'], ['M', 'Bukan sideways: miring atau melengkung'], ['C', 'Ini Continuation'], ['N', 'Bukan sideways, alasan lain'], ['R', 'Ragu']];
 export const TF: Record<string, string> = { '1d': 'harian', '4h': '4 jam', '1h': '1 jam' };
-export function page(tag: string, title: string, intro: string, items: PageItem[], buttons = BUTTONS, tail = '', ask = 'Apakah ini sideways channel yang benar?', name = 'Sideways'): string {
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Galeri ${name} (${tag})</title>
+export function page(tag: string, title: string, intro: string, items: PageItem[], buttons = BUTTONS, tail = ''): string {
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Galeri Sideways (${tag})</title>
 <style>body{font:14px/1.5 Inter,system-ui,sans-serif;margin:0;background:#fafafa;color:#1a1a1a}main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
 h1{font-size:20px;margin:0 0 4px}p{color:#5f5f5f;margin:4px 0 12px}.card{background:#fff;border:1px solid #e6e6e6;border-radius:10px;padding:12px}
 img{width:100%;display:block;border-radius:6px;margin-top:8px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.ans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:8px}
@@ -13,7 +13,7 @@ button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #d0d0d0
 textarea{width:100%;box-sizing:border-box;height:90px;margin-top:8px;font:12px ui-monospace,monospace;border:1px solid #d0d0d0;border-radius:8px;padding:8px}.done{background:#eefaf3;border-color:#9ad3b0}
 kbd{font:11px ui-monospace,monospace;border:1px solid #ccc;border-radius:4px;padding:0 4px;margin-left:6px}</style></head><body><main>
 <h1>${title}</h1><p>${intro}</p>
-<div class="card"><div id="hd" style="font-weight:600"></div><div id="sb" style="color:#5f5f5f;font-size:13px"></div><img id="im" alt="gambar pola"><div style="margin-top:10px;font-weight:600">${ask}</div>
+<div class="card"><div id="hd" style="font-weight:600"></div><div id="sb" style="color:#5f5f5f;font-size:13px"></div><img id="im" alt="gambar kotak sideways"><div style="margin-top:10px;font-weight:600">Apakah ini sideways channel yang benar?</div>
 <div class="ans">${buttons.map(([v, t], n) => `<button data-v="${v}" class="b">${t}<kbd>${n + 1}</kbd></button>`).join('')}</div>
 <input id="nt" aria-label="Catatan" placeholder="Catatan (boleh kosong)" style="width:100%;box-sizing:border-box;margin-top:10px;font:inherit;padding:10px;border:1px solid #d0d0d0;border-radius:8px;min-height:44px">
 <div class="row"><button id="pv">← Sebelumnya</button><span class="grow"></span><button id="nx">Berikutnya →</button></div></div>

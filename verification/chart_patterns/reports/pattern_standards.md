@@ -338,7 +338,7 @@ flag's rule the user's cases are invalid, by the pullback entry's they are the d
 in any source read: the shortest pause worth an entry, a length limit against the pole, where a deep pullback stops
 being a continuation. Those are the user's eye (galleries P1 and P2).
 
-## 9. Drop-base-drop: must the base be as long as the drop? (2026-12-26, CP237)
+## 9. Drop-base-drop: must the base be as long as the drop? (2026-12-26, CP237; the pattern was dropped the same day)
 
 The user: "coba kamu research dulu apakah panjang horizontal line itu harus sama dengan panjang tiang atau seperti apa".
 Main-session web search and page reads, 2026-12-26. Quotes are as read; where only a machine summary of the page was read it says so.
@@ -361,7 +361,7 @@ box's bars over the pole's bars): under 0.5, 8 of 19 accepted; 0.5 to 0.8, 16 of
 2, 42 of 51. The median of the accepted is 1.5. A box about as long as the pole or longer was accepted; one much shorter was not. The
 answers were given for a Continuation, whose Strict limit is 0.368 of the pole.
 
-**By the agent's eye** (39 plain charts, 30 sure drop-base-drops of 72 marked, `labels/eye_dbd_E9.txt`): the base over the pole 0.51 to
+**By the agent's eye** (39 plain charts, 30 sure drop-base-drops of 72 marked, `labels/eye_dbd_E9.txt` in Git up to `b9177928a`): the base over the pole 0.51 to
 12, median 2.0 (the middle half 0.9 to 3.75); its height 11 to 41 % of the drop, median 29 %; 9 to 56 candles, median 18. 23 of the 30
 are shorter than the sideways channel's least 27 candles.
 
