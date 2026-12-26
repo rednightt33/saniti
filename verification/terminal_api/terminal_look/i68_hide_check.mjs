@@ -295,6 +295,22 @@ await ctx.close();
   await o.ctx.close();
 }
 
+/* ---- 8b. CP253 (2) and (3) (the user 2026-12-26: "Pakai saran Anda"): a living pattern's target reads "Target if broken" before its
+   breakout, on the chart and on its card; a pattern marked Lower TF says so on its card, as Pattern Scan does ---- */
+{
+  const o = await open(1440), q = o.p, look = async (pick, file) => {
+    const g = await q.evaluate(pick => { const P = window.__i68.prim, L = P.d.patterns.list, y = L.filter(x => x.fill.length && (pick === 'ltf' ? x.lowerTf : x.target)).at(-1); if (!y) return null;
+      if (pick === 'if') { y.breakout = null; y.closed = false }      // read as it stood before its breakout: the series need not hold one that waits
+      const i = y.fill.map(f => f[0]), a = Math.min(...i), b = Math.max(...i), w = Math.max(30, b - a); window.__mcChart.ctx.chart.timeScale().setVisibleLogicalRange({ from:a - w, to:b + w }); return y.g }, pick); if (g === null) return null;
+    await q.waitForTimeout(900); const at = await inside(q, g); if (!at) return { g, card:null }; await q.mouse.move(at[0] - 30, at[1]); await hover(q, at); await q.waitForTimeout(450);
+    const r = await q.evaluate(g => { const P = window.__i68.prim, y = P.d.patterns.list.find(x => x.g === g); return { g, hot:P.hot, name:y.name, card:P.tip && P.tip.style.display !== 'none' ? P.tip.innerText : null, w:P.tip?.offsetWidth, h:P.tip?.offsetHeight } }, g);
+    await shot(q, file, chartClip(await S(q))); return r };
+  const L = await look('ltf', 'build_8_lower_tf.png'), F = await look('if', 'build_9_if_broken.png');
+  check('a pattern marked Lower TF says so on its card, in Pattern Scan\'s words', !!L && L.hot === L.g && /Lower TF/.test(L.card) && /may read as a .+ on a lower timeframe/.test(L.card) && L.w <= 300, L);
+  check('before the breakout the card names the target "Target if broken"', !!F && F.hot === F.g && /Target if broken/.test(F.card), F);
+  await o.ctx.close();
+}
+
 /* ---- 9. the axis (CP84 (1)) ---- */
 /* the share of the pane the visible candles fill, read from the Terminal's one place for it (RF28, UD485 B) */
 const PRICE_FILL = +readFileSync(fileURLToPath(new URL('../../../apps/edge-bff/terminal/src/data/priceRoom.ts', import.meta.url)), 'utf8').match(/export const PRICE_FILL = ([\d.]+)/)[1];

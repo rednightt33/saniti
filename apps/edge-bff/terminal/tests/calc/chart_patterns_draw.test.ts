@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { INSTANCES, MOCKUP, MOCKUP_GONE, cardStart, instance, walk } from './cp_instances';
 import { DRAWINGS } from '../../src/calc/indicators';
 import { FLAG_V0, PATTERN_TYPES, scanPatterns } from '../../../chartpatterns/src/index.ts';
+import { lowerTfWords } from '../../../shared/lower-tf';
 // @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
 import { readFileSync } from 'node:fs';
 
@@ -166,6 +167,19 @@ describe('CP82: a reversal\'s lead-in leg (the engine\'s lead_in)', () => {
       if(TWO(t) && !/pole_start/.test(first.role)) expect(drawn.nameAt, t).toBe(Math.min(drawn.lines.find((l: any) => l.role === 'upper').i0, drawn.lines.find((l: any) => l.role === 'lower').i0));
       else expect(drawn.nameAt, t).toBe(first.index);
     }
+  });
+});
+
+describe('CP253 (3): the mark Lower TF reaches the card, on the patterns the engine marks and no other', () => {
+  it('seeded walks: marked as the engine marks them; a sideways channel with its bars, any other without; the words name the pattern', () => {
+    let marked = 0, boxes = 0;
+    for(const seed of [92, 7, 11, 23]) {
+      const B = walk(seed, 1500), d: any = DRAWINGS.chart_patterns(B as any, {}), xs = new Map(scanPatterns(B as any, FLAG_V0).patterns.map(x => [x.id, x]));
+      for(const p of d.patterns) { const x: any = xs.get(p.key); expect(p.lowerTf, p.key).toBe(!!x.flags.lowerTimeframe); if(!p.lowerTf) continue; marked++;
+        const side = /^(resistance_breakout|support_breakdown)$/.test(p.type); expect(p.boxBars !== null, p.key).toBe(side); if(side) boxes++;
+        const w = lowerTfWords(p.name.replace(/^Potential /, ''), p.boxBars); expect(w).toContain('on a lower timeframe'); expect(w).toContain(side ? `box of ${p.boxBars} bars` : p.name.replace(/^Potential /, '').toLowerCase()) }
+    }
+    expect(marked).toBeGreaterThan(5); expect(boxes).toBeGreaterThan(0);
   });
 });
 

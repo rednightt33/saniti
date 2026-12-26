@@ -809,17 +809,25 @@ await step('FB1 CP245: the filters open on Liquidity from 1B without a Reset; on
 await step('HM2 the heatmap lights the tiles the list shows and no other (CP248): by timeframe, direction and pattern, alone and together; a row and a head without a lit tile fade; the lit tiles count the list\'s rows', async () => {
   await open(1440); await chartReady(); await page.click('#mAll').catch(() => {}); await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent === 'Expand all'); b?.click() }); await settle(200);
   const dirOf = Object.fromEntries(SCREEN.map(r => [r.type, r.dir]));
-  const read = () => page.evaluate(() => { const n = e => +(e.querySelector('.nf') || e).textContent || 0; return { sub: [...document.querySelectorAll('#mx td[data-cell]')].map(e => [...e.dataset.cell.split('|'), !e.classList.contains('far'), n(e)]), fam: [...document.querySelectorAll('#mx td[data-fcell]')].map(e => [...e.dataset.fcell.split('|'), !e.classList.contains('far')]),
+  const read = () => page.evaluate(() => { const n = e => +(e.querySelector('.nf') || e).textContent || 0; return { sub: [...document.querySelectorAll('#mx td[data-cell]')].map(e => [...e.dataset.cell.split('|'), !e.classList.contains('far'), n(e)]), fam: [...document.querySelectorAll('#mx td[data-fcell]')].map(e => [...e.dataset.fcell.split('|'), !e.classList.contains('far'), n(e)]),
     rows: [...document.querySelectorAll('#mx tbody tr')].map(t => [t.classList.contains('faded'), [...t.querySelectorAll('td:not(.ex):not(.ns)')].some(x => !x.classList.contains('far'))]), list: +document.getElementById('tS').textContent.replace(/,/g, '').match(/^\d+/)[0], op: +getComputedStyle(document.querySelector('#mx td.far') || document.body).opacity } });
   const only = async k => { await page.click('#fPatB'); await page.click('#fPat button[data-all="1"]'); await page.click('#fPat button[data-all="0"]'); if (!await page.locator(`#fPat input[data-pk="${k}"]`).isChecked()) { const first = await page.evaluate(() => document.querySelector('#fPat input:checked').dataset.pk); await page.click(`#fPat input[data-pk="${k}"]`); await page.click(`#fPat input[data-pk="${first}"]`) } await page.keyboard.press('Escape') };
   const see = async (what, tf, dir, pat) => { await settle(150); const h = await read(), ok = (k, t) => (tf === 'all' || t === tf) && (dir === 0 || dirOf[k] === dir) && (!pat || k === pat);
     const bad = h.sub.filter(([k, t, on]) => on !== ok(k, t)); must(!bad.length, `${what}: ${bad.length} tiles, first ${bad[0]}`); must(h.rows.every(([faded, lit]) => faded === !lit), `${what}: a row fades otherwise than its tiles`);
-    const sum = h.sub.filter(x => x[2]).reduce((a, x) => a + x[3], 0); must(sum === h.list, `${what}: the lit tiles count ${sum}, the list ${h.list}`); return h };
+    const sum = h.sub.filter(x => x[2]).reduce((a, x) => a + x[3], 0); must(sum === h.list, `${what}: the lit tiles count ${sum}, the list ${h.list}`);
+    const fam = h.fam.filter(x => x[3]).reduce((a, x) => a + x[4], 0); must(fam === h.list, `${what}: the families' lit tiles count ${fam}, the list ${h.list}`); return h };
   await see('all', 'all', 0, null);
   await page.click('th[data-tfh="4h"]'); await see('4h', '4h', 0, null);
   await only('continuation_up'); const h = await see('4h, Continuation Up', '4h', 0, 'continuation_up'); must(h.sub.filter(x => x[2]).length === 1 && h.fam.filter(x => x[3]).length === 1 && h.op < 0.4, `one tile and its family's: ${JSON.stringify(h.fam.filter(x => x[3]))}`);
   await page.click('th[data-tfh="4h"]'); await see('Continuation Up', 'all', 0, 'continuation_up');
   await page.click('#fReset'); await page.click('#fDir button[data-v="bear"]'); await see('down', 'all', -1, null);
+  /* CP253 (1): the families closed, one pattern of a family of several chosen: its row counts that one, its bar too, and a press on its
+     count keeps to it (before: 35 lit in the Cup row beside a list of 8) */
+  await page.click('#fReset'); await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent === 'Collapse all'); b?.click() }); await settle(150);
+  await only('cup_short_handle'); await settle(150); const k = await read(); must(!k.sub.length, 'the families are not closed'); const lit = k.fam.filter(x => x[3]);
+  must(lit.length > 1 && lit.reduce((a, x) => a + x[4], 0) === k.list, `closed: the lit counts ${lit.map(x => x[4])}, the list ${k.list}`);
+  must(+await page.evaluate(() => [...document.querySelectorAll('#mx tr.fr')].find(t => t.querySelector('th').innerText.includes('Cup')).querySelector('td.ex b').textContent.replace(/\D/g, '')) === k.list, 'the bar of the Cup row counts more than the list');
+  await page.click(`#mx td[data-fcell="${lit[0].slice(0, 3).join('|')}"]`); await settle(150); const q = await read(); must(q.list === lit[0][4], `the count ${lit[0][4]} pressed gives a list of ${q.list}`);
 });
 await step('HM3 the heatmap by the keyboard (check round 2026-12-26, E4-8): from a row\'s name the arrows reach its counts and the bar of all timeframes, Enter presses, the focus stays on the cell', async () => {
   await open(1440); await chartReady(); const at = () => page.evaluate(() => { const e = document.activeElement; return e?.dataset?.fcell ?? e?.dataset?.cell ?? (e?.dataset?.every ? 'every' : e?.dataset?.fam !== undefined ? 'fam' + e.dataset.fam : e?.tagName) }), list = () => page.locator('#tS').innerText();

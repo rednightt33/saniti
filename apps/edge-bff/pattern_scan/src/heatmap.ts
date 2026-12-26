@@ -11,7 +11,7 @@
 import { fitList, listMetrics } from '../../shared/table-fit.ts';
 import { dragging } from './split.ts';
 import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
-import { counts, esc, famN, famShapes, FAMG, FAMS, glyph, PBY, shade, shapeN, SHAPES, TFS, type Shape } from './model.ts';
+import { counted, counts, esc, famN, famShapes, FAMG, FAMS, glyph, PBY, shade, shapeN, SHAPES, TFS, typesN, typesOf, type Shape } from './model.ts';
 import type { Dir, Row, Tf } from './types.ts';
 
 export interface HeatState { tf: string; open: Set<number>; keys: SortKey[]; cell: string | null }
@@ -33,13 +33,13 @@ export function makeHeat(box: HTMLElement, table: HTMLTableElement, sortHint: HT
   const nameOf = (f: number) => FAMS[f];
   function draw() {
     const c = counts(rows);
-    const fN = (f: number, tf: Tf, d: Dir) => famN(c, f, tf, d), sN = (s: Shape, tf: Tf, d: Dir) => shapeN(c, s, tf, d);
+    const fN = (f: number, tf: Tf, d: Dir) => famN(c, f, tf, d, pats), sN = (s: Shape, tf: Tf, d: Dir) => shapeN(c, s, tf, d);
     const fMax = Math.max(1, ...FAMS.flatMap((_, f) => TFS.flatMap(t => [fN(f, t.k, 1), fN(f, t.k, -1)]))), sMax = Math.max(1, ...SHAPES.flatMap(s => TFS.flatMap(t => [sN(s, t.k, 1), sN(s, t.k, -1)])));
     const cmp = <T,>(v: (x: T, k: string) => string | number) => (a: T, b: T, { k, dir }: SortKey) => { const x = v(a, k), y = v(b, k); return (typeof x === 'string' ? x.localeCompare(String(y)) : (x as number) - (y as number)) * dir };
     /* every timeframe of the last screen together: [how many break up, how many down] */
-    const both = (n: (t: Tf, d: Dir) => number) => ([1, -1] as Dir[]).map(d => TFS.reduce((a, t) => a + (scanned.has(t.k) ? n(t.k, d) : 0), 0));
-    const fAll = (f: number) => both((t, d) => fN(f, t, d)), sAll = (s: Shape) => both((t, d) => sN(s, t, d)), sum = (v: number[]) => v[0] + v[1];
-    const bar = ([u, d]: number[], types: string[], name: string) => `<td class="ex" tabindex="-1" data-every="${types.join(',')}" title="${esc(`${name}, every timeframe: ${u} ▲, ${d} ▼`)}"><span class="exw"><b>${(u + d).toLocaleString('en-US')}</b><span class="exb">${u ? `<i class="u" style="flex:${u}"></i>` : ''}${d ? `<i class="d" style="flex:${d}"></i>` : ''}</span></span></td>`;
+    const both = (ss: readonly Shape[]) => { const on = new Set(counted(typesOf(ss), pats)); return ([1, -1] as Dir[]).map(d => TFS.reduce((a, t) => a + (scanned.has(t.k) ? typesN(c, typesOf(ss, d).filter(k => on.has(k)), t.k) : 0), 0)) };
+    const fAll = (f: number) => both(famShapes(f)), sAll = (s: Shape) => both([s]), sum = (v: number[]) => v[0] + v[1];
+    const bar = ([u, d]: number[], types: string[], name: string) => `<td class="ex" tabindex="-1" data-every="${counted(types, pats).join(',')}" title="${esc(`${name}, every timeframe: ${u} ▲, ${d} ▼`)}"><span class="exw"><b>${(u + d).toLocaleString('en-US')}</b><span class="exb">${u ? `<i class="u" style="flex:${u}"></i>` : ''}${d ? `<i class="d" style="flex:${d}"></i>` : ''}</span></span></td>`;
     const fv = (f: number, k: string) => (k === 'name' ? nameOf(f) : k === 'all' ? sum(fAll(f)) : fN(f, k.split('|')[0] as Tf, +k.split('|')[1] as Dir));
     const sv = (s: Shape, k: string) => (k === 'name' ? s.n : k === 'all' ? sum(sAll(s)) : sN(s, k.split('|')[0] as Tf, +k.split('|')[1] as Dir));
     const fams = orderRows(FAMS.map((_, f) => f), H.keys, cmp(fv), (a, b) => a - b);
@@ -48,7 +48,6 @@ export function makeHeat(box: HTMLElement, table: HTMLTableElement, sortHint: HT
        fade, and so do a row's name and bar and a column's head when none of their tiles is lit */
     const lit = (types: string[], t: Tf | null, d: Dir | null) => (H.tf === 'all' || t === null || H.tf === t) && !(d !== null && ((dirDim === 'bull' && d === -1) || (dirDim === 'bear' && d === 1))) && types.some(k => pats.has(k));
     const far = (types: string[], t: Tf | null = null, d: Dir | null = null) => (lit(types, t, d) ? '' : ' far');
-    const typesOf = (ss: readonly Shape[], d: Dir | null = null) => ss.flatMap(x => (d === null ? [x.up[0], x.dn[0]] : [(d === 1 ? x.up : x.dn)[0]]));
     // the lit tiles are shaded among themselves, so they stand out whatever the faded ones count
     const most = (n: (d: Dir, t: Tf) => number, types: (d: Dir) => string[]) => Math.max(0, ...TFS.flatMap(t => ([1, -1] as Dir[]).map(d => (lit(types(d), t.k, d) ? n(d, t.k) : 0))));
     const fLit = Math.max(1, ...FAMS.map((_, f) => most((d, t) => fN(f, t, d), d => typesOf(famShapes(f), d)))), sLit = Math.max(1, ...SHAPES.map(x => most((d, t) => sN(x, t, d), d => typesOf([x], d))));
@@ -116,7 +115,7 @@ export function makeHeat(box: HTMLElement, table: HTMLTableElement, sortHint: HT
       if (H.cell === key) { H.cell = null; hooks.pick(null, null, null); return }
       H.cell = key;
       if (td.dataset.cell) { const [k, tf] = (td.dataset.cell as string).split('|'); hooks.pick([k], tf as Tf, key) }
-      else { const [f, tf, d] = (td.dataset.fcell as string).split('|'); hooks.pick(famShapes(+f).map(s => s[+d === 1 ? 'up' : 'dn'][0]), tf as Tf, key) }
+      else { const [f, tf, d] = (td.dataset.fcell as string).split('|'); hooks.pick(counted(typesOf(famShapes(+f), +d as Dir), pats), tf as Tf, key) }
     }
   });
   box.addEventListener('keydown', e => {

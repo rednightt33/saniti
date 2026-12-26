@@ -291,6 +291,12 @@ describe('CP88 B (the user 2026-12-19: "Pakai opsi B"): a selected pattern draws
       expect(sel.some(w => w === 'Target' || w === 'Target ↑' || w === 'Target ↓'), t).toBe(true);
     }
   });
+  it('CP253 (2): a living pattern\'s target before its breakout reads "Target if broken", after it "Target", as Pattern Scan words them', () => {
+    for(const t of ['double_bottom', 'bullish_flag', 'continuation_down']) {
+      const fr = frame(t), at = (p: any) => words(paint(t, { fr, drawing: { ...fr.drawing, patterns: [p] } }).ops).filter(w => /^Target/.test(w));
+      expect(at(fr.drawn), t).toEqual(['Target']); expect(at({ ...fr.drawn, breakout: null }), t).toEqual(['Target if broken']);
+    }
+  });
   it('never broken out: no target unless selected; selected: the target it would have had, "Target if broken"', () => {
     for (const t of ['double_bottom', 'symmetrical_triangle_down']) {
       const fr = frame(t), nb = { ...fr.drawn, closed: true, target: null, ifTarget: fr.drawn.target, suffix: ' · not broken out' }, drawing = { ...fr.drawing, patterns: [nb] };

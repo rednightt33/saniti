@@ -78,10 +78,13 @@ export function cpX(ts: { logicalToCoordinate(i: number): number | null }, off: 
     draws its own even when it ended (reached, failed, expired), and one that never broke out the target it would have had,
     worded "Target if broken". CP92 B (the user 2026-12-20: "B — Tengah-tengah"): an ended pattern that broke out, not
     selected, draws its target `faint` (thin, grey, no label; it widens no axis); one that never broke out draws none. */
+/** the word at a target: before the breakout it is a condition, as Pattern Scan words it (EXEC-CHART-PATTERNS CP253 (2), the user
+    2026-12-26, "Pakai saran Anda"; before: "Target" for a pattern still forming too) */
+export const CP_IF_BROKEN = 'Target if broken', cpTargetWord = (pt: any): string => pt.breakout ? 'Target' : CP_IF_BROKEN;
 export function cpShownTarget(pt: any, sel: CpSel): { t: { i: number; v0: number; v1: number; i1?: number }; word: string; faint?: boolean } | null {
   const chosen = cpHas(sel, pt.g);
-  if(pt.target) return pt.closed && !chosen ? { t: pt.target, word: 'Target', faint: true } : { t: pt.target, word: 'Target' };
-  if(chosen && pt.ifTarget) return { t: pt.ifTarget, word: 'Target if broken' };
+  if(pt.target) return pt.closed && !chosen ? { t: pt.target, word: 'Target', faint: true } : { t: pt.target, word: cpTargetWord(pt) };
+  if(chosen && pt.ifTarget) return { t: pt.ifTarget, word: CP_IF_BROKEN };
   return null;
 }
 /** CP92 B: a faint target's stroke */

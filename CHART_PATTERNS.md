@@ -356,6 +356,10 @@ The page groups the 32 types into 16 shapes and 6 families (`apps/edge-bff/patte
   and V1. The limits of size, length, how open the lines
   are and how the price fills them differ between the profiles (the user on CP196: "B"; the eight named above). Not measured against random entries yet, and the final-test
   period is spent: a claim of accuracy needs a new locked period.
+- **The words of both places that show a pattern** (CP253, the user 2026-12-26, "Pakai saran Anda"): before its breakout a pattern's
+  target reads "Target if broken" on Pattern Scan and in the Terminal (`cpDraw.ts` `cpTargetWord`), after it "Target"; the mark Lower TF
+  with its reason stands on Pattern Scan and on the pattern's card in the Terminal (`shared/lower-tf.ts`). Loose is no superset of
+  Strict for cups (2 to 5 of 100 Strict cups are missing there: its wider lip tolerance takes a nearer left lip): kept, by the user.
 - **The sideways channel's limits by profile** (`calibration.ts` `SIDEWAYS_LIMITS`, and `SIDEWAYS_LOW_LIMITS` for a box marked
   Lower TF, one set for both profiles but where two values stand; written by `scripts/chart_pattern_limits.py` from the answers;
   `scripts/tests/test_chart_patterns_doc.py` holds this table to them). "Not asked" is a limit no box can fail:

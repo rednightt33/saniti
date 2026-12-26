@@ -432,6 +432,11 @@ Mockup v3 of the layout (`verification/pattern_scan/mockup_layout_v3.html`, the 
   show while the others go on; the chart of a pattern of another timeframe is not drawn again.
 - **A screen outlives its page** (CP250): once the page has asked nothing for 5 s, edge-bff asks the worker on (`PatternScan.finish`) and stores
   each finished timeframe with its candles; while the page asks it adds no question. A restart of edge-bff in the middle loses it.
+- **What a count of the heatmap counts** (CP253 (1), the user 2026-12-26): of the patterns it stands for, those chosen in the Pattern
+  filter; while none of them is chosen, all of them, faded (what the filter leaves out). So the lit counts add up to the list, families
+  closed or open, and a press on a count gives a list of that many rows (`model.ts` `counted`; look check HM2).
+- **The mark Lower TF** is worded in one place, `apps/edge-bff/shared/lower-tf.ts`: the table's tooltip and the chart's line here, and the
+  pattern's card in the Terminal (CP253 (3)).
 - **Detection settings** holds two rules, Swing scales and Breakout confirmed by, each with one line of what it means (CP246).
 - **The borders** between the chart, the heatmap and the list are dragged (`src/split.ts`; CHART_INTERACTIONS C19): while one is dragged the panels and the
   chart follow, whole rows, columns and open families are fitted once it rests (`check.mjs` SP2); kept in the
