@@ -51,6 +51,11 @@ def cond(n, q, tf='daily'):
             'two': place('period', q['two']) if q.get('two') else 0, 'pick': '', 'tf': tf}
 
 
+status, a, ms = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'conds': [], 'uni': {}})
+rows = a.get('rows', [])
+usual = {'line of 30': sum(len(r.get('line') or '') == 30 for r in rows), '30 days': sum(r.get('d30') is not None for r in rows), '5 days': sum(r.get('d5') is not None for r in rows), 'volume': sum(r.get('vol') is not None for r in rows)}
+out('the usual columns', stocks=len(rows), ms=ms, **usual)
+bad += [k for k, n in usual.items() if n < .95 * max(1, len(rows))]
 times = []
 for p in cat['presets']:
     status, a, ms = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'conds': [cond(n, q) for n, q in enumerate(p['c'])], 'uni': {**UNI, **p.get('u', {})}})
