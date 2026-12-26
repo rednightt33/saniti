@@ -4067,7 +4067,7 @@
 "style": "solid"
 },
 "fill": null,
-"tip": "Batang hijau saat harga jatuh jauh dari biasanya (Oversold), merah saat naik jauh dari biasanya (Overbought): seluruh pasar atau saham ini.",
+"tip": "Hijau saat harga jatuh jauh dari biasanya (Oversold), merah saat naik terlalu jauh (Overbought).",
 "info": "Batang hijau ke atas berarti Oversold: harga turun jauh dari kebiasaannya. Batang merah ke bawah berarti Overbought: harga naik jauh dari kebiasaannya. Whole market menunjukkan berapa persen saham likuid yang Oversold dan Overbought hari itu; This stock menunjukkan saham ini saja, dalam lima tingkat. Keduanya bukan tanda beli atau jual.",
 "display": "Batang hijau dan merah di panel terpisah"
 }
