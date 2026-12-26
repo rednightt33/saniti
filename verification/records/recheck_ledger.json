@@ -60510,6 +60510,54 @@
     "2df8fb494"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1460"
+  },
+  {
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-LEADERBOARD LB-SCOPE; verification/leaderboard/CONTRACT.md 2.1, 5.1, 5.2",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LEADERBOARD",
+   "fix_commits": [
+    "5f567229e"
+   ],
+   "key": "feature/leaderboard-follow-toolbar",
+   "finding_id": "leaderboard-follow-toolbar",
+   "title": "Leaderboard: \"All investors | Follow toolbar\" on Top 3 buyers vs top 3 sellers and Institution vs retail",
+   "from": "feature",
+   "status": "to_check",
+   "area": "Fitur: Leaderboard, Follow toolbar",
+   "finding": "Check: (1) All investors gives the figures of before whatever the toolbar says. (2) Follow toolbar: Foreign and Domestic of both panels equal the rules of LEADERBOARD_FORMULAS.md 2.7 computed again from Feature 05 for several stocks and windows, the divisor the stock's whole buy; a class and chosen brokers (each with its own investor types) of the top-3 panel equal the same; a Custom range too. (3) Institution vs retail takes the investor type only, says that a class is not used, and refuses chosen brokers with the reason. (4) Foreign and Domestic send the worker nothing; a class or chosen brokers send the one group request the page sent before. (5) Before the publisher or the worker carries the figures the panel says what it waits for and never shows another group's figures. (6) The card and its window move together; light, dark, 390 to 1920 px.",
+   "author_test": "By its author only: publisher test_leaderboard.py (leaderboard-investor against the rows), worker leaderboard.test.ts (five kinds of group and a Custom range against a restatement), leaderboard/tests/scope.test.ts, look check SC1, SC2."
+  },
+  {
+   "fix_note": "apps/edge-bff/leaderboard/src/charts.ts drawDist (the band and pills drawn from the window's state, pillsAt), src/windows.ts rankWin (the range kept with the names of its stocks; let go when the ranking has others there), src/table.ts update(rows, fits)",
+   "recheck_action": "In each ranked window (f1, f2, f3, f5, f6, p4, b2): drag a range in the middle, at both ends and over two stocks; compare the pills with the table's title and rows; zoom, Reset zoom, click a stock, sort, search, Enlarge table and Show chart, resize, change the theme; press Escape while dragging; Clear range; then change the window, Liquidity, Universe and the switch with a range picked. Collateral: a click still picks one stock, the wheel and Shift + wheel still work, the scatter windows and the tables of the other windows are unchanged.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1470",
+   "errors": [
+    "M1470"
+   ],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LEADERBOARD",
+   "fix_commits": [
+    "5f567229e"
+   ],
+   "key": "errors/M1470",
+   "finding_id": "M1470",
+   "title": "Leaderboard rank chart: the picked range lost its mark at the release, and named other stocks or broke the window when the ranking changed",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Leaderboard: rentang di grafik peringkat",
+   "finding": "ERRORS M1470 symptom: in a ranked window of the Leaderboard, a drag across \"Whole universe in rank order\" fills the table with the stocks of the range and the band goes when the button is released; pressing another window keeps the count and names other stocks; a range at the low end picked over 1M, then 1D pressed, empties the window with \"Cannot read properties of undefined (reading 't')\".",
+   "author_test": "By its author only: leaderboard/tests/scope.test.ts (pills), look check RG1; the three symptoms reproduced on the build of main eedb74cea first."
   }
  ]
 }
