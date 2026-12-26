@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-26 — UD715 a, UD718, UD719, UD720 (ERRORS M1168, M1173 to M1175): a ticker that was open comes back at once, the tabs' price is the live price; the beta (`edge-bff`) on `e0e58949a`, terminal-api `70361ac2`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang sekarang: layanan data `terminal-api`, lalu halaman EDGE di beta?", asked with what moves, the side by side of number 8 and the build, and that only the author tested it. The question said that the live site uses
+  this terminal-api too: wrong, terminal-api-live is a service of its own; told to the user after the deploy.
+- **Sync (09:58 UTC):** `origin/main` `500695d33`, contained; the beta on `15c1da92e`, terminal-api `a9e94faa`; nothing WAITING or BUILDING.
+- **terminal-api `70361ac2`** SUCCESS 09:59:57 UTC (CLI upload of `git archive` of `e0e58949a`): `a64c25874`, a publication's manifests read ahead. Rollback: redeploy `a9e94faa`.
+- **`main` `500695d33` → `e0e58949a`** (fast-forward, 10:00:01 UTC): **`edge-bff` (the beta) `471c1fc7`** SUCCESS (`/version` `e0e58949a`). Rollback: redeploy `a8c81310`. No variable, no migration.
+- **Read back:** terminal-api's log: 975 and 486 manifests read ahead in 65 and 33 s, none failed. `ud719_live_check.py` on orc-test-runner (10:02 UTC, `VAR_REMOVED`): VERDICT PASS; the first opening of 30 stocks 20 to 33 ms and of 30 coins 17 to 45 (389 to 701 before). The new address `live/bars?tf=D&for=tabs`
+  answers 401 without a session. **Not read back:** the tabs' moving price and the return to a ticker with real prices in a signed-in browser (the session has no sign-in): the user's eye.
+- **What the live site sees:** nothing.
+
 ## 2026-12-26 — UD717 (ERRORS M1172): terminal-api `a9e94faa`, a grant's commit no longer waits for the database's disk
 
 - **The user's words (2026-12-26):** "Hilangkan jeda itu", to "Boleh saya hilangkan juga jeda sesekali dari pencatatan akses di database itu?", asked with the cause, the risk (the access rows of the last half second when the database dies) and that only the beta's data service is uploaded.
@@ -64,6 +75,17 @@
 - **Found by the read-back, not deployed yet (ERRORS M1158):** `apps/edge-bff/catalog/chart_patterns.json` names the pattern engine before T0's formulas (`cp-4b4366a9`), while pattern-worker runs `cp-99fa2372`: Pattern Scan on the beta counts the old engine's stored scans as fresh until the new one has finished a scan. The file is written again on the branch.
 - **Not carried by this deploy:** backtest-worker and alert-worker (CLI uploads; they keep the formulas before T0, the same figures for a stock), terminal-publisher, terminal-api-live, edge-bff-live.
 - **CI of `d1a8ff333`, read 17:48 UTC:** "Record statuses follow the deploys" red (ERRORS M1133's heading said "live" of a worker the live site does not run; corrected with this entry); image builds, the Backtest page's smoke and the look-ahead gate green. Read to its end at 18:14 UTC: "Generated files are current" red for M1158 alone (63 passed); "Backend tests" red in one job, asset-redis-worker's test (ERRORS M1159, a test only). All three are corrected on the branch and move with UD712.
+
+## 2026-12-25 — A test brought to the agreed rule (UD657, ERRORS M1150): the beta (`edge-bff`) on `2d07745a3`
+
+- **The user's words (2026-12-25):** "Push perbaikan tes", the answer to "Push perbaikan tes ini ke main sekarang?", given for this push; told before it: the beta is built again without a visible change.
+- **What moved:** `apps/edge-bff/tests/test_rights_first_paint_browser.py` (`cc402300e`) and records; no code of the application.
+- **Sync (15:25 UTC, right before the push):** `origin/main` `de61b0058`, contained in the branch; the beta on it (`801507e3-7ea3-4408-8e28-1074884ecc19` SUCCESS of 14:40 UTC); the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `de61b0058` → `2d07745a3`** (fast-forward, 15:25 UTC): **`edge-bff` (the beta) `b1b4b9d6-a881-4487-8909-5fbdafc75bf7`** SUCCESS (`/version` `2d07745a3` at 15:26 UTC). screener-worker, pattern-worker and market-ai-orc SKIPPED. Rollback: redeploy `801507e3`.
+- **Two deploys of other sessions that had no entry here when this one was made:** `5f09d535b` (14:17 UTC, edge-bff `5f5d04f7`: the small findings of the trade flow check) and `de61b0058` (14:40 UTC, edge-bff `801507e3`, pattern-worker `249fad7f-8307-4527-9e28-e1a607932221`: the refined pattern engine). Their entries and the statuses of their ERRORS headings (M1303 to M1337, M1404 to M1420) are written on their branches and come with their next push; until then Record statuses is red here.
+- **Checks before:** the changed test file whole, 26 passed, on the merged result.
+- **CI on `main`, read to its end (16:01 UTC):** Backend tests green, edge-bff image builds and Generated files green; the look-ahead gate and Record statuses red with the same single failures as before it; their corrections are on the branches of their sessions (the test of the gate: `761ada2c3`, UD818, waiting for the user's go there). Red on `de61b0058` before it: Backend tests (this test), the look-ahead gate (`flow-defaults.test.ts`, "267 series compared, 29 without a value": red on the trade flow session's branch since `e8cdb1d1c`, before it held UD657; green on `d72736a0d`), Record statuses (ten headings of the chart-pattern session, M1303 to M1315, name no fix commit).
+- **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
 
 ## 2026-12-25 — EXEC-CHART-PATTERNS CP211: the refined pattern engine, the beta (`edge-bff`) and pattern-worker on `de61b005`
 

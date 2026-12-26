@@ -88,8 +88,11 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-12]** A new state on `<html>` has its entry in `apps/edge-bff/terminal/tests/data/life.test.ts`; a new browser
   key its entry in `apps/edge-bff/shared/edge-session.ts` `STORAGE` (then `node shared/build-shell.mjs`); a render runs
   twice without error; sign out and in as another account leaves nothing of the first.
+- [ ] **[KS-12]** What opens (a list, a menu, a dialog) opens again after a change of timeframe and of ticker, in the same page: a
+  module that made it once lets it go with the build (`onEveryDispose`, M1193). A check on a fresh page does not show it.
 - [ ] **[KS-12]** A part that is built again (a timeframe, a ticker, a live rebuild, a page of a list) leaves every list that
-  outlives it: twelve builds hold no more elements, listeners or memory after a garbage collection than four (M1091).
+  outlives it: twelve builds hold no more elements, listeners or memory after a garbage collection than four (M1091). Any
+  change under `apps/edge-bff/terminal/src` runs `ticker_switch_check.mjs`, however small (M1174: a one-line fix brought it back).
 - [ ] **[KS-13]** The page's budgets of `PAGE_PERFORMANCE.md` measured at the real data size; one choice replaces only the
   nodes that show it; no file read that the loading rule does not list; the layouts of a press counted (M1089: a handful, not one
   per reading); what a press will surely ask, and no plan counts, asked when the pointer rests on it (M1087, M1088); a drag (column border, splitter, edge) applied once
@@ -97,6 +100,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
   rule 3).
 - [ ] **[KS-13]** What runs by a stream, a clock or a poll draws and asks nothing in an EDGE tab that is not shown, with several tabs
   open and the stream running, and is on the newest values when shown again (M1171; `shared/seen.ts`).
+- [ ] **[KS-13]** What was open a moment ago comes back from what the page holds (A, B, A, B: the second A waits for nothing), is asked
+  again beside it, and what is held has a limit in size, not only in number (M1173).
 - [ ] **[KS-41]** A window, menu or form opened from an object (an indicator, a line, a row) opened once from each kind of it:
   its first choice fits the object, its lists hold that object and what it is compared with, the numbers the object already
   has are filled in and followed; opened from a neutral button it is complete.

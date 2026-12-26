@@ -13,7 +13,9 @@
      6. a drawing made just before a pick is not on the account before the new page reads;
      7. chart 1 built in place ends the grid's watch on a chart frame's pop-ups (ERRORS M1090).
      8. the page keeps an ended build in memory: after tickers and timeframes in turns, with everything unreachable collected, it
-        holds more elements, listeners or memory than after the first of them (ERRORS M1091).
+        holds more elements, listeners or memory than after the first of them (ERRORS M1091, M1174).
+     9. a ticker that was open in the page comes back only after the data service answered (UD719, ERRORS M1173), does not ask it, is
+        not built again on a newer publication, stays when the right to it is gone, or a kept load is one of an unbounded number.
    Usage (build the Terminal first: cd apps/edge-bff/terminal && npm run build): node ticker_switch_check.mjs [OUT] */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -47,7 +49,7 @@ const { origin, close, drawings:DRAWINGS } = await serve(DATA, 'BBRI');
 const b = await playwright.chromium.launch(), bad = [], R = {}, errs = [];
 const check = (what, ok, seen) => { R[what] = ok ? 'pass' : { fail:seen }; if (!ok) bad.push(what) };
 const LIST = [...Array(60)].map((_, i) => i === 50 ? 'IHSG' : i === 52 ? 'BBRI' : `AA${String.fromCharCode(65 + i % 26)}${String.fromCharCode(65 + Math.floor(i / 26))}`);
-const slow = { ms:0, fail:0 };
+const slow = { ms:0, fail:0, answer:null, asked:[] };
 async function open(store = {}, path = '/terminal-app/?s=BBRI') {
   const p = await b.newPage({ viewport:{ width:1440, height:900 } });
   p.setDefaultTimeout(12000); p.on('pageerror', e => errs.push(String(e)));
@@ -57,7 +59,10 @@ async function open(store = {}, path = '/terminal-app/?s=BBRI') {
     if (u.pathname.endsWith('/index')) return r.fulfill({ json:{ finished_at:null, files:{ 'watchlist-stocks':{ sha256:'a'.repeat(64) } } } });
     if (u.pathname.includes('/file')) return r.fulfill({ json:{ prices_through:'2026-12-16', ticker:LIST, name:LIST, last:LIST.map(() => 100), r1d:LIST.map((_, i) => 60 - i), events:{} } });
     return r.fulfill({ json:{ lists:[{ id:'wl_1', name:'One', tickers:LIST.map(ticker => ({ ticker })) }], limits:[] } }) });
-  await p.route('**/api/terminal/v1/bundle', async r => { if (slow.fail) { slow.fail--; return r.fulfill({ status:500, json:{ error:'x' } }) } if (slow.ms) await new Promise(d => setTimeout(d, slow.ms)); return r.continue() });
+  await p.route('**/api/terminal/v1/bundle', async r => { if (slow.fail) { slow.fail--; return r.fulfill({ status:500, json:{ error:'x' } }) } if (slow.ms) await new Promise(d => setTimeout(d, slow.ms));
+    const t = r.request().postDataJSON().ticker; slow.asked.push(t);
+    if (slow.answer && await slow.answer(r, t)) return;
+    return r.continue() });
   await p.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v) } window.__born = Math.random() },
     { 'ml.symbol':'BBRI', 'ml.tf':'D', 'ml.broker.collapsed':'0', ...store });
   await p.goto(origin + path); await settled(p, 'BBRI');
@@ -119,9 +124,10 @@ try {
   await search(q, 'IHSG'); await q.waitForTimeout(80); await search(q, 'BBRI'); await settled(q, 'BBRI', 'M'); await q.waitForTimeout(500);
   check('4 the ticker in view chosen again while another loads: it stays', await born(q) === qid && await q.evaluate(() => window.__mcChart.ctx.SYMBOL) === 'BBRI' && new URL(q.url()).searchParams.get('s') === 'BBRI', q.url());
   /* 5: a failure ends on that ticker's page, by one reload */
-  slow.ms = 0; slow.fail = 1; let loads = 0; q.on('load', () => loads++);
+  slow.ms = 0; await q.reload(); await settled(q, 'BBRI', 'M'); const rid = await born(q);   // a page that keeps no load of IHSG
+  slow.fail = 1; let loads = 0; q.on('load', () => loads++);
   await search(q, 'IHSG'); await settled(q, 'IHSG', 'M'); await q.waitForTimeout(300);
-  check('5 a ticker that could not be read in place opens by one reload', await born(q) !== qid && loads === 1, { loads });
+  check('5 a ticker that could not be read in place opens by one reload', await born(q) !== rid && loads === 1, { loads });
   await q.close();
   /* 6: a drawing made just before the pick */
   const d = await open(), box = await d.locator('#chart').boundingBox(); DRAWINGS.calls.length = 0;
@@ -153,6 +159,21 @@ try {
   await round(); const h1 = await held(); await round(); await round(); const h3 = await held();
   check('8 eight more builds leave no element, listener or megabyte behind', h3.nodes <= h1.nodes * 1.05 && h3.listeners <= h1.listeners * 1.05 && h3.mb <= h1.mb + 4, { after4:h1, after12:h3 });
   await h.close();
+  /* 9: a ticker that was open in this page */
+  const v = await open(), vid = await born(v); await search(v, 'IHSG'); await settled(v, 'IHSG');
+  const back = async t => { slow.asked.length = 0; await v.evaluate(() => performance.clearMarks()); await search(v, t);
+    await v.waitForFunction(t => window.__mcChart.ctx.SYMBOL === t && performance.getEntriesByName('terminal:ticker drawn').length, t, { timeout:12000 });
+    return v.evaluate(() => { const at = n => performance.getEntriesByName('terminal:' + n)[0].startTime; return Math.round(at('ticker drawn') - at('ticker click')) }) };
+  const rebuilt = () => v.evaluate(() => performance.getEntriesByName('terminal:live candles drawn').length);
+  slow.ms = 1500; const took = await back('BBRI'), early = slow.asked.length; await settled(v, 'BBRI'); await v.waitForTimeout(1500);
+  check('9 a ticker open before is drawn before the data service answers, and the opening is asked of it once', took < 1200 && early === 0 && slow.asked.filter(t => t === 'BBRI').length === 1 && await rebuilt() === 0 && await born(v) === vid, { took, early, asked:slow.asked });
+  slow.ms = 300; slow.answer = async (r, t) => { if (t !== 'IHSG') return null; const res = await r.fetch(), json = await res.json(); json.datasets.price.data_through = '2026-12-17'; await r.fulfill({ response:res, json }); return true };
+  await back('IHSG'); await v.waitForFunction(() => performance.getEntriesByName('terminal:live candles drawn').length, null, { timeout:8000 }).catch(() => {}); await v.waitForTimeout(700);
+  check('9 a newer publication is built in its place, from that same answer', await rebuilt() === 1 && slow.asked.filter(t => t === 'IHSG').length === 1 && await v.evaluate(() => window.__mcChart.ctx.M.through.price) === '2026-12-17' && await born(v) === vid, { rebuilt:await rebuilt(), asked:slow.asked });
+  let no = 1; slow.ms = 0; slow.answer = async (r, t) => { if (t !== 'BBRI' || no-- <= 0) return null; await r.fulfill({ status:403, json:{ error:{ code:'FORBIDDEN', message:'x' } } }); return true };
+  await back('BBRI').catch(() => {}); await v.waitForFunction(id => window.__born !== id, vid, { timeout:8000 }).catch(() => {}); await settled(v, 'BBRI');
+  check('9 a ticker this account may no longer open starts the page again', await born(v) !== vid, null);
+  slow.answer = null; await v.close();
 } catch (e) { const last = b.contexts().flatMap(c => c.pages()).at(-1); await last?.screenshot({ path:join(OUT, 'stopped.png') }).catch(() => {}); bad.push(String(e).split('\n').slice(0, 3).join(' ')) }
 if (errs.length) bad.push(`page errors: ${errs.slice(0, 3).join(' | ')}`);
 console.log(JSON.stringify(R, null, 1)); await b.close(); close();

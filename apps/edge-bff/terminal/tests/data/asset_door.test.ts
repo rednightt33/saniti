@@ -42,7 +42,7 @@ const CLOSES: Record<string, number[]> = { MAPI:[800, 810, 820], IHSG:[7000, 710
    principal without '*'; `holds`: whether terminal-api serves the asset shelf to it (else 403, as on the live site);
    `instruments`: the manifest's instrument block per asset (to take one away); `live`: the bars of edge-bff's live stream (a
    snapshot of the asked tickers; without it the site has no stream, 404) */
-async function world(o: { capabilities: string[]; datasets?: string[]; holds?: boolean; instruments?: Record<string, unknown>; live?: any[] }) {
+async function world(o: { capabilities: string[]; datasets?: string[]; holds?: boolean; instruments?: Record<string, unknown>; live?: any[]; missing?: Set<string> }) {
   vi.resetModules();
   const files: Record<string, Uint8Array> = {}, asked: string[] = [], bundles: any[] = [];
   const put = async (url: string, doc: unknown) => { const b = await gz(doc); files[url] = b; return { url, sha256:await sha(b), bytes:b.byteLength, rows:1 } };
@@ -77,6 +77,7 @@ async function world(o: { capabilities: string[]; datasets?: string[]; holds?: b
       const inst = (o.instruments || INSTRUMENTS)[body.ticker];
       return json({ ticker:body.ticker, datasets, ...(isAssetCode(body.ticker) ? { kind:'asset', instrument:inst, timeframes:{ '30m':{ rows:10 }, '1h':{ rows:5 } } } : {}), ...(references ? { references } : {}) });
     }
+    if (o.missing?.has(u)) return json({}, 404);
     if (files[u]) return new Response(files[u].slice());
     return json({}, 404);
   });
@@ -305,5 +306,61 @@ describe('an instrument is written as its exchange and its source write it', () 
       ['CRYPTO:SANC', 'Sanctum', 'Crypto', 0, { market:'Crypto', label:'CLOUDUSDT', symbol:'SANC' }]] as any[];
     const first = (q: string) => rankInstruments(rows, q)[0]?.[0];
     expect([first('uni'), first('UNIUSDT'), first('sanc'), first('cloud'), first('unic')]).toEqual(['CRYPTO:UNI', 'CRYPTO:UNI', 'CRYPTO:SANC', 'CRYPTO:SANC', 'UNIC']);
+  });
+});
+
+/* UD719, ERRORS M1173 (the user 2026-12-26: "ketika kita switch ke another ticker dan kita revisit the previous ticker, itu loadnya lebih cepat.
+   Hampir sekejap ... bukan hanya untuk kripto, tapi juga untuk aset saham") */
+describe('a ticker that was open in this page a moment ago', () => {
+  const visits = async (w: Awaited<ReturnType<typeof world>>, t: string, again = true) => { const from = w.asked.length, M = await w.liveData(t, 'D', 'yield', again); return { M, asked:() => w.asked.slice(from) } };
+  it('comes back from what the page kept, a stock and a coin alike; its opening is asked once, beside it', async () => {
+    const w = await world({ capabilities:['*'] });
+    const first = await visits(w, 'CRYPTO:PEPE', false); await visits(w, 'MAPI'); await visits(w, 'CRYPTO:BTC');
+    for (const t of ['CRYPTO:PEPE', 'MAPI', 'CRYPTO:BTC', 'MAPI']) {
+      const { M, asked } = await visits(w, t);
+      expect(await M.recheck, t).toBe('same');
+      expect([t, M.symbol, asked().filter(a => a.startsWith('bundle')), M.ohlc.map(b => b.close)]).toEqual([t, t, [`bundle ${t}`], CLOSES[t]]);
+    }
+    expect(first.M.recheck).toBeUndefined();                          // nothing kept: read as it always was
+    expect((await visits(w, 'CRYPTO:PEPE', false)).M.recheck).toBeUndefined();    // a load of the page keeps nothing of the last
+  });
+  it('a newer publication, a new word for its market or a right that is gone is told; any other failure leaves what is drawn', async () => {
+    const instruments: Record<string, any> = structuredClone(INSTRUMENTS), o = { capabilities:['*'], instruments, holds:true }, w = await world(o);
+    await visits(w, 'CRYPTO:PEPE', false); await visits(w, 'MAPI');
+    instruments['CRYPTO:PEPE'].venue = 'Bybit';
+    const { M } = await visits(w, 'CRYPTO:PEPE');
+    expect([M.market!.venue, await M.recheck]).toEqual(['Binance', 'changed']);
+    const from = w.asked.length, N = await w.liveData('CRYPTO:PEPE', 'D', 'yield', true, true);          // main.ts liveRebuild: from that same answer
+    expect([N.market!.venue, w.asked.slice(from).filter(a => a.startsWith('bundle'))]).toEqual(['Bybit', []]);
+    await visits(w, 'MAPI');
+    const closes = CLOSES['CRYPTO:PEPE']; delete CLOSES['CRYPTO:PEPE'];                                   // the data service knows it no more
+    try { expect(await (await visits(w, 'CRYPTO:PEPE')).M.recheck).toBe('refused') } finally { CLOSES['CRYPTO:PEPE'] = closes }
+  });
+  it('a load of which a part could not be read is not kept: the next visit reads it again', async () => {
+    const missing = new Set(['https://bucket.test/CRYPTO:PEPE/price']), w = await world({ capabilities:['*'], missing });
+    await visits(w, 'MAPI', false);
+    await expect(w.liveData('CRYPTO:PEPE', 'D', 'yield', true)).rejects.toThrow();
+    missing.clear();
+    const { M } = await visits(w, 'CRYPTO:PEPE');
+    expect([M.recheck, M.ohlc.map(b => b.close)]).toEqual([undefined, CLOSES['CRYPTO:PEPE']]);
+  });
+  it('the benchmark is read once for the tickers compared with it', async () => {
+    const w = await world({ capabilities:['*'] });
+    for (const t of ['MAPI', 'CRYPTO:PEPE', 'MAPI', 'CRYPTO:LINK', 'MAPI']) await (await visits(w, t)).M.loadIhsg!();
+    expect(w.asked.filter(a => a === 'bundle IHSG')).toHaveLength(1);
+    expect(w.asked.filter(a => a === 'bundle CRYPTO:BTC')).toHaveLength(1);
+  });
+  it('keeps the two newest whatever they weigh, else a bounded number of a bounded weight', async () => {
+    const { visitsToDrop, weigh } = await import('../../src/data/live');
+    const kept = (n: number, b: number): [string, number][] => Array.from({ length:n }, (_, i) => [`t${i}`, b]);
+    expect(visitsToDrop(kept(8, 1), 8, 100)).toEqual([]);
+    expect(visitsToDrop(kept(10, 1), 8, 100).sort()).toEqual(['t0', 't1']);
+    expect(visitsToDrop(kept(5, 40), 8, 100).sort()).toEqual(['t0', 't1', 't2']);
+    expect(visitsToDrop(kept(3, 900), 8, 100)).toEqual(['t0']);
+    expect(visitsToDrop(kept(3, 900), 1, 100, 1).sort()).toEqual(['t0', 't1']);    // a page nobody sees: the one in view
+    const rows = Array.from({ length:1000 }, () => ({ d:'2026-12-10', c:1 }));
+    expect(weigh(new Float64Array(1000))).toBe(8000);
+    expect(weigh(rows)).toBeGreaterThan(30_000); expect(weigh(rows)).toBeLessThan(60_000);
+    const loop: any = { a:1 }; loop.self = loop; expect(weigh(loop)).toBeLessThan(100);
   });
 });

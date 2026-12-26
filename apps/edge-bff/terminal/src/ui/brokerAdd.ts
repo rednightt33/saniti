@@ -8,6 +8,7 @@
    again after each (`anchor`); a button that is gone closes it.
    ========================================================================== */
 import { floatAt } from './floatPlace';
+import { onEveryDispose } from '../app/life';
 
 export interface BrokerNames { [code: string]: { name: string; cls?: string | null } }
 export interface BrokerAddAsk {
@@ -30,6 +31,7 @@ const CLS_KEY: Record<string, string> = { 'Institutional-heavy':'inst', 'Retail-
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c] as string));
 
 let host: HTMLElement | null = null, pop: HTMLElement | null = null, ask: BrokerAddAsk | null = null;
+onEveryDispose(() => { host = pop = null; ask = null });  // the list and its listeners went with the page (app/life.ts; ERRORS M1193)
 const q = <T extends HTMLElement>(sel: string) => pop!.querySelector(sel) as T;
 
 /** the brokers a search shows: by code first, then by name */

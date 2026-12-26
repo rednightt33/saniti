@@ -322,6 +322,29 @@ await step('UD488 A the cue follows a resize: 1152, then 2560 (the table fits), 
   c = await cue(); must(c.over > 0 && c.r, `1152 again: ${JSON.stringify(c)}`);
 });
 
+/* ---------- UD658 item 1: what "Day N" counts, on the tag (the user 2026-12-25) ---------- */
+const tip = () => page.evaluate(() => { const t = document.querySelector('.runtip'), r = t.getBoundingClientRect(); return t.hidden ? null : { text: t.innerText.replace(/\s+/g, ' '), rows: t.querySelectorAll('.r').length, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight,
+  over: (e => e && t.contains(e) === false)(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) } });
+const tagAt = async (sel, last = false) => { const all = page.locator(sel), l = last ? all.last() : all.first(); await l.scrollIntoViewIfNeeded(); await settle(150); const b = await l.boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await settle(120); return b };
+for (const theme of ['light', 'dark']) await step(`UD658 the Day N tag says its days in a row, its first day and the change since, on the board, the table and the cards (${theme})`, async () => {
+  for (const [route, v, box] of [['#/radar', null, '#kb'], ['#/filter/S1', 'table', '#tb'], ['#/filter/S1', 'cards', '#cg']]) {
+    if (v) await openV(1440, route, v, theme, { data: 'madeup' }); else await open(1440, route, theme, { data: 'madeup' });
+    const sel = `${box} .tag[data-run]:not(.new)`, n = await page.locator(sel).first().getAttribute('data-run'); await tagAt(sel); const t = await tip();
+    must(t && t.inside && t.rows === 3 && t.text.includes(`Found ${n} result days in a row`) && /First day/.test(t.text) && /Price since [+−]?[\d.]+%/.test(t.text) && /IHSG since [+−]?[\d.]+%/.test(t.text), `${box}: ${JSON.stringify(t)}`);
+    await page.keyboard.press('Escape'); must(!(await tip()), `${box}: still there after Escape`);
+    await page.mouse.move(5, 5); await tagAt(`${box} .tag.new[data-run]`); const w = await tip(); must(w && w.inside && w.rows === 1 && w.text.includes('New: not in this filter on the previous result day.'), `${box} New: ${JSON.stringify(w)}`);
+    await page.mouse.move(5, 5); await settle(100); must(!(await tip()), `${box}: still there after the pointer left`);
+  }
+});
+await step('UD658 the tag at the window\'s foot has its card above it; a scroll takes it away; the board\'s button says the day', async () => {
+  await open(1440, '#/radar', 'light', { data: 'madeup' }); const b = await tagAt('#kb .tag[data-run]', true), t = await tip(); must(t?.inside, JSON.stringify([b, t]));
+  await page.mouse.wheel(0, -200); await settle(200); await page.mouse.move(5, 5); must(!(await tip()), 'after a scroll');
+  const names = await page.$$eval('#kb .ki', k => k.filter(x => x.querySelector('.tag[data-run]')).map(x => [x.querySelector('.tag[data-run]').textContent, x.getAttribute('aria-label')])); must(names.length && names.every(([d, a]) => a.endsWith(d === 'New' ? ', new today' : `, ${d.toLowerCase()}`)), JSON.stringify(names.slice(0, 3)));
+});
+await step('UD658 by touch the tag opens its stock as before, without a card left behind (390)', async () => {
+  await open(390, '#/radar', 'light', { data: 'madeup', touch: true }); await page.locator('#kb .tag[data-run]').first().tap(); await settle(500); must(!(await tip()), JSON.stringify(await tip())); must(/#\/filter\//.test(page.url()), page.url());
+});
+
 console.log(done.join('\n'));
 if (fails.length) { console.error(`\ncheck3: ${fails.length} failed\n` + fails.join('\n')); process.exitCode = 1 } else console.log(`\ncheck3: ${done.length} steps passed`);
 await browser.close(); local?.srv.close();

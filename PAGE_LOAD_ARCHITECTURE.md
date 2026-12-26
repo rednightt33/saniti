@@ -9,6 +9,9 @@ Where it runs: the design below is the code of `077747c4` (ERRORS M651 A and B, 
 runs it after the push of `main` the user confirmed on 2026-12-11; the live site runs the older page code until `live`
 moves (section 8 says what the live site already gets).
 
+One instrument's whole road (publisher, bucket, terminal-api, browser, live prices), with the traps and what edgefinance.id copies:
+`PAGE_PERFORMANCE.md` section 7.
+
 ## 1. The parts
 
 | Part | What it is | Where |
@@ -221,8 +224,17 @@ changed as a timeframe is (`main.ts` `switchTo`; the one door is `app/pick.ts`):
 data is asked for with the session, the lists and the data worker the page already has (one `/bundle` and the ticker's files), the
 chart in view stays whole under the ring, and then the parts are built again in the page. What the page keeps over such a build names
 itself (`app/life.ts` `PAGE_ATTRS`, `pageLong`; the Watchlist panel's rows and place, `app/rail.ts`). Any failure loads the page on
-the stored ticker, as before. Still a load: a saved layout opened from the Layout menu, a sign-in, an address. Guards:
+the stored ticker, as before. A module that keeps an element it made once lets it go with the build (`onEveryDispose`; ERRORS M1193,
+`terminal/tests/data/life.test.ts`). Still a load: a saved layout opened from the Layout menu, a sign-in, an address. Guards:
 `terminal/tests/data/pick.test.ts`, `verification/terminal_api/terminal_look/ticker_switch_check.mjs`.
+
+**A ticker that comes back (UD719, ERRORS M1173, the user 2026-12-26).** The page keeps its last loads (`terminal/src/data/live.ts` `VISITS`: the
+answer of `/bundle` and what the worker read, at most 8 and 150 MB, 30 minutes from the last time they were found current; two for a chart of the
+multi-chart, one in a tab put away for a minute). A ticker or timeframe that comes back is built from them: no request stands before the
+chart. The order then: the chart; its one `/bundle` beside it (counted as every opening); the same announcement: nothing more; a newer one: built in place from
+that answer, the view kept; refused (401, 403, 404): the page starts again on that ticker and says so; any other failure: what is drawn stays. Its live
+bars are the ones held when no candle can have opened since the stream last followed it (`liveFeed.upToDate`), else the chart waits for the snapshot as a first opening
+does. The benchmark's prices are read once for the tickers compared with it. Measured, 200 ms from the server: 40 to 88 ms on the day's chart against 507 to 670.
 
 **What is read before it is asked for (UD605, UD607, ERRORS M1087, M1088).** Two pages know what the next press asks and no plan
 counts it: the Screener's preview of the row under the pointer and of the rows beside the one shown (`screener/src/preview-ahead.ts`),
@@ -387,8 +399,8 @@ as IHSG's are. Measured on the stand-in with lists of the real size (`look_check
 
 Its live prices (EXEC-CRYPTO-PAGES T3) come through the stream every live price comes through (`GET /api/v1/live/bars`), from
 Redis-Assets instead of the IDX's Redis; the page waits for its first snapshot as for a stock's (`LIVE_WAIT_MS`, 1.5 s at most). One
-difference in the order: a stock's stream leaves beside its `/bundle`; a coin's leaves when that answer is here, because what
-the coin is compared with (its market's benchmark) is in it, and one stream carries both. It is one of the reads the shell keeps, so from
+difference in the order: a stock's stream leaves beside its `/bundle`; the first coin of a class leaves when that answer is here, because what
+the coin is compared with (its market's benchmark) is in it, and one stream carries both; the next one of the class leaves beside its own (M1173). It is one of the reads the shell keeps, so from
 the second opening on it travels with the click. A 24-hour market's 5m snapshot is larger than the IDX's (up to 876 bars a ticker,
 three days: they must join the stored prices; 281 KB for a coin and BTC, 1.3 KB on the day's chart), sent once per connection.
 

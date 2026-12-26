@@ -56531,11 +56531,307 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
     "5460dc6bf"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1173",
+   "finding_id": "M1173",
+   "title": "a ticker is slow the first time and as slow when it comes back",
+   "errors": [
+    "M1173"
+   ],
+   "finding": "ERRORS M1173 symptom: from HYPEUSDT to BBCA slower than from BBCA to ANTM; BTC, HYPE, BTC, HYPE: a ticker already open in the Terminal is read anew at every visit, a coin and a stock alike.",
+   "fix_note": "terminal-api reads a publication's manifests ahead; the page keeps its last loads (VISITS) and asks /bundle beside the chart; a coin's live prices leave with its /bundle; a benchmark is read once",
+   "author_test": "By its author only: test_state_read.py, asset_door/live_candles/seen vitest, ticker_switch_check.mjs path 9, timings on the stand-in.",
+   "recheck_action": "On the beta: A, B, A, B with coins, stocks and both, on D and 5M, before and after a publication; the live price and the newest candle right after a return of more than one candle; the audit rows against the openings (one per visit); a limited account and a visitor; a tab put away for minutes; the memory after twenty tickers.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1173",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "a64c25874"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1174",
+   "finding_id": "M1174",
+   "title": "every change of ticker kept the ended page in memory again",
+   "errors": [
+    "M1174"
+   ],
+   "finding": "ERRORS M1174 symptom: ten changes of ticker in the Terminal take the page from 86 MB to 870 MB after a garbage collection; nothing is given back.",
+   "fix_note": "the right panel's reading of the alerts (everySeen) ends with its build; a test fails when a part under src/app leaves such a listener",
+   "author_test": "By its author only: ticker_switch_check.mjs path 8, seen.test.ts, memory measured over twelve changes.",
+   "recheck_action": "Read every list that lives as long as the page (listeners, hooks, maps of the shared modules) for a part of a build that joins it; weigh the page after twenty tickers and timeframes with panels, drawings, added assets and the multi-chart open.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1174",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "a64c25874"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1175",
+   "finding_id": "M1175",
+   "title": "a coin's tab loses its price and its change from 10 % on",
+   "errors": [
+    "M1175"
+   ],
+   "finding": "ERRORS M1175 symptom: a Terminal tab of 196 px on AAAUSDT at ▼ 29.53% shows its name alone, neither the price nor the change.",
+   "fix_note": "the tab's room follows its name (roomForNames, --ws-st); a part that needs no place of its own comes back (fitQuotes)",
+   "author_test": "By its author only: tests/test_tabs_live_browser.py.",
+   "recheck_action": "Tabs of a share, UNIUSDT, 1000SATSUSDT and a price of eight decimals, one tab and eight, 1152 to 1920 px, light and dark: both figures shown or hidden as a whole, no width that changes while the price moves, none cut.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1175",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "0629a8e46"
+   ],
+   "from": "fix"
+  },
+  {
+   "errors": [
+    "M1190"
+   ],
+   "fix_note": "terminal/src/data/chartTime.ts parkHiddenSeries",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "ae447ac5b"
+   ],
+   "key": "errors/M1190",
+   "finding_id": "M1190",
+   "title": "The volume bars rose to four fifths of the price chart once the volume was hidden and shown again",
+   "finding": "The user, 2026-12-25, beside TradingView: \"volume kmau liat barnya sampai tinggi sekali, berbeda dengan punya trading view\". Check: hide and show the volume with its eye, remove it and add it again, open a layout saved with the volume hidden and show it, change the timeframe and the ticker, use Loaders' Profile + days and go back: the tallest bar in view stays about a fifth of the chart, on its floor. The same for an added asset on its own scale and a marker indicator's bubbles after their eye.",
+   "author_test": "By its author only: tests/data/crosshair.test.ts \"M1190\"; loaders_views_check.mjs \"M1190\".",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1190"
+  },
+  {
+   "errors": [
+    "M1191"
+   ],
+   "fix_note": "terminal/src/app/boxPlace.ts",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "b6693eef0"
+   ],
+   "key": "errors/M1191",
+   "finding_id": "M1191",
+   "title": "A floating box taller than its room stood half a row above the box beside it",
+   "finding": "Loaders with its tabs beside Broker Inventory under the Flow Timeline: do both stand on one middle line? Top 10 with added brokers, short windows, a box the user has resized, one box alone.",
+   "author_test": "By its author only: tests/data/box_place.test.ts (14 to 39 rows); look_check11.mjs.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1191"
+  },
+  {
+   "errors": [
+    "M1192"
+   ],
+   "fix_note": "terminal/src/app/loadersPaint.ts, flowIndicators.ts, indicators.ts, terminal/src/data/loadersView.ts",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "a1a7348c6"
+   ],
+   "key": "errors/M1192",
+   "finding_id": "M1192",
+   "title": "Loaders' new views in the states they inherit: other timeframes, a neighbour's highlight, a split line, the keyboard",
+   "finding": "5M to 4H with a period older than the chart; a broker highlighted that only Broker Inventory lists; Split Dom / Foreign lines put into a group; the eyes and the group menu by the keyboard alone; the legend in every view and with both eyes off; Cost held; weeks and months; All data on a long history.",
+   "author_test": "By its author only: tests/data/loaders_views.test.ts; loaders_views_check.mjs parts beside and intraday; 2,760 figures against a separate computation.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1192"
+  },
+  {
+   "errors": [
+    "M1193"
+   ],
+   "fix_note": "terminal/src/ui/brokerAdd.ts, boxMenu.ts, app/cpHide.ts, app/alertPick.ts",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "b1c9f5318"
+   ],
+   "key": "errors/M1193",
+   "finding_id": "M1193",
+   "title": "After a change of ticker or timeframe, Add broker, the group menu and the hidden patterns' list opened nothing",
+   "finding": "Terminal: change the timeframe or the ticker (also one that was open before), then open: Add broker from the legend row and from both boxes, the right-click menu of Loaders, the hidden patterns' list of Chart Patterns, every list of the alert dialog; again after five changes, in two charts, and while one of them is open. One of each in the page, Esc and a click outside close it.",
+   "author_test": "By its author only: tests/data/life.test.ts (read from the code); loaders_views_check.mjs part again. The hidden patterns' list and the alert dialog's lists by the code only, not on the page.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1193"
+  },
+  {
+   "errors": [],
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "2056ade2e",
+    "ae447ac5b",
+    "a1a7348c6"
+   ],
+   "key": "feature/loaders-four-views",
+   "finding_id": "UD658-4",
+   "title": "Loaders' four views, the user's groups, the eyes, Hide overlay, the pick from Top brokers and Alt+B",
+   "finding": "CHART_INTERACTIONS.md C23 read beside the page, on several tickers, timeframes and periods: do the four views show the same rows and figures? Is a group's average its brokers' own (compute one by hand from Broker summary over the same period)? Top 10 with five added brokers and three groups: readable, inside the window? Groups, eyes and the view kept after a reload, in a saved layout, a preset, on another ticker, in two charts; undone and redone. Loaders beside Broker Inventory, both with a period. The menu by mouse, on a Mac, by touch and by the keyboard. A split or a bonus share inside the period. How long does a drag of the chart take with Profile + days on a year?",
+   "author_test": "By its author only: tests/data/loaders_views.test.ts; loaders_views_check.mjs.",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
+   "evidence": "CHART_INTERACTIONS.md C23"
+  },
+  {
+   "errors": [],
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "2056ade2e"
+   ],
+   "key": "feature/broker-inventory-own-brokers",
+   "finding_id": "UD658-6",
+   "title": "The user's own brokers always drawn in Broker Inventory",
+   "finding": "With Net accum and Net dist off: a broker added with Add broker, with a click in Top accumulators, or kept (its A clicked) stays on the chart and in the box; the ones Auto-pick added follow the two boxes; the same with Split Dom / Foreign, after a reload and in a layout saved before this change.",
+   "author_test": "By its author only: tests/data/feature_add_17dec.test.ts \"UD658 item 6\".",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
+   "evidence": "CHART_INTERACTIONS.md C22"
+  },
+  {
+   "errors": [],
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "2056ade2e"
+   ],
+   "key": "feature/radar-day-n",
+   "finding_id": "UD658-1",
+   "title": "The Radar explains Day N: its first day and the change since",
+   "finding": "On several stocks of the board and of a filter page (table and cards, light and dark, 1152 and 1440 px): the first day named is the one the filter's own history shows, the change since is right against the Terminal's closes, on an earlier result date too, and for a run longer than 20 days the price line is left out, not wrong.",
+   "author_test": "By its author only: radar/tests/model.test.ts; check3.mjs \"UD658\".",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
+   "evidence": "RADAR_FORMULAS.md, Day N"
+  },
+  {
+   "key": "feature/tab-live-price",
+   "finding_id": "UD715",
+   "title": "The price in the EDGE tabs is the live price, digit by digit (way 8)",
+   "errors": [],
+   "finding": "With coins and stocks in several tabs, at the live hours of each: is the tab's price the one of its chart's label at every moment, on D and on 5M? Do the tabs behind move while their pages draw nothing, and does each take the right day's change at midnight UTC and at the exchange's open? A published close against a live bar of the same day: which one stands? Two EDGE windows, a sign-out, a plan without the live prices, a multi-chart of six charts beside the strip's stream. Is the roll the one of number 8 on the page the user chose from (EDGE_harga_tab_10_transisi.html)?",
+   "fix_note": "",
+   "author_test": "By its author only: strip_live.test.ts, test_tabs_live_browser.py, test_live_prices.py.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-CRYPTO-PAGES, \"Harga di tab mengikuti harga live\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "0629a8e46"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1168",
+   "finding_id": "M1168",
+   "title": "an alert's chart opened without the alert's layout",
+   "errors": [
+    "M1168"
+   ],
+   "finding": "ERRORS M1168 symptom: an alert whose drawing is in the layout Swing is opened from its toast while Daily work is open: now and then the ticker and the timeframe are right and the layout is Daily work, or none.",
+   "fix_note": "an answer about a layout is taken only while that layout is the one open here (layouts.ts stillOpen)",
+   "author_test": "By its author only: test_alert_chart_browser.py (the late answer held back; the old test 12 of 12).",
+   "recheck_action": "Open layouts one after the other from the menu, from alerts and from a second tab while a change is unsaved and the connection is slow: the layout asked for is the one that stands, the change is in the layout it was made in, nothing is lost or said wrongly.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1168",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Alert",
+   "fix_commits": [
+    "0629a8e46"
    ],
    "from": "fix"
   },

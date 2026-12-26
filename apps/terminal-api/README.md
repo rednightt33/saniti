@@ -234,6 +234,11 @@ days.
   shelf): each shelf's `state.json` once at the start and then every 60 s, so no request waits for the bucket's region to learn it. A
   request reads it itself only when nothing was read yet or the thread missed three rounds. A failed read keeps the publication held and
   is tried again after 5 s (`state_read_failed`).
+- **A publication's manifests are read ahead** (ERRORS M1173, UD718; `app/bucket.py` `read_ahead`, from the same thread): after the start and
+  after each new publication the shelf's manifests are listed and read, six at a time, the ones asked for lately first; one whose ETag is
+  the one held is not read again. A request reads a manifest itself only when it is not here yet. Held as bytes, a few MB per process. One
+  line `manifests_ahead` per round (read, kept, failed, seconds); a listing that fails is `manifests_ahead_failed` and is tried again at the next
+  round. The bucket's key must be allowed to list the bucket.
 - **A read the bucket cancels in passing** (ERRORS M1160) is asked again within the request (`app/bucket.py` `retried`: 0.25, 0.75 and
   1.5 s, none past 6 s; the log line `bucket_retry` names the code and the HTTP status). What is asked again is one rule in three
   services (`scripts/tests/test_bucket_rule.py`). A missing object is absent at once; a read that still fails is a 503, never "no such

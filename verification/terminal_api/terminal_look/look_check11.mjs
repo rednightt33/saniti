@@ -757,10 +757,10 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     && on(A.hl2) === [both[0].hl, both[3].hl].join() && dims(A.hl2) === both.length - 2 && !on(A.hlEsc) && !dims(A.hlEsc), { hl1:on(A.hl1), hl2:on(A.hl2), esc:on(A.hlEsc), lr:lr.length });
   /* the hint in both boxes */
   const hint = d => p.evaluate(d => { const box = document.querySelector(`.ind-box[data-def="${d}"]`), h = box?.querySelector('.ldb-hint'); if (!h) return null; const br = box.getBoundingClientRect(), hr = h.getBoundingClientRect();
-    const spans = [...h.querySelectorAll('span')], tops = [...new Set(spans.map(s => Math.round(s.getBoundingClientRect().top)))].sort((a, b) => a - b), last = tops.at(-1);
+    const spans = [...h.querySelectorAll('span')].filter(s => s.getClientRects().length), tops = [...new Set(spans.map(s => Math.round(s.getBoundingClientRect().top)))].sort((a, b) => a - b), last = tops.at(-1);
     const lastWords = spans.filter(s => Math.round(s.getBoundingClientRect().top) === last).map(s => s.textContent).join(' ').trim().split(/\s+/).filter(w => w !== '·').length;
     const tbl = box.querySelector('.ldb-t').getBoundingClientRect();
-    return { text:h.textContent, inside:hr.left >= br.left - 0.5 && hr.right <= br.right + 0.5, notWider:Math.round(hr.width) <= Math.round(br.width), spansWhole:spans.every(s => s.getClientRects().length === 1),
+    return { text:spans.map(s => s.textContent).join(' '), inside:hr.left >= br.left - 0.5 && hr.right <= br.right + 0.5, notWider:Math.round(hr.width) <= Math.round(br.width), spansWhole:spans.every(s => s.getClientRects().length === 1),
       cut:h.scrollWidth > h.clientWidth + 0.5, lines:tops.length, lastWords, color:getComputedStyle(h).color, sameWidthAsTable:Math.abs(hr.width - tbl.width) <= 6 } }, d);
   A.hint51 = await hint('FL51'); A.hint52 = await hint('FL52');
   for (const [d, H] of [['FL51', A.hint51], ['FL52', A.hint52]])

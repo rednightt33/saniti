@@ -4,6 +4,8 @@
    with a signal of its own (a page-long one, shared/edge-session.ts) stays; a timeout is left to run (a pending save is
    still sent); an animation frame of an ended life runs with its error kept quiet; module resets run at every end.
    Node has EventTarget and AbortController; the page's globals are stand-ins. */
+// @ts-expect-error node builtins have no types in this project (the test runs in node)
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const g = globalThis as any;
@@ -230,5 +232,22 @@ describe('a build of the page is a life', () => {
     expect(Object.fromEntries(root.attributes.map(a => [a.name, a.value]))).toEqual({ class:'fit', 'data-modality':'pointer' });
     root.removeAttribute('data-modality'); life.restorePage();         // none yet: none after
     expect(root.getAttribute('data-modality')).toBe(null);
+  });
+});
+
+/* ERRORS M1193: a module that keeps an element of the page (a menu, a list made once) kept the one of the page that had ended: after
+   a change of ticker or timeframe the element was not in the page, its listeners were gone, and nothing opened. Read from the
+   code, so a new module is held to it too */
+describe('a module that keeps an element of the page', () => {
+  /** kept on purpose, with the reason */
+  const OWN: Record<string, string> = { 'app/grid/index.ts':'a <style> in <head>, which the end of a life leaves', 'app/firstView.ts':'emptied when the first view settles',
+    'app/perf.ts':'made again when it is no longer in the page (isConnected)' };
+  it('lets it go when a life ends (onEveryDispose)', () => {
+    const root = new URL('../../src/', import.meta.url), holds: string[] = [], bad: string[] = [];
+    for (const f of (readdirSync(root, { recursive:true }) as string[]).filter(f => f.endsWith('.ts'))) { const src = readFileSync(new URL(f, root), 'utf8');
+      const line = src.split('\n').find(l => /^(export )?(let|const) /.test(l) && /\b(HTML\w*Element|SVG\w*Element|Element)\b/.test(l) && !/=\s*(async\s*)?(<[^=]*>)?\([^)]*\)[^=]*=>|=\s*(async\s+)?\w+\s*=>/.test(l.replace(/\(\([^)]*\) => void\)/g, 'fn').replace(/\(\) => void/g, 'fn')));
+      if (!line) continue; holds.push(f); if (!OWN[f] && !/^onEveryDispose\(/m.test(src)) bad.push(`${f}: ${line.trim().slice(0, 120)}`) }
+    expect(holds).toEqual(expect.arrayContaining(['ui/boxMenu.ts', 'ui/brokerAdd.ts', 'app/cpHide.ts', 'app/alertPick.ts', 'ui/dialogs.ts', 'ui/floatwin.ts']));
+    expect(bad).toEqual([]); expect(Object.keys(OWN).filter(f => !holds.includes(f))).toEqual([]);
   });
 });

@@ -10244,6 +10244,56 @@ in its staleness check.
 - **Lesson:** a breakout level, a spacing rule and a last point are read from the user's eye on pictures cut at the
   claimed breakout; a limit shared by a family is not assumed to fit each of its shapes.
 
+### M1190 — The volume bars rise to four fifths of the price chart, over the candles, once the volume was hidden and shown again (found 2026-12-25 by the user on the beta, SMRA, daily, the layout "Untitled 5 copy"; fixed in `ae447ac5b`, on the branch, not deployed; tested by its author only)
+
+- **Symptom (the user, beside TradingView's chart):** "volume kmau liat barnya sampai tinggi sekali, berbeda dengan punya trading view - catat untuk dikerjakan bersamaan dengan yang lain nanti".
+- **Verified cause (2026-12-26, on the build the beta runs and on the library alone):** `parkHiddenSeries` (`terminal/src/data/chartTime.ts`, ERRORS M423) moves a hidden series to a scale of its own, so an empty axis shows no price. The volume stands alone on its scale in the lowest 18 % of the pane; parked, it leaves that scale empty, the library ends an overlay scale with its last series, and the one made when the volume comes back has the library's margins (top .2, bottom .1): the tallest bar takes 80 % of the pane and the bars' foot stands 10 % over its floor. Any hiding does it: the volume's eye, a page opened with the volume hidden and then shown. A page opened again is right. The library alone keeps the margins of a scale whose series is hidden and shown (measured: set, hidden, shown, and born hidden), so it is not its doing, as this entry first said.
+- **The user's picture is that case:** its bars run from y 282 to y 1036. With the tallest at 20 % and the foot at 90 % the pane begins at y 66.6 and is 1077 px high; the picture's pane begins at y 67 and the picture is cut above the pane's floor. (A first reading, 77 % with the foot on the floor, took the picture's edge for the pane's.)
+- **General class:** options given once to an object that something else ends and makes anew (KS-24): every series of the Terminal's main chart that stands alone on an overlay scale and can be hidden (the volume, an added asset on its own scale, the bubble columns of the marker indicators, a second unit's scale at the right). Looked for elsewhere: the Backtest's out-of-sample shade, Broker P&L's cumulative line and the EDGE algo's lines stand on overlay scales too, on charts that are not parked: the library keeps theirs.
+- **Solution (permanent), at the layer that ends the scale:** `parkHiddenSeries` keeps what each overlay scale is told, by the chart or by a series, and tells it again to the scale a series comes back to. No scale is named. (A first form gave the volume's band again in `app/volume.ts`: it covered the volume alone, and was taken back before any deploy.)
+- **Found while building Loaders' Profile + days (UD658), which hides the volume for its daily bars and gives it back.**
+- **Verification:** `tests/data/crosshair.test.ts` "a hidden series comes back to its overlay scale as it was told to be" (the volume, any scale, two panes, born hidden); `loaders_views_check.mjs` "M1190" on the built page: 18 % on the pane's floor as opened, after the eye, after Profile + days, opened hidden and then shown; the build before gives 80 % and 10 %.
+- **Lesson:** before a library is blamed, the same steps are run on the library alone; and a claim that no other place has the mechanism is a search with its result, not a sentence. A figure read off a screenshot is checked against a second mark in it (here the pane's top) before a cause is called unexplained.
+
+
+### M1191 — A floating box taller than its room stood half a row above the box beside it (found 2026-12-26 by its author, look_check11 on the build of UD658; fixed before any deploy of it; the rule is older; fix `b6693eef0`)
+
+- **Symptom:** Loaders and Broker Inventory open side by side on one middle line (the user, 2026-12-07); with Loaders' tabs, at 1440 x 900 under the Flow Timeline, Loaders' middle stood 5.5 px over the other's.
+- **Verified cause:** `terminal/src/app/boxPlace.ts` took the middle of the height the room allows, then cut the box to end under a whole row (J04): the middle was that of a height it is not drawn at. Any box that scrolls was up to half a row off; Loaders with Top 10 before this change too.
+- **Solution (permanent):** the cut first, then the middle of the height drawn. `tests/data/box_place.test.ts`: every row count from 14 to 39, within 1 px; without the fix 14 rows are 4.5 px off.
+- **Lesson:** the first reading ("it is taller than the pane, so it has no middle") was written into the check as an allowance; the figure the check then printed (`over: 0`) refuted it. A check is not loosened on an explanation it has not measured.
+
+### M1192 — Loaders' new views: six cases the first pictures did not show (found 2026-12-26 by its author, reading the change again after the user's "Ok, ensure benar dulu"; fixed before any deploy, `a1a7348c6`)
+
+- **Symptoms and verified causes** (each reproduced on the build before the fix):
+  1. 15M chart, a period that starts before the chart's first candle: every earlier day's bar was piled on that candle (99 px of ink where the day's own bar has 37). `lvOf` answered the first candle for a day the chart does not have.
+  2. A broker highlighted that only Broker Inventory lists turned Loaders' bars and tags into the "highlighted" look with nothing highlighted: the drawing asked "is anything highlighted", not "is one of mine".
+  3. A Broker Inventory line split by client (`NI:D`) put into a group stayed `NI:D`, a broker no row has: the group's figures left NI out.
+  4. An eye pressed with the keyboard lost the focus: the box is written again and its control was looked for with the value it had before.
+  5. The legend said that no broker had a cost line while the box listed six with a cost: the line's own emptiness was read, and three views draw no lines.
+  6. A view that starts before the broker data drew from the view's start, not from the date in the box's head; the cards said "Avg buy" and "Days" also for Cost held and for weeks. A group read all of the stock's rows once per broker.
+- **Class:** a view over an existing table inherits every state that table had: other timeframes, a neighbour's highlight, other forms of a name, the keyboard. A picture of the default state shows none of them.
+- **Solution (permanent):** a day without a candle has no place (`null`, skipped by every drawing); the highlight is read against Loaders' own brokers; a pick is read by `parseEntry`; a control is found again by its parameter; the legend asks the box's rows; the period starts at the first day with broker data; `rowsOf` keeps where a broker's rows stand.
+- **Tests:** `tests/data/loaders_views.test.ts` (six), `loaders_views_check.mjs` parts `beside` and `intraday` (all four fail on the build before the fix).
+- **Figures:** 2,760 figures the page shows for one stock (rows, groups, every bar's and day's card; daily and weekly) equal a separate computation from the raw broker rows; none differs.
+- **Lesson:** a new view is checked against the states of the thing it is added to, listed before the pictures are taken. Fix tested by its author only.
+
+### M1193 — After a change of ticker or timeframe, Add broker opened nothing until the page was loaded again (found 2026-12-26 by its author, checking the new Loaders against the way `main` loads pages; Add broker is on the beta since UD650, fix `b1c9f5318`)
+
+- **Symptom:** in the Terminal, change the timeframe or the ticker, then press "Add broker" in the Loaders or Broker Inventory box: nothing. The same for the new group menu (never deployed) and, by the code, the list of hidden patterns.
+- **Verified cause:** a ticker or a timeframe is built again in the same page (`app/life.ts`, UD604): `<body>` is put back as shipped and the listeners of the ended build are ended. `ui/brokerAdd.ts`, `ui/boxMenu.ts` and `app/cpHide.ts` make their element once and keep it in a variable of the module, which lives on: the second opening showed an element that is in no page. Reproduced on the build before the fix (D → W: no list, no menu, 0 elements). `app/alertPick.ts` kept its open list the same way.
+- **Class:** state of a module that holds an element of the page and is not told that the page was built again.
+- **Solution (permanent):** each registers its reset with `onEveryDispose`, the rule `app/life.ts` already states. Nothing of the load steps is changed.
+- **Tests:** `tests/data/life.test.ts` reads every module of the Terminal that keeps an element from the code and fails when it has no reset (or no reason in its list): a new module is held to it. `loaders_views_check.mjs` part `again`; `i68_hide_check.mjs`: the hidden patterns' list after 1H → D → 1H (two patterns before and after).
+- **Lesson:** the page checks opened each state on a fresh page, where a thing made once always works. A part that opens is tried again after a timeframe change. A change that adds to the Terminal is measured beside `main`'s own build: here the same 27 requests word for word, the chart shown after 447 ms against 452, a timeframe in 114 ms against 113, memory level in both. A first weighing said `main` leaked 6 MB a change: the probe itself held an element of each ended page (`waitForFunction` answered the element); it returned a boolean and both were level. Fix tested by its author only.
+
+### M1194 — The browser check of Chart Patterns' Hide (`i68_hide_check.mjs`) stops at its price-axis part, on `main` too (seen 2026-12-26 while M1193 was checked) — OPEN
+
+- **Symptom:** the check ends with "Cannot read properties of undefined (reading 'key')" at the step that hides the pattern whose target widens the axis. The same on `main` `7b425ce3d` with `main`'s own build and script, so not from UD658. Its report is written only at the end, so none of its parts is reported. No CI job runs it.
+- **Cause:** suspected, not verified: the script expects a pattern of its made-up prices that the engine of 2026-12-25 (CP213, CP214, M1325) no longer gives. The check that would confirm it: the same script on the engine of 2026-12-20 (`65736c878`), where it last passed.
+- **What it does not say:** nothing about the page is known to be wrong; the parts before that step ran.
+- **Owner:** the chart-patterns work (`CHART_PATTERNS.md`), at its next change of the engine or of I68: choose the pattern from what the engine gives, and write the report also when a part throws.
+
 ### M1301 — Chart patterns: a candidate whose rules fail when it expires is listed as an expired pattern of its type, and picked over a twin whose rules hold (found 2026-12-19 by the main agent while tracing the user's falling-wedge cases, ANTM daily; open, waiting for the user's decision CP192)
 
 - **Numbered:** M962 until the merge of `main` `046b3236` (2026-12-19): another session's entry took it (the commits before the merge say M962).
@@ -11907,6 +11957,51 @@ in its staleness check.
   (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
+### M1175 — A coin's tab loses its price and its change when the coin moves 10 % or more: the tab is as wide as a share's name needs (found 2026-12-26 by its author while UD715 was built; there since the coins came, `753d2b482`; fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`); tested by its author only)
+
+- **Symptom, measured (Terminal tab 196 px, 1440 px wide window, one tab):** `AAAUSDT` at ▼ 29.53% shows its name alone. With two digits before the point the name, the gap and the change take 131.4 px of the 130 there are.
+- **Root cause (VERIFIED):** the tab's width was one number for every ticker, measured on four letters (BBCA 34 px; EDGEUSDT 68). `fitQuotes` hides what does not fit, the price first; hiding the price wins nothing under a name that is wider, so it hid the change too and left
+  the price hidden. With a live price (UD715) a figure would have come and gone as the change crossed 10 %.
+- **General class (KS-05, KS-01):** a box sized for one kind of instrument holds another's words. Every kind of the asset door (a pair is six to twelve characters).
+- **Solution (permanent):** the tab's room follows its name (`roomForNames`, `--ws-st`): 196 px, and wider for a longer name, so that the widest change (▼ 100.00%) stands beside it; never from its figures, so a price that moves moves no tab. Many tabs still
+  shrink together; what was hidden comes back when it needs no place of its own.
+- **Read after it:** AAAUSDT 208 px, both figures shown at every change; a share's tab 196 px as before.
+- **Status:** fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`). `tests/test_tabs_live_browser.py`. Tested by its author only.
+
+### M1174 — Every change of ticker or timeframe in the Terminal kept the ended page in memory again: about 80 MB a stock, never given back (found 2026-12-26 by its author while M1173 was measured; on the beta since `15c1da92e` of the same day; fixed in `a64c25874`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`); tested by its author only)
+
+- **Symptom, measured (after a garbage collection; the brokers' rows of three years, 5M):** ten changes of ticker: 86 MB to 870 MB, 31 MB of objects and 48 MB of arrays each. The page grows slower with every change and can stop.
+- **Root cause (VERIFIED: a picture of the memory, the path from the browser's roots to each ended build; gone with the one line changed):** M1171's fix gave the right panel's reading of the alerts a listener for "the page is seen again"
+  (`app/rail.ts`, `everySeen`). That list lives as long as the page, and the panel is made again at every build and never left it. One listener holds its whole build.
+- **Why it was not seen:** `ticker_switch_check.mjs` path 8 measures exactly this and fails on the deployed build (12,874 to 33,302 elements); M1171's round ran the look checks and the three multi-chart checks, not this one.
+- **General class (KS-12):** M1091's: a part that a rebuild makes again joins a list that outlives the build. Read the same day in `src/app`: the live badge, the grid's loop: both leave it.
+- **Solution (permanent):** the panel's reading ends with its build (`onDispose`). `tests/data/seen.test.ts` fails when a part under `src/app` asks `onSeen` or `everySeen` without ending it, so the CI sees the next one; the checklist names the check of path 8 for
+  any change under `terminal/src`.
+- **Read after it:** ten changes stop growing at about 245 MB (three years of brokers) and 285 MB (six years), what M1173 keeps on purpose included; path 8 passes.
+- **Status:** fixed in `a64c25874`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`). Tested by its author only.
+
+### M1173 — A ticker is slow the first time and as slow when it comes back: HYPEUSDT to BBCA slower than BBCA to ANTM, and BTC again after HYPE read anew (reported by the user 2026-12-26; there before crypto; fixed in `a64c25874`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`) and on terminal-api `70361ac2` (CLI upload); tested by its author only)
+
+- **The user:** "Dari HYPEUSDT ke BBCA lambat.. tidak secepat dari BBCA ke ANTM", and "ketika kita switch ke another ticker dan kita revisit the previous ticker, itu loadnya lebih cepat. Hampir sekejap ... bukan hanya untuk kripto, tapi juga untuk aset saham".
+- **Root cause of the first (VERIFIED in the HTTP log of the user's own session, 07:35 to 07:48 UTC, after terminal-api had started anew at 07:33):** not the kind of instrument. A process of terminal-api that has not read a ticker's manifest since the last
+  publication, or since its own start, reads it from the bucket's region while the person waits: of the first 15 requests for a ticker's files, 14 took 389 to 701 ms and one 1,313; the stock after the coin met it too (414 ms), the changes after it 43 to 61 ms. The log does not
+  name the ticker; the page's own work for a stock after a coin and a stock after a stock is the same (measured: 550 and 525 ms, 200 ms from the server).
+- **Two more waits of the page, for coins and stocks (VERIFIED on the stand-in):** a coin asked for its live prices only after its `/bundle` had answered (what it is compared with stands in that answer): one more way to the server, 0.2 s; and IHSG was read again at every change.
+- **Root cause of the second (VERIFIED in the code):** `data/live.ts` kept only the one last load, for a new live candle. A ticker that came back was asked, read and parsed as a new one.
+- **General class (KS-13):** a person waits for what the page or the service has held already, or could have read before. Every shelf and every instrument; not the other pages, which keep their files by content.
+- **Solution (permanent):**
+  1. terminal-api reads a publication's manifests ahead (`bucket.py` `read_ahead`, UD718): the bucket's own list of them, six at a time, the lately asked first, an unchanged one (ETag) not again. A new class or shelf needs nothing.
+  2. The page keeps its last loads (`data/live.ts` `VISITS`, UD719): a ticker or timeframe that comes back is drawn from what is kept. Its `/bundle` is asked beside it, once, so quota and records count as before: a newer publication is built in its place from that
+     answer, a right that is gone starts the page again. Live prices: drawn at once when no candle can have opened since the ticker was left, else the chart waits for the stream's snapshot, so a missing candle is never shown as the newest.
+  3. A coin's live prices leave with its `/bundle` once one coin of its class was open; a benchmark is read once for the tickers compared with it.
+- **Measured (made-up prices on the real sizes, 200 ms from the server, click to chart):** back to a stock 507 to 63-88 ms on the day's chart, 581 to 151 on 1H; back to a coin 670 to 40-50 and 686 to 64-82. A first opening of a coin 667 to 258 ms; of a stock 532-569
+  to 525-607 (the files' way is what it was).
+- **Read back on the beta's service** (`verification/asset_door/ud719_live_check.py`, 10:02 UTC, two minutes after its start): the first opening of 60 tickers taken over both lists: a stock 20 to 33 ms (median 24), a coin 17 to 45 (21), where each took 389 to 701 before.
+  Its log: 975 and 486 manifests read ahead in 65 and 33 s by each of the two processes, none failed.
+- **What it costs:** at most eight loads and 150 MB a page (a stock 17 to 30 MB, a coin 1 to 2), two for a chart of the multi-chart; a tab put away for a minute keeps the one in view. terminal-api: some 1,440 small reads per process after a publication that changed all of them.
+- **Does not cover:** the first opening of a stock still downloads its files (0.2-0.3 s, less from the browser's own store); a load of the whole page keeps nothing of the one before; the first minute after a start of terminal-api, while the manifests come in.
+- **Status:** fixed in `a64c25874`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`) and on terminal-api `70361ac2` (CLI upload). `tests/test_state_read.py`, `terminal/tests/data/{asset_door,live_candles,seen}.test.ts`, `ticker_switch_check.mjs` path 9. Tested by its author only.
+
 ### M1172 — An opening waits now and then for the database's disk: the audit row's commit takes 0.5 to 1.6 s (found 2026-12-26 by its author while measuring M1170; there before crypto; fixed in `5460dc6bf`, on terminal-api since `a9e94faa` (2026-12-26 07:33 UTC, CLI upload); tested by its author only)
 
 - **Symptom:** one opening in some takes 0.5 s or more longer than the others. terminal-api logged 36 `grant_slow` between 24 December 13:00 and 26 December 07:13 UTC; in 25 of them nearly the whole time is the step `commit`, in the others `usage`,
@@ -11961,17 +12056,20 @@ in its staleness check.
 - **Solution (permanent):** the test takes the seconds out before it compares. The step itself was right.
 - **Status:** fixed in `7a2dc08b3`. Tested by its author only.
 
-### M1168 — An alert's chart opened without the alert's layout three times in a row on the CI, after M1119's fix (found 2026-12-26: Backend tests of `aeb9f7981` on `main` red; OPEN, cause not verified)
+### M1168 — An alert's chart opened without the alert's layout three times in a row on the CI, after M1119's fix (found 2026-12-26: Backend tests of `aeb9f7981` on `main` red; there since the layouts save by themselves; fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`); tested by its author only)
 
 - **Symptom:** `test_alert_chart_browser.py::test_a_toast_opens_the_same_way[without tabs]`: the ticker (BBRI) and the timeframe (1W) are right, the layout is not the alert's (Swing): "Daily work" at the first try,
   none open at the next two. No message on the page. 943 other tests of that job passed.
 - **What is known (the runs):** the same commit passed the same test in the branch's run started in the same second, and in 8 local runs, 6 of them with the whole test on one processor core. So it depends on
   the machine, not on the commit; the commits of the live prices touch no file of the alerts or the layouts.
-- **Suspected, not verified:** `layoutAgainFirst` (`terminal/src/app/layouts.ts`) reads the open layout again when a setting differs and lets every layout go after 3 seconds without an answer; the alert's
-  own request is then lost. M1119's fix covers a layout opened a moment ago, not one that had settled. **The check that would confirm it:** the test hands out the page's layout keys and the times of its layout
-  requests when it fails, as M1120's test does.
+- **Reproduced 2026-12-26** on this machine: 2 of 7 runs red on `main` `500695d33` (what the beta runs), 1 of 6 on the branch before the fix.
+- **Root cause (VERIFIED: the page's writes to its layout keys and its layout requests with their times, in a red run):** a change is saved into the open layout by itself 1.5 s later. A save still on its way when another layout is opened answered
+  after the new layout was stored, and `save` (`terminal/src/app/layouts.ts`) wrote its own layout back as the open one; answered while the page was leaving, it had no text and wrote an empty one. The page that loads next then opens on the old layout ("Daily work")
+  or on none ("Layout"): the two forms the CI showed. Two saves can be under way at once, the shown page's and one of a page built in place before it. The suspicion of `layoutAgainFirst` was wrong.
 - **General class (KS-12, KS-20):** M1119's. Any opening of a layout on a slow connection.
-- **Status:** OPEN, in `PLAN.md` (ALERT-LAYOUT-SLOW). No test was skipped or weakened.
+- **Solution (permanent):** an answer about a layout is taken only while that layout is still the one open here (`stillOpen`): a save, its refusal, a rename, a layout read after a sign-in. The change itself is still saved into the layout it was made in.
+- **Read after it:** the test that failed now and then: 12 of 12 passed. `test_a_save_that_answers_after_another_layout_was_opened_does_not_take_its_place` holds the answer back until the new layout is stored: red at every run before, green after.
+- **Status:** fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`). Tested by its author only.
 
 ### M1167 — A coin's tab in EDGE had no logo and a price of two decimals (reported by the user 2026-12-26 with a picture: "tidak ada logo"; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, on the beta since `15c1da92e` (2026-12-26, edge-bff `a8c81310`); tested by its author only)
 
