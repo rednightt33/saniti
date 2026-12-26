@@ -22,13 +22,55 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ASSET-DOOR — dipindah ke `EXEC.md` EXEC-ASSET-DOOR (rencana ditulis 2026-12-17, user: "Oke tulis rencana"; menunggu go)
 
-## ASSET-DERIVATIVES — data derivatif koin, mulai dari funding rate (arah user 2026-12-25; belum ada rencana, belum go)
+## ASSET-DERIVATIVES — data derivatif koin per jam dari Binance USDⓈ-M, historis dulu (rencana ditulis 2026-12-26 atas permintaan user "Plannya gimana?"; belum go)
 
-User: "Nextnya adalah menarik data derivatif seperti funding rate dan lain-lain. Once this is done. Dan maksudnya adalah dokumen sudah jadi, kemudian terminal sudah
-secara sukses bisa mengupdate data real time dan flow harian sudah berjalan dengan baik." Mulai hanya sesudah ketiganya (EXEC-CRYPTO-PAGES, "Dokumen onboarding harga aset").
-- Jalannya: `ASSET_PRICE_ONBOARDING.md`. Funding rate bukan harga, jadi tabel baru di Postgres-Assets dengan `asset_key` yang sama (bagian 2), bukan kolom di `asset_price`.
-- Ditanyakan dulu saat rencananya ditulis: data apa saja (funding rate, open interest, likuidasi, rasio long/short), bursa mana, seberapa jauh ke belakang, untuk koin mana,
-  dan dipakai di mana (indikator Terminal, Screener, atau disimpan dulu).
+User 2026-12-25: "Nextnya adalah menarik data derivatif seperti funding rate dan lain-lain. Once this is done. Dan maksudnya adalah dokumen sudah jadi, kemudian terminal sudah
+secara sukses bisa mengupdate data real time dan flow harian sudah berjalan dengan baik." Pemasangan mulai hanya sesudah ketiganya (EXEC-CRYPTO-PAGES, "Dokumen onboarding harga aset").
+User 2026-12-26: saham ter-token "tak usah"; "C - kita mulai historical dulu. Untuk C kalau data likudiasi tidak ada, tidak usah. Historical 1 jam dulu"; lalu "CVD, funding rate, open interest
+adalah wajib Top Trader Account Ratio, Top Trader Position Ratio, Taker Buy/Sell Volume, Liquidation, Global Long/Short Ratio wajib".
+
+**Cakupan:** 322 koin (`verification/asset_door/binance_futures_match_20261226.csv`, jenis kripto), kontrak perpetual USDT, per 1 jam, sejak awal kontrak.
+
+**Diperiksa di arsip `data.binance.vision` 2026-12-26:**
+
+| Data | Sumber | Sejak | Keadaan |
+|---|---|---|---|
+| CVD, Taker Buy/Sell | candle 1h (0,38 GB) | Jan 2020 | lengkap; sama persis dengan hitungan dari transaksi mentah (3 koin-hari, beda 0) |
+| Funding rate | `monthly/fundingRate` (0,01 GB) | Jan 2020 | lengkap; hanya file bulanan, jadi berakhir Nov 2026 |
+| Open interest (jumlah, nilai), Global Long/Short | `daily/metrics` (331.265 file, 3,73 GB) | BTC Sep 2020, koin lain paling awal Des 2021 | terisi |
+| Top Trader Account dan Position Ratio | file yang sama | sama | kosong di sumber selama sebagian besar 22 Jan sampai pertengahan Des 2022, di semua dari 4 koin besar yang diperiksa (per 4 hari) |
+| Liquidation | tidak ada di `futures/um`; `futures/cm` (kontrak koin) hanya 2023-06-25 s.d. 2024-10-14 | - | tidak dimuat: "kalau data likudiasi tidak ada, tidak usah". Hanya bisa direkam sejak sekarang |
+
+**Tabel (migrasi 009 di Postgres-Assets, hanya menambah):**
+- `asset_derivative_contract`: aset, kontrak, pengali (1000PEPE = 1000), tanggal mulai yang sah (`history_since`), sampai kapan.
+- `asset_derivative_1h`: satu baris per kontrak per jam: harga futures OHLC, volume, volume beli taker (jumlah dan USDT), open interest (jumlah dan USDT), tiga rasio.
+- `asset_funding_rate`: satu baris per settlement, dengan jarak jamnya (8, 4 atau 1).
+- View: taker sell = volume − taker buy; delta = 2 × taker buy − volume; CVD = jumlah berjalan delta sejak awal kontrak. Tidak disimpan (Part A 25).
+- Log muat, tabel mutu dan baris katalog, seperti `asset_price`. Perkiraan 8,7 juta baris, sekitar 2 GB; database 27,6 GB (24 Des) menjadi sekitar 30 GB, batas 40.
+
+**Aturan data:**
+- Waktu: `bar_time` = jam buka, UTC. Open interest dan rasio = potret tepat di jam tutup (`bar_time` + 1 jam), jadi tidak melihat ke depan.
+- Potret yang tidak ada dibiarkan kosong, tidak diisi nilai sebelumnya. File Metrics tidak urut dan Sep 2020 berisi baris ganda: diurutkan dan dibuang gandanya.
+- Harga dan jumlah kontrak berpengali diubah ke satuan satu koin.
+- Jam tanpa transaksi tidak ditulis (kontrak mati tetap punya file bervolume 0).
+- Kode kontrak yang pernah dipakai koin lain dipotong: LITUSDT (jeda Jan-Des 2025, harga 0,59 menjadi 3,73) dan PUMPUSDT (Jun-Jul 2025, 0,047 menjadi 0,006). Aturan umum: jeda volume 0
+  lebih dari 7 hari disertai perubahan skala lebih dari 3 kali (M1038). CVX dan ICP punya jeda panjang tetapi koinnya sama.
+- Tiap kontrak diterima bila penutupan hariannya cocok dengan `asset_price` koin itu; yang tidak cocok ditahan dan dilaporkan.
+
+**Langkah:**
+1. Kode dan tes di branch sesi: langkah `derivatives` pada `apps/asset-price-loader` (memakai pembaca arsip yang ada), migrasi dilatih di PostgreSQL kosong. Tidak ada pemasangan.
+2. Uji 10 koin di layanan pemuat (konfirmasi user): BTC, ETH, PEPE, RAY, LIT, PUMP, CVX, DATA, satu koin 2026, satu koin yang harganya dari bursa lain.
+3. Semua 322 koin (konfirmasi user), satu kali jalan, aman diulang. Unduhan sekitar 4 GB; perkiraan 2-3 jam, dipastikan dari langkah 2.
+4. Pemeriksaan: kelengkapan per tahun, contoh acak lawan arsip, daftar yang ditahan, lalu cache dibersihkan dan catatan diperbarui.
+
+**Di luar rencana ini:** footprint (perlu file transaksi mentah 741 GB terkompresi), order book (132 GB; arsipnya hanya kedalaman pada 0,2 sampai 5 % dari harga, sejak 2023), pembaruan harian, data live,
+tampilan di Terminal. Pembaruan funding harian butuh API Binance, yang menolak server AS (451 dari kontainer sesi; semua layanan kripto di Railway juga di AS, belum diuji).
+
+**Pertanyaan ke user (2026-12-26, belum dijawab):**
+- D-1: footprint dan order book ditunda ke tahap 2, atau ikut sekarang?
+- D-2: likuidasi: dilewati, atau dibuatkan perekam live yang terpisah (server di luar AS)?
+- D-3: `DATA` (Data Network) dipasangkan dengan `DATAIPUSDT` hanya dari nama dan harga; ikut bila lolos uji harga?
+- D-4: go untuk langkah 1.
 
 ## MULTI-TIMEFRAME — dipindah ke `EXEC.md` EXEC-MULTI-TIMEFRAME (go user 2026-12-07)
 
