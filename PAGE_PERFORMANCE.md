@@ -133,7 +133,13 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
     (`tests/test_tabs_live_browser.py`; ERRORS M1171, the user 2026-12-26).
 11. **A request that a person waits for reads nothing it could already hold.** The bucket stands in another region (about 0.45 s a
     read): which publication is current is read in the background (`apps/terminal-api/app/bucket.py` `keep`), for every shelf
-    (ERRORS M1170). A new source on the path of a page's opening is counted in reads and in seconds before it ships.
+    (ERRORS M1170), and so are a publication's file lists (`read_ahead`, M1173). A new source on the path of a page's opening is
+    counted in reads and in seconds before it ships.
+12. **What was open a moment ago comes back at once** (the user 2026-12-26: "Hampir sekejap ... bukan hanya untuk kripto, tapi juga untuk
+    aset saham"). A view that comes back (a ticker, a timeframe) is drawn from what the page holds, and asked again beside it: the
+    answer counts the opening, and a newer publication or a right that is gone takes the place of what was drawn. What may be behind
+    (a live candle that can have opened since) is waited for, never drawn as the newest. What is held has a limit in bytes and is let
+    go in a tab put away (`terminal/src/data/live.ts` `VISITS`). Check: `ticker_switch_check.mjs` paths 8 and 9 (ERRORS M1173, M1174).
 
 ## 3. Checks every page carries
 

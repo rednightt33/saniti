@@ -11907,6 +11907,38 @@ in its staleness check.
   (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
+### M1174 — Every change of ticker or timeframe in the Terminal kept the ended page in memory again: about 80 MB a stock, never given back (found 2026-12-26 by its author while M1173 was measured; on the beta since `15c1da92e` of the same day; fixed on the branch, not deployed; tested by its author only)
+
+- **Symptom, measured (after a garbage collection; the brokers' rows of three years, 5M):** ten changes of ticker: 86 MB to 870 MB, 31 MB of objects and 48 MB of arrays each. The page grows slower with every change and can stop.
+- **Root cause (VERIFIED: a picture of the memory, the path from the browser's roots to each ended build; gone with the one line changed):** M1171's fix gave the right panel's reading of the alerts a listener for "the page is seen again"
+  (`app/rail.ts`, `everySeen`). That list lives as long as the page, and the panel is made again at every build and never left it. One listener holds its whole build.
+- **Why it was not seen:** `ticker_switch_check.mjs` path 8 measures exactly this and fails on the deployed build (12,874 to 33,302 elements); M1171's round ran the look checks and the three multi-chart checks, not this one.
+- **General class (KS-12):** M1091's: a part that a rebuild makes again joins a list that outlives the build. Read the same day in `src/app`: the live badge, the grid's loop: both leave it.
+- **Solution (permanent):** the panel's reading ends with its build (`onDispose`). `tests/data/seen.test.ts` fails when a part under `src/app` asks `onSeen` or `everySeen` without ending it, so the CI sees the next one; the checklist names the check of path 8 for
+  any change under `terminal/src`.
+- **Read after it:** ten changes stop growing at about 245 MB (three years of brokers) and 285 MB (six years), what M1173 keeps on purpose included; path 8 passes.
+- **Status:** fixed on the branch, not deployed. Tested by its author only.
+
+### M1173 — A ticker is slow the first time and as slow when it comes back: HYPEUSDT to BBCA slower than BBCA to ANTM, and BTC again after HYPE read anew (reported by the user 2026-12-26; there before crypto; fixed on the branch, not deployed; tested by its author only)
+
+- **The user:** "Dari HYPEUSDT ke BBCA lambat.. tidak secepat dari BBCA ke ANTM", and "ketika kita switch ke another ticker dan kita revisit the previous ticker, itu loadnya lebih cepat. Hampir sekejap ... bukan hanya untuk kripto, tapi juga untuk aset saham".
+- **Root cause of the first (VERIFIED in the HTTP log of the user's own session, 07:35 to 07:48 UTC, after terminal-api had started anew at 07:33):** not the kind of instrument. A process of terminal-api that has not read a ticker's manifest since the last
+  publication, or since its own start, reads it from the bucket's region while the person waits: of the first 15 requests for a ticker's files, 14 took 389 to 701 ms and one 1,313; the stock after the coin met it too (414 ms), the changes after it 43 to 61 ms. The log does not
+  name the ticker; the page's own work for a stock after a coin and a stock after a stock is the same (measured: 550 and 525 ms, 200 ms from the server).
+- **Two more waits of the page, for coins and stocks (VERIFIED on the stand-in):** a coin asked for its live prices only after its `/bundle` had answered (what it is compared with stands in that answer): one more way to the server, 0.2 s; and IHSG was read again at every change.
+- **Root cause of the second (VERIFIED in the code):** `data/live.ts` kept only the one last load, for a new live candle. A ticker that came back was asked, read and parsed as a new one.
+- **General class (KS-13):** a person waits for what the page or the service has held already, or could have read before. Every shelf and every instrument; not the other pages, which keep their files by content.
+- **Solution (permanent):**
+  1. terminal-api reads a publication's manifests ahead (`bucket.py` `read_ahead`, UD718): the bucket's own list of them, six at a time, the lately asked first, an unchanged one (ETag) not again. A new class or shelf needs nothing.
+  2. The page keeps its last loads (`data/live.ts` `VISITS`, UD719): a ticker or timeframe that comes back is drawn from what is kept. Its `/bundle` is asked beside it, once, so quota and records count as before: a newer publication is built in its place from that
+     answer, a right that is gone starts the page again. Live prices: drawn at once when no candle can have opened since the ticker was left, else the chart waits for the stream's snapshot, so a missing candle is never shown as the newest.
+  3. A coin's live prices leave with its `/bundle` once one coin of its class was open; a benchmark is read once for the tickers compared with it.
+- **Measured (made-up prices on the real sizes, 200 ms from the server, click to chart):** back to a stock 507 to 63-88 ms on the day's chart, 581 to 151 on 1H; back to a coin 670 to 40-50 and 686 to 64-82. A first opening of a coin 667 to 258 ms; of a stock 532-569
+  to 525-607 (the files' way is what it was).
+- **What it costs:** at most eight loads and 150 MB a page (a stock 17 to 30 MB, a coin 1 to 2), two for a chart of the multi-chart; a tab put away for a minute keeps the one in view. terminal-api: some 1,440 small reads per process after a publication that changed all of them.
+- **Does not cover:** the first opening of a stock still downloads its files (0.2-0.3 s, less from the browser's own store); a load of the whole page keeps nothing of the one before; the first minute after a start of terminal-api, while the manifests come in.
+- **Status:** fixed on the branch, not deployed. `tests/test_state_read.py`, `terminal/tests/data/{asset_door,live_candles,seen}.test.ts`, `ticker_switch_check.mjs` path 9. Tested by its author only.
+
 ### M1172 — An opening waits now and then for the database's disk: the audit row's commit takes 0.5 to 1.6 s (found 2026-12-26 by its author while measuring M1170; there before crypto; fixed in `5460dc6bf`, on terminal-api since `a9e94faa` (2026-12-26 07:33 UTC, CLI upload); tested by its author only)
 
 - **Symptom:** one opening in some takes 0.5 s or more longer than the others. terminal-api logged 36 `grant_slow` between 24 December 13:00 and 26 December 07:13 UTC; in 25 of them nearly the whole time is the step `commit`, in the others `usage`,

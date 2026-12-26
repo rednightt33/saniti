@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assetShelf } from './asset_shelf.mjs';
@@ -45,8 +45,10 @@ export async function serve(DATA, TICKER) {
   /* LOOK_LIST = n: n made-up rows more in the ticker list (ZA00, ZA01 ...: names and sectors only, no file), so a check of the
      search measures a list of the real size (PAGE_PERFORMANCE.md: measured at the real data size) */
   const MORE = Array.from({ length:+process.env.LOOK_LIST || 0 }, (_, k) => [`Z${String.fromCharCode(65 + Math.floor(k / 100) % 26)}${String(k % 100).padStart(2, '0')}`, `PT Made Up ${k + 1} Tbk`, ['Energy', 'Financials', 'Technology', 'Industrials'][k % 4]]);
-  const TICKERS = gz({ columns:['ticker', 'name', 'type', 'sector'], ticker:[TICKER, 'IHSG', ...MORE.map(m => m[0])], name:[NAMES[TICKER] || TICKER, 'Composite Index', ...MORE.map(m => m[1])],
-    type:['stock', 'index', ...MORE.map(() => 'stock')], sector:['Finance', null, ...MORE.map(m => m[2])] });
+  /* the other stocks the folder holds prices of (px_<TICKER>.json): a check of one stock after another needs two */
+  const OTHERS = existsSync(DATA) ? readdirSync(DATA).map(f => /^px_([A-Z0-9]{1,12})\.json$/.exec(f)?.[1]).filter(t => t && t !== TICKER && t !== 'IHSG').sort() : [];
+  const TICKERS = gz({ columns:['ticker', 'name', 'type', 'sector'], ticker:[TICKER, 'IHSG', ...OTHERS, ...MORE.map(m => m[0])], name:[NAMES[TICKER] || TICKER, 'Composite Index', ...OTHERS.map(t => NAMES[t] || t), ...MORE.map(m => m[1])],
+    type:['stock', 'index', ...OTHERS.map(() => 'stock'), ...MORE.map(() => 'stock')], sector:['Finance', null, ...OTHERS.map(() => 'Finance'), ...MORE.map(m => m[2])] });
 
   /* UD185: the brokers' class when DATA holds brokers.json ([code, name, class] rows of IDX_Broker_Profile, read-only), so
      the Institutional vs Retail section and FL34 have their lists offline; without it every broker is unclassified */

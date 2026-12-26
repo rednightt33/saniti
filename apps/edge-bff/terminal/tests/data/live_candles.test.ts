@@ -3,7 +3,7 @@
 // stream's events, what a live change does to the candles (in place, or a build for a new candle; a week or month built
 // again from its sessions), the badge, and the feed's connection rules (snapshot, renewal, refusal, rate limit, back-off).
 import { describe, expect, it, vi } from 'vitest';
-import { asBar, feedTimeframe, handOff, joinCheck, joinPart, liveKey, LiveFeed, LiveStore, retryAfterMs, sseEvents, type LiveBar } from '../../src/data/liveFeed';
+import { asBar, feedTimeframe, handOff, joinCheck, joinPart, liveKey, LiveFeed, LiveStore, retryAfterMs, SERIES_KEPT, sseEvents, timeframeMs, type LiveBar } from '../../src/data/liveFeed';
 import { badgeText, planCandles, storedDay, volumePoint, wibTime } from '../../src/data/liveCandles';
 import type { PriceRowLike } from '../../src/data/types';
 
@@ -279,16 +279,43 @@ describe('the feed', () => {
     expect(f.state.status).toBe('off');
     expect(g.fetch).toHaveBeenCalledTimes(3);
   });
-  it('starts again from an empty store on another timeframe', async () => {
-    const g = gateway([{ status:200, hold:true, events:[ev('snapshot', { bars:[wire('D', 'BBRI', '2026-12-10T02:00:00Z', 1, 1)], delay_s:{}, worker:true })] }]);
-    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep });
-    f.chart('D', 'BBRI');
+  // UD719 (the user 2026-12-26): a timeframe or a ticker that comes back starts from the bars it had (until then the store was emptied)
+  const snap = (tf: string, t: string, iso: string, c: number, seq = 1) => ({ status:200, hold:true, events:[ev('snapshot', { bars:[wire(tf, t, iso, c, seq)], delay_s:{}, worker:true })] });
+  it('keeps the bars of a timeframe it leaves, and says whether a candle can have opened since', async () => {
+    const g = gateway([snap('5m', 'BBRI', '2026-12-10T02:00:00Z', 1), snap('15m', 'BBRI', '2026-12-10T02:00:00Z', 1)]);
+    let now = Date.parse('2026-12-10T02:03:00Z');
+    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep, now:() => now });
+    f.chart('5m', 'BBRI');
+    expect(f.upToDate('5m', 'BBRI')).toBe(false);                     // never followed: the chart waits for the snapshot
     await f.ready(1000); await settle();
-    expect(f.store.bars('D', 'BBRI').length).toBe(1);
     f.chart('15m', 'BBRI');
-    expect(f.store.bars('D', 'BBRI').length).toBe(0);
+    expect(f.store.bars('5m', 'BBRI').length).toBe(1);
+    now += 60_000; expect(f.upToDate('5m', 'BBRI')).toBe(true);        // 02:04, the candle of 02:00 is still the newest
+    now += 60_000; expect(f.upToDate('5m', 'BBRI')).toBe(false);       // 02:05: the next one may be there
+    expect(f.upToDate('15m', 'BBRI')).toBe(false);                    // followed now, its snapshot not here yet
     f.stop();
   });
+  it('a stream that never answered, or a ticker it did not carry, was not followed', async () => {
+    const g = gateway([{ status:502 }]), now = Date.parse('2026-12-10T02:03:00Z');
+    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep, now:() => now });
+    f.chart('D', 'BBRI'); await settle(); f.stop();
+    expect([f.upToDate('D', 'BBRI'), f.upToDate('D', 'ANTM')]).toEqual([false, false]);
+  });
+  it('a snapshot takes the place of older bars, so no hole stands between a visit and the next', () => {
+    const s = new LiveStore(), at = (m: number, seq = 1) => ({ ...bar('5m', 'BBRI', '2026-12-10T02:00:00Z', 1, seq), b:open('2026-12-10T02:00:00Z') + m * 60 });
+    [0, 5, 10].forEach(m => s.offer(at(m)));
+    s.offer(bar('5m', 'ANTM', '2026-12-10T01:00:00Z', 1));
+    s.trim([at(30, 2), at(35, 2)]); [30, 35].forEach(m => s.offer(at(m, 2)));
+    expect(s.bars('5m', 'BBRI').map(b => (b.b - open('2026-12-10T02:00:00Z')) / 60)).toEqual([30, 35]);
+    expect(s.bars('5m', 'ANTM').length).toBe(1);                      // not in the snapshot: left as it is
+  });
+  it('holds a bounded number of series, the ones asked for last', () => {
+    const s = new LiveStore();
+    for (let i = 0; i < SERIES_KEPT + 6; i++) { s.offer(bar('D', `T${i}`, '2026-12-10T02:00:00Z', 1)); s.keep([`D|T0`, `D|T${i}`]) }
+    const held = Array.from({ length:SERIES_KEPT + 6 }, (_, i) => i).filter(i => s.bars('D', `T${i}`).length);
+    expect(held.length).toBe(SERIES_KEPT); expect(held[0]).toBe(0); expect(held.at(-1)).toBe(SERIES_KEPT + 5);
+  });
+  it('knows a timeframe\'s length from its name', () => { expect(['5m', '30m', '4h', 'D', 'W', ''].map(timeframeMs)).toEqual([300_000, 1_800_000, 14_400_000, 0, 0, 0]) });
 });
 
 // EXEC-SYNC-15DES SY1b (the user 2026-12-15: "Ok A saja."): today's daily candle once an hour for a visitor.

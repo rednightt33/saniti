@@ -96,6 +96,8 @@ export interface AlgoRef {
              followers?: number; absorbers?: number } | null;
   files?: { part: 'recent' | 'older'; url: string; sha256: string; bytes: number; rows: number }[];
 }
+/** a kept load against the data service's answer now: the same data, a newer publication, or no longer this principal's */
+export type Recheck = 'same' | 'changed' | 'refused';
 export interface MarketData {
   mode: 'fixture' | 'live';
   symbol: string;
@@ -149,6 +151,8 @@ export interface MarketData {
   logos?: Record<string, string>;
   /** live (ERRORS M333): the same list, arriving after the chart (the chart does not wait for it) */
   logosLater?: Promise<Record<string, string>>;
+  /** the data was kept from a moment ago (UD719): what the data service says of it now */
+  recheck?: Promise<Recheck>;
   /** live: a government bond's country (ref/fixed_income), for its flag */
   countries?: Record<string, string>;
   /** live (EXEC-TERMINAL-WM): the timeframe of the candles, each candle's last session date and the candle that holds

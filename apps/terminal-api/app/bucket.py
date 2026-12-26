@@ -7,6 +7,7 @@ import logging
 import re
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 PREFIX = 'v1'
 # EXEC-CRYPTO-PAGES T2 (user go 2026-12-25): the second shelf of the same bucket, written by apps/asset-publisher: the
@@ -25,6 +26,7 @@ ASSET = re.compile(r'^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$')
 # writes it, or before its table exists); additive.
 STATE_FIELDS = ('finished_at', 'price_through', 'broker_through', 'broker_behind_sessions', 'xsection', 'refs',
                 'intraday', 'trade_flow_through')
+ASKED_KEPT = 500    # the tickers asked for lately, read first after a publication
 MAX_CACHED = 4000   # manifests (a few KB each) and the logo index: a few MB at most
 XSECTION_NAME = re.compile(r'^[a-z0-9][a-z0-9_-]{0,31}$')
 XSECTION_FIELDS = ('key', 'sha256', 'bytes', 'rows', 'as_of')
@@ -39,6 +41,7 @@ ISO_DATE = re.compile(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
 # seconds, not after manifest_cache_seconds: the old state was kept silently for a minute (or for as long as the reads
 # failed) and a process served an old publication beside a newer one in the other process
 STATE_RETRY_SECONDS = 5
+AHEAD_THREADS = 6    # read_ahead(): a shelf's manifests read at the same time after a publication
 KEPT_ROUNDS = 3      # keep(): a request reads the state itself only when the thread has missed this many rounds
 log = logging.getLogger('terminal-api')
 BODY_CACHE_BYTES = 16 * 1024 * 1024   # the small files kept by content per process (about 950 logos of 3-7 KB today)
@@ -223,6 +226,8 @@ class Bucket:
     prefix = PREFIX                                         # the stock shelf, unless __init__ names another
     _state = None                                           # the last state.json read (state())
     _keeper = None                                          # the thread that reads it (keep())
+    _ahead = (None, {})                                     # read_ahead(): (publication, {key: (ETag, bytes)}), one value: never half of a new one
+    _asked = ()                                             # the tickers asked for lately, oldest first
 
     def __init__(self, settings, prefix=PREFIX, s3=None):
         """One shelf of the bucket (`prefix`); `s3`: the client of another shelf's Bucket, shared (the same bucket)."""
@@ -234,7 +239,8 @@ class Bucket:
                 's3', endpoint_url=settings.bucket_endpoint, region_name=settings.bucket_region,
                 aws_access_key_id=settings.bucket_access_key_id,
                 aws_secret_access_key=settings.bucket_secret_access_key,
-                config=Config(s3={'addressing_style': 'virtual'}, signature_version='s3v4', retries={'max_attempts': 3}))
+                config=Config(s3={'addressing_style': 'virtual'}, signature_version='s3v4', retries={'max_attempts': 3},
+                              max_pool_connections=32))     # the requests' reads beside every shelf's read_ahead()
         self.s3 = s3
         self.cache_seconds = settings.manifest_cache_seconds
         self._cache = {}
@@ -261,8 +267,10 @@ class Bucket:
         """ERRORS M1170 (the user 2026-12-26: "saya merasa sekarang load asset malah tambah lama, baik untuk saham dan
         crypto"): this shelf's state.json is read once now and then every cache_seconds by a thread of its own, so no
         request waits for the bucket's region to learn which publication is current. Returns the end of it (the
-        process's shutdown). A shelf added later is kept the same way (main.py lifespan)."""
+        process's shutdown). A shelf added later is kept the same way (main.py lifespan). After each new publication the
+        shelf's manifests are read as well (read_ahead)."""
         stop = threading.Event()
+        pool = ThreadPoolExecutor(AHEAD_THREADS, thread_name_prefix=f'manifests {self.prefix}')
 
         def rounds():
             while True:
@@ -271,6 +279,13 @@ class Bucket:
                 except Exception:  # noqa: BLE001 - the thread outlives anything a round meets
                     log.exception(json.dumps({'event': 'state_keeper_failed', 'prefix': self.prefix}))
                     wait = self.cache_seconds
+                if self._version is not None and self._version != self._ahead[0] and not stop.is_set():
+                    try:
+                        self.read_ahead(pool)
+                    except Exception as e:  # noqa: BLE001 - a request reads what is not here, and the next round tries again
+                        code, status = answer_of(e) or ('', None)
+                        log.warning(json.dumps({'event': 'manifests_ahead_failed', 'prefix': self.prefix, 'error': type(e).__name__,
+                                                'code': code, 'status': status}))
                 if stop.wait(wait):
                     return
         self._keeper = threading.Thread(target=rounds, name=f'state {self.prefix}', daemon=True)
@@ -279,7 +294,57 @@ class Bucket:
         def end():
             stop.set()
             self._keeper = None
+            pool.shutdown(wait=False, cancel_futures=True)
         return end
+
+    def read_ahead(self, pool):
+        """UD718, ERRORS M1173 (the user 2026-12-26: "Dari HYPEUSDT ke BBCA lambat.. tidak secepat dari BBCA ke ANTM"): the
+        first opening of a ticker after each publication, and after each start of this process, waited 0.4 s and more for its
+        manifest from the bucket's region. Now the shelf's manifests are read once after a publication, `pool` at a time, and a
+        request only reads one that is not here yet. Which there are is the bucket's own list, so a new instrument, class or
+        shelf needs nothing here; one whose ETag has not changed is kept, not read again. The bytes are kept, not the parsed
+        manifest (a few MB for all of them); the ones asked for lately are read first."""
+        version, base, had, now = self._version, f'{self.prefix}/manifest/', self._ahead[1], {}
+        found, token = [], None
+        while True:
+            page = retried(lambda: self.s3.list_objects_v2(Bucket=self.name, Prefix=base, **({'ContinuationToken': token} if token else {})))
+            found += [(o['Key'], o.get('ETag')) for o in page.get('Contents') or [] if o['Key'].endswith('.json')]
+            token = page.get('NextContinuationToken') if page.get('IsTruncated') else None
+            if not token:
+                break
+        todo = []
+        for key, etag in found:
+            if etag and had.get(key, (None,))[0] == etag:
+                now[key] = had[key]
+            else:
+                todo.append((key, etag))
+        self._ahead = (version, now)
+        asked = {self._manifest_key(t): n for n, t in enumerate(self._asked)}
+        todo.sort(key=lambda k: -asked.get(k[0], -1))
+        began, left = time.monotonic(), [len(todo), 0]
+        lock = threading.Lock()
+
+        def one(key, etag):
+            failed = 0
+            try:
+                if self._version == version:                # a newer publication has begun its own
+                    now[key] = (etag, self._get(key))
+            except Exception:  # noqa: BLE001 - its request reads it, and answers for the failure
+                failed = 1
+            with lock:
+                left[0] -= 1
+                left[1] += failed
+                if left[0] == 0:
+                    # uvicorn's own logger: the one this service shows at the level INFO
+                    logging.getLogger('uvicorn.error').info(json.dumps({
+                        'event': 'manifests_ahead', 'prefix': self.prefix, 'read': len(todo), 'kept': len(found) - len(todo),
+                        'failed': left[1], 'seconds': round(time.monotonic() - began, 1)}))
+        for key, etag in todo:
+            pool.submit(one, key, etag)
+
+    def _manifest_key(self, ticker):
+        """An asset's files stand under CLASS/CODE (apps/asset-publisher/publisher.py folder); an IDX code has no colon."""
+        return f"{self.prefix}/manifest/{ticker.replace(':', '/')}.json"
 
     def _read_state(self):
         """Reads state.json once and takes it as the current publication; the seconds until the next read is due."""
@@ -345,12 +410,14 @@ class Bucket:
     def manifest(self, ticker):
         self._fresh()
         cache = self._cache                                 # of the publication this read begins with (the state may change meanwhile)
+        of, ahead = self._ahead
         if ticker in cache:
             return cache[ticker]
+        key = self._manifest_key(ticker)
+        kept = ahead.get(key) if of == self._version else None
         try:
-            # an asset's files stand under CLASS/CODE (apps/asset-publisher/publisher.py folder); an IDX code has no colon
-            body = self._get(f"{self.prefix}/manifest/{ticker.replace(':', '/')}.json")
-            value = json.loads(body)
+            value = json.loads(kept[1] if kept else self._get(key))
+            self._asked = (*(t for t in self._asked if t != ticker), ticker)[-ASKED_KEPT:]   # a new value each time: read by another thread
         except self.s3.exceptions.NoSuchKey:
             value = None
         cache[ticker] = value

@@ -56538,6 +56538,56 @@
     "5460dc6bf"
    ],
    "from": "fix"
+  },
+  {
+   "key": "errors/M1173",
+   "finding_id": "M1173",
+   "title": "a ticker is slow the first time and as slow when it comes back",
+   "errors": [
+    "M1173"
+   ],
+   "finding": "ERRORS M1173 symptom: from HYPEUSDT to BBCA slower than from BBCA to ANTM; BTC, HYPE, BTC, HYPE: a ticker already open in the Terminal is read anew at every visit, a coin and a stock alike.",
+   "fix_note": "terminal-api reads a publication's manifests ahead; the page keeps its last loads (VISITS) and asks /bundle beside the chart; a coin's live prices leave with its /bundle; a benchmark is read once",
+   "author_test": "By its author only: test_state_read.py, asset_door/live_candles/seen vitest, ticker_switch_check.mjs path 9, timings on the stand-in.",
+   "recheck_action": "On the beta: A, B, A, B with coins, stocks and both, on D and 5M, before and after a publication; the live price and the newest candle right after a return of more than one candle; the audit rows against the openings (one per visit); a limited account and a visitor; a tab put away for minutes; the memory after twenty tickers.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1173",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "PENDING"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1174",
+   "finding_id": "M1174",
+   "title": "every change of ticker kept the ended page in memory again",
+   "errors": [
+    "M1174"
+   ],
+   "finding": "ERRORS M1174 symptom: ten changes of ticker in the Terminal take the page from 86 MB to 870 MB after a garbage collection; nothing is given back.",
+   "fix_note": "the right panel's reading of the alerts (everySeen) ends with its build; a test fails when a part under src/app leaves such a listener",
+   "author_test": "By its author only: ticker_switch_check.mjs path 8, seen.test.ts, memory measured over twelve changes.",
+   "recheck_action": "Read every list that lives as long as the page (listeners, hooks, maps of the shared modules) for a part of a build that joins it; weigh the page after twenty tickers and timeframes with panels, drawings, added assets and the multi-chart open.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1174",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "PENDING"
+   ],
+   "from": "fix"
   }
  ]
 }
