@@ -11907,7 +11907,7 @@ in its staleness check.
   (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
-### M1175 — A coin's tab loses its price and its change when the coin moves 10 % or more: the tab is as wide as a share's name needs (found 2026-12-26 by its author while UD715 was built; there since the coins came, `753d2b482`; fixed in `0629a8e46`, on the branch, not deployed; tested by its author only)
+### M1175 — A coin's tab loses its price and its change when the coin moves 10 % or more: the tab is as wide as a share's name needs (found 2026-12-26 by its author while UD715 was built; there since the coins came, `753d2b482`; fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`); tested by its author only)
 
 - **Symptom, measured (Terminal tab 196 px, 1440 px wide window, one tab):** `AAAUSDT` at ▼ 29.53% shows its name alone. With two digits before the point the name, the gap and the change take 131.4 px of the 130 there are.
 - **Root cause (VERIFIED):** the tab's width was one number for every ticker, measured on four letters (BBCA 34 px; EDGEUSDT 68). `fitQuotes` hides what does not fit, the price first; hiding the price wins nothing under a name that is wider, so it hid the change too and left
@@ -11916,9 +11916,9 @@ in its staleness check.
 - **Solution (permanent):** the tab's room follows its name (`roomForNames`, `--ws-st`): 196 px, and wider for a longer name, so that the widest change (▼ 100.00%) stands beside it; never from its figures, so a price that moves moves no tab. Many tabs still
   shrink together; what was hidden comes back when it needs no place of its own.
 - **Read after it:** AAAUSDT 208 px, both figures shown at every change; a share's tab 196 px as before.
-- **Status:** fixed in `0629a8e46`, on the branch, not deployed. `tests/test_tabs_live_browser.py`. Tested by its author only.
+- **Status:** fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`). `tests/test_tabs_live_browser.py`. Tested by its author only.
 
-### M1174 — Every change of ticker or timeframe in the Terminal kept the ended page in memory again: about 80 MB a stock, never given back (found 2026-12-26 by its author while M1173 was measured; on the beta since `15c1da92e` of the same day; fixed in `a64c25874`, on the branch, not deployed; tested by its author only)
+### M1174 — Every change of ticker or timeframe in the Terminal kept the ended page in memory again: about 80 MB a stock, never given back (found 2026-12-26 by its author while M1173 was measured; on the beta since `15c1da92e` of the same day; fixed in `a64c25874`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`); tested by its author only)
 
 - **Symptom, measured (after a garbage collection; the brokers' rows of three years, 5M):** ten changes of ticker: 86 MB to 870 MB, 31 MB of objects and 48 MB of arrays each. The page grows slower with every change and can stop.
 - **Root cause (VERIFIED: a picture of the memory, the path from the browser's roots to each ended build; gone with the one line changed):** M1171's fix gave the right panel's reading of the alerts a listener for "the page is seen again"
@@ -11928,9 +11928,9 @@ in its staleness check.
 - **Solution (permanent):** the panel's reading ends with its build (`onDispose`). `tests/data/seen.test.ts` fails when a part under `src/app` asks `onSeen` or `everySeen` without ending it, so the CI sees the next one; the checklist names the check of path 8 for
   any change under `terminal/src`.
 - **Read after it:** ten changes stop growing at about 245 MB (three years of brokers) and 285 MB (six years), what M1173 keeps on purpose included; path 8 passes.
-- **Status:** fixed in `a64c25874`, on the branch, not deployed. Tested by its author only.
+- **Status:** fixed in `a64c25874`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`). Tested by its author only.
 
-### M1173 — A ticker is slow the first time and as slow when it comes back: HYPEUSDT to BBCA slower than BBCA to ANTM, and BTC again after HYPE read anew (reported by the user 2026-12-26; there before crypto; fixed in `a64c25874`, on the branch, not deployed; tested by its author only)
+### M1173 — A ticker is slow the first time and as slow when it comes back: HYPEUSDT to BBCA slower than BBCA to ANTM, and BTC again after HYPE read anew (reported by the user 2026-12-26; there before crypto; fixed in `a64c25874`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`) and on terminal-api `70361ac2` (CLI upload); tested by its author only)
 
 - **The user:** "Dari HYPEUSDT ke BBCA lambat.. tidak secepat dari BBCA ke ANTM", and "ketika kita switch ke another ticker dan kita revisit the previous ticker, itu loadnya lebih cepat. Hampir sekejap ... bukan hanya untuk kripto, tapi juga untuk aset saham".
 - **Root cause of the first (VERIFIED in the HTTP log of the user's own session, 07:35 to 07:48 UTC, after terminal-api had started anew at 07:33):** not the kind of instrument. A process of terminal-api that has not read a ticker's manifest since the last
@@ -11946,9 +11946,11 @@ in its staleness check.
   3. A coin's live prices leave with its `/bundle` once one coin of its class was open; a benchmark is read once for the tickers compared with it.
 - **Measured (made-up prices on the real sizes, 200 ms from the server, click to chart):** back to a stock 507 to 63-88 ms on the day's chart, 581 to 151 on 1H; back to a coin 670 to 40-50 and 686 to 64-82. A first opening of a coin 667 to 258 ms; of a stock 532-569
   to 525-607 (the files' way is what it was).
+- **Read back on the beta's service** (`verification/asset_door/ud719_live_check.py`, 10:02 UTC, two minutes after its start): the first opening of 60 tickers taken over both lists: a stock 20 to 33 ms (median 24), a coin 17 to 45 (21), where each took 389 to 701 before.
+  Its log: 975 and 486 manifests read ahead in 65 and 33 s by each of the two processes, none failed.
 - **What it costs:** at most eight loads and 150 MB a page (a stock 17 to 30 MB, a coin 1 to 2), two for a chart of the multi-chart; a tab put away for a minute keeps the one in view. terminal-api: some 1,440 small reads per process after a publication that changed all of them.
 - **Does not cover:** the first opening of a stock still downloads its files (0.2-0.3 s, less from the browser's own store); a load of the whole page keeps nothing of the one before; the first minute after a start of terminal-api, while the manifests come in.
-- **Status:** fixed in `a64c25874`, on the branch, not deployed. `tests/test_state_read.py`, `terminal/tests/data/{asset_door,live_candles,seen}.test.ts`, `ticker_switch_check.mjs` path 9. Tested by its author only.
+- **Status:** fixed in `a64c25874`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`) and on terminal-api `70361ac2` (CLI upload). `tests/test_state_read.py`, `terminal/tests/data/{asset_door,live_candles,seen}.test.ts`, `ticker_switch_check.mjs` path 9. Tested by its author only.
 
 ### M1172 — An opening waits now and then for the database's disk: the audit row's commit takes 0.5 to 1.6 s (found 2026-12-26 by its author while measuring M1170; there before crypto; fixed in `5460dc6bf`, on terminal-api since `a9e94faa` (2026-12-26 07:33 UTC, CLI upload); tested by its author only)
 
@@ -12004,7 +12006,7 @@ in its staleness check.
 - **Solution (permanent):** the test takes the seconds out before it compares. The step itself was right.
 - **Status:** fixed in `7a2dc08b3`. Tested by its author only.
 
-### M1168 — An alert's chart opened without the alert's layout three times in a row on the CI, after M1119's fix (found 2026-12-26: Backend tests of `aeb9f7981` on `main` red; there since the layouts save by themselves; fixed in `0629a8e46`, on the branch, not deployed; tested by its author only)
+### M1168 — An alert's chart opened without the alert's layout three times in a row on the CI, after M1119's fix (found 2026-12-26: Backend tests of `aeb9f7981` on `main` red; there since the layouts save by themselves; fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`); tested by its author only)
 
 - **Symptom:** `test_alert_chart_browser.py::test_a_toast_opens_the_same_way[without tabs]`: the ticker (BBRI) and the timeframe (1W) are right, the layout is not the alert's (Swing): "Daily work" at the first try,
   none open at the next two. No message on the page. 943 other tests of that job passed.
@@ -12017,7 +12019,7 @@ in its staleness check.
 - **General class (KS-12, KS-20):** M1119's. Any opening of a layout on a slow connection.
 - **Solution (permanent):** an answer about a layout is taken only while that layout is still the one open here (`stillOpen`): a save, its refusal, a rename, a layout read after a sign-in. The change itself is still saved into the layout it was made in.
 - **Read after it:** the test that failed now and then: 12 of 12 passed. `test_a_save_that_answers_after_another_layout_was_opened_does_not_take_its_place` holds the answer back until the new layout is stored: red at every run before, green after.
-- **Status:** fixed in `0629a8e46`, on the branch, not deployed. Tested by its author only.
+- **Status:** fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`). Tested by its author only.
 
 ### M1167 — A coin's tab in EDGE had no logo and a price of two decimals (reported by the user 2026-12-26 with a picture: "tidak ada logo"; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, on the beta since `15c1da92e` (2026-12-26, edge-bff `a8c81310`); tested by its author only)
 
