@@ -379,8 +379,14 @@ export function drawSessions(host: HTMLElement, o: SessSpec) {
 export function clearDays() { for (const [id] of DAYS) { DAYS.set(id, null); sessMark(id) } }
 
 /* ============================== the rank chart of a window (every stock in rank order) ============================== */
-export interface DistSpec { rows: { t: string; v: number }[]; listed: Set<string>; fmt(v: number): string; log: boolean; sel(): string | null; pick(t: string): void; range(a: number, b: number): void }
+export interface DistSpec { rows: { t: string; v: number }[]; listed: Set<string>; fmt(v: number): string; log: boolean; sel(): string | null; pick(t: string): void;
+  /** the picked range of ranks (first, last): read at every drawing, so its mark outlives the drag; written while the drag
+      moves, at its end (`done`), and back to what it was when Escape ends it */
+  picked(): [number, number] | null; range(r: [number, number] | null, done: boolean): void }
 const DISTS = new Map<HTMLElement, () => void>();
+const DISTR = new WeakMap<HTMLElement, () => void>();
+/** the picked range of `host`'s rank chart changed elsewhere (Clear range): its mark follows */
+export const distRange = (host: HTMLElement | null) => { if (host) DISTR.get(host)?.() };
 /** the selection moved: every drawn rank chart marks the selected stock (its mark layer only) */
 export const distsSelect = () => { for (const [el, f] of [...DISTS]) { if (!el.isConnected) DISTS.delete(el); else f() } };
 /** the rank chart: one bar per stock, highest first (UI-ENHANCE-BATCH item 1, the user 2026-12-12: "zoom in menggunakan
@@ -389,12 +395,29 @@ export const distsSelect = () => { for (const [el, f] of [...DISTS]) { if (!el.i
       reset control (C5) or a double-click on the rank axis gives the whole universe back. The view is kept per chart.
     - Hover (C1): the dashed crosshair at the bar and at the pointer, the bar's value as a chip on the value axis, its
       ticker and rank as a chip on the rank axis below the plot (no label above the plot).
-    - A click selects the stock (its row in the window's table follows, T6): its dashed line and both chips stay; a drag
-      picks a range of ranks for the table. */
+    - A click selects the stock (its row in the window's table follows, T6): its dashed line and both chips stay.
+    - A drag picks a range of ranks for the table, which follows while it moves; Escape gives the range before it back. The
+      range stays marked after the release, through a zoom and a redraw, until it is cleared (C14; the user 2026-12-26, of
+      three options: "B"): a blue band with its edges, and its first and last stock with their ranks as blue pills on the
+      rank axis. The pills never cover each other nor a tick label (a label under one is left out). */
 /* the rank chart's window per host, kept across its drawings, with its glide (C15): t0/t1 where the zoom goes, `paint` the
    latest drawing's */
 const DISTZ = new WeakMap<HTMLElement, { n: number; z0: number; z1: number; t0?: number; t1?: number; raf?: number; last?: number; paint?: () => void }>();
 let DUID = 0;
+/* the picked range's colours: C14's blues, one set in both themes, as shared/chart-zoom.ts and the Terminal write them */
+const RANGE = { band: 'rgba(0,112,243,.1)', edge: 'rgba(0,112,243,.6)', pill: '#0070f3', ink: '#fff' };
+/** an axis text's width with tabular digits (textW measures proportional ones: a 1 is narrower there), once per text */
+const digitsW = (t: string, px: number, weight = 400) => textW(t.replace(/\d/g, '0'), px, weight);
+/** where the pills of a range stand: centred on its edges `x0` and `x1`, moved apart when they would touch and kept inside
+    [lo, hi]; `w` their widths (one for a range of one stock) */
+export function pillsAt(x0: number, x1: number, w: number[], lo: number, hi: number, gap = 4): number[] {
+  if (w.length < 2) return w.map(v => Math.max(lo, Math.min(hi - v, (x0 + x1) / 2 - v / 2)));
+  let a = x0 - w[0] / 2, b = x1 - w[1] / 2;
+  if (a + w[0] + gap > b) { const m = (x0 + x1) / 2; a = m - gap / 2 - w[0]; b = m + gap / 2 }
+  if (a < lo) { a = lo; b = Math.max(b, a + w[0] + gap) }
+  if (b + w[1] > hi) { b = hi - w[1]; a = Math.min(a, b - gap - w[0]) }
+  return [a, b];
+}
 export function drawDist(host: HTMLElement, o: DistSpec) {
   host.innerHTML = '';
   const [w, h] = sizeOf(host), L = 62, Rr = 8, T = 8, B = 24, iw = w - L - Rr, ih = h - T - B, n = o.rows.length;
@@ -406,13 +429,30 @@ export function drawDist(host: HTMLElement, o: DistSpec) {
   // a value without a finite place on the scale (a ratio of 0) stands at the scale's end, its own figure in its chip
   const ends = o.rows.map(r => f(r.v)).filter(Number.isFinite), hiAll = Math.max(0, ...ends), loAll = Math.min(0, ...ends);
   const vals = o.rows.map(r => Math.max(loAll, Math.min(hiAll, f(r.v)))), clip = `dc${++DUID}`;
-  host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><defs><clipPath id="${clip}"><rect x="${L}" y="0" width="${iw}" height="${h}"/></clipPath></defs><g class="db"></g><g class="dax"></g><g class="dm"></g><rect class="dr" x="0" y="${T}" width="0" height="${ih}" visibility="hidden"/></svg><button type="button" class="zrs" hidden style="top:2px;right:${Rr}px">${esc(W.resetZoom)}</button>`;
+  host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><defs><clipPath id="${clip}"><rect x="${L}" y="0" width="${iw}" height="${h}"/></clipPath></defs><g class="db"></g><g class="dr" clip-path="url(#${clip})"></g><g class="dax"></g><g class="drp"></g><g class="dm"></g></svg><button type="button" class="zrs" hidden style="top:2px;right:${Rr}px">${esc(W.resetZoom)}</button>`;
   const svg = host.querySelector('svg') as SVGSVGElement, db = svg.querySelector('.db') as SVGGElement, dax = svg.querySelector('.dax') as SVGGElement;
-  const dm = svg.querySelector('.dm') as SVGGElement, dr = svg.querySelector('.dr') as SVGRectElement, rst = host.querySelector('.zrs') as HTMLButtonElement;
+  const dm = svg.querySelector('.dm') as SVGGElement, dr = svg.querySelector('.dr') as SVGGElement, drp = svg.querySelector('.drp') as SVGGElement, rst = host.querySelector('.zrs') as HTMLButtonElement;
   db.setAttribute('clip-path', `url(#${clip})`);
   let X = (i: number) => L, Y = (u: number) => T, bw = 1;
   let ax = axHover(svg, [L, L + iw]), sx = axHover(svg, [L, L + iw]);
-  /** the bars, the axes' labels and the reset control of the current view */
+  let live: [number, number] | null = null;                  // the range under the drag, before it is given back
+  /** the picked range on the current view: its band, and the boxes its pills take on the rank axis */
+  const rangeMark = (): { x: number; w: number }[] => {
+    const c = live ?? o.picked(); dr.innerHTML = ''; drp.innerHTML = '';
+    if (!c || c[1] < Z.z0 || c[0] >= Z.z1) return [];
+    const x0 = X(c[0]), x1 = X(c[1]) + bw, y = T + ih + 16, f1 = (v: number) => v.toFixed(1);
+    dr.innerHTML = `<rect class="rb" fill="${RANGE.band}" x="${f1(x0)}" y="${T}" width="${f1(Math.max(1, x1 - x0))}" height="${ih}"/>` + [x0, x1].map(x => `<line class="re" stroke="${RANGE.edge}" x1="${f1(x)}" x2="${f1(x)}" y1="${T}" y2="${T + ih}"/>`).join('');
+    // a pill whose edge a zoom moved out of the view is left out: the band's open side says the range goes on
+    const ends = (c[0] === c[1] ? [c[0]] : c).map((i, k) => ({ x: k ? x1 : x0, t: `${o.rows[i].t} · #${i + 1}` }));
+    const w = ends.map(e => digitsW(e.t, 11, 600) + 10), at = pillsAt(x0, x1, w, L - 4, L + iw + Rr - 1), out: { x: number; w: number }[] = [];
+    ends.forEach((e, k) => {
+      if (c[0] !== c[1] && (e.x < L - 0.5 || e.x > L + iw + 0.5)) return;
+      drp.insertAdjacentHTML('beforeend', `<rect class="rp" fill="${RANGE.pill}" rx="3" x="${f1(at[k])}" y="${y - 13}" width="${f1(w[k])}" height="18"/><text class="rpt" x="${f1(at[k] + 5)}" y="${y}" style="fill:${RANGE.ink}">${esc(e.t)}</text>`);
+      out.push({ x: at[k], w: w[k] });
+    });
+    return out;
+  };
+  /** the bars and the reset control of the current view, then its axes (axes()) */
   const paint = () => {
     const span = Z.z1 - Z.z0, i0 = Math.max(0, Math.floor(Z.z0)), i1 = Math.min(n - 1, Math.ceil(Z.z1) - 1);
     const inView = vals.slice(i0, i1 + 1), hi = Math.max(0, ...inView), lo = Math.min(0, ...inView);
@@ -420,13 +460,18 @@ export function drawDist(host: HTMLElement, o: DistSpec) {
     let b = '';
     for (let i = i0; i <= i1; i++) { const r = o.rows[i], y = Y(vals[i]), y0 = Y(0); b += `<rect class="${o.listed.has(r.t) ? (r.v > 0 ? 'bup' : 'bdn') : 'bmu'}" x="${X(i).toFixed(2)}" y="${Math.min(y, y0).toFixed(1)}" width="${bw.toFixed(2)}" height="${Math.max(0.5, Math.abs(y - y0)).toFixed(1)}"/>` }
     db.innerHTML = b;
-    const top = i0, bot = i1, step = span > 120 ? 50 : span > 60 ? 20 : span > 25 ? 10 : span > 10 ? 5 : 1;
+    rst.hidden = Z.z0 <= 0 && Z.z1 >= n;
+    axes();
+  };
+  /** the picked range, the axes' labels (none under a pill) and the hover layers, on the bars as they stand */
+  const axes = () => {
+    const span = Z.z1 - Z.z0, top = Math.max(0, Math.floor(Z.z0)), bot = Math.min(n - 1, Math.ceil(Z.z1) - 1), pills = rangeMark(), step = span > 120 ? 50 : span > 60 ? 20 : span > 25 ? 10 : span > 10 ? 5 : 1;
+    const clear = (k: number) => { if (!pills.length) return true; const w = digitsW(`#${k + 1}`, 10.5), x = X(k) + bw / 2 - w / 2; return !pills.some(p => x < p.x + p.w + 4 && x + w > p.x - 4) };
     let a = `<line x1="${L}" x2="${L + iw}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--chart-base)"/>`
       + `<text class="ax" data-ax="yl" x="${L - 6}" y="${T + 4}" text-anchor="end">${esc(o.fmt(o.rows[top].v))}</text>`
       + `<text class="ax" data-ax="yl" x="${L - 6}" y="${T + ih}" text-anchor="end">${esc(o.fmt(o.rows[bot].v))}</text>`;
-    for (let k = Math.ceil(Z.z0 / step) * step; k < Z.z1; k += step) if (k > 0 || step === 1) a += `<text class="ax" data-ax="x" x="${(X(k) + bw / 2).toFixed(1)}" y="${T + ih + 16}" text-anchor="middle">#${k + 1}</text>`;
+    for (let k = Math.ceil(Z.z0 / step) * step; k < Z.z1; k += step) if ((k > 0 || step === 1) && clear(k)) a += `<text class="ax" data-ax="x" x="${(X(k) + bw / 2).toFixed(1)}" y="${T + ih + 16}" text-anchor="middle">#${k + 1}</text>`;
     dax.innerHTML = a;
-    rst.hidden = Z.z0 <= 0 && Z.z1 >= n;
     // the hover layers read the tick labels when made: made again for the new labels
     ax.hide(); sx.hide(); svg.querySelectorAll('g.axh').forEach(g => g.remove());
     ax = axHover(svg, [L, L + iw]); sx = axHover(svg, [L, L + iw]);
@@ -450,14 +495,22 @@ export function drawDist(host: HTMLElement, o: DistSpec) {
     ax.show({ lines: [[x, T, x, T + ih], [L, y, L + iw, y]], chips: chips(i) });
   };
   DISTS.set(host, () => mark(selI()));
-  let down: number | null = null, moved = false;
-  svg.onpointerdown = e => { if (e.button !== 0) return; down = at(e); moved = false; svg.setPointerCapture(e.pointerId) };
+  DISTR.set(host, () => { if (down === null) axes() });
+  let down: number | null = null, moved = false, before: [number, number] | null = null;
+  /** the drag ends: `keep` its range, or (Escape, a gesture the browser took) the one before it */
+  const end = (keep: boolean) => { removeEventListener('keydown', onEsc, true); down = null; const was = live; live = null; if (was) o.range(keep ? was : before, true); axes() };
+  const onEsc = (k: KeyboardEvent) => { if (k.key !== 'Escape' || down === null || !moved) return; k.preventDefault(); k.stopImmediatePropagation(); end(false) };   // the window stays open
+  svg.onpointerdown = e => { if (e.button !== 0) return; down = at(e); moved = false; before = o.picked(); addEventListener('keydown', onEsc, true); svg.setPointerCapture(e.pointerId) };
   svg.onpointermove = e => {
     const i = at(e), my = e.clientY - svg.getBoundingClientRect().top;
-    if (down !== null && Math.abs(i - down) > 1) { moved = true; ax.hide(); const a = Math.min(i, down), b = Math.max(i, down); dr.setAttribute('visibility', 'visible'); dr.setAttribute('x', String(X(a))); dr.setAttribute('width', String(X(b + 1) - X(a))) }
-    else hover(i, my);
+    if (down === null || !moved && Math.abs(i - down) <= 1) { hover(i, my); return }
+    moved = true;
+    const r: [number, number] = [Math.min(i, down), Math.max(i, down)];
+    if (live && live[0] === r[0] && live[1] === r[1]) return;
+    live = r; o.range(r, false); axes();
   };
-  svg.onpointerup = e => { const i = at(e); if (down !== null) { if (moved) o.range(Math.min(i, down), Math.max(i, down)); else o.pick(o.rows[i].t) } down = null; dr.setAttribute('visibility', 'hidden') };
+  svg.onpointerup = e => { if (down === null) return; const i = at(e), was = moved; end(true); if (!was) o.pick(o.rows[i].t) };
+  svg.onpointercancel = () => { if (down !== null) end(false) };
   svg.onpointerleave = () => { if (down === null) { ax.hide(); mark(selI()) } };
   /* C15 (smooth, the user 2026-12-13): the window glides to where the wheel or a reset sends it; each turn of the wheel adds
      to that target, so a fast wheel zooms as far as its turns */

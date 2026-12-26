@@ -25405,7 +25405,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a new table and the lists that name every table (KS-24). The other list, the grants' record (`test_cdb_grants_and_records.py`), passes.
 - **Solution (permanent):** the table with its three rights (SELECT, INSERT, DELETE) as a migration's group of its own.
 - **Lesson:** a migration of `edge_bff` runs the provisioned login tests (`pytest -k provisioned`) before it is applied; a cancelled CI run is no answer.
-### M1432 — A tight flag breaks out upwards on a new low, its invalidation above its entry (found 2026-12-26 by checker E1 (agents_20261226-cp-consistency-r1, E1-1); not deployed, fixed on the branch in `4d700c47b`; tested by its author only)
+### M1432 — A tight flag breaks out upwards on a new low, its invalidation above its entry (found 2026-12-26 by checker E1 (agents_20261226-cp-consistency-r1, E1-1); fixed in `4d700c47b`, on the beta since `eedb74ce8`; tested by its author only)
 
 - **Symptom:** BRIS 1h, Strict, 2024-09-20 16:00: a flat bar at 3,030, down from 3,090 and a new low, confirms a bullish tight flag at 3,025 with its invalidation at 3,060. On samples of real bars 2 to 6 of 100 shown tight flags in Strict and 6 to 12 in Loose had the breakout on the wrong side of the invalidation; the page's list and the Terminal's signal read them.
 - **Verified root cause:** the pullback's falling line (least squares, raised) is extended past the bars it was fitted on; `core.ts` `step` asked only for a close beyond the line, never that the line still stands beyond the level that ends the pattern. Measured before and after on the same bars: 14 to 0, 74 to 0 (daily), 20 to 0, 84 to 0 (1h).
@@ -25414,7 +25414,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed: `tests/consistency.test.ts` (five walks on which the old engine breaks the rule, both profiles).
 - **Lesson:** two levels of one pattern are held to each other where every family passes.
 
-### M1433 — A screen left by its page: one failing timeframe ends the scans of the others (found 2026-12-26 by checker E5 (agents_20261226-cp-consistency-r1, E5-1, E5-2); on the beta since `558195912`; not deployed, fixed on the branch in `91f917e21`; tested by its author only)
+### M1433 — A screen left by its page: one failing timeframe ends the scans of the others (found 2026-12-26 by checker E5 (agents_20261226-cp-consistency-r1, E5-1, E5-2); the fault on the beta since `558195912`; fixed in `91f917e21`, on the beta since `eedb74ce8`; tested by its author only)
 
 - **Symptom:** with 1D failing at the worker and 4h still scanning, the server gave up after half a minute and 4h was never stored; and when the first ask of one timeframe failed, the others were not followed at all.
 - **Verified root cause:** `PatternScan.finish` counted failures per round of all timeframes, and `step` raised as soon as one failed; `start_scan` raised before it held the screen. The test of CP250 passed because its second timeframe ended in the first round.
@@ -25423,7 +25423,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed: `test_pattern_scan.py`, two tests that fail on the code before.
 - **Lesson:** a test of "one fails, the others go on" keeps the others going longer than the failure is counted.
 
-### M1434 — Pattern Scan: Strict or Loose highlighted over the other profile's patterns (found 2026-12-26 by checkers E4 and E5 (agents_20261226-cp-consistency-r1, E4-2, E5-6); not deployed, fixed on the branch in `4d700c47b`; tested by its author only)
+### M1434 — Pattern Scan: Strict or Loose highlighted over the other profile's patterns (found 2026-12-26 by checkers E4 and E5 (agents_20261226-cp-consistency-r1, E4-2, E5-6); fixed in `4d700c47b`, on the beta since `eedb74ce8`; tested by its author only)
 
 - **Symptom:** Loose pressed while a Strict screen runs: the segment says Loose, the list, the heatmap and the price pill stay Strict, also after the screen ends. The same when the stored Loose screen cannot be read.
 - **Verified root cause:** `app.ts` `setProfile` moved the choice first, returned while a screen ran, and nothing read the chosen profile afterwards; a failed read did not put the choice back.
@@ -25432,7 +25432,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed: look check S5 (fails on the page before).
 - **Lesson:** a control's state is what the data under it says, not what was pressed.
 
-### M1435 — Pattern Scan's server: a screen of the publication before, a slot that is never run again, old candles kept (found 2026-12-26 by checker E5 (agents_20261226-cp-consistency-r1, E5-3, E5-4, E5-5); not deployed, fixed on the branch in `91f917e21`; tested by its author only)
+### M1435 — Pattern Scan's server: a screen of the publication before, a slot that is never run again, old candles kept (found 2026-12-26 by checker E5 (agents_20261226-cp-consistency-r1, E5-3, E5-4, E5-5); fixed in `91f917e21`, on the beta since `eedb74ce8`; tested by its author only)
 
 - **Symptom:** (1) with a new publication named by terminal-api and the worker still on the one before, a Screen stored and showed the old one; (2) terminal-api unreadable at 11:00: the scans of that slot never ran; (3) a result whose row was claimed earlier has a smaller id, and the other site kept the candles of the older result.
 - **Verified root cause:** (1) the rule stood in the scheduled scans only; (2) the loop marked the slot as begun whatever its run answered; (3) `KeptCandles.refresh` took the greater id for the newer result, while the table orders by publication. All three proven with the fake worker; how often each happens on Railway is not measured.
@@ -25441,7 +25441,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed: `test_pattern_scan.py`, three tests that fail on the code before.
 - **Lesson:** what is newest is asked of the data's own time, never of a row's number.
 
-### M1436 — Loose misses triples that Strict shows (found 2026-12-26 by checker E1 (agents_20261226-cp-consistency-r1, E1-2); not deployed, fixed on the branch in `4d700c47b`; tested by its author only)
+### M1436 — Loose misses triples that Strict shows (found 2026-12-26 by checker E1 (agents_20261226-cp-consistency-r1, E1-2); fixed in `4d700c47b`, on the beta since `eedb74ce8`; tested by its author only)
 
 - **Symptom:** BRIS 1D (2018-12) and BANK 1h (2025-05): a triple in Strict, nothing in Loose; about 1 of 100 double, triple and head and shoulders patterns.
 - **Verified root cause:** five points whose middle stands out by 0.15 to 0.2 of the height are a head and shoulders in Loose, whose other rules then refuse them; they were read one way only.
@@ -25450,7 +25450,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed: `tests/consistency.test.ts`.
 - **Lesson:** a profile that is wider in every limit is checked to hold what the narrower one shows.
 
-### M1437 — The same pattern read otherwise when mirrored, a continuation nobody was shown, one top reported twice (found 2026-12-26 by checkers E1 and E2 (agents_20261226-cp-consistency-r1, E1-4, E2-2, E2-3); not deployed, fixed on the branch in `4d700c47b`; tested by its author only)
+### M1437 — The same pattern read otherwise when mirrored, a continuation nobody was shown, one top reported twice (found 2026-12-26 by checkers E1 and E2 (agents_20261226-cp-consistency-r1, E1-4, E2-2, E2-3); fixed in `4d700c47b`, on the beta since `eedb74ce8`; tested by its author only)
 
 - **Symptom:** (1) BBTN 1D: a close exactly on a line waits in the bullish reading and breaks out in the mirrored one; (2) UNTR 1D: a short continuation confirmed although no bar had listed it (about 2 of 1,000); (3) MIDI 4h: an ended short reading stood beside the one of the same top that broke out (about 3 of 1,000).
 - **Verified root cause:** (1) a comparison decided by the last bit of a rounding; (2) the blade's reach was read on bars before the pole's end was known; (3) the two readings have two keys, one with a breakout and one without.
@@ -25459,7 +25459,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed: `tests/consistency.test.ts` (walks on which the old engine breaks each).
 - **Lesson:** a type and its mirror are compared on prices with decimals too.
 
-### M1438 — Terminal, Chart Patterns: target labels on each other and under the chart's note, a removed pattern in the help, and two checks that no longer ran (found 2026-12-26 by checker E3 (agents_20261226-cp-consistency-r1, E3-1, E3-2) and by the main agent while mending them; not deployed, fixed on the branch in `91f917e21`; tested by its author only)
+### M1438 — Terminal, Chart Patterns: target labels on each other and under the chart's note, a removed pattern in the help, and two checks that no longer ran (found 2026-12-26 by checker E3 (agents_20261226-cp-consistency-r1, E3-1, E3-2) and by the main agent while mending them; fixed in `91f917e21`, on the beta since `eedb74ce8`; tested by its author only)
 
 - **Symptom:** (1) with several living targets at one level the third label lay on the second or under "Data through ..."; (2) the indicator's help still said "36 tipe" and "base" after CP217; (3) `i68_hide_check.mjs` stopped with no result and `i68_settings_check.mjs` failed, unseen.
 - **Verified root cause:** (1) a label had two places to try; (2) the types were taken out of the lists and not of the sentences; (3) the checks' made-up series held a living pattern only by chance, which the engine's changes ended, and no workflow runs them.
@@ -25468,7 +25468,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed: `chart_patterns_paint.test.ts`, `chart_patterns_draw.test.ts`, `chart_patterns_hide.test.ts` (in CI); both browser checks pass, 69 and 71.
 - **Lesson:** a check that runs nowhere is worth what its last run was; its fixture at least is tested in CI.
 
-### M1439 — Pattern Scan: the line under a sorted list cut, labels on candles on a narrow chart, Reset alone on a line, three smaller ones (found 2026-12-26 by checkers E4 and E5 (agents_20261226-cp-consistency-r1, E4-3 to E4-8, E5-7); not deployed, fixed on the branch in `4d700c47b`; tested by its author only)
+### M1439 — Pattern Scan: the line under a sorted list cut, labels on candles on a narrow chart, Reset alone on a line, three smaller ones (found 2026-12-26 by checkers E4 and E5 (agents_20261226-cp-consistency-r1, E4-3 to E4-8, E5-7); fixed in `4d700c47b`, on the beta since `eedb74ce8`; tested by its author only)
 
 - **Symptom:** (1) sorting a column cut the line under the list from 34 to 20 px and pushed it out of the All columns window; (2) at 1096 and 390 px 21 of 108 charts had a label on candles though a place was free (M1426 checked 1440 only); (3) Reset alone on a second line at 1384 px; (4) "15m data is not available ...; screened 15m, 1h ..."; (5) the empty list named a "quality" filter that is gone; (6) the heatmap's counts could not be reached by the keyboard.
 - **Verified root cause:** (1) the sort line appears without the list being measured again; (2) a label tried named places only; (3) nothing kept Reset company when it alone did not fit; (4) the note joined the last screen's timeframes with the missing ones; (5) words of a filter taken out by CP95; (6) no key handled a count.
@@ -25477,7 +25477,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed: look check T6, C10c, KR1, S3 and HM3 (each fails on the page before).
 - **Lesson:** a rule about free room is measured at the narrow widths first.
 
-### M1440 — Records and derived files behind the code: the pattern documents, the engine's identity, two registries (found 2026-12-26 by checkers E1, E2, E3 and E5 (agents_20261226-cp-consistency-r1, E1-5, E2-1, E2-4 to E2-6, E3-5, E3-6, E5-8 to E5-10); not deployed, fixed on the branch in `4d700c47b`; tested by its author only)
+### M1440 — Records and derived files behind the code: the pattern documents, the engine's identity, two registries (found 2026-12-26 by checkers E1, E2, E3 and E5 (agents_20261226-cp-consistency-r1, E1-5, E2-1, E2-4 to E2-6, E3-5, E3-6, E5-8 to E5-10); fixed in `4d700c47b`, on the beta since `eedb74ce8`; tested by its author only)
 
 - **Symptom:** CHART_PATTERNS.md gave one profile's limits as both, an old setting's name and an old count; the contract lacked a field and named a type that does not exist; the access matrix, the worker's README and railway.ts told an older state; the form of the candles kept with a result was not in the engine's identity; and the Backtest's and Screener's registries were not rebuilt with I68's words in `91f917e21` (the branch only, put right in `4d700c47b`).
 - **Verified root cause:** sentences written by hand beside values a script derives; the identity followed the engine's folder and not what the worker's row rules load from edge-bff.
@@ -25501,3 +25501,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **After the merge with `main` `2617d1e3a`:** the same 180 clicks: 0 wrong (29 on `main`'s build the same hour; the hover named the point under it 180 of 180 times on both). The full `look_check11` PASS with fresh rows, run as three parts that hold every block once (381 s); the changed map step fails on `main`'s build at both widths (30 Nov clicked, 10 Dec selected). Terminal vitest 2,536.
 - **Status:** fixed in `2df8fb494`, on the beta since `54060ab99` (2026-12-26, edge-bff `7df7a8c5`); the script the beta serves is the build tested, byte for byte; not on the live site (`6c739f7fc`); tested by its author only.
 - **Lesson:** what the hover names and what a click selects come from one function; a check changed to step around a failing sample first says why the sample failed.
+
+### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)
+
+- **Symptom:** (1) a drag across the rank chart fills the table with the stocks of the range, and the grey band goes when the button is released: "di bagian screenshot 1 ini kita tidak tahu bagian mana ini in terms of the posisi". (2) With a range picked over 1D, pressing 1M keeps "112 stocks" and names others (AVJL → AEUK became AXOU → AJEC, made-up data). (3) With a range at the low end picked over 1M (595 stocks), pressing 1D (557) empties the window: "Waiting for data. Cannot read properties of undefined (reading 't')", with a Try again that gives the same.
+- **Verified root cause (each seen on the build of `main` `eedb74cea`):** (1) `charts.ts` `drawDist` drew the range only while the pointer was down and hid it in `onpointerup`, although C14 (the user 2026-12-11) keeps a picked range marked; the rank chart had its drag before that rule and its row in section 5 of `CHART_INTERACTIONS.md` did not name the gap. (2, 3) `windows.ts` kept the range as two positions (`WS.range = [x, y]`) and read them from whatever ranking stood there next; nothing tied them to the ranking they were picked on.
+- **General class:** KS-11: a pick stored as positions in a list and not ended when the list changes. The same would come from a filter, a new publication or the panel's own switch, on every ranked window (f1, f2, f3, f5, f6, p4, b2), not only a period. Looked for elsewhere: the page's other picks (a stock, a sector, a day) are kept by name or date.
+- **Solution (permanent):** the range is drawn from the window's state at every drawing (`DistSpec.picked`): a blue band with its edges and two pills, the first and the last stock with their ranks (the user's option "B"), through a zoom, a redraw and Show chart, until Clear range. The state holds the names of the stocks the range was drawn over; a ranking that has others there lets the range go. The table follows while the drag moves; Escape gives the range before the drag back and leaves the window open. A click listener that gathered one more copy per redraw on the panel is bound to the title line instead.
+- **Covers / does not cover:** every ranked window, whatever changes the ranking. A range is not carried to the "same" stocks of another window: they are not neighbours there.
+- **Tests:** `leaderboard/tests/scope.test.ts` (the pills never touch nor leave the chart, 508 ranges); look check RG1 (the mark after the release against the table's title, the chart's two ends, a zoom, Escape, a click, Show chart, Clear range, another window).
+- **Status:** fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); not on the live site; tested by its author only.
+- **Lesson:** a pick is kept by what was picked, not by where it stood; a rule that says "stays marked" is checked on every chart that already had the gesture, not only on the one it was written for.
