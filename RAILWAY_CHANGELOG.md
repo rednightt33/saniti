@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-26 — UD717 (ERRORS M1172): terminal-api `a9e94faa`, a grant's commit no longer waits for the database's disk
+
+- **The user's words (2026-12-26):** "Hilangkan jeda itu", to "Boleh saya hilangkan juga jeda sesekali dari pencatatan akses di database itu?", asked with the cause, the risk (the access rows of the last half second when the database dies) and that only the beta's data service is uploaded.
+- **What moved:** `5460dc6bf`: the commit of the access records (`apps/terminal-api/app/store.py`), the tidying of old rows on a thread of its own. No variable, no migration, no other service.
+- **Sync (07:33 UTC):** `origin/main` `dcd0cd22f`, contained; nothing WAITING or BUILDING.
+- **terminal-api `a9e94faa`** SUCCESS 07:33:14 UTC (CLI upload of `git archive` of `5460dc6bf`; the API of the beta and of the shared workers). Rollback: redeploy `2bd23c3b`.
+- **Read back** (`verification/asset_door/ud714_live_check.py` on orc-test-runner, 07:34 to 07:38 UTC, `VAR_REMOVED`): VERDICT PASS; 40 openings 33 to 73 ms but one of 455 (a manifest's first read), 71, 101 and 100 ms after 65 s of rest; no `grant_slow`, no warning in its log.
+- **What the live site sees:** nothing: terminal-api-live is a service of its own and was not uploaded.
+
 ## 2026-12-26 — UD714 and UD716 (ERRORS M1165 to M1171): pair names, decimals and the tab's logo, and the Terminal's tabs as fast as before crypto; the beta (`edge-bff`) on `15c1da92e`; terminal-api, asset-price-loader, asset-price-cron and asset-publisher uploaded
 
 - **The user's words (2026-12-26):** "Perbaiki lalu pasang", to "Boleh saya perbaiki dua penyebab lambat ini, lalu pasang ke beta bersama nama, desimal, dan logo?", asked with the two causes and their measurements, that it is measured again against the build before crypto before anything is deployed, the services, and that the live site does not change.

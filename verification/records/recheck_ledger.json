@@ -56456,7 +56456,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Dokumen dan CI",
    "fix_commits": [
@@ -56511,6 +56511,31 @@
    "area": "Pintu aset (crypto)",
    "fix_commits": [
     "15c1da92e"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1172",
+   "finding_id": "M1172",
+   "title": "an opening waited now and then for the database's disk",
+   "errors": [
+    "M1172"
+   ],
+   "finding": "ERRORS M1172 symptom: 36 grant_slow of terminal-api between 24 and 26 December 2026, 25 of them nearly all in the step commit (0.5-1.6 s), while a person waited for the opening.",
+   "fix_note": "the transactions that write only a grant's records do not wait for the disk (store.tx(records=True)); the tidying has its own thread",
+   "author_test": "By its author only: test_grant_commit.py, commit_wait_check.py and ud714_live_check.py on Railway.",
+   "recheck_action": "Read grant_slow of terminal-api over a week: no commit step over 100 ms. The audit rows of an hour of use against the requests of the HTTP log: none missing. The quota of a limited account refuses at its limit with several requests at once. A sign-in, a password change and an administrator's change still wait (synchronous_commit on).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1172",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "5460dc6bf"
    ],
    "from": "fix"
   }

@@ -11907,15 +11907,22 @@ in its staleness check.
   (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
-### M1172 — An opening waits now and then for the database's disk: the audit row's commit takes 0.5 to 1.6 s (found 2026-12-26 by its author while measuring M1170; there before crypto; OPEN, UD717)
+### M1172 — An opening waits now and then for the database's disk: the audit row's commit takes 0.5 to 1.6 s (found 2026-12-26 by its author while measuring M1170; there before crypto; fixed in `5460dc6bf`, on terminal-api since `a9e94faa` (2026-12-26 07:33 UTC, CLI upload); tested by its author only)
 
 - **Symptom:** one opening in some takes 0.5 s or more longer than the others. terminal-api logged 36 `grant_slow` between 24 December 13:00 and 26 December 07:13 UTC; in 25 of them nearly the whole time is the step `commit`, in the others `usage`,
   `lock`, `limits` or `audit`.
-- **Root cause (VERIFIED for the step, by the service's own times of each; the disk itself is not measured):** `/bundle` counts the files against the quota and writes its audit row in one transaction before it answers (`main.py` `grant`); its
-  commit returns when PostgreSQL has the write on its disk. What makes the disk slow in those moments (a checkpoint, a neighbour on the host, another job) is **suspected, not seen**; the check: `log_checkpoints` and the times of the slow commits beside each other.
+- **Root cause (VERIFIED: the service's own times of each step, and `verification/asset_door/commit_wait_check.py` on the database for 4 minutes, 07:28 to 07:32 UTC):** `/bundle` counts the files against the quota and writes its audit row in one transaction before it answers (`main.py` `grant`); its
+  commit returns when PostgreSQL has the write on its disk. Of 1,989 commits that wait, 16 took over 100 ms (median 4.9, at most 411); of as many that do not, none (0.9, at most 17.6), side by side in the same minutes. It is the disk's own unevenness: the slow
+  ones do not stand at the checkpoints (every 5 minutes, 6 to 12 pages written). **Not seen:** why the disk is slow then (the volume is Railway's).
 - **General class (KS-13):** a person waits for a write that only the records need. Every route that grants a file.
-- **Proposal (asked, UD717):** the commit of that transaction does not wait for the disk (`SET LOCAL synchronous_commit = off`): a crash of PostgreSQL within about half a second could lose the last audit rows and their count against the quota, nothing else.
-- **Status:** OPEN.
+- **Solution (permanent, the user 2026-12-26: "Hilangkan jeda itu", UD717):** the transactions that write only a grant's records do not wait for the disk (`store.tx(records=True)`: `SET LOCAL synchronous_commit = off`; `/bundle`, `/files`, `/reference`, the page
+  families, `/history`). Every other session sees the rows at once, so a quota counts them; a crash of PostgreSQL may lose the last 0.6 s of them. Sign-ins, sessions, passwords and settings wait as before. The six-hourly tidying of old rows,
+  which ran inside the first opening of each six hours, has a thread of its own.
+- **Read back after the deploy** (`ud714_live_check.py`, 07:34 to 07:38 UTC): 40 openings one after the other 33 to 73 ms but one, and 71, 101 and 100 ms after 65 s of rest. The one (455 ms) and the very first (584) are each of the two
+  processes' first read of the ticker's manifest from the bucket's region; the 551 of M1170's read-back fits the same, unproven.
+- **Does not cover:** that first read of a ticker's manifest after each publication (0.45 s, once per process; asked, UD718); the 11 of the 36 whose time was in a reading step (`usage` 6, `lock` 3, `limits` 1, `audit` 1): those pages come from the disk when heavy
+  work has pushed them out of memory (in memory the query takes 0.5 ms).
+- **Status:** fixed in `5460dc6bf`. `tests/test_grant_commit.py`. Tested by its author only.
 
 ### M1171 — Every open tab kept drawing its live prices behind the one shown: with coins, changing and opening tabs grew ten times slower (reported by the user 2026-12-26: "saya merasa sekarang load asset malah tambah lama, baik untuk saham dan crypto, switcihg tabs, tambah tabs jadi lebh lama juga"; on the beta since `753d2b482`; fixed in `15c1da92e`, on the beta since the same commit (2026-12-26, edge-bff `a8c81310`); tested by its author only)
 
