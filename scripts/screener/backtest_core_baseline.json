@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
-  "base_commit": "2617d1e3adab3d2604d80e51a897e89856ec870d",
-  "recorded_on": "60007a0d98e3c78ef879736726a4dbe729507dfb",
+  "base_commit": "d770942bff71b495e8d40f848217c88700067995",
+  "recorded_on": "f16f6bf3f9a6f061a5f66a8c0f77fc9ae84ffbe3",
   "recorded_at": "2026-12-26",
-  "engine_version": "7b18ffbf490a858f",
-  "base_engine_version": "aa741bef5fcc67f5",
-  "registry_version": "f02a99e47063d858",
-  "core_tree": "eb41bce0f6b72740b546b0fafce2a7d0493c4019274adf44b39925e235fe574d",
+  "engine_version": "9d2bbe67fb0f3011",
+  "base_engine_version": "7b18ffbf490a858f",
+  "registry_version": "4d0c6c01cf368c19",
+  "core_tree": "9d6a3bdd5015c901eac715f6043ce80520079416aed91343eb0315e7decde8d5",
   "core_files": 22,
   "exec": {
-    "section": "EXEC-CHART-PATTERNS",
-    "decision": "Pakai saran Anda",
+    "section": "EXEC-REFINE-23DEC",
+    "decision": "Bangun sekarang",
     "date": "2026-12-26"
   },
-  "note": "The Terminal's lab indicator I68: the mark Lower TF and the target's word on its card and drawing (CP253); its help texts (no Base, 32 types); versions and hashes alone, no formula"
+  "note": "EDGE Volatile (I54): its entry gains the served display of the Terminal and its formula stands between marks the Terminal public build leaves out; no value changes (UD664). Net Flow Streak gains a Plot choice, drawn only (UD665)"
 }

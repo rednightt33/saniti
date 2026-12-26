@@ -44,6 +44,7 @@ from .corp_actions import CorpActions
 from .broker_pnl import BrokerPnl
 from .leaderboard import Leaderboard
 from .pattern_scan import PatternScan
+from .volatile import Volatile
 from .watchlist import Watchlist
 from .radar import Radar
 from .examples import Examples
@@ -331,6 +332,7 @@ def create_app(settings=None, store=None, orc=None):
     overview = Overview(settings)                       # EXEC-OVERVIEW O4
     sector = Sector(settings)                           # EXEC-SECTOR-ANALYSIS S3
     corp_actions = CorpActions(settings)                # EXEC-CORP-ACTION F4
+    volatile = Volatile(settings)                       # UD664: the bars of EDGE Volatile's Market temperature
     broker_pnl = BrokerPnl(settings)                    # EXEC-BROKER-PNL P4
     leaderboard = Leaderboard(settings, overview)       # EXEC-LEADERBOARD (and the Overview files, under leaderboard.view)
     pattern_scan = PatternScan(settings, store)         # EXEC-CHART-PATTERNS F3, CP55 B-CP57, PS-R13: the pattern-worker, stored results, the scheduled scans
@@ -537,6 +539,7 @@ def create_app(settings=None, store=None, orc=None):
         await overview.aclose()
         await sector.aclose()
         await corp_actions.aclose()
+        await volatile.aclose()
         await broker_pnl.aclose()
         await leaderboard.aclose()
         await pattern_scan.aclose()
@@ -1117,6 +1120,7 @@ def create_app(settings=None, store=None, orc=None):
     radar.routes(app, auth)
     overview.routes(app, auth)
     sector.routes(app, auth)                 # EXEC-SECTOR-ANALYSIS S3: /api/v1/sector (index and files), sector.view
+    volatile.routes(app, auth)               # UD664: /api/v1/volatile, the holders of terminal.indicator:I54
     corp_actions.routes(app, auth)           # EXEC-CORP-ACTION F4: /api/v1/corp_actions (index and file), corp_actions.view
     # EXEC-BROKER-PNL P4: /api/v1/broker_pnl (index, file, aggregate, stock/<ticker>; broker_pnl.view) and the beta's
     # /api/v1/broker_pnl_lab/custom (broker_pnl_lab.custom; 404 on the live site, principal.BETA_ONLY_TABS)

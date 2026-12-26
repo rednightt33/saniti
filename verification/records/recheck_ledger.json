@@ -58821,7 +58821,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "34741caea",
@@ -58847,7 +58847,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "34741caea",
@@ -58923,7 +58923,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "34741caea",
@@ -58949,7 +58949,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "e980938a9"
@@ -60538,6 +60538,101 @@
     "2df8fb494"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1460"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "branch",
+   "from": "feature",
+   "status": "to_check",
+   "key": "feature/UD665-blocks",
+   "finding_id": "UD665-blocks",
+   "area": "Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665)",
+   "title": "Net Flow Streak: Blocks, the fifth Plot choice",
+   "finding": "Check on the beta (Terminal, BBRI and a stock with long streaks): Settings, Plot, Blocks draws one block per run of net buying (upper lane, soft green) or net selling (lower lane, soft red), as wide as the run; the figure in the legend equals the Histogram's on every day; the lanes are named Buy and Sell on the axis; zoom, pan, a colour of one's own, a hidden indicator, a reload and a saved layout keep it.",
+   "fix_commits": [
+    "1d4c6257f"
+   ],
+   "fix_note": "terminal/src/app/stripSeries.ts blocks, runsOf; flowRegistry.json FL26 plot",
+   "author_test": "strip_blocks.test.ts 5; browser pictures beside the mockup at 1440",
+   "recheck_action": "Compare Blocks with Histogram on the same stock day by day; 1440 and 390 px; weekly and monthly.",
+   "evidence": "EXEC.md UD665"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "branch",
+   "from": "feature",
+   "status": "to_check",
+   "key": "feature/UD665-mark",
+   "finding_id": "UD665-mark",
+   "area": "Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665)",
+   "title": "The EDGE mark beside the names of EDGE's own indicators in three lists",
+   "finding": "Check on the beta: in the Terminal's Indicators window, the Screener's and the new Screener's Add a condition window the EDGE mark stands right after the name of every indicator of the EDGE group (I67 in the new Screener too, named 3-Timeframe Momentum) and of no other, in every group and in a search.",
+   "fix_commits": [
+    "1d4c6257f"
+   ],
+   "fix_note": "apps/edge-bff/shared/edge-mark.ts by the registries' collections",
+   "author_test": "edge_mark tests in both builds; measured gap and middle in the browser",
+   "recheck_action": "Open the three lists at 1440 and 390 px, light and dark.",
+   "evidence": "EXEC.md UD665"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "branch",
+   "from": "feature",
+   "status": "to_check",
+   "key": "feature/UD664-temperature",
+   "finding_id": "UD664-temperature",
+   "area": "Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665)",
+   "title": "EDGE Volatile: Market temperature for everyone, the original for the admin",
+   "finding": "Check on the beta: the admin's EDGE Volatile has Display (Original, Market temperature) and Show (Whole market, This stock); a paid account has Show alone and never the dots, bands, settings or words of the original, not in the page's files either (/terminal-app/assets). Whole market: green up the share of liquid stocks oversold, red down overbought, the same on every stock; This stock: a level of 1 to 5 on exactly the days the original's dots are outside the band (green below, red above). Daily, weekly, monthly; intraday says why there is nothing; IHSG and a coin say it is not measured. An account without I54 is refused /api/v1/volatile/market.",
+   "fix_commits": [
+    "a040e0027",
+    "6aee62af7"
+   ],
+   "fix_note": "terminal-publisher/volatile.py, terminal-api page family volatile, edge-bff app/volatile.py, terminal/src/app/heat.ts, shared/release-filter.mjs servedFace and withoutServed",
+   "author_test": "volatile_fixture.json holds the publisher equal to the Terminal's formula; 104,665 levels of the real price file against the study's (150 differ by one level at a limit rounded to three decimals); test_volatile.py on both sides; heat.test.ts",
+   "recheck_action": "Compare This stock with the original's red dots on three stocks; ask the route as a free account; search the public files for the original's words.",
+   "evidence": "EXEC.md UD664; LIVE_PROMOTION.md, A served display"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1461"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "branch",
+   "status": "waiting",
+   "key": "errors/M1461",
+   "finding_id": "M1461",
+   "area": "Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665)",
+   "title": "A pane of one row of cells stood 1.4 times as high as its rows",
+   "finding": "ERRORS M1461 symptom: the Strip form of Net Flow Streak stands in a pane of 85 to 97 px where its title row and cells need 60, and the price chart loses the difference.",
+   "fix_commits": [
+    "1d4c6257f"
+   ],
+   "fix_note": "terminal/src/app/indicators.ts layoutPanes: the open panes counted after the rows-only ones; the resize watch",
+   "author_test": "By its author only: 60 px for Strip and 97 for Blocks measured alone and together",
+   "recheck_action": "Strip and Blocks alone, together and beside RSI; fold one; resize the window; the price chart takes the rest.",
+   "evidence": "ERRORS M1461",
+   "from": "fix"
   },
   {
    "fix_note": "",

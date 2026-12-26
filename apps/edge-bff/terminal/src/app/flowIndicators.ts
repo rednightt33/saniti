@@ -786,7 +786,9 @@ export function initFlowIndicators(ctx: Ctx) {
     const fixedGuides: number[] | null = Array.isArray((r as any).guides) ? (r as any).guides : null, guidesParam: string | null = (r as any).guides_param || null;
     /* EXEC-RP-LOOK-2 C: a plot may be a one-row heat strip (FL26), from the registry's plot choice */
     /* EXEC-RP-LOOK-2 C (user 2026-11-08 "Empat opsi"): or columns of cells, one per unit of the value (FL26) */
-    const plotOf = (v: any) => v === 'hist' ? 'histogram' : v === 'strip' ? 'strip' : v === 'cells' ? 'cells' : 'line';
+    /* UD665: or blocks, one per run of a sign, in two lanes (FL26). The forms drawn by app/stripSeries.ts keep their name */
+    const PLOTS: Record<string, string> = { hist:'histogram', strip:'strip', cells:'cells', blocks:'blocks', line:'line' };
+    const plotOf = (v: any) => PLOTS[v] ?? 'line';
     /* EXEC-FLOW-NEW-3: FL49 is a strip of quadrant cells; a line output of a bool parameter is a line whatever the plot */
     /* EXEC-DQ-SIZE (user 2026-11-11: "Opsi D ok ... perlu dibuatkan legend"): FL49 is a bar per session, its colour the
        quadrant (who), its height |Foreign| + |Domestic| (how much moved, % of the session's buy value) */
@@ -1060,7 +1062,7 @@ export function initFlowIndicators(ctx: Ctx) {
         autoKey:(p: any) => followsView(p) ? (settled ? `view:${settled.join(':')}` : null) : `start:${String(p.start).slice(0, 10)}${pickedEnd(p) ? `:${pickedEnd(p)}` : ''}`,
         autoPicks:(p: any) => autoInv(p) } : {}),
       pane:r.place === 'pane' ? 'sub' : 'overlay', format:F.fmt, minMove:F.minMove,
-      outsOf:(p: any) => withRef(outs(fixedPlot ?? (['hist', 'line', 'strip', 'cells'].includes(p.plot) ? plotOf(p.plot) : plotDefault), p), p),
+      outsOf:(p: any) => withRef(outs(fixedPlot ?? (PLOTS[p.plot] ?? plotDefault), p), p),
       compute:(p: any) => {
         if (emptyChoice(p)) return {};                 // nothing chosen: no line (the row says what to choose)
         if (needsTrade) { wantTrade(); if (tradeState !== 'ready') return {} }   // no value while the trade flow is not there (the row says why)
@@ -1268,7 +1270,7 @@ export function initFlowIndicators(ctx: Ctx) {
         /* the parameters the computation used: the anchor or start that follows the view as it last settled */
         const q: any = { ...p }, start = startOf(p, p0);
         if (byKey.anchor && (q.anchor === 'view' || q.anchor == null)) q.anchor = start ?? firstVisible();
-        const fmtOf = (k: string) => { const o = withRef(outs(fixedPlot ?? (['hist', 'line', 'strip', 'cells'].includes(p.plot) ? plotOf(p.plot) : plotDefault), p), p).find((x: any) => x.k === k);
+        const fmtOf = (k: string) => { const o = withRef(outs(fixedPlot ?? (PLOTS[p.plot] ?? plotDefault), p), p).find((x: any) => x.k === k);
           return (o?.fmt as ((v: number) => string) | undefined) ?? F.fmt };
         const fd = how === 'quadrant' && t >= 0 ? (() => { const { x, y } = fdParts(context(), q); return x[t] === null || y[t] === null ? null : fdShown(x[t]!, y[t]!) })() : null;
         const B = ctx.M.broker?.dates || [];

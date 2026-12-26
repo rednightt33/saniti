@@ -27,6 +27,13 @@
 - **`main` `33932b638` → `eedb74ce8`** (pushed by the session of `claude/compassionate-sagan-4yiuze`, 18:32:23 UTC): `edge-bff` (the beta) `cb91709e`, `pattern-worker` `181bf409` and `screener-worker` `1110ca47`, read from Railway and `/version` afterwards. That session wrote no entry by 19:59 UTC; the words of the user for it, its tests and its read-back are not known here. Rollback: redeploy `4da5a86d` (edge-bff), and the deployment before each of the two workers.
 - **What the live site sees:** the shared screener-worker runs that commit (pattern-worker is not asked by the live site yet, `LIVE_PROMOTION.md`); `edge-bff-live` unchanged (`6c739f7f`).
 
+## 2026-12-26 — UD663: the corrected test of Corporate Actions on `main`; the beta (`edge-bff`) on `33932b638`
+
+- **The user's words (2026-12-26):** "Kirim setelah lulus", after being told that `main`'s backend tests were red on a new test and that the push may deploy the beta again with the same content. Beta only; the live site does not change.
+- **Before:** on the session branch at `c2a50545b` the backend tests (both halves of edge-bff, which had not started on `2617d1e3a`), the look-ahead gate, the generated files, the record statuses and the image passed.
+- **Sync:** `origin/main` `e15b976fb` (another session's UD942, the beta on `54060ab99`) merged and tested with; nothing WAITING or BUILDING.
+- **`main` `e15b976fb` → `33932b638`** (fast-forward, 18:30:12 UTC): **`edge-bff` (the beta) `4da5a86d`** SUCCESS (`/version` `33932b638`). A test and records only: no product code beside what the beta ran. No variable, no migration. Rollback: redeploy `7df7a8c5`.
+
 ## 2026-12-26 — UD942 (ERRORS M1460): a click on the Foreign × Domestic window's map selects the point the hover names; the beta (`edge-bff`) on `54060ab99`
 
 - **The user's words (2026-12-26):** "Deploy ke beta", to "Boleh saya push cabang `claude/gallant-heisenberg-c6myqh` ke `main` supaya perbaikan klik peta ini sampai ke beta?", asked with the measured clicks (29 of 180 wrong on `main`, 0 with the fix) and what it reaches.

@@ -63,6 +63,9 @@ export const REGISTRIES = [
   { file: 'shared/alert-output-kinds.json', keyedParts: [['indicators', ['indicator']], ['flows', ['flow_indicator']], ['flow_params', ['flow_indicator']], ['price_levels', ['indicator']], ['one_way', ['indicator']]] },
 ];
 
+/** the registry whose entries may have a `served` part (servedFace) */
+const SERVED_IN = 'terminal/src/data/indRegistry.json', SERVED_FORMULAS = 'terminal/src/calc/indicators.ts';
+
 /** The release stages of an item (app/releases.py STAGES). */
 export const STAGES = ['lab', 'preview', 'released'];
 /** The stages a public build keeps: every other (lab, or an id the release file does not list) is left out. */
@@ -137,13 +140,26 @@ export function filtered(spec, doc, { lab, stages }) {
   return { ...out, [key]: doc[key].filter(g => kept.some(e => e[field] === g)) };
 }
 
+/** UD664 (the user 2026-12-26: "Original hanya untuk admin"): an entry with a `served` part is drawn, for everyone but the admin,
+    from figures the site computes. The Terminal's public build holds that part alone: what says the entry's name and place, and
+    the part over everything else, so no output, setting or text of the original is in a file a visitor downloads. */
+const NAMED = ['id', 'cat', 'collections', 'name', 'key', 'short', 'zone', 'position', 'release'];
+export const servedFace = e => e && e.served ? { ...Object.fromEntries(NAMED.filter(k => k in e).map(k => [k, e[k]])), ...e.served, served:true } : e;
+
+/** and its formula, which stands between `/*@served <key> ...` and `/*@/served*\/` in SERVED_FORMULAS: the page has no use for it */
+export function withoutServed(code) {
+  const out = code.replace(/\/\*@served [\s\S]*?\/\*@\/served\*\//g, '');
+  if (/@\/?served/.test(out)) throw new Error(`release filter: ${SERVED_FORMULAS}: a served formula has no end mark, or no start`);
+  return out;
+}
+
 /** The Vite plugin: it loads each registry filtered for the build (lab: every entry; else the released and preview
     ones). Every page
     build puts it in `plugins` and in `worker.plugins` alike: Vite builds a Web Worker's bundle with the worker's plugins
     only (checker L1, 2026-11-21: the Terminal's worker had the whole Flow registry). tests/test_3f_public_bundles.py
     builds every page with its own configuration on a copy of apps/edge-bff whose registries hold fixture items, and
     finds each one only where it belongs. */
-export function releaseFilter({ lab = false } = {}) {
+export function releaseFilter({ lab = false, served = false } = {}) {
   let stages = null;
   const byPath = new Map(REGISTRIES.map(spec => [path.join(EDGE_BFF, spec.file), spec]));
   return {
@@ -152,11 +168,14 @@ export function releaseFilter({ lab = false } = {}) {
     buildStart() { stages = readStages() },
     load(id) {
       const file = id.split('?')[0];
+      // the tests run on the page's own configuration and check the formula itself: it is left out of builds only
+      if (served && !lab && !process.env.VITEST && file === path.join(EDGE_BFF, SERVED_FORMULAS)) return withoutServed(fs.readFileSync(file, 'utf8'));
       const spec = byPath.get(file);
       if (!spec) return null;
       stages ??= readStages();
       const doc = JSON.parse(fs.readFileSync(file, 'utf8'));
-      return JSON.stringify(filtered(spec, doc, { lab, stages }));
+      const out = filtered(spec, doc, { lab, stages });
+      return JSON.stringify(served && !lab && spec.file === SERVED_IN ? out.map(servedFace) : out);
     },
   };
 }

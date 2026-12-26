@@ -25515,6 +25515,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed in `2df8fb494`, on the beta since `54060ab99` (2026-12-26, edge-bff `7df7a8c5`); the script the beta serves is the build tested, byte for byte; not on the live site (`6c739f7fc`); tested by its author only.
 - **Lesson:** what the hover names and what a click selects come from one function; a check changed to step around a failing sample first says why the sample failed.
 
+### M1461 — A pane of one row of cells (Net Flow Streak's Strip) stood 1.4 times as high as its rows, the space taken from the price chart (found 2026-12-26 while building UD665; not deployed, fixed on the branch in `1d4c6257f`)
+
+- **Symptom:** the Strip's pane was 85 to 97 px high where its title row and cells need 60; the price chart lost the difference. The new Blocks form showed it more (137 px for 97).
+- **Verified root cause (the page's own trace of `layoutPanes`):** the pane heights 236 and 97 added up to 333 of the chart's 472 px. `open` counted the panes that are not folded before the rows-only panes joined the folded ones, so each was counted twice: as an open pane's share and as its own px. The library spreads the shares over the whole height, so every pane grew by the missing part.
+- **Second cause:** the panes were laid out again on a new chart height only when one was folded, though a rows-only pane has a height in px too.
+- **General class:** one item in two sums (a share and a fixed part) of a total that must add up. Folded panes and rows-only panes share the rule.
+- **Solution (permanent):** `terminal/src/app/indicators.ts` `layoutPanes` counts the open panes after both kinds are known; the resize watch asks for rows-only panes as well, two frames later, when the chart has its new size.
+- **Tests:** measured in the browser: 60 px for Strip, 97 for Blocks, alone and together; `tests/app/strip_blocks.test.ts` holds the height each form asks for.
+- **Status:** fixed on the branch, not deployed; tested by its author only.
+- **Lesson:** when a layout mixes shares and fixed heights, check that they add up to the whole.
+
 ### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)
 
 - **Symptom:** (1) a drag across the rank chart fills the table with the stocks of the range, and the grey band goes when the button is released: "di bagian screenshot 1 ini kita tidak tahu bagian mana ini in terms of the posisi". (2) With a range picked over 1D, pressing 1M keeps "112 stocks" and names others (AVJL → AEUK became AXOU → AJEC, made-up data). (3) With a range at the low end picked over 1M (595 stocks), pressing 1D (557) empties the window: "Waiting for data. Cannot read properties of undefined (reading 't')", with a Try again that gives the same.
