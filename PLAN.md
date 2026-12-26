@@ -29,6 +29,8 @@ secara sukses bisa mengupdate data real time dan flow harian sudah berjalan deng
 User 2026-12-26: saham ter-token "tak usah"; "C - kita mulai historical dulu. Untuk C kalau data likudiasi tidak ada, tidak usah. Historical 1 jam dulu"; lalu "CVD, funding rate, open interest
 adalah wajib Top Trader Account Ratio, Top Trader Position Ratio, Taker Buy/Sell Volume, Liquidation, Global Long/Short Ratio wajib".
 
+User 2026-12-26, tambahan: "Harga futures (OHLC), volume, dan jumlah transaksi: tambah ini"; "Open interest dalam USDT: tambah ini". Premium index, index price dan mark price ditawarkan dan tidak dipilih.
+
 **Cakupan:** 322 koin (`verification/asset_door/binance_futures_match_20261226.csv`, jenis kripto), kontrak perpetual USDT, per 1 jam, sejak awal kontrak.
 
 **Diperiksa di arsip `data.binance.vision` 2026-12-26:**
@@ -43,7 +45,7 @@ adalah wajib Top Trader Account Ratio, Top Trader Position Ratio, Taker Buy/Sell
 
 **Tabel (migrasi 009 di Postgres-Assets, hanya menambah):**
 - `asset_derivative_contract`: aset, kontrak, pengali (1000PEPE = 1000), tanggal mulai yang sah (`history_since`), sampai kapan.
-- `asset_derivative_1h`: satu baris per kontrak per jam: harga futures OHLC, volume, volume beli taker (jumlah dan USDT), open interest (jumlah dan USDT), tiga rasio.
+- `asset_derivative_1h`: satu baris per kontrak per jam: harga futures OHLC, volume, jumlah transaksi, volume beli taker (jumlah dan USDT), open interest (jumlah dan USDT), tiga rasio.
 - `asset_funding_rate`: satu baris per settlement, dengan jarak jamnya (8, 4 atau 1).
 - View: taker sell = volume − taker buy; delta = 2 × taker buy − volume; CVD = jumlah berjalan delta sejak awal kontrak. Tidak disimpan (Part A 25).
 - Log muat, tabel mutu dan baris katalog, seperti `asset_price`. Perkiraan 8,7 juta baris, sekitar 2 GB; database 27,6 GB (24 Des) menjadi sekitar 30 GB, batas 40.
@@ -66,11 +68,13 @@ adalah wajib Top Trader Account Ratio, Top Trader Position Ratio, Taker Buy/Sell
 **Di luar rencana ini:** footprint (perlu file transaksi mentah 741 GB terkompresi), order book (132 GB; arsipnya hanya kedalaman pada 0,2 sampai 5 % dari harga, sejak 2023), pembaruan harian, data live,
 tampilan di Terminal. Pembaruan funding harian butuh API Binance, yang menolak server AS (451 dari kontainer sesi; semua layanan kripto di Railway juga di AS, belum diuji).
 
-**Pertanyaan ke user (2026-12-26; D-1, D-3 dan D-4 belum dijawab):**
+**Pertanyaan ke user (2026-12-26; D-1, D-3, D-4 dan D-5 belum dijawab):**
 - D-1: footprint dan order book ditunda ke tahap 2, atau ikut sekarang?
 - D-2: likuidasi (dijawab 2026-12-26: "Oke, liquidation tidak apa-apa"): dilewati.
 - D-3: `DATA` (Data Network) dipasangkan dengan `DATAIPUSDT` hanya dari nama dan harga; ikut bila lolos uji harga?
 - D-4: go untuk langkah 1.
+- D-5: CVD di rencana ini adalah CVD futures. CVD spot ikut? `asset_price` tidak menyimpan taker buy. Arsip spot Binance punya kolomnya (candle 1h, 0,40 GB, sejak Agu 2017) untuk 241 dari
+  244 koin yang harganya dari Binance; sama dengan transaksi mentah pada 2 hari ADA. 78 koin lain harganya dari bursa lain. Bila ikut: tabel terpisah `asset_taker_1h`, bukan kolom `asset_price`.
 
 ## MULTI-TIMEFRAME — dipindah ke `EXEC.md` EXEC-MULTI-TIMEFRAME (go user 2026-12-07)
 
