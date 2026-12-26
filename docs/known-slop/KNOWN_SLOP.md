@@ -1281,6 +1281,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1426 | Pattern Scan: a level's label on the candles although a free place is a few rows on, or after a change of size (the main agent's look check) | KS-08, KS-11 |
 | M1427 | Pattern Scan and Alerts: the settings icon a circle with rays, a sun (the user, on the beta) | KS-07 |
 | M1428 | Pattern Scan: a running screen with one small percentage and no result before the last timeframe ended (the user, on the beta) | KS-21 |
+| M1429 | Pattern Scan: the Liquidity filter without its value, cut by longer words beside it (the main agent, on the user's picture) | KS-01, KS-05 |
 
 ### Checker findings with no ERRORS entry
 
