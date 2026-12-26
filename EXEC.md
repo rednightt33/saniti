@@ -30524,7 +30524,9 @@ Urutan: kode dan tes di branch; pasang untuk 10 koin selama 24 jam dan cocokkan 
   open interest dan long/short terisi pada menit 2,5 dan sama dengan bacaan pukul 21:00. 0 sambungan putus dalam 50 menit. Likuidasi jam itu dari TradingView, karena layanan baru mulai 20:17. Belum terlihat live: satu settlement funding.
 - **Pemasangan 10 koin (go user 2026-12-27: "ya"; terpasang 2026-12-26 21:30 UTC, `asset-derivative-feed` `19d4fe47`, `RAILWAY_CHANGELOG.md`):** sync dengan `main`; `ASSET_FEED_PASSWORD` di `asset-price-loader`; unggah pemuat sekali dengan `LOADER_STEPS=migrate,prepare` (migrasi 010, login `asset_feed_login`; tidak pada
   00:00-01:30 UTC); buat layanan `asset-derivative-feed`; unggah dengan `deploy.sh`; baca log jam pertama; 24 jam kemudian baca `facts`. Mundur: hentikan layanan; tidak ada halaman yang membaca tabelnya.
-- Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur; akses Binance dari Railway belum diuji (terlihat pada pemasangan pertama).
+- **Jam pertama dari Railway (21:00 UTC, 26 Des):** 10 dari 10 candle futures dan 7 dari 7 candle spot tersimpan 13 detik sesudah jam ditutup, open interest dan long/short pada menit 2,5. 0 sambungan putus dalam 36 menit: aliran Binance
+  menjawab dari Railway. Memori 65 MB, CPU 0,015 vCPU. Percobaan di kontainer sesi kehilangan 8 sambungan dalam waktu yang sebagian sama, jadi jaringan kontainer makin mungkin penyebab putus saat uji.
+- Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur.
 
 
 ## EXEC-STOCKBIT-ACTIVITY — the broker import reads by broker (`/order-trade/broker/activity`) instead of by symbol (ERRORS M1066, M753) (plan and tests approved 2026-12-13)
