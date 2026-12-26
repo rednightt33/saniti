@@ -20,8 +20,10 @@ import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import re
+import secrets
 import threading
 import time
+import zlib
 from urllib.parse import parse_qs, urlsplit
 
 import psycopg
@@ -675,7 +677,14 @@ def test_a_slot_missed_while_edge_bff_restarted_runs_once_at_start_and_a_restart
 def test_the_loop_runs_each_slot_once_in_a_task_of_its_own_while_the_port_keeps_its_tick():
     """The slot's scan runs in a task of its own, so the port's delivery goes on every tick while it runs (a run of
     both profiles can take many minutes); one slot's run at a time; a stopped loop stops a running one."""
+    ticks = []
+
     class Scans:
+        class candles:                                          # CP241: filled at the tick, beside the slot's scan
+            @staticmethod
+            async def refresh():
+                ticks.append('candles')
+
         settings = dataclasses.make_dataclass('S', [('site', str)])('beta')
 
         def __init__(self):
@@ -1114,8 +1123,8 @@ def test_the_candles_of_a_scan_are_kept_beside_the_newest_result_and_answered_fo
     """CP241: a scan's candles never reach the page's result or the stored one; they are answered by stock, of the newest result
     only, without the worker or terminal-api; a stock without a pack is left out."""
     c, url = app, '/api/pattern-scan/v1/candles?profile=strict&1D='
-    assert c.get(url + 'AAAA', headers=c.h).json() == {'profile': 'strict', 'candles': {'1D': {}}}, 'nothing stored yet'
-    worker.candles = {'4h': {'BBBB': PACK}, '1D': {'AAAA': PACK, 'BBBB': {**PACK, 't0': '2026-10-01'}, 'bad code': PACK, 'CCCC': 'no pack', 'DDDD': {'x': 'y' * pattern_scan.CANDLE_BYTES}}}
+    assert c.get(url + 'AAAA', headers=c.h).json() == {'profile': 'strict', 'versions': {}, 'candles': {}}, 'nothing stored yet'
+    worker.candles = {'4h': {'BBBB': PACK}, '1D': {'AAAA': PACK, 'BBBB': {**PACK, 't0': '2026-10-01'}, 'bad code': PACK, 'CCCC': 'no pack', 'DDDD': {'x': secrets.token_hex(2 * pattern_scan.CANDLE_BYTES)}}}
     res = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D', '4h'], 'profile': 'strict'}).json()['result']
     assert 'candles' not in res and [p['id'] for p in res['patterns']] == ['p1', 'q1']
     stored = rows_of(database, 'SELECT result FROM edge_bff.pattern_scan_results')[0][0]
@@ -1123,16 +1132,44 @@ def test_the_candles_of_a_scan_are_kept_beside_the_newest_result_and_answered_fo
     calls = len(worker.calls)
     r = c.get(url + 'BBBB,AAAA,ZZZZ,CCCC,DDDD&4h=BBBB,AAAA', headers={**c.h, 'Accept-Encoding': 'gzip'})
     assert r.status_code == 200 and r.headers['content-encoding'] == 'gzip' and r.headers['cache-control'] == 'private, no-store'
-    assert r.json()['candles'] == {'1D': {'AAAA': PACK, 'BBBB': {**PACK, 't0': '2026-10-01'}}, '4h': {'BBBB': PACK}} and len(worker.calls) == calls, 'PostgreSQL alone'
-    assert c.get(url.replace('strict', 'loose') + 'AAAA', headers=c.h).json()['candles'] == {'1D': {}}, 'another profile is another result'
+    assert r.json()['candles'] == {'1D': {'AAAA': PACK, 'BBBB': {**PACK, 't0': '2026-10-01'}}, '4h': {'BBBB': PACK}} and len(worker.calls) == calls, 'neither the worker nor terminal-api'
+    assert r.json()['versions'] == {tf: res['timeframes'][tf]['data_version'] for tf in ('1D', '4h')}, 'the scan the page shows'
+    assert c.get(url.replace('strict', 'loose') + 'AAAA', headers=c.h).json()['candles'] == {}, 'another profile is another result'
     # a newer scan takes the place of the candles before it, a worker without candles leaves none, and the results stay two
     worker.state = publication(price='9' * 64, finished='2026-10-28T13:03:23Z')
     c.app.state.pattern_scan.state_at = -1e18                 # the publication read again
     worker.candles = {'1D': {'AAAA': {**PACK, 'c': [200, 1]}}}
     assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).status_code == 200
     assert rows_of(database, "SELECT count(*) FROM edge_bff.pattern_scan_results WHERE state='done' AND timeframe='1D'")[0][0] == 2
-    assert rows_of(database, 'SELECT ticker, candles::json->>$$c$$ FROM edge_bff.pattern_scan_candles ORDER BY ticker') == [('AAAA', '[200,1]'), ('BBBB', '[100,2]')], "the other timeframe's stay"
+    kept = [(t, json.loads(zlib.decompress(bytes(x)))['c']) for t, x in rows_of(database, 'SELECT ticker, pack FROM edge_bff.pattern_scan_candles ORDER BY ticker')]
+    assert kept == [('AAAA', [200, 1]), ('BBBB', [100, 2])], "the other timeframe's stay"
     assert c.get(url + 'AAAA,BBBB', headers=c.h).json()['candles'] == {'1D': {'AAAA': {**PACK, 'c': [200, 1]}}}
+
+
+def test_no_request_reads_candles_from_the_database_a_restart_fills_the_memory_beside_them(settings, store, worker, database, monkeypatch):
+    """PAGE_PERFORMANCE.md section 7.2, principle 1: a person's request never reads a price from the database. A new process holds
+    nothing: its loop reads the stored packs beside the requests, the route itself only memory; a result another site stored is
+    taken at the next tick."""
+    worker.candles = {'1D': {'AAAA': PACK}}
+    url = '/api/pattern-scan/v1/candles?profile=strict&1D=AAAA'
+    with TestClient(create_app(with_worker(settings, worker), store, FakeOrc())) as c:
+        c.h = login(c)
+        assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).status_code == 200
+    with TestClient(create_app(with_worker(settings, worker), store, FakeOrc())) as c:
+        c.h, scans = login(c), c.app.state.pattern_scan
+        run(scans.candles.refresh())
+        assert set(scans.candles.held) == {('1D', 'strict')}
+        real, asked = scans.results.connect, []
+        monkeypatch.setattr(scans.results, 'connect', lambda: asked.append(1) or real())
+        assert c.get(url, headers=c.h).json()['candles'] == {'1D': {'AAAA': PACK}} and asked == [], 'the request read the database'
+        # another site stored a newer result of the same timeframe
+        with psycopg.connect(database, autocommit=True) as d:
+            rid = d.execute("""INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site, finished_at, engine, published_at,
+                as_of, stocks, scanned, patterns, bytes, result) SELECT timeframe, profile, %s, state, source, 'live', now(), engine, published_at + interval '1 day',
+                as_of, stocks, scanned, patterns, bytes, result FROM edge_bff.pattern_scan_results WHERE timeframe='1D' LIMIT 1 RETURNING result_id""", ('e' * 32,)).fetchone()[0]
+            d.execute('INSERT INTO edge_bff.pattern_scan_candles VALUES (%s, %s, %s)', (rid, 'AAAA', zlib.compress(json.dumps({**PACK, 'k': 1}).encode())))
+        run(scans.candles.refresh())
+        assert c.get(url, headers=c.h).json() == {'profile': 'strict', 'versions': {'1D': 'e' * 32}, 'candles': {'1D': {'AAAA': {**PACK, 'k': 1}}}}
 
 
 def test_the_candles_route_refuses_what_it_cannot_answer_by_field(app):
@@ -1158,15 +1195,21 @@ def test_the_kept_candles_are_no_wider_than_the_plan():
     assert of(P(caps='*'), '15m', ['AAAA']) == ['AAAA']
 
 
-def test_before_the_candles_migration_a_scan_is_stored_and_no_candles_are_answered(app, worker, database):
+def test_before_the_candles_migration_a_scan_is_stored_and_its_candles_live_in_this_process_only(settings, store, worker, database):
+    url = '/api/pattern-scan/v1/candles?profile=strict&1D=AAAA'
     with psycopg.connect(database, autocommit=True) as d:
         d.execute('ALTER TABLE edge_bff.pattern_scan_candles RENAME TO pattern_scan_candles_away')
         try:
             worker.candles = {'1D': {'AAAA': PACK}}
-            c = app
-            assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).status_code == 200
-            assert rows_of(database, "SELECT count(*) FROM edge_bff.pattern_scan_results WHERE state='done'")[0][0] == 1
-            assert c.get('/api/pattern-scan/v1/candles?profile=strict&1D=AAAA', headers=c.h).json()['candles'] == {}
+            with TestClient(create_app(with_worker(settings, worker), store, FakeOrc())) as c:
+                c.h = login(c)
+                assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).status_code == 200
+                assert rows_of(database, "SELECT count(*) FROM edge_bff.pattern_scan_results WHERE state='done'")[0][0] == 1
+                assert c.get(url, headers=c.h).json()['candles'] == {'1D': {'AAAA': PACK}}
+            with TestClient(create_app(with_worker(settings, worker), store, FakeOrc())) as c:
+                c.h = login(c)
+                run(c.app.state.pattern_scan.candles.refresh())
+                assert c.get(url, headers=c.h).json()['candles'] == {}
         finally:
             d.execute('ALTER TABLE edge_bff.pattern_scan_candles_away RENAME TO pattern_scan_candles')
 

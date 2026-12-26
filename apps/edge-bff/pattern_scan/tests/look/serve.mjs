@@ -99,7 +99,7 @@ export function serve(o = {}) {
         const candles = {}; if (cfg.packs) for (const [tf, tks] of want) { const by = new Map(), out = candles[tf] = {}; for (const x of M.result([tf], prof).patterns) by.set(x.ticker, [...(by.get(x.ticker) || []), x]);
           for (const t of tks) { const b = by.has(t) && M.bars(t, tf); if (!b) continue; const at = new Map(b.t.map((k, i) => [k, i])), n = b.t.length;
             const spans = by.get(t).map(x => { const xs = [x.t_start, ...x.anchors.map(a => a.t)].map(k => at.get(k)).filter(i => i !== undefined); return xs.length ? [Math.min(...xs), Math.max(...xs)] : [n - 1, n - 1] }), pk = packCandles(b.t, b.o, b.h, b.l, b.c, packFrom(spans, n)); if (pk) out[t] = pk } }
-        return json(200, { profile: prof, candles });
+        return json(200, { profile: prof, versions: Object.fromEntries(want.map(([tf]) => [tf, M.result([tf], prof).timeframes[tf].data_version]).filter(x => x[1])), candles });
       }
       // CP56: the stored results of the timeframes asked (each with its `fresh`), or none (stored=0: before any scan is stored)
       if (p === '/api/pattern-scan/v1/stored') {

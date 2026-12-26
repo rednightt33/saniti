@@ -161,7 +161,7 @@ The points the sections above leave open, as the worker answers them (the page r
 | `POST /api/pattern-scan/v1/scan` | CSRF as the Screener's writes; body checked (timeframes, profile). `200 {state: done, key, result}` at once when every timeframe's newest stored result (section 4) is of the newest data; else each timeframe that is not is asked of the worker (`POST /v1/patterns` with that one timeframe) and stored when it ends: `202 {state: running, key, progress}` (progress: the mean share over the timeframes, a stored one counting 1). A timeframe the publication does not serve: `400 TIMEFRAME_UNAVAILABLE` before the worker |
 | `GET /api/pattern-scan/v1/scan/{key}` | the same shapes for a key a POST gave: each timeframe not finished asked of the worker again (its key polled; a key the worker lost posted again; a worker still loading asked again); `404 NOT_FOUND` (field `key`) for a key this edge-bff process does not hold (a restart): the page posts again |
 | `GET /api/pattern-scan/v1/stored?timeframes=1D,4h&profile=strict` | CP56: the newest stored result of each timeframe asked, whatever its data (the page shows it when it opens): `200 {state: done, key, result, stored: {tf: {data_version, finished_at, fresh}}}` (`fresh` true, false, or null when terminal-api could not be read); `200 {state: none, key: null, stored: {}, message}` when none is stored (not a 404: a browser logs every 404 as an error). Reads PostgreSQL (and terminal-api's `/state` for `fresh`) only, never the worker, not in the background either: opening the page wakes nothing (PS-R12, section 4) |
-| `GET /api/pattern-scan/v1/candles?profile=strict&4h=BBCA,TLKM&1D=BBCA` | CP241: `200 {profile, candles: {tf: {ticker: CandlePack}}}`, the candles kept with the newest stored results, of at most 60 stocks in all (`CANDLE_TICKERS`), a stock without them left out; one request for every timeframe, its address short enough for the door that sends a page's reads with the click (PAGE_LOAD_ARCHITECTURE section 3a); PostgreSQL only, no worker, no account limit of terminal-api. No wider than the plan (`candles_of_plan`, `terminal_access.capabilities`): none of a dataset the plan does not hold or with a history window, only its stocks; the page then reads the stock through terminal-api, which cuts or refuses it. 422 by field (`profile`, the timeframe, `timeframes`) |
+| `GET /api/pattern-scan/v1/candles?profile=strict&4h=BBCA,TLKM&1D=BBCA` | CP241: `200 {profile, versions: {tf: data_version}, candles: {tf: {ticker: CandlePack}}}`, the candles of the newest stored results, of at most 60 stocks in all (`CANDLE_TICKERS`), a stock without them left out; one request for every timeframe, its address short enough for the door that sends a page's reads with the click (PAGE_LOAD_ARCHITECTURE section 3a); from edge-bff's memory only: no database, no worker, no account limit of terminal-api; a timeframe not held yet (the first seconds after a start) is left out. No wider than the plan (`candles_of_plan`, `terminal_access.capabilities`): none of a dataset the plan does not hold or with a history window, only its stocks; the page then reads the stock through terminal-api, which cuts or refuses it. 422 by field (`profile`, the timeframe, `timeframes`) |
 
 The route of one stock's bars for the chart, relayed to the worker, was removed 2026-12-18: the page reads a stock's whole
 history from its published files through terminal-api `POST /api/terminal/v1/bundle`, the Terminal's path (CP70 B, the
@@ -195,10 +195,13 @@ live site share the database). Kept: the newest two done rows of each timeframe 
 and the one before it, for the port's comparison); a result of a publication older than the newest stored is never stored
 (the page gets it from memory); claims a day old are deleted.
 
-`edge_bff.pattern_scan_candles` (migration `20261226_010_edge_bff_pattern_scan_candles.sql`, CP241): (`result_id`, `ticker`,
-`candles`), the packs of the newest result of each timeframe and profile, written in the transaction that stores it in place
-of the ones before, gone with their result. Without the table (an edge-bff deployed before the migration) nothing is kept and
-the route answers none: the chart reads the published files as before. A pack over 128 KB is left out.
+`KeptCandles` (`app/pattern_scan.py`, CP241) holds the packs of the newest result of each timeframe and profile in memory, zlib each, and
+`/candles` reads nothing else (PAGE_PERFORMANCE.md section 7.2: no request of a person reads a price from the database). It is filled by the
+scan that ends in this process, and beside the requests from the table below: after a start and at the loop's tick when another site stored a
+newer result. `edge_bff.pattern_scan_candles` (migration `20261226_010_edge_bff_pattern_scan_candles.sql`): (`result_id`, `ticker`,
+`pack`), the packs of the newest result of each timeframe and profile, written in the transaction that stores it in place
+of the ones before, gone with their result. Without the table (an edge-bff deployed before the migration) the packs live in
+the process that scanned, until it restarts; the chart then reads the published files as before. A pack over 64 KB is left out.
 
 - **Opening the page wakes nothing** (PS-R12, the user 2026-12-18: "visiting the pattern scan page harusnya tidak
   membangunkan worker. hanya melakukan klik screen now (1) yang akan membangunkan dan menjalankan screen"): `GET /stored`
@@ -346,7 +349,7 @@ Mockup v9 (`verification/pattern_scan/mockup_v9.html`, the user 2026-12-18: "Moc
 - **The instant chart** (CP241, the user 2026-12-26: "ketika kita klik satu ticker dan kita klik ticker yang lain ... take some
   time to load data yang di chartnya ... saya mau prosesnya instan kalau bisa"; ERRORS M1422): the table names the rows it
   draws, 20 beyond the view on each side included (`table.ts` `seen`); `src/ahead.ts` asks their kept candles together (section 3, `/candles`),
-  each stock once, 60 ms after the first of them, and holds at most 600; a click draws at once from what is held (a click before they came waits for that
+  each stock once, 60 ms after the first of them, holds at most 600, and leaves out the ones of another scan than the one shown (`versions`); a click draws at once from what is held (a click before they came waits for that
   request). The whole history is read by the road below only when the pointer, a finger or the focus is on the chart
   (`app.ts` `whole`), and takes the kept candles' place without moving the view (`chart.ts` `more`), so browsing the list reads
   no file. That road is also taken for a stock without kept candles, kept candles that start after the pattern (or the

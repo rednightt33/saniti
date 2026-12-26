@@ -10,7 +10,7 @@ const pack = packCandles(T, P, P.map(x => x + 5), P.map(x => x - 5), P)!;
 const row = (ticker: string, tf: Tf = '1D') => ({ ticker, tf }) as Row;
 const fake = (give: (tf: Tf, tickers: string[]) => Record<string, any> | Error) => {
   const asked: [string, Partial<Record<Tf, string[]>>][] = [];
-  return { asked, candles: async (prof: Profile, by: Partial<Record<Tf, string[]>>) => { asked.push([prof, by]); const out: any = {}; for (const [tf, ts] of Object.entries(by)) { const x = give(tf as Tf, ts as string[]); if (x instanceof Error) throw x; out[tf] = x } return out } };
+  return { asked, candles: async (prof: Profile, by: Partial<Record<Tf, string[]>>) => { asked.push([prof, by]); const out: any = {}; for (const [tf, ts] of Object.entries(by)) { const x = give(tf as Tf, ts as string[]); if (x instanceof Error) throw x; out[tf] = x } return { versions: { '1D': 'v1' }, candles: out } } };
 };
 beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal('window', globalThis) });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() });
@@ -27,6 +27,10 @@ describe('makeAhead', () => {
   it('splits a long list into requests of ASK_MOST stocks', async () => {
     const api = fake(() => ({})), a = makeAhead(api); a.reset('strict'); a.want(Array.from({ length: ASK_MOST + 7 }, (_, i) => row(`T${i}`))); await vi.advanceTimersByTimeAsync(GATHER_MS);
     expect(api.asked.map(x => x[1]['1D']!.length)).toEqual([ASK_MOST, 7]);
+  });
+  it('candles of another scan than the one shown are left out: the chart takes its own road', async () => {
+    const api = fake((_, ts) => Object.fromEntries(ts.map(t => [t, pack]))), a = makeAhead(api);
+    a.reset('strict', { '1D': 'v2' }); expect(await a.get(row('AAAA'), null)).toBe(null); a.reset('strict', { '1D': 'v1' }); expect(await a.get(row('AAAA'), null)).not.toBe(null);
   });
   it('holds at most KEEP packs, the least recently used leave first', async () => {
     const api = fake((_, ts) => Object.fromEntries(ts.map(t => [t, pack]))), a = makeAhead(api); a.reset('strict'); a.want(Array.from({ length: KEEP }, (_, i) => row(`T${i}`))); await vi.advanceTimersByTimeAsync(GATHER_MS);

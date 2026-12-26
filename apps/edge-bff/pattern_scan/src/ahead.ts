@@ -7,7 +7,7 @@
    first row through this read too, so at its next opening it travels with the click (shared/opening-ask.ts). A stock without kept
    candles, or whose kept ones start after the pattern does, takes the chart's own road (its published files, api.ts bundleBars). */
 import { openCandles, type CandlePack } from '../../shared/candle-pack.ts';
-import type { Bars, PatternScanApi, Profile, Row, Tf } from './types.ts';
+import type { Bars, KeptCandles, PatternScanApi, Profile, Row, Tf } from './types.ts';
 
 /** the stocks one request names (edge-bff's CANDLE_TICKERS), how long rows coming into view are gathered into one, and the packs held
     (about 12 KB each; the least recently used leave first) */
@@ -15,7 +15,7 @@ export const ASK_MOST = 60, GATHER_MS = 60, KEEP = 600;
 
 export function makeAhead(api: Pick<PatternScanApi, 'candles'>) {
   type Held = CandlePack | null | Promise<CandlePack | null>;
-  let profile: Profile = 'strict', held = new Map<string, Held>(), wait = 0;
+  let profile: Profile = 'strict', of: Partial<Record<Tf, string>> = {}, held = new Map<string, Held>(), wait = 0;
   const waiting = new Map<string, Row>();
   const key = (r: Pick<Row, 'ticker' | 'tf'>) => `${r.tf}|${r.ticker}`;
   function ask() {
@@ -25,8 +25,9 @@ export function makeAhead(api: Pick<PatternScanApi, 'candles'>) {
       const some = all.slice(a, a + ASK_MOST), by: Partial<Record<Tf, string[]>> = {};
       for (const [, r] of some) (by[r.tf] ??= []).push(r.ticker);
       // a refused or failed read is forgotten: those stocks take the chart's own road and may be asked again later
-      const got = api.candles(profile, by).then(x => x ?? {}, () => null);
-      for (const [k, r] of some) into.set(k, got.then(x => { const p = x?.[r.tf]?.[r.ticker] ?? null; if (x) into.set(k, p); else into.delete(k); return p }));
+      // candles of another scan than the one shown (a newer one stored meanwhile) are not this page's
+      const mine = of, got = api.candles(profile, by).then(x => x ?? null, () => null), same = (x: KeptCandles, tf: Tf) => !mine[tf] || !x.versions?.[tf] || x.versions[tf] === mine[tf];
+      for (const [k, r] of some) into.set(k, got.then(x => { const p = (x && same(x, r.tf) && x.candles?.[r.tf]?.[r.ticker]) || null; if (x) into.set(k, p); else into.delete(k); return p }));
     }
     for (const k of into.keys()) { if (into.size <= KEEP) break; into.delete(k) }
   }
@@ -36,8 +37,8 @@ export function makeAhead(api: Pick<PatternScanApi, 'candles'>) {
     try { const c = openCandles(p); return c.t.length && (from === null || c.t[0] <= from) ? { ticker: r.ticker, tf: r.tf, ...c, v: [] } : null } catch { return null }
   };
   return {
-    /** another result on the page: the candles held go (they are the newest stored scan's) */
-    reset(p: Profile) { profile = p; held = new Map(); waiting.clear(); clearTimeout(wait); wait = 0 },
+    /** another result on the page (`versions`: the data its scans read): the candles held go (they are the newest stored scan's) */
+    reset(p: Profile, versions: Partial<Record<Tf, string>> = {}) { profile = p; of = versions; held = new Map(); waiting.clear(); clearTimeout(wait); wait = 0 },
     /** these rows are drawn */
     want(rows: Row[]) {
       for (const r of rows) { const k = key(r); if (!held.has(k)) waiting.set(k, r) }

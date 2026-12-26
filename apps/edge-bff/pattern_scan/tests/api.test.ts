@@ -16,7 +16,7 @@ function fake(answers: (ScanAnswer | Error)[]) {
     poll: async k => { asked.push(`poll ${k}`); return next() },
     stored: async (tfs, p) => { asked.push(`stored ${tfs.join(',')} ${p}`); return null },
     bars: async () => { asked.push('bars'); throw new PatternScanError('X', 'no', 503) },
-    candles: async () => ({}),
+    candles: async () => ({ candles: {} }),
     logos: async () => ({}), logoSrc: () => '', nav: () => {},
   };
   return { api, asked };

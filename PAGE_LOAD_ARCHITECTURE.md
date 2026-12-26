@@ -87,7 +87,8 @@ the first view of the pattern needs, three times its length and at least 60 bars
 plot area says so.
 Since CP241 (EXEC-CHART-PATTERNS, 2026-12-26; ERRORS M1422) those files are read once the person goes to the chart; what a pattern's first
 view needs is read before the click ("What is read before it is asked for", below) from what the scan kept beside its result
-(`GET /api/pattern-scan/v1/candles`, PostgreSQL only, no worker woken), within the same plan's rights.
+(`GET /api/pattern-scan/v1/candles`: answered from edge-bff's memory, no worker woken and no price read from the database for a person; the memory
+is filled beside the requests, by the scan that ends, after a start and when a newer result is stored), within the same plan's rights.
 Measured: locally (the worker's bench, 2026-12-11, files served from the same machine) the Broker P&L part loads in
 5.9 s and the Leaderboard part in 4.7 s; on Railway, where the files come from the bucket, the worker's start of
 2026-12-08 (deployment `2828d612`, both parts at once) took 31.1 s and 29.2 s. A sleeping service itself starts in 1-3 s

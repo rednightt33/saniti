@@ -329,7 +329,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     const ends = Object.values(res.timeframes).map(x => x?.finished_at).filter((x): x is string => !!x).sort();
     S.scannedProfile = res.profile || prof; S.scanAt = ends.length ? new Date(ends[0]) : new Date(); S.error = '';
     if (S.F.tf !== 'all' && !S.scanned.has(S.F.tf)) S.F.tf = 'all';
-    S.chartFor = ''; ahead.reset(S.scannedProfile); pill(); cols(); all();
+    S.chartFor = ''; ahead.reset(S.scannedProfile, Object.fromEntries(Object.entries(res.timeframes).map(([t, f]) => [t, f?.data_version]).filter(x => x[1]))); pill(); cols(); all();
   }
 
   /* ---------- CP95 A (the user 2026-12-20): Strict | Loose over the matrix shows at once the stored screen of that profile (the

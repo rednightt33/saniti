@@ -46,6 +46,9 @@ export interface Bars { ticker: string; tf: Tf; t: string[]; o: number[]; h: num
   /** the bars the data holds of this timeframe (the chart draws the newest window of them, CHART_BARS) */
   held?: number }
 
+/** GET /candles: the packs by timeframe, and the data version of the scan they are of (a timeframe's TfFacts.data_version) */
+export interface KeptCandles { versions?: Partial<Record<Tf, string>>; candles: Partial<Record<Tf, Record<string, CandlePack>>> }
+
 export interface PatternScanApi {
   scan(timeframes: Tf[], profile: Profile): Promise<ScanAnswer>;
   /** CP56: the stored results of these timeframes as they are (the scheduled scans' at 11:00 and 15:00 WIB, or an earlier
@@ -55,7 +58,7 @@ export interface PatternScanApi {
   poll(key: string): Promise<ScanAnswer>;
   bars(ticker: string, tf: Tf, from?: string | null): Promise<Bars>;
   /** CP241: the candles kept since the scan of the stocks asked by timeframe (ahead.ts), those that have them */
-  candles(profile: Profile, asked: Partial<Record<Tf, string[]>>): Promise<Partial<Record<Tf, Record<string, CandlePack>>>>;
+  candles(profile: Profile, asked: Partial<Record<Tf, string[]>>): Promise<KeptCandles>;
   /** the Terminal's issuer logo list (ticker -> version); {} when it cannot be read (monograms) */
   logos(): Promise<Record<string, string>>;
   logoSrc(ticker: string, version: string): string;

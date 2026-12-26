@@ -26,8 +26,7 @@ import { barRows, priceRows, type PriceRow } from '../../shared/price-rows.ts';
 import { readReferenceBytes, refCache, referenceJson, type RefAnswer, type RefCache } from '../../shared/reference-file.ts';
 import { warmDelay } from '../../shared/warming.ts';
 import { historyBars } from './model.ts';
-import type { CandlePack } from '../../shared/candle-pack.ts';
-import type { Bars, PatternScanApi, Profile, Result, ScanAnswer, Tf } from './types.ts';
+import type { Bars, KeptCandles, PatternScanApi, Profile, Result, ScanAnswer, Tf } from './types.ts';
 
 /* UD647 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
    when it sent them ahead, and noted for the next opening */
@@ -127,7 +126,7 @@ export const live: PatternScanApi = {
   stored: (timeframes: Tf[], profile: Profile) => get<(ScanAnswer & { stored?: Record<string, { fresh?: boolean | null }> }) | { state: 'none' }>(`${BASE}/stored?timeframes=${enc(timeframes.join(','))}&profile=${enc(profile)}`)
     .then(a => (a && a.state === 'done' ? { result: a.result, stale: timeframes.filter(t => !a.result.timeframes[t] || a.stored?.[t]?.fresh === false) } : null)),
   bars: (ticker: string, tf: Tf, from?: string | null) => bundleBars(ticker, tf, from ?? null),
-  candles: (profile: Profile, asked: Partial<Record<Tf, string[]>>) => get<{ candles: Partial<Record<Tf, Record<string, CandlePack>>> }>(candlesUrl(profile, asked)).then(a => a.candles),
+  candles: (profile: Profile, asked: Partial<Record<Tf, string[]>>) => get<KeptCandles>(candlesUrl(profile, asked)),
   // the Terminal's issuer logos: the Watchlist's list and images (shared/issuer-logos.ts); a viewer without them sees
   // monograms (the reference answers a presigned URL on the bucket: the page's policy is the Watchlist's, app/main.py)
   logos: () => readIssuerLogos(() => get<{ url: string; sha256: string | null }>('/api/terminal/v1/reference/logos')).catch(() => ({})),
