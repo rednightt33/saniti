@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-26 — UD715 b, UD722 (ERRORS M1176): coins in the search of a new tab; the beta (`edge-bff`) on `4d75dfd96`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang pencarian koin di tab baru ini ke beta?", asked with what changes, that only the beta moves and that only the author tested it.
+- **Sync (10:55 UTC):** `origin/main` `b4e298511`, contained and tested with (another session's UD658, edge-bff `dc7d4971`, on the beta since 10:42 UTC; its records are merged here); nothing WAITING or BUILDING.
+- **`main` `b4e298511` → `4d75dfd96`** (fast-forward, 10:56 UTC): **`edge-bff` (the beta) `9ca49366`** SUCCESS 10:57:21 UTC (`/version` `4d75dfd96`). Rollback: redeploy `dc7d4971`. No other service, no variable, no migration.
+- **Read back:** `/ready` ready; the shell's three scripts are byte for byte the tested ones; the asset list answers 401 without a session. **Not read back:** a search with the real lists in a signed-in browser (the session has no sign-in): the user's eye.
+- **What the live site sees:** nothing (`6c739f7f`).
+
 ## 2026-12-26 — UD658 (ERRORS M1190 to M1193): Loaders' four views and groups, the Radar's Day N, the volume's height, Add broker after a change of ticker; the beta (`edge-bff`) on `b4e298511`
 
 - **The user's words (2026-12-26):** "Terbuka, bangun semua" (the build); "Pasang ke beta kalau semua pemeriksaan lulus"; "Ok, ensure benar dulu"; "Coba kamu sync dulu ke main. Cara kita meload page sekarang sudah banyak yang beda. Ensure cara tersebut tidak diganggu-gugat ketika kita nanti mendeploy. Karena yang kita deploy ini sifatnya adalah penambahan"; "Lanjut pasang ke beta kalau semua lulus".

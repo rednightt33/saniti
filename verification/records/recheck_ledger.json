@@ -56590,6 +56590,31 @@
    "from": "fix"
   },
   {
+   "key": "errors/M1176",
+   "finding_id": "M1176",
+   "title": "the search of a new tab knew no coin: a copy of the Terminal's",
+   "errors": [
+    "M1176"
+   ],
+   "finding": "ERRORS M1176 symptom: \"btc\" in a new tab finds nothing though the Terminal's search finds BTCUSDT; a share without a sector reads \"Undefined\"; a list of more than six rows ends in a cut one.",
+   "fix_note": "one module for both searches (shared/instruments.ts); the asset door's lists for its holders only (Edge.holdsItem); six whole rows",
+   "author_test": "By its author only: instruments.test.ts, test_new_tab_search_browser.py.",
+   "recheck_action": "The same words typed in a new tab and in the Terminal's search give the same instruments in the same order (shares, bonds, coins; LINK, UNI and BTC beside shares of like names). On the live site: no coin for anyone, and no request for the asset lists by a plan's account (the administrator's is refused). A slow list, a list that fails, a sign-out while typing, eight tabs open. The coin's tab never reads BTC before BTCUSDT.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1176",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "b21ab356f"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "errors/M1175",
    "finding_id": "M1175",
    "title": "a coin's tab loses its price and its change from 10 % on",
