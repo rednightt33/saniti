@@ -52,6 +52,11 @@ only. Its counts come in the request's `details`, and `parse_consensus_report` a
 `fi-consensus-[manual-]MARKET-YYYY-MM-DD-HHMM` keeps it to one message per run; every report is sent, a clean one
 included.
 
+`Screener_Table_Health` (EXEC-SCREENER-SIMPLE, ERRORS M1257) is asked by the beta's edge-bff (`app/table_health.py`), which
+reads the new Screener's service every five minutes: its calculation failing or behind, the service away for a quarter of an
+hour, and normal again. `parse_screener_table_health` accepts it only in a fixed shape (event, site, time, the day of the
+prices in use, counts and minutes). It is opened by edge-bff's own secret, as `Alert_Worker_Health`.
+
 `Audit_Queue_Health` (EXEC-M334-ALERT, user go 2026-11-02, ERRORS M334) is asked by the three audit archive queues
 (market-audit-store, market-python-sandbox, market-sql-governor; their `app/queue_alarm.py`): a queue stuck longer than
 its limit, items that stopped retrying, and the recovery. Only they see their queues, so the facts come in the request's
