@@ -317,7 +317,8 @@ names what to measure.
   or the tab under the pointer)? Then it is read ahead (PAGE_PERFORMANCE.md rule 7).
   A move of the pointer: count what a library reads per move (wrap the chart series' `data()`): a third-party tool that asks for the
   whole series each time is this class, however small its own drawing (M1109: 435 copies of 6,103 candles in 30 moves). A tab switch:
-  the hidden pages' own layouts count too.
+  the hidden pages' own layouts count too, and what they draw by a stream or a clock (M1171: count it in a tab that is not shown;
+  it must be 0). An opening: count the reads its request waits for one after the other (M1170).
 - **Examples.** M1109 (the drawing tools' copies, now one until the series changes), M1089 (Corporate Actions: one period press laid the table of 200 rows out 32 times, now 7), M1086 (another ticker loaded the whole page again), M1087, M1088 (a row's chart, a tab's file asked for only at the press), M1012 (the Terminal's Chart Patterns scanned every candle again on the page's main thread at each timeframe switch and live change, 0.4-0.6 s on intraday; now a computation measured at a frame or more runs in a Web Worker), M972 (a column drag applied every pointer move and refitted every row on each; now once per frame and the rows at the end), M929 (Pattern Scan: every glide frame built a new svg and measured the crosshair's labels, 448 getBBox in one wheel notch), M696, M620, M714, M743, M619, M638 (controls rebuilt on every view change), M558 (L-1 a window sorted anew on
   every bar); ledger `check/C1207/C1207-F06`, `C1207-H03`, `C1207-H04`, `C1207-H05`, `C1207-H12`.
 

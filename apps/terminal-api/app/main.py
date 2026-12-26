@@ -349,7 +349,11 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
     async def lifespan(_app):
         if hasattr(store, 'open'):
             store.open()
+        # ERRORS M1170: every shelf's state.json is read in the background, never by the request of a person who waits
+        ends = [shelf_of.keep() for shelf_of in (bucket, assets) if hasattr(shelf_of, 'keep')]
         yield
+        for end in ends:
+            end()
         if hasattr(store, 'close'):
             store.close()
 

@@ -7,7 +7,7 @@
      and the legend when it shows that candle. No rebuild, no download.
    - How it moves (the user 2026-12-11: "Opsi 2 ya"; CHART_INTERACTIONS.md C17, data/liveMotion.ts): the newest candle
      glides to its new values in GLIDE_MS and a new candle grows from its open; the page's own values are the real ones
-     at once and the axis label reads the real price (ctx.liveReal). An earlier candle, a hidden tab and a viewer who
+     at once and the axis label reads the real price (ctx.liveReal). An earlier candle, a page nobody sees and a viewer who
      asked for reduced motion get the jump.
    - A candle the chart does not have (a new bar of an intraday timeframe, a new session): the page is built again in place
      on the files it read (main.ts liveRebuild, data/live.ts `reuse`), with the view kept. It waits while the user is in the
@@ -26,6 +26,7 @@
 import type { Ctx } from './context';
 import { chartNote } from './context';
 import { lifeId, onDispose } from './life';
+import { onSeen, seen } from '../../../shared/seen';
 import { joinPart, liveFeed, liveKey, type LiveBar } from '../data/liveFeed';
 import { badgeText, planCandles, volumePoint, WIB, type CandleChange } from '../data/liveCandles';
 import { between, closesIn, countdownText, flatAt, GLIDE_MS, offGrid, realOf, type Shape } from '../data/liveMotion';
@@ -56,7 +57,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   let glide: { i: number; from: Shape; to: Shape; at: number } | null = null, raf = 0;
   let onWay: [number, number][] = [];                                       // [value drawn now, its real value] (ctx.liveReal)
   ctx.liveReal = v => realOf(v, onWay);
-  const still = () => document.visibilityState === 'hidden' || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const still = () => !seen() || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const realShape = (i: number): Shape => ({ o:ohlc[i].open, h:ohlc[i].high, l:ohlc[i].low, c:ohlc[i].close, v:volume[i].value });
   const returnOf = (c: number) => (c / (lineData[0].value || 1) - 1) * 100;
   /** the candle `i` on the chart as `s`: the real candle (`s` null), or the newest one on its way */
@@ -153,7 +154,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   const editing = () => { const a = document.activeElement as HTMLElement | null;
     return !!a && (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable) };
   const busy = () => pressed || Date.now() - lastInput < QUIET_MS || editing() || !!document.querySelector(OPEN_LAYER)
-    || document.visibilityState === 'hidden' || (ctx.busyHooks || []).some(fn => { try { return fn() } catch { return false } });
+    || !seen() || (ctx.busyHooks || []).some(fn => { try { return fn() } catch { return false } });
   function askRebuild() { if (asked) return; asked = true; tryRebuild() }
   function tryRebuild() {
     retry = null;
@@ -302,7 +303,8 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   }
   const everySecond = () => { closeTimer = null; if (gone()) return; const t0 = performance.now(); countdown();
     probe.close.ticks++; probe.close.maxMs = Math.max(probe.close.maxMs, performance.now() - t0);
-    closeTimer = setTimeout(everySecond, 1000 - Date.now() % 1000 + 5) };
+    if (seen()) closeTimer = setTimeout(everySecond, 1000 - Date.now() % 1000 + 5) };   // ERRORS M1171: each second draws the axis again; it rests while nobody sees it
+  onDispose(onSeen(on => { if (on && !closeTimer) everySecond() }));
   // the labels go with the chart (life.ts removes it); detaching them here would ask the removed chart for one more paint
   onDispose(() => { if (closeTimer) clearTimeout(closeTimer); closeTimer = null; for (const l of closeLabels) l.req = null });
 

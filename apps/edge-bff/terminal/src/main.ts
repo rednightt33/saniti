@@ -59,6 +59,7 @@ import { alertsApi } from './data/alertsApi';
 import { drawingScope, drawingsApi } from './data/drawingsApi';
 import { edge } from '../../shared/edge-session';
 import { codeText, isAssetCode } from '../../shared/instrument-code';
+import { onSeen } from '../../shared/seen';
 import { keepAgain, keepReads, noteReads, readAhead, readRefused, whenLetGo } from '../../shared/opening-ask';
 import { afterView, holdView, joinView, nextFrame, settleView, showView } from './app/firstView';
 import { warmUp } from './app/offCompute';
@@ -548,8 +549,7 @@ async function liveRebuild(): Promise<boolean> {
    (ERRORS M1101); nothing is built while it is hidden, nor when the list is the one it shows. */
 const shownAgain = () => { if (liveCtx?.Ind.changedElsewhere?.()) void liveRebuild() };
 if (!inCell()) {
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) shownAgain() });
-  try { const frame = window.frameElement; if (frame) new MutationObserver(() => { if (!frame.hasAttribute('inert')) shownAgain() }).observe(frame, { attributes:true, attributeFilter:['inert'] }) } catch { /* another origin holds no page of this site */ }
+  onSeen(on => { if (on) shownAgain() });
 }
 
 /* EXEC UD601 step 3: a frame the EDGE shell started before its session read answered waits here, with its script loaded, and

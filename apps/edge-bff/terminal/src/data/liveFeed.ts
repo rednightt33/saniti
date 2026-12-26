@@ -21,10 +21,13 @@
      its data, in the place of IHSG).
    - The stream sends a snapshot of the bars Redis holds (on every connection), then each change; `end` closes it
      (renew: connect again at once; signed_out: stop; unavailable: wait). A refused request (401, 403, 404) stops the
-     feed: the account or this site does not have the live prices. A page hidden for HIDDEN_PAUSE_MS closes it, and it
-     opens again with a fresh snapshot when the page is shown. */
+     feed: the account or this site does not have the live prices.
+   - A page nobody sees (shared/seen.ts: the browser's tab behind another, or an EDGE tab that is not shown) draws nothing
+     (ERRORS M1171): what comes is kept, the newest of each bar, and given in one piece when the page is seen again (hold).
+     After HIDDEN_PAUSE_MS unseen the stream closes too, and opens again with a fresh snapshot. */
 import { readAhead, readRefused } from '../../../shared/opening-ask';
 import { isAssetCode } from '../../../shared/instrument-code';
+import { onSeen, seen } from '../../../shared/seen';
 import { barKey, isIntraday, type Timeframe } from './timeframe';
 import type { PriceRow } from './worker';
 
@@ -41,6 +44,7 @@ export const LIVE_TIMEFRAMES = ['5m', '15m', '1h', '4h', 'D'] as const;
 export const ASSET_LIVE_TIMEFRAMES = ['5m', '15m', '30m', '1h', '4h', 'D'] as const;
 export const LIVE_WAIT_MS = 1500;          // a load waits at most this long for the first snapshot
 export const HIDDEN_PAUSE_MS = 60_000;
+const SHOWN_FIRST_MS = 100;                // where no frame comes (the browser's tab went away again): what was missed is given after this
 const BACKOFF_FIRST_MS = 2000, BACKOFF_MAX_MS = 30_000, LIMITED_MS = 30_000;
 /** the wait a 429 names (Retry-After, in seconds: the gateway owns its limits), else LIMITED_MS; kept within 1 s and 10 minutes */
 export function retryAfterMs(res: { headers: { get(name: string): string | null } }): number {
@@ -180,6 +184,8 @@ export class LiveFeed {
   private ctl: AbortController | null = null;
   private gen = 0;
   private hidden = false;
+  /** while nobody sees the page: the bars that came, the newest of each, and whether the state changed; null: given at once */
+  private held: { bars: Map<string, LiveBar>; state: boolean } | null = null;
   private firstSnapshot: Promise<void> = Promise.resolve();
   private settleFirst: () => void = () => {};
   private barListeners = new Set<(bars: LiveBar[]) => void>();
@@ -236,6 +242,15 @@ export class LiveFeed {
   }
   onBars(fn: (bars: LiveBar[]) => void) { this.barListeners.add(fn); return () => { this.barListeners.delete(fn) } }
   onState(fn: (s: LiveState) => void) { this.stateListeners.add(fn); return () => { this.stateListeners.delete(fn) } }
+  /** nobody sees the page (`on`): what comes is kept, not given; else what was kept is given now, in one piece */
+  hold(on: boolean) {
+    if (on === !!this.held) return;
+    if (on) { this.held = { bars:new Map(), state:false }; return }
+    const { bars, state } = this.held!;
+    this.held = null;
+    if (state) this.setState({});
+    this.emit([...bars.values()].sort((a, b) => a.b - b.b));
+  }
   /** the page was hidden (a later stream would only queue up bars nobody sees) or shown again */
   setHidden(hidden: boolean) {
     if (hidden === this.hidden) return;
@@ -246,6 +261,7 @@ export class LiveFeed {
 
   private setState(part: Partial<LiveState>) {
     this.state = { ...this.state, ...part };
+    if (this.held) { this.held.state = true; return }
     this.stateListeners.forEach(fn => fn(this.state));
   }
   private close() { this.gen++; this.ctl?.abort(); this.ctl = null }
@@ -390,6 +406,7 @@ export class LiveFeed {
   }
   private emit(bars: LiveBar[]) {
     if (!bars.length) return;
+    if (this.held) { for (const b of bars) this.held.bars.set(`${b.tf}|${b.t}|${b.b}`, b); return }
     this.barListeners.forEach(fn => { try { fn(bars) } catch (err) { console.error('Terminal: a live update could not be drawn', err) } });
   }
 }
@@ -398,9 +415,15 @@ export class LiveFeed {
 export const liveFeed = new LiveFeed();
 if (typeof document !== 'undefined') {
   let timer: ReturnType<typeof setTimeout> | null = null;
-  document.addEventListener('visibilitychange', () => {
+  const follow = (on: boolean) => {
     if (timer) { clearTimeout(timer); timer = null }
-    if (document.visibilityState === 'hidden') timer = setTimeout(() => liveFeed.setHidden(true), HIDDEN_PAUSE_MS);
-    else liveFeed.setHidden(false);
-  });
+    if (!on) { liveFeed.hold(true); timer = setTimeout(() => liveFeed.setHidden(true), HIDDEN_PAUSE_MS); return }
+    liveFeed.setHidden(false);
+    // the page comes back as it was, in the frame that shows it; what it missed is drawn right after that frame is on the screen
+    const give = () => { if (timer !== mine) return; clearTimeout(mine); timer = null; liveFeed.hold(false) };
+    const mine = timer = setTimeout(give, SHOWN_FIRST_MS);
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(give)));
+  };
+  onSeen(follow);
+  if (!seen()) follow(false);                                // started behind another tab
 }

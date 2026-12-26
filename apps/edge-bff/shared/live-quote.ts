@@ -13,6 +13,7 @@
    - The words say the data's delay as the Terminal's badge does (SY14 A): "Delayed 10 min · updated 14:35 WIB".
    The page asks again every QUOTE_POLL_MS while it is seen (pollQuotes); without the live prices right (401, 403) or the
    route (404) it stops and the page keeps the published closes. */
+import { onSeen, seen } from './seen.ts';
 
 export const QUOTE_POLL_MS = 30_000;
 const RETRY_MS = 60_000;                 // after a 503 or a network error: the next try
@@ -62,7 +63,7 @@ export function pollQuotes(tickers: string[], onQuotes: (q: Map<string, LiveQuot
   async function tick() {
     timer = null;
     if (stopped || inFlight) return;
-    if (document.visibilityState === 'hidden') return;          // asked again when the page is seen (onVisible)
+    if (!seen()) return;                                       // asked again when the page is seen (onSeen)
     inFlight = true;
     try {
       const r = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } });
@@ -76,9 +77,8 @@ export function pollQuotes(tickers: string[], onQuotes: (q: Map<string, LiveQuot
       later(QUOTE_POLL_MS);
     } catch { failed(); later(RETRY_MS) } finally { inFlight = false }
   }
-  const onVisible = () => { if (document.visibilityState === 'visible' && !stopped && timer === null) void tick() };
-  document.addEventListener('visibilitychange', onVisible);
-  function stop() { stopped = true; if (timer !== null) clearTimeout(timer); timer = null; document.removeEventListener('visibilitychange', onVisible) }
+  const off = onSeen(on => { if (on && !stopped && timer === null) void tick() });
+  function stop() { stopped = true; if (timer !== null) clearTimeout(timer); timer = null; off() }
   void tick();
   return stop;
 }

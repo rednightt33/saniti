@@ -245,6 +245,8 @@ Jangan menambah cabang per kelas aset. Uji pergantian daylight saving, Jumat mal
 | UNI tertulis 4,38 padahal di TradingView 4,379: aturan saham (paling banyak 2 desimal) ikut dipakai; 48 dari 108 koin berharga 1 ke atas terpotong (M1165) | Jumlah desimal datang dari sumber per pasangan; bandingkan satu harga di layar dengan sumbernya untuk aset murah, sedang dan mahal |
 | Pasangan terbit sebagai `BINANCE:BTCUSDT` karena tiruan di tes menulis `BTCUSDT` (M1166) | Bentuk data tiruan disalin dari satu berkas yang benar-benar terbit, bukan dari ingatan |
 | Tab EDGE menampilkan ikon umum, tanpa logo koin (M1167) | Selain halaman, periksa juga semua tempat di luar halaman yang menulis nama, harga atau logo aset: tab, daftar baru dibuka, pencarian tab baru |
+| Setiap tab koin yang tidak dilihat tetap menggambar harga live; dengan empat tab koin, pindah tab jadi 0,7 detik dan buka tab sampai 6 detik, saham ikut lambat (M1171, ditemukan user) | Pasar 24 jam tidak pernah berhenti: ukur dengan beberapa tab terbuka di kerangka EDGE yang sebenarnya, bukan satu halaman saja |
+| Setiap buka tab, saham juga, menunggu satu berkas status tambahan dari wilayah lain (M1170, ditemukan user) | Hitung berapa kali server membaca penyimpanan sebelum dan sesudah menambah sumber; yang bisa dibaca di latar belakang tidak dibaca saat orang menunggu |
 | Beban live diukur dengan 34.560 candle, padahal file yang terbit paling banyak 10.000 | Tiruan memakai batas yang sama dengan yang sebenarnya |
 
 ## 7. Daftar periksa
