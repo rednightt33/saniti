@@ -1,5 +1,5 @@
 /* EXEC-CHART-PATTERNS F3: Patterns × timeframe (mockup v8, the heatmap option the user chose; four timeframes since mockup v9,
-   PS-R3: 15m, 1h, 4h, 1D; PS-R9: a count filters the table, app.ts hooks.pick): the 7 families, each opened
+   PS-R3: 15m, 1h, 4h, 1D; PS-R9: a count filters the table, app.ts hooks.pick): the families, each opened
    to its shapes by a click or "Expand all", every timeframe with its up and its down count as tiles (UI_TABLES_LAYOUT T10);
    its head as Broker P&L's "Price to" group (a line on top, a line under each timeframe over its two columns, a line under
    the head); sortable by its heads (T9, several keys, shared/table-sort.ts); whole rows in its own scroll (T2,
@@ -39,7 +39,7 @@ export function makeHeat(box: HTMLElement, table: HTMLTableElement, sortHint: HT
     /* every timeframe of the last screen together: [how many break up, how many down] */
     const both = (n: (t: Tf, d: Dir) => number) => ([1, -1] as Dir[]).map(d => TFS.reduce((a, t) => a + (scanned.has(t.k) ? n(t.k, d) : 0), 0));
     const fAll = (f: number) => both((t, d) => fN(f, t, d)), sAll = (s: Shape) => both((t, d) => sN(s, t, d)), sum = (v: number[]) => v[0] + v[1];
-    const bar = ([u, d]: number[], types: string[], name: string) => `<td class="ex" data-every="${types.join(',')}" title="${esc(`${name}, every timeframe: ${u} ▲, ${d} ▼`)}"><span class="exw"><b>${(u + d).toLocaleString('en-US')}</b><span class="exb">${u ? `<i class="u" style="flex:${u}"></i>` : ''}${d ? `<i class="d" style="flex:${d}"></i>` : ''}</span></span></td>`;
+    const bar = ([u, d]: number[], types: string[], name: string) => `<td class="ex" tabindex="-1" data-every="${types.join(',')}" title="${esc(`${name}, every timeframe: ${u} ▲, ${d} ▼`)}"><span class="exw"><b>${(u + d).toLocaleString('en-US')}</b><span class="exb">${u ? `<i class="u" style="flex:${u}"></i>` : ''}${d ? `<i class="d" style="flex:${d}"></i>` : ''}</span></span></td>`;
     const fv = (f: number, k: string) => (k === 'name' ? nameOf(f) : k === 'all' ? sum(fAll(f)) : fN(f, k.split('|')[0] as Tf, +k.split('|')[1] as Dir));
     const sv = (s: Shape, k: string) => (k === 'name' ? s.n : k === 'all' ? sum(sAll(s)) : sN(s, k.split('|')[0] as Tf, +k.split('|')[1] as Dir));
     const fams = orderRows(FAMS.map((_, f) => f), H.keys, cmp(fv), (a, b) => a - b);
@@ -121,7 +121,17 @@ export function makeHeat(box: HTMLElement, table: HTMLTableElement, sortHint: HT
   });
   box.addEventListener('keydown', e => {
     const th = (e.target as Element).closest('th[data-sk],th[data-fam],th[data-sh],th[data-tfh]') as HTMLElement | null;
-    if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); th.click() }
+    if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); th.click(); return }
+    /* E4-8 (check round 2026-12-26): a count and the bar of all timeframes answer the keys as they answer a click: from a row's name
+       the arrows go along its cells and up and down, Enter or Space presses, and the focus stays on the cell */
+    const at = (e.target as Element).closest('tbody th,tbody td') as HTMLElement | null; if (!at) return;
+    const can = (x: Element | undefined) => !!x?.matches('th[tabindex],td[data-cell],td[data-fcell],td[data-every]'), tr = at.parentElement as HTMLTableRowElement;
+    if (at.tagName === 'TD' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); const k = ['cell', 'fcell', 'every'].find(x => at.dataset[x]); at.click();
+      if (k) (table.querySelector(`td[data-${k}="${CSS.escape(at.dataset[k] as string)}"]`) as HTMLElement | null)?.focus({ preventScroll: true }); return }
+    const col = [...tr.children].indexOf(at), dx = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, dy = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (!dx && !dy) return;
+    let r: Element | null = tr, c = col, to: Element | undefined;
+    do { c += dx; if (dy) r = dy > 0 ? r!.nextElementSibling : r!.previousElementSibling; to = r?.children[c] } while (to && !can(to));
+    if (to) { e.preventDefault(); (to as HTMLElement).focus() }
   });
   /* the tile under the pointer (CP240): its colour is the sheet's (:hover); the names it stands under turn bold here */
   let named: Element[] = [];

@@ -55,6 +55,8 @@ export interface Cand {
   staticChecks: Check[]; checks: Check[]; passedAtConfirm: boolean; deadReason: string | null;
   /** the bar its rules were last only asked at (Detector.passes); -1 or none: `checks` are stated already */
   gatedAt?: number;
+  /** its rules passed on a live bar (Detector.shownFirst) */
+  passed?: boolean;
 }
 export interface Env { n: number; config: PatternConfig; atr: (number | null)[]; key: (i: number) => string | null;
   /** Bollinger %B per bar (the band pole finder of pole.ts reads it; a value at x uses bars up to x) */
@@ -67,6 +69,9 @@ export interface Detector {
   /** nothing of a candidate is announced before its breakout (a family whose candidates overlap by the hundred while
       they form: sideways.ts, one box per start bar); one that ends unbroken is never listed */
   quietBeforeBreakout?: boolean;
+  /** whether this reading's breakout counts only when its rules passed on some bar before it: one first seen on its own breakout bar is
+      none (the short continuation, re-check rc1 B1-4, ERRORS M1327; check round 2026-12-26, E2-2) */
+  shownFirst?(c: Cand): boolean;
   /** its candidates start with a pole of pole.ts (asked a second time for the pole's nearer start: config.poleStartFar) */
   usesPole?: boolean;
   /** asked at every bar, and not when a swing point becomes known: a family whose shape is found at its breakout, looking
@@ -115,7 +120,7 @@ export interface Detector {
   /** the points that make a reading the pattern it is: of two shown readings of one type and direction with the same
       key, one is shown (ERRORS M1311: a double or triple was reported twice, with another bar as its neckline point).
       Without it only the group decides */
-  same?(c: Cand, env: Env): string;
+  same?(c: Cand, env: Env): string | string[];
   /** whether a later breakout is the one already shown, seen again (the same way, a box that began before that breakout and
       whose price never came back; sideways.ts): it is hidden behind the first. Reads bars up to the later breakout only, so
       what was shown stays shown */
@@ -124,8 +129,14 @@ export interface Detector {
 /** the multiple of the height a target lies beyond the breakout line: poleTargetK where the height is a pole (CP69 B: "yang
     sifatnya pole, targetnya kita potong 80%"), targetK otherwise */
 export const targetK = (config: PatternConfig, m: { pole?: boolean }): number => m.pole ? config.poleTargetK : config.targetK;
+/** two figures nearer than this are one: a value exactly on a limit, or a close exactly on a line, was read by the last bit of its
+    rounding, so a type and its mirror could part on it (check round 2026-12-26, E1-4). A rule's figures are shares and counts, a line's
+    a price (beyondLine: as a share of it) */
+export const TIE = 1e-9;
 export const check = (rule: string, value: number, op: Check['op'], limit: number): Check =>
-  ({ rule, value, op, limit, pass: op === '<=' ? value <= limit : op === '>=' ? value >= limit : op === '>' ? value > limit : value < limit });
+  ({ rule, value, op, limit, pass: op === '<=' ? value <= limit + TIE : op === '>=' ? value >= limit - TIE : op === '>' ? value > limit + TIE : value < limit - TIE });
+/** a price beyond a line: past it by more than the rounding of its own arithmetic */
+export const beyondLine = (price: number, line: number): boolean => price - line > TIE * Math.abs(line);
 
 /** a rule of a family's list: stated already, or a function that states it where that reads many bars. Its place in the
     list is its place in the checks; null: the rule does not apply at this bar */
@@ -209,9 +220,14 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
     /* no level at or below zero leaves the engine: a sloping breakout line (a neckline, later a triangle's or a wedge's
        side) that has run out of the price range ends the candidate */
     if(!isPrice) return end(c, u, ended('expired'), 'breakout line left the price range', isLive);
-    if(v.cl[u] > line + buffer && !(isLive && c.x4 >= 0 && det.holds?.(env, c, v, u))){
+    /* the breakout line stands beyond the level that ends the pattern (its invalidation), or there is no pattern to break out: a
+       falling edge that has run past the pullback's own low gave a bullish breakout on a new low, with its invalidation over its
+       entry (check round 2026-12-26, E1-1: BRIS 1h). The pattern waits: a new low moves its line, or its time runs out */
+    const past = () => c.x4 >= 0 && !beyondLine(line, det.measure(c, u).I);
+    if(beyondLine(v.cl[u], line + buffer) && !(isLive && (past() || (c.x4 >= 0 && det.holds?.(env, c, v, u))))){
       if(!isLive) return end(c, u, 'dead', 'breakout before the structure was known', false);
       if(c.x4 < 0) return end(c, u, 'dead', 'breakout without a last low', true);
+      if(!c.passed && det.shownFirst?.(c)) return end(c, u, 'dead', 'breakout of a pattern no bar had shown', true);
       const g = det.gates(env, c, v, u);
       c.checks = c.staticChecks.concat(g); c.gatedAt = -1;
       if(!g.every(x => x.pass)) return end(c, u, 'dead', 'breakout while a rule fails: ' + g.filter(x => !x.pass).map(x => x.rule).join(', '), true);
@@ -241,6 +257,8 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
     let ok: boolean;
     if(det.passes) { ok = det.passes(env, c, v, u); c.gatedAt = u }
     else { const g = det.gates(env, c, v, u); c.checks = c.staticChecks.concat(g); ok = g.every(x => x.pass) }
+    if(ok && past()) ok = false;
+    if(ok && isLive) c.passed = true;                                     // a pattern held back as too small for these bars could be shown all the same
     if(ok && tooSmall(det, c, v, u)) ok = false;
     const stage: State = !ok ? 'pending' : u >= c.x4 + c.scale ? 'awaiting' : 'forming';
     if(stage === 'awaiting' && c.structureComplete === null) c.structureComplete = u;
@@ -295,7 +313,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
      const c: Cand = { id: draft.id + sfx.replaceAll('|', ':'), family: det.family, type: draft.type, d: v.d, scale, scales: [scale], pts: draft.pts, runRole: draft.runRole, lead: draft.lead,
        x4: draft.x4 ?? -1, p4: draft.p4 ?? NaN, lineAt: -1, data: draft.data, state: 'pending', reported: false,
        firstSeen: -1, structureComplete: null, confirmedAt: null, outcomeAt: null, B: NaN, T: NaN, I: NaN, M: NaN,
-       staticChecks: draft.staticChecks, checks: draft.staticChecks, passedAtConfirm: false, deadReason: null, gatedAt: -1 };
+       staticChecks: draft.staticChecks, checks: draft.staticChecks, passedAtConfirm: false, deadReason: null, gatedAt: -1, passed: false };
      byAnchors.set(k, c); all.push(c); live.push({ c, det, v, from: c.pts[c.pts.length - 1].knownAt });
      for(let u = c.pts[c.pts.length - 1].x + 1; u <= t && !TERMINAL.has(c.state); u++) step(det, c, v, u, u === t);
     }
@@ -374,9 +392,9 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
      never loses its place to a later one: the rank puts the earlier breakout first, the first of a group with a
      confirmed breakout stays its first, and a key no longer moves once its breakout is confirmed */
   const alike = new Map<string, Listed[]>();
-  for(const x of listed){ const det = detOf.get(x.c.family)!; if(!det.same || x.p.duplicateOf !== null) continue; const k = `${x.c.family}|${x.c.d}|${x.p.type}|${det.same(x.c, env)}`; alike.set(k, [...(alike.get(k) ?? []), x]) }
-  for(const g of alike.values()){
-    if(g.length < 2) continue;
+  for(const x of listed){ const det = detOf.get(x.c.family)!; if(!det.same || x.p.duplicateOf !== null) continue; for(const key of [det.same(x.c, env)].flat()){ const k = `${x.c.family}|${x.c.d}|${x.p.type}|${key}`; alike.set(k, [...(alike.get(k) ?? []), x]) } }
+  for(const all of alike.values()){
+    const g = all.filter(x => x.p.duplicateOf === null); if(g.length < 2) continue;      // a reading with two keys may be hidden by the first already
     const first = g.slice().sort(before)[0];
     for(const x of g) if(x !== first){ for(const y of listed) if(y.p.duplicateOf === x.p.id) y.p.duplicateOf = first.p.id; x.p.duplicateOf = first.p.id }
   }

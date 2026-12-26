@@ -242,7 +242,12 @@ export const reversal: Detector = {
     for(const [i1, i2, i3, i4, skip] of fours){
       const h4 = sw[i4], l3 = sw[i3], h2 = sw[i2], l1 = sw[i1], anchors = [l1.index, h2.index, l3.index, h4.index];
       const slope = (h4.price - h2.price) / (h4.index - h2.index), neckAt = (x: number) => h2.price + slope * (x - h2.index);
-      const Mhs = neckAt(l3.index) - l3.price, isHead = Mhs > 0 && (l1.price - l3.price) / Mhs >= r.headProminence;
+      const Mhs = neckAt(l3.index) - l3.price, out1 = Mhs > 0 ? (l1.price - l3.price) / Mhs : 0;
+      /* a middle low that stands out by headProminence is a head; one that stands out by less than headClear is a triple's too: between
+         the two the points are read both ways, each by its own rules. Loose asks less of a head than Strict, and read those points as a
+         head and shoulders only, which then failed its rules: triples Strict shows were missing in Loose (check round 2026-12-26, E1-2) */
+      for(const isHead of [true, false]){
+      if(isHead ? out1 < r.headProminence : out1 >= r.headClear) continue;
       const N = Math.max(h2.price, h4.price), M0 = isHead ? Mhs : N - Math.min(l1.price, l3.price), c = common(l1, h2, M0, isHead);
       const shape = isHead ? 'hs' : 'triple';
       if(isHead && skip > 0) continue;                                   // CP100 covers doubles and triples; a head and shoulders keeps consecutive swings
@@ -267,6 +272,7 @@ export const reversal: Detector = {
             pts: [l1, h2, l3, h4].map((p, i) => point(roles[i], p)), runRole: isHead ? 'shoulder_right' : 'extreme_3', lead: c.lead,
             data: { shape: isHead ? 2 : 1, atrRef: c.a as number, priorHigh: c.prior, skip, ways: passed.reduce((m, ok, k) => ok ? m | 1 << k : m, 0), way }, staticChecks: stated[way] } satisfies Draft);
         }
+      }
       }
     }
     return out;
