@@ -1650,7 +1650,7 @@ export function initIndicators(ctx: Ctx) {
     const gs = groupsOf(inst.params), m = [...H], full = gs.length >= GROUPS_MAX;
     openBoxMenu(x, y, [{ icon:MI_GROUP, text:m.length > 1 ? `Group ${m.length} brokers` : 'Group', keys:full ? `Up to ${GROUPS_MAX} groups` : m.length > 1 ? '' : add ? 'Hold more brokers' : 'Ctrl+click more', on:m.length > 1 && !full, run:() => { setHL(null); editGroups(inst, q => withGroup(q, m) ?? q) } },
       ...gs.filter(g => m.some(b => !g.m.includes(b))).map(g => ({ icon:`<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="7" width="10" height="2.5" rx="1" fill="${GROUP_COLORS[g.c]}"/></svg>`, text:`Add to ${groupName(g.m)}`, run:() => { setHL(null); editGroups(inst, l => l.map(q => q.c === g.c ? { ...q, m:[...new Set([...q.m, ...m])], on:true } : q)) } })),
-      null, { icon:MI_X, text:'Clear selection', keys:'Esc', run:() => setHL(null) }]);
+      null, { icon:MI_X, text:'Clear selection', keys:add ? '' : 'Esc', run:() => setHL(null) }]);
   };
   /** a pick made with the + of a Loaders row: it adds the broker to Broker Inventory, and changes nothing in Loaders */
   let fromBox = false;

@@ -1191,7 +1191,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1170 | Every opening of a Terminal tab waited for one more file from the bucket's region since a second shelf was added (found by the user, 2026-12-26) | KS-24, KS-13 |
 | M1171 | Tabs not shown kept drawing their live prices: changing and opening tabs grew slower with every coin tab (found by the user, 2026-12-26) | KS-13 |
 | M1172 | An opening waits now and then for the database's disk under its audit row (found by its author, 2026-12-26) | KS-13 |
-| M1190 | The volume bars rise to three quarters of the price chart, over the candles (found by the user, 2026-12-25; its cause found, the fix not deployed) | KS-08, KS-24 |
+| M1190 | The volume bars rose to four fifths of the price chart once the volume was hidden and shown again: the helper that parks hidden series ended its scale (found by the user, 2026-12-25) | KS-08, KS-24 |
 | M1301 | Chart patterns: a candidate that expires while its rules fail is listed as an expired pattern of its type and picked over a twin whose rules hold (the picking confirmed by re-check rc1 and fixed, M1325; the listing open) | KS-24, KS-21 |
 | M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
 | M1325 | Chart patterns: a reading that ended hides a living one of the same structure, in every family; the case tool called the hidden one "held" (found by the main agent and re-check rc1, 2026-12-25) | KS-24, KS-29 |

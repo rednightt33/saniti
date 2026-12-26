@@ -56538,6 +56538,100 @@
     "5460dc6bf"
    ],
    "from": "fix"
+  },
+  {
+   "errors": [
+    "M1190"
+   ],
+   "fix_note": "terminal/src/data/chartTime.ts parkHiddenSeries",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "2056ade2e"
+   ],
+   "key": "errors/M1190",
+   "finding_id": "M1190",
+   "title": "The volume bars rose to four fifths of the price chart once the volume was hidden and shown again",
+   "finding": "The user, 2026-12-25, beside TradingView: \"volume kmau liat barnya sampai tinggi sekali, berbeda dengan punya trading view\". Check: hide and show the volume with its eye, remove it and add it again, open a layout saved with the volume hidden and show it, change the timeframe and the ticker, use Loaders' Profile + days and go back: the tallest bar in view stays about a fifth of the chart, on its floor. The same for an added asset on its own scale and a marker indicator's bubbles after their eye.",
+   "author_test": "By its author only: tests/data/crosshair.test.ts \"M1190\"; loaders_views_check.mjs \"M1190\".",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1190"
+  },
+  {
+   "errors": [],
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "2056ade2e"
+   ],
+   "key": "feature/loaders-four-views",
+   "finding_id": "UD658-4",
+   "title": "Loaders' four views, the user's groups, the eyes, Hide overlay, the pick from Top brokers and Alt+B",
+   "finding": "CHART_INTERACTIONS.md C23 read beside the page, on several tickers, timeframes and periods: do the four views show the same rows and figures? Is a group's average its brokers' own (compute one by hand from Broker summary over the same period)? Top 10 with five added brokers and three groups: readable, inside the window? Groups, eyes and the view kept after a reload, in a saved layout, a preset, on another ticker, in two charts; undone and redone. Loaders beside Broker Inventory, both with a period. The menu by mouse, on a Mac, by touch and by the keyboard. A split or a bonus share inside the period. How long does a drag of the chart take with Profile + days on a year?",
+   "author_test": "By its author only: tests/data/loaders_views.test.ts; loaders_views_check.mjs.",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
+   "evidence": "CHART_INTERACTIONS.md C23"
+  },
+  {
+   "errors": [],
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "2056ade2e"
+   ],
+   "key": "feature/broker-inventory-own-brokers",
+   "finding_id": "UD658-6",
+   "title": "The user's own brokers always drawn in Broker Inventory",
+   "finding": "With Net accum and Net dist off: a broker added with Add broker, with a click in Top accumulators, or kept (its A clicked) stays on the chart and in the box; the ones Auto-pick added follow the two boxes; the same with Split Dom / Foreign, after a reload and in a layout saved before this change.",
+   "author_test": "By its author only: tests/data/feature_add_17dec.test.ts \"UD658 item 6\".",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
+   "evidence": "CHART_INTERACTIONS.md C22"
+  },
+  {
+   "errors": [],
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "2056ade2e"
+   ],
+   "key": "feature/radar-day-n",
+   "finding_id": "UD658-1",
+   "title": "The Radar explains Day N: its first day and the change since",
+   "finding": "On several stocks of the board and of a filter page (table and cards, light and dark, 1152 and 1440 px): the first day named is the one the filter's own history shows, the change since is right against the Terminal's closes, on an earlier result date too, and for a run longer than 20 days the price line is left out, not wrong.",
+   "author_test": "By its author only: radar/tests/model.test.ts; check3.mjs \"UD658\".",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
+   "evidence": "RADAR_FORMULAS.md, Day N"
   }
  ]
 }

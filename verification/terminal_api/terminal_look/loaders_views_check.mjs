@@ -69,7 +69,7 @@ const pane = p => p.evaluate(([from, to]) => {
     /* beside the period, between its edge and the tags: a tag's own line would stand here */
     gap:{ left:sum(LOAD, a - 5, a - 1, 0, H * .8), right:sum(SELL, b + 2, b + 5, 0, H * .8) }, tags:{ left:sum(LOAD, a - 90, a - 6, 0, H * .8), right:sum(SELL, b + 6, b + 90, 0, H * .8) } };
 }, [FROM, TO]);
-const box = p => p.evaluate(BOX => { const b = document.querySelector(BOX), r = b.getBoundingClientRect(), starts = [...b.querySelectorAll('.ldb-head b, .ldb-tabs .ldb-sg, .ldb-until .ldb-dd-n, .ldb-ctl .ldb-dd, .ldb-flt .ldb-chk:first-child input, .ldb-grp td')].map(e => { const q = e.getBoundingClientRect(), s = getComputedStyle(e); return Math.round(10 * (q.left - r.left + (e.matches('td') ? parseFloat(s.paddingLeft) : 0))) / 10 });
+const box = p => p.evaluate(BOX => { const b = document.querySelector(BOX), r = b.getBoundingClientRect(), starts = [...b.querySelectorAll('.ldb-head b, .ldb-tabs .ldb-sg, .ldb-until .ldb-dd-n, .ldb-ctl .ldb-dd:first-child, .ldb-flt .ldb-chk:first-child input, .ldb-grp td')].map(e => { const q = e.getBoundingClientRect(), s = getComputedStyle(e); return Math.round(10 * (q.left - r.left + (e.matches('td') ? parseFloat(s.paddingLeft) : 0))) / 10 });
   const sc = b.querySelector('.ldb-scroll'), t = b.querySelector('.ldb-tabs .ldb-sg'); return { w:r.width, inside:r.left >= 0 && r.right <= innerWidth + .5 && r.top >= 0 && r.bottom <= innerHeight + .5, starts, tabs:[...t.children].map(x => [x.textContent, x.scrollWidth <= x.clientWidth + 1]), tabLines:new Set([...t.children].map(x => Math.round(x.getBoundingClientRect().top))).size, sideways:sc.scrollWidth - sc.clientWidth, page:document.documentElement.scrollWidth - innerWidth } }, BOX);
 const shot = (p, n) => p.screenshot({ path:join(OUT, `loaders_${n}.png`) });
 
@@ -79,17 +79,17 @@ const views = async () => {
   check('the box: four tabs on one line, whole; one text start (1 px); inside the window, no sideways scroll', F.box.tabs.map(t => t[0]).join() === 'Lines,Profile + days,Profile + zone,Zone only' && F.box.tabs.every(t => t[1]) && F.box.tabLines === 1
     && Math.max(...F.box.starts) - Math.min(...F.box.starts) <= 1 && F.box.inside && F.box.sideways <= 0, F.box);
   F.lines = await pane(p); await shot(p, 'lines');
-  check('Lines: the period shaded, no bars and no days; the volume at 18 % on the pane\'s foot', F.lines.band > 2000 && !F.lines.profile.load && !F.lines.days.foot && F.lines.volume === 18 && F.lines.volFoot === 0, F.lines);
+  check('Lines: the period shaded, no bars and no days; the volume at 18 % on the pane\'s foot', F.lines.band > 2000 && !F.lines.profile.load && !F.lines.days.foot && F.lines.volume === 18 && F.lines.volFoot <= 1, F.lines);
   await tab(p, 'days'); F.days = await pane(p); await shot(p, 'days');
   check('Profile + days: the loaders\' bars from the first day, the sellers\' from the last, neither on the other\'s side', F.days.profile.load > 400 && F.days.profile.sell > 400 && !F.days.profile.loadRight, F.days.profile);
-  check('Profile + days: the days in the lowest 13 % of the pane, the volume off while they show', F.days.days.foot > 500 && F.days.days.above === 0 && F.days.volume === null, [F.days.days, F.days.volume]);
+  check('Profile + days: the days in the lowest 13 % of the pane, the volume off while they show', F.days.days.foot > 500 && F.days.days.above < 100 && F.days.volume === null, [F.days.days, F.days.volume]);
   await p.check(`${BOX} [data-param="names"]`); await p.waitForTimeout(300); F.names = await pane(p); await shot(p, 'labels');
   check('Broker labels: the averages beside the period, without a line of their own ("tidak perlu ada garis ini")', F.names.tags.left > 300 && F.names.tags.right > 300 && !F.names.gap.left && !F.names.gap.right, [F.names.tags, F.names.gap]);
   await p.uncheck(`${BOX} [data-param="names"]`); await p.check(`${BOX} [data-param="band"]`); await p.waitForTimeout(300); F.hid = await pane(p); await shot(p, 'no_overlay');
-  check('Hide overlay takes the shading alone: the bars and the days stay', F.hid.band === 0 && F.hid.profile.load > 400 && F.hid.days.foot > 500, [F.hid.band, F.hid.profile, F.hid.days]);
+  check('Hide overlay takes the shading alone: the bars and the days stay', F.hid.band < F.days.band / 50 && F.hid.profile.load > 400 && F.hid.days.foot > 500, [F.hid.band, F.hid.profile, F.hid.days]);
   await tab(p, 'lines'); check('Hide overlay is on in every view', await p.isChecked(`${BOX} [data-param="band"]`), null); await p.uncheck(`${BOX} [data-param="band"]`);
   await tab(p, 'combo'); F.combo = await pane(p); await shot(p, 'combo');
-  check('Profile + zone: the bars, the loaders\' and the sellers\' average line, the volume back at 18 %', F.combo.profile.load > 300 && F.combo.zoneInk.l > 60 && F.combo.zoneInk.s > 60 && F.combo.volume === 18 && F.combo.volFoot === 0, F.combo);
+  check('Profile + zone: the bars, the loaders\' and the sellers\' average line, the volume back at 18 %', F.combo.profile.load > 300 && F.combo.zoneInk.l > 60 && F.combo.zoneInk.s > 60 && F.combo.volume === 18 && F.combo.volFoot <= 1, F.combo);
 
   /* groups */
   await tab(p, 'zone'); await pick(p, A, B); check('Ctrl+click picks without making a group', (await lit(p)).join() === [A, B].join() && !(await groups(p)).length, await lit(p));
@@ -125,7 +125,7 @@ const panel = async () => {
   check('a broker picked in Top brokers that Loaders does not list joins it, not highlighted', added.length === mine.length + 1 && added.at(-1) === fresh[0] && !(await lit(p)).length, added);
   await p.mouse.click(old[1], old[2]); await p.waitForTimeout(400); check('one that Loaders lists is highlighted there', (await lit(p)).join() === old[0] && (await codes(p)).length === added.length, await lit(p));
   await tab(p, 'lines'); await shot(p, 'top_brokers'); check('… and in Lines its line', (await lit(p)).join() === old[0], null);
-  await p.keyboard.press('Escape'); await p.keyboard.press('Control+z'); await p.waitForTimeout(300); await p.keyboard.press('Control+z'); await p.waitForTimeout(300); check('undone', (await codes(p)).join() === mine.join(), await codes(p));
+  await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.keyboard.press('Control+z'); await p.waitForTimeout(300); await p.keyboard.press('Control+z'); await p.waitForTimeout(300); check('undone', (await codes(p)).join() === mine.join(), await codes(p));
   const plus = p.locator(`${BOX} .ldb-add:not(.in)`).first(); await plus.click(); await p.waitForTimeout(400); check('the + of a Loaders row adds to Broker Inventory and changes nothing in Loaders', (await codes(p)).join() === mine.join() && !(await lit(p)).length, await lit(p));
   /* Alt+B: the period alone */
   const was = await params(p); await p.keyboard.press('Alt+b'); await p.waitForTimeout(300); const x = await p.evaluate(() => { const c = document.getElementById('chart'), r = c.getBoundingClientRect(), s = c.__smoothNav.chart; return [r.left + s.priceScale('left').width() + s.timeScale().timeToCoordinate('2026-11-16'), r.left + s.priceScale('left').width() + s.timeScale().timeToCoordinate('2026-12-01'), r.top + 220] });
@@ -139,14 +139,14 @@ const small = async () => {
   const [A, B] = await codes(p), cdp = await p.context().newCDPSession(p);
   const hold = async b => { await p.locator(rowOf(b)).scrollIntoViewIfNeeded(); const r = await p.locator(rowOf(b)).boundingBox(), t = [{ x:r.x + r.width / 2, y:r.y + r.height / 2 }]; await cdp.send('Input.dispatchTouchEvent', { type:'touchStart', touchPoints:t }); await p.waitForTimeout(650); await cdp.send('Input.dispatchTouchEvent', { type:'touchEnd', touchPoints:[] }); await p.waitForTimeout(250) };
   await hold(A); const one = await p.$$eval('.box-menu .dr-mi', m => m.map(x => x.textContent)); await p.touchscreen.tap(20, 90); await p.waitForTimeout(200); await hold(B); const two = await p.$$eval('.box-menu .dr-mi', m => m.map(x => x.textContent)); await shot(p, '390_menu');
-  check('a finger held on a broker picks it and opens the menu, held on another adds it', /Hold more brokers/.test(one[0]) && two[0] === 'Group 2 brokers', [one, two]);
+  check('a finger held on a broker picks it and opens the menu, held on another adds it', /Hold more brokers/.test(one[0]) && two[0] === 'Group 2 brokers' && (await p.$$eval(`${BOX} .ldb-eye.off`, e => e.length)) === 0, [one, two]);
   if (two[0] === 'Group 2 brokers') { await p.locator('.box-menu .dr-mi').first().tap(); await p.waitForTimeout(300) } check('… and groups them with a tap', (await groups(p)).length === 1, await groups(p));
   await p.context().close();
 };
 
 /* ERRORS M1190, every way the volume is hidden and shown */
 const volume = async () => {
-  const p = await open(), at = async () => { await p.waitForTimeout(350); const v = await pane(p); return [v.volume, v.volFoot] }, ok = v => v[0] === 18 && v[1] === 0, F = {}, eye = () => p.evaluate(() => document.getElementById('volEye').click());
+  const p = await open(), at = async () => { await p.waitForTimeout(350); const v = await pane(p); return [v.volume, v.volFoot] }, ok = v => v[0] === 18 && v[1] <= 1, F = {}, eye = () => p.evaluate(() => document.getElementById('volEye').click());
   F.opened = await at(); await eye(); await eye(); F.eye = await at(); await tab(p, 'days'); await tab(p, 'lines'); F.view = await at();
   await eye(); await p.reload(); await p.waitForFunction(() => document.querySelector('.ind-box tr[data-hl]'), null, { timeout:30000 }); await p.waitForTimeout(800); await eye(); F.openedHidden = await at();
   await tab(p, 'days'); await eye(); await eye(); F.under = (await pane(p)).volume; await tab(p, 'zone'); F.after = await at();

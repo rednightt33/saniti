@@ -22,6 +22,7 @@ const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16);
 export class LoadersPaint {
   inst: any; ctx: Ctx; drawn: (i: any) => boolean; fmt: { lots: (v: number) => string; price: (v: number) => string; pct: (v: number) => string };
   chart: any = null; req: (() => void) | null = null; hits: Hit[] = []; views: any[]; cache: { of: unknown; step: number; bins: Map<LvEnt, Map<number, { lots: number; t: number[] }>> } | null = null;
+  daysOf: { of: Lv; key: string; cap: number; parts: { t: number; a: [LvEnt, number][]; side: { own: [LvEnt, number][]; rest: number }[] }[] } | null = null;
   constructor(inst: any, ctx: Ctx, drawn: (i: any) => boolean, fmt: LoadersPaint['fmt']) {
     this.inst = inst; this.ctx = ctx; this.drawn = drawn; this.fmt = fmt;
     this.views = [{ zOrder:() => 'bottom', renderer:() => ({ draw:(t: any) => t.useMediaCoordinateSpace((s: any) => this.under(s.context, s.mediaSize.width, s.mediaSize.height)) }) },
@@ -96,15 +97,20 @@ export class LoadersPaint {
         if (!i) x += w }
     }));
   }
+  /** the days' figures, read once for what is shown and picked: a drag of the chart only draws them */
+  private dayParts(v: Lv) {
+    const key = [...(this.ctx.invHL ?? [])].join(); if (this.daysOf?.of === v && this.daysOf.key === key) return this.daysOf;
+    const byT = new Map<number, [LvEnt, number][]>(), pick = !!key;
+    for (const e of this.shown(v)) for (const d of e.days) { const a = byT.get(d.t); if (a) a.push([e, d.net]); else byT.set(d.t, [[e, d.net]]) }
+    const parts = [...byT].map(([t, a]) => ({ t, a, side:[1, -1].map(s => { const l = a.filter(q => q[1] * s > 0).sort((p, q) => Math.abs(q[1]) - Math.abs(p[1])), big = l.find(q => q[0].side !== 'g'), own = l.filter(q => q[0].side === 'g' || pick || q === big);
+      return { own, rest:l.filter(q => !own.includes(q)).reduce((n, q) => n + Math.abs(q[1]), 0) } }) }));
+    return this.daysOf = { of:v, key, parts, cap:dayCap(parts.flatMap(p => p.side.map(s => s.own.reduce((n, q) => n + Math.abs(q[1]), 0)))) };
+  }
   /** each day at the chart's foot: up what was net bought, down what was net sold. A shown group and a highlighted broker keep
       their colour; of the others, the day's largest buyer and seller do, the rest is grey */
   private days(c: CanvasRenderingContext2D, v: Lv, f: { ts: any; half: number; x0: number; x1: number }, H: number) {
-    const ents = this.shown(v), byT = new Map<number, [LvEnt, number][]>(), pick = !!this.ctx.invHL?.size;
-    for (const e of ents) for (const d of e.days) { const a = byT.get(d.t); if (a) a.push([e, d.net]); else byT.set(d.t, [[e, d.net]]) }
-    if (!byT.size) return;
-    const up = H * FOOT * .6, dn = H * FOOT * .37, mid = Math.round(H - dn - 3) + .5, one = (a: [LvEnt, number][], s: number) => a.filter(q => q[1] * s > 0).sort((p, q) => Math.abs(q[1]) - Math.abs(p[1]));
-    const parts = [...byT].map(([t, a]) => ({ t, a, side:[1, -1].map(s => { const l = one(a, s), big = l.find(q => q[0].side !== 'g'), own = l.filter(q => q[0].side === 'g' || pick || q === big); return { own, rest:l.filter(q => !own.includes(q)).reduce((n, q) => n + Math.abs(q[1]), 0) } }) }));
-    const cap = dayCap(parts.flatMap(p => p.side.map(s => s.own.reduce((n, q) => n + Math.abs(q[1]), 0)))), sc = Math.min(up, dn * 1.4) / cap;
+    const { parts, cap } = this.dayParts(v); if (!parts.length) return;
+    const up = H * FOOT * .6, dn = H * FOOT * .37, mid = Math.round(H - dn - 3) + .5, sc = Math.min(up, dn * 1.4) / cap;
     for (const p of parts) {
       const [i, j] = v.candles(p.t), a = f.ts.logicalToCoordinate(i), b = f.ts.logicalToCoordinate(j); if (a === null || b === null) continue;
       const l = a - f.half, r = b + f.half; if (r < 0 || l > f.x1 + f.half) continue; const gap = r - l > 4 ? 1 : 0, x = l + gap / 2, w = Math.max(1, r - l - gap);
@@ -148,7 +154,7 @@ export class LoadersPaint {
       if (t.across) { const v = this.lv, f = v && this.frame(v, W); if (f) this.dash(c, t.c, f.x0, f.x1, t.y) }
       /* a broker's average carries no line of its own (the user 2026-12-26: "tidak perlu ada garis ini"); a zone's and a group's does */
       if (room && (t.across || !t.mark)) { c.strokeStyle = t.c; c.lineWidth = 1.5; c.beginPath(); c.moveTo(edge, t.y); c.lineTo(x, y); c.stroke() }
-      const top = Math.round(y - TAG_H / 2); c.fillStyle = t.c; c.beginPath(); c.roundRect(Math.round(x), top, Math.ceil(w), TAG_H, 3); c.fill();
-      c.fillStyle = badgeInk(t.c); c.fillText(t.t, Math.round(x) + 5, top + TAG_H / 2 + (m[k].asc - m[k].desc) / 2) });
+      const top = Math.round(y - TAG_H / 2), left = Math.round(Math.max(2, Math.min(x, W - w - 2))); c.fillStyle = t.c; c.beginPath(); c.roundRect(left, top, Math.ceil(w), TAG_H, 3); c.fill();
+      c.fillStyle = badgeInk(t.c); c.fillText(t.t, left + 5, top + TAG_H / 2 + (m[k].asc - m[k].desc) / 2) });
   }
 }

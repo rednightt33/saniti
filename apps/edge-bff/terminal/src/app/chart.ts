@@ -1,5 +1,4 @@
 /* Main price chart, compare series and the toolbar groups (reference lines 1137-1384). */
-import { VOLUME_BAND } from './volume';
 import type { Ctx } from './context';
 import { $, chartNote, hasLogos, labelOf, logoHtml, store } from './context';
 import type { Point } from '../data/types';
@@ -119,7 +118,7 @@ export function initChart(ctx: Ctx) {
   candle.setData(ohlc);
   mainLine.setData(lineData);
   volumeSeries.setData(volume);
-  chart.priceScale('volume').applyOptions({ scaleMargins:VOLUME_BAND, borderVisible:false });
+  chart.priceScale('volume').applyOptions({ scaleMargins:{ top:.82, bottom:0 }, borderVisible:false });
 
   ctx.chartStyle = 'candle';
   ctx.displayMode = 'price';

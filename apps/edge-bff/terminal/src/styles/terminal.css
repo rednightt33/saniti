@@ -3034,6 +3034,9 @@ html.fit .ind-row.in-pane:not(.ind-flash) > .ind-eye:not(:hover){background:rgba
 .ldb-gd{display:inline-block;width:6px;height:6px;margin-left:3px;border-radius:50%;vertical-align:1px}
 .dr-menu.box-menu[hidden]{display:none}
 .ldb-touch{display:none}
+/* a row answers a press by itself: without a pressed state of its own a finger on it was given to the nearest button (the browser's
+   touch adjustment: a finger on the first broker turned the eye above it) */
+.ldb-t tr[data-hl]:active td,.ldb-t tr[data-g]:active td{background:var(--hover)}
 @media (pointer:coarse){.ldb-mouse{display:none}.ldb-touch{display:inline}.ldb-t tr[data-hl],.ldb-t tr[data-g]{-webkit-touch-callout:none;user-select:none}}
 .box-menu:focus{outline:none}
 .lv-tip{position:fixed;z-index:70;pointer-events:none;min-width:150px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);box-shadow:0 6px 18px rgba(0,0,0,.1);font-size:11px;color:var(--text-2)}
