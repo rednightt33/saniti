@@ -1306,8 +1306,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1439 | Pattern Scan: the line under a sorted list cut, labels on candles on a narrow chart, Reset alone on a line, three smaller ones (agents_20261226-cp-consistency-r1) | KS-01, KS-05, KS-08, KS-10, KS-36 |
 | M1440 | Records and derived files behind the code: the pattern documents, the engine's identity, two registries (agents_20261226-cp-consistency-r1) | KS-20, KS-24, KS-30 |
 | M1460 | A click on a map point selected its neighbour: the hover read the nearest point, the click an invisible circle larger than the dot | KS-23 |
-| M1461 | A window that names every sector and company "120": a count written over the name by a spread (found by the agent, open) | KS-21 |
-| M1462 | Sector scatters: one seen dot in eight picks its neighbour (measured, open) | KS-23 |
+| M1461 | A window that names every sector and company "120": a count written over the name by a spread (found by the agent) | KS-21 |
+| M1462 | Sector scatters: one seen dot in eight picked its neighbour, one in five in two windows (measured) | KS-23 |
 
 ### Checker findings with no ERRORS entry
 

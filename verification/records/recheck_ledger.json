@@ -60538,6 +60538,56 @@
     "2df8fb494"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1460"
+  },
+  {
+   "key": "errors/M1461",
+   "finding_id": "M1461",
+   "title": "Sector Analysis: the Beta and correlation window named every sector and company \"120\"",
+   "errors": [
+    "M1461"
+   ],
+   "finding": "ERRORS M1461 symptom: the window of the card Beta and correlation names all eleven sectors \"120\" in its left list, the line under every ticker reads \"120\", and a click on a sector gives \"Stocks in 120\" with no dot and no stock.",
+   "fix_note": "apps/edge-bff/sector/src/xv-pm.ts betaFigures (cov, covp in place of n, np)",
+   "author_test": "By its author only: tests/xv.test.ts; look step M1461 of tests/look/windows.mjs, red on the version before; the window on the files of 2026-12-23 read by eye.",
+   "recheck_action": "Open the window on every choice (20D, 60D, 120D, 1Y, Custom): every sector and company named, each sector clicked shows its stocks, Ctrl + click adds one, the search finds a company by name, the asterisk still marks a figure resting on fewer returns. Look at the other expand windows for a figure written over a name.",
+   "area": "Sector Analysis: jendela Beta dan korelasi",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1461",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-LOOK-CHECK-25DES",
+   "fix_commits": [
+    "d3bb78c56"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1462",
+   "finding_id": "M1462",
+   "title": "Sector Analysis scatters: a seen dot named and selected its neighbour",
+   "errors": [
+    "M1462"
+   ],
+   "finding": "ERRORS M1462 symptom: with the pointer on the middle of a dot that is seen, the hint and the click give another stock or sector: 403 of 3,131 dots at 1440 px on the files of 2026-12-23, about one in five in the windows Momentum and stock momentum quadrant (ANTM gives BATR on the Basic Materials quadrant card).",
+   "fix_note": "apps/edge-bff/sector/src/scat.ts dotAt and bindPick, xv.ts nearAt, ui.ts tipRead, touch.ts without dotRadius, sector.css",
+   "author_test": "By its author only: the same dots measured again, 0 of 3,131 and 0 of 1,030 at 390 px, 100 of 100 real clicks; tests/xv.test.ts; look step M1462; the nine look checks of the page.",
+   "recheck_action": "On the three cards and the four windows: the middle and the rim of close dots, a small dot over a large one, a dot on the plot's edge, after a zoom, a pan and a resize; on a real phone a tap near two dots and a long press on the Rotation cards. Collateral: Tab and Enter on a dot, a screen reader's click, the trail points' hints on the Rotation map, a click on an axis still belongs to it, a drag selects nothing, the other dots fade while one is pointed at.",
+   "area": "Sector Analysis: peta titik",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1462",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-LOOK-CHECK-25DES",
+   "fix_commits": [
+    "d3bb78c56"
+   ],
+   "from": "fix"
   }
  ]
 }
