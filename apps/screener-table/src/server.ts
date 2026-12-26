@@ -15,6 +15,11 @@ import { pageCatalog } from './page-catalog.ts';
 import { MAX_SCREENS, Refused, Screener } from './screen.ts';
 import { Table, readCurrent } from './table.ts';
 
+/** past these the service says of itself that it is not well (GET /health `ok`): the publication not to be read for this long, a newer one not taken after this long, rounds failed in a row */
+export const BLIND_MS = 15 * 60_000, BEHIND_MS = 45 * 60_000, ROUNDS = 3;
+/** a file that could not be had is asked for again after this long, this many times */
+const AGAIN_MS = 10 * 60_000, AGAIN = 6;
+
 export const KEY_HEADER = 'x-screener-table-key', OWNER_HEADER = 'x-screener-owner', MAX_BODY = 262_144;
 /** what one owner may ask in ten seconds, counted in conditions read (a full screen of 20 is a few milliseconds) */
 export const OWNER_BUDGET = 3_000, OWNER_WINDOW_MS = 10_000;
@@ -23,46 +28,54 @@ export interface Service { server: http.Server; look(): Promise<void>; close(): 
 class Answered extends Error { readonly status: number; readonly body: Record<string, unknown>; readonly retryS?: number; constructor(status: number, body: Record<string, unknown>, retryS?: number) { super(String(body.message)); this.status = status; this.body = body; this.retryS = retryS } }
 
 export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number; execArgv?: string[]; fetch?: typeof fetch } = {}): Service {
-  let S: Screener | null = null, job: ChildProcess | null = null, seen = '', failures = 0, retryAt = 0, calculating = false, last: string | null = null, closed = false, published = '';
+  /* tries: rounds failed on this publication; failures: rounds failed in a row, whatever they were of; readAt: the last time the publication could be read; behind: since when a newer one than the table's is known */
+  let S: Screener | null = null, job: ChildProcess | null = null, seen = '', tries = 0, failures = 0, retryAt = 0, readAt = Date.now(), unread = 0, behind = 0, again = 0, agains = 0, calculating = false, last: string | null = null, closed = false, published = '';
   const t = cfg.terminal, api = new TerminalApi({ url: t.url, proxyKey: t.proxyKey, retries: 1, retryBaseMs: t.retryBaseMs, timeoutMs: 15_000, maxBytes: 16_000_000, fileOrigin: t.fileOrigin, ...(o.fetch ? { fetch: o.fetch } : {}) }), spent = new Map<string, { at: number; units: number }>();
-  const open = () => { const c = readCurrent(cfg.dir); if (!c) return; published = c.published_at; if (S?.table.file.id === c.id) return; try { const next = new Screener(new Table(path.join(cfg.dir, 'tables', c.id)), catalog), old = S; S = next; if (old) setTimeout(() => old.table.close(), 60_000).unref(); /* a list of counts may still be reading it */ log('info', 'table_in_use', { id: c.id, published_at: c.published_at, rss_mb: Math.round(process.memoryUsage().rss / 1e6) }) } catch (e) { log('error', 'TABLE_UNREADABLE', errorFields(e, true)) } };
+  /** the table on the disk put in use; false when it cannot be read: then it is taken away, and the next round makes it again from the stocks' files */
+  const open = (): boolean => { const c = readCurrent(cfg.dir); if (!c) return false; if (S?.table.file.id === c.id) { published = c.published_at; return true } try { const next = new Screener(new Table(path.join(cfg.dir, 'tables', c.id)), catalog), old = S; S = next; if (old) setTimeout(() => old.table.close(), 60_000).unref(); /* a list of counts may still be reading it */ published = c.published_at; log('info', 'table_in_use', { id: c.id, published_at: c.published_at, rss_mb: Math.round(process.memoryUsage().rss / 1e6) }); return true } catch (e) { last = `The table ${c.id} cannot be read.`; log('error', 'TABLE_UNREADABLE', errorFields(e, true)); try { fs.rmSync(path.join(cfg.dir, 'current.json'), { force: true }) } catch { /* the disk is away */ } return false } };
   open();
 
   /** One look at the publication; a new one, or one that failed and has waited, starts a round. */
   async function look(): Promise<void> {
-    if (job || closed) return; let at: string; try { at = (await api.state()).finished_at } catch (e) { log('warn', 'state_unavailable', errorFields(e)); return }
-    if (job || closed || (at === seen && !failures) || (at === seen && Date.now() < retryAt)) return; calculating = true;
-    const p = job = fork(new URL('./job.ts', import.meta.url), failures >= 2 && at === seen ? ['--lenient'] : [], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'], execArgv: o.execArgv ?? [...process.execArgv.filter(a => !a.startsWith('--max-')), '--max-old-space-size=3072'] }), timer = setTimeout(() => { log('error', 'JOB_TOO_LONG', { minutes: cfg.jobMinutes }); p.kill('SIGKILL') }, cfg.jobMinutes * 60_000);
+    if (job || closed) return; let at: string; try { at = (await api.state()).finished_at; readAt = Date.now(); unread = 0 } catch (e) { unread++; log('warn', 'state_unavailable', { in_a_row: unread, ...errorFields(e) }); return }
+    if (at !== seen) { again = agains = 0; if (at !== published) behind ||= Date.now() } const due = at !== seen || (tries ? Date.now() >= retryAt : !!again && Date.now() >= again);
+    if (job || closed || !due) return; calculating = true; again = 0;
+    const p = job = fork(new URL('./job.ts', import.meta.url), tries >= 2 && at === seen ? ['--lenient'] : [], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'], execArgv: o.execArgv ?? [...process.execArgv.filter(a => !a.startsWith('--max-')), '--max-old-space-size=3072'] }), timer = setTimeout(() => { log('error', 'JOB_TOO_LONG', { minutes: cfg.jobMinutes }); p.kill('SIGKILL') }, cfg.jobMinutes * 60_000);
     let done = false; await new Promise<void>(end => {
-      p.on('message', (m: any) => { if (m.type === 'table' || m.type === 'same') { done = true; seen = at; failures = 0; calculating = false; last = null; open() } else if (m.type === 'failed') last = m.message });
-      p.on('error', e => log('error', 'JOB_FAILED_TO_START', errorFields(e))); p.on('close', code => { clearTimeout(timer); job = null; calculating = false; if (!done && !closed) { failures = at === seen ? failures + 1 : 1; seen = at; const wait = (o.waitMs ?? 60_000) * 2 ** Math.min(failures - 1, 4); retryAt = Date.now() + wait; log('error', 'ROUND_FAILED', { code, failures, keeping: S?.table.file.id ?? null, retry_in_s: wait / 1000 }) } end() });
+      p.on('message', (m: any) => { if (m.type === 'table' || m.type === 'same') { calculating = false; if (!open()) return; done = true; seen = at; tries = failures = behind = 0; last = null; if (m.left_out && agains++ < AGAIN) again = Date.now() + AGAIN_MS } else if (m.type === 'failed') last = m.message });
+      p.on('error', e => log('error', 'JOB_FAILED_TO_START', errorFields(e))); p.on('close', code => { clearTimeout(timer); job = null; calculating = false; if (!done && !closed) { failures++; tries = at === seen ? tries + 1 : 1; seen = at; const wait = (o.waitMs ?? 60_000) * 2 ** Math.min(tries - 1, 4); retryAt = Date.now() + wait; last ??= `The round ended with code ${code}.`; log('error', 'ROUND_FAILED', { code, failures, tries, keeping: S?.table.file.id ?? null, retry_in_s: wait / 1000 }) } end() });
     });
   }
   const timer = o.poll === false ? null : setInterval(() => void look(), cfg.pollS * 1000); if (timer) void look();
 
+  /** a screen whose settings are places in another catalog than this one would be answered with other settings than it means */
+  const ours = (a: any) => { if (a && typeof a === 'object' && typeof a.shape === 'string' && a.shape !== PAGE.shape) throw new Answered(409, { code: 'CATALOG_CHANGED', message: 'The Screener has a new list of indicators. Reload the page to go on with it.' }); return a };
   const same = (a: unknown) => { const h = (x: string) => crypto.createHash('sha256').update(x).digest(); return typeof a === 'string' && crypto.timingSafeEqual(h(a), h(cfg.key)) };
   const body = (req: http.IncomingMessage) => new Promise<any>((ok, no) => { const parts: Buffer[] = []; let n = 0; req.on('data', (d: Buffer) => { n += d.length; if (n <= MAX_BODY) parts.push(d); else { parts.length = 0; no(new Answered(413, { code: 'REQUEST_TOO_LARGE', message: `The request is larger than ${MAX_BODY} bytes. Send fewer screens in one question.` })) } }); req.on('error', no); req.on('end', () => { try { ok(JSON.parse(Buffer.concat(parts).toString('utf8'))) } catch { no(new Answered(400, { code: 'INVALID_JSON', message: 'The body is not JSON. Send application/json, for example {"logic": "all", "conds": [], "uni": {}}.' })) } }) });
-  const spend = (owner: string, units: number) => { const now = Date.now(); if (spent.size > 5000) for (const [k, x] of spent) if (now - x.at > OWNER_WINDOW_MS) spent.delete(k); let x = spent.get(owner); if (!x || now - x.at > OWNER_WINDOW_MS) spent.set(owner, x = { at: now, units: 0 }); if (x.units + units > OWNER_BUDGET) { const s = Math.ceil((x.at + OWNER_WINDOW_MS - now) / 1000); throw new Answered(429, { code: 'RATE_LIMITED', message: `Too many questions in a short time. Try again in ${s} seconds.` }, s) } x.units += units };
+  const spend = (owner: string, units: number) => { const now = Date.now(); if (spent.size > 5000) for (const [k, x] of spent) if (now - x.at > OWNER_WINDOW_MS) spent.delete(k); let x = spent.get(owner); if (!x || now - x.at > OWNER_WINDOW_MS) spent.set(owner, x = { at: now, units: 0 }); if (x.units + units > OWNER_BUDGET) { const s = Math.ceil((x.at + OWNER_WINDOW_MS - now) / 1000); throw new Answered(429, { code: 'RATE_LIMITED', message: `Too many questions in a short time. Try again in ${s} seconds.`, retry_after_seconds: s }, s) } x.units += units };
+  /** what is wrong with it now, if anything; `behind_s`: how long a newer publication has been known */
+  const well = () => { const now = Date.now(), why = [...(now - readAt > BLIND_MS ? [`the publication could not be read for ${Math.round((now - readAt) / 60_000)} minutes`] : []), ...(behind && now - behind > BEHIND_MS ? [`a newer publication has waited ${Math.round((now - behind) / 60_000)} minutes`] : []), ...(failures >= ROUNDS ? [`${failures} rounds in a row failed`] : [])]; return { ok: !why.length, ...(why.length ? { why } : {}), checked_at: new Date(readAt).toISOString(), unread, behind_s: behind ? Math.round((now - behind) / 1000) : 0 } };
+  const notReady = () => new Answered(503, { code: 'SCREENER_NOT_READY', message: calculating || !last && !unread ? 'The Screener is calculating its first table. This takes about 10 minutes; try again then.' : 'The Screener has no figures yet: the data could not be read. It tries again by itself.' }, 30);
   async function answer(req: http.IncomingMessage, url: URL): Promise<unknown> {
-    const at = `${req.method} ${url.pathname}`; if (at === 'GET /health') return { ok: true, table: S?.table.file.id ?? null, published_at: published || null, calculating, failures, last_error: last, rss_mb: Math.round(process.memoryUsage().rss / 1e6) };
-    if (at === 'GET /ready') { if (!S) throw new Answered(503, { code: 'SCREENER_NOT_READY', message: 'The first table is being calculated.' }, 30); return { ready: true } }
+    const at = `${req.method} ${url.pathname}`; if (at === 'GET /health') return { ...well(), table: S?.table.file.id ?? null, published_at: published || null, calculating, failures, last_error: last, rss_mb: Math.round(process.memoryUsage().rss / 1e6) };
+    if (at === 'GET /ready') { if (!S) throw notReady(); return { ready: true } }
     if (!same(req.headers[KEY_HEADER])) throw new Answered(401, { code: 'KEY_REJECTED', message: `Send the service key in ${KEY_HEADER}.` });
-    if (!S) throw new Answered(503, { code: 'SCREENER_NOT_READY', message: 'The first table is being calculated. Try again in a few minutes.' }, 30);
+    if (!S) throw notReady();
     const owner = req.headers[OWNER_HEADER] ?? 'shared'; if (typeof owner !== 'string' || !/^([0-9a-f]{16}|shared)$/.test(owner)) throw new Answered(400, { code: 'INVALID_OWNER', message: `${OWNER_HEADER} must be 16 characters of 0-9 and a-f.` });
     if (at === 'GET /v1/catalog') { spend(owner, 1); return PAGE }
-    if (at === 'GET /v1/meta') { spend(owner, 1); return { catalog: PAGE.id, ...S.meta(url.searchParams.get('liquid') === '1') } }
+    if (at === 'GET /v1/meta') { spend(owner, 1); return { catalog: PAGE.id, shape: PAGE.shape, ...S.meta(url.searchParams.get('liquid') === '1') } }
     if (at === 'GET /v1/find') { spend(owner, 1); return S.find((url.searchParams.get('q') ?? '').slice(0, 60)) }
-    if (at === 'POST /v1/screen') { const a = S.ask(await body(req)); spend(owner, 1 + a.conds.length); return { table: S.table.file.id, ...S.screen(a) } }
-    if (at === 'POST /v1/counts') { const b = await body(req), s = S; if (!Array.isArray(b) || b.length > MAX_SCREENS) throw new Refused('body', `Send a list of at most ${MAX_SCREENS} screens.`); const xs = b.map((x, k) => s.ask(x, `[${k}].`)), out: number[] = []; spend(owner, xs.reduce((a, x) => a + 1 + x.conds.length, 0));
+    if (at === 'POST /v1/screen') { const a = S.ask(ours(await body(req))); spend(owner, 1 + a.conds.length); return { table: S.table.file.id, ...S.screen(a) } }
+    if (at === 'POST /v1/counts') { const b = await body(req), s = S; if (!Array.isArray(b) || b.length > MAX_SCREENS) throw new Refused('body', `Send a list of at most ${MAX_SCREENS} screens.`); const xs = b.map((x, k) => s.ask(ours(x), `[${k}].`)), out: number[] = []; spend(owner, xs.reduce((a, x) => a + 1 + x.conds.length, 0));
       // others are answered between two screens of a long list
       for (const x of xs) { out.push(s.count(x)); await new Promise(next => setImmediate(next)) } return out }
-    if (at === 'POST /v1/why') { const b = await body(req), a = S.ask(b?.ask, 'ask.'); if (typeof b.ticker !== 'string') throw new Refused('ticker', 'Send the stock\'s code, for example {"ticker": "BBCA", "ask": {...}}.'); spend(owner, 1 + a.conds.length); return S.why(b.ticker, a) }
+    if (at === 'POST /v1/why') { const b = await body(req), a = S.ask(ours(b?.ask), 'ask.'); if (typeof b.ticker !== 'string') throw new Refused('ticker', 'Send the stock\'s code, for example {"ticker": "BBCA", "ask": {...}}.'); spend(owner, 1 + a.conds.length); return S.why(b.ticker, a) }
     throw new Answered(404, { code: 'NOT_FOUND', message: `There is no ${at}. CONTRACT.md lists the routes.` });
   }
   /** GET /v1/ai: the DuckDB file's name and size; GET /v1/ai/<name>: the file, or a part of it (Range), as DuckDB reads it over HTTP */
   function ai(req: http.IncomingMessage, res: http.ServerResponse, url: URL): void {
     const dir = path.join(cfg.dir, 'ai'), name = url.pathname.slice('/v1/ai'.length).replace(/^\//, ''), files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /^screener-[0-9a-f-]+\.duckdb$/.test(f)).sort() : [];
-    if (!name) { const f = files.pop(); if (!f) throw new Answered(503, { code: 'SCREENER_NOT_READY', message: 'The DuckDB file is not made yet. Try again in a minute.' }, 60); return send(req, res, 200, { file: f, bytes: fs.statSync(path.join(dir, f)).size, path: `/v1/ai/${f}`, table: S?.table.file.id ?? null }) }
+    if (!name) { const f = files.pop(); if (!f) throw new Answered(503, { code: 'SCREENER_NOT_READY', message: 'The DuckDB file is not made yet. Try again in a minute.' }, 60); return send(req, res, 200, { file: f, bytes: fs.statSync(path.join(dir, f)).size, path: `/v1/ai/${f}`, table: f.slice('screener-'.length, -'.duckdb'.length) }) }
     if (!files.includes(name)) throw new Answered(404, { code: 'NOT_FOUND', message: 'That file was replaced by a newer one. Ask GET /v1/ai for its name.' });
     const fd = fs.openSync(path.join(dir, name), 'r'), size = fs.fstatSync(fd).size, m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? ''), from = m ? Number(m[1]) : 0, to = m && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
     if (from > to) { fs.closeSync(fd); res.writeHead(416, { 'content-range': `bytes */${size}` }).end(); return }

@@ -1384,9 +1384,9 @@
 .oldwin .dialog.qwin {
   position: relative;
   min-width: min(640px, 100%);
-  min-height: 420px;
+  min-height: min(420px, calc(100dvh - 40px));
   max-width: calc(100vw - 16px);
-  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 40px);
 }
 .oldwin .qwin-t .searchbox {
   border: 1px solid var(--border);

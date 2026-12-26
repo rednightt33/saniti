@@ -19,10 +19,14 @@ interface Column { ok: Uint8Array; v: Float64Array; ago: Int8Array }
 
 export class Screener {
   private d5: Float64Array; private vol: Float64Array;
+  /** indicators the table has under other settings than the catalog */
+  private moved = new Set<string>();
   readonly table: Table; private catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }; readonly n: number; private rows: any[]; private broken: Uint8Array; private inds: Map<string, Ind>; private brokers: Set<string>; private same: Record<string, string>; private place: Map<string, number>; private day: Record<string, string>; private frames: Record<string, FrameInfo>;
   constructor(table: Table, catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }) {
     this.table = table; this.catalog = catalog; const M = table.file.meta; this.rows = M.rows; this.n = this.rows.length; this.same = M.same; this.brokers = new Set(M.brokers.map((b: any) => b.code)); this.place = table.at; this.day = M.day ?? {}; this.frames = M.frames ?? {};
-    this.inds = new Map(catalog.indicators.map(i => [i.id, i])); this.broken = Uint8Array.from(this.rows, r => +r.remarks.some((x: any) => x.code === 'PRICE_BREAK')); this.d5 = this.day0('I17', { period: '5' }); this.vol = this.day0('vol_ratio');
+    this.inds = new Map(catalog.indicators.map(i => [i.id, i])); this.broken = Uint8Array.from(this.rows, r => +r.remarks.some((x: any) => x.code === 'PRICE_BREAK')); 
+    // the table was made with another list of settings (a deploy, its new table still being calculated): an indicator whose places mean something else there has no figure until then
+    const was = M.settings as Record<string, Record<string, string[]>> | undefined; if (was) for (const i of catalog.indicators) if (!was[i.id] || i.p.some(p => p.o.some((o, k) => was[i.id][p.k]?.[k] !== JSON.stringify(o.s)))) this.moved.add(i.id); this.d5 = this.day0('I17', { period: '5' }); this.vol = this.day0('vol_ratio');
   }
 
   /* ---- the request ---- */
@@ -39,7 +43,7 @@ export class Screener {
     const no = (f: string, m: string): never => { throw new Refused(at + f, m) }; if (!c || typeof c !== 'object') no('', 'A condition is an object {id, i, f, op, v, n, p}.');
     if (typeof c.id !== 'string' || !c.id || c.id.length > 40) no('id', 'Give the condition an id of 1 to 40 characters, for example "a".');
     const i = this.inds.get(c.i) ?? no('i', `There is no indicator ${show(c.i)}. Use an id of the catalog, for example "I13" (RSI).`) as never, f = (i as Ind).f.find(x => x.k === c.f) ?? no('f', `${(i as Ind).n} has no filter ${show(c.f)}. It has: ${(i as Ind).f.map(x => `${x.k} (${x.l})`).join(', ')}.`) as never;
-    const I = i as Ind, F = f as Filter, ops = OPS[F.kind], op = c.op; if (!(op in ops) || ((op === 'xu' || op === 'xd') && F.kind === 'number' && !F.x)) no('op', `op is ${show(op)}. For ${I.n}, ${F.l} use ${Object.entries(ops).filter(([k]) => F.kind !== 'number' || F.x || (k !== 'xu' && k !== 'xd')).map(([k, t]) => `"${k}" (${t})`).join(', ')}.`);
+    const I = i as Ind, F = f as Filter, ops = OPS[F.kind], op = c.op; if (typeof op !== 'string' || !Object.hasOwn(ops, op) || ((op === 'xu' || op === 'xd') && F.kind === 'number' && !F.x)) no('op', `op is ${show(op)}. For ${I.n}, ${F.l} use ${Object.entries(ops).filter(([k]) => F.kind !== 'number' || F.x || (k !== 'xu' && k !== 'xd')).map(([k, t]) => `"${k}" (${t})`).join(', ')}.`);
     const tf = c.tf ?? DAY, given = [DAY, ...this.catalog.timeframes.filter(x => x in this.frames)]; if (!this.catalog.timeframes.includes(tf)) no('tf', `tf is ${show(c.tf)}. Send one of ${this.catalog.timeframes.map(x => `"${x}"`).join(', ')}, or leave it out for the day's candles.`);
     if (tf !== DAY && I.id in this.day) no('tf', `${I.n} is ${this.day[I.id]}: it is read on the day's candles only. Send tf "${DAY}" or leave it out.`); if (!given.includes(tf)) no('tf', `This publication holds no ${tf} candles. Send ${given.map(x => `"${x}"`).join(' or ')}.`);
     const p: Record<string, number> = {}; let broker = false;
@@ -56,10 +60,10 @@ export class Screener {
   }
   private uni(u: any, at: string): Uni {
     const no = (f: string, m: string): never => { throw new Refused(at + f, m) }; if (!u || typeof u !== 'object' || Array.isArray(u)) no('', 'uni must be an object; send {} for every stock.');
-    const texts = (k: string) => { const x = u[k] ?? []; if (!Array.isArray(x) || x.length > 200 || !x.every(y => typeof y === 'string')) no(k, `${k} must be a list of names; send [] for all.`); return x as string[] }, n = (k: string, x: unknown) => x === null || x === undefined ? null : typeof x === 'number' && Number.isFinite(x) ? x : no(k, `${k} is ${show(x)}. Send a number, or null for none.`) as never;
+    const yes = (k: string): boolean => { const x = u[k] ?? false; return typeof x === 'boolean' ? x : no(k, `${k} is ${show(x)}. Send true or false.`) as never }, texts = (k: string) => { const x = u[k] ?? []; if (!Array.isArray(x) || x.length > 200 || !x.every(y => typeof y === 'string')) no(k, `${k} must be a list of names; send [] for all.`); return x as string[] }, n = (k: string, x: unknown) => x === null || x === undefined ? null : typeof x === 'number' && Number.isFinite(x) ? x : no(k, `${k} is ${show(x)}. Send a number, or null for none.`) as never;
     const cap = u.cap ?? [null, null]; if (!Array.isArray(cap) || cap.length !== 2) no('cap', 'cap must be [from, to] in trillions of rupiah, each a number or null.'); const radar = u.radar ?? {}; if (typeof radar !== 'object' || Array.isArray(radar)) no('radar', 'radar must be an object {list: level}, for example {"S1": "Standard"}.');
     for (const [k, l] of Object.entries(radar)) { const r = this.catalog.radar.find(x => x.id === k); if (!r) no(`radar.${k}`, `There is no Radar list ${show(k)}. Use ${list(this.catalog.radar.map(x => x.id))}.`); else if (!r.lv.some(x => x[0] === l)) no(`radar.${k}`, `The level is ${show(l)}. ${k} has ${r.lv.map(x => x[0]).join(', ')}.`) }
-    return { idx: texts('idx'), sec: texts('sec'), ind: texts('ind'), grp: texts('grp'), cap: [n('cap[0]', cap[0]), n('cap[1]', cap[1])], adv: n('adv', u.adv), price: n('price', u.price), stale: !!u.stale, brk: !!u.brk, radar: { ...radar }, liquid: !!u.liquid };
+    return { idx: texts('idx'), sec: texts('sec'), ind: texts('ind'), grp: texts('grp'), cap: [n('cap[0]', cap[0]), n('cap[1]', cap[1])], adv: n('adv', u.adv), price: n('price', u.price), stale: yes('stale'), brk: yes('brk'), radar: { ...radar }, liquid: yes('liquid') };
   }
 
   /* ---- the answer ---- */
@@ -73,10 +77,13 @@ export class Screener {
   column(c: Cond): Column {
     const N = this.n, ok = new Uint8Array(N), v = new Float64Array(N).fill(NaN), ago = new Int8Array(N).fill(-1), i = this.inds.get(c.i)!, f = i.f.find(x => x.k === c.f)!, unit = unitOf(i, f, c.p), scale = unit === 'Rp T' ? 1e12 : unit === 'Rp B' ? 1e9 : unit === 'Rp M' ? 1e6 : 1;
     const cross = c.op[0] === 'x', key = this.key(c, i, f), days = f.kind !== 'number' ? 4 : cross ? c.n + 1 : c.sh ? c.sh + 1 : 1;
+    if (this.moved.has(c.i)) return { ok, v, ago };
     // one broker: every stock first as if the broker had not traded it, then those it did
     for (const b of c.br ? [this.table.read(brokerKey(key, NOBODY), days), this.table.read(brokerKey(key, c.br), days)] : [this.table.read(key, days)]) { if (!b) continue; const { n, v: X } = b; for (let k = 0; k < n; k++) { ok[b.t[k]] = 0; v[b.t[k]] = NaN; ago[b.t[k]] = -1 }
     if (f.kind === 'number') {
       const a = Math.fround((c.v ?? 0) * scale), z = Math.fround((c.v2 ?? 0) * scale);
+      // a percent of a billionth is what arithmetic leaves of a price that stands on its average: it is on it, not above
+      if (unit === '%') for (let k = 0; k < X.length; k++) if (Math.abs(X[k]) < 1e-9) X[k] = 0;
       for (let k = 0; k < n; k++) {
         const s = b.t[k], now = X[k]; if (cross) { v[s] = now / scale; for (let d = 0; d < c.n; d++) { const x = X[d * n + k], y = X[(d + 1) * n + k]; if (c.op === 'xu' ? y <= a && x > a : y >= a && x < a) { ok[s] = 1; ago[s] = d; break } } continue }
         // a change of two stored figures is as exact as the larger of them
@@ -93,7 +100,7 @@ export class Screener {
   /** which stocks the page's filter bar leaves */
   private inside(u: Uni): Uint8Array {
     const has = (xs: string[], x: any) => !xs.length || (Array.isArray(x) ? x.some(y => xs.includes(y)) : xs.includes(x)), out = Uint8Array.from(this.rows, (r, k) => +(has(u.idx, r.indices ?? []) && has(u.sec, r.sector) && has(u.ind, r.industry) && has(u.grp, r.groups ?? [])
-      && (u.cap[0] === null || (r.cap ?? 0) >= u.cap[0] * 1e12) && (u.cap[1] === null || (r.cap ?? 0) < u.cap[1] * 1e12) && (u.adv === null || (r.adv20_idr ?? 0) >= u.adv * 1e9) && (u.price === null || (r.last ?? 0) >= u.price) && !(u.stale && r.stale) && !(u.brk && this.broken[k])));
+      && (u.cap[0] === null && u.cap[1] === null || r.cap != null && r.cap >= (u.cap[0] ?? 0) * 1e12 && r.cap < (u.cap[1] ?? Infinity) * 1e12) && (u.adv === null || (r.adv20_idr ?? 0) >= u.adv * 1e9) && (u.price === null || (r.last ?? 0) >= u.price) && !(u.stale && r.stale) && !(u.brk && this.broken[k])));
     for (const [id, l] of Object.entries(u.radar)) { const hit = new Set(this.radar(id, l, u.liquid)); for (let k = 0; k < out.length; k++) if (out[k] && !hit.has(k)) out[k] = 0 }
     return out;
   }
@@ -101,7 +108,9 @@ export class Screener {
   private row(k: number, a: Ask, r: ReturnType<Screener['run']>): Row {
     const x = this.rows[k], cells: Record<string, Cell> = {}, num = (v: number) => Number.isFinite(v) ? Number(v.toPrecision(7)) : null; a.conds.forEach((c, j) => { const q = r.cols[j], v = q.v[k], none = Number.isNaN(v), line = this.inds.get(c.i)!.f.find(f => f.k === c.f)!.kind; cells[c.id] = { ok: !!q.ok[k], v: line === 'signal' ? null : num(v), ago: q.ago[k] < 0 ? null : q.ago[k], ...(none && !q.ok[k] ? { na: 1 as const } : {}) } });
     const basis = this.table.file.meta.basis?.[x.ticker], note = x.stale ? `Last traded ${x.last_bar}` : this.broken[k] ? 'Price break: a corporate action the prices do not carry yet' : basis ? `Broker lots before ${basis[basis.length - 1]} are on another basis (split, bonus or rights)` : '';
-    return { t: x.ticker, name: x.name, sector: x.sector, industry: x.industry, last: x.last, chg: x.chg_1d_pct, adv: x.adv20_idr, cap: x.cap ?? null, d5: num(this.d5[k]), d30: x.d30 ?? null, vol: num(this.vol[k]), line: x.line ?? '', note, met: r.met[k], near: a.conds.length > 0 && r.met[k] === r.need - 1, cells, radar: Object.fromEntries(Object.entries(a.uni.radar).map(([id, l]) => [id, this.radar(id, l, a.uni.liquid).includes(k)])) };
+    // its own data may end before the day the page names: told only when a condition reads that data
+    const day0 = [...new Set(a.conds.map(c => c.tf !== DAY ? c.tf : this.inds.get(c.i)!.g === 'Flow' ? 'broker' : ''))].flatMap(k => x.late?.[k] ? [`${k === 'broker' ? 'Its broker data' : `Its ${k} candles`} end${k === 'broker' ? 's' : ''} ${x.late[k]}`] : []).join('. ');
+    return { t: x.ticker, name: x.name, sector: x.sector, industry: x.industry, last: x.last, chg: x.chg_1d_pct, adv: x.adv20_idr, cap: x.cap ?? null, d5: num(this.d5[k]), d30: x.d30 ?? null, vol: num(this.vol[k]), line: x.line ?? '', note: [note, day0].filter(Boolean).join('. '), met: r.met[k], near: a.conds.length > 0 && r.met[k] === r.need - 1, cells, radar: Object.fromEntries(Object.entries(a.uni.radar).map(([id, l]) => [id, this.radar(id, l, a.uni.liquid).includes(k)])) };
   }
   /** The stocks that match, then those one condition short. */
   screen(a: Ask): Answer {
@@ -117,6 +126,6 @@ export class Screener {
     return { timeframes: this.catalog.timeframes.filter(x => x === DAY || x in this.frames), frames: this.frames, day_only: this.day, price: M.price, broker: M.broker, broker_from: M.broker_first, trade: M.trade, radar_date: M.radar?.date ?? null, published: M.published_at, table: this.table.file.id, total: this.n, idx: tally('indices'), grp: tally('groups'), sec: tally('sector'), ind: tally('industry'), brokers: M.brokers, stale: this.rows.filter(r => r.stale).length, brk: this.broken.reduce((a, b) => a + b, 0),
       radar: Object.fromEntries(this.catalog.radar.map(r => [r.id, Object.fromEntries(r.lv.map(([l]) => [l, this.radar(r.id, l, liquid).length]))])), lists: M.lists,
       // the series no stock has a figure of in this publication (their data is not published, or reaches less far back than they read)
-      waiting: [...Object.keys(M.waiting), ...M.empty] };
+      waiting: [...Object.keys(M.waiting), ...M.empty, ...this.moved] };
   }
 }

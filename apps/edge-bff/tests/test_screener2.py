@@ -120,13 +120,18 @@ def test_a_post_needs_the_write_token_and_a_body_that_is_json(app, service):
 
 def test_the_services_refusals_name_the_place_and_the_way_out(app, service):
     said = {'code': 'INVALID_SCREEN', 'field': 'conds[0].tf', 'message': 'Net Flow is read on the day\'s candles only. Send tf "daily" or leave it out.'}
-    for status, code in ((400, 'INVALID_SCREEN'), (404, 'NOT_FOUND'), (413, 'REQUEST_TOO_LARGE'), (429, 'RATE_LIMITED')):
+    for status, code in ((400, 'INVALID_SCREEN'), (404, 'NOT_FOUND'), (409, 'CATALOG_CHANGED'), (413, 'REQUEST_TOO_LARGE')):
         service.answers['/v1/screen'] = (status, {'error': {**said, 'code': code}}, {})
         r = call(app, 'POST', '/screen', ASK, app.h)
         assert r.status_code == status and r.json()['error'] == {**said, 'code': code}, r.text
-    service.answers['/v1/screen'] = (503, {'error': {'code': 'SCREENER_NOT_READY', 'message': 'The first table is being calculated.'}}, {'Retry-After': '30'})
+    # too many questions: the wait the service names is the answer's too
+    service.answers['/v1/screen'] = (429, {'error': {'code': 'RATE_LIMITED', 'message': 'Try again in 7 seconds.', 'retry_after_seconds': 7}}, {'Retry-After': '7'})
     r = call(app, 'POST', '/screen', ASK, app.h)
-    assert r.status_code == 503 and r.json()['error']['code'] == 'SCREENER_NOT_READY' and r.headers['retry-after'] == '30' and '10 minutes' in r.json()['error']['message']
+    assert r.status_code == 429 and r.headers['retry-after'] == '7' and r.json()['error'] == {'code': 'RATE_LIMITED', 'message': 'Try again in 7 seconds.'}
+    # why it has no figures is the service's to say: calculating, or not able to read the data
+    service.answers['/v1/screen'] = (503, {'error': {'code': 'SCREENER_NOT_READY', 'message': 'The data could not be read. It tries again by itself.'}}, {'Retry-After': '30'})
+    r = call(app, 'POST', '/screen', ASK, app.h)
+    assert r.status_code == 503 and r.json()['error']['code'] == 'SCREENER_NOT_READY' and r.headers['retry-after'] == '30' and 'could not be read' in r.json()['error']['message']
     # anything else is not said to the person in the service's words
     for status, body in ((500, {'error': {'code': 'INTERNAL', 'message': 'secret place'}}), (400, {'odd': 'secret place'}), (409, {'error': {'code': 'X', 'message': 'secret place'}})):
         service.answers['/v1/screen'] = (status, body, {})

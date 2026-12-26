@@ -15,6 +15,8 @@
 .qwin.nw .qv .inp{width:72px;height:32px;padding-right:4px;flex:none;color:var(--blue);font-weight:var(--fw-semibold)}
 .qwin.nw .unit{font-size:var(--fs-12);color:var(--text-2)}
 .qwin.nw .ferr{white-space:normal;font-size:var(--fs-xs);line-height:1.35}.qwin.nw .ferr:empty{display:none}
+.qwin.nw .fo>.sel.lg{grid-column:1/-1}   /* a long choice reads whole: it takes the line, what follows stands under it */
+.qwin.nw .qsec{box-shadow:0 -2px 0 var(--sel)}   /* as the head over it: at 150% and 175% a point of the rows showed between the two */
 /* the settings as the user kept them ("sudah bagus as is", 2026-12-26): two beside each other, the label over its choice. One line of them has its choices on the row's middle, two lines stand around it */
 .qwin.nw .qp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;min-width:0}.qwin.nw .qp:not(:has(.pf:nth-child(3))){margin-top:-16px}
 .qwin.nw .pf{display:grid;gap:2px;min-width:0}.qwin.nw .pf>span:first-child{font-size:var(--fs-xs);line-height:14px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -27,7 +29,7 @@
 .qwin.nw .qwin-g.qrail{gap:1px;padding-block:8px}.qwin.nw .qwin-g .qri{min-height:25px;padding-block:1px;flex:0 1 32px}.qwin.nw .qwin-g .qrtitle{padding:8px 10px 2px}.qwin.nw .qwin-g .qrsep{margin:4px 0;flex:none}
 .qwin.nw .lnk{all:unset;cursor:pointer;color:var(--text-2);text-decoration:underline;text-underline-offset:3px;position:relative}.qwin.nw .lnk:hover{color:var(--text)}.qwin.nw .lnk:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:4px}
 /* by the width of the list, which the line beside the groups can change: the condition's two parts under each other, then every part under the name */
-@container qlist (max-width:1010px){.qwin.nw .qcols,.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 160px 134px 250px 72px;column-gap:12px}.qwin.nw .fo{grid-template-columns:minmax(0,1fr)}}
+@container qlist (max-width:1010px){.qwin.nw .qcols,.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 210px 130px 250px 72px;column-gap:10px}.qwin.nw .fo{grid-template-columns:minmax(0,1fr)}}
 @container qlist (max-width:830px){.qwin.nw .qp:not(:has(.pf:nth-child(3))){margin-top:0}.qwin.nw .qv:has(.pf):not(:has(.vrow,.pf~.pf)){margin-top:0}.qwin.nw .qcols{display:none}.qwin.nw .qsec{top:0}.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 72px;gap:8px 14px}.qwin.nw .qrow>.qnm{grid-column:1;grid-row:1/4}.qwin.nw .qrow>:is(.fo,.qv,.qp){grid-column:2}.qwin.nw .qrow>.qact{grid-column:3;grid-row:1/4}.qwin.nw .fo{grid-template-columns:1fr 1fr}.qwin.nw .qv{display:flex;flex-wrap:wrap;gap:6px 14px}.qwin.nw :is(.qp,.qv):not(:has(input,select,button)){display:none}}
 @container qlist (max-width:560px){.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 72px}.qwin.nw .qrow>.qnm{grid-row:1}.qwin.nw .qrow>:is(.fo,.qv,.qp){grid-column:1/-1}.qwin.nw .qrow>.qact{grid-column:2;grid-row:1}}
 @media(max-width:1130px){.qwin.nw .qwin-t{flex-wrap:nowrap}.qwin.nw .qwin-t .searchbox{min-width:0}}

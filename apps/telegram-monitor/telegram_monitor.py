@@ -80,8 +80,12 @@ ACCOUNT_SOURCE = "EDGE_Account"
 # edge-bff's own secret, as EDGE_Support (EDGE_BFF_SOURCES), and accepted only in the fixed shape
 # parse_alert_worker_health checks: an enumeration, the site, a time and numbers, never free text.
 ALERT_HEALTH_SOURCE = "Alert_Worker_Health"
+# EXEC-SCREENER-SIMPLE (ERRORS M1257: a calculation that failed or could not read its data told nobody): edge-bff's watcher of
+# screener-table's /health (apps/edge-bff/app/table_health.py, the beta's only), opened by edge-bff's own secret and accepted
+# only in the fixed shape parse_screener_table_health checks: an enumeration, the site, a time, a day and numbers.
+SCREENER_TABLE_SOURCE = "Screener_Table_Health"
 # the sources TELEGRAM_SUPPORT_SECRET opens (the secret only edge-bff holds); TELEGRAM_NOTIFY_SECRET opens every other
-EDGE_BFF_SOURCES = frozenset({SUPPORT_SOURCE, ACCOUNT_SOURCE, ALERT_HEALTH_SOURCE})
+EDGE_BFF_SOURCES = frozenset({SUPPORT_SOURCE, ACCOUNT_SOURCE, ALERT_HEALTH_SOURCE, SCREENER_TABLE_SOURCE})
 # EXEC-IDX-REDIS-PILOT tahap 1, 1.6 (user 2026-12-10: "Setuju, D-1 A, D-2 sesuai saran, lanjut tahap 1"; the plan: "candle
 # tutup di Redis dibandingkan dengan price_stock_idx_intraday dan Price_Stock_Indonesia_IDX; selisih dilaporkan ke
 # Telegram"): idx-redis-worker's daily check after the crons and the publisher. Only the worker reads Redis, so the
@@ -107,7 +111,8 @@ SUPPORTED_SOURCES = PRICE_MONITORING_SOURCES | {"Monitoring_Feature04", STOCKBIT
                                                 CONSENSUS_SOURCE, AUDIT_QUEUE_SOURCE, POSTGRES_RESTART_SOURCE,
                                                 PUBLISH_REQUEST_SOURCE, BASIS_SOURCE, SUPPORT_SOURCE,
                                                 REDIS_CHECK_SOURCE, ACCOUNT_SOURCE, REDIS_WATCH_SOURCE,
-                                                ALERT_HEALTH_SOURCE, ASSET_DAILY_SOURCE, ASSET_LIVE_SOURCE, ASSET_PUBLISH_SOURCE}
+                                                ALERT_HEALTH_SOURCE, SCREENER_TABLE_SOURCE,
+                                                ASSET_DAILY_SOURCE, ASSET_LIVE_SOURCE, ASSET_PUBLISH_SOURCE}
 MAX_REQUEST_BYTES = 16_384
 MAX_TELEGRAM_TEXT = 4_000
 JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
@@ -1252,6 +1257,62 @@ def build_alert_worker_health_message(health: AlertWorkerHealth) -> str:
     return f"✅ Alert worker normal lagi\n{line} {where}"
 
 
+SCREENER_TABLE_ID = re.compile(r"^screener-table-(beta|live)-(failing|down|normal)-(\d{4}-\d{2}-\d{2})-(\d{6})$")
+SCREENER_TABLE_EVENTS = ("failing", "down", "normal")       # apps/edge-bff/app/table_health.py EVENTS
+SCREENER_TABLE_MAX = 10_000_000
+
+
+@dataclass(frozen=True)
+class ScreenerTableHealth:
+    execution_id: str
+    site: str
+    event: str
+    at: datetime
+    table_day: date | None              # the day of the prices the Screener shows now
+    failures: int                       # rounds failed in a row
+    behind_minutes: int                 # how long a newer publication has been waiting
+    unread_minutes: int                 # since when the publication cannot be read
+    minutes: int | None                 # how long the service itself has not answered
+
+
+def parse_screener_table_health(execution_id: str, details: object) -> ScreenerTableHealth:
+    """edge-bff's report of the new Screener's calculation (app/table_health.py details), checked field by field; anything
+    else is a ValueError (400). The id names the site, the event and the time (WIB) the details carry."""
+    match = SCREENER_TABLE_ID.fullmatch(execution_id)
+    keys = ("event", "site", "at", "table_day", "failures", "behind_minutes", "unread_minutes", "minutes")
+    if not match or not isinstance(details, dict) or set(details) != set(keys):
+        raise ValueError("invalid screener table health")
+    event, site, at, day, failures, behind, unread, minutes = (details[k] for k in keys)
+    if (site, event) != match.group(1, 2) or not isinstance(at, str) or at != f"{match.group(3)} {match.group(4)[:2]}:{match.group(4)[2:4]}:{match.group(4)[4:]}":
+        raise ValueError("invalid screener table health")
+    try:
+        when = datetime.strptime(at, "%Y-%m-%d %H:%M:%S").replace(tzinfo=JAKARTA_TZ)
+        table_day = None if day is None else date.fromisoformat(day)
+    except (TypeError, ValueError):
+        raise ValueError("invalid screener table health time") from None
+    whole = lambda v: not isinstance(v, bool) and isinstance(v, int) and 0 <= v <= SCREENER_TABLE_MAX
+    if not (whole(failures) and whole(behind) and whole(unread) and (minutes is None or whole(minutes))) or (event == "down") != (minutes is not None):
+        raise ValueError("invalid screener table health detail")
+    return ScreenerTableHealth(execution_id, site, event, when, table_day, failures, behind, unread, minutes)
+
+
+def build_screener_table_message(health: ScreenerTableHealth) -> str:
+    span = lambda m: f"{m} menit" if m < 120 else f"{round(m / 60)} jam"
+    where = f"Dicek oleh EDGE situs {health.site}, {health.at.strftime('%a %d %b %Y %H:%M')} WIB."
+    shown = f"Screener baru sekarang memakai data {health.table_day.strftime('%a %d %b %Y')}." if health.table_day else "Screener baru belum punya data."
+    if health.event == "down":
+        return (f"🔴 Layanan Screener baru tidak menjawab sejak sekitar {span(health.minutes)}\n"
+                f"Selama itu halaman Screener baru tidak bisa dipakai. {where} Lihat status dan log layanan screener-table di Railway.")
+    if health.event == "normal":
+        return f"✅ Hitungan Screener baru normal lagi\n{shown} {where}"
+    why = ([f"{health.failures} hitungan gagal berturut-turut"] if health.failures else []) + (
+        [f"data terbit yang lebih baru sudah menunggu {span(health.behind_minutes)}"] if health.behind_minutes else []) + (
+        [f"data terbit tidak terbaca sejak {span(health.unread_minutes)}"] if health.unread_minutes >= 15 else [])
+    return (f"⚠️ Hitungan Screener baru bermasalah: {'; '.join(why) or 'layanannya melapor tidak sehat'}\n"
+            f"{shown} Halaman tetap bisa dipakai dengan data itu, dan layanan mencoba lagi sendiri. {where} "
+            "Lihat log layanan screener-table di Railway (ROUND_FAILED, state_unavailable).")
+
+
 LOADER_NAME = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
 
 
@@ -2168,6 +2229,8 @@ class TelegramMonitor:
             health = parse_redis_watch(execution_id, details)
         if source_table == ALERT_HEALTH_SOURCE:
             health = parse_alert_worker_health(execution_id, details)
+        if source_table == SCREENER_TABLE_SOURCE:
+            health = parse_screener_table_health(execution_id, details)
         if source_table == ASSET_DAILY_SOURCE:
             health = parse_asset_daily(execution_id, details)
         if source_table == ASSET_LIVE_SOURCE:
@@ -2248,6 +2311,8 @@ class TelegramMonitor:
                 elif isinstance(summary, AlertWorkerHealth):     # EXEC-ALERT-LINE-GAP step 7: each warning and return, once
                     message_ids.append(self.send_message(self.token, self.chat_id,
                                                          build_alert_worker_health_message(summary)))
+                elif isinstance(summary, ScreenerTableHealth):   # ERRORS M1257: each warning and return, once
+                    message_ids.append(self.send_message(self.token, self.chat_id, build_screener_table_message(summary)))
                 elif isinstance(summary, AssetDaily):            # UD557: one message every day, a clean one included
                     message_ids.append(self.send_message(self.token, self.chat_id, build_asset_daily_message(summary),
                                                          asset_daily_markup(summary)))

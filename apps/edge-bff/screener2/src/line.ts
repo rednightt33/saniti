@@ -7,6 +7,8 @@ export function lineOf(closes: readonly (number | null | undefined)[]): string {
   const xs = closes.filter((x): x is number => typeof x === 'number' && Number.isFinite(x)); if (xs.length < 2) return '';
   const lo = Math.min(...xs), hi = Math.max(...xs); return xs.map(x => LEVELS[hi === lo ? 32 : Math.round((x - lo) / (hi - lo) * 63)]).join('');
 }
+/** the line ends lower than it starts */
+export const falls = (line: string): boolean => LEVELS.indexOf(line[line.length - 1]) < LEVELS.indexOf(line[0]);
 /** the points of a polyline as wide as `w`, half a stroke inside `h` */
 export function pointsOf(line: string, w: number, h: number): string {
   const n = line.length - 1; return [...line].map((c, i) => `${(i / n * w).toFixed(1)},${(1.5 + (63 - LEVELS.indexOf(c)) / 63 * (h - 3)).toFixed(1)}`).join(' ');

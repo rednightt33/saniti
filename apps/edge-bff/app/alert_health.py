@@ -126,7 +126,9 @@ def reading_of(body):
 
 
 class Watch:
-    """The reader of the alert worker's /health and the Telegram sender (module docstring)."""
+    """The reader of the alert worker's /health and the Telegram sender (module docstring). table_health.py watches another service
+    with the same sending: its source, the name of its log lines and how often it reads are its own."""
+    source, label, every = TELEGRAM_SOURCE, 'alert_health', WATCH_SECONDS
 
     def __init__(self, settings, worker_transport=None, telegram_transport=None, clock=time.time):
         self.settings, self.clock = settings, clock
@@ -257,14 +259,14 @@ class Watch:
         try:
             answer = await self.client('telegram').post(
                 s.telegram_notify_url, headers={'X-Notify-Secret': s.telegram_support_secret},
-                json={'source_table': TELEGRAM_SOURCE, 'execution_id': item['execution_id'], 'details': item['details']})
+                json={'source_table': self.source, 'execution_id': item['execution_id'], 'details': item['details']})
         except httpx.HTTPError as e:
-            logger.warning(json.dumps({'event': 'alert_health_telegram_failed', 'kind': item['details']['event'],
+            logger.warning(json.dumps({'event': self.label + '_telegram_failed', 'kind': item['details']['event'],
                                        'error': type(e).__name__, 'try': item['tries'] + 1}))
             return 'retry'
         if answer.status_code == 200:
             return 'sent'
-        logger.warning(json.dumps({'event': 'alert_health_telegram_failed', 'kind': item['details']['event'],
+        logger.warning(json.dumps({'event': self.label + '_telegram_failed', 'kind': item['details']['event'],
                                    'status': answer.status_code, 'try': item['tries'] + 1}))
         return 'refused' if 400 <= answer.status_code < 500 else 'retry'
 
@@ -274,14 +276,14 @@ class Watch:
         for item in self.outbox:
             outcome = await self.post(item)
             if outcome == 'sent':
-                logger.info(json.dumps({'event': 'alert_health_told', 'kind': item['details']['event'],
+                logger.info(json.dumps({'event': self.label + '_told', 'kind': item['details']['event'],
                                         'execution_id': item['execution_id']}))
                 continue
             item['tries'] += 1
             if outcome == 'retry' and item['tries'] < TELEGRAM_ATTEMPTS:
                 keep.append(item)
             else:
-                logger.error(json.dumps({'event': 'alert_health_telegram_dropped', 'kind': item['details']['event'],
+                logger.error(json.dumps({'event': self.label + '_telegram_dropped', 'kind': item['details']['event'],
                                          'tries': item['tries'], 'refused': outcome == 'refused'}))
         self.outbox = keep
 
@@ -292,19 +294,18 @@ class Watch:
         if r is None:
             self.unreadable += 1
             if self.unreadable == 1 or self.unreadable % LOG_EVERY == 0:
-                logger.warning(json.dumps({'event': 'alert_health_unreadable', 'readings': self.unreadable}))
+                logger.warning(json.dumps({'event': self.label + '_unreadable', 'readings': self.unreadable}))
             details = self.down(now)                  # r2 L-03: told once it lasts DOWN_READINGS readings
             if details:
-                logger.warning(json.dumps({'event': 'alert_health_down', 'minutes': details['minutes']}))
+                logger.warning(json.dumps({'event': self.label + '_down', 'minutes': details['minutes']}))
                 self.outbox.append({'execution_id': self.execution_id(details), 'details': details, 'tries': 0})
         else:
             if self.unreadable:
-                logger.info(json.dumps({'event': 'alert_health_readable', 'after_readings': self.unreadable}))
+                logger.info(json.dumps({'event': self.label + '_readable', 'after_readings': self.unreadable}))
                 self.unreadable = 0
             for event, details in self.observe(r, now):
                 logger.log(logging.INFO if event == 'normal' else logging.WARNING, json.dumps(
-                    {'event': 'alert_health_' + event, **{k: details[k] for k in (
-                        'slow_cycles', 'budget_ms', 'last_ms', 'alerts', 'live_failing', 'live_since', 'minutes')}}))
+                    {'event': f'{self.label}_{event}', **{k: v for k, v in details.items() if k not in ('event', 'site', 'at')}}))
                 self.outbox.append({'execution_id': self.execution_id(details), 'details': details, 'tries': 0})
         await self.flush()
 
@@ -313,8 +314,8 @@ class Watch:
             try:
                 await self.tick()
             except Exception as e:                   # noqa: BLE001 - its class only; the watch goes on
-                logger.warning(json.dumps({'event': 'alert_health_failed', 'error': type(e).__name__}))
+                logger.warning(json.dumps({'event': self.label + '_failed', 'error': type(e).__name__}))
             try:
-                await asyncio.wait_for(self.stopping.wait(), timeout=WATCH_SECONDS)
+                await asyncio.wait_for(self.stopping.wait(), timeout=self.every)
             except asyncio.TimeoutError:
                 pass

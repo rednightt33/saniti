@@ -23,7 +23,7 @@ import type { Config } from './config.ts';
 /** the broker days read: the longest series asks for the percentile of the current day among the 120 before it (FL57) */
 export const BROKER_DAYS = 121;
 export interface RadarDocs { meta: any; board: any }
-export interface Docs { state: PublicationState; ref: SnapshotReference; files: Record<string, string>; price: Columnar; actions: Columnar; mcap?: Columnar; tradeflow?: Columnar; broker: BrokerDay[]; radar: RadarDocs | null; unreadable: { file: string; reason: string }[]; frames(known: ReadonlySet<string>, through: string): Promise<FrameDesc[]> }
+export interface Docs { state: PublicationState; ref: SnapshotReference; files: Record<string, string>; price: Columnar; actions: Columnar; mcap?: Columnar; tradeflow?: Columnar; broker: BrokerDay[]; radar: RadarDocs | null; unreadable: { file: string; reason: string; /** it could not be had now, not: its content is wrong */ later?: boolean }[]; frames(known: ReadonlySet<string>, through: string): Promise<FrameDesc[]> }
 
 export class Publication {
   private client: TerminalClient; private api: TerminalApi; private pages: PageApi; private onBucket: (u: string) => boolean; private series: readonly SeriesDef[]; private lenient: boolean; private timeframes = readCatalog().timeframes;
@@ -63,7 +63,7 @@ export class Publication {
     const doc = async (n: string) => (await this.client.file({ url: url.get(n) ?? '', sha256: index[n].sha256, bytes: index[n].bytes }, `The ${n} file`, n)).doc, unreadable: Docs['unreadable'] = [];
     const optional = async <T>(n: string, f: () => Promise<T>): Promise<T | undefined> => {
       // its link may have expired (403) or the bucket be away: a failed round; a file whose content is wrong stays wrong: left out
-      try { return await f() } catch (e) { if ((e as DataError).code === 'DATA_UNAVAILABLE' && !this.lenient) throw e; const reason = String((e as Error).message).slice(0, 300); log('warn', 'file_left_out', { name: n, reason }); unreadable.push({ file: n, reason }); return undefined }
+      try { return await f() } catch (e) { if ((e as DataError).code === 'DATA_UNAVAILABLE' && !this.lenient) throw e; const reason = String((e as Error).message).slice(0, 300); log('warn', 'file_left_out', { name: n, reason }); unreadable.push({ file: n, reason, ...((e as DataError).code === 'DATA_UNAVAILABLE' ? { later: true } : {}) }); return undefined }
     };
     await link(['price', 'actions', 'mcap', 'tradeflow'].filter(n => names.includes(n)));
     const price = await doc('price'), actions = await doc('actions'), mcap = index.mcap && await optional('mcap', () => doc('mcap')), tradeflow = index.tradeflow && await optional('tradeflow', () => doc('tradeflow')), broker: BrokerDay[] = [];
