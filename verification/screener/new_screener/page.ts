@@ -244,8 +244,8 @@ function drawPop() {
 function placePop() { const p = $('pop').firstElementChild as HTMLElement | null; if (!p) return; const a = popA?.isConnected ? popA : document.querySelector<HTMLElement>(popK === 'look' ? '.dt .srch' : `[data-a="menu:${popK}"]`); if (!a) return; popA = a; const r = a.getBoundingClientRect(); if (popK === 'look') p.style.width = r.width + 'px'; p.style.left = Math.max(8, Math.min(r.left, innerWidth - p.offsetWidth - 8)) + 'px'; const below = innerHeight - r.bottom - 12, h = p.scrollHeight, down = h <= below || below > r.top; p.style.top = (down ? r.bottom + 4 : Math.max(8, r.top - Math.min(h, r.top - 12) - 4)) + 'px'; p.style.maxHeight = Math.max(down ? below : r.top - 12, 160) + 'px'; if (p.matches('.mo,.m-radar')) { p.style.maxHeight = Math.min(parseFloat(p.style.maxHeight), 600) + 'px'; wholeMenu(p) } }
 /** a menu's list ends on a whole row, and what stands over and under it keeps to the list's own width when it has a scroll bar */
 function wholeMenu(p: HTMLElement) {
-  const l = p.querySelector<HTMLElement>('.lsc')!; l.style.flex = l.style.height = ''; if (l.scrollHeight > l.clientHeight + 1) { const top = l.getBoundingClientRect().top - l.scrollTop, ends = [...l.querySelectorAll('.mo-tl,.mo-pr,.mo-ch,.radr')].map(x => x.getBoundingClientRect().bottom - top), h = Math.max(...ends.filter(y => y <= l.clientHeight)); if (h > 60) { l.style.flex = 'none'; l.style.height = Math.floor(h) + (p.classList.contains('mo') ? 6 : -1) + 'px' } }
-  p.style.setProperty('--sb', l.offsetWidth - l.clientWidth + 'px');
+  const l = p.querySelector<HTMLElement>('.lsc')!, at = l.scrollTop; l.style.flex = l.style.height = ''; if (l.scrollHeight > l.clientHeight + 1) { const top = l.getBoundingClientRect().top - l.scrollTop, ends = [...l.querySelectorAll('.mo-tl,.mo-pr,.mo-ch,.radr')].map(x => x.getBoundingClientRect().bottom - top), h = Math.max(...ends.filter(y => y <= l.clientHeight)); if (h > 60) { l.style.flex = 'none'; l.style.height = Math.floor(h) + (p.classList.contains('mo') ? 6 : -1) + 'px' } }
+  p.style.setProperty('--sb', l.offsetWidth - l.clientWidth + 'px'); l.scrollTop = at;   // measured at its full height the list may have been pushed up
 }
 
 /* ---- a small "!": what stands behind a word, on hover, focus or a tap ---- */
@@ -370,7 +370,7 @@ document.addEventListener('change', e => {
 });
 const endRename = (keep: boolean) => { const i = $('rn') as HTMLInputElement | null; if (!V.rename || !i) return; V.rename = false; const n = i.value.trim(); if (keep && n && n !== S.name) { S.name = n; if (S.src) S.dirty = true } head(); builder() };
 document.addEventListener('focusout', e => { if ((e.target as HTMLElement).id === 'rn') setTimeout(() => endRename(true)) });
-document.addEventListener('focusin', e => { const w = whyOf(e.target); if (w) showTip(w); else if (tipFor) hideTip() }); document.addEventListener('pointerover', e => { const w = whyOf(e.target); if (w) { if (w !== tipFor) showTip(w) } else if (tipFor) hideTip() }); document.addEventListener('scroll', () => { if (tipFor) hideTip(); if (popK) placePop() }, true);
+document.addEventListener('focusin', e => { const w = whyOf(e.target); if (w) showTip(w); else if (tipFor) hideTip() }); document.addEventListener('pointerover', e => { const w = whyOf(e.target); if (w) { if (w !== tipFor) showTip(w) } else if (tipFor) hideTip() }); document.addEventListener('scroll', e => { if (tipFor) hideTip(); if (popK && !$('pop').contains(e.target as Node)) placePop() }, true);   // a menu's own scroll moves nothing under it
 document.addEventListener('keydown', e => {
   const t = e.target as HTMLElement, typing = /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) && (t as HTMLInputElement).type !== 'checkbox';
   if (t.id === 'rn' && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); return endRename(e.key === 'Enter') }

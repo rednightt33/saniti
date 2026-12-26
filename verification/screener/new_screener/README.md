@@ -16,7 +16,7 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | `page.css`, `window.css` | what is added to the template's style sheets |
 | `build.mjs` | `node build.mjs out.html` writes one file with everything in it (never committed) |
 | `checks.cjs` | `node checks.cjs out.html all` (every filter and setting answers) or `walk` (a person's steps) |
-| `gates.cjs` | `node gates.cjs out.html load`, `perf`, `net`, `look` or `still`: the rules below, measured. Run where `require('playwright')` works |
+| `gates.cjs` | `node gates.cjs out.html load`, `perf`, `net`, `look`, `still` or `ends`: the rules below, measured. Run where `require('playwright')` works |
 
 ## The checklist (docs/known-slop/CHECKLIST.md), run 2026-12-25 by the author
 
