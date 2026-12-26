@@ -24,7 +24,7 @@ const store = { get: <T>(k: string, d: T): T => { try { return JSON.parse(localS
 export async function start(api: Api, cat: Catalog) {
 const byId = new Map(cat.indicators.map(i => [i.id, i])), freshUni = (): Uni => ({ idx: [], sec: [], ind: [], grp: [], cap: [null, null], adv: 1, price: 50, stale: false, brk: false, radar: {}, liquid: false });
 const S = { name: NEW, src: null as null | { k: 'preset' | 'mine'; id: string }, dirty: false, logic: 'all' as Ask['logic'], need: 2, cards: [] as Cond[], uni: freshUni(), q: '', sort: [] as SortKey[], page: 1, per: 25, near: false, pick: null as string | null, sel: new Set<string>(), cols: store.get<string[]>('cols', []) };
-const V = { wide: 0, sig: '', busy: false, err: false, tab: 'cond', hide: false, rename: false, detail: true, open: new Set<string>(), gate: true, left: null as number | null, mtab: 'grp' as 'grp' | 'ind', fit: 13, order: store.get<string[]>('order', []) };
+const V = { wide: 0, sig: '', busy: false, err: false, tab: 'cond', hide: false, rename: false, detail: true, open: new Set<string>(), left: null as number | null, mtab: 'grp' as 'grp' | 'ind', fit: 13, order: store.get<string[]>('order', []) };
 let M: Meta = await api.meta(false), R: Answer | null = null, W: Row | null = null, saved = store.get<any[]>('saved', []), watch = new Set(store.get<string[]>('watch', [])), counts: Record<string, number> = {}, uid = 0;
 
 /* ---- words ---- */
@@ -72,10 +72,10 @@ const defOf = () => ({ logic: S.logic, need: S.need, cards: S.cards.map(c => ({ 
 function load(name: string, src: typeof S.src, d: { cards: Cond[]; uni?: Uni; logic?: Ask['logic']; need?: number }) { colN.clear(); Object.assign(S, { name, src, dirty: false, cards: d.cards, uni: { ...freshUni(), ...d.uni }, logic: d.logic ?? 'all', need: d.need ?? 2, sort: [], page: 1 }); S.cards.forEach(c => colorOf(c.id)); V.open.clear(); V.tab = 'cond' }
 
 /* ---- the answer follows every change; a wrong number, or an answer that does not come, keeps the last one ---- */
-let seq = 0, ansN = 0, held: Cond[] = [], asked = '', leftN = 0;
-/* "Screen now", as on main (the user 2026-12-26): a change does not replace the stocks; they stay, marked, until the button or
-   Alt+S. A change taken back leaves nothing to screen. The other way, every change answered at once, is a switch of the mockup (V.gate). */
-const askKey = () => JSON.stringify(ask()), pend = () => V.gate && !!R && askKey() !== asked, heldNow = () => pend() ? held : held.filter(c => S.cards.some(x => x.id === c.id)), left = () => pend() ? V.left ?? R!.eligible : R?.eligible ?? M.total;
+let seq = 0, ansN = 0, held: Cond[] = [], asked = '', asking = '', leftN = 0;
+/* "Screen now", as on main (the user 2026-12-26, UD666: "Setelah Screen now"): a change does not replace the stocks; they stay,
+   marked, until the button, Alt+S or Ctrl+Enter. A change taken back leaves nothing to screen. */
+const askKey = () => JSON.stringify(ask()), pend = () => !!R && askKey() !== asked, heldNow = () => pend() ? held : held.filter(c => S.cards.some(x => x.id === c.id)), left = () => pend() ? V.left ?? R!.eligible : R?.eligible ?? M.total;
 /** how many stocks the filter bar leaves is told while a person chooses, before the screen runs */
 async function countLeft() { const n = ++leftN, xs = await api.counts([{ logic: 'all', need: 1, conds: [], uni: S.uni }]).catch(() => null); if (xs && n === leftN && xs[0] !== V.left) { V.left = xs[0]; bar(); if (popK) drawPop() } }
 async function follow() {
@@ -113,7 +113,7 @@ let toastT = 0, undoFn: (() => void) | null = null;
 function toast(t: string, undo?: () => void) { draw($('toast'), `<div class="toast" role="status"><span>${esc(t)}</span>${undo ? '<button type="button" data-a="undo">Undo</button>' : ''}</div>`); undoFn = undo ?? null; clearTimeout(toastT); toastT = window.setTimeout(() => wipe($('toast')), undo ? 6000 : 2600) }
 
 /** green when there is something to screen; else it says that the table is right, or why it cannot run */
-function nowBtn() { const b = blocked(), go = pend() && !b && !V.busy; return `<button type="button" class="btn now${go ? ' ready' : ''}" data-a="now" aria-keyshortcuts="Alt+S Control+Enter"${go ? '' : ' aria-disabled="true"'} title="${esc(go ? 'Run the screen and update the table (Alt+S)' : b ? `${ind(b).n} needs a number first` : V.busy ? 'Screening the conditions' : 'The table matches the screen')}">${ic('a-play')}<span>${V.busy ? 'Screening…' : pend() ? 'Screen now' : 'Up to date'}</span><kbd>Alt+S</kbd></button>` }
+function nowBtn() { const b = blocked(), wait = V.busy && asking === askKey(), go = pend() && !b && !wait; return `<button type="button" class="btn now${go ? ' ready' : ''}" data-a="now" aria-keyshortcuts="Alt+S Control+Enter"${go ? '' : ' aria-disabled="true"'} title="${esc(go ? 'Run the screen and update the table (Alt+S)' : b ? `${ind(b).n} needs a number first` : wait ? 'Screening the conditions' : 'The table matches the screen')}">${ic('a-play')}<span>${wait ? 'Screening…' : pend() ? 'Screen now' : 'Up to date'}</span><kbd>Alt+S</kbd></button>` }
 function head() {
   const p = presetOf(), kind = p ? `Preset · ${p.cat}` : S.src?.k === 'mine' ? 'My screen' : 'Custom screen';
   draw($('head'), `<div class="hd-t"><h1>Market Screener</h1><p class="scn"><span>Screen</span>${V.rename ? `<input class="inp" type="text" id="rn" value="${esc(S.name)}" maxlength="60" aria-label="Screen name">` : `<button type="button" class="ttl hit" data-a="rename" title="${esc(S.name)}. Click to rename.">${esc(S.name)}</button>`}<span class="pill cat c-${p ? p.cat : 'My'}">${kind}${S.dirty && S.src ? ' · edited' : ''}</span></p></div>
@@ -347,10 +347,13 @@ function askFor(d: Omit<NonNullable<typeof dlg>, 'back'>) { closePop(); dlg = { 
 const controls = () => { requestAnimationFrame(more); head(); bar(); builder(); if (popK) drawPop(); if (A.on) { arail(); afoot() } }, all = () => { controls(); results(); detail() };
 let busyT = 0, askT = 0;
 const busy = (on: boolean) => { clearTimeout(busyT); if (on === V.busy) return; V.busy = on; $('res').classList.toggle('wait', on); $('res').setAttribute('aria-busy', String(on)); builder(); if (A.on) afoot() };
-/** after any change: the control shows it at once; the stocks follow with the server's answer, the old ones dimmed after a moment */
-async function go(edited = true, wait = 0, now = false) {
-  if (edited) S.dirty = true; clearTimeout(askT); clearTimeout(busyT); if (blocked()) { seq++; busy(false); controls(); return results() } if (V.gate && R && !now) { V.err = false; controls(); results(); detail(); return void countLeft() } controls();
-  const run = async () => { clearTimeout(busyT); busyT = window.setTimeout(() => { busy(true); head() }, 150); if (await follow()) { busy(false); all() } }; if (wait) askT = window.setTimeout(run, wait); else await run();
+/** after any change: the control shows it at once, the stocks wait for Screen now; the first screen of the page runs by itself */
+function go(edited = true, wait = 0) {
+  if (edited) S.dirty = true; if (!R) return void run(); if (asking && !pend()) { seq++; asking = ''; busy(false) }   /* back to what the table shows: the answer on its way is not wanted */ V.err = false; controls(); results(); detail(); clearTimeout(askT); askT = window.setTimeout(countLeft, wait);
+}
+/** asks the server; the old stocks are dimmed after a moment */
+async function run() {
+  const k = asking = askKey(); clearTimeout(busyT); busyT = window.setTimeout(() => { busy(true); head() }, 150); const last = await follow(); if (asking === k) asking = ''; if (last) { busy(false); all() }
 }
 const add = (i: Ind, c = make(i)) => { if (S.cards.length >= CMAX) return toast(`A screen takes at most ${CMAX} conditions.`); S.cards.push(c); colorOf(c.id); V.tab = 'cond'; if (!A.on) V.open.add(c.id); go(); if (A.on) arow(i.id); toast(`${i.n} added`) };
 const cardIn = (id: string) => S.cards.find(c => c.id === id) ?? [...A.draft.values()].find(c => c.id === id);
@@ -360,7 +363,7 @@ function set(c: Cond, k: string, v: string) {
 }
 const typedNum = (el: HTMLInputElement) => el.value.trim() === '' ? null : Number(el.value), num = (s: string) => s === '' ? null : Number(s);
 const ACT: Record<string, (a: string, el: HTMLElement) => void> = {
-  now: () => { if (pend() && !blocked() && !V.busy) go(false, 0, true) }, mode: k => { V.gate = k === 'now'; strip(); V.gate ? all() : go(false, 0, true) },
+  now: () => { if (pend() && !blocked() && asking !== askKey()) run() },
   add: openAdd, aclose: closeAdd, ag: g => { if (g !== '__on') return goGroup(g); A.g = g; arail(); alist(true) }, ain: id => { const i = byId.get(id)!, c = rowOf(i); A.told = id; if (bad(c)) return arow(id); A.draft.delete(id); add(i, c) }, aout: id => { const c = added(byId.get(id)!)!; S.cards = S.cards.filter(x => x !== c); A.draft.set(id, c); go(); arow(id); toast(`${ind(c).n} removed`) },
   quick: id => add(byId.get(id)!), rename: () => { V.rename = true; head() }, tab: k => { V.tab = k; builder() }, hide: () => { V.hide = !V.hide; builder(); fitRows() },
   reset: () => { load(NEW, null, { cards: [] }); S.near = false; S.q = ''; go(false); toast('Screen reset: every stock, no conditions') }, clear: () => { const old = S.cards; S.cards = []; V.open.clear(); go(); toast('Conditions cleared', () => { S.cards = old; go() }) },
@@ -374,13 +377,13 @@ const ACT: Record<string, (a: string, el: HTMLElement) => void> = {
   menu, hdone: () => closePop(true), lclear: ks => { ks.split(',').forEach(k => { if (k === 'hide') S.uni.stale = S.uni.brk = false; else if (k === 'cap') S.uni.cap = [null, null]; else if (k === 'adv' || k === 'price') S.uni[k] = null; else (S.uni as any)[LST[k][0]] = [] }); go() }, cap: n => { const c = CAPS.find(x => x[0] === n); S.uni.cap = c ? [c[1], c[2]] : [null, null]; go() }, adv: v => { S.uni.adv = num(v); go() }, price: v => { S.uni.price = num(v); go() },
   tog: a => { const [k, ...r] = a.split(':'), v = r.join(':'), f = LST[k][0], xs = (S.uni as any)[f] as string[]; (S.uni as any)[f] = xs.includes(v) ? xs.filter(x => x !== v) : [...xs, v]; go() }, hid: k => { (S.uni as any)[k] = !(S.uni as any)[k]; go() }, mtab: k => { V.mtab = k as 'grp'; drawPop() },
   radar: a => { const [id, l] = a.split(':'); if (l) S.uni.radar[id] = l; else delete S.uni.radar[id]; go() }, radclr: () => { S.uni.radar = {}; go() }, liquid: async v => { S.uni.liquid = v === '1'; M = await api.meta(S.uni.liquid); go() }, ureset: () => { S.uni = freshUni(); go() },
-  near: () => { S.near = !S.near; S.page = 1; results() }, clearq: () => { S.q = ''; results() }, clearsort: () => { S.sort = []; results() }, sort: k => { S.sort = sortClick(S.sort, k, k === 'sym' || k === 'sector' || k === 'industry'); S.page = 1; results() }, retry: () => { go(false, 0, true) }, setbr: a => { const [id, code] = a.split(':'), c = cardIn(id); closePop(true); if (c) set(c, 'br', code) }, page: d => { S.page += Number(d); results(); $('tw').scrollTop = 0 },
+  near: () => { S.near = !S.near; S.page = 1; results() }, clearq: () => { S.q = ''; results() }, clearsort: () => { S.sort = []; results() }, sort: k => { S.sort = sortClick(S.sort, k, k === 'sym' || k === 'sector' || k === 'industry'); S.page = 1; results() }, retry: () => { run() }, setbr: a => { const [id, code] = a.split(':'), c = cardIn(id); closePop(true); if (c) set(c, 'br', code) }, page: d => { S.page += Number(d); results(); $('tw').scrollTop = 0 },
   pick: async t => { S.pick = t; V.detail = true; W = R!.rows.find(r => r.t === t) ?? await api.why(t, ask()); results(); detail() }, look: t => { closePop(); ACT.pick(t, null as any) }, closed: () => { V.detail = false; closePop(); results(); detail(); fitRows() },
   watch: t => { watch.has(t) ? watch.delete(t) : watch.add(t); store.set('watch', [...watch]); results(); toast(watch.has(t) ? `${t} added to the watchlist` : `${t} removed from the watchlist`) }, bulkw: () => { const n = S.sel.size; S.sel.forEach(t => watch.add(t)); store.set('watch', [...watch]); S.sel.clear(); results(); toast(`${pl(n, 'stock')} added to the watchlist`) }, clearsel: () => { S.sel.clear(); results() },
   copy: () => { const t = [...document.querySelectorAll('.why2>div')].map(d => `${d.querySelector('span')!.textContent}: ${d.querySelector('b')!.textContent}`).join('; '); navigator.clipboard?.writeText(`${W!.t} ${nf(W!.last)} (${M.price}). ${t}`).then(() => toast(`${W!.t} copied`), () => toast('Your browser did not allow copying')) }, term: () => toast(`In EDGE this opens ${S.pick} in the Terminal`),
   undo: () => { const f = undoFn; wipe($('toast')); f?.() }, theme: t => { document.documentElement.classList.toggle('dark', t === 'dark'); document.documentElement.dataset.theme = t; theme() },
 };
-const theme = () => strip(), strip = () => { $('thm').innerHTML = `<span class="mk-l">Hasil berubah</span>${seg([['now', 'saat Screen now'], ['auto', 'langsung']], V.gate ? 'now' : 'auto', 'Kapan hasil berubah', 'mode')}<span class="mk-s">${seg([['light', 'Terang'], ['dark', 'Gelap']], document.documentElement.classList.contains('dark') ? 'dark' : 'light', 'Tema', 'theme')}</span>` };
+const theme = () => { $('thm').innerHTML = seg([['light', 'Terang'], ['dark', 'Gelap']], document.documentElement.classList.contains('dark') ? 'dark' : 'light', 'Tema', 'theme') };
 
 /* ---- events ---- */
 let dragged = false, downOn: EventTarget | null = null; document.addEventListener('pointerdown', e => { downOn = e.target }, true);
@@ -449,7 +452,7 @@ document.addEventListener('pointerdown', ev => {
     g.ondblclick = () => put(k, null); g.onkeydown = e => { const s = (e.shiftKey ? 64 : 16) * (k === 'lw' ? 1 : -1), d: any = { ArrowRight: s, ArrowLeft: -s }; if (d[e.key]) put(k, w(host[k]) + d[e.key]); else if (e.key === 'Home') put(k, null); else return; e.preventDefault() }; g3.append(g) }
   const after = perFrame<number>(() => { place(); const x = $('res').clientWidth; if (!pulling && x !== V.wide) { const was = V.wide; V.wide = x; if (was) { bar(); fitRows() } } }), ro = new ResizeObserver(() => after(0)); [g3, host.lw, host.rw, $('res')].forEach(x => ro.observe(x)); new MutationObserver(apply).observe(g3, { attributes: true, attributeFilter: ['class'] }); apply() }
 
-theme(); (window as any).__p = { S, V, A, cat, api, make, sum, bad, go, load, ask, cellT, get R() { return R }, fromPre };
+theme(); (window as any).__p = { S, V, A, cat, api, make, sum, bad, go, now: () => ACT.now('', document.body), load, ask, cellT, get R() { return R }, fromPre };
 V.wide = $('res').clientWidth; ACT.preset('bavg', null as any); while (!R && !V.err) await new Promise(r => setTimeout(r, 20)); $('app').dataset.ready = '1';
 api.counts(cat.presets.map(p => ({ logic: 'all', need: 1, conds: p.c.map(fromPre), uni: freshUni() }))).then(xs => { cat.presets.forEach((p, i) => { counts[p.id] = xs[i] }); bar() }, () => { /* the names stand without their counts */ });
 }

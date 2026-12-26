@@ -55,8 +55,7 @@
 .btn.now{width:158px;justify-content:center;color:var(--text-3);background:var(--surface-2)}.btn.now.ready,.btn.now.ready:hover{background:var(--green-600);border-color:var(--green-600);color:#fff}.btn.now.ready:hover{background:var(--green-700)}.btn.now .ic{width:14px;height:14px}
 .pg .head .btn kbd{display:inline-grid;place-items:center;line-height:1;margin-left:2px;height:18px;padding:0 5px;border:0;border-radius:var(--r-xs);background:var(--sel);color:inherit;font-size:var(--fs-xs)}.pg .head :is(.ready,.go) kbd{background:rgba(255,255,255,.2)}:root.dark .pg .head .go kbd{background:rgba(0,0,0,.16)}
 .stale .btn[data-a="now"]{margin-left:auto}
-#thm{display:flex;align-items:center;gap:8px}.mk-l{white-space:nowrap}.mk-s{margin-left:12px}
-@media(max-width:760px){.pg .head .btn kbd,.mk-l{display:none}.mk-s{margin-left:0}.mock{flex-wrap:wrap}}
+@media(max-width:760px){.pg .head .btn kbd{display:none}}
 @container (max-width:760px){.pg .head .actions>.go{grid-column:auto}.btn.now{width:auto}}
 /* the page's head: the name gives way (…), never the buttons, so "edited" or a long name moves none of them; under 1240 px two lines, always */
 .pg .head{flex-wrap:nowrap}.hd-t{flex:1 1 0;min-width:0}.scn{min-width:0;flex-wrap:nowrap}.scn>*{flex:none}.scn .ttl{flex:0 1 auto;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pg .head .actions{flex:none;flex-wrap:nowrap}

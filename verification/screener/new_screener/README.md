@@ -58,5 +58,5 @@ A change over 5 or 10 days is compared with a number, not crossed: the 21 days k
 | a condition switched, the answer and its column included | 250 ms | 130-164 ms (354 ms in one of six runs, the container's load) |
 | a panel's border dragged, 4x slower processor | 25 ms a move | 5.5-10.6 ms |
 
-A typed number asks the server once, 200 ms after the last key; the old rows are dimmed after 150 ms; a late old answer is dropped (`gates net`).
+The stocks wait for Screen now (UD666): a change asks the server only how many stocks the filters leave, once after the last key; the old rows are dimmed after 150 ms; a late old answer is dropped (`gates net`).
 Not measured: the real server and network (stage 0), a first visit (`PAGE_LOAD_ARCHITECTURE.md` section 7).
