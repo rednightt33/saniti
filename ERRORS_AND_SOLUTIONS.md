@@ -11903,9 +11903,21 @@ in its staleness check.
   `config.py` had moved five more before they were pushed.
 - **Solution (TEMPORARY):** the 33 pointers moved by git's own diff; the check passes. It does not keep the next edit from doing it again: that is the general part
   already asked in UD652, which this fourth time supports.
+- **Again 2026-12-26 (the fifth time):** the same job red on `main` `15c1da92e` and on the branch: `bucket.py` and `main.py` of terminal-api grew by four lines (M1170) after the check had been run for the commit before. Eight pointers moved
+  (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
-### M1171 — Every open tab kept drawing its live prices behind the one shown: with coins, changing and opening tabs grew ten times slower (reported by the user 2026-12-26: "saya merasa sekarang load asset malah tambah lama, baik untuk saham dan crypto, switcihg tabs, tambah tabs jadi lebh lama juga"; on the beta since `753d2b482`; OPEN, the fix waits for the user's go, UD716)
+### M1172 — An opening waits now and then for the database's disk: the audit row's commit takes 0.5 to 1.6 s (found 2026-12-26 by its author while measuring M1170; there before crypto; OPEN, UD717)
+
+- **Symptom:** one opening in some takes 0.5 s or more longer than the others. terminal-api logged 36 `grant_slow` between 24 December 13:00 and 26 December 07:13 UTC; in 25 of them nearly the whole time is the step `commit`, in the others `usage`,
+  `lock`, `limits` or `audit`.
+- **Root cause (VERIFIED for the step, by the service's own times of each; the disk itself is not measured):** `/bundle` counts the files against the quota and writes its audit row in one transaction before it answers (`main.py` `grant`); its
+  commit returns when PostgreSQL has the write on its disk. What makes the disk slow in those moments (a checkpoint, a neighbour on the host, another job) is **suspected, not seen**; the check: `log_checkpoints` and the times of the slow commits beside each other.
+- **General class (KS-13):** a person waits for a write that only the records need. Every route that grants a file.
+- **Proposal (asked, UD717):** the commit of that transaction does not wait for the disk (`SET LOCAL synchronous_commit = off`): a crash of PostgreSQL within about half a second could lose the last audit rows and their count against the quota, nothing else.
+- **Status:** OPEN.
+
+### M1171 — Every open tab kept drawing its live prices behind the one shown: with coins, changing and opening tabs grew ten times slower (reported by the user 2026-12-26: "saya merasa sekarang load asset malah tambah lama, baik untuk saham dan crypto, switcihg tabs, tambah tabs jadi lebh lama juga"; on the beta since `753d2b482`; fixed in `15c1da92e`, on the beta since the same commit (2026-12-26, edge-bff `a8c81310`); tested by its author only)
 
 - **Symptom, measured (the beta's build `753d2b482` in the real shell, processor slowed 4x, made-up candles, one change a second per coin, a stock on top and four coin tabs behind it):** a change of tab 0.62-1.84 s, 0.10-0.12 s with
   the changes stopped; opening the first to the fourth coin tab 2.3, 2.7, 3.7 and 7.3 s. On the build before crypto (`a6609b0d`) and on this one without live prices: 0.1 s and 1.8-2.9 s.
@@ -11913,18 +11925,26 @@ in its staleness check.
   its stream, its candle, its indicators and its Statistics go on, and all frames share one thread. All eight tabs stay loaded (UD202). The stocks have the same mechanism since the live prices of 2026-12-11, but trade a few hours a day; a coin trades always.
 - **Why no check saw it:** `live_check_assets.mjs` loads one page alone, never several tabs in the shell.
 - **General class (KS-13):** work done for what nobody sees. Everything of a page that runs by a clock or a stream in a tab not shown.
-- **Fix tried in a copy (not on the branch):** the feed also pauses while its frame is `inert`: four coin tabs open in 1.7, 1.9, 2.0 and 2.1 s and a change of tab takes 0.18-0.50 s with the changes running.
-- **Status:** OPEN.
+- **Solution (permanent, the user 2026-12-26: "Perbaiki lalu pasang"):** one rule for whether a person sees the page, `shared/seen.ts`: the browser's tab in front and no EDGE frame around the page put away. What
+  repeats asks it: the live prices (what comes is kept, the newest of each bar, and drawn in one piece right after the frame that shows the tab; the stream stays for a minute, then closes), the countdown on the axis (it drew the axis every
+  second), the multi-chart's loops, the looks taken every 300 ms, the polls of the alerts and of the lists' quotes. PAGE_PERFORMANCE.md rule 10.
+- **Measured after it (the same way):** a change of tab 70 ms median, 143 at the 90th percentile (669 and 916 before the fix; 65 and 102 on the build before crypto, stock tabs only); the four coin tabs open in 2.2, 2.2, 2.3 and 2.8 s (up to
+  6.2); a hidden tab draws nothing.
+- **Does not cover:** a page's own download still ends in a hidden tab; the Screener, Backtest and Pattern Scan runs go on there by design (a person waits for their answer).
+- **Status:** fixed in `15c1da92e`. `tests/test_tabs_live_browser.py` (red on the old rule), `seen.test.ts`, `live_check_assets.mjs`, `live_check.mjs`, the three multi-chart checks, `look_check11.mjs`. Tested by its author only.
 
-### M1170 — Every opening of a Terminal tab waited for one more file from the bucket's region since the coins came, a stock's too (reported by the user 2026-12-26, with M1171; on the beta since terminal-api `fbd10b44` and `d1a8ff333`; OPEN, the fix waits for the user's go, UD716)
+### M1170 — Every opening of a Terminal tab waited for one more file from the bucket's region since the coins came, a stock's too (reported by the user 2026-12-26, with M1171; on the beta since terminal-api `fbd10b44` and `d1a8ff333`; fixed in `15c1da92e`, on terminal-api since `2bd23c3b` (2026-12-26 06:20 UTC, CLI upload); tested by its author only)
 
 - **Symptom, from the server's log of the user's own openings:** the opening's `/bundle` took 926, 1,188, 1,302 and 1,349 ms on 26 December (4 of 4), a median of 162 ms in the 51 openings before crypto (22 to 25 December; 28 of them at most 200 ms). From the page's document to its data: 1.98 s, before 0.62 s.
 - **Root cause (VERIFIED, `apps/terminal-api/app/bucket.py` `_fresh`, `main.py` `bundled_references`):** a holder of everything asks the asset list and the assets' logos in the opening's request. Each shelf's `state.json` is read again when it is older than 60 s, inside the request that finds it old, one after the other;
   the bucket stands in another region (about 0.45 s a read). The stock shelf's is often fresh because screener-worker asks for it every minute while it is awake; nobody else asks for the asset shelf's. With both old and the ticker's manifest not held: three reads, 1.35 s (the same three with a bucket that answers in 0.45 s).
 - **General class (KS-24, KS-13):** a second shelf read the way of the first, on the path a person waits on. Every shelf added later, and the stock shelf itself when no worker is awake.
-- **Proposed fix (permanent):** the state of each shelf is read in the background once a minute and a request takes the last one, so no opening waits for it.
+- **Solution (permanent):** the state of each shelf is read by a thread of its own at the start and then every 60 s (`Bucket.keep`, started for every shelf by `create_app`); a request takes the last one and reads it itself only when nothing was
+  read yet or three rounds were missed. A manifest read while the publication changes no longer stays under the new one. PAGE_PERFORMANCE.md rule 11.
+- **Read back on Railway** (`verification/asset_door/ud714_live_check.py`, 07:03-07:09 UTC): the opening's request of a stock with the six lists, asked nine times, each after 65 s in which nobody asked: 142, 551, 100, 96, 95 and 619, 87, 135, 105 ms. The 619 is the audit row's commit
+  (535 ms by the service's own `grant_slow`, M1172); the 551 has no line in the log, so its part is not known.
 - **Not from this change:** the first opening of a ticker's manifest after a publication (0.45 s, the same before); the Screener's first minute when its worker had slept (65 s on 26 December, 04:49 UTC).
-- **Status:** OPEN.
+- **Status:** fixed in `15c1da92e`. `tests/test_state_read.py` (five new). Tested by its author only.
 
 ### M1169 — A test of the crypto archive step failed when the step took under half a second (found 2026-12-26 by its author on a full run of the loader's tests; test only; fixed in `7a2dc08b3`; tested by its author only)
 
@@ -11946,7 +11966,7 @@ in its staleness check.
 - **General class (KS-12, KS-20):** M1119's. Any opening of a layout on a slow connection.
 - **Status:** OPEN, in `PLAN.md` (ALERT-LAYOUT-SLOW). No test was skipped or weakened.
 
-### M1167 — A coin's tab in EDGE had no logo and a price of two decimals (reported by the user 2026-12-26 with a picture: "tidak ada logo"; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, not deployed; tested by its author only)
+### M1167 — A coin's tab in EDGE had no logo and a price of two decimals (reported by the user 2026-12-26 with a picture: "tidak ada logo"; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, on the beta since `15c1da92e` (2026-12-26, edge-bff `a8c81310`); tested by its author only)
 
 - **Symptom:** the Terminal's tab of UNI shows the general chart icon, "UNI" and "4.47"; the page inside shows the coin's logo. The same in Recently opened.
 - **Root cause (VERIFIED in `shared/workspace-tabs.ts`):** the EDGE shell writes a tab from what it knows itself: the stock list's logo versions in the browser and
@@ -11960,7 +11980,7 @@ in its staleness check.
 - **Status:** fixed in `7a2dc08b3`. `workspace-tabs.test.ts` (four new), `asset_door.test.ts`, `test_opening_ahead_browser.py` (a coin's tab in the real shell, before
   and after a reload). Tested by its author only.
 
-### M1166 — A pair was published with its exchange before it, "BINANCE:BTCUSDT" (found 2026-12-26 by its author from the user's question on the pair's name; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, not deployed; tested by its author only)
+### M1166 — A pair was published with its exchange before it, "BINANCE:BTCUSDT" (found 2026-12-26 by its author from the user's question on the pair's name; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, on the beta since `15c1da92e` (2026-12-26, edge-bff `a8c81310`); tested by its author only)
 
 - **Symptom:** a manifest's `instrument.pair` and the asset list's `pair` hold `BINANCE:UNIUSDT`, so the page writes "Benchmark · BINANCE:BTCUSDT" and "Binance BINANCE:UNIUSDT ·
   times in UTC". The pair itself is right: the source's own name of all 486 pairs in use equals ours.
@@ -11973,7 +11993,7 @@ in its staleness check.
   (790.6K UNI), and the search finds a coin by its pair and by its symbol. The currency beside the name (USDT) went: the name says it.
 - **Status:** fixed in `7a2dc08b3`. `test_publisher.py` (a real pair's form), `asset_door.test.ts`, `look_check_assets.mjs`. Tested by its author only.
 
-### M1165 — A coin's price of 1 and more was cut at two decimals: UNIUSDT 4.38 beside TradingView's 4.379 (reported by the user 2026-12-26 with two pictures; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, not deployed; tested by its author only)
+### M1165 — A coin's price of 1 and more was cut at two decimals: UNIUSDT 4.38 beside TradingView's 4.379 (reported by the user 2026-12-26 with two pictures; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, on the beta since `15c1da92e` (2026-12-26, edge-bff `a8c81310`); tested by its author only)
 
 - **Symptom:** the axis, the last price, the legend, an added line and the tab write UNI 4.38, TradingView 4.379. Of the 108 coins at 1 and more 48 have a
   finer price step than two decimals (UNI, LINK, AVAX, NEAR and ICP 3, USDC 5).
@@ -21917,6 +21937,8 @@ in its staleness check.
 
 ### M510 — edge-bff's browser tests fail on GitHub's runner, a different few each run, while every local run passes them (2026-11-20; TEMPORARY rerun in CI, root cause OPEN)
 
+- **Again 2026-12-26:** Backend tests of `main` `15c1da92e` (run 51908457956, edge-bff 1/2): `test_visual.py::test_responsive_history_details_preferences_and_keyboard[390-844]`, the "Add bookmark" button of the phone's history not
+  visible in 5 s, three tries (as on 2026-12-14, M611); green for the same commit on the branch's run and 5 of 5 here. The commit touches neither the Monitor nor its history. UD208 stays asked.
 - **Seen locally too (2026-11-20, the A2 build):** `tests/test_answer_view.py::test_sources_list_the_answers_tables_with_an_export_request`
   failed 2 of 8 runs on `f8c872e0` and 1 of 8 on `4785d1ef`. The two commits differ only in the account flows; the
   failure is `.edge-source-ref` read as '' right after its fold opens. It is the same class and not caused by A2.

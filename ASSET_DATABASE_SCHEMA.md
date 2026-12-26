@@ -65,6 +65,6 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 ## Changing it
 
 Add a file to `database/asset_migrations/` and its line to `APPLIED.sha256`; the loader's step `migrate` applies what is new and refuses
-a changed old file (`APPLIED.sha256` lists the files applied on Postgres-Assets; 006 was applied on 2026-12-25 02:42 UTC, 007 the same day at 17:31 UTC; 008 waits for its deploy). A new
+a changed old file (`APPLIED.sha256` lists the files applied on Postgres-Assets; 006 was applied on 2026-12-25 02:42 UTC, 007 the same day at 17:31 UTC; 008 on 2026-12-26 at 06:19 UTC). A new
 class of assets, from its source to the Terminal: `ASSET_PRICE_ONBOARDING.md`. Code, steps and how to run: `apps/asset-price-loader/README.md`. Evidence of the load:
 `verification/asset_door/`.

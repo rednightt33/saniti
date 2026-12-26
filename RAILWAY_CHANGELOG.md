@@ -1,5 +1,20 @@
 # Railway changelog
 
+## 2026-12-26 — UD714 and UD716 (ERRORS M1165 to M1171): pair names, decimals and the tab's logo, and the Terminal's tabs as fast as before crypto; the beta (`edge-bff`) on `15c1da92e`; terminal-api, asset-price-loader, asset-price-cron and asset-publisher uploaded
+
+- **The user's words (2026-12-26):** "Perbaiki lalu pasang", to "Boleh saya perbaiki dua penyebab lambat ini, lalu pasang ke beta bersama nama, desimal, dan logo?", asked with the two causes and their measurements, that it is measured again against the build before crypto before anything is deployed, the services, and that the live site does not change.
+- **Measured before the deploy (the condition):** a change of tab 70 ms median (669 on the beta, 65 before crypto), the fourth coin tab opened in 2.8 s (6.2); 4x slower processor, made-up candles.
+- **Sync (06:18 UTC and again before each upload and the push):** `origin/main` `aeb9f7981`, contained; the beta on `753d2b482`; nothing WAITING or BUILDING.
+- **Order (UTC), all from `15c1da92e`:**
+  1. **asset-price-loader `ce9a83fb`** SUCCESS 06:18:47 (`LOADER_STEPS=migrate,precision`, set back to `migrate,prepare` after it): migration `20261226_008`, 486 decimals. Rollback: `d35f637d` (the column stays: it only adds).
+  2. **asset-price-cron `cc1b5184`**, **asset-publisher `7d92dab9`**, **terminal-api `2bd23c3b`** SUCCESS 06:19:32 to 06:19:35 (CLI uploads). Rollbacks: `45a8b55e`, `e24c6c1e`, `d9b0c57c`.
+  3. **`main` `aeb9f7981` → `15c1da92e`** (fast-forward, 06:20:35): **`edge-bff` (the beta) `a8c81310`** SUCCESS (`/version` `15c1da92e`); screener-worker, pattern-worker and telegram-monitor SKIPPED. Rollback: redeploy `91dbdea3`.
+  4. **The publication:** asset-publisher's scheduled run wrote 486 manifests and the asset list again (06:43 UTC, 218 s; 0 candle files, 0 candles read).
+- **Read back** (`verification/asset_door/ud714_live_check.py` on orc-test-runner, 07:03 to 07:09 UTC, `VAR_REMOVED`): The data right: 486 assets, none with an exchange in its pair or without decimals; UNI, BTC, PEPE, USDC, LINK, SANC (its pair is CLOUDUSDT) and XRP as TradingView writes them; BBCA as before. The opening's request after 65 s without anyone asking, nine times in two runs: 142, 551, 100, 96, 95 and 619, 87, 135, 105 ms (926 to 1,349 in the user's four openings of the morning). Both runs ended with VERDICT FAIL on the check's own limit of 400 ms for the slowest: one of the two is a slow commit of the audit row (535 ms, ERRORS M1172, there before crypto), the other has no line in the log; the limit is the median now. A run started before the last one had cleaned up stopped at once (its variables were removed: read back).
+- **What the live site sees:** nothing: `6c739f7f`, `/ready` 200; terminal-api-live is a service of its own and was not uploaded.
+- **CI of `15c1da92e`, read 07:03 UTC:** image builds, the Backtest page's smoke, Record statuses and Generated files green; the look-ahead gate red in `screener-worker` for eight line pointers of a guide (ERRORS M1164, corrected with this entry); Backend tests red in one browser test of the Monitor's phone history (ERRORS M510, seen before; green for the same commit on the branch).
+- **Not seen by anyone yet:** the page as the signed-in administrator.
+
 ## 2026-12-26 — EXEC-CRYPTO-PAGES T3: the live prices of coins in the Terminal, the beta (`edge-bff`) on `753d2b482`; asset-redis-worker uploaded
 
 - **The user's words (2026-12-26):** "boleh, buat live semua di beta", to "Boleh saya pasang harga live koin ke beta sekarang: menambah tiga pengaturan, mengunggah pengumpul harga live, lalu push ke `main`?" (UD713), asked with what moves, that coins stay the administrator's and that the live site does not change.

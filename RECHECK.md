@@ -264,7 +264,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp209-whole-blade` | Pattern Scan: the blue area of a continuation covers its whole pause | `994a90bd` | beta |
 | Chart patterns: Lower TF | `feature/chart-patterns-cp214-lower-tf` | No pattern marked Lower TF on bars under one hour | `3d4f1cc2b` | beta |
 
-## Menunggu uji ulang: 1205 item
+## Menunggu uji ulang: 1207 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -554,7 +554,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tabel: jarak kolom | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: gambar dan sumbu harga | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Catatan data pribadi | EXEC-ALERT-TELEGRAM | 1 | 0 | 0 | 0 | 1 | 0 |
-| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES | 24 | 0 | 19 | 3 | 2 | 0 |
+| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES | 26 | 0 | 24 | 0 | 2 | 0 |
 | Update broker Stockbit | EXEC-STOCKBIT-UPDATER, EXEC-STOCKBIT-ACTIVITY, EXEC-STOCKBIT-DAILY-SPEED | 3 | 0 | 3 | 0 | 0 | 0 |
 | Railway config | EXEC-WAKE-FIXES | 1 | 0 | 0 | 0 | 1 | 0 |
 | Terminal: pembukaan halaman (UD600, UD601) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
@@ -2948,7 +2948,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1037` | The personal-data records did not name the Telegram alerts | `ad865f94` | bukan kode | M1037 | 0 |
 
-### Pintu aset (crypto) (24)
+### Pintu aset (crypto) (26)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -2973,9 +2973,11 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1161` | a coin added to a stock's chart ended the stock's live prices | `257a1467f` | beta | M1161 | 0 |
 | `errors/M1162` | a coin added to a stock's intraday chart stood seven hours off; at 4H a flat line | `257a1467f` | beta | M1162 | 0 |
 | `errors/M1163` | the live prices' look check was red for three lines the page had outgrown | `257a1467f` | beta | M1163 | 0 |
-| `errors/M1165` | a coin priced at 1 and more was written with two decimals | `7a2dc08b3` | branch | M1165 | 0 |
-| `errors/M1166` | a pair written with its exchange, a coin named by its symbol | `7a2dc08b3` | branch | M1166 | 0 |
-| `errors/M1167` | a coin's tab in EDGE without its logo | `7a2dc08b3` | branch | M1167 | 0 |
+| `errors/M1165` | a coin priced at 1 and more was written with two decimals | `7a2dc08b3` | beta | M1165 | 0 |
+| `errors/M1166` | a pair written with its exchange, a coin named by its symbol | `7a2dc08b3` | beta | M1166 | 0 |
+| `errors/M1167` | a coin's tab in EDGE without its logo | `7a2dc08b3` | beta | M1167 | 0 |
+| `errors/M1170` | every opening of a Terminal tab waited for one more file from another region | `15c1da92e` | beta | M1170 | 0 |
+| `errors/M1171` | tabs not shown kept drawing their live prices | `15c1da92e` | beta | M1171 | 0 |
 
 ### Update broker Stockbit (3)
 
@@ -3430,7 +3432,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1205 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1207 |
 | `fixed` | diuji ulang agen lain: beres | 360 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 19 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3440,7 +3442,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 238 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 81 |
-| **Total** | | **2094** |
+| **Total** | | **2096** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

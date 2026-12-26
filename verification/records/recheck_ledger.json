@@ -56381,7 +56381,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -56406,7 +56406,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -56431,7 +56431,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -56461,6 +56461,56 @@
    "area": "Dokumen dan CI",
    "fix_commits": [
     "7a2dc08b3"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1170",
+   "finding_id": "M1170",
+   "title": "every opening of a Terminal tab waited for one more file from another region",
+   "errors": [
+    "M1170"
+   ],
+   "finding": "ERRORS M1170 symptom (the user, 2026-12-26): \"saya merasa sekarang load asset malah tambah lama, baik untuk saham dan crypto\"; the opening's /bundle 926-1,349 ms in 4 of 4 openings, a median of 162 ms before crypto.",
+   "fix_note": "each shelf's state.json is read by a thread of its own (app/bucket.py keep)",
+   "author_test": "By its author only: test_state_read.py, ud714_live_check.py on Railway.",
+   "recheck_action": "Read the times of the beta's openings in the HTTP log over a day; a publication while pages are open: the new files come within two minutes, no 404 of a replaced file; a restart of terminal-api: the first request; the bucket refusing for some minutes.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1170",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "15c1da92e"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1171",
+   "finding_id": "M1171",
+   "title": "tabs not shown kept drawing their live prices",
+   "errors": [
+    "M1171"
+   ],
+   "finding": "ERRORS M1171 symptom (the user, 2026-12-26): \"switcihg tabs, tambah tabs jadi lebh lama juga\"; a change of tab 0.62-1.84 s with four coin tabs open, the fourth coin tab opened in 7.3 s (4x slowed processor).",
+   "fix_note": "shared/seen.ts: what repeats rests in a tab nobody sees and catches up in one piece",
+   "author_test": "By its author only: test_tabs_live_browser.py, seen.test.ts, the live, multi-chart and look checks.",
+   "recheck_action": "Eight tabs (coins, stocks in market hours, a multi-chart, Watchlist, Alerts): change and open tabs, leave one hidden for over a minute and over a new candle, come back: the newest price, no gap, the countdown runs; the browser's own tab put away and back; an alert fired meanwhile is on the Alerts tab.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1171",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "15c1da92e"
    ],
    "from": "fix"
   }

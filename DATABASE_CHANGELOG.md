@@ -1,5 +1,13 @@
 # Database changelog
 
+## 2026-12-26 — UD714: the decimals a pair's price is written with (Postgres-Assets, not the IDX database)
+
+- **The user's go (2026-12-26):** "Perbaiki lalu pasang" (UD714 with UD716; RAILWAY_CHANGELOG.md holds the question).
+- **`database/asset_migrations/20261226_008_price_decimals.sql`** (`5904b778…`, the job's print equals `APPLIED.sha256`), by asset-price-loader `ce9a83fb` 06:19:03 UTC (`LOADER_STEPS=migrate,precision`): the column `asset_venue.price_decimals`
+  (0 to 18, may be empty) and its row in `column_catalog`. Expand-only.
+- **Filled by the step `precision` of the same run** from TradingView's price scale: 486 of 486 pairs in use answered, 486 written, none without decimals (4.4 s). The daily cron reads it again every morning.
+- **Read back** through asset-publisher and terminal-api: every one of the 486 rows of the asset list holds a pair without its exchange and a whole number of decimals (UNIUSDT 3, BTCUSDT 2, PEPEUSDT 8, USDCUSDT 5).
+
 ## 2026-12-25 — EXEC-CRYPTO-PAGES T2: an instrument's code where the Terminal keeps one (IDX Postgres), the classes of assets (Postgres-Assets)
 
 - **The user's go (2026-12-25):** "Ok" (UD710; RAILWAY_CHANGELOG.md holds the question).
