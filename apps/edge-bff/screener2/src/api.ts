@@ -17,7 +17,8 @@ export type Meta = { /** the table and the catalog these are of */ table?: strin
 /** a failure in words for the person, with what to do; any other error is told as a lost connection */
 /** `code`, `after`: the server's own word for it and the seconds it asks to wait (a service still preparing its figures, shared/warming.ts) */
 export class Said extends Error { code?: string; after?: number | null; constructor(m: string, code?: string, after?: number | null) { super(m); this.code = code; this.after = after } }
-export type Pre = { id: string; n: string; cat: string; why: string; c: any[] };
+/** `u`: the filters a ready-made screen brings with it, over the page's own */
+export type Pre = { id: string; n: string; cat: string; why: string; u?: Partial<Uni>; c: any[] };
 export type Catalog = { id?: string; timeframes: string[]; indicators: Ind[]; presets: Pre[]; radar: { id: string; n: string; why: string; lv: [string, string][] }[]; missing: [string, string][] };
 /** What of EDGE stands around the page: the account's watchlist, the Terminal, the companies' logos. The mockup has none of it. */
 export interface Edge { watched(): Promise<string[]>; watch(tickers: string[], on: boolean): Promise<void>; terminal(ticker: string): void; logos(): Promise<Record<string, string>>; logoSrc(ticker: string, version: string): string }

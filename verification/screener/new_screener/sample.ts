@@ -96,6 +96,6 @@ export async function sample(boot: any, cat: any) {
     for (const [u, c] of units) { const v = await all(c); if (v.length) spread[`${i.id}.${f.k}${u ? '|' + u : ''}`] = Array.from({ length: PARTS + 1 }, (_, k) => n4(v[Math.round(k / PARTS * (v.length - 1))])) }
   }
   const rows = boot.universe.rows.map((r: any) => ({ ticker: r.ticker, name: r.name, sector: r.sector, industry: r.industry, indices: r.indices, groups: r.groups, last: r.last, chg_1d_pct: r.chg_1d_pct, adv20_idr: r.adv20_idr && Math.round(r.adv20_idr), cap: r.cap ?? null, ...(r.stale ? { stale: true, last_bar: r.last_bar } : {}), remarks: r.remarks.filter((x: any) => x.code === 'PRICE_BREAK').map((x: any) => ({ code: x.code })) }));
-  const uni = { ...FULL, adv: 1, price: 50 }, presets = Object.fromEntries(await Promise.all(cat.presets.map(async (p: any) => [p.id, (await api.counts([{ logic: 'all', need: 1, uni, conds: p.c.map((x: any, k: number) => fromPre(cat, x, k)) }]))[0]])));
+  const uni = { ...FULL, adv: 1, price: 50 }, presets = Object.fromEntries(await Promise.all(cat.presets.map(async (p: any) => [p.id, (await api.counts([{ logic: 'all', need: 1, uni: { ...uni, ...p.u }, conds: p.c.map((x: any, k: number) => fromPre(cat, x, k)) }]))[0]])));
   return { data: { price: d.price_through, broker: d.flow_through, trade: d.price_through, brokers: d.brokers.map((b: any) => ({ code: b.code, name: b.name, cls: CLASSIFICATION[b.code] ?? null })), rows, spread }, presets, invented: [...invented] };
 }

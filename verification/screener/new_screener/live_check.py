@@ -53,7 +53,7 @@ def cond(n, q, tf='daily'):
 
 times = []
 for p in cat['presets']:
-    status, a, ms = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'conds': [cond(n, q) for n, q in enumerate(p['c'])], 'uni': UNI})
+    status, a, ms = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'conds': [cond(n, q) for n, q in enumerate(p['c'])], 'uni': {**UNI, **p.get('u', {})}})
     times.append(ms)
     out('preset ' + p['id'], status=status, match=a.get('match'), eligible=a.get('eligible'), ms=ms, **({'error': a.get('error')} if status != 200 else {}))
     if status != 200:
@@ -98,7 +98,7 @@ if os.environ.get('OLD_KEY'):
     for n, p in enumerate([p for p in json.load(open('presets.json'))['presets'] if p['id'] in mine], 1):
         d = p['definition']
         status, a = old(d, n)
-        uni = {**UNI, 'adv': d['universe']['adv20_min_idr'] / 1e9, 'price': d['universe']['price_min']}
+        uni = {**UNI, **mine[p['id']].get('u', {})}                # what the page asks with: the preset's own filters over the page's
         _, b, _ = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'conds': [cond(k, q) for k, q in enumerate(mine[p['id']]['c'])], 'uni': uni})
         was, now = ({r['ticker'] for r in a.get('rows', []) if r['status'] == 'match'}, {r['t'] for r in b['rows'] if not r['near']})
         same, stocks = same + (was == now and status == 200), stocks + len(was)
