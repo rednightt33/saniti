@@ -8,7 +8,7 @@ export type Ind = { id: string; h: string; n: string; s: string; y: string[]; g:
 /** one condition. op: number gt lt bt no xu xd, line ab be xu xd, signal in. n: within the last n days. sh: 0 the value, 5 or 10 its change */
 export type Cond = { id: string; i: string; f: string; op: string; v: number | null; v2: number | null; n: number; p: Record<string, number>; sh: 0 | 5 | 10; br: string; two: number; pick: string; /** 'daily', or the shorter candles it reads */ tf: string; on: boolean; /** a signal looked for today only (the page's own; the server reads n) */ td?: boolean };
 export type Uni = { idx: string[]; sec: string[]; ind: string[]; grp: string[]; cap: [number | null, number | null]; adv: number | null; price: number | null; stale: boolean; brk: boolean; radar: Record<string, string>; liquid: boolean };
-export type Stock = { t: string; name: string; sector: string; industry: string; last: number; chg: number | null; adv: number | null; cap: number | null; note: string };
+export type Stock = { t: string; name: string; sector: string; industry: string; last: number; chg: number | null; adv: number | null; cap: number | null; /** the change over 5 days and over the days of `line`, %; today's volume over that of the 20 days before; the newest closes as a line (line.ts) */ d5?: number | null; d30?: number | null; vol?: number | null; line?: string; note: string };
 export type Cell = { ok: boolean; v: number | null; ago: number | null; na?: 1 };
 export type Row = Stock & { met: number; near: boolean; cells: Record<string, Cell>; radar: Record<string, boolean> };
 export type Ask = { logic: 'all' | 'any' | 'some'; need: number; conds: Cond[]; uni: Uni };
@@ -17,7 +17,8 @@ export type Meta = { /** the table and the catalog these are of */ table?: strin
 /** a failure in words for the person, with what to do; any other error is told as a lost connection */
 /** `code`, `after`: the server's own word for it and the seconds it asks to wait (a service still preparing its figures, shared/warming.ts) */
 export class Said extends Error { code?: string; after?: number | null; constructor(m: string, code?: string, after?: number | null) { super(m); this.code = code; this.after = after } }
-export type Pre = { id: string; n: string; cat: string; why: string; c: any[] };
+/** `u`: the filters a ready-made screen brings with it, over the page's own */
+export type Pre = { id: string; n: string; cat: string; why: string; u?: Partial<Uni>; c: any[] };
 export type Catalog = { id?: string; timeframes: string[]; indicators: Ind[]; presets: Pre[]; radar: { id: string; n: string; why: string; lv: [string, string][] }[]; missing: [string, string][] };
 /** What of EDGE stands around the page: the account's watchlist, the Terminal, the companies' logos. The mockup has none of it. */
 export interface Edge { watched(): Promise<string[]>; watch(tickers: string[], on: boolean): Promise<void>; terminal(ticker: string): void; logos(): Promise<Record<string, string>>; logoSrc(ticker: string, version: string): string }

@@ -87,7 +87,7 @@ const FULL: Uni = { idx: [], sec: [], ind: [], grp: [], cap: [null, null], adv: 
 /** What the page's server needs: the stocks, the brokers, and of each filter its spread. A number or a line: nine figures from
     the lowest to the highest, for each unit its settings can give; a signal: the share of the stocks it was seen in within 1, 5 and 20 days. */
 export async function sample(boot: any, cat: any) {
-  const api = server(boot, new Map(cat.indicators.map((i: any) => [i.id, i])), cat.radar), spread: Record<string, number[]> = {}, d = boot.catalog.data, n4 = (x: number) => Number(x.toPrecision(4));
+  const api = server(boot, new Map(cat.indicators.map((i: any) => [i.id, i])), cat.radar), spread: Record<string, number[]> = {}, d = boot.catalog.data, n4 = (x: number) => Number(x.toPrecision(3));
   const ask = async (c: Cond) => (await api.screen({ logic: 'any', need: 1, conds: [c], uni: FULL })).rows, all = async (c: Cond) => { const out: number[] = []; for (const t of tickers) { const v = (await api.why(t, { logic: 'any', need: 1, conds: [c], uni: FULL }))!.cells.a.v; if (v !== null) out.push(v) } return out.sort((a, b) => a - b) }, tickers = boot.universe.rows.map((r: any) => r.ticker);
   for (const i of cat.indicators as Ind[]) for (const f of i.f) {
     const base: Cond = { id: 'a', i: i.id, f: f.k, op: f.kind === 'number' ? 'gt' : f.kind === 'line' ? 'ab' : 'in', v: 0, v2: null, n: 1, p: Object.fromEntries(i.p.map(q => [q.k, q.d])), sh: 0, br: 'YP', two: f.two ? +(i.p[0].d === 0) : 0, pick: f.pick?.[0].v ?? '', on: true };
@@ -96,6 +96,6 @@ export async function sample(boot: any, cat: any) {
     for (const [u, c] of units) { const v = await all(c); if (v.length) spread[`${i.id}.${f.k}${u ? '|' + u : ''}`] = Array.from({ length: PARTS + 1 }, (_, k) => n4(v[Math.round(k / PARTS * (v.length - 1))])) }
   }
   const rows = boot.universe.rows.map((r: any) => ({ ticker: r.ticker, name: r.name, sector: r.sector, industry: r.industry, indices: r.indices, groups: r.groups, last: r.last, chg_1d_pct: r.chg_1d_pct, adv20_idr: r.adv20_idr && Math.round(r.adv20_idr), cap: r.cap ?? null, ...(r.stale ? { stale: true, last_bar: r.last_bar } : {}), remarks: r.remarks.filter((x: any) => x.code === 'PRICE_BREAK').map((x: any) => ({ code: x.code })) }));
-  const uni = { ...FULL, adv: 1, price: 50 }, presets = Object.fromEntries(await Promise.all(cat.presets.map(async (p: any) => [p.id, (await api.counts([{ logic: 'all', need: 1, uni, conds: p.c.map((x: any, k: number) => fromPre(cat, x, k)) }]))[0]])));
+  const uni = { ...FULL, adv: 1, price: 50 }, presets = Object.fromEntries(await Promise.all(cat.presets.map(async (p: any) => [p.id, (await api.counts([{ logic: 'all', need: 1, uni: { ...uni, ...p.u }, conds: p.c.map((x: any, k: number) => fromPre(cat, x, k)) }]))[0]])));
   return { data: { price: d.price_through, broker: d.flow_through, trade: d.price_through, brokers: d.brokers.map((b: any) => ({ code: b.code, name: b.name, cls: CLASSIFICATION[b.code] ?? null })), rows, spread }, presets, invented: [...invented] };
 }

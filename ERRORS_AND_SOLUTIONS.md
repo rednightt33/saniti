@@ -24761,6 +24761,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified.** `verification/screener/new_screener/gates.cjs still`: every line of the bar holds something a person sees, 21 widths from 620 to 2200 px; it fails on the version before (1320 and 1352 px) and nothing moves when a filter is chosen.
 - **Lesson.** The earlier checks compared the build with the HTML, so a defect both had was not seen: a picture is also looked at for itself.
 
+### M1256 — On the beta the new Screener's logos lay over the table and the detail at the size of their files, and a watched stock's eye was a black blot (found 2026-12-26 by the user, with a picture, an hour after the page was put there; fixed in `527c3c806`; tested by its author only)
+
+- **Symptom.** Logos of 218 px and more in circles of 24 px, over names and figures; the circle itself empty. The eye of a stock on the watchlist without its pupil.
+- **Root cause (verified).** The agreed HTML draws two letters in the circle. The images came with the page's connection to EDGE (stage 3), without a rule of their own: no size, and a circle that does not cut what is larger. The eye was filled with one colour, its pupil too.
+- **Why no check saw it.** The agent's copy of EDGE has no terminal-api, so no logo ever came: the page always fell back to letters. That was known and written in the notes of the build, but not said to the user in the question for the deploy nor after it, where it belonged. The checks compared the page with the HTML, which had no logo either.
+- **General class.** What only the real services bring (images, names of any length, an empty answer) is never drawn in a check that runs without them. The same for: a company without a logo, one whose image fails, long names, the watchlist.
+- **Solution.** An image fills its circle and is cut by it; the eye has an icon of its own with its pupil open. The HTML and every check now carry what stands around the page in EDGE, invented: logos of four sizes, one that fails, stocks without one, a watchlist.
+- **Verified.** `gates.cjs look`: each logo fills its circle, rows of one height, letters where there is none; the check fails on the rules before (512 px in 24). In EDGE's shell on real figures with logo files of five sizes: table, detail, dark, 1366, 1152 and 390 px.
+- **Lesson.** A part that could not be tried is named to the user before the deploy, not only in the notes.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.

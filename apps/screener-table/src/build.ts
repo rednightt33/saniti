@@ -18,6 +18,7 @@ import { bindAll, onFrame, type Bound, type SeriesDef } from './calc.ts';
 import type { StockDone } from './calc-thread.ts';
 import { DAY, seriesKey, type Catalog, type FrameInfo } from './keys.ts';
 import type { Docs, RadarDocs } from './publication.ts';
+import { LINE_DAYS, lineOf } from '../../edge-bff/screener2/src/line.ts';
 import { FORMAT, GROUPS, TableWriter, openStock, readCurrent, stockPath, writeCurrent, type GroupName, type TableFile } from './table.ts';
 
 const HERE = import.meta.dirname, sha = (x: string | Buffer) => crypto.createHash('sha256').update(x).digest('hex');
@@ -26,6 +27,8 @@ export const readSeries = (): { day: Record<string, string>; same: Record<string
 export const readCatalog = (): Catalog & { radar: { id: string; lv: [string, string][] }[]; presets: unknown[] } => JSON.parse(fs.readFileSync(path.join(HERE, '../catalog.json'), 'utf8'));
 /** what a kept figure was computed with: the formulas, the list of series and how they are read */
 export const engineOf = (): string => sha([ENGINE_VERSION, String(FORMAT), ...['series.json', 'calc.ts', 'calc-thread.ts', '../../edge-bff/screener2/src/keys.ts'].map(f => sha(fs.readFileSync(path.join(HERE, f))))].join()).slice(0, 16);
+/** what a stock's own row holds beside the figures; another form makes the table again from the kept figures, without calculating them */
+export const ROWS = '2';
 /** what the series are bound against, the same in the job and in every thread */
 export const contextOf = (desc: SnapshotDesc): BindContext => ({ capBudgetMs: 1e9, index: materialize(desc, desc.index), withinMax: 130, flow: flowContextOf(desc) }) as any;
 
@@ -55,9 +58,9 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
   })));
   const all = [...done.values()], sum = (f: (d: StockDone) => number) => all.reduce((a, d) => a + f(d), 0), per = Object.fromEntries(groups.map(g => { const x = all.filter(d => d.group === g), n = x.filter(d => !d.reused); return [g, { computed: n.length, kept: x.length - n.length, ms_a_stock: n.length ? Math.round(n.reduce((a, d) => a + d.ms, 0) / n.length) : 0 }] })); lap('calculate');
 
-  const id = `${E}-${sha(JSON.stringify([docs.files, engine])).slice(0, 12)}`, dir = path.join(o.dir, 'tables', `${id}.tmp`), file = path.join(o.dir, 'tables', id); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  const id = `${E}-${sha(JSON.stringify([docs.files, engine, ROWS])).slice(0, 12)}`, dir = path.join(o.dir, 'tables', `${id}.tmp`), file = path.join(o.dir, 'tables', id); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
   const T = new TableWriter(path.join(dir, 'table.bin')), widths = (g: GroupName, broker: boolean) => bound.filter(b => b.def.group === g && !!b.def.broker === broker).map(b => ({ key: b.def.key, width: b.width })), used: string[] = [];
-  const own = ownFigures(desc); for (const [k, v] of own) T.put(k, 1, Uint16Array.from(v.keys()), Float32Array.from(v));
+  const { own, lines } = ownFigures(desc); for (const [k, v] of own) T.put(k, 1, Uint16Array.from(v.keys()), Float32Array.from(v));
   const covered: Record<string, number> = {};
   for (const g of groups) { const xs = tickers.map(t => done.get(`${g} ${t}`)); covered[g] = xs.filter(Boolean).length; if (!covered[g]) continue; const plain = widths(g, false), broker = widths(g, true), P = plain.reduce((a, b) => a + b.width, 0), B = broker.reduce((a, b) => a + b.width, 0), before = T.figures;
     // two and a half thousand open files at most: one group at a time
@@ -67,9 +70,9 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
   const full = Math.max(0, ...bound.filter(b => b.def.group === 'tech').map(b => T.index[b.def.key]?.[1] ?? 0)); if (full < .9 * rows.length) throw new Error(`the fullest price series holds ${full} of ${rows.length} stocks`);
   const table: TableFile = { id, made_at: new Date().toISOString(), tickers, index: T.index, meta: {
     engine, same, day, frames: Object.fromEntries(short.map(x => [x.tf, infoOf(x.view.desc)])), published_at: state.finished_at, price: desc.data.price_through, broker: desc.data.flow_through, broker_first: desc.data.broker_window?.first ?? null, broker_days: desc.data.broker_window?.sessions ?? 0, trade: desc.data.trade_flow_through ?? null, evaluation_date: E,
-    rows, basis: desc.flowBasis ?? {}, lists: desc.stockLists.lists.map(l => ({ kind: l.kind, code: l.code, name: l.name })), brokers: (ref.brokerList ?? []).map(b => ({ code: b.code, name: b.name ?? '', cls: (b as any).cls ?? null })), radar: radarOf(docs.radar, tickers), waiting: refused, unreadable: stats.unusable, empty } };
+    rows: rows.map((r, k) => ({ ...r, ...lines[k] })), basis: desc.flowBasis ?? {}, lists: desc.stockLists.lists.map(l => ({ kind: l.kind, code: l.code, name: l.name })), brokers: (ref.brokerList ?? []).map(b => ({ code: b.code, name: b.name ?? '', cls: (b as any).cls ?? null })), radar: radarOf(docs.radar, tickers), waiting: refused, unreadable: stats.unusable, empty } };
   fs.writeFileSync(path.join(dir, 'table.json'), JSON.stringify(table)); fs.rmSync(file, { recursive: true, force: true }); fs.renameSync(dir, file);
-  writeCurrent(o.dir, { id, files: { ...docs.files, engine }, published_at: state.finished_at });
+  writeCurrent(o.dir, { id, files: { ...docs.files, engine, rows: ROWS }, published_at: state.finished_at });
   // the table before this one: the server that has it open reads on until it opens the new one (the space is given back then)
   for (const d of fs.readdirSync(path.join(o.dir, 'tables'))) if (d !== id) fs.rmSync(path.join(o.dir, 'tables', d), { recursive: true, force: true });
   // the files of figures no table is made from any more
@@ -78,12 +81,12 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
   log('info', 'table', { id, engine, previous: held?.id ?? null, stocks: rows.length, series: Object.keys(T.index).length, figures: T.figures, mb: Math.round(bytes / 1e6), seconds, groups: per, thread_seconds: Math.round(sum(d => d.ms) / 1000), rss_mb: Math.round(Math.max(rss, process.memoryUsage().rss) / 1e6), waiting: Object.keys(refused).length, empty: empty.length, unreadable: stats.unusable, broker_days: table.meta.broker_days });
   return { id, file, seconds, series: Object.keys(T.index).length, figures: T.figures, bytes };
 }
-/** The figures of a stock's own row (the Screener's: snapshot.ts) and its rank by return, as series of one day. */
-function ownFigures(desc: SnapshotDesc): [string, number[]][] {
+/** The figures of a stock's own row (the Screener's: snapshot.ts) and its rank by return, as series of one day; `lines`: the newest closes as a line, and their change in % */
+function ownFigures(desc: SnapshotDesc): { own: [string, number[]][]; lines: { line: string; d30: number | null }[] } {
   const E = desc.data.evaluation_date, num = (x: unknown) => typeof x === 'number' && Number.isFinite(x) ? x : NaN, out: [string, number[]][] = ['last', 'chg_1d_pct', 'adv20_idr', 'bars', 'cap'].map(k => [`${k}.n1`, desc.rows.map(r => num((r as any)[k]))]);
-  const rank = readCatalog().indicators.find(i => i.id === 'return_rank'); if (!rank) return out;
   const at = new Map(desc.tickers.map((t, j) => [t, j])), closes = new Map(desc.rows.map(r => { const b = materialize(desc, at.get(r.ticker)!); return [r.ticker, { at: evaluationBar(b.dates, E), close: b.bars.C as ArrayLike<number | null> }] }));
-  rank.p[0].o.forEach((o, n) => { const { ranks } = returnRankAll(desc.rows, closes, o.s.window as number, E); out.push([seriesKey(rank, { f: 'n1', p: { [rank.p[0].k]: n } }), desc.rows.map(r => num(ranks.get(r.ticker)))]) }); return out;
+  const lines = desc.rows.map(r => { const { at: k, close } = closes.get(r.ticker)!, xs = Array.from(close).slice(Math.max(0, k + 1 - LINE_DAYS), k + 1).filter((x): x is number => typeof x === 'number' && Number.isFinite(x)); return { line: lineOf(xs), d30: xs.length > 1 && xs[0] > 0 ? Number(((xs[xs.length - 1] / xs[0] - 1) * 100).toPrecision(6)) : null } });
+  const rank = readCatalog().indicators.find(i => i.id === 'return_rank'); rank?.p[0].o.forEach((o, n) => { const { ranks } = returnRankAll(desc.rows, closes, o.s.window as number, E); out.push([seriesKey(rank, { f: 'n1', p: { [rank.p[0].k]: n } }), desc.rows.map(r => num(ranks.get(r.ticker)))]) }); return { own: out, lines };
 }
 /** The Radar's hits of its newest day: a list, a level, a gate, the stocks (their place in the table). */
 export function radarOf(r: RadarDocs | null, tickers: readonly string[]): { date: string; hits: Record<string, Record<string, Record<string, number[]>>> } | null {

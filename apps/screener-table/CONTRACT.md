@@ -34,6 +34,9 @@ beta indicators is decided by edge-bff before it asks; this service knows no acc
 `uni`: `idx sec ind grp` (lists, [] for all), `cap` [from, to] in Rp T, `adv` in Rp B, `price`, `stale` and `brk` (true: leave
 those stocks out), `radar` {list: level}, `liquid`.
 
+**A row** beside its cells: `t name sector industry last chg adv cap note met near radar`, and the page's usual columns: `d5` (the change over 5 days, %), `vol` (today's volume over the average of the 20 days before), `line` (the newest
+30 closes, each a letter of 64 levels: `apps/edge-bff/screener2/src/line.ts`) and `d30` (the change over them, %). `d5` and `vol` are figures of the table (I17, `vol_ratio`).
+
 **A cell** (`rows[].cells[id]`): `ok`, `v` (the figure today in the catalog's unit; of a line, how far the first side is from
 the second), `ago` (candles of `tf` since the crossing or the signal), `na: 1` when the stock has no figure.
 

@@ -9,7 +9,7 @@ export interface Cond { id: string; i: string; f: string; op: string; v: number 
 export interface Uni { idx: string[]; sec: string[]; ind: string[]; grp: string[]; cap: [number | null, number | null]; adv: number | null; price: number | null; stale: boolean; brk: boolean; radar: Record<string, string>; liquid: boolean }
 export interface Ask { logic: 'all' | 'any' | 'some'; need: number; conds: Cond[]; uni: Uni }
 export interface Cell { ok: boolean; v: number | null; ago: number | null; na?: 1 }
-export interface Row { t: string; name: string; sector: string | null; industry: string | null; last: number | null; chg: number | null; adv: number | null; cap: number | null; note: string; met: number; near: boolean; cells: Record<string, Cell>; radar: Record<string, boolean> }
+export interface Row { t: string; name: string; sector: string | null; industry: string | null; last: number | null; chg: number | null; adv: number | null; cap: number | null; /** the change over 5 days and over the days of `line`, in %; today's volume over that of the 20 days before; the newest closes (line.ts) */ d5: number | null; d30: number | null; vol: number | null; line: string; note: string; met: number; near: boolean; cells: Record<string, Cell>; radar: Record<string, boolean> }
 export interface Answer { rows: Row[]; match: number; near: number; eligible: number; total: number; pass: Record<string, number>; need: number }
 export class Refused extends Error { readonly field: string; constructor(field: string, message: string) { super(message); this.field = field } }
 
@@ -18,10 +18,11 @@ const list = (xs: readonly string[], n = 12) => xs.slice(0, n).join(', ') + (xs.
 interface Column { ok: Uint8Array; v: Float64Array; ago: Int8Array }
 
 export class Screener {
+  private d5: Float64Array; private vol: Float64Array;
   readonly table: Table; private catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }; readonly n: number; private rows: any[]; private broken: Uint8Array; private inds: Map<string, Ind>; private brokers: Set<string>; private same: Record<string, string>; private place: Map<string, number>; private day: Record<string, string>; private frames: Record<string, FrameInfo>;
   constructor(table: Table, catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }) {
     this.table = table; this.catalog = catalog; const M = table.file.meta; this.rows = M.rows; this.n = this.rows.length; this.same = M.same; this.brokers = new Set(M.brokers.map((b: any) => b.code)); this.place = table.at; this.day = M.day ?? {}; this.frames = M.frames ?? {};
-    this.inds = new Map(catalog.indicators.map(i => [i.id, i])); this.broken = Uint8Array.from(this.rows, r => +r.remarks.some((x: any) => x.code === 'PRICE_BREAK'));
+    this.inds = new Map(catalog.indicators.map(i => [i.id, i])); this.broken = Uint8Array.from(this.rows, r => +r.remarks.some((x: any) => x.code === 'PRICE_BREAK')); this.d5 = this.day0('I17', { period: '5' }); this.vol = this.day0('vol_ratio');
   }
 
   /* ---- the request ---- */
@@ -62,6 +63,10 @@ export class Screener {
   }
 
   /* ---- the answer ---- */
+  /** today's figure of every stock of an indicator's first filter, its settings by their words: two of the page's own columns are figures of the table */
+  private day0(id: string, words: Record<string, string> = {}): Float64Array {
+    const out = new Float64Array(this.n).fill(NaN), i = this.inds.get(id); if (!i) return out; const k = seriesKey(i, { f: i.f[0].k, p: Object.fromEntries(i.p.map(q => [q.k, words[q.k] ? q.o.findIndex(o => o.t === words[q.k]) : q.d])) }), b = this.table.read(this.same[k] ?? k, 1); if (b) for (let j = 0; j < b.n; j++) out[b.t[j]] = b.v[j]; return out;
+  }
   private key(c: Cond, i: Ind, f: Filter): string { const k = seriesKey(i, { f: f.k, p: c.p, ...(f.two ? { two: c.two } : {}), ...(f.pick ? { pick: c.pick } : {}) }), own = this.same[k] ?? k; return atTf(own, c.tf) }
   /** One condition on every stock. The figures are kept in single precision, so a number typed is compared in it too: 0.7
       then equals a stored 0.7, and is not a hair above it. */
@@ -96,7 +101,7 @@ export class Screener {
   private row(k: number, a: Ask, r: ReturnType<Screener['run']>): Row {
     const x = this.rows[k], cells: Record<string, Cell> = {}, num = (v: number) => Number.isFinite(v) ? Number(v.toPrecision(7)) : null; a.conds.forEach((c, j) => { const q = r.cols[j], v = q.v[k], none = Number.isNaN(v), line = this.inds.get(c.i)!.f.find(f => f.k === c.f)!.kind; cells[c.id] = { ok: !!q.ok[k], v: line === 'signal' ? null : num(v), ago: q.ago[k] < 0 ? null : q.ago[k], ...(none && !q.ok[k] ? { na: 1 as const } : {}) } });
     const basis = this.table.file.meta.basis?.[x.ticker], note = x.stale ? `Last traded ${x.last_bar}` : this.broken[k] ? 'Price break: a corporate action the prices do not carry yet' : basis ? `Broker lots before ${basis[basis.length - 1]} are on another basis (split, bonus or rights)` : '';
-    return { t: x.ticker, name: x.name, sector: x.sector, industry: x.industry, last: x.last, chg: x.chg_1d_pct, adv: x.adv20_idr, cap: x.cap ?? null, note, met: r.met[k], near: a.conds.length > 0 && r.met[k] === r.need - 1, cells, radar: Object.fromEntries(Object.entries(a.uni.radar).map(([id, l]) => [id, this.radar(id, l, a.uni.liquid).includes(k)])) };
+    return { t: x.ticker, name: x.name, sector: x.sector, industry: x.industry, last: x.last, chg: x.chg_1d_pct, adv: x.adv20_idr, cap: x.cap ?? null, d5: num(this.d5[k]), d30: x.d30 ?? null, vol: num(this.vol[k]), line: x.line ?? '', note, met: r.met[k], near: a.conds.length > 0 && r.met[k] === r.need - 1, cells, radar: Object.fromEntries(Object.entries(a.uni.radar).map(([id, l]) => [id, this.radar(id, l, a.uni.liquid).includes(k)])) };
   }
   /** The stocks that match, then those one condition short. */
   screen(a: Ask): Answer {

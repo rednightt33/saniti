@@ -13,7 +13,7 @@ const { chromium } = require('playwright'), url = 'file://' + require('path').re
         if (f.kind === 'signal' && !sets.in.size) out.none.push(i.id + ' ' + f.l); }
       out.ms = Date.now() - t0;
       for (const i of cat.indicators) for (const q of i.p) for (let k = 0; k < q.o.length; k++) { const c = make(i); c.p[q.k] = k; out.opts++; try { await api.screen({ logic: 'all', need: 1, conds: [c], uni }); if (/undefined|NaN/.test(sum(c))) out.odd.push(sum(c)) } catch (e) { out.err.push(i.id + ' ' + q.k + ' ' + e.message) } }
-      for (const q of cat.presets) { const cs = q.c.map(window.__p.fromPre), a = await api.screen({ logic: 'all', need: 1, conds: cs, uni }); out.agree++; if (a.match > 60) out.all.push(q.n + ' ' + a.match) } return out });
+      for (const q of cat.presets) { const cs = q.c.map(window.__p.fromPre), a = await api.screen({ logic: 'all', need: 1, conds: cs, uni: { ...uni, ...q.u } }); out.agree++; if (a.match > 60) out.all.push(q.n + ' ' + a.match) } return out });
     ok(`${r.n} filters answer`, !r.err.length, r.err.slice(0, 5).join(' | ')); ok(`${r.opts} settings answer`, !r.err.length); ok('no undefined or NaN in a sentence or a cell', !r.odd.length, r.odd.slice(0, 5).join(' | ')); ok('greater/less, between/not in, above/below never overlap', !r.clash.length, r.clash.slice(0, 8).join(', ')); ok('presets', !r.all.length, r.all.join(', '));
     console.log(`     ${r.ms} ms for the filters; no stock today for ${r.none.length} signals: ${r.none.slice(0, 8).join(', ')}`);
   } else if (part === 'arrows') {
