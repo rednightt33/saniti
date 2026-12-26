@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-26 — EXEC-REFINE-23DEC UD664, UD665 (ERRORS M1461, M1462): EDGE Volatile's Market temperature, Net Flow Streak's Blocks, the EDGE mark; terminal-api `660ba7c5`, terminal-publisher `4bd74ea6` with one daily run, the beta (`edge-bff`) on `ef91f1f82`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang EDGE Volatile, Blocks, dan logo EDGE ke beta sekarang, termasuk menjalankan penerbit data satu kali?", asked with what it reaches.
+- **Sync:** `origin/main` `d4d8bd200` (another session's Leaderboard deploy, the beta on `0d744800e`) merged as `b768d316f`; conflicts in records only, both sides kept. Nothing WAITING or BUILDING.
+- **terminal-api `660ba7c5`** SUCCESS 20:12 UTC: a CLI upload of `git archive b768d316f apps/terminal-api` without its tests (`railway up --path-as-root --detach`, `RAILWAY_TOKEN` unset); it adds the page family `volatile`. It serves the beta only. Rollback `52798655`.
+- **terminal-publisher `4bd74ea6`** SUCCESS 20:13 UTC: the same way; it adds `volatile.py` and its call. No variable changed. Rollback `359d5fad`.
+- **One daily run** (Run Now): 161.6 s, `done`, **1 file written**: `v1/volatile/volatile-levels` (0.26 MB, 891 stocks, to 2026-12-23); nothing else changed, no family failed.
+- **`main` `d4d8bd200` → `b768d316f`** (20:20 UTC): **edge-bff `b6453437` FAILED** in the image build (ERRORS M1462); the beta kept running `de037f97`. screener-worker `93c56903`, pattern-worker `bb4dd8cd` and telegram-monitor `36c51ce8` SUCCESS (rollback: the deployment before each).
+- **`main` `b768d316f` → `ef91f1f82`** (20:23 UTC, the missing files copied): **`edge-bff` (the beta) `008be4ed`** SUCCESS (`/version` `ef91f1f82`). No migration, no variable. Rollback `de037f97`.
+- **Not deployed:** backtest-worker: no figure and no rule it reads changed (`check_backtest_untouched.mjs` OK); its next upload carries the new registries.
+- **Read back:** the public Terminal's script and stylesheet on the beta are the tested build, byte for byte, with none of EDGE Volatile's settings or its original words; the two new routes refuse a visitor (401); `/ready` 200. The run's shares of 23 December, 0.71 % oversold and 1.43 % overbought of 280 liquid stocks, are the agreed mockup's. Not read back: the page as a signed-in user.
+- **What the live site sees:** nothing new (`6c739f7fc`); the publisher and the three workers it shares only gained files and code.
+
 ## 2026-12-26 — EXEC-LEADERBOARD LB-SCOPE (UD952, ERRORS M1470): "Follow toolbar" and the rank chart's range; terminal-publisher `359d5fad` with one daily run, broker-pnl-worker `4d373ea1`, the beta (`edge-bff`) on `0d744800e`
 
 - **The user's words (2026-12-27 WIB):** "deploy yang ada dulu, kemudian siapkan untuk bangun keduanya.", to "Mau saya bangun keduanya dulu, atau deploy yang sudah jadi ke beta?", asked with what it reaches: the publisher, the worker, then the beta's page; the live site does not show the Leaderboard.

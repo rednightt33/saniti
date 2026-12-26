@@ -58821,7 +58821,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "34741caea",
@@ -58847,7 +58847,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "34741caea",
@@ -58923,7 +58923,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "34741caea",
@@ -58949,7 +58949,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "e980938a9"
@@ -60546,7 +60546,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-REFINE-23DEC",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "from": "feature",
    "status": "to_check",
    "key": "feature/UD665-blocks",
@@ -60569,7 +60569,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-REFINE-23DEC",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "from": "feature",
    "status": "to_check",
    "key": "feature/UD665-mark",
@@ -60592,7 +60592,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "execution": "EXEC-REFINE-23DEC",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "from": "feature",
    "status": "to_check",
    "key": "feature/UD664-temperature",
@@ -60618,7 +60618,7 @@
    "recheck": [],
    "tested_out_by": "",
    "execution": "EXEC-REFINE-23DEC",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "status": "waiting",
    "key": "errors/M1461",
    "finding_id": "M1461",
@@ -60632,6 +60632,32 @@
    "author_test": "By its author only: 60 px for Strip and 97 for Blocks measured alone and together",
    "recheck_action": "Strip and Blocks alone, together and beside RSI; fold one; resize the window; the price chart takes the rest.",
    "evidence": "ERRORS M1461",
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1462"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "branch",
+   "status": "waiting",
+   "key": "errors/M1462",
+   "finding_id": "M1462",
+   "area": "EDGE: pemasangan halaman (Docker)",
+   "title": "The new Screener's image stage lacked two files its page config read from the disk",
+   "finding": "ERRORS M1462 symptom: edge-bff deployment b6453437 failed with ENOENT /build/terminal/src/data/indRegistry.json from screener2/vite.config.ts, while every local build and the stage guard passed.",
+   "fix_commits": [
+    "ef91f1f82",
+    "e36b0e98c"
+   ],
+   "fix_note": "screener2/vite.config.ts imports the registries; the stage copies them; scripts/check_image_imports.mjs refuses a page config that reads from the disk",
+   "author_test": "By its author only: the page built from the stage's files alone, the guard run on the failed version, the deploy 008be4ed SUCCESS",
+   "recheck_action": "Remove a COPY line of a page stage, and read a file from the disk in a page config: the guard must refuse both.",
+   "evidence": "ERRORS M1462",
    "from": "fix"
   },
   {

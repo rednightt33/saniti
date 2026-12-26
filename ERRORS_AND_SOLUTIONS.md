@@ -25502,7 +25502,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed in `2df8fb494`, on the beta since `54060ab99` (2026-12-26, edge-bff `7df7a8c5`); the script the beta serves is the build tested, byte for byte; not on the live site (`6c739f7fc`); tested by its author only.
 - **Lesson:** what the hover names and what a click selects come from one function; a check changed to step around a failing sample first says why the sample failed.
 
-### M1461 — A pane of one row of cells (Net Flow Streak's Strip) stood 1.4 times as high as its rows, the space taken from the price chart (found 2026-12-26 while building UD665; not deployed, fixed on the branch in `1d4c6257f`)
+### M1461 — A pane of one row of cells (Net Flow Streak's Strip) stood 1.4 times as high as its rows, the space taken from the price chart (found 2026-12-26 while building UD665; fixed in `1d4c6257f`, on the beta since `ef91f1f82` (2026-12-26, edge-bff `008be4ed`); tested by its author only)
 
 - **Symptom:** the Strip's pane was 85 to 97 px high where its title row and cells need 60; the price chart lost the difference. The new Blocks form showed it more (137 px for 97).
 - **Verified root cause (the page's own trace of `layoutPanes`):** the pane heights 236 and 97 added up to 333 of the chart's 472 px. `open` counted the panes that are not folded before the rows-only panes joined the folded ones, so each was counted twice: as an open pane's share and as its own px. The library spreads the shares over the whole height, so every pane grew by the missing part.
@@ -25510,8 +25510,20 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** one item in two sums (a share and a fixed part) of a total that must add up. Folded panes and rows-only panes share the rule.
 - **Solution (permanent):** `terminal/src/app/indicators.ts` `layoutPanes` counts the open panes after both kinds are known; the resize watch asks for rows-only panes as well, two frames later, when the chart has its new size.
 - **Tests:** measured in the browser: 60 px for Strip, 97 for Blocks, alone and together; `tests/app/strip_blocks.test.ts` holds the height each form asks for.
-- **Status:** fixed on the branch, not deployed; tested by its author only.
+- **Status:** on the beta since `ef91f1f82`; tested by its author only.
 - **Lesson:** when a layout mixes shares and fixed heights, check that they add up to the whole.
+
+### M1462 — The beta's image did not build: the new Screener's page config read two files its image stage does not copy (found 2026-12-26 at the deploy of UD664 and UD665; fixed in `ef91f1f82`, on the beta since `ef91f1f82` (2026-12-26, edge-bff `008be4ed`); the guard in `e36b0e98c`; tested by its author only)
+
+- **Symptom:** edge-bff deployment `b6453437` (`b768d316f`) FAILED in 40 seconds: `ENOENT … /build/terminal/src/data/indRegistry.json` from `screener2/vite.config.ts`. The beta kept running the version before it; nobody saw a fault. The branch's image check (edge-bff-image.yml, `a451ec853`) was red for the same reason and had not been read, as CI is read at the end.
+- **Verified root cause:** the EDGE mark's list of ids (UD665) was read in the page's config with `readFileSync`. The stage `screener2` of `apps/edge-bff/Dockerfile` copies its own folder, `shared/`, `releases.json` and one format file, not the Terminal's registries. Every local build runs in the whole repository, where the files are there.
+- **Why the guard of M919 was silent:** `scripts/check_image_imports.mjs --stages` follows imports. A file read from the disk is not one.
+- **General class:** a page build that reads a file by a way the stage guard cannot follow; any of the 14 page stages could meet it.
+- **Solution (permanent):** the config imports the two registries, so the walk sees them, and the stage copies them. The guard refuses a page config that reads from the disk and says to import the file.
+- **Not covered:** a file read by a module the config imports (`shared/release-filter.mjs` reads `catalog/releases.json`, which every stage copies); the image check in CI covers that.
+- **Tests:** `apps/edge-bff/tests/test_page_stage_imports.py` (the failed config refused; an import without its COPY line refused; with it, passed); the failed version of the file run through the guard: refused. The page built from the stage's files alone: the same bytes as the build that was tested.
+- **Status:** on the beta since `ef91f1f82`; the guard on the session branch, it reaches `main` with the next deploy; tested by its author only.
+- **Lesson:** run `tests/test_page_stage_imports.py` before a deploy that touches a page's build.
 
 ### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)
 
