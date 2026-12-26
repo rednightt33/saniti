@@ -10,7 +10,7 @@ beta indicators is decided by edge-bff before it asks; this service knows no acc
 | `GET /ready` | 200 once a table is open, else 503, no key |
 | `GET /v1/catalog` | what the page draws its choices from: `id` (of its content), `shape` (of what the places of its settings mean, whatever they are called), `timeframes`, `indicators`, `presets`, `radar`, `missing` (`src/page-catalog.ts`) |
 | `GET /v1/meta?liquid=0\|1` | `catalog` (the id above), `table`, `timeframes` that can be asked, `frames` (per shorter one: the newest day `through`, `per_year` candles, the `window` kept), `day_only` (the indicators read by the day only, with the reason), dates of the data (`price`, `broker`, `broker_from`, `trade`, `radar_date`, `published`), `total`, how many stocks per index, group, sector and industry, `brokers`, `stale`, `brk`, Radar counts per list and level (`liquid=1`: liquid stocks only), `waiting`: the series no stock has a figure of |
-| `POST /v1/screen` | an *ask* → `{table, rows, match, near, eligible, total, need, pass}`: first the stocks that match, then those one condition short |
+| `POST /v1/screen` | an *ask* → `{table, rows, match, near, eligible, total, need, pass}`: first the stocks that match, then those one condition short of several (`near`; one condition, or "any", has none) |
 | `POST /v1/counts` | a list of at most 100 asks → how many stocks match each |
 | `POST /v1/why` | `{ticker, ask}` → that stock's row, or null |
 | `GET /v1/find?q=` | up to 8 `[ticker, name]` |
@@ -37,7 +37,7 @@ those stocks out), `radar` {list: level}, `liquid`.
 
 **A row** beside its cells: `t name sector industry last chg adv cap note met near radar`, and the page's usual columns: `d5` (the change over 5 days, %), `vol` (today's volume over the average of the 20 days before), `line` (the newest
 31 closes, each a letter of 64 levels: `apps/edge-bff/screener2/src/line.ts`) and `d30` (the change over those 30 days, %; null for a stock listed for less). `note` says what is odd about the stock: no trade on the newest day, a price
-break, and, where a condition reads them, its own broker data or candles that end before the others'. `d5` and `vol` are figures of the table (I17, `vol_ratio`).
+break, and, where a condition reads them, its own broker data or candles that end before the others' (`late` gives their last days, `{broker, "1h", ...}`). `d5` and `vol` are figures of the table (I17, `vol_ratio`).
 
 **A cell** (`rows[].cells[id]`): `ok`, `v` (the figure today in the catalog's unit; of a line, how far the first side is from
 the second), `ago` (candles of `tf` since the crossing or the signal), `na: 1` when the stock has no figure.
