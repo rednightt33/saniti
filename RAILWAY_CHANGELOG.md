@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-26 — a test of the tabs put right (ERRORS M1176, red on the CI); the beta (`edge-bff`) on `e5a2c6b10`
+
+- **The user's words (2026-12-26):** "Dorong ke main", to "Boleh saya dorong perbaikan tes ini ke `main`?", asked with the cause and that the beta deploys again with the same content.
+- **Sync (11:24 UTC):** `origin/main` `add76fdad` (another session's UD659, edge-bff `5b668214`, on the beta since 11:21 UTC), contained; nothing WAITING or BUILDING.
+- **`main` `add76fdad` → `e5a2c6b10`** (fast-forward): **`edge-bff` (the beta) `d64aadab`** SUCCESS 11:25:01 UTC (`/version` `e5a2c6b10`, `/ready` ready). One test file and two documents; nothing a person sees. Rollback: redeploy `5b668214`.
+- **What the live site sees:** nothing (`6c739f7f`).
+
 ## 2026-12-26 — UD715 b, UD722 (ERRORS M1176): coins in the search of a new tab; the beta (`edge-bff`) on `4d75dfd96`
 
 - **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang pencarian koin di tab baru ini ke beta?", asked with what changes, that only the beta moves and that only the author tested it.
