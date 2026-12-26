@@ -50194,11 +50194,11 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1150; CHART_INTERACTIONS.md C21"
   },
   {
-   "key": "errors/M1158",
-   "finding_id": "M1158",
+   "key": "errors/M1190",
+   "finding_id": "M1190",
    "title": "The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it",
    "errors": [
-    "M1158"
+    "M1190"
    ],
    "finding": "Found when the user asked, 2026-12-25: \"Tolong untuk pembuatan HTML diperhatikan slop MD, page performance, dll ... cek lagi apakah sudah di apply di HTMLnya.\" Check on the built file (verification/screener/new_screener/README.md): a press writes only the nodes that change; a border dragged at a 4x slower processor stays under 25 ms of layout and style a move; the Add window's settings stand on their columns' edges at every laptop width and on a phone; on touch each control answers at its middle; an answer that does not come shows Try again.",
    "fix_note": "verification/screener/new_screener/page.ts (draw, kids, same; perFrame), page.css, window.css",
@@ -50216,7 +50216,7 @@
    "status": "waiting",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1158"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1190"
   },
   {
    "key": "feature/UD651-add-broker",
@@ -56195,13 +56195,13 @@
    "step8_key": null
   },
   {
-   "key": "errors/M1159",
-   "finding_id": "M1159",
+   "key": "errors/M1191",
+   "finding_id": "M1191",
    "title": "A box ticked in the new Screener's filter bar went to another row",
    "errors": [
-    "M1159"
+    "M1191"
    ],
-   "finding": "ERRORS M1159 symptom: with \"Hide stale\" ticked, the box, its neighbours and the count of stocks moved from the first row of the filter bar to a third row (the user, 2026-12-26, version 1 of the HTML); over 18 widths and 12 choices 1,206 of 4,320 positions changed in version 2.",
+   "finding": "ERRORS M1191 symptom: with \"Hide stale\" ticked, the box, its neighbours and the count of stocks moved from the first row of the filter bar to a third row (the user, 2026-12-26, version 1 of the HTML); over 18 widths and 12 choices 1,206 of 4,320 positions changed in version 2.",
    "fix_note": "verification/screener/new_screener/page.ts (draw, kids, same; perFrame), page.css, window.css",
    "author_test": "By its author only: gates.cjs still, 18 widths, 12 choices, none moves.",
    "recheck_action": "",
@@ -56212,12 +56212,12 @@
    "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
-    "PENDING"
+    "d64e6b718"
    ],
    "status": "waiting",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1159"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1191"
   }
  ]
 }

@@ -24199,7 +24199,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson 2:** a changed rule is searched in the tests of every app (`apps/*/tests`, `verification/`) by the figure it changes, here `scaleMargins`, before the deploy is asked; a cancelled CI run is an unread one.
 
 
-### M1158 — The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it (found 2026-12-25 when the user asked "cek lagi apakah sudah di apply di HTMLnya"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
+### M1190 — The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it (found 2026-12-25 when the user asked "cek lagi apakah sudah di apply di HTMLnya"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
 
 - **Symptom (measured on the mockup):** (1) every press wrote the whole table again; a border's drag took 47 ms of style work a move at a 4x slower processor. (2) In the Add window 61 rows
   broke their settings in the middle of a group. (3) On a touch screen the area of a preset's "!" covered the page, so other buttons did not answer. (4) "Try again" was in the page and not shown, and the broker list opened behind the window.
@@ -24212,9 +24212,9 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Seen after it was sent (the user, 2026-12-25: "gambar masih berantakan sih"):** the widths between 430 and 1152 px were on no list of the check, and the app's side panel is one of them: at 768 px a row of ticks stood past its card, at 1024 px the Add button was cut; two menus (More, Sectors) took the look of other parts because the menu's name was its class. Fixed the same day; measured at 620, 768, 900, 1024 and 1100 px, and every menu (`gates.cjs` look).
 - **Does not cover:** the pages that exist were not searched for (1) and (3); proposed as a search before the new page's stage 3.
 - **Lesson:** the checklist is run on a mockup before it is shown, not after the user asks; a touch area is tested by asking which element answers at each control's middle.
-- **Numbering:** written as M1151 on the branch; main's M1151 is the Terminal's ticker search, so this one is M1158 (merge of 2026-12-25)
+- **Numbering:** written as M1151 on the branch; main's M1151 is the Terminal's ticker search, M1158 is main's too, so this one is M1190 (2026-12-26)
 
-### M1159 — A box ticked in the new Screener's filter bar went to another row (found 2026-12-26 by the user on version 1 of the HTML: "liat 1 dan 2 box merah saya cek malah pindah ke row paling awah"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
+### M1191 — A box ticked in the new Screener's filter bar went to another row (found 2026-12-26 by the user on version 1 of the HTML: "liat 1 dan 2 box merah saya cek malah pindah ke row paling awah"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
 
 - **Symptom.** With "Hide stale" ticked, the box, its neighbours and the count of stocks moved from the first row of the bar to a third row that was not there before.
 - **Root cause (measured).** A choice changed the width of the bar's parts: "Reset filters" came into the row, and each button was as wide as its own text ("All sectors", "Consumer Non-Cyclicals +1"), so the row broke at another place. Version 2 had taken the
