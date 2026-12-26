@@ -258,7 +258,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp209-whole-blade` | Pattern Scan: the blue area of a continuation covers its whole pause | `994a90bd` | beta |
 | Chart patterns: Lower TF | `feature/chart-patterns-cp214-lower-tf` | No pattern marked Lower TF on bars under one hour | `3d4f1cc2b` | branch |
 
-## Menunggu uji ulang: 1183 item
+## Menunggu uji ulang: 1184 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -576,7 +576,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: daftar indikator dan Add broker (UD649, UD651) | EXEC-REFINE-23DEC | 3 | 0 | 3 | 0 | 0 | 0 |
 | Catatan dan CI | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Halaman: data berangkat saat klik (UD647) | EXEC-REFINE-23DEC | 4 | 0 | 4 | 0 | 0 | 0 |
-| Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi) | EXEC-TRADE-FLOW-IND | 28 | 0 | 26 | 2 | 0 | 0 |
+| Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi) | EXEC-TRADE-FLOW-IND | 29 | 0 | 26 | 3 | 0 | 0 |
 | Cek 25 Des: Trade Flow | EXEC-TRADE-FLOW-IND | 24 | 0 | 24 | 0 | 0 | 0 |
 | Cek 25 Des: Visual dan interaksi semua indikator Terminal | EXEC-TRADE-FLOW-IND | 65 | 0 | 65 | 0 | 0 | 0 |
 | Chart patterns: wedges | EXEC-CHART-PATTERNS | 4 | 0 | 4 | 0 | 0 | 0 |
@@ -3194,7 +3194,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1147` | A made-up host in every page's bundle: the CI job edge-bff-pages red on ab3dc8c88 | `0cfe23f2c` | beta | M1147 | 0 |
 | `errors/M1148` | A Screener test timed the caller's leaving by the clock: the CI job edge-bff (2/2) red on 67cbeefb0 | `e904d242c` | beta | M1148 | 0 |
 
-### Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi) (28)
+### Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi) (29)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3226,6 +3226,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1420` | A Screener refusal that is not drawn, a settings note under its field's border | `0a8098665` | beta | M1420 | 0 |
 | `errors/M1421` | CI red: a shared test fixture changed without its other readers | `761ada2c3` | branch | M1421 | 0 |
 | `errors/M1423` | The raw trades of 2026-05-06 carry value 0; the foreign flow pull refused the date | `b034273e2` | branch | M1423 | 0 |
+| `errors/M1424` | A date longer than the time left was read again from nothing by the foreign flow pull | `84ac0bf74` | branch | M1424 | 0 |
 
 ### Cek 25 Des: Trade Flow (24)
 
@@ -3384,7 +3385,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1183 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1184 |
 | `fixed` | diuji ulang agen lain: beres | 360 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 19 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3394,7 +3395,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 232 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 81 |
-| **Total** | | **2066** |
+| **Total** | | **2067** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

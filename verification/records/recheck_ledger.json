@@ -55742,6 +55742,31 @@
    "from": "fix",
    "area": "Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1423"
+  },
+  {
+   "key": "errors/M1424",
+   "finding_id": "M1424",
+   "title": "A date longer than the time left was read again from nothing by the foreign flow pull",
+   "errors": [
+    "M1424"
+   ],
+   "finding": "Two rounds of pull_investor_flow.py on 2026-12-26 were stopped with a date half read (2026-02-04, 2026-01-29) and all of its reading was lost. Check: stop a round inside a date, start it again, and compare the stored date with one read without a stop.",
+   "fix_note": "verification/stockbit_intraday_flow/pull_investor_flow.py (window); a research tool, nothing deployed",
+   "author_test": "By its author only: a kept window gives the same rows without a request; a window ended by a refused token leaves no file.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "fix_commits": [
+    "84ac0bf74"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1424"
   }
  ]
 }

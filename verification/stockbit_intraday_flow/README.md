@@ -132,6 +132,8 @@ A stock whose trades all have one aggressor side has no row for the other side i
 although foreigners may have traded (BRNA and TBMS, 2026-12-23; 0 to 2 stocks a date on four dates): a blank is "not given", never 0.
 The raw trades of 2026-05-06 all carry value 0: a trade's value is then price x lots x 100, the same figure on every other date
 read (ERRORS M1423).
+The time windows of the date being read are kept in `OUT_DIR_windows/` until it is written, so a stopped date goes on where it was
+(ERRORS M1424).
 
 ## The pulled foreign flow, cross-checked (the user 2026-12-25: "lakukan pengecekan untuk data yang sudah diinjak so far")
 

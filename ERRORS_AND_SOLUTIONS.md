@@ -24305,3 +24305,12 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** `rupiah()` in `pull_investor_flow.py` (b034273e2), used by the pull and the direct check: the source's value, or price x lots x 100 where it is 0; a trade with neither stops the date. The two are the same figure: 3,000 of 3,000 trades of six other dates (2026-04-16 to 2026-12-23) equal.
 - **Status:** fixed, tested by its author only. 2026-05-06 pulled again and stored: 1,328 of 1,328 stock-dates equal the broker table in value and trades (foreign and domestic, buying and selling; lots too, but for six stocks on the known split basis), three stocks read directly equal. The 170 dates stored before hold no part with lots and no value (868,012 cells).
 - **Lesson:** a 0 where lots are above 0 is a missing value, not a figure. A date refused twice with the same figures is not a passing fault: read the raw rows.
+
+### M1424 — A date longer than a round's remaining time was read again from nothing, twice (found 2026-12-26 by the pull's own log; fixed)
+
+- **Symptom:** two rounds of `pull_investor_flow.py` were stopped at the 2-hour limit of a background command with a date half read: 2026-02-04 (about 13 minutes lost), then 2026-01-29 (about 38 minutes lost).
+- **Root cause (verified in the code and the log):** a date was written only when all of it was read, and nothing of it was kept before. The first remedy, starting no date after 95 minutes, assumed a date takes at most 24 minutes; the busy days of late January 2026 take longer (6,280 requests and 1,475 s on 2026-01-30, over 2,280 s on 2026-01-29), so it failed at once.
+- **General class:** a long job whose unit of saved work can be longer than the time it is given. The same holds for an expired token in the middle of a date, a container restart, and a pull of any other long day. Not affected: `pull_full_day.py`, whose date takes a few requests.
+- **Solution (permanent):** `window()` (84ac0bf74) keeps every time window of the day on disk (`OUT_DIR_windows/DATE/`, written whole or not at all) until the date is written; a stopped date goes on from there. A date the checks refuse drops its windows and is read in full again. The checks of a date are unchanged.
+- **Status:** fixed, tested by its author only: a window read again gives the same rows without a request, and a window that ends in a refused token leaves no file.
+- **Lesson:** save at a unit whose size does not depend on the data; a larger margin is a guess about the next day.
