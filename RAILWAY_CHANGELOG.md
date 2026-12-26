@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-26 — EXEC-LEADERBOARD LB-SCOPE (UD952, ERRORS M1470): "Follow toolbar" and the rank chart's range; terminal-publisher `359d5fad` with one daily run, broker-pnl-worker `4d373ea1`, the beta (`edge-bff`) on `0d744800e`
+
+- **The user's words (2026-12-27 WIB):** "deploy yang ada dulu, kemudian siapkan untuk bangun keduanya.", to "Mau saya bangun keduanya dulu, atau deploy yang sudah jadi ke beta?", asked with what it reaches: the publisher, the worker, then the beta's page; the live site does not show the Leaderboard.
+- **Sync (19:21 UTC, again before each step):** `origin/main` `d770942b` merged (one conflict, RECHECK.md, written again from the ledger); the beta already ran it (`0aa6b0bb`, 18:53 UTC, a push of another session not yet in this file); nothing staged, WAITING or BUILDING; the publisher at rest (its last tick 12:32 UTC); 02:28 WIB, outside every window.
+- **terminal-publisher `359d5fad`** SUCCESS 19:28 UTC: a CLI upload of `git archive 0d744800e apps/terminal-publisher` (tree `a05a7b99`, without its tests; `railway up --path-as-root --detach`, `RAILWAY_TOKEN` unset, ERRORS M589); against `a2843a87` it adds `leaderboard.py` alone. No variable changed. Rollback `a2843a87`.
+- **One daily run** (Run Now): 150.6 s, `done`, **1 file written**: `leaderboard-investor` (860 stocks, 0.09 MB); the three other Leaderboard files were computed again and came out the same bytes, no other family changed, none failed.
+- **broker-pnl-worker `4d373ea1`** SUCCESS 19:47 UTC (it was `fa9100a8` of 2026-12-13, asleep): a CLI upload of the Dockerfile's 13 paths of the same commit; its own code differs in `leaderboard.ts` alone, the shared modules it imports are `main`'s of today; variables, volume and `sleepApplication` unchanged; it listens. Rollback `fa9100a8`.
+- **`main` `d770942b` → `0d744800e`** (fast-forward, 19:51 UTC): **`edge-bff` (the beta) `de037f97`** SUCCESS (`/version` `0d744800e`). No migration. Rollback `0aa6b0bb`.
+- **Tested before, on the merged tree:** the page's 144 unit tests, the worker's 46, the publisher's 429 (34 skipped: they need a PostgreSQL), edge-bff's Leaderboard routes 18, the page's look check (54 steps), the tests marked `generated_file` except the Screener's registry, which does not end in this container (its files are untouched here; CI runs it).
+- **Read back:** the page's script on the beta is the build tested, byte for byte. The module's top-3 scores, brokers and buyer counts for Foreign and Domestic over 1, 5 and 10 sessions against a separate SQL on dev (read-only, broker data to 2026-12-23): 5,064 figures, 0 different; institution minus retail of 8 stocks, 16 figures, 0 different. Not read back: the page as a signed-in user, and an answer of the worker on the beta.
+- **What the live site sees:** nothing (`6c739f7fc`).
+
 ## 2026-12-26 — UD942 (ERRORS M1460): a click on the Foreign × Domestic window's map selects the point the hover names; the beta (`edge-bff`) on `54060ab99`
 
 - **The user's words (2026-12-26):** "Deploy ke beta", to "Boleh saya push cabang `claude/gallant-heisenberg-c6myqh` ke `main` supaya perbaikan klik peta ini sampai ke beta?", asked with the measured clicks (29 of 180 wrong on `main`, 0 with the fix) and what it reaches.
