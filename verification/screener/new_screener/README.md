@@ -1,7 +1,7 @@
 # The new Screener's page on made-up data (EXEC.md EXEC-SCREENER-SIMPLE)
 
 The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admin. Plus mockup-nya." The page as it is to be built: option B's look
-(`../old_refined_mockup/`), three kinds of filter, 163 indicators, Radar, 14 presets. 94 invented stocks; no market data, no server, nothing deployed.
+(`../old_refined_mockup/`), three kinds of filter, 162 indicators, Radar, 14 presets. 94 invented stocks; no market data, no server, nothing deployed.
 
 | File | Role |
 |---|---|
