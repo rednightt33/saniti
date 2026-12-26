@@ -1358,7 +1358,7 @@ def test_railway_declares_the_healthcheck_and_a_key_variable_for_every_service_a
                 r"\('([a-z0-9-]+)@" + re_.escape(SERVICE_DOMAIN) + r"',[^\n]*\n[^\n]*'service'\)", block)):
             made.setdefault(m.group(1), path.name)
     services = sorted(made)
-    assert services == ['alert-worker', 'backtest-worker', 'broker-pnl-worker', 'screener-worker']   # alert-worker: UD340 A
+    assert services == ['alert-worker', 'backtest-worker', 'broker-pnl-worker', 'screener-table', 'screener-worker']   # alert-worker: UD340 A
     assert made == SERVICE_ACCOUNT_MIGRATIONS
     for name in services:
         assert f'{service_variable(name)}: preserve()' in body, name
@@ -1543,7 +1543,8 @@ def test_radar_lists_and_grants_its_files_to_the_gateway_in_one_audit_row():
     assert (row['ticker'], row['dataset'], row['files'], row['bytes']) == (quota.REF, 'radar', 2, 120_000)
 
 
-def test_radar_refuses_a_subscriber_session_and_every_service_key():
+def test_radar_refuses_a_subscriber_session_and_every_service_key_not_named_for_it():
+    """EXEC-SCREENER-SIMPLE stage 3: screener-table alone reads the family (tests/test_screener_table.py)."""
     bucket = radar_rack()
     client, store, _ = services_client(bucket)
     for headers in (SCREENER, BACKTEST):
@@ -1551,7 +1552,7 @@ def test_radar_refuses_a_subscriber_session_and_every_service_key():
                      lambda h: client.post(f'{API}/radar', headers=h, json={'names': ['radar-meta']})):
             r = call(headers)
             assert r.status_code == 403 and r.json()['error'] == 'gateway_only', r.text
-            assert 'EDGE gateway key only' in r.json()['message'] and 'Fix:' in r.json()['message']
+            assert 'the EDGE gateway key and the service key of screener-table only' in r.json()['message'] and 'Fix:' in r.json()['message']
     direct = TestClient(client.app, base_url=PRIVATE, headers={'origin': ORIGIN})
     assert sign_in(direct).status_code == 200
     assert direct.get(f'{API}/radar').json()['error'] == 'gateway_only'

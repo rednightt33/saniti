@@ -1905,6 +1905,9 @@ on only when every leg is available.
 4. Catalog: registry release (A) or `screener-metrics.json` entries; availability derived; new kinds or NA reasons with
    all four gate items (2.3 L4); an output coded in categories carries `categories` and the two category forms
    (2.11.1).
+   The new Screener (EXEC-SCREENER-SIMPLE, `apps/screener-table/`): the entry goes into its `catalog.json` (filters, a few
+   settings, units), or into `missing` or `left_out` there with the reason; then `node apps/screener-table/scripts/build-series.mjs`,
+   which fails for an entry nobody decided on, and commit both files.
 5. Worker: decoder, checks, units, alignment, version, memory and time measured (2.3 L5).
 6. Page: texts, disabled states, units (2.3 L7).
 7. Tests at every layer; tripwire green unless this is a registry or Backtest release.

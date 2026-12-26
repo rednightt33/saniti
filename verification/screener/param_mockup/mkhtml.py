@@ -10,7 +10,7 @@ font=base64.b64encode(open(R+'apps/edge-bff/static/fonts/inter-latin-wght-normal
 fe=base64.b64encode(open(R+'apps/edge-bff/static/fonts/inter-latin-ext-wght-normal.woff2','rb').read()).decode()
 css="@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:block;src:url(data:font/woff2;base64,"+font+") format('woff2')}"
 body='''<main class="page">
-<header class="head"><div class="t"><h1>Screener</h1><p>Pick ready-made choices; the list updates at once.</p></div>
+<header class="head"><div class="t"><h1>Screener</h1><p>Pick a ready choice or type your own number; the list updates at once.</p></div>
 <div class="actions"><div class="pills"><span class="pill pos"><span class="dot"></span>Prices to Wed 23 Dec</span><span class="pill warn"><span class="dot"></span>Broker data to Tue 15 Dec</span></div>
 <button class="btn fopen" type="button"></button><div class="anch"><button class="btn" type="button" id="scrb" aria-haspopup="menu" aria-expanded="false">Screens<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button><div class="pop scr" role="menu" aria-label="Screens" hidden></div></div><button class="btn primary" type="button" id="save">Save screen</button></div></header>
 <div class="cols">
@@ -25,5 +25,6 @@ html=f'''<!DOCTYPE html>
 <style>{css}</style><style>{rd(A+'spec-v1.2.css')}</style><style>{rd(A+'edge-canonical.css')}</style><style>{rd('page.css')}</style></head><body>
 {rd(A+'icons.svg')}
 {body}
-<script>const D={rd('data.json')};</script><script>{sh}</script><script>{rd('app.js')}</script></body></html>'''
+<script>const D={rd('data.json')};</script><script>{sh}</script><script>{rd('typed.js')}
+{rd('app.js')}</script></body></html>'''
 open('screener_mockup.html','w',encoding='utf8').write(html); print(len(html)//1024,'KB')

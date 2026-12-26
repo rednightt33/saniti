@@ -86,14 +86,17 @@ PROXY_HEADER = 'x-terminal-proxy-key'
 # T1: the services that may be granted cross-sectional files (one file holds every ticker); the gateway key keeps its
 # access until a later, separate step removes it (compatibility with the deployed screener-worker build). UD132: the
 # broker-pnl-worker reads the price file and the broker day files broker-YYYY-MM-DD.
-XSECTION_SERVICES = frozenset({'screener-worker', 'broker-pnl-worker'})
+# EXEC-SCREENER-SIMPLE: the screener-table service reads them all once per publication (the new Screener's table).
+XSECTION_SERVICES = frozenset({'screener-worker', 'broker-pnl-worker', 'screener-table'})
 # EXEC-BROKER-PNL UD132: the services that may read a page family's files (GET and POST /<family>) beside the EDGE
 # gateway key, the one place that opens a family to a service (page_caller); a family not named here is the gateway's
 # only. A page's queries (ROUTE_ACCESS 'page-query') stay the gateway's only whatever this says.
 PAGE_FILE_SERVICES = {'broker_pnl': frozenset({'broker-pnl-worker'}),
                       # EXEC-LEADERBOARD: the worker's Leaderboard module reads leaderboard-day (the broker classes,
                       # the stocks, the broker date its groups are computed for)
-                      'leaderboard': frozenset({'broker-pnl-worker'})}
+                      'leaderboard': frozenset({'broker-pnl-worker'}),
+                      # EXEC-SCREENER-SIMPLE: the Radar's lists of the newest day are filters of the new Screener
+                      'radar': frozenset({'screener-table'})}
 # M470: headers Railway's public edge adds to every request it forwards; a call over the private network (edge-bff's
 # httpx client, which sends only content-type and the key) carries none of them. The gateway key is refused with any.
 EDGE_HEADERS = ('x-forwarded-for', 'x-forwarded-host', 'x-real-ip', 'forwarded', 'x-railway-edge')
