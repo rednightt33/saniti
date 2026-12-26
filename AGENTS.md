@@ -306,6 +306,12 @@ A question that only makes sense to someone who has read the earlier turns or EX
      dan update page_performance MD sebagai dokumen reference arsitektur"): how a page loads from the address to its
      figures (the steps, the hints, what is kept where, a growing file in parts). Read it before adding a page or
      changing how one loads; a change of a load step, a hint, a cache or a file's parts updates it in the same commit.
+     `PAGE_PERFORMANCE.md` section 7 tells how a stock or a coin loads fast from the database to the candles (user 2026-12-26: "saya
+     minta untuk dibuatkan satu dokumen. Dokumen ini di-mention di agents MD dan harus diupdate terus"; "tidak perlu MD baru"): the
+     architecture, the gains, how to find a slow part, the failures and their cures, the tests, and what another site
+     (edgefinance.id) copies. Read it before changing how an instrument is published, granted, fetched, kept, drawn or
+     switched, when someone says a chart is slow, and before building another site on this data. A change on that road, a
+     new trap or a new test updates it in the same commit; `scripts/tests/test_page_performance_doc.py` fails when they part.
    - EDGE charts, tables and layout (user decision 2026-12-10, EXEC-UD188-PANELS: "kamu buat aja standar interaksi chart
      dan standar UI table dan tata letak. Ensure dokumen ini ... harus juga dibaca oleh agent ketika dia melakukan
      desain"): before an agent designs or changes a chart, a table, a list, a panel, a window or an HTML mockup of EDGE, it

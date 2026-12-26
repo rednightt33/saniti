@@ -103,6 +103,20 @@ another must have finished asking before the next is opened, or its requests tak
 The stand-in for terminal-api answers 404 for `/api/terminal/v1/state`, so the Alerts page's read of it is never kept here: its
 figure after is one wait longer than on the deployed site. The figures: PAGE_PERFORMANCE.md section 5.
 
+## Another ticker in the Terminal: the first time, and one that comes back (2026-12-26)
+
+`ticker_switch.mjs` (ERRORS M1173, M1174): the built Terminal on the look checks' stand-in with made-up prices of the real sizes. `time`: ms from
+the click until the new chart is drawn, with a delay on every request. `memory`: what the page holds after each change. About 30 s each.
+
+```bash
+cd apps/edge-bff/terminal && npm run build && cd -
+node verification/page_load/ticker_switch.mjs time D 200
+node verification/page_load/ticker_switch.mjs memory 5m 9
+```
+
+On 2026-12-26, day's chart, 200 ms: a stock 499 and 542 ms the first time, 74 and 63 when it came back; a coin 482 and 255, then 65 and 48. Memory
+on 5M with three years of brokers: 64 MB at the opening, 203 after eight changes and 203 after nine. PAGE_PERFORMANCE.md section 7 says how to read them.
+
 ## What this does not show
 
 - The time between edge-bff, terminal-api and the bucket (another region) is not in it: the stand-in answers at once. The
