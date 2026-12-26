@@ -56868,7 +56868,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "fix_commits": [
     "5fc2dd7c4"
@@ -56891,7 +56891,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "fix_commits": [
     "5fc2dd7c4"
@@ -57720,7 +57720,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
@@ -57747,7 +57747,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
@@ -57772,11 +57772,63 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
     "6a318894b"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1429",
+   "finding_id": "M1429",
+   "title": "A filter's words cut",
+   "errors": [
+    "M1429"
+   ],
+   "finding": "ERRORS M1429 symptoms: in a list about 1,000 px wide with a longer pattern and stage chosen and Reset shown, the Liquidity filter of Pattern Scan shows \"Liquidity:\" without its value.",
+   "fix_note": "no part shrinks; the shape chosen by what the words need",
+   "author_test": "By its author only: check.mjs FB2.",
+   "recheck_action": "Choose the longest pattern, stage and liquidity, drag the border between the chart and the list slowly over its range, at 100, 110 and 125% zoom; look for a cut word or a line that jumps back and forth.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1429",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "84ed29994"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/pattern-scan-heatmap-lit",
+   "finding_id": "pattern-scan-heatmap-lit",
+   "title": "Pattern Scan: the heatmap lights what the list shows",
+   "errors": [],
+   "finding": "CP248: with any mix of timeframe, direction, pattern, stage and liquidity the lit tiles are exactly those whose patterns the list shows and their counts add up to its rows; names, bars and heads without a lit tile fade and can still be clicked.",
+   "fix_note": "",
+   "author_test": "By its author only: check.mjs HM2, HM1.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md CP248",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "84ed29994"
    ],
    "from": "feature"
   },

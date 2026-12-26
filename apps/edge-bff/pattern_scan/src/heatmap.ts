@@ -43,31 +43,39 @@ export function makeHeat(box: HTMLElement, table: HTMLTableElement, sortHint: HT
     const fv = (f: number, k: string) => (k === 'name' ? nameOf(f) : k === 'all' ? sum(fAll(f)) : fN(f, k.split('|')[0] as Tf, +k.split('|')[1] as Dir));
     const sv = (s: Shape, k: string) => (k === 'name' ? s.n : k === 'all' ? sum(sAll(s)) : sN(s, k.split('|')[0] as Tf, +k.split('|')[1] as Dir));
     const fams = orderRows(FAMS.map((_, f) => f), H.keys, cmp(fv), (a, b) => a - b);
-    const dim = (d: Dir) => (dirDim === 'bull' && d === -1) || (dirDim === 'bear' && d === 1);
+    /* a tile is lit while the list shows the patterns it counts: its timeframe, its direction and one of its types chosen (the user
+       2026-12-26: "kalau yang kita cek hanya continuation up, kolom dan row continuation up saja yang aktif heatmap wise"); the others
+       fade, and so do a row's name and bar and a column's head when none of their tiles is lit */
+    const lit = (types: string[], t: Tf | null, d: Dir | null) => (H.tf === 'all' || t === null || H.tf === t) && !(d !== null && ((dirDim === 'bull' && d === -1) || (dirDim === 'bear' && d === 1))) && types.some(k => pats.has(k));
+    const far = (types: string[], t: Tf | null = null, d: Dir | null = null) => (lit(types, t, d) ? '' : ' far');
+    const typesOf = (ss: readonly Shape[], d: Dir | null = null) => ss.flatMap(x => (d === null ? [x.up[0], x.dn[0]] : [(d === 1 ? x.up : x.dn)[0]]));
+    // the lit tiles are shaded among themselves, so they stand out whatever the faded ones count
+    const most = (n: (d: Dir, t: Tf) => number, types: (d: Dir) => string[]) => Math.max(0, ...TFS.flatMap(t => ([1, -1] as Dir[]).map(d => (lit(types(d), t.k, d) ? n(d, t.k) : 0))));
+    const fLit = Math.max(1, ...FAMS.map((_, f) => most((d, t) => fN(f, t, d), d => typesOf(famShapes(f), d)))), sLit = Math.max(1, ...SHAPES.map(x => most((d, t) => sN(x, t, d), d => typesOf([x], d))));
+    const rowLit = (ss: readonly Shape[]) => TFS.some(t => ([1, -1] as Dir[]).some(d => lit(typesOf(ss, d), t.k, d)));
     const ar = (k: string) => `<span class="ar" aria-hidden="true">${sortMark(H.keys, k).trim()}</span>`;
     const asort = (k: string) => { const i = H.keys.findIndex(o => o.k === k); return i < 0 ? 'none' : H.keys[i].dir < 0 ? 'descending' : 'ascending' };
-    const far = (t: Tf) => (H.tf !== 'all' && H.tf !== t ? ' far' : '');
-    const tile = (n: number | null, d: Dir, max: number, attr: string, title: string, t: Tf) => {
+    const tile = (n: number | null, d: Dir, max: number, attr: string, title: string, t: Tf, types: string[]) => {
       if (n === null) return '<td class="ns" title="Not in the last screen"></td>';
-      if (!n) return `<td class="z${dim(d) ? ' off' : ''}${far(t)}">·</td>`;
+      if (!n) return `<td class="z${far(types, t, d)}">·</td>`;
       const pc = shade(n, max), col = d === 1 ? 'var(--up)' : 'var(--down)', key = attr;
-      return `<td ${attr} tabindex="-1" class="${H.cell === key ? 'on ' : ''}${pc > 46 ? 'hi' : 'lo'} ${d === 1 ? 'u' : 'd'}${dim(d) ? ' off' : ''}${far(t)}" style="background:color-mix(in srgb,${col} ${pc}%,var(--surface))" title="${esc(title)}">${n < 1000 ? n : `<span class="nf">${n}</span><span class="nk" aria-hidden="true">${(n / 1000).toFixed(1)}k</span>`}</td>`;
+      return `<td ${attr} tabindex="-1" class="${H.cell === key ? 'on ' : ''}${pc > 46 ? 'hi' : 'lo'} ${d === 1 ? 'u' : 'd'}${far(types, t, d)}" style="background:color-mix(in srgb,${col} ${pc}%,var(--surface))" title="${esc(title)}">${n < 1000 ? n : `<span class="nf">${n}</span><span class="nk" aria-hidden="true">${(n / 1000).toFixed(1)}k</span>`}</td>`;
     };
     let h = `<colgroup><col class="nm"><col class="xc">${TFS.map(() => '<col><col>').join('')}</colgroup><thead><tr class="tf"><th class="l" rowspan="2" data-sk="name" tabindex="0" aria-sort="${asort('name')}" title="Sort by name">Pattern${ar('name')}</th><th class="exh${H.keys.some(o => o.k === 'all') ? ' on' : ''}" rowspan="2" data-sk="all" tabindex="0" aria-sort="${asort('all')}" title="Every timeframe together: how many, and the share that breaks up (green) and down (red). Sort by it"><span class="lgx">All · up vs down</span><span class="smx">All</span>${ar('all')}</th>`
-      + TFS.map(t => `<th colspan="2"${scanned.has(t.k) ? ` data-tfh="${t.k}" tabindex="0" role="button" aria-pressed="${H.tf === t.k}"` : ''} class="${!scanned.has(t.k) ? 'off' : H.tf === t.k ? 'tfon' : ''}" title="${scanned.has(t.k) ? (H.tf === t.k ? 'Show every timeframe again' : `Show ${t.n} only`) : unserved.has(t.k) ? t.n + ' data is not available right now' : t.n + ' was not in the last screen'}">${t.n}</th>`).join('') + '</tr><tr class="ud">'
+      + TFS.map(t => `<th colspan="2"${scanned.has(t.k) ? ` data-tfh="${t.k}" tabindex="0" role="button" aria-pressed="${H.tf === t.k}"` : ''} class="${!scanned.has(t.k) ? 'off' : H.tf === t.k ? 'tfon' : H.tf !== 'all' ? 'dimh' : ''}" title="${scanned.has(t.k) ? (H.tf === t.k ? 'Show every timeframe again' : `Show ${t.n} only`) : unserved.has(t.k) ? t.n + ' data is not available right now' : t.n + ' was not in the last screen'}">${t.n}</th>`).join('') + '</tr><tr class="ud">'
       + TFS.map(t => ([1, -1] as Dir[]).map(d => { const k = `${t.k}|${d}`, on = H.keys.some(o => o.k === k), u = d === 1 ? 'u' : 'd', mk = d === 1 ? '▲' : '▼';
-        return scanned.has(t.k) ? `<th class="${u}${on ? ' on' : ''}" data-sk="${k}" tabindex="0" aria-sort="${asort(k)}" title="Sort by ${t.n} ${d === 1 ? 'breaks up' : 'breaks down'}">${mk}${ar(k)}</th>` : `<th class="${u} off">${mk}</th>` }).join('')).join('')
+        return scanned.has(t.k) ? `<th class="${u}${on ? ' on' : ''}${lit(typesOf(SHAPES, d), t.k, d) ? '' : ' dimh'}" data-sk="${k}" tabindex="0" aria-sort="${asort(k)}" title="Sort by ${t.n} ${d === 1 ? 'breaks up' : 'breaks down'}">${mk}${ar(k)}</th>` : `<th class="${u} off">${mk}</th>` }).join('')).join('')
       + '</tr></thead><tbody>';
     for (const f of fams) {
       const op = H.open.has(f), ss = orderRows(famShapes(f), H.keys, cmp(sv), (a, b) => SHAPES.indexOf(a) - SHAPES.indexOf(b));
-      h += `<tr class="fr${op ? ' open' : ''}"><th class="l" data-fam="${f}" tabindex="0" role="button" aria-expanded="${op}" title="${op ? 'Close' : 'Open'} ${esc(FAMS[f])}"><span class="cv" aria-hidden="true">›</span>${glyph(FAMG[f], 1, 'fg')}${esc(FAMS[f])}<span class="fc">${ss.length}</span></th>${bar(fAll(f), famShapes(f).flatMap(s => [s.up[0], s.dn[0]]), FAMS[f])}`;
-      for (const t of TFS) for (const d of [1, -1] as Dir[]) h += tile(scanned.has(t.k) ? fN(f, t.k, d) : null, d, fMax, `data-fcell="${f}|${t.k}|${d}"`, `${fN(f, t.k, d)} × ${d === 1 ? '▲' : '▼'} ${FAMS[f]} on ${t.n}`, t.k);
+      h += `<tr class="fr${op ? ' open' : ''}${rowLit(famShapes(f)) ? '' : ' faded'}"><th class="l" data-fam="${f}" tabindex="0" role="button" aria-expanded="${op}" title="${op ? 'Close' : 'Open'} ${esc(FAMS[f])}"><span class="cv" aria-hidden="true">›</span>${glyph(FAMG[f], 1, 'fg')}${esc(FAMS[f])}<span class="fc">${ss.length}</span></th>${bar(fAll(f), famShapes(f).flatMap(s => [s.up[0], s.dn[0]]), FAMS[f])}`;
+      for (const t of TFS) for (const d of [1, -1] as Dir[]) h += tile(scanned.has(t.k) ? fN(f, t.k, d) : null, d, lit(typesOf(famShapes(f), d), t.k, d) ? fLit : fMax, `data-fcell="${f}|${t.k}|${d}"`, `${fN(f, t.k, d)} × ${d === 1 ? '▲' : '▼'} ${FAMS[f]} on ${t.n}`, t.k, typesOf(famShapes(f), d));
       h += '</tr>';
       /* CP91 A (the user 2026-12-20, "opsi A"): a sub-pattern hangs from its family by a tree line, ├ and └ at the last */
       if (op) for (const [j, sh] of ss.entries()) {
         const on = pats.size === 2 && pats.has(sh.up[0]) && pats.has(sh.dn[0]);
-        h += `<tr class="sub${j === ss.length - 1 ? ' last' : ''}"><th class="l${on ? ' on' : ''}" data-sh="${sh.s}" tabindex="0" role="button" title="▲ ${esc(sh.up[1])} · ▼ ${esc(sh.dn[1])}"><span class="tg" aria-hidden="true"></span>${glyph(sh.s, 1, 'sg')}${esc(sh.n)}</th>${bar(sAll(sh), [sh.up[0], sh.dn[0]], sh.n)}`;
-        for (const t of TFS) for (const [k, d] of [[sh.up[0], 1], [sh.dn[0], -1]] as [string, Dir][]) h += tile(scanned.has(t.k) ? sN(sh, t.k, d) : null, d, sMax, `data-cell="${k}|${t.k}"`, `${sN(sh, t.k, d)} × ${d === 1 ? '▲' : '▼'} ${PBY[k]?.n ?? k} on ${t.n}`, t.k);
+        h += `<tr class="sub${j === ss.length - 1 ? ' last' : ''}${rowLit([sh]) ? '' : ' faded'}"><th class="l${on ? ' on' : ''}" data-sh="${sh.s}" tabindex="0" role="button" title="▲ ${esc(sh.up[1])} · ▼ ${esc(sh.dn[1])}"><span class="tg" aria-hidden="true"></span>${glyph(sh.s, 1, 'sg')}${esc(sh.n)}</th>${bar(sAll(sh), [sh.up[0], sh.dn[0]], sh.n)}`;
+        for (const t of TFS) for (const [k, d] of [[sh.up[0], 1], [sh.dn[0], -1]] as [string, Dir][]) h += tile(scanned.has(t.k) ? sN(sh, t.k, d) : null, d, lit([k], t.k, d) ? sLit : sMax, `data-cell="${k}|${t.k}"`, `${sN(sh, t.k, d)} × ${d === 1 ? '▲' : '▼'} ${PBY[k]?.n ?? k} on ${t.n}`, t.k, [k]);
         h += '</tr>';
       }
     }
