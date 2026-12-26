@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 252 item
+## Fitur baru menunggu cek pertama: 213 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -146,16 +146,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Job uji beban dan akunnya (SY16 A) | `feature/exec-idx-redis-pilot-load-test-job` | The load test job: its own account, the run, the take-down | `0dcb1a24` | live |
 | Terminal: label data tertunda 10 menit (SY14 A) | `feature/exec-sync-15des-sy14-delayed-badge` | The 10-minute data's badge says Delayed 10 min · updated HH:MM WIB | `33384b0b` | live |
 | Pattern Scan: halaman baru (F3, tahap lab di beta) | `feature/chart-patterns-f3-pattern-scan-page` | The Pattern Scan page (mockup v8, locked): chart of the chosen pattern, Patterns × timeframe, filters, Patterns table, Screen and its settings | `5de4816e`, `edf1f8db`, `3f4f8b05`, `874943ae` | beta |
-| Terminal: indikator Chart Patterns (I68, lab) — gambar, interaksi, sinyal untuk Screener dan Backtest | `feature/chart-patterns-f4-terminal-indicator` | The Terminal indicator I68 Chart Patterns (lab): the drawing of mockup v2 and the causal breakout signals | `d0ffa5a3`, `95001602`, `63beeb4b`, `80641b18`, `431426d6`, `421997f5` | beta |
-| Screener: pembuat registri dengan rumus mahal (I68) | `errors/M837` | The Screener registry generator would take over an hour with the chart-pattern indicator I68 | `63beeb4b` | beta |
-| Backtest dan Screener: versi mesin mencakup modul yang diimpor rumus | `errors/M838` | The workers' engine versions missed modules their formulas import (chart-pattern engine, shared/broker-entries.ts) | `63beeb4b`, `80641b18` | beta |
-| Pattern Scan: rute worker dan relay edge-bff | `feature/chart-patterns-f3-pattern-scan-backend` | The Pattern Scan backend: the screener-worker scan routes and the edge-bff relay | `818f5dd0`, `431426d6`, `d5c6b1b4`, `0353f8ba` | beta |
 | Terminal: kode I68 mengikuti aturan Terminal | `errors/M840` | I68's Terminal code broke three Terminal rules and its Terminal-only list named a lab item in the public Backtest registry | `421997f5`, `431426d6`, `5e1ced82`, `3cfb618f` | beta |
-| Screener: tidak ada hitungan pola di screener-worker | `errors/M839` | Every screener-worker publication would compute the chart-pattern indicator I68 for every stock | `421997f5` | beta |
-| Tab tahap lab: entri rel dari server (CP53 B), Pattern Scan keluar dari shell publik | `feature/chart-patterns-cp53-lab-tabs` | Lab-tab support: the server hands a lab tab's rail entry to its holders, the shell draws and routes it, and no public shell file names a lab tab | `e28ecdfc` | beta |
-| Pattern Scan: pattern-worker, hasil tersimpan, scan per jam, port | `feature/chart-patterns-cp55-pattern-worker` | The pattern-worker (CP55 B), the stored results and the hourly scan (CP56), the port (CP57) | `d5c6b1b4`, `0353f8ba`, `db778c14` | beta |
-| Pattern Scan: hasil tersimpan mengikuti versi mesin pola | `feature/chart-patterns-cp60-engine-freshness` | A stored Pattern Scan result is fresh only while its data and its engine are the newest (CP60 B) | `889c9960` | beta |
-| Pattern Scan: hak pattern_scan.view | `feature/chart-patterns-cp58-capability` | The capability pattern_scan.view, held by no plan (CP58 A) | `889c9960` | beta |
 | Terminal: "Arti angka ini" tertutup saat setelan dibuka | `feature/refine17-rf5` | "Arti angka ini" closed when the settings dialog opens | `304d02806` | beta |
 | Sector Analysis: 5D di Cumulative return | `feature/refine17-rf9` | 5D on the Cumulative return card and window | `eda4d2258` | beta |
 | Terminal: tombol X di panel indikator | `feature/refine17-rf10` | Remove (X) beside a pane's up and down arrows | `304d02806` | beta |
@@ -173,23 +164,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Broker P&L: kartu biaya membingkai periode baru | `feature/refine17-ud423` | Close and avg cost card frames the new period after Alt+B | `7856a388d` | beta |
 | Terminal multi-chart: setelan chart 2-4 per tab | `feature/refine17-ud424` | Charts 2-4 settings per workspace tab | `0cee09f62` | beta |
 | Terminal: pilihan EDGE algo sebagai Both | `feature/refine17-ud428` | EDGE algo picks added as Both | `62eec6b15`, `14f6edf29` | beta |
-| Chart pattern: tight flag hanya di bar 1 jam ke atas | `feature/chart-patterns-cp68a-tight-1h` | The engine reports no tight flag on bars shorter than one hour, in the Pattern Scan and in the Terminal's I68 | `84397f50` | beta |
-| Chart pattern: target pole 80% | `feature/chart-patterns-cp69b-pole-target` | A pole pattern's target is the breakout line + 0.8 x the pole; the page's own target moves by the same factor | `84397f50`, `e381b0f0`, `28caba93`, `36bcaa86` | beta |
-| Pattern Scan: timeframe 15m | `feature/pattern-scan-15m` | Pattern Scan on 15m: the worker scans it, edge-bff stores it once migration 20261218_020 is applied, the page offers it off by default | `c21899b4`, `28caba93` | beta |
-| Pattern Scan: halaman mockup v9 | `feature/pattern-scan-v9-page` | The Pattern Scan page as mockup v9: default view, pole start, menu, Candles, row scroll, heatmap filter, In play, sort line, candles from the published files | `28caba93`, `9bdd236d`, `c14aed0d` | beta |
-| Pattern Scan: jadwal 11:00/15:00, tanpa bangun saat dibuka | `feature/pattern-scan-scheduled-no-wake` | The page wakes no worker and screens nothing on open; scheduled scans at 11:00 and 15:00 WIB of every timeframe and both profiles | `98425562`, `bb3e296f` | beta |
-| Chart pattern: identitas mesin otomatis | `feature/chart-patterns-engine-identity` | The stored results' engine identity is derived from the engine's files, the formulas it loads and the worker's row rules | `98425562`, `f927ea2d` | beta |
-| Pattern Scan: 15m bawaan | `feature/pattern-scan-15m-default` | The Pattern Scan page opens on 15m, 1h, 4h and 1D | `bb3e296f` | beta |
-| Terminal I68: pilihan pola dan Status | `feature/i68-settings-types-status` | I68 settings: 36 pattern types to tick (families, quick choice), Status All/Active/Reached/Failed, Show default Every pattern, the legend | `da7fa00d` | beta |
-| Pattern Scan: timeframe yang tidak terbit | `feature/pattern-scan-unserved-timeframe` | A Screen leaves out a timeframe the publication does not serve and screens the others | `a572b048` | beta |
-| Terminal I68: arsiran pola | `feature/i68-area-every-pattern` | Every pattern I68 draws has an area; none is shaded below 8% | `9259e295` | beta |
-| Terminal I68: gambar pola | `feature/i68-drawing-mockup-v1` | I68 draws every pattern as mockup v1 with its recommended switches | `fe7cd63b` | beta |
+| Pattern Scan: halaman mockup v9 | `feature/pattern-scan-v9-page` | The Pattern Scan page as mockup v9: default view, pole start, menu, Candles, row scroll, heatmap filter, In play, sort line, candles from the published files | `28caba93`, `9bdd236d`, `c14aed0d`, `4d700c47b` | branch |
 | Chart pattern: status | `feature/cp83-end-split` | How a pattern ended: Reached, Failed, Expired and Not broken out, on I68 and the Pattern Scan page | `9f04d0ff` | beta |
 | Terminal I68: sumbu harga | `feature/cp84-axis-to-target` | I68 widens the price axis to the targets of the patterns in view, at most 1.3 times | `ba1639b7` | beta |
-| Terminal I68: sembunyikan pola | `feature/cp85-hide-pattern` | Hide a pattern from the I68 drawing; the selection rule | `ba1639b7` | beta |
-| Terminal I68: pola terpilih | `feature/i68-selected-mutes-others` | A selected pattern mutes every other pattern of I68 | `4f6f7bf3` | beta |
-| Terminal I68: target pola terpilih | `feature/i68-selected-target` | A selected pattern draws its target even when it ended; "Target if broken" when it never broke out | `d1ef73d1` | beta |
-| Pattern Scan: pencarian | `feature/pattern-scan-search-all-columns` | The Pattern Scan search box reads every column as shown | `9259e295` | beta |
 | Alert posisi: ujung kanan | `feature/exec-terminal-alerts-ud348` | UD348 C: a long or short position's alert reads up to the box's right edge and the dialog says the date | `9f841541` | beta |
 | Alt+A pada garis terpilih | `feature/exec-terminal-alerts-ud349` | UD349 A: Alt+A opens the alert of the one chosen drawing, its key shown on the menu item | `9f841541` | beta |
 | Sector Analysis: kartu Rotation map berwarna sektor | `feature/refine17-ud433` | Rotation map card: chosen sectors in their sector colour | `5591bfb53` | beta |
@@ -224,17 +201,10 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: price axis | `feature/refine17-rf46` | RF46: the Terminal's price axes keep TradingView's least gap between two labels (30 px) | `f1cd91f96` | beta |
 | Shell: favicon | `feature/refine17-rf47` | RF47: the favicon's stripes 20% larger, the top-left mark unchanged | `8881ff1c6` | beta |
 | Terminal: price pane fit | `feature/refine17-rf48` | RF48: the price pane's auto-fit makes the visible candles fill 70 % of the pane again (UD512 A) | `60c02d937` | beta |
-| Pattern Scan: fitur | `feature/cp91-matrix-tree` | Pattern Scan matrix: an open family's sub-patterns hung from it by a tree line (CP91 A) | `fe3708b2` | beta |
-| Pattern Scan: fitur | `feature/cp94-matrix-head-line` | Pattern Scan matrix: no line over its head (CP94) | `65736c87` | beta |
-| Pattern Scan: fitur | `feature/cp95-profile-segment` | Pattern Scan: Strict \| Loose over the matrix in place of All \| Textbook; I68 without Textbook only (CP95) | `e5476cab` | beta |
-| Pattern Scan: fitur | `feature/pattern-scan-layout-v3` | The Pattern Scan page: the list beside the chart, the heatmap under it, borders to drag | `c7424d26a`, `b1e878565`, `d1140c2a1` | beta |
+| Pattern Scan: fitur | `feature/cp95-profile-segment` | Pattern Scan: Strict \| Loose over the matrix in place of All \| Textbook; I68 without Textbook only (CP95) | `e5476cab`, `4d700c47b` | branch |
+| Pattern Scan: fitur | `feature/pattern-scan-layout-v3` | The Pattern Scan page: the list beside the chart, the heatmap under it, borders to drag | `c7424d26a`, `b1e878565`, `d1140c2a1`, `4d700c47b` | branch |
 | Pattern Scan: fitur | `feature/pattern-scan-kept-candles` | The candles kept since the scan, read for the rows in view before a click | `c573208ca`, `87f6d6378`, `87b43ec35` | beta |
-| Pattern Scan: fitur | `feature/pattern-scan-stage-menu` | Pattern Scan: the Stage menu in two groups, All stages, Liquidity from 1B at the opening | `180946130` | beta |
-| Pattern Scan: fitur | `feature/pattern-scan-settings-window` | Pattern Scan: Detection settings with its two rules, the Stage menu on one grid | `6a318894b` | beta |
-| Pattern Scan: fitur | `feature/pattern-scan-heatmap-lit` | Pattern Scan: the heatmap lights what the list shows | `84ed29994` | beta |
-| Pattern Scan: fitur | `feature/pattern-scan-screen-without-page` | Pattern Scan: a screen is stored though its page is closed | `c3a184905` | beta |
-| Terminal I68: fitur | `feature/cp92-i68-select` | I68: a pattern found by its labels and box, several selected with Ctrl+click, a click outside clears, Lock kept with the chart, ended targets faint | `26a1c7d5` | beta |
-| Terminal I68: fitur | `feature/cp93-hover-card-only` | I68: the hover shows the card only (CP93 B) | `65736c87` | beta |
+| Pattern Scan: fitur | `feature/pattern-scan-screen-without-page` | Pattern Scan: a screen is stored though its page is closed | `c3a184905`, `91f917e21` | branch |
 | Dokumen | `feature/23dec-d20-ks40` | KNOWN SLOP KS-40 (uneven column gaps, heads off their figures) with its checklist line and probe kinds | `533db772b` | beta |
 | Dialog alert dan worker | `feature/alert-flow-reference-line` | Alert of a Flow value against its own Reference line (Average, Percentile, Standard deviation) | `98241564` | beta |
 | Dialog alert dan worker | `feature/alert-either-by` | Above or Below By: the price a distance from a line on either side, one alert | `98241564` | beta |
@@ -261,24 +231,15 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Cek 24 Des: Market Overview dan Sector Analysis | `feature/UD615-own-days` | 5D, 1M and 3M returns say they count the stock's own trading days | `3978a9560` | beta |
 | Semua halaman: pembukaan halaman (UD647) | `feature/UD647-reads-with-the-click` | Every page's reads of an opening leave with the click | `693c8a822` | beta |
 | Terminal: daftar indikator dan Add broker (UD649, UD651) | `feature/UD651-add-broker` | Add broker from the legend row and the box of Broker Inventory and Loaders; a Top brokers click highlights a broker already on the chart | `ef860d8cc` | beta |
-| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp159-lengths` | The lengths of the user's sketch (distances between neighbouring bottoms, hump widths, outer legs) are figures of doubles and triples, with limits derived from the answers | `93493dd` | beta |
-| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp159-unsure-strict` | An unsure answer counts against a double or triple in the Strict profile's derived limits; Strict asks every two tops or bottoms of a triple to be 7 bars apart | `5fa2ae2` | beta |
-| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp160-band` | A triple's three tops or bottoms in one band (derived, open today); an answered double or triple can be judged again, the newer answer standing for the older | `8796550` | beta |
-| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp161-level` | Gallery R10's answers: a triple's middle top or bottom closer to its neighbours (derived); the gallery's thirds by a figure the tool computes | `dd91df9`, `68e6ea6` | beta |
-| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp162-r11` | Gallery R11's answers: a triple's band limit derived (0.179); every "Bukan" answer of a double or triple is a refusal and an unknown answer letter stops the derivation | `c162cd2` | beta |
-| Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp166-picks` | A gallery of pictures a list names (--picks), and the agent's own marks on triple-top candidates | `2e70c15c`, `76fbbd8a` | beta |
-| Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp205-mark-and-records` | Lower TF from the first bar a pattern is listed; the whole move and the chance recorded by both continuation readings | `994a90bd` | beta |
-| Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp209-whole-blade` | Pattern Scan: the blue area of a continuation covers its whole pause | `994a90bd` | beta |
-| Chart patterns: Lower TF | `feature/chart-patterns-cp214-lower-tf` | No pattern marked Lower TF on bars under one hour | `3d4f1cc2b` | beta |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/loaders-four-views` | Loaders' four views, the user's groups, the eyes, Hide overlay, the pick from Top brokers and Alt+B | `2056ade2e`, `ae447ac5b`, `a1a7348c6` | beta |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/broker-inventory-own-brokers` | The user's own brokers always drawn in Broker Inventory | `2056ade2e` | beta |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/radar-day-n` | The Radar explains Day N: its first day and the change since | `2056ade2e` | beta |
 | Radar: ikon filter dan baris "ditemukan oleh" (UD659) | `feature/radar-icons-found-row` | The filters' icons in place of S1 to S8, and which filters found a stock | `453ef7022` | beta |
 | Terminal: warna Loaders (UD660) | `feature/loaders-days-cards` | Loaders' days in green and red, and the cards of a day and a bar | `5fc2dd7c4` | beta |
-| Chart patterns: the types | `feature/chart-patterns-cp217-no-base` | The Base patterns are gone from the engine, Pattern Scan and the Terminal | `1003e30b8` | beta |
+| Chart patterns: the types | `feature/chart-patterns-cp217-no-base` | The Base patterns are gone from the engine, Pattern Scan and the Terminal | `1003e30b8`, `91f917e21` | branch |
 | New Screener: the service (table and server) | `feature/screener-table` | The new Screener's service: calculation, table, server, DuckDB file | `995639a2b`, `880146908`, `838b0c805`, `a50900146`, `2b3083300`, `d71f4a906`, `515bf6ea3` | beta |
 
-## Menunggu uji ulang: 1264 item
+## Menunggu uji ulang: 1253 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -492,12 +453,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Re-check alert: page | EXEC-TERMINAL-ALERTS | 4 | 0 | 4 | 0 | 0 | 0 |
 | Terminal: dialog alert 1:1 dengan mockup | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab lab: hak teaser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Pattern Scan: rute dan data terminal-api | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Pattern Scan: teks panel baris sebelumnya | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Pattern Scan: heatmap terpotong, halaman bergeser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Chart pattern: perbaikan | EXEC-CHART-PATTERNS | 10 | 0 | 10 | 0 | 0 | 0 |
-| Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 12 | 0 | 12 | 0 | 0 | 0 |
-| Tab lab: rel di tes browser | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Chart pattern: perbaikan | EXEC-CHART-PATTERNS | 6 | 0 | 6 | 0 | 0 | 0 |
 | Terminal: panel kanan Watchlist dan Alerts | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Sector Analysis: kata "Clicked" di legenda Rank change pada layar sentuh | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Tab workspace: nomor tab unik di semua jendela | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -548,13 +504,13 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: view-change work | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: first paint | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: grid | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal I68: perbaikan | EXEC-CHART-PATTERNS | 3 | 0 | 3 | 0 | 0 | 0 |
+| Terminal I68: perbaikan | EXEC-CHART-PATTERNS | 5 | 0 | 1 | 4 | 0 | 0 |
 | Screener and Backtest pages: perbaikan | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: indicator computations | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Alerts | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Teks terpotong | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Leaderboard, Pattern Scan | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Pattern Scan | EXEC-REFINE-23DEC, EXEC-CRYPTO-PAGES | 2 | 0 | 2 | 0 | 0 | 0 |
+| Pattern Scan | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Leaderboard: tab Nego + Cash | EXEC-REFINE-23DEC | 6 | 0 | 6 | 0 | 0 | 0 |
 | Teks terpotong di semua halaman (audit D14) | EXEC-REFINE-23DEC | 13 | 0 | 13 | 0 | 0 | 0 |
 | Terminal: jendela Broker inventory dan panel kanan | EXEC-REFINE-23DEC | 7 | 0 | 7 | 0 | 0 | 0 |
@@ -588,7 +544,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek 24 Des: Leaderboard | EXEC-REFINE-23DEC | 11 | 0 | 11 | 0 | 0 | 0 |
 | Cek 24 Des: Broker P&L | EXEC-REFINE-23DEC | 7 | 0 | 7 | 0 | 0 | 0 |
 | Cek 24 Des: Market Overview dan Sector Analysis | EXEC-REFINE-23DEC | 8 | 0 | 8 | 0 | 0 | 0 |
-| Cek 24 Des: Radar, Watchlist dan Pattern Scan | EXEC-REFINE-23DEC | 8 | 0 | 8 | 0 | 0 | 0 |
+| Cek 24 Des: Radar, Watchlist dan Pattern Scan | EXEC-REFINE-23DEC | 6 | 0 | 6 | 0 | 0 | 0 |
 | Cek 24 Des: Backtest dan Screener | EXEC-REFINE-23DEC | 10 | 0 | 10 | 0 | 0 | 0 |
 | Cek 24 Des: Alerts, tab dan alamat halaman | EXEC-REFINE-23DEC | 5 | 0 | 5 | 0 | 0 | 0 |
 | Contoh tampilan Screener (mockup, belum di aplikasi) | EXEC-SCREENER | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -599,13 +555,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi) | EXEC-TRADE-FLOW-IND | 27 | 0 | 27 | 0 | 0 | 0 |
 | Cek 25 Des: Trade Flow | EXEC-TRADE-FLOW-IND | 24 | 0 | 24 | 0 | 0 | 0 |
 | Cek 25 Des: Visual dan interaksi semua indikator Terminal | EXEC-TRADE-FLOW-IND | 65 | 0 | 65 | 0 | 0 | 0 |
-| Chart patterns: wedges | EXEC-CHART-PATTERNS | 4 | 0 | 4 | 0 | 0 | 0 |
-| Chart patterns: double and triple tops and bottoms | EXEC-CHART-PATTERNS | 2 | 0 | 2 | 0 | 0 | 0 |
-| Chart patterns: wedges, double and triple tops and bottoms | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 9 | 0 | 9 | 0 | 0 | 0 |
-| Chart patterns: the engine's shown reading | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Pattern Scan: stored scans | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Chart patterns: the engine | EXEC-CHART-PATTERNS | 5 | 0 | 5 | 0 | 0 | 0 |
+| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 2 | 0 | 1 | 1 | 0 | 0 |
+| Chart patterns: the engine | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal | EXEC-CRYPTO-PAGES | 1 | 0 | 0 | 0 | 1 | 0 |
 | terminal-api dan publisher | EXEC-CRYPTO-PAGES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Dokumen dan CI | EXEC-CRYPTO-PAGES | 2 | 0 | 2 | 0 | 0 | 0 |
@@ -614,6 +565,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: warna Loaders (UD660) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: uji backend di main (M1197) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 20 | 0 | 1 | 19 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 0 | 3 | 0 | 0 | 0 |
 | New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 7 | 0 | 7 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -625,11 +577,14 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek 26 Des: Radar dan Pattern Scan | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek 26 Des: Screener lama dan baru | EXEC-REFINE-23DEC | 5 | 0 | 5 | 0 | 0 | 0 |
 | Cek 26 Des: Kerangka, tab, akun, alert | EXEC-REFINE-23DEC | 3 | 0 | 3 | 0 | 0 | 0 |
+| Chart patterns: the shapes | EXEC-CHART-PATTERNS | 4 | 0 | 0 | 4 | 0 | 0 |
+| Chart patterns: continuation and sideways | EXEC-CHART-PATTERNS | 6 | 0 | 0 | 6 | 0 | 0 |
 
-1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
+2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
 
 - `agents_20261127-sector-r2-mobex/MX2-8`
+- `errors/M1020`
 
 ### Akun dan keamanan: re-check ronde 1 (R1) (40)
 
@@ -2433,61 +2388,16 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M852-3` | Pattern Scan, a lab tab, had no teaser flag that the tab-state test asks of every tab | `a1889131` | beta | M852 | 0 |
 
-### Pattern Scan: rute dan data terminal-api (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M852-5` | The relay walk of test_decisions_small could not reach the Pattern Scan routes (guarded, but not relaying terminal-api) | `b480d92e` | beta | M852 | 0 |
-
-### Pattern Scan: teks panel baris sebelumnya (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M920` | While a chosen row's candles loaded or were refused, the chart kept the previous pattern's subtitle, legend, figures and steps | `28caba93` | beta | M920 | 0 |
-
-### Pattern Scan: heatmap terpotong, halaman bergeser (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M921` | The heatmap's last row cut when its filter row wrapped; the page moved under the table's arrow keys | `28caba93` | beta | M921 | 0 |
-
-### Chart pattern: perbaikan (10)
+### Chart pattern: perbaikan (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M928` | Pattern Scan: a heatmap count or a filter at the foot threw the page up | `bb3e296f` | beta | M928 | 0 |
 | `errors/M929` | Pattern Scan: the chart's zoom and pan not smooth (a new svg and label measurements every glide frame) | `bb3e296f` | beta | M929 | 0 |
-| `errors/M941` | I68 refused keyless bars past the tenth: stand-in keys b10 sorted before b9 | `da7fa00d` | beta | M941 | 0 |
 | `errors/M942` | Pattern Scan: table heads wrapped onto two lines, and a sorted head cut | `a572b048` | beta | M942 | 0 |
 | `errors/M943` | Pattern Scan: control rows broken apart, a title's button alone on its own line and a group split | `a572b048`, `50ef1580` | beta | M943 | 0 |
-| `errors/M959` | A pattern that ended before its breakout took the bar that ended it as its last low | `9f04d0ff` | beta | M959 | 0 |
 | `errors/M960` | I68: a pattern's name cut at the plot's edge | `4b3c764a` | beta | M960 | 0 |
-| `errors/M958` | I68 drew the base of a Drop-Base-Rally or a Rally-Base-Drop as a strip of a few rupiah | `fe7cd63b` | beta | M958 | 0 |
-| `errors/M944` | CI red: a SCREENER_ONBOARDING.md line pointer into config.py left behind by PS-R12 | `4b05e212` | beta | M944 | 0 |
-| `errors/M945` | CI red: the sleeping-worker wake test raced its own timer | `e5857021` | beta | M945 | 0 |
-
-### Pattern Scan: perbaikan (12)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M961` | Pattern Scan: the Pattern menu cut at the filter bar's edge | `a8359408` | beta | M961 | 0 |
-| `errors/M962` | Pattern Scan: two instances could scan the same data version twice | `0a2bf3da` | beta | M962 | 0 |
-| `errors/M1422` | Pattern Scan: the second stock clicked in the list waits for its chart | `c573208ca`, `87f6d6378` | beta | M1422 | 0 |
-| `errors/M1423` | The new Pattern Scan layout: a menu cut on a phone, a hovered count, a sort mark, a growing card, a crosshair that stays | `b1e878565`, `d1140c2a1` | beta | M1423 | 0 |
-| `errors/M1424` | The new Pattern Scan page against the architecture of a page's load | `c8eef0700`, `87b43ec35` | beta | M1424 | 0 |
-| `errors/M1425` | Pattern Scan: a changed filter in a black border | `180946130` | beta | M1425 | 0 |
-| `errors/M1426` | Pattern Scan: a level's label on the candles | `b7ec63fc9` | beta | M1426 | 0 |
-| `errors/M1427` | The settings icon a sun | `6a318894b` | beta | M1427 | 0 |
-| `errors/M1428` | A running screen looks as if it stood still | `6a318894b` | beta | M1428 | 0 |
-| `errors/M1429` | A filter's words cut | `84ed29994` | beta | M1429 | 0 |
-| `errors/M1430` | A Loose Screen stores nothing | `83bef6b57` | beta | M1430 | 0 |
-| `errors/M1431` | The login script and the candles' table | `83bef6b57` | beta | M1431 | 0 |
-
-### Tab lab: rel di tes browser (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M852-6` | The Screener browser test pinned a rail without the lab tab the beta's admin is handed | `be69f67a` | beta | M852 | 0 |
+| `errors/M958` | I68 drew the base of a Drop-Base-Rally or a Rally-Base-Drop as a strip of a few rupiah | `fe7cd63b` | beta | M958 | 1 |
 
 ### Terminal: panel kanan Watchlist dan Alerts (1)
 
@@ -2816,13 +2726,15 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1008` | Chart 1 of a grid ended 8 px inside the chart below it (RF39's gap), the chart frames had no gap | `e417135df`, `72af22ee4` | beta | M1008 | 0 |
 
-### Terminal I68: perbaikan (3)
+### Terminal I68: perbaikan (5)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1009` | I68 drew shapes the price did not draw (continuation and tight flag triangles, areas over the move into the pattern) | `2a783a62` | beta | M1009 | 0 |
 | `errors/M1010` | The I68 browser check red on main since RF28 (its axis checks kept the old 70 % price fit) | `735ad27f` | beta | M1010 | 0 |
-| `errors/M1013` | I68 names stuck at the plot's edge after the patterns scrolled out of view | `b4085ead` | beta | M1013 | 0 |
+| `agents_20261226-cp-consistency-r1/E3-1` | I68 help texts still name the removed Base pattern and say 36 types (engine has 32) | `91f917e21` | branch | M1438 | 0 |
+| `agents_20261226-cp-consistency-r1/E3-2` | Both I68 browser checks fail on HEAD | `91f917e21` | branch | M1438 | 0 |
+| `agents_20261226-cp-consistency-r1/E3-5` | Stored scan candles are not covered by the engine identity | `91f917e21` | branch | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E3-6` | CONTRACT.md example event names a type that does not exist ("bull_flag") | `91f917e21` | branch | M1440 | 0 |
 
 ### Screener and Backtest pages: perbaikan (1)
 
@@ -2854,12 +2766,11 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1017` | Nego + Cash tables with uneven column gaps, heads beside their figures, a header button under the tab bar's band | `9354ca89b`, `533db772b` | beta | M1017 | 1 |
 
-### Pattern Scan (2)
+### Pattern Scan (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1020` | A row's first click opened the chart too close, and its chart jumped where the others glide | `bf23293a8` | beta | M1020 | 1 |
-| `errors/M1158` | After a merge the pattern engine's identity file was of neither tree | `f04bea5f4` | beta | M1158 | 0 |
+| `errors/M1020` | A row's first click opened the chart too close, and its chart jumped where the others glide | `bf23293a8` | beta | M1020 | 2 |
 
 ### Leaderboard: tab Nego + Cash (6)
 
@@ -3197,15 +3108,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1117` | A history pulled again after a split did not reach the sector figures | `b7448e94d` | beta | M1117 | 0 |
 | `errors/M1118` | The Overview and Sector Analysis kept the old prices of five stocks after their splits were pulled again | `5d9f85a75` | beta | M1118 | 0 |
 
-### Cek 24 Des: Radar, Watchlist dan Pattern Scan (8)
+### Cek 24 Des: Radar, Watchlist dan Pattern Scan (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `agents_20261224-all-r1/A8-F1` | A failed multi-add says "No new stock added" | `19deaaa68` | beta | M1104 | 0 |
 | `agents_20261224-all-r1/A8-F2` | Funds/ETFs set the Radar's Broad and Liquid cuts | `b7448e94d` | beta | M1112 | 0 |
-| `agents_20261224-all-r1/A8-F3` | "Seen forming" shows the breakout date, after "Structure complete" | `19deaaa68` | beta | M1104 | 0 |
 | `agents_20261224-all-r1/A8-F5` | Radar universe does not narrow "Stocks found per day" or card sparklines | `19deaaa68` | beta | M1105 | 0 |
-| `agents_20261224-all-r1/A8-F6` | "To target" does nothing with a closed Stage | `19deaaa68` | beta | M1104 | 0 |
 | `agents_20261224-all-r1/A8-F7` | With a past result date, later bars cannot be selected | `19deaaa68` | beta | M1105 | 0 |
 | `agents_20261224-all-r1/A8-F8` | "Alt+A" is invisible on Add ticker in dark theme | `19deaaa68` | beta | M1104 | 0 |
 | `agents_20261224-all-r1/A8-F9` | "stayed · avg 0.0 days" when nothing stayed (LQ45, S1). radar/src/app.ts:524 | `19deaaa68` | beta | M1105 | 0 |
@@ -3401,63 +3310,18 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261225-tf-r1/B5-F2` | Flow Ratio's title says only "Top 3" whatever "rank Top-N by" is: ranked by net buyers, net sellers, gross buyers or gross sellers the title is letter… | `c0aff414a` | beta | M1413 | 0 |
 | `agents_20261225-tf-r1/B1-F14` | The repository look check fails 8 lines (colour box, 4 screens x 2) although the box is right: it opens the second-to-last colour button, which on the… | `0a8098665` | beta | M1419 | 0 |
 
-### Chart patterns: wedges (4)
+### Chart patterns: continuation (the pause after a pole) (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1302` | Falling and rising wedge: breakout on the sloping line, no distance between points, last point frozen early, named a triangle or refused by Strict | `1629773f`, `8ce30c60`, `3811db55`, `e5906ce`, `1f4f2d23` | beta | M1302 | 0 |
-| `errors/M1307` | A wedge's line runs far over the price for most of its length | `cdd88e4`, `0f0b288` | beta | M1307 | 0 |
-| `errors/M1308` | The wedge the user drew is found but another drawing is shown, or its size is measured too small | `650e5c6` | beta | M1308 | 0 |
-| `errors/M1309` | The user's wedge of ANTM daily 2018 was found and hidden behind a small wedge inside it | `8b6bea2` | beta | M1309 | 0 |
+| `rc1/B1-4` | A continuation was confirmed that no bar had shown | `0ac7686b`, `4d700c47b` | branch | M1327 | 1 |
+| `rc1/A1-3` | At the hand-over a breakout can be lost, a top can give two signals, one move several open boxes | `e9469772` | beta | M1329 | 1 |
 
-### Chart patterns: double and triple tops and bottoms (2)
+### Chart patterns: the engine (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1303` | Double and triple tops and bottoms: the user's ANTM 1H patterns missed, a double named a triple, limits typed in by hand | `37b47c8` | beta | M1303 | 0 |
-| `errors/M1311` | One double or triple top or bottom is reported twice, with another bar as its neckline point | `17e8539` | beta | M1311 | 0 |
-
-### Chart patterns: wedges, double and triple tops and bottoms (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M1306` | Parallel channels reported as wedges, wedges wandering on after the price left, a double's leg a sliver | `609c814` | beta | M1306 | 0 |
-
-### Chart patterns: continuation (the pause after a pole) (9)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `rc1/A1-1` | An ended reading hides a living reading of the same structure (every family); the case tool called it held | `0ac7686b` | beta | M1325, M1301 | 0 |
-| `rc1/B1-6` | A leaning pause longer than 60 bars was shown by neither continuation reading | `0ac7686b` | beta | M1326 | 0 |
-| `rc1/B1-4` | A continuation was confirmed that no bar had shown | `0ac7686b` | beta | M1327 | 0 |
-| `rc1/B4-1` | Before its breakout a box continuation's line was drawn at the pole's end, not at its level | `0ac7686b`, `a6ea1479` | beta | M1328 | 0 |
-| `rc1/A1-3` | At the hand-over a breakout can be lost, a top can give two signals, one move several open boxes | `e9469772` | beta | M1329 | 0 |
-| `rc1/B2-1` | Answers recorded as another letter or on another picture move a box limit | `1b183211` | beta | M1331 | 0 |
-| `rc1/A4-1` | Pattern Scan would draw a box line nobody agreed; saved per-pattern choices lost with new ids | `a6ea1479` | beta | M1333 | 0 |
-| `rc1/A5-1` | No check guards a living pattern's figures against later bars; the probe covers less than reported | `e9469772` | beta | M1334 | 0 |
-| `errors/M1336` | Pattern Scan: a point's label struck by a boundary line | `994a90bd` | beta | M1336 | 0 |
-
-### Chart patterns: the engine's shown reading (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M1337` | A waiting pattern's pole and target changed on its breakout bar | `ddf18357` | beta | M1337 | 0 |
-
-### Pattern Scan: stored scans (1)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M1338` | After a deploy of a changed engine the old engine's stored scans still count as fresh | `34eb05229` | beta | M1338 | 0 |
-
-### Chart patterns: the engine (5)
-
-| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
-|---|---|---|---|---|---|
-| `errors/M1339` | The refined engine takes about twice the time a stock | `76b324f8e` | beta | M1339 | 0 |
-| `errors/M1340` | The sideways channel draws its lines at the farthest wicks and misses most channels the eye sees | `536d7df99`, `1a60a1ab6`, `73c66bdeb`, `bc32a709d`, `7721b2ade`, `b55f4575d`, `adc8ac558`, `b4111a1a4`, `b6bb7f78b` | beta | M1340 | 0 |
-| `errors/M1341` | A sideways box that breaks down counts its middle crossings otherwise than one that breaks up | `7721b2ade` | beta | M1341 | 0 |
-| `errors/M1342` | One sideways channel is shown twice, the second time with its line pulled up by the first try at a breakout | `b55f4575d` | beta | M1342 | 0 |
-| `errors/M1343` | The first bar of a sideways box, and the touch that becomes the breakout, count as swings | `b4111a1a4` | beta | M1343 | 0 |
+| `errors/M1339` | The refined engine takes about twice the time a stock | `76b324f8e` | beta | M1339 | 1 |
 
 ### Terminal (1)
 
@@ -3510,6 +3374,31 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1168` | an alert's chart opened without the alert's layout | `0629a8e46` | beta | M1168 | 0 |
+
+### Pattern Scan: perbaikan (20)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1424` | The new Pattern Scan page against the architecture of a page's load | `c8eef0700`, `87b43ec35` | beta | M1424 | 1 |
+| `errors/M1426` | Pattern Scan: a level's label on the candles | `b7ec63fc9`, `4d700c47b` | branch | M1426 | 1 |
+| `errors/M1428` | A running screen looks as if it stood still | `6a318894b`, `4d700c47b` | branch | M1428 | 1 |
+| `agents_20261226-cp-consistency-r1/E4-2` | Strict\|Loose pressed while a screen runs (or whose stored read fails) is highlighted, but the list and heatmap stay the other profile | `4d700c47b` | branch | M1434 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-3` | Sorting a column clips the line under the table | `4d700c47b` | branch | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-4` | Chart badges lie on candles at 1096 and 390 px although a free place exists (M1426 only partly fixed) | `4d700c47b` | branch | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-5` | Note says "15m data is not available ... screened 15m, 1h, 4h and 1D" during the next screen | `4d700c47b` | branch | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-6` | Empty list message names a "quality" filter that no longer exists | `4d700c47b` | branch | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-7` | "Reset" wraps alone to a second filter line at 1384x844 | `4d700c47b` | branch | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-8` | Heatmap counts and the All-timeframes bar cannot be reached by keyboard | `4d700c47b` | branch | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-1` | A screen left by its page: one failing timeframe makes the server give up on all the others | `91f917e21` | branch | M1433 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-2` | A Screen whose first POST fails for one timeframe follows up none of the others | `91f917e21` | branch | M1433 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-3` | A Screen accepts and stores a result of an older publication than terminal-api names | `91f917e21` | branch | M1435 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-4` | The other site can keep old candles when the newest result has a smaller id than the one it holds | `91f917e21` | branch | M1435 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-5` | A scheduled slot is lost when terminal-api cannot be read at that minute | `91f917e21` | branch | M1435 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-6` | Strict/Loose pressed while a screen runs: the page ends showing the other profile's rows under the chosen toggle | `4d700c47b` | branch | M1434 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-7` | The 'not available' note contradicts itself when the only chosen timeframe is not served | `4d700c47b` | branch | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-8` | CONTRACT section 3 and 4 behind the code | `91f917e21` | branch | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-9` | ACCESS_MATRIX still says the Pattern Scan capability migration is not applied and the tab work is on the session branch | `91f917e21` | branch | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-10` | pattern-worker's memory and existence are stated two ways | `91f917e21` | branch | M1440 | 0 |
 
 ### New Screener: the page on made-up data (3)
 
@@ -3595,21 +3484,41 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261226-all-r1/B10-F3` | B10-F3 [nit] [none] A firing detected before an alert's expiry can be thrown away without a log row. - Code: app/alerts.py:1161-1162 (AlertLoop.once r | `962f487d5` | beta | M1199 | 0 |
 | `agents_20261226-all-r1/B10-F4` | B10-F4 [nit] [none] Expiry "1 month" on the 29th-31st lands 2-3 days into the second month. - alertDialog.ts:119 uses setUTCMonth(+1). From 31 Jan 202 | `962f487d5` | beta | M1199 | 0 |
 
+### Chart patterns: the shapes (4)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-cp-consistency-r1/E1-1` | A tight flag's falling edge runs past the pullback's own low: 'breakout' on a falling bar, breakout level on the wrong side of the invalidation | `4d700c47b` | branch | M1432 | 0 |
+| `agents_20261226-cp-consistency-r1/E1-2` | Loose does not find triples Strict finds: headProminence 0.15 reads them as head and shoulders, then refuses them | `4d700c47b` | branch | M1436 | 0 |
+| `agents_20261226-cp-consistency-r1/E1-4` | A value exactly on a limit or line is decided by floating-point rounding, differently for the up and the down type | `4d700c47b` | branch | M1437 | 0 |
+| `agents_20261226-cp-consistency-r1/E1-5` | Stale wording about the wedge's profile limits and the engine | `4d700c47b` | branch | M1440 | 0 |
+
+### Chart patterns: continuation and sideways (6)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-cp-consistency-r1/E2-1` | Committed registries at HEAD 91f917e21 are stale against indRegistry.json; the screener module refuses to load | `4d700c47b` | branch | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-2` | A continuation confirms and signals although no bar ever listed it (rest of rc1 B1-4) | `4d700c47b` | branch | M1437 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-3` | At the breakout of one short reading, the ended twin of the same top reappears as a second pattern | `4d700c47b` | branch | M1437 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-4` | CHART_PATTERNS.md: the box touches name the wrong setting and a stale value | `4d700c47b` | branch | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-5` | CHART_PATTERNS.md: "left again within 5 bars" (spike rule) is Loose only | `4d700c47b` | branch | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-6` | CHART_PATTERNS.md sideways row does not say which rules Loose and the lower timeframe do not ask | `4d700c47b` | branch | M1440 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1264 |
-| `fixed` | diuji ulang agen lain: beres | 370 |
-| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 19 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1253 |
+| `fixed` | diuji ulang agen lain: beres | 414 |
+| `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 21 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 167 |
+| `open` | belum diperbaiki | 171 |
 | `accepted` | diterima user apa adanya | 10 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 252 |
-| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 82 |
-| **Total** | | **2178** |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 213 |
+| `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 117 |
+| **Total** | | **2213** |
 
-Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 171 baris `open`, 104 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

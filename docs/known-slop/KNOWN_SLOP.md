@@ -1295,6 +1295,15 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1429 | Pattern Scan: the Liquidity filter without its value, cut by longer words beside it (the main agent, on the user's picture) | KS-01, KS-05 |
 | M1430 | Pattern Scan: a Loose Screen refused at its end by a size bound made for another worker, unsaid in the log (the main agent, reading back the user's Screen) | KS-39, KS-24, KS-26 |
 | M1431 | The database login's script did not know a new table (the main agent) | KS-24, KS-29 |
+| M1432 | A tight flag breaks out upwards on a new low, its invalidation above its entry (agents_20261226-cp-consistency-r1) | KS-23, KS-14 |
+| M1433 | A screen left by its page: one failing timeframe ends the scans of the others (agents_20261226-cp-consistency-r1) | KS-24, KS-29 |
+| M1434 | Pattern Scan: Strict or Loose highlighted over the other profile's patterns (agents_20261226-cp-consistency-r1) | KS-11, KS-21 |
+| M1435 | Pattern Scan's server: a screen of the publication before, a slot that is never run again, old candles kept (agents_20261226-cp-consistency-r1) | KS-20, KS-24 |
+| M1436 | Loose misses triples that Strict shows (agents_20261226-cp-consistency-r1) | KS-23 |
+| M1437 | The same pattern read otherwise when mirrored, a continuation nobody was shown, one top reported twice (agents_20261226-cp-consistency-r1) | KS-15, KS-23 |
+| M1438 | Terminal, Chart Patterns: target labels on each other and under the chart's note, a removed pattern in the help, and two checks that no longer ran (agents_20261226-cp-consistency-r1) | KS-08, KS-29, KS-30 |
+| M1439 | Pattern Scan: the line under a sorted list cut, labels on candles on a narrow chart, Reset alone on a line, three smaller ones (agents_20261226-cp-consistency-r1) | KS-01, KS-05, KS-08, KS-10, KS-36 |
+| M1440 | Records and derived files behind the code: the pattern documents, the engine's identity, two registries (agents_20261226-cp-consistency-r1) | KS-20, KS-24, KS-30 |
 
 ### Checker findings with no ERRORS entry
 
