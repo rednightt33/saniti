@@ -56363,6 +56363,106 @@
     "257a1467f"
    ],
    "from": "feature"
+  },
+  {
+   "key": "errors/M1165",
+   "finding_id": "M1165",
+   "title": "a coin priced at 1 and more was written with two decimals",
+   "errors": [
+    "M1165"
+   ],
+   "finding": "ERRORS M1165 symptom (the user, 2026-12-26, two pictures): UNI written 4.38 on the axis, the last price, the legend, an added line and the tab; TradingView writes UNIUSDT 4.379. 48 of the 108 coins at 1 and more have a finer step.",
+   "fix_note": "the source's own decimals per pair (asset_venue.price_decimals, migration 008) through the manifest and the asset list to the page and the tab; the axis room takes the widest digits",
+   "author_test": "By its author only: test_loader/test_daily/test_publisher, look_check_assets.mjs F1/F2, asset_door.test.ts.",
+   "recheck_action": "Compare one price on the page with TradingView for a cheap, a middle and a dear coin (PEPE, UNI, BTC) at D and 5M: axis, last price, legend, crosshair, a coin added to another chart, the tab; shares and bonds unchanged; the axis labels clear of the drawing toolbar at 5M.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1165",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "7a2dc08b3"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1166",
+   "finding_id": "M1166",
+   "title": "a pair written with its exchange, a coin named by its symbol",
+   "errors": [
+    "M1166"
+   ],
+   "finding": "ERRORS M1166 symptom: \"Benchmark · BINANCE:BTCUSDT\" and \"Binance BINANCE:UNIUSDT · times in UTC\" on the page; the user (2026-12-26): \"kalau pairnya adalah BTCUSDT then we should display it as BTCUSDT\".",
+   "fix_note": "the publisher writes the pair as its exchange names it; the page calls the instrument by its pair everywhere, its volume by the coin",
+   "author_test": "By its author only: test_publisher.py, asset_door.test.ts, look_check_assets.mjs A1/A9/A12/B2/B4.",
+   "recheck_action": "Look for any place that still writes the coin's symbol alone or the exchange before the pair (header, tag, Statistics, legend of an added line, search, dialogs, notes, export, document title); find a coin by its symbol, its pair and its name; a renamed coin (SANC, pair CLOUDUSDT).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1166",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "7a2dc08b3"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1167",
+   "finding_id": "M1167",
+   "title": "a coin's tab in EDGE without its logo",
+   "errors": [
+    "M1167"
+   ],
+   "finding": "ERRORS M1167 symptom (the user, 2026-12-26, picture): the tab of UNI shows the general chart icon, \"UNI\", \"4.47\"; the same in Recently opened.",
+   "fix_note": "the Terminal tells the shell how the instrument is written (name, decimals, logo version); kept with the tab and its Recently opened entry",
+   "author_test": "By its author only: workspace-tabs.test.ts, test_opening_ahead_browser.py in the real shell.",
+   "recheck_action": "Open two coins and a stock in tabs, reload, close and reopen the browser, sign out and in: each tab and Recently opened entry keeps its own logo, name and decimals; change a coin tab to a stock and back; a duplicate; a pinned tab; a plan without the asset shelf.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1167",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "7a2dc08b3"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1169",
+   "finding_id": "M1169",
+   "title": "the archive step's test red when the step took under half a second",
+   "errors": [
+    "M1169"
+   ],
+   "finding": "ERRORS M1169 symptom: test_archive.py::test_the_older_part_arrives_whole_and_only_once red once, green in the next seven runs.",
+   "fix_note": "the test takes the seconds out before it compares",
+   "author_test": "By its author only: 8 runs.",
+   "recheck_action": "Run the test with archive.py's clock held still (0 seconds) and with a slow one.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1169",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Dokumen dan CI",
+   "fix_commits": [
+    "7a2dc08b3"
+   ],
+   "from": "fix"
   }
  ]
 }

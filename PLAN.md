@@ -48,6 +48,13 @@ secara sukses bisa mengupdate data real time dan flow harian sudah berjalan deng
 - **Owner:** the EXEC-TERMINAL-ALERTS session. **Trigger:** the active alerts of a site pass 3,000 (`/health` `alerts`), or
   the Telegram `slow` event on the evening publish.
 
+## ALERT-LAYOUT-SLOW — an alert's chart opens without the alert's layout on a slow machine (ERRORS M1168; found 2026-12-26 by the CI)
+
+- **What:** `test_a_toast_opens_the_same_way[without tabs]` red three times in a row on `main` `aeb9f7981`, green for the same commit on the branch and in 8 local runs. The cause is not verified (M1168 names the
+  suspected one and the check).
+- **First step:** the test hands out the layout keys and the times of the layout requests when it fails; then the cause, then the fix in `terminal/src/app/layouts.ts`.
+- **Owner and trigger:** the next session that changes the alerts or the layouts, or the next red of this test, whichever comes first.
+
 ## ALERT-GEOMETRY-HOLIDAYS — a drawing's point past the last bar counts a future holiday as a bar (ERRORS M914, re-check r2 of E2-08; found 2026-12-18)
 
 - **What:** only a sloped line with a point drawn after the last candle (a trend line into the future): its price on a

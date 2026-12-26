@@ -11905,6 +11905,70 @@ in its staleness check.
   already asked in UD652, which this fourth time supports.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
+### M1169 — A test of the crypto archive step failed when the step took under half a second (found 2026-12-26 by its author on a full run of the loader's tests; test only; fixed in `7a2dc08b3`; tested by its author only)
+
+- **Symptom:** `test_archive.py::test_the_older_part_arrives_whole_and_only_once` red once, green in the next seven runs.
+- **Root cause (VERIFIED, `archive.py`):** the step's log line leaves out every value that is 0, its seconds among them; the test expected the key with no value.
+- **General class (KS-29):** a test whose result hangs on the machine's speed.
+- **Solution (permanent):** the test takes the seconds out before it compares. The step itself was right.
+- **Status:** fixed in `7a2dc08b3`. Tested by its author only.
+
+### M1168 — An alert's chart opened without the alert's layout three times in a row on the CI, after M1119's fix (found 2026-12-26: Backend tests of `aeb9f7981` on `main` red; OPEN, cause not verified)
+
+- **Symptom:** `test_alert_chart_browser.py::test_a_toast_opens_the_same_way[without tabs]`: the ticker (BBRI) and the timeframe (1W) are right, the layout is not the alert's (Swing): "Daily work" at the first try,
+  none open at the next two. No message on the page. 943 other tests of that job passed.
+- **What is known (the runs):** the same commit passed the same test in the branch's run started in the same second, and in 8 local runs, 6 of them with the whole test on one processor core. So it depends on
+  the machine, not on the commit; the commits of the live prices touch no file of the alerts or the layouts.
+- **Suspected, not verified:** `layoutAgainFirst` (`terminal/src/app/layouts.ts`) reads the open layout again when a setting differs and lets every layout go after 3 seconds without an answer; the alert's
+  own request is then lost. M1119's fix covers a layout opened a moment ago, not one that had settled. **The check that would confirm it:** the test hands out the page's layout keys and the times of its layout
+  requests when it fails, as M1120's test does.
+- **General class (KS-12, KS-20):** M1119's. Any opening of a layout on a slow connection.
+- **Status:** OPEN, in `PLAN.md` (ALERT-LAYOUT-SLOW). No test was skipped or weakened.
+
+### M1167 — A coin's tab in EDGE had no logo and a price of two decimals (reported by the user 2026-12-26 with a picture: "tidak ada logo"; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, not deployed; tested by its author only)
+
+- **Symptom:** the Terminal's tab of UNI shows the general chart icon, "UNI" and "4.47"; the page inside shows the coin's logo. The same in Recently opened.
+- **Root cause (VERIFIED in `shared/workspace-tabs.ts`):** the EDGE shell writes a tab from what it knows itself: the stock list's logo versions in the browser and
+  its own rule for a price. It knows no asset's logo, name or decimals; T2 gave them to the page only. The logo files themselves are published for 486 of 486 coins.
+- **General class (KS-24):** a new kind of instrument taught to the page and not to what stands around it: the tab, Recently opened, the new tab's search.
+- **Solution (permanent):** the Terminal tells its tab how the instrument is written (`tab.ts` `faceOf`: name, decimals, the logo's version), from its own data, for every
+  instrument of another market; the shell checks it (`validFace`), keeps it with the tab and its Recently opened entry, and draws from it, also
+  after a reload before the page is there. A stock's tab is written by the shell as before. No list is read by the shell for it.
+- **Does not cover:** the search of a new tab lists IDX tickers and bonds only, so a coin is opened from the Terminal's own search (asked, UD715). The tab's price is
+  the figure at the page's load, a stock's too: it does not follow the live price (asked, UD715).
+- **Status:** fixed in `7a2dc08b3`. `workspace-tabs.test.ts` (four new), `asset_door.test.ts`, `test_opening_ahead_browser.py` (a coin's tab in the real shell, before
+  and after a reload). Tested by its author only.
+
+### M1166 — A pair was published with its exchange before it, "BINANCE:BTCUSDT" (found 2026-12-26 by its author from the user's question on the pair's name; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, not deployed; tested by its author only)
+
+- **Symptom:** a manifest's `instrument.pair` and the asset list's `pair` hold `BINANCE:UNIUSDT`, so the page writes "Benchmark · BINANCE:BTCUSDT" and "Binance BINANCE:UNIUSDT ·
+  times in UTC". The pair itself is right: the source's own name of all 486 pairs in use equals ours.
+- **Root cause (VERIFIED, `publisher.py` `read_assets`; the published manifests):** `asset_venue.venue_symbol` is the source's symbol, exchange first; the publisher passed it on as the
+  pair. The stand-in of the look checks and terminal-api's tests wrote `BTCUSDT`, so every check was green on a shape nobody publishes.
+- **General class (KS-29, KS-35):** a stand-in written from memory hides what the real file holds.
+- **Solution (permanent):** the publisher writes the pair as its exchange names it (`UNIUSDT`; `pairs[].symbol` keeps the source's name) and the page takes the exchange off an older
+  manifest's too. With the user's words (UD714: "kalau pairnya adalah BTCUSDT then we should display it as BTCUSDT") the pair is now what a page calls
+  the instrument: the name in the header, the chart's tag, Statistics, an added line, the search and the tab. The volume keeps the coin's own symbol
+  (790.6K UNI), and the search finds a coin by its pair and by its symbol. The currency beside the name (USDT) went: the name says it.
+- **Status:** fixed in `7a2dc08b3`. `test_publisher.py` (a real pair's form), `asset_door.test.ts`, `look_check_assets.mjs`. Tested by its author only.
+
+### M1165 — A coin's price of 1 and more was cut at two decimals: UNIUSDT 4.38 beside TradingView's 4.379 (reported by the user 2026-12-26 with two pictures; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, not deployed; tested by its author only)
+
+- **Symptom:** the axis, the last price, the legend, an added line and the tab write UNI 4.38, TradingView 4.379. Of the 108 coins at 1 and more 48 have a
+  finer price step than two decimals (UNI, LINK, AVAX, NEAR and ICP 3, USDC 5).
+- **Root cause (VERIFIED in `app/chart.ts`, `app/assets.ts`, `shared/workspace-tabs.ts`):** the decimals are read off the prices and capped at two, the shares' rule. No table or
+  file held the source's own; T2's plan named it ("desimal harga 1 ke atas dari presisi instrumen") and it was not built.
+- **General class (KS-24, KS-21):** a rule of one market applied to another. Every place that writes a price of an instrument outside the IDX, the next class (gold, FX) included.
+- **Solution (permanent, in the data):** the source's price scale is read for every pair in use (`tv.resolve`, `tv.price_decimals`), kept in `asset_venue.price_decimals`
+  (migration 008) by the loader's step `precision` and by the daily cron (an exchange may change its step; a failure of it stops no price), written into the manifest and the
+  asset list, and used by the page and the tab. Where the source gives none the page reads them off the prices, without the shares' cap. Shares, IHSG and bonds are written as before.
+- **Found beside it, same commit:** the axis made room for the highest price with that price's own digits; a 1 is narrower than a 0, so BTCUSDT's labels at 5M began under
+  1 px from the drawing toolbar. The room is now that of the widest digits (`roomiest`).
+- **Does not cover:** a price written in fractions (a future in 1/32) has no decimals and stays with those of its prices.
+- **Verified by its author only:** all 486 pairs answered (every scale a power of ten; 2026-12-26), the loader's 50 tests, the publisher's 32, `look_check_assets.mjs` F1/F2 (LINK 3, BTC 2, DOGE 5, PEPE 8, BBRI 0;
+  two coins on one chart each in its own).
+- **Status:** fixed in `7a2dc08b3`. Tested by its author only.
+
 ### M1163 — The live prices' own look check failed on every run: three of its lines were out of date, not the page (found 2026-12-25 by its author before changing the live prices; fixed in `257a1467f`, on `main` since `753d2b482` (2026-12-26): a check, no service runs it; tested by its author only)
 
 - **Symptom:** `live_check.mjs` on `36a4e95a0` ended with three failures: 42 page errors; the countdown's block 45 px high against 43.2 allowed;
