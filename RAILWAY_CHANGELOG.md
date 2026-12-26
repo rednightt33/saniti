@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-26 — EXEC-CHART-PATTERNS CP249 (ERRORS M1430, M1431): a Loose Screen is stored again; the beta (`edge-bff`) on `e6c92fe26`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Pasang perbaikan scan Loose ini ke beta sekarang?", asked with the cause, what is fixed, what it reaches and that Loose is to be pressed once more after it.
+- **What moved:** edge-bff reads up to 64 MB of one answer of the pattern-worker (16 before), says a refusal in its log, and the page asks again after a lost answer; the login script knows the candles' table (a script, not run). No database, no variable.
+- **Sync (13:13 UTC):** `origin/main` `7c4fe0530` (records of another session), contained; the beta on `a3d2cf6ed` (edge-bff `1dc51be2`, the new Screener's logos); pattern-worker asleep, no scan and no user job running.
+- **`main` `7c4fe0530` → `e6c92fe26`** (fast-forward, 13:14:21 UTC): **`edge-bff` (the beta) `e57197cc`** SUCCESS (`/version` `e6c92fe26` at 13:14:53, `/ready` 200); pattern-worker `8358b095` (its README is in its watch paths: the same code; `threads=10`, limits 20 vCPU and 4 GB read back); screener-worker SKIPPED.
+- **Rollback:** redeploy `1dc51be2` (a Loose Screen is then refused again).
+- **Checks before, on the merged code:** the scan's 47 server tests, the Screener's 43, the login script's in five files, 103 unit tests, the page's screen steps; a 17 MB answer refused by the code before with the same words as on the beta. An answer of Loose's size read in 0.7 s and 78 MB (this session's machine).
+- **Not read back:** a Loose Screen on the beta: the user's (this session has no sign-in).
+- **What the live site sees:** nothing: `6c739f7f`.
+
 ## 2026-12-26 — ERRORS M1256, UD923, UD925: the new Screener's logos in their circle, three usual columns, Minervini among stocks of Rp 5 billion a day; `screener-table` `7079e98f`, the beta (`edge-bff`) on `a3d2cf6ed`
 
 - **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perbaikan logo dan tiga kolom ini ke beta?", asked with pictures of the page, what was never tried before (the logos, the page as a signed-in user), the order of the two steps, the recalculation of about 9 minutes and that the live site does not change.

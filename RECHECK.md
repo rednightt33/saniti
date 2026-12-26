@@ -602,7 +602,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Chart patterns: wedges | EXEC-CHART-PATTERNS | 4 | 0 | 4 | 0 | 0 | 0 |
 | Chart patterns: double and triple tops and bottoms | EXEC-CHART-PATTERNS | 2 | 0 | 2 | 0 | 0 | 0 |
 | Chart patterns: wedges, double and triple tops and bottoms | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 19 | 0 | 17 | 2 | 0 | 0 |
+| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 19 | 0 | 19 | 0 | 0 | 0 |
 | Chart patterns: the engine's shown reading | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: stored scans | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Chart patterns: the engine | EXEC-CHART-PATTERNS | 5 | 0 | 5 | 0 | 0 | 0 |
@@ -3424,8 +3424,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1427` | The settings icon a sun | `6a318894b` | beta | M1427 | 0 |
 | `errors/M1428` | A running screen looks as if it stood still | `6a318894b` | beta | M1428 | 0 |
 | `errors/M1429` | A filter's words cut | `84ed29994` | beta | M1429 | 0 |
-| `errors/M1430` | A Loose Screen stores nothing | `83bef6b57` | branch | M1430 | 0 |
-| `errors/M1431` | The login script and the candles' table | `83bef6b57` | branch | M1431 | 0 |
+| `errors/M1430` | A Loose Screen stores nothing | `83bef6b57` | beta | M1430 | 0 |
+| `errors/M1431` | The login script and the candles' table | `83bef6b57` | beta | M1431 | 0 |
 
 ### Chart patterns: the engine's shown reading (1)
 

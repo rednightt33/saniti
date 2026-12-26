@@ -25275,7 +25275,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** no part of the line shrinks; the shape is the first, of five, whose measured need for the words chosen fits (a new one, `snug`, takes a little less room before the timeframes fold into a list). The need is measured once for a set of words; a resize only compares.
 - **Status:** fixed; `check.mjs` FB2: all patterns, the longest name and Continuation Up at 16 widths of the window from 1,990 to 1,060 px, every filter's words whole.
 
-### M1430 — Pattern Scan: a Loose Screen ends in "cannot be reached" and stores nothing (found 2026-12-26 by the main agent reading back the user's Screen; on the beta since `394d2ea03`, its candles' part; not deployed, fixed on the branch in `83bef6b57`; tested by its author only)
+### M1430 — Pattern Scan: a Loose Screen ends in "cannot be reached" and stores nothing (found 2026-12-26 by the main agent reading back the user's Screen; on the beta since `394d2ea03`, its candles' part; fixed in `83bef6b57`, on the beta since `e6c92fe26` (2026-12-26, edge-bff `e57197cc`); tested by its author only)
 
 - **Symptom:** the user's Loose Screen of 12:55 UTC. The worker finished the four timeframes in 2 min 21 s; the table still holds the old engine's Loose results. The page stopped asking 23 s after it began.
 - **Verified root cause:** at 12:56:04 the worker answered 1D with 200 and edge-bff answered the page 503 (Railway's http log). edge-bff reads at most 16 MB of one worker answer once inflated (`screener.py` `WORKER_ANSWER_BYTES`), a bound set far above the Screener's capped answers; the pattern-worker speaks through the same client and does not cap its own. Since CP241 its answer carries every stock's candles, five times their stored size as JSON: 1D of Strict came to about 15 MB and passed, 1D of Loose (10,340 patterns) to about 18 MB and did not. A test with a 17 MB answer gives the same 503 on the code before. The refusal wrote no log line; and the page took one failed answer as the end of the whole screen, so the other three timeframes, finished later, were never asked for.
@@ -25285,7 +25285,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed: `test_pattern_scan.py` (a 17 MB answer stored, a refusal logged), `api.test.ts` (lost polls).
 - **Lesson:** when an answer gains a part, its largest case is measured against every bound on its road before the deploy.
 
-### M1431 — The script that makes edge-bff's database login refuses since the candles' table exists (found 2026-12-26 by the main agent running the Screener's server tests; on `main` since `394d2ea03`; not deployed, fixed on the branch in `83bef6b57`; tested by its author only)
+### M1431 — The script that makes edge-bff's database login refuses since the candles' table exists (found 2026-12-26 by the main agent running the Screener's server tests; on `main` since `394d2ea03`; fixed in `83bef6b57`, on the beta since `e6c92fe26` (2026-12-26, edge-bff `e57197cc`); tested by its author only)
 
 - **Symptom:** `scripts/provision_edge_bff_login.py` stops with "EDGE has unexpected reachable relations"; every test of a provisioned login is red.
 - **Verified root cause:** migration `20261226_010` grants `edge_bff.pattern_scan_candles` to `edge_bff_runtime`; the script keeps the exact list of the tables that role may reach, and the table was not added to it. The running services are not touched: their login exists and has the grants.
