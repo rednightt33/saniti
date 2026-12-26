@@ -25472,4 +25472,3 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the documents corrected; the sideways limits as a table a test holds to the code; the identity follows the row rules' own imports from edge-bff; both registries rebuilt.
 - **Status:** fixed: `test_chart_patterns_doc.py`, `version-sources.test.ts`; the registries' `--check`.
 - **Lesson:** after a change of the Terminal's indicator list both registries are rebuilt in the same commit, also for words alone.
-

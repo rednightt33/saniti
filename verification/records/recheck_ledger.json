@@ -44326,7 +44326,7 @@
     },
     {
      "run": "agents_20261226-cp-consistency-r1",
-     "round": 1,
+     "round": 2,
      "verdict": "cannot_tell",
      "date": "2026-12-26",
      "evidence": "Checker E4: First view follows D5 (model tests pass, G1/G2-type glide step G1 passed); the quarter-width/60-candle figure was not measured in the browser here."
