@@ -78,6 +78,8 @@ def start(settings, store, monkeypatch, request):
         finally:
             browser.close()
             live.close()
+            with store.connect() as c:                       # the next test's layouts are in no alert (the store's own clean-up leaves alerts)
+                c.execute('TRUNCATE edge_bff.alerts CASCADE')
 
 
 def aid(n):
@@ -297,9 +299,11 @@ def test_a_save_that_answers_after_another_layout_was_opened_does_not_take_its_p
     page, store = start
     page.locator('.side-nav .nav-terminal').click()
     wait_shown(page, layout='Daily work')
-    page.wait_for_timeout(1500)                                         # nothing of the page's own is on its way
+    page.wait_for_timeout(1500)
+    terminal = page.frame(url=re.compile('/terminal-app/'))
+    terminal.wait_for_function('() => window.marketLabLayouts && !window.marketLabLayouts.dirty()', timeout=20000)      # nothing of the page's own is on its way
     page.evaluate('window.__race = true')
-    page.frame(url=re.compile('/terminal-app/')).evaluate(RACE)
+    terminal.evaluate(RACE)
     assert A.AlertStore(store, 'beta').apply({'firing_id': 'f4', 'alert_id': aid(0), 'bar_time': '2026-11-13', 'values': {'close': 1}}, lambda k: _Can()) is not None
     page.locator('.edge-alert-toast', has_text='BBRI').get_by_role('button', name='Open chart').click(timeout=15000)
     wait_shown(page, sym='BBRI', tf='W', layout='Swing')
