@@ -149,6 +149,9 @@ def test_an_empty_reading_stays_empty(monkeypatch):
     with database() as conn:
         run(monkeypatch, conn, source)
         got = rows(conn, "open_interest, open_interest_usdt, global_account_ratio, top_account_ratio, top_position_ratio")
+        short = "SELECT global_short_pct, top_account_short_pct, top_position_short_pct FROM asset_derivative_view WHERE bar_time = to_timestamp(%s)"
+        assert conn.execute(short, (START,)).fetchone() == pytest.approx((100 / 1.8, 40.0, 100 / 2.25))
+        assert conn.execute(short, (at("2025-02-05"),)).fetchone()[1:] == (None, None)
         assert got[at("2025-02-05")] == (5.0, 10.0, 0.8, None, None) and got[at("2025-02-06")] == (None, None, 0.8, None, None)
         assert got[at("2025-02-10") - HOUR] == (None,) * 5 == got[at("2025-02-10") + 5 * HOUR] and got[at("2025-02-11") - HOUR][0]
         q = conn.execute("SELECT hours_expected, hours, open_interest_hours, top_trader_hours, status, remark FROM asset_derivative_quality WHERE month = '2025-02-01'").fetchone()

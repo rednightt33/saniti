@@ -104,7 +104,10 @@ CREATE TABLE asset_derivative_quality (
 CREATE VIEW asset_derivative_view AS
 SELECT c.asset_id, c.symbol, k.venue, k.contract, d.bar_time, d.open, d.high, d.low, d.close, d.volume, d.volume_usdt, d.trades,
        d.taker_buy_volume, d.volume - d.taker_buy_volume AS taker_sell_volume, d.taker_buy_usdt, d.volume_usdt - d.taker_buy_usdt AS taker_sell_usdt,
-       d.open_interest, d.open_interest_usdt, d.global_account_ratio, d.top_account_ratio, d.top_position_ratio, d.contract_key
+       d.open_interest, d.open_interest_usdt, d.global_account_ratio, d.top_account_ratio, d.top_position_ratio,
+       -- the short side of each ratio in percent (the user 2026-12-26, asked for "short interest"): long / short = r, so short = 1 / (1 + r)
+       100 / (1 + d.global_account_ratio) AS global_short_pct, 100 / (1 + d.top_account_ratio) AS top_account_short_pct,
+       100 / (1 + d.top_position_ratio) AS top_position_short_pct, d.contract_key
 FROM asset_derivative_1h d JOIN asset_derivative_contract k USING (contract_key) JOIN asset_catalog c USING (asset_key);
 
 -- CVD: the running sum of taker buy minus taker sell from the series' first hour. The futures and the spot figure are two different ones: a
@@ -143,7 +146,7 @@ INSERT INTO column_catalog VALUES
  ('asset_derivative_1h', 'taker_buy_usdt', 'USDT', 'Value bought at the ask.'),
  ('asset_derivative_1h', 'open_interest', 'coins', 'Open positions (one side) at the close of the hour. NULL: the source has no reading at that moment.'),
  ('asset_derivative_1h', 'open_interest_usdt', 'USDT', 'Value of the open positions at the close of the hour. NULL as open_interest.'),
- ('asset_derivative_1h', 'global_account_ratio', 'ratio', 'Global long/short ratio: accounts net long / accounts net short, all traders, at the close of the hour. 1 = equal. NULL: no reading.'),
+ ('asset_derivative_1h', 'global_account_ratio', 'ratio', 'Global long/short ratio: accounts net long / accounts net short, all traders, at the close of the hour. 1 = equal. NULL: no reading. asset_derivative_view gives the short share in percent (short interest): global_short_pct = 100 / (1 + ratio).'),
  ('asset_derivative_1h', 'top_account_ratio', 'ratio', 'Top trader long/short ratio by accounts (the 20 % largest by margin), at the close of the hour. NULL: no reading; Binance''s files are empty for most of 2022-01-22 to mid December 2022.'),
  ('asset_derivative_1h', 'top_position_ratio', 'ratio', 'Top trader long/short ratio by position size, at the close of the hour. NULL as top_account_ratio.'),
  ('asset_funding_rate', 'rate', 'fraction (0.0001 = 0.01 %)', 'Paid by longs to shorts when positive, by shorts to longs when negative, once per settlement. Not annualised.'),

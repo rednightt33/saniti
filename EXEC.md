@@ -30160,6 +30160,8 @@ ke-322 kontrak dan 244 pasangan spot: LIT dipotong pada 2025-12-23, PUMP pada 20
 - Migrasi `database/asset_migrations/20261226_009_derivatives.sql`, langkah `derivatives` (`apps/asset-price-loader/derivatives.py`), daftar kontrak `derivatives.json`, 16 tes `test_derivatives.py`.
 - Beda dari rencana: `asset_taker_1h` hanya memuat jam yang ada di `asset_price` dari pasangan yang sama dan dicocokkan candle demi candle, jadi pergantian satuan (SUN) dan koin lama (LUNA) ikut benar
   tanpa aturan sendiri. CVD ada di satu view, `asset_cvd_view`, dengan kolom `market` (FUTURES atau SPOT).
+- Tambahan user 2026-12-26 ("shorr interest masuk juga?", lalu "ok" untuk kolom persentase): `asset_derivative_view` memuat `global_short_pct`, `top_account_short_pct` dan `top_position_short_pct`
+  = 100 / (1 + rasio). Dihitung saat dibaca, tidak disimpan.
 - Percobaan dengan arsip asli di PostgreSQL sementara (harga pembanding diisi dari arsip Binance, bukan dari Postgres-Assets): BTC, PEPE, SUN, LUNA, RENDER, ICP, CVX, 币安人生, PUMP, LIT. 28 seri, 0 gagal,
   678.415 baris, 94 detik. 120 jam acak dibaca ulang dari file harian dengan pembaca lain: 0 beda. PUMP dan LIT terpotong, ICP dan CVX tidak.
 - Tes: pemuat 66, `asset-publisher` 33, `asset-redis-worker` 24, semua lulus.

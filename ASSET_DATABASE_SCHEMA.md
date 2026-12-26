@@ -34,7 +34,7 @@ is written by hand from `database/asset_migrations/` (the source of the exact ty
 | `asset_derivative_log` | a derivatives series read | status, range, rows, what the check counted |
 | `table_catalog`, `column_catalog` | a table, a column | meaning, unit and time rule |
 
-View `asset_price_view` shows `asset_price` with `asset_id`, exchange and quote currency as text. `asset_derivative_view` does the same for the contracts and adds taker sell.
+View `asset_price_view` shows `asset_price` with `asset_id`, exchange and quote currency as text. `asset_derivative_view` does the same for the contracts and adds taker sell and the short share of each ratio in percent.
 `asset_cvd_view` holds delta and CVD per `asset_id`, `market` (`FUTURES` or `SPOT`) and hour: name the market, the two are different figures.
 
 `asset_price` is partitioned by timeframe, and 5m by year from 2016 (the daily cron adds next year's in December; `asset_price_5m_other`
@@ -70,6 +70,8 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 - **HAKA and HAKI** are taker buy and taker sell: taker sell = volume - taker buy. They always add up to the volume, so their sum says nothing.
 - **CVD** is the running sum of taker buy minus taker sell from the series' first hour. Its level depends on that start; compare its changes, not its levels, between coins or markets.
 - **Open interest and the ratios are the reading at the close of the hour** (`bar_time` + 1 hour); prices and volumes cover the hour. An empty reading stays NULL.
+- **Short interest:** a perpetual has none apart from open interest, since every short has a long of the same size. `global_short_pct` (accounts), `top_account_short_pct` and `top_position_short_pct`
+  (size) of `asset_derivative_view` are 100 / (1 + the ratio); the share of accounts is not the share of money.
 - **Per one coin:** a contract of 1000 coins (1000PEPEUSDT) is stored per coin, like `asset_price`.
 - **Begins:** futures candles and funding from 2020 or the contract's start; open interest and ratios from 2021-12 (BTC 2020-09). The top trader ratios are empty in the source for most of 2022-01-22 to mid December 2022.
 - **Funding** covers `interval_hours`, which changes over time for a contract: compare rates per hour. Binance publishes a month's file after it ends.
