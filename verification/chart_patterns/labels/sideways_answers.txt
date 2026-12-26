@@ -46,3 +46,11 @@ g04: garis horizontal tidak sejajar dengan titik panah biru
 g17: ini bisa jadi fat sideways, start dr garis merah
 # the two pictures with it: on g04 an arrow at the first top, about a quarter of the height under the upper line; on g17 two red
 # lines that start about 38 candles before the box, at the low before it, and run to the breakout
+
+# Gallery SM4 (CP227, the engine's own boxes, sent 2026-12-25), answered by the user 2026-12-26, as pasted
+SM4 s01=Y s02=M s03=F s04=R s05=R s06=F s07=R s08=Y s09=F s10=R s11=Y s12=Y s13=R s14=R s15=F s16=F s17=Y s18=Y s19=F s20=F s21=Y s22=Y s23=Y s24=F
+s01: ok, fat sideways
+s13: bukan fat, tidak nyentuh hirozhtal line bbrp kali dan tdk sejajar
+s21: ini bagus
+s23: bagus juga
+"hampir ada kaya double top + double bottom b besar kalau fat sideways di dalam horizontalnya"

@@ -22,7 +22,7 @@ function series(swings: number, to: number, per = 4): number[] {
   return c;
 }
 /* the rules under test stand on limits written here, so a new answer set (calibration.ts) moves no test */
-const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minEach: 1, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6, minEntryBars: 0, maxHead: 1, maxHalves: 2, minTurns: 0, minLeg: 0 };
+const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minEach: 1, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6, minEntryBars: 0, maxHead: 1, maxHalves: 2, minTurns: 0, maxLevel: 1, minLeg: 0 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['sideways'], sideways: { ...FLAG_V0.sideways, main: LIMITS, low: LIMITS, lowerTfSize: 8 } };
 const limits = (o: Partial<typeof LIMITS>): PatternConfig => ({ ...ONLY, sideways: { ...ONLY.sideways, main: { ...LIMITS, ...o }, low: { ...LIMITS, ...o } } });
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
@@ -154,4 +154,27 @@ test('sideways channel: both halves of the box reach both lines (halves_apart), 
   assert.ok(all.length > 0 && quick > 0); assert.equal(confirmed(scanPatterns(B, limits({ maxHalves: 0 }))).filter(p => (p.fingerprint.halves_apart as number) > 0).length, 0); assert.ok(Number.isFinite(worst));
   assert.equal(confirmed(scanPatterns(B, limits({ minLeg: quick + 50 }))).length, 0);
   const turns = Math.max(...all.map(p => p.fingerprint.turns as number)); assert.ok(turns >= 4); assert.equal(confirmed(scanPatterns(B, limits({ minTurns: turns + 50 }))).length, 0);
+});
+
+test('sideways channel: a box reads the same from both sides, a close on its middle included (ERRORS M1341)', async () => {
+  const { boxFigures, boxTurns, halvesApart, levelOf } = await import('../src/sideways.ts');
+  /* closes that stop on the middle on their way: 105 of 100 to 110 */
+  const C = [100, 105, 110, 105, 104, 105, 106, 105, 100, 105, 110, 107, 105, 103, 100, 105, 110, 105, 105, 108], b = fromCloses(C), S = FLAG_V0.sideways, e = C.length - 1, neg = (v: number[]) => v.map(x => -x);
+  const up = { d: 1 as const, hi: b.H, lo: b.L, cl: b.C, op: b.O }, down = { d: -1 as const, hi: neg(b.L), lo: neg(b.H), cl: neg(b.C), op: neg(b.O) };
+  const read = (v: typeof up | typeof down, top: number, bot: number) => { const f = boxFigures(v as never, 0, e, top, bot, 1, S); return { touches: f.touches, swings: f.swings, cross: f.cross, one: f.oneSide, slope: Math.abs(f.slope), bow: Math.abs(f.bow), halves: halvesApart(v, 0, e, top, bot), ...boxTurns(v, 0, e, top, bot, 0.6), level: levelOf(v, 0, e, top, bot, 0.4) } };
+  const a = read(up, 110, 100), z = read(down, -100, -110);
+  for(const k of Object.keys(a) as (keyof typeof a)[]) assert.ok(Math.abs(a[k] - z[k]) < 1e-9, `${k}: ${a[k]} read up, ${z[k]} read down`);
+  assert.ok(a.cross >= 4, JSON.stringify(a));
+});
+
+test('sideways channel: a fat box holds two level tops and two level bottoms (the user on gallery SM4)', async () => {
+  const { levelOf } = await import('../src/sideways.ts');
+  const path = (P: number[]) => P.slice(1).flatMap((p, j) => Array.from({ length: 6 }, (_, i) => P[j] + (p - P[j]) * i / 6)).concat(P[P.length - 1]);
+  const level = (P: number[]) => { const b = fromCloses(path(P)), top = Math.max(...P), bot = Math.min(...P); return levelOf({ cl: b.C, op: b.O, hi: b.C, lo: b.C } as never, 0, b.C.length - 1, top, bot, 0.4) };
+  assert.ok(level([100, 110, 100, 110, 100]) < 1e-9);
+  assert.ok(Math.abs(level([109, 103, 110, 100, 110]) - 0.3) < 1e-9, String(level([109, 103, 110, 100, 110])));   // s13: the first bottom stops short of the line
+  assert.equal(level([110, 100, 110]), 1);                                                                       // one bottom alone
+  /* the rule asks it of a box at least fatFrom as high as the range around it, and of no other */
+  const B = fromCloses(series(9, 125)), any = confirmed(scanPatterns(B, limits({ maxShare: 1 })));
+  assert.ok(any.length > 0 && any.every(p => (p.fingerprint.box_height_to_range as number) >= FLAG_V0.sideways.fatFrom || p.fingerprint.tops_bottoms_level === 0));
 });

@@ -60,8 +60,8 @@ pictures at or above the size (the chart's own timeframe) and on those under it 
 of the first not clear enough and the second nearly right, so one set cannot serve both. An unsure answer counts against
 Strict, as for the doubles. Last, the boxes the agent's eye passed over on the same charts: the engine finds about three
 times as many boxes as the eye marked, and no gallery showed the user one of those, so the answers alone let them through
-(150 of 162). They may move at most two of the limits they differ in (the swings from side to side, the crossings of its middle, its bars; never its
-height: the user's words, EYE_S), each only when it pays: the accepted
+(150 of 162). They may move at most two of the limits they differ in (the swings from side to side, the crossings of its middle, its bars, its turns, its bend; never its
+height: the user's words, EYE_S), only when it pays: the accepted
 boxes shown, less half the unsure, refused and passed-over ones shown, must rise by PAY_S. They are the agent's eye and not the user's answer,
 hence the half and the two limits; a gallery of what the engine shows replaces them as it is answered.
 
@@ -550,24 +550,29 @@ LIMITS_S = [
     # gallery SE8: "garis horizontal tidak sejajar dengan titik"; the sketch: "berapa banyak candlenya" from line to line
     ('maxHalves', 'halves', 'max', False, None, 'how far each half of the box stays from the two lines, together (share of the height)'),
     ('minTurns', 'turns', 'min', True, None, 'its turns: the price goes from one line to the other, at least legShare of the height'),
+    # gallery SM4: "hampir ada kaya double top + double bottom besar kalau fat sideways"; 0 for a box less high than fatFrom
+    ('maxLevel', 'level', 'max', False, None, 'a fat box: how far its second top or its second bottom stays from the line (share of the height)'),
     ('minLeg', 'leg', 'min', False, None, 'the bars from one line to the other, on average'),
 ]
 ACCEPT_S = {'Y', 'F'}
 REFUSE_S = {'A', 'L', 'M', 'C', 'N'}
 # maxShare 1: its start had been .6, the tallest the agent had looked for, and stood as a limit no answer had set; of the 11 answered
 # boxes higher than half the range around them 10 were accepted (EXEC CP227)
-BASE_S = {p: {'minBars': 20, 'maxBars': 80, 'minTouches': 4, 'minEach': 2, 'minSwings': 3, 'maxOneSide': 0.6, 'minCross': 3, 'maxSlope': 0.6, 'maxBow': 0.3, 'minHeightAtr': 1, 'maxShare': 1, 'minEntryBars': 0, 'maxHead': 0.1, 'maxHalves': 2, 'minTurns': 0, 'minLeg': 0} for p in ('strict', 'loose')}
+BASE_S = {p: {'minBars': 20, 'maxBars': 80, 'minTouches': 4, 'minEach': 2, 'minSwings': 3, 'maxOneSide': 0.6, 'minCross': 3, 'maxSlope': 0.6, 'maxBow': 0.3, 'minHeightAtr': 1, 'maxShare': 1, 'minEntryBars': 0, 'maxHead': 0.1, 'maxHalves': 2, 'minTurns': 0, 'maxLevel': 1, 'minLeg': 0} for p in ('strict', 'loose')}
 # the limits the boxes passed over may move: what they differ in from the accepted ones. Not the height (maxShare), though the eye
 # passed tall boxes over: the user on gallery SE7, "Kalau semakin tinggi atau gapnya semakin tinggi, then it's likely a main time
 # frame sideways", so only an answer may bound it
-EYE_S = {'SIDEWAYS_LIMITS': ('minSwings', 'minCross', 'minBars', 'minTurns'), 'SIDEWAYS_LOW_LIMITS': ('minSwings', 'minCross', 'minBars', 'minTurns')}
+# the bend too: the user's answer M is "miring atau melengkung", and the eye passed bent boxes over
+EYE_S = {'SIDEWAYS_LIMITS': ('minSwings', 'minCross', 'minBars', 'minTurns', 'maxBow'), 'SIDEWAYS_LOW_LIMITS': ('minSwings', 'minCross', 'minBars', 'minTurns', 'maxBow')}
 PAY_S = SUPPORT     # accepted boxes' worth a move must bring
 NEAR_S = 2
 # a definition in the user's own words and not a split of the answers: "menyentuh ... BEBERAPA KALI" (2026-12-16), "zigzagnya harus
 # lebih jelas" (2026-12-25, of the chart's own timeframe): the price comes to each side of the box at least twice. A V or a bowl is 3
 # and turns at least four times, two highs and two lows (the public minimum; of the answered boxes with three turns more were doubted
 # or refused than accepted, EXEC CP227)
-FLOOR_S = {'SIDEWAYS_LIMITS': {'minSwings': 4, 'minTurns': 4}}
+# a lower timeframe's box: three, so one line is come back to; two turns are one leg, and touch nothing "beberapa kali" (of the answered
+# boxes with two, 4 accepted and 3 not: the answers do not decide it)
+FLOOR_S = {'SIDEWAYS_LIMITS': {'minSwings': 4, 'minTurns': 4}, 'SIDEWAYS_LOW_LIMITS': {'minTurns': 3}}
 # the public rule under the answers' own limits (the user 2026-12-25: "tetap ada panjang minimal. Dan sesuai dengan aturan yang tadi
 # kamu research, ataupun berdasarkan sampel-sampel kita"; EXEC CP223): two highs and two lows at least, and three weeks (15 bars), under
 # which a range is a flag (StockCharts ChartSchool). The answers are stricter on the length: what they derive stands above it
@@ -580,19 +585,24 @@ def eye_passed(limits, items, gone, may):
     ok = lambda i, m: all(passes(i, l, m[l[0]]) for l in LIMITS_S)
     good, bad, gone = [i for i in items if i['answer'] == 'Y'], [i for i in items if i['answer'] != 'Y'], [i for i in gone if ok(i, limits)]
     shown = lambda xs, m: sum(1 for i in xs if ok(i, m))
-    score = lambda m: shown(good, m) - 0.5 * shown(bad, m) - 0.5 * shown(gone, m)
+    cases = [i for i in good if i['kind'] == 'case' and ok(i, limits)]        # the boxes the user drew or praised stay
+    score = lambda m: shown(good, m) - 0.5 * shown(bad, m) - 0.5 * shown(gone, m) if all(ok(i, m) for i in cases) else -math.inf
     values = {}
     for lim in LIMITS_S:
         if lim[0] in may:
             v = sorted({i[lim[1]] for i in good if ok(i, limits)})
-            v = v if len(v) <= 14 else [v[int(n * (len(v) - 1) / 13)] for n in range(14)]
+            v = v[::-1] if lim[2] == 'max' else v
+            # the loosest ones all: a move there costs an accepted box or two; spread evenly the 14 tried stepped over the bend that
+            # three wrong boxes and one right one stood past (gallery SM4)
+            v = v if len(v) <= 14 else v[:8] + [v[8 + int(n * (len(v) - 9) / 5)] for n in range(6)]
             values[lim[0]] = [tighter(lim, limits[lim[0]], rounded(lim, x)) for x in v]
     best = max(({**limits, k: v} for k in may for v in values[k]), key=score)
+    pair = max(({**limits, a: x, b: y} for n, a in enumerate(may) for b in may[n + 1:] for x in values[a] for y in values[b]), key=score)
+    # two limits when one alone does not pay and the two together do, or when the second pays on top of the first
+    if score(pair) >= max(score(best), score(limits)) + PAY_S or score(best) < score(limits) + PAY_S <= score(pair):
+        best = pair
     if score(best) < score(limits) + PAY_S:
         return limits, None
-    pair = max(({**limits, a: x, b: y} for n, a in enumerate(may) for b in may[n + 1:] for x in values[a] for y in values[b]), key=score)
-    if score(pair) >= score(best) + PAY_S:
-        best = pair
     pc = lambda xs, m: f'{shown(xs, m)} of {len(xs)}'
     return best, f'accepted {pc(good, best)} (by the limits above {pc(good, limits)}), unsure or refused {pc(bad, best)} ({pc(bad, limits)}), passed over {pc(gone, best)} ({len(gone)})'
 
@@ -625,7 +635,7 @@ def sideways_blocks(doc, passed):
             near = min(inside) if lim[2] == 'min' else max(inside)
             said[lim[0]] = tighter(lim, said.get(lim[0], BASE_S['loose'][lim[0]]), round((i[lim[1]] + near) / 2, 3))
     count = lambda a: sum(1 for i in told if i['answer'] == a)
-    lines = [f'/* The sideways channel (CP221 to CP227): galleries SE1 to SE8 (boxes the agent drew by eye), SM1 to SM3 (the engine\'s own; labels/sideways.json), and the {len(passed["items"])} boxes its eye passed over on the same charts',
+    lines = [f'/* The sideways channel (CP221 to CP228): galleries SE1 to SE8 (boxes the agent drew by eye), SM1 to SM4 (the engine\'s own; labels/sideways.json), and the {len(passed["items"])} boxes its eye passed over on the same charts',
              f'   (labels/sideways_passed.json). size: a box whose height, as a share of the range of its bars and the ones before it, times its bars is under {size} is a lower timeframe\'s; right for {right(size)} of {len(told)} accepted boxes (Y {count("Y")}, F {count("F")}). */']
     fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in d.items()) + ' }'
     # the lower timeframe's first: a box of the chart's own timeframe is the greater one, so its least length is no shorter
