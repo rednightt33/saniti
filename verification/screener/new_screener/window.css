@@ -15,7 +15,7 @@
 /* the settings as the user kept them ("sudah bagus as is", 2026-12-26): two beside each other, the label over its choice. One line of them has its choices on the row's middle, two lines stand around it */
 .qwin.nw .qp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;min-width:0}.qwin.nw .qp:not(:has(.pf:nth-child(3))){margin-top:-16px}
 .qwin.nw .pf{display:grid;gap:2px;min-width:0}.qwin.nw .pf>span:first-child{font-size:var(--fs-xs);line-height:14px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qwin.nw .pf .sel{width:100%;height:30px;min-width:0;max-width:none;font-size:var(--fs-12);color:var(--blue);font-weight:var(--fw-semibold);text-align:left}
+.qwin.nw .pf .sel{padding:0 22px 0 9px;background-position:right 8px center;width:100%;height:30px;min-width:0;max-width:none;font-size:var(--fs-12);color:var(--blue);font-weight:var(--fw-semibold);text-align:left}
 .qwin.nw .sel.brb{display:flex;align-items:center}.qwin.nw .sel.brb>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qwin.nw .qact{justify-content:center;width:100%}
 .qwin.nw .none{padding:24px;color:var(--text-2)}
