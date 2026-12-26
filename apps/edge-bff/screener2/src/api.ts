@@ -15,7 +15,8 @@ export type Ask = { logic: 'all' | 'any' | 'some'; need: number; conds: Cond[]; 
 export type Answer = { rows: Row[]; match: number; near: number; eligible: number; total: number; pass: Record<string, number>; need: number; /** the table it was answered from */ table?: string };
 export type Meta = { /** the table and the catalog these are of */ table?: string; catalog?: string; /** the timeframes there are figures of, the day first, and what is kept of the shorter ones */ timeframes: string[]; frames: Record<string, { through: string; per_year: number; window: number }>; /** the indicators read by the day only, with the reason */ day_only: Record<string, string>; price: string; broker: string; trade: string; published: string; total: number; idx: [string, number][]; grp: [string, number][]; sec: [string, number][]; ind: [string, number][]; brokers: { code: string; name: string; cls: string | null }[]; stale: number; brk: number; radar: Record<string, Record<string, number>> };
 /** a failure in words for the person, with what to do; any other error is told as a lost connection */
-export class Said extends Error {}
+/** `code`, `after`: the server's own word for it and the seconds it asks to wait (a service still preparing its figures, shared/warming.ts) */
+export class Said extends Error { code?: string; after?: number | null; constructor(m: string, code?: string, after?: number | null) { super(m); this.code = code; this.after = after } }
 export type Pre = { id: string; n: string; cat: string; why: string; c: any[] };
 export type Catalog = { id?: string; timeframes: string[]; indicators: Ind[]; presets: Pre[]; radar: { id: string; n: string; why: string; lv: [string, string][] }[]; missing: [string, string][] };
 /** What of EDGE stands around the page: the account's watchlist, the Terminal, the companies' logos. The mockup has none of it. */

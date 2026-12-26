@@ -13,6 +13,7 @@ import { rankSearch, searchCache } from '../../shared/indicator-search.ts';
 import { anyClass, brokerRow, brokerTitle } from '../../shared/broker-picker.ts';
 import '../../shared/focus-modality.ts';
 import '../../shared/table-rove.ts';
+import { onSeen } from '../../shared/seen.ts';
 import { DAY, fits, unitOf as unitIn } from './keys.ts';
 import { TF, inTf, optT, step } from './tf.ts';
 import { Said, type Answer, type Api, type Ask, type Catalog, type Cell, type Cond, type Edge, type Filter, type Ind, type Meta, type Row, type Uni } from './api.ts';
@@ -477,6 +478,6 @@ V.wide = $('res').clientWidth; ACT.preset('bavg', null as any); while (!R && !V.
 const tally = () => api.counts(cat.presets.map(p => ({ logic: 'all', need: 1, conds: p.c.map(fromPre), uni: freshUni() }))).then(xs => { cat.presets.forEach((p, i) => { counts[p.id] = xs[i] }); bar() }, () => { /* the names stand without their counts */ }); tally();
 /** a table made while the page is open: its dates and lists are read when an answer comes from it or the person comes back, and the screen runs again */
 async function newer(asked = false) { if (looking || !asked && Date.now() - lookedAt < 60_000) return; looking = true; lookedAt = Date.now(); try { const m = await api.meta(S.uni.liquid); if (m.table !== M.table) { const other = m.catalog !== M.catalog; M = m; toast(other ? 'The Screener was updated. Reload the page to see its new list of indicators.' : `New data: prices up to ${day(M.price)}`); if (!pend() && !blocked()) await run(); else all(); tally() } } catch { /* the page keeps what it has */ } finally { looking = false } }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void newer() });
+onSeen(on => { if (on) void newer() });   /* a tab of EDGE put away is not hidden to the browser (shared/seen.ts, ERRORS M1171) */
 if (edge) { edge.watched().then(xs => { watch = new Set(xs); results() }, () => { /* the stars stay empty */ }); edge.logos().then(m => { logos = m; results(); detail() }, () => { /* the letters stay */ }); document.addEventListener('error', e => { const t = (e.target as HTMLElement).dataset?.logo; if (t) { delete logos[t]; (e.target as HTMLElement).replaceWith(t.slice(0, 2)) } }, true) }
 }

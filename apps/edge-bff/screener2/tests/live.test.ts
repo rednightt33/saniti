@@ -25,6 +25,19 @@ describe('what comes back', () => {
     reply = () => Response.json({ error: { code: 'UNAUTHENTICATED' } }, { status: 401 }); await expect(api.catalog()).rejects.toThrow(/session ended/); reply = () => { throw new TypeError('offline') }; await expect(api.catalog()).rejects.toThrow(/connection/);
   });
 });
+describe('a service that is starting', () => {
+  const busy = () => Response.json({ error: { code: 'SCREENER_NOT_READY', message: 'The Screener is calculating its first table.' } }, { status: 503, headers: { 'Retry-After': '5' } });
+  afterEach(() => { vi.useRealTimers() });
+  it('is asked again after its own wait, by a read and by a screen, and the page says so', async () => {
+    const { api, onPreparing } = await mod(); vi.useFakeTimers(); const told = vi.fn(); onPreparing(told); let n = 0;
+    reply = () => ++n < 3 ? busy() : Response.json([['AADI', 'x']]); const found = api.find('aa'); await vi.advanceTimersByTimeAsync(4_900); expect(n).toBe(1); await vi.advanceTimersByTimeAsync(5_200); expect(await found).toHaveLength(1); expect(n).toBe(3); expect(told).toHaveBeenCalledTimes(2);
+    n = 0; reply = () => ++n < 2 ? busy() : Response.json([7]); const counted = api.counts([ask]); await vi.advanceTimersByTimeAsync(5_100); expect(await counted).toEqual([7]);
+  });
+  it('is told in its own words after two minutes; a service that is gone, at once', async () => {
+    const { api } = await mod(); vi.useFakeTimers(); let n = 0; reply = () => { n++; return busy() }; const x = expect(api.catalog()).rejects.toThrow('The Screener is calculating its first table.'); await vi.advanceTimersByTimeAsync(121_000); await x; expect(n).toBe(25);
+    n = 0; reply = () => { n++; return Response.json({ error: { code: 'SCREENER_UNAVAILABLE', message: 'The Screener cannot be reached.' } }, { status: 503, headers: { 'Retry-After': '30' } }) }; await expect(api.catalog()).rejects.toThrow('cannot be reached'); expect(n).toBe(1);
+  });
+});
 describe('a timeframe', () => {
   it('names its figure and says candles where the day says days', () => {
     expect(atTf('I02.n1:6', DAY)).toBe('I02.n1:6'); expect(atTf('I02.n1:6', '15m')).toBe('I02.n1:6^15m'); expect(inTf('OBV vs its 20-day average', '1h')).toBe('OBV vs its 20-candle average'); expect(inTf('Days', DAY)).toBe('Days'); expect(inTf('ADR (Average Daily Range)', '1h')).toBe('ADR (Average Daily Range)');
