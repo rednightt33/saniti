@@ -53,9 +53,26 @@ def cond(n, q, tf='daily'):
 
 status, a, ms = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'conds': [], 'uni': {}})
 rows = a.get('rows', [])
-usual = {'line of 30': sum(len(r.get('line') or '') == 30 for r in rows), '30 days': sum(r.get('d30') is not None for r in rows), '5 days': sum(r.get('d5') is not None for r in rows), 'volume': sum(r.get('vol') is not None for r in rows)}
+usual = {'line of 31': sum(len(r.get('line') or '') == 31 for r in rows), '30 days': sum(r.get('d30') is not None for r in rows), '5 days': sum(r.get('d5') is not None for r in rows), 'volume': sum(r.get('vol') is not None for r in rows)}
 out('the usual columns', stocks=len(rows), ms=ms, **usual)
 bad += [k for k, n in usual.items() if n < .95 * max(1, len(rows))]
+# what the check round of 2026-12-26 found, on the real table (ERRORS M1258, M1260)
+def passed(i, f, op, v=None, p=None, uni=None):
+    d = next(x for x in cat['indicators'] if x['id'] == i)
+    c = {'id': 'a', 'i': i, 'f': f, 'op': op, 'v': v, 'n': 1, 'p': {**{q['k']: q['d'] for q in d['p']}, **(p or {})}}
+    status, a, _ = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'conds': [c], 'uni': uni or {}})
+    return {r['t']: r['cells']['a'] for r in a.get('rows', []) if r['cells']['a']['ok']} if status == 200 else {}
+round1 = {
+    'position over 50 is above the middle': all(passed(i, 'n1', 'gt', 50).keys() == passed(i, 'l2', 'ab').keys() for i in ('I27', 'I10', 'I11')),
+    'under the low line is under it': all(x['v'] < 0 for x in passed('I10', 'l3', 'be').values()),
+    'unexplained move has figures': len(passed('FL61', 'n1', 'gt', -1e9)) > 500,
+    'top 3 brokers count every trade': len(passed('FL36', 'n1', 'gt', 25, {'who': 2, 'window': 3})) > 200,
+    'no size without a cap': all(r.get('cap') is not None for r in ask('POST', '/v1/screen', {'conds': [], 'uni': {'cap': [None, 1]}})[1].get('rows', [])),
+    'an operator that is none is refused': ask('POST', '/v1/screen', {'conds': [{'id': 'a', 'i': 'I13', 'f': 'n1', 'op': 'toString', 'v': 1, 'p': {}}], 'uni': {}})[0] == 400,
+    'another list of indicators is refused': ask('POST', '/v1/screen', {'shape': 'x', 'conds': [], 'uni': {}})[0] == 409,
+}
+out('the check round', **round1)
+bad += [k for k, ok in round1.items() if not ok]
 times = []
 for p in cat['presets']:
     status, a, ms = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'conds': [cond(n, q) for n, q in enumerate(p['c'])], 'uni': {**UNI, **p.get('u', {})}})
