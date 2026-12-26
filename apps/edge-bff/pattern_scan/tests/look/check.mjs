@@ -57,7 +57,7 @@ const asks = () => fetch(`${ORIGIN}/__asks`).then(r => r.json());
 /* the shell's rail takes 56 px of a desktop window (the page is its frame) */
 async function open(w = 1440, theme = 'light', o = {}) {
   await ctx?.close();
-  await set('fail=0&polls=2&unavailable=&lost=0&barsfail=0&barsdelay=0&stored=1&stale=&locked=' + (o.keep ? '' : '&reset=1'));
+  await set('fail=0&polls=2&unavailable=&lost=0&barsfail=0&barsdelay=0&stored=1&stale=&packs=1&packdelay=0&locked=' + (o.keep ? '' : '&reset=1'));
   if (o.set) await set(o.set);
   ctx = await browser.newContext({ viewport: { width: w >= 1000 ? w - 56 : w, height: w >= 1000 ? 900 : 844 }, deviceScaleFactor: 1, hasTouch: !!o.touch });
   await ctx.addInitScript(t => { try { localStorage.setItem('edge-auth-monitor-theme', t) } catch {} }, theme);
@@ -80,7 +80,15 @@ const must = (ok, msg) => { if (!ok) throw new Error(msg) };
 const settle = async (ms = 250) => { await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('[data-glide]'), null, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(120) };
 const chartReady = () => page.waitForFunction(() => !!document.querySelector('#cvw > svg') && document.getElementById('cMsg').hidden, null, { timeout: 8000 });
 const noSideways = async () => { const o = await page.evaluate(() => ({ bw: document.documentElement.scrollWidth, ww: innerWidth })); must(o.bw <= o.ww + 1, `sideways scroll ${JSON.stringify(o)}`) };
+/* the list beside the chart shows the columns its width holds; every column is in "All columns", EDGE's one window */
+const allCols = async () => { await page.locator('#bAll').click(); await page.waitForSelector('.allc table tbody tr[data-k]', { timeout: 4000 }); await page.waitForTimeout(150) };
+/* the timeframe filter: buttons where the list's head has the room, else a list */
+const pickTf = async k => { if (await page.locator('#fTfS').isVisible()) await page.selectOption('#fTfS', k); else await page.locator(`#fTf button[data-v="${k}"]`).click(); await page.waitForTimeout(150) };
+const tfOff = k => page.evaluate(v => document.querySelector(`#fTf button[data-v="${v}"]`).disabled && document.querySelector(`#fTfS option[value="${v}"]`).disabled, k);
+const headKeys = (sel = '#t') => page.evaluate(q => [...document.querySelectorAll(q + ' thead th')].map(h => h.dataset.k), sel);
 const view = () => page.evaluate(() => { const h = document.getElementById('cvw'); const [x0, x1, y0, y1] = (h.dataset.view || '').split(',').map(Number); return { x0, x1, y0, y1, last: +h.dataset.last, auto: h.dataset.auto === '1' } });
+/* the same with the newest bar as 0: the dates drawn, whatever candles stand before them (CP241: the whole history comes once the pointer is on the chart) */
+const viewR = async () => { const v = await view(); return { ...v, x0: v.x0 - v.last, x1: v.x1 - v.last, last: 0 } };
 const plot = () => page.evaluate(() => { const h = document.getElementById('cvw'), s = h.querySelector(':scope > svg'), r = s.getBoundingClientRect(), b = (h.dataset.plot || '').split(',').map(Number); return { left: r.left, top: r.top, L: b[0], R: b[1], T: b[2], B: b[3] } });
 const timed = (fn) => page.evaluate(async src => { const t0 = performance.now(); (0, eval)(src); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return performance.now() - t0 }, `(${fn})()`);
 
@@ -143,8 +151,12 @@ for (const [w, theme] of [[1440, 'light'], [1152, 'light'], [390, 'light'], [360
     must(!(await page.locator('text=/Last screen /').isVisible().catch(() => false)), 'a "Last screen" line is shown (the user removed it)');
     must(/^Prices to /.test(await page.locator('#pPriceT').innerText()), 'no price pill');
     must(/Last screen/.test(await page.locator('#pPrice').getAttribute('title')), 'the price pill holds no screen facts');
-    if (w >= 1000) { const top = await page.evaluate(() => { const t = document.querySelector('.top').getBoundingClientRect(), tb = document.getElementById('tw').getBoundingClientRect(); return { h: t.height, tableTop: tb.top } });
-      must(Math.abs(top.h - 476) < 1, `the top row is ${top.h} px, not 476`); }
+    /* CP239 (the user 2026-12-26: "user itu harus scroll down enough ke table ... bolak-balik"): the list beside the chart, the
+       heatmap under it, all of them in the window without a scroll; on a phone the chart, the list, then the heatmap */
+    const q = await page.evaluate(() => { const b = s => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom } }; const tw = b('#tw');
+      return { c: b('.chartc'), h: b('.heatc'), t: b('.tabc'), rows: [...document.querySelectorAll('#t tbody tr[data-k]')].filter(x => { const k = x.getBoundingClientRect(); return k.top >= tw.t - 1 && k.bottom <= Math.min(tw.b, innerHeight) + 1 }).length, over: document.documentElement.scrollHeight - innerHeight } });
+    if (w >= 1000) must(q.t.l >= q.c.r && Math.abs(q.t.t - q.c.t) < 1 && q.h.t >= q.c.b && q.h.r <= q.t.l && Math.abs(q.h.b - q.t.b) < 1.5 && q.rows >= 11 && q.over <= 1, `the parts are not side by side in the window: ${JSON.stringify(q)}`);
+    else must(q.t.t >= q.c.b && q.h.t >= q.t.b, `on a phone the order is not chart, list, heatmap: ${JSON.stringify(q)}`);
   });
   await step(`T1 ${w} ${theme}: the table's median row has equal gaps; T2 whole rows (table and heatmap)`, async () => {
     const f = await tableFit();
@@ -185,30 +197,35 @@ await step('HD1 every head of the table on one line and whole (KS-01, CP77): 144
   }
   for (const [w, theme] of [[1440, 'light'], [1152, 'light'], [390, 'light'], [1152, 'dark']]) {
     await open(w, theme); await chartReady();
-    for (const k of ['tob', 'i', 'rvol']) { await page.locator(`#t th[data-k="${k}"]`).click(); await page.waitForTimeout(80) }
+    const ks = ['stage', 'tob', 'tot'];
+    for (const k of ks) { await page.locator(`#t th[data-k="${k}"]`).click(); await page.waitForTimeout(80) }
     const hs = await headLines(), bad = hs.filter(x => x.lines !== 1 || x.cut > 0.5);
     must(!bad.length, `${w} ${theme}, sorted by three columns: heads not on one line or cut: ${JSON.stringify(bad)}`);
-    must(/▼1/.test(await page.locator('#t th[data-k="tob"]').innerText()) && /▼3/.test(await page.locator('#t th[data-k="rvol"]').innerText()), 'no ranked marks');
+    must(/[▼▲]1/.test(await page.locator(`#t th[data-k="${ks[0]}"]`).innerText()) && /[▼▲]3/.test(await page.locator(`#t th[data-k="${ks[2]}"]`).innerText()), 'no ranked marks');
   }
-  /* the heads: whole where the columns fit the box with them (a page of 1600 px, a wide screen), else the shorter ones, whose
-     whole names their titles and the notes line under the table say */
+  /* every column, in the window: whole heads where they fit, else the shorter ones, whose whole names their titles say; in the list
+     the columns come with its width (CP239), the brief heads told apart ("To break", "To target") */
   const WHOLE = [['tob', 'To breakout', 'To go'], ['tot', 'To target', 'To go'], ['i', 'Invalidation', 'Fails at'], ['age', 'Age bars', 'Age'], ['val', 'Value 20D', 'Value'], ['rvol', 'Volume ÷ 20 bars', 'Vol']];
-  const heads = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#t thead th')].map(h => [h.dataset.k, [h.firstChild.textContent, h.title]])));
-  await open(1440); await chartReady();
-  await page.setViewportSize({ width: 1600, height: 900 }); await page.waitForTimeout(200);
-  let hs = await heads(), foot = await page.locator('#tF').innerText();
-  for (const [k, whole] of WHOLE) must(hs[k][0] === whole && hs[k][1].startsWith(whole + ': '), `page 1600: the ${k} head is not "${whole}": ${JSON.stringify(hs[k])}`);
-  must(foot.includes('Value 20D = ') && !foot.includes('To go'), `page 1600: the notes line: ${foot}`);
-  for (const w of [1384, 1096]) {
-    await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(200);
-    hs = await heads(); foot = await page.locator('#tF').innerText();
-    for (const [k, whole, brief] of WHOLE) must(hs[k][0] === brief && hs[k][1].startsWith(whole + ': ') && foot.includes(`${brief} = `) && foot.includes(whole), `page ${w}: the ${k} head "${hs[k][0]}", its title "${hs[k][1]}", the notes line: ${foot}`);
+  const heads = q => page.evaluate(sel => Object.fromEntries([...document.querySelectorAll(sel + ' thead th')].map(h => [h.dataset.k, [h.firstChild.textContent, h.title]])), q);
+  for (const w of [1864, 1384, 1096]) {
+    await open(1440); await chartReady(); await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(200);
+    const list = await headKeys(); must(list.slice(0, 4).join() === 'tk,tf,pat,stage' && list.includes('tob') && list.includes('tot'), `page ${w}: the list's columns ${list}`);
+    if (w === 1864) must(list.length >= 9, `page ${w}: a wide list shows ${list.length} columns`); if (w === 1096) must(list.length === 6, `page ${w}: the narrow list shows ${list.length} columns`);
+    const lh = await heads('#t'); must(lh.tob[0] !== lh.tot[0], `page ${w}: two heads read "${lh.tob[0]}"`);
+    await allCols(); const hs = await heads('.allc table'), fit = await page.evaluate(() => { const b = document.querySelector('.allc .tw'); return b.scrollWidth - b.clientWidth });
+    must(Object.keys(hs).length === 14 && fit <= 1, `page ${w}: the window shows ${Object.keys(hs).length} columns, ${fit} px too wide`);
+    for (const [k, whole, brief] of WHOLE) must((hs[k][0] === whole || hs[k][0] === brief) && hs[k][1].startsWith(whole + ': '), `page ${w}: the window's ${k} head: ${JSON.stringify(hs[k])}`);
+    // every cell whole but the longest pattern name, whose title says it ("15m" read "1…": the window measured its columns while it opened at 99 % of its size, ERRORS M1423), and the list to the window's foot
+    const cutIn = q => page.evaluate(sel => [...document.querySelectorAll(sel + ' tbody tr[data-k]:not(.vsp) td')].filter(td => td.scrollWidth > td.clientWidth + 0.5 && !(td.cellIndex === 2 && (td.title || td.closest('tr').title || td.querySelector('[title]')?.title || '').includes(td.innerText.trim().split('\n')[0]))).map(td => `${td.closest('tr').dataset.k.split('|')[0]} ${td.innerText.trim().slice(0, 14)}`).slice(0, 5), q);
+    must(!(await cutIn('.allc')).length && !(await cutIn('#t')).length, `page ${w}: cells cut: in the window ${await cutIn('.allc')}; in the list ${await cutIn('#t')}`);
+    const under = await page.evaluate(() => document.querySelector('.allc .xw-b').getBoundingClientRect().bottom - document.querySelector('.allc .ft').getBoundingClientRect().bottom); must(Math.abs(under) <= 2, `page ${w}: ${under.toFixed(0)} px blank under the window's notes`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150); must(!(await page.locator('.allc').count()) && await page.evaluate(() => document.activeElement?.id === 'bAll'), `page ${w}: Esc did not close the window and give the focus back`);
   }
 });
 /* KS-36 as the probe measures it (docs/known-slop/probe/measure.mjs): a control row's lines of its children (a child shown
    with display:contents counts as its own children), each line's left edge, the controls on it */
-const ROWS = { 'chart title': '#cH', 'legend and Candles': '.lgrow', 'heatmap title': 'section[aria-label="Patterns by timeframe"] > .ph', 'heatmap filters': '.fw-k.fw-c',
-  'table title': '.ph.tbh', 'filter bar': '.fbar > .fw-k', 'Pattern group': '.fbar .g:nth-child(1)', 'Direction group': '.fbar .g:nth-child(2)', 'Stage group': '.fbar .g:nth-child(3)', 'Screen toggles': '.scope', 'header actions': '.head .actions' };
+const ROWS = { 'chart title': '#cH', 'legend and Candles': '.lgrow', 'heatmap title': '.heatc > .ph',
+  'table title': '.ph.tbh', 'filters': '#tfl', 'Direction group': '#fDir', 'Profile group': '#fProf', 'Screen toggles': '.scope', 'header actions': '.head .actions' };
 const rowLines = () => page.evaluate(rows => Object.fromEntries(Object.entries(rows).map(([name, sel]) => {
   const el = document.querySelector(sel); if (!el || !el.offsetWidth) return [name, null];
   const s = getComputedStyle(el), flat = k => (getComputedStyle(k).display === 'contents' ? [...k.children].flatMap(flat) : [k]);
@@ -220,16 +237,16 @@ const rowLines = () => page.evaluate(rows => Object.fromEntries(Object.entries(r
   const ctl = k => (k.matches('button,select,input') ? [k] : [...k.querySelectorAll('button,select,input')]).filter(c => c.offsetWidth);
   return [name, { column: s.flexDirection.startsWith('column'), lines: lines.map(l => ({ left: +l.left.toFixed(1), right: +l.right.toFixed(1), what: l.items.map(x => x.k.id || (typeof x.k.className === 'string' && x.k.className.split(' ')[0]) || x.k.tagName.toLowerCase()).join('+'), ctl: l.items.reduce((a, x) => a + ctl(x.k).length, 0), reset: l.items.some(x => x.k.id === 'fReset' || !!x.k.querySelector('#fReset')) })) }];
 })), ROWS);
-await step('KR1 each control row breaks only between whole groups and its lines share one left edge (KS-36, L9, CP77): the chart\'s title row, the legend and Candles, the heatmap\'s title and filters, the table\'s title, the filter bar and its groups, the header; every laptop width as a screen and as the page, 390, 360, dark', async () => {
+await step('KR1 each control row breaks only between whole groups and its lines share one left edge (KS-36, L9, CP77): the chart\'s title row, the legend and Candles, the heatmap\'s title and filters, the table\'s title, the filters over it and their groups, the header; every laptop width as a screen and as the page, 390, 360, dark', async () => {
   const fails = [];
   const check = (w, theme) => rowLines().then(R => { for (const [name, r] of Object.entries(R)) {
-    if (!r) continue;
+    if (!r) { fails.push(`${theme} ${w}: ${name}: not on the page`); continue }
     const off = Math.max(...r.lines.map(l => Math.abs(l.left - r.lines[0].left)));
     if (off > 1.5) fails.push(`${theme} ${w}: ${name}: lines from different edges (${off.toFixed(1)} px): ${r.lines.map(l => `${l.what}@${l.left}`).join(' / ')}`);
     // a group of controls (a label and its control, a segmented control) is never split across lines
     if (/group|Screen toggles/.test(name) && !r.column && r.lines.length > 1) fails.push(`${theme} ${w}: ${name} split over ${r.lines.length} lines`);
     // Reset never alone on a line of its own (it went to a second line by itself at a 1152 px screen)
-    const rl = r.lines.find(l => l.reset); if (name === 'filter bar' && rl && rl.ctl < 2) fails.push(`${theme} ${w}: Reset alone on a line: ${r.lines.map(l => l.what).join(' / ')}`);
+    const rl = r.lines.find(l => l.reset); if (name === 'filters' && rl && rl.ctl < 2) fails.push(`${theme} ${w}: Reset alone on a line: ${r.lines.map(l => l.what).join(' / ')}`);
   } });
   await open(1440); await chartReady();
   for (const w of PAGE_WIDTHS) { await page.setViewportSize({ width: w, height: w > 500 ? 900 : 844 }); await page.waitForTimeout(150); await check(w, 'light') }
@@ -339,12 +356,12 @@ await step('C1 hover: two dashed lines and the two axis chips; nothing stays whe
 });
 await step('C2 the wheel zooms the dates at the pointer; Alt+R glides back to the default view (C5, PS-R4)', async () => {
   await open(1440); await chartReady();
-  const p = await plot(), v0 = await view(); await page.mouse.move(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2);
+  const p = await plot(), v0 = await viewR(); await page.mouse.move(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2);
   await page.mouse.wheel(0, -300); await settle();
-  const v1 = await view(); must(v1.x1 - v1.x0 < (v0.x1 - v0.x0) * 0.8, `no zoom in: ${v0.x1 - v0.x0} -> ${v1.x1 - v1.x0}`);
+  const v1 = await viewR(); must(v1.x1 - v1.x0 < (v0.x1 - v0.x0) * 0.8, `no zoom in: ${v0.x1 - v0.x0} -> ${v1.x1 - v1.x0}`);
   must(await page.locator('#cvw > .zrs').count() === 0, 'a Reset zoom button after a zoom');
   await page.locator('#q').focus(); await page.keyboard.press('Alt+r'); await settle(500);   // anywhere on the page
-  const v2 = await view(); must(Math.abs(v2.x0 - v0.x0) < 0.01 && Math.abs(v2.x1 - v0.x1) < 0.01 && Math.abs(v2.y0 - v0.y0) < 0.5, `Alt+R did not give the default back ${JSON.stringify([v0, v2])}`);
+  const v2 = await viewR(); must(Math.abs(v2.x0 - v0.x0) < 0.01 && Math.abs(v2.x1 - v0.x1) < 0.01 && Math.abs(v2.y0 - v0.y0) < 0.5, `Alt+R did not give the default back ${JSON.stringify([v0, v2])}`);
 });
 await step('Z1 the open right edge: a pan right goes into the empty future without limit and keeps 3 bars in view', async () => {
   await open(1440); await chartReady();
@@ -363,17 +380,17 @@ await step('Z1 the open right edge: a pan right goes into the empty future witho
 });
 await step('C5 a double-click on the price axis fits every candle in view and follows them; on the dates gives the pattern\'s dates back', async () => {
   await open(1440); await chartReady();
-  const p = await plot(), v0 = await view();
+  const p = await plot(), v0 = await viewR();
   await page.mouse.move(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2); await page.mouse.wheel(0, 400); await settle();
   await page.mouse.dblclick(p.left + p.L - 20, p.top + (p.T + p.B) / 2); await settle(500);
-  const v1 = await view(); must(v1.auto, 'the price axis does not follow the candles');
+  const v1 = await viewR(); must(v1.auto, 'the price axis does not follow the candles');
   const ink = await page.evaluate(() => { const ps = [...document.querySelectorAll('#cvw > svg path')].slice(0, 4).map(e => e.getBBox()); return { top: Math.min(...ps.filter(b => b.height).map(b => b.y)), bottom: Math.max(...ps.filter(b => b.height).map(b => b.y + b.height)) } });
   must(ink.top >= p.T - 0.5 && ink.bottom <= p.B + 0.5, `a candle is outside the fitted axis ${JSON.stringify(ink)}`);
   await page.mouse.dblclick(p.left + (p.L + p.R) / 2, p.top + p.B + 12); await settle(500);
-  const v2 = await view(); must(Math.abs(v2.x0 - v0.x0) < 0.01 && Math.abs(v2.x1 - v0.x1) < 0.01, `the dates are not the pattern's again ${JSON.stringify([v0, v2])}`);
+  const v2 = await viewR(); must(Math.abs(v2.x0 - v0.x0) < 0.01 && Math.abs(v2.x1 - v0.x1) < 0.01, `the dates are not the pattern's again ${JSON.stringify([v0, v2])}`);
   // a drag on the price axis stretches it and stops the following
   await page.mouse.move(p.left + p.L - 20, p.top + (p.T + p.B) / 2); await page.mouse.down(); await page.mouse.move(p.left + p.L - 20, p.top + (p.T + p.B) / 2 + 60, { steps: 6 }); await page.mouse.up(); await settle();
-  must(!(await view()).auto, 'a stretched price axis still follows the candles');
+  must(!(await viewR()).auto, 'a stretched price axis still follows the candles');
 });
 await step('C6 a click on a day marks it (dotted line on a yellow band), a second click clears it', async () => {
   await open(1440); await chartReady();
@@ -401,7 +418,7 @@ const labelX = lab => page.evaluate(lab => { const t = [...document.querySelecto
 
 /** the first view as drawn, against the rule: the history candles before the first point, the pattern's share of the width */
 async function firstView(first, len) {
-  const v = await view(), x0 = v.last - first;
+  const v = await viewR(), x0 = v.last - first;
   return { hist: x0 - Math.ceil(v.x0 - 1e-6), share: len / (v.x1 - v.x0), future: v.x1 - v.last, all: Math.ceil(v.x0) <= 0, v };
 }
 await step('C0 the first view (D5): a pattern of 20 bars or more fills about a quarter of the width after three lengths of history, a short one shows 60 candles of history; the empty future after the newest bar; on 15m, 1h, 4h and 1D, at 1440 and 390; the resets give it back', async () => {
@@ -425,9 +442,9 @@ await step('C0 the first view (D5): a pattern of 20 bars or more fills about a q
     // a pattern of a few bars, as the user's: 60 candles before it, and every way back gives this view again
     const few = lengthOf(SHORT); must(few.len <= 5, `the fixture's short pattern has ${few.len} bars`);
     await pick(SHORT); const f = await firstView(few.first, few.len); must(f.hist === 60, `${w}: the short pattern shows ${f.hist} candles of history`);
-    const p = await plot(), same = async how => { const v = await view(); must(['x0', 'x1', 'y0', 'y1'].every(k => Math.abs(v[k] - f.v[k]) < 0.01 * Math.max(1, Math.abs(f.v[k]) / 100)), `${w}: ${how} did not give the first view back ${JSON.stringify([f.v, v])}`) };
+    const p = await plot(), same = async how => { const v = await viewR(); must(['x0', 'x1', 'y0', 'y1'].every(k => Math.abs(v[k] - f.v[k]) < 0.01 * Math.max(1, Math.abs(f.v[k]) / 100)), `${w}: ${how} did not give the first view back ${JSON.stringify([f.v, v])}`) };
     for (const [how, back] of [['Alt+R', () => page.keyboard.press('Alt+r')], ['Reset chart view', async () => { await page.mouse.click(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2, { button: 'right' }); await page.waitForTimeout(80); await page.locator('#ctx .dr-mi[data-mi="view"]').click() }]]) {
-      await page.mouse.move(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2); await page.mouse.wheel(0, -300); await settle(400); must((await view()).x1 - (await view()).x0 < f.v.x1 - f.v.x0 - 1, 'no zoom'); await back(); await settle(500); await same(how);
+      await page.mouse.move(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2); await page.mouse.wheel(0, -300); await settle(400); must((await viewR()).x1 - (await viewR()).x0 < f.v.x1 - f.v.x0 - 1, 'no zoom'); await back(); await settle(500); await same(how);
     }
   }
 });
@@ -493,7 +510,7 @@ await step('P2 the pole\'s start (PS-R2, CP62 1A 2B 3B, CP69 B): a handle; the d
 });
 await step('M1 the chart\'s menu (PS-R4, CP64): right-click, its two items as the Terminal\'s, its keys and Esc; Reset to EDGE target; Shift+F10, Alt+R, 0 and a held touch; no Reset zoom button', async () => {
   await open(1440); await chartReady(); await pick(TFL);
-  const p0 = await plot(), cx = p0.left + (p0.L + p0.R) / 2, cy = p0.top + (p0.T + p0.B) / 2, v0 = await view();
+  const p0 = await plot(), cx = p0.left + (p0.L + p0.R) / 2, cy = p0.top + (p0.T + p0.B) / 2, v0 = await viewR();
   must(await page.locator('#cvw > .zrs').count() === 0, 'a Reset zoom button on the chart');
   await page.mouse.click(cx, cy, { button: 'right' }); await page.waitForTimeout(120);
   const mm = await page.evaluate(() => { const m = document.getElementById('ctx'), b = m.getBoundingClientRect(), c = document.getElementById('cvw').getBoundingClientRect(), its = [...m.querySelectorAll('.dr-mi')];
@@ -512,14 +529,14 @@ await step('M1 the chart\'s menu (PS-R4, CP64): right-click, its two items as th
   must(!(await badges()).some(b => b.startsWith('Your target ')) && !(await poles())[keyOf(TFL)], 'Reset to EDGE target kept the person\'s start');
   // Reset chart view after a zoom; Shift+F10 opens it with its first item focused; 0 and Alt+R reset too
   await page.mouse.move(cx, cy); await page.mouse.wheel(0, -400); await settle();
-  must((await view()).x1 - (await view()).x0 < (v0.x1 - v0.x0) * 0.8, 'no zoom');
+  must((await viewR()).x1 - (await viewR()).x0 < (v0.x1 - v0.x0) * 0.8, 'no zoom');
   await page.locator('#cvw').focus(); await page.keyboard.press('Shift+F10'); await page.waitForTimeout(100);
   must(await page.evaluate(() => !document.getElementById('ctx').hidden && document.activeElement?.dataset.mi === 'view'), 'Shift+F10 did not open the menu on its first item');
   await page.keyboard.press('ArrowUp'); must(await page.evaluate(() => document.activeElement?.dataset.mi) === 'view', 'ArrowUp left the only item open (the other is off)');
   await page.keyboard.press('Enter'); await settle(500);
-  const v1 = await view(); must(Math.abs(v1.x0 - v0.x0) < 0.01 && Math.abs(v1.x1 - v0.x1) < 0.01 && Math.abs(v1.y0 - v0.y0) < 0.5, `Reset chart view did not give the default back ${JSON.stringify([v0, v1])}`);
+  const v1 = await viewR(); must(Math.abs(v1.x0 - v0.x0) < 0.01 && Math.abs(v1.x1 - v0.x1) < 0.01 && Math.abs(v1.y0 - v0.y0) < 0.5, `Reset chart view did not give the default back ${JSON.stringify([v0, v1])}`);
   await page.mouse.move(cx, cy); await page.mouse.wheel(0, -400); await settle(); await page.locator('#cvw').focus(); await page.keyboard.press('0'); await settle(500);
-  must(Math.abs((await view()).x1 - v0.x1) < 0.01, '0 did not reset the view');
+  must(Math.abs((await viewR()).x1 - v0.x1) < 0.01, '0 did not reset the view');
   // a press held 550 ms on a touch screen
   await open(390, 'light', { touch: true }); await chartReady();
   const p1 = await plot(), cdp = await ctx.newCDPSession(page), tx = p1.left + (p1.L + p1.R) / 2, ty = p1.top + (p1.T + p1.B) / 2;
@@ -566,9 +583,11 @@ await step('LK1 a timeframe the plan does not hold (CP70 B): the plan\'s message
   must(/Potential Bullish Tight Flag/.test(await page.locator('#cT').innerText()), 'the row\'s title went with the lock');
   await page.locator('#cTf button[data-ctf="1D"]').click(); await chartReady();
 });
-await step('RV1 a row clicked or Enter on it brings the chart into view (12 px under the top); the arrow keys move in the list, never the page (PS-R6; 1440 and 390, reduced motion)', async () => {
-  for (const w of [1440, 390]) {
-    await open(w); await chartReady();
+await step('RV1 a row clicked or Enter on it brings the chart into view (12 px under the top); the arrow keys move in the list, never the page (PS-R6; 390, and a laptop window too low for the page; reduced motion). In a laptop window of the usual height nothing scrolls', async () => {
+  await open(1440); await chartReady(); { const c0 = await page.evaluate(() => document.querySelector('.chartc').getBoundingClientRect().top); await page.locator('#t tbody tr[data-k]').nth(3).click(); await page.waitForTimeout(400);
+    must(await page.evaluate(() => scrollY) === 0 && await page.evaluate(() => document.querySelector('.chartc').getBoundingClientRect().top) === c0, 'a row clicked beside the chart moved the page') }
+  for (const [w, low] of [[1440, 520], [390, 0]]) {
+    await open(w); await chartReady(); if (low) { await page.setViewportSize({ width: w - 56, height: low }); await page.waitForTimeout(250) }
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(150);
     await page.locator('#t tbody tr[data-k]').nth(3).click(); await page.waitForTimeout(1200);
     const top = await page.evaluate(() => document.getElementById('cvw').closest('.pn').getBoundingClientRect().top);
@@ -592,7 +611,7 @@ await step('RV1 a row clicked or Enter on it brings the chart into view (12 px u
   }
   // reduced motion: at once
   ctx = null; await page.context().close();
-  ctx = await browser.newContext({ viewport: { width: 1384, height: 900 }, reducedMotion: 'reduce' }); page = await ctx.newPage(); errs = [];
+  ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }); page = await ctx.newPage(); errs = [];
   page.on('pageerror', e => errs.push(e.message));
   await set('reset=1'); await page.goto(BASE); await page.waitForFunction(() => document.body.dataset.ready, null, { timeout: 20000 }); await chartReady(); await settle(300);
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(100);
@@ -606,7 +625,7 @@ await step('H2 a count of the heatmap filters the table: a family\'s (its shapes
   const n = +(await fam.innerText()); await fam.click(); await page.waitForTimeout(200);
   const r1 = await rowsNow();
   must(r1.length > 0 && r1.every(r => r.tf === '4h' && /Bearish (Flag|Pennant|Tight Flag)/.test(r.pat)), `the family count did not filter the table: ${JSON.stringify(r1.slice(0, 3))}`);
-  must((await page.locator('#tS').innerText()).startsWith(n.toLocaleString('en-US') + ' pattern'), 'the table count is not the family tile\'s');
+  must((await page.locator('#tS').innerText()).startsWith(n.toLocaleString('en-US') + ' on '), `the table count is not the family tile's: ${n}, ${await page.locator('#tS').innerText()}`);
   await fam.click(); await page.waitForTimeout(200);
   await page.locator('#mx th[data-fam="0"]').click().catch(() => {}); await page.waitForTimeout(100);
   if (!(await page.locator('#mx th[data-sh="tfl"]').count())) { await page.locator('#mx th[data-fam="0"]').click(); await page.waitForTimeout(100) }
@@ -621,55 +640,36 @@ const placeOf = sel => page.evaluate(s => ({ y: scrollY, top: document.querySele
 const samePlace = (a, b, what) => must(Math.abs(a.y - b.y) <= 1 && a.top !== null && b.top !== null && Math.abs(a.top - b.top) <= 1,
   `${what}: scrollY ${a.y} → ${b.y}, its top ${a.top?.toFixed(1)} → ${b.top?.toFixed(1)} px (page ${a.H} → ${b.H}, table ${a.tw} → ${b.tw})`);
 const clickAt = async sel => { const b = await page.locator(sel).boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2) };
-await step('B1 a heatmap count clicked with the heatmap\'s foot in view keeps the page and the count where they were (PS-B1; 1440, 1152, 390); the Stage, Direction and Pattern filters, a select and the search at the page\'s foot too; the held height given back as the page scrolls up', async () => {
-  for (const w of [1440, 1152, 390]) {
-    await open(w); await chartReady();
-    // a count of a few patterns among the heatmap's lower rows (the table then holds its 5 rows and the page grows shorter)
-    const sel = await page.evaluate(() => { const m = document.getElementById('mxw').getBoundingClientRect(), c = [...document.querySelectorAll('#mx td[data-cell],#mx td[data-fcell]')].filter(td => { const b = td.getBoundingClientRect(); return b.top >= m.top && b.bottom <= m.bottom && +td.textContent > 0 && +td.textContent < 8 }).pop();
-      return c ? `#mx td[${c.dataset.cell ? `data-cell="${c.dataset.cell}"` : `data-fcell="${c.dataset.fcell}"`}]` : null });
-    must(sel, `${w}: no count under 8 in the heatmap`);
-    // the user's screenshot: the page scrolled down until the heatmap's lower rows are near the window's top (that count 60 px under it)
-    await page.evaluate(s => { const b = document.querySelector(s).getBoundingClientRect(); scrollTo(0, Math.max(0, scrollY + b.top - 60)) }, sel); await page.waitForTimeout(150);
-    const a0 = await placeOf(sel); must(a0.y > 0, `${w}: the page did not scroll (${a0.y})`);
-    await clickAt(sel); await page.waitForTimeout(300); const a1 = await placeOf(sel);
-    must(a1.tw < a0.tw, `${w}: the table did not get shorter (${a0.tw} → ${a1.tw} px): the step proves nothing`);
-    /* the count stays where it was on the screen; in the stacked layout (390) the chart's card above it takes the new row's
-       lines (one or two lines of figures), so the page's scroll makes up for that change of height */
-    const stacked = w < 1000;
-    if (stacked) must(Math.abs(a1.top - a0.top) <= 1, `${w}: a heatmap count clicked moved on the screen ${a0.top.toFixed(1)} → ${a1.top.toFixed(1)} px (scrollY ${a0.y} → ${a1.y})`); else samePlace(a0, a1, `${w}: a heatmap count clicked`);
-    await clickAt(sel); await page.waitForTimeout(300); const a2 = await placeOf(sel);
-    if (stacked) must(Math.abs(a2.top - a0.top) <= 1, `${w}: the count clicked again moved on the screen ${a0.top.toFixed(1)} → ${a2.top.toFixed(1)} px`); else samePlace(a0, a2, `${w}: the count clicked again (every pattern back)`);
-  }
-  // at the page's foot, a count of 13 to 60 patterns chosen (the table holds 12 rows); each filter below leaves fewer
-  await open(1440); await chartReady();
-  const mid = await page.evaluate(() => { const c = [...document.querySelectorAll('#mx td[data-fcell]')].find(td => +td.textContent >= 13 && +td.textContent <= 60); return c ? `#mx td[data-fcell="${c.dataset.fcell}"]` : null });
-  must(mid, 'no family count of 13 to 60 patterns'); await page.locator(mid).click(); await page.waitForTimeout(250);
-  const foot = async () => { await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(120) };
-  /* CP83: the Stage is a select (nine choices); a button press or a choice, the control used keeps its place */
-  const tries = [['sel', '#fSt', 'forming', 'Stage Forming'], ['sel', '#fSt', 'act', 'Stage Active'], ['btn', '#fDir', 'button[data-v="bear"]', 'Direction Bearish'], ['btn', '#fDir', 'button[data-v="all"]', 'Direction All'],
-    ['sel', '#fSt', 'closed', 'Stage Every closed'], ['sel', '#fSt', 'no_breakout', 'Stage Not broken out'], ['sel', '#fSt', 'act', 'Stage Active']];
-  let shrank = 0;
-  for (const [how, g, v, what] of tries) {
-    await foot(); const a = await placeOf(g);
-    if (how === 'sel') await page.selectOption(g, v); else await clickAt(`${g} ${v}`);
-    await page.waitForTimeout(250); const b = await placeOf(g);
-    if (b.tw < a.tw) shrank++; samePlace(a, b, what);
-  }
-  await foot(); { const opts = await page.evaluate(() => [...document.getElementById('fNear').options].map(o => o.value)), a = await placeOf('#fNear');
-    await page.selectOption('#fNear', opts[1]); await page.waitForTimeout(250); const b = await placeOf('#fNear'); if (b.tw < a.tw) shrank++; samePlace(a, b, `To breakout ${opts[1]}`);
-    await foot(); const c = await placeOf('#fNear'); await page.selectOption('#fNear', opts[0]); await page.waitForTimeout(250); samePlace(c, await placeOf('#fNear'), 'To breakout back to all') }
-  await foot(); { await clickAt('#fPatB'); await page.waitForTimeout(100); const a = await placeOf('#fPatB'); await clickAt('#fPat button[data-all="0"]'); await page.waitForTimeout(250); const b = await placeOf('#fPatB');
-    if (b.tw < a.tw) shrank++; samePlace(a, b, 'Pattern: Only one'); await page.keyboard.press('Escape') }
+await step('B1 a heatmap count clicked keeps the page and the count where they were while the list over it grows shorter (PS-B1; a phone); the list\'s filters, its search and the held height too; beside the chart the card of the list keeps its height, so nothing moves, in a low laptop window too', async () => {
+  // the count of the fewest patterns
+  const few = () => page.evaluate(() => { const c = [...document.querySelectorAll('#mx td[data-cell],#mx td[data-fcell]')].filter(td => +td.textContent > 0).sort((a, b) => a.textContent - b.textContent)[0]; return c && +c.textContent < 10 ? `#mx td[${c.dataset.cell ? `data-cell="${c.dataset.cell}"` : `data-fcell="${c.dataset.fcell}"`}]` : null });
+  const toTop = async (sel, px = 60) => { await page.evaluate(([s, y]) => { const b = document.querySelector(s).getBoundingClientRect(); scrollTo(0, Math.max(0, scrollY + b.top - y)) }, [sel, px]); await page.waitForTimeout(150) };
+  // beside the chart: the list's height is the window's, whatever it holds
+  await open(1440); await chartReady(); await page.setViewportSize({ width: 1384, height: 520 }); await page.waitForTimeout(250);
+  { const sel = await few(); must(sel, 'no count under 10 in the heatmap'); await page.evaluate(s => document.querySelector(s).scrollIntoView({ block: 'nearest' }), sel); await toTop('.heatc', 80); const a = await placeOf(sel); must(a.y > 0, 'the low window does not scroll: the step proves nothing');
+    await clickAt(sel); await page.waitForTimeout(300); const b = await placeOf(sel); samePlace(a, b, 'a low window: a heatmap count clicked'); must(b.tw < a.tw && a.H === b.H, `the page's height followed the list's rows (list ${a.tw} → ${b.tw}, page ${a.H} → ${b.H})`) }
+  // a phone: the heatmap under the list
+  await open(390); await chartReady();
+  const sel = await few(); must(sel, 'no count under 10 in the heatmap'); await toTop(sel, 300);
+  const a0 = await placeOf(sel); await clickAt(sel); await page.waitForTimeout(300); const a1 = await placeOf(sel);
+  must(a1.tw < a0.tw - 40, `the list did not get shorter (${a0.tw} → ${a1.tw} px): the step proves nothing`);
+  must(Math.abs(a1.top - a0.top) <= 1, `a heatmap count clicked moved on the screen ${a0.top.toFixed(1)} → ${a1.top.toFixed(1)} px (scrollY ${a0.y} → ${a1.y})`);
+  await clickAt(sel); await page.waitForTimeout(300); const a2 = await placeOf(sel); must(Math.abs(a2.top - a0.top) <= 1, `the count clicked again moved on the screen ${a0.top.toFixed(1)} → ${a2.top.toFixed(1)} px`);
+  // the filters in the list's head, each choice leaving more or fewer rows under it
+  let changed = 0; const kept = async (g, what, act) => { await toTop(g); const a = await placeOf(g); await act(); await page.waitForTimeout(250); const b = await placeOf(g); if (b.tw !== a.tw) changed++; must(Math.abs(a.top - b.top) <= 1, `${what} moved on the screen ${a.top.toFixed(1)} → ${b.top.toFixed(1)} px`) };
+  await page.selectOption('#fSt', 'no_breakout'); await page.waitForTimeout(150); await pickTf('4h');
+  for (const [v, what] of [['forming', 'Stage Forming'], ['reached', 'Stage Reached'], ['no_breakout', 'Stage Not broken out'], ['act', 'Stage Active']]) await kept('#fSt', what, () => page.selectOption('#fSt', v));
+  for (const v of ['bear', 'all', 'bull', 'all']) await kept('#fDir', `Direction ${v}`, () => clickAt(`#fDir button[data-v="${v}"]`));
+  await kept('#fPatB', 'Pattern: Only one', async () => { await clickAt('#fPatB'); await page.waitForTimeout(100); await clickAt('#fPat button[data-all="0"]') }); await page.keyboard.press('Escape');
+  await kept('#fMoreB', 'More: Distance to breakout', async () => { await clickAt('#fMoreB'); await page.waitForTimeout(80); await page.selectOption('#fNear', { index: 1 }) }); await page.keyboard.press('Escape');
   await page.locator('#fReset').click(); await page.waitForTimeout(250);
-  await foot(); { const tk = await page.evaluate(() => document.querySelector('#t tbody tr[data-k]').dataset.k.split('|')[0]), a = await placeOf('#q');
-    await page.locator('#q').focus(); await page.keyboard.type(tk); await page.waitForTimeout(300); const b = await placeOf('#q'); if (b.tw < a.tw) shrank++; samePlace(a, b, `the search "${tk}"`) }
-  must(shrank >= 3, `only ${shrank} of the filters made the table shorter: the step proves little`);
+  const tk = await page.evaluate(() => document.querySelector('#t tbody tr[data-k]').dataset.k.split('|')[0]); await kept('#q', `the search "${tk}"`, async () => { await page.locator('#q').focus(); await page.keyboard.type(tk) });
+  must(changed >= 3, `only ${changed} of the filters changed the list's height: the step proves little`);
   // the held height given back: scrolled up, the page is no taller than the scroll needs; at the top it has its own height
   const held = await page.evaluate(() => ({ H: document.documentElement.scrollHeight, y: scrollY, ih: innerHeight, mh: document.getElementById('view').style.minHeight }));
-  must(held.mh !== '', 'no height held after the search left fewer rows (the step proves nothing)');
-  await page.evaluate(() => scrollBy(0, -150)); await page.waitForTimeout(250);
-  const up = await page.evaluate(() => ({ H: document.documentElement.scrollHeight, y: scrollY, ih: innerHeight, mh: document.getElementById('view').style.minHeight }));
-  must(up.y < held.y && (up.mh === '' || Math.abs(up.H - (up.y + up.ih)) <= 1), `scrolled up, the page kept more height than the scroll needs: ${JSON.stringify([held, up])}`);
+  if (held.mh !== '') { await page.evaluate(() => scrollBy(0, -150)); await page.waitForTimeout(250);
+    const up = await page.evaluate(() => ({ H: document.documentElement.scrollHeight, y: scrollY, ih: innerHeight, mh: document.getElementById('view').style.minHeight }));
+    must(up.y < held.y && (up.mh === '' || Math.abs(up.H - (up.y + up.ih)) <= 1), `scrolled up, the page kept more height than the scroll needs: ${JSON.stringify([held, up])}`) } else note.push('B1: no height was held on the phone (the heatmap under the list is tall enough)');
   await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200);
   must(await page.evaluate(() => document.getElementById('view').style.minHeight) === '', 'at the top the page still holds a height');
 });
@@ -686,14 +686,14 @@ const glideRec = () => page.evaluate(() => {
 });
 const glide = async (fn, ms) => {
   await page.evaluate(() => { const R = window.__gl; R.on = true; R.ms = []; R.svgs = new Set(); R.bb = 0; R.views = [] });
-  const v0 = await view(); await fn(); await page.waitForTimeout(ms); await settle(100);
+  const v0 = await viewR(); await fn(); await page.waitForTimeout(ms); await settle(100);
   const r = await page.evaluate(() => { const R = window.__gl; R.on = false; const ms = R.ms.slice().sort((a, b) => a - b); return { frames: new Set(R.views).size, max: ms[ms.length - 1] || 0, med: ms[ms.length >> 1] || 0, over: ms.filter(x => x > 16.7).length, svgs: R.svgs.size, bb: R.bb } });
-  return { ...r, v0, v1: await view() };
+  return { ...r, v0, v1: await viewR() };
 };
 const said = r => `${r.frames} frames, ${r.svgs} svg, ${r.bb} getBBox, frame ms median ${r.med.toFixed(1)} max ${r.max.toFixed(1)}, ${r.over} over 16.7`;
 await step('G1 smooth (PS-B2, C15): a wheel notch, a throw, Reset chart view, Alt+R and a double-click on the dates glide over several frames, each drawing the picture only (the same svg, nothing measured); at a 4x slower processor nine frames in ten within 16.7 ms and none over 33.4 ms (the best of three glides); the chips back at rest; reduced motion at once; nothing runs at rest', async () => {
   await open(1440); await chartReady(); await pick(TFL); await glideRec();
-  const p = await plot(), cx = p.left + (p.L + p.R) / 2, cy = p.top + (p.T + p.B) / 2, home = await view(), R = {};
+  const p = await plot(), cx = p.left + (p.L + p.R) / 2, cy = p.top + (p.T + p.B) / 2, home = await viewR(), R = {};
   const one = (k, r) => { R[k] = r; must(r.frames >= 8, `${k}: ${said(r)}: no glide`); must(r.svgs === 1, `${k}: ${said(r)}: a new svg in a frame (the whole chart made again)`); must(r.bb === 0, `${k}: ${said(r)}: measured while the view moves (a forced layout per frame)`) };
   await page.mouse.move(cx, cy);
   const wheel = await glide(() => page.mouse.wheel(0, -100), 900); one('wheel notch', wheel);
@@ -771,10 +771,10 @@ await step('ST1 the stage the engine calls confirmed reads "In play" (PS-R10): t
   must(/Stage\s+In play/.test(await page.locator('#lv').innerText()), 'the chart\'s line does not say In play');
   must(!(await page.locator('#t').innerText()).includes('Confirmed'), '"Confirmed" in the table');
 });
-await step('PM1 the Pattern menu shows whole, past the filter bar\'s edge, at every width (ERRORS M961: the panel clipped it)', async () => {
+await step('PM1 the Pattern menu shows whole, past the list\'s edge, at every width (ERRORS M961: the panel clipped it)', async () => {
   for (const w of [1440, 1152, 390]) {
     await open(w);
-    await page.evaluate(() => { const r = document.querySelector('.fbar').getBoundingClientRect(); scrollBy(0, r.top - 10) }); await page.waitForTimeout(150);
+    await page.evaluate(() => { const r = document.querySelector('#tfl').getBoundingClientRect(); scrollBy(0, r.top - 10) }); await page.waitForTimeout(150);
     await page.locator('#fPatB').click(); await page.waitForTimeout(150);
     const r = await page.evaluate(() => { const e = document.getElementById('fPat'), q = e.getBoundingClientRect();
       const pts = [[q.left + 6, q.top + 6], [q.right - 6, q.top + 6], [q.left + 6, Math.min(q.bottom, innerHeight) - 6], [q.right - 6, Math.min(q.bottom, innerHeight) - 6]];
@@ -787,7 +787,7 @@ await step('PM1 the Pattern menu shows whole, past the filter bar\'s edge, at ev
 await step('PM2 the Pattern menu (D6, the user 2026-12-23: "pindah ke atas tulisan select all dan only one"): Select all and Only one over the list and in view while it scrolls, first in the Tab order; the list ends on a whole row (T2); a choice keeps the focus and the list\'s scroll (KS-10)', async () => {
   for (const [w, theme] of [[1440, 'light'], [1152, 'dark'], [390, 'light']]) {
     await open(w, theme); await chartReady();
-    await page.evaluate(() => { const r = document.querySelector('.fbar').getBoundingClientRect(); scrollBy(0, r.top - 10) }); await page.waitForTimeout(150);
+    await page.evaluate(() => { const r = document.querySelector('#tfl').getBoundingClientRect(); scrollBy(0, r.top - 10) }); await page.waitForTimeout(150);
     await page.locator('#fPatB').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
     const at = () => page.evaluate(() => { const pop = document.getElementById('fPat'), l = pop.querySelector('.pl'), q = l.getBoundingClientRect(), bs = [...pop.querySelectorAll('button[data-all]')].map(b => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { t: b.textContent, top: r.top, bottom: r.bottom, seen: h === b } });
       const rows = [...l.children].map(e => e.getBoundingClientRect().bottom).filter(b => b <= q.top + l.clientHeight + 0.5);
@@ -807,7 +807,7 @@ await step('PM2 the Pattern menu (D6, the user 2026-12-23: "pindah ke atas tulis
     let m = await marks(); must(m.filter(x => x[0]).length === 1 && m.every(x => x[0] === x[1]), `${w}: Only one left ${m.filter(x => x[0]).length} patterns chosen`);
     must(await focus() === 'one' && (await at()).y === b.y, `${w}: after Only one the focus is on "${await focus()}", the list at ${(await at()).y} (was ${b.y})`);
     await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
-    m = await marks(); must(m.every(x => x[0] && x[1]) && await focus() === 'all' && await page.locator('#fPatT').innerText() === `All ${m.length}`, `${w}: Select all: ${m.filter(x => x[0]).length} of ${m.length}, the focus on "${await focus()}"`);
+    m = await marks(); must(m.every(x => x[0] && x[1]) && await focus() === 'all' && await page.locator('#fPatT').innerText() === 'All patterns', `${w}: Select all: ${m.filter(x => x[0]).length} of ${m.length}, the focus on "${await focus()}"`);
     await page.locator('#fPat label.ck').last().click(); await page.waitForTimeout(150);
     m = await marks(); must(!m[m.length - 1][0] && !m[m.length - 1][1], `${w}: a pattern taken off still reads as chosen`);
     await page.keyboard.press('Escape'); must(await focus() === 'fPatB', `${w}: Esc did not give the focus back`);
@@ -815,10 +815,10 @@ await step('PM2 the Pattern menu (D6, the user 2026-12-23: "pindah ke atas tulis
 });
 await step('ST2 CP83: a pattern that ended before its breakout reads "Not broken out", with no target, no invalidation and its reason; each way of closing is a choice of its own', async () => {
   await open(1440); await chartReady();
-  await page.selectOption('#fSt', 'no_breakout'); await page.waitForTimeout(250);
+  await page.selectOption('#fSt', 'no_breakout'); await page.waitForTimeout(250); await allCols();
   const t = await page.evaluate(() => {
-    const heads = [...document.querySelectorAll('#t thead th')].map(th => th.innerText.trim()), col = (re) => heads.findIndex(h => re.test(h));
-    const rows = [...document.querySelectorAll('#t tbody tr[data-k]')];
+    const heads = [...document.querySelectorAll('.allc thead th')].map(th => th.innerText.trim()), col = (re) => heads.findIndex(h => re.test(h));
+    const rows = [...document.querySelectorAll('.allc tbody tr[data-k]')];
     return { n: rows.length, st: [...new Set(rows.map(r => r.cells[3].innerText.trim()))], tg: [...new Set(rows.map(r => r.cells[col(/^Target/)].innerText.trim()))],
       inv: [...new Set(rows.map(r => r.cells[col(/^(Invalidation|Fails at)/)].innerText.trim()))], tob: [...new Set(rows.map(r => r.cells[col(/^(To breakout|To go)/)].innerText.trim()))],
       title: rows[0]?.cells[3].querySelector('.qt')?.getAttribute('title') ?? '' };
@@ -827,6 +827,7 @@ await step('ST2 CP83: a pattern that ended before its breakout reads "Not broken
   must(t.st.length === 1 && t.st[0] === 'Not broken out', `the stages: ${t.st}`);
   must(t.tg.join() === '—' && t.inv.join() === '—' && t.tob.join() === '—', `target ${t.tg}, invalidation ${t.inv}, to breakout ${t.tob}`);
   must(/^Not broken out: (broke the other way|ran out of time): /.test(t.title), `the tag's reason: "${t.title}"`);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   const steps = await page.locator('#steps').innerText(), lv = await page.locator('#lv').innerText();
   must(/Not broken out .*(broke the other way|ran out of time)/.test(steps.replace(/\s+/g, ' ')), `the chart's steps: ${steps}`);
   must(!/Target|Invalidation/.test(lv), `the chart's figures name a target or an invalidation: ${lv}`);
@@ -841,13 +842,13 @@ await step('ST2 CP83: a pattern that ended before its breakout reads "Not broken
 await step('SO1 no default-order line under the table\'s title (PS-R11); "Sorted by … · Clear sort" while sorted (T9)', async () => {
   await open(1440); await chartReady();
   must(await page.locator('#tSort').isHidden() && !(await page.locator('text=/Default order/').count()), 'a line in the default order');
-  await page.locator('#t th[data-k="c"]').click(); await page.waitForTimeout(150);
-  must(/^Sorted by Close/.test(await page.locator('#tSort').innerText()), 'no sort line while sorted');
+  await page.locator('#t th[data-k="val"]').click(); await page.waitForTimeout(150);
+  must(/^Sorted by Value 20D/.test(await page.locator('#tSort').innerText()), 'no sort line while sorted');
   await page.locator('#tSort [data-clr]').click(); await page.waitForTimeout(150);
   must(await page.locator('#tSort').isHidden(), 'the line stayed after Clear sort');
 });
 await step('TX1 a row chosen while its bars load or are refused: its own title, dates, legend, figures, marks and steps, none of the former row\'s (the coordinator 2026-12-18)', async () => {
-  await open(1440); await chartReady();
+  await open(1440, 'light', { set: 'packs=0' }); await chartReady();
   const A = await page.locator('#t tbody tr.on').getAttribute('data-k'), rowOf = k => SCREEN.find(r => keyOf(r) === k), ra = rowOf(A);
   const texts = () => page.evaluate(() => ({ t: document.getElementById('cT').innerText, s: document.getElementById('cS').innerText, lg: document.getElementById('lg').innerHTML, lv: document.getElementById('lv').innerText, mk: document.getElementById('mk').innerText, st: document.getElementById('steps').innerText, msg: document.getElementById('cMsg').hidden ? '' : document.getElementById('cMsg').innerText }));
   const a = await texts();
@@ -874,7 +875,7 @@ await step('T9 a header sorts (several keys, marks with their rank), the columns
   const e0 = await edges(), first = () => page.locator('#t tbody tr[data-k]').first().getAttribute('data-k');
   const f0 = await first();
   await page.locator('#t th[data-k="val"]').click(); await page.waitForTimeout(150);
-  const vals = await page.evaluate(() => [...document.querySelectorAll('#t tbody tr[data-k]')].slice(0, 5).map(r => r.cells[12].innerText));
+  const vals = await page.evaluate(() => [...document.querySelectorAll('#t tbody tr[data-k]')].slice(0, 5).map(r => r.cells[[...document.querySelectorAll('#t thead th')].findIndex(h => h.dataset.k === 'val')].innerText));
   must(/▼/.test(await page.locator('#t th[data-k="val"]').innerText()), 'no ▼ on the sorted column');
   await page.locator('#t th[data-k="tk"]').click(); await page.waitForTimeout(150);
   must(/▼1/.test(await page.locator('#t th[data-k="val"]').innerText()) && /▲2/.test(await page.locator('#t th[data-k="tk"]').innerText()), 'no ranked marks with two keys');
@@ -906,7 +907,7 @@ await step('P1 a row selected redraws two rows\' marks only (node identity) and 
   await chartReady();
   const f = await timed(() => document.querySelector('#fDir button[data-v="bull"]').click());
   must(f <= 250, `the Direction filter took ${f.toFixed(0)} ms`);
-  const s = await timed(() => document.querySelector('#t th[data-k="c"]').click());
+  const s = await timed(() => document.querySelector('#t th[data-k="tot"]').click());
   must(s <= 100, `a sort took ${s.toFixed(0)} ms`);
   must(await page.evaluate(() => document.querySelectorAll('#t tbody tr[data-k]').length) <= 120, 'over 160 rows and every row drawn (PAGE_PERFORMANCE rule 4)');
   note.push(`P1: a row selected ${ms.toFixed(0)} ms, the Direction filter ${f.toFixed(0)} ms, a sort ${s.toFixed(0)} ms (to the second frame)`);
@@ -918,7 +919,7 @@ await step('H1 the families open on a click and with Expand all; a count filters
   const subs = () => page.locator('#mx tr.sub').count();
   must(await page.locator('#mx tr.fr.open').count() >= 1, 'no family opened at first');
   await page.locator('#mxAll').click(); await page.waitForTimeout(100);
-  must(await page.locator('#mx tr.fr.open').count() === 7 && await subs() === 18 && /Collapse all/.test(await page.locator('#mxAll').innerText()), 'Expand all did not open every family');
+  must(await page.locator('#mx tr.fr.open').count() === 6 && await subs() === 16 && /Collapse all/.test(await page.locator('#mxAll').innerText()), 'Expand all did not open every family');
   await page.locator('#mxAll').click(); await page.waitForTimeout(100);
   must(await subs() === 0, 'Collapse all left a family open');
   await page.locator('#mx th[data-fam="0"]').click(); await page.waitForTimeout(100);
@@ -949,6 +950,82 @@ await step('H1 the families open on a click and with Expand all; a count filters
   must(/inset/.test(heads), 'the heatmap head has no line on top');
 });
 
+/* ---------- CP239, CP240, CP241 (the user 2026-12-26): the borders, the heatmap's bar and hover, the instant chart ---------- */
+await step('SP1 the borders between the panels (CP239, C19, T12): dragged beside and under the chart, each panel at its least size at most, no text selected; the columns come with the width; kept after a reload; the arrow keys; a double-click gives the default back; one column on a phone has none', async () => {
+  await open(1440); await chartReady();
+  const box = () => page.evaluate(() => { const w = s => document.querySelector(s).getBoundingClientRect(), k = document.querySelectorAll('#t thead th').length; return { chart: w('.chartc').width, table: w('.tabc').width, chartH: w('.chartc').height, heat: w('.heatc').height, cols: k, svg: document.querySelector('#cvw > svg').getBoundingClientRect().width, cvw: document.getElementById('cvw').clientWidth, over: document.documentElement.scrollWidth - innerWidth } });
+  const drag = async (sel, dx, dy) => { const b = await page.locator(sel).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await page.mouse.move(x, y); await page.mouse.down(); for (let i = 1; i <= 8; i++) await page.mouse.move(x + dx * i / 8, y + dy * i / 8); const on = await page.evaluate(() => [document.documentElement.classList.contains('spl-drag'), getSelection().toString().length]); await page.mouse.up(); await page.waitForTimeout(300); must(on[0] && on[1] === 0, `while dragged: ${JSON.stringify(on)}`) };
+  const a = await box(); await drag('#splV', -150, 0); const b = await box();
+  must(Math.abs(b.table - a.table - 150) <= 2 && b.cols > a.cols && Math.abs(b.svg - b.cvw) <= 1, `the border moved 150 px to the left: ${JSON.stringify([a, b])}`);
+  await drag('#splH', 0, -70); const c = await box(); must(Math.abs(c.heat - b.heat - 70) <= 2 && Math.abs(c.chartH + c.heat - b.chartH - b.heat) <= 1.5, `the border moved 70 px up: ${JSON.stringify([b, c])}`);
+  await page.reload(); await page.waitForFunction(() => document.body.dataset.ready); await chartReady(); await settle(300); const d = await box(); must(Math.abs(d.table - c.table) <= 1.5 && Math.abs(d.heat - c.heat) <= 1.5, `after a reload: ${JSON.stringify([c, d])}`);
+  await drag('#splV', -900, 0); await drag('#splH', 0, -900); const e = await box(); must(e.chart >= 439 && e.chartH >= 359, `the chart went under its least size: ${JSON.stringify(e)}`);
+  await drag('#splV', 1200, 0); await drag('#splH', 0, 900); const f = await box(); must(f.table >= 539 && f.heat >= 151 && f.over <= 1, `the list or the heatmap went under its least size: ${JSON.stringify(f)}`);
+  await page.locator('#splV').focus(); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(200); must(Math.abs((await box()).table - f.table - 24) <= 1.5, 'the arrow key did not move the border');
+  await page.locator('#splV').dblclick(); await page.locator('#splH').dblclick(); await page.waitForTimeout(300); const g = await box(); must(Math.abs(g.table - a.table) <= 1 && Math.abs(g.heat - a.heat) <= 1 && await page.evaluate(() => localStorage.getItem('edge.pattern_split')) === null, `a double-click did not give the default back: ${JSON.stringify([a, g])}`);
+  await open(390); must(!(await page.locator('#splV').isVisible()) && !(await page.locator('#splH').isVisible()), 'a border to drag on a phone');
+});
+await step('SP2 a border dragged over 60 moves on a CPU slowed 4 times: at most one long task in two moves and at most 25 ms of layout and style work per move (PAGE_PERFORMANCE rule 3, ERRORS M972), beside and under the chart', async () => {
+  const said = [];
+  for (const [sel, dx, dy] of [['#splV', -2, 0], ['#splH', 0, -1.5]]) {
+    await open(1440); await chartReady(); await settle(300); const b = await page.locator(sel).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await cdp.send('Performance.enable');
+    const met = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(q => [q.name, q.value]));
+    await page.evaluate(() => { window.__lt = 0; new PerformanceObserver(l => { window.__lt += l.getEntries().length }).observe({ type: 'longtask' }) });
+    await page.mouse.move(x, y); await settle(100); const m0 = await met(); await page.mouse.down(); const N = 60; for (let i = 1; i <= N; i++) await page.mouse.move(x + i * dx, y + i * dy); await page.mouse.up(); await settle(400);
+    const m1 = await met(), lt = await page.evaluate(() => window.__lt), per = ((m1.LayoutDuration - m0.LayoutDuration) + (m1.RecalcStyleDuration - m0.RecalcStyleDuration)) * 1000 / N; await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    said.push(`${sel} ${lt} long tasks, ${per.toFixed(1)} ms a move`); must(lt <= N / 2 && per <= 25, `${sel}: long tasks ${lt} of ${N} moves, ${per.toFixed(1)} ms of layout and style per move`);
+  }
+  note.push(`SP2: ${said.join('; ')}`);
+});
+await step('HM1 the heatmap (CP240): the bar over every timeframe counts and filters; a timeframe\'s head filters and fades the others; the tile under the pointer turns full colour with its names bold and its count light on it, both themes', async () => {
+  for (const theme of ['light', 'dark']) {
+    await open(1440, theme); await chartReady();
+    const bars = await page.evaluate(() => [...document.querySelectorAll('#mx tr.fr')].map(tr => { const n = +tr.querySelector('td.ex b').textContent.replace(/\D/g, ''), t = [...tr.querySelectorAll('td[data-fcell]')].reduce((a, td) => a + (+td.textContent || 0), 0); return [n, t] }));
+    must(bars.length >= 6 && bars.every(([n, t]) => n === t), `a bar's count is not its row's sum: ${JSON.stringify(bars)}`);
+    const all = page.locator('#mx tr.fr td.ex').first(), types = (await all.getAttribute('data-every')).split(','), n0 = await page.locator('#tS').innerText();
+    await all.click(); await page.waitForTimeout(250); must((await page.locator('#tS').innerText()).startsWith(String(bars[0][0].toLocaleString('en-US')) + ' on ') && types.length >= 2, `the bar did not filter the list to its ${bars[0][0]}: ${await page.locator('#tS').innerText()}`);
+    await page.locator('#mx tr.fr td.ex').first().click(); await page.waitForTimeout(250); must(await page.locator('#tS').innerText() === n0, 'the bar clicked again did not give every pattern back');
+    await page.locator('#mx th[data-tfh="4h"]').click(); await page.waitForTimeout(250);
+    const h = await page.evaluate(() => ({ tf: [...new Set([...document.querySelectorAll('#t tbody tr[data-k]')].map(r => r.cells[1].innerText.trim()))], far: [...document.querySelectorAll('#mx td.far')].length, near: [...document.querySelectorAll('#mx td[data-fcell*="|4h|"]')].some(t => t.classList.contains('far')), sel: document.getElementById('fTfS').value, focus: document.activeElement?.dataset?.tfh }));
+    must(h.tf.join() === '4h' && h.far > 0 && !h.near && h.sel === '4h' && h.focus === '4h', `the 4h head: ${JSON.stringify(h)}`);
+    await page.keyboard.press('Enter'); await page.waitForTimeout(250); must(await page.locator('#tS').innerText() === n0 && !(await page.locator('#mx td.far').count()), 'the head again did not give every timeframe back');
+    // hover: the tile's own colour whole, its count readable on it, and the names it stands under in bold
+    const sel = await page.evaluate(() => { const c = [...document.querySelectorAll('#mx td[data-fcell]')].filter(t => +t.textContent > 0); return c.slice(0, 6).map(t => `#mx td[data-fcell="${t.dataset.fcell}"]`) });
+    for (const q of sel) { const b = await page.locator(q).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(260);
+      const m = await page.evaluate(x => { const td = document.querySelector(x), cs = getComputedStyle(td), cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), rgb = c => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3) }, lum = c => { const v = rgb(c).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] };
+        const a = lum(cs.backgroundColor), b = lum(cs.color), pr = document.createElement('i'); pr.style.color = td.classList.contains('u') ? 'var(--up)' : 'var(--down)'; document.body.appendChild(pr); const full = rgb(getComputedStyle(pr).color).join() === rgb(cs.backgroundColor).join(); pr.remove();
+        return { full, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), names: [...document.querySelectorAll('#mx .nmd')].map(e => e.textContent.trim()) } }, q);
+      must(m.full && m.ratio >= 3 && m.names.length === 3, `${theme} ${q}: ${JSON.stringify(m)}`) }
+    await page.mouse.move(5, 5); await page.waitForTimeout(80); must(!(await page.locator('#mx .nmd').count()), 'a name stayed bold after the pointer left');
+  }
+});
+await step('MF1 More and the filters in the list\'s head (CP239): More opens in the window with its own filters, counts those chosen, Esc closes it; a filter changed is marked and Reset comes and goes; at 1440, 1152 and 390', async () => {
+  for (const w of [1440, 1152, 390]) {
+    await open(w); await chartReady(); if (w < 1000) await page.evaluate(() => scrollTo(0, scrollY + document.getElementById('tfl').getBoundingClientRect().top - 60)); await page.waitForTimeout(100);
+    must(await page.locator('#fReset').isHidden(), `${w}: Reset with nothing to reset`);
+    await page.locator('#fMoreB').click(); await page.waitForTimeout(100); const q = await page.evaluate(() => { const b = document.getElementById('fMore').getBoundingClientRect(), pts = [[b.left + 4, b.top + 4], [b.right - 4, b.top + 4], [b.left + 4, b.bottom - 4], [b.right - 4, b.bottom - 4]]; return { l: b.left, r: innerWidth - b.right, b: innerHeight - b.bottom, seen: pts.every(([x, y]) => document.getElementById('fMore').contains(document.elementFromPoint(x, y))) } });
+    must(q.l >= 0 && q.r >= 0 && q.b >= 0 && q.seen, `${w}: More is cut by the window: ${JSON.stringify(q)}`);
+    await page.selectOption('#fTgt', { index: 1 }); await page.waitForTimeout(150); must(/1/.test(await page.locator('#fMoreT').innerText()) && await page.locator('#fReset').isVisible(), `${w}: a filter in More is not told: "${await page.locator('#fMoreT').innerText()}"`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(100); must(await page.locator('#fMore').isHidden() && await page.evaluate(() => document.activeElement?.id === 'fMoreB'), `${w}: Esc did not close More and give the focus back`);
+    await page.locator('#fReset').click(); await page.waitForTimeout(150); must(await page.locator('#fReset').isHidden() && !/\d/.test(await page.locator('#fMoreT').innerText()), `${w}: Reset left a filter`); await noSideways();
+  }
+});
+await step('IN1 the instant chart (CP241): the candles of the rows in view are read together before a click; a row clicked draws within 50 ms with no file read, though a file takes 400 ms; the whole history comes when the pointer is on the chart, the view unmoved; without kept candles the chart reads the files as before', async () => {
+  const packs0 = (await asks()).packs.length; await open(1440, 'light', { set: 'barsdelay=400' }); await chartReady(); await page.waitForTimeout(300);
+  const a0 = await asks(), clicks = () => page.evaluate(async () => { const out = []; for (const k of [...document.querySelectorAll('#t tbody tr[data-k]')].slice(1, 11).map(r => r.dataset.k)) { const t0 = performance.now(); document.querySelector(`#t tbody tr[data-k="${CSS.escape(k)}"]`).click(); while (!document.querySelector('#cvw > svg') || !document.getElementById('cMsg').hidden) await new Promise(r => setTimeout(r, 1)); out.push(performance.now() - t0) } return out.sort((x, y) => x - y) });
+  const ms = await clicks(), a1 = await asks(); must(ms[5] <= 50 && ms[9] <= 100 && a1.bars === a0.bars, `a click took ${ms.map(x => x.toFixed(0)).join(' ')} ms and read ${a1.bars - a0.bars} files`);
+  must(a1.packs.length - packs0 <= 12 && a1.packs.every(x => x.tickers.length <= 60), `${a1.packs.length - packs0} requests of kept candles`);
+  // rows further down come with their candles too: the list scrolled, then a click
+  await page.evaluate(() => { document.getElementById('tw').scrollTop = 3000 }); await page.waitForTimeout(400);
+  const far = await page.evaluate(async () => { const tw = document.getElementById('tw').getBoundingClientRect(), r = [...document.querySelectorAll('#t tbody tr[data-k]')].find(x => x.getBoundingClientRect().top > tw.top + 100), t0 = performance.now(); r.click(); while (!document.querySelector('#cvw > svg') || !document.getElementById('cMsg').hidden) await new Promise(q => setTimeout(q, 1)); return performance.now() - t0 }); must(far <= 50 && (await asks()).bars === a1.bars, `a row further down took ${far.toFixed(0)} ms`);
+  const v0 = await viewR(), p = await plot(), n0 = (await view()).last; await page.mouse.move(p.left + 200, p.top + 100); await page.waitForTimeout(1000); const v1 = await viewR(), n1 = (await view()).last;
+  must((await asks()).bars === a1.bars + 1 && n1 >= n0 && ['x0', 'x1', 'y0', 'y1'].every(k => Math.abs(v0[k] - v1[k]) < 0.01), `the whole history: ${JSON.stringify([n0, n1, v0, v1])}`);
+  must(await page.locator('#cvw g.axh line').count() === 2, 'the crosshair went as the history came'); await page.mouse.move(5, 5); await page.waitForTimeout(100); must(!(await page.locator('#cvw g.axh line').count()), 'the crosshair stayed after the pointer left');
+  await set('packs=0&barsdelay=0'); await page.reload(); await page.waitForFunction(() => document.body.dataset.ready); await chartReady(); const b0 = (await asks()).bars; await page.locator('#t tbody tr[data-k]').nth(4).click(); await chartReady(); must((await asks()).bars > b0, 'without kept candles no file was read');
+  note.push(`IN1: a click to the chart ${ms[5].toFixed(1)} ms (the slowest ${ms[9].toFixed(1)}), a row further down ${far.toFixed(1)}`);
+});
+
 /* ---------- S: the screen, the settings ---------- */
 await step('S1 the Screen toggles (15m, 1h, 4h and 1D all on by default, PS-R14; CP63), Alt+S and the progress in the Screen button; the screen asks the timeframes chosen', async () => {
   const n0 = (await asks()).scan;
@@ -962,10 +1039,10 @@ await step('S1 the Screen toggles (15m, 1h, 4h and 1D all on by default, PS-R14;
   must(a0.scan === n0, `opening the page screened ${a0.scan - n0} time(s)`);
   must(await page.locator('#mx thead tr.tf th[colspan]').count() === 4, 'the heatmap has not four timeframes');
   must(!(await page.locator('#mx thead tr.tf th[colspan]').first().evaluate(t => t.classList.contains('off'))) && await page.locator('#mx td[data-fcell*="|15m|"]:not(.z)').count() > 0, 'the heatmap counts no 15m pattern when the page opens');
-  must(!(await page.locator('#fTf button[data-v="15m"]').isDisabled()), 'the 15m filter is off when the page opens');
-  await page.locator('#fTf button[data-v="15m"]').click(); await page.waitForTimeout(150);
+  must(!(await tfOff('15m')), 'the 15m filter is off when the page opens');
+  await pickTf('15m');
   must(/^\d/.test(await page.locator('#tS').innerText()) && await page.locator('#t tbody tr[data-k*="|15m|"]').count() > 0, 'no 15m row in the table when the page opens');
-  await page.locator('#fTf button[data-v="all"]').click(); await page.waitForTimeout(100);
+  await pickTf('all');
   // 15m turned off beside Screen: the next screen asks the other three
   await page.locator('[data-sc="15m"]').click();
   must(await page.locator('#bScr').evaluate(b => b.classList.contains('ready')), 'the Screen button is not ready after a change');
@@ -974,7 +1051,7 @@ await step('S1 the Screen toggles (15m, 1h, 4h and 1D all on by default, PS-R14;
   await page.waitForFunction(() => document.getElementById('bScrT').textContent === 'Screen', null, { timeout: 8000 });
   const a = await asks(), last = a.bodies[a.bodies.length - 1];
   must(JSON.stringify(last.timeframes) === JSON.stringify(['1h', '4h', '1D']) && last.profile === 'strict', `asked ${JSON.stringify(last)}`);
-  must(await page.locator('#fTf button[data-v="15m"]').isDisabled(), '15m is still on in the heatmap after a screen without it');
+  must(await tfOff('15m'), '15m is still on in the heatmap after a screen without it');
   await noSideways();
 });
 await step('W1 opening the page shows the stored results and screens nothing (PS-R12): no /scan; stored results older than the newest data keep their date and mark Screen ready; none stored, the page says to press Screen, and Screen screens', async () => {

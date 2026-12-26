@@ -1,5 +1,13 @@
 # Database changelog
 
+## 2026-12-26 — EXEC-CHART-PATTERNS CP241: a table for the candles of Pattern Scan's newest results
+
+- **The user's go (2026-12-26):** "Deploy ke beta", to "Deploy semuanya ke beta sekarang?", asked with the empty table it adds (CP242, CP243).
+- **`20261226_010_edge_bff_pattern_scan_candles.sql`** (sha256 `a5e523e3…`), on orc-test-runner with `migration_job.py`: rehearsed (job `7be16bb8`, rolled back), then applied (job `f6c426f7`, 11:14 UTC); `DATABASE_URL` removed after each.
+- **The new table `edge_bff.pattern_scan_candles`** (`result_id`, `ticker`, `pack`; key both; `result_id` follows `edge_bff.pattern_scan_results` and goes with it; a pack is at most 64 KB): one stock's candles for the first view of its chart, packed, beside the newest result of a timeframe and profile. A store only: edge-bff reads it beside its requests into memory. No other table touched.
+- **Read back:** the three columns, the constraints, no row; `edge_bff_runtime` may SELECT, INSERT and DELETE, not UPDATE or TRUNCATE.
+- **DATABASE_SCHEMA.md:** unchanged (it covers the schema `public`; this is `edge_bff`).
+
 ## 2026-12-26 — UD714: the decimals a pair's price is written with (Postgres-Assets, not the IDX database)
 
 - **The user's go (2026-12-26):** "Perbaiki lalu pasang" (UD714 with UD716; RAILWAY_CHANGELOG.md holds the question).

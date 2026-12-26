@@ -41,6 +41,7 @@ import { errorFields, log } from '../../screener-worker/src/log.ts';
 import { materialize } from '../../screener-worker/src/snapshot.ts';
 import type { IndexEntry, SnapshotDesc, ThreadSnapshot } from '../../screener-worker/src/snapshot.ts';
 import type { FrameView } from '../../screener-worker/src/intraday.ts';
+import { packCandles, packFrom } from '../../edge-bff/shared/candle-pack.ts';
 import type { FrameSource, Lease } from '../../screener-worker/src/frames.ts';
 import { ScreenerError } from '../../edge-bff/screener/src/core/errors.ts';
 
@@ -134,6 +135,14 @@ export function patternRows(patterns: readonly Pattern[], T: readonly string[], 
   }
   return out;
 }
+/** CP241: the candles the first view of a stock's rows needs, packed (shared/candle-pack.ts): the bars the scan read, so the chart shows
+    what the patterns were found on. null: no row, or a bar without a price. */
+export function candlesOf(rows: readonly PatternRow[], bars: Bars) {
+  if (!rows.length) return null;
+  const T = bars.T as string[], at = new Map(T.map((t, i) => [barKeyOut(t), i])), n = T.length;
+  const spans = rows.map(r => { const xs = [r.t_start, ...r.anchors.map(a => a.t)].map(t => (t === null ? undefined : at.get(t))).filter((x): x is number => x !== undefined); return xs.length ? [Math.min(...xs), Math.max(...xs)] as const : [n - 1, n - 1] as const });
+  return packCandles(T, bars.O, bars.H, bars.L, bars.C, packFrom(spans, n));
+}
 /** The newest bar's volume over the mean of the RVOL_BARS bars before it; null without all of them or a zero mean. */
 export function rvolAt(V: readonly (number | null)[], last: number): number | null {
   if (last < RVOL_BARS) return null;
@@ -149,10 +158,11 @@ export function rvolAt(V: readonly (number | null)[], last: number): number | nu
     timeframe, the frame installed under `frame` (frames.ts frameKey); maxBars: the newest bars a stock is scanned on
     (null: every bar the frame holds). */
 export interface PatternTask { kind: 'patterns'; sid: string; tf: PatternTf; frame: string | null; profile: Profile; tickers: string[]; maxBars: number | null }
-export interface PatternChunk { kind: 'patterns'; json: string; rows: number; scanned: number; skipped: Record<string, number>; busy_ms: number }
+/** candles: the packed candles of each stock with a row (CP241), as `"TICKER":{...}` parts joined */
+export interface PatternChunk { kind: 'patterns'; json: string; candles: string; rows: number; scanned: number; skipped: Record<string, number>; busy_ms: number }
 export function runPatternChunk(task: PatternTask, snap: ThreadSnapshot, frame: FrameView | undefined, cancelled: () => boolean): PatternChunk {
   const t0 = performance.now(), config = PROFILES[task.profile];
-  const parts: string[] = [], skipped: Record<string, number> = {};
+  const parts: string[] = [], candles: string[] = [], skipped: Record<string, number> = {};
   const skip = (reason: string) => { skipped[reason] = (skipped[reason] ?? 0) + 1 };
   let rows = 0, scanned = 0, failures = 0;
   for (const ticker of task.tickers) {
@@ -175,6 +185,7 @@ export function runPatternChunk(task: PatternTask, snap: ThreadSnapshot, frame: 
       const found = patternRows(r.patterns, bars.T as string[], bars.C as (number | null)[], bars.V as (number | null)[],
         { ticker, name: row.name, sector: row.sector, value20: row.adv20_idr ?? null }, task.tf);
       for (const x of found) parts.push(JSON.stringify(x));
+      const pack = candlesOf(found, bars); if (pack) candles.push(`${JSON.stringify(ticker)}:${JSON.stringify(pack)}`);
       rows += found.length;
     } catch (e) {
       // one stock the engine cannot read is skipped, never the chunk (the first error of a chunk is logged)
@@ -182,7 +193,7 @@ export function runPatternChunk(task: PatternTask, snap: ThreadSnapshot, frame: 
       if (!failures++) log('error', 'pattern_engine_failed', { ticker, timeframe: task.tf, profile: task.profile, ...errorFields(e, true) });
     }
   }
-  return { kind: 'patterns', json: parts.join(','), rows, scanned, skipped, busy_ms: Math.round(performance.now() - t0) };
+  return { kind: 'patterns', json: parts.join(','), candles: candles.join(','), rows, scanned, skipped, busy_ms: Math.round(performance.now() - t0) };
 }
 
 /* ---- the main thread's half ---------------------------------------------------------------------------------------- */
@@ -211,7 +222,7 @@ interface TfScan {
   key: string; tf: PatternTf; profile: Profile; snap: ScanSnap;
   state: 'running' | 'done' | 'failed';
   total: number; done: number; chunks: number;
-  parts: string[]; rows: number; scanned: number; skipped: Record<string, number>; asOf: string | null;
+  parts: string[]; candles: string[]; rows: number; scanned: number; skipped: Record<string, number>; asOf: string | null;
   dataVersion: string; finishedAt: string | null;
   error: unknown; stopped: boolean; jobs: Set<{ cancel(): void }>; startedAt: number;
 }
@@ -305,7 +316,7 @@ export class PatternScans {
     if (!pending) {
       const timeframes = Object.fromEntries(scans.map(x => [x.tf, this.meta(x)]));
       const head = { profile: req.profile, engine: this.host.engine, published_at: published, timeframes };
-      const result = `${JSON.stringify(head).slice(0, -1)},"patterns":[${scans.map(x => x.parts.join(',')).filter(Boolean).join(',')}]}`;
+      const result = `${JSON.stringify(head).slice(0, -1)},"patterns":[${scans.map(x => x.parts.join(',')).filter(Boolean).join(',')}],"candles":{${scans.map(x => `${JSON.stringify(x.tf)}:{${x.candles.join(',')}}`).join(',')}}}`;
       const json = Buffer.from(`{"state":"done","key":${JSON.stringify(req.key)},"result":${result}}`);
       pending = gzipAsync(json).then(gz => {
         const out = { gzip: new Uint8Array(gz), etag: `"${sha(id)}"` };
@@ -341,7 +352,7 @@ export class PatternScans {
   }
 
   private launch(key: string, s: ScanSnap, tf: PatternTf, profile: Profile): void {
-    const x: TfScan = { key, tf, profile, snap: s, state: 'running', total: s.desc.rows.length, done: 0, chunks: 0, parts: [], rows: 0, scanned: 0,
+    const x: TfScan = { key, tf, profile, snap: s, state: 'running', total: s.desc.rows.length, done: 0, chunks: 0, parts: [], candles: [], rows: 0, scanned: 0,
       skipped: {}, asOf: tf === '1D' ? s.desc.data.evaluation_date : null, error: null, stopped: false, jobs: new Set(), startedAt: performance.now(),
       dataVersion: dataVersion(tf, s.files.price ?? '', tf === '1D' ? null : s.intraday[tf]?.sha256 ?? null), finishedAt: null };
     this.scans.delete(key); this.scans.set(key, x);
@@ -409,6 +420,7 @@ export class PatternScans {
       for (const [k, c] of out.entries()) {
         if (!c) { x.skipped.scan_failed = (x.skipped.scan_failed ?? 0) + chunks[k].length; continue }
         if (c.json) x.parts.push(c.json);
+        if (c.candles) x.candles.push(c.candles);
         x.rows += c.rows; x.scanned += c.scanned;
         for (const [r, n] of Object.entries(c.skipped)) x.skipped[r] = (x.skipped[r] ?? 0) + n;
       }

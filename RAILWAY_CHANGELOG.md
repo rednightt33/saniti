@@ -103,6 +103,19 @@
 - **Not carried by this deploy:** backtest-worker and alert-worker (CLI uploads; they keep the formulas before T0, the same figures for a stock), terminal-publisher, terminal-api-live, edge-bff-live.
 - **CI of `d1a8ff333`, read 17:48 UTC:** "Record statuses follow the deploys" red (ERRORS M1133's heading said "live" of a worker the live site does not run; corrected with this entry); image builds, the Backtest page's smoke and the look-ahead gate green. Read to its end at 18:14 UTC: "Generated files are current" red for M1158 alone (63 passed); "Backend tests" red in one job, asset-redis-worker's test (ERRORS M1159, a test only). All three are corrected on the branch and move with UD712.
 
+## 2026-12-25 — EXEC-CHART-PATTERNS CP215: a faster pattern engine, no Lower TF under one hour, stored scans of an old engine; the beta (`edge-bff`) and pattern-worker on `a6609b0d`
+
+- **The user's words (2026-12-25):** "Deploy sekarang", to "Boleh saya deploy ketiga perbaikan ini ke beta dan pattern-worker sekarang?", asked with the measured times, the rule on Lower TF, the services, the live site and what the first Screen does.
+- **What moved:** the engine in a little over half the time with the same patterns (CP213, ERRORS M1339); no pattern marked Lower TF on bars under one hour (CP214); edge-bff knows the engine of its own build (CP212, ERRORS M1338: `catalog/chart_patterns.json`).
+- **Sync (16:03 UTC, right before the push):** `origin/main` `2d07745a3` (another session's test fix and records, on the beta since 15:25 UTC as `b1b4b9d6`), contained; nothing WAITING or BUILDING.
+- **`main` `2d07745a3` → `a6609b0d`** (fast-forward, 16:03 UTC): **`edge-bff` (the beta) `e77c55f3`** SUCCESS (`/version` `a6609b0d` at 16:04 UTC, `/ready` 200); **pattern-worker `1ff3ad84`** SUCCESS (start 16:04:01 UTC with engine `cp-4b4366a9aad7d179`, the identity edge-bff's build names). screener-worker and market-ai-orc SKIPPED.
+- **Rollback:** redeploy `edge-bff` `b1b4b9d6` and pattern-worker `249fad7f`.
+- **What the live site sees:** nothing: its code stays `6c739f7f`; Pattern Scan and I68 are lab.
+- **Read after it:** the user's Screen of 16:10 UTC: 1D 63 s, 4h 201 s, 1h 359 s, 15m 497 s from the start, 833 stocks each, no chunk failed (ERRORS M1339); 15m with 228 rows fewer than the engine before (CP214). Not read: the 15m rows themselves on the page.
+- **CI on `main` at this commit:** image builds and Backtest page smoke green; Record statuses red (13 entries M1404 to M1420 of another session say not deployed); the look-ahead gate, Generated files and Backend tests cancelled at 16:18 UTC by that session's next push `61c8132e5`, which contains this commit: all four runs green there (the look-ahead gate, Generated files, Backend tests, Record statuses).
+- **Checks before, on the merged tree:** the engine's suite 144, the pattern-worker 22, Pattern Scan's server tests 37, page tests 85 and look check 50 steps, the Terminal's chart-pattern tests, the tripwire; the patterns equal to the last figure against `de61b005` on bars of one hour and longer.
+- **Not changed:** edge-bff-live, terminal-api, the publisher, the other workers.
+
 ## 2026-12-25 — A test brought to the agreed rule (UD657, ERRORS M1150): the beta (`edge-bff`) on `2d07745a3`
 
 - **The user's words (2026-12-25):** "Push perbaikan tes", the answer to "Push perbaikan tes ini ke main sekarang?", given for this push; told before it: the beta is built again without a visible change.
