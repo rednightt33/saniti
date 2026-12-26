@@ -57,8 +57,8 @@
 .stale .btn[data-a="now"]{margin-left:auto}
 @media(max-width:760px){.pg .head .btn kbd{display:none}}
 @container (max-width:760px){.pg .head .actions>.go{grid-column:auto}.btn.now{width:auto}}
-/* the page's head: the name gives way (…), never the buttons, so "edited" or a long name moves none of them; under 1240 px two lines, always */
+/* the page's head: the name gives way (…), never the buttons, so "edited" or a long name moves none of them; under 1290 px two lines, always (at 1250 to 1280 px five of the presets' names were cut) */
 .pg .head{flex-wrap:nowrap}.hd-t{flex:1 1 0;min-width:0}.scn{min-width:0;flex-wrap:nowrap}.scn>*{flex:none}.scn .ttl{flex:0 1 auto;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pg .head .actions{flex:none;flex-wrap:nowrap}
 @container (max-width:1480px){.pg .head .btn kbd{display:none}.btn.now{width:118px}}
-@container (max-width:1240px){.pg .head{flex-wrap:wrap}.hd-t{flex:1 0 100%}}
+@container (max-width:1290px){.pg .head{flex-wrap:wrap}.hd-t{flex:1 0 100%}}
 @container (max-width:760px){.pg .head .actions{width:100%}.btn.now{width:auto}.pg .head .pills{flex-wrap:wrap}.scn .ttl{white-space:normal}}
