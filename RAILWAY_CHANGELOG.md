@@ -1,5 +1,34 @@
 # Railway changelog
 
+## 2026-12-26 — ERRORS M1252 (UD922): the four senders of Telegram messages that gave up before telegram-monitor woke
+
+- **The user's words (2026-12-26):** "ok", to "Boleh saya unggah empat layanan pengirim Telegram itu sekarang?", asked with the four named, what is at stake, and that the two live-price services drop their connections for a moment while the IDX is closed.
+- **Sync (11:54 UTC):** `origin/main` `d45293d70`, contained; nothing WAITING or BUILDING. The code of each differed from what it ran by this change alone (`git diff` against `7a2dc08b3`, `7a2dc08b3`, `753d2b482` and `ae193e65`).
+- **CLI uploads of `d45293d70`, 11:55 UTC, all SUCCESS by 11:56:02:** **asset-price-cron `1f041ceb`** and **asset-publisher `1788398d`** (their own `deploy.sh`; no run started: their schedules stay `10,50 0 * * *` and `35 * * * *`), **asset-redis-worker `5c23e558`**, **idx-redis-worker `d30fcd60`** (`git archive` of its folder).
+  Rollbacks: `cc1b5184`, `7d92dab9`, `0bb5c30b`, `ad98ef4a`. No variable, no migration.
+- **asset-price-loader is not uploaded** (`ce9a83fb`): an upload runs its steps at once, and it sends no message; the daily report is asset-price-cron's. It takes the code with its next use.
+- **Read back:** asset-redis-worker 486 of 486 coins ready, 10 of 10 sockets, 0 refused at 11:56:44; idx-redis-worker 56 of 56 sockets, 4,583 series, no reconnect at 11:56:47; the two scheduled services logged nothing (no run). No message was sent to try it: the next one shows it (the daily report of the coins
+  at 07:18 WIB). The logs before: no message was lost, three needed their second try (2026-12-22, 24 and 26, `URLError`).
+- **What the live site sees:** nothing new: the same prices through the same Redis.
+
+## 2026-12-26 — EXEC-SCREENER-SIMPLE stage 3 (UD920): the new Screener as a lab tab; a new service `screener-table`, terminal-api `52798655`, the beta (`edge-bff`) on `ac7f499eb`
+
+- **The user's words (2026-12-26):** "Pasang di beta", to "Boleh saya pasang Screener baru ini di beta, khusus admin?", asked with the five steps, the cost ($2 to 3 a month), that the live site does not change and that only the author tested it. Before it: "Sebelum kamu deploy ke beta, lakukan sync dulu … Saya mau
+  schooner fitur tambahan ini berada di atas arsitektur yang saat ini sudah ada di main."
+- **Sync:** `origin/main` moved four times while the steps ran (`f87f957e2`, `add76fdad`, `e5a2c6b10`, `394d2ea03`: the Radar's icons and Pattern Scan of other sessions, all on the beta by their own deploys); each was merged and tested with before the push. Nothing WAITING or BUILDING.
+- **1. Migrations** `20261226_010` (screener2) and `20261226_011`, 11:19 UTC (DATABASE_CHANGELOG.md).
+- **2. Variables** (names only): `TERMINAL_SERVICE_KEY_SCREENER_TABLE` on terminal-api (a new secret); on screener-table `SCREENER_TABLE_KEY` (a new secret), `TERMINAL_PROXY_KEY` (a reference to terminal-api's), `TERMINAL_URL`, `SCREENER_TABLE_FILE_ORIGIN`, `SCREENER_TABLE_DIR`, `PORT`;
+  on edge-bff `SCREENER_TABLE_URL` and `SCREENER_TABLE_KEY` (a reference). Read back: both keys equal on their two sides, 64 characters, unlike every other.
+- **3. terminal-api `52798655`** SUCCESS 11:22:04 UTC (CLI upload of `git archive` of `bdde2627c`): the new account may read the market files and the Radar's. Read back: 975 and 486 manifests read ahead, none failed. Rollback: redeploy `70361ac2`. terminal-api-live is not touched.
+- **4. `screener-table`** (`c973a9ea-e170-4d0f-9b9b-80bd55f8eab4`), created 11:19 UTC in `dev`, region sfo, 4 GB, restart ALWAYS, health `/health`, volume `screener-table-volume` (`b9025248-7c2d-4ee4-a9e7-10629ae1cbc0`, 5 GB, `/data`); deployment `1541a441` SUCCESS 11:25:40 UTC (CLI upload of the paths its Dockerfile copies, `14742a548`).
+  Its first table 11:34:52 UTC: 862 stocks, 17,728 series, 121 broker days, 672 MB, 9 min 13 s; the DuckDB file 29 s later (579 MB). Memory 3.2 GB at the most with what the system keeps of files, 0.10 GB after it.
+- **5. `main` `394d2ea03` → `ac7f499eb`** (fast-forward, 11:37:00 UTC): **`edge-bff` (the beta) `cb26671b`** SUCCESS 11:37:54 UTC (`/version` `ac7f499eb`, `/ready` 200). screener-worker, pattern-worker, telegram-monitor unchanged. Rollback: redeploy `552e7ea8`; the tab is then gone and nothing else is.
+- **Read back over the private network** (`verification/screener/new_screener/live_check.py` on orc-test-runner, jobs `e6e35ac9` and `cc5077b2`, `VAR_REMOVED`): VERDICT PASS. 14 presets and RSI on four timeframes answered, median 8 ms, longest 14 ms; a wrong key 401; a condition without its number 400. **The 11 presets the current Screener has too:
+  the same stocks, 184 of 184**, both on the publication of 23 December.
+- **Not read back:** the page as a signed-in user (the session has no sign-in): the user's eye. Without a session its address answers 404, as Pattern Scan's does (a lab tab names itself to nobody else).
+- **What the live site sees:** nothing (`6c739f7f`, `/ready` 200, `/screener2-app/` 404).
+- **`.railway/railway.ts`** was edited by hand. **Tested by its author only** (RECHECK.md).
+
 ## 2026-12-26 — UD659 (ERRORS M1195): the Radar's filters by icon and name, and which filters found a stock; the beta (`edge-bff`) on `add76fdad`
 
 - **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perubahan Radar ini ke beta?", asked with what changes, the one sentence that differs from the agreed mockup, that only the author tested it, and that the live site and the other services do not change.
