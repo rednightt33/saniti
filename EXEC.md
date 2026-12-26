@@ -30414,6 +30414,23 @@ s.d. 25 Des 2026 (77.386 jam), tanpa token:
 - User 2026-12-27 "ok setuju": angka live open interest dan long/short dari TradingView dipakai dulu, lalu diganti angka arsip Binance begitu file hariannya terbit.
 - Uji: `verification/asset_door/derivatives_live_probe.py` dan `derivatives_live_check.py`, 2026-12-26 18:30 s.d. 20:06 UTC. Hanya membaca; belum ada layanan.
 
+**Hasil uji live (2026-12-26 18:30-20:06 UTC, 10 koin, dari kontainer sesi, bukan dari Railway):** dua sambungan sejajar; A diputus sengaja 12 kali, B tidak.
+- Candle Binance tiba median 0,08 detik sesudah waktunya (paling lama 0,73). Jeda antarkabar satu koin: futures median 0,64 detik, spot 2,0; koin sepi bisa diam sampai 206 dan 1.002 detik, jadi diam bukan tanda putus.
+- Pergantian jam 19:00 dan 20:00 UTC: B menerima 34 dari 34 candle penutup, median 0,2 detik, paling lama 3,1. A, yang terputus melewati pergantian jam, menerima 0 dari 34 dan kehilangan 0-0,87 % volume jam itu.
+- Putus sendiri: 2 kali (A spot 19:44:32, B spot 19:58:56), masing-masing pulih dalam 1,8 detik, tidak pernah bersamaan. Perekam lain di kontainer yang sama juga terputus dari TradingView dan Binance antara 19:43 dan
+  19:57, jadi jaringan kontainer dicurigai, belum terbukti.
+- Likuidasi: B 85, A 84. Total jam 19:00 UTC sama persis dengan `LQBUY`/`LQSELL` TradingView pada 11 dari 11 koin-sisi: TradingView bisa menambal jam yang terlewat. Menurut dokumentasi Binance alirannya mengirim
+  paling banyak satu likuidasi per kontrak per detik, jadi totalnya bisa lebih kecil dari yang sebenarnya, di kedua sumber.
+- Funding: settlement 20:00 UTC untuk 6 kontrak; perubahan terlihat 1,1-1,2 detik sesudahnya.
+- TradingView: open interest berubah tiap 30 detik (DATA, GRAM, PEPE 60). Angka penutup jam (nilai buka candle berikutnya) tersedia 41-127 detik (open interest) dan 309-338 detik (long/short) sesudah jam berganti, dan
+  tidak berubah lagi sesudahnya. Harga lebih lambat dari Binance median 0,72 detik, funding 1,1 detik (paling lama 122 di pergantian jam).
+- Belum diuji: aliran Binance dari Railway; 322 koin sekaligus; lebih dari 96 menit; angka jam 18:00 dan 19:00 lawan arsip (file harian 26 Des terbit sekitar 27 Des sore WIB; candle penutupnya di
+  `verification/asset_door/derivatives_live_closed_20261226.jsonl`).
+
+**Usul bentuk layanan live (menunggu go user):** satu layanan kecil baru di Railway, dua sambungan Binance sejajar, ditambah open interest dan long/short dari TradingView. Baris jam ditulis sesudah jam ditutup dan dilengkapi
+sekitar 6 menit sesudahnya. Jam yang terlewat kedua sambungan: harga, volume dan likuidasi dari TradingView, HAKA/HAKI dari arsip harian. Arsip harian Binance menggantikan angka live dan mengisi rasio Top Trader (H+1).
+Urutan: kode dan tes di branch; pasang untuk 10 koin selama 24 jam dan cocokkan dengan arsip; lalu semua koin.
+
 
 ## EXEC-STOCKBIT-ACTIVITY — the broker import reads by broker (`/order-trade/broker/activity`) instead of by symbol (ERRORS M1066, M753) (plan and tests approved 2026-12-13)
 
