@@ -215,6 +215,10 @@ await step('HD1 every head of the table on one line and whole (KS-01, CP77): 144
     await allCols(); const hs = await heads('.allc table'), fit = await page.evaluate(() => { const b = document.querySelector('.allc .tw'); return b.scrollWidth - b.clientWidth });
     must(Object.keys(hs).length === 14 && fit <= 1, `page ${w}: the window shows ${Object.keys(hs).length} columns, ${fit} px too wide`);
     for (const [k, whole, brief] of WHOLE) must((hs[k][0] === whole || hs[k][0] === brief) && hs[k][1].startsWith(whole + ': '), `page ${w}: the window's ${k} head: ${JSON.stringify(hs[k])}`);
+    // every cell whole but the longest pattern name, whose title says it ("15m" read "1…": the window measured its columns while it opened at 99 % of its size, ERRORS M1423), and the list to the window's foot
+    const cutIn = q => page.evaluate(sel => [...document.querySelectorAll(sel + ' tbody tr[data-k]:not(.vsp) td')].filter(td => td.scrollWidth > td.clientWidth + 0.5 && !(td.cellIndex === 2 && (td.title || td.closest('tr').title || td.querySelector('[title]')?.title || '').includes(td.innerText.trim().split('\n')[0]))).map(td => `${td.closest('tr').dataset.k.split('|')[0]} ${td.innerText.trim().slice(0, 14)}`).slice(0, 5), q);
+    must(!(await cutIn('.allc')).length && !(await cutIn('#t')).length, `page ${w}: cells cut: in the window ${await cutIn('.allc')}; in the list ${await cutIn('#t')}`);
+    const under = await page.evaluate(() => document.querySelector('.allc .xw-b').getBoundingClientRect().bottom - document.querySelector('.allc .ft').getBoundingClientRect().bottom); must(Math.abs(under) <= 2, `page ${w}: ${under.toFixed(0)} px blank under the window's notes`);
     await page.keyboard.press('Escape'); await page.waitForTimeout(150); must(!(await page.locator('.allc').count()) && await page.evaluate(() => document.activeElement?.id === 'bAll'), `page ${w}: Esc did not close the window and give the focus back`);
   }
 });

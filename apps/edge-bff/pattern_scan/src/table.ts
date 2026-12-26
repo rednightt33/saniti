@@ -74,11 +74,12 @@ const textW = (e: Element | null) => { if (!e || !rg) return 0; rg.selectNodeCon
 /** seen: the rows drawn now and the SEEN_ON after them, whenever they change (CP241: their candles are read before a click) */
 export interface TableHooks { select(r: Row, how: 'click' | 'enter' | 'key'): void; sortChanged(): void; seen?(rows: Row[]): void }
 const SEEN_ON = 20;
-/** cols: the columns shown (every one by default); fill: the list is as tall as its card leaves it, with the short line of keys under it */
-export interface TableOpts { cols?: Column[]; fill?: boolean }
+/** cols: the columns shown (every one by default); fill: the list is as tall as its card or window leaves it; brief: it stands beside the
+    chart (the short line of keys under it, the name line dropped before a pattern's name is cut) */
+export interface TableOpts { cols?: Column[]; fill?: boolean; brief?: boolean }
 /** the room before a sort mark (.evg th .ar): the measured table does not carry that class yet, and its last column's mark passed the edge by 1 px */
 const MARK_GAP = 2;
-const KEYS_LINE = '<span><kbd>↑</kbd> <kbd>↓</kbd> browse, the chart follows · Levels are geometry, not a forecast</span>';
+const KEYS_LINE = '<span><span class="ky"><kbd>↑</kbd> <kbd>↓</kbd> browse, the chart follows · </span>Levels are geometry, not a forecast</span>';   // .ky: not on a phone, which has no such keys
 export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElement, count: HTMLElement, foot: HTMLElement, hooks: TableHooks, opt: TableOpts = {}) {
   let COLS = opt.cols ?? EVERY, RH = ROW;
   /** CP77: the shorter heads shown (the columns do not fit the box with the whole ones) */
@@ -218,7 +219,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     }
     /* a list beside the chart: before a name line of a few letters or a cut pattern, the name line goes whole (it is in the row's title
        and in the window of every column) and the rows are shorter */
-    if (opt.fill && (!P || P.nm < NAME_MID || P.px < PADX || Number.isFinite(P.pc))) {
+    if (opt.brief && (!P || P.nm < NAME_MID || P.px < PADX || Number.isFinite(P.pc))) {
       t.classList.remove('dense'); t.classList.add('nonm'); sh = false; M = measure(drawn, far)(whole); P = plan(M, W);
       if (!P || P.px < PADX || Number.isFinite(P.pc)) { sh = true; M = measure(drawn, far)(brief); P = plan(M, W) }
       if (!P || Number.isFinite(P.pc)) { t.classList.add('dense'); M = measure(drawn, far)(brief); P = plan(M, W) }
@@ -299,7 +300,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
       + (short ? 'To go = To breakout or To target, the move from the close to the breakout (passed once broken) or to the target; Fails at = Invalidation, the price that ends the pattern; '
         + 'Age = Age bars, since the breakout or since first seen; Value = Value 20D, the average value traded a day over 20 days; Vol = Volume ÷ 20 bars, the last bar\'s volume ÷ its 20-bar average.'
         : 'Value 20D = average value traded a day; Volume ÷ 20 bars = the last bar\'s volume ÷ its 20-bar average.');
-    if (opt.fill) { foot.innerHTML = KEYS_LINE; foot.title = words } else foot.textContent = words;
+    if (opt.brief) { foot.innerHTML = KEYS_LINE; foot.title = words } else foot.textContent = words;
   }
   function notes() {
     const lab = (k: string) => colName(k);
@@ -332,7 +333,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     if (!opts.keepScroll) tw.scrollTop = 0;
     body();
     const ns = stocksOf(rows);
-    count.textContent = !rows.length ? '' : opt.fill ? `${rows.length.toLocaleString('en-US')} on ${ns.toLocaleString('en-US')} stock${ns === 1 ? '' : 's'}` : `${rows.length.toLocaleString('en-US')} pattern${rows.length === 1 ? '' : 's'} on ${ns.toLocaleString('en-US')} stock${ns === 1 ? '' : 's'} · click a row to draw it`;
+    count.textContent = !rows.length ? '' : opt.brief ? `${rows.length.toLocaleString('en-US')} on ${ns.toLocaleString('en-US')} stock${ns === 1 ? '' : 's'}` : `${rows.length.toLocaleString('en-US')} pattern${rows.length === 1 ? '' : 's'} on ${ns.toLocaleString('en-US')} stock${ns === 1 ? '' : 's'} · click a row to draw it`;
     if (!rows.length) { foot.innerHTML = empty; foot.title = ''; widths = null; t.querySelector(':scope > colgroup')?.remove(); t.style.width = ''; t.style.tableLayout = ''; tw.style.height = ''; setSig = ''; tw.hidden = !!empty; notes(); return }
     tw.hidden = false;
     notesLine();

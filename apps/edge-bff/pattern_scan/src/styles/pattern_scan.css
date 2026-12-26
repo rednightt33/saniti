@@ -160,7 +160,8 @@ html.spl-drag,html.spl-drag *{user-select:none!important}html.spl-vd,html.spl-vd
 /* on one line; a narrow card leaves out when it was first seen, a narrower one breaks between two steps */
 .chartc .steps{padding:7px 16px;font-size:11.5px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}.chartc .steps .s+.s::before{margin:0 7px}
 @container (max-width:830px){.chartc .steps .seen:not(:only-child){display:none}.chartc .steps .seen+.s::before{content:none}}
-@container (max-width:575px){.chartc .lo,.ohw .n{display:none}.ohlc{min-height:42px;align-content:flex-start}.ohlc>:first-child{flex-basis:100%}.chartc .lgw .xlg>*:nth-child(n+3){display:none}.chartc .steps{flex-wrap:wrap;white-space:normal;gap:2px 0}}
+@container (max-width:430px){.ohlc{min-height:42px;align-content:flex-start}.ohlc>:first-child{flex-basis:100%}}   /* a phone: always its two lines, so the card keeps its height as the candles come */
+@container (max-width:575px){.chartc .lo,.ohw .n{display:none}.chartc .lgw .xlg>*:nth-child(n+3){display:none}.chartc .steps{flex-wrap:wrap;white-space:normal;gap:2px 0}}
 .steps .s.w{color:var(--text-3)}.steps b{font-weight:600;color:var(--text)}
 .up{color:var(--green)}.dn{color:var(--red)}.mut{color:var(--text-3)}
 
@@ -292,7 +293,7 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
   .chartc{order:1}.wk .tabc{order:2;height:560px}.heatc{order:3}#cvw{flex:none;height:320px}.mxw{flex:none;max-height:420px}}
 /* a phone: the families' names whole (KS-01): their glyph and their count of shapes give way */
 @media (max-width:400px){   /* the longest name whole at 390 and 360, the counts with it (KS-01): the tree line under the chevron */
-  table.pmx tr.fr th.l svg.pgl,table.pmx tr.fr th.l .fc{display:none}table.pmx tr.fr th.l{padding-left:0;font-size:11px}table.pmx tr.fr th.l .cv{width:9px}
+  table.pmx tr.fr th.l svg.pgl,table.pmx tr.fr th.l .fc{display:none}table.pmx tr.fr th.l{padding-left:3px;font-size:11px}table.pmx tr.fr th.l .cv{width:9px}
   table.pmx tr.fr.open th.l::after,table.pmx tr.sub .tg{left:4px}table.pmx tr.sub th.l{padding-left:17px;font-size:10.5px}table.pmx tr.sub th.l svg.pgl{margin-right:4px}}
 @media (max-width:380px){html .mxw{padding:0 3px}table.pmx tr.sub th.l svg.pgl{margin-right:2px}}
 @media (max-width:640px){
@@ -300,10 +301,11 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
   /* a count of a thousand or more is wider than a phone's cell and read as another one ("1173" as "117", KS-01): "1.2k", the count in its title */
   table.pmx td{font-size:10.5px}table.pmx .nf{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table.pmx .nk{display:inline}
   table.pmx col.nm{width:41%}table.pmx thead tr.ud th{padding:0 1px}table.pmx thead .ar{min-width:0}.mxw{padding:0 8px}.prow{grid-template-columns:1fr}.ph .srch{flex:1 1 200px}.srch input{width:100%}
-  .head .actions{gap:8px}
+  .head .actions{gap:8px}.tabc .ft .ky{display:none}
   /* CP77 (KS-36, L9): the Candles switch under the legend, from the lines' left edge */
   .lgrow{flex-wrap:wrap}.lgrow .lgw{flex:1 1 100%}.lgrow .ctfw{margin-left:0;padding-left:16px}
   /* the table's head: its title, its count and its search, each on a line from the left (the count and the search were split
      apart by the wrap) */
   .tabc .ph.tbh{flex-direction:column;align-items:stretch;gap:4px}.ph.tbh>.sp{display:none}.ph.tbh .srch{flex:none;align-self:stretch;margin-top:6px}.ph.tbh #bAll{align-self:flex-start}
 }
+@media (max-width:374px){table.pmx :is(tr.fr,tr.sub) th.l{font-size:10px}}

@@ -65,7 +65,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
       const d = $('tw').getBoundingClientRect().top - y; if (Math.abs(d) > 0.5) scrollBy({ top: d, behavior: 'instant' as ScrollBehavior });
     },
     sortChanged: () => {}, seen: rs => ahead.want(rs),
-  }, { cols: listCols($('tw').clientWidth || 640), fill: true });
+  }, { cols: listCols($('tw').clientWidth || 640), fill: true, brief: true });
   /* the columns the list's width holds, chosen again once a drag rests (CP239) */
   { let wait = 0; const pick = () => { clearTimeout(wait); if (document.documentElement.classList.contains('spl-drag')) wait = window.setTimeout(pick, 80); else table.setCols(listCols($('tw').clientWidth)) };
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(pick).observe($('tw')) }
@@ -76,7 +76,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     w.body.innerHTML = '<div class="hint" hidden></div><div class="tw stk"><table></table></div><div class="ft"></div>';
     const q = <T extends HTMLElement>(s: string) => w.body.querySelector(s) as T, sub = w.head.querySelector('.xw-s') as HTMLElement;
     const every = makeTable(q('.tw'), q<HTMLTableElement>('table'), q('.hint'), sub, q('.ft'), {
-      select: (r, how) => { S.sel = rowKey(r); table.mark(S.sel); table.reveal(S.sel); drawChart(r); if (how !== 'key') w.close() }, sortChanged: () => {}, seen: rs => ahead.want(rs) });
+      select: (r, how) => { S.sel = rowKey(r); table.mark(S.sel); table.reveal(S.sel); drawChart(r); if (how !== 'key') w.close() }, sortChanged: () => {}, seen: rs => ahead.want(rs) }, { fill: true });
     every.set(S.rows.filter(r => match(r, S.F)), S.sel); if (S.sel) every.reveal(S.sel);
   }
   /** PS-R6 (the user 2026-12-18: "Ketika kita mengklik jati, maka page automatically scroll ke atas"): the chart's card back in
