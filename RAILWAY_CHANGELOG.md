@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-26 — EXEC-REFINE-23DEC UD666 (ERRORS M1463, M1464): EDGE Volatile by its public face in the Screener, the Backtest and Alerts; backtest-worker `87cc524d`, the beta (`edge-bff`) on `bbbea72cc`
+
+- **The user's words (2026-12-26):** "ya", to "Boleh saya pasang ke beta sekarang, termasuk layanan Screener dan Backtest?", asked with what it reaches (the beta's page, the two workers the live site shares).
+- **Sync:** `origin/main` `ef91f1f82`; while the worker was uploaded another session pushed `48c55403c` (records and the new Screener's mockup script, no service), merged as `bbbea72cc`; the targeted tests on the merge. Nothing WAITING or BUILDING.
+- **backtest-worker `87cc524d`** SUCCESS 21:26 UTC (it was `c29ce1af` of 2026-12-25, asleep): a CLI upload of the Dockerfile's 13 paths of `1f04ee8c9` (`railway up --path-as-root --detach`, `RAILWAY_TOKEN` unset), started here once before; `engine_version` `2fbf27617102c146`, the approved one (`scripts/screener/backtest_worker_baseline.json`). It adds `context.served` and carries `main`'s newer registries and pattern engine. No variable changed. Rollback `c29ce1af`.
+- **`main` `48c55403c` → `bbbea72cc`** (fast-forward, 21:27 UTC): **`edge-bff` (the beta) `bf1cf5f0`** SUCCESS (`/version` `bbbea72cc`), **screener-worker `0b64e33a`** SUCCESS (its catalog on the publication of 20:19 UTC), pattern-worker `a91cfd3e` SUCCESS (the engine `cp-323c5731059472d1`, now the one `catalog/chart_patterns.json` names); telegram-monitor SKIPPED. No migration, no variable. Rollback: `008be4ed`, `93c56903`, `bb4dd8cd`.
+- **Read back:** the public files of the Terminal, the Backtest, Alerts and the Screener on the beta are the tested build, byte for byte, and hold none of the original's words; the catalog refuses a visitor (401); `/ready` 200. Not read back: a page as a signed-in user, and a paid account's view (no such account on the beta).
+- **What the live site sees:** nothing (`6c739f7fc`): it does not send `context.served`, so the two workers answer it as before.
+
 ## 2026-12-26 — EXEC-REFINE-23DEC UD664, UD665 (ERRORS M1461, M1462): EDGE Volatile's Market temperature, Net Flow Streak's Blocks, the EDGE mark; terminal-api `660ba7c5`, terminal-publisher `4bd74ea6` with one daily run, the beta (`edge-bff`) on `ef91f1f82`
 
 - **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang EDGE Volatile, Blocks, dan logo EDGE ke beta sekarang, termasuk menjalankan penerbit data satu kali?", asked with what it reaches.

@@ -25531,21 +25531,21 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the config imports the two registries, so the walk sees them, and the stage copies them. The guard refuses a page config that reads from the disk and says to import the file.
 - **Not covered:** a file read by a module the config imports (`shared/release-filter.mjs` reads `catalog/releases.json`, which every stage copies); the image check in CI covers that.
 - **Tests:** `apps/edge-bff/tests/test_page_stage_imports.py` (the failed config refused; an import without its COPY line refused; with it, passed); the failed version of the file run through the guard: refused. The page built from the stage's files alone: the same bytes as the build that was tested.
-- **Status:** on the beta since `ef91f1f82`; the guard on the session branch, it reaches `main` with the next deploy; tested by its author only.
-- **Also (2026-12-26):** the new COPY line made `tests/test_backtest.py` `test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth` fail (it lists every copied file), so `main`'s backend tests are red from `ef91f1f82`, as are the line pointers of SCREENER_ONBOARDING.md (`publisher.py` moved with UD664; right again on the branch); its list is right again in `0c5ed1961`, on the branch.
+- **Status:** on the beta since `ef91f1f82`; the guard on `main` since `bbbea72cc`; tested by its author only.
+- **Also (2026-12-26):** the new COPY line made `tests/test_backtest.py` `test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth` fail (it lists every copied file), so `main`'s backend tests are red from `ef91f1f82`, as are the line pointers of SCREENER_ONBOARDING.md (`publisher.py` moved with UD664; right again since `bbbea72cc`); its list is right again in `0c5ed1961`, on `main` since `bbbea72cc`.
 - **Lesson:** run `tests/test_page_stage_imports.py` before a deploy that touches a page's build.
 
-### M1463 — Backtest, "Add a condition": the list of the strategy's conditions at the right stayed empty while the stock's prices were not there (found 2026-12-26 while looking at UD666; not deployed, fixed on the branch in `0c5ed1961`)
+### M1463 — Backtest, "Add a condition": the list of the strategy's conditions at the right stayed empty while the stock's prices were not there (found 2026-12-26 while looking at UD666; fixed in `0c5ed1961`, on the beta since `bbbea72cc` (2026-12-26, edge-bff `bf1cf5f0`); tested by its author only)
 
 - **Symptom:** with the prices of the chosen stock not loaded yet, or refused, a condition added in the window raised `Cannot read properties of undefined (reading 'dates')`; the bar at the right had no title, no count and no cards.
 - **Verified root cause:** `backtest/src/condwin.ts` `stat` read the stock's days with a guard for a stock that is not loaded, and one line later called `signalsFor`, which reads the same days without one. The error stopped the drawing of the whole list.
 - **General class:** two reads of data that may be missing, one guarded. The page's other callers of `signalsFor` were read: they ask only for a stock that is loaded.
 - **Solution (permanent):** no signals are asked for a stock that is not loaded; the card then says what it says for a series not computed yet.
 - **Tests:** seen in the browser with the prices refused: the list stands with its count and no error is raised; the page's 156 tests.
-- **Status:** fixed on the branch, not deployed; tested by its author only.
+- **Status:** on the beta since `bbbea72cc`; tested by its author only.
 - **Lesson:** look at a page with its data refused, not only with it there.
 
-### M1464 — `catalog/chart_patterns.json` was not written again when the formula file changed: `main`'s generated-files check is red, and the beta reads an old name of the pattern engine (found 2026-12-26 by CI on `ef91f1f82`; not deployed, fixed on the branch in `9ab2f04a4`)
+### M1464 — `catalog/chart_patterns.json` was not written again when the formula file changed: `main`'s generated-files check is red, and the beta reads an old name of the pattern engine (found 2026-12-26 by CI on `ef91f1f82`; fixed in `9ab2f04a4`, on the beta since `bbbea72cc` (2026-12-26, edge-bff `bf1cf5f0`); tested by its author only)
 
 - **Symptom:** "Generated files are current" failed on `ef91f1f82`: the file named the engine `cp-8ac68c19e356ff94`, the pattern-worker deployed the same hour is `cp-323c5731059472d1`.
 - **Verified root cause:** the identity hashes the engine's files, `terminal/src/calc/indicators.ts` among them; UD664 put two marker lines there (`6aee62af7`). The check that says so is in `scripts/tests/test_registries_current.py`, which the agent left out whole of its run before the deploy, because one of its five tests (the Screener's registry) takes 10 to 20 minutes. The other four take 3 seconds.
@@ -25553,7 +25553,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a slow test in a file of quick ones, and the whole file skipped for it.
 - **Solution:** the file is written again. Before a deploy: `python3 -m pytest -q scripts/tests/test_registries_current.py -k "not screener"`, and the Screener's registry check in the background.
 - **Tests:** the four quick checks of that file.
-- **Status:** fixed on the branch, not deployed; tested by its author only.
+- **Status:** on the beta since `bbbea72cc`; tested by its author only.
 - **Lesson:** leave out a slow test by its name, never its file.
 
 ### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)

@@ -242,7 +242,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | beta |
-| Screener, Backtest, Alerts: EDGE Volatile tanpa setelan dan rumus (UD666) | `feature/UD666-face` | EDGE Volatile by its public face outside the Terminal | `7ddd55e42`, `0c5ed1961` | branch |
+| Screener, Backtest, Alerts: EDGE Volatile tanpa setelan dan rumus (UD666) | `feature/UD666-face` | EDGE Volatile by its public face outside the Terminal | `7ddd55e42`, `0c5ed1961` | beta |
 | Fitur: Leaderboard, Follow toolbar | `feature/leaderboard-follow-toolbar` | Leaderboard: "All investors \| Follow toolbar" on Top 3 buyers vs top 3 sellers and Institution vs retail | `5f567229e` | beta |
 
 ## Menunggu uji ulang: 1264 item
@@ -573,7 +573,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 0 | 21 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 0 | 3 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 9 | 0 | 8 | 1 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 9 | 0 | 9 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 0 | 3 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -587,9 +587,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Chart patterns: continuation and sideways | EXEC-CHART-PATTERNS | 6 | 0 | 6 | 0 | 0 | 0 |
 | Terminal: jendela peta Foreign x Domestic | EXEC-LOOK-CHECK-25DES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| EDGE: pemasangan halaman (Docker) | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Backtest: jendela Add a condition | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
-| Pattern Scan: penanda mesin pola | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| EDGE: pemasangan halaman (Docker) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Backtest: jendela Add a condition | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
+| Pattern Scan: penanda mesin pola | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Leaderboard: rentang di grafik peringkat | EXEC-LEADERBOARD | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -3435,7 +3435,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1261` | A screen saved in one place could take away those saved in another | `34741caea` | beta | M1261 | 0 |
 | `errors/M1262` | The new Screener on tablets, small laptops, by touch and by keyboard | `34741caea`, `e980938a9` | beta | M1262 | 0 |
 | `errors/M1263` | The Radar menu's switch stood in two lines, one choice over the other | `e980938a9` | beta | M1263 | 0 |
-| `errors/M1264` | The new Screener's mockup, which every look check reads, no longer opened | `d2fa47ecf` | branch | M1264 | 0 |
+| `errors/M1264` | The new Screener's mockup, which every look check reads, no longer opened | `d2fa47ecf` | beta | M1264 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -3537,19 +3537,19 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1462` | The new Screener's image stage lacked two files its page config read from the disk | `ef91f1f82`, `e36b0e98c` | branch | M1462 | 0 |
+| `errors/M1462` | The new Screener's image stage lacked two files its page config read from the disk | `ef91f1f82`, `e36b0e98c` | beta | M1462 | 0 |
 
 ### Backtest: jendela Add a condition (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1463` | The strategy's list at the right stayed empty without the stock's prices | `0c5ed1961` | branch | M1463 | 0 |
+| `errors/M1463` | The strategy's list at the right stayed empty without the stock's prices | `0c5ed1961` | beta | M1463 | 0 |
 
 ### Pattern Scan: penanda mesin pola (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1464` | The pattern engine's identity file was old after a change of the formula file | `9ab2f04a4` | branch | M1464 | 0 |
+| `errors/M1464` | The pattern engine's identity file was old after a change of the formula file | `9ab2f04a4` | beta | M1464 | 0 |
 
 ### Leaderboard: rentang di grafik peringkat (1)
 
