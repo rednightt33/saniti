@@ -57700,6 +57700,85 @@
     "b7ec63fc9"
    ],
    "from": "fix"
+  },
+  {
+   "key": "errors/M1427",
+   "finding_id": "M1427",
+   "title": "The settings icon a sun",
+   "errors": [
+    "M1427"
+   ],
+   "finding": "ERRORS M1427 symptoms: the settings icon of Pattern Scan and Alerts is a circle with rays and reads as a sun.",
+   "fix_note": "one gear on every page",
+   "author_test": "By its author only: test_ui_consistency.py test_every_page_draws_one_settings_icon.",
+   "recheck_action": "Look at the settings icon of every page in both themes at 100% and 125%; look for other icons two pages draw differently.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1427",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "6a318894b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1428",
+   "finding_id": "M1428",
+   "title": "A running screen looks as if it stood still",
+   "errors": [
+    "M1428"
+   ],
+   "finding": "ERRORS M1428 symptoms: while a Screen of Pattern Scan runs only a small percentage in the button changes and no timeframe's patterns show before the last one ends.",
+   "fix_note": "each timeframe's share in its button, the time left, a finished timeframe shown at once",
+   "author_test": "By its author only: check.mjs S4, model.test.ts, test_pattern_scan.py.",
+   "recheck_action": "Run a Screen of four timeframes on the beta: watch the buttons, compare the time left with the clock, choose a pattern and a chart while it runs, change filters and Strict/Loose, reload the page in the middle.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1428",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "6a318894b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/pattern-scan-settings-window",
+   "finding_id": "pattern-scan-settings-window",
+   "title": "Pattern Scan: Detection settings with its two rules, the Stage menu on one grid",
+   "errors": [],
+   "finding": "CP246: the window holds Swing scales and Breakout confirmed by with true words and values, by the mouse and the keyboard, on a phone and in the dark theme; the Stage menu in two columns, every line one shape, the marks those of the table.",
+   "fix_note": "",
+   "author_test": "By its author only: check.mjs S2, FB1, ST1.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md CP246",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "6a318894b"
+   ],
+   "from": "feature"
   }
  ]
 }

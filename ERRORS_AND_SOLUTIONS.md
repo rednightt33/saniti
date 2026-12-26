@@ -25239,3 +25239,20 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the nearest clear place is searched over the whole plot before any place on the candles; a place is kept only while the view moves or while it is clear.
 - **Status:** fixed: 0 of 927 charts; `check.mjs` C10b now takes patterns of every type the made-up screen holds, eight of each cup, as well as the first 25 (126 charts; 4 fail on the code before).
 - **Lesson:** a check of "the first N rows" tests what the default order and filters happen to put there: it takes its samples by type.
+
+### M1427 — Pattern Scan and Alerts: the settings icon is a sun (found by the user on the beta, 2026-12-26: "masa ikonnya matahari"; not deployed, fixed on the branch in `6a318894b`; tested by its author only)
+
+- **Symptom:** the icon of "Detection settings" reads as a sun.
+- **Verified root cause:** the page's own symbol `i-gear`: a circle with eight separate rays, no teeth. The Alerts page had the same drawing; the new Screener has a true gear.
+- **General class:** an icon drawn by hand in a page under a name another page draws otherwise (KS-07). Looked for: every symbol whose name holds "gear" in every page's `index.html`: three, two of them this sun.
+- **Solution (permanent):** the new Screener's gear in both pages. `test_ui_consistency.py` `test_every_page_draws_one_settings_icon` compares the drawing over every page.
+- **Covers / does not:** the gears; other icons that several pages draw under one name are not compared.
+
+### M1428 — Pattern Scan: a running screen looks as if it stood still, and shows nothing for eight minutes (found by the user on the beta, 2026-12-26: "kok kayaknya nggak bergerak ya. Lama amat ya progresnya"; the display not deployed, fixed on the branch in `6a318894b`; the speed asked, EXEC CP246; tested by its author only)
+
+- **Symptom:** after Screen the page keeps its old list; only a small percentage in the button changes. The user's screen of 12:14 UTC took 8 min 8 s for the four timeframes of Strict.
+- **Verified root cause, the display:** the server's answer while a scan runs gave one mean share, and the page waited for the last timeframe before it showed any: 1D was finished after 1 min 29 s and stored, unseen for 6 min 38 s more.
+- **Verified root cause, the time:** the worker computes with `PATTERN_THREADS` = 2; it used 1.6 to 2.3 cores the whole time, with memory at half its limit, so the scan is held by its threads, not by data or memory. The first 58 s went into waking the worker and reading three price files again: its disk cache goes with the container when it sleeps.
+- **General class:** a long job that reports one figure and hands over nothing until its last part ends. Others that run long for a person: a backtest (its own progress), the Screener (seconds). Not looked at here.
+- **Solution:** (display, permanent) the 202 answer names each timeframe's share (`timeframes`), the page fills the timeframes' buttons, says how long is left from the pace of the last 45 s, and reads the stored results each time a timeframe ends; the chart of a pattern of another timeframe is left as it is. (time) more threads: the user's go is asked; not built.
+- **Status:** `check.mjs` S4, `model.test.ts` (the time left), `test_pattern_scan.py` (the shares).
