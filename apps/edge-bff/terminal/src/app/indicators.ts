@@ -31,9 +31,9 @@ import { lookRead, paramsKept, paramsRead, styleDiff } from '../data/savedLook';
 import { readParams } from '../data/unreadParams';
 import { titleParts } from '../data/titleParts';
 import { stackLabels } from '../data/labelStack';
-import { LoadersPaint } from './loadersPaint';
+import { LoadersPaint, lvCard } from './loadersPaint';
 import { openBoxMenu } from '../ui/boxMenu';
-import { GROUPS_MAX, GROUP_COLORS, groupName, groupsOf, withGroup } from '../data/loadersView';
+import { GROUPS_MAX, GROUP_COLORS, groupName, groupsOf, holdColors, releaseColors, withGroup } from '../data/loadersView';
 import { closeKey, sessionEnds, type FrameBars, type MtfInput } from '../calc/mtf';
 import { frameRows } from '../data/live';
 import { SETTLE, cutOf, settled, unsettledAt } from '../calc/settle';
@@ -1660,13 +1660,13 @@ export function initIndicators(ctx: Ctx) {
     const p = e.buttons ? null : list.map(i => i.lvPrim).find(q => q?.lv), t = p && y >= 0 && y < (chart.panes()[0]?.getHeight() ?? 0) && host.contains(e.target as Node) ? p.tipAt(x, y) : null;
     if(!t) { if(lvTip) lvTip.hidden = true; return }
     if(!lvTip) { lvTip = document.createElement('div'); lvTip.className = 'lv-tip'; document.body.appendChild(lvTip) }
-    lvTip.innerHTML = ''; const h = document.createElement('b'); h.textContent = t.head; lvTip.appendChild(h);
-    for(const [a, b] of t.rows) { const d = document.createElement('div'), s = document.createElement('span'), i = document.createElement('i'); s.textContent = a; i.textContent = b; d.append(s, i); lvTip.appendChild(d) }
+    lvTip.replaceChildren(...lvCard(t));
     lvTip.hidden = false; lvTip.style.left = Math.min(innerWidth - lvTip.offsetWidth - 8, e.clientX + 14) + 'px'; lvTip.style.top = Math.min(innerHeight - lvTip.offsetHeight - 8, e.clientY + 14) + 'px' };
   chart.chartElement().addEventListener('pointermove', lvHover); chart.chartElement().addEventListener('pointerleave', () => { if(lvTip) lvTip.hidden = true });
   /** the volume gives its place to Loaders' daily bars while they are drawn */
   const coverVolume = () => { const on = list.some(i => i.lvPrim?.overVolume); if(!!ctx.volCovered === on) return; ctx.volCovered = on; ctx.volCtl?.apply?.() };
   const paintLoaders = inst => { if(!inst.def.view) return;
+    if(inst.raw?._lv) holdColors('ind' + inst.uid, inst.raw._lv.ents);           // UD660: a broker keeps its colour while it is listed
     if(!inst.lvPrim) { const fmt = { lots:(v: number) => nfCompact.format(v), price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), pct:(v: number) => spec.pctChange(v) };
       inst.lvPrim = new LoadersPaint(inst, ctx, drawn, fmt); chart.panes()[0].attachPrimitive(inst.lvPrim) }
     inst.lvPrim.update(); queueMicrotask(coverVolume) };
@@ -2383,6 +2383,7 @@ export function initIndicators(ctx: Ctx) {
   }
   function remove(inst) {
     if(inst.pid) ctx.paneDraw?.detach(inst);
+    if(inst.def.view) releaseColors('ind' + inst.uid);
     if(inst.def.invColors) BROKER_COLORS.release('ind' + inst.uid);   // R4: its brokers' colours are free again
     const sub = inst.def.pane === 'sub', pane = sub ? inst.series.getPane() : null;
     if(inst.ro) inst.ro.disconnect();

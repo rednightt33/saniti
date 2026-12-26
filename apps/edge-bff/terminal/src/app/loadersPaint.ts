@@ -1,6 +1,6 @@
 /* ==========================================================================
    Loaders' views on the price chart (UD658): the profile (lots per price, the loaders from the period's first day, the
-   sellers from its last), the cost zones, the largest buyer and seller of each day at the chart's foot, and the groups the
+   sellers from its last), the cost zones, what each day bought and sold at the chart's foot, and the groups the
    user made. One pane primitive per Loaders, drawn from raw._lv (app/flowIndicators.ts lvOf), under the candles; its names
    and averages stand over them. The first view, Lines, keeps the indicator's own cost lines; here only a group's line.
    ========================================================================== */
@@ -8,12 +8,26 @@ import type { Ctx } from './context';
 import { labelFont, measureLabel } from './labelText';
 import { stackLabels } from '../data/labelStack';
 import { badgeInk } from '../data/brokerAgg';
-import { dayCap, niceStep, perPrice, type NetDay, type Shape } from '../data/loadersView';
+import { clearColors, dayCap, niceStep, perPrice, type NetDay, type Shape } from '../data/loadersView';
+import { BAND_PALETTE } from './flowIndicators';
+import { onEveryDispose } from './life';
 
-export interface LvEnt { id: string; name: string; codes: string[]; side: 'l' | 's' | 'x' | 'g'; c: string; on: boolean; net: number; cost: number | null; dist: number | null; line: (number | null)[]; days: NetDay[] }
+onEveryDispose(clearColors);                            // the lists went with the page; a broker that comes back finds its colour
+
+export interface LvEnt { id: string; name: string; codes: string[]; side: 'l' | 's' | 'x' | 'g'; /** false: a group's broker the box does not list, in the group's colour */ listed?: boolean; c: string; on: boolean; net: number; cost: number | null; dist: number | null; line: (number | null)[]; days: NetDay[] }
 export interface LvZone { id: string; name: string; c: string; ink: string; lo: number; hi: number; cost: number; dist: number | null; codes: string[] }
 export interface Lv { shape: Shape; s: number; e: number; ents: LvEnt[]; zones: LvZone[]; names: boolean; show: boolean; candles: (t: number) => [number, number] | null; day: (t: number) => string; /** "Days", "Weeks", "Months" */ unit: string; /** "Avg buy", or "Cost held" */ costWord: string }
-export interface LvTip { head: string; rows: [string, string][] }
+/** a card under the pointer. `mark`: the broker's colour; `up`: green, or red. A bar's: whose it is (`head`, `note`), its lots first
+    (`big`), at which price; a day's and a zone's: their brokers. `line`: a thin rule above the row */
+export interface LvRow { k: string; v: string; mark?: string; up?: boolean; line?: boolean }
+export interface LvTip { head: string; mark?: string; note?: string; big?: { v: string; up: boolean; at: string }; rows: LvRow[] }
+/** the card's elements, in the order they are read; every word is set as text */
+export function lvCard(t: LvTip): HTMLElement[] {
+  const el = (tag: string, cls = '', text = '') => { const d = document.createElement(tag); if (cls) d.className = cls; if (text) d.textContent = text; return d }, mark = (c?: string) => { const m = el('em'); if (c) m.style.background = c; return c ? [m] : [] };
+  const head = el('div', 'lt-h'); head.append(...mark(t.mark), el('b', '', t.head), ...(t.note ? [el('small', '', t.note)] : []));
+  const big = t.big ? [el('div', `lt-v ${t.big.up ? 'up' : 'down'}`, t.big.v), el('div', 'lt-at', t.big.at)] : []; big[0]?.append(el('small', '', 'lot'));
+  return [head, ...big, ...t.rows.map(r => { const d = el('div', `${r.mark ? 'lt-b' : ''}${r.line ? ' lt-line' : ''}`); d.append(...mark(r.mark), el('span', '', r.k), el('i', r.up === undefined ? '' : r.up ? 'up' : 'down', r.v)); return d })];
+}
 interface Hit { x: number; y: number; w: number; h: number; code: string | null; tip: () => LvTip }
 
 const FOOT = .13, STEP_PX = 11, TAG_H = 16;                 // the days' share of the pane; a price step's least height; a tag's
@@ -22,7 +36,7 @@ const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16);
 export class LoadersPaint {
   inst: any; ctx: Ctx; drawn: (i: any) => boolean; fmt: { lots: (v: number) => string; price: (v: number) => string; pct: (v: number) => string };
   chart: any = null; req: (() => void) | null = null; hits: Hit[] = []; views: any[]; cache: { of: unknown; step: number; bins: Map<LvEnt, Map<number, { lots: number; t: number[] }>> } | null = null;
-  daysOf: { of: Lv; key: string; cap: number; parts: { t: number; a: [LvEnt, number][]; side: { own: [LvEnt, number][]; rest: number }[] }[] } | null = null;
+  daysOf: { of: Lv; key: string; cap: number; parts: { t: number; a: [LvEnt, number][]; side: { top: number; rest: number }[] }[] } | null = null;
   constructor(inst: any, ctx: Ctx, drawn: (i: any) => boolean, fmt: LoadersPaint['fmt']) {
     this.inst = inst; this.ctx = ctx; this.drawn = drawn; this.fmt = fmt;
     this.views = [{ zOrder:() => 'bottom', renderer:() => ({ draw:(t: any) => t.useMediaCoordinateSpace((s: any) => this.under(s.context, s.mediaSize.width, s.mediaSize.height)) }) },
@@ -76,7 +90,7 @@ export class LoadersPaint {
       const top = Math.min(a, m - 1.5), h = Math.max(3, b - top), dim = picked ? .3 : 1;
       c.fillStyle = rgba(z.c, .16 * dim); c.fillRect(x0, top, x1 - x0, h);
       if (!picked) { this.dash(c, z.ink, x0, x1, m);
-        this.hits.push({ x:x0, y:top - 2, w:x1 - x0, h:h + 4, code:null, tip:() => ({ head:`${z.name} · ${v.costWord.toLowerCase()}`, rows:z.codes.map(b => { const e = v.ents.find(q => q.id === b); return [b, e?.cost == null ? '—' : this.fmt.price(e.cost)] as [string, string] }) }) }) } }
+        this.hits.push({ x:x0, y:top - 2, w:x1 - x0, h:h + 4, code:null, tip:() => ({ head:`${z.name} · ${v.costWord.toLowerCase()}`, rows:z.codes.map(b => { const e = v.ents.find(q => q.id === b); return { k:b, v:e?.cost == null ? '—' : this.fmt.price(e.cost), mark:e?.c } }) }) }) } }
     for (const e of picked ? this.shown(v) : v.ents.filter(e => e.side === 'x' && e.on)) { const y = e.cost === null ? null : this.y(e.cost); if (y !== null) this.dash(c, e.c, x0, x1, y) }
   }
   private dash(c: CanvasRenderingContext2D, col: string, x0: number, x1: number, y: number) { c.strokeStyle = col; c.lineWidth = 1.5; c.setLineDash([5, 3]); c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); c.setLineDash([]) }
@@ -94,36 +108,42 @@ export class LoadersPaint {
       const t = this.y((k + 1) * step), u = this.y(k * step); if (t === null || u === null || u < 0) return;
       const top = Math.round(t) + .5, h = Math.max(1, Math.round(u) - Math.round(t) - 1); let x = i ? x1 : x0;
       for (const e of list) { const q = of(e).get(k); if (!q) continue; const w = q.lots / most * full; if (i) x -= w;
-        c.fillStyle = rgba(e.c, .82); c.fillRect(x, top, w, h);
+        /* its colour in full, a thin line of the chart between two brokers */
+        const cut = w > 3 ? 1 : 0; c.fillStyle = e.c; c.fillRect(i ? x + cut : x, top, w - cut, h);
         if (v.names && h >= 9) { const m = measureLabel(c, labelFont(10), e.name); if (m.w + 6 < w) { c.fillStyle = badgeInk(e.c); c.fillText(e.name, x + (w - m.w) / 2, top + h / 2 + (m.asc - m.desc) / 2) } }
-        const bx = x; this.hits.push({ x:bx, y:top, w:Math.max(3, w), h, code:e.side === 'g' ? null : e.id, tip:() => ({ head:`${e.name} · ${this.fmt.price(k * step)} – ${this.fmt.price((k + 1) * step)}`,
-          rows:[[i ? 'Net sold' : 'Net bought', this.fmt.lots(q.lots)], [v.unit, `${q.t.slice(-3).map(v.day).join(', ')}${q.t.length > 3 ? ` +${q.t.length - 3}` : ''}`], [v.costWord, e.cost === null ? '—' : this.fmt.price(e.cost)]] }) });
+        const bx = x; this.hits.push({ x:bx, y:top, w:Math.max(3, w), h, code:e.side === 'g' ? null : e.id, tip:() => { const n = q.t.length, a = Math.min(...q.t), b = Math.max(...q.t), unit = v.unit.toLowerCase();
+          return { head:e.name, mark:e.c, note:i ? 'net sold' : 'net bought', big:{ v:(i ? '−' : '+') + this.fmt.lots(q.lots), up:!i, at:`at ${this.fmt.price(k * step)} – ${this.fmt.price((k + 1) * step)}` },
+            rows:[{ k:`${n} ${n === 1 ? unit.replace(/s$/, '') : unit}`, v:v.day(a) + (n > 1 ? ` – ${v.day(b)}` : '') }, { k:v.costWord, v:e.cost === null ? '—' : this.fmt.price(e.cost) }] } } });
         if (!i) x += w }
     }));
   }
   /** the days' figures, read once for what is shown and picked: a drag of the chart only draws them */
   private dayParts(v: Lv) {
     const key = [...(this.ctx.invHL ?? [])].join(); if (this.daysOf?.of === v && this.daysOf.key === key) return this.daysOf;
-    const byT = new Map<number, [LvEnt, number][]>(), pick = this.picked(v);
+    const byT = new Map<number, [LvEnt, number][]>();
     for (const e of this.shown(v)) for (const d of e.days) { const a = byT.get(d.t); if (a) a.push([e, d.net]); else byT.set(d.t, [[e, d.net]]) }
-    const parts = [...byT].map(([t, a]) => ({ t, a, side:[1, -1].map(s => { const l = a.filter(q => q[1] * s > 0).sort((p, q) => Math.abs(q[1]) - Math.abs(p[1])), big = l.find(q => q[0].side !== 'g'), own = l.filter(q => q[0].side === 'g' || pick || q === big);
-      return { own, rest:l.filter(q => !own.includes(q)).reduce((n, q) => n + Math.abs(q[1]), 0) } }) }));
-    return this.daysOf = { of:v, key, parts, cap:dayCap(parts.flatMap(p => p.side.map(s => s.own.reduce((n, q) => n + Math.abs(q[1]), 0)))) };
+    const parts = [...byT].map(([t, a]) => ({ t, a, side:[1, -1].map(s => { const l = a.map(q => q[1] * s).filter(n => n > 0), top = Math.max(0, ...l); return { top, rest:l.reduce((m, n) => m + n, 0) - top } }) }));
+    return this.daysOf = { of:v, key, parts, cap:dayCap(parts.flatMap(p => p.side.map(s => s.top + s.rest))) };
   }
-  /** each day at the chart's foot: up what was net bought, down what was net sold. A shown group and a highlighted broker keep
-      their colour; of the others, the day's largest buyer and seller do, the rest is grey */
+  /** each day at the chart's foot: green and up what was net bought, red and down what was net sold, the candles' own two
+      colours (UD660); the darker part is the day's largest of what is drawn, a group counting as one, the lighter the rest */
   private days(c: CanvasRenderingContext2D, v: Lv, f: { ts: any; half: number; x0: number; x1: number }, H: number) {
     const { parts, cap } = this.dayParts(v); if (!parts.length) return;
     const up = H * FOOT * .6, dn = H * FOOT * .37, mid = Math.round(H - dn - 3) + .5, sc = Math.min(up, dn * 1.4) / cap;
     for (const p of parts) {
       const at = v.candles(p.t); if (!at) continue; const [i, j] = at, a = f.ts.logicalToCoordinate(i), b = f.ts.logicalToCoordinate(j); if (a === null || b === null) continue;
       const l = a - f.half, r = b + f.half; if (r < 0 || l > f.x1 + f.half) continue; const gap = r - l > 4 ? 1 : 0, x = l + gap / 2, w = Math.max(1, r - l - gap);
-      p.side.forEach((s, n) => { const lim = n ? dn : up, all = (s.own.reduce((m, q) => m + Math.abs(q[1]), 0) + s.rest) * sc, k = all > lim ? lim / all : 1; let at = 0;
-        for (const [col, lots] of [...s.own.map(q => [q[0].c, Math.abs(q[1])] as const), ['#d4d4d4', s.rest] as const]) { const h = lots * sc * k; if (!h) continue; c.fillStyle = col; c.fillRect(x, n ? mid + at : mid - at - h, w, h); at += h }
+      p.side.forEach((s, n) => { const lim = n ? dn : up, all = (s.top + s.rest) * sc, k = all > lim ? lim / all : 1; let at = 0;
+        for (const [col, lots] of [[BAND_PALETTE[n], s.top], [BAND_PALETTE[n + 2], s.rest]] as const) { const h = lots * sc * k; if (!h) continue; c.fillStyle = col; c.fillRect(x, n ? mid + at : mid - at - h, w, h); at += h }
         if (k < 1) { c.strokeStyle = '#ffffff'; c.lineWidth = 2; const y = n ? mid + lim * .84 : mid - lim * .84; c.beginPath(); c.moveTo(x - 1, y + 2); c.lineTo(x + w + 1, y - 2); c.stroke() } });
-      this.hits.push({ x:l, y:mid - up, w:r - l, h:up + dn, code:null, tip:() => ({ head:v.day(p.t), rows:[...p.a].sort((m, n) => n[1] - m[1]).map(q => [q[0].name, (q[1] < 0 ? '−' : '+') + this.fmt.lots(Math.abs(q[1]))] as [string, string]) }) });
+      this.hits.push({ x:l, y:mid - up, w:r - l, h:up + dn, code:null, tip:() => ({ head:v.day(p.t), rows:this.dayRows(p.a) }) });
     }
     c.strokeStyle = '#a3a3a3'; c.lineWidth = 1; c.beginPath(); c.moveTo(f.x0 - f.half, mid); c.lineTo(f.x1 + f.half, mid); c.stroke();
+  }
+  /** a day's brokers: what was bought from the most, a rule, what was sold from the most */
+  private dayRows(a: [LvEnt, number][]): LvRow[] {
+    const of = (s: 1 | -1) => a.filter(q => q[1] * s > 0).sort((m, n) => Math.abs(n[1]) - Math.abs(m[1])).map(([e, n]): LvRow => ({ k:e.name, v:(s < 0 ? '−' : '+') + this.fmt.lots(Math.abs(n)), mark:e.c, up:s > 0 })), up = of(1), dn = of(-1);
+    if (up.length && dn.length) dn[0].line = true; return [...up, ...dn];
   }
   /** the Lines view: a group's own running average, as a broker's cost line */
   private groupLines(c: CanvasRenderingContext2D, v: Lv, ts: any) {

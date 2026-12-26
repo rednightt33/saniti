@@ -105,6 +105,9 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-41]** A window, menu or form opened from an object (an indicator, a line, a row) opened once from each kind of it:
   its first choice fits the object, its lists hold that object and what it is compared with, the numbers the object already
   has are filled in and followed; opened from a neutral button it is complete.
+- [ ] **[KS-42]** A new or changed set of colours for things (brokers, sectors, lines): every pair measured at the largest
+  number shown by default (OKLab times 100: 15 or more, 8 or more to a colour-blind eye, 10 or more from the candles' two),
+  and each thing keeps its colour over another period, sort and count.
 
 ## 3. Figures and data
 

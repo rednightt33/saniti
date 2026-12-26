@@ -52,6 +52,8 @@ const OWN = '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
 const browser = await playwright.chromium.launch(existsSync(OWN) && !process.env.PW_OWN_CHROME ? { executablePath: OWN } : {});
 const fails = [], done = [], note = [];
 let ctx, page, errs = [], expected = [];
+/** the Stage menu opened and one choice taken (CP245) */
+const pickStage = async v => { await page.click('#fStB'); await page.click(`#fSt [data-st="${v}"]`) };
 const set = q => fetch(`${ORIGIN}/__set?${q}`).then(r => r.json());
 const asks = () => fetch(`${ORIGIN}/__asks`).then(r => r.json());
 /* the shell's rail takes 56 px of a desktop window (the page is its frame) */
@@ -271,7 +273,10 @@ const SCREEN = M.result(['15m', '1h', '4h', '1D']).patterns;
 const TFL = SCREEN.find(r => r.tf === '1D' && r.type === 'bullish_tight_flag' && ['awaiting', 'confirmed'].includes(r.stage) && !M.rows.some(x => x.ticker === r.ticker && x.tf === '15m')
   && M.bars(r.ticker, '15m').t[0] > r.anchors[0].t);
 const keyOf = r => `${r.ticker}|${r.tf}|${r.id}`;
+/** Liquidity on Any (the page opens on 1B, CP245): a step that names a pattern of the fixture finds it whatever its stock trades */
+const anyLiq = () => page.evaluate(() => { const l = document.getElementById('fLiq'); if (l.value !== 'all') { l.value = 'all'; l.dispatchEvent(new Event('change', { bubbles: true })) } });
 async function pick(r) {
+  await anyLiq();
   await page.locator('#q').fill(r.ticker); await page.waitForTimeout(150);
   await page.locator(`#t tbody tr[data-k="${keyOf(r)}"]`).click(); await chartReady(); await settle(150);
   await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(100);
@@ -300,10 +305,12 @@ const badgeOver = () => page.evaluate(() => {
     .flatMap(p => [...(p.getAttribute('d') || '').matchAll(/M([\d.-]+) ([\d.-]+)V([\d.-]+)/g)].map(m => [+m[1], Math.min(+m[2], +m[3]), Math.max(+m[2], +m[3])]));
   return [...s.querySelectorAll('g.bdg')].filter(g => { const q = g.querySelector('rect'), x = +q.getAttribute('x'), y = +q.getAttribute('y'), w = +q.getAttribute('width'); return wicks.some(([cx, a, b]) => cx > x && cx < x + w && a < y + 18 && b > y) }).map(g => g.textContent);
 });
-await step('C10b in the first view no badge lies over the candles (D5: "struktur jelas"; the first 25 patterns and the short one at 1440), again after a zoom and Alt+R', async () => {
+await step('C10b in the first view no badge lies over the candles (D5: "struktur jelas"; the first 25 patterns, every type and the short one at 1440), again after a zoom and Alt+R', async () => {
   await open(1440); await chartReady();
   const bad = []; let n = 0;
   for (let i = 0; i < 25; i++) { await page.locator('#t tbody tr[data-k]').nth(i).click(); await chartReady(); await page.waitForTimeout(40); n++; const b = await badgeOver(); if (b.length) bad.push(`row ${i}: ${b.join(', ')}`) }
+  // every type the made-up screen holds, the cups' invalidation among them (ERRORS M1426)
+  for (const t of new Set(SCREEN.map(r => r.type))) for (const q of SCREEN.filter(r => r.type === t && ['awaiting', 'confirmed'].includes(r.stage)).slice(0, /cup/.test(t) ? 8 : 2)) { await page.locator('#q').fill(q.ticker); await anyLiq(); const e = page.locator(`#t tbody tr[data-k="${keyOf(q)}"]`); if (!await e.count()) continue; await e.click(); await chartReady(); await page.waitForTimeout(40); n++; const b = await badgeOver(); if (b.length) bad.push(`${keyOf(q)}: ${b.join(', ')}`) }
   await pick(SHORT); { const b = await badgeOver(); if (b.length) bad.push(`the short pattern: ${b.join(', ')}`) }
   const p = await plot(); await page.mouse.move(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2); await page.mouse.wheel(0, -400); await settle(500); await page.keyboard.press('Alt+r'); await settle(700);
   { const b = await badgeOver(); if (b.length) bad.push(`the short pattern after Alt+R: ${b.join(', ')}`) }
@@ -575,7 +582,7 @@ await step('CS1 the Candles switch (PS-R5, CP65; CP70 B): 15m, 1h, 4h and 1D rea
   must(await page.locator('#cvw').getAttribute('data-tf') === ok.split('|')[1], 'another row did not go back to its own timeframe');
 });
 await step('LK1 a timeframe the plan does not hold (CP70 B): the plan\'s message in the plot area; 1D still draws', async () => {
-  await open(1440, 'light', { set: 'locked=intraday' }); await page.locator('#q').fill(TFL.ticker); await page.waitForTimeout(150);
+  await open(1440, 'light', { set: 'locked=intraday' }); await anyLiq(); await page.locator('#q').fill(TFL.ticker); await page.waitForTimeout(150);
   await page.locator(`#t tbody tr[data-k="${keyOf(TFL)}"]`).click(); await chartReady(); await page.evaluate(() => scrollTo(0, 0));
   await page.locator('#cTf button[data-ctf="15m"]').click(); await page.waitForTimeout(400);
   const msg = await page.locator('#cMsg').innerText();
@@ -657,8 +664,8 @@ await step('B1 a heatmap count clicked keeps the page and the count where they w
   await clickAt(sel); await page.waitForTimeout(300); const a2 = await placeOf(sel); must(Math.abs(a2.top - a0.top) <= 1, `the count clicked again moved on the screen ${a0.top.toFixed(1)} → ${a2.top.toFixed(1)} px`);
   // the filters in the list's head, each choice leaving more or fewer rows under it
   let changed = 0; const kept = async (g, what, act) => { await toTop(g); const a = await placeOf(g); await act(); await page.waitForTimeout(250); const b = await placeOf(g); if (b.tw !== a.tw) changed++; must(Math.abs(a.top - b.top) <= 1, `${what} moved on the screen ${a.top.toFixed(1)} → ${b.top.toFixed(1)} px`) };
-  await page.selectOption('#fSt', 'no_breakout'); await page.waitForTimeout(150); await pickTf('4h');
-  for (const [v, what] of [['forming', 'Stage Forming'], ['reached', 'Stage Reached'], ['no_breakout', 'Stage Not broken out'], ['act', 'Stage Active']]) await kept('#fSt', what, () => page.selectOption('#fSt', v));
+  await pickStage('no_breakout'); await page.waitForTimeout(150); await pickTf('4h');
+  for (const [v, what] of [['forming', 'Stage Forming'], ['reached', 'Stage Reached'], ['no_breakout', 'Stage Not broken out'], ['act', 'Stage Active']]) await kept('#fStB', what, () => pickStage(v));
   for (const v of ['bear', 'all', 'bull', 'all']) await kept('#fDir', `Direction ${v}`, () => clickAt(`#fDir button[data-v="${v}"]`));
   await kept('#fPatB', 'Pattern: Only one', async () => { await clickAt('#fPatB'); await page.waitForTimeout(100); await clickAt('#fPat button[data-all="0"]') }); await page.keyboard.press('Escape');
   await kept('#fMoreB', 'More: Distance to breakout', async () => { await clickAt('#fMoreB'); await page.waitForTimeout(80); await page.selectOption('#fNear', { index: 1 }) }); await page.keyboard.press('Escape');
@@ -761,11 +768,28 @@ await step('G2 the first view with the most candles (D5): a daily pattern on 15m
     note.push(`G2: ${n} candles in view, 4x slower: ${Object.entries(R).map(([k, q]) => `${k} ${said(q)}`).join('; ')}`);
   } finally { big.srv.close() }
 });
+await step('FB1 CP245: the filters open on Liquidity from 1B without a Reset; one border, height, weight and room for every filter, chosen or not; the Stage menu in the window, by the mouse and the arrows', async () => {
+  const bar = () => page.evaluate(() => [...document.querySelectorAll('#tfl :is(select,.sel-b)')].filter(e => e.offsetWidth).map(e => { const c = getComputedStyle(e), svg = e.querySelector('svg'); return { id: e.id, l: [c.borderTopColor, c.borderTopWidth, c.fontWeight, c.fontSize, c.color, e.offsetHeight, c.paddingLeft, c.paddingRight, c.backgroundImage].join(' '), svg: svg ? 1 : 0 } }));
+  for (const w of [1440, 1152, 390]) {
+    await open(w); await chartReady();
+    must(await page.locator('#fLiq').inputValue() === '1b', `${w}: Liquidity opens on ${await page.locator('#fLiq').inputValue()}`); must(await page.locator('#fReset').isHidden(), `${w}: Reset shows before any change`);
+    await pickStage('all'); must(await page.locator('#fStT').innerText() === 'Stage: All' && await page.locator('#fSt').isHidden(), `${w}: Stage All not taken, or its menu still open`); must(await page.locator('#fReset').isVisible(), `${w}: no Reset after a change`);
+    await page.click('#fPatB'); await page.click('#fPat button[data-all="0"]'); await page.keyboard.press('Escape'); await page.evaluate(() => { const l = document.getElementById('fLiq'); l.value = '10b'; l.dispatchEvent(new Event('change', { bubbles: true })) }); await page.mouse.move(2, 2); await page.evaluate(() => document.activeElement?.blur()); await settle(250);
+    const q = await bar(); must(q.length >= 3 && new Set(q.map(x => x.l)).size === 1, `${w}: the filters differ: ${JSON.stringify(q)}`);
+    await page.click('#fStB'); const m = await page.evaluate(() => { const e = document.getElementById('fSt'), b = e.getBoundingClientRect(); return { l: b.left, r: innerWidth - b.right, cut: e.scrollWidth - e.clientWidth, on: [...e.querySelectorAll('.on')].map(x => x.dataset.st).join(), h: new Set([...e.querySelectorAll('.si')].map(x => x.offsetHeight)).size, w: new Set([...e.querySelectorAll('.sg .si')].map(x => Math.round(x.getBoundingClientRect().width))).size, ends: [...e.querySelectorAll('.si')].filter(x => x.scrollWidth > x.clientWidth).length, dots: [...e.querySelectorAll('.qd')].map(x => Math.round(x.getBoundingClientRect().left - x.parentElement.getBoundingClientRect().left)).join() } });
+    // every line one height and one width, its words whole, the marks on one edge
+    must(m.l >= 7 && m.r >= 7 && m.cut <= 0 && m.on === 'all' && m.h === 1 && m.w === 1 && !m.ends && new Set(m.dots.split(',')).size === 1, `${w}: the Stage menu ${JSON.stringify(m)}`);
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await settle(150);
+    must(await page.locator('#fStT').innerText() === 'Stage: Forming' && await page.evaluate(() => document.activeElement?.id) === 'fStB', `${w}: the arrows took ${await page.locator('#fStT').innerText()}`);
+    await page.click('#fReset'); await settle(150); must(await page.locator('#fStT').innerText() === 'Stage: Active' && await page.locator('#fLiq').inputValue() === '1b', `${w}: Reset does not return to the page's own`);
+  }
+});
 await step('ST1 the stage the engine calls confirmed reads "In play" (PS-R10): the Stage choices, the table, the chart\'s line', async () => {
   await open(1440); await chartReady();
-  const choices = await page.evaluate(() => [...document.getElementById('fSt').options].map(o => o.textContent));
-  must(choices.join('|') === ['Active', 'Forming', 'Awaiting', 'In play', 'Every closed', 'Reached', 'Failed', 'Expired', 'Not broken out'].map(x => 'Stage: ' + x).join('|'), `the Stage choices: ${choices}`);
-  await page.selectOption('#fSt', 'confirmed'); await page.waitForTimeout(200);
+  await page.click('#fStB');
+  const choices = await page.evaluate(() => [...document.querySelectorAll('#fSt > .si, #fSt .sg')].map(e => (e.matches('.sg') ? [...e.querySelectorAll('[data-st]')] : [e]).map(b => b.textContent).join(' ')));
+  must(choices.join('|') === 'All stages|All active Forming Awaiting In play|All closed Reached Failed Expired Not broken out', `the Stage choices: ${choices}`); await page.keyboard.press('Escape');
+  await pickStage('confirmed'); await page.waitForTimeout(200);
   const st = await page.evaluate(() => [...new Set([...document.querySelectorAll('#t tbody tr[data-k]')].map(r => r.cells[3].innerText.trim()))]);
   must(st.length === 1 && st[0] === 'In play', `the table's stages: ${st}`);
   must(/Stage\s+In play/.test(await page.locator('#lv').innerText()), 'the chart\'s line does not say In play');
@@ -815,7 +839,7 @@ await step('PM2 the Pattern menu (D6, the user 2026-12-23: "pindah ke atas tulis
 });
 await step('ST2 CP83: a pattern that ended before its breakout reads "Not broken out", with no target, no invalidation and its reason; each way of closing is a choice of its own', async () => {
   await open(1440); await chartReady();
-  await page.selectOption('#fSt', 'no_breakout'); await page.waitForTimeout(250); await allCols();
+  await pickStage('no_breakout'); await page.waitForTimeout(250); await allCols();
   const t = await page.evaluate(() => {
     const heads = [...document.querySelectorAll('.allc thead th')].map(th => th.innerText.trim()), col = (re) => heads.findIndex(h => re.test(h));
     const rows = [...document.querySelectorAll('.allc tbody tr[data-k]')];
@@ -832,12 +856,12 @@ await step('ST2 CP83: a pattern that ended before its breakout reads "Not broken
   must(/Not broken out .*(broke the other way|ran out of time)/.test(steps.replace(/\s+/g, ' ')), `the chart's steps: ${steps}`);
   must(!/Target|Invalidation/.test(lv), `the chart's figures name a target or an invalidation: ${lv}`);
   for (const [v, w] of [['reached', 'Reached'], ['closed', null]]) {
-    await page.selectOption('#fSt', v); await page.waitForTimeout(200);
+    await pickStage(v); await page.waitForTimeout(200);
     const st = await page.evaluate(() => [...new Set([...document.querySelectorAll('#t tbody tr[data-k]')].map(r => r.cells[3].innerText.trim()))]);
     must(w ? st.length === 1 && st[0] === w : st.every(x => ['Reached', 'Failed', 'Expired', 'Not broken out'].includes(x)), `${v}: ${st}`);
   }
   must(!(await page.locator('#t').innerText()).includes('Failed early'), '"Failed early" in the table');
-  await page.selectOption('#fSt', 'act'); await page.waitForTimeout(200);
+  await pickStage('act'); await page.waitForTimeout(200);
 });
 await step('SO1 no default-order line under the table\'s title (PS-R11); "Sorted by … · Clear sort" while sorted (T9)', async () => {
   await open(1440); await chartReady();
@@ -1080,11 +1104,25 @@ await step('W1 opening the page shows the stored results and screens nothing (PS
   must((await asks()).scan === n0 + 1, 'Screen did not screen once');
   await chartReady();
 });
-await step('S2 the settings dialog: the fixed facts, no profile (CP95), Esc, the focus back; Strict | Loose over the matrix shows the stored screen of that profile at once', async () => {
+await step('S4 a running screen moves and shows (CP246): the timeframes\' buttons fill with their shares, the words before them say how long, a finished timeframe\'s patterns show while the others go on, the chosen chart stays, all marks go at the end', async () => {
+  await open(1440, 'light', { set: 'polls=16' }); await chartReady();
+  await pickTf('15m'); await page.locator('#t tbody tr[data-k]').nth(2).click(); await chartReady(); const k0 = await page.evaluate(() => document.querySelector('#t tr.on').dataset.k), st0 = (await asks()).stored.length;
+  await page.evaluate(() => { window.__svg = document.querySelector('#cvw > svg') });
+  const marks = () => page.evaluate(() => ({ w: document.getElementById('scL').textContent, p: [...document.querySelectorAll('[data-sc]')].map(b => [b.dataset.sc, b.classList.contains('scn'), b.style.getPropertyValue('--p')]), head: document.documentElement.scrollWidth <= innerWidth + 1, tops: new Set([...document.querySelectorAll('.head .actions > *')].filter(e => e.offsetWidth).map(e => Math.round((e.getBoundingClientRect().top + e.getBoundingClientRect().bottom) / 2))).size }));
+  await page.keyboard.press('Alt+s'); await page.waitForFunction(() => document.querySelectorAll('[data-sc].scn').length === 3, null, { timeout: 5000 });
+  const a = await marks(); must(a.p.filter(x => x[1]).map(x => x[0]).join() === '15m,1h,4h' && a.p[3][2] === '1' && a.head && a.tops === 1, `while it runs: ${JSON.stringify(a)}`);
+  await page.waitForFunction(() => /ready, still screening/.test(document.getElementById('toast').textContent), null, { timeout: 4000 });
+  must((await asks()).stored.length > st0, 'the finished timeframe was not read'); must(await page.evaluate(() => document.querySelector('#t tr.on')?.dataset.k) === k0 && await page.evaluate(() => document.querySelector('#cvw > svg') === window.__svg), 'the chosen pattern or its chart was drawn again for a timeframe it is not of');
+  await page.waitForFunction(() => /min left/.test(document.getElementById('scL').textContent), null, { timeout: 14000 });
+  await page.waitForFunction(() => document.getElementById('bScrT').textContent === 'Screen', null, { timeout: 15000 });
+  const z = await marks(); must(z.w === 'Screen' && z.p.every(x => !x[1] && !x[2]), `after it: ${JSON.stringify(z)}`);
+});
+await step('S2 the settings dialog: its two rules and nothing else (CP246), no profile (CP95), Esc, the focus back; Strict | Loose over the matrix shows the stored screen of that profile at once', async () => {
   await open(1440); await chartReady();
   await page.locator('#bSet').click(); must(await page.locator('#dlg').isVisible(), 'no dialog');
   const facts = await page.locator('#dlg').innerText();
-  for (const f of ['2 · 3 · 5 · 8', '1 close', '60 bars', 'Bollinger']) must(facts.includes(f), `the dialog does not state ${f}`);
+  for (const f of ['2 · 3 · 5 · 8', '1 close']) must(facts.includes(f), `the dialog does not state ${f}`);
+  must((await page.locator('#dlg dt').allInnerTexts()).join('|') === 'Swing scales|Breakout confirmed by' && !/60 bars|Bollinger|profile/i.test(facts), `the dialog says more than its two rules: ${facts}`);
   await page.keyboard.press('Escape'); must(await page.locator('#dlg').isHidden(), 'Esc did not close it');
   must(await page.evaluate(() => document.activeElement?.id === 'bSet'), 'the focus did not come back');
   must(!(await page.locator('#dlg #pProf').count()) && !(await page.locator('#dlgS').count()), 'the dialog still holds a profile or a Save');

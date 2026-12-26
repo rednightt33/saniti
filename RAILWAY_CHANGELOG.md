@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-26 — EXEC-CHART-PATTERNS CP245 (ERRORS M1425, M1426): Pattern Scan's filters; the beta (`edge-bff`) on `c2e442e2f`
+
+- **The user's words (2026-12-26):** "Ok", to "Pasang perubahan filter Pattern Scan ini ke beta sekarang?", asked with what changes, that only the beta's page moves, that Screen is pressed after it and that only the author tested it.
+- **What moved:** Liquidity from 1B at the opening and at Reset; one border for every filter, the ink one gone; the stages in a menu of All stages, Active and Closed with their single stages; a level's label no longer on the candles. No engine, no worker, no database, no variable.
+- **Sync (12:01 UTC, right before the push):** `origin/main` `5a9ba671f` (records of another session), contained; the beta on `ac7f499eb` (edge-bff `cb26671b`, the new Screener); nothing WAITING or BUILDING, no user job, no scan running.
+- **`main` `5a9ba671f` → `c2e442e2f`** (fast-forward, 12:01:44 UTC): **`edge-bff` (the beta) `4bbcf9a6`** SUCCESS (`/version` `c2e442e2f` at 12:02:49, `/ready` 200); pattern-worker and screener-worker SKIPPED.
+- **Rollback:** redeploy `cb26671b`.
+- **Checks before, on the merged code:** the page's look check, its 54 steps and the border drag; 101 unit tests; edge-bff's page, rights, first read and look tests 99; the generated files whose sources moved.
+- **Not read back:** the page as the signed-in admin (this session has no sign-in): the user's eye, with the first Screen (CP244).
+- **What the live site sees:** nothing: `6c739f7f`.
+
 ## 2026-12-26 — ERRORS M1252 (UD922): the four senders of Telegram messages that gave up before telegram-monitor woke
 
 - **The user's words (2026-12-26):** "ok", to "Boleh saya unggah empat layanan pengirim Telegram itu sekarang?", asked with the four named, what is at stake, and that the two live-price services drop their connections for a moment while the IDX is closed.
@@ -28,6 +39,29 @@
 - **Not read back:** the page as a signed-in user (the session has no sign-in): the user's eye. Without a session its address answers 404, as Pattern Scan's does (a lab tab names itself to nobody else).
 - **What the live site sees:** nothing (`6c739f7f`, `/ready` 200, `/screener2-app/` 404).
 - **`.railway/railway.ts`** was edited by hand. **Tested by its author only** (RECHECK.md).
+
+## 2026-12-26 — EXEC-CHART-PATTERNS CP218 to CP243 (ERRORS M1340 to M1343, M1422 to M1424): the refined Sideways, Base gone, Pattern Scan's new page and its instant chart; the beta (`edge-bff`), pattern-worker and screener-worker on `394d2ea03`
+
+- **The user's words (2026-12-26):** "Deploy ke beta", to "Deploy semuanya ke beta sekarang?", asked after the check of the architecture (CP243) with the empty table, the three services, one scan and the click measured after it, that the live site does not change and that the beta can go back.
+- **What moved:** the pattern engine `cp-83a8fde32d10690a` (Sideways refined on the user's galleries, both Base patterns removed; 27 to 33 % less time a stock), the Pattern Scan page of mockup v3 (panels resized by their border, filling B, hover "3 Warna penuh"), the candles of each pattern prepared by the scan so that a click draws at once.
+- **Migration `20261226_010`** first (11:14 UTC, DATABASE_CHANGELOG.md).
+- **Sync (11:27 UTC, right before the push):** `origin/main` `e5a2c6b10`, contained; a deploy of another session without an entry here yet: UD659 (the Radar's icons, M1195), edge-bff `d64aadab`, on the beta since 11:25 UTC. Nothing WAITING or BUILDING, no user job running, no scan running.
+- **`main` `e5a2c6b10` → `394d2ea03`** (fast-forward, 11:28:52 UTC): **`edge-bff` (the beta) `552e7ea8`** SUCCESS (`/version` `394d2ea03` at 11:29:45, `/ready` 200), **pattern-worker `bd0b8a52`** SUCCESS (its data loaded 11:29:31), **screener-worker `67aca937`** SUCCESS (the same formulas; shared with the live site, which it serves again after its start). No variable.
+- **Rollback:** redeploy edge-bff `d64aadab`, pattern-worker `9c034ffc`, screener-worker `968467f3`; the table may stay.
+- **Checks before, on the merged code:** the page's look check 53 steps and its border drag (SP2), 99 unit tests, edge-bff's scan suite and first reads 53, every request at an opening in the real shell 10, the Terminal's calculation and data tests 2,365, pattern-worker 26, look-ahead gate, the Backtest tripwire. An opening against `main` (200 ms a request, to the first chart): 1,529 to 1,054 ms, again 970 to 543, reload 2,202 to 1,788.
+- **Not read back:** the page as the signed-in admin and the click with real prices, and no scan by the new engine: this session has no sign-in and makes none for the user. The first Screen is the user's (CP244); until it, the page shows the old engine's results and a chart reads its files as before.
+- **What the live site sees:** nothing: `6c739f7f`. **Not changed:** terminal-api, the publisher, backtest-worker, alert-worker.
+- **CI of `394d2ea03`:** image builds, Backtest page smoke and Record statuses green; Backend tests, the look-ahead gate and Generated files cancelled by the push of `ac7f499eb` 8 minutes later (another session's new Screener, this commit in it), and again there by its records' push `2c8d525b2`: read on that commit.
+
+## 2026-12-26 — UD659 (ERRORS M1195): the Radar's filters by icon and name, and which filters found a stock; the beta (`edge-bff`) on `add76fdad`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perubahan Radar ini ke beta?", asked with what changes, the one sentence that differs from the agreed mockup, that only the author tested it, and that the live site and the other services do not change.
+- **What moved:** the Radar page alone (`apps/edge-bff/radar`): the icons in place of S1 to S8, the row "Radar filters that found …" with a card per box, the "Day N" card back after a scroll. No file of the load steps, no request more; the page's script and style grow by 2.0 KB (compressed).
+- **Checked before:** 19 tests of the page, its look check (56 steps), the page beside the agreed mockup (0 px different but that sentence), the server's tests that read the Radar, the generated files' tests (the long chart-pattern ones not run again: their inputs equal the version that passed them, `b4e298511`).
+- **Sync (11:20 UTC):** `origin/main` `f87f957e2`, contained; the beta on `4d75dfd96`; nothing WAITING or BUILDING.
+- **`main` `f87f957e2` → `add76fdad`** (fast-forward, 11:20:41 UTC): **`edge-bff` (the beta) `5b668214`** SUCCESS (`/version` `add76fdad`, `/ready` 200). Rollback: redeploy `9ca49366`. No variable, no migration.
+- **Not read back:** the page as a signed-in user (the session has no sign-in): the user's eye.
+- **What the live site sees:** nothing: `6c739f7f`, `/ready` 200.
 
 ## 2026-12-26 — UD715 b, UD722 (ERRORS M1176): coins in the search of a new tab; the beta (`edge-bff`) on `4d75dfd96`
 

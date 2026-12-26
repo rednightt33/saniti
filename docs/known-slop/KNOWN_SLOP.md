@@ -175,7 +175,7 @@ names what to measure.
   `check/C1207/C1207-D06` (dark theme dots), `C1207-J05` (the Terminal has no dark theme). Also found by the user: the blue
   border of the "EDGE algo" button and the native blue checkbox in the R7 mockup (EXEC-TERMINAL-REFINE, 2026-12-15: "masukan
   soal temuan warna ini ke slop MD nanti"), M570 (the Backtest and Screener drew a field with their own blue or grey line),
-  M658 (a black outline around a clicked sector), M706 (the "Main" badge's letters glowed), M782 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field), M785 (the Sector cards drew a coloured ring, halo and bold name under the shared ink dot of a selection), M790 (blue keyboard rings in the Terminal: the Reset zoom and Auto-pick marks first, then about 30 more controls, among them the pane fields' blue box and the Flow info marks; closed in full in wave 3 with one focus token and one rule, `fe9ce1da8`). Also found by a builder: the Screener's flow multi-select drew the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22; ink since wave 3, guarded by `test_native_controls_are_ink` and the probe's `native-checkbox-blue`, which the probe's `native-checkbox-colour` alone had not caught: it read only an accent left `auto`).
+  M658 (a black outline around a clicked sector), M1425 (a black border on every filter changed from its default; `test_ui_consistency.py` `test_a_changed_filter_draws_no_dark_line`), M706 (the "Main" badge's letters glowed), M782 (a window-wide `:focus-visible` ring that also reached the Brokers window's search field), M785 (the Sector cards drew a coloured ring, halo and bold name under the shared ink dot of a selection), M790 (blue keyboard rings in the Terminal: the Reset zoom and Auto-pick marks first, then about 30 more controls, among them the pane fields' blue box and the Flow info marks; closed in full in wave 3 with one focus token and one rule, `fe9ce1da8`). Also found by a builder: the Screener's flow multi-select drew the browser's blue checkbox (`screener/src/styles/screener.css:1640` `.msel .mopt input{accent-color:var(--blue)}`, EXEC-TERMINAL-REFINE R22; ink since wave 3, guarded by `test_native_controls_are_ink` and the probe's `native-checkbox-blue`, which the probe's `native-checkbox-colour` alone had not caught: it read only an accent left `auto`).
 - **Code.** M768, `apps/edge-bff/terminal/src/styles/terminal.css:1898` (fix `e5ddf77f`):
   ```css
   /* before */ .btp-q:focus{border-color:transparent;box-shadow:var(--shadow, var(--sel-shadow))}   /* plus the page's outline */
@@ -757,6 +757,21 @@ names what to measure.
   Opened from a neutral place (a toolbar button) the lists are complete. `verification/terminal_api/alerts/from_indicator_check.mjs` does it for 29 indicators.
 - **Examples.** M1035 (the Terminal's alert box, found by the user 2026-12-24).
 
+### KS-42 Colours of a set that cannot be told apart, or that belong to a place
+
+- **Looks like.** Five brokers in five browns, five more in five greys: the legend names them, the chart does not ("warnanya
+  benar-benar sulit untuk dibaca. Across broker"). Or the same broker is yellow this month and brown the next.
+- **Why.** The set was chosen by eye as steps of one hue, drawn half transparent, and given out by index (`COLORS[j]`), so the
+  colour says "third in the list".
+- **Detect (measured).** Every pair of the set at the largest number shown by default, in OKLab times 100: 15 or more, 8 or
+  more as a red-blind and a green-blind eye sees it, and 10 or more from the colours that mean something else on the same
+  chart (the candles' green and red). Then change the period, the sort and the count: each thing keeps its colour. The probe
+  cannot do it: it does not know which colours are one set. `apps/edge-bff/terminal/tests/data/loaders_views.test.ts` ("the
+  brokers' colours") is the pattern to copy.
+- **Fix.** Hue first, light and dark second; the colour held by the thing (`data/brokerColors.ts`); what only says more or less,
+  bought or sold, takes that meaning's own colour, not the thing's.
+- **Examples.** M1196 (Loaders, found by the user 2026-12-26).
+
 ## Index
 
 Every ERRORS_AND_SOLUTIONS.md entry found or confirmed by a checker, with its classes. "Found or confirmed by a checker"
@@ -1207,6 +1222,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1193 | Add broker, a menu and a list made once opened nothing after a change of ticker or timeframe: the module kept an element of the page that had ended (found by its author, 2026-12-26) | KS-12 |
 | M1194 | A browser check that no CI job runs stopped at a pattern its made-up data no longer gives, and reported nothing (the main agent, 2026-12-26; open) | KS-29 |
 | M1195 | A tooltip that a scroll puts away and that only comes back once the pointer has left its tag (found by its author, 2026-12-26) | KS-11 |
+| M1196 | Loaders' brokers in five browns and five greys, given out by place (found by the user, 2026-12-26) | KS-42 |
 | M1240 | A mockup shown before the checklist: whole table written at each press, a drag's width inherited by every node, settings broken in a group, a touch area over the page, a hidden Try again (found when the user asked for the check, 2026-12-25) | KS-13, KS-36, KS-04, KS-08 |
 | M1241 | A box ticked in a filter bar went to another row: buttons as wide as their text, a Reset that comes and goes (found by the user, 2026-12-26) | KS-09 |
 | M1242 | A blank band between a table's last row and its foot: the box as tall as the window, not as its rows (found by the user, 2026-12-26) | KS-02, KS-05 |
@@ -1262,6 +1278,10 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1422 | Pattern Scan: the second stock clicked in the list waits for its chart (found by the user, 2026-12-26) | KS-13 |
 | M1423 | The new Pattern Scan layout: a menu cut on a phone, a hovered count in the wrong colour, a sort mark past the edge, a card that grows as its candles come, a crosshair that stays (the main agent) | KS-04, KS-05, KS-09, KS-11, KS-38 |
 | M1424 | The new Pattern Scan page against the architecture of a page's load: a request too long for the click's door, work done twice at an opening, a border drag over its budget, prices read from the database at every request, the engine's identity left behind (the main agent, at the user's ask) | KS-13, KS-20, KS-30 |
+| M1425 | Pattern Scan: a filter that differs from its default in a black border and bold words, the browser's lists beside the page's buttons (the user, on the beta) | KS-06, KS-07 |
+| M1426 | Pattern Scan: a level's label on the candles although a free place is a few rows on, or after a change of size (the main agent's look check) | KS-08, KS-11 |
+| M1427 | Pattern Scan and Alerts: the settings icon a circle with rays, a sun (the user, on the beta) | KS-07 |
+| M1428 | Pattern Scan: a running screen with one small percentage and no result before the last timeframe ended (the user, on the beta) | KS-21 |
 
 ### Checker findings with no ERRORS entry
 

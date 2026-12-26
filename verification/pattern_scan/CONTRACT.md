@@ -420,7 +420,14 @@ Mockup v3 of the layout (`verification/pattern_scan/mockup_layout_v3.html`, the 
   ("user itu harus scroll down enough ke table ... bolak-balik"); at most 1,010 px wide they stand in one column: the chart, the
   list, the heatmap. The filters of the list and the heatmap stand in the list's head ("bisa kita taruh di somewhere, maybe di
   table header"): the timeframe (a list, buttons where there is room), Strict | Loose, Pattern, ▲ ▼, Stage, Liquidity, and
-  More with the others; a filter changed is marked, Reset shows only then.
+  More with the others; a filter says its choice in its own words on the border every filter has (CP245), Reset shows only when one differs.
+  The page opens with Liquidity from 1B and the active stages. Stage opens a menu of two groups, each a line for the whole group with its
+  stages under it: All active (Forming, Awaiting, In play) and All closed (Reached, Failed, Expired, Not broken out) side by side, All stages
+  over them (CP245, CP246).
+- **A running screen** (CP246): edge-bff's 202 names each timeframe's share (`timeframes: {tf: 0 to 1}`, 1 = finished and stored); the page fills
+  the timeframes' buttons beside Screen, says how long is left (`scanLeft`), and reads `GET /stored` each time a timeframe ends, so its patterns
+  show while the others go on; the chart of a pattern of another timeframe is not drawn again.
+- **Detection settings** holds two rules, Swing scales and Breakout confirmed by, each with one line of what it means (CP246).
 - **The borders** between the chart, the heatmap and the list are dragged (`src/split.ts`; CHART_INTERACTIONS C19): while one is dragged the panels and the
   chart follow, whole rows, columns and open families are fitted once it rests (`check.mjs` SP2); kept in the
   browser as shares of the room (`edge.pattern_split`), a double-click or the arrow keys; the least sizes `LEAST`.

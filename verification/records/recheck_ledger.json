@@ -56851,12 +56851,60 @@
    "key": "feature/radar-icons-found-row",
    "finding_id": "UD659",
    "title": "The filters' icons in place of S1 to S8, and which filters found a stock",
-   "finding": "Is any code (S1 to S8) still written on the Radar, at every level, gate, universe, date and for S6Δ's three variants? Does the row of a stock say what the board lists, with the same days, also for a near miss, an older result date and Liquid? Does a lit box open its filter on the same stock and keep the settings? Are the seven icons told apart at 16 px, in dark mode, on a phone? The card at the window's edges.",
+   "finding": "Is any code (S1 to S8) still written on the Radar, at every level, gate, universe, date and for S6Δ's three variants? Does the row of a stock say what the board lists, with the same days, also for a near miss, an older result date and Liquid? Do the seven boxes only inform (no press, no focus, no hand cursor; the user 2026-12-26) and still show their card by mouse and by touch? Are the seven icons told apart at 16 px, in dark mode, on a phone? The card at the window's edges.",
    "author_test": "By its author only: radar/tests/model.test.ts, tests/look/check3.mjs UD659; the page beside the agreed mockup, 0 px different.",
    "status": "to_check",
    "from": "feature",
    "area": "Radar: ikon filter dan baris \"ditemukan oleh\" (UD659)",
    "evidence": "EXEC.md UD659"
+  },
+  {
+   "errors": [
+    "M1196"
+   ],
+   "fix_note": "terminal/src/data/loadersView.ts, data/brokerColors.ts, app/loadersPaint.ts",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "5fc2dd7c4"
+   ],
+   "key": "errors/M1196",
+   "finding_id": "M1196",
+   "title": "The brokers' colours in Loaders cannot be told apart",
+   "finding": "Loaders, Profile + days and Profile + zone, at Top 3, 5, 10 and 20, on a cheap and an expensive stock: can every broker of a side be told from the next one at a glance, in the bars, the tags and the box? Does a broker keep its colour when the period, Top, the timeframe or the ticker changes, with two Loaders on the chart, after an undo and with a broker added and taken off?",
+   "author_test": "By its author only: tests/data/loaders_views.test.ts \"the brokers' colours\"; loaders_views_check.mjs part colours.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: warna Loaders (UD660)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1196"
+  },
+  {
+   "errors": [],
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "5fc2dd7c4"
+   ],
+   "key": "feature/loaders-days-cards",
+   "finding_id": "UD660",
+   "title": "Loaders' days in green and red, and the cards of a day and a bar",
+   "finding": "Are the figures of the day's card the day's own, bought and sold, for a group, a highlighted broker, a weekly chart and 15M? Is the darker part the day's largest of what is drawn? A bar's card: lots, price range, number of days, first and last day, average, against the box. The cards at the window's edges and with twenty brokers.",
+   "author_test": "By its author only: loaders_views_check.mjs part views; the page beside the agreed mockup, 0 px different.",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal: warna Loaders (UD660)",
+   "evidence": "EXEC.md UD660"
   },
   {
    "key": "feature/tab-live-price",
@@ -57573,6 +57621,164 @@
    "from": "fix",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1255"
+  },
+  {
+   "key": "errors/M1425",
+   "finding_id": "M1425",
+   "title": "Pattern Scan: a changed filter in a black border",
+   "errors": [
+    "M1425"
+   ],
+   "finding": "ERRORS M1425 symptoms: a filter of Pattern Scan that differs from its default has a black border and bold words, the others a grey one; the browser's lists have their words 4 px further in and a thicker chevron than the buttons beside them.",
+   "fix_note": "the mark removed, one look for every filter (ERRORS M1425 Solution)",
+   "author_test": "By its author only: check.mjs FB1, test_ui_consistency.py test_a_changed_filter_draws_no_dark_line.",
+   "recheck_action": "Change each filter in turn, those under More too, in both themes at 1440, 1152 and 390 px, by the mouse and by Tab, and compare the borders; look at the same on the other pages' filters.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1425",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "180946130"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/pattern-scan-stage-menu",
+   "finding_id": "pattern-scan-stage-menu",
+   "title": "Pattern Scan: the Stage menu in two groups, All stages, Liquidity from 1B at the opening",
+   "errors": [],
+   "finding": "CP245: the page opens and Reset returns on Liquidity from 1B; the Stage menu (All stages, Active, Closed, their single stages) filters the list and the heatmap alike; the counts of All equal Active and Closed together; the menu by the keyboard, on a phone and in the dark theme.",
+   "fix_note": "",
+   "author_test": "By its author only: check.mjs FB1, ST1, ST2, B1; model.test.ts.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md CP245",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "180946130"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1426",
+   "finding_id": "M1426",
+   "title": "Pattern Scan: a level's label on the candles",
+   "errors": [
+    "M1426"
+   ],
+   "finding": "ERRORS M1426 symptoms: on some charts of Pattern Scan (cups most) the Invalidation or Target label covers candles although the plot has a free place a few rows on, at the opening or after the chart changed its size.",
+   "fix_note": "the clear place searched over the whole plot; a place kept only while clear or moving (ERRORS M1426 Solution)",
+   "author_test": "By its author only: check.mjs C10b (126 charts by type), a sweep of 927 charts.",
+   "recheck_action": "Open cups, wedges and doubles on 15m to 1D, drag the borders between the panels and resize the window, zoom and drag the chart, and look for a label on candles; watch that no label hops in a glide.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1426",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "b7ec63fc9"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1427",
+   "finding_id": "M1427",
+   "title": "The settings icon a sun",
+   "errors": [
+    "M1427"
+   ],
+   "finding": "ERRORS M1427 symptoms: the settings icon of Pattern Scan and Alerts is a circle with rays and reads as a sun.",
+   "fix_note": "one gear on every page",
+   "author_test": "By its author only: test_ui_consistency.py test_every_page_draws_one_settings_icon.",
+   "recheck_action": "Look at the settings icon of every page in both themes at 100% and 125%; look for other icons two pages draw differently.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1427",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "6a318894b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1428",
+   "finding_id": "M1428",
+   "title": "A running screen looks as if it stood still",
+   "errors": [
+    "M1428"
+   ],
+   "finding": "ERRORS M1428 symptoms: while a Screen of Pattern Scan runs only a small percentage in the button changes and no timeframe's patterns show before the last one ends.",
+   "fix_note": "each timeframe's share in its button, the time left, a finished timeframe shown at once",
+   "author_test": "By its author only: check.mjs S4, model.test.ts, test_pattern_scan.py.",
+   "recheck_action": "Run a Screen of four timeframes on the beta: watch the buttons, compare the time left with the clock, choose a pattern and a chart while it runs, change filters and Strict/Loose, reload the page in the middle.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1428",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "6a318894b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/pattern-scan-settings-window",
+   "finding_id": "pattern-scan-settings-window",
+   "title": "Pattern Scan: Detection settings with its two rules, the Stage menu on one grid",
+   "errors": [],
+   "finding": "CP246: the window holds Swing scales and Breakout confirmed by with true words and values, by the mouse and the keyboard, on a phone and in the dark theme; the Stage menu in two columns, every line one shape, the marks those of the table.",
+   "fix_note": "",
+   "author_test": "By its author only: check.mjs S2, FB1, ST1.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md CP246",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "6a318894b"
+   ],
+   "from": "feature"
   },
   {
    "key": "errors/M1256",

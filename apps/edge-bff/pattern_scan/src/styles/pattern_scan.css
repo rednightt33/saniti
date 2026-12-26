@@ -35,24 +35,31 @@ body{background:var(--bg);color:var(--text);margin:0}
    (Liquidity inside More), `two` two lines from the left, broken between whole groups (L9) */
 .tfl{padding:4px 12px 10px 16px;gap:6px;flex-wrap:nowrap}.tfl .seg{flex:none;flex-wrap:nowrap}.tfl .seg button{padding-left:8px;padding-right:8px}
 .tfl select{max-width:170px;field-sizing:content;font-weight:var(--fw-medium)}
-.tfl .chg{border-color:var(--text);font-weight:var(--fw-semibold)}
 .tfl #fTfS{display:none}.tfl.nar #fTfS{display:block}.tfl.nar #fTf{display:none}
 .tfl .ar-u{color:var(--green)}.tfl .ar-d{color:var(--red)}.tfl button.on :is(.ar-u,.ar-d){color:inherit}
 .tfl .wd{display:none;margin-left:4px}.tfl.wide .wd{display:inline}
 .tfl #fReset{margin-left:auto}
-.tfl.two{flex-wrap:wrap}.tfl.two #fDir{order:1}.tfl.two :is(#fSt,#moreD,#fReset){order:2}
+.tfl.two{flex-wrap:wrap}.tfl.two #fDir{order:1}.tfl.two :is(#stD,#moreD,#fReset){order:2}
 .pop.more{top:32px;left:auto;right:0;width:280px;padding:12px;display:grid;gap:10px}
 .pop.more label{display:grid;gap:4px;font-size:12px;color:var(--text-3)}.pop.more select{width:100%;max-width:none;color:var(--text)}
 .plab{font-size:var(--fs-12);color:var(--text-3)}
 .fw-k .seg button{cursor:pointer}.fw-k .seg button.on{background:var(--text);color:var(--surface);box-shadow:none}
 .fw-k .seg button:disabled{opacity:.4;cursor:not-allowed}
 .fw-k select{height:28px;font-size:var(--fs-12);width:auto;max-width:220px;min-width:0}
-.fw-k .sel-b{height:28px;font-size:var(--fs-12);font-weight:var(--fw-medium);padding:0 8px 0 10px;gap:6px}
+.fw-k .sel-b{height:28px;font-size:var(--fs-12);font-weight:var(--fw-medium);gap:6px}
+/* one look for a filter that opens the browser's list and one that opens a panel (CP245): the words 10 px in, the thin chevron of the
+   Terminal's and the Screener's menus (screener2 page.css) */
+.fw-k :is(select,.sel-b){-webkit-appearance:none;appearance:none;padding:0 24px 0 10px;background-repeat:no-repeat;background-position:right 9px center;background-size:10px 10px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%238f8f8f' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 .srch{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:8px;padding:0 8px;height:28px;color:var(--text-3);font-weight:var(--fw-regular)}
 .srch input{border:0;outline:0;font:inherit;font-size:12.5px;width:170px;background:transparent;color:var(--text);height:26px;padding:0}
 .srch:focus-within{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}.srch input:focus{box-shadow:none;border:0}
 .dd{position:relative}
 /* D6 (the user 2026-12-23): Select all and Only one over the list; the list scrolls under them (app.ts patRows: whole rows) */
+/* the stages: All stages, then the two groups side by side on one grid; one shape of line for every choice (CP245, CP246) */
+.pop.stg{top:32px;left:0;width:304px;max-width:calc(100vw - 16px);padding:8px}.pop.stg .sgs{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--border);margin-top:8px;padding-top:8px}.pop.stg .sg{display:grid;align-content:start;gap:2px}
+.pop.stg .si{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;border-radius:var(--r-md);background:none;box-shadow:none;font-size:12.5px;font-weight:var(--fw-regular);color:var(--text-2);justify-content:flex-start;text-align:left;white-space:nowrap}
+.pop.stg .si:hover{background:var(--hover);color:var(--text)}.pop.stg .si.all{font-weight:var(--fw-semibold);color:var(--text)}.pop.stg .si.on{background:var(--sel);color:var(--text);font-weight:var(--fw-semibold)}
+.pop.stg .qd{width:7px;height:7px;border-radius:50%;background:var(--qc);flex:none}
 .pop.pat{top:32px;left:0;width:320px;padding:6px}
 .pop .pl{max-height:380px;overflow:auto}
 .pop .grp{padding:6px 6px 2px;font-size:11px;color:var(--text-3);font-weight:600}
@@ -65,6 +72,9 @@ body{background:var(--bg);color:var(--text);margin:0}
 /* the header's Screen toggles and the price pill */
 .scope{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3)}
 .scope .tog{height:28px;padding:0 10px;font-size:12px}
+/* CP246: a timeframe being scanned fills with its share, from the left */
+.scope .tog.scn,.scope .tog.scn:hover{background:linear-gradient(90deg,var(--text) calc(var(--p)*100%),var(--text-3) 0);border-color:transparent;background-origin:border-box;color:var(--surface)}
+#scL{white-space:nowrap}
 /* CP76: a timeframe the publication did not serve at the last screen: striped and grey, the heatmap's mark of a timeframe
    not in the last screen (its title says why); it stays chosen and the next screen asks it again */
 .scope .tog.na,.scope .tog.na[aria-pressed="true"]{background:repeating-linear-gradient(135deg,var(--surface-2) 0 4px,var(--surface) 4px 8px);border-color:var(--border-2);color:var(--text-3)}
@@ -283,11 +293,10 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
 .dialog{width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r-2xl);box-shadow:var(--shadow-lg);overflow:hidden}
 .wh{display:flex;align-items:baseline;gap:10px;padding:12px 18px;border-bottom:1px solid var(--border)}.wh b{font-size:16px}.wh span{font-size:13px;color:var(--text-3);min-width:0}.wh .x{flex:none}
 .x{font:inherit;font-size:18px;line-height:1;color:var(--text-2);background:none;border:0;border-radius:6px;width:28px;height:28px;cursor:pointer;padding:0;align-self:center}.x:hover{background:var(--hover);box-shadow:none}
-.db{padding:14px 18px;display:grid;gap:12px;overflow:auto}
-.prow{display:grid;grid-template-columns:180px 1fr;align-items:center;gap:12px;font-size:12.5px}.prow>span:first-child{color:var(--text-3)}
-.prow .fact{color:var(--text)}
-.prow .seg button.on{background:var(--text);color:var(--surface);box-shadow:none}
-.df{display:flex;justify-content:flex-end;gap:8px;padding:10px 18px;border-top:1px solid var(--border)}
+/* Detection settings: two rules, each its name, its value and one line of what it means (CP246) */
+.dialog.set{width:min(440px,calc(100vw - 32px))}.dialog.set .wh{align-items:center;padding:16px 16px 16px 24px}.dialog.set .x{display:grid;place-items:center}
+.rules{margin:0;padding:0 24px}.rules>div{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:baseline;padding:16px 0}.rules>div+div{border-top:1px solid var(--border)}
+.rules dt{font-size:13px;color:var(--text-2)}.rules dd{margin:0;font-size:13px;font-weight:var(--fw-semibold);color:var(--text);text-align:right}.rules p{grid-column:1/-1;margin:0;text-wrap:balance;font-size:12px;line-height:1.45;color:var(--text-3)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gray-900);color:var(--gray-50);padding:8px 14px;border-radius:var(--r-pill);font-size:12px;z-index:var(--z-toast);box-shadow:var(--shadow-lg);max-width:calc(100vw - 32px)}
 
 @media (max-width:1239px){.wk{grid-template-columns:minmax(0,1fr) 12px minmax(0,1.12fr)}.tw table.nonm .slg{display:none}.tabc .srch input{width:104px}}
@@ -303,7 +312,7 @@ table.pmx th[tabindex]:focus-visible{outline:2px solid var(--focus-ring);outline
   .pg{padding:var(--s-8) var(--s-6) 40px}.fw-k{gap:8px 12px}.fw-k .g{flex-wrap:wrap}.seg{overflow-x:auto;max-width:100%}
   /* a count of a thousand or more is wider than a phone's cell and read as another one ("1173" as "117", KS-01): "1.2k", the count in its title */
   table.pmx td{font-size:10.5px}table.pmx .nf{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table.pmx .nk{display:inline}
-  table.pmx col.nm{width:41%}table.pmx thead tr.ud th{padding:0 1px}table.pmx thead .ar{min-width:0}.mxw{padding:0 8px}.prow{grid-template-columns:1fr}.ph .srch{flex:1 1 200px}.srch input{width:100%}
+  table.pmx col.nm{width:41%}table.pmx thead tr.ud th{padding:0 1px}table.pmx thead .ar{min-width:0}.mxw{padding:0 8px}.ph .srch{flex:1 1 200px}.srch input{width:100%}
   .head .actions{gap:8px}.tabc .ft .ky{display:none}
   /* CP77 (KS-36, L9): the Candles switch under the legend, from the lines' left edge */
   .lgrow{flex-wrap:wrap}.lgrow .lgw{flex:1 1 100%}.lgrow .ctfw{margin-left:0;padding-left:16px}

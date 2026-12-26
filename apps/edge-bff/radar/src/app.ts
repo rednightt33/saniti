@@ -217,19 +217,17 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
   // the moves too, not only the entry: a scroll puts the tooltip away while the pointer stays on the same tag
   const overTip = (ev: PointerEvent) => { if (ev.pointerType === 'touch') return; const el = (ev.target as Element).closest?.(TIPPED) as HTMLElement | null; if (el === tipOf) return; if (el) showTip(el); else hideTip() };
   addEventListener('pointerover', overTip); addEventListener('pointermove', overTip);
-  // a finger: a tap on a box that opens nothing shows its card; the keyboard: the box in focus
-  addEventListener('pointerup', ev => { const el = ev.pointerType === 'touch' ? (ev.target as Element).closest?.('[data-fw]:not([data-found])') as HTMLElement | null : null; if (el) showTip(el) });
-  addEventListener('focusin', ev => { const el = ev.target as HTMLElement; if (el.matches?.('[data-fw]:focus-visible')) showTip(el) }); addEventListener('focusout', hideTip);
-  // a scroll puts it away; the box the keyboard is on keeps it (the focus itself scrolls the page), while it is in view
-  const onScroll = () => { const el = tipOf as HTMLElement | null, b = el?.getBoundingClientRect(); if (el && b && el === document.activeElement && el.matches(':focus-visible') && b.bottom > 0 && b.top < innerHeight) showTip(el); else hideTip() };
-  addEventListener('scroll', onScroll, true); addEventListener('blur', hideTip); addEventListener('pointerdown', hideTip, true); addEventListener('keydown', e => { if (e.key === 'Escape') hideTip() });
-  /** UD659: which filters found this stock on the day, each always in its place: lit with its day, or grey. A lit one opens its page on the same stock */
+  // a finger: a tap on a box shows its card
+  addEventListener('pointerup', ev => { const el = ev.pointerType === 'touch' ? (ev.target as Element).closest?.('[data-fw]') as HTMLElement | null : null; if (el) showTip(el) });
+  addEventListener('scroll', hideTip, true); addEventListener('blur', hideTip); addEventListener('pointerdown', hideTip, true); addEventListener('keydown', e => { if (e.key === 'Escape') hideTip() });
+  /** UD659: which filters found this stock on the day, each always in its place: lit with its day, or grey.
+      To read, not to press (the user 2026-12-26: "tidak usah buat di clickable, ini sifatnya untuk memberikan informasi saja") */
   const foundRow = (c: Column, t: string) => {
     const at = foundBy(board, cols, filterOf, ST.lv, ST.gate, t);
-    return `<div class="sec fwr"><div class="fwr-h"><span class="eyebrow2" style="margin:0">Radar filters that found ${esc(t)}</span><span class="fwr-n"><b>${at.filter(x => x.hit).length}</b> of ${at.length}</span></div><div class="fwr-7" style="grid-template-columns:repeat(${at.length},minmax(0,1fr))">${at.map((x, k) => {
-      const g = cols[k], me = g === c, open = x.hit && !me, day = !x.hit ? '—' : x.run === 1 ? 'New' : x.run ? `Day ${x.run}` : 'Found';
-      return `<button type="button" class="fwr-t${x.hit ? ' on' : ''}${me ? ' me' : ''}" data-fw="${esc(g.id)}" data-t="${esc(t)}"${x.hit ? ` data-day="${x.run ?? 1}"` : ''}${open ? ` data-found="${esc(g.id)}"` : ' aria-disabled="true" tabindex="-1"'}`
-        + ` aria-label="${esc(nameOf(g))}: ${x.hit ? `found${runWords(x.run)}` : 'did not find it'}${me ? ', this page' : open ? ', open' : ''}">${mark(g.id, 20, !x.hit) || `<b>${esc(g.label)}</b>`}<i>${day}</i></button>` }).join('')}</div></div>`;
+    return `<div class="sec fwr"><div class="fwr-h"><span class="eyebrow2" style="margin:0">Radar filters that found ${esc(t)}</span><span class="fwr-n"><b>${at.filter(x => x.hit).length}</b> of ${at.length}</span></div><div class="fwr-7" role="list" style="grid-template-columns:repeat(${at.length},minmax(0,1fr))">${at.map((x, k) => {
+      const g = cols[k], me = g === c, day = !x.hit ? '—' : x.run === 1 ? 'New' : x.run ? `Day ${x.run}` : 'Found';
+      return `<div role="listitem" class="fwr-t${x.hit ? ' on' : ''}${me ? ' me' : ''}" data-fw="${esc(g.id)}" data-t="${esc(t)}"${x.hit ? ` data-day="${x.run ?? 1}"` : ''}`
+        + ` aria-label="${esc(nameOf(g))}: ${x.hit ? `found${runWords(x.run)}` : 'did not find it'}${me ? ', this page' : ''}">${mark(g.id, 20, !x.hit) || `<b>${esc(g.label)}</b>`}<i>${day}</i></div>` }).join('')}</div></div>`;
   };
   const flagTag = (r: Row) => (r.flag ? `<span class="tag warn" title="${esc(r.flag)}">Outlier</span>` : '');
 
@@ -631,7 +629,6 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
      ${foundRow(c, t)}
      <div class="acts"><button class="btn sm primary" data-act="term">Open ${esc(t)} in Terminal</button></div>`;
     ($('[data-act=term]', pv) as HTMLElement).onclick = () => openTerminal(t);
-    $$<HTMLElement>('[data-found]', pv).forEach(b => (b.onclick = () => go(`#/filter/${b.dataset.found}?s=${t}`)));
     const psvg = $<SVGSVGElement>('.sec svg', pv); if (psvg && hoverOn) hoverOn(psvg);
     ($('[data-pv]', pv) as HTMLElement).onclick = e => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement; if (!b) return; ST.detail.prev = b.dataset.v as any; preview(c, f, sel, fileCache.get(f.id) || null) };
   }
