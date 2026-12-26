@@ -56344,6 +56344,31 @@
    "from": "fix",
    "area": "New Screener: the page on made-up data",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1196"
+  },
+  {
+   "key": "errors/M1197",
+   "finding_id": "M1197",
+   "title": "The new Screener's menus could not be scrolled to their end",
+   "errors": [
+    "M1197"
+   ],
+   "finding": "ERRORS M1197 symptom: in the menu More the last row of groups stayed half under the foot however far a person scrolled (the user, 2026-12-26); Presets and Radar stopped 21 to 100 px short.",
+   "fix_note": "verification/screener/new_screener/page.ts (the scroll listener, wholeMenu)",
+   "author_test": "By its author only: gates.cjs ends, every list in three windows.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "45357fef9"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1197"
   }
  ]
 }

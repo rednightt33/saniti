@@ -24274,6 +24274,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed on the branch; `table.test.ts` 5 and `service.test.ts` 7 pass, on the invented market only: the real files were not calculated again. Tested by its author only.
 - **Lesson.** A setting in a catalog is checked for having an effect; a check that shares the rule it checks proves nothing about it.
 
+### M1197 — The new Screener's menus could not be scrolled to their end (found 2026-12-26 by the user on version 5 of the HTML: "scroll bar itu tidak bisa di scroll sampai bawah"; a mockup on made-up data; fixed in `45357fef9`)
+
+- **Symptom.** In More, the last row of groups stayed half under the foot whatever a person did. Measured then: Presets and Radar too, 21 to 100 px short of their end.
+- **Root cause (verified).** The page places an open menu again when anything scrolls, and that listener heard the menu's own list as well. Placing it measures the list at its full height first (to end on a whole row): the browser then pushes the scroll up by the part of a row, and the next step starts from there.
+- **General class.** KNOWN SLOP KS-10: a redraw or a new fit that loses the reader's place. Any list that is measured again by a listener on the document while it is the one scrolling.
+- **Solution.** A scroll inside the menu no longer places it, and a fit puts the list back where it was. New gate `gates.cjs ends`: every list a person can scroll is wheeled to its end in three windows, one at 125%, and its last item then stands whole in it.
+- **Status.** Fixed on the branch in the mockup; tested by its author only.
+- **Lesson.** The whole-row check looked at the top of each list; the end of a list is looked at too.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.
