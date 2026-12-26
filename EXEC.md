@@ -30514,11 +30514,13 @@ Urutan: kode dan tes di branch; pasang untuk 10 koin selama 24 jam dan cocokkan 
   layanan yang berhenti berapa lama pun (sampai 5 hari) menambal sendiri, termasuk funding Desember.
 - Pemuat riwayat (`derivatives.py`) kini hanya mengganti sampai jam terakhir arsip: jam live sesudahnya tetap, dan tidak membuat muatan ulang ditahan.
 - Pencocokan live lawan arsip dihitung layanan sendiri tiap hari dan ditulis di `asset_derivative_log.facts`.
-- Tes: 20 tes layanan, 67 tes pemuat, semua lulus; pekerjaan CI `asset-derivative-feed` ditambahkan.
+- Tes: 21 tes layanan, 67 tes pemuat, semua lulus; pekerjaan CI `asset-derivative-feed` ditambahkan.
 - Dijalankan dengan data sungguhan ke PostgreSQL percobaan (10 koin): dalam 45 detik mengisi 440 jam futures, 308 jam spot, 1.248 funding dan 1.200 jam likuidasi; lalu file harian 25 Des cocok dengan isian itu: harga dan
   volume beda 0 %, open interest paling jauh 0,02-0,61 % (CVX), long/short 0,02 %.
 - Jam 20:00 UTC (26 Des) ditulis live, 12 detik sesudah jam ditutup: 7 dari 7 candle spot sama dengan API publik Binance, HAKA/HAKI ikut; 10 dari 10 candle futures (harga, volume) dan likuidasinya sama dengan TradingView;
   open interest dan long/short terisi pada menit 2,5 dan sama dengan bacaan pukul 21:00. 0 sambungan putus dalam 50 menit. Likuidasi jam itu dari TradingView, karena layanan baru mulai 20:17. Belum terlihat live: satu settlement funding.
+- **Pemasangan 10 koin (menunggu konfirmasi user):** sync dengan `main`; `ASSET_FEED_PASSWORD` di `asset-price-loader`; unggah pemuat sekali dengan `LOADER_STEPS=migrate,prepare` (migrasi 010, login `asset_feed_login`; tidak pada
+  00:00-01:30 UTC); buat layanan `asset-derivative-feed`; unggah dengan `deploy.sh`; baca log jam pertama; 24 jam kemudian baca `facts`. Mundur: hentikan layanan; tidak ada halaman yang membaca tabelnya.
 - Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur; akses Binance dari Railway belum diuji (terlihat pada pemasangan pertama).
 
 

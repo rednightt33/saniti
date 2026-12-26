@@ -27,7 +27,7 @@ whose `archive.py`, `derivatives.py` and `tv.py` this service carries in its ima
 - **New contracts** are read at the start only: restart the service after loading more coins.
 - It holds no advisory lock and no open connection between two writes, so the cache cleanup is not kept waiting.
 
-Variables: `DATABASE_URL` (Postgres-Assets, a login that may `SET ROLE asset_loader`). Migration `20261227_010_derivatives_live.sql` runs first.
+Variables: `DATABASE_URL` (Postgres-Assets as `asset_feed_login`, role `asset_loader`, made by the loader's step `prepare` from `ASSET_FEED_PASSWORD`). Migration `20261227_010_derivatives_live.sql` runs first.
 Log: `tick` after each round (rows written, connections lost so far), `corrected` per coin and day, `lost`, `no_series`, `file_failed`, `tick_failed`.
 There is no Telegram message yet.
 

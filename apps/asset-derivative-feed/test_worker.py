@@ -347,3 +347,19 @@ def test_a_coin_without_history_or_binance_spot_is_left_alone(conn, world):
     assert worker.scope(conn)[0]["pair"] is None
     conn.execute("DELETE FROM asset_derivative_log")
     assert worker.scope(conn) == []
+
+
+@needs_pg
+def test_the_services_own_login_is_enough(conn, world, monkeypatch):
+    """the login `prepare` makes writes a whole round, the daily files and the quality table included"""
+    import daily
+    monkeypatch.setenv("ASSET_FEED_PASSWORD", "q" * 32)
+    conn.execute("RESET ROLE")
+    daily.prepare(conn)
+    monkeypatch.setenv("DATABASE_URL", psycopg.conninfo.make_conninfo(PG, user="asset_feed_login", password="q" * 32))
+    items, s = worker.scope(conn), State(T - 60)
+    one_hour(s)
+    day_files(world, D0)
+    with ThreadPoolExecutor(2) as pool:
+        worker.tick(s, items, pool, D0 + DAY + 9 * HOUR, True, True)
+    assert rows(conn, "top_account_ratio")[T] == (1.5,) and conn.execute("SELECT count(*) FROM asset_derivative_quality").fetchone()[0] == 2
