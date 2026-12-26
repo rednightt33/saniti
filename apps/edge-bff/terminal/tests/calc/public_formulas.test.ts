@@ -22,7 +22,8 @@ function bars() {
 }
 
 describe('every indicator the public build keeps computes without the lab module', () => {
-  const entries = IND as any[];
+  // UD664: an entry with a served display is not computed in the page (app/heat.ts; tests/app/heat.test.ts)
+  const entries = (IND as any[]).filter(r => !r.served);
   it('the registry is not empty', () => expect(entries.length).toBeGreaterThan(0));
   it.each(entries.map(r => [r.id, r]))('%s', (_, r: any) => {
     expect(typeof F[r.key], `${r.id} (${r.key}${r.release ? `, ${r.release}` : ''}): no public formula; a preview or released item's formula lives in calc/indicators.ts, not src/lab/ (INDICATOR_BETA_TO_LIVE.md part C)`).toBe('function');

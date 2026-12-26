@@ -105,15 +105,17 @@ export class StripSeries implements LWC.ICustomSeriesPaneView<LWC.Time, StripPoi
 /** the pane height a strip needs: its legend row above, one row of cells and the foot */
 export const STRIP_PANE_PX = (rowPx: number, mode: StripMode = 'strip') => Math.max(56, Math.ceil(rowPx) + (mode === 'blocks' ? laneFoot(true) : CELL_PX + FOOT_PX) + 8);
 
-/** UD665: the names of the two lanes on the right axis, in the axis' own ink, without a badge */
-export class LaneNames implements LWC.ISeriesPrimitive<LWC.Time> {
+/** UD665, UD664: words on a pane's right axis at a place of its height, in the axis' own ink, without a badge */
+export class AxisNames implements LWC.ISeriesPrimitive<LWC.Time> {
   private series: LWC.ISeriesApi<any> | null = null;
   private views: LWC.ISeriesPrimitiveAxisView[];
-  constructor(private names: [string, string], private ink: () => string, private shown: () => boolean) {
-    this.views = names.map((_, k) => ({ coordinate:() => (this.series?.getPane().getHeight() ?? 0) - laneFoot(k === 0) + LANE_PX / 2, text:() => this.names[k],
-      textColor:() => this.ink(), backColor:() => 'rgba(0,0,0,0)', visible:() => this.shown(), tickVisible:() => false }));
+  constructor(names: readonly (readonly [string, (height: number) => number])[], ink: () => string, shown: () => boolean) {
+    this.views = names.map(([word, at]) => ({ coordinate:() => at(this.series?.getPane().getHeight() ?? 0), text:() => word,
+      textColor:ink, backColor:() => 'rgba(0,0,0,0)', visible:shown, tickVisible:() => false }));
   }
   attached(p: LWC.SeriesAttachedParameter<LWC.Time>) { this.series = p.series as any }
   detached() { this.series = null }
   priceAxisViews() { return this.views }
 }
+/** the two lanes of blocks, each named at its middle */
+export const LANE_NAMES = [true, false].map(up => [up ? 'Buy' : 'Sell', (h: number) => h - laneFoot(up) + LANE_PX / 2] as const);

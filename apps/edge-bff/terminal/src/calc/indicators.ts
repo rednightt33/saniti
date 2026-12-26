@@ -715,6 +715,7 @@ function periodKey(anchor: string, key: string): string {              // VWAP a
    user 2026-11-26: "Push to main push to live beserta indikator baru", "A": released to every paid user). Moved here from
    src/lab/index.ts as they were; EDGE KAMA's settle rule moved to calc/settle.ts. ======== */
 
+/*@served alpha_volatile: left out of the Terminal's public build (UD664; shared/release-filter.mjs withoutServed) */
 /* ---- EDGE Volatile (EXEC-PINE-INDICATORS; the user's Pine "Nic - Tail Move Indicator V2 (RAW Distance)", 2026-11-23,
    defaults from the user's screenshot: EMA 26, lookback 100, decile 9, Z 2). Causal: every value at bar t reads bars up
    to t. As the Pine:
@@ -767,6 +768,7 @@ F.alpha_volatile = def('alpha_volatile', AV_OUTS, () => 'C', (B: Seg, p) => {
     back_in_any: flag((s, q) => s === 0 && q !== null && q !== 0),
   };
 });
+/*@/served*/
 
 /* ---- Inside Bar Detection (EXEC-PINE-INDICATORS; the user's Pine "Nic- Inside Bar Chain Break Alert (Stable & Exact)",
    2026-11-23). Causal. As the Pine:
