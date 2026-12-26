@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-26 — EXEC-CHART-PATTERNS CP218 to CP243 (ERRORS M1340 to M1343, M1422 to M1424): the refined Sideways, Base gone, Pattern Scan's new page and its instant chart; the beta (`edge-bff`), pattern-worker and screener-worker on `394d2ea03`
+
+- **The user's words (2026-12-26):** "Deploy ke beta", to "Deploy semuanya ke beta sekarang?", asked after the check of the architecture (CP243) with the empty table, the three services, one scan and the click measured after it, that the live site does not change and that the beta can go back.
+- **What moved:** the pattern engine `cp-83a8fde32d10690a` (Sideways refined on the user's galleries, both Base patterns removed; 27 to 33 % less time a stock), the Pattern Scan page of mockup v3 (panels resized by their border, filling B, hover "3 Warna penuh"), the candles of each pattern prepared by the scan so that a click draws at once.
+- **Migration `20261226_010`** first (11:14 UTC, DATABASE_CHANGELOG.md).
+- **Sync (11:27 UTC, right before the push):** `origin/main` `e5a2c6b10`, contained; a deploy of another session without an entry here yet: UD659 (the Radar's icons, M1195), edge-bff `d64aadab`, on the beta since 11:25 UTC. Nothing WAITING or BUILDING, no user job running, no scan running.
+- **`main` `e5a2c6b10` → `394d2ea03`** (fast-forward, 11:28:52 UTC): **`edge-bff` (the beta) `552e7ea8`** SUCCESS (`/version` `394d2ea03` at 11:29:45, `/ready` 200), **pattern-worker `bd0b8a52`** SUCCESS (its data loaded 11:29:31), **screener-worker `67aca937`** SUCCESS (the same formulas; shared with the live site, which it serves again after its start). No variable.
+- **Rollback:** redeploy edge-bff `d64aadab`, pattern-worker `9c034ffc`, screener-worker `968467f3`; the table may stay.
+- **Checks before, on the merged code:** the page's look check 53 steps and its border drag (SP2), 99 unit tests, edge-bff's scan suite and first reads 53, every request at an opening in the real shell 10, the Terminal's calculation and data tests 2,365, pattern-worker 26, look-ahead gate, the Backtest tripwire. An opening against `main` (200 ms a request, to the first chart): 1,529 to 1,054 ms, again 970 to 543, reload 2,202 to 1,788.
+- **Not read back:** the page as the signed-in admin and the click with real prices, and no scan by the new engine: this session has no sign-in and makes none for the user. The first Screen is the user's (CP244); until it, the page shows the old engine's results and a chart reads its files as before.
+- **What the live site sees:** nothing: `6c739f7f`. **Not changed:** terminal-api, the publisher, backtest-worker, alert-worker.
+
 ## 2026-12-26 — UD715 b, UD722 (ERRORS M1176): coins in the search of a new tab; the beta (`edge-bff`) on `4d75dfd96`
 
 - **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang pencarian koin di tab baru ini ke beta?", asked with what changes, that only the beta moves and that only the author tested it.
