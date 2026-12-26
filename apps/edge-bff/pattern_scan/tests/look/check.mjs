@@ -582,7 +582,7 @@ await step('CS1 the Candles switch (PS-R5, CP65; CP70 B): 15m, 1h, 4h and 1D rea
   must(await page.locator('#cvw').getAttribute('data-tf') === ok.split('|')[1], 'another row did not go back to its own timeframe');
 });
 await step('LK1 a timeframe the plan does not hold (CP70 B): the plan\'s message in the plot area; 1D still draws', async () => {
-  await open(1440, 'light', { set: 'locked=intraday' }); await page.locator('#q').fill(TFL.ticker); await page.waitForTimeout(150);
+  await open(1440, 'light', { set: 'locked=intraday' }); await anyLiq(); await page.locator('#q').fill(TFL.ticker); await page.waitForTimeout(150);
   await page.locator(`#t tbody tr[data-k="${keyOf(TFL)}"]`).click(); await chartReady(); await page.evaluate(() => scrollTo(0, 0));
   await page.locator('#cTf button[data-ctf="15m"]').click(); await page.waitForTimeout(400);
   const msg = await page.locator('#cMsg').innerText();
