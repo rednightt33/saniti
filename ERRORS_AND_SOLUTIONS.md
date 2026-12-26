@@ -24296,3 +24296,12 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution:** none applied: about 1 in 76,000 stock-dates and Rp 0.9 million. A re-pull of the two dates goes with the next correction of the broker data.
 - **Status:** open, not urgent. The foreign flow needs no change.
 - **Lesson:** a new source that splits the same trades another way is a check on the old one: compare them to the rupiah before the load.
+
+### M1423 — The source writes value 0 on every raw trade of 2026-05-06; the foreign flow pull refused the date (found 2026-12-26 by the pull's own check; fixed)
+
+- **Symptom:** `pull_investor_flow.py` refused 2026-05-06 twice with the same figures: "99 results refused, first: AALI buy foreign 18,658,000,000 of 14,932,480,000". The date was not stored.
+- **Root cause (verified in the raw rows):** `running-trade` gives `value.raw` 0 on that date (500 of 500 trades of five windows, and all 3,466 foreign trades of AALI), while price, lots and trade numbers are right. The passive part therefore summed to Rp 0 and the subtraction (total minus passive) returned the whole foreign total. The first guess, trades lost during the source's 504 errors of the same hour, was wrong: the second read gave the same figures.
+- **General class:** a source field is present but 0 for a whole date. It can hit every reader of `value.raw` of the raw trades: this pull, `check_investor_direct.py`, and the one-off probes `investor_split*.py`, `raw_auctions.py` (not changed; their dates were compared when they ran). Not affected: `pull_full_day.py`, which reads the `top-stock` totals (another endpoint, right on this date).
+- **Solution (permanent):** `rupiah()` in `pull_investor_flow.py` (b034273e2), used by the pull and the direct check: the source's value, or price x lots x 100 where it is 0; a trade with neither stops the date. The two are the same figure: 3,000 of 3,000 trades of six other dates (2026-04-16 to 2026-12-23) equal.
+- **Status:** fixed, tested by its author only. 2026-05-06 pulled again and stored: 1,328 of 1,328 stock-dates equal the broker table in value and trades (foreign and domestic, buying and selling; lots too, but for six stocks on the known split basis), three stocks read directly equal. The 170 dates stored before hold no part with lots and no value (868,012 cells).
+- **Lesson:** a 0 where lots are above 0 is a missing value, not a figure. A date refused twice with the same figures is not a passing fault: read the raw rows.

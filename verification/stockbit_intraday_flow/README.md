@@ -130,6 +130,8 @@ equal the full-day file's, every result lies between 0 and the stock's flow, and
 subtraction. It resumes, waits for a new token after a 401, and lets a running Stockbit round go first.
 A stock whose trades all have one aggressor side has no row for the other side in `top-stock`, so the full-day file's `foreign_value` is blank there
 although foreigners may have traded (BRNA and TBMS, 2026-12-23; 0 to 2 stocks a date on four dates): a blank is "not given", never 0.
+The raw trades of 2026-05-06 all carry value 0: a trade's value is then price x lots x 100, the same figure on every other date
+read (ERRORS M1423).
 
 ## The pulled foreign flow, cross-checked (the user 2026-12-25: "lakukan pengecekan untuk data yang sudah diinjak so far")
 

@@ -55717,6 +55717,31 @@
    "from": "fix",
    "area": "Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1421"
+  },
+  {
+   "key": "errors/M1423",
+   "finding_id": "M1423",
+   "title": "The raw trades of 2026-05-06 carry value 0; the foreign flow pull refused the date",
+   "errors": [
+    "M1423"
+   ],
+   "finding": "pull_investor_flow.py refused 2026-05-06 twice, 2026-12-26: 99 results, first AALI buy foreign 18,658,000,000 of 14,932,480,000 (value above the total, lots and trades within it). Check: 2026-05-06 against the total and the broker table, and that no stored date has a part with lots and no value.",
+   "fix_note": "verification/stockbit_intraday_flow/pull_investor_flow.py (rupiah) and check_investor_direct.py; a research tool, nothing deployed",
+   "author_test": "By its author only: price x lots x 100 equals the value on 3,000 of 3,000 trades of six other dates; the date pulled again equals the broker table in value and trades on 1,328 of 1,328 stock-dates.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-TRADE-FLOW-IND",
+   "fix_commits": [
+    "b034273e2"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1423"
   }
  ]
 }
