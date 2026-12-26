@@ -57214,7 +57214,8 @@
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
-    "062145cca"
+    "062145cca",
+    "5a6cd5c28"
    ],
    "from": "feature"
   }
