@@ -15,6 +15,7 @@ People: the admin is user #1 (the seed row, login 'owner'), who enrols the authe
 a paid and a free user register through /register with the emailed code (EDGE_EMAIL_MODE=log, read from the outbox row
 as test_auth_pages_live does). The paid plan is given as the Phase 4 admin page will: one active manual subscription.
 """
+import base64
 import dataclasses
 import gzip
 import hashlib
@@ -129,6 +130,7 @@ class FakeTerminalApi:
         # EXEC-CRYPTO-PAGES T2: the instruments of the asset shelf, {CLASS:CODE: (first price, the manifest's instrument)};
         # their two reference lists are put in `refs` by asset_shelf()
         self.assets = {}
+        self.logo = 'image/png', base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')      # every asset's logo: 1 px
         fake = self
 
         def capabilities(headers):
@@ -269,6 +271,8 @@ class FakeTerminalApi:
                                              **({'references': lists} if lists else {}),
                                              **({'kind': 'asset', 'timeframes': {}, 'instrument': asset[1]} if asset else {})})
                 if method == 'GET' and route.startswith('logo/'):
+                    if route[5:].partition('?')[0] in fake.assets:
+                        return self.answer(200, raw=fake.logo[1], ctype=fake.logo[0])
                     return self.answer(404, {'error': 'no_logo'})
                 if route in fake.pages:
                     files = fake.pages[route]
@@ -325,18 +329,19 @@ class FakeTerminalApi:
         """publishes made-up instruments of the class CRYPTO (the shapes of apps/asset-publisher/publisher.py), each compared
         with the first of `codes`"""
         market = {'name': 'Crypto', 'timezone': 'UTC', 'utc_offset_seconds': 0, 'days_per_year': 365, 'days_per_week': 7}
-        columns = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes']
-        rows = []
+        columns = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes', 'price_decimals']
+        rows, logos = [], []
         for k, code in enumerate(codes):
             t = f'CRYPTO:{code}'
             self.assets[t] = (0.5 + k, {
                 'asset_class': 'CRYPTO', 'symbol': code, 'name': f'Coin {code}', 'categories': [], 'calendar': '24/7 UTC', 'venue': 'Binance',
-                'venue_code': 'BINANCE', 'pair': f'{code}USDT', 'quote': 'USDT', 'rank': k + 1, 'pairs': [],
+                'venue_code': 'BINANCE', 'pair': f'{code}USDT', 'quote': 'USDT', 'price_decimals': 3, 'rank': k + 1, 'pairs': [],
                 'units': {'price': f'USDT per {code}', 'volume': code}, 'market': market,
                 'benchmark': {'ticker': f'CRYPTO:{codes[0]}', 'symbol': codes[0], 'name': f'Coin {codes[0]}', 'pair': f'{codes[0]}USDT'} if k else None})
-            rows.append([t, f'Coin {code}', 'crypto', 'Crypto', code, 'Binance', f'{code}USDT', 'USDT', '24/7 UTC', [], k + 1, '2025-01-01', '2026-11-13', []])
+            rows.append([t, f'Coin {code}', 'crypto', 'Crypto', code, 'Binance', f'{code}USDT', 'USDT', '24/7 UTC', [], k + 1, '2025-01-01', '2026-11-13', [], 3])
+            logos.append((t, sha(t.encode())))
         self.refs['assets'] = gz({'columns': columns, **{c: [r[i] for r in rows] for i, c in enumerate(columns)}})
-        self.refs['asset_logos'] = gz({'columns': ['ticker', 'sha256'], 'ticker': [], 'sha256': []})
+        self.refs['asset_logos'] = gz({'columns': ['ticker', 'sha256'], 'ticker': [x[0] for x in logos], 'sha256': [x[1] for x in logos]})
 
     def browser_args(self):
         return ['--no-sandbox', '--no-proxy-server', '--ignore-certificate-errors',

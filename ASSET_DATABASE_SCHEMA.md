@@ -19,7 +19,7 @@ is written by hand from `database/asset_migrations/` (the source of the exact ty
 | `asset_catalog` | an asset | `asset_id` (`CRYPTO:BTC`), symbol, name, categories, status `active` or `skipped` with the reason |
 | `asset_venue_tier` | an exchange of a class | the order of the exchanges, their accepted quote currencies in order, and `venue_name`, the exchange's name as it writes it (migration 006) |
 | `asset_class` | a class of assets | how a page names the class (`class_name`: Crypto) and the asset its members are compared with (`benchmark_asset_id`: CRYPTO:BTC, or none); `asset_catalog.asset_class` must name a row (migration 007) |
-| `asset_venue` | a pair of an asset on an exchange | role `primary` (in use), `prefix` (the older history), `former` (in use before a move) or `alternate`; the switch time and the gap measured there |
+| `asset_venue` | a pair of an asset on an exchange | role `primary` (in use), `prefix` (the older history), `former` (in use before a move) or `alternate`; the switch time and the gap measured there; `price_decimals`, the decimals the source writes the pair's price with, for the pairs in use (migration 008) |
 | `crypto_cmc_snapshot` | a coin of a snapshot | the CoinMarketCap top 600 as read on 2026-12-24 |
 | `asset_price` | a closed candle | OHLCV per asset and timeframe, with its exchange pair |
 | `asset_price_quality` | a class, timeframe and day | bars present against expected |
@@ -65,6 +65,6 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 ## Changing it
 
 Add a file to `database/asset_migrations/` and its line to `APPLIED.sha256`; the loader's step `migrate` applies what is new and refuses
-a changed old file (`APPLIED.sha256` lists the files applied on Postgres-Assets; 006 was applied on 2026-12-25 02:42 UTC, 007 the same day at 17:31 UTC). A new
+a changed old file (`APPLIED.sha256` lists the files applied on Postgres-Assets; 006 was applied on 2026-12-25 02:42 UTC, 007 the same day at 17:31 UTC; 008 waits for its deploy). A new
 class of assets, from its source to the Terminal: `ASSET_PRICE_ONBOARDING.md`. Code, steps and how to run: `apps/asset-price-loader/README.md`. Evidence of the load:
 `verification/asset_door/`.

@@ -17,8 +17,10 @@ export interface VolumePoint extends Point { color: string; none?: boolean }
 export interface InstrumentPlace { market: string; place?: string; locked?: boolean;
   /** EXEC-CRYPTO-PAGES T2: the market's own name, the choice it stands under in the search (IDX, Fixed income, or an asset
       class as its data names it: Crypto); and, for an instrument whose code is not what a person reads (an asset's
-      CLASS:CODE), its own symbol (BTC) */
-  group?: string; label?: string }
+      CLASS:CODE), what it is called: the pair its prices are of, as its exchange names it (BTCUSDT; UD714, the user
+      2026-12-26: "kalau pairnya adalah BTCUSDT then we should display it as BTCUSDT"), its own symbol (BTC, which a search
+      finds it by too) and the decimals its source writes its price with */
+  group?: string; label?: string; symbol?: string; decimals?: number }
 /** EXEC-CRYPTO-PAGES T2 (decision D7): what the page reads of an instrument of the asset door, from its /bundle answer (its
     manifest's `instrument`, written by apps/asset-publisher from asset_catalog, asset_class and the calendar), never from
     the name of its class: a new class is covered by its data. Absent for an IDX security and a bond, whose page is as it
@@ -26,8 +28,10 @@ export interface InstrumentPlace { market: string; place?: string; locked?: bool
 export interface Market {
   /** the market as the search and the page name it (asset_class.class_name: Crypto) */
   name: string;
-  /** the instrument's own symbol, what a person reads in the place of its code (BTC for CRYPTO:BTC) */
+  /** what a person reads in the place of its code: the pair its prices are of (BTCUSDT for CRYPTO:BTC), else its own symbol */
   label: string;
+  /** the decimals its source writes its price with (UNIUSDT 3), or null: the page derives them from the prices */
+  priceDecimals: number | null;
   /** where its candles come from: the exchange and its pair (Binance, BTCUSDT) */
   venue: string; pair: string;
   /** the currency of its prices (USDT) and what its volume counts (the asset itself: BTC) */

@@ -109,6 +109,8 @@ variabel, push ke `main`) menunggu persetujuan user untuk pemasangan itu.
 - Perubahan bentuk tabel selalu lewat file baru di `database/asset_migrations/`; file lama tidak pernah diubah. Latih dulu di PostgreSQL kosong.
 - Jalankan tes **semua** layanan yang memakai database itu, bukan hanya yang Anda ubah (M1159).
 - Perbarui `ASSET_DATABASE_SCHEMA.md`, `table_catalog`, `column_catalog` dan `DATABASE_CHANGELOG.md`.
+- Nama pasangan (`BTCUSDT`, `XAUUSD`) dan jumlah desimal harganya diambil dari sumber (`asset_venue.venue_symbol` dan `price_decimals`; langkah `precision` pemuat),
+  tidak ditebak dari harga dan tidak ditulis di kode halaman.
 - **Selesai bila:** migrasi terbaca kembali di database yang hidup.
 
 ### Langkah 3. Isi riwayat
@@ -240,6 +242,9 @@ Jangan menambah cabang per kelas aset. Uji pergantian daylight saving, Jumat mal
 | Ruang kosong untuk bagian yang tidak dimiliki aset itu (M1152) | Bagian tanpa data dihapus beserta tempatnya |
 | Pilihan pasar menabrak tombol di layar ponsel (M1154) | Uji dengan nama pasar terpanjang di 360 px |
 | Uji tampilan sudah lama merah karena usang, jadi kerusakan baru tidak akan terlihat (M1157, M1163) | Jalankan semua uji **sebelum** mengubah apa pun, supaya merah lama dan baru bisa dibedakan |
+| UNI tertulis 4,38 padahal di TradingView 4,379: aturan saham (paling banyak 2 desimal) ikut dipakai; 48 dari 108 koin berharga 1 ke atas terpotong (M1165) | Jumlah desimal datang dari sumber per pasangan; bandingkan satu harga di layar dengan sumbernya untuk aset murah, sedang dan mahal |
+| Pasangan terbit sebagai `BINANCE:BTCUSDT` karena tiruan di tes menulis `BTCUSDT` (M1166) | Bentuk data tiruan disalin dari satu berkas yang benar-benar terbit, bukan dari ingatan |
+| Tab EDGE menampilkan ikon umum, tanpa logo koin (M1167) | Selain halaman, periksa juga semua tempat di luar halaman yang menulis nama, harga atau logo aset: tab, daftar baru dibuka, pencarian tab baru |
 | Beban live diukur dengan 34.560 candle, padahal file yang terbit paling banyak 10.000 | Tiruan memakai batas yang sama dengan yang sebenarnya |
 
 ## 7. Daftar periksa

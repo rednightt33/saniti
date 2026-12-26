@@ -13,7 +13,7 @@ import type { Ctx, FilterApi } from './context';
 import { $, cls, keyOf, nfCompact, rupiah, spin, store } from './context';
 import { dateFormat } from '../data/intlCache';
 import { PIN_KEY, startsFolded } from '../data/flowFold';
-import { changeText, widestPriceText } from '../data/priceFormat';
+import { changeText, roomiest, widestPriceText } from '../data/priceFormat';
 import { legendSessionSwitch } from './chart';
 import { lifeId } from './life';
 import { beforeView, drawOnce, nextFrame, restTimers, sayWhenLate } from './firstView';
@@ -112,7 +112,7 @@ function priceAxisRoom(chart: any, bars: { high?: number; low?: number; close?: 
   const text = widestPriceText(bars, decimals), o = chart.options().layout, c = document.createElement('canvas').getContext('2d');
   if (!text || !c) return 0;
   c.font = `${o.fontSize}px ${o.fontFamily}`;
-  return Math.ceil(TOOLBAR + AXIS_PAD + c.measureText(text).width);
+  return Math.ceil(TOOLBAR + AXIS_PAD + c.measureText(roomiest(text, d => c.measureText(d).width)).width);
 }
 export function initFlow(ctx: Ctx) {
   const { L, chart, ohlc, volume, dates, N, idxByTime, closes } = ctx;

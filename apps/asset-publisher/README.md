@@ -21,7 +21,9 @@ in the form of the stock files. Every key this job names is made in one place, w
   (`name`, the class as `asset_class.class_name` writes it; `timezone`, `utc_offset_seconds`, `days_per_year` and
   `days_per_week`, the calendar's own facts, `CALENDARS`), `quote`, `symbol` (the unit of the volume) and `benchmark`
   (`ticker`, `symbol`, `name`, `pair` of `asset_class.benchmark_asset_id`; null for the benchmark itself, for a class
-  without one and while that asset is not published). A change of any of them rewrites the manifests only.
+  without one and while that asset is not published). `pair` is the pair as its exchange names it (`UNIUSDT`; what a page calls
+  the instrument, UD714), `pairs[].symbol` the source's name with the exchange (`BINANCE:UNIUSDT`), and `price_decimals` the
+  decimals the source writes the price with (null: none given). The asset list holds both. A change of any of them rewrites the manifests only.
 - **Logos** come from the sources of the asset's class in order (CoinMarketCap, then TradingView for crypto);
   `logo_first.json` names the assets that try another source first, each with the user's decision. The index
   (`ref/logos.json.gz`) holds a row per published asset with a logo and names in `without` the ones asked for with none

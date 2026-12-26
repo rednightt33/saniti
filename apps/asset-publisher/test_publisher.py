@@ -365,7 +365,7 @@ def test_the_first_publication_writes_every_file_and_the_database_agrees(world):
     assert m['ticker'] == 'CRYPTO:AAA' and m['kind'] == 'asset' and m['schema_version'] == 1
     i = m['instrument']
     assert (i['name'], i['symbol'], i['venue'], i['venue_code'], i['pair'], i['quote'], i['calendar'], i['rank']) == \
-        ('Alpha', 'AAA', 'Binance', 'BINANCE', 'BINANCE:AAAUSDT', 'USDT', '24/7 UTC', 1)
+        ('Alpha', 'AAA', 'Binance', 'BINANCE', 'AAAUSDT', 'USDT', '24/7 UTC', 1)
     assert i['pairs'] == [{'venue': 'BINANCE', 'name': 'Binance', 'symbol': 'BINANCE:AAAUSDT', 'quote': 'USDT', 'role': 'primary', 'from': None, 'to': None}]
     price = m['datasets']['price']
     assert list(price['files']) == ['2026'] and price['data_through'] == '2026-12-09' and price['first_year'] == 2026
@@ -510,7 +510,7 @@ def test_an_asset_that_moved_left_or_changed_its_name(world):
     summary, _ = world.run()
     assert summary['why'] == {'pairs': 1} and summary['gone'] == 1
     m = world.manifest('CRYPTO:AAA')
-    assert (m['instrument']['venue'], m['instrument']['pair']) == ('Gate', 'GATE:AAAUSDT')
+    assert (m['instrument']['venue'], m['instrument']['pair']) == ('Gate', 'AAAUSDT')
     assert [(p['name'], p['role'], p['to'], p['from']) for p in m['instrument']['pairs']] == [
         ('Binance', 'former', '2026-09-21T00:00:00+00:00', None), ('Gate', 'primary', None, '2026-09-21T00:00:00+00:00')]
     assert world.manifest('CRYPTO:BBB') is None and all(world.store.get_raw(k) is None for k in files_of_b)
@@ -612,6 +612,27 @@ def test_the_manifest_says_the_market_and_the_benchmark_of_the_class(world):
 
 
 @needs_db
+def test_the_pair_and_its_decimals_are_the_exchanges_and_the_sources(world):
+    """UD714 (ERRORS M1165, M1166): the pair is written without its exchange, the decimals are the catalog's; a change of them
+    rewrites the manifests alone; a pair without them says null."""
+    for n, (symbol, places) in enumerate((('BTC', 2), ('PEPE', 8), ('NEW', None)), 1):
+        key, vkey = world.asset(n, symbol)
+        world.candles(key, vkey, '1D', T0, 3)
+        world.db.execute('UPDATE asset_venue SET price_decimals = %s WHERE venue_key = %s', (places, vkey))
+    old = world.pair(1, 'GATE', 'BTC', role='former', used_from=T0 - 9 * DAY, used_to=T0)
+    world.db.execute('UPDATE asset_venue SET price_decimals = 5 WHERE venue_key = %s', (old,))          # not the pair in use
+    world.run('backfill')
+    got = {s: world.manifest(f'CRYPTO:{s}')['instrument'] for s in ('BTC', 'PEPE', 'NEW')}
+    assert {s: (i['pair'], i['price_decimals']) for s, i in got.items()} == {'BTC': ('BTCUSDT', 2), 'PEPE': ('PEPEUSDT', 8), 'NEW': ('NEWUSDT', None)}
+    assert got['PEPE']['benchmark']['pair'] == 'BTCUSDT' and [p['symbol'] for p in got['PEPE']['pairs']] == ['BINANCE:PEPEUSDT']
+    ref = json.loads(gzip.decompress(world.store.get_raw(P.ref_key('assets'))))
+    assert dict(zip(ref['ticker'], zip(ref['pair'], ref['price_decimals']))) == {'CRYPTO:BTC': ('BTCUSDT', 2), 'CRYPTO:PEPE': ('PEPEUSDT', 8), 'CRYPTO:NEW': ('NEWUSDT', None)}
+    world.db.execute("UPDATE asset_venue SET price_decimals = 9 WHERE venue_symbol = 'BINANCE:PEPEUSDT'")
+    summary, _ = world.run('daily')
+    assert summary['why'] == {'name': 1} and world.manifest('CRYPTO:PEPE')['instrument']['price_decimals'] == 9
+    assert not [k for k in world.store.puts if '/price/' in k or '/intraday/' in k]
+
+
 def test_logos(world):
     world.asset(8104, '1INCH')
     world.asset(1, 'BTC')

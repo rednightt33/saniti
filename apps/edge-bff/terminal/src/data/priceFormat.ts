@@ -10,6 +10,9 @@ import { numberFormat } from './intlCache';
    no decimals at all, since the rounding test read it as 0. Below 1 the most is what writes SMALL_DIGITS significant
    digits (0.00000412: up to 11 decimals, 8 used), and a price that is not 0 is never written exactly by 0. */
 export const SMALL_DIGITS = 6;
+/** the most decimals of a price of 1 and more read off the prices of an instrument whose source gives no decimals (UD714): an
+    exchange's price step is at most this fine there (USDCUSDT 1.00099: 5) */
+export const FEED_DECIMALS = 8;
 const most = (a: number, max: number) => a >= 1 || a === 0 ? max : Math.max(max, SMALL_DIGITS - 1 - Math.floor(Math.log10(a)));
 /** the fewest decimals that write every price exactly: 0..max for a price of 1 and more (a price with more keeps `max`),
     as many as SMALL_DIGITS significant digits take for a price below 1 */
@@ -42,6 +45,13 @@ export function widestPriceText(bars: { high?: number; low?: number; close?: num
   for (const b of bars) { const h = b.high ?? b.close, l = b.low ?? b.close; if (Number.isFinite(h) && h! > hi) hi = h!; if (Number.isFinite(l) && l! < lo) lo = l! }
   const a = priceText(hi, decimals), b = priceText(lo, decimals);
   return a.length >= b.length ? a : b;
+}
+
+/** a price text with every digit as wide as the font's widest one: the axis writes other prices of the same length, and a 1 is
+    narrower than a 0 (BTCUSDT at 5M: the highest price had two of them, so 50,400.00 began on the toolbar's edge; ERRORS M1165) */
+export function roomiest(text: string, width: (digit: string) => number): string {
+  const widest = [...'0123456789'].reduce((a, d) => width(d) > width(a) ? d : a, '0');
+  return text.replace(/\d/g, widest);
 }
 
 /** the decimals of a bar list (open, high, low, close) */

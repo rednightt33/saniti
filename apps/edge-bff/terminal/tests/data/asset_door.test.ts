@@ -9,9 +9,9 @@ import { isTimeframe, minutesTf, isYearDefault, periodsPerYear, tfSeconds, tfTex
 import { parseInterval } from '../../src/app/grid/interval';
 import { cssText } from '../../src/app/context';
 import { rankInstruments } from '../../src/data/searchRank';
-import { priceText, widestPriceText } from '../../src/data/priceFormat';
+import { priceText, roomiest, widestPriceText } from '../../src/data/priceFormat';
 import { onIntradayCandles } from '../../src/app/drawings';
-import { tabSymbol } from '../../src/app/tab';
+import { faceOf, tabSymbol } from '../../src/app/tab';
 import { sha256Hex } from '../../src/data/rack';
 // @ts-expect-error node builtins have no types in this project (the test runs in node)
 import { readFileSync } from 'node:fs';
@@ -24,10 +24,10 @@ const priceDoc = (ticker: string, closes: number[]) => ({ schema_version:1, data
 const columnar = (cols: string[], rows: unknown[][]) => ({ columns:cols, ...Object.fromEntries(cols.map((c, k) => [c, rows.map(r => r[k])])) });
 
 const TICKERS = columnar(['ticker', 'name', 'type', 'sector'], [['MAPI', 'Mitra Adiperkasa', 'stock', 'Consumer'], ['LINK', 'Link Net', 'stock', 'Infrastructures'], ['IHSG', 'Composite', 'index', null]]);
-const ASSET_COLUMNS = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes'];
-const asset = (t: string, name: string, market: string, symbol: string, venue: string, quote: string, rank: number) =>
-  [t, name, t.split(':')[0].toLowerCase(), market, symbol, venue, symbol + quote, quote, '24/7 UTC', [], rank, '2024-01-01', '2026-10-05', ['30m', '1h']];
-const ASSETS = columnar(ASSET_COLUMNS, [asset('CRYPTO:BTC', 'Bitcoin', 'Crypto', 'BTC', 'Binance', 'USDT', 1), asset('CRYPTO:PEPE', 'Pepe', 'Crypto', 'PEPE', 'Binance', 'USDT', 2),
+const ASSET_COLUMNS = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes', 'price_decimals'];
+const asset = (t: string, name: string, market: string, symbol: string, venue: string, quote: string, rank: number, decimals: number | null = null) =>
+  [t, name, t.split(':')[0].toLowerCase(), market, symbol, venue, symbol + quote, quote, '24/7 UTC', [], rank, '2024-01-01', '2026-10-05', ['30m', '1h'], decimals];
+const ASSETS = columnar(ASSET_COLUMNS, [asset('CRYPTO:BTC', 'Bitcoin', 'Crypto', 'BTC', 'Binance', 'USDT', 1), asset('CRYPTO:PEPE', 'Pepe', 'Crypto', 'PEPE', 'Binance', 'USDT', 2, 8),
   asset('CRYPTO:LINK', 'Chainlink', 'Crypto', 'LINK', 'Bybit', 'USDT', 3), asset('METAL:XAU', 'Gold', 'Metals', 'XAU', 'OANDA', 'USD', 1)]);
 const MARKET = { timezone:'UTC', utc_offset_seconds:0, days_per_year:365, days_per_week:7 };
 const BTC = { ticker:'CRYPTO:BTC', symbol:'BTC', name:'Bitcoin', pair:'BTCUSDT' };
@@ -109,8 +109,8 @@ describe('a holder of everything (the beta\'s owner) opens a coin', () => {
     expect(w.bundles[0].references).toEqual([...w.LISTS, ...w.ASSET_LISTS]);
     expect(w.asked.filter(a => a.startsWith('reference'))).toEqual([]);
     expect(M.symbol).toBe('CRYPTO:PEPE');
-    expect(M.market).toEqual({ name:'Crypto', label:'PEPE', venue:'Binance', pair:'PEPEUSDT', quote:'USDT', unit:'PEPE', timezone:'UTC', utcOffsetSeconds:0, daysPerYear:365, daysPerWeek:7,
-      benchmark:{ ticker:'CRYPTO:BTC', label:'BTC', name:'Bitcoin', pair:'BTCUSDT' } });
+    expect(M.market).toEqual({ name:'Crypto', label:'PEPEUSDT', venue:'Binance', pair:'PEPEUSDT', quote:'USDT', unit:'PEPE', priceDecimals:null, timezone:'UTC', utcOffsetSeconds:0, daysPerYear:365, daysPerWeek:7,
+      benchmark:{ ticker:'CRYPTO:BTC', label:'BTCUSDT', name:'Bitcoin', pair:'BTCUSDT' } });
     // no broker or events data: no Flow input at all (as a bond), no events rail
     expect([M.later, M.noEvents, M.fixedIncome, M.algo]).toEqual([undefined, true, undefined, undefined]);
     expect(M.timeframes).toEqual(['30m', '1h']);
@@ -121,8 +121,8 @@ describe('a holder of everything (the beta\'s owner) opens a coin', () => {
   it('lists every market\'s instruments with its market, its exchange and what a person reads for it', async () => {
     const M = await (await world({ capabilities:['*'] })).liveData('CRYPTO:PEPE');
     const row = (t: string) => M.instruments.find(r => r[0] === t);
-    expect(row('CRYPTO:PEPE')).toEqual(['CRYPTO:PEPE', 'Pepe', 'Crypto', 0, { market:'Crypto', group:'Crypto', place:'Binance', label:'PEPE' }]);
-    expect(row('METAL:XAU')![4]).toEqual({ market:'Metals', group:'Metals', place:'OANDA', label:'XAU' });
+    expect(row('CRYPTO:PEPE')).toEqual(['CRYPTO:PEPE', 'Pepe', 'Crypto', 0, { market:'Crypto', group:'Crypto', place:'Binance', label:'PEPEUSDT', symbol:'PEPE', decimals:8 }]);
+    expect(row('METAL:XAU')![4]).toEqual({ market:'Metals', group:'Metals', place:'OANDA', label:'XAUUSD', symbol:'XAU' });
     expect(row('MAPI')![4]).toEqual({ market:'IDX · Equity', group:'IDX' });
     expect(row('ID10Y')![4]).toEqual({ market:'Fixed income', group:'Fixed income', place:'Indonesia' });
     // the search's choices: the exchange's own, each asset class as its data names it, the bonds
@@ -141,12 +141,12 @@ describe('a holder of everything (the beta\'s owner) opens a coin', () => {
       w = await world({ capabilities:['*'] }); M = await w.liveData(own);
       expect([own, M.loadIhsg, M.market!.benchmark]).toEqual([own, undefined, null]);
     }
-    expect(M.market).toMatchObject({ name:'Metals', label:'XAU', quote:'USD', venue:'OANDA' });
+    expect(M.market).toMatchObject({ name:'Metals', label:'XAUUSD', quote:'USD', venue:'OANDA' });
   });
   it('does not draw an asset whose manifest says nothing of its market, and says so', async () => {
     const w = await world({ capabilities:['*'], instruments:{ ...INSTRUMENTS, 'CRYPTO:PEPE':{ symbol:'PEPE', quote:'USDT' } } });
     const e = await w.liveData('CRYPTO:PEPE').catch(x => x);
-    expect(e.message).toBe("PEPE cannot be shown yet: its market's days and clock are not published.");
+    expect(e.message).toBe("PEPEUSDT cannot be shown yet: its market's days and clock are not published.");
   });
   it('keeps a stock\'s page as it was: IHSG, broker data, no market', async () => {
     const w = await world({ capabilities:['terminal.view'], datasets:['price', 'broker', 'events'] });
@@ -191,8 +191,8 @@ describe('the market\'s own days, prices and words', () => {
   });
   it('the search ranks an asset by the symbol a person types, beside a stock of the same letters', () => {
     const rows = [['LINK', 'Link Net', 'Infrastructures', 0, { market:'IDX · Equity', group:'IDX' }], ['BTPS', 'Bank BTPN Syariah', 'Financials', 0, { market:'IDX · Equity', group:'IDX' }],
-      ['CRYPTO:BTC', 'Bitcoin', 'Crypto', 0, { market:'Crypto', group:'Crypto', place:'Binance', label:'BTC' }],
-      ['CRYPTO:LINK', 'Chainlink', 'Crypto', 0, { market:'Crypto', group:'Crypto', place:'Bybit', label:'LINK' }]] as any[];
+      ['CRYPTO:BTC', 'Bitcoin', 'Crypto', 0, { market:'Crypto', group:'Crypto', place:'Binance', label:'BTCUSDT', symbol:'BTC' }],
+      ['CRYPTO:LINK', 'Chainlink', 'Crypto', 0, { market:'Crypto', group:'Crypto', place:'Bybit', label:'LINKUSDT', symbol:'LINK' }]] as any[];
     expect(rankInstruments(rows, 'btc').map(r => r[0])).toEqual(['CRYPTO:BTC']);
     expect(rankInstruments(rows, 'link').map(r => r[0])).toEqual(['LINK', 'CRYPTO:LINK']);          // both typed whole: the list's order
     expect(rankInstruments(rows, 'bt').map(r => r[0])).toEqual(['BTPS', 'CRYPTO:BTC']);
@@ -274,5 +274,36 @@ describe('an added instrument\'s intraday bars', () => {
     expect(alignBars(keys, [row(keys[1], 5)]).map(b => [b.time, b.close])).toEqual([[keys[1], 5], [keys[2], 5]]);
     expect(alignBars(keys, keys.map((d, k) => row(d, k + 1))).map(b => b.close)).toEqual([1, 2, 3]);
     expect(alignBars(keys, [])).toEqual([]);
+  });
+});
+
+/* UD714 (the user 2026-12-26: "kalau pairnya adalah BTCUSDT then we should display it as BTCUSDT", "kalau bisa decimal di samakan dengan
+   yang ada di price feed"; ERRORS M1165, M1166) */
+describe('an instrument is written as its exchange and its source write it', () => {
+  const of = async (extra: Record<string, unknown>) => (await import('../../src/data/live')).marketOf('CRYPTO:UNI', { ...(instrument('UNI', 'Crypto', { ...BTC, pair:'BINANCE:BTCUSDT' }) as any), ...extra })!;
+  it('its pair without the exchange, also from a manifest that writes it; its own symbol where there is no pair, or for what its volume counts', async () => {
+    expect([(await of({})).label, (await of({ pair:'BINANCE:UNIUSDT' })).label, (await of({ pair:'BINANCE:UNIUSDT' })).pair, (await of({ pair:'' })).label]).toEqual(['UNIUSDT', 'UNIUSDT', 'UNIUSDT', 'UNI']);
+    const m = await of({ symbol:'SANC', pair:'BYBIT:CLOUDUSDT' });           // a renamed coin: the pair its exchange has
+    expect([m.label, m.unit, m.benchmark!.label, m.benchmark!.pair]).toEqual(['CLOUDUSDT', 'SANC', 'BTCUSDT', 'BTCUSDT']);
+  });
+  it('the decimals of the source, or null for none it gives and what is no count of decimals', async () => {
+    const got = await Promise.all([3, 0, 13, null, undefined, '3', 2.5, -1, 16].map(async n => (await of({ price_decimals:n })).priceDecimals));
+    expect(got).toEqual([3, 0, 13, null, null, null, null, null, null]);
+  });
+  it('the axis gets the room of the widest digits, not of the highest price\'s own', () => {
+    const width = (d: string) => d === '1' ? 5 : d === '4' ? 8 : 7;
+    expect(roomiest('50,311.17', width)).toBe('44,444.44');
+    expect(roomiest('0.00000387', () => 7)).toBe('0.00000000');
+  });
+  it('its name, decimals and logo go to the tab of the EDGE shell; a stock\'s tab is written by the shell itself', () => {
+    const M = { market:{ label:'UNIUSDT', priceDecimals:3 as number | null } };
+    expect([faceOf(M), faceOf(M, 'ab12cd34ef56'), faceOf({ market:{ label:'NEWUSDT', priceDecimals:null } }), faceOf({}, 'ab12cd34ef56')])
+      .toEqual([{ label:'UNIUSDT', decimals:3 }, { label:'UNIUSDT', decimals:3, logo:'ab12cd34ef56' }, { label:'NEWUSDT' }, null]);
+  });
+  it('a search finds it by its pair and by its own symbol, a renamed one too', () => {
+    const rows = [['UNIC', 'Uni-Charm', 'Consumer', 0, { market:'IDX · Equity' }], ['CRYPTO:UNI', 'Uniswap', 'Crypto', 0, { market:'Crypto', label:'UNIUSDT', symbol:'UNI' }],
+      ['CRYPTO:SANC', 'Sanctum', 'Crypto', 0, { market:'Crypto', label:'CLOUDUSDT', symbol:'SANC' }]] as any[];
+    const first = (q: string) => rankInstruments(rows, q)[0]?.[0];
+    expect([first('uni'), first('UNIUSDT'), first('sanc'), first('cloud'), first('unic')]).toEqual(['CRYPTO:UNI', 'CRYPTO:UNI', 'CRYPTO:SANC', 'CRYPTO:SANC', 'UNIC']);
   });
 });

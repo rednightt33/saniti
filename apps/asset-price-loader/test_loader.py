@@ -72,6 +72,48 @@ def test_the_message_page_is_read_and_a_refusal_is_named():
         tv.absorb([{"m": "critical_error", "p": ["cs", "invalid auth token"]}], {})
 
 
+def test_the_decimals_are_the_sources_own(monkeypatch):
+    """pricescale 1000 is three decimals; a future in 1/32 and a step that is no power of ten are written in no such way."""
+    assert [tv.price_decimals({"pricescale": x, "minmov": 1}) for x in (1, 100, 1000, 10 ** 13)] == [0, 2, 3, 13]
+    for info in ({}, {"pricescale": 0}, {"pricescale": 32, "fractional": True}, {"pricescale": 100, "fractional": True}, {"pricescale": 250}, {"pricescale": "100"},
+                 {"pricescale": True}, {"pricescale": 10 ** 19}):
+        assert tv.price_decimals(info) is None, info
+
+    class Socket:
+        """Answers each symbol of a socket at once, in one packet; refuses one, never answers another."""
+        opened = 0
+
+        def __init__(self):
+            Socket.opened += 1
+            self.out, self.sent = [], []
+
+        def send(self, text):
+            for m in tv.parse_frames(text)[0]:
+                if m["m"] == "resolve_symbol":
+                    chart, _, definition = m["p"]
+                    symbol = json.loads(definition[1:])["symbol"]
+                    self.sent.append(symbol)
+                    if symbol != "X:SILENT":
+                        self.out.append(tv.frame("symbol_error", [chart, "sym", "no"]) if symbol == "X:NO"
+                                        else tv.frame("symbol_resolved", [chart, "sym", {"pricescale": 1000, "name": symbol}]))
+
+        def settimeout(self, _):
+            pass
+
+        def recv(self):
+            if not self.out:
+                raise tv.socket.timeout
+            packet, self.out = "~m~4~m~~h~1" + "".join(self.out), []
+            return packet
+
+        def close(self):
+            pass
+    monkeypatch.setattr(tv, "create_connection", lambda *a, **k: Socket())
+    symbols = [f"X:S{i}" for i in range(5)] + ["X:NO", "X:SILENT"]
+    found = tv.resolve(symbols, timeout=0.3, per_socket=3)
+    assert sorted(found) == [f"X:S{i}" for i in range(5)] and all(found[s]["name"] == s for s in found) and Socket.opened == 3
+
+
 def test_the_token_never_reaches_a_message(monkeypatch, capsys):
     monkeypatch.setenv("TV_AUTH_TOKEN", "aaa.bbb.ccc")
     loader.say("x", error="refused aaa.bbb.ccc")

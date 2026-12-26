@@ -213,10 +213,18 @@ def test_a_coin_opens_as_a_stock_does(live_tabs, chromium_tabs):
     first = opening()
     assert len(first) == 1 and {'assets', 'asset_logos'} <= set(first[0][1]['references']), first
     assert not lists_asked(page), page.events
-    assert frame.evaluate("document.getElementById('symText').textContent") == 'PEPE'
+    assert frame.evaluate("document.getElementById('symText').textContent") == 'PEPEUSDT'
+    # UD714, ERRORS M1167 (the user 2026-12-26, a coin's tab: "tidak ada logo"): the tab is written as the page writes it
+    tab = """() => { const t = document.querySelector('.ws-tab.on'), i = t && t.querySelector('img.ws-tab-logo');
+        return t && { name:t.querySelector('b')?.textContent, price:t.querySelector('.ws-px')?.textContent || '', logo:i ? i.getAttribute('src') : null, drawn:!!i && i.naturalWidth > 0 } }"""
+    page.wait_for_function(f'() => ({tab})()?.drawn', timeout=10000)
+    shown = page.evaluate(tab)
+    assert shown['name'] == 'PEPEUSDT' and shown['logo'].startswith('/api/terminal/v1/logo/CRYPTO%3APEPE?v=') and re.fullmatch(r'[\d,]+\.\d{3}', shown['price']), shown
+    assert not [e for e in page.events if e[0] == 'read' and 'asset_logos' in e[1]], 'the shell reads no list for it'
     page.wait_for_timeout(500)
     page.hold = 700
     again(page)
+    page.wait_for_function(f'() => ({tab})()?.logo', timeout=5000)          # remembered with the tab: there before the page is
     frame = drawn(page)
     page.wait_for_timeout(1500)
     order = [e[0] for e in of(page, 'frame', 'session', 'bundle') if e not in [('bundle', b) for b in beside()]]
@@ -233,7 +241,7 @@ def test_a_coin_opens_as_a_stock_does(live_tabs, chromium_tabs):
     assert streams == {'api/v1/live/bars?tf=D&tickers=CRYPTO%3APEPE%2CCRYPTO%3ABTC'}, streams
     state = frame.evaluate("""() => ({ broker:document.body.classList.contains('no-broker'), symbol:document.getElementById('symText').textContent,
         volume:document.querySelector('.chart-legend')?.innerText || '' })""")
-    assert state['broker'] and state['symbol'] == 'PEPE' and 'CRYPTO:' not in state['volume'], state
+    assert state['broker'] and state['symbol'] == 'PEPEUSDT' and 'CRYPTO:' not in state['volume'], state
 
 
 def test_a_panel_that_is_not_seen_is_built_when_it_is(live_tabs, chromium_tabs):

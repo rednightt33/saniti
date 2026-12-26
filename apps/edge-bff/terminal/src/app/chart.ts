@@ -2,7 +2,7 @@
 import type { Ctx } from './context';
 import { $, chartNote, hasLogos, labelOf, logoHtml, store } from './context';
 import type { Point } from '../data/types';
-import { priceText, recentDecimals } from '../data/priceFormat';
+import { FEED_DECIMALS, priceText, recentDecimals } from '../data/priceFormat';
 import { parkHiddenSeries } from '../data/chartTime';
 import { dateFormat } from '../data/intlCache';
 import { attachSmoothNav, drawToolArmed } from './smoothNav';
@@ -28,7 +28,10 @@ export function initChart(ctx: Ctx) {
      "IHSG 2 desimal (7,123.45)": a share or an index shows at most two, derived below that from its own prices */
   /* ERRORS M682 (UD236 "2A"): from the instrument's recent prices (data/priceFormat.ts recentDecimals), not its whole
      history: adjusted prices of years ago no longer lift a share to two decimals */
-  const PD = ctx.priceDecimals = fi ? 3 : recentDecimals(ohlc as any[], 2);
+  /* UD714 (the user 2026-12-26: "kalau bisa decimal di samakan dengan yang ada di price feed", UNIUSDT 4.38 here and 4.379 on
+     TradingView; ERRORS M1165): an instrument of another market takes the decimals its source writes its price with, from its data
+     (Market.priceDecimals). Where the source gives none they are read off its prices, without the share's two */
+  const PD = ctx.priceDecimals = fi ? 3 : ctx.M.market ? ctx.M.market.priceDecimals ?? recentDecimals(ohlc as any[], FEED_DECIMALS) : recentDecimals(ohlc as any[], 2);
   ctx.priceText = v => priceText(v, PD);
   ctx.axisLabel = v => ctx.displayMode === 'return' ? (v < -0.05 ? '−' : '') + Math.abs(v).toFixed(1) + '%' : ctx.priceText(v);   // agent 5 F8: the minus as the legend's
   // a live candle on its way reads its real price on the axis (app/liveBar.ts liveReal, CHART_INTERACTIONS.md C17)

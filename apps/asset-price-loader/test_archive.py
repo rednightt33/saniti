@@ -109,7 +109,8 @@ def test_the_older_part_arrives_whole_and_only_once(monkeypatch):
         source = Binance({"5m": TRUTH})
         said, got = run(monkeypatch, conn, source)
         assert got == TRADED and said["archive_end"]["SUCCESS"] == 1 and said["archive_start"]["pairs"] == 1
-        assert said["archive"] == {"asset": "CRYPTO:X", "tf": "5m", "status": "SUCCESS", "seconds": said["archive"].get("seconds"), "days": 11 + 31 + 31 + 28,
+        said["archive"].pop("seconds", None)                 # not said when the run rounds to 0 seconds
+        assert said["archive"] == {"asset": "CRYPTO:X", "tf": "5m", "status": "SUCCESS", "days": 11 + 31 + 31 + 28,
                                    "written": len(TRADED) - len(STORED), "shared": sum(b[0] < at("2025-03-01") for b in STORED)}
         years = dict(conn.execute("SELECT tableoid::regclass::text, count(*) FROM asset_price WHERE asset_key = 1 AND timeframe = '5m' GROUP BY 1").fetchall())
         assert years.keys() == {"asset_price_5m_2024", "asset_price_5m_2025"}
