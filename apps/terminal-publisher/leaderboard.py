@@ -12,6 +12,11 @@ verification/leaderboard/CONTRACT.md; LEADERBOARD_FORMULAS.md explains every fig
                       and 20 with its top institutional broker, the 5-session foreign net z-score and percentile (from
                       overview-stocks), the close and returns at the broker date; the brokers with their class; the index
                       lists. It carries both dates: broker_date (every figure) and price_date (a label).
+  leaderboard-investor  the top-3 score, the concentration and institution minus retail of leaderboard-day counted on the
+                      foreign clients' trades alone and on the domestic clients' alone (the page's "Follow toolbar", the
+                      user 2026-12-26: "B, bangun keduanya"), from the same rows. A file of its own (0.08 MB gzip): the
+                      page reads it only when a panel follows the toolbar, so a page that opens reads what it did, and
+                      the broker-pnl-worker is not asked for the two groups every reader starts from.
   leaderboard-nonreg  every Nego and Cash stock-day of the newest NONREG_SESSIONS broker dates (1 year + 60 sessions, the
                       user's decision 8): value, lots, the board's average price against that day's close, the foreign
                       clients' buy and sell, the transactions, and every buyer and seller broker with its client side.
@@ -33,8 +38,8 @@ figures read from PostgreSQL (the broker date, the newest finished round, the br
 lists, Feature 01 at the broker date, the size function, the closes of the nonreg window, the broker basis decisions, this
 module's code); then the sha256 of overview-stocks (the z-score's input, published by overview.py earlier in the same
 run) and the newest price date. When only the last two moved (the daily case while the broker data waits), leaderboard-day
-is written again from the previous file with the z-score and the price date of now, and leaderboard-nonreg is kept: no
-PostgreSQL read. When the main part moved (and in the manual mode `leaderboard`), leaderboard-day is computed (one 20-date
+is written again from the previous file with the z-score and the price date of now, and the other files are kept: no
+PostgreSQL read. When the main part moved (and in the manual mode `leaderboard`), leaderboard-day and -investor are computed (one 20-date
 aggregate of Feature 05, about 420,000 rows) and leaderboard-nonreg reads every one of its NONREG_SESSIONS dates again:
 the publisher keeps no memory of the rows in its own files (EXEC-LEADERBOARD option B, the user 2026-12-07). The read goes
 through the partial index NONREG_INDEX (migration 20261207_001_feature_05_nonregular_index.sql: Feature 05's non-regular
@@ -79,8 +84,9 @@ PRICE_DIGITS = 4                   # leaderboard-nonreg price and close: the dec
 BOARDS = {'Nego': 'nego', 'Tunai': 'cash'}
 CLASSES = {'Institutional-heavy': 'inst', 'Retail-heavy': 'ret', 'Mixed': 'mixed', 'Niche': 'niche'}
 INST, RETAIL = 'Institutional-heavy', 'Retail-heavy'
-NAME = re.compile(r'leaderboard-(?:day|nonreg|nonreg-recent)')
+NAME = re.compile(r'leaderboard-(?:day|investor|nonreg|nonreg-recent)')
 DAY, NONREG, RECENT = 'leaderboard-day', 'leaderboard-nonreg', 'leaderboard-nonreg-recent'
+INVESTOR = 'leaderboard-investor'
 OVERVIEW_STOCKS = ('overview', 'overview-stocks')    # the family and file of the daily foreign net (overview.py F1)
 MAINTAINED_BY = ('daily', 'backfill', 'leaderboard')
 USES_BASIS = True                  # publisher.publish_page passes the run's broker basis decisions (run_basis)
@@ -154,7 +160,7 @@ WINDOW_SQL = ('SELECT f.ticker, f.broker, '
               + ', '.join(f'(sum(f.buy_value - f.sell_value) FILTER (WHERE f.trade_date >= {_W[n]}))::float8' for n in WINDOWS) + ', '
               + ', '.join(f'(sum(f.buy_value) FILTER (WHERE f.trade_date >= {_W[n]}))::float8' for n in WINDOWS) + ', '
               + ', '.join(f"(sum(f.{c}_value) FILTER (WHERE f.investor_type = 'Foreign' AND f.trade_date >= {_W[n]}))::float8"
-                          for n in (1, 5, 20) for c in ('buy', 'sell'))
+                          for n in WINDOWS for c in ('buy', 'sell'))
               + f' FROM {F05} AS f WHERE f.trade_date BETWEEN %(d20)s AND %(d1)s AND f.market_board = \'Regular\' '
               f'AND f.ticker IN {STOCK_SET} GROUP BY 1, 2')
 # the non-regular rows of some broker dates. `market_board <> 'Regular'` is written exactly as the predicate of
@@ -191,6 +197,13 @@ DAY_COLUMNS = ('t', 'industry', 'close', 'r1d', 'r5d', 'r1m', 'size', 'value_1d'
                'top3_sellers_1d', 'top3_sellers_5d', 'top3_sellers_10d', 'foreign_z5', 'foreign_pctl5', 'domestic_pctl5',
                'z5_n', 'buyers_1d', 'cr3_1d', 'inst_retail_5d', 'inst_retail_20d', 'inst_top_broker_5d',
                'inst_top_broker_20d', 'inst_top_share_5d', 'inst_top_share_20d')
+# f3, f5 and f6 for the trades of one client investor type (the page's "Follow toolbar", the user 2026-12-26: "B, bangun
+# keduanya"): leaderboard-investor's `F` and `D`, each aligned to its `t`
+INVESTOR_COLUMNS = ('top3_score_1d', 'top3_score_5d', 'top3_score_10d', 'top3_buyers_1d', 'top3_buyers_5d', 'top3_buyers_10d',
+                    'top3_sellers_1d', 'top3_sellers_5d', 'top3_sellers_10d', 'k_1d', 'k_5d', 'k_1m', 'cr3_1d', 'cr3_5d', 'cr3_1m',
+                    'inst_retail_5d', 'inst_retail_20d', 'inst_top_broker_5d', 'inst_top_broker_20d', 'inst_top_share_5d',
+                    'inst_top_share_20d')
+CONC_NAMES = {1: '1d', 5: '5d', 20: '1m'}
 NONREG_COLUMNS = ('d', 't', 'board', 'value', 'lots', 'price', 'close', 'prem_pct', 'fbuy', 'fsell', 'tx_buy', 'tx_sell',
                   'single', 'buyers', 'sellers')
 RAW_COLUMNS = ('d', 't', 'board', 'value', 'lots', 'fbuy', 'fsell', 'tx_buy', 'tx_sell', 'buyers', 'sellers')
@@ -231,6 +244,15 @@ MEANS = {
                     'per-stock figure; a broker group\'s market (the broker-pnl-worker) sums the tickers of each broker '
                     'day file among them',
         'index': 'each enabled INDEX list with its members among stocks.t'},
+    'investor': {
+        'F, D': 'the trades of the foreign (F) and the domestic (D) clients alone, each list in the order of `t` '
+                '(leaderboard-day\'s stocks.t)',
+        'top3_score_<w>, top3_buyers_<w>, top3_sellers_<w>': 'as leaderboard-day\'s, each broker\'s net counting that client '
+                                                             'type only; the divisor is the stock\'s whole buy; null '
+                                                             'when no broker traded on net for the type in the window',
+        'k_<w>, cr3_<w>': 'as leaderboard-day\'s concentration, on that client type\'s nets (w = 1d, 5d, 1m)',
+        'inst_retail_<w>, inst_top_broker_<w>, inst_top_share_<w>': 'as leaderboard-day\'s, on that client type\'s nets; null '
+                                                                    'when no broker of the two classes traded on net'},
     'recent': {
         'from': 'the first broker date of `rows` (the newest NONREG_RECENT_SESSIONS); `sessions` holds every date of '
                 'leaderboard-nonreg',
@@ -328,6 +350,26 @@ def inst_top(nets, classes):
     return pos[0][0], num(pos[0][1] / sum(v for _, v in pos) * 100, 4)
 
 
+def of_investor(nets, classes, totals):
+    """INVESTOR_COLUMNS of one stock for one client investor type: `nets` {window: [(code, net)]} of that type's trades,
+    `totals` {window: the stock's whole buy}. The rules are those of every investor (top3, concentration, inst_retail,
+    inst_top); the divisor stays the stock's whole buy, so a score reads as a share of the stock's trading whatever the
+    group. A window in which no broker traded on net for the type has no score (null, never 0: nobody balanced anything).
+    The broker-pnl-worker computes a broker group the same way (leaderboard.ts groupFigures)."""
+    out = {}
+    for n in TOP3_WINDOWS:
+        own = [(c, v) for c, v in nets[n] if v]
+        out[f'top3_score_{n}d'], out[f'top3_buyers_{n}d'], out[f'top3_sellers_{n}d'] = (
+            top3(own, totals[n]) if own else (None, None, None))
+    for n in CONC_WINDOWS:
+        out[f'k_{CONC_NAMES[n]}'], out[f'cr3_{CONC_NAMES[n]}'] = concentration(nets[n]) if totals[n] is not None else (None, None)
+    for n in IR_WINDOWS:
+        legs = [(c, v) for c, v in nets[n] if v and classes.get(c) in (INST, RETAIL)]
+        out[f'inst_retail_{n}d'] = inst_retail(legs, classes, totals[n]) if legs else None
+        out[f'inst_top_broker_{n}d'], out[f'inst_top_share_{n}d'] = inst_top(legs, classes)
+    return out
+
+
 def zscore(series, window=Z_WINDOW, base=Z_BASE, minimum=Z_MIN):
     """(z, percentile, comparators) of the newest `window`-session sum of `series` (oldest first; None = the stock had no
     row) against the non-null sums of the previous `base` dates (a sum with any None is skipped); (None, None, n) with
@@ -353,7 +395,8 @@ def zscore(series, window=Z_WINDOW, base=Z_BASE, minimum=Z_MIN):
 
 def window_figures(rows, classes):
     """{ticker: figures} from WINDOW_SQL rows (ticker, broker, n1, n5, n10, n20, b1, b5, b10, b20, fb1, fs1, fb5, fs5,
-    fb20, fs20). A window without any row of the stock gives None figures."""
+    fb10, fs10, fb20, fs20). A window without any row of the stock gives None figures; `F` and `D` hold INVESTOR_COLUMNS
+    of the foreign and the domestic clients' trades (a broker's domestic net is its net less its foreign net)."""
     per = {}
     for t, b, *v in rows:
         per.setdefault(t, []).append((b, v))
@@ -366,7 +409,7 @@ def window_figures(rows, classes):
         total = {n: sum(x for x in buy[n] if x is not None) if has[n] else None for n in WINDOWS}
         total_net = {n: sum(x for _, x in net[n] if x is not None) if has[n] else None for n in WINDOWS}
         foreign = {}
-        for k, n in enumerate((1, 5, 20)):
+        for k, n in enumerate(WINDOWS):
             fb = sum(v[8 + 2 * k] or 0 for _, v in brokers) if has[n] else None
             fs = sum(v[9 + 2 * k] or 0 for _, v in brokers) if has[n] else None
             foreign[n] = (fb, fs)
@@ -390,6 +433,9 @@ def window_figures(rows, classes):
         for n in IR_WINDOWS:
             f[f'inst_retail_{n}d'] = inst_retail(net[n], classes, total[n]) if has[n] else None
             f[f'inst_top_broker_{n}d'], f[f'inst_top_share_{n}d'] = inst_top(net[n], classes) if has[n] else (None, None)
+        own = {n: [(b, (v[8 + 2 * k] or 0) - (v[9 + 2 * k] or 0)) for b, v in brokers] for k, n in enumerate(WINDOWS)}
+        rest = {n: [(b, (a or 0) - x) for (b, a), (_, x) in zip(net[n], own[n])] for n in WINDOWS}
+        f['F'], f['D'] = of_investor(own, classes, total), of_investor(rest, classes, total)
         out[t] = f
     return out
 
@@ -474,6 +520,14 @@ def day_doc(broker_date, price_date, rnd, sessions, stocks, f01, sizes, figures,
               'through': z_through},
         'notes': notes, 'means': MEANS['day'],
     }
+
+
+def investor_doc(broker_date, tickers, figures):
+    """leaderboard-investor (CONTRACT section 2.1): INVESTOR_COLUMNS of each client investor type, in the order of
+    leaderboard-day's stocks.t (`tickers`)."""
+    return {'schema': SCHEMA, 'broker_date': broker_date, 't': list(tickers),
+            **{i: {c: [figures.get(t, {}).get(i, {}).get(c) for t in tickers] for c in INVESTOR_COLUMNS} for i in ('F', 'D')},
+            'means': MEANS['investor']}
 
 
 def with_z(doc, zs, z_through, z_note, price_date):
@@ -711,8 +765,8 @@ _LAST = {}       # this run's counts (log_fields; one publisher run at a time)
 def files(conn, names, lists, stream=None, carry=None, previous=None, present=None, read=None, basis=(), page_entry=None,
           page_read=None):
     """(files [(name, document, rows, as_of)], kept names, carry). A carry whose `main` equals this run's main stamp, with
-    both previous files in the bucket, writes leaderboard-day again from the previous one with the z-score and price date
-    of now and keeps leaderboard-nonreg (the light rebuild); otherwise (the main part moved, the manual mode's carry None,
+    every previous file in the bucket, writes leaderboard-day again from the previous one with the z-score and price date
+    of now and keeps the other files (the light rebuild); otherwise (the main part moved, the manual mode's carry None,
     the first run) leaderboard-day is computed and leaderboard-nonreg reads every one of its dates again (nonreg_rows: no
     carry of rows). names, lists: unused (the stocks and the index lists are read here)."""
     stream = stream or (lambda sql, params: conn.execute(sql, params).fetchall())
@@ -740,7 +794,7 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     if stocks_doc is None:
         z_note = 'overview-stocks is not published: no z-score or percentile until it is.'
     there = lambda n: n in previous and previous[n]['key'][len('v1/'):] in present and read is not None   # noqa: E731
-    if isinstance(carry, dict) and carry.get('main') == main and all(there(n) for n in (DAY, NONREG, RECENT)):
+    if isinstance(carry, dict) and carry.get('main') == main and all(there(n) for n in (DAY, INVESTOR, NONREG, RECENT)):
         try:
             prev_day = read(DAY)
         except Exception:  # noqa: BLE001 - unreadable: build it again
@@ -748,7 +802,7 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
         if isinstance(prev_day, dict) and prev_day.get('schema') == SCHEMA and prev_day.get('broker_date') == broker_date:
             doc = with_z(prev_day, zs, z_through, z_note, price_date)
             _LAST['light'] = True
-            return [(DAY, doc, len(doc['stocks']['t']), broker_date)], [NONREG, RECENT], {'code': CODE, 'main': main}
+            return [(DAY, doc, len(doc['stocks']['t']), broker_date)], [INVESTOR, NONREG, RECENT], {'code': CODE, 'main': main}
     # leaderboard-nonreg first: every date read again (EXEC-LEADERBOARD option B: through NONREG_INDEX, no carry); its
     # stocks enter leaderboard-day's list (stock_list, C1207-A04)
     nonreg_sessions = sessions[-NONREG_SESSIONS:]
@@ -774,7 +828,8 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     nonreg = nonreg_doc(broker_date, nonreg_sessions, rows, notes)
     recent = recent_doc(broker_date, nonreg_sessions, rows, notes, market_rows)   # the same rows: no second read
     _LAST.update(dates_read=len(nonreg_sessions), nonreg_rows=len(rows), stocks=len(day['stocks']['t']), plan=plan)
-    return ([(DAY, day, len(day['stocks']['t']), broker_date), (NONREG, nonreg, len(rows), broker_date),
+    investor = investor_doc(broker_date, day['stocks']['t'], figures)                       # the same rows: no second read
+    return ([(DAY, day, len(day['stocks']['t']), broker_date), (INVESTOR, investor, len(investor['t']), broker_date), (NONREG, nonreg, len(rows), broker_date),
              (RECENT, recent, len(recent['rows']), broker_date)], [],
             {'code': CODE, 'main': main})
 

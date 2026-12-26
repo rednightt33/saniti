@@ -274,7 +274,7 @@ names what to measure.
 - **Detect (measured).** For each state: remove, reorder or replace its subject and read the state back; leave the chart and
   read the other charts' crosshair; change the period and read the selection.
   `verification/terminal_api/terminal_look/flupdate_check.mjs` (M758, M763 steps).
-- **Examples.** M920 (Pattern Scan: a chosen row's subtitle, legend, figures and steps kept the previous row's while its
+- **Examples.** M1470 (the Leaderboard's rank chart kept a picked range as two positions: another window put other stocks under it or broke the panel, and its mark went with the mouse button), M920 (Pattern Scan: a chosen row's subtitle, legend, figures and steps kept the previous row's while its
   candles loaded or were refused: they were written by the drawing, not by the choice), M786 (Broker inventory colours read by the broker's place in the list, so a removal shifted them), M758, M763, M759, M685, M686, M637, M575 (keys and quick picks racing), M558 (Reset and Customize forgot the
   category), M699; ledger `check/C1207/C1207-H02`, `C1207-H06`, `C1207-I02`, `C1207-I04`.
 - **Code.** M758, `apps/edge-bff/terminal/src/app/indicators.ts:533-538` (fix `e5ddf77f`): "the maximised pane is held by
@@ -1305,6 +1305,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1439 | Pattern Scan: the line under a sorted list cut, labels on candles on a narrow chart, Reset alone on a line, three smaller ones (agents_20261226-cp-consistency-r1) | KS-01, KS-05, KS-08, KS-10, KS-36 |
 | M1440 | Records and derived files behind the code: the pattern documents, the engine's identity, two registries (agents_20261226-cp-consistency-r1) | KS-20, KS-24, KS-30 |
 | M1460 | A click on a map point selected its neighbour: the hover read the nearest point, the click an invisible circle larger than the dot | KS-23 |
+| M1470 | Leaderboard's rank chart: the picked range lost its mark at the release, and named other stocks or broke the window when the ranking changed | KS-11 |
 
 ### Checker findings with no ERRORS entry
 

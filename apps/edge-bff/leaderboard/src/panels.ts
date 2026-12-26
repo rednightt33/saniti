@@ -18,7 +18,10 @@ export interface Item { s: Stock; v: number; txt: string; tag?: string; tagCls?:
 export type Items = Item[] | string;
 export interface Panel {
   id: string; tab: Tab;
-  title(): string; sub(): string; foot(): string; read: string; ex?(it: Item): string;
+  title(): string; sub(): string; foot(): string; read: string;
+  /** the "How to read" of the panel as it stands, where it is not always `read` */
+  readNow?(): string;
+  ex?(it: Item): string;
   /** D16: the panel's terms behind an ⓘ beside its title, where its body has no column heads (with `foot` empty) */
   info?(): [string, string][];
   notes?(): string[];
@@ -50,7 +53,6 @@ const colTag: Col<Item> = { k: 'tag', label: W.table.tag, w: 100, text: true, ge
 
 /* ============================== Flow ============================== */
 const flowWord = () => { const g = C.group(); return g.word };
-const ncb = () => [W.notChanged];
 function f1Items(w: string): Items {
   const g = C.group(); if (g.wait) return g.wait;
   if (w === 'c' && baseGroup()) { const d = g.daily(); if (typeof d === 'string') return d }
@@ -73,37 +75,31 @@ function f2Items(w: string): Items {
   }
   return wait ?? out;
 }
+/* f3, f5 and f6 count every investor and broker, or the toolbar's group (ctx.ts brokerFigs) */
 function f3Items(w: string): Items {
-  const out: Item[] = [];
-  let cust: ReturnType<typeof C.custFig> | null = null;
-  if (w === 'c') { cust = C.custFig(false); if (!cust.c) return cust.wait as string }
+  const figs = C.brokerFigs('f3', w); if (typeof figs === 'string') return figs;
+  const out: Item[] = [], all = !C.follows('f3');
   for (const s of C.uniStocks()) {
-    const f = cust?.c?.byT.get(s.t), v = w === 'c' ? f?.tb ?? null : s.tb[w as '1' | '5' | '10'];
-    if (!fin(v)) continue;
-    const lists = w === 'c' ? { b: f?.top3b ?? [], s: f?.top3s ?? [] } : s.top3[w as '1' | '5' | '10'];
-    const lv = tbLevel(v);
-    out.push({ s, v, txt: snum(v), tag: lv ? (W.f3.levels as Record<string, string>)[lv] : undefined, tagCls: lv === 'bigAcc' || lv === 'acc' ? 'pos' : lv === 'bigDist' || lv === 'dist' ? 'neg' : '', x: { b3: lists.b.join(', ') || '—', s3: lists.s.join(', ') || '—', v5: s.v5 } });
+    const f = figs(s); if (!f || !fin(f.tb)) continue;
+    const lv = all ? tbLevel(f.tb) : null;                 // the FL24 levels are set for every investor's trades
+    out.push({ s, v: f.tb, txt: snum(f.tb), tag: lv ? (W.f3.levels as Record<string, string>)[lv] : undefined, tagCls: lv === 'bigAcc' || lv === 'acc' ? 'pos' : lv === 'bigDist' || lv === 'dist' ? 'neg' : '', x: { b3: f.top3b.join(', ') || '—', s3: f.top3s.join(', ') || '—', v5: s.v5 } });
   }
   return out;
 }
 function f5Items(w: string): Items {
-  let cust: ReturnType<typeof C.custFig> | null = null;
-  if (w === 'c') { cust = C.custFig(false); if (!cust.c) return cust.wait as string }
+  const figs = C.brokerFigs('f5', w); if (typeof figs === 'string') return figs;
   const uni = C.uniStocks();
-  const sc = f5Scores(uni.map(s => { const c = w === 'c' ? cust?.c?.byT.get(s.t) : s.conc[w as '1' | '5' | '20']; return { t: s.t, k: c?.k ?? null, cr3: c?.cr3 ?? null } }));
+  const sc = f5Scores(uni.map(s => { const f = figs(s); return { t: s.t, k: f?.k ?? null, cr3: f?.cr3 ?? null } }));
   const out: Item[] = [];
   for (const s of uni) { const o = sc.get(s.t); if (!o) continue; out.push({ s, v: o.e, txt: num(o.e, 2), tag: `Pctl ${Math.round(o.p)}`, x: { k: o.k, cr3: o.cr3 * 100, p: o.p, fn5: s.fn5, v5: s.v5 } }) }
   return out;
 }
 function f6Items(w: string): Items {
-  let cust: ReturnType<typeof C.custFig> | null = null;
-  if (w === 'c') { cust = C.custFig(false); if (!cust.c) return cust.wait as string }
+  const figs = C.brokerFigs('f6', w); if (typeof figs === 'string') return figs;
   const out: Item[] = [];
   for (const s of C.uniStocks()) {
-    const f = cust?.c?.byT.get(s.t), v = w === 'c' ? f?.ir ?? null : s.ir[w as '5' | '20'];
-    if (!fin(v)) continue;
-    const it = w === 'c' ? { t: f?.instTop ?? null, share: f?.instShare ?? null } : s.inst[w as '5' | '20'];
-    out.push({ s, v, txt: snum(v), x: { inst: it.t ?? '—', share: it.share, v5: s.v5 } });
+    const f = figs(s); if (!f || !fin(f.ir)) continue;
+    out.push({ s, v: f.ir, txt: snum(f.ir), x: { inst: f.instTop ?? '—', share: f.instShare, v5: s.v5 } });
   }
   return out;
 }
@@ -202,7 +198,7 @@ export const PANELS: Record<string, Panel> = {
       cols: rankCols('Buy ÷ sell', () => [colX('b', 'Buy', v => rp(v), 96), colX('sl', 'Sell', v => rp(v), 96), colX('net', 'Net', v => rp(v, true), 96, true), colV5]) },
   },
   f3: {
-    id: 'f3', tab: 'flow', title: () => W.f3.title, sub: () => W.f3.short(wOf('f3'), C.custLabel()), foot: () => W.f3.foot, read: W.f3.read, notes: ncb,
+    id: 'f3', tab: 'flow', title: () => W.f3.title, sub: () => `${W.f3.short(wOf('f3'), C.custLabel())} · ${C.scopeDesc('f3')}`, foot: () => W.f3.foot(!C.follows('f3')), read: W.f3.read, readNow: () => (C.follows('f3') ? W.f3.readBar : W.f3.read),
     ctl: { label: W.win.label, opts: [['1', '1D'], ['5', '5D'], ['10', '10D'], ['c', W.win.custom]] },
     ex: it => W.f3.ex(it.s.t, it.txt, String(it.x.b3)),
     rank: { bar: () => W.f3.bar, items: f3Items, split: 'sign', sideHead: W.f3.sides as [string, string], sideSub: W.f3.sideSub as [string, string], dist: it => it.v, distFmt: v => snum(v), distLog: false, counts: ['acc', 'dist'],
@@ -212,13 +208,13 @@ export const PANELS: Record<string, Panel> = {
     id: 'f4', tab: 'flow', title: () => W.f4.title(flowWord()).replace('  ', ' '), sub: () => `${W.f4.short(flowWord() || 'group')}${baseGroup() ? '' : ' · ' + gDesc()}`, foot: () => W.f4.foot, read: W.f4.read,
   },
   f5: {
-    id: 'f5', tab: 'flow', title: () => W.f5.title, sub: () => W.f5.short(wOf('f5'), C.custLabel()), foot: () => W.f5.foot, read: W.f5.read, notes: ncb, ctl: WIN,
+    id: 'f5', tab: 'flow', title: () => W.f5.title, sub: () => `${W.f5.short(wOf('f5'), C.custLabel())} · ${C.scopeDesc('f5')}`, foot: () => W.f5.foot, read: W.f5.read, ctl: WIN,
     ex: it => W.f5.ex(it.s.t, it.x.k as number, Math.round(it.x.cr3 as number), it.txt),
     rank: { bar: () => W.f5.bar, items: f5Items, split: 'top', sideHead: W.f5.sides as [string, string], sideSub: W.f5.sideSub as [string, string], dist: it => it.v, distFmt: v => num(v, 2), distLog: false, counts: ['', ''],
       cols: rankCols('CR3 − 3/k', () => [colX('k', 'Buyers k', v => int(v), 76), colX('cr3', 'CR3', v => pctNz(v, 0, false), 64), colX('p', 'Pctl', v => int(v), 56), colX('fn5', 'Foreign 5D', v => rp(v, true), 96, true)]) },
   },
   f6: {
-    id: 'f6', tab: 'flow', title: () => W.f6.title, sub: () => W.f6.short(wOf('f6'), C.custLabel()), foot: () => W.f6.foot, read: W.f6.read, notes: ncb,
+    id: 'f6', tab: 'flow', title: () => W.f6.title, sub: () => `${W.f6.short(wOf('f6'), C.custLabel())} · ${C.scopeDesc('f6')}`, foot: () => W.f6.foot(!C.follows('f6')), read: W.f6.read,
     ctl: { label: W.win.label, opts: [['20', '1M'], ['5', '5D'], ['c', W.win.custom]] },
     ex: it => W.f6.ex(it.s.t, it.txt),
     rank: { bar: () => W.f6.bar, items: f6Items, split: 'sign', sideHead: W.f6.sides as [string, string], sideSub: W.f6.sideSub as [string, string], dist: it => it.v, distFmt: v => snum(v), distLog: false, counts: ['inst', 'retail'],

@@ -8,6 +8,8 @@
      load), leaderboard-nonreg-recent (the Nego and Cash rows of the newest 60 broker dates with the year's series of b1
      and b3; when the Nego + Cash tab opens) and leaderboard-nonreg (the year's rows; only for a Custom range before the
      recent rows or a broker filter on that tab, CONTRACT.md 3.1);
+     leaderboard-investor (f3, f5 and f6 on the foreign or the domestic clients' trades alone; only when a panel follows
+     the toolbar, CONTRACT.md 2.1);
    - POST /api/v1/leaderboard/group and /custom: the worker's answers (a broker group; a Custom range).
    A file is asked for with its sha256 (the index names it), so a newer publication is a new URL; a file replaced (409) or
    gone (404) between the index and the file is asked once more with a fresh index, as the Broker P&L page does.
@@ -16,7 +18,7 @@ import { byCode } from '../../shared/broker-picker.ts';
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
 import { pageAhead, pageRead } from '../../shared/opening-ask.ts';   // UD647: a read the shell sent ahead is taken, and noted for the next opening
 import { companyName } from '../../shared/company-name.ts';
-import type { Base, Brokers, Cls, Custom, CustomFig, Group, GroupStock, Inv, NonReg, NRRow, Num, Series, Side, Stock, Wait } from './types.ts';
+import type { Base, Brokers, BrokerFigs, ClassFigs, Cls, Custom, CustomFig, Group, GroupStock, Inv, InvestorFigs, NonReg, NRRow, Num, Series, Side, Stock, Wait } from './types.ts';
 import type { Tab } from './state.ts';
 import { W } from './words.ts';
 
@@ -78,7 +80,7 @@ export const live: Transport = {
 
 export const LEADERBOARD = '/api/v1/leaderboard';
 export const OVERVIEW = `${LEADERBOARD}/overview`;
-export const FILES = { meta: 'overview-meta', series: 'overview-series', stocks: 'overview-stocks', day: 'leaderboard-day', nonreg: 'leaderboard-nonreg', recent: 'leaderboard-nonreg-recent' };
+export const FILES = { meta: 'overview-meta', series: 'overview-series', stocks: 'overview-stocks', day: 'leaderboard-day', investor: 'leaderboard-investor', nonreg: 'leaderboard-nonreg', recent: 'leaderboard-nonreg-recent' };
 
 const arr = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 const n = (v: unknown): Num => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -121,13 +123,32 @@ export function readBrokers(b: any): Brokers {
   };
 }
 
+/** f3 of a stock per window from columns named top3_*_<w> (leaderboard-day, leaderboard-investor, a group answer) */
+const top3Of = (st: any, i: number): Pick<BrokerFigs, 'tb' | 'top3'> => {
+  const c = (k: string) => n(st[k]?.[i]), l = (w: string) => ({ b: codes(st[`top3_buyers_${w}`]?.[i]), s: codes(st[`top3_sellers_${w}`]?.[i]) });
+  return { tb: { 1: c('top3_score_1d'), 5: c('top3_score_5d'), 10: c('top3_score_10d') }, top3: { 1: l('1d'), 5: l('5d'), 10: l('10d') } };
+};
+/** f5 of a stock per window from columns k_<w> and cr3_<w> (leaderboard-investor, a group answer) */
+const concOf = (st: any, i: number): BrokerFigs['conc'] => { const c = (w: string) => ({ k: n(st[`k_${w}`]?.[i]), cr3: n(st[`cr3_${w}`]?.[i]) }); return { 1: c('1d'), 5: c('5d'), 20: c('1m') } };
+/** f6 of a stock per window from columns inst_*_<w> (leaderboard-day, leaderboard-investor) */
+const classOf = (st: any, i: number): ClassFigs => {
+  const c = (k: string) => n(st[k]?.[i]);
+  return { ir: { 5: c('inst_retail_5d'), 20: c('inst_retail_20d') },
+    inst: { 5: { t: s(st.inst_top_broker_5d?.[i]), share: c('inst_top_share_5d') }, 20: { t: s(st.inst_top_broker_20d?.[i]), share: c('inst_top_share_20d') } } };
+};
+/** leaderboard-investor (CONTRACT.md 2.1): one investor type's f3, f5 and f6 per stock */
+export function readInvestor(doc: any): InvestorFigs {
+  const t = strs(doc?.t), side = (k: 'F' | 'D') => new Map(t.map((x, i) => [x, { ...top3Of(doc?.[k] ?? {}, i), conc: concOf(doc?.[k] ?? {}, i), ...classOf(doc?.[k] ?? {}, i) }]));
+  return { F: side('F'), D: side('D') };
+}
+
 /** the page's base: overview-meta (names, sectors), overview-series (series.flow, IHSG) and leaderboard-day (every
     stock's figures at the broker date, CONTRACT.md section 2) */
 export function readBase(meta: any, series: any, day: any): Base {
   const mt = arr(meta?.stocks?.ticker), name = new Map<string, string>(), sec = new Map<string, string>();
   mt.forEach((t: string, i: number) => { const nm = s(meta.stocks.name?.[i]); if (nm) name.set(t, companyName(nm)); const sc = s(meta.stocks.sector?.[i]); if (sc) sec.set(t, sc) });
   const st = day?.stocks ?? {}, tick = strs(st.t), conc = day?.concentration ?? {};
-  const c = (k: string, i: number) => n(st[k]?.[i]), l = (k: string, i: number) => codes(st[k]?.[i]);
+  const c = (k: string, i: number) => n(st[k]?.[i]);
   const cc = (w: string, i: number) => ({ k: n(conc[w]?.k?.[i]), cr3: n(conc[w]?.cr3?.[i]) });
   const stocks: Stock[] = tick.map((t, i) => ({
     t, name: name.get(t) ?? t, sector: sec.get(t) ?? W.otherSector, industry: s(st.industry?.[i]),
@@ -136,12 +157,10 @@ export function readBase(meta: any, series: any, day: any): Base {
     fn1: c('fnet_1d', i), fn5: c('fnet_5d', i), fn20: c('fnet_1m', i), fnv5: c('fnv_5d', i), fnv20: c('fnv_1m', i),
     fb1: c('fbuy_1d', i), fs1: c('fsell_1d', i), fb5: c('fbuy_5d', i), fs5: c('fsell_5d', i),
     db1: c('dbuy_1d', i), ds1: c('dsell_1d', i), db5: c('dbuy_5d', i), ds5: c('dsell_5d', i),
-    tb: { 1: c('top3_score_1d', i), 5: c('top3_score_5d', i), 10: c('top3_score_10d', i) },
-    top3: { 1: { b: l('top3_buyers_1d', i), s: l('top3_sellers_1d', i) }, 5: { b: l('top3_buyers_5d', i), s: l('top3_sellers_5d', i) }, 10: { b: l('top3_buyers_10d', i), s: l('top3_sellers_10d', i) } },
+    ...top3Of(st, i),
     z5: c('foreign_z5', i), p5: c('foreign_pctl5', i), dp5: c('domestic_pctl5', i), z5n: c('z5_n', i),
     conc: { 1: conc['1'] ? cc('1', i) : { k: c('buyers_1d', i), cr3: c('cr3_1d', i) }, 5: cc('5', i), 20: cc('20', i) },
-    ir: { 5: c('inst_retail_5d', i), 20: c('inst_retail_20d', i) },
-    inst: { 5: { t: s(st.inst_top_broker_5d?.[i]), share: c('inst_top_share_5d', i) }, 20: { t: s(st.inst_top_broker_20d?.[i]), share: c('inst_top_share_20d', i) } },
+    ...classOf(st, i),
   }));
   const flow = series?.flow ?? {};
   const sectors = [...new Set(arr(meta?.sectors).map((x: any) => s(x?.name)).filter(Boolean) as string[])];
@@ -201,8 +220,9 @@ export function readNonReg(doc: any): NonReg {
 /** a worker group answer (CONTRACT.md 5.1) */
 export function readGroup(key: string, doc: any): Group {
   const m = doc?.market ?? {}, st = doc?.stocks ?? {}, fn = doc?.daily?.fnet, dates = codes(doc?.dates);
-  const stocks = new Map<string, GroupStock>();
-  strs(st.t).forEach((t, i) => stocks.set(t, { n1: n(st.n1?.[i]), n5: n(st.n5?.[i]), n20: n(st.n20?.[i]), b1: n(st.b1?.[i]), s1: n(st.s1?.[i]), b5: n(st.b5?.[i]), s5: n(st.s5?.[i]), nv5: n(st.nv5?.[i]), nv20: n(st.nv20?.[i]), z5: n(st.z5?.[i]), p5: n(st.pctl5?.[i]) }));
+  const stocks = new Map<string, GroupStock>(), figs = Array.isArray(st.top3_score_1d);
+  strs(st.t).forEach((t, i) => stocks.set(t, { n1: n(st.n1?.[i]), n5: n(st.n5?.[i]), n20: n(st.n20?.[i]), b1: n(st.b1?.[i]), s1: n(st.s1?.[i]), b5: n(st.b5?.[i]), s5: n(st.s5?.[i]), nv5: n(st.nv5?.[i]), nv20: n(st.nv20?.[i]), z5: n(st.z5?.[i]), p5: n(st.pctl5?.[i]),
+    figs: figs ? { ...top3Of(st, i), conc: concOf(st, i) } : null }));
   const daily = new Map<string, Num[]>();
   if (fn && typeof fn === 'object') for (const t of Object.keys(fn)) daily.set(t, arr(fn[t]).map(n));
   return {
@@ -214,14 +234,16 @@ export function readGroup(key: string, doc: any): Group {
 
 /** a worker Custom answer (CONTRACT.md 5.2): columns and rows */
 export function readCustom(doc: any, from: string, to: string): Custom {
-  const cols = strs(doc?.columns), byT = new Map<string, CustomFig>();
+  const cols = strs(doc?.columns), byT = new Map<string, CustomFig>(), group = cols.includes('gtop3_score');
   for (const r of arr(doc?.rows)) {
     if (!Array.isArray(r)) continue;
     const g = (k: string) => { const i = cols.indexOf(k); return i < 0 ? undefined : r[i] };
     const t = s(g('t')); if (!t) continue;
     byT.set(t, { value: n(g('value')), fb: n(g('fbuy')), fs: n(g('fsell')), db: n(g('dbuy')), ds: n(g('dsell')), fn: n(g('fnet')), tb: n(g('top3_score')),
       top3b: codes(g('top3_buyers')), top3s: codes(g('top3_sellers')), k: n(g('k')), cr3: n(g('cr3')), ir: n(g('inst_retail')),
-      instTop: s(g('inst_top_broker')), instShare: n(g('inst_top_share')), gb: n(g('gbuy')), gs: n(g('gsell')), gn: n(g('gnet')) });
+      instTop: s(g('inst_top_broker')), instShare: n(g('inst_top_share')), gb: n(g('gbuy')), gs: n(g('gsell')), gn: n(g('gnet')),
+      g: group ? { tb: n(g('gtop3_score')), top3b: codes(g('gtop3_buyers')), top3s: codes(g('gtop3_sellers')), k: n(g('gk')), cr3: n(g('gcr3')),
+        ir: n(g('ginst_retail')), instTop: s(g('ginst_top_broker')), instShare: n(g('ginst_top_share')) } : null });
   }
   return { from: s(doc?.from) ?? from, to: s(doc?.to) ?? to, sessions: n(doc?.sessions) ?? 0, byT };
 }
@@ -261,6 +283,8 @@ export function source(t: Transport = live) {
       return readBase(meta, series, day);
     }),
     daily: () => once('daily', async (): Promise<{ fnet: Series; close: Series } | Wait> => (await ov.has(FILES.stocks)) ? readDaily(await ov.file<any>(FILES.stocks)) : wait(W.what.daily)),
+    /** f3, f5 and f6 of one client investor type: read when a panel follows the toolbar, never when the page opens */
+    investor: () => once('investor', async (): Promise<InvestorFigs | Wait> => (await lb.has(FILES.investor)) ? readInvestor(await lb.file<any>(FILES.investor)) : wait(W.what.investor)),
     /** what the Nego + Cash tab reads when it opens: the recent file (the full one while a publication has no recent) */
     nonregRecent: () => once('nonregRecent', async (): Promise<NonReg | Wait> => {
       const name = (await lb.has(FILES.recent)) ? FILES.recent : (await lb.has(FILES.nonreg)) ? FILES.nonreg : null;

@@ -3,9 +3,9 @@
 data, for the principal of each request.
 
   GET  /api/v1/leaderboard/index, /api/v1/leaderboard/file/<name>?sha=
-       the publisher's family leaderboard (leaderboard-day, leaderboard-nonreg, leaderboard-nonreg-recent; CONTRACT.md
-       sections 2, 3 and 3.1), relayed by the
-       page-files mechanism (app/pages.py PageFiles), behind leaderboard.view
+       the publisher's family leaderboard (leaderboard-day, leaderboard-investor, leaderboard-nonreg,
+       leaderboard-nonreg-recent; CONTRACT.md sections 2, 2.1, 3 and 3.1), relayed by the page-files mechanism
+       (app/pages.py PageFiles), behind leaderboard.view
   GET  /api/v1/leaderboard/overview/index, /api/v1/leaderboard/overview/file/<name>?sha=
        the Overview files the page reads (overview-meta, overview-series, overview-stocks: names, sectors, the IHSG line,
        series.flow and every stock's daily foreign net per broker date), the Overview's own PageFiles (its caches and its
@@ -52,8 +52,8 @@ from .screener import owner_tag
 
 FAMILY = 'leaderboard'
 # the publisher's file names (apps/terminal-publisher/leaderboard.py; CONTRACT.md section 1)
-NAME = re.compile(r'leaderboard-(?:day|nonreg|nonreg-recent)')
-NAMES = 'leaderboard-day, leaderboard-nonreg, leaderboard-nonreg-recent'
+NAME = re.compile(r'leaderboard-(?:day|investor|nonreg|nonreg-recent)')
+NAMES = 'leaderboard-day, leaderboard-investor, leaderboard-nonreg, leaderboard-nonreg-recent'
 # the Overview files the page reads (CONTRACT.md section 1), under leaderboard.view
 OVERVIEW_NAME = re.compile(r'overview-(?:meta|series|stocks)')
 OVERVIEW_NAMES = 'overview-meta, overview-series, overview-stocks'

@@ -2,7 +2,7 @@
    shared/edge-session.ts STORAGE) and the data parts as they arrive. Global across tabs: Liquidity, Universe, the Custom
    range and the selected stock; Investor, Brokers and Broker class are shared by Flow and Participants; Nego + Cash has its
    own Board, Per stock at least, Brokers and Broker class (the prototype's LB-I07..LB-I16). */
-import type { Base, Cls, Custom, Group, Inv, NonReg, Series, Wait } from './types.ts';
+import type { Base, Cls, Custom, Group, Inv, InvestorFigs, NonReg, Series, Wait } from './types.ts';
 import type { Source } from './data.ts';
 import type { SortKey, Uni } from './model.ts';
 
@@ -23,12 +23,18 @@ export const W0: Record<string, string> = {
   p1: '60', p2: '5', p3: '5', p4: '5', p5: '5', p6: 'buy',
   b1: '60', b2: '5', b3: '5', b4: '5', b5: '5', b6: '5',
 };
+export type Scope = 'all' | 'bar';
+/* f5 has no switch yet: under Foreign 1 stock of 376 has the 10 net buyers it needs over 1D, 20 over 5D and 51 over 1M
+   (broker data to 2026-12-23), so whether it follows the toolbar is the user's decision (EXEC.md UD950); its figures are
+   ready (ctx.ts brokerFigs), and `f5: 'all'` here gives it the switch */
+export const SCOPE0: Record<string, Scope> = { f3: 'all', f6: 'all' };
 export const S = {
   src: null as unknown as Source,
   base: null as Part<Base>,
   daily: null as Part<{ fnet: Series; close: Series }>,
   nonreg: null as Part<NonReg>,                       // leaderboard-nonreg-recent (the tab's first read)
   nonregFull: null as Part<NonReg>,                   // leaderboard-nonreg (the year's rows), read on demand
+  investor: null as Part<InvestorFigs>,               // leaderboard-investor, read when a panel follows the toolbar
   groups: new Map<string, Part<Group>>(),
   customs: new Map<string, Part<Custom>>(),
   tab: 'flow' as Tab,
@@ -37,6 +43,9 @@ export const S = {
   who: { inv: 'F', brk: 'all', sel: [], cls: 'all', bcl: '' } as Who,
   blk: { board: 'all', floor: 1e9, brk: 'all', sel: [], cls: 'all' } as Blk,
   w: { ...W0 },
+  /** whose trades f3, f5 and f6 count (the user 2026-12-26: "B, bangun keduanya"): `all` every investor and broker, whatever
+      the toolbar says; `bar` the toolbar's group, as far as the panel can take it. A panel named here has the switch */
+  scope: { ...SCOPE0 } as Record<string, Scope>,
   view: { f1: 'tm' } as Record<string, string>,
   /** the Custom range, broker dates (D-09: one meaning on every tab) */
   cust: { from: '', to: '', fixed: false },

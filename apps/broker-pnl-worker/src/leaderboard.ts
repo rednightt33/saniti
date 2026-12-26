@@ -12,11 +12,13 @@
 
    POST /v1/leaderboard/group   {group: "<inv>|<brk>||<codes>|<cls>"} -> a broker group's net per session (market and per
                                 stock), its 1/5/20-session nets and gross, its Net / value, its 5-session z-score and
-                                percentile, and every stock's daily net (CONTRACT 5.1). The market of a date is every
+                                percentile, and every stock's daily net (CONTRACT 5.1); since the user's "Follow toolbar"
+                                (2026-12-26) the top-3 score and the concentration of the group's brokers too, in the
+                                same answer, so f3 and f5 ask nothing more. The market of a date is every
                                 ticker of its broker day file among leaderboard-day's `universe` (the common stocks), not
                                 only stocks.t (check C1207-C04: a stock that traded then and not lately still counts)
    POST /v1/leaderboard/custom  {from, to, group?} -> f2, f3, f5 and f6 over a range of broker dates, summed per broker
-                                over the range (CONTRACT 5.2)
+                                over the range (CONTRACT 5.2); with a group also those of the group's trades alone
 
    The rules are the publisher's (leaderboard.py top_of, top3, concentration, inst_retail, inst_top, zscore), restated
    here line by line; tests/leaderboard.test.ts checks them on the same cases. */
@@ -52,6 +54,7 @@ export const LB_CACHE = 32;
 export const LB_GZIP_LEVEL = 4;
 const CLASSES = ['inst', 'ret', 'mixed', 'niche'];
 const INST = 'inst', RETAIL = 'ret';
+const GROSS_DAYS = 5;                              // the longest gross window of a group answer (b5, s5)
 const REGULAR = 0, FOREIGN = 1;                    // broker.ts BOARDS[0], INVESTOR_TYPES[1]
 const POLL_MS = 60_000;
 export const GROUP = /^(f|d|all)\|(all|sel)\|\|((?:[A-Z0-9]{2})*)\|(all|inst|ret|mixed|niche)$/;
@@ -60,7 +63,12 @@ export const GROUP = /^(f|d|all)\|(all|sel)\|\|((?:[A-Z0-9]{2})*)\|(all|inst|ret
 export const GROUP_MIX = /^mix\|sel\|\|((?:[A-Z0-9]{2}[DF])+)\|all$/;
 export const CUSTOM_COLUMNS = ['t', 'value', 'fbuy', 'fsell', 'dbuy', 'dsell', 'fnet', 'top3_score', 'top3_buyers', 'top3_sellers',
   'k', 'cr3', 'inst_retail', 'inst_top_broker', 'inst_top_share'];
-export const GROUP_COLUMNS = ['gbuy', 'gsell', 'gnet'];
+/** with a group: its gross and net (f2), then f3, f5 and f6 counted on its trades alone ("Follow toolbar") */
+export const GROUP_COLUMNS = ['gbuy', 'gsell', 'gnet', 'gtop3_score', 'gtop3_buyers', 'gtop3_sellers', 'gk', 'gcr3',
+  'ginst_retail', 'ginst_top_broker', 'ginst_top_share'];
+/** the windows (broker dates) of f3 and f5 in a group answer, the publisher's TOP3_WINDOWS and CONC_WINDOWS by name */
+export const TOP3_WINDOWS: [number, string][] = [[1, '1d'], [5, '5d'], [10, '10d']];
+export const CONC_WINDOWS: [number, string][] = [[1, '1d'], [5, '5d'], [20, '1m']];
 
 /* ---- leaderboard-day ---------------------------------------------------------------------------------------------- */
 export interface LbMeta { broker_date: string; stocks: string[]; codes: string[]; cls: Map<string, string | null>; universe: string[]; history: number }
@@ -239,6 +247,16 @@ export function instTop(nets: [string, number][], cls: Map<string, string | null
   if (!pos.length) return [null, null];
   return [pos[0][0], pyRound(pos[0][1] / pos.reduce((s, x) => s + x[1], 0) * 100, 4)];
 }
+/** f3 of a group's trades over the stock's whole buy (leaderboard.py of_investor): null, never 0, when none of its brokers
+    traded on net (nobody balanced anything) */
+export function groupTop3(nets: [string, number][], totalBuy: number): [number | null, string[], string[]] {
+  const own = nets.filter(x => x[1] !== 0);
+  return own.length ? top3(own, totalBuy) : [null, [], []];
+}
+/** f6 of a group's trades: null when no broker of the two classes traded on net */
+export function groupInstRetail(nets: [string, number][], cls: Map<string, string | null>, totalBuy: number): number | null {
+  return nets.some(([c, v]) => v !== 0 && (cls.get(c) === INST || cls.get(c) === RETAIL)) ? instRetail(nets, cls, totalBuy) : null;
+}
 /** (z, percentile, comparators) of the newest 5-session sum against the non-null sums of the previous 252 (a sum with a
     null is skipped), at least 60; z with the sample SD (null when 0), the percentile = share strictly below x 100. */
 export function zscore(series: (number | null)[], window = Z_WINDOW, base = Z_BASE, minimum = Z_MIN): [number | null, number | null, number] {
@@ -332,12 +350,76 @@ export function sideMask(snap: LbSnap, ask: GroupAsk): Uint8Array {
   });
   return mask;
 }
-const sumLast = (vals: Float64Array, has: Uint8Array, j: number, S: number, N: number, w: number): number | null => {
+/** the newest w dates' sum of stock j, null without a row in them; `from`: the first date `vals` holds */
+const sumLast = (vals: Float64Array, has: Uint8Array, j: number, S: number, N: number, w: number, from = 0): number | null => {
   let s = 0, any = false;
-  for (let k = Math.max(0, N - w); k < N; k++) if (has[k * S + j]) { s += vals[k * S + j]; any = true }
+  for (let k = Math.max(0, N - w); k < N; k++) if (has[k * S + j]) { s += vals[(k - from) * S + j]; any = true }
   return any ? s : null;
 };
 const int = (v: number | null) => (v === null ? null : pyRound(v, 0));
+
+/** f3 and f5 of a group ("Follow toolbar", the user 2026-12-26): per stock the group's net per broker over the newest 1, 5,
+    10 and 20 broker dates, then the rules of every investor on those nets. Only the group's own rows of the newest 20
+    dates are walked, once (about 1/16 of the walk of the answer itself), so the answer that f1, f2 and f4 already ask for
+    carries them and no request is added. Returns what writes stock j's columns. */
+function groupBrokers(snap: LbSnap, sides: number[]): (j: number, total: (n: number) => number | null, cols: Record<string, unknown[]>) => void {
+  const N = snap.days.length, S = snap.meta.stocks.length, codes = snap.reg.codes;
+  // by code, so equal nets rank by code as topOf ranks them
+  const ids = [...new Set(sides.map(sd => sd >> 1))].sort((a, b) => byCode(codes[a], codes[b])), at = new Int32Array(codes.length).fill(-1), G = ids.length;
+  ids.forEach((id, g) => { at[id] = g });
+  const windows = [...new Set([...TOP3_WINDOWS, ...CONC_WINDOWS].map(x => x[0]))].sort((a, b) => a - b);
+  const net = new Float64Array(G * S), kept = new Map<number, Float64Array>(), last = windows[windows.length - 1];
+  for (let back = 1; back <= last; back++) {
+    const k = N - back;
+    if (k >= 0) {
+      const day = snap.days[k], jOf = snap.jOf[k];
+      for (const sd of sides) {
+        if (sd + 1 >= day.start.length) continue;
+        const g = at[sd >> 1];
+        for (let q = day.start[sd]; q < day.start[sd + 1]; q++) {
+          const r = day.order[q], j = jOf[day.rowP[r]];
+          if (j >= 0) net[j * G + g] += bvAt(day, r) - svAt(day, r);
+        }
+      }
+    }
+    if (windows.includes(back)) kept.set(back, back === last ? net : net.slice());
+  }
+  /* one pass over the group's brokers per stock and window: the 3 largest buyers and sellers, how many bought and how much.
+     The rules of topOf, top3 and concentration without a list or a sort per stock (844 stocks x 4 windows an answer); the
+     tests compare every figure with those functions */
+  const top = { b: [-1, -1, -1], s: [-1, -1, -1], n: 0, sum: 0, cr: 0, score: 0, any: false };
+  const put3 = (list: number[], a: Float64Array, base: number, g: number, v: number, sign: number) => {
+    let i = 2;
+    if (list[2] >= 0 && a[base + list[2]] * sign >= v) return;
+    while (i > 0 && (list[i - 1] < 0 || a[base + list[i - 1]] * sign < v)) { list[i] = list[i - 1]; i-- }
+    list[i] = g;
+  };
+  const scan = (a: Float64Array, base: number) => {
+    top.b.fill(-1); top.s.fill(-1); top.n = 0; top.sum = 0; top.any = false;
+    for (let g = 0; g < G; g++) {
+      const v = a[base + g];
+      if (v > 0) { top.n++; top.sum += v; put3(top.b, a, base, g, v, 1) } else if (v < 0) put3(top.s, a, base, g, -v, -1); else continue;
+      top.any = true;
+    }
+    let b = 0, s = 0;
+    for (let i = 0; i < TOP_N; i++) { if (top.b[i] >= 0) b += a[base + top.b[i]]; if (top.s[i] >= 0) s += a[base + top.s[i]] }
+    top.cr = b; top.score = b + s;
+  };
+  const names = (list: number[]) => { const out: string[] = []; for (const g of list) if (g >= 0) out.push(codes[ids[g]]); return out };
+  const T3 = new Map(TOP3_WINDOWS), CN = new Map(CONC_WINDOWS);
+  return (j, total, cols) => {
+    const put = (c: string, v: unknown) => (cols[c] ??= []).push(v);
+    for (const n of windows) {
+      const t = total(n), t3 = T3.get(n), cn = CN.get(n);
+      if (t !== null) scan(kept.get(n) as Float64Array, j * G);
+      if (t3) {
+        const has = t !== null && top.any;
+        put(`top3_score_${t3}`, has ? ratio(top.score, t) : null); put(`top3_buyers_${t3}`, has ? names(top.b) : []); put(`top3_sellers_${t3}`, has ? names(top.s) : []);
+      }
+      if (cn) { put(`k_${cn}`, t === null ? null : top.n); put(`cr3_${cn}`, t === null || !top.n ? null : pyRound(top.cr / top.sum, 6)) }
+    }
+  };
+}
 
 /** POST /v1/leaderboard/group's answer (CONTRACT 5.1). The group's rows are read by side (LbDayRec bySide): only the
     sides of the group, each row added to its stock (or to the market alone, for a ticker of the universe the day file
@@ -346,32 +428,37 @@ export function groupAnswer(snap: LbSnap, ask: GroupAsk): Record<string, unknown
   const mask = sideMask(snap, ask), N = snap.days.length, S = snap.meta.stocks.length, has = snap.has, tv = snap.tv;
   const sides: number[] = [];
   for (let sd = 0; sd < mask.length; sd++) if (mask[sd]) sides.push(sd);
-  const net = new Float64Array(N * S), buy = new Float64Array(N * S), sell = new Float64Array(N * S);
+  /* the gross per stock is read over GROSS_DAYS at most (b1, s1, b5, s5), so only those dates keep it: 2.2 MB fewer per
+     answer at 844 stocks and 312 dates than a gross of every date, and a third of the writes of the walk below */
+  const net = new Float64Array(N * S), g0 = Math.max(0, N - GROSS_DAYS), buy = new Float64Array((N - g0) * S), sell = new Float64Array((N - g0) * S);
   const market = { net: [] as (number | null)[], buy: [] as (number | null)[], sell: [] as (number | null)[], turnover: [] as (number | null)[], share: [] as (number | null)[] };
   for (let k = 0; k < N; k++) {
-    const day = snap.days[k], jOf = snap.jOf[k], base = k * S;
-    let rn = 0, rb = 0, rs = 0;
+    const day = snap.days[k], jOf = snap.jOf[k], base = k * S, gross = k >= g0, gb = (k - g0) * S;
+    let n = 0, b = 0, s = 0, t = snap.restTv[k];
     for (const sd of sides) {
       if (sd + 1 >= day.start.length) continue;
       for (let q = day.start[sd]; q < day.start[sd + 1]; q++) {
         const r = day.order[q], j = jOf[day.rowP[r]], bv = bvAt(day, r), sv = svAt(day, r);
-        if (j >= 0) { net[base + j] += bv - sv; buy[base + j] += bv; sell[base + j] += sv }
-        else if (j === REST) { rn += bv - sv; rb += bv; rs += sv }
+        if (j === OUT) continue;
+        n += bv - sv; b += bv; s += sv;                    // the market: every stock of the universe (REST too)
+        if (j < 0) continue;
+        net[base + j] += bv - sv;
+        if (gross) { buy[gb + j] += bv; sell[gb + j] += sv }
       }
     }
-    let n = rn, b = rb, s = rs, t = snap.restTv[k];
-    for (let j = 0; j < S; j++) { const at = base + j; n += net[at]; b += buy[at]; s += sell[at]; t += tv[at] }
+    for (let j = 0; j < S; j++) t += tv[base + j];
     market.net.push(int(n)); market.buy.push(int(b)); market.sell.push(int(s)); market.turnover.push(int(t));
     market.share.push(ratio(b + s, 2 * t));
   }
   const cols: Record<string, unknown[]> = { t: [], n1: [], n5: [], n20: [], b1: [], s1: [], b5: [], s5: [], nv5: [], nv20: [], z5: [], pctl5: [], z5_n: [] };
+  const brokersOf = groupBrokers(snap, sides);
   const daily: Record<string, (number | null)[]> = {};
   for (let j = 0; j < S; j++) {
     let any = false;
     for (let k = 0; k < N && !any; k++) any = has[k * S + j] === 1;
     if (!any) continue;
     const t = snap.meta.stocks[j];
-    const w = (v: Float64Array, n: number) => sumLast(v, has, j, S, N, n);
+    const w = (v: Float64Array, n: number) => sumLast(v, has, j, S, N, n, v === buy || v === sell ? g0 : 0);
     const n5 = w(net, 5), n20 = w(net, 20);
     // the daily series and its published form in one pass (a whole-rupiah sum is its own rounding)
     const series: (number | null)[] = new Array(N), out: (number | null)[] = new Array(N);
@@ -385,6 +472,7 @@ export function groupAnswer(snap: LbSnap, ask: GroupAsk): Record<string, unknown
     cols.b1.push(int(w(buy, 1))); cols.s1.push(int(w(sell, 1))); cols.b5.push(int(w(buy, 5))); cols.s5.push(int(w(sell, 5)));
     cols.nv5.push(ratio(n5, w(tv, 5))); cols.nv20.push(ratio(n20, w(tv, 20)));
     cols.z5.push(z); cols.pctl5.push(p); cols.z5_n.push(zn);
+    brokersOf(j, n => w(tv, n), cols);
     daily[t] = out;
   }
   const brokers = snap.reg.codes.filter((_, id) => mask[id * 2] || mask[id * 2 + 1]).sort();
@@ -410,7 +498,7 @@ export function lbRange(snap: LbSnap, from: string, to: string): [number, number
 export function customAnswer(snap: LbSnap, ask: LbCustomAsk): Record<string, unknown> {
   const [a, b] = lbRange(snap, ask.from, ask.to);
   const mask = ask.group ? sideMask(snap, ask.group) : null, reg = snap.reg, cls = snap.meta.cls;
-  const nets = new Float64Array(reg.codes.length), seen = new Uint8Array(reg.codes.length), rows: unknown[][] = [];
+  const nets = new Float64Array(reg.codes.length), own = new Float64Array(mask ? reg.codes.length : 0), seen = new Uint8Array(reg.codes.length), rows: unknown[][] = [];
   for (let j = 0; j < snap.meta.stocks.length; j++) {
     const touched: number[] = [];
     let any = false, total = 0, fb = 0, fs = 0, db = 0, ds = 0, gb = 0, gs = 0;
@@ -424,18 +512,19 @@ export function customAnswer(snap: LbSnap, ask: LbCustomAsk): Record<string, unk
         if (!seen[id]) { seen[id] = 1; touched.push(id) }
         nets[id] += bv - sv; total += bv;
         if (side & 1) { fb += bv; fs += sv } else { db += bv; ds += sv }
-        if (mask && mask[side]) { gb += bv; gs += sv }
+        if (mask && mask[side]) { gb += bv; gs += sv; own[id] += bv - sv }
       }
     }
     if (!any) continue;
     const list: [string, number][] = touched.map(id => [reg.codes[id], nets[id]]);
-    for (const id of touched) { nets[id] = 0; seen[id] = 0 }
+    const mine: [string, number][] = mask ? touched.filter(id => own[id] !== 0).map(id => [reg.codes[id], own[id]]) : [];
+    for (const id of touched) { nets[id] = 0; seen[id] = 0; if (mask) own[id] = 0 }
     const [score, buyers, sellers] = top3(list, total);
     const [k, cr3] = concentration(list);
     const [instB, instS] = instTop(list, cls);
     const row: unknown[] = [snap.meta.stocks[j], int(total), int(fb), int(fs), int(db), int(ds), int(fb - fs), score, buyers, sellers, k, cr3,
       instRetail(list, cls, total), instB, instS];
-    if (mask) row.push(int(gb), int(gs), int(gb - gs));
+    if (mask) row.push(int(gb), int(gs), int(gb - gs), ...groupTop3(mine, total), ...concentration(mine), groupInstRetail(mine, cls, total), ...instTop(mine, cls));
     rows.push(row);
   }
   return { as_of: snap.meta.broker_date, from: snap.dates[a], to: snap.dates[b], sessions: b - a + 1, group: ask.group?.key ?? null,

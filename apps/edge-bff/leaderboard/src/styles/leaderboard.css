@@ -75,6 +75,17 @@ svg{flex:none}
 .ctls:empty{display:none}
 .ctls .g{display:flex;align-items:center;gap:6px}
 .fwx{color:var(--text-3)}
+/* a card that can count the toolbar's group (S.scope): its switch at the left, the window control at the right; under 453 px
+   of card (three, two or one card on the grid's width) the two stand one under the other on the left edge, on every such card
+   alike (KS-36) */
+.lb-g.g3{container-type:inline-size}
+.ctls:has(>.seg[data-scope]){justify-content:space-between}
+@media (min-width:1181px){@container (max-width:1391px){.ctls:has(>.seg[data-scope]){flex-direction:column;align-items:flex-start}}}
+@media (min-width:761px) and (max-width:1180px){@container (max-width:922px){.ctls:has(>.seg[data-scope]){flex-direction:column;align-items:flex-start}}}
+@media (max-width:760px){@container (max-width:453px){.ctls:has(>.seg[data-scope]){flex-direction:column;align-items:flex-start}}}
+/* the cards of a row start their figures and their notes at one height, however many lines their heads take at this width
+   (a head of three lines beside one of two set its list one line lower on a laptop) */
+@media (min-width:761px){.lb-g.g3>.lbcard{display:grid;grid-template-rows:subgrid;grid-row:span 3;row-gap:0}.lb-g.g3>.lbcard .card-h{align-content:space-between}}
 /* the legend above a chart (shared/legend.css) */
 .card-b .xlg,.fw .xlg{margin:2px 0 4px}
 .card-b{flex:1;min-height:0;padding:4px 16px 12px;position:relative;min-width:0}
@@ -330,7 +341,9 @@ body.fw-on .page{overflow:hidden}
 .fw-dt b{font-size:var(--fs-sm)}.fw-dt span{display:block;font-size:11.5px;color:var(--text-3)}
 .dist{position:relative;height:172px;cursor:crosshair;user-select:none;-webkit-user-select:none}   /* + the rank axis and its chip below the plot (UI-ENHANCE-BATCH 1) */
 .dist .bup{fill:var(--up)}.dist .bdn{fill:var(--down)}.dist .bmu{fill:var(--lb-dim)}
-.dist .dr{fill:color-mix(in srgb,var(--text) 10%,transparent)}
+/* the picked range (C14; its blues are charts.ts RANGE, the same in both themes) */
+.dist .rpt{font-size:11px;font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+.dist .dr,.dist .drp{pointer-events:none}
 .fw-f{padding:8px 18px;border-top:1px solid var(--border);color:var(--text-3);font-size:11.5px;line-height:1.5;max-height:72px;overflow:auto}
 .fw-f b{color:var(--text-2)}
 .fw .cht{display:flex;align-items:baseline;gap:8px}.fw .cht b{font-size:var(--fs-lg)}.fw .cht span{color:var(--text-3);font-size:var(--fs-12)}

@@ -51,7 +51,16 @@ export const W = {
     to9: (d: string) => `to ${dShort(d)}`,
     // EXEC-TERMINAL-REFINE R17: the table of a window with a chart above it takes the whole right panel (the Sector windows' words)
     enlarge: 'Enlarge table', showChart: 'Show chart' },
-  notChanged: 'Not changed by Investor, Brokers or Broker class',
+  /* whose trades f3, f5 and f6 count (the user 2026-12-26: "All investors" isolated from the toolbar, or "Follow toolbar") */
+  scope: {
+    label: 'Trades counted', opts: { all: 'All investors', bar: 'Follow toolbar' } as Record<string, string>,
+    tips: { all: 'Domestic and foreign investors through every broker, whatever the toolbar says. Liquidity and Universe still apply.', bar: 'Counts the investors and brokers chosen on the toolbar, as far as this panel can use them.' } as Record<string, string>,
+    everyone: 'all investors, all brokers',
+    f6: (inv: string, cls: boolean) => `${inv} investors, ${cls ? 'Broker class not used' : 'all brokers'}`,
+    f6Chosen: 'Chosen brokers can hold only one side of this comparison. Pick All investors here, or set Broker to All.',
+    f5Few: (n: number) => `This panel needs at least 10 net buyers in a stock, and ${n} broker${n === 1 ? ' is' : 's are'} chosen. Pick All investors here, or choose more brokers.`,
+    figs: 'the figures of the toolbar\'s investors and brokers',
+  },
   domMirror: 'All brokers: domestic net = − foreign net in every stock',
   wholeMarket: 'Whole market · not changed by Liquidity',
   everySector: 'Shows every sector · Universe picks are highlighted',
@@ -87,7 +96,7 @@ export const W = {
     f5Custom: 'buyer counts over the Custom range (the worker\'s Custom answer carries none)',
     field: (what: string) => `${what} (not in the published file)`,
   },
-  what: { figs: 'The per-stock broker figures', daily: 'The daily net per stock (overview-stocks)', nonreg: 'The non-regular rows', brokers: 'The broker list' },
+  what: { investor: 'The figures of foreign and domestic investors apart', figs: 'The per-stock broker figures', daily: 'The daily net per stock (overview-stocks)', nonreg: 'The non-regular rows', brokers: 'The broker list' },
   err: {
     signedOut: 'Your EDGE session ended. Sign in again, then open the Leaderboard.',
     offline: 'The Leaderboard could not reach EDGE. Check the connection and reload the page.',
@@ -125,9 +134,10 @@ export const W = {
   f3: {
     title: 'Top 3 buyers vs top 3 sellers', sides: ['Accumulation', 'Distribution'], sideSub: ['Ranked by score · highest first', 'Ranked by score · lowest first'],
     short: (w: string, c: string) => `Net of the 3 largest buyers against the 3 largest sellers, ÷ total buy · ${wl(w, c)}`,
-    foot: 'Score = (Σ net of the 3 largest net buyers − Σ |net| of the 3 largest net sellers) ÷ total buy × 100, all investors, Regular board (FL24)',
+    foot: (all: boolean) => `Score = (Σ net of the 3 largest net buyers − Σ |net| of the 3 largest net sellers) ÷ the stock's total buy × 100, Regular board${all ? ' (FL24)' : ''}`,
     bar: 'Bar: the score, against the strongest in this list.',
     read: '≥ +10 Big Acc, ≥ +6 Acc, −6 to +6 Neutral, ≤ −6 Dist, ≤ −10 Big Dist (the FL24 reference lines). The lists name the three largest net buyers and sellers of the same window.',
+    readBar: 'The score counts the trades of the toolbar\'s investors and brokers only, as a share of everything bought in the stock. The Big Acc to Big Dist lines are set for all investors, so no tag shows here. With three brokers or fewer it is their net ÷ value.',
     ex: (t: string, v: string, b: string) => `${t} scores ${v}: its 3 largest net buyers (${b}) against its 3 largest net sellers`,
     levels: { bigAcc: 'Big Acc', acc: 'Acc', neu: 'Neutral', dist: 'Dist', bigDist: 'Big Dist' },
     listsOf: (w: string) => `lists of ${w}`,
@@ -150,7 +160,7 @@ export const W = {
   f6: {
     title: 'Institution vs retail', sides: ['Inst. net above retail net', 'Retail net above inst. net'], sideSub: ['Score · highest first', 'Score · lowest first'],
     short: (w: string, c: string) => `Net of institutional-heavy brokers against retail-heavy brokers, ÷ total buy · ${wl(w, c)}`,
-    foot: 'Score = (net of institutional-heavy brokers − net of retail-heavy brokers) ÷ total buy × 100, Regular board (FL34); mixed and niche brokers left out',
+    foot: (all: boolean) => `Score = (net of institutional-heavy brokers − net of retail-heavy brokers) ÷ the stock's total buy × 100, Regular board${all ? ' (FL34)' : ''}; mixed and niche brokers left out`,
     bar: 'Bar: the score, against the strongest in this list.',
     read: 'Broker labels describe their usual clients, not each trade. Mixed and niche brokers are left out. The score can pass ±100.',
     ex: (t: string, v: string) => `${t} scores ${v}`,

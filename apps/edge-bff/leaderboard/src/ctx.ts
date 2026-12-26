@@ -6,7 +6,7 @@
 import { classPick } from '../../shared/broker-picker.ts';
 import { byCode } from '../../shared/broker-picker.ts';
 import { S, baseGroup, hooks, type Part, type Who } from './state.ts';
-import type { Base, Custom, Group, NonReg, Num, Series, Stock, Wait } from './types.ts';
+import type { Base, BrokerFigs, ClassFigs, Custom, Group, NonReg, Num, RangeFigs, Series, Stock, Wait } from './types.ts';
 import { groupKey, DataError, type GroupAsk } from './data.ts';
 import { warmDelay } from '../../shared/warming.ts';
 import { liquid, netPerValue, picked, snapRange, sumRange, aligned, winOn } from './model.ts';
@@ -33,8 +33,9 @@ function load<T>(set: (p: Part<T>) => void, f: () => Promise<T | Wait>) {
 let asked = new Set<string>();
 /** ask for a part once (a Retry clears the asks) */
 function ask(k: string, f: () => void) { if (!asked.has(k)) { asked.add(k); f() } }
-export function retryAll() { asked = new Set(); S.src.reset(); S.daily = null; S.nonreg = null; S.nonregFull = null; S.groups.clear(); S.customs.clear() }
+export function retryAll() { asked = new Set(); S.src.reset(); S.daily = null; S.investor = null; S.nonreg = null; S.nonregFull = null; S.groups.clear(); S.customs.clear() }
 export const needDaily = () => ask('daily', () => load(p => { S.daily = p }, () => S.src.daily()));
+export const needInvestor = () => ask('investor', () => load(p => { S.investor = p }, () => S.src.investor()));
 export const needNonreg = () => ask('nonreg', () => load(p => { S.nonreg = p }, () => S.src.nonregRecent()));
 export const needNonregFull = () => ask('nonregFull', () => load(p => { S.nonregFull = p }, () => S.src.nonreg()));
 /** the group a Who asks the worker for: a class chosen in the box (its investor types: both is every investor of the
@@ -65,10 +66,11 @@ export function needGroup(w: Who): Part<Group> {
   }
   return S.groups.get(k) ?? null;
 }
-export function needCustom(withGroup: boolean, w: Who = S.who): Part<Custom> {
+export const needCustom = (withGroup: boolean, w: Who = S.who): Part<Custom> => needRange(withGroup && !baseGroup(w) ? askOf(w) : undefined);
+/** the Custom range's figures, with those of the group `g` when one is named */
+function needRange(g: GroupAsk | undefined): Part<Custom> {
   const { from, to } = custDates();
   if (!from || !to) return { wait: W.wait.custom('') };
-  const g = withGroup && !baseGroup(w) ? askOf(w) : undefined;
   const k = `${from}:${to}:${g ? groupKey(g) : ''}`;
   if (!S.customs.has(k)) {
     S.customs.set(k, null);
@@ -150,11 +152,56 @@ const sumDaily = (a: Num[] | undefined, dates: string[], w: string): Num => {
   return r ? sumRange(a, r[0], r[1]) : null;
 };
 /** the custom answer's figures when it is in (and the wait text when it is not) */
-export function custFig(withGroup: boolean, w: Who = S.who): { c: Custom | null; wait: string | null } {
-  const p = needCustom(withGroup, w); const c = okOf(p);
+export const custFig = (withGroup: boolean, w: Who = S.who): { c: Custom | null; wait: string | null } => rangeFig(needCustom(withGroup, w));
+function rangeFig(p: Part<Custom>): { c: Custom | null; wait: string | null } {
+  const c = okOf(p);
   if (c) return { c, wait: null };
   const t = p === null ? W.loadingCustom : W.wait.custom(waitOf(p) ?? '');
   return { c, wait: isFinalPart(p) ? final(t) : t };
+}
+
+/* ---------------- f3, f5 and f6: every investor and broker, or the toolbar's group ("Follow toolbar") ---------------- */
+/** whether panel `id` counts the toolbar's group (S.scope: the panels that have the switch) */
+export const follows = (id: string) => S.scope[id] === 'bar';
+/** the brokers f5 needs in a group at least (f5Scores counts a stock from 10 net buyers) */
+export const F5_MIN = 10;
+/** whose trades panel `id` counts, in words (the card's subtitle) */
+export function scopeDesc(id: string): string {
+  if (!follows(id)) return W.scope.everyone;
+  // f6 compares two broker classes, so it takes the investor type alone
+  if (id === 'f6' && S.who.brk !== 'sel') return W.scope.f6(S.who.inv === 'D' ? W.bar.domestic : W.bar.foreign, S.who.cls !== 'all');
+  return groupDesc().replace(' · ', ', ');
+}
+const windowFigs = (f: BrokerFigs & Partial<ClassFigs>, w: string): RangeFigs => {
+  const c = f.conc[w as '5'], l = f.top3[w as '5'], i = f.inst?.[w as '5'];
+  return { tb: f.tb[w as '5'] ?? null, top3b: l?.b ?? [], top3s: l?.s ?? [], k: c?.k ?? null, cr3: c?.cr3 ?? null, ir: f.ir?.[w as '5'] ?? null, instTop: i?.t ?? null, instShare: i?.share ?? null };
+};
+/** the figures of f3, f5 or f6 (`id`) over window `w` per stock, or the text the panel shows instead. Every investor and
+    broker: leaderboard-day. The toolbar's group: foreign or domestic through every broker, leaderboard-investor (no
+    worker); a class or chosen brokers, the group answer f1, f2 and f4 already ask for (no request of its own). A Custom
+    range is always the worker's, one answer per range and group. A group the panel cannot take says so and is never
+    replaced by another group's figures. */
+export function brokerFigs(id: 'f3' | 'f5' | 'f6', w: string): ((s: Stock) => RangeFigs | undefined) | string {
+  if (!follows(id)) {
+    if (w !== 'c') return s => windowFigs(s, w);
+    const { c, wait } = custFig(false); return c ? s => c.byT.get(s.t) : wait as string;
+  }
+  const chosen = S.who.brk === 'sel', all = askOf(S.who), g: GroupAsk = id === 'f6' ? { inv: S.who.inv, brokers: [], cls: 'all' } : all;
+  if (id === 'f6' && chosen) return final(W.scope.f6Chosen);
+  if (id === 'f5' && all.brokers.length) { const n = byCode(all.brokers).size; if (n < F5_MIN) return final(W.scope.f5Few(n)) }
+  if (w === 'c') {
+    const { c, wait } = rangeFig(needRange(g)); if (!c) return wait as string;
+    const any = c.byT.values().next().value; if (any && !any.g) return W.wait.field(W.scope.figs);
+    return s => c.byT.get(s.t)?.g ?? undefined;
+  }
+  if (!g.brokers.length && g.cls === 'all' && g.inv !== 'all') {
+    needInvestor(); const f = okOf(S.investor); if (!f) return waitOf(S.investor) as string;
+    const m = f[g.inv]; return s => { const x = m.get(s.t); return x && windowFigs(x, w) };
+  }
+  const p = needGroup(S.who), a = okOf(p);
+  if (!a) return group().wait as string;
+  const any = a.stocks.values().next().value; if (any && !any.figs) return W.wait.field(W.scope.figs);
+  return s => { const x = a.stocks.get(s.t)?.figs; return x ? windowFigs(x, w) : undefined };
 }
 /** the worker's own words when it refused the Custom range (a final refusal), else null */
 export function custRefusal(): string | null { const p = needCustom(false); return isFinalPart(p) ? waitOf(p) : null }
