@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-26 — UD662 (ERRORS M1198, M1199): the check round over the whole of EDGE, its findings put right; the beta (`edge-bff`) on `9e03977e1`
+
+- **The user's words (2026-12-26):** "sync to main assign 10 subagent Sonnet 5,5 medium. Lakukan pengecekan seperti sebelumnya. [...] Setiap temuan kamu verifikasi kembali dan perbaiki. Apabila tidak ada yang perlu dikonfirmasi ke saya, sync to main, langsung lakukan deploy." No finding needed the user. Beta only; the live site is not named and does not change.
+- **Sync:** `origin/main` `45b1df06b`, then `0b4af5a7e` (documents only), merged and tested with; nothing WAITING or BUILDING.
+- **`main` `0b4af5a7e` → `9e03977e1`** (fast-forward, 16:07:59 UTC): **`edge-bff` (the beta) `edb8cdf6`** SUCCESS (`/version` `9e03977e1`, `/ready` 200). No other service, no variable, no migration. Rollback: redeploy `7af3078c`.
+- **What it carries:** `962f487d5`: the dates stay when a price axis widens (M1198), eighteen smaller defects on the Terminal, the shell, the alerts, Corporate Actions, Watchlist, Overview, Pattern Scan, the new Screener, and three rows on a phone (M1199).
+- **Tested before:** the Terminal's 2,532 unit tests, `look_check11`, `kept_view_check` (its new step 10), `ticker_switch_check`, `loaders_views_check`, `smooth_nav`, `view_work_check`; each finding's steps in a browser on a local EDGE over the publisher's real files.
+- **Not read back:** the page as a signed-in user (signing in with the owner's account was refused to the session).
+
 ## 2026-12-26 — ERRORS M1257 to M1262, UD927: what ten checkers found on the new Screener, put right; `screener-table` `5ba4779d`, `telegram-monitor` `000e2d2a`, the beta (`edge-bff`) on `36d4316f7`
 
 - **The user's words (2026-12-26):** "Sekarang jalankan 10 subagent Sonnet 5,6 medium. To actually check the result. [...] Setiap temuan, kamu verifikasi kembali, dan kamu perbaiki. Kecuali ada yang perlu saya confirm, feel free untuk melakukan deployment lagi. Setelah itu diperbaiki." Beta only; the live site is not named and does not change.

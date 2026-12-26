@@ -10369,7 +10369,7 @@ in its staleness check.
 - **Test:** the 13 tests that were red, run on the merged tree: 13 passed. `is_system` refuses another fill, a rule without the dark theme, and one such rule among good ones.
 - **Lesson:** a cancelled run is an unread one: when the newest commits of `main` have no result, read the same suite on a branch. Fix tested by its author only.
 
-### M1198 — A total of the Flow Timeline changed by itself after a filter was set back: an axis that widened moved the dates (check round `agents_20261226-all-r1`, 2026-12-26: B3-F1; fixed in `962f487d5`, on the branch, not deployed; tested by its author only)
+### M1198 — A total of the Flow Timeline changed by itself after a filter was set back: an axis that widened moved the dates (check round `agents_20261226-all-r1`, 2026-12-26: B3-F1; fixed in `962f487d5`, on the beta since `9e03977e1`; tested by its author only)
 
 - **Symptom:** BBRI daily, Flow Timeline, Investor Foreign: "Period net total" −Rp 20T. Investor Domestic, then Foreign again: −Rp 19.6T, with the chart untouched. Each figure is right for its own candles: the first candle in view had gone from 5 to 9 December 2025.
 - **Verified cause** (the charts' events listed in the page): (1) the left axis is as wide as its labels; "Rp 19.6T" and "−Rp 20T" differ by 8 px. The chart library keeps the candles' width and the right end when its plot gets narrower, so the first candles leave the view. (2) With the pointer over the Flow Timeline its new range was taken for a move of the person and set on the price chart (`flow.ts` pushRange). (3) With the labels near the limit the axis went wider and back inside every drawing: the candles that left took the long label with them; 41 widths in 0.7 s after one filter.
@@ -10378,7 +10378,7 @@ in its staleness check.
 - **Test:** `terminal/tests/data/check26.test.ts`; `kept_view_check.mjs` step 10 (both axes, the pointer on and off the Flow Timeline); the finding's own steps on real rows: −Rp 20T before and after, first candle 5 December.
 - **Lesson:** a figure over "what is visible" depends on the layout too. A test of a filter sets it, sets it back and compares. Fix tested by its author only.
 
-### M1199 — The smaller defects of the check round of 2026-12-26 (`agents_20261226-all-r1`: B2-F1, B2-F2, B2-F3, B4-F1, B5-F1, B5-F2, B6-F1, B7-F1, B7-F2, B8-F1, B9-F2, B9-F3, B9-F4, B9-F6, B9-F7, B10-F1, B10-F3, B10-F4; fixed in `962f487d5`, on the branch, not deployed; tested by its author only)
+### M1199 — The smaller defects of the check round of 2026-12-26 (`agents_20261226-all-r1`: B2-F1, B2-F2, B2-F3, B4-F1, B5-F1, B5-F2, B6-F1, B7-F1, B7-F2, B8-F1, B9-F2, B9-F3, B9-F4, B9-F6, B9-F7, B10-F1, B10-F3, B10-F4; fixed in `962f487d5`, on the beta since `9e03977e1`; tested by its author only)
 
 - **How it was checked:** ten agents (Sonnet, the user's choice) on EDGE run here from the code of `main` `6fa5868cb`, over the publisher's real files of 23 December, because signing in to the beta was refused to the session. No wrong price, volume, broker or indicator figure was found in what they compared with the database.
 - **Symptoms and causes:**
