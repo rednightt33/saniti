@@ -11957,6 +11957,19 @@ in its staleness check.
   (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
+### M1176 — The search of a new tab knew no coin, and wrote "Undefined" for a share without a sector: it was a copy of the Terminal's (found 2026-12-26 by its author; there since the coins came, `d1a8ff333`; fixed in `b21ab356f`, on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** "btc" in a new tab finds nothing, though the Terminal's search finds BTCUSDT (register UD715 b, asked 2026-12-26). A share whose sector is not known reads "Undefined" there and "Other" in the Terminal; a company whose name starts with the typed word stands
+  under the ones that only hold it. A list of more than six rows ends in a cut one.
+- **Root cause (VERIFIED in the code):** `shared/workspace-tabs.ts` held its own `instrumentsOf` and `search`, written after the Terminal's (`data/live.ts`, `data/searchRank.ts`) and kept beside them. EXEC-CRYPTO-PAGES T2 and ERRORS M1108 changed the Terminal's. The cut row: a fixed height of 392 px over rows of 60.
+- **General class (KS-23, KS-03):** one rule in two places. The next class of assets (gold, commodities) would have been missing the same way. Read the same day: no third copy (the pages' own ticker boxes list the shares their page holds).
+- **Solution (permanent):** one module, `shared/instruments.ts`: what the published lists hold, how each is written, and which a typed text finds, best first. Both searches read it; a class needs its list only. The new tab reads the asset door's lists for an account that holds the data
+  set `assets` (`Edge.holdsItem`: `*`, else the catalog; the Terminal's rule), so a plan's account on the live site asks for none (nobody holds it there; the administrator's request is refused by the server, as the Terminal's is). Every list leaves with the first letter (the logos waited for the others before). The chosen coin is written in its tab, in the loading words and in Recently opened by
+  its pair from the first frame. Six whole rows, the rest by scrolling.
+- **Measured (made-up lists of the real size, 958 shares and 486 coins):** a letter typed 2 to 4 ms of work, drawn within 32 ms.
+- **Does not cover:** the market pills of the Terminal's search are not in the new tab; the first letter still waits for the lists (they are not read when the tab opens: PAGE_PERFORMANCE.md rule 7).
+- **Status:** fixed in `b21ab356f`, on the session branch. `terminal/tests/data/instruments.test.ts`, `tests/test_new_tab_search_browser.py` (fails on the code before). Tested by its author only.
+
 ### M1175 — A coin's tab loses its price and its change when the coin moves 10 % or more: the tab is as wide as a share's name needs (found 2026-12-26 by its author while UD715 was built; there since the coins came, `753d2b482`; fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`); tested by its author only)
 
 - **Symptom, measured (Terminal tab 196 px, 1440 px wide window, one tab):** `AAAUSDT` at ▼ 29.53% shows its name alone. With two digits before the point the name, the gap and the change take 131.4 px of the 130 there are.
