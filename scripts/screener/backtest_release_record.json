@@ -1,22 +1,22 @@
 {
   "schema": 1,
   "about": "The approved indicator release for scripts/screener/check_backtest_untouched.mjs: the tripwire passes apps/edge-bff/terminal/src/calc/indicators.ts and apps/edge-bff/terminal/src/data/indRegistry.json that differ from origin/main only while their content hash is formula_tree and the difference stays within ids (no row of another id added, changed or gone; every other formula computing as the base's), and, while the core and the worker are the base's, only while the versions are these. Recorded with --record-release and changed only by a deliberate commit (EXEC-TRIPWIRE-LAB, ERRORS M553).",
-  "base_commit": "2617d1e3adab3d2604d80e51a897e89856ec870d",
-  "recorded_on": "60007a0d98e3c78ef879736726a4dbe729507dfb",
+  "base_commit": "d770942bff71b495e8d40f848217c88700067995",
+  "recorded_on": "9b0ef55d7b3d792a54600a5b8edf63233c60be2c",
   "recorded_at": "2026-12-26",
-  "engine_version": "7b18ffbf490a858f",
-  "base_engine_version": "aa741bef5fcc67f5",
-  "registry_version": "f02a99e47063d858",
-  "base_registry_version": "9b8c2a762b87dc6f",
-  "formula_tree": "98190e00b328b65e550f6eb0feb1b125eecd23b523c192d57c2882b04c3a8387",
+  "engine_version": "9d2bbe67fb0f3011",
+  "base_engine_version": "7b18ffbf490a858f",
+  "registry_version": "4d0c6c01cf368c19",
+  "base_registry_version": "f02a99e47063d858",
+  "formula_tree": "c23fa40805ba5f592c8521bc6ec739146ad2350a934f7cc7b80f65d34f922120",
   "formula_files": 2,
   "ids": [
-    "I68"
+    "I54"
   ],
   "exec": {
-    "section": "EXEC-CHART-PATTERNS",
-    "decision": "Pakai saran Anda",
+    "section": "EXEC-REFINE-23DEC",
+    "decision": "Bangun sekarang",
     "date": "2026-12-26"
   },
-  "note": "The Terminal's lab indicator I68: the mark Lower TF and the target's word on its card and drawing (CP253); its help texts (no Base, 32 types); versions and hashes alone, no formula"
+  "note": "EDGE Volatile (I54): its entry gains the served display of the Terminal and its formula stands between marks the Terminal public build leaves out; no value changes (UD664). Net Flow Streak gains a Plot choice, drawn only (UD665)"
 }
