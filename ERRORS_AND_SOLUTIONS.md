@@ -12059,7 +12059,7 @@ in its staleness check.
   (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
-### M1178 — Binance's futures archive holds other coins under today's codes, dead contracts with files, months with days missing and columns empty for most of a year (found 2026-12-26 by its author while preparing EXEC-ASSET-DERIVATIVES; handled in the loader in `062145cca` on the session branch, not deployed; tested by its author only)
+### M1178 — Binance's futures archive holds other coins under today's codes, dead contracts with files, months with days missing and columns empty for most of a year (found 2026-12-26 by its author while preparing EXEC-ASSET-DERIVATIVES; handled in the loader in `062145cca`, run on asset-price-loader `2c117855` for ten coins (2026-12-26); tested by its author only)
 
 - **Symptom:** a list of contracts made from the archive's folders matched the coins by code and would have given nine dead contracts (RAY, FTT, SC, DGB, SNT, ORBS, XCN, FUN, AI) and one of another coin (ONE); the history of LITUSDT and PUMPUSDT jumps 6.3 and 0.13 times
   over a stop of 325 and 26 days.
@@ -12069,7 +12069,7 @@ in its staleness check.
 - **Solution (permanent, data layer):** `derivatives.py` cuts at a quiet spell of over 7 days that ends more than 3 times away, holds a contract that does not follow the asset's own daily closes, reads days a month lacks from the daily files, writes no hour without a trade, and
   leaves an empty reading NULL. A spot hour is stored only when its candle equals the stored one.
 - **Does not cover:** a code reused within 7 days or at a similar price, when the asset has no own closes that far back.
-- **Status:** in `062145cca` on the session branch, not deployed. `test_derivatives.py` (16), and ten coins loaded from the real archive into a scratch database. Tested by its author only.
+- **Status:** in `062145cca`, on asset-price-loader `2c117855` since 2026-12-26 (a CLI upload from the session branch; not on `main`). `test_derivatives.py` (16), and ten coins loaded from the real archive into a scratch database. Tested by its author only.
 - **Lesson for new data:** match by price and trading, never by a folder's name; count the hours a file should have; look at each column per year before promising a period.
 
 ### M1177 — The cleaner of the Postgres memory has not run since asset-publisher has an hourly schedule: its guard counts every cron of the project, also one that never touches that database (found 2026-12-26 from the user's question "dari tadi Postgres tidak tidur"; there since 2026-12-25 06:39 UTC; fixed in `e5f28928a`, on postgres-memory-cron `75a5e462` since 2026-12-26 12:41 UTC; tested by its author only)

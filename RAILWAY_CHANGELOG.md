@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-26 — asset-price-loader: the derivatives of ten coins (EXEC-ASSET-DERIVATIVES step 2)
+
+- **The user's go (2026-12-27 WIB):** "Coba lakukan ingestion dulu, historically, setelah historically beres, baru kita coba tes feed live, untuk 10 token tersebut dulu."
+- **Variables** (`--skip-deploys`): `LOADER_STEPS` `migrate,prepare` to `migrate,derivatives`; `LOADER_CUTOFF` `2026-12-24T05:00:00Z` to `2026-12-26T00:00:00+00:00`; `LOADER_WORKERS` 8 to 4; `LOADER_ONLY` new, ten assets.
+- **Upload** `2c117855` (CLI, `deploy.sh`, commit `48c2e7d`, on top of `origin/main` of the same minute): `JOB_DONE` 18:16 UTC, 92 s of work, the page cache dropped. No other service touched; no page changes.
+- **Way back:** nothing reads the new tables. `asset-price-loader` does nothing until its next upload.
+
 ## 2026-12-26 — UD662 (ERRORS M1198, M1199): the check round over the whole of EDGE, its findings put right; the beta (`edge-bff`) on `9e03977e1`
 
 - **The user's words (2026-12-26):** "sync to main assign 10 subagent Sonnet 5,5 medium. Lakukan pengecekan seperti sebelumnya. [...] Setiap temuan kamu verifikasi kembali dan perbaiki. Apabila tidak ada yang perlu dikonfirmasi ke saya, sync to main, langsung lakukan deploy." No finding needed the user. Beta only; the live site is not named and does not change.

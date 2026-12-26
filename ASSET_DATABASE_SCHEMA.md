@@ -26,7 +26,7 @@ is written by hand from `database/asset_migrations/` (the source of the exact ty
 | `asset_silence` | a silence of a coin | 3 full days or more without a candle, the evidence, the user's decision and what came of it |
 | `asset_run` | a run of the daily cron | its cutoff, summary and when it was reported |
 | `asset_load_log` | a series read | status, range, bars, error; a stopped job continues from it |
-| `asset_derivative_contract` | a perpetual contract | migration 009, **not applied yet** (EXEC-ASSET-DERIVATIVES), as the five below: the asset's contract on Binance USDⓈ-M, coins per unit, the first hour that is this coin's |
+| `asset_derivative_contract` | a perpetual contract | migration 009 (EXEC-ASSET-DERIVATIVES), as the five below; ten coins loaded on 2026-12-26 (BTC, ETH, PEPE, RAY, LIT, PUMP, CVX, DATA, GRAM, XMR): the asset's contract on Binance USDⓈ-M, coins per unit, the first hour that is this coin's |
 | `asset_derivative_1h` | a closed hour of a contract | candle, volume, trades, taker buy, open interest, the global and the two top trader long/short ratios |
 | `asset_funding_rate` | a settlement of a contract | rate and the hours it covers |
 | `asset_taker_1h` | a closed hour of a spot pair | volume and taker buy, for the assets whose spot price comes from Binance |
@@ -84,6 +84,6 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 ## Changing it
 
 Add a file to `database/asset_migrations/` and its line to `APPLIED.sha256`; the loader's step `migrate` applies what is new and refuses
-a changed old file (`APPLIED.sha256` lists the files applied on Postgres-Assets; 006 was applied on 2026-12-25 02:42 UTC, 007 the same day at 17:31 UTC; 008 on 2026-12-26 at 06:19 UTC). A new
+a changed old file (`APPLIED.sha256` lists the files applied on Postgres-Assets; 006 was applied on 2026-12-25 02:42 UTC, 007 the same day at 17:31 UTC; 008 on 2026-12-26 at 06:19 UTC, 009 the same day at 18:15 UTC). A new
 class of assets, from its source to the Terminal: `ASSET_PRICE_ONBOARDING.md`. Code, steps and how to run: `apps/asset-price-loader/README.md`. Evidence of the load:
 `verification/asset_door/`.

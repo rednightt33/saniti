@@ -1,5 +1,14 @@
 # Database changelog
 
+## 2026-12-26 — EXEC-ASSET-DERIVATIVES step 2: the derivatives' tables and ten coins (Postgres-Assets, not the IDX database)
+
+- **The user's go (2026-12-27 WIB):** "Coba lakukan ingestion dulu, historically ... untuk 10 token tersebut dulu."
+- **`database/asset_migrations/20261226_009_derivatives.sql`** (`966c09a8…`, the job's print equals the file), by asset-price-loader `2c117855` 18:15:08 UTC: six tables (`asset_derivative_contract`, `_1h`, `_log`, `_quality`, `asset_funding_rate`,
+  `asset_taker_1h`), two views (`asset_derivative_view`, `asset_cvd_view`) and their catalog rows. Expand-only: no table that was there is changed.
+- **Loaded from Binance's public archive** up to 2026-12-26 00:00 UTC (funding to 30 November, the archive's last month), 18:15:08 to 18:16:40 UTC: BTC, ETH, PEPE, RAY, LIT, PUMP, CVX, DATA, GRAM, XMR; 27 series, 635,604 rows, none held or failed.
+- **Checks of the run:** the contracts' daily closes against `asset_price`: 1 of 12,066 shared days over 10 % off (PUMP). Spot hours against `asset_price` 1h: 15 of 302,150 differ and were left out (BTC 8, ETH 7). LIT and PUMP cut at the change of coin.
+- **Not read back by SQL:** the database has no address outside Railway; the figures are the job's own log.
+
 ## 2026-12-26 — EXEC-SCREENER-SIMPLE stage 3: the new Screener tab's right and the screener-table service's account (IDX Postgres)
 
 - **The user's go (2026-12-26):** "Pasang di beta" (UD920; RAILWAY_CHANGELOG.md holds the question).

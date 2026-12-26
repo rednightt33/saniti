@@ -30311,7 +30311,7 @@ sudah ada (EXEC-FI-TERMINAL). Tes memakai satu aset buatan di luar crypto untuk 
 - **UD704** (ditanyakan 2026-12-24): hitung baca-saja harga penutupan IDX di bawah 1 sebelum T0 dipasang, karena jaminan "sama sampai bit" berlaku pasti untuk harga 1 ke atas. Usulan: ya.
 - Setiap deploy tetap ditanyakan sendiri (AGENTS.md "Deploys").
 
-## EXEC-ASSET-DERIVATIVES — data derivatif koin per jam dari Binance USDⓈ-M, dan taker buy spot, historis dulu (go langkah 1 user 2026-12-26: "Go dengan CVD spot", "Daftar OK, lanjut kode"; kode dan tes selesai di branch sesi, belum dipasang; langkah 2 go user 2026-12-26 untuk 27 Desember, langkah 3 menunggu konfirmasi user)
+## EXEC-ASSET-DERIVATIVES — data derivatif koin per jam dari Binance USDⓈ-M, dan taker buy spot, historis dulu (go langkah 1 user 2026-12-26: "Go dengan CVD spot", "Daftar OK, lanjut kode"; kode dan tes selesai di branch sesi, langkah 2 selesai 2026-12-26: 10 koin di Postgres-Assets; langkah 3, 322 koin, menunggu konfirmasi user)
 
 User 2026-12-25: "Nextnya adalah menarik data derivatif seperti funding rate dan lain-lain. Once this is done. Dan maksudnya adalah dokumen sudah jadi, kemudian terminal sudah
 secara sukses bisa mengupdate data real time dan flow harian sudah berjalan dengan baik." Pemasangan mulai hanya sesudah ketiganya (EXEC-CRYPTO-PAGES, "Dokumen onboarding harga aset").
@@ -30395,6 +30395,19 @@ gilirannya.
   Rasio Top Trader tidak ditemukan di sana: hanya dari arsip harian (H+1).
 - **Koreksi D-2:** riwayat likuidasi ada di TradingView. Kelengkapan dan satuannya belum diperiksa. Ditanyakan ke user: ikut?
 - Usul: riwayat tetap dari arsip Binance (langkah 2 dan 3); funding Desember dan likuidasi dari TradingView; live: WebSocket Binance ditambah OI dan LSR dari TradingView. Belum ada go.
+
+**Langkah 2 selesai (2026-12-26 18:15 UTC; user 2026-12-27 WIB: "Coba lakukan ingestion dulu, historically, setelah historically beres, baru kita coba tes feed live, untuk 10 token tersebut dulu."):** `asset-price-loader` `2c117855`,
+27 seri, 635.604 baris, 0 gagal, 0 ditahan; `DATA` lolos (176 hari, 0 meleset). Rincian: `DATABASE_CHANGELOG.md`. Dijalankan sebelum alur harian 27 Desember, atas permintaan user.
+
+**TradingView lawan Binance, riwayat (user 2026-12-27: "verifikasi dulu data di trading view bener atau enggak historically ... juga dites in terms of seberapa update, mana yang update duluan"):** 10 koin, per jam, 1 Jan
+s.d. 25 Des 2026 (77.386 jam), tanpa token:
+- Harga OHLC dan volume futures: identik di semua jam, tidak ada jam yang hilang di salah satu.
+- Open interest: median beda 0-0,08 %, CVX 0,45 % (sebab belum diketahui); lebih dari 1 % pada 206 jam di 9 koin, dan 887 jam di CVX (nilai buka).
+- Global long/short: median 0,01 % (TradingView membulatkan 4 desimal) bila dibaca dari nilai BUKA candle; nilai tutup candle adalah bacaan 5 menit sebelumnya dan meleset sampai 39 %.
+- Funding: TradingView hanya menulis jam yang funding-nya berubah. Dibaca dengan meneruskan nilai terakhir: 13.829 dari 13.834 settlement ada, median beda di bawah 0,0000002, paling jauh 0,00019 (CVX).
+- Likuidasi: total harian BTCUSD dan ETHUSD (kontrak koin, satu-satunya arsip resmi, Jun 2023 - Okt 2024) sama persis pada 1.753 dari 1.861 hari-sisi. `LQBUY` = order BELI = posisi short yang dilikuidasi; `LQSELL` = posisi long.
+  Arsip Binance menulis tiap baris dua kali.
+
 
 ## EXEC-STOCKBIT-ACTIVITY — the broker import reads by broker (`/order-trade/broker/activity`) instead of by symbol (ERRORS M1066, M753) (plan and tests approved 2026-12-13)
 
