@@ -517,7 +517,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     const p = patOf(r.type, r.dir);
     E.title.innerHTML = `${logo(r.ticker, 20)}<span>${esc(r.ticker)}</span><span class="sep">·</span>${pglyph(p)}<span>${esc(pname(r))}</span><span class="sep">·</span><span>${esc(r.tf)}</span>`;
     dates(r, null);
-    E.open.hidden = false; E.openT.textContent = `Open ${r.ticker} in Terminal`;
+    E.open.hidden = false; E.openT.innerHTML = `<span class="lo">Open ${esc(r.ticker)} in&nbsp;</span>Terminal`; E.open.title = `Open ${r.ticker} in Terminal`;
     headRowNow();
     legend(r); candles(r, tf); E.note.hidden = true; E.note.textContent = '';
     const C = r.close, lv: string[] = [`Stage ${stageTag(r)}`, `Breakout <b>${fPrice(r.breakout)}</b>`];
@@ -532,7 +532,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     if (r.vol_ratio != null) mk.push(`<span>Volume in the ${/pennant/.test(r.type) ? 'pennant' : 'flag'} <b>${fTimes(r.vol_ratio, 2)}</b> the pole's</span>`);
     E.mk.innerHTML = mk.join('');
     // a box is known only once it breaks (chartpatterns sideways.ts): it was never seen forming (ERRORS M1104)
-    const st: string[] = r.t_seen && (!r.t_confirmed || r.t_seen < r.t_confirmed) ? [`<span class="s"><b>Seen forming</b> ${esc(keyLab(r.t_seen))}</span>`] : [];
+    const st: string[] = r.t_seen && (!r.t_confirmed || r.t_seen < r.t_confirmed) ? [`<span class="s seen"><b>Seen forming</b> ${esc(keyLab(r.t_seen))}</span>`] : [];
     st.push(r.t_complete ? `<span class="s"><b>Structure complete</b> ${esc(keyLab(r.t_complete))}</span>` : `<span class="s w">Structure complete · waiting for the last ${r.dir === -1 ? 'peak' : 'low'}</span>`);
     /* CP83: a closed pattern's last step says how it ended, when, and why in plain words (the worker's `end_reason`) */
     const e = endOf(r), why = r.end_reason ? ` · ${esc(r.end_reason)}` : '', when = esc(keyLab(r.t_outcome));

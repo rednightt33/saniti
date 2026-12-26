@@ -173,6 +173,11 @@ export const COLS: Col[] = [
   { k: 'val', h: 'Value 20D', s: 'Value', tip: 'the average value traded a day over 20 days', v: r => r.value20, show: r => fRp(r.value20) },
   { k: 'rvol', h: 'Volume ÷ 20 bars', s: 'Vol', tip: 'the last bar\'s volume ÷ its 20-bar average', v: r => r.rvol, show: r => fTimes(r.rvol) },
 ];
+/* CP239 (the user 2026-12-26: "memperlebar table, kiri kananin"): the list beside the chart shows the columns its width holds: these
+   six, then one more at each width of LIST_MORE; "All columns" opens them all. Its own words for two heads: "To go" twice reads as one */
+const LIST_FIRST = ['tk', 'tf', 'pat', 'stage', 'tob', 'tot'], LIST_MORE: [string, number][] = [['val', 600], ['c', 760], ['b', 830], ['t', 900], ['i', 980], ['prog', 1090], ['age', 1140], ['rvol', 1200]];
+const LIST_HEAD: Record<string, Partial<Col>> = { tk: { h: 'Stock', s: 'Stock' }, tob: { s: 'To break' }, tot: { s: 'To target' } };
+export const listCols = (width: number): Col[] => { const on = new Set([...LIST_FIRST, ...LIST_MORE.filter(([, w]) => width >= w).map(([k]) => k)]); return COLS.filter(c => on.has(c.k)).map(c => (LIST_HEAD[c.k] ? { ...c, ...LIST_HEAD[c.k] } : c)) };
 export const COL: Record<string, Col> = Object.fromEntries(COLS.map(c => [c.k, c]));
 /* CP81 (the user 2026-12-18: "keyword search jg harus semua table, not just ticker"): the search box reads every column as
    the table shows it (each column's `show`, so a column added later is searched too): the ticker, the company's name and
