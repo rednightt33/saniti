@@ -164,7 +164,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Broker P&L: kartu biaya membingkai periode baru | `feature/refine17-ud423` | Close and avg cost card frames the new period after Alt+B | `7856a388d` | beta |
 | Terminal multi-chart: setelan chart 2-4 per tab | `feature/refine17-ud424` | Charts 2-4 settings per workspace tab | `0cee09f62` | beta |
 | Terminal: pilihan EDGE algo sebagai Both | `feature/refine17-ud428` | EDGE algo picks added as Both | `62eec6b15`, `14f6edf29` | beta |
-| Pattern Scan: halaman mockup v9 | `feature/pattern-scan-v9-page` | The Pattern Scan page as mockup v9: default view, pole start, menu, Candles, row scroll, heatmap filter, In play, sort line, candles from the published files | `28caba93`, `9bdd236d`, `c14aed0d`, `4d700c47b` | branch |
+| Pattern Scan: halaman mockup v9 | `feature/pattern-scan-v9-page` | The Pattern Scan page as mockup v9: default view, pole start, menu, Candles, row scroll, heatmap filter, In play, sort line, candles from the published files | `28caba93`, `9bdd236d`, `c14aed0d`, `4d700c47b` | beta |
 | Chart pattern: status | `feature/cp83-end-split` | How a pattern ended: Reached, Failed, Expired and Not broken out, on I68 and the Pattern Scan page | `9f04d0ff` | beta |
 | Terminal I68: sumbu harga | `feature/cp84-axis-to-target` | I68 widens the price axis to the targets of the patterns in view, at most 1.3 times | `ba1639b7` | beta |
 | Alert posisi: ujung kanan | `feature/exec-terminal-alerts-ud348` | UD348 C: a long or short position's alert reads up to the box's right edge and the dialog says the date | `9f841541` | beta |
@@ -201,11 +201,11 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: price axis | `feature/refine17-rf46` | RF46: the Terminal's price axes keep TradingView's least gap between two labels (30 px) | `f1cd91f96` | beta |
 | Shell: favicon | `feature/refine17-rf47` | RF47: the favicon's stripes 20% larger, the top-left mark unchanged | `8881ff1c6` | beta |
 | Terminal: price pane fit | `feature/refine17-rf48` | RF48: the price pane's auto-fit makes the visible candles fill 70 % of the pane again (UD512 A) | `60c02d937` | beta |
-| Pattern Scan: fitur | `feature/cp95-profile-segment` | Pattern Scan: Strict \| Loose over the matrix in place of All \| Textbook; I68 without Textbook only (CP95) | `e5476cab`, `4d700c47b` | branch |
-| Pattern Scan: fitur | `feature/pattern-scan-layout-v3` | The Pattern Scan page: the list beside the chart, the heatmap under it, borders to drag | `c7424d26a`, `b1e878565`, `d1140c2a1`, `4d700c47b` | branch |
+| Pattern Scan: fitur | `feature/cp95-profile-segment` | Pattern Scan: Strict \| Loose over the matrix in place of All \| Textbook; I68 without Textbook only (CP95) | `e5476cab`, `4d700c47b` | beta |
+| Pattern Scan: fitur | `feature/pattern-scan-layout-v3` | The Pattern Scan page: the list beside the chart, the heatmap under it, borders to drag | `c7424d26a`, `b1e878565`, `d1140c2a1`, `4d700c47b` | beta |
 | Pattern Scan: fitur | `feature/pattern-scan-kept-candles` | The candles kept since the scan, read for the rows in view before a click | `c573208ca`, `87f6d6378`, `87b43ec35` | beta |
-| Pattern Scan: fitur | `feature/pattern-scan-heatmap-lit` | Pattern Scan: the heatmap lights what the list shows | `84ed29994`, `60007a0d9` | branch |
-| Pattern Scan: fitur | `feature/pattern-scan-screen-without-page` | Pattern Scan: a screen is stored though its page is closed | `c3a184905`, `91f917e21` | branch |
+| Pattern Scan: fitur | `feature/pattern-scan-heatmap-lit` | Pattern Scan: the heatmap lights what the list shows | `84ed29994`, `60007a0d9` | beta |
+| Pattern Scan: fitur | `feature/pattern-scan-screen-without-page` | Pattern Scan: a screen is stored though its page is closed | `c3a184905`, `91f917e21` | beta |
 | Dokumen | `feature/23dec-d20-ks40` | KNOWN SLOP KS-40 (uneven column gaps, heads off their figures) with its checklist line and probe kinds | `533db772b` | beta |
 | Dialog alert dan worker | `feature/alert-flow-reference-line` | Alert of a Flow value against its own Reference line (Average, Percentile, Standard deviation) | `98241564` | beta |
 | Dialog alert dan worker | `feature/alert-either-by` | Above or Below By: the price a distance from a line on either side, one alert | `98241564` | beta |
@@ -237,7 +237,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/radar-day-n` | The Radar explains Day N: its first day and the change since | `2056ade2e` | beta |
 | Radar: ikon filter dan baris "ditemukan oleh" (UD659) | `feature/radar-icons-found-row` | The filters' icons in place of S1 to S8, and which filters found a stock | `453ef7022` | beta |
 | Terminal: warna Loaders (UD660) | `feature/loaders-days-cards` | Loaders' days in green and red, and the cards of a day and a bar | `5fc2dd7c4` | beta |
-| Chart patterns: the types | `feature/chart-patterns-cp217-no-base` | The Base patterns are gone from the engine, Pattern Scan and the Terminal | `1003e30b8`, `91f917e21` | branch |
+| Chart patterns: the types | `feature/chart-patterns-cp217-no-base` | The Base patterns are gone from the engine, Pattern Scan and the Terminal | `1003e30b8`, `91f917e21` | beta |
 | New Screener: the service (table and server) | `feature/screener-table` | The new Screener's service: calculation, table, server, DuckDB file | `995639a2b`, `880146908`, `838b0c805`, `a50900146`, `2b3083300`, `d71f4a906`, `515bf6ea3` | beta |
 
 ## Menunggu uji ulang: 1257 item
@@ -505,7 +505,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: view-change work | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: first paint | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: grid | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
-| Terminal I68: perbaikan | EXEC-CHART-PATTERNS | 7 | 0 | 1 | 6 | 0 | 0 |
+| Terminal I68: perbaikan | EXEC-CHART-PATTERNS | 7 | 0 | 7 | 0 | 0 | 0 |
 | Screener and Backtest pages: perbaikan | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: indicator computations | EXEC-REFINE-17DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Alerts | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -556,7 +556,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi) | EXEC-TRADE-FLOW-IND | 27 | 0 | 27 | 0 | 0 | 0 |
 | Cek 25 Des: Trade Flow | EXEC-TRADE-FLOW-IND | 24 | 0 | 24 | 0 | 0 | 0 |
 | Cek 25 Des: Visual dan interaksi semua indikator Terminal | EXEC-TRADE-FLOW-IND | 65 | 0 | 65 | 0 | 0 | 0 |
-| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 2 | 0 | 1 | 1 | 0 | 0 |
+| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 2 | 0 | 2 | 0 | 0 | 0 |
 | Chart patterns: the engine | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal | EXEC-CRYPTO-PAGES | 1 | 0 | 0 | 0 | 1 | 0 |
 | terminal-api dan publisher | EXEC-CRYPTO-PAGES | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -566,7 +566,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: warna Loaders (UD660) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: uji backend di main (M1197) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 0 | 1 | 20 | 0 | 0 |
+| Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 0 | 21 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 0 | 3 | 0 | 0 | 0 |
 | New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 7 | 0 | 7 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -578,8 +578,8 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek 26 Des: Radar dan Pattern Scan | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek 26 Des: Screener lama dan baru | EXEC-REFINE-23DEC | 5 | 0 | 5 | 0 | 0 | 0 |
 | Cek 26 Des: Kerangka, tab, akun, alert | EXEC-REFINE-23DEC | 3 | 0 | 3 | 0 | 0 | 0 |
-| Chart patterns: the shapes | EXEC-CHART-PATTERNS | 4 | 0 | 0 | 4 | 0 | 0 |
-| Chart patterns: continuation and sideways | EXEC-CHART-PATTERNS | 6 | 0 | 0 | 6 | 0 | 0 |
+| Chart patterns: the shapes | EXEC-CHART-PATTERNS | 4 | 0 | 4 | 0 | 0 | 0 |
+| Chart patterns: continuation and sideways | EXEC-CHART-PATTERNS | 6 | 0 | 6 | 0 | 0 | 0 |
 | Terminal: jendela peta Foreign x Domestic | EXEC-LOOK-CHECK-25DES | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -2733,12 +2733,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1010` | The I68 browser check red on main since RF28 (its axis checks kept the old 70 % price fit) | `735ad27f` | beta | M1010 | 0 |
-| `agents_20261226-cp-consistency-r1/E3-1` | I68 help texts still name the removed Base pattern and say 36 types (engine has 32) | `91f917e21` | branch | M1438 | 0 |
-| `agents_20261226-cp-consistency-r1/E3-2` | Both I68 browser checks fail on HEAD | `91f917e21` | branch | M1438 | 0 |
-| `agents_20261226-cp-consistency-r1/E3-3` | A not-yet-broken pattern's target reads "Target" in the Terminal and "Target if broken" on Pattern Scan | `60007a0d9` | branch | - | 0 |
-| `agents_20261226-cp-consistency-r1/E3-4` | The Lower TF mark is on Pattern Scan but nowhere in the Terminal | `60007a0d9` | branch | - | 0 |
-| `agents_20261226-cp-consistency-r1/E3-5` | Stored scan candles are not covered by the engine identity | `91f917e21` | branch | M1440 | 0 |
-| `agents_20261226-cp-consistency-r1/E3-6` | CONTRACT.md example event names a type that does not exist ("bull_flag") | `91f917e21` | branch | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E3-1` | I68 help texts still name the removed Base pattern and say 36 types (engine has 32) | `91f917e21` | beta | M1438 | 0 |
+| `agents_20261226-cp-consistency-r1/E3-2` | Both I68 browser checks fail on HEAD | `91f917e21` | beta | M1438 | 0 |
+| `agents_20261226-cp-consistency-r1/E3-3` | A not-yet-broken pattern's target reads "Target" in the Terminal and "Target if broken" on Pattern Scan | `60007a0d9` | beta | - | 0 |
+| `agents_20261226-cp-consistency-r1/E3-4` | The Lower TF mark is on Pattern Scan but nowhere in the Terminal | `60007a0d9` | beta | - | 0 |
+| `agents_20261226-cp-consistency-r1/E3-5` | Stored scan candles are not covered by the engine identity | `91f917e21` | beta | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E3-6` | CONTRACT.md example event names a type that does not exist ("bull_flag") | `91f917e21` | beta | M1440 | 0 |
 
 ### Screener and Backtest pages: perbaikan (1)
 
@@ -3318,7 +3318,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `rc1/B1-4` | A continuation was confirmed that no bar had shown | `0ac7686b`, `4d700c47b` | branch | M1327 | 1 |
+| `rc1/B1-4` | A continuation was confirmed that no bar had shown | `0ac7686b`, `4d700c47b` | beta | M1327 | 1 |
 | `rc1/A1-3` | At the hand-over a breakout can be lost, a top can give two signals, one move several open boxes | `e9469772` | beta | M1329 | 1 |
 
 ### Chart patterns: the engine (1)
@@ -3384,26 +3384,26 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1424` | The new Pattern Scan page against the architecture of a page's load | `c8eef0700`, `87b43ec35` | beta | M1424 | 1 |
-| `errors/M1426` | Pattern Scan: a level's label on the candles | `b7ec63fc9`, `4d700c47b` | branch | M1426 | 1 |
-| `errors/M1428` | A running screen looks as if it stood still | `6a318894b`, `4d700c47b` | branch | M1428 | 1 |
-| `agents_20261226-cp-consistency-r1/E4-1` | Heatmap: a closed family row lights and counts patterns the list does not show | `60007a0d9` | branch | - | 0 |
-| `agents_20261226-cp-consistency-r1/E4-2` | Strict\|Loose pressed while a screen runs (or whose stored read fails) is highlighted, but the list and heatmap stay the other profile | `4d700c47b` | branch | M1434 | 0 |
-| `agents_20261226-cp-consistency-r1/E4-3` | Sorting a column clips the line under the table | `4d700c47b` | branch | M1439 | 0 |
-| `agents_20261226-cp-consistency-r1/E4-4` | Chart badges lie on candles at 1096 and 390 px although a free place exists (M1426 only partly fixed) | `4d700c47b` | branch | M1439 | 0 |
-| `agents_20261226-cp-consistency-r1/E4-5` | Note says "15m data is not available ... screened 15m, 1h, 4h and 1D" during the next screen | `4d700c47b` | branch | M1439 | 0 |
-| `agents_20261226-cp-consistency-r1/E4-6` | Empty list message names a "quality" filter that no longer exists | `4d700c47b` | branch | M1439 | 0 |
-| `agents_20261226-cp-consistency-r1/E4-7` | "Reset" wraps alone to a second filter line at 1384x844 | `4d700c47b` | branch | M1439 | 0 |
-| `agents_20261226-cp-consistency-r1/E4-8` | Heatmap counts and the All-timeframes bar cannot be reached by keyboard | `4d700c47b` | branch | M1439 | 0 |
-| `agents_20261226-cp-consistency-r1/E5-1` | A screen left by its page: one failing timeframe makes the server give up on all the others | `91f917e21` | branch | M1433 | 0 |
-| `agents_20261226-cp-consistency-r1/E5-2` | A Screen whose first POST fails for one timeframe follows up none of the others | `91f917e21` | branch | M1433 | 0 |
-| `agents_20261226-cp-consistency-r1/E5-3` | A Screen accepts and stores a result of an older publication than terminal-api names | `91f917e21` | branch | M1435 | 0 |
-| `agents_20261226-cp-consistency-r1/E5-4` | The other site can keep old candles when the newest result has a smaller id than the one it holds | `91f917e21` | branch | M1435 | 0 |
-| `agents_20261226-cp-consistency-r1/E5-5` | A scheduled slot is lost when terminal-api cannot be read at that minute | `91f917e21` | branch | M1435 | 0 |
-| `agents_20261226-cp-consistency-r1/E5-6` | Strict/Loose pressed while a screen runs: the page ends showing the other profile's rows under the chosen toggle | `4d700c47b` | branch | M1434 | 0 |
-| `agents_20261226-cp-consistency-r1/E5-7` | The 'not available' note contradicts itself when the only chosen timeframe is not served | `4d700c47b` | branch | M1439 | 0 |
-| `agents_20261226-cp-consistency-r1/E5-8` | CONTRACT section 3 and 4 behind the code | `91f917e21` | branch | M1440 | 0 |
-| `agents_20261226-cp-consistency-r1/E5-9` | ACCESS_MATRIX still says the Pattern Scan capability migration is not applied and the tab work is on the session branch | `91f917e21` | branch | M1440 | 0 |
-| `agents_20261226-cp-consistency-r1/E5-10` | pattern-worker's memory and existence are stated two ways | `91f917e21` | branch | M1440 | 0 |
+| `errors/M1426` | Pattern Scan: a level's label on the candles | `b7ec63fc9`, `4d700c47b` | beta | M1426 | 1 |
+| `errors/M1428` | A running screen looks as if it stood still | `6a318894b`, `4d700c47b` | beta | M1428 | 1 |
+| `agents_20261226-cp-consistency-r1/E4-1` | Heatmap: a closed family row lights and counts patterns the list does not show | `60007a0d9` | beta | - | 0 |
+| `agents_20261226-cp-consistency-r1/E4-2` | Strict\|Loose pressed while a screen runs (or whose stored read fails) is highlighted, but the list and heatmap stay the other profile | `4d700c47b` | beta | M1434 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-3` | Sorting a column clips the line under the table | `4d700c47b` | beta | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-4` | Chart badges lie on candles at 1096 and 390 px although a free place exists (M1426 only partly fixed) | `4d700c47b` | beta | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-5` | Note says "15m data is not available ... screened 15m, 1h, 4h and 1D" during the next screen | `4d700c47b` | beta | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-6` | Empty list message names a "quality" filter that no longer exists | `4d700c47b` | beta | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-7` | "Reset" wraps alone to a second filter line at 1384x844 | `4d700c47b` | beta | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E4-8` | Heatmap counts and the All-timeframes bar cannot be reached by keyboard | `4d700c47b` | beta | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-1` | A screen left by its page: one failing timeframe makes the server give up on all the others | `91f917e21` | beta | M1433 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-2` | A Screen whose first POST fails for one timeframe follows up none of the others | `91f917e21` | beta | M1433 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-3` | A Screen accepts and stores a result of an older publication than terminal-api names | `91f917e21` | beta | M1435 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-4` | The other site can keep old candles when the newest result has a smaller id than the one it holds | `91f917e21` | beta | M1435 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-5` | A scheduled slot is lost when terminal-api cannot be read at that minute | `91f917e21` | beta | M1435 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-6` | Strict/Loose pressed while a screen runs: the page ends showing the other profile's rows under the chosen toggle | `4d700c47b` | beta | M1434 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-7` | The 'not available' note contradicts itself when the only chosen timeframe is not served | `4d700c47b` | beta | M1439 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-8` | CONTRACT section 3 and 4 behind the code | `91f917e21` | beta | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-9` | ACCESS_MATRIX still says the Pattern Scan capability migration is not applied and the tab work is on the session branch | `91f917e21` | beta | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E5-10` | pattern-worker's memory and existence are stated two ways | `91f917e21` | beta | M1440 | 0 |
 
 ### New Screener: the page on made-up data (3)
 
@@ -3493,21 +3493,21 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261226-cp-consistency-r1/E1-1` | A tight flag's falling edge runs past the pullback's own low: 'breakout' on a falling bar, breakout level on the wrong side of the invalidation | `4d700c47b` | branch | M1432 | 0 |
-| `agents_20261226-cp-consistency-r1/E1-2` | Loose does not find triples Strict finds: headProminence 0.15 reads them as head and shoulders, then refuses them | `4d700c47b` | branch | M1436 | 0 |
-| `agents_20261226-cp-consistency-r1/E1-4` | A value exactly on a limit or line is decided by floating-point rounding, differently for the up and the down type | `4d700c47b`, `c7609e8b5` | branch | M1437 | 0 |
-| `agents_20261226-cp-consistency-r1/E1-5` | Stale wording about the wedge's profile limits and the engine | `4d700c47b` | branch | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E1-1` | A tight flag's falling edge runs past the pullback's own low: 'breakout' on a falling bar, breakout level on the wrong side of the invalidation | `4d700c47b` | beta | M1432 | 0 |
+| `agents_20261226-cp-consistency-r1/E1-2` | Loose does not find triples Strict finds: headProminence 0.15 reads them as head and shoulders, then refuses them | `4d700c47b` | beta | M1436 | 0 |
+| `agents_20261226-cp-consistency-r1/E1-4` | A value exactly on a limit or line is decided by floating-point rounding, differently for the up and the down type | `4d700c47b`, `c7609e8b5` | beta | M1437 | 0 |
+| `agents_20261226-cp-consistency-r1/E1-5` | Stale wording about the wedge's profile limits and the engine | `4d700c47b` | beta | M1440 | 0 |
 
 ### Chart patterns: continuation and sideways (6)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261226-cp-consistency-r1/E2-1` | Committed registries at HEAD 91f917e21 are stale against indRegistry.json; the screener module refuses to load | `4d700c47b` | branch | M1440 | 0 |
-| `agents_20261226-cp-consistency-r1/E2-2` | A continuation confirms and signals although no bar ever listed it (rest of rc1 B1-4) | `4d700c47b` | branch | M1437 | 0 |
-| `agents_20261226-cp-consistency-r1/E2-3` | At the breakout of one short reading, the ended twin of the same top reappears as a second pattern | `4d700c47b` | branch | M1437 | 0 |
-| `agents_20261226-cp-consistency-r1/E2-4` | CHART_PATTERNS.md: the box touches name the wrong setting and a stale value | `4d700c47b` | branch | M1440 | 0 |
-| `agents_20261226-cp-consistency-r1/E2-5` | CHART_PATTERNS.md: "left again within 5 bars" (spike rule) is Loose only | `4d700c47b` | branch | M1440 | 0 |
-| `agents_20261226-cp-consistency-r1/E2-6` | CHART_PATTERNS.md sideways row does not say which rules Loose and the lower timeframe do not ask | `4d700c47b` | branch | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-1` | Committed registries at HEAD 91f917e21 are stale against indRegistry.json; the screener module refuses to load | `4d700c47b` | beta | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-2` | A continuation confirms and signals although no bar ever listed it (rest of rc1 B1-4) | `4d700c47b` | beta | M1437 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-3` | At the breakout of one short reading, the ended twin of the same top reappears as a second pattern | `4d700c47b` | beta | M1437 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-4` | CHART_PATTERNS.md: the box touches name the wrong setting and a stale value | `4d700c47b` | beta | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-5` | CHART_PATTERNS.md: "left again within 5 bars" (spike rule) is Loose only | `4d700c47b` | beta | M1440 | 0 |
+| `agents_20261226-cp-consistency-r1/E2-6` | CHART_PATTERNS.md sideways row does not say which rules Loose and the lower timeframe do not ask | `4d700c47b` | beta | M1440 | 0 |
 
 ### Terminal: jendela peta Foreign x Domestic (1)
 

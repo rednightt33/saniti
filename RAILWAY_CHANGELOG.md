@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-26 — EXEC-CHART-PATTERNS CP251 to CP253 (ERRORS M1432 to M1440): the check round of the chart patterns, put right; the beta (`edge-bff`), pattern-worker and screener-worker on `eedb74ce8`
+
+- **The user's words (2026-12-26):** "assign 5.6 Sonnet medium 5 subagents ... Setiap temuan kamu verifikasi ulang dan perbaiki di branch"; to the four choices "Pakai saran Anda"; then "Pasang ke beta", asked with what moves, the three services, the scans to be made again and what the live site sees.
+- **What moved:** the pattern engine (no breakout on the wrong side of its invalidation; a type and its mirror alike; Loose keeps Strict's triples; no continuation nobody was shown), a new identity; edge-bff's scans (one failing timeframe ends no other's, the newest publication awaited, a slot tried again); the Pattern Scan page; the Terminal's Chart Patterns (labels, words, the mark Lower TF; a lab indicator: the beta's admin only). No database, no variable.
+- **Sync (18:28 to 18:32 UTC):** `origin/main` moved twice: `e15b976fb` (the Terminal's Foreign x Domestic map) and `33932b638` (a test of Corporate Actions; its edge-bff deployment `4da5a86d` of 18:30), both contained; no scan and no user job running.
+- **`main` `33932b638` → `eedb74ce8`** (fast-forward, 18:32:19 UTC): **`edge-bff` (the beta) `cb91709e`** SUCCESS (`/version` `eedb74ce8` at 18:33:18, `/ready` 200); **pattern-worker `181bf409`** SUCCESS (ten threads, its data loaded 18:33:02; limits 20 vCPU and 4 GB read back); **screener-worker `1110ca47`** SUCCESS (the same formulas, a new registry version; its data loaded 18:33:05; shared with the live site).
+- **After it:** every stored pattern scan is of the engine before: the first Screen of each profile, or the slot of Monday 11:00 WIB, makes them again.
+- **Not carried:** backtest-worker (a CLI upload; its registry version differs in I68's words alone), alert-worker.
+- **Rollback:** redeploy edge-bff `4da5a86d`, pattern-worker `8358b095` and the screener-worker's deployment before `1110ca47`, together (the engine's identity is in both of the first two).
+- **Checks before, on the merged code:** 147 server tests, the engine's 155, the pattern-worker's 26, the Terminal's pattern tests 132, the page's 104 and its look check 61 steps, the Terminal's two pattern checks 69 and 73, the user's cases 20, the Backtest guard. The border drag's budget (SP2) is over on this session's machine for the page before this change too (42.7 against 38.7 ms).
+- **What the live site sees:** nothing: `6c739f7f`.
+
 ## 2026-12-26 — UD942 (ERRORS M1460): a click on the Foreign × Domestic window's map selects the point the hover names; the beta (`edge-bff`) on `54060ab99`
 
 - **The user's words (2026-12-26):** "Deploy ke beta", to "Boleh saya push cabang `claude/gallant-heisenberg-c6myqh` ke `main` supaya perbaikan klik peta ini sampai ke beta?", asked with the measured clicks (29 of 180 wrong on `main`, 0 with the fix) and what it reaches.
