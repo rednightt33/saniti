@@ -1186,11 +1186,16 @@ def test_while_the_page_asks_the_server_adds_no_question_and_a_second_screen_add
     c, scans = app, app.app.state.pattern_scan
     worker.running = True
     key = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).json()['key']
-    n, asked, end = len(worker.scans()), 0, time.monotonic() + 1.4
-    while time.monotonic() < end:
-        assert c.get(f'/api/pattern-scan/v1/scan/{key}', headers=c.h).status_code == 202
-        asked += 1; time.sleep(0.05)
-    assert len(worker.scans()) == n + asked, 'only the page asked'
+    # the page is silent for no longer than the server waits; a run in which this machine was slower than that proves nothing and is
+    # made again
+    for _ in range(6):
+        n, asked, gap, last, end = len(worker.scans()), 0, 0, time.monotonic(), time.monotonic() + 1.4
+        while time.monotonic() < end:
+            assert c.get(f'/api/pattern-scan/v1/scan/{key}', headers=c.h).status_code == 202
+            asked += 1; gap, last = max(gap, time.monotonic() - last), time.monotonic(); time.sleep(0.05)
+        if gap < pattern_scan.POLL_SECONDS / 2:
+            break
+    assert len(worker.scans()) == n + asked, f'only the page asked (the longest silence {gap:.2f} s)'
     assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).status_code == 202 and len(scans.finishing) == 1
     worker.running = False
     r = c.get(f'/api/pattern-scan/v1/scan/{key}', headers=c.h)
@@ -1257,8 +1262,9 @@ def test_a_timeframe_refused_at_the_press_does_not_keep_the_others_from_being_sc
 
 def test_a_screen_waits_for_the_publication_terminal_api_names_as_the_scheduled_scan_does(app, worker, database, monkeypatch):
     """E5-3: the worker still holds the publication before: its answer is not stored; once it has the new one, that is. A worker that
-    stays behind is taken after BEHIND_SECONDS."""
-    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.05)
+    stays behind is taken after BEHIND_SECONDS. The wait before it is asked again is long here and ended by hand, so the test does
+    not depend on the machine's speed (red on main 2026-12-26: a poll that came later than 0.05 s)"""
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 60)
     c = app
     worker.behind = publication()
     worker.state = publication(price='9' * 64, finished='2026-10-28T13:00:00Z')
@@ -1268,7 +1274,8 @@ def test_a_screen_waits_for_the_publication_terminal_api_names_as_the_scheduled_
     n = len(worker.scans())
     assert c.get(f'/api/pattern-scan/v1/scan/{r.json()["key"]}', headers=c.h).status_code == 202 and len(worker.scans()) == n, 'not asked again at once'
     worker.behind = None
-    assert until(lambda: c.get(f'/api/pattern-scan/v1/scan/{r.json()["key"]}', headers=c.h).status_code == 200)
+    c.app.state.pattern_scan.sessions[r.json()['key']]['parts']['1D']['not_before'] = 0
+    assert c.get(f'/api/pattern-scan/v1/scan/{r.json()["key"]}', headers=c.h).status_code == 200
     assert rows_of(database, 'SELECT data_version FROM edge_bff.pattern_scan_results') == [(want,)]
     monkeypatch.setattr(pattern_scan, 'BEHIND_SECONDS', 0)
     worker.behind = publication()
