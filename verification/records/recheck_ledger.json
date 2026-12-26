@@ -56941,7 +56941,7 @@
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
-    "@FIX@"
+    "c8eef0700"
    ],
    "from": "fix"
   }
