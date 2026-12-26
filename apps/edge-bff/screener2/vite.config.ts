@@ -1,9 +1,11 @@
 import { defineConfig, type Plugin } from 'vite';
-import { readFileSync } from 'node:fs';
 import { releaseFilter } from '../shared/release-filter.mjs';
+import flowRegistry from '../terminal/src/data/flowRegistry.json' with { type: 'json' };
+import indRegistry from '../terminal/src/data/indRegistry.json' with { type: 'json' };
 
-/* UD665: the indicators of EDGE's own, from the registries' collection as the page is built (its catalog has names of its own: "3-Timeframe Momentum" is I67) */
-const edgeIds = ['ind', 'flow'].flatMap(k => { const r = JSON.parse(readFileSync(new URL(`../terminal/src/data/${k}Registry.json`, import.meta.url), 'utf8')); return (r.indicators ?? r) as { id: string; collections?: string[] }[] })
+/* UD665: the indicators of EDGE's own, from the registries' collection as the page is built (its catalog has names of its own: "3-Timeframe Momentum" is I67).
+   Imported, not read from the disk: tests/test_page_stage_imports.py follows imports, so a file the image's stage lacks fails there and not in the deploy */
+const edgeIds = ([...indRegistry, ...flowRegistry.indicators] as { id: string; collections?: string[] }[])
   .filter(r => r.collections?.includes('EDGE')).map(r => r.id);
 
 /* EXEC-SCREENER-SIMPLE, as the Pattern Scan page (pattern_scan/vite.config.ts): one classic IIFE script at the end of <body> (the sub-app CSP forbids

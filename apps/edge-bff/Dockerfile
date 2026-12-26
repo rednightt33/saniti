@@ -178,6 +178,8 @@ COPY shared /build/shared
 COPY catalog/releases.json /build/catalog/releases.json
 # the number formats it shares with the current Screener (they move to shared/ when that page goes: stage 5)
 COPY screener/src/format.ts /build/screener/src/format.ts
+# UD665: which indicators are EDGE's own, read as the page is built (screener2/vite.config.ts)
+COPY terminal/src/data/indRegistry.json terminal/src/data/flowRegistry.json /build/terminal/src/data/
 COPY screener2/ ./
 RUN npm run build
 
