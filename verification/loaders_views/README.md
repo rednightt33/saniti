@@ -1,6 +1,6 @@
 # Loaders' four views: the prototype (UD658)
 
-`prototype.patch` is the code of the mockup the user was sent on 2026-12-26 (`mockup_loaders_4_tab_v2.html`), made on `main`
+`prototype.patch` is the code of the mockup the user was sent on 2026-12-26 (`mockup_loaders_4_tab_v3.html`), made on `main`
 `500695d33`. It is not built into EDGE and not deployed: it waits for the user's go (EXEC.md, UD658). To take it up:
 `git apply --3way verification/loaders_views/prototype.patch`. The patch goes when the build is done. The mockup itself holds
 real prices and broker rows, so it is not in Git.
