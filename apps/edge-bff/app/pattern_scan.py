@@ -138,7 +138,10 @@ STATE_SECONDS = 60          # terminal-api's /state read again at most this ofte
 TICK_SECONDS = 60           # the loop: the port's deliveries every tick, and whether a slot of SCHEDULE_WIB is due
 SCAN_DEADLINE_SECONDS = 1200  # a scheduled scan of one timeframe (the worker's 1h or 15m scan: about 4.5 minutes of one core)
 POLL_SECONDS = 5            # a scheduled scan asks the worker for its progress this often; a page silent this long is taken over (finish)
-FINISH_TRIES = 6            # failed answers in a row after which a screen left by its page is given up (half a minute; said in the log)
+FINISH_TRIES = 6            # failed answers in a row after which a timeframe of a screen left by its page is given up (half a minute; said in the log)
+BEHIND_SECONDS = 120        # a screen waits this long for a worker that still holds an older publication than terminal-api names, then takes its answer
+SLOT_AGAIN_SECONDS = 300    # a slot whose scan could not run, or left a timeframe failed, is tried again after this long
+SLOT_TRIES = 3              # and with failed timeframes at most this many times (terminal-api unreadable: until the next slot)
 CLAIM_STALE_MINUTES = 30    # a claim no result followed: another instance may take it again
 KEEP_RESULTS = 2            # the newest and the one before it, per timeframe and profile (the "new since" comparison)
 SESSIONS_KEEP = 256         # the page's scans held in this process (a restart forgets them: the page posts again)
@@ -380,9 +383,11 @@ class KeptCandles:
     async def refresh(self):
         """The newest stored results' candles that are not held yet, read once; nothing raises."""
         try:
-            for tf, profile, result_id, version, packs in await asyncio.to_thread(
-                    self.results.candles_newer, {k: v[0] for k, v in self.held.items()}):
-                if self.held.get((tf, profile), (0,))[0] < result_id:
+            held = {k: v[0] for k, v in self.held.items()}
+            for tf, profile, result_id, version, packs in await asyncio.to_thread(self.results.candles_newer, held):
+                # the table says which result is the newest (by its publication, not by its id: a claim's row is older than its
+                # result); what a scan put here while the table was read stays
+                if self.held.get((tf, profile), (None,))[0] == held.get((tf, profile)):
                     self.put(tf, profile, result_id, version, packs)
         except (NotStored, psycopg.Error) as e:
             logger.warning(json.dumps({'event': 'pattern_scan_candles_unreadable', 'error': type(e).__name__}))
@@ -555,8 +560,8 @@ class PatternStore:
                         finished_at, engine, published_at, as_of, stocks, scanned, patterns, bytes, result)
                     VALUES (%s, %s, %s, 'done', %s, %s, now(), %s, %s, %s, %s, %s, %s, %s, %s)
                     RETURNING {RESULT_FIELDS}''', (tf, profile, version, *values)).fetchone()
-            # the previous stored scan, read inside the lock: when it is not the one the new patterns were taken against
-            # (another result stored meanwhile), the event names the one it was compared with
+            # `previous` is the stored scan the new patterns were taken against (finished read it before this lock): the event
+            # names that one, also when another result was stored meanwhile
             event = event_of(row, previous, new, truncated)
             ev = c.execute('''INSERT INTO edge_bff.pattern_scan_events (result_id, previous_result_id, timeframe, profile, data_version,
                     as_of, published_at, source, site, new_count, event) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
@@ -722,16 +727,27 @@ class PatternScan:
                                    'status': answer.status, 'code': code}))
         raise failure('PATTERN_SCAN_UNAVAILABLE', 503)
 
-    async def finished(self, answer, source, previous_hint=None):
-        """A worker's 200 (one timeframe) stored with its event: the result (dict) and the stored row's id (None when it
-        could not be stored: the page is answered from the result in memory)."""
+    @staticmethod
+    def behind(result, tf, newest):
+        """Whether a worker's result is of an older publication than the one terminal-api names (`newest`, as newest() gives it;
+        None: not known): the worker is still loading it, and is asked again."""
+        early = datetime.min.replace(tzinfo=timezone.utc)
+        return newest is not None and result['timeframes'][tf]['data_version'] != newest[1].get(tf) \
+            and (moment(result.get('published_at')) or early) < (moment(newest[0]) or early)
+
+    async def read(self, answer):
+        """The one-timeframe result of a worker's 200 (result_of)."""
         try:
             raw = answer.raw if answer.raw is not None else await inflated(answer.gz, ANSWER_BYTES)
-            result = await asyncio.to_thread(result_of, raw)
+            return await asyncio.to_thread(result_of, raw)
         except ValueError as e:
             # a finished scan that cannot be read is lost to the page: said with its size, never silently (ERRORS M1430)
             logger.error(json.dumps({'event': 'pattern_scan_answer_unreadable', 'reason': str(e)[:160], 'gzip_bytes': len(answer.gz or b''), 'allowed': ANSWER_BYTES}))
             raise failure('PATTERN_SCAN_UNAVAILABLE', 503)
+
+    async def finished(self, result, source):
+        """A worker's result (read) stored with its event: the result and the stored row's id (None when it could not be
+        stored: the page is answered from the result in memory)."""
         tf, meta = next(iter(result['timeframes'].items()))
         candles = await asyncio.to_thread(packs_of, result.pop('candles', None), tf)        # kept beside the result, never in it
         try:
@@ -768,16 +784,22 @@ class PatternScan:
 
     async def step(self, session):
         """Every part of a page's scan that is not finished asked once more of the worker (part_step), one caller at a time: its
-        page's poll or finish. A part that fails keeps no other from being asked and stored; the first failure is raised after them."""
+        page's poll or finish. A part that fails keeps no other from being asked, stored and answered: its failures in a row are
+        counted on it (`lost`), and the first failure is raised only when no part is going on."""
         async with session.setdefault('lock', asyncio.Lock()):
-            session['asked_at'], failed = time.monotonic(), None
-            for tf, part in session['parts'].items():
-                if part['kind'] not in ('stored', 'inline'):
+            session['asked_at'], going, failed = time.monotonic(), 0, None
+            for tf, part in list(session['parts'].items()):
+                if part['kind'] in ('stored', 'inline'):
+                    continue
+                if part.get('not_before', 0) <= time.monotonic():
                     try:
                         await self.part_step(session, tf, part)
-                    except PatternScanError as e:
+                    except Exception as e:               # noqa: BLE001 - raised below when nothing else goes on, else counted
+                        session['parts'][tf] = {**part, 'lost': part.get('lost', 0) + 1, 'error': e}
                         failed = failed or e
-            if failed:
+                        continue
+                going += 1
+            if failed and not going:
                 raise failed
 
     async def part_step(self, session, tf, part):
@@ -799,7 +821,11 @@ class PatternScan:
         if answer.status == 202 and isinstance(answer.data, dict) and KEY.fullmatch(str(answer.data.get('key'))):
             session['parts'][tf] = {'kind': 'worker', 'key': answer.data['key'], 'progress': float(answer.data.get('progress') or 0)}
         elif answer.status == 200:
-            result, rid = await self.finished(answer, 'screen')
+            result = await self.read(answer)
+            if self.behind(result, tf, session.get('newest')) and time.monotonic() - session['begun'] < BEHIND_SECONDS:
+                session['parts'][tf] = {'kind': 'pending', 'retry': POLL_SECONDS, 'not_before': time.monotonic() + POLL_SECONDS}
+                return
+            result, rid = await self.finished(result, 'screen')
             session['parts'][tf] = {'kind': 'stored', 'id': rid} if rid else {'kind': 'inline', 'result': result}
         else:
             raise failure('PATTERN_SCAN_UNAVAILABLE', 503)
@@ -816,19 +842,22 @@ class PatternScan:
         """A person's screen brought to its end without its page (CP250, the user 2026-12-26: a screen stays stored when the page is
         closed). While the page asks, nothing is done here; once it has been silent for POLL_SECONDS (a tab closed, a computer asleep)
         the worker is asked from here, which also keeps it awake, and each finished timeframe is stored as for the page."""
-        end, lost, error = time.monotonic() + SCAN_DEADLINE_SECONDS, 0, None
-        while not self.ended(session) and time.monotonic() < end and lost < FINISH_TRIES:
+        end, lost = time.monotonic() + SCAN_DEADLINE_SECONDS, {}
+        open_parts = lambda: {tf: p for tf, p in session['parts'].items() if p['kind'] not in ('stored', 'inline')}       # noqa: E731
+        while any(lost.get(tf, 0) < FINISH_TRIES for tf in open_parts()) and time.monotonic() < end:
             await asyncio.sleep(POLL_SECONDS)
             if time.monotonic() - session['asked_at'] < POLL_SECONDS:
                 continue
             try:
                 await self.step(session)
-                lost = 0
-            except Exception as e:                       # noqa: BLE001 - counted, and said below when it does not pass
-                lost, error = lost + 1, e
-        if not self.ended(session):
-            logger.warning(json.dumps({'event': 'pattern_scan_left_unfinished', 'profile': session['profile'], 'error': type(error).__name__ if error else None,
-                                       'timeframes': [tf for tf, p in session['parts'].items() if p['kind'] not in ('stored', 'inline')]}))
+            except Exception:                            # noqa: BLE001 - counted on its part (step), and said below when it does not pass
+                pass
+            for tf, p in open_parts().items():
+                lost[tf] = lost.get(tf, 0) + 1 if p.get('lost') else 0
+        left = open_parts()
+        if left:
+            logger.warning(json.dumps({'event': 'pattern_scan_left_unfinished', 'profile': session['profile'], 'timeframes': list(left),
+                                       'error': next((type(p['error']).__name__ for p in left.values() if p.get('error')), None)}))
 
     async def answer(self, request, key, session):
         """200 with the merged result once every part is finished, else 202 with the share scanned."""
@@ -915,7 +944,7 @@ class PatternScan:
             if not self.worker:
                 raise failure('PATTERN_SCAN_DISABLED', 503)
             key = secrets.token_hex(16)
-        session = {'profile': profile, 'tfs': tfs, 'parts': parts}
+        session = {'profile': profile, 'tfs': tfs, 'parts': parts, 'newest': newest, 'begun': time.monotonic()}
         await self.step(session)
         self.hold(key, session)
         self.finish_soon(session, newest[1] if newest is not None else {})
@@ -980,16 +1009,13 @@ class PatternScan:
                 key = answer.data.get('key') if isinstance(answer.data, dict) else None
                 await asyncio.sleep(POLL_SECONDS)
                 continue
-            raw = answer.raw if answer.raw is not None else await inflated(answer.gz, ANSWER_BYTES)
-            result = await asyncio.to_thread(result_of, raw)
-            meta = result['timeframes'][tf]
-            behind = (moment(result.get('published_at')) or datetime.min.replace(tzinfo=timezone.utc)) < (moment(finished_at) or datetime.min.replace(tzinfo=timezone.utc))
-            if meta['data_version'] != version and behind:
+            result = await self.read(answer)
+            if self.behind(result, tf, (finished_at, {tf: version})):
                 key = None
                 await asyncio.sleep(POLL_SECONDS)
                 continue
-            _, rid = await self.finished(answer, SCHEDULED_SOURCE)
-            return rid, meta['data_version']
+            _, rid = await self.finished(result, SCHEDULED_SOURCE)
+            return rid, result['timeframes'][tf]['data_version']
         raise TimeoutError(f'the {tf} {profile} scan did not end within {SCAN_DEADLINE_SECONDS} s')
 
     async def scheduled(self, now=None, again=True):
@@ -1149,12 +1175,13 @@ class PatternScanLoop:
     """Every TICK_SECONDS the port's pending events, and at each slot of SCHEDULE_WIB the slot's scan (PatternScan.scheduled),
     run in a task of its own so the port's tick goes on while it runs. `slot` is the slot this process has started (None
     at start: the slot due then is run once, and the scan itself leaves what was handled since the slot began, read from
-    the table, as it is: the missed-run rule). `clock` is the time in WIB (tests set it)."""
+    the table, as it is: the missed-run rule). A slot that could not run (terminal-api unreadable) or left a timeframe failed is
+    tried again (`again_at`), for the same reason without scanning anything twice. `clock` is the time in WIB (tests set it)."""
 
     def __init__(self, scans, clock=None):
         self.scans = scans
         self.stopping = asyncio.Event()
-        self.slot = None
+        self.slot, self.tries, self.again_at = None, 0, None
         self.task = None
         self.clock = clock or (lambda: datetime.now(WIB))
 
@@ -1169,17 +1196,22 @@ class PatternScanLoop:
             logger.warning(json.dumps({'event': 'pattern_scan_deliver_failed', 'error': type(e).__name__}))
         now = self.clock()
         slot = due_slot(now)
-        if slot is not None and slot != self.slot and (self.task is None or self.task.done()):
-            self.slot = slot
+        again = self.again_at is not None and time.monotonic() >= self.again_at
+        if slot is not None and (slot != self.slot or again) and (self.task is None or self.task.done()):
+            self.tries = 1 if slot != self.slot else self.tries + 1
+            self.slot, self.again_at = slot, None
             self.task = asyncio.get_running_loop().create_task(self.run_slot(now))
         return self.task
 
     async def run_slot(self, now):
         try:
             done = await self.scans.scheduled(now)
-            logger.info(json.dumps({'event': 'pattern_scan_scheduled', 'site': self.scans.settings.site, **done}))
-        except Exception as e:                       # noqa: BLE001 - logged by its class; the next slot tries again
+            again = done.get('skipped') == 'state_unreadable' or (bool(done.get('failed')) and self.tries < SLOT_TRIES)
+            logger.info(json.dumps({'event': 'pattern_scan_scheduled', 'site': self.scans.settings.site, **done, **({'again': True} if again else {})}))
+        except Exception as e:                       # noqa: BLE001 - logged by its class; tried again
+            again = self.tries < SLOT_TRIES
             logger.warning(json.dumps({'event': 'pattern_scan_scheduled_failed', 'error': type(e).__name__}))
+        self.again_at = time.monotonic() + SLOT_AGAIN_SECONDS if again else None
 
     async def run(self):
         try:

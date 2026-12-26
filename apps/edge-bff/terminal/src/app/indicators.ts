@@ -41,6 +41,7 @@ import { sumOverDays } from './flow';
 import { SPLIT_INK, badgeInk, withPicked } from '../data/brokerAgg';
 import { addBroker, autoOff, convertFrozen, dropBroker, dropSide, growList, growOf, growParams, keepBroker, unkeepBroker, repick, sameList, setBrokers, drawnList, type GrowList } from '../data/invPick';
 import { sortClick } from '../../../shared/table-sort';
+import { LOWER_TF, lowerTfWords } from '../../../shared/lower-tf';
 import { abbreviationsOf, optionWords, paramLabel, valueWords } from '../../../shared/param-words';
 import { boundPairs, maxOf, NO_MAX, readField } from '../data/fieldNote';
 import { candlesNeeded, firstAt } from '../data/historyNeed';
@@ -66,7 +67,7 @@ import { measured, offThread, refuse, runOff } from './offCompute';
 import { hold, letGo, mineFrom, mineOf, mineText, type PanelName } from '../ui/panelHold';
 import { BROKER_COLORS, brokerColor } from '../data/brokerColors';
 import { typedPicker, typedSummary } from './brokerTypePicker';
-import { cpAxis, cpHit, cpPaint } from './cpDraw';
+import { cpAxis, cpHit, cpPaint, cpTargetWord } from './cpDraw';
 import { CP_CHIP_ICON, CpHideUi, CpHover, closeHiddenList, cpDates, cpEntry, cpHiddenOf, cpHide, cpLock, cpLockedOf, cpNextSels, cpScope, cpShow, hiddenListOpen, openHiddenList } from './cpHide';
 import { entryLabel, isTyped, parseEntry, typeOfInvestors } from '../../../shared/broker-entries';
 import { PANE_TOP, paneTop } from './paneRoom';
@@ -416,8 +417,9 @@ export function initIndicators(ctx: Ctx) {
     const p = prim.d.patterns.list.find(q => q.g === g), f = cpNum, pc = (v: number) => (v >= p.info.close ? '+' : '−') + Math.abs((v / p.info.close - 1) * 100).toFixed(1) + '%';
     el.innerHTML = `<div style="display:flex;align-items:center;gap:6px;font-weight:600"><i style="width:8px;height:8px;border-radius:2px;background:${p.color}"></i>${p.name} <span style="color:${p.dir === 1 ? '#089981' : '#e5484d'}">${p.dir === 1 ? '▲' : '▼'}</span></div>`
       + `<div style="color:var(--text-2,#666);margin-bottom:4px">${p.stage}${p.why ? `<br><span class="cp-why">${cpEsc(p.why.charAt(0).toUpperCase() + p.why.slice(1))}</span>` : ''}</div>`
+      + (p.lowerTf ? `<div class="cp-ltf"><b>${LOWER_TF}</b> ${cpEsc(lowerTfWords(p.name.replace(/^Potential /, ''), p.boxBars))}</div>` : '')
       + `<div style="display:grid;grid-template-columns:auto auto;gap:0 14px;font-variant-numeric:tabular-nums"><span style="color:var(--text-2,#666)">Breakout</span><b style="text-align:right;font-weight:500">${f(p.info.breakout)}</b>`
-      + (p.info.target !== null ? `<span style="color:var(--text-2,#666)">Target</span><b style="text-align:right;font-weight:500">${f(p.info.target)} <span style="color:${p.dir === 1 ? '#089981' : '#e5484d'}">${pc(p.info.target)}</span></b>` : '')
+      + (p.info.target !== null ? `<span style="color:var(--text-2,#666)">${cpTargetWord(p)}</span><b style="text-align:right;font-weight:500">${f(p.info.target)} <span style="color:${p.dir === 1 ? '#089981' : '#e5484d'}">${pc(p.info.target)}</span></b>` : '')
       + (p.info.inval !== null ? `<span style="color:var(--text-2,#666)">Invalidation</span><b style="text-align:right;font-weight:500">${f(p.info.inval)} <span style="color:var(--text-2,#666)">${pc(p.info.inval)}</span></b>` : '') + '</div>';
     el.style.display = 'block'; const W = host.clientWidth, bw = el.offsetWidth, bh = el.offsetHeight, left = Math.min(W - bw - 70, x + 16);
     let top = Math.max(8, y - bh - 12);

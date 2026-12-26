@@ -156,7 +156,7 @@ version is the same in the repository and in the image. It runs as the image's `
 
 Created by the user on 2026-12-18 (service `e4ded0c1-51d3-4fc6-a753-a272ad47a79a`, environment dev; RAILWAY_CHANGELOG.md
 2026-12-18): `.railway/railway.ts` declares it (`patternWorker`: private, sleeps when idle (Serverless), healthcheck
-`/ready` 300 s, restart ALWAYS, 2 GB, its watch paths every path its image copies), from GitHub (repository
+`/ready` 300 s, restart ALWAYS, 4 GB and 20 vCPU, its watch paths every path its image copies), from GitHub (repository
 `rednightt33/saniti`, branch `main`, root directory `/`, Dockerfile `apps/pattern-worker/Dockerfile`, Wait for CI off as
 the other workers). Changing its source or settings on Railway is the user's own action (ERRORS M514); every deploy waits
 for the user's go (AGENTS.md "Deploys"). edge-bff (the beta) reaches it at `http://pattern-worker.railway.internal:8080`

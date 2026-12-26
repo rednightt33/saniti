@@ -40,6 +40,17 @@
 - **Read back:** `/version` `d3c8c44d0`, `/ready` ready.
 - **What the live site sees:** nothing; it stays on `6c739f7fc`.
 
+## 2026-12-26 — EXEC-CHART-PATTERNS CP250: a Pattern Scan screen is stored though its page is closed; the beta (`edge-bff`) on `558195912`
+
+- **The user's words (2026-12-26):** "Buatkan taruh di branch dulu.", then "pasang ke beta", told before it: only the beta's server moves; what it does not cover (a restart of the beta in the middle of a screen whose page is closed).
+- **What moved:** edge-bff asks the pattern-worker on once a screen's page has been silent for 5 seconds, and stores each finished timeframe; a timeframe that fails keeps no other from being stored. No page file, no worker, no database, no variable.
+- **Sync (14:17 UTC):** `origin/main` `6fa5868cb`, contained; the beta on `d3c8c44d0`; that commit's own deployment `0afc9a55` SKIPPED; pattern-worker asleep, no scan and no user job running.
+- **`main` `6fa5868cb` → `558195912`** (fast-forward, 14:18:01 UTC): **`edge-bff` (the beta) `955e77bf`** SUCCESS (`/version` `558195912` at 14:18:34, `/ready` 200); pattern-worker and screener-worker SKIPPED.
+- **Checks before, on the merged code:** 136 server tests (four of them this change's), the generated files whose sources moved. The branch's look-ahead gate was red on `f70561384` for one line pointer of SCREENER_ONBOARDING.md; green on the merge, where `main` had moved it (`e88fd0b2b`).
+- **The whole suite, read to its end for the first time that day (the branch at `f70561384`, 14:18 UTC):** its other red run, Backend tests, 3 of about 2,000: the rail's tabs in two tests and the dark rule in one, all three of the new Screener's tab, put right on `main` by `b7761b164`; they pass on this commit.
+- **Rollback:** redeploy `435e8884`.
+- **What the live site sees:** nothing: `6c739f7f`.
+
 ## 2026-12-26 — UD926: the new Screener's "Days" is "SMA length", "EMA length", "RSI length", with the value; `screener-table` `fef12b0d`, the beta (`edge-bff`) on `d6155b11f`
 
 - **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perubahan nama dan letak kotak ini ke beta?", asked with a picture and the HTML, the 17 indicators, what keeps the word "days", the order of the two steps, that nothing is calculated again and that the live site does not change.

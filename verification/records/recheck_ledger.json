@@ -33520,7 +33520,15 @@
    "author_test": "By its author only: pattern_scan vitest 40 of 40 (model, api, the open right edge, bundle, styles); tests/look/check.mjs 26 of 26 steps on the production build with made-up data of 900 stocks (1440, 1152, 390, 360, dark); sector xv and chart-zoom tests 27 of 27; edge-bff tests of the page and the shell (test_pattern_scan_page 3 of 3, test_radar, test_backtest's rail, test_ui_consistency, test_company_name, test_table_rove, test_focus_ring, test_storage_registry) pass; test_live_switch fails on the lab tab by design (LAB_TAB_HELD_UNTIL, asked of the user); the known-slop probe (docs/known-slop/probe) at 1440, 1152, 390, 360: 20 failing rows left, all KS-01 label-wraps of the table's five heads that wrap to two lines as in mockup v8",
    "status": "to_check",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: Superseded in layout by v3; names, sorts, Alt+S, filters, chart axis double-click behave. Mockup v8 comparison not done."
+    }
+   ],
    "tested_out_by": "none",
    "recheck_action": "Build the page (npm run build in apps/edge-bff/pattern_scan), run node tests/look/check.mjs, then open it in the beta as the admin once the relay routes are deployed: compare each part with mockup v8 at the four widths and dark; pan the chart right to its stop, double-click both axes, sort both tables with two keys, filter from a heatmap count, screen with 1h on and with Loose.",
    "evidence": "verification/pattern_scan/CONTRACT.md; verification/pattern_scan/mockup_v8.html; apps/edge-bff/pattern_scan/tests/look/check.mjs",
@@ -33546,11 +33554,19 @@
    "fix_note": "apps/edge-bff/terminal/src/lab/index.ts (F.chart_patterns, DRAWINGS.chart_patterns), src/app/indicators.ts (DrawingPrim patterns), indRegistry.json I68, releases.json I68 lab, screener-overlay.json I68, the regenerated registries, tests/calc/chart_patterns.test.ts ; 421997f5: terminal_only (CP55 B), the hover by the pointer, numberFormat, no Alpha group (M840)",
    "runs_on": "beta",
    "author_test": "By its author only: terminal vitest tests/calc/chart_patterns.test.ts 5 of 5, tsc 0 errors; backtest-worker npm test (the look-ahead gate computes I68 at every option: ok); screener registry regenerated (I68 history_class recursive, whole-history); the drawing checked on synthetic data in the real lab build (mockup v2 screenshots and video)",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: outputs/causality in chart_patterns.test.ts pass; outputs equal worker rows confirmed bars (E3/cmp.ts, 0 differences); not in Screener/Backtest registries; look_check11 not run"
+    }
+   ],
    "recheck_action": "Open the beta Terminal as the admin, add Chart Patterns on several stocks and timeframes; hover, click, Esc, zoom, pan, reset; change each setting ; check that the Screener and the Backtest do not offer it.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS F4; ERRORS M837, M838",
    "from": "feature",
    "step8_fate": null,
@@ -33573,11 +33589,19 @@
    "fix_note": "build-screener-registry.mjs effectiveProbe (the discrete shortcut); lab/index.ts CP_VIEW; tests/core/effective-discrete.test.mjs",
    "runs_on": "beta",
    "author_test": "By its author only: tests/core/effective-discrete.test.mjs 3 of 3; the regenerated registry equals the committed one for every other indicator except formula_version; the whole build 25 minutes on this machine",
-   "status": "to_check",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: I68 is out of the Screener and Backtest registries (backtest-registry lists it only under terminal_only), so the generator no longer probes it; generator not timed"
+    }
+   ],
    "recheck_action": "Run the generator (npm run registry:check) and time it; check the rule on an output that is whole on the shapes but fractional on a broken real fixture; check that Show/Direction are hidden in the Screener and not offered in the Backtest.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M837",
    "from": "fix",
    "step8_fate": null,
@@ -33601,11 +33625,19 @@
    "fix_note": "apps/backtest-worker/src/version.ts SOURCES, apps/screener-worker/src/version.ts ENGINE_SOURCES, scripts/engine_version_coverage.mjs, the workers tests, the tripwire APPROVED_BY",
    "runs_on": "beta",
    "author_test": "By its author only: backtest-worker tests/version.test.ts 3 of 3; screener-worker version-sources, config, image-imports, onboarding_pointers pass",
-   "status": "to_check",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: chartpatterns/src is in backtest and screener ENGINE_SOURCES; backtest version.test 3/3, screener version-sources 1/1; broker-entries change not tried on a scratch tree"
+    }
+   ],
    "recheck_action": "Change a file of the chart-pattern engine or broker-entries.ts on a scratch tree and see both versions move; add an import of a new module to a formula and see the coverage tests fail by name.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M838",
    "from": "fix",
    "step8_fate": null,
@@ -33629,11 +33661,19 @@
    "fix_note": "apps/screener-worker/src/patterns.ts, server.ts, thread.ts, errors.ts; apps/edge-bff/app/pattern_scan.py; tests ; 431426d6: /v1/pattern-bars and the relay take from (a pattern's t_start)",
    "runs_on": "beta",
    "author_test": "By its author only (a sub-agent): worker tests/patterns.test.ts 8 of 8; edge-bff tests/test_pattern_scan.py 8 of 8 on a local Postgres",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: What stayed after CP55 B/CP70 B: 202/200, one scan shared, swap stops scans, keys and fields by test (worker 9, edge-bff 48); /v1/pattern-bars removed by decision. Rows against the Terminal on real stocks not compared."
+    }
+   ],
    "recheck_action": "Run a scan of 1D and 4h on the beta as the admin; compare a few rows with the Terminal indicator on the same stock; restart the worker during a scan.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS F3",
    "from": "feature",
    "step8_fate": null,
@@ -33686,11 +33726,19 @@
    "fix_note": "indRegistry I68 terminal_only; build-registry.mjs; the regenerated registries (the Screener registry without I68)",
    "runs_on": "beta",
    "author_test": "By its author only: the regenerated registries hold no I68; the Pattern Scan scan moves to its own worker (CP55 B)",
-   "status": "to_check",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: I68 is terminal_only; 0 mentions in screener core JSON"
+    }
+   ],
    "recheck_action": "Read the screener-worker registry and snapshot: no I68 series pre-warmed; time a refresh against main.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M839; EXEC CP55 B",
    "from": "fix",
    "step8_fate": null,
@@ -33711,11 +33759,19 @@
    "fix_note": "apps/edge-bff/app/lab_tabs.py, catalog/lab_tabs.json (pattern_scan), app/main.py (session answer lab_tabs, the /<tab> address of a declared tab, page_app through auth.holds_lab_tab), app/principal.py (Auth.lab_admin_of, holds_lab_tab); static/edge-app.js (labTabs, railNav, tabOfPath, navIcon, labRoutes, routeTitle, LabTabPage; Pattern Scan's nav, TAB_PATHS, ROUTES, page wrapper and icon removed), static/edge-labels.js (pattern_scan words removed, pages.tab), shared/edge-session.ts and static/edge-session.js (registry texts); tests test_lab_tabs.py, test_live_switch.py, test_pattern_scan_page.py, test_3f_lab_pages.py, test_radar.py, test_releases.py; verification/edge_multiuser/live_smoke/http_smoke.py (lab tabs 404); LIVE_PROMOTION.md, FUTURE_PLAN.md, ACCESS_MATRIX.md, the access-tiers and Pattern Scan contracts, the edge-bff README",
    "runs_on": "beta",
    "author_test": "By its author only (a sub-agent), on a local Postgres 16 with every page built as CI builds them: tests/test_lab_tabs.py 10 of 10 (its Chromium test included), test_live_switch, test_pattern_scan_page (its Chromium test included), test_3f_lab_pages, test_3f_tab_catalogs, test_beta_live_site, test_allow, test_tab_states, test_shell_files, test_storage_registry, test_radar, test_releases, test_page_apps_wired, test_route_table, test_principal, test_live_rail, test_tab_states_browser, test_workspace_tabs_browser, test_3e_locked_tabs_browser, test_auth_pages, test_guest_browser, test_first_reads, test_pattern_scan, test_ui_consistency, test_watchlist_page: 324 passed; test_3f_public_bundles' proof builds fail on the session branch already (copy_of_edge leaves out apps/edge-bff/chartpatterns, which terminal/src/lab/index.ts imports since F4), not by this change; scripts/tests test_access_matrix_doc and test_recheck_ledger",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: tests/test_lab_tabs.py + test_live_switch.py 16 passed; beta/live HTTP and phone menu not exercised"
+    }
+   ],
    "recheck_action": "On the beta as the admin: Pattern Scan at the end of the rail with its icon, a click, a reload at /pattern_scan, Back and Forward, the phone's pages menu (390 px), a workspace tab of it, the frame's and the browser tab's title. As a visitor, a Free and a paid test account on the beta and as the admin on the live site: GET /api/v1/auth/session lab_tabs is [], /pattern_scan and /pattern_scan-app/ answer 404, and no public shell file (index.html, edge-*.js) contains pattern_scan or Pattern Scan. Then put a second made-up tab at lab with a declaration (as tests/test_lab_tabs.py does) and check it appears for the admin only.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS register CP53; apps/edge-bff/app/lab_tabs.py; apps/edge-bff/tests/test_lab_tabs.py; LIVE_PROMOTION.md section 3 \"Lab tabs\"",
    "from": "feature"
   },
@@ -33736,11 +33792,19 @@
    "fix_note": "apps/pattern-worker (new); apps/screener-worker/src/refresh.ts and snapshot.ts (barsOnly), server.ts and thread.ts back to main's; apps/edge-bff/app/pattern_scan.py, config.py, screener.py (worker client address, key, header), store.py (purge), main.py (loop); database/migrations/20261217_020; scripts/provision_edge_bff_login.py; the page's api.ts, app.ts, types.ts; .railway/railway.ts (declared only); CI job pattern-worker",
    "runs_on": "beta",
    "author_test": "By its author only (a sub-agent): pattern-worker npm test 19 of 19; screener-worker touched suites 89 of 90 (the failure is the session branch's registry hash, df99e10c); edge-bff tests/test_pattern_scan.py 21 of 21 and 9 related files 197 passed on a local Postgres 16; the page tsc, build, vitest 41 of 41, look check 26 of 26",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: screener-worker has no patterns route; pattern-worker server/config/version/image/candles tests (17) and patterns tests (9) pass; event signature, keep-two, claim tests pass. Not on the beta. See E5-1 to E5-3."
+    }
+   ],
    "recheck_action": "After the service is created and the migration applied: press Screen on the beta as the admin twice (the second at once, no worker call in its log), open the page after an hourly run (the stored result shows before the screen), restart the worker during a scan, publish a new 1h file and see only 1h scanned at the next hour; read the events table and, with a test consumer, check the signature.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS register CP55, CP56, CP57",
    "from": "feature",
    "step8_fate": null,
@@ -33830,11 +33894,19 @@
    "fix_note": "apps/edge-bff/app/pattern_scan.py (current_engine, fresh, save, hourly), migration 20261217_020 (engine key), tests/test_pattern_scan.py",
    "runs_on": "beta",
    "author_test": "By its author only: edge-bff tests/test_pattern_scan.py 23 of 23 on a local PostgreSQL 16 (two new tests)",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: Engine freshness, claim and two-instance tests pass; unique index (timeframe, profile, data_version, engine)."
+    }
+   ],
    "recheck_action": "On the beta after the deploy: change the engine (a later deploy) and see the results rescanned within the hour on an exchange day; two instances do not scan twice.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md CP60",
    "from": "feature",
    "step8_fate": null,
@@ -33855,11 +33927,19 @@
    "fix_note": "database/migrations/20261217_021_edge_bff_pattern_scan_capability.sql, tests/conftest.py, tests/test_3f_lab_pages.py, ACCESS_MATRIX.md, verification/records/plan_rights.json",
    "runs_on": "beta",
    "author_test": "By its author only: edge-bff test_3f_lab_pages, test_lab_tabs, test_plan_rights_snapshot, test_c3c_deploy_records pass; scripts/tests/test_access_matrix_doc.py 4 of 4",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: Migration has no plan row; override grant opens /stored on the beta (E5/test_ovr.py: 200), live 404 for admin (test), plan without it 403 (test). The live probe with a tester could not be run (sign-in closed)."
+    }
+   ],
    "recheck_action": "After the migration is applied (with the deploy): give a test account pattern_scan.view and open Pattern Scan on the beta; the live site answers 404.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md CP58",
    "from": "feature",
    "step8_fate": null,
@@ -39038,11 +39118,19 @@
    "fix_note": "app/terminal_access.py guard(base, relays=True); app/pattern_scan.py relays=False; tests/test_decisions_small.py walks relaying routes only; tests/test_pattern_scan.py plants private values into /state and finds none in the four routes' answers; verification/pattern_scan/CONTRACT.md",
    "runs_on": "beta",
    "author_test": "By its author only: test_pattern_scan, test_decisions_small, test_terminal_access 56 passed on a local test database",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: test_decisions_small relay walk tests pass; routes guarded relays=False; only finished_at and data versions derived from /state reach answers (finished_at of the publication is not in the answer)."
+    }
+   ],
    "recheck_action": "Check that every route whose answer carries terminal-api's data still relays (relays=True) and is walked; that a Pattern Scan answer can carry nothing of /state (read pattern_scan.py's use of read_state); that a page-sent terminal header is still refused on the Pattern Scan routes (400).",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M852",
    "from": "fix",
    "step8_fate": null,
@@ -39088,11 +39176,19 @@
    "fix_note": "chartpatterns/src/barlength.ts, config.ts minBarMinutes, core.ts; terminal/src/lab/index.ts cpScan keyed by T; pattern-worker tests; CHART_PATTERNS.md section 2 point 9 and section 4",
    "runs_on": "beta",
    "author_test": "By its author only: chartpatterns 86/86 (tight flag on 5m/15m/1h/4h/1D keys both directions and profiles; causality on 15m and 1h keys; three of the four CP68 tests fail with the rule off); pattern-worker 20/20; Terminal vitest calc+lab 1137/1137",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: hype_15m: 0 tight flags; BBRI 1h: 380; tightflag and barlength tests pass. Terminal/worker not opened."
+    }
+   ],
    "recheck_action": "As in finding: a tight flag on synthetic 15m and 1h bars of the same shape (engine and worker); the Terminal's I68 on a 15m and a 1h chart of the beta; the stored results scanned again after the deploy (engine cp-0.2.0).",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (2026-12-18, CP68 A and B)",
    "from": "feature",
    "step8_fate": null,
@@ -39116,11 +39212,19 @@
    "fix_note": "chartpatterns core.ts targetK(), config.ts poleTargetK, each detector's measure; pattern_scan/src/model.ts ownTarget; scripts/tests/test_chart_patterns_doc.py; CHART_PATTERNS.md section 4",
    "runs_on": "beta",
    "author_test": "By its author only: chartpatterns 86/86 (pole targets at 0.8 for flag, pennant, tight flag, wave, RBR; double bottom and DBR unchanged); the page's model tests (ownTarget equals EDGE's target at EDGE's start); test_chart_patterns_doc 4 passed, the factor test fails with the page's constant at 0.75",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: Target - breakout = 0.8 x height for pole types, 1 x others (t.ts, 4 series); POLE_TARGET_FACTOR 0.8 and doc test passes. Page drag not opened."
+    }
+   ],
    "recheck_action": "As in finding: on one flag of the beta, target - breakout = 0.8 x (pole end - pole start); one double bottom unchanged; the page's dragged target at EDGE's start equals EDGE's target.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (2026-12-18, CP69 A and B)",
    "from": "feature",
    "step8_fate": null,
@@ -39142,11 +39246,19 @@
    "fix_note": "apps/pattern-worker/src/patterns.ts PATTERN_TFS; apps/edge-bff/app/pattern_scan.py TIMEFRAMES, not_storable; database/migrations/20261218_020_edge_bff_pattern_scan_15m.sql (not applied); pattern_scan/src/model.ts TFS, app.ts scope",
    "runs_on": "beta",
    "author_test": "By its author only: pattern-worker 20/20; test_pattern_scan 26 passed (2 new: a 15m Screen without the migration, the hourly scan's not_storable); pattern_scan vitest 61/61, look check 36 steps",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: PATTERN_TFS and TIMEFRAMES carry 15m, migration 20261218_020 applied per DATABASE_CHANGELOG, 15m tests (with and without it) and worker patterns tests (9) pass. \"15m off by default\" is superseded by the 15m-default item."
+    }
+   ],
    "recheck_action": "As in finding: after the migration on dev, a 15m Screen stored and the hourly scan storing 15m; before it, the log line and the other timeframes stored; the page's defaults.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (2026-12-18, CP63, PS-R3)",
    "from": "feature",
    "step8_fate": null,
@@ -39164,14 +39276,23 @@
    "fix_commits": [
     "28caba93",
     "9bdd236d",
-    "c14aed0d"
+    "c14aed0d",
+    "4d700c47b"
    ],
    "fix_note": "pattern_scan/src (app, api, chart, model, poles, table, heatmap, types, index.html, css); shared/chart-zoom.ts resetControl, zoomReset; shared/price-rows.ts; terminal/src/data/worker.ts, timeframe.ts re-export; shared/edge-session.ts, build-shell.mjs, catalog/storage_sync.json; CHART_INTERACTIONS.md C5 exception, UI_TABLES_LAYOUT.md, PAGE_LOAD_ARCHITECTURE.md, PAGE_PERFORMANCE.md",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "author_test": "By its author only: pattern_scan vitest 61/61 and tsc; look check 36 steps (R1, P2, M1, CS1, LK1, RV1, H2, ST1, SO1, TX1 new); edge-bff page, storage, lab-tab, live-switch and preference tests; Terminal data vitest 685/685, tsc; side-by-side screenshots with mockup v9 at 1440, 1152 and 390 px, light and dark; after the route removal: pattern-worker 19/19, edge-bff 104 passed (pattern_scan, decisions_small, terminal_access, page, lab tabs, stage imports, storage, live switch, tab states)",
    "status": "to_check",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: Pole start [ ] / menu / Reset to EDGE target / persisted across reload, Candles switch notes, locked and refused messages, W1: ok. 360 px, drag by pointer and mockup v9 comparison not done; \"quality\" wording E4-6."
+    }
+   ],
    "recheck_action": "As in finding, on the beta as the admin with the worker asleep and awake; compare with mockup v9; every other chart keeps its Reset control; the Terminal's candles unchanged.",
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (2026-12-18, PS-R1 to PS-R11, CP62-CP70)",
@@ -39196,11 +39317,19 @@
    "fix_note": "pattern_scan/src/chart.ts message(text, row, tf) writes the row's own texts at the choice; look step TX1 (barsdelay, barsfail)",
    "runs_on": "beta",
    "author_test": "By its author only: look check TX1 (a pending and a refused read) and the 36 steps; pattern_scan vitest 61/61",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: i12: with bars delayed or refused every text of the card is the new row's."
+    }
+   ],
    "recheck_action": "Choose one row, then another of a different type while the second's candles are delayed and when their read is refused: every text of the panel is the second row's.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M920",
    "from": "fix",
    "step8_fate": null,
@@ -39223,11 +39352,19 @@
    "fix_note": "pattern_scan/src/heatmap.ts observes its own box; .top{overflow-anchor:none}; table.ts arrow keys scroll the list's box only; look steps H2, SO1",
    "runs_on": "beta",
    "author_test": "By its author only: look check H2 and SO1 and the 36 steps",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: Heat rows whole at 1096/1384/1152 collapsed and expanded; arrow keys leave page scroll unchanged (i12)."
+    }
+   ],
    "recheck_action": "At 1152 px with four timeframes: every heatmap row whole; arrow keys through the table: the page's scroll stays.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M921",
    "from": "fix",
    "step8_fate": null,
@@ -39284,11 +39421,19 @@
    "fix_note": "app/pattern_scan.py SCHEDULE_WIB, due_slot, scheduled(), PatternStore.handled; WARMER and warm removed; pattern_scan/src/app.ts boot, api.ts stored stale; CONTRACT.md sections 4 and 6, PAGE_LOAD_ARCHITECTURE.md, CHART_PATTERNS.md",
    "runs_on": "beta",
    "author_test": "By its author only: test_pattern_scan 31 (5 new, failing on the old code), the page look W1 (no /scan or poll on open) and 39 steps, edge-bff 89 on the merge",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: Tests of no-wake, schedule, missed slot, two instances pass; browser open posts no /scan. Adjacent case E5-5. Beta logs not read."
+    }
+   ],
    "recheck_action": "As in finding: open the page on the beta and read the pattern-worker log (no request); a Screen of fresh data (no worker call); the 11:00 and 15:00 runs in the edge-bff log (pattern_scan_scheduled) and the worker log; a restart after 11:00.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (2026-12-18 afternoon, PS-R12, PS-R13, CP72)",
    "from": "feature",
    "step8_fate": null,
@@ -39310,11 +39455,19 @@
    "fix_note": "apps/pattern-worker/src/version.ts chartPatternsFiles, chartPatternsVersion, ROW_RULES_FILE; chartpatterns core.ts, engine.ts, index.ts, types.ts; CHART_PATTERNS.md sections 2 and 6",
    "runs_on": "beta",
    "author_test": "By its author only: pattern-worker 21 (version-sources fails on the old version.ts, on three deliberate breakages, and without ROW_RULES_FILE), chartpatterns 86",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: E3/v3.ts: one byte in wave.ts, config.ts, calc/indicators.ts, patterns.ts each moves the identity; pattern-worker version-sources and image-imports 5/5; candle-pack gap = E3-5; /health not read"
+    }
+   ],
    "recheck_action": "As in finding: change one byte of a detector, of config.ts, of calc/indicators.ts and of patterns.ts in a copy: the identity changes each time; /health chart_patterns on the beta after the deploy.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP71, 2026-12-18)",
    "from": "feature",
    "step8_fate": null,
@@ -39335,11 +39488,19 @@
    "fix_note": "pattern_scan/src/app.ts scope (TFS), index.html; look S1",
    "runs_on": "beta",
    "author_test": "By its author only: look S1 (fails on the old code: 15m off)",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: Browser on the stand-in: four toggles on at open, GET /stored asked 15m,1h,4h,1D."
+    }
+   ],
    "recheck_action": "Open the page on the beta: 15m shown with the others.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (PS-R14)",
    "from": "feature",
    "step8_fate": null,
@@ -39360,11 +39521,19 @@
    "fix_note": "terminal/src/lab/index.ts, src/data/indRegistry.json (hidden_types, status), src/data/typeChoice.ts, src/app/indicators.ts segPill and the types list; registries regenerated; verification/terminal_api/terminal_look/i68_settings_check.mjs",
    "runs_on": "beta",
    "author_test": "By its author only: Terminal vitest 1,853 (29 new, failing on the old code), i68_settings_check 65 of 65 with made-up rows, look_check11 on made-up rows (no new failure), side by side with mockup v2",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: i68_settings_check: all pass but the stale 7-family line (E3-2); migration of old entry passes; 36/7 superseded by 32/6"
+    }
+   ],
    "recheck_action": "As in finding, on the beta as the admin with real data: tick and untick, Status, the legend, a saved chart from before (migration), a preset; pan at Every pattern on a long 1h chart.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (T-R1, T-R2, CP73, CP74)",
    "from": "feature",
    "step8_fate": null,
@@ -39468,11 +39637,19 @@
    "fix_note": "terminal/src/lab/index.ts cpBars zero-padded keys; a test",
    "runs_on": "beta",
    "author_test": "By its author only (ERRORS M941)",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: terminal lab/index.ts:694 stand-in keys padStart(7); Terminal chart_patterns tests 44/44."
+    }
+   ],
    "recheck_action": "I68 on bars without time keys (over ten): patterns reported.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M941 (numbered M930 until the merge of main 202b1ace on 2026-12-18)",
    "from": "fix",
    "step8_fate": null,
@@ -39493,11 +39670,19 @@
    "fix_note": "pattern_scan/src/api.ts runServedScan, unservedOf; app.ts, heatmap.ts; tests/look/serve.mjs unavailable=; CONTRACT.md section 6",
    "runs_on": "beta",
    "author_test": "By its author only: look S3 and five api.test.ts tests (each fails on cea2d273)",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: Stand-in server unavailable=15m and 15m,4h: others screened, note and striped toggles, next Screen asks all again (E5/look2.cjs). Wording case E5-7."
+    }
+   ],
    "recheck_action": "On the beta with a publication that serves no 15m (or the stand-in server with unavailable=15m and unavailable=15m,4h): Screen screens the others and names the missing one; the next Screen asks again.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP76)",
    "from": "feature",
    "step8_fate": null,
@@ -39573,11 +39758,19 @@
    "fix_note": "terminal/src/lab/index.ts (no lines-only case), src/app/cpArea.ts, src/app/indicators.ts",
    "runs_on": "beta",
    "author_test": "By its author only: chart_patterns.test.ts CP80 (fails on the old code), Terminal vitest 1,873, i68_settings_check 65/65",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: Terminal vitest tests/calc/chart_patterns* + tests/data/type_choice: 107/107: every pattern has an area except measured moves (CP89, newer)"
+    }
+   ],
    "recheck_action": "Terminal on the beta, I68 on a 1h chart: tight flags and continuation waves shaded; click one pattern: the others keep a visible area.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP80)",
    "from": "feature",
    "step8_fate": null,
@@ -39598,11 +39791,19 @@
    "fix_note": "terminal/src/app/cpDraw.ts (new painter), src/lab/index.ts (CP_FAMILIES, drawings), chartpatterns/src/reversal.ts (anchor lead_in), pattern_scan/src/model.ts (shapeAnchors)",
    "runs_on": "beta",
    "author_test": "By its author only: chart_patterns_draw.test.ts (11 of 12 fail on the old code), chart_patterns_paint.test.ts, reversal.test.ts (4 of 8 fail on the old code), Terminal vitest 1,895, chartpatterns 87/87, pattern-worker 21/21, i68_settings_check 65/65, side-by-sides of 13 types against the mockup",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: Terminal vitest tests/calc/chart_patterns* + tests/data/type_choice: 107/107 (superseded in parts by CP89/CP90/CP217); not compared card by card"
+    }
+   ],
    "recheck_action": "Terminal on the beta, I68 on a daily chart of a stock with patterns of several families: compare each family with its mockup v1 card (colour, labels, lines, area); hover shows both prices.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP82)",
    "from": "feature",
    "step8_fate": null,
@@ -39625,7 +39826,15 @@
    "author_test": "By its author only: chartpatterns 92/92 (outcome.test.ts), pattern-worker 22/22, Terminal vitest 1,896, i68_settings_check 69/69, Pattern Scan vitest 73 and look check 42/42 (ST2)",
    "status": "to_check",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "cannot_tell",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: Engine outcome tests pass; I68 card and Pattern Scan page not checked."
+    }
+   ],
    "recheck_action": "On the beta: I68 on a daily chart with closed patterns, each Status; the Pattern Scan page, Stage Not broken out and each other ending: words, reasons, no target or invalidation for Not broken out.",
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP83)",
@@ -39650,7 +39859,15 @@
    "author_test": "By its author and re-run by the coordinator: chart_patterns_hide.test.ts (axis tests fail on the old code), i68_hide_check 60/60 (the axis steps), Terminal vitest 1,929",
    "status": "to_check",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "cannot_tell",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: chart_patterns_hide.test.ts axis tests pass; the browser section did not run (fixture has no active pattern, E3-2)"
+    }
+   ],
    "recheck_action": "On the beta, I68 on charts with patterns whose target is near and far: the axis widens for the near one, the far one's label at the edge; stretch the axis: it stays.",
    "tested_out_by": "none",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP84)",
@@ -39673,11 +39890,19 @@
    "fix_note": "terminal/src/app/cpHide.ts (new), cpDraw.ts, indicators.ts, styles/terminal.css",
    "runs_on": "beta",
    "author_test": "By its author and re-run by the coordinator: chart_patterns_hide.test.ts 25 (22 fail on the old code), i68_hide_check 60/60, i68_settings_check 69/69, look_check11 (only the old IB row red)",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: browser copy of i68_hide_check sections 1-8 on the 11:08 lab build: hide, Undo, note, list, Show, Show all, reload, Reset keeps the list all pass. Touch not run"
+    }
+   ],
    "recheck_action": "On the beta, I68 on a busy chart: hover, Hide, Undo, the list, Show, Show all, a reload; the selection rules; a touch screen: tap selects, Hide reachable.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP85)",
    "from": "feature",
    "step8_fate": null,
@@ -39698,11 +39923,19 @@
    "fix_note": "terminal/src/app/cpArea.ts cpMuted, cpDraw.ts",
    "runs_on": "beta",
    "author_test": "By its author only: chart_patterns_paint.test.ts (the muting test fails on the old painter), Terminal vitest 1,931, i68_hide_check 60/60 (its selected picture)",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: paint tests pass; browser copy: selection rules pass; muting colours not measured in a browser"
+    }
+   ],
    "recheck_action": "On the beta, I68 on a busy chart: click a pattern: every other one grey and faint; click it again: colours back; hover without a click: the others in colour.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP87)",
    "from": "feature",
    "step8_fate": null,
@@ -39723,11 +39956,19 @@
    "fix_note": "terminal/src/app/cpDraw.ts cpShownTarget and cpAxis(sel), src/lab/index.ts ifTarget, app/indicators.ts",
    "runs_on": "beta",
    "author_test": "By its author only: chart_patterns_paint.test.ts CP88 (3 tests fail on the old code), chart_patterns.test.ts, Terminal vitest 1,934, i68_hide_check 60/60, the rendered selection of a not-broken-out and an expired pattern",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: paint test CP88 B passes; beta not opened"
+    }
+   ],
    "recheck_action": "On the beta, I68 Status Not broken out and Expired: click a pattern: its target drawn (\"Target if broken\" for not broken out), the axis widened to it; click it again: gone.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP88)",
    "from": "feature",
    "step8_fate": null,
@@ -39750,11 +39991,19 @@
    "fix_note": "chartpatterns/src/core.ts step: the last low put back when over() ends the pattern on a bar; I68, the worker and the page show no target or invalidation for a pattern that did not break out",
    "runs_on": "beta",
    "author_test": "By its author only: tests/outcome.test.ts M959 tests (fail on the old engine: last low 59.8 at the crash bar against 90.8), both directions, four families",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: 0 of 8,454 (1d) and more on 4h/binance unconfirmed ended patterns carry the ending bar as last point."
+    }
+   ],
    "recheck_action": "On the beta, I68 on SSIA daily (or any chart with a pattern broken the other way): the ended pattern's last point is a bar of its structure, no target or invalidation; the engine tests of the mechanism on other families.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M959",
    "from": "fix",
    "step8_fate": null,
@@ -39804,11 +40053,19 @@
    "fix_note": "pattern_scan/src/styles/pattern_scan.css: .fbar overflow visible",
    "runs_on": "beta",
    "author_test": "By its author only: look check step PM1 (fails on the old style) at 1440, 1152 and 390 px; all 43 look steps pass",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: check PM1, PM2 ok; i7 390/768/1096/1384 menus whole."
+    }
+   ],
    "recheck_action": "On the beta, the Pattern Scan page at 1440, 1152 and 390 px: open Pattern \"All 36\": the whole list shows over the table.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M961",
    "from": "fix",
    "step8_fate": null,
@@ -39831,11 +40088,19 @@
    "fix_note": "app/pattern_scan.py claim: under the save lock, refused when the version of the engine is stored",
    "runs_on": "beta",
    "author_test": "By its author only: test_a_claim_after_another_instance_stored_the_version_is_refused (the old claim inserts a second running row), test_pattern_scan.py 32, the scheduled test 5 of 5",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: pytest -k once_per_data_version: 2 passed (one run; CI history and beta log not read)."
+    }
+   ],
    "recheck_action": "Backend tests on CI green on several runs; read the beta log at an 11:00 or 15:00 WIB slot: one scan per timeframe and profile.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M962",
    "from": "fix",
    "step8_fate": null,
@@ -39860,7 +40125,15 @@
    "author_test": "By its author only: chart_patterns_draw.test.ts base box [47,4640] (old code [47,4635]), the 36-type drawing test",
    "status": "waiting",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "cannot_tell",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: The base types are gone from types.ts (pattern dropped, CP238): the failure cannot be reproduced."
+    }
+   ],
    "recheck_action": "Terminal on the beta, I68 on a chart with a Drop-Base-Rally and a Rally-Base-Drop: the base box reaches its breakout line.",
    "tested_out_by": "none",
    "evidence": "ERRORS M958",
@@ -39883,11 +40156,19 @@
    "fix_note": "pattern_scan/src/model.ts (Col.show, rowText, searchHit), table.ts cell exported, index.html placeholder",
    "runs_on": "beta",
    "author_test": "By its author only: model.test.ts CP81 (each column's show equals its cell's text), look 41/41",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: i6.js: resistance, sector, 4h, in play, textbook, 1,780 / 1780 narrow list and heatmap count alike."
+    }
+   ],
    "recheck_action": "Pattern Scan on the beta: type \"resistance\", a sector, \"4h\", \"in play\", a price: the rows that show them, and only those.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS (CP81)",
    "from": "feature",
    "step8_fate": null,
@@ -39910,11 +40191,19 @@
    "fix_note": "SCREENER_ONBOARDING.md:724 -> config.py:533-541",
    "runs_on": "beta",
    "author_test": "By its author only: onboarding_pointers.test.ts 2 of 2",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: SCREENER_ONBOARDING.md:726 cites config.py:550-558, the screener_worker_url checks are at 550-557. The test itself cannot run today (E2-1)."
+    }
+   ],
    "recheck_action": "The screener-worker suite on CI green; every pointer of SCREENER_ONBOARDING.md into a file this execution changed names its symbol.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M944",
    "from": "fix",
    "step8_fate": null,
@@ -39937,11 +40226,19 @@
    "fix_note": "tests/test_pattern_scan.py: the worker starts at the wake transport first wait",
    "runs_on": "beta",
    "author_test": "By its author only: 3 of 3 alone, 41 of 41 with test_wake.py",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: test_pattern_scan.py -k wake_transport passed locally."
+    }
+   ],
    "recheck_action": "Backend tests on CI green on several runs; the test fails if the worker is started before the Screen call.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M945",
    "from": "fix",
    "step8_fate": null,
@@ -39964,11 +40261,19 @@
    "fix_note": "apps/edge-bff/tests/test_screener.py: the expected rail adds catalog/lab_tabs.json's labels",
    "runs_on": "beta",
    "author_test": "By its author only: the browser test passed locally with Chromium",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: bff.sh tests/test_screener.py -k tab_in_the_browser: 1 passed; the other rail pins (test_backtest.py:2186, test_radar.py:210) add LAB_TABS (read)"
+    }
+   ],
    "recheck_action": "Run test_screener_tab_in_the_browser on main; find any other test that pins the rail's tabs.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M852",
    "from": "fix",
    "step8_fate": null,
@@ -43452,11 +43757,19 @@
    "fix_note": "terminal/src/lab/index.ts cpShape: continuation waves and tight flags as measured moves (pole, breakout line, leg to the target; no area); a two-line area from the later first touch, the wedges as before (the user); app/cpDraw.ts paints the leg and finds a lines-only pattern near its lines",
    "runs_on": "beta",
    "author_test": "By its author only: chart_patterns.test.ts, chart_patterns_draw.test.ts, chart_patterns_paint.test.ts (each new test fails on the old drawing), the Terminal suite 1937 of 1937; i68_hide_check 60 of 60, i68_settings_check 69 of 69; 44 renders compared with the beta's",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: Terminal vitest tests/calc/chart_patterns* + tests/data/type_choice: 107/107 (draw test: measured moves have no area or correction line, areas by CP90); beta chart not opened"
+    }
+   ],
    "recheck_action": "On the beta, a daily chart with a continuation wave and a tight flag: only the pole, the dotted breakout line and a dotted leg to Target; a triangle, rectangle or flag shaded from the later first touch, the two wedges as before; the reversals unchanged.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M1009",
    "from": "fix",
    "step8_fate": null,
@@ -43583,11 +43896,19 @@
    "fix_note": "pattern_scan/src/heatmap.ts (tr.sub.last, span.tg), styles/pattern_scan.css (tree line)",
    "runs_on": "beta",
    "author_test": "By its author only: the page's look check 43 of 43 (H1 measures the tree), vitest 73",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: Open family shows the grey tree line with └ at last sub-pattern, light and dark screenshots."
+    }
+   ],
    "recheck_action": "",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC CP91",
    "from": "feature",
    "step8_fate": null,
@@ -43610,11 +43931,19 @@
    "fix_note": "cpDraw.ts: the name clamp only while the pattern's span meets the plot; indicators.ts placeHide: no button for a name outside the plot",
    "runs_on": "beta",
    "author_test": "By its author only: chart_patterns_paint M1013 test (red on the old painter), Terminal 2,081, i68_hide_check 60/60, i68_settings_check 69/69",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: chart_patterns_paint.test.ts \"ERRORS M1013\" passes (in Terminal vitest tests/calc/chart_patterns* + tests/data/type_choice: 107/107); not repeated in a browser"
+    }
+   ],
    "recheck_action": "On the beta, I68 on a daily chart with patterns at the right: scroll back until they leave the view; no name stays at the edge; select one, scroll it out: no Hide button at an edge.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS M1013",
    "from": "fix",
    "step8_fate": null,
@@ -43635,11 +43964,19 @@
    "fix_note": "cpDraw.ts (cpHit order, zone, labs, faint target, padlock), cpHide.ts (cpNextSels, cpLock, Lock button), cpArea.ts (CpSel), indicators.ts (sets, lockPick, storage)",
    "runs_on": "beta",
    "author_test": "By its author only: chart_patterns_paint CP92 tests, Terminal 2,086, i68_hide_check 66/66, i68_settings_check 69/69",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: browser copy of i68_hide_check sections 1-8 on the 11:08 lab build: Ctrl+click, outside click and Esc, Lock/Unlock across reload pass; ended-target-faint via Terminal vitest tests/calc/chart_patterns* + tests/data/type_choice: 107/107. Dark theme and 1152 px not run"
+    }
+   ],
    "recheck_action": "",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC CP92",
    "from": "feature",
    "step8_fate": null,
@@ -43660,11 +43997,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: see the commit's tests",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: browser copy of i68_hide_check sections 1-8 on the 11:08 lab build: hover lifts nothing, click selects with buttons, click outside clears; first-hover card check failed once, shows on a later hover"
+    }
+   ],
    "recheck_action": "",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC CP93",
    "from": "feature",
    "step8_fate": null,
@@ -43685,11 +44030,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: see the commit's tests",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: Head cells have no top border at 1440/1152/390; screenshots show no line over the head."
+    }
+   ],
    "recheck_action": "",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC CP94",
    "from": "feature",
    "step8_fate": null,
@@ -43705,14 +44058,23 @@
    "finding": "Check on the beta: over the Pattern Scan matrix, Strict | Loose switches the matrix and the table at once to the stored screen of that profile (no Screen), the Detection settings dialog has no profile, the Textbook tag stays on rows and in the chart's marks; in the Terminal, I68's settings have no Textbook only, a chart saved with it on shows every pattern.",
    "errors": [],
    "fix_commits": [
-    "e5476cab"
+    "e5476cab",
+    "4d700c47b"
    ],
    "fix_note": "pattern_scan app.ts setProfile, model.ts PROFS, index.html; terminal indRegistry.json, lab/index.ts, indicators.ts card; registries rebuilt",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "author_test": "By its author only: Pattern Scan look check 43/43, vitest 73; Terminal 2,087; i68 checks 69/69 and 67/67; tripwire",
    "status": "to_check",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: Segment switches stored screens at once when idle; not during a screen or on a failed read (E4-2). Detection dialog has no profile; I68 ignores textbook_only (terminal/src/lab/index.ts:678); Terminal not run."
+    }
+   ],
    "recheck_action": "",
    "tested_out_by": "none",
    "evidence": "EXEC CP95",
@@ -43961,6 +44323,13 @@
      "verdict": "partly",
      "date": "2026-12-23",
      "evidence": "a2: first view and smooth navigation work; the hover on joined candles did not (A2-F1)"
+    },
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 2,
+     "verdict": "cannot_tell",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: First view follows D5 (model tests pass, G1/G2-type glide step G1 passed); the quarter-width/60-candle figure was not measured in the browser here."
     }
    ],
    "recheck_action": "The first click shows the pattern in about a quarter of the chart with at least 60 candles before it; wheel, drag and axis glide.",
@@ -48983,11 +49352,19 @@
    "fix_note": "ERRORS M1104",
    "runs_on": "beta",
    "author_test": "By its author only: pattern_scan/tests/model.test.ts; the Watchlist's unit tests",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: chart.ts:541 shows \"Seen forming\" only when t_seen < t_confirmed; no other page prints it."
+    }
+   ],
    "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1104, General class).",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
    "step8_fate": null,
@@ -49062,11 +49439,19 @@
    "fix_note": "ERRORS M1104",
    "runs_on": "beta",
    "author_test": "By its author only: pattern_scan/tests/model.test.ts; the Watchlist's unit tests",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: Reached + To target >=20% now gives an empty list (model.ts:140)."
+    }
+   ],
    "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1104, General class).",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "report of the check round of 2026-12-24 (10 checkers, on aaef6f9e7)",
    "from": "fix",
    "step8_fate": null,
@@ -54400,11 +54785,19 @@
    "fix_note": "ERRORS M1302",
    "runs_on": "beta",
    "author_test": "By its author only: the fast wedge, reason and config tests 22 pass; wedge_retention.ts on the user's labels (Loose: 91 of 95 yes confirmed at the same bar, all of W4, W5, V1); gallery G1 of the engine's output accepted by the user (\"G1 sudah benar\"). Not run yet, by the user's direction (once at the end): the full suite, the replays of both profiles, the look-ahead probe CP96-CP98: AALI 1H rising wedge found with maxSkip 2; galleries S1 (22 of 24 Y) and S2 (both drawings wedges); fast tests 24 pass, the engine suite 99 of 100 before the U2 test was isolated.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E1: wedge cases pass (AALI 1H rising, ANTM daily), 0 legs under the minimum in 1,453 confirmed shown wedges, no two shown wedges on one last point (m1311.ts wpairs 0). Not done: wedge_retention.ts on gallery keys."
+    }
+   ],
    "recheck_action": "Scan ANTM daily in both profiles and read the three falling wedges and their breakout bars; run wedge_retention.ts on the gallery keys; check that no wedge has a leg under 4 bars or a last leg under 5, that the breakout bar is the first close beyond the last high/low, and that triangles, rectangles and every other family give the patterns of the commit before; run the chartpatterns, pattern-worker, Terminal I68 and Pattern Scan tests. After the rebuild: every rule passes at the bar the close leaves the wedge, the lines and the last low are fixed there, and the close beyond the last high or low comes within 60 bars; the last point at most 20% of the height short of the previous one.; scan AALI 1H (Sep 2026) for the rising wedge 4-18 Sep; check that no structure is reported twice (no two primaries share a last point) and that a line never passes over a swing outside it; check the wedge limits are the derived ones (calibration.ts WEDGE_LIMITS) and that the BBRI 1H wedges of 2024 and 2026 are found in Strict",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1302; EXEC.md EXEC-CHART-PATTERNS CP195; CP96, CP97, CP98",
    "from": "fix",
    "step8_fate": null,
@@ -54427,11 +54820,19 @@
    "fix_note": "ERRORS M1303",
    "runs_on": "beta",
    "author_test": "By its author only: reversal tests 12 pass (each new rule checked to fail when removed), engine suite 106 pass, scripts/tests/test_chart_pattern_limits.py; the three ANTM cases found in both profiles; answers: Loose reports 38 of 41 Y and 3 of 26 refusals, Strict 18 and 2; gallery R4 sent.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E1: rc.ts over reversal_cases.json: all cases pass both profiles except ANTM 1H Oct 2026, whose id is hidden under the same two tops read with another neckline low (M1311, one pattern), so shown. --check ok."
+    }
+   ],
    "recheck_action": "Scan ANTM 1H (Mar-Apr, Sep-Oct, Nov-Dec 2026) in both profiles and read the three doubles and their names; rebuild labels (reversal_labels.ts) and run chart_pattern_limits.py --check; check that a case answered O stays refused and every Y case passes; check head and shoulders keep their own limits",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1303; EXEC.md EXEC-CHART-PATTERNS CP102, CP103, CP104",
    "from": "fix",
    "step8_fate": null,
@@ -54454,11 +54855,19 @@
    "fix_note": "ERRORS M1306",
    "runs_on": "beta",
    "author_test": "By its author only: reversal 13, consolidation 20, wave 7, outcome 5 tests pass, each new rule's test fails with the rule taken out; the 11 screenshot cases to be found are found in both profiles and I1 i18 is refused; on the galleries that set the limits I1 8 of 9 wrong refused and 9 of 11 accepted kept, R6 19 of 19 kept; scripts/tests/test_chart_pattern_limits.py. Gallery I2 (stocks never shown) with the user.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E1: wg.ts 60 stocks: confirmed shown wedges (743 S, 710 L): 0 legs under 4, 0 open width outside minOpenWidth..1-minConverge, 0 waits over limit; 0 confirmed or live doubles/triples under dtMinLegRatio (only ended-unbroken ones, the CP192 class)."
+    }
+   ],
    "recheck_action": "Scan stocks outside the galleries in Strict and look for wedges with near-parallel lines, wedges confirmed long after the price left them, and doubles with a leg of a few bars against a long one; rebuild both label sets, run chart_pattern_limits.py --check; take each new limit out and see its test fail; check that no limit without a refusal rests on fewer than 3 accepted pictures; run the tests of the triangles and rectangles, which share consolidation.ts.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1303; EXEC.md EXEC-CHART-PATTERNS CP102, CP103, CP104",
    "from": "fix",
    "step8_fate": null,
@@ -54482,11 +54891,19 @@
    "fix_note": "ERRORS M1307",
    "runs_on": "beta",
    "author_test": "By its author only: consolidation 21 and reversal 13 tests pass, the rule's test fails with the rule taken out; I2 i20, i23 and I3 i14 refused in both profiles, the 11 screenshot cases to be found still found; no accepted wedge the other limits keep is lost; the share picked by the answers has a test of its own (scripts/tests/test_chart_pattern_limits.py). Gallery I3 (pictures never shown, before the second part): 21 of 24 accepted.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E1: no listed confirmed/forming/awaiting pattern fails a check (inv.ts, 30 stocks 1d and 16 1h), so no_empty_space holds; --check ok. Not done: removing the rule to see its test fail; triangles/rectangles not judged."
+    }
+   ],
    "recheck_action": "Scan stocks outside the galleries in Strict and look for wedges whose line stands far off the price for most of the pattern; rebuild the wedge labels and run chart_pattern_limits.py --check; take the rule out and see its test fail; look at triangles and rectangles with a high longest_empty_run_share for the same fault (not judged by the user yet).",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1303; EXEC.md EXEC-CHART-PATTERNS CP102, CP103, CP104",
    "from": "fix",
    "step8_fate": null,
@@ -54509,11 +54926,19 @@
    "fix_note": "ERRORS M1308",
    "runs_on": "beta",
    "author_test": "By its author only: consolidation 23 tests pass, reversal and wave 20; the test of the shown drawing fails with the rule taken out; the user's five screenshots drawn on their own lines in both profiles, every must-refuse case refused; 60 daily stocks compared before and after. Not run: the whole engine suite and the look-ahead check (at the end of the fine-tune, the user's order).",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E1: wc.ts over labels/wedge_cases.json: 10 of 11 case-profile Y/O and all N ok per profile, except ANTM Aug-Nov 2022, found but hidden under a longer falling wedge on the same last point (both expired, CP98 rule). The I4 i01 wick case stays open as recorded (CP143)."
+    }
+   ],
    "recheck_action": "Scan the bars of the wedge cases (labels/wedge_cases.json) in both profiles and compare the drawing shown with the points of each case; check that a confirmed pattern's shown drawing never changes when later bars arrive (cut the data after the breakout); take the rule out and see its test fail; look at double tops, triangles and cups for a shown drawing worse than its duplicates.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1308; EXEC.md EXEC-CHART-PATTERNS CP139 to CP143",
    "from": "fix",
    "step8_fate": null,
@@ -54536,11 +54961,19 @@
    "fix_note": "ERRORS M1309",
    "runs_on": "beta",
    "author_test": "By its author only: consolidation 25 tests pass (two new: the shown drawing under a growing tolerance, the mark tidy), reversal and wave 20, the limits' tests 9; the seven wedge screenshot cases found in both profiles, every must-refuse case refused; the channels of gallery I1 still refused. Not run: the whole engine suite and the look-ahead check (at the end of the fine-tune, the user's order).",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E1: a18.ts: ANTM daily shows falling_wedge 2018-09-05..11-27 (confirmed 12-03) in both profiles; with lineTol 0 the 8 Oct drawing returns."
+    }
+   ],
    "recheck_action": "Scan datasets/antm_1d Jul 2018 to Jan 2019 in both profiles: the shown falling wedge runs from the low of 5 Sep to the low of 27 Nov 2018; set wedge.lineTol to 0 and see the small wedge of 8 Oct shown again; check that no wedge's breakout bar, stage or id set changes with lineTol (only which drawing is shown), and that a confirmed wedge's shown drawing never changes when later bars arrive; run scripts/chart_pattern_limits.py --check; look for another choice among drawings made by an exact count on a line.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1309; EXEC.md EXEC-CHART-PATTERNS CP142, CP144, CP145",
    "from": "fix",
    "step8_fate": null,
@@ -54635,11 +55068,19 @@
    "fix_note": "ERRORS M1311",
    "runs_on": "beta",
    "author_test": "By its author only: a new test (a triple read twice with another neckline high and its mirror: one shown, the other names it, the scan of the bars so far equal to the full scan at every cut) that fails on the checkpoint engine; the whole engine suite 118 of 118; no pair left over the 300 stocks in either profile; every screenshot case and the 143 answered pictures compared before and after (8 accepted pictures and one screenshot case now shown by their second reading, none lost, no refused one shown); labels and limits unchanged; the look-ahead probe on real bars, 60 stocks: Strict pass (4,981 cuts), Loose pass (4,959 cuts).",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E1: m1311.ts, 60 stocks 1d: 0 shown pairs with same type and same tops in Strict (2,327 shown) and Loose (3,215); duplicateOf unchanged under cuts (probe.ts)."
+    }
+   ],
    "recheck_action": "Scan every bar of the 300 stocks (verification/chart_patterns/datasets/idx_1d_300) in both profiles and count the pairs of shown readings (duplicateOf null) of one type with the same tops or bottoms (anchors extreme_*, shoulder_*, head): none may be left, with a breakout or without. Check that a pattern confirmed at bar t keeps its duplicateOf and every field when later bars arrive (replay.ts --probe on stocks other than the first 60, cuts right after each confirmation). Check that no reading shown before became hidden under a pattern of another type or other tops or bottoms (the first build did that to five accepted pictures: R1 r09, R4 r14, R7 r14, R3 r08, R6 r01), and that the other families' shown ids are the same as on the checkpoint engine (7d5affd). Look for the same mechanism elsewhere: another family whose group names one point while its detector may skip points (wedges with maxSkip, the wave family).",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1311; EXEC.md EXEC-CHART-PATTERNS CP157, CP158, CP155",
    "from": "fix",
    "step8_fate": null,
@@ -54730,11 +55171,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: tests/reversal.test.ts (a new test of the four limits on made-up triples) and tests/wave.test.ts 22 of 22; the limits', document and generated-file tests; pattern-worker tests/patterns.test.ts 9 of 9; the Terminal's tsc --noEmit 0 errors; on every bar of the 300 stocks Strict shows the same 2,617 patterns with a breakout as the commit before (none different). The look-ahead probe was not run again.",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E1: reversal.ts spans() reads bars between two bottoms only; probe.ts 335 cuts 0 differences (checks included); reversal tests pass. Not done: comparison with the commit before with limits open."
+    }
+   ],
    "recheck_action": "Run tests/reversal.test.ts; read spans() and the four checks in reversal.ts against the sketch (A, B the bars between neighbouring bottoms; X1, X2 the humps; Y the outer legs); run the look-ahead probe (verification/chart_patterns/replay.ts --profile v0 --probe) and tests/causal.test.ts on the engine with a limit set (dtMinPairBars 7); compare the shown patterns with the commit before on a sample of stocks with the limits open; check the pattern-worker and the Terminal's I68 still read the patterns (their chart-pattern tests, tsc).",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP159, CP156; CHART_PATTERNS.md (the double's and the triple's rows, section 6 step 6)",
    "from": "feature",
    "step8_fate": null,
@@ -54755,11 +55204,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: scripts/tests/test_chart_pattern_limits.py (a new test: fewer than SUPPORT unsure pictures move nothing, SUPPORT move Strict to the furthest accepted one, Loose never, a family without the rule never) and --check; tests/reversal.test.ts and tests/wave.test.ts 22 of 22; pattern-worker 22 of 22; the Terminal's chart_patterns, _draw and _paint test files 57 of 57 and tsc 0 errors; on every bar of the 300 stocks Strict shows 157 triples with a breakout instead of 162 (six leave, another reading of one enters) and the same doubles and head and shoulders. The look-ahead probe was not run again.",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E1: --check and tests ok. Strict dtMinPairBars is 11 now (CP164); every shown confirmed triple with tops under 11 apart (38 of 54) is a second-way triple marked lowerTimeframe (CP167). Not re-run: derivation with LIMITS reordered."
+    }
+   ],
    "recheck_action": "Run scripts/tests/test_chart_pattern_limits.py and python3 scripts/chart_pattern_limits.py --check; derive with LIMITS in another order and compare; rebuild the labels (reversal_labels.ts needs the galleries' keys, kept out of Git) and compare reversal.json; on the engine, scan a sample of stocks with Strict and list the triples with two tops or bottoms under 7 bars apart (none shown); run the consumers' tests (apps/pattern-worker, the Terminal's chart-pattern test files, tsc).",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP159, CP160; CHART_PATTERNS.md section 6 step 6",
    "from": "feature",
    "step8_fate": null,
@@ -54782,11 +55239,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: tests/reversal.test.ts (a new test: the band's value on a level and on an uneven triple, the limit refusing the uneven one only, the double of the two level bottoms left where the third bottom is one swing, nothing left where it is a whole leg, no such check on a double) and tests/wave.test.ts, 23 of 23; scripts/chart_pattern_limits.py --check; scripts/tests/test_chart_pattern_limits.py, test_generated_files.py, test_chart_patterns_doc.py 16 passed; pattern-worker 22 of 22; the Terminal's chart_patterns, _draw, _paint and _hide test files 82 of 82 and tsc 0 errors; the labels rebuilt before and after the change to reversal_labels.ts give the same 198 items; gallery R10 built with --again (24 pictures, each found, its cut the one of its first key). On the R9 pictures the Strict engine reports the 7 accepted, 7 of the 11 refused and 5 of the 6 unsure. Not run: the look-ahead probe, the whole engine suite, counts over the whole training set.",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E1: band.ts: bottoms_in_band equals fingerprint bottoms_spread on 54 confirmed triples; dtMaxBand 0.12 removed 5 triples, none with spread <= 0.12. With the R10 line removed from a copy of the answers the older answers return (Y 154->168, R 45->35, 254 items). probe.ts: 335 cuts at breakout, 0 differences."
+    }
+   ],
    "recheck_action": "Run tests/reversal.test.ts and scripts/tests/test_chart_pattern_limits.py with python3 scripts/chart_pattern_limits.py --check; on a sample of stocks compare every triple's bottoms_in_band value with its fingerprint's bottoms_spread and scan with dtMaxBand 0.12 to see only triples above it leave; cut a series at each bar of one triple and compare the check's value with the full scan's at that bar (causality); with a copy of the answers file, add an answer line for an --again key and see the older item leave reversal.json and return when the line is removed (the galleries' keys are kept out of Git: build a small one with --again); run the consumers' tests (apps/pattern-worker, the Terminal's chart-pattern test files, tsc).",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP159, CP160; CHART_PATTERNS.md section 6 step 6",
    "from": "feature",
    "step8_fate": null,
@@ -54810,11 +55275,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: scripts/chart_pattern_limits.py --check; scripts/tests/test_chart_pattern_limits.py, test_generated_files.py, test_chart_patterns_doc.py (16 passed); apps/edge-bff/chartpatterns tests/reversal.test.ts and tests/wave.test.ts (23 of 23); apps/pattern-worker tests (22 of 22); the Terminal's four chart-pattern files (82 of 82 with the new instance) and tsc; the engine run on every answered picture before and after. Not run, by the user's word for the fine-tune rounds: the look-ahead probe, the whole engine suite, counts over the whole training set.",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E1: Same rebuild and --check: each picture once. Not re-run: CP161 counts, LIMITS-order question, cp_instances.ts, --thirds."
+    }
+   ],
    "recheck_action": "Run scripts/chart_pattern_limits.py --check, tests/reversal.test.ts and the Terminal's chart-pattern tests; rebuild the labels and compare; read EXEC CP161 and CP162 against the key of gallery R11.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP161, CP162, CP163; CHART_PATTERNS.md section 6 step 6",
    "from": "feature",
    "step8_fate": null,
@@ -54839,11 +55312,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: scripts/chart_pattern_limits.py --check; scripts/tests/test_chart_pattern_limits.py (with the new test), test_generated_files.py, test_chart_patterns_doc.py (17 passed); apps/edge-bff/chartpatterns tests/reversal.test.ts and tests/wave.test.ts (23 of 23); apps/pattern-worker tests (22 of 22); the Terminal's four chart-pattern files (82 of 82) and tsc; the engine run on every answered picture. Not run, by the user's word for the fine-tune rounds: the look-ahead probe, the whole engine suite, counts over the whole training set.",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E1: chart_pattern_limits.py --check ok; test_chart_pattern_limits.py + test_chart_patterns_doc.py exit 0; labels rebuilt in a copy = byte-identical; reversal tests pass; known() raises on unknown letters for doubles/triples; wedge/continuation take every non-Y non-R as refusal (no silent drop, though a typo counts as refusal). Not re-run: EXEC CP162 picture counts, LIMITS order."
+    }
+   ],
    "recheck_action": "Run scripts/chart_pattern_limits.py --check and scripts/tests/test_chart_pattern_limits.py; rebuild the labels and compare; run tests/reversal.test.ts and the Terminal's chart-pattern tests; read EXEC CP162 and CP164 against the labels.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP162, CP164; ERRORS M1314, M1315; CHART_PATTERNS.md section 6 step 6",
    "from": "feature",
    "step8_fate": null,
@@ -54933,11 +55414,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: gallery R12 built from 24 picks (7 firm, 17 near; key classes read back, 24 stocks); its two overview sheets looked at; each picture scanned again on its own bars in Strict and Loose (none reported today) and with every limit opened but one (which limit refuses it). Gallery R13 built with --by rule from 24 picks in three bands (key classes read back: 4 per band per type, 24 stocks); the page searched for the band names (none); its two overview sheets looked at.",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E1: By code reading only (no gallery drawn): indicator_gallery.ts:183 throws on a pick in an earlier key; page items are {id,dir,img}, shuffled (:204), titles 'kandidat'/'AI menyebut ini'; class only in the key (:210). labels/eye_triple_top.json: fields view, mark, in_R12, figures; no ticker or date. reversal_labels rebuild from all keys reproduces reversal.json (254 items)."
+    }
+   ],
    "recheck_action": "Read the page's HTML for any trace of the class; run --picks with a list that names a picture of an earlier key (must throw); after the user's answers, rebuild the labels and check that every R12 item is found by its id at its cut; open labels/eye_triple_top.json and check its fields.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP166; verification/chart_patterns/indicator_gallery.ts; verification/chart_patterns/labels/eye_triple_top.json",
    "from": "feature",
    "step8_fate": null,
@@ -55239,11 +55728,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: the new test of tests/wave.test.ts fails on 8f1e1b37 and passes; the six named cases before (hidden behind a failed or expired leader) and after (three shown, three behind a living reading); of the 56 screenshot-case results only HYPEUSDT pattern 2 Strict changes; counts on the daily 300 and Binance 4h, both profiles; the engine suite 125 of 125 with the rank change.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: No living pattern duplicate of an ended one on four samples; HYPE case at cuts and CASA/ICBP cases ok. pullback_cases.ts (A1-2) not checked."
+    }
+   ],
    "recheck_action": "Reproduce the HYPEUSDT case and the five family cases on 8f1e1b37, then on the fix: no living reading is the duplicate of an ended one at any bar (measure over sets, every family, both profiles); a confirmed reading keeps its place; the case tool reads duplicateOf; look for another verification tool that reads stage alone.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1325; EXEC.md CP202; apps/edge-bff/chartpatterns/src/core.ts rank; scratch rc/A1",
    "from": "fix",
    "step8_fate": null,
@@ -55266,11 +55763,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: the new test fails before and passes; BBRI 1h shown every day from 4 to 12 November on the fix; counts daily 300 and Binance 4h.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: BBRI 1h shows living continuations at every cut 5 to 12 November 2026; wave.ts:402 lets the short reading run to 200."
+    }
+   ],
    "recheck_action": "Reproduce BBRI 1h and the count of pauses alive at bar 62 before; on the fix a leaning pause of 61 to 200 bars is shown at every bar its rules pass, both directions and profiles, and ends at 200; with the box reading off the pause still ends at wave.maxBars; what the chance table and the galleries read from wave.maxBars (pullback_gallery.ts A2).",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1326; EXEC.md CP202; wave.ts over()",
    "from": "fix",
    "step8_fate": null,
@@ -55288,14 +55793,23 @@
     "M1327"
    ],
    "fix_commits": [
-    "0ac7686b"
+    "0ac7686b",
+    "4d700c47b"
    ],
    "fix_note": "",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "author_test": "By its author only: the new test fails before and passes; the existing blade test adjusted to the listable bars.",
    "status": "waiting",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: ADRO and AALI named cases not confirmed; 2 of 951 short readings still never listed before breakout: see E2-2."
+    }
+   ],
    "recheck_action": "Recount on the fix: every confirmed short reading was listed (forming or awaiting, any bar) before its breakout, both profiles, stocks and crypto; the two named cases are not confirmed; the boundary (a reach met exactly on the wave.minBars-th bar).",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1327; wave.ts reach()",
@@ -55321,11 +55835,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: the new test (line price equals levels.breakout, up and mirror) fails before and passes; the Terminal's five chart-pattern files 108 of 108 and Pattern Scan's tests on the fix. The galleries' drawing (a6ea1479): the 20 box pictures of P6 and F2 that differed drawn again with the engine's line and X (gallery Q1), judged by the user: 17 accepted, none with the line misplaced.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: items1.ts: every living continuation neckline equals levels.breakout on 1d 40, 4h 16, hype_15m, binance_4h 8 (0 differ)."
+    }
+   ],
    "recheck_action": "On the fix, for every living box pattern of the three sets the neckline's price equals levels.breakout (0 differ); the same for every other family's line before a breakout; the pages draw it (I68, Pattern Scan); the galleries still draw the pole's end (open, CP204 (4)).",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1328; core.ts Detector.lines; wave.ts lines",
    "from": "fix",
    "step8_fate": null,
@@ -55350,7 +55872,15 @@
    "author_test": "By its author only: three new tests of tests/wave.test.ts fail on 636f79cd and pass; the engine's suite 132 of 132; on 100 daily stocks, Strict: lost tops 126 to 0, tops with two main-timeframe signals 18 to 0, whole moves with several open boxes 7 of 82 to 0 of 83; AHAP and ASII as named; the Terminal's five chart-pattern files 108 of 108, Pattern Scan 82 of 82, pattern-worker 22 of 22; the 56 screenshot-case results unchanged.",
    "status": "waiting",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "cannot_tell",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: No two confirmed main-timeframe readings of one top and no two living boxes of one whole move in samples; wave tests pass. The AHAP top count and \"no top without signal\" were not recounted."
+    }
+   ],
    "recheck_action": "Reproduce the three counts on 636f79cd (A1's and A2's own scripts), then on the fix: no top is left without a signal after a close above the pole's end while the box held the pause (and the signal's bar: the bar the box refuses the pause); one main-timeframe signal a top; one open box a whole move at any bar, both profiles, stocks and crypto, both directions; look-ahead at the bars a reading is held (Detector.holds reads bars up to u); a box of one top and a short reading of a later top of the same move (not covered).",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1329; EXEC.md CP203; core.ts Detector.holds; wave.ts holds, same, group",
@@ -55402,11 +55932,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: the user's new answers to gallery C8 recorded as pasted, labels/wave.json rebuilt (155 pictures; C4 c21 and C8 c05 not found), chart_pattern_limits.py --check ok (minBoxBars 18 and 17); the continuation tests 28 of 28, the Terminal's five chart-pattern files 108 of 108, Pattern Scan 82 of 82, pattern-worker 22 of 22; the 56 screenshot-case results unchanged. Open in the entry: B2-6, B2-8, B4-7.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: wave_answers.txt C8 line holds the later paste; minBoxBars 18/17 in calibration.ts; limits --check ok. B2-6/B4-7 (wedge, label mixing) not looked at."
+    }
+   ],
    "recheck_action": "Compare the C8 line of labels/wave_answers.txt with the user's message of 2026-12-25 in EXEC CP204; rebuild the labels in a scratch copy (byte-identical); derive: minBoxBars 18 and 17 and no other limit moved; no label is a picture read on another box than the user saw (the confirmed bar of each against its key); what the lower minimum adds on real bars (counts before and after), and the hand-over at 18 bars.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1331; EXEC.md CP204 (2), CP125; labels/wave_answers.txt; wave_answer_labels.ts",
    "from": "fix",
    "step8_fate": null,
@@ -55454,9 +55992,17 @@
    "fix_note": "The line: hidden (the user 2026-12-25, EXEC CP204 (3)). The ids (A4-2, B4-3): recorded, nothing built (ERRORS M1333, owner and trigger there).",
    "runs_on": "beta",
    "author_test": "By its author only: a unit test (box_low and an unknown kind give the same geometry as without), look step CB1 on a fixture that sends box_low as the engine does (fails when the kind is drawn), the page's 83 tests, type check and build; measured on 48 daily stocks: the line stands at the invalidation's price in 1,508 of 1,508 boxes.",
-   "status": "waiting",
-   "open_row": "",
-   "recheck": [],
+   "status": "partly",
+   "open_row": "ERRORS M1333 (a kept pole start or hidden pattern after new ids: nothing built)",
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: The box_low line is not drawn (model DRAWN_LINES; check CB1 ok). The ids half (A4-2/B4-3: kept pole start or hidden I68 pattern lost on new ids) has nothing built, as the ledger says (M1333)."
+    }
+   ],
    "recheck_action": "After the user's answer: Pattern Scan shows no line the agreed mockup does not show (or the new mockup's), measured in a browser on real box rows, up and down.",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1333; EXEC.md CP204",
@@ -55481,11 +56027,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: the pole reader's guard test passes on the engine and fails on a copy that reads 20 bars past the top; the before/after counts on the 1h stocks and Binance 15m (only the continuation types differ: all seven sets now); probes on the final engine dd5694bc, ten of ten pass (daily, 1h, 4h in Strict and Loose, Binance 15m Strict, Binance 30m Loose, HYPEUSDT 15m both). The other planted leak (the chance figure) changes no scan's output: no guard added (ERRORS M1334).",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: Planted poleCuts read past the top in a copy: wave test 19 fails. Planted chance read one bar on: 21/21 pass, and it cannot change a scan (chance only for a living pattern, where last is the newest bar)."
+    }
+   ],
    "recheck_action": "Plant the two leaks again (poleCuts reading past the top; the chance figure reading one bar on) and run the engine's suite: the first must fail it; judge the author's reading that the second changes nothing a scan returns. Re-run two of the ten probes on dd5694bc or later.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1334; scratch rc/A5",
    "from": "fix",
    "step8_fate": null,
@@ -55531,11 +56085,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: wave.test.ts 21, reversal.test.ts 17, the worker's 22, the limits script's tests; the check out of sample of the table (stocks at most 2.5 points, crypto 1.9).",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: rules.ts: short reading marked iff pause < box.minBoxBars, box never marked, whole >= pole, chance set while waiting and null after breakout; limits --check ok."
+    }
+   ],
    "recheck_action": "",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md CP205; ERRORS_AND_SOLUTIONS.md M1330",
    "from": "feature",
    "step8_fate": null,
@@ -55556,11 +56118,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: model.test.ts, look steps CB2 and CB3, the page with real rows (DILD 2021, HEAL 2020, before and after the breakout).",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: c209.mjs: 1,220 placements of continuation rows on 4 timeframes: pause set and xArea = breakout/outcome bar or newest bar; 0 bad. Light/dark/phone screenshots not separately judged; other types rest on model.test (pass)."
+    }
+   ],
    "recheck_action": "",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md CP209",
    "from": "feature",
    "step8_fate": null,
@@ -55581,11 +56151,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: tests/lowertf.test.ts, the pattern-worker's 15m test, counts on the crypto sets of 15 and 30 minutes (none left).",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: ltf.ts: 0 patterns marked Lower TF on hype_15m, BTCUSDT 15m and 30m (320 to 1366 with the rule off); 1h/1d/4h keep them; lowertf tests pass. Terminal page not opened."
+    }
+   ],
    "recheck_action": "",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "EXEC.md CP214",
    "from": "feature",
    "step8_fate": null,
@@ -55608,11 +56186,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: model.test.ts (clearOf), look step CB3 at 1440 and 390.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: 108 charts at 1384/1096/390: no point label crossed by a boundary line (first view only; zoomed not measured)."
+    }
+   ],
    "recheck_action": "Labels of every family clear of the boundary lines, in the first view and zoomed.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1336",
    "from": "fix",
    "step8_fate": null,
@@ -55635,11 +56221,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: wave.test.ts and tightflag.test.ts (both fail on the engine before); before against after on 65 stocks: the same events, breakouts and number of patterns shown.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: s1337.ts: 299 confirmed flags/pennants/continuations (1d), pole start the same one bar before the breakout."
+    }
+   ],
    "recheck_action": "Every pole family: no pattern, event or signal gained or lost; the shown start before the breakout equals the one at it while both live; Pattern Scan and the Terminal's I68 with a pattern hidden under one reading.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1337; EXEC.md CP204 (5)",
    "from": "fix",
    "step8_fate": null,
@@ -55662,11 +56256,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: apps/edge-bff/tests/test_pattern_scan.py (37, five new) on a local PostgreSQL; the generated-file test.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: Engine tests pass (after-deploy screen, next slot, site of another engine, identity file) and identity --check ok. Not tried with a real deploy."
+    }
+   ],
    "recheck_action": "Deploy a changed engine to a test build: the first Screen scans every timeframe asked, the second is answered from storage, opening the page asks no worker; the live site on older code beside a newer worker does not scan at every Screen.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1338; EXEC.md CP212",
    "from": "fix",
    "step8_fate": null,
@@ -55691,7 +56293,15 @@
    "author_test": "By its author only: byte for byte against the deployed engine on 16 real sets, both profiles; the engine suite; tests/passes.test.ts.",
    "status": "waiting",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "cannot_tell",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: 106 ms a stock daily Strict 600 bars here; engine_compare --same against de61b005 no longer applies (CP217, CP221 changed results); beta Screen time not readable"
+    }
+   ],
    "recheck_action": "Run verification/chart_patterns/engine_compare.ts --same against the engine of de61b005 on sets of one hour and longer: no difference, and the milliseconds a scan; on the beta, the time a Screen of 1D, 4h and 1h takes against 15:08 UTC of 2026-12-25.",
    "tested_out_by": "none",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1339; EXEC.md CP213",
@@ -56152,9 +56762,17 @@
    "recheck_action": "After the deploy that carries it: read the identity the beta's image holds and the one pattern-worker logs at its start (event start, chart_patterns): equal. Press Screen on a timeframe whose stored scan is the old engine's: it scans again. On a scratch branch change one formula of terminal/src/calc and merge main: the generated_file tests name every file to write again.",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: build_chart_patterns_identity.mjs --check ok on HEAD; the identity follows calc/indicators.ts (byte change moves it); test_registries_current is marked generated_file. Beta/worker logs not read; the calc-formula-on-a-branch generated_file run not repeated"
+    }
+   ],
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
+   "status": "fixed",
    "from": "fix",
    "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
@@ -57016,14 +57634,23 @@
    "finding": "To check (the user 2026-12-25: \"hapus base\"): (1) no Base row, filter tick or heatmap line on Pattern Scan, 32 types in 6 families; (2) no Base in the settings of the Terminal's Chart Patterns, and a chart or preset saved with a Base type unticked opens; (3) a stored scan of an older engine with Base rows opens without them; (4) every other pattern is as before; (5) an alert or a saved filter that names a Base type fails quietly, not the page.",
    "errors": [],
    "fix_commits": [
-    "1003e30b8"
+    "1003e30b8",
+    "91f917e21"
    ],
    "fix_note": "",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "author_test": "By its author only: the engine suite, the page, Terminal and worker tests; the other families byte for byte against the engine before.",
    "status": "to_check",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-26",
+     "evidence": "Checker E3: (1) 32 types/6 families equal in engine, page, Terminal, registry (E3/t1.ts); (2) a saved list with Base types is ignored by hiddenSet, 31 of 32 (E3/tc.ts); (3) model.test asserts an old Base row is not shown (read); (5) no I68 alerts (UD451 A); Base still named in I68 texts (E3-1). (4) not measured"
+    }
+   ],
    "recheck_action": "",
    "tested_out_by": "none",
    "evidence": "EXEC.md CP217",
@@ -57056,11 +57683,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: verification/chart_patterns/sideways_engine_check.ts (162 of the 286 accepted boxes shown as the same box and 23 of the 103 others, 66 and 13 with the engine on the beta); the other patterns the same on real sets; 864 cut series without a difference; tests of the engine, the limits script, the Terminal's patterns, the Pattern Scan page and the pattern-worker.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: Lines equal the extreme bodies, no body outside before breakout, start on a line, target and invalidation right (rules.ts, ~9,700 boxes); 0 causality differences; chart_pattern_limits.py --check ok. Not done: compare against 6fe491175 and a 24-box visual look."
+    }
+   ],
    "recheck_action": "Run sideways_engine_check.ts and python3 scripts/chart_pattern_limits.py --check; scan cut series and compare with the whole; compare every other pattern with the engine of 6fe491175 (engine_compare.ts, sideways types left out); look at 24 random boxes of a set no gallery used: no body outside the lines before the breakout, each side visited twice on the chart's own timeframe.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1340; EXEC.md CP221 to CP233",
    "from": "fix",
    "step8_fate": null,
@@ -57083,11 +57718,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: tests/sideways.test.ts reads every figure of a box both ways, closes on the middle included; the figures in out/key-SM5.json equal the labels' reading.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: mirror.ts: sideways mirrors exactly on integer-price stocks except entry_bars (documented: price peak only)."
+    }
+   ],
    "recheck_action": "Read every figure of sideways.ts on real boxes and on the same bars mirrored; look for the same form in the other detectors (consolidation.ts:144).",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1341; EXEC.md CP228",
    "from": "fix",
    "step8_fate": null,
@@ -57110,11 +57753,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: a made-up channel with one close back inside (tests/sideways.test.ts, fails with the rule before); on the answered charts boxes shown twice 366 before, 31 after.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: No shown pair where the later box began before the earlier breakout without a close back past the middle (1d 40, 4h 20 stocks, dups.ts); pairs sharing 7/10 exist only after such a close."
+    }
+   ],
    "recheck_action": "On real sets count pairs of sideways boxes of the same way that share seven tenths of their bars; look at what is shown after a break that failed past the middle.",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1342; EXEC.md CP229",
    "from": "fix",
    "step8_fate": null,
@@ -57137,11 +57788,19 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: tests/sideways.test.ts (made-up paths: a price that falls through the first bar, one that starts in a rise, a complete channel); the five boxes with the user's own lines pass Strict (scripts/tests/test_chart_pattern_limits.py); of the answered boxes of the chart's own timeframe 42 right and none wrong pass.",
-   "status": "waiting",
+   "status": "fixed",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E2: Strict limits minReal 3 applied; all sideways checks pass on 1d/4h/1h/binance 4h samples; sideways tests pass; HYPE 15m 21-22 Dec box found at 64.23/65.57. Lower timeframe and Loose ask no real swings (as CP232 decided)."
+    }
+   ],
    "recheck_action": "On random boxes of real sets look at the first blue point of each: did the price come to it from the other side? Compare the boxes shown with the red lines of v16 and of the two HYPE/USDT pictures (21 to 22 and 11 to 13 December 2026, 15 minutes).",
-   "tested_out_by": "none",
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1343; EXEC.md CP232",
    "from": "fix",
    "step8_fate": null,
@@ -57163,16 +57822,25 @@
    "evidence": "EXEC.md EXEC-CHART-PATTERNS CP238 to CP241",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: Borders drag, keys, double-click, reload, resize, 390 column: ok (q13, SP1). Defects E4-3, E4-7. Mockup side-by-side comparison not done."
+    }
+   ],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: fitur",
    "fix_commits": [
     "c7424d26a",
     "b1e878565",
-    "d1140c2a1"
+    "d1140c2a1",
+    "4d700c47b"
    ],
    "from": "feature"
   },
@@ -57192,12 +57860,20 @@
    "evidence": "verification/pattern_scan/CONTRACT.md sections 2 to 4 and 6",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "cannot_tell",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: Server side verified: plan cut tests, memory-only route, works before migration 010, ahead tests (7) pass. Not run: click/scroll/sort drawing in the browser (check.mjs), candles against published files, view not moving. See E5-4."
+    }
+   ],
    "tested_out_by": "none",
    "status": "to_check",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: fitur",
    "fix_commits": [
     "c573208ca",
     "87f6d6378",
@@ -57221,12 +57897,20 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1422",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: i11.js with bundles delayed 1.5 s: 17 rows (scrolled too) drawn in 6-9 ms, 0 /bundle requests; 1 request only on hover; IN1 passed. Fixture, not the beta."
+    }
+   ],
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "c573208ca",
     "87f6d6378"
@@ -57249,12 +57933,20 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1423",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: Menus inside the window at 390/768/1096/1384; 56+40 hovered tiles contrast >=3 with 3 bold names (light and dark); three-column sort no cut head; All columns no cut cell; card height steady on row change; SP1/IN1 passed. Other pages' shared window not opened."
+    }
+   ],
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "b1e878565",
     "d1140c2a1"
@@ -57277,12 +57969,20 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1424",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "cannot_tell",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: Verified: one /candles request, /stored registered as first read (test_first_reads passes), packs bounded to 8 (timeframe, profile) entries, /candles reads no DB (test), catalog/chart_patterns.json --check ok. Not measured: opening timing, border drag on a slow laptop, PAGE_LOAD_ARCHITECTURE section 7 item by item."
+    }
+   ],
    "tested_out_by": "",
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "c8eef0700",
     "87b43ec35"
@@ -57787,12 +58487,20 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1425",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: i7.js: changed filters keep the same 1px rgb(234,234,234) border and 28px height at 390/768/1096/1384 (dark set only in i8, borders not re-measured there). Other pages not looked at."
+    }
+   ],
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "180946130"
    ],
@@ -57812,12 +58520,20 @@
    "evidence": "EXEC.md CP245",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "status": "to_check",
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: Opens on Liquidity 1B / Active; All 1,712 = Active 1,277 + Closed 435 (liquidity Any); single stages filter list and heatmap alike; keyboard ok; 390 menu inside window (i6, i7, i8)."
+    }
+   ],
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
+   "status": "checked",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: fitur",
    "fix_commits": [
     "180946130"
    ],
@@ -57839,14 +58555,23 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1426",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: Clean at 1384; 21 of 108 views at 1096/390 still have a badge on candles with free room (E4-4). Zoom/drag hopping not separately measured; C10b and G1 passed."
+    }
+   ],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
-    "b7ec63fc9"
+    "b7ec63fc9",
+    "4d700c47b"
    ],
    "from": "fix"
   },
@@ -57866,12 +58591,20 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1427",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: i-gear/i-a-gear identical in pattern_scan, alerts, screener2; test_every_page_draws_one_settings_icon passed. Not part of the fix: Terminal draws its settings button as a hexagon with a circle (terminal/src/app/assets.ts:141, indicators.ts:746), not a sun."
+    }
+   ],
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "6a318894b"
    ],
@@ -57893,14 +58626,23 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1428",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: Per-timeframe shares and partial show are in the code and api tests (22) pass; E5-6: Strict/Loose during a screen leaves the wrong profile shown. Time-left against a real clock and reload in the middle not tested (reload is known CP250)."
+    }
+   ],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
-    "6a318894b"
+    "6a318894b",
+    "4d700c47b"
    ],
    "from": "fix"
   },
@@ -57918,12 +58660,20 @@
    "evidence": "EXEC.md CP246",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "none",
-   "status": "to_check",
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: Window holds the two rules; values match chartpatterns config (scales [2,3,5,8], breakoutBufferAtr 0 strict and loose); Tab stays inside, Esc returns focus; Stage menu two columns in light/dark, arrows + Enter work (i8.js)."
+    }
+   ],
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
+   "status": "checked",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: fitur",
    "fix_commits": [
     "6a318894b"
    ],
@@ -57945,12 +58695,20 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1429",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: i1.js: longest pattern + No breakout + 10B, border dragged over its range at 100/110/125%: no cut, no overflow, no back-and-forth; check FB2 ok. Separate: Reset alone on a line (E4-7)."
+    }
+   ],
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "84ed29994"
    ],
@@ -57970,14 +58728,23 @@
    "evidence": "EXEC.md CP248",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-26",
+     "evidence": "Checker E4: Sub-tiles match the list in 30 random mixes (q1b.js) and check HM1/HM2 pass; closed family rows do not add up (E4-1)."
+    }
+   ],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: fitur",
    "fix_commits": [
-    "84ed29994"
+    "84ed29994",
+    "60007a0d9"
    ],
    "from": "feature"
   },
@@ -58208,12 +58975,20 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1430",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: test_a_timeframe_larger_than_the_screeners_answers... and over-limit pass; ANSWER_BYTES used by screen, schedule and merged read. Synthetic answer of the measured row counts (29,352 rows, 31 MB JSON): one cold merged() peaks about 195 MB traced Python memory (E5/mem.py); no single-flight, so concurrent cold openings each take that. Beta/live memory and a real scheduled run not measured."
+    }
+   ],
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "83bef6b57"
    ],
@@ -58235,12 +59010,20 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1431",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
-   "status": "waiting",
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: Script run on a migrated test DB with and without pattern_scan_candles: grants equal the migrations (E5/prov.out); provisioned-login tests of presets/drawings/cdb pass (4)."
+    }
+   ],
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
+   "status": "fixed",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "83bef6b57"
    ],
@@ -58260,14 +59043,23 @@
    "evidence": "EXEC.md CP250",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-cp-consistency-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-26",
+     "evidence": "Checker E5: The 4 CP250 tests and the rest of test_pattern_scan.py pass (48); E5-1 and E5-2 reproduce two cases where a failing timeframe loses the others. Not checked on the beta."
+    }
+   ],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: fitur",
    "fix_commits": [
-    "c3a184905"
+    "c3a184905",
+    "91f917e21"
    ],
    "from": "feature"
   },
@@ -58783,6 +59575,944 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E1-1",
+   "finding_id": "E1-1",
+   "title": "A tight flag's falling edge runs past the pullback's own low: 'breakout' on a falling bar, breakout level on the wrong side of the invalidation",
+   "errors": [
+    "M1432"
+   ],
+   "finding": "BRIS 1h Strict bullish_tight_flag:2024-09-11T16:00:2024-09-20T09:00: the line falls 65 a bar from 3350 and is 3025 at 16:00, under the pullback low 3060. The 16:00 bar (flat at 3030, down from 3090, a new low) confirms a BULLISH breakout: breakout 3025, invalidation 3060, target 3505, signal 1. idx_1d_300 40 stocks: Strict 45 of 1,234 shown confirmed tight flags have breakout <= invalidation side, Loose 241 of 2,875 rows with dups 296. Same mirrored for bearish. Expected: Invalidation on the other side of the entry line (round task; CHART_PATTERNS.md 4: close above the falling edge, invalidation = pullback low; tightflag.ts header says the line is trusted only near its bars). A bullish breakout cannot sit below the pullback low. Seen by: cd /tmp/claude-0/s/493520346487/scratchpad/round/E1/ && node --experimental-strip-types --no-warnings=ExperimentalWarning --import /home/user/saniti/apps/backtest-worker/loader/register.mjs bris.ts ; counts: tight.ts idx_1d_300 40 ; tight2.",
+   "fix_note": "ERRORS M1432",
+   "author_test": "By its author only: `tests/consistency.test.ts` (five walks on which the old engine breaks the rule, both profiles).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1432",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: the shapes",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E1-2",
+   "finding_id": "E1-2",
+   "title": "Loose does not find triples Strict finds: headProminence 0.15 reads them as head and shoulders, then refuses them",
+   "errors": [
+    "M1436"
+   ],
+   "finding": "BRIS 1d triple_bottom 2018-12-06..12-21 (prominence 0.191) and BANK 1h triple_top 2025-05-22..06-05 (0.167): shown by Strict, nothing in Loose (neither triple nor H&S). With Loose headProminence set to 0.2 both come back. Expected: Loose is the wider net (config.ts header); no document says it loses Strict triples. Seen by: cd /tmp/claude-0/s/493520346487/scratchpad/round/E1/ && node --experimental-strip-types --no-warnings=ExperimentalWarning --import /home/user/saniti/apps/backtest-worker/loader/register.mjs hp.ts ; sample: revsl.ts",
+   "fix_note": "ERRORS M1436",
+   "author_test": "By its author only: `tests/consistency.test.ts`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1436",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: the shapes",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E1-3",
+   "finding_id": "E1-3",
+   "title": "Loose does not find cups Strict finds: the wider lip tolerance takes a nearer left lip and stops searching",
+   "errors": [
+    "M1436"
+   ],
+   "finding": "cup.ts takes the nearest earlier high 'at the right lip's level' and breaks even when that draft is refused. Loose lipTol 0.25 accepts a nearer high (cup then under minCupBars), so the farther lip Strict uses is never tried. Expected: Every Strict cup also in Loose, or a document saying why (none does). Seen by: cd /tmp/claude-0/s/493520346487/scratchpad/round/E1/ && node --experimental-strip-types --no-warnings=ExperimentalWarning --import /home/user/saniti/apps/backtest-worker/loader/register.mjs cupsl.ts",
+   "fix_note": "The user 2026-12-26: \"Pakai saran Anda\" (kept as it is, EXEC.md CP253 (4))",
+   "author_test": "none",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1436",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "accepted",
+   "runs_on": "not_code",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: the shapes",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E1-4",
+   "finding_id": "E1-4",
+   "title": "A value exactly on a limit or line is decided by floating-point rounding, differently for the up and the down type",
+   "errors": [
+    "M1437"
+   ],
+   "finding": "BBTN 1d Loose tight flag: close 2391.1912 equals the line 2391.1912; original waits to bar 299 (breakout 2342.98), its mirror confirms at bar 297 (2391.19). SIMP 1h Loose bullish_flag passes parallel=0.9<=0.9 exactly and is absent in the mirrored series. Expected: Up and down types are mirrors (CHART_PATTERNS.md 2 step 3); 'close beyond' a line. Seen by: cd /tmp/claude-0/s/493520346487/scratchpad/round/E1/ && node --experimental-strip-types --no-warnings=ExperimentalWarning --import /home/user/saniti/apps/backtest-worker/loader/register.mjs mirror.ts idx_1h_300 12 ; m2.ts BBTN L bullish_tig",
+   "fix_note": "ERRORS M1437",
+   "author_test": "By its author only: `tests/consistency.test.ts` (walks on which the old engine breaks each).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1437",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: the shapes",
+   "fix_commits": [
+    "4d700c47b",
+    "c7609e8b5"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E1-5",
+   "finding_id": "E1-5",
+   "title": "Stale wording about the wedge's profile limits and the engine",
+   "errors": [
+    "M1440"
+   ],
+   "finding": "CHART_PATTERNS.md 5: 'eight limits that differ ... the other eleven are equal' (20 keys, 8 differ, 12 equal); same bullet still says 'the wedge takes the loose profile's three shape limits in both profiles' and 'The family's other limits (size, length, how open...) stay each profile's own', which CP109 and the derived WEDGE_LIMITS replaced; config.ts:315 'one set for both profiles'; chartpatterns/package.json description 'Not wired into any page or worker yet; profiles are uncalibrated'. Expected: Document and comments say what runs. Seen by: cd /tmp/claude-0/s/493520346487/scratchpad/round/E1/ && node --experimental-strip-types --no-warnings=ExperimentalWarning --import /home/user/saniti/apps/backtest-worker/loader/register.mjs cfg2.ts ; sed -n '/The wedge.s rules are one set/,",
+   "fix_note": "ERRORS M1440",
+   "author_test": "By its author only: `test_chart_patterns_doc.py`, `version-sources.test.ts`; the registries' `--check`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1440",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: the shapes",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E2-1",
+   "finding_id": "E2-1",
+   "title": "Committed registries at HEAD 91f917e21 are stale against indRegistry.json; the screener module refuses to load",
+   "errors": [
+    "M1440"
+   ],
+   "finding": "At HEAD the committed backtest-registry.json is built from an older indRegistry.json; an uncommitted regeneration sits in the working tree (not made by E2, mtime 15:54:55); screener-registry.json is still 9b8c2a762b87dc6f. Expected: Generated files are rebuilt in the same commit as their source (AGENTS.md, Generated files). Seen by: cd apps/screener-worker && node --experimental-strip-types --import ../backtest-worker/loader/register.mjs --test tests/onboarding_pointers.test.ts; git show HEAD:apps/edge-bff/backtest/src/core/backtest-registry.json | head",
+   "fix_note": "ERRORS M1440",
+   "author_test": "By its author only: `test_chart_patterns_doc.py`, `version-sources.test.ts`; the registries' `--check`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1440",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation and sideways",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E2-2",
+   "finding_id": "E2-2",
+   "title": "A continuation confirms and signals although no bar ever listed it (rest of rc1 B1-4)",
+   "errors": [
+    "M1437"
+   ],
+   "finding": "UNTR 1d continuation_down:2024-12-09:2025-01-10:ltf confirmed 2025-01-30, firstSeen = confirmed bar. Its reach passes only through bar 1707 (0.479), a bar before the pole top (scale 8) was known at 1710; no listed bar reached 0.472. Expected: CHART_PATTERNS.md section 4 continuation_up: the breakout is judged by the furthest the blade reached on the bars at which the correction could be shown (M1327). Seen by: cd /tmp/claude-0/s/493520346487/scratchpad/round/E2; node --experimental-strip-types --no-warnings=ExperimentalWarning --import /home/user/saniti/apps/backtest-worker/loader/register.mjs nl.ts   (counts: nl2.ts idx_4h_300 20 loose)",
+   "fix_note": "ERRORS M1437",
+   "author_test": "By its author only: `tests/consistency.test.ts` (walks on which the old engine breaks each).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1437",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation and sideways",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E2-3",
+   "finding_id": "E2-3",
+   "title": "At the breakout of one short reading, the ended twin of the same top reappears as a second pattern",
+   "errors": [
+    "M1437"
+   ],
+   "finding": "MIDI 4h: the nearer-pole reading (ltf:band:near, failed \"pole undone\") is duplicateOf the living far-pole reading until bar 1750; at bar 1751 the far one confirms, moves to group bc1751, and the ended one gets duplicateOf=null: two Continuation Up of one top listed (one Not broken out, one confirmed). Expected: One move, one report (CP129 keeps only the lower-timeframe reading beside the main-timeframe box, not two short readings of one top). Seen by: cd /tmp/claude-0/s/493520346487/scratchpad/round/E2; node --experimental-strip-types --no-warnings=ExperimentalWarning --import /home/user/saniti/apps/backtest-worker/loader/register.mjs one2.ts ; cd /tmp/claude-0/s/493520346487/scratchpad/",
+   "fix_note": "ERRORS M1437",
+   "author_test": "By its author only: `tests/consistency.test.ts` (walks on which the old engine breaks each).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1437",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation and sideways",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E2-4",
+   "finding_id": "E2-4",
+   "title": "CHART_PATTERNS.md: the box touches name the wrong setting and a stale value",
+   "errors": [
+    "M1440"
+   ],
+   "finding": "Continuation row says a touch is within sideways.touchZone, spaced by sideways.touchGap, and the limits are \"0 until gallery C6\". The code uses wave.box.touchZone (0.15, sideways is 0.2) and wave.box.touchGap; minTouchTop is 1 in both profiles. Expected: The document states the code. Seen by: grep -n \"sideways.touchZone\" CHART_PATTERNS.md; sed -n 152,153p wave.ts; grep minTouchTop calibration.ts",
+   "fix_note": "ERRORS M1440",
+   "author_test": "By its author only: `test_chart_patterns_doc.py`, `version-sources.test.ts`; the registries' `--check`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1440",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation and sideways",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E2-5",
+   "finding_id": "E2-5",
+   "title": "CHART_PATTERNS.md: \"left again within 5 bars\" (spike rule) is Loose only",
+   "errors": [
+    "M1440"
+   ],
+   "finding": "Strict minEntryBars is 7, so a box whose peak was left within 6 bars is refused in Strict; Loose 6 (within 5). Expected: CP222 said 5; the derivation on later answers moved Strict to 7; the document must state it (or the value goes back: derived by script, not hand-set). Seen by: grep -n \"minEntryBars\" apps/edge-bff/chartpatterns/src/calibration.ts",
+   "fix_note": "ERRORS M1440",
+   "author_test": "By its author only: `test_chart_patterns_doc.py`, `version-sources.test.ts`; the registries' `--check`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1440",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation and sideways",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E2-6",
+   "finding_id": "E2-6",
+   "title": "CHART_PATTERNS.md sideways row does not say which rules Loose and the lower timeframe do not ask",
+   "errors": [
+    "M1440"
+   ],
+   "finding": "The row gives \"at least 32 bars (27 for a lower timeframe)\", level tops/bottoms, a second swing reaching each line and at least five prices. In the profiles: Loose main minBars 27, maxSecond 1.0, minPrices 0, minReal 0; lower-timeframe boxes (both profiles) maxStep 1.0, maxFar 1.0, minReal 0, maxSecond 1.0, minPrices 0, i.e. none of these rules. Expected: CP230/CP232/CP233: asked of the chart's own timeframe (Strict for real swings and second swing); the document should say so. Seen by: sed -n 141,177p apps/edge-bff/chartpatterns/src/calibration.ts",
+   "fix_note": "ERRORS M1440",
+   "author_test": "By its author only: `test_chart_patterns_doc.py`, `version-sources.test.ts`; the registries' `--check`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1440",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation and sideways",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E3-1",
+   "finding_id": "E3-1",
+   "title": "I68 help texts still name the removed Base pattern and say 36 types (engine has 32)",
+   "errors": [
+    "M1438"
+   ],
+   "finding": "Settings info: \"Mesin pola EDGE (36 tipe)\"; tip: \"...flag, cup, base dan lainnya\"; breakout_up condition: \"(flag, triangle, double bottom, cup, base and the others...)\" Expected: CP217, user 2026-12-25 \"hapus base\": 32 types in 6 families, no Base anywhere Seen by: grep -o \"36 tipe\\|cup, base[^,)]*\" apps/edge-bff/terminal/src/data/indRegistry.json (the built lab bundle index-BaBeOrXR.js also holds \"36 tipe\")",
+   "fix_note": "ERRORS M1438",
+   "author_test": "By its author only: `chart_patterns_paint.test.ts`, `chart_patterns_draw.test.ts`, `chart_patterns_hide.test.ts` (in CI); both browser checks pass, 69 and 71.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1438",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: perbaikan",
+   "fix_commits": [
+    "91f917e21"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E3-2",
+   "finding_id": "E3-2",
+   "title": "Both I68 browser checks fail on HEAD",
+   "errors": [
+    "M1438"
+   ],
+   "finding": "i68_settings_check: 1 failure (expects 7 family boxes g:0..g:6). i68_hide_check: 2 failures, then crashes in section 9 so it prints no result and sections 10-11 never run Expected: The checks named as evidence in the ledger (65/65, 60/60) pass on the code Seen by: cd verification/terminal_api/terminal_look && node i68_settings_check.mjs <out>; node i68_hide_check.mjs <out> (lab build of 2026-12-26 11:08, engine unchanged since 07:29)",
+   "fix_note": "ERRORS M1438",
+   "author_test": "By its author only: `chart_patterns_paint.test.ts`, `chart_patterns_draw.test.ts`, `chart_patterns_hide.test.ts` (in CI); both browser checks pass, 69 and 71.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1438",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: perbaikan",
+   "fix_commits": [
+    "91f917e21"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E3-3",
+   "finding_id": "E3-3",
+   "title": "A not-yet-broken pattern's target reads \"Target\" in the Terminal and \"Target if broken\" on Pattern Scan",
+   "errors": [],
+   "finding": "Terminal I68 labels every active pattern's target \"Target\", forming/awaiting ones too; the page labels the same pattern \"Target if broken\" (badge) and \"... if broken\" (head) Expected: The two places say the same of one pattern; CP88 B uses \"if broken\" for a pattern that never broke out Seen by: read cpShownTarget(pt) vs pattern_scan chart.ts:226; script E3/d.ts counts active unbroken patterns with a drawn target on 20 daily stocks",
+   "fix_note": "EXEC.md CP253, the user's answer 2026-12-26: \"Pakai saran Anda\" (A)",
+   "author_test": "By its author only: chart_patterns_paint.test.ts, i68_hide_check.mjs 8b.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md CP253",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: perbaikan",
+   "fix_commits": [
+    "60007a0d9"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E3-4",
+   "finding_id": "E3-4",
+   "title": "The Lower TF mark is on Pattern Scan but nowhere in the Terminal",
+   "errors": [],
+   "finding": "The same pattern carries a \"Lower TF\" tag and a sentence on the page; I68's name, card and chip say nothing Expected: Same marks in both places (Lower TF is one of the two quality marks, CHART_PATTERNS.md:29). EXEC CP170 records \"no Lower TF tag for any pattern, as before\" but no user decision on it Seen by: E3/d.ts on 20 daily stocks (Strict, 600 bars); grep -rn \"lowerTimeframe\" apps/edge-bff/terminal/src",
+   "fix_note": "EXEC.md CP253, the user's answer 2026-12-26: \"Pakai saran Anda\" (A)",
+   "author_test": "By its author only: chart_patterns_draw.test.ts, i68_hide_check.mjs 8b.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md CP253",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: perbaikan",
+   "fix_commits": [
+    "60007a0d9"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E3-5",
+   "finding_id": "E3-5",
+   "title": "Stored scan candles are not covered by the engine identity",
+   "errors": [
+    "M1440"
+   ],
+   "finding": "CP241 keeps packed candles inside each stored result; their format and length come from shared/candle-pack.ts, which the identity does not read, so a change of HIST_LENGTHS/packFrom leaves stored results \"fresh\" with the old candles until the data changes Expected: A stored result never outlives a change of what made it (version.ts comment on CP71 A) Seen by: copy chartpatterns/src, terminal/src/calc, shared/candle-pack.ts, pattern-worker/src into a scratch tree; chartPatternsVersion(tree) before and after changing HIST_LENGTHS and HIST_MIN in candle-pack.ts",
+   "fix_note": "ERRORS M1440",
+   "author_test": "By its author only: `test_chart_patterns_doc.py`, `version-sources.test.ts`; the registries' `--check`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1440",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: perbaikan",
+   "fix_commits": [
+    "91f917e21"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E3-6",
+   "finding_id": "E3-6",
+   "title": "CONTRACT.md example event names a type that does not exist (\"bull_flag\")",
+   "errors": [
+    "M1440"
+   ],
+   "finding": "The event port example has \"type\": \"bull_flag\" Expected: \"bullish_flag\" (PATTERN_TYPES); a consumer is built from this document Seen by: grep -n bull_flag verification/pattern_scan/CONTRACT.md",
+   "fix_note": "ERRORS M1440",
+   "author_test": "By its author only: `test_chart_patterns_doc.py`, `version-sources.test.ts`; the registries' `--check`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1440",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Terminal I68: perbaikan",
+   "fix_commits": [
+    "91f917e21"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E4-1",
+   "finding_id": "E4-1",
+   "title": "Heatmap: a closed family row lights and counts patterns the list does not show",
+   "errors": [],
+   "finding": "Only Cup with Short Handle chosen, families closed: list \"8 on 8 stocks\"; the lit tiles (Cup family row) read 8,7,14,6 = 35. Expected: CP248 (EXEC.md:17880): \"a tile is lit while the list shows the patterns it counts ... the sum of the lit tiles is the list's number of rows\". The same row also says \"The counts do not change\". Seen by: serve on 4340; node q2.js (in E4/): Collapse all, Pattern > Only one = Cup with Short Handle, sum td[data-fcell]:not(.far).",
+   "fix_note": "EXEC.md CP253, the user's answer 2026-12-26: \"Pakai saran Anda\" (A)",
+   "author_test": "By its author only: model.test.ts, look check HM2.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md CP253",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "60007a0d9"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E4-2",
+   "finding_id": "E4-2",
+   "title": "Strict|Loose pressed while a screen runs (or whose stored read fails) is highlighted, but the list and heatmap stay the other profile",
+   "errors": [
+    "M1434"
+   ],
+   "finding": "Screen running, press Loose: segment shows Loose; list 980 (Strict), and stays so after \"Screen done\" with the pill still \"profile Strict\" and Screen marked ready, although a stored Loose screen (1,205) exists. Same when the Loose stored read fails (503): Loose highlighted, Strict rows. Expected: CP95 (CONTRACT.md section 6 head): the Strict|Loose segment \"shows at once the stored screen of that profile\"; a control and the data under it must say the same. Seen by: node q9.js (polls=8: press Screen, press Loose, wait for the end); node q10.js part A (fail=1, press Loose).",
+   "fix_note": "ERRORS M1434",
+   "author_test": "By its author only: look check S5 (fails on the page before).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1434",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E4-3",
+   "finding_id": "E4-3",
+   "title": "Sorting a column clips the line under the table",
+   "errors": [
+    "M1439"
+   ],
+   "finding": "Any sort adds \"Sorted by ... Clear sort\"; the table keeps its fixed height, so the footer under it shrinks from 34 px to 20-21 px and its text is cut in half (1096, 1384, 1864; 31 px at 390). In All columns the footer is pushed 26 px past the window body. Expected: UI_TABLES_LAYOUT T2/T3: the list ends on its card's foot; nothing cut. Seen by: node i9.js (click th \"To target\"); node i10.js (All columns); see E4/sort_1384.png",
+   "fix_note": "ERRORS M1439",
+   "author_test": "By its author only: look check T6, C10c, KR1, S3 and HM3 (each fails on the page before).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1439",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E4-4",
+   "finding_id": "E4-4",
+   "title": "Chart badges lie on candles at 1096 and 390 px although a free place exists (M1426 only partly fixed)",
+   "errors": [
+    "M1439"
+   ],
+   "finding": "108 charts: 0 overlaps at 1384, but 21 views at 1096x664 and 390x844 have a badge on candles (up to 72 candles under \"Potential Head and Shoulders\"; XIDK 1D cup at 390: \"Invalidation 7,950\" over the handle) while a clear rectangle exists elsewhere in the plot. Expected: ERRORS M1426 / CHART_INTERACTIONS (Pattern Scan row): badges \"clear of the candles where such a place is free\". check.mjs C10b only runs at 1440. Seen by: node i2.js then i3.js (free-rectangle search) and i4.js (screenshots badge_a.png, badge_b.png, badge_c.png in E4/).",
+   "fix_note": "ERRORS M1439",
+   "author_test": "By its author only: look check T6, C10c, KR1, S3 and HM3 (each fails on the page before).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1439",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E4-5",
+   "finding_id": "E4-5",
+   "title": "Note says \"15m data is not available ... screened 15m, 1h, 4h and 1D\" during the next screen",
+   "errors": [
+    "M1439"
+   ],
+   "finding": "After a screen with 15m unavailable, the next screen (15m served again) shows partial stored results, and the heatmap note names 15m both as unavailable and as screened. Expected: CP76 note text (CONTRACT section 6): names the unserved timeframes and the ones screened; the two cannot overlap. Seen by: node q12.js: set unavailable=15m, Screen; set unavailable=, polls=8, Screen, wait 2.6 s.",
+   "fix_note": "ERRORS M1439",
+   "author_test": "By its author only: look check T6, C10c, KR1, S3 and HM3 (each fails on the page before).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1439",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E4-6",
+   "finding_id": "E4-6",
+   "title": "Empty list message names a \"quality\" filter that no longer exists",
+   "errors": [
+    "M1439"
+   ],
+   "finding": "Footer: \"No pattern matches these filters. Widen the stage, timeframe, quality or liquidity, or reset the filters.\" Expected: CP95 (the user 2026-12-20): Textbook is a tag, never a filter; the control is Strict|Loose (profile). Seen by: node i16.js (Stage Reached, To target >= 20%) -> empty_reached.png",
+   "fix_note": "ERRORS M1439",
+   "author_test": "By its author only: look check T6, C10c, KR1, S3 and HM3 (each fails on the page before).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1439",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E4-7",
+   "finding_id": "E4-7",
+   "title": "\"Reset\" wraps alone to a second filter line at 1384x844",
+   "errors": [
+    "M1439"
+   ],
+   "finding": "Stage Reached + To target >= 5% at 1384: .tfl.two, line 1 holds TF..More, line 2 holds Reset only. Expected: UI_TABLES_LAYOUT row \"Reset never alone on a line\"; check.mjs:251 (KR1) asserts it but does not try this state. Seen by: node i17.js",
+   "fix_note": "ERRORS M1439",
+   "author_test": "By its author only: look check T6, C10c, KR1, S3 and HM3 (each fails on the page before).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1439",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E4-8",
+   "finding_id": "E4-8",
+   "title": "Heatmap counts and the All-timeframes bar cannot be reached by keyboard",
+   "errors": [
+    "M1439"
+   ],
+   "finding": "Count tiles carry tabindex=\"-1\" and there is no arrow/Enter handling for them; the \"All\" bar cells have no tabindex. Only heads and names are operable. Expected: A control that filters on click should be operable by keyboard (heads, names and families in the same table are). No decision or rule names tiles. Seen by: read of rendered markup plus keydown handler",
+   "fix_note": "ERRORS M1439",
+   "author_test": "By its author only: look check T6, C10c, KR1, S3 and HM3 (each fails on the page before).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1439",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E5-1",
+   "finding_id": "E5-1",
+   "title": "A screen left by its page: one failing timeframe makes the server give up on all the others",
+   "errors": [
+    "M1433"
+   ],
+   "finding": "1D fails at the worker, 4h is still scanning: the finish task stops after 6 rounds and 4h is never stored. Expected: CP250 and the recheck item: a failing timeframe does not keep the others. Seen by: PYTHONPATH=apps/edge-bff/tests bff.sh E5/test_e5.py -p conftest -k test_e5_ -s (output E5/test_e5.out; the run is in E5/test_e5.py) :: test_e5_one_bad_timeframe_drops_the_others_still_running",
+   "fix_note": "ERRORS M1433",
+   "author_test": "By its author only: `test_pattern_scan.py`, two tests that fail on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1433",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "91f917e21"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E5-2",
+   "finding_id": "E5-2",
+   "title": "A Screen whose first POST fails for one timeframe follows up none of the others",
+   "errors": [
+    "M1433"
+   ],
+   "finding": "1D's ask answers 503 while 4h is accepted: the POST is 503, no session is held, no finish task, the worker is never asked for 4h again, nothing is stored. Expected: CP250 / step() docstring: a part that fails keeps no other from being asked and stored. Seen by: PYTHONPATH=apps/edge-bff/tests bff.sh E5/test_e5.py -p conftest -k test_e5_ -s (output E5/test_e5.out; the run is in E5/test_e5.py) :: test_e5_post_that_fails_for_one_timeframe_follows_up_nothing",
+   "fix_note": "ERRORS M1433",
+   "author_test": "By its author only: `test_pattern_scan.py`, two tests that fail on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1433",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "91f917e21"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E5-3",
+   "finding_id": "E5-3",
+   "title": "A Screen accepts and stores a result of an older publication than terminal-api names",
+   "errors": [
+    "M1435"
+   ],
+   "finding": "terminal-api names a new publication, the worker still holds the old one: POST answers 200 done with the old data version. Expected: The scheduled scan asks again until the worker is on the newest (scan_to_end, CONTRACT section 4); the Screen has no such rule. Reachable while a publication is loaded and the worker's /state poll is paused (refresh.ts: the first request after a pause is served from the snapshot held). Seen by: PYTHONPATH=apps/edge-bff/tests bff.sh E5/test_e5.py -p conftest -k test_e5_ -s (output E5/test_e5.out; the run is in E5/test_e5.py) :: test_e5_screen_accepts_the_old_publications_result",
+   "fix_note": "ERRORS M1435",
+   "author_test": "By its author only: `test_pattern_scan.py`, three tests that fail on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1435",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "91f917e21"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E5-4",
+   "finding_id": "E5-4",
+   "title": "The other site can keep old candles when the newest result has a smaller id than the one it holds",
+   "errors": [
+    "M1435"
+   ],
+   "finding": "A claim row (made first) becomes the newest result after a Screen stored an older publication with a higher id: a process holding the higher id never takes the newer packs (and re-reads them from the database every tick). Expected: CONTRACT section 4: taken at the loop's tick when another site stored a newer result. Seen by: PYTHONPATH=apps/edge-bff/tests bff.sh E5/test_e5.py -p conftest -k test_e5_ -s (output E5/test_e5.out; the run is in E5/test_e5.py) :: test_e5_other_site_candles_stuck_when_the_newest_row_has_a_smaller_id",
+   "fix_note": "ERRORS M1435",
+   "author_test": "By its author only: `test_pattern_scan.py`, three tests that fail on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1435",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "91f917e21"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E5-5",
+   "finding_id": "E5-5",
+   "title": "A scheduled slot is lost when terminal-api cannot be read at that minute",
+   "errors": [
+    "M1435"
+   ],
+   "finding": "At 11:00 /state is unreadable: the run is 'skipped', the loop marks the slot started and never tries again, although terminal-api is back at 11:05 (checked again 14:59). Expected: PS-R13: every timeframe at 11:00 and 15:00; a missed slot runs once (today only after a restart). Seen by: PYTHONPATH=apps/edge-bff/tests bff.sh E5/test_e5.py -p conftest -k test_e5_ -s (output E5/test_e5.out; the run is in E5/test_e5.py) :: test_e5_slot_lost_when_state_unreadable",
+   "fix_note": "ERRORS M1435",
+   "author_test": "By its author only: `test_pattern_scan.py`, three tests that fail on the code before.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1435",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "91f917e21"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E5-6",
+   "finding_id": "E5-6",
+   "title": "Strict/Loose pressed while a screen runs: the page ends showing the other profile's rows under the chosen toggle",
+   "errors": [
+    "M1434"
+   ],
+   "finding": "Screen (Strict), press Loose during it: after 'Screen done' the toggle reads Loose, the rows and price pill are Strict, no /stored for loose is ever asked; partial updates also stop. Expected: CONTRACT intro (CP95 A): Strict | Loose shows at once the stored screen of that profile; M1428 recheck names Strict/Loose during a screen. Seen by: cd apps/edge-bff/pattern_scan; PORT=4350 serve.mjs; NODE_PATH=$(npm root -g) node E5/look.cjs",
+   "fix_note": "ERRORS M1434",
+   "author_test": "By its author only: look check S5 (fails on the page before).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1434",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E5-7",
+   "finding_id": "E5-7",
+   "title": "The 'not available' note contradicts itself when the only chosen timeframe is not served",
+   "errors": [
+    "M1439"
+   ],
+   "finding": "Only 15m chosen, publication without 15m: note reads '15m data is not available right now; screened 15m, 1h, 4h and 1D.' Expected: CP76: the note names what is missing and what was screened. Seen by: serve.mjs on 4350; node E5/look3.cjs",
+   "fix_note": "ERRORS M1439",
+   "author_test": "By its author only: look check T6, C10c, KR1, S3 and HM3 (each fails on the page before).",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1439",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "4d700c47b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E5-8",
+   "finding_id": "E5-8",
+   "title": "CONTRACT section 3 and 4 behind the code",
+   "errors": [
+    "M1440"
+   ],
+   "finding": "Section 3 POST row gives the 202 as {state,key,progress} without `timeframes` (CP246, sent by the code and read by the page); section 4 opens with 'one row per (timeframe, profile, data version), unique' while the unique index and the later text include engine. The comment in save() says `previous` is 'read inside the lock' but finished() reads it outside. Expected: CONTRACT describes routes and storage as built. Seen by: grep -n progress verification/pattern_scan/CONTRACT.md (line 164); migration 20261217_020 unique index",
+   "fix_note": "ERRORS M1440",
+   "author_test": "By its author only: `test_chart_patterns_doc.py`, `version-sources.test.ts`; the registries' `--check`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1440",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "91f917e21"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E5-9",
+   "finding_id": "E5-9",
+   "title": "ACCESS_MATRIX still says the Pattern Scan capability migration is not applied and the tab work is on the session branch",
+   "errors": [
+    "M1440"
+   ],
+   "finding": "Line 149: 'migrasi 20261217_021, ditulis, belum diterapkan' and 'di branch sesi'. Expected: DATABASE_CHANGELOG.md 2026-12-17: applied on the shared database; CP53 B is deployed. Seen by: grep -n 'belum diterapkan' ACCESS_MATRIX.md; DATABASE_CHANGELOG.md:262-269",
+   "fix_note": "ERRORS M1440",
+   "author_test": "By its author only: `test_chart_patterns_doc.py`, `version-sources.test.ts`; the registries' `--check`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1440",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "91f917e21"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261226-cp-consistency-r1/E5-10",
+   "finding_id": "E5-10",
+   "title": "pattern-worker's memory and existence are stated two ways",
+   "errors": [
+    "M1440"
+   ],
+   "finding": "railway.ts comment says 'DECLARED, NOT CREATED' and '2 GB proposed, not measured' above limitOverride 4000000000; README 'Deploy' says 2 GB while its Memory paragraph says 4 GB; the README says the user created the service on 2026-12-18. Expected: CP247: 4 GB since 2026-12-26. Seen by: sed -n 336,362p .railway/railway.ts; grep -n '2 GB' apps/pattern-worker/README.md",
+   "fix_note": "ERRORS M1440",
+   "author_test": "By its author only: `test_chart_patterns_doc.py`, `version-sources.test.ts`; the registries' `--check`.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1440",
+   "run": "agents_20261226-cp-consistency-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "91f917e21"
+   ],
+   "from": "fix"
   },
   {
    "key": "errors/M1460",
