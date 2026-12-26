@@ -182,7 +182,7 @@ function bar() {
   const n = `<span class="bx-n" id="cnt"><b>${nf(left())}</b> of ${nf(M.total)}<span class="bx-w"> stocks</span></span>`;
   const mb = (k: string, t: string, on: boolean, c = '', end = !c, title = t) => `<button type="button" class="btn fb f-${k}${on ? ' set' : ''}" title="${esc(title)}" data-a="menu:${k}" aria-haspopup="dialog" aria-expanded="${popK === k}">${c}${/ \+\d+$/.test(t) ? `<span class="fbt">${esc(t.replace(/ \+\d+$/, ''))}</span><span class="fbn">${t.match(/\+\d+$/)![0]}</span>` : `<span class="fbt">${esc(t)}</span>`}${end ? ic('chev') : ''}</button>`, rs = `<button type="button" class="bx-a hit" data-a="ureset" title="Back to the default filters"${sameU(u, freshUni()) ? ' disabled' : ''}>Reset</button>`;
   // the page's head names the screen that is open, so the button only says whether it is a ready-made one
-  draw($('bar'), `<div class="bx frow">${mb('presets', 'Presets', !!presetOf(), ic('a-star'), true, presetOf()?.n)}<i class="vl" aria-hidden="true"></i>${F.map(f => mb(f[0], f[1], f[2])).join('')}${mb('more', 'More', more > 0, more ? `<span class="cnt">${more}</span>` : ic('filter'))}${n}${rs}</div>`);
+  draw($('bar'), `<div class="bx frow">${mb('presets', 'Presets', !!presetOf(), ic('a-star'), true, presetOf()?.n)}<i class="vl" aria-hidden="true"></i>${F.map(f => mb(f[0], f[1], f[2])).join('')}<span class="fgr">${mb('more', 'More', more > 0, more ? `<span class="cnt">${more}</span>` : ic('filter'))}${n}${rs}</span></div>`);
 }
 
 /** a company's logo, else the first two letters of its code (an image that fails gives way to them) */
