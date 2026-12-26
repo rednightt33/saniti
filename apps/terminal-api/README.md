@@ -226,6 +226,10 @@ days.
 
 ## The asset shelf (EXEC-CRYPTO-PAGES T2, the user's go 2026-12-25)
 
+- **A grant's commit does not wait for the database's disk** (ERRORS M1172, UD717; `app/store.py` `tx(records=True)`: `SET LOCAL synchronous_commit = off`
+  in the transactions that write only the records of a grant or of `/history`: the audit row, a service's counted hour). Every other session sees the
+  rows at once, so a quota counts them; a crash of PostgreSQL may lose those of its last 0.6 s. Sign-ins, sessions, passwords and the
+  administrator's changes wait as before. The six-hourly tidying of old rows runs on a thread of its own.
 - **Which publication is current is read in the background** (ERRORS M1170; `app/bucket.py` `keep`, started by `create_app` for every
   shelf): each shelf's `state.json` once at the start and then every 60 s, so no request waits for the bucket's region to learn it. A
   request reads it itself only when nothing was read yet or the thread missed three rounds. A failed read keeps the publication held and

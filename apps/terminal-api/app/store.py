@@ -86,9 +86,16 @@ class Store:
         self.pool.close()
 
     @contextmanager
-    def tx(self):
+    def tx(self, records=False):
+        """One transaction. `records` (ERRORS M1172, the user 2026-12-26: "Hilangkan jeda itu"): it writes nothing but the
+        records of a grant (the audit row, a service's counted hour, an owner's row made from its key), so its commit does not
+        wait for the database's disk, which now and then took 0.5 to 1.6 s while a person waited for the opening. Every other
+        session sees the rows at once, so a quota counts them as before; a crash of PostgreSQL may lose those of its last
+        moments (three times wal_writer_delay, 0.6 s). Accounts, sessions, passwords and settings never ask for it."""
         with self.pool.connection() as c:
             with c.transaction():
+                if records:
+                    c.execute('SET LOCAL synchronous_commit = off')
                 yield c
 
     def ready(self):
