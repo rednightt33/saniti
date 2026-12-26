@@ -25257,7 +25257,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution:** (display, permanent) the 202 answer names each timeframe's share (`timeframes`), the page fills the timeframes' buttons, says how long is left from the pace of the last 45 s, and reads the stored results each time a timeframe ends; the chart of a pattern of another timeframe is left as it is. (time) `PATTERN_THREADS` 2 to 10 on pattern-worker (`6eadb32b`; the user: "untuk kita pakai 10 prosesor saja"); the first Screen with them is to be measured.
 - **Status:** `check.mjs` S4, `model.test.ts` (the time left), `test_pattern_scan.py` (the shares).
 
-### M1429 — Pattern Scan: "Liquidity:" without its value, the filter's words cut (found 2026-12-26 by the main agent on the user's picture of the beta; not deployed, fixed on the branch in `84ed29994`; tested by its author only)
+### M1429 — Pattern Scan: "Liquidity:" without its value, the filter's words cut (found 2026-12-26 by the main agent on the user's picture of the beta; fixed in `84ed29994`, on the beta since `6eb104e32` (2026-12-26, edge-bff `1dae3342`); tested by its author only)
 
 - **Symptom:** with Continuation Up, Stage Forming and Reset shown, in a list about 1,000 px wide, the Liquidity filter reads "Liquidity:"; its "≥ 1B" is gone.
 - **Verified root cause:** the line's shape was chosen from its width alone (800 and 1,010 px), whatever words it held; the browser's lists were the only parts that could shrink, so longer words beside them took their room and cut the text without a mark.
