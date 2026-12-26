@@ -46,6 +46,9 @@ export interface StorageEntry {
      page's own latest value is written once more instead of the server's taking its place, and another window's write of it
      is not sent a second time from here */
   mine?: true;
+  /* a `sync` key holding a list of items that each have an `id` (saved screens): when another tab or device wrote the list
+     first, the two lists are put together item by item (mergeById) instead of one taking the other's place */
+  merge?: true;
   where: string;                     // who writes it
   what: string;                      // what it holds, in plain words
 }
@@ -161,7 +164,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'edge.pattern_split', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the sizes of the panels' },
   { key:'edge.pattern_poles', match:'exact', area:'local', kind:'user', sync:true, cap:'pattern_scan.view', where:'a lab tab\'s page', what:'the pole starts set on chart patterns, for the targets they give' },
   // EXEC-SCREENER-SIMPLE stage 3: a lab tab's page
-  { key:'scrn.saved', match:'exact', area:'local', kind:'user', sync:true, cap:'screener2.view', where:'a lab tab\'s page', what:'the screens a person saved: their conditions and filters, under a name' },
+  { key:'scrn.saved', match:'exact', area:'local', kind:'user', sync:true, cap:'screener2.view', merge:true, where:'a lab tab\'s page', what:'the screens a person saved: their conditions and filters, under a name' },
   { key:'scrn.cols', match:'exact', area:'local', kind:'user', sync:true, cap:'screener2.view', where:'a lab tab\'s page', what:'extra columns chosen' },
   { key:'scrn.order', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'column order' },
   { key:'scrn.panes', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'widths of the two side panels' },
@@ -816,6 +819,7 @@ export const edge: SessionClient = sessionClient();
 /** the keys copied to the account (registry `sync`) */
 export const SYNC_KEYS: readonly string[] = Object.freeze(STORAGE.filter(e => e.sync && e.match === 'exact' && e.area === 'local').map(e => e.key));
 const MINE: ReadonlySet<string> = new Set(STORAGE.filter(e => e.mine).map(e => e.key));
+const MERGE: ReadonlySet<string> = new Set(STORAGE.filter(e => e.merge).map(e => e.key));
 export const PREFERENCES_URL = '/api/v1/preferences';
 /** {key: version}: what the account held when this browser and it were last level (ERRORS M1096) */
 const BASE_KEY = 'edge-prefs-base';
@@ -830,6 +834,18 @@ interface PrefState { version: number | null; value: string | null }
    value another client wrote as other JSON is kept as its JSON text */
 const asText = (v: unknown): string | null => v == null ? null : typeof v === 'string' ? v : JSON.stringify(v);
 const jsonBytes = (v: string) => { try { return new TextEncoder().encode(JSON.stringify(v)).length } catch { return v.length * 3 } };
+
+/** Two versions of a list of items with an `id`, both made from `base` (the list both sides were last level with): what either side
+    added or changed stays, what either side took away goes; an item both changed is this browser's. The order: this browser's own, then
+    what it did not have. Null when one of them is no such list: then the server's value stands. */
+export function mergeById(base: string | null, mine: string | null, theirs: string | null): string | null {
+  const list = (t: string | null): Map<string, unknown> | null => { try { const v = t === null ? [] : JSON.parse(t); return Array.isArray(v) && v.every(x => x && typeof x === 'object' && typeof x.id === 'string') ? new Map(v.map(x => [x.id, x])) : null } catch { return null } };
+  const b = list(base), m = list(mine), t = list(theirs); if (!b || !m || !t) return null;
+  const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y), out: unknown[] = [];
+  for (const [id, x] of m) if (t.has(id)) out.push(same(x, b.get(id)) ? t.get(id) : x); else if (!b.has(id) || !same(x, b.get(id))) out.push(x);
+  for (const [id, x] of t) if (!m.has(id) && (!b.has(id) || !same(x, b.get(id)))) out.push(x);
+  return JSON.stringify(out);
+}
 
 /** the account copy of the `sync` keys, run by the shell after its session read (`client`: the shell's session).
     The routes (app/preferences.py):
@@ -904,7 +920,10 @@ export function preferences(client: { send: SessionClient['send'] }, opts: { del
         state.set(key, { value:server, version:current.version }); level({ [key]:current.version });
         /* the value moved on while this one was on its way (another tab of this browser sent it first): the newer one goes */
         let now: string | null = null; try { now = local()?.getItem(key) ?? null } catch { /* storage off */ }
-        if (!MINE.has(key) && now !== null && now !== value) note(key);
+        // a list of items: both sides' stay, with what this browser holds by now
+        const both = MERGE.has(key) ? mergeById(was?.value ?? null, now, server) : null;
+        if (both !== null) { keep(key, both); if (again) await put(key, false); else note(key) }
+        else if (!MINE.has(key) && now !== null && now !== value) note(key);
         else if (!MINE.has(key)) keep(key, server);
         else if (again) await put(key, false);
       } else if (again) {

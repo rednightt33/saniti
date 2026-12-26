@@ -120,7 +120,8 @@ function keepDecimals(v: number, d: number): number {
   const a = Math.abs(v);
   if (a === 0 || a >= 0.5 * 10 ** -d) return d;
   for (let k = d + 1; k <= d + 4; k++) if (a >= 0.5 * 10 ** -k) return k;
-  return d;
+  // smaller still (a price move per share traded): two figures of it, not a 0 it is not; past twelve decimals it is arithmetic, not a value
+  return a >= 1e-12 ? Math.min(12, Math.ceil(-Math.log10(a)) + 1) : d;
 }
 const pctDecimals = (v: number) => Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2;
 /** A number in compact notation with its sign (U+2212) and about three significant digits: 1.24M, −15.1M, 980,
@@ -142,6 +143,7 @@ export function compact(v: number | null | undefined): string {
 /** A value in its format; '—' when missing (the caller shows n/a with its reason for an NA cell, never this). */
 export function fmtValue(v: number | null | undefined, f: ValueFormat): string {
   if (v == null || !isFinite(v)) return '—';
+  if (Math.abs(v) < 1e-12) v = 0;   // what arithmetic leaves of a zero has no sign and no figures
   const a = Math.abs(v);
   switch (f) {
     case 'pct_signed': { const d = keepDecimals(v, pctDecimals(v)); return sign(v) + nf(a, d) + '%' }

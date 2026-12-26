@@ -57302,14 +57302,22 @@
    "recheck_action": "",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
+   "recheck": [
+    {
+     "run": "agents_20261226-scr2-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "x.cjs: table and row nodes kept after a press; no .why hit area covering the page; broker list opens above the Add window (br360.png). 'Try again' state not re-tried"
+    }
+   ],
+   "tested_out_by": "agents_20261226-scr2-r1",
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "7c28cc02d"
    ],
-   "status": "waiting",
+   "status": "fixed",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1240"
@@ -57361,12 +57369,12 @@
    "fix_note": "",
    "runs_on": "beta",
    "author_test": "By its author only: tests/test_screener2.py, screener2/tests, terminal-api tests/test_screener_table.py, the mockup's checks on the same sources, and one walk through the page in the shell on the real table (2026-12-26).",
-   "status": "to_check",
+   "status": "checked",
    "open_row": "",
    "recheck": [],
    "recheck_action": "",
-   "tested_out_by": "none",
-   "evidence": "apps/screener-table/README.md",
+   "tested_out_by": "agents_20261226-scr2-r1",
+   "evidence": "apps/screener-table/README.md · checked by agents_20261226-scr2-r1 (2026-12-26). Ten checkers, 91 findings: errors/M1257 to M1262 of this list; one more was no defect (the mark of a stock without a trade stands in its row), one stays open (UD927 c).",
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
@@ -57384,14 +57392,22 @@
    "recheck_action": "",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
+   "recheck": [
+    {
+     "run": "agents_20261226-scr2-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "w/5/s7.cjs: 18 widths, hid:stale/brk and cap/adv/price: 0 row (top) changes; only 3 of 1,080 positions moved, at 1536 px with Mega cap, a 5 px shift by the shorter count text in the same row"
+    }
+   ],
+   "tested_out_by": "agents_20261226-scr2-r1",
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "d64e6b718"
    ],
-   "status": "waiting",
+   "status": "fixed",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1241"
@@ -57409,14 +57425,22 @@
    "recheck_action": "",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
+   "recheck": [
+    {
+     "run": "agents_20261226-scr2-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "r.cjs: find with 0 rows card ends under foot; almost-match 2 rows card ends at the foot (almost_1440.png); 10 rows at 1920x1100 lastRow 627, foot 626."
+    }
+   ],
+   "tested_out_by": "agents_20261226-scr2-r1",
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "7ad6016c1"
    ],
-   "status": "waiting",
+   "status": "fixed",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1242"
@@ -57459,15 +57483,23 @@
    "recheck_action": "",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
+   "recheck": [
+    {
+     "run": "agents_20261226-scr2-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "x.cjs at 1440x900: 162 rows, name/condition/button within 1.5 px of the row middle (0 off), every row has a menu, no number cut, 4 group clicks and a wheel move the mark"
+    }
+   ],
+   "tested_out_by": "agents_20261226-scr2-r1",
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "d5de1b11e",
     "8e607c00b"
    ],
-   "status": "waiting",
+   "status": "fixed",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1244"
@@ -57481,16 +57513,25 @@
    ],
    "finding": "ERRORS M1245 symptom: at 125% one row of points of the text under it showed above the head of the Add window (17 of 255) and of the results table (232 of 255) while scrolling.",
    "fix_note": "verification/screener/new_screener/window.css, page.css",
-   "author_test": "By its author only: gates.cjs look at 125% and 150%, three scroll places.",
+   "author_test": "By its author only: gates.cjs look at 125% and 150%, three scroll places. The parts the check round found left (M1262) fixed again and tested by the author only.",
    "recheck_action": "",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-scr2-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-26",
+     "evidence": "Results table head band clean at 110/125/150% and Add window clean at 110/125% (px.py, z3.cjs); Add window still shows a 1px line at 150% and 175% (finding 8-8)."
+    }
+   ],
    "tested_out_by": "",
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
-    "d5de1b11e"
+    "d5de1b11e",
+    "34741caea"
    ],
    "status": "waiting",
    "from": "fix",
@@ -57510,14 +57551,22 @@
    "recheck_action": "",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
+   "recheck": [
+    {
+     "run": "agents_20261226-scr2-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "FL54 'Marked when' choices give 337/248/647/70 stocks (signal s1, n=20), all different; FL23 'Top 3, in %' values 0.67..98 labelled %, 'Brokers adding' 1..3 counts brokers and 'more than 2' passes 846; 'Top 3, today' in Rp B -6..196. Remainder: see 7-13 (One broker default never passes)."
+    }
+   ],
+   "tested_out_by": "agents_20261226-scr2-r1",
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "8e607c00b"
    ],
-   "status": "waiting",
+   "status": "fixed",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1246"
@@ -57535,14 +57584,22 @@
    "recheck_action": "",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
+   "recheck": [
+    {
+     "run": "agents_20261226-scr2-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "x.cjs/y.cjs: presets, radar, index, sector reach their end at 1280x720, 1024x576, 390x844; More reaches it too but at 1024x576 only after a second placement, and opens as a sliver (finding 9-7)"
+    }
+   ],
+   "tested_out_by": "agents_20261226-scr2-r1",
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "45357fef9"
    ],
-   "status": "waiting",
+   "status": "fixed",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1247"
@@ -57560,14 +57617,22 @@
    "recheck_action": "",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
+   "recheck": [
+    {
+     "run": "agents_20261226-scr2-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "builder card ends with its content at 0 and 2 conditions (zero.png, open.png), capped at the window's foot with 10 (ten_10_1440x900.png). 1 and 5 not measured separately."
+    }
+   ],
+   "tested_out_by": "agents_20261226-scr2-r1",
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "759ea3508"
    ],
-   "status": "waiting",
+   "status": "fixed",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1248"
@@ -57581,16 +57646,25 @@
    ],
    "finding": "ERRORS M1249 symptoms (1) to (8): up to 50 Tab stops in the table; one empty number marked both fields; the phone's rows unfilled and its fields under 16 px; wrong roles, two buttons without a name, no spoken count; a pill at 4.27:1; ticks of 14 px; sentences broken before a dot; the gear on the sort mark.",
    "fix_note": "verification/screener/new_screener/page.ts, page.css, menus.css, window.css",
-   "author_test": "By its author only: checks.cjs keys, axe-core in 57 states, gates.cjs look and still.",
+   "author_test": "By its author only: checks.cjs keys, axe-core in 57 states, gates.cjs look and still. The parts the check round found left (M1262) fixed again and tested by the author only.",
    "recheck_action": "",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-scr2-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-26",
+     "evidence": "(1),(2),(4 names),(8 Shift+arrow) re-tested fixed (m.cjs, cc.cjs); (3) inputs are 16 px but selects are not (unverified effect); keyboard focus is still lost after many actions (9-6), a part the audit did not cover"
+    }
+   ],
    "tested_out_by": "",
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
-    "759ea3508"
+    "759ea3508",
+    "34741caea"
    ],
    "status": "waiting",
    "from": "fix",
@@ -57610,14 +57684,22 @@
    "recheck_action": "",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
+   "recheck": [
+    {
+     "run": "agents_20261226-scr2-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "test_notify_retry.py 3 passed (all 10 senders on the (2,4,8,15,30,60,60) schedule); backend-tests.yml:735 runs the whole scripts/tests; idx-redis-worker send_notice and asset workers read NOTIFY_RETRY_DELAYS; no unlisted .py/.ts/.sh reader found; idx-redis-worker deploy d30fcd60 SUCCESS 2026-12-26 11:55"
+    }
+   ],
+   "tested_out_by": "agents_20261226-scr2-r1",
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "4f977bc2d"
    ],
-   "status": "waiting",
+   "status": "fixed",
    "from": "fix",
    "area": "Telegram senders and CI",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1252"
@@ -57635,14 +57717,22 @@
    "recheck_action": "",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
+   "recheck": [
+    {
+     "run": "agents_20261226-scr2-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "w/4/mix.cjs: tab inert then shown -> meta asked once (metaHits 1) and new dates read; w/4/warm.cjs: two 503 SCREENER_NOT_READY -> \"preparing its figures\", third ask opens 25 rows. Its follow-on fault is finding 4-3."
+    }
+   ],
+   "tested_out_by": "agents_20261226-scr2-r1",
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "2c6ab81ae"
    ],
-   "status": "waiting",
+   "status": "fixed",
    "from": "fix",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1253"
@@ -57656,16 +57746,25 @@
    ],
    "finding": "ERRORS M1255 symptom.",
    "fix_note": "apps/edge-bff/screener2/src/page.ts, src/styles/menus.css",
-   "author_test": "By its author only: gates.cjs still (21 widths), look, rows.",
+   "author_test": "By its author only: gates.cjs still (21 widths), look, rows. The parts the check round found left (M1262) fixed again and tested by the author only.",
    "recheck_action": "",
    "run": "",
    "open_row": "",
-   "recheck": [],
+   "recheck": [
+    {
+     "run": "agents_20261226-scr2-r1",
+     "round": 1,
+     "verdict": "partly",
+     "date": "2026-12-26",
+     "evidence": "One line from 1360 to 1486, but two lines again at 1487-1495 and 1557-1572 (frow2.cjs, finding 8-7)."
+    }
+   ],
    "tested_out_by": "",
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
-    "0d6f4a9f5"
+    "0d6f4a9f5",
+    "34741caea"
    ],
    "status": "waiting",
    "from": "fix",
@@ -57895,17 +57994,175 @@
    "recheck_action": "",
    "run": "",
    "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
+   "recheck": [
+    {
+     "run": "agents_20261226-scr2-r1",
+     "round": 1,
+     "verdict": "fixed",
+     "date": "2026-12-26",
+     "evidence": "r.cjs: images of 64-1000 px natural size drawn 24x24 (detail 36x36), letters where missing; watched eye has an open pupil (c.png). Invented logo files only."
+    }
+   ],
+   "tested_out_by": "agents_20261226-scr2-r1",
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "527c3c806"
    ],
-   "status": "waiting",
+   "status": "fixed",
    "from": "fix",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1256"
+  },
+  {
+   "key": "errors/M1257",
+   "finding_id": "M1257",
+   "title": "The new Screener's daily calculation could stop for good, or go stale, and nobody would be told",
+   "errors": [
+    "M1257"
+   ],
+   "finding": "The checkers' own words: 3-1: After the disk fills once, a half-written stock file is kept under its final name and every later round fails on it, even after space is given back. | 3-3: /health says all is well while the publication cannot be read, and its failure count starts again with every new publication. | 3-5: A table file cut short is not repaired: after a restart the Screener stays 'not ready' while /health says ok, because the same publication is judged unchanged. | 3-6: A publication that holds only part of the stocks replaces the full table without any check or note. | 3-7: When the new table cannot be opened, /health reports the new publication time over the old table, with no error, and does not try again until another publication. | 3-8: If the DuckDB file fails, /v1/ai names the old file but says it belongs to the new table. | 4-4: When the table service cannot read the publication, its health stays clean and the page says it is calculating its first table | 10-3: The service cannot read publications and still reports healthy with no error, so the table can stay old without any sign",
+   "fix_note": "apps/screener-table, apps/edge-bff/screener2, apps/edge-bff/app/screener2.py, app/table_health.py, apps/telegram-monitor",
+   "author_test": "By its author only: service.test.ts and test_table_health.py; a full table of real data.",
+   "recheck_action": "",
+   "run": "agents_20261226-scr2-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "34741caea"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1257"
+  },
+  {
+   "key": "errors/M1258",
+   "finding_id": "M1258",
+   "title": "Figures of the new Screener that were not what was asked for",
+   "errors": [
+    "M1258"
+   ],
+   "finding": "The checkers' own words: 1-3: A close exactly equal to its average is counted as above, below or a new crossing because of rounding in the running sum | 2-1: \"Top 3 buyers\" and \"One broker\" on Days in a row (FL26), Share of all trading (FL36) and Net buying rank rupiah (FL37) silently count only foreign investors' trades | 2-2: Net lots by group (FL57): \"Institutions\" and \"Retail\" count only the foreign investors' trades of those brokers | 2-3: With Side = Selling, \"Top 1/3/5 buyers\" computes the top SELLERS instead | 2-6: The size filter counts an unknown market cap as zero, so 42 stocks without a figure are listed as Micro cap | 4-1: \"Unexplained price move\" (FL61) has no value for any stock, so every condition on it matches nothing and the page blames the condition | 7-3: Donchian 'Price below low line' passes stocks whose own cell shows the price ABOVE the line (+0.36%, +4.00%) | 7-4: The '30 days' column states the change over 30 trading days but computes it over 29 | 7-7: 'Micro cap' (below Rp 1T) includes stocks whose market cap is unknown | 10-1: An unknown operator named like a built-in object property (toString, constructor, valueOf, __proto__) is accepted and every stock matches | 10-4: Text booleans in the filter bar are read as true, so \"stale\": \"false\" hides the stale stocks | 7-13: 'Brokers adding' with 'One broker' starts at 'more than 2', which can never pass | 7-8: 'Price move per share' shows 0.00 for 170 of 862 stocks whose figure is not zero | 7-9: Stochastic RSI and MFI cells can read '−0.0'",
+   "fix_note": "apps/screener-table, apps/edge-bff/screener2, apps/edge-bff/app/screener2.py",
+   "author_test": "By its author only: the checkers' own calculations run again on the new table, 0 different.",
+   "recheck_action": "",
+   "run": "agents_20261226-scr2-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "34741caea"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1258"
+  },
+  {
+   "key": "errors/M1259",
+   "finding_id": "M1259",
+   "title": "The new Screener's page said one thing and stood in another",
+   "errors": [
+    "M1259"
+   ],
+   "finding": "The checkers' own words: 3-2: The date of the 1h, 4h, 15m candles and of the Radar board is never shown, so old intraday figures are screened under today's price date. | 3-4: Right after a deploy that changes the list of indicators, the new server reads the old table with the new list: a setting can show another setting's figures and a new indicator matches no stock. | 4-2: Intraday conditions can be an older trading day than \"Prices up to\", and no date of them is shown anywhere | 4-3: After new data arrives, the date badges and \"Updated\" move to the new day while the table below still holds the old figures | 4-5: If looking up a stock outside the results fails, the detail keeps the previous stock while \"Open in Terminal\" opens the new one | 4-6: A page left open over a deploy that changes only the indicator list is never told, though its settings are sent as positions in the list | 4-7: A page that stays in front never looks for new data and its button keeps saying \"Up to date\" | 2-7: The Radar filter shows no date anywhere, although Radar has its own date | 2-9: For 12 stocks the broker figure is older than the date the cell states | 5-1: While a change waits for Screen now, a looked-up stock is judged with the new (unscreened) conditions but shown under the old condition texts | 5-2: A stock with no sector (21 of 862, e.g. EDGE, AKKU) breaks the page: the detail panel and the table stop updating | 5-3: 'At least 2' followed by switching a condition off (or deleting/Clear) makes the screen impossible to run, while the box shows 1 | 5-4: A slow look-up that answers after a later click replaces the panel with the older stock | 5-5: A Radar list picked but not yet screened shows as failed (cross) in the detail panel | 5-6: With Match 'Any', a stock that meets 0 of 2 conditions is headed 'Why it almost passed' | 5-7: The SMA/EMA two-line boxes accept the same Fast and Slow length; the page offers Screen now and then says the stocks could not be read | 5-10: When a new publication is seen while edits wait, the dates and 'Updated' change over the old table | 5-11: The Reset toast says 'every stock, no conditions' while the table still shows the old 34 matches | 5-12: Ticked stocks stay selected after a new screen that no longer lists them | 5-13: A change that is taken back leaves the preset marked 'edited' | 6-5: Radar counts belong to the other stock universe after Reset or after opening a saved screen | 7-6: Fast and Slow lengths: choosing the same length as Slow gives 'The stocks could not be read again', and Fast may be longer than Slow | 8-6: After a preset (or any change that removes conditions) and before 'Screen now', the gear on the old condition column heads does nothing. | 9-1: In the Add window, pressing Enter after typing a new value for a condition already added removes the condition (also a second Enter in the search box) | 10-2: When a re-screen fails, the page hides the reason in a hover tooltip and shows the same sentence for every failure | 10-5: The service's Retry-After of a 429 is dropped by edge-bff although its contract and docstring say it is relayed | 10-6: \"Liquid stocks only\" on a failed meta request changes the screen but shows the old toggle and says Up to date",
+   "fix_note": "apps/screener-table, apps/edge-bff/screener2, apps/edge-bff/app/screener2.py",
+   "author_test": "By its author only: checks.cjs round, and the same steps in EDGE's shell on real figures.",
+   "recheck_action": "",
+   "run": "agents_20261226-scr2-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "34741caea"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1259"
+  },
+  {
+   "key": "errors/M1260",
+   "finding_id": "M1260",
+   "title": "Words of the new Screener that did not say what is calculated",
+   "errors": [
+    "M1260"
+   ],
+   "finding": "The checkers' own words: 1-1: 'Distance to middle' of Bollinger, Keltner and Donchian is not a distance to the middle: it is the position inside the band (0 = lower, 50 = middle, 100 = upper), shown with % | 1-2: The '20-day average' (OBV, PVT, A/D) and '255-day average' (NVI, PVI) are exponential averages, not averages | 1-5: 'Bollinger squeeze' counts a tie as a squeeze, although the page says narrower than on all of those days | 2-4: \"Value traded a day\" (FL28) is a price figure read at the broker date, so it disagrees with the \"Value\" filter on the same page | 2-5: Broker-price indicators say \"today's price\" but compare the close of the last broker day, while the row shows today's price | 2-8: Top buyers vs sellers (FL48) says 1 means only buyers and -1 only sellers, but it can never be either and is empty for many stocks | 5-8: Two conditions of one indicator that differ only in a second setting get identical column names | 7-1: 'Distance to middle' of Bollinger, Keltner and Donchian is not a distance to the middle: it is the position in the band (0 = lower band, 50 = middle, 100 = upper) | 7-2: EDGE Big-Trade Guess opens with 'Score greater than 2', which 841 of 862 stocks pass; the '2 is rare' of its text belongs to 'Volume vs usual' | 7-5: Columns of different indicators carry the same head (three 'Upper band', two 'Average volume', two 'Score'), and no length | 7-10: Silent accumulation: the text says the two broker filters check 'that much bigger' (1.3×), Loose actually checks 1.2×, on one day | 7-11: Trade size change (FL33): the 'Side' setting changes nothing with the default 'All brokers' | 7-12: Minervini preset drops the current Screener's 'SMA200 rising' rule and its text omits the 30%-above-low rule | 7-14: On 15-minute candles the ROC text says 'Length 21 is about a month of trading days' while its note says days are candles",
+   "fix_note": "apps/screener-table, apps/edge-bff/screener2, apps/edge-bff/app/screener2.py",
+   "author_test": "By its author only: the words read on the page beside the stocks they give on real data.",
+   "recheck_action": "",
+   "run": "agents_20261226-scr2-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "34741caea"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1260"
+  },
+  {
+   "key": "errors/M1261",
+   "finding_id": "M1261",
+   "title": "A screen saved in one place could take away those saved in another",
+   "errors": [
+    "M1261"
+   ],
+   "finding": "The checkers' own words: 5-9: Ticking one more column on a narrower window removes 5 days, 30 days and Volume for good (saved to the account) | 6-1: A save from a second open tab or a second device silently deletes screens saved elsewhere | 6-2: Past about 51,000 characters of saved screens the account silently stops keeping them, and sign-out erases them | 6-3: Ticking or unticking any column removes \"5 days\", \"30 days\" and \"Volume\" for good when they had given way for lack of room | 6-4: After the three usual columns are ticked again, each is kept twice after reload and the Columns count is wrong | 6-6: Saving a preset copy a second time silently replaces the first \"(mine)\" screen | 6-7: The watchlist eye goes stale when the list is changed elsewhere, and a deleted list makes every eye press fail until reload | 6-8: \"<name> saved\" is shown even when the browser refused to store it | 6-9: A saved screen whose indicator or filter no longer exists does nothing on Open and throws | 8-1: Choosing any column in the Columns menu while the usual three (5 days, 30 days line, Volume) have given way for lack of room removes them for good, on every screen size and for the account.",
+   "fix_note": "apps/screener-table, apps/edge-bff/screener2, apps/edge-bff/app/screener2.py, shared/edge-session.ts",
+   "author_test": "By its author only: edge_session_phase1.test.ts and checks.cjs round.",
+   "recheck_action": "",
+   "run": "agents_20261226-scr2-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "34741caea"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1261"
+  },
+  {
+   "key": "errors/M1262",
+   "finding_id": "M1262",
+   "title": "The new Screener on tablets, small laptops, by touch and by keyboard",
+   "errors": [
+    "M1262"
+   ],
+   "finding": "The checkers' own words: 8-2: With two or three sort keys the table's foot breaks into two-line pieces ('1–25 of / 34', 'Updated 26 Dec, / 19:35 WIB', '1 of / 2'). | 8-3: In the Add window many choices of the condition list are cut so that different series read the same ('5-day change, s…', '10-day change,…'). | 8-4: At window widths of about 1280 to 1327 px the page as it opens does not fit: the table scrolls sideways and the 'Value a day' column is off screen. | 8-5: Condition column heads break into four lines with a lone minus sign ('Top / buyers / − / sellers'); '1-day %' breaks as '1- / day / %'. | 8-7: The filter bar still wraps to a second line at window widths 1487-1495 and 1557-1572 px (More and the stock count alone). | 8-8: At 150% and 175% zoom a one-pixel line of the scrolled text shows above the Add window's sticky group head. | 9-2: Between tablet and laptop widths the head's buttons run off the page and it scrolls sideways; 'Save screen' is out of sight | 9-3: On a phone held sideways the Add window is taller than the screen: its foot and last rows are off screen | 9-4: On touch screens a sideways swipe that starts on the column heads moves a column (and saves that order) instead of scrolling the table | 9-5: Scrolling with the mouse wheel over a number box that was just used changes the condition's value and does not scroll | 9-6: With the keyboard the focus is lost to the page body after many actions | 9-7: On a short window the More menu opens with its Groups/Industries list only a sliver | 9-8: Inside the Add window Alt+S does nothing although its foot says 'press Screen now to see the stocks' | 9-9: Menus by keyboard: the broker picker ignores arrows and Enter from its search box, and menus without a search box leave the focus outside so Tab walks past an open menu | 9-10: On a 360 px phone the 'Not available yet' list runs 8 px off the right edge | 9-11: A market-cap range typed with 'from' above 'to' is accepted without a word and shows 'Cap 10–5T' with 0 stocks",
+   "fix_note": "apps/screener-table, apps/edge-bff/screener2, apps/edge-bff/app/screener2.py",
+   "author_test": "By its author only: gates.cjs, seven sizes and 391 choices measured.",
+   "recheck_action": "",
+   "run": "agents_20261226-scr2-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "34741caea"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1262"
   },
   {
    "key": "errors/M1430",

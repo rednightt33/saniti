@@ -4,9 +4,9 @@
 .f-presets{width:112px}.f-radar{width:90px}.f-idx{width:126px}.f-sec{width:130px}.f-cap{width:112px}.f-adv,.f-price{width:126px}.f-more{width:82px}.frow .f-more .cnt{margin:0;width:16px;min-width:0;padding:0;text-align:center;flex:none}
 .frow .vl{width:1px;height:20px;background:var(--border);margin:0 5px}.frow .bx-a{margin-left:6px;color:var(--text-2);line-height:32px}.frow .bx-a[disabled]{visibility:hidden}.fgr{display:inline-flex;align-items:center;gap:inherit;flex:none}   /* Reset keeps its room while it is hidden, so it breaks with More, never alone: a row nobody sees anything in (ERRORS M1255) */
 .frow .bx-n{margin-left:14px;padding:0;min-width:112px}   /* beside the buttons, not at the row's far end (the user 2026-12-26, UD914 B); as wide as its longest, so Reset stays */
-/* a laptop: the row stays one line; under 1430 px the count goes (every menu's foot and every condition's card say it) */
-@container (max-width:1500px){.bx.frow{gap:5px}.frow .vl{margin:0 3px}.f-idx{width:120px}.f-sec{width:124px}.f-cap{width:108px}.frow .bx-n{min-width:60px}.bx-w{display:none}}
-@container (max-width:1430px){.frow .bx-n{display:none}}
+/* a laptop: the row stays one line; under 1442 px the count goes (every menu's foot and every condition's card say it) */
+@container (max-width:1518px){.bx.frow{gap:5px}.frow .vl{margin:0 3px}.f-idx{width:120px}.f-sec{width:124px}.f-cap{width:108px}.frow .bx-n{min-width:60px}.bx-w{display:none}}
+@container (max-width:1442px){.frow .bx-n{display:none}}
 @container (max-width:1400px){.bx.frow{gap:4px}.frow .vl{margin:0 1px}.frow .bx-a{margin-left:4px}.f-presets{width:110px}.f-radar{width:84px}.f-idx{width:112px}.f-sec{width:114px}.f-cap{width:98px}.f-adv,.f-price{width:125px}}   /* one line to a 1366 px laptop inside EDGE */
 /* the head of the results: the counts keep their room */
 .rs-h .big{min-width:104px}.rs-h .sw{min-width:150px;flex:none}.rs-h .sw.none0{visibility:hidden}.rs.nar .rs-h .big{min-width:88px}.rs.nar .rs-h .sw{min-width:142px}
@@ -31,3 +31,7 @@
 :is(.mo-tl,.mo-pr):focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px;border-radius:6px}
 @media(max-width:760px){.fgr{display:contents}#pop .mn.mo{width:calc(100vw - 16px)!important}.mo-prs,.mo-tls{grid-template-columns:1fr}.mo-chs .mo-ch{height:32px}.bx.frow{display:grid;grid-template-columns:1fr 1fr}.frow .fb{width:auto}.frow .vl{display:none}.frow .bx-n{display:block;margin:0 0 0 2px;align-self:center}.bx-w{display:inline}.frow .bx-a{justify-self:end}}
 #pop .m-radar .lsc{max-height:none}#pop .m-radar .pf-f{margin-top:0}#pop .mn.m-radar{max-height:min(600px,78vh)}
+
+/* a low window: the menu with much over its list scrolls as one, else its list was a line high */
+@media(max-height:760px){#pop .mn.mo.m-more{overflow:auto}#pop .m-more .lsc{flex:none!important;height:auto!important;max-height:none;overflow:visible}}
+.mo-er{margin:-4px 12px 10px;font-size:var(--fs-12);color:var(--red-tag)}

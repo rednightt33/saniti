@@ -14,7 +14,7 @@ many conditions, the beta indicators) are not asked here yet: that is decided at
 (EXEC.md EXEC-SCREENER-SIMPLE, stage 5). A POST is a question that changes nothing; it goes behind CSRF as every POST of this site.
 
 Refusals are {"error": {code, field?, message}}: the service's own about the question, relayed at their status (400 INVALID_SCREEN names the
-place and the way out, 404, 413, 429 with its wait); 503 SCREENER_NOT_READY while the first table is calculated; 503 SCREENER_UNAVAILABLE when the
+place and the way out, 404, 409 CATALOG_CHANGED for a page older than the list of indicators, 413, 429 with its wait); 503 SCREENER_NOT_READY while the first table is calculated; 503 SCREENER_UNAVAILABLE when the
 service does not answer; 503 SCREENER_DISABLED where none is configured. The service learns no account: each owner is a tag (screener.owner_tag)."""
 from urllib.parse import urlencode
 
@@ -64,7 +64,7 @@ class Screener2:
         try:
             answer = await self.service.call(method, path, body=body, timeout=TIMEOUT, owner=p.owner_key, relay=accepts_gzip(request))
         except WorkerNotReady as e:
-            raise failure(503, 'SCREENER_NOT_READY', headers={'Retry-After': str(e.retry_after)}) from e
+            raise failure(503, 'SCREENER_NOT_READY', e.error.get('message'), headers={'Retry-After': str(e.retry_after)}) from e
         except WorkerUnavailable as e:
             raise failure(503, 'SCREENER_UNAVAILABLE', headers={'Retry-After': '30'}) from e
         if 200 <= answer.status < 300:
@@ -72,9 +72,11 @@ class Screener2:
                 return Response(answer.gz, media_type='application/json', headers={'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding'})
             return Response(answer.raw, media_type='application/json')
         found = error_of(answer.data)
-        if answer.status not in RELAYED or not found or not isinstance(found.get('message'), str):
+        if not (answer.status in RELAYED or answer.status == 409 and (found or {}).get('code') == 'CATALOG_CHANGED') or not found or not isinstance(found.get('message'), str):
             raise failure(503, 'SCREENER_UNAVAILABLE')
-        raise failure(answer.status, found['code'], found['message'], found.get('field'))
+        wait = (answer.data.get('error') or {}).get('retry_after_seconds')
+        raise failure(answer.status, found['code'], found['message'], found.get('field'),
+                      {'Retry-After': str(wait)} if isinstance(wait, int) else None)
 
     @staticmethod
     async def body(request):
