@@ -78,7 +78,9 @@ def test_under_the_repository_release_file_every_stored_byte_is_served_as_stored
         for tab in ('backtest', 'screener'):
             status, index, _ = served(c, tab)
             assert status == 200, index
-            assert {n: e['sha256'] for n, e in index['files'].items()} == {n: s for (t, n), s in stored.items() if t == tab}
+            shown, kept = {n: e['sha256'] for n, e in index['files'].items()}, {n: s for (t, n), s in stored.items() if t == tab}
+            # UD666: the Screener's catalog is cut to the public face of an indicator whose original is the admin's (app/served.py)
+            assert {n for n in kept if shown.get(n) != kept[n]} == ({'screener-catalog'} if tab == 'screener' else set()) and set(shown) == set(kept)
 
 
 @pytest.mark.parametrize('stage', ['lab', 'preview'])

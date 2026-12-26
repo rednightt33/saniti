@@ -62,7 +62,7 @@ export const REGISTRIES = [
   { file: 'screener/src/core/flow-kinds.json', keyedParts: [['indicators', ['flow_indicator']], ['screener_entries', ['flow_indicator']]] },
   { file: 'screener/src/core/screener-overlay.json', keyedParts: [['indicators', ['indicator']]], lists: [['overrides', 'indicator', 'indicator'], ['cost_reviews', 'indicator', 'indicator']] },
   // UD666: the public face of an indicator whose original is the admin's (servedFace below is the Terminal's own)
-  { file: SERVED_FACES, keyedParts: [['indicators', ['indicator']]] },
+  { file: 'screener/src/core/served.json', keyedParts: [['indicators', ['indicator']]] },
   // EXEC-TERMINAL-ALERTS A2: each output's alert kind, keyed by indicator and Flow id (the Terminal's alert dialog reads it)
   { file: 'shared/alert-output-kinds.json', keyedParts: [['indicators', ['indicator']], ['flows', ['flow_indicator']], ['flow_params', ['flow_indicator']], ['price_levels', ['indicator']], ['one_way', ['indicator']]] },
 ];

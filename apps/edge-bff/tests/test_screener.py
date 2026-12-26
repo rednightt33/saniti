@@ -30,7 +30,7 @@ from fastapi.testclient import TestClient
 import uvicorn
 
 from app.errors import MESSAGES
-from app import allow, errors, lab_tabs, main, screener
+from app import allow, errors, lab_tabs, main, screener, served
 from app.main import create_app
 from conftest import FakeOrc
 # the conftest settings' switch-off owner is an admin (Phase 3a): its whole context (Phase 3b: allow "*" for every kind)
@@ -1449,7 +1449,7 @@ def test_screener_rights_from_the_session_and_the_catalog_per_session(configured
             c.post('/api/v1/screener/run', headers=c.headers_for, json=run_body(seq=8))
             # Phase 3b: the whole context ('*' for the admin, every released id for the paid plan)
             assert worker.called('/v1/run')[-1]['body']['context'] == (
-                ADMIN_CONTEXT if rights else {'rights': [], 'allow': paid_allow(), 'limits': {}})
+                ADMIN_CONTEXT if rights else {'rights': [], 'allow': paid_allow(), 'limits': {}, 'served': sorted(served.FACES)})      # UD666
     assert seen[True] != seen[False]
 
 
