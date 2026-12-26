@@ -129,12 +129,14 @@ export interface Detector {
 /** the multiple of the height a target lies beyond the breakout line: poleTargetK where the height is a pole (CP69 B: "yang
     sifatnya pole, targetnya kita potong 80%"), targetK otherwise */
 export const targetK = (config: PatternConfig, m: { pole?: boolean }): number => m.pole ? config.poleTargetK : config.targetK;
-/** two figures nearer than this are one: a value exactly on a limit, or a close exactly on a line, was read by the last bit of its
-    rounding, so a type and its mirror could part on it (check round 2026-12-26, E1-4). A rule's figures are shares and counts, a line's
-    a price (beyondLine: as a share of it) */
+/** two figures nearer than this share of themselves are one: a value exactly on a limit, or a close exactly on a line, was read by the last
+    bit of its rounding, so a type and its mirror could part on it (check round 2026-12-26, E1-4). A share, never an amount: some rules
+    read prices, and a coin's may all be smaller than any amount (ERRORS M1130); a value is told from a limit of 0 as before */
 export const TIE = 1e-9;
-export const check = (rule: string, value: number, op: Check['op'], limit: number): Check =>
-  ({ rule, value, op, limit, pass: op === '<=' ? value <= limit + TIE : op === '>=' ? value >= limit - TIE : op === '>' ? value > limit + TIE : value < limit - TIE });
+export const check = (rule: string, value: number, op: Check['op'], limit: number): Check => {
+  const size = Math.max(Math.abs(value), Math.abs(limit)), tie = size < Infinity ? TIE * size : 0;     // an endless figure (no point to measure) is no tie
+  return { rule, value, op, limit, pass: op === '<=' ? value <= limit + tie : op === '>=' ? value >= limit - tie : op === '>' ? value > limit + tie : value < limit - tie };
+};
 /** a price beyond a line: past it by more than the rounding of its own arithmetic */
 export const beyondLine = (price: number, line: number): boolean => price - line > TIE * Math.abs(line);
 

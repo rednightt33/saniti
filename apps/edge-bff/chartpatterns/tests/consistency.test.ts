@@ -44,6 +44,8 @@ test('an up type is its down type mirrored, also where a price stands exactly on
   // two figures nearer than their rounding are one, whichever way the rule reads
   assert.equal(check('x', 0.9 + TIE / 10, '<=', 0.9).pass, true); assert.equal(check('x', 0.9 - TIE / 10, '>=', 0.9).pass, true);
   assert.equal(check('x', 0.9 + TIE / 10, '>', 0.9).pass, false); assert.equal(check('x', 0.9 - TIE / 10, '<', 0.9).pass, false);
+  assert.deepEqual([check('x', Infinity, '<=', 1), check('x', Infinity, '>', 1), check('x', -Infinity, '>=', 1), check('x', NaN, '<=', 1)].map(c => c.pass), [false, true, false, false]);
+  assert.equal(check('x', 1e-12, '>', 0).pass, true);                    // a height in the prices of a small coin
   assert.equal(check('x', 0.9001, '<=', 0.9).pass, false); assert.equal(beyondLine(0.1 + 0.2, 0.3), false); assert.equal(beyondLine(2391.1913, 2391.1912), true);
 });
 

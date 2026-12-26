@@ -25442,7 +25442,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Symptom:** (1) BBTN 1D: a close exactly on a line waits in the bullish reading and breaks out in the mirrored one; (2) UNTR 1D: a short continuation confirmed although no bar had listed it (about 2 of 1,000); (3) MIDI 4h: an ended short reading stood beside the one of the same top that broke out (about 3 of 1,000).
 - **Verified root cause:** (1) a comparison decided by the last bit of a rounding; (2) the blade's reach was read on bars before the pole's end was known; (3) the two readings have two keys, one with a breakout and one without.
 - **General class:** comparisons of computed prices (KS-15) and one rule in two places (KS-23). The sideways channel stays one-sided where the user decided it (CP222).
-- **Solution (permanent):** figures nearer than 1e-9 are one, in `check` and `beyondLine`; a short continuation breaks out only when its rules passed on a bar before; an ended reading joins whichever reading of its top is shown.
+- **Solution (permanent):** figures nearer than a billionth of themselves are one, in `check` and `beyondLine` (first built as a fixed amount, which `price_unit.test.ts` refused on the branch: a small coin's prices are all smaller); a short continuation breaks out only when its rules passed on a bar before; an ended reading joins whichever reading of its top is shown.
 - **Status:** fixed: `tests/consistency.test.ts` (walks on which the old engine breaks each).
 - **Lesson:** a type and its mirror are compared on prices with decimals too.
 

@@ -51,7 +51,7 @@ families. Pure module: no DOM, no Node API, no clock.
    bar). A target at or below zero is null (CP13).
    - **What every breakout keeps to** (`core.ts` `step`, for every family; CP251): the breakout line stands beyond the level that
      ends the pattern (its invalidation), else the pattern waits: a tight flag's falling line that had run past its own low gave a
-     bullish breakout on a new low, 5 to 10% of the tight flags shown (ERRORS M1432). Two figures nearer than 1e-9 are one (`TIE`),
+     bullish breakout on a new low, 5 to 10% of the tight flags shown (ERRORS M1432). Two figures nearer than a billionth of themselves are one (`TIE`),
      so a price exactly on a line or a limit reads the same for a type and its mirror. A short continuation breaks out only when a
      bar before has shown it (`Detector.shownFirst`). `tests/consistency.test.ts` holds these on made-up walks.
    - **How a pattern ended** (`outcome.ts`, CP83, the user 2026-12-18: "reached failed expired dan not breakout mesti
