@@ -1,5 +1,25 @@
 # Railway changelog
 
+## 2026-12-26 — UD715 b, UD722 (ERRORS M1176): coins in the search of a new tab; the beta (`edge-bff`) on `4d75dfd96`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang pencarian koin di tab baru ini ke beta?", asked with what changes, that only the beta moves and that only the author tested it.
+- **Sync (10:55 UTC):** `origin/main` `b4e298511`, contained and tested with (another session's UD658, edge-bff `dc7d4971`, on the beta since 10:42 UTC; its records are merged here); nothing WAITING or BUILDING.
+- **`main` `b4e298511` → `4d75dfd96`** (fast-forward, 10:56 UTC): **`edge-bff` (the beta) `9ca49366`** SUCCESS 10:57:21 UTC (`/version` `4d75dfd96`). Rollback: redeploy `dc7d4971`. No other service, no variable, no migration.
+- **Read back:** `/ready` ready; the shell's three scripts are byte for byte the tested ones; the asset list answers 401 without a session. **Not read back:** a search with the real lists in a signed-in browser (the session has no sign-in): the user's eye.
+- **What the live site sees:** nothing (`6c739f7f`).
+
+## 2026-12-26 — UD658 (ERRORS M1190 to M1193): Loaders' four views and groups, the Radar's Day N, the volume's height, Add broker after a change of ticker; the beta (`edge-bff`) on `b4e298511`
+
+- **The user's words (2026-12-26):** "Terbuka, bangun semua" (the build); "Pasang ke beta kalau semua pemeriksaan lulus"; "Ok, ensure benar dulu"; "Coba kamu sync dulu ke main. Cara kita meload page sekarang sudah banyak yang beda. Ensure cara tersebut tidak diganggu-gugat ketika kita nanti mendeploy. Karena yang kita deploy ini sifatnya adalah penambahan"; "Lanjut pasang ke beta kalau semua lulus".
+- **What moved:** the Terminal (Loaders with Lines, Profile + days, Profile + zone, Zone only; groups, eyes, Hide overlay, Broker labels; a pick in Top brokers and Alt+B reach Loaders; the user's own brokers always in Broker Inventory; the volume at 18 % again; lists and menus that open again after a ticker or timeframe) and the Radar (what "Day N" counts). Not in it: the Radar's card and matrix (mockups not answered).
+- **The condition, all passed on this code:** 2,510 Terminal tests; look_check11, loaders_views_check (36), flupdate_check, kept_view_check (34), ticker_switch_check, view_work_check; the Radar's look check (49); the load steps' own browser tests (69), 88 more of edge-bff; the generated files (64 and 2). 2,760 figures of the page equal a separate computation from the raw broker rows of one stock.
+- **Page loading beside `main`'s own build:** no file of the load steps differs; the same 27 requests word for word; the chart shown 447 ms against 452, a timeframe 114 against 113; `ticker_switch.mjs` D 200 ms: a first stock 466 against 476, one that comes back 46 against 55, 163 MB held after nine changes in both. The script grows by 10.6 KB (compressed).
+- **Sync (10:41 UTC):** `origin/main` `3efc08c89` (documents of another session), contained; the beta on `e0e58949a`; nothing WAITING or BUILDING.
+- **`main` `3efc08c89` → `b4e298511`** (fast-forward, 10:41:59 UTC): **`edge-bff` (the beta) `dc7d4971`** SUCCESS (`/version` `b4e298511`, `/ready` 200); screener-worker, pattern-worker and telegram-monitor SKIPPED. Rollback: redeploy `471c1fc7`. No variable, no migration.
+- **Read back:** the Terminal's script and style served by the beta are byte for byte the checked build; no error in its log. **Not read back:** the page as a signed-in user (the session has no sign-in): the user's eye.
+- **What the live site sees:** nothing: `6c739f7f`, `/ready` 200.
+- **Tested by its author only** (RECHECK.md).
+
 ## 2026-12-26 — UD715 a, UD718, UD719, UD720 (ERRORS M1168, M1173 to M1175): a ticker that was open comes back at once, the tabs' price is the live price; the beta (`edge-bff`) on `e0e58949a`, terminal-api `70361ac2`
 
 - **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang sekarang: layanan data `terminal-api`, lalu halaman EDGE di beta?", asked with what moves, the side by side of number 8 and the build, and that only the author tested it. The question said that the live site uses

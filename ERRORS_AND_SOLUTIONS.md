@@ -10244,7 +10244,7 @@ in its staleness check.
 - **Lesson:** a breakout level, a spacing rule and a last point are read from the user's eye on pictures cut at the
   claimed breakout; a limit shared by a family is not assumed to fit each of its shapes.
 
-### M1190 — The volume bars rise to four fifths of the price chart, over the candles, once the volume was hidden and shown again (found 2026-12-25 by the user on the beta, SMRA, daily, the layout "Untitled 5 copy"; fixed in `ae447ac5b`, on the branch, not deployed; tested by its author only)
+### M1190 — The volume bars rise to four fifths of the price chart, over the candles, once the volume was hidden and shown again (found 2026-12-25 by the user on the beta, SMRA, daily, the layout "Untitled 5 copy"; fixed in `ae447ac5b`, on the beta since `b4e298511` (2026-12-26, edge-bff `dc7d4971`); tested by its author only)
 
 - **Symptom (the user, beside TradingView's chart):** "volume kmau liat barnya sampai tinggi sekali, berbeda dengan punya trading view - catat untuk dikerjakan bersamaan dengan yang lain nanti".
 - **Verified cause (2026-12-26, on the build the beta runs and on the library alone):** `parkHiddenSeries` (`terminal/src/data/chartTime.ts`, ERRORS M423) moves a hidden series to a scale of its own, so an empty axis shows no price. The volume stands alone on its scale in the lowest 18 % of the pane; parked, it leaves that scale empty, the library ends an overlay scale with its last series, and the one made when the volume comes back has the library's margins (top .2, bottom .1): the tallest bar takes 80 % of the pane and the bars' foot stands 10 % over its floor. Any hiding does it: the volume's eye, a page opened with the volume hidden and then shown. A page opened again is right. The library alone keeps the margins of a scale whose series is hidden and shown (measured: set, hidden, shown, and born hidden), so it is not its doing, as this entry first said.
@@ -10256,14 +10256,14 @@ in its staleness check.
 - **Lesson:** before a library is blamed, the same steps are run on the library alone; and a claim that no other place has the mechanism is a search with its result, not a sentence. A figure read off a screenshot is checked against a second mark in it (here the pane's top) before a cause is called unexplained.
 
 
-### M1191 — A floating box taller than its room stood half a row above the box beside it (found 2026-12-26 by its author, look_check11 on the build of UD658; fixed before any deploy of it; the rule is older; fix `b6693eef0`)
+### M1191 — A floating box taller than its room stood half a row above the box beside it (found 2026-12-26 by its author, look_check11 on the build of UD658; fixed before its deploy; on the beta since `b4e298511`, 2026-12-26; the rule is older; fix `b6693eef0`)
 
 - **Symptom:** Loaders and Broker Inventory open side by side on one middle line (the user, 2026-12-07); with Loaders' tabs, at 1440 x 900 under the Flow Timeline, Loaders' middle stood 5.5 px over the other's.
 - **Verified cause:** `terminal/src/app/boxPlace.ts` took the middle of the height the room allows, then cut the box to end under a whole row (J04): the middle was that of a height it is not drawn at. Any box that scrolls was up to half a row off; Loaders with Top 10 before this change too.
 - **Solution (permanent):** the cut first, then the middle of the height drawn. `tests/data/box_place.test.ts`: every row count from 14 to 39, within 1 px; without the fix 14 rows are 4.5 px off.
 - **Lesson:** the first reading ("it is taller than the pane, so it has no middle") was written into the check as an allowance; the figure the check then printed (`over: 0`) refuted it. A check is not loosened on an explanation it has not measured.
 
-### M1192 — Loaders' new views: six cases the first pictures did not show (found 2026-12-26 by its author, reading the change again after the user's "Ok, ensure benar dulu"; fixed before any deploy, `a1a7348c6`)
+### M1192 — Loaders' new views: six cases the first pictures did not show (found 2026-12-26 by its author, reading the change again after the user's "Ok, ensure benar dulu"; fixed before their deploy; on the beta since `b4e298511`, 2026-12-26; `a1a7348c6`)
 
 - **Symptoms and verified causes** (each reproduced on the build before the fix):
   1. 15M chart, a period that starts before the chart's first candle: every earlier day's bar was piled on that candle (99 px of ink where the day's own bar has 37). `lvOf` answered the first candle for a day the chart does not have.
@@ -10278,7 +10278,7 @@ in its staleness check.
 - **Figures:** 2,760 figures the page shows for one stock (rows, groups, every bar's and day's card; daily and weekly) equal a separate computation from the raw broker rows; none differs.
 - **Lesson:** a new view is checked against the states of the thing it is added to, listed before the pictures are taken. Fix tested by its author only.
 
-### M1193 — After a change of ticker or timeframe, Add broker opened nothing until the page was loaded again (found 2026-12-26 by its author, checking the new Loaders against the way `main` loads pages; Add broker is on the beta since UD650, fix `b1c9f5318`)
+### M1193 — After a change of ticker or timeframe, Add broker opened nothing until the page was loaded again (found 2026-12-26 by its author, checking the new Loaders against the way `main` loads pages; Add broker was on the beta since UD650; fixed there: on the beta since `b4e298511`, 2026-12-26; fix `b1c9f5318`)
 
 - **Symptom:** in the Terminal, change the timeframe or the ticker, then press "Add broker" in the Loaders or Broker Inventory box: nothing. The same for the new group menu (never deployed) and, by the code, the list of hidden patterns.
 - **Verified cause:** a ticker or a timeframe is built again in the same page (`app/life.ts`, UD604): `<body>` is put back as shipped and the listeners of the ended build are ended. `ui/brokerAdd.ts`, `ui/boxMenu.ts` and `app/cpHide.ts` make their element once and keep it in a variable of the module, which lives on: the second opening showed an element that is in no page. Reproduced on the build before the fix (D → W: no list, no menu, 0 elements). `app/alertPick.ts` kept its open list the same way.
@@ -11956,6 +11956,19 @@ in its staleness check.
 - **Again 2026-12-26 (the fifth time):** the same job red on `main` `15c1da92e` and on the branch: `bucket.py` and `main.py` of terminal-api grew by four lines (M1170) after the check had been run for the commit before. Eight pointers moved
   (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
+
+### M1176 — The search of a new tab knew no coin, and wrote "Undefined" for a share without a sector: it was a copy of the Terminal's (found 2026-12-26 by its author; there since the coins came, `d1a8ff333`; fixed in `b21ab356f`, on the beta since `4d75dfd96` (2026-12-26, edge-bff `9ca49366`); tested by its author only)
+
+- **Symptom:** "btc" in a new tab finds nothing, though the Terminal's search finds BTCUSDT (register UD715 b, asked 2026-12-26). A share whose sector is not known reads "Undefined" there and "Other" in the Terminal; a company whose name starts with the typed word stands
+  under the ones that only hold it. A list of more than six rows ends in a cut one.
+- **Root cause (VERIFIED in the code):** `shared/workspace-tabs.ts` held its own `instrumentsOf` and `search`, written after the Terminal's (`data/live.ts`, `data/searchRank.ts`) and kept beside them. EXEC-CRYPTO-PAGES T2 and ERRORS M1108 changed the Terminal's. The cut row: a fixed height of 392 px over rows of 60.
+- **General class (KS-23, KS-03):** one rule in two places. The next class of assets (gold, commodities) would have been missing the same way. Read the same day: no third copy (the pages' own ticker boxes list the shares their page holds).
+- **Solution (permanent):** one module, `shared/instruments.ts`: what the published lists hold, how each is written, and which a typed text finds, best first. Both searches read it; a class needs its list only. The new tab reads the asset door's lists for an account that holds the data
+  set `assets` (`Edge.holdsItem`: `*`, else the catalog; the Terminal's rule), so a plan's account on the live site asks for none (nobody holds it there; the administrator's request is refused by the server, as the Terminal's is). Every list leaves with the first letter (the logos waited for the others before). The chosen coin is written in its tab, in the loading words and in Recently opened by
+  its pair from the first frame. Six whole rows, the rest by scrolling.
+- **Measured (made-up lists of the real size, 958 shares and 486 coins):** a letter typed 2 to 4 ms of work, drawn within 32 ms.
+- **Does not cover:** the market pills of the Terminal's search are not in the new tab; the first letter still waits for the lists (they are not read when the tab opens: PAGE_PERFORMANCE.md rule 7).
+- **Status:** fixed in `b21ab356f`, on the beta since `4d75dfd96` (2026-12-26, edge-bff `9ca49366`). `terminal/tests/data/instruments.test.ts`, `tests/test_new_tab_search_browser.py` (fails on the code before). Tested by its author only.
 
 ### M1175 — A coin's tab loses its price and its change when the coin moves 10 % or more: the tab is as wide as a share's name needs (found 2026-12-26 by its author while UD715 was built; there since the coins came, `753d2b482`; fixed in `0629a8e46`, on the beta since `e0e58949a` (2026-12-26, edge-bff `471c1fc7`); tested by its author only)
 

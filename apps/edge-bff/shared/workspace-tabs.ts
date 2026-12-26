@@ -38,6 +38,7 @@ export { HAND, HAND_MESSAGE, alertChart, tabTicker } from './alert-open.ts';
 // EXEC UD601: the Terminal's first request, sent by the shell (the page takes the answer: takeOpening)
 import { HELD, askReads, keptHere, letGo, withAhead } from './opening-ask.ts';
 import { codeText, isInstrumentCode } from './instrument-code.ts';
+import { findInstruments, instrumentsOf, logoVersions as versionsOf, tickerText, type Instrument } from './instruments.ts';
 import { priceCells, rollPrice } from './roll-price.ts';
 import { StripLive, quoteOnBars } from './strip-live.ts';
 import { onSeen, seen } from './seen.ts';
@@ -308,35 +309,17 @@ export class Workspace {
 
 /* ================================================ the search ================================================ */
 
-/** one instrument of the search, the Terminal's shape (terminal/src/data/live.ts instruments): ticker, name, sector,
-    market, and a bond's country */
-export interface Instrument { ticker: string; name: string; sector: string; market: string; place?: string }
 export interface PageInfo { key: string; name: string }
 export type Hit = { kind: 'page'; page: string } | { kind: 'ticker'; page: string; inst: Instrument };
 
-/** the Terminal's ticker list (ref/tickers) and fixed income list (ref/fixed_income) as instruments, with the Terminal's
-    words for the sector and the market (live.ts sectorOf, typeWord, detail) */
-export function instrumentsOf(tickers: Record<string, any>[], bonds: Record<string, any>[]): Instrument[] {
-  const typeWord = (t: string) => t === 'stock' ? 'Equity' : t ? t[0].toUpperCase() + t.slice(1) : 'Equity';
-  const detail = (i?: string | null) => i && i !== 'common' && i !== 'Undefined' ? String(i).toUpperCase() : '';
-  const sectorOf = (t: any) => t.sector && t.sector !== 'Undefined' ? t.sector : detail(t.instrument) || t.sector || (t.type === 'index' ? 'Index' : 'Other');
-  return [
-    ...tickers.filter(t => typeof t?.ticker === 'string').map(t => ({ ticker:t.ticker, name:t.name || t.ticker, sector:sectorOf(t), market:`IDX · ${detail(t.instrument) || typeWord(t.type)}` })),
-    ...bonds.filter(b => typeof b?.ticker === 'string').map(b => ({ ticker:b.ticker, name:b.name || b.ticker, sector:'Fixed income', market:'Fixed income', ...(b.country ? { place:String(b.country) } : {}) })),
-  ];
-}
-
-/** What a new tab's search finds for `q`: a page whose name a word of 3 letters or more starts; tickers as the Terminal's
-    search matches them (ticker, company, sector, market), the exact ticker first, then the tickers it starts, then the
-    rest in the list's order. A ticker opens its Terminal (the user 2026-12-10: "tidak usah ada tulisan backtst..
-    terminal saja"), so a word that names the Terminal page and a ticker shows the tickers. */
+/** What a new tab's search finds for `q`: a page whose name a word of 3 letters or more starts; then the instruments the Terminal's search finds, in its
+    order (shared/instruments.ts). A ticker opens its Terminal (the user 2026-12-10: "tidak usah ada tulisan backtst.. terminal saja"), so a word that names
+    the Terminal page and a ticker shows the tickers. */
 export function search(q: string, pages: PageInfo[], insts: Instrument[], tickerPage: string, limit = RESULTS_SHOWN): Hit[] {
   const n = q.trim().toLowerCase(); if (!n) return [];
   const words = n.split(/\s+/);
   const pageHit = (p: PageInfo) => words.some(w => w.length >= 3 && (p.key.toLowerCase().startsWith(w) || p.name.toLowerCase().split(/\s+/).some(x => x.startsWith(w))));
-  const found = insts.filter(r => `${r.ticker} ${r.name} ${r.sector} ${r.market} ${r.place || ''}`.toLowerCase().includes(n));
-  const rank = (r: Instrument) => r.ticker.toLowerCase() === n ? 0 : r.ticker.toLowerCase().startsWith(n) ? 1 : 2;
-  const tickers: Hit[] = found.map((r, i) => [r, i] as const).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([inst]) => ({ kind:'ticker', page:tickerPage, inst }));
+  const tickers: Hit[] = findInstruments(insts, n, i => i).slice(0, limit).map(inst => ({ kind:'ticker', page:tickerPage, inst }));
   const named: Hit[] = pages.filter(pageHit).filter(p => !(p.key === tickerPage && tickers.length)).map(p => ({ kind:'page', page:p.key }));
   return [...named, ...tickers].slice(0, limit);
 }
@@ -373,6 +356,8 @@ export interface ShellLink {
   defaultSymbol(): string | null;
   /** whether the ticker list may be read (terminal.view) */
   tickersAllowed(): boolean;
+  /** whether the account may open the instruments of the asset door (coins: the data set terminal.dataset:assets; UD715 b); absent: no */
+  holdsAssets?(): Promise<boolean>;
   /** which tickers the account holds, for the strip's own live prices (UD715); absent: every one */
   holds?(ticker: string): boolean;
   /** the shell's address and page for the active tab: a new history entry (push) or in place (replace) */
@@ -853,9 +838,14 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   function loadInstruments() {
     if (instsP || !link.tickersAllowed()) return instsP;
     instsP = (async () => {
-      const [t, b] = await Promise.all([refRows('tickers'), refRows('fixed_income').catch(() => [])]);
-      insts = instrumentsOf(t, b);
-      logos = await readIssuerLogos(() => getJson('/api/terminal/v1/reference/logos')).catch(() => ({}));
+      /* every list leaves with the first letter, none after another; a list that cannot be read is no list, but for the tickers'. The asset door's two
+         only for an account that holds it (UD715 b) */
+      const list = (name: string) => refRows(name).catch(() => []), holds = link.holdsAssets?.().catch(() => false) ?? Promise.resolve(false);
+      const door = (name: string) => holds.then(on => on ? list(name) : []);
+      const logoLists = Promise.all([readIssuerLogos(() => getJson('/api/terminal/v1/reference/logos')).catch(() => ({})), door('asset_logos').then(versionsOf)]);
+      const [t, b, a] = await Promise.all([refRows('tickers'), list('fixed_income'), door('assets')]);
+      insts = instrumentsOf(t, b, a);
+      logos = Object.assign({}, ...await logoLists);
       if (Object.keys(logos).length) { logoVersions = logos; drawStrip(); drawRecent() }
     })().catch(() => { insts = []; instsP = null });
     return instsP;
@@ -864,13 +854,13 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     return m < 1 ? W.ago.now : m < 60 ? fill(W.ago.min, m) : m < 1440 ? fill(W.ago.hour, Math.round(m / 60)) : fill(W.ago.day, Math.round(m / 1440)) };
   /* the Terminal's search avatar (terminal/src/app/search.ts, context.ts logoHtml): the issuer's logo once the list is
      read, its two letters when it has none or its image fails */
-  const avatar = (t: string) => !Object.keys(logos).length ? `<span class="ws-av">${esc(t.slice(0, 2))}</span>`
-    : `<span class="ws-av has-logo">${logos[t] ? `<img class="ws-logo" src="${esc(issuerLogoSrc(t, logos[t]))}" alt="" data-t="${esc(t)}" loading="lazy" decoding="async">` : `<span class="ws-mono">${esc(t.slice(0, 2))}</span>`}</span>`;
+  const avatar = (t: string, two: string) => !Object.keys(logos).length ? `<span class="ws-av">${esc(two)}</span>`
+    : `<span class="ws-av has-logo">${logos[t] ? `<img class="ws-logo" src="${esc(issuerLogoSrc(t, logos[t]))}" alt="" data-two="${esc(two)}" loading="lazy" decoding="async">` : `<span class="ws-mono">${esc(two)}</span>`}</span>`;
   const hitHtml = (h: Hit, i: number, at: number) => {
     const a = i === at ? ' is-active' : '';
     if (h.kind === 'page') return `<button type="button" class="ws-row ws-row-page${a}" role="option" aria-selected="${i === at}" data-i="${i}"><span class="ws-av ws-av-page">${iconOf(h.page)}</span><span class="ws-meta"><span class="ws-ticker">${esc(pageInfo(h.page)?.name || h.page)}</span></span><span class="ws-right"></span></button>`;
     const r = h.inst;
-    return `<button type="button" class="ws-row${a}" role="option" aria-selected="${i === at}" data-i="${i}">${avatar(r.ticker)}<span class="ws-meta"><span class="ws-ticker">${esc(r.ticker)}</span><span class="ws-company">${esc(r.name)}</span></span><span class="ws-right"><span class="ws-sector">${esc(r.place || r.sector)}</span><span class="ws-market">${esc(r.market)}</span></span></button>`;
+    return `<button type="button" class="ws-row${a}" role="option" aria-selected="${i === at}" data-i="${i}">${avatar(r.ticker, tickerText(r).slice(0, 2))}<span class="ws-meta"><span class="ws-ticker">${esc(tickerText(r))}</span><span class="ws-company">${esc(r.name)}</span></span><span class="ws-right"><span class="ws-sector">${esc(r.place || r.sector)}</span><span class="ws-market">${esc(r.market)}</span></span></button>`;
   };
   function drawNew() {
     const tab = model.current!;
@@ -895,7 +885,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
         : `<p class="ws-empty">${esc(insts === null && link.tickersAllowed() ? '…' : !link.tickersAllowed() ? W.noTickers : W.noResults)}</p>`;
       box.querySelector('.is-active')?.scrollIntoView({ block:'nearest' });
     };
-    const take = (h: Hit | undefined) => { if (!h) return; choose(tab.id, h.page, h.kind === 'ticker' ? h.inst.ticker : null) };
+    const take = (h: Hit | undefined) => { if (!h) return; choose(tab.id, h.page, h.kind === 'ticker' ? h.inst.ticker : null, h.kind === 'ticker' ? h.inst : undefined) };
     input.addEventListener('input', () => { at = 0; draw(); loadInstruments()?.then(() => { if (input.isConnected) draw() }) });
     input.addEventListener('keydown', e => {
       if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hits.length) { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length; draw() }
@@ -903,7 +893,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
       else if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; draw() }
     });
     box.addEventListener('error', e => { const img = e.target as HTMLElement;
-      if (img instanceof HTMLImageElement && img.classList.contains('ws-logo')) img.replaceWith(Object.assign(doc.createElement('span'), { className:'ws-mono', textContent:(img.dataset.t || '').slice(0, 2) })) }, true);
+      if (img instanceof HTMLImageElement && img.classList.contains('ws-logo')) img.replaceWith(Object.assign(doc.createElement('span'), { className:'ws-mono', textContent:img.dataset.two || '' })) }, true);
     /* a Recently opened logo that fails: the Terminal's icon in its place, and the image is not asked again on this page */
     const recentBox = ntp.querySelector('.ws-recent')!;
     recentBox.addEventListener('error', e => { const img = e.target as HTMLElement;
@@ -945,10 +935,13 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     const html = recentHtml();
     if (recentDrawn.get(box) !== html) { recentDrawn.set(box, html); box.innerHTML = html }
   }
-  /** a new tab's choice: the tab shows the page (a new history entry, as a page switch) */
-  function choose(id: string, page: string, sym: string | null) {
+  /** a new tab's choice: the tab shows the page (a new history entry, as a page switch). A coin chosen in the search is written in its tab as the search
+      wrote it (its pair, its logo) from the first moment, not once its Terminal has said so */
+  function choose(id: string, page: string, sym: string | null, inst?: Instrument) {
     if (page === link.tickerPage && !sym) sym = link.defaultSymbol();
-    if (model.navigate(id, page, sym)) { model.activate(id); render('push') }
+    if (!model.navigate(id, page, sym)) return;
+    if (sym && inst?.label) model.face(id, sym, { label:inst.label, decimals:inst.decimals, logo:logos[sym] });
+    model.activate(id); render('push');
   }
 
   /* ---------------- commands ---------------- */
