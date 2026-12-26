@@ -112,6 +112,13 @@ describe('the filters only hide what the screen found', () => {
     const G = { ...F, tf: '4h' as const, pats: new Set(['double_top']), dir: 'bear' };
     expect(match(row(), G)).toBe(false); expect(match(row(), G, { noTf: true, noPat: true, noDir: true })).toBe(true);
   });
+  it('CP253 (1): a family counts the types chosen of it, all of them while none is; so a lit count is the rows the list shows', () => {
+    const c = new Map([['cup_and_handle|4h', 9], ['cup_breakout|4h', 14], ['cup_short_handle|4h', 8], ['inverted_cup_short_handle|4h', 3]]), f = FAMS.indexOf('Cup');
+    expect(f).toBeGreaterThan(-1); expect(famN(c, f, '4h', 1)).toBe(31);
+    expect(famN(c, f, '4h', 1, new Set(['cup_short_handle']))).toBe(8); expect(famN(c, f, '4h', 1, new Set(['cup_short_handle', 'cup_breakout']))).toBe(22);
+    expect(famN(c, f, '4h', -1, new Set(['cup_short_handle']))).toBe(3);            // none of this way chosen: what the filter leaves out
+    expect(famN(c, f, '4h', 1, new Set(['double_top']))).toBe(31);
+  });
   it('the heatmap counts by type and timeframe, a family as the sum of its shapes', () => {
     const c = counts([row(), row({ id: 'b' }), row({ type: 'bearish_pennant', dir: -1 }), row({ tf: '4h' })]);
     const flag = SHAPES.find(s => s.s === 'flag')!;

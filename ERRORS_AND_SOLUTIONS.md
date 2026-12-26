@@ -25393,6 +25393,87 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a new table and the lists that name every table (KS-24). The other list, the grants' record (`test_cdb_grants_and_records.py`), passes.
 - **Solution (permanent):** the table with its three rights (SELECT, INSERT, DELETE) as a migration's group of its own.
 - **Lesson:** a migration of `edge_bff` runs the provisioned login tests (`pytest -k provisioned`) before it is applied; a cancelled CI run is no answer.
+### M1432 — A tight flag breaks out upwards on a new low, its invalidation above its entry (found 2026-12-26 by checker E1 (agents_20261226-cp-consistency-r1, E1-1); not deployed, fixed on the branch in `4d700c47b`; tested by its author only)
+
+- **Symptom:** BRIS 1h, Strict, 2024-09-20 16:00: a flat bar at 3,030, down from 3,090 and a new low, confirms a bullish tight flag at 3,025 with its invalidation at 3,060. On samples of real bars 2 to 6 of 100 shown tight flags in Strict and 6 to 12 in Loose had the breakout on the wrong side of the invalidation; the page's list and the Terminal's signal read them.
+- **Verified root cause:** the pullback's falling line (least squares, raised) is extended past the bars it was fitted on; `core.ts` `step` asked only for a close beyond the line, never that the line still stands beyond the level that ends the pattern. Measured before and after on the same bars: 14 to 0, 74 to 0 (daily), 20 to 0, 84 to 0 (1h).
+- **General class:** a rule every family needs, left to each family's own line (KS-23). Looked for: flags, pennants, triangles, wedges, head and shoulders (one flag in 242 on the sample): the guard stands in the shared step, so all are covered.
+- **Solution (permanent):** `core.ts`: a breakout counts only while its line stands beyond the pattern's invalidation; else the pattern waits (a new low moves its line, or its time runs out), and is not listed meanwhile.
+- **Status:** fixed: `tests/consistency.test.ts` (five walks on which the old engine breaks the rule, both profiles).
+- **Lesson:** two levels of one pattern are held to each other where every family passes.
+
+### M1433 — A screen left by its page: one failing timeframe ends the scans of the others (found 2026-12-26 by checker E5 (agents_20261226-cp-consistency-r1, E5-1, E5-2); on the beta since `558195912`; not deployed, fixed on the branch in `91f917e21`; tested by its author only)
+
+- **Symptom:** with 1D failing at the worker and 4h still scanning, the server gave up after half a minute and 4h was never stored; and when the first ask of one timeframe failed, the others were not followed at all.
+- **Verified root cause:** `PatternScan.finish` counted failures per round of all timeframes, and `step` raised as soon as one failed; `start_scan` raised before it held the screen. The test of CP250 passed because its second timeframe ended in the first round.
+- **General class:** a count kept for a group where each member needs its own (KS-24), and a test whose fixture ends too soon to show it (KS-29). Looked for: the scheduled scans gather each timeframe apart.
+- **Solution (permanent):** failures are counted on each timeframe; the failure is raised to the page only when nothing else goes on; the screen is held as soon as one timeframe is taken.
+- **Status:** fixed: `test_pattern_scan.py`, two tests that fail on the code before.
+- **Lesson:** a test of "one fails, the others go on" keeps the others going longer than the failure is counted.
+
+### M1434 — Pattern Scan: Strict or Loose highlighted over the other profile's patterns (found 2026-12-26 by checkers E4 and E5 (agents_20261226-cp-consistency-r1, E4-2, E5-6); not deployed, fixed on the branch in `4d700c47b`; tested by its author only)
+
+- **Symptom:** Loose pressed while a Strict screen runs: the segment says Loose, the list, the heatmap and the price pill stay Strict, also after the screen ends. The same when the stored Loose screen cannot be read.
+- **Verified root cause:** `app.ts` `setProfile` moved the choice first, returned while a screen ran, and nothing read the chosen profile afterwards; a failed read did not put the choice back.
+- **General class:** a control moved before what it controls (KS-21). Looked for: the timeframe, stage and pattern filters act on the rows held, at once.
+- **Solution (permanent):** the stored screen of the profile chosen is read at once, also while a screen runs; the running screen's answer shows only while its profile is the one chosen, else a toast says it is stored; a failed read puts the choice back.
+- **Status:** fixed: look check S5 (fails on the page before).
+- **Lesson:** a control's state is what the data under it says, not what was pressed.
+
+### M1435 — Pattern Scan's server: a screen of the publication before, a slot that is never run again, old candles kept (found 2026-12-26 by checker E5 (agents_20261226-cp-consistency-r1, E5-3, E5-4, E5-5); not deployed, fixed on the branch in `91f917e21`; tested by its author only)
+
+- **Symptom:** (1) with a new publication named by terminal-api and the worker still on the one before, a Screen stored and showed the old one; (2) terminal-api unreadable at 11:00: the scans of that slot never ran; (3) a result whose row was claimed earlier has a smaller id, and the other site kept the candles of the older result.
+- **Verified root cause:** (1) the rule stood in the scheduled scans only; (2) the loop marked the slot as begun whatever its run answered; (3) `KeptCandles.refresh` took the greater id for the newer result, while the table orders by publication. All three proven with the fake worker; how often each happens on Railway is not measured.
+- **General class:** a rule on one of two paths, and an order read from an id (KS-20, KS-24).
+- **Solution (permanent):** one rule (`behind`) for both paths, a Screen waits at most two minutes; a slot that could not run is tried again every five minutes, one that left a timeframe failed at most three times, nothing scanned twice; the table's own order decides which candles are the newest.
+- **Status:** fixed: `test_pattern_scan.py`, three tests that fail on the code before.
+- **Lesson:** what is newest is asked of the data's own time, never of a row's number.
+
+### M1436 — Loose misses triples that Strict shows (found 2026-12-26 by checker E1 (agents_20261226-cp-consistency-r1, E1-2); not deployed, fixed on the branch in `4d700c47b`; tested by its author only)
+
+- **Symptom:** BRIS 1D (2018-12) and BANK 1h (2025-05): a triple in Strict, nothing in Loose; about 1 of 100 double, triple and head and shoulders patterns.
+- **Verified root cause:** five points whose middle stands out by 0.15 to 0.2 of the height are a head and shoulders in Loose, whose other rules then refuse them; they were read one way only.
+- **General class:** a wider limit that takes a shape away from another reading. The same with cups (E1-3: 2 to 5 of 100 Strict cups are missing in Loose): not changed, since every remedy tried adds 10 to 15 % more cups to Loose: the user's decision (EXEC CP253).
+- **Solution (permanent):** between the two limits the points are read both ways, each by its own rules (`headClear`). Strict is unchanged, Loose gains about 2 of 100.
+- **Status:** fixed: `tests/consistency.test.ts`.
+- **Lesson:** a profile that is wider in every limit is checked to hold what the narrower one shows.
+
+### M1437 — The same pattern read otherwise when mirrored, a continuation nobody was shown, one top reported twice (found 2026-12-26 by checkers E1 and E2 (agents_20261226-cp-consistency-r1, E1-4, E2-2, E2-3); not deployed, fixed on the branch in `4d700c47b`; tested by its author only)
+
+- **Symptom:** (1) BBTN 1D: a close exactly on a line waits in the bullish reading and breaks out in the mirrored one; (2) UNTR 1D: a short continuation confirmed although no bar had listed it (about 2 of 1,000); (3) MIDI 4h: an ended short reading stood beside the one of the same top that broke out (about 3 of 1,000).
+- **Verified root cause:** (1) a comparison decided by the last bit of a rounding; (2) the blade's reach was read on bars before the pole's end was known; (3) the two readings have two keys, one with a breakout and one without.
+- **General class:** comparisons of computed prices (KS-15) and one rule in two places (KS-23). The sideways channel stays one-sided where the user decided it (CP222).
+- **Solution (permanent):** figures nearer than a billionth of themselves are one, in `check` and `beyondLine` (first built as a fixed amount, which `price_unit.test.ts` refused on the branch: a small coin's prices are all smaller); a short continuation breaks out only when its rules passed on a bar before; an ended reading joins whichever reading of its top is shown.
+- **Status:** fixed: `tests/consistency.test.ts` (walks on which the old engine breaks each).
+- **Lesson:** a type and its mirror are compared on prices with decimals too.
+
+### M1438 — Terminal, Chart Patterns: target labels on each other and under the chart's note, a removed pattern in the help, and two checks that no longer ran (found 2026-12-26 by checker E3 (agents_20261226-cp-consistency-r1, E3-1, E3-2) and by the main agent while mending them; not deployed, fixed on the branch in `91f917e21`; tested by its author only)
+
+- **Symptom:** (1) with several living targets at one level the third label lay on the second or under "Data through ..."; (2) the indicator's help still said "36 tipe" and "base" after CP217; (3) `i68_hide_check.mjs` stopped with no result and `i68_settings_check.mjs` failed, unseen.
+- **Verified root cause:** (1) a label had two places to try; (2) the types were taken out of the lists and not of the sentences; (3) the checks' made-up series held a living pattern only by chance, which the engine's changes ended, and no workflow runs them.
+- **General class:** words beside a list that is derived (KS-30), a check outside CI (KS-29).
+- **Solution (permanent):** (1) further places, nearest first; (2) the sentences corrected; (3) one shared series (`i68_rows.mjs`) that ends where the Terminal's own rule finds a living pattern.
+- **Status:** fixed: `chart_patterns_paint.test.ts`, `chart_patterns_draw.test.ts`, `chart_patterns_hide.test.ts` (in CI); both browser checks pass, 69 and 71.
+- **Lesson:** a check that runs nowhere is worth what its last run was; its fixture at least is tested in CI.
+
+### M1439 — Pattern Scan: the line under a sorted list cut, labels on candles on a narrow chart, Reset alone on a line, three smaller ones (found 2026-12-26 by checkers E4 and E5 (agents_20261226-cp-consistency-r1, E4-3 to E4-8, E5-7); not deployed, fixed on the branch in `4d700c47b`; tested by its author only)
+
+- **Symptom:** (1) sorting a column cut the line under the list from 34 to 20 px and pushed it out of the All columns window; (2) at 1096 and 390 px 21 of 108 charts had a label on candles though a place was free (M1426 checked 1440 only); (3) Reset alone on a second line at 1384 px; (4) "15m data is not available ...; screened 15m, 1h ..."; (5) the empty list named a "quality" filter that is gone; (6) the heatmap's counts could not be reached by the keyboard.
+- **Verified root cause:** (1) the sort line appears without the list being measured again; (2) a label tried named places only; (3) nothing kept Reset company when it alone did not fit; (4) the note joined the last screen's timeframes with the missing ones; (5) words of a filter taken out by CP95; (6) no key handled a count.
+- **General class:** a size read once (KS-05), a check at one width (KS-36).
+- **Solution (permanent):** the list is measured after a sort; a label takes any free place of the plot, the nearest first, before it is laid on candles; More goes down with Reset; the note names a timeframe once; arrows, Enter and Space on the heatmap's counts.
+- **Status:** fixed: look check T6, C10c, KR1, S3 and HM3 (each fails on the page before).
+- **Lesson:** a rule about free room is measured at the narrow widths first.
+
+### M1440 — Records and derived files behind the code: the pattern documents, the engine's identity, two registries (found 2026-12-26 by checkers E1, E2, E3 and E5 (agents_20261226-cp-consistency-r1, E1-5, E2-1, E2-4 to E2-6, E3-5, E3-6, E5-8 to E5-10); not deployed, fixed on the branch in `4d700c47b`; tested by its author only)
+
+- **Symptom:** CHART_PATTERNS.md gave one profile's limits as both, an old setting's name and an old count; the contract lacked a field and named a type that does not exist; the access matrix, the worker's README and railway.ts told an older state; the form of the candles kept with a result was not in the engine's identity; and the Backtest's and Screener's registries were not rebuilt with I68's words in `91f917e21` (the branch only, put right in `4d700c47b`).
+- **Verified root cause:** sentences written by hand beside values a script derives; the identity followed the engine's folder and not what the worker's row rules load from edge-bff.
+- **General class:** KS-30; KS-20 for the identity.
+- **Solution (permanent):** the documents corrected; the sideways limits as a table a test holds to the code; the identity follows the row rules' own imports from edge-bff; both registries rebuilt.
+- **Status:** fixed: `test_chart_patterns_doc.py`, `version-sources.test.ts`; the registries' `--check`.
+- **Lesson:** after a change of the Terminal's indicator list both registries are rebuilt in the same commit, also for words alone.
+
 
 ### M1460 — Foreign × Domestic window: a click on a point of the map selected another session's row where two points stood close, while the hover at that pixel named the point clicked (found 2026-12-25 by `look_check11.mjs` "UD188 map window"; fixed in `2df8fb494`, on the beta since `54060ab99` (2026-12-26, edge-bff `7df7a8c5`); tested by its author only)
 

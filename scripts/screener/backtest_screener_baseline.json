@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/screener/src/core for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.",
-  "base_commit": "500695d33b35452990e900730865f07ad86b616d",
-  "recorded_on": "e64e37d5260dc8fbd7853cd62458c14fd531e864",
+  "base_commit": "2617d1e3adab3d2604d80e51a897e89856ec870d",
+  "recorded_on": "60007a0d98e3c78ef879736726a4dbe729507dfb",
   "recorded_at": "2026-12-26",
-  "engine_version": "aa741bef5fcc67f5",
-  "base_engine_version": "d6c2064e9da44c00",
-  "registry_version": "9b8c2a762b87dc6f",
-  "base_registry_version": "7621a55d41cd6cfd",
-  "screener_tree": "89bd89f6d41152a4ae4e04a38c82111e23d077e82c16eb44172ecb710b5aa270",
+  "engine_version": "7b18ffbf490a858f",
+  "base_engine_version": "aa741bef5fcc67f5",
+  "registry_version": "f02a99e47063d858",
+  "base_registry_version": "9b8c2a762b87dc6f",
+  "screener_tree": "77f4bad9e3680c4a8a71b134c566cd9183e8fd6da62ceeed5ae151347b4e6367",
   "screener_files": 25,
   "exec": {
     "section": "EXEC-CHART-PATTERNS",
-    "decision": "w24: yang seperti ini jangan ada harusnya, horizontal line bawah tidak di  touch sama sekali / kalua titik ini touch ke horizontal line Bawah, baru pantas disebuty sideways",
+    "decision": "Pakai saran Anda",
     "date": "2026-12-26"
   },
-  "note": "The chart pattern engine's sideways channel (CP221 to CP233) and the two Base kinds taken out (CP217), on the merged tree; the Terminal's lab indicator I68 and Pattern Scan read it, no Backtest or Screener condition does"
+  "note": "The Terminal's lab indicator I68: the mark Lower TF and the target's word on its card and drawing (CP253); its help texts (no Base, 32 types); versions and hashes alone, no formula"
 }

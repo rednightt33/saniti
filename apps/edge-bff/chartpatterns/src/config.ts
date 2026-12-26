@@ -18,9 +18,10 @@ export interface ReversalConfig {
       two neckline highs by at most necklineTol (both derived from the answers, CP102) */
   extremumTol: number; necklineTol: number;
   /** head and shoulders: the head is below each shoulder by at least this share of the height (five points whose
-      middle low is less prominent than this are a triple); the shoulders differ by at most shoulderTol; the neckline
+      middle low is less prominent than this are a triple; up to headClear they are read as a triple too, so Loose, which asks
+      less of a head, loses no triple Strict shows); the shoulders differ by at most shoulderTol; the neckline
       rises or falls by at most maxNeckSlope of the height; the shorter side is at least minTimeSymmetry of the longer */
-  headProminence: number; shoulderTol: number; maxNeckSlope: number; minTimeSymmetry: number;
+  headProminence: number; headClear: number; shoulderTol: number; maxNeckSlope: number; minTimeSymmetry: number;
   /** double and triple: the last two bottoms are at least minSeparation bars apart (derived from the answers, CP102);
       head and shoulders: the formation lasts at most maxFormationBars bars */
   minSeparation: number; maxFormationBars: number;
@@ -305,15 +306,15 @@ export interface FlagConfig {
 }
 export const REVERSAL_V0: ReversalConfig = {
   minHeightAtr: 4, minPriorTrend: 1.5, trendLookback: 60,
-  headProminence: 0.2, shoulderTol: 0.35, maxNeckSlope: 0.35, minTimeSymmetry: 0.3, maxFormationBars: 150, containTol: 0.05, maxInnerRebound: 0.5,
+  headProminence: 0.2, headClear: 0.2, shoulderTol: 0.35, maxNeckSlope: 0.35, minTimeSymmetry: 0.3, maxFormationBars: 150, containTol: 0.05, maxInnerRebound: 0.5,
   leadInSpan: 1.4, leadInMinBars: 5, maxSkip: 2, ...REVERSAL_DT_LIMITS.strict, tripleSecond: REVERSAL_TRIPLE_SECOND.strict,
 };
 export const REVERSAL_V0_LOOSE: ReversalConfig = {
   ...REVERSAL_V0, minHeightAtr: 3, minPriorTrend: 1.2,
-  headProminence: 0.15, shoulderTol: 0.5, maxNeckSlope: 0.6, minTimeSymmetry: 0.2, maxFormationBars: 250, containTol: 0.1, maxInnerRebound: 0.6, ...REVERSAL_DT_LIMITS.loose, tripleSecond: REVERSAL_TRIPLE_SECOND.loose,
+  headProminence: 0.15, headClear: 0.2, shoulderTol: 0.5, maxNeckSlope: 0.6, minTimeSymmetry: 0.2, maxFormationBars: 250, containTol: 0.1, maxInnerRebound: 0.6, ...REVERSAL_DT_LIMITS.loose, tripleSecond: REVERSAL_TRIPLE_SECOND.loose,
 };
-/** one set for both profiles: the galleries drew from the loose profile's wedges, and no shape figure separated the
-    user's yes from the rest (verification/chart_patterns/wedge_labels.py) */
+/** derived from the user's answers for each profile (calibration.ts WEDGE_LIMITS, CP109; before, one set for both: no shape figure
+    separated the user's yes from the rest, verification/chart_patterns/wedge_labels.py) */
 export const WEDGE_V1: WedgeConfig = { ...WEDGE_LIMITS.strict, maxSkip: 2 };
 export const WEDGE_V1_LOOSE: WedgeConfig = { ...WEDGE_LIMITS.loose, maxSkip: 2 };
 export const CONSOLIDATION_V0: ConsolidationConfig = { wedge: WEDGE_V1, minHeightAtr: 3, minBars: 15, maxBars: 120, flatTol: 0.15, levelTol: 0.07, maxDrift: 1.25, minConverge: 0.3, minOpenWidth: 0.25, minAnchorSpan: 0.4, minApexProgress: 0.5, maxOneSide: 0.5, containTol: 0.1, minLastLeg: 0.4 };
@@ -403,7 +404,7 @@ const CONSOLIDATION_RULES: [Exclude<keyof ConsolidationConfig, 'wedge'>, number,
 ];
 const REVERSAL_RULES: [keyof ReversalConfig, number, number, boolean][] = [
   ['minHeightAtr', 0, 100, false], ['minPriorTrend', 0, 20, false], ['trendLookback', 5, 1000, true], ['extremumTol', 0, 1, false],
-  ['necklineTol', 0, 1, false], ['headProminence', 0.01, 1, false], ['shoulderTol', 0, 2, false], ['maxNeckSlope', 0, 5, false],
+  ['necklineTol', 0, 1, false], ['headProminence', 0.01, 1, false], ['headClear', 0.01, 1, false], ['shoulderTol', 0, 2, false], ['maxNeckSlope', 0, 5, false],
   ['minTimeSymmetry', 0, 1, false], ['minSeparation', 1, 500, true], ['maxFormationBars', 5, 5000, true], ['containTol', 0, 1, false], ['maxInnerRebound', 0, 5, false],
   ['leadInSpan', 0, 20, false], ['leadInMinBars', 1, 500, true], ['maxSkip', 0, 10, true], ['maxLastPast', 0, 1, false], ['maxLastShort', 0, 1, false],
   ['dtMinHeightAtr', 0, 100, false], ['dtMinPriorTrend', 0, 20, false], ['dtMaxFormationBars', 5, 5000, true], ['dtMaxWaitBars', 1, 5000, true], ['dtMinLegAB', 1, 500, true], ['dtMinLegBC', 1, 500, true], ['dtMinLegRatio', 0, 1, false], ['dtMaxLastLegAtr', 0, 5000, false], ['dtMinPairBars', 1, 500, true], ['dtMinPairRatio', 0, 1, false], ['dtMinHumpBars', 0, 500, true], ['dtMinHumpRatio', 0, 1, false], ['dtMaxBand', 0, 1, false],

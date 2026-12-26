@@ -1295,6 +1295,15 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1429 | Pattern Scan: the Liquidity filter without its value, cut by longer words beside it (the main agent, on the user's picture) | KS-01, KS-05 |
 | M1430 | Pattern Scan: a Loose Screen refused at its end by a size bound made for another worker, unsaid in the log (the main agent, reading back the user's Screen) | KS-39, KS-24, KS-26 |
 | M1431 | The database login's script did not know a new table (the main agent) | KS-24, KS-29 |
+| M1432 | A tight flag breaks out upwards on a new low, its invalidation above its entry (agents_20261226-cp-consistency-r1) | KS-23, KS-14 |
+| M1433 | A screen left by its page: one failing timeframe ends the scans of the others (agents_20261226-cp-consistency-r1) | KS-24, KS-29 |
+| M1434 | Pattern Scan: Strict or Loose highlighted over the other profile's patterns (agents_20261226-cp-consistency-r1) | KS-11, KS-21 |
+| M1435 | Pattern Scan's server: a screen of the publication before, a slot that is never run again, old candles kept (agents_20261226-cp-consistency-r1) | KS-20, KS-24 |
+| M1436 | Loose misses triples that Strict shows (agents_20261226-cp-consistency-r1) | KS-23 |
+| M1437 | The same pattern read otherwise when mirrored, a continuation nobody was shown, one top reported twice (agents_20261226-cp-consistency-r1) | KS-15, KS-23 |
+| M1438 | Terminal, Chart Patterns: target labels on each other and under the chart's note, a removed pattern in the help, and two checks that no longer ran (agents_20261226-cp-consistency-r1) | KS-08, KS-29, KS-30 |
+| M1439 | Pattern Scan: the line under a sorted list cut, labels on candles on a narrow chart, Reset alone on a line, three smaller ones (agents_20261226-cp-consistency-r1) | KS-01, KS-05, KS-08, KS-10, KS-36 |
+| M1440 | Records and derived files behind the code: the pattern documents, the engine's identity, two registries (agents_20261226-cp-consistency-r1) | KS-20, KS-24, KS-30 |
 | M1460 | A click on a map point selected its neighbour: the hover read the nearest point, the click an invisible circle larger than the dot | KS-23 |
 
 ### Checker findings with no ERRORS entry
@@ -1307,7 +1316,7 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-03**: `check/C1207/C1207-J04`
 - **KS-04**: `example-mode/wf_ce647f0d-9a8/view-layer-shell-radar-scrollbar-hidden`, `check/C1207/C1207-D02`, `check/C1207/C1207-J02`
 - **KS-06**: `check/C1207/C1207-D06`, `check/C1207/C1207-J05`
-- **KS-07**: `check/C1207/C1207-D09`, `check/C1207/C1207-E02`, `agents_20261215-mcap/E-05`
+- **KS-07**: `check/C1207/C1207-D09`, `check/C1207/C1207-E02`, `agents_20261215-mcap/E-05`, `agents_20261226-cp-consistency-r1/E3-3`, `agents_20261226-cp-consistency-r1/E3-4`
 - **KS-08**: `check/C1207/C1207-D08`, `check/C1207/C1207-E06`, `check/C1207/C1207-F10`, `check/C1207/C1207-H01`, `check/C1207/C1207-J01`
 - **KS-09**: `check/C1207/C1207-J03`
 - **KS-10**: `check/C1207/C1207-D04`, `check/C1207/C1207-D05`, `check/C1207/C1207-E03`, `check/C1207/C1207-F05`, `check/C1207/C1207-H07`
@@ -1320,7 +1329,7 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-18**: `example-mode/wf_33a88511-3e1/guest-exposure-4`, `example-mode/wf_33a88511-3e1/capture-publisher-1`, `example-mode/wf_33a88511-3e1/records-promotion-1`
 - **KS-19**: `check/C1207/C1207-A03`, `check/C1207/C1207-G04`
 - **KS-20**: `recheck-r1/R1-5`, `3f/TR-10`, `wf_c72ae04c-a73/round:R1-5`
-- **KS-21**: `live-site/wf_0799ce99-16e/visitor:F4`, `check/C1207/C1207-D11`, `check/C1207/C1207-D12`, `check/C1207/C1207-D13`, `check/C1207/C1207-E05`, `check/C1207/C1207-E08`, `check/C1207/C1207-H09`, `check/C1207/C1207-H10`, `agents_20261215-mcap/D-04`, `agents_20261215-mcap/E-03`
+- **KS-21**: `live-site/wf_0799ce99-16e/visitor:F4`, `check/C1207/C1207-D11`, `check/C1207/C1207-D12`, `check/C1207/C1207-D13`, `check/C1207/C1207-E05`, `check/C1207/C1207-E08`, `check/C1207/C1207-H09`, `check/C1207/C1207-H10`, `agents_20261215-mcap/D-04`, `agents_20261215-mcap/E-03`, `agents_20261226-cp-consistency-r1/E4-1`
 - **KS-22**: `3f/CAT-1`, `3f/CAT-7`, `3f/CS-3`, `phase4/wf_9a01b336-48e/support-3`, `wf_c72ae04c-a73/3f:W2`
 - **KS-23**: `check/C1207/C1207-A04`, `check/C1207/C1207-F07`, `check/C1207/C1207-I01`
 - **KS-24**: `a2-3e/wf_0f14e7f0-edd/TL-1`, `a2-3e/wf_0f14e7f0-edd/TL-2`, `3f/SERVE-1`, `3f/SERVE-3`, `3f/L1`, `3f/L3`, `3f/L5`, `3f/L7`, `3f/L8`, `3f/L9`, `3f/L10`, `3f/CAT-2`, `3f/CAT-6`, `3f/B1`, `3f/B3`, `3f/B7`, `3f/TR-1`, `3f/TR-2`, `3f/TR-9`, `3f/TR-13`, `3f/CS-1`, `3f/CS-4`, `3f/CS-5`, `3f/TRC2-5`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-3`, `example-mode/wf_ce647f0d-9a8/guest-exposure-4`, `wf_c72ae04c-a73/phase4:page-tests-records-6`, `wf_c72ae04c-a73/round:CRIT-3`, `wf_c72ae04c-a73/round:SERVE-3`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/guest-exposure-2`, `round-2026-11-22/round:TR-2-B3`, `agents_20261223-refine-r1/A5-F7`, `agents_20261223-refine-r1/A5-F4`, `agents_20261223-refine-r1/A1-F7`, `agents_20261223-refine-r1/A1-F3`, `agents_20261223-refine-r1/A4-F5`, `agents_20261223-refine-r1/A6-F5`

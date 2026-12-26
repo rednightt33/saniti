@@ -6938,7 +6938,7 @@
 "vis": false,
 "w": 1,
 "rule": "single_line",
-"cond": "1 on the session a bullish chart pattern of a type ticked in Patterns (flag, triangle, double bottom, cup, base and the others of the EDGE engine) confirms its breakout with a close beyond its line, else 0.",
+"cond": "1 on the session a bullish chart pattern of a type ticked in Patterns (flag, triangle, double bottom, cup and the others of the EDGE engine) confirms its breakout with a close beyond its line, else 0.",
 "colors": [
 "#089981"
 ],
@@ -7249,7 +7249,7 @@
 ],
 "guides": [],
 "fill": null,
-"tip": "Pola chart (triangle, rectangle, double bottom, flag, cup, base dan lainnya) yang sedang terbentuk atau sudah breakout, dengan target dan invalidation.",
-"info": "Mesin pola EDGE (36 tipe) membaca candle chart ini bar demi bar. Setiap pola ditulis Potential: bentuk dari harga, bukan kepastian. Arahkan kursor ke pola untuk detailnya; klik untuk menandainya. Diuji pada 1D, 4h dan 1h; aktif di semua timeframe."
+"tip": "Pola chart (triangle, rectangle, double bottom, flag, cup dan lainnya) yang sedang terbentuk atau sudah breakout, dengan target dan invalidation.",
+"info": "Mesin pola EDGE (32 tipe) membaca candle chart ini bar demi bar. Setiap pola ditulis Potential: bentuk dari harga, bukan kepastian. Arahkan kursor ke pola untuk detailnya; klik untuk menandainya. Diuji pada 1D, 4h dan 1h; aktif di semua timeframe."
 }
 ]
