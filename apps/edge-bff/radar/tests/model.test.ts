@@ -1,6 +1,6 @@
 /* EXEC-RADAR R7: the page picks Feature 07's rows; it decides nothing about a stock (src/model.ts). */
 import { describe, expect, it } from 'vitest';
-import { columns, conditions, counts, countsIn, levelOf, lists, membersOn, metBits, runs, stockFacts } from '../src/model.ts';
+import { columns, conditions, counts, countsIn, levelOf, lists, membersOn, metBits, runFacts, runs, stockFacts } from '../src/model.ts';
 import type { Board, Days, FilterFile, Meta } from '../src/types.ts';
 
 const F = (id: string, position: number, column: string, extra: object = {}) => ({ id, position, column, column_label: column === 'S6D' ? 'S6Δ' : column,
@@ -93,5 +93,21 @@ describe('a filter\'s days within a stock list (ERRORS M1105: the days counted e
   });
   it('equals the members listed on each day', () => {
     file.dates.forEach((d, i) => expect(countsIn(file, f, 1, 'broad', [d], () => true)[0]).toBe(membersOn(file, f, 1, 'broad', i).size));
+  });
+});
+
+describe('what "Day N" stands on (UD658 item 1)', () => {
+  const dates = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-07'], ihsg = [100, 110, 120, null, 132], spark = [50, 40, 44, 48, 60];
+  it('the first day of the run, and the stock\'s and IHSG\'s change since that day\'s close', () => {
+    expect(runFacts(dates, ihsg, spark, 4, 3)).toEqual({ from: '2026-12-03', price: 100 * (60 / 44 - 1), ihsg: 100 * (132 / 120 - 1) });
+    expect(runFacts(dates, ihsg, spark, 2, 2).from).toBe('2026-12-02');                      // an earlier result date: counted back from it
+  });
+  it('New has its day and no change; a day without a close has no figure', () => {
+    expect(runFacts(dates, ihsg, spark, 4, 1)).toEqual({ from: '2026-12-07', price: null, ihsg: null });
+    expect(runFacts(dates, ihsg, spark, 4, 2).ihsg).toBeNull();
+  });
+  it('a run longer than what the page holds says nothing about it, never a shorter span\'s change', () => {
+    expect(runFacts(dates, ihsg, spark, 4, 6)).toEqual({ from: null, price: null, ihsg: null });
+    expect(runFacts([...dates, '2026-12-08'], [...ihsg, 140], spark, 5, 6)).toEqual({ from: '2026-12-01', price: null, ihsg: 100 * (140 / 100 - 1) });
   });
 });

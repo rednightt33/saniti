@@ -5,6 +5,7 @@
    beside it and in its tooltip (6A); a group's name heads its options. Keyboard: Enter or Space opens it, the arrows move,
    Enter takes, Esc closes it and gives the focus back to its button (the dialog stays open). */
 import { floatAt } from '../ui/floatPlace';
+import { onEveryDispose } from './life';
 
 /** an option: `t` its words in the list; on the button, `label` (else t) and, in grey, `pre` before it ("Series") and `sub` at
     its right ("Close", "15 minutes"): the mockup's fields (ERRORS M911). UD548: `settings` the name's own (on the button "name
@@ -54,6 +55,7 @@ export const TRIGGER_ICONS: Record<string, string> = {
 export const CALENDAR = svg('<rect x="3.5" y="4.5" width="13" height="12" rx="2"/><path d="M3.5 8.5h13M7 3v3M13 3v3"/>');
 
 let openPop: { pop: HTMLElement; btn: HTMLElement; done: () => void } | null = null;
+onEveryDispose(() => { openPop = null });               // the open list went with the page (app/life.ts; ERRORS M1193)
 /** whether one of these lists is open (the dialog's Esc leaves it to the list) */
 export const pickOpen = () => !!openPop;
 function closePick(refocus: boolean) {

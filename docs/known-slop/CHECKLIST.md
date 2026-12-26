@@ -88,6 +88,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-12]** A new state on `<html>` has its entry in `apps/edge-bff/terminal/tests/data/life.test.ts`; a new browser
   key its entry in `apps/edge-bff/shared/edge-session.ts` `STORAGE` (then `node shared/build-shell.mjs`); a render runs
   twice without error; sign out and in as another account leaves nothing of the first.
+- [ ] **[KS-12]** What opens (a list, a menu, a dialog) opens again after a change of timeframe and of ticker, in the same page: a
+  module that made it once lets it go with the build (`onEveryDispose`, M1193). A check on a fresh page does not show it.
 - [ ] **[KS-12]** A part that is built again (a timeframe, a ticker, a live rebuild, a page of a list) leaves every list that
   outlives it: twelve builds hold no more elements, listeners or memory after a garbage collection than four (M1091). Any
   change under `apps/edge-bff/terminal/src` runs `ticker_switch_check.mjs`, however small (M1174: a one-line fix brought it back).

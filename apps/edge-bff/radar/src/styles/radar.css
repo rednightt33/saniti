@@ -1150,3 +1150,8 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .ctip .r span{flex:1;color:var(--text-2)}
 .ctip .r b{font-weight:var(--fw-medium);margin-left:var(--s-6)}
 }
+
+/* UD658 item 1: what "Day N" counts, on the tag */
+.runtip{position:fixed;z-index:60;max-width:300px}
+.runtip p{margin:0 0 var(--s-2);color:var(--text)}
+[data-run]{cursor:help}

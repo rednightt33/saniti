@@ -10292,6 +10292,56 @@ in its staleness check.
 - **Lesson:** a breakout level, a spacing rule and a last point are read from the user's eye on pictures cut at the
   claimed breakout; a limit shared by a family is not assumed to fit each of its shapes.
 
+### M1190 — The volume bars rise to four fifths of the price chart, over the candles, once the volume was hidden and shown again (found 2026-12-25 by the user on the beta, SMRA, daily, the layout "Untitled 5 copy"; fixed in `ae447ac5b`, on the branch, not deployed; tested by its author only)
+
+- **Symptom (the user, beside TradingView's chart):** "volume kmau liat barnya sampai tinggi sekali, berbeda dengan punya trading view - catat untuk dikerjakan bersamaan dengan yang lain nanti".
+- **Verified cause (2026-12-26, on the build the beta runs and on the library alone):** `parkHiddenSeries` (`terminal/src/data/chartTime.ts`, ERRORS M423) moves a hidden series to a scale of its own, so an empty axis shows no price. The volume stands alone on its scale in the lowest 18 % of the pane; parked, it leaves that scale empty, the library ends an overlay scale with its last series, and the one made when the volume comes back has the library's margins (top .2, bottom .1): the tallest bar takes 80 % of the pane and the bars' foot stands 10 % over its floor. Any hiding does it: the volume's eye, a page opened with the volume hidden and then shown. A page opened again is right. The library alone keeps the margins of a scale whose series is hidden and shown (measured: set, hidden, shown, and born hidden), so it is not its doing, as this entry first said.
+- **The user's picture is that case:** its bars run from y 282 to y 1036. With the tallest at 20 % and the foot at 90 % the pane begins at y 66.6 and is 1077 px high; the picture's pane begins at y 67 and the picture is cut above the pane's floor. (A first reading, 77 % with the foot on the floor, took the picture's edge for the pane's.)
+- **General class:** options given once to an object that something else ends and makes anew (KS-24): every series of the Terminal's main chart that stands alone on an overlay scale and can be hidden (the volume, an added asset on its own scale, the bubble columns of the marker indicators, a second unit's scale at the right). Looked for elsewhere: the Backtest's out-of-sample shade, Broker P&L's cumulative line and the EDGE algo's lines stand on overlay scales too, on charts that are not parked: the library keeps theirs.
+- **Solution (permanent), at the layer that ends the scale:** `parkHiddenSeries` keeps what each overlay scale is told, by the chart or by a series, and tells it again to the scale a series comes back to. No scale is named. (A first form gave the volume's band again in `app/volume.ts`: it covered the volume alone, and was taken back before any deploy.)
+- **Found while building Loaders' Profile + days (UD658), which hides the volume for its daily bars and gives it back.**
+- **Verification:** `tests/data/crosshair.test.ts` "a hidden series comes back to its overlay scale as it was told to be" (the volume, any scale, two panes, born hidden); `loaders_views_check.mjs` "M1190" on the built page: 18 % on the pane's floor as opened, after the eye, after Profile + days, opened hidden and then shown; the build before gives 80 % and 10 %.
+- **Lesson:** before a library is blamed, the same steps are run on the library alone; and a claim that no other place has the mechanism is a search with its result, not a sentence. A figure read off a screenshot is checked against a second mark in it (here the pane's top) before a cause is called unexplained.
+
+
+### M1191 — A floating box taller than its room stood half a row above the box beside it (found 2026-12-26 by its author, look_check11 on the build of UD658; fixed before any deploy of it; the rule is older; fix `b6693eef0`)
+
+- **Symptom:** Loaders and Broker Inventory open side by side on one middle line (the user, 2026-12-07); with Loaders' tabs, at 1440 x 900 under the Flow Timeline, Loaders' middle stood 5.5 px over the other's.
+- **Verified cause:** `terminal/src/app/boxPlace.ts` took the middle of the height the room allows, then cut the box to end under a whole row (J04): the middle was that of a height it is not drawn at. Any box that scrolls was up to half a row off; Loaders with Top 10 before this change too.
+- **Solution (permanent):** the cut first, then the middle of the height drawn. `tests/data/box_place.test.ts`: every row count from 14 to 39, within 1 px; without the fix 14 rows are 4.5 px off.
+- **Lesson:** the first reading ("it is taller than the pane, so it has no middle") was written into the check as an allowance; the figure the check then printed (`over: 0`) refuted it. A check is not loosened on an explanation it has not measured.
+
+### M1192 — Loaders' new views: six cases the first pictures did not show (found 2026-12-26 by its author, reading the change again after the user's "Ok, ensure benar dulu"; fixed before any deploy, `a1a7348c6`)
+
+- **Symptoms and verified causes** (each reproduced on the build before the fix):
+  1. 15M chart, a period that starts before the chart's first candle: every earlier day's bar was piled on that candle (99 px of ink where the day's own bar has 37). `lvOf` answered the first candle for a day the chart does not have.
+  2. A broker highlighted that only Broker Inventory lists turned Loaders' bars and tags into the "highlighted" look with nothing highlighted: the drawing asked "is anything highlighted", not "is one of mine".
+  3. A Broker Inventory line split by client (`NI:D`) put into a group stayed `NI:D`, a broker no row has: the group's figures left NI out.
+  4. An eye pressed with the keyboard lost the focus: the box is written again and its control was looked for with the value it had before.
+  5. The legend said that no broker had a cost line while the box listed six with a cost: the line's own emptiness was read, and three views draw no lines.
+  6. A view that starts before the broker data drew from the view's start, not from the date in the box's head; the cards said "Avg buy" and "Days" also for Cost held and for weeks. A group read all of the stock's rows once per broker.
+- **Class:** a view over an existing table inherits every state that table had: other timeframes, a neighbour's highlight, other forms of a name, the keyboard. A picture of the default state shows none of them.
+- **Solution (permanent):** a day without a candle has no place (`null`, skipped by every drawing); the highlight is read against Loaders' own brokers; a pick is read by `parseEntry`; a control is found again by its parameter; the legend asks the box's rows; the period starts at the first day with broker data; `rowsOf` keeps where a broker's rows stand.
+- **Tests:** `tests/data/loaders_views.test.ts` (six), `loaders_views_check.mjs` parts `beside` and `intraday` (all four fail on the build before the fix).
+- **Figures:** 2,760 figures the page shows for one stock (rows, groups, every bar's and day's card; daily and weekly) equal a separate computation from the raw broker rows; none differs.
+- **Lesson:** a new view is checked against the states of the thing it is added to, listed before the pictures are taken. Fix tested by its author only.
+
+### M1193 — After a change of ticker or timeframe, Add broker opened nothing until the page was loaded again (found 2026-12-26 by its author, checking the new Loaders against the way `main` loads pages; Add broker is on the beta since UD650, fix `b1c9f5318`)
+
+- **Symptom:** in the Terminal, change the timeframe or the ticker, then press "Add broker" in the Loaders or Broker Inventory box: nothing. The same for the new group menu (never deployed) and, by the code, the list of hidden patterns.
+- **Verified cause:** a ticker or a timeframe is built again in the same page (`app/life.ts`, UD604): `<body>` is put back as shipped and the listeners of the ended build are ended. `ui/brokerAdd.ts`, `ui/boxMenu.ts` and `app/cpHide.ts` make their element once and keep it in a variable of the module, which lives on: the second opening showed an element that is in no page. Reproduced on the build before the fix (D → W: no list, no menu, 0 elements). `app/alertPick.ts` kept its open list the same way.
+- **Class:** state of a module that holds an element of the page and is not told that the page was built again.
+- **Solution (permanent):** each registers its reset with `onEveryDispose`, the rule `app/life.ts` already states. Nothing of the load steps is changed.
+- **Tests:** `tests/data/life.test.ts` reads every module of the Terminal that keeps an element from the code and fails when it has no reset (or no reason in its list): a new module is held to it. `loaders_views_check.mjs` part `again`; `i68_hide_check.mjs`: the hidden patterns' list after 1H → D → 1H (two patterns before and after).
+- **Lesson:** the page checks opened each state on a fresh page, where a thing made once always works. A part that opens is tried again after a timeframe change. A change that adds to the Terminal is measured beside `main`'s own build: here the same 27 requests word for word, the chart shown after 447 ms against 452, a timeframe in 114 ms against 113, memory level in both. A first weighing said `main` leaked 6 MB a change: the probe itself held an element of each ended page (`waitForFunction` answered the element); it returned a boolean and both were level. Fix tested by its author only.
+
+### M1194 — The browser check of Chart Patterns' Hide (`i68_hide_check.mjs`) stops at its price-axis part, on `main` too (seen 2026-12-26 while M1193 was checked) — OPEN
+
+- **Symptom:** the check ends with "Cannot read properties of undefined (reading 'key')" at the step that hides the pattern whose target widens the axis. The same on `main` `7b425ce3d` with `main`'s own build and script, so not from UD658. Its report is written only at the end, so none of its parts is reported. No CI job runs it.
+- **Cause:** suspected, not verified: the script expects a pattern of its made-up prices that the engine of 2026-12-25 (CP213, CP214, M1325) no longer gives. The check that would confirm it: the same script on the engine of 2026-12-20 (`65736c878`), where it last passed.
+- **What it does not say:** nothing about the page is known to be wrong; the parts before that step ran.
+- **Owner:** the chart-patterns work (`CHART_PATTERNS.md`), at its next change of the engine or of I68: choose the pattern from what the engine gives, and write the report also when a part throws.
+
 ### M1301 — Chart patterns: a candidate whose rules fail when it expires is listed as an expired pattern of its type, and picked over a twin whose rules hold (found 2026-12-19 by the main agent while tracing the user's falling-wedge cases, ANTM daily; open, waiting for the user's decision CP192)
 
 - **Numbered:** M962 until the merge of `main` `046b3236` (2026-12-19): another session's entry took it (the commits before the merge say M962).

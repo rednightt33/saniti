@@ -16,6 +16,10 @@ crosses a ceiling fails its guard), measured on the pages that exist; each later
 (a page that loads in under 1 ms). A change that makes a page slower than its budget is a defect, recorded in
 `ERRORS_AND_SOLUTIONS.md` like any other.
 
+**How an instrument loads fast, from the database to the candles** (the user 2026-12-26; in Indonesian): section 7. The architecture end to end,
+what was changed and what it gained, how to find a slow part, the failures and their cures, the tests, and how another site
+(edgefinance.id) copies it.
+
 ## 1. Budgets (adopted 2026-12-06, the user: "Oke, kalau gitu"; measured 2026-12-06)
 
 Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, from the click to the next painted frame
@@ -431,3 +435,282 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
 A change of a load step, a hint, a cache or a file's parts also updates `PAGE_LOAD_ARCHITECTURE.md` in the same commit.
 Measure on the real size, enter the new number with its date and evidence (a run, a file, an ERRORS entry), and tighten
 the budget when a page beats it. A budget is loosened only with the user's approval.
+Section 7 changes in the same commit as the code it describes: a step, a number of its table 7.10, a new trap (7.7) or a new test (7.9).
+`scripts/tests/test_page_performance_doc.py` fails when the two part.
+
+## 7. Bagaimana sebuah aset dimuat cepat, dari sumber sampai layar
+
+User, 2026-12-26: "Isi dokumennya adalah knowledge yang sudah kamu pakai untuk membuild atau mempercepat proses yang sebelumnya sangat lama menjadi existing proses seperti sekarang. Tes-tes
+yang lain, loophole, kegagalan-kegagalan yang ternyata ada troubleshoot-nya. ... MD ini harus bisa mendescribe secara penuh arsitektur atau gambaran bagaimana caranya sebuah aset itu di-load jadi
+cepat. Karena nanti kita kan ada website terpisah, which is edgefinance.id. Nah, kita mau arsitekturnya disamakan"; "tidak perlu MD baru. Tapi tetap MD yang ini harus bisa meng-cater seluruh proses
+existing yang sudah kamu buat barusan."
+
+Bagian ini berbahasa Indonesia supaya bisa dibaca user. Isinya satu perjalanan utuh: saham atau koin, dari database sampai candle di layar. Bagian 1 sampai 6 tetap aturan umum untuk semua halaman, dan
+`PAGE_LOAD_ARCHITECTURE.md` tetap peta pemuatan halaman (kerangka, bingkai, petunjuk awal). Yang sudah tertulis di sana tidak diulang di sini, hanya ditunjuk.
+
+**Cara membaca angka:** "beta" diukur di server beta yang sebenarnya; "uji" diukur di mesin uji dengan harga buatan berukuran sebenarnya dan 200 ms ditambahkan ke setiap permintaan. Angka tanpa keterangan
+berasal dari kode.
+
+### 7.1 Gambaran besar
+
+Ibarat restoran: makanan sudah dimasak dan dibungkus sebelum tamu datang. Pelayan hanya memberi nomor rak, tamu mengambil bungkusannya sendiri, dan bungkusan yang tadi sudah diambil masih ada di meja.
+
+```
+Sumber harga ──► database ──► penerbit ──► rak berkas ◄──────────── peramban mengambil berkas langsung
+ (cron)          Postgres     (publisher)   (bucket)                 │  ▲
+                                               ▲ daftar berkas        │  │ alamat berkas (120 detik)
+                                               │ dibaca lebih dulu    ▼  │
+                                          terminal-api ◄──────── edge-bff ◄──── peramban
+                                          (izin, kuota)          (gerbang)      │ 1 permintaan per aset
+ Sumber live ──► pekerja live ──► Redis ─────────────────────────► aliran ──────► candle terakhir bergerak
+```
+
+| Bagian | Tugas | Kode |
+|---|---|---|
+| Penerbit saham dan obligasi | Membaca database, menulis berkas siap pakai per aset | `apps/terminal-publisher/publisher.py` |
+| Penerbit aset lain (koin) | Sama, di rak kedua `assets/v1` dalam bucket yang sama | `apps/asset-publisher/publisher.py` |
+| terminal-api | Menjawab "berkas apa untuk aset ini", memeriksa hak dan kuota, memberi alamat sementara | `apps/terminal-api/app/main.py`, `apps/terminal-api/app/bucket.py` |
+| edge-bff | Satu pintu untuk peramban: sesi, hak, meneruskan permintaan, mengalirkan harga live | `apps/edge-bff/app/main.py`, `apps/edge-bff/app/live_prices.py` |
+| Kerangka EDGE | Tab, dan mengirim permintaan sebelum halamannya siap | `apps/edge-bff/shared/workspace-tabs.ts`, `apps/edge-bff/shared/opening-ask.ts` |
+| Halaman Terminal | Meminta, menyimpan, menggambar | `apps/edge-bff/terminal/src/data/live.ts`, `apps/edge-bff/terminal/src/main.ts` |
+| Pekerja harga live | Menulis candle berjalan ke Redis | `apps/idx-redis-worker`, `apps/asset-redis-worker` |
+
+### 7.2 Sepuluh prinsip yang membuatnya cepat
+
+Kalau membangun situs lain, sepuluh hal ini yang harus sama. Bahasanya boleh berbeda, prinsipnya tidak.
+
+1. **Siapkan sebelum diminta.** Tidak ada permintaan pengguna yang membaca atau menghitung harga dari database. Database hanya dipakai untuk izin dan catatan.
+2. **Sedikit berkas, bukan banyak berkas kecil.** Yang lama adalah setiap perjalanan, bukan ukurannya. Satu saham dulu 21 berkas dan sekarang 5: 3,15-3,51 detik menjadi 0,94-1,16 detik (M240, uji unduh 2026-10-26).
+3. **Nama berkas = sidik isinya (sha256).** Berkas tidak pernah ditimpa. Karena itu boleh disimpan selamanya di peramban, dan data baru tidak pernah tertutup data lama (M250).
+4. **Satu permintaan per aset.** `POST /bundle` menjawab semua berkas aset itu, dan pada bukaan pertama juga daftar acuannya, dalam satu transaksi. Lima permintaan dulu saling menunggu satu kunci (M1081).
+5. **Orang yang menunggu tidak membaca apa yang bisa dibaca lebih dulu.** Status rak dan daftar berkas semua aset dibaca di latar belakang (M1170, M1173).
+6. **Kirim permintaan bersama kliknya.** Yang tidak saling membutuhkan berangkat bersamaan: permintaan data, harga live, dan halamannya (UD601, UD647).
+7. **Ganti di tempat, jangan muat ulang.** Ganti aset atau timeframe tidak memuat ulang halaman; grafik lama tetap terlihat sampai yang baru siap (M1086).
+8. **Yang tadi dibuka langsung kembali.** Digambar dari simpanan, lalu dicek ke server di belakang layar (M1173).
+9. **Yang tidak dilihat beristirahat.** Tab di belakang tidak menggambar apa pun (M1171).
+10. **Yang berat dihitung di samping, bukan di layar.** Membuka berkas, memilah data broker, dan indikator berat berjalan di Web Worker (M1012).
+
+### 7.3 Lapis demi lapis
+
+**A. Penerbit: berkas siap pakai.**
+- Satu aset punya: `price` (semua tahun harian dalam satu berkas), `broker-archive` ditambah dua tahun terakhir (saham), `events`, dan bar intraday per timeframe dalam dua bagian: `archive` dan `current`.
+- Bentuknya JSON per kolom lalu gzip. Per kolom jauh lebih kecil daripada per baris, dan peramban bisa membukanya sendiri.
+- Manifest satu aset (`manifest/<KODE>.json`) menyebut setiap berkas: nama, sha256, ukuran, jumlah baris, dan tanggal terakhir.
+- **Urutan menulis menentukan benar atau tidaknya:** berkas data dulu, lalu manifest, dan `state.json` paling akhir. Berkas lama masih ada selama itu, jadi pembaca di tengah publikasi tetap mendapat berkas yang utuh untuk satu aset, yang lama atau yang baru, tidak pernah campuran.
+- Berkas lama dihapus paling cepat 10 menit sesudah `state.json`, karena masih ada pembaca yang memegang alamat lama.
+- Koin berjalan 24 jam, jadi riwayat 5M-nya hampir sejuta candle. Berkasnya dipotong per blok bulan, paling banyak 10.000 candle; grafik membuka satu sampai dua blok, bukan seluruhnya.
+- Hanya yang berubah yang ditulis ulang.
+
+**B. Rak berkas: bucket privat, satu wilayah dekat pembaca.** Bucket ada di Singapura, server dan database di San Francisco. Peramban mengunduh langsung dari bucket. Akibatnya server yang membaca bucket butuh sekitar
+0,45 detik sekali baca, dan itulah sumber hampir semua jeda yang pernah kita temukan. Aturannya: server tidak membaca bucket saat ada orang yang menunggu.
+
+**C. terminal-api: izin, bukan data.**
+- Ia memegang status publikasi (`keep`, dibaca tiap 60 detik oleh jalur sendiri) dan **semua manifest** (`read_ahead`, sekitar 1.460 berkas, sekitar 1 menit sesudah publikasi atau sesudah mulai; yang baru saja diminta orang dibaca
+  lebih dulu; yang tidak berubah menurut ETag tidak dibaca ulang). Yang disimpan byte mentahnya, beberapa MB saja.
+- Satu izin = satu transaksi: kunci akun, hitung kuota, tulis satu baris catatan, beri alamat yang berlaku 120 detik.
+- Transaksi yang hanya menulis catatan tidak menunggu disk database (`tx(records=True)`, M1172). Sesi, kata sandi, dan setelan tetap menunggu.
+- Baca bucket yang dibatalkan sesaat diulang di dalam permintaan yang sama (`retried`, M1160).
+- Aset atau kelas baru tidak perlu didaftarkan di mana pun: daftarnya diambil dari isi rak.
+
+**D. edge-bff: satu pintu.** Untuk semua permintaan data peramban hanya bicara ke satu alamat, jadi tidak ada kuki atau izin lintas situs; satu-satunya yang lain adalah unduhan dari rak berkas, dengan alamat sementara. edge-bff memakai satu klien HTTP yang dipakai ulang ke terminal-api, memeriksa hak sebelum meneruskan, dan tidak membuka isi berkas. Harga live: satu
+pelanggan Redis per proses, dibagikan ke semua aliran yang meminta aset itu.
+
+**E. Peramban: meminta.**
+- Kerangka EDGE mengingat apa yang ditanyakan halaman pada bukaan terakhir (`ml.open.ask`) dan mengirimkannya bersama klik. Halaman mengambil jawabannya bila pertanyaannya persis sama; kalau tidak, ia bertanya sendiri. Rinciannya di
+  `PAGE_LOAD_ARCHITECTURE.md` bagian 2 dan 3a.
+- Harga live berangkat bersama permintaan data, bukan sesudahnya.
+- Jawaban 503 ditanyakan sekali lagi sesudah 0,5 detik.
+
+**F. Peramban: menyimpan dan membuka.** Berkas disimpan di IndexedDB menurut sha256, paling banyak 50 MB, yang paling lama tidak dipakai keluar dulu (`terminal/src/data/rack.ts`). Setiap berkas diperiksa ukuran dan sha256-nya sebelum digambar,
+dari jaringan maupun dari simpanan. Web Worker membuka dan memilahnya bertahap: harga dulu, lalu broker tahun terakhir, lalu seluruh riwayat broker, lalu events (`terminal/src/data/worker.ts`).
+
+**G. Peramban: menggambar.** Bukaan pertama ditampilkan sekali saja, sesudah lengkap, menunggu paling lama 0,6 detik sesudah grafik jadi (`terminal/src/app/firstView.ts`). Ganti aset lewat satu fungsi (`main.ts` `switchTo`). Indikator yang perkiraannya
+lebih dari satu bingkai layar dihitung di Web Worker (`terminal/src/app/offCompute.ts`).
+
+**H. Aset yang kembali dibuka** (`terminal/src/data/live.ts` `VISITS`):
+- Disimpan: jawaban `/bundle` dan hasil bukaan berkasnya, paling banyak 8 dan 150 MB per tab, 30 menit sejak terakhir terbukti masih terbaru. Dua yang terbaru selalu disimpan. Chart tambahan di multi-chart menyimpan 2.
+- Digambar seketika, dan `/bundle` tetap ditanyakan **satu kali** di belakang layar, supaya kuota dan catatan akses tetap benar.
+- Hasil pengecekan: sama, tidak ada apa-apa; ada publikasi baru, digambar ulang di tempat dari jawaban itu; hak sudah hilang, halaman dimuat ulang dan mengatakannya; gagal karena sebab lain, gambar yang ada tetap dipakai.
+- Harga live: dipakai langsung bila belum mungkin ada candle baru sejak ditinggal (`liveFeed.ts` `upToDate`). Kalau mungkin ada, grafik menunggu kiriman live, supaya candle lama tidak pernah tampil sebagai yang terbaru.
+- Pembanding (IHSG, BTC) dibaca sekali untuk semua aset yang memakainya.
+
+**I. Banyak tab.** Satu aturan "apakah halaman ini dilihat" (`shared/seen.ts`) dipakai semua yang berulang. Tab di belakang menyimpan harga terbaru tanpa menggambar, alirannya ditutup sesudah 1 menit, dan simpanan asetnya tinggal satu. Harga di deretan tab
+memakai satu aliran kecil sendiri (`shared/strip-live.ts`), jadi halaman di belakangnya tidak dibangunkan.
+
+### 7.4 Berapa kali menunggu, dan berapa lama
+
+| Keadaan | Yang ditunggu berurutan | Waktu |
+|---|---|---|
+| Halaman dibuka lagi (peramban sudah kenal) | kerangka, lalu jawaban data | grafik lengkap 1,7 detik; dulu perubahan terakhir 2,7 detik (beta 2026-12-24, 200 ms ditambahkan) |
+| Aset pertama kali dibuka | jawaban `/bundle`, lalu unduhan berkasnya | saham 500-610 ms, koin 255-480 ms (uji); server menjawab dalam 17-45 ms (beta, 60 aset); pemakaian nyata 2026-12-26 10:09 UTC: enam ganti aset 33-41 ms, bukaan halamannya 196 ms |
+| Aset yang tadi dibuka | tidak ada | saham 63-88 ms, koin 40-65 ms (uji) |
+| Pindah tab EDGE | tidak ada | 70 ms pada prosesor 4 kali lebih lambat (uji) |
+
+Aturan praktis: **waktu ≈ jumlah tunggu berurutan × jarak ke server.** Dari Indonesia satu perjalanan ke server sekitar 0,27 detik. Mengurangi satu tunggu lebih berarti daripada mengecilkan berkas.
+
+### 7.5 Dari lambat menjadi cepat: apa yang diubah dan hasilnya
+
+| Tanggal | Perubahan | Sebelum | Sesudah | Catatan |
+|---|---|---|---|---|
+| 2026-10-26 | 21 berkas per saham menjadi 5; simpanan peramban per sha256 | 3,15-3,51 detik | 0,94-1,16 detik; kunjungan kedua tanpa unduhan | M240 |
+| 2026-12-24 | Lima izin per bukaan menjadi satu; permintaan berangkat bersama kerangka | 20 permintaan, kadang 2-4 detik atau gagal | 12 permintaan, satu izin | M1081, UD601 |
+| 2026-12-24 | Ganti aset di tempat, bukan memuat ulang halaman | 1,8-2,2 detik | 1,2-1,3 detik; 0,6-0,9 bila pernah dibuka | M1086 |
+| 2026-12-26 | Status rak dibaca di latar belakang | jawaban server 0,93-1,35 detik | sekitar 0,1 detik | M1170 |
+| 2026-12-26 | Tab di belakang berhenti menggambar | pindah tab 669 ms, membuka tab koin keempat 6,2 detik | 70 ms, 2,8 detik (diukur berpasangan) | M1171 |
+| 2026-12-26 | Catatan akses tidak menunggu disk | 16 dari 1.989 di atas 100 ms, paling lama 411 ms | tidak ada; paling lama 18 ms | M1172 |
+| 2026-12-26 | Daftar berkas semua aset dibaca lebih dulu | bukaan pertama di server 389-701 ms | 17-45 ms | M1173 |
+| 2026-12-26 | Aset yang kembali digambar dari simpanan | saham 507 ms, koin 670 ms | 63-88 ms, 40-65 ms | M1173 |
+| 2026-12-26 | Bangunan lama benar-benar dilepas dari memori | bertambah sekitar 80 MB tiap ganti aset | berhenti naik di sekitar 200-285 MB | M1091, M1174 |
+
+### 7.6 Kalau terasa lambat: urutan memeriksa
+
+1. **Lambat di mana?** Log HTTP edge-bff di Railway (RailQL): `http{service=edge-bff path:/bundle}`, kolom `upstream_req_duration`, dalam milidetik. Di atas 300 ms berarti server (langkah 2). Di bawah 100 ms berarti peramban atau jaringan (langkah 3).
+2. **Server.** Log terminal-api: `grant_slow` menyebut waktu tiap langkah izin; `manifests_ahead` harus ada sesudah setiap mulai dan setiap publikasi, dengan `failed` 0; `state_read_failed` dan `bucket_retry` berarti rak sedang rewel.
+3. **Peramban.** Buka `/terminal-app/?perf=1`: waktu tiap tahap, dan setiap berkas dari `net` atau `cache`. Berkas yang tadi dibuka tetapi tertulis `net` berarti simpanan tidak terpakai.
+4. **Hanya saat banyak tab?** Bandingkan satu tab dengan lima tab. Kalau berbeda, ada yang tidak beristirahat (M1171).
+5. **Makin lama makin lambat?** Ukur memori sesudah beberapa kali ganti aset (alat di bawah). Naik terus berarti ada bangunan lama yang tertahan (M1174).
+6. **Sejak kapan?** Ukur versi sekarang dan versi sebelumnya di mesin yang sama, bergantian. Angka dari dua hari yang berbeda tidak bisa dibandingkan.
+
+Alat ukur:
+
+| Alat | Menjawab |
+|---|---|
+| `verification/page_load/ticker_switch.mjs` (`time`, 30 detik) | berapa ms sampai grafik tampil: aset pertama kali, aset yang kembali, koin dan saham |
+| `verification/page_load/ticker_switch.mjs` (`memory`, 30 detik) | berapa MB yang ditahan sesudah setiap ganti aset |
+| `verification/asset_door/ud719_live_check.py` | di server yang sebenarnya: bukaan pertama 60 aset |
+| `verification/asset_door/ud714_live_check.py` | di server yang sebenarnya: bukaan sesudah lebih dari satu menit sepi |
+| `verification/asset_door/commit_wait_check.py` | apakah disk database membuat pencatatan menunggu |
+| `verification/page_load/measure_ab.py`, `verification/page_load/ahead_ab.py` | halaman EDGE sebelum dan sesudah, berpasangan |
+
+### 7.7 Kegagalan yang pernah terjadi dan obatnya
+
+| Gejala | Penyebab yang terbukti | Obat | Catatan |
+|---|---|---|---|
+| Data gagal diperiksa saat penerbit berjalan | Berkas ditimpa di nama yang sama; daftar lama menunjuk isi baru | Nama berkas memuat sha256; hapus yang lama belakangan | M250 |
+| Unduhan terpotong dilaporkan sebagai data rusak | Kegagalan jaringan dan data rusak diperlakukan sama | Unduhan diulang dua kali; hanya isi yang utuh diperiksa | M251 |
+| Seluruh proses penerbit berhenti karena satu permintaan rak dibatalkan | Tidak diulang; lalu daftar "yang boleh diulang" disalin tidak lengkap ke layanan baru | Satu aturan yang sama di tiga layanan, dijaga tes | M263, M1155, M1160 |
+| Membuka Terminal gagal atau 2-4 detik saat database sibuk | Lima permintaan menunggu satu kunci akun | Satu permintaan, diulang sekali bila 503 | M1081 |
+| Semua bukaan melambat sejak rak kedua ditambah | Status rak dibaca di dalam permintaan, satu per satu | Dibaca jalur sendiri, untuk rak mana pun | M1170 |
+| Aset pertama kali dibuka selalu lebih lambat | Daftar berkasnya dibaca dari wilayah lain saat orang menunggu | Dibaca lebih dulu untuk semua aset | M1173 |
+| Sesekali satu bukaan 0,5 detik lebih lama | Pencatatan akses menunggu disk | Transaksi catatan tidak menunggu disk | M1172 |
+| Ganti aset lebih lambat sesudah aturan "tampil sekali, lengkap" | Ganti aset memuat ulang halaman, jadi ikut membayar aturan bukaan | Ganti di tempat | M1086 |
+| Memori naik terus | Bagian yang dibuat ulang mendaftar ke daftar seumur halaman dan tidak pernah keluar | Setiap pendaftaran diakhiri bersama bangunannya | M1091, M1174 |
+| Pindah tab makin lambat setiap ada koin | "Terlihat" ditanyakan ke peramban; tab EDGE di belakang tetap dianggap terlihat | Tanyakan `shared/seen.ts` | M1171 |
+| Grafik beku 0,4-0,9 detik di timeframe kecil | Indikator memindai semua candle di layar utama | Dihitung di Web Worker bila diperkirakan lebih dari satu bingkai | M1012 |
+| Pencarian tersendat saat daftar membesar | Semua baris ditulis ulang tiap huruf | Hanya 60 baris pertama digambar sampai digulir | M1151 |
+| Gerakan mouse berat dengan banyak gambar | Pustaka gambar menyalin semua candle tiap gerakan | Satu salinan sampai datanya berubah | M1109 |
+| Permintaan yang dikirim lebih awal menggantung 20 detik | Halaman ternyata tidak membutuhkannya | Diakhiri begitu bukaan selesai | M1145 |
+| Unduhan yang gagal ditulis "tidak ada data" dan tidak pernah dicoba lagi | "Belum terbit" dan "gagal dibaca" dijadikan satu jawaban, dan kegagalannya ikut disimpan | Dua jawaban berbeda; yang gagal tidak disimpan dan dicoba lagi | M1406 |
+| Permintaan yang sama dikirim lagi tiap ganti timeframe | Simpanannya ikut hilang bersama bangunannya | Disimpan selama asetnya dan publikasinya sama | M1406 |
+| Harga dan persentase koin hilang dari tab | Lebar tab dihitung untuk nama saham empat huruf | Lebar mengikuti nama | M1175 |
+| Layout yang diminta tertimpa layout lama | Jawaban penyimpanan yang terlambat dipakai tanpa memeriksa apakah masih berlaku | Jawaban hanya dipakai bila yang dibicarakan masih terbuka | M1168 |
+
+Pola yang berulang: **perbaikan sering menambah masalah di tempat lain.** M1174 lahir dari perbaikan M1171 pada hari yang sama, karena hanya sebagian pemeriksaan dijalankan. Setiap perubahan di `terminal/src`, sekecil apa pun, menjalankan
+`ticker_switch_check.mjs`.
+
+### 7.8 Jebakan saat mengukur
+
+| Jebakan | Akibatnya | Yang benar |
+|---|---|---|
+| Mengukur tanpa jarak ke server | Semua terlihat cepat; tunggu berurutan tidak kelihatan | Tambahkan 200 ms per permintaan |
+| Data uji kecil | Lolos di uji, lambat di data sebenarnya | Ukuran yang sama dengan yang terbit (aturan 5) |
+| Satu halaman saja | Beban tab lain tidak terlihat (M1171) | Beberapa tab di kerangka EDGE yang sebenarnya |
+| Server tiruan tidak punya satu daftar | Daftar yang gagal diminta ulang tiap kali, menambah satu perjalanan palsu | Tiruan menjawab semua yang dijawab server |
+| Alat uji memegang elemen halaman | Memori terlihat bocor padahal alatnya yang menahan | Pakai `locator`, bukan `waitForSelector` |
+| Mengukur penyimpanan dengan transaksi kosong | Transaksi yang tidak menulis apa pun tidak pernah menunggu disk | Tulis sesuatu yang nyata |
+| Satu kali ukur | Kebetulan dianggap hasil | Beberapa kali, sebut median dan yang terburuk |
+| Menebak dari satu angka aneh | Pada 2026-12-26 dugaan pertama tentang satu bukaan 0,62 detik keliru; log layanannya menunjuk disk (M1172) | Cari catatan waktu layanan itu dulu |
+
+### 7.9 Tes yang menjaga
+
+| Tes | Yang dijaga |
+|---|---|
+| `verification/terminal_api/terminal_look/ticker_switch_check.mjs` | ganti di tempat sama dengan memuat ulang; jalur 8 memori; jalur 9 aset yang kembali, publikasi baru, hak yang hilang |
+| `apps/edge-bff/terminal/tests/data/asset_door.test.ts` | satu `/bundle` per kunjungan, batas simpanan, bagian yang gagal tidak disimpan |
+| `apps/edge-bff/terminal/tests/data/live_candles.test.ts` | harga live menyambung ke harga tersimpan; kapan simpanan live masih terbaru |
+| `apps/edge-bff/terminal/tests/data/seen.test.ts` | yang tidak dilihat beristirahat; pendaftaran diakhiri bersama bangunannya |
+| `apps/edge-bff/terminal/tests/data/opening_ask.test.ts`, `apps/edge-bff/terminal/tests/data/page_ahead.test.ts` | permintaan yang berangkat bersama klik |
+| `apps/edge-bff/tests/test_opening_ahead_browser.py` | setiap permintaan pada bukaan, di kerangka yang sebenarnya |
+| `apps/edge-bff/tests/test_tabs_live_browser.py` | tab di belakang tidak menggambar; harga di tab sama dengan label grafik |
+| `apps/edge-bff/tests/test_first_reads.py` | halaman tidak membaca di luar pintu bersama |
+| `apps/terminal-api/tests/test_state_read.py` | status dan daftar berkas dibaca di latar belakang; publikasi lama tidak tersaji di bawah yang baru |
+| `apps/terminal-api/tests/test_grant_commit.py` | hanya catatan yang tidak menunggu disk |
+| `apps/terminal-api/tests/test_bucket_retry.py`, `scripts/tests/test_bucket_rule.py` | apa yang diulang, satu aturan di tiga layanan |
+| `scripts/tests/test_page_performance_doc.py` | bagian ini sendiri: berkas, angka, dan catatan yang disebutnya masih benar |
+
+### 7.10 Angka-angka di kode
+
+Tes membandingkan tabel ini dengan kodenya. Kalau angkanya diubah di kode, ubah juga di sini beserta alasannya.
+
+| Nama | Nilai | Berkas | Artinya |
+|---|---|---|---|
+| `BUCKET_THREADS` | `16` | `apps/terminal-publisher/publisher.py` | permintaan rak bersamaan saat menerbitkan |
+| `DELETE_AFTER_SECONDS` | `600` | `apps/terminal-publisher/publisher.py` | berkas lama dihapus paling cepat sesudah ini |
+| `PART_BARS` | `10_000` | `apps/asset-publisher/publisher.py` | candle terbanyak dalam satu blok koin |
+| `manifest_cache_seconds` | `60` | `apps/terminal-api/app/config.py` | jarak membaca status publikasi |
+| `AHEAD_THREADS` | `6` | `apps/terminal-api/app/bucket.py` | daftar berkas yang dibaca bersamaan |
+| `ASKED_KEPT` | `500` | `apps/terminal-api/app/bucket.py` | aset yang baru diminta, dibaca lebih dulu |
+| `KEPT_ROUNDS` | `3` | `apps/terminal-api/app/bucket.py` | putaran terlewat sebelum permintaan membaca sendiri |
+| `RETRY_DELAYS` | `(0.25, 0.75, 1.5)` | `apps/terminal-api/app/bucket.py` | jeda mengulang baca rak, detik |
+| `GRANT_SLOW_MS` | `500` | `apps/terminal-api/app/main.py` | izin selambat ini dicatat per langkah |
+| `CACHE_LIMIT` | `50_000_000` | `apps/edge-bff/terminal/src/data/rack.ts` | simpanan berkas di peramban, byte |
+| `FILE_RETRIES` | `2` | `apps/edge-bff/terminal/src/data/rack.ts` | unduhan yang gagal diulang |
+| `AGAIN_MS` | `500` | `apps/edge-bff/terminal/src/data/live.ts` | jeda sebelum bertanya lagi sesudah 503 |
+| `VISITS_KEPT` | `8` | `apps/edge-bff/terminal/src/data/live.ts` | aset yang disimpan per tab |
+| `VISITS_BYTES` | `150_000_000` | `apps/edge-bff/terminal/src/data/live.ts` | ukuran terbanyak simpanan itu |
+| `REUSE_MS` | `30 * 60_000` | `apps/edge-bff/terminal/src/data/live.ts` | umur simpanan sejak terakhir terbukti terbaru |
+| `UNSEEN_MS` | `60_000` | `apps/edge-bff/terminal/src/data/live.ts` | tab tidak dilihat selama ini hanya menyimpan satu aset |
+| `SERIES_KEPT` | `24` | `apps/edge-bff/terminal/src/data/liveFeed.ts` | deret harga live yang disimpan |
+| `LIVE_WAIT_MS` | `1500` | `apps/edge-bff/terminal/src/data/liveFeed.ts` | grafik menunggu harga live paling lama |
+| `HIDDEN_PAUSE_MS` | `60_000` | `apps/edge-bff/terminal/src/data/liveFeed.ts` | aliran tab di belakang ditutup sesudah ini |
+| `HOLD_MS` | `600` | `apps/edge-bff/terminal/src/app/firstView.ts` | bukaan pertama menunggu bagian terakhir paling lama |
+| `HOLD_MS` | `20_000` | `apps/edge-bff/shared/opening-ask.ts` | jawaban yang dikirim lebih awal ditahan paling lama |
+| `MAX_TABS` | `8` | `apps/edge-bff/shared/workspace-tabs.ts` | tab EDGE terbanyak |
+| `MAX_STREAMS_PER_OWNER` | `6` | `apps/edge-bff/app/live_prices.py` | aliran harga per akun (grafik; deretan tab dihitung terpisah) |
+
+### 7.11 Menirunya di edgefinance.id
+
+**Keadaan sekarang (dibaca 2026-12-26):** edgefinance.id dan www mengalihkan ke app.edgefinance.id (301, diatur di Hostinger). Belum ada situs sendiri di sana. Isi situsnya belum diputuskan (register UD721), jadi bagian ini memisahkan yang
+pasti dari yang masih usulan.
+
+**Yang harus sama, apa pun isi situsnya:**
+1. Baca berkas yang sudah diterbitkan. Jangan membuat jalur kedua ke database, dan jangan menerbitkan salinan kedua: rak dan bentuk berkasnya sama, jadi angkanya pasti sama dengan app.
+2. Satu permintaan per aset yang menjawab semua alamat berkas, dari daftar yang sudah ada di memori server.
+3. Berkas disimpan di peramban menurut sha256 dan diperiksa sebelum digambar. `rack.ts`, `price-rows.ts`, dan `reference-file.ts` bisa dipakai apa adanya.
+4. Yang tidak saling membutuhkan berangkat bersamaan; harga live bersama data.
+5. Ganti aset di tempat; yang tadi dibuka digambar dari simpanan dengan batas ukuran.
+6. Yang tidak dilihat beristirahat.
+
+**Yang akan berbeda, dengan usulan saya (belum diukur, belum diputuskan):**
+
+| Hal | Mengapa berbeda | Usulan |
+|---|---|---|
+| Pengunjung tanpa akun | Hak yang sudah diputuskan untuk pengunjung sekarang hanya BBCA (`ACCESS_MATRIX.md`) | Putuskan dulu aset dan data apa yang boleh dilihat umum |
+| Wilayah server | Server app di San Francisco karena databasenya di sana; satu perjalanan dari Indonesia sekitar 0,27 detik | Situs umum tidak butuh kuota per akun, jadi layanan pembacanya bisa ditaruh di wilayah bucket (Singapura): lebih dekat ke pembaca dan ke berkas |
+| Tempat menjalankan | Hostinger sekarang hanya mengalihkan alamat; pemberi alamat berkas butuh program server yang selalu hidup | Layanan kecil sendiri di Railway dengan domain edgefinance.id |
+| Alamat | Memanggil app.edgefinance.id dari situs lain butuh izin lintas situs dan kuki pihak ketiga | Setiap situs punya gerbangnya sendiri; peramban hanya bicara ke alamat situs itu |
+| Izin mengunduh dari rak | Rak berkas hanya menjawab halaman dari alamat yang terdaftar. Tanpa itu semua unduhan ditolak peramban | Tambahkan alamat edgefinance.id dengan `scripts/terminal_bucket_cors.py`. **Jebakan:** perintah `set` mengganti seluruh daftar, jadi alamat beta dan live harus ikut ditulis; kalau tidak, app berhenti memuat data. Aturan keamanan halamannya (`connect-src`) juga harus menyebut rak |
+| Simpanan bersama (CDN) | Berkas bernama sha256 aman disimpan lama, tetapi berkas umum bisa diunduh siapa saja | Hanya untuk data yang memang boleh terbuka |
+| Harga live untuk umum | Pengunjung sekarang mendapat candle per jam dengan jeda, bukan aliran live | Ikuti aturan yang sama sampai diputuskan lain |
+
+**Urutan membangun:** (1) putuskan isi dan hak; (2) layanan pembaca rak dengan daftar di memori, ukur jawabannya; (3) satu halaman aset: harga dari berkas, disimpan dan diperiksa; (4) ganti aset di tempat dan simpanan kunjungan; (5) harga live; (6) pengukuran
+berpasangan dari Indonesia sebelum dibuka.
+
+**Syarat lulus sebelum dibuka** (pada 200 ms per permintaan, ukuran data sebenarnya):
+- [ ] Jawaban daftar berkas di server: paling lama 100 ms, termasuk aset yang belum pernah dibuka.
+- [ ] Aset pertama kali: paling banyak dua tunggu berurutan; tidak lebih lambat dari app di mesin yang sama (saham sekitar 0,6 detik).
+- [ ] Aset yang kembali: tanpa tunggu; di bawah 100 ms.
+- [ ] Kunjungan kedua: tidak ada berkas data yang diunduh ulang.
+- [ ] Sepuluh kali ganti aset: memori berhenti naik.
+- [ ] Publikasi baru terlihat tanpa memuat ulang, dan data lama tidak pernah tampil di bawah tanggal baru.
+- [ ] Satu permintaan rak yang gagal tidak menggagalkan halaman.
+- [ ] Beta dan app masih memuat data sesudah alamat baru didaftarkan di rak.
+
+### 7.12 Yang belum cepat
+
+- Bukaan pertama sebuah saham masih mengunduh berkasnya (0,2-0,3 detik); koin lebih ringan karena tanpa data broker.
+- Satu menit pertama sesudah terminal-api mulai: daftar yang belum sempat dibaca masih menunggu rak.
+- Memuat ulang seluruh halaman tidak membawa simpanan kunjungan; berkasnya tetap dari simpanan peramban.
+- Screener, Backtest, dan Broker P&L punya pekerja yang tidur bila sepi; bukaan pertama sesudah itu menunggu pekerjanya bangun (`PAGE_LOAD_ARCHITECTURE.md` bagian 2).
+- Kecepatan di layar pengguna di Indonesia belum diukur untuk perubahan 2026-12-26: yang sudah terbukti di pemakaian nyata adalah jawaban servernya; waktu sampai grafik tampil berasal dari mesin uji.
+- Situs live menjalankan kode yang lebih lama sampai dipindahkan atas permintaan user.

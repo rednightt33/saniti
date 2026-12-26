@@ -19,6 +19,7 @@
    Pure parts are tested in tests/calc/chart_patterns_hide.test.ts; the DOM by
    verification/terminal_api/terminal_look/i68_hide_check.mjs. */
 import { floatAt } from '../ui/floatPlace';
+import { onEveryDispose } from './life';
 
 /** a pattern takes the hover from another after the pointer rests on it this long (ms) */
 export const CP_SWITCH_MS = 250;
@@ -195,6 +196,7 @@ export class CpHideUi {
 /* ---- the list of hidden patterns, from the legend's chip ---- */
 export interface CpListItem { k: string; n: string; c: string; dates: string; stage: string }
 let listEl: HTMLDivElement | null = null, listFor: HTMLElement | null = null, listShow: ((k: string) => void) | null = null;
+onEveryDispose(() => { listEl = listFor = null; listShow = null });   // the list and its listeners went with the page (app/life.ts; ERRORS M1193)
 const escHtml = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
 export const hiddenListOpen = (chip?: HTMLElement) => !!listEl && !listEl.hidden && (!chip || listFor === chip);
 export function closeHiddenList(focusChip = false) {
