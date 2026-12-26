@@ -57168,7 +57168,7 @@
    "status": "to_check",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: fitur",
    "fix_commits": [
     "c7424d26a",
     "b1e878565",
@@ -57197,7 +57197,7 @@
    "status": "to_check",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: fitur",
    "fix_commits": [
     "c573208ca",
     "87f6d6378",
@@ -57226,7 +57226,7 @@
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "c573208ca",
     "87f6d6378"
@@ -57254,7 +57254,7 @@
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "b1e878565",
     "d1140c2a1"
@@ -57282,7 +57282,7 @@
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "c8eef0700",
     "87b43ec35"
@@ -57792,7 +57792,7 @@
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "180946130"
    ],
@@ -57817,7 +57817,7 @@
    "status": "to_check",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: fitur",
    "fix_commits": [
     "180946130"
    ],
@@ -57844,7 +57844,7 @@
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "b7ec63fc9"
    ],
@@ -57871,7 +57871,7 @@
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "6a318894b"
    ],
@@ -57898,7 +57898,7 @@
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "6a318894b"
    ],
@@ -57923,7 +57923,7 @@
    "status": "to_check",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: fitur",
    "fix_commits": [
     "6a318894b"
    ],
@@ -57950,7 +57950,7 @@
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "84ed29994"
    ],
@@ -57975,7 +57975,7 @@
    "status": "to_check",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: fitur",
    "fix_commits": [
     "84ed29994"
    ],
@@ -58185,7 +58185,7 @@
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "83bef6b57"
    ],
@@ -58212,7 +58212,7 @@
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: perbaikan",
    "fix_commits": [
     "83bef6b57"
    ],
@@ -58237,7 +58237,7 @@
    "status": "to_check",
    "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
-   "area": "Chart patterns: continuation (the pause after a pole)",
+   "area": "Pattern Scan: fitur",
    "fix_commits": [
     "c3a184905"
    ],
