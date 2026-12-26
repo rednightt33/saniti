@@ -56610,7 +56610,7 @@
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
-    "PENDING"
+    "0629a8e46"
    ],
    "from": "fix"
   },
@@ -56635,7 +56635,7 @@
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
-    "PENDING"
+    "0629a8e46"
    ],
    "from": "feature"
   },
@@ -56660,7 +56660,7 @@
    "execution": "EXEC-TERMINAL-ALERTS",
    "area": "Alert",
    "fix_commits": [
-    "PENDING"
+    "0629a8e46"
    ],
    "from": "fix"
   }

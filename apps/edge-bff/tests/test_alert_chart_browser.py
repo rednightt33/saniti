@@ -305,4 +305,3 @@ def test_a_save_that_answers_after_another_layout_was_opened_does_not_take_its_p
     wait_shown(page, sym='BBRI', tf='W', layout='Swing')
     assert page.evaluate('window.__late') == 1, 'the late answer came'
     assert saved(store, DAILY)['state']['ml.chart.style'] == 'line', 'and the change is in the layout it was made in'
-

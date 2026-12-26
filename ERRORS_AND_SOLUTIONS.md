@@ -11907,7 +11907,7 @@ in its staleness check.
   (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
-### M1175 — A coin's tab loses its price and its change when the coin moves 10 % or more: the tab is as wide as a share's name needs (found 2026-12-26 by its author while UD715 was built; there since the coins came, `753d2b482`; fixed on the branch, not deployed; tested by its author only)
+### M1175 — A coin's tab loses its price and its change when the coin moves 10 % or more: the tab is as wide as a share's name needs (found 2026-12-26 by its author while UD715 was built; there since the coins came, `753d2b482`; fixed in `0629a8e46`, on the branch, not deployed; tested by its author only)
 
 - **Symptom, measured (Terminal tab 196 px, 1440 px wide window, one tab):** `AAAUSDT` at ▼ 29.53% shows its name alone. With two digits before the point the name, the gap and the change take 131.4 px of the 130 there are.
 - **Root cause (VERIFIED):** the tab's width was one number for every ticker, measured on four letters (BBCA 34 px; EDGEUSDT 68). `fitQuotes` hides what does not fit, the price first; hiding the price wins nothing under a name that is wider, so it hid the change too and left
@@ -11916,7 +11916,7 @@ in its staleness check.
 - **Solution (permanent):** the tab's room follows its name (`roomForNames`, `--ws-st`): 196 px, and wider for a longer name, so that the widest change (▼ 100.00%) stands beside it; never from its figures, so a price that moves moves no tab. Many tabs still
   shrink together; what was hidden comes back when it needs no place of its own.
 - **Read after it:** AAAUSDT 208 px, both figures shown at every change; a share's tab 196 px as before.
-- **Status:** fixed on the branch, not deployed. `tests/test_tabs_live_browser.py`. Tested by its author only.
+- **Status:** fixed in `0629a8e46`, on the branch, not deployed. `tests/test_tabs_live_browser.py`. Tested by its author only.
 
 ### M1174 — Every change of ticker or timeframe in the Terminal kept the ended page in memory again: about 80 MB a stock, never given back (found 2026-12-26 by its author while M1173 was measured; on the beta since `15c1da92e` of the same day; fixed in `a64c25874`, on the branch, not deployed; tested by its author only)
 
@@ -12004,7 +12004,7 @@ in its staleness check.
 - **Solution (permanent):** the test takes the seconds out before it compares. The step itself was right.
 - **Status:** fixed in `7a2dc08b3`. Tested by its author only.
 
-### M1168 — An alert's chart opened without the alert's layout three times in a row on the CI, after M1119's fix (found 2026-12-26: Backend tests of `aeb9f7981` on `main` red; there since the layouts save by themselves; fixed on the branch, not deployed; tested by its author only)
+### M1168 — An alert's chart opened without the alert's layout three times in a row on the CI, after M1119's fix (found 2026-12-26: Backend tests of `aeb9f7981` on `main` red; there since the layouts save by themselves; fixed in `0629a8e46`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** `test_alert_chart_browser.py::test_a_toast_opens_the_same_way[without tabs]`: the ticker (BBRI) and the timeframe (1W) are right, the layout is not the alert's (Swing): "Daily work" at the first try,
   none open at the next two. No message on the page. 943 other tests of that job passed.
@@ -12017,7 +12017,7 @@ in its staleness check.
 - **General class (KS-12, KS-20):** M1119's. Any opening of a layout on a slow connection.
 - **Solution (permanent):** an answer about a layout is taken only while that layout is still the one open here (`stillOpen`): a save, its refusal, a rename, a layout read after a sign-in. The change itself is still saved into the layout it was made in.
 - **Read after it:** the test that failed now and then: 12 of 12 passed. `test_a_save_that_answers_after_another_layout_was_opened_does_not_take_its_place` holds the answer back until the new layout is stored: red at every run before, green after.
-- **Status:** fixed on the branch, not deployed. Tested by its author only.
+- **Status:** fixed in `0629a8e46`, on the branch, not deployed. Tested by its author only.
 
 ### M1167 — A coin's tab in EDGE had no logo and a price of two decimals (reported by the user 2026-12-26 with a picture: "tidak ada logo"; on the beta since `d1a8ff333`, for its administrator; fixed in `7a2dc08b3`, on the beta since `15c1da92e` (2026-12-26, edge-bff `a8c81310`); tested by its author only)
 
