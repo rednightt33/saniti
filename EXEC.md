@@ -29513,7 +29513,6 @@ Isi: hari ini dan dua hari UTC sebelumnya. Daftar koin dibaca tiap jam menit ke-
 
 
 
-<<<<<<< HEAD
 ## EXEC-SCREENER-SIMPLE — Screener baru yang sederhana: semua angka disiapkan sekali per data baru, server kecil menyaring per permintaan (rencana ditulis 2026-12-25; tahap 0 selesai 2026-12-25; tahap 1 dan 2 dibangun di branch 2026-12-25, belum di-deploy; tahap 3 menunggu masukan user soal halaman, setiap deploy menunggu go)
 
 Permintaan user 2026-12-25: "sembari buat rencana. sekaligus kirimkan HTML-nya. Yang akan dijadikan page nanti di admin. Plus
@@ -29685,10 +29684,7 @@ terbaru per saham.
 Angka yang berjalan selama pasar buka (UD668 D: hitung ulang harga tiap candle 15 menit dari `idx-redis-worker`, jeda 10 menit); perbandingan dengan kebiasaan saham sendiri; data fundamental; peringatan (alert) dari Screener; dua indikator Flow yang sekarang
 hanya di Terminal (Foreign x Domestic · Daily Quadrant dan · Rotation, keputusan user 2026-11-08), yang bentuknya cocok dan bisa ditambah bila user mau.
 
-## EXEC-CRYPTO-PAGES — crypto di Terminal dan Screener, beta dan admin saja (rencana ditulis 2026-12-24 atas permintaan user "Susun rencananya"; go T0 2026-12-24; T0 dibangun di branch `e50faf15`, belum dipasang; T1 dibangun di branch `9df5254d` (kode dan tes; layanan, login dan file belum ada); langkah lain belum go)
-=======
 ## EXEC-CRYPTO-PAGES — crypto di Terminal dan Screener, beta dan admin saja (rencana ditulis 2026-12-24 atas permintaan user "Susun rencananya"; go T0 2026-12-24; T1 dipasang 2026-12-25; T0 dan T2 dipasang di beta 2026-12-25 (`d1a8ff333`), admin saja; T3 dipasang di beta 2026-12-26 (`753d2b482`), admin saja (UD713); S1, S2 dan B1 ditunda user 2026-12-25; T4 belum go)
->>>>>>> origin/main
 
 Lanjutan EXEC-ASSET-DOOR (tabel, cron dan harga live 486 koin sudah jalan). Kata user 2026-12-24: "Sekarang saya mau tanya ... apakah kondisi
 existing sudah cukup? ... apakah kita perlu membuat data tambahan lagi, seperti table fitur"; "kalau screener bagaimana, apakah data sekarang

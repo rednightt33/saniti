@@ -50194,31 +50194,6 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1150; CHART_INTERACTIONS.md C21"
   },
   {
-   "key": "errors/M1190",
-   "finding_id": "M1190",
-   "title": "The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it",
-   "errors": [
-    "M1190"
-   ],
-   "finding": "Found when the user asked, 2026-12-25: \"Tolong untuk pembuatan HTML diperhatikan slop MD, page performance, dll ... cek lagi apakah sudah di apply di HTMLnya.\" Check on the built file (verification/screener/new_screener/README.md): a press writes only the nodes that change; a border dragged at a 4x slower processor stays under 25 ms of layout and style a move; the Add window's settings stand on their columns' edges at every laptop width and on a phone; on touch each control answers at its middle; an answer that does not come shows Try again.",
-   "fix_note": "verification/screener/new_screener/page.ts (draw, kids, same; perFrame), page.css, window.css",
-   "author_test": "By its author only: gates.cjs (perf, net, look), checks.cjs (all, walk), the KNOWN SLOP probe at 15 widths",
-   "recheck_action": "",
-   "run": "",
-   "open_row": "",
-   "recheck": [],
-   "tested_out_by": "",
-   "runs_on": "branch",
-   "execution": "EXEC-SCREENER-SIMPLE",
-   "fix_commits": [
-    "7c28cc02d"
-   ],
-   "status": "waiting",
-   "from": "fix",
-   "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1190"
-  },
-  {
    "key": "feature/UD651-add-broker",
    "finding_id": "UD651",
    "title": "Add broker from the legend row and the box of Broker Inventory and Loaders; a Top brokers click highlights a broker already on the chart",
@@ -56165,49 +56140,6 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1157"
   },
   {
-<<<<<<< HEAD
-   "key": "feature/screener-table",
-   "execution": "EXEC-SCREENER-SIMPLE",
-   "area": "New Screener: the service (table and server)",
-   "run": "",
-   "finding_id": "screener-table",
-   "title": "The new Screener's service: calculation, table, server, DuckDB file",
-   "finding": "To check (EXEC-SCREENER-SIMPLE stages 1 and 2, apps/screener-table/README.md and CONTRACT.md): (1) for conditions drawn from the whole catalog the stocks that pass, the days ago and the figures equal the current Screener's engine and the Terminal's formulas on the same publication, one broker that did not trade a stock included; (2) a publication that is broken, half read or late never replaces a good table, and the next round repairs it; (3) new prices alone leave the broker figures as they were, a changed broker day changes them; (4) wrong requests are refused in words that name the place and the way out, one owner cannot slow the others; (5) memory and time of a full round and of the server under fifty people; (6) the DuckDB file holds the same figures, NULL where there is none, and its failure does not touch the Screener. (7) timeframes (UD668, 2026-12-26): a price condition on 4h, 1h and 15m equals the current Screener's condition on the same candles, read at the stock's last candle; an indicator read by the day only refuses another timeframe; the page's words say candles instead of days, and one indicator on two timeframes gives two conditions, two columns and two figures.",
-   "errors": [],
-   "fix_commits": [
-    "995639a2b",
-    "880146908",
-    "838b0c805",
-    "a50900146",
-    "2b3083300",
-    "d71f4a906",
-    "515bf6ea3"
-   ],
-   "fix_note": "",
-   "runs_on": "branch",
-   "author_test": "By its author only: tests/table.test.ts (6,000 conditions on an invented market), tests/service.test.ts, tests/bench on published files (README Measured).",
-   "status": "to_check",
-   "open_row": "",
-   "recheck": [],
-   "recheck_action": "",
-   "tested_out_by": "none",
-   "evidence": "apps/screener-table/README.md",
-   "from": "feature",
-   "step8_fate": null,
-   "step8_key": null
-  },
-  {
-   "key": "errors/M1191",
-   "finding_id": "M1191",
-   "title": "A box ticked in the new Screener's filter bar went to another row",
-   "errors": [
-    "M1191"
-   ],
-   "finding": "ERRORS M1191 symptom: with \"Hide stale\" ticked, the box, its neighbours and the count of stocks moved from the first row of the filter bar to a third row (the user, 2026-12-26, version 1 of the HTML); over 18 widths and 12 choices 1,206 of 4,320 positions changed in version 2.",
-   "fix_note": "verification/screener/new_screener/page.ts (draw, kids, same; perFrame), page.css, window.css",
-   "author_test": "By its author only: gates.cjs still, 18 widths, 12 choices, none moves.",
-   "recheck_action": "",
-=======
    "key": "errors/M1158",
    "finding_id": "M1158",
    "title": "After a merge the pattern engine's identity file was of neither tree",
@@ -56394,34 +56326,10 @@
    "author_test": "By its author only: tests/onboarding_pointers.test.ts 2 of 2.",
    "recheck_action": "Read ten moved pointers with a range by eye: the range still ends where the cited code ends.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1164",
->>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-<<<<<<< HEAD
-   "runs_on": "branch",
-   "execution": "EXEC-SCREENER-SIMPLE",
-   "fix_commits": [
-    "d64e6b718"
-   ],
-   "status": "waiting",
-   "from": "fix",
-   "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1191"
-  },
-  {
-   "key": "errors/M1192",
-   "finding_id": "M1192",
-   "title": "A blank band between the last row and the foot of the new Screener's table",
-   "errors": [
-    "M1192"
-   ],
-   "finding": "ERRORS M1192 symptom: 16 stocks in a window with room for 18 left two empty rows between the last stock and the foot (the user, 2026-12-26, version 3 of the HTML); with 2 stocks over ten rows.",
-   "fix_note": "verification/screener/new_screener/page.ts (fitRows), page.css",
-   "author_test": "By its author only: gates.cjs look, five windows, many, some, few and no stocks, 10 and 25 rows a page.",
-   "recheck_action": "",
-=======
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
@@ -56468,34 +56376,10 @@
    "author_test": "By its author only: test_loader/test_daily/test_publisher, look_check_assets.mjs F1/F2, asset_door.test.ts.",
    "recheck_action": "Compare one price on the page with TradingView for a cheap, a middle and a dear coin (PEPE, UNI, BTC) at D and 5M: axis, last price, legend, crosshair, a coin added to another chart, the tab; shares and bonds unchanged; the axis labels clear of the drawing toolbar at 5M.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1165",
->>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-<<<<<<< HEAD
-   "runs_on": "branch",
-   "execution": "EXEC-SCREENER-SIMPLE",
-   "fix_commits": [
-    "7ad6016c1"
-   ],
-   "status": "waiting",
-   "from": "fix",
-   "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1192"
-  },
-  {
-   "key": "errors/M1193",
-   "finding_id": "M1193",
-   "title": "The new Screener's HTML was slow to open: it carried the older Screener's whole engine",
-   "errors": [
-    "M1193"
-   ],
-   "finding": "ERRORS M1193 symptom: the HTML of 1,895 KB worked 0.6 s before it stood still, 3.7 s on a processor four times slower (the user, 2026-12-26: \"load nya saja lumayan berat\").",
-   "fix_note": "verification/screener/new_screener/dummy.ts, sample.ts, purge.mjs, build.mjs; apps/screener-table/src/keys.ts, screen.ts, calc.ts (WITHIN moved)",
-   "author_test": "By its author only: gates.cjs load, look.cjs (112 states against the page with every style), checks.cjs all and walk, the service tests.",
-   "recheck_action": "",
-=======
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
@@ -56517,34 +56401,10 @@
    "author_test": "By its author only: test_publisher.py, asset_door.test.ts, look_check_assets.mjs A1/A9/A12/B2/B4.",
    "recheck_action": "Look for any place that still writes the coin's symbol alone or the exchange before the pair (header, tag, Statistics, legend of an added line, search, dialogs, notes, export, document title); find a coin by its symbol, its pair and its name; a renamed coin (SANC, pair CLOUDUSDT).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1166",
->>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-<<<<<<< HEAD
-   "runs_on": "branch",
-   "execution": "EXEC-SCREENER-SIMPLE",
-   "fix_commits": [
-    "7ad6016c1"
-   ],
-   "status": "waiting",
-   "from": "fix",
-   "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1193"
-  },
-  {
-   "key": "errors/M1194",
-   "finding_id": "M1194",
-   "title": "The new Screener's Add window: rows on their top edge, words where a choice belongs, groups that stayed behind the list",
-   "errors": [
-    "M1194"
-   ],
-   "finding": "ERRORS M1194 symptom: names, menus and buttons stood on the top edge of their row, one-filter indicators showed words that could not be changed in the column of the menus, numbers did not start on one edge and \"1000\" was cut, the groups did not follow the scroll (the user, 2026-12-26, against the Screener on main).",
-   "fix_note": "verification/screener/new_screener/page.ts, window.css",
-   "author_test": "By its author only: gates.cjs look, 163 rows in four windows.",
-   "recheck_action": "",
-=======
    "status": "waiting",
    "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
@@ -56566,12 +56426,265 @@
    "author_test": "By its author only: workspace-tabs.test.ts, test_opening_ahead_browser.py in the real shell.",
    "recheck_action": "Open two coins and a stock in tabs, reload, close and reopen the browser, sign out and in: each tab and Recently opened entry keeps its own logo, name and decimals; change a coin tab to a stock and back; a duplicate; a pinned tab; a plan without the asset shelf.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1167",
->>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-<<<<<<< HEAD
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "7a2dc08b3"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1169",
+   "finding_id": "M1169",
+   "title": "the archive step's test red when the step took under half a second",
+   "errors": [
+    "M1169"
+   ],
+   "finding": "ERRORS M1169 symptom: test_archive.py::test_the_older_part_arrives_whole_and_only_once red once, green in the next seven runs.",
+   "fix_note": "the test takes the seconds out before it compares",
+   "author_test": "By its author only: 8 runs.",
+   "recheck_action": "Run the test with archive.py's clock held still (0 seconds) and with a slow one.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1169",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Dokumen dan CI",
+   "fix_commits": [
+    "7a2dc08b3"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1170",
+   "finding_id": "M1170",
+   "title": "every opening of a Terminal tab waited for one more file from another region",
+   "errors": [
+    "M1170"
+   ],
+   "finding": "ERRORS M1170 symptom (the user, 2026-12-26): \"saya merasa sekarang load asset malah tambah lama, baik untuk saham dan crypto\"; the opening's /bundle 926-1,349 ms in 4 of 4 openings, a median of 162 ms before crypto.",
+   "fix_note": "each shelf's state.json is read by a thread of its own (app/bucket.py keep)",
+   "author_test": "By its author only: test_state_read.py, ud714_live_check.py on Railway.",
+   "recheck_action": "Read the times of the beta's openings in the HTTP log over a day; a publication while pages are open: the new files come within two minutes, no 404 of a replaced file; a restart of terminal-api: the first request; the bucket refusing for some minutes.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1170",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "15c1da92e"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1171",
+   "finding_id": "M1171",
+   "title": "tabs not shown kept drawing their live prices",
+   "errors": [
+    "M1171"
+   ],
+   "finding": "ERRORS M1171 symptom (the user, 2026-12-26): \"switcihg tabs, tambah tabs jadi lebh lama juga\"; a change of tab 0.62-1.84 s with four coin tabs open, the fourth coin tab opened in 7.3 s (4x slowed processor).",
+   "fix_note": "shared/seen.ts: what repeats rests in a tab nobody sees and catches up in one piece",
+   "author_test": "By its author only: test_tabs_live_browser.py, seen.test.ts, the live, multi-chart and look checks.",
+   "recheck_action": "Eight tabs (coins, stocks in market hours, a multi-chart, Watchlist, Alerts): change and open tabs, leave one hidden for over a minute and over a new candle, come back: the newest price, no gap, the countdown runs; the browser's own tab put away and back; an alert fired meanwhile is on the Alerts tab.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1171",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "15c1da92e"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1172",
+   "finding_id": "M1172",
+   "title": "an opening waited now and then for the database's disk",
+   "errors": [
+    "M1172"
+   ],
+   "finding": "ERRORS M1172 symptom: 36 grant_slow of terminal-api between 24 and 26 December 2026, 25 of them nearly all in the step commit (0.5-1.6 s), while a person waited for the opening.",
+   "fix_note": "the transactions that write only a grant's records do not wait for the disk (store.tx(records=True)); the tidying has its own thread",
+   "author_test": "By its author only: test_grant_commit.py, commit_wait_check.py and ud714_live_check.py on Railway.",
+   "recheck_action": "Read grant_slow of terminal-api over a week: no commit step over 100 ms. The audit rows of an hour of use against the requests of the HTTP log: none missing. The quota of a limited account refuses at its limit with several requests at once. A sign-in, a password change and an administrator's change still wait (synchronous_commit on).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1172",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "5460dc6bf"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1190",
+   "finding_id": "M1190",
+   "title": "The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it",
+   "errors": [
+    "M1190"
+   ],
+   "finding": "Found when the user asked, 2026-12-25: \"Tolong untuk pembuatan HTML diperhatikan slop MD, page performance, dll ... cek lagi apakah sudah di apply di HTMLnya.\" Check on the built file (verification/screener/new_screener/README.md): a press writes only the nodes that change; a border dragged at a 4x slower processor stays under 25 ms of layout and style a move; the Add window's settings stand on their columns' edges at every laptop width and on a phone; on touch each control answers at its middle; an answer that does not come shows Try again.",
+   "fix_note": "verification/screener/new_screener/page.ts (draw, kids, same; perFrame), page.css, window.css",
+   "author_test": "By its author only: gates.cjs (perf, net, look), checks.cjs (all, walk), the KNOWN SLOP probe at 15 widths",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "7c28cc02d"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1190"
+  },
+  {
+   "key": "feature/screener-table",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the service (table and server)",
+   "run": "",
+   "finding_id": "screener-table",
+   "title": "The new Screener's service: calculation, table, server, DuckDB file",
+   "finding": "To check (EXEC-SCREENER-SIMPLE stages 1 and 2, apps/screener-table/README.md and CONTRACT.md): (1) for conditions drawn from the whole catalog the stocks that pass, the days ago and the figures equal the current Screener's engine and the Terminal's formulas on the same publication, one broker that did not trade a stock included; (2) a publication that is broken, half read or late never replaces a good table, and the next round repairs it; (3) new prices alone leave the broker figures as they were, a changed broker day changes them; (4) wrong requests are refused in words that name the place and the way out, one owner cannot slow the others; (5) memory and time of a full round and of the server under fifty people; (6) the DuckDB file holds the same figures, NULL where there is none, and its failure does not touch the Screener. (7) timeframes (UD668, 2026-12-26): a price condition on 4h, 1h and 15m equals the current Screener's condition on the same candles, read at the stock's last candle; an indicator read by the day only refuses another timeframe; the page's words say candles instead of days, and one indicator on two timeframes gives two conditions, two columns and two figures.",
+   "errors": [],
+   "fix_commits": [
+    "995639a2b",
+    "880146908",
+    "838b0c805",
+    "a50900146",
+    "2b3083300",
+    "d71f4a906",
+    "515bf6ea3"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/table.test.ts (6,000 conditions on an invented market), tests/service.test.ts, tests/bench on published files (README Measured).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/screener-table/README.md",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1191",
+   "finding_id": "M1191",
+   "title": "A box ticked in the new Screener's filter bar went to another row",
+   "errors": [
+    "M1191"
+   ],
+   "finding": "ERRORS M1191 symptom: with \"Hide stale\" ticked, the box, its neighbours and the count of stocks moved from the first row of the filter bar to a third row (the user, 2026-12-26, version 1 of the HTML); over 18 widths and 12 choices 1,206 of 4,320 positions changed in version 2.",
+   "fix_note": "verification/screener/new_screener/page.ts (draw, kids, same; perFrame), page.css, window.css",
+   "author_test": "By its author only: gates.cjs still, 18 widths, 12 choices, none moves.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "d64e6b718"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1191"
+  },
+  {
+   "key": "errors/M1192",
+   "finding_id": "M1192",
+   "title": "A blank band between the last row and the foot of the new Screener's table",
+   "errors": [
+    "M1192"
+   ],
+   "finding": "ERRORS M1192 symptom: 16 stocks in a window with room for 18 left two empty rows between the last stock and the foot (the user, 2026-12-26, version 3 of the HTML); with 2 stocks over ten rows.",
+   "fix_note": "verification/screener/new_screener/page.ts (fitRows), page.css",
+   "author_test": "By its author only: gates.cjs look, five windows, many, some, few and no stocks, 10 and 25 rows a page.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "7ad6016c1"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1192"
+  },
+  {
+   "key": "errors/M1193",
+   "finding_id": "M1193",
+   "title": "The new Screener's HTML was slow to open: it carried the older Screener's whole engine",
+   "errors": [
+    "M1193"
+   ],
+   "finding": "ERRORS M1193 symptom: the HTML of 1,895 KB worked 0.6 s before it stood still, 3.7 s on a processor four times slower (the user, 2026-12-26: \"load nya saja lumayan berat\").",
+   "fix_note": "verification/screener/new_screener/dummy.ts, sample.ts, purge.mjs, build.mjs; apps/screener-table/src/keys.ts, screen.ts, calc.ts (WITHIN moved)",
+   "author_test": "By its author only: gates.cjs load, look.cjs (112 states against the page with every style), checks.cjs all and walk, the service tests.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "7ad6016c1"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1193"
+  },
+  {
+   "key": "errors/M1194",
+   "finding_id": "M1194",
+   "title": "The new Screener's Add window: rows on their top edge, words where a choice belongs, groups that stayed behind the list",
+   "errors": [
+    "M1194"
+   ],
+   "finding": "ERRORS M1194 symptom: names, menus and buttons stood on the top edge of their row, one-filter indicators showed words that could not be changed in the column of the menus, numbers did not start on one edge and \"1000\" was cut, the groups did not follow the scroll (the user, 2026-12-26, against the Screener on main).",
+   "fix_note": "verification/screener/new_screener/page.ts, window.css",
+   "author_test": "By its author only: gates.cjs look, 163 rows in four windows.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
    "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
@@ -56594,34 +56707,10 @@
    "fix_note": "verification/screener/new_screener/window.css, page.css",
    "author_test": "By its author only: gates.cjs look at 125% and 150%, three scroll places.",
    "recheck_action": "",
-=======
-   "status": "waiting",
-   "runs_on": "beta",
-   "execution": "EXEC-CRYPTO-PAGES",
-   "area": "Pintu aset (crypto)",
-   "fix_commits": [
-    "7a2dc08b3"
-   ],
-   "from": "fix"
-  },
-  {
-   "key": "errors/M1169",
-   "finding_id": "M1169",
-   "title": "the archive step's test red when the step took under half a second",
-   "errors": [
-    "M1169"
-   ],
-   "finding": "ERRORS M1169 symptom: test_archive.py::test_the_older_part_arrives_whole_and_only_once red once, green in the next seven runs.",
-   "fix_note": "the test takes the seconds out before it compares",
-   "author_test": "By its author only: 8 runs.",
-   "recheck_action": "Run the test with archive.py's clock held still (0 seconds) and with a slow one.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1169",
->>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-<<<<<<< HEAD
    "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
@@ -56643,34 +56732,10 @@
    "fix_note": "apps/screener-table/catalog.json, src/keys.ts (unitOf), src/screen.ts, src/duck.ts, src/series.json",
    "author_test": "By its author only: table.test.ts and service.test.ts on the invented market; the real files not calculated again.",
    "recheck_action": "",
-=======
-   "status": "waiting",
-   "runs_on": "beta",
-   "execution": "EXEC-CRYPTO-PAGES",
-   "area": "Dokumen dan CI",
-   "fix_commits": [
-    "7a2dc08b3"
-   ],
-   "from": "fix"
-  },
-  {
-   "key": "errors/M1170",
-   "finding_id": "M1170",
-   "title": "every opening of a Terminal tab waited for one more file from another region",
-   "errors": [
-    "M1170"
-   ],
-   "finding": "ERRORS M1170 symptom (the user, 2026-12-26): \"saya merasa sekarang load asset malah tambah lama, baik untuk saham dan crypto\"; the opening's /bundle 926-1,349 ms in 4 of 4 openings, a median of 162 ms before crypto.",
-   "fix_note": "each shelf's state.json is read by a thread of its own (app/bucket.py keep)",
-   "author_test": "By its author only: test_state_read.py, ud714_live_check.py on Railway.",
-   "recheck_action": "Read the times of the beta's openings in the HTTP log over a day; a publication while pages are open: the new files come within two minutes, no 404 of a replaced file; a restart of terminal-api: the first request; the bucket refusing for some minutes.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1170",
->>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-<<<<<<< HEAD
    "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
@@ -56692,34 +56757,10 @@
    "fix_note": "verification/screener/new_screener/page.ts (the scroll listener, wholeMenu)",
    "author_test": "By its author only: gates.cjs ends, every list in three windows.",
    "recheck_action": "",
-=======
-   "status": "waiting",
-   "runs_on": "beta",
-   "execution": "EXEC-CRYPTO-PAGES",
-   "area": "Pintu aset (crypto)",
-   "fix_commits": [
-    "15c1da92e"
-   ],
-   "from": "fix"
-  },
-  {
-   "key": "errors/M1171",
-   "finding_id": "M1171",
-   "title": "tabs not shown kept drawing their live prices",
-   "errors": [
-    "M1171"
-   ],
-   "finding": "ERRORS M1171 symptom (the user, 2026-12-26): \"switcihg tabs, tambah tabs jadi lebh lama juga\"; a change of tab 0.62-1.84 s with four coin tabs open, the fourth coin tab opened in 7.3 s (4x slowed processor).",
-   "fix_note": "shared/seen.ts: what repeats rests in a tab nobody sees and catches up in one piece",
-   "author_test": "By its author only: test_tabs_live_browser.py, seen.test.ts, the live, multi-chart and look checks.",
-   "recheck_action": "Eight tabs (coins, stocks in market hours, a multi-chart, Watchlist, Alerts): change and open tabs, leave one hidden for over a minute and over a new candle, come back: the newest price, no gap, the countdown runs; the browser's own tab put away and back; an alert fired meanwhile is on the Alerts tab.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1171",
->>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-<<<<<<< HEAD
    "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
@@ -56741,34 +56782,10 @@
    "fix_note": "verification/screener/new_screener/page.ts (fitRows), page.css",
    "author_test": "By its author only: gates.cjs look, 0, 1, 2 and 12 conditions in five windows.",
    "recheck_action": "",
-=======
-   "status": "waiting",
-   "runs_on": "beta",
-   "execution": "EXEC-CRYPTO-PAGES",
-   "area": "Pintu aset (crypto)",
-   "fix_commits": [
-    "15c1da92e"
-   ],
-   "from": "fix"
-  },
-  {
-   "key": "errors/M1172",
-   "finding_id": "M1172",
-   "title": "an opening waited now and then for the database's disk",
-   "errors": [
-    "M1172"
-   ],
-   "finding": "ERRORS M1172 symptom: 36 grant_slow of terminal-api between 24 and 26 December 2026, 25 of them nearly all in the step commit (0.5-1.6 s), while a person waited for the opening.",
-   "fix_note": "the transactions that write only a grant's records do not wait for the disk (store.tx(records=True)); the tidying has its own thread",
-   "author_test": "By its author only: test_grant_commit.py, commit_wait_check.py and ud714_live_check.py on Railway.",
-   "recheck_action": "Read grant_slow of terminal-api over a week: no commit step over 100 ms. The audit rows of an hour of use against the requests of the HTTP log: none missing. The quota of a limited account refuses at its limit with several requests at once. A sign-in, a password change and an administrator's change still wait (synchronous_commit on).",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1172",
->>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-<<<<<<< HEAD
    "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
@@ -56803,16 +56820,6 @@
    "from": "fix",
    "area": "New Screener: the page on made-up data",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1199"
-=======
-   "status": "waiting",
-   "runs_on": "branch",
-   "execution": "EXEC-CRYPTO-PAGES",
-   "area": "Pintu aset (crypto)",
-   "fix_commits": [
-    "5460dc6bf"
-   ],
-   "from": "fix"
->>>>>>> origin/main
   }
  ]
 }
