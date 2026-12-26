@@ -2063,7 +2063,7 @@ export function initIndicators(ctx: Ctx) {
     const hid = inst.hid, now = () => byHid(hid);
     openBrokerAdd({ key:`${hid}:${where}${group ?? ''}`, hint:A.hint, max:A.max,
       anchor:() => { const i = now(); return (where === 'row' ? i?.row?.querySelector(':scope > [data-act="addb"]') : i?.box && !i.box.hidden ? i.box.querySelector(group === undefined ? '[data-act="addb"]' : `[data-gadd="${group}"]`) : null) as HTMLElement | null },
-      codes:() => ctx.allBrokers?.() || [], names:() => brokerNames,
+      codes:() => { const i = now(), own = A.listed?.(i?.raw); return (ctx.allBrokers?.() || []).filter(c => !own?.includes(c) || (!!i && A.has(i.params, c))) }, names:() => brokerNames,
       has:code => { const i = now(); return !!i && A.has(i.params, code) },
       toggle:(code, on) => { const i = now(); if(i) setFromBox(i, A.set(i.params, code, on)) } });
   };

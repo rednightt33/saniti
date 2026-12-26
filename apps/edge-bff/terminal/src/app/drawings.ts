@@ -23,6 +23,7 @@ import { keptNote } from './alerts';
 import { drawingSeries, keyOfTime } from '../../../shared/alert-geometry';
 import { askLocked, lockWord } from './locked';
 import { inBox, onPane } from './pickBox';
+import { typingIn } from '../ui/typing';
 import { choiceOnPress, chosenOf, oneStep, removeChosen, type DrawManager } from './drawChoice';
 
 /** EXEC-TERMINAL-WM G1 (user 2026-10-27): one set of drawings for every timeframe; on weekly or monthly candles each point
@@ -785,7 +786,7 @@ function manager(chart: any, series: any, opts: any): any {
   }, true);
   let lastPtr: { x: number; y: number; t: number } | null = null;
   document.addEventListener('keydown', (e: any) => {
-    if(!e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if(!e.altKey || e.ctrlKey || e.metaKey || typingIn(e.target)) return;
     const hit = e.shiftKey ? (e.code === 'KeyR' && groups.length ? 'rectangle' : undefined)
       : ({ KeyT:'trend-line', KeyH:'horizontal-line', KeyJ:'horizontal-ray', KeyV:'vertical-line' } as Record<string, string>)[e.code];
     if(!hit) return;
@@ -996,7 +997,7 @@ function manager(chart: any, series: any, opts: any): any {
     attachFlow(ctx.flowChart, (ctx as any).flowSeries, document.getElementById('flowChart') as HTMLElement, `flow.${SYMBOL}`);
     ctx.attachFlowDrawings = (c, series, el, ticker) => attachFlow(c, series, el, `flow.${ticker}`);
   } else flowMenu({ chart:ctx.flowChart, wrap:document.getElementById('flowChart')!.parentElement as HTMLElement });
-  document.addEventListener('keydown', (e: any) => { if(e.altKey && e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)){ e.preventDefault(); resetView() } });
+  document.addEventListener('keydown', (e: any) => { if(e.altKey && e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !typingIn(e.target)){ e.preventDefault(); resetView() } });
 
   /* EXEC-DRAW-PANES (user 2026-11-07: "find out bagaimana caranya kita bisa menambahkan line ... di indikator di panel
      terpisah"; "1A", "2A"), live, replacing the C4 prototype (?drawpanes=1): every indicator pane has its own drawing

@@ -223,6 +223,15 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
     $('#uni').setAttribute('aria-label', `Universe: ${u.label} (${u.kind})`); $('#uni').title = `Universe: ${u.label} (${u.kind})`;   // its name may hide while a stock is selected
     $('#uni').setAttribute('aria-expanded', String(ST.open));
   }
+  /* a tile's text is shown whole or not at all: a width measured in the page's own font, never one width for every ticker (BRPT, ANTM,
+     UNVR and AMRT are wider than BBRI: check round agents_20261226-all-r1 B7-F2, KS-01). The tile's padding (2 x 5 px) and 2 px to spare */
+  const tileWidths = new Map<string, number>(); let tileCtx: CanvasRenderingContext2D | null | undefined, tileFont = '';
+  const tileW = (text: string, bold: boolean) => { const key = (bold ? 'b' : '') + text; let w = tileWidths.get(key);
+    if (w === undefined) { if (tileCtx === undefined) tileCtx = document.createElement('canvas').getContext('2d');
+      if (!tileFont) { const c = getComputedStyle(tm()); tileFont = `${c.getPropertyValue('--fs-xs').trim() || '11px'} ${c.fontFamily}` }
+      if (tileCtx) { tileCtx.font = `${bold ? 600 : 400} ${tileFont}`; w = Math.ceil(tileCtx.measureText(text).width) + 12 } else w = text.length * 8 + 12;
+      if (tileWidths.size > 4000) tileWidths.clear(); if (document.fonts?.status !== 'loading') tileWidths.set(key, w) }
+    return w };
   function renderTree() {
     const el = tm(), W = el.clientWidth, H = el.clientHeight;
     if (!W || !H) return;
@@ -244,7 +253,7 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
       // the sector's figure has priority over its name; the name ends in "…" when the heading is narrow (QA 2026-11-15)
       if (hh) html += `<div class="sh" style="left:${r.x}px;top:${r.y}px;width:${r.w}px" title="${esc(g.name)}"><span class="shn">${esc(name)}</span>${r.w >= 80 ? `<i class="${cls(g.agg)}">${aggTxt(g.agg)}</i>` : ''}</div>`;
       for (const k of M.squarify(g.tiles.map(t => ({ v: t.r.size as number, item: t })), r.x + 1, r.y + hh, r.w - 2, r.h - hh - 1)) {
-        const t = k.item, [bg, fg] = t.col, showT = k.w >= 34 && k.h >= 18, showC = k.w >= 46 && k.h >= 34, isOn = t.r.t === ST.sel;
+        const t = k.item, [bg, fg] = t.col, showT = k.w >= 34 && k.h >= 18 && k.w >= tileW(t.r.t, true), showC = showT && k.w >= 46 && k.h >= 34 && k.w >= tileW(t.text, false), isOn = t.r.t === ST.sel;
         if (isOn) onK = k;
         tiles.set(t.r.t, t);
         const tab = (focusT ? t.r.t === focusT : count === 0) ? 0 : -1; count++;

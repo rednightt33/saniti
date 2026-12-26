@@ -771,6 +771,39 @@ def test_ud467_a_held_firing_whose_alert_stopped_or_whose_custom_window_moved(ap
         assert c.execute('SELECT sent FROM edge_bff.alert_events WHERE firing_id=%s', ('c1',)).fetchone()['sent'] == {'toast': 'stopped', 'browser': 'stopped'}
 
 
+def test_a_firing_read_before_the_expiry_is_not_lost_when_the_alert_expires_meanwhile(app, store):
+    # check round agents_20261226-all-r1 B10-F3 (ERRORS M1199): the expiry is written before a firing is handed over (up to one exchange),
+    # and a firing held by its schedule waits past it: both fired in time and are sent; one read after the expiry is not
+    s = A.AlertStore(store, 'beta')
+    wib = lambda d, h, mi: datetime(2026, 12, d, h, mi, tzinfo=A.WIB)
+    end = wib(17, 23, 59)
+    def expired(a):
+        with store.connect() as c:
+            c.execute("UPDATE edge_bff.alerts SET expires_at=%s, status='expired' WHERE alert_id=%s", (end, a['alert_id']))
+    sent = lambda fid: next((e['sent'] for e in store_rows(store) if e['firing_id'] == fid), None)
+    fire = lambda fid, a, at, now, **more: s.apply({'firing_id': fid, 'alert_id': a['alert_id'], 'values': {}, 'detected_at': at.timestamp() * 1000, **more}, _star, now=now)
+    a = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar', notify={**NOTIFY, 'email': False, 'schedule': {'mode': '24/7'}})).json()
+    expired(a)
+    assert fire('x1', a, end - timedelta(seconds=5), end + timedelta(seconds=5)) is not None and sent('x1') is not None
+    assert fire('x2', a, end + timedelta(seconds=2), end + timedelta(seconds=5)) is None and sent('x2') is None
+    # held to the next morning, after the alert's end
+    custom = {'mode': 'custom', 'days': [1, 2, 3, 4, 5], 'from': '09:00', 'to': '12:00'}
+    b = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar', notify={**NOTIFY, 'email': False, 'schedule': custom})).json()
+    fire('x3', b, wib(17, 19, 5), wib(17, 19, 5), data_date='2026-12-17')
+    assert set(sent('x3').values()) == {'deferred'}
+    expired(b)
+    assert s.deliver_due(_star, now=wib(18, 9, 0)) == 1 and not set(sent('x3').values()) & {'stopped', 'deferred'}
+    # stopped by the person: nothing, whenever it was read
+    c_ = app.post('/api/v1/alerts', headers=app.h, json=alert(trigger='bar')).json()
+    app.patch(f'/api/v1/alerts/{c_["alert_id"]}', headers=app.h, json={'status': 'paused', 'revision': c_['revision']})
+    assert fire('x4', c_, end - timedelta(seconds=5), end) is None
+
+
+def store_rows(store):
+    with store.connect() as c:
+        return c.execute('SELECT firing_id, sent FROM edge_bff.alert_events').fetchall()
+
+
 def test_l3_a_state_is_saved_onto_the_revision_it_was_read_under(app, store):
     # EXEC-ALERT-LAYOUTS L3 (ERRORS M996): the worker hands each state with the alert's revision it read under; edge-bff saves
     # it only onto that revision, so an edit made meanwhile keeps its own state, and the worker's next hand-over (the new

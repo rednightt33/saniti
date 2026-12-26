@@ -27,6 +27,7 @@ import { askLocked, LockedData, lockMark, lockWord, type LockedItem } from './lo
 import { dateFormat } from '../data/intlCache';
 import { liveFeed } from '../data/liveFeed';
 import { attachSmoothNav, drawToolArmed, type Nav } from './smoothNav';
+import { holdAtAxis } from './holdAtAxis';
 import { withRoom } from '../data/priceRoom';
 
 export const MAX_ASSETS = 2;
@@ -572,7 +573,8 @@ export function initAssets(ctx: Ctx) {
       if (e.key === 'ArrowUp') { setH(cur + 16); e.preventDefault() } else if (e.key === 'ArrowDown') { setH(cur - 16); e.preventDefault() }
     });
     /* time range, crosshair */
-    fc.timeScale().subscribeVisibleLogicalRangeChange(() => { if (pane.synced && pane.over) syncRange(fc, chart); requestAnimationFrame(ctx.syncAxisWidths); pane.placeNoData() });
+    const hold = holdAtAxis(fc, host);
+    fc.timeScale().subscribeVisibleLogicalRangeChange(() => { if (pane.synced && pane.over && !hold.turning()) syncRange(fc, chart); requestAnimationFrame(ctx.syncAxisWidths); pane.placeNoData() });
     /* only a pointer over this pane moves the others: a crosshair put here from code (the chart's hover) also fires this
        event a frame later, which sent it back to the chart and redrew everything again (EXEC-TERMINAL-LAG) */
     host.addEventListener('pointerenter', () => { pane.over = true }); host.addEventListener('pointerleave', () => { pane.over = false });
@@ -692,7 +694,7 @@ export function initAssets(ctx: Ctx) {
      the time range itself follows on every frame */
   let rest: unknown = 0; const life = lifeId();
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
-    panes().forEach(p => syncRange(chart, p.chart));
+    if (!ctx.chartHold?.turning()) panes().forEach(p => syncRange(chart, p.chart));   // an axis that widened gives the dates back right after
     restTimers.clear(rest);
     rest = restTimers.set(() => { if (life !== lifeId()) return; assets.forEach(a => { if (a.pane) { if (cumFrom === 'view') computeCum(a.pane); paneSummary(a.pane); paneTip(a, ctx.lastTipIdx) } }) }, VIEW_REST_MS);
   });

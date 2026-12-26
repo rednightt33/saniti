@@ -97,14 +97,21 @@ export const stageTag = (r: Pick<Row, 'stage' | 't_confirmed'> & { end_kind?: En
 /* ---------- a running screen (CP246, the user 2026-12-26: "kok kayaknya nggak bergerak ya. Lama amat ya progresnya") ---------- */
 /** how long the timeframes not finished still take, in ms, from their shares over the last 45 s (`xs`, the newest last): the worker gives
     each running timeframe the same part of its time, so what is left is the mean over them of what each would need at the pace it
-    has. null until every one of them has moved */
+    has. A timeframe that has not begun (its prices still on their way, `waiting`) has no pace: it is left out and named beside the
+    time (check round agents_20261226-all-r1 B8-F1: "Reading prices…" stood for 80 s while 4h went to 60 %). null until one moved */
 export function scanLeft(xs: { t: number; by: Shares }[]): number | null {
   const z = xs[xs.length - 1], a = z && xs.find(x => z.t - x.t <= 45000); if (!z || !a || z.t - a.t < 8000) return null;
-  const run = (Object.entries(z.by) as [Tf, number][]).filter(([, v]) => v < 1); let sum = 0;
+  const open = (Object.entries(z.by) as [Tf, number][]).filter(([, v]) => v < 1), run = open.filter(([, v]) => v > 0); let sum = 0;
+  if (open.length && !run.length) return null;
   for (const [k, v] of run) { const d = v - (a.by[k] ?? 0); if (d <= 0) return null; sum += (1 - v) / d * (z.t - a.t) }
   return run.length ? sum / run.length : 0;
 }
-export const leftWords = (ms: number | null) => (ms === null ? 'Reading prices…' : ms < 60000 ? 'Under 1 min left' : `About ${Math.ceil(ms / 60000)} min left`);
+/** the timeframes of a running screen that have not begun while another is under way */
+export const waiting = (by: Shares): Tf[] => { const open = (Object.entries(by) as [Tf, number][]).filter(([, v]) => v < 1), idle = open.filter(([, v]) => !(v > 0)); return idle.length < open.length ? idle.map(([k]) => k) : [] };
+/** how long, in words; with timeframes still to come (`then`) the time is of those under way (`now`): "1D: under 1 min, then 15m and 1h" */
+export const leftWords = (ms: number | null, then: readonly Tf[] = [], now: readonly Tf[] = []) => { if (ms === null) return 'Reading prices…';
+  const t = ms < 60000 ? 'under 1 min' : `about ${Math.ceil(ms / 60000)} min`;
+  return then.length ? `${andList([...now])}: ${t}, then ${andList([...then])}` : `${t[0].toUpperCase()}${t.slice(1)} left` };
 
 /* ---------- the filters (they only hide what the scan found) ---------- */
 export const LIQ: [string, string, number][] = [['all', 'Any', 0], ['1b', '≥ 1B', 1e9], ['10b', '≥ 10B', 1e10], ['50b', '≥ 50B', 5e10]];
