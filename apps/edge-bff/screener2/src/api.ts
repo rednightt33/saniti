@@ -1,6 +1,6 @@
-/* What the page asks of its server, and nothing else (the contract of the plan, EXEC.md EXEC-SCREENER-SIMPLE). In this
-   mockup dummy.ts answers on invented data; the real page sends the same questions over HTTP. The browser receives the
-   stocks that pass and those one condition short, never the whole table. */
+/* What the page asks of its server, and nothing else (apps/screener-table/CONTRACT.md): live.ts sends it through edge-bff, the mockup's
+   dummy.ts (verification/screener/new_screener) answers it on invented data. The browser receives the stocks that pass and those one
+   condition short, never the whole table. */
 export type Opt = { t: string; s: Record<string, any>; b?: 1; u?: string };
 export type Param = { k: string; l: string; d: number; o: Opt[] };
 export type Filter = { k: string; kind: 'number' | 'line' | 'signal'; l: string; u?: string; ch?: boolean; x?: boolean; v?: number; op?: string; a?: string; b?: string; two?: 1; st?: 1; pick?: { v: string; t: string }[]; o: Record<string, string> };
@@ -12,6 +12,12 @@ export type Stock = { t: string; name: string; sector: string; industry: string;
 export type Cell = { ok: boolean; v: number | null; ago: number | null; na?: 1 };
 export type Row = Stock & { met: number; near: boolean; cells: Record<string, Cell>; radar: Record<string, boolean> };
 export type Ask = { logic: 'all' | 'any' | 'some'; need: number; conds: Cond[]; uni: Uni };
-export type Answer = { rows: Row[]; match: number; near: number; eligible: number; total: number; pass: Record<string, number>; need: number };
-export type Meta = { /** the timeframes there are figures of, the day first, and what is kept of the shorter ones */ timeframes: string[]; frames: Record<string, { through: string; per_year: number; window: number }>; /** the indicators read by the day only, with the reason */ day_only: Record<string, string>; price: string; broker: string; trade: string; published: string; total: number; idx: [string, number][]; grp: [string, number][]; sec: [string, number][]; ind: [string, number][]; brokers: { code: string; name: string; cls: string | null }[]; stale: number; brk: number; radar: Record<string, Record<string, number>> };
+export type Answer = { rows: Row[]; match: number; near: number; eligible: number; total: number; pass: Record<string, number>; need: number; /** the table it was answered from */ table?: string };
+export type Meta = { /** the table and the catalog these are of */ table?: string; catalog?: string; /** the timeframes there are figures of, the day first, and what is kept of the shorter ones */ timeframes: string[]; frames: Record<string, { through: string; per_year: number; window: number }>; /** the indicators read by the day only, with the reason */ day_only: Record<string, string>; price: string; broker: string; trade: string; published: string; total: number; idx: [string, number][]; grp: [string, number][]; sec: [string, number][]; ind: [string, number][]; brokers: { code: string; name: string; cls: string | null }[]; stale: number; brk: number; radar: Record<string, Record<string, number>> };
+/** a failure in words for the person, with what to do; any other error is told as a lost connection */
+export class Said extends Error {}
+export type Pre = { id: string; n: string; cat: string; why: string; c: any[] };
+export type Catalog = { id?: string; timeframes: string[]; indicators: Ind[]; presets: Pre[]; radar: { id: string; n: string; why: string; lv: [string, string][] }[]; missing: [string, string][] };
+/** What of EDGE stands around the page: the account's watchlist, the Terminal, the companies' logos. The mockup has none of it. */
+export interface Edge { watched(): Promise<string[]>; watch(tickers: string[], on: boolean): Promise<void>; terminal(ticker: string): void; logos(): Promise<Record<string, string>>; logoSrc(ticker: string, version: string): string }
 export interface Api { meta(liquid: boolean): Promise<Meta>; screen(a: Ask): Promise<Answer>; /** how many stocks pass each of these screens (the presets, the saved screens), in one question */ counts(xs: Ask[]): Promise<number[]>; why(t: string, a: Ask): Promise<Row | null>; find(q: string): Promise<[string, string][]> }

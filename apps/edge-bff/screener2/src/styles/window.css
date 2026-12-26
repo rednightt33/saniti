@@ -1,6 +1,7 @@
 /* The Add a condition window, on the Screener's own (main): every row is one line of five parts, each centred on the row's
    middle, each starting on its column's edge: what, condition, value, settings, Add. No cell holds words that cannot be
    changed; what they said is in the "!" beside the name (the user 2026-12-26). */
+.oldwin{
 .qwin.nw .qcols,.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 290px 142px 276px 72px;column-gap:14px;cursor:default;align-items:center}
 .qwin.nw .qwin-l{--qcols-h:36px}.qwin.nw .qcols{height:36px;padding-block:0;box-sizing:border-box;box-shadow:0 -2px 0 var(--surface)}   /* the shadow: at 125% and 150% a point of the rows showed over the head */
 .qwin.nw .qrow{height:auto;min-height:calc(70px + var(--rx,0px));padding-block:calc(8px + var(--rx,0px)/2)}
@@ -34,3 +35,4 @@
 .qwin.nw .qrow{scroll-margin:72px 0 1px;outline:0}.qwin.nw .qrow:focus-within{background:var(--surface-2)}.qwin.nw .qrow.isadd:focus-within{background:color-mix(in srgb,var(--green) 18%,var(--surface))}.qwin.nw .qrow:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px;border-radius:6px}.qwin.nw .qrow:focus-within .fo>.sel{background-color:var(--surface)}
 .qwin.nw .kh{display:flex;align-items:center;gap:14px;margin:0 auto;white-space:nowrap}.qwin.nw .kh kbd{min-width:18px;height:18px;padding:0 5px;display:inline-grid;place-items:center;border:1px solid var(--border);border-radius:var(--r-xs);background:var(--surface-2);color:var(--text-2);font:inherit;line-height:1}.qwin.nw .kh span{display:inline-flex;align-items:center;gap:4px}
 @media(max-width:1100px),(pointer:coarse){.qwin.nw .kh{display:none}}
+}

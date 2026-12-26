@@ -1,6 +1,6 @@
 # What the new Screener's service answers (EXEC-SCREENER-SIMPLE stage 2)
 
-Caller: edge-bff only, on the private network. Every `/v1` call sends `x-screener-table-key`; `x-screener-table-owner`
+Caller: edge-bff only, on the private network. Every `/v1` call sends `x-screener-table-key`; `x-screener-owner`
 (16 characters of 0-9 a-f, the owner's tag) gives each person a budget of their own. Who may use the Screener and its
 beta indicators is decided by edge-bff before it asks; this service knows no accounts.
 
@@ -8,8 +8,9 @@ beta indicators is decided by edge-bff before it asks; this service knows no acc
 |---|---|
 | `GET /health` | `{ok, table, published_at, calculating, failures, last_error, rss_mb}`, no key |
 | `GET /ready` | 200 once a table is open, else 503, no key |
-| `GET /v1/meta?liquid=0\|1` | `timeframes` that can be asked, `frames` (per shorter one: the newest day `through`, `per_year` candles, the `window` kept), `day_only` (the indicators read by the day only, with the reason), dates of the data (`price`, `broker`, `broker_from`, `trade`, `radar_date`, `published`), `total`, how many stocks per index, group, sector and industry, `brokers`, `stale`, `brk`, Radar counts per list and level (`liquid=1`: liquid stocks only), `waiting`: the series no stock has a figure of |
-| `POST /v1/screen` | an *ask* → `{rows, match, near, eligible, total, need, pass}`: first the stocks that match, then those one condition short |
+| `GET /v1/catalog` | what the page draws its choices from: `id` (of its content), `timeframes`, `indicators`, `presets`, `radar`, `missing` (`src/page-catalog.ts`) |
+| `GET /v1/meta?liquid=0\|1` | `catalog` (the id above), `table`, `timeframes` that can be asked, `frames` (per shorter one: the newest day `through`, `per_year` candles, the `window` kept), `day_only` (the indicators read by the day only, with the reason), dates of the data (`price`, `broker`, `broker_from`, `trade`, `radar_date`, `published`), `total`, how many stocks per index, group, sector and industry, `brokers`, `stale`, `brk`, Radar counts per list and level (`liquid=1`: liquid stocks only), `waiting`: the series no stock has a figure of |
+| `POST /v1/screen` | an *ask* → `{table, rows, match, near, eligible, total, need, pass}`: first the stocks that match, then those one condition short |
 | `POST /v1/counts` | a list of at most 100 asks → how many stocks match each |
 | `POST /v1/why` | `{ticker, ask}` → that stock's row, or null |
 | `GET /v1/find?q=` | up to 8 `[ticker, name]` |
@@ -49,6 +50,6 @@ Rules:
    1,500 candles of a stock are published, so a setting that counts from the start of a longer period is refused (VWAP of the year on `1h` and `15m`).
    A figure scaled to a year uses the candles a year of its timeframe (Historical Volatility), as the Terminal does.
 6. A table is replaced whole. A question is answered from one table, never from two.
-7. A refusal is 400 `{error: "invalid_screen", field, message}`: `field` is the place (`conds[2].v`), `message` says what is
-   wrong and what to send. Others: 401 `key_rejected`, 404 `not_found`, 413 `too_large`, 429 `too_many` and 503 `not_ready`
-   (both with `retry-after`).
+7. A refusal is `{error: {code, message, field?}}`, EDGE's shape for a worker: 400 `INVALID_SCREEN`, where `field` is the place (`conds[2].v`) and `message`
+   says what is wrong and what to send; 400 `INVALID_JSON`, `INVALID_OWNER`; 401 `KEY_REJECTED`, 404 `NOT_FOUND`, 413 `REQUEST_TOO_LARGE`, 429 `RATE_LIMITED`
+   and 503 `SCREENER_NOT_READY` (both with `retry-after`).

@@ -167,6 +167,20 @@ COPY catalog/releases.json /build/catalog/releases.json
 COPY pattern_scan/ ./
 RUN npm run build
 
+# EXEC-SCREENER-SIMPLE stage 3 (the user 2026-12-26: "Mulai sambungkan data"): the new Screener's page (screener2/, TypeScript + Vite; its
+# figures come from the screener-table service through /api/screener2/v1) is built here into ../static/screener2-app. Not kept in git.
+FROM node:22-slim AS screener2
+WORKDIR /build/screener2
+COPY screener2/package.json screener2/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY shared /build/shared
+# 3f round 2: every page build applies the release filter (shared/release-filter.mjs), which stops without this file
+COPY catalog/releases.json /build/catalog/releases.json
+# the number formats it shares with the current Screener (they move to shared/ when that page goes: stage 5)
+COPY screener/src/format.ts /build/screener/src/format.ts
+COPY screener2/ ./
+RUN npm run build
+
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the Watchlist page (watchlist/, TypeScript + Vite, the approved light mockup
 # watchlist_light_mockup.html) is built here into its dist/ and copied into static/watchlist-app. It shares no source with
 # the other pages and computes no figure: every number is the publisher's (watchlist/watchlist-stocks.*.json.gz), relayed
@@ -234,6 +248,7 @@ COPY --from=corp_actions /build/static/corp_actions-app ./static/corp_actions-ap
 COPY --from=broker_pnl /build/static/broker_pnl-app ./static/broker_pnl-app
 COPY --from=leaderboard /build/static/leaderboard-app ./static/leaderboard-app
 COPY --from=pattern_scan /build/static/pattern_scan-app ./static/pattern_scan-app
+COPY --from=screener2 /build/static/screener2-app ./static/screener2-app
 COPY --from=watchlist /build/watchlist/dist ./static/watchlist-app
 COPY --from=alerts /build/alerts/dist ./static/alerts-app
 COPY --from=alerts /build/alerts/dist-lab ./static/alerts-app-lab

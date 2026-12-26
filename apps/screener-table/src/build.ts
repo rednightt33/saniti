@@ -25,7 +25,7 @@ const HERE = import.meta.dirname, sha = (x: string | Buffer) => crypto.createHas
 export const readSeries = (): { day: Record<string, string>; same: Record<string, string>; series: SeriesDef[] } => JSON.parse(fs.readFileSync(path.join(HERE, 'series.json'), 'utf8'));
 export const readCatalog = (): Catalog & { radar: { id: string; lv: [string, string][] }[]; presets: unknown[] } => JSON.parse(fs.readFileSync(path.join(HERE, '../catalog.json'), 'utf8'));
 /** what a kept figure was computed with: the formulas, the list of series and how they are read */
-export const engineOf = (): string => sha([ENGINE_VERSION, String(FORMAT), ...['series.json', 'calc.ts', 'calc-thread.ts', 'keys.ts'].map(f => sha(fs.readFileSync(path.join(HERE, f))))].join()).slice(0, 16);
+export const engineOf = (): string => sha([ENGINE_VERSION, String(FORMAT), ...['series.json', 'calc.ts', 'calc-thread.ts', '../../edge-bff/screener2/src/keys.ts'].map(f => sha(fs.readFileSync(path.join(HERE, f))))].join()).slice(0, 16);
 /** what the series are bound against, the same in the job and in every thread */
 export const contextOf = (desc: SnapshotDesc): BindContext => ({ capBudgetMs: 1e9, index: materialize(desc, desc.index), withinMax: 130, flow: flowContextOf(desc) }) as any;
 

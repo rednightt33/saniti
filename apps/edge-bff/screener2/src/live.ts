@@ -1,0 +1,42 @@
+/* The page's questions over HTTP: edge-bff (app/screener2.py) checks the session and the right to the tab, then asks the Screener's service
+   (apps/screener-table/CONTRACT.md). Every read goes through the shell's door (shared/opening-ask.ts), every write through the session client. */
+import { pageAhead, pageRead } from '../../shared/opening-ask.ts';
+import { companyName } from '../../shared/company-name.ts';
+import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
+import { issuerLogoSrc, readIssuerLogos } from '../../shared/issuer-logos.ts';
+import { Said, type Answer, type Api, type Ask, type Catalog, type Edge, type Meta, type Row } from './api.ts';
+
+edge.ahead = pageAhead();
+export const BASE = '/api/screener2/v1', LISTS = '/api/v1/watchlist/lists', TERMINAL_SYMBOL = 'ml.symbol';
+const OFFLINE = 'The Screener could not reach EDGE. Check your connection, then try again.', SIGNED_OUT = 'Your EDGE session ended. Sign in again, then open the Screener.', SILENT = 'The Screener did not answer. Try again in a minute.';
+async function said<T>(r: Response): Promise<T> {
+  let b: any = null; try { b = await r.json() } catch { b = null } if (r.ok) return b as T; if (r.status === 401) throw new Said(SIGNED_OUT);
+  const x = readError(r.status, b, r.headers.get('Retry-After')); throw new Said(isAccessRefusal(x) ? accessText(x) ?? SILENT : typeof b?.error?.message === 'string' ? b.error.message : SILENT);
+}
+const J = { accept: 'application/json' };
+async function get<T>(url: string): Promise<T> { let r: Response; try { r = await pageRead(url, { credentials: 'same-origin', headers: J }) } catch { throw new Said(OFFLINE) } return said<T>(r) }
+async function send<T>(method: string, url: string, body?: unknown): Promise<T> { let r: Response; try { r = await edge.send(url, { method, headers: body === undefined ? J : { ...J, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }) } catch { throw new Said(OFFLINE) } return r.status === 204 ? undefined as T : said<T>(r) }
+/** what the server reads of a screen: a page's own marks (a condition switched on, "today only") stay here */
+export const wire = (a: Ask) => ({ logic: a.logic, need: a.logic === 'some' ? a.need : 1, uni: a.uni, conds: a.conds.map(c => ({ id: c.id, i: c.i, f: c.f, op: c.op, v: c.v, v2: c.v2, n: c.n, p: c.p, sh: c.sh, br: c.br, two: c.two, pick: c.pick, tf: c.tf })) });
+/** "24 Dec, 07:42 WIB" of an ISO time */
+export const wib = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(d) + ' WIB' };
+const named = <T extends Row | null>(r: T): T => (r ? { ...r, name: companyName(r.name ?? null) } : r);
+export const api: Api & { catalog(): Promise<Catalog> } = {
+  catalog: () => get<Catalog>(`${BASE}/catalog`),
+  meta: async liquid => { const m = await get<Meta>(`${BASE}/meta?liquid=${liquid ? 1 : 0}`); return { ...m, published: wib(m.published) } },
+  screen: a => send<Answer>('POST', `${BASE}/screen`, wire(a)).then(x => ({ ...x, rows: x.rows.map(named) })), counts: xs => send<number[]>('POST', `${BASE}/counts`, xs.map(wire)),
+  why: (t, a) => send<Row | null>('POST', `${BASE}/why`, { ticker: t, ask: wire(a) }).then(named), find: q => get<[string, string][]>(`${BASE}/find?q=${encodeURIComponent(q)}`).then(xs => xs.map(([t, n]) => [t, companyName(n ?? null)])),
+};
+/** the star is the first list of the account's Watchlist page, as on the current Screener; without one it is made with the first star */
+type List = { id: string; tickers: (string | { ticker: string })[] };
+let list: List | null = null;
+export const around: Edge = {
+  watched: async () => (list = (await get<{ lists?: List[] }>(LISTS)).lists?.[0] ?? null)?.tickers.map(t => typeof t === 'string' ? t : t.ticker) ?? [],
+  watch: async (ts, on) => {
+    if (!on) return void (list && await Promise.all(ts.map(t => send('DELETE', `${LISTS}/${list!.id}/tickers/${encodeURIComponent(t)}`))));
+    if (list) await send('POST', `${LISTS}/${list.id}/tickers`, { tickers: ts }); else list = (await send<{ list: List }>('POST', LISTS, { name: 'Watchlist', tickers: ts })).list;
+  },
+  // the shell opens a page only for its own frame (static/edge-app.js, "edge-nav"); the Terminal opens on the symbol it finds here
+  terminal: t => { try { localStorage.setItem(TERMINAL_SYMBOL, t) } catch { /* storage off: its own symbol */ } try { parent.postMessage({ type: 'edge-nav', route: 'terminal' }, location.origin) } catch { /* not framed */ } },
+  logos: () => readIssuerLogos(() => get('/api/terminal/v1/reference/logos')), logoSrc: issuerLogoSrc,
+};

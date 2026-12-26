@@ -6,9 +6,9 @@ import * as En from '../../../apps/edge-bff/screener/src/entries.ts';
 import * as Fo from '../../../apps/edge-bff/screener/src/forms.ts';
 import { CLASSIFICATION } from '../../../apps/edge-bff/screener/tests/fixture/broker.ts';
 import { engine } from '../old_refined_mockup/interactive/dummy.ts';
-import { unitOf } from '../../../apps/screener-table/src/keys.ts';
+import { unitOf } from '../../../apps/edge-bff/screener2/src/keys.ts';
 import { GROUPS, INDICES, INDUSTRIES } from './names.ts';
-import type { Answer, Api, Ask, Cell, Cond, Filter, Ind, Meta, Row, Stock, Uni } from './api.ts';
+import type { Answer, Api, Ask, Cell, Cond, Filter, Ind, Meta, Row, Stock, Uni } from '../../../apps/edge-bff/screener2/src/api.ts';
 
 export const invented = new Set<string>();   // what had no formula here (checks.cjs prints it)
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return ((h ^ h >>> 13) >>> 0) / 4294967296 };

@@ -92,6 +92,16 @@ def test_the_registered_first_reads_are_what_the_pages_ask_at_their_start(gw):
     assert 'api.screenerCatalog()' in (ROOT / 'backtest/src/app.ts').read_text()
 
 
+def test_the_new_screener_names_what_its_page_asks_at_every_start(gw):
+    """EXEC-SCREENER-SIMPLE stage 3: src/main.ts asks the list of indicators and the dates of the data before anything else."""
+    urls = ['/api/screener2/v1/catalog', '/api/screener2/v1/meta?liquid=0']
+    assert gw.app.state.first_reads['screener2'] == urls
+    assert hints(gw.app, 'screener2', None) == [] and hints(gw.app, 'screener2', Holder('screener2.view')) == urls
+    live, start = (ROOT / 'screener2/src/live.ts').read_text(), (ROOT / 'screener2/src/main.ts').read_text()
+    assert "BASE = '/api/screener2/v1'" in live and '`${BASE}/catalog`' in live and '`${BASE}/meta?liquid=${liquid ? 1 : 0}`' in live
+    assert 'Promise.all([api.catalog(), api.meta(false)])' in start
+
+
 def screener_dir(tmp_path, script=''):
     (tmp_path / 'assets').mkdir(exist_ok=True)
     body = f'<body><script src="/screener-app/assets/probe-1.js"></script></body>' if script else ''

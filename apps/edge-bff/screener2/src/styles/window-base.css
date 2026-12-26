@@ -1,0 +1,1705 @@
+/* The "Add a condition" window is the current Screener's (the user 2026-12-26: "refer to main"), so its rules are too: those of
+   screener/src/styles/screener.css this page uses, each under .oldwin so that they reach nothing else. Written once (2026-12-26); from here on
+   this file is the page's own. window.css, after it, changes them. */
+:where(.oldwin, .oldwin *:not(svg, svg *)) {
+  all: revert;
+}
+.oldwin {
+  font: var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+@media (pointer: coarse) {
+  .oldwin :is(.seg button, .tog, .iconbtn, .btn.sm, .btn.xs, button.pill, .hit) {
+    position: relative;
+  }
+  .oldwin :is(.seg button, .tog, .iconbtn, .btn.sm, .btn.xs, button.pill, .hit):after,
+  .oldwin .switch:before {
+    content: "";
+    position: absolute;
+    top: max(calc(-1 * var(--hit-y,22px)), min(0px, calc(50% - 22px)));
+    bottom: max(calc(-1 * var(--hit-y,22px)), min(0px, calc(50% - 22px)));
+    left: max(calc(-1 * var(--hit-x,22px)), min(0px, calc(50% - 22px)));
+    right: max(calc(-1 * var(--hit-x,22px)), min(0px, calc(50% - 22px)));
+  }
+  .oldwin .seg {
+    --hit-x:0px;
+  }
+}
+.oldwin svg :is([tabindex], [role=button]):focus {
+  outline: none;
+}
+.oldwin svg :is([tabindex], [role=button]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -1px;
+}
+.oldwin {
+  --ubar-h:56px;
+  --primary-bg:var(--text);
+  --primary-fg:var(--surface);
+}
+.oldwin * {
+  box-sizing: border-box;
+}
+.oldwin [hidden] {
+  display: none !important;
+}
+.oldwin button,
+.oldwin input,
+.oldwin textarea,
+.oldwin select {
+  font: inherit;
+  color: inherit;
+}
+.oldwin button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.oldwin button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.oldwin :focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.oldwin ::selection {
+  background: var(--blue-bg);
+}
+.oldwin :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=button], [type=submit], [type=reset], [type=image]), select, textarea):focus-visible {
+  outline: none;
+}
+.oldwin .up {
+  color: var(--green);
+}
+.oldwin .down {
+  color: var(--red);
+}
+.oldwin .note {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.oldwin .top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.oldwin kbd {
+  font: 500 10.5px var(--sans);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: var(--text-3);
+  background: var(--surface-2);
+}
+.oldwin .btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-weight: 500;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.oldwin .btn:hover:not(:disabled) {
+  border-color: transparent;
+  box-shadow: var(--shadow);
+}
+.oldwin .btn.dark,
+.oldwin .btn.primary {
+  background: var(--text);
+  color: var(--surface);
+  border-color: var(--text);
+}
+.oldwin .btn.sm {
+  height: 28px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.oldwin .btn.ghost {
+  border-color: transparent;
+  background: none;
+}
+.oldwin .btn.ghost:hover:not(:disabled) {
+  background: var(--hover);
+  box-shadow: none;
+}
+.oldwin .iconbtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-2);
+}
+.oldwin .iconbtn.sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+}
+.oldwin .iconbtn:hover:not(:disabled),
+.oldwin .iconbtn.on {
+  background: var(--hover);
+  color: var(--text);
+}
+.oldwin .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.oldwin .pill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.oldwin .count {
+  min-width: 18px;
+  height: 18px;
+  border-radius: var(--r-pill);
+  padding: 0 5px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  display: inline-grid;
+  place-items: center;
+}
+.oldwin .seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+  background: var(--surface);
+  flex-wrap: wrap;
+}
+.oldwin .seg button {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.oldwin .seg button:hover {
+  color: var(--text);
+}
+.oldwin .seg button.on {
+  background: var(--sel);
+  color: var(--text);
+}
+.oldwin .seg.sm button {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.oldwin .inp,
+.oldwin .sel {
+  height: var(--h-md);
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  padding: 0 var(--s-5);
+  font-size: var(--fs-base);
+  outline: none;
+  min-width: 0;
+}
+.oldwin .inp.sm,
+.oldwin .sel.sm {
+  height: var(--h-sm);
+  font-size: var(--fs-12);
+  padding: 0 var(--s-4);
+}
+.oldwin .fld {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.oldwin .fld > span {
+  font-size: 11px;
+  color: var(--text-3);
+  font-weight: 500;
+}
+.oldwin .sw {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  flex: 0 0 auto;
+  display: inline-block;
+}
+.oldwin .sw input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.oldwin .sw span {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--border-2);
+  transition: .15s;
+  pointer-events: none;
+}
+.oldwin .sw span:after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px #0003;
+  transition: .15s;
+}
+.oldwin .sw input:checked + span {
+  background: var(--text);
+}
+.oldwin .sw input:checked + span:after {
+  left: 16px;
+}
+.oldwin .searchbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-3);
+}
+.oldwin .searchbox input {
+  border: 0;
+  outline: 0;
+  background: none;
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+.oldwin .searchbox button {
+  color: var(--text-3);
+  display: grid;
+  place-items: center;
+}
+.oldwin .pill.cat {
+  color: var(--cc);
+  background: var(--cb);
+}
+.oldwin .sector {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+  background: var(--surface);
+}
+.oldwin .sector:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: hsl(var(--h) 60% 48%);
+}
+.oldwin .logo {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-md);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 12px;
+  color: #fff;
+  flex: 0 0 auto;
+  background: hsl(var(--h) 45% 38%);
+}
+.oldwin .page {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 22px 24px 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: start;
+}
+.oldwin .acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.oldwin .card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+.oldwin .presets {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  padding: var(--s-5) var(--s-8) var(--s-6);
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.oldwin .presets > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.oldwin .pop {
+  position: fixed;
+  z-index: 60;
+  width: 360px;
+  max-height: min(460px, calc(100vh - 80px));
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.oldwin .pop[hidden] {
+  display: none;
+}
+.oldwin .pop strong {
+  font-weight: 600;
+}
+.oldwin .pop .pf {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: center;
+}
+.oldwin .frow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) 110px minmax(0, .8fr) 26px;
+  gap: 6px;
+  align-items: center;
+}
+.oldwin .group {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.oldwin .cnt {
+  font-size: 12px;
+  color: var(--text-3);
+  text-align: right;
+  white-space: nowrap;
+}
+.oldwin .qrail {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  padding: 1px 1px 6px;
+}
+.oldwin .qrail .btn {
+  flex: 0 0 auto;
+}
+.oldwin .dialog.xl {
+  width: min(1040px, 100%);
+}
+.oldwin .split {
+  display: block;
+}
+.oldwin table.res {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 12.5px;
+}
+.oldwin .res th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  text-align: right;
+  font-weight: 500;
+  color: var(--text-3);
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.oldwin .res th button,
+.oldwin .res th > span {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  font-weight: 500;
+}
+.oldwin .res th.l button,
+.oldwin .res th.l > span {
+  justify-content: flex-start;
+}
+.oldwin .res td {
+  padding: 0 var(--s-5);
+  height: var(--h-th);
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.oldwin .res td.l {
+  text-align: left;
+}
+.oldwin .res td.co {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.oldwin .res tbody tr {
+  cursor: pointer;
+}
+.oldwin .res tbody tr.near td {
+  color: var(--text-3);
+}
+.oldwin .res .sym {
+  font-weight: 600;
+  color: var(--text);
+}
+.oldwin .res input[type=checkbox] {
+  accent-color: var(--text);
+  margin: 0;
+}
+.oldwin .res .ar {
+  display: inline-block;
+  min-width: 1.9em;
+  text-align: left;
+  white-space: pre;
+  font-weight: var(--fw-semibold);
+}
+.oldwin .empty {
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--text-3);
+}
+.oldwin .empty strong {
+  display: block;
+  color: var(--text);
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.oldwin .empty .acts {
+  justify-content: center;
+  margin-top: 14px;
+}
+.oldwin .pgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.oldwin .pgrid .pf {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.oldwin .pgrid .pf span {
+  font-size: var(--fs-2xs);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.oldwin .pgrid .pf small {
+  font-size: var(--fs-2xs);
+  color: var(--text-3);
+}
+.oldwin .pgrid .pf.chg .inp,
+.oldwin .pgrid .pf.chg .sel {
+  border-color: var(--blue);
+  color: var(--blue);
+  font-weight: var(--fw-semibold);
+}
+.oldwin .pgrid .pf.chg small {
+  color: var(--blue);
+}
+.oldwin .sec-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.oldwin .sec-title .pill {
+  text-transform: none;
+  letter-spacing: 0;
+  margin-left: auto;
+}
+.oldwin .src {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.oldwin .src b {
+  font-weight: 600;
+}
+.oldwin .src small {
+  display: block;
+  color: var(--text-3);
+  font-size: 12px;
+}
+.oldwin .sec {
+  display: grid;
+  gap: 8px;
+}
+.oldwin .sec > h6 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+.oldwin .sec p {
+  margin: 0;
+}
+.oldwin .menu {
+  position: fixed;
+  z-index: 80;
+  min-width: 220px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  padding: 5px;
+}
+.oldwin .menu[hidden] {
+  display: none;
+}
+.oldwin .menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  text-align: left;
+}
+.oldwin .menu button:hover {
+  background: var(--hover);
+}
+.oldwin .menu hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 4px 0;
+}
+.oldwin .backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #00000052;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.oldwin .dialog {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+}
+.oldwin .dialog.wide {
+  width: min(860px, 100%);
+}
+.oldwin .map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.oldwin .map td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.oldwin .toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%);
+  z-index: 99;
+  background: var(--text);
+  color: var(--surface);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  box-shadow: var(--shadow-lg);
+}
+.oldwin .toast[hidden] {
+  display: none;
+}
+@media (max-width: 760px) {
+  .oldwin .page {
+    padding: 16px;
+  }
+  .oldwin .cnt {
+    text-align: left;
+  }
+  .oldwin .pop {
+    width: calc(100vw - 32px);
+  }
+}
+.oldwin table.res tr.stale td:not(.l),
+.oldwin table.res tr.stale td:not(.l).up,
+.oldwin table.res tr.stale td:not(.l).down {
+  color: var(--text-3);
+}
+.oldwin .ferr {
+  display: block;
+  font-size: 11px;
+  color: var(--red);
+  line-height: 1.3;
+}
+.oldwin .pgrid .pf small b {
+  font-weight: 600;
+}
+.oldwin .note.down {
+  color: var(--red);
+}
+.oldwin .res tbody tr:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.oldwin .res tbody tr:focus-visible td {
+  background: var(--surface-2);
+}
+.oldwin .btn.dark,
+.oldwin .btn.primary {
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+  border-color: var(--primary-bg);
+}
+.oldwin input[type=checkbox],
+.oldwin input[type=radio] {
+  accent-color: var(--text);
+}
+.oldwin .res th {
+  background: var(--sel);
+  color: var(--text-2);
+  border-bottom: 1px solid var(--border-2);
+}
+.oldwin .res th button,
+.oldwin .res th > span {
+  font-weight: var(--fw-semibold);
+}
+.oldwin .res th button:hover {
+  color: var(--text);
+}
+.oldwin .res .sym {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  color: var(--text);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  letter-spacing: .02em;
+  vertical-align: middle;
+}
+.oldwin {
+  --pos-fill:#087f5b;
+  --on-pos:#ffffff;
+}
+:root.dark .oldwin,
+:root[data-theme=dark] .oldwin {
+  --pos-fill:#13805f;
+  --on-pos:#ffffff;
+}
+.oldwin :focus-visible {
+  outline-color: var(--focus-ring);
+}
+.oldwin .res tbody tr:focus-visible {
+  outline: 2px solid var(--focus-ring);
+}
+.oldwin .pgrid .pf.chg .inp,
+.oldwin .pgrid .pf.chg .sel {
+  border-color: var(--border-2);
+}
+.oldwin .res th button,
+.oldwin .res th > span,
+.oldwin .res th.l button,
+.oldwin .res th.l > span {
+  justify-content: center;
+}
+.oldwin .res td,
+.oldwin .res td.l {
+  text-align: center;
+}
+.oldwin .res td.co {
+  max-width: 200px;
+}
+@media (min-width: 901px) {
+  .oldwin {
+    --lw-d:300px;
+    --rw-d:380px;
+  }
+  .oldwin #split {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .oldwin .rail {
+    display: none;
+    grid-row: 3;
+    width: 40px;
+    min-height: 0;
+    padding: var(--s-4) 0;
+    border: 1px solid var(--border);
+    border-radius: var(--r-xl);
+    background: var(--surface);
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s-4);
+    color: var(--text-2);
+    font-weight: var(--fw-medium);
+    height: auto;
+    box-shadow: none;
+    justify-content: flex-start;
+  }
+  .oldwin .rail:hover:not(:disabled) {
+    border-color: var(--border-2);
+    color: var(--text);
+    box-shadow: none;
+    background: var(--surface-2);
+  }
+  .oldwin .rail span {
+    writing-mode: vertical-rl;
+    font-size: var(--fs-12);
+    letter-spacing: .02em;
+    white-space: nowrap;
+  }
+  .oldwin .rail .count {
+    writing-mode: horizontal-tb;
+  }
+  .oldwin .gutter {
+    position: absolute;
+    z-index: 20;
+    width: 12px;
+    margin-left: -6px;
+    cursor: col-resize;
+    touch-action: none;
+    display: none;
+  }
+  .oldwin .gutter:after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    border-radius: 2px;
+    background: transparent;
+    transition: background .12s;
+  }
+  .oldwin .gutter:hover:after,
+  .oldwin .gutter.drag:after,
+  .oldwin .gutter:focus-visible:after {
+    background: var(--border-2);
+  }
+  .oldwin .gutter.drag:after {
+    background: var(--text-3);
+  }
+  .oldwin .gutter:focus-visible {
+    outline: 0;
+  }
+  .oldwin .gutter.on {
+    display: block;
+  }
+}
+@media (max-width: 1280px) and (min-width: 1101px) {
+  .oldwin {
+    --lw-d:270px;
+    --rw-d:340px;
+  }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .oldwin {
+    --lw-d:260px;
+  }
+}
+@media (max-width: 900px) {
+  .oldwin .rail,
+  .oldwin .gutter {
+    display: none !important;
+  }
+}
+.oldwin .searchbox input,
+.oldwin .searchbox input:focus,
+.oldwin .searchbox input:focus-visible {
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: 0;
+  background: none;
+  height: auto;
+  padding: 0;
+}
+.oldwin .seg {
+  flex-wrap: nowrap;
+}
+.oldwin :focus-visible {
+  outline: 1.5px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.oldwin .seg {
+  background: var(--surface-2);
+}
+.oldwin .seg button.on,
+.oldwin .seg button[aria-pressed=true],
+.oldwin .seg button[aria-selected=true],
+.oldwin .seg button[aria-checked=true] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px #00000014, 0 0 0 1px var(--border-2);
+}
+:root:is(.dark, [data-theme=dark]) .oldwin .seg button:is(.on, [aria-pressed=true], [aria-selected=true], [aria-checked=true]),
+:root:is(.dark, [data-theme=dark]) .oldwin .seg button:is(.on, [aria-pressed=true], [aria-selected=true], [aria-checked=true]):hover {
+  background: var(--text) !important;
+  color: var(--surface) !important;
+  box-shadow: none !important;
+}
+.oldwin .seg button:focus-visible {
+  outline-offset: -1px;
+}
+.oldwin input[type=number]::-webkit-inner-spin-button,
+.oldwin input[type=number]::-webkit-outer-spin-button {
+  opacity: .35;
+}
+.oldwin input[type=number]:hover::-webkit-inner-spin-button {
+  opacity: .8;
+}
+.oldwin {
+  --pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cg stroke='%23d4d4d4' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M4 11l4-5M18 25l4-5'/%3E%3C/g%3E%3C/svg%3E");
+}
+:root.dark .oldwin,
+:root[data-theme=dark] .oldwin {
+  --pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cg stroke='%23333333' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M4 11l4-5M18 25l4-5'/%3E%3C/g%3E%3C/svg%3E");
+}
+.oldwin .res {
+  background: transparent;
+}
+.oldwin .res tbody td {
+  background: var(--surface);
+}
+.oldwin .res tbody tr:hover td {
+  background: var(--surface-2);
+}
+.oldwin .res tbody tr.on td {
+  background: var(--pick,color-mix(in srgb,var(--blue) 6%,var(--surface)));
+}
+.oldwin .res tbody tr.on:hover td {
+  background: var(--pick-hover,color-mix(in srgb,var(--blue) 9%,var(--surface)));
+}
+.oldwin .res tbody tr.on td:first-child {
+  box-shadow: inset 3px 0 0 var(--text);
+}
+.oldwin .res td:has(> .sym) {
+  position: relative;
+  min-width: 132px;
+}
+.oldwin .res td:has(> .sym) > .pill {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 30px);
+  transform: translateY(-50%);
+  height: 18px !important;
+  padding: 0 7px;
+  font-size: var(--fs-2xs) !important;
+  background: var(--amber);
+  color: #fff;
+  font-weight: var(--fw-semibold);
+  border-radius: 999px;
+}
+.oldwin .res td:has(> .sym) > .pill i {
+  display: none;
+}
+.oldwin #pop {
+  position: fixed;
+}
+@keyframes xflash {
+  0%, 40% {
+    background: color-mix(in srgb, var(--gc) 22%, var(--surface));
+  }
+  to {
+    background: var(--sel);
+  }
+}
+.oldwin .res thead th:not(.pin) {
+  cursor: grab;
+}
+@keyframes xpulse {
+  0%, 40% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--gc) 30%, transparent);
+  }
+  to {
+    box-shadow: none;
+  }
+}
+.oldwin .res tbody tr.near td:first-child {
+  box-shadow: inset 3px 0 0 var(--text-3);
+}
+.oldwin .res tbody tr.near.on td:first-child {
+  box-shadow: inset 3px 0 0 var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .oldwin .gutter:after {
+    transition: none !important;
+    animation: none !important;
+  }
+  .oldwin *,
+  .oldwin *:before,
+  .oldwin *:after {
+    transition: none !important;
+  }
+}
+.oldwin .dialog.qwin {
+  width: min(1320px, 100%);
+  height: min(800px, calc(100vh - 40px));
+  max-height: none;
+  overflow: hidden;
+  border-radius: var(--r-2xl);
+}
+.oldwin .qwin-h {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-6);
+  padding: var(--s-8) var(--s-9) var(--s-5);
+}
+.oldwin .qwin-h > div {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+.oldwin .qwin-h strong {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+.oldwin .qwin-h small {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.oldwin .qwin-t {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  padding: 0 var(--s-9) var(--s-5);
+}
+.oldwin .qwin-t .searchbox {
+  flex: 1;
+  height: 38px;
+}
+.oldwin .qwin-t .searchbox input {
+  font-size: var(--fs-lg);
+}
+.oldwin .qwin-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.oldwin .qwin-sort .sel {
+  width: auto;
+  height: 36px;
+}
+.oldwin .qwin-b {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  border-top: 1px solid var(--border);
+}
+.oldwin .qwin-g.qrail {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 2px;
+  overflow: auto;
+  padding: 10px 8px;
+  border-right: 1px solid var(--border);
+}
+.oldwin .qwin-g .qri {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  font-size: var(--fs-md);
+  color: var(--text-2);
+  cursor: pointer;
+  line-height: 1.25;
+}
+.oldwin .qwin-g .qri:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.oldwin .qwin-g .qri:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.oldwin .qwin-g .qri .lab {
+  flex: 1;
+  min-width: 0;
+}
+.oldwin .qwin-g .qri .c {
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  display: inline-grid;
+  place-items: center;
+  background: var(--text);
+  color: var(--surface);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+.oldwin .qwin-g .qri.on {
+  background: var(--surface);
+  border-color: var(--border-2);
+  box-shadow: 0 1px 2px #0000000f;
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.oldwin .qwin-g .qri.q-on .c {
+  background: var(--green);
+}
+.oldwin .qrsep {
+  height: 1px;
+  background: var(--border);
+  margin: 6px 4px;
+}
+.oldwin .qrtitle {
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--text-3);
+  padding: 6px 10px 4px;
+}
+.oldwin .qwin-l {
+  min-height: 0;
+  overflow: auto;
+  padding: 0 var(--s-6) var(--s-6);
+  overscroll-behavior: contain;
+}
+.oldwin .qcols,
+.oldwin .qrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px 224px 268px 88px;
+  column-gap: 12px;
+  align-items: center;
+}
+.oldwin .qcols {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  align-items: center;
+  margin: 0 calc(-1 * var(--s-6));
+  padding: var(--s-5) calc(var(--s-6) + var(--s-5)) var(--s-3);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.oldwin .qcols em {
+  display: block;
+  margin: 2px 0 0;
+  font-style: normal;
+  font-weight: var(--fw-medium);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--blue);
+}
+.oldwin .qrow {
+  min-height: 54px;
+  padding: var(--s-4) var(--s-5);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.oldwin .qrow:hover,
+.oldwin .qrow.act {
+  background: var(--surface-2);
+}
+.oldwin .qrow.na {
+  cursor: not-allowed;
+  opacity: .55;
+}
+.oldwin .qnm {
+  display: grid;
+  min-width: 0;
+}
+.oldwin .qnm b {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.oldwin .qnm small {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.oldwin .qrow.isadd .qnm b {
+  color: var(--text-3);
+}
+.oldwin .rr.qt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  min-width: 0;
+}
+.oldwin .rr.qt .inp {
+  width: max(54px, calc(var(--n,3) * 1ch + 30px));
+}
+.oldwin .rr.qt .sel {
+  height: var(--h-sm);
+  min-width: 84px;
+  max-width: 132px;
+  padding: 0 22px 0 var(--s-3);
+  font-size: var(--fs-12);
+  color: var(--blue);
+  font-weight: var(--fw-semibold);
+  background-color: var(--surface-2);
+}
+.oldwin .qrow:hover .rr.qt .sel,
+.oldwin .qrow.act .rr.qt .sel {
+  background-color: var(--surface);
+}
+.oldwin .rr {
+  display: block;
+  min-width: 0;
+}
+.oldwin .rr.qs .sel {
+  width: 100%;
+  height: var(--h-sm);
+  font-size: var(--fs-12);
+  background-color: var(--surface-2);
+}
+.oldwin .qrow:hover .rr.qs .sel,
+.oldwin .qrow.act .rr.qs .sel {
+  background-color: var(--surface);
+}
+.oldwin .rr .ln {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.oldwin .rr .lead {
+  min-width: 44px;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.oldwin .rr .inp {
+  width: 64px;
+  height: var(--h-sm);
+  font-size: var(--fs-12);
+  padding: 0 var(--s-3);
+  text-align: right;
+  color: var(--blue);
+  font-weight: var(--fw-semibold);
+}
+.oldwin .rr .inp[aria-invalid=true],
+.oldwin .rr .sel[aria-invalid=true] {
+  border-color: var(--red);
+  color: var(--red);
+}
+.oldwin .rr .unit {
+  display: grid;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  line-height: 1.2;
+}
+.oldwin .rr .unit small {
+  font-size: var(--fs-2xs);
+}
+.oldwin .qact {
+  justify-self: end;
+  height: var(--h-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 var(--s-6);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+}
+.oldwin .qact.on {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 40%, transparent);
+}
+.oldwin .qact .q-rm {
+  display: none;
+}
+.oldwin .qrow.isadd:hover .qact.on {
+  color: var(--red-tag);
+  border-color: color-mix(in srgb, var(--red) 45%, transparent);
+  background: var(--red-bg);
+}
+.oldwin .qrow.isadd:hover .qact .q-on {
+  display: none;
+}
+.oldwin .qrow.isadd:hover .qact .q-rm {
+  display: inline;
+}
+.oldwin .qwin-f {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-5);
+  padding: var(--s-5) var(--s-9);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+@media (max-width: 1100px) {
+  .oldwin .qcols,
+  .oldwin .qrow {
+    grid-template-columns: minmax(0, 1fr) 132px 152px 272px 76px;
+  }
+}
+@media (max-width: 760px) {
+  .oldwin .backdrop:has(.qwin) {
+    padding: 0;
+  }
+  .oldwin .dialog.qwin {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+  .oldwin .qwin-t {
+    flex-wrap: wrap;
+  }
+  .oldwin .qwin-b {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .oldwin .qwin-g.qrail {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 6px 8px;
+    scrollbar-width: none;
+  }
+  .oldwin .qwin-g .qri {
+    width: auto;
+    flex: none;
+    min-height: 32px;
+    white-space: nowrap;
+  }
+  .oldwin .qrsep,
+  .oldwin .qrtitle,
+  .oldwin .qcols {
+    display: none;
+  }
+  .oldwin .qrow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+  .oldwin .qrow > .rr {
+    grid-column: 1/-1;
+  }
+  .oldwin .qwin-f > span:first-child {
+    display: none;
+  }
+}
+.oldwin {
+  --sel-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 20px -8px rgba(0,0,0,.22);
+}
+.oldwin .dialog.qwin {
+  position: relative;
+  min-width: min(640px, 100%);
+  min-height: 420px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+}
+.oldwin .qwin-t .searchbox {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: none;
+  transition: box-shadow .15s;
+}
+.oldwin .qwin-t .searchbox:hover {
+  box-shadow: 0 2px 10px #00000014;
+}
+.oldwin .qwin-b {
+  grid-template-columns: var(--qnav,210px) 6px minmax(0, 1fr);
+}
+.oldwin .qwin-g.qrail {
+  border-right: 0;
+}
+.oldwin .qwin-split {
+  cursor: col-resize;
+  border-left: 1px solid var(--border);
+  touch-action: none;
+}
+.oldwin .qwin-g .qri.on {
+  background: color-mix(in srgb, var(--text) 9%, var(--surface));
+  border-color: transparent;
+  box-shadow: inset 3px 0 0 var(--text);
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.oldwin .qwin-g .qri.on:hover {
+  background: color-mix(in srgb, var(--text) 12%, var(--surface));
+}
+.oldwin .qwin-g .qrtitle {
+  padding: 10px 10px 4px;
+}
+.oldwin .qsec {
+  position: sticky;
+  top: var(--qcols-h,44px);
+  z-index: 2;
+  margin: 0 calc(-1 * var(--s-6));
+  padding: 8px calc(var(--s-6) + var(--s-5));
+  background: var(--sel);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--text);
+}
+.oldwin .qsec span {
+  margin-left: 8px;
+  font-weight: var(--fw-medium);
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+.oldwin .qnl {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.oldwin .qnl b {
+  min-width: 0;
+}
+.oldwin .qcode {
+  flex: none;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-medium);
+  color: var(--text-3);
+}
+.oldwin .qnm small.qdesc {
+  margin-top: 2px;
+}
+@media (max-width: 1100px) {
+  .oldwin .qwin-b {
+    grid-template-columns: var(--qnav,176px) 6px minmax(0, 1fr);
+  }
+  .oldwin .qwin-g .qri {
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 760px) {
+  .oldwin .qwin-b {
+    grid-template-columns: 1fr;
+  }
+  .oldwin .qwin-split {
+    display: none;
+  }
+  .oldwin .qsec {
+    top: 0;
+  }
+  .oldwin .dialog.qwin {
+    min-width: 0;
+    min-height: 0;
+    max-width: none;
+    max-height: none;
+  }
+}
+@media (max-width: 1100px) {
+  .oldwin .qcols,
+  .oldwin .qrow {
+    grid-template-columns: minmax(150px, 1fr) 156px 150px 252px 72px;
+  }
+  .oldwin .qnm b {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}
+.oldwin .qwin .qact {
+  height: 32px;
+  min-width: 64px;
+  font-size: 13px;
+  font-weight: var(--fw-medium);
+}
+.oldwin .qwin-g .qri {
+  min-height: 36px;
+  border-radius: 6px;
+  font-weight: var(--fw-medium);
+}
+.oldwin .qwin .rr.qs .sel {
+  height: 32px;
+  font-size: 13px;
+}
+.oldwin .qwin .rr.qt .inp {
+  height: 30px;
+}
+:root:not(.dark):not([data-theme=dark]) .oldwin .qwin {
+  --text-2:#666;
+  --sel:#f2f2f2;
+  --hover:#f5f5f5;
+  --border-2:#d9d9d9;
+}
+@media (max-width: 760px) {
+  .oldwin .qwin-g.qrail {
+    -webkit-mask-image:
+      linear-gradient(
+        to right,
+        #000 calc(100% - 24px),
+        transparent);
+    mask-image:
+      linear-gradient(
+        to right,
+        #000 calc(100% - 24px),
+        transparent);
+  }
+}
+.oldwin #acl {
+  container: qlist / inline-size;
+}
+.oldwin .qrow > .rr.qt {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  min-width: 0;
+}
+@container qlist (max-width:1000px) {
+  .oldwin .qcols,
+  .oldwin .qrow {
+    grid-template-columns: minmax(150px, 1fr) 156px 150px 252px 72px;
+  }
+  .oldwin .qnm b {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}
+@container qlist (max-width:820px) {
+  .oldwin .qcols {
+    display: none;
+  }
+  .oldwin .qsec {
+    top: 0;
+  }
+  .oldwin .qrow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+  .oldwin .qrow > .rr {
+    grid-column: 1/-1;
+  }
+}
+.oldwin .qcols,
+.oldwin .qrow {
+  grid-template-columns: minmax(0, 1fr) 88px 224px 276px 88px;
+}
+.oldwin .qrow.na > .qnm {
+  grid-column: 1/-2;
+}
+.oldwin .qrow {
+  --qnm-b:1;
+  --qnm-h:calc(var(--qnm-b) * 20px + 2 * 16px + 2px);
+}
+.oldwin .qnm {
+  height: var(--qnm-h);
+  align-content: center;
+  overflow: hidden;
+}
+.oldwin .qnm b,
+.oldwin .qnm small {
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.oldwin .qnm b {
+  line-height: 20px;
+  -webkit-line-clamp: var(--qnm-b);
+}
+.oldwin .qnm small {
+  line-height: 16px;
+  -webkit-line-clamp: 2;
+}
+@media (max-width: 1100px) {
+  .oldwin .qcols,
+  .oldwin .qrow {
+    grid-template-columns: minmax(150px, 1fr) 88px 196px 268px 88px;
+  }
+  .oldwin .qrow {
+    --qnm-b:2;
+  }
+}
+@container qlist (max-width:1000px) {
+  .oldwin .qcols,
+  .oldwin .qrow {
+    grid-template-columns: minmax(150px, 1fr) 88px 196px 268px 88px;
+  }
+  .oldwin .qrow {
+    --qnm-b:2;
+  }
+}
+@container qlist (max-width:820px) {
+  .oldwin .qrow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .oldwin .qnm {
+    height: auto;
+  }
+  .oldwin .qnm b,
+  .oldwin .qnm small {
+    -webkit-line-clamp: unset;
+  }
+}
+@media (max-width: 760px) {
+  .oldwin .qrow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .oldwin .qnm {
+    height: auto;
+  }
+  .oldwin .qnm b,
+  .oldwin .qnm small {
+    -webkit-line-clamp: unset;
+  }
+}
+.oldwin .qwin .qact {
+  white-space: nowrap;
+}
+.oldwin .qwin .qact .q-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.oldwin .res th {
+  vertical-align: middle;
+}
+.oldwin :is(.inp, .sel, .title-in, select, textarea, input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=button], [type=submit], [type=reset], [type=image], [type=hidden])):focus:not(#_),
+.oldwin :is(.searchbox, .gsearch, #cardU .qf.qf-tf, .qwin .qpop .msel):focus-within:not(#_) {
+  border-color: var(--focus-border,transparent);
+  box-shadow: var(--focus-shadow,var(--shadow));
+  outline: none;
+}
+.oldwin :is(.searchbox, .gsearch, #cardU .qf.qf-tf, .qwin .qpop .msel) :is(input, select):focus {
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+}
+.oldwin .qwin .qrow.isadd {
+  background: color-mix(in srgb, var(--green) 13%, var(--surface));
+}
+.oldwin .qwin .qrow.isadd:hover {
+  background: color-mix(in srgb, var(--green) 18%, var(--surface));
+}
+.oldwin .qrow.isadd .qnm b {
+  color: var(--text);
+}
+.oldwin .qact.on {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--surface);
+  font-weight: var(--fw-semibold);
+}
+.oldwin .qwin .qact:not(.on):hover {
+  background: var(--hover);
+  border-color: var(--border-2);
+}
+.oldwin .qwin .qrow select {
+  text-overflow: ellipsis;
+}
+.oldwin .qwin select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 26px;
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 10px 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%238f8f8f' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+@keyframes ml-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

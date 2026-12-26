@@ -2,9 +2,9 @@
    page) over a table of invented figures. A figure is drawn when it is asked for: each stock has a place among the 94 that
    depends on the stock, the indicator and its settings and drifts from day to day, and the filter's spread (sample.ts) turns
    the place into a figure. The same question gives the same answer, and no formula runs in the browser. No market data. */
-import { NOBODY, WITHIN, unitOf } from '../../../apps/screener-table/src/keys.ts';
+import { NOBODY, WITHIN, unitOf } from '../../../apps/edge-bff/screener2/src/keys.ts';
 import { Screener } from '../../../apps/screener-table/src/screen.ts';
-import type { Api, Ask, Ind } from './api.ts';
+import type { Api, Ask, Ind } from '../../../apps/edge-bff/screener2/src/api.ts';
 
 // the seed and the weights are the ones that leave the ready-made screens about as many stocks as the formulas did (sample.ts `presets`)
 const SEED = 419707, hash = (s: string) => { let h = 2166136261 ^ SEED; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return ((h ^ h >>> 13) >>> 0) / 4294967296 };

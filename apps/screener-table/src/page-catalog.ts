@@ -1,0 +1,9 @@
+/* What the page is given of catalog.json (GET /v1/catalog, and the mockup's build): the names, filters, settings, units, presets, Radar and what waits
+   for data; not the current Screener's names of a filter (o) and of a choice (s, but where the page reads it: a period's own start, or its number of
+   candles on a shorter timeframe), nor the fixed settings (fix) and the notes to ourselves. */
+import crypto from 'node:crypto';
+const choice = ({ s, ...o }: any) => s?.anchor || /month|week|year/i.test(o.t) ? { ...o, s } : o;
+export function pageCatalog(cat: any): any {
+  const c = { timeframes: cat.timeframes, presets: cat.presets, radar: cat.radar, missing: cat.missing, indicators: cat.indicators.map(({ fix, ...i }: any) => ({ ...i, p: i.p.map((p: any) => ({ ...p, o: p.o.map(choice) })), f: i.f.map(({ o, ...f }: any) => f) })) };
+  return { id: crypto.createHash('sha256').update(JSON.stringify(c)).digest('hex').slice(0, 16), ...c };
+}

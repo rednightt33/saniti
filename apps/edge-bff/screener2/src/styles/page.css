@@ -1,4 +1,4 @@
-/* what the new page adds to the template's look (../old_refined_mockup: refined.css, interactive/page.css, bars.css) */
+/* what the new page adds to the template's look (template.css) */
 .inp.num,.sel.num{color:var(--blue);font-weight:var(--fw-semibold)}.sel.num{text-align:left;text-align-last:left}
 .sel.brb{display:flex;align-items:center;cursor:pointer}.sel.brb>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ed .nt{margin:0}.ed .vrow+.vrow{margin-top:0}.ferr:empty{display:none}
@@ -23,7 +23,7 @@
 .rs.wait .tbl tbody,.rs.wait .big{opacity:.45;transition:opacity .12s}
 @media(prefers-reduced-motion:reduce){.rs.wait .tbl tbody,.rs.wait .big{transition:none}}
 .stale .btn{display:inline-flex;margin-left:auto}#pop .mn{z-index:120}
-@media(max-width:760px){.brp .brow{min-height:40px}.scn{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:6px}.scn .pill{grid-column:1/-1;justify-self:start}.mock{flex-wrap:nowrap}.bx-r:first-child{position:relative}.bx-r>[data-fold]{position:absolute;right:0;top:-6px}.mock .xl{display:none}}
+@media(max-width:760px){.brp .brow{min-height:40px}.scn{display:grid;grid-template-columns:auto minmax(0,1fr);row-gap:6px}.scn .pill{grid-column:1/-1;justify-self:start}.bx-r:first-child{position:relative}.bx-r>[data-fold]{position:absolute;right:0;top:-6px}}
 /* a panel's width is read by the grid alone: without this every node under it takes a new style on each move of a drag */
 @property --lw{syntax:'*';inherits:false}@property --rw{syntax:'*';inherits:false}
 /* a narrow window (a side panel, a small laptop): the filters over the full width, the builder and the table under them */
@@ -53,7 +53,7 @@
 .rs .tbl th.cc .hv{justify-items:end}.rs .tbl th.cc .hv .ic{width:12px;height:12px}   /* clear of the sort mark of the column before */
 /* Screen now (the user 2026-12-26, as on main): green when there is something to screen; one width for its three words */
 .btn.now{width:158px;justify-content:center;color:var(--text-3);background:var(--surface-2)}.btn.now.ready,.btn.now.ready:hover{background:var(--green-600);border-color:var(--green-600);color:#fff}.btn.now.ready:hover{background:var(--green-700)}.btn.now .ic{width:14px;height:14px}
-.pg .head .btn kbd{display:inline-grid;place-items:center;line-height:1;margin-left:2px;height:18px;padding:0 5px;border:0;border-radius:var(--r-xs);background:var(--sel);color:inherit;font-size:var(--fs-xs)}.pg .head :is(.ready,.go) kbd{background:rgba(255,255,255,.2)}:root.dark .pg .head .go kbd{background:rgba(0,0,0,.16)}
+.pg .head .btn kbd{display:inline-grid;place-items:center;line-height:1;margin-left:2px;height:18px;padding:0 5px;border:0;border-radius:var(--r-xs);background:var(--sel);color:inherit;font-size:var(--fs-xs)}.pg .head :is(.ready,.go) kbd{background:color-mix(in srgb,currentColor 20%,transparent)}
 .stale .btn[data-a="now"]{margin-left:auto}
 @media(max-width:760px){.pg .head .btn kbd{display:none}}
 @container (max-width:760px){.pg .head .actions>.go{grid-column:auto}.btn.now{width:auto}}

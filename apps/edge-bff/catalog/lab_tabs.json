@@ -3,6 +3,8 @@
   "note": "EXEC-CHART-PATTERNS CP53 B (the user 2026-12-17: \"membangun dukungan tab lab dulu\"): one entry per tab at the lab stage (releases.json tabs) with what its rail entry needs: its name (label: the rail, the frame and the browser tab) and its icon (the path data of the rail's 24 x 24 outline). Its address /<id> and its page app /<id>-app/ are derived from the id. edge-bff hands an entry only to the principals holding the tab (the session answer's lab_tabs: the admin on the beta; app/lab_tabs.py), so the public shell (static/edge-app.js, edge-labels.js) names no lab tab. Hand-kept; at the release the entry moves into the shell and leaves this file in the same commit (LIVE_PROMOTION.md section 3).",
   "tabs": [
     {"id": "pattern_scan", "label": "Pattern Scan",
-     "icon": ["M3.5 20h17", "M5 16.5 9.5 5.5", "M9.5 5.5l9 3.5M9.5 10.5l9 3.5", "M17 16.5l3-3"]}
+     "icon": ["M3.5 20h17", "M5 16.5 9.5 5.5", "M9.5 5.5l9 3.5M9.5 10.5l9 3.5", "M17 16.5l3-3"]},
+    {"id": "screener2", "label": "New Screener",
+     "icon": ["M4 5h16", "M7 10h10", "M10 15h4", "M14.5 18.5l1.8 1.8 3.7-3.8"]}
   ]
 }

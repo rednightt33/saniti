@@ -1,6 +1,6 @@
 /* A condition reads the day's candles or a shorter timeframe's (the user 2026-12-26: "setiap indikator itu bisa dipilih
    spesifik dia mau pakai time frame yang mana"). On a shorter one every "day" of the catalog's words is one candle. */
-import { DAY } from '../../../apps/screener-table/src/keys.ts';
+import { DAY } from './keys.ts';
 import type { Opt } from './api.ts';
 export const TF: Record<string, string> = { [DAY]: 'Daily', '4h': '4 hours', '1h': '1 hour', '15m': '15 minutes', '5m': '5 minutes' };
 export const step = (tf: string) => tf === DAY ? 'day' : 'candle';

@@ -1,0 +1,119 @@
+"""EXEC-SCREENER-SIMPLE stage 3 (the user 2026-12-26: "Mulai sambungkan data"): the new Screener's data. The private service
+screener-table (apps/screener-table, its CONTRACT.md; SCREENER_TABLE_URL, SCREENER_TABLE_KEY) holds every figure calculated
+once per publication and answers a screen from its table; edge-bff computes nothing and keeps nothing.
+
+  GET  /api/screener2/v1/catalog           the indicators, their filters and settings, the presets, the Radar's lists
+  GET  /api/screener2/v1/meta?liquid=0|1   the dates of the data, the timeframes, the lists of the filter bar
+  GET  /api/screener2/v1/find?q=           up to 8 [ticker, name]
+  POST /api/screener2/v1/screen            a screen -> the stocks that match, then those one condition short
+  POST /api/screener2/v1/counts            at most 100 screens -> how many stocks match each
+  POST /api/screener2/v1/why               {ticker, ask} -> that stock's row, or null
+
+Access: the tab screener2 (screener2.view), at the lab stage: the admin on the beta; 404 on the live site. A plan's own limits (its indicators, how
+many conditions, the beta indicators) are not asked here yet: that is decided at the release, before anyone but the admin holds the tab
+(EXEC.md EXEC-SCREENER-SIMPLE, stage 5). A POST is a question that changes nothing; it goes behind CSRF as every POST of this site.
+
+Refusals are {"error": {code, field?, message}}: the service's own about the question, relayed at their status (400 INVALID_SCREEN names the
+place and the way out, 404, 413, 429 with its wait); 503 SCREENER_NOT_READY while the first table is calculated; 503 SCREENER_UNAVAILABLE when the
+service does not answer; 503 SCREENER_DISABLED where none is configured. The service learns no account: each owner is a tag (screener.owner_tag)."""
+from urllib.parse import urlencode
+
+from fastapi import Depends, Request, Response
+from fastapi.responses import JSONResponse
+
+from . import shell_files
+from .backtest import accepts_gzip, error_of, loads
+from .principal import Principal
+from .screener import ScreenerWorker, WorkerNotReady, WorkerUnavailable
+
+TAB, VIEW, BASE = 'screener2', 'screener2.view', '/api/screener2/v1'
+KEY_HEADER = 'x-screener-table-key'                 # the service's server.ts KEY_HEADER
+TIMEOUT = 20                                        # seconds; the service answers in milliseconds, its first after a deploy in seconds
+QUERY_MAX = 60                                      # characters of a search, the service's own cut
+RELAYED = {400, 404, 413, 429}                      # the service's answers about the question itself
+MESSAGES = {
+    'SCREENER_DISABLED': 'The new Screener is switched off on this environment (no screener-table service is configured).',
+    'SCREENER_NOT_READY': 'The Screener is calculating its first table. This takes about 10 minutes; try again then.',
+    'SCREENER_UNAVAILABLE': 'The Screener cannot be reached. Try again in a minute.',
+    'INVALID_INPUT': 'The body is not JSON. Send a screen, for example {"logic": "all", "conds": [], "uni": {}}.',
+}
+
+
+class Screener2Error(Exception):
+    def __init__(self, status, error, headers=None):
+        self.status, self.error, self.headers = status, error, headers
+
+
+def failure(status, code, message=None, field=None, headers=None):
+    return Screener2Error(status, {'code': code, **({'field': field} if field else {}), 'message': message or MESSAGES[code]}, headers)
+
+
+class Screener2:
+    def __init__(self, settings):
+        self.settings = settings
+        self.service = ScreenerWorker(settings, url=settings.screener_table_url, key=settings.screener_table_key,
+                                      key_header=KEY_HEADER, service='screener-table')
+
+    async def aclose(self):
+        await self.service.aclose()
+
+    async def ask(self, request, p, method, path, body=None):
+        """The service's answer as the page gets it: its own bytes (gzip as they came), never kept by the browser."""
+        if not self.settings.screener_table_url:
+            raise failure(503, 'SCREENER_DISABLED')
+        try:
+            answer = await self.service.call(method, path, body=body, timeout=TIMEOUT, owner=p.owner_key, relay=accepts_gzip(request))
+        except WorkerNotReady as e:
+            raise failure(503, 'SCREENER_NOT_READY', headers={'Retry-After': str(e.retry_after)}) from e
+        except WorkerUnavailable as e:
+            raise failure(503, 'SCREENER_UNAVAILABLE', headers={'Retry-After': '30'}) from e
+        if 200 <= answer.status < 300:
+            if answer.gz is not None and answer.raw is None:
+                return Response(answer.gz, media_type='application/json', headers={'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding'})
+            return Response(answer.raw, media_type='application/json')
+        found = error_of(answer.data)
+        if answer.status not in RELAYED or not found or not isinstance(found.get('message'), str):
+            raise failure(503, 'SCREENER_UNAVAILABLE')
+        raise failure(answer.status, found['code'], found['message'], found.get('field'))
+
+    @staticmethod
+    async def body(request):
+        try:
+            return loads(await request.body())
+        except ValueError as e:
+            raise failure(422, 'INVALID_INPUT', field='body') from e
+
+    def routes(self, app, auth):
+        reader, writer = auth.need(VIEW), auth.need(VIEW, write=True)
+        # what the page asks at every start, named in its document (shell_files.first_read)
+        for url in (f'{BASE}/catalog', f'{BASE}/meta?liquid=0'):
+            shell_files.first_read(app, TAB, url)
+
+        @app.exception_handler(Screener2Error)
+        async def screener2_error(_, exc):
+            return JSONResponse(status_code=exc.status, content={'error': exc.error}, headers=exc.headers)
+
+        @app.get(BASE + '/catalog')
+        async def screener2_catalog(request: Request, p: Principal = Depends(reader)):
+            return await self.ask(request, p, 'GET', '/v1/catalog')
+
+        @app.get(BASE + '/meta')
+        async def screener2_meta(request: Request, liquid: str = '0', p: Principal = Depends(reader)):
+            return await self.ask(request, p, 'GET', f'/v1/meta?liquid={1 if liquid == "1" else 0}')
+
+        @app.get(BASE + '/find')
+        async def screener2_find(request: Request, q: str = '', p: Principal = Depends(reader)):
+            return await self.ask(request, p, 'GET', '/v1/find?' + urlencode({'q': q[:QUERY_MAX]}))
+
+        @app.post(BASE + '/screen')
+        async def screener2_screen(request: Request, p: Principal = Depends(writer)):
+            return await self.ask(request, p, 'POST', '/v1/screen', await self.body(request))
+
+        @app.post(BASE + '/counts')
+        async def screener2_counts(request: Request, p: Principal = Depends(writer)):
+            return await self.ask(request, p, 'POST', '/v1/counts', await self.body(request))
+
+        @app.post(BASE + '/why')
+        async def screener2_why(request: Request, p: Principal = Depends(writer)):
+            return await self.ask(request, p, 'POST', '/v1/why', await self.body(request))
+
