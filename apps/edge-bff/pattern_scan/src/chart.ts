@@ -85,13 +85,15 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   /** the hover layer made for the svg as drawn (its tick labels), the former one taken off */
   function layer(s: St, sv: SVGSVGElement) { sv.querySelector(':scope > g.axh')?.remove(); s.ax = axHover(sv, [s.P.L, s.P.R]); s.axStale = false }
   /** C10 with PS-B2: the place this badge took last while it stays free; else the first free place of `pref` that covers no
-      candle (`candles`, as drawn) either; else the first free place of `tries`. D5: the longer first view leaves less empty
+      candle (`candles`, as drawn) either, then of `tries`, however far (ERRORS M1426: a free place farther than `pref` looks was
+      passed over and the badge laid on the candles); else the first free place of `tries`. D5: the longer first view leaves less empty
       room beside the pattern, and a badge over its candles hid the structure the view is there to show. A place kept while
-      the view moved may come to cover candles (`over`): it is chosen again once the view rests, never in a glide */
+      the view moves may come to cover candles (`over`): it is chosen again once the view rests, never in a glide; at rest a
+      place is kept only while it is clear (a chart drawn again in another size held one that had come over the candles) */
   function placeKept(s: St, k: string, pref: [number, number][], tries: [number, number][], w: number, h: number, occ: Box[], plot: Box, candles: Box[]) {
     const all = [...pref, ...tries], i = s.slot.get(k), free = (t: [number, number][]) => placeBox(t, w, h, occ, plot);
     const clear = ([x, cy]: [number, number]) => !overlaps([x, cy - h / 2, x + w, cy + h / 2], candles);
-    const at = (i != null && i < all.length ? free([all[i]]) : null) || free(pref.filter(clear)) || free(tries);
+    const at = (i != null && i < all.length && (moving() || clear(all[i])) ? free([all[i]]) : null) || free(pref.filter(clear)) || free(tries.filter(clear)) || free(tries);
     if (at) s.slot.set(k, all.findIndex(t => t[0] === at[0] && t[1] === at[1])); else s.slot.delete(k);
     if (at && !clear(at)) s.over.add(k);
     return at;
@@ -100,7 +102,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
       crosshair, its chips and the OHLC line come back */
   function rested(s: St) {
     if (S !== s || moving()) return;
-    if (s.over.size) { s.over.forEach(k => s.slot.delete(k)); paint() } else showHover();
+    if (s.over.size) paint(); else showHover();
   }
 
   /* ---------- PS-R2: the pole's start the person set, on the bars drawn ---------- */

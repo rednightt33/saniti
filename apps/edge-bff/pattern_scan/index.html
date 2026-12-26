@@ -78,11 +78,11 @@
    <select id="fTfS" aria-label="Timeframe"></select>
    <div class="seg sm" id="fTf" role="group" aria-label="Timeframe"></div>
    <div class="seg sm" id="fProf" role="group" aria-label="Detection profile" title="Strict: the engine's first profile. Loose: its wide net, more and weaker patterns. Shows the stored screen of that profile"></div>
-   <div class="dd"><button class="btn sm sel-b" type="button" id="fPatB" aria-haspopup="menu" aria-expanded="false" title="Patterns shown"><span id="fPatT">All patterns</span><svg class="ic ic-sm"><use href="#i-chev"/></svg></button><div class="pop pat" id="fPat" role="menu" hidden></div></div>
+   <div class="dd"><button class="btn sm sel-b" type="button" id="fPatB" aria-haspopup="menu" aria-expanded="false" title="Patterns shown"><span id="fPatT">All patterns</span></button><div class="pop pat" id="fPat" role="menu" hidden></div></div>
    <div class="seg sm" id="fDir" role="group" aria-label="Direction"></div>
-   <select id="fSt" aria-label="Stage"></select>
+   <div class="dd" id="stD"><button class="btn sm sel-b" type="button" id="fStB" aria-haspopup="menu" aria-expanded="false" title="Stage of the patterns shown"><span id="fStT">Stage: Active</span></button><div class="pop stg" id="fSt" role="menu" aria-label="Stage" hidden></div></div>
    <select id="fLiq" aria-label="Liquidity, value traded 20-day average" title="Value traded, 20-day average (Rp)"></select>
-   <div class="dd" id="moreD"><button class="btn sm sel-b" type="button" id="fMoreB" aria-haspopup="dialog" aria-expanded="false"><svg class="ic ic-sm"><use href="#i-filter"/></svg><span id="fMoreT">More</span><svg class="ic ic-sm"><use href="#i-chev"/></svg></button>
+   <div class="dd" id="moreD"><button class="btn sm sel-b" type="button" id="fMoreB" aria-haspopup="dialog" aria-expanded="false"><svg class="ic ic-sm"><use href="#i-filter"/></svg><span id="fMoreT">More</span></button>
     <div class="pop more" id="fMore" role="dialog" aria-label="More filters" hidden>
      <label id="mLiq" hidden><span>Liquidity, value traded a day</span></label>
      <label><span>Sector</span><select id="fSec" aria-label="Sector"></select></label>

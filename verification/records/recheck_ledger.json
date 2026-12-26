@@ -57621,6 +57621,85 @@
    "from": "fix",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1255"
+  },
+  {
+   "key": "errors/M1425",
+   "finding_id": "M1425",
+   "title": "Pattern Scan: a changed filter in a black border",
+   "errors": [
+    "M1425"
+   ],
+   "finding": "ERRORS M1425 symptoms: a filter of Pattern Scan that differs from its default has a black border and bold words, the others a grey one; the browser's lists have their words 4 px further in and a thicker chevron than the buttons beside them.",
+   "fix_note": "the mark removed, one look for every filter (ERRORS M1425 Solution)",
+   "author_test": "By its author only: check.mjs FB1, test_ui_consistency.py test_a_changed_filter_draws_no_dark_line.",
+   "recheck_action": "Change each filter in turn, those under More too, in both themes at 1440, 1152 and 390 px, by the mouse and by Tab, and compare the borders; look at the same on the other pages' filters.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1425",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "180946130"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/pattern-scan-stage-menu",
+   "finding_id": "pattern-scan-stage-menu",
+   "title": "Pattern Scan: the Stage menu in two groups, All stages, Liquidity from 1B at the opening",
+   "errors": [],
+   "finding": "CP245: the page opens and Reset returns on Liquidity from 1B; the Stage menu (All stages, Active, Closed, their single stages) filters the list and the heatmap alike; the counts of All equal Active and Closed together; the menu by the keyboard, on a phone and in the dark theme.",
+   "fix_note": "",
+   "author_test": "By its author only: check.mjs FB1, ST1, ST2, B1; model.test.ts.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md CP245",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "180946130"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1426",
+   "finding_id": "M1426",
+   "title": "Pattern Scan: a level's label on the candles",
+   "errors": [
+    "M1426"
+   ],
+   "finding": "ERRORS M1426 symptoms: on some charts of Pattern Scan (cups most) the Invalidation or Target label covers candles although the plot has a free place a few rows on, at the opening or after the chart changed its size.",
+   "fix_note": "the clear place searched over the whole plot; a place kept only while clear or moving (ERRORS M1426 Solution)",
+   "author_test": "By its author only: check.mjs C10b (126 charts by type), a sweep of 927 charts.",
+   "recheck_action": "Open cups, wedges and doubles on 15m to 1D, drag the borders between the panels and resize the window, zoom and drag the chart, and look for a label on candles; watch that no label hops in a glide.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1426",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "b7ec63fc9"
+   ],
+   "from": "fix"
   }
  ]
 }
