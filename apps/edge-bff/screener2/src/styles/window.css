@@ -3,7 +3,9 @@
    changed; what they said is in the "!" beside the name (the user 2026-12-26). */
 .oldwin{
 .qwin.nw .qcols,.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 290px 142px 276px 72px;column-gap:14px;cursor:default;align-items:center}
-.qwin.nw .qwin-l{--qcols-h:36px}.qwin.nw .qcols{height:36px;padding-block:0;box-sizing:border-box;box-shadow:0 -2px 0 var(--surface)}   /* the shadow: at 125% and 150% a point of the rows showed over the head */
+.qwin.nw .qwin-l{--qcols-h:36px}.qwin.nw .qcols{top:-2px;margin-top:-2px;height:38px;padding-block:2px 0;box-sizing:border-box}
+/* the list starts on a fraction of a point: at some zooms (150%, 175%) the browser rounds its edge apart from that of a head stuck in it, and a line of the rows showed over the head. So a stuck head reaches 2px past the edge, and the line under the window's head lies on the list's first point, which nothing in the list can cover (ERRORS M1245, M1262) */
+.qwin.nw .qwin-b{position:relative;border-top:0}.qwin.nw .qwin-b::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--border);z-index:4;pointer-events:none}
 .qwin.nw .qrow{height:auto;min-height:calc(70px + var(--rx,0px));padding-block:calc(8px + var(--rx,0px)/2)}
 .qwin.nw .qrow>.qnm{height:auto;overflow:visible;display:grid;gap:1px}.qwin.nw .qnl{display:block}.qwin.nw .qnk{white-space:nowrap}.qwin.nw .qnm b{display:inline;white-space:normal;overflow:visible}.qwin.nw .qnm .qcode{display:inline;margin:0 0 0 8px;white-space:nowrap}
 .qwin.nw .qnm small.qdesc{display:block;margin:0;-webkit-line-clamp:none;white-space:normal;text-wrap:pretty;color:var(--text-2)}
@@ -16,7 +18,7 @@
 .qwin.nw .unit{font-size:var(--fs-12);color:var(--text-2)}
 .qwin.nw .ferr{white-space:normal;font-size:var(--fs-xs);line-height:1.35}.qwin.nw .ferr:empty{display:none}
 .qwin.nw .fo>.sel.lg{grid-column:1/-1}   /* a long choice reads whole: it takes the line, what follows stands under it */
-.qwin.nw .qsec{box-shadow:0 -2px 0 var(--sel)}   /* as the head over it: at 150% and 175% a point of the rows showed between the two */
+.qwin.nw .qsec{box-shadow:0 -2px 0 var(--sel)}   /* over the seam between it and the head above it */
 /* the settings as the user kept them ("sudah bagus as is", 2026-12-26): two beside each other, the label over its choice. One line of them has its choices on the row's middle, two lines stand around it */
 .qwin.nw .qp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;min-width:0}.qwin.nw .qp:not(:has(.pf:nth-child(3))){margin-top:-16px}
 .qwin.nw .pf{display:grid;gap:2px;min-width:0}.qwin.nw .pf>span:first-child{font-size:var(--fs-xs);line-height:14px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -30,7 +32,7 @@
 .qwin.nw .lnk{all:unset;cursor:pointer;color:var(--text-2);text-decoration:underline;text-underline-offset:3px;position:relative}.qwin.nw .lnk:hover{color:var(--text)}.qwin.nw .lnk:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:4px}
 /* by the width of the list, which the line beside the groups can change: the condition's two parts under each other, then every part under the name */
 @container qlist (max-width:1010px){.qwin.nw .qcols,.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 210px 130px 250px 72px;column-gap:10px}.qwin.nw .fo{grid-template-columns:minmax(0,1fr)}}
-@container qlist (max-width:830px){.qwin.nw .qp:not(:has(.pf:nth-child(3))){margin-top:0}.qwin.nw .qv:has(.pf):not(:has(.vrow,.pf~.pf)){margin-top:0}.qwin.nw .qcols{display:none}.qwin.nw .qsec{top:0}.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 72px;gap:8px 14px}.qwin.nw .qrow>.qnm{grid-column:1;grid-row:1/4}.qwin.nw .qrow>:is(.fo,.qv,.qp){grid-column:2}.qwin.nw .qrow>.qact{grid-column:3;grid-row:1/4}.qwin.nw .fo{grid-template-columns:1fr 1fr}.qwin.nw .qv{display:flex;flex-wrap:wrap;gap:6px 14px}.qwin.nw :is(.qp,.qv):not(:has(input,select,button)){display:none}}
+@container qlist (max-width:830px){.qwin.nw .qp:not(:has(.pf:nth-child(3))){margin-top:0}.qwin.nw .qv:has(.pf):not(:has(.vrow,.pf~.pf)){margin-top:0}.qwin.nw .qcols{display:none}.qwin.nw .qsec{top:-2px}.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 72px;gap:8px 14px}.qwin.nw .qrow>.qnm{grid-column:1;grid-row:1/4}.qwin.nw .qrow>:is(.fo,.qv,.qp){grid-column:2}.qwin.nw .qrow>.qact{grid-column:3;grid-row:1/4}.qwin.nw .fo{grid-template-columns:1fr 1fr}.qwin.nw .qv{display:flex;flex-wrap:wrap;gap:6px 14px}.qwin.nw :is(.qp,.qv):not(:has(input,select,button)){display:none}}
 @container qlist (max-width:560px){.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 72px}.qwin.nw .qrow>.qnm{grid-row:1}.qwin.nw .qrow>:is(.fo,.qv,.qp){grid-column:1/-1}.qwin.nw .qrow>.qact{grid-column:2;grid-row:1}}
 @media(max-width:1130px){.qwin.nw .qwin-t{flex-wrap:nowrap}.qwin.nw .qwin-t .searchbox{min-width:0}}
 @media(max-width:760px){.qwin.nw .qwin-g .qri{flex:none;min-height:32px}}

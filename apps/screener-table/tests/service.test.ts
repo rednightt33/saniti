@@ -100,6 +100,11 @@ test('only true operators and true booleans are taken', async () => {
   for (const op of ['toString', 'constructor', '__proto__', 'valueOf']) { const r = await call('/v1/screen', { conds: [{ ...RSI, op }] }); assert.equal(r.status, 400, op); assert.equal(r.body.error.field, 'conds[0].op') }
   for (const k of ['stale', 'brk', 'liquid']) { const r = await call('/v1/screen', { conds: [], uni: { [k]: 'false' } }); assert.equal(r.status, 400); assert.equal(r.body.error.field, `uni.${k}`); assert.match(r.body.error.message, /Send true or false/) }
 });
+test('almost is one condition short of several, never none of what was asked', async () => {
+  const never = { ...RSI, op: 'gt', v: 1000 }, other = { ...never, id: 'b', v: 2000 }, all = (await call('/v1/screen', { conds: [] })).body.rows, t = all[0].t;
+  for (const [logic, conds] of [['all', [never]], ['any', [never]], ['any', [never, other]]] as const) { const q = { logic, need: 1, conds }, r = await call('/v1/screen', q), w = await call('/v1/why', { ticker: t, ask: q }); assert.equal(r.body.near, 0, logic); assert.equal(w.body.near, false, logic) }
+  const two = { logic: 'all', need: 2, conds: [{ ...never, op: 'lt' }, other] }, r = await call('/v1/screen', two), w = await call('/v1/why', { ticker: r.body.rows[0].t, ask: two }); assert.ok(r.body.near > 0); assert.equal(w.body.near, true);
+});
 test('two sides a hair apart are equal, on the day and on the day before', () => {
   const view = (xs: number[]) => ({ n: xs.length, from: 0, firstValid: 0, lastValid: xs.length - 1, inputMissing: false, get: (i: number) => xs[i] }), [a, b] = even(view([160, 160, 161]), view([159.99999999999997, 159.9, 160.99])) as any[]; assert.deepEqual([0, 1, 2].map(i => a.get(i) - b.get(i) > 0), [false, true, true]); assert.equal(b.get(0), 160); assert.equal((even(160, view([160.00000000000003])) as any[])[1].get(0), 160);
 });
