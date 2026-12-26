@@ -3379,7 +3379,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1339` | The refined engine takes about twice the time a stock | `76b324f8e` | beta | M1339 | 0 |
-| `errors/M1340` | The sideways channel draws its lines at the farthest wicks and misses most channels the eye sees | `536d7df99`, `1a60a1ab6`, `73c66bdeb`, `bc32a709d`, `7721b2ade`, `b55f4575d`, `adc8ac558`, `b4111a1a4` | branch | M1340 | 0 |
+| `errors/M1340` | The sideways channel draws its lines at the farthest wicks and misses most channels the eye sees | `536d7df99`, `1a60a1ab6`, `73c66bdeb`, `bc32a709d`, `7721b2ade`, `b55f4575d`, `adc8ac558`, `b4111a1a4`, `b6bb7f78b` | branch | M1340 | 0 |
 | `errors/M1341` | A sideways box that breaks down counts its middle crossings otherwise than one that breaks up | `7721b2ade` | branch | M1341 | 0 |
 | `errors/M1342` | One sideways channel is shown twice, the second time with its line pulled up by the first try at a breakout | `b55f4575d` | branch | M1342 | 0 |
 | `errors/M1343` | The first bar of a sideways box, and the touch that becomes the breakout, count as swings | `b4111a1a4` | branch | M1343 | 0 |
