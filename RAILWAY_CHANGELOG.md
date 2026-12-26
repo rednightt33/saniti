@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-26 — UD715 a, UD718, UD719, UD720 (ERRORS M1168, M1173 to M1175): a ticker that was open comes back at once, the tabs' price is the live price; the beta (`edge-bff`) on `e0e58949a`, terminal-api `70361ac2`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang sekarang: layanan data `terminal-api`, lalu halaman EDGE di beta?", asked with what moves, the side by side of number 8 and the build, and that only the author tested it. The question said that the live site uses
+  this terminal-api too: wrong, terminal-api-live is a service of its own; told to the user after the deploy.
+- **Sync (09:58 UTC):** `origin/main` `500695d33`, contained; the beta on `15c1da92e`, terminal-api `a9e94faa`; nothing WAITING or BUILDING.
+- **terminal-api `70361ac2`** SUCCESS 09:59:57 UTC (CLI upload of `git archive` of `e0e58949a`): `a64c25874`, a publication's manifests read ahead. Rollback: redeploy `a9e94faa`.
+- **`main` `500695d33` → `e0e58949a`** (fast-forward, 10:00:01 UTC): **`edge-bff` (the beta) `471c1fc7`** SUCCESS (`/version` `e0e58949a`). Rollback: redeploy `a8c81310`. No variable, no migration.
+- **Read back:** terminal-api's log: 975 and 486 manifests read ahead in 65 and 33 s, none failed. `ud719_live_check.py` on orc-test-runner (10:02 UTC, `VAR_REMOVED`): VERDICT PASS; the first opening of 30 stocks 20 to 33 ms and of 30 coins 17 to 45 (389 to 701 before). The new address `live/bars?tf=D&for=tabs`
+  answers 401 without a session. **Not read back:** the tabs' moving price and the return to a ticker with real prices in a signed-in browser (the session has no sign-in): the user's eye.
+- **What the live site sees:** nothing.
+
 ## 2026-12-26 — UD717 (ERRORS M1172): terminal-api `a9e94faa`, a grant's commit no longer waits for the database's disk
 
 - **The user's words (2026-12-26):** "Hilangkan jeda itu", to "Boleh saya hilangkan juga jeda sesekali dari pencatatan akses di database itu?", asked with the cause, the risk (the access rows of the last half second when the database dies) and that only the beta's data service is uploaded.

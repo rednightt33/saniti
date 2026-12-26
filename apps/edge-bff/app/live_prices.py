@@ -27,6 +27,9 @@ chart, and a stock added to a coin's. The first ticker is the chart's own: its s
 is a stream at all, and the status the page shows; a ticker of the other source is served when that source is there and
 has the timeframe, and has no bars otherwise. An asset is served only to a principal holding terminal.dataset:assets.
 
+`&for=tabs` (UD715, the user 2026-12-26): the daily bars of the tickers in EDGE's tabs that are not the one shown, one stream a
+window (shared/strip-live.ts); counted apart from the charts' streams, by the same number.
+
 A bar is {tf, t, b, o, h, l, c, v, st, seq, p, e} as the worker publishes it (v null for an index without volume; st live
 or closed; p the bar's link and e its end on the exchange's clock, each null when not known). The page keeps each bar's highest seq and takes from Redis only the bars newer than the newest stored bar of the
 ticker (the hand-off rule: storage wins).
@@ -37,7 +40,7 @@ import logging
 import math
 import time
 
-from fastapi import Depends
+from fastapi import Depends, Query
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from . import terminal_access
@@ -71,6 +74,12 @@ MAX_STREAMS_PER_OWNER = 6    # a few browser tabs; each stream is one held conne
 # the guarantee no plan or override raises (one process's held connections, CONTRACT.md section 3)
 LIVE_STREAMS = 'terminal.live_streams'
 STREAMS_CEILING = 1000
+
+
+# UD715 (the user 2026-12-26: "harga di tab ... ini pasti tentu akan kita buat sama"): what a stream is for. The strip of EDGE's
+# tabs holds one of its own for the prices of the tabs behind the one shown (shared/strip-live.ts, daily bars only); counted apart,
+# so it never takes the place of a chart of the multi-chart, by the same number (one a window)
+CHART, TABS = 'chart', 'tabs'
 
 
 def streams_allowed(p):
@@ -272,8 +281,8 @@ def hourly_candle(ticker, day_open_s, day_fields, parts, cut):
 class Stream:
     """One page's stream: the series it asked for and the newest change of each bar not sent yet."""
 
-    def __init__(self, owner, tf, tickers, since):
-        self.owner, self.tf, self.tickers, self.since = owner, tf, tuple(tickers), since
+    def __init__(self, owner, tf, tickers, since, use=CHART):
+        self.owner, self.tf, self.tickers, self.since, self.use = owner, tf, tuple(tickers), since, use
         self.pending = {}
         self.stale = set()                               # tickers whose bars are to be read from the keys again
         self.wake = asyncio.Event()
@@ -536,9 +545,9 @@ class LiveHub:
             self.client = None
 
     # ---- one page's stream ------------------------------------------------------------------------------------------
-    def events(self, owner, tf, tickers, since, still_allowed, seconds=None):
+    def events(self, owner, tf, tickers, since, still_allowed, seconds=None, use=CHART):
         """The text of a stream whose tickers are all this hub's (events)."""
-        return events([(self, tuple(tickers))], owner, tf, tickers, since, still_allowed, seconds)
+        return events([(self, tuple(tickers))], owner, tf, tickers, since, still_allowed, seconds, use)
 
 
 class AssetHub(LiveHub):
@@ -576,11 +585,11 @@ class AssetHub(LiveHub):
                 'live': self.connected, 'generation': generation}
 
 
-async def events(parts, owner, tf, tickers, since, still_allowed, seconds=None):
+async def events(parts, owner, tf, tickers, since, still_allowed, seconds=None, use=CHART):
     """The text of one stream (module docstring). parts: [(hub, its tickers)], the chart's own source first: the status is
     that one's. A source that is away has no bars and joins when it is back (its generation rises). still_allowed: an
     async callable, True while the session holds the feature; read every RECHECK_SECONDS."""
-    stream, own = Stream(owner, tf, tickers, since), parts[0][0]
+    stream, own = Stream(owner, tf, tickers, since, use), parts[0][0]
     for hub, names in parts:                             # before the snapshot: nothing published meanwhile is lost
         hub.register(stream, names)
     try:
@@ -727,9 +736,11 @@ def routes(app, auth, hub, asset_hub=None):
                             headers={'Cache-Control': f'private, max-age={QUOTE_SECONDS}'})
 
     @app.get('/api/v1/live/bars')
-    async def live_bars(tf: str = '', tickers: str = '', since: int = 0, p: Principal = Depends(gate)):
+    async def live_bars(tf: str = '', tickers: str = '', since: int = 0, use: str = Query(CHART, alias='for'), p: Principal = Depends(gate)):
         if hub is None:
             raise Refusal(404, 'NOT_FOUND')
+        if use not in (CHART, TABS) or use == TABS and tf != 'D':
+            raise terminal_access.invalid('for')
         if tf not in ASSET_TIMEFRAMES:
             raise terminal_access.invalid('tf')
         if not 0 <= since <= MAX_SINCE:
@@ -751,13 +762,13 @@ def routes(app, auth, hub, asset_hub=None):
                 terminal_access._ticker(p, caps, name)
         allowed = streams_allowed(p)
         held = {stream for one in (hub, asset_hub) if one is not None for stream in one.streams}   # a mixed one counts once
-        if sum(stream.owner == p.owner_key for stream in held) >= allowed:
+        if sum(stream.owner == p.owner_key and stream.use == use for stream in held) >= allowed:
             raise Refusal(429, 'LIVE_STREAMS_LIMIT', {'limit': allowed, 'retry_after_s': LIMIT_RETRY_SECONDS},
                           {'Retry-After': str(LIMIT_RETRY_SECONDS)})
         if own is None or not own.connected:
             raise Refusal(503, 'LIVE_UNAVAILABLE')
         parts = [(one, wanted) for one, wanted in parts if one is not None and wanted and tf in one.timeframes]
-        return StreamingResponse(events(parts, p.owner_key, tf, names, since, lambda: still_allowed(p, bool(assets))),
+        return StreamingResponse(events(parts, p.owner_key, tf, names, since, lambda: still_allowed(p, bool(assets)), use=use),
                                  media_type='text/event-stream',
                                  headers={'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no',
                                           'Content-Encoding': 'identity'})

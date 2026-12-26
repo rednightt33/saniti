@@ -303,7 +303,10 @@ past the value or a flash. Only the drawing glides: the figures beside it (the a
 the statistics) read the real value at once, and on the way the mark stays between its old and its new value (a wick
 never ends inside its body). A new bar grows from its open. The mark jumps instead when the viewer asked for less
 motion (`prefers-reduced-motion: reduce`), when the tab is hidden, and for a bar that is not the newest. The duration is
-one constant (`GLIDE_MS`, `apps/edge-bff/terminal/src/data/liveMotion.ts`); a frame of the glide takes at most 8 ms.
+one constant (`GLIDE_MS`, `apps/edge-bff/terminal/src/data/liveMotion.ts`); a frame of the glide takes at most 8 ms. A
+price written outside a chart that follows the live one (EDGE's tabs; the user 2026-12-26, of ten ways shown side by side: "Nomor 8") changes digit
+by digit: only the digits that changed roll one step, up for a rise and down for a fall, in the direction's colour for 0.9 s; the text is the
+real price at once and the box never moves (`apps/edge-bff/shared/roll-price.ts`).
 
 **C18. Countdown to the candle's close.** While the newest candle is live, the time until it stops changing stands under
 its price on the axis, in one box with it and in its colour (the user 2026-12-11, with a picture: "boleh tambahkan juga

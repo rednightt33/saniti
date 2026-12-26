@@ -300,25 +300,31 @@ export function initLayouts(ctx: Ctx) {
   const create = (name: string, body: Omit<LayoutBody, 'name'>) => layoutsApi.put(newLayoutId(), { name, ...body });
   /** save the chart into the open layout (none: ask for a name first). The chart wins over a newer revision saved from
       another tab or device, since it is what the user asked to keep; the stored name stays (QA round 3, M5) */
+  /** ERRORS M1168: an answer about a layout is taken only while that layout is the one open here. A save under way when another layout was
+      opened (its own page's, or one of an ended build of the page) answered after the new layout was stored, and wrote the old one, or
+      nothing, over it: the page then opened without the layout that was asked for */
+  const stillOpen = (id: string) => !switching && active?.id === id && owns();
   const save = (loud: boolean) => chain = chain.then(async () => {
     clearTimeout(timer); timer = 0;
     if (unread) { await readSaved(); if (unread) { if (loud) say('The layout could not be read, so nothing was saved. Try again in a minute; your chart is unchanged.', true); return } }
     if (!active) { await saveAs('Save layout', 'My layout'); return }
     if (stale || !owns()) { stale = true; paint(); say('Another tab opened a different layout. Reload this tab to work on it here; this tab no longer saves.', true); return }
     if (!dirty()) { if (loud) say(`“${active.name}” is already saved`); return }      // QA round 3 (L5): no write without a change
-    const { state, grid, sent, body } = snap();
+    const { state, grid, sent, body } = snap(), id = active.id;
     try {
       let r;
       try { r = await layoutsApi.put(active.id, { name:active.name, ...body, revision:active.revision }) }
       catch (e) {
         if (!(e instanceof LayoutApiError) || e.code !== 'REVISION_CONFLICT') throw e;
-        const cur = await layoutsApi.get(active.id);
-        r = await layoutsApi.put(active.id, { name:cur.name, ...body, revision:cur.revision });
+        const cur = await layoutsApi.get(id);
+        r = await layoutsApi.put(id, { name:cur.name, ...body, revision:cur.revision });
       }
+      if (!stillOpen(id)) return;                              // saved, and no longer the layout of this chart
       if (sent) setGridBase(grid);                             // a save without a grid left the stored one as it was
       setActive({ id:r.layout_id, name:r.name, revision:r.revision }); setBase(state);
       if (loud) say(`Saved “${r.name}”`);
     } catch (e: any) {
+      if (!stillOpen(id)) return;
       if (e instanceof LayoutApiError && e.status === 404) gone();
       else fail(e, 'The layout could not be saved. Try again in a minute; your chart is unchanged.');
     }
@@ -330,11 +336,12 @@ export function initLayouts(ctx: Ctx) {
       await drawingScope.flush();
       const { state, grid, sent, body } = snap(), r = await create(n, { ...body, summary:summaryOf(state, sent ? grid : null),
         drawings_from:drawingScope.layout() ?? 'no_layout' });
+      if (switching) return;                                   // another layout is being opened: the new one is saved, not opened
       setGridBase(sent ? grid : null);                         // a new layout holds what was sent: no grid when none was
       setActive({ id:r.layout_id, name:r.name, revision:r.revision }); setBase(state);
       drawingScope.set(r.layout_id);                           // its drawings from now on (the same, copied)
     });
-    if (name) say(`Saved “${active!.name}”`);
+    if (name && active) say(`Saved “${active.name}”`);
   };
   const gone = () => { setActive(null); forgetBase(); drawingScope.set(null, true); say('This layout was deleted on another device or tab. Use Save layout to keep this chart.', true) };
   /** UD538 A: what the open layout holds, once, after a sign-in: its name and revision now, its state to compare with. The
@@ -342,7 +349,7 @@ export function initLayouts(ctx: Ctx) {
       is no change); else the difference is the unsaved change it was. Not read (no connection): the next change asks again */
   let reading: Promise<void> | null = null;
   const readSaved = () => reading ||= layoutsApi.get(active!.id).then(l => {
-    if (!unread || active?.id !== l.layout_id) return;
+    if (!unread || !stillOpen(l.layout_id)) return;
     unread = false; settling = kept; if (kept) store.set(REBASE_KEY, '1');
     setGridBase(l.grid ?? null); setActive({ id:l.layout_id, name:l.name, revision:l.revision }); setBase(l.state);
     if (kept) settle(); else schedule();
@@ -532,7 +539,7 @@ export function initLayouts(ctx: Ctx) {
     const name = await askName('Rename layout', was.name, async n => {
       const cur = await layoutsApi.get(was.id);
       const r = await layoutsApi.put(was.id, { name:n, state:cur.state, summary:cur.summary, revision:cur.revision });
-      setActive({ id:r.layout_id, name:r.name, revision:r.revision });
+      if (stillOpen(was.id)) setActive({ id:r.layout_id, name:r.name, revision:r.revision });
     });
     if (name) say(`Renamed to “${active!.name}”`);
   }
