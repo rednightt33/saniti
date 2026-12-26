@@ -1265,7 +1265,7 @@ def test_the_cleanup_lists_each_folder_and_the_indexed_files_their_prefix_only()
     assert prefixes[:4] == ['state.json', 'manifest/', 'xsection/', 'ref/'] and asked[0][1] == asked[1][1] == n
     assert prefixes[4:6] == ['manifest/', 'state.json']
     # EXEC-RADAR R5: the Radar's indexed family is swept like the others
-    assert sorted(prefixes[6:]) == ['broker/', 'broker_pnl/', 'corp_actions/', 'events/', 'leaderboard/', 'volatile/', 'overview/', 'pack/', 'price/', 'radar/', 'ref/', 'sector/', 'volatile/', 'watchlist/', 'xsection/'] and '' not in prefixes
+    assert sorted(prefixes[6:]) == ['broker/', 'broker_pnl/', 'corp_actions/', 'events/', 'leaderboard/', 'overview/', 'pack/', 'price/', 'radar/', 'ref/', 'sector/', 'volatile/', 'watchlist/', 'xsection/'] and '' not in prefixes
     assert all(at_put == len(bucket.puts) for _, at_put in asked[4:]) and bucket.puts[-1] == 'state.json'
 
 # ---- bucket retries (ERRORS M263; M253 on PR #41's branch) ----------------------------------------------------------
