@@ -20,10 +20,9 @@ import { firstCandle, sliceContext, terminalParams } from '../../edge-bff/screen
 import { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import type { Frames } from '../../edge-bff/backtest/src/core/frames.ts';
 import { computeFlow } from '../../edge-bff/terminal/src/calc/flow.ts';
-import { BROKER } from './keys.ts';
+import { BROKER, WITHIN } from './keys.ts';
 
 export const KEEP = 21;            // days kept of a number: today and the 20 before it, all that 20 days of crossings and a change over 10 need
-export const WITHIN = 20;          // the most days a person may ask back ("within N days")
 export const NEVER = -1;
 export type Group = 'tech' | 'mtf' | 'flow' | 'trade';   // what a series reads: daily prices, intraday prices, broker data, trade data
 

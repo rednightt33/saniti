@@ -5,6 +5,8 @@ export interface Catalog { indicators: Ind[]; missing: [string, string][] }
 export interface Opt { t: string; s: Record<string, unknown>; b?: 1; u?: string }
 export interface Filter { k: string; kind: 'number' | 'line' | 'signal'; l: string; u?: string; ch?: boolean; x?: boolean; a?: string; b?: string; two?: 1; st?: 1; pick?: { v: string; t: string }[] }
 export interface Ind { id: string; n: string; h: string; g: string; sub: string; desc: string; p: { k: string; l: string; d: number; o: Opt[] }[]; f: Filter[]; beta?: 1; now?: 1 }
+/** the most days a person may ask back ("within N days") */
+export const WITHIN = 20;
 /** stands for "this broker" in series.json; calc.ts gives the broker it computes this name */
 export const BROKER = 'YP';
 export const seriesKey = (i: Pick<Ind, 'id' | 'p'>, c: { f: string; p: Record<string, number>; two?: number; pick?: string }): string =>

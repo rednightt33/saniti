@@ -194,9 +194,12 @@ function results() {
   const sig = [ansN, keys, rows.map(r => r.t), xs, !!empty, !!hint, !!st].join('|'); if (wrote && sig !== V.sig) { V.sig = sig; fitRows() }
 }
 const RH = 36;   // a row, px
+/** The table is as tall as its rows and never taller than the window leaves for whole rows, so nothing stands empty between the
+    last row and the foot (UI_TABLES_LAYOUT.md; the user 2026-12-26). The builder and the detail keep the window's height (--fit). */
 function fitRows() {
-  const w = $('tw'); if (!w) return; equalColumns(w.querySelector('table')); w.classList.toggle('ox', w.scrollWidth - w.clientWidth > 2); if ($('app').clientWidth <= 760) { w.style.height = ''; $('det').style.maxHeight = ''; return }
-  const HH = Math.ceil(w.querySelector('thead')?.getBoundingClientRect().height ?? 37), top = w.getBoundingClientRect().top + scrollY, n = Math.max(10, Math.floor((innerHeight - top - 48 - 24 - HH) / RH)); V.fit = n; w.style.height = `${n * RH + HH + w.offsetHeight - w.clientHeight}px`; $('det').style.maxHeight = $('app').clientWidth > 1220 ? $('res').offsetHeight + 'px' : '';
+  const w = $('tw'), g = $('g3'); if (!w) return; equalColumns(w.querySelector('table')); w.classList.toggle('ox', w.scrollWidth - w.clientWidth > 2); if ($('app').clientWidth <= 760) { w.style.maxHeight = ''; g.style.removeProperty('--fit'); $('det').style.maxHeight = ''; return }
+  const HH = Math.ceil(w.querySelector('thead')?.getBoundingClientRect().height ?? 37), top = w.getBoundingClientRect().top + scrollY, n = Math.max(10, Math.floor((innerHeight - top - 48 - 24 - HH) / RH)), most = n * RH + HH + w.offsetHeight - w.clientHeight; V.fit = n; w.style.maxHeight = most + 'px';
+  const fit = $('res').offsetHeight - w.offsetHeight + most; g.style.setProperty('--fit', fit + 'px'); $('det').style.maxHeight = $('app').clientWidth > 1220 ? fit + 'px' : '';
 }
 
 /* ---- why a stock passed ---- */

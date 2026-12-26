@@ -1,8 +1,7 @@
 /* What the page may ask (CONTRACT.md), answered from the table in use. A condition reads one block of the table: which
    stocks pass, their figure, and how many trading days ago. Every refusal says which part of the request it is about and
    how to put it right. */
-import { NOBODY, brokerKey, seriesKey, type Catalog, type Filter, type Ind } from './keys.ts';
-import { WITHIN } from './calc.ts';
+import { NOBODY, WITHIN, brokerKey, seriesKey, type Catalog, type Filter, type Ind } from './keys.ts';
 import type { Table } from './table.ts';
 
 export const MAX_CONDITIONS = 20, MAX_SCREENS = 100;
