@@ -57265,6 +57265,31 @@
    "from": "fix",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1253"
+  },
+  {
+   "key": "errors/M1255",
+   "finding_id": "M1255",
+   "title": "A blank band in the new Screener's filter bar on laptops of about 1376 to 1430 px",
+   "errors": [
+    "M1255"
+   ],
+   "finding": "ERRORS M1255 symptom.",
+   "fix_note": "apps/edge-bff/screener2/src/page.ts, src/styles/menus.css",
+   "author_test": "By its author only: gates.cjs still (21 widths), look, rows.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "0d6f4a9f5"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1255"
   }
  ]
 }

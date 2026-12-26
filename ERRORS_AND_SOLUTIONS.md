@@ -24694,6 +24694,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution.** The test imports it from `shared/instruments.ts` and expects "Other", as UD715 b decided. Before a change of a `shared/` file is pushed: `grep -rl <its name> apps/edge-bff --include=*.ts`, and the type check of every page found.
 - **Status.** Fixed. The session that made the change fixed it on `main` in the same hour (`850777e02`, the note under M1176); this branch takes that version.
 
+### M1255 — A blank band in the new Screener's filter bar on laptops of about 1376 to 1430 px (found 2026-12-26 by its author in the side by side before the deploy; the agreed HTML had it too; fixed on the branch before it was ever deployed; tested by its author only)
+
+- **Symptom.** Under the filter buttons stood an empty line of 37 px. On a 1366 px laptop "More" stood alone on a second line.
+- **Root cause (verified).** Reset keeps its room while no filter was changed (`visibility: hidden`, so that nothing moves when it appears: KNOWN SLOP KS-09). Where the row was a few pixels too short, that unseen button alone went to a second line.
+- **General class.** An element hidden with its room kept is still laid out: it can wrap, scroll or stretch what is around it. Elsewhere on this page: the counts of the results' head keep their room too, on a line of their own that holds seen text, so they are not concerned.
+- **Solution.** More, the count and Reset are one group that breaks together (`.fgr`), so a line of nothing cannot come at any width or text; under 1400 px the buttons are 2 to 14 px narrower, so the bar is one line from a 1366 px laptop on.
+- **Verified.** `verification/screener/new_screener/gates.cjs still`: every line of the bar holds something a person sees, 21 widths from 620 to 2200 px; it fails on the version before (1320 and 1352 px) and nothing moves when a filter is chosen.
+- **Lesson.** The earlier checks compared the build with the HTML, so a defect both had was not seen: a picture is also looked at for itself.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.
