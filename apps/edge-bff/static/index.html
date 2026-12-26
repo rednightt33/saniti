@@ -11318,7 +11318,7 @@ html[data-modality="pointer"],html[data-modality="pointer"] .app{--focus-ring:tr
 .ws-strip{flex:none;height:var(--ws-strip);display:flex;align-items:center;padding:0 8px;background:color-mix(in srgb,var(--text) 8%,var(--surface));border-bottom:1px solid var(--border);position:relative;z-index:3;user-select:none;box-sizing:border-box}
 .ws-tabs{display:flex;align-items:center;min-width:0;flex:0 1 auto;overflow-x:auto;scrollbar-width:none;height:100%}
 .ws-tabs::-webkit-scrollbar{display:none}
-.ws-tab{position:relative;display:flex;align-items:center;gap:6px;width:196px;flex:0 1 auto;min-width:96px;height:36px;padding:0 6px 0 10px;margin-right:2px;border:1px solid transparent;border-radius:8px;box-sizing:border-box;cursor:pointer;color:var(--text-2);font:500 12.5px/normal var(--sans)}
+.ws-tab{position:relative;display:flex;align-items:center;gap:6px;width:max(196px,calc(var(--ws-st,0px) + 146px));flex:0 1 auto;min-width:96px;height:36px;padding:0 6px 0 10px;margin-right:2px;border:1px solid transparent;border-radius:8px;box-sizing:border-box;cursor:pointer;color:var(--text-2);font:500 12.5px/normal var(--sans)}
 .ws-tab:hover{background:var(--hover);color:var(--text)}
 .ws-tab.sel{background:var(--sel);border-color:var(--border-2);color:var(--text)}
 /* the open tab (UI-ENHANCE-BATCH item 12, the user 2026-12-12: "padding atas dan bawah", as Chrome): a rounded box on the
@@ -11343,13 +11343,21 @@ html[data-modality="pointer"],html[data-modality="pointer"] .app{--focus-ring:tr
 .ws-pg{color:var(--text-3);font-weight:400}
 /* a Terminal tab (UD194, the user 2026-12-11 "C6"; UI-ENHANCE-BATCH item 11, 2026-12-12 "Option A"): the ticker above its
    price on the left, "▲ 2.55%" coloured by direction in its own column on the right, in the middle of the tab's height; a
-   narrow tab hides the price first, then the change (fitQuotes), a figure is never cut */
+   narrow tab hides the price first, then the change (fitQuotes), a figure is never cut. Its width, 196 px, grows with a longer
+   name (--ws-st: UNIUSDT over BBCA) so that the widest change, "▼ 100.00%", stands beside it: 146 px are the paddings, the
+   logo, the close button, the gaps and that change (ERRORS M1175) */
 .ws-t.ws-two{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;overflow:hidden;text-overflow:clip}
 .ws-two>*{flex:none}
 .ws-st{display:flex;flex-direction:column;gap:1px;line-height:1.25;white-space:nowrap}
 .ws-st .ws-px,.ws-st .ws-pg{font-size:11.5px}
 .ws-two>.ws-ch{font-size:12px;white-space:nowrap}
-.ws-px{font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
+.ws-px{font-weight:500;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* a price that moves (UD720, the user 2026-12-26, "Nomor 8"; shared/roll-price.ts): one cell a character, so nothing beside it moves; a digit
+   that changed rolls one step in its own window, the old one (data-was, CSS content: never text) out as the new one comes in */
+.ws-c{position:relative;display:inline-block;height:1.25em;line-height:1.25;vertical-align:top}
+.ws-c>span{display:inline-block;vertical-align:top}
+.ws-was{position:absolute;left:0;top:0;pointer-events:none}.ws-was::before{content:attr(data-was)}
+.ws-roll{overflow:hidden;-webkit-mask-image:linear-gradient(#0000,#000 22%,#000 78%,#0000);mask-image:linear-gradient(#0000,#000 22%,#000 78%,#0000)}
 .ws-ch{font-weight:500;font-variant-numeric:tabular-nums}
 .ws-ch.up{color:var(--green)}.ws-ch.down{color:var(--red)}.ws-ch.flat{color:var(--text-3)}
 .ws-two [hidden]{display:none}

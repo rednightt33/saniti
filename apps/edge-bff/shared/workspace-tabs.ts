@@ -38,6 +38,9 @@ export { HAND, HAND_MESSAGE, alertChart, tabTicker } from './alert-open.ts';
 // EXEC UD601: the Terminal's first request, sent by the shell (the page takes the answer: takeOpening)
 import { HELD, askReads, keptHere, letGo, withAhead } from './opening-ask.ts';
 import { codeText, isInstrumentCode } from './instrument-code.ts';
+import { priceCells, rollPrice } from './roll-price.ts';
+import { StripLive, quoteOnBars } from './strip-live.ts';
+import { onSeen, seen } from './seen.ts';
 export { OPENING_KEY, askOpening, askReads, copyOpening, dropOpening, keptAsk, keptHere, keptToken, takeOpening, withAhead } from './opening-ask.ts';
 export const MAX_TABS = 8;
 /** the tabs that keep their page loaded: all of them (decision 4 as changed by UD202), so it follows MAX_TABS */
@@ -45,6 +48,9 @@ export const KEPT_LOADED = MAX_TABS;
 export const RECENT_MAX = 10;
 export const RECENT_SHOWN = 8;
 export const RESULTS_SHOWN = 8;
+/** UD715: the figures a price change leaves in this browser's copy of the tabs, at most this often; and how long after EDGE was put out of
+    sight its strip still follows the prices */
+const PRICE_KEEP_MS = 60_000, UNSEEN_REST_MS = 60_000;
 /** the page of a new tab (its search and Recently opened), never a page of the rail */
 export const NEW = 'new';
 /** EXEC-REFINE-17DEC RF37: the keys the shell binds inside the tabs' pages, with Alt (KeyboardEvent.code): a new tab, close
@@ -77,12 +83,14 @@ export function randomTabId(bytes: (n: number) => Uint8Array = n => {
 export function validQuote(q: unknown): Quote | null {
   const x = q as Partial<Quote> | null;
   return x && typeof x.d === 'string' && DAY.test(x.d) && typeof x.pd === 'string' && DAY.test(x.pd) && x.pd < x.d
-    && Number.isFinite(x.c) && x.c! > 0 && Number.isFinite(x.pc) && x.pc! > 0 ? { d:x.d, c:x.c!, pd:x.pd, pc:x.pc! } : null;
+    && Number.isFinite(x.c) && x.c! > 0 && Number.isFinite(x.pc) && x.pc! > 0
+    ? { d:x.d, c:x.c!, pd:x.pd, pc:x.pc!, ...(typeof x.s === 'string' && DAY.test(x.s) ? { s:x.s } : {}) } : null;
 }
 
-/** a Terminal tab's last close and the one before it (sent by the Terminal in the tab, terminal/src/app/tab.ts quoteOf;
-    EXEC-WORKSPACE-TABS UD194, shape C6); kept with the tab so a tab not opened since a reload shows it remembered */
-export interface Quote { d: string; c: number; pd: string; pc: number }
+/** a Terminal tab's last price and the close of the session before it (sent by the Terminal in the tab, terminal/src/app/tab.ts
+    quoteOf; EXEC-WORKSPACE-TABS UD194, shape C6); kept with the tab so a tab not opened since a reload shows it remembered. It
+    follows the live price (UD715, strip-live.ts); `s`: the last day of the published prices, whose close is final */
+export interface Quote { d: string; c: number; pd: string; pc: number; s?: string }
 /** how the instrument of a tab is written when it is none of the shell's own lists (UD714, ERRORS M1167: a coin): its name, the
     decimals of its price and its logo's version, sent by the Terminal in the tab (terminal/src/app/tab.ts faceOf). Kept with the
     tab and with its Recently opened entry, so a tab not opened since a reload shows it too */
@@ -192,7 +200,7 @@ export class Workspace {
   quote(id: string, sym: string, q: unknown) {
     const t = this.get(id), v = validQuote(q);
     if (!t || !v || t.sym !== sym || !this.symbolic(t.page)) return false;
-    if (t.q && t.q.d === v.d && t.q.c === v.c && t.q.pd === v.pd && t.q.pc === v.pc) return false;
+    if (t.q && t.q.d === v.d && t.q.c === v.c && t.q.pd === v.pd && t.q.pc === v.pc && t.q.s === v.s) return false;
     t.q = v; return true;
   }
   /** a click: `only` selects the tab alone; `toggle` (Ctrl/Cmd) adds or removes it; `range` (Shift) selects from the anchor */
@@ -365,6 +373,8 @@ export interface ShellLink {
   defaultSymbol(): string | null;
   /** whether the ticker list may be read (terminal.view) */
   tickersAllowed(): boolean;
+  /** which tickers the account holds, for the strip's own live prices (UD715); absent: every one */
+  holds?(ticker: string): boolean;
   /** the shell's address and page for the active tab: a new history entry (push) or in place (replace) */
   route(page: string, sym: string | null, how: 'push' | 'replace'): void;
   /** the active tab or its ticker changed (the shell's Statistics button follows the active Terminal) */
@@ -409,8 +419,17 @@ export function fitQuotes(root: ParentNode) {
   root.querySelectorAll<HTMLElement>('.ws-two').forEach(row => {
     const parts = [...row.querySelectorAll<HTMLElement>('[data-hide]')].sort((a, b) => +a.dataset.hide! - +b.dataset.hide!);
     parts.forEach(p => { p.hidden = false });
-    for (const p of parts) { if (row.scrollWidth <= row.clientWidth + 0.5) break; p.hidden = true }
+    const fits = () => row.scrollWidth <= row.clientWidth + 0.5;
+    for (const p of parts) { if (fits()) break; p.hidden = true }
+    // a part whose place is needed no more comes back (the price under a long name takes no room of its own: ERRORS M1175)
+    for (const p of parts) if (p.hidden) { p.hidden = false; if (!fits()) p.hidden = true }
   });
+}
+/** a Terminal tab's room follows its name (`--ws-st`; .ws-tab in static/index.html adds the widest change), never its figures: a coin's
+    name is longer than a share's four letters, and a price that moves changes no tab's width (ERRORS M1175) */
+export function roomForNames(root: ParentNode) {
+  const rows = [...root.querySelectorAll<HTMLElement>('.ws-tab')].map(tab => [tab, tab.querySelector<HTMLElement>('.ws-st')?.offsetWidth ?? 0] as const);
+  for (const [tab, w] of rows) if (w) tab.style.setProperty('--ws-st', `${w}px`);
 }
 
 export interface WorkspaceApi {
@@ -584,7 +603,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   /* a Terminal tab with a ticker (UD194; UI-ENHANCE-BATCH item 11, the user 2026-12-12 "Option A"): the ticker above its
      price on the left, the change in its own column on the right, in the middle of the tab's height; before the Terminal
      has sent figures for the ticker, the second line names the page */
-  const quotePx = (t: Tab) => `<span class="ws-px" data-hide="1">${esc(priceText(t.q!.c, t.f?.decimals))}</span>`;
+  const quotePx = (t: Tab) => { const text = priceText(t.q!.c, t.f?.decimals); return `<span class="ws-px" data-hide="1" aria-label="${esc(text)}">${priceCells(text)}</span>` };
   const quoteCh = (t: Tab) => { const c = changeOf(t.q!, t.f?.decimals); return `<span class="ws-ch ${c.dir}" data-hide="2">${esc(c.arrow)}</span>` };
   const labelOf = (t: Tab) => t.pinned ? (t.sym ? `<span class="ws-t"><b>${esc(symText(t))}</b></span>` : '')
     : t.page === link.tickerPage && t.sym ? `<span class="ws-t ws-two"><span class="ws-st"><b>${esc(symText(t))}</b>${t.q ? quotePx(t) : `<span class="ws-pg">${esc(pageInfo(t.page)?.name || t.page)}</span>`}</span>${t.q ? quoteCh(t) : ''}</span>${stale(t) ? STALE_ICON : ''}`
@@ -610,9 +629,63 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     strip.innerHTML = html;
     addBtn.setAttribute('aria-disabled', String(model.full));
     addBtn.title = model.full ? fill(W.full, MAX_TABS) : W.add;
-    fitQuotes(strip);
+    roomForNames(strip); fitQuotes(strip);
     strip.querySelector('.ws-tab.on')?.scrollIntoView({ block:'nearest', inline:'nearest' });
+    followPrices();
   }
+  /* ---- UD715 (the user 2026-12-26: "harga di tab ... ini pasti tentu akan kita buat sama"; UD720 "Nomor 8"): the prices of the tabs move
+     with the live price. Only the price and the change of the tabs that hold the ticker are drawn again, never the strip; the browser's
+     copy of the tabs takes the figures at most once in PRICE_KEEP_MS (a price is no change of the tabs) ---- */
+  const calm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  let keepT: ReturnType<typeof setTimeout> | 0 = 0;
+  const keepPrices = () => { keepT ||= setTimeout(() => { keepT = 0; if (!destroyed) keepFigures() }, PRICE_KEEP_MS) };
+  /* the figures alone, of the tabs the copy holds: which tabs it holds is the window's that changed its tabs last (persist) */
+  const keepFigures = () => { const was = readWs(); if (was && Array.isArray(was.tabs)) writeWs({ ...was, tabs:was.tabs.map((x: any) => { const t = model.get(x?.id); return t?.q && t.sym === x.sym ? { ...x, q:t.q } : x }) }) };
+  /** `give` a tab's new figures from the ones it shows (null: they stay), for every tab of `sym` */
+  function priceOf(sym: string, give: (q: Quote | undefined) => Quote | null) {
+    let whole = false;
+    for (const t of model.tabs) {
+      if (t.sym !== sym || t.page !== link.tickerPage) continue;
+      const was = t.q, q = give(was); if (!q) continue;
+      if (!model.quote(t.id, sym, q)) continue;
+      keepPrices();
+      if (!was || stale(t)) { fresh.add(t.id); whole = true } else if (!whole) paintQuote(t, was);
+    }
+    if (whole) drawStrip();                                    // a tab's first figures, or remembered ones that are live now
+  }
+  function paintQuote(t: Tab, was: Quote) {
+    const el = strip.querySelector<HTMLElement>(`.ws-tab[data-id="${t.id}"]`), px = el?.querySelector<HTMLElement>('.ws-px'), ch = el?.querySelector<HTMLElement>('.ws-ch');
+    if (!el) return;
+    if (!el.matches(':hover')) el.title = titleOf(t);          // a hint that is open stays as it is; it is written anew when the pointer comes (below)
+    if (!px || !ch) return;                                    // a pinned tab shows its ticker alone
+    const to = priceText(t.q!.c, t.f?.decimals), wide = to.length !== px.textContent!.length, c = changeOf(t.q!, t.f?.decimals),
+      still = !seen() || !!calm?.matches || doc.documentElement.dataset.roomTabs === 'hidden';      // nobody sees it move: EDGE put away, the strip slid out for the chart
+    rollPrice(px, to, t.q!.c >= was.c, still || px.hidden);
+    if (ch.textContent !== c.arrow) {
+      const longer = ch.textContent!.length !== c.arrow.length;
+      ch.className = `ws-ch ${c.dir}`; ch.textContent = c.arrow;
+      if (!still && !ch.hidden && !ch.getAnimations?.().length) ch.animate?.(   // one at a time: prices in quick succession never leave it pale
+        [{ opacity:.35 }, { opacity:1 }], { duration:220, easing:'cubic-bezier(.4,0,.2,1)' });
+      if (longer || wide) fitQuotes(strip);
+    } else if (wide) fitQuotes(strip);
+  }
+  /* the tabs behind the one shown: one stream of the strip's own (strip-live.ts); the ticker of the Terminal that is shown takes its
+     price from that Terminal alone, once it has said one, so the tab and the chart are one price */
+  const saysOwn = new Set<string>();
+  const ownPrice = (sym: string) => { const cur = model.current; return !!cur && cur.sym === sym && saysOwn.has(cur.id) };
+  const stripLive = new StripLive((sym, bars) => { if (!destroyed && !ownPrice(sym)) priceOf(sym, q => q ? quoteOnBars(q, bars) : null) });
+  let rested: ReturnType<typeof setTimeout> | undefined, resting = false;
+  function followPrices() {
+    const priced = model.tabs.filter(t => t.page === link.tickerPage && t.sym && t.q && (link.holds?.(t.sym) ?? true));
+    // set by the tickers, not by which tab is shown, so a change of tab opens no stream again
+    stripLive.want(!destroyed && shown && !resting && priced.some(t => t.id !== model.active) ? priced.map(t => t.sym!) : []);
+    // a tab that has just gone behind (or is priced for the first time) takes what the stream holds of it now
+    for (const sym of new Set(priced.map(t => t.sym!))) if (!ownPrice(sym)) { const bars = stripLive.held(sym); if (bars.length) priceOf(sym, q => q ? quoteOnBars(q, bars) : null) }
+  }
+  const offSeen = onSeen(on => {
+    clearTimeout(rested);
+    if (on) { if (resting) { resting = false; followPrices() } } else rested = setTimeout(() => { resting = true; followPrices() }, UNSEEN_REST_MS);
+  });
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => fitQuotes(strip)).observe(strip);
   /* ERRORS M1109 (A1-F2): the Terminal hides the left menu, so a click on its tab, or on another from it, changed the width of every
      kept page, and each hidden one laid its table out again before the click showed (0.5 s on a slow laptop). A page keeps the width
@@ -909,6 +982,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     if (!(img instanceof HTMLImageElement) || !img.classList.contains('ws-tab-logo')) return;
     noLogo.add(img.dataset.t || ''); img.outerHTML = iconOf(link.tickerPage);
   }, true);
+  strip.addEventListener('pointerover', e => { const el = (e.target as HTMLElement).closest<HTMLElement>('.ws-tab'), t = model.get(el?.dataset.id || null); if (el && t && t.q) { const s = titleOf(t); if (el.title !== s) el.title = s } });
   strip.addEventListener('mousedown', e => { const w = (e.target as HTMLElement).closest('.ws-tab') as HTMLElement | null; if (w && e.button === 1) { e.preventDefault(); closeTabs([w.dataset.id!]) } });
   strip.addEventListener('keydown', e => {
     const i = model.active ? model.index(model.active) : -1;
@@ -996,14 +1070,22 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
 
   /* ---------------- messages of the tabs' pages: the Terminal's ticker ---------------- */
   addEventListener('message', e => {
-    if (e.origin !== location.origin || (e.data as any)?.source !== 'terminal' || (e.data as any)?.type !== 'symbol') return;
+    if (destroyed || e.origin !== location.origin || (e.data as any)?.source !== 'terminal') return;
+    if ((e.data as any).type === 'price') {                      // UD715: the price its chart's label takes now
+      const t = api.tabOfWindow(e.source), q = validQuote((e.data as any).quote);
+      if (t && q && t.sym === String((e.data as any).symbol)) { saysOwn.add(t.id); priceOf(t.sym, () => q) }
+      return;
+    }
+    if ((e.data as any).type !== 'symbol') return;
     const t = api.tabOfWindow(e.source); if (!t) return;
     const sym = String((e.data as any).symbol), moved = model.follow(t.id, sym);
-    if (moved) frameUrl.set(t.id, srcOf(t));
+    if (moved) { frameUrl.set(t.id, srcOf(t)); saysOwn.delete(t.id) }
+    const had = t.q;
     /* its figures (UD194): fresh from now on in this page; a tab that only became fresh is drawn again, not routed */
     const quoted = model.quote(t.id, sym, (e.data as any).quote), wasStale = !fresh.has(t.id) && !!t.q, faced = model.face(t.id, sym, (e.data as any).face);
     if (t.q) fresh.add(t.id);
     if (moved) render(t.id === model.active ? 'replace' : null);
+    else if (quoted && had && !wasStale && !faced) { persist(); paintQuote(t, had); followPrices() }   // the page built again on a newer price: it rolls too
     else if (quoted || wasStale || faced) { persist(); drawStrip(); if (faced) drawRecent() }
   });
 
@@ -1011,6 +1093,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     sync() {
       if (destroyed) return;
       if (!link.tickersAllowed()) { insts = null; instsP = null; logos = {} }   // read again if the plan opens them again
+      stripLive.stop(); stripLive.again();                                      // what the new plan holds is asked anew (drawStrip)
       ntp?.remove(); ntp = null;                                                // a new tab's pages are drawn again
       render(null);
     },
@@ -1018,7 +1101,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
       if (destroyed || on === shown) return;
       shown = on; host.setAttribute('data-ws', on ? 'on' : 'off');
       if (!on) closeMenu();
-      syncFrames();
+      syncFrames(); followPrices();
     },
     follow(page, sym, how) {
       if (destroyed || !pageInfo(page)) return;
@@ -1056,6 +1139,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     destroy(forget = false) {
       if (!forget && accountTimer) keepOnAccount();           // the tabs taken down (a narrow window): what changed is kept
       destroyed = true; if (accountTimer) clearTimeout(accountTimer);
+      stripLive.stop(); offSeen(); clearTimeout(rested); if (keepT) clearTimeout(keepT);
       removeEventListener('storage', onSetting); removeEventListener('pagehide', onHide);
       closeMenu(); host.remove(); frames.clear(); frameUrl.clear(); if (early?.host === host) early = null;
       view.removeEventListener('keydown', onKey);

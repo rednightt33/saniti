@@ -247,6 +247,7 @@ Jangan menambah cabang per kelas aset. Uji pergantian daylight saving, Jumat mal
 | Tab EDGE menampilkan ikon umum, tanpa logo koin (M1167) | Selain halaman, periksa juga semua tempat di luar halaman yang menulis nama, harga atau logo aset: tab, daftar baru dibuka, pencarian tab baru |
 | Setiap tab koin yang tidak dilihat tetap menggambar harga live; dengan empat tab koin, pindah tab jadi 0,7 detik dan buka tab sampai 6 detik, saham ikut lambat (M1171, ditemukan user) | Pasar 24 jam tidak pernah berhenti: ukur dengan beberapa tab terbuka di kerangka EDGE yang sebenarnya, bukan satu halaman saja |
 | Setiap buka tab, saham juga, menunggu satu berkas status tambahan dari wilayah lain (M1170, ditemukan user) | Hitung berapa kali server membaca penyimpanan sebelum dan sesudah menambah sumber; yang bisa dibaca di latar belakang tidak dibaca saat orang menunggu |
+| Koin baru meminta harga live setelah jawaban pertamanya datang, dan aset yang dibuka lagi dibaca dari awal (M1173, ditemukan user) | Ukur pindah aset dua arah (koin ke saham, saham ke koin) dan bolak-balik A, B, A, B dengan jarak server yang sebenarnya (200 ms), bukan hanya bukaan pertama |
 | Beban live diukur dengan 34.560 candle, padahal file yang terbit paling banyak 10.000 | Tiruan memakai batas yang sama dengan yang sebenarnya |
 
 ## 7. Daftar periksa

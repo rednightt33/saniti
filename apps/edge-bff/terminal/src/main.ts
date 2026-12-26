@@ -495,6 +495,9 @@ async function switchTo(tf: Timeframe, ticker: string | null = null, words = tic
     timeframeButtons(tf);
     finish(M);
     pickDone(); keepAgain();
+    /* UD719: drawn from what the page kept. A newer publication is built in place, the view as it stands; a ticker this principal
+       no longer holds starts the page again, which says so */
+    void M.recheck?.then(now => { if (ticket !== switching || liveCtx?.M !== M || now === 'same') return; if (now === 'refused') again('kept', now); else void liveRebuild() });
     void nextFrame().then(nextFrame).then(() => { if (ticket === switching) endOpeningReads() });   // the parts have asked: a later read asks again
     mark(`${what} drawn`);
   } catch (e) { again('built', e) }

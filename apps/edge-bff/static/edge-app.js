@@ -441,6 +441,8 @@ const wsLink = {
     get pinIcon() { return `<svg class="room-pin-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${ROOM_PIN_D}"/></svg>`; },
     defaultSymbol: storedSymbol,
     tickersAllowed: () => tabOpens("terminal"),
+    // UD715: the tickers the plan holds (none named: every one), for the live prices of the strip
+    holds: t => { const held = Edge.auth?.access?.limits?.["terminal.tickers"]; return !Array.isArray(held) || held.includes(t); },
     route: (page, sym, how) => appRoute?.(page, sym, how),
     changed: () => { if (appView) updateValue(appView, "wsTick", n => n + 1); },
     // EXEC-REFINE-23DEC D11: the account's copy of the tabs (shared/workspace-account.ts), sent as a preference is
