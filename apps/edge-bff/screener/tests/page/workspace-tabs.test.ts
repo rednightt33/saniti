@@ -171,13 +171,13 @@ describe("a new tab's search: the Terminal's rows and matching", () => {
     [{ ticker:'FR0100', name:'Obligasi FR0100', country:'ID' }]);
   const pages = [{ key:'terminal', name:'Terminal' }, { key:'radar', name:'Radar' }, { key:'backtest', name:'Backtest' }];
 
-  it("builds the Terminal's sector and market words (terminal/src/data/live.ts sectorOf, typeWord, detail)", () => {
+  it("builds the Terminal's sector and market words (shared/instruments.ts, which the Terminal's search reads too)", () => {
     const by = Object.fromEntries(insts.map(i => [i.ticker, i]));
     expect(by.BBCA).toMatchObject({ sector:'Financials', market:'IDX · Equity' });
     expect(by['BBCA-W']).toMatchObject({ sector:'WARRANT', market:'IDX · WARRANT' });
     expect(by.COMPOSITE).toMatchObject({ sector:'Index', market:'IDX · Index' });
     expect(by.XLKQ).toMatchObject({ sector:'Other', market:'IDX · Etf' });
-    expect(by.ZZZZ).toMatchObject({ sector:'Other', market:'IDX · Equity' });      // never "Undefined" (UD715 b, terminal/tests/data/instruments.test.ts)
+    expect(by.ZZZZ).toMatchObject({ sector:'Other', market:'IDX · Equity' });          // as the Terminal shows it (ERRORS M1176)
     expect(by.FR0100).toMatchObject({ sector:'Fixed income', market:'Fixed income', place:'ID' });
   });
   it('puts the exact ticker first, then the tickers it starts, then the rest; a ticker opens the Terminal', () => {
