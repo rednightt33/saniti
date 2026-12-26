@@ -56,6 +56,7 @@ import datetime as dt
 import json
 import math
 import re
+import threading
 import time
 from contextlib import asynccontextmanager
 import logging
@@ -69,7 +70,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from . import broker_pnl, quota
 from .accounts import AccountCache, Caller
-from .bucket import PAGE_FAMILIES, REF_NAME, SHA256, XSECTION_NAME, radar_index, refs_index, xsection_index
+from .bucket import ASSET, ASSETS_PREFIX, PAGE_FAMILIES, REF_NAME, SHA256, XSECTION_NAME, radar_index, refs_index, xsection_index
 from .config import SERVICE_ACCOUNT_MIGRATIONS, Settings, service_email, service_variable
 from .cut import CutCache, CutError, instant, intraday_window, make_cut, make_intraday_cut
 from .refcut import RefError, make_copy
@@ -85,14 +86,17 @@ PROXY_HEADER = 'x-terminal-proxy-key'
 # T1: the services that may be granted cross-sectional files (one file holds every ticker); the gateway key keeps its
 # access until a later, separate step removes it (compatibility with the deployed screener-worker build). UD132: the
 # broker-pnl-worker reads the price file and the broker day files broker-YYYY-MM-DD.
-XSECTION_SERVICES = frozenset({'screener-worker', 'broker-pnl-worker'})
+# EXEC-SCREENER-SIMPLE: the screener-table service reads them all once per publication (the new Screener's table).
+XSECTION_SERVICES = frozenset({'screener-worker', 'broker-pnl-worker', 'screener-table'})
 # EXEC-BROKER-PNL UD132: the services that may read a page family's files (GET and POST /<family>) beside the EDGE
 # gateway key, the one place that opens a family to a service (page_caller); a family not named here is the gateway's
 # only. A page's queries (ROUTE_ACCESS 'page-query') stay the gateway's only whatever this says.
 PAGE_FILE_SERVICES = {'broker_pnl': frozenset({'broker-pnl-worker'}),
                       # EXEC-LEADERBOARD: the worker's Leaderboard module reads leaderboard-day (the broker classes,
                       # the stocks, the broker date its groups are computed for)
-                      'leaderboard': frozenset({'broker-pnl-worker'})}
+                      'leaderboard': frozenset({'broker-pnl-worker'}),
+                      # EXEC-SCREENER-SIMPLE: the Radar's lists of the newest day are filters of the new Screener
+                      'radar': frozenset({'screener-table'})}
 # M470: headers Railway's public edge adds to every request it forwards; a call over the private network (edge-bff's
 # httpx client, which sends only content-type and the key) carries none of them. The gateway key is refused with any.
 EDGE_HEADERS = ('x-forwarded-for', 'x-forwarded-host', 'x-real-ip', 'forwarded', 'x-railway-edge')
@@ -136,6 +140,18 @@ class Steps:
 
 
 TICKER = re.compile(r'^[A-Z0-9]{1,12}$')
+# EXEC-CRYPTO-PAGES T2 (user go 2026-12-25): an instrument of the asset shelf is named CLASS:CODE (bucket.ASSET, the rule
+# of apps/edge-bff/catalog/instrument_codes.json). /bundle, /manifest, /logo and /cut take either form; the routes that
+# read PostgreSQL or yearly files by name (/history, /files) stay with IDX codes.
+INSTRUMENT = rf'^(?:{TICKER.pattern[1:-1]}|{ASSET.pattern[1:-1]})$'
+ASSET_DATASET = 'assets'          # terminal.dataset:assets (entitlements.EXTRA_DATASETS)
+CODE_RULE = ('A ticker is 1-12 capital letters or digits, for example BBCA; an asset is CLASS:CODE, for example '
+             'CRYPTO:BTC.')
+# the asset shelf's reference files under the names /reference serves them by (the shelf's own names are `assets` and
+# `logos`; `logos` is the stock shelf's list here): name -> (the shelf's name, its fixed key for a publication without
+# an index)
+ASSET_REFS = {'assets': ('assets', f'{ASSETS_PREFIX}/ref/assets.json.gz'),
+              'asset_logos': ('logos', f'{ASSETS_PREFIX}/ref/logos.json.gz')}
 BROKER = r'^[A-Z0-9]{2}$'
 API = '/api/terminal/v1'
 MAX_YEARS_PER_CALL = 6
@@ -208,7 +224,7 @@ ROUTE_ACCESS = {'/reference/{name}': 'filtered', '/reference/{name}/cut': 'filte
 class BundleRequest(Strict):
     """EXEC-TERMINAL-UI-1026 U6 (user 2026-10-26: "Satu panggilan API per saham ... sesuai dengan ticker yang di display"):
     every published file of the chosen datasets of one ticker in one answer."""
-    ticker: str = Field(pattern=TICKER.pattern)
+    ticker: str = Field(pattern=INSTRUMENT)
     # EXEC-FI-TERMINAL (user go 2026-11-01): `yield`, a government bond's yield rows (its `price` is the bond price). The
     # list is at most every dataset once (the answer reads each once): the bound is derived from BUNDLE_DATASET, so a new
     # dataset needs no second edit (M327: a fixed 3 refused the page's 4-dataset request)
@@ -319,7 +335,7 @@ def service_references(services):
     return ', '.join(f'TERMINAL_PROXY_KEY=${{{{terminal-api.{service_variable(n)}}}}} on {n}' for n in sorted(services))
 
 
-def create_app(settings: Settings | None = None, store=None, bucket=None):
+def create_app(settings: Settings | None = None, store=None, bucket=None, assets=None):
     settings = settings or Settings.from_env()
     if store is None:
         from .store import Store
@@ -327,12 +343,21 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
     if bucket is None:
         from .bucket import Bucket
         bucket = Bucket(settings)
+    # EXEC-CRYPTO-PAGES T2: the asset shelf of the same bucket, with its own state.json, manifests and lists; None for
+    # a stand-in bucket without one (a test's), and then no asset is published here
+    if assets is None and hasattr(bucket, 's3'):
+        from .bucket import Bucket
+        assets = Bucket(settings, ASSETS_PREFIX, s3=bucket.s3)
 
     @asynccontextmanager
     async def lifespan(_app):
         if hasattr(store, 'open'):
             store.open()
+        # ERRORS M1170: every shelf's state.json is read in the background, never by the request of a person who waits
+        ends = [shelf_of.keep() for shelf_of in (bucket, assets) if hasattr(shelf_of, 'keep')]
         yield
+        for end in ends:
+            end()
         if hasattr(store, 'close'):
             store.close()
 
@@ -682,10 +707,16 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         if not same_secret(request.headers.get('x-terminal-admin-key'), settings.admin_key):
             error(401, 'admin_key_required', 'A valid X-Terminal-Admin-Key header is required.')
 
+    def shelf(ticker):
+        """The Bucket that holds the code: the asset shelf for CLASS:CODE (None when this process has none), else the
+        stock shelf. The code's form decides; no list of classes is kept here."""
+        return assets if ASSET.fullmatch(ticker) else bucket
+
     def ticker_manifest(ticker):
-        if not TICKER.fullmatch(ticker):
-            error(400, 'invalid_ticker', 'A ticker is 1-12 capital letters or digits, for example BBCA.')
-        m = bucket.manifest(ticker)
+        if not (TICKER.fullmatch(ticker) or ASSET.fullmatch(ticker)):
+            error(400, 'invalid_ticker', CODE_RULE)
+        held = shelf(ticker)
+        m = held.manifest(ticker) if held is not None else None
         if not m:
             error(404, 'unknown_ticker', f'No published data for {ticker}.')
         return m
@@ -715,6 +746,8 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
 
     def need_ticker(caller: Caller, ticker):
         caps = plan(caller)
+        if ASSET.fullmatch(ticker):
+            need_dataset(caller, ASSET_DATASET)             # the asset shelf is a data set of its own (lab on EDGE)
         if caps and not caps.ticker_ok(ticker):
             some = ', '.join(sorted(caps.tickers)[:10]) or 'none'
             lacks('terminal.tickers', f'The ticker {ticker}',
@@ -876,6 +909,11 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
     def reference_source(name):
         """(index entry or None, the entry to read) of a reference file of the current publication; 404 when the
         publication has no such file."""
+        if name in ASSET_REFS and assets is not None:
+            # the asset shelf's own index, validated against that shelf's keys; its fixed key when it has no index
+            own, fixed = ASSET_REFS[name]
+            entry = (refs_index((assets.state() or {}).get('refs'), ASSETS_PREFIX) or {}).get(own)
+            return entry, entry or {'key': fixed, 'bytes': 0}
         state = bucket.state()
         index = refs_index((state or {}).get('refs')) or {}
         entry = index.get(name) if REF_NAME.fullmatch(name) else None
@@ -889,6 +927,8 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         """Re-check R2-32: the Cut of the plan's own copy of a reference file (refcut.py) for an owner whose plan does
         not hold the dataset `reference`; None for every other caller (the published file)."""
         caps = plan(caller)
+        if name in ASSET_REFS:
+            need_dataset(caller, ASSET_DATASET)             # the asset list and the assets' logos: with the asset shelf
         if not caps or caps.dataset_ok('reference'):
             return None
         _, source = reference_source(name)
@@ -964,9 +1004,12 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
     def logo(ticker: str, request: Request, who=Depends(reader)):
         """EXEC-TERMINAL-LOGO: the ticker's logo image. Not a data file: no quota and no audit row; the browser keeps it
         a week (the page asks with ?v=<sha256>, so a new logo is a new URL). An SVG is served with a CSP that runs nothing."""
-        if not TICKER.fullmatch(ticker):
-            error(400, 'invalid_ticker', 'A ticker is 1-12 capital letters or digits, for example BBCA.')
-        found = bucket.logo(ticker)
+        if not (TICKER.fullmatch(ticker) or ASSET.fullmatch(ticker)):
+            error(400, 'invalid_ticker', CODE_RULE)
+        if ASSET.fullmatch(ticker):
+            need_dataset(identify(request), ASSET_DATASET)  # an asset's logo is shown where its list is
+        held = shelf(ticker)
+        found = held.logo(ticker) if held is not None else None
         if not found:
             error(404, 'no_logo', f'No logo is published for {ticker}; the page shows its monogram.')
         body, ctype, sha = found
@@ -1069,7 +1112,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         ref_size = sum(f['bytes'] for f in references)
         ip = ip_of(request)
         with Steps(getattr(request.scope.get('route'), 'path', '')) as step:
-            with store.tx() as c:
+            with store.tx(records=True) as c:                # ERRORS M1172: nobody waits for the disk under the audit row
                 step('connection')
                 row = admit(c, caller, step)
                 sid = row['subscriber_id']
@@ -1098,9 +1141,16 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
             step('commit')
         if (pruned['at'] is None or time.monotonic() - pruned['at'] > PRUNE_EVERY_SECONDS) and hasattr(store, 'prune'):
             pruned['at'] = time.monotonic()                  # at most once per worker per 6 hours, outside the quota lock
-            with store.tx() as c:
-                store.prune(c, ACCESS_LOG_DAYS)
+            # ERRORS M1172: on a thread of its own, so the opening that happens to be the first of the six hours does not wait for it
+            threading.Thread(target=prune, name='prune', daemon=True).start()
         return ttl
+
+    def prune():
+        try:
+            with store.tx(records=True) as c:
+                store.prune(c, ACCESS_LOG_DAYS)
+        except Exception as e:  # noqa: BLE001 - old rows stay until the next turn, six hours later
+            log.warning(json.dumps({'event': 'prune_failed', 'error': type(e).__name__}))
 
     def ticker_quota(caller: Caller, ticker):
         """Phase 3c: a capped owner's /bundle grants no presigned file (its cuts are counted when GET /cut serves them),
@@ -1521,7 +1571,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None):
         if after is not None and lo <= after:
             beyond(caller, dataset, f'{dataset} history from {lo.isoformat()}', after)
         history_range(m, dataset, lo, hi, max_days)
-        with store.tx() as c:
+        with store.tx(records=True) as c:
             row = admit(c, caller)
             sid = row['subscriber_id']
             limits = limits_of(c, caller, row)

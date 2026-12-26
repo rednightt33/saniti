@@ -1,0 +1,18 @@
+/* The service's settings, read once and checked; a missing or wrong one is an error that names the variable, never its
+   value. Required: SCREENER_TABLE_KEY (what edge-bff sends as x-screener-table-key, 32 characters or more), TERMINAL_URL
+   and TERMINAL_PROXY_KEY (terminal-api and this service's own key there), SCREENER_TABLE_FILE_ORIGIN (the bucket's origin),
+   SCREENER_TABLE_DIR (the volume). The others have the values measured in README.md. */
+import { fileOriginOf, type TerminalOptions } from '../../backtest-worker/src/terminal.ts';
+export interface Config { port: number; key: string; dir: string; threads: number; pollS: number; duckdb: boolean; jobMinutes: number; terminal: TerminalOptions }
+export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
+  const raw = (k: string) => (env[k] ?? '').trim(), need = (k: string) => { const v = raw(k); if (!v) throw new Error(`${k} is required.`); return v };
+  const whole = (k: string, def: number, min: number, max: number) => { const s = raw(k); if (!s) return def; const v = Number(s); if (!/^\d+$/.test(s) || v < min || v > max) throw new Error(`${k} must be a whole number from ${min} to ${max}.`); return v };
+  const secret = (k: string) => { const v = need(k); if (v.length < 32) throw new Error(`${k} must be at least 32 characters.`); return v };
+  const url = need('TERMINAL_URL').replace(/\/+$/, ''); if (!/^https?:\/\/[^/?#@]+$/.test(url)) throw new Error('TERMINAL_URL must be an http(s) origin without a path, a user name or a password.');
+  const fileOrigin = need('SCREENER_TABLE_FILE_ORIGIN'); if (!fileOriginOf(fileOrigin)) throw new Error('SCREENER_TABLE_FILE_ORIGIN must be scheme://host[:port], the host lowercase and optionally starting with *.');
+  const dir = need('SCREENER_TABLE_DIR'); if (!dir.startsWith('/')) throw new Error('SCREENER_TABLE_DIR must be an absolute path.');
+  const duck = raw('SCREENER_TABLE_DUCKDB') || 'true'; if (!/^(true|false)$/.test(duck)) throw new Error('SCREENER_TABLE_DUCKDB must be true or false.');
+  return { port: whole('PORT', 8080, 1, 65535), key: secret('SCREENER_TABLE_KEY'), dir, threads: whole('SCREENER_TABLE_THREADS', 4, 1, 32), pollS: whole('SCREENER_TABLE_POLL_S', 60, 1, 3600), duckdb: duck === 'true', jobMinutes: whole('SCREENER_TABLE_JOB_MINUTES', 60, 1, 600),
+    terminal: { url, proxyKey: secret('TERMINAL_PROXY_KEY'), cacheBytes: 0, cacheDir: `${dir}/files`, cacheDirBytes: 300_000_000, concurrency: 8, retries: 3, retryBaseMs: 500, timeoutMs: 60_000, fileOrigin, maxFileBytes: 512_000_000 } };
+}
+export const describeConfig = (c: Config): Record<string, unknown> => ({ port: c.port, dir: c.dir, threads: c.threads, poll_s: c.pollS, duckdb: c.duckdb, terminal: new URL(c.terminal.url).origin, file_origin: c.terminal.fileOrigin });

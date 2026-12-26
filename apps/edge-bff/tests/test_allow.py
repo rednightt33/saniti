@@ -119,6 +119,31 @@ def test_each_worker_names_the_family_edge_bff_checks_in_its_refusal():
     assert worker_families('apps/screener-worker/src/run.ts', 'export const CAPABILITY_FAMILY') == FAMILIES['screener']
 
 
+def test_the_items_a_condition_names_are_the_workers_own_and_the_first_one_not_held_is_found(monkeypatch):
+    """ERRORS M1415: the walk edge-bff checks an alert's conditions with reads the references the workers gate by id
+    (backtest-worker src/grammar.ts ITEM_KEY), and answers by the lists the workers are sent."""
+    from app.allow import REFERENCES, items_of, outside
+    src = (ROOT / 'apps/backtest-worker/src/grammar.ts').read_text(encoding='utf-8')
+    table = src[src.index('const ITEM_KEY'):]
+    table = table[table.index('= {') + 3:table.index('\n};')]
+    theirs = {k: (key, None if '?' in kind else re.search(r"'([a-z_]+)'", kind).group(1))
+              for k, key, kind in re.findall(r"(\w+): \['(\w+)', (.*?)\],\n?", table)}
+    assert theirs == REFERENCES
+    # the repository's release file: a paid account holds the released items, neither a lab nor a preview one by its stage
+    monkeypatch.setattr(releases, 'CURRENT', releases.load())
+    ids = {'released': next(e['id'] for e in releases.entries('flow_indicator') if e['stage'] == 'released')}
+    lab = 'FL_NOT_LISTED'                                             # an id the file does not list is lab
+    value = lambda metric: {'kind': 'test', 'test': {'kind': 'window', 'test': {'kind': 'state', 'lhs': {'kind': 'price', 'field': 'close'},
+                            'rhs': {'kind': 'transform', 'fn': 'sma', 'of': {'kind': 'flow', 'metric': metric}}}}}
+    paid = principal(items('screener', {'stages': ['released']}))
+    assert outside(paid, [value(ids['released'])], 'conditions') is None
+    assert outside(paid, [value(ids['released']), value(lab)], 'conditions') == ('flow_indicator', lab, 'conditions[1].test.test.rhs.of.metric')
+    assert outside(principal({'*': ('flag', True)}), [value(lab)], 'conditions') is None
+    assert items_of({'kind': 'pattern', 'type': next(e['id'] for e in releases.entries('candle_pattern'))}, 'x')[0][0] == 'candle_pattern'
+    # a reference without an id, or with one of another type, is the worker's to refuse by its field
+    assert items_of({'kind': 'flow', 'metric': 5}, 'x') == [] == items_of({'kind': ['flow'], 'metric': 'FL24'}, 'x')
+
+
 def test_a_plan_limit_of_a_worker_is_sent_under_the_workers_name_each_product_its_own():
     """EXEC-MULTI-TIMEFRAME UD179 B (UD180 A, the user 2026-12-10): screener.max_timeframes goes to the Screener only,
     backtest.max_timeframes to the Backtest only, as max_timeframes; a plan without the row sends none (no limit)."""

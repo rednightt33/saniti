@@ -16,18 +16,40 @@ export const isIntraday = (tf: unknown): tf is IntradayTf => typeof tf === 'stri
 /** periods per year for annualising (Statistics' realized volatility); an intraday timeframe's comes from its manifest
     (`bars_per_year`, the same definition Feature 01 uses) */
 export const PERIODS_PER_YEAR: Record<string, number> = { D:252, W:52, M:12 };
-export const periodsPerYear = (tf: Timeframe, barsPerYear?: number) => isIntraday(tf) ? (barsPerYear || 252) : PERIODS_PER_YEAR[tf];
+/** `daysPerYear` (EXEC-CRYPTO-PAGES T2): the trading days of the instrument's market in a year, from its data (365 for a
+    market that never closes); without it the exchange's 252 */
+export const periodsPerYear = (tf: Timeframe, barsPerYear?: number, daysPerYear = PERIODS_PER_YEAR.D) =>
+  isIntraday(tf) ? (barsPerYear || daysPerYear) : tf === 'D' ? daysPerYear : PERIODS_PER_YEAR[tf];
+/** whether `v` is the periods of a year of some timeframe: D, W, M, or one of the ticker's intraday timeframes (`intraday`: their
+    manifest's bars per year, which moves a little as the history grows, hence 5 %); `daysPerYear`: the trading days of the
+    instrument's own market, the daily chart's default there (365 where it never closes) */
+export const isYearDefault = (v: unknown, intraday: readonly number[] = [], daysPerYear?: number): boolean => typeof v === 'number'
+  && (Object.values(PERIODS_PER_YEAR).includes(v) || v === daysPerYear || intraday.some(n => Math.abs(v / n - 1) <= .05));
 /** the word for one candle in panel labels */
 const UNITS: Record<string, { one: string; many: string; adj: string }> = {
   D:{ one:'day', many:'sessions', adj:'daily' }, W:{ one:'week', many:'weeks', adj:'weekly' }, M:{ one:'month', many:'months', adj:'monthly' }
 };
 export const UNIT = new Proxy(UNITS, { get:(t, k: string) => t[k] || { one:'bar', many:'bars', adj:'per-bar' } });
+/** the words for one daily candle by the market's own week: an exchange that closes has sessions; one that trades all seven days
+    (a coin, `market.days_per_week` from its data) has days (check round agents_20261226-all-r1 B5-F1: "20-session annualized") */
+export const dayWords = (tf: string, daysPerWeek = 5): { one: string; many: string; adj: string } =>
+  tf !== 'D' ? UNIT[tf] : daysPerWeek >= 7 ? { one:'day', many:'days', adj:'daily' } : { one:'session', many:'sessions', adj:'daily' };
 /** '5m' -> '5M', '1h' -> '1H' (the button), 'D' as is */
 export const tfLabel = (tf: Timeframe) => tf.toUpperCase();
 export const tfTitle = (tf: Timeframe) => isIntraday(tf)
   ? `${parseInt(tf)} ${tf.endsWith('h') ? (parseInt(tf) === 1 ? 'hour' : 'hours') : 'minutes'}` : ({ D:'Daily', W:'Weekly', M:'Monthly' } as Record<string, string>)[tf];
 
 export const asTimeframe = (v: unknown): Timeframe => v === 'W' || v === 'M' || isIntraday(v) ? v as Timeframe : 'D';
+/** EXEC-CRYPTO-PAGES T2: a timeframe, whichever an instrument has: D, W, M or an intraday one (`<number><m|h>`). The parts that
+    kept a list of their own ('5m', '15m', '1h', '4h': the multi-chart grid, the interval box, a layout's summary) read this
+    and tfLabel, so an instrument's 30M is one of them without a change there */
+export const isTimeframe = (v: unknown): v is Timeframe => v === 'D' || v === 'W' || v === 'M' || isIntraday(v);
+/** a candle's length in seconds (a month as its longest): where two charts of different timeframes are held to one time */
+export const tfSeconds = (tf: string): number => isIntraday(tf) ? parseInt(tf) * (tf.endsWith('h') ? 3600 : 60) : tf === 'W' ? 7 * 86400 : tf === 'M' ? 31 * 86400 : tf === 'D' ? 86400 : 0;
+/** a timeframe's button text, or '' for what is none */
+export const tfText = (tf: unknown): string => isTimeframe(tf) ? tfLabel(tf) : '';
+/** the timeframe of a count of minutes as the data names it: 15 -> '15m', 60 -> '1h', 240 -> '4h' */
+export const minutesTf = (n: number): string => n >= 60 && n % 60 === 0 ? `${n / 60}h` : `${n}m`;
 
 /* An intraday candle's key is its open time on the exchange's clock, 'YYYY-MM-DDTHH:MM': it sorts like the time, and its
    first ten characters are its session date, so every comparison with a session date keeps working (dayOfKey). */

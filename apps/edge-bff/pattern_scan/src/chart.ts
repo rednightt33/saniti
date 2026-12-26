@@ -33,8 +33,8 @@ import { headRow, watchHeadRow } from './headrow.ts';
 import { atRest, axHover, dateZoom, reducedMotion, viewMoving, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
 import { legendHtml, wireLegend } from '../../shared/legend.ts';
 import {
-  barLab, dateTicks, dayLab, esc, fitY, fPct, fPrice, fTimes, geoOf, homeX, homeY, joined, joinStep, keyLab, limits, lineAt, overlaps, ownTarget, parseKey, patOf, pglyph, placeBox,
-  endOf, pname, poleNear, poleOf, polePrice, poleStep, rowKey, shapeAnchors, slotsOf, stageTag, tfPlace, TFS, timeAt, upDown, type Box, type Geo, type Place, type Pole,
+  barLab, dateTicks, dayLab, esc, fitY, fPct, fPrice, fTimes, geoOf, homeX, homeY, joined, joinStep, keyLab, limits, lineAt, lowerTfNote, overlaps, ownTarget, parseKey, patOf, pglyph, placeBox,
+  clearOf, endOf, farPoint, pauseEnd, pname, poleNear, poleOf, polePrice, poleStep, rowKey, shapeAnchors, slotsOf, stageTag, tfPlace, TFS, timeAt, upDown, type Box, type Geo, type Place, type Pole,
 } from './model.ts';
 import { logo } from './logos.ts';
 import type { PoleStore } from './poles.ts';
@@ -73,6 +73,9 @@ interface St {
 export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   let S: St | null = null, raf = 0, chosen: Row | null = null;
   const host = E.host;
+  /** where a mouse is over the chart */
+  let over: [number, number] | null = null;
+  host.addEventListener('mousemove', e => { over = [e.clientX, e.clientY] }); host.addEventListener('mouseleave', () => { over = null });
   const svgOf = () => host.querySelector(':scope > svg') as SVGSVGElement | null;
   /* PS-B2: the view moves (a glide of the module, or a drag on the plot or an axis): only the picture is drawn */
   const moving = () => viewMoving(host) || !!press?.moved;
@@ -82,13 +85,15 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   /** the hover layer made for the svg as drawn (its tick labels), the former one taken off */
   function layer(s: St, sv: SVGSVGElement) { sv.querySelector(':scope > g.axh')?.remove(); s.ax = axHover(sv, [s.P.L, s.P.R]); s.axStale = false }
   /** C10 with PS-B2: the place this badge took last while it stays free; else the first free place of `pref` that covers no
-      candle (`candles`, as drawn) either; else the first free place of `tries`. D5: the longer first view leaves less empty
+      candle (`candles`, as drawn) either, then of `tries`, however far (ERRORS M1426: a free place farther than `pref` looks was
+      passed over and the badge laid on the candles); else the first free place of `tries`. D5: the longer first view leaves less empty
       room beside the pattern, and a badge over its candles hid the structure the view is there to show. A place kept while
-      the view moved may come to cover candles (`over`): it is chosen again once the view rests, never in a glide */
+      the view moves may come to cover candles (`over`): it is chosen again once the view rests, never in a glide; at rest a
+      place is kept only while it is clear (a chart drawn again in another size held one that had come over the candles) */
   function placeKept(s: St, k: string, pref: [number, number][], tries: [number, number][], w: number, h: number, occ: Box[], plot: Box, candles: Box[]) {
     const all = [...pref, ...tries], i = s.slot.get(k), free = (t: [number, number][]) => placeBox(t, w, h, occ, plot);
     const clear = ([x, cy]: [number, number]) => !overlaps([x, cy - h / 2, x + w, cy + h / 2], candles);
-    const at = (i != null && i < all.length ? free([all[i]]) : null) || free(pref.filter(clear)) || free(tries);
+    const at = (i != null && i < all.length && (moving() || clear(all[i])) ? free([all[i]]) : null) || free(pref.filter(clear)) || free(tries.filter(clear)) || free(tries);
     if (at) s.slot.set(k, all.findIndex(t => t[0] === at[0] && t[1] === at[1])); else s.slot.delete(k);
     if (at && !clear(at)) s.over.add(k);
     return at;
@@ -97,7 +102,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
       crosshair, its chips and the OHLC line come back */
   function rested(s: St) {
     if (S !== s || moving()) return;
-    if (s.over.size) { s.over.forEach(k => s.slot.delete(k)); paint() } else showHover();
+    if (s.over.size) paint(); else showHover();
   }
 
   /* ---------- PS-R2: the pole's start the person set, on the bars drawn ---------- */
@@ -152,7 +157,9 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     // the pattern's area: a neutral blue tint
     const up = g.lines.find(l => l.role === 'upper'), lw = g.lines.find(l => l.role === 'lower'), xf = g.xForm, xe = g.xEnd;
     let poly: [number, number][] = [];
-    if (up && lw) poly = [[xf, lineAt(up, xf)], [xe, lineAt(up, xe)], [xe, lineAt(lw, xe)], [xf, lineAt(lw, xf)]];
+    // an open pause (a continuation): the whole of it, from the breakout line to its far point (CP209 (1))
+    if (g.pause != null && g.brk) poly = [[xf, lineAt(g.brk, xf)], [g.xArea, lineAt(g.brk, g.xArea)], [g.xArea, g.pause], [xf, g.pause]];
+    else if (up && lw) poly = [[xf, lineAt(up, xf)], [xe, lineAt(up, xe)], [xe, lineAt(lw, xe)], [xf, lineAt(lw, xf)]];
     else { const pts = g.an.filter(a => a.x >= xf); poly = pts.map(a => [a.x, a.p] as [number, number]); if (g.brk && pts.length) poly.push([pts[pts.length - 1].x, lineAt(g.brk, pts[pts.length - 1].x)], [pts[0].x, lineAt(g.brk, pts[0].x)]) }
     if (poly.length > 2) o += `<g class="ser" data-s="struct"><polygon points="${poly.map(p => f(X(p[0])) + ',' + f(Y(p[1]))).join(' ')}" fill="var(--blue-bg)"/></g>`;
     // the candles in view, one path per colour (a bar without its four prices is left out); joined where a bar has under 1 px
@@ -161,7 +168,8 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     for (let i = Math.floor(Math.max(0, Math.floor(i0)) / st) * st, n = Math.min(s.last, Math.ceil(i1)); i <= n; i += st) {
       // joined bars: the ones in view only, so a price outside the view's dates never shows (R1: the axis is on the dates in view)
       const e = Math.min(s.last, i + st - 1), k = st > 1 ? joined(b0, Math.max(i, Math.ceil(i0)), Math.min(e, Math.floor(i1))) : joined(b0, i, e); if (!k) continue;
-      const [op, hh, ll, cl] = k, x = X((i + e) / 2), upc = cl >= op, yt = Y(Math.max(op, cl)), bh = Math.max(1, Math.abs(Y(op) - Y(cl)));
+      const [op, hh, ll, cl] = k, x = X((i + e) / 2); if (x + cw / 2 <= X(i0) || x - cw / 2 >= X(i1)) continue;   // wholly outside the view (clipped away)
+      const upc = cl >= op, yt = Y(Math.max(op, cl)), bh = Math.max(1, Math.abs(Y(op) - Y(cl)));
       const yh = Y(hh), yl = Y(ll), w = `M${f(x)} ${f(yh)}V${f(yl)}`, bx = `M${f(x - cw / 2)} ${f(yt)}h${f(cw)}v${f(bh)}h${f(-cw)}z`;
       if (upc) { wu += w; bu += bx } else { wd += w; bd += bx }
       drawn.push([x - cw / 2, yh, x + cw / 2, yl]);
@@ -173,13 +181,17 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     // PS-R2: the pole runs from the start being dragged, else the start kept, else EDGE's
     const ownP = own(s), p0 = s.pole ? s.draft || ownP : null;
     let sS = '', sB = '';
+    /* the boundary lines on the screen: a point's label stands clear of them (its text was struck by a breakout line close
+       beyond its point; ERRORS M1336) */
+    const bounds: Box[] = [];
     for (const l of g.lines) {
       if (l.role === 'pole') { sS += p0 ? Ln(p0.x, p0.p, l.xb, l.pb, dc, 1.6, '2 3') : Ln(l.xa, l.pa, l.xb, l.pb, dc, 1.6, '2 3'); continue }
-      sB += Ln(l.xa, l.pa, l.xb, l.pb, ink, l === up || l === lw ? 1.6 : 1.4);
-      if (end > l.xb && (l.role === 'upper' || l.role === 'lower' || l.role === 'neckline')) sB += Ln(l.xb, l.pb, end, lineAt(l, end), ink, 1.2, '4 3');
+      const dash = end > l.xb && (l.role === 'upper' || l.role === 'lower' || l.role === 'neckline'), xz = dash ? end : l.xb;
+      sB += Ln(l.xa, l.pa, l.xb, l.pb, ink, l === up || l === lw ? 1.6 : 1.4); bounds.push([X(l.xa), Y(l.pa), X(xz), Y(lineAt(l, xz))]);
+      if (dash) sB += Ln(l.xb, l.pb, end, lineAt(l, end), ink, 1.2, '4 3');
     }
     // a pole pattern's start is its handle (drawn last), never a point
-    const pts = g.an.filter(a => (s.pole ? a.role !== 'pole_start' : !/^(pole_start|leg_start)$/.test(a.role) || g.an.length < 3));
+    const pts = g.an.filter(a => (a.role !== 'pole_start' || (!s.pole && g.an.length < 3)));
     const firm = pts.filter(a => !a.prov), prov = pts.find(a => a.prov);
     if (firm.length > 1) sS += `<polyline points="${firm.map(a => f(X(a.x)) + ',' + f(Y(a.p))).join(' ')}" fill="none" stroke="${dc}" stroke-width="${up && lw ? 1.2 : 1.8}"${up && lw ? ' opacity=".75"' : ''}/>`;
     if (prov) { const q = pts[pts.indexOf(prov) - 1]; if (q) sS += Ln(q.x, q.p, prov.x, prov.p, dc, 1.6, '4 3') }
@@ -189,7 +201,7 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     for (const a of pts) {
       const ax = X(a.x), ay = Y(a.p); occ.push([ax - 4, ay - 4, ax + 4, ay + 4]);
       sS += `<circle cx="${f(ax)}" cy="${f(ay)}" r="3.2" fill="${a.prov ? 'var(--surface)' : dc}" stroke="${dc}" stroke-width="1.4"${a.prov ? ' stroke-dasharray="2 1.5"' : ''}/>`;
-      if (a.lab) { const below = a.kind === 'L', ty = ay + (below ? 14 : -8), tx = a.lab + (a.prov ? '?' : ''), tw = tx.length * 6.6 + 2;
+      if (a.lab) { const below = a.kind === 'L', tx = a.lab + (a.prov ? '?' : ''), tw = tx.length * 6.6 + 2, ty = clearOf(bounds, ax - tw / 2, ax + tw / 2, ay + (below ? 14 : -8), below);
         occ.push([ax - tw / 2, ty - 10, ax + tw / 2, ty + 3]); sS += `<text class="ax lbl" x="${f(ax)}" y="${f(ty)}" text-anchor="middle">${esc(tx)}</text>` }
     }
     o += `<g class="ser" data-s="struct">${sS}</g><g class="ser" data-s="bound">${sB}</g>`;
@@ -304,7 +316,8 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     if (!h || s.draft) { s.ax.hide(); ohlc(null); return }
     /* PS-B2: while the view moves the crosshair at the pointer stays as it is (its chips are read again once it rests); a held
        day's moves with its candle, so it waits hidden */
-    if (s.axStale) { if (moving()) { if (!s.hover) s.ax.hide(); return } const sv = svgOf(); if (!sv) return; layer(s, sv) }
+    if (moving()) { if (!s.hover) s.ax.hide(); return }   // from the gesture's first event on, before its first frame is drawn too
+    if (s.axStale) { const sv = svgOf(); if (!sv) return; layer(s, sv) }
     const { L, R, T, B } = s.P, i = Math.max(0, idxAt(s, h[0])), [first, , at] = drawnAt(s, i), x = s.X(at), y = Math.max(T, Math.min(B, h[1])), p = s.yhi - (y - T) / (B - T) * (s.yhi - s.ylo);
     s.ax.show({ lines: [[x, T, x, B], [L, y, R, y]], chips: [{ ax: 'yl', x: L - 8, y: y + 3.5, a: 'end', t: fPrice(p) }, { ax: 'x', x, y: B + 17, a: 'middle', t: barLab(timeAt(s.keys, s.slots, first)) }] });
     ohlc(Math.min(i, s.last));
@@ -498,18 +511,19 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   }
 
   /* ---------- the lines the row describes: written when it is chosen, before its bars ---------- */
-  /** the formation's dates (its first point after the pole or leg to its last) and, once its own bars are read, its length */
-  function dates(r: Row, n: number | null) {
-    const own = shapeAnchors(r), pts = own.filter((a, i) => !(i === 0 && own.length > 1 && /^(pole_start|leg_start)$/.test(a.role)));
-    const a = pts[0]?.t ?? r.t_start, b = pts[pts.length - 1]?.t ?? null;
-    E.sub.textContent = a && b ? `${n != null ? `${n} bars, ` : ''}${dayLab(parseKey(a).d)} to ${dayLab(parseKey(b).d)}` : n != null ? `${n} bars` : '';
+  /** the formation's dates (its first point after the pole or leg to its last; an open pause to its breakout, or to the
+      newest bar `to` while it waits, CP209 (1)) and, once its own bars are read, its length */
+  function dates(r: Row, n: number | null, to: string | null = null) {
+    const own = shapeAnchors(r), pts = own.filter((a, i) => !(i === 0 && own.length > 1 && a.role === 'pole_start'));
+    const a = pts[0]?.t ?? r.t_start, b = farPoint(r) ? pauseEnd(r) ?? to : pts[pts.length - 1]?.t ?? null;
+    E.sub.textContent = !b && farPoint(r) && a ? `${n != null ? `${n} bars, ` : ''}since ${dayLab(parseKey(a).d)}` : a && b ? `${n != null ? `${n} bars, ` : ''}${dayLab(parseKey(a).d)} to ${dayLab(parseKey(b).d)}` : n != null ? `${n} bars` : '';
     headRowNow();
   }
   function texts(r: Row, tf: Tf) {
     const p = patOf(r.type, r.dir);
     E.title.innerHTML = `${logo(r.ticker, 20)}<span>${esc(r.ticker)}</span><span class="sep">·</span>${pglyph(p)}<span>${esc(pname(r))}</span><span class="sep">·</span><span>${esc(r.tf)}</span>`;
     dates(r, null);
-    E.open.hidden = false; E.openT.textContent = `Open ${r.ticker} in Terminal`;
+    E.open.hidden = false; E.openT.innerHTML = `<span class="lo">Open ${esc(r.ticker)} in&nbsp;</span>Terminal`; E.open.title = `Open ${r.ticker} in Terminal`;
     headRowNow();
     legend(r); candles(r, tf); E.note.hidden = true; E.note.textContent = '';
     const C = r.close, lv: string[] = [`Stage ${stageTag(r)}`, `Breakout <b>${fPrice(r.breakout)}</b>`];
@@ -519,12 +533,12 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     E.lv.innerHTML = lv.map(x => `<span>${x}</span>`).join('');
     const mk: string[] = [];
     if (r.textbook) mk.push(`<span><span class="tag tb">Textbook</span> meets the strict published standard of a ${esc(p.n.toLowerCase())}</span>`);
-    if (r.lower_tf) mk.push(`<span><span class="tag ltf">Lower TF</span> a box of ${r.box_bars ?? '—'} bars: may read as a sideways channel on a lower timeframe</span>`);
+    if (r.lower_tf) mk.push(`<span><span class="tag ltf">Lower TF</span> ${lowerTfNote(r)}</span>`);
     else if (r.box_bars != null) mk.push(`<span>Box <b>${r.box_bars} bars</b></span>`);
     if (r.vol_ratio != null) mk.push(`<span>Volume in the ${/pennant/.test(r.type) ? 'pennant' : 'flag'} <b>${fTimes(r.vol_ratio, 2)}</b> the pole's</span>`);
     E.mk.innerHTML = mk.join('');
     // a box is known only once it breaks (chartpatterns sideways.ts): it was never seen forming (ERRORS M1104)
-    const st: string[] = r.t_seen && (!r.t_confirmed || r.t_seen < r.t_confirmed) ? [`<span class="s"><b>Seen forming</b> ${esc(keyLab(r.t_seen))}</span>`] : [];
+    const st: string[] = r.t_seen && (!r.t_confirmed || r.t_seen < r.t_confirmed) ? [`<span class="s seen"><b>Seen forming</b> ${esc(keyLab(r.t_seen))}</span>`] : [];
     st.push(r.t_complete ? `<span class="s"><b>Structure complete</b> ${esc(keyLab(r.t_complete))}</span>` : `<span class="s w">Structure complete · waiting for the last ${r.dir === -1 ? 'peak' : 'low'}</span>`);
     /* CP83: a closed pattern's last step says how it ended, when, and why in plain words (the worker's `end_reason`) */
     const e = endOf(r), why = r.end_reason ? ` · ${esc(r.end_reason)}` : '', when = esc(keyLab(r.t_outcome));
@@ -565,16 +579,20 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     choose(r, tf);
     if (!n) { message(`No ${tf} bars of ${r.ticker} to draw.`, r, tf); return }
     const lo = bars.l, hi = bars.h, place = tfPlace(keys, lo, hi, r.tf, tf), geo = geoOf(r, keys, place);
-    { const og = tf === r.tf ? geo : geoOf(r, ownBars.t, tfPlace(ownBars.t, ownBars.l, ownBars.h, r.tf, r.tf)); dates(r, ownBars.t.length ? Math.max(0, og.xEnd - og.xForm) : null) }
+    { const og = tf === r.tf ? geo : geoOf(r, ownBars.t, tfPlace(ownBars.t, ownBars.l, ownBars.h, r.tf, r.tf)); dates(r, ownBars.t.length ? Math.max(0, og.xArea - og.xForm) : null, ownBars.t[ownBars.t.length - 1] ?? null) }
     const pole0 = poleOf(r), xTop = pole0 ? place(pole0.top.t, pole0.top.price, pole0.top.kind) : null;
     const keep = S && rowKey(S.row) === rowKey(r) && S.tf === tf ? S : null;
+    // CP241: a row drawn straight from held candles, without the loading message that used to clear the card before it
+    if (!keep) { if (raf) { cancelAnimationFrame(raf); raf = 0 } endDrag(false); closeMenu() }
+    // the same row on more candles before the ones drawn: the view and the marked day stay on their dates
+    const by = keep ? keys.indexOf(keep.keys[0]) : -1, moved = (z: DWin): DWin => ({ ...z, x0: z.x0 + by, x1: z.x1 + by });
     E.msg.hidden = true;
     const s: St = { row: r, bars, tf, keys, slots: tf === '1D' ? [] : slotsOf(keys), lo, hi, geo, last: n - 1, place,
       pole: pole0 && xTop != null && xTop > 0 ? { ...pole0, xTop } : null,
       F: { x0: 0, x1: 1, y0: 0, y1: 1 }, H: { x0: 0, x1: 1, y0: 0, y1: 1 }, z: { x0: 0, x1: 1, y0: 0, y1: 1 },
-      yAuto: keep ? keep.yAuto : false, fy: null, fyAt: 0, day: null, hover: null, hid: keep ? keep.hid : new Set(), spot: null,
+      yAuto: keep ? keep.yAuto : false, fy: null, fyAt: 0, day: keep && by >= 0 && keep.day !== null ? keep.day + by : null, hover: null, hid: keep ? keep.hid : new Set(), spot: null,
       P: { L: 0, R: 0, T: 0, B: 0 }, X: i => i, Y: p => p, ylo: 0, yhi: 1, ax: null, axStale: false, slot: new Map(), over: new Set(), draft: null, hoverH: false, handle: null };
-    homes(s); s.z = keep ? keep.z : { ...s.H }; s.ylo = s.H.y0; s.yhi = s.H.y1;
+    homes(s); s.z = keep && by >= 0 ? moved(keep.z) : { ...s.H }; s.ylo = s.H.y0; s.yhi = s.H.y1;
     // PS-R5: candles of another timeframe say so, and where its bars stop short of the pattern's first point
     if (tf !== r.tf) {
       const off = geo.an.length > 0 && geo.an[0].x < 0, held = bars.held ?? n;
@@ -582,6 +600,15 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
       E.note.hidden = false;
     } else { E.note.hidden = true; E.note.textContent = '' }
     S = s; paint(); bind(s);
+    // the pointer rests over the chart as more candles come: the new drawing is told where, or its crosshair and the handle's ring
+    // would wait for the next move, and a crosshair would stay when the pointer leaves
+    if (by >= 0 && over) { const at = { clientX: over[0], clientY: over[1] }; host.dispatchEvent(new PointerEvent('pointermove', { ...at, pointerType: 'mouse' })); host.dispatchEvent(new MouseEvent('mousemove', at)) }
   }
-  return { show, message, resetView, redraw: () => { if (S) paint() }, current: () => S?.row ?? null, state: () => S };
+  /** CP241: more candles for the row drawn (its whole history after the ones kept since the scan), once no gesture is under way;
+      nothing when another row or timeframe is drawn by then */
+  function more(r: Row, bars: Bars, tf: Tf) {
+    const same = () => !!S && rowKey(S.row) === rowKey(r) && S.tf === tf;
+    if (same() && bars.t.length) atRest(host, () => { if (!same()) return; if (press) { setTimeout(() => more(r, bars, tf), 120); return } show(r, bars, tf) });
+  }
+  return { show, more, message, resetView, redraw: () => { if (S) paint() }, current: () => S?.row ?? null, state: () => S };
 }

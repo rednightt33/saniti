@@ -19,6 +19,8 @@ refuse_context), when the call is made (a queued backtest reads its owner's prin
 - `named(error)` adds `details.display_name` (errors.display_name) to a worker's 403 CAPABILITY_REQUIRED, which edge-bff
   otherwise relays unchanged; a message that carries the internal key is worded by edge-bff instead (errors.words;
   re-check R1-34).
+- `outside(principal, value, field)` is the same rule for what edge-bff keeps itself (ERRORS M1415: an alert's conditions,
+  written in the grammar the two workers read): the first catalog item the principal does not hold.
 """
 import hashlib
 import json
@@ -57,6 +59,13 @@ WORKER_LIMITS = {
     'screener': {'screener.max_timeframes': 'max_timeframes'},
 }
 CAPABILITY_REQUIRED = 'CAPABILITY_REQUIRED'
+# The references of the shared condition grammar that name a catalog item: {the reference's kind: (the key of its id, the
+# item's kind)}; a pattern is a candlestick pattern or a Screener metric, by the release file. The workers' own table is
+# backtest-worker src/grammar.ts ITEM_KEY (tests/test_allow.py reads it and fails when the two differ).
+REFERENCES = {'indicator': ('indicator', 'indicator'), 'flow': ('metric', 'flow_indicator'), 'pattern': ('type', None),
+              'xsection': ('metric', 'screener_metric'), 'universe': ('attr', 'screener_metric')}
+KIND_WORDS = {'indicator': 'indicator', 'flow_indicator': 'Flow indicator', 'candle_pattern': 'candlestick pattern',
+              'screener_metric': 'Screener metric'}
 # the context of a call no principal made (a direct latest_preview call): no right, no item
 NOTHING = {'rights': [], 'allow': {kind: [] for kind in KINDS}, 'limits': {}}
 
@@ -83,6 +92,33 @@ def allow_of(principal, worker):
                                 if principal.can(f'{family}:{e["id"]}')
                                 or (ungated(kind, e['id']) and holds_entry(principal, kind, e['id']))})
     return out
+
+
+def items_of(value, field):
+    """[(kind, id, field)] of every catalog item a condition of the shared grammar names, at any depth."""
+    out = []
+    if isinstance(value, list):
+        for k, v in enumerate(value):
+            out += items_of(v, f'{field}[{k}]')
+    elif isinstance(value, dict):
+        ref = REFERENCES.get(value.get('kind')) if isinstance(value.get('kind'), str) else None
+        if ref and isinstance(value.get(ref[0]), str):
+            key, kind = ref
+            out.append((kind or releases.kind_of(value[key], ('candle_pattern',)) or 'screener_metric', value[key], f'{field}.{key}'))
+        for k, v in value.items():
+            out += items_of(v, f'{field}.{k}')
+    return out
+
+
+def outside(principal, value, field, worker='screener'):
+    """The first item `value` names that the principal does not hold, as (kind, id, field), or None. The list is the one
+    the workers are sent (allow_of), so an alert, a screen and a backtest open the same items."""
+    allow = None
+    for kind, item, at in items_of(value, field):
+        allow = allow or allow_of(principal, worker)
+        if allow[kind] != EVERYTHING and item not in allow[kind]:
+            return kind, item, at
+    return None
 
 
 def limits_of(principal, worker):

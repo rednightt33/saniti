@@ -9,6 +9,7 @@
    OUT   where the screenshots go: the argument, else $LOOK_OUT, else a new temporary directory (printed);
    DATA  the exported rows (px_BBRI, px_IHSG, bk_BBRI, brokers, ix_BBRI_5m/15m/1h/4h .json): the argument, else $LOOK_DATA,
          else OUT/look. A missing file is named and the check does not start (ERRORS M1001).
+         export_rows.py beside this file writes them, read-only (python3 .../export_rows.py DATA)
    Playwright is taken from beside this file, else from the global npm folder ($PLAYWRIGHT_MODULE_DIR to name another). */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -756,10 +757,10 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     && on(A.hl2) === [both[0].hl, both[3].hl].join() && dims(A.hl2) === both.length - 2 && !on(A.hlEsc) && !dims(A.hlEsc), { hl1:on(A.hl1), hl2:on(A.hl2), esc:on(A.hlEsc), lr:lr.length });
   /* the hint in both boxes */
   const hint = d => p.evaluate(d => { const box = document.querySelector(`.ind-box[data-def="${d}"]`), h = box?.querySelector('.ldb-hint'); if (!h) return null; const br = box.getBoundingClientRect(), hr = h.getBoundingClientRect();
-    const spans = [...h.querySelectorAll('span')], tops = [...new Set(spans.map(s => Math.round(s.getBoundingClientRect().top)))].sort((a, b) => a - b), last = tops.at(-1);
+    const spans = [...h.querySelectorAll('span')].filter(s => s.getClientRects().length), tops = [...new Set(spans.map(s => Math.round(s.getBoundingClientRect().top)))].sort((a, b) => a - b), last = tops.at(-1);
     const lastWords = spans.filter(s => Math.round(s.getBoundingClientRect().top) === last).map(s => s.textContent).join(' ').trim().split(/\s+/).filter(w => w !== '·').length;
     const tbl = box.querySelector('.ldb-t').getBoundingClientRect();
-    return { text:h.textContent, inside:hr.left >= br.left - 0.5 && hr.right <= br.right + 0.5, notWider:Math.round(hr.width) <= Math.round(br.width), spansWhole:spans.every(s => s.getClientRects().length === 1),
+    return { text:spans.map(s => s.textContent).join(' '), inside:hr.left >= br.left - 0.5 && hr.right <= br.right + 0.5, notWider:Math.round(hr.width) <= Math.round(br.width), spansWhole:spans.every(s => s.getClientRects().length === 1),
       cut:h.scrollWidth > h.clientWidth + 0.5, lines:tops.length, lastWords, color:getComputedStyle(h).color, sameWidthAsTable:Math.abs(hr.width - tbl.width) <= 6 } }, d);
   A.hint51 = await hint('FL51'); A.hint52 = await hint('FL52');
   for (const [d, H] of [['FL51', A.hint51], ['FL52', A.hint52]])
@@ -909,8 +910,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['l
   await p.waitForSelector('.ind-row[data-def="bollinger"]', { timeout:15000 });
   await p.evaluate(() => (document.querySelector('.ind-row[data-def="bollinger"] [data-act="cfg"]')).click());
   await p.waitForSelector('.idlg-tabs [data-tab="Style"]', { timeout:5000 }); await p.click('.idlg-tabs [data-tab="Style"]');
-  /* the last LINE's colour button (EXEC-REFINE-23DEC D25: the fill's button follows it, its box has Opacity only) */
-  const btns = p.locator('.idlg .idlg-cbtn'); await btns.nth((await btns.count()) - 2).click(); await p.waitForSelector('.idlg-cpop .cpk', { timeout:5000 });
+  /* the last LINE's colour button, by its name: the fill's button follows it (EXEC-REFINE-23DEC D25, its box has Opacity only) and,
+     in the lab build, the Band candles' three (a box of colours alone), so its place from the end differs between the builds */
+  await p.click('.idlg .idlg-cbtn[aria-label="Lower colour"]'); await p.waitForSelector('.idlg-cpop .cpk', { timeout:5000 });
   const C = await p.evaluate(() => { const mid = e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2 }, box = document.querySelector('.idlg-cpop'), a = box.getBoundingClientRect(), d = document.querySelector('.idlg').getBoundingClientRect();
     const btnTops = [...document.querySelectorAll('.idlg .idlg-cbtn')].map(x => x.getBoundingClientRect()).filter(r => r.top > a.top - 1);
     return { inside:a.left >= 0 && a.top >= 0 && a.right <= innerWidth && a.bottom <= innerHeight, side:box.dataset.side,
@@ -1017,21 +1019,15 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
    (roundRect then fillText); boxes that touch another box are not read. */
 /* the ink of a box's text: rows holding a pixel far from the box's colour or, with fg (the text's colour, a canvas label's:
    a see-through label shows a candle under it), near the text's colour */
-/* `bg` (ERRORS M1150): the box's own fill, as the canvas drew it. A box that does not show it where its fill should be
-   bare (2 px in from its left edge, half-way down) lies under something drawn later, whole: its strips are then all of
-   that one colour, so the test below finds nothing odd and the read gave "no ink" for a label the page did draw. Such a
-   box is said covered and not read. Only an opaque fill is compared (a see-through one is a blend with what is under it). */
-const inkIn = async (p, clip, fg = null, bg = null) => {
+const inkIn = async (p, clip, fg = null) => {
   const png = await p.screenshot({ clip });
-  return p.evaluate(async ([data, h, fg, bg]) => {
+  return p.evaluate(async ([data, h, fg]) => {
     const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
     const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
     const d = g.getImageData(0, 0, c.width, c.height).data, sc = c.height / h, lum = k => 0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2];
-    const bg0 = lum((Math.floor(c.height / 2) * c.width + Math.round(2 * sc)) * 4), x0 = Math.round(4 * sc), x1 = c.width - Math.round(4 * sc), rows = [];
-    const rgbOf = col => { const t = document.createElement('canvas').getContext('2d'); t.fillStyle = col; t.fillRect(0, 0, 1, 1); return t.getImageData(0, 0, 1, 1).data };
-    const rgb = fg ? rgbOf(fg) : null, own = bg ? rgbOf(bg) : null, kb = (Math.floor(c.height / 2) * c.width + Math.round(2 * sc)) * 4;
-    if (own && own[3] === 255 && Math.abs(d[kb] - own[0]) + Math.abs(d[kb + 1] - own[1]) + Math.abs(d[kb + 2] - own[2]) > 60) return { covered:true };
-    const isInk = k => rgb ? Math.abs(d[k] - rgb[0]) + Math.abs(d[k + 1] - rgb[1]) + Math.abs(d[k + 2] - rgb[2]) < 150 : Math.abs(lum(k) - bg0) > 60;
+    const bg = lum((Math.floor(c.height / 2) * c.width + Math.round(2 * sc)) * 4), x0 = Math.round(4 * sc), x1 = c.width - Math.round(4 * sc), rows = [];
+    let rgb = null; if (fg) { const t = document.createElement('canvas').getContext('2d'); t.fillStyle = fg; t.fillRect(0, 0, 1, 1); rgb = t.getImageData(0, 0, 1, 1).data }
+    const isInk = k => rgb ? Math.abs(d[k] - rgb[0]) + Math.abs(d[k + 1] - rgb[1]) + Math.abs(d[k + 2] - rgb[2]) < 150 : Math.abs(lum(k) - bg) > 60;
     for (let y = 0; y < c.height; y++) { let n = 0; for (let x = x0; x < x1; x++) if (isInk((y * c.width + x) * 4)) n++; rows.push(n) }
     const yy = rows.map((n, y) => n ? y : -1).filter(y => y >= 0); if (!yy.length) return null;
     /* with fg, a box something else is drawn over (another mark on its edge: the strips beside the text are not all the
@@ -1039,22 +1035,15 @@ const inkIn = async (p, clip, fg = null, bg = null) => {
     let dirty = false; if (fg) { const k0 = (Math.floor(c.height / 2) * c.width + Math.round(2 * sc)) * 4, base = [d[k0], d[k0 + 1], d[k0 + 2]];
       for (let y = Math.round(3 * sc); y < c.height - Math.round(3 * sc); y++) for (const x of [Math.round(1.5 * sc), c.width - 1 - Math.round(1.5 * sc)]) { const k = (y * c.width + x) * 4;
         if (Math.abs(d[k] - base[0]) + Math.abs(d[k + 1] - base[1]) + Math.abs(d[k + 2] - base[2]) > 60) dirty = true } }
-    return { above:+(yy[0] / sc).toFixed(1), below:+((c.height - 1 - yy.at(-1)) / sc).toFixed(1), ...(dirty ? { dirty } : {}) } }, [png.toString('base64'), clip.height, fg, bg]) };
+    return { above:+(yy[0] / sc).toFixed(1), below:+((c.height - 1 - yy.at(-1)) / sc).toFixed(1), ...(dirty ? { dirty } : {}) } }, [png.toString('base64'), clip.height, fg]) };
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s1280', { viewport:{ width:1280, height:640 } }], ['phone', devices['iPhone 13']]]) {
   const ctx = await b.newContext(opt), p = await ctx.newPage(); p.on('pageerror', e => errs.push('ud1207 ' + nm + ' ' + e.message));
   await p.addInitScript(() => {
     if (!sessionStorage.getItem('u')) { sessionStorage.setItem('u', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL18', params:{ scope:'selected', brokers:['AK', 'CC', 'HP', 'NI', 'OD'] } }, { def:'FL52', params:{} }, { def:'inside_bar', params:{} }])) }
-    /* every boxed text of a canvas: a rounded box, filled, then a text written inside it. ERRORS M1150: until 2026-12-25 only a
-       text of capitals and digits was kept ("IB", a broker's code), so Inside Bar's own "IB BREAK ↑" and "IB BREAK ↓" (a
-       space and an arrow) were boxes the step did not know, and an "IB" under one of them was read as a box clear of others.
-       The text must start inside the box (a scale's number written after a box of another mark is not that box's text);
-       `bg` is the fill the box was painted with (inkIn: a box that does not show it is covered) */
-    const P = CanvasRenderingContext2D.prototype, rr = P.roundRect, ft = P.fillText, fl = P.fill, last = new WeakMap(); window.__lbl = [];
-    P.roundRect = function (x, y, w, h) { last.set(this.canvas, { x, y, w, h, t:this.getTransform(), bg:null }); return rr.apply(this, arguments) };
-    P.fill = function () { const q = last.get(this.canvas); if (q && q.bg === null) q.bg = String(this.fillStyle); return fl.apply(this, arguments) };
-    P.fillText = function (s, tx, ty) { const q = last.get(this.canvas);
-      if (q) { const m = this.getTransform(), X = tx * m.a + m.e, Y = ty * m.d + m.f, x = q.x * q.t.a + q.t.e, y = q.y * q.t.d + q.t.f, w = q.w * q.t.a, h = q.h * q.t.d;
-        if (X >= x - 1 && X <= x + w + 1 && Y >= y - 1 && Y <= y + h + 1) { window.__lbl.push({ canvas:this.canvas, s:String(s), fg:String(this.fillStyle), bg:q.bg, x, y, w, h }); last.delete(this.canvas) } }
+    const P = CanvasRenderingContext2D.prototype, rr = P.roundRect, ft = P.fillText, last = new WeakMap(); window.__lbl = [];
+    P.roundRect = function (x, y, w, h) { last.set(this.canvas, { x, y, w, h, t:this.getTransform() }); return rr.apply(this, arguments) };
+    /* every box with a text in it, whatever the text: a code under a longer label ("IB BREAK \u2191") is known as covered */
+    P.fillText = function (s) { const q = last.get(this.canvas); if (q) { window.__lbl.push({ canvas:this.canvas, s, fg:String(this.fillStyle), x:q.x * q.t.a + q.t.e, y:q.y * q.t.d + q.t.f, w:q.w * q.t.a, h:q.h * q.t.d }); last.delete(this.canvas) }
       return ft.apply(this, arguments) };
   });
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
@@ -1154,29 +1143,37 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['s
   if (nm !== 'phone') {
     await p.addStyleTag({ content:'.ind-box{visibility:hidden !important}' });
     await p.evaluate(() => { window.__lbl = [] }); await p.mouse.move(600, 300); await p.mouse.move(640, 320); await p.waitForTimeout(300); await p.mouse.move(4, 4); await p.waitForTimeout(400);
-    const boxes = await p.evaluate(() => { const all = window.__lbl.map(l => { const cr = l.canvas.getBoundingClientRect(), k = l.canvas.width / cr.width, x = cr.left + l.x / k, y = cr.top + l.y / k, w = l.w / k, h = l.h / k;
-      return { s:l.s, fg:l.fg, bg:l.bg, x, y, w, h, whole:x >= cr.left && y >= cr.top && x + w <= cr.right && y + h <= cr.bottom } });
-      /* a box cut by its canvas's edge is not read, but it still lies over the boxes beside it: every box counts for `apart` */
+    const boxesOf = only => p.evaluate(only => { const all = window.__lbl.filter(l => only ? l.canvas.id === only : !l.canvas.id).map(l => { const cr = l.canvas.getBoundingClientRect(), k = l.canvas.width / cr.width, x = cr.left + l.x / k, y = cr.top + l.y / k, w = l.w / k, h = l.h / k;
+      return { s:l.s, fg:l.fg, x, y, w, h, whole:x >= cr.left && y >= cr.top && x + w <= cr.right && y + h <= cr.bottom } });
       const key = q => [q.s, Math.round(q.x), Math.round(q.y)].join('|'), uniq = [...new Map(all.map(q => [key(q), q])).values()];
       const apart = q => uniq.every(o => o === q || o.x > q.x + q.w + 1 || o.x + o.w < q.x - 1 || o.y > q.y + q.h + 1 || o.y + o.h < q.y - 1);
       /* a box under the page's own elements at its middle or a corner (a legend row, an event's mark) is not read */
       const bare = q => [[.5, .5], [0, 0], [1, 0], [0, 1], [1, 1]].every(([u, v]) => { const t = document.elementFromPoint(q.x + 1 + u * (q.w - 2), q.y + 1 + v * (q.h - 2)); return !!t && t.tagName === 'CANVAS' });
-      return { seen:{ boxes:uniq.length, ib:uniq.filter(q => q.s === 'IB').length, breaks:uniq.filter(q => /^IB BREAK/.test(q.s)).length },
-        clear:uniq.filter(q => q.whole && apart(q) && bare(q) && q.x >= 0 && q.y >= 0 && q.x + q.w <= innerWidth && q.y + q.h <= innerHeight) } });
+      /* a label cut by the pane's edge is not read either, but it covers what lies under it */
+      return uniq.filter(q => q.whole && /^[A-Z0-9]{1,6}$/.test(q.s) && apart(q) && bare(q) && q.x >= 0 && q.y >= 0 && q.x + q.w <= innerWidth && q.y + q.h <= innerHeight) }, only);
+    const boxes = await boxesOf('');
     /* EXEC-REFINE-17DEC RF28: the candles filled 30 % of the pane from 2026-12-18 (RF48: 70 % again since 2026-12-19), so more of
-       Inside Bar's labels touched a candle beside them (a box drawn over is not read): up to 12 are looked at (4 before) */
-    /* ERRORS M1150 (2026-12-25): which labels are read is chosen from what the canvas drew, never from the day's candles. A
-       label is read only when it is clear of every other boxed text of the chart, whatever that text says (`apart` over all
-       of them, the "IB BREAK" labels of the candles beside it included), and shows its own fill (inkIn `bg`). What is
-       measured did not change: at least one end tag and one Inside Bar label read, each read code's ink within 1 px of its
-       box's middle, and a clear box without its code's ink still fails (`above` undefined). `seen` says how many boxes
-       the canvas drew, so a day without one clear label reads as that and not as a label off its middle. */
-    const tags = boxes.clear.filter(q => /^[A-Z]{2}$/.test(q.s) && q.s !== 'IB').slice(0, 6), pine = boxes.clear.filter(q => q.s === 'IB').slice(0, 12);
+       Inside Bar's labels stood close together (a box drawn over is not read): up to 12 are looked at (4 before) */
+    const tags = boxes.filter(q => /^[A-Z]{2}$/.test(q.s) && q.s !== 'IB').slice(0, 6), pine = boxes.filter(q => q.s === 'IB').slice(0, 12);
     U.tags = [];
-    for (const q of [...tags, ...pine]) U.tags.push({ s:q.s, ...(await inkIn(p, { x:q.x, y:q.y, width:q.w, height:q.h }, q.fg, q.bg)) });
-    const read = U.tags.filter(t => !t.dirty && !t.covered);
+    for (const q of [...tags, ...pine]) U.tags.push({ s:q.s, ...(await inkIn(p, { x:q.x, y:q.y, width:q.w, height:q.h }, q.fg)) });
+    const read = U.tags.filter(t => !t.dirty);
     check(`codes in boxes on the chart (${nm}): Broker Inventory's end tags and Inside Bar's labels found and read, each code's ink within 1 px of its box's middle`,
-      read.some(t => t.s !== 'IB') && read.some(t => t.s === 'IB') && read.every(t => t.above !== undefined && Math.abs(t.above - t.below) <= 1), { seen:boxes.seen, tags:U.tags });
+      read.some(t => t.s !== 'IB') && read.some(t => t.s === 'IB') && read.every(t => t.above !== undefined && Math.abs(t.above - t.below) <= 1), U.tags);
+    /* the reading held to three boxes made here: a code in the middle is read as such, one 3 px low is caught, one under a
+       longer label is not read (until 2026-12-25 the spy kept short codes alone, so an IB wholly under "IB BREAK" was a box
+       without ink, and the line failed on a page that draws every label right) */
+    await p.evaluate(() => { const c = document.createElement('canvas'), k = devicePixelRatio; c.id = 'lblProbe'; c.width = 200 * k; c.height = 60 * k;
+      c.style.cssText = 'position:fixed;left:200px;top:200px;width:200px;height:60px;z-index:99999;background:#fff'; document.body.appendChild(c); window.__lbl = [];
+      const g = c.getContext('2d'); g.scale(k, k); g.fillStyle = '#fff'; g.fillRect(0, 0, 200, 60); g.font = '600 11px Inter, sans-serif'; g.textBaseline = 'alphabetic';
+      const box = (x, w, text, low = 0, bg = '#ffeb3b') => { const m = g.measureText(text); g.fillStyle = bg; g.beginPath(); g.roundRect(x, 20, w, 18, 3); g.fill(); g.fillStyle = '#000000';
+        g.fillText(text, x + (w - m.width) / 2, 29 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 + low) };
+      box(5, 24, 'IB'); box(45, 24, 'IB', 3); box(80, 24, 'IB'); box(75, 60, 'IB BREAK \u2191', 0, '#4caf50'); box(160, 24, 'IB'); box(150, 80, 'IB BREAK \u2191', 0, '#4caf50') });
+    const probe = []; for (const q of await boxesOf('lblProbe')) probe.push({ x:Math.round(q.x - 200), ...(await inkIn(p, { x:q.x, y:q.y, width:q.w, height:q.h }, q.fg)) });
+    await p.evaluate(() => document.getElementById('lblProbe').remove());
+    const off = t => Math.abs(t.above - t.below);
+    check(`codes in boxes, the reading itself (${nm}): a centred code passes, one 3 px low is caught, one under a longer label is left out, the longer label whole or cut by the edge`,
+      probe.length === 2 && probe[0].x === 5 && off(probe[0]) <= 1 && probe[1].x === 45 && off(probe[1]) > 1 && !probe.some(t => t.dirty), probe);
     if (nm === 'd1440' && tags.length) { const t = tags[0]; await p.screenshot({ path:`${SP}/look11_ud1207_tags.png`, clip:{ x:t.x - 80, y:Math.max(0, t.y - 20), width:t.w + 100, height:120 } }) }
   }
   await ctx.close();
@@ -1395,7 +1392,7 @@ const glideDone = p => p.waitForFunction(() => !document.querySelector('[data-gl
 const yDrag = async (p, host) => { const sb = await p.locator(host + ' > svg').first().boundingBox(), pl = (await p.evaluate(h => document.querySelector(h).dataset.plot, host)).split(',').map(Number);
   // a map on a canvas (EXEC-SMOOTH-SCATTER) gives its y labels in host.__drawn (fully shown ones, top to bottom); a date chart in its svg
   const ticks = () => p.evaluate(h => { const d = document.querySelector(h)?.__drawn; if (d) return d.ticks.y.filter(k => k[2] > 0.98).sort((a, b) => a[3] - b[3]).map(k => k[1]).join(' ');
-    return [...document.querySelectorAll(h + ' > svg text[data-ax=yl]')].map(t => t.textContent).join(' ') }, host);
+    return [...document.querySelectorAll(h + ' > svg text[data-ax=yl]')].map(t => t.textContent + '@' + Math.round(+t.getAttribute('y'))).join(' ') }, host);   // each number with its place: a stretch may keep the same numbers (UD817)
   const ax = sb.x + pl[0] - 12, ay = sb.y + (pl[2] + pl[3]) / 2, t0 = await ticks();
   // a canvas map's numbers fade in after a stretch (EXEC-SMOOTH-SCATTER): read once they stand (glideDone waits for data-fade)
   await p.mouse.move(ax, ay); await p.mouse.down(); await p.mouse.move(ax, ay + 60, { steps:8 }); await p.mouse.up(); await glideDone(p); const t1 = await ticks();
@@ -1521,18 +1518,18 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   const M = '.fw[data-win="fd"]', mfit = async () => p.evaluate(M => { const w = document.querySelector(M); return { mapB:Math.round(w.querySelector('.pw-fd-map').getBoundingClientRect().bottom), sideB:Math.round(w.querySelector('.pw-fd-side').getBoundingClientRect().bottom), stacked:w.querySelector('.pw-fd').getBoundingClientRect().width < 620 } }, M);
   U.fdw = { ...(await mfit()), t:await UDT(p, M + ' .pw-fdt') };
   check(`UD188 map window (${nm}): the table ends at the map's foot (side by side), whole rows, equal gaps`, (U.fdw.stacked || Math.abs(U.fdw.mapB - U.fdw.sideB) <= 1) && U.fdw.t.every(t => Math.abs(t.cut) <= 0.6 && t.spread <= 2), U.fdw);
-  /* ERRORS M1151 (2026-12-25). The step clicked the middle of the fourth point and failed on a day whose fourth point (30 Nov)
-     had a newer one (10 Dec) 4.9 px beside it: the page gave the click to the newer point while the hover at that pixel named
-     the older. That was the page (two rules for what the pointer is on), now one rule, the nearest point, for hover and click.
-     The points are read where the canvas drew them (host.__drawn, each with its session's index), and each claim says which
-     point it needs, so the day's sessions do not decide the result:
+  /* ERRORS M1460. The step clicked the middle of the fourth point and failed on a day whose fourth point (30 Nov) had a newer one
+     (10 Dec) 4.9 px beside it: the page gave the click to the newer point while the hover at that pixel named the older.
+     From 2026-12-25 to the fix the step clicked a point clear of the others by 14 px, so the page's defect passed unseen. The
+     page has one rule now, the nearest point, for hover and click (fdMap.ts fdNearest). The points are read where the canvas
+     drew them (host.__drawn, each with its session's index), and each claim says which point it needs, so the day's sessions
+     do not decide the result:
      - "a point clicked selects its row in view": the fourth drawn point, or the next, that has no other point within 2 px of
        its middle (there a pointer on whole pixels cannot be on one of the two, and no rule could tell them apart);
      - "a click selects the point the hover names" (the defect): both points of the map's closest pair, when it lies within
        the pointer's reach of 12 px: with the pointer on each one's middle the chips name it, the click selects its row, and
        the chips the selection holds are the ones the hover showed. A day whose points all stand further apart leaves that
-       rule to tests/data/fd_split.test.ts (made-up points); `pair` says which it was.
-     Nothing that was measured before is left out: the row, in view, for the point clicked. */
+       rule to tests/data/fd_split.test.ts (made-up points); `pair` says which it was. */
   const dotsOf = () => p.evaluate(M => { const h = document.querySelector(M + ' .pw-fd-map'), cv = h.querySelector(':scope > canvas.ssc').getBoundingClientRect();
     return (h.__drawn?.dots || []).filter(d => /^fdw-pt/.test(d.tag || '') && d.n !== undefined).map(d => ({ i:d.n, x:+(cv.left + d.x).toFixed(1), y:+(cv.top + d.y).toFixed(1) })) }, M);
   const chipsOf = () => p.evaluate(M => [...document.querySelectorAll(M + ' .pw-fd-map .axc')].map(t => t.textContent), M);
@@ -1931,7 +1928,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     F.mock.opts.join('|') === 'Regular|All boards' && F.mock.selH === 24 && F.mock.ctlL <= 0 && F.mock.ctlR <= 0 && F.mock.svgL === 20 && F.mock.svgR === 0
     && /^Each line adds up the broker's net lots \(or value\) bought since the first session drawn\. Corr\.: the broker's daily net .* vs close: the last close against the broker's average buy price\. Domestic lines are the broker's colour, lighter and dashed\.$/.test(F.mock.foot)
     && F.mock.add.w === 340 && F.mock.add.rows === 10 && Math.abs(F.mock.add.cut) <= 0.5 && F.mock.add.labels.join() === 'Add' && F.mock.add.note === 'Both = one line for all its clients · F / D = only its Foreign or Domestic clients. Add a broker twice for two lines.'
-    && /^Added as Both and marked A\./.test(F.mock.edge), F.mock);
+    && /^Added as Both and marked A[.;]/.test(F.mock.edge), F.mock);
   /* C1 + C7: one hover line through both panes and the border between them, the value chip on the pane under the pointer
      (its right axis), the date chip on the lower pane's axis, the close's title on the hovered day */
   const P2 = W + ' .iw-pane[data-p="2"]', p2 = await p.locator(P2 + ' > svg').boundingBox();
@@ -2132,7 +2129,9 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
      Corr. below 0). */
 const blue = c => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(c || ''); return !!m && (m[4] === undefined || +m[4] > 0) && +m[3] > +m[1] + 40 && +m[3] > +m[2] + 20 };
 for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d1152', { viewport:{ width:1152, height:800 } }], ['phone', devices['iPhone 13']]]) {
-  const ctx = await b.newContext(opt); let p = await ctx.newPage(); p.on('pageerror', e => errs.push('edge algo ' + nm + ' ' + e.message));
+  /* a low window (a phone) opens with the Flow Timeline folded (UD496): this block reads it open, the reader's own choice kept */
+  const ctx = await b.newContext(opt), openFlow = c => c.addInitScript(() => localStorage.setItem('ml.flow.collapsed', '0')); await openFlow(ctx);
+  let p = await ctx.newPage(); p.on('pageerror', e => errs.push('edge algo ' + nm + ' ' + e.message));
   await p.goto(origin + '/terminal-app/'); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(2500);
   if (!await p.evaluate(() => !!document.querySelector('#flEdge'))) { R['edge_algo_' + nm] = 'not in this build (public)'; await ctx.close(); continue }
   const hasData = await p.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).then(() => true, () => false);
@@ -2163,6 +2162,16 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   E.on = await btnState();
   await p.keyboard.press('Escape'); await p.waitForTimeout(150);
   await p.locator('#flowChart').scrollIntoViewIfNeeded();
+  /* ERRORS M1411 (B5-F14; the user 2026-12-25: "Legenda bisa dilipat"): on a phone the list starts folded into one row and a press
+     opens it; a desktop has no fold. The rest of this block reads the open list */
+  const foldNow = () => p.evaluate(() => { const f = document.querySelector('.ea-fold'), q = f?.getBoundingClientRect(), lg = document.querySelector('#flowBody .flow-legend').getBoundingClientRect(), fc = document.querySelector('#flowChart').getBoundingClientRect();
+    return { shown:!!q?.width, open:f?.getAttribute('aria-expanded'), text:f?.textContent.trim(), marks:f?.querySelectorAll('.ea-marks i').length, items:[...document.querySelectorAll('.ea-leg')].filter(x => x.offsetParent).length,
+      legend:Math.round(lg.height), plot:Math.round(fc.bottom - lg.bottom), inside:!q?.width || q.left >= lg.left - 0.5 && q.right <= lg.right + 0.5 && q.bottom <= lg.bottom + 0.5 } });
+  E.fold = await foldNow();
+  if (E.fold.shown) { await p.click('.ea-fold'); await p.waitForTimeout(250); E.unfold = await foldNow(); await p.evaluate(() => document.querySelector('#flowChart').scrollIntoView({ block:'end' })); await p.waitForTimeout(250) }   // the open list made the chart taller: its plot in view again
+  check(`EDGE algo legend's fold (${nm}, lab): on a phone one row with the lines' marks and their count, the plot at least as tall as the legend's lower half allows; a press opens the list; none on a desktop`,
+    nm === 'phone' ? E.fold.shown && E.fold.open === 'false' && E.fold.text === '3 lines' && E.fold.marks === 3 && E.fold.items === 0 && E.fold.inside && E.unfold.open === 'true' && E.unfold.items === 3 && E.unfold.legend > E.fold.legend
+      : !E.fold.shown && E.fold.items === 3, { fold:E.fold, unfold:E.unfold });
   // a series' data() holds its points only: the first point's candle is read from its time (__edgeAlgo.timeOf, the page's candles)
   const lines = () => p.evaluate(() => { const a = document.querySelector('#flowChart').__edgeAlgo, st = a.state(), times = [];
     for (let i = 0; a.timeOf(i) !== undefined; i++) times.push(a.timeOf(i));
@@ -2222,6 +2231,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     await p.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await p.click('#flEdge .fl-btn'); await p.waitForTimeout(250);
     for (const k of ['brk', 'und', 'val']) if (!await p.isChecked(`.ea-pop input[data-o="${k}"]`)) { await p.click(`.ea-pop input[data-o="${k}"]`); await p.waitForTimeout(120) }
     await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.locator('#flowChart').scrollIntoViewIfNeeded();
+    if (await p.evaluate(() => { const f = document.querySelector('.ea-fold'); return !!f?.offsetParent && f.getAttribute('aria-expanded') === 'false' })) { await p.click('.ea-fold'); await p.waitForTimeout(250) }
     const M = await p.evaluate(() => { const a = document.querySelector('#flowChart').__edgeAlgo, st = a.state(), d = st.data, mk = a.markers(), times = [];
       for (let i = 0; a.timeOf(i) !== undefined; i++) times.push(a.timeOf(i));
       const kinds = [...new Set(mk.map(m => m.shape + ' ' + m.color))].sort(), cost = a.series.cost.data().filter(x => x.value !== undefined);
@@ -2267,7 +2277,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   /* a stock with a correlation break (A4): the stand-in serves BUMI's parts on the chart's dates */
   ALGO.as = 'BUMI';
   {
-    const c3 = await b.newContext(opt), p3 = await c3.newPage(); p3.on('pageerror', e => errs.push('edge algo A4 ' + nm + ' ' + e.message));
+    const c3 = await b.newContext(opt); await openFlow(c3); const p3 = await c3.newPage(); p3.on('pageerror', e => errs.push('edge algo A4 ' + nm + ' ' + e.message));
     await p3.goto(origin + '/terminal-app/'); await p3.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
     await p3.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 });
     await p3.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await p3.click('#flEdge .fl-btn'); await p3.waitForTimeout(250); await p3.click('.ea-tg'); await p3.waitForTimeout(300);
@@ -2280,7 +2290,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
   ALGO.as = null;
   /* a stock whose newest pick is not ok: the reason on the button and in the pop, the switch off and disabled */
   ALGO.as = 'JECX';
-  const c2 = await b.newContext(opt), q = await c2.newPage(); q.on('pageerror', e => errs.push('edge algo na ' + nm + ' ' + e.message));
+  const c2 = await b.newContext(opt); await openFlow(c2); const q = await c2.newPage(); q.on('pageerror', e => errs.push('edge algo na ' + nm + ' ' + e.message));
   await q.goto(origin + '/terminal-app/'); await q.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 });
   await q.waitForFunction(() => document.querySelector('#flowChart').__edgeAlgo?.state().data, null, { timeout:15000 }).catch(() => {});
   await q.locator('#flEdge .fl-btn').scrollIntoViewIfNeeded(); await q.click('#flEdge .fl-btn'); await q.waitForTimeout(250);
@@ -2322,7 +2332,7 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['d
     const codes = U.abs.map(c => c.k.split('·')[0]);
     check('UD428 B FA6 window (lab): EDGE algo Followers and then Absorbers add up to three members each as Both lines (the code alone, "Both ▾"), tagged, no broker twice; the menu says "added as Both"',
       U.fAdded.length >= 1 && U.fAdded.length <= 3 && U.aAdded.length >= 1 && U.aAdded.length <= 3 && [...U.fAdded, ...U.aAdded].every(c => !c.k.includes('·') && c.side === 'Both ▾' && c.tag === c.want)
-        && new Set(codes).size === codes.length && /each added as Both$/.test(U.folMenu.item || '') && /each added as Both$/.test(U.absMenu.item || '') && /Followers and Absorbers add their members on Both too/.test(U.folMenu.note || ''), U);
+        && new Set(codes).size === codes.length && /each added as Both$/.test(U.folMenu.item || '') && /each added as Both$/.test(U.absMenu.item || '') && /^Added as Both and marked A; Followers and Absorbers also carry that name\.$/.test(U.folMenu.note || ''), U);
     R.ud428 = U;
   }
   await ctx.close() }
@@ -3048,12 +3058,52 @@ for (const [nm, vp, stats] of [['w1152', { width:1152, height:720 }, '1'], ['w11
     iconOnly ? !m.words && Math.abs(m.dx) <= 1 && Math.abs(m.dy) <= 1 : m.words, m);
   await ctx.close();
 }
-/* EXEC-LEGEND-COMPACT (UD649 A) and EXEC-ADD-BROKER (UD651), the user 2026-12-25 (the legend beside TradingView's: "Ini tulisannya
+/* ERRORS M1149 (the user 2026-12-25: "ini adalah column chart warna hijau, tapi dia seperti tertutup background warna abu-abu tipis") */
+{ const ctx = await b.newContext({ viewport:{ width:1440, height:900 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('pane veil ' + e.message));
+  await p.addInitScript(() => { if (!sessionStorage.getItem('pv')) { sessionStorage.setItem('pv', '1'); localStorage.setItem('ml.ind.v1', JSON.stringify(['FL10', 'macd', 'rsi'].map(def => ({ def, params:{} })))) } });
+  await p.goto(origin + '/terminal-app/?in=edge'); await booted(p, 3000);
+  const V = R.paneVeil = {}, row = '.ind-row.in-pane[data-def="FL10"]';
+  V.rows = await p.evaluate(() => [...document.querySelectorAll('.ind-row.in-pane')].map(r => { const bg = e => getComputedStyle(e).backgroundColor.replace(/\s/g, ''), v = r.querySelector(':scope > b'), k = r.querySelector('.ind-k');
+    return { def:r.dataset.def, row:bg(r), name:bg(k), fig:v && v.textContent.trim() ? bg(v) : 'none', size:getComputedStyle(k).fontSize, wide:Math.round(r.offsetWidth), words:Math.round((v || k).getBoundingClientRect().right - r.getBoundingClientRect().left) } }));
+  const level = () => p.evaluate(() => Math.max(...[...document.querySelectorAll('.ind-row')].filter(r => r.offsetWidth).map(r => { const ink = e => { const t = document.createTreeWalker(e, 4); let n; while ((n = t.nextNode()) && !n.data.trim()); if (!n) return null; const g = document.createRange(); g.selectNodeContents(n); const q = g.getClientRects()[0]; return q ? q.top + q.height / 2 : null };
+    const a = ink(r.querySelector('.ind-k')), v = r.querySelector(':scope > b'), c = v && ink(v); return a === null || c === null || c === undefined ? 0 : Math.abs(a - c) })));
+  V.level = [await level()]; await p.setViewportSize({ width:960, height:760 }); await p.waitForTimeout(1200); V.level.push(await level()); await p.setViewportSize({ width:1440, height:900 }); await p.waitForTimeout(1200);
+  /* the pane's drawing without its row, the pointer away from it */
+  const drawn = async () => { await p.mouse.move(700, 120); const t = await p.addStyleTag({ content:'.ind-row.in-pane,.ind-move{visibility:hidden!important}' }); await p.waitForTimeout(900);
+    const q = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x:r.left, y:r.top, width:r.width - 90, height:60 } }, row), png = (await p.screenshot({ clip:q })).toString('base64'); await t.evaluate(e => e.remove()); return png };
+  const plot = async v => { await p.hover(`${row} .ind-k`); await p.click(`${row} > [data-act="cfg"]`); await p.waitForTimeout(500);
+    V.set = await p.evaluate(v => { const q = [...document.querySelectorAll('select')].find(x => x.offsetWidth && /Histogram/.test(x.textContent)); const o = q && [...q.options].find(o => o.textContent.trim() === v); if (!o) return false; q.value = o.value; q.dispatchEvent(new Event('input', { bubbles:true })); q.dispatchEvent(new Event('change', { bubbles:true })); return true }, v);
+    await p.locator('[role="dialog"] button:text-is("Ok")').click(); await p.waitForTimeout(900) };
+  const d0 = await drawn(); await plot('Line'); const d1 = await drawn(); await plot('Histogram'); const d2 = await drawn(); V.line = d1 !== d0; V.same = d2 === d0;
+  check('pane title: no veil across the row, one behind the name and the figures only, 10 px, both on one line (1440 and 960 px); a plot changed to Line and back to Histogram is drawn as before (its room for the title kept)',
+    V.rows.length === 3 && V.rows.every(x => x.row === 'rgba(0,0,0,0)' && x.name === 'rgba(255,255,255,0.86)' && ['none', 'rgba(255,255,255,0.86)'].includes(x.fig) && x.size === '10px' && x.words < x.wide / 2) && V.level.every(d => d <= 1) && V.set && V.line && V.same, V);
+  await ctx.close() }
+/* UD657 (the user 2026-12-25: "banyak space kosong yang sebenarnya bisa digunakan untuk membuat indikator terlihat lebih jelas";
+   "Bangun pilihan B"): as a chart opens, an indicator's own pane is drawn up to 8 % under its top; filter boxes on its title row
+   stand clear of the bars; pointing at the title moves nothing that is drawn. Read from the pixels of FL10's green bars. */
+for (const flt of ['0', '1']) { const ctx = await b.newContext({ viewport:{ width:1440, height:1000 } }), p = await ctx.newPage(); p.on('pageerror', e => errs.push('pane room ' + e.message));
+  await p.addInitScript(f => { localStorage.setItem('ml.ind.filters', f); localStorage.setItem('ml.ind.v1', JSON.stringify(['FL10', 'macd', 'rsi'].map(def => ({ def, params:{} })))) }, flt);
+  await p.goto(origin + '/terminal-app/?in=edge'); await booted(p, 3000);
+  const M = R['paneRoom_' + (flt === '1' ? 'filters' : 'plain')] = {}, look = async () => {
+    const q = await p.evaluate(() => { const r = [...document.querySelectorAll('.ind-row.in-pane')].map(x => x.getBoundingClientRect()); return { x:r[0].left, y:r[0].top - 6, w:r[0].width, h:r[1].top - r[0].top, row:r[0].height + 6 } });
+    const t = await p.addStyleTag({ content:'.ind-row.in-pane,.ind-move{visibility:hidden!important}' }); await p.waitForTimeout(250);
+    const png = (await p.screenshot({ clip:{ x:q.x, y:q.y, width:q.w - 2, height:q.h - 2 } })).toString('base64'); await t.evaluate(e => e.remove());
+    const [top, n] = await p.evaluate(async s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data; let top = -1, n = 0; for (let y = 2; y < c.height; y++) for (let x = 0; x < c.width; x++) { const k = 4 * (y * c.width + x); if (d[k + 1] - d[k] > 90) { if (top < 0) top = y; n++ } } return [top, n] }, png);
+    return { pane:Math.round(q.h), row:Math.round(q.row), top, n } };
+  await p.mouse.move(700, 130); await p.waitForTimeout(800); M.rest = await look();
+  await p.hover('.ind-row.in-pane[data-def="FL10"] .ind-k'); await p.waitForTimeout(900); M.at = await look();
+  check(`pane room (${flt === '1' ? 'filters shown' : 'no filters'}): ${flt === '1' ? 'the bars stay under the filter boxes' : 'the highest bar within 14 % of the pane\'s top as the chart opens'}; pointing at the title moves no bar`,
+    M.rest.n > 200 && M.at.top === M.rest.top && Math.abs(M.at.n - M.rest.n) <= M.rest.n * 0.005 && (flt === '1' ? M.rest.top >= M.rest.row : M.rest.top <= M.rest.pane * 0.14), M);
+  await ctx.close() }
+/* EXEC-LEGEND-COMPACT (UD655, in place of UD649 A) and EXEC-ADD-BROKER (UD651), the user 2026-12-25 (the legend beside TradingView's: "Ini tulisannya
    terlalu fat"; "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker"; mockup mk25, "Bangun sesuai mockup"). With a
    mouse, at 1440 and 1152 px:
-   - the price chart's legend rows stand 20 px apart, none taller; a hidden indicator's row shows its name and its eye only; a row
-     under the pointer keeps every row where it was (its filters and buttons are as tall as the row), unless its filters do not
-     fit one line and wrap under it as they did before; the backing lies behind the text, not across the row;
+   - the price chart's legend rows stand 24 px apart, 20 px tall, their words 10 px, on a veil 86 % opaque, a hidden indicator's
+     60 % ("10 px oke", "24 px OK", "Bangun dengan 60%"); a row under the pointer keeps every row where it was (its filters and
+     buttons are as tall as the row), unless its filters do not fit one line and wrap under it as they did before;
+   - a pane's title row has no veil of its own, its name and figures have (ERRORS M1149: the bars under the row's empty right part
+     were pale), and a plot changed in the settings and back leaves the pane drawn as it was (its room for the title was lost);
    - Broker Inventory's and Loaders' rows have Add broker as their last button before Remove, in the row's middle; it opens the list
      under it, inside the window, with the indicator's brokers ticked; a tick adds the broker, the list stays open, Escape closes it
      and gives the focus back;
@@ -3070,17 +3120,16 @@ for (const [nm, vp] of [['w1440', { width:1440, height:900 }], ['w1152', { width
   await p.mouse.move(vp.width / 2, vp.height / 2); await p.waitForTimeout(400);
   const rows = () => p.evaluate(() => [...document.querySelectorAll('.chart-legend > .ind-row')].filter(r => r.offsetWidth).map(r => { const q = r.getBoundingClientRect(); return [+q.top.toFixed(1), +q.height.toFixed(1)] }));
   const r0 = G.rows = await rows();
-  G.off = await p.evaluate(() => [...document.querySelectorAll('.chart-legend > .ind-row.off')].map(r => [...r.children].filter(c => c.getBoundingClientRect().width > 0).map(c => c.className.split(' ')[0]).join('+')));
-  G.backing = await p.evaluate(() => { const r = document.querySelector('.chart-legend > .ind-row[data-def="FL52"]'), k = r.querySelector('.ind-k');
-    return { row:getComputedStyle(r).backgroundColor, name:getComputedStyle(k).backgroundColor } });
+  G.look = await p.evaluate(() => [...document.querySelectorAll('.chart-legend > .ind-row')].filter(r => r.offsetWidth).map(r => { const v = r.querySelector(':scope > b');
+    return { off:r.classList.contains('off'), veil:getComputedStyle(r).backgroundColor, name:getComputedStyle(r.querySelector('.ind-k')).fontSize, fig:v && v.textContent.trim() ? getComputedStyle(v).fontSize + (v.offsetWidth ? '' : ' not shown') : '10px' } }));
   G.moved = {};
   for (const d of ['FL52', 'FL51', 'FL17', 'bollinger']) { await p.hover(`.ind-row[data-def="${d}"] .ind-k`); await p.waitForTimeout(350); const r1 = await rows();
     /* a row whose filters do not fit the legend's width wraps them under it, as before the change (1152 px, four filters): only then may a row move */
     const wrapped = await p.evaluate(d => { const f = document.querySelector(`.ind-row[data-def="${d}"] .ind-flt`); return !!f && f.getBoundingClientRect().height > 30 }, d);
     G.moved[d] = !wrapped && (r1.length !== r0.length || r1.some((q, i) => Math.abs(q[0] - r0[i][0]) > 0.5 || q[1] > 20.5)); if (wrapped) (G.wrapped ||= []).push(d) }
-  check(`legend (${nm}): rows 20 px apart and none taller; a hidden indicator's row is its name and its eye; a row under the pointer moves no row; the backing is behind the text only`,
-    r0.length >= 5 && r0.every((q, i) => q[1] <= 20.5 && (!i || Math.abs(q[0] - r0[i - 1][0] - 20) <= 0.5)) && G.off.length === 2 && G.off.every(x => x === 'ind-k+ind-eye')
-      && /rgba\(0, 0, 0, 0\)|transparent/.test(G.backing.row) && /rgba\(255, 255, 255, 0\.6/.test(G.backing.name) && Object.values(G.moved).every(v => !v), G);
+  check(`legend (${nm}): rows 24 px apart and 20 px tall, words and figures 10 px, the veil 86 % and a hidden indicator's 60 %, its figures shown; a row under the pointer moves no row`,
+    r0.length >= 5 && r0.every((q, i) => q[1] <= 20.5 && (!i || Math.abs(q[0] - r0[i - 1][0] - 24) <= 0.5)) && G.look.filter(x => x.off).length === 2
+      && G.look.every(x => x.name === '10px' && x.fig === '10px' && x.veil.replace(/\s/g, '') === (x.off ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.86)')) && Object.values(G.moved).every(v => !v), G);
   /* the row's Add broker */
   const A = G.add = {};
   for (const d of ['FL52', 'FL51']) { await p.hover(`.ind-row[data-def="${d}"] .ind-k`); await p.waitForTimeout(300);
@@ -3127,6 +3176,48 @@ for (const [nm, vp] of [['w1440', { width:1440, height:900 }], ['w1152', { width
       && !!mine && B.ldAdded.at(-1) === mine + ' x' && B.ldAdded.at(-2) === '[Added by you · 1]' && B.ldStill && B.ldStill.ticked === mine
       && B.ldReload.join('|') === B.ldAdded.join('|') && !B.ldRemoved.some(x => /Added by you/.test(x)) && B.ldRemoved.length === B.ldAdded.length - 2
       && B.empty.text === 'No broker on this list yet.' && B.empty.btn && B.empty.in, B);
+  await ctx.close();
+}
+/* UD813 (the user 2026-12-25: "Kerjakan A, B, 6, 13"), ERRORS M1404-M1413 and M1420: what the small findings changed, as drawn:
+   the note of a number field under the field, never over its border, with its own reason; an empty field keeps its value;
+   a mark reads Yes/No; a monthly chart too short for an indicator says how much it needs; words on a weekly chart count weeks;
+   a height dragged between two panes stays through a move and its Undo; a box not dragged stays where it is; no axis label
+   under a last-value badge; a window stays whole when the page gets narrower. */
+{
+  const ctx = await b.newContext({ viewport:{ width:1440, height:1000 } }), S = R.small = {};
+  const page = async (inds, ls = {}) => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push('small ' + e.message));
+    await p.goto(origin + '/terminal-app/'); await p.evaluate(([i, l]) => { localStorage.clear(); localStorage.setItem('ml.ind.v1', JSON.stringify(i)); localStorage.setItem('ml.broker.collapsed', '1'); for (const k in l) localStorage.setItem(k, l[k]) }, [inds, ls]);
+    await p.reload(); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(1500); return p };
+  const heights = p => p.evaluate(() => [...document.querySelectorAll('#chart table tr')].filter(r => r.offsetHeight > 30 && r.querySelector('canvas')).map(r => r.offsetHeight));
+  const legend = (p, d) => p.evaluate(d => document.querySelector(`.ind-row[data-def="${d}"]`)?.innerText.replace(/\s+/g, ' ').trim(), d);
+  { const p = await page([{ def:'sma', params:{ length:50 } }]);
+    await p.evaluate(() => document.querySelector('.ind-row[data-def="sma"] [data-act="cfg"]').click()); await p.waitForTimeout(300);
+    const f = p.locator('.idlg .idlg-row input.idlg-in').first();
+    S.field = []; for (const v of ['20.5', '', '9000']) { await f.fill('50'); await f.press('Tab'); await f.fill(v); await f.press('Tab'); await p.waitForTimeout(120);
+      S.field.push(await p.evaluate(() => { const i = document.querySelector('.idlg .idlg-row input.idlg-in'), n = i.closest('.idlg-row').querySelector('.idlg-clamp'); return [i.value, n?.textContent, n ? +(n.getBoundingClientRect().top - i.getBoundingClientRect().bottom).toFixed(1) : null] })) }
+    check('settings field: a decimal is rounded and said so, an empty field keeps its number, a number out of range names the range; the note stands under the field, not over its border',
+      S.field[0][0] === '21' && /^Rounded to 21/.test(S.field[0][1]) && S.field[1][0] === '50' && /^Kept 50/.test(S.field[1][1]) && S.field[2][0] === '5000' && /allowed range is 1–5000/.test(S.field[2][1]) && S.field.every(x => x[2] >= 0), S.field); await p.close() }
+  { const p = await page([{ def:'rsi' }, { def:'macd' }, { def:'inside_bar' }]); S.mark = await legend(p, 'inside_bar');
+    check('a mark reads Yes or No with its name', /Inside bar (Yes|No)/.test(S.mark) && !/\b[01]\.0\b/.test(S.mark), S.mark);
+    S.h0 = await heights(p); const at = await p.evaluate(() => { const e = [...document.querySelectorAll('#chart td div')].find(d => d.style.cursor === 'row-resize' && d.offsetHeight > 0 && d.offsetHeight < 20).getBoundingClientRect(); return [e.x + e.width / 2, e.y + e.height / 2] });
+    await p.mouse.move(...at); await p.mouse.down(); for (let k = 1; k <= 6; k++) await p.mouse.move(at[0], at[1] - 10 * k); await p.mouse.up(); await p.waitForTimeout(300); S.h1 = await heights(p);
+    await p.evaluate(() => document.querySelector('.ind-move [data-dir="1"]').click()); await p.waitForTimeout(400); S.h2 = await heights(p);
+    await p.keyboard.press('Control+z'); await p.waitForTimeout(400); S.h3 = await heights(p);
+    check('a pane height the user dragged stays: through Move down (it goes with its pane) and Undo', S.h1[1] - S.h0[1] > 40 && Math.abs(S.h2[2] - S.h1[1]) <= 3 && S.h3.every((h, k) => Math.abs(h - S.h1[k]) <= 3), [S.h0, S.h1, S.h2, S.h3]); await p.close() }
+  { const p = await page([{ def:'FL52' }, { def:'FL51' }]); await p.waitForTimeout(700);
+    const boxes = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ind-box:not([hidden])')].map(x => { const r = x.getBoundingClientRect(); return [x.dataset.def, [Math.round(r.x), Math.round(r.y)]] })));
+    S.b0 = await boxes(); const g = await p.evaluate(() => { const r = document.querySelector('.ind-box[data-def="FL52"] [data-drag]').getBoundingClientRect(); return [r.x + 20, r.y + 8] });
+    await p.mouse.move(...g); await p.mouse.down(); await p.mouse.move(g[0] + 40, g[1] + 40, { steps:6 }); await p.mouse.up(); await p.waitForTimeout(300); S.b1 = await boxes();
+    check('one box dragged: the other one stays where it was', S.b1.FL52[0] !== S.b0.FL52[0] && S.b1.FL51.join() === S.b0.FL51.join(), [S.b0, S.b1]); await p.close() }
+  /* a released indicator (the public build holds no lab one) with a length no monthly history reaches: 500 months */
+  { const p = await page([{ def:'sma', params:{ length:500 } }, { def:'FL12' }], { 'ml.tf':'M' }); S.short = await legend(p, 'sma');
+    check('an indicator without enough history says how much it needs and how much there is', /Needs 500 months of history \([1-9]\d* so far\)/.test(S.short || ''), S.short); await p.close() }
+  { const p = await page([]); await p.evaluate(() => localStorage.setItem('ml.broker.collapsed', '0')); await p.reload(); await p.waitForFunction(() => !document.querySelector('.ml-boot'), null, { timeout:30000 }); await p.waitForTimeout(1500);
+    const open = await p.$('button[title="Open Broker summary in a window"], button[aria-label="Open Broker summary in a window"]');
+    if (open) { await open.click(); await p.waitForTimeout(600); await p.setViewportSize({ width:820, height:720 }); await p.waitForTimeout(400);
+      S.win = await p.evaluate(() => { const r = document.querySelector('.fw').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), innerWidth, Math.round(r.bottom), innerHeight] });
+      check('a window stays whole when the page gets narrower and lower', S.win[0] >= 0 && S.win[1] <= S.win[2] && S.win[3] <= S.win[4], S.win) }
+    await p.close() }
   await ctx.close();
 }
 console.log(JSON.stringify(R)); console.log('errs', errs); console.log(bad.length ? 'FAIL\n' + bad.join('\n') : 'PASS');

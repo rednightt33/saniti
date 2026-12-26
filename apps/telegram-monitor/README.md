@@ -52,6 +52,11 @@ only. Its counts come in the request's `details`, and `parse_consensus_report` a
 `fi-consensus-[manual-]MARKET-YYYY-MM-DD-HHMM` keeps it to one message per run; every report is sent, a clean one
 included.
 
+`Screener_Table_Health` (EXEC-SCREENER-SIMPLE, ERRORS M1257) is asked by the beta's edge-bff (`app/table_health.py`), which
+reads the new Screener's service every five minutes: its calculation failing or behind, the service away for a quarter of an
+hour, and normal again. `parse_screener_table_health` accepts it only in a fixed shape (event, site, time, the day of the
+prices in use, counts and minutes). It is opened by edge-bff's own secret, as `Alert_Worker_Health`.
+
 `Audit_Queue_Health` (EXEC-M334-ALERT, user go 2026-11-02, ERRORS M334) is asked by the three audit archive queues
 (market-audit-store, market-python-sandbox, market-sql-governor; their `app/queue_alarm.py`): a queue stuck longer than
 its limit, items that stopped retrying, and the recovery. Only they see their queues, so the facts come in the request's
@@ -75,6 +80,11 @@ list and 10 questions. It never starts the IDX publisher.
 `Asset_Redis_Live` (EXEC-ASSET-DOOR F4, the user 2026-12-24: "Go, Redis terpisah") is asked by `asset-redis-worker` only when something is
 wrong: no live price for 60 s (or an exchange with five coins or more for 15 minutes), its end, and a daily check (08:20 WIB) that
 found Redis unlike the database. `parse_asset_live` accepts only its fixed shapes. A clean day sends nothing.
+
+`Asset_Publish` (EXEC-CRYPTO-PAGES, UD706, the user 2026-12-25: "Setuju semua usulan") is asked by `asset-publisher` only when its
+hourly run is in trouble: `failed` (the run raised; the error's class name, since when, how many runs in a row; at most one
+message in six hours), `late` (no run ended for three hours or more: it was left out or did not start), and `recovered` (it
+ran again). `parse_asset_publish` accepts only its fixed shapes. A good run sends nothing. It never starts the IDX publisher.
 
 `IDX_Redis_Check` (EXEC-IDX-REDIS-PILOT plan 1.6, the user 2026-12-10) is asked by `idx-redis-worker` after its daily
 check at `IDX_CHECK_AT` (20:30 WIB): the session's closed live bars in Redis compared with the database, per timeframe

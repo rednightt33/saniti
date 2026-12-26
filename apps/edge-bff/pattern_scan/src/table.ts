@@ -3,17 +3,21 @@
    shared/table-sort.ts; T11 one Tab stop, shared/table-rove.ts). PAGE_PERFORMANCE rule 4: over 160 rows only the rows in view
    (and a margin) are drawn, the column widths and the scroll height kept; rule 3: a selection changes two rows' classes, a
    scroll draws the window's rows, a sort the body (the widths stay: they follow the set of rows, not its order).
+   Since 2026-12-26 (EXEC CP238, CP239) the list stands beside the chart: it fills its card (`fill`), shows the columns its width
+   holds (setCols, model.ts listCols) and drops the company's name under the ticker before it cuts a pattern's; the same table with
+   every column opens in a window ("All columns").
    PS-R6 (the user 2026-12-18): a click on a row or Enter on it chooses it (the page brings the chart into view); the arrow
    keys move between the rows inside the list's own box and never move the page. PS-R11: no default-order sentence under
    the title; the line "Ranked by … · Clear sort" shows while the person has sorted (T9). */
 import { evenGaps, median, roomsOf, setGaps, type Col } from '../../shared/table-fit.ts';
 import { stepOf } from '../../shared/table-rove.ts';
 import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
-import { cmpKey, COL, colName, COLS, defaultCmp, endOf, esc, fPct, fPrice, fRp, fTimes, patOf, pglyph, pname, rowKey, stageTag, stocksOf, upDown } from './model.ts';
+import { cmpKey, COL, colName, COLS as EVERY, type Col as Column, defaultCmp, endOf, esc, fPct, fPrice, fRp, fTimes, lowerTfNote, patOf, pglyph, pname, rowKey, stageTag, stocksOf, upDown } from './model.ts';
 import { logo } from './logos.ts';
+import { dragging } from './split.ts';
 import type { Row } from './types.ts';
 
-const VIRT = () => ((globalThis as any).__PS_VIRT as number) || 160, MARGIN = 20, RH = 44, EDGE = 16, PADX = 6;
+const VIRT = () => ((globalThis as any).__PS_VIRT as number) || 160, MARGIN = 20, ROW = 44, ROW_SHORT = 38, EDGE = 16, PADX = 6;
 /* CP77 (the user 2026-12-18: "Diperbaiki sekarang"; KNOWN SLOP KS-01, UI_TABLES_LAYOUT T1): every head on one line with the
    room of the widest sort mark (" ▼3", T9); on a laptop the columns fit the box without a sideways scroll: where they do not,
    the name line under the ticker gives way first (to NAME_MID), then the cells' padding (to PAD_MIN), then the name line
@@ -22,7 +26,7 @@ const VIRT = () => ((globalThis as any).__PS_VIRT as number) || 160, MARGIN = 20
    keep their own widths and the table scrolls sideways inside its box (T1) */
 const NAME_MAX = 180, NAME_MID = 120, NAME_MIN = 72, PAD_MIN = 4, PAT_MIN = 160;
 const tags = (r: Row) => (r.textbook ? '<span class="tag tb" title="Meets the strict published standard of this pattern">Textbook</span>' : '')
-  + (r.lower_tf ? `<span class="tag ltf" title="A box of ${r.box_bars ?? '—'} bars: it may read as a sideways channel on a lower timeframe">Lower TF</span>` : '');
+  + (r.lower_tf ? `<span class="tag ltf" title="${lowerTfNote(r, true)}">Lower TF</span>` : '');
 export function cell(r: Row, k: string): string {
   switch (k) {
     case 'tk': { const sub = [r.name, r.sector].filter(Boolean).join(' · '); return `<td class="l" title="${esc([r.ticker, r.name, r.sector].filter(Boolean).join(' · '))}"><div class="tkc">${logo(r.ticker, 24)}<div><b>${esc(r.ticker)}</b><small>${esc(sub)}</small></div></div></td>` }
@@ -62,13 +66,25 @@ export function ink(el: Element): number {
   walk(el);
   const b = el.getBoundingClientRect(), s = getComputedStyle(el);
   if (s.overflowX !== 'visible') { lo = Math.max(lo, b.left + parseFloat(s.paddingLeft)); hi = Math.min(hi, b.right - parseFloat(s.paddingRight)) }
-  return hi > lo ? hi - lo : 0;
+  return hi > lo ? (hi - lo) * grown : 0;
 }
 /** the natural width of an element's text (a Range: whole, even where its box cuts it) */
-const textW = (e: Element | null) => { if (!e || !rg) return 0; rg.selectNodeContents(e); return rg.getBoundingClientRect().width };
+const textW = (e: Element | null) => { if (!e || !rg) return 0; rg.selectNodeContents(e); return rg.getBoundingClientRect().width * grown };
+/** EDGE's window opens at 99 % of its size for 0.14 s (shared/expand-window.css) and a box in it measures that much too narrow ("15m" read "1…", ERRORS
+    M1423): what a drawn width is multiplied by to be the laid out one, taken when a table is measured */
+let grown = 1;
+const scaleOf = (e: HTMLElement) => { const w = e.getBoundingClientRect().width; return w > 0 && e.offsetWidth > 0 ? e.offsetWidth / w : 1 };
 
-export interface TableHooks { select(r: Row, how: 'click' | 'enter' | 'key'): void; sortChanged(): void }
-export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElement, count: HTMLElement, foot: HTMLElement, hooks: TableHooks) {
+/** seen: the rows drawn now (those in view and MARGIN on each side), whenever they change (CP241: their candles are read before a click) */
+export interface TableHooks { select(r: Row, how: 'click' | 'enter' | 'key'): void; sortChanged(): void; seen?(rows: Row[]): void }
+/** cols: the columns shown (every one by default); fill: the list is as tall as its card or window leaves it; brief: it stands beside the
+    chart (the short line of keys under it, the name line dropped before a pattern's name is cut) */
+export interface TableOpts { cols?: Column[]; fill?: boolean; brief?: boolean }
+/** the room before a sort mark (.evg th .ar): the measured table does not carry that class yet, and its last column's mark passed the edge by 1 px */
+const MARK_GAP = 2;
+const KEYS_LINE = '<span><span class="ky"><kbd>↑</kbd> <kbd>↓</kbd> browse, the chart follows · </span>Levels are geometry, not a forecast</span>';   // .ky: not on a phone, which has no such keys
+export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElement, count: HTMLElement, foot: HTMLElement, hooks: TableHooks, opt: TableOpts = {}) {
+  let COLS = opt.cols ?? EVERY, RH = ROW;
   /** CP77: the shorter heads shown (the columns do not fit the box with the whole ones) */
   let short = false;
   let rows: Row[] = [], keys: SortKey[] = [], sel: string | null = null, setSig = '', widths: number[] | null = null, fitted: ReturnType<typeof evenGaps> | null = null, virt = false, i0 = 0, i1 = 0, empty = '';
@@ -87,8 +103,9 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     [i0, i1] = range();
     const html = spacer(i0 * RH) + rows.slice(i0, i1 + 1).map(rowHtml).join('') + spacer((rows.length - 1 - i1) * RH);
     let tb = t.tBodies[0]; if (!tb) { tb = document.createElement('tbody'); t.appendChild(tb) }
-    tb.innerHTML = html;
+    tb.innerHTML = html; seen();
   }
+  const seen = () => { if (rows.length) hooks.seen?.(rows.slice(i0, i1 + 1)) };
   /* a scroll or a key moves the window: the rows that stay keep their nodes and the columns their widths, only the rows that come
      and go are written (ERRORS M1109: the 50 rows and every column were written anew each frame of a scroll, 31 to 42 ms a frame) */
   function slide() {
@@ -101,7 +118,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     const some = (x: number, y: number) => (y > x ? rows.slice(x, y).map(rowHtml).join('') : '');
     tb.insertAdjacentHTML('afterbegin', spacer(a * RH) + some(a, i0));
     tb.insertAdjacentHTML('beforeend', some(i1 + 1, b + 1) + spacer((rows.length - 1 - b) * RH));
-    [i0, i1] = [a, b];
+    [i0, i1] = [a, b]; seen();
   }
   /* T1: every column at least as wide as its widest cell and its header on one line with the room of the widest sort mark
      (CP77); the width left over goes into the gaps so that a typical row shows equal gaps. Narrower than the columns: the
@@ -114,12 +131,12 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
   /* A row's widths are worked out once and kept (its text does not change once read), so a filter, a search or a resize only
      compares numbers: building every cell of 8,240 rows each time held the page 90 to 130 ms (ERRORS M1021, KS-13). A width is the
      sum of its characters' (each measured once); the two widest rows of a column are then drawn and measured as they are. */
-  const chars = new Map<string, number>(), rowW = new WeakMap<Row, Float32Array>(); let cx: CanvasRenderingContext2D | null = null;
+  const chars = new Map<string, number>(); let rowW = new WeakMap<Row, Float32Array>(), cx: CanvasRenderingContext2D | null = null;
   const textWidth = (x: string) => { let n = 0; for (const c of x) { let v = chars.get(c); if (v === undefined) { v = cx!.measureText(c).width; chars.set(c, v) } n += v } return n };
   /* only compared within its column: a price by its digits (the figures are tabular), a word that comes back (a pattern's name, a
      stage, a value of the same stock) once */
   const PRICES = new Set(['c', 'b', 't', 'i']), words = new Map<string, number>(), values = new Map<number, number>();
-  function widthOf(c: (typeof COLS)[number], r: Row): number {
+  function widthOf(c: Column, r: Row): number {
     if (c.k === 'tk') return 0;
     if (PRICES.has(c.k)) { const v = c.v(r) as number | null; return v == null ? 0 : v < 0.5 ? 1 : 1 + Math.floor(Math.log10(Math.round(v))) }
     if (c.k === 'val') { const v = r.value20; let n = values.get(v); if (n === undefined) values.set(v, n = textWidth(c.show(r))); return n }
@@ -141,12 +158,13 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
       head on one line in the weight of a sorted head; the widest sort mark (" ▼3" as this browser draws it) stands in the room
       after it (T9) */
   function measure(drawn: HTMLTableRowElement[], far: HTMLTableRowElement[]) {
+    grown = scaleOf(tw);
     t.querySelector(':scope > colgroup')?.remove(); t.style.tableLayout = 'auto'; t.style.width = 'auto';
     t.style.setProperty('--nm', NAME_MAX + 'px'); t.style.setProperty('--px', PADX + 'px');
     const ths = [...(t.tHead as HTMLTableSectionElement).rows[0].cells];
     const cx = (fit as any).c || ((fit as any).c = document.createElement('canvas').getContext('2d'));
     const probe = document.createElement('span'); probe.className = 'ar'; probe.style.fontWeight = '600'; probe.textContent = '▼3'; ths[0].appendChild(probe);
-    const mark = Math.ceil(probe.getBoundingClientRect().width + parseFloat(getComputedStyle(probe).marginLeft)); probe.remove();
+    const mark = Math.ceil(probe.getBoundingClientRect().width * grown + Math.max(MARK_GAP, parseFloat(getComputedStyle(probe).marginLeft))); probe.remove();
     const fonts = ths.map(h => { const f = getComputedStyle(h); return `${f.fontStyle} 600 ${f.fontSize} ${f.fontFamily}` });
     const sample = drawn.slice(0, 200), wf = COLS.map((_, i) => Math.max(0, ...far.map(r => ink(r.cells[i])))), ws = COLS.map((_, i) => sample.map(r => ink(r.cells[i])));
     const p90 = (v: number[]) => { const q = [...v].sort((a, b) => a - b); return q[Math.floor(q.length * 0.9)] ?? 0 };
@@ -154,10 +172,10 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     // the two text columns as they give way: the ticker's cell (logo, ticker, the name line at most nm px) and the pattern's
     const iTk = COLS.findIndex(c => c.k === 'tk'), iPat = COLS.findIndex(c => c.k === 'pat');
     const tkRows = sample.map(r => { const c = r.cells[iTk], d = c.querySelector('.tkc > div'), lo = c.querySelector('.tkc')?.getBoundingClientRect().left ?? 0;
-      return { lead: d ? d.getBoundingClientRect().left - lo : 0, b: textW(c.querySelector('b')), nm: textW(c.querySelector('small')) } });
+      return { lead: d ? (d.getBoundingClientRect().left - lo) * grown : 0, b: textW(c.querySelector('b')), nm: textW(c.querySelector('small')) } });
     // the longest name, not most of them: a pattern's name is one of a short list and is cut only where nothing else gives way (EXEC-REFINE-23DEC D14)
     const patInk = Math.ceil(Math.max(0, ...[...sample, ...far].map(r => { const c = r.cells[iPat], g = c.querySelector('svg'), tx = [...c.childNodes].find(x => x.nodeType === 3);
-      if (!tx || !rg) return 0; rg.selectNodeContents(tx); const q = rg.getBoundingClientRect(); return q.right - (g ? g.getBoundingClientRect().left : q.left) })));
+      if (!tx || !rg) return 0; rg.selectNodeContents(tx); const q = rg.getBoundingClientRect(); return (q.right - (g ? g.getBoundingClientRect().left : q.left)) * grown })));
     return (labels: string[]) => {
       const hw = labels.map((l, i) => { cx.font = fonts[i]; return Math.ceil(cx.measureText(l).width) });
       const own = cells.map((v, i) => Math.ceil(Math.max(hw[i], v)));
@@ -187,21 +205,30 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     pc = most(PAT_MIN, Math.max(PAT_MIN, M.patInk), v => fits(nm, px, v)); if (fits(nm, px, pc)) return { nm, px, pc };
     return null;
   }
+  /** the box the columns were fitted to: its observer asks for no second fit of the same size */
+  let w0 = 0, h0 = 0;
   function fit() {
-    const W = tw.clientWidth; if (!W || !t.tBodies[0]) return;
+    const W = tw.clientWidth; if (!W || !t.tBodies[0]) return; w0 = W;
     const drawn = [...t.tBodies[0].rows].filter(r => !r.classList.contains('vsp'));
     if (!drawn.length) { t.querySelector(':scope > colgroup')?.remove(); t.style.tableLayout = ''; t.style.width = ''; return }
     const n = COLS.length, left = COLS.map(c => !!c.l);
     /* measured at the cells' natural widths (no column cut by a former fit): the whole heads where the columns fit with them
        as they are; else the shorter heads and the steps above, first at the table's own size, then dense */
     const whole = COLS.map(c => c.h), brief = COLS.map(c => c.s || c.h);
-    t.classList.remove('dense');
+    t.classList.remove('dense', 'nonm');
     const fb = widest(), far = fb ? [...fb.rows] : [], own = measure(drawn, far);
     let M = own(whole), P = plan(M, W), sh = false;
     if (!P || P.nm < NAME_MID || P.px < PADX || Number.isFinite(P.pc)) {
       sh = true; M = own(brief); P = plan(M, W);
       // the dense size where it shows more of the pattern's name (KS-01: a name read whole at 12 px beats a cut one at 13)
       if (!P || Number.isFinite(P.pc)) { t.classList.add('dense'); const D = measure(drawn, far)(brief), Q = plan(D, W); if (Q && (!P || !Number.isFinite(Q.pc) || Q.pc / D.patInk > P.pc / M.patInk)) { M = D; P = Q } else { t.classList.remove('dense'); M = own(brief) } }
+    }
+    /* a list beside the chart: before a name line of a few letters or a cut pattern, the name line goes whole (it is in the row's title
+       and in the window of every column) and the rows are shorter */
+    if (opt.brief && (!P || P.nm < NAME_MID || P.px < PADX || Number.isFinite(P.pc))) {
+      t.classList.remove('dense'); t.classList.add('nonm'); sh = false; M = measure(drawn, far)(whole); P = plan(M, W);
+      if (!P || P.px < PADX || Number.isFinite(P.pc)) { sh = true; M = measure(drawn, far)(brief); P = plan(M, W) }
+      if (!P || Number.isFinite(P.pc)) { t.classList.add('dense'); M = measure(drawn, far)(brief); P = plan(M, W) }
     }
     fb?.remove();
     if (sh !== short) { short = sh; [...(t.tHead as HTMLTableSectionElement).rows[0].cells].forEach((h, i) => { if (h.firstChild) h.firstChild.textContent = short ? brief[i] : whole[i] }); notesLine() }
@@ -224,8 +251,17 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     t.querySelector(':scope > colgroup')?.remove();
     setGaps(t, fitted); t.style.tableLayout = 'fixed'; t.style.width = widths.reduce((a, b) => a + b, 0).toFixed(2) + 'px';
   }
-  /* T2: whole rows, 5 to 12 of them (the rows are 44 px, the head as laid out) */
+  /* T2: whole rows, 5 to 12 of them (the rows are 44 px, the head as laid out); a list that fills its card (T3) as many as the card
+     holds, each a little taller so that they end on its foot */
   function height() {
+    if (opt.fill) {
+      tw.style.height = ''; tw.style.flex = '1 1 0';
+      const fr = tw.offsetHeight - tw.clientHeight, base = t.classList.contains('nonm') ? ROW_SHORT : ROW, up = scaleOf(tw), room = (tw.getBoundingClientRect().height - headH()) * up - fr, k = Math.max(3, Math.floor(room / base)), was = RH;
+      RH = rows.length > k ? Math.floor(Math.max(base, room / k) * 64) / 64 : base; t.style.setProperty('--rh', RH + 'px');
+      tw.style.flex = 'none'; tw.style.height = rows.length ? (headH() * up + fr + Math.min(k, rows.length) * RH) + 'px' : '';
+      if (was !== RH) body();
+      return;
+    }
     const k = Math.max(5, Math.min(12, rows.length)), sb = tw.offsetHeight - tw.clientHeight;
     tw.style.height = rows.length ? (headH() + k * RH + Math.max(0, sb)) + 'px' : '';
   }
@@ -266,10 +302,11 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
       say it too) */
   function notesLine() {
     if (!rows.length) return;
-    foot.textContent = 'Breakout and target are geometry from the pattern\'s height, not a forecast. Textbook = meets the strict published standard of its pattern; Lower TF = a sideways box short enough to read as a channel on a lower timeframe. Both are marks, not filters (a search for "Textbook" finds them). '
+    const words = 'Breakout and target are geometry from the pattern\'s height, not a forecast. Textbook = meets the strict published standard of its pattern; Lower TF = small enough to read as the same pattern on a lower timeframe (a short sideways box, a short continuation, a small triple top or bottom). Both are marks, not filters (a search for "Textbook" finds them). '
       + (short ? 'To go = To breakout or To target, the move from the close to the breakout (passed once broken) or to the target; Fails at = Invalidation, the price that ends the pattern; '
         + 'Age = Age bars, since the breakout or since first seen; Value = Value 20D, the average value traded a day over 20 days; Vol = Volume ÷ 20 bars, the last bar\'s volume ÷ its 20-bar average.'
         : 'Value 20D = average value traded a day; Volume ÷ 20 bars = the last bar\'s volume ÷ its 20-bar average.');
+    if (opt.brief) { foot.innerHTML = KEYS_LINE; foot.title = words } else foot.textContent = words;
   }
   function notes() {
     const lab = (k: string) => colName(k);
@@ -302,13 +339,28 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     if (!opts.keepScroll) tw.scrollTop = 0;
     body();
     const ns = stocksOf(rows);
-    count.textContent = rows.length ? `${rows.length.toLocaleString('en-US')} pattern${rows.length === 1 ? '' : 's'} on ${ns.toLocaleString('en-US')} stock${ns === 1 ? '' : 's'} · click a row to draw it` : '';
-    if (!rows.length) { foot.innerHTML = empty; widths = null; t.querySelector(':scope > colgroup')?.remove(); t.style.width = ''; t.style.tableLayout = ''; tw.style.height = ''; setSig = ''; tw.hidden = !!empty; notes(); return }
+    count.textContent = !rows.length ? '' : opt.brief ? `${rows.length.toLocaleString('en-US')} on ${ns.toLocaleString('en-US')} stock${ns === 1 ? '' : 's'}` : `${rows.length.toLocaleString('en-US')} pattern${rows.length === 1 ? '' : 's'} on ${ns.toLocaleString('en-US')} stock${ns === 1 ? '' : 's'} · click a row to draw it`;
+    if (!rows.length) { foot.innerHTML = empty; foot.title = ''; widths = null; t.querySelector(':scope > colgroup')?.remove(); t.style.width = ''; t.style.tableLayout = ''; tw.style.height = ''; setSig = ''; tw.hidden = !!empty; notes(); return }
     tw.hidden = false;
     notesLine();
     if (sig !== setSig || !widths) { setSig = sig; fit() } else apply();
     height(); notes();
   }
-  if (typeof ResizeObserver !== 'undefined') { let w0 = 0; new ResizeObserver(() => { if (tw.clientWidth !== w0) { w0 = tw.clientWidth; fit(); height() } }).observe(tw) }
-  return { set, mark, reveal, rows: () => rows, keys: () => keys, refit: () => { fit(); height() }, first: () => rows[0] ?? null };
+  /* a new width fits the columns again; while a border is dragged, once the pointer rests (split.ts) */
+  if (typeof ResizeObserver !== 'undefined') {
+    let wait = 0; const card = tw.parentElement as HTMLElement;
+    const again = () => { clearTimeout(wait); if (dragging()) wait = window.setTimeout(again, 90); else { fit(); height() } };
+    new ResizeObserver(() => { const w = tw.clientWidth, h = opt.fill ? card.clientHeight : 0; if (w !== w0) { w0 = w; h0 = h; again() } else if (h !== h0) { h0 = h; height() } }).observe(opt.fill ? card : tw);
+  }
+  /** other columns: the widths are measured again; a sort by a column that leaves goes with it (T9, ERRORS M1107) */
+  function setCols(c: Column[]) {
+    if (c.map(x => x.k).join() === COLS.map(x => x.k).join()) return;
+    COLS = c; rowW = new WeakMap(); widths = null; const kept = keys.filter(k => COLS.some(x => x.k === k.k)), other = kept.length !== keys.length; keys = kept;
+    if (!t.tHead) return;
+    t.querySelector(':scope > colgroup')?.remove(); t.tHead.remove(); if (other) rows = sorted(rows);
+    t.insertAdjacentHTML('afterbegin', head()); body(); if (rows.length) { fit(); height() } notes();
+  }
+  /** while the border beside it is dragged the list keeps its width (its card clips it): its rows are not laid out on every move */
+  const hold = (on: boolean) => { tw.style.width = on ? tw.offsetWidth + 'px' : '' };
+  return { set, setCols, hold, mark, reveal, rows: () => rows, keys: () => keys, refit: () => { fit(); height() }, first: () => rows[0] ?? null };
 }

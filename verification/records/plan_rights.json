@@ -220,6 +220,11 @@
    "kind": "flag",
    "unit": null
   },
+  "screener2.view": {
+   "display_name": "New Screener",
+   "kind": "flag",
+   "unit": null
+  },
   "sector.example": {
    "display_name": "Sector Analysis example",
    "kind": "flag",

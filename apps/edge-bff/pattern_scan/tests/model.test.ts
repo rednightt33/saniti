@@ -4,10 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import { PATTERN_TYPES } from '../../chartpatterns/src/types.ts';
 import { orderRows } from '../../shared/table-sort.ts';
-import {
+import { clearOf,
   ALL_TYPES, anchorLabel, cmpKey, COLS, counts, dateTicks, defaultCmp, defaultFilters, FAMS, famN, fitY, fPct, fPrice, fRp, fTimes, geoOf, GLYPH,
   historyBars, homeX, homeY, joined, joinStep, keyLab, keyMin, limits, lineAt, match, ownTarget, parseKey, patOf, PATTERNS, periodOf, placeBox, pname, POLE_BYTES, POLE_CAP, POLE_TARGET_FACTOR,
-  poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, shapeAnchors, SHAPES, shapeN, slotsOf, STG, stageRank, stageTag, stageWord, endOf, TFS, tfPlace, timeAt, type Box, type Poles,
+  poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, shapeAnchors, SHAPES, shapeN, scanLeft, leftWords, waiting, slotsOf, STG, STG_G, stageRank, stageTag, stageWord, endOf, TFS, tfPlace, timeAt, type Box, type Poles,
 } from '../src/model.ts';
 import type { Row } from '../src/types.ts';
 
@@ -18,22 +18,26 @@ const row = (o: Partial<Row> = {}): Row => ({
   anchors: [], lines: [], value20: 5e9, rvol: 1.2, ...o,
 });
 
-describe('the catalogue: the engine\'s 36 types as 18 shapes in 7 families', () => {
+describe('the catalogue: the engine\'s 32 types as 16 shapes in 6 families', () => {
   it('names every type of the engine once, each shape with its up and its down type', () => {
     expect(PATTERNS.map(p => p.k).sort()).toEqual([...PATTERN_TYPES].sort());
-    expect(SHAPES.length).toBe(18); expect(FAMS.length).toBe(7);
-    expect(new Set(SHAPES.map(s => s.f))).toEqual(new Set([0, 1, 2, 3, 4, 5, 6]));
+    expect(SHAPES.length).toBe(16); expect(FAMS.length).toBe(6);
+    expect(new Set(SHAPES.map(s => s.f))).toEqual(new Set([0, 1, 2, 3, 4, 5]));
     for (const s of SHAPES) expect(GLYPH[s.s], s.s).toBeTruthy();
-    expect(PATTERNS.filter(p => p.d === 1).length).toBe(18);
+    expect(PATTERNS.filter(p => p.d === 1).length).toBe(16);
+  });
+  it('the Base kinds are gone from the catalogue (the user 2026-12-25, "hapus base", CP217); a row of one stored by an older engine is not shown', () => {
+    expect([...SHAPES.map(s => s.n), ...FAMS].filter(n => /base/i.test(n))).toEqual([]);
+    expect(match(row({ type: 'rally_base_rally' }), defaultFilters())).toBe(false); expect(match(row(), defaultFilters())).toBe(true);
   });
   it('every pattern found is named "Potential …"; a type the catalogue does not know keeps its own words', () => {
-    expect(pname({ type: 'rally_base_drop', dir: -1 })).toBe('Potential Rally-Base-Drop');
+    expect(pname({ type: 'support_breakdown', dir: -1 })).toBe('Potential Support Breakdown');
     expect(pname({ type: 'new_shape_up', dir: 1 })).toBe('Potential New Shape Up');
     expect(patOf('new_shape_up', 1).s).toBe('');
   });
   it('the stage words: "In play" for the engine\'s confirmed (PS-R10, CP67), without an arrow; a closed one by how it ended (CP83)', () => {
     expect(stageWord({ stage: 'confirmed', t_confirmed: '2026-12-01' })).toBe('In play');
-    expect(STG.map(x => x[1])).toEqual(['Active', 'Forming', 'Awaiting', 'In play', 'Every closed', 'Reached', 'Failed', 'Expired', 'Not broken out']);
+    expect(STG.map(x => x[1])).toEqual(['All', 'Active', 'Forming', 'Awaiting', 'In play', 'Closed', 'Reached', 'Failed', 'Expired', 'Not broken out']);
     expect(STG.find(x => x[1] === 'In play')![0]).toBe('confirmed');
     /* a failure or an expiry before any breakout is not a failed or an expired breakout, with or without the worker's kind */
     expect(stageWord({ stage: 'failed', t_confirmed: null })).toBe('Not broken out');
@@ -74,6 +78,26 @@ describe('the filters only hide what the screen found', () => {
     expect(pick('closed')).toHaveLength(5); expect(pick('act')).toHaveLength(0);
     expect(endOf(row({ stage: 'failed', t_confirmed: '2026-12-01', end_kind: 'no_breakout' }))).toBe('no_breakout');   // the worker's kind wins
   });
+  it('the page opens on patterns of 1B a day or more, a stock without a figure left out (CP245)', () => {
+    expect(F.liq).toBe('1b'); expect(match(row({ value20: 1e9 }), F)).toBe(true); expect(match(row({ value20: 9.9e8 }), F)).toBe(false); expect(match(row({ value20: null }), F)).toBe(false);
+  });
+  it('how long a running screen still takes, from the pace of the timeframes not finished (CP246)', () => {
+    expect(scanLeft([])).toBe(null); expect(scanLeft([{ t: 0, by: { '1D': 0 } }, { t: 20000, by: { '1D': 0 } }])).toBe(null);
+    // one timeframe at 1% a second, half done: 50 s; two sharing the worker's time: what each would need, halved over the two
+    expect(scanLeft([{ t: 0, by: { '1D': 0.3 } }, { t: 20000, by: { '1D': 0.5 } }])).toBeCloseTo(50000, 0);
+    expect(scanLeft([{ t: 0, by: { '1D': 1, '4h': 0, '1h': 0 } }, { t: 10000, by: { '1D': 1, '4h': 0.1, '1h': 0.05 } }])).toBeCloseTo((90000 + 190000) / 2, 0);
+    expect([null, 20000, 61000].map(x => leftWords(x))).toEqual(['Reading prices…', 'Under 1 min left', 'About 2 min left']);
+    // 1h and 15m have not begun while 4h goes on: the time of 4h, and what comes after it (B8-F1); nothing begun, or one that stands still: not known
+    const by = { '1D': 1, '4h': 0.6, '1h': 0, '15m': 0 } as const;
+    expect(scanLeft([{ t: 0, by: { '1D': 1, '4h': 0.4, '1h': 0, '15m': 0 } }, { t: 20000, by }])).toBeCloseTo(40000, 0); expect(waiting(by)).toEqual(['1h', '15m']);
+    expect(leftWords(40000, waiting(by), ['4h'])).toBe('4h: under 1 min, then 1h and 15m'); expect(waiting({ '1D': 0, '4h': 0 })).toEqual([]);
+    expect(scanLeft([{ t: 0, by }, { t: 20000, by }])).toBe(null);
+  });
+  it('a stage alone, its group, or all: every pattern is in exactly one stage, one group and in All (CP245)', () => {
+    const ends = [row({ stage: 'forming' }), row({ stage: 'awaiting' }), row({ stage: 'confirmed', t_confirmed: '2026-12-01' }), row({ stage: 'reached', t_confirmed: '2026-12-01' }), row({ stage: 'failed', t_confirmed: '2026-12-01' }), row({ stage: 'expired', t_confirmed: '2026-12-01' }), row({ stage: 'failed', t_confirmed: null })];
+    const n = (st: string) => ends.filter(r => match(r, { ...F, st })).length;
+    expect(n('all')).toBe(7); expect(STG_G.map(g => [n(g.k), g.in.reduce((a, [k]) => a + n(k), 0)])).toEqual([[3, 3], [4, 4]]); expect(STG_G.every(g => g.in.every(([k]) => n(k) === 1))).toBe(true);
+  });
   it('quality, liquidity, volume, sector, distance, target and search', () => {
     expect(match(row({ textbook: true }), F)).toBe(true); expect(match(row(), F)).toBe(true);   // CP95: Textbook is a mark, no filter
     expect(match(row({ value20: 5e9 }), { ...F, liq: '10b' })).toBe(false); expect(match(row({ value20: null }), { ...F, liq: '1b' })).toBe(false);
@@ -92,7 +116,7 @@ describe('the filters only hide what the screen found', () => {
     const c = counts([row(), row({ id: 'b' }), row({ type: 'bearish_pennant', dir: -1 }), row({ tf: '4h' })]);
     const flag = SHAPES.find(s => s.s === 'flag')!;
     expect(shapeN(c, flag, '1D', 1)).toBe(2); expect(famN(c, 0, '1D', -1)).toBe(1); expect(famN(c, 0, '4h', 1)).toBe(1);
-    expect(ALL_TYPES().size).toBe(36);
+    expect(ALL_TYPES().size).toBe(32);
   });
 });
 
@@ -165,6 +189,28 @@ describe('the chart\'s default view (the user 2026-12-17)', () => {
     lines: [{ role: 'pole', a: { t: 'k120', price: 800 }, b: { t: 'k140', price: 1000 } }, { role: 'upper', a: { t: 'k140', price: 1000 }, b: { t: 'k180', price: 980 } }, { role: 'lower', a: { t: 'k150', price: 950 }, b: { t: 'k180', price: 930 } }],
   });
   const g = geoOf(r, keys);
+  it('draws only the kinds of line the agreed mockup shows: a continuation box\'s low, or any kind the engine adds, is left out and does not stretch the view (CP204 (3), ERRORS M1333)', () => {
+    const plain = geoOf(r, keys), more = geoOf({ ...r, lines: [...r.lines, { role: 'box_low', a: { t: 'k140', price: 300 }, b: { t: 'k180', price: 300 } }, { role: 'a_new_kind', a: { t: 'k140', price: 5000 }, b: { t: 'k180', price: 5000 } }] }, keys);
+    expect(more).toEqual(plain); expect(more.lines.map(l => l.role)).toEqual(['pole', 'upper', 'lower']);
+  });
+  it('CP209 (1): the area of a continuation runs over its whole pause, to the breakout or the newest bar; every other pattern\'s ends at its last point', () => {
+    const an = [{ role: 'pole_start', t: 'k120', price: 800, kind: 'L' as const, provisional: false }, { role: 'pole_end', t: 'k140', price: 1000, kind: 'H' as const, provisional: false }, { role: 'correction_low', t: 'k150', price: 950, kind: 'L' as const, provisional: false }];
+    const c = row({ type: 'continuation_up', t_start: 'k120', anchors: an, t_confirmed: null, t_outcome: null, lines: [{ role: 'pole', a: { t: 'k120', price: 800 }, b: { t: 'k140', price: 1000 } }, { role: 'neckline', a: { t: 'k140', price: 1010 }, b: { t: 'k150', price: 1010 } }] });
+    const at = (x: Partial<Row>) => { const q = geoOf({ ...c, ...x }, keys); return [q.xForm, q.xEnd, q.xArea, q.pause] };
+    expect(at({})).toEqual([140, 150, 199, 950]);                                        // waiting: the newest bar
+    expect(at({ t_confirmed: 'k170', t_outcome: 'k190' })).toEqual([140, 150, 170, 950]);   // broken out: the breakout
+    expect(at({ t_outcome: 'k180', stage: 'expired' })).toEqual([140, 150, 180, 950]);      // ended without one: that bar
+    expect([g.xArea, g.pause]).toEqual([g.xEnd, null]);
+  });
+  it('a point\'s label stands clear of the lines that would cross it, on the side it stands (ERRORS M1336)', () => {
+    const near: [number, number, number, number][] = [[100, 88, 200, 88]];                // a line 12 px above a point at (100, 100)
+    expect(clearOf(near, 92, 108, 92, false)).toBe(83);                                  // P1 above its point: over the line
+    expect(clearOf([[100, 108, 200, 108]], 92, 108, 114, true)).toBe(120);               // the mirror, under it
+    expect(clearOf([[100, 100, 200, 100]], 92, 108, 92, false)).toBe(92);                // the line through the point itself: no change
+    expect(clearOf([[120, 88, 200, 88]], 92, 108, 92, false)).toBe(92);                  // a line beside the text
+    expect(clearOf([[100, 88, 200, 88], [90, 78, 200, 78]], 92, 108, 92, false)).toBe(73);  // two lines, one after the other
+    expect(clearOf([[92, 40, 108, 200]], 92, 108, 92, false)).toBe(92);                  // too steep to clear within 30 px: it stays
+  });
   it('places the pattern on its bars', () => {
     expect(g.an.map(a => a.x)).toEqual([120, 140, 150, 160]); expect(g.xForm).toBe(140); expect(g.brk).toEqual({ xa: 140, pa: 1000, xb: 180, pb: 980 });
     expect(lineAt(g.brk!, 160)).toBeCloseTo(990, 9);
@@ -338,8 +384,22 @@ describe('the pole\'s start the person sets (PS-R2)', () => {
 
 /* CP81 (the user 2026-12-18: "keyword search jg harus semua table, not just ticker"; the screenshot: "resistance" found no
    pattern): the search box reads every column as the table shows it. */
-import { rowText, searchHit, STAGE_ORDER } from '../src/model.ts';
+import { lowerTfNote, rowText, searchHit, STAGE_ORDER } from '../src/model.ts';
 import { cell } from '../src/table.ts';
+/* CP170 (the user 2026-12-24: a triple the engine reads by its second way "masuk ke lower TF"): the tag's sentence says
+   what the row is. A box keeps its bars; any other pattern is named by its own name, so no type is listed here. */
+describe('the Lower TF tag says why the row carries it (CP36, CP129, CP170)', () => {
+  it('a box by its bars, a triple top or bottom and a continuation by their own names', () => {
+    expect(lowerTfNote(row({ type: 'resistance_breakout', lower_tf: true, box_bars: 22 }))).toBe('a box of 22 bars: may read as a sideways channel on a lower timeframe');
+    expect(lowerTfNote(row({ type: 'triple_top', dir: -1, lower_tf: true }))).toBe('a small triple top: may read as a triple top on a lower timeframe');
+    expect(lowerTfNote(row({ type: 'triple_bottom', lower_tf: true }), true)).toBe('A small triple bottom: it may read as a triple bottom on a lower timeframe');
+    expect(lowerTfNote(row({ type: 'continuation_up', lower_tf: true }))).toBe('a small continuation up: may read as a continuation up on a lower timeframe');
+  });
+  it('the table\'s tag carries that sentence, and only on a row with the mark', () => {
+    expect(cell(row({ type: 'triple_top', dir: -1, lower_tf: true }), 'pat')).toContain('title="A small triple top: it may read as a triple top on a lower timeframe">Lower TF</span>');
+    expect(cell(row({ type: 'triple_top', dir: -1 }), 'pat')).not.toContain('Lower TF');
+  });
+});
 describe('the search reads every column as shown (CP81)', () => {
   const F = defaultFilters();
   const rs = row({ type: 'resistance_breakout', dir: 1, stage: 'confirmed', t_confirmed: '2026-12-01', textbook: true, tf: '4h', close: 1234, breakout: 1780, to_target: -0.097, progress: 0.36 });

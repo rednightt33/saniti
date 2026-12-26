@@ -12,9 +12,11 @@ data untouched (dev test 1,907 -> 224 MB in 1.4 s). A restart (about 12 s withou
 Telegram button's, and it never cuts a job (M443).
 
 Guards (checks()), read at one minute:
-  time (a run stops at once): a cron of another service within --margin minutes either side (45; its own cron left
-       out), the B6 windows (00:00-01:45 and 12:00-13:20 UTC, the publisher's), or the database activity cannot be read
-       (activity_unreadable: a role that does not see the other sessions, such as pgweb, would see no job, M443);
+  time (a run stops at once): a cron of another service that works on this Postgres within --margin minutes either side
+       (45; its own cron left out; works_here: a service that holds this database's address, read live, so a job of
+       another database never counts, ERRORS M1177), the B6 windows (00:00-01:45 and 12:00-13:20 UTC, the publisher's),
+       or the database activity cannot be read (activity_unreadable: a role that does not see the other sessions, such as
+       pgweb, would see no job, M443);
   work (waited for by a restart and by a Run Now eviction, a scheduled eviction waits for the next tick instead):
        active_statements  another client statement runs
        open_transaction   a client session is idle in a transaction (M443)
@@ -37,7 +39,9 @@ A postgres-memory-cron run (--cron; cronSchedule EVICT_SCHEDULE, every 30 minute
                    memory and the switch ignored, waiting up to EVICT_WAIT_MINUTES (30) for the work guards.
   PG_RESTART_MODE "check" decides and reports without acting, "apply" acts.
   Telegram (telegram-monitor source Postgres_Restart): evicted, refused, failed, check; for a restart also manual,
-  started and success. A scheduled run that does nothing sends nothing (its log line says why).
+  started and success. A scheduled run that does nothing sends nothing (its log line says why), but for one a day
+  (STUCK_TICK) when the time guards leave no tick of the next 24 hours free: refused, for the cleaning and the button would
+  stay shut and nobody would know (M1177: 30 hours).
 
 Hand use (an agent): python3 scripts/restart_postgres.py [--apply] [--force] [--margin 45] prints the verdict of a
 restart (--apply restarts when every guard passes; --force skips only the memory threshold, never a job guard);
@@ -53,9 +57,11 @@ otherwise pgweb. Nothing secret is printed; the output names the variable that w
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -67,6 +73,7 @@ WIB = timezone(timedelta(hours=7))
 SOURCE = 'Postgres_Restart'                         # telegram-monitor source (parse_postgres_restart)
 SERVICE = 'postgres-memory-cron'
 EVICT_SCHEDULE = '15,45 * * * *'                    # every 30 minutes, off the :00/:30 ticks the other crons start on
+STUCK_TICK = (2, 15)                                # the tick (UTC, 09:15 WIB) that tells when no tick is free (M1177)
 SCHEDULE_SLACK_MINUTES = 10                         # a start this long after its own cron fired is that tick's run
 MANUAL_TELEGRAM_MINUTES = 15                        # a RESTART_POSTGRES command this recent makes the run manual
 WAIT_STEP_SECONDS = 300
@@ -178,6 +185,12 @@ def run_kind(now, telegram_manual, own_cron):
     return 'manual-railway'
 
 
+def at_tick(now, tick):
+    """Whether the run that started at `now` is the one of the tick (hour, minute) of this day."""
+    late = now - now.replace(hour=tick[0], minute=tick[1], second=0, microsecond=0)
+    return timedelta(0) <= late <= timedelta(minutes=SCHEDULE_SLACK_MINUTES)
+
+
 def cron_matches(expr, t):
     """True when the 5-field cron expression fires at minute t (UTC; lists, ranges, steps and *)."""
     fields = expr.split()
@@ -224,7 +237,7 @@ def cron_schedules(services):
 
 
 def crons_due(crons, now, margin, skip=None):
-    """'<service> (<cron>) at HH:MM UTC' for every cron of another service firing within margin minutes of now."""
+    """(service, '<service> (<cron>) at HH:MM UTC') for every cron of another service firing within margin minutes of now."""
     due = []
     for name, cron in crons.items():
         if name == skip:
@@ -232,9 +245,48 @@ def crons_due(crons, now, margin, skip=None):
         for k in range(-margin, margin + 1):
             t = now + timedelta(minutes=k)
             if cron_matches(cron, t):
-                due.append(f'{name} ({cron}) at {t:%H:%M} UTC')
+                due.append((name, f'{name} ({cron}) at {t:%H:%M} UTC'))
                 break
     return due
+
+
+def addresses(services):
+    """How a service reaches this Postgres: the private host of this service's own DATABASE_URL and the public proxies."""
+    host = urllib.parse.urlsplit(os.environ.get('DATABASE_URL') or '').hostname or 'postgres.railway.internal'
+    proxies = gql('query($s:String!,$e:String!){tcpProxies(serviceId:$s,environmentId:$e){domain proxyPort}}',
+                  {'s': services['Postgres'], 'e': ENV})['tcpProxies']
+    return [host] + [f"{p['domain']}:{p['proxyPort']}" for p in proxies or []]
+
+
+def works_here(services):
+    """A test for crons_due's names: does the service work on this Postgres? ERRORS M1177: the guard counted every cron of
+    the project, so asset-publisher, hourly on Postgres-Assets, left no moment free and the cleaning stopped for 30 hours.
+    Derived from the live settings: a service works here when one of its variables holds this database's address, however
+    the variable is named or composed. Only the answer is kept, never a value. A service whose variables cannot be read, or
+    has none, counts as before."""
+    known, found = {}, []
+
+    def here(name):
+        if name not in known:
+            known[name] = True
+            try:
+                if not found:
+                    found.extend(addresses(services))
+                values = gql('query($p:String!,$e:String!,$s:String!){variables(projectId:$p,environmentId:$e,serviceId:$s)}',
+                             {'p': PID, 'e': ENV, 's': services[name]})['variables']
+                at = re.compile('|'.join(rf'(?<![\w.-]){re.escape(a)}(?![\w.-])' for a in found), re.I)
+                known[name] = not values or any(at.search(str(v)) for v in values.values())
+            except (SystemExit, Exception) as e:     # noqa: BLE001  (unread: it counts, and the log says so)
+                log(guard='works_here', service=name, unread=type(e).__name__)
+        return known[name]
+    return here
+
+
+def stuck(crons, now, margin, skip, here):
+    """Whether the time guards leave no tick of the next 24 hours free."""
+    ticks = [t for t in (now + timedelta(minutes=k) for k in range(24 * 60)) if cron_matches(EVICT_SCHEDULE, t)]
+    ours = {n: c for n, c in crons.items() if n != skip and here(n)}
+    return not any(in_b6(t) is None and not crons_due(ours, t, margin) for t in ticks)
 
 
 def in_b6(now):
@@ -315,9 +367,11 @@ def checks(args, services=None, crons=None):
     if window:
         refuse('b6_window', f'inside the B6 window {window} UTC')
     crons = cron_schedules(services) if crons is None else crons
-    due = crons_due(crons, now, getattr(args, 'margin', 45), getattr(args, 'self_service', None))
-    if due:
-        refuse('cron_due', 'a cron runs within the margin: ' + '; '.join(due))
+    due, here = crons_due(crons, now, getattr(args, 'margin', 45), getattr(args, 'self_service', None)), works_here(services)
+    ours = [text for name, text in due if here(name)]
+    out['crons_elsewhere'] = [text for name, text in due if not here(name)]
+    if ours:
+        refuse('cron_due', 'a cron of this database runs within the margin: ' + '; '.join(ours))
     # work (M443, M340)
     act = activity()
     out['activity'] = act
@@ -562,8 +616,12 @@ def cron_main():
     if blocking:
         log(kind=kind, work='evict', action='skipped' if kind == 'scheduled' else 'refused', reasons=blocking,
             refusals=out['refusals'], holders=out.get('holders'), **facts)
+        timed = [c for c in blocking if c in ('cron_due', 'b6_window')]
         if kind != 'scheduled':
             send('refused', dict(facts, reasons=blocking))
+        elif timed and at_tick(now, STUCK_TICK) and stuck(crons, now, args.margin, self_service, works_here(services)):
+            log(kind=kind, work='evict', action='stuck', reasons=timed)
+            send('refused', dict(facts, reasons=timed))
         return 0
     try:
         result = evict()
@@ -578,7 +636,8 @@ def cron_main():
             send('refused', dict(facts, reasons=[reason]))
         return 0
     after = memory_after(services, time.time() - result.get('ms', 0) / 1000)
-    log(kind=kind, work='evict', action='evicted', ms=result.get('ms'), memory_after_gb=after, **facts)
+    log(kind=kind, work='evict', action='evicted', ms=result.get('ms'), memory_after_gb=after,
+        crons_elsewhere=out.get('crons_elsewhere'), **facts)
     send('evicted', dict(facts, ms=result.get('ms'), memory_after_gb=after))
     return 0
 

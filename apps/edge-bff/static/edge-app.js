@@ -413,7 +413,12 @@ let shellGo = null;
 let workspace = null, wsCause = "load", appView = null, appRoute = null;
 const wideScreen = () => !(typeof matchMedia === "function" && matchMedia("(max-width:720px)").matches);
 const wsInUse = () => !!workspace && wideScreen();
-const TICKER_RE = /^[A-Z0-9]{1,12}$/;
+// a ticker is an instrument's code: an IDX code or an asset's CLASS:CODE (shared/instrument-code.ts, through the workspace's
+// copy: EXEC-CRYPTO-PAGES T2); the IDX rule alone where the workspace script is not there
+const TICKER_RE = { test: s => typeof EdgeWorkspace !== "undefined" && EdgeWorkspace.isInstrumentCode ? EdgeWorkspace.isInstrumentCode(s) : /^[A-Z0-9]{1,12}$/.test(s) };
+/* the ticker an address names, as the Terminal reads it (terminal/src/app/tab.ts tabSymbol, ERRORS M1106): typed by hand, ?s=tlkm is
+   TLKM. Read in capitals alone, the tab kept the ticker it had while the address named another (check round agents_20261226-all-r1 B10-F1) */
+const addressTicker = search => (new URLSearchParams(search).get("s") || "").trim().toUpperCase() || null;
 // the ticker a new Terminal tab opens on: the account's last (ml.symbol, set by the page that asks for the Terminal)
 const storedSymbol = () => { try { const s = localStorage.getItem("ml.symbol"); return s && TICKER_RE.test(s) ? s : null; } catch { return null; } };
 // whether this account opens a tab's page (else the shell shows its example or lock page under the strip; App below)
@@ -439,6 +444,10 @@ const wsLink = {
     get pinIcon() { return `<svg class="room-pin-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${ROOM_PIN_D}"/></svg>`; },
     defaultSymbol: storedSymbol,
     tickersAllowed: () => tabOpens("terminal"),
+    // UD715 b: the coins of the asset door, for the search of a new tab
+    holdsAssets: () => Edge.holdsItem("dataset", "assets"),
+    // UD715: the tickers the plan holds (none named: every one), for the live prices of the strip
+    holds: t => { const held = Edge.auth?.access?.limits?.["terminal.tickers"]; return !Array.isArray(held) || held.includes(t); },
     route: (page, sym, how) => appRoute?.(page, sym, how),
     changed: () => { if (appView) updateValue(appView, "wsTick", n => n + 1); },
     // EXEC-REFINE-23DEC D11: the account's copy of the tabs (shared/workspace-account.ts), sent as a preference is
@@ -3682,7 +3691,7 @@ function App() {
         if (!workspace) return;
         const tab = tabOfPath(path), how = wsCause; wsCause = "go";
         if (!wideScreen() || !tab || tab === "monitor" || routeOf(path)?.auth === false) { workspace.show(false); return; }
-        if (how !== "ws") workspace.follow(tab, tab === "terminal" ? new URLSearchParams(routeLocation().search).get("s") : null, how);
+        if (how !== "ws") workspace.follow(tab, tab === "terminal" ? addressTicker(routeLocation().search) : null, how);
         workspace.show(true);
     }, [loc, path, workspace, wsWanted]);
     // the account's access changed (a plan raised or lowered; the locked page and a press on its tab read it again with
@@ -3869,7 +3878,7 @@ const alertNotices = (() => {
    App waits for this read of the session (its "auth" lifecycle), so both are settled before it draws a page. */
 const openingAhead = (() => {
     const read = () => Edge.firstSession(), stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
-    const here = routeLocation(), sym = new URLSearchParams(here.search).get("s");
+    const here = routeLocation(), sym = addressTicker(here.search);
     if (here.pathname !== "/terminal" || typeof EdgeWorkspace === "undefined") return read();
     const tick = sym && TICKER_RE.test(sym) ? sym : null, tabs = wideScreen() ? stored(EdgeWorkspace.WS_KEY) : null;
     const tab = tabs ? EdgeWorkspace.tabAtLoad(tabs, "terminal", tick) : null;

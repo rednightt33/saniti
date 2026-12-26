@@ -53,11 +53,15 @@ export interface Cand {
   /** frozen at the breakout, in view prices: line, target, invalidation, height */
   B: number; T: number; I: number; M: number;
   staticChecks: Check[]; checks: Check[]; passedAtConfirm: boolean; deadReason: string | null;
+  /** the bar its rules were last only asked at (Detector.passes); -1 or none: `checks` are stated already */
+  gatedAt?: number;
 }
 export interface Env { n: number; config: PatternConfig; atr: (number | null)[]; key: (i: number) => string | null;
   /** Bollinger %B per bar (the band pole finder of pole.ts reads it; a value at x uses bars up to x) */
   pctb?: ArrayLike<number | null> }
-export type Draft = Pick<Cand, 'id' | 'type' | 'pts' | 'runRole' | 'lead' | 'data' | 'staticChecks'> & { anchorsKey: string };
+/** a draft may bring its running last low (x4, p4) when its shape began before its last point: wave.ts's continued box
+    (CP117), whose low may stand before the failed breakout it is proposed on */
+export type Draft = Pick<Cand, 'id' | 'type' | 'pts' | 'runRole' | 'lead' | 'data' | 'staticChecks'> & { anchorsKey: string; x4?: number; p4?: number };
 export interface Detector {
   family: string;
   /** nothing of a candidate is announced before its breakout (a family whose candidates overlap by the hundred while
@@ -65,8 +69,9 @@ export interface Detector {
   quietBeforeBreakout?: boolean;
   /** its candidates start with a pole of pole.ts (asked a second time for the pole's nearer start: config.poleStartFar) */
   usesPole?: boolean;
-  /** also asked when the newest point is a view low (a pattern whose first leg runs against its breakout: base.ts) */
-  alsoOnLows?: boolean;
+  /** asked at every bar, and not when a swing point becomes known: a family whose shape is found at its breakout, looking
+      back from it (sideways.ts) */
+  everyBar?: boolean;
   /** New candidates from one scale's swing view (highs and lows in turn, view kinds), called at the bar its newest
       point, a view high, became known. A draft's static checks have all passed; a refusal names its rule. */
   propose(env: Env, v: View, sw: Pivot[], t: number): (Draft | { refused: string; anchors: number[] })[];
@@ -75,25 +80,65 @@ export interface Detector {
   line(c: Cand, x: number, v: View): number;
   /** the rules that read the running last low, at bar u */
   gates(env: Env, c: Cand, v: View, u: number): Check[];
+  /** whether every rule of `gates` passes at bar u, without stating them: the same rules (one list, `Rule` below), the ones
+      that read the whole pattern asked last. It changes nothing in its candidate but what `gates` would. The core then
+      states a waiting candidate's checks once, for the bar they were last read at (settle), and not at every bar
+      (ERRORS M1339: a scan took twice the time, most of it on candidates whose cheap rules failed) */
+  passes?(env: Env, c: Cand, v: View, u: number): boolean;
   /** before the breakout: the reason the candidate is over at bar u (a rule that cannot recover), or null */
   over(env: Env, c: Cand, v: View, u: number): { how: 'expired' | 'failed'; reason: string } | null;
   /** at bar u, in view prices: the measured height and the invalidation level; `pole` true when the height is the
       pattern's pole (its target is then the line + config.poleTargetK x M, CP69 B; else targetK x M) */
   measure(c: Cand, u: number): { M: number; I: number; pole?: boolean };
   /** the lines to draw, in view prices, as far as bar `end` */
-  lines(c: Cand, end: number): { role: Line['role']; a: [number, number]; b: [number, number] }[];
+  /** `level`: the breakout level the pattern reports at this bar (levels.breakout, in view prices), for a family whose
+      line before the breakout is not a fixed anchor (the continuation's box top; ERRORS M1328) */
+  lines(c: Cand, end: number, level?: number): { role: Line['role']; a: [number, number]; b: [number, number] }[];
   fingerprint(env: Env, c: Cand, v: View, f: Feats, ref: number): Record<string, number | null>;
-  /** marks of a confirmed pattern, read at its breakout bar (a level of quality the page can filter on; never a gate) */
-  marks?(env: Env, c: Cand, v: View, f: Feats, ref: number): { textbook?: boolean; lowerTimeframe?: boolean; volumeDriesUp?: boolean };
+  /** marks of a pattern (a level of quality the page can filter on; never a gate), read at bar `ref`: its breakout bar, or
+      before the breakout the newest bar (the bar it ended at) */
+  marks?(env: Env, c: Cand, v: View, f: Feats, ref: number): { textbook?: boolean; volumeDriesUp?: boolean; tidy?: boolean };
+  /** at bar `ref` the pattern is small enough to read as one of a lower timeframe: its flag `lowerTimeframe`, from the
+      first bar it is listed (EXEC-CHART-PATTERNS CP205 (2)), and what the profile's minBarMinutesLowerTf holds back */
+  lowerTimeframe?(env: Env, c: Cand, ref: number): boolean;
+  /** at bar u the candidate's breakout is not judged: another reading of the family holds the structure at that bar and
+      its own line is not passed (the continuation's short reading while the box reading shows the pause; ERRORS M1329).
+      The bar is then read as any other bar of the candidate; read from bars up to u only */
+  holds?(env: Env, c: Cand, v: View, u: number): boolean;
   /** one signal per group: the patterns of a group are duplicates of its first (group key, then the order after
       "breakout confirmed first": smaller sorts first) */
   group(c: Cand): string; order(c: Cand): number[];
+  /** of the readings of one structure with the group's first name and breakout bar, the one whose drawing fits the price
+      best is shown (CP140): figures to sort by, smallest first, read from bars up to the breakout only. The type, the bar
+      and so every event and signal are those of the group's first; without it the first is shown */
+  fit?(env: Env, c: Cand, v: View): number[];
+  /** the points that make a reading the pattern it is: of two shown readings of one type and direction with the same
+      key, one is shown (ERRORS M1311: a double or triple was reported twice, with another bar as its neckline point).
+      Without it only the group decides */
+  same?(c: Cand, env: Env): string;
+  /** whether a later breakout is the one already shown, seen again (the same way, a box that began before that breakout and
+      whose price never came back; sideways.ts): it is hidden behind the first. Reads bars up to the later breakout only, so
+      what was shown stays shown */
+  again?(later: Cand, first: Cand, v: View): boolean;
 }
 /** the multiple of the height a target lies beyond the breakout line: poleTargetK where the height is a pole (CP69 B: "yang
     sifatnya pole, targetnya kita potong 80%"), targetK otherwise */
 export const targetK = (config: PatternConfig, m: { pole?: boolean }): number => m.pole ? config.poleTargetK : config.targetK;
 export const check = (rule: string, value: number, op: Check['op'], limit: number): Check =>
   ({ rule, value, op, limit, pass: op === '<=' ? value <= limit : op === '>=' ? value >= limit : op === '>' ? value > limit : value < limit });
+
+/** a rule of a family's list: stated already, or a function that states it where that reads many bars. Its place in the
+    list is its place in the checks; null: the rule does not apply at this bar */
+export type Rule = Check | (() => Check | null);
+export const stated = (rules: Rule[]): Check[] => rules.map(r => typeof r === 'function' ? r() : r).filter((x): x is Check => x !== null);
+/** how many bars from a to b have no range (their high is their low) */
+export function stillBars(v: View, a: number, b: number): number { let n = 0; for(let x = a; x <= b; x++) if(v.hi[x] === v.lo[x]) n++; return n }
+/** every rule passes: the ones stated already first, then the ones that read many bars, up to the first that fails */
+export function allPass(rules: Rule[]): boolean {
+  for(const r of rules) if(typeof r !== 'function' && !r.pass) return false;
+  for(const r of rules) if(typeof r === 'function' && r()?.pass === false) return false;
+  return true;
+}
 
 /** Scan one stock's bars of one timeframe. `bars.T`, when given, names each bar: keys that sort in time order, each
     after the one before it (the core's bar keys, 'YYYY-MM-DD' or 'YYYY-MM-DDTHH:MM', do). The bars must be complete,
@@ -132,7 +177,8 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
   const views: View[] = [{ d: 1, hi: H, lo: L, cl: C, op: O }, { d: -1, hi: neg(L), lo: neg(H), cl: neg(C), op: neg(O) }];
   const viewOf = (c: Cand) => views[c.d === 1 ? 0 : 1], detOf = new Map(detectors.map(d => [d.family, d]));
   const swings = new Map<string, Swings>();
-  const live: Cand[] = [], all: Cand[] = [], byAnchors = new Map<string, Cand>();
+  /* the candidates still followed, each with its family, its view and the bar its anchors were known at */
+  const live: { c: Cand; det: Detector; v: View; from: number }[] = [], all: Cand[] = [], byAnchors = new Map<string, Cand>();
   const events: PatternEvent[] = [], rejections: Rejection[] = [];
   const emit = (t: number, c: Cand, type: PatternEvent['type'], detail?: string) =>
     events.push({ t, id: c.id, type, stage: c.state as PatternEvent['stage'], ...(detail ? { detail } : {}) });
@@ -153,19 +199,23 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
       else if(u - (c.confirmedAt as number) >= config.maxOutcomeBars) end(c, u, 'expired', 'no outcome in time', isLive);
       return;
     }
+    /* an end before the breakout is an outcome of a pattern that was reported; one never reported, or too small for these
+       bars when it ends (tooSmall), is withdrawn */
+    const ended = (how: 'expired' | 'failed'): State => c.reported && !tooSmall(det, c, v, u) ? how : 'dead';
     const line = det.line(c, u, v), buffer = config.breakoutBufferAtr * (num(atr[u]) ?? 0), isPrice = c.d * line > 0;
     if(isPrice) c.lineAt = u;
     const expired = det.over(env, c, v, u);
-    if(expired && expired.how === 'expired') return end(c, u, c.reported ? 'expired' : 'dead', expired.reason, isLive);
+    if(expired && expired.how === 'expired') return end(c, u, ended('expired'), expired.reason, isLive);
     /* no level at or below zero leaves the engine: a sloping breakout line (a neckline, later a triangle's or a wedge's
        side) that has run out of the price range ends the candidate */
-    if(!isPrice) return end(c, u, c.reported ? 'expired' : 'dead', 'breakout line left the price range', isLive);
-    if(v.cl[u] > line + buffer){
+    if(!isPrice) return end(c, u, ended('expired'), 'breakout line left the price range', isLive);
+    if(v.cl[u] > line + buffer && !(isLive && c.x4 >= 0 && det.holds?.(env, c, v, u))){
       if(!isLive) return end(c, u, 'dead', 'breakout before the structure was known', false);
       if(c.x4 < 0) return end(c, u, 'dead', 'breakout without a last low', true);
       const g = det.gates(env, c, v, u);
-      c.checks = c.staticChecks.concat(g);
+      c.checks = c.staticChecks.concat(g); c.gatedAt = -1;
       if(!g.every(x => x.pass)) return end(c, u, 'dead', 'breakout while a rule fails: ' + g.filter(x => !x.pass).map(x => x.rule).join(', '), true);
+      if(tooSmall(det, c, v, u)) return end(c, u, 'dead', 'a lower timeframe pattern on bars this short', true);
       const m = det.measure(c, u), { M, I } = m, B = line, T = B + targetK(config, m) * M;
       const hasTarget = c.d * T > 0;                                      // module header: a target at or below zero is null
       c.B = B; c.T = T; c.I = I; c.M = M; c.confirmedAt = u; c.state = 'confirmed';
@@ -186,17 +236,36 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
     const failed = det.over(env, c, v, u);
     if(failed && failed.how === 'failed') {
       if(was.x4 >= 0) { c.x4 = was.x4; c.p4 = was.p4; c.structureComplete = was.sc }
-      return end(c, u, c.reported ? 'failed' : 'dead', failed.reason, isLive);
+      return end(c, u, ended('failed'), failed.reason, isLive);
     }
-    const g = det.gates(env, c, v, u);
-    c.checks = c.staticChecks.concat(g);
-    const stage: State = !g.every(x => x.pass) ? 'pending' : u >= c.x4 + c.scale ? 'awaiting' : 'forming';
+    let ok: boolean;
+    if(det.passes) { ok = det.passes(env, c, v, u); c.gatedAt = u }
+    else { const g = det.gates(env, c, v, u); c.checks = c.staticChecks.concat(g); ok = g.every(x => x.pass) }
+    if(ok && tooSmall(det, c, v, u)) ok = false;
+    const stage: State = !ok ? 'pending' : u >= c.x4 + c.scale ? 'awaiting' : 'forming';
     if(stage === 'awaiting' && c.structureComplete === null) c.structureComplete = u;
     if(stage === c.state && (c.reported || stage === 'pending' || !isLive)) return;   // a candidate that formed during its catch-up is announced on its first live bar
     c.state = stage;
     if(!isLive || det.quietBeforeBreakout) return;
     if(stage === 'pending') { if(c.reported) emit(u, c, 'stage', 'a rule fails for now'); return }
     if(!c.reported) { c.reported = true; c.firstSeen = u; emit(u, c, 'seen') } else emit(u, c, 'stage');
+  };
+
+  /* the checks of a candidate whose rules were only asked (Detector.passes), stated for the bar they were last asked at:
+     nothing the rules read has changed since (a bar that ended it put its last low back) */
+  const settle = (det: Detector, c: Cand, v: View) => {
+    if(!(c.gatedAt! >= 0)) return;
+    const g = det.gates(env, c, v, c.gatedAt!); c.checks = c.staticChecks.concat(g); c.gatedAt = -1;
+  };
+
+  /* a pattern small enough to be a lower timeframe's, on bars already shorter than the profile lets that be (config.ts
+     minBarMinutesLowerTf): no pattern at this bar. It waits like one whose rule fails, is shown from the bar it has grown
+     past the mark, and a breakout before that ends it, so it fires no event, no signal and hides no other reading */
+  const tooSmall = (det: Detector, c: Cand, v: View, u: number): boolean => {
+    const b = barLength.minutes;
+    if(!det.lowerTimeframe || b === null || b >= config.minBarMinutesLowerTf) return false;
+    settle(det, c, v);                                                    // a triple's mark is the way that judged it, known once its rules are stated
+    return det.lowerTimeframe(env, c, u);
   };
 
   /* ---- the replay ---- */
@@ -206,11 +275,36 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
     const m = Object.hasOwn(config.minBarMinutes, type) ? config.minBarMinutes[type] : undefined, b = barLength.minutes;
     return m !== undefined && b !== null && b < m;
   };
+  /** take a family's drafts of bar t in as candidates, and bring each up to that bar */
+  const admit = (det: Detector, v: View, scale: number, drafts: ReturnType<Detector['propose']>, t: number) => {
+    for(const draft of drafts){
+     if('refused' in draft) { if(config.diagnostics && rejections.length < config.maxRejections) rejections.push({ t, dir: v.d, scale, reason: `${det.family}: ${draft.refused}`, anchors: draft.anchors }); continue }
+     if(heldBack(draft.type)) { if(config.diagnostics && rejections.length < config.maxRejections) rejections.push({ t, dir: v.d, scale, reason: `${det.family}: bar_minutes (${barLength.minutes} < ${config.minBarMinutes[draft.type]} for ${draft.type})`, anchors: draft.pts.map(p => p.x) }); continue }
+     /* a candidate on a pole the band finder found (pole.ts) is one of its own beside the swings' candidate on the same
+        anchors: it never takes that one's place (the swings' pole may only be known later, at a larger scale) */
+     const viaBand = draft.data.band === 1, sfx = (viaBand ? '|band' : '') + (draft.data.near === 1 ? '|near' : '');
+     const k = `${det.family}|${v.d}|${draft.anchorsKey}${sfx}`;
+     /* the same pole reached as the nearer start by one scale and as the only start by another is one candidate
+        (review 2026-12-17: it was listed twice, as X and X:near) */
+     const twinKey = draft.data.near === 1 ? k.slice(0, -'|near'.length) : `${k}|near`, twin = byAnchors.get(twinKey);
+     const seen = byAnchors.get(k) ?? (twin && twin.data.P === draft.data.P ? twin : undefined);
+     /* the scales that found it up to its breakout (or its end): a later one changes nothing known before */
+     if(seen) { if(seen.confirmedAt === null && !TERMINAL.has(seen.state) && !seen.scales.includes(scale)) seen.scales.push(scale); continue }
+     /* every field written out, in one order: each candidate is read at every bar, and one shape of object for all of
+        them keeps those reads fast (a spread of the draft and a `delete` made each a slow one; ERRORS M1339) */
+     const c: Cand = { id: draft.id + sfx.replaceAll('|', ':'), family: det.family, type: draft.type, d: v.d, scale, scales: [scale], pts: draft.pts, runRole: draft.runRole, lead: draft.lead,
+       x4: draft.x4 ?? -1, p4: draft.p4 ?? NaN, lineAt: -1, data: draft.data, state: 'pending', reported: false,
+       firstSeen: -1, structureComplete: null, confirmedAt: null, outcomeAt: null, B: NaN, T: NaN, I: NaN, M: NaN,
+       staticChecks: draft.staticChecks, checks: draft.staticChecks, passedAtConfirm: false, deadReason: null, gatedAt: -1 };
+     byAnchors.set(k, c); all.push(c); live.push({ c, det, v, from: c.pts[c.pts.length - 1].knownAt });
+     for(let u = c.pts[c.pts.length - 1].x + 1; u <= t && !TERMINAL.has(c.state); u++) step(det, c, v, u, u === t);
+    }
+  };
   for(let t = 0; t < n; t++){
     barLength.push(key(t));
     for(let k = 0; k < live.length; k++){
-      const c = live[k];
-      if(c.pts[c.pts.length - 1].knownAt < t) step(detOf.get(c.family)!, c, viewOf(c), t, true);
+      const x = live[k];
+      if(x.from < t) step(x.det, x.c, x.v, t, true);
     }
     for(const v of views) for(const scale of config.scales){
       const id = `${v.d}|${scale}`;
@@ -218,7 +312,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
       const h = highPivotAt(v.hi, t, scale), l = lowPivotAt(v.lo, t, scale);
       const lastKind = sw.points[sw.points.length - 1]?.kind;
       const order = lastKind === 'H' ? [l, h] : [h, l];                   // the kind that alternates first
-      for(const p of order) if(p && sw.add(p)) for(const det of detectors) if(p.kind === 'H' || det.alsoOnLows){
+      for(const p of order) if(p && sw.add(p)) for(const det of detectors) if(p.kind === 'H' && !det.everyBar){
        const drafts = det.propose(env, v, sw.points, t);
        /* a pole whose start pole.ts moved far back (config.poleStartFar) changes the pattern's size, and a rule measured
           against the pole can fail on it: the candidate on the nearer start is kept beside it, so that what the engine
@@ -227,29 +321,13 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
          if('refused' in d || drafts.some(x => !('refused' in x) && x.anchorsKey === d.anchorsKey && x.data.P === d.data.P && x.data.band === d.data.band)) continue;
          d.data.near = 1; drafts.push(d);
        }
-       for(const draft of drafts){
-        if('refused' in draft) { if(config.diagnostics && rejections.length < config.maxRejections) rejections.push({ t, dir: v.d, scale, reason: `${det.family}: ${draft.refused}`, anchors: draft.anchors }); continue }
-        if(heldBack(draft.type)) { if(config.diagnostics && rejections.length < config.maxRejections) rejections.push({ t, dir: v.d, scale, reason: `${det.family}: bar_minutes (${barLength.minutes} < ${config.minBarMinutes[draft.type]} for ${draft.type})`, anchors: draft.pts.map(p => p.x) }); continue }
-        /* a candidate on a pole the band finder found (pole.ts) is one of its own beside the swings' candidate on the same
-           anchors: it never takes that one's place (the swings' pole may only be known later, at a larger scale) */
-        const viaBand = draft.data.band === 1, sfx = (viaBand ? '|band' : '') + (draft.data.near === 1 ? '|near' : '');
-        const k = `${det.family}|${v.d}|${draft.anchorsKey}${sfx}`;
-        /* the same pole reached as the nearer start by one scale and as the only start by another is one candidate
-           (review 2026-12-17: it was listed twice, as X and X:near) */
-        const twinKey = draft.data.near === 1 ? k.slice(0, -'|near'.length) : `${k}|near`, twin = byAnchors.get(twinKey);
-        const seen = byAnchors.get(k) ?? (twin && twin.data.P === draft.data.P ? twin : undefined);
-        /* the scales that found it up to its breakout (or its end): a later one changes nothing known before */
-        if(seen) { if(seen.confirmedAt === null && !TERMINAL.has(seen.state) && !seen.scales.includes(scale)) seen.scales.push(scale); continue }
-        const c: Cand = { ...draft, id: draft.id + sfx.replaceAll('|', ':'), family: det.family, d: v.d, scale, scales: [scale], x4: -1, p4: NaN, lineAt: -1, state: 'pending', reported: false,
-          firstSeen: -1, structureComplete: null, confirmedAt: null, outcomeAt: null, B: NaN, T: NaN, I: NaN, M: NaN,
-          checks: draft.staticChecks, passedAtConfirm: false, deadReason: null };
-        delete (c as unknown as { anchorsKey?: string }).anchorsKey;
-        byAnchors.set(k, c); all.push(c); live.push(c);
-        for(let u = c.pts[c.pts.length - 1].x + 1; u <= t && !TERMINAL.has(c.state); u++) step(det, c, v, u, u === t);
-       }
+       admit(det, v, scale, drafts, t);
       }
     }
-    for(let k = live.length - 1; k >= 0; k--) if(TERMINAL.has(live[k].state)) live.splice(k, 1);
+    for(const det of detectors) if(det.everyBar) for(const v of views) admit(det, v, config.scales[0], det.propose(env, v, [], t), t);
+    let kept = 0;
+    for(let k = 0; k < live.length; k++) if(!TERMINAL.has(live[k].c.state)) live[kept++] = live[k];
+    live.length = kept;
   }
 
   /* ---- results: every reported candidate whose rules pass at the last bar read (forming, awaiting) or that reached a
@@ -259,6 +337,7 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
   const feats = features(bars, atr), listed: { c: Cand; p: Pattern }[] = [];
   for(const c of all){
     if(!c.reported || c.state === 'dead' || c.state === 'pending') continue;
+    settle(detOf.get(c.family)!, c, viewOf(c));
     listed.push({ c, p: materialize(env, detOf.get(c.family)!, c, viewOf(c), feats) });
   }
   /* one pattern per group in an inventory: the first whose breakout was confirmed (so a confirmed one never loses its
@@ -268,12 +347,47 @@ export function scan(bars: Bars, config: PatternConfig, detectors: Detector[]): 
      order; the others of the group name it */
   /* the last tie-break reads the id after its type name: a change of a NAME never changes which structure is first */
   const tail = (id: string) => id.slice(id.indexOf(':') + 1);
-  const groups = new Map<string, { c: Cand; p: Pattern }[]>();
+  type Listed = { c: Cand; p: Pattern };
+  /* a reading that ended without a breakout (failed, expired: its pole undone, its pause too long, its shape lost)
+     never stands before one of the same structure that is still alive (ERRORS M1301, M1325; the user 2026-12-25:
+     "keluarga pola juga"): it would hide the living one behind a pattern that is over. Among the unconfirmed, the
+     living come first; a confirmed one keeps its place as before */
+  const over = (c: Cand) => c.confirmedAt === null && c.outcomeAt !== null ? 1 : 0;
+  /* the pole's start is chosen by the same rule before the breakout as at it (EXEC-CHART-PATTERNS CP204 (5), the user
+     2026-12-25, "awal tiang pakai A": the farther start). Before, the one seen first was shown while the pattern waited,
+     the nearer start as a rule, and the pole and its target changed on the breakout bar itself */
+  const rank = (x: Listed) => [x.c.confirmedAt ?? Infinity, over(x.c), x.c.data.band ?? 0, x.c.data.near ?? 0, ...detOf.get(x.c.family)!.order(x.c)];
+  const before = (a: Listed, b: Listed) => { const x = rank(a), y = rank(b); for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return x[i] - y[i]; const i = tail(a.p.id), j = tail(b.p.id); return i !== j ? (i < j ? -1 : 1) : a.p.id < b.p.id ? -1 : 1 };
+  const firstOf = (g: Listed[]): Listed => {
+    const det = detOf.get(g[0].c.family)!, first = g.slice().sort(before)[0];
+    if(!det.fit || first.c.confirmedAt === null) return first;
+    const same = g.filter(x => x.p.type === first.p.type && x.c.confirmedAt === first.c.confirmedAt), figures = new Map(same.map(x => [x, det.fit!(env, x.c, viewOf(x.c))]));
+    return same.reduce((best, x) => { const a = figures.get(x)!, b = figures.get(best)!; for(let i = 0; i < a.length; i++) if(a[i] !== b[i]) return a[i] < b[i] ? x : best; return best }, first);
+  };
+  const groups = new Map<string, Listed[]>();
   for(const x of listed){ const k = `${x.c.family}|${x.c.d}|${detOf.get(x.c.family)!.group(x.c)}`; groups.set(k, [...(groups.get(k) ?? []), x]) }
-  for(const g of groups.values()){
-    const det = detOf.get(g[0].c.family)!, rank = (x: { c: Cand }) => [x.c.confirmedAt ?? Infinity, x.c.confirmedAt === null ? 0 : x.c.data.band ?? 0, x.c.confirmedAt === null ? 0 : x.c.data.near ?? 0, ...det.order(x.c)];
-    const first = g.slice().sort((a, b) => { const x = rank(a), y = rank(b); for(let i = 0; i < x.length; i++) if(x[i] !== y[i]) return x[i] - y[i]; const i = tail(a.p.id), j = tail(b.p.id); return i !== j ? (i < j ? -1 : 1) : a.p.id < b.p.id ? -1 : 1 })[0];
-    for(const x of g) x.p.duplicateOf = x === first ? null : first.p.id;
+  for(const g of groups.values()){ const first = firstOf(g); for(const x of g) x.p.duplicateOf = x === first ? null : first.p.id }
+  /* one pattern per set of defining points as well (Detector.same, ERRORS M1311): of the readings shown after the step
+     above (each the first of its group) of one family, type and direction with the same key, the first by the same rank
+     stays shown; the others name it, and so do the readings of their groups. A reading already hidden in its group
+     changes nothing here: it does not hide a reading with its points that is shown (EXEC CP158). A confirmed pattern
+     never loses its place to a later one: the rank puts the earlier breakout first, the first of a group with a
+     confirmed breakout stays its first, and a key no longer moves once its breakout is confirmed */
+  const alike = new Map<string, Listed[]>();
+  for(const x of listed){ const det = detOf.get(x.c.family)!; if(!det.same || x.p.duplicateOf !== null) continue; const k = `${x.c.family}|${x.c.d}|${x.p.type}|${det.same(x.c, env)}`; alike.set(k, [...(alike.get(k) ?? []), x]) }
+  for(const g of alike.values()){
+    if(g.length < 2) continue;
+    const first = g.slice().sort(before)[0];
+    for(const x of g) if(x !== first){ for(const y of listed) if(y.p.duplicateOf === x.p.id) y.p.duplicateOf = first.p.id; x.p.duplicateOf = first.p.id }
+  }
+  /* one pattern per structure over time (Detector.again): of the breakouts shown so far, in time order, one that a family
+     says is the last one of its way seen again names that one, and so do the readings of its group */
+  for(const det of detectors) if(det.again) for(const v of views){
+    let first: Listed | null = null;
+    for(const x of listed.filter(x => x.c.family === det.family && x.c.d === v.d && x.p.duplicateOf === null && x.c.confirmedAt !== null).sort((a, b) => (a.c.confirmedAt as number) - (b.c.confirmedAt as number))){
+      if(first && det.again(x.c, first.c, v)) { for(const y of listed) if(y.p.duplicateOf === x.p.id) y.p.duplicateOf = first.p.id; x.p.duplicateOf = first.p.id }
+      else first = x;
+    }
   }
   const patterns = listed.map(x => x.p);
   patterns.sort((a, b) => a.times.firstSeen - b.times.firstSeen || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -293,7 +407,7 @@ function materialize(env: Env, det: Detector, c: Cand, v: View, f: Feats): Patte
   const end = Math.max(c.x4, c.pts[c.pts.length - 1].x);
   /* a line's role is named as it is on the real chart: a view's upper line is a bearish pattern's lower one */
   const roleOf = (r: Line['role']): Line['role'] => d === 1 ? r : r === 'upper' ? 'lower' : r === 'lower' ? 'upper' : r;
-  const lines: Line[] = det.lines(c, end).map(l => ({ role: roleOf(l.role), a: { index: l.a[0], price: real(l.a[1]) }, b: { index: l.b[0], price: real(l.b[1]) },
+  const lines: Line[] = det.lines(c, end, B).map(l => ({ role: roleOf(l.role), a: { index: l.a[0], price: real(l.a[1]) }, b: { index: l.b[0], price: real(l.b[1]) },
     slope: real(l.b[0] === l.a[0] ? 0 : (l.b[1] - l.a[1]) / (l.b[0] - l.a[0])) }));
   const at = Math.min(last, ENDED.has(c.state) ? (c.outcomeAt ?? last) : last);
   const cl = v.cl[at], stage = c.state as Stage;
@@ -309,7 +423,11 @@ function materialize(env: Env, det: Detector, c: Cand, v: View, f: Feats): Patte
       ageBars: at - (c.confirmedAt ?? c.firstSeen) },
     fingerprint: det.fingerprint(env, c, v, f, ref), checks: c.checks, duplicateOf: null,
     flags: { ...(c.passedAtConfirm ? { targetPassedAtConfirmation: true } : {}), ...(hasTarget ? {} : { noTarget: true }), ...(c.deadReason ? { deadReason: c.deadReason } : {}),
-      ...(confirmed && det.marks ? det.marks(env, c, v, f, ref) : {}) },
+      ...(confirmed && det.marks ? det.marks(env, c, v, f, ref) : {}),
+      /* "Lower TF" from the first bar the pattern is listed (EXEC-CHART-PATTERNS CP205 (2), the user 2026-12-25: "Tanda
+         Lower TF muncul sejak sebelum breakout"): it says how the pattern is to be read while one still decides. The other
+         marks are read at the breakout (a standard met, a volume, a shape) and stay there */
+      ...(det.lowerTimeframe?.(env, c, ref) ? { lowerTimeframe: true } : {}) },
   };
 }
 

@@ -70,6 +70,22 @@ what the pages wrote in the browser between runs): `node first_open.cjs out.json
 `python3 first_open_report.py out.jsonl x` (the table, and each page's waits in a row). The account's writes are stopped by address through
 CDP, so the browser's cache stays in use (a Playwright route turns it off). The figures: PAGE_PERFORMANCE.md section 5.
 
+Two rules the measurement of 2026-12-25 after the deploy of `ab3dc8c88` taught (PAGE_PERFORMANCE.md section 5, ERRORS M1145):
+
+- **Compare inside one run, never across days.** The machine that measures is not the same each day: the Terminal's pattern scan
+  (code and data unchanged) took 254 ms on 25 December 03:17 UTC and 420 ms at 06:40 UTC, a session's container being another one
+  after a restart. A before and an after are measured as a pair, alternating, in the same run: `NOAHEAD=1` (with `KEEP=1`) opens
+  the page in the same browser with its kept reads removed right before the press, so the page asks them itself as it did before
+  UD647; each row says `ahead` 0 or 1. Nothing else runs on the machine meanwhile (a test suite beside it adds to every figure).
+- **The opening a browser makes for the first time is not the one it makes again.** Without `KEEP` the browser's storage is
+  emptied before every run, so nothing is kept to send; the shell still opens the page of the account's current tab first, and that
+  page's second opening in the run is the measured one.
+
+- **When the ring goes is read inside the page.** `first_open.cjs` asks from outside every 40 ms, and its question waits while the page
+  draws, so its "shown" says "at the latest". `ring_trace.cjs` reads the ring, the page's events and its frames with observers in the
+  page, and with `OLD=<edge-workspace.js>` it answers another build of the shell in place of the site's: a candidate is measured on
+  the real page before it is deployed.
+
 ## A page opened again, with and without its reads sent ahead (UD647, 2026-12-25)
 
 `ahead_ab.py` (its header says what it measures): the same build opened twice per round, once with the page's kept reads sent
@@ -86,6 +102,20 @@ The local server speaks HTTP/1.1, six requests at a time; the deployed site spea
 another must have finished asking before the next is opened, or its requests take lines the opening needs (the script waits).
 The stand-in for terminal-api answers 404 for `/api/terminal/v1/state`, so the Alerts page's read of it is never kept here: its
 figure after is one wait longer than on the deployed site. The figures: PAGE_PERFORMANCE.md section 5.
+
+## Another ticker in the Terminal: the first time, and one that comes back (2026-12-26)
+
+`ticker_switch.mjs` (ERRORS M1173, M1174): the built Terminal on the look checks' stand-in with made-up prices of the real sizes. `time`: ms from
+the click until the new chart is drawn, with a delay on every request. `memory`: what the page holds after each change. About 30 s each.
+
+```bash
+cd apps/edge-bff/terminal && npm run build && cd -
+node verification/page_load/ticker_switch.mjs time D 200
+node verification/page_load/ticker_switch.mjs memory 5m 9
+```
+
+On 2026-12-26, day's chart, 200 ms: a stock 499 and 542 ms the first time, 74 and 63 when it came back; a coin 482 and 255, then 65 and 48. Memory
+on 5M with three years of brokers: 64 MB at the opening, 203 after eight changes and 203 after nine. PAGE_PERFORMANCE.md section 7 says how to read them.
 
 ## What this does not show
 

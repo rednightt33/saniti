@@ -31,7 +31,7 @@ from app.errors import MESSAGES
 from app import allow, backtest, catalog, errors, main, releases
 from app.backtest import BacktestLoop, ResultTooLarge, WorkerClient, WorkerTimeout, WorkerUnavailable, loads, split_result
 from app.main import create_app
-from conftest import FakeOrc
+from conftest import LAB_TABS, FakeOrc
 
 # the conftest settings' switch-off owner is an admin (EDGE_ADMIN_OWNERS unset means the owner, as in production;
 # EXEC-MU-ACCOUNTS Phase 3a), so edge-bff sends it the admin rights in every worker call's context
@@ -1650,6 +1650,8 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                  # EXEC-CHART-PATTERNS F3: the Pattern Scan page (its build writes static/pattern_scan-app)
                  'pattern_scan/node_modules/vite/package.json', 'pattern_scan/tests/fixture/make.mjs',
                  'pattern_scan/dist-fixture/index.html', 'static/pattern_scan-app/index.html',
+                 # EXEC-SCREENER-SIMPLE stage 3: the new Screener's page (its build writes static/screener2-app)
+                 'screener2/node_modules/vite/package.json', 'screener2/tests/live.test.ts', 'static/screener2-app/index.html',
                  # EXEC-WATCHLIST L5: the Watchlist page, the sixth
                  'watchlist/node_modules/vite/package.json', 'watchlist/tests/fixture/watchlist-stocks.sample.json',
                  'watchlist/dist/index.html', 'watchlist/dist-fixture/index.html', 'static/watchlist-app/index.html',
@@ -1687,7 +1689,9 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                       'corp_actions/', 'broker_pnl/package.json', 'broker_pnl/package-lock.json', 'shared',
                       'catalog/releases.json', 'broker_pnl/', 'leaderboard/package.json', 'leaderboard/package-lock.json', 'shared',
                       'catalog/releases.json', 'leaderboard/', 'pattern_scan/package.json', 'pattern_scan/package-lock.json', 'shared',
-                      'catalog/releases.json', 'pattern_scan/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
+                      'catalog/releases.json', 'pattern_scan/',
+                      # EXEC-SCREENER-SIMPLE stage 3: the new Screener, with the number formats it shares with the current one
+                      'screener2/package.json', 'screener2/package-lock.json', 'shared', 'catalog/releases.json', 'screener/src/format.ts', 'screener2/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
                       'alerts/package.json', 'alerts/package-lock.json', 'shared', 'catalog/releases.json',
                       'terminal/src/data/indRegistry.json', 'terminal/src/data/flowRegistry.json', 'alerts/',   # EXEC-TERMINAL-ALERTS A8
                       'admin/package.json', 'admin/package-lock.json', 'shared', 'catalog/releases.json', 'admin/',
@@ -2179,7 +2183,7 @@ def test_backtest_tab_in_the_browser(configured, store, worker, monkeypatch, tmp
                 page.get_by_role('button', name='Sign In', exact=True).click()
                 tabs = page.locator('.side-nav > button[class*="nav-"]')   # EXEC-NAV-LEFT: the pages' menu on the left, icons only
                 tabs.first.wait_for()
-                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Monitor', 'Terminal', 'Backtest', 'Screener', 'Pattern Scan']   # EXEC-SCREENER: Screener last; EXEC-CHART-PATTERNS F3: Pattern Scan after the pages a session without terminal-api still opens
+                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Monitor', 'Terminal', 'Backtest', 'Screener'] + LAB_TABS   # EXEC-SCREENER: Screener last; the lab tabs after the pages a session without terminal-api still opens
                 page.locator('.side-nav button.nav-backtest').click()
                 page.wait_for_url(local.origin + '/backtest')
                 assert page.locator('.side-nav button.nav-backtest').get_attribute('aria-current') == 'page'

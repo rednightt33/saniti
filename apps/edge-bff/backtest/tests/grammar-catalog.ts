@@ -24,7 +24,7 @@ export function grammarCatalog(flowOn: boolean, tradeFlow = false): Pick<Catalog
       const reason = !flowOn ? OFF : noTrade ? 'It needs the trade flow (the aggressive buys and sells of each stock), which is not published yet.' : clean ? null
         : e?.requires === 'insider' ? 'It needs insider transactions with the date they were made public, which are not published yet.'
         : 'It is drawn on the Terminal only (its value is not a number per day).';
-      const out: NonNullable<Catalog['flow_indicators']>[number] = { id: r.id, name: r.name, access: 'all' as const, available: reason === null, reason, date_param: null };
+      const out: NonNullable<Catalog['flow_indicators']>[number] = { id: r.id, name: r.name, access: 'all' as const, available: reason === null, reason, date_param: null, ...(e?.needs ? { needs: e.needs } : {}) };
       // UD306, UD308, UD311: the numbers a card opens at and what a run fills in for a left-out number the window lowers
       // (the worker's backtestNumbers), computed when first read: the smoke stub builds this catalog before the page
       // boots, and the depth probes of about 40 indicators (some 0.6 s) would delay its first draw, which the

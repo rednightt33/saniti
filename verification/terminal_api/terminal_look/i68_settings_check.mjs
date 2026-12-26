@@ -3,7 +3,7 @@
    the Terminal on serve.mjs's stand-in, with SYNTHETIC rows made here (made-up prices of a ticker SYNX, 1h bars 2023-01-02
    to 2026-12-17: 6,204 bars; never market data). look_check11.mjs reads the public build (no lab item), so this check is
    I68's. Checked:
-     - the legend "Chart Patterns (Every pattern, 36 of 36, Strict)" by default (CP74 A), then with a Status and a count;
+     - the legend "Chart Patterns (Every pattern, 32 of 32, Strict)" by default (CP74 A), then with a Status and a count;
      - at 1440, 1152, 390 and 360 px: the window min(420px, 100vw - 24px), inside the screen, its body scrolling, nothing
        wider than the body, every word inside the body's content edge, the labels on one column (1 px), the controls ending
        on one edge (1 px), the boxes of each column on one x, each box in the middle of its words' line (1 px);
@@ -13,7 +13,7 @@
      - a family box unticks its types and is mixed while some are ticked; the quick choice follows the ticks; Cancel puts
        the settings back; Ok saves them (the saved chart holds hidden_types and status); Reset gives the defaults;
      - an entry saved before T-R1 and T-R2 (Show "Active only", Direction Bullish) opens as Recent, one per move with Status
-       Active and the bullish column ticked (18 of 36), its legend saying so;
+       Active and the bullish column ticked (16 of 32), its legend saying so;
      - the time of a settings change (to the second frame) and of a pan frame (the frame callbacks while dragging), with
        Every pattern, Recent and no indicator, in the default view and zoomed out (PAGE_PERFORMANCE.md: a view change
        <= 100 ms);
@@ -102,7 +102,7 @@ const state = p => p.evaluate(() => { const d = document.querySelector('.idlg-ba
 /* ---- 1. the default legend, the layout at four widths ---- */
 for (const width of [1440, 1152, 390, 360]) {
   const { p, ctx, errors } = await open(width);
-  if (width === 1440) check('legend by default (CP74 A)', await legend(p) === 'Chart Patterns (Every pattern, 36 of 36, Strict)', await legend(p));
+  if (width === 1440) check('legend by default (CP74 A)', await legend(p) === 'Chart Patterns (Every pattern, 32 of 32, Strict)', await legend(p));
   await openDialog(p);
   const m = await p.evaluate(() => {
     const d = document.querySelector('.idlg-back:not([hidden]) .idlg'), body = d.querySelector('.idlg-body'), dr = d.getBoundingClientRect(), br = body.getBoundingClientRect(), bs = getComputedStyle(body);
@@ -144,8 +144,8 @@ for (const width of [1440, 1152, 390, 360]) {
     await rev.scrollIntoViewIfNeeded(); await p.waitForTimeout(150); await dlgShot(p, `i68_${width}_5_reached_partial_family.png`);
     const st = await state(p), lg = await legend(p);
     if (width === 1440) {
-      check('a family box unticks its types; mixed with one ticked again; the counts follow', JSON.stringify(st.fams.find(f => f.name === 'Reversal')) === JSON.stringify({ name:'Reversal', n:'1 of 6', on:false, mixed:true }) && st.count === '31 of 36' && st.quick === null, st);
-      check('the legend follows the window while it is open (Status and count)', lg === 'Chart Patterns (Every pattern, Reached, 31 of 36, Strict)', lg);
+      check('a family box unticks its types; mixed with one ticked again; the counts follow', JSON.stringify(st.fams.find(f => f.name === 'Reversal')) === JSON.stringify({ name:'Reversal', n:'1 of 6', on:false, mixed:true }) && st.count === '27 of 32' && st.quick === null, st);
+      check('the legend follows the window while it is open (Status and count)', lg === 'Chart Patterns (Every pattern, Reached, 27 of 32, Strict)', lg);
       await p.screenshot({ path:join(OUT, 'i68_1440_6_chart_reached.png') }); R.pictures.push(join(OUT, 'i68_1440_6_chart_reached.png'));
     }
   }
@@ -164,7 +164,7 @@ for (const width of [1440, 1152, 390, 360]) {
   for (let k = 0; k < 120; k++) { await p.keyboard.press('Tab'); const d = await desc(); seen.add(d); if (d === 'act:ok') break }
   const types = await p.$$eval('.idlg-back:not([hidden]) input[data-t]', xs => xs.map(x => 't:' + x.dataset.t));
   const missing = [...types, ...[0, 1, 2, 3, 4, 5, 6].map(k => 'g:' + k), 'select:Status', 'seg:hidden_types-quick:all'].filter(x => !seen.has(x));
-  check('Tab reaches the Status choice, the quick choice, every family box and every type box (36 + 7)', missing.length === 0 && types.length === 36, missing);
+  check('Tab reaches the Status choice, the quick choice, every family box and every type box (32 + 6)', missing.length === 0 && types.length === 32, missing);
   /* CP83: the Status is a select (six choices: All, Active, Reached, Failed, Expired, Not broken out; a pill of six did not fit
      the 420 px window, "Not broken out" 83 px past its edge); the arrow keys move it as any select */
   const stSel = statusSel(p), stOpts = await stSel.locator('option').allTextContents();
@@ -177,24 +177,24 @@ for (const width of [1440, 1152, 390, 360]) {
   await stSel.selectOption('All'); await p.waitForTimeout(150);
   await p.focus('.idlg-seg[data-key="hidden_types-quick"] button[data-v="all"]'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(150);
   const q = await state(p);
-  check('the arrow keys move the quick choice: Bullish ticks the bullish column (18 of 36), the focus with it', (await desc()) === 'seg:hidden_types-quick:col0' && q.count === '18 of 36' && q.quick === 'col0', [await desc(), q.count, q.quick]);
+  check('the arrow keys move the quick choice: Bullish ticks the bullish column (16 of 32), the focus with it', (await desc()) === 'seg:hidden_types-quick:col0' && q.count === '16 of 32' && q.quick === 'col0', [await desc(), q.count, q.quick]);
   await p.click('.idlg-seg[data-key="hidden_types-quick"] button[data-v="all"]');
   const cup = '.idlg-back:not([hidden]) input[data-t="cup_breakout"]';
   await p.locator(cup).scrollIntoViewIfNeeded(); await p.focus(cup);
   const top0 = await p.$eval('.idlg-back:not([hidden]) .idlg-body', b => b.scrollTop);
   await p.keyboard.press('Space'); await p.waitForTimeout(150);
   const after = { focus:await desc(), top:await p.$eval('.idlg-back:not([hidden]) .idlg-body', b => b.scrollTop), st:await state(p) };
-  check('Space ticks a box; the focus and the list\'s scroll stay', after.focus === 't:cup_breakout' && after.top === top0 && after.st.unticked.join() === 'cup_breakout' && after.st.count === '35 of 36', { ...after, top0 });
+  check('Space ticks a box; the focus and the list\'s scroll stay', after.focus === 't:cup_breakout' && after.top === top0 && after.st.unticked.join() === 'cup_breakout' && after.st.count === '31 of 32', { ...after, top0 });
   await p.click('.idlg-back:not([hidden]) [data-act="cancel"]'); await p.waitForTimeout(200);
-  check('Cancel puts the settings back', (await legend(p)) === 'Chart Patterns (Every pattern, 36 of 36, Strict)', await legend(p));
+  check('Cancel puts the settings back', (await legend(p)) === 'Chart Patterns (Every pattern, 32 of 32, Strict)', await legend(p));
   await openDialog(p);
   await statusSel(p).selectOption('Failed'); await p.click('.idlg-seg[data-key="hidden_types-quick"] button[data-v="col1"]');
   await p.click('.idlg-back:not([hidden]) [data-act="ok"]'); await p.waitForTimeout(300);
   const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('ml.ind.v1') || '[]').find(x => x.def === 'chart_patterns')?.params);
-  check('Ok saves the choice with the chart (status, hidden_types)', saved?.status === 'Failed' && saved?.hidden_types?.length === 18 && (await legend(p)) === 'Chart Patterns (Every pattern, Failed, 18 of 36, Strict)', { saved, legend:await legend(p) });
+  check('Ok saves the choice with the chart (status, hidden_types)', saved?.status === 'Failed' && saved?.hidden_types?.length === 16 && (await legend(p)) === 'Chart Patterns (Every pattern, Failed, 16 of 32, Strict)', { saved, legend:await legend(p) });
   await openDialog(p); await p.click('.idlg-back:not([hidden]) [data-act="reset"]'); await p.waitForTimeout(200);
   const rs = await state(p);
-  check('Reset gives the defaults (Every pattern, All, 36 of 36)', rs.show === 'Every pattern' && rs.status === 'All' && rs.count === '36 of 36' && rs.quick === 'all', rs);
+  check('Reset gives the defaults (Every pattern, All, 32 of 32)', rs.show === 'Every pattern' && rs.status === 'All' && rs.count === '32 of 32' && rs.quick === 'all', rs);
   await ctx.close();
 }
 
@@ -204,8 +204,8 @@ for (const width of [1440, 1152, 390, 360]) {
   const lg = await legend(p);
   await openDialog(p);
   const st = await state(p);
-  check('a saved Show "Active only" and Direction Bullish open as Recent, one per move, Status Active, the bullish column (18 of 36)',
-    lg === 'Chart Patterns (Recent, one per move, Active, 18 of 36, Strict)' && st.show === 'Recent, one per move' && st.status === 'Active' && st.quick === 'col0' && st.count === '18 of 36', { lg, st });
+  check('a saved Show "Active only" and Direction Bullish open as Recent, one per move, Status Active, the bullish column (16 of 32)',
+    lg === 'Chart Patterns (Recent, one per move, Active, 16 of 32, Strict)' && st.show === 'Recent, one per move' && st.status === 'Active' && st.quick === 'col0' && st.count === '16 of 32', { lg, st });
   await dlgShot(p, 'i68_1440_7_migrated_old_entry.png');
   await ctx.close();
 }
@@ -247,10 +247,10 @@ const read = (p, map) => p.evaluate(({ map, STYLE }) => Object.fromEntries(Objec
 /* CP83: the Status left the pill for a select (six choices); the agreed mockup's pill has no counterpart now, so the Status is
    compared with the window's other select (Show) below, the one control of its kind */
 const MOCK_SEL = {
-  'Quick choice':'.cell.live .cp-quick', 'Quick button':'.cell.live .cp-quick button:not(.active)', 'Patterns head':'.cell.live .cp-head', 'Count N of 36':'.cell.live .cp-count', 'Columns words':'.cell.live .cp-cols',
+  'Quick choice':'.cell.live .cp-quick', 'Quick button':'.cell.live .cp-quick button:not(.active)', 'Patterns head':'.cell.live .cp-head', 'Count N of 32':'.cell.live .cp-count', 'Columns words':'.cell.live .cp-cols',
   'Family head':'.cell.live .cp-famhd', 'Family count':'.cell.live .cp-famhd small', 'Type row':'.cell.live .cp-it', 'Checkbox':'.cell.live .cp-it input', 'Bullish arrow':'.cell.live .cp-ar.up', 'Bearish arrow':'.cell.live .cp-ar.dn', 'Legend':'.cp-legend .cp-lg-name' };
 const BUILD_SEL = {
-  'Quick choice':'.idlg-seg[data-key="hidden_types-quick"]', 'Quick button':'.idlg-seg[data-key="hidden_types-quick"] button:not(.active)', 'Patterns head':'.idlg-types-head', 'Count N of 36':'.idlg-types-n', 'Columns words':'.idlg-types-cols',
+  'Quick choice':'.idlg-seg[data-key="hidden_types-quick"]', 'Quick button':'.idlg-seg[data-key="hidden_types-quick"] button:not(.active)', 'Patterns head':'.idlg-types-head', 'Count N of 32':'.idlg-types-n', 'Columns words':'.idlg-types-cols',
   'Family head':'.idlg-types-famhd', 'Family count':'.idlg-types-famhd small', 'Type row':'.idlg-types-it', 'Checkbox':'.idlg-types-it input', 'Bullish arrow':'.idlg-types-ar.up', 'Bearish arrow':'.idlg-types-ar.down', 'Legend':'.ind-row[data-def="chart_patterns"] .ind-k' };
 for (const width of [1440, 390]) {
   const mctx = await browser.newContext({ viewport:{ width, height:1100 }, deviceScaleFactor:2 }), mp = await mctx.newPage();
@@ -273,7 +273,7 @@ for (const width of [1440, 390]) {
     return { show:st(one('Show')), status:st(one('Status')) } }, STYLE);
   const off = STYLE.filter(k => !['width'].includes(k) && pair.show?.[k] !== pair.status?.[k]);
   check(`${width}: the Status select looks as the Show select (CP83)`, pair.status && off.length === 0, off.map(k => [k, pair.show?.[k], pair.status?.[k]]));
-  /* the legend in the mockup's state: Status Reached, Reversal unticked but Double Bottom (31 of 36), its row's buttons shown */
+  /* the legend in the mockup's state: Status Reached, Reversal unticked but Double Bottom (27 of 32), its row's buttons shown */
   await statusSel(p).selectOption('Reached');
   const rev = p.locator('.idlg-types-fam', { hasText:'Reversal' });
   await rev.locator('.idlg-types-famhd input').click(); await rev.locator('input[data-t="double_bottom"]').click();

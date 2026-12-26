@@ -40,9 +40,11 @@ def world(db, monkeypatch):  # noqa: F811
     s = Source()
     monkeypatch.setattr(tv, "fetch_bars", s.bars)
     monkeypatch.setattr(tv, "fetch_daily", lambda x, **k: s.bars(x, "1D", **k))
+    s.scales = {"BINANCE:AAAUSDT": 1000, "GATE:BBBUSDT": 10 ** 8}
+    monkeypatch.setattr(tv, "resolve", lambda symbols, **_: {x: {"pricescale": s.scales[x], "minmov": 1, "fractional": False} for x in symbols if x in s.scales})
     s.now = A0 + 300
     loader.backfill(URL, db, "a")
-    db.execute("INSERT INTO asset_venue_tier VALUES ('CRYPTO', 'KRAKEN', 9, '{USDT,USD}')")
+    db.execute("INSERT INTO asset_venue_tier (asset_class, venue, tier_rank, quotes, venue_name) VALUES ('CRYPTO', 'KRAKEN', 9, '{USDT,USD}', 'Kraken')")
     db.execute("INSERT INTO asset_venue (asset_key, venue, venue_symbol, quote_currency, role) SELECT asset_key, 'KRAKEN', 'KRAKEN:BBBUSD', 'USD', 'alternate' "
                "FROM asset_catalog WHERE symbol = 'BBB'")
     s.sent = []
@@ -130,6 +132,20 @@ def test_a_changed_scale_holds_the_whole_asset(world):
 def test_a_hole_the_source_can_no_longer_fill_is_told(world):
     world.depth = {"5m": 3 * DAY}
     assert world.day(20)["holes"] == ["CRYPTO:AAA", "CRYPTO:BBB"]
+
+
+def test_the_pairs_in_use_keep_the_sources_decimals(world, monkeypatch, capsys):
+    """UD714, ERRORS M1165: read every day for the primary pair; no answer or a failure keeps what is there and stops nothing."""
+    held = lambda: dict(world.db.execute("SELECT venue_symbol, price_decimals FROM asset_venue").fetchall())   # noqa: E731
+    assert set(held().values()) == {None}
+    world.day(11)
+    assert held() == {"BINANCE:AAAUSDT": 3, "GATE:AAAUSDT": None, "GATE:BBBUSDT": 8, "KRAKEN:BBBUSD": None}      # the pair in use alone
+    world.scales = {"BINANCE:AAAUSDT": 100}                    # the exchange changed its step; the other pair gave no answer
+    world.day(12)
+    assert held()["BINANCE:AAAUSDT"] == 2 and held()["GATE:BBBUSDT"] == 8
+    monkeypatch.setattr(tv, "resolve", lambda symbols, **_: 1 / 0)
+    capsys.readouterr()
+    assert world.day(13)["failed"] == [] and held()["BINANCE:AAAUSDT"] == 2 and "precision_failed" in capsys.readouterr().out
 
 
 def silence(conn):
@@ -225,6 +241,11 @@ def test_the_message_and_the_buttons_login(world, monkeypatch):
     summary = {"day": "2026-12-24", "assets": 2, "updated": 2, "new_bars": 5, "revised": 0, "waiting": 0, "seconds": 3, "silent": [], "failed": [f"X{i}" for i in range(30)],
                "holes": [], "held": [], "down": [], "moved": []}
     assert daily.notify("20261225T001000", summary)
+    slept = []      # telegram-monitor asleep: the shared schedule, then given up (ERRORS M662, M1252)
+    with monkeypatch.context() as m:
+        m.setattr(daily, "urlopen", lambda req, timeout: (_ for _ in ()).throw(TimeoutError("asleep")))
+        m.setattr(daily.time, "sleep", slept.append)
+        assert not daily.notify("20261225T001000", summary) and tuple(slept) == daily.NOTIFY_RETRY_DELAYS
     assert sent[0]["source_table"] == "Asset_Price_Daily" and sent[0]["details"]["failed"]["n"] == 30 and len(sent[0]["details"]["failed"]["names"]) == 20
     monkeypatch.setenv("ASSET_DECIDER_PASSWORD", "p" * 32)
     monkeypatch.setenv("ASSET_LIVE_PASSWORD", "q" * 32)

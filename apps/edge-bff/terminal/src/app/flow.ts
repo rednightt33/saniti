@@ -13,7 +13,7 @@ import type { Ctx, FilterApi } from './context';
 import { $, cls, keyOf, nfCompact, rupiah, spin, store } from './context';
 import { dateFormat } from '../data/intlCache';
 import { PIN_KEY, startsFolded } from '../data/flowFold';
-import { changeText } from '../data/priceFormat';
+import { changeText, roomiest, widestPriceText } from '../data/priceFormat';
 import { legendSessionSwitch } from './chart';
 import { lifeId } from './life';
 import { beforeView, drawOnce, nextFrame, restTimers, sayWhenLate } from './firstView';
@@ -105,6 +105,15 @@ export function fitFlowHead(head: HTMLElement | null) {
   run();
 }
 
+/* EXEC-CRYPTO-PAGES T2: the room the left price axis needs for the instrument's widest price: the drawing toolbar that lies over
+   its left (TOOLBAR px), the library's own space around a label (AXIS_PAD) and the label, measured in the chart's font */
+const TOOLBAR = 41, AXIS_PAD = 18;
+function priceAxisRoom(chart: any, bars: { high?: number; low?: number; close?: number }[], decimals: number): number {
+  const text = widestPriceText(bars, decimals), o = chart.options().layout, c = document.createElement('canvas').getContext('2d');
+  if (!text || !c) return 0;
+  c.font = `${o.fontSize}px ${o.fontFamily}`;
+  return Math.ceil(TOOLBAR + AXIS_PAD + c.measureText(roomiest(text, d => c.measureText(d).width)).width);
+}
 export function initFlow(ctx: Ctx) {
   const { L, chart, ohlc, volume, dates, N, idxByTime, closes } = ctx;
   const BOARDS = ctx.BOARDS = [{id:'Regular',label:'Regular'},{id:'Nego',label:'Nego'},{id:'Cash',label:'Cash (Tunai)'}];
@@ -395,22 +404,29 @@ export function initFlow(ctx: Ctx) {
   const partial = () => {
     const tf = ctx.M.tf, end = ctx.endDates?.[N - 1];
     if (!end || (tf !== 'W' && tf !== 'M') || ctx.M.intraday) return '';
-    const d = new Date(end + 'T00:00:00Z'), wd = d.getUTCDay();
-    let open = tf === 'W' ? wd >= 1 && wd < 5 : false;
-    if (tf === 'M') { const x = new Date(d); for (x.setUTCDate(x.getUTCDate() + 1); x.getUTCMonth() === d.getUTCMonth(); x.setUTCDate(x.getUTCDate() + 1)) if (x.getUTCDay() % 6) { open = true; break } }
+    /* the days of the market's week from Monday (5: Monday to Friday; EXEC-CRYPTO-PAGES T2: 7 where it never closes, its data's) */
+    const DAYS = ctx.M.market?.daysPerWeek ?? 5, dayOf = (x: Date) => (x.getUTCDay() + 6) % 7;
+    const d = new Date(end + 'T00:00:00Z');
+    let open = tf === 'W' ? dayOf(d) < DAYS - 1 : false;
+    if (tf === 'M') { const x = new Date(d); for (x.setUTCDate(x.getUTCDate() + 1); x.getUTCMonth() === d.getUTCMonth(); x.setUTCDate(x.getUTCDate() + 1)) if (dayOf(x) < DAYS) { open = true; break } }
     if (!open) return '';
     const key = ctx.dates[N - 1], bd = ctx.M.broker?.dates || [], n = ctx.M.barOf ? bd.filter((x: string) => ctx.M.barOf!(x) === key).length : 0;
     return ` · ${tf === 'W' ? 'week' : 'month'} so far${n ? ` (${n} session${n > 1 ? 's' : ''})` : ''}`;
   };
   ctx.tipHooks = [];                                       // crosshair listeners (indicator legend values)
   const noFlow = !inputsOf(ctx.M).has('flow');
+  const VOL_UNIT = ctx.M.market?.unit ? ` ${ctx.M.market.unit}` : '';
   // EXEC-IDX-REDIS-PILOT tahap 1: a live change of the candle under the legend paints it again (app/liveBar.ts)
   ctx.repaintTip = () => showTip(ctx.lastTipIdx);
   const showTip = (i: number) => {
     ctx.lastTipIdx = i;
     ctx.tipHooks.forEach(fn => fn(i));
-    const vb = $('volVal'); if(vb){ vb.textContent = nfCompact.format(volume[i].value); vb.className = ohlc[i].close >= ohlc[i].open ? 'up' : 'down' }
-    if(noFlow){ $('flowTip').hidden = true; return }       // ERRORS M332: a ticker without broker files (a bond) has no Flow readout
+    // the volume of an instrument of the asset door says what it counts (the asset itself: 569.9B PEPE); a share's is in shares, as before
+    const vb = $('volVal'); if(vb){ vb.textContent = nfCompact.format(volume[i].value) + VOL_UNIT; vb.className = ohlc[i].close >= ohlc[i].open ? 'up' : 'down' }
+    /* ERRORS M332: a ticker without broker files has no Flow readout. A bond has no line at all (its change in percent of a
+       yield would mislead); an instrument of the asset door (EXEC-CRYPTO-PAGES T2, the mock-up of 2026-12-25) keeps the date and
+       the candle's change, the part of the line that is the price's own */
+    if(noFlow){ if(!ctx.M.market || i == null || i < 0){ $('flowTip').hidden = true; return } $('flowTip').hidden = false; put(i, `<b>${fmtDMY(i)}</b>`); return }
     if(ctx.brokerFailed && i != null && i >= 0) { $('flowTip').hidden = false;      // QA R2-M3: not "Net Rp 0" when the files failed
       put(i, `<b>${fmtDMY(i)}</b> &nbsp; <span class="flow-nodata-tip">Broker data could not be loaded</span>`); return }
     if(i > ctx.brokerEnd){                                   // EXEC-TERMINAL-FRESH: no broker data yet on this session
@@ -470,7 +486,7 @@ export function initFlow(ctx: Ctx) {
     const r = from.timeScale().getVisibleLogicalRange(); if(!r) return;
     rangeLock = true; try{ to.timeScale().setVisibleLogicalRange(r) } finally { rangeLock = false }
   };
-  chart.timeScale().subscribeVisibleLogicalRangeChange(() => pushRange(chart,flowChart));
+  chart.timeScale().subscribeVisibleLogicalRangeChange(() => { if(!ctx.chartHold?.turning()) pushRange(chart,flowChart) });
   /* EXEC-INTRADAY-FEATURES (2026-11-01): the Flow chart moves the main chart only while the pointer is on it (a drag, a
      wheel, a touch there), as an asset's Flow pane does (assets.ts). Its own re-anchoring when its data is set (its bars
      end at the broker data's last session, the sessions after it are whitespace) pushed its range back onto the main
@@ -479,17 +495,23 @@ export function initFlow(ctx: Ctx) {
   const flowEl = $('flowChart') as HTMLElement;
   flowEl.addEventListener('pointerenter', () => { flowOver = true });
   flowEl.addEventListener('pointerleave', () => { flowOver = false; pushRange(chart, flowChart) });
-  flowChart.timeScale().subscribeVisibleLogicalRangeChange(() => { if(flowOver) pushRange(flowChart,chart) });
+  flowChart.timeScale().subscribeVisibleLogicalRangeChange(() => { if(flowOver && !ctx.flowHold?.turning()) pushRange(flowChart,chart) });   // an axis that widened is no move (app/holdAtAxis.ts)
 
   // Same left/right axis widths in both charts => identical plot area => bars sit exactly under their candles.
-  const axisW = ctx.axisWidths = { left:112, right:0 };   // 112 = toolbar (41) + breathing room before the price labels
+  /* EXEC-CRYPTO-PAGES T2: the room is for a price of up to eight characters (7,123.45). A longer one (a coin priced in
+     millionths: 0.00000412) ran under the drawing toolbar, its first digits cut. The left axis is as wide as the toolbar
+     and the instrument's own widest price need (priceAxisRoom, from its prices and their decimals), never under 112 */
+  const axisW = ctx.axisWidths = { left:Math.max(112, priceAxisRoom(chart, ohlc, ctx.priceDecimals)), right:0 };   // 112 = toolbar (41) + breathing room before the price labels
   [chart,flowChart].forEach(c => c.applyOptions({ leftPriceScale:{ minimumWidth:axisW.left } }));
   // EXEC-TERMINAL-ASSETS: the asset Flow Timelines under this one share the widths too
   const aligned = () => [chart, flowChart, ...(ctx.extraFlowCharts?.() || [])];
+  /* the widest each axis has been, taken at the moment of the change: with labels near the limit the axis went 8 px wider and back inside
+     every drawing (app/holdAtAxis.ts), so the read after the drawing always found the narrow one and the two never settled */
+  const widest = { left:0, right:0 };
   const syncAxisWidths = ctx.syncAxisWidths = () => {
     (['left','right'] as const).forEach(side => {
       let w = 0;
-      try{ w = Math.max(...aligned().map(c => c.priceScale(side).width())) }catch(e){ return }
+      try{ w = Math.max(widest[side], ...aligned().map(c => c.priceScale(side).width())) }catch(e){ return }
       if(w > axisW[side]){
         axisW[side] = w;
         const opt = { [side+'PriceScale']:{ minimumWidth:w } };
@@ -499,6 +521,7 @@ export function initFlow(ctx: Ctx) {
     document.documentElement.style.setProperty('--ax-l', (axisW.left + 8) + 'px'); document.documentElement.style.setProperty('--ax-r', axisW.right + 'px'); document.documentElement.style.setProperty('--lab-l', Math.max(10, axisW.left - 64) + 'px');   // left edge of the Y-axis labels   // overlays (legend, tooltip) sit just right of the left axis
   };
   [chart,flowChart].forEach(c => { c.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(syncAxisWidths)) });
+  [chart,flowChart].forEach(c => { c.timeScale().subscribeSizeChange(() => { try{ (['left','right'] as const).forEach(side => { widest[side] = Math.max(widest[side], c.priceScale(side).width()) }) }catch(e){ /* the chart is gone */ } }) });
 
   new ResizeObserver(() => requestAnimationFrame(syncAxisWidths)).observe($('chart'));
 

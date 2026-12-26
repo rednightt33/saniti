@@ -214,7 +214,8 @@ One pure module, used by the worker (the firing) and the Terminal (the dialog's 
   jsonb, `revision`, `next_check`; an index on (owner_key) and on (status, ticker, timeframe) for the worker's feed.
 - `edge_bff.alert_events`: the log, one row per firing or not-sent notice: `alert_id`, `owner_key`, `fired_at`,
   `bar_time`, `data_date` (Flow), `late`, `message`, `values` jsonb, `sent` jsonb (toast, browser, email: sent |
-  no_page | muted_schedule | deferred | stopped | email_limit | email_failed | too_late | plan_ended; `deliver_at`: a
+  no_page | muted_schedule | deferred | stopped | email_limit | email_failed | too_late | plan_ended | plan_item (an item its conditions read is no longer in the plan,
+  ERRORS M1415); `deliver_at`: a
   firing that read broker data (a data date) while the owner's schedule was closed is held, its channels `deferred` and
   `deliver_at` the schedule's next opening (`next_open`: Market hours the next weekday's 08:45, Custom its next day's
   `from`; UD467, the user 2026-12-19), and edge-bff's alert loop (`deliver_due`, every exchange) sends it then, judged at
@@ -250,7 +251,7 @@ Public (session; writes with the CSRF header, the `/api/v1/terminal/layouts` way
 | Route | Does |
 |---|---|
 | `GET /api/v1/alerts?ticker=&status=` | the account's alerts and its limits |
-| `POST /api/v1/alerts` | create (403 LIMIT_REACHED at the plan's number, naming it) |
+| `POST /api/v1/alerts` | create (403 LIMIT_REACHED at the plan's number, naming it; 403 CAPABILITY_REQUIRED naming the field when a condition reads an indicator, a Flow indicator or a pattern the account does not hold, before the worker is asked: `app/allow.py` `outside`, ERRORS M1415; a change of the conditions and a resume are held to it too) |
 | `GET/PATCH/DELETE /api/v1/alerts/{id}` | read; change any field but the ticker (the dialog's Save, a pause or resume; a change of conditions, timeframe or trigger is read by the worker first and starts the alert afresh); delete |
 | `POST /api/v1/alerts/bulk` | pause, resume, delete many; `telegram_on` turns the Telegram channel on for them (409 TELEGRAM_NOT_LINKED without a chat) |
 | `GET/DELETE /api/v1/alerts/telegram`, `POST /api/v1/alerts/telegram/link`, `POST /api/v1/alerts/telegram/test` | the account's Telegram chat (section 8) |
@@ -263,7 +264,7 @@ the key in `x-alert-worker-key`, never logged):
 
 | Route | Does |
 |---|---|
-| `POST /v1/validate` `{ticker, timeframe, conditions}` | `{ok: true, reads_flow, reads_bars, line_gap, conditions}` (normalized: parameters complete, no geometry), or `{ok: false, error: {code, field, message, details?}}` naming the fix; edge-bff refuses the alert with it (422 INVALID_CONDITION). A drawing condition carries `geometry`, the drawing as saved now (edge-bff `with_geometry`), so its op is checked against the drawing's kind; edge-bff checks the normalized conditions again and stores only their own fields |
+| `POST /v1/validate` `{ticker, timeframe, conditions}` | `{ok: true, reads_flow, reads_bars, line_gap, conditions}` (normalized: parameters complete, no geometry), or `{ok: false, error: {code, field, message, details?}}` naming the fix; edge-bff refuses the alert with it (422 INVALID_CONDITION). A drawing condition carries `geometry`, the drawing as saved now (edge-bff `with_geometry`), so its op is checked against the drawing's kind; an output whose kind is `none` in `shared/alert-output-kinds.json` and a Flow indicator whose data this worker does not load (`needs`: the trade flow) are refused, as the dialog does not offer them (ERRORS M1415); edge-bff checks the normalized conditions again and stores only their own fields |
 | `POST /v1/exchange` `{site, version, alerts \| null, acks}` | every ALERT_EXCHANGE_SECONDS: the site's active alerts in evaluation form when they changed (`version`; drawing conditions carry the drawing as saved now), the firing ids applied since the last call; answers `{firings: [{firing_id, alert_id, bar_time, data_date?, late, log_only?, at_creation?, values, state}], states: {alert_id: state}, revs: {alert_id: revision}, resend}`; each feed alert carries its `revision` (EXEC-ALERT-LAYOUTS L3). edge-bff applies each firing once (unique `firing_id`); the worker hands a firing again until it is acknowledged (at most 5,000 wait per site, 500 per answer); `resend` asks for the full feed (a restarted worker). A `log_only` firing is written to the log with every channel `too_late`, nothing sent (2.3) |
 | `GET /health` | open: `{ok, live, live_source: {ok_at, failed_at, failing}, sites: {beta, live: {alerts, unreadable, pending}}, last_cycle, last_cycle_at, cycle_budget_ms, slow_cycles, slow_since}`: `slow_cycles` the readings in a row over `cycle_budget_ms` (ALERT_CYCLE_BUDGET_MS, 5000; 0 after one within it), `slow_since` when that run began (ISO, else null). The beta's edge-bff reads it every minute and tells Telegram (`app/alert_health.py`, EXEC-ALERT-LINE-GAP step 7) |
 

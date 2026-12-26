@@ -291,6 +291,10 @@
         .then(d => { visitor = d; return d; });
       return visitorRead; },
     can: key => { const caps = auth?.access?.capabilities; return Array.isArray(caps) && (caps.includes('*') || caps.includes(key)); },
+    // an item of a catalog kind (a data set) the account holds: `*` holds every one; else the catalog says so, for the session
+    // answer never lists an item (ERRORS M819; the Terminal's rule, terminal/src/data/live.ts lockRules)
+    holdsItem: async (kind, id) => { if (!auth) return false; if (Edge.can('*')) return true;
+      const c = await api(`/catalog/${kind}`); return Array.isArray(c?.entries) && c.entries.some(e => e?.id === id); },
     // 3e: the session answer read again (a page decided from the access it holds and asking the server nothing:
     // LockedTabPage). An answer of another access version is adopted as followVersion adopts one (the same account
     // only; the models and preferences read again; the shell decides again); a 401 has already reset the shell (api);

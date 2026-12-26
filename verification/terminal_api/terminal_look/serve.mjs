@@ -4,9 +4,10 @@ import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assetShelf } from './asset_shelf.mjs';
 
 /* ERRORS M1001: a folder without the rows a check reads left the page without a price, and the check waited 30 s for a menu
    that could not open. A check that needs more than TICKER's prices names its files here before it starts. */
@@ -41,20 +42,30 @@ export async function serve(DATA, TICKER) {
       return { year:+y, body:gz(doc), rows:yr.length, through:yr.at(-1)[0] } });
   }
   const NAMES = { BBRI:'Bank Rakyat Indonesia', BBCA:'Bank Central Asia' };   // the served ticker is listed whichever it is
-  const TICKERS = gz({ columns:['ticker', 'name', 'type', 'sector'], ticker:[TICKER, 'IHSG'], name:[NAMES[TICKER] || TICKER, 'Composite Index'], type:['stock', 'index'], sector:['Finance', null] });
+  /* LOOK_LIST = n: n made-up rows more in the ticker list (ZA00, ZA01 ...: names and sectors only, no file), so a check of the
+     search measures a list of the real size (PAGE_PERFORMANCE.md: measured at the real data size) */
+  const MORE = Array.from({ length:+process.env.LOOK_LIST || 0 }, (_, k) => [`Z${String.fromCharCode(65 + Math.floor(k / 100) % 26)}${String(k % 100).padStart(2, '0')}`, `PT Made Up ${k + 1} Tbk`, ['Energy', 'Financials', 'Technology', 'Industrials'][k % 4]]);
+  /* the other stocks the folder holds prices of (px_<TICKER>.json): a check of one stock after another needs two */
+  const OTHERS = existsSync(DATA) ? readdirSync(DATA).map(f => /^px_([A-Z0-9]{1,12})\.json$/.exec(f)?.[1]).filter(t => t && t !== TICKER && t !== 'IHSG').sort() : [];
+  const TICKERS = gz({ columns:['ticker', 'name', 'type', 'sector'], ticker:[TICKER, 'IHSG', ...OTHERS, ...MORE.map(m => m[0])], name:[NAMES[TICKER] || TICKER, 'Composite Index', ...OTHERS.map(t => NAMES[t] || t), ...MORE.map(m => m[1])],
+    type:['stock', 'index', ...OTHERS.map(() => 'stock'), ...MORE.map(() => 'stock')], sector:['Finance', null, ...OTHERS.map(() => 'Finance'), ...MORE.map(m => m[2])] });
 
   /* UD185: the brokers' class when DATA holds brokers.json ([code, name, class] rows of IDX_Broker_Profile, read-only), so
      the Institutional vs Retail section and FL34 have their lists offline; without it every broker is unclassified */
   const PROFILE = existsSync(join(DATA, 'brokers.json')) ? new Map(JSON.parse(readFileSync(join(DATA, 'brokers.json'), 'utf8')).map(r => [r[0], r])) : new Map();
   const REFS = { tickers:TICKERS, brokers:gz({ columns:['code', 'name', 'type', 'classification'], code:brokerCodes, name:brokerCodes.map(c => PROFILE.get(c)?.[1] || `${c} Sekuritas`),  // UD166: a name per code (the code lists show it)
     type:brokerCodes.map(() => 'Domestic'), classification:brokerCodes.map(c => PROFILE.get(c)?.[2] ?? null) }),
-    logos:gz({ columns:['ticker', 'sha256'], ticker:[], sha256:[] }) };
+    logos:gz({ columns:['ticker', 'sha256'], ticker:[], sha256:[] }),
+    /* LOOK_BONDS=1: two government bonds in the lists (names only, no file), so the search has the market "Fixed income" beside
+       the others (its longest name); without it the route answers 404, as before, and a page lists no bond */
+    ...(process.env.LOOK_BONDS ? { fixed_income:gz({ columns:['ticker', 'name', 'country'], ticker:['ID10Y', 'US10Y'], name:['Indonesia 10 Year Government Bonds', 'United States 10 Year Government Bonds'], country:['Indonesia', 'United States'] }) } : {}) };
 
   const files = new Map(); let origin = '';
   const LAYOUTS = { rows:new Map(), calls:[], tick:0 }, PRESETS = { rows:new Map(), calls:[], tick:0 }, DRAWINGS = { rows:new Map(), calls:[], down:false };
   /* 3e (the Terminal's lock prompts): LOCK.on answers the session with a principal that holds only the served ticker
      (terminal.tickers), and /bundle with broker and events locked, as the guest plan's are on the live site */
   const LOCK = { on:false };
+  const FAIL = { path:null };                               // ERRORS M1406: the bucket files that answer 500 while it is a RegExp (/trade_flow/)
   const ALGO = { as:null, locked:false, none:false };       // FUTURE_PLAN EDGE-ALGO-FLOW (the /bundle algo answer)
   /* EXEC-SYNC-15DES step 3 (multi-chart by right): WHO.access answers the session as an account that holds exactly that
      access ({ capabilities, limits }); WHO.guest answers it 401 and GET /api/v1/auth/guest with that access, as a visitor
@@ -62,6 +73,13 @@ export async function serve(DATA, TICKER) {
      WHO.locked names data sets /bundle answers as locked for that principal, as terminal-api does for a plan without
      them (`intraday`: an asked timeframe is {locked, capability terminal.dataset:intraday} and carries no files) */
   const WHO = { access:null, guest:null, locked:[] };
+  /* EXEC-CRYPTO-PAGES T2: the asset shelf (asset_shelf.mjs: made-up assets of two classes, or real rows of DATA). SHELF.on
+     answers the session as the beta's owner (`*`: the data set `assets` is a lab item) and serves the lists `assets` and
+     `asset_logos` and an asset's /bundle; off, they are refused as terminal-api refuses a caller without the data set (403,
+     capability terminal.dataset:assets), which is what every account gets on the live site */
+  const SHELF = { on:false, ...assetShelf(DATA, { sha, gz, columnar }), asked:[] };
+  const NO_ASSETS = { error:{ code:'FORBIDDEN', message:'This plan does not hold the data set assets.', details:{ capability:'terminal.dataset:assets' } } };
+  const ASSET_CODE = /^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$/;
   /* EXEC-IDX-REDIS-PILOT tahap 1 (1.5, live_check.mjs): LIVE.on answers the session as the beta's owner (`*`: the live
      prices are a lab item, UD215) and serves a stand-in of edge-bff's live stream GET /api/v1/live/bars
      (apps/edge-bff/app/live_prices.py): a snapshot of LIVE.bars of the asked timeframe and tickers from `since`, then what
@@ -82,7 +100,7 @@ export async function serve(DATA, TICKER) {
     if (path === '/api/v1/auth/guest') return WHO.guest ? json({ authenticated:false, visitor:true, login:'', owner_key:null, csrf_token:'', username:null,
       access:{ version:'look-guest', owner_key:null, ...WHO.guest } }) : json({ error:{ code:'NOT_FOUND', message:'Not found' } }, 404);
     if (path === '/api/v1/auth/session' && WHO.access) return json({ csrf_token:'t', login:'look', access:{ version:'look-who', ...WHO.access } });
-    if (path === '/api/v1/auth/session' && LIVE.on) return json({ csrf_token:'t', login:'look', access:{ capabilities:['*'], version:'look-live' } });
+    if (path === '/api/v1/auth/session' && (LIVE.on || SHELF.on)) return json({ csrf_token:'t', login:'look', access:{ capabilities:['*'], version:LIVE.on ? 'look-live' : 'look-assets' } });
     if (path === '/api/v1/live/bars') {
       if (!LIVE.on) return json({ error:{ code:'NOT_FOUND', message:'Not found' } }, 404);
       const tf = url.searchParams.get('tf'), tickers = (url.searchParams.get('tickers') || '').split(',').filter(Boolean);
@@ -91,7 +109,7 @@ export async function serve(DATA, TICKER) {
       res.writeHead(200, { 'Content-Type':'text/event-stream', 'Cache-Control':'no-store' });
       const st = { res, tf, tickers }; LIVE.streams.add(st); req.on('close', () => LIVE.streams.delete(st));
       const bars = LIVE.bars.filter(b => b.tf === tf && tickers.includes(b.t) && b.b >= since);
-      const delay = Object.fromEntries(tickers.map(t => [t, bars.some(b => b.t === t) ? LIVE.delay : null]));
+      const delay = Object.fromEntries(tickers.map(t => [t, bars.some(b => b.t === t) ? (ASSET_CODE.test(t) ? 0 : LIVE.delay) : null]));   // an asset's feed is real time
       res.write(`retry: 2000\n\nevent: snapshot\ndata: ${JSON.stringify({ tf, since, bars, delay_s:delay, worker:LIVE.worker, live:LIVE.worker, generation:1 })}\n\n`);
       return;
     }
@@ -109,9 +127,10 @@ export async function serve(DATA, TICKER) {
       if (req.method !== 'GET' && req.headers['x-csrf-token'] !== 't') return err('CSRF', 403);
       let body = {}; if (req.method === 'PUT') { let x = ''; for await (const c of req) x += c; body = JSON.parse(x || '{}') }
       DRAWINGS.calls.push(`${req.method} ${t || url.searchParams.get('ticker')}/${sid || ''}`);
-      if (!t) { const tk = url.searchParams.get('ticker') || ''; if (!/^[A-Z0-9]{1,12}$/.test(tk)) return err('INVALID_INPUT', 422, { field:'ticker' });
+      const code = x => /^[A-Z0-9]{1,12}$/.test(x) || ASSET_CODE.test(x);          // catalog/instrument_codes.json: an IDX code or an asset's
+      if (!t) { const tk = url.searchParams.get('ticker') || ''; if (!code(tk)) return err('INVALID_INPUT', 422, { field:'ticker' });
         return json({ sets:[...DRAWINGS.rows.values()].filter(r => r.ticker === tk).sort((a, b) => a.set_id < b.set_id ? -1 : 1), limits:{ set_bytes:100000, sets:5000 } }) }
-      if (!/^[A-Z0-9]{1,12}$/.test(t)) return err('INVALID_INPUT', 422, { field:'ticker' });
+      if (!code(t)) return err('INVALID_INPUT', 422, { field:'ticker' });
       if (!/^(chart|flow|pane_[0-9a-f]{16})$/.test(sid)) return err('INVALID_INPUT', 422, { field:'set_id' });
       const key = `${t}/${sid}`, row = DRAWINGS.rows.get(key), now = new Date().toISOString();
       if (req.method === 'DELETE') { if (!row) return err('NOT_FOUND', 404); DRAWINGS.rows.delete(key); res.writeHead(204); return res.end() }
@@ -164,12 +183,20 @@ export async function serve(DATA, TICKER) {
       Object.assign(row, { name, state:body.state, summary:body.summary || '', revision:row.revision + 1, updated_at:now, opened_at:now, ...('grid' in body ? { grid:body.grid } : {}) }); return json(row);
     }
     /* a reference list's announcement: its own route's answer, and the same inside a /bundle that asks for it (UD601) */
-    const refOf = name => { if (!REFS[name]) return null; const key = `/bucket/ref/${name}`; files.set(key, REFS[name]); return { url:origin + key, sha256:sha(REFS[name]), bytes:REFS[name].length, rows:1 } };
+    /* a list of the asset shelf beside a ticker's files: announced to a holder, {unavailable} to anyone else (terminal-api
+       bundled_references), whose own route then refuses it */
+    const refOf = name => { const shelf = SHELF.refs[name], body = shelf ? (SHELF.on ? shelf : null) : REFS[name]; if (!body) return null;
+      const key = `/bucket/${shelf ? 'assets/' : ''}ref/${name}`; files.set(key, body); return { url:origin + key, sha256:sha(body), bytes:body.length, rows:1 } };
     const ref = path.match(/^\/api\/terminal\/v1\/reference\/(\w+)$/);
+    if (ref && SHELF.refs[ref[1]]) { SHELF.asked.push(`reference ${ref[1]}`); if (!SHELF.on) return json(NO_ASSETS, 403) }
     if (ref && refOf(ref[1])) return json(refOf(ref[1]));
     if (path === '/api/terminal/v1/bundle' && req.method === 'POST') {
       let body = ''; for await (const c of req) body += c;
       const { ticker, datasets, timeframe, algo, references } = JSON.parse(body), out = {};
+      if (ASSET_CODE.test(ticker)) { SHELF.asked.push(`bundle ${ticker}${timeframe ? ' ' + timeframe : ''}`); if (!SHELF.on) return json(NO_ASSETS, 403);
+        const answer = SHELF.bundle(ticker, datasets, timeframe, files, origin);
+        return answer ? json({ ...answer, ...(references?.length ? { references:Object.fromEntries(references.map(n => [n, refOf(n) || { unavailable:true }])) } : {}) })
+          : json({ error:{ code:'NOT_FOUND', message:`${ticker} is not published.` } }, 404) }
       /* FUTURE_PLAN EDGE-ALGO-FLOW: with "algo": true, the ticker's EDGE algo parts from algo_<TICKER>_recent.json and
          _older.json in DATA (the publisher's documents: edge_algo.py parts), as terminal-api answers them (datasets.algo).
          ALGO.as serves another ticker's parts (a stock whose pick is not ok), ALGO.locked the lab lock, ALGO.none no file */
@@ -209,12 +236,18 @@ export async function serve(DATA, TICKER) {
           out[d] = { data_through:rows.at(-1)[0], first_year:+years[0], files:years.map(y => { const yr = rows.filter(r => r[0].startsWith(y)), cols = ['d', 'bv', 'sv', 'bl', 'sl', 'bf', 'sf'];
             const b = gz({ schema_version:1, dataset:'trade_flow', ticker, year:+y, columns:cols, ...columnar(yr, cols) }), key = `/bucket/trade_flow/${ticker}/${y}`; files.set(key, b);
             return { year:+y, url:origin + key, sha256:sha(b), bytes:b.length, rows:yr.length } }) }; continue }
+        /* ERRORS M1402: the ticker's events document as it is published (evdoc_<TICKER>.json, its `basis` block with it) */
+        if (d === 'events' && existsSync(join(DATA, `evdoc_${ticker}.json`))) { const doc = JSON.parse(readFileSync(join(DATA, `evdoc_${ticker}.json`), 'utf8')), b = gz(doc), key = `/bucket/events/${ticker}`; files.set(key, b);
+          out[d] = { data_through:doc.d?.at(-1) ?? null, files:[{ url:origin + key, sha256:sha(b), bytes:b.length, rows:doc.d?.length ?? 0 }] }; continue }
         out[d] = { files:[], data_through:null };
       }
       return json({ ticker, datasets:out, ...(Object.keys(tfs).length ? { timeframes:tfs } : {}), expires_in_seconds:120,
         ...(references?.length ? { references:Object.fromEntries(references.map(n => [n, refOf(n) || { unavailable:true }])) } : {}) });
     }
-    if (path.startsWith('/api/terminal/v1/logo/')) return json({ error:'no_logo' }, 404);
+    if (path.startsWith('/api/terminal/v1/logo/')) { const svg = SHELF.on ? SHELF.logo(path.slice('/api/terminal/v1/logo/'.length)) : null;
+      if (svg) { res.writeHead(200, { 'Content-Type':'image/svg+xml', 'Cache-Control':'private, max-age=604800' }); return res.end(svg) }
+      return json({ error:'no_logo' }, 404) }
+    if (files.has(path) && FAIL.path?.test(path)) { res.writeHead(500); return res.end() }
     if (files.has(path)) { res.writeHead(200, { 'Content-Type':'application/gzip', 'Access-Control-Allow-Origin':'*' }); return res.end(files.get(path)) }
     /* EXEC-NAV-LEFT: the EDGE page preview (apps/edge-bff/preview/edge_preview.py build) on the same origin, so the real
        Terminal runs in its frame (EDGE_PREVIEW = the built file) */
@@ -239,5 +272,5 @@ export async function serve(DATA, TICKER) {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
   origin = `http://127.0.0.1:${server.address().port}`;
 
-  return { origin, close:() => { LIVE.drop(); server.close() }, layouts:LAYOUTS, presets:PRESETS, drawings:DRAWINGS, lock:LOCK, live:LIVE, algo:ALGO, who:WHO };
+  return { origin, close:() => { LIVE.drop(); server.close() }, layouts:LAYOUTS, presets:PRESETS, drawings:DRAWINGS, lock:LOCK, live:LIVE, algo:ALGO, who:WHO, shelf:SHELF, fail:FAIL };
 }

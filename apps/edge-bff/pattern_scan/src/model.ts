@@ -1,16 +1,17 @@
-/* EXEC-CHART-PATTERNS F3: the Pattern Scan page's pure part (the tests' target): the catalogue of the engine's 36 types as
-   18 shapes in 7 families with their glyphs, the filters, the heatmap's counts, the table's order, the chart's default view
+/* EXEC-CHART-PATTERNS F3: the Pattern Scan page's pure part (the tests' target): the catalogue of the engine's 32 types as
+   16 shapes in 6 families with their glyphs, the filters, the heatmap's counts, the table's order, the chart's default view
    and its date axis, and the formats (shared/fmt.ts; design system rule 7). No DOM here. The page computes no pattern: every
    figure is the worker's (verification/pattern_scan/CONTRACT.md section 2). */
+import { HIST_LENGTHS, HIST_MIN, historyBars } from '../../shared/candle-pack.ts';
 import { companyName } from '../../shared/company-name.ts';
 import { num, pct, price, rp } from '../../shared/fmt.ts';
 import type { SortKey } from '../../shared/table-sort.ts';
-import type { Anchor, Bars, Dir, EndKind, Row, Stage, Tf } from './types.ts';
+import type { Anchor, Bars, Dir, EndKind, Row, Stage, Tf, Shares } from './types.ts';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
-/* ---------- the catalogue (mockup v8: the engine's 36 types, apps/edge-bff/chartpatterns PATTERN_TYPES) ---------- */
-export const FAMS = ['Flag and pennant', 'Continuation', 'Base', 'Sideways channel', 'Triangle and rectangle', 'Reversal', 'Cup'] as const;
+/* ---------- the catalogue (mockup v8: the engine's 32 types, apps/edge-bff/chartpatterns PATTERN_TYPES) ---------- */
+export const FAMS = ['Flag and pennant', 'Continuation', 'Sideways channel', 'Triangle and rectangle', 'Reversal', 'Cup'] as const;
 export interface Shape { s: string; n: string; f: number; up: [string, string]; dn: [string, string] }
 /** each shape with its up type and its down type: [the engine's type, its name] */
 export const SHAPES: Shape[] = [
@@ -18,20 +19,18 @@ export const SHAPES: Shape[] = [
   { s: 'pen', n: 'Pennant', f: 0, up: ['bullish_pennant', 'Bullish Pennant'], dn: ['bearish_pennant', 'Bearish Pennant'] },
   { s: 'tfl', n: 'Tight flag', f: 0, up: ['bullish_tight_flag', 'Bullish Tight Flag'], dn: ['bearish_tight_flag', 'Bearish Tight Flag'] },
   { s: 'cw', n: 'Continuation wave', f: 1, up: ['continuation_up', 'Continuation Up'], dn: ['continuation_down', 'Continuation Down'] },
-  { s: 'bc', n: 'Base, continues', f: 2, up: ['rally_base_rally', 'Rally-Base-Rally'], dn: ['drop_base_drop', 'Drop-Base-Drop'] },
-  { s: 'brv', n: 'Base, reverses', f: 2, up: ['drop_base_rally', 'Drop-Base-Rally'], dn: ['rally_base_drop', 'Rally-Base-Drop'] },
-  { s: 'sw', n: 'Sideways break', f: 3, up: ['resistance_breakout', 'Resistance Breakout'], dn: ['support_breakdown', 'Support Breakdown'] },
-  { s: 'asc', n: 'Ascending triangle', f: 4, up: ['ascending_triangle_up', 'Ascending Triangle'], dn: ['ascending_triangle_down', 'Ascending Triangle'] },
-  { s: 'desc', n: 'Descending triangle', f: 4, up: ['descending_triangle_up', 'Descending Triangle'], dn: ['descending_triangle_down', 'Descending Triangle'] },
-  { s: 'sym', n: 'Symmetrical triangle', f: 4, up: ['symmetrical_triangle_up', 'Symmetrical Triangle'], dn: ['symmetrical_triangle_down', 'Symmetrical Triangle'] },
-  { s: 'rect', n: 'Rectangle', f: 4, up: ['rectangle_up', 'Rectangle'], dn: ['rectangle_down', 'Rectangle'] },
-  { s: 'wedge', n: 'Wedge', f: 4, up: ['falling_wedge', 'Falling Wedge'], dn: ['rising_wedge', 'Rising Wedge'] },
-  { s: 'dbl', n: 'Double bottom / top', f: 5, up: ['double_bottom', 'Double Bottom'], dn: ['double_top', 'Double Top'] },
-  { s: 'tpl', n: 'Triple bottom / top', f: 5, up: ['triple_bottom', 'Triple Bottom'], dn: ['triple_top', 'Triple Top'] },
-  { s: 'hs', n: 'Head and shoulders', f: 5, up: ['inverse_head_and_shoulders', 'Inverse Head and Shoulders'], dn: ['head_and_shoulders', 'Head and Shoulders'] },
-  { s: 'ch', n: 'Cup and handle', f: 6, up: ['cup_and_handle', 'Cup and Handle'], dn: ['inverted_cup_and_handle', 'Inverted Cup and Handle'] },
-  { s: 'cb', n: 'Cup breakout', f: 6, up: ['cup_breakout', 'Cup Breakout'], dn: ['inverted_cup_breakout', 'Inverted Cup Breakout'] },
-  { s: 'csh', n: 'Cup, short handle', f: 6, up: ['cup_short_handle', 'Cup with Short Handle'], dn: ['inverted_cup_short_handle', 'Inverted Cup with Short Handle'] },
+  { s: 'sw', n: 'Sideways break', f: 2, up: ['resistance_breakout', 'Resistance Breakout'], dn: ['support_breakdown', 'Support Breakdown'] },
+  { s: 'asc', n: 'Ascending triangle', f: 3, up: ['ascending_triangle_up', 'Ascending Triangle'], dn: ['ascending_triangle_down', 'Ascending Triangle'] },
+  { s: 'desc', n: 'Descending triangle', f: 3, up: ['descending_triangle_up', 'Descending Triangle'], dn: ['descending_triangle_down', 'Descending Triangle'] },
+  { s: 'sym', n: 'Symmetrical triangle', f: 3, up: ['symmetrical_triangle_up', 'Symmetrical Triangle'], dn: ['symmetrical_triangle_down', 'Symmetrical Triangle'] },
+  { s: 'rect', n: 'Rectangle', f: 3, up: ['rectangle_up', 'Rectangle'], dn: ['rectangle_down', 'Rectangle'] },
+  { s: 'wedge', n: 'Wedge', f: 3, up: ['falling_wedge', 'Falling Wedge'], dn: ['rising_wedge', 'Rising Wedge'] },
+  { s: 'dbl', n: 'Double bottom / top', f: 4, up: ['double_bottom', 'Double Bottom'], dn: ['double_top', 'Double Top'] },
+  { s: 'tpl', n: 'Triple bottom / top', f: 4, up: ['triple_bottom', 'Triple Bottom'], dn: ['triple_top', 'Triple Top'] },
+  { s: 'hs', n: 'Head and shoulders', f: 4, up: ['inverse_head_and_shoulders', 'Inverse Head and Shoulders'], dn: ['head_and_shoulders', 'Head and Shoulders'] },
+  { s: 'ch', n: 'Cup and handle', f: 5, up: ['cup_and_handle', 'Cup and Handle'], dn: ['inverted_cup_and_handle', 'Inverted Cup and Handle'] },
+  { s: 'cb', n: 'Cup breakout', f: 5, up: ['cup_breakout', 'Cup Breakout'], dn: ['inverted_cup_breakout', 'Inverted Cup Breakout'] },
+  { s: 'csh', n: 'Cup, short handle', f: 5, up: ['cup_short_handle', 'Cup with Short Handle'], dn: ['inverted_cup_short_handle', 'Inverted Cup with Short Handle'] },
 ];
 export interface Pat { k: string; n: string; d: Dir; s: string; f: number; g: string }
 export const PATTERNS: Pat[] = SHAPES.flatMap(sh => ([[sh.up, 1], [sh.dn, -1]] as const).map(([[k, n], d]) => ({ k, n, d: d as Dir, s: sh.s, f: sh.f, g: FAMS[sh.f] })));
@@ -40,7 +39,7 @@ export const SBY: Record<string, Shape> = Object.fromEntries(SHAPES.map(s => [s.
 export const ALL_TYPES = () => new Set(PATTERNS.map(p => p.k));
 /** a type the catalogue does not know yet (a newer engine) is shown by its own words, never dropped */
 export const patOf = (type: string, dir: Dir): Pat => PBY[type] || { k: type, n: type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), d: dir, s: '', f: -1, g: '' };
-/** the user 2026-12-17: every pattern found is named as a potential one ("Potential Rally-Base-Drop"), in the table, the
+/** the user 2026-12-17: every pattern found is named as a potential one ("Potential Rally-Base-Drop", a kind the user took out on 2026-12-25), in the table, the
     chart's title and its badge; the heatmap and the pattern list name the kinds, so they keep the plain names */
 export const pname = (r: Pick<Row, 'type' | 'dir'>) => 'Potential ' + patOf(r.type, r.dir).n;
 
@@ -48,13 +47,13 @@ export const pname = (r: Pick<Row, 'type' | 'dir'>) => 'Potential ' + patOf(r.ty
    bearish flag) is drawn flipped; a family by its first shape's */
 export const GLYPH: Record<string, string> = {
   flag: 'M2 14 6 3M6 3l7 3M6 7.5l7 3', pen: 'M2 14 6 3M6 3l7 4M6 10l7-3', tfl: 'M2 14 7 4l3 3 4-5', cw: 'M1 14 5 5l2 3 2-2 2 3 4-7',
-  bc: 'M1 14 5 8l2 1 2-1 2 .5L15 2', brv: 'M1 2 5 9l2 1 2-1 2 .5L15 3', sw: 'M1 5h11M1 11h11M4 9.5 6 6.5l2 3M12 7.5 15 2',
+  sw: 'M1 5h11M1 11h11M4 9.5 6 6.5l2 3M12 7.5 15 2',
   asc: 'M2 4h11M2 13 13 5', desc: 'M2 3 13 11M2 12h11', sym: 'M2 2 14 7.5M2 13 14 8', rect: 'M2 4h11M2 12h11M3 11l2-6 3 6 3-6', wedge: 'M2 2 14 9M2 8 14 11',
   dbl: 'M1 3 4 12 8 6 12 12 15 3', tpl: 'M1 3 3 12 6 6 8 12 10 6 12 12 15 3', hs: 'M1 3 4 9 6 6 8 13 10 6 12 9 15 3',
   ch: 'M1 4Q6 16 11 4L13 6.5 15 3.5', cb: 'M1 5Q6 16 11 5L15 1', csh: 'M1 4Q6 16 11 4L12.5 5.5 15 2',
 };
-export const FAMG = ['flag', 'cw', 'bc', 'sw', 'sym', 'dbl', 'ch'];
-export const FLIP = new Set(['flag', 'pen', 'tfl', 'cw', 'bc', 'brv', 'wedge', 'dbl', 'tpl', 'hs', 'ch', 'cb', 'csh']);
+export const FAMG = ['flag', 'cw', 'sw', 'sym', 'dbl', 'ch'];
+export const FLIP = new Set(['flag', 'pen', 'tfl', 'cw', 'wedge', 'dbl', 'tpl', 'hs', 'ch', 'cb', 'csh']);
 export const glyph = (sh: string, d: Dir, cls = '') => GLYPH[sh]
   ? `<svg class="pgl${cls ? ' ' + cls : ''}" viewBox="0 0 16 16" aria-hidden="true"${d === -1 && FLIP.has(sh) ? ' style="transform:scaleY(-1)"' : ''}><path d="${GLYPH[sh]}"/></svg>` : '';
 /** a pattern's glyph in its direction's colour (the table, the chart's title, the pattern list) */
@@ -95,28 +94,48 @@ export const stageTag = (r: Pick<Row, 'stage' | 't_confirmed'> & { end_kind?: En
   return `<span class="qt ${e ? END[e].c : STAGES[r.stage]?.c ?? ''}"${why}><i class="qd"></i>${esc(stageWord(r))}</span>`;
 };
 
+/* ---------- a running screen (CP246, the user 2026-12-26: "kok kayaknya nggak bergerak ya. Lama amat ya progresnya") ---------- */
+/** how long the timeframes not finished still take, in ms, from their shares over the last 45 s (`xs`, the newest last): the worker gives
+    each running timeframe the same part of its time, so what is left is the mean over them of what each would need at the pace it
+    has. A timeframe that has not begun (its prices still on their way, `waiting`) has no pace: it is left out and named beside the
+    time (check round agents_20261226-all-r1 B8-F1: "Reading prices…" stood for 80 s while 4h went to 60 %). null until one moved */
+export function scanLeft(xs: { t: number; by: Shares }[]): number | null {
+  const z = xs[xs.length - 1], a = z && xs.find(x => z.t - x.t <= 45000); if (!z || !a || z.t - a.t < 8000) return null;
+  const open = (Object.entries(z.by) as [Tf, number][]).filter(([, v]) => v < 1), run = open.filter(([, v]) => v > 0); let sum = 0;
+  if (open.length && !run.length) return null;
+  for (const [k, v] of run) { const d = v - (a.by[k] ?? 0); if (d <= 0) return null; sum += (1 - v) / d * (z.t - a.t) }
+  return run.length ? sum / run.length : 0;
+}
+/** the timeframes of a running screen that have not begun while another is under way */
+export const waiting = (by: Shares): Tf[] => { const open = (Object.entries(by) as [Tf, number][]).filter(([, v]) => v < 1), idle = open.filter(([, v]) => !(v > 0)); return idle.length < open.length ? idle.map(([k]) => k) : [] };
+/** how long, in words; with timeframes still to come (`then`) the time is of those under way (`now`): "1D: under 1 min, then 15m and 1h" */
+export const leftWords = (ms: number | null, then: readonly Tf[] = [], now: readonly Tf[] = []) => { if (ms === null) return 'Reading prices…';
+  const t = ms < 60000 ? 'under 1 min' : `about ${Math.ceil(ms / 60000)} min`;
+  return then.length ? `${andList([...now])}: ${t}, then ${andList([...then])}` : `${t[0].toUpperCase()}${t.slice(1)} left` };
+
 /* ---------- the filters (they only hide what the scan found) ---------- */
 export const LIQ: [string, string, number][] = [['all', 'Any', 0], ['1b', '≥ 1B', 1e9], ['10b', '≥ 10B', 1e10], ['50b', '≥ 50B', 5e10]];
 export const VOL: [string, string, number][] = [['all', 'Any', 0], ['15', '≥ 1.5×', 1.5], ['2', '≥ 2×', 2]];
 export const DIRS: [string, string][] = [['all', 'All'], ['bull', 'Bullish'], ['bear', 'Bearish']];
-/** the Stage filter (a select since CP83: nine choices, more than a segmented control holds): the active stages, then every
-    closed one and each way of closing */
-export const STG: [string, string][] = [['act', 'Active'], ['forming', 'Forming'], ['awaiting', 'Awaiting'], ['confirmed', STAGES.confirmed.n],
-  ['closed', 'Every closed'], ...(Object.keys(END) as EndKind[]).map(k => [k, END[k].n] as [string, string])];
+/** the Stage filter in its two groups (CP245, the user 2026-12-26: "stagenya terlalu banyak nih, kita group saja biar enak diliat"):
+    the whole group first, then the stages in it; the ways of closing are CP83's */
+export const STG_G: { k: string; n: string; in: [string, string, string][] }[] = [
+  { k: 'act', n: 'Active', in: STAGE_ORDER.filter(k => STAGES[k].act).map(k => [k, STAGES[k].n, STAGES[k].c]) },
+  { k: 'closed', n: 'Closed', in: (Object.keys(END) as EndKind[]).map(k => [k, END[k].n, END[k].c]) }];
+/** every choice of the Stage filter, "All" (the same message: "tambah juga 1 Stage: all") first */
+export const STG: [string, string][] = [['all', 'All'], ...STG_G.flatMap(g => [[g.k, g.n], ...g.in.map(x => [x[0], x[1]])] as [string, string][])];
 /* CP95 (the user 2026-12-20: "A"): the detection profile over the matrix, in place of All | Textbook (the Textbook mark stays a tag) */
 export const PROFS: [string, string][] = [['strict', 'Strict'], ['loose', 'Loose']];
 export const NEAR: [string, string][] = [['all', 'Any'], ['3', '≤ 3%'], ['5', '≤ 5%']];
 export const TGT: [string, string][] = [['0', 'Any'], ['5', '≥ 5%'], ['10', '≥ 10%'], ['20', '≥ 20%']];
 export interface Filters { tf: 'all' | Tf; liq: string; vol: string; sec: string; pats: Set<string>; dir: string; st: string; near: string; tgt: string; q: string }
-export const defaultFilters = (): Filters => ({ tf: 'all', liq: 'all', vol: 'all', sec: 'all', pats: ALL_TYPES(), dir: 'all', st: 'act', near: 'all', tgt: '0', q: '' });
+/** what the page opens with and Reset returns to; Liquidity from 1B (CP245, the user 2026-12-26: "liquidity by default kita set 1B") */
+export const defaultFilters = (): Filters => ({ tf: 'all', liq: '1b', vol: 'all', sec: 'all', pats: ALL_TYPES(), dir: 'all', st: 'act', near: 'all', tgt: '0', q: '' });
 const thr = (list: [string, string, number][], k: string) => (list.find(x => x[0] === k) || list[0])[2];
 /** whether a row passes the filters; `o` leaves some out (the heatmap counts every timeframe, pattern and direction) */
 export function match(r: Row, F: Filters, o: { noTf?: boolean; noPat?: boolean; noDir?: boolean } = {}): boolean {
   const act = STAGES[r.stage]?.act ?? false;
-  if (F.st === 'act' && !act) return false;
-  if (F.st === 'closed' && act) return false;
-  if (F.st in END) { if (endOf(r) !== F.st) return false }
-  else if (F.st !== 'act' && F.st !== 'closed' && r.stage !== F.st) return false;
+  if (F.st === 'act' ? !act : F.st === 'closed' ? act : F.st in END ? endOf(r) !== F.st : F.st !== 'all' && r.stage !== F.st) return false;
   if (!o.noTf && F.tf !== 'all' && r.tf !== F.tf) return false;
   if (!o.noPat && !F.pats.has(r.type)) return false;
   if (!o.noDir && ((F.dir === 'bull' && r.dir !== 1) || (F.dir === 'bear' && r.dir !== -1))) return false;
@@ -175,6 +194,11 @@ export const COLS: Col[] = [
   { k: 'val', h: 'Value 20D', s: 'Value', tip: 'the average value traded a day over 20 days', v: r => r.value20, show: r => fRp(r.value20) },
   { k: 'rvol', h: 'Volume ÷ 20 bars', s: 'Vol', tip: 'the last bar\'s volume ÷ its 20-bar average', v: r => r.rvol, show: r => fTimes(r.rvol) },
 ];
+/* CP239 (the user 2026-12-26: "memperlebar table, kiri kananin"): the list beside the chart shows the columns its width holds: these
+   six, then one more at each width of LIST_MORE; "All columns" opens them all. Its own words for two heads: "To go" twice reads as one */
+const LIST_FIRST = ['tk', 'tf', 'pat', 'stage', 'tob', 'tot'], LIST_MORE: [string, number][] = [['val', 600], ['c', 760], ['b', 830], ['t', 900], ['i', 980], ['prog', 1090], ['age', 1140], ['rvol', 1200]];
+const LIST_HEAD: Record<string, Partial<Col>> = { tk: { h: 'Stock', s: 'Stock' }, tob: { s: 'To break' }, tot: { s: 'To target' } };
+export const listCols = (width: number): Col[] => { const on = new Set([...LIST_FIRST, ...LIST_MORE.filter(([, w]) => width >= w).map(([k]) => k)]); return COLS.filter(c => on.has(c.k)).map(c => (LIST_HEAD[c.k] ? { ...c, ...LIST_HEAD[c.k] } : c)) };
 export const COL: Record<string, Col> = Object.fromEntries(COLS.map(c => [c.k, c]));
 /* CP81 (the user 2026-12-18: "keyword search jg harus semua table, not just ticker"): the search box reads every column as
    the table shows it (each column's `show`, so a column added later is searched too): the ticker, the company's name and
@@ -291,15 +315,18 @@ export interface Geo {
   /** the breakout line (the neckline, else the upper line of a pattern that breaks up, the lower of one that breaks down) */
   brk: { xa: number; pa: number; xb: number; pb: number } | null;
   xStart: number; xForm: number; xEnd: number; last: number;
+  /** where the pattern's area ends: its last point, or for an open pause (openPause) the bar the pause ended at, the newest
+      bar while it goes on; `pause` its far point's price, null for a pattern that is no open pause */
+  xArea: number; pause: number | null;
   xSeen: number | null; xComplete: number | null; xConf: number | null; xOut: number | null;
 }
 /* pullback_low: a tight flag's one pullback, "L" as mockup v9 marks it */
-const ROLE_LAB: Record<string, string> = { pole_start: 'P0', pole_end: 'P1', pullback_low: 'L', leg_end: 'Leg', shoulder_left: 'LS', head: 'H', shoulder_right: 'RS', lip_left: 'L', bottom: 'B', lip_right: 'R' };
+const ROLE_LAB: Record<string, string> = { pole_start: 'P0', pole_end: 'P1', pullback_low: 'L', shoulder_left: 'LS', head: 'H', shoulder_right: 'RS', lip_left: 'L', bottom: 'B', lip_right: 'R' };
 /** an anchor's short label: the engine's role ("extreme_2" of a bottom: B2, of a top: T2; a neckline point: none) */
 export function anchorLabel(role: string, kind: 'H' | 'L'): string {
   if (ROLE_LAB[role] !== undefined) return ROLE_LAB[role];
   const m = /^extreme_(\d+)$/.exec(role); if (m) return (kind === 'L' ? 'B' : 'T') + m[1];
-  if (/^neckline/.test(role) || /^leg_start/.test(role)) return '';
+  if (/^neckline/.test(role)) return '';
   const n = /_(\d+)$/.exec(role); return n ? n[1] : '';
 }
 /** a line's price at bar x */
@@ -319,6 +346,18 @@ export function keyPlace(keys: string[]): Place {
     `lead_in` (the high before its first bottom, the start of the move into it), which the Terminal's I68 draws as the
     lead-in leg of the user's reference picture; this page's chart stays as agreed in mockup v9, so it leaves that point out */
 export const shapeAnchors = (r: Pick<Row, 'anchors'>): Row['anchors'] => r.anchors.filter(a => a.role !== 'lead_in');
+/** The kinds of line this page draws, as its agreed mockup shows them. The engine may send others: a kind that is not here
+    is not drawn and does not stretch the view, until a mockup agrees it (EXEC-CHART-PATTERNS CP204 (3), the user
+    2026-12-25 of the continuation box's low, `box_low`, which stands at the invalidation's price: "Sembunyikan (saran
+    saya) ya"; ERRORS M1333) */
+export const DRAWN_LINES: ReadonlySet<string> = new Set(['pole', 'upper', 'lower', 'neckline']);
+/** A pattern whose body is a pause that runs until the breakout, not one that ends at its last point: the engine names that
+    point the pause's far point so far (`correction_low`, the continuations). Its area and its length run from the pole's end
+    to the breakout, or to the newest bar while it waits (EXEC-CHART-PATTERNS CP209 (1), the user 2026-12-25: "Area biru
+    menutup seluruh cangkul"; before, both stopped at the far point, 12 bars of a pause of 54) */
+export const farPoint = (r: Pick<Row, 'anchors'>): Row['anchors'][number] | null => r.anchors.find(a => a.role === 'correction_low') ?? null;
+/** the bar an open pause ended at: its breakout, or the bar it ended without one; null while it goes on */
+export const pauseEnd = (r: Pick<Row, 't_confirmed' | 't_outcome'>): string | null => r.t_confirmed ?? r.t_outcome;
 /** the pattern placed on bars (its own by their keys, or another timeframe's through `place`, PS-R5) */
 export function geoOf(r: Row, keys: string[], place: Place = keyPlace(keys)): Geo {
   const anchors = shapeAnchors(r), kindAt = new Map(anchors.map(a => [a.t, a] as const));
@@ -329,16 +368,17 @@ export function geoOf(r: Row, keys: string[], place: Place = keyPlace(keys)): Ge
     .filter(a => a.x != null).sort((a, b) => (a.x as number) - (b.x as number)) as Geo['an'];
   // a line's end that is no point: on the high of an upper line, the low of a lower one, else the breakout's side
   const endKind = (l: Row['lines'][number], t: string): PointKind => kindAt.get(t)?.kind ?? (l.role === 'upper' ? 'H' : l.role === 'lower' ? 'L' : r.dir === 1 ? 'H' : 'L');
-  const lines = r.lines.map(l => ({ role: l.role, xa: place(l.a.t, l.a.price, endKind(l, l.a.t)), pa: l.a.price, xb: place(l.b.t, l.b.price, endKind(l, l.b.t)), pb: l.b.price }))
+  const lines = r.lines.filter(l => DRAWN_LINES.has(l.role)).map(l => ({ role: l.role, xa: place(l.a.t, l.a.price, endKind(l, l.a.t)), pa: l.a.price, xb: place(l.b.t, l.b.price, endKind(l, l.b.t)), pb: l.b.price }))
     .filter(l => l.xa != null && l.xb != null) as Geo['lines'];
   const brk = lines.find(l => l.role === 'neckline') || lines.find(l => l.role === (r.dir === 1 ? 'upper' : 'lower')) || null;
   const last = keys.length - 1, xs = startAt(r.t_start), x0 = an.length ? an[0].x : (xs ?? last);
   // the formation after its pole or leg: from the second anchor when the first opens a move
-  const xForm = an.length > 1 && /^(pole_start|leg_start)$/.test(an[0].role) ? an[1].x : x0;
+  const xForm = an.length > 1 && an[0].role === 'pole_start' ? an[1].x : x0;
   const xEnd = Math.min(last, an.length ? an[an.length - 1].x : last);
+  const far = farPoint(r), over = far ? at(pauseEnd(r), 'end') : null, xArea = far ? Math.max(xEnd, Math.min(last, over ?? last)) : xEnd;
   // the outcome's bar: the one that reached the target (its high, or low on a pattern that breaks down) or broke the invalidation
   const outKind: PointKind = r.stage === 'reached' ? (r.dir === 1 ? 'H' : 'L') : r.stage === 'failed' ? (r.dir === 1 ? 'L' : 'H') : 'end';
-  return { an, lines, brk: brk ? { xa: brk.xa, pa: brk.pa, xb: brk.xb, pb: brk.pb } : null, xStart: Math.min(x0, xs ?? x0), xForm, xEnd, last,
+  return { an, lines, brk: brk ? { xa: brk.xa, pa: brk.pa, xb: brk.xb, pb: brk.pb } : null, xStart: Math.min(x0, xs ?? x0), xForm, xEnd, last, xArea, pause: far ? far.price : null,
     xSeen: at(r.t_seen, 'end'), xComplete: at(r.t_complete, 'end'), xConf: at(r.t_confirmed, 'end'), xOut: at(r.t_outcome, outKind) };
 }
 
@@ -386,9 +426,7 @@ export function tfPlace(keys: string[], lo: (number | null)[], hi: (number | nul
 /** D5 (EXEC-REFINE-23DEC, UD516; the user 2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle
     sejarah", "struktur jelas dan user tidak perlu zoom out lagi"): the history before the pattern is HIST_LENGTHS times the
     pattern's length and at least HIST_MIN candles (before it: 0.8 times, at least 16). src/api.ts keeps as many bars. */
-export const HIST_LENGTHS = 3, HIST_MIN = 60;
-/** the candles of history the first view shows before a pattern of `len` bars */
-export const historyBars = (len: number) => Math.max(HIST_MIN, HIST_LENGTHS * len);
+export { HIST_LENGTHS, HIST_MIN, historyBars };   // shared/candle-pack.ts: the pattern-worker packs the candles of this first view (CP241)
 /** the dates of the first view, and what every reset gives back: the history before the pattern's first point (or the
     pole's start the person set, `own`, when earlier), the pattern, the candles since, and the empty future after the newest
     bar: 0.5 of the time from the first point to the newest bar (at least 10 bars), as since 2026-12-17. The pattern's length
@@ -463,7 +501,7 @@ export function poleOf(r: Pick<Row, 'type' | 'anchors'>): Pole | null {
 }
 /** CP69 B (the user 2026-12-18: "betul"): a pole pattern's target is the breakout plus 0.8 of the pole's height. This is the
     engine profile's pole factor (apps/edge-bff/chartpatterns, its profile's target of flags, pennants, tight flags,
-    continuation waves and Rally-Base-Rally / Drop-Base-Drop: chartpatterns/src/config.ts poleTargetK); the page reads it
+    continuation waves: chartpatterns/src/config.ts poleTargetK); the page reads it
     from here only. Its image build copies no chartpatterns/, so scripts/tests/test_chart_patterns_doc.py holds this
     constant to every profile's poleTargetK and fails when they differ. */
 export const POLE_TARGET_FACTOR = 0.8;
@@ -520,6 +558,22 @@ export function putPole(all: Poles, key: string, v: OwnPole | null): Poles {
 
 /* ---------- labels on the plot (CHART_INTERACTIONS C10) ---------- */
 export type Box = [number, number, number, number];
+/** a point's label kept clear of the boundary lines: `base` the text's baseline (it stands from 10 above to 3 below), x1 to
+    x2 its width, `lines` the lines as x1, y1, x2, y2 on the screen; a line that crosses the text moves it past the line on
+    the side it stands (`below` the point or above), at most 30 px, else it stays */
+export function clearOf(lines: readonly Box[], x1: number, x2: number, base: number, below: boolean): number {
+  let y = base;
+  for (let n = 0; n <= lines.length; n++) {
+    let hit = false;
+    for (const [a, b, c, d] of lines) {
+      const s = Math.max(x1, Math.min(a, c)), e = Math.min(x2, Math.max(a, c)); if (s > e) continue;
+      const at = (x: number) => (a === c ? b : b + (d - b) * (x - a) / (c - a)), lo = Math.min(at(s), at(e)), hi = Math.max(at(s), at(e));
+      if (hi >= y - 11 && lo <= y + 4) { y = below ? hi + 12 : lo - 5; hit = true }
+    }
+    if (!hit) break;
+  }
+  return Math.abs(y - base) > 30 ? base : y;
+}
 export const overlaps = (q: Box, occ: Box[], m = 2) => occ.some(o => Math.min(q[2], o[2]) - Math.max(q[0], o[0]) > -m && Math.min(q[3], o[3]) - Math.max(q[1], o[1]) > -m);
 /** the first of `tries` (a box's left and middle) where a w × h box stays inside `plot` and covers nothing of `occ`; null when
     none fits */
@@ -534,3 +588,12 @@ export function placeBox(tries: [number, number][], w: number, h: number, occ: B
 /* ---------- summaries ---------- */
 export const stocksOf = (rows: Row[]) => new Set(rows.map(r => r.ticker)).size;
 export const plural = (n: number, one: string, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+
+/* why a row carries Lower TF, one sentence for the table's tooltip and the chart's line: a box says its bars (a short
+   sideways channel, CP36); any other pattern is a small one of its own kind, named by its own name (a triple top or
+   bottom small after a large move, the engine's second way: the user 2026-12-24, CP170; a short continuation, CP129) */
+export const lowerTfNote = (r: Pick<Row, 'type' | 'dir' | 'box_bars'>, capital = false): string => {
+  const a = capital ? 'A' : 'a', may = capital ? 'it may' : 'may', n = patOf(r.type, r.dir).n.toLowerCase();
+  return r.box_bars != null ? `${a} box of ${r.box_bars} bars: ${may} read as a sideways channel on a lower timeframe`
+    : `${a} small ${esc(n)}: ${may} read as a ${esc(n)} on a lower timeframe`;
+};

@@ -23,6 +23,7 @@ import { keptNote } from './alerts';
 import { drawingSeries, keyOfTime } from '../../../shared/alert-geometry';
 import { askLocked, lockWord } from './locked';
 import { inBox, onPane } from './pickBox';
+import { typingIn } from '../ui/typing';
 import { choiceOnPress, chosenOf, oneStep, removeChosen, type DrawManager } from './drawChoice';
 
 /** EXEC-TERMINAL-WM G1 (user 2026-10-27): one set of drawings for every timeframe; on weekly or monthly candles each point
@@ -82,7 +83,9 @@ export function mergeSets(first: string, second: string): string {
 /** EXEC-INTRADAY-FEATURES C7.2 A: the intraday set on this timeframe's candles: a point (its time as the chart gives it,
     data/chartTime.ts) sits on the candle that holds its time, the last one opened at or before it; a point after the
     last candle (drawn into the future) or before the first keeps its time. */
-export function onIntradayCandles(json: string, keys: string[]): string {
+/** `dayOpen`: where a day without a candle starts (the exchange's session opens 09:00; EXEC-CRYPTO-PAGES T2: a market of the
+    asset door gives its own, the earliest time of day its candles open, 00:00 where it never closes) */
+export function onIntradayCandles(json: string, keys: string[], dayOpen = '09:00'): string {
   let doc: unknown;
   try { doc = JSON.parse(json) } catch { return json }
   const walk = (v: any): void => {
@@ -95,7 +98,7 @@ export function onIntradayCandles(json: string, keys: string[]): string {
     if (date && 'price' in v) {
       let lo = 0, hi = keys.length;                                // the first key on or after the day
       while (lo < hi) { const m = (lo + hi) >> 1; if (keys[m] < date) lo = m + 1; else hi = m }
-      v.time = toChart(lo < keys.length && keys[lo].startsWith(date) ? keys[lo] : `${date}T09:00`);
+      v.time = toChart(lo < keys.length && keys[lo].startsWith(date) ? keys[lo] : `${date}T${dayOpen}`);
     }
     else if ('time' in v && 'price' in v && typeof v.time === 'number' && keys.length) {
       const k = fromChart(v.time);
@@ -196,6 +199,9 @@ function manager(chart: any, series: any, opts: any): any {
     ctx.alerts?.refresh();
   }) : null;
   if (acct && !CELL) drawingScope.flushWith(acct.flush);
+  /* where a day without a candle starts on an intraday chart: 09:00, the exchange's open; a market of the asset door: the
+     earliest time of day its own candles open (00:00 where it never closes) */
+  const dayOpen = ctx.M.market && ctx.M.intraday ? dates.reduce((m: string, k: string) => k.slice(11, 16) < m ? k.slice(11, 16) : m, '23:59') : '09:00';
   const page = new Map<string, string>();
   const keep = guest ? { get:(k: string) => page.get(k) ?? null, set:(k: string, v: string) => { page.set(k, v) }, remove:(k: string) => { page.delete(k) } } : store;
   const where = (key: string): [string, string] => key.startsWith('flow.') ? [key.slice(5), 'flow']
@@ -208,7 +214,7 @@ function manager(chart: any, series: any, opts: any): any {
       const legacy = keep.get(`${repo.key(symbol)}.intraday`);
       if (legacy !== null) { keep.set(repo.key(symbol), mergeSets(keep.get(repo.key(symbol)) || '[]', legacy)); keep.remove(`${repo.key(symbol)}.intraday`) }
       const json = acct ? await acct.load(...where(symbol), repo.key(symbol)) : keep.get(repo.key(symbol)) || '[]';
-      const shown = intraday ? onIntradayCandles(json, dates) : onDailyCandles(json, barOf, lastSession, tf !== 'D');
+      const shown = intraday ? onIntradayCandles(json, dates, dayOpen) : onDailyCandles(json, barOf, lastSession, tf !== 'D');
       memos.set(symbol, shownTimes(json, shown));
       return shown;
     },
@@ -780,7 +786,7 @@ function manager(chart: any, series: any, opts: any): any {
   }, true);
   let lastPtr: { x: number; y: number; t: number } | null = null;
   document.addEventListener('keydown', (e: any) => {
-    if(!e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if(!e.altKey || e.ctrlKey || e.metaKey || typingIn(e.target)) return;
     const hit = e.shiftKey ? (e.code === 'KeyR' && groups.length ? 'rectangle' : undefined)
       : ({ KeyT:'trend-line', KeyH:'horizontal-line', KeyJ:'horizontal-ray', KeyV:'vertical-line' } as Record<string, string>)[e.code];
     if(!hit) return;
@@ -991,7 +997,7 @@ function manager(chart: any, series: any, opts: any): any {
     attachFlow(ctx.flowChart, (ctx as any).flowSeries, document.getElementById('flowChart') as HTMLElement, `flow.${SYMBOL}`);
     ctx.attachFlowDrawings = (c, series, el, ticker) => attachFlow(c, series, el, `flow.${ticker}`);
   } else flowMenu({ chart:ctx.flowChart, wrap:document.getElementById('flowChart')!.parentElement as HTMLElement });
-  document.addEventListener('keydown', (e: any) => { if(e.altKey && e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)){ e.preventDefault(); resetView() } });
+  document.addEventListener('keydown', (e: any) => { if(e.altKey && e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !typingIn(e.target)){ e.preventDefault(); resetView() } });
 
   /* EXEC-DRAW-PANES (user 2026-11-07: "find out bagaimana caranya kita bisa menambahkan line ... di indikator di panel
      terpisah"; "1A", "2A"), live, replacing the C4 prototype (?drawpanes=1): every indicator pane has its own drawing

@@ -1,3 +1,4 @@
+import json
 import os
 import re
 from pathlib import Path
@@ -8,6 +9,10 @@ import pytest
 from app.config import Settings
 from app.security import password_verifier
 from app.store import Store
+
+# the rail's last entries for the admin on the beta: every tab at the lab stage, in the catalogue's order (ERRORS M1197: two
+# tests that named them one by one turned red with each new lab tab)
+LAB_TABS=[t['label'] for t in json.loads((Path(__file__).resolve().parents[1]/'catalog/lab_tabs.json').read_text())['tabs']]
 
 def pytest_configure(config):
     # AGENTS.md "Generated files": .github/workflows/generated-files.yml runs the tests with this mark
@@ -105,6 +110,27 @@ def pytest_report_collectionfinish(config, start_path, items):
         n,reruns=config._edge_browser_reruns
         return f'TEMPORARY (ERRORS M510): {n} browser tests may run again up to {reruns} times after a failure'
 
+CODE_RULE_MIGRATION=Path(__file__).resolve().parents[3]/'database/migrations/20261225_031_edge_bff_drawings_instrument_code.sql'
+CODE_RULE_TABLES={'edge_bff.terminal_drawings':'terminal_drawings_ticker_check','edge_bff.terminal_layout_drawings':'terminal_layout_drawings_ticker_check'}
+def widen_ticker_checks(conn):
+    """Migration 20261225_031's ticker check on a drawings table that has the IDX-only one again: that table's own
+    statements of the file (the file itself refuses a run unless both tables have the old check)."""
+    body=CODE_RULE_MIGRATION.read_text().split('COMMIT;')[0]
+    for table,name in CODE_RULE_TABLES.items():
+        old=conn.execute("SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass(%s) AND conname=%s AND pg_get_constraintdef(oid)='CHECK ((ticker ~ ''^[A-Z0-9]{1,12}$''::text))'",(table,name)).fetchone()
+        if old:
+            for statement in body.split(';'):
+                if f'ALTER TABLE {table} ' in statement or f' ON {table} IS' in statement: conn.execute(statement)
+
+@pytest.fixture(autouse=True)
+def _migrated_ticker_checks(request):
+    """The database is one for the whole run, and a test that rebuilds a drawings table from its first migration
+    (test_drawings, test_layout_drawings) leaves it with the older ticker check. The tests after it read the migrated
+    schema: the check of 20261225_031 is put back after every test that used the database."""
+    yield
+    if 'database' in request.fixturenames:
+        with psycopg.connect(request.getfixturevalue('database'),autocommit=True) as c: widen_ticker_checks(c)
+
 @pytest.fixture(scope='session')
 def database():
     """Every edge_bff migration but RIGHTS_CHANGES (below)."""
@@ -195,6 +221,7 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_021_edge_bff_pattern_scan_capability.sql').read_text())
             # EXEC-CHART-PATTERNS PS-R3, CP63: the 15m timeframe in the stored results and the port's events
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261218_020_edge_bff_pattern_scan_15m.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261226_010_edge_bff_pattern_scan_candles.sql').read_text())
             # EXEC-ALERT-LINE-GAP UD465: the line alerts within the alerts held (5 of 25)
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261218_030_edge_bff_line_alerts.sql').read_text())
             # UD467 (check round r2 D-03): a firing held until the owner's schedule opens
@@ -203,6 +230,9 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261219_020_edge_bff_terminal_layout_drawings.sql').read_text())
             # EXEC-ALERT-TELEGRAM (UD543, UD544): an account's Telegram chat, its link codes and the messages to send
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261223_010_edge_bff_alert_telegram.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261225_031_edge_bff_drawings_instrument_code.sql').read_text())
+            # EXEC-SCREENER-SIMPLE stage 3: the new Screener tab's capability, held by no plan
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261226_010_edge_bff_screener2_capability.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:
@@ -350,6 +380,15 @@ def image_builds():
     """{static folder name: the page build the image copies there}, from the Dockerfile."""
     root = DOCKERFILE.parent
     return {folder: root / source for source, folder in COPIED_BUILD.findall(DOCKERFILE.read_text())}
+
+
+@pytest.fixture(autouse=True)
+def no_page_warm_up(request, monkeypatch):
+    """The page files' warm-up (app/main.py, WARM_DELAY_S after the start) asks terminal-api by itself: on a slow machine its
+    calls fell among those a test counts, and two access tests failed (ERRORS M1415, A4-F8). It never starts in a test;
+    a test about it sets the wait itself."""
+    from app import pages
+    monkeypatch.setattr(pages, 'WARM_DELAY_S', 1e9)
 
 
 @pytest.fixture(autouse=True)

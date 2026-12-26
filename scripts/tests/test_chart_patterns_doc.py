@@ -29,7 +29,7 @@ def documented_types(text):
 
 def test_every_engine_type_has_one_row_and_no_row_names_a_type_the_engine_lacks():
     types, rows = engine_types(TYPES.read_text(encoding='utf-8')), documented_types(DOC.read_text(encoding='utf-8'))
-    assert len(types) >= 36 and len(types) == len(set(types)), types
+    assert len(types) >= 30 and len(types) == len(set(types)), types
     assert sorted(set(types) - set(rows)) == [], 'CHART_PATTERNS.md section 4 lacks a row for these engine types'
     assert sorted(set(rows) - set(types)) == [], 'CHART_PATTERNS.md section 4 names types the engine does not have'
     assert len(rows) == len(set(rows)), 'a type has two rows in CHART_PATTERNS.md section 4'

@@ -316,7 +316,7 @@ export function initPopout(ctx: Ctx) {
     const rows = [...w.body.querySelectorAll('.pw-fdt tbody tr[data-i]')] as HTMLElement[];
     const pickRow = (i: number, scroll: boolean) => { FW.sel = FW.sel === i ? -1 : i; rows.forEach(r => r.classList.toggle('sel', +r.dataset.i! === FW.sel)); paint();
       if (scroll && FW.sel >= 0) { const k = rows.findIndex(r => +r.dataset.i! === FW.sel); if (k >= 0) scrollToRow(sc, k) } };
-    /* a click selects the point the hover names at that pixel (fdNearest, the map's one rule; ERRORS M1151) */
+    /* a click selects the point the hover names at that pixel (fdNearest, the map's one rule; ERRORS M1460) */
     box.onclick = (e: MouseEvent) => { if ((box as any).__noClick) return;
       const r = (box.querySelector(':scope > svg') as SVGSVGElement).getBoundingClientRect(), best = fdNearest(geo!, pts, e.clientX - r.left, e.clientY - r.top);
       if (best >= 0) pickRow(best, true) };

@@ -47,11 +47,12 @@ from .pattern_scan import PatternScan
 from .watchlist import Watchlist
 from .radar import Radar
 from .examples import Examples
-from . import alert_health
+from . import alert_health, table_health
 from . import notices as notices_module
 from . import support as support_module
 from .admin import Admin
 from .screener import MESSAGES as SCREENER_MESSAGES, Screeners
+from .screener2 import Screener2
 from .security import SESSION_COOKIE, cookie_name, csrf_token, needs_rehash, password_verifier, token_hash, verify_password
 from .store import Store, StoreError, TERMINAL
 from .throttle import (DEVICE_SIGNIN, GUEST_TOTAL_KEY, SIGNIN_IP, SIGNIN_LOGIN, SUPPORT_UPLOAD, Throttle, client_address,
@@ -89,12 +90,14 @@ TERMINAL_ASSET = re.compile(r'[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:js|css|wof
 # its datasets and /history's come from app/terminal_access.py (terminal-api's own names)
 # EXEC-MU-ACCOUNTS re-check R2-32: reference/<name>/cut, the plan's own copy of a reference file (terminal-api refcut.py),
 # relayed byte for byte like a cut (TERMINAL_BYTES)
-TERMINAL_BYTES = re.compile(rf'cut/[A-Z0-9]{{1,12}}/(?:{"|".join(terminal_access.CUT_DATASETS)})'
+TERMINAL_BYTES = re.compile(rf'cut/{terminal_access.INSTRUMENT}/(?:{"|".join(terminal_access.CUT_DATASETS)})'
                             r'|reference/[a-z0-9][a-z0-9_-]{0,31}/cut')
 # state: the publication's dates, no file (the Alerts page's "Broker data to" pill, UD343; it was refused here: ERRORS M1106)
-TERMINAL_ROUTES = {'GET': re.compile(r'state|manifest/[A-Z0-9]{1,12}|reference/[a-z0-9][a-z0-9_-]{0,31}'
+# EXEC-CRYPTO-PAGES T2: a path's ticker is an IDX code or an asset's CLASS:CODE (terminal_access.INSTRUMENT); who may
+# read an asset is terminal_access.check's
+TERMINAL_ROUTES = {'GET': re.compile(rf'state|manifest/{terminal_access.INSTRUMENT}|reference/[a-z0-9][a-z0-9_-]{{0,31}}'
                                       rf'|history/(?:{"|".join(terminal_access.HISTORY_DATASETS)})'
-                                      r'|logo/[A-Z0-9]{1,12}'   # logo: EXEC-TERMINAL-LOGO
+                                      rf'|logo/{terminal_access.INSTRUMENT}'   # logo: EXEC-TERMINAL-LOGO
                                       rf'|{TERMINAL_BYTES.pattern}'),
                    'POST': re.compile(r'files|bundle')}   # bundle: every file of one ticker in one call (EXEC-TERMINAL-UI-1026 U6)
 # the cut's answer: its gzip bytes exactly (no JSON parse, no decoding, no Content-Encoding, so the page's sha256 check
@@ -154,6 +157,9 @@ LEADERBOARD_APP = STATIC / 'leaderboard-app'
 # -> static/pattern_scan-app), the tab's frame; its data comes from /api/pattern-scan/v1 on this origin and it shows the
 # Terminal's issuer logos (their list is a presigned URL on the bucket), so the Watchlist's policy
 PATTERN_SCAN_APP = STATIC / 'pattern_scan-app'
+# EXEC-SCREENER-SIMPLE stage 3 (the user 2026-12-26: "Mulai sambungkan data"): the built new Screener (apps/edge-bff/screener2 ->
+# static/screener2-app), a lab tab's frame; its data comes from /api/screener2/v1 (app/screener2.py), logos as Pattern Scan's
+SCREENER2_APP = STATIC / 'screener2-app'
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the built Watchlist page (apps/edge-bff/watchlist -> static/watchlist-app), the
 # Watchlist tab's frame; its lists come from /api/v1/watchlist/lists and its figures from /api/v1/watchlist (file)
 WATCHLIST_APP = STATIC / 'watchlist-app'
@@ -319,6 +325,7 @@ def create_app(settings=None, store=None, orc=None):
     presets = Presets(settings, store)
     drawings = Drawings(settings, store)
     alerts = Alerts(settings, store)                     # EXEC-TERMINAL-ALERTS A4
+    table_watch = table_health.Watch(settings)          # the new Screener's daily calculation (screener-table's /health), the beta's
     alert_watch = alert_health.Watch(settings)          # EXEC-ALERT-LINE-GAP step 7: the alert worker's /health, the beta's
     radar = Radar(settings)
     overview = Overview(settings)                       # EXEC-OVERVIEW O4
@@ -327,6 +334,7 @@ def create_app(settings=None, store=None, orc=None):
     broker_pnl = BrokerPnl(settings)                    # EXEC-BROKER-PNL P4
     leaderboard = Leaderboard(settings, overview)       # EXEC-LEADERBOARD (and the Overview files, under leaderboard.view)
     pattern_scan = PatternScan(settings, store)         # EXEC-CHART-PATTERNS F3, CP55 B-CP57, PS-R13: the pattern-worker, stored results, the scheduled scans
+    screener2 = Screener2(settings)                     # EXEC-SCREENER-SIMPLE stage 3: the screener-table service
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
     examples = Examples(store, overview, watchlist.files, sector=sector)   # 3e, the example mode (ERRORS M527)
     support = support_module.Support(settings, store)   # Phase 4, the contact-support panel (the user, 2026-11-22)
@@ -360,6 +368,8 @@ def create_app(settings=None, store=None, orc=None):
     # EXEC-IDX-REDIS-PILOT tahap 1 (D-1 A): the live last bar, read from Redis with the worker's read-only user; one
     # subscriber per process, started with the loops (app/live_prices.py); None while EDGE_LIVE_REDIS_URL is unset
     live = live_prices.LiveHub(settings.live_redis_url) if settings.live_redis_url else None
+    # EXEC-CRYPTO-PAGES T3: the asset door's own Redis, the same way; None while EDGE_ASSET_REDIS_URL is unset
+    asset_live = live_prices.AssetHub(settings.asset_redis_url) if settings.asset_redis_url else None
 
     def start_loops():
         """The background loops (EXEC-MU-ACCOUNTS beta/live: each with its own switch, config.py; EDGE_WORKER_ENABLED=false
@@ -372,8 +382,9 @@ def create_app(settings=None, store=None, orc=None):
         if settings.multiuser and not (settings.worker_enabled and settings.email_enabled):
             # no registration or reset code leaves this instance; visible, as an intended sender-less one must be
             startup_log.error(json.dumps({'event': 'email_sender_off', 'site': settings.site}))
-        if live is not None:
-            started['tasks'].append(asyncio.create_task(live.run()))
+        for one in (live, asset_live):
+            if one is not None:
+                started['tasks'].append(asyncio.create_task(one.run()))
         # UD234 (the user 2026-12-14: "2 ya"): the page files' caches are filled as the site's owner a few seconds after
         # the start, so the first visitor after a deploy no longer waits for the bucket in another region per file
         async def warm_pages():
@@ -401,6 +412,8 @@ def create_app(settings=None, store=None, orc=None):
         # the beta only (the worker serves both sites: one reader, one message per event; app/alert_health.py)
         if alert_watch.ready:
             started['tasks'].append(asyncio.create_task(alert_watch.run()))
+        if table_watch.ready:
+            started['tasks'].append(asyncio.create_task(table_watch.run()))
         # EXEC-CHART-PATTERNS CP56 (b), CP57, PS-R13: the scheduled pattern scans (11:00 and 15:00 WIB) and the port's sending
         # (none without a pattern-worker, nor where the tab is not served: a lab tab, the beta only)
         if pattern_scan.start_loop():
@@ -503,6 +516,7 @@ def create_app(settings=None, store=None, orc=None):
             alerts.loop.stop()
         alerts.telegram.stop()
         alert_watch.stop()
+        table_watch.stop()
         if pattern_scan.loop:
             pattern_scan.loop.stop()
         for running in [starter, *started['tasks']]:
@@ -517,18 +531,21 @@ def create_app(settings=None, store=None, orc=None):
         if terminal_http['client'] is not None and hasattr(terminal_http['client'], 'aclose'):
             await terminal_http['client'].aclose()
         await radar.aclose()                          # EXEC-RADAR R6 (QA 2026-11-14): its client too
-        if live is not None:
-            await live.aclose()
+        for one in (live, asset_live):
+            if one is not None:
+                await one.aclose()
         await overview.aclose()
         await sector.aclose()
         await corp_actions.aclose()
         await broker_pnl.aclose()
         await leaderboard.aclose()
         await pattern_scan.aclose()
+        await screener2.aclose()
         await watchlist.aclose()
         await support.aclose()
         await notices.aclose()
         await alert_watch.aclose()
+        await table_watch.aclose()
         await alerts.telegram.aclose()
         await sender.aclose()
         password_work.close()
@@ -540,8 +557,10 @@ def create_app(settings=None, store=None, orc=None):
     app.state.auth = auth                                 # EXEC-MU-ACCOUNTS Phase 1 (tests add routes with need and admin)
     app.state.support = support                           # Phase 4 (tests give its Telegram client a fake transport)
     app.state.notices = notices                           # EXEC-SYNC-15DES (tests give it a fake transport and a clock)
+    app.state.table_watch = table_watch
     app.state.alert_watch = alert_watch                   # EXEC-ALERT-LINE-GAP step 7 (the same for its tests)
     app.state.alerts = alerts                             # EXEC-ALERT-TELEGRAM (tests give the bot a fake transport)
+    app.state.screener2 = screener2
     app.state.pattern_scan = pattern_scan                 # EXEC-CHART-PATTERNS CP56 (tests drive its loop and its state read)
 
     def error(code, status):
@@ -674,7 +693,7 @@ def create_app(settings=None, store=None, orc=None):
         # EXEC-ASK-BRANCH: the side chat frames EDGE inside EDGE, so only EDGE's own pages may frame it (another site
         # still cannot; frame-ancestors 'self' keeps the clickjacking guard). Re-check R2-19: the shell has no inline
         # script (static/edge-boot.js, static/edge-app.js), so script-src is 'self' alone, and form-action is 'self'
-        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/', '/pattern_scan-app/', '/alerts-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/', '/leaderboard-app/')) else SHELL_CSP
+        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/', '/pattern_scan-app/', '/screener2-app/', '/alerts-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/', '/leaderboard-app/')) else SHELL_CSP
         return response
 
     # ERRORS R2-25: added last, so it is the outermost middleware: an exception no handler expected is answered 503
@@ -950,6 +969,7 @@ def create_app(settings=None, store=None, orc=None):
     page_app('broker_pnl-app', 'BROKER_PNL_APP', 'broker_pnl')        # EXEC-BROKER-PNL P4
     page_app('leaderboard-app', 'LEADERBOARD_APP', 'leaderboard')     # EXEC-LEADERBOARD (beta only)
     page_app('pattern_scan-app', 'PATTERN_SCAN_APP', 'pattern_scan')  # EXEC-CHART-PATTERNS F3
+    page_app('screener2-app', 'SCREENER2_APP', 'screener2')          # EXEC-SCREENER-SIMPLE stage 3 (lab)
     page_app('watchlist-app', 'WATCHLIST_APP', 'watchlist')
     page_app('alerts-app', 'ALERTS_APP', 'alerts', 'ALERTS_LAB_APP')  # EXEC-TERMINAL-ALERTS A8; lab build ERRORS M841
     page_app('admin-app', 'ADMIN_APP', 'admin', admin_only=True)
@@ -1078,7 +1098,7 @@ def create_app(settings=None, store=None, orc=None):
         return await forward_terminal('POST', path, request, p)
 
     # EXEC-IDX-REDIS-PILOT tahap 1: /api/v1/live/bars, the chart's live last bar (terminal.dataset:live, lab: the beta only)
-    live_prices.routes(app, auth, live)
+    live_prices.routes(app, auth, live, asset_live)
 
     # EDGE backtest (CONTRACT.md section 9): /api/v1/backtests... with this session (writes with CSRF, as /api/v1/runs)
     # EXEC-MU-ACCOUNTS Phase 1: every router takes routes(app, auth) (auth.principal, auth.writer, auth.need, auth.admin)
@@ -1105,6 +1125,7 @@ def create_app(settings=None, store=None, orc=None):
     # site, principal.BETA_ONLY_PAGES)
     leaderboard.routes(app, auth)
     pattern_scan.routes(app, auth)           # EXEC-CHART-PATTERNS F3, CP56: /api/pattern-scan/v1 (pattern_scan.view; lab: the beta's admin)
+    screener2.routes(app, auth)              # EXEC-SCREENER-SIMPLE stage 3: /api/screener2/v1 (screener2.view; lab: the beta's admin)
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
     # 3e, the example mode (user 2026-11-21; ERRORS M527): /api/v1/examples/<tab>, for <tab>.example, visitors too
     examples.routes(app, auth)

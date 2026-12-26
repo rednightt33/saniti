@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=ddf3eefffdd8836ed186e2f10bc812d1eddfbf6764df71b1060a0535181c3a3f by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/instrument-code.ts, shared/instruments.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/roll-price.ts, shared/seen.ts, shared/sse.ts, shared/strip-live.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=0f07acc6ebddfb0e51a14dd3cadbcb8d72f896698865d76698351d8a04929263 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -54,7 +54,7 @@ var EdgeWorkspace = (() => {
     dropEarly: () => dropEarly,
     dropOpening: () => dropOpening,
     fitQuotes: () => fitQuotes,
-    instrumentsOf: () => instrumentsOf,
+    isInstrumentCode: () => isInstrumentCode,
     keptAsk: () => keptAsk,
     keptHere: () => keptHere,
     keptToken: () => keptToken,
@@ -63,10 +63,12 @@ var EdgeWorkspace = (() => {
     openTabs: () => openTabs,
     priceText: () => priceText,
     randomTabId: () => randomTabId,
+    roomForNames: () => roomForNames,
     search: () => search,
     tabAtLoad: () => tabAtLoad,
     tabTicker: () => tabTicker,
     takeOpening: () => takeOpening,
+    validFace: () => validFace,
     validQuote: () => validQuote,
     withAhead: () => withAhead,
     withOpen: () => withOpen
@@ -342,10 +344,10 @@ var EdgeWorkspace = (() => {
   }
   function signature(text) {
     const a = readAccount(text);
-    return a ? JSON.stringify([a.active, a.tabs.map(({ q: _q, ...t }) => t), a.set, a.lay ?? null]) : "";
+    return a ? JSON.stringify([a.active, a.tabs.map(({ q: _q, f: _f, ...t }) => t), a.set, a.lay ?? null]) : "";
   }
   function settingsBack(a, ids, grid, now) {
-    const out = [], was = parsed(grid) || {}, tabs = isRec(was.tabs) ? { ...was.tabs } : {};
+    const out = [], was2 = parsed(grid) || {}, tabs = isRec(was2.tabs) ? { ...was2.tabs } : {};
     let arranged = false;
     for (const id of ids) {
       const s = a.set[id];
@@ -358,7 +360,7 @@ var EdgeWorkspace = (() => {
         for (const [part, v] of Object.entries(s.c)) if (CELL_PART.test(part) && typeof v === "string") out.push([`${CELL_SPACE}${id}.${part}`, v]);
       }
     }
-    if (arranged) out.push([GRID_KEY, JSON.stringify({ ...was, tabs })]);
+    if (arranged) out.push([GRID_KEY, JSON.stringify({ ...was2, tabs })]);
     return out;
   }
   function accountPage(text, opens, own = null) {
@@ -440,11 +442,8 @@ var EdgeWorkspace = (() => {
     }
   }
   function pageKey(src) {
-    try {
-      return "@" + new URL(src, "http://edge.invalid").pathname;
-    } catch {
-      return "";
-    }
+    const path = src.replace(/^(?:[a-z][a-z0-9+.-]*:)?\/\/[^/?#]*/i, "").split(/[?#]/)[0];
+    return path.startsWith("/") ? "@" + path : "";
   }
   var AHEAD = "ahead";
   var withAhead = (src) => `${src}${src.includes("?") ? "&" : "?"}${AHEAD}=1`;
@@ -506,15 +505,321 @@ var EdgeWorkspace = (() => {
     }
   }
 
+  // shared/instrument-code.ts
+  var IDX_CODE = /^[A-Z0-9]{1,12}$/;
+  var ASSET_CODE = /^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$/;
+  var isInstrumentCode = (s) => typeof s === "string" && (IDX_CODE.test(s) || ASSET_CODE.test(s));
+  var isAssetCode = (s) => typeof s === "string" && ASSET_CODE.test(s);
+  var codeText = (code) => code.slice(code.indexOf(":") + 1);
+
+  // shared/instruments.ts
+  var HOME_MARKET = "IDX";
+  var BOND_MARKET = "Fixed income";
+  var OTHER_MARKET = "Other";
+  var pairText = (pair) => typeof pair === "string" ? codeText(pair) : "";
+  var MOST_DECIMALS = 15;
+  var decimalsOf = (n) => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= MOST_DECIMALS ? n : null;
+  var logoVersions = (rows) => Object.fromEntries(rows.filter((r) => r.sha256).map((r) => [r.ticker, String(r.sha256).slice(0, 12)]));
+  var typeWord = (t) => t === "stock" || !t ? "Equity" : t[0].toUpperCase() + t.slice(1);
+  var detail = (i) => i && i !== "common" && i !== "Undefined" ? String(i).toUpperCase() : "";
+  var sectorOf = (t) => t.sector && t.sector !== "Undefined" ? t.sector : detail(t.instrument) || (t.type === "index" ? "Index" : "Other");
+  function instrumentsOf(tickers, bonds, assets = []) {
+    const named = (r) => typeof r?.ticker === "string";
+    return [
+      ...tickers.filter(named).map((t) => ({ ticker: t.ticker, name: t.name || t.ticker, sector: sectorOf(t), market: `${HOME_MARKET} · ${detail(t.instrument) || typeWord(t.type)}`, group: HOME_MARKET })),
+      ...bonds.filter(named).map((b) => ({ ticker: b.ticker, name: b.name || b.ticker, sector: BOND_MARKET, market: BOND_MARKET, group: BOND_MARKET, ...b.country ? { place: String(b.country) } : {} })),
+      ...assets.filter((a) => isAssetCode(a?.ticker)).map((a) => {
+        const symbol = a.symbol || codeText(a.ticker), market = a.market || OTHER_MARKET, decimals = decimalsOf(a.price_decimals);
+        return {
+          ticker: a.ticker,
+          name: a.name || symbol,
+          sector: market,
+          market,
+          group: market,
+          ...a.venue ? { place: String(a.venue) } : {},
+          label: pairText(a.pair) || symbol,
+          symbol,
+          ...decimals === null ? {} : { decimals }
+        };
+      })
+    ];
+  }
+  var tickerText = (i) => i.label || i.ticker;
+  function findInstruments(rows, query, read) {
+    const q = query.trim().toLowerCase();
+    if (!q) return [...rows];
+    const rank = (i) => {
+      const t = tickerText(i).toLowerCase(), own = i.symbol?.toLowerCase();
+      if (t === q || own === q) return 0;
+      if (own?.startsWith(q) || t.startsWith(q)) return 1;
+      if (` ${i.name.toLowerCase()}`.includes(` ${q}`)) return 2;
+      return `${t} ${own || ""} ${i.name} ${i.sector} ${i.market || ""} ${i.place || ""}`.toLowerCase().includes(q) ? 3 : 4;
+    };
+    return rows.map((r, i) => ({ r, i, k: rank(read(r)) })).filter((x) => x.k < 4).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.r);
+  }
+
+  // shared/roll-price.ts
+  var ROLL_MS = 320;
+  var TONE_MS = 900;
+  var STAGGER_MS = 22;
+  var STAGGER_MOST = 66;
+  var LEAST_MS = 140;
+  var EASE = "cubic-bezier(.22,1,.36,1)";
+  function changedAt(from, to) {
+    return from.length === to.length ? [...to].flatMap((ch, i) => ch === from[i] ? [] : [i]) : null;
+  }
+  var rollMs = (sinceMs) => Math.round(Math.min(ROLL_MS, Math.max(LEAST_MS, sinceMs * 0.8)));
+  var last = /* @__PURE__ */ new WeakMap();
+  var priceCells = (text) => [...text].map((ch) => `<span class="ws-c"><span>${ch}</span></span>`).join("");
+  function rollPrice(px, to, up, still, now = performance.now()) {
+    for (const c of px.children) settle(c);
+    const was2 = px.textContent || "";
+    if (was2 === to) return;
+    const at = changedAt(was2, to), ms = rollMs(now - (last.get(px) ?? -Infinity));
+    last.set(px, now);
+    px.setAttribute("aria-label", to);
+    if (at === null) px.innerHTML = priceCells(to);
+    const cells = [...px.children], css = getComputedStyle(px), tone = css.getPropertyValue(up ? "--green" : "--red").trim(), ink = css.color;
+    (at ?? cells.map((_, i) => i)).forEach((i, k) => {
+      const cell = cells[i], ch = cell.firstElementChild;
+      ch.textContent = to[i];
+      if (still || typeof ch.animate !== "function") return;
+      ch.animate([{ color: tone }, { color: tone, offset: 0.4 }, { color: ink }], { duration: TONE_MS, easing: "ease-out" });
+      if (at === null) return;
+      const old = document.createElement("span"), y = up ? 100 : -100, time = { duration: ms, delay: Math.min(k * STAGGER_MS, STAGGER_MOST), easing: EASE };
+      old.className = "ws-was";
+      old.setAttribute("aria-hidden", "true");
+      old.dataset.was = was2[i];
+      cell.classList.add("ws-roll");
+      cell.append(old);
+      old.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(${-y}%)`, opacity: 0 }], { ...time, fill: "both" });
+      ch.animate([{ transform: `translateY(${y}%)`, opacity: 0.2 }, { transform: "none", opacity: 1 }], { ...time, fill: "backwards" }).finished.then(() => {
+        if (old.isConnected) {
+          old.remove();
+          cell.classList.remove("ws-roll");
+        }
+      }, () => {
+      });
+    });
+  }
+  function settle(cell) {
+    const old = cell.querySelector(".ws-was");
+    if (old) {
+      old.remove();
+      cell.classList.remove("ws-roll");
+    }
+    for (const a of cell.firstElementChild?.getAnimations?.() || []) a.cancel();
+  }
+
+  // shared/sse.ts
+  function sseEvents(buffer) {
+    const events = [];
+    const text = buffer.replace(/\r\n?/g, "\n");
+    let start = 0, end;
+    while ((end = text.indexOf("\n\n", start)) >= 0) {
+      let event = "message", id;
+      const data = [];
+      for (const line of text.slice(start, end).split("\n")) {
+        if (!line || line.startsWith(":")) continue;
+        const at = line.indexOf(":"), name = at < 0 ? line : line.slice(0, at);
+        const value = at < 0 ? "" : line.slice(at + 1).replace(/^ /, "");
+        if (name === "event") event = value;
+        else if (name === "data") data.push(value);
+        else if (name === "id") id = value;
+      }
+      if (data.length) events.push({ event, data: data.join("\n"), ...id !== void 0 ? { id } : {} });
+      start = end + 2;
+    }
+    return { events, rest: text.slice(start) };
+  }
+  var LIMITED_MS = 3e4;
+  function retryAfterMs(res) {
+    const s = Number(res.headers.get("Retry-After"));
+    return Number.isFinite(s) && s > 0 ? Math.min(6e5, Math.max(1e3, s * 1e3)) : LIMITED_MS;
+  }
+
+  // shared/strip-live.ts
+  var WIB_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" });
+  var dayOfBar = (openS) => WIB_DAY.format(new Date(openS * 1e3));
+  function quoteOnBars(q, bars) {
+    const by = [...bars].sort((a, b) => a.b - b.b), last2 = by[by.length - 1];
+    if (!last2 || !(last2.c > 0)) return null;
+    const d = dayOfBar(last2.b), stored = q.s ?? q.d;
+    if (d <= stored || d < q.d) return null;
+    if (d === q.d) return q.c === last2.c ? q : { ...q, c: last2.c };
+    const before = last2.p === null ? null : by.find((b) => b.b === last2.p) ?? null, pd = last2.p === null ? "" : dayOfBar(last2.p);
+    const pc = pd === q.d && q.d <= stored ? q.c : before ? before.c : null;
+    return pc && pd < d ? { d, c: last2.c, pd, pc, ...q.s ? { s: q.s } : {} } : null;
+  }
+  var asBar = (x) => x && x.tf === "D" && typeof x.t === "string" && Number.isFinite(x.b) && Number.isFinite(x.c) && Number.isFinite(x.seq) ? { t: x.t, b: x.b, c: x.c, p: Number.isInteger(x.p) ? x.p : null, seq: x.seq } : null;
+  var TABS_URL = "/api/v1/live/bars?tf=D&for=tabs&tickers=";
+  var FIRST_MS = 2e3;
+  var MOST_MS = 6e4;
+  var StripLive = class {
+    constructor(on, ask = (url, init) => fetch(url, init), sleep = (ms, signal) => new Promise((done) => {
+      const t = setTimeout(done, ms);
+      signal.addEventListener("abort", () => {
+        clearTimeout(t);
+        done();
+      }, { once: true });
+    })) {
+      this.on = on;
+      this.ask = ask;
+      this.sleep = sleep;
+      __publicField(this, "names", "");
+      __publicField(this, "ctl", null);
+      __publicField(this, "refused", false);
+      __publicField(this, "bars", /* @__PURE__ */ new Map());
+    }
+    /** the tickers of the tabs behind the one shown, none for no stream. A stock's code goes first: the first name's source says whether there
+        is a stream at all, and the exchange's is every account's */
+    want(tickers) {
+      const names = this.refused ? "" : [...new Set(tickers)].sort((a, b) => Number(a.includes(":")) - Number(b.includes(":")) || (a < b ? -1 : 1)).join(",");
+      if (names === this.names) return;
+      this.stop();
+      this.names = names;
+      if (names) void this.run(names, this.ctl = new AbortController());
+    }
+    /** what the stream last gave of a ticker (a tab that is no longer the one shown takes it) */
+    held(ticker) {
+      return [...this.bars.get(ticker)?.values() || []];
+    }
+    stop() {
+      this.ctl?.abort();
+      this.ctl = null;
+      this.names = "";
+    }
+    /** the account changed: a refusal of the last one says nothing of this one */
+    again() {
+      this.refused = false;
+    }
+    async run(names, ctl) {
+      let wait = FIRST_MS;
+      while (!ctl.signal.aborted) {
+        let pause = wait;
+        try {
+          const res = await this.ask(TABS_URL + encodeURIComponent(names), { signal: ctl.signal, credentials: "same-origin", cache: "no-store", headers: { Accept: "text/event-stream" } });
+          if (ctl.signal.aborted) return;
+          if (res.status === 401 || res.status === 403 || res.status === 404) {
+            this.refused = true;
+            this.stop();
+            return;
+          }
+          if (res.ok && res.body) {
+            const ended = await this.read(res.body, ctl.signal);
+            if (ctl.signal.aborted) return;
+            if (ended === "signed_out") {
+              this.refused = true;
+              this.stop();
+              return;
+            }
+            if (ended === "renew") {
+              wait = FIRST_MS;
+              continue;
+            }
+          } else if (res.status === 429) pause = retryAfterMs(res);
+        } catch {
+          if (ctl.signal.aborted) return;
+        }
+        await this.sleep(pause + Math.random() * 500, ctl.signal);
+        wait = Math.min(MOST_MS, wait * 2);
+      }
+    }
+    async read(body, signal) {
+      const reader = body.getReader(), text = new TextDecoder();
+      let buffer = "";
+      try {
+        for (; ; ) {
+          const { value, done } = await reader.read();
+          if (done || signal.aborted) return "";
+          const got = sseEvents(buffer + text.decode(value, { stream: true }));
+          buffer = got.rest;
+          for (const e of got.events) {
+            let data;
+            try {
+              data = JSON.parse(e.data);
+            } catch {
+              continue;
+            }
+            if (e.event === "end") return typeof data?.reason === "string" ? data.reason : "renew";
+            if (e.event === "snapshot" || e.event === "bars") this.take(e.event === "snapshot" ? data?.bars : data, e.event === "snapshot");
+          }
+        }
+      } finally {
+        reader.cancel().catch(() => {
+        });
+      }
+    }
+    take(raw, whole) {
+      const changed = /* @__PURE__ */ new Set();
+      if (whole) this.bars.clear();
+      for (const x of Array.isArray(raw) ? raw : []) {
+        const b = asBar(x);
+        if (!b) continue;
+        const held2 = this.bars.get(b.t) || this.bars.set(b.t, /* @__PURE__ */ new Map()).get(b.t), old = held2.get(b.b);
+        if (old && old.seq >= b.seq) continue;
+        held2.set(b.b, b);
+        if (!old || old.c !== b.c) changed.add(b.t);
+      }
+      for (const t of changed) this.on(t, this.held(t));
+    }
+  };
+
+  // shared/seen.ts
+  var frames = () => {
+    const out = [];
+    try {
+      for (let w = window; w !== w.parent; w = w.parent) {
+        const f = w.frameElement;
+        if (!f) break;
+        out.push(f);
+      }
+    } catch {
+    }
+    return out;
+  };
+  var around = null;
+  var holders = () => around ?? (around = typeof window === "undefined" ? [] : frames());
+  function seen() {
+    return typeof document === "undefined" || document.visibilityState !== "hidden" && !holders().some((f) => f.hasAttribute("inert"));
+  }
+  var listeners = /* @__PURE__ */ new Set();
+  var was = true;
+  var watching = false;
+  function look() {
+    const on = seen();
+    if (on === was) return;
+    was = on;
+    for (const fn of [...listeners]) try {
+      fn(on);
+    } catch (e) {
+      console.error("a page shown again or put away", e);
+    }
+  }
+  function onSeen(fn) {
+    if (!watching && typeof document !== "undefined") {
+      watching = true;
+      was = seen();
+      document.addEventListener("visibilitychange", look);
+      if (typeof MutationObserver !== "undefined") for (const f of holders()) new MutationObserver(look).observe(f, { attributes: true, attributeFilter: ["inert"] });
+    }
+    listeners.add(fn);
+    return () => {
+      listeners.delete(fn);
+    };
+  }
+
   // shared/workspace-tabs.ts
   var MAX_TABS = 8;
   var KEPT_LOADED = MAX_TABS;
   var RECENT_MAX = 10;
   var RECENT_SHOWN = 8;
   var RESULTS_SHOWN = 8;
+  var PRICE_KEEP_MS = 6e4;
+  var UNSEEN_REST_MS = 6e4;
   var NEW = "new";
   var SHELL_KEYS = { KeyT: "new tab", KeyW: "close the tab" };
-  var TICKER2 = /^[A-Z0-9]{1,12}$/;
+  var TICKER2 = { test: (s) => isInstrumentCode(s) };
   var DAY = /^\d{4}-\d{2}-\d{2}$/;
   var ID_CHARS = 8;
   function randomTabId(bytes2 = (n) => {
@@ -527,7 +832,16 @@ var EdgeWorkspace = (() => {
   }
   function validQuote(q) {
     const x = q;
-    return x && typeof x.d === "string" && DAY.test(x.d) && typeof x.pd === "string" && DAY.test(x.pd) && x.pd < x.d && Number.isFinite(x.c) && x.c > 0 && Number.isFinite(x.pc) && x.pc > 0 ? { d: x.d, c: x.c, pd: x.pd, pc: x.pc } : null;
+    return x && typeof x.d === "string" && DAY.test(x.d) && typeof x.pd === "string" && DAY.test(x.pd) && x.pd < x.d && Number.isFinite(x.c) && x.c > 0 && Number.isFinite(x.pc) && x.pc > 0 ? { d: x.d, c: x.c, pd: x.pd, pc: x.pc, ...typeof x.s === "string" && DAY.test(x.s) ? { s: x.s } : {} } : null;
+  }
+  function validFace(f) {
+    const x = f;
+    if (!x || typeof x !== "object" || typeof x.label !== "string" || !/^[^\s<>&"'\\]{1,24}$/.test(x.label)) return null;
+    return {
+      label: x.label,
+      ...Number.isInteger(x.decimals) && x.decimals >= 0 && x.decimals <= 15 ? { decimals: x.decimals } : {},
+      ...typeof x.logo === "string" && /^[0-9a-f]{8,64}$/.test(x.logo) ? { logo: x.logo } : {}
+    };
   }
   var Workspace = class {
     constructor(known, symbolic, now = () => Date.now(), newId = () => randomTabId()) {
@@ -583,12 +897,32 @@ var EdgeWorkspace = (() => {
     remember(page, sym) {
       if (page === NEW || !this.known(page)) return;
       sym = this.symOf(page, sym);
-      this.recent = [{ page, sym, at: this.now() }, ...this.recent.filter((r) => !(r.page === page && r.sym === sym))].slice(0, RECENT_MAX);
+      const f = sym ? this.faceFor(sym) : void 0;
+      this.recent = [{ page, sym, at: this.now(), ...f ? { f } : {} }, ...this.recent.filter((r) => !(r.page === page && r.sym === sym))].slice(0, RECENT_MAX);
+    }
+    /** how an instrument is written, from any tab or entry that says it */
+    faceFor(sym) {
+      return this.tabs.find((t) => t.sym === sym && t.f)?.f ?? this.recent.find((r) => r.sym === sym && r.f)?.f;
+    }
+    /** the Terminal of the tab said how `sym` is written; false when nothing changed. A part it does not send (its logo list is
+        not here yet) stays as it was; every tab and entry of the instrument takes it */
+    face(id, sym, said) {
+      const t = this.get(id), v = validFace(said);
+      if (!t || !v || t.sym !== sym || !this.symbolic(t.page)) return false;
+      let changed = false;
+      for (const x of [...this.tabs, ...this.recent]) if (x.sym === sym) {
+        const f = { ...x.f, ...v };
+        if (x.f && x.f.label === f.label && x.f.decimals === f.decimals && x.f.logo === f.logo) continue;
+        x.f = f;
+        changed = true;
+      }
+      return changed;
     }
     /** a new tab after `after` (the active tab by default; the end when null), never among the pinned; null when full */
     open(page, sym = null, after = this.active, focus = true) {
       if (this.full || page !== NEW && !this.known(page)) return null;
-      const t = { id: this.id(), page, sym: this.symOf(page, sym), pinned: false };
+      const t = { id: this.id(), page, sym: this.symOf(page, sym), pinned: false }, f = t.sym ? this.faceFor(t.sym) : void 0;
+      if (f) t.f = f;
       const at = after ? this.index(after) + 1 : this.tabs.length;
       this.tabs.splice(Math.max(at <= 0 ? this.tabs.length : at, this.tabs.filter((x) => x.pinned).length), 0, t);
       this.remember(t.page, t.sym);
@@ -603,6 +937,7 @@ var EdgeWorkspace = (() => {
       if (t.page !== page) delete t.from;
       t.page = page;
       t.sym = this.symOf(page, sym);
+      this.dress(t);
       this.remember(t.page, t.sym);
       return true;
     }
@@ -612,14 +947,21 @@ var EdgeWorkspace = (() => {
       if (!t || !this.symbolic(t.page) || !TICKER2.test(sym) || t.sym === sym) return false;
       t.sym = sym;
       delete t.q;
+      this.dress(t);
       this.remember(t.page, sym);
       return true;
+    }
+    /** a tab on another instrument is written as that one is, when a tab or an entry already says how */
+    dress(t) {
+      delete t.f;
+      const f = t.sym ? this.faceFor(t.sym) : void 0;
+      if (f) t.f = f;
     }
     /** the Terminal of the tab sent its last close for `sym`; false when nothing changed (another ticker, the same figures) */
     quote(id, sym, q) {
       const t = this.get(id), v = validQuote(q);
       if (!t || !v || t.sym !== sym || !this.symbolic(t.page)) return false;
-      if (t.q && t.q.d === v.d && t.q.c === v.c && t.q.pd === v.pd && t.q.pc === v.pc) return false;
+      if (t.q && t.q.d === v.d && t.q.c === v.c && t.q.pd === v.pd && t.q.pc === v.pc && t.q.s === v.s) return false;
       t.q = v;
       return true;
     }
@@ -658,7 +1000,7 @@ var EdgeWorkspace = (() => {
     }
     /** closes tabs; the tab beside the active one takes its place; closing the last leaves one new tab */
     close(ids) {
-      const was = this.active ? this.index(this.active) : 0;
+      const was2 = this.active ? this.index(this.active) : 0;
       for (const id of ids) {
         const i = this.index(id);
         if (i < 0) continue;
@@ -672,7 +1014,7 @@ var EdgeWorkspace = (() => {
         this.open(NEW, null, null);
         return;
       }
-      if (!this.get(this.active)) this.activate(this.tabs[Math.min(was, this.tabs.length - 1)].id);
+      if (!this.get(this.active)) this.activate(this.tabs[Math.min(was2, this.tabs.length - 1)].id);
       else this.sel = /* @__PURE__ */ new Set([this.active]);
     }
     /** a copy of each tab right after it, as many as there is room for; the last copy becomes active. Returns the count.
@@ -680,16 +1022,16 @@ var EdgeWorkspace = (() => {
         taken its settings yet names the first source (the copy has no settings of its own yet, and its source's have not
         changed: a page of their kind that loads takes the waiting copies first, UD446 B). */
     duplicate(ids) {
-      let last = null, n = 0;
+      let last2 = null, n = 0;
       for (const id of ids) {
         const t = this.get(id);
         if (!t || this.full) continue;
-        const c = { id: this.id(), page: t.page, sym: t.sym, pinned: t.pinned, ...t.q ? { q: { ...t.q } } : {}, from: t.from || t.id };
+        const c = { id: this.id(), page: t.page, sym: t.sym, pinned: t.pinned, ...t.q ? { q: { ...t.q } } : {}, ...t.f ? { f: { ...t.f } } : {}, from: t.from || t.id };
         this.tabs.splice(this.index(id) + 1, 0, c);
-        last = c;
+        last2 = c;
         n++;
       }
-      if (last) this.activate(last.id);
+      if (last2) this.activate(last2.id);
       return n;
     }
     /** a copy has taken its source's settings (its page has loaded once, or a page of its kind took them for it, UD446 B)
@@ -746,37 +1088,29 @@ var EdgeWorkspace = (() => {
     restore(saved) {
       const s = saved;
       if (!s || s.v !== 1 || !Array.isArray(s.tabs)) return false;
-      const seen = /* @__PURE__ */ new Set();
-      this.tabs = s.tabs.filter((t) => t && typeof t.id === "string" && TAB_ID.test(t.id) && !seen.has(t.id) && seen.add(t.id) && typeof t.page === "string" && (t.page === NEW || this.known(t.page))).slice(0, MAX_TABS).map((t) => {
+      const seen2 = /* @__PURE__ */ new Set();
+      this.tabs = s.tabs.filter((t) => t && typeof t.id === "string" && TAB_ID.test(t.id) && !seen2.has(t.id) && seen2.add(t.id) && typeof t.page === "string" && (t.page === NEW || this.known(t.page))).slice(0, MAX_TABS).map((t) => {
         const tab = { id: t.id, page: t.page, sym: this.symOf(t.page, typeof t.sym === "string" ? t.sym : null), pinned: t.pinned === true };
-        const q = tab.sym ? validQuote(t.q) : null;
+        const q = tab.sym ? validQuote(t.q) : null, f = tab.sym ? validFace(t.f) : null;
         const from = typeof t.from === "string" && TAB_ID.test(t.from) && t.from !== t.id ? t.from : null;
-        return { ...tab, ...q ? { q } : {}, ...from ? { from } : {} };
+        return { ...tab, ...q ? { q } : {}, ...f ? { f } : {}, ...from ? { from } : {} };
       });
       this.order();
-      this.recent = (Array.isArray(s.recent) ? s.recent : []).filter((r) => r && typeof r.page === "string" && this.known(r.page) && Number.isFinite(r.at)).slice(0, RECENT_MAX).map((r) => ({ page: r.page, sym: this.symOf(r.page, typeof r.sym === "string" ? r.sym : null), at: r.at }));
+      this.recent = (Array.isArray(s.recent) ? s.recent : []).filter((r) => r && typeof r.page === "string" && this.known(r.page) && Number.isFinite(r.at)).slice(0, RECENT_MAX).map((r) => {
+        const sym = this.symOf(r.page, typeof r.sym === "string" ? r.sym : null), f = sym ? validFace(r.f) : null;
+        return { page: r.page, sym, at: r.at, ...f ? { f } : {} };
+      });
       const active = this.get(typeof s.active === "string" ? s.active : null) || this.tabs[0];
       if (active) this.activate(active.id);
       return this.tabs.length > 0;
     }
   };
-  function instrumentsOf(tickers, bonds) {
-    const typeWord = (t) => t === "stock" ? "Equity" : t ? t[0].toUpperCase() + t.slice(1) : "Equity";
-    const detail = (i) => i && i !== "common" && i !== "Undefined" ? String(i).toUpperCase() : "";
-    const sectorOf = (t) => t.sector && t.sector !== "Undefined" ? t.sector : detail(t.instrument) || t.sector || (t.type === "index" ? "Index" : "Other");
-    return [
-      ...tickers.filter((t) => typeof t?.ticker === "string").map((t) => ({ ticker: t.ticker, name: t.name || t.ticker, sector: sectorOf(t), market: `IDX · ${detail(t.instrument) || typeWord(t.type)}` })),
-      ...bonds.filter((b) => typeof b?.ticker === "string").map((b) => ({ ticker: b.ticker, name: b.name || b.ticker, sector: "Fixed income", market: "Fixed income", ...b.country ? { place: String(b.country) } : {} }))
-    ];
-  }
   function search(q, pages, insts, tickerPage, limit = RESULTS_SHOWN) {
     const n = q.trim().toLowerCase();
     if (!n) return [];
     const words = n.split(/\s+/);
     const pageHit = (p) => words.some((w) => w.length >= 3 && (p.key.toLowerCase().startsWith(w) || p.name.toLowerCase().split(/\s+/).some((x) => x.startsWith(w))));
-    const found = insts.filter((r) => `${r.ticker} ${r.name} ${r.sector} ${r.market} ${r.place || ""}`.toLowerCase().includes(n));
-    const rank = (r) => r.ticker.toLowerCase() === n ? 0 : r.ticker.toLowerCase().startsWith(n) ? 1 : 2;
-    const tickers = found.map((r, i) => [r, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([inst]) => ({ kind: "ticker", page: tickerPage, inst }));
+    const tickers = findInstruments(insts, n, (i) => i).slice(0, limit).map((inst) => ({ kind: "ticker", page: tickerPage, inst }));
     const named = pages.filter(pageHit).filter((p) => !(p.key === tickerPage && tickers.length)).map((p) => ({ kind: "page", page: p.key }));
     return [...named, ...tickers].slice(0, limit);
   }
@@ -788,19 +1122,25 @@ var EdgeWorkspace = (() => {
   var STALE_ICON = '<svg class="ws-stale" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.46-3.54M13 3v3h-3"/></svg>';
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  var priceText = (v) => v.toLocaleString("en-US", Number.isInteger(v) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var SMALL_DIGITS = 6;
+  var priceText = (v, decimals) => {
+    const a = Math.abs(v);
+    if (decimals !== void 0) return v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    if (a > 0 && a < 1) return v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: Math.min(20, SMALL_DIGITS - 1 - Math.floor(Math.log10(a))) });
+    return v.toLocaleString("en-US", Number.isInteger(v) ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
   var dayText = (d) => {
     const [y, m, x] = d.split("-").map(Number);
     return `${WD[new Date(Date.UTC(y, m - 1, x)).getUTCDay()]} ${x} ${MON[m - 1]} ${y}`;
   };
-  function changeOf(q) {
+  function changeOf(q, decimals) {
     const abs = q.c - q.pc, pct = abs / q.pc * 100, r = Math.round(pct * 100) / 100;
     const dir = r > 0 ? "up" : r < 0 ? "down" : "flat";
     const sign = (v) => v > 0 ? "+" : v < 0 ? "−" : "";
     return {
       dir,
       arrow: `${dir === "up" ? "▲" : dir === "down" ? "▼" : "–"} ${Math.abs(r).toFixed(2)}%`,
-      abs: `${sign(abs)}${priceText(Math.abs(abs))}`,
+      abs: `${sign(abs)}${priceText(Math.abs(abs), decimals)}`,
       pct: `${sign(r)}${Math.abs(r).toFixed(2)}%`
     };
   }
@@ -810,11 +1150,20 @@ var EdgeWorkspace = (() => {
       parts.forEach((p) => {
         p.hidden = false;
       });
+      const fits = () => row.scrollWidth <= row.clientWidth + 0.5;
       for (const p of parts) {
-        if (row.scrollWidth <= row.clientWidth + 0.5) break;
+        if (fits()) break;
         p.hidden = true;
       }
+      for (const p of parts) if (p.hidden) {
+        p.hidden = false;
+        if (!fits()) p.hidden = true;
+      }
     });
+  }
+  function roomForNames(root) {
+    const rows = [...root.querySelectorAll(".ws-tab")].map((tab) => [tab, tab.querySelector(".ws-st")?.offsetWidth ?? 0]);
+    for (const [tab, w] of rows) if (w) tab.style.setProperty("--ws-st", `${w}px`);
   }
   var early = null;
   function hostOf(doc) {
@@ -856,7 +1205,7 @@ var EdgeWorkspace = (() => {
     const W = link.words;
     const pageInfo = (key) => link.pages().find((p) => p.key === key);
     const model = new Workspace((page) => !!pageInfo(page), (page) => page === link.tickerPage);
-    const frames = /* @__PURE__ */ new Map();
+    const frames2 = /* @__PURE__ */ new Map();
     const frameUrl = /* @__PURE__ */ new Map();
     let shown = false, destroyed = false;
     const host = early?.host ?? hostOf(doc);
@@ -906,8 +1255,8 @@ var EdgeWorkspace = (() => {
     };
     const beat = () => {
       if (destroyed) return;
-      const was = readWs();
-      if (was) writeWs({ ...was, open: withOpen(was.open, win, openIds(), Date.now()) });
+      const was2 = readWs();
+      if (was2) writeWs({ ...was2, open: withOpen(was2.open, win, openIds(), Date.now()) });
     };
     const accountNow = () => {
       const s = model.save();
@@ -941,8 +1290,8 @@ var EdgeWorkspace = (() => {
     };
     addEventListener("pagehide", onHide);
     const leave = () => {
-      const was = readWs();
-      if (was) writeWs({ ...was, open: withOpen(was.open, win, null, Date.now()) });
+      const was2 = readWs();
+      if (was2) writeWs({ ...was2, open: withOpen(was2.open, win, null, Date.now()) });
     };
     const beatTimer = setInterval(beat, OPEN_BEAT);
     const onShow = (e) => {
@@ -957,26 +1306,30 @@ var EdgeWorkspace = (() => {
     doc.addEventListener("resume", beat);
     beat();
     const iconOf = (page) => page === NEW ? PLUS_ICON : pageInfo(page)?.icon || "";
-    let logoVersions = cachedIssuerLogos();
+    let logoVersions2 = cachedIssuerLogos();
     const noLogo = /* @__PURE__ */ new Set();
     const iconHtml = (t) => {
-      const src = t.page === link.tickerPage && t.sym ? issuerLogoIcon(t.sym, logoVersions, noLogo) : null;
+      const src = t.page !== link.tickerPage || !t.sym ? null : t.f?.logo && !noLogo.has(t.sym) ? issuerLogoSrc(t.sym, t.f.logo) : issuerLogoIcon(t.sym, logoVersions2, noLogo);
       return src ? `<img class="ws-tab-logo" src="${esc(src)}" alt="" data-t="${esc(t.sym)}" decoding="async">` : iconOf(t.page);
     };
-    const nameOf = (t) => t.page === NEW ? W.newTab : t.sym ? `${t.sym} · ${pageInfo(t.page)?.name || t.page}` : pageInfo(t.page)?.name || t.page;
+    const symText = (t) => t.f?.label ?? codeText(t.sym);
+    const nameOf = (t) => t.page === NEW ? W.newTab : t.sym ? `${symText(t)} · ${pageInfo(t.page)?.name || t.page}` : pageInfo(t.page)?.name || t.page;
     const fresh2 = /* @__PURE__ */ new Set();
     const stale = (t) => !!t.q && !fresh2.has(t.id);
-    const quotePx = (t) => `<span class="ws-px" data-hide="1">${esc(priceText(t.q.c))}</span>`;
+    const quotePx = (t) => {
+      const text = priceText(t.q.c, t.f?.decimals);
+      return `<span class="ws-px" data-hide="1" aria-label="${esc(text)}">${priceCells(text)}</span>`;
+    };
     const quoteCh = (t) => {
-      const c = changeOf(t.q);
+      const c = changeOf(t.q, t.f?.decimals);
       return `<span class="ws-ch ${c.dir}" data-hide="2">${esc(c.arrow)}</span>`;
     };
-    const labelOf = (t) => t.pinned ? t.sym ? `<span class="ws-t"><b>${esc(t.sym)}</b></span>` : "" : t.page === link.tickerPage && t.sym ? `<span class="ws-t ws-two"><span class="ws-st"><b>${esc(t.sym)}</b>${t.q ? quotePx(t) : `<span class="ws-pg">${esc(pageInfo(t.page)?.name || t.page)}</span>`}</span>${t.q ? quoteCh(t) : ""}</span>${stale(t) ? STALE_ICON : ""}` : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(t.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
+    const labelOf = (t) => t.pinned ? t.sym ? `<span class="ws-t"><b>${esc(symText(t))}</b></span>` : "" : t.page === link.tickerPage && t.sym ? `<span class="ws-t ws-two"><span class="ws-st"><b>${esc(symText(t))}</b>${t.q ? quotePx(t) : `<span class="ws-pg">${esc(pageInfo(t.page)?.name || t.page)}</span>`}</span>${t.q ? quoteCh(t) : ""}</span>${stale(t) ? STALE_ICON : ""}` : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(symText(t))}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
     const titleOf = (t) => {
       let s = nameOf(t) + (t.pinned ? ` (${W.pinned})` : "");
       if (t.q && t.page === link.tickerPage) {
-        const c = changeOf(t.q);
-        s += "\n" + W.quote.close.replace("{price}", priceText(t.q.c)).replace("{date}", dayText(t.q.d)) + "\n" + W.quote.change.replace("{abs}", c.abs).replace("{pct}", c.pct).replace("{price}", priceText(t.q.pc)).replace("{date}", dayText(t.q.pd)) + (stale(t) ? "\n" + W.quote.remembered : "");
+        const dp = t.f?.decimals, c = changeOf(t.q, dp);
+        s += "\n" + W.quote.close.replace("{price}", priceText(t.q.c, dp)).replace("{date}", dayText(t.q.d)) + "\n" + W.quote.change.replace("{abs}", c.abs).replace("{pct}", c.pct).replace("{price}", priceText(t.q.pc, dp)).replace("{date}", dayText(t.q.pd)) + (stale(t) ? "\n" + W.quote.remembered : "");
       }
       return s;
     };
@@ -992,9 +1345,89 @@ var EdgeWorkspace = (() => {
       strip.innerHTML = html;
       addBtn.setAttribute("aria-disabled", String(model.full));
       addBtn.title = model.full ? fill(W.full, MAX_TABS) : W.add;
+      roomForNames(strip);
       fitQuotes(strip);
       strip.querySelector(".ws-tab.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      followPrices();
     }
+    const calm = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+    let keepT = 0;
+    const keepPrices = () => {
+      keepT || (keepT = setTimeout(() => {
+        keepT = 0;
+        if (!destroyed) keepFigures();
+      }, PRICE_KEEP_MS));
+    };
+    const keepFigures = () => {
+      const was2 = readWs();
+      if (was2 && Array.isArray(was2.tabs)) writeWs({ ...was2, tabs: was2.tabs.map((x) => {
+        const t = model.get(x?.id);
+        return t?.q && t.sym === x.sym ? { ...x, q: t.q } : x;
+      }) });
+    };
+    function priceOf(sym, give) {
+      let whole = false;
+      for (const t of model.tabs) {
+        if (t.sym !== sym || t.page !== link.tickerPage) continue;
+        const was2 = t.q, q = give(was2);
+        if (!q) continue;
+        if (!model.quote(t.id, sym, q)) continue;
+        keepPrices();
+        if (!was2 || stale(t)) {
+          fresh2.add(t.id);
+          whole = true;
+        } else if (!whole) paintQuote(t, was2);
+      }
+      if (whole) drawStrip();
+    }
+    function paintQuote(t, was2) {
+      const el = strip.querySelector(`.ws-tab[data-id="${t.id}"]`), px = el?.querySelector(".ws-px"), ch = el?.querySelector(".ws-ch");
+      if (!el) return;
+      if (!el.matches(":hover")) el.title = titleOf(t);
+      if (!px || !ch) return;
+      const to = priceText(t.q.c, t.f?.decimals), wide2 = to.length !== px.textContent.length, c = changeOf(t.q, t.f?.decimals), still = !seen() || !!calm?.matches || doc.documentElement.dataset.roomTabs === "hidden";
+      rollPrice(px, to, t.q.c >= was2.c, still || px.hidden);
+      if (ch.textContent !== c.arrow) {
+        const longer = ch.textContent.length !== c.arrow.length;
+        ch.className = `ws-ch ${c.dir}`;
+        ch.textContent = c.arrow;
+        if (!still && !ch.hidden && !ch.getAnimations?.().length) ch.animate?.(
+          // one at a time: prices in quick succession never leave it pale
+          [{ opacity: 0.35 }, { opacity: 1 }],
+          { duration: 220, easing: "cubic-bezier(.4,0,.2,1)" }
+        );
+        if (longer || wide2) fitQuotes(strip);
+      } else if (wide2) fitQuotes(strip);
+    }
+    const saysOwn = /* @__PURE__ */ new Set();
+    const ownPrice = (sym) => {
+      const cur = model.current;
+      return !!cur && cur.sym === sym && saysOwn.has(cur.id);
+    };
+    const stripLive = new StripLive((sym, bars) => {
+      if (!destroyed && !ownPrice(sym)) priceOf(sym, (q) => q ? quoteOnBars(q, bars) : null);
+    });
+    let rested, resting = false;
+    function followPrices() {
+      const priced = model.tabs.filter((t) => t.page === link.tickerPage && t.sym && t.q && (link.holds?.(t.sym) ?? true));
+      stripLive.want(!destroyed && shown && !resting && priced.some((t) => t.id !== model.active) ? priced.map((t) => t.sym) : []);
+      for (const sym of new Set(priced.map((t) => t.sym))) if (!ownPrice(sym)) {
+        const bars = stripLive.held(sym);
+        if (bars.length) priceOf(sym, (q) => q ? quoteOnBars(q, bars) : null);
+      }
+    }
+    const offSeen = onSeen((on) => {
+      clearTimeout(rested);
+      if (on) {
+        if (resting) {
+          resting = false;
+          followPrices();
+        }
+      } else rested = setTimeout(() => {
+        resting = true;
+        followPrices();
+      }, UNSEEN_REST_MS);
+    });
     if (typeof ResizeObserver === "function") new ResizeObserver(() => fitQuotes(strip)).observe(strip);
     const wide = /* @__PURE__ */ new WeakMap();
     const widths = typeof ResizeObserver === "function" ? new ResizeObserver((es) => {
@@ -1011,17 +1444,17 @@ var EdgeWorkspace = (() => {
     const srcOf = (t) => new URL(link.frameSrc(t.page, t.sym), location.href).href;
     function syncFrames() {
       const keep = model.loaded();
-      for (const [id, f] of frames) {
+      for (const [id, f] of frames2) {
         const t = model.get(id);
         if (!t || !keep.has(id) || !link.framed(t.page) || frameUrl.get(id) !== srcOf(t) && !(t.page === link.tickerPage && showsTab(f, t))) {
           f.remove();
-          frames.delete(id);
+          frames2.delete(id);
           frameUrl.delete(id);
           starting.delete(id);
         }
       }
       const cur = model.current;
-      if (shown && cur && cur.page !== NEW && link.framed(cur.page) && !frames.has(cur.id)) {
+      if (shown && cur && cur.page !== NEW && link.framed(cur.page) && !frames2.has(cur.id)) {
         const src = srcOf(cur), started = early && early.tab === cur.id && early.src === src ? early.frame : null;
         if (started) early = null;
         const f = started ?? doc.createElement("iframe");
@@ -1051,9 +1484,10 @@ var EdgeWorkspace = (() => {
         };
         f.addEventListener("load", loaded);
         if (!started) stage.appendChild(f);
+        whenDrawn(f, () => ringOff(f, id));
         if (kept.length) setTimeout(() => askReads(kept), 0);
         widths?.observe(f);
-        frames.set(cur.id, f);
+        frames2.set(cur.id, f);
         frameUrl.set(cur.id, src);
         if (started) {
           letGo(f);
@@ -1061,7 +1495,7 @@ var EdgeWorkspace = (() => {
         }
       }
       if (shown) dropEarly();
-      for (const [id, f] of frames) {
+      for (const [id, f] of frames2) {
         const on = shown && id === model.active;
         holdWidth(f, on);
         f.classList.toggle("on", on);
@@ -1081,22 +1515,62 @@ var EdgeWorkspace = (() => {
       } else if (shown) drawNew();
     }
     function drawLoad() {
-      const cur = model.current, on = shown && !!cur && starting.has(cur.id) && frames.has(cur.id);
+      const cur = model.current, on = shown && !!cur && starting.has(cur.id) && frames2.has(cur.id);
       loadBox.hidden = !on;
       if (!on) return;
-      const text = W.loading.replace("{name}", cur.page === link.tickerPage && cur.sym ? cur.sym : pageInfo(cur.page)?.name || cur.page);
+      const text = W.loading.replace("{name}", cur.page === link.tickerPage && cur.sym ? symText(cur) : pageInfo(cur.page)?.name || cur.page);
       if (loadBox.dataset.text !== text) {
         loadBox.dataset.text = text;
         loadBox.innerHTML = `<span class="ws-load-in"><span class="ws-spin" aria-hidden="true"></span>${esc(text)}</span>`;
       }
     }
-    function painted(f, id) {
-      const w = f.contentWindow, done = () => {
-        if (frames.get(id) === f) {
-          starting.delete(id);
-          drawLoad();
+    function whenDrawn(f, fn) {
+      const until = Date.now() + 1e4;
+      const look2 = () => {
+        if (!f.isConnected || Date.now() > until) return;
+        try {
+          const d = f.contentDocument, w = f.contentWindow;
+          if (!d || !w) return;
+          if (pageLoaded(f)) {
+            const nav = w.performance.getEntriesByType("navigation")[0];
+            if (d.readyState === "complete" || (nav?.domContentLoadedEventStart ?? 0) > 0) {
+              fn();
+              return;
+            }
+            const script = () => d.readyState !== "loading" || !!d.querySelector("body > script[src]");
+            let own = script(), over = false;
+            const go = () => {
+              if (over) return;
+              over = true;
+              drew.disconnect();
+              fn();
+            };
+            const drew = new w.MutationObserver(() => {
+              if (own) go();
+              else own = script();
+            });
+            drew.observe(d, { childList: true, subtree: true });
+            d.addEventListener("readystatechange", () => {
+              if (!own) {
+                drew.takeRecords();
+                own = true;
+              }
+            }, { once: true });
+            w.addEventListener("DOMContentLoaded", go, { once: true });
+            return;
+          }
+        } catch {
+          return;
         }
+        requestAnimationFrame(look2);
       };
+      requestAnimationFrame(look2);
+    }
+    function ringOff(f, id) {
+      if (frames2.get(id) === f && starting.delete(id)) drawLoad();
+    }
+    function painted(f, id) {
+      const w = f.contentWindow, done = () => ringOff(f, id);
       try {
         w.requestAnimationFrame(() => w.requestAnimationFrame(done));
       } catch {
@@ -1121,10 +1595,10 @@ var EdgeWorkspace = (() => {
       let took = false;
       for (const page of new Set(model.waiting().map((t) => t.page))) {
         const copies = model.waiting(page);
-        for (const host2 of model.hostsFor(page, [...frames].filter(([, f]) => pageLoaded(f)).map(([fid]) => fid))) {
+        for (const host2 of model.hostsFor(page, [...frames2].filter(([, f]) => pageLoaded(f)).map(([fid]) => fid))) {
           let done = false;
           try {
-            const w = frames.get(host2).contentWindow;
+            const w = frames2.get(host2).contentWindow;
             done = !w.dispatchEvent(new w.CustomEvent(COPY_EVENT, { cancelable: true, detail: copyText(copies.map((t) => [t.id, t.from])) }));
           } catch {
           }
@@ -1163,11 +1637,14 @@ var EdgeWorkspace = (() => {
     function loadInstruments() {
       if (instsP || !link.tickersAllowed()) return instsP;
       instsP = (async () => {
-        const [t, b] = await Promise.all([refRows("tickers"), refRows("fixed_income").catch(() => [])]);
-        insts = instrumentsOf(t, b);
-        logos = await readIssuerLogos(() => getJson("/api/terminal/v1/reference/logos")).catch(() => ({}));
+        const list = (name) => refRows(name).catch(() => []), holds = link.holdsAssets?.().catch(() => false) ?? Promise.resolve(false);
+        const door = (name) => holds.then((on) => on ? list(name) : []);
+        const logoLists = Promise.all([readIssuerLogos(() => getJson("/api/terminal/v1/reference/logos")).catch(() => ({})), door("asset_logos").then(logoVersions)]);
+        const [t, b, a] = await Promise.all([refRows("tickers"), list("fixed_income"), door("assets")]);
+        insts = instrumentsOf(t, b, a);
+        logos = Object.assign({}, ...await logoLists);
         if (Object.keys(logos).length) {
-          logoVersions = logos;
+          logoVersions2 = logos;
           drawStrip();
           drawRecent();
         }
@@ -1181,12 +1658,12 @@ var EdgeWorkspace = (() => {
       const m = Math.round((Date.now() - at) / 6e4);
       return m < 1 ? W.ago.now : m < 60 ? fill(W.ago.min, m) : m < 1440 ? fill(W.ago.hour, Math.round(m / 60)) : fill(W.ago.day, Math.round(m / 1440));
     };
-    const avatar = (t) => !Object.keys(logos).length ? `<span class="ws-av">${esc(t.slice(0, 2))}</span>` : `<span class="ws-av has-logo">${logos[t] ? `<img class="ws-logo" src="${esc(issuerLogoSrc(t, logos[t]))}" alt="" data-t="${esc(t)}" loading="lazy" decoding="async">` : `<span class="ws-mono">${esc(t.slice(0, 2))}</span>`}</span>`;
+    const avatar = (t, two) => !Object.keys(logos).length ? `<span class="ws-av">${esc(two)}</span>` : `<span class="ws-av has-logo">${logos[t] ? `<img class="ws-logo" src="${esc(issuerLogoSrc(t, logos[t]))}" alt="" data-two="${esc(two)}" loading="lazy" decoding="async">` : `<span class="ws-mono">${esc(two)}</span>`}</span>`;
     const hitHtml = (h, i, at) => {
       const a = i === at ? " is-active" : "";
       if (h.kind === "page") return `<button type="button" class="ws-row ws-row-page${a}" role="option" aria-selected="${i === at}" data-i="${i}"><span class="ws-av ws-av-page">${iconOf(h.page)}</span><span class="ws-meta"><span class="ws-ticker">${esc(pageInfo(h.page)?.name || h.page)}</span></span><span class="ws-right"></span></button>`;
       const r = h.inst;
-      return `<button type="button" class="ws-row${a}" role="option" aria-selected="${i === at}" data-i="${i}">${avatar(r.ticker)}<span class="ws-meta"><span class="ws-ticker">${esc(r.ticker)}</span><span class="ws-company">${esc(r.name)}</span></span><span class="ws-right"><span class="ws-sector">${esc(r.place || r.sector)}</span><span class="ws-market">${esc(r.market)}</span></span></button>`;
+      return `<button type="button" class="ws-row${a}" role="option" aria-selected="${i === at}" data-i="${i}">${avatar(r.ticker, tickerText(r).slice(0, 2))}<span class="ws-meta"><span class="ws-ticker">${esc(tickerText(r))}</span><span class="ws-company">${esc(r.name)}</span></span><span class="ws-right"><span class="ws-sector">${esc(r.place || r.sector)}</span><span class="ws-market">${esc(r.market)}</span></span></button>`;
     };
     function drawNew() {
       const tab = model.current;
@@ -1221,7 +1698,7 @@ var EdgeWorkspace = (() => {
       };
       const take = (h) => {
         if (!h) return;
-        choose(tab.id, h.page, h.kind === "ticker" ? h.inst.ticker : null);
+        choose(tab.id, h.page, h.kind === "ticker" ? h.inst.ticker : null, h.kind === "ticker" ? h.inst : void 0);
       };
       input.addEventListener("input", () => {
         at = 0;
@@ -1246,7 +1723,7 @@ var EdgeWorkspace = (() => {
       });
       box.addEventListener("error", (e) => {
         const img = e.target;
-        if (img instanceof HTMLImageElement && img.classList.contains("ws-logo")) img.replaceWith(Object.assign(doc.createElement("span"), { className: "ws-mono", textContent: (img.dataset.t || "").slice(0, 2) }));
+        if (img instanceof HTMLImageElement && img.classList.contains("ws-logo")) img.replaceWith(Object.assign(doc.createElement("span"), { className: "ws-mono", textContent: img.dataset.two || "" }));
       }, true);
       const recentBox = ntp.querySelector(".ws-recent");
       recentBox.addEventListener("error", (e) => {
@@ -1285,12 +1762,12 @@ var EdgeWorkspace = (() => {
       });
     }
     const recentIcon = (r) => {
-      const v = r.page === link.tickerPage && r.sym && !noLogo.has(r.sym) ? logoVersions[r.sym] : void 0;
+      const v = r.page === link.tickerPage && r.sym && !noLogo.has(r.sym) ? r.f?.logo ?? logoVersions2[r.sym] : void 0;
       return v ? `<img class="ws-rc-logo" src="${esc(issuerLogoSrc(r.sym, v))}" alt="" data-t="${esc(r.sym)}" width="16" height="16" loading="lazy" decoding="async">` : iconOf(r.page);
     };
     const recentHtml = () => {
       const rec = model.recent.filter((r) => pageInfo(r.page)).slice(0, RECENT_SHOWN);
-      return `<span class="ws-h">${esc(W.recentHeading)}</span>` + (rec.length ? `<div class="ws-chips">${rec.map((r) => `<button type="button" class="ws-rc" data-rec="${model.recent.indexOf(r)}" title="${esc(fill(W.recentOpen, 0).replace("{name}", nameOf(r)))}"><span class="ws-ic" aria-hidden="true">${recentIcon(r)}</span><span>${r.sym ? `<b>${esc(r.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(r.page).name)}</span>` : esc(pageInfo(r.page).name)}</span><span class="ws-ago">${esc(ago(r.at))}</span></button>`).join("")}</div>` : `<span class="ws-none">${esc(W.recentNone)}</span>`);
+      return `<span class="ws-h">${esc(W.recentHeading)}</span>` + (rec.length ? `<div class="ws-chips">${rec.map((r) => `<button type="button" class="ws-rc" data-rec="${model.recent.indexOf(r)}" title="${esc(fill(W.recentOpen, 0).replace("{name}", nameOf(r)))}"><span class="ws-ic" aria-hidden="true">${recentIcon(r)}</span><span>${r.sym ? `<b>${esc(symText(r))}</b><span class="ws-pg"> · ${esc(pageInfo(r.page).name)}</span>` : esc(pageInfo(r.page).name)}</span><span class="ws-ago">${esc(ago(r.at))}</span></button>`).join("")}</div>` : `<span class="ws-none">${esc(W.recentNone)}</span>`);
     };
     const recentDrawn = /* @__PURE__ */ new WeakMap();
     function drawRecent() {
@@ -1302,12 +1779,12 @@ var EdgeWorkspace = (() => {
         box.innerHTML = html;
       }
     }
-    function choose(id, page, sym) {
+    function choose(id, page, sym, inst) {
       if (page === link.tickerPage && !sym) sym = link.defaultSymbol();
-      if (model.navigate(id, page, sym)) {
-        model.activate(id);
-        render("push");
-      }
+      if (!model.navigate(id, page, sym)) return;
+      if (sym && inst?.label) model.face(id, sym, { label: inst.label, decimals: inst.decimals, logo: logos[sym] });
+      model.activate(id);
+      render("push");
     }
     let toastT = 0;
     function toast(text) {
@@ -1335,7 +1812,7 @@ var EdgeWorkspace = (() => {
     }
     function refresh(ids) {
       for (const id of ids) {
-        const f = frames.get(id);
+        const f = frames2.get(id);
         if (f) starting.add(id);
         try {
           f?.contentWindow?.location.reload();
@@ -1364,6 +1841,13 @@ var EdgeWorkspace = (() => {
       noLogo.add(img.dataset.t || "");
       img.outerHTML = iconOf(link.tickerPage);
     }, true);
+    strip.addEventListener("pointerover", (e) => {
+      const el = e.target.closest(".ws-tab"), t = model.get(el?.dataset.id || null);
+      if (el && t && t.q) {
+        const s = titleOf(t);
+        if (el.title !== s) el.title = s;
+      }
+    });
     strip.addEventListener("mousedown", (e) => {
       const w = e.target.closest(".ws-tab");
       if (w && e.button === 1) {
@@ -1505,7 +1989,7 @@ var EdgeWorkspace = (() => {
         w.addEventListener("keydown", onKey);
         d.addEventListener("mousedown", () => closeMenu(), true);
         w.addEventListener("pagehide", () => {
-          if (frames.get(id) === f) {
+          if (frames2.get(id) === f) {
             starting.add(id);
             drawLoad();
           }
@@ -1514,17 +1998,35 @@ var EdgeWorkspace = (() => {
       }
     }
     addEventListener("message", (e) => {
-      if (e.origin !== location.origin || e.data?.source !== "terminal" || e.data?.type !== "symbol") return;
+      if (destroyed || e.origin !== location.origin || e.data?.source !== "terminal") return;
+      if (e.data.type === "price") {
+        const t2 = api.tabOfWindow(e.source), q = validQuote(e.data.quote);
+        if (t2 && q && t2.sym === String(e.data.symbol)) {
+          saysOwn.add(t2.id);
+          priceOf(t2.sym, () => q);
+        }
+        return;
+      }
+      if (e.data.type !== "symbol") return;
       const t = api.tabOfWindow(e.source);
       if (!t) return;
       const sym = String(e.data.symbol), moved = model.follow(t.id, sym);
-      if (moved) frameUrl.set(t.id, srcOf(t));
-      const quoted = model.quote(t.id, sym, e.data.quote), wasStale = !fresh2.has(t.id) && !!t.q;
+      if (moved) {
+        frameUrl.set(t.id, srcOf(t));
+        saysOwn.delete(t.id);
+      }
+      const had = t.q;
+      const quoted = model.quote(t.id, sym, e.data.quote), wasStale = !fresh2.has(t.id) && !!t.q, faced = model.face(t.id, sym, e.data.face);
       if (t.q) fresh2.add(t.id);
       if (moved) render(t.id === model.active ? "replace" : null);
-      else if (quoted || wasStale) {
+      else if (quoted && had && !wasStale && !faced) {
+        persist();
+        paintQuote(t, had);
+        followPrices();
+      } else if (quoted || wasStale || faced) {
         persist();
         drawStrip();
+        if (faced) drawRecent();
       }
     });
     const api = {
@@ -1535,6 +2037,8 @@ var EdgeWorkspace = (() => {
           instsP = null;
           logos = {};
         }
+        stripLive.stop();
+        stripLive.again();
         ntp?.remove();
         ntp = null;
         render(null);
@@ -1545,6 +2049,7 @@ var EdgeWorkspace = (() => {
         host.setAttribute("data-ws", on ? "on" : "off");
         if (!on) closeMenu();
         syncFrames();
+        followPrices();
       },
       follow(page, sym, how) {
         if (destroyed || !pageInfo(page)) return;
@@ -1602,7 +2107,7 @@ var EdgeWorkspace = (() => {
         render("push");
       },
       activeFrame() {
-        return model.active ? frames.get(model.active) || null : null;
+        return model.active ? frames2.get(model.active) || null : null;
       },
       activeTab() {
         return model.current;
@@ -1611,18 +2116,22 @@ var EdgeWorkspace = (() => {
         keepOnAccount(true);
       },
       tabOfWindow(w) {
-        for (const [id, f] of frames) if (f.contentWindow === w) return model.get(id);
+        for (const [id, f] of frames2) if (f.contentWindow === w) return model.get(id);
         return null;
       },
       destroy(forget = false) {
         if (!forget && accountTimer) keepOnAccount();
         destroyed = true;
         if (accountTimer) clearTimeout(accountTimer);
+        stripLive.stop();
+        offSeen();
+        clearTimeout(rested);
+        if (keepT) clearTimeout(keepT);
         removeEventListener("storage", onSetting);
         removeEventListener("pagehide", onHide);
         closeMenu();
         host.remove();
-        frames.clear();
+        frames2.clear();
         frameUrl.clear();
         if (early?.host === host) early = null;
         view.removeEventListener("keydown", onKey);

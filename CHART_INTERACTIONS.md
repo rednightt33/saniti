@@ -33,7 +33,8 @@ outside a gesture). A chart that can zoom uses it; it does not write its own ges
 **C1. Hover: crosshair and axis chips.** Inside the plot, two dashed 1 px lines (`3 3`, `--text-3`) cross at the pointer.
 Each axis shows the value under the pointer in a 16 px dark chip (`axHover`): the Y chip's text ends on the y labels'
 right edge, the X chip sits on the x labels' row, held inside the plot at its ends; a tick label under a chip hides while
-the chip is there. On a point (within 12 px), the lines and chips read that point's values. When the pointer leaves the
+the chip is there (on the Terminal's indicator panes also under a last-value badge and under the fold chevron, ERRORS M1411:
+`app/indicators.ts` `clearTicks`). A day's label on a date axis names its month ("2 Apr", never a bare "2"). On a point (within 12 px), the lines and chips read that point's values. When the pointer leaves the
 plot nothing stays drawn. A tooltip (`.ctip` or the page's own) is optional; where it shows signed figures they are
 green (up) or red (down). The Terminal's right-panel map has no tooltip on its points (EXEC-RP-LOOK R7): the chips read
 them.
@@ -277,6 +278,9 @@ the targets "ok catat dulu" (EXEC.md EXEC-SMOOTH-SCATTER), go 2026-12-14: "Sync 
 
 **C13. Size.** A chart draws at its box's size and draws again when the box changes (a window resized, a panel
 opened); a chart drawn before its box took its size is drawn again (`UI_TABLES_LAYOUT.md` L3).
+A price axis that takes another width (longer labels after a filter, a value badge, one digit more) is no change of the box and
+nobody's move: the dates in view stay and the candles take the difference, on the charts that follow too (`terminal/src/app/holdAtAxis.ts`,
+`kept_view_check.mjs` 10; ERRORS M1198: the first candles left the view, and a total over the visible candles changed by itself).
 
 **C16. Legend hover: spotlight (the standard).** The user, 2026-12-13, choosing from ten options
 (`EDGE_options_legend_hover.html`): "8 aja". Pointing at a legend item draws its series thicker on the chart and fades the
@@ -302,7 +306,10 @@ past the value or a flash. Only the drawing glides: the figures beside it (the a
 the statistics) read the real value at once, and on the way the mark stays between its old and its new value (a wick
 never ends inside its body). A new bar grows from its open. The mark jumps instead when the viewer asked for less
 motion (`prefers-reduced-motion: reduce`), when the tab is hidden, and for a bar that is not the newest. The duration is
-one constant (`GLIDE_MS`, `apps/edge-bff/terminal/src/data/liveMotion.ts`); a frame of the glide takes at most 8 ms.
+one constant (`GLIDE_MS`, `apps/edge-bff/terminal/src/data/liveMotion.ts`); a frame of the glide takes at most 8 ms. A
+price written outside a chart that follows the live one (EDGE's tabs; the user 2026-12-26, of ten ways shown side by side: "Nomor 8") changes digit
+by digit: only the digits that changed roll one step, up for a rise and down for a fall, in the direction's colour for 0.9 s; the text is the
+real price at once and the box never moves (`apps/edge-bff/shared/roll-price.ts`).
 
 **C18. Countdown to the candle's close.** While the newest candle is live, the time until it stops changing stands under
 its price on the axis, in one box with it and in its colour (the user 2026-12-11, with a picture: "boleh tambahkan juga
@@ -363,20 +370,35 @@ and `app/indicators.ts`; look_check11 "FA5") and the Broker inventory window (FA
 FL52) and `app/invWindow.ts` (the window's end badges, an inline style: a fill attribute loses to the window's
 `.iw-svg text` rule, ERRORS M890). Checked as drawn: look_check11 FA5 and FA6 (pixels).
 
-**C21. The indicator legend on the price chart: as dense as TradingView's.** The user, 2026-12-25 (UD649, with the Terminal's
-legend beside TradingView's: "Ini tulisannya terlalu fat. Berbeda dengan trading view. Gimana caranya agar kita bisa buat
-tulisan ini meskipun ketika ditambahkan ke chart tetap tidak mengganggu"; "A"; mockup `mk25`, "Bangun sesuai mockup"). Where a
-pointer hovers (a mouse):
-- the rows of the price chart's legend stand 20 px apart with no gap (they were 24 px with a 6 px gap: nine indicators took
-  270 px); the text keeps its 12 px;
-- the backing lies behind the text only (the name, the values), 62 % white, not across the row, so the candles beside and
-  between the names stay as drawn;
-- a hidden indicator's row is its name and its eye: its values and its switches return when it is shown;
+**C21. The indicator legend on the price chart, and a pane's title.** The user, 2026-12-25 (UD655; mockups `mkfont`), after seeing
+the denser legend of UD649 on the beta ("yang ini terlihat aneh"): "10 px oke", "24 px OK", "Bangun dengan 60%". Where a pointer
+hovers (a mouse):
+- the words and figures of the price chart's legend are 10 px, a row is 20 px tall and stands 24 px from the next;
+- a row lies on its own white veil, 86 %; a hidden indicator's veil is 60 %, so its pale words are readable and the candles
+  behind them stay in sight (as TradingView's). Its figures and switches stay on its row;
 - a row under the pointer shows its buttons and filters at the row's height, so no row moves. Only a row whose filters do
   not fit the legend's width wraps them under it (1152 px with four filters), as before.
-A touch screen keeps its rows (its buttons are 30 px; a tap needs the room, design system rule 14), and a pane's own row
-keeps its 24 px. In the code: `terminal/src/styles/terminal.css`, the block EXEC-LEGEND-COMPACT. Checked as drawn:
-look_check11 "legend (w1440, w1152)".
+A touch screen keeps its rows (its buttons are 30 px; a tap needs the room, design system rule 14).
+
+An indicator's own pane (ERRORS M1149; "ini adalah column chart warna hijau, tapi dia seperti tertutup background warna abu-abu
+tipis"): its title row is as wide as the pane, so the row has no veil: the name, the figures and the row's buttons each have
+their own (86 %), and nothing pale lies over the bars beside them. Its words are 10 px with a mouse.
+As a chart opens the drawing fills its pane (UD657, ERRORS M1150; the user, 2026-12-25: "banyak space kosong yang sebenarnya bisa
+digunakan untuk membuat indikator terlihat lebih jelas", "Bangun pilihan B"): it reaches 8 % under the pane's top, beside and behind
+the title's words. It stays under the title row where that row holds filter boxes or more than one line of words, in a chart too
+narrow for words and drawing side by side, and for a row of cells. Pointing at a title moves nothing that is drawn: the room is
+taken from the row at rest. A margin is kept whatever rebuilds the series: code that sets a pane's margins forgets the measured one
+with it. An axis stretched by hand stays as stretched.
+What a legend says (the small findings of 2026-12-25, UD813; ERRORS M1407, M1413): a mark reads "Yes" or "No" after its name, never
+0.0 or 1.0; a percent has its "%"; the title follows the choices (a z-score is not titled "Percentile", on W and M the words
+count weeks and months); an indicator with too little history says "Needs 98 months of history (39 so far)"; a line the user
+switched off in Style is not explained at all. On a phone a figure never parts from its name.
+
+A pane's height the user dragged stays with its pane (moved, folded, another pane added or removed, Undo; ERRORS M1411,
+`paneShare`); a floating box the user did not drag stays where it is while another is dragged (`boxPin`).
+
+In the code: `terminal/src/styles/terminal.css`, the block EXEC-LEGEND-COMPACT; `app/paneRoom.ts` (the one rule), applied by
+`app/indicators.ts` `placeRow`. Checked as drawn: look_check11 "legend (w1440, w1152)", "pane title", "pane room" and the block UD813.
 
 **C22. Adding a broker to an indicator's own list: one list, from its legend row and from its box.** The user, 2026-12-25
 (UD651: "opsi nambah broker disini (di loaders juga)", "opsi tuk add broker", "opsi tuk add broker lewat this box juga"; "1B",
@@ -402,7 +424,40 @@ Each tick is one step of the chart's undo.
 In the code: `terminal/src/ui/brokerAdd.ts` (the list), `app/indicators.ts` (`addBrokerOf`, `Ind.brokerPicked`),
 `app/flowIndicators.ts` (`addBroker` of each definition, `extraOf`, `withExtraRows`), `data/invPick.ts` (`holdsBroker`,
 `tickBroker`). Checked: `tests/app/add_broker.test.ts`; as drawn, look_check11 "Add broker in the legend row" and
-"Add broker in the boxes".
+"Add broker in the boxes". Since 2026-12-26 (UD658) such a click acts on Loaders too: a broker it does not list joins it under
+"Added by you", one it lists is highlighted there. Net accum and Net dist choose among the brokers Auto-pick added; a broker
+the user put on Broker Inventory is always drawn.
+
+**C23. One indicator, several views: Loaders.** The user, 2026-12-26 (UD658: "Jadi akan ada 4 tab. Yang pertama adalah tab
+existing"; "Terbuka, bangun semua"; mockup `mockup_loaders_4_tab_v3`). The views are tabs in the indicator's box and the
+same choice in its Settings; they draw the same rows, whose figures never change with the view:
+- **Lines:** each broker's running average, as before. **Profile + days:** the net lots of each broker per price, the net buyers'
+  bars from the period's first day, the net sellers' from its last; at the chart's foot (the lowest 13 %) each day's net, green
+  and up what was bought, red and down what was sold (the candles' two colours), the day's largest in the darker tone and the
+  rest in the lighter; no broker's colour there, the day's card says who. The volume is not drawn while they are.
+  **Profile + zone:** the bars, and a band from the lowest to the highest average of the loaders and of the sellers with their
+  joint average as a dashed line. **Zone only:** the bands alone. In the last three the loaders wear warm colours,
+  the sellers cool ones, the brokers the user added greens.
+- **The brokers' colours** (the user 2026-12-26, UD660: "warnanya benar-benar sulit untuk dibaca. Across broker"; "Pakai
+  Usulan 1", mockup `mockup_loaders_warna`; ERRORS M1196). Two brokers of a side are told apart by hue: the first five colours
+  of a side stand 14 or more apart (OKLab, times 100), 8 or more to a colour-blind eye; a list of five or fewer takes no
+  other. Bars are drawn in the full colour with a 1 px gap between two brokers. A broker keeps its colour while it is listed,
+  over another period, Top, timeframe or ticker (`data/loadersView.ts` `holdColors`, the rule of `data/brokerColors.ts`). A
+  new set of colours on any chart is measured the same way before it ships (`tests/data/loaders_views.test.ts`, "the brokers'
+  colours").
+- **Groups:** the brokers picked with Ctrl/Cmd+click become one with a right-click and "Group" (by touch a held finger picks a
+  broker and opens the menu; the menu key works on a row's button). A group is one row and one drawing: its lots added, its
+  average weighted by lots, a colour of its own; a broker drawn in a group is not drawn again beside it. At most 3.
+- **An eye** on the loaders, on the sellers and on each group takes that one off the chart; its rows stay in the box.
+- **The picked period** is shaded orange (Broker Inventory's is blue); "Hide overlay" takes the shading away, its first and last
+  day stay marked. Alt+B gives its period to Loaders as to Broker Inventory, and changes nothing else.
+- A name with its average stands beside the period without a line of its own; a zone's and a group's stands on its dashed line.
+- A bar, a band and a day answer the pointer with a card, one thing first: a day's lists its brokers, each with its colour,
+  what was bought in green from the most, a rule, what was sold in red from the most; a bar's says whose it is, its lots large
+  in green or red, the price, then the number of days with the first and the last, and the average (UD660); a click on a broker's bar highlights it, as its row does.
+In the code: `terminal/src/data/loadersView.ts` (the figures), `app/loadersPaint.ts` (the drawing), `app/flowIndicators.ts`
+(`loadersBox`, `lvOf`), `ui/boxMenu.ts`. Checked: `tests/data/loaders_views.test.ts`; as drawn,
+`verification/terminal_api/terminal_look/loaders_views_check.mjs`.
 
 ## 3. How a chart uses the module
 
@@ -467,15 +522,15 @@ chips). "—" = the chart has no such interaction.
 | Terminal · multi-chart, charts 2-4 (every build, by the plan's right since EXEC-SYNC-15DES SY6; EXEC-TERMINAL-MULTICHART) | each chart is a Terminal of its own: as the main price chart; Sync Time and Date range carry a pan or zoom of the chart moved to the others | LW labels; Sync Crosshair draws the crosshair on the others at the bar holding that time, its horizontal line at the value under the pointer (the user 2026-12-15, ERRORS M755: never the bar's close; as the axis shown reads it, on the Line chart too, ERRORS M1032); a chart in the other unit (Price against Return) or a pointer over an indicator pane gives the vertical line only, its horizontal line put above the pane (the chart's cursor options untouched), and the pointer leaving the chart it led clears the others (ERRORS M759) | the selected chart framed 2 px `--text`; the toolbar acts on it | each chart its own |
 | Terminal · deviation bands of a broker price line (FL17, FL18, FL19, FL42, FL43, FL44; EXEC-REFINE-23DEC D25, 2026-12-23, mockup option A) | the main price chart's (LW, C15) | the legend reads Upper and Lower after the line's value | dashed 1 px ink edges (dashes of 4, gaps of 3), a light fill whose colour and opacity are set in Style; off until "Deviation bands" is switched on | — |
 | Terminal · band candles (lab on the beta; EXEC-REFINE-23DEC D26, 2026-12-23, mockup V1 with label 2): every indicator with an upper and a lower line on the price chart | the main price chart's (LW, C15): the candles themselves take the colours, one band at a time; the volume bars, the drawings and the axis are untouched | pointing at a candle that left the band shows its distance to it in a one-line label of its colour, below its low or above its high, moved inside the chart at an edge; a click keeps that label with its candle through a pan and a zoom, Ctrl/Cmd+click keeps another too, the same click or Esc lets go, nothing is saved (D28, UD610 A; `kept_view_check.mjs` 6) | grey inside, blue left the band and came back, orange went on, dark grey not judged yet; the switch is on the legend row after the name and in Style | — |
-| Terminal · price chart's Loaders cost lines and Broker Inventory · Price Chart lines (FL51, FL52; EXEC-FEATURE-ADD-17DEC FA1-FA5, 2026-12-17) | the main price chart's (LW, C15); the legend's pick icon and each box's Select on chart pick a period with the range tool (C14, as Alt+B); Alt+B's own pick is Broker Inventory's period too, beside the right panel's (ERRORS M1028) | LW labels; each line's code at its end and FL52's value on a badge of its colour on the axis (C20: a split Domestic line dashed, its badge in the lighter shade, dark text) | a click on a box row highlights its line (the others faded, its badge alone on the axis), Ctrl/Cmd+click adds, a second click or Esc clears (one set for both boxes and FL23); the hint under each box says so. A click on a line itself, within 6 px, or on its code does the same, the nearest line where they cross (D29, the user 2026-12-24: "klik line maka meng highlight juga"; `kept_view_check.mjs` 7) Since 2026-12-25 (C21, C22): the legend rows 20 px apart, a hidden indicator's row its name only; Add broker from the legend row and from each box; a plain click on a broker in the right panel highlights its line when Broker Inventory already draws it | — |
-| Terminal · Flow Timeline's EDGE algo lines (lab on the beta, FUTURE_PLAN EDGE-ALGO-FLOW, 2026-12-15) | the Flow Timeline's own (LW, C15): the lines are series of that chart on their own scale (`edge`, no axis); summed again from the first candle in view when it changes (look_check11 "EDGE algo view change") | LW labels; each line's value at the pointer in the legend (look_check11 "EDGE algo legend") | — | — |
+| Terminal · price chart's Loaders cost lines and Broker Inventory · Price Chart lines (FL51, FL52; EXEC-FEATURE-ADD-17DEC FA1-FA5, 2026-12-17) | the main price chart's (LW, C15); the legend's pick icon and each box's Select on chart pick a period with the range tool (C14, as Alt+B); Alt+B's own pick is Broker Inventory's and (UD658) Loaders' period too, beside the right panel's (ERRORS M1028); Loaders' other views, C23 | LW labels; each line's code at its end and FL52's value on a badge of its colour on the axis (C20: a split Domestic line dashed, its badge in the lighter shade, dark text) | a click on a box row highlights its line (the others faded, its badge alone on the axis), Ctrl/Cmd+click adds, a second click or Esc clears (one set for both boxes and FL23); the hint under each box says so. A click on a line itself, within 6 px, or on its code does the same, the nearest line where they cross (D29, the user 2026-12-24: "klik line maka meng highlight juga"; `kept_view_check.mjs` 7) Since 2026-12-25 (C21, C22): the legend rows 20 px apart, a hidden indicator's row its name only; Add broker from the legend row and from each box; a plain click on a broker in the right panel highlights its line when Broker Inventory or Loaders already draws it (else adds it, UD658) | Loaders' eyes: the loaders, the sellers, each group (C23) |
+| Terminal · Flow Timeline's EDGE algo lines (lab on the beta, FUTURE_PLAN EDGE-ALGO-FLOW, 2026-12-15) | the Flow Timeline's own (LW, C15): the lines are series of that chart on their own scale (`edge`, no axis); summed again from the first candle in view when it changes (look_check11 "EDGE algo view change"); on a phone (up to 640 px) the legend's list is folded into one row, its lines' marks and their count, and a press opens it for the page's life (UD810, the user 2026-12-25: "Legenda bisa dilipat"; look_check11 "EDGE algo legend's fold") | LW labels; each line's value at the pointer in the legend (look_check11 "EDGE algo legend") | — | — |
 | Terminal · EDGE algo marks A4, A5, A6, A7 and A6's cost (lab, UD309, 2026-12-16) | the charts' own (LW): the marks are markers of the Flow Timeline's anchor series (one per episode or valley, each kind its shape and colour), set again only when a choice or the file changes; A6's cost is a series of the price chart on its own scale (`left`, dots on its marked sessions, as a return on a return chart) | the legend gives A4's z, A6's cost and member count on a marked session, A7's move, else the marks in view (look_check11 "EDGE algo A4, A6, A7 on") | — | — |
 | Terminal · Institutional vs Retail panel | module, `home` (follows the main chart), ↻ | yes, tooltip; follows the crosshair (C8) | — | — |
 | Terminal · Institutional vs Retail window | module, `home` (the period), per pane; C14 B: a drag picks a range, Shift + drag, a sideways scroll and the scrollbar move; Reset in the readout line | yes, no tooltip (the pane titles and the readout line read the day); X chip on the bottom pane | clicked day: band + dotted line through the three panes; picked range: blue band; the tables follow both; a broker row does not mark the chart | yes, three |
 | Terminal · Broker inventory panel | module, `home`, ↻ | yes; follows the crosshair (C8) | — | — |
 | Terminal · Broker inventory window (EXEC-FEATURE-ADD-17DEC FA6, 2026-12-17, the final mockup; replaced R5's) | module per pane (C4 both value axes, C15), its own view (the whole history by default, it no longer follows the main chart's view), Alt+B or Select on chart picks a period: the table counts it and the lines start from 0 at its first day, the view stays (EXEC-REFINE-23DEC D4); the header's Line | Candle draws the price as an area or as candles (D22); Reset zoom | yes, with a switch to hide the tooltip; the crosshair synced with the main chart both ways (C8) | a chip, a row or a line pointed spotlights its broker (C16); a pill click locks it, shared with the right panel (RF11) | yes, two (the close as an area without grid, the brokers), the border between them and the one above the tables dragged as rows (C19); end badges C20 |
 | Terminal · Foreign × Domestic map panel | module, `home`, ↻ above the map, C15a (canvas) | yes, no tooltip (R7) | — | — |
-| Terminal · Foreign × Domestic window | module, `home`, Reset above the map, C15a (canvas) | yes | point ↔ row both ways; a click selects the point the hover names at that pixel, the nearest within 12 px (`fdMap.ts` `fdNearest`, one rule for both; ERRORS M1151; look step "UD188 map window", `tests/data/fd_split.test.ts`); the selected point as opsi 2 (C6a) | — |
+| Terminal · Foreign × Domestic window | module, `home`, Reset above the map, C15a (canvas) | yes | point ↔ row both ways; a click selects the point the hover names at that pixel, the nearest within 12 px (`fdMap.ts` `fdNearest`, one rule for both; ERRORS M1460; look step "UD188 map window", `tests/data/fd_split.test.ts`); the selected point as opsi 2 (C6a) | — |
 | Terminal · Stats (drawdown, volatility, relative performance, distributions) | — | line and tooltip, no chips | — | — |
 | Broker P&L · Depth vs size card | module, Ctrl box, C15a (canvas) | yes, tooltip | dot ↔ row marked; no scroll to the row | — |
 | Broker P&L · Depth vs size window | module, Ctrl box, C15a (canvas) | yes | row → crosshair and chips kept; dot → row scrolled into view | — |
@@ -492,11 +547,12 @@ chips). "—" = the chart has no such interaction.
 | Sector · expand windows, date charts (Cumulative return, Relative return, · stocks, pair ratio, Breadth vs price; `xv.ts` `lineChart`) | module, C15, the value axis follows the view until stretched | yes | row → line (peek, pick), a line click chooses its sector; the tables recompute for the view | right axis beside the plot (Breadth vs price) |
 | Sector · expand windows, scatters (Momentum, stock momentum quadrant, Beta; `xv.ts` `scatterChart`) | module, C15a (canvas), Ctrl box | yes | dot ↔ row, the selected dot as opsi 2 (C6a); the table lists the dots in view; labels never overlap (C10) | — |
 | Sector · expand windows, Rotation map and Market map (`xv.ts`) | module; C15a (canvas) on the Rotation map, C15 on the Market map | yes / tooltip | the card's own selected state (map: sectors only, by the card's rule `ROT_SEL`, the chosen ones in their sector's colour, UD422 B; a stock picked in the table is marked there only); a treemap tile picked by its shadow | — |
-| Pattern Scan · chart of the chosen pattern (EXEC-CHART-PATTERNS F3, lab on the beta, 2026-12-17; mockup v9 refinements 2026-12-18) | module, C15, measured since PS-B2 (2026-12-18, the user: "kamu belum apply smooth dari page interaction MD di chart pattern scan"; `pattern_scan/tests/look/check.mjs` G1): a wheel notch, three notches, a throw, Reset chart view, Alt+R and a double-click on the dates each glide over 30 to 51 frames on one svg with nothing measured while the view moves (before: a new svg and a new hover layer every frame, 448 getBBox calls in one notch's glide, a forced layout four times a frame); at a 4x slower processor a frame takes 5.9-7.6 ms (median) and at most 9-13 ms (before: frames of 28-84 ms, 15 of 18 over 25 ms); since D5 (2026-12-23) candles narrower than 1 px are drawn joined, one stroke for 2, 4 or 8 of them (`model.ts` `joinStep`), so a daily pattern on 15m candles, 5,599 in view, glides at 10.4 ms (median, 4x slower; 24.2 ms before on 3,067, over the budget; G2); reduced motion at once; no frame runs at rest; a badge keeps its place while it stays free (9 hops in a throw's glide before, 1 now); `home` = the pattern's view (D5 of EXEC-REFINE-23DEC, UD516, the user 2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle sejarah": three times the pattern's length of history before its first point, at least 60 candles, or what the stock has, and 0.5 of empty future after the newest bar, on every timeframe; 0.8 of its length before until then; `check.mjs` C0, C0b; PS-R1/PS-R7 2026-12-18: the price axis on every candle of those dates, every point of the pattern with the pole's start and the person's own start, the channel's ends, the breakout and the invalidation, the target when it widens the axis by at most 1.3 times, 10 % room); the right edge open (`openRight`, 3 bars kept); a double-click on the price axis fits every candle in view and follows them (gliding 50 ms) until the axis is stretched; no Reset zoom button (C5 exception, PS-R4): the right-click menu (a held touch, ContextMenu, Shift+F10) with Reset chart view and Reset to EDGE target, Alt+R anywhere, 0 on the chart (`resetControl: false`, `zoomReset`); ← → + − Esc on the focused chart; PS-R2: on a flag, pennant or tight flag the pole's start is a handle (grab cursor, a ring), dragged or [ ] it snaps to a candle's low (high on a bearish pole) before the pole's top and moves the target line only ("Your target"); PS-R5: the Candles switch draws the pattern on 15m, 1h, 4h or 1D candles | yes, the OHLC line follows (none while the handle is dragged: its chip "Pole start X · target A → B"); while the view glides the crosshair stays at the pointer, and its chips and the OHLC line follow once it rests, in a frame of their own (PAGE_PERFORMANCE rule 3, PS-B2) | clicked day: band + dotted line; a table row (click or Enter brings the chart into view, ↑ ↓ keep the page) draws its pattern; badges placed by C10 (the pattern's name, Target, Invalidation never over each other, a point's label or the handle, and clear of the candles where such a place is free, D5, `check.mjs` C10b: by its line, else beside the pattern; one waiting for a level outside the view on that edge's first rows; one that fits nowhere is left out); legend spotlight C16 | — |
+| Pattern Scan · chart of the chosen pattern (EXEC-CHART-PATTERNS F3, lab on the beta, 2026-12-17; mockup v9 refinements 2026-12-18; layout v3 2026-12-26, CP239 to CP241: the borders beside and under it dragged as C19 says, `src/split.ts`, `check.mjs` SP1; more candles that come while the pointer is on it leave the view, the marked day and the crosshair where they are, IN1; the crosshair is left as it is from a gesture's first event, G2) | module, C15, measured since PS-B2 (2026-12-18, the user: "kamu belum apply smooth dari page interaction MD di chart pattern scan"; `pattern_scan/tests/look/check.mjs` G1): a wheel notch, three notches, a throw, Reset chart view, Alt+R and a double-click on the dates each glide over 30 to 51 frames on one svg with nothing measured while the view moves (before: a new svg and a new hover layer every frame, 448 getBBox calls in one notch's glide, a forced layout four times a frame); at a 4x slower processor a frame takes 5.9-7.6 ms (median) and at most 9-13 ms (before: frames of 28-84 ms, 15 of 18 over 25 ms); since D5 (2026-12-23) candles narrower than 1 px are drawn joined, one stroke for 2, 4 or 8 of them (`model.ts` `joinStep`), so a daily pattern on 15m candles, 5,599 in view, glides at 10.4 ms (median, 4x slower; 24.2 ms before on 3,067, over the budget; G2); reduced motion at once; no frame runs at rest; a badge keeps its place while it stays free (9 hops in a throw's glide before, 1 now); `home` = the pattern's view (D5 of EXEC-REFINE-23DEC, UD516, the user 2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle sejarah": three times the pattern's length of history before its first point, at least 60 candles, or what the stock has, and 0.5 of empty future after the newest bar, on every timeframe; 0.8 of its length before until then; `check.mjs` C0, C0b; PS-R1/PS-R7 2026-12-18: the price axis on every candle of those dates, every point of the pattern with the pole's start and the person's own start, the channel's ends, the breakout and the invalidation, the target when it widens the axis by at most 1.3 times, 10 % room); the right edge open (`openRight`, 3 bars kept); a double-click on the price axis fits every candle in view and follows them (gliding 50 ms) until the axis is stretched; no Reset zoom button (C5 exception, PS-R4): the right-click menu (a held touch, ContextMenu, Shift+F10) with Reset chart view and Reset to EDGE target, Alt+R anywhere, 0 on the chart (`resetControl: false`, `zoomReset`); ← → + − Esc on the focused chart; PS-R2: on a flag, pennant or tight flag the pole's start is a handle (grab cursor, a ring), dragged or [ ] it snaps to a candle's low (high on a bearish pole) before the pole's top and moves the target line only ("Your target"); PS-R5: the Candles switch draws the pattern on 15m, 1h, 4h or 1D candles | yes, the OHLC line follows (none while the handle is dragged: its chip "Pole start X · target A → B"); while the view glides the crosshair stays at the pointer, and its chips and the OHLC line follow once it rests, in a frame of their own (PAGE_PERFORMANCE rule 3, PS-B2) | clicked day: band + dotted line; a table row (click or Enter brings the chart into view, ↑ ↓ keep the page) draws its pattern; badges placed by C10 (the pattern's name, Target, Invalidation never over each other, a point's label or the handle, and clear of the candles where such a place is free, D5, `check.mjs` C10b: by its line, else beside the pattern; one waiting for a level outside the view on that edge's first rows; one that fits nowhere is left out); legend spotlight C16 | — |
 | Overview · % Above EMA | module | yes | — | — |
 | Overview · Sector Performance | module (since the user 2026-12-13) | yes | — | — |
 | Overview · IHSG | — | line and tooltip, no chips | — | — |
 | Radar · stocks found per day | — | native title | bar picks a day (keys too) | — |
+| Radar · the stock's box, "Radar filters that found …" (UD659) | — | a card per box (name, what the filter looks for, found or not): over the box, under it without room; back on a move after a scroll; by a tap | none: the boxes are to read (the user 2026-12-26: "tidak usah buat di clickable, ini sifatnya untuk memberikan informasi saja") | — |
 | Screener · preview candles | LW with scroll and scale off | LW | — | — |
 | Backtest · price and signal lanes, equity and drawdown | LW, zoom buttons | LW | trade row → marker | LW panes |
 | Backtest · result SVG charts | — | tooltip | — | — |
@@ -511,7 +567,8 @@ window marks a picked day in its lots pane only; the Terminal main chart and its
 shared line breaks at the Flow header.
 
 C17 (live movement) and C18 (the countdown) hold on the Terminal's main price chart and on each chart of the multi-chart Terminal (EXEC-TERMINAL-MULTICHART; `verification/terminal_api/terminal_look/multichart_check.mjs`): the newest candle, its volume bar and the main line
-(2026-12-11, on the session branch with the IDX Redis pilot, not deployed). No other chart of EDGE follows a live price
+(2026-12-11). They hold the same for a coin (EXEC-CRYPTO-PAGES T3; `verification/terminal_api/terminal_look/live_check_assets.mjs`): its day ends at
+00:00 UTC, so the countdown runs to that hour, and its badge names its own clock ("Live · updated 14:02:12 UTC"). No other chart of EDGE follows a live price
 yet; one that does takes the rule and the constant from the same file.
 
 ## 6. Changing this standard

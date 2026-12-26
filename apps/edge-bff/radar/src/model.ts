@@ -27,6 +27,15 @@ export function columns(meta: Meta): Column[] {
   return out;
 }
 
+/** A column's name in words: its default variant's (the variants of a column share it). */
+export const nameOf = (c: Column): string => c.variants[0].name;
+/** A sentence of the rules table with each filter's code ("Stocks in S6 whose …") as the filter's name: the page shows no codes
+    (UD659). The codes are the columns' own labels, the longest first (S6Δ before S6). */
+export function inWords(text: string, cols: readonly Column[]): string {
+  const by = new Map(cols.map(c => [c.label, nameOf(c)])), codes = [...by.keys()].sort((a, b) => b.length - a.length).map(l => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return codes.length ? text.replace(new RegExp(`(?<![\\p{L}\\d])(?:${codes.join('|')})(?![\\p{L}\\d])`, 'gu'), l => by.get(l)!) : text;
+}
+
 /** The level a filter is read at: its own levels (S8) are stored once, as standard. */
 export const levelOf = (f: FilterMeta, lv: number): Level => (f.own_levels ? 'standard' : LEVELS[lv]);
 
@@ -56,6 +65,11 @@ export function lists(board: Board, f: FilterMeta, lv: number, gate: Gate, keep:
   const all = rowsOf(board, f.id, levelOf(f, lv), gate).filter(r => keep(r.t));
   return { hits: all.filter(r => r.status === 'hit').sort(bySort), near: all.filter(r => r.status === 'near').sort(bySort),
            left: all.filter(r => r.status === 'left').sort((a, b) => (a.t < b.t ? -1 : 1)) };
+}
+/** Which columns find a stock on the result day: one entry per column, in the board's order (UD659). `filterOf`: the variant shown. */
+export interface FoundBy { id: string; hit: boolean; run: number | null }
+export function foundBy(board: Board, cols: readonly Column[], filterOf: (c: Column) => FilterMeta, lv: number, gate: Gate, t: string): FoundBy[] {
+  return cols.map(c => { const f = filterOf(c), r = rowsOf(board, f.id, levelOf(f, lv), gate).find(x => x.t === t && x.status === 'hit'); return { id: c.id, hit: !!r, run: r?.run ?? null } });
 }
 
 /** Universe: every stock, or the current members of one stock list (index or group). */
@@ -127,6 +141,16 @@ export function closesOf(file: FilterFile, t: string): (number | null)[] {
 
 const MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DOWS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** What "Day N" stands on (UD658 item 1): the first result day of the run of `n` ending on result day `di`, and what the stock
+    and IHSG did from that day's close to the result day's. A run longer than the 20 closes of the price line, or than the
+    days the index holds, has no such figure: null, never a shorter span's. */
+export interface RunFacts { from: string | null; price: number | null; ihsg: number | null }
+export function runFacts(dates: readonly string[], ihsg: readonly (number | null)[], spark: readonly (number | null)[], di: number, n: number): RunFacts {
+  const change = (a: number | null | undefined, b: number | null | undefined) => (a != null && b != null && a !== 0 ? 100 * (b / a - 1) : null);
+  const k = di - n + 1, s = spark.length - n;
+  return { from: k >= 0 ? dates[k] ?? null : null, price: n > 1 && s >= 0 ? change(spark[s], spark[spark.length - 1]) : null, ihsg: n > 1 && k >= 0 ? change(ihsg[k], ihsg[di]) : null };
+}
+
 export const dayLabel = (iso: string | null, withDow = true) => {
   if (!iso) return '—';
   const d = new Date(iso + 'T00:00:00Z');

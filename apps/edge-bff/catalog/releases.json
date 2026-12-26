@@ -247,6 +247,7 @@
     {"kind": "dataset", "id": "trade_flow", "stage": "lab"},
     {"kind": "dataset", "id": "intraday", "stage": "released"},
     {"kind": "dataset", "id": "reference", "stage": "released"},
+    {"kind": "dataset", "id": "assets", "stage": "lab"},
     {"kind": "dataset", "id": "live", "stage": "released"},
     {"kind": "dataset", "id": "live_hourly", "stage": "released"}
   ],
@@ -263,6 +264,7 @@
     {"id": "broker_pnl", "stage": "released"},
     {"id": "leaderboard", "stage": "released"},
     {"id": "pattern_scan", "stage": "lab"},
+    {"id": "screener2", "stage": "lab"},
     {"id": "alerts", "stage": "released"}
   ]
 }

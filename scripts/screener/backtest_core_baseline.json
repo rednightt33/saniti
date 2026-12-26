@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
-  "base_commit": "0dc5ba13736091607290c581c3c8226cfe26eb9b",
-  "recorded_on": "8e6c82e24db66e52f5313def1ff3a61c253dcb6c",
-  "recorded_at": "2026-12-24",
-  "engine_version": "e26176ffabbae9bb",
-  "base_engine_version": "0877e45f84aada05",
-  "registry_version": "446bde919c9ff12f",
-  "core_tree": "c9f3da03b2cf5780a80ca75f178e74ba3edaca23f17dce3296032bf7bc77927e",
+  "base_commit": "500695d33b35452990e900730865f07ad86b616d",
+  "recorded_on": "e64e37d5260dc8fbd7853cd62458c14fd531e864",
+  "recorded_at": "2026-12-26",
+  "engine_version": "aa741bef5fcc67f5",
+  "base_engine_version": "d6c2064e9da44c00",
+  "registry_version": "9b8c2a762b87dc6f",
+  "core_tree": "60c17f22a1c1a473d999f6ffd5c0fdd5b16261ce544add548e8e96d185c5eb78",
   "core_files": 22,
   "exec": {
-    "section": "EXEC-TRADE-FLOW-IND",
-    "decision": "Setelah itu, I think kita bisa mulai dulu dari indikator trade flow yang tadi sudah kamu buat mockupnya. which is ini yang saya remark. Bisa ensure that ini ready di terminal, screener Dan backtest.",
-    "date": "2026-12-24"
+    "section": "EXEC-CHART-PATTERNS",
+    "decision": "w24: yang seperti ini jangan ada harusnya, horizontal line bawah tidak di  touch sama sekali / kalua titik ini touch ke horizontal line Bawah, baru pantas disebuty sideways",
+    "date": "2026-12-26"
   },
-  "note": "The Backtest core carries a stock's trade flow to the Flow grammar: datafile.ts tradeFlowDays (the dataset trade_flow, checked as the publisher writes it), CalcMeta.broker.trade, engine.ts TickerData.trade; no existing condition computes otherwise"
+  "note": "The chart pattern engine's sideways channel (CP221 to CP233) and the two Base kinds taken out (CP217), on the merged tree; the Terminal's lab indicator I68 and Pattern Scan read it, no Backtest or Screener condition does"
 }

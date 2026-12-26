@@ -62,7 +62,8 @@ worker the live site's Screener uses computes no pattern. The contract it keeps 
 | `GET /v1/patterns/{key}` | the same shapes for a key a POST gave; `404 NOT_FOUND` once the scan is no longer held (a new publication, a restart) |
 
 The worker answers scans only. Its route of one stock's bars for the chart was removed 2026-12-18: the page reads the
-candles from the stock's published files through terminal-api (EXEC-CHART-PATTERNS CP70 B).
+candles from the stock's published files through terminal-api (EXEC-CHART-PATTERNS CP70 B); a scan's result carries the
+candles each stock's first view needs (CP241, `patterns.ts` `candlesOf`, `apps/edge-bff/shared/candle-pack.ts`), which edge-bff keeps.
 
 Every timeframe of a result carries `data_version` (CP56: the first 32 hex of sha256 of `<tf>|<price file
 sha256>|<intraday-{tf} file sha256, empty for 1D>` over the publication's xsection index; edge-bff derives the same value
@@ -96,7 +97,7 @@ proposed values are **not measured on Railway**: the scan's cost is the screener
 | `TERMINAL_URL` | required | terminal-api origin on the private network | `http://terminal-api.railway.internal:8080` |
 | `TERMINAL_PROXY_KEY` | required | the key sent to terminal-api as `x-terminal-proxy-key` | a reference, never a value: the screener-worker's (`${{terminal-api.TERMINAL_SERVICE_KEY_SCREENER_WORKER}}`; EXEC-CHART-PATTERNS CP59 A, the user 2026-12-17: "Setuju CP58 sampai CP61"; its reads are logged under the screener-worker's name); a service account of its own later (`${{terminal-api.TERMINAL_SERVICE_KEY_PATTERN_WORKER}}`, a terminal-api change and redeploy) |
 | `PATTERN_FILE_ORIGIN` | required | the bucket origin every presigned URL must have | the screener-worker's `SCREENER_FILE_ORIGIN`, copied without printing it |
-| `PATTERN_THREADS` | required | compute threads; every one of them scans | 2 (a 1D scan in about a minute; 4h, 1h and 15m in about 1-2.5 minutes; 15m reads 1,500 bars a stock as 1h does) |
+| `PATTERN_THREADS` | required | compute threads; every one of them scans | 10 since 2026-12-26 (EXEC CP246, the user's; the replica may use 20 vCPU); with 2 the four timeframes of Strict took 8 min 8 s that day (before the engine's refinement: a 1D scan in about a minute; 4h, 1h and 15m in about 1-2.5 minutes; 15m reads 1,500 bars a stock as 1h does) |
 | `PATTERN_THREAD_HEAP_MB` | required | each compute and builder thread's V8 old-generation limit (MB) | 512 |
 | `PATTERN_CACHE_DIR` | optional | file cache by sha256 on the container's disk; writable by uid 1000 | `/tmp/pattern-cache` |
 | `PATTERN_CACHE_DIR_BYTES` | optional | the disk cache's budget, required with `PATTERN_CACHE_DIR` | 96000000 (the daily files and the 4h and 1h files of two publications; with 15m its file of two publications more, not measured: to be raised with the user's go, a variable change redeploys) |
@@ -113,7 +114,10 @@ proposed values are **not measured on Railway**: the scan's cost is the screener
 | `PATTERN_IDLE_POLL_S` | optional (300) | seconds without a keyed request after which the `/state` poll pauses (0 never pauses) | not set: 300 |
 
 Memory (Railway, not a variable): the daily bars (about 60 MB), at most three frames (4h, 1h, 15m) of about 75 MB each, and the threads'
-heaps; 2 GB proposed (`.railway/railway.ts`), to be measured on the service.
+heaps. Measured on the service 2026-12-26: 942 MiB at the peak of a screen of four timeframes with 2 threads, 834 MiB after it until the service
+sleeps; about 106 MB more a thread (measured on another machine). With 10 threads, Loose, the same day:
+2,007 MiB at the peak, about 7 cores, 2 min 21 s for the four timeframes. The limits are 4 GB and 20 vCPU
+since 2026-12-26 (the user's; one update call sends both, or Railway resets the other).
 
 ## Logs
 

@@ -22,6 +22,14 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ASSET-DOOR — dipindah ke `EXEC.md` EXEC-ASSET-DOOR (rencana ditulis 2026-12-17, user: "Oke tulis rencana"; menunggu go)
 
+## ASSET-DERIVATIVES — data derivatif koin, mulai dari funding rate (arah user 2026-12-25; belum ada rencana, belum go)
+
+User: "Nextnya adalah menarik data derivatif seperti funding rate dan lain-lain. Once this is done. Dan maksudnya adalah dokumen sudah jadi, kemudian terminal sudah
+secara sukses bisa mengupdate data real time dan flow harian sudah berjalan dengan baik." Mulai hanya sesudah ketiganya (EXEC-CRYPTO-PAGES, "Dokumen onboarding harga aset").
+- Jalannya: `ASSET_PRICE_ONBOARDING.md`. Funding rate bukan harga, jadi tabel baru di Postgres-Assets dengan `asset_key` yang sama (bagian 2), bukan kolom di `asset_price`.
+- Ditanyakan dulu saat rencananya ditulis: data apa saja (funding rate, open interest, likuidasi, rasio long/short), bursa mana, seberapa jauh ke belakang, untuk koin mana,
+  dan dipakai di mana (indikator Terminal, Screener, atau disimpan dulu).
+
 ## MULTI-TIMEFRAME — dipindah ke `EXEC.md` EXEC-MULTI-TIMEFRAME (go user 2026-12-07)
 
 ## SECTOR-ANALYSIS — dipindah ke `EXEC.md` EXEC-SECTOR-ANALYSIS (2026-11-26)
@@ -87,31 +95,19 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
   the two items count the rule's brokers of the measured view instead of a fixed 5.
 - **Owner:** the next change of the Terminal's right panel or of the look check. **Trigger:** that change, or the user's
   go to fix the check alone. Until then a run of the look check reports these two items as known (M773), never as passed.
-- **2026-12-25:** the look check was changed for ERRORS M1150 and M1151, so the trigger happened. Both items passed on
-  that day's rows (four full runs): the rows of 2026-12-15 are needed to see the 6 chips again. Asked (UD661): take it up
-  now, or move the trigger to the next change of the right panel. The same question holds ERRORS M947 (the map's Y axis
-  line, not seen in eight runs of its block that day).
 
-## SCATTER-PICK — A click on one dot of a scatter that can select another: the other pages (ERRORS M1151; found 2026-12-25 by reading the code, not measured)
+## SCATTER-PICK — A click on one dot of a scatter that can select another: the other pages (ERRORS M1460; found 2026-12-25 by reading the code, not measured)
 
-- **What:** the Terminal's Foreign × Domestic window gave a click to the newer of two points closer than 6 px (M1151,
-  fixed in `2df8fb494`). The same question on the other scatters, read in the code by a sub-agent on 2026-12-25 and not
-  measured in a browser:
+- **What:** the Terminal's Foreign × Domestic window is fixed (M1460). The same question elsewhere, read in the code, not
+  changed on `main` by 2026-12-26:
   - Sector cards Momentum (`sector/src/cards/ov.ts`, dot 5 px, target 10 px), Rotation map (`cards/rot.ts`, 5.5 and 8 px)
-    and stock momentum quadrant (`cards/rot.ts`, target `max(6, r + 1)`): the click and the tip read the element under
-    the pointer, a transparent circle larger than the dot, with no cut where two dots are close (`touch.ts` `dotRadius`
-    runs on touch screens only, and reads the target's radius, not the dot's). Hover and click agree there.
-  - Sector windows (`sector/src/xv.ts` `nearAt`): a later dot within its own radius plus 3 px replaces a nearer earlier
-    one, for hover and click alike.
-  - Broker P&L Depth vs size (`broker_pnl/src/cards.ts` `near`): a full dot within 14 px wins over a faint one, written
-    as intended. Leaderboard's scatters pick the nearest: not affected.
-  - Sector's look check `tests/look/zoom_hover.mjs` clicks "the third dot" and expects that dot, as the Terminal's did.
-- **To do:** measure first: in each card and window on real data, count the dot pairs closer than the later target's
-  radius and compare the item a click on each dot's middle selects with that dot. Then, with the user's answer (UD660):
-  the nearest dot wins, hover, tip and click from one function per chart, and the checks choose their dot as
-  `look_check11.mjs` now does.
-- **Owner:** the session the user gives UD660 to. **Trigger:** the user's answer to UD660, or the next change of a
-  Sector scatter, whichever comes first.
+    and stock momentum quadrant (`cards/rot.ts`, target `max(6, r + 1)`): click and tip read the transparent circle under
+    the pointer, larger than the dot. Hover and click agree there.
+  - Sector windows (`sector/src/xv.ts` `nearAt`): a later dot within its own radius plus 3 px replaces a nearer one.
+  - Broker P&L Depth vs size (`broker_pnl/src/cards.ts` `near`): a full dot within 14 px wins over a faint one, as intended.
+- **To do:** measure first (click every dot's middle on real data and count the wrong ones, as M1460 did); then, with the
+  user's answer (UD940), the nearest dot wins for hover, tip and click from one function per chart.
+- **Owner:** the session the user gives UD940 to. **Trigger:** that answer, or the next change of a Sector scatter.
 
 ## STANDIN-RULES — Test stand-ins of terminal-api take the service's own rules (ERRORS M777; found 2026-12-16)
 

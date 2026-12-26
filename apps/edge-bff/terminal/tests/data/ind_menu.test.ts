@@ -1,6 +1,6 @@
 // EXEC-IND-CARDS IC1 (user go 2026-11-01): the indicator menu's rows come from the registries, grouped and searchable
 import { describe, expect, it } from 'vitest';
-import { MENU_HIDDEN, heldBack, menuItems, menuRows, visibleItems } from '../../src/app/indMenu';
+import { MENU_HIDDEN, NO_FLOW, heldBack, menuItems, menuRows, visibleItems } from '../../src/app/indMenu';
 import { SINGLE_SECURITY } from '../../src/app/flowIndicators';
 import IND from '../../src/data/indRegistry.json';
 import FLOW from '../../src/data/flowRegistry.json';
@@ -19,14 +19,37 @@ describe('indicator menu rows', () => {
     expect(all.find(i => i.id === 'FL17')?.place).toBe('Overlay');
     expect(all.find(i => i.id === 'FL27')?.place).toBe('Overlay');
   });
-  it('a bond page (prices, no volume, no broker files) has no Flow rows, no volume and no volume indicator (M332)', () => {
+  it('a bond page (prices, no volume, no broker files) has no volume and no volume indicator (M332), and its Flow rows are listed as not available', () => {
     const bond = menuItems(IND as any[], FLOW as any, new Set(['O', 'H', 'L', 'C'] as const));
-    expect(bond.some(i => i.kind === 'Flow' || i.id === 'VOL')).toBe(false);
+    expect(bond.some(i => i.id === 'VOL')).toBe(false);
     const withVolume = (IND as any[]).filter(r => /V/.test(r.req)).map(r => r.id);
     expect(withVolume.length).toBeGreaterThan(0);
     expect(bond.filter(i => withVolume.includes(i.id))).toEqual([]);
     const hiddenPriceOnly = [...MENU_HIDDEN].filter(id => (IND as any[]).some(r => r.id === id && !withVolume.includes(id))).length;
-    expect(bond.length).toBe((IND as any[]).length - withVolume.length - hiddenPriceOnly);       // every price-only indicator stays
+    expect(bond.filter(i => i.kind !== 'Flow').length).toBe((IND as any[]).length - withVolume.length - hiddenPriceOnly);       // every price-only indicator stays
+    expect(bond.filter(i => i.kind !== 'Flow').some(i => i.na)).toBe(false);
+  });
+  /* EXEC-CRYPTO-PAGES T2 (the user 2026-12-25: "indikator FL, flow ... kalau current selected asset adalah crypto, ataupun di
+     luar saham Indonesia, maka it should be muted warnanya dan tidak bisa diklik"): an instrument without broker data, a coin
+     (prices and volume) or a bond, lists every Flow indicator the menu has, each marked not available; a stock marks none */
+  it('an instrument without broker data lists the Flow indicators as not available, whatever else it has', () => {
+    const flowIds = (FLOW as any).indicators.map((r: any) => r.id).filter((id: string) => !MENU_HIDDEN.has(id));
+    for (const have of [new Set(['O', 'H', 'L', 'C', 'V'] as const), new Set(['O', 'H', 'L', 'C'] as const), new Set(['O', 'H', 'L', 'C', 'V', 'single'] as const)]) {
+      const rows = menuItems(IND as any[], FLOW as any, have as any), flow = rows.filter(i => i.kind === 'Flow');
+      expect(flow.map(i => i.id).sort()).toEqual([...flowIds].sort());                 // every one the menu has
+      expect(flow.map(i => i.id)).toEqual(all.filter(i => i.kind === 'Flow').map(i => i.id));   // in a stock's order, family by family
+      expect(flow.every(i => i.na === NO_FLOW)).toBe(true);
+      expect(rows.filter(i => i.kind !== 'Flow').some(i => i.na)).toBe(false);
+    }
+    expect(all.some(i => i.na)).toBe(false);                                         // a stock: nothing is marked
+    expect(menuItems(IND as any[], FLOW as any, new Set(['O', 'H', 'L', 'C', 'flow'] as const)).some(i => i.na)).toBe(false);   // an index keeps its own rule
+  });
+  it('a row that is not available is drawn without a tab stop, a star or an Add that can be pressed, and is never added', () => {
+    expect(menuSrc).toMatch(/if \(i\.na\) return `<div class="im-row na" role="listitem" aria-disabled="true"/);
+    expect(menuSrc).toMatch(/class="im-add" disabled title=/);
+    expect(menuSrc).toMatch(/if \(i\.na\) return;\s+\/\/ listed for this instrument, never added/);
+    expect(menuSrc.match(/\.im-row\[data-id\]:not\(\.na\)/g)?.length).toBe(4);          // Enter in the search, a click, the keys, the arrows
+    expect(menuSrc).toMatch(/if \(!b \|\| b\.classList\.contains\('na'\)\) return;/);   // a muted family is not a place to go
   });
   it('EXEC-IHSG-FLOW: an index page hides the Flow indicators built on lots or a per-share price, keeps the rest', () => {
     const idx = menuItems(IND as any[], FLOW as any, new Set(['O', 'H', 'L', 'C', 'flow'] as const));

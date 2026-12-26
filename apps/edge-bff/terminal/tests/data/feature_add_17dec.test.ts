@@ -2,7 +2,7 @@
 // UD412 "Pakai B4"): the Loaders box and Broker Inventory · Price Chart on the price chart, run through the Terminal's own
 // Flow definitions (app/flowIndicators.ts) on made-up broker rows, and the pure rules of data/brokerAgg.ts.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { INV_VIEW_INPUTS, LOADER_COLORS, hlHint, initFlowIndicators } from '../../src/app/flowIndicators';
+import { INV_VIEW_INPUTS, LOADER_COLORS, hlHint, initFlowIndicators, loadersHint } from '../../src/app/flowIndicators';
 import { INV_PALETTE } from '../../src/data/brokerColors';
 import { BADGE_WHITE, SPLIT_INK, badgeInk, contrast, luminance, netGroup, netGroups, netShown, splitEntries, splitName, splitShade } from '../../src/data/brokerAgg';
 import { computeFlow, flowRows, loadersTable, type FlowContext } from '../../src/calc/flow';
@@ -104,7 +104,7 @@ describe('FA3: a box row highlights its line, Ctrl+click adds, Esc clears; the h
     expect((html.match(/ldb-dim/g) || []).length).toBe(raw._labels.length - 1);
     expect(html).not.toMatch(/<button[^>]*class="ldb-b/);
     expect(html).toMatch(/class="ldb-add in" data-broker="BB"/);              // BB is in Broker Inventory: its check mark
-    expect(html).toContain(hlHint(false));
+    expect(html).toContain(loadersHint('lines'));                             // UD658: its own line, how a group is made after the same clicks
     invHL.clear();
   });
   it('Broker Inventory and Loaders highlight lines (def.hl), with the same set (ctx.invHL)', () => {
@@ -124,8 +124,9 @@ describe('FA1: the legend\'s pick icon sets the indicator from a period picked o
     expect(def('FL51').pickPeriod('2026-01-05', '2026-02-27')).toEqual({ start:'2026-01-05', end:'2026-02-27', side:'load', top:'5', investors:['Foreign', 'Domestic'], lines:true });
     expect(def('FL52').pickPeriod('2026-01-05', '2026-02-27')).toEqual({ start:'2026-01-05', end:'2026-02-27' });
     expect(DEFS.filter(d => d.pickPeriod).map(d => d.id).sort()).toEqual(['FL51', 'FL52']);
-    // EXEC-REFINE-23DEC D19: Alt+B gives its period to the ones that shade it (Ind.periodPicked), Loaders keeps its own
-    expect(DEFS.filter(d => d.pickPeriod && d.pickSpan).map(d => d.id)).toEqual(['FL52']);
+    // EXEC-REFINE-23DEC D19: Alt+B gives its period to the ones that shade it (Ind.periodPicked); UD658: Loaders too, the period alone
+    expect(DEFS.filter(d => d.pickPeriod && d.pickSpan).map(d => d.id).sort()).toEqual(['FL51', 'FL52']);
+    expect(def('FL51').spanParams('2026-01-05', '2026-02-27')).toEqual({ start:'2026-01-05', end:'2026-02-27' });
     expect(DEFS.filter(d => d.pickPeriod).every(d => typeof d.pickLabel === 'string' && d.pickLabel.length <= 40)).toBe(true);
     // the settings it writes are the registry's own options
     const fl51 = (REG as any).indicators.find((r: any) => r.id === 'FL51');
@@ -136,6 +137,17 @@ describe('FA1: the legend\'s pick icon sets the indicator from a period picked o
 
 describe('FA4 and FA5: Broker Inventory · Price Chart\'s Net accum, Net dist and Split Dom / Foreign', () => {
   const P = (over: any) => ({ ...defaultsOf(def('FL52')), brokers:['AA', 'BB', 'CC', 'DD', 'GG'], start:DATES[0], ...over });
+  /** the same list as Auto-pick added it (UD658 item 6: the two boxes choose among these) */
+  const A = (over: any) => ({ ...P(over), brokers:defaultsOf(def('FL52')).brokers, brokers_auto:{ t:'TST', add:['AA', 'BB', 'CC', 'DD', 'GG'], off:[] }, ...over });
+  it('UD658 item 6: the user\'s own brokers show whatever the two boxes say, Auto-pick\'s follow them', () => {
+    const both = { accum:false, dist:false };
+    expect(def('FL52').compute(P(both))._labels).toEqual(['AA', 'BB', 'CC', 'DD', 'GG']);
+    expect(def('FL52').compute(P({ accum:false }))._labels).toContain('AA');              // AA's net is above 0
+    expect(def('FL52').compute(A({ ...both, brokers:['AA'], brokers_auto:{ t:'TST', add:['BB', 'CC'], off:[] } }))._labels).toEqual(['AA']);
+    expect(def('FL52').compute(A({ accum:false, brokers:['CC'], brokers_auto:{ t:'TST', add:['AA', 'BB'], off:[] } }))._labels).toEqual(['CC', 'BB']);
+    // split by client: both lines of an own broker
+    expect(def('FL52').compute(P({ ...both, split:true, brokers:['AA'] }))._labels).toEqual(['AA:F', 'AA:D']);
+  });
   it('the three are FL52\'s own display inputs, on, on and off by default; not registry parameters', () => {
     expect(INV_VIEW_INPUTS.map(f => [f.key, f.def])).toEqual([['accum', true], ['dist', true], ['split', false]]);
     expect(def('FL52').inputs.filter((f: any) => ['accum', 'dist', 'split'].includes(f.key)).length).toBe(3);
@@ -143,20 +155,20 @@ describe('FA4 and FA5: Broker Inventory · Price Chart\'s Net accum, Net dist an
     expect((REG as any).indicators.find((r: any) => r.id === 'FL52').params.some((q: any) => ['accum', 'dist', 'split'].includes(q.key))).toBe(false);
   });
   it('Net accum off hides the brokers whose net is above 0, Net dist off those below 0, in the lines and the box', () => {
-    const all = def('FL52').compute(P({})), nets = Object.fromEntries(all._labels.map((b: string, j: number) => [b, lastOf(all[`b${j + 1}`])]));
+    const all = def('FL52').compute(A({})), nets = Object.fromEntries(all._labels.map((b: string, j: number) => [b, lastOf(all[`b${j + 1}`])]));
     expect(nets.AA).toBeGreaterThan(0); expect(nets.BB).toBeLessThan(0); expect(nets.DD).toBeLessThan(0);
-    const dist = def('FL52').compute(P({ accum:false })), acc = def('FL52').compute(P({ dist:false }));
+    const dist = def('FL52').compute(A({ accum:false })), acc = def('FL52').compute(A({ dist:false }));
     expect(dist._labels.every((b: string) => nets[b] < 0)).toBe(true);
     expect(acc._labels.every((b: string) => nets[b] > 0)).toBe(true);
     expect(dist._labels.length + acc._labels.length).toBe(all._labels.length);
     expect(dist._hiddenN).toBe(acc._labels.length);
     expect(dist._hold).toEqual(['AA', 'BB', 'CC', 'DD', 'GG']);                // the hidden keep their colours
-    const html = def('FL52').box(dist, P({ accum:false }));
+    const html = def('FL52').box(dist, A({ accum:false }));
     expect(html).not.toContain('>Net accum ·'); expect(html).toContain(`>Net dist · ${dist._labels.length}<`);
     expect(html).toMatch(/<input type="checkbox" data-param="accum">Net accum/);
-    const none = def('FL52').compute(P({ accum:false, dist:false }));
+    const none = def('FL52').compute(A({ accum:false, dist:false }));
     expect(none._labels).toEqual([]);
-    expect(def('FL52').box(none, P({ accum:false, dist:false }))).toContain('Net accum and Net dist are both off');
+    expect(def('FL52').box(none, A({ accum:false, dist:false }))).toContain('Net accum and Net dist are both off');
   });
   it('the box groups Net accum then Net dist, each from its largest net', () => {
     const raw = def('FL52').compute(P({})), html = def('FL52').box(raw, P({}));
@@ -178,7 +190,7 @@ describe('FA4 and FA5: Broker Inventory · Price Chart\'s Net accum, Net dist an
     expect(line(two, 'AA:D')).toEqual(direct['AA:D']);
     // split lines group by their own net: AA's Foreign clients accumulate, its Domestic clients distribute
     expect(lastOf(line(two, 'AA:F'))).toBeGreaterThan(0); expect(lastOf(line(two, 'AA:D'))).toBeLessThan(0);
-    const dist = def('FL52').compute(P({ split:true, accum:false }));
+    const dist = def('FL52').compute(A({ split:true, accum:false }));                  // of the brokers Auto-pick added (UD658 item 6)
     expect(dist._labels).toContain('AA:D'); expect(dist._labels).not.toContain('AA:F');
     expect(def('FL52').outsOf(P({ split:true })).filter((o: any) => /^b\d+$/.test(o.k)).length).toBe(20);
     expect(def('FL52').outsOf(P({})).filter((o: any) => /^b\d+$/.test(o.k)).length).toBe(10);
@@ -196,7 +208,7 @@ describe('FA4 and FA5: Broker Inventory · Price Chart\'s Net accum, Net dist an
   it('the legend says nothing where the lines have values, and why when every line is hidden', () => {
     const p = P({}), raw = def('FL52').compute(p);
     expect(def('FL52').note(N - 1, raw, p)).toBe('');
-    const q = P({ accum:false, dist:false });
+    const q = A({ accum:false, dist:false });
     expect(def('FL52').note(N - 1, def('FL52').compute(q), q)).toBe('Net accum and Net dist are both off');
   });
   it('the title names the split and a single group', () => {

@@ -18,7 +18,7 @@ The user: "Go F0 sampai F2". Service `asset-price-loader`, cutoff 2026-12-24 05:
   291 coins begin on an older exchange.
 
 **After this report the user took 12 coins out** (USDGO, SPYx, SPYon, QQQon, NVDAon, ELF, POWER, TSLAon, INTCx, MUon, GOOGLon, USDP; UD558, 2026-12-24): 862,990 candles
-deleted. Six more the same day (QQQx, MUx, POD, ARDR, TORN, UNP; UD559): 422,241 candles; 512 coins stay. The table, the counts above and the list below are from before that.
+deleted. Six more the same day (QQQx, MUx, POD, ARDR, TORN, UNP; UD559): 422,241 candles. Then INIT, USDY and MX (UD564): 292,554 candles; 509 coins stay. Their audit (`audit_20261224.md`) took 23 more out (UD566): 486 coins; 42 of them moved to another exchange (UD565). The older 5m-1h history of 276 coins was then filled from Binance's own archive (UD567): 157.9 million candles. How far each history goes now: `depth_20261224.md`. The table, the counts above and the list below are from before that.
 
 ## The 14 FAIL
 
@@ -42,3 +42,15 @@ deleted. Six more the same day (QQQx, MUx, POD, ARDR, TORN, UNP; UD559): 422,241
 - **not on TradingView (or only a DEX pair)** (58): DHN (#210), USD0 (#216), USDAI (#217), MOW (#220), RALLY (#221), D (#231), KOGE (#232), SHFL (#233), CET (#236), JSM (#241), VCNT (#244), BORG (#247), YZY (#254), USDon (#260), EUSX (#262), IVVon (#276), TCENTx (#278), vBUSD (#284), YELLOW (#285), AIAT (#289), lisUSD (#290), NILA (#299), ACA (#308), ELG (#320), YUSD (#341), 牛来 (#371), CUSD (#373), ZANO (#380), BUSD (#389), MNGO (#393), GLEEC (#398), rNVDA (#401), AMPL (#404), LUSD (#414), BIM (#416), USDK (#433), ELMT (#444), eUSD (#446), FELY (#451), VAM (#452), preOPAI (#464), SOGNI (#475), SGOVon (#478), rSPCX (#487), TIT (#493), LUSD (#497), WUSD (#530), MMUI (#546), NVDA (#547), SLT (#566), WHITE (#568), BOLD (#569), SPY (#570), YALA (#578), APTM (#590), TPT (#594), VENOM (#595), LON (#597).
 - **on TradingView, but no spot pair in USDT, USD or USDC on the 11 exchanges** (9): JLP (#213), BTSE (#222), USX (#226), RLB (#243), FRXUSD (#259), LBT (#265), ORE (#356), GUSD (#391), NEET (#459).
 - **the ticker on TradingView is another coin (its market cap differs)** (3): BLAST (#223), FRAX (#224), ICX (#271).
+
+## The coin list a page shows (2026-12-24)
+
+The user: "siapkan ini saja dulu", on "Daftar koin: nama, logo, dan bursanya". `coin_list.py` writes `coin_list_20261224.csv`: 486 coins,
+each with its unique id, name, exchange, pair, earlier exchange and logo.
+- Names and exchanges: the manifest. Ids, exchanges and earlier exchanges equal the live database's `report` of 2026-12-24 12:37 UTC on all 486.
+- Logos: CoinMarketCap by coin id, 484; 1INCH and FARTCOIN from TradingView (SVG), a plain black square and nearly black at CoinMarketCap
+  (the user 2026-12-24: "Pakai logo TradingView"). The images are not in Git (3.9 MB); the script writes them again, 128 x 128,
+  18 of them from another size. All were looked at. MAG7Xon and BRAINon share one image.
+- 13 codes equal an IDX stock's (`verification/mcap/m0_rows_20261214.json`): APEX, BABY, CHIP, DATA, EDGE, ELSA, LINK, MEGA, MINA, POWR, SAFE,
+  STRK, XPIN. A page keys a coin by `asset_id` (`CRYPTO:LINK`), never by its code.
+- Nothing is connected: no bucket, terminal-api or page reads it.

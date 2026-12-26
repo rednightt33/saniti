@@ -3,7 +3,7 @@
    posted again once; a newer screen stops the older one's polling. */
 import { describe, expect, it } from 'vitest';
 import { WARM_WAIT_MS } from '../../shared/warming.ts';
-import { cachedBars, PatternScanError, runScan, runServedScan, unservedOf, warmRead } from '../src/api.ts';
+import { cachedBars, PatternScanError, POLL_AGAIN, runScan, runServedScan, unservedOf, warmRead } from '../src/api.ts';
 import { historyBars } from '../src/model.ts';
 import type { PatternScanApi, Result, ScanAnswer, Tf } from '../src/types.ts';
 
@@ -16,6 +16,7 @@ function fake(answers: (ScanAnswer | Error)[]) {
     poll: async k => { asked.push(`poll ${k}`); return next() },
     stored: async (tfs, p) => { asked.push(`stored ${tfs.join(',')} ${p}`); return null },
     bars: async () => { asked.push('bars'); throw new PatternScanError('X', 'no', 503) },
+    candles: async () => ({ candles: {} }),
     logos: async () => ({}), logoSrc: () => '', nav: () => {},
   };
   return { api, asked };
@@ -26,6 +27,11 @@ describe('runScan', () => {
     const { api, asked } = fake([{ state: 'done', key: 'a', result }]);
     expect(await runScan(api, ['1D'], 'strict', () => {}, () => false, 0)).toBe(result);
     expect(asked).toEqual(['scan 1D strict']);
+  });
+  it('a poll the server could not answer is asked again, and given up after POLL_AGAIN in a row (ERRORS M1430)', async () => {
+    const down = () => new PatternScanError('PATTERN_SCAN_UNAVAILABLE', 'down', 503), run = { state: 'running' as const, key: 'k', progress: 0.1 };
+    const a = fake([run, down(), down(), run, down(), { state: 'done', key: 'k', result }]); expect(await runScan(a.api, ['1D'], 'strict', () => {}, () => false, 0)).toEqual(result);
+    const b = fake([run, ...Array.from({ length: POLL_AGAIN + 1 }, down), { state: 'done', key: 'k', result }]); await expect(runScan(b.api, ['1D'], 'strict', () => {}, () => false, 0)).rejects.toThrow('down');
   });
   it('polls while running and reports the progress', async () => {
     const seen: number[] = [];

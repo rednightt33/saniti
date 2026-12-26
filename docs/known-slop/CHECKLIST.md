@@ -8,7 +8,7 @@ on what was just built, fixes what it finds, and only then starts the sub-agents
 sub-agents get this list and the classes too, so a known slop is reported with its class.
 
 **How.** Every line is a measurement, not a look: a screenshot that "looks fine" is not a check (`UI_TABLES_LAYOUT.md`).
-Widths: 1440, 1152, 390, 360 px, every width from 1152 to 1536 px in 32 px steps with 1280 and 1366 (KS-36), the panel's own width (the Terminal's right panel: 316 px), and after a resize. Light and
+Widths: 1440, 1152, 390, 360 px, 768 and 1024 px (a side panel, a small window; M1240), every width from 1152 to 1536 px in 32 px steps with 1280 and 1366 (KS-36), the panel's own width (the Terminal's right panel: 316 px), and after a resize. Light and
 dark. Use the longest real values (the longest name, the largest figure) and the emptiest (no data, one bar). Skip a part
 that the work does not touch, and say so in the report.
 
@@ -48,6 +48,7 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-02]** No blank space beside a row of controls, under a column of lists, or beside a chart: the side column's
   bottom equals the chart column's within 1 px (`UI_TABLES_LAYOUT.md` T3); a row of choices fills its row or ends where
   the design puts it.
+  A plot fills its pane: the room above it is what the words or controls over it need, read again when these change (M1150).
 - [ ] **[KS-03]** Every list that scrolls shows whole rows at rest and after a resize: the last row in view ends within
   ±0.5 px of the list's bottom (T2).
 - [ ] **[KS-04]** Every pop, list and dialog opened at each width is whole inside the window (one placement rule, L7;
@@ -65,8 +66,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
   and states equal its neighbours'; one thing has one name across the page (a horizon, a sector, "Both").
 - [ ] **[KS-08]** Nothing drawn over anything: labels against dots, tiles and chips; a control against a plot's names (a
   band above the plot); tooltips above their window; the layer of a shape that must hide something. A list drawn over
-  a plot (a legend, a list of compared items) is as tall as its text, backs only its
-  text and shows figures and switches only for what is shown (M1143).
+  a plot (a legend, a list of compared items) takes no more of it than its words need (M1143); a veil over a plot lies behind
+  words only, never across a row's empty part (M1149).
 - [ ] **[KS-09]** A zoom, a hover and a pick move no part of the card or the chart by more than 0.5 px; an open mark does
   not change a button's size.
 
@@ -87,16 +88,26 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-12]** A new state on `<html>` has its entry in `apps/edge-bff/terminal/tests/data/life.test.ts`; a new browser
   key its entry in `apps/edge-bff/shared/edge-session.ts` `STORAGE` (then `node shared/build-shell.mjs`); a render runs
   twice without error; sign out and in as another account leaves nothing of the first.
+- [ ] **[KS-12]** What opens (a list, a menu, a dialog) opens again after a change of timeframe and of ticker, in the same page: a
+  module that made it once lets it go with the build (`onEveryDispose`, M1193). A check on a fresh page does not show it.
 - [ ] **[KS-12]** A part that is built again (a timeframe, a ticker, a live rebuild, a page of a list) leaves every list that
-  outlives it: twelve builds hold no more elements, listeners or memory after a garbage collection than four (M1091).
+  outlives it: twelve builds hold no more elements, listeners or memory after a garbage collection than four (M1091). Any
+  change under `apps/edge-bff/terminal/src` runs `ticker_switch_check.mjs`, however small (M1174: a one-line fix brought it back).
 - [ ] **[KS-13]** The page's budgets of `PAGE_PERFORMANCE.md` measured at the real data size; one choice replaces only the
   nodes that show it; no file read that the loading rule does not list; the layouts of a press counted (M1089: a handful, not one
   per reading); what a press will surely ask, and no plan counts, asked when the pointer rests on it (M1087, M1088); a drag (column border, splitter, edge) applied once
   per animation frame, the still parts measured at its start and the end-state fits at its end (M972; PAGE_PERFORMANCE.md
   rule 3).
+- [ ] **[KS-13]** What runs by a stream, a clock or a poll draws and asks nothing in an EDGE tab that is not shown, with several tabs
+  open and the stream running, and is on the newest values when shown again (M1171; `shared/seen.ts`).
+- [ ] **[KS-13]** What was open a moment ago comes back from what the page holds (A, B, A, B: the second A waits for nothing), is asked
+  again beside it, and what is held has a limit in size, not only in number (M1173).
 - [ ] **[KS-41]** A window, menu or form opened from an object (an indicator, a line, a row) opened once from each kind of it:
   its first choice fits the object, its lists hold that object and what it is compared with, the numbers the object already
   has are filled in and followed; opened from a neutral button it is complete.
+- [ ] **[KS-42]** A new or changed set of colours for things (brokers, sectors, lines): every pair measured at the largest
+  number shown by default (OKLab times 100: 15 or more, 8 or more to a colour-blind eye, 10 or more from the candles' two),
+  and each thing keeps its colour over another period, sort and count.
 
 ## 3. Figures and data
 
@@ -120,14 +131,16 @@ probe's output, the command and its result, file:line). A fail found here and fi
 ## 4. One rule in many places
 
 - [ ] **[KS-23]** The rule or figure has one home; a search for a second implementation finds none; both paths given the
-  same input agree. On a chart: the hover and the click at one pixel name the same item, also where two marks
-  stand closer than a pointer target (M1151).
+  same input agree. On a chart: the hover and the click at one pixel
+  name the same item, also where two marks stand closer than a pointer target (M1460).
 - [ ] **[KS-24]** Every sibling path of the change is listed and tested (bundles and Web Workers, workers, routes, draw
   kinds, every place of a definition): done means every part (AGENTS.md "Findings and fixes", rule 1).
 
 ## 5. Access, accounts and services
 - [ ] **[KS-24]** A page that builds itself again is tried in its frame, inside EDGE: after the build the shell's button in it, the
   window's edges, the tabs' keys and menus still work (M1093).
+- [ ] **[KS-24]** A module of `apps/edge-bff/shared` that changed: every folder that names it (`grep -rl <module> apps/edge-bff --include=*.ts --include=*.py`, its tests
+  included, whichever page's folder they stand in) passes its typecheck and its tests before the deploy (M1176: the tabs' tests stand in the Screener's folder).
 - [ ] **[KS-25]** A limit that can refuse the owner is not keyed only by what a stranger can name; parallel requests do not
   pass a cap.
 - [ ] **[KS-26]** Every refusal path read in the browser: plain words for that person (a visitor, a free plan, an ended
@@ -145,8 +158,6 @@ probe's output, the command and its result, file:line). A fail found here and fi
 ## 6. Tests, records and process
 
 - [ ] **[KS-29]** Each new test fails on the code before its fix (remove the fix, watch it go red) and a workflow runs it.
-  A browser check that picks "the n-th item" or "the items clear of others" reads every item the page drew and says what
-  its sample needs, so the day's data does not decide the result (M1150, M1151).
 - [ ] **[KS-30]** The records and documents say what the code does now: ERRORS statuses, pointers, the formulas documents
   (`--check`), counts.
 - [ ] **[KS-31]** Parts counted, not ids; every open part in the register with its trigger; nothing built that the user did

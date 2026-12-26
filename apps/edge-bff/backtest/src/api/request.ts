@@ -80,6 +80,21 @@ export function previewRequest(): SignalsPreviewRequest {
     signals, or a portfolio ranked by foreign net flow (the worker's rule, backtest-worker validate.ts checkRequest) */
 export const readsFlow = (q: BacktestRequest) =>
   [...q.entry.conditions, ...q.exit.signals.conditions].some(c => c.enabled !== false && needsFlow(c)) || q.portfolio?.rank_by === 'fnet';
+/** The datasets beside the prices a request reads: the broker files (readsFlow, or a Flow indicator inside a test, at any
+    depth), and what the catalog says an indicator reads instead (flow_indicators `needs`: the trade flow), each with its
+    own last session (ERRORS M1403; the worker's rule, backtest-worker validate.ts checkConditions) */
+export function flowDataRead(q: BacktestRequest, cat: Pick<Catalog, 'flow_indicators'>): Set<string> {
+  const out = new Set<string>(readsFlow(q) ? ['broker'] : []);
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (!v || typeof v !== 'object') return;
+    const x = v as Record<string, unknown>;
+    if (x.kind === 'flow' && typeof x.metric === 'string') out.add(cat.flow_indicators?.find(i => i.id === x.metric)?.needs ?? 'broker');
+    Object.values(x).forEach(walk);
+  };
+  for (const c of [...q.entry.conditions, ...q.exit.signals.conditions]) if (c.enabled !== false && c.kind === 'test') walk(c);
+  return out;
+}
 
 /** the latest day at which every dataset a request reads is published: catalog.data_through (IHSG's last bar; later
     is PERIOD_AFTER_DATA), or the earlier flow.data_through when the request reads the broker files and flow is
@@ -87,7 +102,9 @@ export const readsFlow = (q: BacktestRequest) =>
     ends by the last session of its timeframe (catalog.timeframes `last`, a UTC time: the exchange's sessions, 09:00 to
     16:15 WIB, are on the same UTC date, so its date is the session's) */
 export const publishedThrough = (q: BacktestRequest, cat: Catalog) => {
-  const f = cat.flow.available && readsFlow(q) ? cat.flow.data_through : null;
+  // ERRORS M1403: each dataset the conditions read ends the run by its own last session
+  const reads = cat.flow.available ? flowDataRead(q, cat) : new Set<string>();
+  const f = reads.has('broker') ? cat.flow.data_through : null, x = reads.has('trade_flow') ? cat.flow.trade_flow_through ?? null : null;
   const t = q.timeframe && isIntradayTf(q.timeframe) ? cat.timeframes?.find(x => x.timeframe === q.timeframe)?.last?.slice(0, 10) ?? null : null;
-  return [f, t].reduce<string>((end, d) => d && d < end ? d : end, cat.data_through);
+  return [f, x, t].reduce<string>((end, d) => d && d < end ? d : end, cat.data_through);
 };

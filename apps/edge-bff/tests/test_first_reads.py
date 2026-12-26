@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from app import main
+from app import main, pattern_scan
 from app.screener import WATCHLIST_VIEW
 from app.shell_files import first_read, hints, needs_of
 from test_edge import login
@@ -40,6 +40,7 @@ def test_every_first_read_is_answered_by_a_route_that_requires_a_capability(gw):
     reads = gw.app.state.first_reads
     assert reads['screener'] == SCREENER
     assert reads['backtest'] == ['/api/v1/backtests/catalog', '/api/v1/screener/catalog']
+    assert reads['pattern_scan'] == [pattern_scan.FIRST_READ] and needs_of(gw.app, pattern_scan.FIRST_READ) == ('pattern_scan.view',)
     # UD601 step 1 (ERRORS M1081): the Terminal's reference lists come with its /bundle, so none is hinted: a hint would
     # ask the data service for a list the page no longer reads by itself, one more of the account's queued requests
     assert 'terminal' not in reads
@@ -68,7 +69,11 @@ def test_the_registered_first_reads_are_what_the_pages_ask_at_their_start(gw):
     # them than terminal-api takes in one request
     live = (ROOT / 'terminal/src/data/live.ts').read_text()
     lists = re.findall(r"'([a-z_]+)'", re.search(r'export const LISTS = \[(.*?)\]', live).group(1))
-    assert set(re.findall(r"\breference\('([a-z_]+)'\)", live)) == set(lists)
+    # EXEC-CRYPTO-PAGES T2: a holder of everything also asks the asset shelf's two lists in that request (ASSET_LISTS)
+    shelf = re.findall(r"'([a-z_]+)'", re.search(r'export const ASSET_LISTS = \[(.*?)\]', live).group(1))
+    assert shelf == ['assets', 'asset_logos'] and 'const openingLists: readonly ListName[] = everything ? [...LISTS, ...ASSET_LISTS] : LISTS;' in live
+    assert set(re.findall(r"\breference\('([a-z_]+)'\)", live)) == set(lists) | set(shelf)
+    lists = lists + shelf
     api = (ROOT.parent / 'terminal-api/app/main.py').read_text()
     assert len(lists) <= int(re.search(r'^BUNDLE_REFERENCES = (\d+)', api, re.M).group(1))
     # the Screener: what "S2: everything at once" asks (screener/src/app.ts), at the addresses its client gives them
@@ -86,6 +91,22 @@ def test_the_registered_first_reads_are_what_the_pages_ask_at_their_start(gw):
     bt = (ROOT / 'backtest/src/api/live.ts').read_text()
     assert "call<Catalog>(BACKTESTS, '/catalog')" in bt and "call<CatalogResponse>('/api/v1/screener', '/catalog'" in bt
     assert 'api.screenerCatalog()' in (ROOT / 'backtest/src/app.ts').read_text()
+    # Pattern Scan: the stored results of every timeframe, Strict, at the address its client gives them (pattern_scan/src)
+    ps = (ROOT / 'pattern_scan/src/api.ts').read_text() + (ROOT / 'pattern_scan/src/app.ts').read_text() + (ROOT / 'pattern_scan/src/model.ts').read_text()
+    assert "const BASE = '/api/pattern-scan/v1'" in ps and "`${BASE}/stored?timeframes=${enc(timeframes.join(','))}&profile=${enc(profile)}`" in ps
+    assert "scope: new Set<Tf>(TFS.map(t => t.k)), profile: 'strict' as Profile" in ps and 'api.stored(tfs, S.profile)' in ps
+    order = re.findall(r"\{ k: '(\w+)', n: '\w+' \}", ps[ps.index('export const TFS'):].split('\n')[0])
+    assert pattern_scan.FIRST_READ == '/api/pattern-scan/v1/stored?timeframes=' + '%2C'.join(order) + '&profile=strict'
+
+
+def test_the_new_screener_names_what_its_page_asks_at_every_start(gw):
+    """EXEC-SCREENER-SIMPLE stage 3: src/main.ts asks the list of indicators and the dates of the data before anything else."""
+    urls = ['/api/screener2/v1/catalog', '/api/screener2/v1/meta?liquid=0']
+    assert gw.app.state.first_reads['screener2'] == urls
+    assert hints(gw.app, 'screener2', None) == [] and hints(gw.app, 'screener2', Holder('screener2.view')) == urls
+    live, start = (ROOT / 'screener2/src/live.ts').read_text(), (ROOT / 'screener2/src/main.ts').read_text()
+    assert "BASE = '/api/screener2/v1'" in live and 'get<T>(BASE + path)' in live and "read<Catalog>('/catalog')" in live and 'read<Meta>(`/meta?liquid=${liquid ? 1 : 0}`)' in live
+    assert 'Promise.all([api.catalog(), api.meta(false)])' in start
 
 
 def screener_dir(tmp_path, script=''):
@@ -160,6 +181,7 @@ SHARED_FETCH = {
     'live-quote.ts': 'a polled live figure (the address lists the tickers shown), not what the page draws first',
     'reference-file.ts': 'a signed address of the bucket, another origin: never sent by the shell',
     'workspace-tabs.ts': 'the shell\'s own read of the instrument list',
+    'strip-live.ts': 'the live prices of the tabs behind the one shown: a stream the shell holds itself, after its tabs stand',
 }
 DIRECT_FETCH = re.compile(r'(?<![.\w])fetch\(')
 CODE_LINE = re.compile(r'^\s*(//|/\*|\*)')

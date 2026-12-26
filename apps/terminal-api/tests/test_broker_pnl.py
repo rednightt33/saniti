@@ -377,7 +377,7 @@ def test_the_worker_key_never_asks_the_page_queries_nor_another_familys_files():
         assert f'GET and POST {API}/broker_pnl' in m                          # what it reads instead
     assert store.queries == []
     others = [f for f in PAGE_FAMILIES if f not in PAGE_FILE_SERVICES]
-    assert 'overview' in others and 'radar' in others
+    assert 'overview' in others and 'watchlist' in others and 'radar' not in others   # radar: screener-table's (EXEC-SCREENER-SIMPLE)
     for family in others:
         for r in (client.get(f'{API}/{family}', headers=WORKER),
                   client.post(f'{API}/{family}', headers=WORKER, json={'names': [f'{family}-meta']})):
@@ -405,7 +405,7 @@ def test_the_broker_pnl_files_open_to_no_other_service_and_the_gateway_keeps_fil
     # the backtest-worker is in no list: /xsection refuses it and names every service it admits
     r = client.post(f'{API}/xsection', headers=BACKTEST, json={'names': ['price']})
     m = r.json()['message']
-    assert r.status_code == 403 and 'broker-pnl-worker, screener-worker or the EDGE gateway key' in m
+    assert r.status_code == 403 and 'broker-pnl-worker, screener-table, screener-worker or the EDGE gateway key' in m
     assert '${{terminal-api.TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER}} on broker-pnl-worker' in m and 'XSECTION_SERVICES' in m
     assert store.access == []
     # the gateway key as before: the family's index and files, both queries, cross-sectional files
@@ -426,7 +426,8 @@ def test_the_service_lists_name_known_families_and_service_accounts():
     assert set(PAGE_FILE_SERVICES) <= set(PAGE_FAMILIES)
     assert set().union(*PAGE_FILE_SERVICES.values(), XSECTION_SERVICES) <= set(SERVICE_ACCOUNT_MIGRATIONS)
     assert PAGE_FILE_SERVICES == {'broker_pnl': frozenset({'broker-pnl-worker'}),
-                                  'leaderboard': frozenset({'broker-pnl-worker'})}   # EXEC-LEADERBOARD
+                                  'leaderboard': frozenset({'broker-pnl-worker'}),   # EXEC-LEADERBOARD
+                                  'radar': frozenset({'screener-table'})}            # EXEC-SCREENER-SIMPLE stage 3
     assert 'broker-pnl-worker' in XSECTION_SERVICES and 'backtest-worker' not in XSECTION_SERVICES
 
 

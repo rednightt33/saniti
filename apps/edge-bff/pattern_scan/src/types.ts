@@ -2,6 +2,8 @@
    pattern-worker's answers, stored and answered by edge-bff's /api/pattern-scan/v1 routes, section 3). The page computes no
    pattern. */
 /** PS-R3 (CP63, the user 2026-12-18: "15"): 15m beside 1h, 4h and 1D */
+import type { CandlePack } from '../../shared/candle-pack.ts';
+
 export type Tf = '1D' | '4h' | '1h' | '15m';
 export type Profile = 'strict' | 'loose';
 export type Stage = 'forming' | 'awaiting' | 'confirmed' | 'reached' | 'failed' | 'expired';
@@ -36,13 +38,18 @@ export interface Result {
     (edge-bff's `fresh` false) or has none: a Screen would bring them up to date */
 export interface Stored { result: Result; stale: Tf[] }
 /** POST /scan and GET /scan/{key}: done with its result, or running with the share of the stocks scanned */
-export type ScanAnswer = { state: 'done'; key: string; result: Result } | { state: 'running'; key: string; progress: number };
+export type ScanAnswer = { state: 'done'; key: string; result: Result } | { state: 'running'; key: string; progress: number; timeframes?: Shares };
+/** CP246: each timeframe's share of its stocks scanned, 0 to 1 (1: finished and stored); the server's 202 names them */
+export type Shares = Partial<Record<Tf, number>>;
 /** the chart's bars of one stock (api.ts barsOf, from the stock's published files, CP70 B): about one year (or, for a pattern
     that starts at `from`, as far back as its first view needs, D5, api.ts windowRows), the newest
     last (1D a date; 4h, 1h, 15m "YYYY-MM-DD HH:MM" WIB, the bar's open time) */
 export interface Bars { ticker: string; tf: Tf; t: string[]; o: number[]; h: number[]; l: number[]; c: number[]; v: (number | null)[];
   /** the bars the data holds of this timeframe (the chart draws the newest window of them, CHART_BARS) */
   held?: number }
+
+/** GET /candles: the packs by timeframe, and the data version of the scan they are of (a timeframe's TfFacts.data_version) */
+export interface KeptCandles { versions?: Partial<Record<Tf, string>>; candles: Partial<Record<Tf, Record<string, CandlePack>>> }
 
 export interface PatternScanApi {
   scan(timeframes: Tf[], profile: Profile): Promise<ScanAnswer>;
@@ -52,6 +59,8 @@ export interface PatternScanApi {
   stored(timeframes: Tf[], profile: Profile): Promise<Stored | null>;
   poll(key: string): Promise<ScanAnswer>;
   bars(ticker: string, tf: Tf, from?: string | null): Promise<Bars>;
+  /** CP241: the candles kept since the scan of the stocks asked by timeframe (ahead.ts), those that have them */
+  candles(profile: Profile, asked: Partial<Record<Tf, string[]>>): Promise<KeptCandles>;
   /** the Terminal's issuer logo list (ticker -> version); {} when it cannot be read (monograms) */
   logos(): Promise<Record<string, string>>;
   logoSrc(ticker: string, version: string): string;

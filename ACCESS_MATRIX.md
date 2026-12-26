@@ -31,6 +31,7 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 | Monitor, Admin | tersembunyi | tersembunyi | tersembunyi | tersembunyi (hanya beta) |
 | Contact support | tidak | ya | ya | ya |
 | Indikator lab, timeframe intraday Screener dan Backtest | tidak | tidak | tidak | tidak |
+| Aset di luar saham Indonesia di Terminal (crypto; data set `assets`, tahap lab; user 2026-12-24: beta, admin saja) | tidak | tidak | tidak | tidak (hanya beta) |
 
 Catatan user untuk tidak login dan Free: klik di luar yang diizinkan membuka halaman login (tidak login) atau paywall
 (Free); keadaan hover tetap aktif. Terminal "tahap berikutnya" dibangun tetapi mati sampai user memberi go ("Sampai saya
@@ -67,6 +68,7 @@ Ditulis oleh `scripts/access_matrix_doc.py --write`; jangan diedit dengan tangan
 | Broker P&L (`broker_pnl`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | terkunci (kotak upgrade) | penuh |
 | Leaderboard (`leaderboard`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 | Pattern Scan (`pattern_scan`) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) |
+| New Screener (`screener2`) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) |
 | Alerts (`alerts`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
 | admin (`admin`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 | Monitor (`monitor`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
@@ -130,7 +132,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `watchlist.per_list` | Tickers per watchlist (tickers) | - | - | 50 | - |
 | `watchlist.view` | Watchlist | - | - | ya | - |
 
-Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di luar yang hanya-beta atau lab): `admin.access`, `admin.manual`, `backtest.candle_pattern`, `backtest.example`, `backtest.flow_point_in_time`, `backtest.max_timeframes`, `backtest.queued_jobs`, `backtest.run`, `backtest.teaser`, `backtest.timeframe`, `backtest.view`, `broker_pnl.criterion`, `broker_pnl.view`, `broker_pnl_lab.custom`, `leaderboard.view`, `monitor.chat`, `monitor.model`, `monitor.teaser`, `monitor.view`, `overview.teaser`, `pattern_scan.view`, `radar.teaser`, `screener.max_timeframes`, `screener.teaser`, `screener.timeframe`, `sector.teaser`, `terminal.example`, `terminal.teaser`, `watchlist.teaser`.
+Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di luar yang hanya-beta atau lab): `admin.access`, `admin.manual`, `backtest.candle_pattern`, `backtest.example`, `backtest.flow_point_in_time`, `backtest.max_timeframes`, `backtest.queued_jobs`, `backtest.run`, `backtest.teaser`, `backtest.timeframe`, `backtest.view`, `broker_pnl.criterion`, `broker_pnl.view`, `broker_pnl_lab.custom`, `leaderboard.view`, `monitor.chat`, `monitor.model`, `monitor.teaser`, `monitor.view`, `overview.teaser`, `pattern_scan.view`, `radar.teaser`, `screener.max_timeframes`, `screener.teaser`, `screener.timeframe`, `screener2.view`, `sector.teaser`, `terminal.example`, `terminal.teaser`, `watchlist.teaser`.
 
 <!-- access-matrix:end -->
 
@@ -145,6 +147,7 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 | Radar, Screener | contoh | contoh, klik membuka login atau paywall | langkah 3 |
 | Alerts | beta (`main` `0aab91f6`): hak alert dan batasnya diterapkan (migrasi `20261217_011`, 2026-12-17, M1); tab halaman Alerts (`alerts.view` Paid, `alerts.teaser` tidak login dan Free, migrasi `20261217_013`) diterapkan 2026-12-17 (M2), beta pada `28d6f79c`; situs live belum menampilkan alert | Paid paling banyak 25 alert, di antaranya paling banyak 5 alert garis (UD465; migrasi `20261218_030`, di branch sesi, belum diterapkan di database bersama), admin tanpa batas (semua alert dihitung, termasuk dijeda dan berhenti; tidak login dan Free melihat tab dengan kotak Sign in / upgrade) | M2 (beta, dengan go user) lalu rilis ke live atas permintaan user (UD328 A, UD341) |
 | Pattern Scan (`pattern_scan`, EXEC-CHART-PATTERNS F3, tahap lab) | halaman dan asetnya hanya untuk admin di beta (`page_app`, tahap lab); di situs live 404 untuk siapa pun. Sejak CP53 B (2026-12-17, di branch sesi) entri rel, rute, ikon dan kata-katanya tidak ada lagi di shell publik: server memberikan entrinya hanya kepada admin di beta (jawaban sesi `lab_tabs`, `catalog/lab_tabs.json`), alamat `/pattern_scan` 404 untuk yang lain, dan di situs live tidak ada yang mendapatnya, `*` juga. Hak `pattern_scan.view` ada sejak CP58 A (user 2026-12-17: "Setuju CP58 sampai CP61"; migrasi `20261217_021`, ditulis, belum diterapkan): tidak dipegang paket mana pun, jadi hanya `*` dan akun yang diberi satu per satu oleh admin (tester) | hak per paket dan kapan rilis: belum diputuskan user | keputusan user saat rilis Pattern Scan |
+| Screener baru (`screener2`, EXEC-SCREENER-SIMPLE tahap 3, tahap lab; di branch sesi, belum di-deploy) | halaman, aset dan rutenya (`/screener2-app/`, `/api/screener2/v1/*`) hanya untuk admin di beta; di situs live 404 untuk siapa pun. Tidak ada paket yang memegang `screener2.view` (migrasi `20261226_010`). Hak per indikator, batas jumlah kondisi dan indikator beta belum diatur: diputuskan sebelum dilepas (tahap 5) |
 
 Baris yang tidak ada di tabel ini sudah sama.
 

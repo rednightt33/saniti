@@ -3,7 +3,7 @@
 // stream's events, what a live change does to the candles (in place, or a build for a new candle; a week or month built
 // again from its sessions), the badge, and the feed's connection rules (snapshot, renewal, refusal, rate limit, back-off).
 import { describe, expect, it, vi } from 'vitest';
-import { asBar, feedTimeframe, handOff, joinCheck, joinPart, liveKey, LiveFeed, LiveStore, retryAfterMs, sseEvents, type LiveBar } from '../../src/data/liveFeed';
+import { asBar, feedTimeframe, handOff, joinCheck, joinPart, liveKey, LiveFeed, LiveStore, retryAfterMs, SERIES_KEPT, sseEvents, timeframeMs, type LiveBar } from '../../src/data/liveFeed';
 import { badgeText, planCandles, storedDay, volumePoint, wibTime } from '../../src/data/liveCandles';
 import type { PriceRowLike } from '../../src/data/types';
 
@@ -61,6 +61,8 @@ describe('candle keys and the hand-off rule', () => {
     expect(['D', 'W', 'M'].map(t => feedTimeframe(t as any))).toEqual(['D', 'D', 'D']);
     expect(feedTimeframe('15m')).toBe('15m');
     expect(feedTimeframe('30m')).toBeNull();                           // not one of the stream's timeframes
+    // an instrument of the asset door has its own source's (EXEC-CRYPTO-PAGES T3)
+    expect(['30m', '15m', 'W', '2h'].map(t => feedTimeframe(t as any, 'CRYPTO:BTC'))).toEqual(['30m', '15m', 'D', null]);
   });
 });
 
@@ -143,6 +145,10 @@ describe('the badge', () => {
     expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI', null, '', '', at)).toBe('Delayed 10 min · updated 10:42 WIB');
     expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{} }, 'BBRI', null, '', '', at)).toBe('Delayed 10 min');
     expect(badgeText({ status:'live', delay:{ BBRI:0 }, changedAt:{ BBRI:at } }, 'BBRI', null, '', '', at)).toBe('Live · updated 10:42:13 WIB');
+    // a market on another clock says its own (a coin's chart is in UTC), the day too when it is not today there
+    const UTC = { zone:'UTC', word:'UTC' }, coin = { delay:{ 'CRYPTO:BTC':0 }, changedAt:{ 'CRYPTO:BTC':at } };
+    expect(badgeText({ status:'live', ...coin }, 'CRYPTO:BTC', null, '', '', at, UTC)).toBe('Live · updated 03:42:13 UTC');
+    expect(badgeText({ status:'paused', ...coin }, 'CRYPTO:BTC', null, '', '', at + 86400_000, UTC)).toBe('Live data paused · last update 10 Dec 03:42:13 UTC');
   });
   it('says paused when the worker or the stream stopped, and nothing for a ticker the stream does not carry', () => {
     expect(badgeText({ status:'retrying', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI', null, '', '', at)).toBe('Live data paused · last update 10:42:13 WIB');
@@ -211,6 +217,18 @@ describe('the feed', () => {
     expect(g.calls[1]).toContain('tickers=BBRI%2CIHSG%2CGOTO');
     f.stop();
   });
+  it('streams a coin with its own benchmark, the added assets after it, and says which chart it is on (EXEC-CRYPTO-PAGES T3)', async () => {
+    const g = gateway([]), f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep }), tickers = () => decodeURIComponent(g.calls.at(-1)!.split('tickers=')[1]);
+    f.chart('30m', 'CRYPTO:ETH', 'CRYPTO:BTC'); await settle();
+    expect([tickers(), f.on('30m', 'CRYPTO:ETH'), f.on('D', 'CRYPTO:ETH'), f.on('30m', 'CRYPTO:BTC')]).toEqual(['CRYPTO:ETH,CRYPTO:BTC', true, false, false]);
+    f.assets(['CRYPTO:BTC', 'BBCA', 'CRYPTO:ETH']); await settle();
+    expect(tickers()).toBe('CRYPTO:ETH,CRYPTO:BTC,BBCA');
+    f.chart('30m', 'CRYPTO:ETH', 'CRYPTO:BTC'); await settle();
+    expect(g.calls.length).toBe(2);                                   // the same chart again: the open stream stays, the asset too
+    f.chart('30m', 'CRYPTO:BTC', null); await settle();
+    expect(tickers()).toBe('CRYPTO:BTC');
+    f.stop();
+  });
   it('dates a snapshot by the feed (at_ms), a change that follows by the page (ERRORS M1098)', async () => {
     const at = Date.parse('2026-12-23T09:14:00Z'), now = Date.parse('2026-12-24T16:39:00Z');
     const snap = ev('snapshot', { tf:'D', bars:[wire('D', 'BBRI', '2026-12-10T02:00:00Z', 4110, 1)], delay_s:{ BBRI:600 }, at_ms:{ BBRI:at, IHSG:null }, worker:true, live:true });
@@ -261,16 +279,43 @@ describe('the feed', () => {
     expect(f.state.status).toBe('off');
     expect(g.fetch).toHaveBeenCalledTimes(3);
   });
-  it('starts again from an empty store on another timeframe', async () => {
-    const g = gateway([{ status:200, hold:true, events:[ev('snapshot', { bars:[wire('D', 'BBRI', '2026-12-10T02:00:00Z', 1, 1)], delay_s:{}, worker:true })] }]);
-    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep });
-    f.chart('D', 'BBRI');
+  // UD719 (the user 2026-12-26): a timeframe or a ticker that comes back starts from the bars it had (until then the store was emptied)
+  const snap = (tf: string, t: string, iso: string, c: number, seq = 1) => ({ status:200, hold:true, events:[ev('snapshot', { bars:[wire(tf, t, iso, c, seq)], delay_s:{}, worker:true })] });
+  it('keeps the bars of a timeframe it leaves, and says whether a candle can have opened since', async () => {
+    const g = gateway([snap('5m', 'BBRI', '2026-12-10T02:00:00Z', 1), snap('15m', 'BBRI', '2026-12-10T02:00:00Z', 1)]);
+    let now = Date.parse('2026-12-10T02:03:00Z');
+    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep, now:() => now });
+    f.chart('5m', 'BBRI');
+    expect(f.upToDate('5m', 'BBRI')).toBe(false);                     // never followed: the chart waits for the snapshot
     await f.ready(1000); await settle();
-    expect(f.store.bars('D', 'BBRI').length).toBe(1);
     f.chart('15m', 'BBRI');
-    expect(f.store.bars('D', 'BBRI').length).toBe(0);
+    expect(f.store.bars('5m', 'BBRI').length).toBe(1);
+    now += 60_000; expect(f.upToDate('5m', 'BBRI')).toBe(true);        // 02:04, the candle of 02:00 is still the newest
+    now += 60_000; expect(f.upToDate('5m', 'BBRI')).toBe(false);       // 02:05: the next one may be there
+    expect(f.upToDate('15m', 'BBRI')).toBe(false);                    // followed now, its snapshot not here yet
     f.stop();
   });
+  it('a stream that never answered, or a ticker it did not carry, was not followed', async () => {
+    const g = gateway([{ status:502 }]), now = Date.parse('2026-12-10T02:03:00Z');
+    const f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep, now:() => now });
+    f.chart('D', 'BBRI'); await settle(); f.stop();
+    expect([f.upToDate('D', 'BBRI'), f.upToDate('D', 'ANTM')]).toEqual([false, false]);
+  });
+  it('a snapshot takes the place of older bars, so no hole stands between a visit and the next', () => {
+    const s = new LiveStore(), at = (m: number, seq = 1) => ({ ...bar('5m', 'BBRI', '2026-12-10T02:00:00Z', 1, seq), b:open('2026-12-10T02:00:00Z') + m * 60 });
+    [0, 5, 10].forEach(m => s.offer(at(m)));
+    s.offer(bar('5m', 'ANTM', '2026-12-10T01:00:00Z', 1));
+    s.trim([at(30, 2), at(35, 2)]); [30, 35].forEach(m => s.offer(at(m, 2)));
+    expect(s.bars('5m', 'BBRI').map(b => (b.b - open('2026-12-10T02:00:00Z')) / 60)).toEqual([30, 35]);
+    expect(s.bars('5m', 'ANTM').length).toBe(1);                      // not in the snapshot: left as it is
+  });
+  it('holds a bounded number of series, the ones asked for last', () => {
+    const s = new LiveStore();
+    for (let i = 0; i < SERIES_KEPT + 6; i++) { s.offer(bar('D', `T${i}`, '2026-12-10T02:00:00Z', 1)); s.keep([`D|T0`, `D|T${i}`]) }
+    const held = Array.from({ length:SERIES_KEPT + 6 }, (_, i) => i).filter(i => s.bars('D', `T${i}`).length);
+    expect(held.length).toBe(SERIES_KEPT); expect(held[0]).toBe(0); expect(held.at(-1)).toBe(SERIES_KEPT + 5);
+  });
+  it('knows a timeframe\'s length from its name', () => { expect(['5m', '30m', '4h', 'D', 'W', ''].map(timeframeMs)).toEqual([300_000, 1_800_000, 14_400_000, 0, 0, 0]) });
 });
 
 // EXEC-SYNC-15DES SY1b (the user 2026-12-15: "Ok A saja."): today's daily candle once an hour for a visitor.

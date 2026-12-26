@@ -15,14 +15,14 @@ GitHub-connected: a new build is uploaded with the CLI (`git archive <commit> ap
 | Caller | Credential | Where it is accepted |
 |---|---|---|
 | EDGE (edge-bff's Terminal gateway) | `X-Terminal-Proxy-Key` = `TERMINAL_PROXY_KEY`; acts as the one account `TERMINAL_PROXY_SUBSCRIBER` | only on the private host (below) |
-| backtest-worker, screener-worker, broker-pnl-worker | `X-Terminal-Proxy-Key` = their own `TERMINAL_SERVICE_KEY_<NAME>` (`TERMINAL_SERVICE_KEY_BACKTEST_WORKER`, `TERMINAL_SERVICE_KEY_SCREENER_WORKER`, `TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER`; their service account, rows of migrations `20261028_100` and `20261206_100`) | only on the private host |
+| backtest-worker, screener-worker, broker-pnl-worker, screener-table | `X-Terminal-Proxy-Key` = their own `TERMINAL_SERVICE_KEY_<NAME>` (`TERMINAL_SERVICE_KEY_BACKTEST_WORKER`, `TERMINAL_SERVICE_KEY_SCREENER_WORKER`, `TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER`, `TERMINAL_SERVICE_KEY_SCREENER_TABLE`; their service account, rows of migrations `20261028_100` and `20261206_100`) | only on the private host |
 | administrator | `X-Terminal-Admin-Key` = `TERMINAL_ADMIN_KEY` (`/admin/...`) | only on the private host, in both modes |
 | a person signing in directly | cookie `terminal_session` from `POST /auth/sign-in` | only while a browser origin is configured |
 
 A service account reads published files only, counted per clock hour against the service ceilings (`terminal.usage_hour`,
 `service_grants_per_hour` 20,000, `service_files_per_hour` 100,000, `service_megabytes_per_hour` 100,000; a service's own
 value: `terminal.quota_override`). Cross-sectional files (`POST /xsection`) go only to the services `app/main.py`
-`XSECTION_SERVICES` names (screener-worker, broker-pnl-worker), a page family's files (`GET`/`POST /<family>`) only to
+`XSECTION_SERVICES` names (screener-worker, broker-pnl-worker, screener-table), a page family's files (`GET`/`POST /<family>`) only to
 those `PAGE_FILE_SERVICES` names for it (`broker_pnl`: broker-pnl-worker, EXEC-BROKER-PNL UD132), and a page's queries
 (`/broker_pnl/aggregate`, `/broker_pnl/custom`) to no service: anything else is 403 `gateway_only` naming the key to use
 and where a service is admitted. An account that is missing or inactive is 401 `service_account_inactive` naming the
@@ -86,7 +86,7 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
 - `x-terminal-capabilities`: compact ASCII JSON, at most 8 KiB, exactly these keys:
   `{"v":1,"version":"db-0123456789ab","admin":false,"tickers":["BBCA"],"datasets":["price"],"history_days":730,"quota":{"files_per_hour":300}}`.
   - `tickers` and `datasets` are `"*"` or lists without repeats. A dataset id is `price`, `broker`, `events`, `yield` or
-    `trade_flow` (the `/bundle` datasets, `BUNDLE_DATASET`), `intraday` or `reference`. An id of the right form that this build does
+    `trade_flow` (the `/bundle` datasets, `BUNDLE_DATASET`), `intraday`, `reference` or `assets` (the asset shelf, below). An id of the right form that this build does
     not know is left out and logged (`owner_datasets_ignored`), never a refusal of the call (re-check R2-5): an
     edge-bff one dataset ahead keeps working. Order rule: add a dataset on terminal-api first, remove it on edge-bff
     first.
@@ -168,7 +168,7 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
   is counted as a whole (stricter, never wider). Anywhere else (no owner headers, an admin owner, a service key, a
   cookie, a value that is not 32 lower-case hex) it is 400 with the header named.
 - `/xsection`: the gateway key is refused with an owner header, whatever the plan; only the keys of the services
-  `XSECTION_SERVICES` names (screener-worker, broker-pnl-worker) read it.
+  `XSECTION_SERVICES` names (screener-worker, broker-pnl-worker, screener-table) read it.
 - `/state`: no data file, no refusal; `xsection` is null for such an owner, and `refs` is null without `reference`.
   `intraday` (EXEC-MULTI-TIMEFRAME F1: per published `intraday-{tf}` cross-sectional file `{through, bars_per_year}`,
   `bucket.py` `intraday_index`) is null wherever `/bundle` locks the owner's intraday bars: without the dataset
@@ -223,6 +223,48 @@ days.
 - `/files` grants only files that lie entirely after the window start (manifest `first`); a pack, an older yearly file
   or the events `all` file is refused. `/history` is refused for a range that starts on or before the window start. The
   manifest lists only the files `/files` would grant.
+
+## The asset shelf (EXEC-CRYPTO-PAGES T2, the user's go 2026-12-25)
+
+- **A grant's commit does not wait for the database's disk** (ERRORS M1172, UD717; `app/store.py` `tx(records=True)`: `SET LOCAL synchronous_commit = off`
+  in the transactions that write only the records of a grant or of `/history`: the audit row, a service's counted hour). Every other session sees the
+  rows at once, so a quota counts them; a crash of PostgreSQL may lose those of its last 0.6 s. Sign-ins, sessions, passwords and the
+  administrator's changes wait as before. The six-hourly tidying of old rows runs on a thread of its own.
+- **Which publication is current is read in the background** (ERRORS M1170; `app/bucket.py` `keep`, started by `create_app` for every
+  shelf): each shelf's `state.json` once at the start and then every 60 s, so no request waits for the bucket's region to learn it. A
+  request reads it itself only when nothing was read yet or the thread missed three rounds. A failed read keeps the publication held and
+  is tried again after 5 s (`state_read_failed`).
+- **A publication's manifests are read ahead** (ERRORS M1173, UD718; `app/bucket.py` `read_ahead`, from the same thread): after the start and
+  after each new publication the shelf's manifests are listed and read, six at a time, the ones asked for lately first; one whose ETag is
+  the one held is not read again. A request reads a manifest itself only when it is not here yet. Held as bytes, a few MB per process. One
+  line `manifests_ahead` per round (read, kept, failed, seconds); a listing that fails is `manifests_ahead_failed` and is tried again at the next
+  round. The bucket's key must be allowed to list the bucket.
+- **A read the bucket cancels in passing** (ERRORS M1160) is asked again within the request (`app/bucket.py` `retried`: 0.25, 0.75 and
+  1.5 s, none past 6 s; the log line `bucket_retry` names the code and the HTTP status). What is asked again is one rule in three
+  services (`scripts/tests/test_bucket_rule.py`). A missing object is absent at once; a read that still fails is a 503, never "no such
+  stock".
+
+An instrument that is not an IDX security (a coin first) is named `CLASS:CODE`, for example `CRYPTO:BTC`: the rule
+`^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$` of `apps/edge-bff/catalog/instrument_codes.json`, held equal here by
+`tests/test_asset_shelf.py`. Its files are written by `apps/asset-publisher` under the prefix `assets/v1` of the same
+bucket, with a `state.json`, manifests (`manifest/CLASS/CODE.json`), reference files and logos of their own, in the stock
+shelf's form. `app/bucket.py` `Bucket` reads one shelf (`prefix`); `create_app` makes a second one for `assets/v1` on the
+first one's client. The code's form decides the shelf (`main.py` `shelf`); no list of classes is kept.
+
+- **Who.** A caller whose plan holds the data set `assets` (`terminal.dataset:assets`, lab on EDGE) and the ticker.
+  Without it: 403 with `capability` `terminal.dataset:assets`. A caller without a plan (no owner header, or `*`) reads it.
+- **`POST /bundle`** with `"ticker": "CRYPTO:BTC"` answers in a stock's shape: `kind` `asset`, `instrument` as the
+  manifest writes it, `datasets.price` (yearly files), no files for `broker`, `events` and `yield`, and for a `timeframe`
+  its `archive` and `current` parts with `utc_offset_seconds` 0 and the calendar's `bars_per_year`. The parts before
+  `archive` (the manifest's `older`) are not answered yet.
+- **`GET /manifest/CRYPTO:BTC`, `GET /logo/CRYPTO:BTC`, `GET /cut/CRYPTO:BTC/...`** take the code. `POST /files` and
+  `/history` stay with IDX codes (yearly files by name and PostgreSQL).
+- **`GET /reference/assets`** is the asset list and **`GET /reference/asset_logos`** the assets' logo list (the shelf's
+  own names are `assets` and `logos`; `logos` here stays the stock shelf's). Both need `assets`; beside a ticker's files
+  (`references`) a caller without it gets `{"unavailable": true}`. A plan without `reference` cannot read them cut to its
+  tickers yet (no rule in `refcut.py`): 503, never the whole list.
+- **The audit row** names the asset by its code: `terminal.access_log.ticker` takes both rules since migration
+  `20261225_030`, which is applied before this build serves an asset.
 
 ## Tests
 

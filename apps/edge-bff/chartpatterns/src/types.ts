@@ -9,8 +9,6 @@ export const PATTERN_TYPES = ['bullish_flag', 'bearish_flag', 'bullish_pennant',
   'ascending_triangle_up', 'ascending_triangle_down', 'descending_triangle_up', 'descending_triangle_down',
   'symmetrical_triangle_up', 'symmetrical_triangle_down', 'rectangle_up', 'rectangle_down', 'falling_wedge', 'rising_wedge',
   'cup_and_handle', 'inverted_cup_and_handle', 'cup_breakout', 'inverted_cup_breakout', 'cup_short_handle', 'inverted_cup_short_handle',
-  /* the base family: a leg, a base, a breakout that goes on (rally-base-rally, drop-base-drop) or undoes the leg */
-  'rally_base_rally', 'drop_base_drop', 'drop_base_rally', 'rally_base_drop',
   /* the continuation wave: a pole, a correction of any shape, a close beyond the pole's end */
   'continuation_up', 'continuation_down',
   /* the sideways channel's break: a close beyond the upper line (resistance) or the lower line (support) of a flat box */
@@ -24,12 +22,12 @@ export interface Anchor {
   /** true while the anchor is the running extreme after the last confirmed one (it may still move) */
   provisional: boolean;
 }
-export interface Line { role: 'upper' | 'lower' | 'pole' | 'neckline'; a: { index: number; price: number }; b: { index: number; price: number }; slope: number }
+export interface Line { role: 'upper' | 'lower' | 'pole' | 'neckline' | 'box_low'; a: { index: number; price: number }; b: { index: number; price: number }; slope: number }
 export interface Check { rule: string; value: number | null; op: '<=' | '>=' | '>' | '<'; limit: number; pass: boolean }
 export interface Levels {
   /** the breakout line's price at the breakout bar (confirmed) or at the last bar read (before the breakout) */
   /** target: the breakout line + targetK x height, or poleTargetK x height where the height is a pole (flags, pennants,
-      tight flags, continuation waves, Rally-Base-Rally, Drop-Base-Drop; CP69 B: 0.8); null when the measured target would be at or below zero (a bearish pattern whose height exceeds the price
+      tight flags, continuation waves; CP69 B: 0.8); null when the measured target would be at or below zero (a bearish pattern whose height exceeds the price
       left; flags.noTarget): the pattern is still reported, it can fail or expire but never reach */
   breakout: number; target: number | null; invalidation: number; height: number;
   /** true before the breakout: the levels move with the line and the running last anchor */
@@ -54,12 +52,18 @@ export interface Pattern {
   /** `textbook`: a confirmed flag or pennant that also meets the strict standard (config `textbook`; the user
       2026-12-15, CP18 A and C: every flag is shown, the strict ones carry this mark) */
   flags: { targetPassedAtConfirmation?: boolean; noTarget?: boolean; deadReason?: string; textbook?: boolean;
-    /** a confirmed sideways channel shorter than the profile's `sideways.lowerTfBelowBars`: potentially a sideways
-        channel of a lower timeframe (the user 2026-12-16, CP36) */
+    /** set from the first bar a pattern is listed, before its breakout too (the user 2026-12-25, CP205 (2)): a short
+        continuation, one whose pause is shorter than the box reading's minimum (wave.box.minBoxBars; CP129); a sideways channel low against the prices around it (the profile's `sideways.lowerTfSize`): potentially a sideways
+        channel of a lower timeframe (the user 2026-12-16, CP36); a triple top or bottom that passes only by
+        its second way (`reversal.tripleSecond`): small after a large move, a triple of a lower timeframe (the user
+        2026-12-24, CP170) */
     lowerTimeframe?: boolean;
     /** a confirmed flag or pennant of a type the profile's `volumeDriesUpMax` names: the consolidation's average
         volume is at most that share of the pole's (the user 2026-12-17, CP43: a mark from results, never a rule) */
     volumeDriesUp?: boolean;
+    /** a confirmed wedge whose three distances A to C, B to D and C to E are about as long (the profile's wedge.tidyMax; the
+        user 2026-12-23, CP144); absent where the wedge has no point A (two distances said nothing of its outcome) */
+    tidy?: boolean;
     /** a confirmed continuation wave: the types of the other patterns confirmed inside its correction, same direction */
     inside?: string[] };
 }

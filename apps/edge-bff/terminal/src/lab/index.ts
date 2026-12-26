@@ -28,8 +28,8 @@
    of the public build). */
 
 /* ==== EXEC-ALPHA-INDICATORS (the user 2026-12-06; INDICATOR_BETA_TO_LIVE.md Part A): lab since 2026-12-06 ==== */
-import { DEFAULTS, DRAWINGS, F, SRC, def, ema, pineGe, pineGt, pineLe, pineLt, pineNe, rma, sma, srcOf, stdev, type Bars, type Drawing, type Num, type Params, type Seg, type Series } from '../calc/indicators';
-import { above, flowKit as K, registerFlow, type FlowContext, type FlowParams } from '../calc/flow';
+import { DEFAULTS, DRAWINGS, F, SRC, def, ema, pineGe, pineGt, pineLe, pineLt, pineNe, rma, sma, srcOf, stdev, unitOf, type Bars, type Drawing, type Num, type Params, type Seg, type Series } from '../calc/indicators';
+import { above, closeBefore, flowKit as K, registerFlow, type FlowContext, type FlowParams } from '../calc/flow';
 import { frameIndex, mtfOf } from '../calc/mtf';
 
 /* ---- I61 EDGE Bullish Price Structure: the user's Pine v6 "Nic - HH LL" (EXEC-ALPHA-INDICATORS; the user's "B": the
@@ -380,8 +380,9 @@ const ANCHOR_MAX = 5000;
     conditional): a Pine EMA moves and seeds on the bars it is called on, so the numerator is the double EMA of the
     relative range over those bars alone (a flat stretch, a range of 0 for K sessions, freezes it), and SMI is 0 on the
     other bars. */
-export function smiV2(rel: Series, rng: Series, D: number, E: number): { smi: Series; sig: Series } {
-  const den = ema(ema(rng, D), D), called = den.map((v, i) => v !== null && pineNe(v, 0) ? i : -1).filter(i => i >= 0);   // Pine's != (PINE_EPS)
+export function smiV2(rel: Series, rng: Series, D: number, E: number, close?: ArrayLike<number>): { smi: Series; sig: Series } {
+  // Pine's != (PINE_EPS), the denominator being a price range: in the bar's price unit (unitOf; `close` left out: 1)
+  const den = ema(ema(rng, D), D), called = den.map((v, i) => v !== null && pineNe(v, 0, close ? unitOf(close[i]) : 1) ? i : -1).filter(i => i >= 0);
   const num = ema(ema(called.map(i => rel[i]), D), D), smi: Series = new Array<Num>(rel.length).fill(0);
   called.forEach((i, j) => { const v = num[j]; smi[i] = v === null ? null : 200 * v / (den[i] as number) });
   // a called bar before the numerator has seeded: Pine's na; the ternary's value is then na, and ta.ema skips it
@@ -397,7 +398,7 @@ function structureV2(B: { H: ArrayLike<number>; L: ArrayLike<number>; C: ArrayLi
   const hh = Array.from({ length: n }, (_, i) => ext(B.H, i, true)), ll = Array.from({ length: n }, (_, i) => ext(B.L, i, false));
   const rel = hh.map((h, i) => h === null || ll[i] === null ? null : B.C[i] - (h + (ll[i] as number)) / 2);
   const rng = hh.map((h, i) => h === null || ll[i] === null ? null : h - (ll[i] as number));
-  const { smi, sig } = smiV2(rel, rng, D, E);
+  const { smi, sig } = smiV2(rel, rng, D, E, B.C);
   const out: Record<string, Series> = Object.fromEntries(PS2_OUTS.map(k => [k, new Array<Num>(n).fill(null)]));
   const highs: SwingEvent[] = [], lows: SwingEvent[] = [];
   let peak: Num = null, trough: Num = null;
@@ -603,7 +604,7 @@ export function smiOfBars(H: ArrayLike<number>, L: ArrayLike<number>, C: ArrayLi
   /* a bar without its high, low or close has no SMI (the Pine's 0 before its denominator exists is for a bar with prices:
      a Pine series has no bar without them); found by the Screener generator's poison probe, which lost a field */
   const lost = (i: number) => !Number.isFinite(H[i]) || !Number.isFinite(L[i]) || !Number.isFinite(C[i]);
-  const { smi } = smiV2(rel, rng, D, E);
+  const { smi } = smiV2(rel, rng, D, E, C);
   // ... nor a bar whose K-bar window holds a bar without its high or low (its range is not known: the Pine's 0 there
   // would be a value made from no data; ERRORS M735, rc1215 A2-03, the rest of M713)
   let lastLost = -1;
@@ -645,7 +646,7 @@ DEFAULTS.alpha_smi_mtf = SMI_MTF_DEFAULTS;
 F.alpha_smi_mtf = alphaSmiMtf as unknown as typeof F[string];
 
 /* ==== EXEC-CHART-PATTERNS F4 (the user 2026-12-17: "Gas both.", after the Terminal mockup v2): I68 Chart Patterns, lab ====
-   The EDGE pattern engine (apps/edge-bff/chartpatterns: 36 types, causal bar by bar, final test read 2026-12-17) on the
+   The EDGE pattern engine (apps/edge-bff/chartpatterns: 32 types, causal bar by bar, final test read 2026-12-17) on the
    chart's candles. Every pattern is named "Potential ..." (the user 2026-12-17: "untuk setiap pattern kita harus menulis
    bahwa ini potential").
    Causal outputs (the Screener and the Backtest; the look-ahead gate): breakout_up and breakout_down, 1 on the bar a
@@ -658,7 +659,7 @@ F.alpha_smi_mtf = alphaSmiMtf as unknown as typeof F[string];
    (CHART_INTERACTIONS C6a). Show: "Every pattern" (the default since CP74 A, the user 2026-12-18 "yes": the old default drew only the three
    newest of the last 260 bars, "cumaujung2nya aja yang ada") or "Recent, one per move" (those three newest; a pattern
    whose bars mostly overlap a newer or active one is another reading of the same move).
-   EXEC-CHART-PATTERNS T-R1 (CP73 A, the user 2026-12-18 "yes", and "yes" to "keduanya"): Patterns, the 36 types of the
+   EXEC-CHART-PATTERNS T-R1 (CP73 A, the user 2026-12-18 "yes", and "yes" to "keduanya"): Patterns, the 32 types of the
    engine ticked in the settings (the registry's `hidden_types`, the list of the types left unticked; data/typeChoice.ts):
    an unticked type is neither drawn nor counted in the outputs. Its quick choice All · Bullish · Bearish · None replaced
    Direction ("yes"); a saved Direction Bullish or Bearish reads as the other column unticked (the registry's `was`).
@@ -721,7 +722,7 @@ const CP_NAME: Record<string, string> = { bullish_flag: 'Bullish Flag', bearish_
   descending_triangle_up: 'Descending Triangle', descending_triangle_down: 'Descending Triangle', symmetrical_triangle_up: 'Symmetrical Triangle', symmetrical_triangle_down: 'Symmetrical Triangle',
   rectangle_up: 'Rectangle', rectangle_down: 'Rectangle', falling_wedge: 'Falling Wedge', rising_wedge: 'Rising Wedge', cup_and_handle: 'Cup and Handle', inverted_cup_and_handle: 'Inverted Cup and Handle',
   cup_breakout: 'Cup Breakout', inverted_cup_breakout: 'Inverted Cup Breakout', cup_short_handle: 'Cup with Short Handle', inverted_cup_short_handle: 'Inverted Cup with Short Handle',
-  rally_base_rally: 'Rally-Base-Rally', drop_base_drop: 'Drop-Base-Drop', drop_base_rally: 'Drop-Base-Rally', rally_base_drop: 'Rally-Base-Drop', continuation_up: 'Continuation Up', continuation_down: 'Continuation Down',
+  continuation_up: 'Continuation Up', continuation_down: 'Continuation Down',
   resistance_breakout: 'Resistance Breakout', support_breakdown: 'Support Breakdown' };
 /* EXEC-CHART-PATTERNS CP82 (the user 2026-12-18, after two reference pictures: "chart pattern masih kurang yang di terminal,
    tulisan target dll.. bandingkan dengan SS terlampir for every pattern"; mockup v1 verification/pattern_scan/
@@ -732,7 +733,6 @@ const CP_NAME: Record<string, string> = { bullish_flag: 'Bullish Flag', bearish_
 export const CP_FAMILIES: readonly { label: string; color: string; types: readonly string[] }[] = [
   { label: 'Flag and pennant', color: '#e8890c', types: ['bullish_flag', 'bearish_flag', 'bullish_pennant', 'bearish_pennant', 'bullish_tight_flag', 'bearish_tight_flag'] },
   { label: 'Continuation', color: '#7928ca', types: ['continuation_up', 'continuation_down'] },
-  { label: 'Base', color: '#17348c', types: ['rally_base_rally', 'drop_base_drop', 'drop_base_rally', 'rally_base_drop'] },
   { label: 'Sideways channel', color: '#a16207', types: ['resistance_breakout', 'support_breakdown'] },
   { label: 'Triangle and rectangle', color: '#2962ff', types: ['ascending_triangle_up', 'ascending_triangle_down', 'descending_triangle_up', 'descending_triangle_down',
     'symmetrical_triangle_up', 'symmetrical_triangle_down', 'rectangle_up', 'rectangle_down', 'falling_wedge', 'rising_wedge'] },
@@ -757,9 +757,6 @@ const cpSlope = (l: any) => l.b.index === l.a.index ? 0 : (l.b.price - l.a.price
      later of the two first touches (CP90 (2), the user 2026-12-19: "ganti dengan your proposed kecuali yang diatas": a left
      edge from one line's first touch to the other's shaded the move into the pattern), the wedges' from each line's own
      first touch as before (the user kept them as they were: "Falling Wedge / Rising Wedge ... keep as is");
-   - a base: a box from the leg's end to the breakout bar between the breakout line and the base's far side (ERRORS M958:
-     before, a box to the anchor `base_low`, which on a base that reverses is the leg's own low: a strip of a few rupiah);
-     the breakout line dotted;
    - a measured move (continuation waves, tight flags; CP89, the user 2026-12-19 with a sketch: "Opsi D tapi yang di draw
      hanya garis merah saja"): the pole, the breakout line dotted from the pole's end to the breakout bar, and the target as a
      dotted leg from the breakout to the target's level (`leg`, half the breakout line's run, at least 3 bars); no correction
@@ -779,13 +776,13 @@ function cpShape(x: any, last: number) {
   /* CP89, CP90 (1): a continuation wave and a tight flag are measured moves (see above) */
   const measured = /^continuation_|_tight_flag$/.test(x.type);
   const bi = conf ?? (ACT_STAGES.has(x.stage) ? Math.max(fe, last) : fe);
-  const zigA = own.filter((a: any) => !/^(pole_start|leg_start|box_start)$/.test(a.role));
+  const zigA = own.filter((a: any) => !/^(pole_start|box_start)$/.test(a.role));
   const fill: CpPt[] = [], lines: CpLine[] = [], seg = (i0: number, v0: number, i1: number, v1: number, dash: boolean, r: string) => lines.push({ i0, v0, i1, v1, dash, role: r });
   let zig: CpPt[] = zigA.length > 1 ? zigA.map((a: any) => [a.index, a.price]) : [], zw = 2, nameAt: number = own[0].index;
   if (upper && lower) {
     let xe = bi;
     const du = cpSlope(upper), dl = cpSlope(lower);
-    if (Math.abs(du - dl) > 1e-12) { const xa = (cpLineAt(lower, 0) - cpLineAt(upper, 0)) / (du - dl); if (xa > Math.max(upper.a.index, lower.a.index) && xa < xe) xe = xa }
+    if (Math.abs(du - dl) > 1e-12 * unitOf(upper.a.price)) { const xa = (cpLineAt(lower, 0) - cpLineAt(upper, 0)) / (du - dl); if (xa > Math.max(upper.a.index, lower.a.index) && xa < xe) xe = xa }
     const touch = (k: 'H' | 'L') => own.find((a: any) => a.kind === k && !/^pole_/.test(a.role));
     let ux = Math.max(upper.a.index, touch('H')?.index ?? upper.a.index), lx = Math.max(lower.a.index, touch('L')?.index ?? lower.a.index);
     if (/^(resistance_breakout|support_breakdown)$/.test(x.type)) ux = lx = Math.min(upper.a.index, lower.a.index);
@@ -796,11 +793,6 @@ function cpShape(x: any, last: number) {
     seg(ux, cpLineAt(upper, ux), xe, cpLineAt(upper, xe), false, 'upper'); seg(lx, cpLineAt(lower, lx), xe, cpLineAt(lower, xe), false, 'lower');
     if (!pole) nameAt = Math.min(ux, lx);
     zw = 1.6;
-  } else if (/_base_/.test(x.type)) {
-    const e = own.find((a: any) => a.role === 'leg_end'), b = own.find((a: any) => a.role === 'base_low');
-    if (e && b) { const far = Math.abs(b.price - brk) > Math.abs(e.price - brk) ? b.price : e.price;
-      fill.push([e.index, brk], [bi, brk], [bi, far], [e.index, far]); seg(e.index, brk, bi, brk, true, 'neckline') }
-    zig = [];
   } else {
     const br = neck || (up ? upper : lower) || upper || lower, P = (i: number) => br ? cpLineAt(br, i) : brk;
     let pts: CpPt[] = zigA.map((a: any) => [a.index, a.price]);
@@ -885,10 +877,11 @@ DRAWINGS.chart_patterns = (B: Bars, p0: Params) => {
    Shared rules: no value on a candle without trade flow, nor while a window reaches before the first candle that has
    it; inside a window a candle without trade flow adds nothing; a ratio whose divisor is 0 has no value. */
 type TradeMeasure = 'bv' | 'sv' | 'bl' | 'sl' | 'bf' | 'sf';
-interface TradeSums { N: number; first: number; has: Uint8Array; pre: Record<TradeMeasure, Float64Array>; day(m: TradeMeasure, t: number): number }
+interface TradeSums { N: number; first: number; has: Uint8Array; pre: Record<TradeMeasure, Float64Array>; miss: Partial<Record<TradeMeasure, Int32Array>>; day(m: TradeMeasure, t: number): number }
 const tradeMemo = new WeakMap<object, TradeSums>();
-/** the trade flow of the call's candles with running sums (one pass per context; a count the source lacks adds NaN, so
-    a window that reads it has no value); null when the context carries none */
+/** the trade flow of the call's candles with running sums (one pass per context); null when the context carries none. A
+    count the source lacks (NaN) is counted beside the sum (`miss`), never added to it: added, one such candle left every
+    later candle without a value, not only the windows that read it (ERRORS M1414, A3-F2) */
 function tradeOf(c: FlowContext): TradeSums | null {
   const T = c.trade, N = c.rows.N;
   if (!T || T.has.length < N) return null;
@@ -896,14 +889,24 @@ function tradeOf(c: FlowContext): TradeSums | null {
   if (!s || s.N !== N) {
     let first = N; for (let t = 0; t < N; t++) if (T.has[t]) { first = t; break }
     const pre = {} as Record<TradeMeasure, Float64Array>;
-    for (const m of ['bv', 'sv', 'bl', 'sl', 'bf', 'sf'] as const) { const a = new Float64Array(N + 1); for (let t = 0; t < N; t++) a[t + 1] = a[t] + (T.has[t] ? T[m][t] : 0); pre[m] = a }
-    s = { N, first, has: T.has, pre, day: (m, t) => T.has[t] ? T[m][t] : 0 };
+    const miss: TradeSums['miss'] = {};
+    for (const m of ['bv', 'sv', 'bl', 'sl', 'bf', 'sf'] as const) {
+      const a = new Float64Array(N + 1); let gone: Int32Array | null = null;
+      for (let t = 0; t < N; t++) {
+        const v = T.has[t] ? T[m][t] : 0, ok = Number.isFinite(v);
+        a[t + 1] = a[t] + (ok ? v : 0);
+        if (!ok) gone ??= new Int32Array(N + 1).fill(0);
+        if (gone) gone[t + 1] = gone[t] + (ok ? 0 : 1);
+      }
+      pre[m] = a; if (gone) miss[m] = gone;
+    }
+    s = { N, first, has: T.has, pre, miss, day: (m, t) => T.has[t] ? T[m][t] : 0 };
     tradeMemo.set(T, s);
   }
   return s;
 }
-/** the sum of measure m over the candles a..t */
-const tsum = (s: TradeSums, m: TradeMeasure, a: number, t: number) => s.pre[m][t + 1] - s.pre[m][a];
+/** the sum of measure m over the candles a..t; NaN when one of them has no figure of m */
+const tsum = (s: TradeSums, m: TradeMeasure, a: number, t: number) => { const g = s.miss[m]; return g && g[t + 1] > g[a] ? NaN : s.pre[m][t + 1] - s.pre[m][a] };
 /** for every candle with trade flow whose window of W candles lies inside the data: fn(window start, candle) */
 function eachTrade(c: FlowContext, W: number, fn: (s: TradeSums, a: number, t: number) => Num): Series {
   const out = K.series(c.rows.N), s = tradeOf(c);
@@ -914,7 +917,7 @@ const pct = (a: number, b: number): Num => { const v = K.div(a, b); return v ===
 /** 100 x (B - S) / (B + S) in Rupiah over the last W candles */
 const netRatio = (c: FlowContext, W: number): Series => eachTrade(c, W, (s, a, t) => { const B = tsum(s, 'bv', a, t), S = tsum(s, 'sv', a, t); return pct(B - S, B + S) });
 /** the candle's direction against the close before it: 1 up, -1 down, 0 flat or not known (no close on either) */
-const candleDir = (c: FlowContext, t: number) => { const x = c.close[t], y = t > 0 ? c.close[t - 1] : null; return x === null || y === null ? 0 : x > y ? 1 : x < y ? -1 : 0 };
+const candleDir = (c: FlowContext, t: number) => { const x = c.close[t], y = closeBefore(c, t); return x === null || y === null ? 0 : x > y ? 1 : x < y ? -1 : 0 };
 
 /* FL58 Trade Flow · Net Ratio: the net of the aggressive buys over all aggressive trades, in %, over the window; its slow
    line the same over a longer window */
@@ -933,8 +936,9 @@ registerFlow('FL59', (c, p) => {
 });
 
 /* FL60 Trade Flow · Price Gap: per candle the average price the aggressive buyers paid over the average price the
-   aggressive sellers got, minus 1 (a candle needs lots on both sides; both sides of one candle are on one share basis,
-   so a split does not move it), then the mean over the window weighted by each candle's traded Rupiah, in % */
+   aggressive sellers got, minus 1 (a candle needs lots on both sides; its sessions' lots are on one share basis, put
+   there by the caller (shared/price-basis.ts tradedSteps, ERRORS M1401), so a split inside a weekly or monthly candle does
+   not move it), then the mean over the window weighted by each candle's traded Rupiah, in % */
 registerFlow('FL60', (c, p) => ({ value: eachTrade(c, K.W(p, 20), (s, a, t) => {
   let num = 0, den = 0;
   for (let k = a; k <= t; k++) {
@@ -959,7 +963,7 @@ registerFlow('FL61', (c, p) => {
   const x = new Float64Array(N), y = new Float64Array(N);
   for (let t = 0; t < N; t++) {
     const B = s.day('bv', t), S = s.day('sv', t); x[t] = B + S > 0 ? (B - S) / (B + S) : 0;
-    const a = c.close[t], b = t > 0 ? c.close[t - 1] : null; y[t] = a === null || b === null || !b ? 0 : Math.max(-MOVE_LIMIT, Math.min(MOVE_LIMIT, 100 * (a / b - 1)));
+    const a = c.close[t], b = closeBefore(c, t); y[t] = a === null || b === null || !b ? 0 : Math.max(-MOVE_LIMIT, Math.min(MOVE_LIMIT, 100 * (a / b - 1)));
   }
   const run = (v: (t: number) => number) => { const a = new Float64Array(N + 1); for (let t = 0; t < N; t++) a[t + 1] = a[t] + v(t); return a };
   const px = run(t => x[t]), py = run(t => y[t]), pxx = run(t => x[t] * x[t]), pxy = run(t => x[t] * y[t]), pyy = run(t => y[t] * y[t]);

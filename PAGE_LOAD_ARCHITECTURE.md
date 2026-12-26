@@ -9,6 +9,9 @@ Where it runs: the design below is the code of `077747c4` (ERRORS M651 A and B, 
 runs it after the push of `main` the user confirmed on 2026-12-11; the live site runs the older page code until `live`
 moves (section 8 says what the live site already gets).
 
+One instrument's whole road (publisher, bucket, terminal-api, browser, live prices), with the traps and what edgefinance.id copies:
+`PAGE_PERFORMANCE.md` section 7.
+
 ## 1. The parts
 
 | Part | What it is | Where |
@@ -25,7 +28,8 @@ Three kinds of page reach their data differently:
 - **Page-file pages** (Overview, Sector Analysis, Radar, Watchlist, Corporate Actions, Broker P&L, Leaderboard): an
   index, then files by name and sha256, through `apps/edge-bff/app/pages.py` (`PageFiles`).
 - **Worker pages** (Screener, Backtest): a catalog and answers from a worker, through `app/screener.py` and
-  `app/backtest.py`.
+  `app/backtest.py`. The new Screener (EXEC-SCREENER-SIMPLE, a lab tab) the same way from the screener-table service, through
+  `app/screener2.py`: its list and dates are first reads (section 3), its questions are POSTs.
 - **The Terminal**: per-ticker bundles and cuts from terminal-api (`apps/edge-bff/terminal`; the user: "Terminal jangan
   disentuh").
 
@@ -82,6 +86,10 @@ code (`shared/price-rows.ts`), the newest window drawn (1D 250, 4h 500, 1h and 1
 the first view of the pattern needs, three times its length and at least 60 bars before it, at most 6,000 bars: EXEC-REFINE-23DEC D5, 2026-12-23,
 `pattern_scan/src/api.ts` `windowRows`); a dataset the plan does not hold answers `locked` and the
 plot area says so.
+Since CP241 (EXEC-CHART-PATTERNS, 2026-12-26; ERRORS M1422) those files are read once the person goes to the chart; what a pattern's first
+view needs is read before the click ("What is read before it is asked for", below) from what the scan kept beside its result
+(`GET /api/pattern-scan/v1/candles`: answered from edge-bff's memory, no worker woken and no price read from the database for a person; the memory
+is filled beside the requests, by the scan that ends, after a start and when a newer result is stored), within the same plan's rights.
 Measured: locally (the worker's bench, 2026-12-11, files served from the same machine) the Broker P&L part loads in
 5.9 s and the Leaderboard part in 4.7 s; on Railway, where the files come from the bucket, the worker's start of
 2026-12-08 (deployment `2828d612`, both parts at once) took 31.1 s and 29.2 s. A sleeping service itself starts in 1-3 s
@@ -100,7 +108,8 @@ service and a few reads of the account, and it could ask only once its document 
   addresses of the account's reads it made before it was shown (`ml.open.ask`, a `user` key: gone at a sign-out or with
   another account). At the next opening on that tab the shell sends exactly those; the page takes an answer only when it is
   about to ask for exactly that, else it asks itself. No rule about tickers, timeframes, plans or addresses is repeated in
-  the shell. An answer is kept in memory only, for one taker, 20 s at most.
+  the shell. An answer is kept in memory only, for one taker, 20 s at most. What the page did not ask by the end of its opening
+  (another `/bundle` text, a read it no longer makes) is ended then, not left open for those 20 s (ERRORS M1145).
 - *When.* Together with the shell's own read of the session, in a browser whose last session was an account's (the mark
   `lastLogin`) and with that session's write token (kept beside the ask; it opens nothing without the session's own cookie).
   The server decides on the cookie as for any request. No session, one that still waits for the authenticator, another
@@ -220,12 +229,22 @@ changed as a timeframe is (`main.ts` `switchTo`; the one door is `app/pick.ts`):
 data is asked for with the session, the lists and the data worker the page already has (one `/bundle` and the ticker's files), the
 chart in view stays whole under the ring, and then the parts are built again in the page. What the page keeps over such a build names
 itself (`app/life.ts` `PAGE_ATTRS`, `pageLong`; the Watchlist panel's rows and place, `app/rail.ts`). Any failure loads the page on
-the stored ticker, as before. Still a load: a saved layout opened from the Layout menu, a sign-in, an address. Guards:
+the stored ticker, as before. A module that keeps an element it made once lets it go with the build (`onEveryDispose`; ERRORS M1193,
+`terminal/tests/data/life.test.ts`). Still a load: a saved layout opened from the Layout menu, a sign-in, an address. Guards:
 `terminal/tests/data/pick.test.ts`, `verification/terminal_api/terminal_look/ticker_switch_check.mjs`.
 
-**What is read before it is asked for (UD605, UD607, ERRORS M1087, M1088).** Two pages know what the next press asks and no plan
+**A ticker that comes back (UD719, ERRORS M1173, the user 2026-12-26).** The page keeps its last loads (`terminal/src/data/live.ts` `VISITS`: the
+answer of `/bundle` and what the worker read, at most 8 and 150 MB, 30 minutes from the last time they were found current; two for a chart of the
+multi-chart, one in a tab put away for a minute). A ticker or timeframe that comes back is built from them: no request stands before the
+chart. The order then: the chart; its one `/bundle` beside it (counted as every opening); the same announcement: nothing more; a newer one: built in place from
+that answer, the view kept; refused (401, 403, 404): the page starts again on that ticker and says so; any other failure: what is drawn stays. Its live
+bars are the ones held when no candle can have opened since the stream last followed it (`liveFeed.upToDate`), else the chart waits for the snapshot as a first opening
+does. The benchmark's prices are read once for the tickers compared with it. Measured, 200 ms from the server: 40 to 88 ms on the day's chart against 507 to 670.
+
+**What is read before it is asked for (UD605, UD607, ERRORS M1087, M1088; CP241, M1422).** Three pages know what the next press asks and no plan
 counts it: the Screener's preview of the row under the pointer and of the rows beside the one shown (`screener/src/preview-ahead.ts`),
-and the file of a Leaderboard tab the pointer rests on (`leaderboard/src/data.ts` `ahead`). The press takes the same request
+the file of a Leaderboard tab the pointer rests on (`leaderboard/src/data.ts` `ahead`), and the candles of the Pattern Scan rows drawn
+(`pattern_scan/src/ahead.ts`: one request for all of them, whatever their timeframes, at most 60 stocks, 600 held). The press takes the same request
 (PAGE_PERFORMANCE.md rule 7).
 
 ## 3. Hints: how a read starts with its document
@@ -242,7 +261,7 @@ answer instead of asking again (`apps/edge-bff/app/shell_files.py`: `fetch_hint`
 - Which first reads belong to which page is registered beside the routes (`shell_files.first_read`, in
   `app.state.first_reads`): `PageFiles.routes` registers every page-file family's index; the Backtest registers its
   catalog and the Screener's (`app/backtest.py`), the Screener its catalog, universe, saved screens, own metrics and
-  watchlist (`app/screener.py`). The Terminal's four reference lists were named too until UD601 step 1 (2026-12-24): they come
+  watchlist (`app/screener.py`), Pattern Scan its stored results of every timeframe, Strict (`app/pattern_scan.py` `FIRST_READ`, 2026-12-26). The Terminal's four reference lists were named too until UD601 step 1 (2026-12-24): they come
   with its `/bundle` now, so its document names none. The user
   2026-12-11, UD199: "Go with option B". `tests/test_first_reads.py` holds each list to what the page's source asks at
   its start, and opens a page in Chromium to see each read asked once, by the hint.
@@ -273,13 +292,17 @@ UD647 every page's do (`apps/edge-bff/shared/opening-ask.ts`, "any page's reads 
   frame at `<address>?ahead=1` and asks the kept reads a moment later (`askReads`). With tabs this is
   `shared/workspace-tabs.ts` `syncFrames`; without tabs (the live site, a phone, a visitor's example) it is `PageFrame` in
   `static/edge-app.js`, which decides once for a frame: a later drawing of the shell must not change the address, or the frame
-  would load again. An answer is one page's (`takeOpening`), is dropped when nobody took it within 20 s, and an answer that is
-  no success is nobody's: the page asks itself.
+  would load again. An answer is one page's (`takeOpening`), and an answer that is no success is nobody's: the page asks itself.
+  What was sent and the page did not ask (it holds that file from its last visit, shows another view, or asked it itself after
+  a write) is ended when that page's opening is over (`endUntaken`: at `pageOver` for a page, at `keepReads` and at a new
+  `/bundle` text for the Terminal; ERRORS M1145), and after 20 s when the page never ran (`HOLD_MS`). It is then no longer in
+  the page's kept list, so the next opening does not send it.
 - **The server's side.** `?ahead=1` on a frame's document means its reads are on their way: the document names no first-read
   hints (`main.py` `page_app`), so no read is asked twice. Any other address keeps the hints.
 - **Only reads.** A GET of this site's API (`READ` in `opening-ask.ts`); a POST is never repeated from what was seen (it may
   start a job or count against a limit). The Screener's run and previews, the Backtest's and Pattern Scan's `/bundle` and Broker
-  P&L's worker questions are asked by the page as before. The Terminal's `/bundle` is its own declared ask (UD601).
+  P&L's worker questions are asked by the page as before; Pattern Scan's first chart does not wait for its `/bundle` since CP241: its
+  candles are a GET of this door, so they leave with the click. The Terminal's `/bundle` is its own declared ask (UD601).
 - **Nothing names a page or a file.** A page that would ask something else (a newer publication, another saved view) asks it
   itself, and that is what its next opening sends; a kept file address a newer publication replaced answers 409 without a body
   (`app/pages.py`), once. `tests/test_first_reads.py`
@@ -347,13 +370,46 @@ recent part, the full build, a new year), not with every new session of 861 stoc
 five numbers a session and the details of their marked sessions to the same two parts (A6: its six largest buyers and their
 count); measured on BBRI's stand-in, the recent part grows from about 23 to 28 KB gzip.
 
+An asset's intraday candles in parts (EXEC-CRYPTO-PAGES T1, `apps/asset-publisher/publisher.py`, 2026-12-24; written to the
+branch, no page reads them yet: step T2). A coin trades every hour of every day, so BTC's 5m history is 974,789 candles
+(19 MB gzip) where a stock's is about 7,400. Each timeframe is cut at calendar months into blocks of at most 10,000
+candles (5m a month, 15m three, 30m six, 1h a year, 4h four years). The manifest names the block of the newest candle as
+`files.current` and the one before it as `files.archive`, a stock's two names, so an opening chart reads between one and
+two blocks (about 15,000 candles and 350 KB for BTC); the blocks before them are listed under `older` and are read only
+when a chart asks for them. A closed block's file never changes, so a day's publication writes the current blocks only.
+Measured: `verification/asset_door/publisher_trial/README.md`.
+
 A per-ticker dataset asked only when it is needed (EXEC-TRADE-FLOW-IND, 2026-12-24): the stock's trade flow, the dataset
 `trade_flow` (yearly files named in the stock's manifest, `apps/terminal-publisher/trade_flow.py`), is not part of the
 chart's first `/bundle`. The Terminal asks it in a `/bundle` of its own the first time an indicator whose registry entry
 says `needs: trade_flow` is computed for the ticker (`terminal/src/data/live.ts` `loadTradeFlow`,
-`app/flowIndicators.ts` `wantTrade`), keeps the answer for the ticker while it is open, and draws those indicators when it
+`app/flowIndicators.ts` `wantTrade`), keeps the answer while the ticker stays open and its publication is the same (`KEPT_FLOW`: a timeframe change, which
+builds the page's data again, asks nothing; a load of the page reads it anew; ERRORS M1406), and draws those indicators when it
 arrives; a chart without such an indicator downloads nothing more. The legend says why there is no value while it loads,
 when the stock has no file, or when the plan does not hold the dataset. A year is 6 to 7 KB gzipped (236 rows).
+
+An instrument of the asset door in the Terminal (EXEC-CRYPTO-PAGES T2; on the beta since 2026-12-25, `d1a8ff333`, for its administrator). The asset shelf has two
+reference lists of its own, `assets` and `asset_logos`. Who asks them, and how:
+- a principal that holds everything (`*`, known from the session answer alone: the beta's owner) asks them in the opening's
+  one `/bundle` with the four stock lists (six names; terminal-api takes eight), so a coin opens with one request as a stock does;
+- a plan that holds the data set `assets` without `*` is known only once its catalog is read, after that request has left: it
+  asks the two lists by their own route (two requests more, beside the files);
+- anyone else asks nothing of the shelf. A remembered coin's one `/bundle` is refused (403), the page opens the stock it would
+  open without one and says "PEPE is not a ticker in EDGE; showing …" (the live site, where the data set is lab).
+The opening's text the shell sends early (UD601) is built from the same list of names, so it is the page's own request for
+that principal (measured in the shell with a coin's tab reloaded: one request, sent before the session answered, no address
+twice; `apps/edge-bff/tests/test_opening_ahead_browser.py` `test_a_coin_opens_as_a_stock_does`). An asset's `/bundle` answer carries its manifest's `instrument` (`market`: name, clock, trading days of a
+year and a week; `benchmark`), from which the page takes everything it shows differently from a stock: no second request
+tells it "this is a coin". Its benchmark's prices (Statistics, Relative performance) are read when that panel first draws,
+as IHSG's are. Measured on the stand-in with lists of the real size (`look_check_assets.mjs` E2, best of 3): a coin's page
+362-446 ms from the address to the chart, a stock's 769-819 ms (the stock also reads and folds its broker files).
+
+Its live prices (EXEC-CRYPTO-PAGES T3) come through the stream every live price comes through (`GET /api/v1/live/bars`), from
+Redis-Assets instead of the IDX's Redis; the page waits for its first snapshot as for a stock's (`LIVE_WAIT_MS`, 1.5 s at most). One
+difference in the order: a stock's stream leaves beside its `/bundle`; the first coin of a class leaves when that answer is here, because what
+the coin is compared with (its market's benchmark) is in it, and one stream carries both; the next one of the class leaves beside its own (M1173). It is one of the reads the shell keeps, so from
+the second opening on it travels with the click. A 24-hour market's 5m snapshot is larger than the IDX's (up to 876 bars a ticker,
+three days: they must join the stored prices; 281 KB for a coin and BTC, 1.3 KB on the day's chart), sent once per connection.
 
 ## 6. Measured (2026-12-11, before the deploy and on the beta after it)
 
@@ -438,7 +494,7 @@ read the session again and downloaded its broker files beside its price. Now:
   suspected, not proven (M1033); terminal-api logs the time of each step of a grant over 500 ms (`grant_slow`). UD547 (the
   round's short read) is the other half.
 - **What the reads sent with the opening do not reach** (section 3a, UD647): a page's first reads that are a POST (the Screener's
-  run and previews, Pattern Scan's and the Backtest's `/bundle`, Broker P&L's worker questions) still start after the page's
+  run and previews, the Backtest's `/bundle`, Broker P&L's worker questions) still start after the page's
   script ran; the Terminal opened by a click in a new tab; the polled live quotes (`shared/live-quote.ts`). Owner: the main agent;
   trigger: the user's choice after the measurement on the beta (EXEC.md register UD648).
 - **edge-bff's memory is empty after a restart** (M651 C, UD197: left).

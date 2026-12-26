@@ -1653,7 +1653,7 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
 - Usulan (belum diputuskan): menawarkannya di Screener dan Backtest (form, label, uji golden, gerbang look-ahead untuk
   Backtest). Ditanyakan ke user bila diminta; user 2026-12-17: "Go 1A 2A" (1A: bukan bagian eksekusi alert).
 
-## SCREENER-PARAM — modul Screener baru dengan pilihan tetap (usulan 2026-12-23, isi ditentukan 2026-12-24, menunggu go)
+## SCREENER-PARAM — modul Screener baru dengan pilihan tetap (usulan 2026-12-23; rencananya `EXEC.md` EXEC-SCREENER-SIMPLE, menunggu go)
 
 - User 2026-12-23: "kita akan bikin modul baru, yang mana modul ini saat ini ada di main. Kemudian setelah nanti review dan
   lain-lain, modul ini akan digunakan untuk live site. Bisa nggak kamu review dulu indikator-indikator baik technical, edge,
@@ -1669,6 +1669,37 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
     scratch menggunakan Edge design agar konsisten dengan page-page lainnya kecuali page screener." Go ini hanya untuk mockup.
     Mockup dikirim 2026-12-24; kode tanpa data pasar: `verification/screener/param_mockup/`.
   - UD625: tinjauan user atas mockup itu, sebelum rencana pembangunan ditulis.
+    2026-12-25: user: "lanjut mockup screener baru, angka batas dan length bisa diketik bebas". Batas angka di 107 filter dan length
+    SMA/EMA/RSI (1-250) sekarang bisa diketik di mockup; menunggu tinjauan versi ini.
+    2026-12-25: user mengirim file opsi B: "pake template yang ini, coba edit dulu". Screener baru dibuat di atas template opsi B.
+    2026-12-25: user: "Untuk length, coba siapkan yang umum saja deh ... Kita buat parameterize saja semua": tidak ada angka yang diketik, semua dari daftar; menunggu tinjauan.
+    2026-12-25: user meminta daftar indikator, filter, dan parameternya, dengan contoh "Greater than [value atau angka fix input user] ... not in ..., Change 5D, change 10D | Invetor Board
+    (Dom/ Foreign), Rolling days (5/20)": dikirim sebagai Excel (159 indikator). Angka batas diketik user, parameter tetap; data broker perlu 100 hari (sekarang 60). Menunggu tinjauan.
+    2026-12-25: arah dari user: "karena kita akan membuat page screener baru, yang mana rencananya screener ini akan kita rilis di live, tapi pertama-tama kita akan buat dulu di main. Assume
+    semuanya pakai worker ... Kita mau bikin screener yang simple, yang straightforward, terutama dari sisi filter atau operator dan angkanya." Ini arah, belum go untuk membangun. Usulan agen:
+    worker baru yang terpisah, memuat data lalu menghitung semua kombinasi tetap sekaligus ke satu tabel di memori, permintaan user hanya membandingkan; tiga jenis filter (angka, garis, sinyal).
+    Diukur 2026-12-25 di wadah agen (700 saham, data asli): 4.900 SMA hari ini 3 ms, 250 hari 0,15 detik; Net Flow / Turnover untuk 89 broker x 4 rolling x 2 board x 21 hari 0,1 detik sesudah
+    persiapan 0,4 detik, 42 MB; satu filter 0,013 ms atau kurang. Perkiraan sebelumnya (49 menit untuk 1 broker pilihan) berasal dari worker lama yang menghitung satu per satu dan tidak berlaku.
+    Indikator Flow lain belum diukur.
+    2026-12-25: arah biaya dari user: "Saya lebih arahnya juga ke arah cost." lalu "Kenapa tidak datanya ada di DuckDB dan worker bisa sewaktu-waktu mengakses datanya DuckDB on demand? ... RAM-nya
+    idle saja, misalkan 200 MB." Diukur di wadah agen (DuckDB, 2 thread, 700 saham): tabel siap pakai 2.300 deret x 21 hari (angka buatan) = file 127 MB; program Python diam 84 MB, sesudah 120
+    permintaan 128 MB; 1 filter 1,3 ms, 3 filter 4,7 ms, 8 filter 12,6 ms (median); 7 SMA dari harga asli lewat SQL 0,05 detik (setahun) dan 0,18 detik (seluruh riwayat). Belum diuji: banyak
+    user bersamaan, deret 1 broker pilihan (sekitar 10.000 deret), dan di Railway. Usulan: pekerjaan harian menghitung dengan rumus Terminal lalu menulis file; server kecil membacanya per permintaan.
+    2026-12-25: garis besar rencana dikirim ke user (pertanyaannya: "Kalau yang ini kira-kira plan-nya apa? Berarti semua data akan dihitung in advance dulu kan setiap kali ada perubahan data
+    atau data baru masuk?"), belum disetujui: (0) uji di Railway: banyak user, 1 broker pilihan, memori; (1) tugas hitung: 159 indikator dengan rumus Terminal ke satu file, dihitung ulang penuh
+    setiap terbitan baru, file lama tetap dipakai bila gagal; (2) server kecil: tiga jenis filter (angka, garis, sinyal), Radar, batas per user; (3) halaman di template opsi B, beta untuk admin;
+    (4) angka dicocokkan dengan Screener lama; (5) live sesudah go user, lalu worker lama dimatikan bila tidak ada pembaca lain. Tiga jenis filter (angka, garis, sinyal) dijelaskan
+    ulang; user menjawab "ok" untuk menambah perubahan 5 / 10 hari ("terutama untuk Flow") dan "ok" untuk menunda perbandingan dengan kebiasaan saham itu sendiri, lalu meminta Excel diperbarui:
+    `Daftar_Screener_Baru_v2.xlsx` dikirim 2026-12-25 (158 indikator, FL01 tidak dimasukkan). User 2026-12-25: "Crosses boleh" (Crosses above / below angka masuk ke jenis
+    Angka). N pada "dalam N hari terakhir" diketik user, 1-20 ("Ya, boleh diketik", 2026-12-25).
+    `Daftar_Screener_Baru_v3.xlsx` dikirim 2026-12-25 (158 indikator; 114 Angka, 79 di antaranya Crosses; 43 Garis; 50 Sinyal; perkiraan tabel 423 MB, 131 MB tanpa Crosses untuk 1 broker pilihan).
+    Alur data yang dibaca 2026-12-25 (Monitoring_Price_ALL, terminal_publish_signal, Monitoring_Stockbit_Update, log terminal-publisher dan screener-worker; WIB): harga dimuat 17:01-17:06,
+    terbit 17:12-17:24 (15-23 Desember), koreksi pagi 06:00 terbit sekitar 06:10-06:15; broker hanya masuk sesudah putaran Stockbit manual (24 Desember 13:06-15:24 untuk enam hari, terbit 15:50; putaran
+    satu hari sekitar satu jam), jadi tertinggal 6 sesi pada 23 Desember; screener-worker baru membaca terbitan saat ada yang memakainya, 19-157 detik. File lama dihapus 10 menit sesudah terbit.
+    Usulan: tugas hitung Screener baru dimulai oleh terbitan, bukan oleh jam.
+    User 2026-12-25: "sembari buat rencana. sekaligus kirimkan HTML-nya. Yang akan dijadikan page nanti di admin. Plus mockup-nya.": rencana detail di `EXEC.md`
+    EXEC-SCREENER-SIMPLE (menunggu go, UD921), halamannya `verification/screener/new_screener/`. User bertanya "belum ada indikator trade flow ya?" lalu mengirim gambar
+    FL58-FL62: lima indikator itu masuk (`Daftar_Screener_Baru_v4.xlsx`: 163 indikator, 119 Angka, 87 di antaranya Crosses, 43 Garis, 50 Sinyal, perkiraan tabel 485 MB).
   - UD626: tinjauan user atas mockup statis Screener LAMA dengan tema EDGE (user 2026-12-24: "coba sekarang screener OLD di
     refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis"). Hanya tampilan, fungsi tetap; belum go untuk
     mengubah halamannya. Kode tanpa data pasar: `verification/screener/old_refined_mockup/`.
@@ -1856,6 +1887,34 @@ di komputernya, atau pengukuran berikutnya atas pembukaan Terminal; pemilik: age
 
 Di layar ponsel (390 dan 360 px) catatan di samping nama indikator broker berakhir "No broke…". Kalimat lengkapnya ada di atas
 chart. Dikerjakan bersama perubahan berikutnya pada baris legenda indikator atau tata letak ponsel Terminal; pemilik: agen utama.
+
+## CHANNEL-PATTERN — pola channel (arah user 2026-12-23, belum ada go membangun)
+
+User 2026-12-23, galeri wedge I2 gambar i17: "mirip channel, tapi di catat saja spek ini karna nanti kita juga akan bentuk
+channel pattern."; di galeri I1: "lebih ke channel" untuk i02, i10, i14, i16, i19, i24 dan "lebih ke channel atau double
+top" untuk i23. Pola baru dibangun lewat CHART_PATTERNS.md bagian 6 (riset standar dulu) sesudah user memberi go.
+
+Contoh pertama (gambar dan sahamnya di kunci galeri `verification/chart_patterns/out/wedge_gallery/key-I1.json` dan
+`key-I2.json`, di luar Git; jawabannya di `labels/wedge_answers.txt`). Kedelapannya channel NAIK yang ditembus ke bawah
+(mesin menyebutnya Rising Wedge):
+
+| Gambar | Garis menyempit | Candle di dalam | Lebar (ATR) | Naik garis atas / bawah (kali lebar) |
+|---|---|---|---|---|
+| I1 i02 | 11% | 59 | 5,2 | 0,64 / 1,36 |
+| I1 i10 | 3% | 66 | 4,1 | 0,46 / 0,56 |
+| I1 i14 | 12% | 27 | 3,5 | 1,00 / 1,00 |
+| I1 i16 | 8% | 40 | 2,6 | 0,09 / 0,18 |
+| I1 i19 | 6% | 45 | 3,3 | 0,83 / 1,16 |
+| I1 i23 | 19% | 55 | 5,6 | 0,07 / 0,16 |
+| I1 i24 | 15% | 44 | 5,8 | 0,44 / 0,47 |
+| I2 i17 | 25% | 102 | 3,2 | 0,44 / 0,63 |
+
+- Yang sudah terbaca: dua garis searah dan hampir sejajar (menyempit 3% sampai 25%). Wedge sekarang mulai di 18% (Strict),
+  jadi antara 18% dan 25% kedua nama bertemu: wedge yang user terima mulai dari sekitar 18%, i17 (25%) channel.
+- Belum diketahui: channel turun (belum ada contoh), channel mendatar lawan `resistance_breakout` / `support_breakdown`
+  (keluarga sideways), jumlah sentuhan minimum, dan breakout mana yang dilaporkan (searah atau berlawanan channel).
+- Di mesin sekarang: wedge yang nyaris sejajar ditolak `converges` (`wedge.minConverge`), jadi channel tidak dilaporkan
+  sebagai pola apa pun sampai pola ini ada.
 
 ## PUBLISHER-SPEED-2 — dari selesainya putaran Stockbit sampai data terbit: sisa usulan percepatan publisher (P1-P4 disetujui dan dibangun lalu ditunda user 2026-12-25 dan dikeluarkan dari branch, `EXEC.md` EXEC-PUBLISHER-SPEED-2; P5 dan P6 usulan, belum disetujui)
 

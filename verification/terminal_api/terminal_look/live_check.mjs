@@ -95,9 +95,12 @@ async function open(tf, extra = {}, more = {}) {
   p.on('pageerror', e => errs.push(`${tf} ${e.message} ${(e.stack || '').split('\n').slice(1, 4).join(' < ')}`));
   // a failed load is named by its address (the console's own line does not say which); other console errors count as they are
   p.on('console', m => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errs.push(`${tf} console ${m.text()}`) });
-  // the stand-in serves no bond list (serve.mjs REFS); the page reads none then (live.ts, reference('fixed_income').catch)
-  const known = new Set(['/api/terminal/v1/reference/fixed_income']);
+  // what this stand-in serves nobody and the page does without: the bond list, the asset shelf (SHELF is off here), the alerts
+  const known = new Set(['/api/terminal/v1/reference/fixed_income', '/api/terminal/v1/reference/assets', '/api/terminal/v1/reference/asset_logos',
+    '/api/v1/alerts', '/api/v1/alerts/settings', '/api/v1/alerts/telegram']);
   p.on('response', r => { const at = new URL(r.url()).pathname; if (r.status() >= 400 && !known.has(at)) errs.push(`${tf} ${r.status()} ${at}`) });
+  /* a candle's width and the plot's: a price axis a pixel or two wider after a new price leaves room for a part of a candle less */
+  await p.addInitScript(() => { window.viewOf = () => { const ts = document.querySelector('#chart').__smoothNav?.chart?.timeScale(); return ts ? { bar:ts.options().barSpacing, plot:ts.width() } : null } });
   await p.addInitScript(([tf, extra]) => { if (sessionStorage.getItem('s')) return; sessionStorage.setItem('s', '1');
     localStorage.setItem('ml.tf', tf); localStorage.setItem('ml.symbol', 'BBRI'); localStorage.setItem('ml.stats.collapsed', '0');
     for (const [k, v] of Object.entries(extra)) localStorage.setItem(k, v) }, [tf, extra]);
@@ -106,7 +109,7 @@ async function open(tf, extra = {}, more = {}) {
   await p.waitForTimeout(800);
   return { ctx, p };
 }
-const probe = (p, k = 3) => p.evaluate(k => ({ n:__terminalLive.n(), draws:__terminalLive.draws, ms:__terminalLive.ms, range:__terminalLive.range(),
+const probe = (p, k = 3) => p.evaluate(k => ({ n:__terminalLive.n(), draws:__terminalLive.draws, ms:__terminalLive.ms, range:__terminalLive.range(), view:viewOf(),
   candles:__terminalLive.candles(k), badge:document.querySelector('.tf-note.live-note')?.textContent || null }), k);
 /** waits until the page has drawn `draws` changes in place (or a new build: `n` changed), at most `ms` */
 const until = (p, fn, arg, ms = 8000) => p.waitForFunction(fn, arg, { timeout:ms, polling:'raf' }).then(() => true, () => false);
@@ -130,12 +133,13 @@ async function glideOf(p, from, real) {
 const glideOk = g => g.ended && g.onItsWay >= 2 && g.outside === 0 && g.wickInBody === 0 && g.wrongLabels === 0
   && same(g.end.open, g.real.o) && same(g.end.high, g.real.h) && same(g.end.low, g.real.l) && same(g.end.close, g.real.c);
 /** the coloured block of the newest candle's labels on the left price axis around `y` (the countdown label's middle, in
-    the chart's own pixels): how many separate runs of label colour a column crosses, the block's height, a label's height */
+    the chart's own pixels): how many separate runs of label colour a column crosses, the block's height, a label's height
+    (fs x 21/12, CHART_INTERACTIONS.md C18) */
 async function axisBlock(p, y) {
   if (y == null) return null;
   const box = await p.evaluate(() => { const c = document.querySelector('.tv-lightweight-charts'), r = c.getBoundingClientRect();
     const td = c.querySelector('tr td'), a = td.getBoundingClientRect(); return { x:a.left, y:r.top, w:a.width, font:12 } });
-  const label = 1.5 * box.font, clip = { x:Math.round(box.x), y:Math.round(box.y + y - 4 * label), width:Math.max(8, Math.round(box.w)), height:Math.round(8 * label) };
+  const label = 21 / 12 * box.font, clip = { x:Math.round(box.x), y:Math.round(box.y + y - 4 * label), width:Math.max(8, Math.round(box.w)), height:Math.round(8 * label) };
   const png = await p.screenshot({ clip });
   return p.evaluate(async ([data, label]) => {
     const img = new Image(); img.src = 'data:image/png;base64,' + data; await img.decode();
@@ -232,14 +236,16 @@ const BADGE = /^Delayed 10 min · updated \d\d:\d\d WIB$/;
   check('daily: a bar of a stored session is never drawn (storage wins)', JSON.stringify(before) === JSON.stringify(after), { before, after });
 
   // a new session: the page is built again with it, the view kept at the newest candles
-  const r0 = (await probe(p)).range, n0 = (await probe(p)).n, X1 = nextDay(X);
+  const { range:r0, view:v0 } = await probe(p), n0 = (await probe(p)).n, X1 = nextDay(X);
   LIVE.push([D('BBRI', X1, up.c, up.c + 10, up.c - 30, up.c - 20, 1e6)]);
   const built = await until(p, n => __terminalLive.n() > n, n0, 25000);
   const s2 = await probe(p);
   const marks = await p.evaluate(() => { const at = n => performance.getEntriesByName('terminal:' + n).at(-1)?.startTime; return { build:at('live build'), drawn:at('live candles drawn') } });
   R.dailyNew = { built, n:[n0, s2.n], range:[r0, s2.range], last:s2.candles.at(-1), buildMs:marks.drawn && marks.build ? Math.round(marks.drawn - marks.build) : null };
   check('daily: a new session builds the page again with its candle', built && s2.n === n0 + 1 && s2.candles.at(-1).time === X1, R.dailyNew);
-  check('daily: the view moves on by the new candle', s2.range && Math.abs((s2.range.to - r0.to) - 1) < .01 && Math.abs((s2.range.from - r0.from) - 1) < .01, R.dailyNew);
+  const less = (v0.plot - s2.view.plot) / v0.bar;                          // candles the plot has less room for (its axis grew)
+  check('daily: the view moves on by the new candle, its candles as wide as before', s2.range && Math.abs((s2.range.to - r0.to) - 1) < .01 && Math.abs(s2.view.bar - v0.bar) < 1e-6
+    && Math.abs((s2.range.from - r0.from) - 1 - less) < .02, { ...R.dailyNew, v0, v1:s2.view, less });
   check('daily: the badge after the build', BADGE.test(s2.badge || ''), s2.badge);
 
   // the user holds the mouse down: no build; after: one

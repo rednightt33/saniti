@@ -7,6 +7,8 @@
                                         the page posts again)
      GET  /stored?timeframes=&profile=  CP56: the stored results as they are (the page shows them when it opens); state
                                         "none" when none is stored
+     GET  /candles?profile=&<timeframe>=<stocks>   CP241: the candles the first view of these stocks' patterns needs, kept
+                                        since the scan; read for the rows in view before a click (ahead.ts)
      /api/terminal/v1/reference/logos, /logo/<T>   the Terminal's issuer logos (shared/issuer-logos.ts)
    The chart's candles (CP70 B, the user 2026-12-18: "B"): no longer the worker's /bars (which waited for a sleeping worker)
    but the stock's published files through terminal-api, the path the Terminal reads: POST /api/terminal/v1/bundle
@@ -24,7 +26,7 @@ import { barRows, priceRows, type PriceRow } from '../../shared/price-rows.ts';
 import { readReferenceBytes, refCache, referenceJson, type RefAnswer, type RefCache } from '../../shared/reference-file.ts';
 import { warmDelay } from '../../shared/warming.ts';
 import { historyBars } from './model.ts';
-import type { Bars, PatternScanApi, Profile, Result, ScanAnswer, Tf } from './types.ts';
+import type { Bars, KeptCandles, PatternScanApi, Profile, Result, ScanAnswer, Shares, Tf } from './types.ts';
 
 /* UD647 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
    when it sent them ahead, and noted for the next opening */
@@ -115,12 +117,16 @@ export async function bundleBars(ticker: string, tf: Tf, from: string | null = n
   return barsOf(ticker, tf, rows, from);
 }
 
+/** one address for the stocks of every timeframe, short enough for the door that sends a page's reads with the click (shared/opening-ask.ts READ) */
+export const candlesUrl = (profile: Profile, asked: Partial<Record<Tf, string[]>>) => `${BASE}/candles?profile=${profile}` + Object.entries(asked).map(([tf, t]) => `&${tf}=${(t as string[]).map(enc).join(',')}`).join('');
+
 export const live: PatternScanApi = {
   scan: (timeframes: Tf[], profile: Profile) => post<ScanAnswer>(`${BASE}/scan`, { timeframes, profile }),
   poll: (key: string) => get<ScanAnswer>(`${BASE}/scan/${enc(key)}`),
   stored: (timeframes: Tf[], profile: Profile) => get<(ScanAnswer & { stored?: Record<string, { fresh?: boolean | null }> }) | { state: 'none' }>(`${BASE}/stored?timeframes=${enc(timeframes.join(','))}&profile=${enc(profile)}`)
     .then(a => (a && a.state === 'done' ? { result: a.result, stale: timeframes.filter(t => !a.result.timeframes[t] || a.stored?.[t]?.fresh === false) } : null)),
   bars: (ticker: string, tf: Tf, from?: string | null) => bundleBars(ticker, tf, from ?? null),
+  candles: (profile: Profile, asked: Partial<Record<Tf, string[]>>) => get<KeptCandles>(candlesUrl(profile, asked)),
   // the Terminal's issuer logos: the Watchlist's list and images (shared/issuer-logos.ts); a viewer without them sees
   // monograms (the reference answers a presigned URL on the bucket: the page's policy is the Watchlist's, app/main.py)
   logos: () => readIssuerLogos(() => get<{ url: string; sha256: string | null }>('/api/terminal/v1/reference/logos')).catch(() => ({})),
@@ -163,16 +169,23 @@ export function cachedBars(api: PatternScanApi, sleep: (ms: number) => Promise<v
 
 /** runs a scan to its end: POST, then GET the key while the worker answers 202 (`progress` gets its share, 0 to 1); a key
     the worker no longer knows (404, a restart) is posted again once. `cancelled` stops the polling of a scan a newer one
-    replaced. */
-export async function runScan(api: PatternScanApi, timeframes: Tf[], profile: Profile, progress: (p: number) => void,
+    replaced. A poll the server could not answer (5xx, or no answer) is asked again, POLL_AGAIN times in a row at most: the worker goes
+    on meanwhile, and one lost answer ended a screen of minutes (ERRORS M1430) */
+export const POLL_AGAIN = 4;
+export async function runScan(api: PatternScanApi, timeframes: Tf[], profile: Profile, progress: (p: number, by?: Shares) => void,
   cancelled: () => boolean = () => false, waitMs = 700) {
-  let a = await api.scan(timeframes, profile), again = true;
+  let a = await api.scan(timeframes, profile), again = true, lost = 0;
   while (a.state === 'running') {
-    progress(a.progress);
+    progress(a.progress, a.timeframes);
     await new Promise(r => setTimeout(r, waitMs));
     if (cancelled()) return null;
-    try { a = await warmRead(() => api.poll(a.key)) }
-    catch (e) { if (again && e instanceof PatternScanError && e.status === 404) { again = false; a = await api.scan(timeframes, profile); continue } throw e }
+    try { a = await warmRead(() => api.poll(a.key)); lost = 0 }
+    catch (e) {
+      const status = e instanceof PatternScanError ? e.status : 0;
+      if (again && status === 404) { again = false; a = await api.scan(timeframes, profile); continue }
+      if ((status === 0 || status >= 500) && ++lost <= POLL_AGAIN) { await new Promise(r => setTimeout(r, waitMs * 2 ** lost)); continue }
+      throw e;
+    }
   }
   progress(1);
   return a.result;
@@ -191,7 +204,7 @@ export function unservedOf(e: unknown, asked: Tf[]): Tf[] {
     the worker or from it) is left out and the others are screened again, so a day without 15m still screens 1h, 4h and 1D.
     `missing`: the timeframes left out, in the page's order. When none of the chosen is served, the refusal reaches the page
     (its message names the ones that are). null: a newer screen replaced this one. */
-export async function runServedScan(api: PatternScanApi, timeframes: Tf[], profile: Profile, progress: (p: number) => void,
+export async function runServedScan(api: PatternScanApi, timeframes: Tf[], profile: Profile, progress: (p: number, by?: Shares) => void,
   cancelled: () => boolean = () => false, waitMs = 700): Promise<{ result: Result; missing: Tf[] } | null> {
   let tfs = timeframes.slice();
   const missing: Tf[] = [];

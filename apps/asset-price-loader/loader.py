@@ -2,7 +2,9 @@
 
   migrate   database/asset_migrations/*.sql, each once, in one transaction (schema_migrations keeps its hash)
   seed      manifest.json.gz (discover.py) into the catalog, the exchange pairs and the CMC snapshot; once
+  move      the coins the manifest gives another exchange (`moved_from`), history and all; then run derive
   backfill  every series not loaded yet up to LOADER_CUTOFF; LOADER_ONLY limits it to some asset ids
+  archive   the candles older than TradingView gives, from the exchange's own public archive (archive.py)
   derive    1W and 1M from the stored 1D
   quality   one row per timeframe and day
   crosscheck  the built 1W and 1M of the 5 biggest unstitched assets against TradingView's own
@@ -19,14 +21,17 @@ from __future__ import annotations
 
 import base64
 import collections
+import contextlib
 import gzip
 import hashlib
 import json
 import os
 import pathlib
 import queue
+import re
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import psycopg
@@ -62,13 +67,21 @@ def stitch_status(gap: float | None) -> str:
     return "unchecked" if gap is None else "held" if gap > HOLD_PCT else "flagged" if gap > FLAG_PCT else "ok"
 
 
+CODE = re.compile(r"[A-Z0-9]{1,12}")    # the code of CLASS:CODE (apps/edge-bff/catalog/instrument_codes.json `asset`; migration 006)
+# how an exchange writes its own name (asset_venue_tier.venue_name); one missing here stops the seed, so a page never shows a raw code
+VENUE_NAMES = {"BINANCE": "Binance", "BYBIT": "Bybit", "KUCOIN": "KuCoin", "OKX": "OKX", "GATE": "Gate", "KRAKEN": "Kraken", "BITGET": "Bitget",
+               "MEXC": "MEXC", "HTX": "HTX", "CRYPTOCOM": "Crypto.com", "COINBASE": "Coinbase"}
+
+
 def asset_ids(assets: list[dict], asset_class: str) -> dict[int, str]:
-    """CMC id -> asset_id. The highest ranked coin of a ticker keeps it; the others carry their CMC id."""
+    """CMC id -> asset_id, CLASS:CODE (EXEC-CRYPTO-PAGES D2). The highest ranked coin of a ticker keeps it; a coin whose ticker is
+    taken, or is not 1 to 12 capital letters and digits, carries its CMC id (CRYPTO:CMC38590). symbol keeps the coin's own writing."""
     out, used = {}, set()
     for a in sorted(assets, key=lambda a: a["rank"]):
-        name = f"{asset_class}:{a['symbol'].strip().upper()}"
-        if name in used:
-            name = f"{name}.{a['cmc_id']}"
+        symbol = a["symbol"].strip().upper()
+        name = f"{asset_class}:{symbol}"
+        if name in used or not CODE.fullmatch(symbol):
+            name = f"{asset_class}:CMC{a['cmc_id']}"
         used.add(name)
         out[a["cmc_id"]] = name
     return out
@@ -104,12 +117,31 @@ def migrate(conn) -> None:
 
 
 def drop(conn, key: int) -> int:
-    """Takes a coin out: its candles, pairs, load log and questions go, its catalog row stays as skipped. Returns the candles removed."""
+    """Takes a coin out: its catalog row stays as skipped. Returns the candles removed."""
+    gone = clear(conn, key)
+    conn.execute("UPDATE asset_catalog SET status = 'skipped', status_reason = 'DROPPED' WHERE asset_key = %s", (key,))
+    return gone
+
+
+def clear(conn, key: int) -> int:
+    """The candles, pairs, load log and questions of a coin go. Returns the candles removed."""
     gone = conn.execute("DELETE FROM asset_price WHERE asset_key = %s", (key,)).rowcount
     for table in ("asset_load_log", "asset_silence", "asset_venue"):
         conn.execute(f"DELETE FROM {table} WHERE asset_key = %s", (key,))
-    conn.execute("UPDATE asset_catalog SET status = 'skipped', status_reason = 'DROPPED' WHERE asset_key = %s", (key,))
     return gone
+
+
+def insert_venues(conn, key: int, a: dict) -> None:
+    stitch = stitch_status(a["gap_pct"]) if any(p["role"] == "prefix" for p in a["pairs"]) else None
+    for p in a["pairs"]:
+        prefix = p["role"] == "prefix"
+        # a held prefix is not loaded: the primary then keeps its whole history, not only the part after the switch
+        start = p["own_from"] if p["role"] == "primary" and stitch == "held" else p["from"]
+        conn.execute(
+            "INSERT INTO asset_venue (asset_key, venue, venue_symbol, quote_currency, role, first_daily_bar, used_from, used_to, "
+            "stitch_gap_pct, stitch_overlap_days, stitch_status) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (key, p["venue"], p["symbol"], p["quote"], p["role"], ts(p["first"]), ts(start), ts(p["to"]),
+             a["gap_pct"] if prefix else None, a["overlap_days"] if prefix else None, stitch if prefix else None))
 
 
 def seed(conn, manifest: dict) -> None:
@@ -120,8 +152,8 @@ def seed(conn, manifest: dict) -> None:
         before = {r[0]: r[1:] for r in conn.execute("SELECT cmc_id, asset_key, status FROM asset_catalog WHERE asset_class = %s", (cls,))}
         if not before:
             with conn.cursor() as cur:
-                cur.executemany("INSERT INTO asset_venue_tier VALUES (%s, %s, %s, %s)",
-                                [(cls, v, i + 1, manifest["quotes"][v]) for i, v in enumerate(manifest["tiers"])])
+                cur.executemany("INSERT INTO asset_venue_tier (asset_class, venue, tier_rank, quotes, venue_name) VALUES (%s, %s, %s, %s, %s)",
+                                [(cls, v, i + 1, manifest["quotes"][v], VENUE_NAMES[v]) for i, v in enumerate(manifest["tiers"])])
                 cur.executemany("INSERT INTO crypto_cmc_snapshot VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                                 [(manifest["taken_at"], c["id"], c["cmcRank"], c["symbol"], c["name"], c.get("slug"), c.get("tags") or [],
                                   c["quotes"][0]["price"], c["quotes"][0]["marketCap"], c.get("circulatingSupply"),
@@ -144,16 +176,7 @@ def seed(conn, manifest: dict) -> None:
                     (ids[a["cmc_id"]], cls, a["symbol"], a["name"], a["tags"], a["tv_id"], a["cmc_id"], ts(manifest["since"]),
                      "skipped" if a["skip"] else "active", a["skip"])).fetchone()[0]
             added.append(ids[a["cmc_id"]])
-            stitch = stitch_status(a["gap_pct"]) if any(p["role"] == "prefix" for p in a["pairs"]) else None
-            for p in a["pairs"]:
-                prefix = p["role"] == "prefix"
-                # a held prefix is not loaded: the primary then keeps its whole history, not only the part after the switch
-                start = p["own_from"] if p["role"] == "primary" and stitch == "held" else p["from"]
-                conn.execute(
-                    "INSERT INTO asset_venue (asset_key, venue, venue_symbol, quote_currency, role, first_daily_bar, used_from, used_to, "
-                    "stitch_gap_pct, stitch_overlap_days, stitch_status) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                    (key, p["venue"], p["symbol"], p["quote"], p["role"], ts(p["first"]), ts(start), ts(p["to"]),
-                     a["gap_pct"] if prefix else None, a["overlap_days"] if prefix else None, stitch if prefix else None))
+            insert_venues(conn, key, a)
     say("seeded", added=len(added), first=added[:20], dropped=dropped, **dict(conn.execute("SELECT status, count(*) FROM asset_catalog GROUP BY 1").fetchall()))
 
 
@@ -169,8 +192,9 @@ WHERE (t.open, t.high, t.low, t.close, t.volume, t.venue_key) IS DISTINCT FROM
 def write_series(conn, log: dict, bars: list[tuple]) -> None:
     with conn.transaction():
         if bars:
-            conn.execute("CREATE TEMP TABLE stage (bar bigint, open float8, high float8, low float8, close float8, volume float8) "
+            conn.execute("CREATE TEMP TABLE IF NOT EXISTS stage (bar bigint, open float8, high float8, low float8, close float8, volume float8) "
                          "ON COMMIT DROP")
+            conn.execute("TRUNCATE stage")
             with conn.cursor().copy("COPY stage FROM STDIN") as copy:
                 for b in bars:
                     copy.write_row(b)
@@ -210,10 +234,8 @@ def fetch(symbol: str, timeframe: str, since: int, attempts: int = 4, **options)
     return [], None, error
 
 
-def backfill(url: str, conn, run_id: str) -> None:
-    cutoff = datetime.fromisoformat(os.environ["LOADER_CUTOFF"].replace("Z", "+00:00"))
-    only = [x for x in os.environ.get("LOADER_ONLY", "").split(",") if x] or None
-    workers = int(os.environ.get("LOADER_WORKERS", "4"))
+def full_history() -> tuple[bool, float | None]:
+    """(with a token, the time to stop before it expires); refuses to load without the account's longer history."""
     auth = tv.token() is not None
     if not auth and os.environ.get("LOADER_ALLOW_ANONYMOUS") != "true":
         raise SystemExit("TV_AUTH_TOKEN is missing: an anonymous backfill would store a shorter history")
@@ -224,6 +246,14 @@ def backfill(url: str, conn, run_id: str) -> None:
         depth = len(fetch("BINANCE:BTCUSDT", "5m", 0)[0])
         say("token_depth_check", bars=depth)
         assert depth > ANONYMOUS_5M_BARS, "the token gives no more history than an anonymous session"
+    return auth, stop_at
+
+
+def backfill(url: str, conn, run_id: str) -> None:
+    cutoff = datetime.fromisoformat(os.environ["LOADER_CUTOFF"].replace("Z", "+00:00"))
+    only = [x for x in os.environ.get("LOADER_ONLY", "").split(",") if x] or None
+    workers = int(os.environ.get("LOADER_WORKERS", "4"))
+    auth, stop_at = full_history()
     todo = series_todo(conn, only, cutoff)
     say("backfill_start", run_id=run_id, series=len(todo), workers=workers, authenticated=auth, cutoff=cutoff)
     items: queue.Queue = queue.Queue()
@@ -301,6 +331,75 @@ def backfill(url: str, conn, run_id: str) -> None:
         raise SystemExit("TradingView refused the token; the rest is untouched and continues with a new token")
 
 
+def move(conn, manifest: dict, run_id: str) -> None:
+    """UD565: the coins the manifest gives another exchange (`moved_from`: the pair they leave). Everything is read first; then the old
+    candles go and the new ones come in one transaction, so a coin is never half moved. A coin that already left that pair, by an
+    earlier run or by the user's button, is not touched. `derive` then builds its weeks and months again."""
+    now = {r[0]: r[1:] for r in conn.execute("SELECT c.cmc_id, v.venue_symbol, v.used_from FROM asset_catalog c JOIN asset_venue v USING (asset_key) "
+                                             "WHERE c.status = 'active' AND v.role = 'primary'")}
+    goal = lambda a: next((p["symbol"], ts(p["from"])) for p in a["pairs"] if p["role"] == "primary")  # noqa: E731
+    todo = [a for a in manifest["assets"] if a.get("moved_from") and now.get(a["cmc_id"], [None])[0] == a["moved_from"] and now[a["cmc_id"]] != goal(a)]
+    if not todo:
+        return say("move_end", moved=0, kept={})
+    auth, stop_at = full_history()
+    cutoff, since = cutoff_env(), manifest["since"]
+    kept, moved, workers = {}, 0, int(os.environ.get("LOADER_WORKERS", "4"))
+
+    def read():                                                  # a few coins at a time: one holds about 130,000 candles
+        with ThreadPoolExecutor(workers) as pool:
+            for i in range(0, len(todo), workers):
+                part = todo[i:i + workers]
+                yield from zip(part, list(pool.map(lambda a: read_coin(a, since, int(cutoff.timestamp()), stop_at), part)))
+
+    with contextlib.closing(read()) as coins:
+        for a, (series, why) in coins:
+            key, first = conn.execute("SELECT c.asset_key, (SELECT extract(epoch FROM min(bar_time))::bigint FROM asset_price p WHERE p.asset_key = c.asset_key "
+                                      "AND timeframe = '1D') FROM asset_catalog c WHERE cmc_id = %s", (a["cmc_id"],)).fetchone()
+            if not why and first is not None and min(s["bars"][0][0] for s in series if s["timeframe"] == "1D" and s["bars"]) > first + 2 * 86400:
+                why = "shorter_history"
+            if why:
+                kept[a["symbol"]] = why
+                continue
+            with conn.transaction():
+                gone = clear(conn, key)
+                insert_venues(conn, key, a)
+                venues = dict(conn.execute("SELECT venue_symbol, venue_key FROM asset_venue WHERE asset_key = %s", (key,)).fetchall())
+                for s in series:
+                    write_series(conn, {"run_id": run_id, "mode": "backfill", "asset_key": key, "venue_key": venues[s["symbol"]], "timeframe": s["timeframe"],
+                                        "cutoff": cutoff, "status": "SUCCESS" if s["bars"] else "EMPTY", "authenticated": auth, "bars_fetched": s["fetched"],
+                                        "bars_written": len(s["bars"]), "bars_invalid": s["bad"], "first_bar": ts(s["bars"][0][0]) if s["bars"] else None,
+                                        "last_bar": ts(s["bars"][-1][0]) if s["bars"] else None, "stop_reason": s["reason"]}, s["bars"])
+            moved += 1
+            say("moved", asset=a["symbol"], old=a["moved_from"], new=next(p["symbol"] for p in a["pairs"] if p["role"] == "primary"),
+                removed=gone, written=sum(len(s["bars"]) for s in series))
+    say("move_end", moved=moved, kept=kept)
+
+
+def read_coin(a: dict, since: int, cutoff: int, stop_at: float | None) -> tuple[list[dict], str | None]:
+    """Every series of a coin's pairs in use, and why they cannot be used."""
+    out, held = [], stitch_status(a["gap_pct"]) == "held"
+    pair = {p["role"]: p for p in a["pairs"] if p["role"] != "alternate"}
+    for tf in STEPS:
+        for role in ("primary", "prefix"):
+            if role not in pair or (role == "prefix" and (held or raw[0][0] > pair["prefix"]["to"] + 2 * 86400)):
+                continue                                          # as in backfill: a primary that does not reach the switch leaves a hole
+            if stop_at and time.time() > stop_at:
+                return [], "token_expired"
+            p = pair[role]
+            start = p["own_from"] if held else p["from"]
+            try:
+                raw, reason, error = fetch(p["symbol"], tf, since)
+            except tv.SymbolError as e:
+                raw, reason, error = [], None, str(e)[:100]
+            bars, bad = keep(raw, tv.SECONDS[tf], cutoff, max(since, start or 0), p["to"])
+            if error or (role == "primary" and not bars):
+                return [], f"{tf} {error or 'empty'}"
+            if role == "primary" and reason == "server_end" and raw[0][0] > max(since, start or p["first"]) + 3 * 86400:
+                return [], f"{tf} starts late"                    # a hole between the exchanges, or a shorter history
+            out.append({"timeframe": tf, "symbol": p["symbol"], "bars": bars, "bad": bad, "reason": reason, "fetched": len(raw)})
+    return out, None
+
+
 DERIVE = """
 INSERT INTO asset_price AS t (bar_time, open, high, low, close, volume, asset_key, venue_key, timeframe)
 SELECT b, (array_agg(open ORDER BY bar_time))[1], max(high), min(low), (array_agg(close ORDER BY bar_time DESC))[1], sum(volume),
@@ -314,6 +413,19 @@ WHERE ((b AT TIME ZONE 'UTC') + %(len)s::interval) AT TIME ZONE 'UTC' <= %(cutof
 GROUP BY asset_key, b
 ON CONFLICT (asset_key, timeframe, bar_time) DO UPDATE SET open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low,
   close = EXCLUDED.close, volume = EXCLUDED.volume, venue_key = EXCLUDED.venue_key, ingestion_time = statement_timestamp()"""
+
+
+def precision(conn) -> None:
+    """asset_venue.price_decimals of the pairs in use, from the source (migration 008). A pair without an answer keeps what it has."""
+    rows = conn.execute("SELECT v.venue_key, v.venue_symbol, v.price_decimals FROM asset_venue v JOIN asset_catalog c USING (asset_key) "
+                        "WHERE c.status = 'active' AND v.role = 'primary' ORDER BY 1").fetchall()
+    found = tv.resolve([r[1] for r in rows])
+    told = {key: tv.price_decimals(found[symbol]) for key, symbol, _ in rows if symbol in found}
+    changed = [(told[key], key) for key, _, held in rows if key in told and told[key] != held]
+    with conn.transaction(), conn.cursor() as cur:
+        cur.executemany("UPDATE asset_venue SET price_decimals = %s WHERE venue_key = %s", changed)
+    say("precision", pairs=len(rows), answered=len(told), changed=len(changed), without=sum(v is None for v in told.values()),
+        unanswered=[symbol for _, symbol, _ in rows if symbol not in found][:20])
 
 
 def cutoff_env() -> datetime:
@@ -448,8 +560,27 @@ def report(conn) -> None:
     say("report_end", verdicts=verdicts, database_mb=round(size / 1e6), rows=exact, partitions={r[0]: round(r[1] / 1e6, 1) for r in parts})
 
 
+def evict(conn, wait: int = 600) -> None:
+    """UD562 A: the page cache this run filled, dropped (evict_file_cache, migration 004). Twice, 75 s apart: autovacuum starts within a
+    minute after a load and reads the tables again. Never fails a run: the data is stored already."""
+    end, done = time.monotonic() + wait, 0
+    try:
+        if not conn.execute("SELECT to_regprocedure('public.evict_file_cache()')").fetchone()[0]:
+            return
+        while True:
+            r = conn.execute("SELECT public.evict_file_cache()").fetchone()[0]
+            say("cache", **r)
+            done += r["evicted"]
+            if done == 2 or time.monotonic() > end:
+                return
+            time.sleep(75 if r["evicted"] else 30)
+    except psycopg.Error as e:
+        say("cache_failed", error=type(e).__name__)
+
+
 def main() -> None:
-    import daily                                                # it reads this module
+    import archive
+    import daily                                                # both read this module
 
     steps = [s for s in os.environ.get("LOADER_STEPS", "").split(",") if s]
     if not steps:
@@ -477,15 +608,20 @@ def main() -> None:
                 conn.execute("SET ROLE asset_loader")
                 if step == "seed":
                     seed(conn, json.load(gzip.open(HERE / "manifest.json.gz")))
+                elif step == "move":
+                    move(conn, json.load(gzip.open(HERE / "manifest.json.gz")), run_id)
                 elif step == "backfill":
                     backfill(url, conn, run_id)
+                elif step == "archive":
+                    archive.run(url, conn, run_id, cutoff_env())
                 elif step == "daily":
                     daily.run(url, conn, run_id)
                 else:
                     conn.execute("SET work_mem = '64MB'")
-                    {"derive": derive, "crosscheck": crosscheck, "quality": quality, "report": report}[step](conn)
+                    {"derive": derive, "crosscheck": crosscheck, "quality": quality, "report": report, "precision": precision}[step](conn)
                 conn.execute("RESET ROLE")
             say("step_done", step=step, seconds=round(time.monotonic() - t0, 1))
+        evict(conn)
     say("JOB_DONE")
 
 

@@ -38,6 +38,9 @@ Saniti stores Indonesian equity reference data, daily prices, and Stockbit broke
 - Asset database (every class except IDX stocks, crypto first): `Postgres-Assets`, ID `a23c7d85-f65e-4249-b296-dc4183ea6f58`, private network only; `ASSET_DATABASE_SCHEMA.md`
 - Asset price loader (one-shot, CLI upload with `apps/asset-price-loader/deploy.sh`): `asset-price-loader`, ID `a8baf355-cb02-4ca2-9bc8-ca4a83614549`
 - Asset price cron (CLI upload with `apps/asset-price-loader/deploy.sh asset-price-cron`): `asset-price-cron`, ID `72e7a163-5180-4e69-a83e-dcdccad966c8`
+- Asset display files (cron `35 * * * *`, CLI upload with `apps/asset-publisher/deploy.sh`; writes under `assets/v1/` of the bucket `terminal-display`): `asset-publisher`, ID `778645f5-b005-4623-8b57-d581050d9874`
+- Live crypto prices (Redis without a volume, private network only): `Redis-Assets`, ID `a38ac692-b528-4310-a69c-d70801c1e4ea`
+- Live crypto price worker (CLI upload with `apps/asset-redis-worker/deploy.sh`): `asset-redis-worker`, ID `0ab8e91d-86b8-4305-bb61-615199e9a9a4`; it also makes the read-only user edge-bff's `EDGE_ASSET_REDIS_URL` reads Redis-Assets as
 - Telegram notification service: `telegram-monitor`
 - Telegram notification service ID: `a6b4e061-721f-4173-82f8-07ccb45740fc`
 - Telegram command service: `telegram-trigger`
@@ -70,7 +73,8 @@ Saniti stores Indonesian equity reference data, daily prices, and Stockbit broke
 - EDGE services (IDs read with `railway status --json`, 2026-10-29): edge-bff `c3656044-2817-44a7-9b55-54910bab416f`;
   terminal-api `ba235c68-d3f5-400c-9bb3-a774b9c47a32`; terminal-publisher `523a3135-16dc-458d-b8c7-f4f666736880`;
   backtest-worker `9156a5c3-c8a4-49b8-9172-ea6eb95157d2`; screener-worker `bad6feef-aba6-4520-b0ad-8be4ed093f1c` (private
-  `screener-worker.railway.internal:8080`, GitHub `main` with the repository root as build context); orc-test-runner
+  `screener-worker.railway.internal:8080`, GitHub `main` with the repository root as build context); screener-table `c973a9ea-e170-4d0f-9b9b-80bd55f8eab4`
+  (the new Screener's, private `screener-table.railway.internal:8080`, CLI upload, volume `/data`, EXEC-SCREENER-SIMPLE 2026-12-26); orc-test-runner
   `09358b92-09d4-4da2-b547-bf8f621e226c`; alert-worker `bdc23616-da8f-43ae-97db-1ec52416987b` (private
   `alert-worker.railway.internal:8080`, CLI upload, EXEC-TERMINAL-ALERTS M1 2026-12-17); edge-bff-live `3baa0d66-41ce-4986-9b56-93b4d13a4e10` (the live website, custom
   domain `app.edgefinance.id`, GitHub branch `live` with Wait for CI, root `/apps/edge-bff`; EXEC.md option A; the beta

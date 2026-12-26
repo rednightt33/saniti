@@ -6,6 +6,13 @@ Before touching Railway or PostgreSQL, read `README.md`, `PROJECT_CONTEXT.md`, `
 
 `ERRORS_AND_SOLUTIONS.md` lists every error found so far, with its root cause, solution and status. Check it before diagnosing a failure: the error may already be known. Its Part A is the data-format standard. Before adding a new data source or table (for example cross-asset or macro data), confirm that it meets every item of Part A, and settle any gap with the user before loading. To expose a table or Feature to the AI (onboarding), follow `NEW_TABLE_ONBOARDING_PLAN.md` end to end, Feature 04 being the benchmark; its index acceptance (section 3) is part of every onboarding.
 
+To bring in prices of anything that is not an IDX security (gold, commodities, FX, indices, foreign shares, more coins), or a new table about such an
+asset (funding rate, open interest), follow `ASSET_PRICE_ONBOARDING.md` end to end: from the outside source to Postgres-Assets, Redis-Assets, the display
+files and the Terminal, with the traps the crypto prices fell into (user 2026-12-25: "Dokumen ini akan dijadikan referensi kalau seandainya kita mau buat
+table baru atau mau input di Postgres existing, misalkan harga emas dan lain sebagainya. Agar bisa di-display di terminal. Mention dokumen ini di agents
+MD."). Read it whole before reading a candle from a new source: a market that is not open 24 hours is not supported by the code yet (its section 5). A new
+mistake on that road adds its row to section 6 in the same commit; `scripts/tests/test_asset_price_onboarding_doc.py` fails when the document and the code part.
+
 To add an indicator (the Terminal, the Screener and the Backtest) on the beta only, or to release one to the live site,
 follow `INDICATOR_BETA_TO_LIVE.md` literally (user 2026-11-23: "Ok untuk indicator beta to live MD, masukan ke agents md
 beserta 2 docs sebelumnya agar AI bisa refer that"), with `SCREENER_ONBOARDING.md` §2.11 (the worked example of an
@@ -299,6 +306,12 @@ A question that only makes sense to someone who has read the earlier turns or EX
      dan update page_performance MD sebagai dokumen reference arsitektur"): how a page loads from the address to its
      figures (the steps, the hints, what is kept where, a growing file in parts). Read it before adding a page or
      changing how one loads; a change of a load step, a hint, a cache or a file's parts updates it in the same commit.
+     `PAGE_PERFORMANCE.md` section 7 tells how a stock or a coin loads fast from the database to the candles (user 2026-12-26: "saya
+     minta untuk dibuatkan satu dokumen. Dokumen ini di-mention di agents MD dan harus diupdate terus"; "tidak perlu MD baru"): the
+     architecture, the gains, how to find a slow part, the failures and their cures, the tests, and what another site
+     (edgefinance.id) copies. Read it before changing how an instrument is published, granted, fetched, kept, drawn or
+     switched, when someone says a chart is slow, and before building another site on this data. A change on that road, a
+     new trap or a new test updates it in the same commit; `scripts/tests/test_page_performance_doc.py` fails when they part.
    - EDGE charts, tables and layout (user decision 2026-12-10, EXEC-UD188-PANELS: "kamu buat aja standar interaksi chart
      dan standar UI table dan tata letak. Ensure dokumen ini ... harus juga dibaca oleh agent ketika dia melakukan
      desain"): before an agent designs or changes a chart, a table, a list, a panel, a window or an HTML mockup of EDGE, it
@@ -414,7 +427,9 @@ before running it:
    upload reaches (`railway deployment list`: SUCCESS, WAITING, BUILDING). Compare them with `origin/main`,
    `origin/live` and `verification/records/deployed_commits.json`. A deploy another session made and did not record is
    named in the question and recorded with this deploy.
-3. Run the targeted tests on the merged result, not on the branch as it was before the merge.
+3. Run the targeted tests on the merged result, not on the branch as it was before the merge, and always the tests marked
+   `generated_file` (`python -m pytest -m generated_file` in `scripts/tests` and in `apps/edge-bff`): two sides that change a
+   generated file's sources merge without a conflict and leave the file of neither tree (ERRORS M1158).
 4. Push as a fast-forward of the head just fetched. If the remote moved after the user's confirmation, sync again; when
    the new commits change which services deploy or what the live site sees, tell the user before pushing.
 A CLI upload of a shared service (terminal-api, a worker) is made from a commit that contains the latest `origin/main`,
@@ -436,6 +451,10 @@ dilakukan untuk mengizinkan deployment"; ERRORS M812):
   every commit pushed to `main` or `live` in that work, to its end. Each red run is reported with what failed and a
   proposal (a fix, or a rollback to the deployment RAILWAY_CHANGELOG names), and fixed in the same work. Work only on
   the session branch has no CI watch at all.
+- On `main` a check that runs is let finish, and only the newest commit waits behind it (the user 2026-12-26, UD661: "Kirim
+  dan atur CI"; `cancel-in-progress` in the workflows, `scripts/tests/test_workflows_main_ends.py`): before, each push of
+  another session cancelled it and a red suite stayed unseen (ERRORS M701, M1197). A commit whose own run was left out is
+  read by the next run that ends on a commit holding it; "cancelled" is never "not red".
 - A result already known when a step comes (a red run seen in passing, without waiting) is used: a red run on the
   commit about to be deployed is named in the question for that deploy, with its fix. A guide or README that still
   makes a green run a condition of a step is out of date: this paragraph wins, and the guide is corrected.
@@ -505,7 +524,8 @@ selesai"); it replaced the scheduled restart of EXEC-PG-RESTART-CRON (2026-11-03
   `EVICT_SCHEDULE`, the same value in `.railway/railway.ts` and `apps/postgres-memory-cron/railway.json`). A tick drops
   the cache when the automatic cleanup is ON, memory is at least 0.5 GB and every guard passes; otherwise it does
   nothing, sends nothing and the next tick tries again.
-- Guards (one place, `checks()`): no cron of another service within 45 minutes either side (read live), outside B6
+- Guards (one place, `checks()`): no cron of another service that works on this Postgres within 45 minutes either side (read
+  live: a service that holds this database's address; a job of another database never counts, ERRORS M1177), outside B6
   (07:00-08:45 and 19:00-20:20 WIB), the activity readable (a role that cannot see other sessions, such as pgweb, is
   refused), and no running work: a client statement, a session idle in a transaction, a session holding an advisory
   lock (the publisher, a loader, a backtest slot, a `run_job.sh` job), a Stockbit round RUNNING, a user run (M340), or
@@ -514,7 +534,8 @@ selesai"); it replaced the scheduled restart of EXEC-PG-RESTART-CRON (2026-11-03
   restarts or refuses with the reason. Nobody restarts by hand from an agent session (pgweb cannot see the jobs:
   `activity_unreadable`); `--force` skips only the memory threshold. "🧠 Postgres memori: status / auto ON-OFF" shows and
   switches the automatic cleanup (`PG_EVICT_AUTO=false` on the service turns it off whatever Telegram says).
-- Telegram messages (source `Postgres_Restart`): 🧹 cache dropped, ⚠️ refused with the reason (a Run Now or the button),
+- Telegram messages (source `Postgres_Restart`): 🧹 cache dropped, ⚠️ refused with the reason (a Run Now or the button; once a
+  day, 09:15 WIB, when the schedules leave no free tick in 24 hours: a new cron on this database then needs another time),
   ❌ failed, 🧪 check; for the button 🔔, ⏳ and ✅ too. `PG_RESTART_MODE`: `check` decides and reports, `apply` acts.
 - A long job declares itself: every `scripts/onboarding/run_job.sh` job runs through `declare_job.py`, which holds the
   shared advisory lock `db_long_job` for the job's life. A long job started any other way holds an advisory lock of its

@@ -22,7 +22,7 @@
    are the card's own conditions ("Detected", "Detected (event)"), so the operator offers the window tests that count
    the sessions it is detected (ever, K of N, in a row), each over the pattern's own test on every session. */
 import type { CatalogOperators, MetricRef, OperatorTestKey, ParamMap, ParamValue, Test, TestFormSpec, ValueOp } from './core/contract.ts';
-import { defaultParams, flowBudget, flowExactBudget, flowOutputs, flowSessions, optionText, paramError, testTakes, wholeKind, type Entry, type EntryParam } from './entries.ts';
+import { defaultParams, flowBudget, flowExactBudget, flowOutputs, flowSessions, flowWords, optionText, paramError, testTakes, wholeKind, type Entry, type EntryParam } from './entries.ts';
 import { formatOfMetric, formatOfOutput, fmtValue, nf, type ValueFormat } from './format.ts';
 
 /** A card's operator: the series (the indicator output), the measure ('none' or a transform fn) with its arguments,
@@ -413,7 +413,7 @@ export function opErrors(ops: CatalogOperators, e: Entry, op: OpState, withinMax
   // what the setup itself leaves is the worker's to judge (its refusal is shown on the card)
   const S0 = flowSessions(e), arg = sessionArg(m);
   if (S0 != null) {
-    const held = (what: string) => `${what}: the Screener holds the last ${S0} sessions of broker data, so no condition on it reads more (right: ${Math.max(1, Math.floor(S0 / 2))}; wrong: ${S0 + 1}).`;
+    const held = (what: string) => `${what}: the Screener holds the last ${S0} sessions of ${flowWords(e)}, so no condition on it reads more (right: ${Math.max(1, Math.floor(S0 / 2))}; wrong: ${S0 + 1}).`;
     if ((t.within || t.length) && !out['o.n'] && Number.isFinite(num(op.n)) && num(op.n) > S0) out['o.n'] = held('Sessions');
     if (arg && !out[`o.a.${arg.key}`] && Number.isFinite(Number(op.margs[arg.key])) && Number(op.margs[arg.key]) * perUnit(m) > S0) out[`o.a.${arg.key}`] = held(arg.label || arg.key);
   }

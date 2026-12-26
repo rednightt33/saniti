@@ -3,6 +3,16 @@
    It is given the key's wall-clock time read as UTC seconds, so its axis and crosshair show the exchange's clock (WIB)
    with no zone of the browser involved, and a time it answers (crosshair, coordinate) comes back as the same key through
    keyOf. A daily, weekly or monthly key ('YYYY-MM-DD') passes unchanged, so the wrapper is a no-op on those charts. */
+/* ERRORS M1411 (B2-F17): a time axis names a month where the month before it left room; after a short month (March 2026: Nyepi and
+   Lebaran) the library drops "Apr" and labels the next free day alone, "2", which reads as nothing. A day's label carries
+   its month ("2 Apr") on every chart of the Terminal; years, months and hours keep the library's own words (null). */
+const DAY_MARK = 2;                                        // lightweight-charts TickMarkType.DayOfMonth
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function dayTick(time: any, type: number): string | null {
+  if (type !== DAY_MARK) return null;
+  const d = typeof time === 'number' ? new Date(time * 1000).toISOString() : typeof time === 'string' ? time : time && typeof time === 'object' ? `${time.year}-${String(time.month).padStart(2, '0')}-${String(time.day).padStart(2, '0')}` : '';
+  const m = /^\d{4}-(\d\d)-(\d\d)/.exec(d); return m ? `${Number(m[2])} ${MONTHS[Number(m[1]) - 1]}` : null;
+}
 export const toChart = (t: any) => typeof t === 'string' && t.length > 10 ? Date.parse(t + ':00Z') / 1000 : t;
 export const fromChart = (t: number) => new Date(t * 1000).toISOString().slice(0, 16);
 
@@ -78,7 +88,11 @@ export function safeCharts<T extends { createChart: (...a: any[]) => any }>(L: T
     ERRORS M1032 (2026-12-24): the parked scale fits the hidden series alone, so a price read through one stood at another
     height than the axis the eye reads (a drawing on the Line chart, tied to the hidden candles; the grid's shared crosshair;
     a drawing in a pane whose first line is off). A parked series therefore converts, and answers for its price scale, through
-    the first series shown on its home scale in its pane (the candles' is the main line); with none shown, through its own. */
+    the first series shown on its home scale in its pane (the candles' is the main line); with none shown, through its own.
+    ERRORS M1190 (2026-12-26): an overlay scale ("volume") has no axis and lives only while a series stands on it, so parking its
+    last series ended it, and the scale made when the series came back had the library's margins, not the ones it had been
+    given: the volume rose from 18 % of the pane to 80 %. What an overlay scale is told, by the chart or by a series, is kept
+    here and told again to the scale a series comes back to. `left` and `right` are the chart's own and stay. */
 export function parkHiddenSeries<C>(chart: C): C {
   const c: any = chart;
   if (c.__parked) return chart;
@@ -93,6 +107,14 @@ export function parkHiddenSeries<C>(chart: C): C {
     for (const o of all.values()) if (!o.parked && o.home === e.home && paneOf(o.s) === pane) return o;
     return e;
   };
+  const told = new Map<string, any>(), overlay = (id: unknown) => typeof id === 'string' && id !== 'left' && id !== 'right', keyOf = (pane: number, id: string) => `${pane}|${id}`;
+  /** a scale whose options are also kept (each call of the library gives a new object for the scale) */
+  const heard = (ps: any, pane: number, id: string) => {
+    if (!overlay(id) || typeof ps?.applyOptions !== 'function') return ps;
+    const set = ps.applyOptions.bind(ps); ps.applyOptions = (o: any) => { told.set(keyOf(pane, id), { ...told.get(keyOf(pane, id)), ...o }); set(o) };
+    return ps;
+  };
+  if (c.priceScale) { const scale = c.priceScale.bind(c); c.priceScale = (id: string, pane?: number) => heard(scale(id, pane), pane ?? 0, id) }
   const add = c.addSeries.bind(c), remove = c.removeSeries?.bind(c);
   c.addSeries = (type: any, options: any = {}, ...rest: any[]) => {
     const park = `__hidden${++n}`, hidden = options.visible === false;
@@ -103,13 +125,14 @@ export function parkHiddenSeries<C>(chart: C): C {
     all.set(s, e);
     s.priceToCoordinate = (price: number) => reader(e).own.priceToCoordinate(price);
     s.coordinateToPrice = (y: number) => reader(e).own.coordinateToPrice(y);
-    s.priceScale = () => reader(e).own.priceScale();
+    s.priceScale = () => heard(reader(e).own.priceScale(), paneOf(s), e.home);
     s.applyOptions = (o: any) => {
       if (o && o.priceScaleId !== undefined) e.home = o.priceScaleId;
       const vis = o && o.visible !== undefined ? o.visible : !e.parked;
       const next = vis === false ? park : e.home;
       apply(o && (vis === false) !== e.parked || (o && o.priceScaleId !== undefined) ? { ...o, priceScaleId:next } : o);
-      e.parked = vis === false;
+      const back = e.parked && vis !== false; e.parked = vis === false;
+      const was = back && overlay(e.home) ? told.get(keyOf(paneOf(s), e.home)) : null; if (was) e.own.priceScale?.()?.applyOptions?.(was);
     };
     return s;
   };

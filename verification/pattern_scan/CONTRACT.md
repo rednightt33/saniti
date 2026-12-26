@@ -2,7 +2,7 @@
 
 EXEC-CHART-PATTERNS F3 (the user 2026-12-17: "Gas both."; design: mockup v8 "Pattern Scan", locked "Ok locked"; name
 "Pattern Scan"). The page scans the market on demand for the chart patterns of the EDGE engine
-(`apps/edge-bff/chartpatterns`, 36 types) on the timeframes the user chooses (1D, 4h, 1h, 15m; 15m: EXEC-CHART-PATTERNS
+(`apps/edge-bff/chartpatterns`, 32 types) on the timeframes the user chooses (1D, 4h, 1h, 15m; 15m: EXEC-CHART-PATTERNS
 PS-R3, CP63, the user 2026-12-18: "15"; the Screen toggles beside the
 button) and lists them; filters only hide what the scan found. No score: the only quality mark shown is Textbook (CP50). Since CP95 (the user 2026-12-20, "A") Textbook is a tag on a row and in the chart's marks, never a filter; the segment over the matrix is the detection profile, Strict | Loose, which shows at once the stored screen of that profile.
 Every pattern is named "Potential <name>" on the page.
@@ -23,9 +23,9 @@ finished scan (section 5). Only a Screen and those scans reach the worker: openi
   (`intraday-4h`, `intraday-1h`, `intraday-15m`) for `4h`, `1h` and `15m`, in its compute threads, off the HTTP thread.
   The engine is given each bar's own key and reads the bar's length from the keys: its rules by timeframe are rows of the
   profile (`minBarMinutes`: no tight flag on a bar under one hour, so none on 15m; PS-R8, CP68 A, the user 2026-12-18:
-  "tight kita exclude untuk time frame di bawah 1 jam", "No, terminal juga tetap hide it"), never a list here or in the
-  page. A pole's target is the breakout + 0.8 x the pole (flags, pennants, tight flags, continuation waves,
-  Rally-Base-Rally, Drop-Base-Drop; the profile's `poleTargetK`, CP69 B, the user 2026-12-18: "yang sifatnya pole,
+  "tight kita exclude untuk time frame di bawah 1 jam", "No, terminal juga tetap hide it"; `minBarMinutesLowerTf`: no pattern
+  marked Lower TF there either, so no `15m` row has `lower_tf` true; CP214, the user 2026-12-25), never a list here or in the
+  page. A pole's target is the breakout + 0.8 x the pole (flags, pennants, tight flags, continuation waves; the profile's `poleTargetK`, CP69 B, the user 2026-12-18: "yang sifatnya pole,
   targetnya kita potong 80%"); every other height keeps 1 x. It loads the publication
   with the screener-worker's modules, imported (refresh, snapshot with `barsOnly`, frames, pool): the price and actions
   files and the tickers reference only, no indicator pre-warmed, no broker day, no optional file. A scan of one timeframe is
@@ -49,6 +49,9 @@ Answer, when every timeframe asked is cached: `200 { "state": "done", "key": "<h
 Otherwise the scan starts (or joins the one running) and the answer is `202 { "state": "running", "key": "<hex>",
 "progress": 0.37 }` (share of the stocks of every timeframe asked that are scanned).
 
+One timeframe's answer grows with its patterns (about 1 KB each) and its stocks' candles: 1D of Loose about 18 MB of JSON on 2026-12-26.
+edge-bff reads up to 64 MB of one answer (`app/pattern_scan.py` `ANSWER_BYTES`; ERRORS M1430).
+
 ### `GET /v1/patterns/{key}`
 The same shapes for the key a POST gave (`404 NOT_FOUND` for a key the worker does not know, e.g. after a restart: the page
 posts again).
@@ -67,9 +70,18 @@ candles from the stock's published files through terminal-api (CP70 B, the user 
             "data_version": "<32 hex>", "finished_at": "2026-12-14T09:12:03.512Z" },
     "4h": { "as_of": "2026-12-14 13:00", "stocks": 912, "scanned": 880, "skipped": [], "data_version": "<32 hex>", "finished_at": "..." }
   },
-  "patterns": [ Row ]
+  "patterns": [ Row ],
+  "candles": { "4h": { "BBCA": CandlePack } }
 }
 ```
+
+`candles` (CP241, the user 2026-12-26: "saya mau prosesnya instan kalau bisa"): of every stock with a row, the candles its
+chart's first view needs, the very bars the scan read: from `historyBars` (three times the pattern's length, at least 60)
+and 10 more before the earliest first point of its rows to the newest bar, at most 1,500. The form and its two ends are one
+module, `apps/edge-bff/shared/candle-pack.ts` (`packCandles` here, `openCandles` on the page): `t0` the first bar's key, `d` the
+gaps in days or minutes, `k` the decimals (at most 4, as the rows' prices), `c` the closes as changes, `o`, `h`, `l` against
+the close; no volume (the chart draws none). A stock with a bar without a price has none. edge-bff takes it out of the
+result before it stores or answers it (section 4). About 7.7 to 10.8 KB a stock as text, 28 to 36 KB in gzip for 20 stocks.
 
 ### Row (one pattern; the engine's first of each group: `duplicateOf` null)
 Kept: every pattern whose stage is `forming`, `awaiting` or `confirmed` at the newest bar, and every closed one (`reached`,
@@ -83,7 +95,7 @@ Kept: every pattern whose stage is `forming`, `awaiting` or `confirmed` at the n
 | `type`, `dir` | the engine's type (one of `PATTERN_TYPES`), 1 up or -1 down |
 | `stage` | `forming`, `awaiting`, `confirmed`, `reached`, `failed`, `expired` (`ambiguous` is sent as `failed`) |
 | `textbook` | the engine's `flags.textbook === true` |
-| `lower_tf` | `flags.lowerTimeframe === true` (a sideways box short enough to read as a channel on a lower timeframe) |
+| `lower_tf` | `flags.lowerTimeframe === true`: a pattern small enough to read as one of a lower timeframe (a short sideways box, with its `box_bars`; a short continuation; a triple top or bottom the engine reads only by its second way, CP170), before its breakout too (CP205 (2), the user 2026-12-25); a waiting continuation loses it when its pause reaches the box's minimum length. The page words the tag from the row: a box by its bars, any other pattern by its own name |
 | `box_bars` | for the sideways types, the box's bars (`fingerprint.box_bars` when present), else null |
 | `vol_ratio` | for the flags and pennants, `fingerprint.volume_consolidation_to_pole` (a plain fact, CP49), else null |
 | `t_start`, `t_seen`, `t_complete`, `t_confirmed`, `t_outcome` | bar keys of `times.*` (1D `YYYY-MM-DD`; 4h, 1h, 15m `YYYY-MM-DD HH:MM`, the bar's open time in WIB), null when not yet |
@@ -152,9 +164,10 @@ The points the sections above leave open, as the worker answers them (the page r
 | `POST /api/pattern-scan/v1/scan` | CSRF as the Screener's writes; body checked (timeframes, profile). `200 {state: done, key, result}` at once when every timeframe's newest stored result (section 4) is of the newest data; else each timeframe that is not is asked of the worker (`POST /v1/patterns` with that one timeframe) and stored when it ends: `202 {state: running, key, progress}` (progress: the mean share over the timeframes, a stored one counting 1). A timeframe the publication does not serve: `400 TIMEFRAME_UNAVAILABLE` before the worker |
 | `GET /api/pattern-scan/v1/scan/{key}` | the same shapes for a key a POST gave: each timeframe not finished asked of the worker again (its key polled; a key the worker lost posted again; a worker still loading asked again); `404 NOT_FOUND` (field `key`) for a key this edge-bff process does not hold (a restart): the page posts again |
 | `GET /api/pattern-scan/v1/stored?timeframes=1D,4h&profile=strict` | CP56: the newest stored result of each timeframe asked, whatever its data (the page shows it when it opens): `200 {state: done, key, result, stored: {tf: {data_version, finished_at, fresh}}}` (`fresh` true, false, or null when terminal-api could not be read); `200 {state: none, key: null, stored: {}, message}` when none is stored (not a 404: a browser logs every 404 as an error). Reads PostgreSQL (and terminal-api's `/state` for `fresh`) only, never the worker, not in the background either: opening the page wakes nothing (PS-R12, section 4) |
+| `GET /api/pattern-scan/v1/candles?profile=strict&4h=BBCA,TLKM&1D=BBCA` | CP241: `200 {profile, versions: {tf: data_version}, candles: {tf: {ticker: CandlePack}}}`, the candles of the newest stored results, of at most 60 stocks in all (`CANDLE_TICKERS`), a stock without them left out; one request for every timeframe, its address short enough for the door that sends a page's reads with the click (PAGE_LOAD_ARCHITECTURE section 3a); from edge-bff's memory only: no database, no worker, no account limit of terminal-api; a timeframe not held yet (the first seconds after a start) is left out. No wider than the plan (`candles_of_plan`, `terminal_access.capabilities`): none of a dataset the plan does not hold or with a history window, only its stocks; the page then reads the stock through terminal-api, which cuts or refuses it. 422 by field (`profile`, the timeframe, `timeframes`) |
 
-The route of one stock's bars for the chart, relayed to the worker, was removed 2026-12-18: the page reads the candles
-from the stock's published files through terminal-api `POST /api/terminal/v1/bundle`, the Terminal's path (CP70 B, the
+The route of one stock's bars for the chart, relayed to the worker, was removed 2026-12-18: the page reads a stock's whole
+history from its published files through terminal-api `POST /api/terminal/v1/bundle`, the Terminal's path (CP70 B, the
 user 2026-12-18: "B"; `pattern_scan/src/api.ts`).
 
 Access: the tab `pattern_scan`, the admin on the beta while the tab is not released (`catalog/releases.json` `tabs`).
@@ -184,6 +197,14 @@ slot's mark, below). The results are the publication's, never a person's, and ev
 live site share the database). Kept: the newest two done rows of each timeframe and profile (by `published_at`, the newest
 and the one before it, for the port's comparison); a result of a publication older than the newest stored is never stored
 (the page gets it from memory); claims a day old are deleted.
+
+`KeptCandles` (`app/pattern_scan.py`, CP241) holds the packs of the newest result of each timeframe and profile in memory, zlib each, and
+`/candles` reads nothing else (PAGE_PERFORMANCE.md section 7.2: no request of a person reads a price from the database). It is filled by the
+scan that ends in this process, and beside the requests from the table below: after a start and at the loop's tick when another site stored a
+newer result. `edge_bff.pattern_scan_candles` (migration `20261226_010_edge_bff_pattern_scan_candles.sql`): (`result_id`, `ticker`,
+`pack`), the packs of the newest result of each timeframe and profile, written in the transaction that stores it in place
+of the ones before, gone with their result. Without the table (an edge-bff deployed before the migration) the packs live in
+the process that scanned, until it restarts; the chart then reads the published files as before. A pack over 64 KB is left out.
 
 - **Opening the page wakes nothing** (PS-R12, the user 2026-12-18: "visiting the pattern scan page harusnya tidak
   membangunkan worker. hanya melakukan klik screen now (1) yang akan membangunkan dan menjalankan screen"): `GET /stored`
@@ -221,11 +242,15 @@ and the one before it, for the port's comparison); a result of a publication old
   claim older than 30 minutes), is run once when the loop starts; two instances never scan one data version twice (the
   claims).
 - **An engine change** (CP60 B, the user 2026-12-17: "Setuju CP58 sampai CP61"): a stored result is fresh only while
-  its data version is the newest **and** its `engine` is the one the worker reported last (the engine of the newest
-  finished scan of any timeframe and profile: edge-bff learns it from the worker's answers, it never wakes the worker to
-  ask). The first scan after a deploy of another engine (the next scheduled scan whose data changed, or a Screen of stale
-  data) makes every other result stale; Loose in the same run is scanned again at once, and the run looks once more and
-  scans Strict again on the same data. The table keeps one finished row per (timeframe, profile, data version, engine);
+  its data version is the newest **and** its `engine` is the one that makes results now (`engine_now`; CP212, the user
+  2026-12-25: "Ya, perbaiki"; ERRORS M1338). That is the engine of edge-bff's own build, read from
+  `apps/edge-bff/catalog/chart_patterns.json` (written by `scripts/build_chart_patterns_identity.mjs` with the worker's own
+  rule, a generated file), so from the deploy of a changed engine on every stored result is stale: the page opens with them
+  marked so, the first Screen scans again on the same data, and the next slot scans each once; edge-bff never wakes the
+  worker to ask. A scan that ends more than 15 minutes after the process began and reports another engine wins (the two
+  deployed apart: the live site on older code beside the shared worker, a worker rolled back alone). Before CP212 only the
+  newest finished scan told the engine, so after a deploy the old results stayed fresh while the data did not change; that
+  is still the way when the file cannot be read. The table keeps one finished row per (timeframe, profile, data version, engine);
   a claim is the row with engine `''`. The `engine` is the chart pattern engine's identity (CP71 A, the user 2026-12-18:
   "A ya"; section 2 "As built"): `cp-` and 16 hex, derived by the pattern-worker from the engine's files, never raised by
   hand, so a change of a detector, a profile's threshold, the core or a formula the engine reads is another identity. It
@@ -324,6 +349,17 @@ the Terminal's, the user 2026-12-17), `shared/table-fit.ts` (T1 equal gaps, T2 w
 `shared/issuer-logos.ts` (the logo left of the ticker, the user 2026-12-17), `shared/focus-modality.ts`.
 
 Mockup v9 (`verification/pattern_scan/mockup_v9.html`, the user 2026-12-18: "Mockup sudah OK"; items PS-R1 to PS-R11):
+- **The instant chart** (CP241, the user 2026-12-26: "ketika kita klik satu ticker dan kita klik ticker yang lain ... take some
+  time to load data yang di chartnya ... saya mau prosesnya instan kalau bisa"; ERRORS M1422): the table names the rows it
+  draws, 20 beyond the view on each side included (`table.ts` `seen`); `src/ahead.ts` asks their kept candles together (section 3, `/candles`),
+  each stock once, 60 ms after the first of them, holds at most 600, and leaves out the ones of another scan than the one shown (`versions`); a click draws at once from what is held (a click before they came waits for that
+  request). The whole history is read by the road below only when the pointer, a finger or the focus is on the chart
+  (`app.ts` `whole`), and takes the kept candles' place without moving the view (`chart.ts` `more`), so browsing the list reads
+  no file. That road is also taken for a stock without kept candles, kept candles that start after the pattern (or the
+  person's own pole start) and another timeframe under Candles. `check.mjs` IN1, `tests/ahead.test.ts`, `tests/door.test.mjs`.
+- **The page's load follows PAGE_LOAD_ARCHITECTURE.md** (the user 2026-12-26: "branch inilah yang harus menyesuaikan arsitektur
+  tersebut"): every read through the door of section 3a, `/stored` the frame document's first read, the kept candles read ahead by the
+  rule of the Screener and the Leaderboard; no shared module, cache rule or load step of it is changed.
 - **The chart's candles** (CP70 B, the user: "B") come from the stock's published files through terminal-api
   `POST /api/terminal/v1/bundle` (1D: the `price` dataset; 15m, 1h, 4h: the `timeframe` packs, keys on the exchange's
   clock by `utc_offset_seconds`), read by content (`shared/reference-file.ts`) and decoded by the Terminal's own code
@@ -381,3 +417,31 @@ Mockup v9 (`verification/pattern_scan/mockup_v9.html`, the user 2026-12-18: "Moc
   the svg and its hover layer stay, the crosshair stays at the pointer, and its chips and the OHLC line are drawn once the
   view rests, in a frame of their own; a badge keeps the place it took while that place stays free (`src/chart.ts`
   `paint`, `placeKept`; `check.mjs` G1).
+
+Mockup v3 of the layout (`verification/pattern_scan/mockup_layout_v3.html`, the user 2026-12-26: CP238 to CP241; built 2026-12-26):
+- **The parts**: the chart over the heatmap at the left, the list of patterns at the right, all in the window without a scroll
+  ("user itu harus scroll down enough ke table ... bolak-balik"); at most 1,010 px wide they stand in one column: the chart, the
+  list, the heatmap. The filters of the list and the heatmap stand in the list's head ("bisa kita taruh di somewhere, maybe di
+  table header"): the timeframe (a list, buttons where there is room), Strict | Loose, Pattern, ▲ ▼, Stage, Liquidity, and
+  More with the others; a filter says its choice in its own words on the border every filter has (CP245), Reset shows only when one differs.
+  The page opens with Liquidity from 1B and the active stages. Stage opens a menu of two groups, each a line for the whole group with its
+  stages under it: All active (Forming, Awaiting, In play) and All closed (Reached, Failed, Expired, Not broken out) side by side, All stages
+  over them (CP245, CP246).
+- **A running screen** (CP246): edge-bff's 202 names each timeframe's share (`timeframes: {tf: 0 to 1}`, 1 = finished and stored); the page fills
+  the timeframes' buttons beside Screen, says how long is left (`scanLeft`), and reads `GET /stored` each time a timeframe ends, so its patterns
+  show while the others go on; the chart of a pattern of another timeframe is not drawn again.
+- **A screen outlives its page** (CP250): once the page has asked nothing for 5 s, edge-bff asks the worker on (`PatternScan.finish`) and stores
+  each finished timeframe with its candles; while the page asks it adds no question. A restart of edge-bff in the middle loses it.
+- **Detection settings** holds two rules, Swing scales and Breakout confirmed by, each with one line of what it means (CP246).
+- **The borders** between the chart, the heatmap and the list are dragged (`src/split.ts`; CHART_INTERACTIONS C19): while one is dragged the panels and the
+  chart follow, whole rows, columns and open families are fitted once it rests (`check.mjs` SP2); kept in the
+  browser as shares of the room (`edge.pattern_split`), a double-click or the arrow keys; the least sizes `LEAST`.
+- **The list's columns** follow its width (`model.ts` `listCols`: six, then one more at each width); "All columns" opens every
+  one in EDGE's one window (`shared/expand-window.ts`); the name line goes before a pattern's name is cut (`table.ts` `nonm`).
+- **The heatmap lights what the list shows** (CP248): a tile is lit while its timeframe, its direction and one of its types are chosen, the
+  others, and the names, bars and arrows without a lit tile, fade; the lit tiles are shaded among themselves and count the list's rows.
+- **The heatmap**: a bar of all timeframes a row (its patterns up and down, a click filters), a timeframe's head filters and
+  fades the others, the tile under the pointer in its full colour with its names in bold ("3 Warna penuh"), the families opened
+  as many as fit.
+- Checked by `check.mjs` L1 (the parts), HD1 (columns and heads), SP1 (the borders), HM1 (the heatmap), MF1 (More), B1 (a filter
+  keeps its place on a phone).

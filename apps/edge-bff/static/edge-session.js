@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=b5ee170f8ac80e99c2df45894fb1b93e5fd9e06f8233321ba6a96eac3ac15515 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=29cd5a318e31530b78d2fa617aba5315e20db40406a3441727539c4c1ca7b324 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -44,6 +44,7 @@ var EdgeSession = (() => {
     keepsSession: () => keepsSession,
     lastLogin: () => lastLogin,
     loginKey: () => loginKey,
+    mergeById: () => mergeById,
     migrateIdentity: () => migrateIdentity,
     noteIdentity: () => noteIdentity,
     noteLogin: () => noteLogin,
@@ -96,7 +97,7 @@ var EdgeSession = (() => {
     // the Terminal (terminal/src): a chart's content and the account's saved things are the user's; panel sizes are the browser's
     { key: "ml.symbol", match: "exact", area: "local", kind: "user", sync: true, where: "Terminal, Backtest, Screener, Radar, Overview, Watchlist, Sector Analysis, Corporate Actions, Broker P&L, Leaderboard, a lab tab's page", what: "the ticker the Terminal opens on" },
     { key: "ml.tf", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "timeframe" },
-    { key: "ml.tfs", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "timeframes the data offered" },
+    { key: "ml.tfs", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "timeframes the data offered (the exchange's instruments; with an asset class seen, each market's own list)" },
     { key: "ml.logo.seen", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "the logo version of each ticker this browser drew, so the ticker pill shows it at the first paint (RF45)" },
     { key: "ml.calc.cost", match: "exact", area: "local", kind: "browser", where: "Terminal", what: "what each indicator computation cost in this browser (ms per candle), so one that holds a frame runs in a Web Worker beside the chart (RF49)" },
     { key: "ml.fi.metric", match: "exact", area: "local", kind: "user", sync: true, cap: "terminal.view", where: "Terminal (layout)", what: "bond yield or price" },
@@ -168,7 +169,13 @@ var EdgeSession = (() => {
     { key: "edge.corp_actions.history", match: "exact", area: "local", kind: "browser", where: "Corporate Actions", what: "the History panel folded to its rail (EXEC-REFINE-17DEC RF18)" },
     // EXEC-CHART-PATTERNS PS-R2 (CP62 2B): a lab tab's page; its capability stays out of the public shell copy
     // (shared/build-shell.mjs leaves a lab tab's cap out of static/edge-session.js; catalog/storage_sync.json keeps it)
-    { key: "edge.pattern_poles", match: "exact", area: "local", kind: "user", sync: true, where: "a lab tab's page", what: "the pole starts set on chart patterns, for the targets they give" }
+    { key: "edge.pattern_split", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the sizes of the panels" },
+    { key: "edge.pattern_poles", match: "exact", area: "local", kind: "user", sync: true, where: "a lab tab's page", what: "the pole starts set on chart patterns, for the targets they give" },
+    // EXEC-SCREENER-SIMPLE stage 3: a lab tab's page
+    { key: "scrn.saved", match: "exact", area: "local", kind: "user", sync: true, merge: true, where: "a lab tab's page", what: "the screens a person saved: their conditions and filters, under a name" },
+    { key: "scrn.cols", match: "exact", area: "local", kind: "user", sync: true, where: "a lab tab's page", what: "extra columns chosen" },
+    { key: "scrn.order", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "column order" },
+    { key: "scrn.panes", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "widths of the two side panels" }
   ]);
   function classify(key, area = "local") {
     let best = null;
@@ -864,6 +871,7 @@ ${identity}`;
   var edge = sessionClient();
   var SYNC_KEYS = Object.freeze(STORAGE.filter((e) => e.sync && e.match === "exact" && e.area === "local").map((e) => e.key));
   var MINE = new Set(STORAGE.filter((e) => e.mine).map((e) => e.key));
+  var MERGE = new Set(STORAGE.filter((e) => e.merge).map((e) => e.key));
   var PREFERENCES_URL = "/api/v1/preferences";
   var BASE_KEY = "edge-prefs-base";
   var DEFAULT_VALUE_BYTES = 65536;
@@ -877,6 +885,23 @@ ${identity}`;
       return v.length * 3;
     }
   };
+  function mergeById(base, mine, theirs) {
+    const list = (t2) => {
+      try {
+        const v = t2 === null ? [] : JSON.parse(t2);
+        return Array.isArray(v) && v.every((x) => x && typeof x === "object" && typeof x.id === "string") ? new Map(v.map((x) => [x.id, x])) : null;
+      } catch {
+        return null;
+      }
+    };
+    const b = list(base), m = list(mine), t = list(theirs);
+    if (!b || !m || !t) return null;
+    const same = (x, y) => JSON.stringify(x) === JSON.stringify(y), out = [];
+    for (const [id, x] of m) if (t.has(id)) out.push(same(x, b.get(id)) ? t.get(id) : x);
+    else if (!b.has(id) || !same(x, b.get(id))) out.push(x);
+    for (const [id, x] of t) if (!m.has(id) && (!b.has(id) || !same(x, b.get(id)))) out.push(x);
+    return JSON.stringify(out);
+  }
   function preferences(client, opts = {}) {
     const delay = opts.delayMs ?? 1e3, again0 = opts.retryMs ?? RETRY_MS;
     const failed = /* @__PURE__ */ new Map();
@@ -977,7 +1002,12 @@ ${identity}`;
             now = local()?.getItem(key) ?? null;
           } catch {
           }
-          if (!MINE.has(key) && now !== null && now !== value) note(key);
+          const both = MERGE.has(key) ? mergeById(was?.value ?? null, now, server) : null;
+          if (both !== null) {
+            keep(key, both);
+            if (again) await put(key, false);
+            else note(key);
+          } else if (!MINE.has(key) && now !== null && now !== value) note(key);
           else if (!MINE.has(key)) keep(key, server);
           else if (again) await put(key, false);
         } else if (again) {

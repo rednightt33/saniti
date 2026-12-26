@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "about": "The approved state of apps/backtest-worker for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a worker that differs from origin/main only while its content hash is worker_tree and the versions are these. Recorded with --record and changed only by a deliberate commit (EXEC-MU-RUNTIME).",
-  "base_commit": "0dc5ba13736091607290c581c3c8226cfe26eb9b",
-  "recorded_on": "8e6c82e24db66e52f5313def1ff3a61c253dcb6c",
-  "recorded_at": "2026-12-24",
-  "engine_version": "e26176ffabbae9bb",
-  "base_engine_version": "0877e45f84aada05",
+  "base_commit": "a6609b0dda43dca416d6e55da6e371ebdc21c64b",
+  "recorded_on": "6e1c3315cd5c63c433fba02ae4d08e49669065ca",
+  "recorded_at": "2026-12-25",
+  "engine_version": "da28d0a117d20d90",
+  "base_engine_version": "da28d0a117d20d90",
   "registry_version": "446bde919c9ff12f",
-  "worker_tree": "0f592e667bf7c2999756d510c52aa0c9b37c9fb954c7c19b859e57a6717682e7",
+  "worker_tree": "e7a630edb028a2d48f4b5c48d85ef1a85a40ca425b86578813d2ced2b15017fd",
   "worker_files": 73,
   "exec": {
     "section": "EXEC-TRADE-FLOW-IND",
-    "decision": "Setelah itu, I think kita bisa mulai dulu dari indikator trade flow yang tadi sudah kamu buat mockupnya. which is ini yang saya remark. Bisa ensure that ini ready di terminal, screener Dan backtest."
+    "decision": "Kerjakan A, B, 6, 13"
   },
-  "note": "The Backtest worker reads the dataset trade_flow for a run whose conditions need it, refuses such a condition with FLOW_UNAVAILABLE while the publication has no trade flow (terminal-api /state trade_flow_through), marks the entries in its catalog, and passes the sessions to the Flow grammar; tests of the gate, the grammar, the decoder and a whole run"
+  "note": "Tests only against origin/main a6609b0dd: tests/flow-defaults.test.ts fills the gaps the gate's trade flow fixture has (ERRORS M1421); src is main's, the engine version moves with main's chart-pattern engine"
 }
