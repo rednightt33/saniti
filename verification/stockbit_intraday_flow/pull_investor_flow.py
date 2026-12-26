@@ -14,6 +14,12 @@ R='/order-trade/running-trade'; A='RUNNING_TRADE_ACTION_TYPE_'; V='RUNNING_TRADE
 hm=lambda m:f'{m//60:02d}:{m%60:02d}'; EDGE=[480,541]+list(range(546,961,6))+[963,969,1020]
 stat={'req':0,'429':0,'other':0,'empty':0}; lock=threading.Lock(); pause=[0.0]; f=lambda x:float(str(x or 0).replace(',',''))
 class Expired(Exception): pass
+def rupiah(t):
+    """a trade's value. The source writes 0 on whole dates (2026-05-06, ERRORS M1423); price x lots x 100 is the same figure
+    (3,000 of 3,000 trades of six other dates, 2026-12-26)."""
+    v=f(t['value']['raw']) or f(t['price'])*f(t['lot'])*100
+    if v<=0: raise RuntimeError(f'a trade without a value and without a price: {t["id"]}')
+    return v
 def ask(k):
     bad=0
     while True:
@@ -45,7 +51,7 @@ def read(d,buyer,passive,a=None,b=None,sym=None):
             if t['id'] in seen: continue
             seen.add(t['id']); new+=1
             if t['action']!=act.lower() or t['buyer' if buyer else 'seller'][-2:-1]!='F': raise RuntimeError(f'{d}: a row of the wrong side {t["id"]}')
-            if t['market_board']=='RG': o[t['id']]=(t['code'],f(t['value']['raw']),f(t['lot']))
+            if t['market_board']=='RG': o[t['id']]=(t['code'],rupiah(t),f(t['lot']))
         if not new or len(L)<100: return o
         cur=L[-1]['trade_number']
 def total(o):

@@ -18,7 +18,7 @@ def every(d,sym):
     for t in o.values():
         if t['market_board']!='RG': continue
         for k in ((t['action'],t['buyer' if t['action']=='buy' else 'seller'][-2:-1]),):
-            x=r.setdefault(k,[0,0,0]); x[0]+=f(t['value']['raw']); x[1]+=f(t['lot']); x[2]+=1
+            x=r.setdefault(k,[0,0,0]); x[0]+=pull.rupiah(t); x[1]+=f(t['lot']); x[2]+=1
     return r,len(o),n
 def one(j):
     d,s,F=j; t=pgq.q(f"""SELECT buy_value::text,buy_lots::text,buy_freq::text,sell_value::text,sell_lots::text,sell_freq::text FROM public."IDX_Stock_Flow_Daily" WHERE trade_date='{d}' AND ticker='{s}'""")['rows'][0]; t=[f(x) for x in t]
