@@ -11975,6 +11975,8 @@ in its staleness check.
   set `assets` (`Edge.holdsItem`: `*`, else the catalog; the Terminal's rule), so a plan's account on the live site asks for none (nobody holds it there; the administrator's request is refused by the server, as the Terminal's is). Every list leaves with the first letter (the logos waited for the others before). The chosen coin is written in its tab, in the loading words and in Recently opened by
   its pair from the first frame. Six whole rows, the rest by scrolling.
 - **Measured (made-up lists of the real size, 958 shares and 486 coins):** a letter typed 2 to 4 ms of work, drawn within 32 ms.
+- **Red on the CI after the deploy** (Backtest look-ahead gate on `f87f957e2`, tests only, nothing a person sees): the strip has tests in the Screener's folder too (`screener/tests/page/workspace-tabs.test.ts`); they took `instrumentsOf` from its old home and expected "Undefined". Its author had looked for
+  readers in the Terminal's and the server's tests alone. Fixed in `850777e02`. **Lesson:** a shared module that changes is typechecked and tested in every folder of `apps/edge-bff` that names it, found by a search, not from memory (CHECKLIST.md, KS-24).
 - **Does not cover:** the market pills of the Terminal's search are not in the new tab; the first letter still waits for the lists (they are not read when the tab opens: PAGE_PERFORMANCE.md rule 7).
 - **Status:** fixed in `b21ab356f`, on the beta since `4d75dfd96` (2026-12-26, edge-bff `9ca49366`). `terminal/tests/data/instruments.test.ts`, `tests/test_new_tab_search_browser.py` (fails on the code before). Tested by its author only.
 
