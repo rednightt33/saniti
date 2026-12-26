@@ -34,6 +34,10 @@ describe('J01: a default place is clear of every box before it', () => {
     expect(a.x).toBe(Math.round((W - 60 - (388 + 420 + 12)) / 2)); expect(b.x).toBe(a.x + a.w + 12);
     expect(a.y).toBe(Math.round(146 + Math.max(0, (540 - 146 - a.h) / 2))); expect(b.y).toBe(Math.round(146 + Math.max(0, (540 - 146 - b.h) / 2)));
     expect(apart(a, b)).toBe(true);
+    /* a box taller than its room ends under a whole row (J04): its middle is that of the height it is drawn at, not of the height
+       before the cut (UD658: Loaders with its tabs stood 5.5 px over Broker Inventory's middle) */
+    for (let rows = 14; rows < 40; rows++) { const base = { W:1440, H:560, axis:60, top:60, paneB:552, userH:null, narrow:false, stack:2, stackW:388 + 295 }, [a, b] = placeAll(base, [{ w:388, m:box(rows, 171) }, { w:295, m:box(6) }]);
+      expect(Math.abs(a.y + a.h / 2 - (b.y + b.h / 2)), `${rows} rows`).toBeLessThanOrEqual(1) }
     // one box alone: the middle of the chart area (left of the axis)
     const one = defaultSpot({ ...base, stack:1, stackW:388, w:388, m:box(8), others:[] });
     expect(one.x).toBe(Math.round((W - 60 - 388) / 2));

@@ -441,6 +441,8 @@ const wsLink = {
     get pinIcon() { return `<svg class="room-pin-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${ROOM_PIN_D}"/></svg>`; },
     defaultSymbol: storedSymbol,
     tickersAllowed: () => tabOpens("terminal"),
+    // UD715 b: the coins of the asset door, for the search of a new tab
+    holdsAssets: () => Edge.holdsItem("dataset", "assets"),
     // UD715: the tickers the plan holds (none named: every one), for the live prices of the strip
     holds: t => { const held = Edge.auth?.access?.limits?.["terminal.tickers"]; return !Array.isArray(held) || held.includes(t); },
     route: (page, sym, how) => appRoute?.(page, sym, how),

@@ -127,6 +127,16 @@ export function closesOf(file: FilterFile, t: string): (number | null)[] {
 
 const MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DOWS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** What "Day N" stands on (UD658 item 1): the first result day of the run of `n` ending on result day `di`, and what the stock
+    and IHSG did from that day's close to the result day's. A run longer than the 20 closes of the price line, or than the
+    days the index holds, has no such figure: null, never a shorter span's. */
+export interface RunFacts { from: string | null; price: number | null; ihsg: number | null }
+export function runFacts(dates: readonly string[], ihsg: readonly (number | null)[], spark: readonly (number | null)[], di: number, n: number): RunFacts {
+  const change = (a: number | null | undefined, b: number | null | undefined) => (a != null && b != null && a !== 0 ? 100 * (b / a - 1) : null);
+  const k = di - n + 1, s = spark.length - n;
+  return { from: k >= 0 ? dates[k] ?? null : null, price: n > 1 && s >= 0 ? change(spark[s], spark[spark.length - 1]) : null, ihsg: n > 1 && k >= 0 ? change(ihsg[k], ihsg[di]) : null };
+}
+
 export const dayLabel = (iso: string | null, withDow = true) => {
   if (!iso) return '—';
   const d = new Date(iso + 'T00:00:00Z');

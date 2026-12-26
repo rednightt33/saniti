@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/instrument-code.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/roll-price.ts, shared/seen.ts, shared/sse.ts, shared/strip-live.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=26fea8393d35b7ffcbf4a27edfa461102ea2fcc8e6e5ad8493c78c74d12d8b14 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/instrument-code.ts, shared/instruments.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/roll-price.ts, shared/seen.ts, shared/sse.ts, shared/strip-live.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=0f07acc6ebddfb0e51a14dd3cadbcb8d72f896698865d76698351d8a04929263 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -54,7 +54,6 @@ var EdgeWorkspace = (() => {
     dropEarly: () => dropEarly,
     dropOpening: () => dropOpening,
     fitQuotes: () => fitQuotes,
-    instrumentsOf: () => instrumentsOf,
     isInstrumentCode: () => isInstrumentCode,
     keptAsk: () => keptAsk,
     keptHere: () => keptHere,
@@ -510,7 +509,54 @@ var EdgeWorkspace = (() => {
   var IDX_CODE = /^[A-Z0-9]{1,12}$/;
   var ASSET_CODE = /^[A-Z][A-Z0-9]{1,11}:[A-Z0-9]{1,12}$/;
   var isInstrumentCode = (s) => typeof s === "string" && (IDX_CODE.test(s) || ASSET_CODE.test(s));
+  var isAssetCode = (s) => typeof s === "string" && ASSET_CODE.test(s);
   var codeText = (code) => code.slice(code.indexOf(":") + 1);
+
+  // shared/instruments.ts
+  var HOME_MARKET = "IDX";
+  var BOND_MARKET = "Fixed income";
+  var OTHER_MARKET = "Other";
+  var pairText = (pair) => typeof pair === "string" ? codeText(pair) : "";
+  var MOST_DECIMALS = 15;
+  var decimalsOf = (n) => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= MOST_DECIMALS ? n : null;
+  var logoVersions = (rows) => Object.fromEntries(rows.filter((r) => r.sha256).map((r) => [r.ticker, String(r.sha256).slice(0, 12)]));
+  var typeWord = (t) => t === "stock" || !t ? "Equity" : t[0].toUpperCase() + t.slice(1);
+  var detail = (i) => i && i !== "common" && i !== "Undefined" ? String(i).toUpperCase() : "";
+  var sectorOf = (t) => t.sector && t.sector !== "Undefined" ? t.sector : detail(t.instrument) || (t.type === "index" ? "Index" : "Other");
+  function instrumentsOf(tickers, bonds, assets = []) {
+    const named = (r) => typeof r?.ticker === "string";
+    return [
+      ...tickers.filter(named).map((t) => ({ ticker: t.ticker, name: t.name || t.ticker, sector: sectorOf(t), market: `${HOME_MARKET} · ${detail(t.instrument) || typeWord(t.type)}`, group: HOME_MARKET })),
+      ...bonds.filter(named).map((b) => ({ ticker: b.ticker, name: b.name || b.ticker, sector: BOND_MARKET, market: BOND_MARKET, group: BOND_MARKET, ...b.country ? { place: String(b.country) } : {} })),
+      ...assets.filter((a) => isAssetCode(a?.ticker)).map((a) => {
+        const symbol = a.symbol || codeText(a.ticker), market = a.market || OTHER_MARKET, decimals = decimalsOf(a.price_decimals);
+        return {
+          ticker: a.ticker,
+          name: a.name || symbol,
+          sector: market,
+          market,
+          group: market,
+          ...a.venue ? { place: String(a.venue) } : {},
+          label: pairText(a.pair) || symbol,
+          symbol,
+          ...decimals === null ? {} : { decimals }
+        };
+      })
+    ];
+  }
+  var tickerText = (i) => i.label || i.ticker;
+  function findInstruments(rows, query, read) {
+    const q = query.trim().toLowerCase();
+    if (!q) return [...rows];
+    const rank = (i) => {
+      const t = tickerText(i).toLowerCase(), own = i.symbol?.toLowerCase();
+      if (t === q || own === q) return 0;
+      if (own?.startsWith(q) || t.startsWith(q)) return 1;
+      if (` ${i.name.toLowerCase()}`.includes(` ${q}`)) return 2;
+      return `${t} ${own || ""} ${i.name} ${i.sector} ${i.market || ""} ${i.place || ""}`.toLowerCase().includes(q) ? 3 : 4;
+    };
+    return rows.map((r, i) => ({ r, i, k: rank(read(r)) })).filter((x) => x.k < 4).sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.r);
+  }
 
   // shared/roll-price.ts
   var ROLL_MS = 320;
@@ -1059,23 +1105,12 @@ var EdgeWorkspace = (() => {
       return this.tabs.length > 0;
     }
   };
-  function instrumentsOf(tickers, bonds) {
-    const typeWord = (t) => t === "stock" ? "Equity" : t ? t[0].toUpperCase() + t.slice(1) : "Equity";
-    const detail = (i) => i && i !== "common" && i !== "Undefined" ? String(i).toUpperCase() : "";
-    const sectorOf = (t) => t.sector && t.sector !== "Undefined" ? t.sector : detail(t.instrument) || t.sector || (t.type === "index" ? "Index" : "Other");
-    return [
-      ...tickers.filter((t) => typeof t?.ticker === "string").map((t) => ({ ticker: t.ticker, name: t.name || t.ticker, sector: sectorOf(t), market: `IDX · ${detail(t.instrument) || typeWord(t.type)}` })),
-      ...bonds.filter((b) => typeof b?.ticker === "string").map((b) => ({ ticker: b.ticker, name: b.name || b.ticker, sector: "Fixed income", market: "Fixed income", ...b.country ? { place: String(b.country) } : {} }))
-    ];
-  }
   function search(q, pages, insts, tickerPage, limit = RESULTS_SHOWN) {
     const n = q.trim().toLowerCase();
     if (!n) return [];
     const words = n.split(/\s+/);
     const pageHit = (p) => words.some((w) => w.length >= 3 && (p.key.toLowerCase().startsWith(w) || p.name.toLowerCase().split(/\s+/).some((x) => x.startsWith(w))));
-    const found = insts.filter((r) => `${r.ticker} ${r.name} ${r.sector} ${r.market} ${r.place || ""}`.toLowerCase().includes(n));
-    const rank = (r) => r.ticker.toLowerCase() === n ? 0 : r.ticker.toLowerCase().startsWith(n) ? 1 : 2;
-    const tickers = found.map((r, i) => [r, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([inst]) => ({ kind: "ticker", page: tickerPage, inst }));
+    const tickers = findInstruments(insts, n, (i) => i).slice(0, limit).map((inst) => ({ kind: "ticker", page: tickerPage, inst }));
     const named = pages.filter(pageHit).filter((p) => !(p.key === tickerPage && tickers.length)).map((p) => ({ kind: "page", page: p.key }));
     return [...named, ...tickers].slice(0, limit);
   }
@@ -1271,10 +1306,10 @@ var EdgeWorkspace = (() => {
     doc.addEventListener("resume", beat);
     beat();
     const iconOf = (page) => page === NEW ? PLUS_ICON : pageInfo(page)?.icon || "";
-    let logoVersions = cachedIssuerLogos();
+    let logoVersions2 = cachedIssuerLogos();
     const noLogo = /* @__PURE__ */ new Set();
     const iconHtml = (t) => {
-      const src = t.page !== link.tickerPage || !t.sym ? null : t.f?.logo && !noLogo.has(t.sym) ? issuerLogoSrc(t.sym, t.f.logo) : issuerLogoIcon(t.sym, logoVersions, noLogo);
+      const src = t.page !== link.tickerPage || !t.sym ? null : t.f?.logo && !noLogo.has(t.sym) ? issuerLogoSrc(t.sym, t.f.logo) : issuerLogoIcon(t.sym, logoVersions2, noLogo);
       return src ? `<img class="ws-tab-logo" src="${esc(src)}" alt="" data-t="${esc(t.sym)}" decoding="async">` : iconOf(t.page);
     };
     const symText = (t) => t.f?.label ?? codeText(t.sym);
@@ -1602,11 +1637,14 @@ var EdgeWorkspace = (() => {
     function loadInstruments() {
       if (instsP || !link.tickersAllowed()) return instsP;
       instsP = (async () => {
-        const [t, b] = await Promise.all([refRows("tickers"), refRows("fixed_income").catch(() => [])]);
-        insts = instrumentsOf(t, b);
-        logos = await readIssuerLogos(() => getJson("/api/terminal/v1/reference/logos")).catch(() => ({}));
+        const list = (name) => refRows(name).catch(() => []), holds = link.holdsAssets?.().catch(() => false) ?? Promise.resolve(false);
+        const door = (name) => holds.then((on) => on ? list(name) : []);
+        const logoLists = Promise.all([readIssuerLogos(() => getJson("/api/terminal/v1/reference/logos")).catch(() => ({})), door("asset_logos").then(logoVersions)]);
+        const [t, b, a] = await Promise.all([refRows("tickers"), list("fixed_income"), door("assets")]);
+        insts = instrumentsOf(t, b, a);
+        logos = Object.assign({}, ...await logoLists);
         if (Object.keys(logos).length) {
-          logoVersions = logos;
+          logoVersions2 = logos;
           drawStrip();
           drawRecent();
         }
@@ -1620,12 +1658,12 @@ var EdgeWorkspace = (() => {
       const m = Math.round((Date.now() - at) / 6e4);
       return m < 1 ? W.ago.now : m < 60 ? fill(W.ago.min, m) : m < 1440 ? fill(W.ago.hour, Math.round(m / 60)) : fill(W.ago.day, Math.round(m / 1440));
     };
-    const avatar = (t) => !Object.keys(logos).length ? `<span class="ws-av">${esc(t.slice(0, 2))}</span>` : `<span class="ws-av has-logo">${logos[t] ? `<img class="ws-logo" src="${esc(issuerLogoSrc(t, logos[t]))}" alt="" data-t="${esc(t)}" loading="lazy" decoding="async">` : `<span class="ws-mono">${esc(t.slice(0, 2))}</span>`}</span>`;
+    const avatar = (t, two) => !Object.keys(logos).length ? `<span class="ws-av">${esc(two)}</span>` : `<span class="ws-av has-logo">${logos[t] ? `<img class="ws-logo" src="${esc(issuerLogoSrc(t, logos[t]))}" alt="" data-two="${esc(two)}" loading="lazy" decoding="async">` : `<span class="ws-mono">${esc(two)}</span>`}</span>`;
     const hitHtml = (h, i, at) => {
       const a = i === at ? " is-active" : "";
       if (h.kind === "page") return `<button type="button" class="ws-row ws-row-page${a}" role="option" aria-selected="${i === at}" data-i="${i}"><span class="ws-av ws-av-page">${iconOf(h.page)}</span><span class="ws-meta"><span class="ws-ticker">${esc(pageInfo(h.page)?.name || h.page)}</span></span><span class="ws-right"></span></button>`;
       const r = h.inst;
-      return `<button type="button" class="ws-row${a}" role="option" aria-selected="${i === at}" data-i="${i}">${avatar(r.ticker)}<span class="ws-meta"><span class="ws-ticker">${esc(r.ticker)}</span><span class="ws-company">${esc(r.name)}</span></span><span class="ws-right"><span class="ws-sector">${esc(r.place || r.sector)}</span><span class="ws-market">${esc(r.market)}</span></span></button>`;
+      return `<button type="button" class="ws-row${a}" role="option" aria-selected="${i === at}" data-i="${i}">${avatar(r.ticker, tickerText(r).slice(0, 2))}<span class="ws-meta"><span class="ws-ticker">${esc(tickerText(r))}</span><span class="ws-company">${esc(r.name)}</span></span><span class="ws-right"><span class="ws-sector">${esc(r.place || r.sector)}</span><span class="ws-market">${esc(r.market)}</span></span></button>`;
     };
     function drawNew() {
       const tab = model.current;
@@ -1660,7 +1698,7 @@ var EdgeWorkspace = (() => {
       };
       const take = (h) => {
         if (!h) return;
-        choose(tab.id, h.page, h.kind === "ticker" ? h.inst.ticker : null);
+        choose(tab.id, h.page, h.kind === "ticker" ? h.inst.ticker : null, h.kind === "ticker" ? h.inst : void 0);
       };
       input.addEventListener("input", () => {
         at = 0;
@@ -1685,7 +1723,7 @@ var EdgeWorkspace = (() => {
       });
       box.addEventListener("error", (e) => {
         const img = e.target;
-        if (img instanceof HTMLImageElement && img.classList.contains("ws-logo")) img.replaceWith(Object.assign(doc.createElement("span"), { className: "ws-mono", textContent: (img.dataset.t || "").slice(0, 2) }));
+        if (img instanceof HTMLImageElement && img.classList.contains("ws-logo")) img.replaceWith(Object.assign(doc.createElement("span"), { className: "ws-mono", textContent: img.dataset.two || "" }));
       }, true);
       const recentBox = ntp.querySelector(".ws-recent");
       recentBox.addEventListener("error", (e) => {
@@ -1724,7 +1762,7 @@ var EdgeWorkspace = (() => {
       });
     }
     const recentIcon = (r) => {
-      const v = r.page === link.tickerPage && r.sym && !noLogo.has(r.sym) ? r.f?.logo ?? logoVersions[r.sym] : void 0;
+      const v = r.page === link.tickerPage && r.sym && !noLogo.has(r.sym) ? r.f?.logo ?? logoVersions2[r.sym] : void 0;
       return v ? `<img class="ws-rc-logo" src="${esc(issuerLogoSrc(r.sym, v))}" alt="" data-t="${esc(r.sym)}" width="16" height="16" loading="lazy" decoding="async">` : iconOf(r.page);
     };
     const recentHtml = () => {
@@ -1741,12 +1779,12 @@ var EdgeWorkspace = (() => {
         box.innerHTML = html;
       }
     }
-    function choose(id, page, sym) {
+    function choose(id, page, sym, inst) {
       if (page === link.tickerPage && !sym) sym = link.defaultSymbol();
-      if (model.navigate(id, page, sym)) {
-        model.activate(id);
-        render("push");
-      }
+      if (!model.navigate(id, page, sym)) return;
+      if (sym && inst?.label) model.face(id, sym, { label: inst.label, decimals: inst.decimals, logo: logos[sym] });
+      model.activate(id);
+      render("push");
     }
     let toastT = 0;
     function toast(text) {

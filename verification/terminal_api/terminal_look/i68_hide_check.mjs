@@ -230,6 +230,12 @@ s = await S(p);
 check('two patterns hidden: "2 hidden"', s.chip === '2 hidden' && s.hidden.length === 2, { chip:s.chip, hidden:s.hidden });
 await p.reload(); await ready(p); s = await S(p);
 check('after a reload they stay hidden ("2 hidden"), out of the drawing', s.chip === '2 hidden' && s.hidden.includes(kA) && s.hidden.includes(R.found.B.key) && !s.hits.includes(A) && !s.hits.includes(B), { chip:s.chip, hidden:s.hidden });
+/* ERRORS M1193: a timeframe is built again in the same page: the list, made once, opens on the new build too, and closes */
+{ const F = [], tf = async t => { await p.click(`#timeframeGroup button:text-is("${t}")`); await p.waitForTimeout(500); await ready(p) };
+  await p.evaluate(() => { window.__same = 1 }); await p.click('.ind-cphid'); await p.waitForTimeout(150); F.push((await list())?.rows.length); await p.keyboard.press('Escape');
+  const own = await p.evaluate(() => document.querySelector('#timeframeGroup button[aria-pressed="true"], #timeframeGroup button.active').textContent.trim()), other = (await p.$$eval('#timeframeGroup button:not([disabled])', b => b.map(x => x.textContent.trim()))).find(t => t !== own);
+  await tf(other); await tf(own); await p.click('.ind-cphid'); await p.waitForTimeout(150); F.push((await list())?.rows.length); await p.keyboard.press('Escape'); await p.waitForTimeout(100); F.push(await list(), await p.evaluate(() => [window.__same === 1, document.querySelectorAll('.cp-hidlist').length]));
+  check('the list opens and closes as before after a change of timeframe in the same page, one of it', F[0] === 2 && F[1] === 2 && F[2] === null && F[3].join() === 'true,1', F); s = await S(p) }
 /* the settings window's Reset keeps the hidden list (it is no field of that window; Show all is its reset) */
 await p.evaluate(() => document.querySelector('.ind-row[data-def="chart_patterns"] [data-act="cfg"]').click()); await p.waitForSelector('.idlg-back:not([hidden])');
 await p.click('.idlg-back:not([hidden]) [data-act="reset"]'); await p.waitForTimeout(150); await p.click('.idlg-back:not([hidden]) [data-act="ok"]'); await p.waitForTimeout(300); s = await S(p);

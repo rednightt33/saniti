@@ -224,7 +224,8 @@ changed as a timeframe is (`main.ts` `switchTo`; the one door is `app/pick.ts`):
 data is asked for with the session, the lists and the data worker the page already has (one `/bundle` and the ticker's files), the
 chart in view stays whole under the ring, and then the parts are built again in the page. What the page keeps over such a build names
 itself (`app/life.ts` `PAGE_ATTRS`, `pageLong`; the Watchlist panel's rows and place, `app/rail.ts`). Any failure loads the page on
-the stored ticker, as before. Still a load: a saved layout opened from the Layout menu, a sign-in, an address. Guards:
+the stored ticker, as before. A module that keeps an element it made once lets it go with the build (`onEveryDispose`; ERRORS M1193,
+`terminal/tests/data/life.test.ts`). Still a load: a saved layout opened from the Layout menu, a sign-in, an address. Guards:
 `terminal/tests/data/pick.test.ts`, `verification/terminal_api/terminal_look/ticker_switch_check.mjs`.
 
 **A ticker that comes back (UD719, ERRORS M1173, the user 2026-12-26).** The page keeps its last loads (`terminal/src/data/live.ts` `VISITS`: the

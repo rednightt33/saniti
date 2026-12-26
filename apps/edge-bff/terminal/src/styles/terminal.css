@@ -3012,3 +3012,35 @@ html.fit .ind-row.in-pane:not(.ind-flash) > .ind-eye:not(:hover){background:rgba
 .ba-pop .ba-hint{color:var(--text-2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .ind-row .ind-addb[aria-expanded="true"]{opacity:1;color:var(--text)}
 @media (hover:none){.ldb-addb{height:32px}}
+
+/* UD658: Loaders' four views and the user's groups */
+.ldb-tabs{padding:6px 10px}
+.ldb-tabs .ldb-sg{display:flex;flex:1 1 auto;font-size:11px}
+.ldb-tabs .ldb-sg button{flex:1 1 auto;height:22px}
+.ldb-t tr.ldb-grp td{white-space:nowrap}
+.ldb-eye{display:inline-grid;place-items:center;width:20px;height:20px;margin:-5px 0 -5px 4px;padding:0;border:0;border-radius:5px;background:none;color:var(--text-3);cursor:pointer;vertical-align:middle}
+.ldb-eye:hover{background:var(--hover);color:var(--text)}
+.ldb-eye.off{color:var(--text-3);opacity:.7}
+.ldb-t .ldb-gr{cursor:pointer}
+.ldb-t .ldb-gr td{background:color-mix(in srgb,var(--g) 8%,var(--surface))}
+.ldb-t .ldb-gr.off td{background:none}
+.ldb-t .ldb-gr.off .ldb-b::before{opacity:.4}
+.ldb-t .ldb-gr>td:first-child,.ldb-t .ldb-gm>td:first-child{white-space:nowrap}
+.ldb-t .ldb-gr>td:first-child{padding-left:4px}
+.ldb-t .ldb-gm>td:first-child{padding-left:26px;box-shadow:inset 3px 0 var(--g)}
+.ldb-chv{display:inline-grid;place-items:center;width:16px;height:20px;margin-right:4px;padding:0;border:0;background:none;color:var(--text-3);cursor:pointer;vertical-align:middle;transform:rotate(-90deg)}
+.ldb-chv.open{transform:none}
+.ldb-gf .ldb-lnk{margin-right:14px;font-size:11px}
+.ldb-gd{display:inline-block;width:6px;height:6px;margin-left:3px;border-radius:50%;vertical-align:1px}
+.dr-menu.box-menu[hidden]{display:none}
+.ldb-touch{display:none}
+/* a row answers a press by itself: without a pressed state of its own a finger on it was given to the nearest button (the browser's
+   touch adjustment: a finger on the first broker turned the eye above it) */
+.ldb-t tr[data-hl]:active td,.ldb-t tr[data-g]:active td{background:var(--hover)}
+@media (pointer:coarse){.ldb-mouse{display:none}.ldb-touch{display:inline}.ldb-t tr[data-hl],.ldb-t tr[data-g]{-webkit-touch-callout:none;user-select:none}}
+.box-menu:focus{outline:none}
+.lv-tip{position:fixed;z-index:70;pointer-events:none;min-width:150px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);box-shadow:0 6px 18px rgba(0,0,0,.1);font-size:11px;color:var(--text-2)}
+.lv-tip[hidden]{display:none}
+.lv-tip b{display:block;margin-bottom:3px;font-weight:600;color:var(--text)}
+.lv-tip div{display:flex;justify-content:space-between;gap:16px;font-variant-numeric:tabular-nums}
+.lv-tip i{font-style:normal;color:var(--text)}
