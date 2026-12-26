@@ -26,7 +26,7 @@ export function answered() {
       out.push({ id: k.id, gallery: 'S' + tag, answer, sure: m.sure, set: w.set, ticker: w.ticker, s, a, t: a + k.bars, dir: k.dir }) }
   }
   /* the galleries of the engine's own boxes (sideways_gallery.ts): the key names the box */
-  for(const tag of ['SM1', 'SM2', 'SM3', 'SM4', 'SM5']) for(const k of JSON.parse(fs.readFileSync(V + `out/key-${tag}.json`, 'utf8')).items){ const s = loadFrom(V + 'datasets/' + k.set, k.ticker) as Stock, answer = answers.get(k.id);
+  for(const tag of ['SM1', 'SM2', 'SM3', 'SM4', 'SM5', 'SM6']) for(const k of JSON.parse(fs.readFileSync(V + `out/key-${tag}.json`, 'utf8')).items){ const s = loadFrom(V + 'datasets/' + k.set, k.ticker) as Stock, answer = answers.get(k.id);
     if(!answer) throw new Error(`sideways_answer_labels: no answer for ${k.id}`);
     out.push({ id: k.id, gallery: tag, answer, sure: 'E', set: k.set, ticker: k.ticker, s, a: s.T.indexOf(k.start), t: s.T.indexOf(k.breakout), dir: k.dir }) }
   /* a box the user drew on a gallery's picture: g17, "ini bisa jadi fat sideways, start dr garis merah": the same breakout, its
@@ -38,13 +38,15 @@ export function answered() {
 }
 /** the boxes the user refused with a reason, and the figure that reads it. g04: "garis horizontal tidak sejajar dengan titik panah
     biru": its first half stops short of the upper line, its second never comes back to the lower one. s13: "bukan fat,
-    tidak nyentuh hirozhtal line bbrp kali dan tdk sejajar": one bottom at the lower line, the other a fifth of the height over it */
+    tidak nyentuh hirozhtal line bbrp kali dan tdk sejajar": one bottom at the lower line, the other a fifth of the height over it.
+    The four of gallery SM6 not accepted, all broken downwards: "yang ragu adalah A dan B biasanya tidak menyentuh (either close atau
+    wicknya) garis horizontal yang sama. Misal A 97 tapi B 92": their tops */
 const PRAISED = new Set(['s01', 's21', 's23']);   // the user's own words under them: "ok, fat sideways", "ini bagus", "bagus juga"; cases, so no limit may refuse them
-const NAMED: Record<string, string> = { g04: 'halves', s13: 'level' };
+const NAMED: Record<string, string> = { g04: 'halves', s13: 'level', u02: 'far', u03: 'far', u08: 'far', u15: 'far' };
 if(process.argv[1]?.endsWith('sideways_answer_labels.ts')){
   const items = answered().map(x => { const { s, a, t } = x, atr = F.atr(s as never, { length: 14 }).atr as (number | null)[]; let top = s.C[a], bot = s.C[a]; for(let i = a + 1; i < t; i++){ top = Math.max(top, s.O[i], s.C[i]); bot = Math.min(bot, s.O[i], s.C[i]) }
     const v = { d: 1 as const, hi: s.H as never, lo: s.L as never, cl: s.C as never, op: s.O as never }, f = boxFigures(v, a, t - 1, top, bot, atr[t - 1] ?? 0, FLAG_V0.sideways), z = boxTurns(v, a, t - 1, top, bot, FLAG_V0.sideways.legShare);
-    return { id: x.id, gallery: x.gallery, kind: x.sure === 'U' || PRAISED.has(x.id) ? 'case' : 'gallery', source: x.id, answer: x.answer, ...(NAMED[x.id] ? { named: NAMED[x.id] } : {}), tf: x.set.slice(4, 6), bars: f.bars, touches: f.touches, each: Math.min(f.up, f.down), swings: f.swings, one_side: num(f.oneSide), cross: f.cross, slope: num(Math.abs(f.slope)), bow: num(Math.abs(f.bow)), height_atr: num(f.heightAtr), share: num(f.share), size: num(f.size), entry: entryBars(v, a, top, bot, FLAG_V0.sideways.sideZone), head: num(f.head), halves: num(halvesApart(v, a, t - 1, top, bot)), leg: num(z.leg), turns: z.turns, level: f.share >= FLAG_V0.sideways.fatFrom ? num(levelOf(v, a, t - 1, top, bot, FLAG_V0.sideways.levelShare)) : 0, step: num(stepOf(v, a, t - 1, top, bot, FLAG_V0.sideways.legShare, x.dir >= 0 ? 'top' : 'low')) } });
+    return { id: x.id, gallery: x.gallery, kind: x.sure === 'U' || PRAISED.has(x.id) ? 'case' : 'gallery', source: x.id, answer: x.answer, ...(NAMED[x.id] ? { named: NAMED[x.id] } : {}), tf: x.set.slice(4, 6), bars: f.bars, touches: f.touches, each: Math.min(f.up, f.down), swings: f.swings, one_side: num(f.oneSide), cross: f.cross, slope: num(Math.abs(f.slope)), bow: num(Math.abs(f.bow)), height_atr: num(f.heightAtr), share: num(f.share), size: num(f.size), entry: entryBars(v, a, top, bot, FLAG_V0.sideways.sideZone), head: num(f.head), halves: num(halvesApart(v, a, t - 1, top, bot)), leg: num(z.leg), turns: z.turns, level: f.share >= FLAG_V0.sideways.fatFrom ? num(levelOf(v, a, t - 1, top, bot, FLAG_V0.sideways.levelShare)) : 0, step: num(stepOf(v, a, t - 1, top, bot, FLAG_V0.sideways.legShare, x.dir >= 0 ? 'top' : 'low')), far: num(stepOf(v, a, t - 1, top, bot, FLAG_V0.sideways.legShare, x.dir >= 0 ? 'low' : 'top')) } });
   fs.writeFileSync(V + 'labels/sideways.json', '{\n "what": "EXEC CP221: the answered sideways boxes and the figures the engine reads on them (sideways_answer_labels.ts). answer: Y right, F right but a lower timeframe, M leans or bends, N no, R unsure",\n "items": [\n' + items.map(x => '  ' + JSON.stringify(x)).join(',\n') + '\n ]\n}\n');
   console.log(items.length, 'boxes');
 }

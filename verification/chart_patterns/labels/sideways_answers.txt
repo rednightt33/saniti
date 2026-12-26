@@ -66,3 +66,9 @@ t16: zig zag kurang jelas, both untuk lower and higher tf
 # the pictures: t01, a red upper line at the box's second top, under the engine's, which the last rise before the breakout had set, and
 # starting at its first top, 11 candles after the engine's start; t14, a red line falling over the first and the second top. The sketch:
 # two horizontal lines, a top "1" at the upper one, down to the lower one, a top "2" at the upper one, X between them, down and up again
+
+# Gallery SM6 (CP229, the engine's own boxes, Strict, sent 2026-12-26), answered by the user 2026-12-26, as pasted, with a sketch
+SM6 u01=Y u02=R u03=R u04=F u05=F u06=Y u07=Y u08=L u09=Y u10=Y u11=Y u12=F u13=Y u14=Y u15=R u16=Y u17=Y u18=Y u19=Y u20=Y u21=F u22=F u23=Y u24=Y
+"yang ragu adalah A dan B biasanya tidak menyentuh (either close atau wicknya) garis horizontal yang sama. Misal A 97 tapi B 92"
+# the sketch: twice a box of two lines; on the left two tops A and B at the upper line with a bottom between them, on the right two
+# bottoms A and B at the lower line with a top between them

@@ -37,6 +37,8 @@
                      beberapa kali dan tidak sejajar"). 0 for a box less high
      tops_step       the user's sketch on gallery SM5 ("baik high/ close atau wick 1 dan 2 sejajar"): from one top at the breakout line
                      to the next, on the bodies or on the wicks, whichever stand nearer, the greatest step (share of the height)
+     bottoms_step    the same at the other line (the user on gallery SM6: "yang ragu adalah A dan B biasanya tidak menyentuh (either
+                     close atau wicknya) garis horizontal yang sama", drawn for both lines)
      box_height_to_range     its height against the range of its own bars and the lowerTfBack before it. No limit since gallery
                      SE8 ("ini bisa jadi fat sideways"): the 60% before it was the agent's own start and no answer's
      entry_bars      the user on gallery SM1: "harga naik dulu, kemudian baru ada channel di bawahnya candle peak, yang mana
@@ -66,7 +68,7 @@ import type { Check } from './types.ts';
 /** the figures of the box of bars s to e, whose bodies reach from `bot` to `top`: what its rules judge. The labels of the
     answered galleries are read with it (verification/chart_patterns/sideways_answer_labels.ts), so the limits derived from
     them stand on the engine's own figures */
-export interface BoxFigures { bars: number; up: number; down: number; touches: number; swings: number; oneSide: number; cross: number; slope: number; bow: number; heightAtr: number; share: number; size: number; still: number; entry: number; head: number; halves: number; leg: number; turns: number; level: number; step: number }
+export interface BoxFigures { bars: number; up: number; down: number; touches: number; swings: number; oneSide: number; cross: number; slope: number; bow: number; heightAtr: number; share: number; size: number; still: number; entry: number; head: number; halves: number; leg: number; turns: number; level: number; step: number; far: number }
 export function boxFigures(v: Pick<View, 'hi' | 'lo' | 'cl' | 'op' | 'd'>, s: number, e: number, top: number, bot: number, atr: number, k: Pick<SidewaysConfig, 'touchZone' | 'touchGap' | 'sideZone' | 'lowerTfBack' | 'headShare'>): BoxFigures {
   const n = e - s + 1, h = top - bot, zone = k.touchZone * h, mid = (top + bot) / 2, high = top - k.sideZone * h, low = bot + k.sideZone * h, third = Math.max(1, Math.floor(n / 3));
   let up = 0, down = 0, swings = 0, lu = -Infinity, ld = -Infinity, cross = 0, half = 0, side = 0, since = s, longest = 0, ends = 0, middle = 0, sy = 0, sxy = 0, still = 0;
@@ -88,7 +90,7 @@ export function boxFigures(v: Pick<View, 'hi' | 'lo' | 'cl' | 'op' | 'd'>, s: nu
   const inside = n - 2 * third, sx = n * (n - 1) / 2, sxx = (n - 1) * n * (2 * n - 1) / 6;
   return { bars: n, up, down, touches: up + down, swings, oneSide: longest / n, cross, slope: n > 1 && h > 0 ? (n * sxy - sx * sy) / (n * sxx - sx * sx) * n / h : 0,
     bow: h > 0 && inside > 0 ? (middle / inside - ends / (2 * third)) / h : 0, heightAtr: atr > 0 ? h / atr : 0, share: hi > lo ? h / (hi - lo) : 0, size: hi > lo ? h / (hi - lo) * n : 0, still: still / n,
-    entry: ENTRY_BACK, head: h > 0 && rt > rb ? 1 - (rt - rb) / h : 0, halves: 0, leg: 0, turns: 0, level: 0, step: 0 };
+    entry: ENTRY_BACK, head: h > 0 && rt > rb ? 1 - (rt - rb) / h : 0, halves: 0, leg: 0, turns: 0, level: 0, step: 0, far: 0 };
 }
 /** the turns of the box of bars s to e in time order, read on its bodies: a leg from one line's side to the other's is at least
     `least` of the box's height */
@@ -167,7 +169,7 @@ function rules(env: Env, f: BoxFigures): Check[] {
   const m = limitsOf(env.config.sideways, f.size);
   return [check('box_bars', f.bars, '>=', m.minBars), check('box_bars_max', f.bars, '<=', m.maxBars), check('box_height_atr', f.heightAtr, '>=', m.minHeightAtr), check('box_height_to_range', f.share, '<=', m.maxShare),
     check('line_touches', f.touches, '>=', m.minTouches), check('each_line_touches', Math.min(f.up, f.down), '>=', m.minEach), check('side_swings', f.swings, '>=', m.minSwings), check('one_side', f.oneSide, '<=', m.maxOneSide), check('middle_crossings', f.cross, '>=', m.minCross),
-    check('closes_level', Math.abs(f.slope), '<=', m.maxSlope), check('closes_not_bent', Math.abs(f.bow), '<=', m.maxBow), check('entry_bars', f.entry, '>=', m.minEntryBars), check('entry_height', f.head, '<=', m.maxHead), check('halves_apart', f.halves, '<=', m.maxHalves), check('turns', f.turns, '>=', m.minTurns), check('tops_bottoms_level', f.level, '<=', m.maxLevel), check('tops_step', f.step, '<=', m.maxStep), check('leg_bars', f.leg, '>=', m.minLeg), check('bars_without_range', f.still, '<=', env.config.maxStillShare)];
+    check('closes_level', Math.abs(f.slope), '<=', m.maxSlope), check('closes_not_bent', Math.abs(f.bow), '<=', m.maxBow), check('entry_bars', f.entry, '>=', m.minEntryBars), check('entry_height', f.head, '<=', m.maxHead), check('halves_apart', f.halves, '<=', m.maxHalves), check('turns', f.turns, '>=', m.minTurns), check('tops_bottoms_level', f.level, '<=', m.maxLevel), check('tops_step', f.step, '<=', m.maxStep), check('bottoms_step', f.far, '<=', m.maxFar), check('leg_bars', f.leg, '>=', m.minLeg), check('bars_without_range', f.still, '<=', env.config.maxStillShare)];
 }
 const figures = (c: Cand): BoxFigures => c.data as unknown as BoxFigures;
 
@@ -186,7 +188,7 @@ export const sideways: Detector = {
         const f = boxFigures(v, s, t - 1, hi, lo, a, k), size = f.size < k.lowerTfSize ? 'low' : 'main', w = weight(f), was = best[size];
         if(was !== null && w <= was.w) { const o = v.op[s]; top = o > hi ? o : hi; bot = o < lo ? o : lo; continue }
         f.entry = entryBars(v, s, hi, lo, k.sideZone);
-        f.halves = halvesApart(v, s, t - 1, hi, lo); const z = boxTurns(v, s, t - 1, hi, lo, k.legShare); f.turns = z.turns; f.leg = z.leg; f.level = f.share >= k.fatFrom ? levelOf(v, s, t - 1, hi, lo, k.levelShare) : 0; f.step = stepOf(v, s, t - 1, hi, lo, k.legShare, 'top');
+        f.halves = halvesApart(v, s, t - 1, hi, lo); const z = boxTurns(v, s, t - 1, hi, lo, k.legShare); f.turns = z.turns; f.leg = z.leg; f.level = f.share >= k.fatFrom ? levelOf(v, s, t - 1, hi, lo, k.levelShare) : 0; f.step = stepOf(v, s, t - 1, hi, lo, k.legShare, 'top'); f.far = stepOf(v, s, t - 1, hi, lo, k.legShare, 'low');
         if(rules(env, f).every(x => x.pass)) best[size] = { s, top: hi, bot: lo, f, w };
       }
       const o = v.op[s]; top = o > hi ? o : hi; bot = o < lo ? o : lo;
@@ -209,7 +211,7 @@ export const sideways: Detector = {
   },
   fingerprint(_env, c) {
     const f = figures(c);
-    return { box_bars: f.bars, box_height_atr: f.heightAtr, box_height_to_range: f.share, box_size: f.size, line_touches: f.touches, upper_line_touches: f.up, lower_line_touches: f.down, side_swings: f.swings, one_side: f.oneSide, middle_crossings: f.cross, closes_slope: f.slope, closes_bow: f.bow, entry_bars: f.entry, entry_height: f.head, halves_apart: f.halves, leg_bars: f.leg, turns: f.turns, tops_bottoms_level: f.level, tops_step: f.step };
+    return { box_bars: f.bars, box_height_atr: f.heightAtr, box_height_to_range: f.share, box_size: f.size, line_touches: f.touches, upper_line_touches: f.up, lower_line_touches: f.down, side_swings: f.swings, one_side: f.oneSide, middle_crossings: f.cross, closes_slope: f.slope, closes_bow: f.bow, entry_bars: f.entry, entry_height: f.head, halves_apart: f.halves, leg_bars: f.leg, turns: f.turns, tops_bottoms_level: f.level, tops_step: f.step, bottoms_step: f.far };
   },
   lowerTimeframe: (env, c) => c.data.size < env.config.sideways.lowerTfSize,
   group: c => `c${c.data.at}`,

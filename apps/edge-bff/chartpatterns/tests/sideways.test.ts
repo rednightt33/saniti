@@ -22,7 +22,7 @@ function series(swings: number, to: number, per = 4): number[] {
   return c;
 }
 /* the rules under test stand on limits written here, so a new answer set (calibration.ts) moves no test */
-const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minEach: 1, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6, minEntryBars: 0, maxHead: 1, maxHalves: 2, minTurns: 0, maxLevel: 1, maxStep: 1, minLeg: 0 };
+const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minEach: 1, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6, minEntryBars: 0, maxHead: 1, maxHalves: 2, minTurns: 0, maxLevel: 1, maxStep: 1, maxFar: 1, minLeg: 0 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['sideways'], sideways: { ...FLAG_V0.sideways, main: LIMITS, low: LIMITS, lowerTfSize: 8 } };
 const limits = (o: Partial<typeof LIMITS>): PatternConfig => ({ ...ONLY, sideways: { ...ONLY.sideways, main: { ...LIMITS, ...o }, low: { ...LIMITS, ...o } } });
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
@@ -161,7 +161,7 @@ test('sideways channel: a box reads the same from both sides, a close on its mid
   /* closes that stop on the middle on their way: 105 of 100 to 110 */
   const C = [100, 105, 110, 105, 104, 105, 106, 105, 100, 105, 110, 107, 105, 103, 100, 105, 110, 105, 105, 108], b = fromCloses(C), S = FLAG_V0.sideways, e = C.length - 1, neg = (v: number[]) => v.map(x => -x);
   const up = { d: 1 as const, hi: b.H, lo: b.L, cl: b.C, op: b.O }, down = { d: -1 as const, hi: neg(b.L), lo: neg(b.H), cl: neg(b.C), op: neg(b.O) };
-  const read = (v: typeof up | typeof down, top: number, bot: number) => { const f = boxFigures(v as never, 0, e, top, bot, 1, S); return { touches: f.touches, swings: f.swings, cross: f.cross, one: f.oneSide, slope: Math.abs(f.slope), bow: Math.abs(f.bow), halves: halvesApart(v, 0, e, top, bot), ...boxTurns(v, 0, e, top, bot, 0.6), level: levelOf(v, 0, e, top, bot, 0.4), step: stepOf(v, 0, e, top, bot, 0.6, v.d === 1 ? 'top' : 'low') } };
+  const read = (v: typeof up | typeof down, top: number, bot: number) => { const f = boxFigures(v as never, 0, e, top, bot, 1, S); return { touches: f.touches, swings: f.swings, cross: f.cross, one: f.oneSide, slope: Math.abs(f.slope), bow: Math.abs(f.bow), halves: halvesApart(v, 0, e, top, bot), ...boxTurns(v, 0, e, top, bot, 0.6), level: levelOf(v, 0, e, top, bot, 0.4), step: stepOf(v, 0, e, top, bot, 0.6, v.d === 1 ? 'top' : 'low'), far: stepOf(v, 0, e, top, bot, 0.6, v.d === 1 ? 'low' : 'top') } };
   const a = read(up, 110, 100), z = read(down, -100, -110);
   for(const k of Object.keys(a) as (keyof typeof a)[]) assert.ok(Math.abs(a[k] - z[k]) < 1e-9, `${k}: ${a[k]} read up, ${z[k]} read down`);
   assert.ok(a.cross >= 4, JSON.stringify(a));
@@ -188,6 +188,7 @@ test('sideways channel: tops 1 and 2 stand level, on their bodies or on their wi
   assert.ok(step([100, 110, 100, 107, 100, 110], { 18: 110 }) < 1e-9);                      // its wick reaches it
   const B = fromCloses(series(9, 125)), all = confirmed(scanPatterns(B, limits({}))), most = Math.max(...all.map(p => p.fingerprint.tops_step as number));
   assert.ok(all.length > 0 && confirmed(scanPatterns(B, limits({ maxStep: 0 }))).every(p => p.fingerprint.tops_step === 0) && most < 1);
+  assert.ok(confirmed(scanPatterns(B, limits({ maxFar: 0 }))).every(p => p.fingerprint.bottoms_step === 0));       // the other line, gallery SM6
 });
 
 test('sideways channel: a box starts on one of its lines, and a second try at the same line is no second box (gallery SM5 t01)', () => {

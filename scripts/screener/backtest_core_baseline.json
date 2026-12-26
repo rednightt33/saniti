@@ -2,17 +2,17 @@
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
   "base_commit": "36a4e95a06b69c53046cd78fa8ba7ffc05b1c843",
-  "recorded_on": "eb64144494c6326b52b9fe94022130daff75feb1",
+  "recorded_on": "63f7fc8af6d836226182ee40fd8aee4f95a16367",
   "recorded_at": "2026-12-26",
-  "engine_version": "c0758d0b2066ae66",
+  "engine_version": "13887f98edc04dd8",
   "base_engine_version": "d6c2064e9da44c00",
   "registry_version": "bf0bc836ab8a437b",
   "core_tree": "b1de22e002ea64e293bb56c2d197e6149ba74d4284dacc88333df4318c115aad",
   "core_files": 22,
   "exec": {
     "section": "EXEC-CHART-PATTERNS",
-    "decision": "liat ss untuk main tf sideways. kalau bisa baik high/ close atau wick 1 dan 2 sejajar dengan jarak 1 dan 2 (X) yang proper / t01: line atas mulai dari titik merah eharusnya",
+    "decision": "yang ragu adalah A dan B biasanya tidak menyentuh (either close atau wicknya) garis horizontal yang sama. Misal A 97 tapi B 92",
     "date": "2026-12-26"
   },
-  "note": "The chart pattern engine's sideways channel alone (CP221 to CP229): tops level with each other, one structure shown once, a box starts on one of its lines, limits from the answered galleries; the Terminal's lab indicator I68 and Pattern Scan read it, no Backtest condition does"
+  "note": "The chart pattern engine's sideways channel alone (CP221 to CP230): A and B level at both lines, one structure shown once, limits from the answered galleries; the Terminal's lab indicator I68 and Pattern Scan read it, no Backtest condition does"
 }
