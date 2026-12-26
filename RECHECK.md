@@ -267,7 +267,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/loaders-four-views` | Loaders' four views, the user's groups, the eyes, Hide overlay, the pick from Top brokers and Alt+B | `2056ade2e`, `ae447ac5b`, `a1a7348c6` | beta |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/broker-inventory-own-brokers` | The user's own brokers always drawn in Broker Inventory | `2056ade2e` | beta |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/radar-day-n` | The Radar explains Day N: its first day and the change since | `2056ade2e` | beta |
-| Radar: ikon filter dan baris "ditemukan oleh" (UD659) | `feature/radar-icons-found-row` | The filters' icons in place of S1 to S8, and which filters found a stock | `453ef7022` | branch |
+| Radar: ikon filter dan baris "ditemukan oleh" (UD659) | `feature/radar-icons-found-row` | The filters' icons in place of S1 to S8, and which filters found a stock | `453ef7022` | beta |
 
 ## Menunggu uji ulang: 1218 item
 
@@ -601,7 +601,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | terminal-api dan publisher | EXEC-CRYPTO-PAGES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Dokumen dan CI | EXEC-CRYPTO-PAGES | 2 | 0 | 2 | 0 | 0 | 0 |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | EXEC-REFINE-23DEC | 4 | 0 | 4 | 0 | 0 | 0 |
-| Radar: ikon filter dan baris "ditemukan oleh" (UD659) | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Radar: ikon filter dan baris "ditemukan oleh" (UD659) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -3454,7 +3454,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1195` | The Day N card did not come back on the same tag after a scroll | `453ef7022` | branch | M1195 | 0 |
+| `errors/M1195` | The Day N card did not come back on the same tag after a scroll | `453ef7022` | beta | M1195 | 0 |
 
 ### Alert (1)
 

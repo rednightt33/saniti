@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-26 — UD659 (ERRORS M1195): the Radar's filters by icon and name, and which filters found a stock; the beta (`edge-bff`) on `add76fdad`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perubahan Radar ini ke beta?", asked with what changes, the one sentence that differs from the agreed mockup, that only the author tested it, and that the live site and the other services do not change.
+- **What moved:** the Radar page alone (`apps/edge-bff/radar`): the icons in place of S1 to S8, the row "Radar filters that found …" with a card per box, the "Day N" card back after a scroll. No file of the load steps, no request more; the page's script and style grow by 2.0 KB (compressed).
+- **Checked before:** 19 tests of the page, its look check (56 steps), the page beside the agreed mockup (0 px different but that sentence), the server's tests that read the Radar, the generated files' tests (the long chart-pattern ones not run again: their inputs equal the version that passed them, `b4e298511`).
+- **Sync (11:20 UTC):** `origin/main` `f87f957e2`, contained; the beta on `4d75dfd96`; nothing WAITING or BUILDING.
+- **`main` `f87f957e2` → `add76fdad`** (fast-forward, 11:20:41 UTC): **`edge-bff` (the beta) `5b668214`** SUCCESS (`/version` `add76fdad`, `/ready` 200). Rollback: redeploy `9ca49366`. No variable, no migration.
+- **Not read back:** the page as a signed-in user (the session has no sign-in): the user's eye.
+- **What the live site sees:** nothing: `6c739f7f`, `/ready` 200.
+
 ## 2026-12-26 — UD715 b, UD722 (ERRORS M1176): coins in the search of a new tab; the beta (`edge-bff`) on `4d75dfd96`
 
 - **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang pencarian koin di tab baru ini ke beta?", asked with what changes, that only the beta moves and that only the author tested it.
