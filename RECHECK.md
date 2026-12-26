@@ -265,7 +265,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp209-whole-blade` | Pattern Scan: the blue area of a continuation covers its whole pause | `994a90bd` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-layout-v3` | The Pattern Scan page: the list beside the chart, the heatmap under it, borders to drag | `c7424d26a`, `b1e878565`, `d1140c2a1` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-kept-candles` | The candles kept since the scan, read for the rows in view before a click | `c573208ca`, `87f6d6378`, `87b43ec35` | beta |
-| Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-stage-menu` | Pattern Scan: the Stage menu in two groups, All stages, Liquidity from 1B at the opening | `180946130` | branch |
+| Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-stage-menu` | Pattern Scan: the Stage menu in two groups, All stages, Liquidity from 1B at the opening | `180946130` | beta |
 | Chart patterns: Lower TF | `feature/chart-patterns-cp214-lower-tf` | No pattern marked Lower TF on bars under one hour | `3d4f1cc2b` | beta |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/loaders-four-views` | Loaders' four views, the user's groups, the eyes, Hide overlay, the pick from Top brokers and Alt+B | `2056ade2e`, `ae447ac5b`, `a1a7348c6` | beta |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/broker-inventory-own-brokers` | The user's own brokers always drawn in Broker Inventory | `2056ade2e` | beta |
@@ -599,7 +599,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Chart patterns: wedges | EXEC-CHART-PATTERNS | 4 | 0 | 4 | 0 | 0 | 0 |
 | Chart patterns: double and triple tops and bottoms | EXEC-CHART-PATTERNS | 2 | 0 | 2 | 0 | 0 | 0 |
 | Chart patterns: wedges, double and triple tops and bottoms | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 14 | 0 | 12 | 2 | 0 | 0 |
+| Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 14 | 0 | 14 | 0 | 0 | 0 |
 | Chart patterns: the engine's shown reading | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: stored scans | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Chart patterns: the engine | EXEC-CHART-PATTERNS | 5 | 0 | 5 | 0 | 0 | 0 |
@@ -3415,8 +3415,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1422` | Pattern Scan: the second stock clicked in the list waits for its chart | `c573208ca`, `87f6d6378` | beta | M1422 | 0 |
 | `errors/M1423` | The new Pattern Scan layout: a menu cut on a phone, a hovered count, a sort mark, a growing card, a crosshair that stays | `b1e878565`, `d1140c2a1` | beta | M1423 | 0 |
 | `errors/M1424` | The new Pattern Scan page against the architecture of a page's load | `c8eef0700`, `87b43ec35` | beta | M1424 | 0 |
-| `errors/M1425` | Pattern Scan: a changed filter in a black border | `180946130` | branch | M1425 | 0 |
-| `errors/M1426` | Pattern Scan: a level's label on the candles | `b7ec63fc9` | branch | M1426 | 0 |
+| `errors/M1425` | Pattern Scan: a changed filter in a black border | `180946130` | beta | M1425 | 0 |
+| `errors/M1426` | Pattern Scan: a level's label on the candles | `b7ec63fc9` | beta | M1426 | 0 |
 
 ### Chart patterns: the engine's shown reading (1)
 

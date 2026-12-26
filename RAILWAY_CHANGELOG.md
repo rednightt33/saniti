@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-26 — EXEC-CHART-PATTERNS CP245 (ERRORS M1425, M1426): Pattern Scan's filters; the beta (`edge-bff`) on `c2e442e2f`
+
+- **The user's words (2026-12-26):** "Ok", to "Pasang perubahan filter Pattern Scan ini ke beta sekarang?", asked with what changes, that only the beta's page moves, that Screen is pressed after it and that only the author tested it.
+- **What moved:** Liquidity from 1B at the opening and at Reset; one border for every filter, the ink one gone; the stages in a menu of All stages, Active and Closed with their single stages; a level's label no longer on the candles. No engine, no worker, no database, no variable.
+- **Sync (12:01 UTC, right before the push):** `origin/main` `5a9ba671f` (records of another session), contained; the beta on `ac7f499eb` (edge-bff `cb26671b`, the new Screener); nothing WAITING or BUILDING, no user job, no scan running.
+- **`main` `5a9ba671f` → `c2e442e2f`** (fast-forward, 12:01:44 UTC): **`edge-bff` (the beta) `4bbcf9a6`** SUCCESS (`/version` `c2e442e2f` at 12:02:49, `/ready` 200); pattern-worker and screener-worker SKIPPED.
+- **Rollback:** redeploy `cb26671b`.
+- **Checks before, on the merged code:** the page's look check, its 54 steps and the border drag; 101 unit tests; edge-bff's page, rights, first read and look tests 99; the generated files whose sources moved.
+- **Not read back:** the page as the signed-in admin (this session has no sign-in): the user's eye, with the first Screen (CP244).
+- **What the live site sees:** nothing: `6c739f7f`.
+
 ## 2026-12-26 — ERRORS M1252 (UD922): the four senders of Telegram messages that gave up before telegram-monitor woke
 
 - **The user's words (2026-12-26):** "ok", to "Boleh saya unggah empat layanan pengirim Telegram itu sekarang?", asked with the four named, what is at stake, and that the two live-price services drop their connections for a moment while the IDX is closed.
