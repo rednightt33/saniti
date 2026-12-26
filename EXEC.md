@@ -30172,6 +30172,16 @@ GRAM, XMR. Syarat: hari ketiga alur harian (27 Des) bersih. Tidak pada 00:00-01:
 gilirannya.
 **Langkah 3 (menunggu konfirmasi):** sama tanpa `LOADER_ONLY`; seri yang sudah selesai dilewati. Lalu `APPLIED.sha256`, `DATABASE_CHANGELOG.md`, `RAILWAY_CHANGELOG.md`.
 
+**Arah user 2026-12-27:** "ya harusnya ambil API langsung dari Binance lah." "Karena kita butuh ini real time juga nanti." Diperiksa 2026-12-26 18:05-18:30 UTC dari kontainer sesi (AS), hanya membaca:
+- **API REST futures Binance:** 451 untuk funding, open interest dan long/short. Pindah wilayah belum tentu menolong: seorang pengguna Railway ditolak juga dari Singapura dan Belanda
+  (https://station.railway.com/questions/deployment-is-crashing-7b190d57, Apr 2026). Belum diuji dari layanan kita.
+- **WebSocket futures Binance (`fstream.binance.com/market`) menjawab:** `!markPrice@arr@1s` memuat ke-322 kontrak (funding berjalan dan waktu settlement), `kline_1h` (taker buy, jumlah transaksi), `aggTrade`, dan `!forceOrder@arr` (likuidasi).
+- **TradingView (jalur harga live kita, tanpa token), `BINANCE:<kontrak>.P_<x>`:** `OI`, `FR` (funding), `LSR` (global), `LQBUY` dan `LQSELL` (likuidasi), `PREMIUM`, `MPRICE`, `IPRICE`. 1h sejak 2026-01-01 (BTC, PEPE), 1D sejak
+  2020 (BTC). Dibanding arsip (BTC, PEPE; 22-24 Des, funding Nov): OI median beda 0,005-0,008 %; LSR nilai buka 0,012-0,013 % dari arsip (nilai tutup 0,1-0,2 %, paling jauh 8 %); funding beda paling jauh 0,0000055.
+  Rasio Top Trader tidak ditemukan di sana: hanya dari arsip harian (H+1).
+- **Koreksi D-2:** riwayat likuidasi ada di TradingView. Kelengkapan dan satuannya belum diperiksa. Ditanyakan ke user: ikut?
+- Usul: riwayat tetap dari arsip Binance (langkah 2 dan 3); funding Desember dan likuidasi dari TradingView; live: WebSocket Binance ditambah OI dan LSR dari TradingView. Belum ada go.
+
 ## EXEC-STOCKBIT-ACTIVITY — the broker import reads by broker (`/order-trade/broker/activity`) instead of by symbol (ERRORS M1066, M753) (plan and tests approved 2026-12-13)
 
 **The user's words, 2026-12-13:** "Coba saja kamu cek menggunakan kontainer sendiri instead of menggunakan railway kita.
