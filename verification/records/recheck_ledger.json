@@ -60622,7 +60622,7 @@
    "errors": [],
    "finding": "Is each closed hour stored once and equal to Binance's own (futures, spot, per one coin)? Does a break of one connection across the hour lose nothing, and a break of both leave an hour that is filled without a made-up taker buy? Is open interest and the ratio the reading at the close of the hour? Is a settlement the last rate before it, once, and none made up when the interval changes? Is an hour of liquidations not heard whole never written as whole? Does the daily file replace the hours and the last hour of the day get its reading the day after? Does a reload of the history keep the live hours? What happens with the database away, a series without an answer, a day without a file?",
    "fix_note": "",
-   "author_test": "By its author only: test_worker.py (20), test_derivatives.py (17); a run with the real sources into a scratch database, ten coins.",
+   "author_test": "By its author only: test_worker.py (21), test_derivatives.py (17); a run with the real sources into a scratch database, ten coins.",
    "recheck_action": "",
    "step8_fate": null,
    "step8_key": null,
@@ -60636,7 +60636,8 @@
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
-    "90587b42"
+    "90587b42",
+    "bd71151e"
    ],
    "from": "feature"
   }
