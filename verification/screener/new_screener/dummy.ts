@@ -6,7 +6,6 @@ import * as En from '../../../apps/edge-bff/screener/src/entries.ts';
 import * as Fo from '../../../apps/edge-bff/screener/src/forms.ts';
 import { CLASSIFICATION } from '../../../apps/edge-bff/screener/tests/fixture/broker.ts';
 import { engine } from '../old_refined_mockup/interactive/dummy.ts';
-import { STEPS } from './menus.ts';
 import { GROUPS, INDICES, INDUSTRIES } from './names.ts';
 import type { Answer, Api, Ask, Cell, Cond, Filter, Ind, Meta, Row, Stock, Uni } from './api.ts';
 
@@ -70,7 +69,7 @@ export function server(boot: any, inds: Map<string, Ind>, radar: any[]): Api {
   const needOf = (a: Ask) => a.logic === 'all' ? a.conds.length : a.logic === 'any' ? Math.min(1, a.conds.length) : Math.min(a.need, a.conds.length);
   const tally = (k: string) => { const m = new Map<string, number>(); for (const r of U) for (const v of [r[k]].flat()) if (v) m.set(v, (m.get(v) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])) };
   return {
-    async meta(liquid): Promise<Meta> { const d = boot.catalog.data; return { price: d.price_through, broker: d.flow_through, trade: d.price_through, published: '24 Dec, 07:42 WIB', total: U.length, idx: tally('indices'), grp: tally('groups'), sec: tally('sector'), ind: tally('industry'), brokers: d.brokers.map((b: any) => ({ code: b.code, name: b.name, cls: CLASSIFICATION[b.code] ?? null })), stale: U.filter(r => r.stale).length, brk: U.filter(broken).length, radar: Object.fromEntries(radar.map(f => [f.id, Object.fromEntries(f.lv.map(([l]: string[]) => [l, U.filter(r => radarHit(f.id, l, r, liquid)).length]))])), caps: [[200, 1e9], [50, 200], [10, 50], [1, 10], [0, 1]].map(([a, b]) => U.filter(r => (r.cap ?? 0) >= a * 1e12 && (r.cap ?? 0) < b * 1e12).length), advs: STEPS.adv.map(v => U.filter(r => v === null || (r.adv20_idr ?? 0) >= v * 1e9).length), prices: STEPS.price.map(v => U.filter(r => v === null || r.last >= v).length) } },
+    async meta(liquid): Promise<Meta> { const d = boot.catalog.data; return { price: d.price_through, broker: d.flow_through, trade: d.price_through, published: '24 Dec, 07:42 WIB', total: U.length, idx: tally('indices'), grp: tally('groups'), sec: tally('sector'), ind: tally('industry'), brokers: d.brokers.map((b: any) => ({ code: b.code, name: b.name, cls: CLASSIFICATION[b.code] ?? null })), stale: U.filter(r => r.stale).length, brk: U.filter(broken).length, radar: Object.fromEntries(radar.map(f => [f.id, Object.fromEntries(f.lv.map(([l]: string[]) => [l, U.filter(r => radarHit(f.id, l, r, liquid)).length]))])) } },
     async screen(a): Promise<Answer> {
       const cs = a.conds.map(c => [c, column(c)] as [Cond, Map<string, Cell>]), need = needOf(a), xs = U.filter(r => inUni(r, a.uni)).map(r => row(r, cs, a.uni, need)), hit = xs.filter(r => r.met >= need), near = need > 1 || a.logic === 'all' && cs.length ? xs.filter(r => r.near) : [];
       return { rows: [...hit, ...near], match: hit.length, near: near.length, eligible: xs.length, total: U.length, need, pass: Object.fromEntries(cs.map(([c]) => [c.id, xs.filter(r => r.cells[c.id].ok).length])) };
