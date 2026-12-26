@@ -24,6 +24,7 @@
    the others are screened (api.ts runServedScan); the heatmap's note says which one is not available, its toggle beside
    Screen carries the same words in its title, and the next screen asks it again. */
 import { openExpandWindow } from '../../shared/expand-window.ts';
+import { makeAhead } from './ahead.ts';
 import { cachedBars, PatternScanError, runServedScan, unservedOf } from './api.ts';
 import { makeChart } from './chart.ts';
 import { makeHeat } from './heatmap.ts';
@@ -33,12 +34,12 @@ import { poleStore } from './poles.ts';
 import { makeSplit } from './split.ts';
 import { ALL_TYPES, andList, defaultFilters, DIRS, esc, FAMS, keyLab, LIQ, listCols, match, NEAR, parseKey, dayLab, PATTERNS, PBY, pglyph, plural, PROFS, readRows, rowKey, sectorsOf, STAGES, STG, TFS, tfList, tfOrder, TGT, VOL, type Filters } from './model.ts';
 import { makeTable } from './table.ts';
-import type { PatternScanApi, Profile, Result, Row, Tf } from './types.ts';
+import type { Bars, PatternScanApi, Profile, Result, Row, Tf } from './types.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 export function start(api: PatternScanApi, root: HTMLElement) {
-  const bars = cachedBars(api);
+  const bars = cachedBars(api), ahead = makeAhead(api), poles = poleStore();
   const S = {
     result: null as Result | null, rows: [] as Row[], F: defaultFilters() as Filters, sel: null as string | null,
     // PS-R14 (the user 2026-12-18): every timeframe by default, 15m with them (PS-R3 had 15m off)
@@ -55,11 +56,11 @@ export function start(api: PatternScanApi, root: HTMLElement) {
 
   /* ---------- the parts ---------- */
   const chart = makeChart({ host: $('cvw'), title: $('cT'), sub: $('cS'), open: $<HTMLButtonElement>('bOpen'), openT: $('bOpenT'), lg: $('lg'), ctf: $('cTf'), note: $('cnote'),
-    ohlc: $('ohlc'), lv: $('lv'), mk: $('mk'), steps: $('steps'), msg: $('cMsg'), menu: $('ctx') }, { toast: m => toast(m) }, poleStore());
+    ohlc: $('ohlc'), lv: $('lv'), mk: $('mk'), steps: $('steps'), msg: $('cMsg'), menu: $('ctx') }, { toast: m => toast(m) }, poles);
   const table = makeTable($('tw'), $<HTMLTableElement>('t'), $('tSort'), $('tS'), $('tF'), {
     // PS-R6: a row clicked, or Enter on it, brings the chart into view; the arrow keys keep the page where it is
     select: (r, how) => { S.sel = rowKey(r); drawChart(r); if (how !== 'key') revealChart() },
-    sortChanged: () => {},
+    sortChanged: () => {}, seen: rs => ahead.want(rs),
   }, { cols: listCols($('tw').clientWidth || 640), fill: true });
   /* the columns the list's width holds, chosen again once a drag rests (CP239) */
   { let wait = 0; const pick = () => { clearTimeout(wait); if (document.documentElement.classList.contains('spl-drag')) wait = window.setTimeout(pick, 80); else table.setCols(listCols($('tw').clientWidth)) };
@@ -71,7 +72,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     w.body.innerHTML = '<div class="hint" hidden></div><div class="tw stk"><table></table></div><div class="ft"></div>';
     const q = <T extends HTMLElement>(s: string) => w.body.querySelector(s) as T, sub = w.head.querySelector('.xw-s') as HTMLElement;
     const every = makeTable(q('.tw'), q<HTMLTableElement>('table'), q('.hint'), sub, q('.ft'), {
-      select: (r, how) => { S.sel = rowKey(r); table.mark(S.sel); table.reveal(S.sel); drawChart(r); if (how !== 'key') w.close() }, sortChanged: () => {} });
+      select: (r, how) => { S.sel = rowKey(r); table.mark(S.sel); table.reveal(S.sel); drawChart(r); if (how !== 'key') w.close() }, sortChanged: () => {}, seen: rs => ahead.want(rs) });
     every.set(S.rows.filter(r => match(r, S.F)), S.sel); if (S.sel) every.reveal(S.sel);
   }
   /** PS-R6 (the user 2026-12-18: "Ketika kita mengklik jati, maka page automatically scroll ke atas"): the chart's card back in
@@ -198,7 +199,27 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     if (!r) { S.chartFor = ''; S.vtf = null; S.vtfFor = ''; chart.message(S.result ? 'No pattern matches these filters.' : S.error || waitWords()); return }
     const k0 = rowKey(r); if (S.vtfFor !== k0) { S.vtf = null; S.vtfFor = k0 }
     const tf = S.vtf || r.tf, k = `${k0}|${tf}`; if (S.chartFor === k) return; S.chartFor = k;
+    /* CP241: the candles kept since the scan, read before the click (ahead.ts), are drawn at once; the stock's whole history is read
+       only when the person goes to the chart (whole, below), so browsing the list reads no file and spends no account limit */
+    const since = [r.t_start, poles.get(k0)?.t ?? null].filter((x): x is string => !!x).sort()[0] ?? null;
+    const near = tf === r.tf ? ahead.get(r, since) : null;
+    short = null;
+    const draw = (b: Bars) => { chart.show(r, b, tf); short = { k, r, tf } };
+    if (!(near instanceof Promise) && near) return draw(near);
     chart.message(`Loading ${r.ticker}'s ${tf} bars…`, r, tf);
+    if (near instanceof Promise) { void near.then(b => { if (S.chartFor === k) (b ? draw(b) : published(r, tf, k)) }); return }
+    published(r, tf, k);
+  }
+  /** the row drawn on its kept candles whose whole history is not read yet */
+  let short: { k: string; r: Row; tf: Tf } | null = null;
+  function whole() {
+    const x = short; if (!x || x.k !== S.chartFor) return; short = null;
+    // a read that fails leaves the chart as it is: the candles its first view needs are there
+    bars(x.r.ticker, x.tf, x.r.t_start).then(b => { if (S.chartFor === x.k) chart.more(x.r, b, x.tf) }, () => {});
+  }
+  for (const ev of ['pointermove', 'pointerdown', 'wheel', 'focusin']) $('cvw').addEventListener(ev, whole, { passive: true });
+  /** the row on its stock's published files (CP70 B) */
+  function published(r: Row, tf: Tf, k: string) {
     const own = bars(r.ticker, r.tf, r.t_start), view = tf === r.tf ? own : bars(r.ticker, tf, r.t_start);
     Promise.all([view, own.catch(() => null)]).then(([b, o]) => { if (S.chartFor === k) chart.show(r, b, tf, o || (tf === r.tf ? b : { ...b, t: [] })) },
       e => { if (S.chartFor === k) chart.message(e instanceof PatternScanError ? e.message : 'The bars could not be read. Try again in a minute.', r, tf) });
@@ -300,7 +321,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     const ends = Object.values(res.timeframes).map(x => x?.finished_at).filter((x): x is string => !!x).sort();
     S.scannedProfile = res.profile || prof; S.scanAt = ends.length ? new Date(ends[0]) : new Date(); S.error = '';
     if (S.F.tf !== 'all' && !S.scanned.has(S.F.tf)) S.F.tf = 'all';
-    S.chartFor = ''; pill(); all();
+    S.chartFor = ''; ahead.reset(S.scannedProfile); pill(); all();
   }
 
   /* ---------- CP95 A (the user 2026-12-20): Strict | Loose over the matrix shows at once the stored screen of that profile (the

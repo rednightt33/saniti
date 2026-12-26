@@ -2,6 +2,8 @@
    pattern-worker's answers, stored and answered by edge-bff's /api/pattern-scan/v1 routes, section 3). The page computes no
    pattern. */
 /** PS-R3 (CP63, the user 2026-12-18: "15"): 15m beside 1h, 4h and 1D */
+import type { CandlePack } from '../../shared/candle-pack.ts';
+
 export type Tf = '1D' | '4h' | '1h' | '15m';
 export type Profile = 'strict' | 'loose';
 export type Stage = 'forming' | 'awaiting' | 'confirmed' | 'reached' | 'failed' | 'expired';
@@ -52,6 +54,8 @@ export interface PatternScanApi {
   stored(timeframes: Tf[], profile: Profile): Promise<Stored | null>;
   poll(key: string): Promise<ScanAnswer>;
   bars(ticker: string, tf: Tf, from?: string | null): Promise<Bars>;
+  /** CP241: the candles kept since the scan of the stocks asked (ahead.ts), those that have them */
+  candles(tf: Tf, profile: Profile, tickers: string[]): Promise<Record<string, CandlePack>>;
   /** the Terminal's issuer logo list (ticker -> version); {} when it cannot be read (monograms) */
   logos(): Promise<Record<string, string>>;
   logoSrc(ticker: string, version: string): string;

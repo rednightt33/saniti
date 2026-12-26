@@ -71,7 +71,9 @@ export function ink(el: Element): number {
 /** the natural width of an element's text (a Range: whole, even where its box cuts it) */
 const textW = (e: Element | null) => { if (!e || !rg) return 0; rg.selectNodeContents(e); return rg.getBoundingClientRect().width };
 
-export interface TableHooks { select(r: Row, how: 'click' | 'enter' | 'key'): void; sortChanged(): void }
+/** seen: the rows drawn now and the SEEN_ON after them, whenever they change (CP241: their candles are read before a click) */
+export interface TableHooks { select(r: Row, how: 'click' | 'enter' | 'key'): void; sortChanged(): void; seen?(rows: Row[]): void }
+const SEEN_ON = 20;
 /** cols: the columns shown (every one by default); fill: the list is as tall as its card leaves it, with the short line of keys under it */
 export interface TableOpts { cols?: Column[]; fill?: boolean }
 const KEYS_LINE = '<span><kbd>↑</kbd> <kbd>↓</kbd> browse, the chart follows · Levels are geometry, not a forecast</span>';
@@ -95,8 +97,9 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     [i0, i1] = range();
     const html = spacer(i0 * RH) + rows.slice(i0, i1 + 1).map(rowHtml).join('') + spacer((rows.length - 1 - i1) * RH);
     let tb = t.tBodies[0]; if (!tb) { tb = document.createElement('tbody'); t.appendChild(tb) }
-    tb.innerHTML = html;
+    tb.innerHTML = html; seen();
   }
+  const seen = () => { if (rows.length) hooks.seen?.(rows.slice(i0, i1 + 1 + SEEN_ON)) };
   /* a scroll or a key moves the window: the rows that stay keep their nodes and the columns their widths, only the rows that come
      and go are written (ERRORS M1109: the 50 rows and every column were written anew each frame of a scroll, 31 to 42 ms a frame) */
   function slide() {
@@ -109,7 +112,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     const some = (x: number, y: number) => (y > x ? rows.slice(x, y).map(rowHtml).join('') : '');
     tb.insertAdjacentHTML('afterbegin', spacer(a * RH) + some(a, i0));
     tb.insertAdjacentHTML('beforeend', some(i1 + 1, b + 1) + spacer((rows.length - 1 - b) * RH));
-    [i0, i1] = [a, b];
+    [i0, i1] = [a, b]; seen();
   }
   /* T1: every column at least as wide as its widest cell and its header on one line with the room of the widest sort mark
      (CP77); the width left over goes into the gaps so that a typical row shows equal gaps. Narrower than the columns: the

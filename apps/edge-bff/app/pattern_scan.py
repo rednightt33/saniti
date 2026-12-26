@@ -34,7 +34,8 @@ The candles (CP241, the user 2026-12-26: "saya mau prosesnya instan kalau bisa")
 stock's candles with its rows; they are kept beside the newest result of a timeframe and profile
 (edge_bff.pattern_scan_candles, migration 20261226_010; without the table nothing is kept or answered) and read for the
 rows in view before one is clicked. The route asks PostgreSQL only and no account limit of terminal-api. Its prices are the
-publication's: before the tab leaves the lab stage the route takes the plan's history window and its intraday lock.
+publication's, so it gives a principal no more than terminal-api would (candles_of_plan): a stock, a timeframe or a history
+the plan limits is left out, and the page then reads that stock through terminal-api, which cuts or refuses it by the plan.
 A stock's whole history comes from its published files through terminal-api (EXEC-CHART-PATTERNS CP70 B, the user
 2026-12-18: "B"), once it stays chosen.
 
@@ -324,6 +325,18 @@ def merged_result(profile, results):
             'published_at': published[-1] if published else None,
             'timeframes': {tf: meta for r in results for tf, meta in r['timeframes'].items()},
             'patterns': [p for r in results for p in r.get('patterns', [])]}
+
+
+def candles_of_plan(p, tf, tickers):
+    """The stocks of `tickers` whose packed candles this principal may read (terminal_access.capabilities, the object
+    terminal-api cuts by): none of a dataset the plan does not hold or with a history window, only the plan's stocks."""
+    caps = terminal_access.capabilities(p)
+    if caps['admin']:
+        return tickers
+    holds = caps['datasets'] == terminal_access.EVERYTHING or ('price' if tf == DAILY else 'intraday') in caps['datasets']
+    if not holds or caps['history_days'] is not None:
+        return []
+    return tickers if caps['tickers'] == terminal_access.EVERYTHING else [t for t in tickers if t in caps['tickers']]
 
 
 def packs_of(candles, tf):
@@ -1008,8 +1021,9 @@ class PatternScan:
                                        p: Principal = Depends(reader)):
             """The candles of the rows in view (CP241): the packs of the stocks asked, from PostgreSQL only."""
             tf, prof, asked = checked_timeframe(timeframe), checked_profile(profile), checked_tickers(tickers)
+            asked = candles_of_plan(p, tf, asked)
             try:
-                packs = await asyncio.to_thread(self.results.candles, tf, prof, asked)
+                packs = await asyncio.to_thread(self.results.candles, tf, prof, asked) if asked else []
             except psycopg.Error as e:
                 logger.warning(json.dumps({'event': 'pattern_scan_candles_unreadable', 'error': type(e).__name__}))
                 packs = []

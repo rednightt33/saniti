@@ -576,13 +576,17 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     { const og = tf === r.tf ? geo : geoOf(r, ownBars.t, tfPlace(ownBars.t, ownBars.l, ownBars.h, r.tf, r.tf)); dates(r, ownBars.t.length ? Math.max(0, og.xArea - og.xForm) : null, ownBars.t[ownBars.t.length - 1] ?? null) }
     const pole0 = poleOf(r), xTop = pole0 ? place(pole0.top.t, pole0.top.price, pole0.top.kind) : null;
     const keep = S && rowKey(S.row) === rowKey(r) && S.tf === tf ? S : null;
+    // CP241: a row drawn straight from held candles, without the loading message that used to clear the card before it
+    if (!keep) { if (raf) { cancelAnimationFrame(raf); raf = 0 } endDrag(false); closeMenu() }
+    // the same row on more candles before the ones drawn: the view and the marked day stay on their dates
+    const by = keep ? keys.indexOf(keep.keys[0]) : -1, moved = (z: DWin): DWin => ({ ...z, x0: z.x0 + by, x1: z.x1 + by });
     E.msg.hidden = true;
     const s: St = { row: r, bars, tf, keys, slots: tf === '1D' ? [] : slotsOf(keys), lo, hi, geo, last: n - 1, place,
       pole: pole0 && xTop != null && xTop > 0 ? { ...pole0, xTop } : null,
       F: { x0: 0, x1: 1, y0: 0, y1: 1 }, H: { x0: 0, x1: 1, y0: 0, y1: 1 }, z: { x0: 0, x1: 1, y0: 0, y1: 1 },
-      yAuto: keep ? keep.yAuto : false, fy: null, fyAt: 0, day: null, hover: null, hid: keep ? keep.hid : new Set(), spot: null,
+      yAuto: keep ? keep.yAuto : false, fy: null, fyAt: 0, day: keep && by >= 0 && keep.day !== null ? keep.day + by : null, hover: null, hid: keep ? keep.hid : new Set(), spot: null,
       P: { L: 0, R: 0, T: 0, B: 0 }, X: i => i, Y: p => p, ylo: 0, yhi: 1, ax: null, axStale: false, slot: new Map(), over: new Set(), draft: null, hoverH: false, handle: null };
-    homes(s); s.z = keep ? keep.z : { ...s.H }; s.ylo = s.H.y0; s.yhi = s.H.y1;
+    homes(s); s.z = keep && by >= 0 ? moved(keep.z) : { ...s.H }; s.ylo = s.H.y0; s.yhi = s.H.y1;
     // PS-R5: candles of another timeframe say so, and where its bars stop short of the pattern's first point
     if (tf !== r.tf) {
       const off = geo.an.length > 0 && geo.an[0].x < 0, held = bars.held ?? n;
@@ -590,6 +594,14 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
       E.note.hidden = false;
     } else { E.note.hidden = true; E.note.textContent = '' }
     S = s; paint(); bind(s);
+    // the pointer is still over the plot: the new binding is told so, or its crosshair would stay when the pointer leaves
+    if (keep?.hover) { const b = svgOf()!.getBoundingClientRect(); host.dispatchEvent(new MouseEvent('mousemove', { clientX: b.left + keep.hover[0], clientY: b.top + keep.hover[1] })) }
   }
-  return { show, message, resetView, redraw: () => { if (S) paint() }, current: () => S?.row ?? null, state: () => S };
+  /** CP241: more candles for the row drawn (its whole history after the ones kept since the scan), once no gesture is under way;
+      nothing when another row or timeframe is drawn by then */
+  function more(r: Row, bars: Bars, tf: Tf) {
+    const same = () => !!S && rowKey(S.row) === rowKey(r) && S.tf === tf;
+    if (same() && bars.t.length) atRest(host, () => { if (!same()) return; if (press) { setTimeout(() => more(r, bars, tf), 120); return } show(r, bars, tf) });
+  }
+  return { show, more, message, resetView, redraw: () => { if (S) paint() }, current: () => S?.row ?? null, state: () => S };
 }
