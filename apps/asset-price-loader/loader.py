@@ -5,6 +5,7 @@
   move      the coins the manifest gives another exchange (`moved_from`), history and all; then run derive
   backfill  every series not loaded yet up to LOADER_CUTOFF; LOADER_ONLY limits it to some asset ids
   archive   the candles older than TradingView gives, from the exchange's own public archive (archive.py)
+  derivatives  the coins' perpetual contracts per hour and the taker buy of their spot pairs, from Binance's archive (derivatives.py)
   derive    1W and 1M from the stored 1D
   quality   one row per timeframe and day
   crosscheck  the built 1W and 1M of the 5 biggest unstitched assets against TradingView's own
@@ -119,6 +120,8 @@ def migrate(conn) -> None:
 def drop(conn, key: int) -> int:
     """Takes a coin out: its catalog row stays as skipped. Returns the candles removed."""
     gone = clear(conn, key)
+    for table in ("asset_derivative_quality", "asset_derivative_log", "asset_derivative_contract"):   # the contract's hours and funding go with it
+        conn.execute(f"DELETE FROM {table} WHERE asset_key = %s", (key,))
     conn.execute("UPDATE asset_catalog SET status = 'skipped', status_reason = 'DROPPED' WHERE asset_key = %s", (key,))
     return gone
 
@@ -126,8 +129,9 @@ def drop(conn, key: int) -> int:
 def clear(conn, key: int) -> int:
     """The candles, pairs, load log and questions of a coin go. Returns the candles removed."""
     gone = conn.execute("DELETE FROM asset_price WHERE asset_key = %s", (key,)).rowcount
-    for table in ("asset_load_log", "asset_silence", "asset_venue"):
+    for table in ("asset_taker_1h", "asset_load_log", "asset_silence", "asset_venue"):
         conn.execute(f"DELETE FROM {table} WHERE asset_key = %s", (key,))
+    conn.execute("DELETE FROM asset_derivative_log WHERE asset_key = %s AND dataset = 'SPOT_TAKER_1H'", (key,))   # the new pair's is loaded again
     return gone
 
 
@@ -580,7 +584,8 @@ def evict(conn, wait: int = 600) -> None:
 
 def main() -> None:
     import archive
-    import daily                                                # both read this module
+    import daily                                                # they read this module
+    import derivatives
 
     steps = [s for s in os.environ.get("LOADER_STEPS", "").split(",") if s]
     if not steps:
@@ -614,6 +619,8 @@ def main() -> None:
                     backfill(url, conn, run_id)
                 elif step == "archive":
                     archive.run(url, conn, run_id, cutoff_env())
+                elif step == "derivatives":
+                    derivatives.run(url, conn, run_id, cutoff_env())
                 elif step == "daily":
                     daily.run(url, conn, run_id)
                 else:
