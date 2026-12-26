@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-26 — UD942 (ERRORS M1460): a click on the Foreign × Domestic window's map selects the point the hover names; the beta (`edge-bff`) on `54060ab99`
+
+- **The user's words (2026-12-26):** "Deploy ke beta", to "Boleh saya push cabang `claude/gallant-heisenberg-c6myqh` ke `main` supaya perbaikan klik peta ini sampai ke beta?", asked with the measured clicks (29 of 180 wrong on `main`, 0 with the fix) and what it reaches.
+- **Sync (18:22 UTC):** `origin/main` `2617d1e3a`, contained in the branch and tested with; the beta on `9e03977e1` (`edb8cdf6`); nothing of edge-bff WAITING or BUILDING.
+- **`main` `2617d1e3a` → `54060ab99`** (fast-forward, 18:22:59 UTC): **`edge-bff` (the beta) `7df7a8c5`** SUCCESS 18:23:41 (`/version` `54060ab99`, `/ready` 200). Every other service SKIPPED; no variable, no migration. Rollback: redeploy `edb8cdf6`.
+- **What it carries:** the Terminal's `fdMap.ts` and `popout.ts` (one rule for hover and click, `fdNearest`), four unit tests, the map step of `look_check11.mjs`, records.
+- **Tested before, on the merged tree:** the Terminal's 2,536 unit tests; the full `look_check11` with BBRI's rows through 2026-12-23; every point of nine maps clicked (180 clicks, 0 wrong).
+- **Read back:** the Terminal's script on the beta (`assets/index-D6he8g_l.js`) is the build tested, byte for byte. Not read back: the page as a signed-in user.
+- **What the live site sees:** nothing; it stays on `6c739f7fc`.
+
 ## 2026-12-26 — UD662 (ERRORS M1198, M1199): the check round over the whole of EDGE, its findings put right; the beta (`edge-bff`) on `9e03977e1`
 
 - **The user's words (2026-12-26):** "sync to main assign 10 subagent Sonnet 5,5 medium. Lakukan pengecekan seperti sebelumnya. [...] Setiap temuan kamu verifikasi kembali dan perbaiki. Apabila tidak ada yang perlu dikonfirmasi ke saya, sync to main, langsung lakukan deploy." No finding needed the user. Beta only; the live site is not named and does not change.

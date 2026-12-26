@@ -438,7 +438,7 @@ names what to measure.
 - **Why.** The rule (a broker list's form, a day count, a figure) was copied per validator or per window instead of read
   from one module.
 - **Detect (measured).** Name the rule's one home; grep for a second implementation; feed both paths the same input.
-- **Examples.** M953 (the server's hour and the shell's 10 minutes deciding whether one firing is shown), M792 (two rupiah formatters in the Terminal), M757, M764, M765, M695, M759 (two owners of one option), M566, M485, M575 (D-2 a count from another
+- **Examples.** M1460 (which point the pointer is on, twice in one chart: the hover read the nearest point, the click the topmost of the points' invisible circles, so 29 of 180 clicks selected a neighbour; the look check stepped around it for a day), M953 (the server's hour and the shell's 10 minutes deciding whether one firing is shown), M792 (two rupiah formatters in the Terminal), M757, M764, M765, M695, M759 (two owners of one option), M566, M485, M575 (D-2 a count from another
   source), M699 (each window wrote its own), M558, M477, M939 (the Rotation card and its window each wrote the four quadrant hues;
   Weakening differed); ledger `check/C1207/C1207-A04`, `C1207-F07`, `C1207-I01`.
 
@@ -1304,6 +1304,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1438 | Terminal, Chart Patterns: target labels on each other and under the chart's note, a removed pattern in the help, and two checks that no longer ran (agents_20261226-cp-consistency-r1) | KS-08, KS-29, KS-30 |
 | M1439 | Pattern Scan: the line under a sorted list cut, labels on candles on a narrow chart, Reset alone on a line, three smaller ones (agents_20261226-cp-consistency-r1) | KS-01, KS-05, KS-08, KS-10, KS-36 |
 | M1440 | Records and derived files behind the code: the pattern documents, the engine's identity, two registries (agents_20261226-cp-consistency-r1) | KS-20, KS-24, KS-30 |
+| M1460 | A click on a map point selected its neighbour: the hover read the nearest point, the click an invisible circle larger than the dot | KS-23 |
 
 ### Checker findings with no ERRORS entry
 

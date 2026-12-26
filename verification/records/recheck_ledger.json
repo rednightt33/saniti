@@ -60485,6 +60485,31 @@
     "91f917e21"
    ],
    "from": "fix"
+  },
+  {
+   "key": "errors/M1460",
+   "finding_id": "M1460",
+   "title": "Foreign x Domestic window: a click on a map point selected the neighbour of two points standing close",
+   "errors": [
+    "M1460"
+   ],
+   "finding": "ERRORS M1460 symptom: in the Terminal's Foreign x Domestic window (BBRI, 20 sessions, rolling 5D, Top 3) a click on the middle of the point of 30 Nov selects the row of 10 Dec, a point drawn 4.9 px away; the hover at the same pixel shows 30 Nov's values on the axis chips. Over nine settings 29 of 180 clicks select another session.",
+   "fix_note": "apps/edge-bff/terminal/src/app/fdMap.ts fdNearest (one rule for the hover and the click; the per-point transparent circles removed), app/popout.ts the map's click",
+   "author_test": "By its author only: tests/data/fd_split.test.ts 4 new (red with the old rule or the circles put back); every point clicked in nine settings before and after; look_check11 \"UD188 map window\" with both points of the closest pair.",
+   "recheck_action": "On a build with the fix, open the Foreign x Domestic window on a stock and period whose map has points closer than 6 px (20D has most): click each one's middle and pixels between them; the row selected is the one whose values the hover's chips show at that pixel. Click the newest (larger) point, a point at the plot's edge, and after a zoom, a pan and a resize; tap on a phone-sized screen. Collateral: a row clicked still marks its point, a second click unselects, a drag does not select, the right panel's small map still shows its hover.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-LOOK-CHECK-25DES",
+   "area": "Terminal: jendela peta Foreign x Domestic",
+   "fix_commits": [
+    "2df8fb494"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1460"
   }
  ]
 }
