@@ -1,23 +1,29 @@
-/* the Add a condition window: indicator, filter, operator, number, settings, Add. Every group starts on its column's edge */
-.qwin.nw .qcols,.qwin.nw .qrow{grid-template-columns:minmax(200px,1fr) 164px 132px 148px 276px 72px;column-gap:14px;cursor:default}
-.qwin.nw .qwin-l{--qcols-h:34px}.qwin.nw .qcols{height:34px;padding-block:0;box-sizing:border-box}
-.qwin.nw .fo{display:contents}
-.qwin.nw .qrow{align-items:start;height:auto;min-height:56px;padding-block:calc(11px + var(--rx,0px)/2)}
-.qwin.nw .qrow>.qnm{padding-top:1px;height:auto;overflow:visible}.qwin.nw .qnl{display:block}.qwin.nw .qnm b{display:inline;white-space:normal;overflow:visible}.qwin.nw .qnm .qcode{display:inline;margin:0 0 0 8px;white-space:nowrap}.qwin.nw .qrow>.qnm:only-child{align-self:center}
-.qwin.nw .qnm small.qdesc{display:block;-webkit-line-clamp:none;white-space:normal;text-wrap:pretty}
-.qwin.nw .qact{justify-content:center;width:100%}
-.qwin.nw .only{display:block;font-size:var(--fs-12);color:var(--text-2);line-height:32px}
-.qwin.nw .qv{display:grid;gap:6px;min-width:0}.qwin.nw .qv1{display:flex;align-items:center;gap:6px;min-height:32px;white-space:nowrap}
-.qwin.nw .qv .inp{width:68px;height:32px;flex:none;color:var(--blue);font-weight:var(--fw-semibold)}
+/* The Add a condition window, on the Screener's own (main): every row is one line of five parts, each centred on the row's
+   middle, each starting on its column's edge: what, condition, value, settings, Add. No cell holds words that cannot be
+   changed; what they said is in the "!" beside the name (the user 2026-12-26). */
+.qwin.nw .qcols,.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 296px 146px 256px 72px;column-gap:14px;cursor:default;align-items:center}
+.qwin.nw .qwin-l{--qcols-h:36px}.qwin.nw .qcols{height:36px;padding-block:0;box-sizing:border-box;box-shadow:0 -2px 0 var(--surface)}   /* the shadow: at 125% and 150% a point of the rows showed over the head */
+.qwin.nw .qrow{height:auto;min-height:calc(70px + var(--rx,0px));padding-block:calc(8px + var(--rx,0px)/2)}
+.qwin.nw .qrow>.qnm{height:auto;overflow:visible;display:grid;gap:1px}.qwin.nw .qnl{display:block}.qwin.nw .qnk{white-space:nowrap}.qwin.nw .qnm b{display:inline;white-space:normal;overflow:visible}.qwin.nw .qnm .qcode{display:inline;margin:0 0 0 8px;white-space:nowrap}
+.qwin.nw .qnm small.qdesc{display:block;margin:0;-webkit-line-clamp:none;white-space:normal;text-wrap:pretty;color:var(--text-2)}
+.qwin.nw .why{all:unset;box-sizing:border-box;position:relative;display:inline-grid;place-items:center;width:18px;height:18px;margin:-2px 0 -2px 4px;vertical-align:middle;color:var(--text-3);cursor:help;--hit-x:6px;--hit-y:6px}.qwin.nw .why .ic{width:14px;height:14px}.qwin.nw .why:is(:hover,[aria-describedby]){color:var(--text)}.qwin.nw .why:focus-visible{outline:2px solid var(--focus-ring);border-radius:50%}
+.qwin.nw .fo{display:grid;grid-template-columns:156px minmax(0,1fr);gap:6px 8px;min-width:0}.qwin.nw .fo>.sel{width:100%;min-width:0;max-width:none;height:32px;font-size:13px;background-color:var(--surface-2)}.qwin.nw .fo>.sel:last-child:nth-child(odd){grid-column:1/-1}.qwin.nw .qrow:hover .fo>.sel{background-color:var(--surface)}
+.qwin.nw .qv{display:grid;gap:6px;min-width:0}.qwin.nw .qv .vrow{display:flex;align-items:center;gap:6px;min-height:32px;white-space:nowrap}
+.qwin.nw .qv .inp{width:72px;height:32px;padding-right:4px;flex:none;color:var(--blue);font-weight:var(--fw-semibold)}
 .qwin.nw .unit{font-size:var(--fs-12);color:var(--text-2)}
 .qwin.nw .ferr{white-space:normal;font-size:var(--fs-xs);line-height:1.35}.qwin.nw .ferr:empty{display:none}
-.qwin.nw .qp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-top:-5px}
-.qwin.nw .pf{display:grid;gap:2px;min-width:0}.qwin.nw .pf>span:first-child{font-size:var(--fs-xs);line-height:14px;color:var(--text-2)}
+.qwin.nw .qp{display:grid;gap:6px;min-width:0}.qwin.nw .pf{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:8px;min-width:0}.qwin.nw .pf>span:first-child{font-size:var(--fs-sm);line-height:var(--lh-tight);color:var(--text-2)}
 .qwin.nw .pf .sel{width:100%;height:30px;min-width:0;max-width:none;font-size:var(--fs-12);color:var(--blue);font-weight:var(--fw-semibold);text-align:left}
 .qwin.nw .sel.brb{display:flex;align-items:center}.qwin.nw .sel.brb>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qwin.nw .qact{justify-content:center;width:100%}
 .qwin.nw .none{padding:24px;color:var(--text-2)}
 .qwin .ic{width:16px;height:16px}
-@media(max-width:1340px){.qwin.nw .qcols,.qwin.nw .qrow{grid-template-columns:minmax(160px,1fr) 160px 144px 250px 72px}.qwin.nw .fo{display:grid;gap:6px}.qwin.nw .qcols .fo{display:block}.qwin.nw .qcols .qop{margin-left:4px}.qwin.nw .qcols .qop::before{content:"· "}}
-@media(max-width:1130px){.qwin.nw .qcols{display:none}.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 72px;row-gap:10px}.qwin.nw .qrow>.fo,.qwin.nw .qrow>.qv,.qwin.nw .qrow>.qp{grid-column:1/-1}.qwin.nw .fo{grid-template-columns:1fr 1fr;gap:10px}.qwin.nw .qp{margin-top:0}.qwin.nw .qrow>.qact{grid-column:2;grid-row:1}.qwin.nw .qp:empty{display:none}.qwin.nw .qwin-t{flex-wrap:nowrap}.qwin.nw .qwin-t .searchbox{min-width:0}}
+/* the groups: all of them in sight, a little closer together in a low window */
+.qwin.nw .qwin-g.qrail{gap:1px;padding-block:8px}.qwin.nw .qwin-g .qri{min-height:25px;padding-block:1px;flex:0 1 32px}.qwin.nw .qwin-g .qrtitle{padding:8px 10px 2px}.qwin.nw .qwin-g .qrsep{margin:4px 0;flex:none}
 .qwin.nw .lnk{all:unset;cursor:pointer;color:var(--text-2);text-decoration:underline;text-underline-offset:3px;position:relative}.qwin.nw .lnk:hover{color:var(--text)}.qwin.nw .lnk:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:4px}
-@media(min-width:900px) and (max-width:1130px){.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) 72px}.qwin.nw .qrow>.qnm{grid-row:1/3}.qwin.nw .qrow>.fo{grid-column:2;grid-row:1}.qwin.nw .qrow>.qv{grid-column:2;grid-row:2;grid-template-columns:auto auto;justify-content:start;column-gap:16px}.qwin.nw .qrow>.qp{grid-column:2;grid-row:3}.qwin.nw .qrow>.qact{grid-column:3;grid-row:1}}
+/* by the width of the list, which the line beside the groups can change: the condition's two parts under each other, then every part under the name */
+@container qlist (max-width:1010px){.qwin.nw .qcols,.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 168px 142px 236px 72px;column-gap:12px}.qwin.nw .fo{grid-template-columns:minmax(0,1fr)}.qwin.nw .pf{grid-template-columns:84px minmax(0,1fr)}}
+@container qlist (max-width:830px){.qwin.nw .qcols{display:none}.qwin.nw .qsec{top:0}.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 72px;gap:8px 14px}.qwin.nw .qrow>.qnm{grid-column:1;grid-row:1/4}.qwin.nw .qrow>:is(.fo,.qv,.qp){grid-column:2}.qwin.nw .qrow>.qact{grid-column:3;grid-row:1/4}.qwin.nw .fo{grid-template-columns:1fr 1fr}.qwin.nw .qv{display:flex;flex-wrap:wrap;gap:6px 14px}.qwin.nw :is(.qp,.qv):not(:has(input,select,button)){display:none}}
+@container qlist (max-width:560px){.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 72px}.qwin.nw .qrow>.qnm{grid-row:1}.qwin.nw .qrow>:is(.fo,.qv,.qp){grid-column:1/-1}.qwin.nw .qrow>.qact{grid-column:2;grid-row:1}}
+@media(max-width:1130px){.qwin.nw .qwin-t{flex-wrap:nowrap}.qwin.nw .qwin-t .searchbox{min-width:0}}
+@media(max-width:760px){.qwin.nw .qwin-g .qri{flex:none;min-height:32px}}

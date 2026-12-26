@@ -4,9 +4,9 @@
 export type Opt = { t: string; s: Record<string, any>; b?: 1; u?: string };
 export type Param = { k: string; l: string; d: number; o: Opt[] };
 export type Filter = { k: string; kind: 'number' | 'line' | 'signal'; l: string; u?: string; ch?: boolean; x?: boolean; v?: number; op?: string; a?: string; b?: string; two?: 1; st?: 1; pick?: { v: string; t: string }[]; o: Record<string, string> };
-export type Ind = { id: string; h: string; n: string; s: string; y: string[]; g: string; sub: string; desc: string; d: string; p: Param[]; f: Filter[]; fix: string; beta?: 1 };
+export type Ind = { id: string; h: string; n: string; s: string; y: string[]; g: string; sub: string; desc: string; /** how to read it, in a hint */ how?: string; d: string; p: Param[]; f: Filter[]; fix: string; beta?: 1 };
 /** one condition. op: number gt lt bt no xu xd, line ab be xu xd, signal in. n: within the last n days. sh: 0 the value, 5 or 10 its change */
-export type Cond = { id: string; i: string; f: string; op: string; v: number | null; v2: number | null; n: number; p: Record<string, number>; sh: 0 | 5 | 10; br: string; two: number; pick: string; on: boolean };
+export type Cond = { id: string; i: string; f: string; op: string; v: number | null; v2: number | null; n: number; p: Record<string, number>; sh: 0 | 5 | 10; br: string; two: number; pick: string; on: boolean; /** a signal looked for today only (the page's own; the server reads n) */ td?: boolean };
 export type Uni = { idx: string[]; sec: string[]; ind: string[]; grp: string[]; cap: [number | null, number | null]; adv: number | null; price: number | null; stale: boolean; brk: boolean; radar: Record<string, string>; liquid: boolean };
 export type Stock = { t: string; name: string; sector: string; industry: string; last: number; chg: number | null; adv: number | null; cap: number | null; note: string };
 export type Cell = { ok: boolean; v: number | null; ago: number | null; na?: 1 };

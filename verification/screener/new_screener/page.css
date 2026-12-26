@@ -36,3 +36,4 @@
 .mn.m-radar{width:min(380px,calc(100vw - 16px))}#pop .mn.m-na{width:360px}#pop .mn:is(.m-adv,.m-cap){width:264px}
 /* the results end under their last row; the row of cards keeps the window's height for the builder beside them */
 .tw{height:auto}.g3{grid-template-rows:auto minmax(var(--fit,0px),1fr)}.g3>.rs{align-self:start}
+.rs .tbl thead{box-shadow:0 -2px 0 var(--surface)}

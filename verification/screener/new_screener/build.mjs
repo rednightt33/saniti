@@ -19,7 +19,7 @@ css.push(await minCss(`.oldwin{font:var(--fw-regular) var(--fs-base)/var(--lh-ba
 ${scope(patchCss(rd(path.join(E, 'screener/src/styles/screener.css'))) + '\n' + rd(path.join(here, 'window.css')), '.oldwin', tokenNames(look))}
 ${scope(rd(path.join(E, 'terminal/src/styles/spin.css')), '.oldwin', tokenNames(look))}`));
 const src = rd(path.join(E, 'screener/src/icons.ts')), own = n => { const m = src.match(new RegExp(`\\b${n}:'([^']+)'`)); if (!m) throw new Error('no icon ' + n); return m[1] };
-const acts = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${['copy', 'terminal', 'reset', 'save', 'plus', 'star', 'dup', 'send', 'gear'].map(n => `<symbol id="i-a-${n}" viewBox="0 0 24 24"><g stroke-width="2.2">${own(n)}</g></symbol>`).join('')}${Object.entries(JSON.parse(rd(path.join(here, 'sector-icons.json'))).icons).map(([k, x]) => `<symbol id="i-sec-${k}" viewBox="0 0 24 24">${x.d}</symbol>`).join('')}</defs></svg>`;
+const acts = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${['copy', 'terminal', 'reset', 'save', 'plus', 'star', 'dup', 'send', 'gear'].map(n => `<symbol id="i-a-${n}" viewBox="0 0 24 24"><g stroke-width="2.2">${own(n)}</g></symbol>`).join('')}<symbol id="i-why" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v4M8 11v.1"/></symbol>${Object.entries(JSON.parse(rd(path.join(here, 'sector-icons.json'))).icons).map(([k, x]) => `<symbol id="i-sec-${k}" viewBox="0 0 24 24">${x.d}</symbol>`).join('')}</defs></svg>`;
 const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Screener baru (data buatan)</title>
 <style>${fontCss()}</style>@CSS@</head><body>
