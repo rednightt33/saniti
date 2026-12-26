@@ -2979,8 +2979,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1170` | every opening of a Terminal tab waited for one more file from another region | `15c1da92e` | beta | M1170 | 0 |
 | `errors/M1171` | tabs not shown kept drawing their live prices | `15c1da92e` | beta | M1171 | 0 |
 | `errors/M1172` | an opening waited now and then for the database's disk | `5460dc6bf` | branch | M1172 | 0 |
-| `errors/M1173` | a ticker is slow the first time and as slow when it comes back | `PENDING` | branch | M1173 | 0 |
-| `errors/M1174` | every change of ticker kept the ended page in memory again | `PENDING` | branch | M1174 | 0 |
+| `errors/M1173` | a ticker is slow the first time and as slow when it comes back | `a64c25874` | branch | M1173 | 0 |
+| `errors/M1174` | every change of ticker kept the ended page in memory again | `a64c25874` | branch | M1174 | 0 |
 
 ### Update broker Stockbit (3)
 

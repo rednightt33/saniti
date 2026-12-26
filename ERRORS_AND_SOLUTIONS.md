@@ -11907,7 +11907,7 @@ in its staleness check.
   (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
-### M1174 — Every change of ticker or timeframe in the Terminal kept the ended page in memory again: about 80 MB a stock, never given back (found 2026-12-26 by its author while M1173 was measured; on the beta since `15c1da92e` of the same day; fixed on the branch, not deployed; tested by its author only)
+### M1174 — Every change of ticker or timeframe in the Terminal kept the ended page in memory again: about 80 MB a stock, never given back (found 2026-12-26 by its author while M1173 was measured; on the beta since `15c1da92e` of the same day; fixed in `a64c25874`, on the branch, not deployed; tested by its author only)
 
 - **Symptom, measured (after a garbage collection; the brokers' rows of three years, 5M):** ten changes of ticker: 86 MB to 870 MB, 31 MB of objects and 48 MB of arrays each. The page grows slower with every change and can stop.
 - **Root cause (VERIFIED: a picture of the memory, the path from the browser's roots to each ended build; gone with the one line changed):** M1171's fix gave the right panel's reading of the alerts a listener for "the page is seen again"
@@ -11917,9 +11917,9 @@ in its staleness check.
 - **Solution (permanent):** the panel's reading ends with its build (`onDispose`). `tests/data/seen.test.ts` fails when a part under `src/app` asks `onSeen` or `everySeen` without ending it, so the CI sees the next one; the checklist names the check of path 8 for
   any change under `terminal/src`.
 - **Read after it:** ten changes stop growing at about 245 MB (three years of brokers) and 285 MB (six years), what M1173 keeps on purpose included; path 8 passes.
-- **Status:** fixed on the branch, not deployed. Tested by its author only.
+- **Status:** fixed in `a64c25874`, on the branch, not deployed. Tested by its author only.
 
-### M1173 — A ticker is slow the first time and as slow when it comes back: HYPEUSDT to BBCA slower than BBCA to ANTM, and BTC again after HYPE read anew (reported by the user 2026-12-26; there before crypto; fixed on the branch, not deployed; tested by its author only)
+### M1173 — A ticker is slow the first time and as slow when it comes back: HYPEUSDT to BBCA slower than BBCA to ANTM, and BTC again after HYPE read anew (reported by the user 2026-12-26; there before crypto; fixed in `a64c25874`, on the branch, not deployed; tested by its author only)
 
 - **The user:** "Dari HYPEUSDT ke BBCA lambat.. tidak secepat dari BBCA ke ANTM", and "ketika kita switch ke another ticker dan kita revisit the previous ticker, itu loadnya lebih cepat. Hampir sekejap ... bukan hanya untuk kripto, tapi juga untuk aset saham".
 - **Root cause of the first (VERIFIED in the HTTP log of the user's own session, 07:35 to 07:48 UTC, after terminal-api had started anew at 07:33):** not the kind of instrument. A process of terminal-api that has not read a ticker's manifest since the last
@@ -11937,7 +11937,7 @@ in its staleness check.
   to 525-607 (the files' way is what it was).
 - **What it costs:** at most eight loads and 150 MB a page (a stock 17 to 30 MB, a coin 1 to 2), two for a chart of the multi-chart; a tab put away for a minute keeps the one in view. terminal-api: some 1,440 small reads per process after a publication that changed all of them.
 - **Does not cover:** the first opening of a stock still downloads its files (0.2-0.3 s, less from the browser's own store); a load of the whole page keeps nothing of the one before; the first minute after a start of terminal-api, while the manifests come in.
-- **Status:** fixed on the branch, not deployed. `tests/test_state_read.py`, `terminal/tests/data/{asset_door,live_candles,seen}.test.ts`, `ticker_switch_check.mjs` path 9. Tested by its author only.
+- **Status:** fixed in `a64c25874`, on the branch, not deployed. `tests/test_state_read.py`, `terminal/tests/data/{asset_door,live_candles,seen}.test.ts`, `ticker_switch_check.mjs` path 9. Tested by its author only.
 
 ### M1172 — An opening waits now and then for the database's disk: the audit row's commit takes 0.5 to 1.6 s (found 2026-12-26 by its author while measuring M1170; there before crypto; fixed in `5460dc6bf`, on terminal-api since `a9e94faa` (2026-12-26 07:33 UTC, CLI upload); tested by its author only)
 
