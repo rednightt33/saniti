@@ -30411,6 +30411,7 @@ s.d. 25 Des 2026 (77.386 jam), tanpa token:
 **Sumber live (keputusan user 2026-12-27):** "lanjut tes feed live untuk 10 koin itu, kita pakai binance saja then", lalu "untuk open interest dan long/short pakai TradingView saja".
 - Binance WebSocket: harga, volume, jumlah transaksi, HAKA/HAKI dan CVD futures, funding berjalan, likuidasi (`fstream.binance.com/market`); HAKA/HAKI dan CVD spot (`data-stream.binance.vision`).
 - TradingView: open interest (`_OI`) dan global long/short (`_LSR`). Rasio Top Trader tidak ada di keduanya: arsip Binance, terlambat satu hari.
+- User 2026-12-27 "ok setuju": angka live open interest dan long/short dari TradingView dipakai dulu, lalu diganti angka arsip Binance begitu file hariannya terbit.
 - Uji: `verification/asset_door/derivatives_live_probe.py` dan `derivatives_live_check.py`, 2026-12-26 18:30 s.d. 20:06 UTC. Hanya membaca; belum ada layanan.
 
 
