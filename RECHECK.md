@@ -615,7 +615,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 10 | 0 | 10 | 0 | 0 | 0 |
 | Telegram senders and CI | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 3 | 0 | 2 | 1 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 3 | 0 | 3 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3522,7 +3522,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1253` | The new Screener: a tab of EDGE come back to does not look for new data; a starting service is given up on at once | `2c6ab81ae` | beta | M1253 | 0 |
 | `errors/M1255` | A blank band in the new Screener's filter bar on laptops of about 1376 to 1430 px | `0d6f4a9f5` | beta | M1255 | 0 |
-| `errors/M1256` | The new Screener's logos at the size of their files over the table and the detail; a watched stock's eye a black blot | `527c3c806` | branch | M1256 | 0 |
+| `errors/M1256` | The new Screener's logos at the size of their files over the table and the detail; a watched stock's eye a black blot | `527c3c806` | beta | M1256 | 0 |
 
 ## Hitungan per status
 
