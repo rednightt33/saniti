@@ -376,6 +376,34 @@ def test_the_beta_owner_gets_the_stream_and_the_input_is_checked(settings, store
             assert r.status_code == 422 and r.json()['error']['details']['fields'] == [field], (query, r.text)
 
 
+def test_the_strip_of_the_tabs_holds_a_stream_of_its_own_and_takes_no_charts_place(settings, store, fake_redis, monkeypatch):
+    """UD715 (the user 2026-12-26: "harga di tab ... ini pasti tentu akan kita buat sama"): `for=tabs`, the daily bars of the tabs behind the one
+    shown, is counted apart from the charts' streams, by the same number; it is that and nothing else."""
+    hubs, real = [], live_prices.routes
+    monkeypatch.setattr(live_prices, 'routes', lambda app, auth, hub, *more: (hubs.append(hub), real(app, auth, hub, *more))[1])
+    monkeypatch.setattr(live_prices, 'MAX_STREAMS_PER_OWNER', 1)
+    fake_redis.bar('D', 'BBCA', 1796868000, close=6025, seq=1)
+    with TestClient(create_app(dataclasses.replace(settings, live_redis_url=URL), store, FakeOrc())) as c:
+        login(c)
+        assert get_live(c, 'tf=D&for=tabs&tickers=BBCA').status_code == 200
+        kept = []
+        for use, chart, tabs in ((live_prices.CHART, 429, 200), (live_prices.TABS, 200, 429)):
+            owner = kept[0].owner if kept else None
+            if owner is None:                                # the owner as the route names it
+                seen, register = [], hubs[0].register
+                monkeypatch.setattr(hubs[0], 'register', lambda stream, names=None: (seen.append(stream), register(stream, names))[1])
+                get_live(c)
+                owner = seen[0].owner
+                assert seen[0].use == live_prices.CHART
+            held = live_prices.Stream(owner, 'D', ['BBCA'], 0, use)
+            hubs[0].streams.add(held); kept.append(held)
+            assert (get_live(c, 'tf=D&tickers=BBCA').status_code, get_live(c, 'tf=D&for=tabs&tickers=BBCA').status_code) == (chart, tabs), use
+            hubs[0].streams.discard(held)
+        for query in ('tf=15m&for=tabs&tickers=BBCA', 'tf=D&for=x&tickers=BBCA'):
+            r = c.get(f'/api/v1/live/bars?{query}')
+            assert r.status_code == 422 and r.json()['error']['details']['fields'] == ['for'], (query, r.text)
+
+
 def test_without_the_setting_or_redis_the_route_says_so(settings, store, fake_redis, monkeypatch):
     with TestClient(create_app(settings, store, FakeOrc())) as c:
         login(c)

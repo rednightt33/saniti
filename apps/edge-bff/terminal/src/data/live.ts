@@ -844,7 +844,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
 
   return {
     /* ERRORS M333: the logo list arrives after the chart (main.ts setLogos); a bond shows its country's flag */
-    mode:'live', symbol:SYMBOL, ...(recheck ? { recheck } : {}), instruments, markets, locks, ohlc, volume, lineData, catalog, loadCompare, ihsg:[], ...(BENCH ? { loadIhsg } : {}), logosLater:logosP,
+    mode:'live', symbol:SYMBOL, ...(storedRows.length ? { storedDay:storedRows[storedRows.length - 1].d } : {}), ...(recheck ? { recheck } : {}), instruments, markets, locks, ohlc, volume, lineData, catalog, loadCompare, ihsg:[], ...(BENCH ? { loadIhsg } : {}), logosLater:logosP,
     ...(market ? { market } : {}),
     countries:Object.fromEntries(bonds.filter((b: any) => b.country).map((b: any) => [b.ticker, b.country])),
     loadInsider, brokerClass, brokerInfo,

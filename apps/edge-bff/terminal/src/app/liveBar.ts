@@ -27,6 +27,8 @@ import type { Ctx } from './context';
 import { chartNote } from './context';
 import { lifeId, onDispose } from './life';
 import { onSeen, seen } from '../../../shared/seen';
+import { inCell } from './gridHooks';
+import { quoteAt, tellPrice } from './tab';
 import { joinPart, liveFeed, liveKey, type LiveBar } from '../data/liveFeed';
 import { badgeText, planCandles, volumePoint, WIB, type CandleChange } from '../data/liveCandles';
 import { between, closesIn, countdownText, flatAt, GLIDE_MS, offGrid, realOf, type Shape } from '../data/liveMotion';
@@ -108,6 +110,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     candles:(k = 3) => ohlc.slice(-k).map((b, j) => ({ ...b, v:volume[ohlc.length - Math.min(k, ohlc.length) + j].value })) };
   /** the candles of these bars of the chart's ticker, drawn; the first candle drawn again (Infinity: none) */
   const keyOf = (b: LiveBar) => liveKey(b, live.offset);
+  let toldPrice = NaN;
   /** solution B: the ticker's live bars that join the stored candles now and why the rest do not (the whole chain) */
   const join = () => joinPart(live.storedLast, liveFeed.store.bars(live.tf, SYMBOL), keyOf);
   function draw(bars: LiveBar[]): number {
@@ -122,6 +125,9 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     for (const k of plan.changes) if (setCandle(k)) from = Math.min(from, k.i);
     if (Number.isFinite(from) && ctx.lastTipIdx >= from) ctx.repaintTip?.();
     if (plan.rebuild) askRebuild();
+    /* UD715: the tab of EDGE takes the price the axis label takes, now (chart 1's: a chart of the multi-chart has no tab) */
+    const now = j.joined[j.joined.length - 1];
+    if (now && now.c !== toldPrice && !inCell()) { toldPrice = now.c; tellPrice(SYMBOL, quoteAt(ctx.M, keyOf(now).slice(0, 10), now.c)) }
     if (Number.isFinite(from)) { probe.draws++; probe.ms = performance.now() - t0 }
     return from;
   }

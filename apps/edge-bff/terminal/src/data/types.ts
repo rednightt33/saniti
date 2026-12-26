@@ -151,6 +151,8 @@ export interface MarketData {
   logos?: Record<string, string>;
   /** live (ERRORS M333): the same list, arriving after the chart (the chart does not wait for it) */
   logosLater?: Promise<Record<string, string>>;
+  /** the last session of the published daily prices, whose close is final (app/tab.ts quoteOf) */
+  storedDay?: string;
   /** the data was kept from a moment ago (UD719): what the data service says of it now */
   recheck?: Promise<Recheck>;
   /** live: a government bond's country (ref/fixed_income), for its flag */

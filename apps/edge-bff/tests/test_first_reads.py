@@ -164,6 +164,7 @@ SHARED_FETCH = {
     'live-quote.ts': 'a polled live figure (the address lists the tickers shown), not what the page draws first',
     'reference-file.ts': 'a signed address of the bucket, another origin: never sent by the shell',
     'workspace-tabs.ts': 'the shell\'s own read of the instrument list',
+    'strip-live.ts': 'the live prices of the tabs behind the one shown: a stream the shell holds itself, after its tabs stand',
 }
 DIRECT_FETCH = re.compile(r'(?<![.\w])fetch\(')
 CODE_LINE = re.compile(r'^\s*(//|/\*|\*)')

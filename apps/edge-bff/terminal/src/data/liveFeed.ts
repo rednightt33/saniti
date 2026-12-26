@@ -28,6 +28,8 @@
 import { readAhead, readRefused } from '../../../shared/opening-ask';
 import { isAssetCode } from '../../../shared/instrument-code';
 import { onSeen, seen } from '../../../shared/seen';
+import { retryAfterMs, sseEvents, type SseEvent } from '../../../shared/sse';
+export { retryAfterMs, sseEvents, type SseEvent };
 import { barKey, isIntraday, type Timeframe } from './timeframe';
 import type { PriceRow } from './worker';
 
@@ -45,12 +47,7 @@ export const ASSET_LIVE_TIMEFRAMES = ['5m', '15m', '30m', '1h', '4h', 'D'] as co
 export const LIVE_WAIT_MS = 1500;          // a load waits at most this long for the first snapshot
 export const HIDDEN_PAUSE_MS = 60_000;
 const SHOWN_FIRST_MS = 100;                // where no frame comes (the browser's tab went away again): what was missed is given after this
-const BACKOFF_FIRST_MS = 2000, BACKOFF_MAX_MS = 30_000, LIMITED_MS = 30_000;
-/** the wait a 429 names (Retry-After, in seconds: the gateway owns its limits), else LIMITED_MS; kept within 1 s and 10 minutes */
-export function retryAfterMs(res: { headers: { get(name: string): string | null } }): number {
-  const s = Number(res.headers.get('Retry-After'));
-  return Number.isFinite(s) && s > 0 ? Math.min(600_000, Math.max(1000, s * 1000)) : LIMITED_MS;
-}
+const BACKOFF_FIRST_MS = 2000, BACKOFF_MAX_MS = 30_000;
 /** the series (timeframe and ticker) whose bars the page keeps after it left them (UD719): the kept loads' and their benchmarks' */
 export const SERIES_KEPT = 24;
 const MAX_TICKERS = 8;                     // live_prices.MAX_TICKERS: the chart's ticker, IHSG and the added assets
@@ -151,28 +148,6 @@ export class LiveStore {
     for (const id of ids) { const held = this.series.get(id); if (held) { this.series.delete(id); this.series.set(id, held) } }
     for (const id of [...this.series.keys()].slice(0, Math.max(0, this.series.size - SERIES_KEPT))) this.series.delete(id);
   }
-}
-
-export interface SseEvent { event: string; data: string; id?: string }
-/** the complete events of a text/event-stream buffer and the unfinished rest (the HTML standard's parsing, trimmed to
-    what the gateway sends: event, data, id, retry, comments) */
-export function sseEvents(buffer: string): { events: SseEvent[]; rest: string } {
-  const events: SseEvent[] = [];
-  const text = buffer.replace(/\r\n?/g, '\n');
-  let start = 0, end: number;
-  while ((end = text.indexOf('\n\n', start)) >= 0) {
-    let event = 'message', id: string | undefined;
-    const data: string[] = [];
-    for (const line of text.slice(start, end).split('\n')) {
-      if (!line || line.startsWith(':')) continue;
-      const at = line.indexOf(':'), name = at < 0 ? line : line.slice(0, at);
-      const value = at < 0 ? '' : line.slice(at + 1).replace(/^ /, '');
-      if (name === 'event') event = value; else if (name === 'data') data.push(value); else if (name === 'id') id = value;
-    }
-    if (data.length) events.push({ event, data:data.join('\n'), ...(id !== undefined ? { id } : {}) });
-    start = end + 2;
-  }
-  return { events, rest:text.slice(start) };
 }
 
 /** the length of an intraday timeframe by its name ("5m", "4h"), or 0 */

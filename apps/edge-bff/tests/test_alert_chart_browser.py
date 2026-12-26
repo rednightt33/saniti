@@ -9,6 +9,7 @@ Chromium through the shell with a real edge-bff and its database (layouts, drawi
 The rule that names an alert's layout is screener/tests/page/workspace-account.test.ts. Needs EDGE_TEST_POSTGRES_URL,
 Playwright with EDGE_TEST_CHROMIUM and the built Terminal and Alerts pages."""
 import json
+import re
 
 import pytest
 from psycopg.types.json import Jsonb
@@ -278,3 +279,30 @@ def test_a_setting_written_late_does_not_take_the_layout_away(start):
     got = page.evaluate(SHOWN)
     assert (got['sym'], got['tf'], got['layout'], got['says']) == ('BBRI', 'W', 'Swing', '') and seen == {'opened': True, 'again': 0}, (got, seen)
     assert saved(store, SWING)['state'].get('ml.tf') == 'D'             # opening it changed nothing of it
+
+
+RACE = '''(() => { const real = window.fetch.bind(window), set = Storage.prototype.setItem;
+    let armed = false, put, stored; const sent = new Promise(r => { put = r }), taken = new Promise(r => { stored = r });
+    Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (armed && k === 'ml.layout.active' && String(v).includes('SWING')) stored() };
+    window.fetch = async (u, i) => { const m = i?.method || 'GET', s = String(u);
+      if (window.top.__race && m === 'GET' && s.endsWith('layouts/SWING')) { armed = true; window.top.__race = false; document.querySelector('#styleGroup [data-style="line"]').click(); await sent; return real(u, i) }
+      if (armed && m === 'PUT' && s.endsWith('layouts/DAILY')) { const r = await real(u, i), text = await r.text(); put(); await taken; window.top.__late = (window.top.__late || 0) + 1; return new Response(text, { status: r.status, headers: r.headers }) }
+      return real(u, i) } })()'''.replace('SWING', SWING).replace('DAILY', DAILY)
+
+
+@pytest.mark.parametrize('start', [False], indirect=True, ids=['without tabs'])
+def test_a_save_that_answers_after_another_layout_was_opened_does_not_take_its_place(start):
+    """ERRORS M1168: a change is saved into the open layout while an alert opens another one; the answer comes once the new layout is stored.
+    It was written over it, so the page opened with the old layout or none (red now and then where the machine was slow)"""
+    page, store = start
+    page.locator('.side-nav .nav-terminal').click()
+    wait_shown(page, layout='Daily work')
+    page.wait_for_timeout(1500)                                         # nothing of the page's own is on its way
+    page.evaluate('window.__race = true')
+    page.frame(url=re.compile('/terminal-app/')).evaluate(RACE)
+    assert A.AlertStore(store, 'beta').apply({'firing_id': 'f4', 'alert_id': aid(0), 'bar_time': '2026-11-13', 'values': {'close': 1}}, lambda k: _Can()) is not None
+    page.locator('.edge-alert-toast', has_text='BBRI').get_by_role('button', name='Open chart').click(timeout=15000)
+    wait_shown(page, sym='BBRI', tf='W', layout='Swing')
+    assert page.evaluate('window.__late') == 1, 'the late answer came'
+    assert saved(store, DAILY)['state']['ml.chart.style'] == 'line', 'and the change is in the layout it was made in'
+

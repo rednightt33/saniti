@@ -56588,6 +56588,81 @@
     "a64c25874"
    ],
    "from": "fix"
+  },
+  {
+   "key": "errors/M1175",
+   "finding_id": "M1175",
+   "title": "a coin's tab loses its price and its change from 10 % on",
+   "errors": [
+    "M1175"
+   ],
+   "finding": "ERRORS M1175 symptom: a Terminal tab of 196 px on AAAUSDT at ▼ 29.53% shows its name alone, neither the price nor the change.",
+   "fix_note": "the tab's room follows its name (roomForNames, --ws-st); a part that needs no place of its own comes back (fitQuotes)",
+   "author_test": "By its author only: tests/test_tabs_live_browser.py.",
+   "recheck_action": "Tabs of a share, UNIUSDT, 1000SATSUSDT and a price of eight decimals, one tab and eight, 1152 to 1920 px, light and dark: both figures shown or hidden as a whole, no width that changes while the price moves, none cut.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1175",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "PENDING"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/tab-live-price",
+   "finding_id": "UD715",
+   "title": "The price in the EDGE tabs is the live price, digit by digit (way 8)",
+   "errors": [],
+   "finding": "With coins and stocks in several tabs, at the live hours of each: is the tab's price the one of its chart's label at every moment, on D and on 5M? Do the tabs behind move while their pages draw nothing, and does each take the right day's change at midnight UTC and at the exchange's open? A published close against a live bar of the same day: which one stands? Two EDGE windows, a sign-out, a plan without the live prices, a multi-chart of six charts beside the strip's stream. Is the roll the one of number 8 on the page the user chose from (EDGE_harga_tab_10_transisi.html)?",
+   "fix_note": "",
+   "author_test": "By its author only: strip_live.test.ts, test_tabs_live_browser.py, test_live_prices.py.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-CRYPTO-PAGES, \"Harga di tab mengikuti harga live\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "PENDING"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1168",
+   "finding_id": "M1168",
+   "title": "an alert's chart opened without the alert's layout",
+   "errors": [
+    "M1168"
+   ],
+   "finding": "ERRORS M1168 symptom: an alert whose drawing is in the layout Swing is opened from its toast while Daily work is open: now and then the ticker and the timeframe are right and the layout is Daily work, or none.",
+   "fix_note": "an answer about a layout is taken only while that layout is the one open here (layouts.ts stillOpen)",
+   "author_test": "By its author only: test_alert_chart_browser.py (the late answer held back; the old test 12 of 12).",
+   "recheck_action": "Open layouts one after the other from the menu, from alerts and from a second tab while a change is unsaved and the connection is slow: the layout asked for is the one that stands, the change is in the layout it was made in, nothing is lost or said wrongly.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1168",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-TERMINAL-ALERTS",
+   "area": "Alert",
+   "fix_commits": [
+    "PENDING"
+   ],
+   "from": "fix"
   }
  ]
 }
