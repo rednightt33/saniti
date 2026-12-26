@@ -135,6 +135,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
 ## 5. Access, accounts and services
 - [ ] **[KS-24]** A page that builds itself again is tried in its frame, inside EDGE: after the build the shell's button in it, the
   window's edges, the tabs' keys and menus still work (M1093).
+- [ ] **[KS-24]** A module of `apps/edge-bff/shared` that changed: every folder that names it (`grep -rl <module> apps/edge-bff --include=*.ts --include=*.py`, its tests
+  included, whichever page's folder they stand in) passes its typecheck and its tests before the deploy (M1176: the tabs' tests stand in the Screener's folder).
 - [ ] **[KS-25]** A limit that can refuse the owner is not keyed only by what a stranger can name; parallel requests do not
   pass a cap.
 - [ ] **[KS-26]** Every refusal path read in the browser: plain words for that person (a visitor, a free plan, an ended

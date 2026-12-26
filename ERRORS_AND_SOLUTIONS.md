@@ -10342,6 +10342,14 @@ in its staleness check.
 - **What it does not say:** nothing about the page is known to be wrong; the parts before that step ran.
 - **Owner:** the chart-patterns work (`CHART_PATTERNS.md`), at its next change of the engine or of I68: choose the pattern from what the engine gives, and write the report also when a part throws.
 
+### M1195 — The Radar's "Day N" card did not come back on the same tag after a scroll (found 2026-12-26 by its author while UD659's card was built; there since UD658; fixed in `453ef7022`, on the branch, not deployed; tested by its author only)
+
+- **Symptom:** the pointer rests on "Day N", the page or the row scrolls a little, the card goes away; moving the pointer on the same tag does not bring it back until it has left the tag.
+- **Verified cause:** the card was put away by the scroll, and shown only at `pointerover`, which the browser sends when the pointer enters another element, not when it moves on the one it is on (measured: shown, scroll, a move of 6 px: hidden before, shown now).
+- **Solution (permanent):** `apps/edge-bff/radar/src/app.ts` has one tooltip for the day tags and for the boxes of the stock's row; it listens to the moves as well, and keeps the card on the box the keyboard is on (the focus itself scrolls the page).
+- **Test:** `tests/look/check3.mjs` "UD659 the card of a box … back after a scroll", "by the keyboard a lit one says it in focus".
+- **Lesson:** a card that a scroll hides needs a way back that does not ask the reader to leave first. Fix tested by its author only.
+
 ### M1301 — Chart patterns: a candidate whose rules fail when it expires is listed as an expired pattern of its type, and picked over a twin whose rules hold (found 2026-12-19 by the main agent while tracing the user's falling-wedge cases, ANTM daily; open, waiting for the user's decision CP192)
 
 - **Numbered:** M962 until the merge of `main` `046b3236` (2026-12-19): another session's entry took it (the commits before the merge say M962).
@@ -12015,6 +12023,8 @@ in its staleness check.
   set `assets` (`Edge.holdsItem`: `*`, else the catalog; the Terminal's rule), so a plan's account on the live site asks for none (nobody holds it there; the administrator's request is refused by the server, as the Terminal's is). Every list leaves with the first letter (the logos waited for the others before). The chosen coin is written in its tab, in the loading words and in Recently opened by
   its pair from the first frame. Six whole rows, the rest by scrolling.
 - **Measured (made-up lists of the real size, 958 shares and 486 coins):** a letter typed 2 to 4 ms of work, drawn within 32 ms.
+- **Red on the CI after the deploy** (Backtest look-ahead gate on `f87f957e2`, tests only, nothing a person sees): the strip has tests in the Screener's folder too (`screener/tests/page/workspace-tabs.test.ts`); they took `instrumentsOf` from its old home and expected "Undefined". Its author had looked for
+  readers in the Terminal's and the server's tests alone. Fixed in `850777e02`. **Lesson:** a shared module that changes is typechecked and tested in every folder of `apps/edge-bff` that names it, found by a search, not from memory (CHECKLIST.md, KS-24).
 - **Does not cover:** the market pills of the Terminal's search are not in the new tab; the first letter still waits for the lists (they are not read when the tab opens: PAGE_PERFORMANCE.md rule 7).
 - **Status:** fixed in `b21ab356f`, on the beta since `4d75dfd96` (2026-12-26, edge-bff `9ca49366`). `terminal/tests/data/instruments.test.ts`, `tests/test_new_tab_search_browser.py` (fails on the code before). Tested by its author only.
 

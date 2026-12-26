@@ -12,8 +12,9 @@ import { legendHtml, wireLegend } from '../../shared/legend.ts';   // decision 1
 import { axHover, type Chip } from '../../shared/chart-zoom.ts';   // C1: the crosshair and the axis chips
 import {
   closesOf, columns, conditions, COND_KEYS, counts, countsIn, dayLabel, inUniverse, LEVEL_LABEL, levelOf, lists, membersOn,
-  metBits, monthOf, runs, stockFacts, type Column, type Row, runFacts,
+  foundBy, inWords, metBits, monthOf, nameOf, runs, stockFacts, type Column, type Row, runFacts,
 } from './model.ts';
+import { mark } from './marks.ts';
 import type { Board, Days, FilterFile, FilterMeta, Gate, Meta, RadarApi, RadarIndex } from './types.ts';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as unknown as T;
@@ -179,25 +180,57 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     const lo = Math.min(...a), hi = Math.max(...a), up = a[a.length - 1] >= a[0], W = 46, H = 16, n = a.length - 1;
     return `<svg class="ks" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t} price, last ${a.length} sessions, ${up ? 'up' : 'down'}"><polyline fill="none" stroke="${up ? 'var(--up)' : 'var(--down)'}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" points="${a.map((x, i) => (i / n * (W - 2) + 1).toFixed(1) + ',' + (1 + (hi - x) / ((hi - lo) || 1) * (H - 2)).toFixed(1)).join(' ')}"/></svg>`;
   };
+  /* UD659: a filter is shown by its icon, not by its code; the code stays in the icon's tooltip (RADAR_FORMULAS.md names the
+     filters by it). `alone`: no name stands beside the icon, so the icon says it */
+  const mk = (c: Column, px: number, alone = false) => { const m = mark(c.id, px), n = `${esc(nameOf(c))} (${esc(c.label)})`; return m ? `<span class="fmk" title="${n}"${alone ? ` role="img" aria-label="${esc(nameOf(c))}"` : ''}>${m}</span>` : `<b title="${n}">${esc(c.label)}</b>` };
+  const words = (t: string) => esc(inWords(t, cols));
   const nStocks = (n: number) => `${n} stock${n === 1 ? '' : 's'}`;
   const countMark = (n: number) => `<span class="cpill${n ? '' : ' z'}" aria-hidden="true">${nStocks(n)}</span>`;
   const dayTag = (d: number | null, t: string, col: string) => { const at = d ? ` data-run="${d}" data-t="${esc(t)}" data-col="${esc(col)}"` : ''; return d === 1 ? `<span class="tag new"${at}>New</span>` : `<span class="tag"${at}>Day ${d ?? '—'}</span>` };
   const runWords = (d: number | null) => (d === 1 ? ', new today' : d ? `, day ${d}` : '');
   /* UD658 item 1 (the user 2026-12-25, a tooltip on "Day N"): what the tag counts, since when, and what the stock and IHSG did
      since. The board's tags stand in the card's button, so its name says the day as well (runWords) */
-  const runTip = document.createElement('div'); runTip.className = 'ctip runtip'; runTip.hidden = true; runTip.setAttribute('role', 'tooltip'); document.body.appendChild(runTip);
-  let runOf: Element | null = null;
-  const hideRun = () => { runTip.hidden = true; runOf = null };
-  addEventListener('pointerover', ev => {
-    const el = ev.pointerType === 'touch' ? null : (ev.target as Element).closest?.('[data-run]') as HTMLElement | null; if (el === runOf) return; if (!el) { hideRun(); return }
-    const n = +el.dataset.run!, t = el.dataset.t!, col = cols.find(x => x.id === el.dataset.col); if (!col) { hideRun(); return }
-    const f = filterOf(col), r = runFacts(days.dates, days.ihsg, F.spark(t), dateIndex(), n), pc = (k: string, v: number | null) => (v === null ? '' : `<div class="r"><span>${k}</span><b class="${cl(v)}">${sg(v)}</b></div>`);
-    runTip.innerHTML = `<span class="d">${esc(t)} in ${esc(col.label)} · ${esc(f.name)}</span><p>${n === 1 ? 'New: not in this filter on the previous result day.' : `Found ${n} result days in a row, this one included.`}</p>`
+  const tip = document.createElement('div'); tip.className = 'ctip runtip'; tip.hidden = true; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
+  let tipOf: Element | null = null;
+  const hideTip = () => { tip.hidden = true; tipOf = null };
+  const runHtml = (el: HTMLElement) => {
+    const n = +el.dataset.run!, t = el.dataset.t!, col = cols.find(x => x.id === el.dataset.col); if (!col) return '';
+    const r = runFacts(days.dates, days.ihsg, F.spark(t), dateIndex(), n), pc = (k: string, v: number | null) => (v === null ? '' : `<div class="r"><span>${k}</span><b class="${cl(v)}">${sg(v)}</b></div>`);
+    return `<span class="d">${esc(t)} in ${esc(nameOf(col))}</span><p>${n === 1 ? 'New: not in this filter on the previous result day.' : `Found ${n} result days in a row, this one included.`}</p>`
       + `${r.from ? `<div class="r"><span>First day</span><b>${dayLabel(r.from)}</b></div>` : ''}${pc('Price since', r.price)}${pc('IHSG since', r.ihsg)}`;
-    runTip.hidden = false; runOf = el; const b = el.getBoundingClientRect(), w = runTip.offsetWidth, h = runTip.offsetHeight;
-    runTip.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + 'px'; runTip.style.top = (b.bottom + h + 14 > innerHeight ? b.top - h - 8 : b.bottom + 8) + 'px';
-  });
-  addEventListener('scroll', hideRun, true); addEventListener('blur', hideRun); addEventListener('pointerdown', hideRun, true); addEventListener('keydown', e => { if (e.key === 'Escape') hideRun() });
+  };
+  /* UD659 (the user 2026-12-26: "seperti ini saja untuk tooltip"): the filter's name, what it looks for, and whether it found the stock */
+  const foundHtml = (el: HTMLElement) => {
+    const col = cols.find(x => x.id === el.dataset.fw), t = el.dataset.t!, n = el.dataset.day; if (!col) return '';
+    return `<div class="fw-h">${mk(col, 20)}<b>${esc(nameOf(col))}</b></div><p>${words(filterOf(col).question)}</p><div class="fw-s">${n === undefined ? `Did not find ${esc(t)} on ${dayLabel(ST.date)}`
+      : +n > 1 ? `Found ${esc(t)} ${+n} result days in a row` : `Found ${esc(t)} on ${dayLabel(ST.date)}`}</div>`;
+  };
+  const TIPPED = '[data-run],[data-fw]';
+  const showTip = (el: HTMLElement) => {
+    const over = el.dataset.fw !== undefined, html = over ? foundHtml(el) : runHtml(el); if (!html) { hideTip(); return }
+    tip.classList.toggle('fwtip', over); tip.innerHTML = html; tip.hidden = false; tipOf = el;
+    const b = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, up = b.top - h - 8, down = b.bottom + 8;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + 'px';
+    // a box's card stands over it (the button is under it), a tag's under it, each on the other side when there is no room
+    tip.style.top = (over ? (up >= 8 ? up : down) : (down + h + 6 > innerHeight ? up : down)) + 'px';
+  };
+  // the moves too, not only the entry: a scroll puts the tooltip away while the pointer stays on the same tag
+  const overTip = (ev: PointerEvent) => { if (ev.pointerType === 'touch') return; const el = (ev.target as Element).closest?.(TIPPED) as HTMLElement | null; if (el === tipOf) return; if (el) showTip(el); else hideTip() };
+  addEventListener('pointerover', overTip); addEventListener('pointermove', overTip);
+  // a finger: a tap on a box that opens nothing shows its card; the keyboard: the box in focus
+  addEventListener('pointerup', ev => { const el = ev.pointerType === 'touch' ? (ev.target as Element).closest?.('[data-fw]:not([data-found])') as HTMLElement | null : null; if (el) showTip(el) });
+  addEventListener('focusin', ev => { const el = ev.target as HTMLElement; if (el.matches?.('[data-fw]:focus-visible')) showTip(el) }); addEventListener('focusout', hideTip);
+  // a scroll puts it away; the box the keyboard is on keeps it (the focus itself scrolls the page), while it is in view
+  const onScroll = () => { const el = tipOf as HTMLElement | null, b = el?.getBoundingClientRect(); if (el && b && el === document.activeElement && el.matches(':focus-visible') && b.bottom > 0 && b.top < innerHeight) showTip(el); else hideTip() };
+  addEventListener('scroll', onScroll, true); addEventListener('blur', hideTip); addEventListener('pointerdown', hideTip, true); addEventListener('keydown', e => { if (e.key === 'Escape') hideTip() });
+  /** UD659: which filters found this stock on the day, each always in its place: lit with its day, or grey. A lit one opens its page on the same stock */
+  const foundRow = (c: Column, t: string) => {
+    const at = foundBy(board, cols, filterOf, ST.lv, ST.gate, t);
+    return `<div class="sec fwr"><div class="fwr-h"><span class="eyebrow2" style="margin:0">Radar filters that found ${esc(t)}</span><span class="fwr-n"><b>${at.filter(x => x.hit).length}</b> of ${at.length}</span></div><div class="fwr-7" style="grid-template-columns:repeat(${at.length},minmax(0,1fr))">${at.map((x, k) => {
+      const g = cols[k], me = g === c, open = x.hit && !me, day = !x.hit ? '—' : x.run === 1 ? 'New' : x.run ? `Day ${x.run}` : 'Found';
+      return `<button type="button" class="fwr-t${x.hit ? ' on' : ''}${me ? ' me' : ''}" data-fw="${esc(g.id)}" data-t="${esc(t)}"${x.hit ? ` data-day="${x.run ?? 1}"` : ''}${open ? ` data-found="${esc(g.id)}"` : ' aria-disabled="true" tabindex="-1"'}`
+        + ` aria-label="${esc(nameOf(g))}: ${x.hit ? `found${runWords(x.run)}` : 'did not find it'}${me ? ', this page' : open ? ', open' : ''}">${mark(g.id, 20, !x.hit) || `<b>${esc(g.label)}</b>`}<i>${day}</i></button>` }).join('')}</div></div>`;
+  };
   const flagTag = (r: Row) => (r.flag ? `<span class="tag warn" title="${esc(r.flag)}">Outlier</span>` : '');
 
   function dropdown(btn: HTMLElement, items: any[], onPick: (v: string) => void, opts: { w?: number } = {}) {
@@ -223,7 +256,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
   function uniMenu(btn: HTMLElement, after: () => void) {
     const of = (kind: string) => meta.lists.filter(l => l.kind === kind).map(l => ({ v: l.key, label: esc(l.name || l.code), on: l.key === ST.uni }));
     dropdown(btn, [{ v: 'all', label: 'All stocks', on: ST.uni === 'all' }, { title: 'Index' }, ...of('INDEX'), { title: 'Group' }, ...of('KONGLO'),
-      { note: 'Narrows the results shown. Ranks across stocks (S2, S3) stay computed on every stock that passes the gate.' }], v => { ST.uni = v; after() }, { w: 270 });
+      { note: words('Narrows the results shown. Ranks across stocks (S2, S3) stay computed on every stock that passes the gate.') }], v => { ST.uni = v; after() }, { w: 270 });
   }
   const uniBtn = (cls = 'btn uni', compact = false) => { const u = uniLabel(); return `<button class="${cls}" data-act="uni" aria-haspopup="listbox" aria-expanded="false" aria-label="Universe: ${esc(u[0])}">${compact ? '' : ic('search')}<span class="uv"><b>${esc(u[0])}</b>${compact ? '' : `<span>${u[1]}</span>`}</span>${ic('chev')}</button>` };
   const seg = (key: string, opts: [string | number, string, string?][], lbl: string) => `<div class="f"><span class="lbl" id="${key}L">${lbl}</span><div class="seg sm" role="radiogroup" aria-labelledby="${key}L" data-seg="${key}">${opts.map(([v, l, t]) => `<button role="radio" aria-checked="${String((ST as any)[key]) === String(v)}" class="${String((ST as any)[key]) === String(v) ? 'on' : ''}" data-v="${v}"${t ? ` title="${esc(t)}"` : ''}>${l}</button>`).join('')}</div></div>`;
@@ -275,13 +308,13 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
       const hs = shown.filter(h => !ST.q || (h.t + ' ' + F.name(h.t)).toLowerCase().includes(ST.q));
       const h = counts(days, f, ST.lv, ST.gate, di, 20), d = h.length > 1 ? h[h.length - 1] - h[h.length - 2] : 0;
       tot += hs.length;
-      return `<section class="card kc ${c.id === ST.last ? 'on' : ''}" aria-label="${esc(c.label)} ${esc(f.name)}"><button class="kh" data-open="${esc(c.id)}" aria-label="Open ${esc(c.label)}, ${esc(f.name)}, ${nStocks(hs.length)}"><div style="display:flex;align-items:center;gap:var(--s-3)"><b>${esc(c.label)}</b><span class="grow" style="flex:1"></span>${countMark(hs.length)}</div><small>${esc(f.name)}${c.variants.length > 1 ? ` · ${esc(f.variant)}` : ''}</small>
-       <div style="display:flex;align-items:center;justify-content:space-between;margin-top:var(--s-3)">${ST.uni === 'all' ? sparkBars(h, 70, 18) : `<span title="Stocks found per day over all stocks: open the filter for ${esc(uniLabel()[0])} alone">${sparkBars(h, 70, 18)}</span>`}<span class="${isDefault() ? cl(d) : ''}" style="font-size:var(--fs-xs)">${f.own_levels && ST.lv !== 1 ? '<span class="muted" title="S8 has its own levels: Strong and Watch">own levels</span>' : isDefault() ? `${sign(d)}${Math.abs(d)} vs yday` : '<span class="muted">filtered</span>'}</span></div></button>
+      return `<section class="card kc ${c.id === ST.last ? 'on' : ''}" aria-label="${esc(f.name)}"><button class="kh" data-open="${esc(c.id)}" aria-label="Open ${esc(f.name)}, ${nStocks(hs.length)}"><div style="display:flex;align-items:center;gap:var(--s-3)">${mk(c, 22)}<span class="grow" style="flex:1"></span>${countMark(hs.length)}</div><small>${esc(f.name)}${c.variants.length > 1 ? ` · ${esc(f.variant)}` : ''}</small>
+       <div style="display:flex;align-items:center;justify-content:space-between;margin-top:var(--s-3)">${ST.uni === 'all' ? sparkBars(h, 70, 18) : `<span title="Stocks found per day over all stocks: open the filter for ${esc(uniLabel()[0])} alone">${sparkBars(h, 70, 18)}</span>`}<span class="${isDefault() ? cl(d) : ''}" style="font-size:var(--fs-xs)">${f.own_levels && ST.lv !== 1 ? '<span class="muted" title="This filter has its own levels: Strong and Watch">own levels</span>' : isDefault() ? `${sign(d)}${Math.abs(d)} vs yday` : '<span class="muted">filtered</span>'}</span></div></button>
       <div class="kl">${pairs(hs.map(hr => {
         const o = alsoIn(c, hr.t, sets), lvl = f.own_levels && !hr.strong ? '<span class="tag" title="Large and unusual, below the top 5% of its own history">Watch</span>' : '';
         // option 10 (the user 2026-11-29): logo, the ticker over its change, the price line in the middle, the tags stacked
         // at the right; two cards to a column (pairs)
-        return `<button class="ki" data-open="${esc(c.id)}" data-stock="${esc(hr.t)}" aria-label="${esc(hr.t)}, ${sg(F.chg(hr.t))}${runWords(hr.run)}">${slg(hr.t, 20)}<span class="kn"><b>${esc(hr.t)}</b><span class="${cl(F.chg(hr.t))}">${sg(F.chg(hr.t))}</span></span><span class="ksp" title="Price, last 20 sessions">${priceSpark(hr.t)}</span><span class="tg">${dayTag(hr.run, hr.t, c.id)}${lvl}${o.length ? `<span class="tag" title="Also in ${o.map(g => g.label).join(', ')}">+${o.length}</span>` : ''}${flagTag(hr)}</span></button>`;
+        return `<button class="ki" data-open="${esc(c.id)}" data-stock="${esc(hr.t)}" aria-label="${esc(hr.t)}, ${sg(F.chg(hr.t))}${runWords(hr.run)}">${slg(hr.t, 20)}<span class="kn"><b>${esc(hr.t)}</b><span class="${cl(F.chg(hr.t))}">${sg(F.chg(hr.t))}</span></span><span class="ksp" title="Price, last 20 sessions">${priceSpark(hr.t)}</span><span class="tg">${dayTag(hr.run, hr.t, c.id)}${lvl}${o.length ? `<span class="tag" title="Also in ${esc(o.map(nameOf).join(', '))}">+${o.length}</span>` : ''}${flagTag(hr)}</span></button>`;
       })) || `<p class="empty-col">${emptyCol(base.length, shown.length)}</p>`}</div></section>`;
     }).join('');
     if (!tot) kb.insertAdjacentHTML('beforeend', `<div class="kb-empty card"><b>No stocks match these settings.</b><span class="muted">${emptyHint()}</span><button class="btn sm" id="rst">Reset settings</button></div>`);
@@ -321,7 +354,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     if (ST.detail.col !== colId) { ST.detail.day = 0; ST.detail.q = ''; ST.detail.col = colId; ST.detail.sk = []; ST.detail.met = 'all' }
     ST.last = colId;
     const f = filterOf(c);
-    document.title = `EDGE — Radar · ${c.label}`;
+    document.title = `EDGE — Radar · ${nameOf(c)}`;
     const C = conditions(meta, f, ST.lv), own = ownColumns(c.id, F);
     const qn = ST.detail.q.trim().toLowerCase(), keep = (r: Row) => !qn || (r.t + ' ' + F.name(r.t)).toLowerCase().includes(qn);
     const L = lists(board, f, ST.lv, ST.gate, keepUni);
@@ -356,9 +389,9 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     const emptyDetail = (qn: string, n: number) => qn ? `No candidate matches “${esc(ST.detail.q.trim())}”.` : n ? (ST.detail.met === 'full' ? 'No candidate meets every condition. Pick All or Partly met.' : 'Every candidate meets every condition. Pick All or Fully met.') : `No stock passes at the ${LEVEL_LABEL[ST.lv]} level with this gate and universe.`;
     const sel = rows.find(r => r.t === stock) || nr.find(r => r.t === stock) || rows[0] || nr[0];
     const sets = hitSets();
-    view.innerHTML = `<div class="head"><div><p class="crumb"><button class="lk" data-go="#/radar">${ic('chevl')}Radar</button></p><h1 style="display:flex;align-items:center;gap:var(--s-5)">${esc(c.label)} · ${esc(f.name)}</h1><p class="muted">${esc(f.question)}</p></div>
+    view.innerHTML = `<div class="head"><div><p class="crumb"><button class="lk" data-go="#/radar">${ic('chevl')}Radar</button></p><h1 style="display:flex;align-items:center;gap:var(--s-5)">${mk(c, 24)}${esc(f.name)}</h1><p class="muted">${words(f.question)}</p></div>
      <div class="actions">${statusPills()}${dateBtn()}<button class="btn" data-act="follow">${ic('saved')}Follow</button></div></div>
-    <div class="note-read card">${ic('info')}<span><b>How to read it.</b> ${esc(f.warning)} ${f.own_levels ? 'S8 uses its own levels, so the Level switch does not change it.' : ''}</span></div>
+    <div class="note-read card">${ic('info')}<span><b>How to read it.</b> ${words(f.warning)} ${f.own_levels ? 'This filter uses its own levels, so the Level switch does not change it.' : ''}</span></div>
     <div class="top3"><div class="card"><div class="card-h chart-h"><h3>Stocks found per day</h3><span class="grow"></span><span class="hint">Last ${days.dates.length} sessions · select a bar to see that day</span></div><div class="hlg" id="h60lg">${histLegend()}</div><div class="hist" id="h60"></div></div>
      <div class="card tdy" id="tdy"></div></div>
     <div class="dg"><div class="card ct"><div class="ct-head"><div class="card-h"><h3>Candidates</h3><span class="hint">${qn ? `${allHits.length} of ${nStocks(L.hits.length)}` : nStocks(allHits.length)}${f.own_levels ? '' : ` meet${qn || allHits.length !== 1 ? '' : 's'} all ${C.length}`}${allNear.length ? ` · ${allNear.length} near miss${allNear.length > 1 ? 'es' : ''}` : ''} · ${LEVEL_LABEL[ST.lv]} · ${ST.gate === 'broad' ? 'Broad' : 'Liquid'} gate</span>${sortLine}</div>
@@ -371,7 +404,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
       ${ST.detail.view === 'cards' ? '<div class="rcg" id="cg"></div>' : '<div class="tbl-wrap"><table class="tbl" id="tb"></table></div>'}</div>
      <div class="card pv" id="pv" aria-live="polite"></div></div>`;
     const dots = (r: Row) => { const m = metBits(r.met, C.length); return `<span class="dots" aria-label="${m.filter(Boolean).length} of ${m.length} conditions met">${m.map((x, k) => `<i class="${x ? '' : 'off'}" title="${esc(C[k]?.label)}: ${x ? 'met' : 'not met'}">${COND_KEYS[k]}</i>`).join('')}</span>` };
-    const also = (t: string) => alsoIn(c, t, sets).map(g => `<span class="tag">${esc(g.label)}</span>`).join('') || '<span class="muted">—</span>';
+    const also = (t: string) => alsoIn(c, t, sets).map(g => mk(g, 16, true)).join('') || '<span class="muted">—</span>';
     const row = (r: Row, nm = false) => `<tr tabindex="0" data-s="${esc(r.t)}" class="${r === sel ? 'on' : ''} ${nm ? 'nm' : ''}" aria-selected="${r === sel}"><td class="l tk"><span class="tkr">${slg(r.t, 28)}<span class="tkt"><b>${esc(r.t)}</b><small>${esc(F.name(r.t))}</small></span></span></td><td>${dots(r)}</td><td class="${nm ? '' : cl(F.chg(r.t))}">${sg(F.chg(r.t))}</td>
       ${own.map(oc => `<td class="${oc[2] && !nm ? oc[2](r.t, ST.gate) : ''}">${oc[1](r.t, ST.gate, r)}</td>`).join('')}<td class="l">${nm ? '<span class="tag">Near miss</span>' : dayTag(r.run, r.t, c.id)}${flagTag(r)}</td><td class="l">${also(r.t)}</td></tr>`;
     const line = (t: string) => { const a = F.spark(t).filter((x): x is number => x != null); if (a.length < 2) return '<div class="nospark">No price line</div>'; const lo = Math.min(...a), hi = Math.max(...a), w = 300, h = 40;
@@ -533,7 +566,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     p.innerHTML = `<div class="dh"><b>${dayLabel(d)}${today ? ' · result date' : ''}</b><span class="muted">${plural(ts.length, 'stock')}</span>${today ? '' : `<button class="lk" data-today>Back to ${dayLabel(ST.date, false)}</button>`}</div>
      <div class="dchips">${ts.map(t => `<button class="tkc ${now.has(t) ? (today && mem.get(t) === 1 ? 'nw' : '') : 'gone'}" data-t="${esc(t)}">${esc(t)}</button>`).join('') || '<span class="muted">No stocks this day.</span>'}</div>${today ? '<p class="dleg"><span class="tkc nw">BBCA</span> entered on this date <span class="tkc">BBCA</span> already in</p>' : '<p class="dleg"><span class="tkc">BBCA</span> still in on the result date <span class="tkc gone">BBCA</span> no longer in</p>'}`;   // a legend line on every date, so the card keeps one height whatever date is picked (artifact comment 2026-11-28)
     const bt = $('[data-today]', p) as HTMLElement; if (bt) bt.onclick = () => { ST.detail.day = 0; drawHist(c, f) };
-    $$('.dchips .tkc', p).forEach(ch => (ch.onclick = () => { const t = ch.dataset.t; if (!now.has(t)) { toast(`${t} is not in ${c.label} on ${dayLabel(ST.date, false)}, so it has no row in Candidates.`); return } history.replaceState(null, '', `#/filter/${encodeURIComponent(c.id)}?s=${encodeURIComponent(t)}`); renderDetail(c.id, t) }));
+    $$('.dchips .tkc', p).forEach(ch => (ch.onclick = () => { const t = ch.dataset.t; if (!now.has(t)) { toast(`${t} is not in this filter on ${dayLabel(ST.date, false)}, so it has no row in Candidates.`); return } history.replaceState(null, '', `#/filter/${encodeURIComponent(c.id)}?s=${encodeURIComponent(t)}`); renderDetail(c.id, t) }));
   }
 
   function drawToday(c: Column, f: FilterMeta, L: ReturnType<typeof lists>, sets: Map<string, Set<string>>) {
@@ -543,16 +576,16 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     const ov = cols.filter(g => g !== c).map(g => [g, hs.filter(h => sets.get(g.id)?.has(h.t)).length] as [Column, number]).sort((a, b) => b[1] - a[1])[0];
     const why = (k: string | null) => k === 'gate' ? 'Fell out of the gate' : k === 'no_data' ? 'No Regular trade on the date' : `${esc(C.find(r => r.cond === k)?.label || k)} no longer met`;
     const newest = ST.date === days.boards[days.boards.length - 1];
-    el.innerHTML = `<div class="card-h"><h3>${newest ? 'Today' : dayLabel(ST.date, false)} in ${esc(c.label)}</h3><span class="hint">vs the previous session</span></div>
+    el.innerHTML = `<div class="card-h"><h3>${newest ? 'Today' : dayLabel(ST.date, false)} in this filter</h3><span class="hint">vs the previous session</span></div>
      <div class="hs"><div><div class="v">${nw.length}</div><div class="l">entered</div></div><div><div class="v">${cont.length}</div><div class="l">stayed${cont.length ? ` · avg ${num(avg, 1)} days` : ''}</div></div><div><div class="v">${L.left.length}</div><div class="l">left</div></div></div>
      <div class="tdl"><span class="muted">Left</span><span class="tk3">${L.left.map(o => `<span class="tkc out" title="${why(o.why)}">${esc(o.t)}<i>${o.why && o.why.length === 1 ? o.why : '·'}</i></span>`).join('') || '<span class="muted">none</span>'}</span></div>
-     <div class="tdl"><span class="muted">Most overlap</span><span>${ov && ov[1] ? `<b>${esc(ov[0].label)}</b> · ${ov[1]} of ${nStocks(hs.length)} also there` : '<span class="muted">none</span>'}</span></div>
+     <div class="tdl"><span class="muted">Most overlap</span><span>${ov && ov[1] ? `${mk(ov[0], 16)} ${esc(nameOf(ov[0]))} · ${ov[1]} of ${hs.length}` : '<span class="muted">none</span>'}</span></div>
      <div class="dayp" id="dayp" aria-live="polite"><span class="ml-loading" role="status"><span class="ml-spin" aria-hidden="true"></span>Loading the filter's history</span></div>`;
   }
 
   function preview(c: Column, f: FilterMeta, sel: Row | undefined, file: FilterFile | null) {
     const pv = $('#pv'); if (!pv) return;
-    if (!sel) { pv.innerHTML = `<div class="card-h"><h3>No stock selected</h3></div><p class="muted" style="padding:0 var(--s-8) var(--s-8)">Select a candidate to see when ${c.label} found it.</p>`; return }
+    if (!sel) { pv.innerHTML = `<div class="card-h"><h3>No stock selected</h3></div><p class="muted" style="padding:0 var(--s-8) var(--s-8)">Select a candidate to see when this filter found it.</p>`; return }
     const t = sel.t, close = F.close(t), chg = F.chg(t);
     let chart = '<p class="muted">Loading the filter\'s history…</p>', hoverOn: ((svg: SVGSVGElement) => void) | null = null;
     if (file) {
@@ -574,7 +607,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
         let lx = -99;
         for (let k = 0; k < len; k++) { const i = I0 + k; if (k === 0 || monthOf(file.dates[i]) !== monthOf(file.dates[i - 1])) { const x = PL + k * bw; if (x - lx > 40 && x < W - 18) { g += `<text x="${x}" y="${H + BH + 20}" font-size="10" fill="var(--text-3)" data-ax="x">${monthOf(file.dates[i])}</text>`; lx = x } } }
         const recent = vis.slice(-3).reverse().map(e => { const L2 = e[1] - e[0] + 1; return `<div class="kv2"><span>${dayLabel(file.dates[e[0]], false)}${L2 > 1 ? ' – ' + dayLabel(file.dates[e[1]], false) : ''}</span><b>${e[1] === di && sel.status === 'hit' ? '<span class="tag new">Active · day ' + (sel.run ?? L2) + '</span>' : L2 + ' day' + (L2 > 1 ? 's' : '')}</b></div>` }).join('');
-        chart = `<svg width="${W}" height="${H + BH + 24}" viewBox="0 0 ${W} ${H + BH + 24}" role="img" aria-label="Price of ${t} with the days ${c.label} found it">${g}</svg>
+        chart = `<svg width="${W}" height="${H + BH + 24}" viewBox="0 0 ${W} ${H + BH + 24}" role="img" aria-label="Price of ${t} with the days this filter found it">${g}</svg>
           <div class="kv2" style="margin-top:var(--s-3)"><span><b style="color:var(--text)">${act}</b> ${act === 1 ? 'day' : 'days'} found · <b style="color:var(--text)">${vis.length}</b> ${vis.length === 1 ? 'run' : 'runs'} in ${ST.detail.prev}</span></div><div style="margin-top:var(--s-3)">${recent}</div>`;
         // C1: the crosshair at the session under the pointer (within 12 px of the price line it reads the line) and the
         // price and date chips; no read-out card (the chips read the one series)
@@ -590,13 +623,15 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
           svg.onpointermove = svg.onpointerdown = e => { const r = svg.getBoundingClientRect(); hover(e.clientX - r.left, e.clientY - r.top) };
           svg.onpointerleave = e => { if (e.pointerType === 'mouse') ax.hide() };
         };
-      } else chart = `<p class="muted">${t} has no price line in ${c.label}'s history${sel.status === 'near' ? ' (a near miss is not in the filter yet)' : ''}.</p>`;
+      } else chart = `<p class="muted">${t} has no price line in this filter's history${sel.status === 'near' ? ' (a near miss is not in the filter yet)' : ''}.</p>`;
     }
     pv.innerHTML = `<div class="card-h">${slg(t, 24)}<h3>${esc(t)}</h3><span class="hint">${esc(F.name(t))}</span><span class="grow"></span><b style="font-weight:var(--fw-semibold)">${px(close)}</b><span class="${cl(chg)}" style="font-size:var(--fs-12)">${sg(chg)}</span></div>
      ${sel.flag ? `<div class="flagnote">${ic('info')}<span>${esc(sel.flag)}. Check for a block trade or corporate action before reading the flow.</span></div>` : ''}
-     <div class="sec"><div style="display:flex;align-items:center;gap:var(--s-4);margin-bottom:var(--s-4)"><span class="eyebrow2" style="margin:0">When ${esc(c.label)} found it</span><span style="flex:1"></span><div class="seg sm" role="radiogroup" aria-label="Range" data-pv>${['3M', '6M', '1Y'].map(r => `<button role="radio" aria-checked="${ST.detail.prev === r}" class="${ST.detail.prev === r ? 'on' : ''}" data-v="${r}">${r}</button>`).join('')}</div></div>${chart}</div>
+     <div class="sec"><div style="display:flex;align-items:center;gap:var(--s-4);margin-bottom:var(--s-4)"><span class="eyebrow2" style="margin:0">When this filter found it</span><span style="flex:1"></span><div class="seg sm" role="radiogroup" aria-label="Range" data-pv>${['3M', '6M', '1Y'].map(r => `<button role="radio" aria-checked="${ST.detail.prev === r}" class="${ST.detail.prev === r ? 'on' : ''}" data-v="${r}">${r}</button>`).join('')}</div></div>${chart}</div>
+     ${foundRow(c, t)}
      <div class="acts"><button class="btn sm primary" data-act="term">Open ${esc(t)} in Terminal</button></div>`;
     ($('[data-act=term]', pv) as HTMLElement).onclick = () => openTerminal(t);
+    $$<HTMLElement>('[data-found]', pv).forEach(b => (b.onclick = () => go(`#/filter/${b.dataset.found}?s=${t}`)));
     const psvg = $<SVGSVGElement>('.sec svg', pv); if (psvg && hoverOn) hoverOn(psvg);
     ($('[data-pv]', pv) as HTMLElement).onclick = e => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement; if (!b) return; ST.detail.prev = b.dataset.v as any; preview(c, f, sel, fileCache.get(f.id) || null) };
   }
@@ -622,7 +657,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
 
   function go(h: string) { if (location.hash === h) route(); else location.hash = h }
   function route() {
-    closeMenus();
+    closeMenus(); hideTip();
     const h = location.hash || '#/radar', [path, qs] = h.slice(1).split('?'), p = new URLSearchParams(qs || ''), seg2 = path.split('/').filter(Boolean);
     // 3e, the example mode: the board of the example's date is the one view (a filter's page is a click)
     if (opts.example) renderRadar();

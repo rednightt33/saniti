@@ -41,6 +41,14 @@ Langkah 3, aturan:      tiap filter S1–S8 dicek syarat A, B, C, D untuk tiap t
                         → Feature_07_Radar_Result: hit, near (kurang satu), left (keluar)
 ```
 
+Di halaman, tiap filter tampil dengan ikon dan namanya, bukan kodenya (user 2026-12-26, UD659). Kode S1 sampai S8 di dokumen
+ini tetap nama resmi di tabel aturan; di halaman ia muncul saat ikonnya disorot. Ikonnya menggambarkan aturannya
+(`apps/edge-bff/radar/src/marks.ts`): S1 batang terakhir menembus garis batas, S2 garis menanjak, S3 lingkaran dengan satu
+potong besar, S6 alat ukur di sisi tinggi, S6Δ alat ukur yang sama dengan panah naik, S7 batang di atas dan di bawah garis, S8
+satu puncak di garis datar. Kotak saham di halaman satu filter memuat baris "Radar filters that found …": semua filter di
+tempat yang tetap, menyala dengan lama harinya bila menemukan saham itu pada tanggal hasil, dengan tingkat dan gerbang yang
+sedang dipilih; satu syarat kurang (near) dihitung tidak ditemukan.
+
 Publisher lalu menulis hasilnya ke file, dan halaman Radar menampilkannya. Riwayat yang disimpan adalah 250 tanggal
 hasil terakhir; pemilih tanggal di halaman menampilkan 20 tanggal terakhir. Hasil Radar tertinggal sejauh data broker
 (contoh: harga sampai 13 Nov, data broker sampai 9 Nov, maka Radar sampai 9 Nov).

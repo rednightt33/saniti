@@ -56740,6 +56740,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1193"
   },
   {
+   "errors": [
+    "M1195"
+   ],
+   "fix_note": "radar/src/app.ts",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "453ef7022"
+   ],
+   "key": "errors/M1195",
+   "finding_id": "M1195",
+   "title": "The Day N card did not come back on the same tag after a scroll",
+   "finding": "Radar, board and filter page: rest on \"Day N\", scroll a little with the wheel, move the pointer without leaving the tag: does the card come back? The same on the boxes of the stock's row; with the keyboard; on a row that scrolls sideways.",
+   "author_test": "By its author only: radar/tests/look/check3.mjs UD659.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Radar: ikon filter dan baris \"ditemukan oleh\" (UD659)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1195"
+  },
+  {
    "errors": [],
    "fix_note": "",
    "recheck_action": "",
@@ -56809,6 +56834,29 @@
    "from": "feature",
    "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
    "evidence": "RADAR_FORMULAS.md, Day N"
+  },
+  {
+   "errors": [],
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "453ef7022"
+   ],
+   "key": "feature/radar-icons-found-row",
+   "finding_id": "UD659",
+   "title": "The filters' icons in place of S1 to S8, and which filters found a stock",
+   "finding": "Is any code (S1 to S8) still written on the Radar, at every level, gate, universe, date and for S6Δ's three variants? Does the row of a stock say what the board lists, with the same days, also for a near miss, an older result date and Liquid? Does a lit box open its filter on the same stock and keep the settings? Are the seven icons told apart at 16 px, in dark mode, on a phone? The card at the window's edges.",
+   "author_test": "By its author only: radar/tests/model.test.ts, tests/look/check3.mjs UD659; the page beside the agreed mockup, 0 px different.",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Radar: ikon filter dan baris \"ditemukan oleh\" (UD659)",
+   "evidence": "EXEC.md UD659"
   },
   {
    "key": "feature/tab-live-price",

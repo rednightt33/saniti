@@ -27,6 +27,15 @@ export function columns(meta: Meta): Column[] {
   return out;
 }
 
+/** A column's name in words: its default variant's (the variants of a column share it). */
+export const nameOf = (c: Column): string => c.variants[0].name;
+/** A sentence of the rules table with each filter's code ("Stocks in S6 whose …") as the filter's name: the page shows no codes
+    (UD659). The codes are the columns' own labels, the longest first (S6Δ before S6). */
+export function inWords(text: string, cols: readonly Column[]): string {
+  const by = new Map(cols.map(c => [c.label, nameOf(c)])), codes = [...by.keys()].sort((a, b) => b.length - a.length).map(l => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return codes.length ? text.replace(new RegExp(`(?<![\\p{L}\\d])(?:${codes.join('|')})(?![\\p{L}\\d])`, 'gu'), l => by.get(l)!) : text;
+}
+
 /** The level a filter is read at: its own levels (S8) are stored once, as standard. */
 export const levelOf = (f: FilterMeta, lv: number): Level => (f.own_levels ? 'standard' : LEVELS[lv]);
 
@@ -56,6 +65,11 @@ export function lists(board: Board, f: FilterMeta, lv: number, gate: Gate, keep:
   const all = rowsOf(board, f.id, levelOf(f, lv), gate).filter(r => keep(r.t));
   return { hits: all.filter(r => r.status === 'hit').sort(bySort), near: all.filter(r => r.status === 'near').sort(bySort),
            left: all.filter(r => r.status === 'left').sort((a, b) => (a.t < b.t ? -1 : 1)) };
+}
+/** Which columns find a stock on the result day: one entry per column, in the board's order (UD659). `filterOf`: the variant shown. */
+export interface FoundBy { id: string; hit: boolean; run: number | null }
+export function foundBy(board: Board, cols: readonly Column[], filterOf: (c: Column) => FilterMeta, lv: number, gate: Gate, t: string): FoundBy[] {
+  return cols.map(c => { const f = filterOf(c), r = rowsOf(board, f.id, levelOf(f, lv), gate).find(x => x.t === t && x.status === 'hit'); return { id: c.id, hit: !!r, run: r?.run ?? null } });
 }
 
 /** Universe: every stock, or the current members of one stock list (index or group). */

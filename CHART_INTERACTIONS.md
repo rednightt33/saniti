@@ -538,6 +538,7 @@ chips). "—" = the chart has no such interaction.
 | Overview · Sector Performance | module (since the user 2026-12-13) | yes | — | — |
 | Overview · IHSG | — | line and tooltip, no chips | — | — |
 | Radar · stocks found per day | — | native title | bar picks a day (keys too) | — |
+| Radar · the stock's box, "Radar filters that found …" (UD659) | — | a card per box (name, what the filter looks for, found or not): over the box, under it without room; back on a move after a scroll; by a tap on a grey box; on the box in focus | a lit box opens its filter on the same stock | — |
 | Screener · preview candles | LW with scroll and scale off | LW | — | — |
 | Backtest · price and signal lanes, equity and drawdown | LW, zoom buttons | LW | trade row → marker | LW panes |
 | Backtest · result SVG charts | — | tooltip | — | — |
