@@ -57029,7 +57029,8 @@
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
     "c573208ca",
-    "87f6d6378"
+    "87f6d6378",
+    "87b43ec35"
    ],
    "from": "feature"
   },
@@ -57112,7 +57113,8 @@
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
-    "c8eef0700"
+    "c8eef0700",
+    "87b43ec35"
    ],
    "from": "fix"
   }
