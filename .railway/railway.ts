@@ -242,7 +242,7 @@ export default defineRailway(() => {
     healthcheck: "/ready",
     healthcheckTimeout: 120,
     replicas: { "sfo": 1 },
-    env: { PORT: preserve(), TERMINAL_ADMIN_KEY: preserve(), TERMINAL_BUCKET_ACCESS_KEY_ID: preserve(), TERMINAL_BUCKET_ENDPOINT: preserve(), TERMINAL_BUCKET_NAME: preserve(), TERMINAL_BUCKET_REGION: preserve(), TERMINAL_BUCKET_SECRET_ACCESS_KEY: preserve(), TERMINAL_DATABASE_URL: preserve(), TERMINAL_DB_PASSWORD: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_PROXY_SUBSCRIBER: preserve(), TERMINAL_SERVICE_KEY_ALERT_WORKER: preserve(), TERMINAL_SERVICE_KEY_BACKTEST_WORKER: preserve(), TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER: preserve(), TERMINAL_SERVICE_KEY_SCREENER_WORKER: preserve() },
+    env: { PORT: preserve(), TERMINAL_ADMIN_KEY: preserve(), TERMINAL_BUCKET_ACCESS_KEY_ID: preserve(), TERMINAL_BUCKET_ENDPOINT: preserve(), TERMINAL_BUCKET_NAME: preserve(), TERMINAL_BUCKET_REGION: preserve(), TERMINAL_BUCKET_SECRET_ACCESS_KEY: preserve(), TERMINAL_DATABASE_URL: preserve(), TERMINAL_DB_PASSWORD: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_PROXY_SUBSCRIBER: preserve(), TERMINAL_SERVICE_KEY_ALERT_WORKER: preserve(), TERMINAL_SERVICE_KEY_BACKTEST_WORKER: preserve(), TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER: preserve(), TERMINAL_SERVICE_KEY_SCREENER_TABLE: preserve(), TERMINAL_SERVICE_KEY_SCREENER_WORKER: preserve() },
   });
   // EXEC-SYNC-15DES SY8 (the user 2026-12-16: "Pisah terminal-api sekarang, pekerja menyusul"; SY10 "Oke, proceed."):
   // terminal-api-live, the live site's own terminal-api (LIVE_PROMOTION.md section 1a). Created empty 2026-12-16 with its

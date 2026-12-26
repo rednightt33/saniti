@@ -160,6 +160,11 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   // (shared/build-shell.mjs leaves a lab tab's cap out of static/edge-session.js; catalog/storage_sync.json keeps it)
   { key:'edge.pattern_split', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the sizes of the panels' },
   { key:'edge.pattern_poles', match:'exact', area:'local', kind:'user', sync:true, cap:'pattern_scan.view', where:'a lab tab\'s page', what:'the pole starts set on chart patterns, for the targets they give' },
+  // EXEC-SCREENER-SIMPLE stage 3: a lab tab's page
+  { key:'scrn.saved', match:'exact', area:'local', kind:'user', sync:true, cap:'screener2.view', where:'a lab tab\'s page', what:'the screens a person saved: their conditions and filters, under a name' },
+  { key:'scrn.cols', match:'exact', area:'local', kind:'user', sync:true, cap:'screener2.view', where:'a lab tab\'s page', what:'extra columns chosen' },
+  { key:'scrn.order', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'column order' },
+  { key:'scrn.panes', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'widths of the two side panels' },
 ]);
 
 /** the registry entry of a key, or null when the key is not classed (a defect: tests/test_storage_registry.py) */

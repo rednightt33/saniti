@@ -223,6 +223,10 @@ class Settings:
     pattern_scan_loop_enabled: bool = True
     pattern_scan_event_url: str = ''
     pattern_scan_event_key: str = field(default='', repr=False)
+    # EXEC-SCREENER-SIMPLE (app/screener2.py): the private screener-table service and its shared key (both empty = the new
+    # Screener is off: 503 SCREENER_DISABLED)
+    screener_table_url: str = ''
+    screener_table_key: str = field(default='', repr=False)
     # EXEC-IDX-REDIS-PILOT tahap 1 (D-1 A, the user 2026-12-10): the Redis idx-redis-worker writes, read with the worker's
     # read-only user (redis://<user>:<password>@<host>.railway.internal:<port>/0, app/live_prices.py); empty = no live bar
     live_redis_url: str = field(default='', repr=False)
@@ -373,6 +377,8 @@ class Settings:
                 pattern_scan_loop_enabled=switch_of('EDGE_PATTERN_SCAN_LOOP_ENABLED', 'true'),
                 pattern_scan_event_url=os.environ.get('PATTERN_SCAN_EVENT_URL', '').strip(),
                 pattern_scan_event_key=os.environ.get('PATTERN_SCAN_EVENT_KEY', ''),
+                screener_table_url=os.environ.get('SCREENER_TABLE_URL', '').strip().rstrip('/'),
+                screener_table_key=os.environ.get('SCREENER_TABLE_KEY', ''),
                 live_redis_url=os.environ.get('EDGE_LIVE_REDIS_URL', '').strip(),
                 asset_redis_url=os.environ.get('EDGE_ASSET_REDIS_URL', '').strip(),
                 admin_owners=admin_owners_of(os.environ.get('EDGE_ADMIN_OWNERS'), required('EDGE_OWNER'),
@@ -550,6 +556,13 @@ class Settings:
             raise ValueError(f'SCREENER_WORKER_URL must use the Railway private screener-worker endpoint: it {problem}')
         if self.screener_worker_url and not 1 <= self.screener_timeout_seconds <= 3600:
             raise ValueError('SCREENER_TIMEOUT_SECONDS is required with SCREENER_WORKER_URL (the worker deadline, 1 s to 3600 s)')
+        if bool(self.screener_table_url) != bool(self.screener_table_key):
+            raise ValueError('SCREENER_TABLE_URL and SCREENER_TABLE_KEY are set together or not at all')
+        if self.screener_table_key and len(self.screener_table_key) < 32:
+            raise ValueError('SCREENER_TABLE_KEY must be at least 32 characters')
+        if self.screener_table_url and self.environment != 'local' and (
+                problem := backend_problem(self.screener_table_url, 'screener-table', self.site)):
+            raise ValueError(f'SCREENER_TABLE_URL must use the Railway private screener-table endpoint: it {problem}')
         if bool(self.broker_pnl_worker_url) != bool(self.broker_pnl_worker_key):
             raise ValueError('BROKER_PNL_WORKER_URL and BROKER_PNL_WORKER_KEY are set together or not at all')
         if self.broker_pnl_worker_key and len(self.broker_pnl_worker_key) < 32:

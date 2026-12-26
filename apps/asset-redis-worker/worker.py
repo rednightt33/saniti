@@ -688,6 +688,9 @@ async def daily_check(worker: Worker) -> None:
         once = False
 
 
+NOTIFY_RETRY_DELAYS = (2, 4, 8, 15, 30, 60, 60)      # seconds between the tries: about 3 minutes, telegram-monitor's wake (ERRORS M662, one schedule in every sender)
+
+
 def notify(event: str, now: float, details: dict) -> bool:
     """One message through telegram-monitor (it wakes from sleep: the waits cover about 3 minutes, ERRORS M662)."""
     url, secret = os.environ.get("TELEGRAM_NOTIFY_URL", "").strip(), os.environ.get("TELEGRAM_NOTIFY_SECRET", "").strip()
@@ -696,7 +699,7 @@ def notify(event: str, now: float, details: dict) -> bool:
         return False
     name = f"asset-redis-{event}-{datetime.fromtimestamp(now, timezone.utc).strftime('%Y%m%dT%H%M%S')}"
     body = json.dumps({"source_table": SOURCE, "execution_id": name, "details": {"event": event, **details}}).encode()
-    for wait in (2, 4, 8, 15, 30, 60, 60, None):
+    for attempt in range(len(NOTIFY_RETRY_DELAYS) + 1):
         try:
             request = urllib.request.Request(url, data=body, method="POST",
                                              headers={"Content-Type": "application/json", "X-Notify-Secret": secret})
@@ -705,8 +708,8 @@ def notify(event: str, now: float, details: dict) -> bool:
                 return True
         except Exception as e:  # noqa: BLE001 - the class only: the request holds the secret
             LOG.warning("notice_failed event=%s error=%s", event, type(e).__name__)
-            if wait:
-                time.sleep(wait)
+            if attempt < len(NOTIFY_RETRY_DELAYS):
+                time.sleep(NOTIFY_RETRY_DELAYS[attempt])
     return False
 
 

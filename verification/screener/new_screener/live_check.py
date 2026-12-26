@@ -1,0 +1,74 @@
+"""EXEC-SCREENER-SIMPLE: the screener-table service as it runs on Railway, asked over the private network as edge-bff asks it. A job of orc-test-runner (it reads no database):
+
+  RUN_JOB_EXTRA_VARS='ST_KEY=${{screener-table.SCREENER_TABLE_KEY}}' scripts/onboarding/run_job.sh verification/screener/new_screener/live_check.py <params.json: {}> <log>
+
+Prints the dates, how many stocks pass each preset, one condition on each timeframe, the refusals, and how long the answers took. Counts and times only, never a key."""
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+
+BASE, KEY = 'http://screener-table.railway.internal:8080', os.environ['ST_KEY']
+
+
+def ask(method, path, body=None, key=KEY):
+    began = time.monotonic()
+    request = urllib.request.Request(BASE + path, method=method, data=None if body is None else json.dumps(body).encode(),
+                                     headers={'content-type': 'application/json', 'x-screener-table-key': key})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as r:
+            status, answer = r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        status, answer = e.code, json.loads(e.read() or b'{}')
+    return status, answer, round((time.monotonic() - began) * 1000, 1)
+
+
+def out(name, **x):
+    print('OUT ' + json.dumps({'q': name, **x}), flush=True)
+
+
+bad = []
+_, health, _ = ask('GET', '/health')
+out('health', **{k: health.get(k) for k in ('table', 'calculating', 'failures', 'last_error', 'rss_mb')})
+status, cat, ms = ask('GET', '/v1/catalog')
+out('catalog', status=status, ms=ms, indicators=len(cat.get('indicators', [])), presets=len(cat.get('presets', [])))
+status, meta, ms = ask('GET', '/v1/meta?liquid=0')
+out('meta', status=status, ms=ms, table=meta.get('table'), price=meta.get('price'), broker=meta.get('broker'), total=meta.get('total'), frames=meta.get('frames'))
+by = {i['id']: i for i in cat['indicators']}
+UNI = {'idx': [], 'sec': [], 'ind': [], 'grp': [], 'cap': [None, None], 'adv': 1, 'price': 50, 'stale': False, 'brk': False, 'radar': {}, 'liquid': False}
+
+
+def cond(n, q, tf='daily'):
+    """a preset's condition as the page sends it (screener2/src/page.ts fromPre)"""
+    i = by[q['i']]
+    place = lambda k, t: next(x for x, o in enumerate(next(p for p in i['p'] if p['k'] == k)['o']) if o['t'] == t)  # noqa: E731
+    p = {x['k']: x['d'] for x in i['p']} | {k: place(k, t) for k, t in (q.get('p') or {}).items()}
+    return {'id': f'c{n}', 'i': q['i'], 'f': q['f'], 'op': q['op'], 'v': q.get('v', 0), 'v2': q.get('v2'), 'n': q.get('n', 5), 'p': p, 'sh': q.get('sh', 0), 'br': q.get('br', 'YP'),
+            'two': place('period', q['two']) if q.get('two') else 0, 'pick': '', 'tf': tf}
+
+
+times = []
+for p in cat['presets']:
+    status, a, ms = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'conds': [cond(n, q) for n, q in enumerate(p['c'])], 'uni': UNI})
+    times.append(ms)
+    out('preset ' + p['id'], status=status, match=a.get('match'), eligible=a.get('eligible'), ms=ms, **({'error': a.get('error')} if status != 200 else {}))
+    if status != 200:
+        bad.append(p['id'])
+rsi = next(i for i in cat['indicators'] if i['id'] == 'I13')
+for tf in meta.get('timeframes', []):
+    status, a, ms = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'conds': [cond(0, {'i': 'I13', 'f': rsi['f'][0]['k'], 'op': 'lt', 'v': 30}, tf)], 'uni': UNI})
+    times.append(ms)
+    out('RSI under 30, ' + tf, status=status, match=a.get('match'), ms=ms)
+    if status != 200:
+        bad.append(tf)
+status, a, _ = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'conds': [{**cond(0, {'i': 'I13', 'f': rsi['f'][0]['k'], 'op': 'lt'}), 'v': None}], 'uni': UNI})
+out('no number', status=status, code=(a.get('error') or {}).get('code'))
+bad += [] if status == 400 else ['no number']
+status, a, _ = ask('GET', '/v1/meta', key='x' * 64)
+out('a wrong key', status=status)
+bad += [] if status == 401 else ['key']
+times.sort()
+out('times', n=len(times), median=times[len(times) // 2], longest=times[-1])
+print('VERDICT ' + ('PASS' if not bad else 'FAIL ' + json.dumps(bad)), flush=True)
+print('JOB_DONE LIVE_CHECK', flush=True)

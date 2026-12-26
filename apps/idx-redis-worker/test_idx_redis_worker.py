@@ -755,3 +755,27 @@ def test_a_watch_notice_names_its_event_and_counts_only():
     assert execution_id == "idx-redis-watch-silent-2026-12-16-1001"
     assert details == {"event": "silent", "at": "2026-12-16 10:01:01", "last_frame": "10:00:00", "silent_s": 61,
                        "sockets_open": 17, "sockets_planned": 18, "reconnects": 3}
+
+
+def test_a_notice_waits_out_the_monitors_wake_and_ends_after_it(monkeypatch):
+    """ERRORS M1252: three tries within 14 s ended before telegram-monitor woke; the schedule every sender shares covers about 3 minutes."""
+    import contextlib
+    import urllib.request
+    slept, sent = [], []
+
+    def urlopen(request, timeout):
+        sent.append(json.loads(request.data))
+        if len(sent) <= answers_after:
+            raise TimeoutError("asleep")
+        return contextlib.nullcontext()
+    monkeypatch.setenv("TELEGRAM_NOTIFY_URL", "http://monitor.invalid/notify")
+    monkeypatch.setenv("TELEGRAM_NOTIFY_SECRET", "s")
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(w.time, "sleep", slept.append)
+    answers_after = len(w.NOTIFY_RETRY_DELAYS)
+    assert w.send_notice(w.CHECK_SOURCE, "idx-redis-check-2026-12-23", {"error": None})
+    assert tuple(slept) == w.NOTIFY_RETRY_DELAYS
+    assert all(x == {"source_table": "IDX_Redis_Check", "execution_id": "idx-redis-check-2026-12-23", "details": {"error": None}} for x in sent)
+    slept.clear(), sent.clear()
+    answers_after = 99
+    assert not w.send_notice(w.WATCH_SOURCE, "x", {}) and tuple(slept) == w.NOTIFY_RETRY_DELAYS
