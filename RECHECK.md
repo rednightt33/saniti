@@ -3490,7 +3490,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `agents_20261226-cp-consistency-r1/E1-1` | A tight flag's falling edge runs past the pullback's own low: 'breakout' on a falling bar, breakout level on the wrong side of the invalidation | `4d700c47b` | branch | M1432 | 0 |
 | `agents_20261226-cp-consistency-r1/E1-2` | Loose does not find triples Strict finds: headProminence 0.15 reads them as head and shoulders, then refuses them | `4d700c47b` | branch | M1436 | 0 |
-| `agents_20261226-cp-consistency-r1/E1-4` | A value exactly on a limit or line is decided by floating-point rounding, differently for the up and the down type | `4d700c47b` | branch | M1437 | 0 |
+| `agents_20261226-cp-consistency-r1/E1-4` | A value exactly on a limit or line is decided by floating-point rounding, differently for the up and the down type | `4d700c47b`, `c7609e8b5` | branch | M1437 | 0 |
 | `agents_20261226-cp-consistency-r1/E1-5` | Stale wording about the wedge's profile limits and the engine | `4d700c47b` | branch | M1440 | 0 |
 
 ### Chart patterns: continuation and sideways (6)

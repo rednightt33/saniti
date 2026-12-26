@@ -59649,7 +59649,8 @@
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: the shapes",
    "fix_commits": [
-    "4d700c47b"
+    "4d700c47b",
+    "c7609e8b5"
    ],
    "from": "fix"
   },
