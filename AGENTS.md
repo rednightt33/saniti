@@ -524,7 +524,8 @@ selesai"); it replaced the scheduled restart of EXEC-PG-RESTART-CRON (2026-11-03
   `EVICT_SCHEDULE`, the same value in `.railway/railway.ts` and `apps/postgres-memory-cron/railway.json`). A tick drops
   the cache when the automatic cleanup is ON, memory is at least 0.5 GB and every guard passes; otherwise it does
   nothing, sends nothing and the next tick tries again.
-- Guards (one place, `checks()`): no cron of another service within 45 minutes either side (read live), outside B6
+- Guards (one place, `checks()`): no cron of another service that works on this Postgres within 45 minutes either side (read
+  live: a service that holds this database's address; a job of another database never counts, ERRORS M1177), outside B6
   (07:00-08:45 and 19:00-20:20 WIB), the activity readable (a role that cannot see other sessions, such as pgweb, is
   refused), and no running work: a client statement, a session idle in a transaction, a session holding an advisory
   lock (the publisher, a loader, a backtest slot, a `run_job.sh` job), a Stockbit round RUNNING, a user run (M340), or
@@ -533,7 +534,8 @@ selesai"); it replaced the scheduled restart of EXEC-PG-RESTART-CRON (2026-11-03
   restarts or refuses with the reason. Nobody restarts by hand from an agent session (pgweb cannot see the jobs:
   `activity_unreadable`); `--force` skips only the memory threshold. "🧠 Postgres memori: status / auto ON-OFF" shows and
   switches the automatic cleanup (`PG_EVICT_AUTO=false` on the service turns it off whatever Telegram says).
-- Telegram messages (source `Postgres_Restart`): 🧹 cache dropped, ⚠️ refused with the reason (a Run Now or the button),
+- Telegram messages (source `Postgres_Restart`): 🧹 cache dropped, ⚠️ refused with the reason (a Run Now or the button; once a
+  day, 09:15 WIB, when the schedules leave no free tick in 24 hours: a new cron on this database then needs another time),
   ❌ failed, 🧪 check; for the button 🔔, ⏳ and ✅ too. `PG_RESTART_MODE`: `check` decides and reports, `apply` acts.
 - A long job declares itself: every `scripts/onboarding/run_job.sh` job runs through `declare_job.py`, which holds the
   shared advisory lock `db_long_job` for the job's life. A long job started any other way holds an advisory lock of its

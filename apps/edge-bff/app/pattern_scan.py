@@ -17,7 +17,8 @@ SCREENER_NOT_READY while it loads, which a Screen answers 202 and asks again on 
   POST /api/pattern-scan/v1/scan          {timeframes: 1 to 4 of "1D", "4h", "1h", "15m" (TIMEFRAMES), profile: "strict" | "loose"}
        -> 200 {state: "done", key, result} at once when every timeframe's stored result is of the newest data (CP56 (a)),
           else the timeframes that are not are scanned by the worker (one worker scan per timeframe, each stored when it
-          ends): 202 {state: "running", key, progress}; CSRF (a write)
+          ends): 202 {state: "running", key, progress, timeframes}; CSRF (a write). A page that goes before the end loses
+          nothing: this process asks the worker on and stores what it finishes (PatternScan.finish)
   GET  /api/pattern-scan/v1/scan/{key}    the same shapes for the key a POST gave (polled while 202); 404 NOT_FOUND for a
                                           key this process does not hold (a restart): the page posts again
   GET  /api/pattern-scan/v1/stored?timeframes=1D,4h&profile=strict
@@ -136,7 +137,8 @@ RETRY_SECONDS = 10
 STATE_SECONDS = 60          # terminal-api's /state read again at most this often (terminal-api re-reads state.json each 60 s)
 TICK_SECONDS = 60           # the loop: the port's deliveries every tick, and whether a slot of SCHEDULE_WIB is due
 SCAN_DEADLINE_SECONDS = 1200  # a scheduled scan of one timeframe (the worker's 1h or 15m scan: about 4.5 minutes of one core)
-POLL_SECONDS = 5            # a scheduled scan asks the worker for its progress this often
+POLL_SECONDS = 5            # a scheduled scan asks the worker for its progress this often; a page silent this long is taken over (finish)
+FINISH_TRIES = 6            # failed answers in a row after which a screen left by its page is given up (half a minute; said in the log)
 CLAIM_STALE_MINUTES = 30    # a claim no result followed: another instance may take it again
 KEEP_RESULTS = 2            # the newest and the one before it, per timeframe and profile (the "new since" comparison)
 SESSIONS_KEEP = 256         # the page's scans held in this process (a restart forgets them: the page posts again)
@@ -641,13 +643,18 @@ class PatternScan:
         self.owner = None                          # the site owner's principal, read in a thread (routes sets it)
         self.state_at, self.state = -1e18, None    # terminal-api's /state, kept STATE_SECONDS
         self.state_lock = None
-        self.sessions = OrderedDict()              # the page's scans: key -> {profile, tfs, parts}
+        self.sessions = OrderedDict()              # the page's scans: key -> {profile, tfs, parts, lock, asked_at}
+        self.finishing = {}                        # what is scanned -> the task that ends it if its page goes (finish)
         self.packed = OrderedDict()                # merged answers: identity -> (gzip, etag)
         self.candles = KeptCandles(self.results)   # CP241: what /candles answers from
         self.http = None                           # terminal-api and the port's consumer, made on first use
         self.loop = None
 
     async def aclose(self):
+        tasks = list(self.finishing.values())
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         if self.worker:
             await self.worker.aclose()
         if self.http is not None:
@@ -755,37 +762,78 @@ class PatternScan:
         while len(self.sessions) > SESSIONS_KEEP:
             self.sessions.popitem(last=False)
 
+    @staticmethod
+    def ended(session):
+        return all(p['kind'] in ('stored', 'inline') for p in session['parts'].values())
+
     async def step(self, session):
-        """Every part of a page's scan that is not finished asked once more of the worker: a worker key polled, a pending
-        one posted (the worker was loading); a finished one stored. A key the worker no longer holds is posted again."""
-        for tf, part in session['parts'].items():
-            if part['kind'] in ('stored', 'inline'):
+        """Every part of a page's scan that is not finished asked once more of the worker (part_step), one caller at a time: its
+        page's poll or finish. A part that fails keeps no other from being asked and stored; the first failure is raised after them."""
+        async with session.setdefault('lock', asyncio.Lock()):
+            session['asked_at'], failed = time.monotonic(), None
+            for tf, part in session['parts'].items():
+                if part['kind'] not in ('stored', 'inline'):
+                    try:
+                        await self.part_step(session, tf, part)
+                    except PatternScanError as e:
+                        failed = failed or e
+            if failed:
+                raise failed
+
+    async def part_step(self, session, tf, part):
+        """One timeframe: a worker key polled, a pending one posted (the worker was loading); a finished one stored. A key the
+        worker no longer holds is posted again."""
+        try:
+            if part['kind'] == 'worker':
+                try:
+                    answer = await self.ask('GET', f'/v1/patterns/{part["key"]}')
+                except PatternScanError as e:
+                    if e.status != 404:
+                        raise
+                    answer = await self.ask('POST', '/v1/patterns', {'timeframes': [tf], 'profile': session['profile']})
+            else:
+                answer = await self.ask('POST', '/v1/patterns', {'timeframes': [tf], 'profile': session['profile']})
+        except WorkerNotReady as e:
+            session['parts'][tf] = {'kind': 'pending', 'retry': e.retry_after}
+            return
+        if answer.status == 202 and isinstance(answer.data, dict) and KEY.fullmatch(str(answer.data.get('key'))):
+            session['parts'][tf] = {'kind': 'worker', 'key': answer.data['key'], 'progress': float(answer.data.get('progress') or 0)}
+        elif answer.status == 200:
+            result, rid = await self.finished(answer, 'screen')
+            session['parts'][tf] = {'kind': 'stored', 'id': rid} if rid else {'kind': 'inline', 'result': result}
+        else:
+            raise failure('PATTERN_SCAN_UNAVAILABLE', 503)
+
+    def finish_soon(self, session, versions):
+        """One task for what this scan reads (profile, timeframes and their data): a second screen of the same adds none."""
+        work = (session['profile'], tuple((tf, versions.get(tf)) for tf in session['tfs']))
+        if self.ended(session) or work in self.finishing:
+            return
+        task = self.finishing[work] = asyncio.get_running_loop().create_task(self.finish(session))
+        task.add_done_callback(lambda _: self.finishing.pop(work, None))
+
+    async def finish(self, session):
+        """A person's screen brought to its end without its page (CP250, the user 2026-12-26: a screen stays stored when the page is
+        closed). While the page asks, nothing is done here; once it has been silent for POLL_SECONDS (a tab closed, a computer asleep)
+        the worker is asked from here, which also keeps it awake, and each finished timeframe is stored as for the page."""
+        end, lost, error = time.monotonic() + SCAN_DEADLINE_SECONDS, 0, None
+        while not self.ended(session) and time.monotonic() < end and lost < FINISH_TRIES:
+            await asyncio.sleep(POLL_SECONDS)
+            if time.monotonic() - session['asked_at'] < POLL_SECONDS:
                 continue
             try:
-                if part['kind'] == 'worker':
-                    try:
-                        answer = await self.ask('GET', f'/v1/patterns/{part["key"]}')
-                    except PatternScanError as e:
-                        if e.status != 404:
-                            raise
-                        answer = await self.ask('POST', '/v1/patterns', {'timeframes': [tf], 'profile': session['profile']})
-                else:
-                    answer = await self.ask('POST', '/v1/patterns', {'timeframes': [tf], 'profile': session['profile']})
-            except WorkerNotReady as e:
-                session['parts'][tf] = {'kind': 'pending', 'retry': e.retry_after}
-                continue
-            if answer.status == 202 and isinstance(answer.data, dict) and KEY.fullmatch(str(answer.data.get('key'))):
-                session['parts'][tf] = {'kind': 'worker', 'key': answer.data['key'], 'progress': float(answer.data.get('progress') or 0)}
-            elif answer.status == 200:
-                result, rid = await self.finished(answer, 'screen')
-                session['parts'][tf] = {'kind': 'stored', 'id': rid} if rid else {'kind': 'inline', 'result': result}
-            else:
-                raise failure('PATTERN_SCAN_UNAVAILABLE', 503)
+                await self.step(session)
+                lost = 0
+            except Exception as e:                       # noqa: BLE001 - counted, and said below when it does not pass
+                lost, error = lost + 1, e
+        if not self.ended(session):
+            logger.warning(json.dumps({'event': 'pattern_scan_left_unfinished', 'profile': session['profile'], 'error': type(error).__name__ if error else None,
+                                       'timeframes': [tf for tf, p in session['parts'].items() if p['kind'] not in ('stored', 'inline')]}))
 
     async def answer(self, request, key, session):
         """200 with the merged result once every part is finished, else 202 with the share scanned."""
         parts = session['parts']
-        if all(p['kind'] in ('stored', 'inline') for p in parts.values()):
+        if self.ended(session):
             gz, etag = await self.merged(session['profile'], parts, key)
             return self.packed_response(request, gz, etag)
         shares = {tf: 1.0 if p['kind'] in ('stored', 'inline') else round(min(p.get('progress', 0.0), 0.999), 3) for tf, p in parts.items()}
@@ -870,6 +918,7 @@ class PatternScan:
         session = {'profile': profile, 'tfs': tfs, 'parts': parts}
         await self.step(session)
         self.hold(key, session)
+        self.finish_soon(session, newest[1] if newest is not None else {})
         return await self.answer(request, key, session)
 
     async def poll(self, request, key):

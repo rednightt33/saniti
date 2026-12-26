@@ -430,6 +430,8 @@ Mockup v3 of the layout (`verification/pattern_scan/mockup_layout_v3.html`, the 
 - **A running screen** (CP246): edge-bff's 202 names each timeframe's share (`timeframes: {tf: 0 to 1}`, 1 = finished and stored); the page fills
   the timeframes' buttons beside Screen, says how long is left (`scanLeft`), and reads `GET /stored` each time a timeframe ends, so its patterns
   show while the others go on; the chart of a pattern of another timeframe is not drawn again.
+- **A screen outlives its page** (CP250): once the page has asked nothing for 5 s, edge-bff asks the worker on (`PatternScan.finish`) and stores
+  each finished timeframe with its candles; while the page asks it adds no question. A restart of edge-bff in the middle loses it.
 - **Detection settings** holds two rules, Swing scales and Breakout confirmed by, each with one line of what it means (CP246).
 - **The borders** between the chart, the heatmap and the list are dragged (`src/split.ts`; CHART_INTERACTIONS C19): while one is dragged the panels and the
   chart follow, whole rows, columns and open families are fitted once it rests (`check.mjs` SP2); kept in the
