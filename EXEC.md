@@ -30504,9 +30504,20 @@ s.d. 25 Des 2026 (77.386 jam), tanpa token:
 - Belum diuji: aliran Binance dari Railway; 322 koin sekaligus; lebih dari 96 menit; angka jam 18:00 dan 19:00 lawan arsip (file harian 26 Des terbit sekitar 27 Des sore WIB; candle penutupnya di
   `verification/asset_door/derivatives_live_closed_20261226.jsonl`).
 
-**Usul bentuk layanan live (menunggu go user):** satu layanan kecil baru di Railway, dua sambungan Binance sejajar, ditambah open interest dan long/short dari TradingView. Baris jam ditulis sesudah jam ditutup dan dilengkapi
+**Usul bentuk layanan live (disetujui user 2026-12-27: "ok", untuk menulis kode dan tes 10 koin tanpa memasang; pemasangan ditanyakan lagi):** satu layanan kecil baru di Railway, dua sambungan Binance sejajar, ditambah open interest dan long/short dari TradingView. Baris jam ditulis sesudah jam ditutup dan dilengkapi
 sekitar 6 menit sesudahnya. Jam yang terlewat kedua sambungan: harga, volume dan likuidasi dari TradingView, HAKA/HAKI dari arsip harian. Arsip harian Binance menggantikan angka live dan mengisi rasio Top Trader (H+1).
 Urutan: kode dan tes di branch; pasang untuk 10 koin selama 24 jam dan cocokkan dengan arsip; lalu semua koin.
+
+**Kode live, selesai 2026-12-26 20:22 UTC di branch sesi (belum dipasang; diuji pembuatnya saja):** `apps/asset-derivative-feed` (README-nya memuat aturannya), migrasi
+`database/asset_migrations/20261227_010_derivatives_live.sql` (belum dijalankan): tabel `asset_liquidation_1h`, empat kolom `asset_derivative_1h` boleh kosong, kolom likuidasi di `asset_derivative_view`.
+- Beda dari usul, lebih baik: jam spot yang terlewat diambil utuh (HAKA/HAKI ikut) dari `data-api.binance.vision`, yang menjawab dari AS; hanya futures yang menunggu arsip. Jam yang tidak ada dicari dari isi database, jadi
+  layanan yang berhenti berapa lama pun (sampai 5 hari) menambal sendiri, termasuk funding Desember.
+- Pemuat riwayat (`derivatives.py`) kini hanya mengganti sampai jam terakhir arsip: jam live sesudahnya tetap, dan tidak membuat muatan ulang ditahan.
+- Pencocokan live lawan arsip dihitung layanan sendiri tiap hari dan ditulis di `asset_derivative_log.facts`.
+- Tes: 20 tes layanan, 67 tes pemuat, semua lulus; pekerjaan CI `asset-derivative-feed` ditambahkan.
+- Dijalankan dengan data sungguhan ke PostgreSQL percobaan (10 koin): dalam 45 detik mengisi 440 jam futures, 308 jam spot, 1.248 funding dan 1.200 jam likuidasi; lalu file harian 25 Des cocok dengan isian itu: harga dan
+  volume beda 0 %, open interest paling jauh 0,02-0,61 % (CVX), long/short 0,02 %.
+- Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur; akses Binance dari Railway belum diuji (terlihat pada pemasangan pertama).
 
 
 ## EXEC-STOCKBIT-ACTIVITY — the broker import reads by broker (`/order-trade/broker/activity`) instead of by symbol (ERRORS M1066, M753) (plan and tests approved 2026-12-13)
