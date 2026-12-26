@@ -62,7 +62,8 @@ worker the live site's Screener uses computes no pattern. The contract it keeps 
 | `GET /v1/patterns/{key}` | the same shapes for a key a POST gave; `404 NOT_FOUND` once the scan is no longer held (a new publication, a restart) |
 
 The worker answers scans only. Its route of one stock's bars for the chart was removed 2026-12-18: the page reads the
-candles from the stock's published files through terminal-api (EXEC-CHART-PATTERNS CP70 B).
+candles from the stock's published files through terminal-api (EXEC-CHART-PATTERNS CP70 B); a scan's result carries the
+candles each stock's first view needs (CP241, `patterns.ts` `candlesOf`, `apps/edge-bff/shared/candle-pack.ts`), which edge-bff keeps.
 
 Every timeframe of a result carries `data_version` (CP56: the first 32 hex of sha256 of `<tf>|<price file
 sha256>|<intraday-{tf} file sha256, empty for 1D>` over the publication's xsection index; edge-bff derives the same value

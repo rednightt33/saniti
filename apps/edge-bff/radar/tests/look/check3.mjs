@@ -345,6 +345,38 @@ await step('UD658 by touch the tag opens its stock as before, without a card lef
   await open(390, '#/radar', 'light', { data: 'madeup', touch: true }); await page.locator('#kb .tag[data-run]').first().tap(); await settle(500); must(!(await tip()), JSON.stringify(await tip())); must(/#\/filter\//.test(page.url()), page.url());
 });
 
+/* ---------- UD659: the icons in place of the codes, the row "filters that found it" and its card (the user 2026-12-26) ---------- */
+await step('UD659 no filter code is written on the page: the board and every filter, table and cards; each filter has its icon', async () => {
+  const seen = () => page.evaluate(() => ({ codes: (document.body.innerText.match(/(?<![\w\u0394])S\d\u0394?(?![\w\u0394])/g) || []), names: [...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).filter(t => /(?<!\w)S\d(?!\w)/.test(t)), title: document.title }));
+  await open(1440); const b = await seen(); must(!b.codes.length && !b.names.length, `board: ${JSON.stringify(b)}`); must((await page.locator('.kh svg.fm').count()) === FILTERS.length, 'an icon on every filter card');
+  for (const f of FILTERS) for (const v of ['table', 'cards']) { await openV(1440, `#/filter/${f}`, v); const t = await seen(); must(!t.codes.length && !t.names.length && !/S\d/.test(t.title), `${f} ${v}: ${JSON.stringify(t)}`); must(await page.locator('h1 svg.fm').count() === 1, `${f}: the heading's icon`) }
+});
+const row = () => page.$$eval('#pv .fwr-t', b => b.map(x => ({ id: x.dataset.fw, on: x.classList.contains('on'), me: x.classList.contains('me'), open: x.dataset.found || null, day: x.querySelector('i').textContent, x: x.getBoundingClientRect().left, r: x.getBoundingClientRect().right })));
+for (const [w, touch] of [[1440, false], [1152, false], [390, true]]) await step(`UD659 the stock's box: every filter in its place, lit where the board lists the stock, inside the box (${w})`, async () => {
+  await open(w, '#/radar', 'light', { touch }); const on = await page.$$eval('#kb .ki', k => k.map(x => [x.dataset.open, x.dataset.stock, x.querySelector('[data-run]')?.textContent]));
+  const many = Object.entries(Object.groupBy(on, k => k[1])).sort((a, b) => b[1].length - a[1].length)[0][0], from = on.filter(k => k[1] === many);
+  await open(w, `#/filter/${from[0][0]}?s=${many}`, 'light', { touch }); const r = await row(), box = await page.evaluate(() => { const b = document.getElementById('pv').getBoundingClientRect(); return [b.left, b.right] });
+  must(r.map(x => x.id).join() === FILTERS.join(), `the order: ${r.map(x => x.id)}`); must(r.filter(x => x.on).map(x => `${x.id} ${x.day}`).join() === from.map(k => `${k[0]} ${k[2]}`).join(), JSON.stringify([many, r, from]));
+  must(r.filter(x => x.me).map(x => x.id).join() === from[0][0] && r.every(x => !!x.open === (x.on && !x.me)) && r.every(x => x.x >= box[0] && x.r <= box[1]), JSON.stringify([r, box]));
+  must((await page.textContent('#pv .fwr-n')) === `${from.length} of ${FILTERS.length}`, 'the count');
+  const go = r.find(x => x.open); await page[touch ? 'tap' : 'click'](`#pv [data-found="${go.open}"]`); await settle(500);
+  must(page.url().includes(`#/filter/${go.open}?s=${many}`) && (await page.textContent('#pv h3')) === many && (await row()).find(x => x.me).id === go.open && !(await tip()), `opens the same stock: ${page.url()}`);
+});
+for (const theme of ['light', 'dark']) await step(`UD659 the card of a box: the filter's name, what it looks for and whether it found the stock; back after a scroll (${theme})`, async () => {
+  await open(1440, '#/filter/S1', theme); const t = await page.textContent('#pv h3'), r = await row(), over = async id => { const b = await page.locator(`#pv [data-fw="${id}"]`).boundingBox(); await page.mouse.move(b.x + 8, b.y + 8); await settle(80); return tip() };
+  await page.locator('#pv .fwr').scrollIntoViewIfNeeded(); await settle(150);
+  for (const x of r) { const c = await over(x.id); must(c && c.inside && !c.rows && c.text.includes(x.on ? `Found ${t} ` : `Did not find ${t} on `), `${x.id}: ${JSON.stringify(c)}`);
+    const h = await page.evaluate(() => { const t = document.querySelector('.runtip'), s = [...t.children].map(e => e.innerText.trim()); return { n: s.length, full: s.every(Boolean), icon: !!t.querySelector('.fw-h svg.fm'), low: Math.min(...[...t.querySelectorAll('b,p,.fw-s')].map(e => { const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(n => n / 255).map(n => n <= .03928 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2] }, a = lum(getComputedStyle(e).color), b = lum(getComputedStyle(t).backgroundColor); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05) })) } });
+    must(h.n === 3 && h.full && h.icon && h.low >= 4.5, `${x.id}: ${JSON.stringify(h)}`) }
+  await page.evaluate(() => document.dispatchEvent(new Event('scroll', { bubbles: true }))); await settle(60); must(!(await tip()), 'a scroll puts it away'); await page.mouse.move(...(await page.locator('#pv [data-fw="S8"]').boundingBox().then(b => [b.x + 14, b.y + 14]))); await settle(80); must(await tip(), 'and a move on the same box brings it back');
+  await page.keyboard.press('Escape'); must(!(await tip()), 'after Escape');
+});
+await step('UD659 by touch a grey box says its card and opens nothing; by the keyboard a lit one says it in focus (390, 1440)', async () => {
+  await open(390, '#/filter/S1', 'light', { touch: true }); const u = page.url(), g = (await row()).find(x => !x.on); await page.locator(`#pv [data-fw="${g.id}"]`).tap({ force: true }); await settle(250); const c = await tip(); must(c?.inside && /Did not find/.test(c.text) && page.url() === u, JSON.stringify([c, page.url()]));
+  await page.touchscreen.tap(12, 300); await settle(150); must(!(await tip()), 'a tap elsewhere puts it away');
+  await open(1440, '#/filter/S1'); must((await row()).some(b => b.open), 'the first stock is in another filter too'); await page.locator('#pv [data-v="1Y"]').focus(); for (let k = 0; k < 6 && !(await tip()); k++) { await page.keyboard.press('Tab'); await settle(60) } const k = await tip(); must(k?.inside && await page.evaluate(() => !!document.activeElement.dataset.found), `the box in focus: ${JSON.stringify(k)}`);
+});
+
 console.log(done.join('\n'));
 if (fails.length) { console.error(`\ncheck3: ${fails.length} failed\n` + fails.join('\n')); process.exitCode = 1 } else console.log(`\ncheck3: ${done.length} steps passed`);
 await browser.close(); local?.srv.close();

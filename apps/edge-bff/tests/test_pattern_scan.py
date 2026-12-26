@@ -20,8 +20,10 @@ import hmac
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import re
+import secrets
 import threading
 import time
+import zlib
 from urllib.parse import parse_qs, urlsplit
 
 import psycopg
@@ -32,7 +34,7 @@ import httpx
 
 from app import pattern_scan, store as store_module, wake
 from app.main import create_app
-from app.principal import switch_off_principal
+from app.principal import Principal, switch_off_principal
 from conftest import FakeOrc
 from test_beta_live_site import db, live_of
 from test_edge import ORIGIN, login
@@ -46,7 +48,8 @@ PRICE, H4, H1, M15 = 'a' * 64, 'b' * 64, 'c' * 64, 'd' * 64
 AS_OF = {'1D': '2026-10-27', '4h': '2026-10-27 13:00', '1h': '2026-10-27 15:00', '15m': '2026-10-27 15:45'}
 ROUTES = (('POST', '/api/pattern-scan/v1/scan', {'timeframes': ['1D'], 'profile': 'strict'}),
           ('GET', '/api/pattern-scan/v1/scan/' + '0' * 32, None),
-          ('GET', '/api/pattern-scan/v1/stored?timeframes=1D&profile=strict', None))
+          ('GET', '/api/pattern-scan/v1/stored?timeframes=1D&profile=strict', None),
+          ('GET', '/api/pattern-scan/v1/candles?profile=strict&1D=AAAA', None))
 
 
 def row(ticker, tf, pid, stage, t_seen, t_confirmed=None):
@@ -65,6 +68,7 @@ class FakeWorker:
 
     def __init__(self, port=0):
         self.lock, self.calls, self.answers, self.running, self.ready, self.behind = threading.Lock(), [], {}, False, True, None
+        self.candles = {}                                                # {tf: {ticker: pack}} its results carry (CP241)
         self.engine = 'cp-0.1.0'                                         # the engine version its results carry (CP60 B)
         self.state = publication()
         self.rows = {'1D': [row('AAAA', '1D', 'p1', 'forming', '2026-10-27')], '4h': [row('BBBB', '4h', 'q1', 'awaiting', '2026-10-27 09:00')],
@@ -146,7 +150,7 @@ class FakeWorker:
         return {'profile': profile, 'engine': self.engine, 'published_at': st['finished_at'],
                 'timeframes': {tf: {'as_of': AS_OF[tf], 'stocks': 3, 'scanned': 3, 'skipped': [], 'finished_at': '2026-10-27T13:05:00.000Z',
                                     'data_version': pattern_scan.data_version(tf, x['price']['sha256'], None if tf == '1D' else x[f'intraday-{tf}']['sha256'])}},
-                'patterns': self.rows[tf]}
+                'patterns': self.rows[tf], **({'candles': {tf: self.candles[tf]}} if tf in self.candles else {})}
 
     def scans(self, path_prefix='/v1/patterns'):
         return [c for c in self.calls if c['path'].startswith(path_prefix)]
@@ -183,7 +187,7 @@ def worker():
 @pytest.fixture(autouse=True)
 def clean(database):
     with psycopg.connect(database, autocommit=True) as c:
-        c.execute('TRUNCATE edge_bff.pattern_scan_results, edge_bff.pattern_scan_events RESTART IDENTITY')
+        c.execute('TRUNCATE edge_bff.pattern_scan_candles, edge_bff.pattern_scan_results, edge_bff.pattern_scan_events RESTART IDENTITY')
     yield
 
 
@@ -673,7 +677,14 @@ def test_a_slot_missed_while_edge_bff_restarted_runs_once_at_start_and_a_restart
 def test_the_loop_runs_each_slot_once_in_a_task_of_its_own_while_the_port_keeps_its_tick():
     """The slot's scan runs in a task of its own, so the port's delivery goes on every tick while it runs (a run of
     both profiles can take many minutes); one slot's run at a time; a stopped loop stops a running one."""
+    ticks = []
+
     class Scans:
+        class candles:                                          # CP241: filled at the tick, beside the slot's scan
+            @staticmethod
+            async def refresh():
+                ticks.append('candles')
+
         settings = dataclasses.make_dataclass('S', [('site', str)])('beta')
 
         def __init__(self):
@@ -1103,6 +1114,104 @@ def test_the_port_sends_each_event_once_signed_and_retries_a_failure(settings, s
         run(go())
     finally:
         consumer.close()
+
+
+PACK = {'t0': '2026-10-26', 'd': [1], 'k': 0, 'c': [100, 2], 'o': [0, -2], 'h': [1, 1], 'l': [-1, -3]}
+
+
+def test_the_candles_of_a_scan_are_kept_beside_the_newest_result_and_answered_for_the_stocks_asked(app, worker, database):
+    """CP241: a scan's candles never reach the page's result or the stored one; they are answered by stock, of the newest result
+    only, without the worker or terminal-api; a stock without a pack is left out."""
+    c, url = app, '/api/pattern-scan/v1/candles?profile=strict&1D='
+    assert c.get(url + 'AAAA', headers=c.h).json() == {'profile': 'strict', 'versions': {}, 'candles': {}}, 'nothing stored yet'
+    worker.candles = {'4h': {'BBBB': PACK}, '1D': {'AAAA': PACK, 'BBBB': {**PACK, 't0': '2026-10-01'}, 'bad code': PACK, 'CCCC': 'no pack', 'DDDD': {'x': secrets.token_hex(2 * pattern_scan.CANDLE_BYTES)}}}
+    res = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D', '4h'], 'profile': 'strict'}).json()['result']
+    assert 'candles' not in res and [p['id'] for p in res['patterns']] == ['p1', 'q1']
+    stored = rows_of(database, 'SELECT result FROM edge_bff.pattern_scan_results')[0][0]
+    assert 'candles' not in json.loads(gzip.decompress(bytes(stored)))
+    calls = len(worker.calls)
+    r = c.get(url + 'BBBB,AAAA,ZZZZ,CCCC,DDDD&4h=BBBB,AAAA', headers={**c.h, 'Accept-Encoding': 'gzip'})
+    assert r.status_code == 200 and r.headers['content-encoding'] == 'gzip' and r.headers['cache-control'] == 'private, no-store'
+    assert r.json()['candles'] == {'1D': {'AAAA': PACK, 'BBBB': {**PACK, 't0': '2026-10-01'}}, '4h': {'BBBB': PACK}} and len(worker.calls) == calls, 'neither the worker nor terminal-api'
+    assert r.json()['versions'] == {tf: res['timeframes'][tf]['data_version'] for tf in ('1D', '4h')}, 'the scan the page shows'
+    assert c.get(url.replace('strict', 'loose') + 'AAAA', headers=c.h).json()['candles'] == {}, 'another profile is another result'
+    # a newer scan takes the place of the candles before it, a worker without candles leaves none, and the results stay two
+    worker.state = publication(price='9' * 64, finished='2026-10-28T13:03:23Z')
+    c.app.state.pattern_scan.state_at = -1e18                 # the publication read again
+    worker.candles = {'1D': {'AAAA': {**PACK, 'c': [200, 1]}}}
+    assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).status_code == 200
+    assert rows_of(database, "SELECT count(*) FROM edge_bff.pattern_scan_results WHERE state='done' AND timeframe='1D'")[0][0] == 2
+    kept = [(t, json.loads(zlib.decompress(bytes(x)))['c']) for t, x in rows_of(database, 'SELECT ticker, pack FROM edge_bff.pattern_scan_candles ORDER BY ticker')]
+    assert kept == [('AAAA', [200, 1]), ('BBBB', [100, 2])], "the other timeframe's stay"
+    assert c.get(url + 'AAAA,BBBB', headers=c.h).json()['candles'] == {'1D': {'AAAA': {**PACK, 'c': [200, 1]}}}
+
+
+def test_no_request_reads_candles_from_the_database_a_restart_fills_the_memory_beside_them(settings, store, worker, database, monkeypatch):
+    """PAGE_PERFORMANCE.md section 7.2, principle 1: a person's request never reads a price from the database. A new process holds
+    nothing: its loop reads the stored packs beside the requests, the route itself only memory; a result another site stored is
+    taken at the next tick."""
+    worker.candles = {'1D': {'AAAA': PACK}}
+    url = '/api/pattern-scan/v1/candles?profile=strict&1D=AAAA'
+    with TestClient(create_app(with_worker(settings, worker), store, FakeOrc())) as c:
+        c.h = login(c)
+        assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).status_code == 200
+    with TestClient(create_app(with_worker(settings, worker), store, FakeOrc())) as c:
+        c.h, scans = login(c), c.app.state.pattern_scan
+        run(scans.candles.refresh())
+        assert set(scans.candles.held) == {('1D', 'strict')}
+        real, asked = scans.results.connect, []
+        monkeypatch.setattr(scans.results, 'connect', lambda: asked.append(1) or real())
+        assert c.get(url, headers=c.h).json()['candles'] == {'1D': {'AAAA': PACK}} and asked == [], 'the request read the database'
+        # another site stored a newer result of the same timeframe
+        with psycopg.connect(database, autocommit=True) as d:
+            rid = d.execute("""INSERT INTO edge_bff.pattern_scan_results (timeframe, profile, data_version, state, source, site, finished_at, engine, published_at,
+                as_of, stocks, scanned, patterns, bytes, result) SELECT timeframe, profile, %s, state, source, 'live', now(), engine, published_at + interval '1 day',
+                as_of, stocks, scanned, patterns, bytes, result FROM edge_bff.pattern_scan_results WHERE timeframe='1D' LIMIT 1 RETURNING result_id""", ('e' * 32,)).fetchone()[0]
+            d.execute('INSERT INTO edge_bff.pattern_scan_candles VALUES (%s, %s, %s)', (rid, 'AAAA', zlib.compress(json.dumps({**PACK, 'k': 1}).encode())))
+        run(scans.candles.refresh())
+        assert c.get(url, headers=c.h).json() == {'profile': 'strict', 'versions': {'1D': 'e' * 32}, 'candles': {'1D': {'AAAA': {**PACK, 'k': 1}}}}
+
+
+def test_the_candles_route_refuses_what_it_cannot_answer_by_field(app):
+    c = app
+    many = ','.join(f'A{i}' for i in range(pattern_scan.CANDLE_TICKERS))
+    for query, field in (('profile=strict&tickers=AAAA', 'tickers'), ('4H=AAAA&profile=strict', '4H'), ('4h=AAAA&profile=x', 'profile'), ('profile=strict', 'timeframes'),
+                         ('4h=aaaa&profile=strict', '4h'), ('4h=&profile=strict', '4h'), ('4h=AAAA&4h=BBBB&profile=strict', '4h'), (f'4h={many}&1D=AAAA&profile=strict', 'timeframes')):
+        r = c.get('/api/pattern-scan/v1/candles?' + query, headers=c.h)
+        assert r.status_code == 422 and r.json()['error']['field'] == field, query
+
+
+def test_the_kept_candles_are_no_wider_than_the_plan():
+    """candles_of_plan: what terminal-api would cut or refuse is left out, so the page reads that stock through terminal-api"""
+    def P(sets=(), caps=(), **limits):
+        return Principal(1, 'u_x', 'x', 'user', 'paid', 'active', None, True, frozenset(caps), {f'terminal.{k}': v for k, v in limits.items()},
+                         grants={'terminal.dataset': {'ids': list(sets)}}, kinds={'terminal.dataset': 'items'})
+    of = pattern_scan.candles_of_plan
+    both = ('price', 'intraday')
+    assert of(P(both), '1D', ['AAAA', 'BBBB']) == ['AAAA', 'BBBB'] and of(P(both), '15m', ['AAAA']) == ['AAAA']
+    assert of(P(('price',)), '4h', ['AAAA']) == [] and of(P(('price',)), '1D', ['AAAA']) == ['AAAA'] and of(P(('intraday',)), '1D', ['AAAA']) == []
+    assert of(P(both, history_days=90), '1D', ['AAAA']) == [], 'a history window is cut by terminal-api, never here'
+    assert of(P(both, tickers=['BBBB']), '1D', ['AAAA', 'BBBB']) == ['BBBB']
+    assert of(P(caps='*'), '15m', ['AAAA']) == ['AAAA']
+
+
+def test_before_the_candles_migration_a_scan_is_stored_and_its_candles_live_in_this_process_only(settings, store, worker, database):
+    url = '/api/pattern-scan/v1/candles?profile=strict&1D=AAAA'
+    with psycopg.connect(database, autocommit=True) as d:
+        d.execute('ALTER TABLE edge_bff.pattern_scan_candles RENAME TO pattern_scan_candles_away')
+        try:
+            worker.candles = {'1D': {'AAAA': PACK}}
+            with TestClient(create_app(with_worker(settings, worker), store, FakeOrc())) as c:
+                c.h = login(c)
+                assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).status_code == 200
+                assert rows_of(database, "SELECT count(*) FROM edge_bff.pattern_scan_results WHERE state='done'")[0][0] == 1
+                assert c.get(url, headers=c.h).json()['candles'] == {'1D': {'AAAA': PACK}}
+            with TestClient(create_app(with_worker(settings, worker), store, FakeOrc())) as c:
+                c.h = login(c)
+                run(c.app.state.pattern_scan.candles.refresh())
+                assert c.get(url, headers=c.h).json()['candles'] == {}
+        finally:
+            d.execute('ALTER TABLE edge_bff.pattern_scan_candles_away RENAME TO pattern_scan_candles')
 
 
 def test_the_migration_grants_the_runtime_role_its_work_and_the_housekeeping_purges_old_events(store, database):

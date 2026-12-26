@@ -4,7 +4,6 @@
 import type { Bars } from '../../terminal/src/calc/indicators.ts';
 import type { PatternConfig } from './config.ts';
 import { patternSignals as signalsOf, scan, type Detector } from './core.ts';
-import { base } from './base.ts';
 import { consolidation } from './consolidation.ts';
 import { cup } from './cup.ts';
 import { flag } from './flag.ts';
@@ -14,7 +13,7 @@ import { tightFlag } from './tightflag.ts';
 import { wave } from './wave.ts';
 import { PATTERN_TYPES, type PatternType, type ScanResult } from './types.ts';
 
-const DETECTORS: Record<string, Detector> = { flag, tight_flag: tightFlag, reversal, consolidation, cup, base, wave, sideways };
+const DETECTORS: Record<string, Detector> = { flag, tight_flag: tightFlag, reversal, consolidation, cup, wave, sideways };
 /** Scan one stock's bars of one timeframe for the profile's pattern families (core.ts `scan`). */
 export function scanPatterns(bars: Bars, config: PatternConfig): ScanResult {
   const r = scan(bars, config, (config?.families ?? []).filter(f => DETECTORS[f]).map(f => DETECTORS[f]));

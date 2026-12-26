@@ -85,6 +85,10 @@ code (`shared/price-rows.ts`), the newest window drawn (1D 250, 4h 500, 1h and 1
 the first view of the pattern needs, three times its length and at least 60 bars before it, at most 6,000 bars: EXEC-REFINE-23DEC D5, 2026-12-23,
 `pattern_scan/src/api.ts` `windowRows`); a dataset the plan does not hold answers `locked` and the
 plot area says so.
+Since CP241 (EXEC-CHART-PATTERNS, 2026-12-26; ERRORS M1422) those files are read once the person goes to the chart; what a pattern's first
+view needs is read before the click ("What is read before it is asked for", below) from what the scan kept beside its result
+(`GET /api/pattern-scan/v1/candles`: answered from edge-bff's memory, no worker woken and no price read from the database for a person; the memory
+is filled beside the requests, by the scan that ends, after a start and when a newer result is stored), within the same plan's rights.
 Measured: locally (the worker's bench, 2026-12-11, files served from the same machine) the Broker P&L part loads in
 5.9 s and the Leaderboard part in 4.7 s; on Railway, where the files come from the bucket, the worker's start of
 2026-12-08 (deployment `2828d612`, both parts at once) took 31.1 s and 29.2 s. A sleeping service itself starts in 1-3 s
@@ -236,9 +240,10 @@ that answer, the view kept; refused (401, 403, 404): the page starts again on th
 bars are the ones held when no candle can have opened since the stream last followed it (`liveFeed.upToDate`), else the chart waits for the snapshot as a first opening
 does. The benchmark's prices are read once for the tickers compared with it. Measured, 200 ms from the server: 40 to 88 ms on the day's chart against 507 to 670.
 
-**What is read before it is asked for (UD605, UD607, ERRORS M1087, M1088).** Two pages know what the next press asks and no plan
+**What is read before it is asked for (UD605, UD607, ERRORS M1087, M1088; CP241, M1422).** Three pages know what the next press asks and no plan
 counts it: the Screener's preview of the row under the pointer and of the rows beside the one shown (`screener/src/preview-ahead.ts`),
-and the file of a Leaderboard tab the pointer rests on (`leaderboard/src/data.ts` `ahead`). The press takes the same request
+the file of a Leaderboard tab the pointer rests on (`leaderboard/src/data.ts` `ahead`), and the candles of the Pattern Scan rows drawn
+(`pattern_scan/src/ahead.ts`: one request for all of them, whatever their timeframes, at most 60 stocks, 600 held). The press takes the same request
 (PAGE_PERFORMANCE.md rule 7).
 
 ## 3. Hints: how a read starts with its document
@@ -255,7 +260,7 @@ answer instead of asking again (`apps/edge-bff/app/shell_files.py`: `fetch_hint`
 - Which first reads belong to which page is registered beside the routes (`shell_files.first_read`, in
   `app.state.first_reads`): `PageFiles.routes` registers every page-file family's index; the Backtest registers its
   catalog and the Screener's (`app/backtest.py`), the Screener its catalog, universe, saved screens, own metrics and
-  watchlist (`app/screener.py`). The Terminal's four reference lists were named too until UD601 step 1 (2026-12-24): they come
+  watchlist (`app/screener.py`), Pattern Scan its stored results of every timeframe, Strict (`app/pattern_scan.py` `FIRST_READ`, 2026-12-26). The Terminal's four reference lists were named too until UD601 step 1 (2026-12-24): they come
   with its `/bundle` now, so its document names none. The user
   2026-12-11, UD199: "Go with option B". `tests/test_first_reads.py` holds each list to what the page's source asks at
   its start, and opens a page in Chromium to see each read asked once, by the hint.
@@ -295,7 +300,8 @@ UD647 every page's do (`apps/edge-bff/shared/opening-ask.ts`, "any page's reads 
   hints (`main.py` `page_app`), so no read is asked twice. Any other address keeps the hints.
 - **Only reads.** A GET of this site's API (`READ` in `opening-ask.ts`); a POST is never repeated from what was seen (it may
   start a job or count against a limit). The Screener's run and previews, the Backtest's and Pattern Scan's `/bundle` and Broker
-  P&L's worker questions are asked by the page as before. The Terminal's `/bundle` is its own declared ask (UD601).
+  P&L's worker questions are asked by the page as before; Pattern Scan's first chart does not wait for its `/bundle` since CP241: its
+  candles are a GET of this door, so they leave with the click. The Terminal's `/bundle` is its own declared ask (UD601).
 - **Nothing names a page or a file.** A page that would ask something else (a newer publication, another saved view) asks it
   itself, and that is what its next opening sends; a kept file address a newer publication replaced answers 409 without a body
   (`app/pages.py`), once. `tests/test_first_reads.py`
@@ -487,7 +493,7 @@ read the session again and downloaded its broker files beside its price. Now:
   suspected, not proven (M1033); terminal-api logs the time of each step of a grant over 500 ms (`grant_slow`). UD547 (the
   round's short read) is the other half.
 - **What the reads sent with the opening do not reach** (section 3a, UD647): a page's first reads that are a POST (the Screener's
-  run and previews, Pattern Scan's and the Backtest's `/bundle`, Broker P&L's worker questions) still start after the page's
+  run and previews, the Backtest's `/bundle`, Broker P&L's worker questions) still start after the page's
   script ran; the Terminal opened by a click in a new tab; the polled live quotes (`shared/live-quote.ts`). Owner: the main agent;
   trigger: the user's choice after the measurement on the beta (EXEC.md register UD648).
 - **edge-bff's memory is empty after a restart** (M651 C, UD197: left).

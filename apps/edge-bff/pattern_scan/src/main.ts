@@ -5,6 +5,7 @@ import '../../shared/select-title.ts';   // a select's chosen text whole in its 
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import './styles/pattern_scan.css';
 import '../../shared/even-gaps.css';   // UD540 A: the cells' room of an evened table (shared/table-fit.ts)
+import '../../shared/expand-window.css';   // EXEC-UI-CONSISTENCY 4: the one expand window's frame ("All columns", CP238)
 import '../../shared/legend.css';      // EXEC-UI-CONSISTENCY 10: the one chart legend
 import { live } from './api.ts';
 import { start } from './app.ts';

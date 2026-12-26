@@ -34,6 +34,7 @@ export const ENGINE_SOURCES: [string, RegExp][] = [
   ['apps/edge-bff/terminal/src/lab', /\.ts$/],
   ['apps/edge-bff/terminal/src/data/flowRegistry.json', /\.json$/],
   ['apps/edge-bff/shared/broker-entries.ts', /\.ts$/],
+  ['apps/edge-bff/shared/candle-pack.ts', /\.ts$/],
   ['apps/backtest-worker/src/terminal.ts', /\.ts$/],
 ];
 

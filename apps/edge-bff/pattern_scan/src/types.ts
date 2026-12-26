@@ -2,6 +2,8 @@
    pattern-worker's answers, stored and answered by edge-bff's /api/pattern-scan/v1 routes, section 3). The page computes no
    pattern. */
 /** PS-R3 (CP63, the user 2026-12-18: "15"): 15m beside 1h, 4h and 1D */
+import type { CandlePack } from '../../shared/candle-pack.ts';
+
 export type Tf = '1D' | '4h' | '1h' | '15m';
 export type Profile = 'strict' | 'loose';
 export type Stage = 'forming' | 'awaiting' | 'confirmed' | 'reached' | 'failed' | 'expired';
@@ -44,6 +46,9 @@ export interface Bars { ticker: string; tf: Tf; t: string[]; o: number[]; h: num
   /** the bars the data holds of this timeframe (the chart draws the newest window of them, CHART_BARS) */
   held?: number }
 
+/** GET /candles: the packs by timeframe, and the data version of the scan they are of (a timeframe's TfFacts.data_version) */
+export interface KeptCandles { versions?: Partial<Record<Tf, string>>; candles: Partial<Record<Tf, Record<string, CandlePack>>> }
+
 export interface PatternScanApi {
   scan(timeframes: Tf[], profile: Profile): Promise<ScanAnswer>;
   /** CP56: the stored results of these timeframes as they are (the scheduled scans' at 11:00 and 15:00 WIB, or an earlier
@@ -52,6 +57,8 @@ export interface PatternScanApi {
   stored(timeframes: Tf[], profile: Profile): Promise<Stored | null>;
   poll(key: string): Promise<ScanAnswer>;
   bars(ticker: string, tf: Tf, from?: string | null): Promise<Bars>;
+  /** CP241: the candles kept since the scan of the stocks asked by timeframe (ahead.ts), those that have them */
+  candles(profile: Profile, asked: Partial<Record<Tf, string[]>>): Promise<KeptCandles>;
   /** the Terminal's issuer logo list (ticker -> version); {} when it cannot be read (monograms) */
   logos(): Promise<Record<string, string>>;
   logoSrc(ticker: string, version: string): string;

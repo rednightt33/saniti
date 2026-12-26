@@ -19,7 +19,7 @@ const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
 /* ---------- the catalogue (the page's model.ts SHAPES; a template per shape) ---------- */
 const SHAPES = [
   ['flag', 'bullish_flag', 'bearish_flag', 'bf'], ['pen', 'bullish_pennant', 'bearish_pennant', 'bp'], ['tfl', 'bullish_tight_flag', 'bearish_tight_flag', 'tfl'],
-  ['cw', 'continuation_up', 'continuation_down', 'cw'], ['bc', 'rally_base_rally', 'drop_base_drop', 'bc'], ['brv', 'drop_base_rally', 'rally_base_drop', 'brv'],
+  ['cw', 'continuation_up', 'continuation_down', 'cw'],
   ['sw', 'resistance_breakout', 'support_breakdown', 'sw'], ['asc', 'ascending_triangle_up', 'ascending_triangle_down', 'asc', 'desc'], ['desc', 'descending_triangle_up', 'descending_triangle_down', 'desc', 'asc'],
   ['sym', 'symmetrical_triangle_up', 'symmetrical_triangle_down', 'tri'], ['rect', 'rectangle_up', 'rectangle_down', 'rect'], ['wedge', 'falling_wedge', 'rising_wedge', 'fw'],
   ['dbl', 'double_bottom', 'double_top', 'db'], ['tpl', 'triple_bottom', 'triple_top', 'tb'], ['hs', 'inverse_head_and_shoulders', 'head_and_shoulders', 'ihs'],
@@ -35,8 +35,6 @@ const TPL = {
   bp: { pts: [[0, .78], [.38, 1.10], [.52, .99], [.66, 1.07], [.84, 1.015]], roles: ['pole_start', 'pole_end', 'channel_low_1', 'channel_high_2', 'channel_low_2'], up: [1, 3], dn: [2, 4], inv: 4, pole: [0, 1], kind: 'chan' },
   tfl: { pts: [[0, .80], [.55, 1.10], [.86, 1.035]], roles: ['pole_start', 'pole_end', 'pullback_low'], up: [1, 1], inv: 2, pole: [0, 1], kind: 'rev' },
   cw: { pts: [[0, .76], [.36, 1.10], [.50, 1.00], [.62, 1.065], [.80, .975]], roles: ['pole_start', 'pole_end', null, null, 'correction_low'], up: [1, 1], inv: 4, pole: [0, 1], kind: 'rev' },
-  bc: { pts: [[0, .80], [.34, 1.06], [.44, 1.015], [.55, 1.05], [.66, 1.02], [.78, 1.048], [.9, 1.025]], roles: ['leg_start', 'leg_end', 'base_1', 'base_2', 'base_3', 'base_4', 'base_5'], up: [1, 1], inv: 4, pole: [0, 1], kind: 'rev' },
-  brv: { pts: [[0, 1.26], [.34, .95], [.44, .99], [.55, .962], [.66, .996], [.78, .968], [.9, .985]], roles: ['leg_start', 'leg_end', 'base_1', 'base_2', 'base_3', 'base_4', 'base_5'], up: [4, 4], inv: 1, pole: [0, 1], kind: 'rev' },
   sw: { pts: [[0, .86], [.06, 1.04], [.2, .962], [.35, 1.042], [.5, .958], [.65, 1.038], [.8, .964], [.92, 1.0]], roles: ['', 'box_high_1', 'box_low_1', 'box_high_2', 'box_low_2', 'box_high_3', 'box_low_3', ''], up: [1, 3], dn: [2, 4], inv: 4, kind: 'chan', box: 1 },
   asc: { pts: [[0, .92], [.08, 1.10], [.25, .93], [.45, 1.10], [.65, .99], [.85, 1.098]], roles: ['', 'touch_1', 'touch_2', 'touch_3', 'touch_4', 'touch_5'], up: [1, 3], dn: [2, 4], inv: 4, kind: 'chan' },
   desc: { pts: [[0, 1.22], [.08, 1.17], [.25, .94], [.45, 1.08], [.65, .94], [.85, 1.01]], roles: ['', 'touch_1', 'touch_2', 'touch_3', 'touch_4', 'touch_5'], up: [1, 3], dn: [2, 4], inv: 4, kind: 'chan' },
@@ -83,7 +81,7 @@ function series(st, tf, type, tpl, stage, seed, len = 0) {
   { let y = ys[0], x = ax[0]; const hist = [], sc = Math.sqrt(N / 250); while (x > 14) { x -= Math.round(ri(r, 8, 20) * sc); y = Math.max(.68, Math.min(1.4, y + (r() - .5) * .16)); hist.push([Math.max(0, x), y]) } hist.push([0, y + (r() - .5) * .05]); hist.reverse().forEach(p => sk.unshift(p)); sk.sort((a, b) => a[0] - b[0]) }
   const U = T.up, neck = x => (U[0] === U[1] ? ys[U[0]] : lineY([ax[U[0]], ys[U[0]]], [ax[U[1]], ys[U[1]]], x));
   const lower = T.dn ? (x => lineY([ax[T.dn[0]], ys[T.dn[0]]], [ax[T.dn[1]], ys[T.dn[1]]], x)) : null;
-  let M = T.pole ? Math.abs(ys[T.pole[1]] - ys[T.pole[0]]) * (tpl === 'brv' ? .5 : 1) : T.kind === 'cup' ? (ys[1] + ys[3]) / 2 - ys[2] : T.kind === 'chan' ? neck(ax[T.up[0]]) - lower(ax[T.up[0]]) : tpl === 'ihs' ? neck(ax[3]) - ys[3] : neck(ax[1]) - Math.min(...ys.slice(1));
+  let M = T.pole ? Math.abs(ys[T.pole[1]] - ys[T.pole[0]]) : T.kind === 'cup' ? (ys[1] + ys[3]) / 2 - ys[2] : T.kind === 'chan' ? neck(ax[T.up[0]]) - lower(ax[T.up[0]]) : tpl === 'ihs' ? neck(ax[3]) - ys[3] : neck(ax[1]) - Math.min(...ys.slice(1));
   M *= .92 + r() * .16;
   const invY = T.kind === 'chan' && !T.pole ? Math.min(ys[T.dn[0]], ys[T.dn[1]]) : ys[T.inv];
   let bBar = null, hitBar = null, failBar = null, provisional = false;
@@ -142,7 +140,7 @@ function series(st, tf, type, tpl, stage, seed, len = 0) {
 }
 
 /** the made-up market: `stocks` invented stocks, each with at most one pattern per timeframe (most on the shapes the
-    engine finds most: tight flags, waves, bases, sideways breaks) */
+    engine finds most: tight flags, waves, sideways breaks) */
 export function build(o = {}) {
   const R = rng(o.seed ?? 20261217), n = o.stocks ?? 900, used = new Set(), stocks = [];
   const C = 'BCDGJKLMNPRSTVXZ', V = 'AEIOU';
@@ -151,7 +149,7 @@ export function build(o = {}) {
     const sec = pick(R, SECTORS), name = (stocks.length === 3 ? 'Pt ' : '') + `${KIND[sec]} ${pick(R, WORDS)} ${pick(R, WORDS)} Tbk`;
     stocks.push({ tk, sec, name, base: pick(R, [80, 140, 260, 420, 690, 1150, 1840, 2750, 4300, 6900, 9400]) * (0.8 + R() * 0.4), val: Math.exp(Math.log(2e8) + R() * Math.log(1500)) });
   }
-  const W = { tfl: 6, cw: 6, bc: 4, brv: 3, sw: 5, flag: 2, pen: 2, asc: 1, desc: 1, sym: 1.5, rect: 1, wedge: 1.5, dbl: 1, tpl: .6, hs: .8, ch: 1, cb: .8, csh: .6 }, wt = Object.values(W).reduce((a, b) => a + b, 0);
+  const W = { tfl: 6, cw: 6, sw: 5, flag: 2, pen: 2, asc: 1, desc: 1, sym: 1.5, rect: 1, wedge: 1.5, dbl: 1, tpl: .6, hs: .8, ch: 1, cb: .8, csh: .6 }, wt = Object.values(W).reduce((a, b) => a + b, 0);
   const shapeAt = r => { let v = r() * wt; for (const k in W) { if ((v -= W[k]) < 0) return k } return 'tfl' };
   const stW = [['forming', 22], ['awaiting', 28], ['confirmed', 24], ['reached', 11], ['failed', 10], ['expired', 5]], tot = stW.reduce((s, a) => s + a[1], 0);
   const stageAt = r => { let v = r() * tot; for (const [s, w] of stW) if ((v -= w) < 0) return s; return 'awaiting' };
@@ -162,7 +160,7 @@ export function build(o = {}) {
     const s = sh[0];
     if (tf === '15m' && s === 'tfl') { rr(); rr(); return }                  // CP68: no tight flag under 1 hour
     const { row, bars: b } = series(st, tf, type, tpl, stageAt(rr), Math.floor(rr() * 1e9));
-    row.textbook = (s === 'flag' || s === 'pen' || s === 'tfl' || type === 'rally_base_drop') && T3() < 0.3;
+    row.textbook = (s === 'flag' || s === 'pen' || s === 'tfl') && T3() < 0.3;
     row.box_bars = s === 'sw' ? Math.max(tf === '15m' ? 30 : 0, Math.round(15 + T3() * 45)) : null;  // CP214: no Lower TF under 1 hour
     row.lower_tf = s === 'sw' && row.box_bars < 30;
     row.vol_ratio = s === 'flag' || s === 'pen' ? +(0.35 + T3() * 1.1).toFixed(2) : null;

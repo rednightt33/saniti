@@ -56740,6 +56740,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1193"
   },
   {
+   "errors": [
+    "M1195"
+   ],
+   "fix_note": "radar/src/app.ts",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "453ef7022"
+   ],
+   "key": "errors/M1195",
+   "finding_id": "M1195",
+   "title": "The Day N card did not come back on the same tag after a scroll",
+   "finding": "Radar, board and filter page: rest on \"Day N\", scroll a little with the wheel, move the pointer without leaving the tag: does the card come back? The same on the boxes of the stock's row; with the keyboard; on a row that scrolls sideways.",
+   "author_test": "By its author only: radar/tests/look/check3.mjs UD659.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Radar: ikon filter dan baris \"ditemukan oleh\" (UD659)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1195"
+  },
+  {
    "errors": [],
    "fix_note": "",
    "recheck_action": "",
@@ -56811,6 +56836,29 @@
    "evidence": "RADAR_FORMULAS.md, Day N"
   },
   {
+   "errors": [],
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "453ef7022"
+   ],
+   "key": "feature/radar-icons-found-row",
+   "finding_id": "UD659",
+   "title": "The filters' icons in place of S1 to S8, and which filters found a stock",
+   "finding": "Is any code (S1 to S8) still written on the Radar, at every level, gate, universe, date and for S6Δ's three variants? Does the row of a stock say what the board lists, with the same days, also for a near miss, an older result date and Liquid? Does a lit box open its filter on the same stock and keep the settings? Are the seven icons told apart at 16 px, in dark mode, on a phone? The card at the window's edges.",
+   "author_test": "By its author only: radar/tests/model.test.ts, tests/look/check3.mjs UD659; the page beside the agreed mockup, 0 px different.",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Radar: ikon filter dan baris \"ditemukan oleh\" (UD659)",
+   "evidence": "EXEC.md UD659"
+  },
+  {
    "key": "feature/tab-live-price",
    "finding_id": "UD715",
    "title": "The price in the EDGE tabs is the live price, digit by digit (way 8)",
@@ -56861,6 +56909,7 @@
    "from": "fix"
   },
   {
+<<<<<<< HEAD
    "key": "feature/asset-derivatives",
    "finding_id": "EXEC-ASSET-DERIVATIVES",
    "title": "The coins' perpetual contracts per hour, their funding and the spot taker buy, from Binance's archive",
@@ -56874,18 +56923,298 @@
    "step8_fate": null,
    "step8_key": null,
    "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES",
+=======
+   "key": "feature/chart-patterns-cp217-no-base",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: the types",
+   "run": "",
+   "finding_id": "CP217",
+   "title": "The Base patterns are gone from the engine, Pattern Scan and the Terminal",
+   "finding": "To check (the user 2026-12-25: \"hapus base\"): (1) no Base row, filter tick or heatmap line on Pattern Scan, 32 types in 6 families; (2) no Base in the settings of the Terminal's Chart Patterns, and a chart or preset saved with a Base type unticked opens; (3) a stored scan of an older engine with Base rows opens without them; (4) every other pattern is as before; (5) an alert or a saved filter that names a Base type fails quietly, not the page.",
+   "errors": [],
+   "fix_commits": [
+    "1003e30b8"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: the engine suite, the page, Terminal and worker tests; the other families byte for byte against the engine before.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "EXEC.md CP217",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1340",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: the engine",
+   "run": "",
+   "finding_id": "M1340",
+   "title": "The sideways channel draws its lines at the farthest wicks and misses most channels the eye sees",
+   "finding": "Of 32 sideways channels marked by eye on plain charts the engine showed the same box for 10, another box in the same place for 8 and none for 14; the user accepted 20 of the 24 shown to them. Its lines stood at the highest high and the lowest low of the box, so one long wick moved a line for good; and a larger box was never shown once a smaller one inside it had been left.",
+   "errors": [
+    "M1340"
+   ],
+   "fix_commits": [
+    "536d7df99",
+    "1a60a1ab6",
+    "73c66bdeb",
+    "bc32a709d",
+    "7721b2ade",
+    "b55f4575d",
+    "adc8ac558",
+    "b4111a1a4",
+    "b6bb7f78b"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: verification/chart_patterns/sideways_engine_check.ts (162 of the 286 accepted boxes shown as the same box and 23 of the 103 others, 66 and 13 with the engine on the beta); the other patterns the same on real sets; 864 cut series without a difference; tests of the engine, the limits script, the Terminal's patterns, the Pattern Scan page and the pattern-worker.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Run sideways_engine_check.ts and python3 scripts/chart_pattern_limits.py --check; scan cut series and compare with the whole; compare every other pattern with the engine of 6fe491175 (engine_compare.ts, sideways types left out); look at 24 random boxes of a set no gallery used: no body outside the lines before the breakout, each side visited twice on the chart's own timeframe.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1340; EXEC.md CP221 to CP233",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1341",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: the engine",
+   "run": "",
+   "finding_id": "M1341",
+   "title": "A sideways box that breaks down counts its middle crossings otherwise than one that breaks up",
+   "finding": "Three of the 24 boxes of gallery SM4, all broken downwards, were shown with another number of crossings of their middle than the same bars read the right way up (s05: 7 and 5, the limit 6): a close exactly on the middle was put on the upper half, which is the other half when the engine reads the box upside down.",
+   "errors": [
+    "M1341"
+   ],
+   "fix_commits": [
+    "7721b2ade"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/sideways.test.ts reads every figure of a box both ways, closes on the middle included; the figures in out/key-SM5.json equal the labels' reading.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Read every figure of sideways.ts on real boxes and on the same bars mirrored; look for the same form in the other detectors (consolidation.ts:144).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1341; EXEC.md CP228",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1342",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: the engine",
+   "run": "",
+   "finding_id": "M1342",
+   "title": "One sideways channel is shown twice, the second time with its line pulled up by the first try at a breakout",
+   "finding": "Gallery SM5 t01, the user: \"line atas mulai dari titik merah seharusnya\", with a line drawn over the channel's tops, a tenth of the height under the engine's. The engine had found that box three candles before; one close back inside let it make a second one over nearly the same bars, its upper line at the first try's highest body. The same on t14, s02 and s10.",
+   "errors": [
+    "M1342"
+   ],
+   "fix_commits": [
+    "b55f4575d"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: a made-up channel with one close back inside (tests/sideways.test.ts, fails with the rule before); on the answered charts boxes shown twice 366 before, 31 after.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On real sets count pairs of sideways boxes of the same way that share seven tenths of their bars; look at what is shown after a break that failed past the middle.",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1342; EXEC.md CP229",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1343",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: the engine",
+   "run": "",
+   "finding_id": "M1343",
+   "title": "The first bar of a sideways box, and the touch that becomes the breakout, count as swings",
+   "finding": "The user on gallery SM7: v03, no candle touches the lower line, two at least should; v04, the one time it is touched the price breaks out; v15, point A is not clearly a swing high; v16, the right upper line is at the first real top, under the one the engine drew at a bar the price fell through.",
+   "errors": [
+    "M1343"
+   ],
+   "fix_commits": [
+    "b4111a1a4"
+   ],
+   "fix_note": "",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/sideways.test.ts (made-up paths: a price that falls through the first bar, one that starts in a rise, a complete channel); the five boxes with the user's own lines pass Strict (scripts/tests/test_chart_pattern_limits.py); of the answered boxes of the chart's own timeframe 42 right and none wrong pass.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "On random boxes of real sets look at the first blue point of each: did the price come to it from the other side? Compare the boxes shown with the red lines of v16 and of the two HYPE/USDT pictures (21 to 22 and 11 to 13 December 2026, 15 minutes).",
+   "tested_out_by": "none",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1343; EXEC.md CP232",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/pattern-scan-layout-v3",
+   "finding_id": "CP238-CP241",
+   "title": "The Pattern Scan page: the list beside the chart, the heatmap under it, borders to drag",
+   "errors": [
+    "M1423"
+   ],
+   "finding": "Check the page at 1096 to 1864 px and at 390: the chart, the heatmap and the list in the window without a scroll; the borders dragged, by the keys, kept after a reload and given back by a double-click; the columns that come with the list's width; All columns; the filters in the list's head and More; the heatmap's bar, its timeframe heads and the tile under the pointer; light and dark. Compare it with verification/pattern_scan/mockup_layout_v3.html in the same state and width, hovered and with each menu open.",
+   "fix_note": "",
+   "author_test": "By its author only: pattern_scan/tests/look/check.mjs (the steps of the layout: L1, HD1, KR1, SP1, HM1, MF1, B1), tests/split.test.ts.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP238 to CP241",
+>>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
    "runs_on": "branch",
+<<<<<<< HEAD
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
     "062145cca"
    ],
    "from": "feature"
+=======
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "c7424d26a",
+    "b1e878565",
+    "d1140c2a1"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/pattern-scan-kept-candles",
+   "finding_id": "CP241",
+   "title": "The candles kept since the scan, read for the rows in view before a click",
+   "errors": [
+    "M1422"
+   ],
+   "finding": "Check that a click on any row of the list draws at once, scrolled, filtered and sorted lists too; that the candles drawn from the scan are the ones the published files hold; that a plan without intraday data, with a history window or with a stock list gets no more from GET /api/pattern-scan/v1/candles than from terminal-api; that the view does not move when the whole history joins; that a scan stored before the change, a failed read and another timeframe under Candles still draw.",
+   "fix_note": "",
+   "author_test": "By its author only: apps/pattern-worker/tests/candles.test.ts and patterns.test.ts, apps/edge-bff/tests/test_pattern_scan.py (candles), pattern_scan/tests/ahead.test.ts, check.mjs IN1; 170 stocks of real prices opened again.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "verification/pattern_scan/CONTRACT.md sections 2 to 4 and 6",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "c573208ca",
+    "87f6d6378",
+    "87b43ec35"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1422",
+   "finding_id": "M1422",
+   "title": "Pattern Scan: the second stock clicked in the list waits for its chart",
+   "errors": [
+    "M1422"
+   ],
+   "finding": "ERRORS M1422 symptom (the user 2026-12-26): \"ketika kita klik satu ticker dan kita klik ticker yang lain, di table ticker kedua yang diklik take some time to load data yang di chartnya.\"",
+   "fix_note": "the candles the first view needs are kept by the scan and read for the rows in view before a click",
+   "author_test": "By its author only: check.mjs IN1 (sandbox).",
+   "recheck_action": "On the beta, after a scan by the new worker: click ten rows one after another, scrolled ones too, and time the click to the chart; count the /bundle requests.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1422",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "c573208ca",
+    "87f6d6378"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1423",
+   "finding_id": "M1423",
+   "title": "The new Pattern Scan layout: a menu cut on a phone, a hovered count, a sort mark, a growing card, a crosshair that stays",
+   "errors": [
+    "M1423"
+   ],
+   "finding": "ERRORS M1423 symptoms: at 390 px the Pattern menu ended past the screen; the heatmap's tile under the pointer kept its coloured count on the full colour; at 1152 px the last head's sort mark passed the list's edge; on a phone the chart's card grew as its candles came; the crosshair stayed after the pointer left once the history had joined; a chip measured in a glide's first frame. In the window of every column cells were cut as it opened at 99 % of its size; on a phone the line under the list passed the screen.",
+   "fix_note": "each at its own place (ERRORS M1423 Solution)",
+   "author_test": "By its author only: check.mjs PM1, HM1, HD1, B1, IN1, G2.",
+   "recheck_action": "Open every menu of the page at 390, 768 and 1096 px; hover every tile in both themes; sort by three columns at each laptop width; choose rows on a phone and watch the list. Open the shared window of Broker P&L, Leaderboard and Sector and look for cut cells.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1423",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "b1e878565",
+    "d1140c2a1"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1424",
+   "finding_id": "M1424",
+   "title": "The new Pattern Scan page against the architecture of a page's load",
+   "errors": [
+    "M1424"
+   ],
+   "finding": "ERRORS M1424 symptoms: the kept candles asked one request a timeframe, too long for the door that sends a page's reads with the click; /stored not registered as a first read; an opening's drawing done twice (205 ms against 80); a border's drag 82 ms of layout and style a move; the packs held without a bound; catalog/chart_patterns.json of the engine before the rows carried candles; a shared module and the architecture document changed for this page. Every request for the kept candles read them from PostgreSQL, against PAGE_PERFORMANCE.md section 7.2 principle 1.",
+   "fix_note": "each adjusted on the branch; no shared module changed",
+   "author_test": "By its author only: test_first_reads.py, test_opening_ahead_browser.py, test_two_users_every_route.py, door.test.mjs, check.mjs SP2, the opening measured beside main in the shell.",
+   "recheck_action": "Read section 7 of PAGE_LOAD_ARCHITECTURE.md against the page item by item; open the page from the rail, by a second opening and a reload on the beta and read which requests leave with the click; drag both borders on a slow laptop; after a deploy, one Screen answers from the stored scan at the second press.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1424",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "c8eef0700",
+    "87b43ec35"
+   ],
+   "from": "fix"
+>>>>>>> origin/main
   }
  ]
 }
