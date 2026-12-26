@@ -241,6 +241,11 @@ def test_the_message_and_the_buttons_login(world, monkeypatch):
     summary = {"day": "2026-12-24", "assets": 2, "updated": 2, "new_bars": 5, "revised": 0, "waiting": 0, "seconds": 3, "silent": [], "failed": [f"X{i}" for i in range(30)],
                "holes": [], "held": [], "down": [], "moved": []}
     assert daily.notify("20261225T001000", summary)
+    slept = []      # telegram-monitor asleep: the shared schedule, then given up (ERRORS M662, M1252)
+    with monkeypatch.context() as m:
+        m.setattr(daily, "urlopen", lambda req, timeout: (_ for _ in ()).throw(TimeoutError("asleep")))
+        m.setattr(daily.time, "sleep", slept.append)
+        assert not daily.notify("20261225T001000", summary) and tuple(slept) == daily.NOTIFY_RETRY_DELAYS
     assert sent[0]["source_table"] == "Asset_Price_Daily" and sent[0]["details"]["failed"]["n"] == 30 and len(sent[0]["details"]["failed"]["names"]) == 20
     monkeypatch.setenv("ASSET_DECIDER_PASSWORD", "p" * 32)
     monkeypatch.setenv("ASSET_LIVE_PASSWORD", "q" * 32)

@@ -1171,32 +1171,11 @@ def check_execution_id(session: Date, manual_at: datetime | None = None) -> str:
     return f"idx-redis-check-manual-{session.isoformat()}-{manual_at.strftime('%H%M')}"
 
 
-def send_check(execution_id: str, report: dict[str, Any]) -> bool:
-    """The report to telegram-monitor (source IDX_Redis_Check). Three tries; the URL and the secret are never printed."""
-    import urllib.request
-
-    url = os.environ.get("TELEGRAM_NOTIFY_URL", "").strip()
-    secret = os.environ.get("TELEGRAM_NOTIFY_SECRET", "").strip()
-    if not url or not secret:
-        LOG.warning("check_report_not_sent reason=not_configured")
-        return False
-    body = json.dumps({"source_table": CHECK_SOURCE, "execution_id": execution_id, "details": report}).encode()
-    for attempt in range(1, 4):
-        try:
-            request = urllib.request.Request(url, data=body, method="POST",
-                                             headers={"Content-Type": "application/json", "X-Notify-Secret": secret})
-            with urllib.request.urlopen(request, timeout=20) as response:
-                LOG.info("check_report_sent status=%s attempt=%d",
-                         json.loads(response.read() or b"{}").get("status"), attempt)
-                return True
-        except Exception as exc:  # noqa: BLE001 - the URL and the secret are never printed
-            LOG.warning("check_report_failed attempt=%d error=%s", attempt, type(exc).__name__)
-            time.sleep(2 ** attempt)
-    return False
+NOTIFY_RETRY_DELAYS = (2, 4, 8, 15, 30, 60, 60)      # seconds between the tries: about 3 minutes, telegram-monitor's wake (ERRORS M662, one schedule in every sender)
 
 
 def send_notice(source: str, execution_id: str, details: dict[str, Any]) -> bool:
-    """One notice to telegram-monitor (`source`); three tries; the URL and the secret are never printed."""
+    """One notice to telegram-monitor (`source`: the day's check, the watch); the URL and the secret are never printed."""
     import urllib.request
 
     url = os.environ.get("TELEGRAM_NOTIFY_URL", "").strip()
@@ -1205,16 +1184,17 @@ def send_notice(source: str, execution_id: str, details: dict[str, Any]) -> bool
         LOG.warning("notice_not_sent source=%s reason=not_configured", source)
         return False
     body = json.dumps({"source_table": source, "execution_id": execution_id, "details": details}).encode()
-    for attempt in range(1, 4):
+    for attempt in range(len(NOTIFY_RETRY_DELAYS) + 1):
         try:
             request = urllib.request.Request(url, data=body, method="POST",
                                              headers={"Content-Type": "application/json", "X-Notify-Secret": secret})
             with urllib.request.urlopen(request, timeout=20):
-                LOG.info("notice_sent source=%s id=%s attempt=%d", source, execution_id, attempt)
+                LOG.info("notice_sent source=%s id=%s attempt=%d", source, execution_id, attempt + 1)
                 return True
         except Exception as exc:  # noqa: BLE001 - the URL and the secret are never printed
-            LOG.warning("notice_failed source=%s attempt=%d error=%s", source, attempt, type(exc).__name__)
-            time.sleep(2 ** attempt)
+            LOG.warning("notice_failed source=%s attempt=%d error=%s", source, attempt + 1, type(exc).__name__)
+            if attempt < len(NOTIFY_RETRY_DELAYS):
+                time.sleep(NOTIFY_RETRY_DELAYS[attempt])
     return False
 
 
@@ -1266,7 +1246,7 @@ async def check_loop(client, scope: Scope, at: tuple[int, int]) -> None:
         LOG.info("check_done session=%s problems=%d %s", session, problems,
                  check_summary(report) if report["error"] is None else f"error={report['error']}")
         if problems:
-            await asyncio.to_thread(send_check, check_execution_id(session), report)
+            await asyncio.to_thread(send_notice, CHECK_SOURCE, check_execution_id(session), report)
 
 
 async def run_feeds(url: str) -> None:
@@ -1344,7 +1324,7 @@ async def run(args) -> None:
             raise ValueError(f"No daily candle of {session} in Price_Stock_Indonesia_IDX: nothing to check.")
         print(json.dumps(report, ensure_ascii=False))
         if args.send and not await asyncio.to_thread(
-                send_check, check_execution_id(session, datetime.now(JAKARTA)), report):
+                send_notice, CHECK_SOURCE, check_execution_id(session, datetime.now(JAKARTA)), report):
             raise ValueError("The report was not sent to telegram-monitor (see the log line above).")
         return
     if args.check_redis or args.compare:
