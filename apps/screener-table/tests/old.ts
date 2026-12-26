@@ -6,7 +6,7 @@ import { screenEnv } from '../../screener-worker/src/run.ts';
 import { ThreadSnapshot, type SnapshotDesc } from '../../screener-worker/src/snapshot.ts';
 import { FrameView, type FrameDesc } from '../../screener-worker/src/intraday.ts';
 import type { Cond } from '../src/screen.ts';
-import { seriesKey, type Catalog } from '../src/keys.ts';
+import { seriesKey, unitOf, type Catalog } from '../src/keys.ts';
 import type { SeriesDef } from '../src/calc.ts';
 const ENV = { capBudgetMs: 1e9, withinMax: 130, maxResponseBytes: 1e9 };
 export function oldScreener(desc: SnapshotDesc, frames: readonly FrameDesc[], list: { same: Record<string, string>; series: SeriesDef[] }, catalog: Catalog) {
@@ -16,7 +16,7 @@ export function oldScreener(desc: SnapshotDesc, frames: readonly FrameDesc[], li
   /** the stocks that pass, each with its figure where the old answer carries one */
   return (c: Cond): Map<string, { v: number | null; ago: number | null }> => {
     const i = inds.get(c.i)!, f = i.f.find(x => x.k === c.f)!, key = seriesKey(i, { f: c.f, p: c.p, ...(f.two ? { two: c.two } : {}), ...(f.pick ? { pick: c.pick } : {}) }), base = defs.get(list.same[key] ?? key), d: any = own[c.i] ? { kind: 'num', ref: own[c.i] } : c.i === 'return_rank' ? { kind: 'num', ref: { kind: 'xsection', metric: 'return_rank', params: { window: i.p[0].o[c.p.period].s.window } } } : JSON.parse(JSON.stringify(base).replaceAll('"YP"', JSON.stringify(c.br || 'YP')));
-    const unit = i.p.map(q => q.o[c.p[q.k]].u).find(Boolean) ?? f.u ?? '', k = unit === 'Rp T' ? 1e12 : unit === 'Rp B' ? 1e9 : unit === 'Rp M' ? 1e6 : 1, a = (c.v ?? 0) * k, z = (c.v2 ?? 0) * k, tests: any[] = [];
+    const unit = unitOf(i, f, c.p), k = unit === 'Rp T' ? 1e12 : unit === 'Rp B' ? 1e9 : unit === 'Rp M' ? 1e6 : 1, a = (c.v ?? 0) * k, z = (c.v2 ?? 0) * k, tests: any[] = [];
     if (d.kind === 'num') { if (c.op[0] === 'x') tests.push({ kind: 'event', within: c.n, signal: { lhs: d.ref, op: c.op === 'xu' ? 'crosses_above' : 'crosses_below', rhs: { value: a } } }); else { const metric = c.sh ? { kind: 'transform', fn: 'change', of: d.ref, args: { bars: c.sh } } : d.ref; tests.push(c.op === 'gt' || c.op === 'lt' ? { kind: 'value', op: c.op, value: a, metric } : { kind: 'value', op: c.op === 'bt' ? 'between' : 'outside', value: a, value2: z, metric }) } }
     else if (d.kind === 'line') tests.push(c.op[0] === 'x' ? { kind: 'event', within: c.n, signal: { lhs: d.lhs, op: c.op === 'xu' ? 'crosses_above' : 'crosses_below', rhs: d.rhs } } : { kind: 'state', lhs: d.lhs, op: c.op === 'ab' ? 'gt' : 'lt', rhs: d.rhs });
     else { if (d.now) tests.push(c.n === 1 ? d.now : { kind: 'window', mode: 'ever', length: c.n, test: d.now }); if (d.ev) tests.push(d.ev.kind === 'event' ? { ...d.ev, within: c.n } : { kind: 'window', mode: 'ever', length: c.n, test: d.ev }) }

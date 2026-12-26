@@ -37,3 +37,7 @@
 /* the results end under their last row; the row of cards keeps the window's height for the builder beside them */
 .tw{height:auto}.g3{grid-template-rows:auto minmax(var(--fit,0px),1fr)}.g3>.rs{align-self:start}
 .rs .tbl thead{box-shadow:0 -2px 0 var(--surface)}
+/* a card's own settings: the "!" on the line of the words before it, a choice whole in half the card */
+.nt .why{display:inline-grid;width:18px;height:18px;margin:-3px 0 -3px 4px;vertical-align:middle}.pgrid .sel{font-size:var(--fs-12);padding-left:8px}
+/* the thin chevron of the Terminal and the Screener on main, on every menu of the page (screener.css D2) */
+#app :is(.sel,select){-webkit-appearance:none;appearance:none;padding-right:22px;background-repeat:no-repeat;background-position:right 8px center;background-size:10px 10px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%238f8f8f' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}

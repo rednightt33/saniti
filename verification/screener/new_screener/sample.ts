@@ -6,6 +6,7 @@ import * as En from '../../../apps/edge-bff/screener/src/entries.ts';
 import * as Fo from '../../../apps/edge-bff/screener/src/forms.ts';
 import { CLASSIFICATION } from '../../../apps/edge-bff/screener/tests/fixture/broker.ts';
 import { engine } from '../old_refined_mockup/interactive/dummy.ts';
+import { unitOf } from '../../../apps/screener-table/src/keys.ts';
 import { GROUPS, INDICES, INDUSTRIES } from './names.ts';
 import type { Answer, Api, Ask, Cell, Cond, Filter, Ind, Meta, Row, Stock, Uni } from './api.ts';
 
@@ -37,7 +38,7 @@ function server(boot: any, inds: Map<string, Ind>, radar: any[]): Api {
   /** one condition on every stock */
   function column(c: Cond): Map<string, Cell> {
     const i = inds.get(c.i)!, f = i.f.find(x => x.k === c.f)!, key = JSON.stringify([c.i, c.f, c.op, c.v, c.v2, c.n, c.p, c.sh, c.br, c.two, c.pick]); let m = memo.get(key); if (m) return m; m = new Map();
-    const own = i.p.map(q => q.o[c.p[q.k]].u).find(Boolean) ?? f.u ?? '', scale = own === 'Rp T' ? 1e12 : own === 'Rp B' ? 1e9 : own === 'Rp M' ? 1e6 : 1, none = (): Cell => ({ ok: false, v: null, ago: null });
+    const own = unitOf(i, f, c.p), scale = own === 'Rp T' ? 1e12 : own === 'Rp B' ? 1e9 : own === 'Rp M' ? 1e6 : 1, none = (): Cell => ({ ok: false, v: null, ago: null });
     const inv = (lo: number, hi: number, d = '') => { invented.add(`${i.id} ${f.k} ${c.op}`); return (t: string) => lo + (hi - lo) * hash(t + i.id + f.k + JSON.stringify(c.p) + d) };
     if (f.kind === 'number') {
       const base = test(c, i, f, f.o.val, { value: -1e12 }), ref = base?.metric, vt = ref && { kind: 'value', op: 'gt', value: -1e24, metric: c.sh ? { kind: 'transform', fn: 'change', of: ref, args: { bars: c.sh } } : ref }, got = vt && run(vt), fake = got ? null : inv(...(own === '×' ? [.4, 2.2] : own === 'SD' ? [-2.8, 2.8] : i.id === 'FL60' ? [-.4, 1.4] : i.sub === 'Trade flow' ? [-32, 32] : [-20, 60]) as [number, number], 'v' + c.sh);

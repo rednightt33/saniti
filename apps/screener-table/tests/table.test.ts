@@ -12,6 +12,7 @@ import { buildTable, contextOf, readCatalog, readSeries } from '../src/build.ts'
 import { bindAll, barOf, brokerBlock, stockBlock, type StockInput } from '../src/calc.ts';
 import { loadConfig } from '../src/config.ts';
 import { Publication, type Docs } from '../src/publication.ts';
+import { unitOf as unitIn } from '../src/keys.ts';
 import { Screener } from '../src/screen.ts';
 import { Table } from '../src/table.ts';
 import { anyCondition, oldScreener, random, slackOf } from './old.ts';
@@ -41,7 +42,7 @@ test('one broker with the others summed, and the shared cuts, give what the form
   assert.ok(same > 50_000);
 });
 test('600 conditions drawn from the whole catalog pass the same stocks as the current Screener', () => {
-  const old = oldScreener(desc, frames, list, catalog), rnd = random(Number(process.env.SEED ?? 20261225)), codes = BROKERS.map(b => b[0]), figures = (c: any) => catalog.indicators.find(i => i.id === c.i)!.f.find(f => f.k === c.f)!.kind === 'number' && c.op[0] !== 'x', unitOf = (c: any) => { const i = catalog.indicators.find(x => x.id === c.i)!, u = i.p.map(q => q.o[c.p[q.k]].u).find(Boolean) ?? i.f.find(f => f.k === c.f)!.u ?? ''; return u === 'Rp T' ? 1e12 : u === 'Rp B' ? 1e9 : u === 'Rp M' ? 1e6 : 1 }, figure = (c: any) => [...S.column(c).v].filter(Number.isFinite); let hits = 0, deep = 0; const wrong: string[] = [];
+  const old = oldScreener(desc, frames, list, catalog), rnd = random(Number(process.env.SEED ?? 20261225)), codes = BROKERS.map(b => b[0]), figures = (c: any) => catalog.indicators.find(i => i.id === c.i)!.f.find(f => f.k === c.f)!.kind === 'number' && c.op[0] !== 'x', unitOf = (c: any) => { const i = catalog.indicators.find(x => x.id === c.i)!, u = unitIn(i, i.f.find(f => f.k === c.f)!, c.p); return u === 'Rp T' ? 1e12 : u === 'Rp B' ? 1e9 : u === 'Rp M' ? 1e6 : 1 }, figure = (c: any) => [...S.column(c).v].filter(Number.isFinite); let hits = 0, deep = 0; const wrong: string[] = [];
   for (let k = 0; k < Number(process.env.DRAWS ?? 600); k++) { const c = anyCondition(rnd, catalog, codes, figure), col = S.column(c), got = M.stocks.filter((_, i) => col.ok[i]); hits += got.length; let want: ReturnType<typeof old>;
     // the current Screener refuses a window its operator makes longer than the data it holds; the table has the figure of each day that has one
     try { want = old(c) } catch (e) { if ((e as any).code !== 'LIMIT_EXCEEDED') throw e; deep++; continue }
@@ -53,4 +54,9 @@ test('600 conditions drawn from the whole catalog pass the same stocks as the cu
 test('the Radar, the lists and the notes come from their files', () => {
   const m = S.meta(false) as any; assert.equal(m.radar.S1.Standard, 3); assert.equal((S.meta(true) as any).radar.S1.Standard, 1); assert.equal(m.radar.S6D.Standard, 3); assert.equal(m.radar.S2.Loose, 0); assert.deepEqual(m.idx, [['LQ45', 3]]); assert.equal(m.brokers.length, BROKERS.length); assert.equal(m.broker, M.days.at(-1)); assert.equal(m.broker_from, M.days.at(-121));
   const a = S.ask({ conds: [], uni: { radar: { S1: 'Standard' }, idx: ['LQ45'] } }), r = S.screen(a); assert.deepEqual(r.rows.map(x => x.t), ['T000', 'T002']); assert.match(S.why('T001', S.ask({ conds: [] }))!.note, /Price break|Broker lots before/);
+});
+
+test('every choice of a setting asks something of its own, and a unit chosen is the main figure\'s only', () => {
+  const same: string[] = []; for (const i of catalog.indicators) for (const p of i.p) if (new Set(p.o.map(o => JSON.stringify([o.s, o.b ?? 0]))).size < p.o.length) same.push(`${i.id} ${p.l}`); assert.deepEqual(same, []);
+  const i = catalog.indicators.find(x => x.id === 'FL23')!, [position, adding] = i.f; assert.deepEqual([0, 1, 2].map(who => [unitIn(i, position, { who, window: 0 }), unitIn(i, adding, { who, window: 0 })]), [['%', 'brokers'], ['Rp B', 'brokers'], ['Rp B', 'brokers']]);
 });

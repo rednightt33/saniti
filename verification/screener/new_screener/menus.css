@@ -7,7 +7,7 @@
 @container (max-width:1500px){.bx.frow{gap:5px}.frow .vl{margin:0 3px}.f-idx{width:120px}.f-sec{width:124px}.f-cap{width:108px}.frow .bx-n{min-width:60px}.bx-w{display:none}}
 @container (max-width:1430px){.frow .bx-n{display:none}}
 /* the head of the results: the counts keep their room */
-.rs-h .big{min-width:104px}.rs-h .sw{min-width:140px;flex:none}.rs-h .sw.none0{visibility:hidden}.rs.nar .rs-h .big{min-width:88px}.rs.nar .rs-h .sw{min-width:122px}
+.rs-h .big{min-width:104px}.rs-h .sw{min-width:150px;flex:none}.rs-h .sw.none0{visibility:hidden}.rs.nar .rs-h .big{min-width:88px}.rs.nar .rs-h .sw{min-width:142px}
 /* the menus: a head, a list that ends on a whole row (page.ts wholeMenu; --sb: its scroll bar), a foot */
 #pop .mn.mo{width:352px;padding:0;overflow:hidden}#pop .mn:is(.m-cap,.m-adv,.m-price){width:320px}#pop .mn.m-sec{width:528px}#pop .mn.m-presets{width:640px}
 .mo-mh,.mo-own,.mo-mft,.mo-hd{padding-left:14px;padding-right:calc(14px + var(--sb,0px))}

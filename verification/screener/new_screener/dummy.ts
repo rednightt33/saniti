@@ -2,7 +2,7 @@
    page) over a table of invented figures. A figure is drawn when it is asked for: each stock has a place among the 94 that
    depends on the stock, the indicator and its settings and drifts from day to day, and the filter's spread (sample.ts) turns
    the place into a figure. The same question gives the same answer, and no formula runs in the browser. No market data. */
-import { NOBODY, WITHIN } from '../../../apps/screener-table/src/keys.ts';
+import { NOBODY, WITHIN, unitOf } from '../../../apps/screener-table/src/keys.ts';
 import { Screener } from '../../../apps/screener-table/src/screen.ts';
 import type { Api, Ask, Ind } from './api.ts';
 
@@ -27,8 +27,8 @@ export function server(d: any, inds: Ind[], radar: { id: string; lv: [string, st
     const [series, broker] = key.split('@'), id = series.slice(0, series.indexOf('.')), i = by.get(id)!, part = series.slice(id.length + 1).split(/[~=]/)[0].split(':'), f = i.f.find(x => x.k === part[0])!; let v = memo.get(key); const days = f.kind === 'number' ? WITHIN + 1 : f.kind === 'line' ? 4 : 2;
     if (v) return { t: all, v, n: N, days }; v = new Float32Array(N * days);
     if (broker !== NOBODY) {
-      const unit = i.p.map((q, k) => q.o[+part[k + 1]].u).find(Boolean) ?? '', name = `${id}.${f.k}`, q = d.spread[unit ? `${name}|${unit}` : name] ?? d.spread[name] ?? [0, 0];
-      if (f.kind === 'number') { const own = unit || f.u, scale = own === 'Rp T' ? 1e12 : own === 'Rp B' ? 1e9 : own === 'Rp M' ? 1e6 : 1; places(id, key).forEach((u, k) => { v![k] = figure(q, u) * scale }) }
+      const own = unitOf(i, f, Object.fromEntries(i.p.map((q, k) => [q.k, +part[k + 1]]))), name = `${id}.${f.k}`, q = d.spread[`${name}|${own}`] ?? d.spread[name] ?? [0, 0];
+      if (f.kind === 'number') { const scale = own === 'Rp T' ? 1e12 : own === 'Rp B' ? 1e9 : own === 'Rp M' ? 1e6 : 1; places(id, key).forEach((u, k) => { v![k] = figure(q, u) * scale }) }
       else if (f.kind === 'line') { const u = places(id, key), x = (day: number, k: number) => figure(q, u[day * N + k]); for (let k = 0; k < N; k++) { v[k] = x(0, k); v[N + k] = x(0, k) > 0 ? 1 : 2; v[2 * N + k] = v[3 * N + k] = -1; for (let day = 0; day < WITHIN; day++) { const now = x(day, k) > 0, was = x(day + 1, k) > 0; if (now !== was) { const at = (now ? 2 : 3) * N + k; if (v[at] < 0) v[at] = day } } } }
       // the share seen within 1, 5 and 20 days, the stocks taken in the order of their hash
       else { const [a, b, c] = q; for (let k = 0; k < N; k++) { const h = hash(T[k] + series); v[k] = h < a ? 0 : h < b ? 1 + Math.floor((h - a) / (b - a) * 4) : h < c ? 5 + Math.floor((h - b) / (c - b) * 15) : -1; v[N + k] = -1 } }

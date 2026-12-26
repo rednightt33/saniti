@@ -5,7 +5,7 @@ import path from 'node:path';
 import { DuckDBDataChunk, DuckDBInstance, FLOAT, INTEGER, SMALLINT, type DuckDBConnection, type DuckDBType } from '@duckdb/node-api';
 import { readCatalog, readSeries } from './build.ts';
 import { KEEP } from './calc.ts';
-import { NOBODY, seriesKey } from './keys.ts';
+import { NOBODY, seriesKey, unitOf } from './keys.ts';
 import { Table } from './table.ts';
 
 export const duckName = (id: string): string => `screener-${id}.duckdb`;
@@ -37,7 +37,7 @@ export async function writeDuck(dir: string, id: string): Promise<Record<string,
     // a series by its key, for every setting of the catalog; one that names another's figures (`same`) is listed under its own name too
     const { indicators } = readCatalog(), { same } = readSeries(), name = new Map<string, any>(), number = new Map<string, number>(), list: any[] = [];
     for (const i of indicators) for (const f of i.f) for (const p of i.p.reduce((xs: Record<string, number>[], q) => xs.flatMap(x => q.o.map((_, n) => ({ ...x, [q.k]: n }))), [{}])) for (const two of f.two ? i.p[0].o.map((_, n) => n) : [undefined]) for (const pick of f.pick ? f.pick.map(x => x.v) : [undefined]) {
-      const u = i.p.map(q => q.o[p[q.k]].u).find(Boolean) ?? f.u ?? null; name.set(seriesKey(i, { f: f.k, p, two, pick }), { kind: f.kind, i: i.id, n: i.n, g: i.g, l: f.l, a: f.a ?? null, b: f.two ? `${i.n}, ${i.p[0].l.toLowerCase()} ${i.p[0].o[two!].t}` : f.b ?? null, u: f.kind === 'number' && u ? u.replace(/^Rp [BTM]$/, 'Rp') : null, s: [...i.p.map(q => `${q.l}: ${q.o[p[q.k]].t}`), ...(pick ? [`${f.l}: ${f.pick!.find(x => x.v === pick)!.t}`] : [])].join('; '), d: i.desc }) }
+      const u = unitOf(i, f, p) || null; name.set(seriesKey(i, { f: f.k, p, two, pick }), { kind: f.kind, i: i.id, n: i.n, g: i.g, l: f.l, a: f.a ?? null, b: f.two ? `${i.n}, ${i.p[0].l.toLowerCase()} ${i.p[0].o[two!].t}` : f.b ?? null, u: f.kind === 'number' && u ? u.replace(/^Rp [BTM]$/, 'Rp') : null, s: [...i.p.map(q => `${q.l}: ${q.o[p[q.k]].t}`), ...(pick ? [`${f.l}: ${f.pick!.find(x => x.v === pick)!.t}`] : [])].join('; '), d: i.desc }) }
     const alias = new Map<string, string[]>(); for (const [k, v] of Object.entries(same)) alias.set(v, [...(alias.get(v) ?? []), k]); let id0 = 0;
     for (const key of T.keys()) { const [k, code] = key.split('@'), br = code === NOBODY ? 'nobody' : code; number.set(key, ++id0); for (const q of [k, ...(alias.get(k) ?? [])]) { const x = name.get(q); if (x) list.push({ id: id0, key: br ? `${q}@${br}` : q, ...x, br: br ?? null }) } }
     await json('series', list, "id, key, kind, i, n, g, l, a, b, u, s, br, d");

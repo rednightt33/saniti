@@ -1,7 +1,7 @@
 /* What the page may ask (CONTRACT.md), answered from the table in use. A condition reads one block of the table: which
    stocks pass, their figure, and how many trading days ago. Every refusal says which part of the request it is about and
    how to put it right. */
-import { NOBODY, WITHIN, brokerKey, seriesKey, type Catalog, type Filter, type Ind } from './keys.ts';
+import { NOBODY, WITHIN, brokerKey, seriesKey, unitOf, type Catalog, type Filter, type Ind } from './keys.ts';
 import type { Table } from './table.ts';
 
 export const MAX_CONDITIONS = 20, MAX_SCREENS = 100;
@@ -64,7 +64,7 @@ export class Screener {
   /** One condition on every stock. The figures are kept in single precision, so a number typed is compared in it too: 0.7
       then equals a stored 0.7, and is not a hair above it. */
   column(c: Cond): Column {
-    const N = this.n, ok = new Uint8Array(N), v = new Float64Array(N).fill(NaN), ago = new Int8Array(N).fill(-1), i = this.inds.get(c.i)!, f = i.f.find(x => x.k === c.f)!, unit = i.p.map(q => q.o[c.p[q.k]].u).find(Boolean) ?? f.u ?? '', scale = unit === 'Rp T' ? 1e12 : unit === 'Rp B' ? 1e9 : unit === 'Rp M' ? 1e6 : 1;
+    const N = this.n, ok = new Uint8Array(N), v = new Float64Array(N).fill(NaN), ago = new Int8Array(N).fill(-1), i = this.inds.get(c.i)!, f = i.f.find(x => x.k === c.f)!, unit = unitOf(i, f, c.p), scale = unit === 'Rp T' ? 1e12 : unit === 'Rp B' ? 1e9 : unit === 'Rp M' ? 1e6 : 1;
     const cross = c.op[0] === 'x', key = this.key(c, i, f), days = f.kind !== 'number' ? 4 : cross ? c.n + 1 : c.sh ? c.sh + 1 : 1;
     // one broker: every stock first as if the broker had not traded it, then those it did
     for (const b of c.br ? [this.table.read(brokerKey(key, NOBODY), days), this.table.read(brokerKey(key, c.br), days)] : [this.table.read(key, days)]) { if (!b) continue; const { n, v: X } = b; for (let k = 0; k < n; k++) { ok[b.t[k]] = 0; v[b.t[k]] = NaN; ago[b.t[k]] = -1 }
