@@ -31,6 +31,9 @@ import { lookRead, paramsKept, paramsRead, styleDiff } from '../data/savedLook';
 import { readParams } from '../data/unreadParams';
 import { titleParts } from '../data/titleParts';
 import { stackLabels } from '../data/labelStack';
+import { LoadersPaint } from './loadersPaint';
+import { openBoxMenu } from '../ui/boxMenu';
+import { GROUPS_MAX, GROUP_COLORS, groupName, groupsOf, withGroup } from '../data/loadersView';
 import { closeKey, sessionEnds, type FrameBars, type MtfInput } from '../calc/mtf';
 import { frameRows } from '../data/live';
 import { SETTLE, cutOf, settled, unsettledAt } from '../calc/settle';
@@ -1313,6 +1316,7 @@ export function initIndicators(ctx: Ctx) {
     /* EXEC-INV-SYNC (user 2026-11-01: "Ditambahin juga ... nama brokernya di sebelah kanannya ... KZ - 234.1K"): a line whose
        name comes from the data (Broker Inventory's brokers) names itself beside its value on the axis */
     if(inst.raw._labels && !inst.def.endLabels) inst.parts.forEach(pt => { if(pt.series && pt.kind !== 'marker') pt.series.applyOptions({ title:pt.o.k === 'total' ? 'Total' : pt.o.label || '' }) });
+    paintLoaders(inst);
     if(inst.def.endLabels) { const host = inst.parts.find(pt => pt.series)?.series;
       if(inst.endPrim && inst.endHost !== host) { try { inst.endHost.detachPrimitive(inst.endPrim) } catch(e) {} inst.endPrim = null }
       if(!inst.endPrim && host) { inst.endPrim = new EndLabels(inst); host.attachPrimitive(inst.endPrim); inst.endHost = host } }
@@ -1613,6 +1617,59 @@ export function initIndicators(ctx: Ctx) {
   }
   /* EXEC-REFINE-23DEC D21: a click (or Enter, Space) on a head of the box sorts its rows (shared/table-sort.ts), kept with the chart */
   const sortBox = (inst, th: HTMLElement) => { inst.style.boxSort = sortClick(Array.isArray(inst.style.boxSort) ? inst.style.boxSort : [], th.dataset.sk!, !!th.dataset.text); save(); paintBox(inst) };
+  /* UD658: the groups the user makes of Loaders' brokers (the parameter `groups`), each change one step of the undo timeline */
+  const editGroups = (inst, f: (gs: ReturnType<typeof groupsOf>) => ReturnType<typeof groupsOf>) => setFromBox(inst, { groups:f(groupsOf(inst.params)) });
+  const foldGroup = (inst, c: number) => { const o: number[] = Array.isArray(inst.style.grpOpen) ? inst.style.grpOpen : []; inst.style.grpOpen = o.includes(c) ? o.filter(x => x !== c) : [...o, c]; save(); paintBox(inst) };
+  const MI = (d: string) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const MI_GROUP = MI('<circle cx="6" cy="8" r="3.6"/><circle cx="10" cy="8" r="3.6"/>'), MI_X = MI('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>'), MI_EYE = MI('<path d="M1.5 8S4 3.7 8 3.7 14.5 8 14.5 8 12 12.3 8 12.3 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.9"/>');
+  /** a right-click on the box: the brokers picked (Ctrl+click) become a group, or join one; on a group's row, its own actions */
+  const groupMenu = (inst, e: MouseEvent) => {
+    e.preventDefault(); if(e.button === 0 && e.ctrlKey) return;             // a Mac's Ctrl+click asks for a menu too: there Cmd+click picks
+    if((e as PointerEvent).pointerType === 'touch') return;                 // a finger held on a row: holdRow
+    const r = (e.target as HTMLElement).getBoundingClientRect(), key = !e.clientX && !e.clientY;   // the keyboard's menu key has no place: under its control
+    openGroupMenu(inst, e.target as HTMLElement, key ? r.left : e.clientX, key ? r.bottom + 2 : e.clientY, false) };
+  /** a finger has no Ctrl key: held half a second on a broker, it picks that broker beside those picked before and opens the menu */
+  const holdRow = (inst, e: PointerEvent) => {
+    const row = e.pointerType === 'touch' ? (e.target as HTMLElement).closest<HTMLElement>('tr[data-hl],tr[data-g]') : null; if(!row || (e.target as HTMLElement).closest('button')) return;
+    const at = [e.clientX, e.clientY], sel = row.dataset.hl ? `tr[data-hl="${CSS.escape(row.dataset.hl)}"]` : `tr[data-g="${row.dataset.g}"]`;
+    const end = () => { clearTimeout(t); removeEventListener('pointermove', moved, true); removeEventListener('pointerup', end, true); removeEventListener('pointercancel', end, true) };
+    const moved = (m: PointerEvent) => { if(Math.hypot(m.clientX - at[0], m.clientY - at[1]) > 10) end() };
+    const t = setTimeout(() => { end(); const now = inst.box?.querySelector(sel) as HTMLElement | null; if(!now) return;
+      /* the click of the finger's own lift is not a click on the row; one after it is */
+      const eat = (c: Event) => { c.stopPropagation(); c.preventDefault() }, lift = () => { removeEventListener('pointerup', lift, true); removeEventListener('pointercancel', lift, true); setTimeout(() => removeEventListener('click', eat, true), 80) };
+      addEventListener('click', eat, true); addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
+      openGroupMenu(inst, now, at[0], at[1], true) }, 500);
+    addEventListener('pointermove', moved, true); addEventListener('pointerup', end, true); addEventListener('pointercancel', end, true) };
+  const openGroupMenu = (inst, t: HTMLElement, x: number, y: number, add: boolean) => {
+    const gr = t.closest<HTMLElement>('tr[data-g]'), tr = t.closest<HTMLElement>('tr[data-hl]'), H = ctx.invHL!;
+    if(gr) { const c = +gr.dataset.g!, g = groupsOf(inst.params).find(x => x.c === c); if(!g) return;
+      openBoxMenu(x, y, [{ icon:MI_EYE, text:g.on ? 'Hide on the chart' : 'Show on the chart', run:() => editGroups(inst, gs => gs.map(x => x.c === c ? { ...x, on:!x.on } : x)) }, null,
+        { icon:MI_X, text:'Remove group', run:() => editGroups(inst, gs => gs.filter(x => x.c !== c)) }]); return }
+    if(tr && !H.has(tr.dataset.hl!)) setHL(tr.dataset.hl!, add);
+    if(!H.size) return;
+    const gs = groupsOf(inst.params), m = [...H], full = gs.length >= GROUPS_MAX;
+    openBoxMenu(x, y, [{ icon:MI_GROUP, text:m.length > 1 ? `Group ${m.length} brokers` : 'Group', keys:full ? `Up to ${GROUPS_MAX} groups` : m.length > 1 ? '' : add ? 'Hold more brokers' : 'Ctrl+click more', on:m.length > 1 && !full, run:() => { setHL(null); editGroups(inst, q => withGroup(q, m) ?? q) } },
+      ...gs.filter(g => m.some(b => !g.m.includes(b))).map(g => ({ icon:`<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="7" width="10" height="2.5" rx="1" fill="${GROUP_COLORS[g.c]}"/></svg>`, text:`Add to ${groupName(g.m)}`, run:() => { setHL(null); editGroups(inst, l => l.map(q => q.c === g.c ? { ...q, m:[...new Set([...q.m, ...m])], on:true } : q)) } })),
+      null, { icon:MI_X, text:'Clear selection', keys:'Esc', run:() => setHL(null) }]);
+  };
+  /** a pick made with the + of a Loaders row: it adds the broker to Broker Inventory, and changes nothing in Loaders */
+  let fromBox = false;
+  /* what stands under the pointer in Loaders' views: a bar, a zone, a day */
+  let lvTip = document.querySelector<HTMLElement>('body > .lv-tip');        // one for the page, kept when the chart is built again
+  const lvHover = (e: PointerEvent) => { const host = chart.chartElement(), r = host.getBoundingClientRect(), left = chart.priceScale('left').width(), x = e.clientX - r.left - left, y = e.clientY - r.top;
+    const p = e.buttons ? null : list.map(i => i.lvPrim).find(q => q?.lv), t = p && y >= 0 && y < (chart.panes()[0]?.getHeight() ?? 0) && host.contains(e.target as Node) ? p.tipAt(x, y) : null;
+    if(!t) { if(lvTip) lvTip.hidden = true; return }
+    if(!lvTip) { lvTip = document.createElement('div'); lvTip.className = 'lv-tip'; document.body.appendChild(lvTip) }
+    lvTip.innerHTML = ''; const h = document.createElement('b'); h.textContent = t.head; lvTip.appendChild(h);
+    for(const [a, b] of t.rows) { const d = document.createElement('div'), s = document.createElement('span'), i = document.createElement('i'); s.textContent = a; i.textContent = b; d.append(s, i); lvTip.appendChild(d) }
+    lvTip.hidden = false; lvTip.style.left = Math.min(innerWidth - lvTip.offsetWidth - 8, e.clientX + 14) + 'px'; lvTip.style.top = Math.min(innerHeight - lvTip.offsetHeight - 8, e.clientY + 14) + 'px' };
+  chart.chartElement().addEventListener('pointermove', lvHover); chart.chartElement().addEventListener('pointerleave', () => { if(lvTip) lvTip.hidden = true });
+  /** the volume gives its place to Loaders' daily bars while they are drawn */
+  const coverVolume = () => { const on = list.some(i => i.lvPrim?.overVolume); if(!!ctx.volCovered === on) return; ctx.volCovered = on; ctx.volCtl?.apply?.() };
+  const paintLoaders = inst => { if(!inst.def.view) return;
+    if(!inst.lvPrim) { const fmt = { lots:(v: number) => nfCompact.format(v), price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), pct:(v: number) => spec.pctChange(v) };
+      inst.lvPrim = new LoadersPaint(inst, ctx, drawn, fmt); chart.panes()[0].attachPrimitive(inst.lvPrim) }
+    inst.lvPrim.update(); queueMicrotask(coverVolume) };
   function paintBox(inst) {
     if(!inst.def.box) return;
     let el = inst.box;
@@ -1625,8 +1682,14 @@ export function initIndicators(ctx: Ctx) {
         const b = e.target.closest('button');
         /* the user 2026-12-07: a click on a broker's row highlights its line on the chart, Ctrl+click adds it */
         if(!b) { const th = e.target.closest('th[data-sk]'); if(th) { sortBox(inst, th); return }
+          const gr = e.target.closest('tr[data-g]'); if(gr) { foldGroup(inst, +gr.dataset.g); return }
           const tr = e.target.closest('tr[data-hl]'); if(tr) setHL(tr.dataset.hl, e.ctrlKey || e.metaKey); return }
-        if(b.dataset.broker) { ctx.brokerShared?.pick(b.dataset.broker); return }
+        if(b.dataset.gopen) { foldGroup(inst, +b.dataset.gopen); return }
+        if(b.dataset.geye) { editGroups(inst, gs => gs.map(g => g.c === +b.dataset.geye ? { ...g, on:!g.on } : g)); return }
+        if(b.dataset.gdel) { editGroups(inst, gs => gs.filter(g => g.c !== +b.dataset.gdel)); return }
+        if(b.dataset.gout) { const [c, code] = b.dataset.gout.split('|'); editGroups(inst, gs => gs.map(g => g.c === +c ? { ...g, m:g.m.filter(x => x !== code) } : g).filter(g => g.m.length)); return }
+        if(b.dataset.act === 'addg') { addBrokerOf(inst, 'box', +b.dataset.gadd); return }
+        if(b.dataset.broker) { fromBox = true; try { ctx.brokerShared?.pick(b.dataset.broker) } finally { fromBox = false } return }
         /* a list still on its token (FL52 on Auto) is the one drawn (raw._labels): taking a broker off makes it the user's */
         /* EXEC-TERMINAL-INV-UI: × takes the broker off (not added again by the rule); the "auto" mark keeps an added one;
            Auto takes the added ones off and adds the rule's brokers of the period again */
@@ -1648,12 +1711,13 @@ export function initIndicators(ctx: Ctx) {
         if(b.dataset.act === 'view') setFromBox(inst, Object.fromEntries(ds.map(f => [f.key, 'view'])));
         if(b.dataset.act === 'pick') ctx.selectRangeOnChart((f, t) => setFromBox(inst, { [ds[0].key]:f, ...(ds[1] ? { [ds[1].key]:t } : {}) }), () => paintBox(inst));
       });
+      if(inst.def.view) { el.addEventListener('contextmenu', (e: any) => groupMenu(inst, e)); el.addEventListener('pointerdown', (e: any) => holdRow(inst, e)) }
       el.addEventListener('keydown', (e: any) => { const th = e.target.closest?.('th[data-sk]'); if(th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBox(inst, th) } });
       /* the press on a border captures the pointer to the box, so the border is read from the place, not from the event */
       el.addEventListener('dblclick', (e: any) => { const rz = (document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-rz]') as HTMLElement | null)?.dataset.rz; if(!rz) return;   // D7: the box's own size again
         const { w, h, ...at } = inst.style.box || {}; inst.style.box = { ...at, ...(rz === 'b' && w ? { w } : {}), ...((rz === 'l' || rz === 'r') && h ? { h } : {}) }; placeBoxes(); save() });
       /* EXEC-INV-AUTO: a checkbox of the box (Loaders' Cost lines) sets its parameter */
-      el.addEventListener('change', (e: any) => { const c = e.target; if(c?.matches?.('input[type="checkbox"][data-param]')) setFromBox(inst, { [c.dataset.param]:!!c.checked });
+      el.addEventListener('change', (e: any) => { const c = e.target; if(c?.matches?.('input[type="checkbox"][data-param]')) setFromBox(inst, { [c.dataset.param]:c.dataset.not ? !c.checked : !!c.checked });
         /* the Loaders box's dropdowns (user 2026-12-07, option 4): a select sets its parameter as a button did */
         if(c?.matches?.('select[data-param]')) { const f = inst.def.inputs.find(x => x.key === c.dataset.param); if(f) setFromBox(inst, { [f.key]:f.kind === 'multi' ? String(c.value).split(',').filter(Boolean) : c.value }) } });
       el.addEventListener('pointerdown', (e: any) => {
@@ -1684,7 +1748,7 @@ export function initIndicators(ctx: Ctx) {
       /* audit U18: the content is drawn again on every change; the focused control and the table's scroll are kept */
       const fa = document.activeElement as HTMLElement | null, keyOf = (b: HTMLElement) => [b.tagName, ...['param', 'v', 'act', 'broker', 'sk'].map(k => b.dataset[k] ?? '')].join('|');
       const fk = fa && el.contains(fa) ? keyOf(fa) : null, sc = inst.boxBody.querySelector('.ldb-scroll')?.scrollTop || 0;
-      inst.boxBody.innerHTML = inst.def.box(inst.raw, inst.params, inst.style.boxSort);
+      inst.boxBody.innerHTML = inst.def.box(inst.raw, inst.params, inst.style.boxSort, inst.style);
       const s2 = inst.boxBody.querySelector('.ldb-scroll'); if(s2) s2.scrollTop = sc;
       if(fk) ([...inst.boxBody.querySelectorAll('button, input, select, th[data-sk]')] as HTMLElement[]).find(b => keyOf(b) === fk)?.focus();
       placeBoxes(); if(!list.includes(inst)) placeBox(inst);   // C1207-J01: a box's new size moves the boxes after it, clear of it
@@ -1748,7 +1812,7 @@ export function initIndicators(ctx: Ctx) {
       this.axis = tags.map(g => ({ coordinate:() => g.y, text:() => g.text, textColor:() => g.ink, backColor:() => g.back, visible:() => true, tickVisible:() => true }));
     }
     priceAxisViews() { return this.axis }
-    paneViews() { return [this.band, this.view] }
+    paneViews() { return this.inst.lvPrim ? [this.band, this.view, this.inst.lvPrim.names] : [this.band, this.view] }
     timeAxisViews() { return this.days }
     /* EXEC-REFINE-23DEC D19 (mockup g23/m4/d19): the picked period behind the candles, light blue between two dashed lines, its first
        and last day on the time axis; the colours of the pick itself (terminal.css .rs-band). D30 (UD611 A, the user 2026-12-24:
@@ -1768,12 +1832,13 @@ export function initIndicators(ctx: Ctx) {
       const inView = (x: number | null) => x !== null && x >= 0 && x <= W, near = at.length === 2 && at.every(q => inView(q.x)) && at[1].x! - at[0].x! < DAY_LABEL;
       const mid = near ? Math.min(Math.max((at[0].x! + at[1].x!) / 2, DAY_LABEL), W - DAY_LABEL) : 0;
       this.days = at.map(({ x, t }, k) => { const c = near ? mid + (k ? .5 : -.5) * DAY_LABEL : x, on = inView(x);
-        return { coordinate:() => c ?? -100, text:() => t, textColor:() => '#ffffff', backColor:() => '#0070f3', visible:() => on, tickVisible:() => false } });
+        return { coordinate:() => c ?? -100, text:() => t, textColor:() => '#ffffff', backColor:() => inst.def.spanColor ?? '#0070f3', visible:() => on, tickVisible:() => false } });
     }
     shade(target) {
       if(!this.span || !this.chart) return; const ts = this.chart.timeScale(), a = ts.logicalToCoordinate(this.span[0]), b = ts.logicalToCoordinate(this.span[1]); if(a === null || b === null) return;
       target.useMediaCoordinateSpace(({ context:c, mediaSize }) => { const x0 = Math.max(-2, a), x1 = Math.min(mediaSize.width + 2, Math.max(b, a + 1)); if(x1 <= x0) return;
-        c.fillStyle = 'rgba(0,112,243,.06)'; c.fillRect(x0, 0, x1 - x0, mediaSize.height);
+        const col = this.inst.def.spanColor; c.fillStyle = col ? alpha(col, this.inst.params.band === false ? 0 : .035) : 'rgba(0,112,243,.06)'; c.fillRect(x0, 0, x1 - x0, mediaSize.height);
+        if(col) return;                                     // Loaders draws its edges over the grid (app/loadersPaint.ts)
         c.strokeStyle = 'rgba(0,112,243,.55)'; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath();
         for(const x of [a, b]) if(x > -2 && x < mediaSize.width + 2) { c.moveTo(Math.round(x) + .5, 0); c.lineTo(Math.round(x) + .5, mediaSize.height) } c.stroke(); c.setLineDash([]) });
     }
@@ -1952,13 +2017,14 @@ export function initIndicators(ctx: Ctx) {
     else if(add) { if(H.has(code)) H.delete(code); else H.add(code) }
     else if(H.size === 1 && H.has(code)) H.clear();
     else { H.clear(); H.add(code) }
-    list.forEach(i => { if(i.def.grow || i.def.endLabels || i.def.hl) { if(i.disp) refreshMulti(i); i.endPrim?.update?.(); if(i.box && !i.box.hidden) paintBox(i) } });
+    list.forEach(i => { if(i.def.grow || i.def.endLabels || i.def.hl) { if(i.disp) refreshMulti(i); i.endPrim?.update?.(); i.lvPrim?.update(); if(i.box && !i.box.hidden) paintBox(i) } });
   };
   ctx.setInvHL = setHL;
   /* EXEC-REFINE-23DEC D29 (the user 2026-12-24: "klik line maka meng highlight juga"): a click on a broker's line, or on its code at
      the line's end, does what a click on its row does (Ctrl adds, the same one again clears), for every indicator whose rows
      highlight (def.hl). Among lines that cross, the nearest to the pointer */
   ctx.onChartClick?.(c => {
+    if(c.pane === 0) for(const i of list) { const code = i.lvPrim?.codeAt(c.x, c.y); if(code) { const was = [...ctx.invHL!]; setHL(code, c.add); return () => { setHL(null); was.forEach(b => setHL(b, true)) } } }
     let best = LINE_NEAR, hit: string | null = null;
     const ts = chart.timeScale(), mid = ts.coordinateToLogical(c.x), reach = Math.ceil((LINE_NEAR + 2) / ts.options().barSpacing) + 1; if(mid === null) return null;
     for(const inst of list) {
@@ -1989,10 +2055,13 @@ export function initIndicators(ctx: Ctx) {
   /* EXEC-ADD-BROKER (UD651): the Add broker list of an indicator (ui/brokerAdd.ts), from its legend row or its box. What a tick
      does is the indicator's own (def.addBroker: Broker Inventory adds one of the user's brokers to its list, Loaders a row and
      cost line beside its Top N), one step of the undo timeline each */
-  const addBrokerOf = (inst, where: 'row' | 'box') => { const A = inst.def.addBroker; if(!A) return;
+  const addBrokerOf = (inst, where: 'row' | 'box', group?: number) => { const g0 = group === undefined ? null : { hint:'Tick to put it in the group', max:undefined,
+      has:(p: any, code: string) => !!groupsOf(p).find(g => g.c === group)?.m.includes(code),
+      set:(p: any, code: string, on: boolean) => ({ groups:groupsOf(p).map(g => g.c === group ? { ...g, m:on ? [...g.m, code] : g.m.filter(b => b !== code) } : g).filter(g => g.m.length) }) };
+    const A = g0 ?? inst.def.addBroker; if(!A) return;
     const hid = inst.hid, now = () => byHid(hid);
-    openBrokerAdd({ key:`${hid}:${where}`, hint:A.hint, max:A.max,
-      anchor:() => { const i = now(); return (where === 'row' ? i?.row?.querySelector(':scope > [data-act="addb"]') : i?.box && !i.box.hidden ? i.box.querySelector('[data-act="addb"]') : null) as HTMLElement | null },
+    openBrokerAdd({ key:`${hid}:${where}${group ?? ''}`, hint:A.hint, max:A.max,
+      anchor:() => { const i = now(); return (where === 'row' ? i?.row?.querySelector(':scope > [data-act="addb"]') : i?.box && !i.box.hidden ? i.box.querySelector(group === undefined ? '[data-act="addb"]' : `[data-gadd="${group}"]`) : null) as HTMLElement | null },
       codes:() => ctx.allBrokers?.() || [], names:() => brokerNames,
       has:code => { const i = now(); return !!i && A.has(i.params, code) },
       toggle:(code, on) => { const i = now(); if(i) setFromBox(i, A.set(i.params, code, on)) } });
@@ -2006,7 +2075,7 @@ export function initIndicators(ctx: Ctx) {
     ctx.selectRangeOnChart((f: string, t: string) => { const cur = byHid(inst.hid); if(cur) setFromBox(cur, cur.def.pickPeriod(f, t)) }) };
   /* EXEC-REFINE-23DEC D19 (UD542): Alt+B's period is also the period of every indicator on the chart that shades its picked
      period (def.pickSpan: Broker Inventory). Not Loaders, whose pick changes its side and its lines too. One undo step */
-  Ind.periodPicked = (f: string, t: string) => { for(const inst of list.filter(i => i.def.pickSpan && i.def.pickPeriod)) setFromBox(inst, inst.def.pickPeriod(f, t)) };
+  Ind.periodPicked = (f: string, t: string) => { for(const inst of list.filter(i => i.def.pickSpan && i.def.pickPeriod)) setFromBox(inst, (inst.def.spanParams ?? inst.def.pickPeriod)(f, t)) };
   /* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012; the user 2026-12-19: "jalankan 70% dan perbaikan 15 dan 5 menit ... ini efek juga
      ya ke 1 jam"): a computation is timed every time it runs (app/offCompute.ts measured, per definition and candle); a registry
      indicator expected to hold a frame or more on this chart's candles is computed in the Web Worker and drawn when its answer
@@ -2319,6 +2388,7 @@ export function initIndicators(ctx: Ctx) {
     if(inst.foldBtn) inst.foldBtn.remove();
     if(inst.moveBox) inst.moveBox.remove();
     if(inst.box) inst.box.remove();
+    if(inst.lvPrim) { try { chart.panes()[0].detachPrimitive(inst.lvPrim) } catch(e) { /* a pane being removed */ } inst.lvPrim = null; queueMicrotask(coverVolume) }
     closeBrokerAdd();
     if(inst.drawPrim) { try { inst.drawHost.detachPrimitive(inst.drawPrim) } catch(e) {} }       // a drawing sits on the price series, which stays
     if(inst.drawMarks) inst.drawMarks.detach();
@@ -3001,10 +3071,16 @@ export function initIndicators(ctx: Ctx) {
       inst.params = { ...inst.params, brokers:next }; recompute(inst);
       steps.push({ hid:inst.hid, before, after:JSON.stringify(inst.params) });
     });
+    /* UD658 (the user 2026-12-26: "mengklik label atau broker di top brokers akan menambah broker di loaders ya apabila broker
+       tersebut belum ditambahkan. Kalau sudah ditambahkan maka akan meng-highlight"): Loaders follows the picks too */
+    const inLoaders = !fromBox && list.filter(i => i.def.view && i.on && i.raw?._box).filter(inst => {
+      if(inst.raw._box.rows.some(x => x.b === code)) return true;
+      const before = JSON.stringify(inst.params); inst.params = { ...inst.params, ...inst.def.addBroker.set(inst.params, code, true) }; recompute(inst);
+      steps.push({ hid:inst.hid, before, after:JSON.stringify(inst.params) }); return false }).length > 0;
     /* EXEC-ADD-BROKER (UD651 1B, the user 2026-12-25: "klik top broker kalau: broker sudah ada di overlay: highlight; broker blm
        ada: menambah"): a broker picked that the price chart's Broker Inventory already draws is highlighted there (its lines,
        both when it is split by client); one not on it is added, as before. A pick of the highlighted broker keeps it */
-    if(!line && onChart.length) { const keys = onChart.flatMap(i => ((i.raw?._labels || []) as string[]).filter((e, j) => (i.raw?._from?.[j] ?? e) === code)), H = ctx.invHL!;
+    if(!line && (onChart.length || inLoaders)) { const keys = [...new Set([...(inLoaders ? [code] : []), ...onChart.flatMap(i => ((i.raw?._labels || []) as string[]).filter((e, j) => (i.raw?._from?.[j] ?? e) === code))])], H = ctx.invHL!;
       if(keys.length && !(H.size === keys.length && keys.every(k => H.has(k)))) { setHL(null); keys.forEach((k, n) => setHL(k, n > 0)) } }
     if(steps.length || added || shown.length) { save(); Ind.onChange && Ind.onChange() }
     const panelMoved = !!panel && panel.before.join() !== panel.after.join();

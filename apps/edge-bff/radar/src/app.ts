@@ -12,7 +12,7 @@ import { legendHtml, wireLegend } from '../../shared/legend.ts';   // decision 1
 import { axHover, type Chip } from '../../shared/chart-zoom.ts';   // C1: the crosshair and the axis chips
 import {
   closesOf, columns, conditions, COND_KEYS, counts, countsIn, dayLabel, inUniverse, LEVEL_LABEL, levelOf, lists, membersOn,
-  metBits, monthOf, runs, stockFacts, type Column, type Row,
+  metBits, monthOf, runs, stockFacts, type Column, type Row, runFacts,
 } from './model.ts';
 import type { Board, Days, FilterFile, FilterMeta, Gate, Meta, RadarApi, RadarIndex } from './types.ts';
 
@@ -181,7 +181,23 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
   };
   const nStocks = (n: number) => `${n} stock${n === 1 ? '' : 's'}`;
   const countMark = (n: number) => `<span class="cpill${n ? '' : ' z'}" aria-hidden="true">${nStocks(n)}</span>`;
-  const dayTag = (d: number | null) => (d === 1 ? '<span class="tag new">New</span>' : `<span class="tag">Day ${d ?? '—'}</span>`);
+  const dayTag = (d: number | null, t: string, col: string) => { const at = d ? ` data-run="${d}" data-t="${esc(t)}" data-col="${esc(col)}"` : ''; return d === 1 ? `<span class="tag new"${at}>New</span>` : `<span class="tag"${at}>Day ${d ?? '—'}</span>` };
+  const runWords = (d: number | null) => (d === 1 ? ', new today' : d ? `, day ${d}` : '');
+  /* UD658 item 1 (the user 2026-12-25, a tooltip on "Day N"): what the tag counts, since when, and what the stock and IHSG did
+     since. The board's tags stand in the card's button, so its name says the day as well (runWords) */
+  const runTip = document.createElement('div'); runTip.className = 'ctip runtip'; runTip.hidden = true; runTip.setAttribute('role', 'tooltip'); document.body.appendChild(runTip);
+  let runOf: Element | null = null;
+  const hideRun = () => { runTip.hidden = true; runOf = null };
+  addEventListener('pointerover', ev => {
+    const el = ev.pointerType === 'touch' ? null : (ev.target as Element).closest?.('[data-run]') as HTMLElement | null; if (el === runOf) return; if (!el) { hideRun(); return }
+    const n = +el.dataset.run!, t = el.dataset.t!, col = cols.find(x => x.id === el.dataset.col); if (!col) { hideRun(); return }
+    const f = filterOf(col), r = runFacts(days.dates, days.ihsg, F.spark(t), dateIndex(), n), pc = (k: string, v: number | null) => (v === null ? '' : `<div class="r"><span>${k}</span><b class="${cl(v)}">${sg(v)}</b></div>`);
+    runTip.innerHTML = `<span class="d">${esc(t)} in ${esc(col.label)} · ${esc(f.name)}</span><p>${n === 1 ? 'New: not in this filter on the previous result day.' : `Found ${n} result days in a row, this one included.`}</p>`
+      + `${r.from ? `<div class="r"><span>First day</span><b>${dayLabel(r.from)}</b></div>` : ''}${pc('Price since', r.price)}${pc('IHSG since', r.ihsg)}`;
+    runTip.hidden = false; runOf = el; const b = el.getBoundingClientRect(), w = runTip.offsetWidth, h = runTip.offsetHeight;
+    runTip.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + 'px'; runTip.style.top = (b.bottom + h + 14 > innerHeight ? b.top - h - 8 : b.bottom + 8) + 'px';
+  });
+  addEventListener('scroll', hideRun, true); addEventListener('blur', hideRun); addEventListener('pointerdown', hideRun, true); addEventListener('keydown', e => { if (e.key === 'Escape') hideRun() });
   const flagTag = (r: Row) => (r.flag ? `<span class="tag warn" title="${esc(r.flag)}">Outlier</span>` : '');
 
   function dropdown(btn: HTMLElement, items: any[], onPick: (v: string) => void, opts: { w?: number } = {}) {
@@ -265,7 +281,7 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
         const o = alsoIn(c, hr.t, sets), lvl = f.own_levels && !hr.strong ? '<span class="tag" title="Large and unusual, below the top 5% of its own history">Watch</span>' : '';
         // option 10 (the user 2026-11-29): logo, the ticker over its change, the price line in the middle, the tags stacked
         // at the right; two cards to a column (pairs)
-        return `<button class="ki" data-open="${esc(c.id)}" data-stock="${esc(hr.t)}" aria-label="${esc(hr.t)}, ${sg(F.chg(hr.t))}">${slg(hr.t, 20)}<span class="kn"><b>${esc(hr.t)}</b><span class="${cl(F.chg(hr.t))}">${sg(F.chg(hr.t))}</span></span><span class="ksp" title="Price, last 20 sessions">${priceSpark(hr.t)}</span><span class="tg">${dayTag(hr.run)}${lvl}${o.length ? `<span class="tag" title="Also in ${o.map(g => g.label).join(', ')}">+${o.length}</span>` : ''}${flagTag(hr)}</span></button>`;
+        return `<button class="ki" data-open="${esc(c.id)}" data-stock="${esc(hr.t)}" aria-label="${esc(hr.t)}, ${sg(F.chg(hr.t))}${runWords(hr.run)}">${slg(hr.t, 20)}<span class="kn"><b>${esc(hr.t)}</b><span class="${cl(F.chg(hr.t))}">${sg(F.chg(hr.t))}</span></span><span class="ksp" title="Price, last 20 sessions">${priceSpark(hr.t)}</span><span class="tg">${dayTag(hr.run, hr.t, c.id)}${lvl}${o.length ? `<span class="tag" title="Also in ${o.map(g => g.label).join(', ')}">+${o.length}</span>` : ''}${flagTag(hr)}</span></button>`;
       })) || `<p class="empty-col">${emptyCol(base.length, shown.length)}</p>`}</div></section>`;
     }).join('');
     if (!tot) kb.insertAdjacentHTML('beforeend', `<div class="kb-empty card"><b>No stocks match these settings.</b><span class="muted">${emptyHint()}</span><button class="btn sm" id="rst">Reset settings</button></div>`);
@@ -357,10 +373,10 @@ export function start(api: RadarApi, view: HTMLElement, opts: { example?: boolea
     const dots = (r: Row) => { const m = metBits(r.met, C.length); return `<span class="dots" aria-label="${m.filter(Boolean).length} of ${m.length} conditions met">${m.map((x, k) => `<i class="${x ? '' : 'off'}" title="${esc(C[k]?.label)}: ${x ? 'met' : 'not met'}">${COND_KEYS[k]}</i>`).join('')}</span>` };
     const also = (t: string) => alsoIn(c, t, sets).map(g => `<span class="tag">${esc(g.label)}</span>`).join('') || '<span class="muted">—</span>';
     const row = (r: Row, nm = false) => `<tr tabindex="0" data-s="${esc(r.t)}" class="${r === sel ? 'on' : ''} ${nm ? 'nm' : ''}" aria-selected="${r === sel}"><td class="l tk"><span class="tkr">${slg(r.t, 28)}<span class="tkt"><b>${esc(r.t)}</b><small>${esc(F.name(r.t))}</small></span></span></td><td>${dots(r)}</td><td class="${nm ? '' : cl(F.chg(r.t))}">${sg(F.chg(r.t))}</td>
-      ${own.map(oc => `<td class="${oc[2] && !nm ? oc[2](r.t, ST.gate) : ''}">${oc[1](r.t, ST.gate, r)}</td>`).join('')}<td class="l">${nm ? '<span class="tag">Near miss</span>' : dayTag(r.run)}${flagTag(r)}</td><td class="l">${also(r.t)}</td></tr>`;
+      ${own.map(oc => `<td class="${oc[2] && !nm ? oc[2](r.t, ST.gate) : ''}">${oc[1](r.t, ST.gate, r)}</td>`).join('')}<td class="l">${nm ? '<span class="tag">Near miss</span>' : dayTag(r.run, r.t, c.id)}${flagTag(r)}</td><td class="l">${also(r.t)}</td></tr>`;
     const line = (t: string) => { const a = F.spark(t).filter((x): x is number => x != null); if (a.length < 2) return '<div class="nospark">No price line</div>'; const lo = Math.min(...a), hi = Math.max(...a), w = 300, h = 40;
       return `<svg class="rsp" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="${a[a.length - 1] >= a[0] ? 'var(--up)' : 'var(--down)'}" stroke-width="1.5" vector-effect="non-scaling-stroke" points="${a.map((v, i) => (i / (a.length - 1) * w).toFixed(1) + ',' + (2 + (hi - v) / (hi - lo || 1) * (h - 4)).toFixed(1)).join(' ')}"/></svg>` };
-    const card = (r: Row, nm = false) => `<div class="card rc${r === sel ? ' on' : ''}${nm ? ' nm' : ''}" tabindex="0" role="button" data-s="${esc(r.t)}" aria-pressed="${r === sel}"><div class="hd">${slg(r.t, 32)}<div class="id"><b class="symb">${esc(r.t)}</b><span class="nm">${esc(F.name(r.t))}</span></div>${nm ? '<span class="tag">Near miss</span>' : (f.own_levels ? `<span class="tag" title="${r.strong ? 'Large and unusual, in the top 5% of its own history' : 'Large and unusual, below the top 5% of its own history'}">${r.strong ? 'Strong' : 'Watch'}</span>` : '') + dayTag(r.run)}</div>
+    const card = (r: Row, nm = false) => `<div class="card rc${r === sel ? ' on' : ''}${nm ? ' nm' : ''}" tabindex="0" role="button" data-s="${esc(r.t)}" aria-pressed="${r === sel}"><div class="hd">${slg(r.t, 32)}<div class="id"><b class="symb">${esc(r.t)}</b><span class="nm">${esc(F.name(r.t))}</span></div>${nm ? '<span class="tag">Near miss</span>' : (f.own_levels ? `<span class="tag" title="${r.strong ? 'Large and unusual, in the top 5% of its own history' : 'Large and unusual, below the top 5% of its own history'}">${r.strong ? 'Strong' : 'Watch'}</span>` : '') + dayTag(r.run, r.t, c.id)}</div>
       <div class="px"><b>${px(F.close(r.t))}</b><span class="chg ${cl(F.chg(r.t))}">${sg(F.chg(r.t))}</span><span class="cd">${dots(r)}</span></div>${line(r.t)}
       <div class="chips">${own.slice(0, 4).map(oc => `<span class="chip"><span>${esc(oc[0])}</span><b class="${oc[2] && !nm ? oc[2](r.t, ST.gate) : ''}">${oc[1](r.t, ST.gate, r)}</b></span>`).join('')}</div>
       <div class="ft">${flagTag(r)}<span class="grow"></span>${alsoIn(c, r.t, sets).length ? `<span class="muted al">Also in</span>${also(r.t)}` : ''}</div></div>`;

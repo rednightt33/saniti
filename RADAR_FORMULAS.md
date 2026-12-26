@@ -225,7 +225,7 @@ Tanda di kartu:
 | Tanda | Arti |
 |---|---|
 | **New** | Hari pertama hit (`run_day` = 1). |
-| **Day N** | Hit N tanggal hasil berturut-turut di filter, tingkat dan gerbang yang sama. |
+| **Day N** | Hit N tanggal hasil berturut-turut di filter, tingkat dan gerbang yang sama. Arahkan kursor ke tandanya (sejak 26 Desember 2026): hari pertamanya, lalu perubahan harga saham dan IHSG dari penutupan hari pertama itu sampai tanggal hasil. Contoh: Day 3 pada 7 Desember berarti hari pertamanya 3 Desember. Harga hanya dihitung sampai 20 hari ke belakang; lebih lama dari itu barisnya tidak ditampilkan. |
 | **+N** | Saham yang sama juga hit di N kolom filter lain pada pilihan yang sama. |
 | **Watch** | S8 hit tanpa syarat C (lihat atas). |
 | **Outlier** | Ada catatan kehati-hatian (`flag`). Isinya salah satu atau keduanya (lihat di bawah tabel). |

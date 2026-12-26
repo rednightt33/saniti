@@ -4,6 +4,9 @@ import type { Ctx, HistEntry } from './context';
 import { $, store } from './context';
 import { inputsOf } from '../data/inputs';
 
+/** the volume's part of the price pane: its lowest 18 % */
+export const VOLUME_BAND = { top:.82, bottom:0 };
+
 export function initVolume(ctx: Ctx) {
   /* ERRORS M332: a ticker without volume (a bond; an index whose source has none) draws no histogram and no "Volume 0"
      row; the user's own removed / hidden choice is kept for the next ticker */
@@ -11,8 +14,11 @@ export function initVolume(ctx: Ctx) {
   {
     const eye = $('volEye'), row = $('indRow'), x = $('volX');
     volCtl.apply = () => {
-      const show = volCtl.on && !volCtl.removed && !volCtl.absent;
+      const show = volCtl.on && !volCtl.removed && !volCtl.absent && !ctx.volCovered;
       ctx.volumeSeries.applyOptions({ visible:show });
+      /* ERRORS M1190: the library drops an overlay scale with its last visible series and makes a new one, with margins of its own
+         (20 % and 10 %), when the series is shown again: the bars then rose over the candles. Given again at every showing */
+      if(show) ctx.chart.priceScale('volume').applyOptions({ scaleMargins:VOLUME_BAND, borderVisible:false });
       eye.setAttribute('aria-pressed', String(volCtl.on)); eye.dataset.label = volCtl.on ? 'Hide' : 'Show'; eye.setAttribute('aria-label', (volCtl.on ? 'Hide' : 'Show') + ' Volume');
       row.classList.toggle('off', !volCtl.on); row.style.display = volCtl.removed || volCtl.absent ? 'none' : '';
     };

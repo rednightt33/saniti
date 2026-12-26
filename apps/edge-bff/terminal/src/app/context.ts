@@ -321,6 +321,8 @@ export interface Ctx {
   /** the brokers highlighted on the chart (the user 2026-12-07: a click on a Broker Inventory row, Ctrl+click adds; Esc
       clears): their lines drawn bold, every other broker line faded, their axis badges alone shown */
   invHL?: Set<string>;
+  /** Loaders' daily bars stand where the volume does (UD658): the volume is not drawn while they are */
+  volCovered?: boolean;
   /** D28, D29: a part that answers a click on the chart's panes (app/chartClick.ts) */
   onChartClick?: (part: import('./chartClick').ClickPart, first?: boolean) => void;
   setInvHL?: (code: string | null, add?: boolean) => void;
