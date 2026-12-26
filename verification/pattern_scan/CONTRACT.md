@@ -49,6 +49,9 @@ Answer, when every timeframe asked is cached: `200 { "state": "done", "key": "<h
 Otherwise the scan starts (or joins the one running) and the answer is `202 { "state": "running", "key": "<hex>",
 "progress": 0.37 }` (share of the stocks of every timeframe asked that are scanned).
 
+One timeframe's answer grows with its patterns (about 1 KB each) and its stocks' candles: 1D of Loose about 18 MB of JSON on 2026-12-26.
+edge-bff reads up to 64 MB of one answer (`app/pattern_scan.py` `ANSWER_BYTES`; ERRORS M1430).
+
 ### `GET /v1/patterns/{key}`
 The same shapes for the key a POST gave (`404 NOT_FOUND` for a key the worker does not know, e.g. after a restart: the page
 posts again).

@@ -1283,6 +1283,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1427 | Pattern Scan and Alerts: the settings icon a circle with rays, a sun (the user, on the beta) | KS-07 |
 | M1428 | Pattern Scan: a running screen with one small percentage and no result before the last timeframe ended (the user, on the beta) | KS-21 |
 | M1429 | Pattern Scan: the Liquidity filter without its value, cut by longer words beside it (the main agent, on the user's picture) | KS-01, KS-05 |
+| M1430 | Pattern Scan: a Loose Screen refused at its end by a size bound made for another worker, unsaid in the log (the main agent, reading back the user's Screen) | KS-39, KS-24, KS-26 |
+| M1431 | The database login's script did not know a new table (the main agent) | KS-24, KS-29 |
 
 ### Checker findings with no ERRORS entry
 

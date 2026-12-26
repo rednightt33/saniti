@@ -57856,6 +57856,60 @@
    "from": "fix",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1256"
+  },
+  {
+   "key": "errors/M1430",
+   "finding_id": "M1430",
+   "title": "A Loose Screen stores nothing",
+   "errors": [
+    "M1430"
+   ],
+   "finding": "ERRORS M1430 symptoms: a Loose Screen of Pattern Scan ends in a refusal as its first timeframe finishes; nothing is stored though the worker finished every timeframe; no log line says why.",
+   "fix_note": "the bound of the worker answer per worker, 64 MB; the refusal logged; a lost poll asked again",
+   "author_test": "By its author only: test_pattern_scan.py (17 MB answer), api.test.ts.",
+   "recheck_action": "Run Loose and Strict Screens of four timeframes on the beta and read the stored rows and candles; measure the largest answer and the memory of edge-bff while it reads it; run the scheduled scan of both profiles.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1430",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "83bef6b57"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1431",
+   "finding_id": "M1431",
+   "title": "The login script and the candles' table",
+   "errors": [
+    "M1431"
+   ],
+   "finding": "ERRORS M1431 symptoms: scripts/provision_edge_bff_login.py refuses with \"unexpected reachable relations\" since migration 20261226_010; every provisioned-login test is red.",
+   "fix_note": "the table added to the script with its three rights",
+   "author_test": "By its author only: the provisioned-login tests of eight files.",
+   "recheck_action": "Run the script against a fresh database with every migration, and with every migration but 20261226_010; compare the grants with the migration.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1431",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "83bef6b57"
+   ],
+   "from": "fix"
   }
  ]
 }
