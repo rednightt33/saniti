@@ -776,9 +776,10 @@ await step('FB1 CP245: the filters open on Liquidity from 1B without a Reset; on
     await pickStage('all'); must(await page.locator('#fStT').innerText() === 'Stage: All' && await page.locator('#fSt').isHidden(), `${w}: Stage All not taken, or its menu still open`); must(await page.locator('#fReset').isVisible(), `${w}: no Reset after a change`);
     await page.click('#fPatB'); await page.click('#fPat button[data-all="0"]'); await page.keyboard.press('Escape'); await page.evaluate(() => { const l = document.getElementById('fLiq'); l.value = '10b'; l.dispatchEvent(new Event('change', { bubbles: true })) }); await page.mouse.move(2, 2); await page.evaluate(() => document.activeElement?.blur()); await settle(250);
     const q = await bar(); must(q.length >= 3 && new Set(q.map(x => x.l)).size === 1, `${w}: the filters differ: ${JSON.stringify(q)}`);
-    await page.click('#fStB'); const m = await page.evaluate(() => { const e = document.getElementById('fSt'), b = e.getBoundingClientRect(); return { l: b.left, r: innerWidth - b.right, cut: e.scrollWidth - e.clientWidth, on: [...e.querySelectorAll('.on')].map(x => x.dataset.st).join(), h: Math.round(b.height), rows: new Set([...e.querySelectorAll('.sg:last-child .tog')].map(x => Math.round(x.getBoundingClientRect().top))).size } });
-    must(m.l >= 7 && m.r >= 7 && m.cut <= 0 && m.on === 'all' && m.rows === 1, `${w}: the Stage menu ${JSON.stringify(m)}`);
-    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); await settle(150);
+    await page.click('#fStB'); const m = await page.evaluate(() => { const e = document.getElementById('fSt'), b = e.getBoundingClientRect(); return { l: b.left, r: innerWidth - b.right, cut: e.scrollWidth - e.clientWidth, on: [...e.querySelectorAll('.on')].map(x => x.dataset.st).join(), h: new Set([...e.querySelectorAll('.si')].map(x => x.offsetHeight)).size, w: new Set([...e.querySelectorAll('.sg .si')].map(x => Math.round(x.getBoundingClientRect().width))).size, ends: [...e.querySelectorAll('.si')].filter(x => x.scrollWidth > x.clientWidth).length, dots: [...e.querySelectorAll('.qd')].map(x => Math.round(x.getBoundingClientRect().left - x.parentElement.getBoundingClientRect().left)).join() } });
+    // every line one height and one width, its words whole, the marks on one edge
+    must(m.l >= 7 && m.r >= 7 && m.cut <= 0 && m.on === 'all' && m.h === 1 && m.w === 1 && !m.ends && new Set(m.dots.split(',')).size === 1, `${w}: the Stage menu ${JSON.stringify(m)}`);
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await settle(150);
     must(await page.locator('#fStT').innerText() === 'Stage: Forming' && await page.evaluate(() => document.activeElement?.id) === 'fStB', `${w}: the arrows took ${await page.locator('#fStT').innerText()}`);
     await page.click('#fReset'); await settle(150); must(await page.locator('#fStT').innerText() === 'Stage: Active' && await page.locator('#fLiq').inputValue() === '1b', `${w}: Reset does not return to the page's own`);
   }
@@ -786,8 +787,8 @@ await step('FB1 CP245: the filters open on Liquidity from 1B without a Reset; on
 await step('ST1 the stage the engine calls confirmed reads "In play" (PS-R10): the Stage choices, the table, the chart\'s line', async () => {
   await open(1440); await chartReady();
   await page.click('#fStB');
-  const choices = await page.evaluate(() => [...document.querySelectorAll('#fSt > .menu-item, #fSt .sg')].map(e => (e.matches('.sg') ? [...e.querySelectorAll('[data-st]')] : [e]).map(b => b.textContent).join(' ')));
-  must(choices.join('|') === 'All stages|Active Forming Awaiting In play|Closed Reached Failed Expired Not broken out', `the Stage choices: ${choices}`); await page.keyboard.press('Escape');
+  const choices = await page.evaluate(() => [...document.querySelectorAll('#fSt > .si, #fSt .sg')].map(e => (e.matches('.sg') ? [...e.querySelectorAll('[data-st]')] : [e]).map(b => b.textContent).join(' ')));
+  must(choices.join('|') === 'All stages|All active Forming Awaiting In play|All closed Reached Failed Expired Not broken out', `the Stage choices: ${choices}`); await page.keyboard.press('Escape');
   await pickStage('confirmed'); await page.waitForTimeout(200);
   const st = await page.evaluate(() => [...new Set([...document.querySelectorAll('#t tbody tr[data-k]')].map(r => r.cells[3].innerText.trim()))]);
   must(st.length === 1 && st[0] === 'In play', `the table's stages: ${st}`);
@@ -1103,11 +1104,25 @@ await step('W1 opening the page shows the stored results and screens nothing (PS
   must((await asks()).scan === n0 + 1, 'Screen did not screen once');
   await chartReady();
 });
-await step('S2 the settings dialog: the fixed facts, no profile (CP95), Esc, the focus back; Strict | Loose over the matrix shows the stored screen of that profile at once', async () => {
+await step('S4 a running screen moves and shows (CP246): the timeframes\' buttons fill with their shares, the words before them say how long, a finished timeframe\'s patterns show while the others go on, the chosen chart stays, all marks go at the end', async () => {
+  await open(1440, 'light', { set: 'polls=16' }); await chartReady();
+  await pickTf('15m'); await page.locator('#t tbody tr[data-k]').nth(2).click(); await chartReady(); const k0 = await page.evaluate(() => document.querySelector('#t tr.on').dataset.k), st0 = (await asks()).stored.length;
+  await page.evaluate(() => { window.__svg = document.querySelector('#cvw > svg') });
+  const marks = () => page.evaluate(() => ({ w: document.getElementById('scL').textContent, p: [...document.querySelectorAll('[data-sc]')].map(b => [b.dataset.sc, b.classList.contains('scn'), b.style.getPropertyValue('--p')]), head: document.documentElement.scrollWidth <= innerWidth + 1, tops: new Set([...document.querySelectorAll('.head .actions > *')].filter(e => e.offsetWidth).map(e => Math.round((e.getBoundingClientRect().top + e.getBoundingClientRect().bottom) / 2))).size }));
+  await page.keyboard.press('Alt+s'); await page.waitForFunction(() => document.querySelectorAll('[data-sc].scn').length === 3, null, { timeout: 5000 });
+  const a = await marks(); must(a.p.filter(x => x[1]).map(x => x[0]).join() === '15m,1h,4h' && a.p[3][2] === '1' && a.head && a.tops === 1, `while it runs: ${JSON.stringify(a)}`);
+  await page.waitForFunction(() => /ready, still screening/.test(document.getElementById('toast').textContent), null, { timeout: 4000 });
+  must((await asks()).stored.length > st0, 'the finished timeframe was not read'); must(await page.evaluate(() => document.querySelector('#t tr.on')?.dataset.k) === k0 && await page.evaluate(() => document.querySelector('#cvw > svg') === window.__svg), 'the chosen pattern or its chart was drawn again for a timeframe it is not of');
+  await page.waitForFunction(() => /min left/.test(document.getElementById('scL').textContent), null, { timeout: 14000 });
+  await page.waitForFunction(() => document.getElementById('bScrT').textContent === 'Screen', null, { timeout: 15000 });
+  const z = await marks(); must(z.w === 'Screen' && z.p.every(x => !x[1] && !x[2]), `after it: ${JSON.stringify(z)}`);
+});
+await step('S2 the settings dialog: its two rules and nothing else (CP246), no profile (CP95), Esc, the focus back; Strict | Loose over the matrix shows the stored screen of that profile at once', async () => {
   await open(1440); await chartReady();
   await page.locator('#bSet').click(); must(await page.locator('#dlg').isVisible(), 'no dialog');
   const facts = await page.locator('#dlg').innerText();
-  for (const f of ['2 · 3 · 5 · 8', '1 close', '60 bars', 'Bollinger']) must(facts.includes(f), `the dialog does not state ${f}`);
+  for (const f of ['2 · 3 · 5 · 8', '1 close']) must(facts.includes(f), `the dialog does not state ${f}`);
+  must((await page.locator('#dlg dt').allInnerTexts()).join('|') === 'Swing scales|Breakout confirmed by' && !/60 bars|Bollinger|profile/i.test(facts), `the dialog says more than its two rules: ${facts}`);
   await page.keyboard.press('Escape'); must(await page.locator('#dlg').isHidden(), 'Esc did not close it');
   must(await page.evaluate(() => document.activeElement?.id === 'bSet'), 'the focus did not come back');
   must(!(await page.locator('#dlg #pProf').count()) && !(await page.locator('#dlgS').count()), 'the dialog still holds a profile or a Save');

@@ -244,6 +244,7 @@ def test_a_screen_scans_each_stale_timeframe_at_the_worker_stores_it_and_then_an
     assert r.status_code == 202, r.text
     first = r.json()
     assert first['state'] == 'running' and first['progress'] == 0.4 and len(first['key']) == 32
+    assert set(first['timeframes'].values()) == {0.4}, 'each timeframe names its share (CP246)'
     posts = [x for x in worker.scans() if x['method'] == 'POST']
     assert [x['body'] for x in posts] == [{'timeframes': ['1D'], 'profile': 'strict'}, {'timeframes': ['4h'], 'profile': 'strict'}]
     assert all(x['headers']['x-pattern-worker-key'] == KEY and 'x-screener-owner' not in x['headers'] for x in posts)

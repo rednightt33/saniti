@@ -105,6 +105,14 @@ def test_a_changed_filter_draws_no_dark_line(page):
     assert not hits, 'a changed filter draws a dark border:\n' + '\n'.join(hits)
 
 
+def test_every_page_draws_one_settings_icon():
+    """ERRORS M1427 (the user 2026-12-26: "masa ikonnya matahari"): a settings icon is the one gear with teeth on every page, not a circle
+    with rays, which reads as a sun."""
+    gears = {(p.relative_to(ROOT).as_posix(), i): ' '.join(re.findall(r' d="([^"]+)"', body)) for p in sorted(ROOT.glob('*/index.html'))
+             for i, body in re.findall(r'<symbol id="([\w-]*gear[\w-]*)"[^>]*>(.*?)</symbol>', p.read_text(), re.S)}
+    assert len(gears) >= 3 and len(set(gears.values())) == 1, f'settings icons that differ: {sorted((k, v[:40]) for k, v in gears.items())}'
+
+
 @pytest.mark.parametrize('page', PAGES)
 def test_field_focus_draws_no_dark_line(page):
     hits = [h for p in _src(page, {'.css'}) if p.name not in CANON for h in _field_focus_offenders(p)]

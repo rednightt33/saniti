@@ -28,6 +28,8 @@ export function serve(o = {}) {
   const dist = join(app, '..', 'static', 'pattern_scan-app'), fonts = join(app, '..', 'static', 'fonts');
   if (!existsSync(join(dist, 'index.html'))) throw new Error('serve: run `npm run build` first');
   const M = build({ stocks: o.stocks ?? 900, held: o.held });
+  /** edge-bff's shares of a running scan (CP246): the timeframes finish one after the other, 1D first, 15m last */
+  const shares = (tfs, p) => { const o = ['1D', '4h', '1h', '15m'].filter(t => tfs.includes(t)), q = p * o.length; return Object.fromEntries(o.map((t, i) => [t, i < Math.floor(q) ? 1 : +Math.min(0.99, Math.max(0.04, q * 0.7 - i * 0.55)).toFixed(3)])) };
   const cfg = { fail: false, polls: 2, unavailable: '', lost: false, barsfail: false, barsdelay: 0, locked: '', stored: true, stale: '', packs: true, packdelay: 0 };
   const asks = { scan: 0, poll: 0, bars: 0, packs: [], bodies: [], bundles: [], stored: [], storedProf: [] };
   /* the published files: a stock's bars of a timeframe as the publisher writes them (1D: d,o,h,l,c,v; intraday: t the bar's
@@ -67,14 +69,14 @@ export function serve(o = {}) {
         const key = keyOf(tfs, prof);
         if (done.has(key)) return json(200, { state: 'done', key, result: M.result(tfs, prof) });
         if (!scans.has(key)) scans.set(key, { tfs, prof, left: cfg.polls });
-        return json(202, { state: 'running', key, progress: 0.05 });
+        return json(202, { state: 'running', key, progress: 0.05, timeframes: shares(tfs, 0.05) });
       }
       const sm = p.match(/^\/api\/pattern-scan\/v1\/scan\/([0-9a-f]+)$/);
       if (sm) {
         asks.poll++;
         if (cfg.lost) { cfg.lost = false; scans.delete(sm[1]); return err(404, 'NOT_FOUND', 'This screen is no longer known. Screen again.') }
         const s = scans.get(sm[1]); if (!s) return err(404, 'NOT_FOUND', 'This screen is no longer known. Screen again.');
-        if (s.left > 0) { s.left--; return json(202, { state: 'running', key: sm[1], progress: 0.4 + 0.5 * (1 - s.left / Math.max(1, cfg.polls)) }) }
+        if (s.left > 0) { s.left--; const p = 0.4 + 0.5 * (1 - s.left / Math.max(1, cfg.polls)); return json(202, { state: 'running', key: sm[1], progress: p, timeframes: shares(s.tfs, p) }) }
         done.add(sm[1]); return json(200, { state: 'done', key: sm[1], result: M.result(s.tfs, s.prof) });
       }
       // CP70 B: the chart's candles from the stock's published files (terminal-api's /bundle, relayed by edge-bff)
