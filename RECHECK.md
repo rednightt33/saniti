@@ -263,7 +263,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp205-mark-and-records` | Lower TF from the first bar a pattern is listed; the whole move and the chance recorded by both continuation readings | `994a90bd` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp209-whole-blade` | Pattern Scan: the blue area of a continuation covers its whole pause | `994a90bd` | beta |
 | Chart patterns: Lower TF | `feature/chart-patterns-cp214-lower-tf` | No pattern marked Lower TF on bars under one hour | `3d4f1cc2b` | beta |
-| Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/loaders-four-views` | Loaders' four views, the user's groups, the eyes, Hide overlay, the pick from Top brokers and Alt+B | `2056ade2e` | branch |
+| Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/loaders-four-views` | Loaders' four views, the user's groups, the eyes, Hide overlay, the pick from Top brokers and Alt+B | `2056ade2e`, `ae447ac5b` | branch |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/broker-inventory-own-brokers` | The user's own brokers always drawn in Broker Inventory | `2056ade2e` | branch |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/radar-day-n` | The Radar explains Day N: its first day and the change since | `2056ade2e` | branch |
 
@@ -3437,7 +3437,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1190` | The volume bars rose to four fifths of the price chart once the volume was hidden and shown again | `2056ade2e` | branch | M1190 | 0 |
+| `errors/M1190` | The volume bars rose to four fifths of the price chart once the volume was hidden and shown again | `ae447ac5b` | branch | M1190 | 0 |
 
 ## Hitungan per status
 
