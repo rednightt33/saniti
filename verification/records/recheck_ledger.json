@@ -56606,7 +56606,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -56918,7 +56918,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-REFINE-23DEC",
    "fix_commits": [
     "b7761b164"
@@ -57978,7 +57978,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
