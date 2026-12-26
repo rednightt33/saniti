@@ -10284,8 +10284,15 @@ in its staleness check.
 - **Verified cause:** a ticker or a timeframe is built again in the same page (`app/life.ts`, UD604): `<body>` is put back as shipped and the listeners of the ended build are ended. `ui/brokerAdd.ts`, `ui/boxMenu.ts` and `app/cpHide.ts` make their element once and keep it in a variable of the module, which lives on: the second opening showed an element that is in no page. Reproduced on the build before the fix (D → W: no list, no menu, 0 elements). `app/alertPick.ts` kept its open list the same way.
 - **Class:** state of a module that holds an element of the page and is not told that the page was built again.
 - **Solution (permanent):** each registers its reset with `onEveryDispose`, the rule `app/life.ts` already states. Nothing of the load steps is changed.
-- **Tests:** `tests/data/life.test.ts` reads every module of the Terminal that keeps an element from the code and fails when it has no reset (or no reason in its list): a new module is held to it. `loaders_views_check.mjs` part `again`.
+- **Tests:** `tests/data/life.test.ts` reads every module of the Terminal that keeps an element from the code and fails when it has no reset (or no reason in its list): a new module is held to it. `loaders_views_check.mjs` part `again`; `i68_hide_check.mjs`: the hidden patterns' list after 1H → D → 1H (two patterns before and after).
 - **Lesson:** the page checks opened each state on a fresh page, where a thing made once always works. A part that opens is tried again after a timeframe change. A change that adds to the Terminal is measured beside `main`'s own build: here the same 27 requests word for word, the chart shown after 447 ms against 452, a timeframe in 114 ms against 113, memory level in both. A first weighing said `main` leaked 6 MB a change: the probe itself held an element of each ended page (`waitForFunction` answered the element); it returned a boolean and both were level. Fix tested by its author only.
+
+### M1194 — The browser check of Chart Patterns' Hide (`i68_hide_check.mjs`) stops at its price-axis part, on `main` too (seen 2026-12-26 while M1193 was checked) — OPEN
+
+- **Symptom:** the check ends with "Cannot read properties of undefined (reading 'key')" at the step that hides the pattern whose target widens the axis. The same on `main` `7b425ce3d` with `main`'s own build and script, so not from UD658. Its report is written only at the end, so none of its parts is reported. No CI job runs it.
+- **Cause:** suspected, not verified: the script expects a pattern of its made-up prices that the engine of 2026-12-25 (CP213, CP214, M1325) no longer gives. The check that would confirm it: the same script on the engine of 2026-12-20 (`65736c878`), where it last passed.
+- **What it does not say:** nothing about the page is known to be wrong; the parts before that step ran.
+- **Owner:** the chart-patterns work (`CHART_PATTERNS.md`), at its next change of the engine or of I68: choose the pattern from what the engine gives, and write the report also when a part throws.
 
 ### M1301 — Chart patterns: a candidate whose rules fail when it expires is listed as an expired pattern of its type, and picked over a twin whose rules hold (found 2026-12-19 by the main agent while tracing the user's falling-wedge cases, ANTM daily; open, waiting for the user's decision CP192)
 
