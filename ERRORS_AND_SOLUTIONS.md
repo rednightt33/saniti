@@ -10256,12 +10256,28 @@ in its staleness check.
 - **Lesson:** before a library is blamed, the same steps are run on the library alone; and a claim that no other place has the mechanism is a search with its result, not a sentence. A figure read off a screenshot is checked against a second mark in it (here the pane's top) before a cause is called unexplained.
 
 
-### M1191 — A floating box taller than its room stood half a row above the box beside it (found 2026-12-26 by its author, look_check11 on the build of UD658; fixed before any deploy of it; the rule is older)
+### M1191 — A floating box taller than its room stood half a row above the box beside it (found 2026-12-26 by its author, look_check11 on the build of UD658; fixed before any deploy of it; the rule is older; fix `b6693eef0`)
 
 - **Symptom:** Loaders and Broker Inventory open side by side on one middle line (the user, 2026-12-07); with Loaders' tabs, at 1440 x 900 under the Flow Timeline, Loaders' middle stood 5.5 px over the other's.
 - **Verified cause:** `terminal/src/app/boxPlace.ts` took the middle of the height the room allows, then cut the box to end under a whole row (J04): the middle was that of a height it is not drawn at. Any box that scrolls was up to half a row off; Loaders with Top 10 before this change too.
 - **Solution (permanent):** the cut first, then the middle of the height drawn. `tests/data/box_place.test.ts`: every row count from 14 to 39, within 1 px; without the fix 14 rows are 4.5 px off.
 - **Lesson:** the first reading ("it is taller than the pane, so it has no middle") was written into the check as an allowance; the figure the check then printed (`over: 0`) refuted it. A check is not loosened on an explanation it has not measured.
+
+### M1192 — Loaders' new views: six cases the first pictures did not show (found 2026-12-26 by its author, reading the change again after the user's "Ok, ensure benar dulu"; fixed before any deploy, `a1a7348c6`)
+
+- **Symptoms and verified causes** (each reproduced on the build before the fix):
+  1. 15M chart, a period that starts before the chart's first candle: every earlier day's bar was piled on that candle (99 px of ink where the day's own bar has 37). `lvOf` answered the first candle for a day the chart does not have.
+  2. A broker highlighted that only Broker Inventory lists turned Loaders' bars and tags into the "highlighted" look with nothing highlighted: the drawing asked "is anything highlighted", not "is one of mine".
+  3. A Broker Inventory line split by client (`NI:D`) put into a group stayed `NI:D`, a broker no row has: the group's figures left NI out.
+  4. An eye pressed with the keyboard lost the focus: the box is written again and its control was looked for with the value it had before.
+  5. The legend said that no broker had a cost line while the box listed six with a cost: the line's own emptiness was read, and three views draw no lines.
+  6. A view that starts before the broker data drew from the view's start, not from the date in the box's head; the cards said "Avg buy" and "Days" also for Cost held and for weeks. A group read all of the stock's rows once per broker.
+- **Class:** a view over an existing table inherits every state that table had: other timeframes, a neighbour's highlight, other forms of a name, the keyboard. A picture of the default state shows none of them.
+- **Solution (permanent):** a day without a candle has no place (`null`, skipped by every drawing); the highlight is read against Loaders' own brokers; a pick is read by `parseEntry`; a control is found again by its parameter; the legend asks the box's rows; the period starts at the first day with broker data; `rowsOf` keeps where a broker's rows stand.
+- **Tests:** `tests/data/loaders_views.test.ts` (six), `loaders_views_check.mjs` parts `beside` and `intraday` (all four fail on the build before the fix).
+- **Figures:** 2,760 figures the page shows for one stock (rows, groups, every bar's and day's card; daily and weekly) equal a separate computation from the raw broker rows; none differs.
+- **Lesson:** a new view is checked against the states of the thing it is added to, listed before the pictures are taken. Fix tested by its author only.
+
 ### M1301 — Chart patterns: a candidate whose rules fail when it expires is listed as an expired pattern of its type, and picked over a twin whose rules hold (found 2026-12-19 by the main agent while tracing the user's falling-wedge cases, ANTM daily; open, waiting for the user's decision CP192)
 
 - **Numbered:** M962 until the merge of `main` `046b3236` (2026-12-19): another session's entry took it (the commits before the merge say M962).

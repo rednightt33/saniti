@@ -56565,6 +56565,56 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1190"
   },
   {
+   "errors": [
+    "M1191"
+   ],
+   "fix_note": "terminal/src/app/boxPlace.ts",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "b6693eef0"
+   ],
+   "key": "errors/M1191",
+   "finding_id": "M1191",
+   "title": "A floating box taller than its room stood half a row above the box beside it",
+   "finding": "Loaders with its tabs beside Broker Inventory under the Flow Timeline: do both stand on one middle line? Top 10 with added brokers, short windows, a box the user has resized, one box alone.",
+   "author_test": "By its author only: tests/data/box_place.test.ts (14 to 39 rows); look_check11.mjs.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1191"
+  },
+  {
+   "errors": [
+    "M1192"
+   ],
+   "fix_note": "terminal/src/app/loadersPaint.ts, flowIndicators.ts, indicators.ts, terminal/src/data/loadersView.ts",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "a1a7348c6"
+   ],
+   "key": "errors/M1192",
+   "finding_id": "M1192",
+   "title": "Loaders' new views in the states they inherit: other timeframes, a neighbour's highlight, a split line, the keyboard",
+   "finding": "5M to 4H with a period older than the chart; a broker highlighted that only Broker Inventory lists; Split Dom / Foreign lines put into a group; the eyes and the group menu by the keyboard alone; the legend in every view and with both eyes off; Cost held; weeks and months; All data on a long history.",
+   "author_test": "By its author only: tests/data/loaders_views.test.ts; loaders_views_check.mjs parts beside and intraday; 2,760 figures against a separate computation.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1192"
+  },
+  {
    "errors": [],
    "fix_note": "",
    "recheck_action": "",
@@ -56576,7 +56626,8 @@
    "execution": "EXEC-REFINE-23DEC",
    "fix_commits": [
     "2056ade2e",
-    "ae447ac5b"
+    "ae447ac5b",
+    "a1a7348c6"
    ],
    "key": "feature/loaders-four-views",
    "finding_id": "UD658-4",
