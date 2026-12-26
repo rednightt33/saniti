@@ -1,5 +1,20 @@
 # Database changelog
 
+## 2026-12-26 — UD714: the decimals a pair's price is written with (Postgres-Assets, not the IDX database)
+
+- **The user's go (2026-12-26):** "Perbaiki lalu pasang" (UD714 with UD716; RAILWAY_CHANGELOG.md holds the question).
+- **`database/asset_migrations/20261226_008_price_decimals.sql`** (`5904b778…`, the job's print equals `APPLIED.sha256`), by asset-price-loader `ce9a83fb` 06:19:03 UTC (`LOADER_STEPS=migrate,precision`): the column `asset_venue.price_decimals`
+  (0 to 18, may be empty) and its row in `column_catalog`. Expand-only.
+- **Filled by the step `precision` of the same run** from TradingView's price scale: 486 of 486 pairs in use answered, 486 written, none without decimals (4.4 s). The daily cron reads it again every morning.
+- **Read back** through asset-publisher and terminal-api: every one of the 486 rows of the asset list holds a pair without its exchange and a whole number of decimals (UNIUSDT 3, BTCUSDT 2, PEPEUSDT 8, USDCUSDT 5).
+
+## 2026-12-25 — EXEC-CRYPTO-PAGES T2: an instrument's code where the Terminal keeps one (IDX Postgres), the classes of assets (Postgres-Assets)
+
+- **The user's go (2026-12-25):** "Ok" (UD710; RAILWAY_CHANGELOG.md holds the question).
+- **`20261225_030_terminal_access_log_instrument_code.sql`** (sha256 `0ddf8e91…`) and **`20261225_031_edge_bff_drawings_instrument_code.sql`** (`230b38e8…`), on orc-test-runner with `migration_job.py`: rehearsed (rolled back), then applied 17:29 UTC. The checks on the ticker of `terminal.access_log` (43,230 rows), `edge_bff.terminal_drawings` (35) and `edge_bff.terminal_layout_drawings` (47) take an IDX code or an asset's `CLASS:CODE`; validated; no row changed. Read back: the three definitions. `edge_bff.alerts`, `alert_events` and `watchlist_items` keep the IDX-only rule on purpose.
+- **`database/asset_migrations/20261225_007_asset_class.sql`** (`4b3ae5bd…`, the job's print equals `APPLIED.sha256`), by asset-price-loader `d35f637d` 17:31 UTC: the table `asset_class` with one row (`CRYPTO`, "Crypto", benchmark `CRYPTO:BTC`) and the foreign key from `asset_catalog.asset_class`. Read back through asset-publisher: 486 manifests carry the market and the benchmark.
+- **DATABASE_SCHEMA.md:** unchanged (it covers the schema `public`; these are `terminal` and `edge_bff`). ASSET_DATABASE_SCHEMA.md holds `asset_class`.
+
 ## 2026-12-25 — DATABASE_SCHEMA.md and Database_Table_Status refreshed (UD811, ERRORS M1417 C5-F5)
 
 - **The user's go (2026-12-25):** "ini di update dulu", then "Kerjakan A, B, 6, 13", run after 20.20 WIB.

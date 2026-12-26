@@ -46701,7 +46701,7 @@
     "646fb581"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_loader.py, test_archive.py and the loader's own report",
    "status": "to_check",
    "open_row": "",
@@ -55604,7 +55604,7 @@
     "3d4f1cc2b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/lowertf.test.ts, the pattern-worker's 15m test, counts on the crypto sets of 15 and 30 minutes (none left).",
    "status": "to_check",
    "open_row": "",
@@ -55685,7 +55685,7 @@
     "34eb05229"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: apps/edge-bff/tests/test_pattern_scan.py (37, five new) on a local PostgreSQL; the generated-file test.",
    "status": "waiting",
    "open_row": "",
@@ -55712,7 +55712,7 @@
     "76b324f8e"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: byte for byte against the deployed engine on 16 real sets, both profiles; the engine suite; tests/passes.test.ts.",
    "status": "waiting",
    "open_row": "",
@@ -55739,7 +55739,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-TRADE-FLOW-IND",
    "fix_commits": [
     "761ada2c3"
@@ -55763,7 +55763,7 @@
     "9309e939"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_worker.py, test_loader.py, test_telegram_monitor.py, the run on Railway",
    "status": "to_check",
    "open_row": "",
@@ -55792,7 +55792,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DOOR",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -55818,7 +55818,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DOOR",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -55843,7 +55843,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -55869,7 +55869,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -55890,7 +55890,7 @@
     "9df5254d"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: apps/asset-publisher/test_publisher.py (17), the loader's and the live worker's suites, the trial on 1.7 million Binance candles (verification/asset_door/publisher_trial)",
    "status": "to_check",
    "open_row": "",
@@ -55919,7 +55919,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -55970,7 +55970,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -55995,7 +55995,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -56020,7 +56020,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -56046,7 +56046,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -56077,7 +56077,7 @@
     "9fc5d5d27"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Terminal vitest 2,442 on the tree merged with main 61c8132e, a coin's opening in the shell (test_opening_ahead_browser.py) (asset_door.test.ts 15), terminal-api 240, edge-bff terminal access, releases, drawings and first reads 90, asset-publisher 26; look_check_assets.mjs 65 of 65 lines on made-up assets of two classes; look_check11 with no new failing line; the KNOWN SLOP probe on the coin's page, 0 rows. Not tested in a browser: a coin in the multi-chart grid, an added asset across markets, a bond's page.",
    "status": "to_check",
    "open_row": "",
@@ -56102,7 +56102,7 @@
     "05a2747b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: apps/asset-publisher/test_publisher.py (5 tests of Watch, one holding its notices to telegram-monitor's parser), apps/telegram-monitor/test_telegram_monitor.py AssetPublishTests (2).",
    "status": "to_check",
    "open_row": "",
@@ -56122,7 +56122,7 @@
     "M1155"
    ],
    "finding": "ERRORS M1155 symptom: the first scheduled run of asset-publisher (2026-12-25 07:42:05 UTC) and a Run Now at 07:49:41 CRASHED in load_manifests on botocore ClientError (RequestCanceled) when calling GetObject; transient() held a shorter copy of the stock publisher's list of passing codes, without RequestCanceled, so one canceled read among 486 ended the run. The runs of 08:42 and 09:32 ended well.",
-   "fix_note": "publisher.py: a failed answer of the bucket is asked again unless its HTTP status is final (FINAL_STATUS); the transport by family; bucket_retry logs code and status",
+   "fix_note": "publisher.py: a failed answer of the bucket is asked again unless its HTTP status is final (FINAL_STATUS); the transport by family; bucket_retry logs code and status; on asset-publisher since e24c6c1e (2026-12-25)",
    "author_test": "By its author only: apps/asset-publisher/test_publisher.py, six tests (every code of the stock publisher's list read from its source, a code nobody listed, final answers, the transport by family and against botocore's real classes, the delays and the log line, every request of Store after a canceled answer, no request outside retried); all six red on the code before. Not run against the real bucket: not deployed.",
    "recheck_action": "Read FINAL_STATUS against what S3 and this provider answer: a status in it that can be passing, and a final answer outside it that is now asked again where a delay harms (a first run's 486 missing manifests must stay at once). Raise each botocore exception class the installed version has through transient() and name the ones on the wrong side. Run Store against a fake that cancels one request in ten, in every method, with 8 threads: no run ends. After the deploy: read bucket_retry lines of a week of hourly runs (code, status), every run EXITED. Look for the same list in every other service that talks to the bucket (terminal-publisher, terminal-api app/bucket.py, the workers) and say which would end on an unlisted code.",
    "run": "",
@@ -56131,7 +56131,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CRYPTO-PAGES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
@@ -56165,6 +56165,7 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1157"
   },
   {
+<<<<<<< HEAD
    "key": "feature/screener-table",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "New Screener: the service (table and server)",
@@ -56206,10 +56207,199 @@
    "fix_note": "verification/screener/new_screener/page.ts (draw, kids, same; perFrame), page.css, window.css",
    "author_test": "By its author only: gates.cjs still, 18 widths, 12 choices, none moves.",
    "recheck_action": "",
+=======
+   "key": "errors/M1158",
+   "finding_id": "M1158",
+   "title": "After a merge the pattern engine's identity file was of neither tree",
+   "errors": [
+    "M1158"
+   ],
+   "finding": "ERRORS M1158 symptom: apps/edge-bff/catalog/chart_patterns.json on the beta (d1a8ff333) names cp-4b4366a9aad7d179 while pattern-worker 9c034ffc runs cp-99fa237225ea82d5; until the new engine has finished a scan, Pattern Scan counts the old engine's stored scans as fresh.",
+   "fix_note": "the file written again by its generator; AGENTS.md \"Deploys\" step 3: the tests marked generated_file run on every merged tree before a push",
+   "author_test": "By its author only: the tests marked generated_file in scripts/tests (61) and apps/edge-bff (2), tests/test_pattern_scan.py (37) on the corrected tree.",
+   "recheck_action": "After the deploy that carries it: read the identity the beta's image holds and the one pattern-worker logs at its start (event start, chart_patterns): equal. Press Screen on a timeframe whose stored scan is the old engine's: it scans again. On a scratch branch change one formula of terminal/src/calc and merge main: the generated_file tests name every file to write again.",
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pattern Scan",
+   "fix_commits": [
+    "f04bea5f4"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1158"
+  },
+  {
+   "key": "errors/M1159",
+   "finding_id": "M1159",
+   "title": "A migration's new foreign key broke asset-redis-worker's test",
+   "errors": [
+    "M1159"
+   ],
+   "finding": "ERRORS M1159 symptom: CI job asset-redis-worker on d1a8ff333: ForeignKeyViolation, Key (asset_class)=(FX) is not present in table asset_class (migration 20261225_007).",
+   "fix_note": "test_worker.py names the class FX before its asset",
+   "author_test": "By its author only: asset-redis-worker 19 passed (3 need Redis), asset-price-loader 48, asset-publisher 32.",
+   "recheck_action": "Run the suites of every service on Postgres-Assets with TEST_DATABASE_URL and TEST_REDIS_URL; look in each for an insert into asset_catalog of a class with no row in asset_class, in the code as in the tests (the loader of a new class must write it first).",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "not_code",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "29212de35"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1159"
+  },
+  {
+   "key": "errors/M1160",
+   "finding_id": "M1160",
+   "title": "terminal-api answered 503 on one canceled bucket read; the stock publisher asked again only for listed codes",
+   "errors": [
+    "M1160"
+   ],
+   "finding": "ERRORS M1160 symptom: terminal-api request_failed (botocore ClientError) five times on 2026-12-25 (manifests of KKES, PRDL, TIFA; logos of HRME, AEGS), each a 503; four state_read_failed. The stock publisher asks again only for the codes of BUCKET_TRANSIENT_CODES: a passing code not in it would end a run.",
+   "fix_note": "one rule (FINAL_STATUS, TRANSPORT, transient) as one text in terminal-publisher, asset-publisher and terminal-api; terminal-api reads through Bucket._get with short waits within 6 s",
+   "author_test": "By its author only: terminal-api 261, terminal-publisher 427, asset-publisher 32, scripts/tests/test_bucket_rule.py 6; publication_check_job.py on the real bucket and database: 418 files before the deploy and 380 of other tickers after it, 0 differences; a daily run on the new code wrote 0 files.",
+   "recheck_action": "Run each service's Bucket against a fake that cancels one read in ten with 16 threads: no run ends, no request answers 503, and a missing object answers at once. In terminal-api: hold the bucket down for a minute under 40 parallel requests and measure the threads and the time of the other routes. Read the bucket_retry lines of a week (code, status) and every request_failed of terminal-api: none of a ClientError that a second ask would have mended. Compare the published files of a day before and after with verify. Look at the other S3 clients (market-ai-orc result_store.py, market-sql-governor store.py, market-audit-store storage.py) for the same gap.",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "from": "fix",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "terminal-api dan publisher",
+   "fix_commits": [
+    "33362c47d"
+   ],
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1160"
+  },
+  {
+   "key": "errors/M1161",
+   "finding_id": "M1161",
+   "title": "a coin added to a stock's chart ended the stock's live prices",
+   "errors": [
+    "M1161"
+   ],
+   "finding": "ERRORS M1161 symptom: a stock's chart with a coin added asks GET /api/v1/live/bars?tickers=BBRI,IHSG,CRYPTO:BTC, answered 422; the page asks again every 30 s and shows no live candle, no badge and no message.",
+   "fix_note": "the stream takes both kinds of codes, each from its own Redis (live_prices.events with parts); the chart's own source decides the timeframes and the status",
+   "author_test": "By its author only: tests/test_live_assets.py (both orders, one source away and back, 30M), live_check_assets.mjs D3 and D4.",
+   "recheck_action": "On the beta during a session of the exchange: a stock with a coin added, a coin with a stock added, on D and 15M; both lines move and the badge is the chart's own. Stop one Redis in a test and see that the other chart goes on. Look for other requests that carry a list of tickers and are refused whole for one of them.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1161",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "257a1467f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1162",
+   "finding_id": "M1162",
+   "title": "a coin added to a stock's intraday chart stood seven hours off; at 4H a flat line",
+   "errors": [
+    "M1162"
+   ],
+   "finding": "ERRORS M1162 symptom: BTC added to BBRI at 15M held another moment's price on 1,622 of 1,623 candles (09:00 UTC on 09:00 WIB); at 4H no candle of the coin was found.",
+   "fix_note": "another ticker's intraday bars are keyed on the chart's clock; a candle without a bar of the same open holds the last close before it (data/live.ts load clock, alignBars)",
+   "author_test": "By its author only: live_check_assets.mjs D1/D2 (15M 1,887 candles, 4H 170, all equal; the unchanged build fails), asset_door.test.ts \"an added instrument's intraday bars\".",
+   "recheck_action": "Compare the added line with the coin's own chart at the same moments on every intraday timeframe, both ways round (a stock on a coin's chart: nights and weekends hold the last close), in Return mode too. Two IDX stocks, one of them thinly traded: the line may differ from before only where the chart's own ticker has no bar.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1162",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "257a1467f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1163",
+   "finding_id": "M1163",
+   "title": "the live prices' look check was red for three lines the page had outgrown",
+   "errors": [
+    "M1163"
+   ],
+   "finding": "ERRORS M1163 symptom: live_check.mjs on 36a4e95a0 ended with three failures (42 page errors, the countdown block 45 px against 43.2, the view 0.43 candles later) while the page was right.",
+   "fix_note": "the addresses the stand-in does not serve are named, a label is 21/12 of the font, the view is compared after the plot's own change of width",
+   "author_test": "By its author only: live_check.mjs ends in PASS on the unchanged live prices of a stock.",
+   "recheck_action": "Break the page on purpose (a build that drops the kept zoom, a countdown on a row of its own, an uncaught error) and see each line go red.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1163",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "257a1467f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/crypto-pages-t3",
+   "finding_id": "T3",
+   "title": "EXEC-CRYPTO-PAGES T3: the live prices of a coin in the Terminal (beta, administrator)",
+   "errors": [],
+   "finding": "Check on the beta: the newest candle of ten coins (large, tiny price, quiet, each exchange) on every timeframe equals Redis-Assets and TradingView at the same moment; the badge says Live with the UTC time and the countdown ends with the bar; a new bar joins without a jump of the view; over 00:00 UTC the old and the new day are both there, also between midnight and the publisher's run; a tab hidden for an hour and shown again is whole; Statistics against BTCUSDT and the indicators follow. That a stock's live prices are as before. That nobody without the asset data set gets a coin's bar, on the beta and on the live site, whatever is written in the address. That the user edge-bff reads Redis-Assets as can only read asset:* and hear asset:live. The cost of a coin's 5M chart left open for an hour: memory, processor, bytes. Seen by the author on 2026-12-26: on 5M the price axis of BTC starts its digits less than 1 px right of the drawing toolbar, on D 6 px; judge it on every timeframe and with a six-digit price.",
+   "fix_note": "",
+   "author_test": "By its author only: apps/edge-bff/tests/test_live_assets.py (9), apps/asset-redis-worker/test_worker.py (2 new), asset_door.test.ts and live_candles.test.ts, live_check_assets.mjs (32 lines), live_check.mjs (a stock, PASS), look_check_assets.mjs 65/65; the whole way with TradingView and a local Redis: 1,892 rows, 0 differ. On the beta (2026-12-26): verification/asset_door/t3_live_check.py, 10 coins, 3,959 closed candles against TradingView, 0 differ.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "verification/terminal_api/terminal_look/live_check_assets.mjs",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "257a1467f"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1164",
+   "finding_id": "M1164",
+   "title": "the Screener guide's line pointers stale for the fourth time: a CI job red on main",
+   "errors": [
+    "M1164"
+   ],
+   "finding": "ERRORS M1164 symptom: 28 pointers of SCREENER_ONBOARDING.md into publisher.py and bucket.py no longer name the line of their symbol; the job screener-worker of the look-ahead gate red on 36a4e95a0.",
+   "fix_note": "33 pointers moved by git's diff between the guide's last commit and the tree",
+   "author_test": "By its author only: tests/onboarding_pointers.test.ts 2 of 2.",
+   "recheck_action": "Read ten moved pointers with a range by eye: the range still ends where the cited code ends.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1164",
+>>>>>>> origin/main
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+<<<<<<< HEAD
    "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
@@ -56231,10 +56421,59 @@
    "fix_note": "verification/screener/new_screener/page.ts (fitRows), page.css",
    "author_test": "By its author only: gates.cjs look, five windows, many, some, few and no stocks, 10 and 25 rows a page.",
    "recheck_action": "",
+=======
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Dokumen dan CI",
+   "fix_commits": [
+    "257a1467f"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/asset-price-onboarding-doc",
+   "finding_id": "UD707",
+   "title": "ASSET_PRICE_ONBOARDING.md: the road of a new asset's prices from the outside source to the Terminal",
+   "errors": [],
+   "finding": "Follow the document for gold (section 8) on paper, with nothing but it and what it names: is every step possible, in that order, and is anything asked of the reader that is written nowhere? Check section 5 against the code for other limits of a market that closes (terminal-api, the page's week and month candles, the live badge, the countdown). Check every trap of section 6 against its ERRORS entry. Is there a mistake of 24 and 25 December in ERRORS_AND_SOLUTIONS.md or RAILWAY_CHANGELOG.md that section 6 leaves out?",
+   "fix_note": "",
+   "author_test": "By its author only: scripts/tests/test_asset_price_onboarding_doc.py (16: files, incidents, services, limits still in the code, the checklist, AGENTS.md).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ASSET_PRICE_ONBOARDING.md",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "257a1467f"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1165",
+   "finding_id": "M1165",
+   "title": "a coin priced at 1 and more was written with two decimals",
+   "errors": [
+    "M1165"
+   ],
+   "finding": "ERRORS M1165 symptom (the user, 2026-12-26, two pictures): UNI written 4.38 on the axis, the last price, the legend, an added line and the tab; TradingView writes UNIUSDT 4.379. 48 of the 108 coins at 1 and more have a finer step.",
+   "fix_note": "the source's own decimals per pair (asset_venue.price_decimals, migration 008) through the manifest and the asset list to the page and the tab; the axis room takes the widest digits",
+   "author_test": "By its author only: test_loader/test_daily/test_publisher, look_check_assets.mjs F1/F2, asset_door.test.ts.",
+   "recheck_action": "Compare one price on the page with TradingView for a cheap, a middle and a dear coin (PEPE, UNI, BTC) at D and 5M: axis, last price, legend, crosshair, a coin added to another chart, the tab; shares and bonds unchanged; the axis labels clear of the drawing toolbar at 5M.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1165",
+>>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
+<<<<<<< HEAD
    "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
@@ -56256,10 +56495,34 @@
    "fix_note": "verification/screener/new_screener/dummy.ts, sample.ts, purge.mjs, build.mjs; apps/screener-table/src/keys.ts, screen.ts, calc.ts (WITHIN moved)",
    "author_test": "By its author only: gates.cjs load, look.cjs (112 states against the page with every style), checks.cjs all and walk, the service tests.",
    "recheck_action": "",
+=======
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "7a2dc08b3"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1166",
+   "finding_id": "M1166",
+   "title": "a pair written with its exchange, a coin named by its symbol",
+   "errors": [
+    "M1166"
+   ],
+   "finding": "ERRORS M1166 symptom: \"Benchmark · BINANCE:BTCUSDT\" and \"Binance BINANCE:UNIUSDT · times in UTC\" on the page; the user (2026-12-26): \"kalau pairnya adalah BTCUSDT then we should display it as BTCUSDT\".",
+   "fix_note": "the publisher writes the pair as its exchange names it; the page calls the instrument by its pair everywhere, its volume by the coin",
+   "author_test": "By its author only: test_publisher.py, asset_door.test.ts, look_check_assets.mjs A1/A9/A12/B2/B4.",
+   "recheck_action": "Look for any place that still writes the coin's symbol alone or the exchange before the pair (header, tag, Statistics, legend of an added line, search, dialogs, notes, export, document title); find a coin by its symbol, its pair and its name; a renamed coin (SANC, pair CLOUDUSDT).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1166",
+>>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
+<<<<<<< HEAD
    "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
@@ -56281,10 +56544,34 @@
    "fix_note": "verification/screener/new_screener/page.ts, window.css",
    "author_test": "By its author only: gates.cjs look, 163 rows in four windows.",
    "recheck_action": "",
+=======
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "7a2dc08b3"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1167",
+   "finding_id": "M1167",
+   "title": "a coin's tab in EDGE without its logo",
+   "errors": [
+    "M1167"
+   ],
+   "finding": "ERRORS M1167 symptom (the user, 2026-12-26, picture): the tab of UNI shows the general chart icon, \"UNI\", \"4.47\"; the same in Recently opened.",
+   "fix_note": "the Terminal tells the shell how the instrument is written (name, decimals, logo version); kept with the tab and its Recently opened entry",
+   "author_test": "By its author only: workspace-tabs.test.ts, test_opening_ahead_browser.py in the real shell.",
+   "recheck_action": "Open two coins and a stock in tabs, reload, close and reopen the browser, sign out and in: each tab and Recently opened entry keeps its own logo, name and decimals; change a coin tab to a stock and back; a duplicate; a pinned tab; a plan without the asset shelf.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1167",
+>>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
+<<<<<<< HEAD
    "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
@@ -56307,10 +56594,34 @@
    "fix_note": "verification/screener/new_screener/window.css, page.css",
    "author_test": "By its author only: gates.cjs look at 125% and 150%, three scroll places.",
    "recheck_action": "",
+=======
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "7a2dc08b3"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1169",
+   "finding_id": "M1169",
+   "title": "the archive step's test red when the step took under half a second",
+   "errors": [
+    "M1169"
+   ],
+   "finding": "ERRORS M1169 symptom: test_archive.py::test_the_older_part_arrives_whole_and_only_once red once, green in the next seven runs.",
+   "fix_note": "the test takes the seconds out before it compares",
+   "author_test": "By its author only: 8 runs.",
+   "recheck_action": "Run the test with archive.py's clock held still (0 seconds) and with a slow one.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1169",
+>>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
+<<<<<<< HEAD
    "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
@@ -56332,10 +56643,34 @@
    "fix_note": "apps/screener-table/catalog.json, src/keys.ts (unitOf), src/screen.ts, src/duck.ts, src/series.json",
    "author_test": "By its author only: table.test.ts and service.test.ts on the invented market; the real files not calculated again.",
    "recheck_action": "",
+=======
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Dokumen dan CI",
+   "fix_commits": [
+    "7a2dc08b3"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1170",
+   "finding_id": "M1170",
+   "title": "every opening of a Terminal tab waited for one more file from another region",
+   "errors": [
+    "M1170"
+   ],
+   "finding": "ERRORS M1170 symptom (the user, 2026-12-26): \"saya merasa sekarang load asset malah tambah lama, baik untuk saham dan crypto\"; the opening's /bundle 926-1,349 ms in 4 of 4 openings, a median of 162 ms before crypto.",
+   "fix_note": "each shelf's state.json is read by a thread of its own (app/bucket.py keep)",
+   "author_test": "By its author only: test_state_read.py, ud714_live_check.py on Railway.",
+   "recheck_action": "Read the times of the beta's openings in the HTTP log over a day; a publication while pages are open: the new files come within two minutes, no 404 of a replaced file; a restart of terminal-api: the first request; the bucket refusing for some minutes.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1170",
+>>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
+<<<<<<< HEAD
    "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
@@ -56357,10 +56692,34 @@
    "fix_note": "verification/screener/new_screener/page.ts (the scroll listener, wholeMenu)",
    "author_test": "By its author only: gates.cjs ends, every list in three windows.",
    "recheck_action": "",
+=======
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "15c1da92e"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1171",
+   "finding_id": "M1171",
+   "title": "tabs not shown kept drawing their live prices",
+   "errors": [
+    "M1171"
+   ],
+   "finding": "ERRORS M1171 symptom (the user, 2026-12-26): \"switcihg tabs, tambah tabs jadi lebh lama juga\"; a change of tab 0.62-1.84 s with four coin tabs open, the fourth coin tab opened in 7.3 s (4x slowed processor).",
+   "fix_note": "shared/seen.ts: what repeats rests in a tab nobody sees and catches up in one piece",
+   "author_test": "By its author only: test_tabs_live_browser.py, seen.test.ts, the live, multi-chart and look checks.",
+   "recheck_action": "Eight tabs (coins, stocks in market hours, a multi-chart, Watchlist, Alerts): change and open tabs, leave one hidden for over a minute and over a new candle, come back: the newest price, no gap, the countdown runs; the browser's own tab put away and back; an alert fired meanwhile is on the Alerts tab.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1171",
+>>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
+<<<<<<< HEAD
    "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
@@ -56382,10 +56741,34 @@
    "fix_note": "verification/screener/new_screener/page.ts (fitRows), page.css",
    "author_test": "By its author only: gates.cjs look, 0, 1, 2 and 12 conditions in five windows.",
    "recheck_action": "",
+=======
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "15c1da92e"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1172",
+   "finding_id": "M1172",
+   "title": "an opening waited now and then for the database's disk",
+   "errors": [
+    "M1172"
+   ],
+   "finding": "ERRORS M1172 symptom: 36 grant_slow of terminal-api between 24 and 26 December 2026, 25 of them nearly all in the step commit (0.5-1.6 s), while a person waited for the opening.",
+   "fix_note": "the transactions that write only a grant's records do not wait for the disk (store.tx(records=True)); the tidying has its own thread",
+   "author_test": "By its author only: test_grant_commit.py, commit_wait_check.py and ud714_live_check.py on Railway.",
+   "recheck_action": "Read grant_slow of terminal-api over a week: no commit step over 100 ms. The audit rows of an hour of use against the requests of the HTTP log: none missing. The quota of a limited account refuses at its limit with several requests at once. A sign-in, a password change and an administrator's change still wait (synchronous_commit on).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1172",
+>>>>>>> origin/main
    "run": "",
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
+<<<<<<< HEAD
    "runs_on": "branch",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
@@ -56420,6 +56803,16 @@
    "from": "fix",
    "area": "New Screener: the page on made-up data",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1199"
+=======
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "5460dc6bf"
+   ],
+   "from": "fix"
+>>>>>>> origin/main
   }
  ]
 }

@@ -22,6 +22,7 @@ Reads candles from TradingView into Postgres-Assets (EXEC-ASSET-DOOR). A one-sho
 | `crosscheck` | compares 1W and 1M of five assets with the source's own |
 | `quality` | counts bars per class, timeframe and day |
 | `report` | one verdict per asset (PASS, NOTE, FAIL) in the log |
+| `precision` | `asset_venue.price_decimals` of the pairs in use, from the source's own price scale (anonymous, 486 pairs in seconds); an unanswered pair keeps what it has. `daily` does it too |
 | `prepare` | as the owner, before `daily`: next year's 5m partition, the logins of the Telegram buttons, of the live worker and of asset-publisher (each once its password variable is set) |
 | `daily` | the closed candles since the last stored one, for every active asset (below) |
 

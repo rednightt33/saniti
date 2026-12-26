@@ -95,6 +95,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
   per reading); what a press will surely ask, and no plan counts, asked when the pointer rests on it (M1087, M1088); a drag (column border, splitter, edge) applied once
   per animation frame, the still parts measured at its start and the end-state fits at its end (M972; PAGE_PERFORMANCE.md
   rule 3).
+- [ ] **[KS-13]** What runs by a stream, a clock or a poll draws and asks nothing in an EDGE tab that is not shown, with several tabs
+  open and the stream running, and is on the newest values when shown again (M1171; `shared/seen.ts`).
 - [ ] **[KS-41]** A window, menu or form opened from an object (an indicator, a line, a row) opened once from each kind of it:
   its first choice fits the object, its lists hold that object and what it is compared with, the numbers the object already
   has are filled in and followed; opened from a neutral button it is complete.

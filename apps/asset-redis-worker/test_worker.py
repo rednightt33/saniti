@@ -166,6 +166,7 @@ class TradingView:
     def __init__(self, series):
         self.series, self.open, self.beats = series, {}, 0
         self.deaf, self.asked, self.deleted = {}, [], []    # symbol -> how many of its next questions get no answer
+        self.delays = {}                                    # symbol -> the seconds it is held back (TradingView names none at 0)
 
     async def __call__(self, ws):
         names = {}
@@ -177,7 +178,9 @@ class TradingView:
                         continue
                     m = json.loads(m)
                     if m["m"] == "resolve_symbol":
-                        names[m["p"][0]] = json.loads(m["p"][2][1:])["symbol"]
+                        symbol = names[m["p"][0]] = json.loads(m["p"][2][1:])["symbol"]
+                        info = {"delay": self.delays[symbol]} if symbol in self.delays else {}
+                        await ws.send(w.frame(json.dumps({"m": "symbol_resolved", "p": [m["p"][0], "sym", info]})))
                     elif m["m"] == "chart_delete_session":
                         self.deleted.append(names[m["p"][0]])
                     elif m["m"] == "create_series":
@@ -218,6 +221,7 @@ def test_the_whole_way_with_a_drop_an_empty_redis_and_a_move(monkeypatch):
     monkeypatch.setattr(w, "HEARTBEAT_S", 0.2)
     now = {"t": D0 + 12 * 3600 + 10}
     tv = TradingView({s: dict(bars(D0 - 5 * DAY, D0 + 12 * 3600, i)) for i, s in enumerate(("BINANCE:AUSDT", "OKX:BUSDT", "GATE:BUSDT"))})
+    tv.delays["OKX:BUSDT"] = 600
     scope = [("CRYPTO:A", "BINANCE:AUSDT"), ("CRYPTO:B", "OKX:BUSDT")]
 
     async def same(client, asset_id, symbol):
@@ -246,6 +250,7 @@ def test_the_whole_way_with_a_drop_an_empty_redis_and_a_move(monkeypatch):
                 await until(both)
                 await until(lambda: same(client, "CRYPTO:B", "OKX:BUSDT"))
                 assert await client.hgetall(w.VENUES) == dict(scope)
+                assert await client.hgetall(w.DELAY) == {"CRYPTO:A": "0", "CRYPTO:B": "600"}
                 # a push, and the new bar that TradingView sends as a one-bar timescale_update (ERRORS M670)
                 t = D0 + 12 * 3600
                 await tv.trade("BINANCE:AUSDT", t, bar(t)[1], "timescale_update")
@@ -268,6 +273,7 @@ def test_the_whole_way_with_a_drop_an_empty_redis_and_a_move(monkeypatch):
                 await client.flushdb()
                 await until(both)
                 await until(lambda: same(client, "CRYPTO:B", "OKX:BUSDT"))
+                assert await client.hgetall(w.DELAY) == {"CRYPTO:A": "0", "CRYPTO:B": "600"}
                 # the cron moved B to another exchange, and A was dropped
                 scope[:] = [("CRYPTO:B", "GATE:BUSDT")]
                 task.cancel()
@@ -276,6 +282,7 @@ def test_the_whole_way_with_a_drop_an_empty_redis_and_a_move(monkeypatch):
                 try:
                     await until(lambda: same(client, "CRYPTO:B", "GATE:BUSDT"))
                     assert await client.keys("asset:bars:*:CRYPTO:A") == [] and await client.hgetall(w.VENUES) == dict(scope)
+                    assert await client.hgetall(w.DELAY) == {"CRYPTO:B": "0"}      # the new exchange's own
                     # an hour after midnight the oldest day leaves
                     now["t"] = D0 + DAY + 3700
                     await worker.prune(now["t"])
@@ -443,6 +450,8 @@ def test_scope_and_day_are_read_with_the_reader_role(monkeypatch):
         conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
         for f in sorted(root.glob("*.sql")):
             conn.execute(f.read_text())
+        # a class is named before its assets (migration 007: asset_catalog.asset_class must be a row of asset_class)
+        conn.execute("INSERT INTO asset_class (asset_class, class_name) VALUES ('FX', 'Currencies')")
         conn.execute("""INSERT INTO asset_catalog (asset_id, asset_class, symbol, name, calendar, status, status_reason) VALUES
             ('CRYPTO:A','CRYPTO','A','A','24/7 UTC','active',NULL), ('CRYPTO:B','CRYPTO','B','B','24/7 UTC','skipped','DROPPED'),
             ('FX:EURUSD','FX','EURUSD','E','FX 24/5','active',NULL)""")
@@ -460,3 +469,50 @@ def test_scope_and_day_are_read_with_the_reader_role(monkeypatch):
     with pytest.raises(psycopg.errors.ReadOnlySqlTransaction):
         with w.pg() as conn:
             conn.execute("DELETE FROM asset_price")
+
+
+def test_the_readers_name_and_password_are_whole_or_absent():
+    good = "x" * 24
+    assert w.reader_of({}) is None and w.reader_of({"REDIS_READER_USER": "site", "REDIS_READER_PASSWORD": good}) == ("site", good)
+    for user, password in (("site", ""), ("", good), ("site", "short"), ("default", good), ("a b", good), ("a>b", good)):
+        with pytest.raises(ValueError):
+            w.reader_of({"REDIS_READER_USER": user, "REDIS_READER_PASSWORD": password})
+
+
+@needs_redis
+def test_the_sites_user_reads_these_keys_and_nothing_else(monkeypatch):
+    """The user the worker makes reads what edge-bff reads, is refused everything else, and comes back after Redis forgot it."""
+    from redis.asyncio import Redis
+    from redis.exceptions import NoPermissionError, RedisError
+
+    monkeypatch.setattr(w, "HEARTBEAT_S", 0.02)
+    password = "p" * 32
+
+    async def main():
+        async with Redis.from_url(REDIS, decode_responses=True) as owner:
+            await owner.flushdb()
+            await owner.set(w.EPOCH, 1)
+            await owner.hset(w.key("1D", "CRYPTO:A"), mapping={"1": "[]"})
+            await owner.set("other", 1)
+            worker = w.Worker(owner, RedisError, reader=("site", password))
+            beat = asyncio.create_task(worker.heartbeat())
+            known = lambda: owner.execute_command("ACL", "GETUSER", "site")   # noqa: E731
+            try:
+                await until(known)
+                await owner.execute_command("ACL", "DELUSER", "site")          # what a restart does
+                await until(known)
+            finally:
+                beat.cancel()
+                await asyncio.gather(beat, return_exceptions=True)
+            async with Redis.from_url(REDIS, username="site", password=password, decode_responses=True) as site:
+                assert await site.hgetall(w.key("1D", "CRYPTO:A")) == {"1": "[]"} and await site.hgetall(w.HEARTBEAT)
+                news = site.pubsub()
+                await news.subscribe(w.CHANNEL)
+                assert (await news.get_message(timeout=1))["type"] == "subscribe"
+                await news.aclose()
+                for refused in (("HSET", w.VENUES, "a", "b"), ("DEL", w.VENUES), ("PUBLISH", w.CHANNEL, "x"), ("HGETALL", "other"), ("GET", w.EPOCH),
+                                ("KEYS", "*"), ("FLUSHDB",), ("ACL", "LIST"), ("CONFIG", "GET", "*"), ("SUBSCRIBE", "idx:live")):
+                    with pytest.raises(NoPermissionError):
+                        await site.execute_command(*refused)
+            await owner.execute_command("ACL", "DELUSER", "site")
+    asyncio.run(main())

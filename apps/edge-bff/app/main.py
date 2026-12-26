@@ -362,6 +362,8 @@ def create_app(settings=None, store=None, orc=None):
     # EXEC-IDX-REDIS-PILOT tahap 1 (D-1 A): the live last bar, read from Redis with the worker's read-only user; one
     # subscriber per process, started with the loops (app/live_prices.py); None while EDGE_LIVE_REDIS_URL is unset
     live = live_prices.LiveHub(settings.live_redis_url) if settings.live_redis_url else None
+    # EXEC-CRYPTO-PAGES T3: the asset door's own Redis, the same way; None while EDGE_ASSET_REDIS_URL is unset
+    asset_live = live_prices.AssetHub(settings.asset_redis_url) if settings.asset_redis_url else None
 
     def start_loops():
         """The background loops (EXEC-MU-ACCOUNTS beta/live: each with its own switch, config.py; EDGE_WORKER_ENABLED=false
@@ -374,8 +376,9 @@ def create_app(settings=None, store=None, orc=None):
         if settings.multiuser and not (settings.worker_enabled and settings.email_enabled):
             # no registration or reset code leaves this instance; visible, as an intended sender-less one must be
             startup_log.error(json.dumps({'event': 'email_sender_off', 'site': settings.site}))
-        if live is not None:
-            started['tasks'].append(asyncio.create_task(live.run()))
+        for one in (live, asset_live):
+            if one is not None:
+                started['tasks'].append(asyncio.create_task(one.run()))
         # UD234 (the user 2026-12-14: "2 ya"): the page files' caches are filled as the site's owner a few seconds after
         # the start, so the first visitor after a deploy no longer waits for the bucket in another region per file
         async def warm_pages():
@@ -519,8 +522,9 @@ def create_app(settings=None, store=None, orc=None):
         if terminal_http['client'] is not None and hasattr(terminal_http['client'], 'aclose'):
             await terminal_http['client'].aclose()
         await radar.aclose()                          # EXEC-RADAR R6 (QA 2026-11-14): its client too
-        if live is not None:
-            await live.aclose()
+        for one in (live, asset_live):
+            if one is not None:
+                await one.aclose()
         await overview.aclose()
         await sector.aclose()
         await corp_actions.aclose()
@@ -1080,7 +1084,7 @@ def create_app(settings=None, store=None, orc=None):
         return await forward_terminal('POST', path, request, p)
 
     # EXEC-IDX-REDIS-PILOT tahap 1: /api/v1/live/bars, the chart's live last bar (terminal.dataset:live, lab: the beta only)
-    live_prices.routes(app, auth, live)
+    live_prices.routes(app, auth, live, asset_live)
 
     # EDGE backtest (CONTRACT.md section 9): /api/v1/backtests... with this session (writes with CSRF, as /api/v1/runs)
     # EXEC-MU-ACCOUNTS Phase 1: every router takes routes(app, auth) (auth.principal, auth.writer, auth.need, auth.admin)

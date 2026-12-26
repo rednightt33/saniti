@@ -40,6 +40,8 @@ def world(db, monkeypatch):  # noqa: F811
     s = Source()
     monkeypatch.setattr(tv, "fetch_bars", s.bars)
     monkeypatch.setattr(tv, "fetch_daily", lambda x, **k: s.bars(x, "1D", **k))
+    s.scales = {"BINANCE:AAAUSDT": 1000, "GATE:BBBUSDT": 10 ** 8}
+    monkeypatch.setattr(tv, "resolve", lambda symbols, **_: {x: {"pricescale": s.scales[x], "minmov": 1, "fractional": False} for x in symbols if x in s.scales})
     s.now = A0 + 300
     loader.backfill(URL, db, "a")
     db.execute("INSERT INTO asset_venue_tier (asset_class, venue, tier_rank, quotes, venue_name) VALUES ('CRYPTO', 'KRAKEN', 9, '{USDT,USD}', 'Kraken')")
@@ -130,6 +132,20 @@ def test_a_changed_scale_holds_the_whole_asset(world):
 def test_a_hole_the_source_can_no_longer_fill_is_told(world):
     world.depth = {"5m": 3 * DAY}
     assert world.day(20)["holes"] == ["CRYPTO:AAA", "CRYPTO:BBB"]
+
+
+def test_the_pairs_in_use_keep_the_sources_decimals(world, monkeypatch, capsys):
+    """UD714, ERRORS M1165: read every day for the primary pair; no answer or a failure keeps what is there and stops nothing."""
+    held = lambda: dict(world.db.execute("SELECT venue_symbol, price_decimals FROM asset_venue").fetchall())   # noqa: E731
+    assert set(held().values()) == {None}
+    world.day(11)
+    assert held() == {"BINANCE:AAAUSDT": 3, "GATE:AAAUSDT": None, "GATE:BBBUSDT": 8, "KRAKEN:BBBUSD": None}      # the pair in use alone
+    world.scales = {"BINANCE:AAAUSDT": 100}                    # the exchange changed its step; the other pair gave no answer
+    world.day(12)
+    assert held()["BINANCE:AAAUSDT"] == 2 and held()["GATE:BBBUSDT"] == 8
+    monkeypatch.setattr(tv, "resolve", lambda symbols, **_: 1 / 0)
+    capsys.readouterr()
+    assert world.day(13)["failed"] == [] and held()["BINANCE:AAAUSDT"] == 2 and "precision_failed" in capsys.readouterr().out
 
 
 def silence(conn):

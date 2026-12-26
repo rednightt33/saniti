@@ -2,7 +2,9 @@
    of the asset door (a coin first) in the Terminal, measured in the browser on the stand-in's made-up assets
    (asset_shelf.mjs: two classes, so nothing here can pass by the word "crypto").
 
-     node verification/terminal_api/terminal_look/look_check_assets.mjs <out folder> <DATA folder>
+     node verification/terminal_api/terminal_look/look_check_assets.mjs <out folder> <DATA folder> [parts: A, B, D, E, F; all]
+
+   The parts stand alone, so several run at once.
 
    DATA holds the exported rows of the stock the page falls back to and switches to (px_BBRI.json, bk_BBRI.json: real rows,
    out of Git); the assets need no file. Build the Terminal first (apps/edge-bff/terminal: npm run build).
@@ -15,7 +17,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { serve, needFiles } from './serve.mjs';
 
-const [OUT, DATA = process.env.LOOK_DATA] = process.argv.slice(2);
+const [OUT, DATA = process.env.LOOK_DATA, PARTS = 'ABDEF'] = process.argv.slice(2), on = part => PARTS.includes(part);
 if (!OUT || !DATA) throw new Error('usage: look_check_assets.mjs <out folder> <DATA folder>');
 mkdirSync(OUT, { recursive:true });
 needFiles(DATA, ['px_BBRI.json', 'bk_BBRI.json']);
@@ -42,7 +44,7 @@ const facts = p => p.evaluate(() => {
   const nav = document.querySelector('#chart').__smoothNav, chart = nav?.chart;
   return {
     sym:document.getElementById('symText')?.textContent, title:document.title, body:document.body.className,
-    unit:unit ? { text:unit.textContent, title:unit.title } : null,
+    unit:unit ? { text:unit.textContent, title:unit.title } : null, where:document.getElementById('symText')?.title,
     tfs:[...document.querySelectorAll('#timeframeGroup button')].map(b => b.textContent + (b.disabled ? '(off)' : '')),
     right:shown('.side.right'), bottom:shown('.main-col > .bottom'), events:shown('#evBtn'), rail:document.querySelector('.chart-wrap').classList.contains('ev-rail'),
     wrap:r('.chart-wrap'), chart:r('#chart'),
@@ -56,13 +58,13 @@ const facts = p => p.evaluate(() => {
 });
 
 /* ---------------------------------------------------------------- A: a coin's page ---------------------------------------------------------------- */
-{ const s = await serve(DATA, 'BBRI'); s.shelf.on = true;
+if (on('A')) { const s = await serve(DATA, 'BBRI'); s.shelf.on = true;
   for (const [nm, width] of WIDTHS) {
     const { p, errs, close } = await open(s, 'CRYPTO:PEPE', { width });
     const box = await p.locator('#chart').boundingBox(); await p.mouse.move(box.x + box.width * .6, box.y + box.height * .4); await p.waitForTimeout(300);
     const f = await facts(p);
-    check(`A1 a coin's page (${nm}): its own symbol, never its code, in the pill and the title; the currency of its prices beside it with the exchange, the pair and the clock`,
-      f.sym === 'PEPE' && f.title === 'PEPE · Market Lab' && f.unit?.text === 'USDT' && f.unit.title === 'Binance PEPEUSDT · times in UTC' && !/CRYPTO:/.test(await p.locator('.tvbar').innerText()), f);
+    check(`A1 a coin's page (${nm}): its pair (UD714), never its code, in the pill and the title; no currency beside a name that says it; the exchange, the pair and the clock in the name's tooltip`,
+      f.sym === 'PEPEUSDT' && f.title === 'PEPEUSDT · Market Lab' && f.unit === null && f.where === 'Binance PEPEUSDT · times in UTC' && !/CRYPTO:/.test(await p.locator('.tvbar').innerText()), f);
     check(`A2 a coin's page (${nm}): no Flow Timeline, no right side, no Events button, no events rail; the chart ends where its frame ends`,
       /\bno-broker\b/.test(f.body) && !f.right && !f.bottom && !f.events && !f.rail && Math.abs(f.wrap.b - f.chart.b) <= 1 && Math.abs(f.wrap.b - 900) <= 1, f);
     check(`A3 a coin's page (${nm}): its own timeframes, 30M among them, every one enabled`, f.tfs.join(' ') === '5M 15M 30M 1H 4H D W M', f.tfs);
@@ -99,7 +101,7 @@ const facts = p => p.evaluate(() => {
         range:(() => { const ink = document.createRange(); ink.selectNodeContents(range);       // the text's own width in parts of a pixel: 0.1 px over its line is an ellipsis
           return { text:range.textContent, cut:Math.round((ink.getBoundingClientRect().width - range.getBoundingClientRect().width) * 100) / 100, room:range.clientWidth, title:range.title } })() } });
     check(`A9 Statistics of a coin (${nm}): Relative performance against the benchmark its market names (BTCUSDT), no word of IHSG`,
-      !st.hidden && st.head === 'Benchmark · BTCUSDT' && st.legend === 'PEPE BTC' && /^PEPE /.test(st.rows[0]) && /^BTC /.test(st.rows[1]) && /^Difference /.test(st.rows[2])
+      !st.hidden && st.head === 'Benchmark · BTCUSDT' && st.legend === 'PEPEUSDT BTCUSDT' && /^PEPEUSDT /.test(st.rows[0]) && /^BTCUSDT /.test(st.rows[1]) && /^Difference /.test(st.rows[2])
       && !/IHSG|CRYPTO:/.test(await p.locator('#statsPanel').innerText()), st);
     check(`A10 Statistics (${nm}): the head's range is whole (ERRORS M979): the text no wider than its line by any part of a pixel, the exact dates in its tooltip`, st.range.cut <= .05 && st.range.text.length > 5 && /^Visible range: \d{4}-/.test(st.range.title), st.range);
     /* every range the chart can show: the line is fitted again as the view moves (a drag to the left, a zoom out) */
@@ -118,12 +120,12 @@ const facts = p => p.evaluate(() => {
     await close();
   }
   /* the benchmark itself, and a class without a benchmark (another class: Metals) */
-  for (const [code, name, quote] of [['CRYPTO:BTC', 'BTC', 'USDT'], ['METAL:XAU', 'XAU', 'USD']]) {
+  for (const [code, name, own] of [['CRYPTO:BTC', 'BTCUSDT', 'BTC'], ['METAL:XAU', 'XAUUSD', 'XAU']]) {
     const { p, errs, close } = await open(s, code);
     if (await p.evaluate(() => document.getElementById('workspace').classList.contains('left-collapsed'))) { await p.click('#statsExpand'); await p.waitForTimeout(1500) }
     const st = await p.evaluate(() => ({ rel:document.querySelector('#statsPanel .st[data-sec="rel"]').hidden, dist:document.querySelector('#statsPanel .st[data-sec="dist"]').hidden,
       sym:document.getElementById('symText').textContent, unit:document.querySelector('#symbolPill .fi-unit')?.textContent, vol:document.getElementById('volVal').textContent, body:document.body.className }));
-    check(`A12 ${code}: nothing to compare with, so no Relative performance; the rest of its page as any asset's`, st.rel && !st.dist && st.sym === name && st.unit === quote && st.vol.endsWith(' ' + name) && /no-broker/.test(st.body) && !errs.length, { st, errs });
+    check(`A12 ${code}: nothing to compare with, so no Relative performance; the rest of its page as any asset's`, st.rel && !st.dist && st.sym === name && st.unit === undefined && st.vol.endsWith(' ' + own) && /no-broker/.test(st.body) && !errs.length, { st, errs });
     await close();
   }
   /* an intraday chart: the market's clock in its note */
@@ -156,8 +158,22 @@ async function axisInk(p) {
   return { ok:last > TOOLBAR && first > TOOLBAR + 2, first, last, axis:g.axis };
 }
 
+/* ---------------------------------------------------------------- F: the decimals of the source ---------------------------------------------------------------- */
+if (on('F')) { const s = await serve(DATA, 'BBRI'); s.shelf.on = true;
+  /* UD714 (the user 2026-12-26, UNIUSDT: 4.38 here, 4.379 on TradingView; ERRORS M1165): the price is written with the decimals its source
+     gives, whatever its size, also on another instrument's chart */
+  const written = p => p.evaluate(() => { const chart = document.querySelector('#chart').__smoothNav.chart; return chart.panes()[0].getSeries().map(x => [x.seriesType(), x.priceFormatter().format(12.4)]) });
+  for (const [code, name, want] of [['CRYPTO:LINK', 'LINKUSDT', '12.400'], ['CRYPTO:BTC', 'BTCUSDT', '12.40'], ['CRYPTO:DOGE', 'DOGEUSDT', '12.40000'], ['CRYPTO:PEPE', 'PEPEUSDT', '12.40000000'], ['BBRI', 'BBRI', '12']]) {
+    const { p, close } = await open(s, code); const w = await written(p), candle = w.find(x => x[0] === 'Candlestick')?.[1], legend = await p.evaluate(() => document.getElementById('flowTip').innerText.replace(/\s+/g, ' '));
+    check(`F1 ${name}: its price has the decimals of its source (${want}), the candle's change too`, candle === want && (code === 'BBRI' || (/[+−][\d,]*\.?(\d*) \(/.exec(legend)?.[1] ?? '').length === (want.split('.')[1] || '').length), { candle, legend });
+    await close(); }
+  { const { p, close } = await open(s, 'CRYPTO:PEPE'); await p.evaluate(() => localStorage.setItem('ml.assets.v1', JSON.stringify([{ ticker:'CRYPTO:LINK', opts:{} }]))); await p.reload(); await p.waitForFunction(() => /LINKUSDT/.test(document.querySelector('.as-row')?.textContent || ''), null, { timeout:20000 }).catch(() => {}); await p.waitForTimeout(1500);
+    const w = await written(p); check('F2 a coin beside another on one chart: each price in its own decimals', w.some(x => x[1] === '12.400') && w.some(x => x[1] === '12.40000000'), w); await close(); }
+  s.close();
+}
+
 /* ---------------------------------------------------------------- B: the search ---------------------------------------------------------------- */
-{ const s = await serve(DATA, 'BBRI'); s.shelf.on = true;
+if (on('B')) { const s = await serve(DATA, 'BBRI'); s.shelf.on = true;
   for (const [nm, width] of WIDTHS) {
     const { p, close } = await open(s, 'CRYPTO:PEPE', { width });
     await p.click('#symbolPill'); await p.waitForSelector('.gp-dialog');
@@ -173,15 +189,15 @@ async function axisInk(p) {
     let v = await read();
     check(`B1 the search from a coin (${nm}): the markets the list holds as pills, the coin's own chosen; the grouping has no place there`,
       v.pills.join('|') === 'All|IDX|Crypto|Metals' && v.on.join() === 'Crypto' && v.selected.join() === 'Crypto' && v.toggle === null && v.focus, v);
-    check(`B2 the search (${nm}): eight whole rows at rest, a row names the asset by its symbol with its exchange and market, nothing cut`,
-      Math.abs(v.whole - 8) < .02 && v.rows[0] === 'BT BTC Bitcoin Binance Crypto' && v.cut === 0 && v.dialog && v.placeholder === 'Search ticker or name', v);
+    check(`B2 the search (${nm}): eight whole rows at rest, a row names the asset by its pair with its exchange and market, nothing cut`,
+      Math.abs(v.whole - 8) < .02 && v.rows[0] === 'BT BTCUSDT Bitcoin Binance Crypto' && v.cut === 0 && v.dialog && v.placeholder === 'Search ticker or name', v);
     if (nm === 'd1440') await p.screenshot({ path:join(OUT, 'assets_search_1440.png') });
     await p.click('.gp-mk[data-m="All"]'); await p.waitForTimeout(150); v = await read();
     check(`B3 the search on All (${nm}): the grouping is back on the pills' own line (28 px, one middle), the typing keeps the focus`,
       v.on.join() === 'All' && v.toggle && v.heights.every(h => Math.abs(h - 28) < .6) && Math.abs(v.toggle.h - 28) < .6 && v.mids.every(m => Math.abs(m - v.toggle.mid) <= 1) && v.focus && Math.abs(v.whole - 8) < .02, v);
     await p.keyboard.type('link'); await p.waitForTimeout(150);
     const typed = await p.evaluate(() => [...document.querySelectorAll('.gp-row .gp-ticker')].map(e => e.firstChild.textContent));
-    check(`B4 the search (${nm}): typing an asset's symbol finds it (never its class's word)`, typed.join() === 'LINK', typed);
+    check(`B4 the search (${nm}): typing an asset's symbol finds it (never its class's word)`, typed.join() === 'LINKUSDT', typed);
     await p.keyboard.press('Escape'); await close();
   }
   /* from a stock: All; a coin chosen builds its page in place; back to the stock, the page is the stock's again */
@@ -192,10 +208,10 @@ async function axisInk(p) {
     check('B5 the search from a stock: it opens on All', on === 'All', on);
     await p.evaluate(() => { window.__same = 1 });                 // a reload would start a new window
     await p.click('.gp-mk[data-m="Crypto"]'); await p.click('.gp-row >> text=PEPE');
-    await p.waitForFunction(() => document.getElementById('symText').textContent === 'PEPE' && !document.querySelector('.ml-boot'), null, { timeout:20000 }); await p.waitForTimeout(1200);
+    await p.waitForFunction(() => document.getElementById('symText').textContent === 'PEPEUSDT' && !document.querySelector('.ml-boot'), null, { timeout:20000 }); await p.waitForTimeout(1200);
     const coin = await facts(p), kept = await p.evaluate(() => window.__same === 1);
     check('C1 a coin chosen on a stock\'s page: built in place (no reload), and the page is the coin\'s: no broker parts, 30M, the muted Alert button',
-      kept && /no-broker/.test(coin.body) && !coin.right && !coin.bottom && coin.tfs.includes('30M') && coin.alert?.na && coin.unit?.text === 'USDT', { kept, coin });
+      kept && /no-broker/.test(coin.body) && !coin.right && !coin.bottom && coin.tfs.includes('30M') && coin.alert?.na && coin.sym === 'PEPEUSDT', { kept, coin });
     await p.click('#symbolPill'); await p.waitForSelector('.gp-dialog'); await p.click('.gp-mk[data-m="IDX"]'); await p.click('.gp-row >> text=BBRI');
     await p.waitForFunction(() => document.getElementById('symText').textContent === 'BBRI' && !document.querySelector('.ml-boot'), null, { timeout:20000 }); await p.waitForTimeout(1500);
     const after = await facts(p);
@@ -238,7 +254,7 @@ async function axisInk(p) {
   s.close(); }
 
 /* ---------------------------------------------------------------- D: who does not hold the shelf ---------------------------------------------------------------- */
-{ const s = await serve(DATA, 'BBRI');                      // the shelf closed: the session holds no '*', terminal-api refuses (as the live site)
+if (on('D')) { const s = await serve(DATA, 'BBRI');                      // the shelf closed: the session holds no '*', terminal-api refuses (as the live site)
   const { p, errs, close } = await open(s, 'CRYPTO:PEPE');
   const f = await facts(p), note = await p.evaluate(() => [...document.querySelectorAll('.st-tip')].map(n => n.textContent).join(' | '));
   await p.click('#symbolPill'); await p.waitForSelector('.gp-dialog');
@@ -249,7 +265,7 @@ async function axisInk(p) {
   await close(); s.close(); }
 
 /* ---------------------------------------------------------------- E: timings at the real size ---------------------------------------------------------------- */
-{ process.env.LOOK_LIST = '960'; process.env.LOOK_ASSETS = '480';
+if (on('E')) { process.env.LOOK_LIST = '960'; process.env.LOOK_ASSETS = '480';
   const s = await serve(DATA, 'BBRI'); s.shelf.on = true;
   delete process.env.LOOK_LIST; delete process.env.LOOK_ASSETS;
   const { p, close } = await open(s, 'CRYPTO:PEPE');

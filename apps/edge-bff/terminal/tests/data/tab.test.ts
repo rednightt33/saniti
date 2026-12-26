@@ -59,7 +59,7 @@ describe('a choice in a tab', () => {
     // the boot, the switch, and the timeframe buttons before the data (the class of the ticker's code: EXEC-CRYPTO-PAGES T2)
     expect(mainSource.match(/symbolNow\(\(\) => store\.get\('ml\.symbol'\)\)/g)).toHaveLength(3);
     expect(mainSource).not.toMatch(/=\s*store\.get\('ml\.symbol'\)/);
-    expect(mainSource).toMatch(/tellTab\(M\.symbol, quoteOf\(M\)\)/);
+    expect(mainSource).toMatch(/tellTab\(M\.symbol, quoteOf\(M\), faceOf\(M\)\)/);
   });
 });
 

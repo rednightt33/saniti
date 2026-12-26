@@ -369,7 +369,7 @@ builds the page's data again, asks nothing; a load of the page reads it anew; ER
 arrives; a chart without such an indicator downloads nothing more. The legend says why there is no value while it loads,
 when the stock has no file, or when the plan does not hold the dataset. A year is 6 to 7 KB gzipped (236 rows).
 
-An instrument of the asset door in the Terminal (EXEC-CRYPTO-PAGES T2, 2026-12-25; on the branch). The asset shelf has two
+An instrument of the asset door in the Terminal (EXEC-CRYPTO-PAGES T2; on the beta since 2026-12-25, `d1a8ff333`, for its administrator). The asset shelf has two
 reference lists of its own, `assets` and `asset_logos`. Who asks them, and how:
 - a principal that holds everything (`*`, known from the session answer alone: the beta's owner) asks them in the opening's
   one `/bundle` with the four stock lists (six names; terminal-api takes eight), so a coin opens with one request as a stock does;
@@ -384,6 +384,13 @@ year and a week; `benchmark`), from which the page takes everything it shows dif
 tells it "this is a coin". Its benchmark's prices (Statistics, Relative performance) are read when that panel first draws,
 as IHSG's are. Measured on the stand-in with lists of the real size (`look_check_assets.mjs` E2, best of 3): a coin's page
 362-446 ms from the address to the chart, a stock's 769-819 ms (the stock also reads and folds its broker files).
+
+Its live prices (EXEC-CRYPTO-PAGES T3) come through the stream every live price comes through (`GET /api/v1/live/bars`), from
+Redis-Assets instead of the IDX's Redis; the page waits for its first snapshot as for a stock's (`LIVE_WAIT_MS`, 1.5 s at most). One
+difference in the order: a stock's stream leaves beside its `/bundle`; a coin's leaves when that answer is here, because what
+the coin is compared with (its market's benchmark) is in it, and one stream carries both. It is one of the reads the shell keeps, so from
+the second opening on it travels with the click. A 24-hour market's 5m snapshot is larger than the IDX's (up to 876 bars a ticker,
+three days: they must join the stored prices; 281 KB for a coin and BTC, 1.3 KB on the day's chart), sent once per connection.
 
 ## 6. Measured (2026-12-11, before the deploy and on the beta after it)
 

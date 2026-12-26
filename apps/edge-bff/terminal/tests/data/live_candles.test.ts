@@ -61,6 +61,8 @@ describe('candle keys and the hand-off rule', () => {
     expect(['D', 'W', 'M'].map(t => feedTimeframe(t as any))).toEqual(['D', 'D', 'D']);
     expect(feedTimeframe('15m')).toBe('15m');
     expect(feedTimeframe('30m')).toBeNull();                           // not one of the stream's timeframes
+    // an instrument of the asset door has its own source's (EXEC-CRYPTO-PAGES T3)
+    expect(['30m', '15m', 'W', '2h'].map(t => feedTimeframe(t as any, 'CRYPTO:BTC'))).toEqual(['30m', '15m', 'D', null]);
   });
 });
 
@@ -143,6 +145,10 @@ describe('the badge', () => {
     expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI', null, '', '', at)).toBe('Delayed 10 min · updated 10:42 WIB');
     expect(badgeText({ status:'live', delay:{ BBRI:600 }, changedAt:{} }, 'BBRI', null, '', '', at)).toBe('Delayed 10 min');
     expect(badgeText({ status:'live', delay:{ BBRI:0 }, changedAt:{ BBRI:at } }, 'BBRI', null, '', '', at)).toBe('Live · updated 10:42:13 WIB');
+    // a market on another clock says its own (a coin's chart is in UTC), the day too when it is not today there
+    const UTC = { zone:'UTC', word:'UTC' }, coin = { delay:{ 'CRYPTO:BTC':0 }, changedAt:{ 'CRYPTO:BTC':at } };
+    expect(badgeText({ status:'live', ...coin }, 'CRYPTO:BTC', null, '', '', at, UTC)).toBe('Live · updated 03:42:13 UTC');
+    expect(badgeText({ status:'paused', ...coin }, 'CRYPTO:BTC', null, '', '', at + 86400_000, UTC)).toBe('Live data paused · last update 10 Dec 03:42:13 UTC');
   });
   it('says paused when the worker or the stream stopped, and nothing for a ticker the stream does not carry', () => {
     expect(badgeText({ status:'retrying', delay:{ BBRI:600 }, changedAt:{ BBRI:at } }, 'BBRI', null, '', '', at)).toBe('Live data paused · last update 10:42:13 WIB');
@@ -209,6 +215,18 @@ describe('the feed', () => {
     f.assets(['GOTO']);                                               // an added asset: one stream with it
     await settle();
     expect(g.calls[1]).toContain('tickers=BBRI%2CIHSG%2CGOTO');
+    f.stop();
+  });
+  it('streams a coin with its own benchmark, the added assets after it, and says which chart it is on (EXEC-CRYPTO-PAGES T3)', async () => {
+    const g = gateway([]), f = new LiveFeed({ fetch:g.fetch as any, sleep:g.sleep }), tickers = () => decodeURIComponent(g.calls.at(-1)!.split('tickers=')[1]);
+    f.chart('30m', 'CRYPTO:ETH', 'CRYPTO:BTC'); await settle();
+    expect([tickers(), f.on('30m', 'CRYPTO:ETH'), f.on('D', 'CRYPTO:ETH'), f.on('30m', 'CRYPTO:BTC')]).toEqual(['CRYPTO:ETH,CRYPTO:BTC', true, false, false]);
+    f.assets(['CRYPTO:BTC', 'BBCA', 'CRYPTO:ETH']); await settle();
+    expect(tickers()).toBe('CRYPTO:ETH,CRYPTO:BTC,BBCA');
+    f.chart('30m', 'CRYPTO:ETH', 'CRYPTO:BTC'); await settle();
+    expect(g.calls.length).toBe(2);                                   // the same chart again: the open stream stays, the asset too
+    f.chart('30m', 'CRYPTO:BTC', null); await settle();
+    expect(tickers()).toBe('CRYPTO:BTC');
     f.stop();
   });
   it('dates a snapshot by the feed (at_ms), a change that follows by the page (ERRORS M1098)', async () => {

@@ -249,6 +249,10 @@ def run(url: str, conn, run_id: str) -> None:
     todo = [a for a in items if done.get((a["asset_key"], a["venue_key"]), set()) != set(loader.STEPS)]
     loader.say("daily_start", run_id=run_id, cutoff=cutoff, assets=len(items), todo=len(todo), again=again)
     results = run_assets(url, todo, cutoff, run_id)
+    try:
+        loader.precision(conn)                       # an exchange may change a pair's price step; a page writes prices by it
+    except Exception as e:  # noqa: BLE001 - the prices are what this run is for: a day without it keeps yesterday's
+        loader.say("precision_failed", error=f"{type(e).__name__}: {e}"[:200])
     failed = sorted(r["asset"] for r in results if r["failed"])
     first = min([r["first_1d"] for r in results if r["first_1d"] is not None], default=int(cutoff.timestamp()) - DAY)
     conn.execute("SET work_mem = '64MB'")

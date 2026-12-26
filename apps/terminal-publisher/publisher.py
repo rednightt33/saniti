@@ -885,10 +885,9 @@ GC_GRACE_SECONDS = 3600
 # bucket took more than 6 minutes on 2026-10-27; a listing that never ends must not hold the publication).
 GC_LIST_SECONDS = 900
 # ERRORS M263 (M253 on PR #41's branch): a bucket request the provider cancels or drops (RequestCanceled at 00:32 UTC
-# 2026-10-28 and 00:36 UTC 2026-10-27) ended the whole run. Bucket requests that fail this way are asked again after
-# 2, 4 and 8 s; botocore's own retries do not count RequestCanceled as transient. Any other error still ends the run.
-BUCKET_TRANSIENT_CODES = {'RequestCanceled', 'RequestTimeout', 'RequestTimeoutException', 'InternalError',
-                          'ServiceUnavailable', 'SlowDown', 'Throttling', '500', '502', '503', '504'}
+# 2026-10-28 and 00:36 UTC 2026-10-27) ended the whole run. Bucket requests that fail in passing are asked again after 2, 4
+# and 8 s; what is passing is `transient` (since ERRORS M1160 every failed answer HTTP does not call final, no longer a
+# list of codes). Any other error still ends the run.
 BUCKET_RETRY_DELAYS = (2, 4, 8)
 # EXEC-PUBLISHER-SPEED (user go 2026-10-29, ERRORS M301): the bucket requests of a run go through this many threads
 # (TERMINAL_BUCKET_THREADS). Measured read-only from a US host to the bucket in `sin` on 2026-10-29: one GET 0.54 s;
@@ -1686,12 +1685,39 @@ INDEXED = {'xsection': ('xsection', XSECTION_KEY, xsection_entries), 'ref': ('re
 # carries its index forward unchanged
 
 
+# --- the bucket's answers: what is asked again (one text in apps/asset-publisher/publisher.py, apps/terminal-publisher/
+# publisher.py and apps/terminal-api/app/bucket.py: scripts/tests/test_bucket_rule.py holds the three equal) ---
+# An answer of the bucket that asking again cannot change: the request itself is refused (moved, not allowed, no such
+# object, a failed precondition, a range or a method the bucket does not serve). Every other failed answer is asked
+# again, and so is a failure of the transport (ERRORS M263, M1155): which codes are passing is the provider's own matter
+# and changes (RequestCanceled is in none of botocore's lists); a passing answer taken as final ends a run or a request,
+# and a final answer asked again costs the delays once.
+FINAL_STATUS = frozenset({301, 302, 303, 304, 307, 308, 401, 403, 404, 405, 410, 412, 416, 501})
+# the transport's families by the name of a class in the error's ancestry: botocore's own transient classes
+# (botocore.retries.standard) and a body cut short. By name, so a new member of a family is covered and reading the rule
+# needs no botocore.
+TRANSPORT = frozenset({'HTTPClientError', 'ConnectionError', 'IncompleteReadError'})
+
+
+def answer_of(error):
+    """(code, HTTP status) of a failed answer of the bucket; None when the error is not an answer of the bucket."""
+    response = getattr(error, 'response', None)
+    if not isinstance(response, dict):
+        return None
+    code = str((response.get('Error') or {}).get('Code') or '')
+    status = (response.get('ResponseMetadata') or {}).get('HTTPStatusCode')
+    if not isinstance(status, int):
+        status = int(code) if code.isdigit() else None      # a HEAD's answer names its status as its code
+    return code, status
+
+
 def transient(error):
-    """True for a bucket error that asking again may mend: a canceled, throttled or 5xx answer, or a dropped connection."""
-    from botocore.exceptions import ClientError, ConnectionError as BotoConnectionError, ReadTimeoutError
-    if isinstance(error, ClientError):
-        return str(error.response.get('Error', {}).get('Code')) in BUCKET_TRANSIENT_CODES
-    return isinstance(error, (BotoConnectionError, ReadTimeoutError))
+    """Whether asking the bucket again may mend it: any failed answer HTTP does not call final, and the transport."""
+    answer = answer_of(error)
+    if answer is not None:
+        return answer[1] not in FINAL_STATUS
+    return any(c.__name__ in TRANSPORT for c in type(error).__mro__)
+# --- end of the rule ---
 
 
 def retried(call, sleep=None, what=None):
@@ -1703,7 +1729,8 @@ def retried(call, sleep=None, what=None):
         except Exception as e:  # noqa: BLE001 - classified below; anything else is raised as it is
             if not transient(e):
                 raise
-            log('bucket_retry', error=type(e).__name__, wait_seconds=delay, **({'request': what} if what else {}))
+            code, status = answer_of(e) or ('', None)               # no key, no text of the answer
+            log('bucket_retry', error=type(e).__name__, code=code, status=status, wait_seconds=delay, **({'request': what} if what else {}))
             (sleep or time.sleep)(delay)
     return call()
 

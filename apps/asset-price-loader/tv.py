@@ -171,6 +171,57 @@ def absorb(objects: list[dict], bars: dict) -> str | None:
     return done
 
 
+def resolve(symbols: list[str], *, timeout: float = 30.0, per_socket: int = 60) -> dict[str, dict]:
+    """What TradingView says of each symbol (its price scale, currency, delay), without a candle. A symbol it refuses or does
+    not answer in time is absent."""
+    found: dict[str, dict] = {}
+    for i in range(0, len(symbols), per_socket):
+        try:
+            ws = create_connection("wss://data.tradingview.com/socket.io/websocket", origin=ORIGIN, timeout=30, **_proxy())
+        except Exception as e:  # noqa: BLE001
+            raise ConnectionError(f"{type(e).__name__}: {e}"[:200]) from None
+        try:
+            ws.send(frame("set_auth_token", ["unauthorized_user_token"]))
+            waiting = {}
+            for symbol in symbols[i:i + per_socket]:
+                chart = _id("cs_")
+                waiting[chart] = symbol
+                ws.send(frame("chart_create_session", [chart, ""]))
+                ws.send(frame("resolve_symbol", [chart, "sym", "=" + json.dumps({"symbol": symbol, "adjustment": "splits", "session": "regular"},
+                                                                               separators=(",", ":"))]))
+            deadline = time.monotonic() + timeout
+            while waiting and time.monotonic() < deadline:
+                ws.settimeout(max(0.2, min(5.0, deadline - time.monotonic())))
+                try:
+                    raw = ws.recv()
+                except (WebSocketTimeoutException, socket.timeout):
+                    continue
+                objects, beats = parse_frames(raw)
+                for beat in beats:
+                    ws.send(beat)
+                for obj in objects:
+                    params = obj.get("p", [])
+                    symbol = waiting.pop(params[0], None) if obj.get("m") in ("symbol_resolved", "symbol_error") and params else None
+                    if symbol and obj["m"] == "symbol_resolved" and len(params) > 2 and isinstance(params[2], dict):
+                        found[symbol] = params[2]
+        finally:
+            try:
+                ws.close()
+            except Exception:  # noqa: BLE001
+                pass
+    return found
+
+
+def price_decimals(info: dict) -> int | None:
+    """The decimals TradingView writes this symbol's price with: its pricescale is 10 to that power (UNIUSDT 1000: 4.379). None for
+    a price that is not written in tenths (`fractional`: a future in 1/32) or a scale that is not a power of ten."""
+    scale = info.get("pricescale")
+    if type(scale) is not int or scale < 1 or info.get("fractional"):
+        return None
+    n = len(str(scale)) - 1
+    return n if scale == 10 ** n and n <= 18 else None
+
+
 def fetch_daily(symbol: str, *, since: int, **options) -> tuple[list[tuple], str]:
     """Daily bars on UTC days. An exchange whose day opens at another hour (HTX: 16:00 UTC) gets its days built from its 4h
     bars, so every asset's day is the same day. Found from the bars, not from a list of exchanges."""

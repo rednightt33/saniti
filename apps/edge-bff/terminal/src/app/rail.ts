@@ -18,6 +18,7 @@ import { askName, confirmBox, say } from '../ui/dialogs';
 import { pollQuotes, quoteFigures, quoteWords, type LiveQuote, type QuoteFigures } from '../../../shared/live-quote';
 import { onDispose } from './life';
 import { cls, int, pct, price } from '../../../shared/fmt';
+import { everySeen } from '../../../shared/seen';
 import type { Ctx } from './context';
 import { hasLogos, logoHtml, onLogos, store } from './context';
 import { pickTicker } from './pick';
@@ -450,8 +451,7 @@ export function initRail(ctx: Ctx): void {
   }
   const syncTabs = () => al.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', String((x as HTMLElement).dataset.tab === tab)));
   // the dot follows new firings: read again every minute while the page is in view
-  const poll = () => { if (document.visibilityState === 'visible') loadAlerts() };
-  setInterval(poll, 60_000); document.addEventListener('visibilitychange', poll);
+  everySeen(60_000, () => { void loadAlerts() });
   /* check round r2 P-03: EDGE hands each firing to its open pages (edge-app.js fired()): the badge, the Log and a once
      alert's status follow the toast at once (several firings at once: one reading) */
   let pushed = 0;

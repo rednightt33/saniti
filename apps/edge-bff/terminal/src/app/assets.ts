@@ -20,7 +20,7 @@ import { countedCandles, cumulativeFrom, fitFlowHead, FLOW_CUMULATIVE_FROM, VIEW
 import { lifeId } from './life';
 import { holdView, restTimers, sayWhenLate } from './firstView';
 import type { AssetBar, Bar, Combo, Instrument } from '../data/types';
-import { priceText, recentDecimals } from '../data/priceFormat';
+import { FEED_DECIMALS, priceText, recentDecimals } from '../data/priceFormat';
 import { UNIT } from '../data/timeframe';
 import { anchorTimeScale } from '../data/chartTime';
 import { askLocked, LockedData, lockMark, lockWord, type LockedItem } from './locked';
@@ -181,7 +181,9 @@ export function initAssets(ctx: Ctx) {
   // a bond's yield keeps its own figures in Return mode (a yield is not rebased to a return)
   /* EXEC-TERMINAL-LOOK 2: an added asset's default ticks follow its own prices, with thousands separators (a share 1,320) */
   const decOf = new WeakMap<object, number>();
-  const assetDecimals = (a: Asset) => { let d = decOf.get(a.bars); if (d == null) { d = recentDecimals(a.bars as any[], 2); decOf.set(a.bars, d) } return d };   // ERRORS M682: recent prices
+  /* ERRORS M682: recent prices; UD714: an instrument of another market takes its source's (the asset list's), as its own chart does */
+  const placeOf = (t: string) => INSTRUMENTS.find(r => r[0] === t)?.[4];
+  const assetDecimals = (a: Asset) => { let d = decOf.get(a.bars); if (d == null) { d = placeOf(a.ticker)?.decimals ?? recentDecimals(a.bars as any[], ctx.M.isAsset?.(a.ticker) ? FEED_DECIMALS : 2); decOf.set(a.bars, d) } return d };
   const priceFormat = (a: Asset): any => ret() && !a.bond ? ctx.formatMode()
     : a.opts.minTick === 'default' ? (a.bond ? { type:'price', precision:3, minMove:.001 }
       : { type:'custom', minMove:10 ** -assetDecimals(a), formatter:(v: number) => priceText(v, assetDecimals(a)) })

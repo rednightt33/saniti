@@ -17,8 +17,10 @@ export interface VolumePoint extends Point { color: string; none?: boolean }
 export interface InstrumentPlace { market: string; place?: string; locked?: boolean;
   /** EXEC-CRYPTO-PAGES T2: the market's own name, the choice it stands under in the search (IDX, Fixed income, or an asset
       class as its data names it: Crypto); and, for an instrument whose code is not what a person reads (an asset's
-      CLASS:CODE), its own symbol (BTC) */
-  group?: string; label?: string }
+      CLASS:CODE), what it is called: the pair its prices are of, as its exchange names it (BTCUSDT; UD714, the user
+      2026-12-26: "kalau pairnya adalah BTCUSDT then we should display it as BTCUSDT"), its own symbol (BTC, which a search
+      finds it by too) and the decimals its source writes its price with */
+  group?: string; label?: string; symbol?: string; decimals?: number }
 /** EXEC-CRYPTO-PAGES T2 (decision D7): what the page reads of an instrument of the asset door, from its /bundle answer (its
     manifest's `instrument`, written by apps/asset-publisher from asset_catalog, asset_class and the calendar), never from
     the name of its class: a new class is covered by its data. Absent for an IDX security and a bond, whose page is as it
@@ -26,8 +28,10 @@ export interface InstrumentPlace { market: string; place?: string; locked?: bool
 export interface Market {
   /** the market as the search and the page name it (asset_class.class_name: Crypto) */
   name: string;
-  /** the instrument's own symbol, what a person reads in the place of its code (BTC for CRYPTO:BTC) */
+  /** what a person reads in the place of its code: the pair its prices are of (BTCUSDT for CRYPTO:BTC), else its own symbol */
   label: string;
+  /** the decimals its source writes its price with (UNIUSDT 3), or null: the page derives them from the prices */
+  priceDecimals: number | null;
   /** where its candles come from: the exchange and its pair (Binance, BTCUSDT) */
   venue: string; pair: string;
   /** the currency of its prices (USDT) and what its volume counts (the asset itself: BTC) */
@@ -182,7 +186,7 @@ export interface MarketData {
       intraday data */
   fixedIncome?: { metric: 'yield' | 'price'; name: string; country: string; units: { yield?: string; price?: string } };
   /** EXEC-CRYPTO-PAGES T2: the chart is an instrument of the asset door (a coin first): its market's properties, from its
-      data. It has no broker, events or live data here (`later` and `live` are absent, as for a bond) */
+      data. It has no broker or events data (`later` is absent, as for a bond); its live candles are `live`, as a stock's */
   market?: Market;
   /** EXEC-IHSG-FLOW (user go 2026-11-03): the ticker is an index (ref/tickers type 'index'): its broker rows are the market
       aggregate, so lots and average prices are not one security's (data/inputs.ts 'single') */
@@ -192,9 +196,10 @@ export interface MarketData {
   /** EXEC-IDX-REDIS-PILOT tahap 1 (1.5): the live candles of this chart (data/liveFeed.ts). `tf` the stream's timeframe
       (D for a daily, weekly or monthly chart), `offset` the exchange's offset from UTC (intraday keys), `storedLast` the
       newest stored candle key of the ticker (the hand-off rule: a live bar counts only after it), `daily` the daily rows the
-      chart's candles are built from (stored, then live) on a daily, weekly or monthly chart, `ihsg` and `asset` IHSG
-      (Statistics) and an added asset on the candles again with their live bars. Absent without the live feed. */
-  live?: { tf: string; offset: number; storedLast: string; daily?: PriceRowLike[];
+      chart's candles are built from (stored, then live) on a daily, weekly or monthly chart, `bench` the ticker Statistics
+      compares with (IHSG, or its own market's; null: none), `ihsg` and `asset` that one and an added asset on the candles
+      again with their live bars. Absent without the live feed. */
+  live?: { tf: string; offset: number; storedLast: string; bench: string | null; daily?: PriceRowLike[];
            ihsg: () => Promise<Point[]>; asset: (ticker: string) => Promise<AssetBar[]> };
   /** FUTURE_PLAN EDGE-ALGO-FLOW (lab build only): the EDGE algo parts of the ticker (app/algo) */
   algo?: AlgoRef;

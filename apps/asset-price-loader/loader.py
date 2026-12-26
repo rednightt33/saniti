@@ -415,6 +415,19 @@ ON CONFLICT (asset_key, timeframe, bar_time) DO UPDATE SET open = EXCLUDED.open,
   close = EXCLUDED.close, volume = EXCLUDED.volume, venue_key = EXCLUDED.venue_key, ingestion_time = statement_timestamp()"""
 
 
+def precision(conn) -> None:
+    """asset_venue.price_decimals of the pairs in use, from the source (migration 008). A pair without an answer keeps what it has."""
+    rows = conn.execute("SELECT v.venue_key, v.venue_symbol, v.price_decimals FROM asset_venue v JOIN asset_catalog c USING (asset_key) "
+                        "WHERE c.status = 'active' AND v.role = 'primary' ORDER BY 1").fetchall()
+    found = tv.resolve([r[1] for r in rows])
+    told = {key: tv.price_decimals(found[symbol]) for key, symbol, _ in rows if symbol in found}
+    changed = [(told[key], key) for key, _, held in rows if key in told and told[key] != held]
+    with conn.transaction(), conn.cursor() as cur:
+        cur.executemany("UPDATE asset_venue SET price_decimals = %s WHERE venue_key = %s", changed)
+    say("precision", pairs=len(rows), answered=len(told), changed=len(changed), without=sum(v is None for v in told.values()),
+        unanswered=[symbol for _, symbol, _ in rows if symbol not in found][:20])
+
+
 def cutoff_env() -> datetime:
     return datetime.fromisoformat(os.environ["LOADER_CUTOFF"].replace("Z", "+00:00"))
 
@@ -605,7 +618,7 @@ def main() -> None:
                     daily.run(url, conn, run_id)
                 else:
                     conn.execute("SET work_mem = '64MB'")
-                    {"derive": derive, "crosscheck": crosscheck, "quality": quality, "report": report}[step](conn)
+                    {"derive": derive, "crosscheck": crosscheck, "quality": quality, "report": report, "precision": precision}[step](conn)
                 conn.execute("RESET ROLE")
             say("step_done", step=step, seconds=round(time.monotonic() - t0, 1))
         evict(conn)

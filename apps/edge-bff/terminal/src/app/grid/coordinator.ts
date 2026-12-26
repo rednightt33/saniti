@@ -29,6 +29,7 @@ import { ARRANGEMENTS, MAX_CHARTS, arrangement, bordersOf, cellsOf, count, dragS
 import { CELL_SPACE, dropTabSpaces, handOver, openNow, seedCell, takeCopies, takeOffered } from './cell';
 import { COPY_EVENT } from '../../../../shared/workspace-open';
 import { edge } from '../../../../shared/edge-session';
+import { onSeen, seen as pageSeen } from '../../../../shared/seen';
 import { intervalBox, opensInterval } from './interval';
 import { isTimeframe, tfSeconds, tfText } from '../../data/timeframe';
 import { cssText, labelOf } from '../context';
@@ -265,11 +266,19 @@ export function startGrid() {
       + '#flowTip>b:first-child::before{content:"Main";display:inline-block;margin-right:8px;padding:0 5px;border-radius:3px;background:var(--text);color:var(--surface,#fff);font-size:10.5px;font-weight:600;line-height:16px;vertical-align:1px;text-shadow:none}' : '';
     if (mainLabel.textContent !== css) mainLabel.textContent = css;
   }
-  const loop = () => { if (ctl.signal.aborted) return; try { place() } catch (e) { console.error('Terminal grid: place', e) } requestAnimationFrame(loop) };
-  requestAnimationFrame(loop);
+  /* ERRORS M1171: every frame and every quarter second, while the page is seen; a tab put away has no cell to place. The look at
+     the settings runs once more after it was put away, for what was changed just before */
+  let looping = false;
+  const loop = () => { looping = false; if (ctl.signal.aborted) return; try { place() } catch (e) { console.error('Terminal grid: place', e) } go() };
+  const go = () => { if (!looping && pageSeen()) { looping = true; requestAnimationFrame(loop) } };
+  const offSeen = onSeen(go); ctl.signal.addEventListener('abort', offSeen, { once:true });
+  go();
 
   /* a pop-up of a chart frame stands above the whole page, the grid's lines under it */
+  let rested = false;
   const tick = () => { let up = false;
+    if (!pageSeen() && rested) { setTimeout(tick, 250); return }
+    rested = !pageSeen();
     for (const fr of S.frames) { if (!fr || fr.f.style.display === 'none' || (fr.f.style.pointerEvents !== 'auto' && !modal[fr.k])) continue;
       try { if (popupOpen(fr.f.contentDocument!)) { up = true; break } } catch { /* loading */ } }
     layer.classList.toggle('up', up); ov.classList.toggle('under', up);

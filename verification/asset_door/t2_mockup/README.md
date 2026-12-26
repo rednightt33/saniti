@@ -39,7 +39,7 @@ Two things learnt making it:
 
 ## Built (2026-12-25, the user's "Go langkah 3")
 
-T2 is built on the session branch from this mock-up (EXEC.md, "T2 dibangun di branch"). The build beside it, at the same
+T2 is built from this mock-up (EXEC.md, "T2 dibangun di branch") and on the beta since 2026-12-25 (`d1a8ff333`). The build beside it, at the same
 1440 px and with the same candles and logos: three pictures made by the page itself on the look checks' stand-in
 (`LOOK_BONDS=1 LOOK_ASSET_CLASS=CRYPTO`, the folder's `ax_CRYPTO_<CODE>.json`, `aix_…` and `logos/`), sent to the user before
 the deploy question (KNOWN SLOP KS-38). What the build does differently, each told to the user:

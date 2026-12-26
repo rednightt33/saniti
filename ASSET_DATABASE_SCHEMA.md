@@ -10,7 +10,7 @@ is written by hand from `database/asset_migrations/` (the source of the exact ty
   `DATABASE_URL` and takes the role `asset_loader`. `asset_decider` (login `asset_decider_login`, for `telegram-trigger`) can only
   answer a question in `asset_silence`.
 - Its readers are asset-redis-worker (the coin list and the daily check) and asset-publisher (the display files under `assets/v1/` of the
-  display bucket; code on the branch, not deployed). No terminal-api, page or AI connection exists.
+  display bucket; deployed 2026-12-25). terminal-api and the pages read those files, never this database; no AI connection exists.
 
 ## Tables
 
@@ -18,8 +18,8 @@ is written by hand from `database/asset_migrations/` (the source of the exact ty
 |---|---|---|
 | `asset_catalog` | an asset | `asset_id` (`CRYPTO:BTC`), symbol, name, categories, status `active` or `skipped` with the reason |
 | `asset_venue_tier` | an exchange of a class | the order of the exchanges, their accepted quote currencies in order, and `venue_name`, the exchange's name as it writes it (migration 006) |
-| `asset_class` | a class of assets | how a page names the class (`class_name`: Crypto) and the asset its members are compared with (`benchmark_asset_id`: CRYPTO:BTC, or none); `asset_catalog.asset_class` must name a row (migration 007, written 2026-12-25, not applied yet) |
-| `asset_venue` | a pair of an asset on an exchange | role `primary` (in use), `prefix` (the older history), `former` (in use before a move) or `alternate`; the switch time and the gap measured there |
+| `asset_class` | a class of assets | how a page names the class (`class_name`: Crypto) and the asset its members are compared with (`benchmark_asset_id`: CRYPTO:BTC, or none); `asset_catalog.asset_class` must name a row (migration 007) |
+| `asset_venue` | a pair of an asset on an exchange | role `primary` (in use), `prefix` (the older history), `former` (in use before a move) or `alternate`; the switch time and the gap measured there; `price_decimals`, the decimals the source writes the pair's price with, for the pairs in use (migration 008) |
 | `crypto_cmc_snapshot` | a coin of a snapshot | the CoinMarketCap top 600 as read on 2026-12-24 |
 | `asset_price` | a closed candle | OHLCV per asset and timeframe, with its exchange pair |
 | `asset_price_quality` | a class, timeframe and day | bars present against expected |
@@ -35,7 +35,7 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 
 ## Rules a reader must know
 
-- **The code of an asset** (migration 006, EXEC-CRYPTO-PAGES D2; written, not applied yet): `asset_id` is `CLASS:CODE`, the class 2 to 12 and the code
+- **The code of an asset** (migration 006, EXEC-CRYPTO-PAGES D2): `asset_id` is `CLASS:CODE`, the class 2 to 12 and the code
   1 to 12 capital letters and digits (`apps/edge-bff/catalog/instrument_codes.json` `asset`; CHECK `asset_catalog_asset_id_code`). The code is the
   symbol when it fits and no higher ranked asset of the class holds it, else the source's id: `CRYPTO:CMC38590` for a symbol in another script,
   `CRYPTO:CMC6953` for the second coin named FRAX. `symbol` keeps the asset's own writing. It is the asset's name in a file, a URL and a page.
@@ -65,6 +65,6 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 ## Changing it
 
 Add a file to `database/asset_migrations/` and its line to `APPLIED.sha256`; the loader's step `migrate` applies what is new and refuses
-a changed old file (`APPLIED.sha256` lists the files applied on Postgres-Assets; `20261224_006_asset_code_and_venue_name.sql` was applied on
-2026-12-25, 02:42 UTC). Code, steps and how to run: `apps/asset-price-loader/README.md`. Evidence of the load:
+a changed old file (`APPLIED.sha256` lists the files applied on Postgres-Assets; 006 was applied on 2026-12-25 02:42 UTC, 007 the same day at 17:31 UTC; 008 on 2026-12-26 at 06:19 UTC). A new
+class of assets, from its source to the Terminal: `ASSET_PRICE_ONBOARDING.md`. Code, steps and how to run: `apps/asset-price-loader/README.md`. Evidence of the load:
 `verification/asset_door/`.

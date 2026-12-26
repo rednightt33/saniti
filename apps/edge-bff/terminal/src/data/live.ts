@@ -292,8 +292,10 @@ function checked(files: Files, again: () => Promise<Files>, tf: Timeframe = 'D',
 }
 
 /* one ticker's datasets, checked (one new /bundle on a failed check) */
-async function load(ticker: string, datasets: Dataset[], csrf: string, tf: Timeframe = 'D', onto?: string[], first?: Files, timeframe?: string) {
-  const again = () => bundle(ticker, datasets, csrf, timeframe);
+/* `clock`: the chart's offset from UTC, for another ticker's intraday bars: their candles are found by the same moment, so they
+   are keyed on the chart's clock, never on their own (ERRORS M1162: a coin's bars, on UTC, stood 7 hours off on a stock's chart) */
+async function load(ticker: string, datasets: Dataset[], csrf: string, tf: Timeframe = 'D', onto?: string[], first?: Files, timeframe?: string, clock?: number) {
+  const again = async (): Promise<Files> => { const f = await bundle(ticker, datasets, csrf, timeframe); return clock === undefined ? f : { ...f, offset:clock } };
   return checked(first || await again(), again, tf, onto);
 }
 
@@ -358,12 +360,14 @@ export function ihsgOnCandles(dates: string[], aligned: Point[]): Point[] {
 
 /* EXEC-INTRADAY-FEATURES C3: another ticker's bars on the chart's candles by key; a candle it did not trade repeats its
    last close; candles before its first bar are left out */
-function alignBars(keys: string[], rows: PriceRow[]): Bar[] {
-  const at = new Map(rows.map(r => [r.d, r])), out: Bar[] = [];
+export function alignBars(keys: string[], rows: PriceRow[]): Bar[] {
+  const out: Bar[] = [];
   let last: number | null = null, k = 0;
-  while (k < rows.length && rows[k].d < keys[0]) last = rows[k++].c;
   for (const t of keys) {
-    const r = at.get(t);
+    /* the closes of the bars before this candle, those between two candles too: the 4-hour bars of two markets never open at the
+       same moment, and looked up by their opens alone they were one flat line (ERRORS M1162) */
+    while (k < rows.length && rows[k].d < t) last = rows[k++].c;
+    const r = k < rows.length && rows[k].d === t ? rows[k++] : null;
     if (r) { out.push({ time:t, open:r.o, high:r.h, low:r.l, close:r.c }); last = r.c }
     else if (last !== null) out.push({ time:t, open:last, high:last, low:last, close:last });
   }
@@ -390,12 +394,16 @@ type ListName = typeof LISTS[number] | typeof ASSET_LISTS[number];
 export function marketOf(code: string, i: any): Market | null {
   const m = i?.market;
   if (!m || typeof m.name !== 'string' || !(m.days_per_year > 0) || !(m.days_per_week > 0)) return null;
-  const label = typeof i.symbol === 'string' && i.symbol ? i.symbol : codeText(code), b = i.benchmark;
-  return { name:m.name, label, venue:i.venue || '', pair:i.pair || '', quote:i.quote || '', unit:label,
+  const own = typeof i.symbol === 'string' && i.symbol ? i.symbol : codeText(code), pair = pairText(i.pair), b = i.benchmark, bPair = pairText(b?.pair);
+  return { name:m.name, label:pair || own, venue:i.venue || '', pair, quote:i.quote || '', unit:own, priceDecimals:decimalsOf(i.price_decimals),
     timezone:m.timezone || 'UTC', utcOffsetSeconds:Number(m.utc_offset_seconds) || 0, daysPerYear:m.days_per_year, daysPerWeek:m.days_per_week,
     benchmark:b && isAssetCode(b.ticker) && b.ticker !== code
-      ? { ticker:b.ticker, label:b.symbol || codeText(b.ticker), name:b.name || b.symbol || codeText(b.ticker), pair:b.pair || '' } : null };
+      ? { ticker:b.ticker, label:bPair || b.symbol || codeText(b.ticker), name:b.name || b.symbol || codeText(b.ticker), pair:bPair } : null };
 }
+/** a pair as its exchange names it (BTCUSDT): a manifest from before 2026-12-26 writes the exchange before it (BINANCE:BTCUSDT; ERRORS M1166) */
+const pairText = (pair: unknown) => typeof pair === 'string' ? codeText(pair) : '';
+/** the decimals a source gives, or null for none (a price drawn with more than MOST_DECIMALS is beyond a number's own digits) */
+const MOST_DECIMALS = 15, decimalsOf = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= MOST_DECIMALS ? n : null;
 const OPENING_SETS: Dataset[] = ['price', 'broker', 'events', 'yield'];
 /* EXEC-IDX-REDIS-PILOT tahap 1 (1.5): a chart built again for a new live candle (main.ts liveRebuild, `reuse`) takes the
    files and the worker's answers of the last load of the same ticker, timeframe and metric, for REUSE_MS after they were
@@ -486,15 +494,20 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   liveFeed.setMode(hourly);
   liveFeed.setHolds(t => !Array.isArray(planTickers) || planTickers.includes(t));    // the session's terminal.tickers
   const live = streamed || hourly ? liveFeed : null;
-  /* an instrument of the asset door has no live candles here yet (EXEC-CRYPTO-PAGES T3) */
-  const askLive = (t: Timeframe, sym: string, isBond: boolean) => { const ftf = live && !isBond && !isAssetCode(sym) ? feedTimeframe(t) : null;
-    if (ftf) live!.chart(ftf, sym); else liveFeed.stop(); return ftf };
+  /* EXEC-CRYPTO-PAGES T3: an instrument of the asset door is streamed too, for a holder of its data set, never as the hourly
+     candle (that one is the IDX's). What it is compared with is in its /bundle answer, so its stream opens once that is here
+     (`bench`); until then a stream that is already this chart's stays, any other ends */
+  const askLive = (t: Timeframe, sym: string, isBond: boolean, bench?: string | null) => {
+    const coin = isAssetCode(sym), ftf = live && !isBond && (!coin || streamed && holdsAssets) ? feedTimeframe(t, sym) : null;
+    if (coin && ftf && bench === undefined && live!.on(ftf, sym)) return ftf;
+    if (ftf && (!coin || bench !== undefined)) live!.chart(ftf, sym, coin ? bench : 'IHSG'); else liveFeed.stop();
+    return ftf };
+  const holdsAssets = !!locks.dataset?.(ASSET_DATASET);
   askLive(tf, guess, false);
   /* EXEC-FI-TERMINAL: the government bonds (ref/fixed_income), a group of their own in the search */
   const bondsP = reference('fixed_income').catch(() => []) as Promise<any[]>;
   /* EXEC-CRYPTO-PAGES T2: the asset list and its logos, for a holder of the data set. A list that cannot be read is no list:
      the page opens with the stocks and bonds, and an asset asked for says it is not a ticker here (ERRORS M1106) */
-  const holdsAssets = !!locks.dataset?.(ASSET_DATASET);
   const assetsP = (holdsAssets ? reference('assets').catch(() => []) : Promise.resolve([])) as Promise<any[]>;
   const logosP = !holdsAssets ? stockLogosP
     : Promise.all([stockLogosP, reference('asset_logos').then(versions, () => ({}))]).then(([a, b]) => ({ ...a, ...b }));
@@ -530,7 +543,8 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const tickers = await tickersP as { ticker: string; name: string; type: string; sector: string | null; instrument?: string | null }[];
   const bonds = await bondsP;
   const bondOf = new Map(bonds.map((b: any) => [b.ticker as string, b]));
-  const assets = (await assetsP).filter((a: any) => isAssetCode(a.ticker)) as { ticker: string; name?: string; market?: string; symbol?: string; venue?: string }[];
+  const assets = (await assetsP).filter((a: any) => isAssetCode(a.ticker)) as { ticker: string; name?: string; market?: string; symbol?: string; venue?: string; pair?: string; price_decimals?: number | null }[];
+  const nameOfAsset = (a: { ticker: string; symbol?: string; pair?: string }) => pairText(a.pair) || a.symbol || codeText(a.ticker);
   const assetOf = new Map(assets.map(a => [a.ticker, a]));
   const known = new Set([...tickers.map(t => t.ticker), ...bondOf.keys(), ...assetOf.keys()]);
   /* the search's right column: the market each instrument trades in, from its own data (the ticker list's `type`, a bond
@@ -545,13 +559,13 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const lockedOf = (t: string) => locks.ticker(t) ? { locked:true } : {};
   /* EXEC-CRYPTO-PAGES T2: `group`, the market an instrument stands under in the search; an asset's is its class as its list
      names it (asset_class.class_name), with the exchange its candles come from in the place of a sector (a coin has no
-     category yet: step S1) and its own symbol as what a person reads */
+     category yet: step S1) and its pair as what a person reads (UD714) */
   const OTHER_MARKET = 'Other';
   const instruments: Instrument[] = [...tickers.map(t => [t.ticker, t.name || t.ticker, sectorOf(t), 0,
       { market:`IDX · ${detail(t.instrument) || typeWord(t.type)}`, group:'IDX', ...lockedOf(t.ticker) }] as Instrument),
     ...bonds.map((b: any) => [b.ticker, b.name || b.ticker, 'Fixed income', 0, { market:'Fixed income', group:'Fixed income', place:b.country || undefined, ...lockedOf(b.ticker) }] as Instrument),
-    ...assets.map(a => { const label = a.symbol || codeText(a.ticker), market = a.market || OTHER_MARKET;
-      return [a.ticker, a.name || label, market, 0, { market, group:market, place:a.venue || undefined, label, ...lockedOf(a.ticker) }] as Instrument })];
+    ...assets.map(a => { const symbol = a.symbol || codeText(a.ticker), market = a.market || OTHER_MARKET, decimals = decimalsOf(a.price_decimals);
+      return [a.ticker, a.name || symbol, market, 0, { market, group:market, place:a.venue || undefined, label:nameOfAsset(a), symbol, ...(decimals === null ? {} : { decimals }), ...lockedOf(a.ticker) }] as Instrument })];
   /* the markets of the search, in the order of its choices: the exchange's own, each asset class, the bonds */
   const markets = [...new Set([...(tickers.length ? ['IDX'] : []), ...assets.map(a => a.market || OTHER_MARKET), ...(bonds.length ? ['Fixed income'] : [])])];
   const open = (t: string | null | undefined) => !!t && known.has(t) && !locks.ticker(t);
@@ -570,10 +584,10 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const { files, intraday, job } = ready;
   /* EXEC-CRYPTO-PAGES T2: an instrument of the asset door is drawn with its market's own properties, or not at all */
   const market = asset ? marketOf(SYMBOL, files.instrument) : null;
-  if (asset && !market) throw new TerminalError(`${assetOf.get(SYMBOL)!.symbol || codeText(SYMBOL)} cannot be shown yet: its market's days and clock are not published.`);
+  if (asset && !market) throw new TerminalError(`${nameOfAsset(assetOf.get(SYMBOL)!)} cannot be shown yet: its market's days and clock are not published.`);
   tf = ready.tf;
   if (first) LAST = { stored, tf:asked, metric:bondMetric, first, ready, at:reusing ? reusing.at : Date.now() };
-  const feedTf = askLive(tf, SYMBOL, !!bond);
+  const feedTf = askLive(tf, SYMBOL, !!bond, market?.benchmark?.ticker ?? null);
 
   mark('ticker list and bundle');
   const storedRows = await job.price;                      // daily sessions
@@ -590,7 +604,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const rows = (intraday ? storedRows : withLive(SYMBOL, storedRows)) as PriceRow[];
   const bars = storedBars ? withLive(SYMBOL, storedBars) as PriceRow[] : null;
   const storedLast = (storedBars || storedRows).at(-1)?.d ?? '';
-  const NAME = market?.label ?? SYMBOL, textOf = (code: string) => assetOf.get(code)?.symbol || codeText(code);   // what a person reads for a code
+  const NAME = market?.label ?? SYMBOL, textOf = (code: string) => { const a = assetOf.get(code); return a ? nameOfAsset(a) : codeText(code) };   // what a person reads for a code
   if (!rows.length && !bars?.length) throw new TerminalError(`No price data is published for ${NAME}.`);
   /* EXEC-TERMINAL-WM: the chart's candles (daily, or built from the daily sessions); `ends` = each candle's last session.
      EXEC-INTRADAY-FEATURES C3: an intraday candle's session is its key's date; `dayOf` = the daily session each candle
@@ -608,7 +622,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const readOnce = (key: string, f: () => Promise<PriceRow[]>) => { let p = read.get(key);
     if (!p) { p = f(); read.set(key, p); p.catch(() => read.delete(key)) } return p };
   const barsOf = async (ticker: string) => ticker === SYMBOL && bars ? bars
-    : readOnce(`bars|${ticker}`, async () => (await (await load(ticker, ['price'], csrf, 'D', undefined, undefined, want)).bars) || []);
+    : readOnce(`bars|${ticker}`, async () => (await (await load(ticker, ['price'], csrf, 'D', undefined, undefined, want, offset)).bars) || []);
   const dailyOf = (ticker: string) => readOnce(`daily|${ticker}`, () => prices(ticker, csrf));
   /* the candle a date falls on: intraday, the first candle of the first session on or after it */
   const firstCandleOn = (d: string) => { let lo = 0, hi = N; while (lo < hi) { const m = (lo + hi) >> 1; if (ends[m] < d) lo = m + 1; else hi = m } return lo };
@@ -780,7 +794,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
     ...(intraday && dayOf ? { intraday:{ dayOf, days:sessions, daily:rows, barsPerYear:files.meta?.barsPerYear, first:files.meta?.first, last:files.meta?.last } } : {}),
     loadEvents,
     ...(isIndex ? { index:true as const } : {}),
-    ...(feedTf ? { live:{ tf:feedTf, offset, storedLast, ...(intraday ? {} : { daily:rows }), ihsg:loadIhsg, asset:loadAsset } } : {}),
+    ...(feedTf ? { live:{ tf:feedTf, offset, storedLast, bench:BENCH, ...(intraday ? {} : { daily:rows }), ihsg:loadIhsg, asset:loadAsset } } : {}),
     ...(bond ? { fixedIncome:{ metric, name:bond.name || SYMBOL, country:bond.country || '',
                                units:{ yield:bond.yield_unit ?? undefined, price:bond.price_unit ?? undefined } }, later:undefined } : {}),
     // an instrument of the asset door has no broker or events files: no Flow input at all, as a bond

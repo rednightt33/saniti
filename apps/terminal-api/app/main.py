@@ -56,6 +56,7 @@ import datetime as dt
 import json
 import math
 import re
+import threading
 import time
 from contextlib import asynccontextmanager
 import logging
@@ -349,7 +350,11 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
     async def lifespan(_app):
         if hasattr(store, 'open'):
             store.open()
+        # ERRORS M1170: every shelf's state.json is read in the background, never by the request of a person who waits
+        ends = [shelf_of.keep() for shelf_of in (bucket, assets) if hasattr(shelf_of, 'keep')]
         yield
+        for end in ends:
+            end()
         if hasattr(store, 'close'):
             store.close()
 
@@ -1104,7 +1109,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
         ref_size = sum(f['bytes'] for f in references)
         ip = ip_of(request)
         with Steps(getattr(request.scope.get('route'), 'path', '')) as step:
-            with store.tx() as c:
+            with store.tx(records=True) as c:                # ERRORS M1172: nobody waits for the disk under the audit row
                 step('connection')
                 row = admit(c, caller, step)
                 sid = row['subscriber_id']
@@ -1133,9 +1138,16 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
             step('commit')
         if (pruned['at'] is None or time.monotonic() - pruned['at'] > PRUNE_EVERY_SECONDS) and hasattr(store, 'prune'):
             pruned['at'] = time.monotonic()                  # at most once per worker per 6 hours, outside the quota lock
-            with store.tx() as c:
-                store.prune(c, ACCESS_LOG_DAYS)
+            # ERRORS M1172: on a thread of its own, so the opening that happens to be the first of the six hours does not wait for it
+            threading.Thread(target=prune, name='prune', daemon=True).start()
         return ttl
+
+    def prune():
+        try:
+            with store.tx(records=True) as c:
+                store.prune(c, ACCESS_LOG_DAYS)
+        except Exception as e:  # noqa: BLE001 - old rows stay until the next turn, six hours later
+            log.warning(json.dumps({'event': 'prune_failed', 'error': type(e).__name__}))
 
     def ticker_quota(caller: Caller, ticker):
         """Phase 3c: a capped owner's /bundle grants no presigned file (its cuts are counted when GET /cut serves them),
@@ -1556,7 +1568,7 @@ def create_app(settings: Settings | None = None, store=None, bucket=None, assets
         if after is not None and lo <= after:
             beyond(caller, dataset, f'{dataset} history from {lo.isoformat()}', after)
         history_range(m, dataset, lo, hi, max_days)
-        with store.tx() as c:
+        with store.tx(records=True) as c:
             row = admit(c, caller)
             sid = row['subscriber_id']
             limits = limits_of(c, caller, row)

@@ -87,7 +87,7 @@ CALENDARS = {'24/7 UTC': {'timezone': 'UTC', 'utc_offset_seconds': 0, 'seconds_p
                           'days_per_week': 7}}
 COLUMNS = ['d', 'o', 'h', 'l', 'c', 'v']
 INTRADAY_COLUMNS = ['t', 'o', 'h', 'l', 'c', 'v']
-ASSET_COLUMNS = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes']
+ASSET_COLUMNS = ['ticker', 'name', 'type', 'market', 'symbol', 'venue', 'pair', 'quote', 'calendar', 'categories', 'rank', 'first', 'last', 'timeframes', 'price_decimals']
 REF_NAMES = ('assets', 'logos')
 LOADER_LOCK = 'asset-price-loader'          # apps/asset-price-loader/loader.py main: held for a whole run
 RUN_LOCK = 'asset-publisher'
@@ -107,7 +107,7 @@ ASSETS_SQL = """SELECT c.asset_key, c.asset_id, c.asset_class, c.symbol, c.name,
        k.class_name, k.benchmark_asset_id
 FROM asset_catalog c JOIN asset_class k USING (asset_class) WHERE c.status = 'active' ORDER BY c.asset_id"""
 PAIRS_SQL = """SELECT v.asset_key, v.venue, t.venue_name, v.venue_symbol, v.quote_currency, v.role,
-       extract(epoch FROM v.used_from)::bigint, extract(epoch FROM v.used_to)::bigint
+       extract(epoch FROM v.used_from)::bigint, extract(epoch FROM v.used_to)::bigint, v.price_decimals
 FROM asset_venue v JOIN asset_catalog c USING (asset_key)
 LEFT JOIN asset_venue_tier t ON t.asset_class = c.asset_class AND t.venue = v.venue
 WHERE v.role = ANY (ARRAY['primary', 'prefix', 'former']) ORDER BY v.asset_key, v.used_to NULLS LAST, v.venue_key"""
@@ -220,11 +220,13 @@ def parts_between(first, last, months):
 
 # ---- the bucket --------------------------------------------------------------------------------------------------------
 
+# --- the bucket's answers: what is asked again (one text in apps/asset-publisher/publisher.py, apps/terminal-publisher/
+# publisher.py and apps/terminal-api/app/bucket.py: scripts/tests/test_bucket_rule.py holds the three equal) ---
 # An answer of the bucket that asking again cannot change: the request itself is refused (moved, not allowed, no such
 # object, a failed precondition, a range or a method the bucket does not serve). Every other failed answer is asked
-# again, and so is a failure of the transport (ERRORS M1155, the stock publisher's M263 a second time): which codes are
-# passing is the provider's own matter and changes (RequestCanceled is in none of botocore's lists), a passing answer
-# taken as final ends a whole run, and a final answer asked again costs RETRY_DELAYS once.
+# again, and so is a failure of the transport (ERRORS M263, M1155): which codes are passing is the provider's own matter
+# and changes (RequestCanceled is in none of botocore's lists); a passing answer taken as final ends a run or a request,
+# and a final answer asked again costs the delays once.
 FINAL_STATUS = frozenset({301, 302, 303, 304, 307, 308, 401, 403, 404, 405, 410, 412, 416, 501})
 # the transport's families by the name of a class in the error's ancestry: botocore's own transient classes
 # (botocore.retries.standard) and a body cut short. By name, so a new member of a family is covered and reading the rule
@@ -250,6 +252,7 @@ def transient(error):
     if answer is not None:
         return answer[1] not in FINAL_STATUS
     return any(c.__name__ in TRANSPORT for c in type(error).__mro__)
+# --- end of the rule ---
 
 
 def retried(call, sleep=time.sleep):
@@ -366,8 +369,10 @@ class Uploads:
 def read_assets(conn):
     """-> (the assets to publish {code: asset}, the ones left out {code: why}). An asset: key, code, the instrument block of
     its manifest, and `source` (the catalog's ids, for its logo)."""
-    pairs = {}
-    for key, venue, name, symbol, quote, role, lo, hi in conn.execute(PAIRS_SQL).fetchall():
+    pairs, decimals = {}, {}
+    for key, venue, name, symbol, quote, role, lo, hi, places in conn.execute(PAIRS_SQL).fetchall():
+        if role == 'primary':
+            decimals[key] = places
         pairs.setdefault(key, []).append({'venue': venue, 'name': name or venue, 'symbol': symbol, 'quote': quote, 'role': role,
                                           'from': iso(lo) if lo is not None else None, 'to': iso(hi) if hi is not None else None})
     assets, left = {}, {}
@@ -383,7 +388,10 @@ def read_assets(conn):
                  'volume': f"{symbol} traded on the row's exchange (instrument.pairs); it jumps where the exchange changes"}
         assets[code] = {'key': key, 'code': code, 'source': {'cmc_id': cmc_id, 'tv_id': tv_id}, 'instrument': {
             'asset_class': cls, 'symbol': symbol, 'name': name, 'categories': list(categories or []), 'calendar': calendar,
-            'venue': primary['name'], 'venue_code': primary['venue'], 'pair': primary['symbol'], 'quote': primary['quote'],
+            # `pair`: the pair as its exchange names it (UNIUSDT), what a page calls the instrument's price; pairs[].symbol is
+            # the source's own name of it, with the exchange (BINANCE:UNIUSDT). `price_decimals`: how the source writes its price
+            'venue': primary['name'], 'venue_code': primary['venue'], 'pair': primary['symbol'].split(':', 1)[-1], 'quote': primary['quote'],
+            'price_decimals': decimals.get(key),
             'rank': rank, 'pairs': mine, 'units': units,
             # the market as a page shows and reads it (asset_class.class_name and the calendar's own facts)
             'market': {'name': class_name, **{k: CALENDARS[calendar][k] for k in ('timezone', 'utc_offset_seconds', 'days_per_year', 'days_per_week')}}}}
@@ -558,12 +566,14 @@ class Publisher:
                 continue                                        # nothing published for it yet (a trial with ONLY)
             rows.append((code, i['name'], i['asset_class'].lower(), i['market']['name'], i['symbol'], i['venue'], i['pair'], i['quote'], i['calendar'],
                          i['categories'], i['rank'], min(f['first'] for f in price['files'].values()), price['data_through'],
-                         [tf for tf in TIMEFRAMES if tf in m.get('intraday', {})]))
+                         [tf for tf in TIMEFRAMES if tf in m.get('intraday', {})], i['price_decimals']))
         rows.sort(key=lambda r: (r[10] is None, r[10] or 0, r[0]))
         doc = {'schema_version': SCHEMA_VERSION, 'columns': ASSET_COLUMNS, **columnar(rows, ASSET_COLUMNS),
                'ticker_means': 'the asset code CLASS:CODE (instrument_codes.json); symbol is the asset\'s own writing',
                'rank_means': 'the rank in the source\'s list when it was read (crypto: CoinMarketCap); null when the class has none',
-               'first_means': 'the first and last daily candle (UTC day)'}
+               'first_means': 'the first and last daily candle (UTC day)',
+               'pair_means': 'the pair the candles come from, as its exchange names it',
+               'price_decimals_means': 'the decimals the source writes the pair\'s price with; null when it gives none'}
         body, _ = encode(doc)
         self.store.put(ref_key('assets'), body, 'application/gzip')
         self.ref_written['assets'] = body

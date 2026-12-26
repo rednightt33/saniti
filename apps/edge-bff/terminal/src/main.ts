@@ -59,12 +59,13 @@ import { alertsApi } from './data/alertsApi';
 import { drawingScope, drawingsApi } from './data/drawingsApi';
 import { edge } from '../../shared/edge-session';
 import { codeText, isAssetCode } from '../../shared/instrument-code';
+import { onSeen } from '../../shared/seen';
 import { keepAgain, keepReads, noteReads, readAhead, readRefused, whenLetGo } from '../../shared/opening-ask';
 import { afterView, holdView, joinView, nextFrame, settleView, showView } from './app/firstView';
 import { warmUp } from './app/offCompute';
 import { endOpeningReads } from './data/layoutsApi';
 import { fitToolbar } from './app/toolbarFit';
-import { quoteOf, symbolNow, tabSymbol, tellTab } from './app/tab';
+import { faceOf, quoteOf, symbolNow, tabSymbol, tellTab } from './app/tab';
 import { buildsPicks, pickDone } from './app/pick';
 import { initPresets } from './app/presets';
 import { initAssets } from './app/assets';
@@ -178,12 +179,14 @@ function bondPage(M: MarketData) {
 
 /* EXEC-CRYPTO-PAGES T2 (the user's go 2026-12-25, the mock-up of that day): the page of an instrument of the asset door (a coin
    first). What it lacks is not drawn (no Flow Timeline, broker panel or events: `no-broker`, drawRights); what a person must
-   know of its prices stands beside the symbol: the currency they are in (USDT), with the exchange, the pair and the clock of
-   its candles in the tooltip. Every word here is the instrument's own data (MarketData.market) */
+   know of its prices is in the tooltip of its name: the exchange, the pair and the clock of its candles. The currency they are in
+   stands beside the name only where the name does not say it: UNIUSDT does (UD714). Every word here is the instrument's own data
+   (MarketData.market) */
 function assetPage(m: Market) {
   const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' } as Record<string, string>)[c]);
   const where = [m.venue && m.pair ? `${m.venue} ${m.pair}` : m.venue || m.pair, `times in ${m.timezone}`].filter(Boolean).join(' · ');
-  if (m.quote) $('symText').insertAdjacentHTML('afterend', `<span class="fi-unit" title="${esc(where)}">${esc(m.quote)}</span>`);
+  $('symText').title = where;
+  if (m.quote && !m.label.endsWith(m.quote)) $('symText').insertAdjacentHTML('afterend', `<span class="fi-unit" title="${esc(where)}">${esc(m.quote)}</span>`);
 }
 
 /* 3e (CONTRACT 8b, the Terminal's lock prompts; it replaces the F1 stopgap of the live checker after the switch-on): a
@@ -250,6 +253,7 @@ function start(M: MarketData, rawSeries: Record<string, Point[]>) {
   setLogos(M.logos);                                       // live only: the fixture has no logos (1:1 check)
   setCountries(M.countries);                               // a bond's flag (user 2026-11-01)
   // ERRORS M333: after the chart, not before it; RF45: a failed list takes the logo's empty frame away (context.ts logoSlot)
+  if (M.market) M.logosLater?.then(l => tellTab(M.symbol, null, faceOf(M, l[M.symbol])), () => {});   // the tab's logo, once its list is here
   M.logosLater?.then(setLogos, () => { document.querySelector('#symbolPill .tk-wait')?.remove() });
   if (M.fixedIncome) bondPage(M);
   if (M.market) assetPage(M.market);
@@ -455,7 +459,7 @@ function logoFirst(symbol: string) {
 function finish(M: MarketData) {
     if (M.timeframes) paintTimeframes(M.tf || 'D', offeredWith(M.timeframes, M.symbol), M.timeframes);
     const ctx = start(M, {}); mark('chart drawn');
-    tellTab(M.symbol, quoteOf(M));                            // WORKSPACE-TABS: the EDGE tab's label and price (app/tab.ts)
+    tellTab(M.symbol, quoteOf(M), faceOf(M));                            // WORKSPACE-TABS: the EDGE tab's label and price (app/tab.ts)
     if (M.note) { const n = notice(M.note); setTimeout(() => n.remove(), 6000) }
     if (ctx) later(ctx, M);
     settleView();                                             // ERRORS M1080: the page is shown once it is complete
@@ -545,8 +549,7 @@ async function liveRebuild(): Promise<boolean> {
    (ERRORS M1101); nothing is built while it is hidden, nor when the list is the one it shows. */
 const shownAgain = () => { if (liveCtx?.Ind.changedElsewhere?.()) void liveRebuild() };
 if (!inCell()) {
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) shownAgain() });
-  try { const frame = window.frameElement; if (frame) new MutationObserver(() => { if (!frame.hasAttribute('inert')) shownAgain() }).observe(frame, { attributes:true, attributeFilter:['inert'] }) } catch { /* another origin holds no page of this site */ }
+  onSeen(on => { if (on) shownAgain() });
 }
 
 /* EXEC UD601 step 3: a frame the EDGE shell started before its session read answered waits here, with its script loaded, and

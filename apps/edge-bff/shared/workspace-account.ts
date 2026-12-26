@@ -112,7 +112,7 @@ export function readAccount(text: string | null): AccountTabs | null {
     without whether the tabs were showing and without its time */
 export function signature(text: string | null): string {
   const a = readAccount(text);
-  return a ? JSON.stringify([a.active, a.tabs.map(({ q: _q, ...t }) => t), a.set, a.lay ?? null]) : '';
+  return a ? JSON.stringify([a.active, a.tabs.map(({ q: _q, f: _f, ...t }) => t), a.set, a.lay ?? null]) : '';
 }
 
 /** the storage entries that give the tabs `ids` back their settings; `grid` is ml.grid as it is stored now, whose other
