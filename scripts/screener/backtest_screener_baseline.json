@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/screener/src/core for scripts/screener/check_backtest_untouched.mjs (ERRORS M716): the tripwire passes a Screener core that differs from origin/main only while its content hash is screener_tree and, while the Backtest core and worker are the base's, the versions are these. Recorded after the release record and before the core and worker records; a further Screener core change needs a new record.",
-  "base_commit": "45b1df06bb84e1b19667dba856c592d9fe784f10",
-  "recorded_on": "4d700c47b05f966828e74a9a272c5ca5726e878a",
+  "base_commit": "2617d1e3adab3d2604d80e51a897e89856ec870d",
+  "recorded_on": "c7609e8b50754acd77726d2d98e4a8c654bde26d",
   "recorded_at": "2026-12-26",
-  "engine_version": "ece58d9f016abcfe",
+  "engine_version": "0a09c671537560f9",
   "base_engine_version": "aa741bef5fcc67f5",
   "registry_version": "f02a99e47063d858",
   "base_registry_version": "9b8c2a762b87dc6f",
@@ -15,5 +15,5 @@
     "decision": "Setiap temuan kamu verifikasi ulang dan perbaiki di branch.",
     "date": "2026-12-26"
   },
-  "note": "The help and condition texts of the Terminal's lab indicator I68 (no Base, 32 types); versions and hashes alone, no formula"
+  "note": "The help and condition texts of the Terminal's lab indicator I68 (no Base, 32 types); versions and hashes alone, no formula; on the tree merged with main 2617d1e3a"
 }
