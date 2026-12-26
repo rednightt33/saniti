@@ -388,6 +388,11 @@ builds the page's data again, asks nothing; a load of the page reads it anew; ER
 arrives; a chart without such an indicator downloads nothing more. The legend says why there is no value while it loads,
 when the stock has no file, or when the plan does not hold the dataset. A year is 6 to 7 KB gzipped (236 rows).
 
+Figures the site computes for an indicator (UD664, 2026-12-26; EDGE Volatile's Market temperature): `terminal/src/data/volatile.ts` asks
+`/api/v1/volatile/market` (the same on every stock, about 20 KB gzipped, kept 10 minutes while the page is open and answered 304
+after that) or `/api/v1/volatile/stock/<ticker>` (about 1 KB) the first time the indicator is computed, and nothing without it on the
+chart. edge-bff answers from the one file of the publication it keeps parsed (`app/volatile.py`).
+
 An instrument of the asset door in the Terminal (EXEC-CRYPTO-PAGES T2; on the beta since 2026-12-25, `d1a8ff333`, for its administrator). The asset shelf has two
 reference lists of its own, `assets` and `asset_logos`. Who asks them, and how:
 - a principal that holds everything (`*`, known from the session answer alone: the beta's owner) asks them in the opening's

@@ -25501,3 +25501,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **After the merge with `main` `2617d1e3a`:** the same 180 clicks: 0 wrong (29 on `main`'s build the same hour; the hover named the point under it 180 of 180 times on both). The full `look_check11` PASS with fresh rows, run as three parts that hold every block once (381 s); the changed map step fails on `main`'s build at both widths (30 Nov clicked, 10 Dec selected). Terminal vitest 2,536.
 - **Status:** fixed in `2df8fb494`, on the beta since `54060ab99` (2026-12-26, edge-bff `7df7a8c5`); the script the beta serves is the build tested, byte for byte; not on the live site (`6c739f7fc`); tested by its author only.
 - **Lesson:** what the hover names and what a click selects come from one function; a check changed to step around a failing sample first says why the sample failed.
+
+### M1461 — A pane of one row of cells (Net Flow Streak's Strip) stood 1.4 times as high as its rows, the space taken from the price chart (found 2026-12-26 while building UD665; not deployed, fixed on the branch in `1d4c6257f`)
+
+- **Symptom:** the Strip's pane was 85 to 97 px high where its title row and cells need 60; the price chart lost the difference. The new Blocks form showed it more (137 px for 97).
+- **Verified root cause (the page's own trace of `layoutPanes`):** the pane heights 236 and 97 added up to 333 of the chart's 472 px. `open` counted the panes that are not folded before the rows-only panes joined the folded ones, so each was counted twice: as an open pane's share and as its own px. The library spreads the shares over the whole height, so every pane grew by the missing part.
+- **Second cause:** the panes were laid out again on a new chart height only when one was folded, though a rows-only pane has a height in px too.
+- **General class:** one item in two sums (a share and a fixed part) of a total that must add up. Folded panes and rows-only panes share the rule.
+- **Solution (permanent):** `terminal/src/app/indicators.ts` `layoutPanes` counts the open panes after both kinds are known; the resize watch asks for rows-only panes as well, two frames later, when the chart has its new size.
+- **Tests:** measured in the browser: 60 px for Strip, 97 for Blocks, alone and together; `tests/app/strip_blocks.test.ts` holds the height each form asks for.
+- **Status:** fixed on the branch, not deployed; tested by its author only.
+- **Lesson:** when a layout mixes shares and fixed heights, check that they add up to the whole.
