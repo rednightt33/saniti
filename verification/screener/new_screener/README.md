@@ -15,7 +15,7 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | `purge.mjs`, `look.cjs` | styles no element of the page can use are left out; `node look.cjs out.html full.html [0-3]` compares every element in 28 states of the page with a build made with `--full-css` |
 | `page.css`, `window.css` | what is added to the template's style sheets |
 | `build.mjs` | `node build.mjs out.html` writes one file with everything in it (never committed) |
-| `checks.cjs` | `node checks.cjs out.html all` (every filter and setting answers), `walk` (a person's steps) or `keys` (the keyboard, and what a screen reader is told) |
+| `checks.cjs` | `node checks.cjs out.html all` (every filter and setting answers), `walk` (a person's steps), `keys` (the keyboard, and what a screen reader is told) or `now` (Screen now, Alt+S, Alt+T) |
 | `gates.cjs` | `node gates.cjs out.html load`, `perf`, `net`, `look`, `still` or `ends`: the rules below, measured. Run where `require('playwright')` works |
 
 ## The checklist (docs/known-slop/CHECKLIST.md), run 2026-12-25 by the author
