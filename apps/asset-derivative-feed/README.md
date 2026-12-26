@@ -1,6 +1,6 @@
 # asset-derivative-feed: today's derivatives, hour by hour (EXEC-ASSET-DERIVATIVES)
 
-Not deployed yet. Writes each closed hour of every loaded perpetual contract to Postgres-Assets and replaces it with Binance's daily file the day
+Runs since 2026-12-26 21:30 UTC for ten coins (service `asset-derivative-feed`). Writes each closed hour of every loaded perpetual contract to Postgres-Assets and replaces it with Binance's daily file the day
 after. Tables and rules: `ASSET_DATABASE_SCHEMA.md` ("Rules of the derivatives"). The history is `apps/asset-price-loader` (step `derivatives`),
 whose `archive.py`, `derivatives.py` and `tv.py` this service carries in its image.
 
@@ -27,7 +27,7 @@ whose `archive.py`, `derivatives.py` and `tv.py` this service carries in its ima
 - **New contracts** are read at the start only: restart the service after loading more coins.
 - It holds no advisory lock and no open connection between two writes, so the cache cleanup is not kept waiting.
 
-Variables: `DATABASE_URL` (Postgres-Assets as `asset_feed_login`, role `asset_loader`, made by the loader's step `prepare` from `ASSET_FEED_PASSWORD`). Migration `20261227_010_derivatives_live.sql` runs first.
+Variables: `DATABASE_URL` (Postgres-Assets as `asset_feed_login`, role `asset_loader`, made by the loader's step `prepare` from `ASSET_FEED_PASSWORD`). It needs migration `20261227_010_derivatives_live.sql` (applied 2026-12-26).
 Log: `tick` after each round (rows written, connections lost so far), `corrected` per coin and day, `lost`, `no_series`, `file_failed`, `tick_failed`.
 There is no Telegram message yet.
 

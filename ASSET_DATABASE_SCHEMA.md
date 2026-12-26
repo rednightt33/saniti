@@ -5,7 +5,7 @@ F2"). A PostgreSQL of its own on Railway, apart from the IDX database (UD553); `
 is written by hand from `database/asset_migrations/` (the source of the exact types and constraints).
 
 - Service `Postgres-Assets`, private network only (`postgres-assets.railway.internal`), 2 GB memory, 50 GB volume.
-- Roles without login: `asset_loader` (writes), `asset_reader` (reads; logins `asset_live_login` for asset-redis-worker and
+- Roles without login: `asset_loader` (writes; login `asset_feed_login` for asset-derivative-feed), `asset_reader` (reads; logins `asset_live_login` for asset-redis-worker and
   `asset_publish_login` for asset-publisher, EXEC-CRYPTO-PAGES T1: made by the loader's step `prepare` on 2026-12-25). The loader connects with the service's own
   `DATABASE_URL` and takes the role `asset_loader`. `asset_decider` (login `asset_decider_login`, for `telegram-trigger`) can only
   answer a question in `asset_silence`.
@@ -30,7 +30,7 @@ is written by hand from `database/asset_migrations/` (the source of the exact ty
 | `asset_derivative_1h` | a closed hour of a contract | candle, volume, trades, taker buy, open interest, the global and the two top trader long/short ratios |
 | `asset_funding_rate` | a settlement of a contract | rate and the hours it covers |
 | `asset_taker_1h` | a closed hour of a spot pair | volume and taker buy, for the assets whose spot price comes from Binance |
-| `asset_liquidation_1h` | a closed hour of a contract | migration 010 (written, not applied yet): long and short positions liquidated, coins and USDT; recorded only since the live service runs |
+| `asset_liquidation_1h` | a closed hour of a contract | migration 010 (applied 2026-12-26): long and short positions liquidated, coins and USDT; recorded only since the live service runs |
 | `asset_derivative_quality` | an asset, data set and month | hours expected and present, and how many have each reading |
 | `asset_derivative_log` | a derivatives series read | status, range, rows, what the check counted |
 | `table_catalog`, `column_catalog` | a table, a column | meaning, unit and time rule |

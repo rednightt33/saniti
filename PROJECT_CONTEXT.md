@@ -37,6 +37,7 @@ Saniti stores Indonesian equity reference data, daily prices, and Stockbit broke
 - AI data coverage cron service ID: `d2e57c12-cebf-4434-a66a-ba2d6d2f176d`
 - Asset database (every class except IDX stocks, crypto first): `Postgres-Assets`, ID `a23c7d85-f65e-4249-b296-dc4183ea6f58`, private network only; `ASSET_DATABASE_SCHEMA.md`
 - Asset price loader (one-shot, CLI upload with `apps/asset-price-loader/deploy.sh`): `asset-price-loader`, ID `a8baf355-cb02-4ca2-9bc8-ca4a83614549`
+- Live derivatives of the coins (CLI upload with `apps/asset-derivative-feed/deploy.sh`): `asset-derivative-feed`, ID `d42b9656-7bdf-4f71-97b9-a2c93aea93a2`; writes Postgres-Assets as `asset_feed_login`
 - Asset price cron (CLI upload with `apps/asset-price-loader/deploy.sh asset-price-cron`): `asset-price-cron`, ID `72e7a163-5180-4e69-a83e-dcdccad966c8`
 - Asset display files (cron `35 * * * *`, CLI upload with `apps/asset-publisher/deploy.sh`; writes under `assets/v1/` of the bucket `terminal-display`): `asset-publisher`, ID `778645f5-b005-4623-8b57-d581050d9874`
 - Live crypto prices (Redis without a volume, private network only): `Redis-Assets`, ID `a38ac692-b528-4310-a69c-d70801c1e4ea`

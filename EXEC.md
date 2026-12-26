@@ -30522,7 +30522,7 @@ Urutan: kode dan tes di branch; pasang untuk 10 koin selama 24 jam dan cocokkan 
   volume beda 0 %, open interest paling jauh 0,02-0,61 % (CVX), long/short 0,02 %.
 - Jam 20:00 UTC (26 Des) ditulis live, 12 detik sesudah jam ditutup: 7 dari 7 candle spot sama dengan API publik Binance, HAKA/HAKI ikut; 10 dari 10 candle futures (harga, volume) dan likuidasinya sama dengan TradingView;
   open interest dan long/short terisi pada menit 2,5 dan sama dengan bacaan pukul 21:00. 0 sambungan putus dalam 50 menit. Likuidasi jam itu dari TradingView, karena layanan baru mulai 20:17. Belum terlihat live: satu settlement funding.
-- **Pemasangan 10 koin (menunggu konfirmasi user):** sync dengan `main`; `ASSET_FEED_PASSWORD` di `asset-price-loader`; unggah pemuat sekali dengan `LOADER_STEPS=migrate,prepare` (migrasi 010, login `asset_feed_login`; tidak pada
+- **Pemasangan 10 koin (go user 2026-12-27: "ya"; terpasang 2026-12-26 21:30 UTC, `asset-derivative-feed` `19d4fe47`, `RAILWAY_CHANGELOG.md`):** sync dengan `main`; `ASSET_FEED_PASSWORD` di `asset-price-loader`; unggah pemuat sekali dengan `LOADER_STEPS=migrate,prepare` (migrasi 010, login `asset_feed_login`; tidak pada
   00:00-01:30 UTC); buat layanan `asset-derivative-feed`; unggah dengan `deploy.sh`; baca log jam pertama; 24 jam kemudian baca `facts`. Mundur: hentikan layanan; tidak ada halaman yang membaca tabelnya.
 - Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur; akses Binance dari Railway belum diuji (terlihat pada pemasangan pertama).
 

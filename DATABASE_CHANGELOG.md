@@ -1,5 +1,12 @@
 # Database changelog
 
+## 2026-12-26 — EXEC-ASSET-DERIVATIVES: migration 010, the live derivatives (Postgres-Assets, not the IDX database)
+
+- **`database/asset_migrations/20261227_010_derivatives_live.sql`** (`05e28871…`, the job's print equals the file), asset-price-loader `902ac6d0`, 21:28:07 UTC: table `asset_liquidation_1h`; `volume_usdt`, `trades`, `taker_buy_volume` and
+  `taker_buy_usdt` of `asset_derivative_1h` may be NULL (a live hour both connections missed, until the daily file); four liquidation columns at the end of `asset_derivative_view`; catalog rows. No row changed.
+- **Login `asset_feed_login`** (role `asset_loader`, five connections at most) by the step `prepare`, for asset-derivative-feed, which writes these tables every hour from 21:31 UTC.
+- **Not read back by SQL:** the database has no address outside Railway; the figures are the jobs' own logs.
+
 ## 2026-12-26 — EXEC-ASSET-DERIVATIVES step 2: the derivatives' tables and ten coins (Postgres-Assets, not the IDX database)
 
 - **The user's go (2026-12-27 WIB):** "Coba lakukan ingestion dulu, historically ... untuk 10 token tersebut dulu."

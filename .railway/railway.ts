@@ -41,7 +41,14 @@ export default defineRailway(() => {
   const assetPriceLoader = service("asset-price-loader", {
     replicas: { "sfo": 1 },
     deploy: { restartPolicyType: "NEVER" },
-    env: { ARCHIVE_MAX_GB: preserve(), ASSET_LIVE_PASSWORD: preserve(), ASSET_PUBLISH_PASSWORD: preserve(), DATABASE_URL: preserve(), LOADER_CUTOFF: preserve(), LOADER_STEPS: preserve(), LOADER_WORKERS: preserve() },
+    env: { ARCHIVE_MAX_GB: preserve(), ASSET_FEED_PASSWORD: preserve(), ASSET_LIVE_PASSWORD: preserve(), ASSET_PUBLISH_PASSWORD: preserve(), DATABASE_URL: preserve(), LOADER_CUTOFF: preserve(), LOADER_ONLY: preserve(), LOADER_STEPS: preserve(), LOADER_WORKERS: preserve() },
+  });
+  // EXEC-ASSET-DERIVATIVES (user 2026-12-27: "ya"): today's hours of the coins' perpetual contracts into Postgres-Assets as asset_feed_login.
+  // CLI upload (apps/asset-derivative-feed/deploy.sh); no volume, no domain.
+  const assetDerivativeFeed = service("asset-derivative-feed", {
+    replicas: { "sfo": 1 },
+    deploy: { restartPolicyType: "ALWAYS" },
+    env: { DATABASE_URL: preserve() },
   });
   // EXEC-ASSET-DOOR F3: the same code, step `daily`: 07:10 WIB, and 07:50 WIB for what failed
   const assetPriceCron = service("asset-price-cron", {
@@ -524,6 +531,6 @@ export default defineRailway(() => {
   });
 
   return project("lucid-patience", {
-    resources: [PostgresAssets, assetPriceLoader, assetPriceCron, assetPublisher, RedisAssets, assetRedisWorker, Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, screenerTable, screenerTableVolume, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
+    resources: [PostgresAssets, assetPriceLoader, assetDerivativeFeed, assetPriceCron, assetPublisher, RedisAssets, assetRedisWorker, Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, screenerTable, screenerTableVolume, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
   });
 });

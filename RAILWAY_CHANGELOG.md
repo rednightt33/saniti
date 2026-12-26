@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-26 — EXEC-ASSET-DERIVATIVES: `asset-derivative-feed` (new), the live derivatives of ten coins
+
+- **The user's go (2026-12-27 WIB):** "ya", to "Boleh saya pasang layanan live 10 koin ini di Railway, termasuk tabel dan akun databasenya?", asked with the three steps, what the sites see (nothing) and what was not known yet.
+- **Sync:** `origin/main` `ef91f1f8` merged and tested with (feed 21, loader's derivatives and daily 31 tests); no file of the asset services moved on `main` since. No service of `main` deployed by this.
+- **1. asset-price-loader `902ac6d0`** (CLI upload of `6c0b4098`, 21:27:52 UTC): `LOADER_STEPS` `migrate,derivatives` to `migrate,prepare`, `ASSET_FEED_PASSWORD` new (generated, never printed), both `--skip-deploys`. Migration
+  `20261227_010_derivatives_live.sql` (`05e28871…`, equal to the file), login `asset_feed_login` (role `asset_loader`), `JOB_DONE` 21:29:24.
+- **2. `asset-derivative-feed` created** (`d42b9656-7bdf-4f71-97b9-a2c93aea93a2`, dev only, no volume, no domain). `DATABASE_URL`: references to that password and to Postgres-Assets.
+- **3. Upload `19d4fe47`** (the same commit, 21:29:59 UTC): started 21:30:27 with 10 contracts, 7 spot pairs, 4 connections; none lost. At 21:31:10 it had filled 210 futures hours, 147 spot hours, their open interest and ratio, 1,200 hours of
+  liquidations and 1,248 settlements since 1 December.
+- **`railway config plan`** (read only, not applied): of these services only the restart policy that their own `railway.json` sets. It also names drift of other sessions (`.railway/railway.ts` lacks `edge-bff.PATTERN_WORKER_URL` and `_KEY`,
+  `stockbit-updater.FEATURE_BATCH_MODE` and others): an apply would delete those variables.
+- **Way back:** remove the deployment; nothing reads its tables.
+
 ## 2026-12-26 — EXEC-LEADERBOARD LB-SCOPE (UD952, ERRORS M1470): "Follow toolbar" and the rank chart's range; terminal-publisher `359d5fad` with one daily run, broker-pnl-worker `4d373ea1`, the beta (`edge-bff`) on `0d744800e`
 
 - **The user's words (2026-12-27 WIB):** "deploy yang ada dulu, kemudian siapkan untuk bangun keduanya.", to "Mau saya bangun keduanya dulu, atau deploy yang sudah jadi ke beta?", asked with what it reaches: the publisher, the worker, then the beta's page; the live site does not show the Leaderboard.
