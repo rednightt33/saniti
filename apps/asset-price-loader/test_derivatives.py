@@ -268,6 +268,23 @@ def test_a_second_run_reads_nothing_and_a_later_one_never_shortens(monkeypatch):
 
 
 @needs_pg
+def test_a_reload_keeps_the_live_hours_after_the_archive(monkeypatch):
+    """the hours apps/asset-derivative-feed wrote: replaced where the archive reaches now, kept after it, and no reason to hold"""
+    source = full()
+    source.funding("XUSDT", "2025-02", [((at("2025-02-01") + i * 8 * HOUR) * 1000, 8, 0.0001) for i in range(84)])
+    with database() as conn:
+        run(monkeypatch, conn, source)
+        live = "INSERT INTO asset_derivative_1h (bar_time, open, high, low, close, volume, contract_key) SELECT t, 1, 1, 1, 1, 5, 1 FROM generate_series(%s::timestamptz, %s, '1 hour') t"
+        conn.execute(live, (datetime.fromtimestamp(CUTOFF, UTC), datetime.fromtimestamp(CUTOFF + 9 * HOUR, UTC)))
+        conn.execute("INSERT INTO asset_funding_rate VALUES ('2025-03-03 00:00+00', 0.5, now(), 1, 8)")
+        said, _ = run(monkeypatch, conn, source, cutoff=CUTOFF + 5 * HOUR)
+        assert said["FUTURES_1H"]["status"] == said["FUNDING"]["status"] == "SUCCESS"
+        got = rows(conn, "volume, taker_buy_volume")
+        assert got[CUTOFF + 4 * HOUR] == (10.0, 6.0) and got[CUTOFF + 5 * HOUR] == (5.0, None) == got[CUTOFF + 9 * HOUR]
+        assert conn.execute("SELECT count(*), max(rate) FROM asset_funding_rate").fetchone() == (85, 0.5)
+
+
+@needs_pg
 def test_a_file_that_cannot_be_read_fails_its_series_only(monkeypatch):
     source = full()
     source.candles(derivatives.SPOT, "XUSDT", series(START, CUTOFF))

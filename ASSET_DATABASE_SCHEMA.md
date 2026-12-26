@@ -30,6 +30,7 @@ is written by hand from `database/asset_migrations/` (the source of the exact ty
 | `asset_derivative_1h` | a closed hour of a contract | candle, volume, trades, taker buy, open interest, the global and the two top trader long/short ratios |
 | `asset_funding_rate` | a settlement of a contract | rate and the hours it covers |
 | `asset_taker_1h` | a closed hour of a spot pair | volume and taker buy, for the assets whose spot price comes from Binance |
+| `asset_liquidation_1h` | a closed hour of a contract | migration 010 (written, not applied yet): long and short positions liquidated, coins and USDT; recorded only since the live service runs |
 | `asset_derivative_quality` | an asset, data set and month | hours expected and present, and how many have each reading |
 | `asset_derivative_log` | a derivatives series read | status, range, rows, what the check counted |
 | `table_catalog`, `column_catalog` | a table, a column | meaning, unit and time rule |
@@ -75,7 +76,10 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 - **Per one coin:** a contract of 1000 coins (1000PEPEUSDT) is stored per coin, like `asset_price`.
 - **Begins:** futures candles and funding from 2020 or the contract's start; open interest and ratios from 2021-12 (BTC 2020-09). The top trader ratios are empty in the source for most of 2022-01-22 to mid December 2022.
 - **Funding** covers `interval_hours`, which changes over time for a contract: compare rates per hour. Binance publishes a month's file after it ends.
-- **No liquidations:** Binance publishes none for these contracts.
+- **Liquidations** (`asset_liquidation_1h`, migration 010): Binance has no file of them for these contracts, so there are only the hours the live service recorded. Binance streams at most one per contract and
+  second, so a violent hour is understated. Zeros: none in that hour; no row: not recorded; `*_usdt` NULL: the hour comes from TradingView.
+- **Live hours** (`apps/asset-derivative-feed`): the rows after the last `SUCCESS` cutoff of `asset_derivative_log` are live and are replaced by Binance's file the day after. They have no top trader ratios. An hour both
+  connections missed has no taker buy until then: delta is NULL and CVD leaves the hour out.
 
 ## Memory
 

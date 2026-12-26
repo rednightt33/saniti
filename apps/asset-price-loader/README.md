@@ -66,7 +66,8 @@ there is not asked for. Another exchange is a function in `SOURCES`. Steps: `mig
 
 ## The derivatives (`derivatives`, EXEC-ASSET-DERIVATIVES)
 
-Reads what `derivatives.json` names from `data.binance.vision`, up to `LOADER_CUTOFF`: three series per asset (`FUTURES_1H`, `FUNDING`, `SPOT_TAKER_1H`), each in one transaction that replaces what was there.
+Reads what `derivatives.json` names from `data.binance.vision`, up to `LOADER_CUTOFF`: three series per asset (`FUTURES_1H`, `FUNDING`, `SPOT_TAKER_1H`), each in one transaction that replaces what was there
+up to its last hour (the hours after it belong to `apps/asset-derivative-feed`).
 Steps: `migrate,derivatives`. Safe to run again: a series loaded up to the cutoff is not read again, and one that would get shorter is `HELD`.
 
 - **Another coin under the same code:** the history before a quiet spell of over 7 days that ends at a price more than 3 times away is cut (LITUSDT, PUMPUSDT). A long stop of the same coin stays (CVX, ICP).

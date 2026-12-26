@@ -7,7 +7,8 @@ from Binance's public archive. derivatives.json names the contract of each asset
 
 A contract's code can have belonged to another coin: the history before the last quiet spell of over a week that ends at a price more than 3
 times away is cut. What is left must follow the asset's own daily closes, else the contract is held and nothing of it is stored. A spot hour is
-stored only when its candle is the stored one, in the unit the stored one has. Each series is one transaction and replaces what was there.
+stored only when its candle is the stored one, in the unit the stored one has. Each series is one transaction and replaces
+what was there up to its last hour: the hours after it are the live service's (apps/asset-derivative-feed).
 """
 from __future__ import annotations
 
@@ -60,7 +61,7 @@ def lines(url: str) -> list[list[str]]:
     """The rows of a file, a header included when it has one."""
     packed = archive.get(url)
     if packed is None:
-        raise OSError(f"listed and not there: {url.rsplit('/', 1)[1]}")
+        raise FileNotFoundError(f"not there: {url.rsplit('/', 1)[1]}")
     with zipfile.ZipFile(BytesIO(packed)) as z:                 # checks the CRC
         return [x.replace('"', "").split(",") for x in z.read(z.namelist()[0]).decode().splitlines() if x]
 
@@ -117,26 +118,32 @@ def own_since(rows: dict[int, Candle]) -> int | None:
     return since
 
 
+def reading_rows(url: str) -> dict[int, tuple]:
+    head, *rows = lines(url)
+    at = [head.index(c) for c in READINGS]
+    out = {}
+    for x in rows:
+        if x[0][13:] == ":00:00":
+            out[int(datetime.fromisoformat(x[0]).replace(tzinfo=UTC).timestamp())] = tuple(float(x[i] or 0) or None if i < len(x) else None for i in at)
+    return out
+
+
 def readings(pool, contract: str, since: int, end: int) -> dict[int, tuple]:
     """time -> open interest, its value, global, top account and top position ratio, on the hour. The files are not in order of time and some
     hold a row twice. An empty or zero reading is None."""
-    def one(url: str) -> dict[int, tuple]:
-        head, *rows = lines(url)
-        at = [head.index(c) for c in READINGS]
-        out = {}
-        for x in rows:
-            if x[0][13:] == ":00:00":
-                out[int(datetime.fromisoformat(x[0]).replace(tzinfo=UTC).timestamp())] = tuple(float(x[i] or 0) or None if i < len(x) else None for i in at)
-        return out
     out: dict[int, tuple] = {}
     wanted = [u for d, u in files(f"{FUTURES}/daily/metrics/{contract}/").items() if since // DAY <= day(d) <= end // DAY]
-    for part in pool.map(one, wanted):
+    for part in pool.map(reading_rows, wanted):
         out |= part
     return out
 
 
 def scaled(x: float, by: float) -> float:
     return x if by == 1 else float(f"{x * by:.12g}")
+
+
+def per_coin(b: Candle, m: int) -> Candle:
+    return (*(scaled(x, 1 / m) for x in b[:4]), scaled(b[4], m), b[5], b[6], scaled(b[7], m), b[8])
 
 
 def futures(conn, pool, item: dict, end: int) -> tuple[list[tuple], dict]:
@@ -146,7 +153,7 @@ def futures(conn, pool, item: dict, end: int) -> tuple[list[tuple], dict]:
     since = own_since(rows)
     if since is None:
         return [], {}
-    bars = {t: (*(scaled(x, 1 / m) for x in b[:4]), scaled(b[4], m), b[5], b[6], scaled(b[7], m), b[8]) for t, b in rows.items() if t >= since and b[4] > 0}
+    bars = {t: per_coin(b, m) for t, b in rows.items() if t >= since and b[4] > 0}
     closes = {t // DAY: b[3] for t, b in bars.items()}          # the last hour of the day stays
     own = {r[0] // DAY: r[1] for r in conn.execute(
         "SELECT extract(epoch FROM bar_time)::bigint, close FROM asset_price WHERE asset_key = %s AND timeframe = '1D'", (item["asset_key"],))}
@@ -213,9 +220,15 @@ def load(conn, pool, name: str, item: dict, run_id: str, cutoff: datetime) -> di
         rows, facts = read(conn, pool, item, int(cutoff.timestamp()))
         status = "SUCCESS" if rows else "EMPTY"
         with conn.transaction():
-            had = conn.execute(f"DELETE FROM {table} WHERE {owner} = %s", (item[owner],)).rowcount
-            if len(rows) < had:
-                raise Held(f"{len(rows)} rows where {had} are stored")
+            when = columns.split(",")[0]
+            before = conn.execute("SELECT max(last_time) FROM asset_derivative_log WHERE asset_key = %s AND dataset = %s AND status = 'SUCCESS'",
+                                  (item["asset_key"], name)).fetchone()[0]      # what the archive gave before; live rows are later
+            had = conn.execute(f"SELECT count(*) FROM {table} WHERE {owner} = %s AND {when} <= %s", (item[owner], before)).fetchone()[0]
+            now = sum(r[0] <= before for r in rows) if before else 0
+            if now < had:
+                raise Held(f"{now} rows where {had} are stored")
+            if rows:
+                conn.execute(f"DELETE FROM {table} WHERE {owner} = %s AND {when} <= %s", (item[owner], rows[-1][0]))
             if name == "FUTURES_1H" and rows:
                 conn.execute("UPDATE asset_derivative_contract SET status = 'active', status_reason = NULL, history_since = %s WHERE contract_key = %s",
                              (rows[0][0], item["contract_key"]))
