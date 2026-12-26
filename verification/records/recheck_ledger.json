@@ -60661,6 +60661,55 @@
    "from": "fix"
   },
   {
+   "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "branch",
+   "from": "feature",
+   "status": "to_check",
+   "key": "feature/UD666-face",
+   "finding_id": "UD666-face",
+   "area": "Screener, Backtest, Alerts: EDGE Volatile tanpa setelan dan rumus (UD666)",
+   "title": "EDGE Volatile by its public face outside the Terminal",
+   "finding": "Check as an account that is not the admin (or on the live site): the Screener's and the Backtest's Add a condition offer EDGE Volatile with ten conditions (Oversold, Became Oversold, ...), no Customize and no word of an average, a lookback or a Z; a screen and a backtest on it give the same stocks and trades as the admin's at the default settings; no answer and no page file tells a setting, another output or the formula; a request naming a setting or the output distance is refused by its place. The admin on the beta has the original as before.",
+   "fix_commits": [
+    "7ddd55e42",
+    "0c5ed1961"
+   ],
+   "fix_note": "screener/src/core/served.json, app/served.py, screener core served.ts, shared/release-filter.mjs",
+   "author_test": "tests in edge-bff and both workers; the pages looked at on a local site as a customer and as the admin; every page built from its image stage alone",
+   "recheck_action": "Open both windows as a paid account; run one screen and one backtest; read the answers in the browser's network panel.",
+   "evidence": "EXEC.md UD666"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1463"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "branch",
+   "status": "waiting",
+   "key": "errors/M1463",
+   "finding_id": "M1463",
+   "area": "Backtest: jendela Add a condition",
+   "title": "The strategy's list at the right stayed empty without the stock's prices",
+   "finding": "ERRORS M1463 symptom: with the prices of the chosen stock not loaded yet, or refused, adding a condition in the window raises an error and the bar at the right has no title, count or cards.",
+   "fix_commits": [
+    "0c5ed1961"
+   ],
+   "fix_note": "backtest/src/condwin.ts stat",
+   "author_test": "By its author only: the browser with the prices refused",
+   "recheck_action": "Open the Backtest with the price file blocked, add a condition, read the bar at the right.",
+   "evidence": "ERRORS M1463",
+   "from": "fix"
+  },
+  {
    "fix_note": "",
    "recheck_action": "",
    "run": "",

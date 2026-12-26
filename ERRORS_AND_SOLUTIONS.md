@@ -25523,7 +25523,18 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Not covered:** a file read by a module the config imports (`shared/release-filter.mjs` reads `catalog/releases.json`, which every stage copies); the image check in CI covers that.
 - **Tests:** `apps/edge-bff/tests/test_page_stage_imports.py` (the failed config refused; an import without its COPY line refused; with it, passed); the failed version of the file run through the guard: refused. The page built from the stage's files alone: the same bytes as the build that was tested.
 - **Status:** on the beta since `ef91f1f82`; the guard on the session branch, it reaches `main` with the next deploy; tested by its author only.
+- **Also (2026-12-26):** the new COPY line made `tests/test_backtest.py` `test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth` fail (it lists every copied file), so `main`'s backend tests are red from `ef91f1f82`; its list is right again in `0c5ed1961`, on the branch.
 - **Lesson:** run `tests/test_page_stage_imports.py` before a deploy that touches a page's build.
+
+### M1463 — Backtest, "Add a condition": the list of the strategy's conditions at the right stayed empty while the stock's prices were not there (found 2026-12-26 while looking at UD666; not deployed, fixed on the branch in `0c5ed1961`)
+
+- **Symptom:** with the prices of the chosen stock not loaded yet, or refused, a condition added in the window raised `Cannot read properties of undefined (reading 'dates')`; the bar at the right had no title, no count and no cards.
+- **Verified root cause:** `backtest/src/condwin.ts` `stat` read the stock's days with a guard for a stock that is not loaded, and one line later called `signalsFor`, which reads the same days without one. The error stopped the drawing of the whole list.
+- **General class:** two reads of data that may be missing, one guarded. The page's other callers of `signalsFor` were read: they ask only for a stock that is loaded.
+- **Solution (permanent):** no signals are asked for a stock that is not loaded; the card then says what it says for a series not computed yet.
+- **Tests:** seen in the browser with the prices refused: the list stands with its count and no error is raised; the page's 156 tests.
+- **Status:** fixed on the branch, not deployed; tested by its author only.
+- **Lesson:** look at a page with its data refused, not only with it there.
 
 ### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)
 
