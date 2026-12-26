@@ -55734,7 +55734,8 @@
     "1a60a1ab6",
     "73c66bdeb",
     "bc32a709d",
-    "7721b2ade"
+    "7721b2ade",
+    "b55f4575d"
    ],
    "fix_note": "",
    "runs_on": "branch",
@@ -55787,7 +55788,9 @@
    "errors": [
     "M1342"
    ],
-   "fix_commits": [],
+   "fix_commits": [
+    "b55f4575d"
+   ],
    "fix_note": "",
    "runs_on": "branch",
    "author_test": "By its author only: a made-up channel with one close back inside (tests/sideways.test.ts, fails with the rule before); on the answered charts boxes shown twice 366 before, 31 after.",
