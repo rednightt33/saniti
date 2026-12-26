@@ -1218,8 +1218,12 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1335 | Chart patterns: records and documents that differed from the code or the evidence (found by re-check rc1, 2026-12-25; partly open) | KS-30 |
 | M1336 | Pattern Scan: a point's label could be struck by a boundary line (found by the main agent, 2026-12-25; fixed, on the beta) | KS-08 |
 | M1337 | Chart patterns: a waiting pattern's pole and target changed on its breakout bar (found by the main agent, 2026-12-25; fixed, on the beta) | KS-21 |
-| M1338 | Pattern Scan: after a deploy of a changed engine the old engine's stored scans still count as fresh (found by the main agent, 2026-12-25; fixed on the session branch) | KS-13, KS-29 |
-| M1339 | Chart patterns: the refined engine takes about twice the time a stock (found by the user, 2026-12-25; fixed on the session branch) | KS-13 |
+| M1338 | Pattern Scan: after a deploy of a changed engine the old engine's stored scans still count as fresh (found by the main agent, 2026-12-25; fixed, on the beta) | KS-13, KS-29 |
+| M1339 | Chart patterns: the refined engine takes about twice the time a stock (found by the user, 2026-12-25; fixed, on the beta) | KS-13 |
+| M1340 | Chart patterns: the sideways channel draws its lines at the farthest wicks and misses most channels the eye sees (found by the main agent, 2026-12-25; fixed, not deployed) | KS-19 |
+| M1341 | Chart patterns: a sideways box that breaks down counts its middle crossings otherwise than one that breaks up (found by the main agent, 2026-12-26; fixed, never deployed) | KS-24 |
+| M1342 | Chart patterns: one sideways channel is shown twice, the second time with its line pulled up by the first try at a breakout (found by the user, 2026-12-26; fixed, not deployed) | KS-19 |
+| M1343 | Chart patterns: the first bar of a sideways box, and the touch that becomes the breakout, count as swings (found by the user, 2026-12-26; fixed, not deployed) | KS-19 |
 | M1401 | Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (agents_20261225-tf-r1, 3 findings) | KS-16, KS-19 |
 | M1402 | The Terminal's broker-lot Flow indicators mix pre-split broker lots with post-split prices (the mechanism of M450, wider than the Broker Inventory window of UD619) (agents_20261225-tf-r1, 3 findings) | KS-19, KS-24 |
 | M1403 | Trade Flow conditions on sessions the trade flow does not cover are silently empty in the Screener and the Backtest (agents_20261225-tf-r1, 4 findings) | KS-14, KS-16, KS-21 |
@@ -1240,6 +1244,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1418 | The Backtest around Trade Flow: broker-lot warnings on a run that reads no broker lots, thin parts of the gate, sensitivity steps, a self-test outside CI (agents_20261225-tf-r1, 4 findings) | KS-24, KS-29 |
 | M1419 | Records and documents behind the code after the Trade Flow release; two CI jobs of main red after another session's push (agents_20261225-tf-r1, 9 findings) | KS-29, KS-30 |
 | M1420 | Two notes a user cannot read: a Screener refusal that is not drawn, a settings note under its field's border (the main agent) | KS-08, KS-24, KS-26 |
+| M1422 | Pattern Scan: the second stock clicked in the list waits for its chart (found by the user, 2026-12-26) | KS-13 |
+| M1423 | The new Pattern Scan layout: a menu cut on a phone, a hovered count in the wrong colour, a sort mark past the edge, a card that grows as its candles come, a crosshair that stays (the main agent) | KS-04, KS-05, KS-09, KS-11, KS-38 |
+| M1424 | The new Pattern Scan page against the architecture of a page's load: a request too long for the click's door, work done twice at an opening, a border drag over its budget, prices read from the database at every request, the engine's identity left behind (the main agent, at the user's ask) | KS-13, KS-20, KS-30 |
 
 ### Checker findings with no ERRORS entry
 

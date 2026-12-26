@@ -312,5 +312,5 @@ test('determinism: the same bars and profile give the same result', () => {
 test('diagnostics: refused candidates keep their reason, bounded', () => {
   const r = scanFlags(wander(5, 600), { ...FLAG_V0, diagnostics: true, maxRejections: 50 });
   assert.ok(r.rejections.length > 0 && r.rejections.length <= 50);
-  assert.ok(r.rejections.every(x => typeof x.reason === 'string' && /^(flag|tight_flag|reversal|consolidation|cup|base|wave): /.test(x.reason) && x.anchors.length >= 2));
+  assert.ok(r.rejections.every(x => typeof x.reason === 'string' && /^(flag|tight_flag|reversal|consolidation|cup|wave): /.test(x.reason) && x.anchors.length >= 2));
 });

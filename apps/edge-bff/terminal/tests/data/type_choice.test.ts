@@ -17,10 +17,10 @@ const defaults = Object.fromEntries(P.map(q => [q.k, q.def]));
 /** the legend as the Terminal writes it (app/indicators.ts regDef `title`) */
 const legend = (p: Record<string, unknown>) => titled(I68.short, titleParams(P).map(q => titleValue(q, p[q.k])));
 
-describe('I68 Patterns: the list is the engine\'s 36 types in the Pattern Scan page\'s 7 families (CP73 A)', () => {
+describe('I68 Patterns: the list is the engine\'s 32 types in the Pattern Scan page\'s 6 families (CP73 A)', () => {
   it('every type of the engine once, none other, each with its name', () => {
     expect([...typesOf(TYPES)].sort()).toEqual([...PATTERN_TYPES].sort());
-    expect(new Set(typesOf(TYPES)).size).toBe(36);
+    expect(new Set(typesOf(TYPES)).size).toBe(32);
     for(const t of PATTERN_TYPES) expect(TYPES.names[t]).toBeTruthy();
   });
   it('the families and their order are the heatmap\'s; Bullish in the first column, Bearish in the second', () => {
@@ -32,7 +32,7 @@ describe('I68 Patterns: the list is the engine\'s 36 types in the Pattern Scan p
   });
   it('everything ticked by default', () => {
     expect(TYPES.def).toEqual([]);
-    expect(shownCount(TYPES, TYPES.def)).toBe(36);
+    expect(shownCount(TYPES, TYPES.def)).toBe(32);
   });
 });
 
@@ -44,7 +44,7 @@ describe('the quick choice All · Bullish · Bearish · None (replaces Direction
     expect(quickValue(TYPES, 'all')).toEqual([]);
     expect(new Set(quickValue(TYPES, 'col0'))).toEqual(new Set(BEAR));
     expect(new Set(quickValue(TYPES, 'col1'))).toEqual(new Set(BULL));
-    expect(quickValue(TYPES, 'none').length).toBe(36);
+    expect(quickValue(TYPES, 'none').length).toBe(32);
     for(const c of quickChoices(TYPES)) expect(quickOf(TYPES, quickValue(TYPES, c.id))).toBe(c.id);
   });
   it('a choice of its own is none of them', () => {
@@ -61,7 +61,7 @@ describe('ticking a type or a family', () => {
     expect(groupState(rev, hiddenSet(TYPES, off))).toBe('none');
     const one = setTypes(TYPES, off, ['double_bottom'], true);
     expect(groupState(rev, hiddenSet(TYPES, one))).toBe('some');
-    expect(shownCount(TYPES, one)).toBe(31);
+    expect(shownCount(TYPES, one)).toBe(27);
     expect(groupState(rev, hiddenSet(TYPES, setTypes(TYPES, one, rev.rows.flat(), true)))).toBe('all');
   });
   it('a new array each time, in the list\'s order; a type the list does not hold is ignored', () => {
@@ -69,21 +69,21 @@ describe('ticking a type or a family', () => {
     const w = setTypes(TYPES, v, ['double_top', 'bullish_flag'], false);
     expect(v).toEqual([]);
     expect(w).toEqual(['bullish_flag', 'double_top']);
-    expect(shownCount(TYPES, ['not_a_type', 'double_top'])).toBe(35);
+    expect(shownCount(TYPES, ['not_a_type', 'double_top'])).toBe(31);
   });
 });
 
-describe('the legend: "Chart Patterns (<Show>[, <Status>], <N> of 36, <profile>)"', () => {
-  it('the defaults: Every pattern, all 36, Strict, no Status word', () => {
+describe('the legend: "Chart Patterns (<Show>[, <Status>], <N> of 32, <profile>)"', () => {
+  it('the defaults: Every pattern, all 32, Strict, no Status word', () => {
     expect(defaults.show).toBe('Every pattern');
     expect(defaults.status).toBe('All');
-    expect(legend(defaults)).toBe('Chart Patterns (Every pattern, 36 of 36, Strict)');
+    expect(legend(defaults)).toBe('Chart Patterns (Every pattern, 32 of 32, Strict)');
   });
   it('a Status other than All and the count of the ticked types', () => {
     expect(legend({ ...defaults, status: 'Reached', hidden_types: ['double_top', 'triple_top', 'head_and_shoulders', 'rising_wedge', 'rectangle_down'] }))
-      .toBe('Chart Patterns (Every pattern, Reached, 31 of 36, Strict)');
+      .toBe('Chart Patterns (Every pattern, Reached, 27 of 32, Strict)');
     expect(legend({ ...defaults, show: 'Recent, one per move', status: 'Failed', hidden_types: BEAR, profile: 'Loose' }))
-      .toBe('Chart Patterns (Recent, one per move, Failed, 18 of 36, Loose)');
+      .toBe('Chart Patterns (Recent, one per move, Failed, 16 of 32, Loose)');
   });
 });
 
@@ -105,7 +105,7 @@ describe('an entry saved before T-R1 and T-R2 (Direction, Show "Active only") re
     const p = migrateParams({ ...OLD, show: 'Active only', direction: 'Bearish' }, P);
     expect(p.show).toBe('Recent, one per move');
     expect(p.status).toBe('Active');
-    expect(legend({ ...defaults, ...p })).toBe('Chart Patterns (Recent, one per move, Active, 18 of 36, Strict)');
+    expect(legend({ ...defaults, ...p })).toBe('Chart Patterns (Recent, one per move, Active, 16 of 32, Strict)');
   });
   it('an entry of today\'s form is unchanged (a saved choice is never overwritten)', () => {
     const now = { show: 'Every pattern', status: 'Failed', textbook_only: true, hidden_types: ['double_top'], profile: 'Loose' };

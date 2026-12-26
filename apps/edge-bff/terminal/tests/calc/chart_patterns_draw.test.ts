@@ -1,7 +1,7 @@
 // EXEC-CHART-PATTERNS CP82 (the user 2026-12-18, after two reference pictures: "chart pattern masih kurang yang di terminal,
 // tulisan target dll.. bandingkan dengan SS terlampir for every pattern"; mockup v1 verification/pattern_scan/
 // mockup_i68_drawing_v1.html with its recommended switches: "Pakai rekomendasi"): what I68's drawing holds for every type,
-// on the 36 SYNTHETIC instances the mockup drew (tests/calc/cp_instances.ts) and on seeded walks (made-up prices only).
+// on the 32 SYNTHETIC instances the mockup drew (tests/calc/cp_instances.ts) and on seeded walks (made-up prices only).
 // The painting of these figures (labels, dots, the target's run) is tests/calc/chart_patterns_paint.test.ts.
 import { describe, expect, it } from 'vitest';
 import { INSTANCES, MOCKUP, MOCKUP_GONE, cardStart, instance, walk } from './cp_instances';
@@ -14,13 +14,12 @@ import { readFileSync } from 'node:fs';
 const REG = JSON.parse(readFileSync(new URL('../../src/data/indRegistry.json', import.meta.url), 'utf8')) as any[];
 const GROUPS = REG.find(r => r.key === 'chart_patterns').params.find((p: any) => p.k === 'hidden_types').groups as { label: string; rows: string[][] }[];
 /** the agreed colours (mockup v1, make_mockup_i68_drawing.py FAMCOL), one per family of the Patterns list */
-const FAMCOL: Record<string, string> = { 'Flag and pennant': '#e8890c', Continuation: '#7928ca', Base: '#17348c', 'Sideways channel': '#a16207',
+const FAMCOL: Record<string, string> = { 'Flag and pennant': '#e8890c', Continuation: '#7928ca', 'Sideways channel': '#a16207',
   'Triangle and rectangle': '#2962ff', Reversal: '#0e8f7e', Cup: '#c026d3' };
 const familyOf = (t: string) => GROUPS.find(g => g.rows.flat().includes(t))?.label as string;
 const TYPES = Object.keys(INSTANCES);
 const lineAt = (l: any, i: number) => l.b.index === l.a.index ? l.a.price : l.a.price + (l.b.price - l.a.price) / (l.b.index - l.a.index) * (i - l.a.index);
 const TWO = (t: string) => /flag|pennant|triangle|rectangle|wedge|resistance|support/.test(t) && !/tight/.test(t);
-const BASE = (t: string) => /_base_/.test(t);
 /* CP89, CP90 (1): the measured moves, drawn as their pole, their breakout line and a leg to the target */
 const MEAS = (t: string) => /^continuation_|_tight_flag$/.test(t);
 const near = (a: number, b: number, tol = 1e-6) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
@@ -36,7 +35,8 @@ describe('CP82: the instances are mockup v1\'s own', () => {
         /* another instance than the mockup's (cp_instances.ts MOCKUP_GONE): true only while the engine does not show the
            mockup's; when it shows it again, the type leaves the list and INSTANCES takes the mockup's back */
         const [seed, bars, confirmed] = gone;
-        expect(scanPatterns(walk(seed, bars) as any, FLAG_V0).patterns.some(p => p.type === t && p.times.confirmed === confirmed && !p.duplicateOf), `${t}: the mockup's instance is shown again`).toBe(false);
+        const own = (p: any) => p.anchors.filter((a: any) => a.role !== 'lead_in').map((a: any) => [a.role, a.index, a.price, a.kind]);
+        expect(scanPatterns(walk(seed, bars) as any, FLAG_V0).patterns.some(p => p.type === t && p.times.confirmed === confirmed && !p.duplicateOf && JSON.stringify(own(p)) === JSON.stringify(m.anchors)), `${t}: the mockup's instance is shown again`).toBe(false);
         expect(INSTANCES[t], t).not.toEqual(gone);
         continue;
       }
@@ -102,13 +102,6 @@ describe('CP82: the lines, solid where the price drew them, dotted where project
       expect(near(drawn.fill[0][1], lineAt(U, fu)) && near(drawn.fill[3][1], lineAt(Lo, fl)), t).toBe(true);
     }
   });
-  it('a base: the breakout line dotted from the leg\'s end to the breakout bar; the leg solid', () => {
-    for(const t of TYPES.filter(BASE)) {
-      const { x, drawn } = instance(t), e = x.anchors.find((a: any) => a.role === 'leg_end'), bl = drawn.lines.find((l: any) => l.role === 'neckline');
-      expect([bl.i0, bl.v0, bl.i1, bl.v1, bl.dash], t).toEqual([e.index, x.levels.breakout, x.times.confirmed, x.levels.breakout, true]);
-      expect(drawn.lines.find((l: any) => l.role === 'pole').dash, t).toBe(false);
-    }
-  });
   it('a measured move (continuation waves, tight flags): the pole solid, the breakout line dotted from the pole\'s end to the breakout bar; no correction, no leg from its last point, no area (CP89)', () => {
     const ms = TYPES.filter(MEAS); expect(ms.length).toBe(4);
     for(const t of ms) {
@@ -122,7 +115,7 @@ describe('CP82: the lines, solid where the price drew them, dotted where project
     }
   });
   it('a neckline or a rim (reversals, cups): dotted from the first point to the breakout bar, a dotted leg from the last point to the breakout', () => {
-    for(const t of TYPES.filter(t => !TWO(t) && !BASE(t) && !MEAS(t))) {
+    for(const t of TYPES.filter(t => !TWO(t) && !MEAS(t))) {
       const { x, drawn } = instance(t), bx = x.times.confirmed, brk = x.levels.breakout, own = x.anchors.filter((a: any) => a.role !== 'lead_in');
       const line = drawn.lines.find((l: any) => /^(neckline|upper|lower)$/.test(l.role)), leg = drawn.lines.find((l: any) => l.role === 'breakout_leg'), last = own[own.length - 1];
       expect([line.dash, line.i1], t).toEqual([true, bx]); expect(near(line.v1, brk), t).toBe(true);
@@ -141,21 +134,6 @@ describe('CP82: the lines, solid where the price drew them, dotted where project
       expect(Math.max(...ends), t).toBeLessThanOrEqual(bx);
       if(!TWO(t)) expect(ends.every((i: number) => i === bx), t).toBe(true);
     }
-  });
-});
-
-describe('CP82: ERRORS M958, a base\'s box spans to its breakout line', () => {
-  it('from the leg\'s end to the breakout bar, between the breakout line and the base\'s far side (Drop-Base-Rally, Rally-Base-Drop: no strip apart from the line)', () => {
-    for(const t of TYPES.filter(BASE)) {
-      const { x, drawn } = instance(t), bx = x.times.confirmed, brk = x.levels.breakout;
-      const e = x.anchors.find((a: any) => a.role === 'leg_end'), b = x.anchors.find((a: any) => a.role === 'base_low');
-      const far = Math.abs(b.price - brk) > Math.abs(e.price - brk) ? b.price : e.price;
-      expect(drawn.fill, t).toEqual([[e.index, brk], [bx, brk], [bx, far], [e.index, far]]);
-      /* the base's bars lie inside it: every close between the leg's end and the breakout bar */
-      for(let j = e.index + 1; j < bx; j++) { const c = instance(t).B.C[j]; expect(c >= Math.min(brk, far) && c <= Math.max(brk, far), `${t} bar ${j}: ${c}`).toBe(true) }
-    }
-    /* the two that reverse: the old box was 5 and 35 rupiah tall, at the leg's end, apart from the line (ERRORS M958) */
-    for(const t of ['drop_base_rally', 'rally_base_drop']) { const { drawn } = instance(t), ps = drawn.fill.map((q: number[]) => q[1]); expect(Math.max(...ps) - Math.min(...ps), t).toBeGreaterThan(150) }
   });
 });
 

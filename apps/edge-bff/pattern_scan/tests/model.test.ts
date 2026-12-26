@@ -18,16 +18,20 @@ const row = (o: Partial<Row> = {}): Row => ({
   anchors: [], lines: [], value20: 5e9, rvol: 1.2, ...o,
 });
 
-describe('the catalogue: the engine\'s 36 types as 18 shapes in 7 families', () => {
+describe('the catalogue: the engine\'s 32 types as 16 shapes in 6 families', () => {
   it('names every type of the engine once, each shape with its up and its down type', () => {
     expect(PATTERNS.map(p => p.k).sort()).toEqual([...PATTERN_TYPES].sort());
-    expect(SHAPES.length).toBe(18); expect(FAMS.length).toBe(7);
-    expect(new Set(SHAPES.map(s => s.f))).toEqual(new Set([0, 1, 2, 3, 4, 5, 6]));
+    expect(SHAPES.length).toBe(16); expect(FAMS.length).toBe(6);
+    expect(new Set(SHAPES.map(s => s.f))).toEqual(new Set([0, 1, 2, 3, 4, 5]));
     for (const s of SHAPES) expect(GLYPH[s.s], s.s).toBeTruthy();
-    expect(PATTERNS.filter(p => p.d === 1).length).toBe(18);
+    expect(PATTERNS.filter(p => p.d === 1).length).toBe(16);
+  });
+  it('the Base kinds are gone from the catalogue (the user 2026-12-25, "hapus base", CP217); a row of one stored by an older engine is not shown', () => {
+    expect([...SHAPES.map(s => s.n), ...FAMS].filter(n => /base/i.test(n))).toEqual([]);
+    expect(match(row({ type: 'rally_base_rally' }), defaultFilters())).toBe(false); expect(match(row(), defaultFilters())).toBe(true);
   });
   it('every pattern found is named "Potential …"; a type the catalogue does not know keeps its own words', () => {
-    expect(pname({ type: 'rally_base_drop', dir: -1 })).toBe('Potential Rally-Base-Drop');
+    expect(pname({ type: 'support_breakdown', dir: -1 })).toBe('Potential Support Breakdown');
     expect(pname({ type: 'new_shape_up', dir: 1 })).toBe('Potential New Shape Up');
     expect(patOf('new_shape_up', 1).s).toBe('');
   });
@@ -92,7 +96,7 @@ describe('the filters only hide what the screen found', () => {
     const c = counts([row(), row({ id: 'b' }), row({ type: 'bearish_pennant', dir: -1 }), row({ tf: '4h' })]);
     const flag = SHAPES.find(s => s.s === 'flag')!;
     expect(shapeN(c, flag, '1D', 1)).toBe(2); expect(famN(c, 0, '1D', -1)).toBe(1); expect(famN(c, 0, '4h', 1)).toBe(1);
-    expect(ALL_TYPES().size).toBe(36);
+    expect(ALL_TYPES().size).toBe(32);
   });
 });
 

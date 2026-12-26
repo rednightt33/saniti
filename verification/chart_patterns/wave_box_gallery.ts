@@ -62,13 +62,13 @@ const svgs: string[] = [], key: unknown[] = [], items: { id: string; dir: string
 picked.forEach((p, i) => {
   const id = 'c' + String(i + 1).padStart(2, '0'), cut = p.times.confirmed as number, st = stocks.get(p.ticker)!;
   /* the touches as wave.ts counts them (CP120): the bars after the pole's top and before the breakout whose high (view)
-     comes within sideways.touchZone of the box's height of its top, or whose low of its low; a touch more than
-     sideways.touchGap bars after the last counts apart. The ring stands on the touch's first bar */
+     comes within wave.box.touchZone of the box's height of its top, or whose low of its low; a touch more than
+     wave.box.touchGap bars after the last counts apart. The ring stands on the touch's first bar */
   const marks: { index: number; price: number; line: string }[] = [];
   if(DOTS){
     const s = p.dir, vh = (x: number) => s === 1 ? st.H[x] : -st.L[x], vl = (x: number) => s === 1 ? st.L[x] : -st.H[x], a0 = p.anchors.find(q => q.role === 'pole_end')!;
     let top = s * a0.price; for(let x = a0.index + 1; x < cut; x++) top = Math.max(top, vh(x));
-    const low = s * p.anchors.find(q => q.role === 'correction_low')!.price, zone = cfg.sideways.touchZone * (top - low), gap = cfg.sideways.touchGap;
+    const low = s * p.anchors.find(q => q.role === 'correction_low')!.price, zone = cfg.wave.box.touchZone * (top - low), gap = cfg.wave.box.touchGap;
     let lu = -Infinity, ld = -Infinity;
     for(let x = a0.index + 1; x < cut; x++){
       if(vh(x) >= top - zone){ if(x - lu > gap) marks.push({ index: x, price: s === 1 ? st.H[x] : st.L[x], line: 'breakout' }); lu = x }

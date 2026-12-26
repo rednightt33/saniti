@@ -142,7 +142,9 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
   4h and 1D (PS-R14). Its chart draws the candles of the pattern's own timeframe or of another
   one (Candles 15m / 1h / 4h / 1D, CP65) from the stock's published files, through terminal-api `/api/terminal/v1/bundle`,
   the Terminal's own path, decoded by the same code (`shared/price-rows.ts`; CP70 B, the user 2026-12-18: "B"), so the
-  chart works while the worker sleeps. A row clicked shows the pattern at about a quarter of the chart's width: three times
+  chart works while the worker sleeps. Since CP241 (2026-12-26) the scan also keeps the candles each chart's first view needs
+  (`edge_bff.pattern_scan_candles`), read for the rows in view before a click, so a click draws at once; the published files
+  are read once the pointer is on the chart. A row clicked shows the pattern at about a quarter of the chart's width: three times
   its length of history before it, at least 60 candles, or what the stock has (EXEC-REFINE-23DEC D5, UD516, the user
   2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle sejarah"; `pattern_scan/src/model.ts`
   `homeX`), on every timeframe; the resets give this view back. A person's own pole start is kept in the account preferences (CP62 2B; storage key
@@ -155,7 +157,7 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
     broken out (ended before any breakout: it broke the other way or ran out of time; no target, no invalidation on its
     card, its reason in plain words there). The drawing only: an output is known at its breakout's close, a stage only
     later (the look-ahead gate).
-  - **Patterns**: the 36 types in the page's 7 families, everything ticked by default, the quick choice All · Bullish ·
+  - **Patterns**: the 32 types in the page's 6 families, everything ticked by default, the quick choice All · Bullish ·
     Bearish · None. An unticked type is neither drawn nor counted in the outputs (the registry's `hidden_types`, the
     unticked ones). Duplicates are left out first, as the worker does.
   - A chart saved before (Direction Bullish or Bearish; Show "Active only") reads as the matching column unticked, and as
@@ -163,33 +165,32 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
   - **No Textbook filter** (CP95, the user 2026-12-20: "Bagian terminal fully remove di bagian settingsnya"): every pattern shows;
     the Detection profile (Strict, Loose) stays. A chart saved with `textbook_only` on reads it as nothing (every pattern drawn
     and every breakout an output); the card no longer names the Textbook mark.
-  - The legend: "Chart Patterns (Every pattern, Reached, 31 of 36, Strict)" (Status only when not All).
+  - The legend: "Chart Patterns (Every pattern, Reached, 27 of 32, Strict)" (Status only when not All).
   - **Areas** (CP80, the user 2026-12-18, option 2: "Semua pola diberi arsiran. Continuation dan Tight flag diarsir di
     bagian koreksinya, dan pola yang tidak disorot tidak dipudarkan sekeras sekarang, misalnya tetap minimal 8%"): every
     pattern drawn but a measured move has an area, as on the Pattern Scan chart: between its two lines (triangles, wedges,
     rectangles, channels, flags, pennants; from the later of the two lines' first touches since CP90 (2), the wedges' from
-    each line's own as before), over the base (the base patterns), else its points closed to the breakout line. A tight
+    each line's own as before), else its points closed to the breakout line. A tight
     flag and a continuation wave have none since CP89 (below); their pullback's area of CP80 is withdrawn. The pattern
     clicked or under the pointer 22%, an active one 14%, a closed one 9%, none below 8% (`terminal/src/app/cpArea.ts`;
     before, another pattern in focus faded an area to 22% of its own, as little as 1%).
   - **Drawing** (CP82, the user 2026-12-18 after two reference pictures: "chart pattern masih kurang yang di terminal,
     tulisan target dll.. bandingkan dengan SS terlampir for every pattern"; mockup v1
     `verification/pattern_scan/mockup_i68_drawing_v1.html`, its recommended switches: "Pakai rekomendasi"): one colour per
-    family (Flag and pennant `#e8890c`, Continuation `#7928ca`, Base `#17348c`, Sideways channel `#a16207`, Triangle and
+    family (Flag and pennant `#e8890c`, Continuation `#7928ca`, Sideways channel `#a16207`, Triangle and
     rectangle `#2962ff`, Reversal `#0e8f7e`, Cup `#c026d3`; `terminal/src/lab/index.ts` `CP_FAMILIES`, the one place);
     lines 2 px, solid where the price drew them (the zigzag, a pole, two-line shapes' boundaries, a reversal's lead-in
-    leg) and dotted where projected (the neckline, rim or base line carried to the breakout bar, the leg from the last
+    leg) and dotted where projected (the neckline or rim carried to the breakout bar, the leg from the last
     point to the breakout, the target); two-line shapes from their first touches to the breakout bar or the apex, their area
     from the later of the two touches (CP90 (2), the user 2026-12-19 on the before/after page: "ganti dengan your proposed
     kecuali yang diatas": a left edge from one line's first touch to the other's shaded the move into the pattern; the
-    falling and rising wedge kept as they were, "keep as is"); a base's
-    box from the leg's end to the breakout bar between the breakout line and the base's far side (ERRORS M958); a
+    falling and rising wedge kept as they were, "keep as is"); a
     reversal's area from where its lead-in leg crosses the neckline; labels 26 px with 13 px semibold text: "Potential
     <Name>" without an arrow above the first point, "Bottom 1", "Head" ... under a low and over a high, "Target" without
     its price at the end of a 28 px run; no invalidation and no breakout dot (both levels stay in the hover card). The
     Style switch `levels` is named "Target"; the Style tab's Opacity dims every area, line and label by the same share
     (ERRORS M1412, 2026-12-25; it did nothing before). Painted by `terminal/src/app/cpDraw.ts`; tests
-    `terminal/tests/calc/chart_patterns_draw.test.ts` and `chart_patterns_paint.test.ts` on the mockup's 36 synthetic
+    `terminal/tests/calc/chart_patterns_draw.test.ts` and `chart_patterns_paint.test.ts` on 32 of the mockup's synthetic
     instances (`cp_instances.ts`). The lead-in's start is the engine's (`reversal.ts` `leadIn`, profile `leadInSpan` 1.4,
     `leadInMinBars` 5): the reading the mockup drew, near the pattern.
   - **Measured moves** (CP89, the user 2026-12-19 on the MAPA daily continuation down, with a sketch: "Opsi D tapi yang di
@@ -271,8 +272,8 @@ Contracts: `verification/pattern_scan/CONTRACT.md` (the worker, edge-bff's route
 
 All levels are frozen at the breakout. A down type is the up type's mirror: read "high" for "low" and "above" for
 "below". Height `M` is what the target adds to the breakout line, times `targetK` (1 in both profiles), or times
-`poleTargetK` (0.8 in both profiles) where the height is a pole: the flags, pennants, tight flags, continuation waves and
-Rally-Base-Rally / Drop-Base-Drop (CP69 B, the user 2026-12-18: "Mungkin untuk yang sifatnya pole, targetnya kita potong
+`poleTargetK` (0.8 in both profiles) where the height is a pole: the flags, pennants, tight flags and continuation waves
+(CP69 B, the user 2026-12-18: "Mungkin untuk yang sifatnya pole, targetnya kita potong
 80% deh dari breakout. Just to be safe."; the detector's `measure` says `pole: true`). The page's own target from a
 dragged pole start moves by the same factor (`pattern_scan/src/model.ts` `POLE_TARGET_FACTOR`, held to the profiles by
 `scripts/tests/test_chart_patterns_doc.py`).
@@ -307,23 +308,24 @@ dragged pole start moves by the same factor (`pattern_scan/src/model.ts` `POLE_T
 | `inverted_cup_breakout` | cup (`cup.ts`) | mirror of `cup_breakout` | close below the right lip's low | lip − depth | the running high | — |
 | `cup_short_handle` | cup (`cup.ts`) | a cup with a handle of 6 to 9 bars | close above the right lip's high | lip + depth | the handle's low | — |
 | `inverted_cup_short_handle` | cup (`cup.ts`) | mirror of `cup_short_handle` | close below the right lip's low | lip − depth | the handle's high | — |
-| `rally_base_rally` | base (`base.ts`) | a leg up (a pole), a sideways base | close above the highest high of the leg's end and the base | line + 0.8 × leg | the base's low | — |
-| `drop_base_drop` | base (`base.ts`) | mirror of `rally_base_rally` | close below the base | line − 0.8 × leg | the base's high | — |
-| `drop_base_rally` | base (`base.ts`) | a leg down, a base above its low | close above the base's highest high | the leg's start (the leg undone) | the leg's low | — |
-| `rally_base_drop` | base (`base.ts`) | mirror of `drop_base_rally` | close below the base's lowest low | the leg's start | the leg's high | `textbook` = a base of 21 bars or more |
 | `continuation_up` | wave (`wave.ts`) | two readings since 2026-12-20 (CP129, the user: continuation "kalau pendek sbg (potentially lower TF). Sekaligus ... mendetect pattern B ... sebagai continuation main TF"). The main timeframe's, type A (CP115, `wave.box.on` 1): a pole from the start of the whole move (the lowest low since the price was last above the pole's top, at most `box.lookback` bars back, moved on to the latest low within `box.eqTol` of the pole), at least `box.minPoleAtr` ATR, the move against it before at most `box.maxPriorMove` poles; then a sideways box, every bar after the pole's top: its span X at least `box.minBoxBars` bars and `box.minBoxPole` of the pole's bars, at most `box.maxBoxBars`, its low at most `box.maxBoxDepth` of the pole under the top, the slope of its closes at most `box.maxBoxSlope` of the pole either way, its top touched at least `box.minTouchTop` times and its bottom at least `box.minTouchBottom` times (the zigzag, CP120, CP121: a bar within `sideways.touchZone` of the box's height of the line, touches more than `sideways.touchGap` bars apart counted apart; 0 until gallery C6's answers set it) (leaning further is type B: the flag, tight flag and pennant, CP111); the box limits are derived from the user's gallery answers and screenshot cases (CP113: `labels/wave.json`, `scripts/chart_pattern_limits.py`, `src/calibration.ts` `WAVE_BOX_LIMITS`); one pattern per breakout bar. Beside it, main's reading (a pole of pole.ts, a correction of any shape above the pole's start, from `wave.minBars` bars to `wave.maxBars`, and with the box reading on to `box.maxBoxBars`: the user, CP173, "bisa berjalan mendatar selama tidak menembus titik terendah atau tertinggi dari polnya"; a leaning pause of more than `wave.maxBars` bars was shown by neither reading until 2026-12-25, ERRORS M1326), its id ending `:ltf`. It shows a correction only while the blade is long enough against its handle (CP177, the user: "kepala cangkul itu panjang enough, baru ke titik dia terdetek oleh filter kita"; CP179 "A: lama dan dalam"; CP182 "A: sembunyikan dulu"): the blade runs from the pole's end to the price now, its reach the correction's bars over the pole's bars and how far the last close is below the pole's end over the pole's height, as one distance (check `correction_reach`, `wave.ts` `reach()`), at least `wave.minReach`. A short correction counts once it is deep, a shallow one once it has lasted; one whose price has climbed back to the pole's end leaves the list (stage pending, "a rule fails for now") until the price pulls back, and a long level one stays by its bars alone. The bar that breaks out has no pullback left, so the breakout is judged by the furthest the blade reached on the bars before it at which the correction could be shown (from its `wave.minBars`-th bar on: a dip on the first bars after the pole, which no bar showed, names nothing; ERRORS M1327): a correction that was long enough before names the continuation, one that never was does not. The limit is derived from the user's answers to the pullback galleries P1 to P4 (`labels/pullback.json`, the pictures on a pole of this reader with the reach the engine's own check states at each cut; `scripts/chart_pattern_limits.py`, `calibration.ts` `WAVE_PULLBACK_LIMITS`; Strict 0.472, Loose 0.47). What the figure gives: 36 of the 46 clear answers of P3 and P4, the galleries around the limit (no figure measured passes about 8 in 10, CP181). The chance, internal (CP180, CP183, the user: "itu d catat saja internally di mesin agar ketika peluang butuh dikeluarin, then its ready"): both readings, each by its own counts since CP205 (3): the box reading's table is `WAVE_CHANCE.box` (0.70 under 0.1, 0.51 at 0.2 to 0.3, 0.05 over 0.9 for stocks; to go on is there a close beyond the box's highest high; `verification/chart_patterns/box_outcomes.ts` writes the outcomes, `pullback_outcome_counts.py --box-train --box-test --write` keeps the counts with the box limits they were read with, and `scripts/chart_pattern_limits.py` refuses counts of other limits; stocks from 2025 onwards within 2.5 points, Binance 2025 to 2026 within 1.9); inside the pause the fingerprint states `price_below_pole_end` (the last close's depth under the pole's end, in pole heights) and `chance_goes_on` (how often a correction shown at that depth went on, a close beyond the pole's end, in the training sets; `config.wave.chance`, the stocks' table of `calibration.ts` `WAVE_CHANCE`: 0.82 under 0.1, 0.63 at 0.2 to 0.3, 0.06 over 0.9, counted again on 2026-12-25 on the engine of `1b183211` (the pause lives to 200 bars, so it ends "too long" far less often; the hand-over is as M1329 left it; the box's shortest span is the user's new answer to gallery C8; it was 0.77, 0.53, 0.04 on `74b3ef6e`; ERRORS M1326, M1329, M1331, M1332); stocks from 2025 onwards within 1.0 point of it, Binance 2025 to 2026 within 1.8). No rule reads it and no page shows it. The table is derived by `scripts/chart_pattern_limits.py` from the counts of `verification/chart_patterns/labels/pullback_outcomes.json` (counts per band only), which `pullback_outcome_counts.py` writes from `pullback_gallery.ts --engine --around --outcomes-out` (`--part test` for the check out of sample); the counts are of the corrections Strict shows, so when the answers move `wave.minReach` the script refuses to write until the outcomes are counted again. The hand-over between the two (CP175, ERRORS M1320, the user's HYPEUSDT 15m case: "1 dan 2 harusnya ter-detect"): a correction shorter than `box.minBoxBars` is main's reading's, marked `lowerTimeframe` from the first bar it is listed, before its breakout too (potentially a flag of a lower timeframe; CP205 (2), the user 2026-12-25: "Tanda Lower TF muncul sejak sebelum breakout"); from `box.minBoxBars` on it is the box reading's at every bar that reading shows it and main's reading's at every other bar (its check `box_reading_shows_it`), without the mark, so that one of the two shows a correction that lives, whatever its shape: a correction leaning against the pole or deeper than `box.maxBoxDepth` is no box, and until CP175 main's reading ended there ('correction long enough for a box') and nobody showed it. On one breakout bar the main timeframe's reading is reported first. Three rules keep the two readings one thing to the reader (ERRORS M1329, the user 2026-12-25: "Bangun perbaikannya"): while the box reading shows the pause, a close above the pole's end that has not passed the box's own line is no breakout, and main's reading is not ended by it (`Detector.holds`): it stays behind its check and has the pause back when the box refuses it, naming the breakout then (before, that close ended it and a pause the box later refused was nobody's); of the readings of one top the earliest breakout is the main timeframe's signal and a later one names it (`wave.same`; a short reading marked potentially of a lower timeframe stays beside the box, CP129; a continued box is its own); before a breakout the boxes of one whole move are one group, read from the earliest top that lives, also when the pole reader starts their poles apart (`group` by the whole move's start). With `wave.box.on` 0, main's reading alone, any length to `wave.maxBars` | close above the box's highest high (the pole's top or a later high inside the box); the line reported and drawn before the breakout is that level (ERRORS M1328: it was the pole's end until 2026-12-25); the engine also sends the box's low as a line (`box_low`, at the invalidation's price), which neither page draws (the user 2026-12-25: "Sembunyikan"; Pattern Scan draws only the kinds in `model.ts` `DRAWN_LINES`, ERRORS M1333); main's reading: close above the pole's end | level + 0.8 × pole | the box's low (the old reading: the correction's low) | `inside` names the patterns confirmed in the box **The box reading's own pole reader (CP185 to CP188, the user 2026-12-24: "khusus untuk continuation kita build separte engine to detect pole specific for continuation"; on in both profiles since "CP188: saya pilih A + simpan abu-abu"):** the whole move is no pole when a long move against it stands inside it (`poleCuts`: an episode from a close to the next close above it lasting at least `cutShare` of the pole's bars and `cutBars` bars, its closes falling at least `cutSize` of the pole's height; the pole then starts at the lowest low of the last such episode, read again on the shorter pole). The pole is the one from the last such start when it is at least `cutMinAtr` average ranges, else the whole move. It is the pole shown and the base of every rule of the box (checks, depth, length, slope, target). The whole move stays in the fingerprint of both readings, internal like the chance (the box reading's since CP188; main's reading since CP205 (3), the user 2026-12-25: "Catatan internal dilengkapi untuk semua pola continuation; tidak ada yang berubah di halaman": the start the box's reader finds for the same top when it lies before and beyond the pole's own start, else the pole itself; `pole_whole_bars`: its start is that many bars before the pole_end anchor; `pole_whole_price`; `pole_whole_height`): no rule reads it, no page shows it. **Derived one way:** `labels/pole_cut.json` gives `WAVE_POLE_CUT` (the floor from gallery T3 alone, then the form on the judged poles and the user's named cases); `labels/wave.json` is read with that pole and gives `WAVE_BOX_LIMITS`; no limit of the box enters the pole reader, and the script refuses labels read with another reader. Main's reading keeps `pole.ts`. |
 | `continuation_down` | wave (`wave.ts`) | mirror of `continuation_up` | close below the box's lowest low | level − 0.8 × pole | the box's high | as `continuation_up` |
-| `resistance_breakout` | sideways (`sideways.ts`) | a flat box (Choppiness, both lines touched twice or more) | close above the upper line | line + box height | the lower line | `lowerTimeframe` = a box under `lowerTfBelowBars` bars |
+| `resistance_breakout` | sideways (`sideways.ts`; CP221, limits from galleries SE1 to SE8 and SM1 to SM8 and the boxes the user drew) | a level box whose lines stand at the highest and the lowest candle body (a wick may stand out, no body may before the breakout); a clear zigzag: the closes come to each side at least twice (`side_swings` 4, the chart's own timeframe), stay on one side at most about half the box (`one_side`), cross its middle often; each line touched at least twice; the price turns from line to line at least four times (`turns`, the chart's own timeframe, CP227; three times for a lower one's); both parts of the box reach both lines (`halves_apart`, CP227); the tops at the breakout line level with each other (`tops_step`, Strict as level as in the boxes the user drew, CP229) and those at the other line (`bottoms_step`, CP230); starts on one of its lines; three real swings in Strict (`real_swings`: the price came to the turn and left it, CP232), a second one reaching each line (`second_touch`) and at least five prices (`price_steps`, CP233); at least 32 bars (27 for a lower timeframe's), at most 89 (80), 105 for a channel complete on both lines (`channel_full`: two tops and two bottoms in a row on them); any height, but a "fat" box (at least half the range around it) holds two level tops and two level bottoms (`tops_bottoms_level`, CP228); not right under a spike (a peak over the box reached from under it and left again within 5 bars, CP222). Found at the breakout, looking back; the longest level, well touched box is shown | close above the upper line | line + box height | the lower line | `lowerTimeframe` = a box small on the chart: its height against the range of its bars and the 60 before them, times its bars, under `lowerTfSize` (CP224: the higher the gap between the lines, the likelier the chart's own timeframe), judged by limits of its own (`sideways.low`) |
 | `support_breakdown` | sideways (`sideways.ts`) | mirror of `resistance_breakout` | close below the lower line | line − box height | the upper line | as `resistance_breakout` |
 
-The page groups the 36 types into 18 shapes and 7 families (`apps/edge-bff/pattern_scan/src/model.ts` `FAMS`, `SHAPES`,
+**Taken out (CP217, the user 2026-12-25: "hapus base"):** the Base family (rally-base-rally, drop-base-drop, drop-base-rally,
+rally-base-drop; `base.ts`). About four in five of the bases that go on broke out together with a Continuation, and the
+ones that reverse were no better than the same trade on other stocks at the same bar (`verification/chart_patterns/
+overlap_study.ts`). The code is in Git up to `1c7269ffb`; the studies that name it (`base_gallery.ts`, `base_length.py`,
+`gallery3.ts`, `after_pole.ts`, `overlap_study.ts`) run on that commit's engine.
+
+The page groups the 32 types into 16 shapes and 6 families (`apps/edge-bff/pattern_scan/src/model.ts` `FAMS`, `SHAPES`,
 `GLYPH`); the Terminal names them in `terminal/src/lab/index.ts` `CP_NAME`.
 
 ## 5. Marks, profiles and what was measured
 
 - **Marks** come from the user's eye on the shape, never from the outcome (the method the user approved): `textbook`
-  (flags, pennants: the verifiers' strict standard; tight flags: a pause of 7 bars or more; Rally-Base-Drop: a base of 21
-  bars or more), `lowerTimeframe` (a sideways box shorter than `lowerTfBelowBars`; a short continuation, CP129; a triple top or
+  (flags, pennants: the verifiers' strict standard; tight flags: a pause of 7 bars or more), `lowerTimeframe` (a sideways box small on the chart, height times length, `sideways.lowerTfSize`; a short continuation, CP129; a triple top or
   bottom that passes only by its second way, CP170, the user 2026-12-24: "yg baru terdetect triple top pake cara barusan result
   ini masuk ke lower TF ya"; set from the first bar the pattern is listed, the other marks at its breakout, CP205 (2); no such pattern on bars under one hour, CP214; the Pattern Scan page shows the tag "Lower TF" and says why from the row itself), `tidy` (CP144, the user 2026-12-23: a confirmed
   falling or rising wedge whose three distances in bars, A to C and C to E between its lows and B to D between its highs,
@@ -355,7 +357,7 @@ The page groups the 36 types into 18 shapes and 7 families (`apps/edge-bff/patte
 
 ## 6. How the current patterns were built: the workflow for a new one
 
-A new pattern takes the same road the 36 took (EXEC-CHART-PATTERNS steps 1.1-1.12, the rounds and galleries of
+A new pattern takes the same road the 36 of the first build took (EXEC-CHART-PATTERNS steps 1.1-1.12, the rounds and galleries of
 2026-12-14 to 2026-12-17). The user decides at the marked steps (Questions to the user, AGENTS.md); nothing reaches a page
 before step 9.
 
@@ -378,7 +380,7 @@ before step 9.
    `tests/calc/chart_patterns*.test.ts` and `tests/data/type_choice.test.ts`, the Pattern Scan page's tests, and the type
    check the Terminal's and the page's builds start with (`npx tsc --noEmit` in `apps/edge-bff/terminal` and
    `apps/edge-bff/pattern_scan`): Node's tests strip the types unchecked. Their made-up fixtures read the profile's
-   limits; when the engine no longer shows one of the Terminal's 36 drawing instances, find another with
+   limits; when the engine no longer shows one of the Terminal's 32 drawing instances, find another with
    `verification/pattern_scan/find_cp_instance.ts` and list the old one in `cp_instances.ts` `MOCKUP_GONE`.
 5. **Replay on real bars, training set only.** `snapshot.py` (read-only, through pgweb; the datasets `idx_1d_300`,
    `idx_4h_200`, `idx_4h_300`, `idx_1h_300`), then `replay.ts --profile loose` and `--profile v0`. Outputs stay in `out/` and `data/`
@@ -531,7 +533,7 @@ answers of galleries I6 to I9 are kept but set no limit, the labels script readi
 | Worker | `apps/pattern-worker` (`README.md`) |
 | edge-bff | `apps/edge-bff/app/pattern_scan.py`, migrations `20261217_020`, `20261217_021` |
 | Contract | `verification/pattern_scan/CONTRACT.md` |
-| Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`) |
+| Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`, its layout `mockup_layout_v3.html` since 2026-12-26) |
 | Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`, `CP_FAMILIES`), painted by `terminal/src/app/cpDraw.ts` (CP82; the axis rule `cpAxis`, CP84 (1)); the pointer, the selection, Hide and the hidden list in `terminal/src/app/cpHide.ts` (CP85), wired by `DrawingPrim` in `terminal/src/app/indicators.ts`; its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; checks `verification/terminal_api/terminal_look/i68_settings_check.mjs`, `i68_hide_check.mjs` |
 | A refinement's handoff | `verification/chart_patterns/REFINE_HANDOFF.md`, the gallery example `verification/chart_patterns/handoff/gallery_example_N1.html` |
 | This guide's check | `scripts/tests/test_chart_patterns_doc.py` |
