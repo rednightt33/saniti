@@ -1,7 +1,9 @@
 /* EXEC-RADAR R7: the page picks Feature 07's rows; it decides nothing about a stock (src/model.ts). */
 import { describe, expect, it } from 'vitest';
-import { columns, conditions, counts, countsIn, levelOf, lists, membersOn, metBits, runFacts, runs, stockFacts } from '../src/model.ts';
+import { columns, conditions, counts, countsIn, foundBy, inWords, levelOf, lists, membersOn, metBits, nameOf, runFacts, runs, stockFacts } from '../src/model.ts';
 import type { Board, Days, FilterFile, Meta } from '../src/types.ts';
+import { MARKS, mark } from '../src/marks.ts';
+import { madeUpFiles } from './fixture/madeup.ts';
 
 const F = (id: string, position: number, column: string, extra: object = {}) => ({ id, position, column, column_label: column === 'S6D' ? 'S6Δ' : column,
   variant: null, default_variant: true, name: id, question: 'q', warning: 'w', sort_label: 's', own_levels: false, ...extra });
@@ -109,5 +111,37 @@ describe('what "Day N" stands on (UD658 item 1)', () => {
   it('a run longer than what the page holds says nothing about it, never a shorter span\'s change', () => {
     expect(runFacts(dates, ihsg, spark, 4, 6)).toEqual({ from: null, price: null, ihsg: null });
     expect(runFacts([...dates, '2026-12-08'], [...ihsg, 140], spark, 5, 6)).toEqual({ from: '2026-12-01', price: null, ihsg: 100 * (140 / 100 - 1) });
+  });
+});
+
+describe('a filter by its icon and its name, not its code (UD659)', () => {
+  const named = columns({ ...meta, filters: [F('S6', 1, 'S6', { name: 'Foreign accumulation (5D)' }), F('S6D_RANK', 3, 'S6D', { name: 'strengthening', variant: 'Rank', default_variant: false }), F('S6D_RATIO', 2, 'S6D', { name: 'strengthening', variant: 'Ratio' }), F('S1', 4, 'S1', { name: 'Heavy' })] as any });
+  it('a column is named by its default variant', () => { expect(named.map(nameOf)).toEqual(['Foreign accumulation (5D)', 'strengthening', 'Heavy']) });
+  it('a sentence of the rules names the filter in words: the whole code, S6Δ before S6, nothing inside another word', () => {
+    expect(inWords('Built on S6. Read it with S6\'s level, not S6Δ or S1.', named)).toBe('Built on Foreign accumulation (5D). Read it with Foreign accumulation (5D)\'s level, not strengthening or Heavy.');
+    expect(inWords('S16, XS6 and S60 stay; so does S9.', named)).toBe('S16, XS6 and S60 stay; so does S9.');
+    expect(inWords('S6', [])).toBe('S6');
+  });
+  it('every column of the board has its icon; one without a drawing answers nothing, so the page keeps its code', () => {
+    const cols = columns((madeUpFiles(false) as any)['radar-meta']); expect(cols.length).toBeGreaterThan(5);
+    expect(cols.filter(c => !mark(c.id, 20)).map(c => c.id)).toEqual([]);
+    expect(new Set(cols.map(c => MARKS[c.id])).size).toBe(cols.length);                      // no two alike
+    expect([mark('S99', 20), mark('toString', 20)]).toEqual(['', '']);
+    expect(mark('S1', 20, true)).toContain('class="fm off"');
+  });
+});
+
+describe('which filters found a stock on the day (UD659)', () => {
+  const cols = columns(meta), shown = (c: typeof cols[number]) => c.variants[0], at = (t: string, lv: number, gate: 'broad' | 'liquid') => foundBy(board, cols, shown, lv, gate, t).map(x => [x.id, x.hit, x.run]);
+  it('one entry per column in the board\'s order; a near miss and a stock that left are not found', () => {
+    expect(at('BBCA', 1, 'broad')).toEqual([['S1', true, 3], ['S6D', false, null], ['S8', true, 1]]);
+    expect(at('TLKM', 1, 'broad')).toEqual([['S1', false, null], ['S6D', false, null], ['S8', false, null]]);        // near in S1
+    expect(at('BBCA', 2, 'broad')[0]).toEqual(['S1', false, null]);                                                  // left S1 at Strict
+    expect(at('BBCA', 2, 'broad')[2]).toEqual(['S8', true, 1]);                                                      // S8 has its own levels
+    expect(at('TLKM', 1, 'liquid')[0]).toEqual(['S1', true, 1]); expect(at('ZZZZ', 1, 'broad').every(x => !x[1])).toBe(true);
+  });
+  it('says what the board\'s lists say, for every stock, level and gate', () => {
+    for (const lv of [0, 1, 2]) for (const gate of ['broad', 'liquid'] as const) for (const t of board.stocks.ticker)
+      expect(foundBy(board, cols, shown, lv, gate, t).filter(x => x.hit).map(x => x.id)).toEqual(cols.filter(c => lists(board, shown(c), lv, gate).hits.some(h => h.t === t)).map(c => c.id));
   });
 });
