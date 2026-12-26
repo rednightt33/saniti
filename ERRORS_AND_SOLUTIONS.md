@@ -12013,6 +12013,17 @@ in its staleness check.
   (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
+### M1177 — The cleaner of the Postgres memory has not run since asset-publisher has an hourly schedule: its guard counts every cron of the project, also one that never touches that database (found 2026-12-26 from the user's question "dari tadi Postgres tidak tidur"; there since 2026-12-25 06:39 UTC; open, the fix waits for the user, UD723)
+
+- **Symptom:** Postgres stays at about 0.57 GiB when nothing works (0.27 to 0.35 after a cleaning) and at its 2 GB limit after the publisher's run (1.98 GB at 12:16 UTC). Last cleaning 2026-12-25 06:20 UTC; none in the 30 hours after it, where the days before had 1 to 7.
+- **Verified cause (the log of postgres-memory-cron, `scripts/restart_postgres.py` `crons_due`):** a tick refuses while a cron of any other service fires within 45 minutes either side. asset-publisher got `35 * * * *` on 2026-12-25 06:39 UTC, so no moment of the day is 45 minutes from it.
+  28 ticks from 25 to 26 December with memory to free were refused for it alone. It reads Postgres-Assets, never Postgres.
+- **General class (KS-27, KS-24):** a guard that lists what exists in place of what touches the thing it guards; the next hourly job of any service closes it for good. The restart (the Telegram button) uses the same guard.
+- **What it is not (measured, Railway's network flows and CPU, 20 to 26 December):** Postgres does not sleep, and never did: none of the three databases has `sleepApplication`, and services that are always on ask it all day (12.5 hours of 26 December: edge-bff 27,844 flows, edge-bff-live 18,125,
+  feature-04-worker 17,900, market-audit-store 13,380, feature-01-worker 8,913, pgweb 5,981, terminal-api 3,010, terminal-api-live 1,956), some 10 small transactions a second, 1.3 % of one processor. The same on 20 December, before the loading was changed. Prices are read from files, not from it.
+- **Proposed (permanent), not built:** the cleaning cuts no connection, and `public.evict_file_cache()` itself refuses while a statement, an autovacuum or a declared job runs; so for the cleaning the schedule guard goes, but for the crons that work on this database and are about to start, derived from what each service is connected to. The restart keeps the wide guard.
+- **Status:** open. **Lesson:** a new cron is checked against every guard that reads the project's crons.
+
 ### M1176 — The search of a new tab knew no coin, and wrote "Undefined" for a share without a sector: it was a copy of the Terminal's (found 2026-12-26 by its author; there since the coins came, `d1a8ff333`; fixed in `b21ab356f`, on the beta since `4d75dfd96` (2026-12-26, edge-bff `9ca49366`); tested by its author only)
 
 - **Symptom:** "btc" in a new tab finds nothing, though the Terminal's search finds BTCUSDT (register UD715 b, asked 2026-12-26). A share whose sector is not known reads "Undefined" there and "Other" in the Terminal; a company whose name starts with the typed word stands

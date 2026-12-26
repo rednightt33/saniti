@@ -1197,6 +1197,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1174 | A listener for "the page is seen again" kept every ended build of the Terminal: 80 MB a change of ticker (found by its author, 2026-12-26) | KS-12 |
 | M1175 | A coin's tab lost its price and its change from 10 % on: the tab was as wide as a share's name needs (found by its author, 2026-12-26) | KS-05, KS-01 |
 | M1176 | The search of a new tab was a copy of the Terminal's: no coin, "Undefined" for a sector, a cut last row (found by its author, 2026-12-26) | KS-23, KS-03 |
+| M1177 | The cleaner of the Postgres memory stopped when another database's job got an hourly schedule: its guard counts every cron of the project (found from the user's question, 2026-12-26) | KS-27, KS-24 |
 | M1190 | The volume bars rose to four fifths of the price chart once the volume was hidden and shown again: the helper that parks hidden series ended its scale (found by the user, 2026-12-25) | KS-08, KS-24 |
 | M1191 | A floating box taller than its room stood half a row above the box beside it: centred on the height before its cut (found by its author, 2026-12-26) | KS-09 |
 | M1192 | A new view right in its default picture and wrong in the states it inherits: another timeframe, a neighbour's highlight, a split name, the keyboard (found by its author, 2026-12-26) | KS-24, KS-16, KS-21, KS-10 |
