@@ -39280,7 +39280,7 @@
     "4d700c47b"
    ],
    "fix_note": "pattern_scan/src (app, api, chart, model, poles, table, heatmap, types, index.html, css); shared/chart-zoom.ts resetControl, zoomReset; shared/price-rows.ts; terminal/src/data/worker.ts, timeframe.ts re-export; shared/edge-session.ts, build-shell.mjs, catalog/storage_sync.json; CHART_INTERACTIONS.md C5 exception, UI_TABLES_LAYOUT.md, PAGE_LOAD_ARCHITECTURE.md, PAGE_PERFORMANCE.md",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pattern_scan vitest 61/61 and tsc; look check 36 steps (R1, P2, M1, CS1, LK1, RV1, H2, ST1, SO1, TX1 new); edge-bff page, storage, lab-tab, live-switch and preference tests; Terminal data vitest 685/685, tsc; side-by-side screenshots with mockup v9 at 1440, 1152 and 390 px, light and dark; after the route removal: pattern-worker 19/19, edge-bff 104 passed (pattern_scan, decisions_small, terminal_access, page, lab tabs, stage imports, storage, live switch, tab states)",
    "status": "to_check",
    "open_row": "",
@@ -44062,7 +44062,7 @@
     "4d700c47b"
    ],
    "fix_note": "pattern_scan app.ts setProfile, model.ts PROFS, index.html; terminal indRegistry.json, lab/index.ts, indicators.ts card; registries rebuilt",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: Pattern Scan look check 43/43, vitest 73; Terminal 2,087; i68 checks 69/69 and 67/67; tripwire",
    "status": "to_check",
    "open_row": "",
@@ -55797,7 +55797,7 @@
     "4d700c47b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the new test fails before and passes; the existing blade test adjusted to the listable bars.",
    "status": "waiting",
    "open_row": "",
@@ -57638,7 +57638,7 @@
     "91f917e21"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the engine suite, the page, Terminal and worker tests; the other families byte for byte against the engine before.",
    "status": "to_check",
    "open_row": "",
@@ -57833,7 +57833,7 @@
    ],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: fitur",
    "fix_commits": [
@@ -58566,7 +58566,7 @@
    ],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -58637,7 +58637,7 @@
    ],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -58739,7 +58739,7 @@
    ],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: fitur",
    "fix_commits": [
@@ -59054,7 +59054,7 @@
    ],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: fitur",
    "fix_commits": [
@@ -59595,7 +59595,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: the shapes",
    "fix_commits": [
@@ -59622,7 +59622,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: the shapes",
    "fix_commits": [
@@ -59674,7 +59674,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: the shapes",
    "fix_commits": [
@@ -59702,7 +59702,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: the shapes",
    "fix_commits": [
@@ -59729,7 +59729,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation and sideways",
    "fix_commits": [
@@ -59756,7 +59756,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation and sideways",
    "fix_commits": [
@@ -59783,7 +59783,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation and sideways",
    "fix_commits": [
@@ -59810,7 +59810,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation and sideways",
    "fix_commits": [
@@ -59837,7 +59837,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation and sideways",
    "fix_commits": [
@@ -59864,7 +59864,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation and sideways",
    "fix_commits": [
@@ -59891,7 +59891,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Terminal I68: perbaikan",
    "fix_commits": [
@@ -59918,7 +59918,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Terminal I68: perbaikan",
    "fix_commits": [
@@ -59943,7 +59943,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Terminal I68: perbaikan",
    "fix_commits": [
@@ -59968,7 +59968,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Terminal I68: perbaikan",
    "fix_commits": [
@@ -59995,7 +59995,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Terminal I68: perbaikan",
    "fix_commits": [
@@ -60022,7 +60022,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Terminal I68: perbaikan",
    "fix_commits": [
@@ -60047,7 +60047,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60074,7 +60074,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60101,7 +60101,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60128,7 +60128,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60155,7 +60155,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60182,7 +60182,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60209,7 +60209,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60236,7 +60236,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60263,7 +60263,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60290,7 +60290,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60317,7 +60317,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60344,7 +60344,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60371,7 +60371,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60398,7 +60398,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60425,7 +60425,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60452,7 +60452,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60479,7 +60479,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [
@@ -60506,7 +60506,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Pattern Scan: perbaikan",
    "fix_commits": [

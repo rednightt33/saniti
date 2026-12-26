@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-26 — ERRORS M1258, M1259, M1262, M1263: the five findings of the new Screener's check round that were not whole, and the Radar menu's switch; `screener-table` `ff1027e9`, the beta (`edge-bff` `0aa6b0bb`) on `d770942bf`
+
+- **The user's words (2026-12-26):** "Perbaiki & pasang", to the question whether to fix the five parts left with the Corporate Actions test and put them on the beta; then a picture of the Radar menu: "sekalian ini di cek, kenapa pillnya kaya gini, harusnya sebelahan right". The live site is not named and does not change.
+- **Sync:** `origin/main` `33932b638` and `eedb74ce8` (other sessions, UD942 and CP253) merged and tested with; the Corporate Actions test had been put right by another session (`c2a50545b`), the same words. Nothing WAITING or BUILDING.
+- **1. `screener-table` `ff1027e9`** SUCCESS, listening 18:32:29 UTC (CLI upload of the paths its Dockerfile copies, `e980938a9`; the commits merged after it touch none of them): the same table, nothing calculated again (`screen.ts` is not among the formulas). Rollback: redeploy `5ba4779d`.
+- **2. `main` `eedb74ce8` → `d770942bf`** (fast-forward, 18:53:36 UTC): **`edge-bff` `0aa6b0bb`** SUCCESS (`/version` `d770942bf`, `/ready` 200). telegram-monitor and pattern-worker not deployed. No variable, no migration. Rollback: redeploy `cb91709e`.
+- **Read back:** `live_check.py` over the private network (job `07dd5ecd`, `VAR_REMOVED`): VERDICT PASS, the 11 presets both Screeners have give the same 184 stocks, median 10.9 ms, longest 16.1 ms.
+- **Not read back:** the page as a signed-in user.
+- **What the live site sees:** nothing (`6c739f7f`).
+
 ## 2026-12-26 — UD942 (ERRORS M1460): a click on the Foreign × Domestic window's map selects the point the hover names; the beta (`edge-bff`) on `54060ab99`
 
 - **The user's words (2026-12-26):** "Deploy ke beta", to "Boleh saya push cabang `claude/gallant-heisenberg-c6myqh` ke `main` supaya perbaikan klik peta ini sampai ke beta?", asked with the measured clicks (29 of 180 wrong on `main`, 0 with the fix) and what it reaches.
