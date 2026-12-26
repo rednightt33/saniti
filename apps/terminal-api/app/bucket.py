@@ -172,10 +172,12 @@ def xsection_index(raw):
 
 # EXEC-RADAR R5, EXEC-OVERVIEW: the EDGE pages whose files the publisher builds (publisher.py PAGES); each is served by
 # GET/POST /<family> to the EDGE gateway key and the services main.py PAGE_FILE_SERVICES names (EXEC-BROKER-PNL UD132)
-PAGE_FAMILIES = ('radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl', 'leaderboard')   # EXEC-WATCHLIST: the
+PAGE_FAMILIES = ('radar', 'overview', 'watchlist', 'sector', 'corp_actions', 'broker_pnl', 'leaderboard',
+                 'volatile')   # EXEC-WATCHLIST: the
 # Watchlist's daily file; EXEC-SECTOR-ANALYSIS (user go 2026-11-26): the Sector Analysis files, served as the Overview's;
 # EXEC-CORP-ACTION (user go 2026-11-30): the Corporate Actions file; EXEC-BROKER-PNL (user go 2026-12-05): the Broker P&L
-# files; EXEC-LEADERBOARD (user go 2026-12-07): the Leaderboard files (leaderboard-day, leaderboard-nonreg)
+# files; EXEC-LEADERBOARD (user go 2026-12-07): the Leaderboard files (leaderboard-day, leaderboard-nonreg); UD664 (user go
+# 2026-12-26): the bars of EDGE Volatile's Market temperature (volatile-levels), no page of its own
 
 
 def page_index(raw, family):

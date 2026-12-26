@@ -282,7 +282,7 @@ RadarRequest = PageRequest
 # the page's name in the messages, and where the owner opens it (edge-bff)
 PAGE_LABELS = {'radar': 'the Radar', 'overview': 'the Market Overview', 'watchlist': 'the Watchlist',
                'sector': 'the Sector Analysis', 'corp_actions': 'the Corporate Actions', 'broker_pnl': 'the Broker P&L',
-               'leaderboard': 'the Leaderboard'}
+               'leaderboard': 'the Leaderboard', 'volatile': 'EDGE Volatile\'s bars'}
 
 
 class NewSubscriber(Strict):

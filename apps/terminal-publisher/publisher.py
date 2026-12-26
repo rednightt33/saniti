@@ -177,6 +177,9 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
                                    leaderboard-day, leaderboard-nonreg, leaderboard-nonreg-recent), indexed in state.json
                                    `leaderboard`;
                                    `leaderboard_carry` holds the basis rows read per events file and the stamp's main part
+  volatile/volatile-levels.<sha16>.json.gz  UD664 (user go 2026-12-26): the bars of EDGE Volatile's Market temperature
+                                   (volatile.py), computed from the rows of the `price` xsection file in the runs that build
+                                   it (daily, backfill, packs), indexed in state.json `volatile`; read by edge-bff alone
 EXEC-TERMINAL-SPEED (user 2026-10-26): a ticker is five objects for the page instead of 21 (ERRORS M240: the bucket's
 cost is per object, ~0.8 s each, HTTP/1.1); the packs are listed in manifest `packs` with their sha256.
 Data files are written before the manifest that names them, and the xsection and content-keyed reference files before
@@ -220,6 +223,7 @@ import corp_actions
 import broker_pnl
 import leaderboard
 import trade_flow
+import volatile
 
 SCHEMA_VERSION = 1
 PREFIX = 'v1'
@@ -711,7 +715,8 @@ ACTION_BASIS_STATUSES = ('unresolved', 'pending', 'terms', 'same')
 PRICE_XSECTION_COLUMNS = ['t', 'd', 'o', 'h', 'l', 'c', 'v']
 # which modes rebuild which file (report 6.5); every other index entry is carried forward as it is (the broker day files
 # have their own rule: BROKER_DAYS_MAINTAINED_BY; the intraday files theirs: INTRADAY_XSECTION_REBUILT_BY)
-XSECTION_REBUILT_BY = {'price': ('daily', 'backfill', 'packs'), 'actions': ('daily', 'backfill', 'packs', 'events'),
+XSECTION_REBUILT_BY = {'price': ('daily', 'backfill', 'packs'),
+                       'actions': ('daily', 'backfill', 'packs', 'events'),
                        'mcap': ('daily', 'backfill', 'packs'),
                        # EXEC-TRADE-FLOW-IND: every stock's trade flow of the Screener's window (trade_flow.py)
                        trade_flow.XSECTION: ('daily', 'backfill', 'packs', 'trade_flow')}
@@ -910,7 +915,7 @@ HEALTH_SOURCE = 'Terminal_Publisher_Health'
 PUT_STEPS = {'price': 'files', 'yield': 'files', 'broker': 'files', 'events': 'files', 'trade_flow': 'trade_flow', 'pack': 'packs', 'intraday': 'intraday', 'xsection': 'xsection',
              'manifest': 'manifests', 'logo': 'refs', 'ref': 'refs', 'radar': 'radar', 'overview': 'overview',
              'watchlist': 'watchlist', 'sector': 'sector', 'corp_actions': 'corp_actions', 'broker_pnl': 'broker_pnl',
-             'leaderboard': 'leaderboard', 'algo': 'edge_algo'}
+             'leaderboard': 'leaderboard', 'algo': 'edge_algo', 'volatile': 'volatile'}
 # cleanup_baseline gives up after this long and the run publishes without a cleanup (one hung listing page must not
 # hold the publication; the two listings take about 2 s on dev)
 BASELINE_SECONDS = 60
@@ -1657,19 +1662,26 @@ def leaderboard_entries(raw):
     return page_entries(raw, 'leaderboard')
 
 
+def volatile_entries(raw):
+    return page_entries(raw, 'volatile')
+
+
 # The EDGE pages whose files the publisher builds from the database (one mechanism, publish_page): family -> module.
 # A module gives MAINTAINED_BY, UNAVAILABLE, available(conn), busy(conn), stamp(conn) and files(conn, names, lists,
 # stream, carry, previous, present) -> (files, kept names, carry).
 PAGES = {'radar': radar, 'overview': overview, 'watchlist': watchlist, 'sector': sector, 'corp_actions': corp_actions,
-         'broker_pnl': broker_pnl, 'leaderboard': leaderboard}   # leaderboard after overview: it reads overview-stocks
+         'broker_pnl': broker_pnl, 'leaderboard': leaderboard,   # leaderboard after overview: it reads overview-stocks
+         'volatile': volatile}                                   # UD664: no page of its own, an indicator's bars; read from this run's prices
 OVERVIEW_KEY = indexed_key('overview')
 WATCHLIST_KEY = indexed_key('watchlist')
 SECTOR_KEY = indexed_key('sector')             # EXEC-SECTOR-ANALYSIS (user go 2026-11-26)
 CORP_ACTIONS_KEY = indexed_key('corp_actions')  # EXEC-CORP-ACTION (user go 2026-11-30)
 BROKER_PNL_KEY = indexed_key('broker_pnl')      # EXEC-BROKER-PNL (user go 2026-12-05)
 LEADERBOARD_KEY = indexed_key('leaderboard')    # EXEC-LEADERBOARD (user go 2026-12-07)
+VOLATILE_KEY = indexed_key('volatile')          # UD664 (user go 2026-12-26)
 PAGE_KEYS = {'radar': RADAR_KEY, 'overview': OVERVIEW_KEY, 'watchlist': WATCHLIST_KEY, 'sector': SECTOR_KEY,
-             'corp_actions': CORP_ACTIONS_KEY, 'broker_pnl': BROKER_PNL_KEY, 'leaderboard': LEADERBOARD_KEY}
+             'corp_actions': CORP_ACTIONS_KEY, 'broker_pnl': BROKER_PNL_KEY, 'leaderboard': LEADERBOARD_KEY,
+             'volatile': VOLATILE_KEY}
 
 
 # The families whose objects a state.json index names instead of a manifest: family -> (state.json field, key pattern,
@@ -1680,7 +1692,8 @@ INDEXED = {'xsection': ('xsection', XSECTION_KEY, xsection_entries), 'ref': ('re
            'sector': ('sector', SECTOR_KEY, sector_entries),
            'corp_actions': ('corp_actions', CORP_ACTIONS_KEY, corp_actions_entries),
            'broker_pnl': ('broker_pnl', BROKER_PNL_KEY, broker_pnl_entries),
-           'leaderboard': ('leaderboard', LEADERBOARD_KEY, leaderboard_entries)}
+           'leaderboard': ('leaderboard', LEADERBOARD_KEY, leaderboard_entries),
+           'volatile': ('volatile', VOLATILE_KEY, volatile_entries)}
 # the modes that rebuild a page's files are the module's MAINTAINED_BY (radar.py, overview.py); every other mode
 # carries its index forward unchanged
 
@@ -1929,6 +1942,7 @@ class Publisher:
         self.intraday_state, self.intraday_stamps = {}, {}
         self.edge_algo_failed = []                          # FUTURE_PLAN EDGE-ALGO-FLOW: ['edge_algo'] when its step failed
         self.trade_flow_failed = []                         # EXEC-TRADE-FLOW-IND: ['trade_flow'] when its step failed
+        self.heat = None                                    # UD664: volatile.Heat, filled while the `price` file is built
         self.trade_stamp, self.trade_unchanged = None, False   # the digest of the table's stamps; equal to the last run's
         self.trade_first_year = None                        # the first year of the trade flow table, once read
 
@@ -2165,6 +2179,7 @@ class Publisher:
         # per ticker one list per column, and one object per distinct date and price (volumes are nearly all distinct):
         # 1.32 M local rows peaked at 355 MB this way, 597 MB as row tuples, with the same bytes. 0 is kept as read.
         by, shared = {}, {}
+        heat, self.heat = volatile.Heat(), None              # UD664: this run's bars of EDGE Volatile, from the same rows
         one = lambda x: shared.setdefault(x, x) if x else x
         for t, d, o, h, l, c, v in stream_rows(self.conn, XSECTION_PRICE_SQL, (lo, hi)):
             if t not in kind:
@@ -2184,11 +2199,14 @@ class Publisher:
                 self.put_pack(t, 'price', None, rows, encoded=(body, sha))
                 touched.add(t)
                 repaired.append(t)
+            if kind.get(t) == 'stock':
+                heat.add(t, rows)
             columns['t'].extend([t] * len(rows))
             for i, c in enumerate(PRICE_XSECTION_COLUMNS[1:]):
                 columns[c].extend([r[i] for r in rows])
             tickers.append({'t': t, 'pack_sha256': sha, 'first': rows[0][0], 'last': rows[-1][0], 'rows': len(rows)})
         as_of = max((e['last'] for e in tickers), default=None)
+        self.heat = heat
         return (xsection_price_doc(columns, tickers), len(columns['t']), as_of,
                 {'tickers': len(tickers), 'packs_republished': len(repaired), 'republished': repaired[:20]})
 
@@ -2576,6 +2594,12 @@ class Publisher:
                 kw['page_entry'] = lambda f, n: self.pages[f]['index'].get(n) if f in reads else None
                 kw['page_read'] = lambda f, n: (self.bucket.get_json(self.pages[f]['index'][n]['key'][len(PREFIX) + 1:])
                                                 if f in reads else None)
+            # UD664: a module computed from the prices this run read for its `price` file (Heat, filled there)
+            if getattr(mod, 'USES_PRICES', False):
+                if self.heat is None or not self.heat.enough():
+                    log(family, built=False, reason=mod.UNAVAILABLE, kept=len(previous))
+                    return
+                kw['heat'] = self.heat
             now = mod.stamp(self.conn, **kw)
             # QA 2026-11-14: the index is carried only when it is whole: every entry of state.json was usable and every
             # object it names is in the bucket (else it is rebuilt, as an xsection file is put again)
@@ -2641,6 +2665,8 @@ class Publisher:
     broker_pnl_failed = property(lambda self: self.pages['broker_pnl']['failed'])
     leaderboard = property(lambda self: self.pages['leaderboard']['index'])
     leaderboard_failed = property(lambda self: self.pages['leaderboard']['failed'])
+    volatile = property(lambda self: self.pages['volatile']['index'])
+    volatile_failed = property(lambda self: self.pages['volatile']['failed'])
 
     def present_keys(self, family, previous):
         """The keys under `<family>/` of an indexed family (xsection, ref; one listing of that prefix; no cleanup runs
