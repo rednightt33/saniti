@@ -9,6 +9,7 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | `api.ts` | what the page asks its server: `meta`, `screen`, `counts`, `why`, `find`. The real page keeps it |
 | `page.ts` | the page. It knows `catalog.json` and `api.ts` only. Shared code used: number formats (`shared/fmt.ts`, `screener/src/format.ts`), sorting (`table-sort.ts`), one Tab stop (`table-rove.ts`), the indicator search, the broker row, the focus ring |
 | `menus.ts`, `menus.css` | the bar's menus in three designs behind a switch in the grey strip, until the user chooses (UD661); the bar that never moves (ERRORS M1191) |
+| `menus_mockup/` | the user's choice of 2026-12-26 as a file of its own, `node menus_mockup/build.mjs out.html`: the presets in the filter row, every menu of the row open under it (index B, value, price, size and groups A, presets C, sectors C with icons, Lucide, ISC). The page is not changed until the user has seen it |
 | `names.ts` | the names of the real indices, groups and industries, so that a list is as long as it will be; their members are invented |
 | `dummy.ts` | the server of the mockup: the Screener's own formulas on the synthetic market; a choice the current engine does not hold gets an invented figure (`checks.cjs all` lists them) |
 | `page.css`, `window.css` | what is added to the template's style sheets |
