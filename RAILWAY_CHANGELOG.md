@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-26 — UD926: the new Screener's "Days" is "SMA length", "EMA length", "RSI length", with the value; `screener-table` `fef12b0d`, the beta (`edge-bff`) on `d6155b11f`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perubahan nama dan letak kotak ini ke beta?", asked with a picture and the HTML, the 17 indicators, what keeps the word "days", the order of the two steps, that nothing is calculated again and that the live site does not change.
+- **Sync (13:20 UTC):** `origin/main` `e6c92fe26` already in the branch and tested with; nothing WAITING or BUILDING.
+- **1. `screener-table` `fef12b0d`** SUCCESS, listening 13:20:53 UTC (CLI upload of the paths its Dockerfile copies, `d6155b11f`; it hands the page its catalog): the table in use is the one before (`2026-12-23-ae9ef50f5d1e`), nothing calculated. Rollback: redeploy `7079e98f`.
+- **2. `main` `e6c92fe26` → `d6155b11f`** (fast-forward, 13:22:50 UTC): **`edge-bff` (the beta) `af5478b9`** SUCCESS (`/version` `d6155b11f`, `/ready` 200). No variable, no migration. Rollback: redeploy `e57197cc`.
+- **Read back:** over the private network (`live_check.py`, job `da0cc3f9`, `VAR_REMOVED`): VERDICT PASS; 862 stocks; the 11 presets both Screeners have: the same 184 stocks; median 7 ms, longest 11 ms.
+- **Not read back:** the page as a signed-in user.
+- **What the live site sees:** nothing (`6c739f7f`).
+
 ## 2026-12-26 — ERRORS M1256, UD923, UD925: the new Screener's logos in their circle, three usual columns, Minervini among stocks of Rp 5 billion a day; `screener-table` `7079e98f`, the beta (`edge-bff`) on `a3d2cf6ed`
 
 - **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perbaikan logo dan tiga kolom ini ke beta?", asked with pictures of the page, what was never tried before (the logos, the page as a signed-in user), the order of the two steps, the recalculation of about 9 minutes and that the live site does not change.
