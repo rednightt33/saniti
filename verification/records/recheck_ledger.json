@@ -58773,7 +58773,7 @@
    "tested_out_by": "",
    "status": "waiting",
    "from": "fix",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LOOK-CHECK-25DES",
    "area": "Terminal: jendela peta Foreign x Domestic",
    "fix_commits": [
