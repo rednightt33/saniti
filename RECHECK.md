@@ -263,7 +263,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: Lower TF | `feature/chart-patterns-cp214-lower-tf` | No pattern marked Lower TF on bars under one hour | `3d4f1cc2b` | branch |
 | New Screener: the service (table and server) | `feature/screener-table` | The new Screener's service: calculation, table, server, DuckDB file | `995639a2b`, `880146908`, `838b0c805`, `a50900146`, `2b3083300`, `d71f4a906` | branch |
 
-## Menunggu uji ulang: 1196 item
+## Menunggu uji ulang: 1198 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -579,7 +579,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Contoh tampilan Screener (mockup, belum di aplikasi) | EXEC-SCREENER | 1 | 0 | 1 | 0 | 0 | 0 |
 | Screener worker: terbangun oleh deploy beta | EXEC-SCREENER | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: daftar indikator dan Add broker (UD649, UD651) | EXEC-REFINE-23DEC | 3 | 0 | 3 | 0 | 0 | 0 |
-| New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 2 | 0 | 0 | 2 | 0 | 0 |
+| New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 4 | 0 | 0 | 4 | 0 | 0 |
 | Catatan dan CI | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Halaman: data berangkat saat klik (UD647) | EXEC-REFINE-23DEC | 4 | 0 | 4 | 0 | 0 | 0 |
 | Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi) | EXEC-TRADE-FLOW-IND | 27 | 0 | 26 | 1 | 0 | 0 |
@@ -3197,12 +3197,14 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1149` | A pale box over the bars of an indicator's own pane | `289e93928` | beta | M1149 | 0 |
 | `errors/M1150` | Every indicator opened flat in the lower half of its own pane, and pointing at its title moved its bars | `643cdbc99` | beta | M1150 | 0 |
 
-### New Screener: the page on made-up data (2)
+### New Screener: the page on made-up data (4)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1190` | The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it | `7c28cc02d` | branch | M1190 | 0 |
 | `errors/M1191` | A box ticked in the new Screener's filter bar went to another row | `d64e6b718` | branch | M1191 | 0 |
+| `errors/M1192` | A blank band between the last row and the foot of the new Screener's table | `7ad6016c1` | branch | M1192 | 0 |
+| `errors/M1193` | The new Screener's HTML was slow to open: it carried the older Screener's whole engine | `7ad6016c1` | branch | M1193 | 0 |
 
 ### Catatan dan CI (1)
 
@@ -3414,7 +3416,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1196 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1198 |
 | `fixed` | diuji ulang agen lain: beres | 360 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 19 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3424,7 +3426,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 237 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 81 |
-| **Total** | | **2084** |
+| **Total** | | **2086** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

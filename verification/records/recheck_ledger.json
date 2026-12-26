@@ -56218,6 +56218,56 @@
    "from": "fix",
    "area": "New Screener: the page on made-up data",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1191"
+  },
+  {
+   "key": "errors/M1192",
+   "finding_id": "M1192",
+   "title": "A blank band between the last row and the foot of the new Screener's table",
+   "errors": [
+    "M1192"
+   ],
+   "finding": "ERRORS M1192 symptom: 16 stocks in a window with room for 18 left two empty rows between the last stock and the foot (the user, 2026-12-26, version 3 of the HTML); with 2 stocks over ten rows.",
+   "fix_note": "verification/screener/new_screener/page.ts (fitRows), page.css",
+   "author_test": "By its author only: gates.cjs look, five windows, many, some, few and no stocks, 10 and 25 rows a page.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "7ad6016c1"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1192"
+  },
+  {
+   "key": "errors/M1193",
+   "finding_id": "M1193",
+   "title": "The new Screener's HTML was slow to open: it carried the older Screener's whole engine",
+   "errors": [
+    "M1193"
+   ],
+   "finding": "ERRORS M1193 symptom: the HTML of 1,895 KB worked 0.6 s before it stood still, 3.7 s on a processor four times slower (the user, 2026-12-26: \"load nya saja lumayan berat\").",
+   "fix_note": "verification/screener/new_screener/dummy.ts, sample.ts, purge.mjs, build.mjs; apps/screener-table/src/keys.ts, screen.ts, calc.ts (WITHIN moved)",
+   "author_test": "By its author only: gates.cjs load, look.cjs (112 states against the page with every style), checks.cjs all and walk, the service tests.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "7ad6016c1"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1193"
   }
  ]
 }

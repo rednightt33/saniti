@@ -24225,6 +24225,27 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed on the branch in the mockup; tested by its author only. The page built in stage 3 takes the same rule and the same gate.
 - **Lesson.** A layout checked in its first state is not checked: each state a person can put it in is measured against the first.
 
+### M1192 — A blank band between the last row and the foot of the new Screener's table (found 2026-12-26 by the user on version 3 of the HTML: "ini ada gap warna merah dekat kolom bottom"; a mockup on made-up data; fixed in `7ad6016c1`)
+
+- **Symptom.** 16 stocks in a window with room for 18: two empty rows between the last stock and "1-16 of 16". With 2 stocks the band was over ten rows high.
+- **Root cause (measured).** `fitRows` gave the table's box a fixed height, the whole rows the window has room for, whatever the number of rows in it. In five windows with many, some, few and no stocks the band was up to 377 px.
+- **General class.** KNOWN SLOP KS-02 and KS-05: a box fitted to the window and not to what it holds. The same mechanism: "Rows 10" in a tall window, a search in the table, an answer with no stock. Not a case: the builder beside it, a panel of steady height on purpose.
+- **Solution.** The window's room is now the most the box may take (`max-height`), its height is its rows'; the card ends under its foot. The builder and the detail keep the window's height (`--fit`), so a short list does not squeeze them.
+  `gates.cjs look`: five windows, many, some, few and no stocks, 10 and 25 rows a page; it fails on the box of version 3.
+- **Status.** Fixed on the branch in the mockup; tested by its author only. The page built in stage 3 takes the same rule and gate.
+- **Lesson.** The "whole rows" check only looked at a table with more rows than room; a list is measured with fewer rows than room too.
+
+### M1193 — The new Screener's HTML was slow to open: it carried the older Screener's whole engine (found 2026-12-26 by the user: "ini HTML statis, tapi load nya saja lumayan berat"; a mockup on made-up data; fixed in `7ad6016c1`)
+
+- **Symptom.** 1,895 KB; 0.6 s of work before the page stood still in the agent's container, 3.7 s on a processor four times slower.
+- **Root cause (measured).** The mockup's server was the older Screener's engine with its registries (about 1 MB of script), a catalog of 470 KB for it, and an invented market it computed on every opening; 138 KB of an older page's styles for one window. The page itself is 55 KB.
+- **General class.** KNOWN SLOP KS-13: work done at each opening that could be done once, when the file is made. The page of stage 3 does not have it: its figures come from the service.
+- **Solution.** The engine runs when the file is built, once, for how each filter's figures spread (`sample.ts`); the browser draws invented figures from that and the service's own code (`apps/screener-table/src/screen.ts`) answers over them (`dummy.ts`). Styles no element can use are left out (`purge.mjs`).
+  403 KB; the first stocks stand after 0.11 s, 0.57 s on the slower processor. `look.cjs`: 112 states of the page, 106 thousand elements, no style or place differs from the page with every style. `gates.cjs load` holds the size and the time.
+- **Also found.** `gates.cjs still` (M1191) read the filter row by a class the new row does not have, so since `e24b2e43f` it measured the heads only and passed (KNOWN SLOP KS-29). It reads the row's buttons again: none moves at 18 widths, and it fails when two buttons are given the width of their text.
+- **Status.** Fixed on the branch in the mockup; tested by its author only.
+- **Lesson.** A mockup has a load budget like a page; and a check whose selector finds nothing must not pass.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.

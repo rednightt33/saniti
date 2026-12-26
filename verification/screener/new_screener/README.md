@@ -10,11 +10,13 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | `page.ts` | the page. It knows `catalog.json` and `api.ts` only. Shared code used: number formats (`shared/fmt.ts`, `screener/src/format.ts`), sorting (`table-sort.ts`), one Tab stop (`table-rove.ts`), the indicator search, the broker row, the focus ring |
 | `menus.ts`, `menus.css`, `sector-icons.json` | the filter row in one line with the presets in it, and its menus as the user chose them (2026-12-26, UD661): chips for index, size, value, price, groups and industries, cards for presets and for sectors with an icon (Lucide, ISC). The row never moves (ERRORS M1191) |
 | `names.ts` | the names of the real indices, groups and industries, so that a list is as long as it will be; their members are invented |
-| `dummy.ts` | the server of the mockup: the Screener's own formulas on the synthetic market; a choice the current engine does not hold gets an invented figure (`checks.cjs all` lists them) |
+| `dummy.ts` | the server of the mockup: the new service's own answers (`apps/screener-table/src/screen.ts`) over a table of invented figures drawn when asked for. No formula runs in the browser (ERRORS M1193) |
+| `sample.ts` | runs once, in Node, when the file is built: the older Screener's formulas on the synthetic market, read for how the figures of each filter spread |
+| `purge.mjs`, `look.cjs` | styles no element of the page can use are left out; `node look.cjs out.html full.html [0-3]` compares every element in 28 states of the page with a build made with `--full-css` |
 | `page.css`, `window.css` | what is added to the template's style sheets |
 | `build.mjs` | `node build.mjs out.html` writes one file with everything in it (never committed) |
 | `checks.cjs` | `node checks.cjs out.html all` (every filter and setting answers) or `walk` (a person's steps) |
-| `gates.cjs` | `node gates.cjs out.html perf`, `net` or `look`: the rules below, measured. Run where `require('playwright')` works |
+| `gates.cjs` | `node gates.cjs out.html load`, `perf`, `net`, `look` or `still`: the rules below, measured. Run where `require('playwright')` works |
 
 ## The checklist (docs/known-slop/CHECKLIST.md), run 2026-12-25 by the author
 
@@ -26,6 +28,7 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | KS-36 laptop widths, sticky heads | fail, fixed | the Add window broke 61 settings in a group: now a grid; a gap between its two heads closed |
 | Between a phone and a laptop (620 to 1100 px: the app's side panel) | fail, fixed | the user, 2026-12-25: "gambar masih berantakan sih". Found then: the filters on four lines and a row of ticks past its card at 768, the Add button cut at 1024, the More and Sector menus drawn in another part's look (a menu's name was used as a class). Now: two rows of filters (Hide stale and Hide price breaks stand in More, what waits for data in the Add window's foot), the filters over the full width under 1000 px, a menu's class is `m-<menu>`; `gates look` measures 620, 768, 900, 1024 and 1100 px and every menu |
 | KS-01 text whole | fail, fixed | long names on a card: a short name with the full one as its title; descriptions in the window are not cut |
+| KS-02, KS-05 blank space under a short list | fail, fixed | the user, 2026-12-26 (ERRORS M1192): a band between the last row and the foot when there are fewer stocks than room; now the foot stands on the last row, `gates look` |
 | KS-40, KS-02, KS-03 gaps, blank space, whole rows | pass | 58, 43.2 and 70 px between every two columns at 1440, 1366 and 1152; the same after three sorts and a resize; last row cut 0 px |
 | KS-04, KS-08 | fail, fixed | the broker list opened behind the window; on touch the area of "!" lay over the page |
 | KS-05, KS-09, KS-10, KS-11 | pass | after a resize; the table, rows, cards and bar are the same nodes after each press; focus and cursor stay |
@@ -43,6 +46,7 @@ A change over 5 or 10 days is compared with a number, not crossed: the 21 days k
 
 | Action | Budget | Measured (median) |
 |---|---|---|
+| the file opened, the first stocks standing | 250 ms; 900 ms on a 4x slower processor; 450 KB | 108 ms; 565 ms; 403 KB (it was 384 ms, 2.2 s and 1,895 KB) |
 | a row chosen, a star, a tick | 100 ms | 25-32 ms, 1 layout |
 | a sort | 100 ms | 66-91 ms, 3 layouts |
 | the detail closed or opened | 100 ms | 56-73 ms |
