@@ -240,8 +240,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Pintu aset (crypto) | `feature/crypto-pages-t1-publisher` | asset-publisher: the display files of the asset door under assets/v1/, and one code rule for an asset | `9df5254d` | beta |
 | Pintu aset (crypto) | `feature/crypto-pages-t2-terminal` | A coin in the Terminal: the asset shelf in terminal-api and edge-bff, the page from the instrument's own data, the search's markets | `0b1c23db`, `8f4524ea`, `791ba9dd`, `4d2ff012`, `5eec398d`, `3703e392`, `0aeb046b`, `a704fe8a`, `f56e031a`, `dc52df03c`, `9fc5d5d27` | beta |
 | Pintu aset (crypto) | `feature/crypto-pages-ud706-publish-notice` | asset-publisher tells when its hourly run failed, is late, or runs again (telegram-monitor source Asset_Publish) | `05a2747b` | beta |
-| Pintu aset (crypto) | `feature/crypto-pages-t3` | EXEC-CRYPTO-PAGES T3: the live prices of a coin in the Terminal (beta, administrator) | `257a1467f` | branch |
-| Pintu aset (crypto) | `feature/asset-price-onboarding-doc` | ASSET_PRICE_ONBOARDING.md: the road of a new asset's prices from the outside source to the Terminal | `257a1467f` | branch |
+| Pintu aset (crypto) | `feature/crypto-pages-t3` | EXEC-CRYPTO-PAGES T3: the live prices of a coin in the Terminal (beta, administrator) | `257a1467f` | beta |
+| Pintu aset (crypto) | `feature/asset-price-onboarding-doc` | ASSET_PRICE_ONBOARDING.md: the road of a new asset's prices from the outside source to the Terminal | `257a1467f` | beta |
 | Update broker Stockbit | `feature/stockbit-side-steps` | stockbit-updater: the event reload and the stock lists run beside the broker load and the Feature steps, joined before the Radar | `96c93a2b5` | beta |
 | Update broker Stockbit | `feature/round-functions-jit-off` | refresh_feature_02, _06 and _03 run with jit = off (migration 20261215_010) | `9ccdd69e9` | beta |
 | Update broker Stockbit | `feature/feature-02-06-batch-functions` | Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD588) | `fcb333865` | beta |
@@ -554,7 +554,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tabel: jarak kolom | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: gambar dan sumbu harga | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Catatan data pribadi | EXEC-ALERT-TELEGRAM | 1 | 0 | 0 | 0 | 1 | 0 |
-| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES | 21 | 0 | 16 | 3 | 2 | 0 |
+| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES | 21 | 0 | 19 | 0 | 2 | 0 |
 | Update broker Stockbit | EXEC-STOCKBIT-UPDATER, EXEC-STOCKBIT-ACTIVITY, EXEC-STOCKBIT-DAILY-SPEED | 3 | 0 | 3 | 0 | 0 | 0 |
 | Railway config | EXEC-WAKE-FIXES | 1 | 0 | 0 | 0 | 1 | 0 |
 | Terminal: pembukaan halaman (UD600, UD601) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
@@ -594,7 +594,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Chart patterns: the engine | EXEC-CHART-PATTERNS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal | EXEC-CRYPTO-PAGES | 1 | 0 | 0 | 0 | 1 | 0 |
 | terminal-api dan publisher | EXEC-CRYPTO-PAGES | 1 | 0 | 1 | 0 | 0 | 0 |
-| Dokumen dan CI | EXEC-CRYPTO-PAGES | 1 | 0 | 0 | 1 | 0 | 0 |
+| Dokumen dan CI | EXEC-CRYPTO-PAGES | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2970,9 +2970,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1154` | The search's market pills ran under the grouping toggle at 360 and 390 px | `a704fe8a` | beta | M1154 | 0 |
 | `errors/M1155` | asset-publisher's hourly run ended on one canceled bucket read (RequestCanceled): M263 a second time | `16ced9fe` | beta | M1155 | 0 |
 | `errors/M1159` | A migration's new foreign key broke asset-redis-worker's test | `29212de35` | bukan kode | M1159 | 0 |
-| `errors/M1161` | a coin added to a stock's chart ended the stock's live prices | `257a1467f` | branch | M1161 | 0 |
-| `errors/M1162` | a coin added to a stock's intraday chart stood seven hours off; at 4H a flat line | `257a1467f` | branch | M1162 | 0 |
-| `errors/M1163` | the live prices' look check was red for three lines the page had outgrown | `257a1467f` | branch | M1163 | 0 |
+| `errors/M1161` | a coin added to a stock's chart ended the stock's live prices | `257a1467f` | beta | M1161 | 0 |
+| `errors/M1162` | a coin added to a stock's intraday chart stood seven hours off; at 4H a flat line | `257a1467f` | beta | M1162 | 0 |
+| `errors/M1163` | the live prices' look check was red for three lines the page had outgrown | `257a1467f` | beta | M1163 | 0 |
 
 ### Update broker Stockbit (3)
 
@@ -3420,7 +3420,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1164` | the Screener guide's line pointers stale for the fourth time: a CI job red on main | `257a1467f` | branch | M1164 | 0 |
+| `errors/M1164` | the Screener guide's line pointers stale for the fourth time: a CI job red on main | `257a1467f` | beta | M1164 | 0 |
 
 ## Hitungan per status
 

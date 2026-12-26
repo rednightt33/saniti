@@ -11893,7 +11893,7 @@ in its staleness check.
 - **Solution:** the test names the class first, as a real new class must. The other two suites: 48 and 32 passed.
 - **Status:** fixed in `29212de35`, on `main` since `aee642aa9` (2026-12-25); tested by its author only (19 passed; three need Redis, which the CI has).
 
-### M1164 — The Screener guide's line pointers went stale for the fourth time in a day: the look-ahead gate's job `screener-worker` red on `main` (found 2026-12-25 19:11 UTC by the CI of `36a4e95a0`; fixed in `257a1467f`, on the branch, not deployed: a document, no service runs it)
+### M1164 — The Screener guide's line pointers went stale for the fourth time in a day: the look-ahead gate's job `screener-worker` red on `main` (found 2026-12-25 19:11 UTC by the CI of `36a4e95a0`; fixed in `257a1467f`, on `main` since `753d2b482` (2026-12-26): a document, no service runs it; tested by its author only)
 
 - **Symptom:** 28 pointers of `SCREENER_ONBOARDING.md` into `apps/terminal-publisher/publisher.py` and `apps/terminal-api/app/bucket.py` no longer named the line of
   their symbol. Every other job of that push passed; the running services and every backtest are untouched.
@@ -11905,7 +11905,7 @@ in its staleness check.
   already asked in UD652, which this fourth time supports.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
-### M1163 — The live prices' own look check failed on every run: three of its lines were out of date, not the page (found 2026-12-25 by its author before changing the live prices; fixed in `257a1467f`, on the branch, not deployed: a check, no service runs it)
+### M1163 — The live prices' own look check failed on every run: three of its lines were out of date, not the page (found 2026-12-25 by its author before changing the live prices; fixed in `257a1467f`, on `main` since `753d2b482` (2026-12-26): a check, no service runs it; tested by its author only)
 
 - **Symptom:** `live_check.mjs` on `36a4e95a0` ended with three failures: 42 page errors; the countdown's block 45 px high against 43.2 allowed;
   the view after a new day starting 0.43 candles later than expected.
@@ -11918,7 +11918,7 @@ in its staleness check.
 - **Does not cover:** it runs by hand (real rows, out of Git), so it can fall behind again; `live_check_assets.mjs` beside it is on made-up assets.
 - **Status:** fixed in `257a1467f`; the check ends in PASS. Tested by its author only.
 
-### M1162 — A coin added to a stock's intraday chart stood seven hours off; at 4H it was one flat line or nothing (found 2026-12-25 by its author while planning the live prices; on the beta since `d1a8ff333`, for its administrator; fixed in `257a1467f`, on the branch, not deployed)
+### M1162 — A coin added to a stock's intraday chart stood seven hours off; at 4H it was one flat line or nothing (found 2026-12-25 by its author while planning the live prices; it was on the beta from `d1a8ff333`, for its administrator; fixed in `257a1467f`, on the beta since `753d2b482` (2026-12-26, edge-bff `91dbdea3`); tested by its author only)
 
 - **Symptom:** BTC added to BBRI at 15M: 1,622 of 1,623 candles held another moment's price (the coin's 09:00 UTC on the stock's 09:00 WIB). At 4H no candle
   of the coin was found. Daily, weekly and monthly charts were right.
@@ -11933,7 +11933,7 @@ in its staleness check.
 - **Status:** fixed in `257a1467f`. `live_check_assets.mjs` D1/D2 (15M: 1,887 candles, 4H: 170, all at their moment; the unchanged build fails them) and
   `asset_door.test.ts`. Tested by its author only.
 
-### M1161 — A coin added to a stock's chart ended the stock's live prices (found 2026-12-25 by its author while planning the live prices; on the beta since `d1a8ff333`, for its administrator; fixed in `257a1467f`, on the branch, not deployed)
+### M1161 — A coin added to a stock's chart ended the stock's live prices (found 2026-12-25 by its author while planning the live prices; it was on the beta from `d1a8ff333`, for its administrator; fixed in `257a1467f`, on the beta since `753d2b482` (2026-12-26, edge-bff `91dbdea3`); tested by its author only)
 
 - **Symptom:** with a coin added, a stock's chart asks one stream for `BBRI,IHSG,CRYPTO:BTC`; edge-bff answers 422 and the page asks the same again every 30 s: no
   live candle, no badge, no message. Not reported by anyone: the exchange was closed on 25 December.

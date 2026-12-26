@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-26 — EXEC-CRYPTO-PAGES T3: the live prices of coins in the Terminal, the beta (`edge-bff`) on `753d2b482`; asset-redis-worker uploaded
+
+- **The user's words (2026-12-26):** "boleh, buat live semua di beta", to "Boleh saya pasang harga live koin ke beta sekarang: menambah tiga pengaturan, mengunggah pengumpul harga live, lalu push ke `main`?" (UD713), asked with what moves, that coins stay the administrator's and that the live site does not change.
+- **What moved:** a coin's live candles in the Terminal (`257a1467f`), ERRORS M1161 (a coin added to a stock's chart ended the stock's live prices) and M1162 (its line stood seven hours off), the checks and the guide's pointers (M1163, M1164), `ASSET_PRICE_ONBOARDING.md`, records.
+- **Sync (04:11 UTC and again 04:12, right before the push):** `origin/main` `36a4e95a0`, contained; the beta on `aee642aa9`; nothing WAITING or BUILDING; the branch's CI green on all four workflows (its code commit's tree; read 01:28 UTC).
+- **Order (UTC):**
+  1. **Variables** (`--skip-deploys`, names only): `REDIS_READER_USER` and `REDIS_READER_PASSWORD` (generated in the session, never printed) on asset-redis-worker; `EDGE_ASSET_REDIS_URL` on edge-bff, a reference to that password and to Redis-Assets' private name. Read back by their parts.
+  2. **asset-redis-worker `0bb5c30b`** SUCCESS 04:12:25 (CLI upload of `753d2b482`). The old one wrote until 04:12:59; the new one had 486 of 486 coins ready by 04:13:47, 10 of 10 sockets, 0 refused. Rollback: redeploy `008dded6` (then empty `EDGE_ASSET_REDIS_URL`: the user it reads as stays in Redis only until Redis restarts).
+  3. **`main` `36a4e95a0` → `753d2b482`** (fast-forward, 04:13:07): **`edge-bff` (the beta) `91dbdea3`** SUCCESS (`/version` `753d2b482`, 9 loops where there were 8, no `live_subscriber_failed`); screener-worker, pattern-worker and telegram-monitor SKIPPED. Rollback: redeploy `a0b40331`, or empty `EDGE_ASSET_REDIS_URL` and redeploy: a coin's chart is then on the stored prices.
+- **Read back with real data** (`verification/asset_door/t3_live_check.py` on orc-test-runner, 04:16 UTC, edge-bff's own code as the read-only user, `VAR_REMOVED`): VERDICT PASS. Ten coins (BTC, ETH, PEPE, SOL, LINK, HYPE, XMR, MERL, DOGE, XRP) on 5M, 30M and D: 3,959 closed candles against TradingView at the same moment, 0 differ; every one of today's bars joined to 25 December without a hole; delay 0; BTC 37 changes in 40 seconds, 11 to 16 ms after they were written; the reader was refused every write and server command.
+- **What the live site sees:** nothing: `6c739f7f`, `/ready` 200, and it has no address of Redis-Assets. Without a session both sites answer 401.
+- **Not seen by anyone yet:** the page itself as the signed-in administrator, and a stock's live prices beside a coin during a session of the exchange (closed until Monday 28 December).
+
 ## 2026-12-25 — UD711 and UD712 (ERRORS M1158 to M1160): the beta (`edge-bff`) on `aee642aa9`; terminal-api and terminal-publisher uploaded from it; one daily run
 
 - **The user's words (2026-12-25):** "Perbaiki saja dulu. Setelah itu deploy ke main. lakukan pengecekan oleh kamu, pastikan integritas data dan lain-lain. Benarkan, kecuali ada yang perlu kamu konfirmasi ke saya. Feel free untuk di-confirm, kalau tidak langsung deploy.", to the question of the bucket reads in the stock publisher and terminal-api (UD711) and of the push with the small fixes of T2's deploy (UD712).
