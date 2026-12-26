@@ -22,7 +22,7 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 ## ASSET-DOOR — dipindah ke `EXEC.md` EXEC-ASSET-DOOR (rencana ditulis 2026-12-17, user: "Oke tulis rencana"; menunggu go)
 
-## ASSET-DERIVATIVES — data derivatif koin per jam dari Binance USDⓈ-M, historis dulu (rencana ditulis 2026-12-26 atas permintaan user "Plannya gimana?"; belum go)
+## ASSET-DERIVATIVES — data derivatif koin per jam dari Binance USDⓈ-M, historis dulu (rencana ditulis 2026-12-26 atas permintaan user "Plannya gimana?"; go langkah 1 user 2026-12-26: "Go dengan CVD spot"; daftar ticker ditunjukkan ke user sebelum kodenya ditulis)
 
 User 2026-12-25: "Nextnya adalah menarik data derivatif seperti funding rate dan lain-lain. Once this is done. Dan maksudnya adalah dokumen sudah jadi, kemudian terminal sudah
 secara sukses bisa mengupdate data real time dan flow harian sudah berjalan dengan baik." Pemasangan mulai hanya sesudah ketiganya (EXEC-CRYPTO-PAGES, "Dokumen onboarding harga aset").
@@ -68,13 +68,18 @@ User 2026-12-26, tambahan: "Harga futures (OHLC), volume, dan jumlah transaksi: 
 **Di luar rencana ini:** footprint (perlu file transaksi mentah 741 GB terkompresi), order book (132 GB; arsipnya hanya kedalaman pada 0,2 sampai 5 % dari harga, sejak 2023), pembaruan harian, data live,
 tampilan di Terminal. Pembaruan funding harian butuh API Binance, yang menolak server AS (451 dari kontainer sesi; semua layanan kripto di Railway juga di AS, belum diuji).
 
-**Pertanyaan ke user (2026-12-26; D-1, D-3, D-4 dan D-5 belum dijawab):**
+**Pertanyaan ke user dan jawabannya (2026-12-26):**
 - D-1: footprint dan order book ditunda ke tahap 2, atau ikut sekarang?
 - D-2: likuidasi (dijawab 2026-12-26: "Oke, liquidation tidak apa-apa"): dilewati.
 - D-3: `DATA` (Data Network) dipasangkan dengan `DATAIPUSDT` hanya dari nama dan harga; ikut bila lolos uji harga?
-- D-4: go untuk langkah 1.
-- D-5: CVD di rencana ini adalah CVD futures. CVD spot ikut? `asset_price` tidak menyimpan taker buy. Arsip spot Binance punya kolomnya (candle 1h, 0,40 GB, sejak Agu 2017) untuk 241 dari
-  244 koin yang harganya dari Binance; sama dengan transaksi mentah pada 2 hari ADA. 78 koin lain harganya dari bursa lain. Bila ikut: tabel terpisah `asset_taker_1h`, bukan kolom `asset_price`.
+- D-4 (dijawab 2026-12-26: "Go dengan CVD spot"): go untuk langkah 1, kode dan tes di branch.
+- D-5 (dijawab 2026-12-26: "Go dengan CVD spot"): CVD spot ikut. `asset_price` tidak menyimpan taker buy; arsip spot Binance punya kolomnya (candle 1h, 0,40 GB, sejak Agu 2017) untuk ke-244 koin
+  yang harganya dari Binance (MON, PREDICT dan 币安人生 hanya di file harian). 78 koin lain harganya dari bursa lain: tanpa CVD spot. Tabel terpisah `asset_taker_1h`, bukan kolom `asset_price`.
+- D-1 dan D-3 berjalan dengan usul yang disebut di pertanyaan go: footprint dan order book ke tahap 2; `DATA` ikut hanya bila lolos uji harga.
+
+**Daftar per ticker, data dan periode:** `verification/asset_door/derivatif_ticker_data_periode_20261226.xlsx` (diminta user 2026-12-26: "boleh kamu specify dulu ticker-tickernya"). Dari candle harian
+ke-322 kontrak dan 244 pasangan spot: LIT dipotong pada 2025-12-23, PUMP pada 2025-07-10, LUNA spot pada 2022-05-31 (Terra lama); SUN spot ganti satuan 1000:1 (Jun 2021); 29 kontrak kehilangan
+26-28 Feb 2022 di file bulanan (SOL diperiksa: file hariannya ada), jadi hari yang hilang dibaca dari file harian.
 
 ## MULTI-TIMEFRAME — dipindah ke `EXEC.md` EXEC-MULTI-TIMEFRAME (go user 2026-12-07)
 
