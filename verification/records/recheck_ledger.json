@@ -58242,6 +58242,519 @@
     "c3a184905"
    ],
    "from": "feature"
+  },
+  {
+   "key": "agents_20261226-all-r1/B3-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Terminal: angka",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B3-F1",
+   "title": "B3-F1 [minor] [none] Flow Timeline \"Period net total\" and \"Avg daily net\" change when the Investor filter is changed and set back, with no view change",
+   "finding": "agents_20261226-all-r1 B3-F1 [minor] [none] Flow Timeline \"Period net total\" and \"Avg daily net\" change when the Investor filter is changed and set back, with no view change by the user. - Page: Terminal BBRI, D, 1440 px, defaults (Investor Foreign, Board All 3). - Steps: open BBRI. Period net total reads -Rp 20T and Avg -Rp 79.5B (visible logical range 1916..2171, first visible candle 2025-12-05, 252 candles). Pick Investor Domestic only, then Foreign + Domestic, then Foreign again. - What happens: the main chart's left edge moves from logical 1916 to 1917.77 (first candle 2025-12-09). The same filters (Foreign, All boards) now read -Rp 19.6T and -Rp 78.6B instead of -Rp 20T and -Rp 79.5B. - Cause, measured: the left cumulative axis label width changes with the filter (\"-Rp 20T\" against \"Rp 19.6T\"). The plot narrows and the visible range, which defines the period, shifts about 1.8 candles. - Database check: Foreign net from 2025-12-05 is -20.02T, from 2025-12-09 it is -19.64T. Each figure is right for its own window, but the same choice gives two answers. - What should happen: the same filters over the same view give the same figure. The tooltip says \"over the candles visible on the chart\". - Evidence: /tmp/claude-0/s/171970430511/scratchpad/chk26/b3/n.py and l.py. The cause is probably axis-width syncing (ctx.syncAxisWidths, apps/edge-bff/terminal/src/app/flow.ts or axis.ts). I did not trace it to ",
+   "errors": [
+    "M1198"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1198",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/check26.test.ts, kept_view_check.mjs step 10, the finding's steps on real rows",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1198, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B2-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Terminal: Loaders, tombol, ponsel",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B2-F1",
+   "title": "B2-F1 [minor] [none] Alt+T/H/J/V/R fire while typing in the alert dialog's message editor. - Page: terminal, 1440, BBRI 1D. - Steps: open Alert, click",
+   "finding": "agents_20261226-all-r1 B2-F1 [minor] [none] Alt+T/H/J/V/R fire while typing in the alert dialog's message editor. - Page: terminal, 1440, BBRI 1D. - Steps: open Alert, click the Message row, click the editor (a contenteditable div), press Alt+T, Alt+H, Alt+R. - Result: each KeyT/KeyH/KeyR keydown has defaultPrevented=true, so the character is swallowed and the drawing tool is armed or the view is reset. - Should: no shortcut fires while typing. - Cause: the guards in app/drawings.ts:788 (Alt+T/H/J/V, Alt+Shift+R) and :999 (Alt+R) test only INPUT|SELECT|TEXTAREA. broker.ts:253 (Alt+B) and alerts.ts:184 also test isContentEditable. - Evidence: b2/k1.py (the `dp` log).",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B2-F2",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Terminal: Loaders, tombol, ponsel",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B2-F2",
+   "title": "B2-F2 [minor] [none] Loaders' Add broker list offers a broker that is already in the Top N, and ticking it adds a hidden entry. - Steps: BBRI 1D, Load",
+   "finding": "agents_20261226-all-r1 B2-F2 [minor] [none] Loaders' Add broker list offers a broker that is already in the Top N, and ticking it adds a hidden entry. - Steps: BBRI 1D, Loaders Top 3, Add broker, type CC (the top loader). - Result: CC is listed and tickable. Ticking it changes no visible row and sets params.extra=[\"CC\"]. That uses one of the 5 slots with no row and no x to take it off. - Should: the UD651 item says a broker already in the Top N is not listed. - Cause: app/flowIndicators.ts:1007 (has/set only) and app/indicators.ts:2065 (`codes()` returns all brokers). - Evidence: b2/l8.py.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B2-F3",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Terminal: Loaders, tombol, ponsel",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B2-F3",
+   "title": "B2-F3 [nit] [none] Add broker search for \"BK\" also lists GR, LG, LS, MU and RS, because their names contain \"Tbk\". Enter still ticks BK, the first mat",
+   "finding": "agents_20261226-all-r1 B2-F3 [nit] [none] Add broker search for \"BK\" also lists GR, LG, LS, MU and RS, because their names contain \"Tbk\". Enter still ticks BK, the first match. Cause: ui/brokerAdd.ts:42 (name match). Evidence: b2/l7_bk.png.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B4-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Terminal: indikator",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B4-F1",
+   "title": "B4-F1 [nit] [none] Loaders with Board = None says \"No broker data in this period\". Page: terminal, BBRI, 1440, D. Steps: add Loaders (FL51), open the ",
+   "finding": "agents_20261226-all-r1 B4-F1 [nit] [none] Loaders with Board = None says \"No broker data in this period\". Page: terminal, BBRI, 1440, D. Steps: add Loaders (FL51), open the legend chip Board, press Clear (0/3). The box shows \"No broker data in this period\" and its header loses the date range. The legend title still reads \"from 05 Dec 2025, to 23 Dec 2026\", and the period has data (Regular alone gives XL +10.7M). It should say that no board is chosen, as other flow indicators do. Seen in two runs. Evidence: b4/s12.py, b4/s12c.png under /tmp/claude-0/s/171970430511/scratchpad/chk26/.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B5-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Koin di Terminal",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B5-F1",
+   "title": "B5-F1 [minor] [KS none] A coin's Statistics panel says \"sessions\" on D Page: Terminal, CRYPTO:BTC / PEPE / MEITX, D, 1440 and 1152. Steps: open ?s=CRY",
+   "finding": "agents_20261226-all-r1 B5-F1 [minor] [KS none] A coin's Statistics panel says \"sessions\" on D Page: Terminal, CRYPTO:BTC / PEPE / MEITX, D, 1440 and 1152. Steps: open ?s=CRYPTO:BTC and read the Statistics panel; hover its rows and histogram bars. What happens: heads read \"Session returns\" and \"20-session annualized\"; the row reads \"Positive sessions\". Tooltips read \"Average session return in the visible range\", \"Share of sessions that closed up\", \"Number of sessions counted\", \"Latest 20-session annualized volatility\", and \"10 sessions · 4.0%\" on every histogram bar. W, M and intraday already say week, month or bar. What should happen: a 24/7 market has no sessions; its own word is \"day\". The page already reads days_per_year (365) from the manifest but does not switch the word. Cause: apps/edge-bff/terminal/src/app/stats.ts:124 (`ONE = TF === 'D' ? 'session' : U.one`), static heads at apps/edge-bff/terminal/index.html:43 and :68, and data/timeframe.ts:30 (`D:{one:'day', many:'sessions'}`). Evidence: scratchpad/chk26/b5/words.py, scratchpad/chk26/b5/t2.png. Not in ERRORS or EXEC.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B5-F2",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Koin di Terminal",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B5-F2",
+   "title": "B5-F2 [minor] [KS none] Dead \"Broker activity\" button on a coin below about 1000 px Page: Terminal CRYPTO:PEPE and BTC at 390, 700 and 900 px (hidden ",
+   "finding": "agents_20261226-all-r1 B5-F2 [minor] [KS none] Dead \"Broker activity\" button on a coin below about 1000 px Page: Terminal CRYPTO:PEPE and BTC at 390, 700 and 900 px (hidden at 1152 and 1440). Reproduced twice. Steps: open at 390; the toolbar shows \"Broker activity\" beside the Alert button; click it. What happens: the button is enabled (opacity 1, title \"Broker activity\") and nothing opens, because aside.right is display:none for a coin. The Alert button next to it is correctly muted (\"Alerts are not available for Crypto yet\"). What should happen: hidden or muted like Alert, because a coin has no broker data. Cause: apps/edge-bff/terminal/src/styles/terminal.css:2020-2022 shows .rp-drawer-btn at the narrow breakpoint with no coin condition. Evidence: scratchpad/chk26/b5/m2.py, scratchpad/chk26/b5/m2_broker.png.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B6-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Leaderboard, Broker P&L, Corporate Actions",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B6-F1",
+   "title": "B6-F1 [minor] [none] Corporate Actions: an upcoming dividend of a stock suspended since April shows a yield on an 8-month-old close. - Page corp_actio",
+   "finding": "agents_20261226-all-r1 B6-F1 [minor] [none] Corporate Actions: an upcoming dividend of a stock suspended since April shows a yield on an 8-month-old close. - Page corp_actions, 1440 px, default view (3M, Upcoming). - IBST, dividend Rp 111.04, ex 7 Jan 27, shows \"Yield 1.31% vs last close 20 Apr 26\". - DB: IBST's last final daily close is 2026-04-20 (8,475), and 111.04 / 8,475 = 1.31%. The arithmetic is right. - CORP_ACTION_FORMULAS.md section 6 lists IBST among the suspended stocks whose figure is hidden (no_price). The page footer says yields are shown \"only where that price is certain\". - Cause: the last-close branch of corporate_action_payout has no staleness guard. database/migrations/20261130_003_corporate_action_dates_and_statuses.sql:117-142 sets last_status 'ok' whenever last_close > 0. - The date is printed beside the figure, so the stale price is not hidden from the user. - Should: hide the figure (no_price), or say that the stock does not trade. - Evidence: b6/ca_1440.png in the chk26 scratchpad, and DB queries on Price_Stock_Indonesia_IDX and idx_event_annotation. - Other upcoming dividends compared are right: BBRI 4.68, BMRI 3.27, IPCM 1.73, AMAR 1.41, GDST 5.98, LPIN 11.43, KDSI 5.41.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B7-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Overview, Sector, Watchlist",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B7-F1",
+   "title": "B7-F1 [minor] [KS-01] The empty Watchlist hint breaks into three lines, with a lone \".\" on the last. - Page: watchlist, 1440/1152/390, a list with no ",
+   "finding": "agents_20261226-all-r1 B7-F1 [minor] [KS-01] The empty Watchlist hint breaks into three lines, with a lone \".\" on the last. - Page: watchlist, 1440/1152/390, a list with no stocks. A new account's first list is empty, so every new user sees it. - What happens: the card reads \"Watchlist is empty / Add stocks with / Add ticker / .\" The known-slop probe flags it as sentence-wraps-an-orphan (3.2px) at all three widths. - What should happen: one sentence, \"Add stocks with Add ticker.\" - Cause: apps/edge-bff/watchlist/src/app.ts:147. The text, the <b> and the \".\" are direct children of a flex card, so each becomes its own line. Wrap the sentence in one span or p. - Evidence: /tmp/claude-0/s/171970430511/scratchpad/chk26/b7/w1.py and b7/w1.png.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B7-F2",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Overview, Sector, Watchlist",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B7-F2",
+   "title": "B7-F2 [nit] [KS-01] Four ticker labels are clipped in the 390px Market map (LQ45, Performance, 1D). - BRPT, ANTM, UNVR and AMRT: the label is wider th",
+   "finding": "agents_20261226-all-r1 B7-F2 [nit] [KS-01] Four ticker labels are clipped in the 390px Market map (LQ45, Performance, 1D). - BRPT, ANTM, UNVR and AMRT: the label is wider than the padded tile, with overflow hidden. ANTM is 34px of text in 27px, in a tile 37px wide, so it shows as \"ANTN\". - It should show the whole ticker, or none as the other small tiles do. - Evidence: b7/o16.py and b7/o16_map390.png.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B8-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Radar dan Pattern Scan",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B8-F1",
+   "title": "B8-F1 [minor] [none] A running 4-timeframe screen says \"Reading prices…\" for 80+ s while its percentage climbs. M1428's fix only partly holds. - Where",
+   "finding": "agents_20261226-all-r1 B8-F1 [minor] [none] A running 4-timeframe screen says \"Reading prices…\" for 80+ s while its percentage climbs. M1428's fix only partly holds. - Where: Pattern Scan, 1440, Strict or Loose, Screen with 15m+1h+4h+1D. - What happens: a Loose screen started from nothing showed \"Reading prices…\" from 2% (5 s) to 38% (80 s) and beyond. \"Under 1 min left\" or \"About N min left\" never appeared. The server's answer at about 80 s was {\"1D\":1.0,\"4h\":0.605,\"1h\":0.0,\"15m\":0.0}. The worker runs the timeframes one after another. - Cause: scanLeft (apps/edge-bff/pattern_scan/src/model.ts:100-106) returns null as soon as any unfinished timeframe has not moved in 45 s. A timeframe still waiting its turn (share 0) counts as unfinished. So the page says it is reading prices when it is screening 4h at 60%, and gives no time left. This is the \"looks as if it stood still\" that M1428 was meant to cure. - A 1D-only screen is fine: 0, 22, 44, 68, 93%, with \"Under 1 min left\" from 44%. - Should: ignore timeframes that have not started, or name the timeframe that runs. - Evidence: b8/p14.py, b8/p11.py, b8/p_loose_running.png.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B9-F2",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Screener lama dan baru",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B9-F2",
+   "title": "B9-F2 [minor] [KS-01] Look up a stock: the ticker is cut to \"BB…\" for four wide letters. - Right panel \"Look up a stock\", type BBR. The row BBRM (PT P",
+   "finding": "agents_20261226-all-r1 B9-F2 [minor] [KS-01] Look up a stock: the ticker is cut to \"BB…\" for four wide letters. - Right panel \"Look up a stock\", type BBR. The row BBRM (PT Pelayaran Nasional Bina Buana Raya) shows \"BB…\". The span inside button.menu-item has scrollWidth 36 and clientWidth 32. - Any ticker wider than 32 px is cut. BBRI fits. - Should be: the whole ticker. - Evidence: b9/o15.py, b9/s2_look.png.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B9-F3",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Screener lama dan baru",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B9-F3",
+   "title": "B9-F3 [minor] [KS-21] Reset says \"every stock\" while the filter bar still shows 271 of 862. - Press Reset on any screen. Toast: \"Screen reset: every s",
+   "finding": "agents_20261226-all-r1 B9-F3 [minor] [KS-21] Reset says \"every stock\" while the filter bar still shows 271 of 862. - Press Reset on any screen. Toast: \"Screen reset: every stock, no conditions\". Bar: \"271 of 862\". Value ≥ 1B and Price ≥ 50 are put back, not removed. - Should be: say only \"no conditions\", or remove the two limits. - Cause: apps/edge-bff/screener2/src/page.ts:420 (reset loads freshUni(); the toast text). - Evidence: b9/s2_reset.png.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B9-F4",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Screener lama dan baru",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B9-F4",
+   "title": "B9-F4 [minor] [KS-21/KS-24] \"Almost match\" with one condition counts every stock that fails it. - One condition, logic All: Closing price > Rp 300 giv",
+   "finding": "agents_20261226-all-r1 B9-F4 [minor] [KS-21/KS-24] \"Almost match\" with one condition counts every stock that fails it. - One condition, logic All: Closing price > Rp 300 gives 157 matches and \"Almost match 114\". The 114 are all the other stocks in the universe, none of them \"one condition short\". - The current Screener's rule is near = need ≥ 2 and met = need − 1 (apps/edge-bff/screener/src/core/contract.ts:418). The service uses `(r.need > 1 || (logic==='all' && conds))` (apps/screener-table/src/screen.ts:109). - With \"Any\" and two conditions there is no near row, so only the single-condition All case differs. - Evidence: b9/o30.py. - I found nothing in ERRORS or EXEC saying the owner chose this.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B9-F6",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Screener lama dan baru",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B9-F6",
+   "title": "B9-F6 [nit] Wording \"Between −3% to 3%\" and \"Between Rp 100 to Rp 500\". It should read \"between A and B\", or \"from A to B\" without \"Between\". Built in",
+   "finding": "agents_20261226-all-r1 B9-F6 [nit] Wording \"Between −3% to 3%\" and \"Between Rp 100 to Rp 500\". It should read \"between A and B\", or \"from A to B\" without \"Between\". Built in page.ts rule() as `val to val2`.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B9-F7",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Screener lama dan baru",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B9-F7",
+   "title": "B9-F7 [nit] After Clear and adding RSI and Closing price, the Save dialog still offers \"Near Bandar Average Price (mine)\". The header still says \"Pres",
+   "finding": "agents_20261226-all-r1 B9-F7 [nit] After Clear and adding RSI and Closing price, the Save dialog still offers \"Near Bandar Average Price (mine)\". The header still says \"Preset · Bandarmology · edited\", though no condition of that preset is left (b9/s2_save.png).",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B10-F1",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Kerangka, tab, akun, alert",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B10-F1",
+   "title": "B10-F1 [minor] [none] A lowercase ticker in the address is ignored by the shell, so the page shows another ticker than the address names. - Page /term",
+   "finding": "agents_20261226-all-r1 B10-F1 [minor] [none] A lowercase ticker in the address is ignored by the shell, so the page shows another ticker than the address names. - Page /terminal?s=tlkm, shell, 1440, light. - Steps: open /terminal?s=ZZZZ (or any ticker), then open /terminal?s=tlkm (or ?s=bbca). - Result: the address stays ?s=tlkm. The active tab and frame stay on the previous ticker (frame src /terminal-app/?in=edge&s=ZZZZ, tab \"ZZZZ - Terminal\"). - The Terminal page itself accepts lowercase: /terminal-app/?in=edge&s=tlkm shows TLKM. - Expected: open TLKM, or rewrite the address. - Cause: edge-app.js:418 (TICKER_RE) and edge-workspace.js:511 (isInstrumentCode) accept capitals only. The address value is not upper-cased before the test (edge-app.js:3659, :3880). - Evidence: b10/s11.py and b10/s12.py in /tmp/claude-0/s/171970430511/scratchpad/chk26/. I saw it twice.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B10-F3",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Kerangka, tab, akun, alert",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B10-F3",
+   "title": "B10-F3 [nit] [none] A firing detected before an alert's expiry can be thrown away without a log row. - Code: app/alerts.py:1161-1162 (AlertLoop.once r",
+   "finding": "agents_20261226-all-r1 B10-F3 [nit] [none] A firing detected before an alert's expiry can be thrown away without a log row. - Code: app/alerts.py:1161-1162 (AlertLoop.once runs expire() first), :889-893, and :969-971 (apply returns None when status != 'active'). - Example: an alert with expires_at T that the worker saw firing at T-5 s is handed over at the next exchange (ALERT_EXCHANGE_SECONDS=10). expire() has already run, so the firing is dropped. - The window is up to one exchange (10 s). I read it from the code and did not run it. - CONTRACT 2.3 only says nothing fires after the expiry.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "agents_20261226-all-r1/B10-F4",
+   "execution": "EXEC-REFINE-23DEC",
+   "area": "Cek 26 Des: Kerangka, tab, akun, alert",
+   "run": "agents_20261226-all-r1",
+   "finding_id": "B10-F4",
+   "title": "B10-F4 [nit] [none] Expiry \"1 month\" on the 29th-31st lands 2-3 days into the second month. - alertDialog.ts:119 uses setUTCMonth(+1). From 31 Jan 202",
+   "finding": "agents_20261226-all-r1 B10-F4 [nit] [none] Expiry \"1 month\" on the 29th-31st lands 2-3 days into the second month. - alertDialog.ts:119 uses setUTCMonth(+1). From 31 Jan 2027 it gives 3 Mar. The dialog prints that date beside the choice, so it is not hidden. - Expected: the end of February.",
+   "errors": [
+    "M1199"
+   ],
+   "fix_commits": [
+    "962f487d5"
+   ],
+   "fix_note": "ERRORS M1199",
+   "runs_on": "branch",
+   "author_test": "By its author only: check26.test.ts, add_broker.test.ts, test_alerts.py, test_check26.py, the page's model tests, and the finding's steps in the browser",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "Reproduce the finding with its steps; look for the same mechanism elsewhere (ERRORS M1199, General class).",
+   "tested_out_by": "none",
+   "evidence": "report of the check round of 2026-12-26 (10 checkers, a local EDGE on main 6fa5868cb)",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

@@ -278,7 +278,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: the types | `feature/chart-patterns-cp217-no-base` | The Base patterns are gone from the engine, Pattern Scan and the Terminal | `1003e30b8` | beta |
 | New Screener: the service (table and server) | `feature/screener-table` | The new Screener's service: calculation, table, server, DuckDB file | `995639a2b`, `880146908`, `838b0c805`, `a50900146`, `2b3083300`, `d71f4a906`, `515bf6ea3` | beta |
 
-## Menunggu uji ulang: 1245 item
+## Menunggu uji ulang: 1264 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -616,6 +616,15 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 0 | 3 | 0 | 0 | 0 |
 | New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 7 | 0 | 7 | 0 | 0 | 0 |
+| Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 0 | 0 | 3 | 0 | 0 |
+| Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Cek 26 Des: Koin di Terminal | EXEC-REFINE-23DEC | 2 | 0 | 0 | 2 | 0 | 0 |
+| Cek 26 Des: Leaderboard, Broker P&L, Corporate Actions | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Cek 26 Des: Overview, Sector, Watchlist | EXEC-REFINE-23DEC | 2 | 0 | 0 | 2 | 0 | 0 |
+| Cek 26 Des: Radar dan Pattern Scan | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Cek 26 Des: Screener lama dan baru | EXEC-REFINE-23DEC | 5 | 0 | 0 | 5 | 0 | 0 |
+| Cek 26 Des: Kerangka, tab, akun, alert | EXEC-REFINE-23DEC | 3 | 0 | 0 | 3 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3522,11 +3531,75 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1261` | A screen saved in one place could take away those saved in another | `34741caea` | beta | M1261 | 0 |
 | `errors/M1262` | The new Screener on tablets, small laptops, by touch and by keyboard | `34741caea` | beta | M1262 | 0 |
 
+### Cek 26 Des: Terminal: angka (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B3-F1` | B3-F1 [minor] [none] Flow Timeline "Period net total" and "Avg daily net" change when the Investor filter is changed and set back, with no view change | `962f487d5` | branch | M1198 | 0 |
+
+### Cek 26 Des: Terminal: Loaders, tombol, ponsel (3)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B2-F1` | B2-F1 [minor] [none] Alt+T/H/J/V/R fire while typing in the alert dialog's message editor. - Page: terminal, 1440, BBRI 1D. - Steps: open Alert, click | `962f487d5` | branch | M1199 | 0 |
+| `agents_20261226-all-r1/B2-F2` | B2-F2 [minor] [none] Loaders' Add broker list offers a broker that is already in the Top N, and ticking it adds a hidden entry. - Steps: BBRI 1D, Load | `962f487d5` | branch | M1199 | 0 |
+| `agents_20261226-all-r1/B2-F3` | B2-F3 [nit] [none] Add broker search for "BK" also lists GR, LG, LS, MU and RS, because their names contain "Tbk". Enter still ticks BK, the first mat | `962f487d5` | branch | M1199 | 0 |
+
+### Cek 26 Des: Terminal: indikator (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B4-F1` | B4-F1 [nit] [none] Loaders with Board = None says "No broker data in this period". Page: terminal, BBRI, 1440, D. Steps: add Loaders (FL51), open the | `962f487d5` | branch | M1199 | 0 |
+
+### Cek 26 Des: Koin di Terminal (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B5-F1` | B5-F1 [minor] [KS none] A coin's Statistics panel says "sessions" on D Page: Terminal, CRYPTO:BTC / PEPE / MEITX, D, 1440 and 1152. Steps: open ?s=CRY | `962f487d5` | branch | M1199 | 0 |
+| `agents_20261226-all-r1/B5-F2` | B5-F2 [minor] [KS none] Dead "Broker activity" button on a coin below about 1000 px Page: Terminal CRYPTO:PEPE and BTC at 390, 700 and 900 px (hidden | `962f487d5` | branch | M1199 | 0 |
+
+### Cek 26 Des: Leaderboard, Broker P&L, Corporate Actions (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B6-F1` | B6-F1 [minor] [none] Corporate Actions: an upcoming dividend of a stock suspended since April shows a yield on an 8-month-old close. - Page corp_actio | `962f487d5` | branch | M1199 | 0 |
+
+### Cek 26 Des: Overview, Sector, Watchlist (2)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B7-F1` | B7-F1 [minor] [KS-01] The empty Watchlist hint breaks into three lines, with a lone "." on the last. - Page: watchlist, 1440/1152/390, a list with no | `962f487d5` | branch | M1199 | 0 |
+| `agents_20261226-all-r1/B7-F2` | B7-F2 [nit] [KS-01] Four ticker labels are clipped in the 390px Market map (LQ45, Performance, 1D). - BRPT, ANTM, UNVR and AMRT: the label is wider th | `962f487d5` | branch | M1199 | 0 |
+
+### Cek 26 Des: Radar dan Pattern Scan (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B8-F1` | B8-F1 [minor] [none] A running 4-timeframe screen says "Reading prices…" for 80+ s while its percentage climbs. M1428's fix only partly holds. - Where | `962f487d5` | branch | M1199 | 0 |
+
+### Cek 26 Des: Screener lama dan baru (5)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B9-F2` | B9-F2 [minor] [KS-01] Look up a stock: the ticker is cut to "BB…" for four wide letters. - Right panel "Look up a stock", type BBR. The row BBRM (PT P | `962f487d5` | branch | M1199 | 0 |
+| `agents_20261226-all-r1/B9-F3` | B9-F3 [minor] [KS-21] Reset says "every stock" while the filter bar still shows 271 of 862. - Press Reset on any screen. Toast: "Screen reset: every s | `962f487d5` | branch | M1199 | 0 |
+| `agents_20261226-all-r1/B9-F4` | B9-F4 [minor] [KS-21/KS-24] "Almost match" with one condition counts every stock that fails it. - One condition, logic All: Closing price > Rp 300 giv | `962f487d5` | branch | M1199 | 0 |
+| `agents_20261226-all-r1/B9-F6` | B9-F6 [nit] Wording "Between −3% to 3%" and "Between Rp 100 to Rp 500". It should read "between A and B", or "from A to B" without "Between". Built in | `962f487d5` | branch | M1199 | 0 |
+| `agents_20261226-all-r1/B9-F7` | B9-F7 [nit] After Clear and adding RSI and Closing price, the Save dialog still offers "Near Bandar Average Price (mine)". The header still says "Pres | `962f487d5` | branch | M1199 | 0 |
+
+### Cek 26 Des: Kerangka, tab, akun, alert (3)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `agents_20261226-all-r1/B10-F1` | B10-F1 [minor] [none] A lowercase ticker in the address is ignored by the shell, so the page shows another ticker than the address names. - Page /term | `962f487d5` | branch | M1199 | 0 |
+| `agents_20261226-all-r1/B10-F3` | B10-F3 [nit] [none] A firing detected before an alert's expiry can be thrown away without a log row. - Code: app/alerts.py:1161-1162 (AlertLoop.once r | `962f487d5` | branch | M1199 | 0 |
+| `agents_20261226-all-r1/B10-F4` | B10-F4 [nit] [none] Expiry "1 month" on the 29th-31st lands 2-3 days into the second month. - alertDialog.ts:119 uses setUTCMonth(+1). From 31 Jan 202 | `962f487d5` | branch | M1199 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1245 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1264 |
 | `fixed` | diuji ulang agen lain: beres | 370 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 19 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3536,7 +3609,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 252 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 82 |
-| **Total** | | **2159** |
+| **Total** | | **2178** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).
