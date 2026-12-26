@@ -171,7 +171,9 @@ The page's rules (`apps/edge-bff/leaderboard/src/ctx.ts` `brokerFigs`): each of 
 ("All investors", its start, `leaderboard-day`) or the toolbar's group ("Follow toolbar"): Foreign or Domestic through every
 broker from this file; a class or chosen brokers from the group answer f1, f2 and f4 ask for (5.1), no request of its own; a
 Custom range from the worker (5.2). f6 takes the investor type alone (a class would remove one side of its comparison; chosen
-brokers are refused with the reason). f5 has no switch until the user decides (EXEC.md UD950); its figures are here.
+brokers are refused with the reason). f5 needs 10 net buyers in a stock (UD950, the user 2026-12-27): fewer than ten chosen
+brokers are refused before anything is asked; a group that leaves fewer stocks than the card shows says how many, one that leaves none says so with the way
+out; its percentile is written from 5 stocks in a buyer-count group.
 
 ## 3. `leaderboard-nonreg`
 
@@ -278,7 +280,14 @@ as being prepared and asks again after the wait (`shared/warming.ts`). The value
 
 ### 5.1 `POST /v1/leaderboard/group`
 
-Request `{"group": "<inv>|<brk>||<codes>|<cls>"}` (the prototype's key): `inv` `f`|`d`|`all` (client investor type);
+Request `{"group": "<inv>|<brk>||<codes>|<cls>", "daily"?: true|false}`. `daily` false (UD951, the user 2026-12-27): the same
+answer without `daily`, every stock's net per date, which is 90 to 93 % of it: 57 to 96 KB gzip instead of 583 to 1,436 (synthetic
+data of the real size). The two are kept apart, each once for every reader. The Flow tab asks the short one; Participants, its
+windows and f1 over a Custom range the whole one (`apps/edge-bff/leaderboard/src/ctx.ts` `needGroup`), which then serves Flow too.
+Absent is true, so a page of before keeps its answer. Measured over HTTP on that data with the service's limits: 20 different
+groups at once 0.66 s and 1.0 MB against 1.18 s and 11.2 MB; 200 more readers of those groups 10 MB against 112.
+
+The group's key (the prototype's): `inv` `f`|`d`|`all` (client investor type);
 `brk` `all` or `sel`; `codes` the chosen broker codes (2 characters each, joined, at most 40 codes) when `brk` is `sel`,
 empty otherwise; `cls` `all`|`inst`|`ret`|`mixed`|`niche` (`all` when `brk` is `sel`). Refused (400 `invalid_request`):
 any other form, an unknown broker code, and `all|all|||all` (the empty codes field included; nets to zero by construction).

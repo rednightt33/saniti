@@ -10,11 +10,13 @@
    broker-side, buy value, sell value; measured on the beta 2026-12-07: 135,471,110 bytes for 300 days, about 0.45 MB a
    day, log leaderboard_refresh).
 
-   POST /v1/leaderboard/group   {group: "<inv>|<brk>||<codes>|<cls>"} -> a broker group's net per session (market and per
+   POST /v1/leaderboard/group   {group: "<inv>|<brk>||<codes>|<cls>", daily?} -> a broker group's net per session (market and per
                                 stock), its 1/5/20-session nets and gross, its Net / value, its 5-session z-score and
                                 percentile, and every stock's daily net (CONTRACT 5.1); since the user's "Follow toolbar"
                                 (2026-12-26) the top-3 score and the concentration of the group's brokers too, in the
-                                same answer, so f3 and f5 ask nothing more. The market of a date is every
+                                same answer, so f3 and f5 ask nothing more. `daily: false`: the same answer without every
+                                stock's daily net (nine tenths of its bytes), for a tab that does not read it (EXEC.md
+                                LB-SCOPE-2, UD951; the user 2026-12-27). The market of a date is every
                                 ticker of its broker day file among leaderboard-day's `universe` (the common stocks), not
                                 only stocks.t (check C1207-C04: a stock that traded then and not lately still counts)
    POST /v1/leaderboard/custom  {from, to, group?} -> f2, f3, f5 and f6 over a range of broker dates, summed per broker
@@ -315,12 +317,17 @@ export function parseGroup(raw: unknown, field = 'group'): GroupAsk {
   if (inv === 'all' && brk === 'all' && cls === 'all') throw invalid(field, 'all investors through all brokers nets to zero in every stock: pick an investor type, chosen brokers or a class');
   return { key: `${inv}|${brk}||${codes.join('')}|${cls}`, inv: inv as GroupAsk['inv'], brk: brk as GroupAsk['brk'], codes, cls };
 }
-export function groupAsk(raw: unknown): GroupAsk {
+/** a group request: `daily` false leaves every stock's daily net out of the answer; absent or true: the whole answer */
+export interface GroupRequest extends GroupAsk { daily: boolean }
+export function groupAsk(raw: unknown): GroupRequest {
   const o = object(raw);
-  const extra = Object.keys(o).filter(k => k !== 'group');
-  if (extra.length) throw invalid(extra[0], 'not a field of this request (it takes group)');
-  return parseGroup(o.group);
+  const extra = Object.keys(o).filter(k => k !== 'group' && k !== 'daily');
+  if (extra.length) throw invalid(extra[0], 'not a field of this request (it takes group and daily)');
+  if (o.daily !== undefined && typeof o.daily !== 'boolean') throw invalid('daily', 'true or false: whether the answer carries every stock\'s daily net (absent: true)');
+  return { ...parseGroup(o.group), daily: o.daily !== false };
 }
+/** the key an answer is kept, joined and logged under: an answer without the daily nets is another answer */
+export const answerKey = (ask: GroupAsk | GroupRequest | LbCustomAsk): string => ('daily' in ask && !ask.daily ? `${ask.key} short` : ask.key);
 export interface LbCustomAsk { from: string; to: string; group: GroupAsk | null; key: string }
 export function lbCustomAsk(raw: unknown): LbCustomAsk {
   const o = object(raw);
@@ -423,8 +430,10 @@ function groupBrokers(snap: LbSnap, sides: number[]): (j: number, total: (n: num
 
 /** POST /v1/leaderboard/group's answer (CONTRACT 5.1). The group's rows are read by side (LbDayRec bySide): only the
     sides of the group, each row added to its stock (or to the market alone, for a ticker of the universe the day file
-    holds outside stocks.t). Whole-rupiah sums, so the order of the additions changes no figure. */
-export function groupAnswer(snap: LbSnap, ask: GroupAsk): Record<string, unknown> {
+    holds outside stocks.t). Whole-rupiah sums, so the order of the additions changes no figure. `daily` false: the daily
+    nets are still summed (the z-score reads them) and not written. */
+export function groupAnswer(snap: LbSnap, ask: GroupAsk & { daily?: boolean }): Record<string, unknown> {
+  const whole = ask.daily !== false;
   const mask = sideMask(snap, ask), N = snap.days.length, S = snap.meta.stocks.length, has = snap.has, tv = snap.tv;
   const sides: number[] = [];
   for (let sd = 0; sd < mask.length; sd++) if (mask[sd]) sides.push(sd);
@@ -461,11 +470,11 @@ export function groupAnswer(snap: LbSnap, ask: GroupAsk): Record<string, unknown
     const w = (v: Float64Array, n: number) => sumLast(v, has, j, S, N, n, v === buy || v === sell ? g0 : 0);
     const n5 = w(net, 5), n20 = w(net, 20);
     // the daily series and its published form in one pass (a whole-rupiah sum is its own rounding)
-    const series: (number | null)[] = new Array(N), out: (number | null)[] = new Array(N);
+    const series: (number | null)[] = new Array(N), out: (number | null)[] = whole ? new Array(N) : [];
     for (let k = 0; k < N; k++) {
-      if (!has[k * S + j]) { series[k] = out[k] = null; continue }
-      const v = net[k * S + j];
-      series[k] = v; out[k] = Number.isInteger(v) ? v : int(v);
+      const v = has[k * S + j] ? net[k * S + j] : null;
+      series[k] = v;
+      if (whole) out[k] = v === null || Number.isInteger(v) ? v : int(v);
     }
     const [z, p, zn] = zscore(series);
     cols.t.push(t); cols.n1.push(int(w(net, 1))); cols.n5.push(int(n5)); cols.n20.push(int(n20));
@@ -473,10 +482,10 @@ export function groupAnswer(snap: LbSnap, ask: GroupAsk): Record<string, unknown
     cols.nv5.push(ratio(n5, w(tv, 5))); cols.nv20.push(ratio(n20, w(tv, 20)));
     cols.z5.push(z); cols.pctl5.push(p); cols.z5_n.push(zn);
     brokersOf(j, n => w(tv, n), cols);
-    daily[t] = out;
+    if (whole) daily[t] = out;
   }
   const brokers = snap.reg.codes.filter((_, id) => mask[id * 2] || mask[id * 2 + 1]).sort();
-  return { as_of: snap.meta.broker_date, group: ask.key, dates: snap.dates, brokers, market, stocks: cols, daily: { fnet: daily } };
+  return { as_of: snap.meta.broker_date, group: ask.key, dates: snap.dates, brokers, market, stocks: cols, ...(whole ? { daily: { fnet: daily } } : {}) };
 }
 
 /** The sessions [a, b] of a Custom range; 400 outside the days held or without a session. */

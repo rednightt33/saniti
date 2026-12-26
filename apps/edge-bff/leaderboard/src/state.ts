@@ -24,10 +24,9 @@ export const W0: Record<string, string> = {
   b1: '60', b2: '5', b3: '5', b4: '5', b5: '5', b6: '5',
 };
 export type Scope = 'all' | 'bar';
-/* f5 has no switch yet: under Foreign 1 stock of 376 has the 10 net buyers it needs over 1D, 20 over 5D and 51 over 1M
-   (broker data to 2026-12-23), so whether it follows the toolbar is the user's decision (EXEC.md UD950); its figures are
-   ready (ctx.ts brokerFigs), and `f5: 'all'` here gives it the switch */
-export const SCOPE0: Record<string, Scope> = { f3: 'all', f6: 'all' };
+/* f5 has the switch since 2026-12-27 (UD950 A). A group leaves it few stocks (Foreign over 1D: 1 of 376 has the 10 net buyers
+   it needs, broker data to 2026-12-23), so its card counts them when they are fewer than it shows (panels.ts f5Few) */
+export const SCOPE0: Record<string, Scope> = { f3: 'all', f5: 'all', f6: 'all' };
 export const S = {
   src: null as unknown as Source,
   base: null as Part<Base>,
@@ -35,7 +34,9 @@ export const S = {
   nonreg: null as Part<NonReg>,                       // leaderboard-nonreg-recent (the tab's first read)
   nonregFull: null as Part<NonReg>,                   // leaderboard-nonreg (the year's rows), read on demand
   investor: null as Part<InvestorFigs>,               // leaderboard-investor, read when a panel follows the toolbar
+  /** the worker's groups by key: whole answers, and those without the daily nets (UD951: the Flow tab's) */
   groups: new Map<string, Part<Group>>(),
+  shorts: new Map<string, Part<Group>>(),
   customs: new Map<string, Part<Custom>>(),
   tab: 'flow' as Tab,
   gate: 5e8,

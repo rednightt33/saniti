@@ -11,8 +11,8 @@ data, for the principal of each request.
        series.flow and every stock's daily foreign net per broker date), the Overview's own PageFiles (its caches and its
        counting, R1-5) under leaderboard.view, so the page needs no overview.view (CONTRACT.md section 1: "LB-PAGE decides
        how edge-bff grants it")
-  POST /api/v1/leaderboard/group   {"group": "<inv>|<brk>||<codes>|<cls>"}
-       one broker group's figures: the broker-pnl-worker's POST /v1/leaderboard/group (CONTRACT.md 5.1; EXEC-LEADERBOARD
+  POST /api/v1/leaderboard/group   {"group": "<inv>|<brk>||<codes>|<cls>", "daily"?: false}
+       one broker group's figures (daily false: without every stock's daily net, for the Flow tab; UD951): the broker-pnl-worker's POST /v1/leaderboard/group (CONTRACT.md 5.1; EXEC-LEADERBOARD
        decision 6), behind leaderboard.view (CSRF: a POST)
   POST /api/v1/leaderboard/custom  {"from": date, "to": date, "group"?: key}
        every stock's figures over a custom range of broker dates, computed exactly (decision 7): the worker's POST
@@ -85,6 +85,7 @@ FIELDS = {
     'from': ('from must be a date (YYYY-MM-DD) among the broker dates the Leaderboard holds (the newest 312, the '
              'history of the Nego and Cash rows; a range outside them is refused with the first and the newest date)'),
     'to': 'to must be a date (YYYY-MM-DD) on or after from',
+    'daily': 'daily is true (as when it is left out) or false: whether the answer carries every stock\'s daily net',
 }
 
 
@@ -138,7 +139,11 @@ def group_key(key):
 
 
 def group_request(raw):
-    return {'group': group_key(body_of(raw).get('group'))}
+    d = body_of(raw)
+    daily = d.get('daily', True)
+    if not isinstance(daily, bool):
+        raise invalid('daily')
+    return {'group': group_key(d.get('group')), **({} if daily else {'daily': False})}
 
 
 def iso_date(v):

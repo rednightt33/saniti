@@ -55,7 +55,7 @@ const colTag: Col<Item> = { k: 'tag', label: W.table.tag, w: 100, text: true, ge
 const flowWord = () => { const g = C.group(); return g.word };
 function f1Items(w: string): Items {
   const g = C.group(); if (g.wait) return g.wait;
-  if (w === 'c' && baseGroup()) { const d = g.daily(); if (typeof d === 'string') return d }
+  if (w === 'c') { const d = g.daily(); if (typeof d === 'string') return d }
   const out: Item[] = [];
   for (const s of C.uniStocks()) {
     const v = g.net(s, w); if (!fin(v)) continue;
@@ -90,9 +90,16 @@ function f5Items(w: string): Items {
   const figs = C.brokerFigs('f5', w); if (typeof figs === 'string') return figs;
   const uni = C.uniStocks();
   const sc = f5Scores(uni.map(s => { const f = figs(s); return { t: s.t, k: f?.k ?? null, cr3: f?.cr3 ?? null } }));
+  if (!sc.size && uni.length && C.follows('f5')) return C.final(W.f5.none(C.wLabel(w)));
   const out: Item[] = [];
-  for (const s of uni) { const o = sc.get(s.t); if (!o) continue; out.push({ s, v: o.e, txt: num(o.e, 2), tag: `Pctl ${Math.round(o.p)}`, x: { k: o.k, cr3: o.cr3 * 100, p: o.p, fn5: s.fn5, v5: s.v5 } }) }
+  for (const s of uni) { const o = sc.get(s.t); if (!o) continue; out.push({ s, v: o.e, txt: num(o.e, 2), tag: fin(o.p) ? `Pctl ${Math.round(o.p)}` : undefined, x: { k: o.k, cr3: o.cr3 * 100, p: o.p, fn5: s.fn5, v5: s.v5 } }) }
   return out;
+}
+/** how many stocks f5 has to rank when the toolbar's group leaves fewer than its card shows (20): said on the card and in its
+    window, or a short list would read as a page that failed */
+export function f5Few(): string[] {
+  if (!C.follows('f5')) return [];
+  const x = f5Items(wOf('f5')); return typeof x !== 'string' && x.length && x.length < 20 ? [W.f5.few(x.length, C.uniStocks().length)] : [];
 }
 function f6Items(w: string): Items {
   const figs = C.brokerFigs('f6', w); if (typeof figs === 'string') return figs;
@@ -167,7 +174,7 @@ export function b6Note(): string[] {
   return c.from < d.fnet.dates[0] ? [W.b6.regFrom(d.fnet.dates[0])] : [];
 }
 /** the notes of a range a panel answers only in part (the card's header and its window) */
-export const rangeNotes = (id: string): string[] => (id === 'b2' ? regNote('b2') : id === 'b6' ? b6Note() : []);
+export const rangeNotes = (id: string): string[] => (id === 'b2' ? regNote('b2') : id === 'b6' ? b6Note() : id === 'f5' ? f5Few() : []);
 function b2Items(w: string): Items {
   const a = nrStocks(w); if (typeof a === 'string') return a;
   const out: Item[] = [], b = C.base();
@@ -208,7 +215,7 @@ export const PANELS: Record<string, Panel> = {
     id: 'f4', tab: 'flow', title: () => W.f4.title(flowWord()).replace('  ', ' '), sub: () => `${W.f4.short(flowWord() || 'group')}${baseGroup() ? '' : ' · ' + gDesc()}`, foot: () => W.f4.foot, read: W.f4.read,
   },
   f5: {
-    id: 'f5', tab: 'flow', title: () => W.f5.title, sub: () => `${W.f5.short(wOf('f5'), C.custLabel())} · ${C.scopeDesc('f5')}`, foot: () => W.f5.foot, read: W.f5.read, ctl: WIN,
+    id: 'f5', tab: 'flow', title: () => W.f5.title, sub: () => `${W.f5.short(wOf('f5'), C.custLabel())} · ${C.scopeDesc('f5')}`, foot: () => W.f5.foot, read: W.f5.read, notes: f5Few, ctl: WIN,
     ex: it => W.f5.ex(it.s.t, it.x.k as number, Math.round(it.x.cr3 as number), it.txt),
     rank: { bar: () => W.f5.bar, items: f5Items, split: 'top', sideHead: W.f5.sides as [string, string], sideSub: W.f5.sideSub as [string, string], dist: it => it.v, distFmt: v => num(v, 2), distLog: false, counts: ['', ''],
       cols: rankCols('CR3 − 3/k', () => [colX('k', 'Buyers k', v => int(v), 76), colX('cr3', 'CR3', v => pctNz(v, 0, false), 64), colX('p', 'Pctl', v => int(v), 56), colX('fn5', 'Foreign 5D', v => rp(v, true), 96, true)]) },
@@ -273,7 +280,7 @@ export function rankLists(p: Panel, items: Item[], n: number): string {
   const [a, b] = splitItems(p, items, n), r = p.rank!, w = sideWords(p, n), A = a.map(x => toListRow(p, x, 0)), B = b.map(x => toListRow(p, x, 1));
   // one order in two columns has one scale: rank 11's bar is its size against rank 1's (it was drawn against its own column)
   const max = r.split === 'top' ? Math.max(0, ...A.map(x => Math.abs(x.bar ?? x.v))) : undefined;
-  return `<div class="lbb">${listCol(w.head[0], w.sub[0], A, { sel: S.sel })}${listCol(w.head[1], w.sub[1], B, { sel: S.sel, start: r.split === 'top' ? n : 0, max })}</div>`;
+  return `<div class="lbb">${listCol(w.head[0], w.sub[0], A, { sel: S.sel })}${listCol(w.head[1], w.sub[1], B, { sel: S.sel, start: r.split === 'top' ? n : 0, max, empty: r.split === 'top' && A.length ? W.noMore : undefined })}</div>`;
 }
 /** the stock tooltip of a row (D-31: the figures too) */
 export { tipOf };

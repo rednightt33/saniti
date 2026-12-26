@@ -223,6 +223,17 @@ def test_the_group_route_needs_csrf_and_relays_the_workers_answer_without_privat
     assert LbApi.worker_calls[-1]['body'] == {'group': 'mix|sel||AKDAKFBKFDXD|all'}
     assert gw.post('/api/v1/leaderboard/group', headers=h, json={'group': 'mix|sel||KZFAKF|all'}).status_code == 200
     assert LbApi.worker_calls[-1]['body'] == {'group': 'f|sel||AKKZ|all'}
+    # UD951: the answer without the daily nets is asked with daily false; true is what an absent one means
+    assert gw.post('/api/v1/leaderboard/group', headers=h, json={'group': 'f|all|||inst', 'daily': False}).status_code == 200
+    assert LbApi.worker_calls[-1]['body'] == {'group': 'f|all|||inst', 'daily': False}
+    assert gw.post('/api/v1/leaderboard/group', headers=h, json={'group': 'f|all|||inst', 'daily': True}).status_code == 200
+    assert LbApi.worker_calls[-1]['body'] == {'group': 'f|all|||inst'}
+    asked = len(LbApi.worker_calls)
+    for daily in ('false', 0, None):
+        bad = gw.post('/api/v1/leaderboard/group', headers=h, json={'group': 'f|all|||inst', 'daily': daily})
+        details = bad.json()['error']['details']
+        assert bad.status_code == 400 and details['fields'] == ['daily'] and 'daily is true' in details['expected']['daily']
+    assert len(LbApi.worker_calls) == asked
     headers = [x for x in FakeApi.calls if x['url'].startswith(WORKER_URL)][-1]['headers']
     assert headers['x-broker-pnl-worker-key'] == WORKER_KEY and len(headers['x-broker-pnl-owner']) == 16
     assert r.headers['cache-control'] == 'private, no-store'

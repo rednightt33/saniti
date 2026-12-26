@@ -71,6 +71,7 @@ export const W = {
   search: 'Search ticker or name', searchBroker: 'Search ticker or broker',
   noMatch: (q: string) => `No stock matches “${q}”.`,
   noRows: 'No stock in this window.',
+  noMore: 'No more stocks.',
   sortedBy: (s: string) => `Sorted by ${s}`, clearSort: 'Clear sort',
   resetZoom: 'Reset zoom',
   loading: 'Loading…',
@@ -154,7 +155,9 @@ export const W = {
     short: (w: string, c: string) => `Net buying concentrated in a few brokers · ${wl(w, c)}`,
     foot: 'Score = CR3 − 3/k · CR3 = the top 3 buyers\' share of net buying · k = number of net buyers (k ≥ 10) · tag = percentile within its buyer-count group',
     bar: 'Bar: the score, against the highest in this list.',
-    read: 'Who is buying, not where the price goes. Longer windows sum each broker\'s net over the window, so k grows and the excess shrinks. The tag is the percentile within the stock\'s buyer-count group for the chosen window.',
+    read: 'Who is buying, not where the price goes. Longer windows sum each broker\'s net over the window, so k grows and the excess shrinks. The tag is the percentile within the stock\'s buyer-count group for the chosen window; a group of fewer than 5 stocks has none.',
+    few: (n: number, all: number) => `Only ${n} of ${all} stocks ${n === 1 ? 'has' : 'have'} 10 net buyers here`,
+    none: (w: string) => `No stock has 10 net buyers among the toolbar\'s investors and brokers over ${w}. Pick a longer window, or All investors here.`,
     ex: (t: string, k: number, c: number, e: string) => `${t}: ${k} net buyers, the top 3 hold ${c}% of net buying, ${e} above an even split`,
   },
   f6: {
