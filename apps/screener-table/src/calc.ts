@@ -20,11 +20,12 @@ import { firstCandle, sliceContext, terminalParams } from '../../edge-bff/screen
 import { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import type { Frames } from '../../edge-bff/backtest/src/core/frames.ts';
 import { computeFlow } from '../../edge-bff/terminal/src/calc/flow.ts';
-import { BROKER, WITHIN } from './keys.ts';
+import { BY_ID } from '../../edge-bff/backtest/src/core/registry.ts';
+import { BROKER, WITHIN, atTf, fits, type FrameInfo } from './keys.ts';
 
 export const KEEP = 21;            // days kept of a number: today and the 20 before it, all that 20 days of crossings and a change over 10 need
 export const NEVER = -1;
-export type Group = 'tech' | 'mtf' | 'flow' | 'trade';   // what a series reads: daily prices, intraday prices, broker data, trade data
+export type Group = 'tech' | 'mtf' | 'flow' | 'trade' | `tech-${string}`;   // what a series reads: daily prices, several timeframes at once, broker data, trade data, the prices of one shorter timeframe
 
 export interface SeriesDef { key: string; group: Group; broker?: 1; kind: 'num' | 'line' | 'sig'; ref?: any; lhs?: any; rhs?: any; pct?: 1; now?: any; ev?: any }
 export const widthOf = (s: Pick<SeriesDef, 'kind'>): number => s.kind === 'num' ? KEEP : s.kind === 'line' ? 4 : 2;
@@ -33,6 +34,14 @@ export const widthOf = (s: Pick<SeriesDef, 'kind'>): number => s.kind === 'num' 
 type Side = { v: number } | { r: ResolvedSeries }; type Pair = [Side, Side];
 export interface Bound { def: SeriesDef; width: number; num?: ResolvedSeries; above?: Pair; below?: Pair; now?: BoundCondition; ev?: BoundCondition }
 
+/** The price series on the candles of a shorter timeframe: the same formulas, read at the stock's last candle, one step back being
+    one candle. Left out: what counts from the start of a period longer than the candles kept (keys.ts fits). A figure scaled
+    to a year takes the candles a year of the timeframe, not the days of one. */
+export function onFrame(defs: readonly SeriesDef[], day: Record<string, string>, tf: string, f: FrameInfo): SeriesDef[] {
+  return defs.filter(d => d.group === 'tech' && !(d.key.split('.')[0] in day)).flatMap(def => { const d = structuredClone(def); let ok = true;
+    const walk = (o: any): void => { if (!o || typeof o !== 'object') return; if (o.kind === 'indicator') { if (BY_ID[o.indicator]?.params.some((p: any) => p.key === 'annualization_periods')) o.params = { ...o.params, annualization_periods: Math.round(f.per_year) }; ok &&= fits(o.params ?? {}, f) } Object.values(o).forEach(walk) };
+    walk([d.ref, d.lhs, d.rhs, d.now, d.ev]); return ok ? [{ ...d, key: atTf(d.key, tf), group: `tech-${tf}` as Group }] : [] });
+}
 /** The series bound to a publication, and those it cannot give with the reason (a data set it does not carry). */
 export function bindAll(defs: readonly SeriesDef[], ctx: BindContext): { bound: Bound[]; refused: Record<string, string> } {
   const own = { ...ctx, flowReach: KEEP, flow: ctx.flow && { ...ctx.flow, brokers: undefined } } as BindContext, bound: Bound[] = [], refused: Record<string, string> = {};

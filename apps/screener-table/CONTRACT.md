@@ -8,7 +8,7 @@ beta indicators is decided by edge-bff before it asks; this service knows no acc
 |---|---|
 | `GET /health` | `{ok, table, published_at, calculating, failures, last_error, rss_mb}`, no key |
 | `GET /ready` | 200 once a table is open, else 503, no key |
-| `GET /v1/meta?liquid=0\|1` | dates of the data (`price`, `broker`, `broker_from`, `trade`, `radar_date`, `published`), `total`, how many stocks per index, group, sector and industry, `brokers`, `stale`, `brk`, Radar counts per list and level (`liquid=1`: liquid stocks only), `waiting`: the series no stock has a figure of |
+| `GET /v1/meta?liquid=0\|1` | `timeframes` that can be asked, `frames` (per shorter one: the newest day `through`, `per_year` candles, the `window` kept), `day_only` (the indicators read by the day only, with the reason), dates of the data (`price`, `broker`, `broker_from`, `trade`, `radar_date`, `published`), `total`, how many stocks per index, group, sector and industry, `brokers`, `stale`, `brk`, Radar counts per list and level (`liquid=1`: liquid stocks only), `waiting`: the series no stock has a figure of |
 | `POST /v1/screen` | an *ask* → `{rows, match, near, eligible, total, need, pass}`: first the stocks that match, then those one condition short |
 | `POST /v1/counts` | a list of at most 100 asks → how many stocks match each |
 | `POST /v1/why` | `{ticker, ask}` → that stock's row, or null |
@@ -24,16 +24,17 @@ beta indicators is decided by edge-bff before it asks; this service knows no acc
 | `i`, `f` | an indicator and one of its filters, as `catalog.json` names them |
 | `op` | number: `gt` `lt` `bt` (between) `no` (not in) `xu` `xd` (crosses above, below); line: `ab` `be` `xu` `xd`; signal: `in` |
 | `v`, `v2` | the numbers, in the unit the catalog shows (`Rp B` = billions) |
-| `n` | for a crossing or a signal: within the last `n` trading days, 1 (today) to 20 |
-| `sh` | 0 the value, 5 or 10 its change over that many days |
+| `n` | for a crossing or a signal: within the last `n` candles of `tf` (trading days on `daily`), 1 (the last one) to 20 |
+| `sh` | 0 the value, 5 or 10 its change over that many candles of `tf` |
 | `p` | the settings: the place of each choice, from 0; one left out is the catalog's default |
+| `tf` | the candles it reads: `daily` (or left out), `4h`, `1h`, `15m`. Refused for an indicator of `meta.day_only` |
 | `br`, `two`, `pick` | the broker of "One broker", the second length of a line pair, the choice of a signal that has several |
 
 `uni`: `idx sec ind grp` (lists, [] for all), `cap` [from, to] in Rp T, `adv` in Rp B, `price`, `stale` and `brk` (true: leave
 those stocks out), `radar` {list: level}, `liquid`.
 
 **A cell** (`rows[].cells[id]`): `ok`, `v` (the figure today in the catalog's unit; of a line, how far the first side is from
-the second), `ago` (trading days since the crossing or the signal), `na: 1` when the stock has no figure.
+the second), `ago` (candles of `tf` since the crossing or the signal), `na: 1` when the stock has no figure.
 
 Rules:
 1. One bar per stock: its last one on or before the publication's price date; a Flow figure is read at the stock's last
@@ -44,7 +45,10 @@ Rules:
    two figures it is the difference of.
 4. "One broker" in a stock that broker did not trade in the window: the figure the formula gives then, often 0, as in the
    Terminal and the current Screener; not "no figure".
-5. A table is replaced whole. A question is answered from one table, never from two.
-6. A refusal is 400 `{error: "invalid_screen", field, message}`: `field` is the place (`conds[2].v`), `message` says what is
+5. A shorter timeframe is read at the stock's last candle of the newest day, never at one still open: the files come after the close. Only the newest
+   1,500 candles of a stock are published, so a setting that counts from the start of a longer period is refused (VWAP of the year on `1h` and `15m`).
+   A figure scaled to a year uses the candles a year of its timeframe (Historical Volatility), as the Terminal does.
+6. A table is replaced whole. A question is answered from one table, never from two.
+7. A refusal is 400 `{error: "invalid_screen", field, message}`: `field` is the place (`conds[2].v`), `message` says what is
    wrong and what to send. Others: 401 `key_rejected`, 404 `not_found`, 413 `too_large`, 429 `too_many` and 503 `not_ready`
    (both with `retry-after`).

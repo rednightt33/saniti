@@ -24301,6 +24301,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed on the branch in the mockup; tested by its author only. Not tried: a real phone, a real screen reader.
 - **Lesson.** The keyboard and the names are measured with the first build of a page, not at its end.
 
+### M1200 — Historical Volatility on a shorter timeframe is scaled by the 252 days of a year in the Screener on main (found 2026-12-26 by reading the code while the new Screener got its timeframes; open)
+
+- **Symptom.** With a 1h condition on I33 the current Screener multiplies the hourly spread by √252, so "a percent for one year" is about 2.6 times too small (√(1,765/252)); on 15m about 4.7 times. Not measured on the running worker.
+- **Root cause (read in the code).** `annualization_periods` is 252 by default (`terminal/src/calc/indicators.ts:302`). The Terminal gives it the candles a year of the chart (`terminal/src/app/indicators.ts` `tfDefault`, M1408); the Screener's pages and worker read `bars_per_year` and pass it to no formula.
+- **General class.** A default that follows the candles, taken as a constant where a formula runs on another timeframe. Backtest on intraday bars may do the same: not checked.
+- **Solution.** The new Screener takes the timeframe's own candles a year for every indicator with that parameter, from the registry (`apps/screener-table/src/calc.ts` `onFrame`; test: 600 drawn conditions equal the core asked with that number). The Screener on main is left as it is: shorter timeframes are lab there (the admin on the beta) and the new Screener replaces it (EXEC-SCREENER-SIMPLE stage 5).
+- **Status.** Open on main. The new Screener on the branch does not have it.
+- **Lesson.** A figure "per year" names its candles a year.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.

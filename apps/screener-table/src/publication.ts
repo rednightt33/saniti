@@ -16,6 +16,7 @@ import { errorFields, log } from '../../screener-worker/src/log.ts';
 import { TerminalApi } from '../../screener-worker/src/refresh.ts';
 import { referenceHash, type IndexEntry, type PublicationState, type SnapshotReference } from '../../screener-worker/src/snapshot.ts';
 import { STOCK_LISTS_REASONS, parseStockLists } from '../../screener-worker/src/stocklists.ts';
+import { readCatalog } from './build.ts';
 import type { SeriesDef } from './calc.ts';
 import type { Config } from './config.ts';
 
@@ -25,7 +26,7 @@ export interface RadarDocs { meta: any; board: any }
 export interface Docs { state: PublicationState; ref: SnapshotReference; files: Record<string, string>; price: Columnar; actions: Columnar; mcap?: Columnar; tradeflow?: Columnar; broker: BrokerDay[]; radar: RadarDocs | null; unreadable: { file: string; reason: string }[]; frames(known: ReadonlySet<string>, through: string): Promise<FrameDesc[]> }
 
 export class Publication {
-  private client: TerminalClient; private api: TerminalApi; private pages: PageApi; private onBucket: (u: string) => boolean; private series: readonly SeriesDef[]; private lenient: boolean;
+  private client: TerminalClient; private api: TerminalApi; private pages: PageApi; private onBucket: (u: string) => boolean; private series: readonly SeriesDef[]; private lenient: boolean; private timeframes = readCatalog().timeframes;
   constructor(cfg: Config, series: readonly SeriesDef[], o: { lenient?: boolean; fetch?: typeof fetch } = {}) {
     const fetcher = o.fetch; this.series = series; this.lenient = !!o.lenient;
     const t = cfg.terminal, api = { url: t.url, proxyKey: t.proxyKey, retries: t.retries, retryBaseMs: t.retryBaseMs, timeoutMs: t.timeoutMs, maxBytes: 64_000_000, ...(fetcher ? { fetch: fetcher } : {}) };
@@ -50,7 +51,7 @@ export class Publication {
   }
   /** What the publication names, read when `held` (the files of the table in use) differs; null when it is the same. */
   async read(st: PublicationState, held: Record<string, string> | null): Promise<Docs | null> {
-    const index = st.xsection ?? {}, defs = this.series, tfs = [...new Set(defs.flatMap(d => [d.ref, d.lhs, d.rhs, d.now, d.ev]).filter(Boolean).flatMap(r => indicatorTimeframes(r, '').map(x => String(x.timeframe))))].filter(tf => index[`intraday-${tf}`]);
+    const index = st.xsection ?? {}, defs = this.series, tfs = [...new Set([...defs.flatMap(d => [d.ref, d.lhs, d.rhs, d.now, d.ev]).filter(Boolean).flatMap(r => indicatorTimeframes(r, '').map(x => String(x.timeframe))), ...this.timeframes])].filter(tf => index[`intraday-${tf}`]);
     for (const n of ['price', 'actions']) if (!index[n]) throw new DataError('DATA_UNAVAILABLE', `The publication of ${st.finished_at} names no ${n} file.`, n);
     const days = Object.keys(index).filter(n => /^broker-\d{4}-\d\d-\d\d$/.test(n)).sort().slice(-BROKER_DAYS), names = ['price', 'actions', ...['mcap', 'tradeflow'].filter(n => index[n]), ...tfs.map(tf => `intraday-${tf}`), ...days];
     const [ref, radar] = [await this.refs(), await this.radarIndex()], files: Record<string, string> = { reference: referenceHash(ref), brokers: crypto.createHash('sha256').update(JSON.stringify(ref.brokerList ?? [])).digest('hex'), ...Object.fromEntries([...names.map(n => [n, index[n].sha256]), ...Object.entries(radar).map(([n, e]) => [n, e.sha256])]) };

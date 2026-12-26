@@ -10,7 +10,7 @@ publication and kept in a plain file; a question reads the lines it needs from t
 1. Every minute the server asks terminal-api for the newest publication (`GET /state`). A new one starts `job.ts`, a process
    of its own; the old table goes on answering.
 2. The job reads the published files (prices, corporate actions, market caps, the newest 121 broker days, trade flow, the
-   intraday bars one indicator reads, names, lists, the Radar's newest board), each checked by size and sha256.
+   4h, 1h and 15m candles, names, lists, the Radar's newest board), each checked by size and sha256.
 3. Threads calculate stock by stock, sharing one copy of the prices and broker rows. A stock's figures are written to a
    file named by everything they were computed from. The next round uses a file again when nothing it read has changed: new
    prices leave the broker figures alone, one corrected stock is computed alone, a job that was stopped goes on.
@@ -31,6 +31,11 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/table.ts` | the files: a stock's, the table's, which table is in use |
 | `src/duck.ts` | the DuckDB file |
 | `src/screen.ts`, `src/server.ts`, `src/config.ts` | the questions and their refusals; HTTP; the settings |
+
+**Timeframes** (the user 2026-12-26: "daily 4H1H dan 15M, tapi setelah pasar tutup", "setiap indikator itu bisa dipilih spesifik dia mau pakai time frame yang mana"). `catalog.json` `timeframes` lists them;
+every price series is calculated once more on the candles of each (`calc.ts` `onFrame`, the same formulas) and kept under its name with `^4h`, `^1h` or `^15m`. Which indicators read the day only is derived
+from the current Screener's own rule (`series.json` `day`): broker data, a stock's own row, a rank among all stocks, and the one that names its timeframes itself. One more timeframe is one more word in the catalog, as long as
+the publisher writes its file.
 
 No formula is written here. A new indicator or setting: change `catalog.json`, run `node scripts/build-series.mjs`, commit both.
 
@@ -56,17 +61,17 @@ Tables: `guide`, `dates`, `stocks`, `series` (one row per figure: indicator, fil
 `numbers` (`d0` today to `d20`), `lines`, `signals`, `radar`, `brokers`. The name changes with each publication; the one
 before is gone, and asking for it says so. No AI service is connected yet.
 
-## Measured (2026-12-25; the agent's container, 4 processors; published files: 862 stocks, prices to 23 December, 60 broker days and 61 copies of them dated back, trade flow, three intraday files)
+## Measured (2026-12-26, with the 4h, 1h and 15m candles; the agent's container, 4 processors; published files: 862 stocks, prices to 23 December, 60 broker days and 61 copies of them dated back, trade flow, three intraday files)
 
 | What | Figure |
 |---|---|
-| Everything calculated | 8.9 minutes: 13 s reading, 8 min 35 s calculating (2,030 s of processor time), 3 s writing the table |
-| New prices only | 64 s: the 862 broker files used again |
-| One stock | prices 0.25 s, intraday 0.03 s, Flow with every broker 2.1 s, trade flow 3 ms (one thread) |
-| Memory of the job | 2.4 to 2.9 GB for the few minutes it lives |
-| The table | 601 MB, 16,005 series, 146 million figures; the stocks' own files 618 MB; downloaded files 71 MB |
-| The DuckDB file | 520 MB, 19 to 23 s after the table is in place, made with 2 threads |
-| The server | 117 MB idle, 144 MB under load |
+| Everything calculated | about 11 minutes: 11 s reading, the rest calculating, 3 s writing the table (8.9 minutes with the day only, 2026-12-25) |
+| New prices only | 164 s (573 s of processor time): the 862 broker files used again. With the day only, the same hour: 63 s (169 s) |
+| One stock | prices by the day 0.17 s, each shorter timeframe 0.16 s, the three together of one indicator 0.02 s, Flow with every broker 2.1 s, trade flow 3 ms (one thread) |
+| Memory of the job | 2.7 to 2.9 GB for the few minutes it lives, with or without the shorter timeframes: their candles were read before for one indicator |
+| The table | 640 MB, 17,727 series, 155 million figures (39 MB for the shorter timeframes); the stocks' own files 665 MB; downloaded files 71 MB |
+| The DuckDB file | 553 MB, 16 to 18 s after the table is in place, made with 2 threads |
+| The server | 127 MB idle, 155 MB under load |
 | 50 people, a screen of 1 to 5 conditions every ~2 s | median 5 ms; 95% 104 to 150 ms (the moment all 50 ask at once); longest 216 ms |
 | 50 people without a pause | 480 to 600 answers a second, 95% 145 to 180 ms |
 
@@ -81,5 +86,5 @@ Not measured: Railway's processors and disk. `tests/bench/serve.ts` runs the ser
 - `service.test.ts`: a round end to end, the DuckDB file's figures, unchanged files, new files with the broker figures used again, a broken publication, a restart, a
   file that cannot be fetched, the refusals, fifty people at once.
 
-On published files (2026-12-25, outside Git): `compare.ts`: 432 conditions on 862 stocks, none different, one stock on the limit itself; `equal.ts`: 540 thousand figures of 20 stocks
+On published files (outside Git): `compare.ts` 2026-12-26, price indicators on the four timeframes: 176 conditions on 862 stocks, none different; 2026-12-25: 432 conditions on 862 stocks, none different, one stock on the limit itself; `equal.ts`: 540 thousand figures of 20 stocks
 and 40 of their brokers, none different. All of it by the author only.

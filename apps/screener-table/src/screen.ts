@@ -1,11 +1,11 @@
 /* What the page may ask (CONTRACT.md), answered from the table in use. A condition reads one block of the table: which
    stocks pass, their figure, and how many trading days ago. Every refusal says which part of the request it is about and
    how to put it right. */
-import { NOBODY, WITHIN, brokerKey, seriesKey, unitOf, type Catalog, type Filter, type Ind } from './keys.ts';
+import { DAY, NOBODY, WITHIN, atTf, brokerKey, fits, seriesKey, unitOf, type Catalog, type Filter, type FrameInfo, type Ind } from './keys.ts';
 import type { Table } from './table.ts';
 
 export const MAX_CONDITIONS = 20, MAX_SCREENS = 100;
-export interface Cond { id: string; i: string; f: string; op: string; v: number | null; v2: number | null; n: number; p: Record<string, number>; sh: 0 | 5 | 10; br: string; two: number; pick: string }
+export interface Cond { id: string; i: string; f: string; op: string; v: number | null; v2: number | null; n: number; p: Record<string, number>; sh: 0 | 5 | 10; br: string; two: number; pick: string; tf: string }
 export interface Uni { idx: string[]; sec: string[]; ind: string[]; grp: string[]; cap: [number | null, number | null]; adv: number | null; price: number | null; stale: boolean; brk: boolean; radar: Record<string, string>; liquid: boolean }
 export interface Ask { logic: 'all' | 'any' | 'some'; need: number; conds: Cond[]; uni: Uni }
 export interface Cell { ok: boolean; v: number | null; ago: number | null; na?: 1 }
@@ -18,9 +18,9 @@ const list = (xs: readonly string[], n = 12) => xs.slice(0, n).join(', ') + (xs.
 interface Column { ok: Uint8Array; v: Float64Array; ago: Int8Array }
 
 export class Screener {
-  readonly table: Table; private catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }; readonly n: number; private rows: any[]; private broken: Uint8Array; private inds: Map<string, Ind>; private brokers: Set<string>; private same: Record<string, string>; private place: Map<string, number>;
+  readonly table: Table; private catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }; readonly n: number; private rows: any[]; private broken: Uint8Array; private inds: Map<string, Ind>; private brokers: Set<string>; private same: Record<string, string>; private place: Map<string, number>; private day: Record<string, string>; private frames: Record<string, FrameInfo>;
   constructor(table: Table, catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }) {
-    this.table = table; this.catalog = catalog; const M = table.file.meta; this.rows = M.rows; this.n = this.rows.length; this.same = M.same; this.brokers = new Set(M.brokers.map((b: any) => b.code)); this.place = table.at;
+    this.table = table; this.catalog = catalog; const M = table.file.meta; this.rows = M.rows; this.n = this.rows.length; this.same = M.same; this.brokers = new Set(M.brokers.map((b: any) => b.code)); this.place = table.at; this.day = M.day ?? {}; this.frames = M.frames ?? {};
     this.inds = new Map(catalog.indicators.map(i => [i.id, i])); this.broken = Uint8Array.from(this.rows, r => +r.remarks.some((x: any) => x.code === 'PRICE_BREAK'));
   }
 
@@ -39,17 +39,19 @@ export class Screener {
     if (typeof c.id !== 'string' || !c.id || c.id.length > 40) no('id', 'Give the condition an id of 1 to 40 characters, for example "a".');
     const i = this.inds.get(c.i) ?? no('i', `There is no indicator ${show(c.i)}. Use an id of the catalog, for example "I13" (RSI).`) as never, f = (i as Ind).f.find(x => x.k === c.f) ?? no('f', `${(i as Ind).n} has no filter ${show(c.f)}. It has: ${(i as Ind).f.map(x => `${x.k} (${x.l})`).join(', ')}.`) as never;
     const I = i as Ind, F = f as Filter, ops = OPS[F.kind], op = c.op; if (!(op in ops) || ((op === 'xu' || op === 'xd') && F.kind === 'number' && !F.x)) no('op', `op is ${show(op)}. For ${I.n}, ${F.l} use ${Object.entries(ops).filter(([k]) => F.kind !== 'number' || F.x || (k !== 'xu' && k !== 'xd')).map(([k, t]) => `"${k}" (${t})`).join(', ')}.`);
+    const tf = c.tf ?? DAY, given = [DAY, ...this.catalog.timeframes.filter(x => x in this.frames)]; if (!this.catalog.timeframes.includes(tf)) no('tf', `tf is ${show(c.tf)}. Send one of ${this.catalog.timeframes.map(x => `"${x}"`).join(', ')}, or leave it out for the day's candles.`);
+    if (tf !== DAY && I.id in this.day) no('tf', `${I.n} is ${this.day[I.id]}: it is read on the day's candles only. Send tf "${DAY}" or leave it out.`); if (!given.includes(tf)) no('tf', `This publication holds no ${tf} candles. Send ${given.map(x => `"${x}"`).join(' or ')}.`);
     const p: Record<string, number> = {}; let broker = false;
-    for (const q of I.p) { const n = c.p?.[q.k] ?? q.d; if (!(Number.isInteger(n) && n >= 0 && n < q.o.length)) no(`p.${q.k}`, `${q.l} is ${show(n)}. Send the place of a choice, from 0: ${q.o.map((o, k) => `${k} = ${o.t}`).join(', ')}.`); p[q.k] = n; broker ||= !!q.o[n].b }
+    for (const q of I.p) { const n = c.p?.[q.k] ?? q.d; if (!(Number.isInteger(n) && n >= 0 && n < q.o.length)) no(`p.${q.k}`, `${q.l} is ${show(n)}. Send the place of a choice, from 0: ${q.o.map((o, k) => `${k} = ${o.t}`).join(', ')}.`); p[q.k] = n; broker ||= !!q.o[n].b; if (!fits(q.o[n].s, this.frames[tf])) no(`p.${q.k}`, `${q.o[n].t} is longer than the ${this.frames[tf].window} candles of ${tf} that are kept. Send another choice of ${q.l}, or a longer tf.`) }
     for (const k of Object.keys(c.p ?? {})) if (!(k in p)) no(`p.${k}`, `${I.n} has no setting ${show(k)}. ${I.p.length ? `It has: ${I.p.map(q => q.k).join(', ')}.` : 'It has none: leave p out.'}`);
     const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x), v = c.v ?? null, v2 = c.v2 ?? null;
     if (F.kind === 'number') { if (!num(v)) no('v', `v is ${show(c.v)}. Send the number to compare ${F.l} with${F.u ? ` (${F.u})` : ''}.`); if (op === 'bt' || op === 'no') { if (!num(v2)) no('v2', `v2 is ${show(c.v2)}. "${ops[op]}" takes two numbers: v and v2.`); if ((v2 as number) < (v as number)) no('v2', `v2 (${v2}) is below v (${v}). Send the smaller number as v.`) } }
     const sh = c.sh ?? 0; if (![0, 5, 10].includes(sh)) no('sh', `sh is ${show(sh)}. Send 0 (the value), 5 or 10 (its change over that many days).`); if (sh && (F.kind !== 'number' || !F.ch)) no('sh', `${I.n}, ${F.l} is read as a value only. Send sh 0.`); if (sh && op[0] === 'x') no('sh', 'A change is compared with a number, not crossed. Send sh 0, or op "gt", "lt", "bt" or "no".');
-    const dated = op[0] === 'x' || op === 'in', n = c.n ?? 1; if (dated && !(Number.isInteger(n) && n >= 1 && n <= WITHIN)) no('n', `n is ${show(n)}. Send how many trading days back to look, a whole number from 1 (today) to ${WITHIN}.`);
+    const dated = op[0] === 'x' || op === 'in', n = c.n ?? 1; if (dated && !(Number.isInteger(n) && n >= 1 && n <= WITHIN)) no('n', `n is ${show(n)}. Send how many ${tf === DAY ? 'trading days' : `candles of ${tf}`} back to look, a whole number from 1 (${tf === DAY ? 'today' : 'the last one'}) to ${WITHIN}.`);
     const br = c.br ?? ''; if (broker && !this.brokers.has(br)) no('br', `br is ${show(br)}. This setting reads one broker: send its code, for example "${this.brokers.values().next().value ?? 'YP'}".`);
     const two = F.two ? c.two : 0; if (F.two) { const o = I.p[0].o; if (!(Number.isInteger(two) && two >= 0 && two < o.length) || two === p[I.p[0].k]) no('two', `two is ${show(c.two)}. Send the place of the second ${I.p[0].l.toLowerCase()}, another than the first: ${o.map((x, k) => `${k} = ${x.t}`).join(', ')}.`) }
     const pick = F.pick ? c.pick : ''; if (F.pick && !F.pick.some(x => x.v === pick)) no('pick', `pick is ${show(c.pick)}. Send one of ${list(F.pick.map(x => `"${x.v}"`), 20)}.`);
-    return { id: c.id, i: I.id, f: F.k, op, v, v2, n: dated ? n : 1, p, sh, br: broker ? br : '', two, pick };
+    return { id: c.id, i: I.id, f: F.k, op, v, v2, n: dated ? n : 1, p, sh, br: broker ? br : '', two, pick, tf };
   }
   private uni(u: any, at: string): Uni {
     const no = (f: string, m: string): never => { throw new Refused(at + f, m) }; if (!u || typeof u !== 'object' || Array.isArray(u)) no('', 'uni must be an object; send {} for every stock.');
@@ -60,7 +62,7 @@ export class Screener {
   }
 
   /* ---- the answer ---- */
-  private key(c: Cond, i: Ind, f: Filter): string { const k = seriesKey(i, { f: f.k, p: c.p, ...(f.two ? { two: c.two } : {}), ...(f.pick ? { pick: c.pick } : {}) }), own = this.same[k] ?? k; return own }
+  private key(c: Cond, i: Ind, f: Filter): string { const k = seriesKey(i, { f: f.k, p: c.p, ...(f.two ? { two: c.two } : {}), ...(f.pick ? { pick: c.pick } : {}) }), own = this.same[k] ?? k; return atTf(own, c.tf) }
   /** One condition on every stock. The figures are kept in single precision, so a number typed is compared in it too: 0.7
       then equals a stored 0.7, and is not a hair above it. */
   column(c: Cond): Column {
@@ -107,7 +109,7 @@ export class Screener {
   find(q: string): [string, string][] { const s = q.trim().toLowerCase(); if (!s) return []; const starts = this.rows.filter(r => r.ticker.toLowerCase().startsWith(s)), named = this.rows.filter(r => !r.ticker.toLowerCase().startsWith(s) && (r.name ?? '').toLowerCase().includes(s)); return [...starts, ...named].slice(0, 8).map(r => [r.ticker, r.name]) }
   meta(liquid: boolean): Record<string, unknown> {
     const M = this.table.file.meta, tally = (k: string): [string, number][] => { const m = new Map<string, number>(); for (const r of this.rows) for (const x of [r[k]].flat()) if (x) m.set(x, (m.get(x) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)) };
-    return { price: M.price, broker: M.broker, broker_from: M.broker_first, trade: M.trade, radar_date: M.radar?.date ?? null, published: M.published_at, table: this.table.file.id, total: this.n, idx: tally('indices'), grp: tally('groups'), sec: tally('sector'), ind: tally('industry'), brokers: M.brokers, stale: this.rows.filter(r => r.stale).length, brk: this.broken.reduce((a, b) => a + b, 0),
+    return { timeframes: this.catalog.timeframes.filter(x => x === DAY || x in this.frames), frames: this.frames, day_only: this.day, price: M.price, broker: M.broker, broker_from: M.broker_first, trade: M.trade, radar_date: M.radar?.date ?? null, published: M.published_at, table: this.table.file.id, total: this.n, idx: tally('indices'), grp: tally('groups'), sec: tally('sector'), ind: tally('industry'), brokers: M.brokers, stale: this.rows.filter(r => r.stale).length, brk: this.broken.reduce((a, b) => a + b, 0),
       radar: Object.fromEntries(this.catalog.radar.map(r => [r.id, Object.fromEntries(r.lv.map(([l]) => [l, this.radar(r.id, l, liquid).length]))])), lists: M.lists,
       // the series no stock has a figure of in this publication (their data is not published, or reaches less far back than they read)
       waiting: [...Object.keys(M.waiting), ...M.empty] };

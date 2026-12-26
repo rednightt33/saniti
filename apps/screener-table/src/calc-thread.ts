@@ -11,7 +11,7 @@ import { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
 import { frameSet } from '../../edge-bff/backtest/src/core/frames.ts';
 import { DAILY } from '../../edge-bff/backtest/src/core/timekey.ts';
 import type { BrokerRowsLike } from '../../edge-bff/screener/src/core/flowmetrics.ts';
-import { contextOf } from './build.ts';
+import { bindFrames, contextOf } from './build.ts';
 import { bindAll, brokerBlock, brokersOf, barOf, stockBlock, type SeriesDef, type StockInput } from './calc.ts';
 import { NOBODY } from './keys.ts';
 import { stockPath, writeStock, type GroupName } from './table.ts';
@@ -25,7 +25,10 @@ const views = new Map(frames.map(f => [f.timeframe, new FrameView(f, base)])), m
 const put = (h: crypto.Hash, a: ArrayBufferView) => h.update(new Uint8Array(a.buffer as ArrayBuffer, a.byteOffset, a.byteLength)), hash = () => crypto.createHash('sha256').update(base), sig = (h: crypto.Hash) => h.digest('hex').slice(0, 16);
 /** the bars of ticker j up to the last on or before `to`, as a hash reads them */
 function bars(h: crypto.Hash, j: number, to: string | null): void { const a = desc.offsets[j], b = desc.offsets[j + 1]; let e = b; if (to !== null) while (e > a && desc.dates[desc.T[e - 1]] > to) e--; for (const c of [desc.O, desc.H, desc.L, desc.C, desc.V]) put(h, c.subarray(a, e)); for (let i = a; i < e; i++) h.update(desc.dates[desc.T[i]]) }
+/** a stock's candles of a shorter timeframe, as a hash reads them */
+function candles(h: crypto.Hash, f: FrameDesc, q: number): void { if (q < 0) return; const [a, e] = [f.offsets[q], f.offsets[q + 1]]; for (const c of [f.O, f.H, f.L, f.C, f.V]) put(h, c.subarray(a, e)); for (let i = a; i < e; i++) h.update(f.dates[f.T[i]]) }
 const ihsg = (() => { const h = crypto.createHash('sha256'); bars(h, desc.index, null); return h.digest('hex') })(), classes = JSON.stringify(Object.entries(desc.brokerClasses ?? {}).sort());
+const short = bindFrames(desc, frames, base).map(x => { const h = crypto.createHash('sha256'); candles(h, x.view.desc, x.view.desc.index); return { ...x, ihsg: h.digest('hex') } });
 
 for (;;) {
   const k = Atomics.add(next, 0, 1); if (k >= stocks.length) break; const j = stocks[k], ticker = desc.tickers[j], b = materialize(desc, j), t0 = performance.now(), done: StockDone[] = [];
@@ -33,8 +36,10 @@ for (;;) {
   const input: StockInput = { bars: b, rows: () => rowsNow, flow: { first: w?.first ?? null, last: w?.last ?? null, classification: desc.brokerClasses ?? {}, ...(trade ? { trade: () => tradeDaysOf(trade, j), tradeWindow: { first: trade.dates[0], last: trade.dates[trade.dates.length - 1] } } : {}) } as any };
   const make = (group: GroupName, s: string, work: () => [Float32Array, string[], Float32Array[]]) => { const f = stockPath(dir, group, ticker, s), t1 = performance.now(), reused = fs.existsSync(f); if (!reused) writeStock(f, ...work()); done.push({ ticker, group, sig: s, ms: performance.now() - t1, reused }) };
   { const h = hash().update('tech').update(ihsg).update(E); bars(h, j, null); make('tech', sig(h), () => [stockBlock(T, input, barOf(b.dates, E)), [], []]) }
+  // the price figures of each shorter timeframe; a stock without a candle of it has none
+  for (const x of short) { const v = x.view.view(ticker); if (!v?.dates.length) continue; const g = `tech-${x.tf}` as GroupName, h = hash().update(g).update(E).update(x.ihsg); candles(h, x.view.desc, x.view.desc.tickers.indexOf(ticker)); make(g, sig(h), () => [stockBlock(x.bound, { ...input, bars: v }, barOf(v.dates, E)), [], []]) }
   if (frames.length) {
-    const h = hash().update('mtf').update(E); bars(h, j, null); for (const f of frames) { const q = f.tickers.indexOf(ticker); h.update(`${f.timeframe} ${f.index < 0 ? '' : f.dates[f.dates.length - 1]}`); if (q >= 0) { const [a, e] = [f.offsets[q], f.offsets[q + 1]]; for (const c of [f.O, f.H, f.L, f.C, f.V]) put(h, c.subarray(a, e)); for (let i = a; i < e; i++) h.update(f.dates[f.T[i]]) } }
+    const h = hash().update('mtf').update(E); bars(h, j, null); for (const f of frames) { h.update(`${f.timeframe} ${f.index < 0 ? '' : f.dates[f.dates.length - 1]}`); candles(h, f, f.tickers.indexOf(ticker)) }
     make('mtf', sig(h), () => { const read = frameSet(DAILY, b.dates, market, tf => { const v = views.get(tf)?.view(ticker); return v && v.dates.length ? { keys: v.dates, calc: new Calc(v.bars, undefined, { dates: v.dates as string[] }) } : null }); return [stockBlock(M, { ...input, frames: read }, barOf(b.dates, E)), [], []] });
   }
   if (w?.first) {
