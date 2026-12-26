@@ -56590,6 +56590,31 @@
    "from": "fix"
   },
   {
+   "key": "errors/M1177",
+   "finding_id": "M1177",
+   "title": "the cleaner of the Postgres memory stopped by another database's hourly cron",
+   "errors": [
+    "M1177"
+   ],
+   "finding": "ERRORS M1177 symptom: Postgres stays at its 2 GB limit for hours; the cleaning has not run since 2026-12-25 06:20 UTC; every tick refuses with cron_due naming asset-publisher, and the Telegram restart button is refused the same way.",
+   "fix_note": "a cron counts when its service holds this database's address (works_here), read live; one message a day when no tick of the next 24 hours is free",
+   "author_test": "By its author only: scripts/tests/test_restart_postgres.py, and the first ticks after the deploy read in the log.",
+   "recheck_action": "A new service with a cron on this database, by its private host, its public proxy and a reference variable: it counts. One of another database, one whose variables cannot be read, one without variables. No value of a variable in any log line. The restart button outside B6 with asset-publisher just run. The daily message when an hourly cron of this database exists.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1177",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "not_code",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "e5f28928a"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "errors/M1176",
    "finding_id": "M1176",
    "title": "the search of a new tab knew no coin: a copy of the Terminal's",

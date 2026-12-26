@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-26 — UD723 (ERRORS M1177): postgres-memory-cron `75a5e462`, the cleaning of the Postgres memory counts only this database's crons
+
+- **The user's words (2026-12-26):** "Perbaiki pembersihnya", to "Boleh saya perbaiki dan pasang pembersih memori ini?", asked with the cause, what is uploaded and that Postgres is not restarted; then "ini tidak akan impact dalam hal seberapa cepat saat di load kan?", answered with the measurement in M1177.
+- **postgres-memory-cron `75a5e462`** SUCCESS 12:41:31 UTC (`apps/postgres-memory-cron/deploy.sh`, `scripts/restart_postgres.py` of `e5f28928a`); `cronSchedule` `15,45 * * * *` read back; no variable changed. Rollback: `git show 90f2ca93c:scripts/restart_postgres.py` uploaded the same way (`c97b0bc7` was that version).
+- **Read back:** the tick of 12:46 UTC reads every service's settings (no `unread` line) and no longer names asset-publisher; it waits for the end of the B6 window (13:20 UTC).
+- **What the sites see:** nothing.
+
 ## 2026-12-26 — EXEC-CHART-PATTERNS CP245 (ERRORS M1425, M1426): Pattern Scan's filters; the beta (`edge-bff`) on `c2e442e2f`
 
 - **The user's words (2026-12-26):** "Ok", to "Pasang perubahan filter Pattern Scan ini ke beta sekarang?", asked with what changes, that only the beta's page moves, that Screen is pressed after it and that only the author tested it.
