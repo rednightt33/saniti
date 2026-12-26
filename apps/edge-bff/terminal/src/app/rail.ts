@@ -451,7 +451,7 @@ export function initRail(ctx: Ctx): void {
   }
   const syncTabs = () => al.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', String((x as HTMLElement).dataset.tab === tab)));
   // the dot follows new firings: read again every minute while the page is in view
-  everySeen(60_000, () => { void loadAlerts() });
+  onDispose(everySeen(60_000, () => { void loadAlerts() }));       // ends with this build: left on, it kept every ended build whole in memory (ERRORS M1174)
   /* check round r2 P-03: EDGE hands each firing to its open pages (edge-app.js fired()): the badge, the Log and a once
      alert's status follow the toast at once (several firings at once: one reading) */
   let pushed = 0;

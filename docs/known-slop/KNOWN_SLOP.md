@@ -291,7 +291,8 @@ names what to measure.
   carried), `apps/edge-bff/tests/test_storage_registry.py` with `apps/edge-bff/shared/edge-session.ts` `STORAGE` (every
   browser key `browser` or `user`), a second render in the page test, sign out and sign in as another account in the
   browser test. A page that builds itself again: elements, listeners and memory after a garbage collection, once after a few
-  builds and once after many (`verification/terminal_api/terminal_look/ticker_switch_check.mjs` path 8, M1091: 41 MB a build).
+  builds and once after many (`verification/terminal_api/terminal_look/ticker_switch_check.mjs` path 8, M1091: 41 MB a build;
+  M1174: 80 MB, by a listener of `shared/seen.ts` that a fix of the same day had added).
 - **Examples.** M311, M473, M490, M477 (C1 M1, C2 #2/#3), M478 (C2 #2/#3), M506, M518 (SHELL-1); ledger
   `check-3c/wf_02484734-f40/C3-6`, `a2-3e/wf_0f14e7f0-edd/SHELL-1`, `SHELL-2`,
   `wf_c72ae04c-a73/round:SERVE-2/SERVE-4/CAT-5`. Also found by CI: M781 (`--mc-w` on `<html>` without its life decision).
@@ -1186,11 +1187,14 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1165 | A coin's price cut at two decimals, the shares' rule: UNIUSDT 4.38 beside the source's 4.379 (found by the user, 2026-12-26) | KS-24, KS-21 |
 | M1166 | A pair published with its exchange before it ("BINANCE:BTCUSDT"): the stand-in held a shape nobody publishes (found by its author, 2026-12-26) | KS-29, KS-35 |
 | M1167 | A coin's tab and its Recently opened entry without its logo: the page knew the new kind of instrument, the shell around it did not (found by the user, 2026-12-26) | KS-24 |
-| M1168 | An alert's chart without the alert's layout on a slow machine, after M1119's fix (found by the CI, 2026-12-26; open) | KS-12, KS-20 |
+| M1168 | An alert's chart without the alert's layout on a slow machine, after M1119's fix: a save that answered late took the new layout's place (found by the CI, 2026-12-26) | KS-12, KS-20 |
 | M1169 | A test that failed when the step it checks took under half a second (found by its author, 2026-12-26) | KS-29 |
 | M1170 | Every opening of a Terminal tab waited for one more file from the bucket's region since a second shelf was added (found by the user, 2026-12-26) | KS-24, KS-13 |
 | M1171 | Tabs not shown kept drawing their live prices: changing and opening tabs grew slower with every coin tab (found by the user, 2026-12-26) | KS-13 |
 | M1172 | An opening waits now and then for the database's disk under its audit row (found by its author, 2026-12-26) | KS-13 |
+| M1173 | A ticker that comes back was read anew, and the first opening of each waited for its file list from the bucket's region (found by the user, 2026-12-26) | KS-13 |
+| M1174 | A listener for "the page is seen again" kept every ended build of the Terminal: 80 MB a change of ticker (found by its author, 2026-12-26) | KS-12 |
+| M1175 | A coin's tab lost its price and its change from 10 % on: the tab was as wide as a share's name needs (found by its author, 2026-12-26) | KS-05, KS-01 |
 | M1190 | The volume bars rose to four fifths of the price chart once the volume was hidden and shown again: the helper that parks hidden series ended its scale (found by the user, 2026-12-25) | KS-08, KS-24 |
 | M1191 | A floating box taller than its room stood half a row above the box beside it: centred on the height before its cut (found by its author, 2026-12-26) | KS-09 |
 | M1192 | A new view right in its default picture and wrong in the states it inherits: another timeframe, a neighbour's highlight, a split name, the keyboard (found by its author, 2026-12-26) | KS-24, KS-16, KS-21, KS-10 |

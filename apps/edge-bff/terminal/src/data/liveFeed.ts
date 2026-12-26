@@ -28,6 +28,8 @@
 import { readAhead, readRefused } from '../../../shared/opening-ask';
 import { isAssetCode } from '../../../shared/instrument-code';
 import { onSeen, seen } from '../../../shared/seen';
+import { retryAfterMs, sseEvents, type SseEvent } from '../../../shared/sse';
+export { retryAfterMs, sseEvents, type SseEvent };
 import { barKey, isIntraday, type Timeframe } from './timeframe';
 import type { PriceRow } from './worker';
 
@@ -45,12 +47,9 @@ export const ASSET_LIVE_TIMEFRAMES = ['5m', '15m', '30m', '1h', '4h', 'D'] as co
 export const LIVE_WAIT_MS = 1500;          // a load waits at most this long for the first snapshot
 export const HIDDEN_PAUSE_MS = 60_000;
 const SHOWN_FIRST_MS = 100;                // where no frame comes (the browser's tab went away again): what was missed is given after this
-const BACKOFF_FIRST_MS = 2000, BACKOFF_MAX_MS = 30_000, LIMITED_MS = 30_000;
-/** the wait a 429 names (Retry-After, in seconds: the gateway owns its limits), else LIMITED_MS; kept within 1 s and 10 minutes */
-export function retryAfterMs(res: { headers: { get(name: string): string | null } }): number {
-  const s = Number(res.headers.get('Retry-After'));
-  return Number.isFinite(s) && s > 0 ? Math.min(600_000, Math.max(1000, s * 1000)) : LIMITED_MS;
-}
+const BACKOFF_FIRST_MS = 2000, BACKOFF_MAX_MS = 30_000;
+/** the series (timeframe and ticker) whose bars the page keeps after it left them (UD719): the kept loads' and their benchmarks' */
+export const SERIES_KEPT = 24;
 const MAX_TICKERS = 8;                     // live_prices.MAX_TICKERS: the chart's ticker, IHSG and the added assets
 
 export interface LiveBar { tf: string; t: string; b: number; o: number; h: number; l: number; c: number; v: number | null; st: string; seq: number; p: number | null; e: number | null }
@@ -137,30 +136,22 @@ export class LiveStore {
   bars(tf: string, ticker: string): LiveBar[] {
     return [...(this.series.get(`${tf}|${ticker}`)?.values() || [])].sort((a, b) => a.b - b.b);
   }
-  clear() { this.series.clear() }
+  /** a snapshot holds every bar the feed keeps of its tickers: what is held from before its first one (a ticker or a timeframe
+      that was open a while ago) goes, so no hole stands between the two */
+  trim(snapshot: unknown[]) {
+    const first = new Map<string, number>();
+    for (const raw of snapshot) { const b = asBar(raw); if (b) { const id = `${b.tf}|${b.t}`; first.set(id, Math.min(first.get(id) ?? Infinity, b.b)) } }
+    for (const [id, from] of first) { const held = this.series.get(id); if (held) for (const b of [...held.keys()]) if (b < from) held.delete(b) }
+  }
+  /** the series asked for now go last; the oldest beyond SERIES_KEPT are dropped (a long session opens many tickers) */
+  keep(ids: string[]) {
+    for (const id of ids) { const held = this.series.get(id); if (held) { this.series.delete(id); this.series.set(id, held) } }
+    for (const id of [...this.series.keys()].slice(0, Math.max(0, this.series.size - SERIES_KEPT))) this.series.delete(id);
+  }
 }
 
-export interface SseEvent { event: string; data: string; id?: string }
-/** the complete events of a text/event-stream buffer and the unfinished rest (the HTML standard's parsing, trimmed to
-    what the gateway sends: event, data, id, retry, comments) */
-export function sseEvents(buffer: string): { events: SseEvent[]; rest: string } {
-  const events: SseEvent[] = [];
-  const text = buffer.replace(/\r\n?/g, '\n');
-  let start = 0, end: number;
-  while ((end = text.indexOf('\n\n', start)) >= 0) {
-    let event = 'message', id: string | undefined;
-    const data: string[] = [];
-    for (const line of text.slice(start, end).split('\n')) {
-      if (!line || line.startsWith(':')) continue;
-      const at = line.indexOf(':'), name = at < 0 ? line : line.slice(0, at);
-      const value = at < 0 ? '' : line.slice(at + 1).replace(/^ /, '');
-      if (name === 'event') event = value; else if (name === 'data') data.push(value); else if (name === 'id') id = value;
-    }
-    if (data.length) events.push({ event, data:data.join('\n'), ...(id !== undefined ? { id } : {}) });
-    start = end + 2;
-  }
-  return { events, rest:text.slice(start) };
-}
+/** the length of an intraday timeframe by its name ("5m", "4h"), or 0 */
+export function timeframeMs(tf: string): number { const m = /^(\d+)([mh])$/.exec(tf); return m ? +m[1] * (m[2] === 'h' ? 3_600_000 : 60_000) : 0 }
 
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 interface FeedOptions { fetch?: Fetch; now?: () => number; sleep?: (ms: number, signal: AbortSignal) => Promise<void> }
@@ -186,6 +177,9 @@ export class LiveFeed {
   private hidden = false;
   /** while nobody sees the page: the bars that came, the newest of each, and whether the state changed; null: given at once */
   private held: { bars: Map<string, LiveBar>; state: boolean } | null = null;
+  /** the stream whose snapshot came (its series), and until when each series was followed (UD719, upToDate) */
+  private followed: string[] = [];
+  private leftAt = new Map<string, number>();
   private firstSnapshot: Promise<void> = Promise.resolve();
   private settleFirst: () => void = () => {};
   private barListeners = new Set<(bars: LiveBar[]) => void>();
@@ -224,7 +218,8 @@ export class LiveFeed {
     if (this.wanted && this.wanted.tf === tf && this.wanted.tickers.join(',') === names.join(',')) return;
     const sameTf = this.wanted?.tf === tf;
     this.wanted = { tf, tickers:names };
-    if (!sameTf) { this.store.clear(); this.state = { status:'off', delay:{}, changedAt:{} } }
+    if (!sameTf) this.state = { status:'off', delay:{}, changedAt:{} };      // the bars stay: a timeframe that comes back starts from them (UD719)
+    this.store.keep(names.map(t => `${tf}|${t}`));
     this.open();
   }
   /** the hourly candle instead of the stream (a principal holding HOURLY_CAPABILITY and not LIVE_CAPABILITY) */
@@ -240,6 +235,14 @@ export class LiveFeed {
     if (!this.wanted || this.state.status === 'off' && !this.ctl) return Promise.resolve();
     return Promise.race([this.firstSnapshot, new Promise<void>(done => setTimeout(done, ms))]);
   }
+  /** UD719: whether the bars held of a series that was left are those of now, but for the newest candle's own values: no candle can
+      have opened since the stream last followed it (the same step of its timeframe). Else the chart waits for the snapshot */
+  upToDate(tf: string, ticker: string): boolean {
+    const at = this.leftAt.get(`${tf}|${ticker}`), step = tf === 'D' ? 86_400_000 : timeframeMs(tf);
+    return at !== undefined && !!step && Math.floor(at / step) === Math.floor(this.now() / step);
+  }
+  /** the stream ended: its series were followed until now */
+  private leave() { for (const id of this.followed) this.leftAt.set(id, this.now()); this.followed = [] }
   onBars(fn: (bars: LiveBar[]) => void) { this.barListeners.add(fn); return () => { this.barListeners.delete(fn) } }
   onState(fn: (s: LiveState) => void) { this.stateListeners.add(fn); return () => { this.stateListeners.delete(fn) } }
   /** nobody sees the page (`on`): what comes is kept, not given; else what was kept is given now, in one piece */
@@ -264,7 +267,7 @@ export class LiveFeed {
     if (this.held) { this.held.state = true; return }
     this.stateListeners.forEach(fn => fn(this.state));
   }
-  private close() { this.gen++; this.ctl?.abort(); this.ctl = null }
+  private close() { this.leave(); this.gen++; this.ctl?.abort(); this.ctl = null }
   private open() {
     this.close();
     if (!this.wanted || this.hidden) return;
@@ -299,6 +302,7 @@ export class LiveFeed {
       } catch (_) {
         if (gen !== this.gen) return;
       }
+      this.leave();
       this.settleFirst();
       if (this.state.status !== 'off') this.setState({ status:'retrying' });
       await this.sleep(wait + Math.random() * 500, ctl.signal);
@@ -366,7 +370,9 @@ export class LiveFeed {
     let data: any;
     try { data = JSON.parse(e.data) } catch (_) { return '' }
     if (e.event === 'snapshot') {
+      this.store.trim(Array.isArray(data?.bars) ? data.bars : []);
       const changed = this.accept(Array.isArray(data?.bars) ? data.bars : []);
+      if (this.wanted) this.followed = this.wanted.tickers.map(t => `${this.wanted!.tf}|${t}`);
       const delay: Record<string, number | null> = {};
       // a snapshot repeats what the feed already gave: its time is the feed's, not the moment the page opened (ERRORS M1098)
       const changedAt = { ...this.state.changedAt };

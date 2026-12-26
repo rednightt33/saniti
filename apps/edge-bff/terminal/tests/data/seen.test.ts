@@ -1,3 +1,5 @@
+// @ts-expect-error node builtins have no types in this project (the test runs in node)
+import { readdirSync, readFileSync } from 'node:fs';
 /* ERRORS M1171: whether a person sees the page (shared/seen.ts), and the feed's rest while nobody does (data/liveFeed.ts hold) */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LiveFeed, type LiveBar } from '../../src/data/liveFeed';
@@ -71,5 +73,17 @@ describe('the feed while nobody sees the page', () => {
     expect(x.states.length).toBe(said); x.f.hold(false);
     expect(x.states.slice(said)).toEqual(['paused']); expect(x.bars.length).toBe(1);
     x.f.stop();
+  });
+});
+
+/* ERRORS M1174: the Terminal builds itself again at every ticker and timeframe, and this list lives as long as the page: one listener left
+   in it kept every ended build whole (some 80 MB of a stock). A part of a build ends its own; ticker_switch_check.mjs path 8 weighs it */
+describe('a part of the page that is built again', () => {
+  it('ends what it asks of the page\'s being seen, with its build or with its own signal', () => {
+    const root = new URL('../../src/app/', import.meta.url), calls: string[] = [];
+    for (const f of readdirSync(root, { recursive:true }) as string[]) if (f.endsWith('.ts'))
+      for (const line of readFileSync(new URL(f, root), 'utf8').split('\n')) if (/\b(onSeen|everySeen)\(/.test(line) && !/^\s*(import|\/\/|\*)/.test(line)) calls.push(`${f}: ${line.trim()}`);
+    expect(calls.length).toBeGreaterThan(2);
+    expect(calls.filter(c => !/onDispose\((onSeen|everySeen)\(/.test(c) && !/signal\.addEventListener\('abort'/.test(c))).toEqual([]);
   });
 });

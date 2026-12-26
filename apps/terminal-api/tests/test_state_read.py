@@ -170,3 +170,94 @@ def test_the_service_keeps_every_shelf(monkeypatch):
     with TestClient(create_app(SETTINGS, OwnerStore(), a, b)):
         assert (a.log, b.log) == (['kept'], ['kept'])
     assert (a.log, b.log) == (['kept', 'ended'], ['kept', 'ended'])
+
+
+# ---- UD718, ERRORS M1173: a publication's manifests are read ahead ------------------------------------------------------
+def shelf_with(files, reads, pages=1000):
+    """A shelf whose bucket also lists (`files`: {key: bytes}); an object's ETag is of its bytes."""
+    import hashlib
+    b = kept(files, reads)
+
+    def list_objects_v2(Bucket, Prefix='', ContinuationToken=None):
+        reads.append(f'list {Prefix}')
+        keys = sorted(k for k in files if k.startswith(Prefix))
+        at = int(ContinuationToken or 0)
+        out = {'Contents': [{'Key': k, 'ETag': hashlib.md5(files[k]).hexdigest() if isinstance(files[k], bytes) else 'x'} for k in keys[at:at + pages]],
+               'IsTruncated': at + pages < len(keys)}
+        if out['IsTruncated']:
+            out['NextContinuationToken'] = str(at + pages)
+        return out
+    b.s3.list_objects_v2 = list_objects_v2
+    b.cache_seconds = 0.02
+    return b
+
+
+def test_a_ticker_opened_first_after_a_publication_waits_for_no_read(caplog):
+    """Every manifest of the shelf, over the listing's pages, whatever its class; a request finds it here."""
+    codes = ['BBCA', 'ANTM', 'IHSG', 'ID10Y'] + [f'CRYPTO/C{n}' for n in range(9)]
+    files = {'v1/state.json': state('run-1'), 'v1/manifest/note.txt': b'x', **{f'v1/manifest/{c}.json': manifest(1) for c in codes}}
+    reads = []
+    b = shelf_with(files, reads, pages=5)
+    with caplog.at_level(logging.INFO, logger='uvicorn.error'):
+        end = b.keep()
+        try:
+            assert until(lambda: len(b._ahead[1]) == len(codes))
+            assert until(lambda: any('manifests_ahead' in r.getMessage() for r in caplog.records))
+            read = [r for r in reads if 'manifest/' in r and not r.startswith('list')]
+            assert sorted(read) == sorted(f'v1/manifest/{c}.json' for c in codes)            # each once, nothing else
+            assert b.manifest('BBCA')['datasets']['price']['rows'] == 1 and b.manifest('CRYPTO:C3') is not None
+            assert len([r for r in reads if 'manifest/' in r and not r.startswith('list')]) == len(codes)
+        finally:
+            end()
+    line = json.loads([r.getMessage() for r in caplog.records if 'manifests_ahead' in r.getMessage()][0])
+    assert (line['read'], line['kept'], line['failed']) == (len(codes), 0, 0)
+
+
+def test_the_next_publication_reads_only_what_changed_the_lately_asked_first(monkeypatch):
+    monkeypatch.setattr(bucket_mod, 'AHEAD_THREADS', 1)            # one at a time: the order is seen
+    codes = [f'T{n:03d}' for n in range(40)]
+    files = {'v1/state.json': state('run-1'), **{f'v1/manifest/{c}.json': manifest(1) for c in codes}}
+    reads = []
+    b = shelf_with(files, reads)
+    end = b.keep()
+    try:
+        assert until(lambda: len(b._ahead[1]) == 40)
+        assert b.manifest('T030') and b.manifest('T020')
+        del reads[:]
+        changed = codes[10:]
+        files.update({f'v1/manifest/{c}.json': manifest(2) for c in changed})
+        files['v1/state.json'] = state('run-2')                    # the publisher writes the state last
+        assert until(lambda: b._ahead[0] == 'run-2' and len(b._ahead[1]) == 40)
+        read = [r for r in reads if 'manifest/' in r and not r.startswith('list')]
+        assert sorted(read) == sorted(f'v1/manifest/{c}.json' for c in changed)
+        assert read[:2] == ['v1/manifest/T020.json', 'v1/manifest/T030.json']
+        assert b.manifest('T020')['datasets']['price']['rows'] == 2 and b.manifest('T001')['datasets']['price']['rows'] == 1
+    finally:
+        end()
+
+
+def test_what_was_read_ahead_is_never_served_under_another_publication():
+    """Between the state's change and the new listing a request reads the bucket itself, as before."""
+    files = {'v1/state.json': state('run-1'), 'v1/manifest/BBCA.json': manifest(2)}
+    b = shelf_with(files, [])
+    b._read_state()
+    b._ahead = ('run-0', {'v1/manifest/BBCA.json': ('etag', manifest(1))})
+    assert b.manifest('BBCA')['datasets']['price']['rows'] == 2
+
+
+def test_a_listing_or_a_manifest_that_cannot_be_read_ahead_costs_only_the_wait(caplog, monkeypatch):
+    monkeypatch.setattr(bucket_mod, 'RETRY_DELAYS', ())
+    files = {'v1/state.json': state('run-1'), 'v1/manifest/BBCA.json': Timeout('408'), 'v1/manifest/ANTM.json': manifest(1)}
+    b = shelf_with(files, [])
+    works = b.s3.list_objects_v2
+    b.s3.list_objects_v2 = lambda **kw: (_ for _ in ()).throw(Timeout('408'))
+    end = b.keep()
+    try:
+        assert until(lambda: any('manifests_ahead_failed' in r.getMessage() for r in caplog.records))
+        assert b.manifest('ANTM')['datasets']['price']['rows'] == 1            # read by its request
+        b.s3.list_objects_v2 = works                                         # the next round lists again
+        assert until(lambda: 'v1/manifest/ANTM.json' in b._ahead[1])
+        files['v1/manifest/BBCA.json'] = manifest(3)
+        assert b.manifest('BBCA')['datasets']['price']['rows'] == 3
+    finally:
+        end()

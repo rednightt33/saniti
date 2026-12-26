@@ -1,10 +1,11 @@
 /* Live data: the pre-published files of the rack (bucket terminal-display) reached through EDGE's /api/terminal
    gateway (FRONTEND_HANDOFF.md). The page asks for presigned URLs and downloads the gzip JSON files itself.
    Everything is mapped into the reference page's own shapes (types.ts). */
+import { onSeen } from '../../../shared/seen';
 import { openingTicker } from '../../../shared/opening-ticker';
 import { fromShell, keepAsk } from '../../../shared/opening-ask';
 import { codeText, isAssetCode } from '../../../shared/instrument-code';
-import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Known, Locks, Market, MarketData, MarketEvent, Point, TradeFlowDay, VolumePoint } from './types';
+import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Known, Locks, Market, MarketData, MarketEvent, Point, Recheck, TradeFlowDay, VolumePoint } from './types';
 import { barRows, brokerData, download, onPriceBasis, priceRows, rowsOf, type PriceRow, type WorkerAnswer } from './worker';
 import { INTEGRITY_MESSAGE, isIntegrity, type FileRef } from './rack';
 import { basisRows, lotFactor, tradedSteps, type BasisRow } from '../../../shared/price-basis';
@@ -405,12 +406,67 @@ const pairText = (pair: unknown) => typeof pair === 'string' ? codeText(pair) : 
 /** the decimals a source gives, or null for none (a price drawn with more than MOST_DECIMALS is beyond a number's own digits) */
 const MOST_DECIMALS = 15, decimalsOf = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= MOST_DECIMALS ? n : null;
 const OPENING_SETS: Dataset[] = ['price', 'broker', 'events', 'yield'];
-/* EXEC-IDX-REDIS-PILOT tahap 1 (1.5): a chart built again for a new live candle (main.ts liveRebuild, `reuse`) takes the
-   files and the worker's answers of the last load of the same ticker, timeframe and metric, for REUSE_MS after they were
-   read: only the page is built again, with the live candles, never the downloads and the broker parsing. Later, a new
-   /bundle (a publication of the evening takes the place of the live candles: the hand-off rule). */
+/* The loads this page keeps: the files' announcement and the worker's answers of a ticker on a timeframe, for REUSE_MS after they
+   were read or found unchanged. Two readers:
+   - EXEC-IDX-REDIS-PILOT tahap 1 (1.5): a chart built again for a new live candle (main.ts liveRebuild, `reuse`): only the page is
+     built again, never the downloads and the broker parsing. Later, a new /bundle (a publication of the evening takes the place of
+     the live candles: the hand-off rule).
+   - UD719 (the user 2026-12-26: "ketika kita switch ke another ticker dan kita revisit the previous ticker, itu loadnya lebih cepat.
+     Hampir sekejap ... bukan hanya untuk kripto, tapi juga untuk aset saham"; ERRORS M1173): a ticker or a timeframe that was open
+     in this page a moment ago is built from what is kept, without waiting for the network. Its /bundle is asked all the same, beside
+     the chart (`recheck`): that is what counts the opening as before, and what tells whether a publication, or a right, changed
+     meanwhile; then the page is built again on the new files.
+   What stays is bounded, for every EDGE tab is a page of its own in one browser process: the newest VISITS_KEPT loads (a chart of
+   the multi-chart: 2) and at most VISITS_BYTES of them (a stock with its brokers' history is some 20 to 50 MB, a coin one or two),
+   the two newest always: the ticker in view and the one before it. A page nobody sees for UNSEEN_MS keeps the one in view only. */
 const REUSE_MS = 30 * 60_000;
-let LAST: { stored: string | null; tf: Timeframe; metric: string; first: any; ready: any; at: number } | null = null;
+export const VISITS_KEPT = 8, VISITS_BYTES = 150_000_000, UNSEEN_MS = 60_000;
+/** `ready` null: the data service announced newer files (`first`), and nothing has read them yet */
+interface Visit { first: any; ready: any; at: number; bytes?: number }
+const VISITS = new Map<string, Visit>();
+/** what a value holds in memory, roughly: typed arrays by their length, a long list by some of its rows */
+export function weigh(v: unknown, seen = new Set<object>()): number {
+  if (typeof v !== 'object' || v === null || seen.has(v)) return 8;
+  seen.add(v);
+  if (ArrayBuffer.isView(v)) return v.byteLength;
+  if (Array.isArray(v)) {
+    const step = Math.max(1, Math.floor(v.length / 24)); let sum = 0, n = 0;
+    for (let i = 0; i < v.length; i += step, n++) sum += weigh(v[i], seen);
+    return 16 + (n ? sum / n * v.length : 0);
+  }
+  return Object.values(v).reduce((t: number, x) => t + weigh(x, seen), 24);
+}
+/** the kept loads, oldest first, that go: beyond `most` of them, or beyond `bytes`; the `least` newest stay */
+export function visitsToDrop(kept: [string, number][], most: number, bytes: number, least = 2): string[] {
+  let total = 0;
+  return kept.slice().reverse().filter(([, b], i) => { total += b; return i >= least && (i >= most || total > bytes) }).map(([key]) => key);
+}
+function trimVisits(most = inCell() ? 2 : VISITS_KEPT, least = 2) {
+  for (const key of visitsToDrop([...VISITS].map(([k, v]) => [k, v.bytes ?? 0]), most, VISITS_BYTES, least)) VISITS.delete(key);
+}
+function keepVisit(key: string, v: Visit) {
+  VISITS.delete(key); VISITS.set(key, v); trimVisits();
+  const job: Job | undefined = v.ready?.job;
+  if (!job || v.bytes !== undefined) return;
+  void Promise.allSettled([job.brokerAll, job.price, job.bars, job.events, job.basis]).then(([all, ...rest]) => {
+    /* a part that could not be read is read again at the next visit, as ever */
+    if ([all, ...rest].some(r => r.status === 'rejected')) { if (VISITS.get(key) === v) VISITS.delete(key); return }
+    /* the whole history holds the recent years' as well: one answer is kept, and a load that comes back draws once */
+    job.broker = job.brokerAll;
+    v.bytes = [all, ...rest].reduce((t, r) => t + (r.status === 'fulfilled' ? weigh(r.value) : 0), 0);
+    trimVisits();
+  });
+}
+let unseen: ReturnType<typeof setTimeout> | undefined;
+if (typeof document !== 'undefined') onSeen(on => { clearTimeout(unseen); if (!on) unseen = setTimeout(() => trimVisits(1, 1), UNSEEN_MS) });
+/** what a /bundle announces, as a text: two answers that say the same are the same data */
+const announced = (f: any) => JSON.stringify([[f.price, f.broker, f.events, f.intraday, f.yieldFiles].map(l => (l || []).map((x: FileRef) => x.sha || x.name)),
+  (f.algo?.files || []).map((x: any) => x.sha256), f.through, f.locked, f.history ?? null, f.kind, f.instrument ?? null, f.timeframes, f.meta ?? null]);
+/** the benchmarks' rows the page read, for the next ticker they are compared with: IHSG was read again at every change of ticker.
+    `through`: the last date of the chart they were read for; a chart with newer prices reads them again */
+const BENCHES = new Map<string, { through: string; at: number; rows: Promise<PriceRow[]> }>(), BENCHES_KEPT = 4;
+/** what the assets of a class are compared with, as the last one said: the live prices of the next one need not wait for its answer */
+const CLASS_BENCH = new Map<string, string | null>(), classOf = (code: string) => code.slice(0, code.indexOf(':'));
 /* the broker structures a worker answered on the stored sessions, on every candle of a chart that also holds live ones (a
    daily, weekly or monthly chart: the worker did not see the live sessions). A live candle has no broker rows (its
    session is after the broker data: the Flow shows it as such, flowTo stays) */
@@ -447,7 +503,8 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const firstHeld = Array.isArray(planTickers) ? planTickers[0] : undefined;
   const guess = openingTicker([stored, 'MAPI'], planTickers) || stored || 'MAPI';   // ERRORS M821: the Backtest's rule too
   const want = isIntraday(tf) ? tf : undefined;                // EXEC-INTRADAY-FEATURES C3
-  const reusing = reuse && LAST && LAST.stored === stored && LAST.tf === asked && LAST.metric === bondMetric && Date.now() - LAST.at < REUSE_MS ? LAST : null;
+  const visitKey = `${stored}|${asked}|${bondMetric}`, held = again ? VISITS.get(visitKey) : undefined;
+  const reusing = held && (held.ready || reuse) && Date.now() - held.at < REUSE_MS ? held : null, revisit = !!reusing && !reuse;
   /* the files of the remembered ticker and the reference lists are asked for in one request (UD601), which needs nothing but
      the session: before the catalog of a plan is read (the locks below). The remembered ticker's first answer also asks for a
      bond's yield files, so a bond needs no second /bundle (a stock has none) */
@@ -462,6 +519,13 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
       .catch((e: any) => e?.status === 400 ? bundle(guess, OPENING_SETS, csrf, want, algo) : Promise.reject(e))
       .catch((e: any) => e?.status === 400 ? bundle(guess, ['price', 'broker', 'events'], csrf, want, algo) : Promise.reject(e));
   guessP.catch(() => {});
+  /* UD719: a kept load is drawn now; what the data service says of it today is known a moment later (main.ts switchTo) */
+  const recheck: Promise<Recheck> | undefined = !revisit ? undefined : bundle(guess, OPENING_SETS, csrf, want, algo).then((f): Recheck => {
+    if (announced(f) === announced(reusing!.first)) { reusing!.at = Date.now(); return 'same' }
+    keepVisit(visitKey, { first:f, ready:null, at:Date.now() });       // the build that follows reads the new files from this answer
+    return 'changed';
+  }, (e: any): Recheck => { if (e?.status !== 401 && e?.status !== 403 && e?.status !== 404) return 'same'; VISITS.delete(visitKey); return 'refused' });
+  if (revisit && !inCell()) keepAsk(opens);
   opening.asked?.(guess);
   const reference = (name: ListName) => {
     let rows = again ? REFERENCES.get(name) : undefined;
@@ -500,6 +564,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const askLive = (t: Timeframe, sym: string, isBond: boolean, bench?: string | null) => {
     const coin = isAssetCode(sym), ftf = live && !isBond && (!coin || streamed && holdsAssets) ? feedTimeframe(t, sym) : null;
     if (coin && ftf && bench === undefined && live!.on(ftf, sym)) return ftf;
+    if (coin && bench === undefined && CLASS_BENCH.has(classOf(sym))) { const known = CLASS_BENCH.get(classOf(sym))!; bench = known === sym ? null : known }
     if (ftf && (!coin || bench !== undefined)) live!.chart(ftf, sym, coin ? bench : 'IHSG'); else liveFeed.stop();
     return ftf };
   const holdsAssets = !!locks.dataset?.(ASSET_DATASET);
@@ -533,7 +598,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      waited for the ticker list's own download (up to ~2 s on a first visit) */
   const isBondAnswer = (f: Answer) => f.kind === 'fixed_income' || f.yieldFiles.length > 0;   // only a bond has yield files
   const isAssetAnswer = (f: Answer) => f.kind === 'asset';                                    // its manifest says so
-  const early = reusing ? Promise.resolve(reusing.ready as Awaited<ReturnType<typeof prepare>>) : guessP.then(f => prepare(guess, f, isBondAnswer(f)));
+  const early = reusing?.ready ? Promise.resolve(reusing.ready as Awaited<ReturnType<typeof prepare>>) : guessP.then(f => prepare(guess, f, isBondAnswer(f)));
   early.catch(() => {});
   /* ERRORS M821: from this same answer (the ticker below is `guess` whenever it is published: the same candidates in the
      same order) */
@@ -586,7 +651,8 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const market = asset ? marketOf(SYMBOL, files.instrument) : null;
   if (asset && !market) throw new TerminalError(`${nameOfAsset(assetOf.get(SYMBOL)!)} cannot be shown yet: its market's days and clock are not published.`);
   tf = ready.tf;
-  if (first) LAST = { stored, tf:asked, metric:bondMetric, first, ready, at:reusing ? reusing.at : Date.now() };
+  if (first) keepVisit(visitKey, reusing?.ready ? reusing : { first, ready, at:Date.now() });
+  if (market) CLASS_BENCH.set(classOf(SYMBOL), market.benchmark?.ticker ?? SYMBOL);
   const feedTf = askLive(tf, SYMBOL, !!bond, market?.benchmark?.ticker ?? null);
 
   mark('ticker list and bundle');
@@ -594,7 +660,9 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const storedBars = intraday ? (await job.bars) || [] : null;   // the intraday candles, keyed by their open time (WIB)
   mark('price read');
   /* EXEC-IDX-REDIS-PILOT tahap 1: the hand-off rule (storage wins): a ticker's live bars after its newest stored candle */
-  if (feedTf) { await live!.ready(); mark('live snapshot') }
+  /* UD719: a ticker that was open a moment ago comes back with the live bars it had, and the stream's snapshot moves its newest
+     candle on in place; when a candle has opened meanwhile, the chart waits for it */
+  if (feedTf && !(revisit && live!.upToDate(feedTf, SYMBOL))) { await live!.ready(); mark('live snapshot') }
   const offset = files.offset || 0;
   const keyOf = (b: LiveBar) => liveKey(b, offset);
   const withLive = <T extends { d: string }>(ticker: string, base: T[]): (T | PriceRow)[] => {
@@ -648,7 +716,17 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const BENCH = market ? market.benchmark?.ticker ?? null : 'IHSG';
   const benchName = market ? market.benchmark?.name ?? '' : 'Composite Index';
   let ihsgP: Promise<{ d: string; c: number }[]> | null = null;
-  const ihsgRows = () => ihsgP ||= intraday ? barsOf(BENCH!) : SYMBOL === BENCH ? Promise.resolve(rows) : dailyOf(BENCH!);
+  const benchKey = `${BENCH}|${intraday ? want : 'D'}|${intraday ? offset : 0}`, benchThrough = String((intraday ? files.meta?.last : files.through.price) ?? '');
+  const benchRows = (): Promise<PriceRow[]> => {
+    const have = BENCHES.get(benchKey);
+    if (have && have.through >= benchThrough && Date.now() - have.at < REUSE_MS) return have.rows;
+    const kept = { through:benchThrough, at:Date.now(), rows:(intraday ? barsOf(BENCH!) : dailyOf(BENCH!)) as Promise<PriceRow[]> };
+    BENCHES.delete(benchKey); BENCHES.set(benchKey, kept);
+    for (const old of [...BENCHES.keys()].slice(0, Math.max(0, BENCHES.size - BENCHES_KEPT))) BENCHES.delete(old);
+    kept.rows.catch(() => { if (BENCHES.get(benchKey) === kept) BENCHES.delete(benchKey) });
+    return kept.rows;
+  };
+  const ihsgRows = () => ihsgP ||= SYMBOL === BENCH ? Promise.resolve(intraday ? bars! : rows) : benchRows();
   const loadIhsg = async (): Promise<Point[]> => {
     // 3e: a principal that does not hold IHSG (a visitor, the free plan: decision D3) is never sent to ask for it
     if (SYMBOL !== BENCH && locks.ticker(BENCH!)) throw new LockedData({ kind:'ticker', id:BENCH!, name:benchName });
@@ -766,7 +844,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
 
   return {
     /* ERRORS M333: the logo list arrives after the chart (main.ts setLogos); a bond shows its country's flag */
-    mode:'live', symbol:SYMBOL, instruments, markets, locks, ohlc, volume, lineData, catalog, loadCompare, ihsg:[], ...(BENCH ? { loadIhsg } : {}), logosLater:logosP,
+    mode:'live', symbol:SYMBOL, ...(storedRows.length ? { storedDay:storedRows[storedRows.length - 1].d } : {}), ...(recheck ? { recheck } : {}), instruments, markets, locks, ohlc, volume, lineData, catalog, loadCompare, ihsg:[], ...(BENCH ? { loadIhsg } : {}), logosLater:logosP,
     ...(market ? { market } : {}),
     countries:Object.fromEntries(bonds.filter((b: any) => b.country).map((b: any) => [b.ticker, b.country])),
     loadInsider, brokerClass, brokerInfo,
