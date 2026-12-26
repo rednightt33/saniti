@@ -88,3 +88,8 @@ v16 (on the picture): garis merah yang benar, swing high 1 dan 2 quite pop
 # a second HYPE/USDT 15 minutes picture sent right after it, no words: EDGE Price Structure on, the stretch 11 Dec 2026 17:45 to 13 Dec 01:45
 # framed; two red lines, the upper over Swing High HH (about 23:00), HH (07:15) and a high at 14:30 of 12 Dec, the lower under Swing Low HL
 # (03:15) and LL (18:30); the price leaves upwards after the frame
+
+# Gallery SM8 (CP232, the engine's own boxes, Strict, sent 2026-12-26), answered by the user 2026-12-26, as pasted, with a picture of w24
+SM8 w01=Y w02=Y w03=Y w04=Y w05=R w06=Y w07=Y w08=R w09=F w10=F w11=Y w12=Y w13=Y w14=F w15=Y w16=F w17=Y w18=Y w19=Y w20=Y w21=M w22=Y w23=F w24=R
+w24: yang seperti ini jangan ada harusnya, horizontal line bawah tidak di  touch sama sekali
+w24 (on the picture, an arrow from the second bottom to the lower line): kalua titik ini touch ke horizontal line Bawah, baru pantas disebuty sideways.

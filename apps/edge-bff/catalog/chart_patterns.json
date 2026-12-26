@@ -1,5 +1,5 @@
 {
   "schema_version": 1,
   "note": "Written by scripts/build_chart_patterns_identity.mjs from the chart pattern engine's files; never by hand (EXEC-CHART-PATTERNS CP212).",
-  "engine": "cp-bc24599cd4b5d337"
+  "engine": "cp-a2eb0618578c415b"
 }

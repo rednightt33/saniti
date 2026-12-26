@@ -48,6 +48,10 @@
      channel_full    a channel complete on both lines: four real swings in a row, two tops and two bottoms, all on their lines. Such a
                      box may be longer (fullBars), bent, or have one more turn that stops short: HYPE/USDT 15 minutes of 11 to 13
                      December 2026, drawn by the user
+     second_touch    the user on gallery SM8 (w24, an arrow from the second bottom to the lower line): "kalau titik ini touch ke
+                     horizontal line bawah, baru pantas disebut sideways": tops_bottoms_level asked of every box of the chart's own
+                     timeframe in Strict, not of a fat one alone
+     price_steps     the different prices its bodies stand at: of the answered boxes with four or fewer 4 accepted, 10 not
      box_height_to_range     its height against the range of its own bars and the lowerTfBack before it. No limit since gallery
                      SE8 ("ini bisa jadi fat sideways"): the 60% before it was the agent's own start and no answer's
      entry_bars      the user on gallery SM1: "harga naik dulu, kemudian baru ada channel di bawahnya candle peak, yang mana
@@ -77,7 +81,7 @@ import type { Check } from './types.ts';
 /** the figures of the box of bars s to e, whose bodies reach from `bot` to `top`: what its rules judge. The labels of the
     answered galleries are read with it (verification/chart_patterns/sideways_answer_labels.ts), so the limits derived from
     them stand on the engine's own figures */
-export interface BoxFigures { bars: number; up: number; down: number; touches: number; swings: number; oneSide: number; cross: number; slope: number; bow: number; heightAtr: number; share: number; size: number; still: number; entry: number; head: number; halves: number; leg: number; turns: number; level: number; step: number; far: number; real: number; full: number }
+export interface BoxFigures { bars: number; up: number; down: number; touches: number; swings: number; oneSide: number; cross: number; slope: number; bow: number; heightAtr: number; share: number; size: number; still: number; entry: number; head: number; halves: number; leg: number; turns: number; level: number; step: number; far: number; real: number; full: number; second: number; prices: number }
 export function boxFigures(v: Pick<View, 'hi' | 'lo' | 'cl' | 'op' | 'd'>, s: number, e: number, top: number, bot: number, atr: number, k: Pick<SidewaysConfig, 'touchZone' | 'touchGap' | 'sideZone' | 'lowerTfBack' | 'headShare'>): BoxFigures {
   const n = e - s + 1, h = top - bot, zone = k.touchZone * h, mid = (top + bot) / 2, high = top - k.sideZone * h, low = bot + k.sideZone * h, third = Math.max(1, Math.floor(n / 3));
   let up = 0, down = 0, swings = 0, lu = -Infinity, ld = -Infinity, cross = 0, half = 0, side = 0, since = s, longest = 0, ends = 0, middle = 0, sy = 0, sxy = 0, still = 0;
@@ -99,7 +103,7 @@ export function boxFigures(v: Pick<View, 'hi' | 'lo' | 'cl' | 'op' | 'd'>, s: nu
   const inside = n - 2 * third, sx = n * (n - 1) / 2, sxx = (n - 1) * n * (2 * n - 1) / 6;
   return { bars: n, up, down, touches: up + down, swings, oneSide: longest / n, cross, slope: n > 1 && h > 0 ? (n * sxy - sx * sy) / (n * sxx - sx * sx) * n / h : 0,
     bow: h > 0 && inside > 0 ? (middle / inside - ends / (2 * third)) / h : 0, heightAtr: atr > 0 ? h / atr : 0, share: hi > lo ? h / (hi - lo) : 0, size: hi > lo ? h / (hi - lo) * n : 0, still: still / n,
-    entry: ENTRY_BACK, head: h > 0 && rt > rb ? 1 - (rt - rb) / h : 0, halves: 0, leg: 0, turns: 0, level: 0, step: 0, far: 0, real: 0, full: 1 };
+    entry: ENTRY_BACK, head: h > 0 && rt > rb ? 1 - (rt - rb) / h : 0, halves: 0, leg: 0, turns: 0, level: 0, step: 0, far: 0, real: 0, full: 1, second: 1, prices: 0 };
 }
 /** the turns of the box of bars s to e in time order, read on its bodies: a leg from one line's side to the other's is at least
     `least` of the box's height */
@@ -171,6 +175,14 @@ export function stepOf(v: Pick<View, 'cl' | 'op' | 'hi' | 'lo'>, s: number, e: n
   });
   return out / (top - bot);
 }
+/** price_steps of the box of bars s to e: how many different prices its bodies open and close at, counted to PRICES_MOST. A cheap stock moves
+    by whole price steps; a box three of them high turns from line to line with every trade */
+export const PRICES_MOST = 12;
+export function pricesOf(v: Pick<View, 'cl' | 'op'>, s: number, e: number): number {
+  const seen: number[] = [], near = (p: number) => { for(const q of seen) if(Math.abs(q - p) <= 1e-9 * Math.abs(p)) return true; return false };
+  for(let x = s; x <= e && seen.length < PRICES_MOST; x++){ if(!near(v.cl[x])) seen.push(v.cl[x]); if(x > s && !near(v.op[x])) seen.push(v.op[x]) }
+  return Math.min(seen.length, PRICES_MOST);
+}
 /** halves_apart of the box of bars s to e: cut in two anywhere in its middle fifth, how far the highest and the lowest body of
     each part stand from the box's lines, the four together, at the worst cut (share of the height): 0 when both parts reach
     both lines. At the worst cut, so that a line one bar in the middle holds is no part's */
@@ -207,7 +219,14 @@ function rules(env: Env, f: BoxFigures): Check[] {
   const m = limitsOf(env.config.sideways, f.size), full = m.maxFull > 0 && f.full <= m.maxFull;   // complete on both lines: longer, bent or with one turn that stops short, it is a channel all the same
   return [check('box_bars', f.bars, '>=', m.minBars), check('box_bars_max', f.bars, '<=', full ? Math.max(m.maxBars, m.fullBars) : m.maxBars), check('box_height_atr', f.heightAtr, '>=', m.minHeightAtr), check('box_height_to_range', f.share, '<=', m.maxShare),
     check('line_touches', f.touches, '>=', m.minTouches), check('each_line_touches', Math.min(f.up, f.down), '>=', m.minEach), check('side_swings', f.swings, '>=', m.minSwings), check('one_side', f.oneSide, '<=', m.maxOneSide), check('middle_crossings', f.cross, '>=', m.minCross),
-    check('closes_level', Math.abs(f.slope), '<=', m.maxSlope), check('closes_not_bent', Math.abs(f.bow), '<=', full ? 1 : m.maxBow), check('entry_bars', f.entry, '>=', m.minEntryBars), check('entry_height', f.head, '<=', m.maxHead), check('halves_apart', f.halves, '<=', m.maxHalves), check('turns', f.turns, '>=', m.minTurns), check('tops_bottoms_level', f.level, '<=', m.maxLevel), check('tops_step', f.step, '<=', m.maxStep), check('bottoms_step', f.far, '<=', full ? 1 : m.maxFar), check('real_swings', f.real, '>=', m.minReal), check('leg_bars', f.leg, '>=', m.minLeg), check('bars_without_range', f.still, '<=', env.config.maxStillShare)];
+    check('closes_level', Math.abs(f.slope), '<=', m.maxSlope), check('closes_not_bent', Math.abs(f.bow), '<=', full ? 1 : m.maxBow), check('entry_bars', f.entry, '>=', m.minEntryBars), check('entry_height', f.head, '<=', m.maxHead), check('halves_apart', f.halves, '<=', m.maxHalves), check('turns', f.turns, '>=', m.minTurns), check('tops_bottoms_level', f.level, '<=', m.maxLevel), check('tops_step', f.step, '<=', m.maxStep), check('bottoms_step', f.far, '<=', full ? 1 : m.maxFar), check('real_swings', f.real, '>=', m.minReal), check('second_touch', f.second, '<=', m.maxSecond), check('price_steps', f.prices, '>=', m.minPrices), check('leg_bars', f.leg, '>=', m.minLeg), check('bars_without_range', f.still, '<=', env.config.maxStillShare)];
+}
+/** whether the rules read in one pass over the box (boxFigures) leave it a chance: most starts end here, and the figures that walk the box
+    again are read for the others alone. What a complete channel is excused from (`rules`) is not asked here */
+function hopeful(env: Env, f: BoxFigures): boolean {
+  const m = limitsOf(env.config.sideways, f.size);
+  return f.bars >= m.minBars && f.bars <= Math.max(m.maxBars, m.fullBars) && f.heightAtr >= m.minHeightAtr && f.share <= m.maxShare && f.touches >= m.minTouches && Math.min(f.up, f.down) >= m.minEach && f.swings >= m.minSwings
+    && f.oneSide <= m.maxOneSide && f.cross >= m.minCross && Math.abs(f.slope) <= m.maxSlope && f.head <= m.maxHead && f.still <= env.config.maxStillShare;
 }
 const figures = (c: Cand): BoxFigures => c.data as unknown as BoxFigures;
 
@@ -225,8 +244,9 @@ export const sideways: Detector = {
         a ??= typeof env.atr[t - 1] === 'number' ? env.atr[t - 1] as number : 0;
         const f = boxFigures(v, s, t - 1, hi, lo, a, k), size = f.size < k.lowerTfSize ? 'low' : 'main', w = weight(f), was = best[size];
         if(was !== null && w <= was.w) { const o = v.op[s]; top = o > hi ? o : hi; bot = o < lo ? o : lo; continue }
+        if(!hopeful(env, f)){ const o = v.op[s]; top = o > hi ? o : hi; bot = o < lo ? o : lo; continue }
         f.entry = entryBars(v, s, hi, lo, k.sideZone);
-        f.halves = halvesApart(v, s, t - 1, hi, lo); const z = boxTurns(v, s, t - 1, hi, lo, k.legShare); f.turns = z.turns; f.leg = z.leg; f.level = f.share >= k.fatFrom ? levelOf(v, s, t - 1, hi, lo, k.levelShare) : 0; f.step = stepOf(v, s, t - 1, hi, lo, k.legShare, 'top'); f.far = stepOf(v, s, t - 1, hi, lo, k.legShare, 'low'); const w3 = realSwings(v, s, t - 1, hi, lo, k.swingShare); f.real = w3.held ? w3.real : 0; f.full = w3.held ? w3.full : 1;
+        f.halves = halvesApart(v, s, t - 1, hi, lo); const z = boxTurns(v, s, t - 1, hi, lo, k.legShare); f.turns = z.turns; f.leg = z.leg; f.second = levelOf(v, s, t - 1, hi, lo, k.levelShare); f.level = f.share >= k.fatFrom ? f.second : 0; f.prices = pricesOf(v, s, t - 1); f.step = stepOf(v, s, t - 1, hi, lo, k.legShare, 'top'); f.far = stepOf(v, s, t - 1, hi, lo, k.legShare, 'low'); const w3 = realSwings(v, s, t - 1, hi, lo, k.swingShare); f.real = w3.held ? w3.real : 0; f.full = w3.held ? w3.full : 1;
         if(rules(env, f).every(x => x.pass)) best[size] = { s, top: hi, bot: lo, f, w };
       }
       const o = v.op[s]; top = o > hi ? o : hi; bot = o < lo ? o : lo;
@@ -249,7 +269,7 @@ export const sideways: Detector = {
   },
   fingerprint(_env, c) {
     const f = figures(c);
-    return { box_bars: f.bars, box_height_atr: f.heightAtr, box_height_to_range: f.share, box_size: f.size, line_touches: f.touches, upper_line_touches: f.up, lower_line_touches: f.down, side_swings: f.swings, one_side: f.oneSide, middle_crossings: f.cross, closes_slope: f.slope, closes_bow: f.bow, entry_bars: f.entry, entry_height: f.head, halves_apart: f.halves, leg_bars: f.leg, turns: f.turns, tops_bottoms_level: f.level, tops_step: f.step, bottoms_step: f.far, real_swings: f.real, channel_full: f.full };
+    return { box_bars: f.bars, box_height_atr: f.heightAtr, box_height_to_range: f.share, box_size: f.size, line_touches: f.touches, upper_line_touches: f.up, lower_line_touches: f.down, side_swings: f.swings, one_side: f.oneSide, middle_crossings: f.cross, closes_slope: f.slope, closes_bow: f.bow, entry_bars: f.entry, entry_height: f.head, halves_apart: f.halves, leg_bars: f.leg, turns: f.turns, tops_bottoms_level: f.level, tops_step: f.step, bottoms_step: f.far, real_swings: f.real, channel_full: f.full, second_touch: f.second, price_steps: f.prices };
   },
   lowerTimeframe: (env, c) => c.data.size < env.config.sideways.lowerTfSize,
   group: c => `c${c.data.at}`,

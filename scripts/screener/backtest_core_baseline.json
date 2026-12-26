@@ -2,17 +2,17 @@
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
   "base_commit": "aeb9f79819cd441239f52d3b44dfa8db1de0abb2",
-  "recorded_on": "4d0a893dee31146ec44e79ac138d58c170436f9b",
+  "recorded_on": "e81d026ecde0548913a999fd1bf352b54cd005fd",
   "recorded_at": "2026-12-26",
-  "engine_version": "b54829eb26e0519f",
+  "engine_version": "a256764f2ece55fa",
   "base_engine_version": "d6c2064e9da44c00",
   "registry_version": "bf0bc836ab8a437b",
   "core_tree": "b1de22e002ea64e293bb56c2d197e6149ba74d4284dacc88333df4318c115aad",
   "core_files": 22,
   "exec": {
     "section": "EXEC-CHART-PATTERNS",
-    "decision": "v15: titik A kurang jelas that they are a swing high / actually kalo kamu note kita ada indikator EDGE price structure, maybe bisa dipakai juga",
+    "decision": "w24: yang seperti ini jangan ada harusnya, horizontal line bawah tidak di  touch sama sekali / kalua titik ini touch ke horizontal line Bawah, baru pantas disebuty sideways",
     "date": "2026-12-26"
   },
-  "note": "The chart pattern engine's sideways channel alone (CP221 to CP232): real swings, a channel complete on both lines, A and B level; the Terminal's lab indicator I68 and Pattern Scan read it, no Backtest condition does"
+  "note": "The chart pattern engine's sideways channel alone (CP221 to CP233): real swings, each line reached twice, A and B level; the Terminal's lab indicator I68 and Pattern Scan read it, no Backtest condition does"
 }

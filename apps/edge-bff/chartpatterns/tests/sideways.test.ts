@@ -22,7 +22,7 @@ function series(swings: number, to: number, per = 4): number[] {
   return c;
 }
 /* the rules under test stand on limits written here, so a new answer set (calibration.ts) moves no test */
-const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minEach: 1, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6, minEntryBars: 0, maxHead: 1, maxHalves: 2, minTurns: 0, maxLevel: 1, maxStep: 1, maxFar: 1, minReal: 0, maxFull: 0, fullBars: 0, minLeg: 0 };
+const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minEach: 1, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6, minEntryBars: 0, maxHead: 1, maxHalves: 2, minTurns: 0, maxLevel: 1, maxStep: 1, maxFar: 1, minReal: 0, maxFull: 0, fullBars: 0, maxSecond: 1, minPrices: 0, minLeg: 0 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['sideways'], sideways: { ...FLAG_V0.sideways, main: LIMITS, low: LIMITS, lowerTfSize: 8 } };
 const limits = (o: Partial<typeof LIMITS>): PatternConfig => ({ ...ONLY, sideways: { ...ONLY.sideways, main: { ...LIMITS, ...o }, low: { ...LIMITS, ...o } } });
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
@@ -221,4 +221,15 @@ test('sideways channel: only a channel complete on both lines may be longer than
   const wave = Array.from({ length: 111 }, (_, i) => { const x = i % 20; return 100 + (x <= 10 ? x : 20 - x) }), B = fromCloses([...Array.from({ length: 70 }, (_, i) => 104 + (i % 2) * 0.4 - (70 - i) * 0.3), ...wave, 103, 106, 113, 114, 115]);
   const longest = (o: Partial<typeof LIMITS>) => Math.max(0, ...confirmed(scanPatterns(B, limits({ maxShare: 1, maxBars: 60, ...o }))).map(p => p.fingerprint.box_bars as number));
   assert.ok(longest({}) <= 60); const l = longest({ maxFull: 0.05, fullBars: 100 }); assert.ok(l > 60 && l <= 100, String(l));
+});
+
+test('sideways channel: the second swing reaches each line too, and the box is more than a few price steps high (gallery SM8)', async () => {
+  const { pricesOf, PRICES_MOST } = await import('../src/sideways.ts');
+  const count = (C: number[]) => { const b = fromCloses(C); return pricesOf({ cl: b.C, op: b.O } as never, 0, C.length - 1) };
+  assert.equal(count([50, 51, 52, 51, 50, 51, 52, 53]), 4); assert.equal(count(Array.from({ length: 40 }, (_, i) => 100 + i)), PRICES_MOST);
+  const B = fromCloses(series(9, 125)), all = confirmed(scanPatterns(B, limits({}))); assert.ok(all.length > 0 && all.every(p => (p.fingerprint.price_steps as number) >= 2));
+  assert.ok(confirmed(scanPatterns(B, limits({ maxSecond: 0.05 }))).every(p => (p.fingerprint.second_touch as number) <= 0.05));
+  /* the same channel in whole steps of a cheap stock: two steps high it is none */
+  const cheap = fromCloses(series(9, 125).map(c => Math.round(c / 8))), shown = (o: Partial<typeof LIMITS>) => confirmed(scanPatterns(cheap, limits({ maxShare: 1, minHeightAtr: 0, ...o })));
+  assert.ok(shown({ minPrices: 5 }).every(p => (p.fingerprint.price_steps as number) >= 5) && shown({ minPrices: 5 }).length <= shown({}).length);
 });
