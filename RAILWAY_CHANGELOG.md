@@ -8,6 +8,8 @@
 - **2. `main` `558195912` → `36d4316f7`** (fast-forward, 14:55:49 UTC): **`edge-bff` (the beta) `7af3078c`** SUCCESS (`/version` `36d4316f7`, `/ready` 200) and **`telegram-monitor` `000e2d2a`** (its watch path: the source `Screener_Table_Health`). No variable, no migration. Rollback: redeploy `955e77bf` and `e06db09f`.
 - **Read back:** over the private network (`live_check.py`, job `90f8115f`, `VAR_REMOVED`): VERDICT PASS; the seven questions of the check round (position in band, the Donchian line, "Unexplained price move", top 3 brokers, no size without a cap, two refusals) answered right on the real table; the usual columns for 862 of 862 stocks; the 11 presets both Screeners have: the same 184 stocks; median 8 ms, longest 11 ms.
 - **Not read back:** the page as a signed-in user; a Telegram message of the new kind (none is due while the service is well).
+- **3. `main` `45b1df06b` → `b38e87442`** (fast-forward, 15:57:23 UTC): documents only (three line numbers of `SCREENER_ONBOARDING.md` that left CI's `screener-worker` red, UD652). **`telegram-monitor` `3cc015ee`** SUCCESS, the same code with its README (its watch path holds the file); `edge-bff` not deployed. Rollback: redeploy `000e2d2a`.
+- **The watch, an hour later (15:56 UTC):** edge-bff looked the service's address up 22 times since 14:57 UTC and wrote no `table_health_unreadable`; no error in the three services.
 - **What the live site sees:** nothing (`6c739f7f`); telegram-monitor serves its messages as before.
 
 ## 2026-12-26 — UD926: the new Screener's "Days" is "SMA length", "EMA length", "RSI length", with the value; `screener-table` `fef12b0d`, the beta (`edge-bff`) on `d6155b11f`
