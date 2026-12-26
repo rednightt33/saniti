@@ -242,7 +242,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Pintu aset (crypto) | `feature/crypto-pages-ud706-publish-notice` | asset-publisher tells when its hourly run failed, is late, or runs again (telegram-monitor source Asset_Publish) | `05a2747b` | beta |
 | Pintu aset (crypto) | `feature/crypto-pages-t3` | EXEC-CRYPTO-PAGES T3: the live prices of a coin in the Terminal (beta, administrator) | `257a1467f` | beta |
 | Pintu aset (crypto) | `feature/asset-price-onboarding-doc` | ASSET_PRICE_ONBOARDING.md: the road of a new asset's prices from the outside source to the Terminal | `257a1467f` | beta |
-| Pintu aset (crypto) | `feature/tab-live-price` | The price in the EDGE tabs is the live price, digit by digit (way 8) | `0629a8e46` | branch |
+| Pintu aset (crypto) | `feature/tab-live-price` | The price in the EDGE tabs is the live price, digit by digit (way 8) | `0629a8e46` | beta |
 | Update broker Stockbit | `feature/stockbit-side-steps` | stockbit-updater: the event reload and the stock lists run beside the broker load and the Feature steps, joined before the Radar | `96c93a2b5` | beta |
 | Update broker Stockbit | `feature/round-functions-jit-off` | refresh_feature_02, _06 and _03 run with jit = off (migration 20261215_010) | `9ccdd69e9` | beta |
 | Update broker Stockbit | `feature/feature-02-06-batch-functions` | Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD588) | `fcb333865` | beta |
@@ -558,7 +558,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tabel: jarak kolom | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: gambar dan sumbu harga | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Catatan data pribadi | EXEC-ALERT-TELEGRAM | 1 | 0 | 0 | 0 | 1 | 0 |
-| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES | 30 | 0 | 24 | 4 | 2 | 0 |
+| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES | 30 | 0 | 28 | 0 | 2 | 0 |
 | Update broker Stockbit | EXEC-STOCKBIT-UPDATER, EXEC-STOCKBIT-ACTIVITY, EXEC-STOCKBIT-DAILY-SPEED | 3 | 0 | 3 | 0 | 0 | 0 |
 | Railway config | EXEC-WAKE-FIXES | 1 | 0 | 0 | 0 | 1 | 0 |
 | Terminal: pembukaan halaman (UD600, UD601) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
@@ -600,7 +600,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | terminal-api dan publisher | EXEC-CRYPTO-PAGES | 1 | 0 | 1 | 0 | 0 | 0 |
 | Dokumen dan CI | EXEC-CRYPTO-PAGES | 2 | 0 | 2 | 0 | 0 | 0 |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | EXEC-REFINE-23DEC | 3 | 0 | 0 | 3 | 0 | 0 |
-| Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2984,10 +2984,10 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1167` | a coin's tab in EDGE without its logo | `7a2dc08b3` | beta | M1167 | 0 |
 | `errors/M1170` | every opening of a Terminal tab waited for one more file from another region | `15c1da92e` | beta | M1170 | 0 |
 | `errors/M1171` | tabs not shown kept drawing their live prices | `15c1da92e` | beta | M1171 | 0 |
-| `errors/M1172` | an opening waited now and then for the database's disk | `5460dc6bf` | branch | M1172 | 0 |
-| `errors/M1173` | a ticker is slow the first time and as slow when it comes back | `a64c25874` | branch | M1173 | 0 |
-| `errors/M1174` | every change of ticker kept the ended page in memory again | `a64c25874` | branch | M1174 | 0 |
-| `errors/M1175` | a coin's tab loses its price and its change from 10 % on | `0629a8e46` | branch | M1175 | 0 |
+| `errors/M1172` | an opening waited now and then for the database's disk | `5460dc6bf` | beta | M1172 | 0 |
+| `errors/M1173` | a ticker is slow the first time and as slow when it comes back | `a64c25874` | beta | M1173 | 0 |
+| `errors/M1174` | every change of ticker kept the ended page in memory again | `a64c25874` | beta | M1174 | 0 |
+| `errors/M1175` | a coin's tab loses its price and its change from 10 % on | `0629a8e46` | beta | M1175 | 0 |
 
 ### Update broker Stockbit (3)
 
@@ -3450,7 +3450,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1168` | an alert's chart opened without the alert's layout | `0629a8e46` | branch | M1168 | 0 |
+| `errors/M1168` | an alert's chart opened without the alert's layout | `0629a8e46` | beta | M1168 | 0 |
 
 ## Hitungan per status
 
