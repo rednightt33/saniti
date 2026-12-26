@@ -340,7 +340,7 @@ export default defineRailway(() => {
         "/apps/screener-worker/package.json", "/apps/screener-worker/src/**", "/apps/edge-bff/screener/src/core/**",
         "/apps/edge-bff/backtest/src/core/**", "/apps/edge-bff/terminal/src/calc/**", "/apps/edge-bff/terminal/src/lab/**",
         "/apps/edge-bff/terminal/src/data/flowRegistry.json", "/apps/edge-bff/terminal/src/data/indRegistry.json",
-        "/apps/edge-bff/shared/broker-entries.ts", "/apps/backtest-worker/src/terminal.ts", "/apps/backtest-worker/loader/**"] },
+        "/apps/edge-bff/shared/broker-entries.ts", "/apps/edge-bff/shared/candle-pack.ts", "/apps/backtest-worker/src/terminal.ts", "/apps/backtest-worker/loader/**"] },
     healthcheck: "/ready",
     healthcheckTimeout: 300,
     replicas: { "sfo": 1 },

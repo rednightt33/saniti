@@ -412,6 +412,19 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   the Direction filter 41-48 ms, a sort 22-34 ms; the candles come from the stock's published files (CP70 B, rule 6: by
   their sha256 from the browser's file cache), so a chart no longer waits for a sleeping worker; to be measured on the
   beta.
+  The layout of mockup v3 and the instant chart (CP238 to CP241, 2026-12-26; same sandbox), built to the rules above:
+  - *Rule 7*: a click on another stock to its chart drawn 279 → 6 ms with files made to take 250 ms (`check.mjs` IN1), no file read while the
+    list is browsed; the candles of 20 stocks are 28 to 36 KB, 35 rows are asked at an opening.
+  - *An opening in the shell*, 200 ms added to every request, `origin/main` b4e298511 against the branch, medians of four, ms from the
+    click to the list / to the first chart: a first visit 1,072 / 1,529 → 814 / 1,054; opened again 525 / 970 → 520 / 543; a reload
+    1,761 / 2,202 → 1,762 / 1,788. The page's work at an opening is one task of about 90 ms (main 80): it had been two, 205 ms, until the
+    columns were chosen before the first drawing and the heatmap's open families were counted, not tried one by one (ERRORS M1424).
+  - *Section 7.2, principle 1*: the kept candles are answered from edge-bff's memory (about 1 to 2 KB a stock); the table they are stored in is
+    read beside the requests only, after a start and when a newer result is stored.
+  - *Rule 3, a drag of a control*: a border between the panels over 60 moves at a 4x slower processor, layout and style a move: 82 →
+    16 to 21 ms beside the chart, 46 → 10 ms under it (`check.mjs` SP2): the sizes stand on the two grids, not in an inherited custom property, and
+    the list, the heatmap and the filters are fitted once the border rests.
+  To be measured on the beta.
   The longer first view (EXEC-REFINE-23DEC D5, 2026-12-23; same sandbox, the made-up market, 1440 px, a 4x slower
   processor, each frame that moved the view, before → after): a wheel's zoom on a pattern of its own timeframe 5.2-7.2 →
   4.8-7.9 ms median, at most 10.1 → 12.2 ms, none over 16.7 ms; the longest daily pattern on 1h candles 12.5 → 9.9 ms

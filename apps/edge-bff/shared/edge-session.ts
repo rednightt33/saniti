@@ -158,6 +158,7 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'edge.corp_actions.history', match:'exact', area:'local', kind:'browser', where:'Corporate Actions', what:'the History panel folded to its rail (EXEC-REFINE-17DEC RF18)' },
   // EXEC-CHART-PATTERNS PS-R2 (CP62 2B): a lab tab's page; its capability stays out of the public shell copy
   // (shared/build-shell.mjs leaves a lab tab's cap out of static/edge-session.js; catalog/storage_sync.json keeps it)
+  { key:'edge.pattern_split', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the sizes of the panels' },
   { key:'edge.pattern_poles', match:'exact', area:'local', kind:'user', sync:true, cap:'pattern_scan.view', where:'a lab tab\'s page', what:'the pole starts set on chart patterns, for the targets they give' },
   // EXEC-SCREENER-SIMPLE stage 3: a lab tab's page
   { key:'scrn.saved', match:'exact', area:'local', kind:'user', sync:true, cap:'screener2.view', where:'a lab tab\'s page', what:'the screens a person saved: their conditions and filters, under a name' },

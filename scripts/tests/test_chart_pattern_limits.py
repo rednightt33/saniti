@@ -184,12 +184,12 @@ def _docs():
     read = lambda p: json.loads(p.read_text())
     wave = read(L.LABELS_A)
     return L, copy.deepcopy, {'items': read(L.LABELS)['items'], 'witems': read(L.LABELS_W)['items'], 'aitems': wave['items'], 'pull': read(L.LABELS_P),
-                               'outcomes': read(L.OUTCOMES_P), 'pole': read(L.POLE_CUT_P), 'with': wave.get('pole_cut')}
+                               'outcomes': read(L.OUTCOMES_P), 'pole': read(L.POLE_CUT_P), 'with': wave.get('pole_cut'), 'sideways': (read(L.LABELS_S), read(L.PASSED_S))}
 
 
 def _render(L, d, pending=None, **over):
     k = {**d, **over}
-    return L.render(k['items'], k['witems'], k['aitems'], L.pullback_items(k['pull']), k['outcomes'], k['pole'], k['with'], pending)
+    return L.render(k['items'], k['witems'], k['aitems'], L.pullback_items(k['pull']), k['outcomes'], k['pole'], k['with'], pending, k['sideways'])
 
 
 def test_box_labels_read_with_another_pole_reader_or_with_none_named_are_refused():
@@ -308,3 +308,60 @@ def test_a_thin_band_of_the_chance_table_takes_the_share_of_the_band_before_it_t
     share = [float(x) for x in re.search(cls + r': \[([^\]]+)\]', text).group(1).split(', ')]
     both = round((rows[2]['went_on'] + rows[3]['went_on']) / (rows[2]['shown'] + rows[3]['shown']), 2)
     assert share[2] == share[3] == both and both != 1.0, share
+
+
+def _sideways(text, name):
+    import json
+    body = re.search(rf'{name} = \{{\n  strict: \{{ (.+?) \}},\n  loose: \{{ (.+?) \}},', text)
+    return [{k: json.loads(v) for k, v in (x.split(': ') for x in part.split(', '))} for part in body.groups()]
+
+
+def test_the_sideways_limits_hold_the_users_definition_and_loose_shows_all_strict_shows():
+    """CP221: the zigzag of a box of the chart's own timeframe is the user's word, whatever the answers would allow, and a
+    limit the passed-over boxes move in Strict moves in Loose too, so a box Strict shows is always one Loose shows"""
+    L, copy, d = _docs()
+    for doc in (d['sideways'], ({'items': [{**i, 'swings': 1} if i['answer'] == 'Y' else i for i in d['sideways'][0]['items']]}, d['sideways'][1])):
+        text = '\n'.join(L.sideways_blocks(*doc))
+        for name in ('SIDEWAYS_LIMITS', 'SIDEWAYS_LOW_LIMITS'):
+            strict, loose = _sideways(text, name)
+            for lim in L.LIMITS_S:
+                assert L.looser(lim, strict[lim[0]], loose[lim[0]]) == loose[lim[0]], (name, lim[0], strict, loose)
+        assert all(p['minSwings'] >= 4 and p['minTurns'] >= 4 for p in _sideways(text, 'SIDEWAYS_LIMITS')) and all(p['minTurns'] >= 3 for p in _sideways(text, 'SIDEWAYS_LOW_LIMITS'))
+        # the public rule under both sizes: two touches a line, three weeks; the height is never bounded by the agent's eye
+        assert all(p['minEach'] >= 2 and p['minBars'] >= 15 for n in ('SIDEWAYS_LIMITS', 'SIDEWAYS_LOW_LIMITS') for p in _sideways(text, n)) and not any('maxShare' in v for v in L.EYE_S.values())
+        # a box the user refused with a reason passes neither profile on the figure that reads it (gallery SE8 g04); a box of the
+        # chart's own timeframe is asked no fewer bars than a lower one's
+        named = [i for i in doc[0]['items'] if i.get('named') and i['named'] != 'far']
+        level = [i for i in doc[0]['items'] if i.get('named') == 'far']
+        assert level and all(i['far'] > _sideways(text, 'SIDEWAYS_LIMITS')[0]['maxFar'] for i in level)      # gallery SM6: A and B level, Strict
+        both = [p for n in ('SIDEWAYS_LIMITS', 'SIDEWAYS_LOW_LIMITS') for p in _sideways(text, n)]
+        assert named and all(not L.passes(i, l, p[l[0]]) for i in named for l in L.LIMITS_S if l[1] == i['named'] for p in both)
+        assert all(m['minBars'] >= w['minBars'] for m, w in zip(_sideways(text, 'SIDEWAYS_LIMITS'), _sideways(text, 'SIDEWAYS_LOW_LIMITS')))
+        # Strict asks tops as level as in the boxes the user drew or praised (gallery SM5's sketch)
+        level = [i['step'] for i in doc[0]['items'] if i['kind'] == 'case' and i['answer'] == 'Y']
+        assert max(level) <= _sideways(text, 'SIDEWAYS_LIMITS')[0]['maxStep'] <= max(level) + 0.002
+        # Strict is never wider than in the last gallery that met its target
+        assert all(L.tighter(l, _sideways(text, n)[0][l[0]], held[l[0]]) == _sideways(text, n)[0][l[0]] for n, held in L.HELD_S.items() for l in L.LIMITS_S if l[0] in held)
+        # every box the user drew with lines of their own passes Strict (galleries SE8 to SM7, HYPE/USDT), as a common channel or as a
+        # complete one; the ones they praised pass Loose
+        main = _sideways(text, 'SIDEWAYS_LIMITS')
+        EXCUSED = {'bars': 'fullBars', 'bow': None, 'far': None}
+
+        def holds(i, p):
+            full = i['full'] <= p['maxFull']
+            return all(L.passes(i, l, p[l[0]]) or full and l[1] in EXCUSED and (EXCUSED[l[1]] is None or i[l[1]] <= p[EXCUSED[l[1]]]) for l in L.LIMITS_S)
+        drawn = [i for i in doc[0]['items'] if i.get('drawn')]
+        if all(i['swings'] >= 4 for i in drawn):                 # not in the copy this test spoils above
+            assert len(drawn) >= 5 and all(holds(i, main[0]) for i in drawn), [i['id'] for i in drawn if not holds(i, main[0])]
+            assert all(holds(i, main[1]) for i in doc[0]['items'] if i['kind'] == 'case' and i['answer'] == 'Y')
+        assert main[0]['minReal'] >= 3 and 0 < main[0]['maxFull'] < main[0]['maxStep'] and main[0]['fullBars'] >= main[0]['maxBars']
+        spike = min(i['entry'] for i in doc[0]['items'] if i['answer'] in L.ACCEPT_S)
+        assert spike >= 3 and all(p['minEntryBars'] >= spike for n in ('SIDEWAYS_LIMITS', 'SIDEWAYS_LOW_LIMITS') for p in _sideways(text, n))
+
+
+def test_a_sideways_answer_letter_no_set_holds_stops_the_derivation():
+    L, copy, d = _docs()
+    doc = copy(d['sideways'][0])
+    doc['items'][0]['answer'] = 'Q'
+    with pytest.raises(SystemExit, match='Q'):
+        L.sideways_blocks(doc, d['sideways'][1])

@@ -8,7 +8,6 @@ import { FLAG_V0, FLAG_V0_LOOSE } from '../src/index.ts';
 import { scan, type Detector } from '../src/core.ts';
 import { consolidation } from '../src/consolidation.ts';
 import { reversal } from '../src/reversal.ts';
-import { sideways } from '../src/sideways.ts';
 import { wave } from '../src/wave.ts';
 
 function rng(seed: number) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
@@ -24,8 +23,9 @@ function walk(seed: number, n: number) {
   return B;
 }
 const cut = (B: ReturnType<typeof walk>, n: number) => Object.fromEntries(Object.entries(B).map(([k, v]) => [k, v.slice(0, n)])) as unknown as ReturnType<typeof walk>;
-/* the families that have `passes`; one that gains it enters here by itself through the list below */
-const FAMILIES: Detector[] = [reversal, consolidation, wave, sideways];
+/* the families whose candidates wait for their breakout under rules that `passes` asks. The sideways channel is not one: its
+   boxes are found at the breakout, so it answers no at every bar before it (sideways.test.ts: the breakout is its first event) */
+const FAMILIES: Detector[] = [reversal, consolidation, wave];
 
 for(const det of FAMILIES) test(`${det.family}: asking whether the rules pass and stating them agree at every bar`, () => {
   assert.equal(typeof det.passes, 'function');
@@ -40,5 +40,5 @@ for(const det of FAMILIES) test(`${det.family}: asking whether the rules pass an
     }
   }
   assert.ok(shown > 20, `the walks show too few ${det.family} patterns to prove anything (${shown})`);
-  if(!det.quietBeforeBreakout) assert.ok(open > 0, `no ${det.family} pattern is still open at the end of a walk`);
+  assert.ok(open > 0, `no ${det.family} pattern is still open at the end of a walk`);
 });

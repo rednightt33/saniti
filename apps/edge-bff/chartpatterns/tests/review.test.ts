@@ -6,18 +6,16 @@ import { FLAG_V0, configProblems, scanPatterns } from '../src/index.ts';
 import { knownBy } from '../src/causal.ts';
 
 const bad = (o: object) => configProblems({ ...FLAG_V0, ...o } as typeof FLAG_V0).length > 0;
-test('a profile: marks per type, the touch base, the naming tolerance and min against max are validated', () => {
+test('a profile: marks per type, the naming tolerance and min against max are validated', () => {
   assert.deepEqual(configProblems(FLAG_V0), []);
   for(const m of [{ bulish_flag: 0.7 }, [0.7], { bullish_tight_flag: 0.7 }, { bullish_flag: NaN }]) assert.ok(bad({ volumeDriesUpMax: m }), JSON.stringify(m));
   assert.ok(!bad({ volumeDriesUpMax: { bearish_pennant: 0.5 } }) && !bad({ volumeDriesUpMax: {} }));
-  assert.ok(bad({ base: { ...FLAG_V0.base, textbookMinBars: { rally_base_dropp: 21 } } }));
-  for(const t of [{ ...FLAG_V0.base.touch, maxDepth: NaN }, { ...FLAG_V0.base.touch, maxBaseBars: -1 }, { ...FLAG_V0.base.touch, tolAtr: 'x' }, undefined]) assert.ok(bad({ base: { ...FLAG_V0.base, touch: t } }));
   for(const v of [NaN, -5]) assert.ok(bad({ consolidation: { ...FLAG_V0.consolidation, levelTol: v } }));
-  assert.ok(bad({ sideways: { ...FLAG_V0.sideways, minBars: 70, maxBars: 60 } }) && bad({ wave: { minBars: 9, maxBars: 4 } }));
+  assert.ok(bad({ sideways: { ...FLAG_V0.sideways, main: { ...FLAG_V0.sideways.main, minBars: 70, maxBars: 60 } } }) && bad({ sideways: { ...FLAG_V0.sideways, low: { ...FLAG_V0.sideways.low, maxOneSide: 2 } } }) && bad({ wave: { minBars: 9, maxBars: 4 } }));
   /* across keys: a mark or a second limit the first limit makes unreachable */
-  for(const o of [{ tight: { ...FLAG_V0.tight, textbookMinPauseBars: 200 } }, { base: { ...FLAG_V0.base, textbookMinBars: { rally_base_drop: 100 } } }, { sideways: { ...FLAG_V0.sideways, lowerTfBelowBars: 5 } },
-    { base: { ...FLAG_V0.base, touch: { ...FLAG_V0.base.touch, maxBaseBars: 5 } } }, { reversal: { ...FLAG_V0.reversal, minSeparation: 200 } }]) assert.ok(bad(o), JSON.stringify(o));
-  assert.ok(!bad({ sideways: { ...FLAG_V0.sideways, lowerTfBelowBars: 0 } }));
+  for(const o of [{ tight: { ...FLAG_V0.tight, textbookMinPauseBars: 200 } }, { sideways: { ...FLAG_V0.sideways, lowerTfSize: -1 } },
+    { reversal: { ...FLAG_V0.reversal, minSeparation: 200 } }]) assert.ok(bad(o), JSON.stringify(o));
+  assert.ok(!bad({ sideways: { ...FLAG_V0.sideways, lowerTfSize: 0 } }));
 });
 
 /* the wave fixture of wave.test.ts: a quiet start, a pole of 30 to 130, a correction of k bars down to 125, then up */

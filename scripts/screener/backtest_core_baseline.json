@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
-  "base_commit": "61c8132e518014ecf5e92f49de19ac3433cbc065",
-  "recorded_on": "3d45147b5478d367cb4ae9f0a08c07102f66d173",
-  "recorded_at": "2026-12-25",
-  "engine_version": "d6c2064e9da44c00",
-  "base_engine_version": "da28d0a117d20d90",
-  "registry_version": "7621a55d41cd6cfd",
-  "core_tree": "66613c0e801cafad0e8f868e06b60c95f7427f0b374e5f513e84212c796aed4f",
+  "base_commit": "500695d33b35452990e900730865f07ad86b616d",
+  "recorded_on": "e64e37d5260dc8fbd7853cd62458c14fd531e864",
+  "recorded_at": "2026-12-26",
+  "engine_version": "aa741bef5fcc67f5",
+  "base_engine_version": "d6c2064e9da44c00",
+  "registry_version": "9b8c2a762b87dc6f",
+  "core_tree": "60c17f22a1c1a473d999f6ffd5c0fdd5b16261ce544add548e8e96d185c5eb78",
   "core_files": 22,
   "exec": {
-    "section": "EXEC-CRYPTO-PAGES",
-    "decision": "Ok (to: \"Boleh saya pasang T2 ke beta sekarang: ... mencatat persetujuan Anda untuk perubahan rumus harga di bawah 1, lalu push ke main?\"); T0 itself: \"Setuju semua usulan\" (proposal 3: the formulas go to main with T2)",
-    "date": "2026-12-25"
+    "section": "EXEC-CHART-PATTERNS",
+    "decision": "w24: yang seperti ini jangan ada harusnya, horizontal line bawah tidak di  touch sama sekali / kalua titik ini touch ke horizontal line Bawah, baru pantas disebuty sideways",
+    "date": "2026-12-26"
   },
-  "note": "backtest-registry.json: the version and the formula file's hash alone (T0's formulas); no core code changed"
+  "note": "The chart pattern engine's sideways channel (CP221 to CP233) and the two Base kinds taken out (CP217), on the merged tree; the Terminal's lab indicator I68 and Pattern Scan read it, no Backtest or Screener condition does"
 }

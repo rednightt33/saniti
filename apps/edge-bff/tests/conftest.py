@@ -216,6 +216,7 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261217_021_edge_bff_pattern_scan_capability.sql').read_text())
             # EXEC-CHART-PATTERNS PS-R3, CP63: the 15m timeframe in the stored results and the port's events
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261218_020_edge_bff_pattern_scan_15m.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261226_010_edge_bff_pattern_scan_candles.sql').read_text())
             # EXEC-ALERT-LINE-GAP UD465: the line alerts within the alerts held (5 of 25)
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261218_030_edge_bff_line_alerts.sql').read_text())
             # UD467 (check round r2 D-03): a firing held until the owner's schedule opens
