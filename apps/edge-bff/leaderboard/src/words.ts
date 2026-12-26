@@ -160,7 +160,7 @@ export const W = {
   f6: {
     title: 'Institution vs retail', sides: ['Inst. net above retail net', 'Retail net above inst. net'], sideSub: ['Score · highest first', 'Score · lowest first'],
     short: (w: string, c: string) => `Net of institutional-heavy brokers against retail-heavy brokers, ÷ total buy · ${wl(w, c)}`,
-    foot: (all: boolean) => `Score = (net of institutional-heavy brokers − net of retail-heavy brokers) ÷ the stock's total buy × 100, Regular board${all ? ' (FL34)' : ''}; mixed and niche brokers left out`,
+    foot: (all: boolean) => `Score = (net of institutional-heavy brokers − net of retail-heavy brokers) ÷ total buy × 100, Regular board${all ? ' (FL34)' : ''}; mixed and niche brokers left out`,
     bar: 'Bar: the score, against the strongest in this list.',
     read: 'Broker labels describe their usual clients, not each trade. Mixed and niche brokers are left out. The score can pass ±100.',
     ex: (t: string, v: string) => `${t} scores ${v}`,
