@@ -66,9 +66,9 @@ adalah wajib Top Trader Account Ratio, Top Trader Position Ratio, Taker Buy/Sell
 **Di luar rencana ini:** footprint (perlu file transaksi mentah 741 GB terkompresi), order book (132 GB; arsipnya hanya kedalaman pada 0,2 sampai 5 % dari harga, sejak 2023), pembaruan harian, data live,
 tampilan di Terminal. Pembaruan funding harian butuh API Binance, yang menolak server AS (451 dari kontainer sesi; semua layanan kripto di Railway juga di AS, belum diuji).
 
-**Pertanyaan ke user (2026-12-26, belum dijawab):**
+**Pertanyaan ke user (2026-12-26; D-1, D-3 dan D-4 belum dijawab):**
 - D-1: footprint dan order book ditunda ke tahap 2, atau ikut sekarang?
-- D-2: likuidasi: dilewati, atau dibuatkan perekam live yang terpisah (server di luar AS)?
+- D-2: likuidasi (dijawab 2026-12-26: "Oke, liquidation tidak apa-apa"): dilewati.
 - D-3: `DATA` (Data Network) dipasangkan dengan `DATAIPUSDT` hanya dari nama dan harga; ikut bila lolos uji harga?
 - D-4: go untuk langkah 1.
 
