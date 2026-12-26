@@ -1,0 +1,30 @@
+{
+  "about": "UD666 (the user 2026-12-26: \"yes pls\", to \"Mau saya sembunyikan juga setelan dan rumus EDGE Volatile di Screener dan Backtest?\"): what everyone but the admin on the beta gets of an indicator whose original is the admin's (LIVE_PROMOTION.md, \"A served display\"). `indicators` is keyed by id: its words, and `tests`, the only conditions offered, as `<form>|<output>|<op>` of screener-registry.json with the words of each. No setting is offered and no other output: app/served.py cuts the catalog the Screener and the Backtest pages read, the two workers refuse the rest (screener/src/core/served.ts). Every entry of terminal/src/data/indRegistry.json with a `served` part has one here.",
+  "indicators": {
+    "I54": {
+      "description": "Shows when a price has moved unusually far from where it normally trades: far below is Oversold, far above is Overbought.",
+      "synonyms": ["Market temperature", "Oversold", "Overbought", "Stretched price"],
+      "outputs": {
+        "direction": "Normal",
+        "outside_up": "Overbought",
+        "outside_down": "Oversold",
+        "outside_any": "Oversold or Overbought",
+        "back_in_up": "Back to normal from Overbought",
+        "back_in_down": "Back to normal from Oversold",
+        "back_in_any": "Back to normal"
+      },
+      "tests": {
+        "state_value|outside_down|gt": "Oversold",
+        "event_value|outside_down|crosses_above": "Became Oversold",
+        "event_value|back_in_down|crosses_above": "Back to normal from Oversold",
+        "state_value|outside_up|gt": "Overbought",
+        "event_value|outside_up|crosses_above": "Became Overbought",
+        "event_value|back_in_up|crosses_above": "Back to normal from Overbought",
+        "state_value|outside_any|gt": "Oversold or Overbought",
+        "event_value|outside_any|crosses_above": "Became Oversold or Overbought",
+        "event_value|back_in_any|crosses_above": "Back to normal",
+        "state_value|direction|gt": "Normal"
+      }
+    }
+  }
+}

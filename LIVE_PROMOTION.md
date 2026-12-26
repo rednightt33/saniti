@@ -160,9 +160,19 @@ stays with the admin on the beta. Today EDGE Volatile (I54).
 - the figures: the publisher (`apps/terminal-publisher/volatile.py`, from the prices its run reads; the band held equal to the
   Terminal's formula by `tests/volatile_fixture.json`), the page family `volatile` at terminal-api, and `app/volatile.py`, which answers
   the holders of `terminal.indicator:I54` with the market's shares or one stock's levels, never with the file;
-- what it does not hide: the Screener and the Backtest still offer the indicator with its settings to the plans that hold it, and the
-  Backtest page's files hold the formula (EXEC.md UD666, asked). Tests: `terminal/tests/app/heat.test.ts`, `tests/test_volatile.py`,
-  `terminal-publisher/tests/test_volatile.py`.
+- the Screener and the Backtest (UD666, the user 2026-12-26: "yes pls"): everyone but the admin on the beta gets the indicator's public
+  face there, `screener/src/core/served.json`: its words and the conditions offered (Oversold, Became Oversold, Back to normal, ...), no
+  setting, no other output. edge-bff cuts the catalog both pages read (`app/served.py`), and names the faces of the account in the workers'
+  context (`served`): a setting or another output is refused, no answer tells the settings a condition runs with, and the Backtest's
+  sensitivity grid varies none of them (`screener/src/core/served.ts`). An alert and a visitor's example follow the same face. No page's
+  public build holds the original (the Backtest's and the Alerts page's did): `shared/release-filter.mjs` `servedFace`, `dropServed`,
+  `withoutServed`;
+- another indicator joins by its `served` part in the registry and its entry in `served.json`; no code changes;
+- what it does not hide: the days a condition is true, from which a patient reader may guess; a condition saved with changed settings by an
+  account without the original is refused with the way out (remove it and add it again); the new Screener (a lab tab, the admin's) has
+  words of its own that name the settings (EXEC.md EXEC-SCREENER-SIMPLE stage 5, before anyone else holds the tab).
+  Tests: `terminal/tests/app/heat.test.ts`, `tests/test_volatile.py`, `tests/test_served.py`, `tests/test_3f_public_bundles.py`
+  (`test_no_public_file_says_how_a_served_indicator_works`), `context.served` in the two workers' suites, `terminal-publisher/tests/test_volatile.py`.
 
 What is built:
 

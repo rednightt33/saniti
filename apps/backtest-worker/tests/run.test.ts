@@ -971,3 +971,20 @@ test('P4: a point-in-time Flow condition runs for a context with the right, and 
     assert.deepEqual(await refusal(runJob(early, { prior_trials: [], rights: ['flow_point_in_time'] }, refs, env({ url: flowFake.url, flow: on }))), ['ANCHOR_BEFORE_DATA', 'entry.conditions[0].test.rhs.params.anchor']);
   } finally { await flowFake.close() }
 });
+
+/* UD666 (screener core served.ts): the grid of a condition on an indicator the account has the public face of varies none of its settings
+   (its label and values would tell them); the run itself is the same. */
+test('context.served: the sensitivity grid never varies a setting of a served indicator', async () => {
+  const q = pageDefault('BBCA');
+  const flag = { id: 's1', kind: 'test', enabled: true, test: { kind: 'state', lhs: { kind: 'indicator', indicator: 'I54', output: 'outside_down' }, op: 'gt', rhs: { value: 0.5 } } } as unknown as Condition;
+  q.entry = { logic: 'any', at_least: 1, window_bars: 5, conditions: [flag] };
+  const own = await runJob(q, { prior_trials: [] }, refs, env()), face = await runJob(q, { prior_trials: [], served: ['I54'] }, refs, env());
+  assert.equal(own.robustness.sensitivity!.x_param, 'setting', 'control: the holder of the original gets the grid of a setting');
+  assert.deepEqual([face.robustness.sensitivity!.x_param, face.robustness.sensitivity!.x_label, face.robustness.sensitivity!.xs], ['none', null, [0.5]]);
+  assert.doesNotMatch(JSON.stringify(face), /ma_length|lookback_length|z_multiplier|MA Period|Rolling Lookback/);
+  assert.deepEqual(face.metrics, own.metrics);
+  // with another condition behind it, that one's threshold is the axis
+  q.entry.conditions = [flag, ...pageDefault('BBCA').entry.conditions];
+  const next = await runJob(q, { prior_trials: [], served: ['I54'] }, refs, env());
+  assert.equal(next.robustness.sensitivity!.x_param, 'value');
+});

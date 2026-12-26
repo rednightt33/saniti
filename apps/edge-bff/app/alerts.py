@@ -46,7 +46,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, StreamingResponse
 from psycopg.types.json import Jsonb
 
-from . import allow, drawing_sets
+from . import allow, drawing_sets, served
 from . import email_texts
 from .errors import display_name, plan_cap
 from .layouts import LAYOUT_ID, LayoutError, invalid, storable
@@ -241,6 +241,9 @@ def held_items(p, conditions):
     offers this account; wrong: one the plan does not include."""
     found = allow.outside(p, conditions, 'conditions')
     if found is None:
+        more = served.refusal(p, conditions, 'conditions')     # UD666: a served indicator by its public face only
+        if more:
+            raise invalid(*more)
         return
     kind, item, at = found
     capability = f'{allow.FAMILIES["screener"][kind]}:{item}'

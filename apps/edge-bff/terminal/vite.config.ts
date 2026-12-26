@@ -50,9 +50,9 @@ function classicScriptAtEnd(): Plugin {
 export function terminalConfig({ lab = false } = {}) {
   return {
     base: lab ? '/terminal-app/lab/' : '/terminal-app/',
-    plugins: [releaseFilter({ lab, served:true }), drawingInk(), classicScriptAtEnd(), labProbe({ lab })],
+    plugins: [releaseFilter({ lab }), drawingInk(), classicScriptAtEnd(), labProbe({ lab })],
     // the Web Worker's bundle takes only these (checker L1): the same filter, so the worker carries no lab item either
-    worker: { plugins: () => [releaseFilter({ lab, served:true })] },
+    worker: { plugins: () => [releaseFilter({ lab })] },
     /* '@edge-lab-algo' (FUTURE_PLAN EDGE-ALGO-FLOW): the EDGE algo of the Flow Timeline (app/algo/), the lab build only, apart
        from '@edge-lab': the workers import '@edge-lab' in Node for its formulas (apps/backtest-worker/loader), and a page
        module (its stylesheet, the DOM) must not reach them */

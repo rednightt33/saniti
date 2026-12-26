@@ -63,7 +63,7 @@ import time
 from fastapi import Depends, Request
 from fastapi.responses import JSONResponse, Response
 
-from . import releases, terminal_access
+from . import releases, served, terminal_access
 from .errors import Refusal, failure_class
 
 logger = logging.getLogger('edge_bff.examples')
@@ -374,10 +374,15 @@ def _names(value, ids, found):
     return found
 
 
+def _original(e):
+    """Whether a catalog entry is the original of a served indicator (app/served.py): it still holds settings."""
+    return isinstance(e, dict) and e.get('id') in served.FACES and bool(e.get('params'))
+
+
 def released_doc(doc, lab):
     """(the document as the narrowest principal sees it under this release file, the ids of `lab` it still names)."""
     from .catalog import tab_list
-    from .screener import PRESET_KIND, preset_reads
+    from .screener import PRESET_KIND, listed, preset_reads
     if not isinstance(doc, dict):
         return doc, _names(doc, lab, set())
     out, gone = doc, set()
@@ -391,6 +396,9 @@ def released_doc(doc, lab):
             not releases.held_back(releases.stage_of(PRESET_KIND, x['id'])) and not preset_reads(x, gone | lab))]
         if len(presets) != len(doc['presets']):
             out = {**out, 'presets': presets}
+    # UD666: a visitor's example shows an indicator whose original is the admin's by its public face
+    if any(_original(e) for e in listed(out, 'indicators')):
+        out = {**out, 'indicators': [served.face(e) if _original(e) else e for e in out['indicators']]}
     return out, _names(out, lab, set())
 
 
@@ -399,7 +407,7 @@ def released_view(tab, index, bodies):
     again (its sha256 and bytes in the index with it). Raises ExampleDataError('item_not_released') when a file still
     names an item that is not released; logs the ids (item ids, no data value)."""
     lab = not_released()
-    if index is None or not lab:
+    if index is None or not (lab or served.FACES):
         return index, bodies
     named, files, out = set(), dict(index['files']), {}
     for name, (sha, body) in bodies.items():

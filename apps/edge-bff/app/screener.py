@@ -35,7 +35,7 @@ from .errors import plan_cap
 from . import wake
 from .principal import Principal
 from .allow import NOTHING, context_of, digest, named
-from . import releases, shell_files
+from . import releases, served, shell_files
 from .catalog import holds_entry, holds_every, tab_hidden, tab_kind, timeframes_kept
 from .rights import ADMIN_RIGHTS, POINT_IN_TIME, refuse_context, rights_of
 from .watchlist import LISTS, PER_LIST, WatchlistStore
@@ -913,7 +913,8 @@ class Screeners:
           without `p`, a held-back (lab or preview) preset is (3f checker CAT-6). A kept held-back preset carries its
           stage as `release`;
         - EXEC-MULTI-TIMEFRAME F4: `timeframes` keeps only the intraday timeframes the session's allow holds (the list the
-          worker accepts; catalog.timeframes_kept), a held-back one marked with its stage.
+          worker accepts; catalog.timeframes_kept), a held-back one marked with its stage;
+        - UD666: an indicator whose original is the admin's is its public face for everyone else (served.face).
         Kept per what decides the answer: the document, the entries left out and the lab ones kept, the allow, and the
         presets held (their ids, so two principals share a copy only when they hold the same presets: 3f checker CAT-4,
         on the live site the admin's grants matched those of an account without screener.preset)."""
@@ -939,10 +940,12 @@ class Screeners:
         lab_presets_kept = frozenset(i for i in lab_presets if held is None or i in held)
         tf_allowed = '*' if allow is None else allow.get('timeframe', [])
         tfs, tfs_changed = timeframes_kept(index['timeframes'], tf_allowed)
-        if not out and not lab_kept and everything and held is None and not lab_presets_kept and not tfs_changed:
+        # UD666: an indicator whose original is the admin's, by its public face for everyone else (app/served.py)
+        faced = frozenset(served.ids(p)) & {entry['id'] for name, _, _, entry in index['items'] if name == 'indicators'}
+        if not out and not lab_kept and everything and held is None and not lab_presets_kept and not tfs_changed and not faced:
             return doc
         key = (doc.etag, frozenset(out), frozenset(lab_kept.items()), None if everything else dumps(allow), held,
-               lab_presets_kept, dumps(tfs) if tfs_changed else None)
+               lab_presets_kept, dumps(tfs) if tfs_changed else None, faced)
         hit = self.restricted.get(key)
         if hit is None:
             data = loads(doc.raw)
@@ -952,6 +955,8 @@ class Screeners:
                         data[name] = [({**e, 'release': lab_kept[item_key(name, e)]} if item_key(name, e) in lab_kept
                                        else e)
                                       for e in data[name] if item_key(name, e) not in out]
+                if faced:
+                    data['indicators'] = [served.face(e) if item_id(e) in faced else e for e in data['indicators']]
             if tfs_changed and isinstance(data, dict):
                 data['timeframes'] = tfs
             if not everything and isinstance(data, dict) and isinstance(data.get('presets'), list):
