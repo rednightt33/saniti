@@ -5,14 +5,15 @@ foreign flow buy = foreign buying (top-stock, FOREIGN) - foreign buying whose se
 domestic flow = the full-day flow (pull_full_day.py) - foreign flow; it is not stored.
 A date is kept only when: no row of the wrong side or investor; the foreign totals equal the full-day file's foreign_value; every
 result lies between 0 and the stock's flow (value, lots, trades); and three stocks read directly equal the subtraction.
+A window of the day already read is kept in OUT_DIR_windows until its date is written, so a stopped date goes on where it was (M1424).
 An expired token is read again from Railway every 5 minutes; a Stockbit round that runs goes first; 3 failed dates in a row stop it."""
-import csv,gzip,os,random,sys,threading,time
+import csv,gzip,json,os,random,shutil,sys,threading,time
 from concurrent.futures import ThreadPoolExecutor
 import sb, pull_full_day as full
 from pull_full_day import pgq
 R='/order-trade/running-trade'; A='RUNNING_TRADE_ACTION_TYPE_'; V='RUNNING_TRADE_INVESTOR_TYPE_FOREIGN_'; SIDE=('BUY','SELL')
 hm=lambda m:f'{m//60:02d}:{m%60:02d}'; EDGE=[480,541]+list(range(546,961,6))+[963,969,1020]
-stat={'req':0,'429':0,'other':0,'empty':0}; lock=threading.Lock(); pause=[0.0]; f=lambda x:float(str(x or 0).replace(',',''))
+stat={'req':0,'429':0,'other':0,'empty':0,'kept':0}; lock=threading.Lock(); pause=[0.0]; f=lambda x:float(str(x or 0).replace(',',''))
 class Expired(Exception): pass
 def rupiah(t):
     """a trade's value. The source writes 0 on whole dates (2026-05-06, ERRORS M1423); price x lots x 100 is the same figure
@@ -54,11 +55,20 @@ def read(d,buyer,passive,a=None,b=None,sym=None):
             if t['market_board']=='RG': o[t['id']]=(t['code'],rupiah(t),f(t['lot']))
         if not new or len(L)<100: return o
         cur=L[-1]['trade_number']
+def window(d,buyer,a,b,keep):
+    """read() of one time window, kept on disk: a date of 40 minutes that is stopped does not start from nothing"""
+    g=os.path.join(keep,d,f'{int(buyer)}_{a}_{b}.json.gz')
+    if os.path.exists(g):
+        with lock: stat['kept']+=1
+        with gzip.open(g,'rt') as h: return {i:(c,v,l) for i,c,v,l in json.load(h)}
+    o=read(d,buyer,True,a,b); os.makedirs(os.path.dirname(g),exist_ok=True)
+    with gzip.open(g+'.part','wt') as h: json.dump([[i,*x] for i,x in o.items()],h)
+    os.replace(g+'.part',g); return o
 def total(o):
     r={}
     for c,v,l in o.values(): x=r.setdefault(c,[0,0,0]); x[0]+=v; x[1]+=l; x[2]+=1
     return r
-def date(d,fulldir,ex):
+def date(d,fulldir,ex,keep):
     T={r['code']:r for r in csv.DictReader(gzip.open(os.path.join(fulldir,d+'.csv.gz'),'rt'))}
     G=lambda t,s:[f(T[t][s+'_'+k]) for k in ('value','lot','frequency')] if t in T else [0,0,0]
     try: F=full.date(d,ex,'FOREIGN')
@@ -71,7 +81,7 @@ def date(d,fulldir,ex):
         x=[t for t in set(T)|set(F['top_'+s]) if T.get(t,{}).get(s+'_value') and abs(f(F['top_'+s].get(t,[0])[0])-f(T[t][s+'_foreign_value']))>=1]
         if x: raise RuntimeError(f'{d}: foreign {s} total differs from the full-day file on {len(x)} codes, first {x[:3]}')
     W=[(i,a,b) for a,b in zip(EDGE,EDGE[1:]) for i in (0,1)]; P=({},{})
-    for (i,_,_),o in zip(W,ex.map(lambda w:read(d,w[0]==0,True,w[1],w[2]),W)): P[i].update(o)
+    for (i,_,_),o in zip(W,ex.map(lambda w:window(d,w[0]==0,w[1],w[2],keep),W)): P[i].update(o)
     P=[total(x) for x in P]; out={}; why=[]
     for t in sorted(set(T)|set(F['top_buy'])|set(F['top_sell'])|set(P[0])|set(P[1])):
         z=[]
@@ -100,7 +110,7 @@ def new_token():
     sb._T=t; return True
 def main():
     out,fulldir,a,b=sys.argv[1:5]; limit=float(sys.argv[5]) if len(sys.argv)>5 else 6400; os.makedirs(out,exist_ok=True)
-    D=sorted((n[:10] for n in os.listdir(fulldir) if n.endswith('.csv.gz') and a<=n[:10]<=b),reverse=True); t0=time.time(); bad=done=0; left=lambda:limit-(time.time()-t0)
+    D=sorted((n[:10] for n in os.listdir(fulldir) if n.endswith('.csv.gz') and a<=n[:10]<=b),reverse=True); t0=time.time(); bad=done=0; keep=out.rstrip('/')+'_windows'; left=lambda:limit-(time.time()-t0)
     with ThreadPoolExecutor(3) as ex:
         for n,d in enumerate(D,1):
             g=os.path.join(out,d+'.csv.gz')
@@ -111,12 +121,12 @@ def main():
                     if not w: print('a Stockbit round is running: waiting',flush=True)
                     w=1; time.sleep(60)
                 t1=time.time(); q=dict(stat)
-                try: o,S=date(d,fulldir,ex); bad=0
+                try: o,S=date(d,fulldir,ex,keep); bad=0
                 except Expired:
                     print('the token was refused (401): waiting for a new one',flush=True)
                     while not new_token() and left()>0: time.sleep(300)
                     continue
-                except RuntimeError as e: print('FAILED',str(e)[:400],flush=True); bad+=1; o=None
+                except RuntimeError as e: print('FAILED',str(e)[:400],flush=True); bad+=1; o=None; shutil.rmtree(os.path.join(keep,d),ignore_errors=True)   # refused: read again in full
                 break
             else: print('time is up: start again to go on',flush=True); break
             if o is None:
@@ -125,7 +135,7 @@ def main():
             with gzip.open(g+'.part','wt',newline='') as h:
                 w=csv.writer(h); K=('value','lot','frequency'); w.writerow(['date','code']+[x+k for x in ('foreign_flow_buy_','foreign_passive_buy_','foreign_flow_sell_','foreign_passive_sell_') for k in K])
                 for t,z in o.items(): w.writerow([d,t]+[round(x,2) for y in z for x in y])
-            os.rename(g+'.part',g); done+=1
+            os.rename(g+'.part',g); done+=1; shutil.rmtree(os.path.join(keep,d),ignore_errors=True)
             print(n,'of',len(D),d,round(time.time()-t1),'s',{k:stat[k]-q[k] for k in stat},'checked directly',S,flush=True)
     print('end: files',sum(x.endswith('.csv.gz') for x in os.listdir(out)),'of',len(D),'written now',done,round(time.time()-t0),'s',flush=True)
 if __name__=='__main__': main()
