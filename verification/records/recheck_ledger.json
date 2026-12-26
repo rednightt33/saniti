@@ -56540,11 +56540,11 @@
    "from": "fix"
   },
   {
-   "key": "errors/M1190",
-   "finding_id": "M1190",
+   "key": "errors/M1240",
+   "finding_id": "M1240",
    "title": "The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it",
    "errors": [
-    "M1190"
+    "M1240"
    ],
    "finding": "Found when the user asked, 2026-12-25: \"Tolong untuk pembuatan HTML diperhatikan slop MD, page performance, dll ... cek lagi apakah sudah di apply di HTMLnya.\" Check on the built file (verification/screener/new_screener/README.md): a press writes only the nodes that change; a border dragged at a 4x slower processor stays under 25 ms of layout and style a move; the Add window's settings stand on their columns' edges at every laptop width and on a phone; on touch each control answers at its middle; an answer that does not come shows Try again.",
    "fix_note": "verification/screener/new_screener/page.ts (draw, kids, same; perFrame), page.css, window.css",
@@ -56562,7 +56562,7 @@
    "status": "waiting",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1190"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1240"
   },
   {
    "key": "feature/screener-table",
@@ -56621,13 +56621,13 @@
    "step8_key": null
   },
   {
-   "key": "errors/M1191",
-   "finding_id": "M1191",
+   "key": "errors/M1241",
+   "finding_id": "M1241",
    "title": "A box ticked in the new Screener's filter bar went to another row",
    "errors": [
-    "M1191"
+    "M1241"
    ],
-   "finding": "ERRORS M1191 symptom: with \"Hide stale\" ticked, the box, its neighbours and the count of stocks moved from the first row of the filter bar to a third row (the user, 2026-12-26, version 1 of the HTML); over 18 widths and 12 choices 1,206 of 4,320 positions changed in version 2.",
+   "finding": "ERRORS M1241 symptom: with \"Hide stale\" ticked, the box, its neighbours and the count of stocks moved from the first row of the filter bar to a third row (the user, 2026-12-26, version 1 of the HTML); over 18 widths and 12 choices 1,206 of 4,320 positions changed in version 2.",
    "fix_note": "verification/screener/new_screener/page.ts (draw, kids, same; perFrame), page.css, window.css",
    "author_test": "By its author only: gates.cjs still, 18 widths, 12 choices, none moves.",
    "recheck_action": "",
@@ -56643,16 +56643,16 @@
    "status": "waiting",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1191"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1241"
   },
   {
-   "key": "errors/M1192",
-   "finding_id": "M1192",
+   "key": "errors/M1242",
+   "finding_id": "M1242",
    "title": "A blank band between the last row and the foot of the new Screener's table",
    "errors": [
-    "M1192"
+    "M1242"
    ],
-   "finding": "ERRORS M1192 symptom: 16 stocks in a window with room for 18 left two empty rows between the last stock and the foot (the user, 2026-12-26, version 3 of the HTML); with 2 stocks over ten rows.",
+   "finding": "ERRORS M1242 symptom: 16 stocks in a window with room for 18 left two empty rows between the last stock and the foot (the user, 2026-12-26, version 3 of the HTML); with 2 stocks over ten rows.",
    "fix_note": "verification/screener/new_screener/page.ts (fitRows), page.css",
    "author_test": "By its author only: gates.cjs look, five windows, many, some, few and no stocks, 10 and 25 rows a page.",
    "recheck_action": "",
@@ -56668,16 +56668,16 @@
    "status": "waiting",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1192"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1242"
   },
   {
-   "key": "errors/M1193",
-   "finding_id": "M1193",
+   "key": "errors/M1243",
+   "finding_id": "M1243",
    "title": "The new Screener's HTML was slow to open: it carried the older Screener's whole engine",
    "errors": [
-    "M1193"
+    "M1243"
    ],
-   "finding": "ERRORS M1193 symptom: the HTML of 1,895 KB worked 0.6 s before it stood still, 3.7 s on a processor four times slower (the user, 2026-12-26: \"load nya saja lumayan berat\").",
+   "finding": "ERRORS M1243 symptom: the HTML of 1,895 KB worked 0.6 s before it stood still, 3.7 s on a processor four times slower (the user, 2026-12-26: \"load nya saja lumayan berat\").",
    "fix_note": "verification/screener/new_screener/dummy.ts, sample.ts, purge.mjs, build.mjs; apps/screener-table/src/keys.ts, screen.ts, calc.ts (WITHIN moved)",
    "author_test": "By its author only: gates.cjs load, look.cjs (112 states against the page with every style), checks.cjs all and walk, the service tests.",
    "recheck_action": "",
@@ -56693,16 +56693,16 @@
    "status": "waiting",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1193"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1243"
   },
   {
-   "key": "errors/M1194",
-   "finding_id": "M1194",
+   "key": "errors/M1244",
+   "finding_id": "M1244",
    "title": "The new Screener's Add window: rows on their top edge, words where a choice belongs, groups that stayed behind the list",
    "errors": [
-    "M1194"
+    "M1244"
    ],
-   "finding": "ERRORS M1194 symptom: names, menus and buttons stood on the top edge of their row, one-filter indicators showed words that could not be changed in the column of the menus, numbers did not start on one edge and \"1000\" was cut, the groups did not follow the scroll (the user, 2026-12-26, against the Screener on main).",
+   "finding": "ERRORS M1244 symptom: names, menus and buttons stood on the top edge of their row, one-filter indicators showed words that could not be changed in the column of the menus, numbers did not start on one edge and \"1000\" was cut, the groups did not follow the scroll (the user, 2026-12-26, against the Screener on main).",
    "fix_note": "verification/screener/new_screener/page.ts, window.css",
    "author_test": "By its author only: gates.cjs look, 163 rows in four windows.",
    "recheck_action": "",
@@ -56719,16 +56719,16 @@
    "status": "waiting",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1194"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1244"
   },
   {
-   "key": "errors/M1195",
-   "finding_id": "M1195",
+   "key": "errors/M1245",
+   "finding_id": "M1245",
    "title": "At 125% zoom a line of the rows showed over a head that stays",
    "errors": [
-    "M1195"
+    "M1245"
    ],
-   "finding": "ERRORS M1195 symptom: at 125% one row of points of the text under it showed above the head of the Add window (17 of 255) and of the results table (232 of 255) while scrolling.",
+   "finding": "ERRORS M1245 symptom: at 125% one row of points of the text under it showed above the head of the Add window (17 of 255) and of the results table (232 of 255) while scrolling.",
    "fix_note": "verification/screener/new_screener/window.css, page.css",
    "author_test": "By its author only: gates.cjs look at 125% and 150%, three scroll places.",
    "recheck_action": "",
@@ -56744,16 +56744,16 @@
    "status": "waiting",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1195"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1245"
   },
   {
-   "key": "errors/M1196",
-   "finding_id": "M1196",
+   "key": "errors/M1246",
+   "finding_id": "M1246",
    "title": "The new Screener's catalog: a setting that changed nothing, and a number of brokers read in billions of rupiah",
    "errors": [
-    "M1196"
+    "M1246"
    ],
-   "finding": "ERRORS M1196 symptom: the four choices of FL54 \"Marked when\" gave one answer; FL23 \"Top 3, in %\" was labelled lots, and its \"Brokers adding\" was divided by a billion with a rupiah setting.",
+   "finding": "ERRORS M1246 symptom: the four choices of FL54 \"Marked when\" gave one answer; FL23 \"Top 3, in %\" was labelled lots, and its \"Brokers adding\" was divided by a billion with a rupiah setting.",
    "fix_note": "apps/screener-table/catalog.json, src/keys.ts (unitOf), src/screen.ts, src/duck.ts, src/series.json",
    "author_test": "By its author only: table.test.ts and service.test.ts on the invented market; the real files not calculated again.",
    "recheck_action": "",
@@ -56769,16 +56769,16 @@
    "status": "waiting",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1196"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1246"
   },
   {
-   "key": "errors/M1197",
-   "finding_id": "M1197",
+   "key": "errors/M1247",
+   "finding_id": "M1247",
    "title": "The new Screener's menus could not be scrolled to their end",
    "errors": [
-    "M1197"
+    "M1247"
    ],
-   "finding": "ERRORS M1197 symptom: in the menu More the last row of groups stayed half under the foot however far a person scrolled (the user, 2026-12-26); Presets and Radar stopped 21 to 100 px short.",
+   "finding": "ERRORS M1247 symptom: in the menu More the last row of groups stayed half under the foot however far a person scrolled (the user, 2026-12-26); Presets and Radar stopped 21 to 100 px short.",
    "fix_note": "verification/screener/new_screener/page.ts (the scroll listener, wholeMenu)",
    "author_test": "By its author only: gates.cjs ends, every list in three windows.",
    "recheck_action": "",
@@ -56794,16 +56794,16 @@
    "status": "waiting",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1197"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1247"
   },
   {
-   "key": "errors/M1198",
-   "finding_id": "M1198",
+   "key": "errors/M1248",
+   "finding_id": "M1248",
    "title": "The new Screener's builder was a white box down to the window's foot",
    "errors": [
-    "M1198"
+    "M1248"
    ],
-   "finding": "ERRORS M1198 symptom: with two conditions the builder's card ended 270 px under its last button, with one saved screen 550 px (the user, 2026-12-26).",
+   "finding": "ERRORS M1248 symptom: with two conditions the builder's card ended 270 px under its last button, with one saved screen 550 px (the user, 2026-12-26).",
    "fix_note": "verification/screener/new_screener/page.ts (fitRows), page.css",
    "author_test": "By its author only: gates.cjs look, 0, 1, 2 and 12 conditions in five windows.",
    "recheck_action": "",
@@ -56819,16 +56819,16 @@
    "status": "waiting",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1198"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1248"
   },
   {
-   "key": "errors/M1199",
-   "finding_id": "M1199",
+   "key": "errors/M1249",
+   "finding_id": "M1249",
    "title": "The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks",
    "errors": [
-    "M1199"
+    "M1249"
    ],
-   "finding": "ERRORS M1199 symptoms (1) to (8): up to 50 Tab stops in the table; one empty number marked both fields; the phone's rows unfilled and its fields under 16 px; wrong roles, two buttons without a name, no spoken count; a pill at 4.27:1; ticks of 14 px; sentences broken before a dot; the gear on the sort mark.",
+   "finding": "ERRORS M1249 symptoms (1) to (8): up to 50 Tab stops in the table; one empty number marked both fields; the phone's rows unfilled and its fields under 16 px; wrong roles, two buttons without a name, no spoken count; a pill at 4.27:1; ticks of 14 px; sentences broken before a dot; the gear on the sort mark.",
    "fix_note": "verification/screener/new_screener/page.ts, page.css, menus.css, window.css",
    "author_test": "By its author only: checks.cjs keys, axe-core in 57 states, gates.cjs look and still.",
    "recheck_action": "",
@@ -56844,7 +56844,7 @@
    "status": "waiting",
    "from": "fix",
    "area": "New Screener: the page on made-up data",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1199"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1249"
   }
  ]
 }

@@ -1,5 +1,5 @@
 /* The filter row: one line with the presets in it. No control changes its width, comes or goes with a choice, so nothing beside or
-   under it moves (KNOWN SLOP KS-09, ERRORS M1191; the user 2026-12-26). Widths: each button's longest usual text. */
+   under it moves (KNOWN SLOP KS-09, ERRORS M1241; the user 2026-12-26). Widths: each button's longest usual text. */
 .tb:has(>.frow){padding:14px 16px}.bx.frow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.frow .fb{justify-content:flex-start;gap:5px;flex:none;padding:0 10px}.frow .fbt{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.frow .fbn{flex:none}.frow .fb>.ic:last-child{margin-left:auto}
 .f-presets{width:112px}.f-radar{width:90px}.f-idx{width:126px}.f-sec{width:130px}.f-cap{width:112px}.f-adv,.f-price{width:126px}.f-more{width:82px}.frow .f-more .cnt{margin:0;width:16px;min-width:0;padding:0;text-align:center;flex:none}
 .frow .vl{width:1px;height:20px;background:var(--border);margin:0 5px}.frow .bx-a{margin-left:6px;color:var(--text-2);line-height:32px}.frow .bx-a[disabled]{visibility:hidden}.frow .bx-n{margin-left:14px;padding:0;min-width:112px}   /* beside the buttons, not at the row's far end (the user 2026-12-26, UD664 B); as wide as its longest, so Reset stays */

@@ -1,6 +1,6 @@
 /* Runs in Node when the page is built, never in the browser: the Screener's own formulas on its synthetic market of 94
    invented stocks (../old_refined_mockup/interactive/dummy.ts), read once for how the figures of each filter spread. The
-   page carries only that spread (dummy.ts); it used to carry this engine, 1.9 MB of it (ERRORS M1193). No market data. */
+   page carries only that spread (dummy.ts); it used to carry this engine, 1.9 MB of it (ERRORS M1243). No market data. */
 import * as St from '../../../apps/edge-bff/screener/src/state.ts';
 import * as En from '../../../apps/edge-bff/screener/src/entries.ts';
 import * as Fo from '../../../apps/edge-bff/screener/src/forms.ts';

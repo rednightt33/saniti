@@ -3436,16 +3436,16 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1190` | The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it | `7c28cc02d` | branch | M1190 | 0 |
-| `errors/M1191` | A box ticked in the new Screener's filter bar went to another row | `d64e6b718` | branch | M1191 | 0 |
-| `errors/M1192` | A blank band between the last row and the foot of the new Screener's table | `7ad6016c1` | branch | M1192 | 0 |
-| `errors/M1193` | The new Screener's HTML was slow to open: it carried the older Screener's whole engine | `7ad6016c1` | branch | M1193 | 0 |
-| `errors/M1194` | The new Screener's Add window: rows on their top edge, words where a choice belongs, groups that stayed behind the list | `d5de1b11e`, `8e607c00b` | branch | M1194 | 0 |
-| `errors/M1195` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e` | branch | M1195 | 0 |
-| `errors/M1196` | The new Screener's catalog: a setting that changed nothing, and a number of brokers read in billions of rupiah | `8e607c00b` | branch | M1196 | 0 |
-| `errors/M1197` | The new Screener's menus could not be scrolled to their end | `45357fef9` | branch | M1197 | 0 |
-| `errors/M1198` | The new Screener's builder was a white box down to the window's foot | `759ea3508` | branch | M1198 | 0 |
-| `errors/M1199` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508` | branch | M1199 | 0 |
+| `errors/M1240` | The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it | `7c28cc02d` | branch | M1240 | 0 |
+| `errors/M1241` | A box ticked in the new Screener's filter bar went to another row | `d64e6b718` | branch | M1241 | 0 |
+| `errors/M1242` | A blank band between the last row and the foot of the new Screener's table | `7ad6016c1` | branch | M1242 | 0 |
+| `errors/M1243` | The new Screener's HTML was slow to open: it carried the older Screener's whole engine | `7ad6016c1` | branch | M1243 | 0 |
+| `errors/M1244` | The new Screener's Add window: rows on their top edge, words where a choice belongs, groups that stayed behind the list | `d5de1b11e`, `8e607c00b` | branch | M1244 | 0 |
+| `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e` | branch | M1245 | 0 |
+| `errors/M1246` | The new Screener's catalog: a setting that changed nothing, and a number of brokers read in billions of rupiah | `8e607c00b` | branch | M1246 | 0 |
+| `errors/M1247` | The new Screener's menus could not be scrolled to their end | `45357fef9` | branch | M1247 | 0 |
+| `errors/M1248` | The new Screener's builder was a white box down to the window's foot | `759ea3508` | branch | M1248 | 0 |
+| `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508` | branch | M1249 | 0 |
 
 ## Hitungan per status
 

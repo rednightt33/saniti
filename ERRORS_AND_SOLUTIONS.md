@@ -24424,7 +24424,8 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson 2:** a changed rule is searched in the tests of every app (`apps/*/tests`, `verification/`) by the figure it changes, here `scaleMargins`, before the deploy is asked; a cancelled CI run is an unread one.
 
 
-### M1190 — The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it (found 2026-12-25 when the user asked "cek lagi apakah sudah di apply di HTMLnya"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
+<!-- M1240 to M1251 were M1190 to M1201 until the merge of `main` `b4e298511` (2026-12-26), whose own entries hold those numbers -->
+### M1240 — The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it (found 2026-12-25 when the user asked "cek lagi apakah sudah di apply di HTMLnya"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
 
 - **Symptom (measured on the mockup):** (1) every press wrote the whole table again; a border's drag took 47 ms of style work a move at a 4x slower processor. (2) In the Add window 61 rows
   broke their settings in the middle of a group. (3) On a touch screen the area of a preset's "!" covered the page, so other buttons did not answer. (4) "Try again" was in the page and not shown, and the broker list opened behind the window.
@@ -24437,9 +24438,9 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Seen after it was sent (the user, 2026-12-25: "gambar masih berantakan sih"):** the widths between 430 and 1152 px were on no list of the check, and the app's side panel is one of them: at 768 px a row of ticks stood past its card, at 1024 px the Add button was cut; two menus (More, Sectors) took the look of other parts because the menu's name was its class. Fixed the same day; measured at 620, 768, 900, 1024 and 1100 px, and every menu (`gates.cjs` look).
 - **Does not cover:** the pages that exist were not searched for (1) and (3); proposed as a search before the new page's stage 3.
 - **Lesson:** the checklist is run on a mockup before it is shown, not after the user asks; a touch area is tested by asking which element answers at each control's middle.
-- **Numbering:** written as M1151 on the branch; main's M1151 is the Terminal's ticker search, M1158 is main's too, so this one is M1190 (2026-12-26)
+- **Numbering:** written as M1151 on the branch; main's M1151 is the Terminal's ticker search, M1158 is main's too, so this one is M1240 (2026-12-26)
 
-### M1191 — A box ticked in the new Screener's filter bar went to another row (found 2026-12-26 by the user on version 1 of the HTML: "liat 1 dan 2 box merah saya cek malah pindah ke row paling awah"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
+### M1241 — A box ticked in the new Screener's filter bar went to another row (found 2026-12-26 by the user on version 1 of the HTML: "liat 1 dan 2 box merah saya cek malah pindah ke row paling awah"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
 
 - **Symptom.** With "Hide stale" ticked, the box, its neighbours and the count of stocks moved from the first row of the bar to a third row that was not there before.
 - **Root cause (measured).** A choice changed the width of the bar's parts: "Reset filters" came into the row, and each button was as wide as its own text ("All sectors", "Consumer Non-Cyclicals +1"), so the row broke at another place. Version 2 had taken the
@@ -24450,7 +24451,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed on the branch in the mockup; tested by its author only. The page built in stage 3 takes the same rule and the same gate.
 - **Lesson.** A layout checked in its first state is not checked: each state a person can put it in is measured against the first.
 
-### M1192 — A blank band between the last row and the foot of the new Screener's table (found 2026-12-26 by the user on version 3 of the HTML: "ini ada gap warna merah dekat kolom bottom"; a mockup on made-up data; fixed in `7ad6016c1`)
+### M1242 — A blank band between the last row and the foot of the new Screener's table (found 2026-12-26 by the user on version 3 of the HTML: "ini ada gap warna merah dekat kolom bottom"; a mockup on made-up data; fixed in `7ad6016c1`)
 
 - **Symptom.** 16 stocks in a window with room for 18: two empty rows between the last stock and "1-16 of 16". With 2 stocks the band was over ten rows high.
 - **Root cause (measured).** `fitRows` gave the table's box a fixed height, the whole rows the window has room for, whatever the number of rows in it. In five windows with many, some, few and no stocks the band was up to 377 px.
@@ -24460,18 +24461,18 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed on the branch in the mockup; tested by its author only. The page built in stage 3 takes the same rule and gate.
 - **Lesson.** The "whole rows" check only looked at a table with more rows than room; a list is measured with fewer rows than room too.
 
-### M1193 — The new Screener's HTML was slow to open: it carried the older Screener's whole engine (found 2026-12-26 by the user: "ini HTML statis, tapi load nya saja lumayan berat"; a mockup on made-up data; fixed in `7ad6016c1`)
+### M1243 — The new Screener's HTML was slow to open: it carried the older Screener's whole engine (found 2026-12-26 by the user: "ini HTML statis, tapi load nya saja lumayan berat"; a mockup on made-up data; fixed in `7ad6016c1`)
 
 - **Symptom.** 1,895 KB; 0.6 s of work before the page stood still in the agent's container, 3.7 s on a processor four times slower.
 - **Root cause (measured).** The mockup's server was the older Screener's engine with its registries (about 1 MB of script), a catalog of 470 KB for it, and an invented market it computed on every opening; 138 KB of an older page's styles for one window. The page itself is 55 KB.
 - **General class.** KNOWN SLOP KS-13: work done at each opening that could be done once, when the file is made. The page of stage 3 does not have it: its figures come from the service.
 - **Solution.** The engine runs when the file is built, once, for how each filter's figures spread (`sample.ts`); the browser draws invented figures from that and the service's own code (`apps/screener-table/src/screen.ts`) answers over them (`dummy.ts`). Styles no element can use are left out (`purge.mjs`).
   403 KB; the first stocks stand after 0.11 s, 0.57 s on the slower processor. `look.cjs`: 112 states of the page, 106 thousand elements, no style or place differs from the page with every style. `gates.cjs load` holds the size and the time.
-- **Also found.** `gates.cjs still` (M1191) read the filter row by a class the new row does not have, so since `e24b2e43f` it measured the heads only and passed (KNOWN SLOP KS-29). It reads the row's buttons again: none moves at 18 widths, and it fails when two buttons are given the width of their text.
+- **Also found.** `gates.cjs still` (M1241) read the filter row by a class the new row does not have, so since `e24b2e43f` it measured the heads only and passed (KNOWN SLOP KS-29). It reads the row's buttons again: none moves at 18 widths, and it fails when two buttons are given the width of their text.
 - **Status.** Fixed on the branch in the mockup; tested by its author only.
 - **Lesson.** A mockup has a load budget like a page; and a check whose selector finds nothing must not pass.
 
-### M1194 — The new Screener's Add window: rows on their top edge, words where a choice belongs, groups that stayed behind the list (found 2026-12-26 by the user on version 4 of the HTML: "coba refer dari sisi alignment ke screener yang ada di main ... masih kurang rapi atau masih berantakan"; a mockup on made-up data; fixed in `d5de1b11e`, `8e607c00b`)
+### M1244 — The new Screener's Add window: rows on their top edge, words where a choice belongs, groups that stayed behind the list (found 2026-12-26 by the user on version 4 of the HTML: "coba refer dari sisi alignment ke screener yang ada di main ... masih kurang rapi atau masih berantakan"; a mockup on made-up data; fixed in `d5de1b11e`, `8e607c00b`)
 
 - **Symptom.** A row's name, menus and button stood on its top edge beside taller settings; an indicator with one filter showed words that could not be changed ("Value now", "OBV vs its 20-day EMA") in the column of the menus; "Rp" pushed some numbers off the column's edge and "1000" was cut; the groups at the left did not follow the scroll.
 - **Root cause (measured).** Five columns aligned at their start, one of them empty or filled with words in 119 of 163 rows; the groups filtered the list instead of being its table of contents. The Screener on main had all of it right: rows centred, its condition column a menu in every row, a mark that follows the scroll.
@@ -24481,7 +24482,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed on the branch in the mockup; tested by its author only.
 - **Lesson.** Before a window is drawn for a page that replaces another, the other's is opened beside it.
 
-### M1195 — At 125% zoom a line of the rows showed over a head that stays (found 2026-12-26 by the author while fixing M1194, in the Add window and the results table of the new Screener's mockup; fixed in `d5de1b11e`)
+### M1245 — At 125% zoom a line of the rows showed over a head that stays (found 2026-12-26 by the author while fixing M1244, in the Add window and the results table of the new Screener's mockup; fixed in `d5de1b11e`)
 
 - **Symptom.** With the page at 125% (a usual laptop setting) one row of points of the text under it showed above "INDICATOR" while the list scrolled; 232 of 255 in the results table, 17 in the Add window.
 - **Root cause (measured).** The scrolling box starts between two points of the screen (146.75 px); its clip and the staying head round to different points.
@@ -24490,7 +24491,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed on the branch in the mockup; tested by its author only. Not measured: the Screener on main and the other pages' heads.
 - **Lesson.** A head that stays is looked at in the zooms people use, not at 100% alone.
 
-### M1196 — The new Screener's catalog: a setting that changed nothing, and a number of brokers read in billions of rupiah (found 2026-12-26 by the sub-agent that rewrote the words, the second part by the author while checking it; not deployed; fixed in `8e607c00b`)
+### M1246 — The new Screener's catalog: a setting that changed nothing, and a number of brokers read in billions of rupiah (found 2026-12-26 by the sub-agent that rewrote the words, the second part by the author while checking it; not deployed; fixed in `8e607c00b`)
 
 - **Symptom.** EDGE Big-Trade Spike (FL54): the four choices of "Marked when" gave one answer. Broker Inventory (FL23): "Top 3, in %" was labelled "lots"; and with "Top 3, today" or "One broker" its filter "Brokers adding" (how many brokers) was divided by a billion, so "more than 2" never passed.
 - **Root cause (verified).** FL54's choices carried no parameter (`"s": {}`) although the engine has `spike_method` and `z_threshold`. The unit of a setting was applied to every filter of the indicator, by the same expression written in seven files, the comparison with the old Screener included, so that comparison could not see it.
@@ -24499,7 +24500,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed on the branch; `table.test.ts` 5 and `service.test.ts` 7 pass, on the invented market only: the real files were not calculated again. Tested by its author only.
 - **Lesson.** A setting in a catalog is checked for having an effect; a check that shares the rule it checks proves nothing about it.
 
-### M1197 — The new Screener's menus could not be scrolled to their end (found 2026-12-26 by the user on version 5 of the HTML: "scroll bar itu tidak bisa di scroll sampai bawah"; a mockup on made-up data; fixed in `45357fef9`)
+### M1247 — The new Screener's menus could not be scrolled to their end (found 2026-12-26 by the user on version 5 of the HTML: "scroll bar itu tidak bisa di scroll sampai bawah"; a mockup on made-up data; fixed in `45357fef9`)
 
 - **Symptom.** In More, the last row of groups stayed half under the foot whatever a person did. Measured then: Presets and Radar too, 21 to 100 px short of their end.
 - **Root cause (verified).** The page places an open menu again when anything scrolls, and that listener heard the menu's own list as well. Placing it measures the list at its full height first (to end on a whole row): the browser then pushes the scroll up by the part of a row, and the next step starts from there.
@@ -24508,16 +24509,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed on the branch in the mockup; tested by its author only.
 - **Lesson.** The whole-row check looked at the top of each list; the end of a list is looked at too.
 
-### M1198 — The new Screener's builder was a white box down to the window's foot (found 2026-12-26 by the user on version 7 of the HTML: "juga ada kotak putih kosong, tidak terisi"; a mockup on made-up data; fixed in `759ea3508`)
+### M1248 — The new Screener's builder was a white box down to the window's foot (found 2026-12-26 by the user on version 7 of the HTML: "juga ada kotak putih kosong, tidak terisi"; a mockup on made-up data; fixed in `759ea3508`)
 
 - **Symptom.** With two conditions the builder's card ended 270 px under its last button; with a saved screen, 550 px.
-- **Root cause (verified).** The fix of M1192 let the table end under its rows and kept the builder at the window's height on purpose (`--fit`). The same mechanism, left open for one card.
+- **Root cause (verified).** The fix of M1242 let the table end under its rows and kept the builder at the window's height on purpose (`--fit`). The same mechanism, left open for one card.
 - **General class.** KNOWN SLOP KS-02 and KS-24: a rule put right on one card and not on its neighbours.
 - **Solution.** Every card of the page is as tall as what it holds, at most to the window's foot; what is more scrolls inside and fades there. `gates.cjs look`: the builder with 0, 1, 2 and 12 conditions in five windows.
 - **Status.** Fixed on the branch in the mockup; tested by its author only.
 - **Lesson.** A part kept as it was "on purpose" beside a fix is asked, not decided.
 
-### M1199 — The audit of the new Screener's page asked by the user (2026-12-26: "audit lagi deh seluruh tampilannya, gunakan UI UX design skill"; by the author with `ui-ux-pro-max`, `ux-audit`, axe-core and the KNOWN SLOP probe, in 57 states, light, dark and phone; fixed in `759ea3508`)
+### M1249 — The audit of the new Screener's page asked by the user (2026-12-26: "audit lagi deh seluruh tampilannya, gunakan UI UX design skill"; by the author with `ui-ux-pro-max`, `ux-audit`, axe-core and the KNOWN SLOP probe, in 57 states, light, dark and phone; fixed in `759ea3508`)
 
 - **Symptoms.** (1) From the table's head Tab went through two controls in each row, up to 50, before it left the table (UI_TABLES_LAYOUT.md T11). (2) One empty number marked both fields wrong. (3) Phone: fields under 16 px make iOS zoom in, Reset and Save left a third of their row empty, the last filters were narrower than the others, the count of stocks was gone, the Add window's hint was cut. (4) Radar and Columns told a screen reader they are lists of commands; two buttons had no name on a phone; the head of the watchlist column was empty; a heading jumped from 1 to 4; a new count was never said. (5) "Preset · Bandarmology" at 4.27:1. (6) Ticks of 14 px to click. (7) A condition's sentence broke before a "·" and inside "10 days". (8) The gear of a column touched the sort mark beside it; the gear's box had the browser's own arrows; an empty strip over the first saved screen; a column could be moved by dragging only.
 - **Root cause.** The page was measured for its layout and its speed; no check read its roles, names, Tab order and contrast.
@@ -24526,7 +24527,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed on the branch in the mockup; tested by its author only. Not tried: a real phone, a real screen reader.
 - **Lesson.** The keyboard and the names are measured with the first build of a page, not at its end.
 
-### M1200 — Historical Volatility on a shorter timeframe is scaled by the 252 days of a year in the Screener on main (found 2026-12-26 by reading the code while the new Screener got its timeframes; open)
+### M1250 — Historical Volatility on a shorter timeframe is scaled by the 252 days of a year in the Screener on main (found 2026-12-26 by reading the code while the new Screener got its timeframes; open)
 
 - **Symptom.** With a 1h condition on I33 the current Screener multiplies the hourly spread by √252, so "a percent for one year" is about 2.6 times too small (√(1,765/252)); on 15m about 4.7 times. Not measured on the running worker.
 - **Root cause (read in the code).** `annualization_periods` is 252 by default (`terminal/src/calc/indicators.ts:302`). The Terminal gives it the candles a year of the chart (`terminal/src/app/indicators.ts` `tfDefault`, M1408); the Screener's pages and worker read `bars_per_year` and pass it to no formula.
@@ -24535,7 +24536,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Open on main. The new Screener on the branch does not have it.
 - **Lesson.** A figure "per year" names its candles a year.
 
-### M1201 — A merge was pushed with its conflict marks still in four record files (2026-12-26, session branch only; put right in `3bda6d4bf` minutes later)
+### M1251 — A merge was pushed with its conflict marks still in four record files (2026-12-26, session branch only; put right in `3bda6d4bf` minutes later)
 
 - **Symptom.** `d03d9e041` on the session branch held `<<<<<<<` and `>>>>>>>` in EXEC.md, KNOWN_SLOP.md, RECHECK.md and the ledger (no valid JSON). Nothing deploys from that branch; no code file was touched.
 - **Root cause.** The script that joins the two sides stopped on its own check, and the commands after it (`git add -A`, commit, push) stood in the same line without `&&`, so they ran all the same.
