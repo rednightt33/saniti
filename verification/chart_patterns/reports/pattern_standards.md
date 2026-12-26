@@ -337,3 +337,37 @@ than any flag standard and inside the pullback entry's deep zone. So the standar
 flag's rule the user's cases are invalid, by the pullback entry's they are the deep end of the usual window. Not stated
 in any source read: the shortest pause worth an entry, a length limit against the pole, where a deep pullback stops
 being a continuation. Those are the user's eye (galleries P1 and P2).
+
+## 9. Drop-base-drop: must the base be as long as the drop? (2026-12-26, CP237)
+
+The user: "coba kamu research dulu apakah panjang horizontal line itu harus sama dengan panjang tiang atau seperti apa".
+Main-session web search and page reads, 2026-12-26. Quotes are as read; where only a machine summary of the page was read it says so.
+
+- **No source read asks for a base as long as the move before it.** Searches for a time symmetry of base and leg found traders' posts
+  only, none of them a stated standard.
+- The two families of sources disagree on the length because they mean two things:
+  - supply and demand: the base is one to six small candles; "If the pause lasted much longer, it was a [consolidation] range, not a
+    sudden imbalance"; "A short base is better than a long one" (Bitsgap);
+  - chart patterns: a rectangle runs "for a few weeks or many months" after a trend that is "Ideally ... a few months old";
+    "Generally, the longer the pattern, the more significant the breakout" (StockCharts).
+- One ratio was found, for a triangle in a fall and from a machine summary of the page: the move before it "should be at least two
+  times the duration of the pattern" (Webull): the pattern at most half as long as the move. No source gives data for it.
+- What sources do limit is how far the pause climbs back: one third to two thirds of the first fall (StockCharts and LuxAlgo, for a
+  measured move, which is a retracement and not a level base).
+- Not read (the site refused): Bulkowski's pages on the measured move down (`MMRetrace.html`, `mmd.html`).
+
+**The user's own answers say more** (galleries C2 to C9 and the cases of the Continuation, `labels/wave.json`: 155 boxes, both ways; the
+box's bars over the pole's bars): under 0.5, 8 of 19 accepted; 0.5 to 0.8, 16 of 26; 0.8 to 1.25, 26 of 30; 1.25 to 2, 27 of 29; over
+2, 42 of 51. The median of the accepted is 1.5. A box about as long as the pole or longer was accepted; one much shorter was not. The
+answers were given for a Continuation, whose Strict limit is 0.368 of the pole.
+
+**By the agent's eye** (39 plain charts, 30 sure drop-base-drops of 72 marked, `labels/eye_dbd_E9.txt`): the base over the pole 0.51 to
+12, median 2.0 (the middle half 0.9 to 3.75); its height 11 to 41 % of the drop, median 29 %; 9 to 56 candles, median 18. 23 of the 30
+are shorter than the sideways channel's least 27 candles.
+
+Sources: https://bitsgap.com/academy/indicators/supply-and-demand-zones ;
+https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/rectangle ;
+https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/measured-move-bearish ;
+https://www.webull.com/help/faq/10647-Symmetrical-Continuation-Triangle-Bearish ;
+https://www.luxalgo.com/library/concept/measured-move-up-down/ ;
+https://dhan.co/blog/technical-analysis/bearish-rectangle-pattern.md
