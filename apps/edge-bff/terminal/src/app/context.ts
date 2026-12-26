@@ -256,6 +256,8 @@ export interface Ctx {
   Hist: { push(e: HistEntry): void };
   /* flow timeline (flow.ts) */
   flowChart: LWC.IChartApi;
+  /** whether the price chart, or the Flow chart, is drawing an axis' new width: its range then is no one's move (app/holdAtAxis.ts) */
+  chartHold?: { turning(): boolean }; flowHold?: { turning(): boolean };
   COMBOS: Combo[];
   flowSource: string;
   BOARDS: FilterOption[];

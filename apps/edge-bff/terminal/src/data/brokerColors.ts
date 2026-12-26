@@ -17,8 +17,9 @@ export const INV_PALETTE = ['#0070f3', '#f5a623', '#7928ca', '#12a594', '#d6409f
 
 export interface BrokerColors {
   /** `owner` (a list) now holds `codes`, in its order: a code without a colour takes one; the codes it held before and no
-      longer holds let go of theirs (kept by any other list that holds them) */
-  hold(owner: string, codes: readonly string[]): void;
+      longer holds let go of theirs (kept by any other list that holds them). `within`: the list draws from the first
+      `within` colours only, a broker past them takes one of these (Loaders: a short list keeps to its clearest colours) */
+  hold(owner: string, codes: readonly string[], within?: number): void;
   /** the list `owner` holds nothing any more (an indicator removed) */
   release(owner: string): void;
   /** the colour of a broker; one no list holds yet takes the first free colour, remembered for when a list holds it */
@@ -36,21 +37,21 @@ export function brokerColors(palette: readonly string[] = INV_PALETTE): BrokerCo
   /** the colours of the brokers some list holds, but `except` */
   const used = (except: string) => { const u = new Set<number>(); for (const b of held()) if (b !== except && slot.has(b)) u.add(slot.get(b)!); return u };
   /** a colour for a broker no list holds now: its own when still free, else the first free one */
-  const take = (code: string, own: readonly string[]) => {
+  const take = (code: string, own: readonly string[], within = palette.length) => {
     const u = used(code), mine = new Set(own.filter(b => b !== code && slot.has(b)).map(b => slot.get(b)!));
     const was = slot.get(code);
-    if (was !== undefined && !u.has(was)) return;                                    // its own colour, still free
-    let k = palette.findIndex((_, i) => !u.has(i));                                  // free everywhere
-    if (k < 0) k = palette.findIndex((_, i) => !mine.has(i));                        // free in its own list
-    if (k < 0) k = Math.max(0, own.indexOf(code)) % palette.length;                  // more brokers than colours
+    if (was !== undefined && was < within && !u.has(was)) return;                                    // its own colour, still free
+    const some = palette.slice(0, within); let k = some.findIndex((_, i) => !u.has(i));                                  // free everywhere
+    if (k < 0) k = some.findIndex((_, i) => !mine.has(i));                        // free in its own list
+    if (k < 0) k = Math.max(0, own.indexOf(code)) % some.length;                  // more brokers than colours
     slot.set(code, k);
   };
   return {
-    hold(owner, codes) {
+    hold(owner, codes, within = palette.length) {
       const list = [...new Set(codes)], before = held();
       lists.set(owner, list);
       /* a broker some list held already keeps its colour, whatever else changed; the others take theirs in the list's order */
-      for (const b of list) if (!(before.has(b) && slot.has(b))) take(b, list);
+      for (const b of list) if (!(before.has(b) && slot.has(b) && slot.get(b)! < within)) take(b, list, within);
     },
     release(owner) { lists.delete(owner) },
     color(code) {

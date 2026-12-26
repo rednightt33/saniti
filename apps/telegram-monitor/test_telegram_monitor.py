@@ -1115,7 +1115,7 @@ class EdgeAccountTests(unittest.TestCase):
     def test_edge_bffs_secret_opens_it_and_the_main_secret_does_not(self):
         import telegram_monitor as tm
         self.assertIn(tm.ACCOUNT_SOURCE, tm.SUPPORTED_SOURCES)
-        self.assertEqual(tm.EDGE_BFF_SOURCES, {tm.SUPPORT_SOURCE, tm.ACCOUNT_SOURCE, tm.ALERT_HEALTH_SOURCE})
+        self.assertEqual(tm.EDGE_BFF_SOURCES, {tm.SUPPORT_SOURCE, tm.ACCOUNT_SOURCE, tm.ALERT_HEALTH_SOURCE, tm.SCREENER_TABLE_SOURCE})
         own = tm.secret_opens("support-secret", "main-secret", "support-secret")
         main = tm.secret_opens("main-secret", "main-secret", "support-secret")
         self.assertTrue(own(tm.ACCOUNT_SOURCE) and own(tm.SUPPORT_SOURCE))
@@ -1295,6 +1295,45 @@ class RedisWatchTests(unittest.TestCase):
                 (self.RUN, "silent")):
             with self.assertRaises(ValueError, msg=(execution_id, details)):
                 parse_redis_watch(execution_id, details)
+
+
+class ScreenerTableHealthTests(unittest.TestCase):
+    """ERRORS M1257: edge-bff's report of the new Screener's calculation (apps/edge-bff/app/table_health.py), source
+    Screener_Table_Health, opened by edge-bff's own secret and accepted in one fixed shape."""
+    ID = "screener-table-beta-failing-2026-12-28-181500"
+
+    @staticmethod
+    def details(**over):
+        return {"event": "failing", "site": "beta", "at": "2026-12-28 18:15:00", "table_day": "2026-12-23", "failures": 3,
+                "behind_minutes": 52, "unread_minutes": 0, "minutes": None, **over}
+
+    def read(self, execution_id, **over):
+        import telegram_monitor as tm
+        return tm.build_screener_table_message(tm.parse_screener_table_health(execution_id, self.details(**over)))
+
+    def test_each_event_reads_in_plain_words(self):
+        self.assertEqual(self.read(self.ID), (
+            "⚠️ Hitungan Screener baru bermasalah: 3 hitungan gagal berturut-turut; data terbit yang lebih baru sudah menunggu 52 menit\n"
+            "Screener baru sekarang memakai data Wed 23 Dec 2026. Halaman tetap bisa dipakai dengan data itu, dan layanan mencoba lagi "
+            "sendiri. Dicek oleh EDGE situs beta, Mon 28 Dec 2026 18:15 WIB. Lihat log layanan screener-table di Railway "
+            "(ROUND_FAILED, state_unavailable)."))
+        self.assertIn("tidak terbaca sejak 3 jam", self.read(self.ID, failures=0, behind_minutes=0, unread_minutes=180))
+        self.assertIn("tidak menjawab sejak sekitar 15 menit", self.read("screener-table-beta-down-2026-12-28-181500", event="down", minutes=15,
+                                                                         table_day=None, failures=0, behind_minutes=0))
+        self.assertTrue(self.read("screener-table-beta-normal-2026-12-28-181500", event="normal", failures=0, behind_minutes=0).startswith("✅"))
+
+    def test_only_the_fixed_shape_is_taken(self):
+        import telegram_monitor as tm
+        for execution_id, details in ((self.ID, self.details(site="live")), (self.ID, self.details(event="down")), (self.ID, self.details(at="2026-12-28 18:16:00")),
+                                      (self.ID, self.details(failures="3")), (self.ID, self.details(table_day="kemarin")), (self.ID, {**self.details(), "note": "x"}),
+                                      (self.ID, self.details(minutes=5)), ("screener-table-beta-failing-2026-12-28", self.details()), (self.ID, None)):
+            with self.assertRaises(ValueError, msg=(execution_id, details)):
+                tm.parse_screener_table_health(execution_id, details)
+
+    def test_it_is_opened_by_edge_bffs_own_secret_only(self):
+        import telegram_monitor as tm
+        self.assertIn(tm.SCREENER_TABLE_SOURCE, tm.EDGE_BFF_SOURCES)
+        self.assertIn(tm.SCREENER_TABLE_SOURCE, tm.SUPPORTED_SOURCES)
 
 
 class AlertWorkerHealthTests(unittest.TestCase):

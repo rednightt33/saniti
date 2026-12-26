@@ -1085,6 +1085,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .ct .card-h{flex-wrap:wrap;row-gap:var(--s-2)}.ct .card-h>.hint{white-space:normal;min-width:0;flex:0 1 auto}
 .ct .card-h>.mss{white-space:normal;min-width:0;flex:0 1 auto;font-size:var(--fs-12)}   /* the sort line wraps too (three keys on a phone) */
 .head{flex-wrap:wrap;row-gap:var(--s-5)}.head .actions{flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:720px){.head .actions{justify-content:flex-start}}   /* under the title they start where it starts, as on the other pages (check round 2026-12-26, KS-36) */
 .rc.nm{opacity:1}.rc.nm .symb,.rc.nm .px b{color:var(--text-2)}.rc.nm .rsp polyline{opacity:.6}
 #view{overflow-anchor:none}
 /* 2026-11-28, the user's screenshot of the board ("tinggi ticker ... dengan S1 ... tidak sama"): a filter's head and its
@@ -1168,13 +1169,12 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .fwr-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);min-width:0;margin-bottom:var(--s-4)}
 .fwr-n{font-size:var(--fs-12);color:var(--text-2);white-space:nowrap}.fwr-n b{font-weight:var(--fw-semibold);color:var(--text)}
 .fwr-7{display:grid;gap:var(--s-3)}
-.fwr-t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:52px;padding:0;border:1px solid transparent;border-radius:var(--r-md);background:none;box-shadow:none;color:var(--fm-off);font:inherit;cursor:default}
+.fwr-t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:52px;box-sizing:border-box;border:1px solid transparent;border-radius:var(--r-md);color:var(--fm-off);cursor:default}
 .fwr-t b{font-size:var(--fs-12);line-height:20px;font-weight:var(--fw-semibold)}
 .fwr-t i{font-style:normal;font-size:10px;line-height:12px;color:var(--text-3)}
 .fwr-t.on{background:var(--gray-100);color:var(--text)}.fwr-t.on i{color:var(--text);font-weight:var(--fw-semibold)}
 .fwr-t.me{border-color:var(--border-2)}.fwr-t.on.me{border-color:var(--text)}
-.fwr-t[data-found]{cursor:pointer}.fwr-t[data-found]:hover{background:var(--gray-200)}
-:root[data-theme="dark"] .fwr-t.on{background:var(--gray-300)}:root[data-theme="dark"] .fwr-t[data-found]:hover{background:var(--border-2)}
+:root[data-theme="dark"] .fwr-t.on{background:var(--gray-300)}
 .fwtip{width:264px;max-width:none;box-sizing:border-box;padding:var(--s-5) var(--s-6)}
 .fw-h{display:flex;align-items:center;gap:var(--s-4);margin-bottom:var(--s-3)}.fw-h b{font-weight:var(--fw-semibold);color:var(--text)}
 .fwtip p{margin:0 0 var(--s-4);color:var(--text-2);font-size:var(--fs-12);line-height:17px}

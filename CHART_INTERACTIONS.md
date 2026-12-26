@@ -278,6 +278,9 @@ the targets "ok catat dulu" (EXEC.md EXEC-SMOOTH-SCATTER), go 2026-12-14: "Sync 
 
 **C13. Size.** A chart draws at its box's size and draws again when the box changes (a window resized, a panel
 opened); a chart drawn before its box took its size is drawn again (`UI_TABLES_LAYOUT.md` L3).
+A price axis that takes another width (longer labels after a filter, a value badge, one digit more) is no change of the box and
+nobody's move: the dates in view stay and the candles take the difference, on the charts that follow too (`terminal/src/app/holdAtAxis.ts`,
+`kept_view_check.mjs` 10; ERRORS M1198: the first candles left the view, and a total over the visible candles changed by itself).
 
 **C16. Legend hover: spotlight (the standard).** The user, 2026-12-13, choosing from ten options
 (`EDGE_options_legend_hover.html`): "8 aja". Pointing at a legend item draws its series thicker on the chart and fades the
@@ -429,10 +432,19 @@ the user put on Broker Inventory is always drawn.
 existing"; "Terbuka, bangun semua"; mockup `mockup_loaders_4_tab_v3`). The views are tabs in the indicator's box and the
 same choice in its Settings; they draw the same rows, whose figures never change with the view:
 - **Lines:** each broker's running average, as before. **Profile + days:** the net lots of each broker per price, the net buyers'
-  bars from the period's first day, the net sellers' from its last; at the chart's foot (the lowest 13 %) each day's net, up
-  bought and down sold, in colour the day's largest buyer and seller, the rest grey; the volume is not drawn while they are.
+  bars from the period's first day, the net sellers' from its last; at the chart's foot (the lowest 13 %) each day's net, green
+  and up what was bought, red and down what was sold (the candles' two colours), the day's largest in the darker tone and the
+  rest in the lighter; no broker's colour there, the day's card says who. The volume is not drawn while they are.
   **Profile + zone:** the bars, and a band from the lowest to the highest average of the loaders and of the sellers with their
-  joint average as a dashed line. **Zone only:** the bands alone. In the last three the loaders are warm colours, the sellers greys.
+  joint average as a dashed line. **Zone only:** the bands alone. In the last three the loaders wear warm colours,
+  the sellers cool ones, the brokers the user added greens.
+- **The brokers' colours** (the user 2026-12-26, UD660: "warnanya benar-benar sulit untuk dibaca. Across broker"; "Pakai
+  Usulan 1", mockup `mockup_loaders_warna`; ERRORS M1196). Two brokers of a side are told apart by hue: the first five colours
+  of a side stand 14 or more apart (OKLab, times 100), 8 or more to a colour-blind eye; a list of five or fewer takes no
+  other. Bars are drawn in the full colour with a 1 px gap between two brokers. A broker keeps its colour while it is listed,
+  over another period, Top, timeframe or ticker (`data/loadersView.ts` `holdColors`, the rule of `data/brokerColors.ts`). A
+  new set of colours on any chart is measured the same way before it ships (`tests/data/loaders_views.test.ts`, "the brokers'
+  colours").
 - **Groups:** the brokers picked with Ctrl/Cmd+click become one with a right-click and "Group" (by touch a held finger picks a
   broker and opens the menu; the menu key works on a row's button). A group is one row and one drawing: its lots added, its
   average weighted by lots, a colour of its own; a broker drawn in a group is not drawn again beside it. At most 3.
@@ -440,7 +452,9 @@ same choice in its Settings; they draw the same rows, whose figures never change
 - **The picked period** is shaded orange (Broker Inventory's is blue); "Hide overlay" takes the shading away, its first and last
   day stay marked. Alt+B gives its period to Loaders as to Broker Inventory, and changes nothing else.
 - A name with its average stands beside the period without a line of its own; a zone's and a group's stands on its dashed line.
-- A bar, a band and a day answer the pointer with a card of figures; a click on a broker's bar highlights it, as its row does.
+- A bar, a band and a day answer the pointer with a card, one thing first: a day's lists its brokers, each with its colour,
+  what was bought in green from the most, a rule, what was sold in red from the most; a bar's says whose it is, its lots large
+  in green or red, the price, then the number of days with the first and the last, and the average (UD660); a click on a broker's bar highlights it, as its row does.
 In the code: `terminal/src/data/loadersView.ts` (the figures), `app/loadersPaint.ts` (the drawing), `app/flowIndicators.ts`
 (`loadersBox`, `lvOf`), `ui/boxMenu.ts`. Checked: `tests/data/loaders_views.test.ts`; as drawn,
 `verification/terminal_api/terminal_look/loaders_views_check.mjs`.
@@ -538,7 +552,7 @@ chips). "—" = the chart has no such interaction.
 | Overview · Sector Performance | module (since the user 2026-12-13) | yes | — | — |
 | Overview · IHSG | — | line and tooltip, no chips | — | — |
 | Radar · stocks found per day | — | native title | bar picks a day (keys too) | — |
-| Radar · the stock's box, "Radar filters that found …" (UD659) | — | a card per box (name, what the filter looks for, found or not): over the box, under it without room; back on a move after a scroll; by a tap on a grey box; on the box in focus | a lit box opens its filter on the same stock | — |
+| Radar · the stock's box, "Radar filters that found …" (UD659) | — | a card per box (name, what the filter looks for, found or not): over the box, under it without room; back on a move after a scroll; by a tap | none: the boxes are to read (the user 2026-12-26: "tidak usah buat di clickable, ini sifatnya untuk memberikan informasi saja") | — |
 | Screener · preview candles | LW with scroll and scale off | LW | — | — |
 | Backtest · price and signal lanes, equity and drawdown | LW, zoom buttons | LW | trade row → marker | LW panes |
 | Backtest · result SVG charts | — | tooltip | — | — |

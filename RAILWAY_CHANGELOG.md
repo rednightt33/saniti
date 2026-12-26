@@ -1,5 +1,177 @@
 # Railway changelog
 
+## 2026-12-26 — UD662 (ERRORS M1198, M1199): the check round over the whole of EDGE, its findings put right; the beta (`edge-bff`) on `9e03977e1`
+
+- **The user's words (2026-12-26):** "sync to main assign 10 subagent Sonnet 5,5 medium. Lakukan pengecekan seperti sebelumnya. [...] Setiap temuan kamu verifikasi kembali dan perbaiki. Apabila tidak ada yang perlu dikonfirmasi ke saya, sync to main, langsung lakukan deploy." No finding needed the user. Beta only; the live site is not named and does not change.
+- **Sync:** `origin/main` `45b1df06b`, then `0b4af5a7e` (documents only), merged and tested with; nothing WAITING or BUILDING.
+- **`main` `0b4af5a7e` → `9e03977e1`** (fast-forward, 16:07:59 UTC): **`edge-bff` (the beta) `edb8cdf6`** SUCCESS (`/version` `9e03977e1`, `/ready` 200). No other service, no variable, no migration. Rollback: redeploy `7af3078c`.
+- **What it carries:** `962f487d5`: the dates stay when a price axis widens (M1198), eighteen smaller defects on the Terminal, the shell, the alerts, Corporate Actions, Watchlist, Overview, Pattern Scan, the new Screener, and three rows on a phone (M1199).
+- **Tested before:** the Terminal's 2,532 unit tests, `look_check11`, `kept_view_check` (its new step 10), `ticker_switch_check`, `loaders_views_check`, `smooth_nav`, `view_work_check`; each finding's steps in a browser on a local EDGE over the publisher's real files.
+- **Not read back:** the page as a signed-in user (signing in with the owner's account was refused to the session).
+
+## 2026-12-26 — ERRORS M1257 to M1262, UD927: what ten checkers found on the new Screener, put right; `screener-table` `5ba4779d`, `telegram-monitor` `000e2d2a`, the beta (`edge-bff`) on `36d4316f7`
+
+- **The user's words (2026-12-26):** "Sekarang jalankan 10 subagent Sonnet 5,6 medium. To actually check the result. [...] Setiap temuan, kamu verifikasi kembali, dan kamu perbaiki. Kecuali ada yang perlu saya confirm, feel free untuk melakukan deployment lagi. Setelah itu diperbaiki." Beta only; the live site is not named and does not change.
+- **Sync (14:43 UTC):** `origin/main` `558195912` merged and tested with; nothing WAITING or BUILDING.
+- **1. `screener-table` `5ba4779d`** SUCCESS, listening 14:44:26 UTC (CLI upload of the paths its Dockerfile copies, `d942e5a3d`): it answered from the old table at once and calculated everything again beside it (the formulas' names changed). Its new table 14:53:40 UTC: 8 min 46 s of calculation, 862 stocks, nothing waiting. Rollback: redeploy `fef12b0d`.
+- **2. `main` `558195912` → `36d4316f7`** (fast-forward, 14:55:49 UTC): **`edge-bff` (the beta) `7af3078c`** SUCCESS (`/version` `36d4316f7`, `/ready` 200) and **`telegram-monitor` `000e2d2a`** (its watch path: the source `Screener_Table_Health`). No variable, no migration. Rollback: redeploy `955e77bf` and `e06db09f`.
+- **Read back:** over the private network (`live_check.py`, job `90f8115f`, `VAR_REMOVED`): VERDICT PASS; the seven questions of the check round (position in band, the Donchian line, "Unexplained price move", top 3 brokers, no size without a cap, two refusals) answered right on the real table; the usual columns for 862 of 862 stocks; the 11 presets both Screeners have: the same 184 stocks; median 8 ms, longest 11 ms.
+- **Not read back:** the page as a signed-in user; a Telegram message of the new kind (none is due while the service is well).
+- **3. `main` `45b1df06b` → `b38e87442`** (fast-forward, 15:57:23 UTC): documents only (three line numbers of `SCREENER_ONBOARDING.md` that left CI's `screener-worker` red, UD652). **`telegram-monitor` `3cc015ee`** SUCCESS, the same code with its README (its watch path holds the file); `edge-bff` not deployed. Rollback: redeploy `000e2d2a`.
+- **The watch, an hour later (15:56 UTC):** edge-bff looked the service's address up 22 times since 14:57 UTC and wrote no `table_health_unreadable`; no error in the three services.
+- **What the live site sees:** nothing (`6c739f7f`); telegram-monitor serves its messages as before.
+
+## 2026-12-26 — UD661 (ERRORS M1197): the backend tests of `main` put right, and a run of `main` is let finish; the beta (`edge-bff`) on `d3c8c44d0`
+
+- **The user's words (2026-12-26):** "Kirim dan atur CI", to "Boleh saya kirim pembetulan uji ke `main` dan atur agar uji panjang di `main` selalu selesai?".
+- **Sync (13:40 UTC):** `origin/main` `e658028fe`, contained; the beta on `d6155b11f` (`af5478b9`); nothing WAITING or BUILDING.
+- **Push of `main` 13:40:37 UTC, a fast-forward to `d3c8c44d0`: `edge-bff` deployment `435e8884` SUCCESS by 13:41:12.** Rollback: `af5478b9`. No variable, no migration, no upload.
+- **What it carries:** four test files of edge-bff, the cancel rule of five workflows, `scripts/tests/test_workflows_main_ends.py`, records. The application's own files are those the beta ran before.
+- **Read back:** `/version` `d3c8c44d0`, `/ready` ready.
+- **What the live site sees:** nothing; it stays on `6c739f7fc`.
+
+## 2026-12-26 — UD926: the new Screener's "Days" is "SMA length", "EMA length", "RSI length", with the value; `screener-table` `fef12b0d`, the beta (`edge-bff`) on `d6155b11f`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perubahan nama dan letak kotak ini ke beta?", asked with a picture and the HTML, the 17 indicators, what keeps the word "days", the order of the two steps, that nothing is calculated again and that the live site does not change.
+- **Sync (13:20 UTC):** `origin/main` `e6c92fe26` already in the branch and tested with; nothing WAITING or BUILDING.
+- **1. `screener-table` `fef12b0d`** SUCCESS, listening 13:20:53 UTC (CLI upload of the paths its Dockerfile copies, `d6155b11f`; it hands the page its catalog): the table in use is the one before (`2026-12-23-ae9ef50f5d1e`), nothing calculated. Rollback: redeploy `7079e98f`.
+- **2. `main` `e6c92fe26` → `d6155b11f`** (fast-forward, 13:22:50 UTC): **`edge-bff` (the beta) `af5478b9`** SUCCESS (`/version` `d6155b11f`, `/ready` 200). No variable, no migration. Rollback: redeploy `e57197cc`.
+- **Read back:** over the private network (`live_check.py`, job `da0cc3f9`, `VAR_REMOVED`): VERDICT PASS; 862 stocks; the 11 presets both Screeners have: the same 184 stocks; median 7 ms, longest 11 ms.
+- **Not read back:** the page as a signed-in user.
+- **What the live site sees:** nothing (`6c739f7f`).
+
+## 2026-12-26 — EXEC-CHART-PATTERNS CP249 (ERRORS M1430, M1431): a Loose Screen is stored again; the beta (`edge-bff`) on `e6c92fe26`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Pasang perbaikan scan Loose ini ke beta sekarang?", asked with the cause, what is fixed, what it reaches and that Loose is to be pressed once more after it.
+- **What moved:** edge-bff reads up to 64 MB of one answer of the pattern-worker (16 before), says a refusal in its log, and the page asks again after a lost answer; the login script knows the candles' table (a script, not run). No database, no variable.
+- **Sync (13:13 UTC):** `origin/main` `7c4fe0530` (records of another session), contained; the beta on `a3d2cf6ed` (edge-bff `1dc51be2`, the new Screener's logos); pattern-worker asleep, no scan and no user job running.
+- **`main` `7c4fe0530` → `e6c92fe26`** (fast-forward, 13:14:21 UTC): **`edge-bff` (the beta) `e57197cc`** SUCCESS (`/version` `e6c92fe26` at 13:14:53, `/ready` 200); pattern-worker `8358b095` (its README is in its watch paths: the same code; `threads=10`, limits 20 vCPU and 4 GB read back); screener-worker SKIPPED.
+- **Rollback:** redeploy `1dc51be2` (a Loose Screen is then refused again).
+- **Checks before, on the merged code:** the scan's 47 server tests, the Screener's 43, the login script's in five files, 103 unit tests, the page's screen steps; a 17 MB answer refused by the code before with the same words as on the beta. An answer of Loose's size read in 0.7 s and 78 MB (this session's machine).
+- **Not read back:** a Loose Screen on the beta: the user's (this session has no sign-in).
+- **What the live site sees:** nothing: `6c739f7f`.
+
+## 2026-12-26 — ERRORS M1256, UD923, UD925: the new Screener's logos in their circle, three usual columns, Minervini among stocks of Rp 5 billion a day; `screener-table` `7079e98f`, the beta (`edge-bff`) on `a3d2cf6ed`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perbaikan logo dan tiga kolom ini ke beta?", asked with pictures of the page, what was never tried before (the logos, the page as a signed-in user), the order of the two steps, the recalculation of about 9 minutes and that the live site does not change.
+- **Sync (12:52 UTC):** `origin/main` `6eb104e32` (Pattern Scan of another session, on the beta by its own deploy), merged and tested with; nothing WAITING or BUILDING.
+- **1. `screener-table` `7079e98f`** SUCCESS 12:53:29 UTC (CLI upload of the paths its Dockerfile copies, `74aa4a1ea`): it answered from the old table at once and calculated everything again beside it, because the registries `main` changed are part of a figure's name. Its new table 13:02:38 UTC: 9 min 4 s, 862 stocks, 17,728 series, the job at 2.5 GB. Rollback: redeploy `1541a441`.
+- **2. `main` `6eb104e32` → `a3d2cf6ed`** (fast-forward, 13:05:07 UTC): **`edge-bff` (the beta) `1dc51be2`** SUCCESS (`/version` `a3d2cf6ed`, `/ready` 200). No variable, no migration. Rollback: redeploy `1dae3342`.
+- **Read back:** over the private network (`live_check.py`, job `c2557453`, `VAR_REMOVED`): VERDICT PASS; the line of 30 closes, the changes over 5 and 30 days and the volume for 862 of 862 stocks; Minervini 5 stocks, as on the current Screener; the 11 presets both have: the same 184 stocks; median 9 ms, longest 14 ms. The figures of
+  the three columns against the published prices by hand: 862 of 862 equal, in the agent's container before the deploy.
+- **Not read back:** the page as a signed-in user: the user's eye, the logos first.
+- **What the live site sees:** nothing (`6c739f7f`).
+
+## 2026-12-26 — EXEC-CHART-PATTERNS CP248, CP247 (ERRORS M1429): Pattern Scan's heatmap lights what the list shows; the beta (`edge-bff`) on `6eb104e32`; pattern-worker's memory limit 4 GB
+
+- **The user's words (2026-12-26):** "Pasang keduanya", to "Pasang perbaikan heatmap ke beta dan naikkan batas memori mesin scan dari 2 ke 4 GB sekarang?".
+- **Sync (12:49 UTC):** `origin/main` `8fe5cc079`, contained; the beta on it; the worker asleep since 12:44, no scan and no user job running.
+- **`main` `8fe5cc079` → `6eb104e32`** (fast-forward, 12:49:49 UTC): **`edge-bff` (the beta) `1dae3342`** SUCCESS (`/version` `6eb104e32` at 12:50:37, `/ready` 200); pattern-worker `37fb3917` SUCCESS (its README is in its watch paths: the same code); screener-worker SKIPPED.
+- **pattern-worker's limits:** memory 2 → 4 GB (`8421023f`, 12:50). That call had set the CPU limit to the plan's 24 as well: an update of one limit resets the other. Put back to the user's 20 vCPU with the memory in the same call (`46c91c39` SUCCESS 12:52, `threads=10`, data loaded 12:52:13); read back: `cpu` 20, `memoryBytes` 4,000,000,000. **For the next change: send both limits.**
+- **Seen:** the worker without work since 12:34:38 slept at 12:44:06 and then used no memory.
+- **Rollback:** redeploy edge-bff `2247c0ec`; the limits as they were (20 vCPU, 2 GB).
+- **Checks before:** the page's look check 56 steps and its border drag, 100 server tests, the generated files whose sources moved. **Not read back:** the page as the signed-in admin; a screen with ten threads.
+- **CI of `8fe5cc079`:** image builds and Record statuses green; Backend tests, the look-ahead gate and Generated files cancelled by this push; read on `6eb104e32`.
+- **What the live site sees:** nothing: `6c739f7f`.
+
+## 2026-12-26 — UD723 (ERRORS M1177): postgres-memory-cron `75a5e462`, the cleaning of the Postgres memory counts only this database's crons
+
+- **The user's words (2026-12-26):** "Perbaiki pembersihnya", to "Boleh saya perbaiki dan pasang pembersih memori ini?", asked with the cause, what is uploaded and that Postgres is not restarted; then "ini tidak akan impact dalam hal seberapa cepat saat di load kan?", answered with the measurement in M1177.
+- **postgres-memory-cron `75a5e462`** SUCCESS 12:41:31 UTC (`apps/postgres-memory-cron/deploy.sh`, `scripts/restart_postgres.py` of `e5f28928a`); `cronSchedule` `15,45 * * * *` read back; no variable changed. Rollback: `git show 90f2ca93c:scripts/restart_postgres.py` uploaded the same way (`c97b0bc7` was that version).
+- **Read back:** the tick of 12:46 UTC reads every service's settings (no `unread` line) and no longer names asset-publisher; it waits for the end of the B6 window (13:20 UTC). The tick of 13:49 UTC cleaned: 1.94 to 0.24 GB in 2.4 s, `crons_elsewhere` asset-publisher at 13:35.
+- **What the sites see:** nothing.
+
+## 2026-12-26 — EXEC-CHART-PATTERNS CP246 (ERRORS M1427, M1428): Pattern Scan's running screen, Stage menu, Detection settings; the beta (`edge-bff`) on `8fe5cc079`; pattern-worker with ten threads
+
+- **The user's words (2026-12-26):** "Pasang keduanya", to "Pasang tampilan baru ini ke beta dan naikkan mesin scan dari 2 ke 6 prosesor sekarang?"; then "memori ini tidak akan selalu stuck kan ketika dia selesai melakukan scan, maka akan kembali turun? jadikan 10 processor saja" and "Itu dari saya, dan saya merubah prosesor jadi 20. Tapi untuk kita pakai 10 prosesor saja."
+- **Changed by the user in the dashboard (12:30 UTC):** pattern-worker's replica limit, CPU 20 vCPU (it had none), memory 2 GB as before; its redeploy `1182852b` (the same commit). `.railway/railway.ts` follows.
+- **Sync (12:33 UTC):** `origin/main` `807c77255`, contained; a deploy of another session on the beta since 12:18 UTC (edge-bff `81720b61`: Loaders' colours, the Radar's boxes); nothing WAITING or BUILDING, no scan and no user job running.
+- **`main` `807c77255` → `8fe5cc079`** (fast-forward, 12:33:40 UTC): **`edge-bff` (the beta) `2247c0ec`** SUCCESS (`/version` `8fe5cc079` at 12:34:13, `/ready` 200); pattern-worker and screener-worker SKIPPED.
+- **`PATTERN_THREADS` 2 → 10** on pattern-worker (12:34 UTC): **`6eadb32b`** SUCCESS, its log says `threads=10`, data loaded 12:34:49.
+- **Memory, before it:** the screen of 12:14 UTC with two threads peaked at 942 MiB and stood at 834 MiB after it, until the service sleeps (some ten minutes without work), when it uses none. Ten threads: about 106 MB more each on the session's own machine, so about 1.8 GB of the 2 GB at the peak: an estimate, near the limit; a higher limit is asked (EXEC CP247).
+- **Rollback:** redeploy edge-bff `81720b61`; `PATTERN_THREADS` back to 2.
+- **Checks before, on the merged code:** 142 server tests, the page's look check 55 steps, 102 unit tests. **Not read back:** the page as the signed-in admin; a screen with ten threads.
+- **What the live site sees:** nothing: `6c739f7f`.
+
+## 2026-12-26 — UD660 (ERRORS M1196): Loaders' brokers told apart by colour, its days green and red; the Radar's seven boxes to read only; the beta (`edge-bff`) on `807c77255`
+
+- **The user's words (2026-12-26):** "Pakai Usulan 1", then "Pasang ke beta", to "Boleh saya pasang warna Loaders dan kotak Radar ini ke beta sekarang?".
+- **Sync (12:17 UTC):** `origin/main` `c2e442e2f`, contained and running on the beta (`4bbcf9a6`); nothing WAITING or BUILDING; `origin/live` `6c739f7fc`.
+- **Push of `main` 12:17:41 UTC, a fast-forward to `807c77255`: `edge-bff` deployment `81720b61` SUCCESS by 12:18:31.** Rollback: `4bbcf9a6`, the Pattern Scan session's push of 12:01 UTC (EXEC-CHART-PATTERNS CP245, ERRORS M1425 and M1426), the entry below. screener-worker and pattern-worker SKIPPED (no file they watch). No variable, no migration, no upload.
+- **What it carries:** `5fc2dd7c4` (Loaders) and `e7c511295` (the Radar's boxes), with their records; the rest of `main` was on the beta already.
+- **Read back:** `/version` `807c77255`, `/ready` ready; the Terminal's script and style as served are the ones checked before the push, byte for byte; the Radar's script holds no pressable box; no error in the log. The signed-in page is not opened by the agent.
+- **What the live site sees:** nothing; it stays on `6c739f7fc`.
+
+## 2026-12-26 — EXEC-CHART-PATTERNS CP245 (ERRORS M1425, M1426): Pattern Scan's filters; the beta (`edge-bff`) on `c2e442e2f`
+
+- **The user's words (2026-12-26):** "Ok", to "Pasang perubahan filter Pattern Scan ini ke beta sekarang?", asked with what changes, that only the beta's page moves, that Screen is pressed after it and that only the author tested it.
+- **What moved:** Liquidity from 1B at the opening and at Reset; one border for every filter, the ink one gone; the stages in a menu of All stages, Active and Closed with their single stages; a level's label no longer on the candles. No engine, no worker, no database, no variable.
+- **Sync (12:01 UTC, right before the push):** `origin/main` `5a9ba671f` (records of another session), contained; the beta on `ac7f499eb` (edge-bff `cb26671b`, the new Screener); nothing WAITING or BUILDING, no user job, no scan running.
+- **`main` `5a9ba671f` → `c2e442e2f`** (fast-forward, 12:01:44 UTC): **`edge-bff` (the beta) `4bbcf9a6`** SUCCESS (`/version` `c2e442e2f` at 12:02:49, `/ready` 200); pattern-worker and screener-worker SKIPPED.
+- **Rollback:** redeploy `cb26671b`.
+- **Checks before, on the merged code:** the page's look check, its 54 steps and the border drag; 101 unit tests; edge-bff's page, rights, first read and look tests 99; the generated files whose sources moved.
+- **Not read back:** the page as the signed-in admin (this session has no sign-in): the user's eye, with the first Screen (CP244).
+- **What the live site sees:** nothing: `6c739f7f`.
+
+## 2026-12-26 — ERRORS M1252 (UD922): the four senders of Telegram messages that gave up before telegram-monitor woke
+
+- **The user's words (2026-12-26):** "ok", to "Boleh saya unggah empat layanan pengirim Telegram itu sekarang?", asked with the four named, what is at stake, and that the two live-price services drop their connections for a moment while the IDX is closed.
+- **Sync (11:54 UTC):** `origin/main` `d45293d70`, contained; nothing WAITING or BUILDING. The code of each differed from what it ran by this change alone (`git diff` against `7a2dc08b3`, `7a2dc08b3`, `753d2b482` and `ae193e65`).
+- **CLI uploads of `d45293d70`, 11:55 UTC, all SUCCESS by 11:56:02:** **asset-price-cron `1f041ceb`** and **asset-publisher `1788398d`** (their own `deploy.sh`; no run started: their schedules stay `10,50 0 * * *` and `35 * * * *`), **asset-redis-worker `5c23e558`**, **idx-redis-worker `d30fcd60`** (`git archive` of its folder).
+  Rollbacks: `cc1b5184`, `7d92dab9`, `0bb5c30b`, `ad98ef4a`. No variable, no migration.
+- **asset-price-loader is not uploaded** (`ce9a83fb`): an upload runs its steps at once, and it sends no message; the daily report is asset-price-cron's. It takes the code with its next use.
+- **Read back:** asset-redis-worker 486 of 486 coins ready, 10 of 10 sockets, 0 refused at 11:56:44; idx-redis-worker 56 of 56 sockets, 4,583 series, no reconnect at 11:56:47; the two scheduled services logged nothing (no run). No message was sent to try it: the next one shows it (the daily report of the coins
+  at 07:18 WIB). The logs before: no message was lost, three needed their second try (2026-12-22, 24 and 26, `URLError`).
+- **What the live site sees:** nothing new: the same prices through the same Redis.
+
+## 2026-12-26 — EXEC-SCREENER-SIMPLE stage 3 (UD920): the new Screener as a lab tab; a new service `screener-table`, terminal-api `52798655`, the beta (`edge-bff`) on `ac7f499eb`
+
+- **The user's words (2026-12-26):** "Pasang di beta", to "Boleh saya pasang Screener baru ini di beta, khusus admin?", asked with the five steps, the cost ($2 to 3 a month), that the live site does not change and that only the author tested it. Before it: "Sebelum kamu deploy ke beta, lakukan sync dulu … Saya mau
+  schooner fitur tambahan ini berada di atas arsitektur yang saat ini sudah ada di main."
+- **Sync:** `origin/main` moved four times while the steps ran (`f87f957e2`, `add76fdad`, `e5a2c6b10`, `394d2ea03`: the Radar's icons and Pattern Scan of other sessions, all on the beta by their own deploys); each was merged and tested with before the push. Nothing WAITING or BUILDING.
+- **1. Migrations** `20261226_010` (screener2) and `20261226_011`, 11:19 UTC (DATABASE_CHANGELOG.md).
+- **2. Variables** (names only): `TERMINAL_SERVICE_KEY_SCREENER_TABLE` on terminal-api (a new secret); on screener-table `SCREENER_TABLE_KEY` (a new secret), `TERMINAL_PROXY_KEY` (a reference to terminal-api's), `TERMINAL_URL`, `SCREENER_TABLE_FILE_ORIGIN`, `SCREENER_TABLE_DIR`, `PORT`;
+  on edge-bff `SCREENER_TABLE_URL` and `SCREENER_TABLE_KEY` (a reference). Read back: both keys equal on their two sides, 64 characters, unlike every other.
+- **3. terminal-api `52798655`** SUCCESS 11:22:04 UTC (CLI upload of `git archive` of `bdde2627c`): the new account may read the market files and the Radar's. Read back: 975 and 486 manifests read ahead, none failed. Rollback: redeploy `70361ac2`. terminal-api-live is not touched.
+- **4. `screener-table`** (`c973a9ea-e170-4d0f-9b9b-80bd55f8eab4`), created 11:19 UTC in `dev`, region sfo, 4 GB, restart ALWAYS, health `/health`, volume `screener-table-volume` (`b9025248-7c2d-4ee4-a9e7-10629ae1cbc0`, 5 GB, `/data`); deployment `1541a441` SUCCESS 11:25:40 UTC (CLI upload of the paths its Dockerfile copies, `14742a548`).
+  Its first table 11:34:52 UTC: 862 stocks, 17,728 series, 121 broker days, 672 MB, 9 min 13 s; the DuckDB file 29 s later (579 MB). Memory 3.2 GB at the most with what the system keeps of files, 0.10 GB after it.
+- **5. `main` `394d2ea03` → `ac7f499eb`** (fast-forward, 11:37:00 UTC): **`edge-bff` (the beta) `cb26671b`** SUCCESS 11:37:54 UTC (`/version` `ac7f499eb`, `/ready` 200). screener-worker, pattern-worker, telegram-monitor unchanged. Rollback: redeploy `552e7ea8`; the tab is then gone and nothing else is.
+- **Read back over the private network** (`verification/screener/new_screener/live_check.py` on orc-test-runner, jobs `e6e35ac9` and `cc5077b2`, `VAR_REMOVED`): VERDICT PASS. 14 presets and RSI on four timeframes answered, median 8 ms, longest 14 ms; a wrong key 401; a condition without its number 400. **The 11 presets the current Screener has too:
+  the same stocks, 184 of 184**, both on the publication of 23 December.
+- **Not read back:** the page as a signed-in user (the session has no sign-in): the user's eye. Without a session its address answers 404, as Pattern Scan's does (a lab tab names itself to nobody else).
+- **What the live site sees:** nothing (`6c739f7f`, `/ready` 200, `/screener2-app/` 404).
+- **`.railway/railway.ts`** was edited by hand. **Tested by its author only** (RECHECK.md).
+
+## 2026-12-26 — EXEC-CHART-PATTERNS CP218 to CP243 (ERRORS M1340 to M1343, M1422 to M1424): the refined Sideways, Base gone, Pattern Scan's new page and its instant chart; the beta (`edge-bff`), pattern-worker and screener-worker on `394d2ea03`
+
+- **The user's words (2026-12-26):** "Deploy ke beta", to "Deploy semuanya ke beta sekarang?", asked after the check of the architecture (CP243) with the empty table, the three services, one scan and the click measured after it, that the live site does not change and that the beta can go back.
+- **What moved:** the pattern engine `cp-83a8fde32d10690a` (Sideways refined on the user's galleries, both Base patterns removed; 27 to 33 % less time a stock), the Pattern Scan page of mockup v3 (panels resized by their border, filling B, hover "3 Warna penuh"), the candles of each pattern prepared by the scan so that a click draws at once.
+- **Migration `20261226_010`** first (11:14 UTC, DATABASE_CHANGELOG.md).
+- **Sync (11:27 UTC, right before the push):** `origin/main` `e5a2c6b10`, contained; a deploy of another session without an entry here yet: UD659 (the Radar's icons, M1195), edge-bff `d64aadab`, on the beta since 11:25 UTC. Nothing WAITING or BUILDING, no user job running, no scan running.
+- **`main` `e5a2c6b10` → `394d2ea03`** (fast-forward, 11:28:52 UTC): **`edge-bff` (the beta) `552e7ea8`** SUCCESS (`/version` `394d2ea03` at 11:29:45, `/ready` 200), **pattern-worker `bd0b8a52`** SUCCESS (its data loaded 11:29:31), **screener-worker `67aca937`** SUCCESS (the same formulas; shared with the live site, which it serves again after its start). No variable.
+- **Rollback:** redeploy edge-bff `d64aadab`, pattern-worker `9c034ffc`, screener-worker `968467f3`; the table may stay.
+- **Checks before, on the merged code:** the page's look check 53 steps and its border drag (SP2), 99 unit tests, edge-bff's scan suite and first reads 53, every request at an opening in the real shell 10, the Terminal's calculation and data tests 2,365, pattern-worker 26, look-ahead gate, the Backtest tripwire. An opening against `main` (200 ms a request, to the first chart): 1,529 to 1,054 ms, again 970 to 543, reload 2,202 to 1,788.
+- **Not read back:** the page as the signed-in admin and the click with real prices, and no scan by the new engine: this session has no sign-in and makes none for the user. The first Screen is the user's (CP244); until it, the page shows the old engine's results and a chart reads its files as before.
+- **What the live site sees:** nothing: `6c739f7f`. **Not changed:** terminal-api, the publisher, backtest-worker, alert-worker.
+- **CI of `394d2ea03`:** image builds, Backtest page smoke and Record statuses green; Backend tests, the look-ahead gate and Generated files cancelled by the push of `ac7f499eb` 8 minutes later (another session's new Screener, this commit in it), and again there by its records' push `2c8d525b2`: read on that commit.
+
+## 2026-12-26 — a test of the tabs put right (ERRORS M1176, red on the CI); the beta (`edge-bff`) on `e5a2c6b10`
+
+- **The user's words (2026-12-26):** "Dorong ke main", to "Boleh saya dorong perbaikan tes ini ke `main`?", asked with the cause and that the beta deploys again with the same content.
+- **Sync (11:24 UTC):** `origin/main` `add76fdad` (another session's UD659, edge-bff `5b668214`, on the beta since 11:21 UTC), contained; nothing WAITING or BUILDING.
+- **`main` `add76fdad` → `e5a2c6b10`** (fast-forward): **`edge-bff` (the beta) `d64aadab`** SUCCESS 11:25:01 UTC (`/version` `e5a2c6b10`, `/ready` ready). One test file and two documents; nothing a person sees. Rollback: redeploy `5b668214`.
+- **What the live site sees:** nothing (`6c739f7f`).
+
+## 2026-12-26 — UD659 (ERRORS M1195): the Radar's filters by icon and name, and which filters found a stock; the beta (`edge-bff`) on `add76fdad`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perubahan Radar ini ke beta?", asked with what changes, the one sentence that differs from the agreed mockup, that only the author tested it, and that the live site and the other services do not change.
+- **What moved:** the Radar page alone (`apps/edge-bff/radar`): the icons in place of S1 to S8, the row "Radar filters that found …" with a card per box, the "Day N" card back after a scroll. No file of the load steps, no request more; the page's script and style grow by 2.0 KB (compressed).
+- **Checked before:** 19 tests of the page, its look check (56 steps), the page beside the agreed mockup (0 px different but that sentence), the server's tests that read the Radar, the generated files' tests (the long chart-pattern ones not run again: their inputs equal the version that passed them, `b4e298511`).
+- **Sync (11:20 UTC):** `origin/main` `f87f957e2`, contained; the beta on `4d75dfd96`; nothing WAITING or BUILDING.
+- **`main` `f87f957e2` → `add76fdad`** (fast-forward, 11:20:41 UTC): **`edge-bff` (the beta) `5b668214`** SUCCESS (`/version` `add76fdad`, `/ready` 200). Rollback: redeploy `9ca49366`. No variable, no migration.
+- **Not read back:** the page as a signed-in user (the session has no sign-in): the user's eye.
+- **What the live site sees:** nothing: `6c739f7f`, `/ready` 200.
+
 ## 2026-12-26 — UD715 b, UD722 (ERRORS M1176): coins in the search of a new tab; the beta (`edge-bff`) on `4d75dfd96`
 
 - **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang pencarian koin di tab baru ini ke beta?", asked with what changes, that only the beta moves and that only the author tested it.
@@ -456,6 +628,18 @@
 - **Checks before:** the publisher's suite (405 passed, 34 skipped for a database), the alert, layout, sign-in, tabs and storage browser tests (25), 879 data tests of the Terminal, both parts of the split collected (954 and 918 of 1,872). **After, on the beta** (as admin,
   the account's writes stopped): the Terminal open on the user's layout in 2 s, the Screener, the Watchlist, the Overview and Sector Analysis without an error; M1119's case imitated there: the layout and the timeframe stand, no read asked.
 - **CI:** read to its end 2026-12-25 04:00 UTC: all six workflows of `df5cf11e9` green; Backend tests run `51711320489` with edge-bff in two parts, 1/2 in 19 minutes and 2/2 in 39 minutes (M1121: 51 to 57 minutes as one job before). The branch run before the deploy: part 2 green (918 passed), part 1 red on `test_required_run.py` only (the split itself, fixed in `df5cf11e9`, M1121), one browser test green at its second try (a sign-in that took over 15 s; six of six here; the TEMPORARY rerun of ERRORS M510).
+
+## 2026-12-25 — ERRORS M1122 (UD624): the beta (`edge-bff`) on `e4ccb0a42`
+
+- **The user's words (2026-12-25, 10:34 WIB):** "Deploy ke beta", to "Deploy perbaikan screener worker ini ke beta sekarang?"; before it "Screener worker saja".
+- **What moved:** the screener-worker's client closes its kept connections after a quiet minute (`79978a4ab`: `apps/edge-bff/app/wake.py`, `app/screener.py`), its tests, the records and the
+  Screener mockups' code of this session (`verification/screener/`, not served). No migration, variable, worker or terminal-api.
+- **Sync (03:34 UTC):** `origin/main` `df5cf11e9`, contained in the session branch; the beta `/version` `df5cf11e9` (`9825ad1d`, another session's deploy of 02:42 UTC, tests only, not recorded here before), the live site
+  `6c739f7f`; nothing WAITING or BUILDING.
+- **`main` `df5cf11e9` → `e4ccb0a42`** (fast-forward, 03:34 UTC): **`edge-bff` (the beta) `0b17b342-760f-4d6b-84c4-655c9f7c90a1`** SUCCESS (`/version` 03:35 UTC, `/ready` 200); every other
+  service SKIPPED, the screener-worker included. Rollback: redeploy `9825ad1d` (`df5cf11e9`).
+- **Checks before:** `test_wake.py` 15, `test_screener.py` 43, `test_pattern_scan.py` 32. **After:** the start line without an error. The deploy still woke the screener-worker and the
+  backtest-worker (03:35:22 and 03:35:23 UTC), as said before it: at the stop of the replaced edge-bff (03:35:22), 18 s after the new one started and without a request. The effect is read at the next deploy.
 - **Not changed:** edge-bff-live, terminal-api, the workers.
 
 ## 2026-12-24 — EXEC-REFINE-23DEC UD620 (ERRORS M1110): the beta (`edge-bff`) on `6ff7ab535`

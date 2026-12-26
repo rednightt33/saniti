@@ -39,7 +39,8 @@ export function brokerMatches(codes: readonly string[], names: BrokerNames, text
   const t = text.trim().toLowerCase(); if (!t) return [...codes];
   const by = (f: (c: string) => boolean) => codes.filter(f);
   const start = by(c => c.toLowerCase().startsWith(t)), inCode = by(c => !c.toLowerCase().startsWith(t) && c.toLowerCase().includes(t));
-  const inName = by(c => !c.toLowerCase().includes(t) && (names[c]?.name || '').toLowerCase().includes(t));
+  /* a name by the start of one of its words: "BK" listed every "... Tbk" after broker BK (check round agents_20261226-all-r1 B2-F3) */
+  const inName = by(c => !c.toLowerCase().includes(t) && ` ${(names[c]?.name || '').toLowerCase().replace(/[^\p{L}\p{N}&]+/gu, ' ')}`.includes(` ${t}`));
   return [...start, ...inCode, ...inName];
 }
 

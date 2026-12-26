@@ -1,3 +1,4 @@
+import json
 import os
 import re
 from pathlib import Path
@@ -8,6 +9,10 @@ import pytest
 from app.config import Settings
 from app.security import password_verifier
 from app.store import Store
+
+# the rail's last entries for the admin on the beta: every tab at the lab stage, in the catalogue's order (ERRORS M1197: two
+# tests that named them one by one turned red with each new lab tab)
+LAB_TABS=[t['label'] for t in json.loads((Path(__file__).resolve().parents[1]/'catalog/lab_tabs.json').read_text())['tabs']]
 
 def pytest_configure(config):
     # AGENTS.md "Generated files": .github/workflows/generated-files.yml runs the tests with this mark
@@ -226,6 +231,8 @@ def database():
             # EXEC-ALERT-TELEGRAM (UD543, UD544): an account's Telegram chat, its link codes and the messages to send
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261223_010_edge_bff_alert_telegram.sql').read_text())
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261225_031_edge_bff_drawings_instrument_code.sql').read_text())
+            # EXEC-SCREENER-SIMPLE stage 3: the new Screener tab's capability, held by no plan
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261226_010_edge_bff_screener2_capability.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:

@@ -298,8 +298,8 @@ Screener lama juga menampilkan filter-filter ini tanpa bisa menghitungnya. Begit
 
 | Screener lama | Modul baru |
 |---|---|
-| Angka batas bebas, misalnya RSI < 27,5 | Batas dari daftar |
-| Periode bebas, misalnya SMA 37 | Periode dari daftar |
+| Angka batas bebas, misalnya RSI < 27,5 | Bebas diketik juga, dengan pilihan siap pakai (keputusan user 2026-12-25; semula dari daftar) |
+| Periode bebas, misalnya SMA 37 | SMA, EMA, RSI: bebas 1-250 (keputusan user 2026-12-25); indikator lain dari daftar |
 | Beberapa broker sekaligus dalam satu filter | Satu broker per filter; tambah filter untuk broker kedua |
 | Awal hitungan 1-59 hari | 10 · 20 · 40 · 59 hari |
 | Alat umum untuk semua indikator (kemiringan, persentil, z-score, dibanding IHSG) | Hanya di indikator yang membutuhkannya, sebagai pilihan jadi |

@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { initFlowIndicators, pickedEnd } from '../../src/app/flowIndicators';
 import { flowRows, loadersTable, type FlowContext } from '../../src/calc/flow';
-import { GROUPS_MAX, LOAD_COLORS, SELL_COLORS, SHAPES, asOne, combinedRow, dayCap, groupName, groupsOf, netDays, niceStep, perPrice, shapeOf, withGroup } from '../../src/data/loadersView';
+import { GROUPS_MAX, GROUP_COLORS, LOAD_COLORS, MINE_COLORS, SELL_COLORS, SHAPES, asOne, clearColors, holdColors, releaseColors, combinedRow, dayCap, groupName, groupsOf, netDays, niceStep, perPrice, shapeOf, withGroup } from '../../src/data/loadersView';
 import REG from '../../src/data/flowRegistry.json';
 
 const N = 30, DATES = Array.from({ length:N }, (_, k) => new Date(Date.UTC(2026, 0, 5 + k + 2 * Math.floor(k / 5))).toISOString().slice(0, 10)), CLOSE = DATES.map((_, k) => 1000 + 10 * k);
@@ -107,7 +107,7 @@ describe('Loaders\' four views', () => {
     expect(raw._box.rows.some((x: any) => x.b === 'D')).toBe(false); expect(g.rows.D.lots).toBe(combinedRow(FC, Q, ['D'])!.lots);
     expect(g.days.length).toBeGreaterThan(0); expect(D.box(raw, p, [], { grpOpen:[0] })).toMatch(/data-hl="D" class="ldb-gm/);
   });
-  it('the box: the four tabs, Hide overlay while a period is picked, Broker labels outside Lines, the loaders warm and the sellers grey', () => {
+  it('the box: the four tabs, Hide overlay while a period is picked, Broker labels outside Lines, the loaders warm and the sellers cool', () => {
     const html = (o: any) => { const p = P(o); return D.box(D.compute(p), p) };
     expect(text(html({}))).toContain('Lines Profile + days Profile + zone Zone only');
     expect(html({})).toContain('data-param="band" data-not="1">Hide overlay'); expect(html({ band:false })).toContain('data-param="band" data-not="1" checked>');
@@ -154,4 +154,35 @@ describe('what the first pictures did not show (the author\'s own reading, 2026-
     asOne(R, ['B1']); const t0 = performance.now(); for (let i = 0; i < 15; i++) { asOne(R, ['B1', `B${i + 2}`]); netDays(R, ['B1', 'B2'], {}, 0, 1399) } expect(performance.now() - t0).toBeLessThan(400);
     expect(asOne(R, ['B1', 'B2']).n).toBe(2800);
   });
+});
+
+/* UD660 (the user 2026-12-26: "warnanya benar-benar sulit untuk dibaca. Across broker"; "Pakai Usulan 1") */
+describe('the brokers\' colours', () => {
+  /** OKLab, times 100, of a colour as seen, or as a red-blind (`p`) or green-blind (`d`) eye sees it (Machado 2009, severity 1) */
+  const BLIND = { d:[[.367322, .860646, -.227968], [.280085, .672501, .047413], [-.01182, .04294, .968881]], p:[[.152286, 1.052583, -.204868], [.114503, .786281, .099216], [-.003882, -.048116, 1.051998]] };
+  const lab = (hex: string, eye?: 'd' | 'p') => { let v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); if (eye) v = BLIND[eye].map(r => Math.max(0, Math.min(1, r.reduce((s, m, i) => s + m * v[i], 0))));
+    const [l, m, s] = [[.4122214708, .5363325363, .0514459929], [.2119034982, .6806995451, .1073969566], [.0883024619, .2817188376, .6299787005]].map(r => Math.cbrt(r.reduce((t, k, i) => t + k * v[i], 0)));
+    return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s] };
+  const apart = (a: string, b: string, eye?: 'd' | 'p') => { const p = lab(a, eye), q = lab(b, eye); return 100 * Math.hypot(...p.map((x, i) => x - q[i])) };
+  const nearest = (l: readonly string[], eye?: 'd' | 'p') => Math.min(...l.flatMap((a, i) => l.slice(0, i).map(b => apart(a, b, eye))));
+  it('the first five of a side are told apart, by a colour-blind eye too, and none is taken for a candle', () => {
+    expect(apart('#9a3412', '#c2571a')).toBeLessThan(15);                                            // the scale: two browns of the colours before
+    for (const side of [LOAD_COLORS, SELL_COLORS]) { const five = side.slice(0, 5); expect(nearest(five)).toBeGreaterThan(14); for (const eye of ['d', 'p'] as const) expect(nearest(five, eye)).toBeGreaterThan(8);
+      expect(nearest(side)).toBeGreaterThan(9); for (const c of five) for (const candle of ['#089981', '#f23645']) expect(apart(c, candle), c).toBeGreaterThan(10) }
+    expect(nearest([...LOAD_COLORS.slice(0, 3), ...SELL_COLORS.slice(0, 3)])).toBeGreaterThan(15);     // the box opens with three of each
+    for (const g of GROUP_COLORS) for (const c of [...LOAD_COLORS.slice(0, 5), ...SELL_COLORS.slice(0, 5), ...MINE_COLORS]) expect(apart(g, c), g + c).toBeGreaterThan(14);
+  });
+  const E = (l: string[], s: string[] = [], x: string[] = []) => [...l.map((id, j) => ({ id, side:'l', c:LOAD_COLORS[j] })), ...s.map((id, j) => ({ id, side:'s', c:SELL_COLORS[j] })), ...x.map((id, j) => ({ id, side:'x', c:MINE_COLORS[j] }))];
+  const hold = (o: string, ...a: Parameters<typeof E>) => { const e = E(...a); holdColors(o, e); return Object.fromEntries(e.map(q => [q.id, q.c])) };
+  it('a broker keeps its colour while it is listed, whatever its place; a new one takes the first free', () => {
+    releaseColors('a'); clearColors(); const one = hold('a', ['NI', 'OD', 'CC'], ['ZP', 'AK']); expect([one.NI, one.OD, one.CC, one.ZP, one.AK]).toEqual([...LOAD_COLORS.slice(0, 3), ...SELL_COLORS.slice(0, 2)]);
+    const two = hold('a', ['CC', 'XL', 'NI'], ['AK', 'KZ']); expect([two.CC, two.NI, two.AK]).toEqual([one.CC, one.NI, one.AK]); expect([two.XL, two.KZ]).toEqual([LOAD_COLORS[1], SELL_COLORS[0]]);
+    const mine = hold('a', [], [], ['P', 'Q', 'R']); expect(hold('a', [], [], ['Q', 'R'])).toEqual({ Q:mine.Q, R:mine.R });     // one taken off moves no other
+  });
+  it('a list of five or fewer stays within the five that are told apart best; two Loaders give a broker one colour', () => {
+    releaseColors('a'); clearColors(); const ten = [...'ABCDEFGHIJ'], all = hold('a', ten); expect(new Set(Object.values(all)).size).toBe(10);
+    const few = hold('a', ['H', 'B', 'J']); expect(few.B).toBe(all.B); expect(Object.values(few).every(c => LOAD_COLORS.indexOf(c) < 5)).toBe(true); expect(new Set(Object.values(few)).size).toBe(3);
+    expect(hold('b', ['J', 'K'])).toMatchObject({ J:few.J }); releaseColors('b'); clearColors();
+  });
+  it('a group\'s broker the box does not list keeps the group\'s colour', () => { const e = [{ id:'D', side:'x', c:GROUP_COLORS[1], listed:false }]; holdColors('a', e); expect(e[0].c).toBe(GROUP_COLORS[1]); releaseColors('a') });
 });

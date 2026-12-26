@@ -1,0 +1,37 @@
+/* The filter row: one line with the presets in it. No control changes its width, comes or goes with a choice, so nothing beside or
+   under it moves (KNOWN SLOP KS-09, ERRORS M1241; the user 2026-12-26). Widths: each button's longest usual text. */
+.tb:has(>.frow){padding:14px 16px}.bx.frow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.frow .fb{justify-content:flex-start;gap:5px;flex:none;padding:0 10px}.frow .fbt{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.frow .fbn{flex:none}.frow .fb>.ic:last-child{margin-left:auto}
+.f-presets{width:112px}.f-radar{width:90px}.f-idx{width:126px}.f-sec{width:130px}.f-cap{width:112px}.f-adv,.f-price{width:126px}.f-more{width:82px}.frow .f-more .cnt{margin:0;width:16px;min-width:0;padding:0;text-align:center;flex:none}
+.frow .vl{width:1px;height:20px;background:var(--border);margin:0 5px}.frow .bx-a{margin-left:6px;color:var(--text-2);line-height:32px}.frow .bx-a[disabled]{visibility:hidden}.fgr{display:inline-flex;align-items:center;gap:inherit;flex:none}   /* Reset keeps its room while it is hidden, so it breaks with More, never alone: a row nobody sees anything in (ERRORS M1255) */
+.frow .bx-n{margin-left:14px;padding:0;min-width:112px}   /* beside the buttons, not at the row's far end (the user 2026-12-26, UD914 B); as wide as its longest, so Reset stays */
+/* a laptop: the row stays one line; under 1442 px the count goes (every menu's foot and every condition's card say it) */
+@container (max-width:1518px){.bx.frow{gap:5px}.frow .vl{margin:0 3px}.f-idx{width:120px}.f-sec{width:124px}.f-cap{width:108px}.frow .bx-n{min-width:60px}.bx-w{display:none}}
+@container (max-width:1442px){.frow .bx-n{display:none}}
+@container (max-width:1400px){.bx.frow{gap:4px}.frow .vl{margin:0 1px}.frow .bx-a{margin-left:4px}.f-presets{width:110px}.f-radar{width:84px}.f-idx{width:112px}.f-sec{width:114px}.f-cap{width:98px}.f-adv,.f-price{width:125px}}   /* one line to a 1366 px laptop inside EDGE */
+/* the head of the results: the counts keep their room */
+.rs-h .big{min-width:104px}.rs-h .sw{min-width:150px;flex:none}.rs-h .sw.none0{visibility:hidden}.rs.nar .rs-h .big{min-width:88px}.rs.nar .rs-h .sw{min-width:142px}
+/* the menus: a head, a list that ends on a whole row (page.ts wholeMenu; --sb: its scroll bar), a foot */
+#pop .mn.mo{width:352px;padding:0;overflow:hidden}#pop .mn:is(.m-cap,.m-adv,.m-price){width:320px}#pop .mn.m-sec{width:528px}#pop .mn.m-presets{width:640px}
+.mo-mh,.mo-own,.mo-mft,.mo-hd{padding-left:14px;padding-right:calc(14px + var(--sb,0px))}
+.mo-mh{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:var(--fs-sm);color:var(--text-2);border-bottom:1px solid var(--border)}.mo-mh i{font-style:normal;color:var(--text-3)}.mo-mh.mo-sg{border-bottom:0;padding-top:4px}
+.mo>.srch{flex:none;margin:10px calc(14px + var(--sb,0px)) 8px 14px}.mo-sg+.srch{margin-top:2px}.mo>.srch .inp{width:100%}.mo .lsc{max-height:none;flex:1 1 auto}
+.mo-ms{padding:12px 14px 6px}.mo b{font-weight:var(--fw-semibold)}
+.mo-own{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;border-top:1px solid var(--border);font-size:var(--fs-sm);color:var(--text-2)}.mo-own .vrow{flex-wrap:nowrap}
+.mo-mft{flex:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;border-top:1px solid var(--border);font-size:var(--fs-sm);color:var(--text-2)}.mo-mft b{color:var(--text)}.mo-mft .btn{margin-right:-9px}.mo-mft .btn[disabled]{visibility:hidden}
+.mo-hds{flex:none;border-bottom:1px solid var(--border)}.mo-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:9px;padding-bottom:9px}.mo-hd+.mo-hd{padding-top:0}.mo-hd b i{font-style:normal;font-weight:var(--fw-regular);color:var(--text-3)}.mo-hd small{display:block;font-size:var(--fs-sm);color:var(--text-2);line-height:var(--lh-tight)}
+/* chips, as the Radar's levels */
+.mo-chs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px}:is(.m-cap,.m-adv,.m-price) .mo-chs{padding:12px 14px}.mo-chs .mo-ch{height:26px;padding:0 9px;color:var(--text-2);max-width:100%;min-width:0}.mo-ch i{font-style:normal;color:var(--text-3)}.mo-chs .mo-ch.on{background:var(--text);border-color:var(--text);color:var(--surface)}.mo-ch.on i{color:inherit}
+/* a sector: an icon in a square, its name, how many stocks; a preset: its name, what it screens, how many pass */
+.mo-tls{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px}.mo-prs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:2px 14px 6px}
+.mo-tl,.mo-pr{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:grid;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}:is(.mo-tl,.mo-pr):hover{background:var(--hover)}:is(.mo-tl,.mo-pr).on{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
+.mo-tl{grid-template-columns:32px minmax(0,1fr);gap:0 10px;align-items:center;min-height:52px;padding:8px 10px}.mo-tt{display:grid;gap:1px;min-width:0}.mo-tt b{font-weight:var(--fw-medium);line-height:var(--lh-tight)}.mo-tl small,.mo-pr small{font-size:var(--fs-sm);color:var(--text-2)}.mo-tl .mo-tk{position:absolute;right:8px;top:9px;width:12px;height:12px;stroke-width:2.4}
+.mo-ti{width:32px;height:32px;display:grid;place-items:center;border-radius:var(--r-md);background:var(--surface-2);color:var(--text-2)}.mo-ti .ic{width:18px;height:18px;stroke-width:1.9}.mo-tl:hover .mo-ti{background:var(--sel)}.mo-tl.on .mo-ti{background:var(--text);color:var(--surface)}
+.mo-pr{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;align-content:start;padding:10px 12px}.mo-pr.on{background:none}.mo-pt{display:grid;gap:3px;min-width:0}.mo-pr small{line-height:var(--lh-tight);text-wrap:pretty}.mo-pn{font-weight:var(--fw-semibold);text-align:right;min-width:24px}.mo-pn.z{color:var(--text-3);font-weight:var(--fw-regular)}.mo-nb{white-space:nowrap}
+.mo-cds{display:flex;flex-wrap:wrap;gap:4px 10px;padding-top:3px;font-size:var(--fs-sm);color:var(--text-2)}.mo-cds span{display:inline-flex;align-items:center;gap:5px}.mo-cds i{width:7px;height:7px;border-radius:2px}
+:is(.mo-tl,.mo-pr):focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px;border-radius:6px}
+@media(max-width:760px){.fgr{display:contents}#pop .mn.mo{width:calc(100vw - 16px)!important}.mo-prs,.mo-tls{grid-template-columns:1fr}.mo-chs .mo-ch{height:32px}.bx.frow{display:grid;grid-template-columns:1fr 1fr}.frow .fb{width:auto}.frow .vl{display:none}.frow .bx-n{display:block;margin:0 0 0 2px;align-self:center}.bx-w{display:inline}.frow .bx-a{justify-self:end}}
+#pop .m-radar .lsc{max-height:none}#pop .m-radar .pf-f{margin-top:0}#pop .mn.m-radar{max-height:min(600px,78vh)}
+
+/* a low window: the menu with much over its list scrolls as one, else its list was a line high */
+@media(max-height:760px){#pop .mn.mo.m-more{overflow:auto}#pop .m-more .lsc{flex:none!important;height:auto!important;max-height:none;overflow:visible}}
+.mo-er{margin:-4px 12px 10px;font-size:var(--fs-12);color:var(--red-tag)}

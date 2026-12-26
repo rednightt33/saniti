@@ -196,8 +196,8 @@ Jangan menambah cabang per kelas aset. Uji pergantian daylight saving, Jumat mal
 | Simbol bukan huruf Latin dan simbol kembar tidak muat di aturan kode | Kode aset memakai nomor sumbernya, nama yang tampil tetap aslinya |
 | Tiap timeframe punya batas riwayat sendiri: 5 menit hanya 2,5 bulan, harian sejak awal | Ukur per timeframe; cari arsip bursa untuk yang lebih tua; beri tahu user tanggal mulai tiap timeframe |
 | Token sumber hanya hidup beberapa jam; pengisian panjang terputus di tengah | Pemuat memeriksa umur token, berhenti rapi sebelum habis, dan melanjutkan dengan yang baru |
-| Kode kontrak futures pernah dipakai koin lain (LITUSDT, PUMPUSDT), dan kontrak mati tetap punya file harian bervolume 0 (M1177) | Aturan M1038 berlaku juga untuk kontrak; "ada filenya" bukan bukti masih diperdagangkan |
-| File bulanan arsip kehilangan tiga hari untuk 29 kontrak, dan dua kolom kosong hampir setahun (M1177) | Hitung jam per hari sesudah membaca; ambil yang hilang dari file harian; kolom kosong tetap kosong dan disebut di katalog |
+| Kode kontrak futures pernah dipakai koin lain (LITUSDT, PUMPUSDT), dan kontrak mati tetap punya file harian bervolume 0 (M1178) | Aturan M1038 berlaku juga untuk kontrak; "ada filenya" bukan bukti masih diperdagangkan |
+| File bulanan arsip kehilangan tiga hari untuk 29 kontrak, dan dua kolom kosong hampir setahun (M1178) | Hitung jam per hari sesudah membaca; ambil yang hilang dari file harian; kolom kosong tetap kosong dan disebut di katalog |
 
 ### Waktu dan bentuk harga
 

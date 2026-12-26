@@ -847,7 +847,9 @@ class AlertStore:
                 a = c.execute('''SELECT alert_id, owner_key, name, message, ticker, timeframe, conditions, trigger, notify, status
                     FROM edge_bff.alerts WHERE alert_id=%s AND site=%s FOR UPDATE''', (e['alert_id'], self.site)).fetchone()
                 sent, held = dict(e['sent']), [k for k, v in e['sent'].items() if v == 'deferred']
-                if a and a['status'] == 'active':
+                # an alert that expired while its firing waited fired in time: it is sent (B10-F3's rule, in `apply`); one the person
+                # stopped is not
+                if a and a['status'] in ('active', 'expired'):
                     settings = c.execute('SELECT settings FROM edge_bff.alert_settings WHERE owner_key=%s', (a['owner_key'],)).fetchone()
                     own = (a['notify'] or {}).get('schedule')
                     sched = {'schedule': own} if own else (settings['settings'] if settings else {})
@@ -881,7 +883,7 @@ class AlertStore:
                 c.execute('''UPDATE edge_bff.alert_events SET sent=%s, deliver_at=%s,
                     event_id=nextval(pg_get_serial_sequence('edge_bff.alert_events', 'event_id')) WHERE event_id=%s''',
                           (Jsonb(sent), now, e['event_id']))
-                if a and a['status'] == 'active' and a['trigger'] == 'once' and reached_person(sent):
+                if a and a['status'] in ('active', 'expired') and a['trigger'] == 'once' and reached_person(sent):
                     c.execute("UPDATE edge_bff.alerts SET status='triggered' WHERE alert_id=%s", (a['alert_id'],))
                 n += 1
         return n
@@ -965,9 +967,17 @@ class AlertStore:
         if not isinstance(fid, str) or not 1 <= len(fid) <= 120:
             return None
         with self.connect() as c:
-            a = c.execute('''SELECT alert_id, owner_key, name, message, ticker, timeframe, conditions, trigger, notify, status FROM edge_bff.alerts
+            a = c.execute('''SELECT alert_id, owner_key, name, message, ticker, timeframe, conditions, trigger, notify, status, expires_at FROM edge_bff.alerts
                 WHERE alert_id=%s AND site=%s FOR UPDATE''', (firing.get('alert_id'), self.site)).fetchone()
-            if not a or a['status'] != 'active':
+            # ERRORS D-03: a firing is dated when the worker read it (detected_at), not when it is applied here
+            fired, det = now, firing.get('detected_at')
+            if isinstance(det, (int, float)) and not isinstance(det, bool):
+                t = datetime.fromtimestamp(det / 1000, timezone.utc)
+                if t <= now + timedelta(minutes=1):          # ERRORS D2-07: however old (it is then logged only), never ahead
+                    fired = min(t, now)
+            # one read before its alert's expiry is a firing of that alert, though the expiry was written before it was handed over
+            # (up to one exchange; check round agents_20261226-all-r1 B10-F3); an alert the person stopped takes none
+            if not a or not (a['status'] == 'active' or a['status'] == 'expired' and a['expires_at'] and fired <= a['expires_at']):
                 return None
             if c.execute('SELECT 1 FROM edge_bff.alert_events WHERE owner_key=%s AND firing_id=%s', (a['owner_key'], fid)).fetchone():
                 return None
@@ -978,13 +988,8 @@ class AlertStore:
                 values['label'] = firing['values']['label'][:120]
             text = message_of(a, values)[:2000]
             late, data_date, bar_time = bool(firing.get('late')), firing.get('data_date'), firing.get('bar_time')
-            # ERRORS D-03: a firing is dated when the worker read it (detected_at), not when it is applied here; one that
-            # waited (edge-bff down or slow) is late after 5 minutes and, after an hour, logged only (as a catch-up, UD330)
-            fired, det = now, firing.get('detected_at')
-            if isinstance(det, (int, float)) and not isinstance(det, bool):
-                t = datetime.fromtimestamp(det / 1000, timezone.utc)
-                if t <= now + timedelta(minutes=1):          # ERRORS D2-07: however old (it is then logged only), never ahead
-                    fired = min(t, now)
+            # ERRORS D-03: one that waited (edge-bff down or slow) is late after 5 minutes and, after an hour, logged only (as a
+            # catch-up, UD330)
             waited = (now - fired).total_seconds()
             late = late or waited > LATE_SECONDS
             log_only = bool(firing.get('log_only')) or not deliverable(fired, now)

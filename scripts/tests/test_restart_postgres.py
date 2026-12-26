@@ -57,6 +57,83 @@ def test_own_cron_is_left_out_of_the_cron_guard():
     assert rp.in_b6(utc(13, 10)) and not rp.in_b6(utc(13, 45))
 
 
+# --- whose cron counts (ERRORS M1177) ---------------------------------------------------------------------------------
+HOURLY = {'asset-publisher': '35 * * * *', 'asset-price-cron': '10,50 0 * * *'}
+OURS = {'terminal-publisher': '0,30 0,1,12 * * *', 'idx-price-cron': '0 10 * * *', 'ai-data-coverage': '30 0,10 * * *'}
+SECRET = 'postgresql://someone:NEVER-PRINTED@postgres-assets.railway.internal:5432/railway'
+
+
+@pytest.fixture
+def project(monkeypatch):
+    """Railway's settings replaced: `vars` a service's variables by name, `asked` the services whose variables were read."""
+    state = {'asked': [], 'vars': {
+        'asset-publisher': {'DATABASE_URL': SECRET, 'ASSET_PUBLISH_MODE': 'daily'},
+        'asset-price-cron': {'DATABASE_URL': SECRET},
+        'terminal-publisher': {'SOURCE_DSN': 'postgresql://reader:NEVER-PRINTED@postgres.railway.internal:5432/railway'},
+        'idx-price-cron': {'PGHOST': 'postgres.railway.internal', 'PGPASSWORD': 'NEVER-PRINTED'},
+        'ai-data-coverage': {'DATABASE_URL': 'postgresql://x:NEVER-PRINTED@some.proxy.rlwy.net:40042/railway'}}}
+    monkeypatch.setenv('DATABASE_URL', 'postgresql://postgres:NEVER-PRINTED@postgres.railway.internal:5432/railway')
+
+    def gql(query, variables):
+        if 'tcpProxies' in query:
+            return {'tcpProxies': [{'domain': 'some.proxy.rlwy.net', 'proxyPort': 40042}]}
+        state['asked'].append(variables['s'])
+        found = state['vars'][variables['s']]
+        if isinstance(found, BaseException):
+            raise found
+        return {'variables': found}
+    monkeypatch.setattr(rp, 'gql', gql)
+    state['services'] = {'Postgres': 'pg', **{n: n for n in state['vars']}}
+    return state
+
+
+def test_a_cron_counts_when_its_service_holds_this_database_s_address(project):
+    """However the variable is named, by the private host or the public proxy; a database whose name begins alike is another."""
+    here = rp.works_here(project['services'])
+    assert {n: here(n) for n in project['vars']} == {'asset-publisher': False, 'asset-price-cron': False, **{n: True for n in OURS}}
+    assert here('asset-publisher') is False and len(project['asked']) == len(project['vars']), 'each service is read once'
+
+
+@pytest.mark.parametrize('found', [None, {}, SystemExit('Railway refused: not allowed'), KeyError('variables')])
+def test_a_service_that_cannot_be_read_counts_as_before(project, found, capsys):
+    project['vars']['asset-publisher'] = found
+    assert rp.works_here(project['services'])('asset-publisher') is True
+    assert rp.works_here(project['services'])('a service Railway does not list') is True
+    assert 'NEVER-PRINTED' not in capsys.readouterr().out
+
+
+def test_an_hourly_job_of_another_database_leaves_the_cleaning_and_the_button_free(guard, project, capsys):
+    """M1177: with asset-publisher at :35 of every hour no minute of the day was 45 minutes from a cron."""
+    args = [rp.argparse.Namespace(min_gb=0.5, margin=45, self_service=rp.SERVICE, evict=e) for e in (True, False)]
+    for a in args:
+        out, _ = rp.checks(a, project['services'], dict(HOURLY))
+        assert out['reasons'] == [] and any('asset-publisher' in x for x in out['crons_elsewhere'])
+    out, _ = rp.checks(args[0], project['services'], {**HOURLY, 'idx-price-cron': '* * * * *'})
+    assert out['reasons'] == ['cron_due'] and 'idx-price-cron' in out['refusals'][0] and 'asset-publisher' not in out['refusals'][0]
+    assert 'NEVER-PRINTED' not in json.dumps(out) + capsys.readouterr().out
+
+
+def test_the_day_has_free_ticks_with_the_real_crons_and_none_with_an_hourly_one_of_this_database(project):
+    crons = {**HOURLY, **OURS, rp.SERVICE: rp.EVICT_SCHEDULE}
+    here = rp.works_here(project['services'])
+    assert rp.stuck(crons, utc(2, 15), 45, rp.SERVICE, here) is False
+    assert rp.stuck({**crons, 'idx-price-cron': '35 * * * *'}, utc(2, 15), 45, rp.SERVICE, here) is True
+
+
+@pytest.mark.parametrize('at, free, told', [((2, 16), False, 1), ((2, 16), True, 0), ((2, 46), False, 0), ((5, 16), False, 0)])
+def test_a_day_without_a_free_tick_is_told_once(cron, monkeypatch, at, free, told):
+    """M1177: the cleaning was shut for 30 hours and only its log said so."""
+    class Now(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return utc(*at)
+    monkeypatch.setattr(rp, 'datetime', Now)
+    monkeypatch.setattr(rp, 'stuck', lambda *a: not free)
+    cron['checks'] = [guards(reasons=['cron_due'])]
+    assert rp.cron_main() == 0 and cron['evicted'] == 0
+    assert [e for e, _ in cron['sent']] == ['refused'] * told
+
+
 # --- the guards (M443): what is working is read from the database ------------------------------------------------------
 def act(**kw):
     base = {'readable': True, 'active_statements': 0, 'open_transaction': 0, 'job_running': 0, 'broker_round': 0,

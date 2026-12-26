@@ -1,0 +1,1091 @@
+{
+"last": {},
+"chg_1d_pct": {},
+"adv20_idr": {},
+"bars": {},
+"cap": {},
+"I01": {
+"period": [
+"{\"length\":5}",
+"{\"length\":10}",
+"{\"length\":20}",
+"{\"length\":50}",
+"{\"length\":100}",
+"{\"length\":150}",
+"{\"length\":200}"
+]
+},
+"I02": {
+"period": [
+"{\"length\":5}",
+"{\"length\":9}",
+"{\"length\":12}",
+"{\"length\":20}",
+"{\"length\":21}",
+"{\"length\":26}",
+"{\"length\":50}",
+"{\"length\":100}",
+"{\"length\":200}"
+]
+},
+"I03": {
+"period": [
+"{\"length\":10}",
+"{\"length\":20}",
+"{\"length\":50}"
+]
+},
+"I04": {
+"period": [
+"{\"length\":9}",
+"{\"length\":21}",
+"{\"length\":55}"
+]
+},
+"I05": {
+"period": [
+"{\"length\":10}",
+"{\"length\":20}"
+]
+},
+"I06": {},
+"I07": {},
+"I08": {},
+"I09": {
+"sens": [
+"{\"atr_length\":10,\"factor\":3}",
+"{\"atr_length\":7,\"factor\":3}",
+"{\"atr_length\":10,\"factor\":2}"
+]
+},
+"I10": {
+"period": [
+"{\"length\":20}",
+"{\"length\":55}"
+]
+},
+"I11": {},
+"I12": {},
+"I55": {},
+"I56": {},
+"I57": {},
+"I58": {},
+"I61": {},
+"I64": {},
+"I65": {
+"sma": [
+"{\"sma_length\":20}",
+"{\"sma_length\":50}",
+"{\"sma_length\":200}"
+],
+"width": [
+"{\"band_pct\":1}",
+"{\"band_pct\":2}",
+"{\"band_pct\":3}"
+]
+},
+"I13": {
+"period": [
+"{\"length\":7}",
+"{\"length\":9}",
+"{\"length\":14}",
+"{\"length\":21}",
+"{\"length\":28}"
+]
+},
+"I14": {},
+"I15": {
+"setup": [
+"{\"k_length\":14}",
+"{\"k_length\":5}"
+]
+},
+"I16": {},
+"I17": {
+"period": [
+"{\"length\":1}",
+"{\"length\":5}",
+"{\"length\":9}",
+"{\"length\":21}",
+"{\"length\":63}",
+"{\"length\":126}",
+"{\"length\":252}"
+]
+},
+"I18": {},
+"I19": {},
+"I20": {},
+"I21": {},
+"I22": {},
+"I23": {},
+"I24": {},
+"I25": {},
+"I26": {},
+"I59": {},
+"I60": {},
+"I63": {},
+"I67": {
+"combo": [
+"{\"tf1\":\"1h\",\"tf2\":\"4h\",\"tf3\":\"daily\"}",
+"{\"tf1\":\"15m\",\"tf2\":\"1h\",\"tf3\":\"4h\"}"
+]
+},
+"I27": {
+"period": [
+"{\"length\":20}",
+"{\"length\":50}"
+],
+"width": [
+"{\"std_dev\":2}",
+"{\"std_dev\":2.5}",
+"{\"std_dev\":3}"
+]
+},
+"I28": {},
+"I29": {},
+"I30": {},
+"I31": {},
+"I32": {},
+"I33": {
+"period": [
+"{\"length\":20}",
+"{\"length\":60}"
+]
+},
+"I34": {},
+"I54": {},
+"I66": {},
+"I35": {
+"period": [
+"{\"length\":10}",
+"{\"length\":20}",
+"{\"length\":50}"
+]
+},
+"I36": {
+"period": [
+"{\"length\":10}",
+"{\"length\":20}",
+"{\"length\":50}"
+]
+},
+"I37": {
+"period": [
+"{\"length\":10}",
+"{\"length\":20}",
+"{\"length\":50}"
+]
+},
+"I38": {},
+"I39": {
+"period": [
+"{\"length\":10}",
+"{\"length\":20}"
+]
+},
+"I62": {},
+"I40": {},
+"I41": {},
+"I42": {
+"period": [
+"{\"length\":10}",
+"{\"length\":20}",
+"{\"length\":50}"
+]
+},
+"I43": {
+"anchor": [
+"{\"anchor\":\"Week\"}",
+"{\"anchor\":\"Month\"}",
+"{\"anchor\":\"Quarter\"}",
+"{\"anchor\":\"Year\"}"
+]
+},
+"I44": {},
+"I45": {},
+"I46": {},
+"I47": {},
+"I48": {},
+"I49": {},
+"I50": {},
+"I51": {},
+"I52": {},
+"I53": {},
+"hi52": {
+"period": [
+"{\"~length\":20}",
+"{\"~length\":63}",
+"{\"~length\":252}"
+]
+},
+"lo52": {
+"period": [
+"{\"~length\":20}",
+"{\"~length\":63}",
+"{\"~length\":252}"
+]
+},
+"rs": {
+"period": [
+"{\"window\":21}",
+"{\"window\":63}",
+"{\"window\":126}",
+"{\"window\":252}"
+]
+},
+"vol_ratio": {},
+"return_rank": {
+"period": [
+"{\"window\":21}",
+"{\"window\":63}",
+"{\"window\":126}",
+"{\"window\":252}"
+]
+},
+"breakout": {
+"period": [
+"{\"length\":20}",
+"{\"length\":60}",
+"{\"length\":120}",
+"{\"length\":252}"
+]
+},
+"breakdown": {
+"period": [
+"{\"length\":20}",
+"{\"length\":60}",
+"{\"length\":252}"
+]
+},
+"volspike": {
+"x": [
+"{\"threshold\":1.5}",
+"{\"threshold\":2}",
+"{\"threshold\":3}",
+"{\"threshold\":5}"
+]
+},
+"macross": {
+"pair": [
+"{\"fast_length\":5,\"slow_length\":20}",
+"{\"fast_length\":20,\"slow_length\":50}",
+"{\"fast_length\":50,\"slow_length\":200}"
+]
+},
+"macd_divergence": {},
+"squeeze": {
+"against": [
+"{\"lookback\":60}",
+"{\"lookback\":120}"
+]
+},
+"stoch_cross_in_zone": {
+"zone": [
+"{\"zone_max\":20}",
+"{\"zone_max\":25}",
+"{\"zone_max\":30}"
+]
+},
+"new_high": {
+"period": [
+"{\"length\":20}",
+"{\"length\":60}",
+"{\"length\":252}"
+],
+"line": [
+"{\"of\":\"I40.obv\"}",
+"{\"of\":\"I41.pvt\"}",
+"{\"of\":\"I44.adl\"}",
+"{\"of\":\"I50.nvi\"}",
+"{\"of\":\"I51.pvi\"}",
+"{\"of\":\"close\"}",
+"{\"of\":\"volume\"}"
+]
+},
+"silent": {
+"level": [
+"{\"volx\":1.3,\"move\":4}",
+"{\"volx\":1.5,\"move\":3}",
+"{\"volx\":2,\"move\":2}"
+]
+},
+"FL11": {
+"who": [
+"{\"scope\":\"all\",\"investors\":\"Foreign\"}",
+"{\"scope\":\"all\",\"investors\":\"Domestic\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"board": [
+"{\"boards\":\"Regular\"}",
+"{\"boards\":\"Regular,Nego,Cash\"}"
+]
+},
+"FL12": {
+"who": [
+"{\"scope\":\"all\",\"investors\":\"Foreign\"}",
+"{\"scope\":\"all\",\"investors\":\"Domestic\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"window": [
+"{\"window\":10}",
+"{\"window\":20}",
+"{\"window\":40}"
+]
+},
+"FL21": {
+"who": [
+"{\"scope\":\"all\",\"investors\":\"Foreign\"}",
+"{\"scope\":\"all\",\"investors\":\"Domestic\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"measure": [
+"{\"measure\":\"net\"}",
+"{\"measure\":\"gross_buy\"}",
+"{\"measure\":\"gross_sell\"}"
+],
+"baseline": [
+"{\"baseline\":40}",
+"{\"baseline\":60}"
+]
+},
+"FL22": {
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL24": {
+"top": [
+"{\"top\":1}",
+"{\"top\":3}",
+"{\"top\":5}",
+"{\"top\":10}"
+],
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"board": [
+"{\"boards\":\"Regular\"}",
+"{\"boards\":\"Regular,Nego,Cash\"}"
+]
+},
+"FL25": {
+"top": [
+"{\"top\":1}",
+"{\"top\":3}",
+"{\"top\":5}",
+"{\"top\":10}"
+],
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"board": [
+"{\"boards\":\"Regular\"}",
+"{\"boards\":\"Regular,Nego,Cash\"}"
+]
+},
+"FL26": {
+"who": [
+"{\"scope\":\"all\",\"investors\":\"Foreign\"}",
+"{\"scope\":\"all\",\"investors\":\"Domestic\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\",\"investors\":\"Foreign,Domestic\"}",
+"{\"scope\":\"selected\",\"investors\":\"Foreign,Domestic\"}"
+],
+"board": [
+"{\"boards\":\"Regular\"}",
+"{\"boards\":\"Regular,Nego,Cash\"}"
+]
+},
+"FL29": {
+"top": [
+"{\"top\":1}",
+"{\"top\":3}",
+"{\"top\":5}",
+"{\"top\":10}"
+],
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+],
+"window": [
+"{\"window\":10}",
+"{\"window\":20}",
+"{\"window\":40}"
+]
+},
+"FL35": {
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+],
+"window": [
+"{\"window\":10}",
+"{\"window\":20}",
+"{\"window\":40}"
+]
+},
+"FL37": {
+"who": [
+"{\"scope\":\"all\",\"investors\":\"Foreign\"}",
+"{\"scope\":\"all\",\"investors\":\"Domestic\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\",\"investors\":\"Foreign,Domestic\"}",
+"{\"scope\":\"selected\",\"investors\":\"Foreign,Domestic\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"baseline": [
+"{\"baseline\":40}",
+"{\"baseline\":60}"
+]
+},
+"FL41": {
+"who": [
+"{\"scope\":\"topn\",\"top\":1,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":5,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL47": {
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL48": {
+"top": [
+"{\"top\":1}",
+"{\"top\":3}",
+"{\"top\":5}",
+"{\"top\":10}"
+],
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL55": {
+"window": [
+"{\"window\":5}",
+"{\"window\":20}",
+"{\"window\":50}"
+]
+},
+"fnet": {
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"board": [
+"{\"boards\":\"Regular\"}",
+"{\"boards\":\"Regular,Nego,Cash\"}"
+]
+},
+"FL58": {
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL59": {
+"window": [
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL60": {
+"window": [
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL61": {
+"window": [
+"{\"window\":5,\"baseline\":55}",
+"{\"window\":10,\"baseline\":50}"
+]
+},
+"FL62": {
+"window": [
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL23": {
+"who": [
+"{\"holders\":\"top\",\"top\":3,\"unit\":\"value\",\"series\":\"norm\"}",
+"{\"holders\":\"top\",\"top\":3,\"unit\":\"value\",\"series\":\"daily\"}",
+"{\"holders\":\"selected\",\"unit\":\"value\",\"series\":\"cum\"}"
+],
+"window": [
+"{\"lookback\":5}",
+"{\"lookback\":10}",
+"{\"lookback\":20}",
+"{\"lookback\":40}"
+]
+},
+"FL34": {
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"board": [
+"{\"boards\":\"Regular\"}",
+"{\"boards\":\"Regular,Nego,Cash\"}"
+]
+},
+"FL36": {
+"who": [
+"{\"scope\":\"all\",\"investors\":\"Foreign\"}",
+"{\"scope\":\"all\",\"investors\":\"Domestic\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\",\"investors\":\"Foreign,Domestic\"}",
+"{\"scope\":\"selected\",\"investors\":\"Foreign,Domestic\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL56": {
+"group": [
+"{\"group\":\"inst\"}",
+"{\"group\":\"retail\"}"
+],
+"window": [
+"{\"window\":5}",
+"{\"window\":20}",
+"{\"window\":50}"
+]
+},
+"FL57": {
+"group": [
+"{\"group\":\"investor\",\"investors\":\"Foreign\"}",
+"{\"group\":\"inst\",\"investors\":\"Foreign,Domestic\"}",
+"{\"group\":\"retail\",\"investors\":\"Foreign,Domestic\"}"
+],
+"past": [
+"{\"lookback\":40}",
+"{\"lookback\":120}"
+]
+},
+"FL17": {
+"who": [
+"{\"scope\":\"topn\",\"top\":1,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":5,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"window": [
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}",
+"{\"window\":40}"
+]
+},
+"FL18": {
+"who": [
+"{\"scope\":\"topn\",\"top\":1,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":5,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"since": [
+"{\"anchor_sessions\":10}",
+"{\"anchor_sessions\":20}",
+"{\"anchor_sessions\":40}",
+"{\"anchor_sessions\":59}"
+]
+},
+"FL19": {
+"who": [
+"{\"scope\":\"topn\",\"top\":1,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":5,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"since": [
+"{\"anchor_sessions\":10}",
+"{\"anchor_sessions\":20}",
+"{\"anchor_sessions\":40}",
+"{\"anchor_sessions\":59}"
+]
+},
+"FL20": {
+"who": [
+"{\"scope\":\"topn\",\"top\":1,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":5,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"since": [
+"{\"anchor_sessions\":10}",
+"{\"anchor_sessions\":20}",
+"{\"anchor_sessions\":40}",
+"{\"anchor_sessions\":59}"
+]
+},
+"FL39": {
+"who": [
+"{\"scope\":\"topn\",\"top\":1,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":5,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"window": [
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}",
+"{\"window\":40}"
+]
+},
+"FL42": {
+"top": [
+"{\"top\":1}",
+"{\"top\":3}",
+"{\"top\":5}",
+"{\"top\":10}"
+],
+"window": [
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}",
+"{\"window\":40}"
+]
+},
+"FL43": {
+"who": [
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_sell\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"window": [
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}",
+"{\"window\":40}"
+]
+},
+"FL44": {
+"who": [
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_sell\"}",
+"{\"scope\":\"selected\"}"
+],
+"since": [
+"{\"anchor_sessions\":10}",
+"{\"anchor_sessions\":20}",
+"{\"anchor_sessions\":40}",
+"{\"anchor_sessions\":59}"
+]
+},
+"FL45": {
+"who": [
+"{\"scope\":\"topn\",\"top\":1,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":5,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"since": [
+"{\"anchor_sessions\":10}",
+"{\"anchor_sessions\":20}",
+"{\"anchor_sessions\":40}",
+"{\"anchor_sessions\":59}"
+]
+},
+"FL03": {
+"who": [
+"{\"scope\":\"topn\",\"top\":1,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":5,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"side": [
+"{\"side\":\"buy\"}",
+"{\"side\":\"sell\"}"
+]
+},
+"FL04": {
+"who": [
+"{\"scope\":\"topn\",\"top\":1,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":5,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"side": [
+"{\"side\":\"buy\"}",
+"{\"side\":\"sell\"}"
+]
+},
+"FL13": {
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"side": [
+"{\"side\":\"buy\"}",
+"{\"side\":\"sell\"}"
+]
+},
+"FL14": {
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL15": {
+"top": [
+"{\"top\":1}",
+"{\"top\":3}",
+"{\"top\":5}",
+"{\"top\":10}"
+],
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL16": {
+"top": [
+"{\"top\":1}",
+"{\"top\":3}",
+"{\"top\":5}",
+"{\"top\":10}"
+],
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL38": {
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL46": {
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"ratio": [
+"{\"num_measure\":\"gross_buy\",\"num_scope\":\"all\",\"num_investors\":\"Foreign\",\"num_boards\":\"Regular\",\"den_measure\":\"gross_buy\",\"den_scope\":\"all\",\"den_investors\":\"Foreign,Domestic\",\"den_boards\":\"Regular\",\"unit\":\"value\"}",
+"{\"num_measure\":\"gross_sell\",\"num_scope\":\"all\",\"num_investors\":\"Foreign\",\"num_boards\":\"Regular\",\"den_measure\":\"gross_sell\",\"den_scope\":\"all\",\"den_investors\":\"Foreign,Domestic\",\"den_boards\":\"Regular\",\"unit\":\"value\"}",
+"{\"num_measure\":\"gross_buy\",\"num_scope\":\"all\",\"num_investors\":\"Foreign\",\"num_boards\":\"Regular\",\"den_measure\":\"gross_sell\",\"den_scope\":\"all\",\"den_investors\":\"Foreign\",\"den_boards\":\"Regular\",\"unit\":\"value\"}",
+"{\"num_measure\":\"net_buy\",\"num_scope\":\"topn\",\"num_investors\":\"Foreign,Domestic\",\"num_boards\":\"Regular\",\"num_top\":3,\"num_rank\":\"net_buy\",\"den_measure\":\"net_sell\",\"den_scope\":\"topn\",\"den_investors\":\"Foreign,Domestic\",\"den_boards\":\"Regular\",\"den_top\":3,\"den_rank\":\"net_sell\",\"unit\":\"value\"}"
+]
+},
+"FL02": {
+"who": [
+"{\"scope\":\"topn\",\"top\":1,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":5,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"side": [
+"{\"side\":\"buy\"}",
+"{\"side\":\"sell\"}"
+]
+},
+"FL05": {
+"who": [
+"{\"scope\":\"topn\",\"top\":1,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":5,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"side": [
+"{\"side\":\"buy\"}",
+"{\"side\":\"sell\"}"
+]
+},
+"FL06": {
+"who": [
+"{\"scope\":\"topn\",\"top\":1,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":5,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL08": {
+"who": [
+"{\"scope\":\"topn\",\"top\":1,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":5,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"side": [
+"{\"side\":\"buy\"}",
+"{\"side\":\"sell\"}"
+],
+"baseline": [
+"{\"baseline\":40}",
+"{\"baseline\":60}"
+]
+},
+"FL09": {
+"level": [
+"{\"baseline\":40,\"pct_min\":80,\"ratio_min\":1.5,\"part_min\":3}",
+"{\"baseline\":40,\"pct_min\":90,\"ratio_min\":2,\"part_min\":5}",
+"{\"baseline\":40,\"pct_min\":95,\"ratio_min\":3,\"part_min\":10}"
+]
+},
+"FL33": {
+"who": [
+"{\"scope\":\"all\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"side": [
+"{\"side\":\"buy\"}",
+"{\"side\":\"sell\"}"
+],
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+]
+},
+"FL53": {},
+"FL54": {
+"spike": [
+"{\"spike_method\":\"Volume Z-Score\",\"z_threshold\":2}",
+"{\"spike_method\":\"Volume Z-Score\",\"z_threshold\":3}",
+"{\"spike_method\":\"FA Multiplier\"}",
+"{\"spike_method\":\"Combined (AND)\",\"z_threshold\":2}"
+]
+},
+"FL10": {
+"who": [
+"{\"scope\":\"topn\",\"top\":1,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":3,\"rank\":\"net_buy\"}",
+"{\"scope\":\"topn\",\"top\":5,\"rank\":\"net_buy\"}",
+"{\"scope\":\"selected\"}"
+],
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+]
+},
+"FL27": {
+"level": [
+"{\"volx\":1.3,\"move\":4,\"x_net\":1.2,\"x_gross\":1.2}",
+"{\"volx\":1.5,\"move\":3,\"x_net\":1.5,\"x_gross\":1.5}",
+"{\"volx\":2,\"move\":2,\"x_net\":2,\"x_gross\":2}"
+]
+},
+"FL28": {
+"window": [
+"{\"window\":5}",
+"{\"window\":20}",
+"{\"window\":60}"
+]
+},
+"FL30": {
+"window": [
+"{\"window\":1}",
+"{\"window\":5}",
+"{\"window\":10}",
+"{\"window\":20}"
+],
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+]
+},
+"FL32": {
+"measure": [
+"{\"measure\":\"tx\"}",
+"{\"measure\":\"value\"}",
+"{\"measure\":\"lot\"}"
+],
+"side": [
+"{\"side\":\"buy\"}",
+"{\"side\":\"sell\"}"
+],
+"investor": [
+"{\"investors\":\"Foreign,Domestic\"}",
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+]
+},
+"FL40": {
+"measure": [
+"{\"measure\":\"tx\"}",
+"{\"measure\":\"value\"}",
+"{\"measure\":\"lot\"}"
+],
+"investor": [
+"{\"investors\":\"Foreign\"}",
+"{\"investors\":\"Domestic\"}"
+]
+},
+"hammer": {},
+"hanging_man": {},
+"inverted_hammer": {},
+"shooting_star": {},
+"dragonfly_doji": {},
+"gravestone_doji": {},
+"bullish_marubozu": {},
+"bearish_marubozu": {},
+"bullish_engulfing": {},
+"bearish_engulfing": {},
+"bullish_harami": {},
+"bearish_harami": {},
+"piercing_line": {},
+"dark_cloud_cover": {},
+"tweezer_bottom": {},
+"tweezer_top": {},
+"morning_star": {},
+"evening_star": {},
+"three_white_soldiers": {},
+"three_black_crows": {}
+}

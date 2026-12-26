@@ -244,6 +244,7 @@ def test_a_screen_scans_each_stale_timeframe_at_the_worker_stores_it_and_then_an
     assert r.status_code == 202, r.text
     first = r.json()
     assert first['state'] == 'running' and first['progress'] == 0.4 and len(first['key']) == 32
+    assert set(first['timeframes'].values()) == {0.4}, 'each timeframe names its share (CP246)'
     posts = [x for x in worker.scans() if x['method'] == 'POST']
     assert [x['body'] for x in posts] == [{'timeframes': ['1D'], 'profile': 'strict'}, {'timeframes': ['4h'], 'profile': 'strict'}]
     assert all(x['headers']['x-pattern-worker-key'] == KEY and 'x-screener-owner' not in x['headers'] for x in posts)
@@ -1144,6 +1145,108 @@ def test_the_candles_of_a_scan_are_kept_beside_the_newest_result_and_answered_fo
     kept = [(t, json.loads(zlib.decompress(bytes(x)))['c']) for t, x in rows_of(database, 'SELECT ticker, pack FROM edge_bff.pattern_scan_candles ORDER BY ticker')]
     assert kept == [('AAAA', [200, 1]), ('BBBB', [100, 2])], "the other timeframe's stay"
     assert c.get(url + 'AAAA,BBBB', headers=c.h).json()['candles'] == {'1D': {'AAAA': {**PACK, 'c': [200, 1]}}}
+
+
+def until(ok, seconds=6):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if ok():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def stored_now(database):
+    return sorted(rows_of(database, "SELECT timeframe, profile FROM edge_bff.pattern_scan_results WHERE state='done'"))
+
+
+def test_a_screen_whose_page_went_is_brought_to_its_end_and_stored(app, worker, database, monkeypatch):
+    """CP250 (the user 2026-12-26: "Buatkan", to a screen that stays stored when its page is closed): the page posts, asks no more, and
+    the finished timeframes are stored with their candles; then nothing is asked of the worker any more."""
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.05)
+    c, scans = app, app.app.state.pattern_scan
+    worker.running, worker.candles = True, {'1D': {'AAAA': PACK}}
+    first = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D', '4h'], 'profile': 'loose'})
+    assert first.status_code == 202 and len(scans.finishing) == 1
+    n = len(worker.scans())
+    assert until(lambda: len(worker.scans()) > n + 3), 'the worker is asked on, which keeps it awake'
+    assert stored_now(database) == []
+    worker.running = False
+    assert until(lambda: stored_now(database) == [('1D', 'loose'), ('4h', 'loose')] and not scans.finishing)
+    n = len(worker.scans()); time.sleep(0.3)
+    assert len(worker.scans()) == n, 'a finished screen is not asked again'
+    # the page opened again, by anyone: the result is there, and Screen answers from it
+    assert c.get('/api/pattern-scan/v1/stored?timeframes=1D%2C4h&profile=loose', headers=c.h).json()['state'] == 'done'
+    assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D', '4h'], 'profile': 'loose'}).status_code == 200 and len(worker.scans()) == n
+    assert c.get('/api/pattern-scan/v1/candles?profile=loose&1D=AAAA', headers=c.h).json()['candles'] == {'1D': {'AAAA': PACK}}
+
+
+def test_while_the_page_asks_the_server_adds_no_question_and_a_second_screen_adds_no_task(app, worker, database, monkeypatch):
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.4)
+    c, scans = app, app.app.state.pattern_scan
+    worker.running = True
+    key = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).json()['key']
+    n, asked, end = len(worker.scans()), 0, time.monotonic() + 1.4
+    while time.monotonic() < end:
+        assert c.get(f'/api/pattern-scan/v1/scan/{key}', headers=c.h).status_code == 202
+        asked += 1; time.sleep(0.05)
+    assert len(worker.scans()) == n + asked, 'only the page asked'
+    assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).status_code == 202 and len(scans.finishing) == 1
+    worker.running = False
+    r = c.get(f'/api/pattern-scan/v1/scan/{key}', headers=c.h)
+    assert r.status_code == 200 and r.json()['state'] == 'done' and len(rows_of(database, 'SELECT 1 FROM edge_bff.pattern_scan_results')) == 1
+    assert until(lambda: not scans.finishing)
+
+
+def test_a_timeframe_that_fails_keeps_no_other_from_being_stored_and_is_given_up_with_a_word(app, worker, database, monkeypatch, caplog):
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.03)
+    c, scans = app, app.app.state.pattern_scan
+    worker.running = True
+    with caplog.at_level('WARNING', logger='edge_bff.pattern_scan'):
+        assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D', '4h'], 'profile': 'strict'}).status_code == 202
+        bad = next(k for k, v in worker.keys.items() if v == ('1D', 'strict'))
+        worker.answers[f'/v1/patterns/{bad}'] = (500, {'error': {'code': 'INTERNAL', 'message': 'broken'}}, {})
+        worker.running = False
+        assert until(lambda: not scans.finishing)
+    assert stored_now(database) == [('4h', 'strict')]
+    said = [json.loads(x.getMessage()) for x in caplog.records if 'pattern_scan_left_unfinished' in x.getMessage()]
+    assert len(said) == 1 and said[0]['timeframes'] == ['1D'] and said[0]['profile'] == 'strict' and said[0]['error']
+    assert len([x for x in worker.scans() if x['path'].endswith(bad)]) <= pattern_scan.FINISH_TRIES + 1
+
+
+def test_a_server_that_stops_takes_its_unfinished_screens_with_it(settings, store, worker, monkeypatch):
+    monkeypatch.setattr(pattern_scan, 'POLL_SECONDS', 0.05)
+    worker.running = True
+    with TestClient(create_app(with_worker(settings, worker), store, FakeOrc())) as c:
+        c.h = login(c)
+        assert c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'}).status_code == 202
+        scans = c.app.state.pattern_scan
+    assert not scans.finishing
+    n = len(worker.scans()); time.sleep(0.3)
+    assert len(worker.scans()) == n
+
+
+def test_a_timeframe_larger_than_the_screeners_answers_is_read_and_stored(app, worker, database):
+    """ERRORS M1430 (2026-12-26): 1D of Loose with every stock's candles is about 18 MB of JSON; read under the Screener's 16 MB it was
+    refused at the end of the scan, 503, and nothing was stored. A pattern scan's answers have their own limit."""
+    c = app
+    big = {'ZZZZ': {**PACK, 'pad': 'x' * (17 * 1024 * 1024)}}
+    worker.candles = {'1D': {'AAAA': PACK, **big}}
+    r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'loose'})
+    assert r.status_code == 200, r.text[:200]
+    assert rows_of(database, "SELECT profile, timeframe, state FROM edge_bff.pattern_scan_results") == [('loose', '1D', 'done')]
+    assert c.get('/api/pattern-scan/v1/candles?profile=loose&1D=AAAA', headers=c.h).json()['candles'] == {'1D': {'AAAA': PACK}}
+
+
+def test_an_answer_over_the_limit_is_refused_and_said_in_the_log(app, worker, database, monkeypatch, caplog):
+    c = app
+    monkeypatch.setattr(pattern_scan, 'ANSWER_BYTES', 4096)
+    worker.candles = {'1D': {'AAAA': {**PACK, 'pad': 'x' * 8192}}}
+    with caplog.at_level('ERROR', logger='edge_bff.pattern_scan'):
+        r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'})
+    assert r.status_code == 503 and r.json()['error']['code'] == 'PATTERN_SCAN_UNAVAILABLE'
+    said = [json.loads(x.getMessage()) for x in caplog.records if 'pattern_scan_answer_unreadable' in x.getMessage()]
+    assert len(said) == 1 and said[0]['allowed'] == 4096 and said[0]['gzip_bytes'] > 0 and '4096' in said[0]['reason']
 
 
 def test_no_request_reads_candles_from_the_database_a_restart_fills_the_memory_beside_them(settings, store, worker, database, monkeypatch):

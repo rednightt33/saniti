@@ -106,6 +106,11 @@ describe('Remarks: the file\'s figure picked by the status (UD93), never another
     expect(M.remarkOf(d, i, 'TENDER_OFFER', 'past', false)!.check).toBeUndefined();
     expect(M.TENDER_CHECK_BELOW).toBe(-80);
   });
+  it('an upcoming figure stands on the market\'s last close, never on one of a stock whose prices stopped (check round 2026-12-26, B6-F1)', () => {
+    const d = makeDoc({ today: T, filler: 0 }) as CorpDoc, i = d.t.findIndex((_, k) => d.type[k] === 'DIVIDEND' && (d as any).last_s[k] === 'ok' && d.d[k] > T);
+    expect(i).toBeGreaterThanOrEqual(0); d.prices_through = T; (d as any).last_d[i] = rel(T, -M.STALE_DAYS); expect(M.remarkOf(d, i, 'DIVIDEND', 'upcoming', false)!.hidden).toBe(false);
+    (d as any).last_d[i] = rel(T, -M.STALE_DAYS - 1); expect(M.remarkOf(d, i, 'DIVIDEND', 'upcoming', false)).toMatchObject({ hidden: true, sub: 'no price', v: null });
+  });
   it('only the figure\'s status ok shows a number: the publisher\'s null under ok is a dash too', () => {
     const d = makeDoc({ today: T, filler: 0 }) as CorpDoc, i = d.t.findIndex((t, k) => t === 'AAAA' && d.type[k] === 'DIVIDEND' && d.d[k] === rel(T, -40));
     d.day_v[i] = null;

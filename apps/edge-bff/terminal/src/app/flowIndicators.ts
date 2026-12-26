@@ -270,6 +270,10 @@ export function withExtraRows<T extends { rows: LoaderRow[] }>(table: T, extra: 
   const none = (b: string): LoaderRow => ({ b, lots:0, cost:null, dist:null, buyDays:0, days:table.rows[0]?.days ?? 0, line:Array.from({ length:n }, () => null) as LoaderRow['line'] });
   return { ...table, rows:[...table.rows, ...want.map(b => all.get(b) ?? none(b))] };
 }
+/** the brokers the Top N lists by itself, never offered by Add broker: a tick there changed nothing in view and took one of the
+    EXTRA_MAX places, with no row of its own to take it off (check round agents_20261226-all-r1 B2-F2). The rule's rows come first (nl loaders,
+    ns sellers), the added ones after them */
+export const ruledBrokers = (T: { rows: { b: string }[]; nl?: number; ns?: number } | null | undefined): string[] => (T ? T.rows.slice(0, (T.nl ?? 0) + (T.ns ?? 0)).map(x => x.b) : []);
 /** the Add broker button of a box (app/indicators.ts paintBox reads data-act="addb") */
 const ADD_BROKER_SVG = '<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg>';
 const addBrokerBtn = '<button type="button" class="ldb-addb" data-act="addb" aria-haspopup="dialog" aria-expanded="false">' + ADD_BROKER_SVG + 'Add broker</button>';
@@ -641,7 +645,7 @@ export function initFlowIndicators(ctx: Ctx) {
     const ctl = `<div class="ldb-ctl">${seg('side', p.side ?? 'both')}${seg('top', String(p.top ?? '3'))}${inv}${shape === 'lines' ? lines : ''}</div>`
       /* the user 2026-12-26: "overlay maksudnya adalah backgrond orange ini": the shading of a picked period, in every view */
       + (shape === 'lines' && !pickedEnd(p) ? '' : `<div class="ldb-ctl ldb-flt">${shape === 'lines' ? '' : tick('names', !!p.names, true, 'Broker labels', 'Each broker’s code on its bars and its average buy at the period’s edge')}${pickedEnd(p) ? tick('band', p.band === false, false, 'Hide overlay', 'The orange shading of the picked period; its first and last day stay marked') : ''}</div>`);
-    if (!T || !T.rows.length) return head + ctl + `<div class="ldb-empty">${!ctx.flowRows ? noRowsYet() : !ctx.flowRows.n ? 'No broker data for this ticker' : 'No broker data in this period'}</div>`;
+    if (!T || !T.rows.length) return head + ctl + `<div class="ldb-empty">${!ctx.flowRows ? noRowsYet() : !ctx.flowRows.n ? 'No broker data for this ticker' : emptyChoice(p) || 'No broker data in this period'}</div>`;
     const costLabel = p.cost === 'model' ? 'Cost held' : 'Avg buy', nl = T.nl ?? 0, ns = T.ns ?? 0, na = Math.max(0, T.rows.length - nl - ns);
     /* a broker already in Broker Inventory (the right panel's list) is marked; a click still highlights it there (audit U20).
        EXEC-FEATURE-ADD-17DEC FA3 (the user 2026-12-17: "kalua mouse klik broker di loaders box, maka bisa highlight that
@@ -762,7 +766,7 @@ export function initFlowIndicators(ctx: Ctx) {
     if (zoned && nl && p.loadOn !== false) zone('l', 'Loaders', '#f59e0b', '#b45309', part('l').map(e => e.id), combinedRow(cx, q, part('l').map(e => e.id)), part('l').map(e => e.cost));
     if (zoned && ns && p.sellOn !== false) zone('s', 'Sellers', '#64748b', '#475569', part('s').map(e => e.id), combinedRow(cx, q, part('s').map(e => e.id)), part('s').map(e => e.cost));
     for (const g of gs) { const row = combinedRow(cx, q, g.m), rows: Record<string, LoaderRow> = {}; for (const b of g.m) { const r = T.rows.find(x => x.b === b) ?? combinedRow(cx, q, [b]); if (!r) continue; rows[b] = r;
-        if (!known.has(b)) { known.add(b); ents.push({ id:b, name:b, codes:[b], side:'x', c:GROUP_COLORS[g.c], on:false, net:r.lots, cost:r.cost, dist:r.dist, line:r.line as (number | null)[], days:days.get(b) ?? [] }) } }
+        if (!known.has(b)) { known.add(b); ents.push({ id:b, name:b, codes:[b], side:'x', listed:false, c:GROUP_COLORS[g.c], on:false, net:r.lots, cost:r.cost, dist:r.dist, line:r.line as (number | null)[], days:days.get(b) ?? [] }) } }
       ents.push({ id:'g' + g.c, name:groupName(g.m), codes:g.m, side:'g', c:GROUP_COLORS[g.c], on:g.on, net:row?.lots ?? 0, cost:row?.cost ?? null, dist:row?.dist ?? null, line:(row?.line ?? []) as (number | null)[],
         days:days.size ? [...netDays(asOne(cx.rows, g.m), [g.m.join('+')], q, T.s, T.e).values()][0] ?? [] : [], ...({ row, rows } as any) });
       if (zoned && g.on) zone('g' + g.c, groupName(g.m), GROUP_COLORS[g.c], GROUP_COLORS[g.c], g.m, row, g.m.map(b => rows[b]?.cost ?? null)) }
@@ -1005,7 +1009,7 @@ export function initFlowIndicators(ctx: Ctx) {
          addBrokerOf): Loaders the user's own rows; Broker Inventory on the price chart its list, a tick adding one of the user's
          brokers (never taken off by Auto-pick), a tick taken away taking the broker off as its × does */
       ...(byKey.end ? { addBroker:{ hint:'Tick to add its row and cost line', max:EXTRA_MAX, has:(p: any, code: string) => extraOf(p).includes(code),
-          set:(p: any, code: string, on: boolean) => ({ extra:extraSet(p, code, on) }) } }
+          set:(p: any, code: string, on: boolean) => ({ extra:extraSet(p, code, on) }), listed:(raw: any): string[] => ruledBrokers(raw?._box) } }
         : brokerLines && ownAxis && byKey.brokers?.default in GROW_CAP ? (() => { const tok = byKey.brokers.default as string, cap = GROW_CAP[tok];
             return { addBroker:{ hint:'Tick to add, untick to remove', max:cap, has:(p: any, code: string) => holdsBroker(growOf(p, ctx.SYMBOL), code, cap),
               set:(p: any, code: string, on: boolean) => growParams(tickBroker(growOf(p, ctx.SYMBOL), code, on, cap), tok, ctx.SYMBOL) } } })() : {}),

@@ -3,6 +3,7 @@
    Pure functions; the formula of a row (net lots, average buy, buy days, running cost) is calc/flow.ts loadersTable's own, also
    for a group: its brokers' rows are handed to it as one broker's, so a group's average is weighted by lots by construction.
    ========================================================================== */
+import { brokerColors } from './brokerColors';
 import { BOARDS, INVESTORS, loadersTable, type FlowContext, type FlowParams, type FlowRows, type LoaderRow } from '../calc/flow';
 
 export const SHAPES = ['lines', 'days', 'combo', 'zone'] as const;
@@ -10,11 +11,25 @@ export type Shape = typeof SHAPES[number];
 export const SHAPE_LABELS: Record<Shape, string> = { lines:'Lines', days:'Profile + days', combo:'Profile + zone', zone:'Zone only' };
 export const shapeOf = (p: any): Shape => (SHAPES as readonly string[]).includes(p?.shape) ? p.shape : 'lines';
 
-/** the loaders in warm colours, the sellers in greys: which side a bar belongs to is read before which broker it is */
-export const LOAD_COLORS = ['#9a3412', '#f08c00', '#f7cf4b', '#c2571a', '#fbb666', '#7c2d12', '#fde08a', '#d97706', '#e9a15b', '#b98900'];
-export const SELL_COLORS = ['#334155', '#7c8aa0', '#bcc6d3', '#556579', '#98a6ba', '#1e293b', '#a8b3c2', '#64748b', '#cbd5e1', '#475569'];
-export const MINE_COLORS = ['#4d7c0f', '#a3b86c', '#365314', '#84a63a', '#6b8e23'];
-export const GROUP_COLORS = ['#6d28d9', '#0e7490', '#be185d'];
+/* UD660 (the user 2026-12-26: "warnanya benar-benar sulit untuk dibaca. Across broker"; "Pakai Usulan 1"): the loaders in warm
+   colours, the sellers in cool ones, the brokers the user added in greens. Which side a bar belongs to is read before which
+   broker it is, and the brokers of a side are told apart by hue, not by a step of light and dark: the first five of a side
+   stand 14 or more apart (OKLab, times 100), 8 or more to a colour-blind eye, and 10 or more from the candles' two colours. A
+   list longer than five takes the second five, 9 or more apart. Held to it by tests/data/loaders_views.test.ts */
+export const LOAD_COLORS = ['#f0903a', '#f8dc78', '#a03e74', '#f2aed0', '#6e5526', '#bf4f12', '#e3d9c6', '#4a1430', '#b08e1e', '#c98a83'];
+export const SELL_COLORS = ['#34489c', '#7accf3', '#a873d6', '#1b2333', '#2a7483', '#9aa3b5', '#4a86d8', '#5a1fa3', '#c9e6f5', '#5f8f9e'];
+export const MINE_COLORS = ['#8fd14f', '#47780f', '#c5cf92', '#7d8a2e', '#2c5217'];
+export const GROUP_COLORS = ['#7a22f0', '#1273e6', '#6b1016'];
+const SIDE = { l:brokerColors(LOAD_COLORS), s:brokerColors(SELL_COLORS), x:brokerColors(MINE_COLORS) }, FIRST = 5;
+/** a broker keeps its colour on its side while a Loaders (`owner`) lists it, whatever its place (data/brokerColors.ts, the rule
+    of Broker Inventory); a list of five or fewer stays within the five that are told apart best */
+export function holdColors(owner: string, ents: { id: string; side: string; c: string; listed?: boolean }[]) {
+  for (const k of ['l', 's', 'x'] as const) { const own = ents.filter(e => e.side === k && e.listed !== false), R = SIDE[k];
+    R.hold(owner, own.map(e => e.id), Math.max(FIRST, own.length)); for (const e of own) e.c = R.color(e.id) }
+}
+export const releaseColors = (owner: string) => { for (const R of Object.values(SIDE)) R.release(owner) };
+/** the page is built again (a ticker, a timeframe): the lists are gone, a broker that comes back finds its colour */
+export const clearColors = () => { for (const R of Object.values(SIDE)) R.clear() };
 
 /** a group the user made: `c` its colour (its place in GROUP_COLORS, one of its own as long as it lives), `m` its brokers */
 export interface LoaderGroup { c: number; m: string[]; on: boolean }
