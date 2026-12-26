@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-26 — ERRORS M1257 to M1262, UD927: what ten checkers found on the new Screener, put right; `screener-table` `5ba4779d`, `telegram-monitor` `000e2d2a`, the beta (`edge-bff`) on `36d4316f7`
+
+- **The user's words (2026-12-26):** "Sekarang jalankan 10 subagent Sonnet 5,6 medium. To actually check the result. [...] Setiap temuan, kamu verifikasi kembali, dan kamu perbaiki. Kecuali ada yang perlu saya confirm, feel free untuk melakukan deployment lagi. Setelah itu diperbaiki." Beta only; the live site is not named and does not change.
+- **Sync (14:43 UTC):** `origin/main` `558195912` merged and tested with; nothing WAITING or BUILDING.
+- **1. `screener-table` `5ba4779d`** SUCCESS, listening 14:44:26 UTC (CLI upload of the paths its Dockerfile copies, `d942e5a3d`): it answered from the old table at once and calculated everything again beside it (the formulas' names changed). Its new table 14:53:40 UTC: 8 min 46 s of calculation, 862 stocks, nothing waiting. Rollback: redeploy `fef12b0d`.
+- **2. `main` `558195912` → `36d4316f7`** (fast-forward, 14:55:49 UTC): **`edge-bff` (the beta) `7af3078c`** SUCCESS (`/version` `36d4316f7`, `/ready` 200) and **`telegram-monitor` `000e2d2a`** (its watch path: the source `Screener_Table_Health`). No variable, no migration. Rollback: redeploy `955e77bf` and `e06db09f`.
+- **Read back:** over the private network (`live_check.py`, job `90f8115f`, `VAR_REMOVED`): VERDICT PASS; the seven questions of the check round (position in band, the Donchian line, "Unexplained price move", top 3 brokers, no size without a cap, two refusals) answered right on the real table; the usual columns for 862 of 862 stocks; the 11 presets both Screeners have: the same 184 stocks; median 8 ms, longest 11 ms.
+- **Not read back:** the page as a signed-in user; a Telegram message of the new kind (none is due while the service is well).
+- **What the live site sees:** nothing (`6c739f7f`); telegram-monitor serves its messages as before.
+
 ## 2026-12-26 — UD926: the new Screener's "Days" is "SMA length", "EMA length", "RSI length", with the value; `screener-table` `fef12b0d`, the beta (`edge-bff`) on `d6155b11f`
 
 - **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perubahan nama dan letak kotak ini ke beta?", asked with a picture and the HTML, the 17 indicators, what keeps the word "days", the order of the two steps, that nothing is calculated again and that the live site does not change.
