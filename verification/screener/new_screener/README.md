@@ -28,7 +28,7 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | KS-01 text whole | fail, fixed | long names on a card: a short name with the full one as its title; descriptions in the window are not cut |
 | KS-38, KS-40 the Add window beside main's | fail, fixed | the user, 2026-12-26 (ERRORS M1244): rows centred, one condition column, a "!" for words, the groups follow the list, `gates look` |
 | KS-36 staying heads at 125% and 150% | fail, fixed | ERRORS M1245, `gates look` |
-| KS-35, KS-21 words a beginner reads | done | the user, 2026-12-26 (UD662): every name, sentence and setting rewritten; the old names still found by the search |
+| KS-35, KS-21 words a beginner reads | done | the user, 2026-12-26 (UD912): every name, sentence and setting rewritten; the old names still found by the search |
 | KS-02, KS-05 blank space under a short list | fail, fixed | the user, 2026-12-26 (ERRORS M1242): a band between the last row and the foot when there are fewer stocks than room; now the foot stands on the last row, `gates look` |
 | KS-40, KS-02, KS-03 gaps, blank space, whole rows | pass | 58, 43.2 and 70 px between every two columns at 1440, 1366 and 1152; the same after three sorts and a resize; last row cut 0 px |
 | KS-04, KS-08 | fail, fixed | the broker list opened behind the window; on touch the area of "!" lay over the page |
@@ -56,5 +56,5 @@ A change over 5 or 10 days is compared with a number, not crossed: the 21 days k
 | a condition switched, the answer and its column included | 250 ms | 130-164 ms (354 ms in one of six runs, the container's load) |
 | a panel's border dragged, 4x slower processor | 25 ms a move | 5.5-10.6 ms |
 
-The stocks wait for Screen now (UD666): a change asks the server only how many stocks the filters leave, once after the last key; the old rows are dimmed after 150 ms; a late old answer is dropped (`gates net`).
+The stocks wait for Screen now (UD916): a change asks the server only how many stocks the filters leave, once after the last key; the old rows are dimmed after 150 ms; a late old answer is dropped (`gates net`).
 Not measured: the real server and network (stage 0), a first visit (`PAGE_LOAD_ARCHITECTURE.md` section 7).

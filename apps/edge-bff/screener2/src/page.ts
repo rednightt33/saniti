@@ -78,7 +78,7 @@ function load(name: string, src: typeof S.src, d: { cards: Cond[]; uni?: Uni; lo
 
 /* ---- the answer follows every change; a wrong number, or an answer that does not come, keeps the last one ---- */
 let seq = 0, ansN = 0, held: Cond[] = [], asked = '', asking = '', leftN = 0, lookedAt = Date.now(), looking = false;
-/* "Screen now", as on main (the user 2026-12-26, UD666: "Setelah Screen now"): a change does not replace the stocks; they stay,
+/* "Screen now", as on main (the user 2026-12-26, UD916: "Setelah Screen now"): a change does not replace the stocks; they stay,
    marked, until the button, Alt+S or Ctrl+Enter. A change taken back leaves nothing to screen. */
 const askKey = () => JSON.stringify(ask()), pend = () => !!R && askKey() !== asked, heldNow = () => pend() ? held : held.filter(c => S.cards.some(x => x.id === c.id)), left = () => pend() ? V.left ?? R!.eligible : R?.eligible ?? M.total;
 /** how many stocks the filter bar leaves is told while a person chooses, before the screen runs */

@@ -24664,7 +24664,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class.** (1) A rule each service writes for itself, joined by a new service only when something catches it. (2) A guard test that no workflow runs guards nothing.
 - **Solution.** The four take `NOTIFY_RETRY_DELAYS` and are in the test's list; idx-redis-worker's two senders are one (`send_notice`). CI runs the whole folder `scripts/tests` (`backend-tests.yml`, 8 s in a clean shallow clone), so a file added later runs without being named. telegram-monitor keeps one notice per source and id (`ON CONFLICT`), so more tries never send twice.
 - **Covers / not.** Every sender of today and a new one. Not a notice that fails for more than about 3 minutes (logged). While idx-redis-worker's watch waits out a failed notice it does not look at the feed (at most about 6 minutes); what happened meanwhile is told after it.
-- **Status.** The four services are CLI uploads: each runs its old code until it is uploaded (register UD672).
+- **Status.** The four services are CLI uploads: each runs its old code until it is uploaded (register UD922).
 - **Lesson.** A new sender copies the constant's name, not its numbers; a test folder is run whole.
 
 ### M1253 — The new Screener asked the browser whether it is seen, and gave up on a service that was starting (found 2026-12-26 by its author, reading the page against `main`'s page loading as the user asked; fixed on the branch in `2c6ab81ae`, never deployed; tested by its author only)

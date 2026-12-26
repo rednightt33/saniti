@@ -1698,7 +1698,7 @@ bukan garis; nilai batasnya ditanyakan saat rencana eksekusi.
     satu hari sekitar satu jam), jadi tertinggal 6 sesi pada 23 Desember; screener-worker baru membaca terbitan saat ada yang memakainya, 19-157 detik. File lama dihapus 10 menit sesudah terbit.
     Usulan: tugas hitung Screener baru dimulai oleh terbitan, bukan oleh jam.
     User 2026-12-25: "sembari buat rencana. sekaligus kirimkan HTML-nya. Yang akan dijadikan page nanti di admin. Plus mockup-nya.": rencana detail di `EXEC.md`
-    EXEC-SCREENER-SIMPLE (menunggu go, UD671), halamannya `verification/screener/new_screener/`. User bertanya "belum ada indikator trade flow ya?" lalu mengirim gambar
+    EXEC-SCREENER-SIMPLE (menunggu go, UD921), halamannya `verification/screener/new_screener/`. User bertanya "belum ada indikator trade flow ya?" lalu mengirim gambar
     FL58-FL62: lima indikator itu masuk (`Daftar_Screener_Baru_v4.xlsx`: 163 indikator, 119 Angka, 87 di antaranya Crosses, 43 Garis, 50 Sinyal, perkiraan tabel 485 MB).
   - UD626: tinjauan user atas mockup statis Screener LAMA dengan tema EDGE (user 2026-12-24: "coba sekarang screener OLD di
     refine saja, agar temanya mirip dengan EDGE.. kasih saya HTMl statis"). Hanya tampilan, fungsi tetap; belum go untuk

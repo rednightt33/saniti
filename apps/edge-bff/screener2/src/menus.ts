@@ -1,4 +1,4 @@
-/* The menus of the filter row, in the design the user chose on 2026-12-26 (EXEC.md UD661: "yang sudah bagus adalah drop down
+/* The menus of the filter row, in the design the user chose on 2026-12-26 (EXEC.md UD911: "yang sudah bagus adalah drop down
    radar"; "indeks B / nilai transaksi A / grup A / Preset C / Sektor C (tapi pakai icon instead of buletan berwarna) / Ukuran
    A", then "indeks kita buat opsi A saja juga"). All are built as the Radar's: a head that says what the list is, a line between
    parts, a foot that says how many stocks are left. Choices are chips; presets and sectors are cards. The Radar's own menu is in page.ts. */
