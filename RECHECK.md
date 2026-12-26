@@ -262,7 +262,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: double and triple tops and bottoms | `feature/chart-patterns-cp166-picks` | A gallery of pictures a list names (--picks), and the agent's own marks on triple-top candidates | `2e70c15c`, `76fbbd8a` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp205-mark-and-records` | Lower TF from the first bar a pattern is listed; the whole move and the chance recorded by both continuation readings | `994a90bd` | beta |
 | Chart patterns: continuation (the pause after a pole) | `feature/chart-patterns-cp209-whole-blade` | Pattern Scan: the blue area of a continuation covers its whole pause | `994a90bd` | beta |
-| Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-layout-v3` | The Pattern Scan page: the list beside the chart, the heatmap under it, borders to drag | `c7424d26a`, `b1e878565` | branch |
+| Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-layout-v3` | The Pattern Scan page: the list beside the chart, the heatmap under it, borders to drag | `c7424d26a`, `b1e878565`, `d1140c2a1` | branch |
 | Chart patterns: continuation (the pause after a pole) | `feature/pattern-scan-kept-candles` | The candles kept since the scan, read for the rows in view before a click | `c573208ca`, `87f6d6378` | branch |
 | Chart patterns: Lower TF | `feature/chart-patterns-cp214-lower-tf` | No pattern marked Lower TF on bars under one hour | `3d4f1cc2b` | beta |
 | Chart patterns: the types | `feature/chart-patterns-cp217-no-base` | The Base patterns are gone from the engine, Pattern Scan and the Terminal | `1003e30b8` | branch |
@@ -3395,7 +3395,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `rc1/A5-1` | No check guards a living pattern's figures against later bars; the probe covers less than reported | `e9469772` | beta | M1334 | 0 |
 | `errors/M1336` | Pattern Scan: a point's label struck by a boundary line | `994a90bd` | beta | M1336 | 0 |
 | `errors/M1422` | Pattern Scan: the second stock clicked in the list waits for its chart | `c573208ca`, `87f6d6378` | branch | M1422 | 0 |
-| `errors/M1423` | The new Pattern Scan layout: a menu cut on a phone, a hovered count, a sort mark, a growing card, a crosshair that stays | `b1e878565` | branch | M1423 | 0 |
+| `errors/M1423` | The new Pattern Scan layout: a menu cut on a phone, a hovered count, a sort mark, a growing card, a crosshair that stays | `b1e878565`, `d1140c2a1` | branch | M1423 | 0 |
 
 ### Chart patterns: the engine's shown reading (1)
 

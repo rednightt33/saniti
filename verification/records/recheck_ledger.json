@@ -56704,7 +56704,8 @@
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
     "c7424d26a",
-    "b1e878565"
+    "b1e878565",
+    "d1140c2a1"
    ],
    "from": "feature"
   },
@@ -56771,10 +56772,10 @@
    "errors": [
     "M1423"
    ],
-   "finding": "ERRORS M1423 symptoms: at 390 px the Pattern menu ended past the screen; the heatmap's tile under the pointer kept its coloured count on the full colour; at 1152 px the last head's sort mark passed the list's edge; on a phone the chart's card grew as its candles came; the crosshair stayed after the pointer left once the history had joined; a chip measured in a glide's first frame.",
+   "finding": "ERRORS M1423 symptoms: at 390 px the Pattern menu ended past the screen; the heatmap's tile under the pointer kept its coloured count on the full colour; at 1152 px the last head's sort mark passed the list's edge; on a phone the chart's card grew as its candles came; the crosshair stayed after the pointer left once the history had joined; a chip measured in a glide's first frame. In the window of every column cells were cut as it opened at 99 % of its size; on a phone the line under the list passed the screen.",
    "fix_note": "each at its own place (ERRORS M1423 Solution)",
    "author_test": "By its author only: check.mjs PM1, HM1, HD1, B1, IN1, G2.",
-   "recheck_action": "Open every menu of the page at 390, 768 and 1096 px; hover every tile in both themes; sort by three columns at each laptop width; choose rows on a phone and watch the list.",
+   "recheck_action": "Open every menu of the page at 390, 768 and 1096 px; hover every tile in both themes; sort by three columns at each laptop width; choose rows on a phone and watch the list. Open the shared window of Broker P&L, Leaderboard and Sector and look for cut cells.",
    "step8_fate": null,
    "step8_key": null,
    "evidence": "ERRORS_AND_SOLUTIONS.md M1423",
@@ -56787,7 +56788,8 @@
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
-    "b1e878565"
+    "b1e878565",
+    "d1140c2a1"
    ],
    "from": "fix"
   }
