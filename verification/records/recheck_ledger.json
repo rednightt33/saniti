@@ -56851,12 +56851,60 @@
    "key": "feature/radar-icons-found-row",
    "finding_id": "UD659",
    "title": "The filters' icons in place of S1 to S8, and which filters found a stock",
-   "finding": "Is any code (S1 to S8) still written on the Radar, at every level, gate, universe, date and for S6Δ's three variants? Does the row of a stock say what the board lists, with the same days, also for a near miss, an older result date and Liquid? Does a lit box open its filter on the same stock and keep the settings? Are the seven icons told apart at 16 px, in dark mode, on a phone? The card at the window's edges.",
+   "finding": "Is any code (S1 to S8) still written on the Radar, at every level, gate, universe, date and for S6Δ's three variants? Does the row of a stock say what the board lists, with the same days, also for a near miss, an older result date and Liquid? Do the seven boxes only inform (no press, no focus, no hand cursor; the user 2026-12-26) and still show their card by mouse and by touch? Are the seven icons told apart at 16 px, in dark mode, on a phone? The card at the window's edges.",
    "author_test": "By its author only: radar/tests/model.test.ts, tests/look/check3.mjs UD659; the page beside the agreed mockup, 0 px different.",
    "status": "to_check",
    "from": "feature",
    "area": "Radar: ikon filter dan baris \"ditemukan oleh\" (UD659)",
    "evidence": "EXEC.md UD659"
+  },
+  {
+   "errors": [
+    "M1196"
+   ],
+   "fix_note": "terminal/src/data/loadersView.ts, data/brokerColors.ts, app/loadersPaint.ts",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "5fc2dd7c4"
+   ],
+   "key": "errors/M1196",
+   "finding_id": "M1196",
+   "title": "The brokers' colours in Loaders cannot be told apart",
+   "finding": "Loaders, Profile + days and Profile + zone, at Top 3, 5, 10 and 20, on a cheap and an expensive stock: can every broker of a side be told from the next one at a glance, in the bars, the tags and the box? Does a broker keep its colour when the period, Top, the timeframe or the ticker changes, with two Loaders on the chart, after an undo and with a broker added and taken off?",
+   "author_test": "By its author only: tests/data/loaders_views.test.ts \"the brokers' colours\"; loaders_views_check.mjs part colours.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: warna Loaders (UD660)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1196"
+  },
+  {
+   "errors": [],
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "5fc2dd7c4"
+   ],
+   "key": "feature/loaders-days-cards",
+   "finding_id": "UD660",
+   "title": "Loaders' days in green and red, and the cards of a day and a bar",
+   "finding": "Are the figures of the day's card the day's own, bought and sold, for a group, a highlighted broker, a weekly chart and 15M? Is the darker part the day's largest of what is drawn? A bar's card: lots, price range, number of days, first and last day, average, against the box. The cards at the window's edges and with twenty brokers.",
+   "author_test": "By its author only: loaders_views_check.mjs part views; the page beside the agreed mockup, 0 px different.",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal: warna Loaders (UD660)",
+   "evidence": "EXEC.md UD660"
   },
   {
    "key": "feature/tab-live-price",

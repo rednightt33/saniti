@@ -757,6 +757,21 @@ names what to measure.
   Opened from a neutral place (a toolbar button) the lists are complete. `verification/terminal_api/alerts/from_indicator_check.mjs` does it for 29 indicators.
 - **Examples.** M1035 (the Terminal's alert box, found by the user 2026-12-24).
 
+### KS-42 Colours of a set that cannot be told apart, or that belong to a place
+
+- **Looks like.** Five brokers in five browns, five more in five greys: the legend names them, the chart does not ("warnanya
+  benar-benar sulit untuk dibaca. Across broker"). Or the same broker is yellow this month and brown the next.
+- **Why.** The set was chosen by eye as steps of one hue, drawn half transparent, and given out by index (`COLORS[j]`), so the
+  colour says "third in the list".
+- **Detect (measured).** Every pair of the set at the largest number shown by default, in OKLab times 100: 15 or more, 8 or
+  more as a red-blind and a green-blind eye sees it, and 10 or more from the colours that mean something else on the same
+  chart (the candles' green and red). Then change the period, the sort and the count: each thing keeps its colour. The probe
+  cannot do it: it does not know which colours are one set. `apps/edge-bff/terminal/tests/data/loaders_views.test.ts` ("the
+  brokers' colours") is the pattern to copy.
+- **Fix.** Hue first, light and dark second; the colour held by the thing (`data/brokerColors.ts`); what only says more or less,
+  bought or sold, takes that meaning's own colour, not the thing's.
+- **Examples.** M1196 (Loaders, found by the user 2026-12-26).
+
 ## Index
 
 Every ERRORS_AND_SOLUTIONS.md entry found or confirmed by a checker, with its classes. "Found or confirmed by a checker"
@@ -1207,6 +1222,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1193 | Add broker, a menu and a list made once opened nothing after a change of ticker or timeframe: the module kept an element of the page that had ended (found by its author, 2026-12-26) | KS-12 |
 | M1194 | A browser check that no CI job runs stopped at a pattern its made-up data no longer gives, and reported nothing (the main agent, 2026-12-26; open) | KS-29 |
 | M1195 | A tooltip that a scroll puts away and that only comes back once the pointer has left its tag (found by its author, 2026-12-26) | KS-11 |
+| M1196 | Loaders' brokers in five browns and five greys, given out by place (found by the user, 2026-12-26) | KS-42 |
 | M1240 | A mockup shown before the checklist: whole table written at each press, a drag's width inherited by every node, settings broken in a group, a touch area over the page, a hidden Try again (found when the user asked for the check, 2026-12-25) | KS-13, KS-36, KS-04, KS-08 |
 | M1241 | A box ticked in a filter bar went to another row: buttons as wide as their text, a Reset that comes and goes (found by the user, 2026-12-26) | KS-09 |
 | M1242 | A blank band between a table's last row and its foot: the box as tall as the window, not as its rows (found by the user, 2026-12-26) | KS-02, KS-05 |

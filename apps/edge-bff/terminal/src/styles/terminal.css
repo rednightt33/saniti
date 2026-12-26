@@ -3039,8 +3039,16 @@ html.fit .ind-row.in-pane:not(.ind-flash) > .ind-eye:not(:hover){background:rgba
 .ldb-t tr[data-hl]:active td,.ldb-t tr[data-g]:active td{background:var(--hover)}
 @media (pointer:coarse){.ldb-mouse{display:none}.ldb-touch{display:inline}.ldb-t tr[data-hl],.ldb-t tr[data-g]{-webkit-touch-callout:none;user-select:none}}
 .box-menu:focus{outline:none}
-.lv-tip{position:fixed;z-index:70;pointer-events:none;min-width:150px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);box-shadow:0 6px 18px rgba(0,0,0,.1);font-size:11px;color:var(--text-2)}
+.lv-tip{position:fixed;z-index:70;pointer-events:none;min-width:148px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 6px 18px rgba(0,0,0,.1);font-size:12px;line-height:18px;color:var(--text-2);font-variant-numeric:tabular-nums}
 .lv-tip[hidden]{display:none}
-.lv-tip b{display:block;margin-bottom:3px;font-weight:600;color:var(--text)}
-.lv-tip div{display:flex;justify-content:space-between;gap:16px;font-variant-numeric:tabular-nums}
-.lv-tip i{font-style:normal;color:var(--text)}
+.lv-tip div{display:flex;align-items:center;gap:8px}
+.lv-tip em{flex:none;width:8px;height:8px;border-radius:2px}
+.lv-tip b{font-weight:600;color:var(--text)}
+.lv-tip small{font-size:11px;font-weight:400;color:var(--text-3)}.lv-tip .lt-h small{font-size:12px}
+.lv-tip span{color:var(--text-3)}
+.lv-tip i{margin-left:auto;padding-left:8px;font-style:normal;color:var(--text)}
+.lv-tip .lt-h{margin-bottom:4px}.lv-tip .lt-h:has(em){gap:7px}.lv-tip .lt-h:has(+ .lt-v){margin-bottom:0}
+.lv-tip .lt-v{align-items:baseline;gap:4px;font-size:18px;line-height:24px;font-weight:600}
+.lv-tip .lt-at{padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--border)}
+.lv-tip .lt-line{margin-top:4px;padding-top:4px;border-top:1px solid var(--border)}
+.lv-tip .lt-b span{color:var(--text)}.lv-tip .up{color:var(--green);font-weight:500}.lv-tip .down{color:var(--red);font-weight:500}.lv-tip .lt-v.up,.lv-tip .lt-v.down{font-weight:600}

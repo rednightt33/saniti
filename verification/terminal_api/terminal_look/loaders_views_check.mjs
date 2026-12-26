@@ -9,6 +9,7 @@
    - the box: the head, the four tabs, Hide overlay, one text start, no sideways scroll, at 1440 and at 390 px;
    - each view draws what it names: Lines its cost lines, Profile the loaders' bars from the period's first day and the sellers'
      from its last, the days at the chart's foot (13 % of the pane, the volume off while they show and back after), the zones;
+   - UD660: the days green and red, the cards of a day and of a bar, a broker's colour kept over another Top and timeframe;
    - the average tags carry no line of their own; Hide overlay takes the shading alone;
    - a group: Ctrl+click, right-click, Group; its eye; loaders, sellers and groups together in Zone only; three at most; undo;
      kept after a reload; by touch: a held finger picks and opens the menu;
@@ -61,14 +62,15 @@ const pane = p => p.evaluate(([from, to]) => {
     for (let y = Math.max(0, Math.round(y0 * k)); y < Math.min(shot.height, y1 * k); y++) for (let X = Math.max(0, Math.round((left + x0) * k)); X < (left + x1) * k; X++) { const i = 4 * (y * shot.width + X);
       if (Math.abs(px[i] - R) + Math.abs(px[i + 1] - G) + Math.abs(px[i + 2] - B) < 14) hit++ } return Math.round(hit / k / k) };
   const a = x(from), b = x(to);
-  /* the paints: a colour at .82 on white (the bars), solid (the days, the tags), the band's own white */
+  /* the paints: the first three colours of each side (the bars, the tags; UD660), the band's own white, the days' four tones */
   const mix = (hex, o) => { const n = parseInt(hex.slice(1), 16); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(255 + (v - 255) * o).toString(16).padStart(2, '0')).join('') };
-  const LOAD = ['#9a3412', '#f08c00', '#f7cf4b'], SELL = ['#334155', '#7c8aa0', '#bcc6d3'], band = mix('#b45309', .035), over = (hex, o) => { const f = parseInt(hex.slice(1), 16), g = parseInt(band.slice(1), 16); return '#' + [16, 8, 0].map(s => Math.round((g >> s & 255) + ((f >> s & 255) - (g >> s & 255)) * o).toString(16).padStart(2, '0')).join('') };
-  const sum = (list, ...at) => list.reduce((t, h) => t + count(h, ...at), 0), bars = l => l.flatMap(h => [over(h, .82), mix(h, .82)]);
+  const LOAD = ['#f0903a', '#f8dc78', '#a03e74'], SELL = ['#34489c', '#7accf3', '#a873d6'], UP = ['#089981', '#9fd5cb'], DOWN = ['#f23645', '#f8b2b8'], band = mix('#b45309', .035);
+  const sum = (list, ...at) => list.reduce((t, h) => t + count(h, ...at), 0), mid = Math.round(H - H * .13 * .37 - 3) + .5;
   return { H, W, a, b, volume:vol.options().visible ? Math.round(1000 * (H - vol.priceToCoordinate(top)) / H) / 10 : null, volFoot:vol.options().visible ? Math.round(H - vol.priceToCoordinate(0)) : null,
-    profile:{ load:sum(bars(LOAD), a, (a + b) / 2, 0, H), sell:sum(bars(SELL), (a + b) / 2, b + 1, 0, H), loadRight:sum(bars(LOAD), (a + b) / 2, b, 0, H * .8) },
-    days:{ foot:sum([...LOAD, ...SELL], a - 5, b + 5, H * .86, H), above:sum([...LOAD, ...SELL], a + 80, b - 80, H * .5, H * .855) },
-    band:count(band, a + 2, b - 2, 0, H), group:count('#6d28d9', 0, W, 0, H), zoneInk:{ l:count('#b45309', a + 4, b - 4, 0, H), s:count('#475569', a + 4, b - 4, 0, H), g:count('#6d28d9', a + 4, b - 4, 0, H) },
+    profile:{ load:sum(LOAD, a, (a + b) / 2, 0, H), sell:sum(SELL, (a + b) / 2, b + 1, 0, H), loadRight:sum(LOAD, (a + b) / 2, b, 0, H * .8) },
+    /* the days: green over their line, red under it, no broker's colour; `line` how much of the line itself stands there */
+    days:{ up:sum(UP, a - 5, b + 5, H * .87, mid - 1), down:sum(DOWN, a - 5, b + 5, mid + 1, H), light:[count(UP[1], a, b, H * .87, mid - 1), count(DOWN[1], a, b, mid + 1, H)], wrong:sum(DOWN, a - 5, b + 5, H * .87, mid - 1) + sum(UP, a - 5, b + 5, mid + 1, H), brokers:sum([...LOAD, ...SELL], a - 5, b + 5, H * .87, H), line:Math.round(100 * count('#a3a3a3', a, b, mid - .5, mid + .5) / (b - a)) },
+    band:count(band, a + 2, b - 2, 0, H), group:count('#7a22f0', 0, W, 0, H), zoneInk:{ l:count('#b45309', a + 4, b - 4, 0, H), s:count('#475569', a + 4, b - 4, 0, H), g:count('#7a22f0', a + 4, b - 4, 0, H) },
     /* beside the period, between its edge and the tags: a tag's own line would stand here */
     gap:{ left:sum(LOAD, a - 5, a - 1, 0, H * .8), right:sum(SELL, b + 2, b + 5, 0, H * .8) }, tags:{ left:sum(LOAD, a - 90, a - 6, 0, H * .8), right:sum(SELL, b + 6, b + 90, 0, H * .8) } };
 }, [FROM, TO]);
@@ -76,20 +78,48 @@ const box = p => p.evaluate(BOX => { const b = document.querySelector(BOX), r = 
   const sc = b.querySelector('.ldb-scroll'), t = b.querySelector('.ldb-tabs .ldb-sg'); return { w:r.width, inside:r.left >= 0 && r.right <= innerWidth + .5 && r.top >= 0 && r.bottom <= innerHeight + .5, starts, tabs:[...t.children].map(x => [x.textContent, x.scrollWidth <= x.clientWidth + 1]), tabLines:new Set([...t.children].map(x => Math.round(x.getBoundingClientRect().top))).size, sideways:sc.scrollWidth - sc.clientWidth, page:document.documentElement.scrollWidth - innerWidth } }, BOX);
 const shot = (p, n) => p.screenshot({ path:join(OUT, `loaders_${n}.png`) });
 
+/** the cards under the pointer: a day's (the first with both sides), a buyer's and a seller's bar */
+const cards = async (p, g) => {
+  const o = await p.evaluate(() => { const c = document.getElementById('chart'), r = c.getBoundingClientRect(); return [r.left + c.__smoothNav.chart.priceScale('left').width(), r.top] }), rgb = c => c.match(/\d+/g).join();
+  const read = () => p.evaluate(BOX => { const t = document.querySelector('.lv-tip'); if (!t || t.hidden) return null; const col = e => getComputedStyle(e).backgroundColor, r = t.getBoundingClientRect(), own = Object.fromEntries([...document.querySelectorAll(`${BOX} tr[data-hl] .ldb-b`)].map(b => { const s = document.createElement('i'); s.style.background = getComputedStyle(b).getPropertyValue('--c'); document.body.append(s); const v = col(s); s.remove(); return [b.textContent, v] }));
+    const num = s => { const m = s.replace('−', '-').match(/^([+-])([\d.,]+)([KMB]?)/); return m ? (m[1] === '-' ? -1 : 1) * parseFloat(m[2].replace(/,/g, '')) * ({ K:1e3, M:1e6, B:1e9 }[m[3]] || 1) : NaN };
+    return { inside:r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, head:t.querySelector('b').textContent, note:t.querySelector('.lt-h small')?.textContent, mark:t.querySelector('.lt-h em') && col(t.querySelector('.lt-h em')), own, big:t.querySelector('.lt-v') && [t.querySelector('.lt-v').textContent, getComputedStyle(t.querySelector('.lt-v')).color], at:t.querySelector('.lt-at')?.textContent,
+      rows:[...t.querySelectorAll('div:not(.lt-h):not(.lt-v):not(.lt-at)')].map(d => ({ k:d.querySelector('span').textContent, v:d.querySelector('i').textContent, n:num(d.querySelector('i').textContent), c:getComputedStyle(d.querySelector('i')).color, m:d.querySelector('em') && col(d.querySelector('em')), line:d.classList.contains('lt-line') })) } }, BOX);
+  const GREEN = '8,127,91', RED = '214,40,57', F = { day:null, bars:[] };
+  for (let x = g.a + 4; x < g.b && !F.day; x += 9) { await p.mouse.move(o[0] + x, o[1] + g.H * .95); const c = await read(), up = c?.rows.filter(r => r.n > 0) ?? [], dn = c?.rows.filter(r => r.n < 0) ?? []; if (up.length < 2 || dn.length < 2) continue;
+    const falls = l => l.every((r, i) => !i || Math.abs(l[i - 1].n) >= Math.abs(r.n)); F.day = { ...c, ok:c.inside && c.rows.length === up.length + dn.length && c.rows.slice(0, up.length).every(r => r.n > 0) && falls(up) && falls(dn) && up.every(r => rgb(r.c) === GREEN && !r.line) && dn.every((r, i) => rgb(r.c) === RED && r.line === !i) && c.rows.every(r => r.m && r.m === c.own[r.k]) } }
+  for (const [x, note, sign, ink] of [[g.a + 3, 'net bought', '+', GREEN], [g.b - 3, 'net sold', '−', RED]]) for (let y = g.H * .1; y < g.H * .8; y += 7) { await p.mouse.move(o[0] + x, o[1] + y); const c = await read(); if (!c?.big) continue;
+    F.bars.push({ ...c, ok:c.inside && c.note === note && c.mark === c.own[c.head] && c.big[0].startsWith(sign) && c.big[0].endsWith('lot') && rgb(c.big[1]) === ink && /^at [\d,.]+ – [\d,.]+$/.test(c.at) && c.rows.length === 2 && /^\d+ days?$/.test(c.rows[0].k) && (c.rows[0].k === '1 day') === !c.rows[0].v.includes('–') && c.rows[1].k === 'Avg buy' }); break }
+  await p.mouse.move(700, 4); await p.waitForTimeout(80); return F;
+};
+
+/** UD660: a broker keeps its colour while it is listed: another Top, another ticker's place, the same broker */
+const colours = async () => {
+  const p = await open({ params:{ shape:'days' } }), of = () => p.$$eval(`${BOX} tr[data-hl]:not(.ldb-gm) .ldb-b`, e => Object.fromEntries(e.map(x => [x.textContent, getComputedStyle(x).getPropertyValue('--c').trim()])));
+  const top = async v => { await p.selectOption(`${BOX} [data-param="top"]`, v); await p.waitForTimeout(400) }, same = (a, b) => Object.keys(a).filter(k => k in b).every(k => a[k] === b[k]);
+  const three = await of(); await top('5'); const five = await of(), F = await pane(p); await shot(p, 'top5');
+  check('Top 5: every broker its own colour, those of Top 3 as they were', Object.keys(five).length === 10 && new Set(Object.values(five)).size === 10 && same(three, five), [three, five]);
+  await p.click(`#timeframeGroup button:text-is("W")`); await p.waitForTimeout(500); await p.waitForFunction(() => !document.querySelector('.ml-boot') && document.querySelector('.ind-box tr[data-hl]'), null, { timeout:20000 }); await p.waitForTimeout(500);
+  const week = await of(); check('… and after a change of timeframe', same(five, week) && Object.keys(week).some(k => k in five), [five, week]); await p.context().close();
+};
+
 const views = async () => {
   const p = await open(), [A, B, , C, D] = await codes(p), F = {};
   F.box = await box(p);
   check('the box: four tabs on one line, whole; one text start (1 px); inside the window, no sideways scroll', F.box.tabs.map(t => t[0]).join() === 'Lines,Profile + days,Profile + zone,Zone only' && F.box.tabs.every(t => t[1]) && F.box.tabLines === 1
     && Math.max(...F.box.starts) - Math.min(...F.box.starts) <= 1 && F.box.inside && F.box.sideways <= 0, F.box);
   F.lines = await pane(p); await shot(p, 'lines');
-  check('Lines: the period shaded, no bars and no days; the volume at 18 % on the pane\'s foot', F.lines.band > 2000 && !F.lines.profile.load && !F.lines.days.foot && F.lines.volume === 18 && F.lines.volFoot <= 1, F.lines);
+  check('Lines: the period shaded, no bars and no days; the volume at 18 % on the pane\'s foot', F.lines.band > 2000 && !F.lines.profile.load && F.lines.days.line < 20 && F.lines.volume === 18 && F.lines.volFoot <= 1, F.lines);
   await tab(p, 'days'); F.days = await pane(p); await shot(p, 'days');
   check('Profile + days: the loaders\' bars from the first day, the sellers\' from the last, neither on the other\'s side', F.days.profile.load > 400 && F.days.profile.sell > 400 && !F.days.profile.loadRight, F.days.profile);
-  check('Profile + days: the days in the lowest 13 % of the pane, the volume off while they show', F.days.days.foot > 500 && F.days.days.above < 100 && F.days.volume === null, [F.days.days, F.days.volume]);
+  check('Profile + days: the days in the lowest 13 % of the pane, green over their line and red under it, each in two tones, no broker\'s colour; the volume off while they show (UD660)', F.days.days.up > 300 && F.days.days.down > 300 && F.days.days.light.every(n => n > 60) && !F.days.days.wrong && !F.days.days.brokers && F.days.days.line > 80 && F.days.volume === null, [F.days.days, F.days.volume]);
+  F.cards = await cards(p, F.days); await p.screenshot({ path:join(OUT, 'loaders_card.png') });
+  check('the day\'s card: each broker in its colour, what was bought green and from the most, a rule, what was sold red and from the most', !!F.cards.day && F.cards.day.ok, F.cards.day);
+  check('a bar\'s card: whose it is, its lots first in green or red, the price, how many days from when to when, the average', F.cards.bars.length === 2 && F.cards.bars.every(c => c.ok), F.cards.bars);
   await p.check(`${BOX} [data-param="names"]`); await p.waitForTimeout(300); F.names = await pane(p); await shot(p, 'labels');
   check('Broker labels: the averages beside the period, without a line of their own ("tidak perlu ada garis ini")', F.names.tags.left > 300 && F.names.tags.right > 300 && !F.names.gap.left && !F.names.gap.right, [F.names.tags, F.names.gap]);
   await p.uncheck(`${BOX} [data-param="names"]`); await p.check(`${BOX} [data-param="band"]`); await p.waitForTimeout(300); F.hid = await pane(p); await shot(p, 'no_overlay');
-  check('Hide overlay takes the shading alone: the bars and the days stay', F.hid.band < F.days.band / 50 && F.hid.profile.load > 400 && F.hid.days.foot > 500, [F.hid.band, F.hid.profile, F.hid.days]);
+  check('Hide overlay takes the shading alone: the bars and the days stay', F.hid.band < F.days.band / 50 && F.hid.profile.load > 400 && F.hid.days.up > 300, [F.hid.band, F.hid.profile, F.hid.days]);
   await tab(p, 'lines'); check('Hide overlay is on in every view', await p.isChecked(`${BOX} [data-param="band"]`), null); await p.uncheck(`${BOX} [data-param="band"]`);
   await tab(p, 'combo'); F.combo = await pane(p); await shot(p, 'combo');
   check('Profile + zone: the bars, the loaders\' and the sellers\' average line, the volume back at 18 %', F.combo.profile.load > 300 && F.combo.zoneInk.l > 60 && F.combo.zoneInk.s > 60 && F.combo.volume === 18 && F.combo.volFoot <= 1, F.combo);
@@ -159,7 +189,7 @@ const volume = async () => {
 /* what the first pictures did not show (the author's own reading, 2026-12-26) */
 const beside = async () => {
   const INV = '.ind-box[data-def="FL52"]', p = await open({ params:{ shape:'days' }, also:[{ def:'FL52', params:{ start:FROM, end:TO, split:true } }] }), mine = await codes(p);
-  const inv = await p.$$eval(`${INV} tr[data-hl]`, r => r.map(x => x.dataset.hl)), only = inv.find(x => !mine.includes(x.split(':')[0])), split = inv.find(x => /:/.test(x)), sum = async () => { const v = await pane(p); return [v.profile, v.days.foot, v.tags] };
+  const inv = await p.$$eval(`${INV} tr[data-hl]`, r => r.map(x => x.dataset.hl)), only = inv.find(x => !mine.includes(x.split(':')[0])), split = inv.find(x => /:/.test(x)), sum = async () => { const v = await pane(p); return [v.profile, v.days.up + v.days.down, v.tags] };
   if (!only || !split) { check('Broker Inventory lists a broker Loaders does not, and lines split by client', false, inv); return p.context().close() }
   const was = await sum(); await p.click(`${INV} tr[data-hl="${only}"] td:nth-child(2)`); await p.waitForTimeout(400); const now = await sum(); await shot(p, 'beside');
   check('a broker highlighted that only Broker Inventory lists: Loaders\' bars and days as before', Math.abs(now[0].load - was[0].load) < was[0].load * .1 && Math.abs(now[1] - was[1]) < was[1] * .1, [only, was, now]);
@@ -187,7 +217,7 @@ const again = async () => {
   check('Add broker and the group menu open as before after a change of timeframe, in the same page, one of each', F.every(f => f[1] && f[2] && f[3] && f[4] && f[5].join() === '1,1'), F); await p.context().close();
 };
 
-const parts = { views, panel, small, volume, beside, intraday, again }, want = (process.env.PARTS || Object.keys(parts).join()).split(',');
+const parts = { views, colours, panel, small, volume, beside, intraday, again }, want = (process.env.PARTS || Object.keys(parts).join()).split(',');
 await Promise.all(want.map(k => parts[k]().catch(e => check(`${k} ran to its end`, false, e.message.slice(0, 400)))));
 check('no page error', !pageErrors.length, pageErrors);
 await browser.close(); close();

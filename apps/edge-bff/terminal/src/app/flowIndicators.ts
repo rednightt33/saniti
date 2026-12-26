@@ -762,7 +762,7 @@ export function initFlowIndicators(ctx: Ctx) {
     if (zoned && nl && p.loadOn !== false) zone('l', 'Loaders', '#f59e0b', '#b45309', part('l').map(e => e.id), combinedRow(cx, q, part('l').map(e => e.id)), part('l').map(e => e.cost));
     if (zoned && ns && p.sellOn !== false) zone('s', 'Sellers', '#64748b', '#475569', part('s').map(e => e.id), combinedRow(cx, q, part('s').map(e => e.id)), part('s').map(e => e.cost));
     for (const g of gs) { const row = combinedRow(cx, q, g.m), rows: Record<string, LoaderRow> = {}; for (const b of g.m) { const r = T.rows.find(x => x.b === b) ?? combinedRow(cx, q, [b]); if (!r) continue; rows[b] = r;
-        if (!known.has(b)) { known.add(b); ents.push({ id:b, name:b, codes:[b], side:'x', c:GROUP_COLORS[g.c], on:false, net:r.lots, cost:r.cost, dist:r.dist, line:r.line as (number | null)[], days:days.get(b) ?? [] }) } }
+        if (!known.has(b)) { known.add(b); ents.push({ id:b, name:b, codes:[b], side:'x', listed:false, c:GROUP_COLORS[g.c], on:false, net:r.lots, cost:r.cost, dist:r.dist, line:r.line as (number | null)[], days:days.get(b) ?? [] }) } }
       ents.push({ id:'g' + g.c, name:groupName(g.m), codes:g.m, side:'g', c:GROUP_COLORS[g.c], on:g.on, net:row?.lots ?? 0, cost:row?.cost ?? null, dist:row?.dist ?? null, line:(row?.line ?? []) as (number | null)[],
         days:days.size ? [...netDays(asOne(cx.rows, g.m), [g.m.join('+')], q, T.s, T.e).values()][0] ?? [] : [], ...({ row, rows } as any) });
       if (zoned && g.on) zone('g' + g.c, groupName(g.m), GROUP_COLORS[g.c], GROUP_COLORS[g.c], g.m, row, g.m.map(b => rows[b]?.cost ?? null)) }
