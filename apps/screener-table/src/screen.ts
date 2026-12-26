@@ -10,6 +10,8 @@ export interface Uni { idx: string[]; sec: string[]; ind: string[]; grp: string[
 export interface Ask { logic: 'all' | 'any' | 'some'; need: number; conds: Cond[]; uni: Uni }
 export interface Cell { ok: boolean; v: number | null; ago: number | null; na?: 1 }
 export interface Row { t: string; name: string; sector: string | null; industry: string | null; last: number | null; chg: number | null; adv: number | null; cap: number | null; /** the change over 5 days and over the days of `line`, in %; today's volume over that of the 20 days before; the newest closes (line.ts) */ d5: number | null; d30: number | null; vol: number | null; line: string; note: string; met: number; near: boolean; cells: Record<string, Cell>; radar: Record<string, boolean> }
+/** One condition short of several. A stock that meets none of what is asked is not close to it: one condition, or Match Any (ERRORS M1259). */
+const almost = (met: number, need: number) => need > 1 && met === need - 1;
 export interface Answer { rows: Row[]; match: number; near: number; eligible: number; total: number; pass: Record<string, number>; need: number }
 export class Refused extends Error { readonly field: string; constructor(field: string, message: string) { super(message); this.field = field } }
 
@@ -110,12 +112,12 @@ export class Screener {
     const basis = this.table.file.meta.basis?.[x.ticker], note = x.stale ? `Last traded ${x.last_bar}` : this.broken[k] ? 'Price break: a corporate action the prices do not carry yet' : basis ? `Broker lots before ${basis[basis.length - 1]} are on another basis (split, bonus or rights)` : '';
     // its own data may end before the day the page names: told only when a condition reads that data
     const day0 = [...new Set(a.conds.map(c => c.tf !== DAY ? c.tf : this.inds.get(c.i)!.g === 'Flow' ? 'broker' : ''))].flatMap(k => x.late?.[k] ? [`${k === 'broker' ? 'Its broker data' : `Its ${k} candles`} end${k === 'broker' ? 's' : ''} ${x.late[k]}`] : []).join('. ');
-    return { t: x.ticker, name: x.name, sector: x.sector, industry: x.industry, last: x.last, chg: x.chg_1d_pct, adv: x.adv20_idr, cap: x.cap ?? null, d5: num(this.d5[k]), d30: x.d30 ?? null, vol: num(this.vol[k]), line: x.line ?? '', note: [note, day0].filter(Boolean).join('. '), met: r.met[k], near: a.conds.length > 0 && r.met[k] === r.need - 1, cells, radar: Object.fromEntries(Object.entries(a.uni.radar).map(([id, l]) => [id, this.radar(id, l, a.uni.liquid).includes(k)])) };
+    return { t: x.ticker, name: x.name, sector: x.sector, industry: x.industry, last: x.last, chg: x.chg_1d_pct, adv: x.adv20_idr, cap: x.cap ?? null, d5: num(this.d5[k]), d30: x.d30 ?? null, vol: num(this.vol[k]), line: x.line ?? '', note: [note, day0].filter(Boolean).join('. '), met: r.met[k], near: almost(r.met[k], r.need), ...(x.late ? { late: x.late } : {}), cells, radar: Object.fromEntries(Object.entries(a.uni.radar).map(([id, l]) => [id, this.radar(id, l, a.uni.liquid).includes(k)])) };
   }
   /** The stocks that match, then those one condition short. */
   screen(a: Ask): Answer {
     const r = this.run(a), hit: Row[] = [], near: Row[] = [], pass = a.conds.map(() => 0); let eligible = 0;
-    for (let k = 0; k < this.n; k++) { if (!r.inside[k]) continue; eligible++; r.cols.forEach((c, j) => { pass[j] += c.ok[k] }); if (r.met[k] >= r.need) hit.push(this.row(k, a, r)); else if (r.met[k] === r.need - 1 && (r.need > 1 || (a.logic === 'all' && r.cols.length))) near.push(this.row(k, a, r)) }
+    for (let k = 0; k < this.n; k++) { if (!r.inside[k]) continue; eligible++; r.cols.forEach((c, j) => { pass[j] += c.ok[k] }); if (r.met[k] >= r.need) hit.push(this.row(k, a, r)); else if (almost(r.met[k], r.need)) near.push(this.row(k, a, r)) }
     return { rows: [...hit, ...near], match: hit.length, near: near.length, eligible, total: this.n, need: r.need, pass: Object.fromEntries(a.conds.map((c, j) => [c.id, pass[j]])) };
   }
   count(a: Ask): number { const r = this.run(a); let n = 0; for (let k = 0; k < this.n; k++) n += +(r.inside[k] && r.met[k] >= r.need); return n }
