@@ -9,6 +9,9 @@ Where it runs: the design below is the code of `077747c4` (ERRORS M651 A and B, 
 runs it after the push of `main` the user confirmed on 2026-12-11; the live site runs the older page code until `live`
 moves (section 8 says what the live site already gets).
 
+One instrument's whole road (publisher, bucket, terminal-api, browser, live prices), with the traps and what edgefinance.id copies:
+`PAGE_PERFORMANCE.md` section 7.
+
 ## 1. The parts
 
 | Part | What it is | Where |
