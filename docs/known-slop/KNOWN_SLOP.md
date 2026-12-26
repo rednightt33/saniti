@@ -1216,6 +1216,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1246 | A setting that changed nothing, and a count read in billions of rupiah by a unit rule written in seven places (found by a sub-agent and the author, 2026-12-26) | KS-21, KS-23 |
 | M1247 | Menus that could not be scrolled to their last item: a listener fitted the list anew while it scrolled (found by the user, 2026-12-26) | KS-10, KS-03 |
 | M1248 | A card kept at the window's height, empty under its last part, after the one beside it was put right (found by the user, 2026-12-26) | KS-02, KS-24 |
+| M1256 | Logos drawn at the size of their files over the table; a check that ran without the service that brings them (found by the user, 2026-12-26) | KS-04, KS-29 |
 | M1249 | A page audited late: 50 Tab stops in a table, both fields marked wrong for one, a phone's rows unfilled, menus with the wrong role (found by the author's audit asked by the user, 2026-12-26) | KS-10, KS-01, KS-06, KS-07 |
 | M1301 | Chart patterns: a candidate that expires while its rules fail is listed as an expired pattern of its type and picked over a twin whose rules hold (the picking confirmed by re-check rc1 and fixed, M1325; the listing open) | KS-24, KS-21 |
 | M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |

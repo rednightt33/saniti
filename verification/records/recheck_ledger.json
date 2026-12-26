@@ -57254,7 +57254,7 @@
    "run": "",
    "finding_id": "screener2",
    "title": "The new Screener as a lab tab: the page, edge-bff's routes, the service's account at terminal-api",
-   "finding": "To check (EXEC-SCREENER-SIMPLE stage 3, apps/edge-bff/screener2/README.md, app/screener2.py): (1) the tab, its page and its six routes answer the admin on the beta only: 404 on the live site for everyone, 403 for a plan, a visitor signs in first; every POST needs the write token; (2) what the page sends is what the person chose (each kind of filter, the timeframes, one broker, saved screens of before the timeframes), and what it shows is the service's answer for the same question; (3) a service that is loading, gone or not configured, a refusal, a lost connection and an ended session are each told in words, with the old list kept; (4) saved screens and extra columns follow the account to another browser, a full account of saved screens is refused in words; the star is the first list of the Watchlist page; Open in Terminal opens the stock; (5) a publication that comes while the page is open; (6) the page in the shell at 1152 to 1536 px, dark, on a phone, with the keyboard alone; Alt+T opens the indicators there, Alt+S screens; (7) the screener-table account reads the market files and the Radar's, nothing else.",
+   "finding": "To check (EXEC-SCREENER-SIMPLE stage 3, apps/edge-bff/screener2/README.md, app/screener2.py): (1) the tab, its page and its six routes answer the admin on the beta only: 404 on the live site for everyone, 403 for a plan, a visitor signs in first; every POST needs the write token; (2) what the page sends is what the person chose (each kind of filter, the timeframes, one broker, saved screens of before the timeframes), and what it shows is the service's answer for the same question; (3) a service that is loading, gone or not configured, a refusal, a lost connection and an ended session are each told in words, with the old list kept; (4) saved screens and extra columns follow the account to another browser, a full account of saved screens is refused in words; the star is the first list of the Watchlist page; Open in Terminal opens the stock; (5) a publication that comes while the page is open; (6) the page in the shell at 1152 to 1536 px, dark, on a phone, with the keyboard alone; Alt+T opens the indicators there, Alt+S screens; (7) the screener-table account reads the market files and the Radar's, nothing else. (8) the three usual columns (5 days, the line of 30 days, Volume): their figures against the published prices, which of them stand at each width, their sort, and that a person's own choice of columns is kept and follows the account.",
    "errors": [],
    "fix_commits": [
     "1d43b1457",
@@ -57573,6 +57573,31 @@
    "from": "fix",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1255"
+  },
+  {
+   "key": "errors/M1256",
+   "finding_id": "M1256",
+   "title": "The new Screener's logos at the size of their files over the table and the detail; a watched stock's eye a black blot",
+   "errors": [
+    "M1256"
+   ],
+   "finding": "ERRORS M1256 symptom (the user's picture of 2026-12-26).",
+   "fix_note": "apps/edge-bff/screener2: template.css .logo img, index.html i-watch-on, page.ts",
+   "author_test": "By its author only: gates.cjs look with logos of four sizes, and the page in EDGE's shell on real figures with logo files of five sizes.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "527c3c806"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1256"
   }
  ]
 }
