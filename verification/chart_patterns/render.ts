@@ -18,6 +18,8 @@ export interface RenderOptions { lines: boolean; hideAfter: number; before?: num
   linesTo?: number;
   /** points to mark (orange rings), e.g. the bars a box's lines count as touches (CP122); only those shown are drawn */
   marks?: { index: number; price: number }[];
+  /** the pole's own colour, drawn as a full line (the red pole of a drop-base-drop); the other lines stay as they are */
+  poleColor?: string;
   /** the bars from each anchor to the next, written at the middle of the line that joins them (CP226: a sideways box's legs) */
   counts?: boolean;
   /** a zigzag to draw (CP124: a box's double or triple): a thin orange line through the points, orange rings on the alike
@@ -54,7 +56,7 @@ export function renderSvg(s: Stock, p: Pattern, o: RenderOptions): string {
     for(const l of p.lines){
       if(l.role === 'pole' ? !(shown(l.a.index) && shown(l.b.index)) : !anchorsShown) continue;   // the channel lines are built from every anchor, the last low included
       const m = l.slope, at = (x: number) => l.a.price + m * (x - l.a.index), b = l.role === 'pole' ? l.b.index : end;
-      g += `<line x1="${f(X(l.a.index))}" y1="${f(Y(l.a.price))}" x2="${f(X(b))}" y2="${f(Y(at(b)))}" stroke="${l.role === 'pole' ? '#0070f3' : '#171717'}" stroke-width="1.6"${l.role === 'pole' ? ' stroke-dasharray="3 3"' : ''}/>`;
+      g += `<line x1="${f(X(l.a.index))}" y1="${f(Y(l.a.price))}" x2="${f(X(b))}" y2="${f(Y(at(b)))}" stroke="${l.role === 'pole' ? o.poleColor ?? '#0070f3' : '#171717'}" stroke-width="${l.role === 'pole' && o.poleColor ? 2.4 : 1.6}"${l.role === 'pole' && !o.poleColor ? ' stroke-dasharray="3 3"' : ''}/>`;
     }
     if(!p.lines.some(l => l.role === 'pole') && anchorsShown)                // a reversal's shape: its anchors joined in time order
       g += `<polyline points="${p.anchors.map(a => f(X(a.index)) + ',' + f(Y(a.price))).join(' ')}" fill="none" stroke="#0070f3" stroke-width="1.3" stroke-dasharray="3 3"/>`;
