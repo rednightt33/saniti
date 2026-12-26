@@ -358,7 +358,7 @@ export default defineRailway(() => {
     healthcheck: "/ready",
     healthcheckTimeout: 300,
     replicas: { "sfo": 1 },
-    deploy: { restartPolicyType: "ALWAYS", sleepApplication: true, limitOverride: { containers: { memoryBytes: 2000000000 } } },
+    deploy: { restartPolicyType: "ALWAYS", sleepApplication: true, limitOverride: { containers: { cpu: 20, memoryBytes: 2000000000 } } },
     env: { PATTERN_CACHE_DIR: preserve(), PATTERN_CACHE_DIR_BYTES: preserve(), PATTERN_DEADLINE_MS: preserve(), PATTERN_DOWNLOAD_CONCURRENCY: preserve(), PATTERN_DOWNLOAD_RETRIES: preserve(), PATTERN_FILE_ORIGIN: preserve(), PATTERN_HTTP_TIMEOUT_MS: preserve(), PATTERN_MAX_FILE_BYTES: preserve(), PATTERN_MAX_INFLATED_BYTES: preserve(), PATTERN_MAX_REFRESH_BYTES: preserve(), PATTERN_MAX_REQUEST_BYTES: preserve(), PATTERN_RETRY_BASE_MS: preserve(), PATTERN_SCANS_KEEP: preserve(), PATTERN_THREADS: preserve(), PATTERN_THREAD_HEAP_MB: preserve(), PATTERN_WORKER_KEY: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
   });
   // EXEC-BROKER-PNL BP-SVC (the user 2026-12-05: "Jalankan servis opsi C"; deployed 2026-12-06, the user: "tidak usah tunggu

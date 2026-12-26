@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-26 — EXEC-CHART-PATTERNS CP246 (ERRORS M1427, M1428): Pattern Scan's running screen, Stage menu, Detection settings; the beta (`edge-bff`) on `8fe5cc079`; pattern-worker with ten threads
+
+- **The user's words (2026-12-26):** "Pasang keduanya", to "Pasang tampilan baru ini ke beta dan naikkan mesin scan dari 2 ke 6 prosesor sekarang?"; then "memori ini tidak akan selalu stuck kan ketika dia selesai melakukan scan, maka akan kembali turun? jadikan 10 processor saja" and "Itu dari saya, dan saya merubah prosesor jadi 20. Tapi untuk kita pakai 10 prosesor saja."
+- **Changed by the user in the dashboard (12:30 UTC):** pattern-worker's replica limit, CPU 20 vCPU (it had none), memory 2 GB as before; its redeploy `1182852b` (the same commit). `.railway/railway.ts` follows.
+- **Sync (12:33 UTC):** `origin/main` `807c77255`, contained; a deploy of another session on the beta since 12:18 UTC (edge-bff `81720b61`: Loaders' colours, the Radar's boxes); nothing WAITING or BUILDING, no scan and no user job running.
+- **`main` `807c77255` → `8fe5cc079`** (fast-forward, 12:33:40 UTC): **`edge-bff` (the beta) `2247c0ec`** SUCCESS (`/version` `8fe5cc079` at 12:34:13, `/ready` 200); pattern-worker and screener-worker SKIPPED.
+- **`PATTERN_THREADS` 2 → 10** on pattern-worker (12:34 UTC): **`6eadb32b`** SUCCESS, its log says `threads=10`, data loaded 12:34:49.
+- **Memory, before it:** the screen of 12:14 UTC with two threads peaked at 942 MiB and stood at 834 MiB after it, until the service sleeps (some ten minutes without work), when it uses none. Ten threads: about 106 MB more each on the session's own machine, so about 1.8 GB of the 2 GB at the peak: an estimate, near the limit; a higher limit is asked (EXEC CP247).
+- **Rollback:** redeploy edge-bff `81720b61`; `PATTERN_THREADS` back to 2.
+- **Checks before, on the merged code:** 142 server tests, the page's look check 55 steps, 102 unit tests. **Not read back:** the page as the signed-in admin; a screen with ten threads.
+- **What the live site sees:** nothing: `6c739f7f`.
+
 ## 2026-12-26 — EXEC-CHART-PATTERNS CP245 (ERRORS M1425, M1426): Pattern Scan's filters; the beta (`edge-bff`) on `c2e442e2f`
 
 - **The user's words (2026-12-26):** "Ok", to "Pasang perubahan filter Pattern Scan ini ke beta sekarang?", asked with what changes, that only the beta's page moves, that Screen is pressed after it and that only the author tested it.
