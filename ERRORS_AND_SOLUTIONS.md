@@ -24283,6 +24283,24 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed on the branch in the mockup; tested by its author only.
 - **Lesson.** The whole-row check looked at the top of each list; the end of a list is looked at too.
 
+### M1198 — The new Screener's builder was a white box down to the window's foot (found 2026-12-26 by the user on version 7 of the HTML: "juga ada kotak putih kosong, tidak terisi"; a mockup on made-up data; fixed in `759ea3508`)
+
+- **Symptom.** With two conditions the builder's card ended 270 px under its last button; with a saved screen, 550 px.
+- **Root cause (verified).** The fix of M1192 let the table end under its rows and kept the builder at the window's height on purpose (`--fit`). The same mechanism, left open for one card.
+- **General class.** KNOWN SLOP KS-02 and KS-24: a rule put right on one card and not on its neighbours.
+- **Solution.** Every card of the page is as tall as what it holds, at most to the window's foot; what is more scrolls inside and fades there. `gates.cjs look`: the builder with 0, 1, 2 and 12 conditions in five windows.
+- **Status.** Fixed on the branch in the mockup; tested by its author only.
+- **Lesson.** A part kept as it was "on purpose" beside a fix is asked, not decided.
+
+### M1199 — The audit of the new Screener's page asked by the user (2026-12-26: "audit lagi deh seluruh tampilannya, gunakan UI UX design skill"; by the author with `ui-ux-pro-max`, `ux-audit`, axe-core and the KNOWN SLOP probe, in 57 states, light, dark and phone; fixed in `759ea3508`)
+
+- **Symptoms.** (1) From the table's head Tab went through two controls in each row, up to 50, before it left the table (UI_TABLES_LAYOUT.md T11). (2) One empty number marked both fields wrong. (3) Phone: fields under 16 px make iOS zoom in, Reset and Save left a third of their row empty, the last filters were narrower than the others, the count of stocks was gone, the Add window's hint was cut. (4) Radar and Columns told a screen reader they are lists of commands; two buttons had no name on a phone; the head of the watchlist column was empty; a heading jumped from 1 to 4; a new count was never said. (5) "Preset · Bandarmology" at 4.27:1. (6) Ticks of 14 px to click. (7) A condition's sentence broke before a "·" and inside "10 days". (8) The gear of a column touched the sort mark beside it; the gear's box had the browser's own arrows; an empty strip over the first saved screen; a column could be moved by dragging only.
+- **Root cause.** The page was measured for its layout and its speed; no check read its roles, names, Tab order and contrast.
+- **General class.** KNOWN SLOP KS-10 (Tab), KS-01 (breaks), KS-06 (contrast), KS-07 (arrows), and the accessibility of a new page.
+- **Solution.** Each put right in `page.ts`, `page.css`, `menus.css`, `window.css`: the row's keys are Enter, Space (tick) and W (watchlist), Shift and an arrow move a column. New part `checks.cjs keys` (17 checks). axe-core after it: nothing left but the mockup's own grey strip and a figure's red on a row under the pointer (4.48:1, the system's own token).
+- **Status.** Fixed on the branch in the mockup; tested by its author only. Not tried: a real phone, a real screen reader.
+- **Lesson.** The keyboard and the names are measured with the first build of a page, not at its end.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.

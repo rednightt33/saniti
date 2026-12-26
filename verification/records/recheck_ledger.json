@@ -56369,6 +56369,56 @@
    "from": "fix",
    "area": "New Screener: the page on made-up data",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1197"
+  },
+  {
+   "key": "errors/M1198",
+   "finding_id": "M1198",
+   "title": "The new Screener's builder was a white box down to the window's foot",
+   "errors": [
+    "M1198"
+   ],
+   "finding": "ERRORS M1198 symptom: with two conditions the builder's card ended 270 px under its last button, with one saved screen 550 px (the user, 2026-12-26).",
+   "fix_note": "verification/screener/new_screener/page.ts (fitRows), page.css",
+   "author_test": "By its author only: gates.cjs look, 0, 1, 2 and 12 conditions in five windows.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "759ea3508"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1198"
+  },
+  {
+   "key": "errors/M1199",
+   "finding_id": "M1199",
+   "title": "The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks",
+   "errors": [
+    "M1199"
+   ],
+   "finding": "ERRORS M1199 symptoms (1) to (8): up to 50 Tab stops in the table; one empty number marked both fields; the phone's rows unfilled and its fields under 16 px; wrong roles, two buttons without a name, no spoken count; a pill at 4.27:1; ticks of 14 px; sentences broken before a dot; the gear on the sort mark.",
+   "fix_note": "verification/screener/new_screener/page.ts, page.css, menus.css, window.css",
+   "author_test": "By its author only: checks.cjs keys, axe-core in 57 states, gates.cjs look and still.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "759ea3508"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1199"
   }
  ]
 }
