@@ -15,6 +15,7 @@
    again. */
 import { $, store } from '../app/context';
 import { hold, letGo, mineFrom, mineText } from './panelHold';
+import { typingIn } from './typing';
 
 /** full screen on (shared/edge-session.ts STORAGE): read at every start, so it outlives a timeframe switch and a reload */
 export const FULL_KEY = 'ml.full';
@@ -64,7 +65,7 @@ export function initFullscreen() {
   btn.addEventListener('click', () => on ? leave() : enter());
   // Esc leaves it too, unless something else on the page (a menu, a dialog, a text field) is using the key
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && on && !e.defaultPrevented && !/^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement).tagName)
+    if (e.key === 'Escape' && on && !e.defaultPrevented && !typingIn(e.target)
         && !document.querySelector('.dr-menu:not([hidden]),.rc-pop,.rs-layer,[role=dialog]:not([hidden])')) leave();
   });
   paint();

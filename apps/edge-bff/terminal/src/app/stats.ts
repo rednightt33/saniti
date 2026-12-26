@@ -1,6 +1,6 @@
 /* LEFT PANEL — Statistics (visible-range, collapsible, accordion), reference lines 1400-1655. */
 import { holdView, nextFrameOnce } from './firstView';
-import { monthReturns, periodsPerYear, UNIT } from '../data/timeframe';
+import { dayWords, monthReturns, periodsPerYear, UNIT } from '../data/timeframe';
 import type { Ctx } from './context';
 import { $, avgOf, cls, empty, foldedAtStart, median, minus, pct, row, spin, store } from './context';
 import { askLocked, LockedData, lockMark, lockWord, type LockedItem } from './locked';
@@ -121,7 +121,8 @@ export function initStats(ctx: Ctx) {
   const MK = ctx.M.market, NAME = MK?.label ?? SYMBOL;
   const BENCH = MK ? MK.benchmark?.label ?? '' : 'IHSG', BENCH_HEAD = MK ? MK.benchmark?.pair || BENCH : 'IHSG';
   const WEEK_DAYS = MK?.daysPerWeek ?? 5;                 // the days of a weekday table, from Monday
-  const TF = ctx.M.tf || 'D', U = UNIT[TF], ONE = TF === 'D' ? 'session' : U.one, PER = periodsPerYear(TF, ctx.M.intraday?.barsPerYear, MK?.daysPerYear);   // intraday: the manifest's bars per year
+  const TF = ctx.M.tf || 'D', DW = dayWords(TF, WEEK_DAYS), U = { ...DW, one:UNIT[TF].one }, ONE = DW.one, PER = periodsPerYear(TF, ctx.M.intraday?.barsPerYear, MK?.daysPerYear);   // intraday: the manifest's bars per year
+  if(TF === 'D' && ONE !== 'session') ([['dist', 'Daily returns'], ['vol', `20-${ONE} annualized`]] as const).forEach(([sec, text]) => { const el = document.querySelector(`#statsPanel .st[data-sec="${sec}"] .st-head small`); if(el) el.textContent = text });
   if(TF !== 'D'){
     const small = (sec: string, text: string) => { const el = document.querySelector(`#statsPanel .st[data-sec="${sec}"] .st-head small`); if(el) el.textContent = text };
     // EXEC-INTRADAY-FEATURES C3: an intraday candle is a bar of its timeframe ("20-bar annualized", "Volume / 20 bars")
@@ -293,7 +294,7 @@ export function initStats(ctx: Ctx) {
       const names = ['MON','TUE','WED','THU','FRI','SAT','SUN'].slice(0, WEEK_DAYS);
       const buckets: number[][] = names.map(() => []);
       for(let i=Math.max(1,a);i<=b;i++){ const d = (new Date(dates[i].slice(0,10)+'T00:00:00Z').getUTCDay() + 6) % 7; if(d < WEEK_DAYS) buckets[d].push(dayRet[i]) }
-      rows = buckets.map((x,i)=>({k:names[i], v:x.length ? avgOf(x)*100 : null, n:x.length, unit:'sessions'}));
+      rows = buckets.map((x,i)=>({k:names[i], v:x.length ? avgOf(x)*100 : null, n:x.length, unit:U.many}));
     }
     const mx = Math.max(.05, ...rows.map(r=>Math.abs(r.v||0)));
     el.innerHTML = rows.map(r => {

@@ -1085,6 +1085,7 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .ct .card-h{flex-wrap:wrap;row-gap:var(--s-2)}.ct .card-h>.hint{white-space:normal;min-width:0;flex:0 1 auto}
 .ct .card-h>.mss{white-space:normal;min-width:0;flex:0 1 auto;font-size:var(--fs-12)}   /* the sort line wraps too (three keys on a phone) */
 .head{flex-wrap:wrap;row-gap:var(--s-5)}.head .actions{flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:720px){.head .actions{justify-content:flex-start}}   /* under the title they start where it starts, as on the other pages (check round 2026-12-26, KS-36) */
 .rc.nm{opacity:1}.rc.nm .symb,.rc.nm .px b{color:var(--text-2)}.rc.nm .rsp polyline{opacity:.6}
 #view{overflow-anchor:none}
 /* 2026-11-28, the user's screenshot of the board ("tinggi ticker ... dengan S1 ... tidak sama"): a filter's head and its

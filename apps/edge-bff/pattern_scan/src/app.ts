@@ -32,7 +32,7 @@ import { headRow, watchHeadRow } from './headrow.ts';
 import { logosArrived, wireLogos } from './logos.ts';
 import { poleStore } from './poles.ts';
 import { makeSplit } from './split.ts';
-import { ALL_TYPES, andList, defaultFilters, DIRS, esc, FAMS, keyLab, LIQ, leftWords, listCols, match, NEAR, parseKey, dayLab, PATTERNS, PBY, pglyph, plural, PROFS, readRows, rowKey, scanLeft, sectorsOf, STAGES, STG, STG_G, TFS, tfList, tfOrder, TGT, VOL, type Filters } from './model.ts';
+import { ALL_TYPES, andList, defaultFilters, DIRS, esc, FAMS, keyLab, LIQ, leftWords, listCols, match, NEAR, parseKey, dayLab, PATTERNS, PBY, pglyph, plural, PROFS, readRows, rowKey, scanLeft, waiting, sectorsOf, STAGES, STG, STG_G, TFS, tfList, tfOrder, TGT, VOL, type Filters } from './model.ts';
 import { makeTable } from './table.ts';
 import type { Bars, PatternScanApi, Profile, Result, Row, Shares, Tf } from './types.ts';
 
@@ -325,7 +325,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
       if (my !== S.seq) return;
       btn.innerHTML = `Screening <span class="pv">${Math.min(99, Math.round(p * 100))}%</span>`;
       if (!by) return;
-      seen.push({ t: performance.now(), by }); left = scanLeft(seen) ?? left; scanMarks(by, leftWords(left));
+      seen.push({ t: performance.now(), by }); left = scanLeft(seen) ?? left; { const then = tfOrder(waiting(by)); scanMarks(by, leftWords(left, then, tfs.filter(t => (by[t] ?? 0) < 1 && !then.includes(t)))) }
       const now = tfs.filter(t => (by[t] ?? 0) >= 1), more = now.filter(t => !ready.includes(t)), rest = tfs.filter(t => !now.includes(t));
       ready = now; if (more.length && rest.length) void part(more, rest);
     };

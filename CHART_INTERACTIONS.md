@@ -278,6 +278,9 @@ the targets "ok catat dulu" (EXEC.md EXEC-SMOOTH-SCATTER), go 2026-12-14: "Sync 
 
 **C13. Size.** A chart draws at its box's size and draws again when the box changes (a window resized, a panel
 opened); a chart drawn before its box took its size is drawn again (`UI_TABLES_LAYOUT.md` L3).
+A price axis that takes another width (longer labels after a filter, a value badge, one digit more) is no change of the box and
+nobody's move: the dates in view stay and the candles take the difference, on the charts that follow too (`terminal/src/app/holdAtAxis.ts`,
+`kept_view_check.mjs` 10; ERRORS M1198: the first candles left the view, and a total over the visible candles changed by itself).
 
 **C16. Legend hover: spotlight (the standard).** The user, 2026-12-13, choosing from ten options
 (`EDGE_options_legend_hover.html`): "8 aja". Pointing at a legend item draws its series thicker on the chart and fades the

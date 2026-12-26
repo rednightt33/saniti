@@ -10,6 +10,7 @@ import { withRoom as priceRoom } from '../data/priceRoom';
 import { attributionLogo } from './attribution';
 import { afterView, viewWaits } from './firstView';
 import { keptView } from './keptView';
+import { holdAtAxis } from './holdAtAxis';
 import { chartClicks } from './chartClick';
 
 export function initChart(ctx: Ctx) {
@@ -326,7 +327,8 @@ export function initChart(ctx: Ctx) {
     opened = null; ts.setVisibleLogicalRange(start());
   };
   ts.subscribeVisibleLogicalRangeChange(startDrawn); ts.subscribeSizeChange(newWidth);
-  const built = () => { try { ts.unsubscribeVisibleLogicalRangeChange(startDrawn); ts.unsubscribeSizeChange(newWidth); keep.opened(opened) } catch (_) { /* the chart is gone: a newer build took its place */ } };
+  const built = () => { try { ts.unsubscribeVisibleLogicalRangeChange(startDrawn); ts.unsubscribeSizeChange(newWidth); keep.opened(opened); ctx.chartHold = holdAtAxis(chart, container);
+    if (ctx.flowChart) ctx.flowHold = holdAtAxis(ctx.flowChart, ctx.flowChart.chartElement().parentElement as HTMLElement) } catch (_) { /* the chart is gone: a newer build took its place */ } };
   if (viewWaits()) afterView(built); else setTimeout(built, 600);               // built again in place (another timeframe): its last measures are taken 200 ms after the build (flow.ts settle, refit)
   /* the user 2026-12-12 (smooth navigation guide, app/smoothNav.ts): the mouse moves the view frame by frame: a drag glides
      on after a throw, the wheel zooms at the pointer, Shift + wheel (EXEC-TERMINAL-SHIFTWHEEL) and a sideways scroll move

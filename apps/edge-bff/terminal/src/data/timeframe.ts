@@ -30,6 +30,10 @@ const UNITS: Record<string, { one: string; many: string; adj: string }> = {
   D:{ one:'day', many:'sessions', adj:'daily' }, W:{ one:'week', many:'weeks', adj:'weekly' }, M:{ one:'month', many:'months', adj:'monthly' }
 };
 export const UNIT = new Proxy(UNITS, { get:(t, k: string) => t[k] || { one:'bar', many:'bars', adj:'per-bar' } });
+/** the words for one daily candle by the market's own week: an exchange that closes has sessions; one that trades all seven days
+    (a coin, `market.days_per_week` from its data) has days (check round agents_20261226-all-r1 B5-F1: "20-session annualized") */
+export const dayWords = (tf: string, daysPerWeek = 5): { one: string; many: string; adj: string } =>
+  tf !== 'D' ? UNIT[tf] : daysPerWeek >= 7 ? { one:'day', many:'days', adj:'daily' } : { one:'session', many:'sessions', adj:'daily' };
 /** '5m' -> '5M', '1h' -> '1H' (the button), 'D' as is */
 export const tfLabel = (tf: Timeframe) => tf.toUpperCase();
 export const tfTitle = (tf: Timeframe) => isIntraday(tf)

@@ -1284,11 +1284,11 @@ html.fit .main-col{grid-template-columns:minmax(0,1fr)}
 
 /* EXEC-FI-TERMINAL (user go 2026-11-01): a government bond's page: no Flow Timeline, broker panel or events */
 .fi-mode .main-col,.no-broker .main-col{grid-template-rows:46px minmax(240px,1fr) 0px !important}
-.fi-mode .main-col > .bottom,.fi-mode .side.right,.fi-mode #evBtn{display:none !important}
+.fi-mode .main-col > .bottom,.fi-mode .side.right,.fi-mode #evBtn,.fi-mode .rp-drawer-btn{display:none !important}   /* the drawer's button goes with the panel it opens (check round 2026-12-26, B5-F2) */
 /* EXEC-CRYPTO-PAGES T2 (the user 2026-12-25: "untuk kripto saja, kita cukup punya statistik"): an instrument without broker
    data or events that is not a bond (an instrument of the asset door, a coin first) has no Flow Timeline, no right side and no
    Events, as a bond's page; the class says what the instrument lacks, not what it is */
-.no-broker .main-col > .bottom,.no-broker .side.right,.no-broker #evBtn{display:none !important}
+.no-broker .main-col > .bottom,.no-broker .side.right,.no-broker #evBtn,.no-broker .rp-drawer-btn{display:none !important}
 /* the live checker after the switch-on (F1; TEMPORARY until 3e): a dataset the server answered as locked for this
    principal is left out as for a bond (main.ts lockedPage), never shown as empty or zero */
 /* 3e: broker data the principal does not hold: the Flow Timeline keeps its head, which says so (main.ts lockedPage: its

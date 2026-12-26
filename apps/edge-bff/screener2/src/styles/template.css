@@ -1589,6 +1589,17 @@ input[type=number]::placeholder {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* a stock found by the search: its code whole, its name in what is left (BBRM read "BB…" beside a long name) */
+.m-look .menu-item {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.m-look .menu-item span {
+  overflow: visible;
+}
+.m-look .menu-item i {
+  max-width: none;
+  text-align: right;
+}
 .mn label.menu-item {
   grid-template-columns: 14px minmax(0, 1fr) auto;
   cursor: pointer;

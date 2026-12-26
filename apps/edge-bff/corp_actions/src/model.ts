@@ -176,6 +176,9 @@ export function reasonOf(status: S): [string, string] {
     shows the file's figure on the price traded that day (day_*: the cum date's close for a dividend, the offer period
     end's for a tender), an upcoming or running one the figure on the last close (last_*); a bonus share its new shares per
     100 held. A status other than ok shows a dash with its reason. No other figure is computed. */
+/** how old a close a figure may stand on, in calendar days (public.corporate_action_payout: `ref_date - 10`) */
+export const STALE_DAYS = 10;
+const daysFrom = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 export function remarkOf(doc: CorpDoc, i: number, kind: string, status: Status, outside: boolean): Remark | null {
   const R = W.remark;
   if (kind === 'BONUS_SHARE') {
@@ -195,6 +198,10 @@ export function remarkOf(doc: CorpDoc, i: number, kind: string, status: Status, 
   // ca-check1 D-1: a file before the function's fix calls "upcoming" a reference day the stock's prices stop before; the
   // event's own status (from today) says that day has passed, so the figure is hidden for want of a price
   if (past && s === 'upcoming') s = 'no_price';
+  /* an upcoming event's figure stands on the last close, which must be the market's: a stock whose prices stopped (a suspension) has none
+     to stand on, by the rule of a past event's reference day (no close in the STALE_DAYS before it; check round agents_20261226-all-r1 B6-F1:
+     IBST's yield on a close of eight months before) */
+  if (!past && s === 'ok' && isDate(d) && isDate(doc.prices_through) && daysFrom(d, doc.prices_through) > STALE_DAYS) s = 'no_price';
   if (s !== 'ok' || !isNum(v)) return hide(s === 'ok' ? 'none' : s);
   const sub = past ? R.vsClose(fd(d)) : R.vsLast(fd(d)), amt = money(doc.amt[i], doc.cur[i]), cl = price(c);
   const basis = past ? basisOf(doc, i, kind, d) : '';

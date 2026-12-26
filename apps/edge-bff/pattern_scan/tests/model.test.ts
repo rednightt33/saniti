@@ -7,7 +7,7 @@ import { orderRows } from '../../shared/table-sort.ts';
 import { clearOf,
   ALL_TYPES, anchorLabel, cmpKey, COLS, counts, dateTicks, defaultCmp, defaultFilters, FAMS, famN, fitY, fPct, fPrice, fRp, fTimes, geoOf, GLYPH,
   historyBars, homeX, homeY, joined, joinStep, keyLab, keyMin, limits, lineAt, match, ownTarget, parseKey, patOf, PATTERNS, periodOf, placeBox, pname, POLE_BYTES, POLE_CAP, POLE_TARGET_FACTOR,
-  poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, shapeAnchors, SHAPES, shapeN, scanLeft, leftWords, slotsOf, STG, STG_G, stageRank, stageTag, stageWord, endOf, TFS, tfPlace, timeAt, type Box, type Poles,
+  poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, shapeAnchors, SHAPES, shapeN, scanLeft, leftWords, waiting, slotsOf, STG, STG_G, stageRank, stageTag, stageWord, endOf, TFS, tfPlace, timeAt, type Box, type Poles,
 } from '../src/model.ts';
 import type { Row } from '../src/types.ts';
 
@@ -86,7 +86,12 @@ describe('the filters only hide what the screen found', () => {
     // one timeframe at 1% a second, half done: 50 s; two sharing the worker's time: what each would need, halved over the two
     expect(scanLeft([{ t: 0, by: { '1D': 0.3 } }, { t: 20000, by: { '1D': 0.5 } }])).toBeCloseTo(50000, 0);
     expect(scanLeft([{ t: 0, by: { '1D': 1, '4h': 0, '1h': 0 } }, { t: 10000, by: { '1D': 1, '4h': 0.1, '1h': 0.05 } }])).toBeCloseTo((90000 + 190000) / 2, 0);
-    expect([null, 20000, 61000].map(leftWords)).toEqual(['Reading prices…', 'Under 1 min left', 'About 2 min left']);
+    expect([null, 20000, 61000].map(x => leftWords(x))).toEqual(['Reading prices…', 'Under 1 min left', 'About 2 min left']);
+    // 1h and 15m have not begun while 4h goes on: the time of 4h, and what comes after it (B8-F1); nothing begun, or one that stands still: not known
+    const by = { '1D': 1, '4h': 0.6, '1h': 0, '15m': 0 } as const;
+    expect(scanLeft([{ t: 0, by: { '1D': 1, '4h': 0.4, '1h': 0, '15m': 0 } }, { t: 20000, by }])).toBeCloseTo(40000, 0); expect(waiting(by)).toEqual(['1h', '15m']);
+    expect(leftWords(40000, waiting(by), ['4h'])).toBe('4h: under 1 min, then 1h and 15m'); expect(waiting({ '1D': 0, '4h': 0 })).toEqual([]);
+    expect(scanLeft([{ t: 0, by }, { t: 20000, by }])).toBe(null);
   });
   it('a stage alone, its group, or all: every pattern is in exactly one stage, one group and in All (CP245)', () => {
     const ends = [row({ stage: 'forming' }), row({ stage: 'awaiting' }), row({ stage: 'confirmed', t_confirmed: '2026-12-01' }), row({ stage: 'reached', t_confirmed: '2026-12-01' }), row({ stage: 'failed', t_confirmed: '2026-12-01' }), row({ stage: 'expired', t_confirmed: '2026-12-01' }), row({ stage: 'failed', t_confirmed: null })];
