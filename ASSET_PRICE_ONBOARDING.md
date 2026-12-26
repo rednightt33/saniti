@@ -226,6 +226,7 @@ Jangan menambah cabang per kelas aset. Uji pergantian daylight saving, Jumat mal
 | Uji coba tiga koin meninggalkan daftar logo; jalan penuh mengira logo sudah lengkap (M1131) | Nilai kelengkapan dari isinya, bukan dari "filenya sudah ada" |
 | Unggahan versi terjadwal langsung berjalan sekali | Set mode sebelum mengunggah |
 | Membaca seluruh database membuat memori mencapai batas 2 GB | Sesudah pekerjaan besar jalankan pembersih cache; jangan jadwalkan berdekatan |
+| Cron kedua jatuh di tengah publikasi: memori database mencapai batasnya dan pembersih cache ditolak karena ada yang bekerja | Ukur lama tiap pekerjaan, lalu jauhkan jadwalnya |
 | Pekerjaan berjam-jam di layanan bersama menghalangi pekerjaan lain | Pengisian besar punya layanannya sendiri |
 | Migrasi benar, tetapi tes layanan lain di database yang sama rusak (M1159) | Jalankan tes semua pemakai database |
 | Penggabungan bersih dari Git meninggalkan file hasil bangunan yang bukan milik kedua sisi (M1158) | Jalankan tes `generated_file` di hasil gabungan |
@@ -278,10 +279,10 @@ Salin ke rencana di `EXEC.md` dan isi buktinya.
 | Aset | 486 koin di 11 bursa, dari 600 yang dilihat |
 | Tersimpan | 205,8 juta candle, 27,6 GB (sekitar 130 byte per candle) |
 | Pengisian riwayat dari TradingView | 3.078 seri, 77 menit, 8 sambungan |
-| Cron harian | 145.201 candle baru, 7,5 menit |
+| Cron harian | 145.000-194.000 candle baru, 7,5 menit |
 | Redis | sekitar 69 MB untuk tiga hari (dihitung dari contoh); worker 61 MB; 10 sambungan |
 | Publikasi penuh | 10.064 file, 781 MB, 41 menit; `verify` 85 menit |
-| Publikasi satu hari baru untuk semua koin | belum terukur: yang pertama dari jadwal baru jalan 26 Desember 2026 |
+| Publikasi satu hari baru untuk semua koin | 3.402 file, 238 MB, 30 menit; halaman memuat hari kemarin sejak sekitar 08:07 WIB |
 | Harga sampai ke server EDGE | sekitar 2 milidetik sesudah ditulis ke Redis |
 | Biaya harga live | sekitar USD 2 per bulan (perkiraan) |
 

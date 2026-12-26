@@ -29232,6 +29232,18 @@ log, TradingView merevisi volume). `told=False`: tidak ada pesan Telegram, seper
 01:15-01:27 UTC). Worker: 10 dari 10 sambungan terbuka, 486 dari 486 koin siap, `dropped` 0, `refused` 0, `asked_again` 0, `reconnects` 3 sejak mulai,
 memori 140 MB sesudah cek (107 MB sebelumnya).
 
+**Hari 2 dari 3 (2026-12-26; dibaca dari log, tidak ada yang diubah): bersih.**
+- **Cron harga** (run `20261226T001025`, batas 2026-12-26 00:00 UTC): hari 2026-12-25, 486 dari 486 koin diperbarui, 194.034 candle baru, 754 direvisi;
+  `failed`, `holes`, `down`, `moved`, `held` kosong; 449 detik. Kualitas `COMPLETE` di enam timeframe. Pesan Telegram: percobaan pertama gagal
+  (`URLError`), percobaan berikutnya enam detik kemudian terkirim (`notified`, 00:18:01 UTC). Jalan kedua berhenti benar di `daily_done_before`.
+- **Cek harian worker live** (01:20:08 UTC): 194.034 candle dibanding database; 2 beda harga (MERL 5m, 21:05 dan 21:10 UTC, selisih satu digit terakhir), 0 hilang di Redis,
+  0 hilang di database, 0 belum tutup, 14 beda volume saja; `told=False`, di bawah ambang UD563. Ini dua versi candle dari sumbernya (ERRORS M1044).
+- **Publikasi file, pertama kali dari jadwalnya sendiri untuk hari baru** (00:36-01:06 UTC): 486 koin, 3.402 file, 238 MB, 1.468.486 candle dibaca, 30 menit, tanpa
+  galat; `price_through` 2026-12-25. Jadi halaman memuat hari kemarin sejak sekitar 08:07 WIB.
+- **Memori Postgres-Assets:** 1,28 GB saat cron, lalu 2,0 GB (batasnya) pada 00:50 UTC saat publikasi, turun ke 0,32 GB pada 01:25. Jalan kedua cron (00:50) jatuh di tengah
+  publikasi, jadi pembersih cache-nya ditolak selama 10 menit (`reason: job`) lalu berhenti; tidak ada yang gagal. Dilihat lagi di hari 3; bila kelas aset lain
+  ditambah, kedua jadwal ini perlu dijauhkan.
+
 ### Arahan user 2026-12-24: garis waktu A, B, C, dan database sendiri (belum go)
 
 Gambar user: garis A, B, C berurutan. Kata user: "A = backfil pakai script terlampir tadi, sampai dengan data 24 DES 12 PM.
