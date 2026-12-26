@@ -58960,6 +58960,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1263"
   },
   {
+   "key": "errors/M1264",
+   "finding_id": "M1264",
+   "title": "The new Screener's mockup, which every look check reads, no longer opened",
+   "errors": [
+    "M1264"
+   ],
+   "finding": "ERRORS M1264 symptom.",
+   "fix_note": "verification/screener/new_screener/build.mjs",
+   "author_test": "By its author only: checks.cjs round, gates.cjs look, rows and zoom on ef91f1f82.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "d2fa47ecf"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1264"
+  },
+  {
    "key": "errors/M1430",
    "finding_id": "M1430",
    "title": "A Loose Screen stores nothing",

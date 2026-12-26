@@ -24883,6 +24883,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers / does not.** Every switch of the new Screener (the menu's, "All / Any / At least"). Other EDGE pages keep the spec's wrap: not measured here.
 - **Verified.** Every switch on one line at 1440, 1280, 1024, 768, 390 and 360 px; `checks.cjs round` holds it.
 
+### M1264 — The new Screener's mockup, which every look check reads, no longer opened (found 2026-12-26 on `ef91f1f82`; fixed in `d2fa47ecf`; tested by its author only)
+
+- **Symptom.** `checks.cjs` and `gates.cjs` ended in "Timeout 30000ms exceeded" on a mockup built from `main`. The page itself builds and runs.
+- **Root cause (verified).** UD665 gave the page a name its `vite.config.ts` defines (`__EDGE_IDS__`) and a second sheet (`shared/edge-mark.css`). `verification/screener/new_screener/build.mjs` bundles the page's sources with settings of its own: it knew neither, so the script stopped at its first line.
+- **General class (KS-23).** A second build of the same sources that repeats the first one's settings by hand.
+- **Solution (permanent).** The mockup reads the names from the page's `vite.config.ts` and the sheets from its `src/main.ts`; one more of either needs no change there.
+- **Does not cover.** No CI job builds the mockup: a break shows at the next look check.
+- **Verified.** `checks.cjs round`, `gates.cjs look`, `rows` and `zoom` pass on the page as `ef91f1f82` has it, the EDGE mark included.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.
