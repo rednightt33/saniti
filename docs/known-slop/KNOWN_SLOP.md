@@ -438,7 +438,7 @@ names what to measure.
 - **Why.** The rule (a broker list's form, a day count, a figure) was copied per validator or per window instead of read
   from one module.
 - **Detect (measured).** Name the rule's one home; grep for a second implementation; feed both paths the same input.
-- **Examples.** M953 (the server's hour and the shell's 10 minutes deciding whether one firing is shown), M792 (two rupiah formatters in the Terminal), M757, M764, M765, M695, M759 (two owners of one option), M566, M485, M575 (D-2 a count from another
+- **Examples.** M1460 (which point the pointer is on, twice in one chart: the hover read the nearest point, the click the topmost of the points' invisible circles, so 29 of 180 clicks selected a neighbour; the look check stepped around it for a day), M953 (the server's hour and the shell's 10 minutes deciding whether one firing is shown), M792 (two rupiah formatters in the Terminal), M757, M764, M765, M695, M759 (two owners of one option), M566, M485, M575 (D-2 a count from another
   source), M699 (each window wrote its own), M558, M477, M939 (the Rotation card and its window each wrote the four quadrant hues;
   Weakening differed); ledger `check/C1207/C1207-A04`, `C1207-F07`, `C1207-I01`.
 
@@ -1296,6 +1296,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1429 | Pattern Scan: the Liquidity filter without its value, cut by longer words beside it (the main agent, on the user's picture) | KS-01, KS-05 |
 | M1430 | Pattern Scan: a Loose Screen refused at its end by a size bound made for another worker, unsaid in the log (the main agent, reading back the user's Screen) | KS-39, KS-24, KS-26 |
 | M1431 | The database login's script did not know a new table (the main agent) | KS-24, KS-29 |
+| M1460 | A click on a map point selected its neighbour: the hover read the nearest point, the click an invisible circle larger than the dot | KS-23 |
 
 ### Checker findings with no ERRORS entry
 

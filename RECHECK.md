@@ -278,7 +278,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: the types | `feature/chart-patterns-cp217-no-base` | The Base patterns are gone from the engine, Pattern Scan and the Terminal | `1003e30b8` | beta |
 | New Screener: the service (table and server) | `feature/screener-table` | The new Screener's service: calculation, table, server, DuckDB file | `995639a2b`, `880146908`, `838b0c805`, `a50900146`, `2b3083300`, `d71f4a906`, `515bf6ea3` | beta |
 
-## Menunggu uji ulang: 1265 item
+## Menunggu uji ulang: 1266 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -625,6 +625,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek 26 Des: Radar dan Pattern Scan | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek 26 Des: Screener lama dan baru | EXEC-REFINE-23DEC | 5 | 0 | 5 | 0 | 0 | 0 |
 | Cek 26 Des: Kerangka, tab, akun, alert | EXEC-REFINE-23DEC | 3 | 0 | 3 | 0 | 0 | 0 |
+| Terminal: jendela peta Foreign x Domestic | EXEC-LOOK-CHECK-25DES | 1 | 0 | 1 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3596,11 +3597,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261226-all-r1/B10-F3` | B10-F3 [nit] [none] A firing detected before an alert's expiry can be thrown away without a log row. - Code: app/alerts.py:1161-1162 (AlertLoop.once r | `962f487d5` | beta | M1199 | 0 |
 | `agents_20261226-all-r1/B10-F4` | B10-F4 [nit] [none] Expiry "1 month" on the 29th-31st lands 2-3 days into the second month. - alertDialog.ts:119 uses setUTCMonth(+1). From 31 Jan 202 | `962f487d5` | beta | M1199 | 0 |
 
+### Terminal: jendela peta Foreign x Domestic (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1460` | Foreign x Domestic window: a click on a map point selected the neighbour of two points standing close | `2df8fb494` | beta | M1460 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1265 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1266 |
 | `fixed` | diuji ulang agen lain: beres | 370 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 19 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3610,7 +3617,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 252 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 82 |
-| **Total** | | **2179** |
+| **Total** | | **2180** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -131,7 +131,8 @@ probe's output, the command and its result, file:line). A fail found here and fi
 ## 4. One rule in many places
 
 - [ ] **[KS-23]** The rule or figure has one home; a search for a second implementation finds none; both paths given the
-  same input agree.
+  same input agree. On a chart: the hover and the click at one pixel
+  name the same item, also where two marks stand closer than a pointer target (M1460).
 - [ ] **[KS-24]** Every sibling path of the change is listed and tested (bundles and Web Workers, workers, routes, draw
   kinds, every place of a definition): done means every part (AGENTS.md "Findings and fixes", rule 1).
 

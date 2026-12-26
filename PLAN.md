@@ -96,6 +96,19 @@ secara sukses bisa mengupdate data real time dan flow harian sudah berjalan deng
 - **Owner:** the next change of the Terminal's right panel or of the look check. **Trigger:** that change, or the user's
   go to fix the check alone. Until then a run of the look check reports these two items as known (M773), never as passed.
 
+## SCATTER-PICK — A click on one dot of a scatter that can select another: the other pages (ERRORS M1460; found 2026-12-25 by reading the code, not measured)
+
+- **What:** the Terminal's Foreign × Domestic window is fixed (M1460). The same question elsewhere, read in the code, not
+  changed on `main` by 2026-12-26:
+  - Sector cards Momentum (`sector/src/cards/ov.ts`, dot 5 px, target 10 px), Rotation map (`cards/rot.ts`, 5.5 and 8 px)
+    and stock momentum quadrant (`cards/rot.ts`, target `max(6, r + 1)`): click and tip read the transparent circle under
+    the pointer, larger than the dot. Hover and click agree there.
+  - Sector windows (`sector/src/xv.ts` `nearAt`): a later dot within its own radius plus 3 px replaces a nearer one.
+  - Broker P&L Depth vs size (`broker_pnl/src/cards.ts` `near`): a full dot within 14 px wins over a faint one, as intended.
+- **To do:** measure first (click every dot's middle on real data and count the wrong ones, as M1460 did); then, with the
+  user's answer (UD940), the nearest dot wins for hover, tip and click from one function per chart.
+- **Owner:** the session the user gives UD940 to. **Trigger:** that answer, or the next change of a Sector scatter.
+
 ## STANDIN-RULES — Test stand-ins of terminal-api take the service's own rules (ERRORS M777; found 2026-12-16)
 
 - **What:** `apps/edge-bff/tests/e2e_people.py` `FakeTerminalApi` (the browser tests' stand-in of terminal-api) writes
