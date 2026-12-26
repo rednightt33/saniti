@@ -2,7 +2,7 @@
    dummy.ts (verification/screener/new_screener) answers it on invented data. The browser receives the stocks that pass and those one
    condition short, never the whole table. */
 export type Opt = { t: string; s: Record<string, any>; b?: 1; u?: string };
-export type Param = { k: string; l: string; d: number; o: Opt[] };
+export type Param = { k: string; l: string; d: number; /** how far back the indicator looks: it stands with the value (page.ts `lens`) */ len?: 1; o: Opt[] };
 export type Filter = { k: string; kind: 'number' | 'line' | 'signal'; l: string; u?: string; ch?: boolean; x?: boolean; v?: number; op?: string; a?: string; b?: string; two?: 1; st?: 1; pick?: { v: string; t: string }[]; o: Record<string, string> };
 export type Ind = { id: string; h: string; n: string; s: string; y: string[]; g: string; sub: string; desc: string; /** how to read it, in a hint */ how?: string; d: string; p: Param[]; f: Filter[]; fix: string; beta?: 1 };
 /** one condition. op: number gt lt bt no xu xd, line ab be xu xd, signal in. n: within the last n days. sh: 0 the value, 5 or 10 its change */
