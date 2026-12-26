@@ -11398,9 +11398,10 @@ html[data-modality="pointer"],html[data-modality="pointer"] .app{--focus-ring:tr
 .ws-q{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-3);box-sizing:border-box}
 .ws-q:focus-within{border-color:transparent;box-shadow:var(--shadow)}
 html .app .ws-q input,html .app .ws-q input:focus,html .app .ws-q input:focus-visible{all:unset;box-sizing:border-box;flex:1;min-width:0;height:40px;padding:0;border:0;background:transparent;box-shadow:none;outline:none;font:400 14px/normal var(--sans);color:var(--text)}
-.ws-res{display:grid;gap:2px;margin-top:-12px;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);max-height:392px;overflow:auto}
+/* six whole rows, the next ones by scrolling (UI_TABLES_LAYOUT.md T2): six of --ws-row and their gaps, less the padding under them */
+.ws-res{--ws-row:58px;box-sizing:content-box;display:grid;gap:2px;margin-top:-12px;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);max-height:calc(6*(var(--ws-row) + 2px) - 4px);overflow:auto}
 .ws-res[hidden]{display:none}
-.ws-row{width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:11px;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--text);text-align:left;cursor:pointer;box-shadow:none;font-family:var(--sans)}
+.ws-row{width:100%;height:var(--ws-row);display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:11px;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--text);text-align:left;cursor:pointer;box-shadow:none;font-family:var(--sans)}
 .ws-row.is-active{background:var(--sel)}
 .ws-av{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;background:#171717;color:#fff;font-size:11px;font-weight:700;letter-spacing:-.02em}
 .ws-av.has-logo{background:transparent;padding:0}

@@ -5,6 +5,7 @@ import { onSeen } from '../../../shared/seen';
 import { openingTicker } from '../../../shared/opening-ticker';
 import { fromShell, keepAsk } from '../../../shared/opening-ask';
 import { codeText, isAssetCode } from '../../../shared/instrument-code';
+import { BOND_MARKET, HOME_MARKET, OTHER_MARKET, decimalsOf, instrumentsOf, logoVersions, pairText } from '../../../shared/instruments';
 import type { AlgoRef, AssetBar, Bar, Combo, CompareSpec, InsiderTx, Instrument, Known, Locks, Market, MarketData, MarketEvent, Point, Recheck, TradeFlowDay, VolumePoint } from './types';
 import { barRows, brokerData, download, onPriceBasis, priceRows, rowsOf, type PriceRow, type WorkerAnswer } from './worker';
 import { INTEGRITY_MESSAGE, isIntegrity, type FileRef } from './rack';
@@ -401,10 +402,6 @@ export function marketOf(code: string, i: any): Market | null {
     benchmark:b && isAssetCode(b.ticker) && b.ticker !== code
       ? { ticker:b.ticker, label:bPair || b.symbol || codeText(b.ticker), name:b.name || b.symbol || codeText(b.ticker), pair:bPair } : null };
 }
-/** a pair as its exchange names it (BTCUSDT): a manifest from before 2026-12-26 writes the exchange before it (BINANCE:BTCUSDT; ERRORS M1166) */
-const pairText = (pair: unknown) => typeof pair === 'string' ? codeText(pair) : '';
-/** the decimals a source gives, or null for none (a price drawn with more than MOST_DECIMALS is beyond a number's own digits) */
-const MOST_DECIMALS = 15, decimalsOf = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= MOST_DECIMALS ? n : null;
 const OPENING_SETS: Dataset[] = ['price', 'broker', 'events', 'yield'];
 /* The loads this page keeps: the files' announcement and the worker's answers of a ticker on a timeframe, for REUSE_MS after they
    were read or found unchanged. Two readers:
@@ -544,8 +541,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   };
   const tickersP = reference('tickers'), brokerRefP = reference('brokers');
   /* EXEC-TERMINAL-LOGO: ticker → logo version (sha256 prefix); a ticker without one shows its monogram */
-  const versions = (rows: any[]) => Object.fromEntries(rows.map((r: any) => [r.ticker, String(r.sha256).slice(0, 12)]));
-  const stockLogosP: Promise<Record<string, string>> = reference('logos').then(versions, () => ({}));
+  const stockLogosP: Promise<Record<string, string>> = reference('logos').then(logoVersions, () => ({}));
   /* a promise awaited later gets its handler at once: the ticker list is awaited only after the locks (below), and a
      refusal of it meanwhile would otherwise be an unhandled rejection besides the error liveData throws (fix-int2, M490) */
   brokerRefP.catch(() => {}); tickersP.catch(() => {});
@@ -575,7 +571,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
      the page opens with the stocks and bonds, and an asset asked for says it is not a ticker here (ERRORS M1106) */
   const assetsP = (holdsAssets ? reference('assets').catch(() => []) : Promise.resolve([])) as Promise<any[]>;
   const logosP = !holdsAssets ? stockLogosP
-    : Promise.all([stockLogosP, reference('asset_logos').then(versions, () => ({}))]).then(([a, b]) => ({ ...a, ...b }));
+    : Promise.all([stockLogosP, reference('asset_logos').then(logoVersions, () => ({}))]).then(([a, b]) => ({ ...a, ...b }));
   const metric = bondMetric;                                  // a bond's metric (main.ts: remembered as ml.fi.metric)
   type Answer = Awaited<ReturnType<typeof bundle>>;
   const asBond = (f: Answer) => ({ ...f, price:metric === 'yield' ? f.yieldFiles : f.price, broker:[], events:[],
@@ -608,31 +604,17 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const tickers = await tickersP as { ticker: string; name: string; type: string; sector: string | null; instrument?: string | null }[];
   const bonds = await bondsP;
   const bondOf = new Map(bonds.map((b: any) => [b.ticker as string, b]));
-  const assets = (await assetsP).filter((a: any) => isAssetCode(a.ticker)) as { ticker: string; name?: string; market?: string; symbol?: string; venue?: string; pair?: string; price_decimals?: number | null }[];
-  const nameOfAsset = (a: { ticker: string; symbol?: string; pair?: string }) => pairText(a.pair) || a.symbol || codeText(a.ticker);
+  const assets = (await assetsP).filter((a: any) => isAssetCode(a.ticker)) as { ticker: string; market?: string }[];
   const assetOf = new Map(assets.map(a => [a.ticker, a]));
   const known = new Set([...tickers.map(t => t.ticker), ...bondOf.keys(), ...assetOf.keys()]);
-  /* the search's right column: the market each instrument trades in, from its own data (the ticker list's `type`, a bond
-     from ref/fixed_income); a bond's upper line names its country (user 2026-11-01: "ini obligasi, tapi kenapa IDX equity?") */
-  const typeWord = (t: string) => t === 'stock' ? 'Equity' : t ? t[0].toUpperCase() + t.slice(1) : 'Equity';
-  /* EXEC-UNIVERSE-BROKER S1.4: the ticker list's instrument (TradingView's type detail) names a security that is not a
-     common share, e.g. 'etf' -> ETF; 'common' and 'Undefined' (no detail) keep the type word */
-  const detail = (i?: string | null) => i && i !== 'common' && i !== 'Undefined' ? i.toUpperCase() : '';
-  const sectorOf = (t: typeof tickers[number]) => t.sector && t.sector !== 'Undefined' ? t.sector
-    : detail(t.instrument) || (t.type === 'index' ? 'Index' : t.sector === 'Undefined' || !t.sector ? 'Other' : t.sector);
   /* track guest: every ticker of the list is searchable; one the plan does not hold is marked (search.ts opens the box) */
   const lockedOf = (t: string) => locks.ticker(t) ? { locked:true } : {};
-  /* EXEC-CRYPTO-PAGES T2: `group`, the market an instrument stands under in the search; an asset's is its class as its list
-     names it (asset_class.class_name), with the exchange its candles come from in the place of a sector (a coin has no
-     category yet: step S1) and its pair as what a person reads (UD714) */
-  const OTHER_MARKET = 'Other';
-  const instruments: Instrument[] = [...tickers.map(t => [t.ticker, t.name || t.ticker, sectorOf(t), 0,
-      { market:`IDX · ${detail(t.instrument) || typeWord(t.type)}`, group:'IDX', ...lockedOf(t.ticker) }] as Instrument),
-    ...bonds.map((b: any) => [b.ticker, b.name || b.ticker, 'Fixed income', 0, { market:'Fixed income', group:'Fixed income', place:b.country || undefined, ...lockedOf(b.ticker) }] as Instrument),
-    ...assets.map(a => { const symbol = a.symbol || codeText(a.ticker), market = a.market || OTHER_MARKET, decimals = decimalsOf(a.price_decimals);
-      return [a.ticker, a.name || symbol, market, 0, { market, group:market, place:a.venue || undefined, label:nameOfAsset(a), symbol, ...(decimals === null ? {} : { decimals }), ...lockedOf(a.ticker) }] as Instrument })];
+  /* what the search lists (shared/instruments.ts: the rule of a new tab's search too), as this page's rows: the market at the right from each instrument's own
+     data (user 2026-11-01: "ini obligasi, tapi kenapa IDX equity?") */
+  const listed = instrumentsOf(tickers, bonds, assets), assetName = new Map(listed.filter(i => i.label).map(i => [i.ticker, i.label!]));
+  const instruments = listed.map(({ ticker, name, sector, ...more }): Instrument => [ticker, name, sector, 0, { ...more, ...lockedOf(ticker) }]);
   /* the markets of the search, in the order of its choices: the exchange's own, each asset class, the bonds */
-  const markets = [...new Set([...(tickers.length ? ['IDX'] : []), ...assets.map(a => a.market || OTHER_MARKET), ...(bonds.length ? ['Fixed income'] : [])])];
+  const markets = [...new Set([...(tickers.length ? [HOME_MARKET] : []), ...assets.map(a => a.market || OTHER_MARKET), ...(bonds.length ? [BOND_MARKET] : [])])];
   const open = (t: string | null | undefined) => !!t && known.has(t) && !locks.ticker(t);
   /* ERRORS M821: the candidates of `guess`, in its order (the plan's first ticker included), so the ticker drawn first
      (opening.known) is the ticker loaded whenever it is published */
@@ -649,7 +631,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const { files, intraday, job } = ready;
   /* EXEC-CRYPTO-PAGES T2: an instrument of the asset door is drawn with its market's own properties, or not at all */
   const market = asset ? marketOf(SYMBOL, files.instrument) : null;
-  if (asset && !market) throw new TerminalError(`${nameOfAsset(assetOf.get(SYMBOL)!)} cannot be shown yet: its market's days and clock are not published.`);
+  if (asset && !market) throw new TerminalError(`${assetName.get(SYMBOL)} cannot be shown yet: its market's days and clock are not published.`);
   tf = ready.tf;
   if (first) keepVisit(visitKey, reusing?.ready ? reusing : { first, ready, at:Date.now() });
   if (market) CLASS_BENCH.set(classOf(SYMBOL), market.benchmark?.ticker ?? SYMBOL);
@@ -672,7 +654,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   const rows = (intraday ? storedRows : withLive(SYMBOL, storedRows)) as PriceRow[];
   const bars = storedBars ? withLive(SYMBOL, storedBars) as PriceRow[] : null;
   const storedLast = (storedBars || storedRows).at(-1)?.d ?? '';
-  const NAME = market?.label ?? SYMBOL, textOf = (code: string) => { const a = assetOf.get(code); return a ? nameOfAsset(a) : codeText(code) };   // what a person reads for a code
+  const NAME = market?.label ?? SYMBOL, textOf = (code: string) => assetName.get(code) ?? codeText(code);   // what a person reads for a code
   if (!rows.length && !bars?.length) throw new TerminalError(`No price data is published for ${NAME}.`);
   /* EXEC-TERMINAL-WM: the chart's candles (daily, or built from the daily sessions); `ends` = each candle's last session.
      EXEC-INTRADAY-FEATURES C3: an intraday candle's session is its key's date; `dayOf` = the daily session each candle
