@@ -451,6 +451,10 @@ dilakukan untuk mengizinkan deployment"; ERRORS M812):
   every commit pushed to `main` or `live` in that work, to its end. Each red run is reported with what failed and a
   proposal (a fix, or a rollback to the deployment RAILWAY_CHANGELOG names), and fixed in the same work. Work only on
   the session branch has no CI watch at all.
+- On `main` a check that runs is let finish, and only the newest commit waits behind it (the user 2026-12-26, UD661: "Kirim
+  dan atur CI"; `cancel-in-progress` in the workflows, `scripts/tests/test_workflows_main_ends.py`): before, each push of
+  another session cancelled it and a red suite stayed unseen (ERRORS M701, M1197). A commit whose own run was left out is
+  read by the next run that ends on a commit holding it; "cancelled" is never "not red".
 - A result already known when a step comes (a red run seen in passing, without waiting) is used: a red run on the
   commit about to be deployed is named in the question for that deploy, with its fix. A guide or README that still
   makes a green run a condition of a step is out of date: this paragraph wins, and the guide is corrected.

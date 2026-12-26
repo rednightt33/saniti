@@ -35,7 +35,7 @@ permissions:
 
 concurrency:
   group: backend-tests-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}   # a run of main ends, the newest commit waits behind it (UD661, ERRORS M1197)
 
 jobs:
   edge-bff:
