@@ -56590,6 +56590,31 @@
    "from": "fix"
   },
   {
+   "key": "errors/M1177",
+   "finding_id": "M1177",
+   "title": "the cleaner of the Postgres memory stopped by another database's hourly cron",
+   "errors": [
+    "M1177"
+   ],
+   "finding": "ERRORS M1177 symptom: Postgres stays at its 2 GB limit for hours; the cleaning has not run since 2026-12-25 06:20 UTC; every tick refuses with cron_due naming asset-publisher, and the Telegram restart button is refused the same way.",
+   "fix_note": "a cron counts when its service holds this database's address (works_here), read live; one message a day when no tick of the next 24 hours is free",
+   "author_test": "By its author only: scripts/tests/test_restart_postgres.py, and the first ticks after the deploy read in the log.",
+   "recheck_action": "A new service with a cron on this database, by its private host, its public proxy and a reference variable: it counts. One of another database, one whose variables cannot be read, one without variables. No value of a variable in any log line. The restart button outside B6 with asset-publisher just run. The daily message when an hourly cron of this database exists.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1177",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "e5f28928a"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "errors/M1176",
    "finding_id": "M1176",
    "title": "the search of a new tab knew no coin: a copy of the Terminal's",
@@ -56882,6 +56907,31 @@
    "from": "fix",
    "area": "Terminal: warna Loaders (UD660)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1196"
+  },
+  {
+   "errors": [
+    "M1197"
+   ],
+   "fix_note": "apps/edge-bff/tests/conftest.py, test_seg_selected_dark.py",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "b7761b164"
+   ],
+   "key": "errors/M1197",
+   "finding_id": "M1197",
+   "title": "main's backend tests cancelled by each next push, red unseen; two tests that listed the lab tabs",
+   "finding": "Do the shell's tests hold with one lab tab more and one fewer in catalog/lab_tabs.json? Does test_seg_selected_dark.py still refuse a page rule that keeps a selected segment light in the dark theme, in a window too?",
+   "author_test": "By its author only: the 13 tests that were red in run 51947256957, run on the merged tree.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "CI: uji backend di main (M1197)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1197"
   },
   {
    "errors": [],
@@ -57302,7 +57352,7 @@
    "run": "",
    "finding_id": "screener2",
    "title": "The new Screener as a lab tab: the page, edge-bff's routes, the service's account at terminal-api",
-   "finding": "To check (EXEC-SCREENER-SIMPLE stage 3, apps/edge-bff/screener2/README.md, app/screener2.py): (1) the tab, its page and its six routes answer the admin on the beta only: 404 on the live site for everyone, 403 for a plan, a visitor signs in first; every POST needs the write token; (2) what the page sends is what the person chose (each kind of filter, the timeframes, one broker, saved screens of before the timeframes), and what it shows is the service's answer for the same question; (3) a service that is loading, gone or not configured, a refusal, a lost connection and an ended session are each told in words, with the old list kept; (4) saved screens and extra columns follow the account to another browser, a full account of saved screens is refused in words; the star is the first list of the Watchlist page; Open in Terminal opens the stock; (5) a publication that comes while the page is open; (6) the page in the shell at 1152 to 1536 px, dark, on a phone, with the keyboard alone; Alt+T opens the indicators there, Alt+S screens; (7) the screener-table account reads the market files and the Radar's, nothing else. (8) the three usual columns (5 days, the line of 30 days, Volume): their figures against the published prices, which of them stand at each width, their sort, and that a person's own choice of columns is kept and follows the account.",
+   "finding": "To check (EXEC-SCREENER-SIMPLE stage 3, apps/edge-bff/screener2/README.md, app/screener2.py): (1) the tab, its page and its six routes answer the admin on the beta only: 404 on the live site for everyone, 403 for a plan, a visitor signs in first; every POST needs the write token; (2) what the page sends is what the person chose (each kind of filter, the timeframes, one broker, saved screens of before the timeframes), and what it shows is the service's answer for the same question; (3) a service that is loading, gone or not configured, a refusal, a lost connection and an ended session are each told in words, with the old list kept; (4) saved screens and extra columns follow the account to another browser, a full account of saved screens is refused in words; the star is the first list of the Watchlist page; Open in Terminal opens the stock; (5) a publication that comes while the page is open; (6) the page in the shell at 1152 to 1536 px, dark, on a phone, with the keyboard alone; Alt+T opens the indicators there, Alt+S screens; (7) the screener-table account reads the market files and the Radar's, nothing else. (8) the three usual columns (5 days, the line of 30 days, Volume): their figures against the published prices, which of them stand at each width, their sort, and that a person's own choice of columns is kept and follows the account. (9) the length of an indicator in the Value column of the Add window, on its card and in a column's gear (UD926): each of the 17 names whose length it is, and the choice asked for is the one screened.",
    "errors": [],
    "fix_commits": [
     "1d43b1457",

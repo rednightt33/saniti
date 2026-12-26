@@ -27,7 +27,7 @@ beta indicators is decided by edge-bff before it asks; this service knows no acc
 | `v`, `v2` | the numbers, in the unit the catalog shows (`Rp B` = billions) |
 | `n` | for a crossing or a signal: within the last `n` candles of `tf` (trading days on `daily`), 1 (the last one) to 20 |
 | `sh` | 0 the value, 5 or 10 its change over that many candles of `tf` |
-| `p` | the settings: the place of each choice, from 0; one left out is the catalog's default |
+| `p` | the settings: the place of each choice, from 0; one left out is the catalog's default. A setting with `len` in the catalog is how far back the indicator looks ("SMA length"); the page puts it with the value (UD926) |
 | `tf` | the candles it reads: `daily` (or left out), `4h`, `1h`, `15m`. Refused for an indicator of `meta.day_only` |
 | `br`, `two`, `pick` | the broker of "One broker", the second length of a line pair, the choice of a signal that has several |
 

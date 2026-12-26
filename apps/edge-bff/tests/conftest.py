@@ -1,3 +1,4 @@
+import json
 import os
 import re
 from pathlib import Path
@@ -8,6 +9,10 @@ import pytest
 from app.config import Settings
 from app.security import password_verifier
 from app.store import Store
+
+# the rail's last entries for the admin on the beta: every tab at the lab stage, in the catalogue's order (ERRORS M1197: two
+# tests that named them one by one turned red with each new lab tab)
+LAB_TABS=[t['label'] for t in json.loads((Path(__file__).resolve().parents[1]/'catalog/lab_tabs.json').read_text())['tabs']]
 
 def pytest_configure(config):
     # AGENTS.md "Generated files": .github/workflows/generated-files.yml runs the tests with this mark
