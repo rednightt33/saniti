@@ -1,5 +1,23 @@
 # Railway changelog
 
+## 2026-12-26 — EXEC-SCREENER-SIMPLE stage 3 (UD920): the new Screener as a lab tab; a new service `screener-table`, terminal-api `52798655`, the beta (`edge-bff`) on `ac7f499eb`
+
+- **The user's words (2026-12-26):** "Pasang di beta", to "Boleh saya pasang Screener baru ini di beta, khusus admin?", asked with the five steps, the cost ($2 to 3 a month), that the live site does not change and that only the author tested it. Before it: "Sebelum kamu deploy ke beta, lakukan sync dulu … Saya mau
+  schooner fitur tambahan ini berada di atas arsitektur yang saat ini sudah ada di main."
+- **Sync:** `origin/main` moved four times while the steps ran (`f87f957e2`, `add76fdad`, `e5a2c6b10`, `394d2ea03`: the Radar's icons and Pattern Scan of other sessions, all on the beta by their own deploys); each was merged and tested with before the push. Nothing WAITING or BUILDING.
+- **1. Migrations** `20261226_010` (screener2) and `20261226_011`, 11:19 UTC (DATABASE_CHANGELOG.md).
+- **2. Variables** (names only): `TERMINAL_SERVICE_KEY_SCREENER_TABLE` on terminal-api (a new secret); on screener-table `SCREENER_TABLE_KEY` (a new secret), `TERMINAL_PROXY_KEY` (a reference to terminal-api's), `TERMINAL_URL`, `SCREENER_TABLE_FILE_ORIGIN`, `SCREENER_TABLE_DIR`, `PORT`;
+  on edge-bff `SCREENER_TABLE_URL` and `SCREENER_TABLE_KEY` (a reference). Read back: both keys equal on their two sides, 64 characters, unlike every other.
+- **3. terminal-api `52798655`** SUCCESS 11:22:04 UTC (CLI upload of `git archive` of `bdde2627c`): the new account may read the market files and the Radar's. Read back: 975 and 486 manifests read ahead, none failed. Rollback: redeploy `70361ac2`. terminal-api-live is not touched.
+- **4. `screener-table`** (`c973a9ea-e170-4d0f-9b9b-80bd55f8eab4`), created 11:19 UTC in `dev`, region sfo, 4 GB, restart ALWAYS, health `/health`, volume `screener-table-volume` (`b9025248-7c2d-4ee4-a9e7-10629ae1cbc0`, 5 GB, `/data`); deployment `1541a441` SUCCESS 11:25:40 UTC (CLI upload of the paths its Dockerfile copies, `14742a548`).
+  Its first table 11:34:52 UTC: 862 stocks, 17,728 series, 121 broker days, 672 MB, 9 min 13 s; the DuckDB file 29 s later (579 MB). Memory 3.2 GB at the most with what the system keeps of files, 0.10 GB after it.
+- **5. `main` `394d2ea03` → `ac7f499eb`** (fast-forward, 11:37:00 UTC): **`edge-bff` (the beta) `cb26671b`** SUCCESS 11:37:54 UTC (`/version` `ac7f499eb`, `/ready` 200). screener-worker, pattern-worker, telegram-monitor unchanged. Rollback: redeploy `552e7ea8`; the tab is then gone and nothing else is.
+- **Read back over the private network** (`verification/screener/new_screener/live_check.py` on orc-test-runner, jobs `e6e35ac9` and `cc5077b2`, `VAR_REMOVED`): VERDICT PASS. 14 presets and RSI on four timeframes answered, median 8 ms, longest 14 ms; a wrong key 401; a condition without its number 400. **The 11 presets the current Screener has too:
+  the same stocks, 184 of 184**, both on the publication of 23 December.
+- **Not read back:** the page as a signed-in user (the session has no sign-in): the user's eye. Without a session its address answers 404, as Pattern Scan's does (a lab tab names itself to nobody else).
+- **What the live site sees:** nothing (`6c739f7f`, `/ready` 200, `/screener2-app/` 404).
+- **`.railway/railway.ts`** was edited by hand. **Tested by its author only** (RECHECK.md).
+
 ## 2026-12-26 — EXEC-CHART-PATTERNS CP218 to CP243 (ERRORS M1340 to M1343, M1422 to M1424): the refined Sideways, Base gone, Pattern Scan's new page and its instant chart; the beta (`edge-bff`), pattern-worker and screener-worker on `394d2ea03`
 
 - **The user's words (2026-12-26):** "Deploy ke beta", to "Deploy semuanya ke beta sekarang?", asked after the check of the architecture (CP243) with the empty table, the three services, one scan and the click measured after it, that the live site does not change and that the beta can go back.
@@ -11,6 +29,7 @@
 - **Checks before, on the merged code:** the page's look check 53 steps and its border drag (SP2), 99 unit tests, edge-bff's scan suite and first reads 53, every request at an opening in the real shell 10, the Terminal's calculation and data tests 2,365, pattern-worker 26, look-ahead gate, the Backtest tripwire. An opening against `main` (200 ms a request, to the first chart): 1,529 to 1,054 ms, again 970 to 543, reload 2,202 to 1,788.
 - **Not read back:** the page as the signed-in admin and the click with real prices, and no scan by the new engine: this session has no sign-in and makes none for the user. The first Screen is the user's (CP244); until it, the page shows the old engine's results and a chart reads its files as before.
 - **What the live site sees:** nothing: `6c739f7f`. **Not changed:** terminal-api, the publisher, backtest-worker, alert-worker.
+- **CI of `394d2ea03`:** image builds, Backtest page smoke and Record statuses green; Backend tests, the look-ahead gate and Generated files cancelled by the push of `ac7f499eb` 8 minutes later (another session's new Screener, this commit in it), and again there by its records' push `2c8d525b2`: read on that commit.
 
 ## 2026-12-26 — UD715 b, UD722 (ERRORS M1176): coins in the search of a new tab; the beta (`edge-bff`) on `4d75dfd96`
 

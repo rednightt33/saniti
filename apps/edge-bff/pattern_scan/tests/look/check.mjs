@@ -273,7 +273,10 @@ const SCREEN = M.result(['15m', '1h', '4h', '1D']).patterns;
 const TFL = SCREEN.find(r => r.tf === '1D' && r.type === 'bullish_tight_flag' && ['awaiting', 'confirmed'].includes(r.stage) && !M.rows.some(x => x.ticker === r.ticker && x.tf === '15m')
   && M.bars(r.ticker, '15m').t[0] > r.anchors[0].t);
 const keyOf = r => `${r.ticker}|${r.tf}|${r.id}`;
+/** Liquidity on Any (the page opens on 1B, CP245): a step that names a pattern of the fixture finds it whatever its stock trades */
+const anyLiq = () => page.evaluate(() => { const l = document.getElementById('fLiq'); if (l.value !== 'all') { l.value = 'all'; l.dispatchEvent(new Event('change', { bubbles: true })) } });
 async function pick(r) {
+  await anyLiq();
   await page.locator('#q').fill(r.ticker); await page.waitForTimeout(150);
   await page.locator(`#t tbody tr[data-k="${keyOf(r)}"]`).click(); await chartReady(); await settle(150);
   await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(100);
@@ -302,10 +305,12 @@ const badgeOver = () => page.evaluate(() => {
     .flatMap(p => [...(p.getAttribute('d') || '').matchAll(/M([\d.-]+) ([\d.-]+)V([\d.-]+)/g)].map(m => [+m[1], Math.min(+m[2], +m[3]), Math.max(+m[2], +m[3])]));
   return [...s.querySelectorAll('g.bdg')].filter(g => { const q = g.querySelector('rect'), x = +q.getAttribute('x'), y = +q.getAttribute('y'), w = +q.getAttribute('width'); return wicks.some(([cx, a, b]) => cx > x && cx < x + w && a < y + 18 && b > y) }).map(g => g.textContent);
 });
-await step('C10b in the first view no badge lies over the candles (D5: "struktur jelas"; the first 25 patterns and the short one at 1440), again after a zoom and Alt+R', async () => {
+await step('C10b in the first view no badge lies over the candles (D5: "struktur jelas"; the first 25 patterns, every type and the short one at 1440), again after a zoom and Alt+R', async () => {
   await open(1440); await chartReady();
   const bad = []; let n = 0;
   for (let i = 0; i < 25; i++) { await page.locator('#t tbody tr[data-k]').nth(i).click(); await chartReady(); await page.waitForTimeout(40); n++; const b = await badgeOver(); if (b.length) bad.push(`row ${i}: ${b.join(', ')}`) }
+  // every type the made-up screen holds, the cups' invalidation among them (ERRORS M1426)
+  for (const t of new Set(SCREEN.map(r => r.type))) for (const q of SCREEN.filter(r => r.type === t && ['awaiting', 'confirmed'].includes(r.stage)).slice(0, /cup/.test(t) ? 8 : 2)) { await page.locator('#q').fill(q.ticker); await anyLiq(); const e = page.locator(`#t tbody tr[data-k="${keyOf(q)}"]`); if (!await e.count()) continue; await e.click(); await chartReady(); await page.waitForTimeout(40); n++; const b = await badgeOver(); if (b.length) bad.push(`${keyOf(q)}: ${b.join(', ')}`) }
   await pick(SHORT); { const b = await badgeOver(); if (b.length) bad.push(`the short pattern: ${b.join(', ')}`) }
   const p = await plot(); await page.mouse.move(p.left + (p.L + p.R) / 2, p.top + (p.T + p.B) / 2); await page.mouse.wheel(0, -400); await settle(500); await page.keyboard.press('Alt+r'); await settle(700);
   { const b = await badgeOver(); if (b.length) bad.push(`the short pattern after Alt+R: ${b.join(', ')}`) }

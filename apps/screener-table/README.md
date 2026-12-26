@@ -2,7 +2,7 @@
 
 EXEC-SCREENER-SIMPLE stages 1 and 2 (`EXEC.md`; the user 2026-12-25: "Oke, pakai file biasa. Sembari disiapkan DuckDB deh,
 tapi DuckDB ini terpisah aja. Untuk AI nanti kalau misalkan mau connect, bisa lewat sini. Tidak dipakai di screener, tapi
-datanya juga diupdate."). **On the branch, not deployed.** Every figure the Screener can ask is calculated once per
+datanya juga diupdate."). On Railway for the beta since 2026-12-26 (`screener-table`). Every figure the Screener can ask is calculated once per
 publication and kept in a plain file; a question reads the lines it needs from the disk. `CONTRACT.md`: what it answers.
 
 ## How it works
@@ -75,8 +75,21 @@ before is gone, and asking for it says so. No AI service is connected yet.
 | 50 people, a screen of 1 to 5 conditions every ~2 s | median 5 ms; 95% 104 to 150 ms (the moment all 50 ask at once); longest 216 ms |
 | 50 people without a pause | 480 to 600 answers a second, 95% 145 to 180 ms |
 
-Not measured: Railway's processors and disk. `tests/bench/serve.ts` runs the service on a folder of published files, `load.mjs` asks as many people do,
+On Railway (2026-12-26, 862 stocks, 121 real broker days, 4 threads): everything calculated 9 min 13 s (14 s reading, 13 s writing), the table 672 MB, the DuckDB file 579 MB in 29 s; the container 3.2 GB at the most, 0.10 GB at rest; a screen over the private network 6 to 14 ms. `tests/bench/serve.ts` runs the service on a folder of published files, `load.mjs` asks as many people do,
 `compare.ts` and `equal.ts` are the comparisons below.
+
+## Deploy
+
+A service of its own, not GitHub-connected: with the user's go, from a commit that holds the newest `origin/main`, upload the paths the Dockerfile copies (nothing else of the repository):
+
+```bash
+git archive HEAD apps/screener-table/Dockerfile $(grep '^COPY' apps/screener-table/Dockerfile | awk '{for (i = 2; i < NF; i++) print $i}' | sort -u) | tar -x -C <an empty folder>
+railway up <that folder> --path-as-root --service screener-table --environment dev --detach
+```
+
+The table on the volume goes on answering after a restart. A change of the formulas or of the registries it reads (`screener-registry.json`, `backtest-registry.json`) makes the next round calculate everything again (about 9 minutes), the old table answering meanwhile. Health is
+`/health`; `/ready` is 503 until the first table. After it: `verification/screener/new_screener/live_check.py`, with `OLD_KEY` also against the current Screener. The keys: EDGE's `SCREENER_TABLE_KEY` on this service, referenced by edge-bff; `TERMINAL_PROXY_KEY` a reference to terminal-api's
+`TERMINAL_SERVICE_KEY_SCREENER_TABLE`.
 
 ## Tests
 

@@ -272,8 +272,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | `feature/radar-day-n` | The Radar explains Day N: its first day and the change since | `2056ade2e` | beta |
 | Radar: ikon filter dan baris "ditemukan oleh" (UD659) | `feature/radar-icons-found-row` | The filters' icons in place of S1 to S8, and which filters found a stock | `453ef7022` | beta |
 | Chart patterns: the types | `feature/chart-patterns-cp217-no-base` | The Base patterns are gone from the engine, Pattern Scan and the Terminal | `1003e30b8` | beta |
-| New Screener: the service (table and server) | `feature/screener-table` | The new Screener's service: calculation, table, server, DuckDB file | `995639a2b`, `880146908`, `838b0c805`, `a50900146`, `2b3083300`, `d71f4a906`, `515bf6ea3` | branch |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/screener2` | The new Screener as a lab tab: the page, edge-bff's routes, the service's account at terminal-api | `1d43b1457`, `2c6ab81ae` | branch |
+| New Screener: the service (table and server) | `feature/screener-table` | The new Screener's service: calculation, table, server, DuckDB file | `995639a2b`, `880146908`, `838b0c805`, `a50900146`, `2b3083300`, `d71f4a906`, `515bf6ea3` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/screener2` | The new Screener as a lab tab: the page, edge-bff's routes, the service's account at terminal-api | `1d43b1457`, `2c6ab81ae` | beta |
 
 ## Menunggu uji ulang: 1239 item
 
@@ -609,9 +609,9 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | EXEC-REFINE-23DEC | 4 | 0 | 4 | 0 | 0 | 0 |
 | Radar: ikon filter dan baris "ditemukan oleh" (UD659) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
-| New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 10 | 0 | 0 | 10 | 0 | 0 |
-| Telegram senders and CI | EXEC-SCREENER-SIMPLE | 1 | 0 | 0 | 1 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 2 | 0 | 0 | 2 | 0 | 0 |
+| New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 10 | 0 | 10 | 0 | 0 | 0 |
+| Telegram senders and CI | EXEC-SCREENER-SIMPLE | 1 | 0 | 1 | 0 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 2 | 0 | 2 | 0 | 0 | 0 |
 
 1 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3483,29 +3483,29 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1240` | The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it | `7c28cc02d` | branch | M1240 | 0 |
-| `errors/M1241` | A box ticked in the new Screener's filter bar went to another row | `d64e6b718` | branch | M1241 | 0 |
-| `errors/M1242` | A blank band between the last row and the foot of the new Screener's table | `7ad6016c1` | branch | M1242 | 0 |
-| `errors/M1243` | The new Screener's HTML was slow to open: it carried the older Screener's whole engine | `7ad6016c1` | branch | M1243 | 0 |
-| `errors/M1244` | The new Screener's Add window: rows on their top edge, words where a choice belongs, groups that stayed behind the list | `d5de1b11e`, `8e607c00b` | branch | M1244 | 0 |
-| `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e` | branch | M1245 | 0 |
-| `errors/M1246` | The new Screener's catalog: a setting that changed nothing, and a number of brokers read in billions of rupiah | `8e607c00b` | branch | M1246 | 0 |
-| `errors/M1247` | The new Screener's menus could not be scrolled to their end | `45357fef9` | branch | M1247 | 0 |
-| `errors/M1248` | The new Screener's builder was a white box down to the window's foot | `759ea3508` | branch | M1248 | 0 |
-| `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508` | branch | M1249 | 0 |
+| `errors/M1240` | The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it | `7c28cc02d` | beta | M1240 | 0 |
+| `errors/M1241` | A box ticked in the new Screener's filter bar went to another row | `d64e6b718` | beta | M1241 | 0 |
+| `errors/M1242` | A blank band between the last row and the foot of the new Screener's table | `7ad6016c1` | beta | M1242 | 0 |
+| `errors/M1243` | The new Screener's HTML was slow to open: it carried the older Screener's whole engine | `7ad6016c1` | beta | M1243 | 0 |
+| `errors/M1244` | The new Screener's Add window: rows on their top edge, words where a choice belongs, groups that stayed behind the list | `d5de1b11e`, `8e607c00b` | beta | M1244 | 0 |
+| `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e` | beta | M1245 | 0 |
+| `errors/M1246` | The new Screener's catalog: a setting that changed nothing, and a number of brokers read in billions of rupiah | `8e607c00b` | beta | M1246 | 0 |
+| `errors/M1247` | The new Screener's menus could not be scrolled to their end | `45357fef9` | beta | M1247 | 0 |
+| `errors/M1248` | The new Screener's builder was a white box down to the window's foot | `759ea3508` | beta | M1248 | 0 |
+| `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508` | beta | M1249 | 0 |
 
 ### Telegram senders and CI (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1252` | Four Telegram senders outside the shared retry rule; its test ran in no workflow | `4f977bc2d` | branch | M1252 | 0 |
+| `errors/M1252` | Four Telegram senders outside the shared retry rule; its test ran in no workflow | `4f977bc2d` | beta | M1252 | 0 |
 
 ### New Screener: the page (a lab tab) and its way to the figures (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1253` | The new Screener: a tab of EDGE come back to does not look for new data; a starting service is given up on at once | `2c6ab81ae` | branch | M1253 | 0 |
-| `errors/M1255` | A blank band in the new Screener's filter bar on laptops of about 1376 to 1430 px | `0d6f4a9f5` | branch | M1255 | 0 |
+| `errors/M1253` | The new Screener: a tab of EDGE come back to does not look for new data; a starting service is given up on at once | `2c6ab81ae` | beta | M1253 | 0 |
+| `errors/M1255` | A blank band in the new Screener's filter bar on laptops of about 1376 to 1430 px | `0d6f4a9f5` | beta | M1255 | 0 |
 
 ## Hitungan per status
 

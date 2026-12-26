@@ -1262,6 +1262,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1423 | The new Pattern Scan layout: a menu cut on a phone, a hovered count in the wrong colour, a sort mark past the edge, a card that grows as its candles come, a crosshair that stays (the main agent) | KS-04, KS-05, KS-09, KS-11, KS-38 |
 | M1424 | The new Pattern Scan page against the architecture of a page's load: a request too long for the click's door, work done twice at an opening, a border drag over its budget, prices read from the database at every request, the engine's identity left behind (the main agent, at the user's ask) | KS-13, KS-20, KS-30 |
 | M1425 | Pattern Scan: a filter that differs from its default in a black border and bold words, the browser's lists beside the page's buttons (the user, on the beta) | KS-06, KS-07 |
+| M1426 | Pattern Scan: a level's label on the candles although a free place is a few rows on, or after a change of size (the main agent's look check) | KS-08, KS-11 |
 
 ### Checker findings with no ERRORS entry
 

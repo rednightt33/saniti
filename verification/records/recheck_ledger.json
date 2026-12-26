@@ -57206,7 +57206,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "7c28cc02d"
@@ -57235,7 +57235,7 @@
     "515bf6ea3"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/table.test.ts (6,000 conditions on an invented market), tests/service.test.ts, tests/bench on published files (README Measured).",
    "status": "to_check",
    "open_row": "",
@@ -57261,7 +57261,7 @@
     "2c6ab81ae"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_screener2.py, screener2/tests, terminal-api tests/test_screener_table.py, the mockup's checks on the same sources, and one walk through the page in the shell on the real table (2026-12-26).",
    "status": "to_check",
    "open_row": "",
@@ -57288,7 +57288,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "d64e6b718"
@@ -57313,7 +57313,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "7ad6016c1"
@@ -57338,7 +57338,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "7ad6016c1"
@@ -57363,7 +57363,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "d5de1b11e",
@@ -57389,7 +57389,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "d5de1b11e"
@@ -57414,7 +57414,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "8e607c00b"
@@ -57439,7 +57439,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "45357fef9"
@@ -57464,7 +57464,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "759ea3508"
@@ -57489,7 +57489,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "759ea3508"
@@ -57514,7 +57514,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "4f977bc2d"
@@ -57539,7 +57539,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "2c6ab81ae"
@@ -57564,7 +57564,7 @@
    "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "fix_commits": [
     "0d6f4a9f5"
@@ -57625,6 +57625,33 @@
     "180946130"
    ],
    "from": "feature"
+  },
+  {
+   "key": "errors/M1426",
+   "finding_id": "M1426",
+   "title": "Pattern Scan: a level's label on the candles",
+   "errors": [
+    "M1426"
+   ],
+   "finding": "ERRORS M1426 symptoms: on some charts of Pattern Scan (cups most) the Invalidation or Target label covers candles although the plot has a free place a few rows on, at the opening or after the chart changed its size.",
+   "fix_note": "the clear place searched over the whole plot; a place kept only while clear or moving (ERRORS M1426 Solution)",
+   "author_test": "By its author only: check.mjs C10b (126 charts by type), a sweep of 927 charts.",
+   "recheck_action": "Open cups, wedges and doubles on 15m to 1D, drag the borders between the panels and resize the window, zoom and drag the chart, and look for a label on candles; watch that no label hops in a glide.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1426",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "FIXC"
+   ],
+   "from": "fix"
   }
  ]
 }
