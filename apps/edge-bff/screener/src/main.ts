@@ -6,6 +6,7 @@ import '../../shared/focus-modality.ts';   // UD75: the focus ring follows the l
 import '../../shared/select-title.ts';   // a select's chosen text whole in its tooltip (KS-01)
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 import '../../shared/broker-row.css';   // EXEC-TERMINAL-REFINE R9: a broker row as every add-broker menu shows it
+import '../../shared/edge-mark.css';
 import './styles/screener.css';
 import '../../terminal/src/styles/spin.css';   // EXEC-BACKTEST-SPIN: the loading ring every rack page shares
 import { bootPage } from './app.ts';

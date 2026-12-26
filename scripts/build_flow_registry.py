@@ -1093,7 +1093,8 @@ PARAM_OVER = {('FL23', 'brokers'): {'max': 7}}
 # EXEC-RP-LOOK-2 C (user 2026-11-08: "Buat 3 opsi... pertama opsi existing di main ... kedua opsi Strip ... yg ketiga Kolom
 # kotak tanpa ruang kosong ... default opsi existing yang di main"; "Empat opsi"): Net Flow Streak's plot choices, the
 # spreadsheet's default (Histogram) kept.
-PLOT_OPTIONS = {'FL26': [['hist', 'Histogram'], ['strip', 'Strip'], ['cells', 'Cell columns'], ['line', 'Line']]}
+PLOT_OPTIONS = {'FL26': [['hist', 'Histogram'], ['strip', 'Strip'], ['cells', 'Cell columns'], ['line', 'Line'],
+                         ['blocks', 'Blocks']]}   # UD665 (the user 2026-12-26: "pakai balok 2 jalur ... ditambahkan menjadi opsi. Ditaruh di bagian plot ini")
 # EXEC-FLOW-NEW-3 (user 2026-11-08: FL14 "boleh sebagai opsi di settings"): a 10-day average line over the bars
 # A bool parameter with 'line' adds an output of its own key, drawn only while the parameter is on.
 # 'terminal_only' (user 2026-11-08, "A"): an indicator, parameter or output the Terminal draws but the Screener does not

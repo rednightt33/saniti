@@ -14,6 +14,7 @@ import { anyClass, brokerRow, brokerTitle } from '../../shared/broker-picker.ts'
 import '../../shared/focus-modality.ts';
 import '../../shared/table-rove.ts';
 import { everySeen, onSeen } from '../../shared/seen.ts';
+import { EDGE_MARK } from '../../shared/edge-mark.ts';
 import { DAY, atTf, fits, seriesKey, unitOf as unitIn } from './keys.ts';
 import { LINE_DAYS, falls, pointsOf } from './line.ts';
 import { TF, inTf, optT, step } from './tf.ts';
@@ -24,6 +25,8 @@ const store = { get: <T>(k: string, d: T): T => { try { return JSON.parse(localS
 
 /** a value of an account is kept with it in 64 KB (app/preferences.py VALUE_BYTES), counted as the text of a JSON string: every quote escaped, a name in UTF-8. A longer one is not taken, so the saved screens stay under it */
 const SAVED_MOST = 65_000, kept = (v: unknown) => new TextEncoder().encode(JSON.stringify(JSON.stringify(v))).length;
+
+declare const __EDGE_IDS__: string[];                   // vite.config.ts
 
 export async function start(api: Api, cat: Catalog, edge?: Edge) {
 const byId = new Map(cat.indicators.map(i => [i.id, i])), freshUni = (): Uni => ({ idx: [], sec: [], ind: [], grp: [], cap: [null, null], adv: 1, price: 50, stale: false, brk: false, radar: {}, liquid: false });
@@ -347,10 +350,12 @@ function rowOn(i: Ind, tf: string) { const c = rowOf(i); A.tf.set(i.id, tf); if 
 function toTf(c: Cond, tf: string): Cond { c.tf = tf; for (const p of ind(c).p) if (!fits(p.o[c.p[p.k]].s, M.frames[tf])) c.p[p.k] = p.o.findLastIndex(o => fits(o.s, M.frames[tf])); return c }
 const words = searchCache((i: Ind) => ({ name: i.n, short: i.s, id: i.id, outputs: i.f.map(f => f.l), synonyms: i.y, groups: [i.sub, i.g, gn(i.sub)], text: [i.desc] }));
 const hits = () => { const q = A.q.trim(), xs = [...cat.indicators], o = A.sort === 'group' ? xs.sort((a, b) => GO.indexOf(a.sub) - GO.indexOf(b.sub)) : xs.sort((a, b) => a.n.localeCompare(b.n) * (A.sort === 'az' ? 1 : -1)); return q ? rankSearch(o, q, words) : o };
+/** an indicator of EDGE's own, by the registries' collection (vite.config.ts) */
+const EDGE_IDS = new Set(__EDGE_IDS__), isEdge = (i: Ind) => EDGE_IDS.has(i.id);
 /** `card`: the row of that condition ("On the screen" lists each of them, an indicator on two timeframes twice) */
 function addRow(i: Ind, card?: Cond) {
   const c = card ?? rowOf(i), f = flt(c), on = !!card || !!added(i), what = [hasFlt(c) ? fltSel(c) : '', f.kind === 'signal' ? (f.pick ? sel(c, 'pick', inTf(f.l, c.tf), f.pick.map(p => [p.v, p.t]), c.pick) : '') + whenSel(c) : sel(c, 'op', 'Operator', opsOf(c), c.op)].join('');
-  return `<div role="group" tabindex="-1" aria-label="${esc(i.n)}" class="qrow${on ? ' isadd' : ''}" data-key="a-${card?.id ?? i.id}" data-ai="${i.id}" data-rg="${esc(i.sub)}"><span class="qnm"><span class="qnl"><b>${esc(nameOf(c).replace(/\S+$/, ''))}<span class="qnk">${esc(nameOf(c).match(/\S+$/)![0])}${i.beta ? '<small class="qcode">Beta</small>' : ''}${why(i, c.tf)}</span></b></span><small class="qdesc">${esc(inTf(i.desc, c.tf))}</small></span>
+  return `<div role="group" tabindex="-1" aria-label="${esc(i.n)}" class="qrow${on ? ' isadd' : ''}" data-key="a-${card?.id ?? i.id}" data-ai="${i.id}" data-rg="${esc(i.sub)}"><span class="qnm"><span class="qnl"><b>${esc(nameOf(c).replace(/\S+$/, ''))}<span class="qnk">${esc(nameOf(c).match(/\S+$/)![0])}${i.beta ? '<small class="qcode">Beta</small>' : ''}${why(i, c.tf)}${isEdge(i) ? EDGE_MARK : ''}</span></b></span><small class="qdesc">${esc(inTf(i.desc, c.tf))}</small></span>
 <span class="fo">${what}</span><span class="qv">${numbers(c)}<span class="ferr" role="alert">${esc(on ? bad(c) : A.told === i.id ? bad(c) : '')}</span>${lens(c)}</span><span class="qp">${others(c)}</span><button type="button" class="qact${on ? ' on' : ''}" data-a="${card ? 'del:' + card.id : (on ? 'aout:' : 'ain:') + i.id}" aria-label="${on ? 'Remove' : 'Add'} ${esc(i.n)}">${on ? `<span class="q-on">Added</span><span class="q-rm">Remove</span>` : 'Add'}</button></div>`;
 }
 /** the list: the rows in view first, the others right after that picture (PAGE_PERFORMANCE.md rule 4) */

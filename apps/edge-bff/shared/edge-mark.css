@@ -1,0 +1,2 @@
+/* shared/edge-mark.ts: on the name's own line, as high as its letters stand */
+.edge-mark{display:inline-block;flex:none;width:16px;height:16px;align-self:center;vertical-align:-3px}

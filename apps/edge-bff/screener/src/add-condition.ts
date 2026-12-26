@@ -29,6 +29,7 @@ import { sideOf } from './texts.ts';
 import { checkCard } from './builder.ts';
 import { flowControlHtml, paramFieldValue, paramTitle } from './param-fields.ts';
 import { tap } from '../../shared/touch-words.ts';   // UD81: touch words on a touch screen
+import { edgeMark } from '../../shared/edge-mark.ts';   // UD665: the EDGE mark beside the name of EDGE's own indicators
 import { onTimeframe } from '../../shared/bar-words.ts';   // ERRORS M632: an intraday condition counts bars, not sessions
 import { capAllowsAdd, capText, cardTf, condSig, dailyOnlyOf, maxTimeframes, ownTf, rowTfHtml, testTf, withinUnit } from './timeframes.ts';
 
@@ -468,7 +469,7 @@ function rowHtml(it: AddItem, i: number, added: boolean): string {
   const dw = it.kind === 'ind' && it.entry ? rowWords(it.entry) : (t: string) => t;
   const desc = it.kind === 'ind' && it.ok && it.entry?.desc ? dw(firstSentence(it.entry.desc)) : '';
   const sub = side ? `<small class="qside s-${side.side}" title="${esc(side.title)}">${esc(side.line)}</small>` : desc ? `<small class="qdesc" title="${esc(dw(it.entry!.desc))}">${esc(desc)}</small>` : editable ? '' : `<small>${esc(it.sub)}</small>`;
-  return `<div role="option" id="aco${i}" class="qrow${W.kbd && i === W.act ? ' act' : ''}${it.ok ? '' : ' na'}${added ? ' isadd' : ''}" data-ai="${i}" data-rg="${esc(it.group)}" aria-selected="${i === W.act}"${it.ok ? '' : ' aria-disabled="true"'} title="${esc(title)}"><span class="qnm"><span class="qnl"><b>${esc(it.label)}</b>${code}</span>${sub}</span>${it.ok ? rowTf(it, i) + cond + thr : ''}${act}</div>`;
+  return `<div role="option" id="aco${i}" class="qrow${W.kbd && i === W.act ? ' act' : ''}${it.ok ? '' : ' na'}${added ? ' isadd' : ''}" data-ai="${i}" data-rg="${esc(it.group)}" aria-selected="${i === W.act}"${it.ok ? '' : ' aria-disabled="true"'} title="${esc(title)}"><span class="qnm"><span class="qnl"><b>${esc(it.label)}</b>${edgeMark(it.entry?.collections)}${code}</span>${sub}</span>${it.ok ? rowTf(it, i) + cond + thr : ''}${act}</div>`;
 }
 /** a group's section, from its entries: Fundamental when every entry is a fundamental, Flow when one reads the broker
     flow (a Terminal flow indicator, or a metric of the Flow group), Technical otherwise */

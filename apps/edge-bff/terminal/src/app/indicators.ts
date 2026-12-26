@@ -50,7 +50,7 @@ import { longDay } from '../ui/calendar';
 import { fits, inputsOf, lacking, needsOf, restoreList, withParked, type Input } from '../data/inputs';
 import { mergeSaved } from '../data/savedList';
 import { newPaneId } from '../data/drawingsApi';
-import { StripSeries, STRIP_PANE_PX } from './stripSeries';
+import { LaneNames, StripSeries, STRIP_PANE_PX } from './stripSeries';
 import { followPointer, viewFollower } from './viewFollow';
 import { BOX_GAP_X, BOX_M, BOX_MIN_H, BOX_MIN_W, NARROW_MIN_H, NARROW_SHARE, defaultSpot, wholeRows, type BoxMetrics, type Rect } from './boxPlace';
 import { numberFormat } from '../data/intlCache';
@@ -95,6 +95,10 @@ export function initIndicators(ctx: Ctx) {
   const opacityOf = (s: any) => { const v = Number(s?.opacity ?? 100); return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 100 };
   const lineStyleOf = (s: any): LineStyleKey => (LINE_STYLE_KEYS as readonly string[]).includes(s?.lineStyle) ? s.lineStyle : 'Solid';
   const UP = '#089981', DOWN = '#f23645';
+  /* UD665 ("hijau dan merahnya di smooth", the tone "Lembut" of the mockup): a block's ink, the pair's own soft tones; a colour
+     the user chose, lighter by the same share */
+  const softInk = (hex: string): string => { const own: Record<string, string> = { [UP]:'#63c2ab', [DOWN]:'#f2909a' }; if(own[hex] || !/^#[0-9a-f]{6}$/i.test(hex)) return own[hex] || hex;
+    return '#' + [1, 3, 5].map(k => { const c = parseInt(hex.slice(k, k + 2), 16); return Math.round(c + (255 - c) * .4).toString(16).padStart(2, '0') }).join('') };
   const alpha = (hex, a) => { if(a >= 1 || !/^#[0-9a-f]{6}$/i.test(hex)) return hex; const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})` };
 
   /* ---- registry indicators ---- */
@@ -298,7 +302,7 @@ export function initIndicators(ctx: Ctx) {
       if(o.lineStyle) s.lineStyle = o.lineStyle;                        // UD185: a line the definition dashes (FL34's band)
       if(o.opacity) s.opacity = o.opacity;                              // D25: the deviation bands, lighter than their line
       if(o.quad) s.quad = o.quad.slice(0, 4);                           // EXEC-DQ-COLORS: FL49's four quadrant colours, editable
-      else if((o.r === 'histogram' && !o.lineInk) || o.r === 'strip' || o.r === 'cells') { s.color = UP; s.color2 = DOWN; if(/optional_state/.test(o.rule)) s.states = true }
+      else if((o.r === 'histogram' && !o.lineInk) || o.r === 'strip' || o.r === 'cells' || o.r === 'blocks') { s.color = UP; s.color2 = DOWN; if(/optional_state/.test(o.rule)) s.states = true }
       else if(o.r === 'segmented_line' || o.r === 'dots') { s.color = UP; s.color2 = DOWN }
       else if(o.role === 'signal_line') s.color = base === '#f5a623' ? '#d6409f' : '#f5a623';
       else if(o.role === 'center_line') s.color = base === '#f5a623' ? '#d6409f' : '#f5a623';
@@ -857,6 +861,8 @@ export function initIndicators(ctx: Ctx) {
     addEventListener('pointerup', done, true); addEventListener('pointercancel', done, true);
   }, true);
   /* an indicator that is not a price overlay lives in its own pane under the candles */
+  /* an open pane that holds only rows of cells or blocks: a height of its own in px, as a folded one's */
+  const rowsOnly = (i: any): boolean => !i.fold && i.def.pane === 'sub' && !!i.parts?.length && i.parts.every(pt => pt.kind === 'strip');
   const layoutPanes = () => {
     const panes = chart.panes(), subs = Math.max(0, panes.length - 1);
     /* ERRORS M758 (A7-03, A7-04): the maximised pane follows its owner; an owner gone ends it (the classes and the key too) */
@@ -868,17 +874,18 @@ export function initIndicators(ctx: Ctx) {
     /* EXEC-RP-LOOK-2 C: a pane that holds only a strip is as high as its title row plus one row of cells (it is laid out
        as a folded pane, without axis labels: the value is in the legend) */
     const stripPx = new Map<number, number>();
-    list.forEach(i => { if(i.fold || i.def.pane !== 'sub' || !i.parts?.length || !i.parts.every(pt => pt.kind === 'strip')) return; const k = paneOfInst(i)?.paneIndex(); if(k === undefined || k < 1) return;
+    list.forEach(i => { if(!rowsOnly(i)) return; const k = paneOfInst(i)?.paneIndex(); if(k === undefined || k < 1) return;
       if(list.some(o => o !== i && !o.fold && paneOfInst(o)?.paneIndex() === k)) return;
-      stripPx.set(k, STRIP_PANE_PX(i.row?.offsetHeight || 0)) });
+      stripPx.set(k, STRIP_PANE_PX(i.row?.offsetHeight || 0, i.parts[0].o.r)) });
     list.forEach(i => { if(!i.fold || i.def.pane !== 'sub') return; const k = paneOfInst(i)?.paneIndex(); if(k === undefined || k < 1) return;
       folded.set(k, Math.max(folded.get(k) || 0, FOLD_PX, (i.restH && i.row.matches(':hover,:focus-within') ? i.restH : (i.restH = Math.ceil(i.row.offsetHeight))) + 12)) });   // the row's height at rest
     /* the price pane keeps at least ~45 % of the height however many panes are open (front-end audit 2026-10-30: 10 panes
        left it 113 px); up to two panes the factor stays the reference's 2.4. QA round 4 (M1): the panes are laid out as if
        every one were open, then the height a folded pane gives up goes to the price pane; an open pane keeps its height */
     const f0 = subs ? Math.max(2.4, 0.82 * subs) : 1, H = panes.reduce((t, pn) => t + pn.getHeight(), 0);
-    const one = H / (f0 + subs), open = subs - folded.size;
+    const one = H / (f0 + subs);
     stripPx.forEach((h, k) => { if(!folded.has(k)) folded.set(k, h) });
+    const open = subs - folded.size;                       // UD665: after the rows-only panes joined the folded ones: counted as open too, each took its px from the price pane twice and stood 1.4 times as high
     folded.forEach((h, k) => folded.set(k, Math.min(h, Math.max(FOLD_PX, one))));   // folding never makes a pane taller
     const Hf = [...folded.values()].reduce((t, h) => t + h, 0), price = H - open * one - Hf;
     const factors = panes.map((_, k) => !folded.size || price < 60 ? (k === 0 ? f0 : folded.has(k) ? 0.12 : 1) : k === 0 ? price : folded.has(k) ? folded.get(k)! : one);
@@ -999,9 +1006,10 @@ export function initIndicators(ctx: Ctx) {
   const narrowCheck = () => { const on = stage.clientWidth > 0 && stage.clientWidth < NARROW_PX; if(document.documentElement.classList.contains('ind-narrow') !== on) { document.documentElement.classList.toggle('ind-narrow', on); requestAnimationFrame(() => list.forEach(placeRow)) } };
   narrowCheck();
   /* the panes' height changes with the window: a folded pane is sized again */
-  { let h = 0; new ResizeObserver(() => { const nh = chart.panes().reduce((t, pn) => t + pn.getHeight(), 0);
-      narrowCheck(); legendRoom();
-      if(Math.abs(nh - h) > 2 && list.some(i => i.fold)) { h = nh; layoutPanes() } else h = nh }).observe(stage) }
+  /* UD665: and a pane of rows only; asked again two frames later, once the chart has taken the stage's new size */
+  { let h = 0; const sized = () => { const nh = chart.panes().reduce((t, pn) => t + pn.getHeight(), 0);
+      if(Math.abs(nh - h) > 2 && list.some(i => i.fold || rowsOnly(i))) { h = nh; layoutPanes() } else h = nh };
+    new ResizeObserver(() => { narrowCheck(); legendRoom(); sized(); requestAnimationFrame(() => requestAnimationFrame(sized)) }).observe(stage) }
   /* EXEC-FLOW-PANE-FILTERS (user go 2026-11-06; proposal verification/terminal_api/flow_pane_filters): every Flow
      indicator's broker scope, Top N, Rank by, brokers, boards and investors as controls on its own legend row (def.paneFilters,
      derived from its inputs). Top N and Rank by show only for a Top-N scope, the broker list only for Selected (the inputs'
@@ -1221,10 +1229,12 @@ export function initIndicators(ctx: Ctx) {
       else if(o.r === 'histogram') inst.parts.push({ o, kind:'hist', series:mk(L.HistogramSeries, { base:0 }) });
       /* EXEC-RP-LOOK-2 C (user 2026-11-08: "Strip panas satu baris hanya untuk FL26"): one cell per candle at a fixed height,
          its colour the direction and its strength the value's size; the value itself is read in the legend */
-      else if(o.r === 'strip') {                                // a custom series: small rounded cells, not full-height bars
-        const s = chart.addCustomSeries(new StripSeries((L as any).customSeriesDefaultOptions), { ...opts, ...own, lastValueVisible:false, priceLineVisible:false,
+      /* UD665: or a block per run in two lanes, the lanes named on the axis (Buy, Sell); the figure is read in the legend too */
+      else if(o.r === 'strip' || o.r === 'blocks') {            // a custom series: small rounded cells, not full-height bars
+        const s = chart.addCustomSeries(new StripSeries((L as any).customSeriesDefaultOptions, o.r), { ...opts, ...own, lastValueVisible:false, priceLineVisible:false,
           priceFormat:{ type:'custom', formatter:() => '', minMove:1 } }, paneIdx);       // the cell's height is no value: no number on the axis
         paneIdx = s.getPane().paneIndex(); inst.parts.push({ o, kind:'strip', series:s });
+        if(o.r === 'blocks') s.attachPrimitive(new LaneNames(['Buy', 'Sell'], () => (chart.options() as any).layout?.textColor || '#191919', () => drawn(inst)));
       }
       /* EXEC-RP-LOOK-2 C (user 2026-11-08 "Kolom kotak tanpa ruang kosong"): one square per unit of the value, stacked from 0 */
       else if(o.r === 'cells') {
@@ -1421,7 +1431,8 @@ export function initIndicators(ctx: Ctx) {
         const m = Math.max(1, ...a.filter(v => v !== null && v !== undefined).map(v => Math.abs(v)));
         /* EXEC-FLOW-NEW-3 (FL49): a code's own colour (the quadrant), at full strength */
         const q = pt.o.quad;
-        pt.series.setData(inRange(a, (v, i) => v === null || v === undefined ? { time:T(i) } : { time:T(i), value:1,
+        if(pt.o.r === 'blocks') pt.series.setData(inRange(a, (v, i) => v === null || v === undefined ? { time:T(i) } : { time:T(i), value:v, color:alpha(softInk(v >= 0 ? s.color : (s.color2 || s.color)), op) }));
+        else pt.series.setData(inRange(a, (v, i) => v === null || v === undefined ? { time:T(i) } : { time:T(i), value:1,
           color:q ? alpha(quadColor(s, pt.o, v), op) : alpha(v >= 0 ? s.color : (s.color2 || s.color), op * (.18 + .82 * Math.abs(v) / m)) }));
         pt.series.applyOptions({ visible:vis });
       } else if(pt.kind === 'cells') {

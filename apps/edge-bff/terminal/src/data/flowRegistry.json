@@ -5550,6 +5550,10 @@
       [
        "line",
        "Line"
+      ],
+      [
+       "blocks",
+       "Blocks"
       ]
      ],
      "default": "hist"

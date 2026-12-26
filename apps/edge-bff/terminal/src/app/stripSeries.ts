@@ -6,14 +6,20 @@
 import type * as LWC from 'lightweight-charts';
 
 export interface StripPoint { time: LWC.Time; value: number; color: string }
+/* the forms: one row of cells, columns of cells, or two lanes of blocks (UD665) */
+export type StripMode = 'strip' | 'cells' | 'blocks';
 const CELL_PX = 18, FOOT_PX = 6, RADIUS_PX = 3, TOP_PX = 30;   // TOP_PX: the legend row's room above the cells
+const LANE_PX = 25, LANE_GAP_PX = 5;                              // UD665: the two lanes of blocks, as the mockup's
+/** how far a lane's top stands above the pane's foot, px */
+const laneFoot = (up: boolean) => FOOT_PX + LANE_PX + (up ? LANE_PX + LANE_GAP_PX : 0);
 
 class StripRenderer implements LWC.ICustomSeriesPaneRenderer {
   data: LWC.PaneRendererCustomData<LWC.Time, StripPoint> | null = null;
-  constructor(private mode: 'strip' | 'cells') {}
+  constructor(private mode: StripMode) {}
   draw(target: any) {
     const d = this.data; if (!d || !d.visibleRange) return;
     if (this.mode === 'cells') return this.cells(target, d);
+    if (this.mode === 'blocks') return this.blocks(target, d);
     target.useBitmapCoordinateSpace((scope: any) => {
       const c = scope.context as CanvasRenderingContext2D, hr = scope.horizontalPixelRatio, vr = scope.verticalPixelRatio;
       const step = d.barSpacing, gap = step >= 6 ? Math.max(1, step * 0.22) : step >= 3 ? 1 : 0;   // cells apart when there is room
@@ -58,11 +64,38 @@ class StripRenderer implements LWC.ICustomSeriesPaneRenderer {
       c.fillStyle = 'rgba(143,143,143,.6)'; c.fillRect(0, y0 + Math.floor(gap / 2), scope.bitmapSize.width, Math.max(1, Math.round(vr)));   // the zero line
     });
   }
+  /* UD665 (the user 2026-12-26: "pakai balok 2 jalur, tapi untuk warnanya hijau dan merahnya di smooth. Ingat bahwa ini
+     ditambahkan menjadi opsi. Ditaruh di bagian plot ini"; mockup edge_volatile_streak_logo_v2): each run of one sign is one
+     block as wide as it lasted, the positive ones in the upper lane, the negative ones in the lower */
+  private blocks(target: any, d: LWC.PaneRendererCustomData<LWC.Time, StripPoint>) {
+    const step = d.barSpacing, inset = Math.min(0.6, step * 0.12), bars = d.bars.map(b => ({ x:b.x, value:(b.originalData as StripPoint).value }));
+    target.useBitmapCoordinateSpace((scope: any) => {
+      const c = scope.context as CanvasRenderingContext2D, hr = scope.horizontalPixelRatio, vr = scope.verticalPixelRatio, h = Math.round(LANE_PX * vr);
+      for (const run of runsOf(bars, d.visibleRange!.from, d.visibleRange!.to, step)) {
+        const first = d.bars[run.a], col = (first as any).barColor || (first.originalData as StripPoint).color; if (!col) continue;
+        const x = Math.round((bars[run.a].x - step / 2 + inset) * hr), w = Math.max(1, Math.round((bars[run.b].x + step / 2 - inset) * hr) - x);
+        const y = Math.round(scope.bitmapSize.height - laneFoot(run.up) * vr), r = Math.min(RADIUS_PX * hr, w / 3);
+        c.fillStyle = col; c.beginPath();
+        if (r >= 1 && (c as any).roundRect) (c as any).roundRect(x, y, w, h, r); else c.rect(x, y, w, h);
+        c.fill();
+      }
+    });
+  }
+}
+
+/** the runs of one sign that touch the bars from..to (to excluded): each whole, so a block that starts left of the view keeps
+    its shape; a bar without a value, or a missing one (more than a bar and a half away), ends a run */
+export function runsOf(bars: readonly { x: number; value: number | undefined }[], from: number, to: number, step: number): { a: number; b: number; up: boolean }[] {
+  const sign = (i: number) => Math.sign(bars[i]?.value ?? 0), next = (i: number) => sign(i) !== 0 && sign(i) === sign(i + 1) && bars[i + 1].x - bars[i].x < step * 1.5;
+  const out: { a: number; b: number; up: boolean }[] = [];
+  let i = Math.max(0, from); while (i > 0 && next(i - 1)) i--;
+  for (; i < Math.min(to, bars.length); i++) { if (!sign(i)) continue; const a = i; while (next(i)) i++; out.push({ a, b:i, up:sign(a) > 0 }) }
+  return out;
 }
 
 export class StripSeries implements LWC.ICustomSeriesPaneView<LWC.Time, StripPoint, LWC.CustomSeriesOptions> {
   private r: StripRenderer;
-  constructor(private defaults: LWC.CustomSeriesOptions, mode: 'strip' | 'cells' = 'strip') { this.r = new StripRenderer(mode) }
+  constructor(private defaults: LWC.CustomSeriesOptions, mode: StripMode = 'strip') { this.r = new StripRenderer(mode) }
   renderer() { return this.r }
   update(data: LWC.PaneRendererCustomData<LWC.Time, StripPoint>) { this.r.data = data }
   priceValueBuilder() { return [0, 1] }                     // a fixed scale: the cells sit at a fixed pixel height anyway
@@ -70,4 +103,17 @@ export class StripSeries implements LWC.ICustomSeriesPaneView<LWC.Time, StripPoi
   defaultOptions() { return this.defaults }
 }
 /** the pane height a strip needs: its legend row above, one row of cells and the foot */
-export const STRIP_PANE_PX = (rowPx: number) => Math.max(56, Math.ceil(rowPx) + CELL_PX + FOOT_PX + 8);
+export const STRIP_PANE_PX = (rowPx: number, mode: StripMode = 'strip') => Math.max(56, Math.ceil(rowPx) + (mode === 'blocks' ? laneFoot(true) : CELL_PX + FOOT_PX) + 8);
+
+/** UD665: the names of the two lanes on the right axis, in the axis' own ink, without a badge */
+export class LaneNames implements LWC.ISeriesPrimitive<LWC.Time> {
+  private series: LWC.ISeriesApi<any> | null = null;
+  private views: LWC.ISeriesPrimitiveAxisView[];
+  constructor(private names: [string, string], private ink: () => string, private shown: () => boolean) {
+    this.views = names.map((_, k) => ({ coordinate:() => (this.series?.getPane().getHeight() ?? 0) - laneFoot(k === 0) + LANE_PX / 2, text:() => this.names[k],
+      textColor:() => this.ink(), backColor:() => 'rgba(0,0,0,0)', visible:() => this.shown(), tickVisible:() => false }));
+  }
+  attached(p: LWC.SeriesAttachedParameter<LWC.Time>) { this.series = p.series as any }
+  detached() { this.series = null }
+  priceAxisViews() { return this.views }
+}

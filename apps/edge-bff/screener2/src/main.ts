@@ -3,6 +3,7 @@
 import '../../shared/focus-modality.ts';
 import '../../shared/select-title.ts';
 import '../../shared/table-rove.ts';
+import '../../shared/edge-mark.css';
 import './styles/screener2.css';
 import { Said } from './api.ts';
 import { api, around, onPreparing } from './live.ts';

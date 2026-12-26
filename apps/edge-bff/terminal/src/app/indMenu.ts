@@ -16,6 +16,7 @@ import { FLOW_REG, oneSecurity } from './flowIndicators';
 import { ALL_INPUTS, fits, inputsOf, needsOf, type Input } from '../data/inputs';
 import { askLocked, lockMark } from './locked';
 import { rankSearch, searchCache } from '../../../shared/indicator-search';
+import { edgeMark } from '../../../shared/edge-mark';
 import { FLOW_TEXTS } from '../data/flowMeaning';
 
 /** collections: the extra groups that also list the item (the registries' `collections`, e.g. ["EDGE"]; EXEC-ALPHA-GROUP) */
@@ -268,11 +269,11 @@ export function initIndMenu(ctx: Ctx) {
       /* not available on this instrument: the row is read, not used (no tab stop, no star, no Add); why is in its heading,
          its tooltip and the button's title */
       if (i.na) return `<div class="im-row na" role="listitem" aria-disabled="true" data-id="${esc(i.id)}"><button type="button" class="im-star${fav ? ' on' : ''}" disabled aria-label="Favorites: ${esc(i.na)}">${STAR}</button>`
-        + `<div><div class="nm"><span class="nmt">${esc(i.name)}</span><small>${esc(i.id)}</small></div>`
+        + `<div><div class="nm"><span class="nmt">${esc(i.name)}</span>${edgeMark(i.collections)}<small>${esc(i.id)}</small></div>`
         + `<div class="pa${line ? ' whole' : ''}">${esc(d)}</div></div>`
         + `<button type="button" class="im-add" disabled title="${esc(NO_FLOW_WHY)}" aria-label="Add ${esc(i.name)}: ${esc(i.na)}">Add</button></div>`;
       return `<div class="im-row${lock ? ' locked' : ''}" role="listitem" tabindex="0" data-id="${esc(i.id)}"><button type="button" class="im-star${fav ? ' on' : ''}" data-star="${esc(i.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites">${STAR}</button>`
-        + `<div><div class="nm"><span class="nmt">${esc(i.name)}</span>${i.kind === 'Base' ? '' : `<small>${esc(i.id)}</small>`}${lock ? lockMark('im-lock') : ''}${n ? `<em>${i.kind === 'Base' ? 'On chart' : `${n} on chart`}</em>` : ''}</div>`
+        + `<div><div class="nm"><span class="nmt">${esc(i.name)}</span>${edgeMark(i.collections)}${i.kind === 'Base' ? '' : `<small>${esc(i.id)}</small>`}${lock ? lockMark('im-lock') : ''}${n ? `<em>${i.kind === 'Base' ? 'On chart' : `${n} on chart`}</em>` : ''}</div>`
         + `<div class="pa${line ? ' whole' : ''}" title="${esc(i.tip || d)}">${esc(d || (i.kind === 'Base' ? 'Volume bars under the price chart' : ''))}</div></div>`
         + `<button type="button" class="im-add" data-add="${esc(i.id)}" aria-label="Add ${esc(i.name)}">Add</button></div>`;
   };
