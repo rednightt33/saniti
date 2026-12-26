@@ -52,6 +52,8 @@ const OWN = '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome';
 const browser = await playwright.chromium.launch(existsSync(OWN) && !process.env.PW_OWN_CHROME ? { executablePath: OWN } : {});
 const fails = [], done = [], note = [];
 let ctx, page, errs = [], expected = [];
+/** the Stage menu opened and one choice taken (CP245) */
+const pickStage = async v => { await page.click('#fStB'); await page.click(`#fSt [data-st="${v}"]`) };
 const set = q => fetch(`${ORIGIN}/__set?${q}`).then(r => r.json());
 const asks = () => fetch(`${ORIGIN}/__asks`).then(r => r.json());
 /* the shell's rail takes 56 px of a desktop window (the page is its frame) */
@@ -657,8 +659,8 @@ await step('B1 a heatmap count clicked keeps the page and the count where they w
   await clickAt(sel); await page.waitForTimeout(300); const a2 = await placeOf(sel); must(Math.abs(a2.top - a0.top) <= 1, `the count clicked again moved on the screen ${a0.top.toFixed(1)} → ${a2.top.toFixed(1)} px`);
   // the filters in the list's head, each choice leaving more or fewer rows under it
   let changed = 0; const kept = async (g, what, act) => { await toTop(g); const a = await placeOf(g); await act(); await page.waitForTimeout(250); const b = await placeOf(g); if (b.tw !== a.tw) changed++; must(Math.abs(a.top - b.top) <= 1, `${what} moved on the screen ${a.top.toFixed(1)} → ${b.top.toFixed(1)} px`) };
-  await page.selectOption('#fSt', 'no_breakout'); await page.waitForTimeout(150); await pickTf('4h');
-  for (const [v, what] of [['forming', 'Stage Forming'], ['reached', 'Stage Reached'], ['no_breakout', 'Stage Not broken out'], ['act', 'Stage Active']]) await kept('#fSt', what, () => page.selectOption('#fSt', v));
+  await pickStage('no_breakout'); await page.waitForTimeout(150); await pickTf('4h');
+  for (const [v, what] of [['forming', 'Stage Forming'], ['reached', 'Stage Reached'], ['no_breakout', 'Stage Not broken out'], ['act', 'Stage Active']]) await kept('#fStB', what, () => pickStage(v));
   for (const v of ['bear', 'all', 'bull', 'all']) await kept('#fDir', `Direction ${v}`, () => clickAt(`#fDir button[data-v="${v}"]`));
   await kept('#fPatB', 'Pattern: Only one', async () => { await clickAt('#fPatB'); await page.waitForTimeout(100); await clickAt('#fPat button[data-all="0"]') }); await page.keyboard.press('Escape');
   await kept('#fMoreB', 'More: Distance to breakout', async () => { await clickAt('#fMoreB'); await page.waitForTimeout(80); await page.selectOption('#fNear', { index: 1 }) }); await page.keyboard.press('Escape');
@@ -761,11 +763,27 @@ await step('G2 the first view with the most candles (D5): a daily pattern on 15m
     note.push(`G2: ${n} candles in view, 4x slower: ${Object.entries(R).map(([k, q]) => `${k} ${said(q)}`).join('; ')}`);
   } finally { big.srv.close() }
 });
+await step('FB1 CP245: the filters open on Liquidity from 1B without a Reset; one border, height, weight and room for every filter, chosen or not; the Stage menu in the window, by the mouse and the arrows', async () => {
+  const bar = () => page.evaluate(() => [...document.querySelectorAll('#tfl :is(select,.sel-b)')].filter(e => e.offsetWidth).map(e => { const c = getComputedStyle(e), svg = e.querySelector('svg'); return { id: e.id, l: [c.borderTopColor, c.borderTopWidth, c.fontWeight, c.fontSize, c.color, e.offsetHeight, c.paddingLeft, c.paddingRight, c.backgroundImage].join(' '), svg: svg ? 1 : 0 } }));
+  for (const w of [1440, 1152, 390]) {
+    await open(w); await chartReady();
+    must(await page.locator('#fLiq').inputValue() === '1b', `${w}: Liquidity opens on ${await page.locator('#fLiq').inputValue()}`); must(await page.locator('#fReset').isHidden(), `${w}: Reset shows before any change`);
+    await pickStage('all'); must(await page.locator('#fStT').innerText() === 'Stage: All' && await page.locator('#fSt').isHidden(), `${w}: Stage All not taken, or its menu still open`); must(await page.locator('#fReset').isVisible(), `${w}: no Reset after a change`);
+    await page.click('#fPatB'); await page.click('#fPat button[data-all="0"]'); await page.keyboard.press('Escape'); await page.evaluate(() => { const l = document.getElementById('fLiq'); l.value = '10b'; l.dispatchEvent(new Event('change', { bubbles: true })) }); await page.mouse.move(2, 2); await page.evaluate(() => document.activeElement?.blur()); await settle(250);
+    const q = await bar(); must(q.length >= 3 && new Set(q.map(x => x.l)).size === 1, `${w}: the filters differ: ${JSON.stringify(q)}`);
+    await page.click('#fStB'); const m = await page.evaluate(() => { const e = document.getElementById('fSt'), b = e.getBoundingClientRect(); return { l: b.left, r: innerWidth - b.right, cut: e.scrollWidth - e.clientWidth, on: [...e.querySelectorAll('.on')].map(x => x.dataset.st).join(), h: Math.round(b.height), rows: new Set([...e.querySelectorAll('.sg:last-child .tog')].map(x => Math.round(x.getBoundingClientRect().top))).size } });
+    must(m.l >= 7 && m.r >= 7 && m.cut <= 0 && m.on === 'all' && m.rows === 1, `${w}: the Stage menu ${JSON.stringify(m)}`);
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); await settle(150);
+    must(await page.locator('#fStT').innerText() === 'Stage: Forming' && await page.evaluate(() => document.activeElement?.id) === 'fStB', `${w}: the arrows took ${await page.locator('#fStT').innerText()}`);
+    await page.click('#fReset'); await settle(150); must(await page.locator('#fStT').innerText() === 'Stage: Active' && await page.locator('#fLiq').inputValue() === '1b', `${w}: Reset does not return to the page's own`);
+  }
+});
 await step('ST1 the stage the engine calls confirmed reads "In play" (PS-R10): the Stage choices, the table, the chart\'s line', async () => {
   await open(1440); await chartReady();
-  const choices = await page.evaluate(() => [...document.getElementById('fSt').options].map(o => o.textContent));
-  must(choices.join('|') === ['Active', 'Forming', 'Awaiting', 'In play', 'Every closed', 'Reached', 'Failed', 'Expired', 'Not broken out'].map(x => 'Stage: ' + x).join('|'), `the Stage choices: ${choices}`);
-  await page.selectOption('#fSt', 'confirmed'); await page.waitForTimeout(200);
+  await page.click('#fStB');
+  const choices = await page.evaluate(() => [...document.querySelectorAll('#fSt > .menu-item, #fSt .sg')].map(e => (e.matches('.sg') ? [...e.querySelectorAll('[data-st]')] : [e]).map(b => b.textContent).join(' ')));
+  must(choices.join('|') === 'All stages|Active Forming Awaiting In play|Closed Reached Failed Expired Not broken out', `the Stage choices: ${choices}`); await page.keyboard.press('Escape');
+  await pickStage('confirmed'); await page.waitForTimeout(200);
   const st = await page.evaluate(() => [...new Set([...document.querySelectorAll('#t tbody tr[data-k]')].map(r => r.cells[3].innerText.trim()))]);
   must(st.length === 1 && st[0] === 'In play', `the table's stages: ${st}`);
   must(/Stage\s+In play/.test(await page.locator('#lv').innerText()), 'the chart\'s line does not say In play');
@@ -815,7 +833,7 @@ await step('PM2 the Pattern menu (D6, the user 2026-12-23: "pindah ke atas tulis
 });
 await step('ST2 CP83: a pattern that ended before its breakout reads "Not broken out", with no target, no invalidation and its reason; each way of closing is a choice of its own', async () => {
   await open(1440); await chartReady();
-  await page.selectOption('#fSt', 'no_breakout'); await page.waitForTimeout(250); await allCols();
+  await pickStage('no_breakout'); await page.waitForTimeout(250); await allCols();
   const t = await page.evaluate(() => {
     const heads = [...document.querySelectorAll('.allc thead th')].map(th => th.innerText.trim()), col = (re) => heads.findIndex(h => re.test(h));
     const rows = [...document.querySelectorAll('.allc tbody tr[data-k]')];
@@ -832,12 +850,12 @@ await step('ST2 CP83: a pattern that ended before its breakout reads "Not broken
   must(/Not broken out .*(broke the other way|ran out of time)/.test(steps.replace(/\s+/g, ' ')), `the chart's steps: ${steps}`);
   must(!/Target|Invalidation/.test(lv), `the chart's figures name a target or an invalidation: ${lv}`);
   for (const [v, w] of [['reached', 'Reached'], ['closed', null]]) {
-    await page.selectOption('#fSt', v); await page.waitForTimeout(200);
+    await pickStage(v); await page.waitForTimeout(200);
     const st = await page.evaluate(() => [...new Set([...document.querySelectorAll('#t tbody tr[data-k]')].map(r => r.cells[3].innerText.trim()))]);
     must(w ? st.length === 1 && st[0] === w : st.every(x => ['Reached', 'Failed', 'Expired', 'Not broken out'].includes(x)), `${v}: ${st}`);
   }
   must(!(await page.locator('#t').innerText()).includes('Failed early'), '"Failed early" in the table');
-  await page.selectOption('#fSt', 'act'); await page.waitForTimeout(200);
+  await pickStage('act'); await page.waitForTimeout(200);
 });
 await step('SO1 no default-order line under the table\'s title (PS-R11); "Sorted by … · Clear sort" while sorted (T9)', async () => {
   await open(1440); await chartReady();

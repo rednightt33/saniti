@@ -98,24 +98,25 @@ export const stageTag = (r: Pick<Row, 'stage' | 't_confirmed'> & { end_kind?: En
 export const LIQ: [string, string, number][] = [['all', 'Any', 0], ['1b', '≥ 1B', 1e9], ['10b', '≥ 10B', 1e10], ['50b', '≥ 50B', 5e10]];
 export const VOL: [string, string, number][] = [['all', 'Any', 0], ['15', '≥ 1.5×', 1.5], ['2', '≥ 2×', 2]];
 export const DIRS: [string, string][] = [['all', 'All'], ['bull', 'Bullish'], ['bear', 'Bearish']];
-/** the Stage filter (a select since CP83: nine choices, more than a segmented control holds): the active stages, then every
-    closed one and each way of closing */
-export const STG: [string, string][] = [['act', 'Active'], ['forming', 'Forming'], ['awaiting', 'Awaiting'], ['confirmed', STAGES.confirmed.n],
-  ['closed', 'Every closed'], ...(Object.keys(END) as EndKind[]).map(k => [k, END[k].n] as [string, string])];
+/** the Stage filter in its two groups (CP245, the user 2026-12-26: "stagenya terlalu banyak nih, kita group saja biar enak diliat"):
+    the whole group first, then the stages in it; the ways of closing are CP83's */
+export const STG_G: { k: string; n: string; in: [string, string][] }[] = [
+  { k: 'act', n: 'Active', in: STAGE_ORDER.filter(k => STAGES[k].act).map(k => [k, STAGES[k].n]) },
+  { k: 'closed', n: 'Closed', in: (Object.keys(END) as EndKind[]).map(k => [k, END[k].n]) }];
+/** every choice of the Stage filter, "All" (the same message: "tambah juga 1 Stage: all") first */
+export const STG: [string, string][] = [['all', 'All'], ...STG_G.flatMap(g => [[g.k, g.n] as [string, string], ...g.in])];
 /* CP95 (the user 2026-12-20: "A"): the detection profile over the matrix, in place of All | Textbook (the Textbook mark stays a tag) */
 export const PROFS: [string, string][] = [['strict', 'Strict'], ['loose', 'Loose']];
 export const NEAR: [string, string][] = [['all', 'Any'], ['3', '≤ 3%'], ['5', '≤ 5%']];
 export const TGT: [string, string][] = [['0', 'Any'], ['5', '≥ 5%'], ['10', '≥ 10%'], ['20', '≥ 20%']];
 export interface Filters { tf: 'all' | Tf; liq: string; vol: string; sec: string; pats: Set<string>; dir: string; st: string; near: string; tgt: string; q: string }
-export const defaultFilters = (): Filters => ({ tf: 'all', liq: 'all', vol: 'all', sec: 'all', pats: ALL_TYPES(), dir: 'all', st: 'act', near: 'all', tgt: '0', q: '' });
+/** what the page opens with and Reset returns to; Liquidity from 1B (CP245, the user 2026-12-26: "liquidity by default kita set 1B") */
+export const defaultFilters = (): Filters => ({ tf: 'all', liq: '1b', vol: 'all', sec: 'all', pats: ALL_TYPES(), dir: 'all', st: 'act', near: 'all', tgt: '0', q: '' });
 const thr = (list: [string, string, number][], k: string) => (list.find(x => x[0] === k) || list[0])[2];
 /** whether a row passes the filters; `o` leaves some out (the heatmap counts every timeframe, pattern and direction) */
 export function match(r: Row, F: Filters, o: { noTf?: boolean; noPat?: boolean; noDir?: boolean } = {}): boolean {
   const act = STAGES[r.stage]?.act ?? false;
-  if (F.st === 'act' && !act) return false;
-  if (F.st === 'closed' && act) return false;
-  if (F.st in END) { if (endOf(r) !== F.st) return false }
-  else if (F.st !== 'act' && F.st !== 'closed' && r.stage !== F.st) return false;
+  if (F.st === 'act' ? !act : F.st === 'closed' ? act : F.st in END ? endOf(r) !== F.st : F.st !== 'all' && r.stage !== F.st) return false;
   if (!o.noTf && F.tf !== 'all' && r.tf !== F.tf) return false;
   if (!o.noPat && !F.pats.has(r.type)) return false;
   if (!o.noDir && ((F.dir === 'bull' && r.dir !== 1) || (F.dir === 'bear' && r.dir !== -1))) return false;

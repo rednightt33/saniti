@@ -35,24 +35,29 @@ body{background:var(--bg);color:var(--text);margin:0}
    (Liquidity inside More), `two` two lines from the left, broken between whole groups (L9) */
 .tfl{padding:4px 12px 10px 16px;gap:6px;flex-wrap:nowrap}.tfl .seg{flex:none;flex-wrap:nowrap}.tfl .seg button{padding-left:8px;padding-right:8px}
 .tfl select{max-width:170px;field-sizing:content;font-weight:var(--fw-medium)}
-.tfl .chg{border-color:var(--text);font-weight:var(--fw-semibold)}
 .tfl #fTfS{display:none}.tfl.nar #fTfS{display:block}.tfl.nar #fTf{display:none}
 .tfl .ar-u{color:var(--green)}.tfl .ar-d{color:var(--red)}.tfl button.on :is(.ar-u,.ar-d){color:inherit}
 .tfl .wd{display:none;margin-left:4px}.tfl.wide .wd{display:inline}
 .tfl #fReset{margin-left:auto}
-.tfl.two{flex-wrap:wrap}.tfl.two #fDir{order:1}.tfl.two :is(#fSt,#moreD,#fReset){order:2}
+.tfl.two{flex-wrap:wrap}.tfl.two #fDir{order:1}.tfl.two :is(#stD,#moreD,#fReset){order:2}
 .pop.more{top:32px;left:auto;right:0;width:280px;padding:12px;display:grid;gap:10px}
 .pop.more label{display:grid;gap:4px;font-size:12px;color:var(--text-3)}.pop.more select{width:100%;max-width:none;color:var(--text)}
 .plab{font-size:var(--fs-12);color:var(--text-3)}
 .fw-k .seg button{cursor:pointer}.fw-k .seg button.on{background:var(--text);color:var(--surface);box-shadow:none}
 .fw-k .seg button:disabled{opacity:.4;cursor:not-allowed}
 .fw-k select{height:28px;font-size:var(--fs-12);width:auto;max-width:220px;min-width:0}
-.fw-k .sel-b{height:28px;font-size:var(--fs-12);font-weight:var(--fw-medium);padding:0 8px 0 10px;gap:6px}
+.fw-k .sel-b{height:28px;font-size:var(--fs-12);font-weight:var(--fw-medium);gap:6px}
+/* one look for a filter that opens the browser's list and one that opens a panel (CP245): the words 10 px in, the thin chevron of the
+   Terminal's and the Screener's menus (screener2 page.css) */
+.fw-k :is(select,.sel-b){-webkit-appearance:none;appearance:none;padding:0 24px 0 10px;background-repeat:no-repeat;background-position:right 9px center;background-size:10px 10px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%238f8f8f' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 .srch{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:8px;padding:0 8px;height:28px;color:var(--text-3);font-weight:var(--fw-regular)}
 .srch input{border:0;outline:0;font:inherit;font-size:12.5px;width:170px;background:transparent;color:var(--text);height:26px;padding:0}
 .srch:focus-within{border-color:var(--focus-border);box-shadow:var(--focus-shadow)}.srch input:focus{box-shadow:none;border:0}
 .dd{position:relative}
 /* D6 (the user 2026-12-23): Select all and Only one over the list; the list scrolls under them (app.ts patRows: whole rows) */
+/* the stages: a line for a whole group, its stages under it in one line (CP245) */
+.pop.stg{top:32px;left:0;width:max-content;max-width:calc(100vw - 16px);padding:6px}.pop.stg .menu-item{padding:6px 8px;font-size:12.5px;font-weight:var(--fw-medium)}.pop.stg .menu-item.on{background:var(--sel);font-weight:var(--fw-semibold)}
+.pop.stg .sg{border-top:1px solid var(--border);margin-top:6px;padding-top:6px}.pop.stg .sc{display:flex;flex-wrap:wrap;gap:6px;padding:4px 8px 6px}
 .pop.pat{top:32px;left:0;width:320px;padding:6px}
 .pop .pl{max-height:380px;overflow:auto}
 .pop .grp{padding:6px 6px 2px;font-size:11px;color:var(--text-3);font-weight:600}
