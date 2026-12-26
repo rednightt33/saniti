@@ -2,6 +2,7 @@
    16 shapes in 6 families with their glyphs, the filters, the heatmap's counts, the table's order, the chart's default view
    and its date axis, and the formats (shared/fmt.ts; design system rule 7). No DOM here. The page computes no pattern: every
    figure is the worker's (verification/pattern_scan/CONTRACT.md section 2). */
+import { HIST_LENGTHS, HIST_MIN, historyBars } from '../../shared/candle-pack.ts';
 import { companyName } from '../../shared/company-name.ts';
 import { num, pct, price, rp } from '../../shared/fmt.ts';
 import type { SortKey } from '../../shared/table-sort.ts';
@@ -405,9 +406,7 @@ export function tfPlace(keys: string[], lo: (number | null)[], hi: (number | nul
 /** D5 (EXEC-REFINE-23DEC, UD516; the user 2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle
     sejarah", "struktur jelas dan user tidak perlu zoom out lagi"): the history before the pattern is HIST_LENGTHS times the
     pattern's length and at least HIST_MIN candles (before it: 0.8 times, at least 16). src/api.ts keeps as many bars. */
-export const HIST_LENGTHS = 3, HIST_MIN = 60;
-/** the candles of history the first view shows before a pattern of `len` bars */
-export const historyBars = (len: number) => Math.max(HIST_MIN, HIST_LENGTHS * len);
+export { HIST_LENGTHS, HIST_MIN, historyBars };   // shared/candle-pack.ts: the pattern-worker packs the candles of this first view (CP241)
 /** the dates of the first view, and what every reset gives back: the history before the pattern's first point (or the
     pole's start the person set, `own`, when earlier), the pattern, the candles since, and the empty future after the newest
     bar: 0.5 of the time from the first point to the newest bar (at least 10 bars), as since 2026-12-17. The pattern's length

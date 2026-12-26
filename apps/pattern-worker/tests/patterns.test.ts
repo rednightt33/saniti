@@ -7,6 +7,7 @@
    leaves no job in the pool and no thread killed; CP56: each timeframe names its data version (the rule edge-bff reads
    /state with) and when its scan finished. */
 import assert from 'node:assert/strict';
+import { openCandles } from '../../edge-bff/shared/candle-pack.ts';
 import { after, before, test } from 'node:test';
 import { FLAG_V0, FLAG_V0_LOOSE, scanPatterns } from '../../edge-bff/chartpatterns/src/index.ts';
 import { CHART_PATTERNS_VERSION as CP_ENGINE } from '../src/version.ts';
@@ -87,7 +88,10 @@ test('a 1D scan: 202 with the share scanned, then 200 with the result; its timef
   const b = last.body;
   assert.equal(b.state, 'done'); assert.equal(b.key, first.body.key);
   const r = b.result;
-  assert.deepEqual(Object.keys(r).sort(), ['engine', 'patterns', 'profile', 'published_at', 'timeframes']);
+  assert.deepEqual(Object.keys(r).sort(), ['candles', 'engine', 'patterns', 'profile', 'published_at', 'timeframes']);
+  // CP241: the candles of the stocks with a row and of no other, to the newest bar, each reaching its rows' first bars
+  assert.deepEqual(Object.keys(r.candles), ['1D']); assert.deepEqual(Object.keys(r.candles['1D']).sort(), [...new Set(r.patterns.map((p: any) => p.ticker))].sort());
+  for (const p of r.patterns) { const k = openCandles(r.candles['1D'][p.ticker]); assert.ok(k.t[0] <= p.t_start, `${p.ticker} from ${k.t[0]}`); assert.equal(k.t.at(-1), '2026-10-27'); assert.equal(k.c.at(-1), p.close) }
   assert.equal(r.profile, 'strict'); assert.equal(r.engine, CP_ENGINE); assert.equal(r.published_at, '2026-10-27T13:03:23Z');
   const cur = daily.app.state().current!, rows = cur.desc.rows;
   const { finished_at, ...facts } = r.timeframes['1D'];

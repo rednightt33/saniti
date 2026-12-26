@@ -25,8 +25,18 @@ SCREENER_NOT_READY while it loads, which a Screen answers 202 and asks again on 
                                           when it opens): 200 {state: "done", key, result, stored: {tf: {data_version,
                                           finished_at, fresh}}}; 200 {state: "none", stored: {}} when none is stored (not a
                                           404: the page reads it when it opens, and a browser logs every 404 as an error)
-The route of one stock's bars for the chart was removed 2026-12-18: the page reads the candles from the stock's published
-files through terminal-api (EXEC-CHART-PATTERNS CP70 B, the user 2026-12-18: "B").
+  GET  /api/pattern-scan/v1/candles?timeframe=4h&profile=strict&tickers=BBCA,TLKM
+                                          the candles the chart's first view needs, of the stocks asked (at most
+                                          CANDLE_TICKERS) that have a pattern in the newest stored result: 200 {timeframe,
+                                          profile, candles: {ticker: pack}} (shared/candle-pack.ts CandlePack); a stock
+                                          without a pack is left out, and the page reads its published files as below
+The candles (CP241, the user 2026-12-26: "saya mau prosesnya instan kalau bisa"): the pattern-worker hands over each scanned
+stock's candles with its rows; they are kept beside the newest result of a timeframe and profile
+(edge_bff.pattern_scan_candles, migration 20261226_010; without the table nothing is kept or answered) and read for the
+rows in view before one is clicked. The route asks PostgreSQL only and no account limit of terminal-api. Its prices are the
+publication's: before the tab leaves the lab stage the route takes the plan's history window and its intraday lock.
+A stock's whole history comes from its published files through terminal-api (EXEC-CHART-PATTERNS CP70 B, the user
+2026-12-18: "B"), once it stays chosen.
 
 Freshness (CP56): a timeframe's data version is the first 32 hex of sha256("<tf>|<price file sha256>|<intraday-{tf} file
 sha256, empty for 1D>") over the publication's xsection index (data_version below; the worker's patterns.ts dataVersion,
@@ -217,6 +227,20 @@ def checked_profile(profile):
     return profile
 
 
+def checked_timeframe(tf):
+    if tf not in TIMEFRAMES:
+        raise invalid('timeframe', f'timeframe is one of {", ".join(TIMEFRAMES)} (right: timeframe=4h; wrong: timeframe=4H).')
+    return tf
+
+
+def checked_tickers(tickers):
+    asked = list(dict.fromkeys((tickers or '').split(','))) if isinstance(tickers, str) else []
+    if not 1 <= len(asked) <= CANDLE_TICKERS or any(not CANDLE_TICKER.fullmatch(t) for t in asked):
+        raise invalid('tickers', f'tickers is 1 to {CANDLE_TICKERS} stock codes with a comma between them (right: '
+                                 'tickers=BBCA,TLKM; wrong: tickers=bbca or an empty list).')
+    return asked
+
+
 # ---- the data versions (CP56) ---------------------------------------------------------------------------------------
 
 def data_version(tf, price_sha, intraday_sha):
@@ -302,6 +326,19 @@ def merged_result(profile, results):
             'patterns': [p for r in results for p in r.get('patterns', [])]}
 
 
+def packs_of(candles, tf):
+    """[(ticker, JSON text)] of a worker result's `candles` {tf: {ticker: pack}} (CP241); what is not of that form is left out
+    (a worker before the change sends none), and so is a pack over CANDLE_BYTES: the chart then reads the published files."""
+    packs = candles.get(tf) if isinstance(candles, dict) else None
+    out = []
+    for ticker, pack in (packs.items() if isinstance(packs, dict) else ()):
+        if isinstance(pack, dict) and CANDLE_TICKER.fullmatch(str(ticker)):
+            text = json.dumps(pack, separators=(',', ':'), allow_nan=False)
+            if len(text) <= CANDLE_BYTES:
+                out.append((ticker, text))
+    return out
+
+
 def result_of(raw):
     """The one-timeframe result of a worker answer's JSON bytes ({state: done, key, result}), checked enough to store:
     one timeframe with its data version and as_of; ValueError otherwise."""
@@ -320,6 +357,9 @@ def result_of(raw):
 
 # ---- the store (migration 20261217_020) -----------------------------------------------------------------------------
 
+CANDLE_TICKERS = 60                       # stocks one GET /candles may ask: the rows in view and the next ones
+CANDLE_BYTES = 131072                     # one stock's pack (the table's check): a larger one is not kept
+CANDLE_TICKER = re.compile(r'[A-Z0-9][A-Z0-9.-]{0,19}')
 RESULT_FIELDS = 'result_id, timeframe, profile, data_version, source, site, finished_at, engine, published_at, as_of, stocks, scanned, patterns, bytes'
 
 
@@ -348,6 +388,18 @@ class PatternStore:
         with self.connect() as c:
             row = c.execute("SELECT result FROM edge_bff.pattern_scan_results WHERE result_id=%s AND state='done'", (result_id,)).fetchone()
         return bytes(row['result']) if row else None
+
+    def candles(self, tf, profile, tickers):
+        """[(ticker, pack text)] of the stocks asked that the newest stored result of a timeframe and profile holds; [] before
+        the table's migration (CP241)."""
+        try:
+            with self.connect() as c:
+                return [(x['ticker'], x['candles']) for x in c.execute("""SELECT k.ticker, k.candles FROM edge_bff.pattern_scan_candles k
+                    WHERE k.result_id = (SELECT result_id FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
+                        AND state='done' ORDER BY published_at DESC, result_id DESC LIMIT 1) AND k.ticker = ANY(%s)""",
+                    (tf, profile, list(tickers))).fetchall()]
+        except NotStored:
+            return []
 
     def last_engine(self):
         """CP60 B: {engine, finished_at} of the newest finished scan of any timeframe and profile, the engine the worker
@@ -397,12 +449,13 @@ class PatternStore:
         with self.connect() as c:
             c.execute("DELETE FROM edge_bff.pattern_scan_results WHERE result_id=%s AND state='running'", (result_id,))
 
-    def save(self, result, gz, source, previous, new, truncated):
+    def save(self, result, gz, source, previous, new, truncated, candles=()):
         """One finished scan stored with its port event, in one transaction: (result_id, event_id), or (the stored
         result's id, None) when this data version is stored already (another site or the Screen stored it first), or
         (None, None) for a publication older than the newest stored one (never replaces it). A running claim of the same
         version becomes this result. Then only the newest KEEP_RESULTS of the timeframe and profile stay, and claims a day
-        old go."""
+        old go. `candles` ([(ticker, pack text)], CP241) are kept with this result in place of the ones before; the page and
+        the port never wait for them (no table, no candles)."""
         tf, meta = next(iter(result['timeframes'].items()))
         profile, version = result['profile'], meta['data_version']
         published = moment(result.get('published_at')) or datetime.now(timezone.utc)
@@ -443,6 +496,13 @@ class PatternStore:
                 AND result_id NOT IN (SELECT result_id FROM edge_bff.pattern_scan_results WHERE timeframe=%s AND profile=%s
                     AND state='done' ORDER BY published_at DESC, result_id DESC LIMIT %s)''', (tf, profile, tf, profile, KEEP_RESULTS))
             c.execute("DELETE FROM edge_bff.pattern_scan_results WHERE state='running' AND claimed_at < now() - interval '1 day'")
+            if c.execute("SELECT to_regclass('edge_bff.pattern_scan_candles') IS NOT NULL AS made").fetchone()['made']:
+                c.execute('''DELETE FROM edge_bff.pattern_scan_candles WHERE result_id IN (SELECT result_id FROM edge_bff.pattern_scan_results
+                    WHERE timeframe=%s AND profile=%s)''', (tf, profile))
+                if candles:
+                    with c.cursor() as cur, cur.copy('COPY edge_bff.pattern_scan_candles (result_id, ticker, candles) FROM STDIN') as copy:
+                        for ticker, pack in candles:
+                            copy.write_row((row['result_id'], ticker, pack))
         return row['result_id'], ev['event_id']
 
     # the port's reading side: the consumer (EXEC-TERMINAL-ALERTS) reads the events in order, by id
@@ -595,6 +655,7 @@ class PatternScan:
         except ValueError:
             raise failure('PATTERN_SCAN_UNAVAILABLE', 503)
         tf, meta = next(iter(result['timeframes'].items()))
+        candles = packs_of(result.pop('candles', None), tf)              # kept beside the result, never in it
         try:
             previous = await asyncio.to_thread(self.results.newest, tf, result['profile'])
             if previous and previous['data_version'] == meta['data_version'] and previous['engine'] == result.get('engine'):
@@ -602,13 +663,13 @@ class PatternScan:
             new = new_patterns(result['patterns'], meta['as_of'], previous['as_of'] if previous else None)
             truncated = max(0, len(new) - EVENT_NEW_MAX)
             gz = await asyncio.to_thread(gzip.compress, dumps(result), 6)
-            rid, event = await asyncio.to_thread(self.results.save, result, gz, source, previous, new[:EVENT_NEW_MAX], truncated)
+            rid, event = await asyncio.to_thread(self.results.save, result, gz, source, previous, new[:EVENT_NEW_MAX], truncated, candles)
         except (NotStored, psycopg.Error) as e:
             logger.warning(json.dumps({'event': 'pattern_scan_not_stored', 'timeframe': tf, 'error': type(e).__name__}))
             return result, None
         logger.info(json.dumps({'event': 'pattern_scan_stored', 'timeframe': tf, 'profile': result['profile'], 'source': source,
                                 'data_version': meta['data_version'], 'as_of': meta['as_of'], 'result_id': rid, 'event_id': event,
-                                'patterns': len(result['patterns']), 'new': len(new), 'site': self.settings.site}))
+                                'patterns': len(result['patterns']), 'new': len(new), 'candles': len(candles), 'site': self.settings.site}))
         return result, rid
 
     # -- the page's scans --
@@ -941,6 +1002,20 @@ class PatternScan:
             wakes nothing (PS-R12); only a Screen does."""
             tfs = checked_timeframes(timeframes.split(',') if isinstance(timeframes, str) and timeframes else None)
             return await self.stored(request, tfs, checked_profile(profile))
+
+        @app.get('/api/pattern-scan/v1/candles')
+        async def pattern_scan_candles(request: Request, timeframe: str | None = None, profile: str | None = None, tickers: str | None = None,
+                                       p: Principal = Depends(reader)):
+            """The candles of the rows in view (CP241): the packs of the stocks asked, from PostgreSQL only."""
+            tf, prof, asked = checked_timeframe(timeframe), checked_profile(profile), checked_tickers(tickers)
+            try:
+                packs = await asyncio.to_thread(self.results.candles, tf, prof, asked)
+            except psycopg.Error as e:
+                logger.warning(json.dumps({'event': 'pattern_scan_candles_unreadable', 'error': type(e).__name__}))
+                packs = []
+            body = f'{{"timeframe":{json.dumps(tf)},"profile":{json.dumps(prof)},"candles":{{{",".join(f"{json.dumps(t)}:{x}" for t, x in packs)}}}}}'.encode()
+            gz = await asyncio.to_thread(gzip.compress, body, 5)
+            return self.packed_response(request, gz, '"' + hashlib.sha256(body).hexdigest() + '"')
 
 
 class PatternScanLoop:
