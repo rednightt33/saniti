@@ -5,7 +5,7 @@ import * as M from '../model.ts';
 import { calc, shown, type Card, type Ctx, type Detail } from '../ctx.ts';
 import { $, $$, H3, SEG, esc, footNow, footSet, footView, longestOf, selEsc, sortLine, sortTh, sortWire, onSeg, termTool, textW, tipHide, tipShow, wireTool } from '../ui.ts';
 import { SEL_SECTOR } from './ov.ts';
-import { axisTicks, hotWire, putSvg, scatter, type Ink } from '../scat.ts';
+import { axisTicks, putSvg, scatter, type Ink } from '../scat.ts';
 import { axHover, stepDecimals, winTicks } from '../../../shared/chart-zoom.ts';
 import { W } from '../words.ts';
 import { secC } from '../sector-colors.ts';
@@ -92,7 +92,7 @@ export const rotA: Card = {
       const L = 56, R = Wd - 10, Tp = 10, B = Hh - 42, F = { x0: 100 - dx, x1: 100 + dx, y0: 100 - dy, y1: 100 + dy };
       // W4 (handoff v2 1B): the map draws for its zoom window, kept per card and per window until the date, the tail or
       // the readings change. A corner names the quadrant it lies in, so a zoomed window never names a quadrant it does not show
-      scatter(box, { id: 'rot' + (c.win ? ':w' : ''), key: `${K}|${TW}|${T.map(t => t.nm + ':' + t.p.map(p => p[0] + ',' + p[1]).join(' ')).join(';')}`, F, plot: { L, R, T: Tp, B }, xBase: B + 16,
+      scatter(box, { targets: 'g.pt', fade: true, id: 'rot' + (c.win ? ':w' : ''), key: `${K}|${TW}|${T.map(t => t.nm + ':' + t.p.map(p => p[0] + ',' + p[1]).join(' ')).join(';')}`, F, plot: { L, R, T: Tp, B }, xBase: B + 16,
         // UD288 B: the chosen sector is drawn by ROT_SEL (as the window), not by the scatter's opsi 2 (no `sel`: no ink dot,
         // guides or chips)
         fx: v => v.toFixed(2), fy: v => v.toFixed(2), draw: (z, full) => {
@@ -167,8 +167,8 @@ export const rotA: Card = {
         g.onclick = () => pick(c, g.dataset.n as string);
         g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(c, g.dataset.n as string) } };
       });
-      hotWire(box, '.pt');
-      return { dots: heads.map(h => [h.x, h.y] as [number, number]), ink };
+      // a head before a trail's weekly point: within its reach the head is picked, further off the point shows its own hint
+      return { dots: [...heads].sort((p, q) => Number(on(p.nm)) - Number(on(q.nm))).map(h => ({ id: h.nm, x: h.x, y: h.y, r: on(h.nm) ? ON.r : 5.5, reach: on(h.nm) ? ON.r + 1 : 8 })), ink };
       } });
     });
   },
@@ -446,7 +446,7 @@ export const rotC: Card = {
       // the selected stock's radius and place as this drawing puts it (its dots clamp to the edge and may keep to a band less
       // than the plot: the scatter's plain map of the window would put the ink dot elsewhere)
       let selAt: { r: number; at: [number, number] } | null = null;
-      scatter(box, { id: 'rq' + (c.win ? ':w' : ''), key: `${nm}|${S.rotBm}|${st.map(x => x.t + x.x + ',' + x.y).join(';')}`, F, plot: { L, R, T, B }, xBase: B + 18,
+      scatter(box, { targets: 'g.dt', id: 'rq' + (c.win ? ':w' : ''), key: `${nm}|${S.rotBm}|${st.map(x => x.t + x.x + ',' + x.y).join(';')}`, F, plot: { L, R, T, B }, xBase: B + 18,
         fx: v => M.pp(v, 1), fy: v => M.pp(v, 1), sel: () => { const q = S.rqT ? st.find(x => x.t === S.rqT) : null; return q ? { x: q.x, y: q.y, ...(selAt ?? {}) } : null }, draw: (z, full) => {
       const { x0, x1, y0, y1 } = z, inW = (q: typeof st[0]) => q.x >= x0 - 1e-9 && q.x <= x1 + 1e-9 && q.y >= y0 - 1e-9 && q.y <= y1 + 1e-9;
       const vis = full ? st : st.filter(inW), rsBox = { l: R - 96, t: T, r: R, b: T + 30 };
@@ -546,7 +546,7 @@ export const rotC: Card = {
         d.onclick = (e: MouseEvent) => { e.stopPropagation(); choose(d.dataset.t as string) };
         d.onkeydown = (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(d.dataset.t as string) } };
       });
-      return { dots: vis.map(q => [X(q.x), Y(q.y)] as [number, number]), ink };
+      return { dots: byW.map(q => ({ id: q.t, x: X(q.x), y: Y(q.y), r: rr(q), reach: Math.max(6, rr(q) + 1) })), ink };   // in the order drawn
       } });
     });
   },

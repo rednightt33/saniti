@@ -220,14 +220,19 @@ export function initLongPress() {
   document.addEventListener('click', e => { if (eat && e.isTrusted) { eat = false; e.stopPropagation(); e.preventDefault() } }, true);
   document.addEventListener('contextmenu', e => { if ((eat || at) && (e.target as Element)?.closest?.('[data-cmp]')) e.preventDefault() }, true);
 }
+/** a move or a press whose hint a chart has shown itself (scat.ts: the dot under the pointer): the page's own reading by the
+    element under the pointer leaves it */
+const seen = new WeakSet<Event>();
+export const tipRead = (e: Event) => { seen.add(e) };
 export function initTips() {
   document.addEventListener('mousemove', e => {
+    if (seen.has(e)) return;
     const t = (e.target as Element)?.closest?.('[data-tip]') as HTMLElement | null;
     if (t) tipShow(t.dataset.tip as string, e, undefined, kindOf(t));
     else if (!(e.target as Element)?.closest?.('[data-own-tip]')) tipHide();
   });
   document.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'mouse') return;
+    if (e.pointerType === 'mouse' || seen.has(e)) return;
     const t = (e.target as Element)?.closest?.('[data-tip]') as HTMLElement | null;
     if (t) tipShow(t.dataset.tip as string, e, undefined, kindOf(t)); else if (!(e.target as Element)?.closest?.('[data-own-tip]')) tipHide();
   });

@@ -1,6 +1,7 @@
 /* Touch areas (the user 2026-11-27, UD72 "3A": "invisible, no visual or layout change"; the design system's decision 14;
    check 2 MX2-4, MX2-5). On a touch screen every small control of the page takes a tap area up to 44 × 44 px around its
-   middle, an invisible box (its ::after, or for a chart's dot a transparent circle), and nothing moves. Each side reaches
+   middle, an invisible box (its ::after), and nothing moves. A chart's dots have theirs in scat.ts (TOUCH_REACH: the nearest
+   dot within 22 px; ERRORS M1462). Each side reaches
    at most the room before the nearest other tap target on that side: all of it when that neighbour keeps its own box (a
    table row, a heat cell, a chart's box), half of it when the neighbour has a tap area too, so no two areas overlap and no
    area covers another target. So where controls touch (the buttons of a segmented control, the rows of a list, the cells of
@@ -15,8 +16,6 @@ export const OWN = ['.xlg-i', '.ovx-hm .nm[data-n]', '.rsw .nm', '.pmg .nm', '.p
 const SHARED = '.seg button,.tog,.iconbtn,.btn.sm,.btn.xs,button.pill';
 /** what a finger can aim at: a control, a field, an element with a hint, a chart's box */
 const TAPS = 'button,a[href],input,select,textarea,label,[role=button],[role=tab],[role=menuitemradio],[tabindex="0"],[data-tip],[data-chart],[data-map],[data-strip]';
-/** a chart's dots that are controls: a transparent circle under the visible dot is their area */
-const DOTS = 'g.pt,g.ovx-dot,g.dt';
 /** what stays over the page while it scrolls (app.ts measures the cards again when the page stops scrolling) */
 const PINNED = '.bar1';
 const MAX = 22;
@@ -45,15 +44,6 @@ export function sides(me: Box, others: { b: Box; area: boolean }[], pin: Box | n
   const share = (a: number, b: number, need: number): [number, number] => { const half = need / 2, x = Math.min(a, half), y = Math.min(b, half); return [Math.min(a, need - y), Math.min(b, need - x)] };
   [s.t, s.b] = share(s.t, s.b, Math.max(0, 44 - h)); [s.l, s.r] = share(s.l, s.r, Math.max(0, 44 - w));
   return s;
-}
-
-/** a dot's area: a circle as large as 44 px around its middle allows, up to half the distance to another dot and up to the
-    edge of another target of the same chart (a trail point's hint), never under the dot itself */
-export function dotRadius(p: { x: number; y: number; r: number }, dots: { x: number; y: number }[], plain: Box[]): number {
-  let R = MAX;
-  for (const q of dots) if (q !== p) R = Math.min(R, Math.hypot(p.x - q.x, p.y - q.y) / 2);
-  for (const b of plain) R = Math.min(R, Math.hypot(Math.max(b.l, Math.min(p.x, b.r)) - p.x, Math.max(b.t, Math.min(p.y, b.b)) - p.y));
-  return Math.max(p.r, R);
 }
 
 /** the box of the control itself or its nearest ancestor that is sticky or fixed in the page (not a window: a window's
@@ -120,23 +110,4 @@ export function fitTouch(...parts: (HTMLElement | null)[]) {
       sel.focus();
     });
   }
-  // the dots of each chart
-  all<SVGSVGElement>('svg').forEach(svg => {
-    const gs = [...svg.querySelectorAll<SVGGElement>(DOTS)];
-    if (!gs.length) return;
-    const pts = gs.map(g => {
-      const v = g.querySelector('circle.v, circle.dot, circle:not(.hc):not(.hal)') as SVGCircleElement | null;
-      if (!v) return null;
-      const r = v.getBoundingClientRect();
-      return { g, x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2, v };
-    }).filter(Boolean) as { g: SVGGElement; x: number; y: number; r: number; v: SVGCircleElement }[];
-    const plain = [...svg.querySelectorAll('[data-tip]')].filter(e => !e.closest(DOTS)).map(box).filter(shown);
-    const k = svg.getBoundingClientRect(), sx = (svg.viewBox?.baseVal?.width || k.width) / (k.width || 1);
-    for (const p of pts) {
-      const R = dotRadius(p, pts, plain) * sx;
-      let hc = p.g.querySelector(':scope > circle.hc') as SVGCircleElement | null;
-      if (!hc) { hc = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); hc.setAttribute('class', 'hc'); hc.setAttribute('fill', 'transparent'); p.g.prepend(hc) }
-      hc.setAttribute('cx', p.v.getAttribute('cx') || '0'); hc.setAttribute('cy', p.v.getAttribute('cy') || '0'); hc.setAttribute('r', R.toFixed(1));
-    }
-  });
 }

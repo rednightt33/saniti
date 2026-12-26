@@ -8,7 +8,7 @@ import { heat, FLAT, SEG } from '../src/ui.ts';
 import { quadTag } from '../src/cards/rs.ts';
 import { lines } from '../src/cards/ov.ts';
 import { tlGeom, tlHeight } from '../src/cards/rot.ts';
-import { dotRadius, sides } from '../src/touch.ts';
+import { sides } from '../src/touch.ts';
 import { W } from '../src/words.ts';
 
 
@@ -94,12 +94,5 @@ describe('agents_20261127-sector-r2-mobex', () => {
     // two areas never overlap: each side at most half the gap
     const a = { l: 0, t: 0, r: 20, b: 20 }, b = { l: 30, t: 0, r: 50, b: 20 };
     expect(sides(a, [{ b, area: true }]).r + sides(b, [{ b: a, area: true }]).l).toBeLessThanOrEqual(10);
-  });
-  it('MX2-4: a chart dot\'s circle reaches half way to the next dot and never under the dot itself', () => {
-    const p = { x: 0, y: 0, r: 5 }, q = { x: 20, y: 0, r: 5 };
-    expect(dotRadius(p, [p, q], [])).toBe(10);
-    expect(dotRadius(p, [p, { x: 6, y: 0, r: 5 }], [])).toBe(5);
-    expect(dotRadius(p, [p], [])).toBe(22);
-    expect(dotRadius(p, [p], [{ l: 12, t: -2, r: 16, b: 2 }])).toBe(12);   // a trail point's hint 12 px away
   });
 });

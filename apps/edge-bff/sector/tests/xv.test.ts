@@ -3,7 +3,9 @@
    columns read from the left and whose figures read from the right (UI_TABLES_LAYOUT T1). */
 import { describe, expect, it } from 'vitest';
 import * as M from '../src/model.ts';
+import { dotAt, TOUCH_REACH } from '../src/scat.ts';
 import { gapExtrasLR } from '../src/xv.ts';
+import { betaFigures } from '../src/xv-pm.ts';
 import type { StocksFile } from '../src/types.ts';
 
 const dates = ['2026-11-10', '2026-11-11', '2026-11-12'];
@@ -74,5 +76,49 @@ describe('EXEC-MCAP M5-3: a rail choice can be disabled with its reason', () => 
     expect(html).toContain('data-v="1D" title="one day"');
     expect(html).not.toMatch(/data-v="5D"[^>]*title=/);
     expect(seg('k', 'K', [['a', 'A'], ['b', 'B']], 'a')).not.toContain('seg-why');
+  });
+});
+
+/* ERRORS M1462: which dot the pointer is on, one rule for the cards and the windows (made-up places) */
+describe('the dot under the pointer (dotAt)', () => {
+  const reach = (d: { r: number }) => Math.max(8, d.r + 1), D = (x: number, y: number, r: number, id: string) => ({ x, y, r, id }), at = (dots: ReturnType<typeof D>[], x: number, y: number) => dotAt(dots, x, y, reach)?.id ?? null;
+  it('the middle of a dot picks that dot, whatever is drawn after it and however large', () => {
+    const dots = [D(0, 0, 5.9, 'big'), D(4.8, 0, 2.5, 'small after it'), D(20, 0, 3.6, 'a'), D(24, 0, 3.6, 'b'), D(40, 0, 3.6, 'stock'), D(49.7, 0, 6.5, 'sector after it')];
+    for (const d of dots) expect(at(dots, d.x, d.y)).toBe(d.id);
+  });
+  it('a large dot is picked anywhere on its ink, a small one over it on its own', () => {
+    const dots = [D(0, 0, 20, 'large'), D(10, 0, 4, 'small')];
+    expect(at(dots, 5, 0)).toBe('large'); expect(at(dots, 15, 0)).toBe('large'); expect(at(dots, -19, 0)).toBe('large');
+    expect(at(dots, 12, 0)).toBe('small'); expect(at([...dots].reverse(), 12, 0)).toBe('small');      // whichever is drawn first
+  });
+  it('off the ink: the dot whose edge is nearest, within its own reach; nothing further away', () => {
+    const dots = [D(0, 0, 9, 'large'), D(20, 0, 3, 'small')];
+    expect(at(dots, 9.8, 0)).toBe('large'); expect(at(dots, 13, 0)).toBe('small');
+    expect(at(dots, 11, 0)).toBeNull();                                // 2 px off the large one's edge, 9 px from the small one
+    expect(at([], 0, 0)).toBeNull();
+  });
+  it('two whose middles are a pixel apart: the one drawn on top, wherever the whole pixel falls', () => {
+    const dots = [D(10.4, 10.4, 5.3, 'under'), D(10.9, 10.6, 3.6, 'over')];
+    for (const [x, y] of [[10, 10], [11, 11], [10, 11], [11, 10]]) expect(at(dots, x, y)).toBe('over');
+    expect(at(dots, 6, 9)).toBe('under');                              // on the larger one's rim
+  });
+  it('two on one spot: the later, drawn on top; a finger reaches 22 px, half way to the next dot', () => {
+    expect(at([D(5, 5, 4, 'under'), D(5, 5, 4, 'over')], 5, 5)).toBe('over');
+    const two = [D(0, 0, 5, 'left'), D(30, 0, 5, 'right')], tap = (x: number) => dotAt(two, x, 0, () => TOUCH_REACH)?.id ?? null;
+    expect([tap(14), tap(16), tap(-21), tap(-23)]).toEqual(['left', 'right', 'left', null]);
+  });
+});
+
+/* ERRORS M1461: the beta window's figures are spread over a row that names a sector (n) or a stock (t, n, sec, ind, w) */
+describe('the figures of the Beta and correlation window', () => {
+  const ix = Array.from({ length: 12 }, (_, i) => 100 * 1.01 ** i * (i % 2 ? 1.02 : 1)), s = ix.map((v, i) => (i === 7 ? null : v * v));
+  const br = M.dailyRets(ix, 6, 11), f = betaFigures(s as M.N[], ix, 6, 11, br, M.retAt(ix, 6, 11));
+  it('no figure takes the key a row names itself by', () => {
+    for (const k of ['n', 't', 'sec', 'ind', 'w']) expect(Object.keys(f)).not.toContain(k);
+    expect({ n: 'Energy', ...f }.n).toBe('Energy');
+  });
+  it('the counts of daily returns behind them: this window with a close missing, the one before whole', () => {
+    expect(f.cov).toBe(3); expect(f.covp).toBe(5);
+    expect(f.b).toBeGreaterThan(1.5); expect(f.c).toBeGreaterThan(0.99);
   });
 });

@@ -227,6 +227,43 @@ await step('XW-12 the Rotation map window plots the sectors only; a stock clicke
   must(!bad.length, bad.join(' | '));
 });
 
+/* ---------- M1461 (2026-12-26): the Beta and correlation window named every sector and every company "120", the count of daily
+   returns a spread had written over the name, and a click on a sector emptied its chart ---------- */
+await step('M1461 the Beta and correlation window names its sectors and its companies, and a sector clicked shows its stocks', async () => {
+  await open(1440); await tab('pm'); await win('pmT'); const bad = [];
+  const read = () => page.evaluate(() => { const w = document.querySelector('.xvw'), T = s => [...w.querySelectorAll(s)].map(e => e.textContent.trim());
+    return { keys: [...w.querySelectorAll('.xv-lb tbody tr[data-k]')].map(r => r.dataset.k), left: T('.xv-lb tbody tr[data-k] td:first-child'), firms: T('.xv-tw tbody .tkc small'), title: w.querySelector('.xv-tbt').textContent, dots: (w.querySelector('.xv-cv').__drawn?.dots || []).filter(d => d.n).length } });
+  let m = await read();
+  if (new Set(m.keys).size !== m.keys.length || m.keys.length < 3) bad.push(`the sectors' rows are not one each: ${m.keys.slice(0, 4).join(', ')}`);
+  if (m.left.some(n => !/[A-Za-z]{3}/.test(n))) bad.push(`a sector without its name: ${m.left.slice(0, 4).join(', ')}`);
+  if (!m.firms.length || m.firms.some(n => !/[A-Za-z]{2}/.test(n))) bad.push(`a company without its name: ${m.firms.slice(0, 4).join(', ')}`);
+  for (const k of [0, 2]) { const row = page.locator('.xvw .xv-lb tbody tr[data-k]').nth(k); if (await row.evaluate(r => r.classList.contains('on'))) continue; const nm = m.left[k]; await row.click(); await settle(500); m = await read();
+    if (!m.dots || !m.title.includes(nm)) bad.push(`after a click on ${nm}: "${m.title}", ${m.dots} dots`) }
+  must(!bad.length, bad.join(' | '));
+});
+
+/* ---------- M1462 (2026-12-26): a dot that is seen (no dot drawn after it covers its middle) is the one the pointer on its middle
+   picks: the hint names it, and a click selects what the hint named. On production's size (the made-up files at about 950
+   stocks): the three cards at 1440 px and on a phone, the three windows with stocks. Before the fix one seen dot in eight
+   named its neighbour on the market's files, one in five in the windows Momentum and stock momentum quadrant ---------- */
+const seenDots = async (box, rmin) => { await page.evaluate(b => document.querySelector(b).scrollIntoView({ block: 'center', behavior: 'instant' }), box); await settle(250);
+  return page.evaluate(([box, rmin]) => { const h = document.querySelector(box), c = h.querySelector('canvas').getBoundingClientRect(), D = h.__drawn.dots.filter(d => d.n && d.r >= rmin);
+    return D.filter(d => !D.some(o => o.seq > d.seq && Math.hypot(o.x - d.x, o.y - d.y) <= o.r)).map(d => ({ n: d.n, x: Math.round(c.left + d.x), y: Math.round(c.top + d.y) })) }, [box, rmin]) };
+const named = () => page.evaluate(() => { const t = document.querySelector('body > .ctip'); return t && !t.hidden ? t.querySelector('b')?.textContent ?? null : null });
+for (const [w, o] of [[1440, {}], [390, { touch: true }]]) await step(`M1462 the middle of every dot that is seen names that dot, a click selects it (${w})`, async () => {
+  await open(w, 'light', { ...o, query: 'perIndustry=35' }); const bad = []; let n = 0;
+  const go = async (what, box, rmin, sel) => { const D = await seenDots(box, rmin), wrong = []; n += D.length; if (D.length < 5) bad.push(`${what}: ${D.length} dots`);
+    for (const d of D) { await page.mouse.move(d.x, d.y); await page.waitForTimeout(8); const g = await named(); if (g !== d.n) wrong.push(`${d.n} -> ${g}`) }
+    if (wrong.length) bad.push(`${what}: ${wrong.length} of ${D.length} name another: ${wrong.slice(0, 3).join(', ')}`);
+    if (sel) for (const d of D.filter((_, i) => i % Math.ceil(D.length / 6) === 0)) { await page.mouse.click(d.x, d.y); await settle(120); const g = await page.evaluate(sel, box); if (g !== d.n) bad.push(`${what}: a click on ${d.n} selected ${g}`);
+      await page.mouse.click(d.x, d.y); await settle(120); if (await page.evaluate(sel, box)) bad.push(`${what}: a second click on ${d.n} did not clear it`) } };
+  await tab('ov'); await go('Momentum', '[data-card=mmCard] .ovx-cv', 3, b => document.querySelector(b + ' .ovx-dot[aria-pressed=true]')?.dataset.n || null);
+  await tab('rot'); await go('Rotation map', '[data-card=rotA] .rrg', 4, b => document.querySelector(b + ' g.pt[aria-pressed=true]')?.dataset.n || null);
+  await go('stock momentum quadrant', '[data-card=rotC] .qdp', 1, b => document.querySelector(b + ' g.dt.on')?.dataset.t || null);
+  if (w === 1440) for (const [t, card, what] of [['ov', 'mmCard', 'Momentum window'], ['rot', 'rotC', 'quadrant window'], ['pm', 'pmT', 'Beta window']]) { await tab(t); await win(card); await go(what, '.xvw .xv-cv', 3); await closeWin() }
+  must(!bad.length, bad.join(' | '));
+});
+
 /* ---------- XW-13: a card on a Custom range opens its window on it (SW7 A, the user 2026-12-13: "A - jalankan") ---------- */
 await step('XW-13 every card on a Custom range opens its window on it: the rail\'s Custom choice chosen, named by the range', async () => {
   const R = { a: '2026-08-03', b: '2026-10-30' };

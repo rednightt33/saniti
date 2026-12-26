@@ -227,7 +227,9 @@ th .sk,.hd .sk{margin-left:3px;white-space:nowrap}
    card's column of flex boxes keeps its own height */
 .ovx-b>.xlg{margin-top:2px}
 :is(.bhl,.pml){flex:none;padding:0 var(--s-8)}.tc .tb>.rll{flex:none}
-.ovx-dot{cursor:pointer;outline:none}.ovx-dot .hal{display:none}
+/* the dots' targets are the keyboard's and a screen reader's; the pointer is read by distance (scat.ts dotAt, ERRORS M1462) */
+.ovx-dot,.rrg g.pt,g.dt{pointer-events:none}
+.ovx-dot{outline:none}.ovx-dot .hal{display:none}
 /* the selected dot is marked as opsi 2 by scat.ts (C6a, the user 2026-12-13 "1A"): no halo of its own */
 .pt .hal{display:none}
 .ovx-cv.hv .ovx-dot:not(:hover){opacity:.35}
@@ -315,7 +317,6 @@ th .sk,.hd .sk{margin-left:3px;white-space:nowrap}
 .rrg .lb{font-size:11px;font-weight:var(--fw-semibold);fill:var(--text);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}.rrg .lb.b{font-weight:var(--fw-bold)}
 .rrg .tl{opacity:var(--op);transition:opacity .12s ease}
 .rrg.hv .tl{opacity:.1}.rrg.hv .tl.on{opacity:1}
-.rrg .pt{cursor:pointer}
 .rrg.lk .tl:not(.pk){opacity:.12}.rrg.lk .pt:not(.pk){opacity:.25}.rrg.lk text.lb:not(.b){opacity:.3}
 .rrg.sl .tl{opacity:.1}.rrg.sl .tl.on2{opacity:1}.rrg.sl .pt{opacity:.25}.rrg.sl .pt.on2{opacity:1}.rrg.sl .lb{opacity:.3}.rrg.sl .lb.on2{opacity:1}
 .rrg .tn{font-size:12px;font-weight:var(--fw-semibold);fill:var(--text);cursor:pointer}.rrg .tn.b{font-weight:var(--fw-bold)}
@@ -334,7 +335,6 @@ th .sk,.hd .sk{margin-left:3px;white-space:nowrap}
 .rot-c .lb{font-size:11px;font-weight:var(--fw-semibold);fill:var(--text);paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
 .rot-c .lb.b{font-weight:var(--fw-bold);font-size:12px}
 .rot-c .lgd b{color:var(--text);font-weight:var(--fw-semibold)}
-g.dt{cursor:pointer}
 
 /* ---------- Pair matrix ---------- */
 .pmg-s{flex:1 1 0;min-height:0;overflow:auto;padding:0 var(--s-8) var(--s-4)}

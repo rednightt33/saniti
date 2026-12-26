@@ -195,7 +195,10 @@ for (const theme of ['light', 'dark']) await step(`W4 hover, zoom, pan and reset
         await page.mouse.move(d[0] + 7, d[1] + 7); await settle(120);
         for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, -120); await settle(60) }
         await settle(250);
-        const st = await page.evaluate(box => ({ fade: !!(document.querySelector(box).classList.contains('hv') || document.querySelector(box).dataset.hot) && !document.querySelector(box + ' :is(.ovx-dot,g.pt,g.dt):hover'), tip: (() => { const t = document.querySelector('body > .ctip'); return !!t && !t.hidden })(), over: !!document.querySelector(box + ' :is(.ovx-dot,g.pt,g.dt):hover') }), box);
+        // a dot under the pointer now (ERRORS M1462: read by distance, no element of the dot takes the pointer)
+        const st = await page.evaluate(([box, x, y]) => { const h = document.querySelector(box), c = h.querySelector('canvas').getBoundingClientRect(), t = document.querySelector('body > .ctip');
+          const over = h.__drawn.dots.some(k => (k.n || k.tag === 'selo') && Math.hypot(c.left + k.x - x, c.top + k.y - y) <= Math.max(10, k.r + 1));
+          return { fade: !!(h.classList.contains('hv') || h.dataset.hot) && !over, tip: !!t && !t.hidden, over } }, [box, d[0] + 7, d[1] + 7]);
         if (st.fade) bad.push(`${name}: every dot faded after a zoom moved the hovered dot away`);
         if (st.tip && !st.over) bad.push(`${name}: a dot's hint stays after the zoom moved the dot away`);
         for (let k = 0; k < 6; k++) { await page.mouse.wheel(0, 120); await settle(60) }

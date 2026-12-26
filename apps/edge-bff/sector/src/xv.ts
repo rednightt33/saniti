@@ -21,6 +21,7 @@ import { equalWidth, gapAt, gapExtrasLR } from '../../shared/table-fit.ts';
 import { morph, morphOne, morphing } from './morph.ts';
 import { labelInk } from './charts.ts';
 import type { StocksFile } from './types.ts';
+import { dotAt } from './scat.ts';
 import { secC } from './sector-colors.ts';
 import { QUAD_HUE, QUAD_ORDER, QUAD_TEXT, quadName, quadNameW, quadTints } from './quad-colors.ts';
 export { secC };
@@ -619,7 +620,7 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
   fresh(o.id, z, () => o.view?.(null), told => told === null);
   // SECTOR-QA-20261214 (C-05, F-03): Reset sits in a band above the plot, so it never covers a quadrant's name or a dot
   const P = { L: 70, T: 30, R: Wd - 16, B: H - 44 };
-  let ax: AxLayer | null = null, dots: { p: XPoint; x: number; y: number }[] = [], hov: XPoint | null = null;
+  let ax: AxLayer | null = null, dots: { p: XPoint; x: number; y: number; r: number }[] = [], hov: XPoint | null = null;
   /* EXEC-SMOOTH-SCATTER (opsi B, go 2026-12-14): the picture on a canvas (shared/smooth-scatter.ts): the grid moves with the
      points, the axis numbers fade, the points grow a little as the view zooms in, a zoom glides 350 ms; the svg above it
      keeps the crosshair and the axis chips */
@@ -658,11 +659,11 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
         if (sel && p.n === sel.n) continue;                 // the selection is drawn once, in ink at its own size (opsi 2)
         const cxp = X(p.x), cyp = Y(p.y), op = Math.min(1, (p.op ?? 1) * (x.hl ? (hit(p) ? 1.4 : 0.18) : 1)), r = k.r(p.r);
         k.dot(cxp, cyp, r, { fill: p.fill, op, stroke: p === hov ? 'var(--text-2)' : p.stroke || 'var(--surface)', sw: p === hov ? 1.6 : p.sw ?? 1.2, sop: 1, n: p.n, tag: 'pt' });
-        dots.push({ p, x: cxp, y: cyp });
+        dots.push({ p, x: cxp, y: cyp, r });
         if (p.label && (!x.hl || hit(p))) { labs.push({ x: cxp, y: cyp, r, text: p.label, strong: !!p.strong, w: p.label.length * (p.strong ? 6.6 : 6.1) + 2 }); labP.push(p) }
       }
       if (sel) { const sx = X(sel.x), sy = Y(sel.y), r = Math.max(5.5, k.r(sel.r));
-        if (sx >= P.L - 1 && sx <= P.R + 1 && sy >= P.T - 1 && sy <= P.B + 1) { k.dot(sx, sy, r, { fill: 'var(--text)', stroke: 'var(--surface)', sw: 1.5, n: sel.n, tag: 'selo' }); labs.push({ x: sx, y: sy, r, text: sel.label || sel.n, strong: true, w: (sel.label || sel.n).length * 6.6 + 2 }); labP.push({ ...sel, lc: 'var(--text)', strong: true }); dots.push({ p: sel, x: sx, y: sy }) } }
+        if (sx >= P.L - 1 && sx <= P.R + 1 && sy >= P.T - 1 && sy <= P.B + 1) { k.dot(sx, sy, r, { fill: 'var(--text)', stroke: 'var(--surface)', sw: 1.5, n: sel.n, tag: 'selo' }); labs.push({ x: sx, y: sy, r, text: sel.label || sel.n, strong: true, w: (sel.label || sel.n).length * 6.6 + 2 }); labP.push({ ...sel, lc: 'var(--text)', strong: true }); dots.push({ p: sel, x: sx, y: sy, r }) } }
       M.placeLabels(labs, { x0: P.L + 2, y0: P.T + 2, x1: P.R - 2, y1: P.B - 2 }, qbox, dots.map(d => ({ x: d.x, y: d.y, r: k.r(d.p.r) }))).forEach(l => k.text(labs[l.i].text, l.x, l.y, { c: labP[l.i].lc || 'var(--text-2)', font: `${labP[l.i].strong ? 700 : 500} 10.5px`, halo: 3, tag: 'xv-lbl' }));
     });
   };
@@ -674,9 +675,8 @@ export function scatterChart(x: XV, box: HTMLElement, o: XScatOpts) {
   let vt = 0;
   // the table follows the view once it rests (a table drawn in the middle of a glide cost a frame)
   const tell = () => { clearTimeout(vt); vt = window.setTimeout(() => atRest(box, () => { const full = z.x0 <= F.x0 + 1e-9 && z.x1 >= F.x1 - 1e-9 && z.y0 <= F.y0 + 1e-9 && z.y1 >= F.y1 - 1e-9; TOLD.set(o.id, full ? null : { ...z }); o.view?.(full ? null : { ...z }) }), 140) };
-  // the dot under a point (svg px): the nearest within 14 px, or within its own radius and 3 px
-  const nearAt = (mx: number, my: number) => { let best: { p: XPoint; x: number; y: number } | null = null, bd = 196;
-    for (const d of dots) { const q = (d.x - mx) ** 2 + (d.y - my) ** 2; if (q < Math.max(bd, (d.p.r + 3) ** 2)) { bd = q; best = d } } return best };
+  // the dot under a point (svg px), by the page's one rule (scat.ts dotAt); its reach 14 px, or its own radius and 3 px
+  const nearAt = (mx: number, my: number) => dotAt(dots, mx, my, d => Math.max(14, d.r + 3));
   const hoverAt = (mx: number, my: number) => {
       const best = nearAt(mx, my);
       const was = hov; hov = best ? best.p : null; if (was !== hov) smoothRepaint(box);
