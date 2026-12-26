@@ -11957,6 +11957,19 @@ in its staleness check.
   (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
+### M1177 — Binance's futures archive holds other coins under today's codes, dead contracts with files, months with days missing and columns empty for most of a year (found 2026-12-26 by its author while preparing EXEC-ASSET-DERIVATIVES; handled in the loader in `062145cca` on the session branch, not deployed; tested by its author only)
+
+- **Symptom:** a list of contracts made from the archive's folders matched the coins by code and would have given nine dead contracts (RAY, FTT, SC, DGB, SNT, ORBS, XCN, FUN, AI) and one of another coin (ONE); the history of LITUSDT and PUMPUSDT jumps 6.3 and 0.13 times
+  over a stop of 325 and 26 days.
+- **Verified in the files (2026-12-26):** a contract that ended keeps a daily file with volume 0; LITUSDT did not trade from 2025-02-01 to 2025-12-22 and PUMPUSDT from 2025-06-14 to 2025-07-09; the monthly files of 29 contracts lack 26 to 28 February 2022 (SOLUSDT's daily files have
+  them); both top trader ratios are empty for most of 2022-01-22 to mid December 2022 (BTC, ETH, ADA, 1000SHIB, every fourth day read); TRBUSDT has a file dated 1993. **Suspected, not verified:** that the older LITUSDT and PUMPUSDT are other coins (from the price alone).
+- **General class (M1038):** a source that keeps history by code, whose folders say what once existed, not what trades. Spot pairs (LUNAUSDT before 2022-05-31), other exchanges' archives, futures roots, reused stock tickers. It does not reach a series matched candle by candle with a stored one.
+- **Solution (permanent, data layer):** `derivatives.py` cuts at a quiet spell of over 7 days that ends more than 3 times away, holds a contract that does not follow the asset's own daily closes, reads days a month lacks from the daily files, writes no hour without a trade, and
+  leaves an empty reading NULL. A spot hour is stored only when its candle equals the stored one.
+- **Does not cover:** a code reused within 7 days or at a similar price, when the asset has no own closes that far back.
+- **Status:** in `062145cca` on the session branch, not deployed. `test_derivatives.py` (16), and ten coins loaded from the real archive into a scratch database. Tested by its author only.
+- **Lesson for new data:** match by price and trading, never by a folder's name; count the hours a file should have; look at each column per year before promising a period.
+
 ### M1176 — The search of a new tab knew no coin, and wrote "Undefined" for a share without a sector: it was a copy of the Terminal's (found 2026-12-26 by its author; there since the coins came, `d1a8ff333`; fixed in `b21ab356f`, on the beta since `4d75dfd96` (2026-12-26, edge-bff `9ca49366`); tested by its author only)
 
 - **Symptom:** "btc" in a new tab finds nothing, though the Terminal's search finds BTCUSDT (register UD715 b, asked 2026-12-26). A share whose sector is not known reads "Undefined" there and "Other" in the Terminal; a company whose name starts with the typed word stands
