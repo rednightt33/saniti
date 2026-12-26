@@ -29,3 +29,4 @@
 @container qlist (max-width:560px){.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 72px}.qwin.nw .qrow>.qnm{grid-row:1}.qwin.nw .qrow>:is(.fo,.qv,.qp){grid-column:1/-1}.qwin.nw .qrow>.qact{grid-column:2;grid-row:1}}
 @media(max-width:1130px){.qwin.nw .qwin-t{flex-wrap:nowrap}.qwin.nw .qwin-t .searchbox{min-width:0}}
 @media(max-width:760px){.qwin.nw .qwin-g .qri{flex:none;min-height:32px}}
+.qwin.nw .lnk{white-space:nowrap}@media(max-width:760px){.qwin.nw .qwin-f{flex-wrap:wrap;gap:4px 12px}}
