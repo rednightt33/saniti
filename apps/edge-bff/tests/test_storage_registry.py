@@ -30,6 +30,7 @@ ENTRY = re.compile(r"\{ key:'((?:[^'\\]|\\.)*)', match:'(exact|prefix)', area:'(
 DYNAMIC = {
     ('static/edge-app.js', 'key'): ['edge-pins-height', 'edge-pins-open', 'edge-flow-open', 'edge-side-attach:', 'edge-sources-open:'],
     ('terminal/src/ui/reorder.ts', 'key'): ['ml.stats.order', 'ml.broker.order'],
+    ('screener2/src/page.ts', 'k'): ['scrn.saved', 'scrn.cols', 'scrn.order', 'scrn.panes'],   # its one reader and writer, `store`
     ('terminal/src/app/layouts.ts', 'k'): ['ml.ind.v1', 'ml.tf', 'ml.legend.hidden'],
     ('terminal/src/app/indMenu.ts', 'k'): ['ml.ind.box', 'ml.ind.navw'],
     # EXEC-SYNC-15DES SY6: the settings of charts 2-4 go when the principal does not hold the grid (every key under mc.)
@@ -182,6 +183,7 @@ SYNCED = {'edge-model-choice', 'ml.symbol', 'ml.tf', 'ml.fi.metric', 'ml.chart.s
           'ml.session.lines',   # EXEC-TERMINAL-SESSION-TOGGLE (UD49, 2026-11-24): kept with the layout, like ml.chart.style
           'ml.view',            # EXEC-REFINE-23DEC D27 (UD609 A, 2026-12-24): the view each chart was left with
           'edge-workspace-account',   # EXEC-REFINE-23DEC D11 (UD518 A, 2026-12-23): the account's copy of the open tabs
+          'scrn.saved', 'scrn.cols',   # EXEC-SCREENER-SIMPLE stage 3 (2026-12-26): the new Screener's saved screens and extra columns
           'edge.pattern_poles'}   # EXEC-CHART-PATTERNS PS-R2 (CP62 2B, 2026-12-18): kept per account, with "Reset to EDGE target"
                                   # (named 'edge.chart_patterns.poles' until ERRORS M926: a key names no lab item)
 

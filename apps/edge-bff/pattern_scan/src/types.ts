@@ -38,7 +38,9 @@ export interface Result {
     (edge-bff's `fresh` false) or has none: a Screen would bring them up to date */
 export interface Stored { result: Result; stale: Tf[] }
 /** POST /scan and GET /scan/{key}: done with its result, or running with the share of the stocks scanned */
-export type ScanAnswer = { state: 'done'; key: string; result: Result } | { state: 'running'; key: string; progress: number };
+export type ScanAnswer = { state: 'done'; key: string; result: Result } | { state: 'running'; key: string; progress: number; timeframes?: Shares };
+/** CP246: each timeframe's share of its stocks scanned, 0 to 1 (1: finished and stored); the server's 202 names them */
+export type Shares = Partial<Record<Tf, number>>;
 /** the chart's bars of one stock (api.ts barsOf, from the stock's published files, CP70 B): about one year (or, for a pattern
     that starts at `from`, as far back as its first view needs, D5, api.ts windowRows), the newest
     last (1D a date; 4h, 1h, 15m "YYYY-MM-DD HH:MM" WIB, the bar's open time) */

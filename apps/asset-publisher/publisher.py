@@ -882,6 +882,7 @@ MODES = ('daily', 'backfill', 'logos', 'verify', 'cleanup', 'neighbours')
 
 
 # ---- the hourly run tells when it is in trouble (EXEC-CRYPTO-PAGES UD706, the user 2026-12-25: "Setuju semua usulan") -------------
+NOTIFY_RETRY_DELAYS = (2, 4, 8, 15, 30, 60, 60)      # seconds between the tries: about 3 minutes, telegram-monitor's wake (ERRORS M662, one schedule in every sender)
 NOTIFY_SOURCE = 'Asset_Publish'         # apps/telegram-monitor parse_asset_publish: one fixed shape per event
 LATE_S, REPEAT_S = 3 * 3600, 6 * 3600   # no run ended for this long: late; a failure that goes on is told again after this long
 RUN_KEY, ALERT_KEY = 'run.json', 'alert.json'    # under assets/v1/: when the last run ended; the trouble told and not yet over
@@ -896,7 +897,7 @@ def notify(event, details, now=None):
         return False
     name = f"asset-publish-{event}-{dt.datetime.fromtimestamp(now or time.time(), dt.timezone.utc).strftime('%Y%m%dT%H%M%S')}"
     body = json.dumps({'source_table': NOTIFY_SOURCE, 'execution_id': name, 'details': {'event': event, **details}}).encode()
-    for wait in (2, 4, 8, 15, 30, 60, 60, None):
+    for attempt in range(len(NOTIFY_RETRY_DELAYS) + 1):
         try:
             request = urllib.request.Request(url, data=body, method='POST', headers={'Content-Type': 'application/json', 'X-Notify-Secret': secret})
             with urllib.request.urlopen(request, timeout=20):
@@ -904,8 +905,8 @@ def notify(event, details, now=None):
                 return True
         except Exception as e:  # noqa: BLE001 - the class only: the request holds the secret
             log('notice_failed', notice=event, error=type(e).__name__)
-            if wait:
-                time.sleep(wait)
+            if attempt < len(NOTIFY_RETRY_DELAYS):
+                time.sleep(NOTIFY_RETRY_DELAYS[attempt])
     return False
 
 

@@ -782,8 +782,9 @@ class PatternScan:
         if all(p['kind'] in ('stored', 'inline') for p in parts.values()):
             gz, etag = await self.merged(session['profile'], parts, key)
             return self.packed_response(request, gz, etag)
-        progress = sum(1.0 if p['kind'] in ('stored', 'inline') else p.get('progress', 0.0) for p in parts.values()) / len(parts)
-        return JSONResponse(status_code=202, content={'state': 'running', 'key': key, 'progress': round(min(progress, 0.999), 3)},
+        shares = {tf: 1.0 if p['kind'] in ('stored', 'inline') else round(min(p.get('progress', 0.0), 0.999), 3) for tf, p in parts.items()}
+        return JSONResponse(status_code=202, content={'state': 'running', 'key': key, 'progress': round(min(sum(shares.values()) / len(shares), 0.999), 3),
+                                                      'timeframes': shares},      # CP246: 1 = that timeframe is finished and stored
                             headers={'Cache-Control': 'private, no-store'})
 
     async def merged(self, profile, parts, key, extra=None):

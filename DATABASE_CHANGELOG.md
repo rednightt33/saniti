@@ -1,5 +1,13 @@
 # Database changelog
 
+## 2026-12-26 — EXEC-SCREENER-SIMPLE stage 3: the new Screener tab's right and the screener-table service's account (IDX Postgres)
+
+- **The user's go (2026-12-26):** "Pasang di beta" (UD920; RAILWAY_CHANGELOG.md holds the question).
+- **`20261226_010_edge_bff_screener2_capability.sql`** (sha256 `12f90db6…`) and **`20261226_011_terminal_screener_table_account.sql`** (`87c6fc27…`), on orc-test-runner with `migration_job.py`: rehearsed (job `3a9694dd`, rolled back), then applied (job `7ac81d98`, 11:19 UTC). Expand-only, one row each.
+- **Read back:** `edge_bff.capabilities` holds `screener2.view` (a flag, no data scope; 82 rows in all), no row of `plan_capabilities` names it; `terminal.subscriber` holds `screener-table@terminal.local` (kind `service`, expiring 2100-01-01, no usable password), read by `terminal_runtime`.
+- Another migration of the same day has the number 010 too (`20261226_010_edge_bff_pattern_scan_candles.sql`, another session's, applied minutes later): the names differ, both are applied, neither is renamed.
+- **DATABASE_SCHEMA.md:** unchanged (it covers the schema `public`).
+
 ## 2026-12-26 — EXEC-CHART-PATTERNS CP241: a table for the candles of Pattern Scan's newest results
 
 - **The user's go (2026-12-26):** "Deploy ke beta", to "Deploy semuanya ke beta sekarang?", asked with the empty table it adds (CP242, CP243).

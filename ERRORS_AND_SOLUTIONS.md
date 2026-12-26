@@ -9997,7 +9997,7 @@ in its staleness check.
 - **Why nobody had met the wait before (the user: "Seingat saya seharusnya ini tidak terjadi deh. Pada mesin sebelumnya."):** the wait was there; the 11:00 slot took it. From 22 to 25 December every scan in the worker's log was the slot's (04:00 to 04:12 UTC, both profiles), none a Screen's, so every Screen was answered from storage. On 25 December two things made the stored results old after that slot: the 4h price file was published again (`e1751829` at 11:00 WIB, `2b01ebd8` by 22:08 WIB), and the engine changed twice.
 - **Lesson:** the before-and-after of an engine change carries the milliseconds a stock beside the counts.
 
-### M1340 — Chart patterns: the sideways channel draws its lines at the farthest wicks and so misses most channels the eye sees (found 2026-12-25 by the main agent on gallery SE1, confirmed by the user's answers; fixed on the session branch in `536d7df99`, `1a60a1ab6`, `73c66bdeb`, `bc32a709d`, `7721b2ade`, `b55f4575d`, `adc8ac558`, `b4111a1a4`, `b6bb7f78b`, not deployed, tested by its author only, EXEC CP221)
+### M1340 — Chart patterns: the sideways channel draws its lines at the farthest wicks and so misses most channels the eye sees (found 2026-12-25 by the main agent on gallery SE1, confirmed by the user's answers; fixed in `536d7df99`, `1a60a1ab6`, `73c66bdeb`, `bc32a709d`, `7721b2ade`, `b55f4575d`, `adc8ac558`, `b4111a1a4`, `b6bb7f78b`, on the beta since `394d2ea03` (2026-12-26, edge-bff `552e7ea8`, pattern-worker `bd0b8a52`), tested by its author only, EXEC CP221)
 
 - **Symptom:** of 32 sideways channels the agent marked by eye on plain charts, the engine shows the same box for 10, another box in the same place for 8 and none for 14. The user accepted 20 of the 24 shown to them and refused none.
 - **Verified cause (`verification/chart_patterns/sideways_eye_rules.ts`, the engine's rules on the marked boxes):** `apps/edge-bff/chartpatterns/src/sideways.ts` puts the upper line at the highest high and the lower line at the lowest low of the box. One long wick moves a line for good: the box is 1.5 times as tall as the accepted one at the median, the price turns at the accepted lines and seldom comes near the wick again (fewer than two touches: 18 of 32), and the close that leaves the accepted box has not passed the wick (19 of 32). Boxes longer than 60 bars are refused (5 of 32).
@@ -10016,7 +10016,7 @@ in its staleness check.
 - **Not covered:** a channel still unbroken is not listed; a lower timeframe's V may still show.
 - **Status:** on the session branch, waits for the full checks and the user's word on a deploy (EXEC CP225, CP233).
 
-### M1343 — Chart patterns: the first bar of a sideways box, and the touch that becomes the breakout, count as swings (found 2026-12-26 by the user on gallery SM7, v03, v04, v15, v16; fixed on the session branch in `b4111a1a4`, not deployed, tested by its author only)
+### M1343 — Chart patterns: the first bar of a sideways box, and the touch that becomes the breakout, count as swings (found 2026-12-26 by the user on gallery SM7, v03, v04, v15, v16; fixed in `b4111a1a4`, on the beta since `394d2ea03` (2026-12-26, edge-bff `552e7ea8`, pattern-worker `bd0b8a52`), tested by its author only)
 
 - **Symptom:** v03 "tidak ada 1 pun menyentuh horizontal line bawah"; v04 "sekalinya disentuh malah langsung breakout"; v15 "titik A kurang jelas that they are a swing high"; v16, the user's red upper line at the first real top, under the engine's.
 - **Verified cause:** `sideways.ts` read the turns inside the box alone. The bar it starts on is its first extreme whatever the price did before: a bar the price falls through on its way down became the first top and set the upper line, the second candle of a rise the first bottom. The last turn, still running at the breakout, counted too.
@@ -10025,7 +10025,7 @@ in its staleness check.
 - **The user's proposal, EDGE Price Structure:** measured on the accepted boxes of the chart's own timeframe: its swings, marked by momentum, leave two thirds of them without three; its principle is used, not its marks.
 - **Status:** on the session branch; the beta's engine reads no turns at all. Goes with M1340.
 
-### M1342 — Chart patterns: one sideways channel is shown twice, the second time with its line pulled up by the first try at a breakout (found 2026-12-26 by the user on gallery SM5, t01; fixed on the session branch in `b55f4575d`, not deployed, tested by its author only)
+### M1342 — Chart patterns: one sideways channel is shown twice, the second time with its line pulled up by the first try at a breakout (found 2026-12-26 by the user on gallery SM5, t01; fixed in `b55f4575d`, on the beta since `394d2ea03` (2026-12-26, edge-bff `552e7ea8`, pattern-worker `bd0b8a52`), tested by its author only)
 
 - **Symptom:** gallery SM5 t01, "line atas mulai dari titik merah seharusnya": the user drew the upper line a tenth of the height under the engine's, over the channel's tops, and the breakout three candles earlier.
 - **Verified cause:** the engine had found just that box (its line at the user's, its breakout three candles before). One candle then closed back inside, and `sideways.ts` `again` took that for the end of the structure, so the next close outside made a second box, over nearly the same bars, whose highest body was the first try's. The same on t14, s02 and s10. Of 2,623 boxes shown on the answered charts 366 were such seconds.
@@ -10034,7 +10034,7 @@ in its staleness check.
 - **Cost:** the user had accepted 52 of 69 such seconds; of the accepted boxes 21 fewer are shown as the very same box, their first version stands in their place.
 - **Status:** on the session branch; the beta's engine has the rule before it (one close past the middle of the second box: M1340). Goes with M1340.
 
-### M1341 — Chart patterns: a sideways box that breaks down counts its middle crossings otherwise than one that breaks up (found 2026-12-26 by the main agent on gallery SM4; fixed on the session branch in `7721b2ade`, never deployed, tested by its author only)
+### M1341 — Chart patterns: a sideways box that breaks down counts its middle crossings otherwise than one that breaks up (found 2026-12-26 by the main agent on gallery SM4; fixed in `7721b2ade`, on the beta since `394d2ea03` (2026-12-26, edge-bff `552e7ea8`, pattern-worker `bd0b8a52`), tested by its author only)
 
 - **Symptom:** gallery SM4 showed box s05, which the user doubted, with 7 crossings of its middle; the labels read 5 on the same bars, under the limit of 6 in force. Three of the gallery's 24 boxes differed (s01 11 and 9, s05 5 and 7, s22 11 and 14), all broken downwards.
 - **Verified cause:** `sideways.ts` `boxFigures` put a close on the upper half when `y >= mid`. The engine reads a box that breaks down upside down, and there the same close exactly on the middle falls on the other half; the labels read every box the right way up. On a cheap stock whose box is a few price steps high many closes stand exactly on the middle.
@@ -10342,13 +10342,23 @@ in its staleness check.
 - **What it does not say:** nothing about the page is known to be wrong; the parts before that step ran.
 - **Owner:** the chart-patterns work (`CHART_PATTERNS.md`), at its next change of the engine or of I68: choose the pattern from what the engine gives, and write the report also when a part throws.
 
-### M1195 — The Radar's "Day N" card did not come back on the same tag after a scroll (found 2026-12-26 by its author while UD659's card was built; there since UD658; fixed in `453ef7022`, on the branch, not deployed; tested by its author only)
+### M1195 — The Radar's "Day N" card did not come back on the same tag after a scroll (found 2026-12-26 by its author while UD659's card was built; there since UD658; fixed in `453ef7022`, on the beta since `add76fdad` (2026-12-26, edge-bff `5b668214`); tested by its author only)
 
 - **Symptom:** the pointer rests on "Day N", the page or the row scrolls a little, the card goes away; moving the pointer on the same tag does not bring it back until it has left the tag.
 - **Verified cause:** the card was put away by the scroll, and shown only at `pointerover`, which the browser sends when the pointer enters another element, not when it moves on the one it is on (measured: shown, scroll, a move of 6 px: hidden before, shown now).
 - **Solution (permanent):** `apps/edge-bff/radar/src/app.ts` has one tooltip for the day tags and for the boxes of the stock's row; it listens to the moves as well, and keeps the card on the box the keyboard is on (the focus itself scrolls the page).
 - **Test:** `tests/look/check3.mjs` "UD659 the card of a box … back after a scroll", "by the keyboard a lit one says it in focus".
 - **Lesson:** a card that a scroll hides needs a way back that does not ask the reader to leave first. Fix tested by its author only.
+
+### M1196 — The brokers' colours in Loaders cannot be told apart (found 2026-12-26 by the user on the beta: "warnanya benar-benar sulit untuk dibaca. Across broker"; there since UD658; fixed in `5fc2dd7c4`, on the branch; tested by its author only)
+
+- **Symptom:** in Profile + days and Profile + zone the net buyers are browns, oranges and yellows and the net sellers greys; the reader cannot tell which broker a bar belongs to. The days at the chart's foot mix the same colours with grey and a white cut through many bars.
+- **Verified cause:** (1) the colours of a side were one family stepped in light and dark. Measured in OKLab, times 100, where 15 is what an eye with full colour vision needs: at Top 5 the closest pair of buyers stood 7.4 apart, of sellers 9.1. (2) A colour belonged to a place in the list (`LOAD_COLORS[j]`), not to a broker, so another period or Top repainted a broker. (3) The bars were drawn at 82 % over the chart, which brings every colour closer to the next. (4) The foot's height limit was computed from the coloured part alone, so the grey on top passed it and the bar was cut.
+- **General class:** a set of colours for things (brokers, sectors, lines) chosen by eye, by steps of one hue, and given out by place. The same mechanism: the Lines view of Loaders (`LOADER_COLORS`, by place; asked in UD660, not changed), Broker Inventory's palette (by broker since EXEC-TERMINAL-REFINE R4, but its closest pair stands 8.6 apart and two of its colours stand 4 and 5 from the candles' green and red; measured, not changed). Not of this class: a heat scale, where neighbours are meant to be alike.
+- **Solution (permanent):** `data/loadersView.ts`: warm colours for buyers, cool for sellers, greens for the brokers the user added, the first five of a side 14 or more apart (8 or more to a colour-blind eye); `holdColors` gives them by broker with the registry Broker Inventory uses (`data/brokerColors.ts`, which now takes a limit so a short list keeps to the first five); bars in full colour with a 1 px gap; the days in the candles' green and red, two tones; the limit computed from the whole bar.
+- **Not covered:** the sellers' fourth and fifth colours stand 14.3 apart, a little under 15; the second five of a long list 9.7.
+- **Test:** `tests/data/loaders_views.test.ts` "the brokers' colours" measures every pair; `loaders_views_check.mjs` reads the painted days, both cards, and a broker's colour over Top 3, Top 5 and another timeframe. Beside the agreed mockup: 0 px different at Top 3 and Top 5.
+- **Lesson:** a categorical palette is measured pair by pair before it is shown, and a colour belongs to the thing, not to its place. Fix tested by its author only.
 
 ### M1301 — Chart patterns: a candidate whose rules fail when it expires is listed as an expired pattern of its type, and picked over a twin whose rules hold (found 2026-12-19 by the main agent while tracing the user's falling-wedge cases, ANTM daily; open, waiting for the user's decision CP192)
 
@@ -23770,6 +23780,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson for new checks:** a probe on the beta's account never draws, adds an indicator, saves a layout or changes a
   setting; a gesture that saves runs on the stand-in server. Status: closed.
 
+### M1140 — Four line pointers of SCREENER_ONBOARDING.md stale after the M1122 fix: the Backtest look-ahead gate red on `e4ccb0a42` (found 2026-12-25 by CI; the same as M1141, on `main`; no application code)
+
+- **Symptom:** the run's screener-worker job failed `onboarding_pointers.test.ts` (one test; the other five jobs green). Nothing on the beta is affected.
+- **Root cause (VERIFIED, the job's log):** `79978a4ab` added three lines to `apps/edge-bff/app/screener.py`; the document cites four places below them.
+  The author ran edge-bff's tests of the change and not this one, which lives with the screener-worker's.
+- **General class:** KS-30, a document that cites line numbers of a file changed elsewhere (M1085 the same). Every file the document cites can cause it.
+- **Solution:** the four pointers moved by three lines; the test passes.
+- **Status:** closed: on `main` by the other session's fix of the same defect (M1141, `6589c01d3`), merged into this branch 2026-12-25. Tested by CI's own test.
+- **Lesson:** after a change of a file a guide cites, run `apps/screener-worker/tests/onboarding_pointers.test.ts` too (`grep -l "<file name>:" *.md` finds the guides).
+
 ### M1122 — A deploy of the beta wakes the sleeping workers: the old edge-bff closes connections it kept to them (found 2026-12-25 from the user's question; the screener-worker's part fixed in `79978a4ab`, on the beta since `e4ccb0a42` (2026-12-25, another session's push of 03:34 UTC, read from the beta's `/version` before the push of `4d7a725b8` and recorded with it); tested by its author only)
 
 - **Symptom:** the user, 2026-12-25: "saya lihat dari kemarin screener worker ini nggak tidur". It does sleep, but on
@@ -23824,9 +23844,10 @@ view; a client-supplied id is checked against the caller's ownership on every pa
   quiet time and nothing at the end, and the defect shown without it; reuse; a slow answer not cut; a failed call; only the
   screener-worker's client), red when the closing or the count of open answers is taken out. `test_screener.py` 43 and
   `test_pattern_scan.py` 32 passed.
-- **Status:** fixed in `79978a4ab` for the screener-worker, on the branch, not deployed. Tested by its author only (ledger
-  `errors/M1122`). The deploy that brings it still wakes the worker once: the edge-bff it replaces is the old one. To read
-  after the next deploy but one: no start of the screener-worker within a minute of edge-bff's own start without a request.
+- **Status:** fixed in `79978a4ab` for the screener-worker, on the beta since `e4ccb0a42` (2026-12-25). Tested by its author
+  only (ledger `errors/M1122`). The deploy that brought it still woke both workers, at the stop of the old edge-bff
+  (03:35:22 UTC; the new one had started at 03:35:04), with no request: the defect seen once more, and again not at the start.
+  To read at the next deploy of the beta: no start of the screener-worker at the stop of the replaced edge-bff.
 
 ### M1067 — Screener mockup (option B): the two windows redrawn by hand were not the page's own, and the results table's gaps were uneven (found 2026-12-24 by the user; fixed in the mockup, no app code changed; tested by its author only)
 
@@ -24592,6 +24613,165 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Missed before the deploy, found by CI (2026-12-25 15:00 UTC, Backend tests of `de61b0058`):** `apps/edge-bff/tests/test_rights_first_paint_browser.py` (M1080) still asked for the title's height plus 22 px over every drawing: 4 tests red, the page right (55 px over the bars for a title of two lines). Written to the new rule, both ways, in `cc402300e`: 26 passed. It was not seen earlier because the tests run before the deploy were the Terminal's and the look checks, and the Backend tests of `d72736a0d` were cancelled on `main` and on the branch by later pushes.
 - **Lesson 2:** a changed rule is searched in the tests of every app (`apps/*/tests`, `verification/`) by the figure it changes, here `scaleMargins`, before the deploy is asked; a cancelled CI run is an unread one.
 
+
+<!-- M1240 to M1251 were M1190 to M1201 until the merge of `main` `b4e298511` (2026-12-26), whose own entries hold those numbers -->
+### M1240 — The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it (found 2026-12-25 when the user asked "cek lagi apakah sudah di apply di HTMLnya"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
+
+- **Symptom (measured on the mockup):** (1) every press wrote the whole table again; a border's drag took 47 ms of style work a move at a 4x slower processor. (2) In the Add window 61 rows
+  broke their settings in the middle of a group. (3) On a touch screen the area of a preset's "!" covered the page, so other buttons did not answer. (4) "Try again" was in the page and not shown, and the broker list opened behind the window.
+- **Verified cause:** (1) `innerHTML` a part at a time; the panel's width was a CSS variable that every node under the grid inherits, so each move gave thousands of nodes a new style.
+  (2) `flex-wrap` over label and control pairs of unequal width. (3) `.hit` (edge-canonical.css) needs a positioned element; a class with `all:unset` in a later layer took the position away, and the 44 px box grew to the page. (4) two rules of the template's style sheet (`.stale .btn{display:none}`, a pop under the window's z-index).
+- **General class:** KS-13, KS-36, KS-04, KS-08. (1) holds for every page that drags a width through a variable; (3) for every control that takes `.hit` and unsets its look.
+- **Solution (permanent, in the mockup):** the text of a part is compared and only the nodes that differ are written; the width variable is registered `inherits:false` (`@property`), 5.5 ms a move; the settings stand in a grid under their columns;
+  a position given to each unset control; the two rules replaced. The page's own copies of the number formats, the sort rule and the search were replaced by the shared ones.
+- **Verification:** `gates.cjs` (performance at 940 stocks, slow and failed answers, gaps, whole rows, touch areas) and the KNOWN SLOP probe at 15 widths, light and dark: only the template's blue Add button is reported (KS-06). Tested by its author only.
+- **Seen after it was sent (the user, 2026-12-25: "gambar masih berantakan sih"):** the widths between 430 and 1152 px were on no list of the check, and the app's side panel is one of them: at 768 px a row of ticks stood past its card, at 1024 px the Add button was cut; two menus (More, Sectors) took the look of other parts because the menu's name was its class. Fixed the same day; measured at 620, 768, 900, 1024 and 1100 px, and every menu (`gates.cjs` look).
+- **Does not cover:** the pages that exist were not searched for (1) and (3); proposed as a search before the new page's stage 3.
+- **Lesson:** the checklist is run on a mockup before it is shown, not after the user asks; a touch area is tested by asking which element answers at each control's middle.
+- **Numbering:** written as M1151 on the branch; main's M1151 is the Terminal's ticker search, M1158 is main's too, so this one is M1240 (2026-12-26)
+
+### M1241 — A box ticked in the new Screener's filter bar went to another row (found 2026-12-26 by the user on version 1 of the HTML: "liat 1 dan 2 box merah saya cek malah pindah ke row paling awah"; a mockup on made-up data, `verification/screener/new_screener/`; no application code)
+
+- **Symptom.** With "Hide stale" ticked, the box, its neighbours and the count of stocks moved from the first row of the bar to a third row that was not there before.
+- **Root cause (measured).** A choice changed the width of the bar's parts: "Reset filters" came into the row, and each button was as wide as its own text ("All sectors", "Consumer Non-Cyclicals +1"), so the row broke at another place. Version 2 had taken the
+  two boxes out of the row but kept the cause: over 18 widths and 12 choices, 1,206 of 4,320 positions of its controls changed.
+- **General class.** KNOWN SLOP KS-09: a control row whose parts are as wide as their state. Any bar of EDGE whose buttons show what is chosen, or that shows Reset, Clear or a count only at times.
+- **Solution.** Every filter button has a width of its own (its longest usual text; a longer one ends in "…" with the full text as its title, the "+2" always seen), Reset and "Near misses" keep their place when they have nothing to do, the two counts have room for three digits.
+  `gates.cjs still`: at 18 widths from 620 to 2,200 px no choice of a filter moves a control of the bar, of the results' head or of the page's head: 0 of 4,536.
+- **Status.** Fixed on the branch in the mockup; tested by its author only. The page built in stage 3 takes the same rule and the same gate.
+- **Lesson.** A layout checked in its first state is not checked: each state a person can put it in is measured against the first.
+
+### M1242 — A blank band between the last row and the foot of the new Screener's table (found 2026-12-26 by the user on version 3 of the HTML: "ini ada gap warna merah dekat kolom bottom"; a mockup on made-up data; fixed in `7ad6016c1`)
+
+- **Symptom.** 16 stocks in a window with room for 18: two empty rows between the last stock and "1-16 of 16". With 2 stocks the band was over ten rows high.
+- **Root cause (measured).** `fitRows` gave the table's box a fixed height, the whole rows the window has room for, whatever the number of rows in it. In five windows with many, some, few and no stocks the band was up to 377 px.
+- **General class.** KNOWN SLOP KS-02 and KS-05: a box fitted to the window and not to what it holds. The same mechanism: "Rows 10" in a tall window, a search in the table, an answer with no stock. Not a case: the builder beside it, a panel of steady height on purpose.
+- **Solution.** The window's room is now the most the box may take (`max-height`), its height is its rows'; the card ends under its foot. The builder and the detail keep the window's height (`--fit`), so a short list does not squeeze them.
+  `gates.cjs look`: five windows, many, some, few and no stocks, 10 and 25 rows a page; it fails on the box of version 3.
+- **Status.** Fixed on the branch in the mockup; tested by its author only. The page built in stage 3 takes the same rule and gate.
+- **Lesson.** The "whole rows" check only looked at a table with more rows than room; a list is measured with fewer rows than room too.
+
+### M1243 — The new Screener's HTML was slow to open: it carried the older Screener's whole engine (found 2026-12-26 by the user: "ini HTML statis, tapi load nya saja lumayan berat"; a mockup on made-up data; fixed in `7ad6016c1`)
+
+- **Symptom.** 1,895 KB; 0.6 s of work before the page stood still in the agent's container, 3.7 s on a processor four times slower.
+- **Root cause (measured).** The mockup's server was the older Screener's engine with its registries (about 1 MB of script), a catalog of 470 KB for it, and an invented market it computed on every opening; 138 KB of an older page's styles for one window. The page itself is 55 KB.
+- **General class.** KNOWN SLOP KS-13: work done at each opening that could be done once, when the file is made. The page of stage 3 does not have it: its figures come from the service.
+- **Solution.** The engine runs when the file is built, once, for how each filter's figures spread (`sample.ts`); the browser draws invented figures from that and the service's own code (`apps/screener-table/src/screen.ts`) answers over them (`dummy.ts`). Styles no element can use are left out (`purge.mjs`).
+  403 KB; the first stocks stand after 0.11 s, 0.57 s on the slower processor. `look.cjs`: 112 states of the page, 106 thousand elements, no style or place differs from the page with every style. `gates.cjs load` holds the size and the time.
+- **Also found.** `gates.cjs still` (M1241) read the filter row by a class the new row does not have, so since `e24b2e43f` it measured the heads only and passed (KNOWN SLOP KS-29). It reads the row's buttons again: none moves at 18 widths, and it fails when two buttons are given the width of their text.
+- **Status.** Fixed on the branch in the mockup; tested by its author only.
+- **Lesson.** A mockup has a load budget like a page; and a check whose selector finds nothing must not pass.
+
+### M1244 — The new Screener's Add window: rows on their top edge, words where a choice belongs, groups that stayed behind the list (found 2026-12-26 by the user on version 4 of the HTML: "coba refer dari sisi alignment ke screener yang ada di main ... masih kurang rapi atau masih berantakan"; a mockup on made-up data; fixed in `d5de1b11e`, `8e607c00b`)
+
+- **Symptom.** A row's name, menus and button stood on its top edge beside taller settings; an indicator with one filter showed words that could not be changed ("Value now", "OBV vs its 20-day EMA") in the column of the menus; "Rp" pushed some numbers off the column's edge and "1000" was cut; the groups at the left did not follow the scroll.
+- **Root cause (measured).** Five columns aligned at their start, one of them empty or filled with words in 119 of 163 rows; the groups filtered the list instead of being its table of contents. The Screener on main had all of it right: rows centred, its condition column a menu in every row, a mark that follows the scroll.
+- **General class.** KNOWN SLOP KS-38 and KS-40: a window built anew beside one the user already uses, and not laid beside it. The same holds for every window of the new page that has a counterpart on main.
+- **Solution.** Condition is one column: one menu fills it, two share it; a signal has a menu too (Today, In the last). Units stand after the number. Name, condition, value and button on the row's middle; the settings as they were ("sudah bagus as is"). What a cell said in words is behind a "!" beside the name. The groups mark where the list is and a click goes there.
+  `gates.cjs look`: 163 rows in four windows, every part within 1.5 px of its row's middle, only menus in the condition, every number whole, 14 groups followed.
+- **Status.** Fixed on the branch in the mockup; tested by its author only.
+- **Lesson.** Before a window is drawn for a page that replaces another, the other's is opened beside it.
+
+### M1245 — At 125% zoom a line of the rows showed over a head that stays (found 2026-12-26 by the author while fixing M1244, in the Add window and the results table of the new Screener's mockup; fixed in `d5de1b11e`)
+
+- **Symptom.** With the page at 125% (a usual laptop setting) one row of points of the text under it showed above "INDICATOR" while the list scrolled; 232 of 255 in the results table, 17 in the Add window.
+- **Root cause (measured).** The scrolling box starts between two points of the screen (146.75 px); its clip and the staying head round to different points.
+- **General class.** KNOWN SLOP KS-36: a staying head measured at 100% only. Any `position:sticky` head at the top of its scrolling box.
+- **Solution.** The head carries a shadow of its own colour 2 px upward. `gates.cjs look` compares the strip over both heads at three scroll places, at 125% and 150%.
+- **Status.** Fixed on the branch in the mockup; tested by its author only. Not measured: the Screener on main and the other pages' heads.
+- **Lesson.** A head that stays is looked at in the zooms people use, not at 100% alone.
+
+### M1246 — The new Screener's catalog: a setting that changed nothing, and a number of brokers read in billions of rupiah (found 2026-12-26 by the sub-agent that rewrote the words, the second part by the author while checking it; fixed in `8e607c00b`, on the beta since `ac7f499eb`, 2026-12-26)
+
+- **Symptom.** EDGE Big-Trade Spike (FL54): the four choices of "Marked when" gave one answer. Broker Inventory (FL23): "Top 3, in %" was labelled "lots"; and with "Top 3, today" or "One broker" its filter "Brokers adding" (how many brokers) was divided by a billion, so "more than 2" never passed.
+- **Root cause (verified).** FL54's choices carried no parameter (`"s": {}`) although the engine has `spike_method` and `z_threshold`. The unit of a setting was applied to every filter of the indicator, by the same expression written in seven files, the comparison with the old Screener included, so that comparison could not see it.
+- **General class.** KNOWN SLOP KS-23 (one rule written in many places, the check's copy among them) and KS-21. Another case: any indicator whose setting changes its unit and that has more than one filter. Not a case: an indicator with one filter.
+- **Solution.** FL54's choices name their method and limit (21 more series, 2,015); FL23's figure is a percent; `unitOf` in `src/keys.ts` is the one rule: a setting's unit belongs to the indicator's first filter only. A test fails when two choices of a setting ask the same, and holds FL23's units.
+- **Status.** Fixed on the branch; `table.test.ts` 5 and `service.test.ts` 7 pass, on the invented market only: the real files were not calculated again. Tested by its author only.
+- **Lesson.** A setting in a catalog is checked for having an effect; a check that shares the rule it checks proves nothing about it.
+
+### M1247 — The new Screener's menus could not be scrolled to their end (found 2026-12-26 by the user on version 5 of the HTML: "scroll bar itu tidak bisa di scroll sampai bawah"; a mockup on made-up data; fixed in `45357fef9`)
+
+- **Symptom.** In More, the last row of groups stayed half under the foot whatever a person did. Measured then: Presets and Radar too, 21 to 100 px short of their end.
+- **Root cause (verified).** The page places an open menu again when anything scrolls, and that listener heard the menu's own list as well. Placing it measures the list at its full height first (to end on a whole row): the browser then pushes the scroll up by the part of a row, and the next step starts from there.
+- **General class.** KNOWN SLOP KS-10: a redraw or a new fit that loses the reader's place. Any list that is measured again by a listener on the document while it is the one scrolling.
+- **Solution.** A scroll inside the menu no longer places it, and a fit puts the list back where it was. New gate `gates.cjs ends`: every list a person can scroll is wheeled to its end in three windows, one at 125%, and its last item then stands whole in it.
+- **Status.** Fixed on the branch in the mockup; tested by its author only.
+- **Lesson.** The whole-row check looked at the top of each list; the end of a list is looked at too.
+
+### M1248 — The new Screener's builder was a white box down to the window's foot (found 2026-12-26 by the user on version 7 of the HTML: "juga ada kotak putih kosong, tidak terisi"; a mockup on made-up data; fixed in `759ea3508`)
+
+- **Symptom.** With two conditions the builder's card ended 270 px under its last button; with a saved screen, 550 px.
+- **Root cause (verified).** The fix of M1242 let the table end under its rows and kept the builder at the window's height on purpose (`--fit`). The same mechanism, left open for one card.
+- **General class.** KNOWN SLOP KS-02 and KS-24: a rule put right on one card and not on its neighbours.
+- **Solution.** Every card of the page is as tall as what it holds, at most to the window's foot; what is more scrolls inside and fades there. `gates.cjs look`: the builder with 0, 1, 2 and 12 conditions in five windows.
+- **Status.** Fixed on the branch in the mockup; tested by its author only.
+- **Lesson.** A part kept as it was "on purpose" beside a fix is asked, not decided.
+
+### M1249 — The audit of the new Screener's page asked by the user (2026-12-26: "audit lagi deh seluruh tampilannya, gunakan UI UX design skill"; by the author with `ui-ux-pro-max`, `ux-audit`, axe-core and the KNOWN SLOP probe, in 57 states, light, dark and phone; fixed in `759ea3508`)
+
+- **Symptoms.** (1) From the table's head Tab went through two controls in each row, up to 50, before it left the table (UI_TABLES_LAYOUT.md T11). (2) One empty number marked both fields wrong. (3) Phone: fields under 16 px make iOS zoom in, Reset and Save left a third of their row empty, the last filters were narrower than the others, the count of stocks was gone, the Add window's hint was cut. (4) Radar and Columns told a screen reader they are lists of commands; two buttons had no name on a phone; the head of the watchlist column was empty; a heading jumped from 1 to 4; a new count was never said. (5) "Preset · Bandarmology" at 4.27:1. (6) Ticks of 14 px to click. (7) A condition's sentence broke before a "·" and inside "10 days". (8) The gear of a column touched the sort mark beside it; the gear's box had the browser's own arrows; an empty strip over the first saved screen; a column could be moved by dragging only.
+- **Root cause.** The page was measured for its layout and its speed; no check read its roles, names, Tab order and contrast.
+- **General class.** KNOWN SLOP KS-10 (Tab), KS-01 (breaks), KS-06 (contrast), KS-07 (arrows), and the accessibility of a new page.
+- **Solution.** Each put right in `page.ts`, `page.css`, `menus.css`, `window.css`: the row's keys are Enter, Space (tick) and W (watchlist), Shift and an arrow move a column. New part `checks.cjs keys` (17 checks). axe-core after it: nothing left but the mockup's own grey strip and a figure's red on a row under the pointer (4.48:1, the system's own token).
+- **Status.** Fixed on the branch in the mockup; tested by its author only. Not tried: a real phone, a real screen reader.
+- **Lesson.** The keyboard and the names are measured with the first build of a page, not at its end.
+
+### M1250 — Historical Volatility on a shorter timeframe is scaled by the 252 days of a year in the Screener on main (found 2026-12-26 by reading the code while the new Screener got its timeframes; open)
+
+- **Symptom.** With a 1h condition on I33 the current Screener multiplies the hourly spread by √252, so "a percent for one year" is about 2.6 times too small (√(1,765/252)); on 15m about 4.7 times. Not measured on the running worker.
+- **Root cause (read in the code).** `annualization_periods` is 252 by default (`terminal/src/calc/indicators.ts:302`). The Terminal gives it the candles a year of the chart (`terminal/src/app/indicators.ts` `tfDefault`, M1408); the Screener's pages and worker read `bars_per_year` and pass it to no formula.
+- **General class.** A default that follows the candles, taken as a constant where a formula runs on another timeframe. Backtest on intraday bars may do the same: not checked.
+- **Solution.** The new Screener takes the timeframe's own candles a year for every indicator with that parameter, from the registry (`apps/screener-table/src/calc.ts` `onFrame`; test: 600 drawn conditions equal the core asked with that number). The Screener on main is left as it is: shorter timeframes are lab there (the admin on the beta) and the new Screener replaces it (EXEC-SCREENER-SIMPLE stage 5).
+- **Status.** Open on main. The new Screener on the branch does not have it.
+- **Lesson.** A figure "per year" names its candles a year.
+
+### M1251 — A merge was pushed with its conflict marks still in four record files (2026-12-26, a session's branch, before any deploy; put right in `3bda6d4bf` minutes later)
+
+- **Symptom.** `d03d9e041` on the session branch held `<<<<<<<` and `>>>>>>>` in EXEC.md, KNOWN_SLOP.md, RECHECK.md and the ledger (no valid JSON). Nothing deploys from that branch; no code file was touched.
+- **Root cause.** The script that joins the two sides stopped on its own check, and the commands after it (`git add -A`, commit, push) stood in the same line without `&&`, so they ran all the same.
+- **General class.** A chain of shell commands whose later steps assume the earlier ones worked: any generate, check, commit, push line.
+- **Solution.** The files joined again from the two parents of the merge (JSON by its rows, never as text); the commit and the push now stand behind `set -euo pipefail` or `&&`, after a search for the marks.
+- **Status.** Fixed.
+- **Lesson.** `git diff --check` finds the marks: it goes before the commit, and its failure stops the line.
+
+### M1252 — Four services that send Telegram messages stood outside the shared retry rule, and the test that says so ran in no workflow (found 2026-12-26 by its author; fixed in `4f977bc2d`; the four services run it since 2026-12-26 11:55 UTC; tested by its author only)
+
+- **Symptom.** `scripts/tests/test_notify_retry.py` failed on `main` (`500695d33`): asset-price-loader, asset-publisher, asset-redis-worker and idx-redis-worker read `TELEGRAM_NOTIFY_URL` and are in neither of its lists. No CI run was red.
+- **Root cause (verified in the code).** (1) The rule of M662 (tries over about 3 minutes, because telegram-monitor sleeps and a request can be lost while it wakes) is written into each sender by hand. The asset services came after it (2026-12-24, 2026-12-25): two copied the waits as a bare list, one waited 5, 20 and 60 s only. idx-redis-worker sent since 2026-12-10 with three tries 2, 4 and 8 s apart (its last wait after the last try): its daily check and its "feed silent" notice could be lost. None was lost so far (its log since 2026-12-12 read after the upload: seven messages, all sent; on 2026-12-22 the first try failed with URLError and the second passed).
+  (2) CI named the files of `scripts/tests` one by one; eleven files were named nowhere, this one among them.
+- **General class.** (1) A rule each service writes for itself, joined by a new service only when something catches it. (2) A guard test that no workflow runs guards nothing.
+- **Solution.** The four take `NOTIFY_RETRY_DELAYS` and are in the test's list; idx-redis-worker's two senders are one (`send_notice`). CI runs the whole folder `scripts/tests` (`backend-tests.yml`, 8 s in a clean shallow clone), so a file added later runs without being named. telegram-monitor keeps one notice per source and id (`ON CONFLICT`), so more tries never send twice.
+- **Covers / not.** Every sender of today and a new one. Not a notice that fails for more than about 3 minutes (logged). While idx-redis-worker's watch waits out a failed notice it does not look at the feed (at most about 6 minutes); what happened meanwhile is told after it.
+- **Status.** Uploaded 2026-12-26 (RAILWAY_CHANGELOG.md): asset-price-cron, asset-publisher, asset-redis-worker, idx-redis-worker. asset-price-loader, the same folder as the cron, takes it with its next use (it sends nothing).
+- **Lesson.** A new sender copies the constant's name, not its numbers; a test folder is run whole.
+
+### M1253 — The new Screener asked the browser whether it is seen, and gave up on a service that was starting (found 2026-12-26 by its author, reading the page against `main`'s page loading as the user asked; fixed in `2c6ab81ae` before the page was first on the beta; tested by its author only)
+
+- **Symptom.** (1) A New Screener tab of EDGE left open and come back to did not look for a newer publication. (2) While the service prepares its table the page said "could not open" at once.
+- **Root cause (verified).** (1) `visibilitychange` speaks of the browser's tab; a tab of EDGE put away is a frame the browser still calls visible (M1171, `shared/seen.ts`, on `main` since the same day). (2) The page did not use `shared/warming.ts`, the rule of the other pages that ask a service.
+- **General class.** A page built beside `main` keeps its own version of what `main` has made one rule. Other places read: Corporate Actions also listens to `visibilitychange`, but has a timer of its own for the new day, so it is not concerned.
+- **Solution.** `onSeen` of `shared/seen.ts`; every question to the service through `warmDelay` (its own wait, two minutes in all, the page says "The Screener is preparing its figures…").
+- **Verified.** In EDGE's shell with two tabs: away, no request in 2.5 s; back, the dates are read within 30 ms; a service that refuses twice opens by itself at the third ask. Opened and reloaded with 200 ms added to every request: nothing asked twice, the reads leave with the frame; the frame starts as Pattern Scan's and the Radar's do (435 to 460 ms).
+- **Lesson.** A feature built on a branch is read against `PAGE_LOAD_ARCHITECTURE.md` and `PAGE_PERFORMANCE.md` section 7 again after every merge of `main`, not once.
+
+### M1254 — CI red on `main`: a test imports a function from the file it was moved out of (found 2026-12-26 by its author at the merge of `f87f957e2`; fixed on `main` in `850777e02`; the beta's image holds no test and is not concerned)
+
+- **Symptom.** `screener-and-backtest-page` and `edge-bff (1/2)` failed on `f87f957e2`: `workspace-tabs.test.ts(6,98): error TS2459 ... 'instrumentsOf' locally, but it is not exported`. Behind it one expectation of the same file (a security without a sector: "Undefined") was out of date too.
+- **Root cause (verified).** `b21ab356f` (UD715 b) moved `instrumentsOf` from `shared/workspace-tabs.ts` to `shared/instruments.ts`; the shell module's tests live in `screener/tests/page/`, another page's folder, which that change did not run.
+- **General class.** A shared file's readers are more than the page being changed: the tests of `shared/` stand in several pages' folders (M1421 is the same class).
+- **Solution.** The test imports it from `shared/instruments.ts` and expects "Other", as UD715 b decided. Before a change of a `shared/` file is pushed: `grep -rl <its name> apps/edge-bff --include=*.ts`, and the type check of every page found.
+- **Status.** Fixed. The session that made the change fixed it on `main` in the same hour (`850777e02`, the note under M1176); this branch takes that version.
+
+### M1255 — A blank band in the new Screener's filter bar on laptops of about 1376 to 1430 px (found 2026-12-26 by its author in the side by side before the deploy; the agreed HTML had it too; fixed in `0d6f4a9f5` before the page was first on the beta; tested by its author only)
+
+- **Symptom.** Under the filter buttons stood an empty line of 37 px. On a 1366 px laptop "More" stood alone on a second line.
+- **Root cause (verified).** Reset keeps its room while no filter was changed (`visibility: hidden`, so that nothing moves when it appears: KNOWN SLOP KS-09). Where the row was a few pixels too short, that unseen button alone went to a second line.
+- **General class.** An element hidden with its room kept is still laid out: it can wrap, scroll or stretch what is around it. Elsewhere on this page: the counts of the results' head keep their room too, on a line of their own that holds seen text, so they are not concerned.
+- **Solution.** More, the count and Reset are one group that breaks together (`.fgr`), so a line of nothing cannot come at any width or text; under 1400 px the buttons are 2 to 14 px narrower, so the bar is one line from a 1366 px laptop on.
+- **Verified.** `verification/screener/new_screener/gates.cjs still`: every line of the bar holds something a person sees, 21 widths from 620 to 2200 px; it fails on the version before (1320 and 1352 px) and nothing moves when a filter is chosen.
+- **Lesson.** The earlier checks compared the build with the HTML, so a defect both had was not seen: a picture is also looked at for itself.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.
@@ -25026,7 +25206,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed; flow-defaults 3 passed; the fixture's other readers that had not been run (intraday, grammar, point-in-time; the alert-worker's three) 70 passed, none failed. The other red of the same CI, `test_rights_first_paint_browser.py`, is M1150's, fixed in its session.
 - **Lesson:** before a commit that changes a fixture or a helper, list its readers (`grep -rl`) and run them all; a push that cuts another run short leaves that commit unread: read the same code on the branch.
 
-### M1422 — Pattern Scan: the second stock clicked in the list waits for its chart (found by the user, 2026-12-26; not deployed, fixed on the branch in `c573208ca`, `87f6d6378`; tested by its author only)
+### M1422 — Pattern Scan: the second stock clicked in the list waits for its chart (found by the user, 2026-12-26; fixed in `c573208ca`, `87f6d6378`, on the beta since `394d2ea03` (2026-12-26, edge-bff `552e7ea8`, pattern-worker `bd0b8a52`); tested by its author only)
 
 - **Symptom (the user 2026-12-26):** "ketika kita klik satu ticker dan kita klik ticker yang lain, di table ticker kedua yang diklik take some time to load data yang di chartnya."
 - **Root cause (verified in the code, `pattern_scan/src/api.ts` `bundleBars`; the times are the beta's own records, not measured on this page):** nothing is read before the click. A click asks `/api/terminal/v1/bundle` (about 0.16 s), downloads the stock's published files with their whole history, checks, opens and draws them; each stock again. Reading them ahead is no answer: every stock counts against the account's limits (`terminal.quota`, 30 stocks and 60 files an hour by default).
@@ -25036,7 +25216,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** built and measured in the sandbox: a click to the chart 279 → 6 ms with files made to take 250 ms, no file read while the list is browsed (`check.mjs` IN1); the packs of 170 stocks of real prices open to the very candles the scan read. To be measured on the beta after the deploy.
 - **Lesson:** what the first view needs is prepared where the data is already in memory, and read for the rows in view before a click; the whole is read when it is used.
 
-### M1423 — The new Pattern Scan layout: a menu cut on a phone, a hovered count in the wrong colour, a sort mark past the edge, a chart card that grows as its candles come, a crosshair that stays (found 2026-12-26 by the main agent's look check before any deploy; not deployed, fixed on the branch in `b1e878565`, `d1140c2a1`; tested by its author only)
+### M1423 — The new Pattern Scan layout: a menu cut on a phone, a hovered count in the wrong colour, a sort mark past the edge, a chart card that grows as its candles come, a crosshair that stays (found 2026-12-26 by the main agent's look check before any deploy; fixed in `b1e878565`, `d1140c2a1`, on the beta since `394d2ea03` (2026-12-26, edge-bff `552e7ea8`, pattern-worker `bd0b8a52`); tested by its author only)
 
 - **Symptom and root cause (each measured in the browser):** (1) at 390 px the Pattern menu ended 164 px past the screen: a panel placed from its button's left edge, whatever room is right of it. (2) The heatmap's tile under the pointer kept its green or red count on the full green or red (contrast 1.5; the agreed mockup has it light): the hover rule weighed less than the tile's own colour rule. (3) At 1152 px with three columns sorted the last head's "▼3" passed the list's edge by 1.1 px: the room was measured without the gap that a class added later puts before the mark. (4) On a phone the chart's card grew 20 px once its candles came, and the list under it moved: the price line is empty while loading and takes two lines when filled. (5) After the whole history joined the chart, the crosshair stayed when the pointer left: the chart was bound again and no longer knew the pointer was on it. (6) Now and then the crosshair's price was measured in a glide's first frame (1 of 6 wheel turns at a 4x slower processor), before the changes of this day too. (7) In the "All columns" window cells were cut ("15m" read "1…", "−30.2…") and 60 px stood blank under its notes: the shared window opens at 99 % of its size for 0.14 s (`shared/expand-window.css` `xwIn`), and the table measured its columns in that moment; the list took 12 rows whatever the window's height. (8) On a phone the line of keys under the list ended 36 px past the screen, and two of the heatmap's names were cut by 3 to 4 px at 360 px.
 - **General class:** a size, place or colour that holds in the state it was made in and not in the next one (narrower, hovered, sorted, filled, joined). The same mechanism elsewhere: any panel under a button (`popIn` now places Pattern and More; the other pages' menus are not measured here), any hover rule beside a state rule, any line that is empty while loading. (7) is known for the lists' heights since the Leaderboard's windows (`shared/table-fit.ts` `fitList` waits for the window to rest); this table measures its columns itself.
@@ -25044,7 +25224,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed; `check.mjs` PM1, HM1, HD1 (every cell of the list and the window whole), B1, IN1 and G2 (three runs of three) hold each; the known-slop probe finds nothing at 390 and 360 px.
 - **Lesson:** a new layout is measured in every state its parts take, hovered and while loading too, not only as it stands when it opens: the first comparison with the mockup, only as the page opens, had been equal to the pixel and showed none of these; the second, in ten states, found (7).
 
-### M1424 — The new Pattern Scan page and its kept candles against the architecture of a page's load: a request too long for the click's door, work done twice at an opening, a border drag over its budget, prices read from the database at every request, the engine's identity left behind (found 2026-12-26 by the main agent when the user asked for the check, before any deploy; not deployed, fixed on the branch in `c8eef0700`, `87b43ec35`; tested by its author only)
+### M1424 — The new Pattern Scan page and its kept candles against the architecture of a page's load: a request too long for the click's door, work done twice at an opening, a border drag over its budget, prices read from the database at every request, the engine's identity left behind (found 2026-12-26 by the main agent when the user asked for the check, before any deploy; fixed in `c8eef0700`, `87b43ec35`, on the beta since `394d2ea03` (2026-12-26, edge-bff `552e7ea8`, pattern-worker `bd0b8a52`); tested by its author only)
 
 - **How found:** the user, before the deploy: "Coba kamu cek arsitektur sekarang dan ensure arsitektur itu tidak berubah, tapi branch inilah yang harus menyesuaikan arsitektur tersebut." PAGE_LOAD_ARCHITECTURE.md, PAGE_PERFORMANCE.md rules 1 to 12 and their guards read against the branch; the opening measured in the shell against `origin/main`.
 - **Symptom and root cause (each measured or read in the code):** (1) the kept candles were asked one request a timeframe, and one for 60 stocks of mixed timeframes would pass the 400 characters of the door that sends a page's reads with the click (`shared/opening-ask.ts` `READ`); 20 rows more than drawn were asked. (2) `/stored`, asked at every start at a fixed address, was not registered as a first read (section 7 item 3; so on `main` too). (3) An opening did its work twice, 205 ms against 80 on `main`: the list was drawn for the width the page had before its layout stood and again for the right one; the heatmap was drawn once a family to see which fit. (4) A border's drag cost 82 ms of layout and style a move (budget 25): the sizes were written as an inherited custom property, so everything was styled again, and the heatmap, the list and the filters were fitted on every move. (5) The packs held had no bound. (6) `catalog/chart_patterns.json` still named the engine before the pattern-worker's rows carried candles: after a deploy no stored scan would have been of the engine edge-bff names, and every Screen would have scanned again. (7) A shared module (`shared/expand-window.css`) had been changed for this page, and a rule of its own written into PAGE_LOAD_ARCHITECTURE.md. (8) Every request for the kept candles read them from PostgreSQL: against principle 1 of the road every price follows, written down on `main` the same day (PAGE_PERFORMANCE.md section 7.2, `3efc08c89`: no request of a person reads a price from the database).
@@ -25052,3 +25232,38 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** one request for every timeframe (`GET /candles?profile=&4h=…&1D=…`), of the rows drawn, at most 600 packs held; `/stored` registered beside its route (`FIRST_READ`); the columns chosen before the first drawing, the open families counted with the shared list's own measure (`listMetrics`); the sizes on the two grids, everything fitted once the border rests (`split.ts`, `table.ts` `hold`); the identity rebuilt; the shared window as on `main`, the document's own rules only; the candles held in edge-bff's memory (`KeptCandles`), the table read only beside the requests, the answer naming the scan it is of.
 - **Status:** the guards pass (`test_first_reads.py`, `test_opening_ahead_browser.py`, `test_two_users_every_route.py`, `door.test.mjs`, `check.mjs` SP2, `test_no_request_reads_candles_from_the_database_a_restart_fills_the_memory_beside_them`); an opening against `main`: PAGE_PERFORMANCE.md section 5, Pattern Scan. To be measured on the beta.
 - **Lesson:** before a page is compared with its mockup, run section 7 of PAGE_LOAD_ARCHITECTURE.md and the guards it names, and measure its opening beside `main` in the shell.
+
+### M1425 — Pattern Scan: a filter that differs from its default has a black border and bold words, and the browser's lists stand otherwise than the buttons beside them (found by the user on the beta, 2026-12-26; fixed in `180946130`, on the beta since `c2e442e2f` (2026-12-26, edge-bff `4bbcf9a6`); tested by its author only)
+
+- **Symptom:** the user's picture: "Ascending Triangle" and "Liquidity: ≥ 1B" in a black border, "Stage: Active" beside them in the grey one; "kenapa ... malah ada border hitam.. coba sesuaikan dengan EDGE design kita". Seen on it too: the words of the browser's lists 4 px further in than the buttons', their chevron thicker.
+- **Verified root cause:** the page's own rule `.tfl .chg{border-color:var(--text);font-weight:var(--fw-semibold)}`, put on every filter that differed from its default (`app.ts` `controls`): a state the design system does not have (rule 2: selected is a shadow or a fill; no ink border on a control). It came with the layout's mockup v3 and was built as drawn; the mockup was compared with the page, not with the design system. The lists: `select` with the browser's own arrow and inset, beside `.sel-b` buttons with the page's icon.
+- **General class:** a mark of a page's own for a state every page has. Looked for on every EDGE page's CSS: no other page puts an ink border on a changed filter (the new Screener's changed filters keep the grey one); ink borders stand on chosen cards and lines (Radar, Sector, Backtest, the new Screener's menus), which are choices in a list, not filters.
+- **Solution (permanent):** the rule and its class are gone; a filter says its choice in its words, More counts its own, Reset shows when one differs. One rule gives every filter of the page, list or button, the same inset and the thin chevron the Terminal's and the Screener's menus have. `test_ui_consistency.py` `test_a_changed_filter_draws_no_dark_line` reads every page's CSS (the pages derived from the folders).
+- **Status:** fixed; `check.mjs` FB1 compares every filter of the bar at 1440, 1152 and 390 px, chosen or not.
+- **Lesson:** a mockup the user agreed is still checked against the design system's list of states before it is built.
+
+### M1426 — Pattern Scan: the "Invalidation" or "Target" label lies on the candles although the chart has a free place (found 2026-12-26 by the main agent's look check, when Liquidity from 1B brought other patterns to the top of the list; fixed in `b7ec63fc9`, on the beta since `c2e442e2f` (2026-12-26, edge-bff `4bbcf9a6`); tested by its author only)
+
+- **Symptom:** on 7 of 927 charts of the made-up screen, all of them cups, the invalidation's label covers the candles beside the breakout while the plot is empty a few rows on. On the beta since the first view of D5 (EXEC-REFINE-23DEC).
+- **Verified root cause:** two, in `chart.ts` `placeKept`. (1) A clear place was looked for within 72 px of the level's line only; without one there the label took its first place, candles or not, and the places farther on were never asked whether they were clear. (2) A label kept its place at every drawing while no other label stood there; it was chosen again only after a zoom or a drag, so a chart drawn again in another size (a filter that changes the list, a border dragged, a window resized) held a place that had come over the candles.
+- **General class:** a search that stops at its first group and falls to "anything", and a choice kept past the state it was made in (KS-11). The same function places every level's label (Target, Invalidation, "Your target"), so both are covered. The pattern's name has its own places and is left out when none is free: not affected. The Terminal's labels are drawn by its own code: not looked at here.
+- **Solution (permanent):** the nearest clear place is searched over the whole plot before any place on the candles; a place is kept only while the view moves or while it is clear.
+- **Status:** fixed: 0 of 927 charts; `check.mjs` C10b now takes patterns of every type the made-up screen holds, eight of each cup, as well as the first 25 (126 charts; 4 fail on the code before).
+- **Lesson:** a check of "the first N rows" tests what the default order and filters happen to put there: it takes its samples by type.
+
+### M1427 — Pattern Scan and Alerts: the settings icon is a sun (found by the user on the beta, 2026-12-26: "masa ikonnya matahari"; not deployed, fixed on the branch in `6a318894b`; tested by its author only)
+
+- **Symptom:** the icon of "Detection settings" reads as a sun.
+- **Verified root cause:** the page's own symbol `i-gear`: a circle with eight separate rays, no teeth. The Alerts page had the same drawing; the new Screener has a true gear.
+- **General class:** an icon drawn by hand in a page under a name another page draws otherwise (KS-07). Looked for: every symbol whose name holds "gear" in every page's `index.html`: three, two of them this sun.
+- **Solution (permanent):** the new Screener's gear in both pages. `test_ui_consistency.py` `test_every_page_draws_one_settings_icon` compares the drawing over every page.
+- **Covers / does not:** the gears; other icons that several pages draw under one name are not compared.
+
+### M1428 — Pattern Scan: a running screen looks as if it stood still, and shows nothing for eight minutes (found by the user on the beta, 2026-12-26: "kok kayaknya nggak bergerak ya. Lama amat ya progresnya"; the display not deployed, fixed on the branch in `6a318894b`; the speed asked, EXEC CP246; tested by its author only)
+
+- **Symptom:** after Screen the page keeps its old list; only a small percentage in the button changes. The user's screen of 12:14 UTC took 8 min 8 s for the four timeframes of Strict.
+- **Verified root cause, the display:** the server's answer while a scan runs gave one mean share, and the page waited for the last timeframe before it showed any: 1D was finished after 1 min 29 s and stored, unseen for 6 min 38 s more.
+- **Verified root cause, the time:** the worker computes with `PATTERN_THREADS` = 2; it used 1.6 to 2.3 cores the whole time, with memory at half its limit, so the scan is held by its threads, not by data or memory. The first 58 s went into waking the worker and reading three price files again: its disk cache goes with the container when it sleeps.
+- **General class:** a long job that reports one figure and hands over nothing until its last part ends. Others that run long for a person: a backtest (its own progress), the Screener (seconds). Not looked at here.
+- **Solution:** (display, permanent) the 202 answer names each timeframe's share (`timeframes`), the page fills the timeframes' buttons, says how long is left from the pace of the last 45 s, and reads the stored results each time a timeframe ends; the chart of a pattern of another timeframe is left as it is. (time) more threads: the user's go is asked; not built.
+- **Status:** `check.mjs` S4, `model.test.ts` (the time left), `test_pattern_scan.py` (the shares).

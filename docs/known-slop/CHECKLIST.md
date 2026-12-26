@@ -8,7 +8,7 @@ on what was just built, fixes what it finds, and only then starts the sub-agents
 sub-agents get this list and the classes too, so a known slop is reported with its class.
 
 **How.** Every line is a measurement, not a look: a screenshot that "looks fine" is not a check (`UI_TABLES_LAYOUT.md`).
-Widths: 1440, 1152, 390, 360 px, every width from 1152 to 1536 px in 32 px steps with 1280 and 1366 (KS-36), the panel's own width (the Terminal's right panel: 316 px), and after a resize. Light and
+Widths: 1440, 1152, 390, 360 px, 768 and 1024 px (a side panel, a small window; M1240), every width from 1152 to 1536 px in 32 px steps with 1280 and 1366 (KS-36), the panel's own width (the Terminal's right panel: 316 px), and after a resize. Light and
 dark. Use the longest real values (the longest name, the largest figure) and the emptiest (no data, one bar). Skip a part
 that the work does not touch, and say so in the report.
 
@@ -105,6 +105,9 @@ probe's output, the command and its result, file:line). A fail found here and fi
 - [ ] **[KS-41]** A window, menu or form opened from an object (an indicator, a line, a row) opened once from each kind of it:
   its first choice fits the object, its lists hold that object and what it is compared with, the numbers the object already
   has are filled in and followed; opened from a neutral button it is complete.
+- [ ] **[KS-42]** A new or changed set of colours for things (brokers, sectors, lines): every pair measured at the largest
+  number shown by default (OKLab times 100: 15 or more, 8 or more to a colour-blind eye, 10 or more from the candles' two),
+  and each thing keeps its colour over another period, sort and count.
 
 ## 3. Figures and data
 

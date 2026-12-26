@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=72e10099d570827d2d6ac6257011aea3735764ad74a5e3b465ba06135491632c by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=f8c36b16e53853d1200e1cfe98a1ec0e32e501e398417d1b073ed43a112fca9e by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -169,7 +169,12 @@ var EdgeSession = (() => {
     // EXEC-CHART-PATTERNS PS-R2 (CP62 2B): a lab tab's page; its capability stays out of the public shell copy
     // (shared/build-shell.mjs leaves a lab tab's cap out of static/edge-session.js; catalog/storage_sync.json keeps it)
     { key: "edge.pattern_split", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the sizes of the panels" },
-    { key: "edge.pattern_poles", match: "exact", area: "local", kind: "user", sync: true, where: "a lab tab's page", what: "the pole starts set on chart patterns, for the targets they give" }
+    { key: "edge.pattern_poles", match: "exact", area: "local", kind: "user", sync: true, where: "a lab tab's page", what: "the pole starts set on chart patterns, for the targets they give" },
+    // EXEC-SCREENER-SIMPLE stage 3: a lab tab's page
+    { key: "scrn.saved", match: "exact", area: "local", kind: "user", sync: true, where: "a lab tab's page", what: "the screens a person saved: their conditions and filters, under a name" },
+    { key: "scrn.cols", match: "exact", area: "local", kind: "user", sync: true, where: "a lab tab's page", what: "extra columns chosen" },
+    { key: "scrn.order", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "column order" },
+    { key: "scrn.panes", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "widths of the two side panels" }
   ]);
   function classify(key, area = "local") {
     let best = null;

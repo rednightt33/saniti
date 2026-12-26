@@ -32,9 +32,9 @@ import { headRow, watchHeadRow } from './headrow.ts';
 import { logosArrived, wireLogos } from './logos.ts';
 import { poleStore } from './poles.ts';
 import { makeSplit } from './split.ts';
-import { ALL_TYPES, andList, defaultFilters, DIRS, esc, FAMS, keyLab, LIQ, listCols, match, NEAR, parseKey, dayLab, PATTERNS, PBY, pglyph, plural, PROFS, readRows, rowKey, sectorsOf, STAGES, STG, TFS, tfList, tfOrder, TGT, VOL, type Filters } from './model.ts';
+import { ALL_TYPES, andList, defaultFilters, DIRS, esc, FAMS, keyLab, LIQ, leftWords, listCols, match, NEAR, parseKey, dayLab, PATTERNS, PBY, pglyph, plural, PROFS, readRows, rowKey, scanLeft, sectorsOf, STAGES, STG, STG_G, TFS, tfList, tfOrder, TGT, VOL, type Filters } from './model.ts';
 import { makeTable } from './table.ts';
-import type { Bars, PatternScanApi, Profile, Result, Row, Tf } from './types.ts';
+import type { Bars, PatternScanApi, Profile, Result, Row, Shares, Tf } from './types.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -132,7 +132,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     seg('fProf', PROFS, S.profile); seg('fDir', DIRS, F.dir);
     // the directions as the heatmap's arrows; their words beside them where the line has room
     $('fDir').querySelectorAll<HTMLButtonElement>('button').forEach((b, i) => { if (!i) return; const w = b.textContent as string; b.title = w; b.setAttribute('aria-label', w); b.innerHTML = `<span class="${i === 1 ? 'ar-u' : 'ar-d'}">${i === 1 ? '▲' : '▼'}</span><span class="wd">${esc(w)}</span>` });
-    opts('fSt', STG, F.st, 'Stage');
+    $('fStT').textContent = `Stage: ${STG.find(x => x[0] === F.st)?.[1]}`;
     opts('fLiq', LIQ, F.liq, 'Liquidity'); opts('fVol', VOL, F.vol, 'Volume'); opts('fNear', NEAR, F.near, 'To breakout'); opts('fTgt', TGT, F.tgt, 'To target');
     const secs = sectorsOf(S.rows); if (F.sec !== 'all' && !secs.includes(F.sec)) F.sec = 'all';
     opts('fSec', [['all', 'All'], ...secs.map(s => [s, s] as [string, string])], F.sec, 'Sector');
@@ -143,9 +143,9 @@ export function start(api: PatternScanApi, root: HTMLElement) {
       // CP76: a timeframe the publication did not serve, marked as the page marks a timeframe it cannot use (a title saying
       // why); it stays chosen, so the next screen asks it again
       b.classList.toggle('na', na); if (na) b.title = naWords(k) + '. The next screen asks it again.'; else b.removeAttribute('title') });
-    /* a filter that differs from the page's own is marked, those under More counted, and Reset shows only then */
-    { const d = defaultFilters(), of: [string, keyof Filters][] = [['fTfS', 'tf'], ['fSt', 'st'], ['fLiq', 'liq'], ['fSec', 'sec'], ['fVol', 'vol'], ['fNear', 'near'], ['fTgt', 'tgt']], chg = of.filter(([, k]) => F[k] !== d[k]), in2 = chg.filter(([id]) => $('fMore').contains($(id))).length, pats = n !== PATTERNS.length;
-      of.forEach(([id, k]) => $(id).classList.toggle('chg', F[k] !== d[k])); $('fPatB').classList.toggle('chg', pats); $('fMoreB').classList.toggle('chg', in2 > 0);
+    /* a filter says its choice in its own words, on the same border as the others (CP245, EDGE's design system: no page marks one with an
+       ink border); those changed under More are counted, and Reset shows only when one differs from the page's own */
+    { const d = defaultFilters(), of: [string, keyof Filters][] = [['fTfS', 'tf'], ['fStB', 'st'], ['fLiq', 'liq'], ['fSec', 'sec'], ['fVol', 'vol'], ['fNear', 'near'], ['fTgt', 'tgt']], chg = of.filter(([, k]) => F[k] !== d[k]), in2 = chg.filter(([id]) => $('fMore').contains($(id))).length, pats = n !== PATTERNS.length;
       $('fMoreT').textContent = in2 ? `More · ${in2}` : 'More'; $('fReset').hidden = !(chg.length || pats || F.dir !== d.dir || F.q) }
     unservedNote();
     dirtyMark();
@@ -185,8 +185,17 @@ export function start(api: PatternScanApi, root: HTMLElement) {
   }
   /** a panel under its button stays in the window, 8 px from its sides (a phone: it opened past the right edge) */
   const popIn = (e: HTMLElement) => { e.style.translate = ''; const q = e.getBoundingClientRect(), dx = q.left < 8 ? 8 - q.left : Math.max(8 - q.left, Math.min(0, innerWidth - 8 - q.right)); if (dx) e.style.translate = `${dx.toFixed(1)}px 0` };
-  const moreOpen = (open: boolean) => { $('fMore').hidden = !open; $('fMoreB').setAttribute('aria-expanded', String(open)); if (open) popIn($('fMore')) };
-  const popOpen = (open: boolean) => { $('fPat').hidden = !open; $('fPatB').setAttribute('aria-expanded', String(open)); if (open) { patPop(); popIn($('fPat')) } };
+  /** the stages in their groups, side by side: the whole group first, its stages under it with the mark they carry in the table (CP245, CP246) */
+  function stgPop() {
+    const item = (k: string, n: string, c = '') => { const on = S.F.st === k; return `<button class="si${c ? '' : ' all'}${on ? ' on' : ''}" type="button" role="menuitemradio" aria-checked="${on}" tabindex="-1" data-st="${k}">${c ? `<i class="qd ${c}"></i>` : ''}${esc(n)}</button>` };
+    $('fSt').innerHTML = item('all', 'All stages') + `<div class="sgs">${STG_G.map(g => `<div class="sg" role="group" aria-label="${esc(g.n)}">${item(g.k, `All ${g.n.toLowerCase()}`)}${g.in.map(x => item(...x)).join('')}</div>`).join('')}</div>`;
+  }
+  /** the panels under the filters' buttons (the button's id is the panel's and a B) */
+  const POPS: Record<string, (() => void) | null> = { fPat: patPop, fSt: stgPop, fMore: null };
+  const popOpen = (id: string, open: boolean) => {
+    const e = $(id); e.hidden = !open; $(id + 'B').setAttribute('aria-expanded', String(open)); if (!open) return;
+    POPS[id]?.(); popIn(e); if (id === 'fSt') e.querySelector<HTMLElement>('.on')?.focus({ preventScroll: true });
+  };
 
   /* ---------- the header's facts (the price pill and its tooltip: the last screen's facts) ---------- */
   function pill() {
@@ -277,8 +286,8 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     // the heatmap counts every timeframe, pattern and direction of the other filters
     const base = S.rows.filter(r => match(r, F, { noTf: true, noPat: true, noDir: true }));
     heat.state.tf = F.tf; heat.set(base, S.scanned, F.dir, F.pats, S.unserved);
-    const stw = F.st === 'act' ? 'active' : (STG.find(x => x[0] === F.st)?.[1] || '').toLowerCase();
-    $('mS').textContent = S.result ? plural(base.length, `${stw} pattern`) : '';
+    const stw = F.st === 'all' ? '' : `${STG.find(x => x[0] === F.st)![1].toLowerCase()} `;
+    $('mS').textContent = S.result ? plural(base.length, `${stw}pattern`) : '';
     headRow($('mS').parentElement as HTMLElement);   // CP77: the heatmap's title row (its count's length varies)
     const shown = S.rows.filter(r => match(r, F));
     if (S.sel && !shown.some(r => rowKey(r) === S.sel)) S.sel = null;
@@ -297,8 +306,24 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     if (!S.scope.size) { toast('Choose at least one timeframe to screen'); return }
     S.busy = true; const my = ++S.seq, tfs = tfOrder(S.scope), prof = S.profile;
     const btn = $('bScrT'); $('bScr').classList.remove('ready'); $('bScr').setAttribute('aria-busy', 'true');
-    const prog = (p: number) => { if (my === S.seq) btn.innerHTML = `Screening <span class="pv">${Math.min(99, Math.round(p * 100))}%</span>` };
-    prog(0);
+    /* CP246: the share of each timeframe fills its button beside Screen, the words before them say how long it still takes, and the
+       patterns of a timeframe show as soon as it is finished: the others go on */
+    const seen: { t: number; by: Shares }[] = []; let ready: Tf[] = [], left: number | null = null;
+    const prog = (p: number, by?: Shares) => {
+      if (my !== S.seq) return;
+      btn.innerHTML = `Screening <span class="pv">${Math.min(99, Math.round(p * 100))}%</span>`;
+      if (!by) return;
+      seen.push({ t: performance.now(), by }); left = scanLeft(seen) ?? left; scanMarks(by, leftWords(left));
+      const now = tfs.filter(t => (by[t] ?? 0) >= 1), more = now.filter(t => !ready.includes(t)), rest = tfs.filter(t => !now.includes(t));
+      ready = now; if (more.length && rest.length) void part(more, rest);
+    };
+    const part = async (more: Tf[], rest: Tf[]) => {
+      try {
+        const kept = await api.stored(tfs, prof); if (!kept || my !== S.seq || !S.busy || S.profile !== prof) return;
+        show(kept.result, tfs, prof, kept.stale, more); toast(`${andList(more)} ready, still screening ${andList(rest)}`);
+      } catch { /* the whole result comes at the end */ }
+    };
+    prog(0); scanMarks({}, 'Starting…');
     if (!S.result) { S.error = ''; all() }   // the empty page says the screen runs
     try {
       const res = await runServedScan(api, tfs, prof, prog, () => my !== S.seq);
@@ -316,20 +341,27 @@ export function start(api: PatternScanApi, root: HTMLElement) {
       if (!S.result) { S.error = msg; all() }
       toast(msg);
     } finally {
-      if (my === S.seq) { S.busy = false; btn.textContent = 'Screen'; $('bScr').removeAttribute('aria-busy'); dirtyMark() }
+      if (my === S.seq) { S.busy = false; scanMarks(null); btn.textContent = 'Screen'; $('bScr').removeAttribute('aria-busy'); dirtyMark() }
       root.setAttribute('aria-busy', 'false'); document.body.dataset.ready = '1';
     }
   }
 
   /** a result on the page: its rows, the timeframes it holds, and when its scans ended (CP56: a stored result's own time,
-      the oldest of its timeframes; now when the worker gives none) */
-  function show(res: Result, tfs: Tf[], prof: Profile, stale: Tf[] = []) {
+      the oldest of its timeframes; now when the worker gives none); `fresh`: while a screen runs, the timeframes this result brings new:
+      the chart of a pattern of another one stays as the person left it, and so does the list's place (CP246) */
+  function show(res: Result, tfs: Tf[], prof: Profile, stale: Tf[] = [], fresh: Tf[] | null = null) {
     S.result = res; S.none = false; S.stale = new Set(stale.filter(t => tfs.includes(t))); S.rows = readRows(res.patterns); S.scanned = new Set((Object.keys(res.timeframes) as Tf[]).filter(t => tfs.includes(t)));
     if (!S.scanned.size) S.scanned = new Set(tfs);
     const ends = Object.values(res.timeframes).map(x => x?.finished_at).filter((x): x is string => !!x).sort();
     S.scannedProfile = res.profile || prof; S.scanAt = ends.length ? new Date(ends[0]) : new Date(); S.error = '';
     if (S.F.tf !== 'all' && !S.scanned.has(S.F.tf)) S.F.tf = 'all';
-    S.chartFor = ''; ahead.reset(S.scannedProfile, Object.fromEntries(Object.entries(res.timeframes).map(([t, f]) => [t, f?.data_version]).filter(x => x[1]))); pill(); cols(); all();
+    if (!fresh || !S.rows.some(x => rowKey(x) === S.sel && !fresh.includes(x.tf))) S.chartFor = '';
+    ahead.reset(S.scannedProfile, Object.fromEntries(Object.entries(res.timeframes).map(([t, f]) => [t, f?.data_version]).filter(x => x[1]))); pill(); cols(); all({ keepScroll: !!fresh });
+  }
+  /** the timeframe buttons beside Screen while a screen runs (null: it ended) */
+  function scanMarks(by: Shares | null, words = 'Screen') {
+    $('scL').textContent = words;
+    document.querySelectorAll<HTMLButtonElement>('[data-sc]').forEach(b => { const v = by?.[b.dataset.sc as Tf]; b.classList.toggle('scn', v != null && v < 1); if (v != null) { b.style.setProperty('--p', String(v)); b.title = v < 1 ? `${Math.round(v * 100)}% of the stocks scanned` : 'Finished' } else if (b.style.getPropertyValue('--p')) { b.style.removeProperty('--p'); b.removeAttribute('title') } });
   }
 
   /* ---------- CP95 A (the user 2026-12-20): Strict | Loose over the matrix shows at once the stored screen of that profile (the
@@ -347,7 +379,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     } catch (e) { if (my === S.seq) toast(e instanceof PatternScanError ? e.message : 'The stored screens could not be read. Try again in a minute.') }
   }
   const dlg = $('dlg');
-  const dlgOpen = () => { dlg.hidden = false; $('dlgC').focus() };
+  const dlgOpen = () => { dlg.hidden = false; $('dlgX').focus() };
   const dlgClose = () => { dlg.hidden = true; $('bSet').focus() };
   dlg.addEventListener('click', e => { if (e.target === dlg) dlgClose() });
   dlg.addEventListener('keydown', e => {
@@ -371,25 +403,32 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     switch (b.id) {
       case 'bScr': void screen(); return;
       case 'bSet': dlgOpen(); return;
-      case 'dlgX': case 'dlgC': dlgClose(); return;
+      case 'dlgX': dlgClose(); return;
       case 'fReset': case 'emptyR': S.F = defaultFilters(); heat.clearCell(); ($('q') as HTMLInputElement).value = ''; all(); return;
-      case 'fPatB': popOpen($('fPat').hidden); return;
-      case 'fMoreB': moreOpen($('fMore').hidden); return;
+      case 'fPatB': case 'fStB': case 'fMoreB': { const id = b.id.slice(0, -1); popOpen(id, $(id).hidden); return }
       case 'bAll': openAll(); return;
       case 'bOpen': { const r = chart.current(); if (r) api.nav('terminal', r.ticker); return }
     }
+    if (b.dataset.st) { S.F.st = b.dataset.st; popOpen('fSt', false); $('fStB').focus({ preventScroll: true }); all(); return }
     if (b.dataset.all != null) { S.F.pats = b.dataset.all === '1' ? ALL_TYPES() : new Set([[...S.F.pats][0] ?? PATTERNS[0].k]); heat.clearCell(); all() }
   });
   document.addEventListener('change', e => {
     const t = e.target as HTMLInputElement | HTMLSelectElement;
     if (t.matches('#fPat input[data-pk]')) { const k = (t as HTMLInputElement).dataset.pk as string; if ((t as HTMLInputElement).checked) S.F.pats.add(k); else if (S.F.pats.size > 1) S.F.pats.delete(k); else (t as HTMLInputElement).checked = true; heat.clearCell(); all(); return }
-    const key = ({ fTfS: 'tf', fSec: 'sec', fSt: 'st', fNear: 'near', fTgt: 'tgt', fLiq: 'liq', fVol: 'vol' } as Record<string, keyof Filters>)[t.id];
+    const key = ({ fTfS: 'tf', fSec: 'sec', fNear: 'near', fTgt: 'tgt', fLiq: 'liq', fVol: 'vol' } as Record<string, keyof Filters>)[t.id];
     if (key) { (S.F as any)[key] = t.value; if (key === 'tf') heat.clearCell(); all() }
   });
   $('q').addEventListener('input', e => { S.F.q = (e.target as HTMLInputElement).value.trim(); all() });
-  document.addEventListener('pointerdown', e => { const dd = (e.target as Element).closest('.dd'); if (!$('fPat').hidden && !dd?.contains($('fPat'))) popOpen(false); if (!$('fMore').hidden && !dd?.contains($('fMore'))) moreOpen(false) });
+  document.addEventListener('pointerdown', e => { const dd = (e.target as Element).closest('.dd'); for (const id in POPS) if (!$(id).hidden && !dd?.contains($(id))) popOpen(id, false) });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !$('fPat').hidden) { popOpen(false); $('fPatB').focus() } else if (e.key === 'Escape' && !$('fMore').hidden) { moreOpen(false); $('fMoreB').focus() }
+    const id = Object.keys(POPS).find(k => !$(k).hidden);
+    if (id && e.key === 'Escape') { popOpen(id, false); $(id + 'B').focus() }
+    // the Stage menu by the arrows, as a list of the browser's own had them; Tab leaves it
+    if (id === 'fSt') {
+      if (e.key === 'Tab') popOpen(id, false);
+      const all = [...$(id).querySelectorAll<HTMLElement>('[data-st]')], at = all.indexOf(document.activeElement as HTMLElement), to = ({ ArrowDown: at + 1, ArrowRight: at + 1, ArrowUp: at < 0 ? -1 : at - 1, ArrowLeft: at < 0 ? -1 : at - 1, Home: 0, End: -1 } as Record<string, number>)[e.key];
+      if (to !== undefined) { e.preventDefault(); all.at(to % all.length)!.focus({ preventScroll: true }) }
+    }
     if (e.altKey && (e.code === 'KeyS' || e.key === 's' || e.key === 'S')) { e.preventDefault(); void screen() }
     // PS-R4: Alt+R anywhere on the page gives the chart its default view (the menu's "Reset chart view")
     if (e.altKey && (e.code === 'KeyR' || e.key === 'r' || e.key === 'R')) { e.preventDefault(); chart.resetView() }

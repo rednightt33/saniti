@@ -56851,12 +56851,60 @@
    "key": "feature/radar-icons-found-row",
    "finding_id": "UD659",
    "title": "The filters' icons in place of S1 to S8, and which filters found a stock",
-   "finding": "Is any code (S1 to S8) still written on the Radar, at every level, gate, universe, date and for S6Δ's three variants? Does the row of a stock say what the board lists, with the same days, also for a near miss, an older result date and Liquid? Does a lit box open its filter on the same stock and keep the settings? Are the seven icons told apart at 16 px, in dark mode, on a phone? The card at the window's edges.",
+   "finding": "Is any code (S1 to S8) still written on the Radar, at every level, gate, universe, date and for S6Δ's three variants? Does the row of a stock say what the board lists, with the same days, also for a near miss, an older result date and Liquid? Do the seven boxes only inform (no press, no focus, no hand cursor; the user 2026-12-26) and still show their card by mouse and by touch? Are the seven icons told apart at 16 px, in dark mode, on a phone? The card at the window's edges.",
    "author_test": "By its author only: radar/tests/model.test.ts, tests/look/check3.mjs UD659; the page beside the agreed mockup, 0 px different.",
    "status": "to_check",
    "from": "feature",
    "area": "Radar: ikon filter dan baris \"ditemukan oleh\" (UD659)",
    "evidence": "EXEC.md UD659"
+  },
+  {
+   "errors": [
+    "M1196"
+   ],
+   "fix_note": "terminal/src/data/loadersView.ts, data/brokerColors.ts, app/loadersPaint.ts",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "5fc2dd7c4"
+   ],
+   "key": "errors/M1196",
+   "finding_id": "M1196",
+   "title": "The brokers' colours in Loaders cannot be told apart",
+   "finding": "Loaders, Profile + days and Profile + zone, at Top 3, 5, 10 and 20, on a cheap and an expensive stock: can every broker of a side be told from the next one at a glance, in the bars, the tags and the box? Does a broker keep its colour when the period, Top, the timeframe or the ticker changes, with two Loaders on the chart, after an undo and with a broker added and taken off?",
+   "author_test": "By its author only: tests/data/loaders_views.test.ts \"the brokers' colours\"; loaders_views_check.mjs part colours.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: warna Loaders (UD660)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1196"
+  },
+  {
+   "errors": [],
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "5fc2dd7c4"
+   ],
+   "key": "feature/loaders-days-cards",
+   "finding_id": "UD660",
+   "title": "Loaders' days in green and red, and the cards of a day and a bar",
+   "finding": "Are the figures of the day's card the day's own, bought and sold, for a group, a highlighted broker, a weekly chart and 15M? Is the darker part the day's largest of what is drawn? A bar's card: lots, price range, number of days, first and last day, average, against the box. The cards at the window's edges and with twenty brokers.",
+   "author_test": "By its author only: loaders_views_check.mjs part views; the page beside the agreed mockup, 0 px different.",
+   "status": "to_check",
+   "from": "feature",
+   "area": "Terminal: warna Loaders (UD660)",
+   "evidence": "EXEC.md UD660"
   },
   {
    "key": "feature/tab-live-price",
@@ -56921,7 +56969,7 @@
     "1003e30b8"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: the engine suite, the page, Terminal and worker tests; the other families byte for byte against the engine before.",
    "status": "to_check",
    "open_row": "",
@@ -56956,7 +57004,7 @@
     "b6bb7f78b"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: verification/chart_patterns/sideways_engine_check.ts (162 of the 286 accepted boxes shown as the same box and 23 of the 103 others, 66 and 13 with the engine on the beta); the other patterns the same on real sets; 864 cut series without a difference; tests of the engine, the limits script, the Terminal's patterns, the Pattern Scan page and the pattern-worker.",
    "status": "waiting",
    "open_row": "",
@@ -56983,7 +57031,7 @@
     "7721b2ade"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/sideways.test.ts reads every figure of a box both ways, closes on the middle included; the figures in out/key-SM5.json equal the labels' reading.",
    "status": "waiting",
    "open_row": "",
@@ -57010,7 +57058,7 @@
     "b55f4575d"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: a made-up channel with one close back inside (tests/sideways.test.ts, fails with the rule before); on the answered charts boxes shown twice 366 before, 31 after.",
    "status": "waiting",
    "open_row": "",
@@ -57037,7 +57085,7 @@
     "b4111a1a4"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/sideways.test.ts (made-up paths: a price that falls through the first bar, one that starts in a rise, a complete channel); the five boxes with the user's own lines pass Strict (scripts/tests/test_chart_pattern_limits.py); of the answered boxes of the chart's own timeframe 42 right and none wrong pass.",
    "status": "waiting",
    "open_row": "",
@@ -57068,7 +57116,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
@@ -57097,7 +57145,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
@@ -57126,7 +57174,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
@@ -57154,7 +57202,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
@@ -57182,7 +57230,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
@@ -57190,6 +57238,547 @@
     "87b43ec35"
    ],
    "from": "fix"
+  },
+  {
+   "key": "errors/M1240",
+   "finding_id": "M1240",
+   "title": "The first build of the new Screener's page broke four agreed rules, and a check of what a person sees did not show it",
+   "errors": [
+    "M1240"
+   ],
+   "finding": "Found when the user asked, 2026-12-25: \"Tolong untuk pembuatan HTML diperhatikan slop MD, page performance, dll ... cek lagi apakah sudah di apply di HTMLnya.\" Check on the built file (verification/screener/new_screener/README.md): a press writes only the nodes that change; a border dragged at a 4x slower processor stays under 25 ms of layout and style a move; the Add window's settings stand on their columns' edges at every laptop width and on a phone; on touch each control answers at its middle; an answer that does not come shows Try again.",
+   "fix_note": "verification/screener/new_screener/page.ts (draw, kids, same; perFrame), page.css, window.css",
+   "author_test": "By its author only: gates.cjs (perf, net, look), checks.cjs (all, walk), the KNOWN SLOP probe at 15 widths",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "7c28cc02d"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1240"
+  },
+  {
+   "key": "feature/screener-table",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the service (table and server)",
+   "run": "",
+   "finding_id": "screener-table",
+   "title": "The new Screener's service: calculation, table, server, DuckDB file",
+   "finding": "To check (EXEC-SCREENER-SIMPLE stages 1 and 2, apps/screener-table/README.md and CONTRACT.md): (1) for conditions drawn from the whole catalog the stocks that pass, the days ago and the figures equal the current Screener's engine and the Terminal's formulas on the same publication, one broker that did not trade a stock included; (2) a publication that is broken, half read or late never replaces a good table, and the next round repairs it; (3) new prices alone leave the broker figures as they were, a changed broker day changes them; (4) wrong requests are refused in words that name the place and the way out, one owner cannot slow the others; (5) memory and time of a full round and of the server under fifty people; (6) the DuckDB file holds the same figures, NULL where there is none, and its failure does not touch the Screener. (7) timeframes (UD918, 2026-12-26): a price condition on 4h, 1h and 15m equals the current Screener's condition on the same candles, read at the stock's last candle; an indicator read by the day only refuses another timeframe; the page's words say candles instead of days, and one indicator on two timeframes gives two conditions, two columns and two figures.",
+   "errors": [],
+   "fix_commits": [
+    "995639a2b",
+    "880146908",
+    "838b0c805",
+    "a50900146",
+    "2b3083300",
+    "d71f4a906",
+    "515bf6ea3"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/table.test.ts (6,000 conditions on an invented market), tests/service.test.ts, tests/bench on published files (README Measured).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/screener-table/README.md",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/screener2",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "screener2",
+   "title": "The new Screener as a lab tab: the page, edge-bff's routes, the service's account at terminal-api",
+   "finding": "To check (EXEC-SCREENER-SIMPLE stage 3, apps/edge-bff/screener2/README.md, app/screener2.py): (1) the tab, its page and its six routes answer the admin on the beta only: 404 on the live site for everyone, 403 for a plan, a visitor signs in first; every POST needs the write token; (2) what the page sends is what the person chose (each kind of filter, the timeframes, one broker, saved screens of before the timeframes), and what it shows is the service's answer for the same question; (3) a service that is loading, gone or not configured, a refusal, a lost connection and an ended session are each told in words, with the old list kept; (4) saved screens and extra columns follow the account to another browser, a full account of saved screens is refused in words; the star is the first list of the Watchlist page; Open in Terminal opens the stock; (5) a publication that comes while the page is open; (6) the page in the shell at 1152 to 1536 px, dark, on a phone, with the keyboard alone; Alt+T opens the indicators there, Alt+S screens; (7) the screener-table account reads the market files and the Radar's, nothing else.",
+   "errors": [],
+   "fix_commits": [
+    "1d43b1457",
+    "2c6ab81ae"
+   ],
+   "fix_note": "",
+   "runs_on": "beta",
+   "author_test": "By its author only: tests/test_screener2.py, screener2/tests, terminal-api tests/test_screener_table.py, the mockup's checks on the same sources, and one walk through the page in the shell on the real table (2026-12-26).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/screener-table/README.md",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "errors/M1241",
+   "finding_id": "M1241",
+   "title": "A box ticked in the new Screener's filter bar went to another row",
+   "errors": [
+    "M1241"
+   ],
+   "finding": "ERRORS M1241 symptom: with \"Hide stale\" ticked, the box, its neighbours and the count of stocks moved from the first row of the filter bar to a third row (the user, 2026-12-26, version 1 of the HTML); over 18 widths and 12 choices 1,206 of 4,320 positions changed in version 2.",
+   "fix_note": "verification/screener/new_screener/page.ts (draw, kids, same; perFrame), page.css, window.css",
+   "author_test": "By its author only: gates.cjs still, 18 widths, 12 choices, none moves.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "d64e6b718"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1241"
+  },
+  {
+   "key": "errors/M1242",
+   "finding_id": "M1242",
+   "title": "A blank band between the last row and the foot of the new Screener's table",
+   "errors": [
+    "M1242"
+   ],
+   "finding": "ERRORS M1242 symptom: 16 stocks in a window with room for 18 left two empty rows between the last stock and the foot (the user, 2026-12-26, version 3 of the HTML); with 2 stocks over ten rows.",
+   "fix_note": "verification/screener/new_screener/page.ts (fitRows), page.css",
+   "author_test": "By its author only: gates.cjs look, five windows, many, some, few and no stocks, 10 and 25 rows a page.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "7ad6016c1"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1242"
+  },
+  {
+   "key": "errors/M1243",
+   "finding_id": "M1243",
+   "title": "The new Screener's HTML was slow to open: it carried the older Screener's whole engine",
+   "errors": [
+    "M1243"
+   ],
+   "finding": "ERRORS M1243 symptom: the HTML of 1,895 KB worked 0.6 s before it stood still, 3.7 s on a processor four times slower (the user, 2026-12-26: \"load nya saja lumayan berat\").",
+   "fix_note": "verification/screener/new_screener/dummy.ts, sample.ts, purge.mjs, build.mjs; apps/screener-table/src/keys.ts, screen.ts, calc.ts (WITHIN moved)",
+   "author_test": "By its author only: gates.cjs load, look.cjs (112 states against the page with every style), checks.cjs all and walk, the service tests.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "7ad6016c1"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1243"
+  },
+  {
+   "key": "errors/M1244",
+   "finding_id": "M1244",
+   "title": "The new Screener's Add window: rows on their top edge, words where a choice belongs, groups that stayed behind the list",
+   "errors": [
+    "M1244"
+   ],
+   "finding": "ERRORS M1244 symptom: names, menus and buttons stood on the top edge of their row, one-filter indicators showed words that could not be changed in the column of the menus, numbers did not start on one edge and \"1000\" was cut, the groups did not follow the scroll (the user, 2026-12-26, against the Screener on main).",
+   "fix_note": "verification/screener/new_screener/page.ts, window.css",
+   "author_test": "By its author only: gates.cjs look, 163 rows in four windows.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "d5de1b11e",
+    "8e607c00b"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1244"
+  },
+  {
+   "key": "errors/M1245",
+   "finding_id": "M1245",
+   "title": "At 125% zoom a line of the rows showed over a head that stays",
+   "errors": [
+    "M1245"
+   ],
+   "finding": "ERRORS M1245 symptom: at 125% one row of points of the text under it showed above the head of the Add window (17 of 255) and of the results table (232 of 255) while scrolling.",
+   "fix_note": "verification/screener/new_screener/window.css, page.css",
+   "author_test": "By its author only: gates.cjs look at 125% and 150%, three scroll places.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "d5de1b11e"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1245"
+  },
+  {
+   "key": "errors/M1246",
+   "finding_id": "M1246",
+   "title": "The new Screener's catalog: a setting that changed nothing, and a number of brokers read in billions of rupiah",
+   "errors": [
+    "M1246"
+   ],
+   "finding": "ERRORS M1246 symptom: the four choices of FL54 \"Marked when\" gave one answer; FL23 \"Top 3, in %\" was labelled lots, and its \"Brokers adding\" was divided by a billion with a rupiah setting.",
+   "fix_note": "apps/screener-table/catalog.json, src/keys.ts (unitOf), src/screen.ts, src/duck.ts, src/series.json",
+   "author_test": "By its author only: table.test.ts and service.test.ts on the invented market; the real files not calculated again.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "8e607c00b"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1246"
+  },
+  {
+   "key": "errors/M1247",
+   "finding_id": "M1247",
+   "title": "The new Screener's menus could not be scrolled to their end",
+   "errors": [
+    "M1247"
+   ],
+   "finding": "ERRORS M1247 symptom: in the menu More the last row of groups stayed half under the foot however far a person scrolled (the user, 2026-12-26); Presets and Radar stopped 21 to 100 px short.",
+   "fix_note": "verification/screener/new_screener/page.ts (the scroll listener, wholeMenu)",
+   "author_test": "By its author only: gates.cjs ends, every list in three windows.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "45357fef9"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1247"
+  },
+  {
+   "key": "errors/M1248",
+   "finding_id": "M1248",
+   "title": "The new Screener's builder was a white box down to the window's foot",
+   "errors": [
+    "M1248"
+   ],
+   "finding": "ERRORS M1248 symptom: with two conditions the builder's card ended 270 px under its last button, with one saved screen 550 px (the user, 2026-12-26).",
+   "fix_note": "verification/screener/new_screener/page.ts (fitRows), page.css",
+   "author_test": "By its author only: gates.cjs look, 0, 1, 2 and 12 conditions in five windows.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "759ea3508"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1248"
+  },
+  {
+   "key": "errors/M1249",
+   "finding_id": "M1249",
+   "title": "The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks",
+   "errors": [
+    "M1249"
+   ],
+   "finding": "ERRORS M1249 symptoms (1) to (8): up to 50 Tab stops in the table; one empty number marked both fields; the phone's rows unfilled and its fields under 16 px; wrong roles, two buttons without a name, no spoken count; a pill at 4.27:1; ticks of 14 px; sentences broken before a dot; the gear on the sort mark.",
+   "fix_note": "verification/screener/new_screener/page.ts, page.css, menus.css, window.css",
+   "author_test": "By its author only: checks.cjs keys, axe-core in 57 states, gates.cjs look and still.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "759ea3508"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1249"
+  },
+  {
+   "key": "errors/M1252",
+   "finding_id": "M1252",
+   "title": "Four Telegram senders outside the shared retry rule; its test ran in no workflow",
+   "errors": [
+    "M1252"
+   ],
+   "finding": "ERRORS M1252 symptoms: asset-price-loader (5, 20, 60 s), idx-redis-worker (2, 4, 8 s), asset-publisher and asset-redis-worker (the right waits, not listed); eleven files of scripts/tests run by no workflow.",
+   "fix_note": "the senders' notify functions, scripts/tests/test_notify_retry.py, .github/workflows/backend-tests.yml",
+   "author_test": "By its author only: test_notify_retry.py, the four services' suites, scripts/tests whole in a clean shallow clone.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "4f977bc2d"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "Telegram senders and CI",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1252"
+  },
+  {
+   "key": "errors/M1253",
+   "finding_id": "M1253",
+   "title": "The new Screener: a tab of EDGE come back to does not look for new data; a starting service is given up on at once",
+   "errors": [
+    "M1253"
+   ],
+   "finding": "ERRORS M1253 symptoms (1) and (2).",
+   "fix_note": "apps/edge-bff/screener2/src/{page,live,main,api}.ts",
+   "author_test": "By its author only: screener2/tests/live.test.ts, and in EDGE's shell with two tabs and a service that refuses twice.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "2c6ab81ae"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1253"
+  },
+  {
+   "key": "errors/M1255",
+   "finding_id": "M1255",
+   "title": "A blank band in the new Screener's filter bar on laptops of about 1376 to 1430 px",
+   "errors": [
+    "M1255"
+   ],
+   "finding": "ERRORS M1255 symptom.",
+   "fix_note": "apps/edge-bff/screener2/src/page.ts, src/styles/menus.css",
+   "author_test": "By its author only: gates.cjs still (21 widths), look, rows.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "0d6f4a9f5"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1255"
+  },
+  {
+   "key": "errors/M1425",
+   "finding_id": "M1425",
+   "title": "Pattern Scan: a changed filter in a black border",
+   "errors": [
+    "M1425"
+   ],
+   "finding": "ERRORS M1425 symptoms: a filter of Pattern Scan that differs from its default has a black border and bold words, the others a grey one; the browser's lists have their words 4 px further in and a thicker chevron than the buttons beside them.",
+   "fix_note": "the mark removed, one look for every filter (ERRORS M1425 Solution)",
+   "author_test": "By its author only: check.mjs FB1, test_ui_consistency.py test_a_changed_filter_draws_no_dark_line.",
+   "recheck_action": "Change each filter in turn, those under More too, in both themes at 1440, 1152 and 390 px, by the mouse and by Tab, and compare the borders; look at the same on the other pages' filters.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1425",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "180946130"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/pattern-scan-stage-menu",
+   "finding_id": "pattern-scan-stage-menu",
+   "title": "Pattern Scan: the Stage menu in two groups, All stages, Liquidity from 1B at the opening",
+   "errors": [],
+   "finding": "CP245: the page opens and Reset returns on Liquidity from 1B; the Stage menu (All stages, Active, Closed, their single stages) filters the list and the heatmap alike; the counts of All equal Active and Closed together; the menu by the keyboard, on a phone and in the dark theme.",
+   "fix_note": "",
+   "author_test": "By its author only: check.mjs FB1, ST1, ST2, B1; model.test.ts.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md CP245",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "180946130"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1426",
+   "finding_id": "M1426",
+   "title": "Pattern Scan: a level's label on the candles",
+   "errors": [
+    "M1426"
+   ],
+   "finding": "ERRORS M1426 symptoms: on some charts of Pattern Scan (cups most) the Invalidation or Target label covers candles although the plot has a free place a few rows on, at the opening or after the chart changed its size.",
+   "fix_note": "the clear place searched over the whole plot; a place kept only while clear or moving (ERRORS M1426 Solution)",
+   "author_test": "By its author only: check.mjs C10b (126 charts by type), a sweep of 927 charts.",
+   "recheck_action": "Open cups, wedges and doubles on 15m to 1D, drag the borders between the panels and resize the window, zoom and drag the chart, and look for a label on candles; watch that no label hops in a glide.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1426",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "b7ec63fc9"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1427",
+   "finding_id": "M1427",
+   "title": "The settings icon a sun",
+   "errors": [
+    "M1427"
+   ],
+   "finding": "ERRORS M1427 symptoms: the settings icon of Pattern Scan and Alerts is a circle with rays and reads as a sun.",
+   "fix_note": "one gear on every page",
+   "author_test": "By its author only: test_ui_consistency.py test_every_page_draws_one_settings_icon.",
+   "recheck_action": "Look at the settings icon of every page in both themes at 100% and 125%; look for other icons two pages draw differently.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1427",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "6a318894b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1428",
+   "finding_id": "M1428",
+   "title": "A running screen looks as if it stood still",
+   "errors": [
+    "M1428"
+   ],
+   "finding": "ERRORS M1428 symptoms: while a Screen of Pattern Scan runs only a small percentage in the button changes and no timeframe's patterns show before the last one ends.",
+   "fix_note": "each timeframe's share in its button, the time left, a finished timeframe shown at once",
+   "author_test": "By its author only: check.mjs S4, model.test.ts, test_pattern_scan.py.",
+   "recheck_action": "Run a Screen of four timeframes on the beta: watch the buttons, compare the time left with the clock, choose a pattern and a chart while it runs, change filters and Strict/Loose, reload the page in the middle.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1428",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "6a318894b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/pattern-scan-settings-window",
+   "finding_id": "pattern-scan-settings-window",
+   "title": "Pattern Scan: Detection settings with its two rules, the Stage menu on one grid",
+   "errors": [],
+   "finding": "CP246: the window holds Swing scales and Breakout confirmed by with true words and values, by the mouse and the keyboard, on a phone and in the dark theme; the Stage menu in two columns, every line one shape, the marks those of the table.",
+   "fix_note": "",
+   "author_test": "By its author only: check.mjs S2, FB1, ST1.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md CP246",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "6a318894b"
+   ],
+   "from": "feature"
   }
  ]
 }

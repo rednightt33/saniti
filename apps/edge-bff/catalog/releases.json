@@ -264,6 +264,7 @@
     {"id": "broker_pnl", "stage": "released"},
     {"id": "leaderboard", "stage": "released"},
     {"id": "pattern_scan", "stage": "lab"},
+    {"id": "screener2", "stage": "lab"},
     {"id": "alerts", "stage": "released"}
   ]
 }
