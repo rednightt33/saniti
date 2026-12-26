@@ -275,7 +275,7 @@ const words = searchCache((i: Ind) => ({ name: i.n, short: i.s, id: i.id, output
 const hits = () => { const q = A.q.trim(), xs = cat.indicators.filter(i => A.g !== '__on' || added(i)), o = A.sort === 'group' ? xs.sort((a, b) => GO.indexOf(a.sub) - GO.indexOf(b.sub)) : xs.sort((a, b) => a.n.localeCompare(b.n) * (A.sort === 'az' ? 1 : -1)); return q ? rankSearch(o, q, words) : o };
 function addRow(i: Ind) {
   const c = rowOf(i), f = flt(c), on = !!added(i), what = [hasFlt(c) ? fltSel(c) : '', f.kind === 'signal' ? (f.pick ? sel(c, 'pick', f.l, f.pick.map(p => [p.v, p.t]), c.pick) : '') + whenSel(c) : sel(c, 'op', 'Operator', opsOf(c), c.op)].join('');
-  return `<div role="group" aria-label="${esc(i.n)}" class="qrow${on ? ' isadd' : ''}" data-key="a-${i.id}" data-ai="${i.id}" data-rg="${esc(i.sub)}"><span class="qnm"><span class="qnl"><b>${esc(i.n.replace(/\S+$/, ''))}<span class="qnk">${esc(i.n.match(/\S+$/)![0])}${i.beta ? '<small class="qcode">Beta</small>' : ''}${why(i)}</span></b></span><small class="qdesc">${esc(i.desc)}</small></span>
+  return `<div role="group" tabindex="-1" aria-label="${esc(i.n)}" class="qrow${on ? ' isadd' : ''}" data-key="a-${i.id}" data-ai="${i.id}" data-rg="${esc(i.sub)}"><span class="qnm"><span class="qnl"><b>${esc(i.n.replace(/\S+$/, ''))}<span class="qnk">${esc(i.n.match(/\S+$/)![0])}${i.beta ? '<small class="qcode">Beta</small>' : ''}${why(i)}</span></b></span><small class="qdesc">${esc(i.desc)}</small></span>
 <span class="fo">${what}</span><span class="qv">${numbers(c)}<span class="ferr" role="alert">${esc(on ? bad(c) : A.told === i.id ? bad(c) : '')}</span></span><span class="qp">${fields(c).map(x => `<label class="pf"><span title="${esc(x.l)}">${esc(x.l)}</span>${fld(c, x)}</label>`).join('')}</span><button type="button" class="qact${on ? ' on' : ''}" data-a="${on ? 'aout' : 'ain'}:${i.id}" aria-label="${on ? 'Remove' : 'Add'} ${esc(i.n)}">${on ? `<span class="q-on">Added</span><span class="q-rm">Remove</span>` : 'Add'}</button></div>`;
 }
 /** the list: the rows in view first, the others right after that picture (PAGE_PERFORMANCE.md rule 4) */
@@ -287,13 +287,13 @@ function alist(top = false, whole = false) {
 }
 /** the first view ends under a whole row: the room left over goes into its rows (UI_TABLES_LAYOUT.md T2) */
 function wholeRows() { const h = $('acl'), l = $('aql'); l.style.setProperty('--rx', '0px'); const H = h.getBoundingClientRect().bottom, ys = [...l.children].slice(0, 16).map(e => [e.classList.contains('qrow'), e.getBoundingClientRect().bottom] as const); let k = 0, z = 0; for (const [row, b] of ys) { if (b > H + .5) { if (k) l.style.setProperty('--rx', Math.min(24, (H - z) / k) + 'px'); return } if (row) { k++; z = b } } }
-const arail = () => { const n = (g: string) => cat.indicators.filter(i => i.sub === g).length, r = (k: string, t: string, c: number, cls = '') => `<button type="button" class="qri ${cls}${A.g === k ? ' on' : ''}" data-key="g-${slug(k)}" data-a="ag:${esc(k)}" aria-pressed="${A.g === k}"><span class="lab">${esc(t)}</span><span class="c">${c}</span></button>`; draw($('arail'), `${r('__on', 'On the screen', new Set(S.cards.map(c => c.i)).size, 'q-on')}<div class="qrsep"></div>${r('All', 'All indicators', cat.indicators.length)}${RAIL.map(([t, gs]) => (t ? `<div class="qrtitle">${esc(gn(t))}</div>` : '') + gs.map(g => r(g, gn(g), n(g))).join('')).join('')}`) };
-const afoot = () => draw($('afoot'), `<button type="button" class="lnk" data-a="menu:na" aria-haspopup="dialog" aria-expanded="${popK === 'na'}">${cat.missing.length} indicators are not available yet</button><span>${pl(S.cards.length, 'condition')} on the screen${R ? ` · ${pend() && !V.busy ? 'press Screen now to see the stocks' : V.busy ? 'counting…' : `${nf(R.match)} match${R.match === 1 ? '' : 'es'}`}` : ''}</span>`);
+const arail = () => { const n = (g: string) => cat.indicators.filter(i => i.sub === g).length, r = (k: string, t: string, c: number, cls = '') => `<button type="button" class="qri ${cls}${A.g === k ? ' on' : ''}" data-key="g-${slug(k)}" data-a="ag:${esc(k)}" tabindex="${A.g === k ? 0 : -1}" aria-pressed="${A.g === k}"><span class="lab">${esc(t)}</span><span class="c">${c}</span></button>`; draw($('arail'), `${r('__on', 'On the screen', new Set(S.cards.map(c => c.i)).size, 'q-on')}<div class="qrsep"></div>${r('All', 'All indicators', cat.indicators.length)}${RAIL.map(([t, gs]) => (t ? `<div class="qrtitle">${esc(gn(t))}</div>` : '') + gs.map(g => r(g, gn(g), n(g))).join('')).join('')}`) };
+const afoot = () => draw($('afoot'), `<button type="button" class="lnk" data-a="menu:na" aria-haspopup="dialog" aria-expanded="${popK === 'na'}">${cat.missing.length} indicators are not available yet</button><span class="kh" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd>move</span><span><kbd>→</kbd>list and choices</span><span><kbd>←</kbd>back</span><span><kbd>Enter</kbd>add</span><span><kbd>Esc</kbd>close</span></span><span class="cnt2">${pl(S.cards.length, 'condition')} on the screen${R ? ` · ${pend() && !V.busy ? 'press Screen now to see the stocks' : V.busy ? 'counting…' : `${nf(R.match)} match${R.match === 1 ? '' : 'es'}`}` : ''}</span>`);
 /** The groups are the list's table of contents, as in the Screener on main: a click goes to the group, and the mark follows the
     scroll, kept in sight when the groups themselves scroll. A search and a list by name have no groups: "All indicators". */
 const contents = () => A.g !== '__on' && A.sort === 'group' && !A.q.trim();
 let still = 0;   // the scroll of a click is not the person's
-function mark(g: string) { if (A.g === g) return; A.g = g; document.querySelectorAll<HTMLElement>('#arail .qri').forEach(b => { const on = b.dataset.a === 'ag:' + g; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }) }
+function mark(g: string) { if (A.g === g) return; A.g = g; document.querySelectorAll<HTMLElement>('#arail .qri').forEach(b => { const on = b.dataset.a === 'ag:' + g; b.classList.toggle('on', on); b.tabIndex = on ? 0 : -1; b.setAttribute('aria-pressed', String(on)); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }) }
 const under = () => { const h = $('acl'), k = h.querySelector<HTMLElement>('.qcols'); return h.getBoundingClientRect().top + (k?.offsetHeight ?? 0) };
 function goGroup(g: string) {
   const was = contents(); A.sort = 'group'; ($('acs') as HTMLSelectElement).value = 'group'; A.q = ''; ($('acq') as HTMLInputElement).value = ''; mark(g); if (!was || drawnRows < cat.indicators.length) alist(true, true);
@@ -302,7 +302,31 @@ function goGroup(g: string) {
 function spy() {
   if (!A.on || !contents() || performance.now() < still) return; const h = $('acl'), xs = [...$('aql').querySelectorAll<HTMLElement>('.qsec')]; if (h.scrollTop < 8) return mark('All');
   if (h.scrollTop + h.clientHeight >= h.scrollHeight - 2 && drawnRows >= cat.indicators.length) return mark(xs[xs.length - 1].dataset.g!);
+  // the arrow keys stand on a row in sight: its group is the one marked
+  const r = document.activeElement?.matches('.qrow') ? document.activeElement as HTMLElement : null; if (r && r.getBoundingClientRect().top >= under() && r.getBoundingClientRect().bottom <= h.getBoundingClientRect().bottom + 1) return mark(r.dataset.rg!);
   const y = under() + 2; let g = 'All'; for (const e of xs) { if (e.getBoundingClientRect().top > y) break; g = e.dataset.g! } mark(g);
+}
+/** The window without a mouse (the user 2026-12-26: "keyboard seperti tanda panah tanpa harus ngeklik apapun"): the arrows
+    go down the groups (1), right into the list (2), down its rows, right through a row's own choices, left back again; Enter
+    adds. ↑ and ↓ on a choice or a number stay its own. A letter typed on a group or a row goes to the search. */
+function addKeys(e: KeyboardEvent, t: HTMLElement): boolean {
+  if (e.ctrlKey || e.metaKey || e.shiftKey && e.key !== 'Tab') return false;
+  const k = e.key, rail = t.closest<HTMLElement>('#arail .qri'), row = t.closest<HTMLElement>('#aql .qrow'), rows = () => [...$('aql').querySelectorAll<HTMLElement>('.qrow')], items = () => [...$('arail').querySelectorAll<HTMLElement>('.qri')], marked = () => $('arail').querySelector<HTMLElement>('.on')!;
+  const done = (x?: HTMLElement | null) => { e.preventDefault(); if (x) { x.focus({ preventScroll: true }); (x.closest('.qrow') ?? x).scrollIntoView({ block: 'nearest' }); if (x.matches('.qrow') && contents()) mark(x.dataset.rg!) } return true };
+  const list = () => rows().find(r => A.g === 'All' || A.g === '__on' || A.q.trim() || r.dataset.rg === A.g), step = (n: number) => { const xs = items(), at = xs.indexOf(marked()) + n; if (at < 0) return done($('acq')); if (at >= xs.length) return done(); ACT.ag(xs[at].dataset.a!.slice(3), xs[at]); return done(marked()) };
+  if (t.id === 'acq') return k === 'ArrowDown' ? A.q.trim() ? done(rows()[0]) : step(1) : k === 'ArrowRight' && !A.q ? done(list()) : false;
+  if (rail || t === document.body) { if (k === 'ArrowDown') return step(1); if (k === 'ArrowUp') return step(-1); if (k === 'ArrowRight' || k === 'Tab' && !e.shiftKey) return done(list()); if (k === 'Home' || k === 'End') { const xs = items(), x = xs[k === 'Home' ? 0 : xs.length - 1]; ACT.ag(x.dataset.a!.slice(3), x); return done(marked()) } }
+  else if (row) {
+    const xs = rows(), at = xs.indexOf(row), parts = [...row.querySelectorAll<HTMLElement>('select,input,.brb,.qact')], p = parts.indexOf(t), own = /^(SELECT|INPUT)$/.test(t.tagName), page = Math.max(1, Math.floor($('acl').clientHeight / 76) - 1), go = (n: number) => { const x = xs[Math.max(0, Math.min(xs.length - 1, n))]; return done(p < 0 ? x : x.querySelector<HTMLElement>('.qact')) };
+    if (!own) { if (k === 'ArrowDown') return go(at + 1); if (k === 'ArrowUp') return at ? go(at - 1) : done($('acq')); if (k === 'PageDown') return go(at + page); if (k === 'PageUp') return go(at - page); if (k === 'Home') return go(0); if (k === 'End') return go(xs.length - 1) }
+    if (k === 'ArrowRight') return done(parts[p + 1]); if (k === 'ArrowLeft') return done(p > 0 ? parts[p - 1] : p === 0 ? row : marked());
+    if (k === 'Enter' && (t === row || own)) { row.querySelector<HTMLElement>('.qact')!.click(); return done() }
+    if (k === 'Tab') { const all = [...row.querySelectorAll<HTMLElement>('.why,select,input,.brb,.qact')], q = all.indexOf(t) + (e.shiftKey ? -1 : 1); return done(q >= all.length ? $('afoot').querySelector<HTMLElement>('button') : q < 0 ? t === row ? marked() : row : all[q]) }
+    if (t !== row) return false;
+  } else if (t.closest('#afoot') && k === 'Tab' && e.shiftKey) return done(rows().find(r => r.getBoundingClientRect().top >= under()));
+  else return false;
+  if (k.length === 1 && k !== ' ' && !e.altKey) { $('acq').focus(); if (k === '/') e.preventDefault(); return true }   // the key itself lands in the search
+  return false;
 }
 /** one row again, after a change of it */
 function arow(id: string) { const e = $('aql').querySelector(`[data-ai="${id}"]`); if (!e) return; tpl.innerHTML = addRow(byId.get(id)!); drawn.delete($('aql')); same(e, tpl.content.firstElementChild!) }
@@ -391,6 +415,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (tipFor) return hideTip(); if (popK) return closePop(true); if (dlg) return closeDlg(); if (A.on) return closeAdd(); return }
   if (t.id === 'sn' && e.key === 'Enter') { e.preventDefault(); return ACT.dok('', t) } if (t.id === 'lkq' && e.key === 'Enter') return $('pop').querySelector<HTMLElement>('[data-a^="look:"]')?.click(); if (t.id === 'acq' && e.key === 'Enter') return document.querySelector<HTMLElement>('.qrow .qact')?.click();
   if (popK && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && (t as HTMLInputElement).type !== 'number' && t.tagName !== 'SELECT') { const xs = [...$('pop').querySelectorAll<HTMLElement>('button.menu-item,.menu-item input,.mo .lsc button')], i = xs.indexOf(t); if (xs.length) { e.preventDefault(); xs[(i + (e.key === 'ArrowDown' ? 1 : -1) + xs.length) % xs.length].focus() } return }
+  if (A.on && !dlg && !popK && addKeys(e, t)) return;
   const win = dlg ? $('layer') : A.on ? $('overlay') : null; if (win && e.key === 'Tab') { const f = [...win.querySelectorAll<HTMLElement>('button:not([disabled]),input,select')].filter(x => x.offsetParent), a = f[0], z = f[f.length - 1]; if (e.shiftKey && t === a) { e.preventDefault(); z.focus() } else if (!e.shiftKey && t === z) { e.preventDefault(); a.focus() } return } if (win) return;
   if (key === 'KeyT' || key === 'KeyA' || e.key === '/' && !typing) { e.preventDefault(); return openAdd() } if (key === 'KeyS' || (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key === 'Enter') { e.preventDefault(); return ACT.now('', t) }
   if (t.matches?.('tr[data-tk]')) { const k = t.dataset.tk!; if (e.key === 'Enter') return ACT.pick(k, t); if (e.key === ' ') { e.preventDefault(); S.sel.has(k) ? S.sel.delete(k) : S.sel.add(k); return results() } if (e.key.toLowerCase() === 'w' && !e.ctrlKey && !e.metaKey && !e.altKey) return ACT.watch(k, t) }

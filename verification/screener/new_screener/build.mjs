@@ -9,8 +9,8 @@ const cat = JSON.parse(rd(path.join(E, '../screener-table/catalog.json')));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scrn-')), pre = path.join(tmp, 'pre.mjs'), code = `export { boot } from ${JSON.stringify(path.join(old, 'interactive/pre.ts'))}; export { sample } from ${JSON.stringify(path.join(here, 'sample.ts'))};`;
 fs.writeFileSync(pre, (await esbuild.build({ ...common, stdin: { contents: code, resolveDir: here, loader: 'ts' }, platform: 'node', format: 'esm' })).outputFiles[0].text);
 const from = await import(pathToFileURL(pre).href), made = await from.sample(await from.boot(), cat); fs.rmSync(tmp, { recursive: true });
-// of the catalog, what the page and its server read: not the older engine's names of a choice (s) and of a filter (o)
-const boot = { data: made.data, published: '24 Dec, 07:42 WIB', catalog: { presets: cat.presets, radar: cat.radar, missing: cat.missing, indicators: cat.indicators.map(i => ({ ...i, p: i.p.map(p => ({ ...p, o: p.o.map(({ s, ...o }) => o) })), f: i.f.map(({ o, ...f }) => f) })) } };
+// of the catalog, what the page and its server read: not the older engine's names of a choice (s) and of a filter (o), nor the fixed settings (fix)
+const boot = { data: made.data, published: '24 Dec, 07:42 WIB', catalog: { presets: cat.presets, radar: cat.radar, missing: cat.missing, indicators: cat.indicators.map(({ fix, ...i }) => ({ ...i, p: i.p.map(p => ({ ...p, o: p.o.map(({ s, ...o }) => o) })), f: i.f.map(({ o, ...f }) => f) })) } };
 const js = inline((await esbuild.build({ ...common, entryPoints: [path.join(here, 'main.ts')], platform: 'browser', format: 'iife', target: 'es2022', minify: !process.argv.includes('--plain') })).outputFiles[0].text);
 const look = [rd(path.join(DS, 'spec-v1.2.css')), rd(path.join(DS, 'edge-canonical.css')), rd(path.join(old, 'refined.css')), rd(path.join(old, 'interactive/page.css')), rd(path.join(old, 'interactive/bars.css')), rd(path.join(E, 'shared/broker-row.css')), rd(path.join(here, 'page.css')), rd(path.join(here, 'menus.css'))], css = [];
 for (const t of look) css.push(await minCss(`@layer mock{${t}}`));
