@@ -124,3 +124,34 @@ describe('Loaders\' four views', () => {
     expect(D.pickSpan(P({ start:'view', end:'view' }))).toBeNull(); expect(D.spanColor).toMatch(/^#[0-9a-f]{6}$/); expect(D.spanColor).not.toBe('#0070f3');
   });
 });
+
+describe('what the first pictures did not show (the author\'s own reading, 2026-12-26)', () => {
+  /** the same definition on another chart */
+  const on = (over: any, rows = ROWS, N2 = N, dates = DATES) => { const m = new Map(dates.map((d, k) => [d, k])); return initFlowIndicators({ ...ctx, flowRows:flowRows(rows, N2, d => m.get(d) ?? -1), ...over }).find((d: any) => d.id === 'FL51') as any };
+  it('the view starts before the broker data: the drawing starts where the box\'s head says the figures do', () => {
+    const d = on({}, ROWS.filter(r => r.d >= DATES[9])), p = P({ start:'view', end:'view', shape:'days' }), raw = d.compute(p);
+    expect([raw._box.s, raw._lv.s, raw._lv.e]).toEqual([0, 9, N - 1]); expect(d.box(raw, p)).toContain(raw._lv.day(9));
+  });
+  it('an intraday chart: a day before its first candle has no place, a day\'s candles are its own', () => {
+    const dayOf = Array.from({ length:40 }, (_, i) => 20 + Math.floor(i / 4)), M = { ...ctx.M, intraday:{ days:DATES, daily:DATES.map((d, k) => ({ d, c:CLOSE[k], v:1 })), dayOf } };
+    const d = on({ M, dates:dayOf.map((k, i) => `${DATES[k]}T${10 + i % 4}:00`) }), raw = d.compute(P({ shape:'days' }));
+    expect([19, 20, 22, 29].map(raw._lv.candles)).toEqual([null, [0, 3], [8, 11], [36, 39]]); expect(raw._lv.ents[0].days.length).toBe(24);
+  });
+  it('the legend has no complaint where the box lists brokers with a cost, whatever the view and the eyes', () => {
+    for (const o of [{ shape:'days' }, { shape:'combo' }, { shape:'zone' }, { loadOn:false, sellOn:false }]) { const p = P({ start:'view', end:'view', ...o }); expect(D.note(N - 1, D.compute(p), p)).toBe('') }
+  });
+  it('a group\'s broker the box does not list can be highlighted: it is there, not drawn by itself', () => {
+    const raw = D.compute(P({ side:'load', shape:'days', groups:[{ c:0, m:['A', 'D'], on:true }] })), e = raw._lv.ents.filter((x: any) => x.id === 'D');
+    expect(e).toHaveLength(1); expect([e[0].on, e[0].net, e[0].days.length > 0]).toEqual([false, combinedRow(FC, Q, ['D'])!.lots, true]);
+  });
+  it('Cost held says so in the cards; a weekly chart counts weeks', () => {
+    expect(D.compute(P({ shape:'zone' }))._lv).toMatchObject({ costWord:'Avg buy', unit:'Days' }); expect(D.compute(P({ shape:'zone', cost:'model' }))._lv.costWord).toBe('Cost held');
+    expect(on({ M:{ ...ctx.M, tf:'W' } }).compute(P({ shape:'days' }))._lv.unit).toBe('Weeks');
+  });
+  it('a stock\'s whole history: a group\'s figures ask for its brokers\' rows alone', () => {
+    const many = Array.from({ length:1400 }, (_, k) => new Date(Date.UTC(2020, 0, 1 + k)).toISOString().slice(0, 10)), at2 = new Map(many.map((d, k) => [d, k]));
+    const rows = many.flatMap((d, k) => Array.from({ length:90 }, (_, b) => ({ d, b:`B${b}`, i:b % 2 ? 'Foreign' : 'Domestic', m:'Regular', bl:100 + b, sl:90 + (k + b) % 20, bv:1e6, sv:1e6, bf:1, sf:1 }))), R = flowRows(rows, 1400, d => at2.get(d) ?? -1);
+    asOne(R, ['B1']); const t0 = performance.now(); for (let i = 0; i < 15; i++) { asOne(R, ['B1', `B${i + 2}`]); netDays(R, ['B1', 'B2'], {}, 0, 1399) } expect(performance.now() - t0).toBeLessThan(400);
+    expect(asOne(R, ['B1', 'B2']).n).toBe(2800);
+  });
+});

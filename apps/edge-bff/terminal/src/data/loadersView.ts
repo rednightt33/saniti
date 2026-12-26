@@ -35,10 +35,16 @@ export function withGroup(gs: readonly LoaderGroup[], m: readonly string[]): Loa
   return c < 0 || m.length < 2 ? null : [...gs, { c, m:[...m], on:true }];
 }
 
+/** where each broker's rows stand, read once per set of rows: a stock holds some hundred thousand, a group asks for a few brokers' */
+const places = new WeakMap<FlowRows, Map<string, number[]>>();
+function rowsOf(R: FlowRows, code: string): readonly number[] {
+  let m = places.get(R);
+  if (!m) { m = new Map(R.brokers.map(b => [b, []])); for (let k = 0; k < R.n; k++) m.get(R.brokers[R.b[k]])!.push(k); places.set(R, m) }
+  return m.get(code) ?? [];
+}
 /** the brokers' rows as one broker's, on the same candles */
 export function asOne(R: FlowRows, codes: readonly string[]): FlowRows {
-  const want = new Set(codes.map(c => R.brokers.indexOf(c)).filter(i => i >= 0)), at: number[] = [];
-  for (let k = 0; k < R.n; k++) if (want.has(R.b[k])) at.push(k);
+  const at = [...new Set(codes)].flatMap(c => rowsOf(R, c));
   const F = (a: Float64Array) => Float64Array.from(at, k => a[k]);
   return { n:at.length, N:R.N, t:Int32Array.from(at, k => R.t[k]), b:new Uint16Array(at.length), inv:Uint8Array.from(at, k => R.inv[k]), brd:Uint8Array.from(at, k => R.brd[k]),
     bv:F(R.bv), sv:F(R.sv), bl:F(R.bl), sl:F(R.sl), bf:F(R.bf), sf:F(R.sf), brokers:[codes.join('+')], has:R.has };
@@ -56,10 +62,10 @@ export interface NetDay { t: number; net: number; price: number }
 /** each broker's days from candle s to e, on the chosen boards and investor types, every day once (the types and boards added) */
 export function netDays(R: FlowRows, codes: readonly string[], p: { boards?: unknown; investors?: unknown }, s: number, e: number): Map<string, NetDay[]> {
   const pick = (all: readonly string[], v: unknown) => Array.isArray(v) && v.length ? new Set(all.map((x, i) => (v as string[]).includes(x) ? i : -1)) : null;
-  const brd = pick(BOARDS, p.boards), inv = pick(INVESTORS, p.investors), idx = new Map(codes.map(c => [R.brokers.indexOf(c), c] as const));
+  const brd = pick(BOARDS, p.boards), inv = pick(INVESTORS, p.investors);
   const sums = new Map<string, Map<number, [number, number, number, number]>>(codes.map(c => [c, new Map()]));
-  for (let k = 0; k < R.n; k++) {
-    const c = idx.get(R.b[k]), t = R.t[k]; if (c === undefined || t < s || t > e || (brd && !brd.has(R.brd[k])) || (inv && !inv.has(R.inv[k]))) continue;
+  for (const c of sums.keys()) for (const k of rowsOf(R, c)) {
+    const t = R.t[k]; if (t < s || t > e || (brd && !brd.has(R.brd[k])) || (inv && !inv.has(R.inv[k]))) continue;
     const m = sums.get(c)!, x = m.get(t) ?? [0, 0, 0, 0]; x[0] += R.bl[k]; x[1] += R.sl[k]; x[2] += R.bv[k]; x[3] += R.sv[k]; m.set(t, x);
   }
   return new Map([...sums].map(([c, m]) => [c, [...m].sort((a, b) => a[0] - b[0]).flatMap(([t, [bl, sl, bv, sv]]) => {

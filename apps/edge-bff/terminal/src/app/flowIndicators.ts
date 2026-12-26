@@ -276,7 +276,7 @@ const addBrokerBtn = '<button type="button" class="ldb-addb" data-act="addb" ari
 /** the list's foot: not one of its rows (the rows are the brokers: what sorts, counts and is measured as a row) */
 const addBrokerFoot = (cols: number) => `<tfoot><tr class="ldb-addrow"><td colspan="${cols}">${addBrokerBtn}</td></tr></tfoot>`;
 /** the box's row "Lines until", only while a period is picked */
-const untilRow = (p: any, shape = 'lines') => !pickedEnd(p) ? '' : `<div class="ldb-ctl ldb-until"><span class="ldb-dd-n" id="ldb-until-l">${shape === 'lines' ? 'Lines until' : shape === 'days' ? 'Period until' : 'Zones until'}</span><span class="ldb-sg" role="group" aria-label="Lines until">${(['pick', 'latest'] as const).map(v =>
+const untilRow = (p: any, shape = 'lines') => !pickedEnd(p) ? '' : `<div class="ldb-ctl ldb-until"><span class="ldb-dd-n" id="ldb-until-l">${shape === 'lines' ? 'Lines until' : shape === 'days' ? 'Period until' : 'Zones until'}</span><span class="ldb-sg" role="group" aria-label="${shape === 'lines' ? 'Lines until' : shape === 'days' ? 'Period until' : 'Zones until'}">${(['pick', 'latest'] as const).map(v =>
   `<button type="button" data-param="until" data-v="${v}" aria-pressed="${untilLatest(p) === (v === 'latest')}" title="${v === 'pick' ? 'The lines and the figures stop at the last day of the picked period' : 'The lines and the figures go on from the start of the pick to the latest broker data'}">${UNTIL_LABELS[v]}</button>`).join('')}</span></div>`;
 /* EXEC-REFINE-23DEC D21 (UD525, the user 2026-12-23: "baik di showbox, indikator, loaders, dan broker inventory overlay, kolomnya harus
    bisa di-sort?", "Mute juga ikut"): the two boxes' columns sort as every EDGE table (shared/table-sort.ts: a click adds a
@@ -748,24 +748,29 @@ export function initFlowIndicators(ctx: Ctx) {
 
   /** UD658: what Loaders draws beside or in place of its lines (app/loadersPaint.ts): every row, the groups and the zones, each
       with the figures its row of the box shows. `cx`, `q`: the context and the settings its rows were computed with */
-  const lvOf = (cx: FlowContext, q: any, p: any, T: { rows: LoaderRow[]; s: number; e: number; nl?: number; ns?: number }, _o: any): Lv => {
+  const lvOf = (cx: FlowContext, q: any, p: any, T: { rows: LoaderRow[]; s: number; e: number; nl?: number; ns?: number }): Lv => {
     const shape = shapeOf(p), nl = T.nl ?? 0, ns = T.ns ?? 0, gs = groupsOf(p), ends = ctx.endDates;
     const codes = [...new Set([...T.rows.map(x => x.b), ...gs.flatMap(g => g.m)])], days = shape === 'days' || shape === 'combo' ? netDays(cx.rows, codes, q, T.s, T.e) : new Map();
     const ents: LvEnt[] = T.rows.map((x, j) => { const side = j < nl ? 'l' as const : j < nl + ns ? 's' as const : 'x' as const;
       return { id:x.b, name:x.b, codes:[x.b], side, c:side === 'l' ? LOAD_COLORS[j % LOAD_COLORS.length] : side === 's' ? SELL_COLORS[(j - nl) % SELL_COLORS.length] : MINE_COLORS[(j - nl - ns) % MINE_COLORS.length],
         on:side === 'l' ? p.loadOn !== false : side === 's' ? p.sellOn !== false : true, net:x.lots, cost:x.cost, dist:x.dist, line:x.line as (number | null)[], days:days.get(x.b) ?? [] } });
+    /* a group's broker the box does not list: drawn when it is highlighted, by its row in the group */
+    const known = new Set(T.rows.map(x => x.b));
     const zones: LvZone[] = [], zone = (id: string, name: string, c: string, ink: string, m: string[], row: LoaderRow | null, costs: (number | null)[]) => { const v = costs.filter((n): n is number => n !== null);
       if (row?.cost != null && v.length) zones.push({ id, name, c, ink, lo:Math.min(...v, row.cost), hi:Math.max(...v, row.cost), cost:row.cost, dist:row.dist, codes:m }) };
     const zoned = shape === 'combo' || shape === 'zone', part = (s: 'l' | 's') => ents.filter(e => e.side === s);
     if (zoned && nl && p.loadOn !== false) zone('l', 'Loaders', '#f59e0b', '#b45309', part('l').map(e => e.id), combinedRow(cx, q, part('l').map(e => e.id)), part('l').map(e => e.cost));
     if (zoned && ns && p.sellOn !== false) zone('s', 'Sellers', '#64748b', '#475569', part('s').map(e => e.id), combinedRow(cx, q, part('s').map(e => e.id)), part('s').map(e => e.cost));
-    for (const g of gs) { const row = combinedRow(cx, q, g.m), rows: Record<string, LoaderRow> = {}; for (const b of g.m) { const r = T.rows.find(x => x.b === b) ?? combinedRow(cx, q, [b]); if (r) rows[b] = r }
+    for (const g of gs) { const row = combinedRow(cx, q, g.m), rows: Record<string, LoaderRow> = {}; for (const b of g.m) { const r = T.rows.find(x => x.b === b) ?? combinedRow(cx, q, [b]); if (!r) continue; rows[b] = r;
+        if (!known.has(b)) { known.add(b); ents.push({ id:b, name:b, codes:[b], side:'x', c:GROUP_COLORS[g.c], on:false, net:r.lots, cost:r.cost, dist:r.dist, line:r.line as (number | null)[], days:days.get(b) ?? [] }) } }
       ents.push({ id:'g' + g.c, name:groupName(g.m), codes:g.m, side:'g', c:GROUP_COLORS[g.c], on:g.on, net:row?.lots ?? 0, cost:row?.cost ?? null, dist:row?.dist ?? null, line:(row?.line ?? []) as (number | null)[],
         days:days.size ? [...netDays(asOne(cx.rows, g.m), [g.m.join('+')], q, T.s, T.e).values()][0] ?? [] : [], ...({ row, rows } as any) });
       if (zoned && g.on) zone('g' + g.c, groupName(g.m), GROUP_COLORS[g.c], GROUP_COLORS[g.c], g.m, row, g.m.map(b => rows[b]?.cost ?? null)) }
-    const range = (t: number): [number, number] => { if (!DAY) return [t, t]; let a = -1, b = -1; for (let i = 0; i < DAY.dayOf.length; i++) if (DAY.dayOf[i] === t) { if (a < 0) a = i; b = i } else if (a >= 0) break; return [Math.max(0, a), Math.max(0, b)] };
-    const memo = new Map<number, [number, number]>();
-    return { shape, s:T.s, e:T.e, ents, zones, names:!!p.names, show:true, candles:t => { let v = memo.get(t); if (!v) memo.set(t, v = range(t)); return v }, day:t => dayText(((!DAY && ends?.[t]) || dates[t] || '').slice(0, 10)).replace(/ \d{4}$/, '') };
+    /* a day's candles on an intraday chart; none for a day before its first candle */
+    const of = DAY ? new Map<number, [number, number]>() : null; if (DAY) for (let i = 0; i < DAY.dayOf.length; i++) { const x = of!.get(DAY.dayOf[i]); if (x) x[1] = i; else of!.set(DAY.dayOf[i], [i, i]) }
+    /* the period as read: from its first candle with broker data, as the box's head says it (the view may start before the data) */
+    let s = T.s; while (s < T.e && !cx.rows.has[s]) s++;
+    return { shape, s, e:T.e, ents, zones, names:!!p.names, show:true, unit:word[0].toUpperCase() + word.slice(1), costWord:p.cost === 'model' ? 'Cost held' : 'Avg buy', candles:t => of ? of.get(t) ?? null : [t, t], day:t => dayText(((!DAY && ends?.[t]) || dates[t] || '').slice(0, 10)).replace(/ \d{4}$/, '') };
   };
   return FLOW_REG.indicators.map(r => {
     const F = flowFormat(r.unit, Number((r as any).decimals) || undefined), byKey = Object.fromEntries(r.params.map(q => [q.key, q]));
@@ -1127,7 +1132,7 @@ export function initFlowIndicators(ctx: Ctx) {
         const slots: any = { _labels:codes, ...(added.length ? { _auto:added } : {}), ...(keptL.length ? { _kept:keptL } : {}) };
         if (shown) Object.assign(slots, { _from:shown.map(x => x.from), _names:shown.map(splitName), _hold:listed, _hiddenN:split!.length - shown.length,
           ...(p.split ? { _side:shown.map(x => x.side) } : {}) });
-        if (T) { slots._box = T; slots._lv = lvOf(cx, q, p, T, o) }
+        if (T) { slots._box = T; slots._lv = lvOf(cx, q, p, T) }
         /* UD658: Loaders draws its cost lines in the view Lines only, without the list whose eye is off */
         const nl = T?.nl ?? 0, ns = T?.ns ?? 0, off = (j: number) => !!T && (shapeOf(p) !== 'lines' || (j < nl ? p.loadOn === false : j < nl + ns && p.sellOn === false)), blank = off(0) || codes.some((_, j) => off(j)) ? new Array(ctx.dates.length).fill(null) : null;
         codes.forEach((c, j) => { slots[SLOTS[j]] = off(j) ? blank : o[c] });
@@ -1196,6 +1201,8 @@ export function initFlowIndicators(ctx: Ctx) {
         /* FL51 (EXEC-FEATURE-ADD-17DEC FA2): every listed broker has its cost line, sellers too (audit U19's "Sellers lists
            none" is gone); a candle where none has a cost: none of them bought (Avg buy), or none holds a position bought
            in the period (Cost held) */
+        /* UD658: the box lists brokers with a cost; the view draws them its own way, or their eyes are off */
+        if (byKey.end && raw?._box?.rows?.some((x: LoaderRow) => x.cost !== null)) return '';
         if (byKey.end) return p?.cost === 'model' ? 'No cost: none of the brokers listed holds a position bought in this period' : 'No cost: none of the brokers listed bought in this period up to here';
         /* QA M8, R2-M2 (2026-11-06): a value still empty because the indicator's window reaches before the first broker
            candle. The need is read from the indicator's own first value (exact for every formula); with no value yet it

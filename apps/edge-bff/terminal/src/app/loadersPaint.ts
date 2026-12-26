@@ -12,7 +12,7 @@ import { dayCap, niceStep, perPrice, type NetDay, type Shape } from '../data/loa
 
 export interface LvEnt { id: string; name: string; codes: string[]; side: 'l' | 's' | 'x' | 'g'; c: string; on: boolean; net: number; cost: number | null; dist: number | null; line: (number | null)[]; days: NetDay[] }
 export interface LvZone { id: string; name: string; c: string; ink: string; lo: number; hi: number; cost: number; dist: number | null; codes: string[] }
-export interface Lv { shape: Shape; s: number; e: number; ents: LvEnt[]; zones: LvZone[]; names: boolean; show: boolean; candles: (t: number) => [number, number]; day: (t: number) => string }
+export interface Lv { shape: Shape; s: number; e: number; ents: LvEnt[]; zones: LvZone[]; names: boolean; show: boolean; candles: (t: number) => [number, number] | null; day: (t: number) => string; /** "Days", "Weeks", "Months" */ unit: string; /** "Avg buy", or "Cost held" */ costWord: string }
 export interface LvTip { head: string; rows: [string, string][] }
 interface Hit { x: number; y: number; w: number; h: number; code: string | null; tip: () => LvTip }
 
@@ -46,10 +46,14 @@ export class LoadersPaint {
     return (host as any).priceToCoordinate(ret ? (price / this.ctx.closes[0] - 1) * 100 : price);
   }
   private frame(v: Lv, W: number) {
-    const ts = this.chart.timeScale(), half = ts.options().barSpacing / 2, a = ts.logicalToCoordinate(v.candles(v.s)[0]), b = ts.logicalToCoordinate(v.candles(v.e)[1]);
+    /* the period's first and last day the chart has candles of: a 15-minute chart begins later than its broker data */
+    let s = v.s, e = v.e; while (s <= e && !v.candles(s)) s++; while (e >= s && !v.candles(e)) e--; if (s > e) return null;
+    const ts = this.chart.timeScale(), half = ts.options().barSpacing / 2, a = ts.logicalToCoordinate(v.candles(s)![0]), b = ts.logicalToCoordinate(v.candles(e)![1]);
     if (a === null || b === null || b + half < 0 || a - half > W) return null;
     return { ts, half, x0:Math.max(0, a), x1:Math.min(W, b) };
   }
+  /** a broker of this Loaders is highlighted (one of Broker Inventory's alone changes nothing here) */
+  private picked(v: Lv) { const H = this.ctx.invHL; return !!H?.size && v.ents.some(e => e.side !== 'g' && H.has(e.id)) }
   /** what is drawn: the shown groups first, then the shown brokers that are in none of them (a broker is drawn once) */
   private shown(v: Lv) {
     const H = this.ctx.invHL, all = v.ents.filter(e => e.on); if (H?.size) { const one = v.ents.filter(e => e.side !== 'g' && H.has(e.id)); if (one.length) return one }
@@ -67,12 +71,12 @@ export class LoadersPaint {
     c.restore();
   }
   private zones(c: CanvasRenderingContext2D, v: Lv, x0: number, x1: number) {
-    const picked = !!this.ctx.invHL?.size && this.shown(v).some(e => this.ctx.invHL!.has(e.id));
+    const picked = this.picked(v);
     for (const z of v.zones) { const a = this.y(z.hi), b = this.y(z.lo), m = this.y(z.cost); if (a === null || b === null || m === null) continue;
       const top = Math.min(a, m - 1.5), h = Math.max(3, b - top), dim = picked ? .3 : 1;
       c.fillStyle = rgba(z.c, .16 * dim); c.fillRect(x0, top, x1 - x0, h);
       if (!picked) { this.dash(c, z.ink, x0, x1, m);
-        this.hits.push({ x:x0, y:top - 2, w:x1 - x0, h:h + 4, code:null, tip:() => ({ head:`${z.name} · average buy`, rows:z.codes.map(b => { const e = v.ents.find(q => q.id === b); return [b, e?.cost == null ? '—' : this.fmt.price(e.cost)] as [string, string] }) }) }) } }
+        this.hits.push({ x:x0, y:top - 2, w:x1 - x0, h:h + 4, code:null, tip:() => ({ head:`${z.name} · ${v.costWord.toLowerCase()}`, rows:z.codes.map(b => { const e = v.ents.find(q => q.id === b); return [b, e?.cost == null ? '—' : this.fmt.price(e.cost)] as [string, string] }) }) }) } }
     for (const e of picked ? this.shown(v) : v.ents.filter(e => e.side === 'x' && e.on)) { const y = e.cost === null ? null : this.y(e.cost); if (y !== null) this.dash(c, e.c, x0, x1, y) }
   }
   private dash(c: CanvasRenderingContext2D, col: string, x0: number, x1: number, y: number) { c.strokeStyle = col; c.lineWidth = 1.5; c.setLineDash([5, 3]); c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); c.setLineDash([]) }
@@ -93,14 +97,14 @@ export class LoadersPaint {
         c.fillStyle = rgba(e.c, .82); c.fillRect(x, top, w, h);
         if (v.names && h >= 9) { const m = measureLabel(c, labelFont(10), e.name); if (m.w + 6 < w) { c.fillStyle = badgeInk(e.c); c.fillText(e.name, x + (w - m.w) / 2, top + h / 2 + (m.asc - m.desc) / 2) } }
         const bx = x; this.hits.push({ x:bx, y:top, w:Math.max(3, w), h, code:e.side === 'g' ? null : e.id, tip:() => ({ head:`${e.name} · ${this.fmt.price(k * step)} – ${this.fmt.price((k + 1) * step)}`,
-          rows:[[i ? 'Net sold' : 'Net bought', this.fmt.lots(q.lots)], ['Days', `${q.t.slice(-3).map(v.day).join(', ')}${q.t.length > 3 ? ` +${q.t.length - 3}` : ''}`], ['Avg buy', e.cost === null ? '—' : this.fmt.price(e.cost)]] }) });
+          rows:[[i ? 'Net sold' : 'Net bought', this.fmt.lots(q.lots)], [v.unit, `${q.t.slice(-3).map(v.day).join(', ')}${q.t.length > 3 ? ` +${q.t.length - 3}` : ''}`], [v.costWord, e.cost === null ? '—' : this.fmt.price(e.cost)]] }) });
         if (!i) x += w }
     }));
   }
   /** the days' figures, read once for what is shown and picked: a drag of the chart only draws them */
   private dayParts(v: Lv) {
     const key = [...(this.ctx.invHL ?? [])].join(); if (this.daysOf?.of === v && this.daysOf.key === key) return this.daysOf;
-    const byT = new Map<number, [LvEnt, number][]>(), pick = !!key;
+    const byT = new Map<number, [LvEnt, number][]>(), pick = this.picked(v);
     for (const e of this.shown(v)) for (const d of e.days) { const a = byT.get(d.t); if (a) a.push([e, d.net]); else byT.set(d.t, [[e, d.net]]) }
     const parts = [...byT].map(([t, a]) => ({ t, a, side:[1, -1].map(s => { const l = a.filter(q => q[1] * s > 0).sort((p, q) => Math.abs(q[1]) - Math.abs(p[1])), big = l.find(q => q[0].side !== 'g'), own = l.filter(q => q[0].side === 'g' || pick || q === big);
       return { own, rest:l.filter(q => !own.includes(q)).reduce((n, q) => n + Math.abs(q[1]), 0) } }) }));
@@ -112,7 +116,7 @@ export class LoadersPaint {
     const { parts, cap } = this.dayParts(v); if (!parts.length) return;
     const up = H * FOOT * .6, dn = H * FOOT * .37, mid = Math.round(H - dn - 3) + .5, sc = Math.min(up, dn * 1.4) / cap;
     for (const p of parts) {
-      const [i, j] = v.candles(p.t), a = f.ts.logicalToCoordinate(i), b = f.ts.logicalToCoordinate(j); if (a === null || b === null) continue;
+      const at = v.candles(p.t); if (!at) continue; const [i, j] = at, a = f.ts.logicalToCoordinate(i), b = f.ts.logicalToCoordinate(j); if (a === null || b === null) continue;
       const l = a - f.half, r = b + f.half; if (r < 0 || l > f.x1 + f.half) continue; const gap = r - l > 4 ? 1 : 0, x = l + gap / 2, w = Math.max(1, r - l - gap);
       p.side.forEach((s, n) => { const lim = n ? dn : up, all = (s.own.reduce((m, q) => m + Math.abs(q[1]), 0) + s.rest) * sc, k = all > lim ? lim / all : 1; let at = 0;
         for (const [col, lots] of [...s.own.map(q => [q[0].c, Math.abs(q[1])] as const), ['#d4d4d4', s.rest] as const]) { const h = lots * sc * k; if (!h) continue; c.fillStyle = col; c.fillRect(x, n ? mid + at : mid - at - h, w, h); at += h }
@@ -125,7 +129,7 @@ export class LoadersPaint {
   private groupLines(c: CanvasRenderingContext2D, v: Lv, ts: any) {
     for (const e of v.ents) if (e.side === 'g' && e.on) { c.strokeStyle = rgba(e.c, this.ctx.invHL?.size ? .25 : 1); c.lineWidth = 2; c.beginPath(); let pen = false;
       for (let t = v.s; t <= v.e; t++) { const q = e.line[t]; if (q == null) continue; const y = this.y(q); if (y === null) continue;
-        const [i, j] = v.candles(t); for (const k of i === j ? [i] : [i, j]) { const x = ts.logicalToCoordinate(k); if (x === null) continue; pen ? c.lineTo(x, y) : c.moveTo(x, y); pen = true } }
+        const at = v.candles(t); if (!at) continue; const [i, j] = at; for (const k of i === j ? [i] : [i, j]) { const x = ts.logicalToCoordinate(k); if (x === null) continue; pen ? c.lineTo(x, y) : c.moveTo(x, y); pen = true } }
       c.stroke() }
   }
 
@@ -133,8 +137,8 @@ export class LoadersPaint {
   private over(c: CanvasRenderingContext2D, W: number, H: number) {
     const v = this.lv, f = v && this.frame(v, W); if (!v || !f) return;
     const pct = (d: number | null) => d === null ? '' : ` · ${this.fmt.pct(d)}`, tag = (e: LvEnt, t: string) => ({ y:e.cost === null ? null : this.y(e.cost), rank:Math.abs(e.net), t, c:e.c, mark:true });
-    const left: any[] = [], right: any[] = [], ents = this.shown(v), pick = !!this.ctx.invHL?.size;
-    if (v.shape === 'lines') { if (!pick) right.push(...v.ents.filter(e => e.side === 'g' && e.on).map(e => ({ ...tag(e, e.name), mark:false }))) }
+    const left: any[] = [], right: any[] = [], ents = this.shown(v), pick = this.picked(v);
+    if (v.shape === 'lines') { if (!this.ctx.invHL?.size) right.push(...v.ents.filter(e => e.side === 'g' && e.on).map(e => ({ ...tag(e, e.name), mark:false }))) }
     else if (v.shape === 'days') for (const e of ents) { if (e.side === 'g') right.push({ ...tag(e, `${e.name} avg ${e.cost === null ? '—' : this.fmt.price(e.cost)}`), rank:Infinity, across:true }); else if (v.names || pick) (e.net >= 0 ? left : right).push(tag(e, `${e.name} ${e.cost === null ? '—' : this.fmt.price(e.cost)}`)) }
     else {
       if (pick) right.push(...ents.map(e => ({ ...tag(e, `${e.name} cost ${e.cost === null ? '—' : this.fmt.price(e.cost)}${pct(e.dist)}`), mark:false })));

@@ -14,6 +14,8 @@
      kept after a reload; by touch: a held finger picks and opens the menu;
    - a broker picked in the right panel's Top brokers joins Loaders, or is highlighted there; the + of a row changes nothing;
    - Alt+B sets the period alone;
+   - beside Broker Inventory: a broker highlighted that only it lists leaves Loaders as it was; a line split by client groups as
+     its broker; the keyboard's focus stays on an eye it pressed; 15M: a day's bar as wide and as high over all its candles;
    - ERRORS M1190: the volume's tallest bar in view is 18 % of the pane however it was hidden and shown again.
    Prints the verdict and exits 1 on a failure. */
 import { createRequire } from 'node:module';
@@ -29,11 +31,11 @@ const { origin, close } = await serve(DATA, 'BBRI');
 const out = [], check = (name, ok, facts) => { out.push({ name, ok:!!ok, facts }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : `\n      ${JSON.stringify(facts)}`}`) };
 const browser = await chromium.launch(), pageErrors = [];
 
-async function open({ width = 1440, height = 900, params = {}, touch = false } = {}) {
+async function open({ width = 1440, height = 900, params = {}, touch = false, also = [] } = {}) {
   const context = await browser.newContext({ viewport:{ width, height }, ...(touch ? { hasTouch:true, isMobile:true } : {}) }), p = await context.newPage();
   p.setDefaultTimeout(8000); p.on('pageerror', e => pageErrors.push(e.message));
-  await p.addInitScript(([from, to, params]) => { if (sessionStorage.getItem('s')) return; sessionStorage.setItem('s', '1');
-    localStorage.setItem('ml.chart.max', 'price'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL51', params:{ side:'both', top:'3', lines:true, start:from, end:to, ...params } }])) }, [FROM, TO, params]);
+  await p.addInitScript(([from, to, params, also]) => { if (sessionStorage.getItem('s')) return; sessionStorage.setItem('s', '1');
+    localStorage.setItem('ml.chart.max', 'price'); localStorage.setItem('ml.ind.v1', JSON.stringify([{ def:'FL51', params:{ side:'both', top:'3', lines:true, start:from, end:to, ...params } }, ...also])) }, [FROM, TO, params, also]);
   await p.goto(`${origin}/terminal-app/?in=edge`);
   await p.waitForFunction(() => !document.querySelector('.ml-boot') && document.querySelector('.ind-box tr[data-hl]'), null, { timeout:30000 });
   await p.evaluate(() => { const s = document.getElementById('chart').__smoothNav.chart.timeScale(), r = s.getVisibleLogicalRange(); s.setVisibleLogicalRange({ from:r.to - 165, to:r.to }) });
@@ -153,7 +155,28 @@ const volume = async () => {
   check('M1190: the volume is 18 % of the pane on its foot as opened, after its eye, after Profile + days, opened hidden and shown', [F.opened, F.eye, F.view, F.openedHidden, F.after].every(ok) && F.under === null, F); await p.context().close();
 };
 
-const parts = { views, panel, small, volume }, want = (process.env.PARTS || Object.keys(parts).join()).split(',');
+/* what the first pictures did not show (the author's own reading, 2026-12-26) */
+const beside = async () => {
+  const INV = '.ind-box[data-def="FL52"]', p = await open({ params:{ shape:'days' }, also:[{ def:'FL52', params:{ start:FROM, end:TO, split:true } }] }), mine = await codes(p);
+  const inv = await p.$$eval(`${INV} tr[data-hl]`, r => r.map(x => x.dataset.hl)), only = inv.find(x => !mine.includes(x.split(':')[0])), split = inv.find(x => /:/.test(x)), sum = async () => { const v = await pane(p); return [v.profile, v.days.foot, v.tags] };
+  if (!only || !split) { check('Broker Inventory lists a broker Loaders does not, and lines split by client', false, inv); return p.context().close() }
+  const was = await sum(); await p.click(`${INV} tr[data-hl="${only}"] td:nth-child(2)`); await p.waitForTimeout(400); const now = await sum(); await shot(p, 'beside');
+  check('a broker highlighted that only Broker Inventory lists: Loaders\' bars and days as before', Math.abs(now[0].load - was[0].load) < was[0].load * .1 && Math.abs(now[1] - was[1]) < was[1] * .1, [only, was, now]);
+  await p.keyboard.press('Escape'); await p.click(`${INV} tr[data-hl="${split}"] td:nth-child(2)`); const other = mine.find(x => x !== split.split(':')[0]); await p.click(rowOf(other), { modifiers:['Control'] }); await p.click(rowOf(other), { button:'right' }); await p.click('.box-menu .dr-mi >> nth=0'); await p.waitForTimeout(350);
+  check('a line split by client groups as its broker', JSON.stringify((await params(p)).groups?.[0]?.m.slice().sort()) === JSON.stringify([split.split(':')[0], other].sort()) && (await groups(p))[0]?.v[0] !== '—', [split, other, (await params(p)).groups]);
+  const at = () => p.evaluate(() => document.activeElement?.dataset?.param ?? document.activeElement?.tagName), F = []; await p.focus(`${BOX} [data-param="loadOn"]`); for (let i = 0; i < 2; i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(250); F.push(await at(), (await params(p)).loadOn) }
+  check('the keyboard\'s focus stays on the eye it pressed', F.join() === 'loadOn,false,loadOn,true', F); await p.context().close();
+};
+const intraday = async () => {
+  const p = await open({ params:{ shape:'days', start:'2026-10-01', end:'2026-12-11' } }); await p.click('#timeframeGroup button:text-is("15M")'); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.getElementById('chart').__smoothNav.chart.timeScale().setVisibleLogicalRange({ from:-10, to:120 })); await p.waitForTimeout(500); await shot(p, '15m');
+  /* the first day's own bar at its first candle and in its middle: the same colours over the foot of the pane */
+  const F = await p.evaluate(() => { const el = document.getElementById('chart'), c = el.__smoothNav.chart, ts = c.timeScale(), H = c.panes()[0].getHeight(), left = c.priceScale('left').width(), s = c.takeScreenshot(true), k = s.width / el.getBoundingClientRect().width, g = s.getContext('2d');
+    const col = i => { const x = Math.round((left + ts.logicalToCoordinate(i) + 2) * k), n = Math.round(H * .13 * k), d = g.getImageData(x, Math.round(H * k) - n, 1, n).data; let ink = 0; for (let y = 0; y < n; y++) if (Math.min(d[4 * y], d[4 * y + 1], d[4 * y + 2]) < 225) ink++; return ink / k }; return [col(0), col(8)] });
+  check('15M: the days before its first candle are not piled on it', F[1] > 3 && Math.abs(F[0] - F[1]) <= 2, F); await p.context().close();
+};
+
+const parts = { views, panel, small, volume, beside, intraday }, want = (process.env.PARTS || Object.keys(parts).join()).split(',');
 await Promise.all(want.map(k => parts[k]().catch(e => check(`${k} ran to its end`, false, e.message.slice(0, 400)))));
 check('no page error', !pageErrors.length, pageErrors);
 await browser.close(); close();

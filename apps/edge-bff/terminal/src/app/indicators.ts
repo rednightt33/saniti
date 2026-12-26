@@ -1647,7 +1647,7 @@ export function initIndicators(ctx: Ctx) {
         { icon:MI_X, text:'Remove group', run:() => editGroups(inst, gs => gs.filter(x => x.c !== c)) }]); return }
     if(tr && !H.has(tr.dataset.hl!)) setHL(tr.dataset.hl!, add);
     if(!H.size) return;
-    const gs = groupsOf(inst.params), m = [...H], full = gs.length >= GROUPS_MAX;
+    const gs = groupsOf(inst.params), m = [...new Set([...H].map(x => parseEntry(x)?.code).filter((x): x is string => !!x))], full = gs.length >= GROUPS_MAX;   // a line split by client ("AK:F") is its broker
     openBoxMenu(x, y, [{ icon:MI_GROUP, text:m.length > 1 ? `Group ${m.length} brokers` : 'Group', keys:full ? `Up to ${GROUPS_MAX} groups` : m.length > 1 ? '' : add ? 'Hold more brokers' : 'Ctrl+click more', on:m.length > 1 && !full, run:() => { setHL(null); editGroups(inst, q => withGroup(q, m) ?? q) } },
       ...gs.filter(g => m.some(b => !g.m.includes(b))).map(g => ({ icon:`<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="7" width="10" height="2.5" rx="1" fill="${GROUP_COLORS[g.c]}"/></svg>`, text:`Add to ${groupName(g.m)}`, run:() => { setHL(null); editGroups(inst, l => l.map(q => q.c === g.c ? { ...q, m:[...new Set([...q.m, ...m])], on:true } : q)) } })),
       null, { icon:MI_X, text:'Clear selection', keys:add ? '' : 'Esc', run:() => setHL(null) }]);
@@ -1746,11 +1746,12 @@ export function initIndicators(ctx: Ctx) {
     el.hidden = !drawn(inst) || inst.params.box === false;
     if(!el.hidden) {
       /* audit U18: the content is drawn again on every change; the focused control and the table's scroll are kept */
-      const fa = document.activeElement as HTMLElement | null, keyOf = (b: HTMLElement) => [b.tagName, ...['param', 'v', 'act', 'broker', 'sk'].map(k => b.dataset[k] ?? '')].join('|');
+      const fa = document.activeElement as HTMLElement | null, keyOf = (b: HTMLElement) => [b.tagName, ...['param', 'v', 'act', 'broker', 'sk', 'geye', 'gopen', 'gadd', 'gdel', 'gout', 'rmx'].map(k => b.dataset[k] ?? '')].join('|'), same = (b: HTMLElement) => [b.tagName, b.dataset.param ?? ''].join('|');
       const fk = fa && el.contains(fa) ? keyOf(fa) : null, sc = inst.boxBody.querySelector('.ldb-scroll')?.scrollTop || 0;
       inst.boxBody.innerHTML = inst.def.box(inst.raw, inst.params, inst.style.boxSort, inst.style);
       const s2 = inst.boxBody.querySelector('.ldb-scroll'); if(s2) s2.scrollTop = sc;
-      if(fk) ([...inst.boxBody.querySelectorAll('button, input, select, th[data-sk]')] as HTMLElement[]).find(b => keyOf(b) === fk)?.focus();
+      /* the same control again; one whose value the change turned (an eye) by its parameter */
+      if(fk) { const all = [...inst.boxBody.querySelectorAll('button, input, select, th[data-sk]')] as HTMLElement[]; (all.find(b => keyOf(b) === fk) ?? (fa!.dataset.param ? all.find(b => same(b) === same(fa!)) : undefined))?.focus() }
       placeBoxes(); if(!list.includes(inst)) placeBox(inst);   // C1207-J01: a box's new size moves the boxes after it, clear of it
     }
     refreshBrokerAdd();                                     // EXEC-ADD-BROKER: an open Add broker list follows its button, or closes with it
@@ -2074,7 +2075,8 @@ export function initIndicators(ctx: Ctx) {
   const pickInst = inst => { if(!inst.def.pickPeriod) return;
     ctx.selectRangeOnChart((f: string, t: string) => { const cur = byHid(inst.hid); if(cur) setFromBox(cur, cur.def.pickPeriod(f, t)) }) };
   /* EXEC-REFINE-23DEC D19 (UD542): Alt+B's period is also the period of every indicator on the chart that shades its picked
-     period (def.pickSpan: Broker Inventory). Not Loaders, whose pick changes its side and its lines too. One undo step */
+     period (def.pickSpan: Broker Inventory). Loaders takes the two dates alone (def.spanParams): its own button also
+     sets its side and its lines. One undo step */
   Ind.periodPicked = (f: string, t: string) => { for(const inst of list.filter(i => i.def.pickSpan && i.def.pickPeriod)) setFromBox(inst, (inst.def.spanParams ?? inst.def.pickPeriod)(f, t)) };
   /* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012; the user 2026-12-19: "jalankan 70% dan perbaikan 15 dan 5 menit ... ini efek juga
      ya ke 1 jam"): a computation is timed every time it runs (app/offCompute.ts measured, per definition and candle); a registry
