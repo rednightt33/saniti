@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import '@edge-lab';
 import { errorFields, log } from '../../screener-worker/src/log.ts';
-import { buildTable, engineOf, readSeries } from './build.ts';
+import { ROWS, buildTable, engineOf, readSeries } from './build.ts';
 import { loadConfig } from './config.ts';
 import { Publication } from './publication.ts';
 import { dropCache, filesUnder, readCurrent, writeCurrent } from './table.ts';
@@ -14,8 +14,8 @@ const cfg = loadConfig(), say = (m: Record<string, unknown>) => new Promise<void
 process.on('disconnect', () => process.exit(1));   // the server is gone: the next one starts its own round, never two at once
 try {
   fs.mkdirSync(path.join(cfg.dir, 'tables'), { recursive: true }); const cur = readCurrent(cfg.dir), engine = engineOf(), pub = new Publication(cfg, readSeries().series, { lenient: process.argv.includes('--lenient') }), st = await pub.state();
-  const { engine: was, ...held } = cur?.files ?? {}; for (const d of fs.readdirSync(path.join(cfg.dir, 'tables'))) if (d !== cur?.id) fs.rmSync(path.join(cfg.dir, 'tables', d), { recursive: true, force: true });
-  const docs = await pub.read(st, cur && was === engine ? held : null); let id = cur?.id;
+  const { engine: was, rows: form, ...held } = cur?.files ?? {}; for (const d of fs.readdirSync(path.join(cfg.dir, 'tables'))) if (d !== cur?.id) fs.rmSync(path.join(cfg.dir, 'tables', d), { recursive: true, force: true });
+  const docs = await pub.read(st, cur && was === engine && form === ROWS ? held : null); let id = cur?.id;
   if (!docs) { writeCurrent(cfg.dir, { ...cur!, published_at: st.finished_at }); await say({ type: 'same', published_at: st.finished_at }) }
   else { const b = await buildTable(docs, { dir: cfg.dir, threads: cfg.threads, engine }); id = b.id; await say({ type: 'table', id, published_at: st.finished_at }) }
   // the AI's file is made after the Screener has its table; when it fails the Screener is not touched and the next round tries again

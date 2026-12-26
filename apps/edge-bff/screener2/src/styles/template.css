@@ -353,6 +353,7 @@ body {
   width: 24px;
   height: 24px;
   border-radius: 50%;
+  overflow: hidden;
   background: var(--sel);
   color: var(--text-2);
   display: grid;
@@ -1403,7 +1404,34 @@ input[type=number]::placeholder {
 }
 .rs .tbl .iconbtn.on .ic {
   color: var(--text);
-  fill: currentColor;
+}
+.tw:is([data-less="1"], [data-less="2"], [data-less="3"]) .u-vol,
+.tw:is([data-less="2"], [data-less="3"]) .u-line,
+.tw[data-less="3"] .u-d5 {
+  display: none;
+}
+/* the price line: a line and nothing else (the user 2026-12-26: "kita display line saja") */
+/* its own size is known, so the table's layout does not look into it: 100 lines cost a layout nothing (2.2 ms with them, 3.5 without this) */
+.ln {
+  contain: size layout style;
+  overflow: visible;
+  display: block;
+  margin-left: auto;
+}
+.ln polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+/* a company's logo fills its circle whatever the size of its file (ERRORS M1256) */
+.logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  background: var(--surface-2);
 }
 .rs .tbl.old tbody td:not(:nth-child(-n+3)) {
   opacity: .55;

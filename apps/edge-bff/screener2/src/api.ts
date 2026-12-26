@@ -8,7 +8,7 @@ export type Ind = { id: string; h: string; n: string; s: string; y: string[]; g:
 /** one condition. op: number gt lt bt no xu xd, line ab be xu xd, signal in. n: within the last n days. sh: 0 the value, 5 or 10 its change */
 export type Cond = { id: string; i: string; f: string; op: string; v: number | null; v2: number | null; n: number; p: Record<string, number>; sh: 0 | 5 | 10; br: string; two: number; pick: string; /** 'daily', or the shorter candles it reads */ tf: string; on: boolean; /** a signal looked for today only (the page's own; the server reads n) */ td?: boolean };
 export type Uni = { idx: string[]; sec: string[]; ind: string[]; grp: string[]; cap: [number | null, number | null]; adv: number | null; price: number | null; stale: boolean; brk: boolean; radar: Record<string, string>; liquid: boolean };
-export type Stock = { t: string; name: string; sector: string; industry: string; last: number; chg: number | null; adv: number | null; cap: number | null; note: string };
+export type Stock = { t: string; name: string; sector: string; industry: string; last: number; chg: number | null; adv: number | null; cap: number | null; /** the change over 5 days and over the days of `line`, %; today's volume over that of the 20 days before; the newest closes as a line (line.ts) */ d5?: number | null; d30?: number | null; vol?: number | null; line?: string; note: string };
 export type Cell = { ok: boolean; v: number | null; ago: number | null; na?: 1 };
 export type Row = Stock & { met: number; near: boolean; cells: Record<string, Cell>; radar: Record<string, boolean> };
 export type Ask = { logic: 'all' | 'any' | 'some'; need: number; conds: Cond[]; uni: Uni };

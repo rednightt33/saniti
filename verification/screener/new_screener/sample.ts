@@ -87,7 +87,7 @@ const FULL: Uni = { idx: [], sec: [], ind: [], grp: [], cap: [null, null], adv: 
 /** What the page's server needs: the stocks, the brokers, and of each filter its spread. A number or a line: nine figures from
     the lowest to the highest, for each unit its settings can give; a signal: the share of the stocks it was seen in within 1, 5 and 20 days. */
 export async function sample(boot: any, cat: any) {
-  const api = server(boot, new Map(cat.indicators.map((i: any) => [i.id, i])), cat.radar), spread: Record<string, number[]> = {}, d = boot.catalog.data, n4 = (x: number) => Number(x.toPrecision(4));
+  const api = server(boot, new Map(cat.indicators.map((i: any) => [i.id, i])), cat.radar), spread: Record<string, number[]> = {}, d = boot.catalog.data, n4 = (x: number) => Number(x.toPrecision(3));
   const ask = async (c: Cond) => (await api.screen({ logic: 'any', need: 1, conds: [c], uni: FULL })).rows, all = async (c: Cond) => { const out: number[] = []; for (const t of tickers) { const v = (await api.why(t, { logic: 'any', need: 1, conds: [c], uni: FULL }))!.cells.a.v; if (v !== null) out.push(v) } return out.sort((a, b) => a - b) }, tickers = boot.universe.rows.map((r: any) => r.ticker);
   for (const i of cat.indicators as Ind[]) for (const f of i.f) {
     const base: Cond = { id: 'a', i: i.id, f: f.k, op: f.kind === 'number' ? 'gt' : f.kind === 'line' ? 'ab' : 'in', v: 0, v2: null, n: 1, p: Object.fromEntries(i.p.map(q => [q.k, q.d])), sh: 0, br: 'YP', two: f.two ? +(i.p[0].d === 0) : 0, pick: f.pick?.[0].v ?? '', on: true };

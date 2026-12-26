@@ -3,6 +3,7 @@
    depends on the stock, the indicator and its settings and drifts from day to day, and the filter's spread (sample.ts) turns
    the place into a figure. The same question gives the same answer, and no formula runs in the browser. No market data. */
 import { NOBODY, WITHIN, unitOf } from '../../../apps/edge-bff/screener2/src/keys.ts';
+import { LINE_DAYS, lineOf } from '../../../apps/edge-bff/screener2/src/line.ts';
 import { Screener } from '../../../apps/screener-table/src/screen.ts';
 import type { Api, Ask, Ind } from '../../../apps/edge-bff/screener2/src/api.ts';
 
@@ -39,6 +40,10 @@ export function server(d: any, inds: Ind[], radar: { id: string; lv: [string, st
   }
   const hit = (id: string, level: string, liquid: boolean) => R.flatMap((r, k) => hash(r.ticker + (id === 'S6D' ? 'S6' : id)) < SHARE[level] * (id === 'S8' ? .5 : id === 'S6D' ? .7 : 1) && (!liquid || (r.adv20_idr ?? 0) >= 1e10) ? [k] : []);
   const meta = { ...d, published_at: published, same: {}, waiting: {}, empty: [], lists: null, radar: { date: d.broker, hits: Object.fromEntries(radar.map(r => [r.id, Object.fromEntries(r.lv.map(([l]) => [l.toLowerCase(), { broad: hit(r.id, l, false), liquid: hit(r.id, l, true) }]))])) } };
+  // the newest 30 closes, invented backwards from today through the day's and the 5 days' change the table shows
+  const i17 = by.get('I17'), five = i17 ? block(`I17.${i17.f[0].k}:${i17.p[0].o.findIndex(o => o.t === '5')}`).v : null;
+  R.forEach((r, k) => { const h = (n: number) => hash(r.ticker + '~' + n) - .5, at: [number, number][] = [[0, 1], [1, 1 / (1 + (r.chg_1d_pct ?? 0) / 100)], [5, 1 / (1 + Math.max(-60, five?.[k] ?? 0) / 100)]]; for (const d of [11, 19, 29]) at.push([d, at[at.length - 1][1] * (1 + h(d) * .24)]);
+    const xs = Array.from({ length: LINE_DAYS }, (_, d) => { const j = Math.max(1, at.findIndex(a => a[0] >= d)), [a, x] = at[j - 1], [b, y] = at[j]; return (x + (y - x) * (d - a) / (b - a)) * (at.some(z => z[0] === d) ? 1 : 1 + h(100 + d) * .025) }).reverse(); r.line = lineOf(xs); r.d30 = Number(((1 / xs[0] - 1) * 100).toPrecision(5)) });
   const s = new Screener({ file: { id: 'invented', meta }, at: new Map(T.map((t, k) => [t, k])), read: (key: string) => traded(key, block(key)) } as any, { timeframes, indicators: inds, missing: [], radar } as any), ask = (a: Ask) => s.ask(JSON.parse(JSON.stringify(a)));
   return { async meta(liquid) { return s.meta(liquid) as any }, async screen(a) { return s.screen(ask(a)) as any }, async counts(xs) { await new Promise(r => setTimeout(r)); return xs.map(a => s.count(ask(a))) }, async why(t, a) { return s.why(t, ask(a)) as any }, async find(q) { return s.find(q) } };
 }
