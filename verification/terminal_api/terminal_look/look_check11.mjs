@@ -380,15 +380,12 @@ for (const [nm, opt] of [['d1440', { viewport:{ width:1440, height:900 } }], ['p
     return { rows:[line(head.querySelector('.ldb-h1')), line(head.querySelector('.ldb-h2'))], headRows:head.children.length,
       inside:r.left >= st.left && r.right <= st.right && r.top >= st.top && r.bottom <= st.bottom, apart:r.right <= q.left || r.left >= q.right || r.bottom <= q.top || r.top >= q.bottom,
       col:+(th.getBoundingClientRect().left + parseFloat(getComputedStyle(th).paddingLeft) - t0).toFixed(1),
-      /* UD658: a box taller than the price pane has no middle to stand on: it starts under the legend and runs over (app/boxPlace.ts);
-         `over`: by how much the taller one passes the pane's last usable line */
-      over:Math.max(0, ...[r, q].map(x => Math.round(x.bottom - (st.top + document.getElementById('chart').__smoothNav.chart.panes()[0].getHeight() - 8)))),
       w:Math.round(r.width), beside:r.left >= q.right || r.right <= q.left, dMid:+(mid(r) - mid(q)).toFixed(1),
       dCentre:+((gl + gr) / 2 - (st.left + (st.width - axis) / 2)).toFixed(1) } });
   check('inventory box head two rows of one line each, inside the chart, apart from the Loaders box, columns under the title', R.inv.headRows === 2 && R.inv.rows[0] === 1 && R.inv.rows[1] === 1
     && R.inv.inside && R.inv.apart && Math.abs(R.inv.col) <= 1, R.inv);
   check('the Loaders and Broker Inventory boxes open side by side, centred as one group in the chart area (within 3 px), on one middle line, the inventory box compact (under 360 px)',
-    R.inv.beside && Math.abs(R.inv.dCentre) <= 3 && Math.abs(R.inv.dMid) <= 2 + R.inv.over / 2 && R.inv.w < 360, R.inv);
+    R.inv.beside && Math.abs(R.inv.dCentre) <= 3 && Math.abs(R.inv.dMid) <= 2 && R.inv.w < 360, R.inv);
   const h = await p.locator('.ind-box[data-def="FL51"] .ldb-head b').boundingBox(); await p.mouse.move(h.x + 4, h.y + 4); await p.mouse.down(); await p.mouse.move(h.x + 900, h.y + 900, { steps:5 }); await p.mouse.up();
   R.box.dragged = await geo();
   /* user 2026-11-08: a box dragged may leave the chart (over the whole Terminal) but never the window */
