@@ -11,7 +11,7 @@ whose `archive.py`, `derivatives.py` and `tv.py` this service carries in its ima
 | Liquidations | Binance stream | about 12 s | no file exists |
 | Funding at a settlement | Binance stream (the last rate before it) | about 12 s | once a month |
 | Open interest | TradingView | 2.5 to 6.5 min | yes |
-| Global long/short | TradingView | 6.5 min | yes |
+| Global long/short | TradingView | 2.5 to 6.5 min | yes |
 | Top trader ratios | none | the day after | only from the file |
 
 - **Two connections** (A and B) hear the same. One alone misses the close of an hour when it breaks across it (test of 2026-12-26: up to 0.87 % of
