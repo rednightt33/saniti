@@ -160,7 +160,7 @@ html.spl-drag,html.spl-drag *{user-select:none!important}html.spl-vd,html.spl-vd
 /* on one line; a narrow card leaves out when it was first seen, a narrower one breaks between two steps */
 .chartc .steps{padding:7px 16px;font-size:11.5px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}.chartc .steps .s+.s::before{margin:0 7px}
 @container (max-width:830px){.chartc .steps .seen:not(:only-child){display:none}.chartc .steps .seen+.s::before{content:none}}
-@container (max-width:575px){.chartc .lo,.ohw .n{display:none}.chartc .lgw .xlg>*:nth-child(n+3){display:none}.chartc .steps{flex-wrap:wrap;white-space:normal;gap:2px 0}}
+@container (max-width:575px){.chartc .lo,.ohw .n{display:none}.ohlc{min-height:42px;align-content:flex-start}.ohlc>:first-child{flex-basis:100%}.chartc .lgw .xlg>*:nth-child(n+3){display:none}.chartc .steps{flex-wrap:wrap;white-space:normal;gap:2px 0}}
 .steps .s.w{color:var(--text-3)}.steps b{font-weight:600;color:var(--text)}
 .up{color:var(--green)}.dn{color:var(--red)}.mut{color:var(--text-3)}
 
@@ -221,7 +221,7 @@ table.pmx .nk{display:none}
 table.pmx td.z{color:var(--text-3);font-weight:400;cursor:default;background:var(--surface-2)}
 table.pmx td.on{box-shadow:var(--shadow);position:relative;z-index:1;font-weight:700}
 /* the tile under the pointer: its direction's full colour, the names it stands under bold (heatmap.ts; CP240, the user: "3 Warna penuh") */
-table.pmx td.u:hover{background:var(--up)!important;color:var(--gray-50);font-weight:700;opacity:1}table.pmx td.d:hover{background:var(--down)!important;color:var(--gray-50);font-weight:700;opacity:1}
+table.pmx td.u:hover{background:var(--up)!important}table.pmx td.d:hover{background:var(--down)!important}table.pmx td:is(.u,.d):is(.lo,.hi):hover{color:var(--gray-50);font-weight:700;opacity:1}
 table.pmx td.ex:hover{background:var(--hover)}
 table.pmx .nmd{color:var(--text)!important;font-weight:700!important}table.pmx thead tr.tf th.nmd::after{border-bottom-color:var(--text)}
 table.pmx td.hi{color:var(--gray-50)}table.pmx td.lo.u{color:var(--green-tag)}table.pmx td.lo.d{color:var(--red-tag)}

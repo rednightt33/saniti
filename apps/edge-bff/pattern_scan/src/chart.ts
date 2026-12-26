@@ -73,6 +73,9 @@ interface St {
 export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
   let S: St | null = null, raf = 0, chosen: Row | null = null;
   const host = E.host;
+  /** where a mouse is over the chart */
+  let over: [number, number] | null = null;
+  host.addEventListener('mousemove', e => { over = [e.clientX, e.clientY] }); host.addEventListener('mouseleave', () => { over = null });
   const svgOf = () => host.querySelector(':scope > svg') as SVGSVGElement | null;
   /* PS-B2: the view moves (a glide of the module, or a drag on the plot or an axis): only the picture is drawn */
   const moving = () => viewMoving(host) || !!press?.moved;
@@ -594,8 +597,9 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
       E.note.hidden = false;
     } else { E.note.hidden = true; E.note.textContent = '' }
     S = s; paint(); bind(s);
-    // the pointer is still over the plot: the new binding is told so, or its crosshair would stay when the pointer leaves
-    if (keep?.hover) { const b = svgOf()!.getBoundingClientRect(); host.dispatchEvent(new MouseEvent('mousemove', { clientX: b.left + keep.hover[0], clientY: b.top + keep.hover[1] })) }
+    // the pointer rests over the chart as more candles come: the new drawing is told where, or its crosshair and the handle's ring
+    // would wait for the next move, and a crosshair would stay when the pointer leaves
+    if (by >= 0 && over) { const at = { clientX: over[0], clientY: over[1] }; host.dispatchEvent(new PointerEvent('pointermove', { ...at, pointerType: 'mouse' })); host.dispatchEvent(new MouseEvent('mousemove', at)) }
   }
   /** CP241: more candles for the row drawn (its whole history after the ones kept since the scan), once no gesture is under way;
       nothing when another row or timeframe is drawn by then */

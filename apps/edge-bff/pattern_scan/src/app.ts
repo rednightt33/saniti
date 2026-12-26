@@ -59,7 +59,11 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     ohlc: $('ohlc'), lv: $('lv'), mk: $('mk'), steps: $('steps'), msg: $('cMsg'), menu: $('ctx') }, { toast: m => toast(m) }, poles);
   const table = makeTable($('tw'), $<HTMLTableElement>('t'), $('tSort'), $('tS'), $('tF'), {
     // PS-R6: a row clicked, or Enter on it, brings the chart into view; the arrow keys keep the page where it is
-    select: (r, how) => { S.sel = rowKey(r); drawChart(r); if (how !== 'key') revealChart() },
+    select: (r, how) => {
+      S.sel = rowKey(r); const y = $('tw').getBoundingClientRect().top; drawChart(r); if (how !== 'key') { revealChart(); return }
+      // the chart's card over the list (a phone) may take more or fewer lines of figures: the list stays where it was
+      const d = $('tw').getBoundingClientRect().top - y; if (Math.abs(d) > 0.5) scrollBy({ top: d, behavior: 'instant' as ScrollBehavior });
+    },
     sortChanged: () => {}, seen: rs => ahead.want(rs),
   }, { cols: listCols($('tw').clientWidth || 640), fill: true });
   /* the columns the list's width holds, chosen again once a drag rests (CP239) */
@@ -177,8 +181,10 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     let h = 0; for (const e of l.children) { const b = e.getBoundingClientRect().bottom - top + l.scrollTop; if (b > room + 0.5) break; h = b }
     if (h) l.style.maxHeight = h + 'px';
   }
-  const moreOpen = (open: boolean) => { $('fMore').hidden = !open; $('fMoreB').setAttribute('aria-expanded', String(open)) };
-  const popOpen = (open: boolean) => { $('fPat').hidden = !open; $('fPatB').setAttribute('aria-expanded', String(open)); if (open) patPop() };
+  /** a panel under its button stays in the window, 8 px from its sides (a phone: it opened past the right edge) */
+  const popIn = (e: HTMLElement) => { e.style.translate = ''; const q = e.getBoundingClientRect(), dx = q.left < 8 ? 8 - q.left : Math.max(8 - q.left, Math.min(0, innerWidth - 8 - q.right)); if (dx) e.style.translate = `${dx.toFixed(1)}px 0` };
+  const moreOpen = (open: boolean) => { $('fMore').hidden = !open; $('fMoreB').setAttribute('aria-expanded', String(open)); if (open) popIn($('fMore')) };
+  const popOpen = (open: boolean) => { $('fPat').hidden = !open; $('fPatB').setAttribute('aria-expanded', String(open)); if (open) { patPop(); popIn($('fPat')) } };
 
   /* ---------- the header's facts (the price pill and its tooltip: the last screen's facts) ---------- */
   function pill() {

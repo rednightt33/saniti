@@ -76,6 +76,8 @@ export interface TableHooks { select(r: Row, how: 'click' | 'enter' | 'key'): vo
 const SEEN_ON = 20;
 /** cols: the columns shown (every one by default); fill: the list is as tall as its card leaves it, with the short line of keys under it */
 export interface TableOpts { cols?: Column[]; fill?: boolean }
+/** the room before a sort mark (.evg th .ar): the measured table does not carry that class yet, and its last column's mark passed the edge by 1 px */
+const MARK_GAP = 2;
 const KEYS_LINE = '<span><kbd>↑</kbd> <kbd>↓</kbd> browse, the chart follows · Levels are geometry, not a forecast</span>';
 export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElement, count: HTMLElement, foot: HTMLElement, hooks: TableHooks, opt: TableOpts = {}) {
   let COLS = opt.cols ?? EVERY, RH = ROW;
@@ -157,7 +159,7 @@ export function makeTable(tw: HTMLElement, t: HTMLTableElement, hint: HTMLElemen
     const ths = [...(t.tHead as HTMLTableSectionElement).rows[0].cells];
     const cx = (fit as any).c || ((fit as any).c = document.createElement('canvas').getContext('2d'));
     const probe = document.createElement('span'); probe.className = 'ar'; probe.style.fontWeight = '600'; probe.textContent = '▼3'; ths[0].appendChild(probe);
-    const mark = Math.ceil(probe.getBoundingClientRect().width + parseFloat(getComputedStyle(probe).marginLeft)); probe.remove();
+    const mark = Math.ceil(probe.getBoundingClientRect().width + Math.max(MARK_GAP, parseFloat(getComputedStyle(probe).marginLeft))); probe.remove();
     const fonts = ths.map(h => { const f = getComputedStyle(h); return `${f.fontStyle} 600 ${f.fontSize} ${f.fontFamily}` });
     const sample = drawn.slice(0, 200), wf = COLS.map((_, i) => Math.max(0, ...far.map(r => ink(r.cells[i])))), ws = COLS.map((_, i) => sample.map(r => ink(r.cells[i])));
     const p90 = (v: number[]) => { const q = [...v].sort((a, b) => a - b); return q[Math.floor(q.length * 0.9)] ?? 0 };
