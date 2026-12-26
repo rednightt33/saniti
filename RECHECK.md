@@ -245,7 +245,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Screener, Backtest, Alerts: EDGE Volatile tanpa setelan dan rumus (UD666) | `feature/UD666-face` | EDGE Volatile by its public face outside the Terminal | `7ddd55e42`, `0c5ed1961` | branch |
 | Fitur: Leaderboard, Follow toolbar | `feature/leaderboard-follow-toolbar` | Leaderboard: "All investors \| Follow toolbar" on Top 3 buyers vs top 3 sellers and Institution vs retail | `5f567229e` | beta |
 
-## Menunggu uji ulang: 1262 item
+## Menunggu uji ulang: 1263 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -589,6 +589,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | EDGE: pemasangan halaman (Docker) | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Backtest: jendela Add a condition | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
+| Pattern Scan: penanda mesin pola | EXEC-REFINE-23DEC | 1 | 0 | 0 | 1 | 0 | 0 |
 | Leaderboard: rentang di grafik peringkat | EXEC-LEADERBOARD | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -3543,6 +3544,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1463` | The strategy's list at the right stayed empty without the stock's prices | `0c5ed1961` | branch | M1463 | 0 |
 
+### Pattern Scan: penanda mesin pola (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1464` | The pattern engine's identity file was old after a change of the formula file | `9ab2f04a4` | branch | M1464 | 0 |
+
 ### Leaderboard: rentang di grafik peringkat (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
@@ -3553,7 +3560,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1262 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1263 |
 | `fixed` | diuji ulang agen lain: beres | 414 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3563,7 +3570,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 219 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 117 |
-| **Total** | | **2224** |
+| **Total** | | **2225** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

@@ -60710,6 +60710,31 @@
    "from": "fix"
   },
   {
+   "run": "",
+   "errors": [
+    "M1464"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "branch",
+   "status": "waiting",
+   "key": "errors/M1464",
+   "finding_id": "M1464",
+   "area": "Pattern Scan: penanda mesin pola",
+   "title": "The pattern engine's identity file was old after a change of the formula file",
+   "finding": "ERRORS M1464 symptom: the generated-files check fails on ef91f1f82; catalog/chart_patterns.json names cp-8ac68c19e356ff94 while the pattern-worker says cp-323c5731059472d1.",
+   "fix_commits": [
+    "9ab2f04a4"
+   ],
+   "fix_note": "scripts/build_chart_patterns_identity.mjs run again",
+   "author_test": "By its author only: scripts/tests/test_registries_current.py, the four quick checks",
+   "recheck_action": "Compare the file with the chart_patterns field of the pattern-worker's start line.",
+   "evidence": "ERRORS M1464",
+   "from": "fix"
+  },
+  {
    "fix_note": "",
    "recheck_action": "",
    "run": "",
