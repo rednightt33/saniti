@@ -1244,6 +1244,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1260 | "Distance to middle" that is a place in the band, an average that is an exponential one, two columns with one head | KS-21, KS-07 |
 | M1261 | A list saved whole from two places: the later save took the earlier screens away | KS-11, KS-12, KS-22 |
 | M1262 | Widths between the listed ones, a finger, a wheel and the keys never tried; choices cut that read alike | KS-01, KS-04, KS-05, KS-10, KS-36 |
+| M1263 | A switch of two choices broken into two lines by the words beside it; a menu's width lost to a heavier rule | KS-01, KS-04 |
 | M1301 | Chart patterns: a candidate that expires while its rules fail is listed as an expired pattern of its type and picked over a twin whose rules hold (the picking confirmed by re-check rc1 and fixed, M1325; the listing open) | KS-24, KS-21 |
 | M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
 | M1325 | Chart patterns: a reading that ended hides a living one of the same structure, in every family; the case tool called the hidden one "held" (found by the main agent and re-check rc1, 2026-12-25) | KS-24, KS-29 |

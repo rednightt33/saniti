@@ -14,7 +14,7 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | `main.ts`, `mock.css` | the grey strip over the page with its switch of the theme, and the start on the invented server |
 | `build.mjs` | `node build.mjs out.html` writes one file with everything in it (never committed) |
 | `checks.cjs` | `node checks.cjs out.html all` (every filter and setting answers), `walk` (a person's steps), `keys` (the keyboard, and what a screen reader is told), `now` (Screen now, Alt+S, Alt+T), `arrows` (the Add window without a mouse) or `tf` (a timeframe for each condition) |
-| `gates.cjs` | `node gates.cjs out.html load`, `perf`, `net`, `look`, `rows`, `still` or `ends`: the rules below, measured. Run where `require('playwright')` works |
+| `gates.cjs` | `node gates.cjs out.html load`, `perf`, `net`, `look`, `rows`, `still`, `ends` or `zoom`: the rules below, measured. Run where `require('playwright')` works |
 
 ## The checklist (docs/known-slop/CHECKLIST.md), run 2026-12-25 by the author
 
