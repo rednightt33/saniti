@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-26 — UD660 (ERRORS M1196): Loaders' brokers told apart by colour, its days green and red; the Radar's seven boxes to read only; the beta (`edge-bff`) on `807c77255`
+
+- **The user's words (2026-12-26):** "Pakai Usulan 1", then "Pasang ke beta", to "Boleh saya pasang warna Loaders dan kotak Radar ini ke beta sekarang?".
+- **Sync (12:17 UTC):** `origin/main` `c2e442e2f`, contained and running on the beta (`4bbcf9a6`); nothing WAITING or BUILDING; `origin/live` `6c739f7fc`.
+- **Push of `main` 12:17:41 UTC, a fast-forward to `807c77255`: `edge-bff` deployment `81720b61` SUCCESS by 12:18:31.** Rollback: `4bbcf9a6`, the Pattern Scan session's push of 12:01 UTC (EXEC-CHART-PATTERNS CP245, ERRORS M1425 and M1426), whose own record was not on `main` when this was written. screener-worker and pattern-worker SKIPPED (no file they watch). No variable, no migration, no upload.
+- **What it carries:** `5fc2dd7c4` (Loaders) and `e7c511295` (the Radar's boxes), with their records; the rest of `main` was on the beta already.
+- **Read back:** `/version` `807c77255`, `/ready` ready; the Terminal's script and style as served are the ones checked before the push, byte for byte; the Radar's script holds no pressable box; no error in the log. The signed-in page is not opened by the agent.
+- **What the live site sees:** nothing; it stays on `6c739f7fc`.
+
 ## 2026-12-26 — ERRORS M1252 (UD922): the four senders of Telegram messages that gave up before telegram-monitor woke
 
 - **The user's words (2026-12-26):** "ok", to "Boleh saya unggah empat layanan pengirim Telegram itu sekarang?", asked with the four named, what is at stake, and that the two live-price services drop their connections for a moment while the IDX is closed.
