@@ -19,13 +19,14 @@
    - ERRORS M1190: the volume's tallest bar in view is 18 % of the pane however it was hidden and shown again.
    Prints the verdict and exits 1 on a failure. */
 import { createRequire } from 'node:module';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serve } from './serve.mjs';
 
 const { chromium } = createRequire('/opt/node-tools/')('playwright');
 const OUT = process.argv[2] || mkdtempSync(join(tmpdir(), 'loaders-')), DATA = process.argv[3] || process.env.LOOK_DATA || join(OUT, 'look');
+mkdirSync(OUT, { recursive:true });
 const FROM = process.env.LOOK_FROM || '2026-08-03', TO = process.env.LOOK_TO || '2026-10-30';
 const { origin, close } = await serve(DATA, 'BBRI');
 const out = [], check = (name, ok, facts) => { out.push({ name, ok:!!ok, facts }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : `\n      ${JSON.stringify(facts)}`}`) };
@@ -176,7 +177,17 @@ const intraday = async () => {
   check('15M: the days before its first candle are not piled on it', F[1] > 3 && Math.abs(F[0] - F[1]) <= 2, F); await p.context().close();
 };
 
-const parts = { views, panel, small, volume, beside, intraday }, want = (process.env.PARTS || Object.keys(parts).join()).split(',');
+/* ERRORS M1193: a timeframe or a ticker is built again in the same page (app/life.ts): what opens from the box opens after it too */
+const again = async () => {
+  const p = await open({ params:{ shape:'days' } }), F = []; await p.evaluate(() => { window.__same = 1 });
+  for (const tf of [null, 'W', 'D']) { if (tf) { await p.click(`#timeframeGroup button:text-is("${tf}")`); await p.waitForTimeout(400); await p.waitForFunction(() => !document.querySelector('.ml-boot') && document.querySelector('.ind-box tr[data-hl]'), null, { timeout:20000 }); await p.waitForTimeout(1000) }
+    const [A, B] = await codes(p); await p.click(`${BOX} [data-act="addb"]`); await p.waitForTimeout(200); const add = await p.isVisible('.ba-pop'); await p.keyboard.press('Escape');
+    await pick(p, A, B); await p.click(rowOf(B), { button:'right' }); await p.waitForTimeout(120); const menu = await p.isVisible('.box-menu'); await p.keyboard.press('Escape'); const shut = !(await p.isVisible('.box-menu')); await p.keyboard.press('Escape');
+    F.push([tf ?? 'opened', await p.evaluate(() => window.__same === 1), add, menu, shut, await p.evaluate(() => [document.querySelectorAll('.box-menu').length, document.querySelectorAll('.ba-pop').length])]) }
+  check('Add broker and the group menu open as before after a change of timeframe, in the same page, one of each', F.every(f => f[1] && f[2] && f[3] && f[4] && f[5].join() === '1,1'), F); await p.context().close();
+};
+
+const parts = { views, panel, small, volume, beside, intraday, again }, want = (process.env.PARTS || Object.keys(parts).join()).split(',');
 await Promise.all(want.map(k => parts[k]().catch(e => check(`${k} ran to its end`, false, e.message.slice(0, 400)))));
 check('no page error', !pageErrors.length, pageErrors);
 await browser.close(); close();

@@ -1,6 +1,8 @@
 /* The right-click menu of an indicator's floating box (UD658: Loaders' groups): the chart's own menu (.dr-menu), over the page. */
+import { onEveryDispose } from '../app/life';
 export interface BoxMenuItem { icon: string; text: string; keys?: string; on?: boolean; run: () => void }
 let el: HTMLElement | null = null;
+onEveryDispose(() => { el = null });                    // the menu and its listeners went with the page (app/life.ts; ERRORS M1193)
 export const boxMenuOpen = () => !!el && !el.hidden;
 export function closeBoxMenu() { if (el) el.hidden = true }
 export function openBoxMenu(x: number, y: number, items: (BoxMenuItem | null)[]) {
