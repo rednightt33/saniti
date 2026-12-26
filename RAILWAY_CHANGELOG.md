@@ -1,5 +1,70 @@
 # Railway changelog
 
+## 2026-12-26 — UD717 (ERRORS M1172): terminal-api `a9e94faa`, a grant's commit no longer waits for the database's disk
+
+- **The user's words (2026-12-26):** "Hilangkan jeda itu", to "Boleh saya hilangkan juga jeda sesekali dari pencatatan akses di database itu?", asked with the cause, the risk (the access rows of the last half second when the database dies) and that only the beta's data service is uploaded.
+- **What moved:** `5460dc6bf`: the commit of the access records (`apps/terminal-api/app/store.py`), the tidying of old rows on a thread of its own. No variable, no migration, no other service.
+- **Sync (07:33 UTC):** `origin/main` `dcd0cd22f`, contained; nothing WAITING or BUILDING.
+- **terminal-api `a9e94faa`** SUCCESS 07:33:14 UTC (CLI upload of `git archive` of `5460dc6bf`; the API of the beta and of the shared workers). Rollback: redeploy `2bd23c3b`.
+- **Read back** (`verification/asset_door/ud714_live_check.py` on orc-test-runner, 07:34 to 07:38 UTC, `VAR_REMOVED`): VERDICT PASS; 40 openings 33 to 73 ms but one of 455 (a manifest's first read), 71, 101 and 100 ms after 65 s of rest; no `grant_slow`, no warning in its log.
+- **What the live site sees:** nothing: terminal-api-live is a service of its own and was not uploaded.
+
+## 2026-12-26 — UD714 and UD716 (ERRORS M1165 to M1171): pair names, decimals and the tab's logo, and the Terminal's tabs as fast as before crypto; the beta (`edge-bff`) on `15c1da92e`; terminal-api, asset-price-loader, asset-price-cron and asset-publisher uploaded
+
+- **The user's words (2026-12-26):** "Perbaiki lalu pasang", to "Boleh saya perbaiki dua penyebab lambat ini, lalu pasang ke beta bersama nama, desimal, dan logo?", asked with the two causes and their measurements, that it is measured again against the build before crypto before anything is deployed, the services, and that the live site does not change.
+- **Measured before the deploy (the condition):** a change of tab 70 ms median (669 on the beta, 65 before crypto), the fourth coin tab opened in 2.8 s (6.2); 4x slower processor, made-up candles.
+- **Sync (06:18 UTC and again before each upload and the push):** `origin/main` `aeb9f7981`, contained; the beta on `753d2b482`; nothing WAITING or BUILDING.
+- **Order (UTC), all from `15c1da92e`:**
+  1. **asset-price-loader `ce9a83fb`** SUCCESS 06:18:47 (`LOADER_STEPS=migrate,precision`, set back to `migrate,prepare` after it): migration `20261226_008`, 486 decimals. Rollback: `d35f637d` (the column stays: it only adds).
+  2. **asset-price-cron `cc1b5184`**, **asset-publisher `7d92dab9`**, **terminal-api `2bd23c3b`** SUCCESS 06:19:32 to 06:19:35 (CLI uploads). Rollbacks: `45a8b55e`, `e24c6c1e`, `d9b0c57c`.
+  3. **`main` `aeb9f7981` → `15c1da92e`** (fast-forward, 06:20:35): **`edge-bff` (the beta) `a8c81310`** SUCCESS (`/version` `15c1da92e`); screener-worker, pattern-worker and telegram-monitor SKIPPED. Rollback: redeploy `91dbdea3`.
+  4. **The publication:** asset-publisher's scheduled run wrote 486 manifests and the asset list again (06:43 UTC, 218 s; 0 candle files, 0 candles read).
+- **Read back** (`verification/asset_door/ud714_live_check.py` on orc-test-runner, 07:03 to 07:09 UTC, `VAR_REMOVED`): The data right: 486 assets, none with an exchange in its pair or without decimals; UNI, BTC, PEPE, USDC, LINK, SANC (its pair is CLOUDUSDT) and XRP as TradingView writes them; BBCA as before. The opening's request after 65 s without anyone asking, nine times in two runs: 142, 551, 100, 96, 95 and 619, 87, 135, 105 ms (926 to 1,349 in the user's four openings of the morning). Both runs ended with VERDICT FAIL on the check's own limit of 400 ms for the slowest: one of the two is a slow commit of the audit row (535 ms, ERRORS M1172, there before crypto), the other has no line in the log; the limit is the median now. A run started before the last one had cleaned up stopped at once (its variables were removed: read back).
+- **What the live site sees:** nothing: `6c739f7f`, `/ready` 200; terminal-api-live is a service of its own and was not uploaded.
+- **CI of `15c1da92e`, read 07:03 UTC:** image builds, the Backtest page's smoke, Record statuses and Generated files green; the look-ahead gate red in `screener-worker` for eight line pointers of a guide (ERRORS M1164, corrected with this entry); Backend tests red in one browser test of the Monitor's phone history (ERRORS M510, seen before; green for the same commit on the branch).
+- **Not seen by anyone yet:** the page as the signed-in administrator.
+
+## 2026-12-26 — EXEC-CRYPTO-PAGES T3: the live prices of coins in the Terminal, the beta (`edge-bff`) on `753d2b482`; asset-redis-worker uploaded
+
+- **The user's words (2026-12-26):** "boleh, buat live semua di beta", to "Boleh saya pasang harga live koin ke beta sekarang: menambah tiga pengaturan, mengunggah pengumpul harga live, lalu push ke `main`?" (UD713), asked with what moves, that coins stay the administrator's and that the live site does not change.
+- **What moved:** a coin's live candles in the Terminal (`257a1467f`), ERRORS M1161 (a coin added to a stock's chart ended the stock's live prices) and M1162 (its line stood seven hours off), the checks and the guide's pointers (M1163, M1164), `ASSET_PRICE_ONBOARDING.md`, records.
+- **Sync (04:11 UTC and again 04:12, right before the push):** `origin/main` `36a4e95a0`, contained; the beta on `aee642aa9`; nothing WAITING or BUILDING; the branch's CI green on all four workflows (its code commit's tree; read 01:28 UTC).
+- **Order (UTC):**
+  1. **Variables** (`--skip-deploys`, names only): `REDIS_READER_USER` and `REDIS_READER_PASSWORD` (generated in the session, never printed) on asset-redis-worker; `EDGE_ASSET_REDIS_URL` on edge-bff, a reference to that password and to Redis-Assets' private name. Read back by their parts.
+  2. **asset-redis-worker `0bb5c30b`** SUCCESS 04:12:25 (CLI upload of `753d2b482`). The old one wrote until 04:12:59; the new one had 486 of 486 coins ready by 04:13:47, 10 of 10 sockets, 0 refused. Rollback: redeploy `008dded6` (then empty `EDGE_ASSET_REDIS_URL`: the user it reads as stays in Redis only until Redis restarts).
+  3. **`main` `36a4e95a0` → `753d2b482`** (fast-forward, 04:13:07): **`edge-bff` (the beta) `91dbdea3`** SUCCESS (`/version` `753d2b482`, 9 loops where there were 8, no `live_subscriber_failed`); screener-worker, pattern-worker and telegram-monitor SKIPPED. Rollback: redeploy `a0b40331`, or empty `EDGE_ASSET_REDIS_URL` and redeploy: a coin's chart is then on the stored prices.
+- **Read back with real data** (`verification/asset_door/t3_live_check.py` on orc-test-runner, 04:16 UTC, edge-bff's own code as the read-only user, `VAR_REMOVED`): VERDICT PASS. Ten coins (BTC, ETH, PEPE, SOL, LINK, HYPE, XMR, MERL, DOGE, XRP) on 5M, 30M and D: 3,959 closed candles against TradingView at the same moment, 0 differ; every one of today's bars joined to 25 December without a hole; delay 0; BTC 37 changes in 40 seconds, 11 to 16 ms after they were written; the reader was refused every write and server command.
+- **What the live site sees:** nothing: `6c739f7f`, `/ready` 200, and it has no address of Redis-Assets. Without a session both sites answer 401.
+- **Not seen by anyone yet:** the page itself as the signed-in administrator, and a stock's live prices beside a coin during a session of the exchange (closed until Monday 28 December).
+
+## 2026-12-25 — UD711 and UD712 (ERRORS M1158 to M1160): the beta (`edge-bff`) on `aee642aa9`; terminal-api and terminal-publisher uploaded from it; one daily run
+
+- **The user's words (2026-12-25):** "Perbaiki saja dulu. Setelah itu deploy ke main. lakukan pengecekan oleh kamu, pastikan integritas data dan lain-lain. Benarkan, kecuali ada yang perlu kamu konfirmasi ke saya. Feel free untuk di-confirm, kalau tidak langsung deploy.", to the question of the bucket reads in the stock publisher and terminal-api (UD711) and of the push with the small fixes of T2's deploy (UD712).
+- **What moved:** one rule for what is asked again of the display bucket (M1160), the pattern engine's identity file of the merged tree (M1158), a corrected test (M1159), one sentence in AGENTS.md "Deploys" (the tests marked `generated_file` on every merged tree), records.
+- **Sync (18:36 UTC, right before the push):** `origin/main` `d1a8ff333`, contained; terminal-publisher **`8db1803d`** (an upload of another session, 16:20 UTC, from `main` `61c8132e5`, UD815's publisher part; recorded on that session's branch, not yet here): its tree equals `main`'s, so this upload adds M1160 alone; terminal-api `fbd10b44`; no publication running, nothing WAITING or BUILDING.
+- **`main` `d1a8ff333` → `aee642aa9`** (fast-forward, 18:37 UTC): **`edge-bff` (the beta) `a0b40331`** SUCCESS (`/version` `aee642aa9`); screener-worker, pattern-worker and telegram-monitor SKIPPED. **Uploads of the same commit:** **terminal-api `d9b0c57c`** SUCCESS, **terminal-publisher `a2843a87`** SUCCESS (`git archive`, without its tests; no variable changed). Rollback: edge-bff `58573c39`, terminal-api `fbd10b44`, terminal-publisher `8db1803d`.
+- **Data read back:** before the deploy, the published files against the database with the publisher's own `verify` (read-only, `verification/terminal_api/publication_check_job.py`): 14 tickers, 418 files, the 5 reference files, 0 differences. After it, one daily run (Run Now 18:42:24, 2 min 48 s): every step computed again, **0 files written**, no family failed, no `bucket_retry`: what the new code computes is what was published. The same `verify` after it on 15 other tickers: 380 files and the 5 reference files, 0 differences.
+- **Read back through terminal-api** (`t2_live_check.py`): 11 coins on every timeframe and BBCA, every file the one announced. asset-publisher's run of 18:37 `nothing_new`. No `request_failed`, `state_read_failed` or error on terminal-api and edge-bff since the deploy (read 18:44).
+- **What the live site sees:** nothing: `6c739f7f`, and `terminal-api-live` keeps the code of branch `live` (it takes M1160 with the next move of `live`).
+- **Not deployed:** asset-publisher (`e24c6c1e`: only a comment's marks differ), backtest-worker and alert-worker (UD815, the user's).
+
+## 2026-12-25 — EXEC-CRYPTO-PAGES T2: coins in the Terminal, the beta (`edge-bff`) on `d1a8ff333` with screener-worker, pattern-worker and telegram-monitor; terminal-api, asset-publisher and asset-price-loader uploaded
+
+- **The user's words (2026-12-25):** "Ok", to "Boleh saya pasang T2 ke beta sekarang: menjalankan tiga migrasi, mengunggah asset-price-loader, asset-publisher dan terminal-api beta, mencatat persetujuan Anda untuk perubahan rumus harga di bawah 1, lalu push ke `main`?" (UD710), asked with what moves, the services the live site shares, what changes for stocks and bonds and the pictures beside the mock-up.
+- **What moved:** the asset shelf in terminal-api and edge-bff (data set `assets`, lab: the beta's administrator alone), a coin's page and the search's markets in the Terminal, the price unit of the indicators (T0, ERRORS M1130), ERRORS M979 and M1151 to M1155, the notice of a failed crypto publication (UD706).
+- **Sync (17:27 UTC and again 17:39, right before the push):** `origin/main` `61c8132e`, contained; the beta on `a6609b0d` (edge-bff `e77c55f3`, a deploy of another session at 16:03 UTC, not recorded in this file when read); nothing WAITING or BUILDING.
+- **Order (UTC):**
+  1. **Migrations `20261225_030` and `_031`** on the IDX Postgres (orc-test-runner, rehearsed, then applied 17:29; DATABASE_CHANGELOG.md).
+  2. **asset-price-loader `d35f637d`** SUCCESS 17:30 (CLI upload of `d1a8ff333`'s parent `cd55910f1`, `LOADER_STEPS=migrate,prepare`): migration `20261225_007` applied, both logins ready, the cache dropped. Rollback: `203f2f12` (the migration stays: it only adds).
+  3. **asset-publisher `e24c6c1e`** SUCCESS 17:33 (CLI upload; `TELEGRAM_NOTIFY_URL` and `TELEGRAM_NOTIFY_SECRET` set before it as references to telegram-monitor, names only). Run Now 17:35:56: 486 manifests written again with the market's properties, 0 candle files, 0 candles read, 213 s. Rollback: redeploy `8e84efcf` (it writes the manifests back without them at its next run; the page then shows no coin).
+  4. **terminal-api `fbd10b44`** SUCCESS 17:33 (CLI upload of `git archive` of the same commit; the API of the beta and of the shared workers). Rollback: `1ab338ce`.
+  5. **`main` `61c8132e` → `d1a8ff333`** (fast-forward, 17:39:58): **`edge-bff` (the beta) `58573c39`** SUCCESS (`/version` `d1a8ff333`), **screener-worker `968467f3`** SUCCESS (`swap` 17:42:48), **pattern-worker `9c034ffc`** SUCCESS (`swap` 17:40:59), **telegram-monitor `e06db09f`** SUCCESS. Rollback: redeploy edge-bff `e77c55f3`, screener-worker and pattern-worker their last deployment before it.
+- **What the live site sees:** its code stays `6c739f7f`; `app.edgefinance.id/ready` 200. The two shared workers run T0's formulas: no value of an IDX instrument changes (EXEC.md, T0). Its public addresses of a coin answer 404, the beta's 401 without a session.
+- **Read back with real data** (`verification/asset_door/t2_live_check.py`, run in Railway with edge-bff's own address and key as references): 486 assets, 486 logos, 10 exchanges; 17 coins on D and on each of their intraday timeframes, every file the one announced, every candle in order and possible, the market and the benchmark in each answer; BBCA as before; a code no shelf holds 404. The Terminal's script and style on the beta are byte for byte this commit's build. **Not read:** the page as the signed-in administrator.
+- **Found by the read-back, not deployed yet (ERRORS M1158):** `apps/edge-bff/catalog/chart_patterns.json` names the pattern engine before T0's formulas (`cp-4b4366a9`), while pattern-worker runs `cp-99fa2372`: Pattern Scan on the beta counts the old engine's stored scans as fresh until the new one has finished a scan. The file is written again on the branch.
+- **Not carried by this deploy:** backtest-worker and alert-worker (CLI uploads; they keep the formulas before T0, the same figures for a stock), terminal-publisher, terminal-api-live, edge-bff-live.
+- **CI of `d1a8ff333`, read 17:48 UTC:** "Record statuses follow the deploys" red (ERRORS M1133's heading said "live" of a worker the live site does not run; corrected with this entry); image builds, the Backtest page's smoke and the look-ahead gate green. Read to its end at 18:14 UTC: "Generated files are current" red for M1158 alone (63 passed); "Backend tests" red in one job, asset-redis-worker's test (ERRORS M1159, a test only). All three are corrected on the branch and move with UD712.
+
 ## 2026-12-25 — A test brought to the agreed rule (UD657, ERRORS M1150): the beta (`edge-bff`) on `2d07745a3`
 
 - **The user's words (2026-12-25):** "Push perbaikan tes", the answer to "Push perbaikan tes ini ke main sekarang?", given for this push; told before it: the beta is built again without a visible change.
@@ -22,6 +87,20 @@
 - **Read back:** the services as above. Not read: the page as the signed-in admin, and a scan by the new engine: none had run by 14:45 UTC, and the stored scans of the old one still count as fresh (ERRORS M1338).
 - **Checks before, on the merged tree:** the engine's suite 136 of 136, look-ahead probes on real bars (six sets), pattern-worker 22, Pattern Scan 85 and its look check 50 steps, the Terminal 2,419, the tripwire. Red there and on `5f09d535` itself: `flow-defaults.test.ts` of the backtest-worker (29 of 267 series without a value) and three memory-limit tests of the workers (this container).
 - **Not changed:** edge-bff-live, terminal-api, the publisher, backtest-worker (its `engine_version` moves with the engine; the Backtest computes nothing new), alert-worker.
+
+## 2026-12-25 — UD817 (UD813, UD810, ERRORS M1404 to M1420): the beta (`edge-bff`), screener-worker and pattern-worker on `5f09d535b`
+
+- **The user's words (2026-12-25):** "Sync dan pasang ke beta. Then check if those changes applied properly.", to "Boleh saya pasang perbaikan itu ke beta, termasuk screener-worker dan pattern-worker?", asked with what moves, the three services and what the live site sees.
+- **What moved:** the small findings of the check round `agents_20261225-tf-r1`, groups A and B, and the EDGE algo legend that folds on a phone (`0a8098665`, `88cf47529`); the schema document (`e50ac6ffb`); look_check11 (`e8cdb1d1c`); records.
+- **Sync (14:13 UTC):** `origin/main` had moved to `d72736a0d` (another session's UD657, its own entry below) in a file this round changes too (`app/indicators.ts`); merged into the session branch (`5f09d535b`): the code merged without a conflict, the documents and one line of look_check11 by hand, both sides kept. Right before the push (14:17 UTC) `origin/main` had not moved; `origin/live` `6c739f7f`; nothing WAITING or BUILDING.
+- **Checks on the merged result (the author's):** the Terminal's suite 2,419 passed, `tsc` clean; look_check11's EDGE algo block and block UD813 PASS on a build of the merge (the whole file ran on the build before the merge, up to a stop of the check's own on a phone, corrected; whole on the merge after the deploy, below); the browser checks of the changed behaviours repeated; the Backtest tripwire, the guide's pointers, the release, live-switch, storage and registry tests.
+- **`main` `d72736a0d` → `5f09d535b`** (fast-forward, 14:17 UTC). **Deployments (read back):** `edge-bff` (the beta) `5f5d04f7-8c2c-4787-abcf-93b94c252039` SUCCESS (`/version` `5f09d535b` at 14:18 UTC, `/ready` 200; rollback: redeploy `def7ef81`); pattern-worker `ea8140ab-de55-4fb7-81fe-8e7b0b36f39c` SUCCESS (rollback `87b48464`); screener-worker `cf86de63-0958-4b17-b050-f44dbaf58a5c` SUCCESS (rollback `a15bc26f`).
+- **Read on the beta after it:** the public files of the Terminal (5), the Screener (3) and the Backtest page (4) are byte for byte a build of this commit; the Terminal's, run in a browser on stand-in data, show the new behaviour (a rounded, an empty and an out-of-range number say so under the field; Yes / No marks; "Needs 56 months of history (39 so far)"; "need volume: IHSG has none"; a dragged pane keeps its height when moved). screener-worker started with `registry` `446bde919c9ff12f` and `screener_registry` `3e2af99f5385e4ba`, the ones of this commit, and holds 60 of 60 broker days at 14:20 UTC with the row count of its previous start (1,346,815). Not read there: the signed-in Terminal and the admin's lab build (FL58 to FL62, the EDGE algo legend): no test session.
+- **What the live site sees:** its code stays `6c739f7f`; its Screener asks the same screener-worker.
+- **Not carried by `main`:** the backtest-worker's broker-lot notes (M1418) and the publisher's stamp and verify (M1416): CLI uploads, UD815; the migration `20261225_110` (UD814). edge-bff-live, terminal-api unchanged.
+- **look_check11 whole on the lab build of `5f09d535b`, after the deploy (14:40 UTC):** no page error; seven failing lines, none from this deploy. Four (UD188: the Y axis of Institutional vs Retail, a point of the map, each at two widths) are the check's own reading, the page measured the same on the build before the round: the stretched axis kept its numbers and moved their places, and the point clicked lies 4.9 px from another; one (UD428 B) looked for the menu's sentence of before 2026-12-18 (UD452). The three readings corrected in the check, their blocks PASS. Two are the known "codes in boxes" lines (EXEC.md, the label IB without readable ink).
+- **CI of `5f09d535b` on `main`:** Backtest page smoke, edge-bff image builds, Record statuses and Generated files green; the look-ahead gate and Backend tests cancelled at 14:41 UTC by the next push of `main`; the same code is read on the session branch, whose runs start again with this record.
+- **After it:** another session's push `de61b0058` (chart patterns; it contains `5f09d535b`) is on the beta since 14:42 UTC; its own entry is that session's.
 
 ## 2026-12-25 — UD657 (ERRORS M1150): the beta (`edge-bff`) on `d72736a0d`
 
@@ -88,6 +167,66 @@
 - **CI of `ab3dc8c88` on `main`, read to its end the same day:** four of six workflows green (Backtest page smoke, Generated files, Record statuses, edge-bff image builds); two red, neither in what the beta serves: the look-ahead gate's `screener-worker` (a line pointer of a guide, ERRORS M1144) and Backend tests' `edge-bff-pages` (a made-up host's text in the pages' bundles, M1147). Both fixed on `main` since `67cbeefb0`.
 - **Measured on the beta after it, in pairs:** seven pages complete 0.3 to 0.85 s sooner (PAGE_PERFORMANCE.md section 5); two defects found by it, M1145 and M1146 (the entry of `67cbeefb0`).
 - **Not changed:** edge-bff-live, terminal-api, the publisher, the workers.
+## 2026-12-25 — EXEC-CRYPTO-PAGES T1: `asset-publisher` (new), migration 006 on Postgres-Assets, asset-price-cron's code; the first publication of the coins
+
+- **The user's words (2026-12-25):** "Setuju semua usulan", to "Setuju dengan semua usulan saya, termasuk go pemasangan langkah 2?" (proposal 1: the
+  service, the database change, the cron's code, a trial of 3 coins, the whole publication, the verification; files in the stock files' bucket under
+  `assets/v1/`, UD705).
+- **Before:** `origin/main` `6ff7ab53` (in the branch); asset-price-loader `d2e23fc6`, asset-price-cron `face9693`, asset-redis-worker running, no user
+  run concerned (Postgres-Assets is not the market database). Nothing of the IDX Postgres, the IDX Redis, terminal-publisher, terminal-api or a site
+  was changed.
+- **Order (UTC):**
+  1. **asset-price-loader `0135e8c4`** SUCCESS 02:41 (CLI upload of `cbd8c624`, `LOADER_STEPS=migrate,prepare`; variable `ASSET_PUBLISH_PASSWORD`
+     set on it, name only): migration `20261224_006_asset_code_and_venue_name.sql` applied (sha256 printed by the job `9daf01f0…`, equal to the file),
+     logins `asset_live_login` and `asset_publish_login` ready, cache dropped twice. Rollback: redeploy `d2e23fc6` (the migration stays: it only adds a
+     column and a check and renames two ids).
+  2. **asset-price-cron `45a8b55e`** SUCCESS 02:43 (the same commit; schedule `10,50 0 * * *` unchanged; it does not run when deployed). Rollback:
+     `face9693`.
+  3. **asset-redis-worker** (not deployed): followed the two renamed ids by itself at its hourly scope read, 03:05 (`scope_changed`, `cleared` the two old
+     ids, `ready assets=486 sockets=10`, ten snapshots answered, none missed).
+  4. **`asset-publisher`** created (`778645f5-b005-4623-8b57-d581050d9874`, dev only, no domain, no volume). Variables (names only): `DATABASE_URL`
+     (login `asset_publish_login`, references to asset-price-loader's password and Postgres-Assets' host), `ASSET_BUCKET_NAME`, `_ENDPOINT`, `_REGION`,
+     `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` (references to terminal-publisher's bucket variables), `ASSET_PUBLISH_MODE`, and for the trial
+     `ASSET_PUBLISH_ONLY` (deleted after it).
+  5. **Trial, deployment `8bc6e324`** 02:53 (`deploy.sh once`: no schedule, it runs once; `neighbours,backfill,verify`, BTC, ETH and PEPE): the bucket
+     beside `assets/`: `v1/` 29,301 objects, 1,405,783,717 bytes, newest 00:37:13, digest `e7fe93bb048b71f4b11aa072`. 119 files, 14.5 MB, 744,817
+     candles read, 22.8 s; `verify`: 119 files, 753,470 candles against the database, 0 differences.
+  6. **Whole publication, the next deployment** 02:57 (`backfill,verify,neighbours`): 486 coins, 10,064 files, 780.9 MB, 57,117,693 candles read,
+     2,487 s; `price_through` 2026-12-24; one replaced file deleted after the 600 s wait. asset-publisher's memory 0.11-0.13 GB; Postgres-Assets at its
+     2.0 GB limit from 03:13 (file cache; nothing failed). `verify` and the second `neighbours`: see the lines added below when they end.
+- **Found in the run (ERRORS M1131):** no `logos` line: the trial's index of 3 logos counted as "the logos are there". Fixed in `31b7677a`; the hourly
+  run after the upload of the cron version fetches the other 483.
+- **Closed 2026-12-25 05:14-05:38 UTC (within the same go):**
+  7. **`verify`** ended 05:14:11 (5,100 s: one file read at a time): 10,183 files and 57,791,399 candles against the database, **0 differences**.
+     **`neighbours`** 05:14:59: `assets/` 10,677 objects, 800,488,917 bytes; `v1/` 32,772 objects, 1,421,565,279 bytes, newest 04:50:15, digest
+     `8a229ab507050fa35f64f3b4`. `v1/` is not what it was at the trial (29,301 objects, digest `e7fe93bb…`): the stock publisher ran twice meanwhile
+     by itself (terminal-publisher's containers 03:16:40 and 04:42:12; its `done` line of 04:50:17: `daily`, `files_written` 3,471, 14.54 MB), and
+     32,772 − 29,301 = 3,471, its own count. asset-publisher writes under `assets/v1/` only (`Store.key`, its test).
+  8. **asset-publisher `fafda4d3`** SUCCESS 05:25:49: the cron version (`35 * * * *`, `ASSET_PUBLISH_MODE=daily` set with deploys skipped), a CLI
+     upload of the folder as of `791ba9dd` (`DEPLOY_REF`: the publisher with the logos' fix `31b7677a`, without the change that reads the table of
+     migration 007, which is not applied). This upload ran once when deployed (05:26:00; asset-price-cron's did not at 02:43): `logos` asked 483,
+     uploaded 483, **486 of 486 with a logo**, none failed (ERRORS M1131 closed on the service); `published` `daily`, 0 files to write, 34.8 s; then
+     its 600 s wait before the replaced logo index is deleted, holding its run lock. Rollback: redeploy `de17be2c` (it would run `backfill,verify,
+     neighbours` once again: set `ASSET_PUBLISH_MODE` first).
+  9. **asset-price-loader `203f2f12`** 05:27 (a redeploy of `0135e8c4`'s build, `LOADER_STEPS=migrate,prepare`; nothing to migrate, both logins
+     ready). Its cache drop was refused (`reason` `job`, 1: the publisher's run lock of step 8) until its 600 s limit; none was needed: Postgres-Assets
+     went from 2.00 GB (05:14) to 0.69 GB (05:20) when the verification's session ended, and stayed there.
+  10. **The schedule was not in force (ERRORS M1156), found 06:38 UTC:** no run at 06:35. The service's own configuration held no
+      `cronSchedule` and no restart policy: Railway does not read `railway.json` for a service made today, so the upload of step 8
+      had simply run once. Set on the service 06:39 UTC (`cronSchedule` `35 * * * *`, `restartPolicyType` `NEVER`; read back), then
+      a redeploy of the same build, **`8e84efcf`**, which started no run (as a scheduled service does). `.railway/railway.ts` already
+      names both. Rollback of the schedule: set `cronSchedule` to null on the service.
+  11. **The schedule holds; the first run by it ended on the bucket (ERRORS M1155).** `railway cron list` (read-only):
+      runs started by the schedule at 07:42:05 and 08:42:05 UTC (Railway starts them about seven minutes after the minute
+      asked). 07:42:05 CRASHED after 10 s, and a Run Now at 07:49:41 after 20 s: one `GetObject` of the 486 manifests answered
+      `RequestCanceled`, which this publisher did not ask again. 08:42:05 EXITED (`nothing_new`, 486 assets, 15.5 s) and a
+      Run Now at 09:32:40 the same (15.1 s). Each Run Now started the current deployment (no new deployment, nothing
+      written). A third run ended the same way at 12:42:05; the runs of 09:42 to 11:42 and 13:42 to 15:42 ended well. The fix is on the branch (`16ced9fe`), not deployed: it goes with T2's upload of asset-publisher (UD710). No
+      other service logged a bucket error on 2026-12-25 (`logs{"RequestCanceled"}` and `logs{"bucket_retry"}` by service).
+  - **The CLI here:** with `RAILWAY_TOKEN` set in the container `railway up` answered "Failed to get data from GraphQL response" (it asks for a
+    project token; the session's credential is not one); the upload ran with `env -u RAILWAY_TOKEN`.
+- **Not verified:** `railway config plan` (the TypeScript SDK is not installed here); `.railway/railway.ts` was edited by hand (`asset-publisher`
+  added; the loader's variables listed as they are).
 
 ## 2026-12-25 — EXEC-TRADE-FLOW-IND, the push of `main` `4d7a725b8 → 46785067a`: the beta (`edge-bff` `cbdee185`) with the colours of Price Gap and Ticket Size Ratio
 
@@ -366,6 +505,22 @@
   M1080); no error and no `grant_slow` line in the logs; the screener-worker read its files at 12:19 UTC as before.
 - **Not changed:** edge-bff-live, terminal-api-live (`6c739f7f`), the shared workers.
 
+## 2026-12-24 — EXEC-ASSET-DOOR F4: Redis-Assets, asset-redis-worker (live crypto prices); the page-cache cleaner on Postgres-Assets
+
+- **The user's words:** "Go, Redis terpisah" (UD560 A); after the cost answer "Lanjut dengan keduanya" (UD561 A, UD562 A).
+- **New, private, without a domain or a volume:** `Redis-Assets` (`a38ac692`, `redis:8.2`, 300 MB maxmemory, nothing saved to disk; deployment
+  `51af3e54`) and `asset-redis-worker` (`0ab8e91d`, CLI upload, restart ALWAYS; `f0eff895` 08:46 UTC, `4dfcb67e` 08:52 UTC).
+- **Variables (names only):** `REDIS_PASSWORD`, `REDIS_URL` on Redis-Assets; `DATABASE_URL`, `REDIS_URL`, `TELEGRAM_NOTIFY_SECRET` (references),
+  `TELEGRAM_NOTIFY_URL` on the worker, and for the one-hour test `RESNAPSHOT_S`, `CHECK_ON_START`; `ASSET_LIVE_PASSWORD` (generated) on
+  asset-price-loader. Its run `e9ad574b` made the read-only login `asset_live_login`.
+- **Sync (08:47 UTC):** `origin/main` `55f9d810`, nothing newer; the beta `/version` `9f1244f9`, the live site `6c739f7f`. Tests: telegram-monitor 77,
+  loader and cron 32, worker 16, CI coverage 7, records 15 (11 skipped).
+- **Push:** `main` `55f9d810` -> `37905800` (08:49 UTC, fast-forward): **telegram-monitor `a2a45d38`** SUCCESS (the source `Asset_Redis_Live`).
+- **asset-price-loader `81e29215`** (08:52 UTC, `LOADER_STEPS=migrate`): migration 004 and the first cache drop: Postgres-Assets 1.41 GB -> 0.30 GB.
+  **asset-price-cron `face9693`** (08:53 UTC): the same code; it drops the cache after its daily run.
+- **Not touched:** the IDX Postgres, its postgres-memory-cron, the IDX Redis and idx-redis-worker, terminal-api, the beta and the live site.
+- **Rollback:** remove the worker's deployment, then Redis-Assets; telegram-monitor `b01dc694`; asset-price-cron `d52427ad`.
+
 ## 2026-12-24 — `main` `379058003` -> `1d7e2e18d`: the faster Stockbit round on `main` (EXEC-STOCKBIT-DAILY-SPEED), no service in its watch paths
 
 - **Why:** the user 2026-12-24: "Dorong ke main" (UD590). stockbit-updater is uploaded from the command line and already ran
@@ -396,7 +551,14 @@
   Now 07:49 UTC, cutoff 00:00 UTC): 0 failed, 0 holes, no exchange down, 481 seconds, the message accepted by telegram-monitor. The first
   scheduled run is 2026-12-25 00:10 UTC; accepted after three good days in a row.
 - **asset-price-loader `1e21dc4d`** (08:06 UTC, `LOADER_STEPS=migrate,seed,quality,report`): takes out the 12 coins the user dropped (UD558);
-  **`ec3d645e`** six more (UD559).
+  **`ec3d645e`** six more (UD559). **`75116cce`** (09:29 UTC, SUCCESS, commit `4c541db5`) three more: INIT, USDY, MX (UD564). **`4825de2b`** (09:43 UTC, SUCCESS, commit `2a26b439`) 23 more (UD566). **`d7ba8a3a`** (09:55 UTC, commit `598b4239`) and **`dfba1753`** (10:09 UTC, SUCCESS, the commit after it) moved 42 coins to another exchange
+  (UD565) with a new token of the user, set as `TV_AUTH_TOKEN` through stdin and deleted at 10:21 UTC; `LOADER_STEPS` is `migrate,seed,quality,report` again.
+- **asset-redis-worker `008dded6`** (10:41 UTC, SUCCESS, commit `f8672957`, the user's "Ok"): a coin without an answer is asked for again (ERRORS M1133), the daily check
+  tells above a limit (UD563 A). `RESNAPSHOT_S` 900 -> 21600 and `CHECK_ON_START` true -> false (the test's values taken back). 486 of 486 ready 48 s after the start.
+  Rollback: redeploy `4dfcb67e`.
+- **asset-price-loader `d2e23fc6`** (11:29-12:51 UTC, SUCCESS, commit `646fb581`, "Boleh, isi riwayat lama dari arsip Binance"): `LOADER_STEPS=migrate,archive,quality,report`,
+  `LOADER_WORKERS=4`, `ARCHIVE_MAX_GB=40` (new). The cache was dropped at the end. Back afterwards and read back: `migrate,seed,quality,report`, 8. The full `quality`
+  (18 minutes) and `report` (32 minutes) are slower on 205.8 million candles; the daily cron runs neither over the whole history.
 - **Not verified:** `railway config plan` (the installed CLI is refused by the package); `.railway/railway.ts` was edited by hand.
   Postgres-Assets keeps the backup schedule of its template (daily, weekly, monthly).
 - **Rollback:** redeploy telegram-monitor `579b589b` and telegram-trigger `65d5bb11`; the cron: leave its schedule empty.

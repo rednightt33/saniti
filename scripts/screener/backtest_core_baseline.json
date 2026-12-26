@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
-  "base_commit": "0dc5ba13736091607290c581c3c8226cfe26eb9b",
-  "recorded_on": "8e6c82e24db66e52f5313def1ff3a61c253dcb6c",
-  "recorded_at": "2026-12-24",
-  "engine_version": "e26176ffabbae9bb",
-  "base_engine_version": "0877e45f84aada05",
-  "registry_version": "446bde919c9ff12f",
-  "core_tree": "c9f3da03b2cf5780a80ca75f178e74ba3edaca23f17dce3296032bf7bc77927e",
+  "base_commit": "61c8132e518014ecf5e92f49de19ac3433cbc065",
+  "recorded_on": "3d45147b5478d367cb4ae9f0a08c07102f66d173",
+  "recorded_at": "2026-12-25",
+  "engine_version": "d6c2064e9da44c00",
+  "base_engine_version": "da28d0a117d20d90",
+  "registry_version": "7621a55d41cd6cfd",
+  "core_tree": "66613c0e801cafad0e8f868e06b60c95f7427f0b374e5f513e84212c796aed4f",
   "core_files": 22,
   "exec": {
-    "section": "EXEC-TRADE-FLOW-IND",
-    "decision": "Setelah itu, I think kita bisa mulai dulu dari indikator trade flow yang tadi sudah kamu buat mockupnya. which is ini yang saya remark. Bisa ensure that ini ready di terminal, screener Dan backtest.",
-    "date": "2026-12-24"
+    "section": "EXEC-CRYPTO-PAGES",
+    "decision": "Ok (to: \"Boleh saya pasang T2 ke beta sekarang: ... mencatat persetujuan Anda untuk perubahan rumus harga di bawah 1, lalu push ke main?\"); T0 itself: \"Setuju semua usulan\" (proposal 3: the formulas go to main with T2)",
+    "date": "2026-12-25"
   },
-  "note": "The Backtest core carries a stock's trade flow to the Flow grammar: datafile.ts tradeFlowDays (the dataset trade_flow, checked as the publisher writes it), CalcMeta.broker.trade, engine.ts TickerData.trade; no existing condition computes otherwise"
+  "note": "backtest-registry.json: the version and the formula file's hash alone (T0's formulas); no core code changed"
 }

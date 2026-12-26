@@ -2,8 +2,11 @@
 (an empty database of their own); without it they are skipped."""
 import json
 import os
+import pathlib
+import re
 from datetime import datetime, timezone
 
+import psycopg
 import pytest
 
 import discover
@@ -69,6 +72,48 @@ def test_the_message_page_is_read_and_a_refusal_is_named():
         tv.absorb([{"m": "critical_error", "p": ["cs", "invalid auth token"]}], {})
 
 
+def test_the_decimals_are_the_sources_own(monkeypatch):
+    """pricescale 1000 is three decimals; a future in 1/32 and a step that is no power of ten are written in no such way."""
+    assert [tv.price_decimals({"pricescale": x, "minmov": 1}) for x in (1, 100, 1000, 10 ** 13)] == [0, 2, 3, 13]
+    for info in ({}, {"pricescale": 0}, {"pricescale": 32, "fractional": True}, {"pricescale": 100, "fractional": True}, {"pricescale": 250}, {"pricescale": "100"},
+                 {"pricescale": True}, {"pricescale": 10 ** 19}):
+        assert tv.price_decimals(info) is None, info
+
+    class Socket:
+        """Answers each symbol of a socket at once, in one packet; refuses one, never answers another."""
+        opened = 0
+
+        def __init__(self):
+            Socket.opened += 1
+            self.out, self.sent = [], []
+
+        def send(self, text):
+            for m in tv.parse_frames(text)[0]:
+                if m["m"] == "resolve_symbol":
+                    chart, _, definition = m["p"]
+                    symbol = json.loads(definition[1:])["symbol"]
+                    self.sent.append(symbol)
+                    if symbol != "X:SILENT":
+                        self.out.append(tv.frame("symbol_error", [chart, "sym", "no"]) if symbol == "X:NO"
+                                        else tv.frame("symbol_resolved", [chart, "sym", {"pricescale": 1000, "name": symbol}]))
+
+        def settimeout(self, _):
+            pass
+
+        def recv(self):
+            if not self.out:
+                raise tv.socket.timeout
+            packet, self.out = "~m~4~m~~h~1" + "".join(self.out), []
+            return packet
+
+        def close(self):
+            pass
+    monkeypatch.setattr(tv, "create_connection", lambda *a, **k: Socket())
+    symbols = [f"X:S{i}" for i in range(5)] + ["X:NO", "X:SILENT"]
+    found = tv.resolve(symbols, timeout=0.3, per_socket=3)
+    assert sorted(found) == [f"X:S{i}" for i in range(5)] and all(found[s]["name"] == s for s in found) and Socket.opened == 3
+
+
 def test_the_token_never_reaches_a_message(monkeypatch, capsys):
     monkeypatch.setenv("TV_AUTH_TOKEN", "aaa.bbb.ccc")
     loader.say("x", error="refused aaa.bbb.ccc")
@@ -80,7 +125,14 @@ def test_expiry_and_ids():
     body = base64.urlsafe_b64encode(json.dumps({"exp": 123}).encode()).decode().rstrip("=")
     assert loader.token_expiry(f"h.{body}.s") == 123 and loader.token_expiry("nonsense") is None and loader.token_expiry(None) is None
     assets = [{"cmc_id": 9, "rank": 2, "symbol": "frax"}, {"cmc_id": 5, "rank": 1, "symbol": "FRAX"}]
-    assert loader.asset_ids(assets, "CRYPTO") == {5: "CRYPTO:FRAX", 9: "CRYPTO:FRAX.9"}
+    assert loader.asset_ids(assets, "CRYPTO") == {5: "CRYPTO:FRAX", 9: "CRYPTO:CMC9"}
+    # EXEC-CRYPTO-PAGES D2: an id is CLASS:CODE, 1 to 12 capital letters and digits; a ticker outside that carries the source's id
+    odd = [{"cmc_id": 38590, "rank": 1, "symbol": "币安人生"}, {"cmc_id": 7, "rank": 2, "symbol": "a.b"}, {"cmc_id": 8, "rank": 3, "symbol": "ABCDEFGHIJKLM"},
+           {"cmc_id": 1, "rank": 4, "symbol": " btc "}]
+    ids = loader.asset_ids(odd, "CRYPTO")
+    assert ids == {38590: "CRYPTO:CMC38590", 7: "CRYPTO:CMC7", 8: "CRYPTO:CMC8", 1: "CRYPTO:BTC"}
+    rule = json.loads((pathlib.Path(__file__).resolve().parents[1] / "edge-bff" / "catalog" / "instrument_codes.json").read_text())["asset"]
+    assert all(re.fullmatch(rule[1:-1], i) for i in ids.values()) and rule.endswith(":" + loader.CODE.pattern + "$")
     assert [loader.stitch_status(x) for x in (None, 1, 3, 51)] == ["unchecked", "ok", "flagged", "held"]
 
 
@@ -236,6 +288,81 @@ def test_a_dropped_coin_leaves_with_its_prices_and_does_not_come_back(db):
     assert db.execute("SELECT count(*), max(ingestion_time) FROM asset_price_view").fetchone() == rest
 
 
+def test_the_exchange_that_really_trades_is_chosen():
+    """UD565: neither the first of the order that hardly trades, nor empty candles, nor a bot's cents, nor an unproven venue."""
+    now, week = D0 + 7 * DAY, discover.WEEK // 300
+    bars = lambda every, value=100.0, price=1.0, empty=0: [(D0 + i * 300, price, price, price, price, 0.0 if i % 10 < empty else value)  # noqa: E731
+                                                           for i in range(0, week, every)]
+    w = {"KUCOIN:A": bars(20), "OKX:A": bars(1, value=0.001), "GATE:A": bars(1), "BITGET:A": bars(1, empty=6), "HTX:A": bars(1, value=1e6), "KRAKEN:A": bars(1)}
+    pick = lambda order, current=None, **more: discover.traded(order, {**w, **more}, now, current)  # noqa: E731
+    assert pick(["KUCOIN:A", "OKX:A", "GATE:A", "KRAKEN:A", "HTX:A"]) == "GATE:A"
+    assert pick(["KUCOIN:A", "BITGET:A", "HTX:A"]) is None
+    assert pick(["KUCOIN:A", "GATE:A", "KRAKEN:A", "HTX:A"], **{"GATE:A": bars(1, price=1.1)}) == "KRAKEN:A"          # its price is apart all week
+    odd = bars(1)[:-1] + [(now - 300, 1.0, 1.2, 1.0, 1.2, 100.0)]
+    assert pick(["GATE:A", "KRAKEN:A"], **{"GATE:A": odd}) == "GATE:A"                                              # one print proves nothing
+    assert pick(["KUCOIN:A", "GATE:A"], "KUCOIN:A", **{"KUCOIN:A": bars(20, value=1e4)}) is None                     # it would trade less than now
+    order = [pair("KUCOIN:A"), pair("GATE:A")]
+    discover.prefer(order, "GATE:A")
+    assert [p["symbol"] for p in order] == ["GATE:A", "KUCOIN:A"]
+
+
+def test_an_exchange_is_used_from_where_its_intraday_history_begins():
+    days, four = [day(i) for i in range(100)], [(D0 + 60 * DAY + 4 * 3600 * i, 1, 1, 1, 1, 1) for i in range(9)]
+    assert discover.from_intraday(days, four, "server_end")[0][0] == D0 + 60 * DAY
+    assert discover.from_intraday(days, four, "server_limit") == days                      # the source has more, it only gives no more
+    assert discover.from_intraday(days, [day(2)], "server_end") == days
+
+
+def moving(symbol="GATE:AAAUSDT", old="BINANCE:AAAUSDT"):
+    return {"asset_class": "CRYPTO", "since": D0 - 100 * DAY, "assets": [
+        {"cmc_id": 1, "symbol": "AAA", "skip": None, "gap_pct": None, "overlap_days": None, "moved_from": old, "pairs": [
+            {**venue(symbol), "venue": symbol.split(":")[0], "role": "primary", "from": None, "to": None, "own_from": None},
+            {**venue("BINANCE:AAAUSDT"), "venue": "BINANCE", "role": "alternate", "from": None, "to": None, "own_from": None}]}]}
+
+
+@needs_db
+def test_a_coin_moves_whole_and_only_once(db, monkeypatch):
+    loader.backfill(URL, db, "r1")
+    loader.derive(db)
+    rest = db.execute("SELECT count(*), max(ingestion_time) FROM asset_price_view WHERE asset_id = 'CRYPTO:BBB'").fetchone()
+    db.execute("SET ROLE asset_loader")
+    loader.move(db, moving(), "m1")
+    assert db.execute("SELECT count(*), max(ingestion_time) FROM asset_price_view WHERE asset_id = 'CRYPTO:BBB'").fetchone() == rest
+    loader.derive(db)
+    db.execute("RESET ROLE")
+    rows = db.execute("SELECT timeframe, count(*), count(DISTINCT venue_symbol), min(venue_symbol), min(close), max(close) FROM asset_price_view "
+                      "WHERE asset_id = 'CRYPTO:AAA' GROUP BY 1").fetchall()
+    assert {r[0] for r in rows} == {*loader.STEPS, "1W"} and all(r[2:] == (1, "GATE:AAAUSDT", 1.0, 1.0) for r in rows)
+    assert dict((r[0], r[1]) for r in rows)["1D"] == 10
+    before = db.execute("SELECT count(*), max(ingestion_time) FROM asset_price").fetchone()
+    monkeypatch.setattr(tv, "fetch_bars", lambda *a, **k: (_ for _ in ()).throw(AssertionError("read again")))
+    loader.move(db, moving(), "m2")
+    loader.move(db, moving("KRAKEN:AAAUSD", old="BYBIT:AAAUSDT"), "m3")           # the user's button moved it elsewhere since
+    assert db.execute("SELECT count(*), max(ingestion_time) FROM asset_price").fetchone() == before
+
+
+@needs_db
+def test_a_coin_that_cannot_move_keeps_everything(db, monkeypatch, capsys):
+    loader.backfill(URL, db, "r1")
+    state = lambda: (db.execute("SELECT count(*), max(ingestion_time) FROM asset_price").fetchone(), db.execute("SELECT * FROM asset_venue ORDER BY 1").fetchall())  # noqa: E731
+    before, good = state(), tv.fetch_bars
+    monkeypatch.setattr(tv, "fetch_bars", lambda s, tf, **k: (_ for _ in ()).throw(TimeoutError("x")) if tf == "4h" else good(s, tf))
+    loader.move(db, moving(), "m1")
+    monkeypatch.setattr(tv, "fetch_bars", good)
+    daily = tv.fetch_daily
+    monkeypatch.setattr(tv, "fetch_daily", lambda s, **k: (daily(s)[0][4:], "end"))
+    loader.move(db, moving(), "m2")
+    monkeypatch.setattr(tv, "fetch_daily", daily)
+    monkeypatch.setattr(tv, "fetch_bars", lambda s, tf, **k: (good(s, tf)[0][30 if tf == "4h" else 0:], "server_end"))
+    loader.move(db, moving(), "m3")
+    out = capsys.readouterr().out
+    assert "TimeoutError" in out and "shorter_history" in out and "4h starts late" in out and state() == before
+    monkeypatch.delenv("LOADER_ALLOW_ANONYMOUS")
+    with pytest.raises(SystemExit):
+        loader.move(db, moving(), "m4")
+    assert state() == before
+
+
 @needs_db
 def test_a_coin_found_later_is_activated_and_the_rest_stays(db):
     before = db.execute("SELECT asset_key, asset_id FROM asset_catalog ORDER BY 1").fetchall()
@@ -249,3 +376,20 @@ def test_a_coin_found_later_is_activated_and_the_rest_stays(db):
     assert db.execute("SELECT DISTINCT status, status_reason FROM asset_catalog").fetchall() == [("active", None)]
     after = db.execute("SELECT * FROM asset_venue ORDER BY 1").fetchall()
     assert after[:-1] == venues and after[-1][3] == "GATE:OLDCUSDT"
+
+
+def test_the_cache_is_dropped_after_a_run_and_never_fails_it(db, monkeypatch, capsys):
+    """UD562 A: twice when nothing works, waits while a job holds an advisory lock, and only the owner may call it."""
+    waits = []
+    monkeypatch.setattr(loader.time, "sleep", waits.append)
+    loader.evict(db)
+    assert waits == [75] and capsys.readouterr().out.count('"evicted":true') == 2
+    with psycopg.connect(URL, autocommit=True) as job:
+        job.execute("SELECT pg_advisory_lock(1)")
+        loader.evict(db, wait=-1)
+        assert '"reason":"job"' in capsys.readouterr().out
+        job.execute("SET ROLE asset_loader")
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            job.execute("SELECT public.evict_file_cache()")
+        loader.evict(job)
+    assert '"cache_failed"' in capsys.readouterr().out

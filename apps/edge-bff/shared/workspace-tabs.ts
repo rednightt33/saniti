@@ -37,6 +37,7 @@ export { accountPage } from './workspace-account.ts';
 export { HAND, HAND_MESSAGE, alertChart, tabTicker } from './alert-open.ts';
 // EXEC UD601: the Terminal's first request, sent by the shell (the page takes the answer: takeOpening)
 import { HELD, askReads, keptHere, letGo, withAhead } from './opening-ask.ts';
+import { codeText, isInstrumentCode } from './instrument-code.ts';
 export { OPENING_KEY, askOpening, askReads, copyOpening, dropOpening, keptAsk, keptHere, keptToken, takeOpening, withAhead } from './opening-ask.ts';
 export const MAX_TABS = 8;
 /** the tabs that keep their page loaded: all of them (decision 4 as changed by UD202), so it follows MAX_TABS */
@@ -50,7 +51,11 @@ export const NEW = 'new';
     the tab. A page's own binding of one of them wins inside that page (mount's onKey); tests/test_shell_keys.py reads this
     list and every page's sources */
 export const SHELL_KEYS = { KeyT: 'new tab', KeyW: 'close the tab' } as const;
-const TICKER = /^[A-Z0-9]{1,12}$/;
+/* EXEC-CRYPTO-PAGES T2: a tab's ticker is an instrument's code: an IDX code, or an asset's CLASS:CODE (CRYPTO:BTC), kept
+   whole as the tab's ticker and shown without its class (shared/instrument-code.ts). The shell of a site that offers no
+   asset keeps such a tab as it keeps any ticker: its Terminal says the instrument is not there and opens its own */
+const TICKER = { test:(s: string) => isInstrumentCode(s) };
+export { isInstrumentCode };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** UD440 B (the user 2026-12-18, "B"): a new tab's id is unique across the browser's windows, not only in its own: 't' and
     ID_CHARS random letters or digits (36^8, about 2.8 x 10^12 ids). The Terminal keeps a tab's chart arrangement and the
@@ -78,14 +83,25 @@ export function validQuote(q: unknown): Quote | null {
 /** a Terminal tab's last close and the one before it (sent by the Terminal in the tab, terminal/src/app/tab.ts quoteOf;
     EXEC-WORKSPACE-TABS UD194, shape C6); kept with the tab so a tab not opened since a reload shows it remembered */
 export interface Quote { d: string; c: number; pd: string; pc: number }
+/** how the instrument of a tab is written when it is none of the shell's own lists (UD714, ERRORS M1167: a coin): its name, the
+    decimals of its price and its logo's version, sent by the Terminal in the tab (terminal/src/app/tab.ts faceOf). Kept with the
+    tab and with its Recently opened entry, so a tab not opened since a reload shows it too */
+export interface Face { label: string; decimals?: number; logo?: string }
+/** a face as the Terminal sends it or as it was saved, or null */
+export function validFace(f: unknown): Face | null {
+  const x = f as Partial<Face> | null;
+  if (!x || typeof x !== 'object' || typeof x.label !== 'string' || !/^[^\s<>&"'\\]{1,24}$/.test(x.label)) return null;
+  return { label:x.label, ...(Number.isInteger(x.decimals) && x.decimals! >= 0 && x.decimals! <= 15 ? { decimals:x.decimals } : {}),
+    ...(typeof x.logo === 'string' && /^[0-9a-f]{8,64}$/.test(x.logo) ? { logo:x.logo } : {}) };
+}
 /** `from` (UD439 B): the tab this one is a copy of (the menu's Duplicate), kept until a page of its kind has taken the
     source's settings for it: a page that keeps settings per tab (the Terminal: its charts 2-4 and their arrangement) gives
     the copy the source's own settings instead of the shared ones, so the copy shows what its source showed; from then on
     each tab keeps its own. UD446 B (the user 2026-12-18): taken at the moment of Duplicate by a loaded page of the copy's
     kind (COPY_EVENT), else by the next one that starts (its frame's `data-copies`), or the copy's own first page (its
     frame's `data-from`) */
-export interface Tab { id: string; page: string; sym: string | null; pinned: boolean; q?: Quote; from?: string }
-export interface Recent { page: string; sym: string | null; at: number }
+export interface Tab { id: string; page: string; sym: string | null; pinned: boolean; q?: Quote; f?: Face; from?: string }
+export interface Recent { page: string; sym: string | null; at: number; f?: Face }
 export interface Saved { v: 1; tabs: Tab[]; active: string | null; recent: Recent[] }
 
 /* ================================================= the model ================================================= */
@@ -124,12 +140,29 @@ export class Workspace {
   remember(page: string, sym: string | null) {
     if (page === NEW || !this.known(page)) return;
     sym = this.symOf(page, sym);
-    this.recent = [{ page, sym, at:this.now() }, ...this.recent.filter(r => !(r.page === page && r.sym === sym))].slice(0, RECENT_MAX);
+    const f = sym ? this.faceFor(sym) : undefined;
+    this.recent = [{ page, sym, at:this.now(), ...(f ? { f } : {}) }, ...this.recent.filter(r => !(r.page === page && r.sym === sym))].slice(0, RECENT_MAX);
+  }
+  /** how an instrument is written, from any tab or entry that says it */
+  private faceFor(sym: string): Face | undefined { return this.tabs.find(t => t.sym === sym && t.f)?.f ?? this.recent.find(r => r.sym === sym && r.f)?.f }
+  /** the Terminal of the tab said how `sym` is written; false when nothing changed. A part it does not send (its logo list is
+      not here yet) stays as it was; every tab and entry of the instrument takes it */
+  face(id: string, sym: string, said: unknown) {
+    const t = this.get(id), v = validFace(said);
+    if (!t || !v || t.sym !== sym || !this.symbolic(t.page)) return false;
+    let changed = false;
+    for (const x of [...this.tabs, ...this.recent]) if (x.sym === sym) {
+      const f = { ...x.f, ...v };
+      if (x.f && x.f.label === f.label && x.f.decimals === f.decimals && x.f.logo === f.logo) continue;
+      x.f = f; changed = true;
+    }
+    return changed;
   }
   /** a new tab after `after` (the active tab by default; the end when null), never among the pinned; null when full */
   open(page: string, sym: string | null = null, after: string | null | undefined = this.active, focus = true): Tab | null {
     if (this.full || (page !== NEW && !this.known(page))) return null;
-    const t: Tab = { id:this.id(), page, sym:this.symOf(page, sym), pinned:false };
+    const t: Tab = { id:this.id(), page, sym:this.symOf(page, sym), pinned:false }, f = t.sym ? this.faceFor(t.sym) : undefined;
+    if (f) t.f = f;
     const at = after ? this.index(after) + 1 : this.tabs.length;
     this.tabs.splice(Math.max(at <= 0 ? this.tabs.length : at, this.tabs.filter(x => x.pinned).length), 0, t);
     this.remember(t.page, t.sym);
@@ -142,7 +175,7 @@ export class Workspace {
     if (!t || (page !== NEW && !this.known(page))) return false;
     if (t.page !== page || t.sym !== this.symOf(page, sym)) delete t.q;
     if (t.page !== page) delete t.from;                    // another page: no longer a copy of its source's page (UD439 B)
-    t.page = page; t.sym = this.symOf(page, sym);
+    t.page = page; t.sym = this.symOf(page, sym); this.dress(t);
     this.remember(t.page, t.sym);
     return true;
   }
@@ -150,9 +183,11 @@ export class Workspace {
   follow(id: string, sym: string) {
     const t = this.get(id);
     if (!t || !this.symbolic(t.page) || !TICKER.test(sym) || t.sym === sym) return false;
-    t.sym = sym; delete t.q; this.remember(t.page, sym);
+    t.sym = sym; delete t.q; this.dress(t); this.remember(t.page, sym);
     return true;
   }
+  /** a tab on another instrument is written as that one is, when a tab or an entry already says how */
+  private dress(t: Tab) { delete t.f; const f = t.sym ? this.faceFor(t.sym) : undefined; if (f) t.f = f }
   /** the Terminal of the tab sent its last close for `sym`; false when nothing changed (another ticker, the same figures) */
   quote(id: string, sym: string, q: unknown) {
     const t = this.get(id), v = validQuote(q);
@@ -194,7 +229,7 @@ export class Workspace {
     let last: Tab | null = null, n = 0;
     for (const id of ids) {
       const t = this.get(id); if (!t || this.full) continue;
-      const c: Tab = { id:this.id(), page:t.page, sym:t.sym, pinned:t.pinned, ...(t.q ? { q:{ ...t.q } } : {}), from:t.from || t.id };
+      const c: Tab = { id:this.id(), page:t.page, sym:t.sym, pinned:t.pinned, ...(t.q ? { q:{ ...t.q } } : {}), ...(t.f ? { f:{ ...t.f } } : {}), from:t.from || t.id };
       this.tabs.splice(this.index(id) + 1, 0, c); last = c; n++;
     }
     if (last) this.activate(last.id);
@@ -248,14 +283,15 @@ export class Workspace {
         && typeof t.page === 'string' && (t.page === NEW || this.known(t.page)))
       .slice(0, MAX_TABS).map((t: any) => {
         const tab: Tab = { id:t.id, page:t.page, sym:this.symOf(t.page, typeof t.sym === 'string' ? t.sym : null), pinned:t.pinned === true };
-        const q = tab.sym ? validQuote(t.q) : null;
+        const q = tab.sym ? validQuote(t.q) : null, f = tab.sym ? validFace(t.f) : null;
         // a copy not opened before the reload still starts from its source (UD439 B)
         const from = typeof t.from === 'string' && TAB_ID.test(t.from) && t.from !== t.id ? t.from : null;
-        return { ...tab, ...(q ? { q } : {}), ...(from ? { from } : {}) };
+        return { ...tab, ...(q ? { q } : {}), ...(f ? { f } : {}), ...(from ? { from } : {}) };
       });
     this.order();
     this.recent = (Array.isArray(s.recent) ? s.recent : []).filter((r: any) => r && typeof r.page === 'string' && this.known(r.page) && Number.isFinite(r.at))
-      .slice(0, RECENT_MAX).map((r: any) => ({ page:r.page, sym:this.symOf(r.page, typeof r.sym === 'string' ? r.sym : null), at:r.at }));
+      .slice(0, RECENT_MAX).map((r: any) => { const sym = this.symOf(r.page, typeof r.sym === 'string' ? r.sym : null), f = sym ? validFace(r.f) : null;
+        return { page:r.page, sym, at:r.at, ...(f ? { f } : {}) } });
     const active = this.get(typeof s.active === 'string' ? s.active : null) || this.tabs[0];
     if (active) this.activate(active.id);
     return this.tabs.length > 0;
@@ -350,16 +386,23 @@ const STALE_ICON = '<svg class="ws-stale" viewBox="0 0 16 16" aria-hidden="true"
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /** en-US digits with thousands commas; a price with cents (an index) keeps two decimals */
-export const priceText = (v: number) => v.toLocaleString('en-US', Number.isInteger(v) ? { maximumFractionDigits:0 } : { minimumFractionDigits:2, maximumFractionDigits:2 });
+/* EXEC-CRYPTO-PAGES T2 (ERRORS M1130's rule for the tab): a price below 1 (a coin priced in cents or less) takes the decimals
+   that write SMALL_DIGITS significant digits, at least two (0.37, 0.1302, 0.0000041); two decimals wrote it "0.00" */
+const SMALL_DIGITS = 6;
+/* UD714: `decimals`, the ones the instrument's source writes its price with (Face) */
+export const priceText = (v: number, decimals?: number) => { const a = Math.abs(v);
+  if (decimals !== undefined) return v.toLocaleString('en-US', { minimumFractionDigits:decimals, maximumFractionDigits:decimals });
+  if (a > 0 && a < 1) return v.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:Math.min(20, SMALL_DIGITS - 1 - Math.floor(Math.log10(a))) });
+  return v.toLocaleString('en-US', Number.isInteger(v) ? { maximumFractionDigits:0 } : { minimumFractionDigits:2, maximumFractionDigits:2 }) };
 /** "Wed 10 Dec 2026" */
 export const dayText = (d: string) => { const [y, m, x] = d.split('-').map(Number); return `${WD[new Date(Date.UTC(y, m - 1, x)).getUTCDay()]} ${x} ${MON[m - 1]} ${y}` };
 /** the daily change of a quote: its direction, the arrow text of the tab ("▲ 2.55%"), and the signed words of the hover */
-export function changeOf(q: Quote) {
+export function changeOf(q: Quote, decimals?: number) {
   const abs = q.c - q.pc, pct = abs / q.pc * 100, r = Math.round(pct * 100) / 100;
   const dir = r > 0 ? 'up' : r < 0 ? 'down' : 'flat';
   const sign = (v: number) => v > 0 ? '+' : v < 0 ? '\u2212' : '';
   return { dir, arrow:`${dir === 'up' ? '\u25B2' : dir === 'down' ? '\u25BC' : '\u2013'} ${Math.abs(r).toFixed(2)}%`,
-    abs:`${sign(abs)}${priceText(Math.abs(abs))}`, pct:`${sign(r)}${Math.abs(r).toFixed(2)}%` };
+    abs:`${sign(abs)}${priceText(Math.abs(abs), decimals)}`, pct:`${sign(r)}${Math.abs(r).toFixed(2)}%` };
 }
 /** the rule "a figure is never cut" (UD194): a tab too narrow for its figures hides the price first, then the change */
 export function fitQuotes(root: ParentNode) {
@@ -529,27 +572,29 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   let logoVersions: Record<string, string> = cachedIssuerLogos();
   const noLogo = new Set<string>();
   const iconHtml = (t: Tab) => {
-    const src = t.page === link.tickerPage && t.sym ? issuerLogoIcon(t.sym, logoVersions, noLogo) : null;
+    const src = t.page !== link.tickerPage || !t.sym ? null : t.f?.logo && !noLogo.has(t.sym) ? issuerLogoSrc(t.sym, t.f.logo) : issuerLogoIcon(t.sym, logoVersions, noLogo);
     return src ? `<img class="ws-tab-logo" src="${esc(src)}" alt="" data-t="${esc(t.sym!)}" decoding="async">` : iconOf(t.page);
   };
-  const nameOf = (t: { page: string; sym: string | null }) => t.page === NEW ? W.newTab : t.sym ? `${t.sym} · ${pageInfo(t.page)?.name || t.page}` : pageInfo(t.page)?.name || t.page;
+  /** what a person reads for the instrument of a tab or an entry */
+  const symText = (t: { sym: string | null; f?: Face }) => t.f?.label ?? codeText(t.sym!);
+  const nameOf = (t: { page: string; sym: string | null; f?: Face }) => t.page === NEW ? W.newTab : t.sym ? `${symText(t)} · ${pageInfo(t.page)?.name || t.page}` : pageInfo(t.page)?.name || t.page;
   /* the tabs whose Terminal sent its figures since this page loaded; the others show the remembered ones in grey */
   const fresh = new Set<string>();
   const stale = (t: Tab) => !!t.q && !fresh.has(t.id);
   /* a Terminal tab with a ticker (UD194; UI-ENHANCE-BATCH item 11, the user 2026-12-12 "Option A"): the ticker above its
      price on the left, the change in its own column on the right, in the middle of the tab's height; before the Terminal
      has sent figures for the ticker, the second line names the page */
-  const quotePx = (t: Tab) => `<span class="ws-px" data-hide="1">${esc(priceText(t.q!.c))}</span>`;
-  const quoteCh = (t: Tab) => { const c = changeOf(t.q!); return `<span class="ws-ch ${c.dir}" data-hide="2">${esc(c.arrow)}</span>` };
-  const labelOf = (t: Tab) => t.pinned ? (t.sym ? `<span class="ws-t"><b>${esc(t.sym)}</b></span>` : '')
-    : t.page === link.tickerPage && t.sym ? `<span class="ws-t ws-two"><span class="ws-st"><b>${esc(t.sym)}</b>${t.q ? quotePx(t) : `<span class="ws-pg">${esc(pageInfo(t.page)?.name || t.page)}</span>`}</span>${t.q ? quoteCh(t) : ''}</span>${stale(t) ? STALE_ICON : ''}`
-    : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(t.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
+  const quotePx = (t: Tab) => `<span class="ws-px" data-hide="1">${esc(priceText(t.q!.c, t.f?.decimals))}</span>`;
+  const quoteCh = (t: Tab) => { const c = changeOf(t.q!, t.f?.decimals); return `<span class="ws-ch ${c.dir}" data-hide="2">${esc(c.arrow)}</span>` };
+  const labelOf = (t: Tab) => t.pinned ? (t.sym ? `<span class="ws-t"><b>${esc(symText(t))}</b></span>` : '')
+    : t.page === link.tickerPage && t.sym ? `<span class="ws-t ws-two"><span class="ws-st"><b>${esc(symText(t))}</b>${t.q ? quotePx(t) : `<span class="ws-pg">${esc(pageInfo(t.page)?.name || t.page)}</span>`}</span>${t.q ? quoteCh(t) : ''}</span>${stale(t) ? STALE_ICON : ''}`
+    : `<span class="ws-t">${t.page === NEW ? esc(W.newTab) : t.sym ? `<b>${esc(symText(t))}</b><span class="ws-pg"> · ${esc(pageInfo(t.page)?.name || t.page)}</span>` : esc(pageInfo(t.page)?.name || t.page)}</span>`;
   /** the tab's hover: its name, and a Terminal tab's figures with their dates */
   const titleOf = (t: Tab) => {
     let s = nameOf(t) + (t.pinned ? ` (${W.pinned})` : '');
-    if (t.q && t.page === link.tickerPage) { const c = changeOf(t.q);
-      s += '\n' + W.quote.close.replace('{price}', priceText(t.q.c)).replace('{date}', dayText(t.q.d))
-        + '\n' + W.quote.change.replace('{abs}', c.abs).replace('{pct}', c.pct).replace('{price}', priceText(t.q.pc)).replace('{date}', dayText(t.q.pd))
+    if (t.q && t.page === link.tickerPage) { const dp = t.f?.decimals, c = changeOf(t.q, dp);
+      s += '\n' + W.quote.close.replace('{price}', priceText(t.q.c, dp)).replace('{date}', dayText(t.q.d))
+        + '\n' + W.quote.change.replace('{abs}', c.abs).replace('{pct}', c.pct).replace('{price}', priceText(t.q.pc, dp)).replace('{date}', dayText(t.q.pd))
         + (stale(t) ? '\n' + W.quote.remembered : '') }
     return s;
   };
@@ -644,7 +689,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     const cur = model.current, on = shown && !!cur && starting.has(cur.id) && frames.has(cur.id);
     loadBox.hidden = !on;
     if (!on) return;
-    const text = W.loading.replace('{name}', cur!.page === link.tickerPage && cur!.sym ? cur!.sym : pageInfo(cur!.page)?.name || cur!.page);
+    const text = W.loading.replace('{name}', cur!.page === link.tickerPage && cur!.sym ? symText(cur!) : pageInfo(cur!.page)?.name || cur!.page);
     if (loadBox.dataset.text !== text) { loadBox.dataset.text = text; loadBox.innerHTML = `<span class="ws-load-in"><span class="ws-spin" aria-hidden="true"></span>${esc(text)}</span>` }
   }
   /** ERRORS M1146: `fn` once, when the frame's own page first draws something by its script, or at the latest when its script
@@ -810,13 +855,13 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
      RECENT_SHOWN images, lazy and decoded off the main thread, in a box of a fixed size, so nothing moves when one comes or
      fails. Without a version, or when the image fails (it is then not asked again on this page): the Terminal's icon. */
   const recentIcon = (r: Recent) => {
-    const v = r.page === link.tickerPage && r.sym && !noLogo.has(r.sym) ? logoVersions[r.sym] : undefined;
+    const v = r.page === link.tickerPage && r.sym && !noLogo.has(r.sym) ? r.f?.logo ?? logoVersions[r.sym] : undefined;
     return v ? `<img class="ws-rc-logo" src="${esc(issuerLogoSrc(r.sym!, v))}" alt="" data-t="${esc(r.sym!)}" width="16" height="16" loading="lazy" decoding="async">` : iconOf(r.page);
   };
   const recentHtml = () => {
     const rec = model.recent.filter(r => pageInfo(r.page)).slice(0, RECENT_SHOWN);
     return `<span class="ws-h">${esc(W.recentHeading)}</span>` + (rec.length ? `<div class="ws-chips">${rec.map(r =>
-      `<button type="button" class="ws-rc" data-rec="${model.recent.indexOf(r)}" title="${esc(fill(W.recentOpen, 0).replace('{name}', nameOf(r)))}"><span class="ws-ic" aria-hidden="true">${recentIcon(r)}</span><span>${r.sym ? `<b>${esc(r.sym)}</b><span class="ws-pg"> · ${esc(pageInfo(r.page)!.name)}</span>` : esc(pageInfo(r.page)!.name)}</span><span class="ws-ago">${esc(ago(r.at))}</span></button>`).join('')}</div>`
+      `<button type="button" class="ws-rc" data-rec="${model.recent.indexOf(r)}" title="${esc(fill(W.recentOpen, 0).replace('{name}', nameOf(r)))}"><span class="ws-ic" aria-hidden="true">${recentIcon(r)}</span><span>${r.sym ? `<b>${esc(symText(r))}</b><span class="ws-pg"> · ${esc(pageInfo(r.page)!.name)}</span>` : esc(pageInfo(r.page)!.name)}</span><span class="ws-ago">${esc(ago(r.at))}</span></button>`).join('')}</div>`
       : `<span class="ws-none">${esc(W.recentNone)}</span>`);
   };
   /* written only when it changed: a redraw of the tabs does not make the logos again (PAGE_PERFORMANCE.md rule 3); a logo
@@ -956,10 +1001,10 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
     const sym = String((e.data as any).symbol), moved = model.follow(t.id, sym);
     if (moved) frameUrl.set(t.id, srcOf(t));
     /* its figures (UD194): fresh from now on in this page; a tab that only became fresh is drawn again, not routed */
-    const quoted = model.quote(t.id, sym, (e.data as any).quote), wasStale = !fresh.has(t.id) && !!t.q;
+    const quoted = model.quote(t.id, sym, (e.data as any).quote), wasStale = !fresh.has(t.id) && !!t.q, faced = model.face(t.id, sym, (e.data as any).face);
     if (t.q) fresh.add(t.id);
     if (moved) render(t.id === model.active ? 'replace' : null);
-    else if (quoted || wasStale) { persist(); drawStrip() }
+    else if (quoted || wasStale || faced) { persist(); drawStrip(); if (faced) drawRecent() }
   });
 
   const api: WorkspaceApi = {

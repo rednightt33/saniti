@@ -29,7 +29,10 @@ import { ARRANGEMENTS, MAX_CHARTS, arrangement, bordersOf, cellsOf, count, dragS
 import { CELL_SPACE, dropTabSpaces, handOver, openNow, seedCell, takeCopies, takeOffered } from './cell';
 import { COPY_EVENT } from '../../../../shared/workspace-open';
 import { edge } from '../../../../shared/edge-session';
-import { intervalBox, opensInterval, TF_LIST } from './interval';
+import { onSeen, seen as pageSeen } from '../../../../shared/seen';
+import { intervalBox, opensInterval } from './interval';
+import { isTimeframe, tfSeconds, tfText } from '../../data/timeframe';
+import { cssText, labelOf } from '../context';
 import { PENDING, lockOf, lockedArrangement, rightsOf, shownArrangement, type GridRights } from './rights';
 import { askLocked, lockMark, lockWord } from '../locked';
 import { asksFor, cellSpace, droppedTabs, fromOf, hasTab, readGrid, startOf, tabOf, writeGrid, type Lead, type Want } from './syncState';
@@ -37,7 +40,6 @@ import { asksFor, cellSpace, droppedTabs, fromOf, hasTab, readGrid, startOf, tab
 const STATE_KEY = 'ml.grid';
 const NEW_TF = ['', '1h', '15m', 'W'];                       // a new chart: the main chart's ticker on another timeframe
 const GESTURE_MS = 1500;                                     // a change this soon after the user's pointer or key is the user's (app/layouts.ts)
-const TFL: Record<string, string> = { '5m':'5M', '15m':'15M', '1h':'1H', '4h':'4H', D:'D', W:'W', M:'M' };
 type Sync = { symbol: boolean; interval: boolean; crosshair: boolean; time: boolean; range: boolean };
 interface GridState { a: string; active: number; max: boolean; sync: Sync; cells: Record<number, { s: string }>; sizes?: Record<string, Sizes> }
 interface Frame { f: HTMLIFrameElement; k: number; size: null | { x: number; y: number; w: number; h: number; dw: number; tb: number[] } }
@@ -260,15 +262,23 @@ export function startGrid() {
   function labels() {
     /* UD246: "Main" is a badge, white on black, before the date (the legend line's first <b>, flow.ts); no halo (UD251: the
        legend's white halo, terminal.css .flow-tip, made the white letters glow) */
-    const t = S.main?.SYMBOL || '', css = count(arr()) > 1 && t ? `#flowTip::before{content:"${t}  ${TFL[tfOf(0)] || ''}";font-weight:600;color:var(--text);margin-right:8px;white-space:pre}`
+    const t = S.main?.SYMBOL || '', css = count(arr()) > 1 && t ? `#flowTip::before{content:"${cssText(labelOf(t))}  ${tfText(tfOf(0))}";font-weight:600;color:var(--text);margin-right:8px;white-space:pre}`
       + '#flowTip>b:first-child::before{content:"Main";display:inline-block;margin-right:8px;padding:0 5px;border-radius:3px;background:var(--text);color:var(--surface,#fff);font-size:10.5px;font-weight:600;line-height:16px;vertical-align:1px;text-shadow:none}' : '';
     if (mainLabel.textContent !== css) mainLabel.textContent = css;
   }
-  const loop = () => { if (ctl.signal.aborted) return; try { place() } catch (e) { console.error('Terminal grid: place', e) } requestAnimationFrame(loop) };
-  requestAnimationFrame(loop);
+  /* ERRORS M1171: every frame and every quarter second, while the page is seen; a tab put away has no cell to place. The look at
+     the settings runs once more after it was put away, for what was changed just before */
+  let looping = false;
+  const loop = () => { looping = false; if (ctl.signal.aborted) return; try { place() } catch (e) { console.error('Terminal grid: place', e) } go() };
+  const go = () => { if (!looping && pageSeen()) { looping = true; requestAnimationFrame(loop) } };
+  const offSeen = onSeen(go); ctl.signal.addEventListener('abort', offSeen, { once:true });
+  go();
 
   /* a pop-up of a chart frame stands above the whole page, the grid's lines under it */
+  let rested = false;
   const tick = () => { let up = false;
+    if (!pageSeen() && rested) { setTimeout(tick, 250); return }
+    rested = !pageSeen();
     for (const fr of S.frames) { if (!fr || fr.f.style.display === 'none' || (fr.f.style.pointerEvents !== 'auto' && !modal[fr.k])) continue;
       try { if (popupOpen(fr.f.contentDocument!)) { up = true; break } } catch { /* loading */ } }
     layer.classList.toggle('up', up); ov.classList.toggle('under', up);
@@ -351,7 +361,7 @@ export function startGrid() {
 
   /* ---- changing one chart: its timeframe in place; its ticker as well (app/pick.ts, UD604) ---- */
   function setTf(k: number, tf: string) {
-    if (!TF_LIST.includes(tf)) return;
+    if (!isTimeframe(tf)) return;
     const doc = k === 0 ? document : win(k)?.document as Document | undefined;
     const b = doc?.querySelector(`#timeframeGroup button[data-timeframe="${tf}"]`) as HTMLElement | null;
     if (k === 0) { passMain = true; try { b?.click() } finally { passMain = false } } else b?.click();
@@ -381,7 +391,7 @@ export function startGrid() {
   document.documentElement.appendChild(note);
   on(note, 'click', e => { if ((e.target as HTMLElement).closest('.lay-tx')) note.classList.remove('show') });
   function tell(k: number, w: Want) {
-    const what = [w.t, w.tf && (TFL[w.tf] || w.tf)].filter(Boolean).join(' ');
+    const what = [w.t && labelOf(w.t), w.tf && (tfText(w.tf) || w.tf)].filter(Boolean).join(' ');
     note.innerHTML = `<span>Chart ${k + 1} could not switch to ${what} for Sync across charts. Choose it in that chart, or turn the switch off.</span><button type="button" class="lay-tx" aria-label="Close message">×</button>`;
     note.classList.add('show');
   }
@@ -405,7 +415,6 @@ export function startGrid() {
     for (const { k, w } of asksFor(S.sync, lead, charts().map(k => ({ k, t:symOf(k), tf:tfOf(k) })), want, failed)) ask(k, w);
   }
   const toSec = (t: any) => typeof t === 'number' ? t : typeof t === 'string' ? Date.parse(t.slice(0, 10) + 'T00:00:00Z') / 1000 : t && t.year ? Date.UTC(t.year, t.month - 1, t.day) / 1000 : NaN;
-  const STEP: Record<string, number> = { '5m':300, '15m':900, '1h':3600, '4h':14400, D:86400, W:7 * 86400, M:31 * 86400 };
   const timesOf = (c: Ctx) => (c.candle as any).data().map((b: any) => toSec(b.time)) as number[];
   const indexAt = (ts: number[], s: number) => { let lo = 0, hi = ts.length - 1, a = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (ts[m] <= s) { a = m; lo = m + 1 } else hi = m - 1 } return a };
   let applying = 0, leader = -1;
@@ -441,7 +450,7 @@ export function startGrid() {
     applying++;
     try { for (const j of shown()) { if (j === k) continue; const c = ctxOf(j) as any; if (!c) continue;
         if (p.time === undefined) { c.chart.clearCrosshairPosition(); continue }
-        const s = toSec(p.time) + (STEP[tfOf(k)] || 0) - 1, d = c.candle.data(), i = indexAt(timesOf(c), s);
+        const s = toSec(p.time) + tfSeconds(tfOf(k)) - 1, d = c.candle.data(), i = indexAt(timesOf(c), s);
         if (i < 0) { c.chart.clearCrosshairPosition(); continue }
         const at = y != null && Number.isFinite(y) && c.displayMode === from.displayMode ? y : null, off = at === null ? offPane(c) : null;
         c.chart.setCrosshairPosition(at ?? (Number.isFinite(off) ? off : d[i].close ?? d[i].value), d[i].time, valueSeries(c)) } }
@@ -450,7 +459,7 @@ export function startGrid() {
   function span(k: number, r: any, whole: boolean, to: number[] = shown()) {
     const c = ctxOf(k) as any; if (!c) return; const d = c.candle.data(), n = d.length; if (!n) return;
     const at = (x: number) => toSec(d[Math.max(0, Math.min(n - 1, Math.round(x)))].time);
-    const right = at(r.to) + (STEP[tfOf(k)] || 0) - 1, left = at(r.from), over = Math.max(0, r.to - (n - 1)), width = r.to - r.from;
+    const right = at(r.to) + tfSeconds(tfOf(k)) - 1, left = at(r.from), over = Math.max(0, r.to - (n - 1)), width = r.to - r.from;
     applying++;
     try { for (const j of to) { if (j === k) continue; const t = ctxOf(j) as any; if (!t) continue;
         const ts = timesOf(t), to = indexAt(ts, right), sc = t.chart.timeScale(), cur = sc.getVisibleLogicalRange(); if (to < 0 || !cur) continue;
@@ -479,7 +488,10 @@ export function startGrid() {
   }
 
   /* ---- keys: Alt+Enter maximises the selected chart, a digit opens "Change interval" ---- */
-  const ivl = intervalBox({ signal:ctl.signal, apply:tf => { if (tfOf(S.active) !== tf) setTf(S.active, tf) },
+  /* a typed interval is one of the chosen chart's own timeframes: the buttons it has, enabled (an instrument's 30M; EXEC-CRYPTO-PAGES T2) */
+  const hasTf = (tf: string) => { const doc = S.active === 0 ? document : win(S.active)?.document as Document | undefined;
+    const b = doc?.querySelector(`#timeframeGroup button[data-timeframe="${CSS.escape(tf)}"]`) as HTMLButtonElement | null; return !!b && !b.disabled };
+  const ivl = intervalBox({ signal:ctl.signal, has:hasTf, apply:tf => { if (tfOf(S.active) !== tf) setTf(S.active, tf) },
     where:() => { const c = S.cellRects[S.active] || { x:0, y:0, w:S.G?.w || 600, h:S.G?.h || 400 }; return { x:(S.G?.x || 0) + c.x, y:(S.G?.y || 0) + c.y, w:c.w, h:c.h } } });
   function key(e: KeyboardEvent) {
     gestureAt = Date.now();

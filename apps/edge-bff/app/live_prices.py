@@ -20,6 +20,13 @@ The stream (GET /api/v1/live/bars, main.py), text/event-stream:
 - `event: ping`, data {worker, live}, after PING_SECONDS without bars;
 - `event: end`, data {reason}: `renew` after STREAM_SECONDS (the page connects again and gets a snapshot), `signed_out`
   when the session no longer holds the feature, `unavailable` when Redis cannot be read.
+EXEC-CRYPTO-PAGES T3 (the user 2026-12-25: "Kita fokus ke display harga live crypto di terminal"): the instruments of the asset
+door (a code CLASS:CODE) are read the same way from a Redis of their own, Redis-Assets, which asset-redis-worker writes
+(Settings.asset_redis_url, its own read-only user; AssetHub). One request may name both kinds: a coin added to a stock's
+chart, and a stock added to a coin's. The first ticker is the chart's own: its source decides the timeframes, whether there
+is a stream at all, and the status the page shows; a ticker of the other source is served when that source is there and
+has the timeframe, and has no bars otherwise. An asset is served only to a principal holding terminal.dataset:assets.
+
 A bar is {tf, t, b, o, h, l, c, v, st, seq, p, e} as the worker publishes it (v null for an index without volume; st live
 or closed; p the bar's link and e its end on the exchange's clock, each null when not known). The page keeps each bar's highest seq and takes from Redis only the bars newer than the newest stored bar of the
 ticker (the hand-off rule: storage wins).
@@ -50,11 +57,12 @@ HOURLY_STEP_SECONDS = 3600
 HOURLY_LAG_SECONDS = 20 * 60
 HOURLY_BAR_TF = '5m'
 HOURLY_BARS_A_DAY = 120          # 5m bars of one session day (about 75 today), read at most
+ASSETS_CAPABILITY = f'{terminal_access.DATASET}:{terminal_access.ASSETS}'
 CHANNEL = 'idx:live'
 HEARTBEAT_KEY = 'idx:worker:heartbeat'
 TIMEFRAMES = ('5m', '15m', '1h', '4h', 'D')
 # the timeframe's dataset in the plan's terminal.dataset values (terminal_access.DATASET_IDS)
-DATASET_OF = {'5m': 'intraday', '15m': 'intraday', '1h': 'intraday', '4h': 'intraday', 'D': 'price'}
+DATASET_OF = {'5m': 'intraday', '15m': 'intraday', '30m': 'intraday', '1h': 'intraday', '4h': 'intraday', 'D': 'price'}
 MAX_TICKERS = 8              # the chart's ticker and its compare lines
 MAX_SINCE = 10 ** 10
 MAX_STREAMS_PER_OWNER = 6    # a few browser tabs; each stream is one held connection: the default without a plan row
@@ -78,6 +86,14 @@ PING_SECONDS = 15
 RECHECK_SECONDS = 60         # the session is read again this often, never on every bar
 WORKER_EVERY_SECONDS = 10    # the worker's heartbeat is read once for every stream
 SNAPSHOT_BARS = 400          # a ticker's newest bars in a snapshot (2 days of 5m bars are about 200)
+# Redis-Assets (apps/asset-redis-worker/worker.py): the page's timeframe -> the worker's name of it and its length. A market
+# that never closes has 288 5m bars a day and the worker keeps three days and an hour of them: all of them go out, since
+# the bars must join the stored prices, which may end anywhere in those days (data/liveFeed.ts joinPart)
+ASSET_TIMEFRAMES = {'5m': ('5m', 300), '15m': ('15m', 900), '30m': ('30m', 1800), '1h': ('1h', 3600), '4h': ('4h', 14400),
+                    'D': ('1D', 86400)}
+ASSET_TF_OF = {name: tf for tf, (name, _) in ASSET_TIMEFRAMES.items()}
+ASSET_SNAPSHOT_BARS = 1000
+ASSET_CHANNEL, ASSET_HEARTBEAT, ASSET_DELAY = 'asset:live', 'asset:worker:heartbeat', 'asset:delay'
 # EXEC-TERMINAL-ALERTS A7 (UD327 A, UD334 B): a list's quotes (GET /api/v1/live/quotes): a ticker's newest daily bar and the
 # one it links to, read from Redis at most once per QUOTE_SECONDS in a process whatever the number of pages asking; the
 # page asks again every QUOTE_POLL_SECONDS while it is seen (apps/edge-bff/shared/live-quote.ts). At most the hard limit
@@ -125,6 +141,23 @@ def bar_of_hash(tf, ticker, bar_open_s, fields):
             'e': link(fields.get('end_s'))}
 
 
+def asset_key(tf, ticker):
+    return f'asset:bars:{ASSET_TIMEFRAMES[tf][0]}:{ticker}'
+
+
+def bar_of_row(tf, ticker, bar_open_s, text):
+    """A bar from its row in Redis-Assets, [open, high, low, close, volume, closed, seq, the open before it], in the shape of
+    the message; None for anything else."""
+    try:
+        o, h, l, c, v, closed, seq, before = json.loads(text)
+        b = int(bar_open_s)
+        return {'tf': tf, 't': ticker, 'b': b, 'o': _finite(o), 'h': _finite(h), 'l': _finite(l), 'c': _finite(c),
+                'v': None if v is None else _finite(v), 'st': 'closed' if closed else 'live', 'seq': int(seq),
+                'p': link(before), 'e': b + ASSET_TIMEFRAMES[tf][1]}
+    except (TypeError, ValueError):
+        return None
+
+
 def link(value):
     """A whole number of seconds or None: a bar's link (the worker's prev_s, message field p: the open of the bar before
     it) and its end (end_s, field e: when the bar ends on the exchange's clock); None when not known."""
@@ -170,12 +203,15 @@ def quote_of(ticker, newest, older):
             'at_ms': _int_or_none(fields.get('received_at_ms')), 'delay_s': _int_or_none(fields.get('feed_delay_s'))}
 
 
-def bar_of_message(item):
-    """A bar of the worker's message, checked: None for anything else (a stream never forwards an unknown shape)."""
+def bar_of_message(item, timeframes=None):
+    """A bar of the worker's message, checked: None for anything else (a stream never forwards an unknown shape).
+    `timeframes`: the worker's names of them and the page's (IDX: the same names)."""
     if not isinstance(item, dict):
         return None
     tf, ticker, b, seq = item.get('tf'), item.get('t'), item.get('b'), item.get('seq')
-    if tf not in TIMEFRAMES or not isinstance(ticker, str) or not all(
+    if timeframes is not None:
+        tf = timeframes.get(tf) if isinstance(tf, str) else None
+    if tf not in (TIMEFRAMES if timeframes is None else ASSET_TIMEFRAMES) or not isinstance(ticker, str) or not all(
             isinstance(n, int) and not isinstance(n, bool) for n in (b, seq)):
         return None
     try:
@@ -239,10 +275,8 @@ class Stream:
     def __init__(self, owner, tf, tickers, since):
         self.owner, self.tf, self.tickers, self.since = owner, tf, tuple(tickers), since
         self.pending = {}
+        self.stale = set()                               # tickers whose bars are to be read from the keys again
         self.wake = asyncio.Event()
-
-    def series(self):
-        return [(self.tf, ticker) for ticker in self.tickers]
 
     def offer(self, bar):
         if bar['b'] < self.since:
@@ -265,7 +299,8 @@ class Stream:
 
 
 class LiveHub:
-    """The process's one subscriber and its streams (module docstring)."""
+    """The process's one subscriber and its streams (module docstring): the IDX's. AssetHub is the asset door's."""
+    channel, heartbeat, timeframes = CHANNEL, HEARTBEAT_KEY, TIMEFRAMES
 
     def __init__(self, url, client_factory=None):
         self.url = url
@@ -292,17 +327,15 @@ class LiveHub:
         return self.client
 
     # ---- the streams ------------------------------------------------------------------------------------------------
-    def open_for(self, owner):
-        return sum(1 for stream in self.streams if stream.owner == owner)
-
-    def register(self, stream):
+    def register(self, stream, tickers=None):
+        """The stream, for its tickers of this hub (all of them without `tickers`)."""
         self.streams.add(stream)
-        for key in stream.series():
-            self.by_series.setdefault(key, set()).add(stream)
+        for ticker in stream.tickers if tickers is None else tickers:
+            self.by_series.setdefault((stream.tf, ticker), set()).add(stream)
 
     def unregister(self, stream):
         self.streams.discard(stream)
-        for key in stream.series():
+        for key in [(stream.tf, ticker) for ticker in stream.tickers]:
             held = self.by_series.get(key)
             if held is not None:
                 held.discard(stream)
@@ -314,7 +347,7 @@ class LiveHub:
             stream.wake.set()
 
     def dispatch(self, data):
-        """One message of idx:live (a JSON list of bars) to the streams that asked for its series."""
+        """One message of the channel (a JSON list of bars) to the streams that asked for its series."""
         if not self.by_series:
             return
         try:
@@ -325,12 +358,18 @@ class LiveHub:
             self._drop(1)
             return
         for item in items:
-            bar = bar_of_message(item)
-            if bar is None:
-                self._drop(1)
-                continue
-            for stream in self.by_series.get((bar['tf'], bar['t']), ()):
-                stream.offer(bar)
+            self.take(item)
+
+    def take(self, item):
+        """One item of a message."""
+        self.hand(bar_of_message(item))
+
+    def hand(self, bar):
+        if bar is None:
+            self._drop(1)
+            return
+        for stream in self.by_series.get((bar['tf'], bar['t']), ()):
+            stream.offer(bar)
 
     def _drop(self, count):
         self.dropped += count
@@ -343,7 +382,7 @@ class LiveHub:
         if force or now - self._worker_read >= WORKER_EVERY_SECONDS:
             self._worker_read = now
             try:
-                self.worker = worker_of(await self._client().hgetall(HEARTBEAT_KEY))
+                self.worker = worker_of(await self._client().hgetall(self.heartbeat))
             except Exception as e:                       # noqa: BLE001 - the subscriber's own read decides the state
                 self.worker = None
                 log.warning(json.dumps({'event': 'live_worker_read_failed', 'error': type(e).__name__}))
@@ -460,10 +499,10 @@ class LiveHub:
             started = time.monotonic()
             try:
                 pubsub = self._client().pubsub(ignore_subscribe_messages=True)
-                await pubsub.subscribe(CHANNEL)
+                await pubsub.subscribe(self.channel)
                 self.generation += 1
                 self.connected = True
-                log.info(json.dumps({'event': 'live_subscribed', 'generation': self.generation}))
+                log.info(json.dumps({'event': 'live_subscribed', 'channel': self.channel, 'generation': self.generation}))
                 self._wake_all()
                 while True:
                     await self.read_worker()
@@ -475,8 +514,8 @@ class LiveHub:
             except Exception as e:                       # noqa: BLE001 - logged by its class; made anew after a wait
                 if time.monotonic() - started >= 60:
                     backoff = BACKOFF_START_SECONDS
-                log.warning(json.dumps({'event': 'live_subscriber_failed', 'error': type(e).__name__,
-                                        'retry_in_s': backoff}))
+                log.warning(json.dumps({'event': 'live_subscriber_failed', 'channel': self.channel,
+                                        'error': type(e).__name__, 'retry_in_s': backoff}))
             finally:
                 self.connected = False
                 if pubsub is not None:
@@ -497,58 +536,115 @@ class LiveHub:
             self.client = None
 
     # ---- one page's stream ------------------------------------------------------------------------------------------
-    async def events(self, owner, tf, tickers, since, still_allowed, seconds=None):
-        """The text of one stream (module docstring). still_allowed: an async callable, True while the session holds
-        the feature; read every RECHECK_SECONDS."""
-        stream = Stream(owner, tf, tickers, since)
-        self.register(stream)                            # before the snapshot: nothing published meanwhile is lost
-        try:
-            yield f'retry: {RETRY_MS}\n\n'
-            began = checked = time.monotonic()
-            deadline = began + (STREAM_SECONDS if seconds is None else seconds)
-            sent = None
-            while True:
-                stream.wake.clear()
-                if sent != self.generation and self.connected:
-                    try:
-                        snap = await self.snapshot(tf, stream.tickers, since)
-                    except Exception as e:               # noqa: BLE001 - the page connects again later
-                        log.warning(json.dumps({'event': 'live_snapshot_failed', 'error': type(e).__name__}))
-                        yield sse('end', {'reason': 'unavailable'})
-                        return
-                    sent = snap['generation']
-                    stream.drop_seen(snap['bars'])
-                    yield sse('snapshot', snap)
-                bars = stream.take()
-                if bars:
-                    yield sse('bars', bars, event_id=bars[-1]['seq'])
-                now = time.monotonic()
-                if now >= deadline:
-                    yield sse('end', {'reason': 'renew'})
-                    return
-                if now - checked >= RECHECK_SECONDS:  # read at run time (a test shortens it)
-                    checked = now
-                    if not await still_allowed():
-                        yield sse('end', {'reason': 'signed_out'})
-                        return
-                if stream.pending:
-                    continue
+    def events(self, owner, tf, tickers, since, still_allowed, seconds=None):
+        """The text of a stream whose tickers are all this hub's (events)."""
+        return events([(self, tuple(tickers))], owner, tf, tickers, since, still_allowed, seconds)
+
+
+class AssetHub(LiveHub):
+    """The asset door's subscriber (Redis-Assets, apps/asset-redis-worker): its bars are rows of one hash per ticker and
+    timeframe, and beside the bars it says `reload`: a ticker's hashes were written anew."""
+    channel, heartbeat, timeframes = ASSET_CHANNEL, ASSET_HEARTBEAT, tuple(ASSET_TIMEFRAMES)
+
+    def take(self, item):
+        if not (isinstance(item, dict) and item.get('reload')):
+            self.hand(bar_of_message(item, ASSET_TF_OF))
+            return
+        for tf in ASSET_TIMEFRAMES:
+            for stream in self.by_series.get((tf, item.get('t')), ()):
+                stream.stale.add(item['t'])
+                stream.wake.set()
+
+    async def snapshot(self, tf, tickers, since):
+        """As LiveHub.snapshot, in one round trip. A bar's seq is the microsecond the worker wrote it, so the newest one's
+        says when the feed gave it; a ticker's delay is TradingView's own word for its pair (0: real time)."""
+        client, generation = self._client(), self.generation
+        async with client.pipeline(transaction=False) as pipe:
+            for ticker in tickers:
+                pipe.hgetall(asset_key(tf, ticker))
+            pipe.hgetall(ASSET_DELAY)
+            *rows, delays = await pipe.execute()
+        bars, delay, at = [], {}, {}
+        for ticker, fields in zip(tickers, rows):
+            found = [bar_of_row(tf, ticker, b, text) for b, text in fields.items()]
+            found = sorted((x for x in found if x and x['b'] >= since), key=lambda x: x['b'])[-ASSET_SNAPSHOT_BARS:]
+            bars += found
+            at[ticker] = max((x['seq'] for x in found), default=0) // 1000 or None
+            delay[ticker] = _int_or_none(delays.get(ticker)) if found else None
+        bars.sort(key=lambda bar: (bar['t'], bar['b']))
+        return {'tf': tf, 'since': since, 'bars': bars, 'delay_s': delay, 'at_ms': at, 'worker': await self.read_worker(force=True),
+                'live': self.connected, 'generation': generation}
+
+
+async def events(parts, owner, tf, tickers, since, still_allowed, seconds=None):
+    """The text of one stream (module docstring). parts: [(hub, its tickers)], the chart's own source first: the status is
+    that one's. A source that is away has no bars and joins when it is back (its generation rises). still_allowed: an
+    async callable, True while the session holds the feature; read every RECHECK_SECONDS."""
+    stream, own = Stream(owner, tf, tickers, since), parts[0][0]
+    for hub, names in parts:                             # before the snapshot: nothing published meanwhile is lost
+        hub.register(stream, names)
+    try:
+        yield f'retry: {RETRY_MS}\n\n'
+        began = checked = time.monotonic()
+        deadline = began + (STREAM_SECONDS if seconds is None else seconds)
+        sent = {}
+        while True:
+            stream.wake.clear()
+            due = [(hub, names) for hub, names in parts
+                   if hub.connected and (sent.get(hub) != hub.generation or stream.stale.intersection(names))]
+            if due:
+                stream.stale = set()
                 try:
-                    await asyncio.wait_for(stream.wake.wait(), timeout=max(0.01, min(PING_SECONDS, deadline - now)))
-                except asyncio.TimeoutError:
-                    if time.monotonic() < deadline:
-                        yield sse('ping', {'worker': self.worker, 'live': self.connected})
-        finally:
-            self.unregister(stream)
+                    snaps = [await hub.snapshot(tf, names, since) for hub, names in due]
+                except Exception as e:                   # noqa: BLE001 - the page connects again later
+                    log.warning(json.dumps({'event': 'live_snapshot_failed', 'error': type(e).__name__}))
+                    yield sse('end', {'reason': 'unavailable'})
+                    return
+                sent.update((hub, snap['generation']) for (hub, _), snap in zip(due, snaps))
+                snap = snaps[0]
+                if len(snaps) > 1:
+                    snap = {**snap, 'bars': sorted((bar for one in snaps for bar in one['bars']), key=lambda bar: (bar['t'], bar['b'])),
+                            'delay_s': {k: v for one in snaps for k, v in one['delay_s'].items()},
+                            'at_ms': {k: v for one in snaps for k, v in one['at_ms'].items()}}
+                elif due[0][0] is not own:               # the other source alone (it came back): the status stays the chart's
+                    snap = {**snap, 'worker': await own.read_worker(), 'live': own.connected}
+                stream.drop_seen(snap['bars'])
+                yield sse('snapshot', snap)
+            bars = stream.take()
+            if bars:
+                yield sse('bars', bars, event_id=bars[-1]['seq'])
+            now = time.monotonic()
+            if now >= deadline:
+                yield sse('end', {'reason': 'renew'})
+                return
+            if now - checked >= RECHECK_SECONDS:         # read at run time (a test shortens it)
+                checked = now
+                if not await still_allowed():
+                    yield sse('end', {'reason': 'signed_out'})
+                    return
+            if stream.pending:
+                continue
+            try:
+                await asyncio.wait_for(stream.wake.wait(), timeout=max(0.01, min(PING_SECONDS, deadline - now)))
+            except asyncio.TimeoutError:
+                if time.monotonic() < deadline:
+                    yield sse('ping', {'worker': own.worker, 'live': own.connected})
+    finally:
+        for hub, _ in parts:
+            hub.unregister(stream)
 
 
-def tickers_of(raw, most=MAX_TICKERS):
-    """The comma list of the request: each a ticker of terminal-api's rule, in order, without repeats, 1 to `most` of
-    them; else 422."""
+def is_asset(name):
+    return terminal_access.ASSET.fullmatch(name) is not None
+
+
+def tickers_of(raw, most=MAX_TICKERS, assets=False):
+    """The comma list of the request: each a ticker of terminal-api's rule (with `assets` also an instrument of the asset
+    door, CLASS:CODE), in order, without repeats, 1 to `most` of them; else 422."""
     names = []
     for part in (raw or '').split(','):
         name = part.strip()
-        if not terminal_access.TICKER.fullmatch(name):
+        if not (terminal_access.TICKER.fullmatch(name) or assets and is_asset(name)):
             raise terminal_access.invalid('tickers')
         if name not in names:
             names.append(name)
@@ -557,7 +653,7 @@ def tickers_of(raw, most=MAX_TICKERS):
     return names
 
 
-def routes(app, auth, hub):
+def routes(app, auth, hub, asset_hub=None):
     """GET /api/v1/live/bars?tf=15m&tickers=BBCA,IHSG&since=<bar open, Unix seconds>.
 
     The approved plan (EXEC-IDX-REDIS-PILOT 1.4): the capability terminal.dataset:live. Its stage is data in
@@ -567,15 +663,20 @@ def routes(app, auth, hub):
     terminal.dataset value holds it (an id list naming live, or {"all": true}). On the beta (EDGE_MULTIUSER off) the
     owner's '*' holds it. The plan's own rules are then checked as for the Terminal's data
     (terminal_access: each ticker, and the dataset of the timeframe: price for D, intraday below). Visitors without an
-    account are not served (D-3 open). With EDGE_LIVE_REDIS_URL unset the route answers 404."""
+    account are not served (D-3 open). With EDGE_LIVE_REDIS_URL unset the route answers 404.
+
+    An instrument of the asset door (CLASS:CODE) also asks terminal.dataset:assets, for every principal, as the asset shelf
+    does (terminal_access._assets; lab: nobody holds it on the live site). Its source is asset_hub; without
+    EDGE_ASSET_REDIS_URL a chart of one answers 503 and a stock's chart goes on without it."""
     gate = auth.need(CAPABILITY)              # lab: 404 on the live site before the session (releases.json)
 
-    async def still_allowed(p):
+    async def still_allowed(p, assets=False):
         try:
             found = await auth.resolve(p.token)
         except Exception:                                # noqa: BLE001 - fail closed: the stream ends
             return False
-        return found is not None and found.owner_key == p.owner_key and found.can(CAPABILITY)
+        return found is not None and found.owner_key == p.owner_key and found.can(CAPABILITY) \
+            and (not assets or found.can(ASSETS_CAPABILITY))
 
     hourly_gate = auth.need(HOURLY_CAPABILITY, guests=True)
 
@@ -629,23 +730,34 @@ def routes(app, auth, hub):
     async def live_bars(tf: str = '', tickers: str = '', since: int = 0, p: Principal = Depends(gate)):
         if hub is None:
             raise Refusal(404, 'NOT_FOUND')
-        if tf not in TIMEFRAMES:
+        if tf not in ASSET_TIMEFRAMES:
             raise terminal_access.invalid('tf')
         if not 0 <= since <= MAX_SINCE:
             raise terminal_access.invalid('since')
-        names = tickers_of(tickers)
+        names = tickers_of(tickers, assets=True)
+        assets = [name for name in names if is_asset(name)]
+        if assets and not p.can(ASSETS_CAPABILITY):      # before the timeframe: what is not held is not described
+            raise p.refusal(ASSETS_CAPABILITY)
+        parts = [(hub, [name for name in names if name not in assets]), (asset_hub, assets)]
+        if names[0] in assets:
+            parts.reverse()
+        own = parts[0][0]
+        if tf not in (ASSET_TIMEFRAMES if names[0] in assets else TIMEFRAMES):
+            raise terminal_access.invalid('tf')
         if not terminal_access.admin(p):                 # as terminal_access.check: '*' holds every ticker and dataset
             caps = terminal_access.capabilities(p)
             terminal_access._dataset(p, caps, DATASET_OF[tf])
             for name in names:
                 terminal_access._ticker(p, caps, name)
         allowed = streams_allowed(p)
-        if hub.open_for(p.owner_key) >= allowed:
+        held = {stream for one in (hub, asset_hub) if one is not None for stream in one.streams}   # a mixed one counts once
+        if sum(stream.owner == p.owner_key for stream in held) >= allowed:
             raise Refusal(429, 'LIVE_STREAMS_LIMIT', {'limit': allowed, 'retry_after_s': LIMIT_RETRY_SECONDS},
                           {'Retry-After': str(LIMIT_RETRY_SECONDS)})
-        if not hub.connected:
+        if own is None or not own.connected:
             raise Refusal(503, 'LIVE_UNAVAILABLE')
-        return StreamingResponse(hub.events(p.owner_key, tf, names, since, lambda: still_allowed(p)),
+        parts = [(one, wanted) for one, wanted in parts if one is not None and wanted and tf in one.timeframes]
+        return StreamingResponse(events(parts, p.owner_key, tf, names, since, lambda: still_allowed(p, bool(assets))),
                                  media_type='text/event-stream',
                                  headers={'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no',
                                           'Content-Encoding': 'identity'})

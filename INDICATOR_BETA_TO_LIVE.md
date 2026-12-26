@@ -154,6 +154,13 @@ All edits are on the session branch; one commit per indicator (or one per batch)
    see a lab formula. Add `terminal/tests/calc/<key>.test.ts` that imports `../../src/lab/index.ts` and checks the
    formula against the reference of Part 0 (known values, the first valid bar, nulls, flat and short series), as the
    parity tests of SCREENER_ONBOARDING §2.11 Step 3 do.
+   A formula that compares prices, or a difference, a range or a variance of prices, with a small fixed number takes
+   the bar's price unit (`calc/indicators.ts` `unitOf`: the `u` of `pineGt` and its siblings and of `isZero`), so it
+   answers the same for a coin at 0.000004 as for a share at 4,000. The unit always comes from `unitOf`, never from a
+   number worked out in the formula: it is never 0 (a price of exactly 0, as a yield that touches zero has, takes the
+   unit 1), and a tolerance of 0 lets 0 / 0 through. `terminal/tests/calc/price_unit.test.ts` runs every
+   registry indicator, the lab ones included, with its prices in two units and fails on one that answers differently
+   (ERRORS M1130); nothing is added there for a new indicator.
 8. **Not yet:** the AI formula reference (`scripts/terminal_indicator_spec.py`) stays without the row while the
    indicator is lab (the AI is shared by both sites); see Part B step 6.
 9. **The tests that cover what changed** (the whole suites run in CI on push):

@@ -14,7 +14,35 @@ export interface VolumePoint extends Point { color: string; none?: boolean }
 
 /** [ticker, name, sector, last price, where] — the reference's INSTRUMENTS row (the price only seeds the fixture);
     `where` (live): the market it trades in ("IDX · Equity", "Fixed income") and a bond's country, for the search */
-export interface InstrumentPlace { market: string; place?: string; locked?: boolean }
+export interface InstrumentPlace { market: string; place?: string; locked?: boolean;
+  /** EXEC-CRYPTO-PAGES T2: the market's own name, the choice it stands under in the search (IDX, Fixed income, or an asset
+      class as its data names it: Crypto); and, for an instrument whose code is not what a person reads (an asset's
+      CLASS:CODE), what it is called: the pair its prices are of, as its exchange names it (BTCUSDT; UD714, the user
+      2026-12-26: "kalau pairnya adalah BTCUSDT then we should display it as BTCUSDT"), its own symbol (BTC, which a search
+      finds it by too) and the decimals its source writes its price with */
+  group?: string; label?: string; symbol?: string; decimals?: number }
+/** EXEC-CRYPTO-PAGES T2 (decision D7): what the page reads of an instrument of the asset door, from its /bundle answer (its
+    manifest's `instrument`, written by apps/asset-publisher from asset_catalog, asset_class and the calendar), never from
+    the name of its class: a new class is covered by its data. Absent for an IDX security and a bond, whose page is as it
+    was (the exchange's days and clock, IHSG) */
+export interface Market {
+  /** the market as the search and the page name it (asset_class.class_name: Crypto) */
+  name: string;
+  /** what a person reads in the place of its code: the pair its prices are of (BTCUSDT for CRYPTO:BTC), else its own symbol */
+  label: string;
+  /** the decimals its source writes its price with (UNIUSDT 3), or null: the page derives them from the prices */
+  priceDecimals: number | null;
+  /** where its candles come from: the exchange and its pair (Binance, BTCUSDT) */
+  venue: string; pair: string;
+  /** the currency of its prices (USDT) and what its volume counts (the asset itself: BTC) */
+  quote: string; unit: string;
+  /** the clock of its candles and its seconds east of UTC */
+  timezone: string; utcOffsetSeconds: number;
+  /** the trading days of a year (the annual figure of a daily series) and of a week (a week's candles, a weekday table) */
+  daysPerYear: number; daysPerWeek: number;
+  /** the instrument it is compared with (Statistics, Relative performance), or null: the benchmark itself, a class without one */
+  benchmark: { ticker: string; label: string; name: string; pair: string } | null;
+}
 /** track guest (decision 1 of 2026-11-19): what the principal does not hold, read from its session answer's access and
     the catalog route (live.ts lockRules), never from a list in the page. `guest`: a visitor without an account (the box
     says sign in), else an account (the box says upgrade). A locked item opens the box (locked.ts) */
@@ -72,6 +100,8 @@ export interface MarketData {
   mode: 'fixture' | 'live';
   symbol: string;
   instruments: Instrument[];
+  /** live (EXEC-CRYPTO-PAGES T2): the markets of `instruments` (each one's `group`), in the order the search offers them */
+  markets?: string[];
   /** live (track guest): what the principal does not hold; absent in the fixture (nothing locked) */
   locks?: Locks;
   /** live (live checker after the switch-on, F1; TEMPORARY until 3e builds the lock prompts): the datasets the server
@@ -112,6 +142,9 @@ export interface MarketData {
   /** Broker activity panel: its sessions (ascending) and the summary rows of each */
   broker: { dates: string[]; rows(d: number): BrokerRow[]; label: string; category(code: string): string };
   loadEvents(): Promise<MarketEvent[]>;
+  /** live: the instrument has no events (no events file is published for its kind: a bond, an instrument of the asset
+      door): no marker and no rail under the dates */
+  noEvents?: true;
   /** live: ticker → logo version for /logo/{ticker}?v=…; absent in the fixture (the reference has no logos) */
   logos?: Record<string, string>;
   /** live (ERRORS M333): the same list, arriving after the chart (the chart does not wait for it) */
@@ -131,6 +164,9 @@ export interface MarketData {
   loadAsset?(ticker: string): Promise<AssetBar[]>;
   /** EXEC-FI-TERMINAL: a government bond (ref/fixed_income): as an added asset its yield, without a Flow Timeline */
   isBond?(ticker: string): boolean;
+  /** EXEC-CRYPTO-PAGES T2: an instrument of the asset door (the asset list): as an added asset its candles, without a Flow
+      Timeline (it has no broker data) */
+  isAsset?(ticker: string): boolean;
   loadAssetFlow?(ticker: string): Promise<AssetFlow>;
   /** live (EXEC-INTRADAY-FEATURES C3): the intraday timeframes the ticker has (its /bundle answer) */
   timeframes?: string[];
@@ -149,6 +185,9 @@ export interface MarketData {
       price), its units (`PCTDY`: a US bill's price is a discount quote) and where it is from; no broker, events or
       intraday data */
   fixedIncome?: { metric: 'yield' | 'price'; name: string; country: string; units: { yield?: string; price?: string } };
+  /** EXEC-CRYPTO-PAGES T2: the chart is an instrument of the asset door (a coin first): its market's properties, from its
+      data. It has no broker or events data (`later` is absent, as for a bond); its live candles are `live`, as a stock's */
+  market?: Market;
   /** EXEC-IHSG-FLOW (user go 2026-11-03): the ticker is an index (ref/tickers type 'index'): its broker rows are the market
       aggregate, so lots and average prices are not one security's (data/inputs.ts 'single') */
   index?: true;
@@ -157,9 +196,10 @@ export interface MarketData {
   /** EXEC-IDX-REDIS-PILOT tahap 1 (1.5): the live candles of this chart (data/liveFeed.ts). `tf` the stream's timeframe
       (D for a daily, weekly or monthly chart), `offset` the exchange's offset from UTC (intraday keys), `storedLast` the
       newest stored candle key of the ticker (the hand-off rule: a live bar counts only after it), `daily` the daily rows the
-      chart's candles are built from (stored, then live) on a daily, weekly or monthly chart, `ihsg` and `asset` IHSG
-      (Statistics) and an added asset on the candles again with their live bars. Absent without the live feed. */
-  live?: { tf: string; offset: number; storedLast: string; daily?: PriceRowLike[];
+      chart's candles are built from (stored, then live) on a daily, weekly or monthly chart, `bench` the ticker Statistics
+      compares with (IHSG, or its own market's; null: none), `ihsg` and `asset` that one and an added asset on the candles
+      again with their live bars. Absent without the live feed. */
+  live?: { tf: string; offset: number; storedLast: string; bench: string | null; daily?: PriceRowLike[];
            ihsg: () => Promise<Point[]>; asset: (ticker: string) => Promise<AssetBar[]> };
   /** FUTURE_PLAN EDGE-ALGO-FLOW (lab build only): the EDGE algo parts of the ticker (app/algo) */
   algo?: AlgoRef;
@@ -171,6 +211,9 @@ export interface PriceRowLike { d: string; o: number; h: number; l: number; c: n
 export interface Known {
   symbol: string;
   bond: boolean;
+  /** EXEC-CRYPTO-PAGES T2: an instrument without broker data that is not a bond (an asset of the asset door), and what a
+      person reads for it (its own symbol, from its manifest) */
+  asset?: boolean; label?: string;
   timeframes: string[];
   tf: Timeframe;
 }

@@ -237,8 +237,10 @@ describe('live.ts: the chart waits only for what it draws (M333)', () => {
     await edge({ bundles:[{ MAPI:{ price:await gz(priceDoc([800, 810, 820])) } }], refs:{ fixed_income:bonds } });
     const M = await liveData('MAPI');
     const where = Object.fromEntries(M.instruments.map(r => [r[0], r[4]]));
-    expect(where).toEqual({ MAPI:{ market:'IDX · Equity' }, IHSG:{ market:'IDX · Index' },
-      ID10Y:{ market:'Fixed income', place:'Indonesia' }, US10Y:{ market:'Fixed income', place:'United States' } });
+    // `group` (EXEC-CRYPTO-PAGES T2): the market each stands under in the search
+    expect(where).toEqual({ MAPI:{ market:'IDX · Equity', group:'IDX' }, IHSG:{ market:'IDX · Index', group:'IDX' },
+      ID10Y:{ market:'Fixed income', group:'Fixed income', place:'Indonesia' }, US10Y:{ market:'Fixed income', group:'Fixed income', place:'United States' } });
+    expect(M.markets).toEqual(['IDX', 'Fixed income']);
     expect(M.countries).toEqual({ ID10Y:'Indonesia', US10Y:'United States' });
   });
 });
