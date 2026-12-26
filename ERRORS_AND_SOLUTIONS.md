@@ -25475,6 +25475,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Lesson:** after a change of the Terminal's indicator list both registries are rebuilt in the same commit, also for words alone.
 
 
+### M1441 — A test of Pattern Scan's server fails on a slow machine: main's Backend tests red (found 2026-12-26 by CI on `eedb74ce8`; not deployed, fixed on the branch in `919d1217e`; tested by its author only)
+
+- **Symptom:** `test_a_screen_waits_for_the_publication_terminal_api_names_as_the_scheduled_scan_does`: "not asked again at once" (1 of 905 in that job). The code on the beta is right.
+- **Verified root cause:** the test shortens the wait before a worker is asked again to 0.05 s and expects its own next request to come sooner; CI's machine took longer. With 0.08 s of delay put in, the test fails the same way here.
+- **General class:** a test that measures "not yet" against a clock it shortened (KS-29). Looked for in the same file: the test that the server stays silent while the page asks had the same weakness (0.4 s).
+- **Solution (permanent):** the first waits long and is ended by hand; the second makes its run again when the machine was slower than the wait it measures.
+- **Status:** fixed: both pass on an idle machine and with eight busy processes beside them.
+- **Lesson:** a shortened wait may prove that something happens, never that it has not happened yet.
+
 ### M1460 — Foreign × Domestic window: a click on a point of the map selected another session's row where two points stood close, while the hover at that pixel named the point clicked (found 2026-12-25 by `look_check11.mjs` "UD188 map window"; fixed in `2df8fb494`, on the beta since `54060ab99` (2026-12-26, edge-bff `7df7a8c5`); tested by its author only)
 
 - **Numbered:** M1128 in the fix commit's message, then M1144 and M1151 on the session branch `claude/gallant-heisenberg-c6myqh`; M1460 since the merge of `main` `2617d1e3a` (2026-12-26), where those numbers belong to other sessions. The same commit also held a fix of the check's "codes in boxes" lines: `main` fixed them on its own in `5aee3e20d` (M1157, the same cause), so that part was dropped at the merge and `main`'s kept.

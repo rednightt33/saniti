@@ -240,7 +240,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Chart patterns: the types | `feature/chart-patterns-cp217-no-base` | The Base patterns are gone from the engine, Pattern Scan and the Terminal | `1003e30b8`, `91f917e21` | beta |
 | New Screener: the service (table and server) | `feature/screener-table` | The new Screener's service: calculation, table, server, DuckDB file | `995639a2b`, `880146908`, `838b0c805`, `a50900146`, `2b3083300`, `d71f4a906`, `515bf6ea3` | beta |
 
-## Menunggu uji ulang: 1257 item
+## Menunggu uji ulang: 1258 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -566,7 +566,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Terminal: warna Loaders (UD660) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | CI: uji backend di main (M1197) | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 0 | 21 | 0 | 0 | 0 |
+| Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 22 | 0 | 21 | 1 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 0 | 3 | 0 | 0 | 0 |
 | New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 7 | 0 | 7 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -3379,7 +3379,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1168` | an alert's chart opened without the alert's layout | `0629a8e46` | beta | M1168 | 0 |
 
-### Pattern Scan: perbaikan (21)
+### Pattern Scan: perbaikan (22)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3404,6 +3404,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261226-cp-consistency-r1/E5-8` | CONTRACT section 3 and 4 behind the code | `91f917e21` | beta | M1440 | 0 |
 | `agents_20261226-cp-consistency-r1/E5-9` | ACCESS_MATRIX still says the Pattern Scan capability migration is not applied and the tab work is on the session branch | `91f917e21` | beta | M1440 | 0 |
 | `agents_20261226-cp-consistency-r1/E5-10` | pattern-worker's memory and existence are stated two ways | `91f917e21` | beta | M1440 | 0 |
+| `errors/M1441` | A test of Pattern Scan's server fails on a slow machine | `919d1217e` | branch | M1441 | 0 |
 
 ### New Screener: the page on made-up data (3)
 
@@ -3519,7 +3520,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1257 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1258 |
 | `fixed` | diuji ulang agen lain: beres | 414 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3529,7 +3530,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 214 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 117 |
-| **Total** | | **2214** |
+| **Total** | | **2215** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

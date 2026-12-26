@@ -60510,6 +60510,33 @@
     "2df8fb494"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1460"
+  },
+  {
+   "key": "errors/M1441",
+   "finding_id": "M1441",
+   "title": "A test of Pattern Scan's server fails on a slow machine",
+   "errors": [
+    "M1441"
+   ],
+   "finding": "ERRORS M1441 symptom: the test of the newest publication expects its next request sooner than 0.05 s; CI's machine was slower, main's Backend tests red.",
+   "fix_note": "ERRORS M1441",
+   "author_test": "By its author only: both tests on an idle machine and with eight busy processes.",
+   "recheck_action": "Run test_pattern_scan.py on a loaded machine.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1441",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "agents_20261226-cp-consistency-r1",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Pattern Scan: perbaikan",
+   "fix_commits": [
+    "919d1217e"
+   ],
+   "from": "fix"
   }
  ]
 }

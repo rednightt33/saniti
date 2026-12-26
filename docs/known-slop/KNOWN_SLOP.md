@@ -1304,6 +1304,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1438 | Terminal, Chart Patterns: target labels on each other and under the chart's note, a removed pattern in the help, and two checks that no longer ran (agents_20261226-cp-consistency-r1) | KS-08, KS-29, KS-30 |
 | M1439 | Pattern Scan: the line under a sorted list cut, labels on candles on a narrow chart, Reset alone on a line, three smaller ones (agents_20261226-cp-consistency-r1) | KS-01, KS-05, KS-08, KS-10, KS-36 |
 | M1440 | Records and derived files behind the code: the pattern documents, the engine's identity, two registries (agents_20261226-cp-consistency-r1) | KS-20, KS-24, KS-30 |
+| M1441 | A test of Pattern Scan's server that fails on a slow machine (CI, the main agent) | KS-29 |
 | M1460 | A click on a map point selected its neighbour: the hover read the nearest point, the click an invisible circle larger than the dot | KS-23 |
 
 ### Checker findings with no ERRORS entry
