@@ -3,11 +3,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { after, test } from 'node:test';
+import { after, mock, test } from 'node:test';
 import { DuckDBInstance } from '@duckdb/node-api';
 import { setLogSink } from '../../screener-worker/src/log.ts';
 import { loadConfig } from '../src/config.ts';
-import { OWNER_BUDGET, createService, type Service } from '../src/server.ts';
+import { BLIND_MS, OWNER_BUDGET, createService, type Service } from '../src/server.ts';
+import { even } from '../src/calc.ts';
+import { Screener } from '../src/screen.ts';
 import { lineOf } from '../../edge-bff/screener2/src/line.ts';
 import { market } from './market.ts';
 import { KEY, envFor, startTerminal } from './terminal.ts';
@@ -28,7 +30,9 @@ test('a round makes the table, then the DuckDB file with the same figures', asyn
   const r = await call('/v1/screen', { logic: 'all', conds: [RSI], uni: {} }, { 'x-screener-table-key': KEY, 'x-screener-owner': 'a'.repeat(16) }); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.match, 3); assert.equal(r.body.pass.a, 3);
   // the page's usual columns, against the published prices by hand: the change over 5 days, today's volume over the 20 days before, the 30 closes as a line
   for (const x of r.body.rows) { const P = M.prices[x.t], c = P.map((p: any) => p[4]), v = P.map((p: any) => p[5]), n = c.length - 1, near = (a: number, b: number, w: string) => assert.ok(Math.abs(a - b) <= 1e-4 * Math.max(1, Math.abs(b)), `${x.t} ${w}: ${a}, by hand ${b}`);
-    near(x.d5, (c[n] / c[n - 5] - 1) * 100, 'd5'); near(x.vol, v[n] / (v.slice(n - 20, n).reduce((a: number, b: number) => a + b, 0) / 20), 'vol'); near(x.d30, (c[n] / c[n - 29] - 1) * 100, 'd30'); assert.equal(x.line, lineOf(c.slice(-30))); assert.equal(x.line.length, 30) }
+    near(x.d5, (c[n] / c[n - 5] - 1) * 100, 'd5'); near(x.vol, v[n] / (v.slice(n - 20, n).reduce((a: number, b: number) => a + b, 0) / 20), 'vol'); near(x.d30, (c[n] / c[n - 30] - 1) * 100, 'd30'); assert.equal(x.line, lineOf(c.slice(-31))); assert.equal(x.line.length, 31) }
+  // Donchian: a close under the low line of the days before shows how far under it is, not its distance to the line that today itself moved
+  for (const [f, op, sign] of [['l3', 'be', -1], ['l1', 'ab', 1]] as const) for (const x of (await call('/v1/screen', { conds: [{ id: 'a', i: 'I10', f, op, v: null, n: 1, p: {} }] })).body.rows) if (x.cells.a.ok) assert.ok(x.cells.a.v * sign > 0, `${x.t} ${f}: ${x.cells.a.v}`);
   assert.deepEqual((await call('/v1/counts', [{ conds: [RSI] }, { conds: [{ ...RSI, op: 'lt' }] }])).body, [3, 0]); assert.equal((await call('/v1/why', { ticker: 'T001', ask: { conds: [RSI] } })).body.cells.a.v, r.body.rows.find((x: any) => x.t === 'T001').cells.a.v); assert.deepEqual((await call('/v1/find?q=t00')).body.map((x: any) => x[0]), M.stocks);
   const ai = (await call('/v1/ai')).body; assert.equal(ai.table, h.table); const part = await fetch(base + ai.path, { headers: { 'x-screener-table-key': KEY, range: 'bytes=0-99' } }); assert.equal(part.status, 206); assert.equal((await part.arrayBuffer()).byteLength, 100); assert.equal(part.headers.get('content-range'), `bytes 0-99/${ai.bytes}`); assert.equal((await fetch(base + ai.path)).status, 401);
   const db = await DuckDBInstance.create(path.join(dir, 'ai', ai.file), { access_mode: 'READ_ONLY' }), c = await db.connect(), sql = async (q: string) => (await c.runAndReadAll(q)).getRowsJson() as any[][];
@@ -66,5 +70,43 @@ test('a wrong request is refused in words that name the place and the way out', 
 test('fifty people at once are answered; one who asks without pause is slowed, the others not', async () => {
   const ask = (k: number) => call('/v1/screen', { conds: [{ ...RSI, v: k }, { ...RSI, id: 'b', op: 'xu', v: 50, n: 20 }] }, { 'x-screener-table-key': KEY, 'x-screener-owner': k.toString(16).padStart(16, '0') }), rs = await Promise.all(Array.from({ length: 50 }, (_, k) => ask(k))); assert.ok(rs.every(r => r.status === 200));
   const one = { 'x-screener-table-key': KEY, 'x-screener-owner': 'f'.repeat(16) }, many = Array.from({ length: 100 }, () => ({ conds: Array.from({ length: 20 }, (_, k) => ({ ...RSI, id: String(k) })) })), a = await call('/v1/counts', many, one), b = await call('/v1/counts', many, one); assert.ok(OWNER_BUDGET < 2 * 2100); assert.equal(a.status, 200); assert.equal(b.status, 429); assert.match(b.body.error.message, /Try again in \d+ seconds/); assert.equal((await ask(3)).status, 200);
+});
+// what the check round of 2026-12-26 found (ERRORS M1257 on): each of these failed on the code before it
+const next = async (N: ReturnType<typeof market>, at: string) => { term.publish({ ...N.files, state: { ...N.files.state, finished_at: at } }); await S.look(); return (await call('/health')).body };
+test('a stock\'s file cut short by a full disk is made again, not used again and not in the way of every later round', async () => {
+  const was = (await call('/health')).body.table, flow = path.join(dir, 'stocks/flow'), f = path.join(flow, fs.readdirSync(flow)[0]), size = fs.statSync(f).size; fs.truncateSync(f, size >> 1);
+  const N = market({ stocks: 3, brokerDays: 40 }); N.files.xsection.mcap = market({ stocks: 2 }).files.xsection.mcap; const h = await next(N, '2026-10-31T10:00:00Z'); assert.equal(h.failures, 0, h.last_error); assert.notEqual(h.table, was); assert.equal(fs.statSync(f).size, size);
+  // the third stock has no market cap in this publication: it is in no size
+  const n = async (cap: unknown) => (await call('/v1/screen', { conds: [], uni: { cap } })).body.eligible; assert.equal(await n([null, null]), 3); assert.equal(await n([null, 1e6]), 2); assert.equal(await n([0, null]), 2);
+});
+test('a table cut short is calculated again after a restart; a part of the market is not taken for all of it', async () => {
+  const id = (await call('/health')).body.table; await S.close(); fs.truncateSync(path.join(dir, 'tables', id, 'table.bin'), 100); await open(); assert.equal((await call('/health')).body.table, null); assert.match((await call('/v1/meta')).body.error.message, /calculating its first table|tries again by itself/); await S.look(); const h = (await call('/health')).body; assert.equal(h.table, id); assert.equal(h.failures, 0);
+  const few = await next(market({ stocks: 2, brokerDays: 40 }), '2026-11-01T10:00:00Z'); assert.equal(few.table, id); assert.equal(few.failures, 1); assert.match(few.last_error, /lists 2 stocks, the table in use 3/);
+  // another publication that fails counts on: the failures in a row are not forgotten
+  const again = await next(market({ stocks: 2, brokerDays: 40 }), '2026-11-01T11:00:00Z'); assert.equal(again.failures, 2); const well = await next(market({ stocks: 3, brokerDays: 40 }), '2026-11-01T12:00:00Z'); assert.equal(well.failures, 0); assert.equal(well.ok, true); assert.equal(well.behind_s, 0);
+});
+test('a publication that cannot be asked for is said by /health, and after a while the service is not well', async () => {
+  const alone = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-blind-')), B = createService(loadConfig({ ...env, TERMINAL_URL: 'http://127.0.0.1:9', SCREENER_TABLE_DIR: alone }), { poll: false }); await new Promise<void>(ok => B.server.listen(0, '127.0.0.1', () => ok())); const at = `http://127.0.0.1:${(B.server.address() as AddressInfo).port}`, health = async () => await (await fetch(at + '/health')).json() as any;
+  await B.look(); let h = await health(); assert.equal(h.ok, true); assert.equal(h.unread, 1); const now = Date.now(), t = mock.method(Date, 'now', () => now + BLIND_MS + 60_000); h = await health(); assert.equal(h.ok, false); assert.match(h.why[0], /could not be read for 16 minutes/);
+  assert.match((await (await fetch(at + '/v1/meta', { headers: { 'x-screener-table-key': KEY } })).json() as any).error.message, /could not be read. It tries again by itself/); t.mock.restore(); await B.close(); fs.rmSync(alone, { recursive: true, force: true });
+});
+test('a page or a table of another list of settings is not read as this one', async () => {
+  const c = (await call('/v1/catalog')).body, m = (await call('/v1/meta')).body; assert.equal(m.shape, c.shape); assert.equal((await call('/v1/screen', { shape: c.shape, conds: [RSI] })).status, 200); const r = await call('/v1/screen', { shape: 'another', conds: [RSI] }); assert.equal(r.status, 409); assert.equal(r.body.error.code, 'CATALOG_CHANGED'); assert.equal((await call('/v1/counts', [{ shape: 'another', conds: [] }])).status, 409);
+  // the server of a new release on the table of the one before: a list whose places moved has no figures until its own table is there; one longer at its end has
+  const cat = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8')), rsi = cat.indicators.find((i: any) => i.id === 'I13').p[0], T = S.screener()!.table, ask = (s: Screener) => s.screen(s.ask({ conds: [RSI] })).match; assert.equal(ask(new Screener(T, cat)), 3);
+  rsi.o.push({ t: '50', s: { length: 50 } }); const longer = new Screener(T, cat); assert.deepEqual([...longer.meta(false).waiting].filter(x => x === 'I13'), ['I13']); rsi.o.pop(); rsi.o.unshift({ t: '3', s: { length: 3 } }); const moved = new Screener(T, cat); assert.equal(ask(moved), 0); assert.ok(moved.meta(false).waiting.includes('I13'));
+});
+test('only true operators and true booleans are taken', async () => {
+  for (const op of ['toString', 'constructor', '__proto__', 'valueOf']) { const r = await call('/v1/screen', { conds: [{ ...RSI, op }] }); assert.equal(r.status, 400, op); assert.equal(r.body.error.field, 'conds[0].op') }
+  for (const k of ['stale', 'brk', 'liquid']) { const r = await call('/v1/screen', { conds: [], uni: { [k]: 'false' } }); assert.equal(r.status, 400); assert.equal(r.body.error.field, `uni.${k}`); assert.match(r.body.error.message, /Send true or false/) }
+});
+test('two sides a hair apart are equal, on the day and on the day before', () => {
+  const view = (xs: number[]) => ({ n: xs.length, from: 0, firstValid: 0, lastValid: xs.length - 1, inputMissing: false, get: (i: number) => xs[i] }), [a, b] = even(view([160, 160, 161]), view([159.99999999999997, 159.9, 160.99])) as any[]; assert.deepEqual([0, 1, 2].map(i => a.get(i) - b.get(i) > 0), [false, true, true]); assert.equal(b.get(0), 160); assert.equal((even(160, view([160.00000000000003])) as any[])[1].get(0), 160);
+});
+test('the choices of a setting keep their places: a saved screen names a choice by its place', () => {
+  // a choice may be added at the end; one moved, taken out or given another meaning changes what people saved. Then this list is written again, with a way for the saved screens
+  const kept = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'places.json'), 'utf8')) as Record<string, Record<string, string[]>>, now = new Map<string, any>(C.map((i: any) => [i.id, i]));
+  for (const [id, ps] of Object.entries(kept)) for (const [k, was] of Object.entries(ps)) assert.deepEqual(now.get(id)?.p.find((p: any) => p.k === k)?.o.slice(0, was.length).map((o: any) => JSON.stringify(o.s)), was, `${id} ${k}`);
+  for (const i of C) for (const p of i.p) assert.equal(kept[i.id]?.[p.k]?.length, p.o.length, `${i.id} ${p.k}: add its new choices to tests/places.json`);
 });
 const C = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8')).indicators; function catalogDefault(id: string): string { return C.find((i: any) => i.id === id).p.map((q: any) => q.d).join(':') } function brokerChoice(id: string): Record<string, number> { return Object.fromEntries(C.find((i: any) => i.id === id).p.flatMap((q: any) => { const n = q.o.findIndex((o: any) => o.b); return n < 0 ? [] : [[q.k, n]] })) }

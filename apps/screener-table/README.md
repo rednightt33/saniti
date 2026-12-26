@@ -39,6 +39,13 @@ the publisher writes its file.
 
 No formula is written here. A new indicator or setting: change `catalog.json`, run `node scripts/build-series.mjs`, commit both.
 
+**The places of the choices.** A saved screen names a choice by its place, so a list grows at its end only: `tests/places.json` holds the places and `tests/service.test.ts` fails when one moves.
+A choice of a broker indicator says whose trades it counts; `scripts/series.ts` refuses one that leaves it to the Terminal's own start (ERRORS M1258).
+
+**When a round fails** (ERRORS M1257). The table in use stays. A failed round is tried again after 1, 2, 4, 8, then every 16 minutes; from the third time on without the files that may be missing, which are asked for
+again every ten minutes. A file cut short, a stock's or the table's, is made again. With under 1.6 GB free the stocks' files are cleared first (they are only what a round can reuse; the next one takes 9 minutes).
+A publication with under 90% of the stocks in use is refused. `/health` says when it is not well; the beta's edge-bff tells Telegram (`apps/edge-bff/app/table_health.py`).
+
 ## Settings
 
 Required: `SCREENER_TABLE_KEY`, `TERMINAL_URL`, `TERMINAL_PROXY_KEY` (this service's own key at terminal-api),

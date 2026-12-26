@@ -14,7 +14,7 @@
 import '@edge-lab';
 import { resolveSeries, tickerCalc, type ResolvedSeries, type TickerBars, type TickerCalc } from '../../edge-bff/screener/src/core/metrics.ts';
 import { bindTest, conditionSignal, type BindContext, type BoundCondition } from '../../edge-bff/screener/src/core/condition.ts';
-import { compareAt, evaluationBar, viewOfSeries, type Operand } from '../../edge-bff/screener/src/core/evaluate.ts';
+import { compareAt, evaluationBar, valueAt, viewOfSeries, type Operand } from '../../edge-bff/screener/src/core/evaluate.ts';
 import { brokerFlowRows, type BrokerRowsLike, type TickerFlow } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import { firstCandle, sliceContext, terminalParams } from '../../edge-bff/screener/src/core/flowscreener.ts';
 import { Calc } from '../../edge-bff/backtest/src/core/conditions.ts';
@@ -73,15 +73,26 @@ export function reader(s: StockInput, rows: () => BrokerRowsLike | undefined, sh
 }
 const EMPTY: BrokerRowsLike = { rows: 0, dates: [], brokers: [], investor_types: ['Domestic', 'Foreign'], boards: ['Regular', 'Nego', 'Tunai'], D: [], B: [], I: [], M: [], BV: [], SV: [], BL: [], SL: [], BF: [], SF: [] };
 
+/** Two sides that differ by less than arithmetic can tell are equal: an average kept as a running sum of a price that stands still is
+    159.99999999999997, not above or under a close of 160, and nothing crossed anything on that day. */
+const HAIR = 1e-9;
+export function even(p: Operand, q: Operand): [Operand, Operand] {
+  if (typeof p === 'number') return typeof q === 'number' ? [p, q] : [p, { ...q, get: i => near(p, q.get(i)) }];
+  return [p, typeof q === 'number' ? q : { ...q, get: i => near(p.get(i), q.get(i)) }];
+}
+const near = (x: number, y: number): number => Math.abs(x - y) <= HAIR * Math.max(Math.abs(x), Math.abs(y)) ? x : y;
+/** a pair that reads the second side of the day before: where both sides are true (today's low is the new low line, and under the
+    one of yesterday) it is the pair that was broken, so the distance shown is to that line */
+const lagged = (p: Pair): boolean => 'r' in p[1] && /"fn":"lag"/.test(String(p[1].r.key));
 /** One series of a stock into `out` at `o`, read at bar `at` (none: every place stays NaN). */
 export function compute(b: Bound, t: TickerCalc, full: (r: ResolvedSeries) => ArrayLike<any>, at: number, out: Float32Array, o: number): void {
   out.fill(NaN, o, o + b.width); if (at < 0) return;
   if (b.num) { const s = full(b.num); for (let d = 0; d < KEEP && at - d >= 0; d++) { const x = s[at - d]; if (typeof x === 'number' && Number.isFinite(x)) out[o + d] = x } return }
   if (b.above && b.below) {
-    const view = ([p, q]: Pair): [Operand, Operand] => [p, q].map(s => 'v' in s ? s.v : viewOfSeries(full(s.r))) as [Operand, Operand], val = (s: Side) => 'v' in s ? s.v : full(s.r)[at], U = view(b.above), D = view(b.below);
+    const view = ([p, q]: Pair): [Operand, Operand] => even(...([p, q].map(s => 'v' in s ? s.v : viewOfSeries(full(s.r))) as [Operand, Operand])), val = (x: Operand) => valueAt(x, at), U = view(b.above), D = view(b.below);
     // the side is the core's comparison; the distance is what a person reads beside it. A line may have ended (a Supertrend
     // that turned): then there is no side today, and its last crossing still counts
-    const above = compareAt(U[0], 'gt', U[1], at), below = compareAt(D[0], 'lt', D[1], at), [x, y] = (above ? b.above : b.below).map(val), both = typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y);
+    const above = compareAt(U[0], 'gt', U[1], at), below = compareAt(D[0], 'lt', D[1], at), [x, y] = (above && below ? lagged(b.below!) ? D : U : above ? U : D).map(val), both = Number.isFinite(x) && Number.isFinite(y);
     if (both) { out[o] = b.def.pct ? (y ? (x / y - 1) * 100 : NaN) : x - y; out[o + 1] = +above + 2 * +below } let up = NEVER, down = NEVER;
     for (let d = 0; d < WITHIN; d++) { if (up < 0 && compareAt(U[0], 'crosses_above', U[1], at - d)) up = d; if (down < 0 && compareAt(D[0], 'crosses_below', D[1], at - d)) down = d }
     if (both || up >= 0 || down >= 0) { out[o + 2] = up; out[o + 3] = down } return;

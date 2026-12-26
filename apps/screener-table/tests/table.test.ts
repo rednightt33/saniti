@@ -8,8 +8,8 @@ import type { FrameDesc } from '../../screener-worker/src/intraday.ts';
 import { brokerRowsOf } from '../../screener-worker/src/broker.ts';
 import { materialize } from '../../screener-worker/src/snapshot.ts';
 import { setLogSink } from '../../screener-worker/src/log.ts';
-import { buildTable, contextOf, readCatalog, readSeries } from '../src/build.ts';
-import { bindAll, barOf, brokerBlock, stockBlock, type StockInput } from '../src/calc.ts';
+import { bindFrames, buildTable, contextOf, readCatalog, readSeries } from '../src/build.ts';
+import { bindAll, barOf, brokerBlock, reader, stockBlock, type StockInput } from '../src/calc.ts';
 import { loadConfig } from '../src/config.ts';
 import { Publication, type Docs } from '../src/publication.ts';
 import { fits, unitOf as unitIn } from '../src/keys.ts';
@@ -41,14 +41,22 @@ test('one broker with the others summed, and the shared cuts, give what the form
     equal(stockBlock(plain, s, at), stockBlock(plain, s, at, false), desc.tickers[j]); for (const br of ['', 'AK', 'YP']) equal(brokerBlock(one, s, R, br, at), brokerBlock(one, s, R, br, at, true), `${desc.tickers[j]} ${br}`) }
   assert.ok(same > 50_000);
 });
+/** whether the two sides of a line stood within a hair of each other, and not on it, on a day the condition looks at: the current Screener reads
+    the last digit of its arithmetic as above, below or a crossing there, the table reads equal (calc.ts even) */
+function hair(c: any, ticker: string): boolean {
+  const q = S.ask({ conds: [c] }).conds[0], i = catalog.indicators.find(x => x.id === c.i)!, f = i.f.find(x => x.k === c.f)!; if (f.kind !== 'line') return false;
+  const key = (S as any).key(q, i, f) as string, j = desc.tickers.indexOf(ticker), short = bindFrames(desc, frames, 'x').find(x => x.tf === q.tf), b = (short?.bound ?? bindAll(list.series, contextOf(desc)).bound).find(x => x.def.key === key)!, bars = short ? short.view.view(ticker)! : materialize(desc, j);
+  const { full } = reader({ bars, rows: () => undefined, flow: { first: null, last: null, classification: {} } } as any, () => undefined), at = barOf(bars.dates, desc.data.evaluation_date), v = (s: any, k: number) => 'v' in s ? s.v : full(s.r)[k] as number;
+  return [b.above!, b.below!].some(([x, y]) => Array.from({ length: q.n + 1 }, (_, d) => at - d).some(k => { const a = v(x, k), z = v(y, k); return a !== z && Math.abs(a - z) <= 1e-9 * Math.max(Math.abs(a), Math.abs(z)) }));
+}
 test('600 conditions drawn from the whole catalog pass the same stocks as the current Screener', () => {
   const old = oldScreener(desc, frames, list, catalog), rnd = random(Number(process.env.SEED ?? 20261225)), codes = BROKERS.map(b => b[0]), figures = (c: any) => catalog.indicators.find(i => i.id === c.i)!.f.find(f => f.k === c.f)!.kind === 'number' && c.op[0] !== 'x', unitOf = (c: any) => { const i = catalog.indicators.find(x => x.id === c.i)!, u = unitIn(i, i.f.find(f => f.k === c.f)!, c.p); return u === 'Rp T' ? 1e12 : u === 'Rp B' ? 1e9 : u === 'Rp M' ? 1e6 : 1 }, figure = (c: any) => [...S.column(c).v].filter(Number.isFinite); let hits = 0, deep = 0, short = 0; const wrong: string[] = [];
   for (let k = 0; k < Number(process.env.DRAWS ?? 600); k++) { const c = anyCondition(rnd, catalog, codes, figure, undefined, S.table.file.meta), col = S.column(c), got = M.stocks.filter((_, i) => col.ok[i]); hits += got.length; short += +(c.tf !== 'daily'); let want: ReturnType<typeof old>;
     // the current Screener refuses a window its operator makes longer than the data it holds; the table has the figure of each day that has one
     try { want = old(c) } catch (e) { if ((e as any).code !== 'LIMIT_EXCEEDED') throw e; deep++; continue }
     // a figure on the limit itself, equal to six digits: which side it falls is the last digit of the arithmetic
-    const slack = slackOf(x => S.column(x), c, col.v), edge = (t: string) => { const q = S.table.at.get(t)!; return c.v !== null && [c.v, c.v2 ?? c.v].some(a => Math.abs(col.v[q] - a) <= slack(q)) }, other = M.stocks.filter(t => got.includes(t) !== want.has(t) && !edge(t));
-    if (other.length) wrong.push(`${JSON.stringify(c)}: ${got} against ${[...want.keys()]}`); else for (const t of got) if (want.get(t) && want.get(t)!.ago !== null && col.ago[S.table.at.get(t)!] !== want.get(t)!.ago) wrong.push(`${JSON.stringify(c)} ${t}: ${col.ago[S.table.at.get(t)!]} days ago against ${want.get(t)!.ago}`); else { const w = want.get(t)?.v, q = S.table.at.get(t)!, x = col.v[q]; if (w !== undefined && w !== null && figures(c) && Math.abs(x - w / unitOf(c)) > slack(q)) wrong.push(`${JSON.stringify(c)} ${t}: ${x} against ${w}`) } }
+    const slack = slackOf(x => S.column(x), c, col.v), edge = (t: string) => { const q = S.table.at.get(t)!; return c.v !== null && [c.v, c.v2 ?? c.v].some(a => Math.abs(col.v[q] - a) <= slack(q)) }, other = M.stocks.filter(t => got.includes(t) !== want.has(t) && !edge(t) && !hair(c, t));
+    if (other.length) wrong.push(`${JSON.stringify(c)}: ${got} against ${[...want.keys()]}`); else for (const t of got) if (want.get(t) && want.get(t)!.ago !== null && col.ago[S.table.at.get(t)!] !== want.get(t)!.ago && !hair(c, t)) wrong.push(`${JSON.stringify(c)} ${t}: ${col.ago[S.table.at.get(t)!]} days ago against ${want.get(t)!.ago}`); else { const w = want.get(t)?.v, q = S.table.at.get(t)!, x = col.v[q]; if (w !== undefined && w !== null && figures(c) && Math.abs(x - w / unitOf(c)) > slack(q)) wrong.push(`${JSON.stringify(c)} ${t}: ${x} against ${w}`) } }
   assert.deepEqual(wrong, []); assert.ok(hits > 500 && deep < 30 && short > 150, `${hits} hits, ${deep} refused by the current Screener, ${short} on a shorter timeframe`);
 });
 test('a condition reads the timeframe it names: the figures of its own candles, and only where they exist', () => {

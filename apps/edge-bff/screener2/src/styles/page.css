@@ -18,7 +18,7 @@
 .rs .tbl th .hs{position:relative}.rs .tbl th .ar{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:1px;font-size:9px;line-height:1;white-space:nowrap;color:var(--text)}
 /* the head as one band: a cell's own ground would lie over its neighbour's mark */
 .rs .tbl thead{position:sticky;top:0;z-index:3;background:var(--surface)}.rs .tbl thead th:not(.l){position:relative;z-index:auto;background:none}
-.ft .sn{display:inline-flex;align-items:center;gap:4px;color:var(--text-2)}
+.ft>span,.ft .pgn>span{white-space:nowrap;flex:none}.ft>.sn{display:inline-flex;align-items:center;gap:4px;color:var(--text-2);flex:0 1 auto;min-width:0}.sn>.snt{overflow:hidden;text-overflow:ellipsis}.sn>.btn{flex:none}
 /* the old rows, dimmed while the server's answer is on its way */
 .rs.wait .tbl tbody,.rs.wait .big{opacity:.45;transition:opacity .12s}
 @media(prefers-reduced-motion:reduce){.rs.wait .tbl tbody,.rs.wait .big{transition:none}}
@@ -33,7 +33,7 @@
 /* a table wider than its card fades at the edge it goes on past */
 .tw.ox{mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
 /* a menu's own class is m-<menu>: the menu's bare name was a class of another part too (.more, .sec) and took its look */
-.mn.m-radar{width:min(380px,calc(100vw - 16px))}#pop .mn.m-na{width:360px}#pop .mn:is(.m-adv,.m-cap){width:264px}
+.mn.m-radar{width:min(380px,calc(100vw - 16px))}#pop .mn.m-na{width:min(360px,calc(100vw - 16px))}#pop .mn:is(.m-adv,.m-cap){width:264px}
 /* no card is taller than what it holds (the user 2026-12-26: the table, then the builder); past the window's height each scrolls inside (page.ts fitRows) */
 .tw{height:auto}.g3{grid-template-rows:auto 1fr}.g3>.rs{align-self:start}.g3>.bl{align-self:start;height:auto;min-height:0}
 .rs .tbl thead{box-shadow:0 -2px 0 var(--surface)}
@@ -57,8 +57,8 @@
 .stale .btn[data-a="now"]{margin-left:auto}
 @media(max-width:760px){.pg .head .btn kbd{display:none}}
 @container (max-width:760px){.pg .head .actions>.go{grid-column:auto}.btn.now{width:auto}}
-/* the page's head: the name gives way (…), never the buttons, so "edited" or a long name moves none of them; under 1240 px two lines, always */
-.pg .head{flex-wrap:nowrap}.hd-t{flex:1 1 0;min-width:0}.scn{min-width:0;flex-wrap:nowrap}.scn>*{flex:none}.scn .ttl{flex:0 1 auto;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pg .head .actions{flex:none;flex-wrap:nowrap}
+/* the page's head: the name gives way (…), never the buttons, so "edited" or a long name moves none of them; under 1290 px two lines, always (at 1250 to 1280 px five of the presets' names were cut) */
+.pg .head{flex-wrap:nowrap}.hd-t{flex:1 0 auto;max-width:55%;min-width:0}.scn{min-width:0;flex-wrap:nowrap}.scn>*{flex:none}.scn .ttl{flex:0 1 auto;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pg .head .actions{flex:0 1 auto;min-width:0;flex-wrap:nowrap}.pg .head .actions>.btn{flex:none}.pg .head .pills{flex:0 1 auto;justify-content:flex-end;gap:4px 8px}   /* dates of their own (trade data, candles, Radar) go on a second line of pills, not over the name */
 @container (max-width:1480px){.pg .head .btn kbd{display:none}.btn.now{width:118px}}
-@container (max-width:1240px){.pg .head{flex-wrap:wrap}.hd-t{flex:1 0 100%}}
+@container (max-width:1290px){.pg .head{flex-wrap:wrap}.hd-t{flex:1 0 100%;max-width:none}.pg .head .actions{flex:1 1 100%;flex-wrap:wrap}}
 @container (max-width:760px){.pg .head .actions{width:100%}.btn.now{width:auto}.pg .head .pills{flex-wrap:wrap}.scn .ttl{white-space:normal}}

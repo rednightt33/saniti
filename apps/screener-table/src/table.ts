@@ -24,11 +24,15 @@ export type GroupName = typeof GROUPS[number] | `tech-${string}`;
 export type Block = [offset: number, stocks: number, width: number];
 export interface TableFile { id: string; made_at: string; tickers: string[]; index: Record<string, Block>; meta: any }
 
+/** every byte of it, or an error: a full disk takes a part and says so only by the count it returns */
+function writeAll(fd: number, b: Uint8Array): void { let n = 0; while (n < b.length) { const k = fs.writeSync(fd, b, n, b.length - n); if (!k) throw new Error('the disk takes no more'); n += k } }
+
 /* ---- one stock ---- */
 export const stockPath = (dir: string, group: GroupName, ticker: string, sig: string): string => path.join(dir, 'stocks', group, `${ticker}.${sig}.bin`);
 export function writeStock(file: string, plain: Float32Array, brokers: readonly string[], blocks: readonly Float32Array[]): void {
   const head = Buffer.alloc(4 + 4 * brokers.length); head.writeUInt32LE(brokers.length, 0); brokers.forEach((b, i) => { if (Buffer.byteLength(b) > 4) throw new Error(`broker code ${b} is longer than 4 bytes`); head.write(b, 4 + 4 * i, 'latin1') });
-  const tmp = `${file}.${process.pid}.tmp`, fd = fs.openSync(tmp, 'w'); try { fs.writevSync(fd, [head, bytes(plain), ...blocks.map(bytes)]) } finally { fs.closeSync(fd) } fs.renameSync(tmp, file);
+  const tmp = `${file}.${process.pid}.tmp`, fd = fs.openSync(tmp, 'w');
+  try { try { for (const b of [head, bytes(plain), ...blocks.map(bytes)]) writeAll(fd, b) } finally { fs.closeSync(fd) } fs.renameSync(tmp, file) } catch (e) { fs.rmSync(tmp, { force: true }); throw e }
 }
 const bytes = (a: Float32Array): Uint8Array => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
 export interface StockFile { fd: number; ticker: number; brokers: string[]; start: number }
@@ -38,6 +42,9 @@ export function openStock(file: string, ticker: number, plainFloats: number, bro
     const start = 4 + 4 * n, want = start + 4 * (plainFloats + n * brokerFloats), size = fs.fstatSync(fd).size; if (size !== want) throw new Error(`${path.basename(file)} holds ${size} bytes, not ${want}`);
     return { fd, ticker, start, brokers: Array.from({ length: n }, (_, i) => codes.toString('latin1', 4 * i, 4 * i + 4).replace(/\0+$/, '')) } } catch (e) { fs.closeSync(fd); throw e }
 }
+
+/** whether a stock's file is there and whole: one cut short (a disk that was full, a machine that stopped) is made again, never used again */
+export function stockWhole(file: string, plainFloats: number, brokerFloats: number): boolean { if (!fs.existsSync(file)) return false; try { fs.closeSync(openStock(file, 0, plainFloats, brokerFloats).fd); return true } catch { fs.rmSync(file, { force: true }); return false } }
 
 /* ---- the table ---- */
 const CHUNK = 16;   // series put together at a time: the memory of the turning round (about 60 MB for the broker series), not of the table
@@ -49,7 +56,7 @@ export class TableWriter {
     const keep: number[] = []; for (let i = 0; i < tickers.length; i++) if (some(values, i * width, width) || also(i)) keep.push(i);
     const m = keep.length; if (!m) return; const head = (m + m % 2) * 2, buf = Buffer.alloc(head + m * width * 4), u = new Uint16Array(buf.buffer, buf.byteOffset, m), v = new Float32Array(buf.buffer, buf.byteOffset + head, m * width);
     keep.forEach((i, k) => { u[k] = tickers[i]; for (let d = 0; d < width; d++) v[d * m + k] = values[i * width + d] });
-    fs.writeSync(this.fd, buf); if (this.index[key]) throw new Error(`series ${key} twice`); this.index[key] = [this.at, m, width]; this.at += buf.length; this.figures += m * width;
+    writeAll(this.fd, buf); if (this.index[key]) throw new Error(`series ${key} twice`); this.index[key] = [this.at, m, width]; this.at += buf.length; this.figures += m * width;
   }
   /** the series of open stock files turned from stock after stock into series after series */
   turn(files: readonly StockFile[], plain: readonly { key: string; width: number }[], broker: readonly { key: string; width: number }[]): void {
@@ -88,6 +95,7 @@ export class Table {
   keys(): string[] { return Object.keys(this.file.index) }
   close(): void { fs.closeSync(this.fd) }
 }
-export interface Current { id: string; files: Record<string, string>; published_at: string }
-export const readCurrent = (dir: string): Current | null => { try { const c = JSON.parse(fs.readFileSync(path.join(dir, 'current.json'), 'utf8')); return fs.existsSync(path.join(dir, 'tables', c.id, 'table.json')) ? c : null } catch { return null } };
+/** `bytes`: of table.bin, `stocks`: how many it holds */
+export interface Current { id: string; files: Record<string, string>; published_at: string; bytes?: number; stocks?: number }
+export const readCurrent = (dir: string): Current | null => { try { const c = JSON.parse(fs.readFileSync(path.join(dir, 'current.json'), 'utf8')); const t = path.join(dir, 'tables', c.id); return fs.existsSync(path.join(t, 'table.json')) && (c.bytes === undefined || fs.statSync(path.join(t, 'table.bin')).size === c.bytes) ? c : null } catch { return null } };
 export function writeCurrent(dir: string, c: Current): void { const f = path.join(dir, 'current.json'), tmp = `${f}.tmp`; fs.writeFileSync(tmp, JSON.stringify(c)); fs.renameSync(tmp, f) }

@@ -39,7 +39,7 @@ export function server(d: any, inds: Ind[], radar: { id: string; lv: [string, st
     memo.set(key, v); return { t: all, v, n: N, days };
   }
   const hit = (id: string, level: string, liquid: boolean) => R.flatMap((r, k) => hash(r.ticker + (id === 'S6D' ? 'S6' : id)) < SHARE[level] * (id === 'S8' ? .5 : id === 'S6D' ? .7 : 1) && (!liquid || (r.adv20_idr ?? 0) >= 1e10) ? [k] : []);
-  const meta = { ...d, published_at: published, same: {}, waiting: {}, empty: [], lists: null, radar: { date: d.broker, hits: Object.fromEntries(radar.map(r => [r.id, Object.fromEntries(r.lv.map(([l]) => [l.toLowerCase(), { broad: hit(r.id, l, false), liquid: hit(r.id, l, true) }]))])) } };
+  const meta = { ...d, published_at: published, same: {}, waiting: {}, empty: [], lists: null, radar: { date: d.price, hits: Object.fromEntries(radar.map(r => [r.id, Object.fromEntries(r.lv.map(([l]) => [l.toLowerCase(), { broad: hit(r.id, l, false), liquid: hit(r.id, l, true) }]))])) } };
   // the newest 30 closes, invented backwards from today through the day's and the 5 days' change the table shows
   const i17 = by.get('I17'), five = i17 ? block(`I17.${i17.f[0].k}:${i17.p[0].o.findIndex(o => o.t === '5')}`).v : null;
   R.forEach((r, k) => { const h = (n: number) => hash(r.ticker + '~' + n) - .5, at: [number, number][] = [[0, 1], [1, 1 / (1 + (r.chg_1d_pct ?? 0) / 100)], [5, 1 / (1 + Math.max(-60, five?.[k] ?? 0) / 100)]]; for (const d of [11, 19, 29]) at.push([d, at[at.length - 1][1] * (1 + h(d) * .24)]);
