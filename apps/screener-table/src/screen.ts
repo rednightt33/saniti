@@ -24,7 +24,7 @@ export class Screener {
   readonly table: Table; private catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }; readonly n: number; private rows: any[]; private broken: Uint8Array; private inds: Map<string, Ind>; private brokers: Set<string>; private same: Record<string, string>; private place: Map<string, number>; private day: Record<string, string>; private frames: Record<string, FrameInfo>;
   constructor(table: Table, catalog: Catalog & { radar: { id: string; lv: [string, string][] }[] }) {
     this.table = table; this.catalog = catalog; const M = table.file.meta; this.rows = M.rows; this.n = this.rows.length; this.same = M.same; this.brokers = new Set(M.brokers.map((b: any) => b.code)); this.place = table.at; this.day = M.day ?? {}; this.frames = M.frames ?? {};
-    this.inds = new Map(catalog.indicators.map(i => [i.id, i])); this.broken = Uint8Array.from(this.rows, r => +r.remarks.some((x: any) => x.code === 'PRICE_BREAK')); 
+    this.inds = new Map(catalog.indicators.map(i => [i.id, i])); this.broken = Uint8Array.from(this.rows, r => +r.remarks.some((x: any) => x.code === 'PRICE_BREAK'));
     // the table was made with another list of settings (a deploy, its new table still being calculated): an indicator whose places mean something else there has no figure until then
     const was = M.settings as Record<string, Record<string, string[]>> | undefined; if (was) for (const i of catalog.indicators) if (!was[i.id] || i.p.some(p => p.o.some((o, k) => was[i.id][p.k]?.[k] !== JSON.stringify(o.s)))) this.moved.add(i.id); this.d5 = this.day0('I17', { period: '5' }); this.vol = this.day0('vol_ratio');
   }

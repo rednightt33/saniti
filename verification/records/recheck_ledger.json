@@ -56590,6 +56590,31 @@
    "from": "fix"
   },
   {
+   "key": "errors/M1177",
+   "finding_id": "M1177",
+   "title": "the cleaner of the Postgres memory stopped by another database's hourly cron",
+   "errors": [
+    "M1177"
+   ],
+   "finding": "ERRORS M1177 symptom: Postgres stays at its 2 GB limit for hours; the cleaning has not run since 2026-12-25 06:20 UTC; every tick refuses with cron_due naming asset-publisher, and the Telegram restart button is refused the same way.",
+   "fix_note": "a cron counts when its service holds this database's address (works_here), read live; one message a day when no tick of the next 24 hours is free",
+   "author_test": "By its author only: scripts/tests/test_restart_postgres.py, and the first ticks after the deploy read in the log.",
+   "recheck_action": "A new service with a cron on this database, by its private host, its public proxy and a reference variable: it counts. One of another database, one whose variables cannot be read, one without variables. No value of a variable in any log line. The restart button outside B6 with asset-publisher just run. The daily message when an hourly cron of this database exists.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1177",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CRYPTO-PAGES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "e5f28928a"
+   ],
+   "from": "fix"
+  },
+  {
    "key": "errors/M1176",
    "finding_id": "M1176",
    "title": "the search of a new tab knew no coin: a copy of the Terminal's",
@@ -56882,6 +56907,31 @@
    "from": "fix",
    "area": "Terminal: warna Loaders (UD660)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1196"
+  },
+  {
+   "errors": [
+    "M1197"
+   ],
+   "fix_note": "apps/edge-bff/tests/conftest.py, test_seg_selected_dark.py",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "b7761b164"
+   ],
+   "key": "errors/M1197",
+   "finding_id": "M1197",
+   "title": "main's backend tests cancelled by each next push, red unseen; two tests that listed the lab tabs",
+   "finding": "Do the shell's tests hold with one lab tab more and one fewer in catalog/lab_tabs.json? Does test_seg_selected_dark.py still refuse a page rule that keeps a selected segment light in the dark theme, in a window too?",
+   "author_test": "By its author only: the 13 tests that were red in run 51947256957, run on the merged tree.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "CI: uji backend di main (M1197)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1197"
   },
   {
    "errors": [],
@@ -57910,6 +57960,31 @@
     "83bef6b57"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/pattern-scan-screen-without-page",
+   "finding_id": "pattern-scan-screen-without-page",
+   "title": "Pattern Scan: a screen is stored though its page is closed",
+   "errors": [],
+   "finding": "CP250: press Screen and close the tab, put the computer to sleep, or lose the connection, before and after the first timeframe ends: every timeframe is stored with its candles; with the page open the worker gets no more questions than before; two people screening the same data make one scan; a failing timeframe does not keep the others.",
+   "fix_note": "",
+   "author_test": "By its author only: test_pattern_scan.py, four tests.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md CP250",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "c3a184905"
+   ],
+   "from": "feature"
   }
  ]
 }

@@ -10,6 +10,17 @@
 - **Not read back:** the page as a signed-in user.
 - **What the live site sees:** nothing (`6c739f7f`).
 
+## 2026-12-26 — EXEC-CHART-PATTERNS CP249 (ERRORS M1430, M1431): a Loose Screen is stored again; the beta (`edge-bff`) on `e6c92fe26`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Pasang perbaikan scan Loose ini ke beta sekarang?", asked with the cause, what is fixed, what it reaches and that Loose is to be pressed once more after it.
+- **What moved:** edge-bff reads up to 64 MB of one answer of the pattern-worker (16 before), says a refusal in its log, and the page asks again after a lost answer; the login script knows the candles' table (a script, not run). No database, no variable.
+- **Sync (13:13 UTC):** `origin/main` `7c4fe0530` (records of another session), contained; the beta on `a3d2cf6ed` (edge-bff `1dc51be2`, the new Screener's logos); pattern-worker asleep, no scan and no user job running.
+- **`main` `7c4fe0530` → `e6c92fe26`** (fast-forward, 13:14:21 UTC): **`edge-bff` (the beta) `e57197cc`** SUCCESS (`/version` `e6c92fe26` at 13:14:53, `/ready` 200); pattern-worker `8358b095` (its README is in its watch paths: the same code; `threads=10`, limits 20 vCPU and 4 GB read back); screener-worker SKIPPED.
+- **Rollback:** redeploy `1dc51be2` (a Loose Screen is then refused again).
+- **Checks before, on the merged code:** the scan's 47 server tests, the Screener's 43, the login script's in five files, 103 unit tests, the page's screen steps; a 17 MB answer refused by the code before with the same words as on the beta. An answer of Loose's size read in 0.7 s and 78 MB (this session's machine).
+- **Not read back:** a Loose Screen on the beta: the user's (this session has no sign-in).
+- **What the live site sees:** nothing: `6c739f7f`.
+
 ## 2026-12-26 — ERRORS M1256, UD923, UD925: the new Screener's logos in their circle, three usual columns, Minervini among stocks of Rp 5 billion a day; `screener-table` `7079e98f`, the beta (`edge-bff`) on `a3d2cf6ed`
 
 - **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perbaikan logo dan tiga kolom ini ke beta?", asked with pictures of the page, what was never tried before (the logos, the page as a signed-in user), the order of the two steps, the recalculation of about 9 minutes and that the live site does not change.
@@ -33,6 +44,13 @@
 - **CI of `8fe5cc079`:** image builds and Record statuses green; Backend tests, the look-ahead gate and Generated files cancelled by this push; read on `6eb104e32`.
 - **What the live site sees:** nothing: `6c739f7f`.
 
+## 2026-12-26 — UD723 (ERRORS M1177): postgres-memory-cron `75a5e462`, the cleaning of the Postgres memory counts only this database's crons
+
+- **The user's words (2026-12-26):** "Perbaiki pembersihnya", to "Boleh saya perbaiki dan pasang pembersih memori ini?", asked with the cause, what is uploaded and that Postgres is not restarted; then "ini tidak akan impact dalam hal seberapa cepat saat di load kan?", answered with the measurement in M1177.
+- **postgres-memory-cron `75a5e462`** SUCCESS 12:41:31 UTC (`apps/postgres-memory-cron/deploy.sh`, `scripts/restart_postgres.py` of `e5f28928a`); `cronSchedule` `15,45 * * * *` read back; no variable changed. Rollback: `git show 90f2ca93c:scripts/restart_postgres.py` uploaded the same way (`c97b0bc7` was that version).
+- **Read back:** the tick of 12:46 UTC reads every service's settings (no `unread` line) and no longer names asset-publisher; it waits for the end of the B6 window (13:20 UTC). The tick of 13:49 UTC cleaned: 1.94 to 0.24 GB in 2.4 s, `crons_elsewhere` asset-publisher at 13:35.
+- **What the sites see:** nothing.
+
 ## 2026-12-26 — EXEC-CHART-PATTERNS CP246 (ERRORS M1427, M1428): Pattern Scan's running screen, Stage menu, Detection settings; the beta (`edge-bff`) on `8fe5cc079`; pattern-worker with ten threads
 
 - **The user's words (2026-12-26):** "Pasang keduanya", to "Pasang tampilan baru ini ke beta dan naikkan mesin scan dari 2 ke 6 prosesor sekarang?"; then "memori ini tidak akan selalu stuck kan ketika dia selesai melakukan scan, maka akan kembali turun? jadikan 10 processor saja" and "Itu dari saya, dan saya merubah prosesor jadi 20. Tapi untuk kita pakai 10 prosesor saja."
@@ -44,6 +62,15 @@
 - **Rollback:** redeploy edge-bff `81720b61`; `PATTERN_THREADS` back to 2.
 - **Checks before, on the merged code:** 142 server tests, the page's look check 55 steps, 102 unit tests. **Not read back:** the page as the signed-in admin; a screen with ten threads.
 - **What the live site sees:** nothing: `6c739f7f`.
+
+## 2026-12-26 — UD660 (ERRORS M1196): Loaders' brokers told apart by colour, its days green and red; the Radar's seven boxes to read only; the beta (`edge-bff`) on `807c77255`
+
+- **The user's words (2026-12-26):** "Pakai Usulan 1", then "Pasang ke beta", to "Boleh saya pasang warna Loaders dan kotak Radar ini ke beta sekarang?".
+- **Sync (12:17 UTC):** `origin/main` `c2e442e2f`, contained and running on the beta (`4bbcf9a6`); nothing WAITING or BUILDING; `origin/live` `6c739f7fc`.
+- **Push of `main` 12:17:41 UTC, a fast-forward to `807c77255`: `edge-bff` deployment `81720b61` SUCCESS by 12:18:31.** Rollback: `4bbcf9a6`, the Pattern Scan session's push of 12:01 UTC (EXEC-CHART-PATTERNS CP245, ERRORS M1425 and M1426), the entry below. screener-worker and pattern-worker SKIPPED (no file they watch). No variable, no migration, no upload.
+- **What it carries:** `5fc2dd7c4` (Loaders) and `e7c511295` (the Radar's boxes), with their records; the rest of `main` was on the beta already.
+- **Read back:** `/version` `807c77255`, `/ready` ready; the Terminal's script and style as served are the ones checked before the push, byte for byte; the Radar's script holds no pressable box; no error in the log. The signed-in page is not opened by the agent.
+- **What the live site sees:** nothing; it stays on `6c739f7fc`.
 
 ## 2026-12-26 — EXEC-CHART-PATTERNS CP245 (ERRORS M1425, M1426): Pattern Scan's filters; the beta (`edge-bff`) on `c2e442e2f`
 
@@ -97,6 +124,13 @@
 - **Not read back:** the page as the signed-in admin and the click with real prices, and no scan by the new engine: this session has no sign-in and makes none for the user. The first Screen is the user's (CP244); until it, the page shows the old engine's results and a chart reads its files as before.
 - **What the live site sees:** nothing: `6c739f7f`. **Not changed:** terminal-api, the publisher, backtest-worker, alert-worker.
 - **CI of `394d2ea03`:** image builds, Backtest page smoke and Record statuses green; Backend tests, the look-ahead gate and Generated files cancelled by the push of `ac7f499eb` 8 minutes later (another session's new Screener, this commit in it), and again there by its records' push `2c8d525b2`: read on that commit.
+
+## 2026-12-26 — a test of the tabs put right (ERRORS M1176, red on the CI); the beta (`edge-bff`) on `e5a2c6b10`
+
+- **The user's words (2026-12-26):** "Dorong ke main", to "Boleh saya dorong perbaikan tes ini ke `main`?", asked with the cause and that the beta deploys again with the same content.
+- **Sync (11:24 UTC):** `origin/main` `add76fdad` (another session's UD659, edge-bff `5b668214`, on the beta since 11:21 UTC), contained; nothing WAITING or BUILDING.
+- **`main` `add76fdad` → `e5a2c6b10`** (fast-forward): **`edge-bff` (the beta) `d64aadab`** SUCCESS 11:25:01 UTC (`/version` `e5a2c6b10`, `/ready` ready). One test file and two documents; nothing a person sees. Rollback: redeploy `5b668214`.
+- **What the live site sees:** nothing (`6c739f7f`).
 
 ## 2026-12-26 — UD659 (ERRORS M1195): the Radar's filters by icon and name, and which filters found a stock; the beta (`edge-bff`) on `add76fdad`
 
