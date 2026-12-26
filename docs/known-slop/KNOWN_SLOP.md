@@ -1188,6 +1188,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1340 | Chart patterns: the sideways channel draws its lines at the farthest wicks and misses most channels the eye sees (found by the main agent, 2026-12-25; fixed, not deployed) | KS-19 |
 | M1341 | Chart patterns: a sideways box that breaks down counts its middle crossings otherwise than one that breaks up (found by the main agent, 2026-12-26; fixed, never deployed) | KS-24 |
 | M1342 | Chart patterns: one sideways channel is shown twice, the second time with its line pulled up by the first try at a breakout (found by the user, 2026-12-26; fixed, not deployed) | KS-19 |
+| M1343 | Chart patterns: the first bar of a sideways box, and the touch that becomes the breakout, count as swings (found by the user, 2026-12-26; fixed, not deployed) | KS-19 |
 | M1401 | Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (agents_20261225-tf-r1, 3 findings) | KS-16, KS-19 |
 | M1402 | The Terminal's broker-lot Flow indicators mix pre-split broker lots with post-split prices (the mechanism of M450, wider than the Broker Inventory window of UD619) (agents_20261225-tf-r1, 3 findings) | KS-19, KS-24 |
 | M1403 | Trade Flow conditions on sessions the trade flow does not cover are silently empty in the Screener and the Backtest (agents_20261225-tf-r1, 4 findings) | KS-14, KS-16, KS-21 |

@@ -555,13 +555,15 @@ LIMITS_S = [
     ('maxStep', 'step', 'max', False, None, 'the greatest step from one top at the breakout line to the next (share of the height)'),
     # gallery SM6: "A dan B biasanya tidak menyentuh (either close atau wicknya) garis horizontal yang sama"
     ('maxFar', 'far', 'max', False, None, 'the same at the other line'),
+    # gallery SM7: "titik A kurang jelas that they are a swing high"
+    ('minReal', 'real', 'min', True, None, 'its real swings: turns the price came to and left again'),
     ('minLeg', 'leg', 'min', False, None, 'the bars from one line to the other, on average'),
 ]
 ACCEPT_S = {'Y', 'F'}
 REFUSE_S = {'A', 'L', 'M', 'C', 'N'}
 # maxShare 1: its start had been .6, the tallest the agent had looked for, and stood as a limit no answer had set; of the 11 answered
 # boxes higher than half the range around them 10 were accepted (EXEC CP227)
-BASE_S = {p: {'minBars': 20, 'maxBars': 80, 'minTouches': 4, 'minEach': 2, 'minSwings': 3, 'maxOneSide': 0.6, 'minCross': 3, 'maxSlope': 0.6, 'maxBow': 0.3, 'minHeightAtr': 1, 'maxShare': 1, 'minEntryBars': 0, 'maxHead': 0.1, 'maxHalves': 2, 'minTurns': 0, 'maxLevel': 1, 'maxStep': 1, 'maxFar': 1, 'minLeg': 0} for p in ('strict', 'loose')}
+BASE_S = {p: {'minBars': 20, 'maxBars': 80, 'minTouches': 4, 'minEach': 2, 'minSwings': 3, 'maxOneSide': 0.6, 'minCross': 3, 'maxSlope': 0.6, 'maxBow': 0.3, 'minHeightAtr': 1, 'maxShare': 1, 'minEntryBars': 0, 'maxHead': 0.1, 'maxHalves': 2, 'minTurns': 0, 'maxLevel': 1, 'maxStep': 1, 'maxFar': 1, 'minReal': 0, 'minLeg': 0} for p in ('strict', 'loose')}
 # the limits the boxes passed over may move: what they differ in from the accepted ones. Not the height (maxShare), though the eye
 # passed tall boxes over: the user on gallery SE7, "Kalau semakin tinggi atau gapnya semakin tinggi, then it's likely a main time
 # frame sideways", so only an answer may bound it
@@ -573,6 +575,8 @@ EYE_S = {n: ('minBars', 'minCross', 'maxBow', 'minLeg', 'maxStep', 'minTouches')
 # left out: 39 of the 49 engine's boxes of the chart's own timeframe they show are right, against 44 of 60 without them (EXEC CP229)
 COST_WRONG_S, COST_PASSED_S, PAY_S, MOVES_S = 1.5, 0.5, 2, 3
 NEAR_S = 2
+# three real swings: A, the turn at the other line, B (the user's sketches of galleries SM5 and SM6 and the words on SM7)
+REAL_S = 3
 # the Strict limits of the last gallery that met its target (SM6, 20 of 24 accepted, EXEC CP230): the derivation may only tighten them.
 # After SM3 (22 of 24) each new answer set widened some, nobody had judged the boxes that then came in, and SM4 gave 17 and SM5 14.
 # Replace them when a later gallery meets its target, with the limits it was drawn with
@@ -655,8 +659,19 @@ def sideways_blocks(doc, passed):
             near = min(inside) if lim[2] == 'min' else max(inside)
             said[lim[0]] = tighter(lim, said.get(lim[0], BASE_S['loose'][lim[0]]), round((i[lim[1]] + near) / 2, 3))
     level = said.pop('maxFar', None)      # tops and bottoms A and B level: asked of the chart's own timeframe alone (below)
+    # a channel complete on both lines (`channel_full`, the user on HYPE/USDT with gallery SM7): the boxes the user drew that are longer,
+    # more bent or less level at one more turn than a common box may be. Their four real swings in a row stand on the lines; as near to
+    # them (maxFull), a box is excused from those three limits and may be as long as the longest of them (fullBars). The derivation
+    # reads such a box as if it kept them
+    common = HELD_S['SIDEWAYS_LIMITS']
+    over = [i for i in items if i.get('drawn') and (i['bars'] > common['maxBars'] or i['bow'] > common['maxBow'] or level is not None and i['far'] > level)]
+    full = {'maxFull': rounded(('maxFull', 'full', 'max', False), max(i['full'] for i in over)), 'fullBars': max(i['bars'] for i in over)} if over else {'maxFull': 0, 'fullBars': 0}
+    if full['maxFull'] >= 1:
+        raise SystemExit('chart_pattern_limits: a box the user drew passes neither as a common channel nor as a complete one')
+    excused = lambda i: i if i['full'] > full['maxFull'] else {**i, 'bars': min(i['bars'], common['maxBars']), 'bow': min(i['bow'], common['maxBow']), 'far': min(i['far'], level if level is not None else 1)}
+    items, seen = [excused(i) for i in items], [excused(i) for i in passed['items']]
     count = lambda a: sum(1 for i in told if i['answer'] == a)
-    lines = [f'/* The sideways channel (CP221 to CP230): galleries SE1 to SE8 (boxes the agent drew by eye), SM1 to SM6 (the engine\'s own; labels/sideways.json), and the {len(passed["items"])} boxes its eye passed over on the same charts',
+    lines = [f'/* The sideways channel (CP221 to CP232): galleries SE1 to SE8 (boxes the agent drew by eye), SM1 to SM7 (the engine\'s own; labels/sideways.json), and the {len(passed["items"])} boxes its eye passed over on the same charts',
              f'   (labels/sideways_passed.json). size: a box whose height, as a share of the range of its bars and the ones before it, times its bars is under {size} is a lower timeframe\'s; right for {right(size)} of {len(told)} accepted boxes (Y {count("Y")}, F {count("F")}). */']
     fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in d.items()) + ' }'
     # the lower timeframe's first: a box of the chart's own timeframe is the greater one, so its least length is no shorter
@@ -665,7 +680,7 @@ def sideways_blocks(doc, passed):
         part = [{**i, 'answer': 'Y' if i['answer'] in ACCEPT_S else i['answer'], 'type': 'sideways'} for i in items if side(i)]
         text = block(name, title, part, LIMITS_S, REFUSE_S, BASE_S, unsure={'R'})
         limits = {p: {k: json.loads(v) for k, v in (x.split(': ') for x in re.search(rf'  {p}: {{ ([^}}]+) }}', '\n'.join(text)).group(1).split(', '))} for p in ('strict', 'loose')}
-        gone, notes = [i for i in passed['items'] if side(i)], []
+        gone, notes = [i for i in seen if side(i)], []
         for p in limits:
             floor = {**PUBLIC_S, **FLOOR_S.get(name, {}), 'minEntryBars': spike, **said}
             floor['minBars'] = max(floor['minBars'], least[p])
@@ -689,6 +704,10 @@ def sideways_blocks(doc, passed):
             left = lambda f: sum(1 for i in part if f(i) and all(passes(i, l, limits['strict'][l[0]]) for l in LIMITS_S))
             mine = lambda i: i['gallery'].startswith('SM')
             notes.append(f'   A and B on one line, from the {len(drawn)} boxes the user drew or praised and the ones refused for it: Strict {{ maxStep: {limits["strict"]["maxStep"]}, maxFar: {limits["strict"]["maxFar"]} }}, Loose {{ maxFar: {limits["loose"]["maxFar"]} }}; Strict shows {left(lambda i: i["answer"] == "Y")} accepted and {left(lambda i: i["answer"] != "Y")} unsure or refused, of the engine\'s own galleries {left(lambda i: i["answer"] == "Y" and mine(i))} and {left(lambda i: i["answer"] != "Y" and mine(i))}.')
+        if name == 'SIDEWAYS_LIMITS':
+            limits['strict']['minReal'] = REAL_S
+            show = lambda want: sum(1 for i in part if (i['answer'] == 'Y') == want and all(passes(i, l, limits['strict'][l[0]]) for l in LIMITS_S))
+            notes.append(f'   Strict alone, the user\'s word (gallery SM7): {{ minReal: {REAL_S} }}, A, the turn at the other line and B; {show(True)} accepted and {show(False)} unsure or refused boxes left as they were drawn. A complete channel: {fmt(full)}, from the {len(over)} boxes the user drew that a common one\'s limits refuse.')
         held = {l[0]: HELD_S[name][l[0]] for l in LIMITS_S if l[0] in HELD_S.get(name, {}) and tighter(l, limits['strict'][l[0]], HELD_S[name][l[0]]) != limits['strict'][l[0]]}
         limits['strict'].update(held)
         if held:
@@ -699,7 +718,7 @@ def sideways_blocks(doc, passed):
         head = [x for x in text if not x.startswith(('export', '  strict', '  loose', '}'))]
         head[-1] = head[-1].removesuffix(' */')
         notes[-1] += ' */'
-        lines += head + notes + [f'export const {name} = {{', f'  strict: {fmt(limits["strict"])},', f'  loose: {fmt(limits["loose"])},'] + ([f'  size: {size},'] if name == 'SIDEWAYS_LOW_LIMITS' else []) + ['} as const;']
+        lines += head + notes + [f'export const {name} = {{', f'  strict: {fmt({**limits["strict"], **(full if name == "SIDEWAYS_LIMITS" else {"maxFull": 0, "fullBars": 0})})},', f'  loose: {fmt({**limits["loose"], **(full if name == "SIDEWAYS_LIMITS" else {"maxFull": 0, "fullBars": 0})})},'] + ([f'  size: {size},'] if name == 'SIDEWAYS_LOW_LIMITS' else []) + ['} as const;']
     return lines
 
 

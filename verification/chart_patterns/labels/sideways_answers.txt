@@ -72,3 +72,19 @@ SM6 u01=Y u02=R u03=R u04=F u05=F u06=Y u07=Y u08=L u09=Y u10=Y u11=Y u12=F u13=
 "yang ragu adalah A dan B biasanya tidak menyentuh (either close atau wicknya) garis horizontal yang sama. Misal A 97 tapi B 92"
 # the sketch: twice a box of two lines; on the left two tops A and B at the upper line with a bottom between them, on the right two
 # bottoms A and B at the lower line with a top between them
+
+# Gallery SM7 (CP231, the engine's own boxes, Strict, sent 2026-12-26), answered by the user 2026-12-26, as pasted, with six pictures
+SM7 v01=Y v02=Y v03=N v04=R v05=F v06=F v07=F v08=Y v09=F v10=F v11=F v12=Y v13=F v14=F v15=R v16=L v17=R v18=Y v19=F v20=F v21=F v22=Y v23=Y v24=Y
+v03 (on the picture): di tolak karna tidak ada 1 pun (minimla bahkan 2) menyentuh horizontnal line bawah
+v04: sama, horizontal line bawah tidak di sentuh, tapi sekalinya di snetuh malah langsung breakout..
+v08: ini di terima, hiroznlta line bawah di  snetuh 2 x dengan jarak antara titik cukup jauh sblm dia breakout
+v15: titik A kurang jelas that they are a swing high
+v16 (on the picture): garis merah yang benar, swing high 1 dan 2 quite pop
+"actually kalo kamu note kita ada indikator EDGE price structure, maybe bisa dipakai juga" and "hype 15 menit"
+# the pictures: v03, an arrow at the box's first bar, two candles over the low before it; v16, red lines from the second blue point on, the
+# upper one at the second top; HYPE/USDT 15 minutes in the Terminal with EDGE Price Structure on, the stretch 21 Dec 2026 18:15 to
+# 22 Dec 10:30 framed: swing low LL 64.10, swing high LH, swing low HL 64.25, swing high LH, then the fall; two red lines over it, the
+# upper at the two highs (about 65.6), the lower at the first low
+# a second HYPE/USDT 15 minutes picture sent right after it, no words: EDGE Price Structure on, the stretch 11 Dec 2026 17:45 to 13 Dec 01:45
+# framed; two red lines, the upper over Swing High HH (about 23:00), HH (07:15) and a high at 14:30 of 12 Dec, the lower under Swing Low HL
+# (03:15) and LL (18:30); the price leaves upwards after the frame

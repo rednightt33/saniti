@@ -22,7 +22,7 @@ function series(swings: number, to: number, per = 4): number[] {
   return c;
 }
 /* the rules under test stand on limits written here, so a new answer set (calibration.ts) moves no test */
-const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minEach: 1, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6, minEntryBars: 0, maxHead: 1, maxHalves: 2, minTurns: 0, maxLevel: 1, maxStep: 1, maxFar: 1, minLeg: 0 };
+const LIMITS = { minBars: 20, maxBars: 86, minTouches: 4, minEach: 1, minSwings: 4, maxOneSide: 0.5, minCross: 4, maxSlope: 0.6, maxBow: 0.3, minHeightAtr: 1, maxShare: 0.6, minEntryBars: 0, maxHead: 1, maxHalves: 2, minTurns: 0, maxLevel: 1, maxStep: 1, maxFar: 1, minReal: 0, maxFull: 0, fullBars: 0, minLeg: 0 };
 const ONLY: PatternConfig = { ...FLAG_V0, families: ['sideways'], sideways: { ...FLAG_V0.sideways, main: LIMITS, low: LIMITS, lowerTfSize: 8 } };
 const limits = (o: Partial<typeof LIMITS>): PatternConfig => ({ ...ONLY, sideways: { ...ONLY.sideways, main: { ...LIMITS, ...o }, low: { ...LIMITS, ...o } } });
 const confirmed = (r: ScanResult) => r.patterns.filter(p => p.times.confirmed !== null && !p.duplicateOf);
@@ -157,11 +157,11 @@ test('sideways channel: both halves of the box reach both lines (halves_apart), 
 });
 
 test('sideways channel: a box reads the same from both sides, a close on its middle included (ERRORS M1341)', async () => {
-  const { boxFigures, boxTurns, halvesApart, levelOf, stepOf } = await import('../src/sideways.ts');
+  const { boxFigures, boxTurns, halvesApart, levelOf, realSwings, stepOf } = await import('../src/sideways.ts');
   /* closes that stop on the middle on their way: 105 of 100 to 110 */
   const C = [100, 105, 110, 105, 104, 105, 106, 105, 100, 105, 110, 107, 105, 103, 100, 105, 110, 105, 105, 108], b = fromCloses(C), S = FLAG_V0.sideways, e = C.length - 1, neg = (v: number[]) => v.map(x => -x);
   const up = { d: 1 as const, hi: b.H, lo: b.L, cl: b.C, op: b.O }, down = { d: -1 as const, hi: neg(b.L), lo: neg(b.H), cl: neg(b.C), op: neg(b.O) };
-  const read = (v: typeof up | typeof down, top: number, bot: number) => { const f = boxFigures(v as never, 0, e, top, bot, 1, S); return { touches: f.touches, swings: f.swings, cross: f.cross, one: f.oneSide, slope: Math.abs(f.slope), bow: Math.abs(f.bow), halves: halvesApart(v, 0, e, top, bot), ...boxTurns(v, 0, e, top, bot, 0.6), level: levelOf(v, 0, e, top, bot, 0.4), step: stepOf(v, 0, e, top, bot, 0.6, v.d === 1 ? 'top' : 'low'), far: stepOf(v, 0, e, top, bot, 0.6, v.d === 1 ? 'low' : 'top') } };
+  const read = (v: typeof up | typeof down, top: number, bot: number) => { const f = boxFigures(v as never, 0, e, top, bot, 1, S); return { touches: f.touches, swings: f.swings, cross: f.cross, one: f.oneSide, slope: Math.abs(f.slope), bow: Math.abs(f.bow), halves: halvesApart(v, 0, e, top, bot), ...boxTurns(v, 0, e, top, bot, 0.6), level: levelOf(v, 0, e, top, bot, 0.4), step: stepOf(v, 0, e, top, bot, 0.6, v.d === 1 ? 'top' : 'low'), far: stepOf(v, 0, e, top, bot, 0.6, v.d === 1 ? 'low' : 'top'), ...(({ real, held, full }) => ({ real, held: +held, full }))(realSwings(v, 0, e, top, bot, 0.5)) } };
   const a = read(up, 110, 100), z = read(down, -100, -110);
   for(const k of Object.keys(a) as (keyof typeof a)[]) assert.ok(Math.abs(a[k] - z[k]) < 1e-9, `${k}: ${a[k]} read up, ${z[k]} read down`);
   assert.ok(a.cross >= 4, JSON.stringify(a));
@@ -199,4 +199,26 @@ test('sideways channel: a box starts on one of its lines, and a second try at th
   assert.equal(near.filter(p => (p.times.confirmed as number) > 125).length, 1, show(scanPatterns(after(109), limits({ maxShare: 1 }))));
   assert.ok(far.length >= near.length);                                                      // back past the middle: what forms next may be a box of its own
   for(const p of [...near, ...far]){ const b = after(109), s = p.anchors[0].index, up = p.lines.find(l => l.role === 'upper')!.a.price, dn = p.lines.find(l => l.role === 'lower')!.a.price, z = FLAG_V0.sideways.touchZone * (up - dn); assert.ok(b.H[s] >= up - z - 1e-9 || b.L[s] <= dn + z + 1e-9, `${s}`) }
+});
+
+test('sideways channel: a real swing is a turn the price came to and left again (the user on gallery SM7)', async () => {
+  const { realSwings } = await import('../src/sideways.ts');
+  const leg = (P: number[]) => P.slice(1).flatMap((p, j) => Array.from({ length: 6 }, (_, i) => P[j] + (p - P[j]) * i / 6)).concat(P[P.length - 1]);
+  /* the box starts at the 6 bars' end of `before`; its bars run through `P` */
+  const read = (before: number, P: number[]) => { const b = fromCloses(leg([before, ...P])), s = 6, e = b.C.length - 1, C = b.C.slice(s), top = Math.max(...C), bot = Math.min(...C); return realSwings({ cl: b.C, op: b.O, hi: b.C, lo: b.C } as never, s, e, top, bot, 0.5) };
+  const real = (before: number, P: number[]) => read(before, P).real;
+  assert.equal(real(100, [110, 100, 110, 100]), 3);                        // the price rose to the first top: A, the bottom, B; the last leg is the way out
+  assert.equal(real(120, [110, 100, 110, 100]), 2);                        // it fell through the first bar on its way down: no swing high (v15)
+  assert.deepEqual([read(120, [110, 100, 109, 100]).held, read(120, [109, 100, 110, 100]).held], [false, true]);   // and no line stands on it (v16)
+  assert.equal(read(90, [100, 110, 101, 110]).held, false);                // the first candles of a rise are no swing low (v03)
+  /* two tops and two bottoms in a row on the lines: complete, one more top that stops short does not undo it (HYPE/USDT) */
+  assert.ok(read(100, [110, 100, 110, 100, 106, 100]).full < 1e-9); assert.equal(read(100, [110, 100, 110]).full, 1); assert.ok(Math.abs(read(100, [110, 100, 107, 100, 107, 100]).full - 0.3) < 1e-9);
+  const B = fromCloses(series(9, 125)), all = confirmed(scanPatterns(B, limits({}))), most = Math.max(...all.map(p => p.fingerprint.real_swings as number));
+  assert.ok(all.length > 0 && confirmed(scanPatterns(B, limits({ minReal: 3 }))).every(p => (p.fingerprint.real_swings as number) >= 3)); assert.equal(confirmed(scanPatterns(B, limits({ minReal: most + 50 }))).length, 0);
+});
+
+test('sideways channel: only a channel complete on both lines may be longer than maxBars, up to fullBars', () => {
+  const wave = Array.from({ length: 111 }, (_, i) => { const x = i % 20; return 100 + (x <= 10 ? x : 20 - x) }), B = fromCloses([...Array.from({ length: 70 }, (_, i) => 104 + (i % 2) * 0.4 - (70 - i) * 0.3), ...wave, 103, 106, 113, 114, 115]);
+  const longest = (o: Partial<typeof LIMITS>) => Math.max(0, ...confirmed(scanPatterns(B, limits({ maxShare: 1, maxBars: 60, ...o }))).map(p => p.fingerprint.box_bars as number));
+  assert.ok(longest({}) <= 60); const l = longest({ maxFull: 0.05, fullBars: 100 }); assert.ok(l > 60 && l <= 100, String(l));
 });

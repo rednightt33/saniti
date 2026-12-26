@@ -342,10 +342,19 @@ def test_the_sideways_limits_hold_the_users_definition_and_loose_shows_all_stric
         assert max(level) <= _sideways(text, 'SIDEWAYS_LIMITS')[0]['maxStep'] <= max(level) + 0.002
         # Strict is never wider than in the last gallery that met its target
         assert all(L.tighter(l, _sideways(text, n)[0][l[0]], held[l[0]]) == _sideways(text, n)[0][l[0]] for n, held in L.HELD_S.items() for l in L.LIMITS_S if l[0] in held)
-        # the box the user drew over another (kind case) passes both
-        drawn = [i for i in doc[0]['items'] if i['kind'] == 'case' and i['answer'] == 'Y' and i['swings'] >= 4]
-        assert all(L.passes(i, l, _sideways(text, 'SIDEWAYS_LIMITS')[1][l[0]]) for i in drawn for l in L.LIMITS_S)
-        assert all(L.passes(i, l, _sideways(text, 'SIDEWAYS_LIMITS')[0][l[0]]) for i in drawn for l in L.LIMITS_S if l[0] != 'maxFar')
+        # every box the user drew with lines of their own passes Strict (galleries SE8 to SM7, HYPE/USDT), as a common channel or as a
+        # complete one; the ones they praised pass Loose
+        main = _sideways(text, 'SIDEWAYS_LIMITS')
+        EXCUSED = {'bars': 'fullBars', 'bow': None, 'far': None}
+
+        def holds(i, p):
+            full = i['full'] <= p['maxFull']
+            return all(L.passes(i, l, p[l[0]]) or full and l[1] in EXCUSED and (EXCUSED[l[1]] is None or i[l[1]] <= p[EXCUSED[l[1]]]) for l in L.LIMITS_S)
+        drawn = [i for i in doc[0]['items'] if i.get('drawn')]
+        if all(i['swings'] >= 4 for i in drawn):                 # not in the copy this test spoils above
+            assert len(drawn) >= 5 and all(holds(i, main[0]) for i in drawn), [i['id'] for i in drawn if not holds(i, main[0])]
+            assert all(holds(i, main[1]) for i in doc[0]['items'] if i['kind'] == 'case' and i['answer'] == 'Y')
+        assert main[0]['minReal'] >= 3 and 0 < main[0]['maxFull'] < main[0]['maxStep'] and main[0]['fullBars'] >= main[0]['maxBars']
         spike = min(i['entry'] for i in doc[0]['items'] if i['answer'] in L.ACCEPT_S)
         assert spike >= 3 and all(p['minEntryBars'] >= spike for n in ('SIDEWAYS_LIMITS', 'SIDEWAYS_LOW_LIMITS') for p in _sideways(text, n))
 

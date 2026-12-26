@@ -8,7 +8,7 @@
        verification/chart_patterns/sideways_answer_labels.ts */
 import fs from 'node:fs';
 import { FLAG_V0 } from '../../apps/edge-bff/chartpatterns/src/index.ts';
-import { boxFigures, boxTurns, entryBars, halvesApart, levelOf, stepOf } from '../../apps/edge-bff/chartpatterns/src/sideways.ts';
+import { boxFigures, boxTurns, entryBars, halvesApart, levelOf, realSwings, stepOf } from '../../apps/edge-bff/chartpatterns/src/sideways.ts';
 import { F } from '../../apps/edge-bff/terminal/src/calc/indicators.ts';
 import { loadFrom, type Stock } from './replay.ts';
 import { marksOf, range } from './sideways_eye.ts';
@@ -26,14 +26,20 @@ export function answered() {
       out.push({ id: k.id, gallery: 'S' + tag, answer, sure: m.sure, set: w.set, ticker: w.ticker, s, a, t: a + k.bars, dir: k.dir }) }
   }
   /* the galleries of the engine's own boxes (sideways_gallery.ts): the key names the box */
-  for(const tag of ['SM1', 'SM2', 'SM3', 'SM4', 'SM5', 'SM6']) for(const k of JSON.parse(fs.readFileSync(V + `out/key-${tag}.json`, 'utf8')).items){ const s = loadFrom(V + 'datasets/' + k.set, k.ticker) as Stock, answer = answers.get(k.id);
+  for(const tag of ['SM1', 'SM2', 'SM3', 'SM4', 'SM5', 'SM6', 'SM7']) for(const k of JSON.parse(fs.readFileSync(V + `out/key-${tag}.json`, 'utf8')).items){ const s = loadFrom(V + 'datasets/' + k.set, k.ticker) as Stock, answer = answers.get(k.id);
     if(!answer) throw new Error(`sideways_answer_labels: no answer for ${k.id}`);
     out.push({ id: k.id, gallery: tag, answer, sure: 'E', set: k.set, ticker: k.ticker, s, a: s.T.indexOf(k.start), t: s.T.indexOf(k.breakout), dir: k.dir }) }
   /* a box the user drew on a gallery's picture: g17, "ini bisa jadi fat sideways, start dr garis merah": the same breakout, its
      start at the low the red line begins at, 36 candles before the box shown */
   /* t01, "line atas mulai dari titik merah eharusnya": the red line starts 12 candles after the box shown, at its first top, and the
      price closes over it 3 candles before the breakout shown */
-  for(const c of [{ of: 'g17', id: 'g17 (the user\'s red lines)', back: 36, early: 0 }, { of: 't01', id: 't01 (the user\'s red line)', back: -12, early: 3 }]){ const x = out.find(q => q.id === c.of)!; out.push({ ...x, id: c.id, answer: 'Y', sure: 'U', a: x.a - c.back, t: x.t - c.early }) }
+  for(const c of [{ of: 'g17', id: 'g17 (the user\'s red lines)', back: 36, early: 0 }, { of: 't01', id: 't01 (the user\'s red line)', back: -12, early: 3 }, { of: 'v16', id: 'v16 (the user\'s red lines)', back: -5, early: 0 }]){ const x = out.find(q => q.id === c.of)!; out.push({ ...x, id: c.id, answer: 'Y', sure: 'U', a: x.a - c.back, t: x.t - c.early }) }
+  /* two boxes the user drew on HYPE/USDT 15 minutes in the Terminal (2026-12-26, with gallery SM7): the bars between their red lines,
+     to the first close outside them */
+  if(fs.existsSync(V + 'datasets/hype_15m/HYPEUSDT.json')){
+    const s = loadFrom(V + 'datasets/hype_15m', 'HYPEUSDT') as Stock, at = (t: string) => s.T.indexOf(t);
+    for(const [id, from, to] of [['HYPE 15m 21-22 Dec (the user\'s red lines)', '2026-12-21T20:30', '2026-12-22T05:15'], ['HYPE 15m 11-13 Dec (the user\'s red lines)', '2026-12-11T21:45', '2026-12-13T00:00']]) out.push({ id, gallery: 'SM7', answer: 'Y', sure: 'U', set: 'hype_15m', ticker: 'HYPEUSDT', s, a: at(from), t: at(to), dir: -1 });
+  }
   return out;
 }
 /** the boxes the user refused with a reason, and the figure that reads it. g04: "garis horizontal tidak sejajar dengan titik panah
@@ -46,7 +52,7 @@ const NAMED: Record<string, string> = { g04: 'halves', s13: 'level', u02: 'far',
 if(process.argv[1]?.endsWith('sideways_answer_labels.ts')){
   const items = answered().map(x => { const { s, a, t } = x, atr = F.atr(s as never, { length: 14 }).atr as (number | null)[]; let top = s.C[a], bot = s.C[a]; for(let i = a + 1; i < t; i++){ top = Math.max(top, s.O[i], s.C[i]); bot = Math.min(bot, s.O[i], s.C[i]) }
     const v = { d: 1 as const, hi: s.H as never, lo: s.L as never, cl: s.C as never, op: s.O as never }, f = boxFigures(v, a, t - 1, top, bot, atr[t - 1] ?? 0, FLAG_V0.sideways), z = boxTurns(v, a, t - 1, top, bot, FLAG_V0.sideways.legShare);
-    return { id: x.id, gallery: x.gallery, kind: x.sure === 'U' || PRAISED.has(x.id) ? 'case' : 'gallery', source: x.id, answer: x.answer, ...(NAMED[x.id] ? { named: NAMED[x.id] } : {}), tf: x.set.slice(4, 6), bars: f.bars, touches: f.touches, each: Math.min(f.up, f.down), swings: f.swings, one_side: num(f.oneSide), cross: f.cross, slope: num(Math.abs(f.slope)), bow: num(Math.abs(f.bow)), height_atr: num(f.heightAtr), share: num(f.share), size: num(f.size), entry: entryBars(v, a, top, bot, FLAG_V0.sideways.sideZone), head: num(f.head), halves: num(halvesApart(v, a, t - 1, top, bot)), leg: num(z.leg), turns: z.turns, level: f.share >= FLAG_V0.sideways.fatFrom ? num(levelOf(v, a, t - 1, top, bot, FLAG_V0.sideways.levelShare)) : 0, step: num(stepOf(v, a, t - 1, top, bot, FLAG_V0.sideways.legShare, x.dir >= 0 ? 'top' : 'low')), far: num(stepOf(v, a, t - 1, top, bot, FLAG_V0.sideways.legShare, x.dir >= 0 ? 'low' : 'top')) } });
+    return { id: x.id, gallery: x.gallery, kind: x.sure === 'U' || PRAISED.has(x.id) ? 'case' : 'gallery', ...(x.sure === 'U' ? { drawn: true } : {}), source: x.id, answer: x.answer, ...(NAMED[x.id] ? { named: NAMED[x.id] } : {}), tf: x.set.startsWith('idx_') ? x.set.slice(4, 6) : x.set.split('_')[1], bars: f.bars, touches: f.touches, each: Math.min(f.up, f.down), swings: f.swings, one_side: num(f.oneSide), cross: f.cross, slope: num(Math.abs(f.slope)), bow: num(Math.abs(f.bow)), height_atr: num(f.heightAtr), share: num(f.share), size: num(f.size), entry: entryBars(v, a, top, bot, FLAG_V0.sideways.sideZone), head: num(f.head), halves: num(halvesApart(v, a, t - 1, top, bot)), leg: num(z.leg), turns: z.turns, level: f.share >= FLAG_V0.sideways.fatFrom ? num(levelOf(v, a, t - 1, top, bot, FLAG_V0.sideways.levelShare)) : 0, step: num(stepOf(v, a, t - 1, top, bot, FLAG_V0.sideways.legShare, x.dir >= 0 ? 'top' : 'low')), far: num(stepOf(v, a, t - 1, top, bot, FLAG_V0.sideways.legShare, x.dir >= 0 ? 'low' : 'top')), ...(({ real, held, full }) => ({ real: held ? real : 0, full: held ? num(full) : 1 }))(realSwings(v, a, t - 1, top, bot, FLAG_V0.sideways.swingShare)) } });
   fs.writeFileSync(V + 'labels/sideways.json', '{\n "what": "EXEC CP221: the answered sideways boxes and the figures the engine reads on them (sideways_answer_labels.ts). answer: Y right, F right but a lower timeframe, M leans or bends, N no, R unsure",\n "items": [\n' + items.map(x => '  ' + JSON.stringify(x)).join(',\n') + '\n ]\n}\n');
   console.log(items.length, 'boxes');
 }
