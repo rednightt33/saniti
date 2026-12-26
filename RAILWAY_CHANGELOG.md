@@ -1,11 +1,56 @@
 # Railway changelog
 
+## 2026-12-26 — UD926: the new Screener's "Days" is "SMA length", "EMA length", "RSI length", with the value; `screener-table` `fef12b0d`, the beta (`edge-bff`) on `d6155b11f`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perubahan nama dan letak kotak ini ke beta?", asked with a picture and the HTML, the 17 indicators, what keeps the word "days", the order of the two steps, that nothing is calculated again and that the live site does not change.
+- **Sync (13:20 UTC):** `origin/main` `e6c92fe26` already in the branch and tested with; nothing WAITING or BUILDING.
+- **1. `screener-table` `fef12b0d`** SUCCESS, listening 13:20:53 UTC (CLI upload of the paths its Dockerfile copies, `d6155b11f`; it hands the page its catalog): the table in use is the one before (`2026-12-23-ae9ef50f5d1e`), nothing calculated. Rollback: redeploy `7079e98f`.
+- **2. `main` `e6c92fe26` → `d6155b11f`** (fast-forward, 13:22:50 UTC): **`edge-bff` (the beta) `af5478b9`** SUCCESS (`/version` `d6155b11f`, `/ready` 200). No variable, no migration. Rollback: redeploy `e57197cc`.
+- **Read back:** over the private network (`live_check.py`, job `da0cc3f9`, `VAR_REMOVED`): VERDICT PASS; 862 stocks; the 11 presets both Screeners have: the same 184 stocks; median 7 ms, longest 11 ms.
+- **Not read back:** the page as a signed-in user.
+- **What the live site sees:** nothing (`6c739f7f`).
+
+## 2026-12-26 — ERRORS M1256, UD923, UD925: the new Screener's logos in their circle, three usual columns, Minervini among stocks of Rp 5 billion a day; `screener-table` `7079e98f`, the beta (`edge-bff`) on `a3d2cf6ed`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang perbaikan logo dan tiga kolom ini ke beta?", asked with pictures of the page, what was never tried before (the logos, the page as a signed-in user), the order of the two steps, the recalculation of about 9 minutes and that the live site does not change.
+- **Sync (12:52 UTC):** `origin/main` `6eb104e32` (Pattern Scan of another session, on the beta by its own deploy), merged and tested with; nothing WAITING or BUILDING.
+- **1. `screener-table` `7079e98f`** SUCCESS 12:53:29 UTC (CLI upload of the paths its Dockerfile copies, `74aa4a1ea`): it answered from the old table at once and calculated everything again beside it, because the registries `main` changed are part of a figure's name. Its new table 13:02:38 UTC: 9 min 4 s, 862 stocks, 17,728 series, the job at 2.5 GB. Rollback: redeploy `1541a441`.
+- **2. `main` `6eb104e32` → `a3d2cf6ed`** (fast-forward, 13:05:07 UTC): **`edge-bff` (the beta) `1dc51be2`** SUCCESS (`/version` `a3d2cf6ed`, `/ready` 200). No variable, no migration. Rollback: redeploy `1dae3342`.
+- **Read back:** over the private network (`live_check.py`, job `c2557453`, `VAR_REMOVED`): VERDICT PASS; the line of 30 closes, the changes over 5 and 30 days and the volume for 862 of 862 stocks; Minervini 5 stocks, as on the current Screener; the 11 presets both have: the same 184 stocks; median 9 ms, longest 14 ms. The figures of
+  the three columns against the published prices by hand: 862 of 862 equal, in the agent's container before the deploy.
+- **Not read back:** the page as a signed-in user: the user's eye, the logos first.
+- **What the live site sees:** nothing (`6c739f7f`).
+
+## 2026-12-26 — EXEC-CHART-PATTERNS CP248, CP247 (ERRORS M1429): Pattern Scan's heatmap lights what the list shows; the beta (`edge-bff`) on `6eb104e32`; pattern-worker's memory limit 4 GB
+
+- **The user's words (2026-12-26):** "Pasang keduanya", to "Pasang perbaikan heatmap ke beta dan naikkan batas memori mesin scan dari 2 ke 4 GB sekarang?".
+- **Sync (12:49 UTC):** `origin/main` `8fe5cc079`, contained; the beta on it; the worker asleep since 12:44, no scan and no user job running.
+- **`main` `8fe5cc079` → `6eb104e32`** (fast-forward, 12:49:49 UTC): **`edge-bff` (the beta) `1dae3342`** SUCCESS (`/version` `6eb104e32` at 12:50:37, `/ready` 200); pattern-worker `37fb3917` SUCCESS (its README is in its watch paths: the same code); screener-worker SKIPPED.
+- **pattern-worker's limits:** memory 2 → 4 GB (`8421023f`, 12:50). That call had set the CPU limit to the plan's 24 as well: an update of one limit resets the other. Put back to the user's 20 vCPU with the memory in the same call (`46c91c39` SUCCESS 12:52, `threads=10`, data loaded 12:52:13); read back: `cpu` 20, `memoryBytes` 4,000,000,000. **For the next change: send both limits.**
+- **Seen:** the worker without work since 12:34:38 slept at 12:44:06 and then used no memory.
+- **Rollback:** redeploy edge-bff `2247c0ec`; the limits as they were (20 vCPU, 2 GB).
+- **Checks before:** the page's look check 56 steps and its border drag, 100 server tests, the generated files whose sources moved. **Not read back:** the page as the signed-in admin; a screen with ten threads.
+- **CI of `8fe5cc079`:** image builds and Record statuses green; Backend tests, the look-ahead gate and Generated files cancelled by this push; read on `6eb104e32`.
+- **What the live site sees:** nothing: `6c739f7f`.
+
 ## 2026-12-26 — UD723 (ERRORS M1177): postgres-memory-cron `75a5e462`, the cleaning of the Postgres memory counts only this database's crons
 
 - **The user's words (2026-12-26):** "Perbaiki pembersihnya", to "Boleh saya perbaiki dan pasang pembersih memori ini?", asked with the cause, what is uploaded and that Postgres is not restarted; then "ini tidak akan impact dalam hal seberapa cepat saat di load kan?", answered with the measurement in M1177.
 - **postgres-memory-cron `75a5e462`** SUCCESS 12:41:31 UTC (`apps/postgres-memory-cron/deploy.sh`, `scripts/restart_postgres.py` of `e5f28928a`); `cronSchedule` `15,45 * * * *` read back; no variable changed. Rollback: `git show 90f2ca93c:scripts/restart_postgres.py` uploaded the same way (`c97b0bc7` was that version).
 - **Read back:** the tick of 12:46 UTC reads every service's settings (no `unread` line) and no longer names asset-publisher; it waits for the end of the B6 window (13:20 UTC).
 - **What the sites see:** nothing.
+
+## 2026-12-26 — EXEC-CHART-PATTERNS CP246 (ERRORS M1427, M1428): Pattern Scan's running screen, Stage menu, Detection settings; the beta (`edge-bff`) on `8fe5cc079`; pattern-worker with ten threads
+
+- **The user's words (2026-12-26):** "Pasang keduanya", to "Pasang tampilan baru ini ke beta dan naikkan mesin scan dari 2 ke 6 prosesor sekarang?"; then "memori ini tidak akan selalu stuck kan ketika dia selesai melakukan scan, maka akan kembali turun? jadikan 10 processor saja" and "Itu dari saya, dan saya merubah prosesor jadi 20. Tapi untuk kita pakai 10 prosesor saja."
+- **Changed by the user in the dashboard (12:30 UTC):** pattern-worker's replica limit, CPU 20 vCPU (it had none), memory 2 GB as before; its redeploy `1182852b` (the same commit). `.railway/railway.ts` follows.
+- **Sync (12:33 UTC):** `origin/main` `807c77255`, contained; a deploy of another session on the beta since 12:18 UTC (edge-bff `81720b61`: Loaders' colours, the Radar's boxes); nothing WAITING or BUILDING, no scan and no user job running.
+- **`main` `807c77255` → `8fe5cc079`** (fast-forward, 12:33:40 UTC): **`edge-bff` (the beta) `2247c0ec`** SUCCESS (`/version` `8fe5cc079` at 12:34:13, `/ready` 200); pattern-worker and screener-worker SKIPPED.
+- **`PATTERN_THREADS` 2 → 10** on pattern-worker (12:34 UTC): **`6eadb32b`** SUCCESS, its log says `threads=10`, data loaded 12:34:49.
+- **Memory, before it:** the screen of 12:14 UTC with two threads peaked at 942 MiB and stood at 834 MiB after it, until the service sleeps (some ten minutes without work), when it uses none. Ten threads: about 106 MB more each on the session's own machine, so about 1.8 GB of the 2 GB at the peak: an estimate, near the limit; a higher limit is asked (EXEC CP247).
+- **Rollback:** redeploy edge-bff `81720b61`; `PATTERN_THREADS` back to 2.
+- **Checks before, on the merged code:** 142 server tests, the page's look check 55 steps, 102 unit tests. **Not read back:** the page as the signed-in admin; a screen with ten threads.
+- **What the live site sees:** nothing: `6c739f7f`.
 
 ## 2026-12-26 — EXEC-CHART-PATTERNS CP245 (ERRORS M1425, M1426): Pattern Scan's filters; the beta (`edge-bff`) on `c2e442e2f`
 

@@ -784,6 +784,32 @@ await step('FB1 CP245: the filters open on Liquidity from 1B without a Reset; on
     await page.click('#fReset'); await settle(150); must(await page.locator('#fStT').innerText() === 'Stage: Active' && await page.locator('#fLiq').inputValue() === '1b', `${w}: Reset does not return to the page's own`);
   }
 });
+await step('HM2 the heatmap lights the tiles the list shows and no other (CP248): by timeframe, direction and pattern, alone and together; a row and a head without a lit tile fade; the lit tiles count the list\'s rows', async () => {
+  await open(1440); await chartReady(); await page.click('#mAll').catch(() => {}); await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent === 'Expand all'); b?.click() }); await settle(200);
+  const dirOf = Object.fromEntries(SCREEN.map(r => [r.type, r.dir]));
+  const read = () => page.evaluate(() => { const n = e => +(e.querySelector('.nf') || e).textContent || 0; return { sub: [...document.querySelectorAll('#mx td[data-cell]')].map(e => [...e.dataset.cell.split('|'), !e.classList.contains('far'), n(e)]), fam: [...document.querySelectorAll('#mx td[data-fcell]')].map(e => [...e.dataset.fcell.split('|'), !e.classList.contains('far')]),
+    rows: [...document.querySelectorAll('#mx tbody tr')].map(t => [t.classList.contains('faded'), [...t.querySelectorAll('td:not(.ex):not(.ns)')].some(x => !x.classList.contains('far'))]), list: +document.getElementById('tS').textContent.replace(/,/g, '').match(/^\d+/)[0], op: +getComputedStyle(document.querySelector('#mx td.far') || document.body).opacity } });
+  const only = async k => { await page.click('#fPatB'); await page.click('#fPat button[data-all="1"]'); await page.click('#fPat button[data-all="0"]'); if (!await page.locator(`#fPat input[data-pk="${k}"]`).isChecked()) { const first = await page.evaluate(() => document.querySelector('#fPat input:checked').dataset.pk); await page.click(`#fPat input[data-pk="${k}"]`); await page.click(`#fPat input[data-pk="${first}"]`) } await page.keyboard.press('Escape') };
+  const see = async (what, tf, dir, pat) => { await settle(150); const h = await read(), ok = (k, t) => (tf === 'all' || t === tf) && (dir === 0 || dirOf[k] === dir) && (!pat || k === pat);
+    const bad = h.sub.filter(([k, t, on]) => on !== ok(k, t)); must(!bad.length, `${what}: ${bad.length} tiles, first ${bad[0]}`); must(h.rows.every(([faded, lit]) => faded === !lit), `${what}: a row fades otherwise than its tiles`);
+    const sum = h.sub.filter(x => x[2]).reduce((a, x) => a + x[3], 0); must(sum === h.list, `${what}: the lit tiles count ${sum}, the list ${h.list}`); return h };
+  await see('all', 'all', 0, null);
+  await page.click('th[data-tfh="4h"]'); await see('4h', '4h', 0, null);
+  await only('continuation_up'); const h = await see('4h, Continuation Up', '4h', 0, 'continuation_up'); must(h.sub.filter(x => x[2]).length === 1 && h.fam.filter(x => x[3]).length === 1 && h.op < 0.4, `one tile and its family's: ${JSON.stringify(h.fam.filter(x => x[3]))}`);
+  await page.click('th[data-tfh="4h"]'); await see('Continuation Up', 'all', 0, 'continuation_up');
+  await page.click('#fReset'); await page.click('#fDir button[data-v="bear"]'); await see('down', 'all', -1, null);
+});
+await step('FB2 the words of every filter are whole at every width of the list, with the longest pattern and stage (ERRORS M1429)', async () => {
+  await open(1990); await chartReady(); await page.evaluate(() => { const c = document.getElementById('fPat'); }); const longest = await page.evaluate(() => { document.getElementById('fPatB').click(); const e = [...document.querySelectorAll('#fPat label.ck')].sort((a, b) => b.textContent.length - a.textContent.length)[0]; return e.querySelector('input').dataset.pk }); await page.keyboard.press('Escape');
+  const cut = () => page.evaluate(() => { const row = document.getElementById('tfl'), cv = document.createElement('canvas').getContext('2d'); const bad = [...row.querySelectorAll(':scope > select, :scope > .dd > .sel-b')].filter(e => e.offsetWidth).filter(e => { const c = getComputedStyle(e); if (e.tagName !== 'SELECT') return e.scrollWidth > e.clientWidth + 1; cv.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; return cv.measureText(e.selectedOptions[0].text).width + parseFloat(c.paddingLeft) + parseFloat(c.paddingRight) > e.offsetWidth + 1 }).map(e => e.id); return { bad, over: row.scrollWidth - row.clientWidth, shape: row.className, w: row.offsetWidth } });
+  const shapes = new Set();
+  for (const pats of ['all', longest, 'continuation_up']) {
+    await page.click('#fPatB'); await page.click('#fPat button[data-all="1"]'); if (pats !== 'all') { await page.click('#fPat button[data-all="0"]'); const f = await page.evaluate(() => document.querySelector('#fPat input:checked').dataset.pk); if (f !== pats) { await page.click(`#fPat input[data-pk="${pats}"]`); await page.click(`#fPat input[data-pk="${f}"]`) } } await page.keyboard.press('Escape'); await pickStage('no_breakout');
+    for (let w = 1990; w >= 1060; w -= 62) { await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(60); const q = await cut(); shapes.add(q.shape); must(!q.bad.length && q.over <= 0, `${pats} at ${w}: ${JSON.stringify(q)}`) }
+    await page.setViewportSize({ width: 1990, height: 900 }); await page.waitForTimeout(60);
+  }
+  must(shapes.size >= 3, `the widths showed ${[...shapes]}`);
+});
 await step('ST1 the stage the engine calls confirmed reads "In play" (PS-R10): the Stage choices, the table, the chart\'s line', async () => {
   await open(1440); await chartReady();
   await page.click('#fStB');

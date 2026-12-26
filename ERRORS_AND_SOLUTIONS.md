@@ -10350,7 +10350,7 @@ in its staleness check.
 - **Test:** `tests/look/check3.mjs` "UD659 the card of a box … back after a scroll", "by the keyboard a lit one says it in focus".
 - **Lesson:** a card that a scroll hides needs a way back that does not ask the reader to leave first. Fix tested by its author only.
 
-### M1196 — The brokers' colours in Loaders cannot be told apart (found 2026-12-26 by the user on the beta: "warnanya benar-benar sulit untuk dibaca. Across broker"; there since UD658; fixed in `5fc2dd7c4`, on the branch; tested by its author only)
+### M1196 — The brokers' colours in Loaders cannot be told apart (found 2026-12-26 by the user on the beta: "warnanya benar-benar sulit untuk dibaca. Across broker"; there since UD658; fixed in `5fc2dd7c4`, on the beta since `807c77255` (2026-12-26, edge-bff `81720b61`, that session's push, read back with the deploy of `6eb104e32`); tested by its author only)
 
 - **Symptom:** in Profile + days and Profile + zone the net buyers are browns, oranges and yellows and the net sellers greys; the reader cannot tell which broker a bar belongs to. The days at the chart's foot mix the same colours with grey and a white cut through many bars.
 - **Verified cause:** (1) the colours of a side were one family stepped in light and dark. Measured in OKLab, times 100, where 15 is what an eye with full colour vision needs: at Top 5 the closest pair of buyers stood 7.4 apart, of sellers 9.1. (2) A colour belonged to a place in the list (`LOAD_COLORS[j]`), not to a broker, so another period or Top repainted a broker. (3) The bars were drawn at 82 % over the chart, which brings every colour closer to the next. (4) The foot's height limit was computed from the coloured part alone, so the grey on top passed it and the bar was cut.
@@ -24775,6 +24775,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified.** `verification/screener/new_screener/gates.cjs still`: every line of the bar holds something a person sees, 21 widths from 620 to 2200 px; it fails on the version before (1320 and 1352 px) and nothing moves when a filter is chosen.
 - **Lesson.** The earlier checks compared the build with the HTML, so a defect both had was not seen: a picture is also looked at for itself.
 
+### M1256 — On the beta the new Screener's logos lay over the table and the detail at the size of their files, and a watched stock's eye was a black blot (found 2026-12-26 by the user, with a picture, an hour after the page was put there; fixed in `527c3c806`, on the beta since `a3d2cf6ed`; tested by its author only)
+
+- **Symptom.** Logos of 218 px and more in circles of 24 px, over names and figures; the circle itself empty. The eye of a stock on the watchlist without its pupil.
+- **Root cause (verified).** The agreed HTML draws two letters in the circle. The images came with the page's connection to EDGE (stage 3), without a rule of their own: no size, and a circle that does not cut what is larger. The eye was filled with one colour, its pupil too.
+- **Why no check saw it.** The agent's copy of EDGE has no terminal-api, so no logo ever came: the page always fell back to letters. That was known and written in the notes of the build, but not said to the user in the question for the deploy nor after it, where it belonged. The checks compared the page with the HTML, which had no logo either.
+- **General class.** What only the real services bring (images, names of any length, an empty answer) is never drawn in a check that runs without them. The same for: a company without a logo, one whose image fails, long names, the watchlist.
+- **Solution.** An image fills its circle and is cut by it; the eye has an icon of its own with its pupil open. The HTML and every check now carry what stands around the page in EDGE, invented: logos of four sizes, one that fails, stocks without one, a watchlist.
+- **Verified.** `gates.cjs look`: each logo fills its circle, rows of one height, letters where there is none; the check fails on the rules before (512 px in 24). In EDGE's shell on real figures with logo files of five sizes: table, detail, dark, 1366, 1152 and 390 px.
+- **Lesson.** A part that could not be tried is named to the user before the deploy, not only in the notes.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.
@@ -25254,7 +25264,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed: 0 of 927 charts; `check.mjs` C10b now takes patterns of every type the made-up screen holds, eight of each cup, as well as the first 25 (126 charts; 4 fail on the code before).
 - **Lesson:** a check of "the first N rows" tests what the default order and filters happen to put there: it takes its samples by type.
 
-### M1427 — Pattern Scan and Alerts: the settings icon is a sun (found by the user on the beta, 2026-12-26: "masa ikonnya matahari"; not deployed, fixed on the branch in `6a318894b`; tested by its author only)
+### M1427 — Pattern Scan and Alerts: the settings icon is a sun (found by the user on the beta, 2026-12-26: "masa ikonnya matahari"; fixed in `6a318894b`, on the beta since `8fe5cc079` (2026-12-26, edge-bff `2247c0ec`); tested by its author only)
 
 - **Symptom:** the icon of "Detection settings" reads as a sun.
 - **Verified root cause:** the page's own symbol `i-gear`: a circle with eight separate rays, no teeth. The Alerts page had the same drawing; the new Screener has a true gear.
@@ -25262,11 +25272,38 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the new Screener's gear in both pages. `test_ui_consistency.py` `test_every_page_draws_one_settings_icon` compares the drawing over every page.
 - **Covers / does not:** the gears; other icons that several pages draw under one name are not compared.
 
-### M1428 — Pattern Scan: a running screen looks as if it stood still, and shows nothing for eight minutes (found by the user on the beta, 2026-12-26: "kok kayaknya nggak bergerak ya. Lama amat ya progresnya"; the display not deployed, fixed on the branch in `6a318894b`; the speed asked, EXEC CP246; tested by its author only)
+### M1428 — Pattern Scan: a running screen looks as if it stood still, and shows nothing for eight minutes (found by the user on the beta, 2026-12-26: "kok kayaknya nggak bergerak ya. Lama amat ya progresnya"; the display fixed in `6a318894b`, on the beta since `8fe5cc079` (2026-12-26, edge-bff `2247c0ec`); the speed: ten threads since 12:34 UTC that day, not measured yet, EXEC CP246; tested by its author only)
 
 - **Symptom:** after Screen the page keeps its old list; only a small percentage in the button changes. The user's screen of 12:14 UTC took 8 min 8 s for the four timeframes of Strict.
 - **Verified root cause, the display:** the server's answer while a scan runs gave one mean share, and the page waited for the last timeframe before it showed any: 1D was finished after 1 min 29 s and stored, unseen for 6 min 38 s more.
 - **Verified root cause, the time:** the worker computes with `PATTERN_THREADS` = 2; it used 1.6 to 2.3 cores the whole time, with memory at half its limit, so the scan is held by its threads, not by data or memory. The first 58 s went into waking the worker and reading three price files again: its disk cache goes with the container when it sleeps.
 - **General class:** a long job that reports one figure and hands over nothing until its last part ends. Others that run long for a person: a backtest (its own progress), the Screener (seconds). Not looked at here.
-- **Solution:** (display, permanent) the 202 answer names each timeframe's share (`timeframes`), the page fills the timeframes' buttons, says how long is left from the pace of the last 45 s, and reads the stored results each time a timeframe ends; the chart of a pattern of another timeframe is left as it is. (time) more threads: the user's go is asked; not built.
+- **Solution:** (display, permanent) the 202 answer names each timeframe's share (`timeframes`), the page fills the timeframes' buttons, says how long is left from the pace of the last 45 s, and reads the stored results each time a timeframe ends; the chart of a pattern of another timeframe is left as it is. (time) `PATTERN_THREADS` 2 to 10 on pattern-worker (`6eadb32b`; the user: "untuk kita pakai 10 prosesor saja"); the first Screen with them is to be measured.
 - **Status:** `check.mjs` S4, `model.test.ts` (the time left), `test_pattern_scan.py` (the shares).
+
+### M1429 — Pattern Scan: "Liquidity:" without its value, the filter's words cut (found 2026-12-26 by the main agent on the user's picture of the beta; fixed in `84ed29994`, on the beta since `6eb104e32` (2026-12-26, edge-bff `1dae3342`); tested by its author only)
+
+- **Symptom:** with Continuation Up, Stage Forming and Reset shown, in a list about 1,000 px wide, the Liquidity filter reads "Liquidity:"; its "≥ 1B" is gone.
+- **Verified root cause:** the line's shape was chosen from its width alone (800 and 1,010 px), whatever words it held; the browser's lists were the only parts that could shrink, so longer words beside them took their room and cut the text without a mark.
+- **General class:** a layout fitted to the screen, not to its content (KS-05, KS-01). The same page's list measures its columns; this line did not. Other pages' filter lines were not measured here.
+- **Solution (permanent):** no part of the line shrinks; the shape is the first, of five, whose measured need for the words chosen fits (a new one, `snug`, takes a little less room before the timeframes fold into a list). The need is measured once for a set of words; a resize only compares.
+- **Status:** fixed; `check.mjs` FB2: all patterns, the longest name and Continuation Up at 16 widths of the window from 1,990 to 1,060 px, every filter's words whole.
+
+### M1430 — Pattern Scan: a Loose Screen ends in "cannot be reached" and stores nothing (found 2026-12-26 by the main agent reading back the user's Screen; on the beta since `394d2ea03`, its candles' part; not deployed, fixed on the branch in `83bef6b57`; tested by its author only)
+
+- **Symptom:** the user's Loose Screen of 12:55 UTC. The worker finished the four timeframes in 2 min 21 s; the table still holds the old engine's Loose results. The page stopped asking 23 s after it began.
+- **Verified root cause:** at 12:56:04 the worker answered 1D with 200 and edge-bff answered the page 503 (Railway's http log). edge-bff reads at most 16 MB of one worker answer once inflated (`screener.py` `WORKER_ANSWER_BYTES`), a bound set far above the Screener's capped answers; the pattern-worker speaks through the same client and does not cap its own. Since CP241 its answer carries every stock's candles, five times their stored size as JSON: 1D of Strict came to about 15 MB and passed, 1D of Loose (10,340 patterns) to about 18 MB and did not. A test with a 17 MB answer gives the same 503 on the code before. The refusal wrote no log line; and the page took one failed answer as the end of the whole screen, so the other three timeframes, finished later, were never asked for.
+- **Why it was not seen before:** the tests' answers are small, Strict was the only profile run on the beta after the deploy, and the size of the largest answer was not measured when the candles were added to it.
+- **General class:** a bound borrowed from another producer, whose reason does not hold for this one (KS-39), and a change checked on one of two sibling paths (KS-24). Looked for: the other users of the Screener's client: the Screener itself (its worker caps its answers at 2 MB). The Leaderboard and Broker P&L have a client and bounds of their own (64 MB). The scheduled scans take the same road: Loose would have failed on Monday.
+- **Solution (permanent):** the client takes its bound from who it speaks for (`answer_bytes`); the pattern-worker's is 64 MB, about four times its largest answer; an answer that cannot be read is said in the log with its size and the bound; the page asks again after a lost answer, four times in a row at most.
+- **Status:** fixed: `test_pattern_scan.py` (a 17 MB answer stored, a refusal logged), `api.test.ts` (lost polls).
+- **Lesson:** when an answer gains a part, its largest case is measured against every bound on its road before the deploy.
+
+### M1431 — The script that makes edge-bff's database login refuses since the candles' table exists (found 2026-12-26 by the main agent running the Screener's server tests; on `main` since `394d2ea03`; not deployed, fixed on the branch in `83bef6b57`; tested by its author only)
+
+- **Symptom:** `scripts/provision_edge_bff_login.py` stops with "EDGE has unexpected reachable relations"; every test of a provisioned login is red.
+- **Verified root cause:** migration `20261226_010` grants `edge_bff.pattern_scan_candles` to `edge_bff_runtime`; the script keeps the exact list of the tables that role may reach, and the table was not added to it. The running services are not touched: their login exists and has the grants.
+- **Why it was not seen:** the tests run before the deploy were the page's and the scan's; the Backend tests on `main` that hold it were cancelled by newer pushes each time since, so no run told it.
+- **General class:** a new table and the lists that name every table (KS-24). The other list, the grants' record (`test_cdb_grants_and_records.py`), passes.
+- **Solution (permanent):** the table with its three rights (SELECT, INSERT, DELETE) as a migration's group of its own.
+- **Lesson:** a migration of `edge_bff` runs the provisioned login tests (`pytest -k provisioned`) before it is applied; a cancelled CI run is no answer.

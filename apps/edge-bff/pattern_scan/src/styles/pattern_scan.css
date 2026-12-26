@@ -31,12 +31,14 @@ body{background:var(--bg);color:var(--text);margin:0}
 .fw-k{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px}
 .fw-k .g{display:flex;align-items:center;gap:8px}
 /* CP240 (the user 2026-12-26: "mouse harus bolak-balik ke atas ke bawah ... maybe di table header"): the filters of the table and the
-   heatmap in the table's head, one line; app.ts marks its width: `wide` the directions with their words, `nar` the timeframe as a list
-   (Liquidity inside More), `two` two lines from the left, broken between whole groups (L9) */
-.tfl{padding:4px 12px 10px 16px;gap:6px;flex-wrap:nowrap}.tfl .seg{flex:none;flex-wrap:nowrap}.tfl .seg button{padding-left:8px;padding-right:8px}
+   heatmap in the table's head, one line; app.ts marks its width, the first that holds the words chosen whole: `wide` the directions with
+   their words, `snug` less room in and between the parts, `nar` the timeframe as a list (Liquidity inside More), `two` two lines from
+   the left, broken between whole groups (L9) */
+.tfl{padding:4px 12px 10px 16px;gap:6px;flex-wrap:nowrap}.tfl>*{flex:none}.tfl .seg{flex:none;flex-wrap:nowrap}.tfl .seg button{padding-left:8px;padding-right:8px}
 .tfl select{max-width:170px;field-sizing:content;font-weight:var(--fw-medium)}
 .tfl #fTfS{display:none}.tfl.nar #fTfS{display:block}.tfl.nar #fTf{display:none}
 .tfl .ar-u{color:var(--green)}.tfl .ar-d{color:var(--red)}.tfl button.on :is(.ar-u,.ar-d){color:inherit}
+.tfl.snug{gap:4px}.tfl.snug .seg button{padding-left:6px;padding-right:6px}.tfl.snug :is(select,.sel-b){padding-left:8px;padding-right:21px}
 .tfl .wd{display:none;margin-left:4px}.tfl.wide .wd{display:inline}
 .tfl #fReset{margin-left:auto}
 .tfl.two{flex-wrap:wrap}.tfl.two #fDir{order:1}.tfl.two :is(#stD,#moreD,#fReset){order:2}
@@ -212,14 +214,14 @@ table.pmx td.ex{background:none;border:0;text-align:left;padding:0 14px 0 10px;f
 @container (max-width:760px){table.pmx .lgx{display:none}table.pmx .smx{display:inline}table.pmx td.ex{padding-right:12px}}
 @container (max-width:700px){table.pmx col:nth-child(n+3){width:6.6%}}
 @container (max-width:560px){table.pmx thead .ar{min-width:0}table.pmx col.nm{width:44%}table.pmx col.xc{width:0}table.pmx col:nth-child(n+3){width:auto}table.pmx :is(th.exh,td.ex){padding:0;visibility:hidden}.exw{display:none}}
-/* a timeframe's head filters the page to it; the other timeframes' tiles fade (CP240) */
+/* a timeframe's head filters the page to it (CP240); the tiles, names, bars and heads of what the list does not show fade (CP248) */
 table.pmx thead th[data-tfh]{cursor:pointer}table.pmx thead th[data-tfh]:hover{color:var(--text)}
 table.pmx thead tr.tf th.tfon{color:var(--text);font-weight:600}table.pmx thead tr.tf th.tfon::after{border-bottom:2px solid var(--text)}
-table.pmx td.far{opacity:.35}
+table.pmx td.far,table.pmx tr.faded td.ex{opacity:.28}table.pmx tr.faded th.l,table.pmx tr.faded th.l svg.pgl{color:var(--text-3)}table.pmx thead th.dimh{color:var(--text-3)}table.pmx thead tr.ud th.dimh{opacity:.35}
 table.pmx th{height:24px;padding:0 4px;font-weight:500;color:var(--text-3);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;background:none;user-select:none}
 table.pmx thead th{position:sticky;background:var(--surface);z-index:2}
 table.pmx thead tr.tf th{top:0;height:24px}   /* CP94 (the user 2026-12-20, "Grid-nya dihapus saja"): no line over the head */
-table.pmx thead tr.tf th[colspan]{color:var(--text-2);font-weight:var(--fw-medium)}
+table.pmx thead tr.tf th[colspan]:not(.dimh){color:var(--text-2)}table.pmx thead tr.tf th[colspan]{font-weight:var(--fw-medium)}
 table.pmx thead tr.tf th[colspan]::after{content:"";position:absolute;left:6px;right:6px;bottom:0;border-bottom:1px solid var(--border-2)}
 table.pmx thead tr.tf th.l{box-shadow:inset 0 -1px 0 var(--border-2)}
 table.pmx thead tr.ud th{top:24px;height:22px;font-size:10px;box-shadow:inset 0 -1px 0 var(--border-2)}
@@ -228,8 +230,8 @@ table.pmx thead th[data-sk]{cursor:pointer}table.pmx thead th[data-sk]:hover{col
 table.pmx thead th.on{color:var(--text);font-weight:600}
 table.pmx thead .ar{font-size:9.5px;margin-left:1px;color:var(--text);display:inline-block;min-width:12px;text-align:left}
 table.pmx th.l{text-align:left;padding-left:4px}
-table.pmx tbody th.l{color:var(--text-2);font-weight:500;font-size:11.5px}
-table.pmx th.l svg.pgl{margin-right:7px;color:var(--text-3)}table.pmx tr.fr th.l svg.pgl{color:var(--text-2)}
+table.pmx tbody tr:not(.faded) th.l{color:var(--text-2)}table.pmx tbody th.l{font-weight:500;font-size:11.5px}
+table.pmx th.l svg.pgl{margin-right:7px;color:var(--text-3)}table.pmx tr.fr:not(.faded) th.l svg.pgl{color:var(--text-2)}
 table.pmx td{height:24px;padding:0;text-align:center;border:1px solid var(--surface);background-clip:padding-box;border-radius:4px;cursor:pointer;font-variant-numeric:tabular-nums;font-weight:600;background:var(--surface)}
 table.pmx .nk{display:none}
 table.pmx td.z{color:var(--text-3);font-weight:400;cursor:default;background:var(--surface-2)}
@@ -239,12 +241,12 @@ table.pmx td.u:hover{background:var(--up)!important}table.pmx td.d:hover{backgro
 table.pmx td.ex:hover{background:var(--hover)}
 table.pmx .nmd{color:var(--text)!important;font-weight:700!important}table.pmx thead tr.tf th.nmd::after{border-bottom-color:var(--text)}
 table.pmx td.hi{color:var(--gray-50)}table.pmx td.lo.u{color:var(--green-tag)}table.pmx td.lo.d{color:var(--red-tag)}
-table.pmx th.off,table.pmx td.off{opacity:.45}
+table.pmx th.off{opacity:.45}
 table.pmx td.ns{background:repeating-linear-gradient(135deg,var(--surface-2) 0 4px,transparent 4px 8px);color:var(--text-3);font-weight:400;cursor:default}
-table.pmx tr.fr th.l{cursor:pointer;color:var(--text);font-weight:500}
+table.pmx tr.fr th.l{cursor:pointer;font-weight:500}table.pmx tr.fr:not(.faded) th.l{color:var(--text)}
 table.pmx tr.fr th.l .cv{display:inline-block;width:14px;color:var(--text-3);transition:transform .15s}table.pmx tr.fr.open th.l .cv{transform:rotate(90deg)}
 table.pmx tr.fr th.l .fc{color:var(--text-3);font-weight:400;margin-left:4px;font-size:11px}
-table.pmx tr.sub th.l{padding-left:34px;color:var(--text-2);font-weight:400;font-size:11px;cursor:pointer;position:relative}
+table.pmx tr.sub:not(.faded) th.l{color:var(--text-2)}table.pmx tr.sub th.l{padding-left:34px;font-weight:400;font-size:11px;cursor:pointer;position:relative}
 /* CP91 A (the user 2026-12-20, "opsi A", mockup verification/pattern_scan/mockup_matrix_hierarchy_v1.html): a tree line from the
    open family's glyph down its sub-patterns, a branch to each, └ at the last */
 table.pmx{--tree-line:color-mix(in srgb,var(--text-3) 45%,transparent)}   /* the mockup's #c9c9c9 on white, both themes */

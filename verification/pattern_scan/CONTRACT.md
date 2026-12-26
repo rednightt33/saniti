@@ -49,6 +49,9 @@ Answer, when every timeframe asked is cached: `200 { "state": "done", "key": "<h
 Otherwise the scan starts (or joins the one running) and the answer is `202 { "state": "running", "key": "<hex>",
 "progress": 0.37 }` (share of the stocks of every timeframe asked that are scanned).
 
+One timeframe's answer grows with its patterns (about 1 KB each) and its stocks' candles: 1D of Loose about 18 MB of JSON on 2026-12-26.
+edge-bff reads up to 64 MB of one answer (`app/pattern_scan.py` `ANSWER_BYTES`; ERRORS M1430).
+
 ### `GET /v1/patterns/{key}`
 The same shapes for the key a POST gave (`404 NOT_FOUND` for a key the worker does not know, e.g. after a restart: the page
 posts again).
@@ -433,6 +436,8 @@ Mockup v3 of the layout (`verification/pattern_scan/mockup_layout_v3.html`, the 
   browser as shares of the room (`edge.pattern_split`), a double-click or the arrow keys; the least sizes `LEAST`.
 - **The list's columns** follow its width (`model.ts` `listCols`: six, then one more at each width); "All columns" opens every
   one in EDGE's one window (`shared/expand-window.ts`); the name line goes before a pattern's name is cut (`table.ts` `nonm`).
+- **The heatmap lights what the list shows** (CP248): a tile is lit while its timeframe, its direction and one of its types are chosen, the
+  others, and the names, bars and arrows without a lit tile, fade; the lit tiles are shaded among themselves and count the list's rows.
 - **The heatmap**: a bar of all timeframes a row (its patterns up and down, a click filters), a timeframe's head filters and
   fades the others, the tile under the pointer in its full colour with its names in bold ("3 Warna penuh"), the families opened
   as many as fit.

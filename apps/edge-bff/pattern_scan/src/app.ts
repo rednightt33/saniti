@@ -107,13 +107,24 @@ export function start(api: PatternScanApi, root: HTMLElement) {
 
   watchHeadRow($('mS').parentElement as HTMLElement);
   makeSplit($('wk'), $('lc'), $('splV'), $('splH'), (which, rests) => { if (which === 'v') table.hold(!rests); if (rests) heat.roomed(which === 'h') });
-  /* the filters in the table's head, on one line where it is wide enough: the timeframe as a list and Liquidity inside More under
-     800 px, two lines under 610 px */
-  if (typeof ResizeObserver !== 'undefined') { let was = ''; new ResizeObserver(() => {
-    const row = $('tfl'), W = row.clientWidth, nar = W < 800, now = `${nar}|${W < 610}|${W >= 1010}`; if (!W || now === was) return; was = now;
-    row.classList.toggle('nar', nar); row.classList.toggle('two', W < 610); row.classList.toggle('wide', W >= 1010);
-    if (nar) $('mLiq').appendChild($('fLiq')); else $('moreD').before($('fLiq'));
-    $('mLiq').hidden = !nar; if (S.result) controls();
+  /* the filters in the table's head on one line, in the first of these shapes that holds every word chosen: each from its least width,
+     and only while it fits (a longer pattern or stage cut the last list's words, ERRORS M1429). What a shape needs is measured once
+     for the words it holds; a resize only compares */
+  const SHAPES_OF_BAR: [string, number][] = [['wide', 1010], ['', 800], ['snug', 800], ['nar', 610], ['two', 0]];
+  let barFor = '', barNeeds: number[] = [];
+  const barShape = (m: string) => {
+    const row = $('tfl'), nar = m === 'nar' || m === 'two', c = `fw-k tfl${m ? ` ${m}` : ''}${m === 'two' ? ' nar' : ''}`; if (row.className !== c) row.className = c;
+    if (nar !== !!$('fLiq').closest('#mLiq')) { if (nar) $('mLiq').appendChild($('fLiq')); else $('moreD').before($('fLiq')); $('mLiq').hidden = !nar }
+  };
+  function fitBar() {
+    const row = $('tfl'), W = row.offsetWidth; if (!W) return;
+    const words = [...row.querySelectorAll<HTMLElement>('.sel-b')].map(e => e.textContent).concat(['fTfS', 'fLiq'].map(id => ($(id) as HTMLSelectElement).selectedOptions[0]?.text ?? ''), String($('fReset').hidden)).join('|');
+    if (words !== barFor) { barFor = words; row.style.width = 'max-content'; barNeeds = SHAPES_OF_BAR.map(([m]) => (m === 'two' ? 0 : (barShape(m), row.offsetWidth))); row.style.width = '' }
+    barShape(SHAPES_OF_BAR[SHAPES_OF_BAR.findIndex(([, least], k) => W >= least && barNeeds[k] <= W)][0]);
+  }
+  if (typeof ResizeObserver !== 'undefined') { let was = 0; new ResizeObserver(() => {
+    const W = $('tfl').offsetWidth; if (!W || W === was) return; was = W;
+    const c = $('tfl').className; fitBar(); if (S.result && $('tfl').className !== c) controls();
   }).observe($('tfl')) }
 
   /* ---------- controls ---------- */
@@ -146,7 +157,8 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     /* a filter says its choice in its own words, on the same border as the others (CP245, EDGE's design system: no page marks one with an
        ink border); those changed under More are counted, and Reset shows only when one differs from the page's own */
     { const d = defaultFilters(), of: [string, keyof Filters][] = [['fTfS', 'tf'], ['fStB', 'st'], ['fLiq', 'liq'], ['fSec', 'sec'], ['fVol', 'vol'], ['fNear', 'near'], ['fTgt', 'tgt']], chg = of.filter(([, k]) => F[k] !== d[k]), in2 = chg.filter(([id]) => $('fMore').contains($(id))).length, pats = n !== PATTERNS.length;
-      $('fMoreT').textContent = in2 ? `More · ${in2}` : 'More'; $('fReset').hidden = !(chg.length || pats || F.dir !== d.dir || F.q) }
+      $('fMoreT').textContent = in2 ? `More · ${in2}` : 'More'; $('fReset').hidden = !(chg.length || pats || F.dir !== d.dir || F.q);
+      const liq = !!$('fLiq').closest('#mLiq'); fitBar(); if (liq !== !!$('fLiq').closest('#mLiq') && F.liq !== d.liq) { const n2 = in2 + (liq ? -1 : 1); $('fMoreT').textContent = n2 ? `More · ${n2}` : 'More' } }
     unservedNote();
     dirtyMark();
   }
