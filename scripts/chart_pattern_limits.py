@@ -60,10 +60,9 @@ pictures at or above the size (the chart's own timeframe) and on those under it 
 of the first not clear enough and the second nearly right, so one set cannot serve both. An unsure answer counts against
 Strict, as for the doubles. Last, the boxes the agent's eye passed over on the same charts: the engine finds about three
 times as many boxes as the eye marked, and no gallery showed the user one of those, so the answers alone let them through
-(150 of 162). They may move at most two of the limits they differ in (the swings from side to side, the crossings of its middle, its bars, its turns, its bend; never its
-height: the user's words, EYE_S), only when it pays: the accepted
-boxes shown, less half the unsure, refused and passed-over ones shown, must rise by PAY_S. They are the agent's eye and not the user's answer,
-hence the half and the two limits; a gallery of what the engine shows replaces them as it is answered.
+(150 of 162). The unsure, the refused and the passed-over ones then move a few limits further (EYE_S; never the height: the user's
+words), one after another and only when it pays: a wrong box counts COST_WRONG_S against an accepted one, a passed-over one, which is
+the agent's eye and not the user's answer, COST_PASSED_S; a gallery of what the engine shows replaces them as it is answered.
 
     python3 scripts/chart_pattern_limits.py --write    # after reversal_labels.ts, with each new answer set
     python3 scripts/chart_pattern_limits.py --check    # the committed file equals what the answers give
@@ -552,19 +551,25 @@ LIMITS_S = [
     ('minTurns', 'turns', 'min', True, None, 'its turns: the price goes from one line to the other, at least legShare of the height'),
     # gallery SM4: "hampir ada kaya double top + double bottom besar kalau fat sideways"; 0 for a box less high than fatFrom
     ('maxLevel', 'level', 'max', False, None, 'a fat box: how far its second top or its second bottom stays from the line (share of the height)'),
+    # the sketch of gallery SM5: "baik high/ close atau wick 1 dan 2 sejajar dengan jarak 1 dan 2 (X) yang proper"
+    ('maxStep', 'step', 'max', False, None, 'the greatest step from one top at the breakout line to the next (share of the height)'),
     ('minLeg', 'leg', 'min', False, None, 'the bars from one line to the other, on average'),
 ]
 ACCEPT_S = {'Y', 'F'}
 REFUSE_S = {'A', 'L', 'M', 'C', 'N'}
 # maxShare 1: its start had been .6, the tallest the agent had looked for, and stood as a limit no answer had set; of the 11 answered
 # boxes higher than half the range around them 10 were accepted (EXEC CP227)
-BASE_S = {p: {'minBars': 20, 'maxBars': 80, 'minTouches': 4, 'minEach': 2, 'minSwings': 3, 'maxOneSide': 0.6, 'minCross': 3, 'maxSlope': 0.6, 'maxBow': 0.3, 'minHeightAtr': 1, 'maxShare': 1, 'minEntryBars': 0, 'maxHead': 0.1, 'maxHalves': 2, 'minTurns': 0, 'maxLevel': 1, 'minLeg': 0} for p in ('strict', 'loose')}
+BASE_S = {p: {'minBars': 20, 'maxBars': 80, 'minTouches': 4, 'minEach': 2, 'minSwings': 3, 'maxOneSide': 0.6, 'minCross': 3, 'maxSlope': 0.6, 'maxBow': 0.3, 'minHeightAtr': 1, 'maxShare': 1, 'minEntryBars': 0, 'maxHead': 0.1, 'maxHalves': 2, 'minTurns': 0, 'maxLevel': 1, 'maxStep': 1, 'minLeg': 0} for p in ('strict', 'loose')}
 # the limits the boxes passed over may move: what they differ in from the accepted ones. Not the height (maxShare), though the eye
 # passed tall boxes over: the user on gallery SE7, "Kalau semakin tinggi atau gapnya semakin tinggi, then it's likely a main time
 # frame sideways", so only an answer may bound it
 # the bend too: the user's answer M is "miring atau melengkung", and the eye passed bent boxes over
-EYE_S = {'SIDEWAYS_LIMITS': ('minSwings', 'minCross', 'minBars', 'minTurns', 'maxBow'), 'SIDEWAYS_LOW_LIMITS': ('minSwings', 'minCross', 'minBars', 'minTurns', 'maxBow')}
-PAY_S = SUPPORT     # accepted boxes' worth a move must bring
+# and since gallery SM5 the bars of a leg (half the X of the user's sketch), the step from top 1 to top 2 and the touches
+EYE_S = {n: ('minBars', 'minCross', 'maxBow', 'minLeg', 'maxStep', 'minTouches') for n in ('SIDEWAYS_LIMITS', 'SIDEWAYS_LOW_LIMITS')}
+# how much a wrong box counts against a right one. A half until gallery SM5 (14 of 24 accepted, after 22 and 17): the limits had grown
+# wider from round to round. Of 48 ways tried (weights, least gain, number of moves) these are among those that hold best in galleries
+# left out: 39 of the 49 engine's boxes of the chart's own timeframe they show are right, against 44 of 60 without them (EXEC CP229)
+COST_WRONG_S, COST_PASSED_S, PAY_S, MOVES_S = 1.5, 0.5, 2, 3
 NEAR_S = 2
 # a definition in the user's own words and not a split of the answers: "menyentuh ... BEBERAPA KALI" (2026-12-16), "zigzagnya harus
 # lebih jelas" (2026-12-25, of the chart's own timeframe): the price comes to each side of the box at least twice. A V or a bowl is 3
@@ -580,31 +585,37 @@ PUBLIC_S = {'minEach': 2, 'minBars': 15}
 
 
 def eye_passed(limits, items, gone, may):
-    """move at most two of `may` so that the boxes the eye passed over go (the header): the most accepted boxes shown, a box
-    unsure, refused or passed over counting half against"""
+    """move the limits `may`, one after another and MOVES_S of them at most, so that the wrong boxes go and the right ones stay (the
+    header): each time the move that brings the most, as long as it brings PAY_S accepted boxes' worth. A box unsure or refused
+    counts COST_WRONG_S against, one the eye passed over COST_PASSED_S. A move stands at the value of an accepted box and never loses a box
+    the user drew or praised (kind case)"""
+    by = {l[0]: l for l in LIMITS_S}
     ok = lambda i, m: all(passes(i, l, m[l[0]]) for l in LIMITS_S)
-    good, bad, gone = [i for i in items if i['answer'] == 'Y'], [i for i in items if i['answer'] != 'Y'], [i for i in gone if ok(i, limits)]
+    good, bad = [i for i in items if i['answer'] == 'Y'], [i for i in items if i['answer'] != 'Y']
+    seen = [i for i in gone if ok(i, limits)]
     shown = lambda xs, m: sum(1 for i in xs if ok(i, m))
-    cases = [i for i in good if i['kind'] == 'case' and ok(i, limits)]        # the boxes the user drew or praised stay
-    score = lambda m: shown(good, m) - 0.5 * shown(bad, m) - 0.5 * shown(gone, m) if all(ok(i, m) for i in cases) else -math.inf
-    values = {}
-    for lim in LIMITS_S:
-        if lim[0] in may:
-            v = sorted({i[lim[1]] for i in good if ok(i, limits)})
-            v = v[::-1] if lim[2] == 'max' else v
-            # the loosest ones all: a move there costs an accepted box or two; spread evenly the 14 tried stepped over the bend that
-            # three wrong boxes and one right one stood past (gallery SM4)
-            v = v if len(v) <= 14 else v[:8] + [v[8 + int(n * (len(v) - 9) / 5)] for n in range(6)]
-            values[lim[0]] = [tighter(lim, limits[lim[0]], rounded(lim, x)) for x in v]
-    best = max(({**limits, k: v} for k in may for v in values[k]), key=score)
-    pair = max(({**limits, a: x, b: y} for n, a in enumerate(may) for b in may[n + 1:] for x in values[a] for y in values[b]), key=score)
-    # two limits when one alone does not pay and the two together do, or when the second pays on top of the first
-    if score(pair) >= max(score(best), score(limits)) + PAY_S or score(best) < score(limits) + PAY_S <= score(pair):
-        best = pair
-    if score(best) < score(limits) + PAY_S:
+    pool = [(1, i) for i in good if ok(i, limits)] + [(-COST_WRONG_S, i) for i in bad if ok(i, limits)] + [(-COST_PASSED_S, i) for i in seen]
+    best = dict(limits)
+    for _ in range(MOVES_S):
+        top = (0, None)
+        for name in may:
+            lim = by[name]
+            for v in sorted({i[lim[1]] for w, i in pool if w == 1}, reverse=lim[2] == 'max'):
+                q = tighter(lim, best[name], rounded(lim, v))
+                out = [(w, i) for w, i in pool if not passes(i, lim, q)]
+                if any(i['kind'] == 'case' for w, i in out if w == 1):
+                    break
+                brings = -sum(w for w, _ in out)
+                if brings > top[0] + 1e-9:
+                    top = (brings, name, q)
+        if top[0] < PAY_S:
+            break
+        best[top[1]] = top[2]
+        pool = [(w, i) for w, i in pool if passes(i, by[top[1]], top[2])]
+    if best == limits:
         return limits, None
     pc = lambda xs, m: f'{shown(xs, m)} of {len(xs)}'
-    return best, f'accepted {pc(good, best)} (by the limits above {pc(good, limits)}), unsure or refused {pc(bad, best)} ({pc(bad, limits)}), passed over {pc(gone, best)} ({len(gone)})'
+    return best, f'accepted {pc(good, best)} (by the limits above {pc(good, limits)}), unsure or refused {pc(bad, best)} ({pc(bad, limits)}), passed over {pc(seen, best)} ({len(seen)})'
 
 
 def sideways_blocks(doc, passed):
@@ -635,7 +646,7 @@ def sideways_blocks(doc, passed):
             near = min(inside) if lim[2] == 'min' else max(inside)
             said[lim[0]] = tighter(lim, said.get(lim[0], BASE_S['loose'][lim[0]]), round((i[lim[1]] + near) / 2, 3))
     count = lambda a: sum(1 for i in told if i['answer'] == a)
-    lines = [f'/* The sideways channel (CP221 to CP228): galleries SE1 to SE8 (boxes the agent drew by eye), SM1 to SM4 (the engine\'s own; labels/sideways.json), and the {len(passed["items"])} boxes its eye passed over on the same charts',
+    lines = [f'/* The sideways channel (CP221 to CP229): galleries SE1 to SE8 (boxes the agent drew by eye), SM1 to SM5 (the engine\'s own; labels/sideways.json), and the {len(passed["items"])} boxes its eye passed over on the same charts',
              f'   (labels/sideways_passed.json). size: a box whose height, as a share of the range of its bars and the ones before it, times its bars is under {size} is a lower timeframe\'s; right for {right(size)} of {len(told)} accepted boxes (Y {count("Y")}, F {count("F")}). */']
     fmt = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in d.items()) + ' }'
     # the lower timeframe's first: a box of the chart's own timeframe is the greater one, so its least length is no shorter
@@ -654,6 +665,14 @@ def sideways_blocks(doc, passed):
         # what moved in Strict moves in Loose too: a box Strict shows is always one Loose shows
         moved = {k: limits['strict'][k] for k in EYE_S[name] if limits['strict'][k] != was[k]}
         limits['loose'].update({l[0]: tighter(l, limits['loose'][l[0]], moved[l[0]]) for l in LIMITS_S if l[0] in moved})
+        # Strict alone, the user's own definition (the sketch of gallery SM5: tops 1 and 2 level): the step from top to top is no
+        # greater than in the boxes the user drew or praised
+        drawn = [i['step'] for i in part if i['kind'] == 'case' and i['answer'] == 'Y']
+        if name == 'SIDEWAYS_LIMITS' and drawn:
+            lim = next(l for l in LIMITS_S if l[0] == 'maxStep')
+            limits['strict']['maxStep'] = tighter(lim, limits['strict']['maxStep'], rounded(lim, max(drawn)))
+            left = lambda f: sum(1 for i in part if f(i) and all(passes(i, l, limits['strict'][l[0]]) for l in LIMITS_S))
+            notes.append(f'   Strict alone, as level as the {len(drawn)} boxes the user drew or praised: {{ maxStep: {limits["strict"]["maxStep"]} }}; accepted {left(lambda i: i["answer"] == "Y")}, unsure or refused {left(lambda i: i["answer"] != "Y")} left; of the engine\'s own galleries {left(lambda i: i["answer"] == "Y" and i["gallery"].startswith("SM"))} and {left(lambda i: i["answer"] != "Y" and i["gallery"].startswith("SM"))}.')
         least = {p: limits[p]['minBars'] for p in limits}
         notes.append(f'   By the user\'s words (the script): {fmt(floor)}; the spike\'s bars are the fewest any of the {len(told)} accepted boxes has.')
         notes.append('   The boxes the eye passed over: ' + (f'{fmt(moved)} in both profiles; {note}.' if moved else 'no limit moved.'))

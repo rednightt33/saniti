@@ -335,6 +335,9 @@ def test_the_sideways_limits_hold_the_users_definition_and_loose_shows_all_stric
         both = [p for n in ('SIDEWAYS_LIMITS', 'SIDEWAYS_LOW_LIMITS') for p in _sideways(text, n)]
         assert named and all(not L.passes(i, l, p[l[0]]) for i in named for l in L.LIMITS_S if l[1] == i['named'] for p in both)
         assert all(m['minBars'] >= w['minBars'] for m, w in zip(_sideways(text, 'SIDEWAYS_LIMITS'), _sideways(text, 'SIDEWAYS_LOW_LIMITS')))
+        # Strict asks tops as level as in the boxes the user drew or praised (gallery SM5's sketch)
+        level = [i['step'] for i in doc[0]['items'] if i['kind'] == 'case' and i['answer'] == 'Y']
+        assert max(level) <= _sideways(text, 'SIDEWAYS_LIMITS')[0]['maxStep'] <= max(level) + 0.002
         # the box the user drew over another (kind case) passes both
         drawn = [i for i in doc[0]['items'] if i['kind'] == 'case' and i['answer'] == 'Y' and i['swings'] >= 4]
         assert all(L.passes(i, l, p[l[0]]) for i in drawn for l in L.LIMITS_S for p in _sideways(text, 'SIDEWAYS_LIMITS'))

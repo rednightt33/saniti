@@ -54,3 +54,15 @@ s13: bukan fat, tidak nyentuh hirozhtal line bbrp kali dan tdk sejajar
 s21: ini bagus
 s23: bagus juga
 "hampir ada kaya double top + double bottom b besar kalau fat sideways di dalam horizontalnya"
+
+# Gallery SM5 (CP228, the engine's own boxes, sent 2026-12-26), answered by the user 2026-12-26, as pasted, with two pictures and a sketch
+SM5 t01=L t02=F t03=F t04=Y t05=Y t06=Y t07=Y t08=F t09=F t10=F t11=F t12=F t13=R t14=N t15=R t16=R t17=R t18=F t19=R t20=R t21=R t22=F t23=R t24=Y
+t01: line atas mulai dari titik merah eharusnya
+t13: not sure, jarak antara garis horizontal merits sideways timeframe utama, tapi zig zag didalamnya blm terbentuk
+t14: ini penant, bukan horizontal
+t15: not sure, jarak antara garis horizontal merits sideways timeframe utama, tapi zig zag didalamnya blm terbentuk
+t16: zig zag kurang jelas, both untuk lower and higher tf
+"liat ss untuk main tf sideways. kalau bisa baik high/ close atau wick 1 dan 2 sejajar dengan jarak 1 dan 2 (X) yang proper."
+# the pictures: t01, a red upper line at the box's second top, under the engine's, which the last rise before the breakout had set, and
+# starting at its first top, 11 candles after the engine's start; t14, a red line falling over the first and the second top. The sketch:
+# two horizontal lines, a top "1" at the upper one, down to the lower one, a top "2" at the upper one, X between them, down and up again
