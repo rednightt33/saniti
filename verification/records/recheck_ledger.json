@@ -57649,7 +57649,7 @@
    "execution": "EXEC-CHART-PATTERNS",
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
-    "FIXC"
+    "b7ec63fc9"
    ],
    "from": "fix"
   }

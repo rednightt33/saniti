@@ -25221,7 +25221,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed; `check.mjs` FB1 compares every filter of the bar at 1440, 1152 and 390 px, chosen or not.
 - **Lesson:** a mockup the user agreed is still checked against the design system's list of states before it is built.
 
-### M1426 — Pattern Scan: the "Invalidation" or "Target" label lies on the candles although the chart has a free place (found 2026-12-26 by the main agent's look check, when Liquidity from 1B brought other patterns to the top of the list; not deployed, fixed on the branch in `FIXC`; tested by its author only)
+### M1426 — Pattern Scan: the "Invalidation" or "Target" label lies on the candles although the chart has a free place (found 2026-12-26 by the main agent's look check, when Liquidity from 1B brought other patterns to the top of the list; not deployed, fixed on the branch in `b7ec63fc9`; tested by its author only)
 
 - **Symptom:** on 7 of 927 charts of the made-up screen, all of them cups, the invalidation's label covers the candles beside the breakout while the plot is empty a few rows on. On the beta since the first view of D5 (EXEC-REFINE-23DEC).
 - **Verified root cause:** two, in `chart.ts` `placeKept`. (1) A clear place was looked for within 72 px of the level's line only; without one there the label took its first place, candles or not, and the places farther on were never asked whether they were clear. (2) A label kept its place at every drawing while no other label stood there; it was chosen again only after a zoom or a drag, so a chart drawn again in another size (a filter that changes the list, a border dragged, a window resized) held a place that had come over the candles.
