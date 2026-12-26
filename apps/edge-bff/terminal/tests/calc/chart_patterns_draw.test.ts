@@ -169,7 +169,22 @@ describe('CP82: a reversal\'s lead-in leg (the engine\'s lead_in)', () => {
   });
 });
 
-describe('CP82: every pattern of seeded walks (all 36 types ticked)', () => {
+describe('I68: its help names what the engine has (check round 2026-12-26, E3-1: "36 tipe" and "base" stayed after CP217)', () => {
+  const said: string[] = [], walkText = (x: any) => { if(typeof x === 'string') said.push(x); else if(x && typeof x === 'object') Object.values(x).forEach(walkText) };
+  walkText(REG.find(r => r.key === 'chart_patterns'));
+  const names = GROUPS.flatMap(g => [g.label, ...g.rows.flat()]).map(x => x.toLowerCase().replace(/_/g, ' '));
+  it('a count of types is the engine\'s', () => {
+    const counts = said.flatMap(t => [...t.matchAll(/(\d+) (?:tipe|types)\b/g)].map(m => +m[1]));
+    expect(counts.length).toBeGreaterThan(0); expect(new Set(counts)).toEqual(new Set([PATTERN_TYPES.length]));
+  });
+  it('a list of examples names only types and families the engine has', () => {
+    const lists = said.flatMap(t => [...t.matchAll(/\(([^()]+?) (?:and the others|dan lainnya)/g)].map(m => m[1].split(/, | and /)));
+    expect(lists.length).toBeGreaterThan(1);
+    for(const w of lists.flat()) expect(names.some(n => n.includes(w.toLowerCase())), w).toBe(true);
+  });
+});
+
+describe('CP82: every pattern of seeded walks (every type ticked)', () => {
   it('each drawn in its family\'s colour, with an area (none for a measured move), no invalidation, its breakout line to its breakout bar', () => {
     const seen = new Set<string>();
     for(const seed of [4, 8, 10, 14, 26, 30]) {

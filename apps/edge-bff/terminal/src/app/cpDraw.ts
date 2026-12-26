@@ -86,6 +86,14 @@ export function cpShownTarget(pt: any, sel: CpSel): { t: { i: number; v0: number
 }
 /** CP92 B: a faint target's stroke */
 export const CP_FAINT_W = 1.2, CP_FAINT_DOT = [2, 3];
+/** the heights a target's label may take, nearest first: its own places (`first`), then a label's height further each time, both ways
+    within the plot, until one is free. Two places were not enough: with several living targets at one level the third label lay on
+    the second or under the chart's notes at the top right (check round 2026-12-26) */
+export const cpLabelRows = (first: number[], h: number): number[] => {
+  const lo = 2, hi = h - 2 - CP_LABEL.h, step = CP_LABEL.h + 4, rows = [...first];
+  for(let k = 1; k * step <= hi - lo; k++) for(const y of first) for(const v of [y + k * step, y - k * step]) if(v >= lo && v <= hi) rows.push(v);
+  return rows.sort((a, b) => { const d = (y: number) => Math.min(...first.map(f => Math.abs(f - y))); return d(a) - d(b) });
+};
 export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: number, layer: 'bg' | 'mid' | 'top') {
   const P = prim.d.patterns, ts = prim.chart.timeScale(), S = prim.series, X = cpX(ts, P.off), Y = (v: number): number | null => S.priceToCoordinate(P.conv(v));
   /* `prim.avoid`: the chart's notes over the plot (its top right, "1H history … · Data through …"), boxes no label takes
@@ -184,7 +192,7 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
         /* CP84 (1), A2: beyond the plot (farther than the axis widens, or an axis the person set): "Target ↑" at the top
            edge (↓ at the bottom), its left CP_EDGE_INSET px before the target's x, a step in where a label is */
         if(x >= 0 && x <= w) { const t = sw.word + (up ? ' ↑' : ' ↓'), bw = cpBadgeW(c, t), ex = Math.max(2, Math.min(x - CP_EDGE_INSET, w - 4 - bw));
-          const ys = up ? [4, 34, 64] : [h - 4 - H, h - 34 - H, h - 64 - H], ey = ys.find(y => !hit([ex, y, ex + bw, y + H])) ?? ys[0];
+          const ys = up ? [4, 34, 64] : [h - 4 - H, h - 34 - H, h - 64 - H], ey = [...ys, ...cpLabelRows(ys, h)].find(y => !hit([ex, y, ex + bw, y + H])) ?? ys[0];
           const eb = cpBadge(c, ex, ey, t, col); used.push(eb); prim.edges.push([pt.g, eb]); entry.labs.push(eb) }
       } else {
         const ex = x1 !== null ? x : x + CP_TARGET_RUN, bw = cpBadgeW(c, sw.word), tx0 = ex - CP_TARGET_INSET - bw,
@@ -194,7 +202,7 @@ export function cpPaint(prim: any, c: CanvasRenderingContext2D, w: number, h: nu
            it is 8 % of the pane); on the other side of the line where that place is taken (a widened axis puts a target at
            the top, where the chart's notes are) */
         const fit = (y: number) => Math.max(2, Math.min(h - 2 - CP_LABEL.h, y)), ys = (up ? [yt - CP_LABEL.h - 5, yt + 5] : [yt + 5, yt - CP_LABEL.h - 5]).map(fit);
-        const tb = cpBadge(c, tx, ys.find(y => !hit([tx, y, tx + bw, y + CP_LABEL.h])) ?? ys[0], sw.word, col, [ex, yt]); used.push(tb); prim.targets.push([pt.g, tb]); entry.labs.push(tb)
+        const tb = cpBadge(c, tx, [...ys, ...cpLabelRows(ys, h)].find(y => !hit([tx, y, tx + bw, y + CP_LABEL.h])) ?? ys[0], sw.word, col, [ex, yt]); used.push(tb); prim.targets.push([pt.g, tb]); entry.labs.push(tb)
       } } }
     c.globalAlpha = OP;
   }

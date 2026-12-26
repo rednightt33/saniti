@@ -208,6 +208,20 @@ describe('CP82: the Style switches and an ended pattern', () => {
   });
 });
 
+describe('several living targets at one level (check round 2026-12-26): no label on another, none under the chart\'s notes', () => {
+  for(const [name, dy] of [['in the plot', 0], ['above the plot', 400]] as const) it(`five of them, ${name}`, () => {
+    const fr0 = frame('double_bottom'), five = [0, 1, 2, 3, 4].map(k => ({ ...fr0.drawn, g: 100 + k, key: `k${k}` })), at = fr0.Y(fr0.drawn.target.v1), note = [0, 0, W, 20];
+    const fr = { ...fr0, Y: (p: number) => fr0.Y(p) - (dy ? at + dy * 0.1 : at - 24) };       // the target just under the note, or past the top edge
+    const { c } = recorder(), prim: any = { d: { patterns: { list: five, high: fr0.drawing.high, off: 0, conv: (v: number) => v, on: { area: true, lines: true, names: false, points: false, levels: true } } },
+      chart: { timeScale: () => fr.ts }, series: { priceToCoordinate: fr.Y }, sel: null, hot: null, hits: [], avoid: [note] };
+    for(const layer of ['bg', 'mid', 'top'] as const) cpPaint(prim, c, W, H, layer);
+    const bs = [...prim.targets, ...prim.edges].map((x: any) => x[1]) as number[][]; expect(bs.length).toBe(5);
+    const over = (a: number[], b: number[]) => Math.min(a[2], b[2]) > Math.max(a[0], b[0]) && Math.min(a[3], b[3]) > Math.max(a[1], b[1]);
+    bs.forEach((b, i) => { expect(over(b, note), `label ${i} under the note`).toBe(false); expect(b[1]).toBeGreaterThanOrEqual(2); expect(b[3]).toBeLessThanOrEqual(H - 2);
+      bs.slice(i + 1).forEach((o, k) => expect(over(b, o), `${i} on ${i + 1 + k}`).toBe(false)) });
+  });
+});
+
 describe('CP83: the name stays whole inside the plot', () => {
   it('a name with how the pattern ended, its first point near either edge, slides in rather than being cut', () => {
     for(const t of ['double_bottom', 'bullish_flag', 'rising_wedge']) {

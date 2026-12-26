@@ -57,26 +57,9 @@ cpSync(join(STATIC, 'terminal-app-lab', 'assets'), join(BUILD, 'lab', 'assets'),
 cpSync(join(STATIC, 'fonts'), join(OUT, 'build', 'fonts'), { recursive:true });
 process.env.TERMINAL_BUILD = BUILD;
 
-/* ---- the synthetic rows of i68_settings_check.mjs: a seeded walk in regimes (made-up prices), 1h bars 09:00-16:00 WIB ---- */
-{
-  let a = 68; const r = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
-  const tick = x => Math.max(5, Math.round(x / 5) * 5), ix = [];
-  let p = 4000, drift = 0, left = 0;
-  for (let d = new Date(Date.UTC(2023, 0, 2)); d <= new Date(Date.UTC(2026, 11, 17)); d.setUTCDate(d.getUTCDate() + 1)) {
-    if ([0, 6].includes(d.getUTCDay())) continue;
-    const base = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 2, 0) / 1000;
-    for (let m = 0; m < 420; m += 60) {
-      if (m >= 180 && m < 240) continue;
-      if (left-- <= 0) { const k = r(); drift = k < .3 ? .0015 + r() * .003 : k < .55 ? -(.0015 + r() * .003) : (r() - .5) * .0008; left = 6 + Math.floor(r() * 40) }
-      const o = p; p = p * (1 + drift + (r() - .5) * .012);
-      ix.push([base + m * 60, tick(o), tick(Math.max(o, p) * (1 + r() * .004)), tick(Math.min(o, p) * (1 - r() * .004)), tick(p), Math.round(1e5 * (0.5 + r()))]);
-    }
-  }
-  const daily = []; for (const [t, o, h, l, c, v] of ix) { const day = new Date((t + 7 * 3600) * 1000).toISOString().slice(0, 10), g = daily.at(-1);
-    if (g && g[0] === day) { g[2] = Math.max(g[2], h); g[3] = Math.min(g[3], l); g[4] = c; g[5] += v } else daily.push([day, o, h, l, c, v]) }
-  const put = (n, rows) => writeFileSync(join(DATA, n), JSON.stringify({ rows }));
-  put('ix_SYNX_1h.json', ix); put('px_SYNX.json', daily); put('px_IHSG.json', daily.map(x => [x[0], x[1] / 2, x[2] / 2, x[3] / 2, x[4] / 2, x[5]]));
-}
+/* ---- the synthetic rows (made-up prices), ended where an active pattern's target is in view ---- */
+const { writeRows } = await import('./i68_rows.mjs');
+await writeRows(DATA);
 const { serve } = await import('./serve.mjs');
 const { origin, close } = await serve(DATA, 'SYNX');
 const browser = await playwright.chromium.launch(process.env.CHROMIUM ? { executablePath:process.env.CHROMIUM } : {});
@@ -131,7 +114,7 @@ const BUILT = {};
 const overlap = (a, b) => !!a && !!b && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 /* the patterns of the default view to work with: A, a closed one in the middle with its name inside the plot when lifted; B
-   another, apart from A; T the active one whose target is in view */
+   another, apart from A; T the living one whose target widens the price axis (i68_rows.mjs) */
 const { p, ctx, errors } = await open(1440);
 let s0 = await S(p);
 /* a pattern with an area (a measured move, CP89, is lines only: no point inside it to hover) */
@@ -139,9 +122,9 @@ const cands = await p.evaluate(() => { const P = window.__i68.prim; return P.hit
 cands.sort((a, b) => b.area - a.area);
 const A = cands[0]?.g, B = cands.find(c => c.g !== A && (c.box[0] > cands[0].box[2] || c.box[2] < cands[0].box[0]))?.g ?? cands[1]?.g;
 const T = await p.evaluate(() => { const P = window.__i68.prim, ts = window.__mcChart.ctx.chart.timeScale(), vr = ts.getVisibleLogicalRange();
-  return P.d.patterns.list.find(q => !q.closed && q.target && q.target.i >= vr.from && q.target.i <= vr.to)?.g ?? null });
+  const ax = window.__i68.axis(vr.from, vr.to); return P.d.patterns.list.find(q => !q.closed && q.target && ax?.range && ax.taken.includes(q.g) && q.target.v1 === ax.range[1])?.g ?? null });
 R.found = { A:await pattern(p, A), B:await pattern(p, B), T:await pattern(p, T), patterns:s0.hits.length };
-check('the default view holds patterns to work with (two apart, one active with its target in view)', A != null && B != null && T != null && A !== B, R.found);
+check('the default view holds patterns to work with (two apart, one living with its target over the candles)', A != null && B != null && T != null && A !== B, R.found);
 
 /* ---- 1. CP93 B (the user 2026-12-20: "B"): the hover shows the card only; a click selects, its Hide button at the end of the
    name ---- */
@@ -404,6 +387,7 @@ check('no page error (main run)', errors.length === 0, errors);
   /* each difference is fixed, or kept with its reason (KS-38); one without a reason fails */
   const WHY = { color:'the Terminal\'s ink tokens (--text #171717, --text-2 #666, --text-3 #8f8f8f; the mockup #171717, #4d4d4d, #6b6b6b)',
     'Note Undo|height':'the line height of the note\'s text, the same 12.5 px words', 'List row|height':'the row\'s second line follows the dates\' words (an intraday chart\'s dates are longer)',
+    'List row dates|height':'the dates and how it ended take a second line where they are longer than the mockup\'s', 'List|height':'its rows, as above',
     'List head|height':'the same words and padding; the line box of the Terminal\'s font stack', 'List foot|height':'the same words; the line box of the Terminal\'s font stack', 'Chip "N hidden"|height':'',
     'Hide button|height':'', 'List head|gap':'kept: the least room between the words and the scope on a narrow screen; space-between places them as the mockup wherever the line has room',
     'List foot|gap':'kept: the least room between the footer\'s words and Show all on a narrow screen (390 px); as the mockup wherever the line has room' };

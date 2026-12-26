@@ -113,8 +113,9 @@ threshold, of the engine's code or of a formula it reads is another identity: st
 scanned again (CP60 B), and the Backtest tripwire (section 7) moves. It replaced `ENGINE_VERSION` of core.ts (`cp-0.2.0`,
 raised by hand, which a change could forget). The engine itself carries no identity (it cannot read its files: it runs in
 the browser for I68); its result's `engine` holds the profile and its `configHash`. The worker's row rules
-(`apps/pattern-worker/src/patterns.ts`: which patterns are kept, the rounding, the ratios) are part of it too (that file
-itself, `ROW_RULES_FILE`), so a change of them also makes the stored results stale.
+(`apps/pattern-worker/src/patterns.ts`: which patterns are kept, the rounding, the ratios) are part of it too
+(`ROW_RULES_FILE`), with what they load from edge-bff's folder (`shared/candle-pack.ts`: the candles kept with a result), so a
+change of them also makes the stored results stale.
 
 ## 3. Where it runs and how a scan is shared
 
@@ -480,7 +481,7 @@ before step 9.
    CP71 A), so the change itself makes every stored scan stale; they are scanned again at the first Screen after the deploy
    or the next scheduled scan (CP60 B, CP212). Run `node --experimental-strip-types scripts/build_chart_patterns_identity.mjs`
    in the same commit: it writes `apps/edge-bff/catalog/chart_patterns.json`, by which edge-bff knows the engine of its
-   build (also after a change of `terminal/src/calc/indicators.ts` or of the pattern-worker's `patterns.ts`). A new file of the folder is covered without a list; a new module the
+   build (also after a change of `terminal/src/calc/indicators.ts`, `shared/candle-pack.ts` or the pattern-worker's `patterns.ts`). A new file of the folder is covered without a list; a new module the
    engine imports from outside the folder is followed too, and must be in the pattern-worker's image
    (`node scripts/check_image_imports.mjs apps/pattern-worker/Dockerfile`; `apps/pattern-worker/tests/version-sources.test.ts`).
    A change of the worker's row rules (`apps/pattern-worker/src/patterns.ts`) changes it too (`ROW_RULES_FILE` of

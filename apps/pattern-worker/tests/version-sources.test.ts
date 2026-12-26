@@ -58,6 +58,8 @@ test('CP71 A: the chart pattern identity is derived from every file of the engin
   assert.deepEqual(files.filter(f => f.startsWith(`${CHART_PATTERNS_DIR}/`)), filesUnder(REPO_ROOT, CHART_PATTERNS_DIR), 'the folder, whole');
   assert.ok(outside.includes('apps/edge-bff/terminal/src/calc/indicators.ts'), 'the formulas the engine reads (ATR, Bollinger, ...)');
   assert.ok(outside.includes(ROW_RULES_FILE), "the worker's row rules: a change of them is another identity too");
+  assert.ok(outside.includes('apps/edge-bff/shared/candle-pack.ts'), 'the form of the candles kept with a result (check round 2026-12-26, E3-5)');
+  assert.deepEqual(outside.filter(f => f.startsWith('apps/screener-worker/')), [], "the scan's plumbing is no part of a result");
   const loaded = new Set(checkImage('apps/pattern-worker/Dockerfile').files);
   assert.deepEqual(outside.filter(f => !loaded.has(f)), [], 'outside the folder: only modules the worker loads at run time');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'chart-patterns-id-'));

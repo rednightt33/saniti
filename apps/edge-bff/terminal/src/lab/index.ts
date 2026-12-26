@@ -765,7 +765,7 @@ const cpSlope = (l: any) => l.b.index === l.a.index ? 0 : (l.b.price - l.a.price
    - every other shape (reversals, cups): the zigzag solid, the breakout line (neckline, rim) dotted from the first point to
      the breakout bar, a dotted leg from the last point to the breakout, the area its points closed to the line up to the
      breakout; a reversal's lead-in leg (the engine's `lead_in`) solid, its area from where that leg crosses the neckline;
-   - a pole (flags, bases, continuation waves) solid: the price drew it (before: dotted).
+   - a pole (flags, continuation waves) solid: the price drew it (before: dotted).
    Every pattern but a measured move keeps an area (CP80, the user 2026-12-18: "Semua pola diberi arsiran"). */
 function cpShape(x: any, last: number) {
   const up = x.dir === 1, an = [...x.anchors].sort((a: any, b: any) => a.index - b.index);
