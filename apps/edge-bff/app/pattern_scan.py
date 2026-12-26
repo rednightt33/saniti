@@ -419,6 +419,10 @@ def result_of(raw):
 
 FIRST_READ = '/api/pattern-scan/v1/stored?timeframes=15m%2C1h%2C4h%2C1D&profile=strict'
 CANDLE_TICKERS = 60                       # stocks one GET /candles may ask: the rows in view and the next ones
+# One timeframe's answer at most, as sent and inflated: every pattern of every stock (about 1 KB each) and, since CP241, each stock's
+# candles. Measured 2026-12-26: 1D of Loose, 10,340 patterns and 831 stocks' candles, about 18 MB inflated, over the 16 MB of the
+# Screener's answers (ERRORS M1430); four times what the largest needs, the Leaderboard's bound for its worker.
+ANSWER_BYTES = 64 * 1024 * 1024
 CANDLE_BYTES = 65536                      # one stock's pack as kept (zlib; the table's check): a larger one is not kept
 CANDLES_AGAIN = 30                        # seconds between two readings of the table that requests ask for
 CANDLE_TICKER = re.compile(r'[A-Z0-9][A-Z0-9.-]{0,19}')
@@ -632,7 +636,7 @@ class PatternScan:
         self.results = PatternStore(store, settings.site)
         self.built, self.started = built_engine(), datetime.now(timezone.utc)      # CP212: engine_now
         self.worker = worker or (ScreenerWorker(settings, url=settings.pattern_worker_url, key=settings.pattern_worker_key,
-                                                key_header=WORKER_KEY_HEADER, service='pattern-worker')
+                                                key_header=WORKER_KEY_HEADER, service='pattern-worker', answer_bytes=ANSWER_BYTES)
                                  if settings.pattern_worker_url else None)
         self.owner = None                          # the site owner's principal, read in a thread (routes sets it)
         self.state_at, self.state = -1e18, None    # terminal-api's /state, kept STATE_SECONDS
@@ -715,9 +719,11 @@ class PatternScan:
         """A worker's 200 (one timeframe) stored with its event: the result (dict) and the stored row's id (None when it
         could not be stored: the page is answered from the result in memory)."""
         try:
-            raw = answer.raw if answer.raw is not None else await inflated(answer.gz)
+            raw = answer.raw if answer.raw is not None else await inflated(answer.gz, ANSWER_BYTES)
             result = await asyncio.to_thread(result_of, raw)
-        except ValueError:
+        except ValueError as e:
+            # a finished scan that cannot be read is lost to the page: said with its size, never silently (ERRORS M1430)
+            logger.error(json.dumps({'event': 'pattern_scan_answer_unreadable', 'reason': str(e)[:160], 'gzip_bytes': len(answer.gz or b''), 'allowed': ANSWER_BYTES}))
             raise failure('PATTERN_SCAN_UNAVAILABLE', 503)
         tf, meta = next(iter(result['timeframes'].items()))
         candles = await asyncio.to_thread(packs_of, result.pop('candles', None), tf)        # kept beside the result, never in it
@@ -782,8 +788,9 @@ class PatternScan:
         if all(p['kind'] in ('stored', 'inline') for p in parts.values()):
             gz, etag = await self.merged(session['profile'], parts, key)
             return self.packed_response(request, gz, etag)
-        progress = sum(1.0 if p['kind'] in ('stored', 'inline') else p.get('progress', 0.0) for p in parts.values()) / len(parts)
-        return JSONResponse(status_code=202, content={'state': 'running', 'key': key, 'progress': round(min(progress, 0.999), 3)},
+        shares = {tf: 1.0 if p['kind'] in ('stored', 'inline') else round(min(p.get('progress', 0.0), 0.999), 3) for tf, p in parts.items()}
+        return JSONResponse(status_code=202, content={'state': 'running', 'key': key, 'progress': round(min(sum(shares.values()) / len(shares), 0.999), 3),
+                                                      'timeframes': shares},      # CP246: 1 = that timeframe is finished and stored
                             headers={'Cache-Control': 'private, no-store'})
 
     async def merged(self, profile, parts, key, extra=None):
@@ -801,7 +808,7 @@ class PatternScan:
             gz = await asyncio.to_thread(self.results.result, p['id'])
             if gz is None:                                   # replaced meanwhile (only two are kept): scan it again
                 raise failure('NOT_FOUND', 404, 'key')
-            results.append(await asyncio.to_thread(lambda b: loads(inflate(b)), gz))
+            results.append(await asyncio.to_thread(lambda b: loads(inflate(b, ANSWER_BYTES)), gz))
         body = {'state': 'done', 'key': key, 'result': merged_result(profile, results), **(extra or {})}
         raw = await asyncio.to_thread(dumps, body)
         out = (await asyncio.to_thread(gzip.compress, raw, 6), '"' + hashlib.sha256(raw).hexdigest() + '"')
@@ -924,7 +931,7 @@ class PatternScan:
                 key = answer.data.get('key') if isinstance(answer.data, dict) else None
                 await asyncio.sleep(POLL_SECONDS)
                 continue
-            raw = answer.raw if answer.raw is not None else await inflated(answer.gz)
+            raw = answer.raw if answer.raw is not None else await inflated(answer.gz, ANSWER_BYTES)
             result = await asyncio.to_thread(result_of, raw)
             meta = result['timeframes'][tf]
             behind = (moment(result.get('published_at')) or datetime.min.replace(tzinfo=timezone.utc)) < (moment(finished_at) or datetime.min.replace(tzinfo=timezone.utc))

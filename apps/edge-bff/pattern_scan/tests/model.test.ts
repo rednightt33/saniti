@@ -7,7 +7,7 @@ import { orderRows } from '../../shared/table-sort.ts';
 import { clearOf,
   ALL_TYPES, anchorLabel, cmpKey, COLS, counts, dateTicks, defaultCmp, defaultFilters, FAMS, famN, fitY, fPct, fPrice, fRp, fTimes, geoOf, GLYPH,
   historyBars, homeX, homeY, joined, joinStep, keyLab, keyMin, limits, lineAt, match, ownTarget, parseKey, patOf, PATTERNS, periodOf, placeBox, pname, POLE_BYTES, POLE_CAP, POLE_TARGET_FACTOR,
-  poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, shapeAnchors, SHAPES, shapeN, slotsOf, STG, STG_G, stageRank, stageTag, stageWord, endOf, TFS, tfPlace, timeAt, type Box, type Poles,
+  poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, shapeAnchors, SHAPES, shapeN, scanLeft, leftWords, slotsOf, STG, STG_G, stageRank, stageTag, stageWord, endOf, TFS, tfPlace, timeAt, type Box, type Poles,
 } from '../src/model.ts';
 import type { Row } from '../src/types.ts';
 
@@ -80,6 +80,13 @@ describe('the filters only hide what the screen found', () => {
   });
   it('the page opens on patterns of 1B a day or more, a stock without a figure left out (CP245)', () => {
     expect(F.liq).toBe('1b'); expect(match(row({ value20: 1e9 }), F)).toBe(true); expect(match(row({ value20: 9.9e8 }), F)).toBe(false); expect(match(row({ value20: null }), F)).toBe(false);
+  });
+  it('how long a running screen still takes, from the pace of the timeframes not finished (CP246)', () => {
+    expect(scanLeft([])).toBe(null); expect(scanLeft([{ t: 0, by: { '1D': 0 } }, { t: 20000, by: { '1D': 0 } }])).toBe(null);
+    // one timeframe at 1% a second, half done: 50 s; two sharing the worker's time: what each would need, halved over the two
+    expect(scanLeft([{ t: 0, by: { '1D': 0.3 } }, { t: 20000, by: { '1D': 0.5 } }])).toBeCloseTo(50000, 0);
+    expect(scanLeft([{ t: 0, by: { '1D': 1, '4h': 0, '1h': 0 } }, { t: 10000, by: { '1D': 1, '4h': 0.1, '1h': 0.05 } }])).toBeCloseTo((90000 + 190000) / 2, 0);
+    expect([null, 20000, 61000].map(leftWords)).toEqual(['Reading prices…', 'Under 1 min left', 'About 2 min left']);
   });
   it('a stage alone, its group, or all: every pattern is in exactly one stage, one group and in All (CP245)', () => {
     const ends = [row({ stage: 'forming' }), row({ stage: 'awaiting' }), row({ stage: 'confirmed', t_confirmed: '2026-12-01' }), row({ stage: 'reached', t_confirmed: '2026-12-01' }), row({ stage: 'failed', t_confirmed: '2026-12-01' }), row({ stage: 'expired', t_confirmed: '2026-12-01' }), row({ stage: 'failed', t_confirmed: null })];

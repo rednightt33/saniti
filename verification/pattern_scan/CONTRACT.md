@@ -49,6 +49,9 @@ Answer, when every timeframe asked is cached: `200 { "state": "done", "key": "<h
 Otherwise the scan starts (or joins the one running) and the answer is `202 { "state": "running", "key": "<hex>",
 "progress": 0.37 }` (share of the stocks of every timeframe asked that are scanned).
 
+One timeframe's answer grows with its patterns (about 1 KB each) and its stocks' candles: 1D of Loose about 18 MB of JSON on 2026-12-26.
+edge-bff reads up to 64 MB of one answer (`app/pattern_scan.py` `ANSWER_BYTES`; ERRORS M1430).
+
 ### `GET /v1/patterns/{key}`
 The same shapes for the key a POST gave (`404 NOT_FOUND` for a key the worker does not know, e.g. after a restart: the page
 posts again).
@@ -422,12 +425,19 @@ Mockup v3 of the layout (`verification/pattern_scan/mockup_layout_v3.html`, the 
   table header"): the timeframe (a list, buttons where there is room), Strict | Loose, Pattern, ▲ ▼, Stage, Liquidity, and
   More with the others; a filter says its choice in its own words on the border every filter has (CP245), Reset shows only when one differs.
   The page opens with Liquidity from 1B and the active stages. Stage opens a menu of two groups, each a line for the whole group with its
-  stages under it: Active (Forming, Awaiting, In play) and Closed (Reached, Failed, Expired, Not broken out), and All stages first (CP245).
+  stages under it: All active (Forming, Awaiting, In play) and All closed (Reached, Failed, Expired, Not broken out) side by side, All stages
+  over them (CP245, CP246).
+- **A running screen** (CP246): edge-bff's 202 names each timeframe's share (`timeframes: {tf: 0 to 1}`, 1 = finished and stored); the page fills
+  the timeframes' buttons beside Screen, says how long is left (`scanLeft`), and reads `GET /stored` each time a timeframe ends, so its patterns
+  show while the others go on; the chart of a pattern of another timeframe is not drawn again.
+- **Detection settings** holds two rules, Swing scales and Breakout confirmed by, each with one line of what it means (CP246).
 - **The borders** between the chart, the heatmap and the list are dragged (`src/split.ts`; CHART_INTERACTIONS C19): while one is dragged the panels and the
   chart follow, whole rows, columns and open families are fitted once it rests (`check.mjs` SP2); kept in the
   browser as shares of the room (`edge.pattern_split`), a double-click or the arrow keys; the least sizes `LEAST`.
 - **The list's columns** follow its width (`model.ts` `listCols`: six, then one more at each width); "All columns" opens every
   one in EDGE's one window (`shared/expand-window.ts`); the name line goes before a pattern's name is cut (`table.ts` `nonm`).
+- **The heatmap lights what the list shows** (CP248): a tile is lit while its timeframe, its direction and one of its types are chosen, the
+  others, and the names, bars and arrows without a lit tile, fade; the lit tiles are shaded among themselves and count the list's rows.
 - **The heatmap**: a bar of all timeframes a row (its patterns up and down, a click filters), a timeframe's head filters and
   fades the others, the tile under the pointer in its full colour with its names in bold ("3 Warna penuh"), the families opened
   as many as fit.

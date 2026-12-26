@@ -244,6 +244,7 @@ def test_a_screen_scans_each_stale_timeframe_at_the_worker_stores_it_and_then_an
     assert r.status_code == 202, r.text
     first = r.json()
     assert first['state'] == 'running' and first['progress'] == 0.4 and len(first['key']) == 32
+    assert set(first['timeframes'].values()) == {0.4}, 'each timeframe names its share (CP246)'
     posts = [x for x in worker.scans() if x['method'] == 'POST']
     assert [x['body'] for x in posts] == [{'timeframes': ['1D'], 'profile': 'strict'}, {'timeframes': ['4h'], 'profile': 'strict'}]
     assert all(x['headers']['x-pattern-worker-key'] == KEY and 'x-screener-owner' not in x['headers'] for x in posts)
@@ -1144,6 +1145,29 @@ def test_the_candles_of_a_scan_are_kept_beside_the_newest_result_and_answered_fo
     kept = [(t, json.loads(zlib.decompress(bytes(x)))['c']) for t, x in rows_of(database, 'SELECT ticker, pack FROM edge_bff.pattern_scan_candles ORDER BY ticker')]
     assert kept == [('AAAA', [200, 1]), ('BBBB', [100, 2])], "the other timeframe's stay"
     assert c.get(url + 'AAAA,BBBB', headers=c.h).json()['candles'] == {'1D': {'AAAA': {**PACK, 'c': [200, 1]}}}
+
+
+def test_a_timeframe_larger_than_the_screeners_answers_is_read_and_stored(app, worker, database):
+    """ERRORS M1430 (2026-12-26): 1D of Loose with every stock's candles is about 18 MB of JSON; read under the Screener's 16 MB it was
+    refused at the end of the scan, 503, and nothing was stored. A pattern scan's answers have their own limit."""
+    c = app
+    big = {'ZZZZ': {**PACK, 'pad': 'x' * (17 * 1024 * 1024)}}
+    worker.candles = {'1D': {'AAAA': PACK, **big}}
+    r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'loose'})
+    assert r.status_code == 200, r.text[:200]
+    assert rows_of(database, "SELECT profile, timeframe, state FROM edge_bff.pattern_scan_results") == [('loose', '1D', 'done')]
+    assert c.get('/api/pattern-scan/v1/candles?profile=loose&1D=AAAA', headers=c.h).json()['candles'] == {'1D': {'AAAA': PACK}}
+
+
+def test_an_answer_over_the_limit_is_refused_and_said_in_the_log(app, worker, database, monkeypatch, caplog):
+    c = app
+    monkeypatch.setattr(pattern_scan, 'ANSWER_BYTES', 4096)
+    worker.candles = {'1D': {'AAAA': {**PACK, 'pad': 'x' * 8192}}}
+    with caplog.at_level('ERROR', logger='edge_bff.pattern_scan'):
+        r = c.post('/api/pattern-scan/v1/scan', headers=c.h, json={'timeframes': ['1D'], 'profile': 'strict'})
+    assert r.status_code == 503 and r.json()['error']['code'] == 'PATTERN_SCAN_UNAVAILABLE'
+    said = [json.loads(x.getMessage()) for x in caplog.records if 'pattern_scan_answer_unreadable' in x.getMessage()]
+    assert len(said) == 1 and said[0]['allowed'] == 4096 and said[0]['gzip_bytes'] > 0 and '4096' in said[0]['reason']
 
 
 def test_no_request_reads_candles_from_the_database_a_restart_fills_the_memory_beside_them(settings, store, worker, database, monkeypatch):

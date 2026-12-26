@@ -10,6 +10,8 @@
 .qwin.nw .why{all:unset;box-sizing:border-box;position:relative;display:inline-grid;place-items:center;width:18px;height:18px;margin:-2px 0 -2px 4px;vertical-align:middle;color:var(--text-3);cursor:help;--hit-x:6px;--hit-y:6px}.qwin.nw .why .ic{width:14px;height:14px}.qwin.nw .why:is(:hover,[aria-describedby]){color:var(--text)}.qwin.nw .why:focus-visible{outline:2px solid var(--focus-ring);border-radius:50%}
 .qwin.nw .fo{display:grid;grid-template-columns:152px minmax(0,1fr);gap:6px 8px;min-width:0}.qwin.nw .fo>.sel{width:100%;min-width:0;max-width:none;height:32px;font-size:13px;background-color:var(--surface-2)}.qwin.nw .fo>.sel:last-child:nth-child(odd){grid-column:1/-1}.qwin.nw .qrow:hover .fo>.sel{background-color:var(--surface)}
 .qwin.nw .qv{display:grid;gap:6px;min-width:0}.qwin.nw .qv .vrow{display:flex;align-items:center;gap:6px;min-height:32px;white-space:nowrap}
+/* the length of an indicator stands with the value: which SMA, which RSI (UD926). Alone in its cell its choice is on the row's middle, as in the settings */
+.qwin.nw .qv:has(.pf):not(:has(.vrow,.pf~.pf)){margin-top:-16px}
 .qwin.nw .qv .inp{width:72px;height:32px;padding-right:4px;flex:none;color:var(--blue);font-weight:var(--fw-semibold)}
 .qwin.nw .unit{font-size:var(--fs-12);color:var(--text-2)}
 .qwin.nw .ferr{white-space:normal;font-size:var(--fs-xs);line-height:1.35}.qwin.nw .ferr:empty{display:none}
@@ -26,7 +28,7 @@
 .qwin.nw .lnk{all:unset;cursor:pointer;color:var(--text-2);text-decoration:underline;text-underline-offset:3px;position:relative}.qwin.nw .lnk:hover{color:var(--text)}.qwin.nw .lnk:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:4px}
 /* by the width of the list, which the line beside the groups can change: the condition's two parts under each other, then every part under the name */
 @container qlist (max-width:1010px){.qwin.nw .qcols,.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 160px 134px 250px 72px;column-gap:12px}.qwin.nw .fo{grid-template-columns:minmax(0,1fr)}}
-@container qlist (max-width:830px){.qwin.nw .qp:not(:has(.pf:nth-child(3))){margin-top:0}.qwin.nw .qcols{display:none}.qwin.nw .qsec{top:0}.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 72px;gap:8px 14px}.qwin.nw .qrow>.qnm{grid-column:1;grid-row:1/4}.qwin.nw .qrow>:is(.fo,.qv,.qp){grid-column:2}.qwin.nw .qrow>.qact{grid-column:3;grid-row:1/4}.qwin.nw .fo{grid-template-columns:1fr 1fr}.qwin.nw .qv{display:flex;flex-wrap:wrap;gap:6px 14px}.qwin.nw :is(.qp,.qv):not(:has(input,select,button)){display:none}}
+@container qlist (max-width:830px){.qwin.nw .qp:not(:has(.pf:nth-child(3))){margin-top:0}.qwin.nw .qv:has(.pf):not(:has(.vrow,.pf~.pf)){margin-top:0}.qwin.nw .qcols{display:none}.qwin.nw .qsec{top:0}.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 72px;gap:8px 14px}.qwin.nw .qrow>.qnm{grid-column:1;grid-row:1/4}.qwin.nw .qrow>:is(.fo,.qv,.qp){grid-column:2}.qwin.nw .qrow>.qact{grid-column:3;grid-row:1/4}.qwin.nw .fo{grid-template-columns:1fr 1fr}.qwin.nw .qv{display:flex;flex-wrap:wrap;gap:6px 14px}.qwin.nw :is(.qp,.qv):not(:has(input,select,button)){display:none}}
 @container qlist (max-width:560px){.qwin.nw .qrow{grid-template-columns:minmax(0,1fr) 72px}.qwin.nw .qrow>.qnm{grid-row:1}.qwin.nw .qrow>:is(.fo,.qv,.qp){grid-column:1/-1}.qwin.nw .qrow>.qact{grid-column:2;grid-row:1}}
 @media(max-width:1130px){.qwin.nw .qwin-t{flex-wrap:nowrap}.qwin.nw .qwin-t .searchbox{min-width:0}}
 @media(max-width:760px){.qwin.nw .qwin-g .qri{flex:none;min-height:32px}}

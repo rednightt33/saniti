@@ -56884,6 +56884,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1196"
   },
   {
+   "errors": [
+    "M1197"
+   ],
+   "fix_note": "apps/edge-bff/tests/conftest.py, test_seg_selected_dark.py",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "PENDING"
+   ],
+   "key": "errors/M1197",
+   "finding_id": "M1197",
+   "title": "main's backend tests cancelled by each next push, red unseen; two tests that listed the lab tabs",
+   "finding": "Do the shell's tests hold with one lab tab more and one fewer in catalog/lab_tabs.json? Does test_seg_selected_dark.py still refuse a page rule that keeps a selected segment light in the dark theme, in a window too?",
+   "author_test": "By its author only: the 13 tests that were red in run 51947256957, run on the merged tree.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "CI: uji backend di main (M1197)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1197"
+  },
+  {
    "errors": [],
    "fix_note": "",
    "recheck_action": "",
@@ -57302,7 +57327,7 @@
    "run": "",
    "finding_id": "screener2",
    "title": "The new Screener as a lab tab: the page, edge-bff's routes, the service's account at terminal-api",
-   "finding": "To check (EXEC-SCREENER-SIMPLE stage 3, apps/edge-bff/screener2/README.md, app/screener2.py): (1) the tab, its page and its six routes answer the admin on the beta only: 404 on the live site for everyone, 403 for a plan, a visitor signs in first; every POST needs the write token; (2) what the page sends is what the person chose (each kind of filter, the timeframes, one broker, saved screens of before the timeframes), and what it shows is the service's answer for the same question; (3) a service that is loading, gone or not configured, a refusal, a lost connection and an ended session are each told in words, with the old list kept; (4) saved screens and extra columns follow the account to another browser, a full account of saved screens is refused in words; the star is the first list of the Watchlist page; Open in Terminal opens the stock; (5) a publication that comes while the page is open; (6) the page in the shell at 1152 to 1536 px, dark, on a phone, with the keyboard alone; Alt+T opens the indicators there, Alt+S screens; (7) the screener-table account reads the market files and the Radar's, nothing else.",
+   "finding": "To check (EXEC-SCREENER-SIMPLE stage 3, apps/edge-bff/screener2/README.md, app/screener2.py): (1) the tab, its page and its six routes answer the admin on the beta only: 404 on the live site for everyone, 403 for a plan, a visitor signs in first; every POST needs the write token; (2) what the page sends is what the person chose (each kind of filter, the timeframes, one broker, saved screens of before the timeframes), and what it shows is the service's answer for the same question; (3) a service that is loading, gone or not configured, a refusal, a lost connection and an ended session are each told in words, with the old list kept; (4) saved screens and extra columns follow the account to another browser, a full account of saved screens is refused in words; the star is the first list of the Watchlist page; Open in Terminal opens the stock; (5) a publication that comes while the page is open; (6) the page in the shell at 1152 to 1536 px, dark, on a phone, with the keyboard alone; Alt+T opens the indicators there, Alt+S screens; (7) the screener-table account reads the market files and the Radar's, nothing else. (8) the three usual columns (5 days, the line of 30 days, Volume): their figures against the published prices, which of them stand at each width, their sort, and that a person's own choice of columns is kept and follows the account. (9) the length of an indicator in the Value column of the Add window, on its card and in a column's gear (UD926): each of the 17 names whose length it is, and the choice asked for is the one screened.",
    "errors": [],
    "fix_commits": [
     "1d43b1457",
@@ -57698,6 +57723,216 @@
    "area": "Chart patterns: continuation (the pause after a pole)",
    "fix_commits": [
     "b7ec63fc9"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1427",
+   "finding_id": "M1427",
+   "title": "The settings icon a sun",
+   "errors": [
+    "M1427"
+   ],
+   "finding": "ERRORS M1427 symptoms: the settings icon of Pattern Scan and Alerts is a circle with rays and reads as a sun.",
+   "fix_note": "one gear on every page",
+   "author_test": "By its author only: test_ui_consistency.py test_every_page_draws_one_settings_icon.",
+   "recheck_action": "Look at the settings icon of every page in both themes at 100% and 125%; look for other icons two pages draw differently.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1427",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "6a318894b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1428",
+   "finding_id": "M1428",
+   "title": "A running screen looks as if it stood still",
+   "errors": [
+    "M1428"
+   ],
+   "finding": "ERRORS M1428 symptoms: while a Screen of Pattern Scan runs only a small percentage in the button changes and no timeframe's patterns show before the last one ends.",
+   "fix_note": "each timeframe's share in its button, the time left, a finished timeframe shown at once",
+   "author_test": "By its author only: check.mjs S4, model.test.ts, test_pattern_scan.py.",
+   "recheck_action": "Run a Screen of four timeframes on the beta: watch the buttons, compare the time left with the clock, choose a pattern and a chart while it runs, change filters and Strict/Loose, reload the page in the middle.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1428",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "6a318894b"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/pattern-scan-settings-window",
+   "finding_id": "pattern-scan-settings-window",
+   "title": "Pattern Scan: Detection settings with its two rules, the Stage menu on one grid",
+   "errors": [],
+   "finding": "CP246: the window holds Swing scales and Breakout confirmed by with true words and values, by the mouse and the keyboard, on a phone and in the dark theme; the Stage menu in two columns, every line one shape, the marks those of the table.",
+   "fix_note": "",
+   "author_test": "By its author only: check.mjs S2, FB1, ST1.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md CP246",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "6a318894b"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1429",
+   "finding_id": "M1429",
+   "title": "A filter's words cut",
+   "errors": [
+    "M1429"
+   ],
+   "finding": "ERRORS M1429 symptoms: in a list about 1,000 px wide with a longer pattern and stage chosen and Reset shown, the Liquidity filter of Pattern Scan shows \"Liquidity:\" without its value.",
+   "fix_note": "no part shrinks; the shape chosen by what the words need",
+   "author_test": "By its author only: check.mjs FB2.",
+   "recheck_action": "Choose the longest pattern, stage and liquidity, drag the border between the chart and the list slowly over its range, at 100, 110 and 125% zoom; look for a cut word or a line that jumps back and forth.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1429",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "84ed29994"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "feature/pattern-scan-heatmap-lit",
+   "finding_id": "pattern-scan-heatmap-lit",
+   "title": "Pattern Scan: the heatmap lights what the list shows",
+   "errors": [],
+   "finding": "CP248: with any mix of timeframe, direction, pattern, stage and liquidity the lit tiles are exactly those whose patterns the list shows and their counts add up to its rows; names, bars and heads without a lit tile fade and can still be clicked.",
+   "fix_note": "",
+   "author_test": "By its author only: check.mjs HM2, HM1.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md CP248",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "84ed29994"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1256",
+   "finding_id": "M1256",
+   "title": "The new Screener's logos at the size of their files over the table and the detail; a watched stock's eye a black blot",
+   "errors": [
+    "M1256"
+   ],
+   "finding": "ERRORS M1256 symptom (the user's picture of 2026-12-26).",
+   "fix_note": "apps/edge-bff/screener2: template.css .logo img, index.html i-watch-on, page.ts",
+   "author_test": "By its author only: gates.cjs look with logos of four sizes, and the page in EDGE's shell on real figures with logo files of five sizes.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "527c3c806"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1256"
+  },
+  {
+   "key": "errors/M1430",
+   "finding_id": "M1430",
+   "title": "A Loose Screen stores nothing",
+   "errors": [
+    "M1430"
+   ],
+   "finding": "ERRORS M1430 symptoms: a Loose Screen of Pattern Scan ends in a refusal as its first timeframe finishes; nothing is stored though the worker finished every timeframe; no log line says why.",
+   "fix_note": "the bound of the worker answer per worker, 64 MB; the refusal logged; a lost poll asked again",
+   "author_test": "By its author only: test_pattern_scan.py (17 MB answer), api.test.ts.",
+   "recheck_action": "Run Loose and Strict Screens of four timeframes on the beta and read the stored rows and candles; measure the largest answer and the memory of edge-bff while it reads it; run the scheduled scan of both profiles.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1430",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "83bef6b57"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1431",
+   "finding_id": "M1431",
+   "title": "The login script and the candles' table",
+   "errors": [
+    "M1431"
+   ],
+   "finding": "ERRORS M1431 symptoms: scripts/provision_edge_bff_login.py refuses with \"unexpected reachable relations\" since migration 20261226_010; every provisioned-login test is red.",
+   "fix_note": "the table added to the script with its three rights",
+   "author_test": "By its author only: the provisioned-login tests of eight files.",
+   "recheck_action": "Run the script against a fresh database with every migration, and with every migration but 20261226_010; compare the grants with the migration.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1431",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "beta",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "83bef6b57"
    ],
    "from": "fix"
   }

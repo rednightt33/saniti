@@ -8,6 +8,7 @@ import { DuckDBInstance } from '@duckdb/node-api';
 import { setLogSink } from '../../screener-worker/src/log.ts';
 import { loadConfig } from '../src/config.ts';
 import { OWNER_BUDGET, createService, type Service } from '../src/server.ts';
+import { lineOf } from '../../edge-bff/screener2/src/line.ts';
 import { market } from './market.ts';
 import { KEY, envFor, startTerminal } from './terminal.ts';
 
@@ -25,6 +26,9 @@ test('a round makes the table, then the DuckDB file with the same figures', asyn
   await S.look(); const h = (await call('/health')).body; assert.ok(h.table, JSON.stringify(h)); assert.equal(h.failures, 0); assert.equal((await call('/ready')).status, 200);
   const m = (await call('/v1/meta')).body; assert.equal(m.total, 3); assert.equal(m.price, M.prices.IHSG.at(-1)![0]); assert.equal(m.published, '2026-10-28T10:00:00Z');
   const r = await call('/v1/screen', { logic: 'all', conds: [RSI], uni: {} }, { 'x-screener-table-key': KEY, 'x-screener-owner': 'a'.repeat(16) }); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.match, 3); assert.equal(r.body.pass.a, 3);
+  // the page's usual columns, against the published prices by hand: the change over 5 days, today's volume over the 20 days before, the 30 closes as a line
+  for (const x of r.body.rows) { const P = M.prices[x.t], c = P.map((p: any) => p[4]), v = P.map((p: any) => p[5]), n = c.length - 1, near = (a: number, b: number, w: string) => assert.ok(Math.abs(a - b) <= 1e-4 * Math.max(1, Math.abs(b)), `${x.t} ${w}: ${a}, by hand ${b}`);
+    near(x.d5, (c[n] / c[n - 5] - 1) * 100, 'd5'); near(x.vol, v[n] / (v.slice(n - 20, n).reduce((a: number, b: number) => a + b, 0) / 20), 'vol'); near(x.d30, (c[n] / c[n - 29] - 1) * 100, 'd30'); assert.equal(x.line, lineOf(c.slice(-30))); assert.equal(x.line.length, 30) }
   assert.deepEqual((await call('/v1/counts', [{ conds: [RSI] }, { conds: [{ ...RSI, op: 'lt' }] }])).body, [3, 0]); assert.equal((await call('/v1/why', { ticker: 'T001', ask: { conds: [RSI] } })).body.cells.a.v, r.body.rows.find((x: any) => x.t === 'T001').cells.a.v); assert.deepEqual((await call('/v1/find?q=t00')).body.map((x: any) => x[0]), M.stocks);
   const ai = (await call('/v1/ai')).body; assert.equal(ai.table, h.table); const part = await fetch(base + ai.path, { headers: { 'x-screener-table-key': KEY, range: 'bytes=0-99' } }); assert.equal(part.status, 206); assert.equal((await part.arrayBuffer()).byteLength, 100); assert.equal(part.headers.get('content-range'), `bytes 0-99/${ai.bytes}`); assert.equal((await fetch(base + ai.path)).status, 401);
   const db = await DuckDBInstance.create(path.join(dir, 'ai', ai.file), { access_mode: 'READ_ONLY' }), c = await db.connect(), sql = async (q: string) => (await c.runAndReadAll(q)).getRowsJson() as any[][];

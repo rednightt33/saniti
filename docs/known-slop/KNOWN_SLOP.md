@@ -1223,6 +1223,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1194 | A browser check that no CI job runs stopped at a pattern its made-up data no longer gives, and reported nothing (the main agent, 2026-12-26; open) | KS-29 |
 | M1195 | A tooltip that a scroll puts away and that only comes back once the pointer has left its tag (found by its author, 2026-12-26) | KS-11 |
 | M1196 | Loaders' brokers in five browns and five greys, given out by place (found by the user, 2026-12-26) | KS-42 |
+| M1197 | The backend tests of main cancelled by each next push for two hours, red unseen; two tests that listed the lab tabs one by one (found by the agent, 2026-12-26) | KS-29 |
 | M1240 | A mockup shown before the checklist: whole table written at each press, a drag's width inherited by every node, settings broken in a group, a touch area over the page, a hidden Try again (found when the user asked for the check, 2026-12-25) | KS-13, KS-36, KS-04, KS-08 |
 | M1241 | A box ticked in a filter bar went to another row: buttons as wide as their text, a Reset that comes and goes (found by the user, 2026-12-26) | KS-09 |
 | M1242 | A blank band between a table's last row and its foot: the box as tall as the window, not as its rows (found by the user, 2026-12-26) | KS-02, KS-05 |
@@ -1233,6 +1234,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1247 | Menus that could not be scrolled to their last item: a listener fitted the list anew while it scrolled (found by the user, 2026-12-26) | KS-10, KS-03 |
 | M1248 | A card kept at the window's height, empty under its last part, after the one beside it was put right (found by the user, 2026-12-26) | KS-02, KS-24 |
 | M1249 | A page audited late: 50 Tab stops in a table, both fields marked wrong for one, a phone's rows unfilled, menus with the wrong role (found by the author's audit asked by the user, 2026-12-26) | KS-10, KS-01, KS-06, KS-07 |
+| M1256 | Logos drawn at the size of their files over the table; a check that ran without the service that brings them (found by the user, 2026-12-26) | KS-04, KS-29 |
 | M1301 | Chart patterns: a candidate that expires while its rules fail is listed as an expired pattern of its type and picked over a twin whose rules hold (the picking confirmed by re-check rc1 and fixed, M1325; the listing open) | KS-24, KS-21 |
 | M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
 | M1325 | Chart patterns: a reading that ended hides a living one of the same structure, in every family; the case tool called the hidden one "held" (found by the main agent and re-check rc1, 2026-12-25) | KS-24, KS-29 |
@@ -1279,6 +1281,11 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1424 | The new Pattern Scan page against the architecture of a page's load: a request too long for the click's door, work done twice at an opening, a border drag over its budget, prices read from the database at every request, the engine's identity left behind (the main agent, at the user's ask) | KS-13, KS-20, KS-30 |
 | M1425 | Pattern Scan: a filter that differs from its default in a black border and bold words, the browser's lists beside the page's buttons (the user, on the beta) | KS-06, KS-07 |
 | M1426 | Pattern Scan: a level's label on the candles although a free place is a few rows on, or after a change of size (the main agent's look check) | KS-08, KS-11 |
+| M1427 | Pattern Scan and Alerts: the settings icon a circle with rays, a sun (the user, on the beta) | KS-07 |
+| M1428 | Pattern Scan: a running screen with one small percentage and no result before the last timeframe ended (the user, on the beta) | KS-21 |
+| M1429 | Pattern Scan: the Liquidity filter without its value, cut by longer words beside it (the main agent, on the user's picture) | KS-01, KS-05 |
+| M1430 | Pattern Scan: a Loose Screen refused at its end by a size bound made for another worker, unsaid in the log (the main agent, reading back the user's Screen) | KS-39, KS-24, KS-26 |
+| M1431 | The database login's script did not know a new table (the main agent) | KS-24, KS-29 |
 
 ### Checker findings with no ERRORS entry
 

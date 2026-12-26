@@ -26,7 +26,7 @@ import { barRows, priceRows, type PriceRow } from '../../shared/price-rows.ts';
 import { readReferenceBytes, refCache, referenceJson, type RefAnswer, type RefCache } from '../../shared/reference-file.ts';
 import { warmDelay } from '../../shared/warming.ts';
 import { historyBars } from './model.ts';
-import type { Bars, KeptCandles, PatternScanApi, Profile, Result, ScanAnswer, Tf } from './types.ts';
+import type { Bars, KeptCandles, PatternScanApi, Profile, Result, ScanAnswer, Shares, Tf } from './types.ts';
 
 /* UD647 (shared/opening-ask.ts): the reads this page makes through the session client while it opens are taken from the shell
    when it sent them ahead, and noted for the next opening */
@@ -169,16 +169,23 @@ export function cachedBars(api: PatternScanApi, sleep: (ms: number) => Promise<v
 
 /** runs a scan to its end: POST, then GET the key while the worker answers 202 (`progress` gets its share, 0 to 1); a key
     the worker no longer knows (404, a restart) is posted again once. `cancelled` stops the polling of a scan a newer one
-    replaced. */
-export async function runScan(api: PatternScanApi, timeframes: Tf[], profile: Profile, progress: (p: number) => void,
+    replaced. A poll the server could not answer (5xx, or no answer) is asked again, POLL_AGAIN times in a row at most: the worker goes
+    on meanwhile, and one lost answer ended a screen of minutes (ERRORS M1430) */
+export const POLL_AGAIN = 4;
+export async function runScan(api: PatternScanApi, timeframes: Tf[], profile: Profile, progress: (p: number, by?: Shares) => void,
   cancelled: () => boolean = () => false, waitMs = 700) {
-  let a = await api.scan(timeframes, profile), again = true;
+  let a = await api.scan(timeframes, profile), again = true, lost = 0;
   while (a.state === 'running') {
-    progress(a.progress);
+    progress(a.progress, a.timeframes);
     await new Promise(r => setTimeout(r, waitMs));
     if (cancelled()) return null;
-    try { a = await warmRead(() => api.poll(a.key)) }
-    catch (e) { if (again && e instanceof PatternScanError && e.status === 404) { again = false; a = await api.scan(timeframes, profile); continue } throw e }
+    try { a = await warmRead(() => api.poll(a.key)); lost = 0 }
+    catch (e) {
+      const status = e instanceof PatternScanError ? e.status : 0;
+      if (again && status === 404) { again = false; a = await api.scan(timeframes, profile); continue }
+      if ((status === 0 || status >= 500) && ++lost <= POLL_AGAIN) { await new Promise(r => setTimeout(r, waitMs * 2 ** lost)); continue }
+      throw e;
+    }
   }
   progress(1);
   return a.result;
@@ -197,7 +204,7 @@ export function unservedOf(e: unknown, asked: Tf[]): Tf[] {
     the worker or from it) is left out and the others are screened again, so a day without 15m still screens 1h, 4h and 1D.
     `missing`: the timeframes left out, in the page's order. When none of the chosen is served, the refusal reaches the page
     (its message names the ones that are). null: a newer screen replaced this one. */
-export async function runServedScan(api: PatternScanApi, timeframes: Tf[], profile: Profile, progress: (p: number) => void,
+export async function runServedScan(api: PatternScanApi, timeframes: Tf[], profile: Profile, progress: (p: number, by?: Shares) => void,
   cancelled: () => boolean = () => false, waitMs = 700): Promise<{ result: Result; missing: Tf[] } | null> {
   let tfs = timeframes.slice();
   const missing: Tf[] = [];
