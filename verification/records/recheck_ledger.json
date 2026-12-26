@@ -56268,6 +56268,82 @@
    "from": "fix",
    "area": "New Screener: the page on made-up data",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1193"
+  },
+  {
+   "key": "errors/M1194",
+   "finding_id": "M1194",
+   "title": "The new Screener's Add window: rows on their top edge, words where a choice belongs, groups that stayed behind the list",
+   "errors": [
+    "M1194"
+   ],
+   "finding": "ERRORS M1194 symptom: names, menus and buttons stood on the top edge of their row, one-filter indicators showed words that could not be changed in the column of the menus, numbers did not start on one edge and \"1000\" was cut, the groups did not follow the scroll (the user, 2026-12-26, against the Screener on main).",
+   "fix_note": "verification/screener/new_screener/page.ts, window.css",
+   "author_test": "By its author only: gates.cjs look, 163 rows in four windows.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "d5de1b11e",
+    "8e607c00b"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1194"
+  },
+  {
+   "key": "errors/M1195",
+   "finding_id": "M1195",
+   "title": "At 125% zoom a line of the rows showed over a head that stays",
+   "errors": [
+    "M1195"
+   ],
+   "finding": "ERRORS M1195 symptom: at 125% one row of points of the text under it showed above the head of the Add window (17 of 255) and of the results table (232 of 255) while scrolling.",
+   "fix_note": "verification/screener/new_screener/window.css, page.css",
+   "author_test": "By its author only: gates.cjs look at 125% and 150%, three scroll places.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "d5de1b11e"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1195"
+  },
+  {
+   "key": "errors/M1196",
+   "finding_id": "M1196",
+   "title": "The new Screener's catalog: a setting that changed nothing, and a number of brokers read in billions of rupiah",
+   "errors": [
+    "M1196"
+   ],
+   "finding": "ERRORS M1196 symptom: the four choices of FL54 \"Marked when\" gave one answer; FL23 \"Top 3, in %\" was labelled lots, and its \"Brokers adding\" was divided by a billion with a rupiah setting.",
+   "fix_note": "apps/screener-table/catalog.json, src/keys.ts (unitOf), src/screen.ts, src/duck.ts, src/series.json",
+   "author_test": "By its author only: table.test.ts and service.test.ts on the invented market; the real files not calculated again.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "8e607c00b"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page on made-up data",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1196"
   }
  ]
 }

@@ -28,6 +28,9 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | KS-36 laptop widths, sticky heads | fail, fixed | the Add window broke 61 settings in a group: now a grid; a gap between its two heads closed |
 | Between a phone and a laptop (620 to 1100 px: the app's side panel) | fail, fixed | the user, 2026-12-25: "gambar masih berantakan sih". Found then: the filters on four lines and a row of ticks past its card at 768, the Add button cut at 1024, the More and Sector menus drawn in another part's look (a menu's name was used as a class). Now: two rows of filters (Hide stale and Hide price breaks stand in More, what waits for data in the Add window's foot), the filters over the full width under 1000 px, a menu's class is `m-<menu>`; `gates look` measures 620, 768, 900, 1024 and 1100 px and every menu |
 | KS-01 text whole | fail, fixed | long names on a card: a short name with the full one as its title; descriptions in the window are not cut |
+| KS-38, KS-40 the Add window beside main's | fail, fixed | the user, 2026-12-26 (ERRORS M1194): rows centred, one condition column, a "!" for words, the groups follow the list, `gates look` |
+| KS-36 staying heads at 125% and 150% | fail, fixed | ERRORS M1195, `gates look` |
+| KS-35, KS-21 words a beginner reads | done | the user, 2026-12-26 (UD662): every name, sentence and setting rewritten; the old names still found by the search |
 | KS-02, KS-05 blank space under a short list | fail, fixed | the user, 2026-12-26 (ERRORS M1192): a band between the last row and the foot when there are fewer stocks than room; now the foot stands on the last row, `gates look` |
 | KS-40, KS-02, KS-03 gaps, blank space, whole rows | pass | 58, 43.2 and 70 px between every two columns at 1440, 1366 and 1152; the same after three sorts and a resize; last row cut 0 px |
 | KS-04, KS-08 | fail, fixed | the broker list opened behind the window; on touch the area of "!" lay over the page |

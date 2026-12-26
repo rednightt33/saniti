@@ -24246,6 +24246,34 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status.** Fixed on the branch in the mockup; tested by its author only.
 - **Lesson.** A mockup has a load budget like a page; and a check whose selector finds nothing must not pass.
 
+### M1194 — The new Screener's Add window: rows on their top edge, words where a choice belongs, groups that stayed behind the list (found 2026-12-26 by the user on version 4 of the HTML: "coba refer dari sisi alignment ke screener yang ada di main ... masih kurang rapi atau masih berantakan"; a mockup on made-up data; fixed in `d5de1b11e`, `8e607c00b`)
+
+- **Symptom.** A row's name, menus and button stood on its top edge beside taller settings; an indicator with one filter showed words that could not be changed ("Value now", "OBV vs its 20-day EMA") in the column of the menus; "Rp" pushed some numbers off the column's edge and "1000" was cut; the groups at the left did not follow the scroll.
+- **Root cause (measured).** Five columns aligned at their start, one of them empty or filled with words in 119 of 163 rows; the groups filtered the list instead of being its table of contents. The Screener on main had all of it right: rows centred, its condition column a menu in every row, a mark that follows the scroll.
+- **General class.** KNOWN SLOP KS-38 and KS-40: a window built anew beside one the user already uses, and not laid beside it. The same holds for every window of the new page that has a counterpart on main.
+- **Solution.** Condition is one column: one menu fills it, two share it; a signal has a menu too (Today, In the last). Units stand after the number. Name, condition, value and button on the row's middle; the settings as they were ("sudah bagus as is"). What a cell said in words is behind a "!" beside the name. The groups mark where the list is and a click goes there.
+  `gates.cjs look`: 163 rows in four windows, every part within 1.5 px of its row's middle, only menus in the condition, every number whole, 14 groups followed.
+- **Status.** Fixed on the branch in the mockup; tested by its author only.
+- **Lesson.** Before a window is drawn for a page that replaces another, the other's is opened beside it.
+
+### M1195 — At 125% zoom a line of the rows showed over a head that stays (found 2026-12-26 by the author while fixing M1194, in the Add window and the results table of the new Screener's mockup; fixed in `d5de1b11e`)
+
+- **Symptom.** With the page at 125% (a usual laptop setting) one row of points of the text under it showed above "INDICATOR" while the list scrolled; 232 of 255 in the results table, 17 in the Add window.
+- **Root cause (measured).** The scrolling box starts between two points of the screen (146.75 px); its clip and the staying head round to different points.
+- **General class.** KNOWN SLOP KS-36: a staying head measured at 100% only. Any `position:sticky` head at the top of its scrolling box.
+- **Solution.** The head carries a shadow of its own colour 2 px upward. `gates.cjs look` compares the strip over both heads at three scroll places, at 125% and 150%.
+- **Status.** Fixed on the branch in the mockup; tested by its author only. Not measured: the Screener on main and the other pages' heads.
+- **Lesson.** A head that stays is looked at in the zooms people use, not at 100% alone.
+
+### M1196 — The new Screener's catalog: a setting that changed nothing, and a number of brokers read in billions of rupiah (found 2026-12-26 by the sub-agent that rewrote the words, the second part by the author while checking it; not deployed; fixed in `8e607c00b`)
+
+- **Symptom.** EDGE Big-Trade Spike (FL54): the four choices of "Marked when" gave one answer. Broker Inventory (FL23): "Top 3, in %" was labelled "lots"; and with "Top 3, today" or "One broker" its filter "Brokers adding" (how many brokers) was divided by a billion, so "more than 2" never passed.
+- **Root cause (verified).** FL54's choices carried no parameter (`"s": {}`) although the engine has `spike_method` and `z_threshold`. The unit of a setting was applied to every filter of the indicator, by the same expression written in seven files, the comparison with the old Screener included, so that comparison could not see it.
+- **General class.** KNOWN SLOP KS-23 (one rule written in many places, the check's copy among them) and KS-21. Another case: any indicator whose setting changes its unit and that has more than one filter. Not a case: an indicator with one filter.
+- **Solution.** FL54's choices name their method and limit (21 more series, 2,015); FL23's figure is a percent; `unitOf` in `src/keys.ts` is the one rule: a setting's unit belongs to the indicator's first filter only. A test fails when two choices of a setting ask the same, and holds FL23's units.
+- **Status.** Fixed on the branch; `table.test.ts` 5 and `service.test.ts` 7 pass, on the invented market only: the real files were not calculated again. Tested by its author only.
+- **Lesson.** A setting in a catalog is checked for having an effect; a check that shares the rule it checks proves nothing about it.
+
 ### M1401 — Trade Flow Price Gap on a weekly or monthly candle that holds a split mixes two share bases (found 2026-12-25 by check round `agents_20261225-tf-r1`: A3-F1, C1-F2, C2-F1; fixed in `c0aff414a`, `35ef76c39` on the beta since `f1190e7d0`; tested by its author only)
 
 - **Found by:** the initial check the user ordered (15 checkers; ledger keys `agents_20261225-tf-r1/<id>`), on the build of `46785067a` served locally on rows exported from dev (no admin session on the beta). 3 findings, 5 parts: 3 high.

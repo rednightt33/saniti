@@ -1183,6 +1183,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1191 | A box ticked in a filter bar went to another row: buttons as wide as their text, a Reset that comes and goes (found by the user, 2026-12-26) | KS-09 |
 | M1192 | A blank band between a table's last row and its foot: the box as tall as the window, not as its rows (found by the user, 2026-12-26) | KS-02, KS-05 |
 | M1193 | A mockup that carried and ran a whole engine at each opening, 1.9 MB; and a gate whose selector found nothing passed (found by the user, 2026-12-26) | KS-13, KS-29 |
+| M1194 | A window whose rows stood on their top edge, with words where menus belong and groups that did not follow the list, beside one on main that had it right (found by the user, 2026-12-26) | KS-38, KS-40 |
+| M1195 | At 125% zoom a line of the rows showed over a staying head (found by the author, 2026-12-26) | KS-36 |
+| M1196 | A setting that changed nothing, and a count read in billions of rupiah by a unit rule written in seven places (found by a sub-agent and the author, 2026-12-26) | KS-21, KS-23 |
 | M1301 | Chart patterns: a candidate that expires while its rules fail is listed as an expired pattern of its type and picked over a twin whose rules hold (the picking confirmed by re-check rc1 and fixed, M1325; the listing open) | KS-24, KS-21 |
 | M1320 | Chart patterns: a pause of 21 bars or more that is no level box was shown by neither continuation reading (a hand-over at a threshold, found by the user) | KS-24 |
 | M1325 | Chart patterns: a reading that ended hides a living one of the same structure, in every family; the case tool called the hidden one "held" (found by the main agent and re-check rc1, 2026-12-25) | KS-24, KS-29 |
