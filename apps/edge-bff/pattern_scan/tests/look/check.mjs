@@ -995,10 +995,10 @@ await step('MF1 More and the filters in the list\'s head (CP239): More opens in 
   }
 });
 await step('IN1 the instant chart (CP241): the candles of the rows in view are read together before a click; a row clicked draws within 50 ms with no file read, though a file takes 400 ms; the whole history comes when the pointer is on the chart, the view unmoved; without kept candles the chart reads the files as before', async () => {
-  await open(1440, 'light', { set: 'barsdelay=400' }); await chartReady(); await page.waitForTimeout(300);
+  const packs0 = (await asks()).packs.length; await open(1440, 'light', { set: 'barsdelay=400' }); await chartReady(); await page.waitForTimeout(300);
   const a0 = await asks(), clicks = () => page.evaluate(async () => { const out = []; for (const k of [...document.querySelectorAll('#t tbody tr[data-k]')].slice(1, 11).map(r => r.dataset.k)) { const t0 = performance.now(); document.querySelector(`#t tbody tr[data-k="${CSS.escape(k)}"]`).click(); while (!document.querySelector('#cvw > svg') || !document.getElementById('cMsg').hidden) await new Promise(r => setTimeout(r, 1)); out.push(performance.now() - t0) } return out.sort((x, y) => x - y) });
   const ms = await clicks(), a1 = await asks(); must(ms[5] <= 50 && ms[9] <= 100 && a1.bars === a0.bars, `a click took ${ms.map(x => x.toFixed(0)).join(' ')} ms and read ${a1.bars - a0.bars} files`);
-  must(a1.packs.length <= 12 && a1.packs.every(x => x.tickers.length <= 60), `${a1.packs.length} requests of kept candles`);
+  must(a1.packs.length - packs0 <= 12 && a1.packs.every(x => x.tickers.length <= 60), `${a1.packs.length - packs0} requests of kept candles`);
   // rows further down come with their candles too: the list scrolled, then a click
   await page.evaluate(() => { document.getElementById('tw').scrollTop = 3000 }); await page.waitForTimeout(400);
   const far = await page.evaluate(async () => { const tw = document.getElementById('tw').getBoundingClientRect(), r = [...document.querySelectorAll('#t tbody tr[data-k]')].find(x => x.getBoundingClientRect().top > tw.top + 100), t0 = performance.now(); r.click(); while (!document.querySelector('#cvw > svg') || !document.getElementById('cMsg').hidden) await new Promise(q => setTimeout(q, 1)); return performance.now() - t0 }); must(far <= 50 && (await asks()).bars === a1.bars, `a row further down took ${far.toFixed(0)} ms`);

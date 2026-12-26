@@ -314,7 +314,8 @@ export function makeChart(E: ChartEls, hooks: ChartHooks, kept: PoleStore) {
     if (!h || s.draft) { s.ax.hide(); ohlc(null); return }
     /* PS-B2: while the view moves the crosshair at the pointer stays as it is (its chips are read again once it rests); a held
        day's moves with its candle, so it waits hidden */
-    if (s.axStale) { if (moving()) { if (!s.hover) s.ax.hide(); return } const sv = svgOf(); if (!sv) return; layer(s, sv) }
+    if (moving()) { if (!s.hover) s.ax.hide(); return }   // from the gesture's first event on, before its first frame is drawn too
+    if (s.axStale) { const sv = svgOf(); if (!sv) return; layer(s, sv) }
     const { L, R, T, B } = s.P, i = Math.max(0, idxAt(s, h[0])), [first, , at] = drawnAt(s, i), x = s.X(at), y = Math.max(T, Math.min(B, h[1])), p = s.yhi - (y - T) / (B - T) * (s.yhi - s.ylo);
     s.ax.show({ lines: [[x, T, x, B], [L, y, R, y]], chips: [{ ax: 'yl', x: L - 8, y: y + 3.5, a: 'end', t: fPrice(p) }, { ax: 'x', x, y: B + 17, a: 'middle', t: barLab(timeAt(s.keys, s.slots, first)) }] });
     ohlc(Math.min(i, s.last));

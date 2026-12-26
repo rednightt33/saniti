@@ -32,7 +32,7 @@ import httpx
 
 from app import pattern_scan, store as store_module, wake
 from app.main import create_app
-from app.principal import switch_off_principal
+from app.principal import Principal, switch_off_principal
 from conftest import FakeOrc
 from test_beta_live_site import db, live_of
 from test_edge import ORIGIN, login
@@ -1142,6 +1142,20 @@ def test_the_candles_route_refuses_what_it_cannot_answer_by_field(app):
                          ('timeframe=4h&profile=strict&tickers=' + ','.join(f'A{i}' for i in range(pattern_scan.CANDLE_TICKERS + 1)), 'tickers')):
         r = c.get('/api/pattern-scan/v1/candles?' + query, headers=c.h)
         assert r.status_code == 422 and r.json()['error']['field'] == field, query
+
+
+def test_the_kept_candles_are_no_wider_than_the_plan():
+    """candles_of_plan: what terminal-api would cut or refuse is left out, so the page reads that stock through terminal-api"""
+    def P(sets=(), caps=(), **limits):
+        return Principal(1, 'u_x', 'x', 'user', 'paid', 'active', None, True, frozenset(caps), {f'terminal.{k}': v for k, v in limits.items()},
+                         grants={'terminal.dataset': {'ids': list(sets)}}, kinds={'terminal.dataset': 'items'})
+    of = pattern_scan.candles_of_plan
+    both = ('price', 'intraday')
+    assert of(P(both), '1D', ['AAAA', 'BBBB']) == ['AAAA', 'BBBB'] and of(P(both), '15m', ['AAAA']) == ['AAAA']
+    assert of(P(('price',)), '4h', ['AAAA']) == [] and of(P(('price',)), '1D', ['AAAA']) == ['AAAA'] and of(P(('intraday',)), '1D', ['AAAA']) == []
+    assert of(P(both, history_days=90), '1D', ['AAAA']) == [], 'a history window is cut by terminal-api, never here'
+    assert of(P(both, tickers=['BBBB']), '1D', ['AAAA', 'BBBB']) == ['BBBB']
+    assert of(P(caps='*'), '15m', ['AAAA']) == ['AAAA']
 
 
 def test_before_the_candles_migration_a_scan_is_stored_and_no_candles_are_answered(app, worker, database):

@@ -82,6 +82,11 @@ code (`shared/price-rows.ts`), the newest window drawn (1D 250, 4h 500, 1h and 1
 the first view of the pattern needs, three times its length and at least 60 bars before it, at most 6,000 bars: EXEC-REFINE-23DEC D5, 2026-12-23,
 `pattern_scan/src/api.ts` `windowRows`); a dataset the plan does not hold answers `locked` and the
 plot area says so.
+Since CP241 (EXEC-CHART-PATTERNS, 2026-12-26; ERRORS M1422) that is the second step: the scan keeps the candles each chart's
+first view needs beside its result, and the page asks those of the rows in view and the next 20 in one request before a click
+(`GET /api/pattern-scan/v1/candles`, PostgreSQL only; `pattern_scan/src/ahead.ts`), so a click draws at once; the files above are read
+once the pointer is on the chart. The rule for any list that picks what a chart draws: what the first view needs is read for
+the rows in view, together and in its smallest form, never one item at a time at the click.
 Measured: locally (the worker's bench, 2026-12-11, files served from the same machine) the Broker P&L part loads in
 5.9 s and the Leaderboard part in 4.7 s; on Railway, where the files come from the bucket, the worker's start of
 2026-12-08 (deployment `2828d612`, both parts at once) took 31.1 s and 29.2 s. A sleeping service itself starts in 1-3 s

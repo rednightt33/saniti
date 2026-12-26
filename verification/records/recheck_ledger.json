@@ -56679,6 +56679,117 @@
     "5460dc6bf"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/pattern-scan-layout-v3",
+   "finding_id": "CP238-CP241",
+   "title": "The Pattern Scan page: the list beside the chart, the heatmap under it, borders to drag",
+   "errors": [
+    "M1423"
+   ],
+   "finding": "Check the page at 1096 to 1864 px and at 390: the chart, the heatmap and the list in the window without a scroll; the borders dragged, by the keys, kept after a reload and given back by a double-click; the columns that come with the list's width; All columns; the filters in the list's head and More; the heatmap's bar, its timeframe heads and the tile under the pointer; light and dark. Compare it with verification/pattern_scan/mockup_layout_v3.html in the same state and width, hovered and with each menu open.",
+   "fix_note": "",
+   "author_test": "By its author only: pattern_scan/tests/look/check.mjs (the steps of the layout: L1, HD1, KR1, SP1, HM1, MF1, B1), tests/split.test.ts.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-CHART-PATTERNS CP238 to CP241",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "c7424d26a",
+    "b1e878565"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "feature/pattern-scan-kept-candles",
+   "finding_id": "CP241",
+   "title": "The candles kept since the scan, read for the rows in view before a click",
+   "errors": [
+    "M1422"
+   ],
+   "finding": "Check that a click on any row of the list draws at once, scrolled, filtered and sorted lists too; that the candles drawn from the scan are the ones the published files hold; that a plan without intraday data, with a history window or with a stock list gets no more from GET /api/pattern-scan/v1/candles than from terminal-api; that the view does not move when the whole history joins; that a scan stored before the change, a failed read and another timeframe under Candles still draw.",
+   "fix_note": "",
+   "author_test": "By its author only: apps/pattern-worker/tests/candles.test.ts and patterns.test.ts, apps/edge-bff/tests/test_pattern_scan.py (candles), pattern_scan/tests/ahead.test.ts, check.mjs IN1; 170 stocks of real prices opened again.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "verification/pattern_scan/CONTRACT.md sections 2 to 4 and 6",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "c573208ca",
+    "87f6d6378"
+   ],
+   "from": "feature"
+  },
+  {
+   "key": "errors/M1422",
+   "finding_id": "M1422",
+   "title": "Pattern Scan: the second stock clicked in the list waits for its chart",
+   "errors": [
+    "M1422"
+   ],
+   "finding": "ERRORS M1422 symptom (the user 2026-12-26): \"ketika kita klik satu ticker dan kita klik ticker yang lain, di table ticker kedua yang diklik take some time to load data yang di chartnya.\"",
+   "fix_note": "the candles the first view needs are kept by the scan and read for the rows in view before a click",
+   "author_test": "By its author only: check.mjs IN1 (sandbox).",
+   "recheck_action": "On the beta, after a scan by the new worker: click ten rows one after another, scrolled ones too, and time the click to the chart; count the /bundle requests.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1422",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "c573208ca",
+    "87f6d6378"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "errors/M1423",
+   "finding_id": "M1423",
+   "title": "The new Pattern Scan layout: a menu cut on a phone, a hovered count, a sort mark, a growing card, a crosshair that stays",
+   "errors": [
+    "M1423"
+   ],
+   "finding": "ERRORS M1423 symptoms: at 390 px the Pattern menu ended past the screen; the heatmap's tile under the pointer kept its coloured count on the full colour; at 1152 px the last head's sort mark passed the list's edge; on a phone the chart's card grew as its candles came; the crosshair stayed after the pointer left once the history had joined; a chip measured in a glide's first frame.",
+   "fix_note": "each at its own place (ERRORS M1423 Solution)",
+   "author_test": "By its author only: check.mjs PM1, HM1, HD1, B1, IN1, G2.",
+   "recheck_action": "Open every menu of the page at 390, 768 and 1096 px; hover every tile in both themes; sort by three columns at each laptop width; choose rows on a phone and watch the list.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1423",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-CHART-PATTERNS",
+   "area": "Chart patterns: continuation (the pause after a pole)",
+   "fix_commits": [
+    "b1e878565"
+   ],
+   "from": "fix"
   }
  ]
 }

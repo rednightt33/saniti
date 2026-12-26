@@ -142,7 +142,9 @@ itself, `ROW_RULES_FILE`), so a change of them also makes the stored results sta
   4h and 1D (PS-R14). Its chart draws the candles of the pattern's own timeframe or of another
   one (Candles 15m / 1h / 4h / 1D, CP65) from the stock's published files, through terminal-api `/api/terminal/v1/bundle`,
   the Terminal's own path, decoded by the same code (`shared/price-rows.ts`; CP70 B, the user 2026-12-18: "B"), so the
-  chart works while the worker sleeps. A row clicked shows the pattern at about a quarter of the chart's width: three times
+  chart works while the worker sleeps. Since CP241 (2026-12-26) the scan also keeps the candles each chart's first view needs
+  (`edge_bff.pattern_scan_candles`), read for the rows in view before a click, so a click draws at once; the published files
+  are read once the pointer is on the chart. A row clicked shows the pattern at about a quarter of the chart's width: three times
   its length of history before it, at least 60 candles, or what the stock has (EXEC-REFINE-23DEC D5, UD516, the user
   2026-12-23: "B: Pola mengisi sekitar seperempat lebar chart, minimal 60 candle sejarah"; `pattern_scan/src/model.ts`
   `homeX`), on every timeframe; the resets give this view back. A person's own pole start is kept in the account preferences (CP62 2B; storage key
@@ -531,7 +533,7 @@ answers of galleries I6 to I9 are kept but set no limit, the labels script readi
 | Worker | `apps/pattern-worker` (`README.md`) |
 | edge-bff | `apps/edge-bff/app/pattern_scan.py`, migrations `20261217_020`, `20261217_021` |
 | Contract | `verification/pattern_scan/CONTRACT.md` |
-| Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`) |
+| Page | `apps/edge-bff/pattern_scan` (agreed design `verification/pattern_scan/mockup_v9.html`, its layout `mockup_layout_v3.html` since 2026-12-26) |
 | Terminal I68 | `apps/edge-bff/terminal/src/lab/index.ts` (`F.chart_patterns`, `DRAWINGS.chart_patterns`, `CP_FAMILIES`), painted by `terminal/src/app/cpDraw.ts` (CP82; the axis rule `cpAxis`, CP84 (1)); the pointer, the selection, Hide and the hidden list in `terminal/src/app/cpHide.ts` (CP85), wired by `DrawingPrim` in `terminal/src/app/indicators.ts`; its settings in `terminal/src/data/indRegistry.json` (I68), drawn by `terminal/src/app/indicators.ts` (`typesField`, `segField`) with `terminal/src/data/typeChoice.ts`; checks `verification/terminal_api/terminal_look/i68_settings_check.mjs`, `i68_hide_check.mjs` |
 | A refinement's handoff | `verification/chart_patterns/REFINE_HANDOFF.md`, the gallery example `verification/chart_patterns/handoff/gallery_example_N1.html` |
 | This guide's check | `scripts/tests/test_chart_patterns_doc.py` |

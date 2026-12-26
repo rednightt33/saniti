@@ -401,6 +401,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   the Direction filter 41-48 ms, a sort 22-34 ms; the candles come from the stock's published files (CP70 B, rule 6: by
   their sha256 from the browser's file cache), so a chart no longer waits for a sleeping worker; to be measured on the
   beta.
+  The instant chart (CP241, 2026-12-26; same sandbox, files made to take 250 ms): a click on another stock to its chart drawn 279 → 6 ms
+  (IN1: median 7, slowest 21 ms with files of 400 ms), no file read while the list is browsed; the candles of 20 stocks are 28 to 36 KB.
+  To be measured on the beta.
   The longer first view (EXEC-REFINE-23DEC D5, 2026-12-23; same sandbox, the made-up market, 1440 px, a 4x slower
   processor, each frame that moved the view, before → after): a wheel's zoom on a pattern of its own timeframe 5.2-7.2 →
   4.8-7.9 ms median, at most 10.1 → 12.2 ms, none over 16.7 ms; the longest daily pattern on 1h candles 12.5 → 9.9 ms

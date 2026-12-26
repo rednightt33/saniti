@@ -1232,6 +1232,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1418 | The Backtest around Trade Flow: broker-lot warnings on a run that reads no broker lots, thin parts of the gate, sensitivity steps, a self-test outside CI (agents_20261225-tf-r1, 4 findings) | KS-24, KS-29 |
 | M1419 | Records and documents behind the code after the Trade Flow release; two CI jobs of main red after another session's push (agents_20261225-tf-r1, 9 findings) | KS-29, KS-30 |
 | M1420 | Two notes a user cannot read: a Screener refusal that is not drawn, a settings note under its field's border (the main agent) | KS-08, KS-24, KS-26 |
+| M1422 | Pattern Scan: the second stock clicked in the list waits for its chart (found by the user, 2026-12-26) | KS-13 |
+| M1423 | The new Pattern Scan layout: a menu cut on a phone, a hovered count in the wrong colour, a sort mark past the edge, a card that grows as its candles come, a crosshair that stays (the main agent) | KS-04, KS-05, KS-09, KS-11, KS-38 |
 
 ### Checker findings with no ERRORS entry
 
