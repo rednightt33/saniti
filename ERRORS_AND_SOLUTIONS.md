@@ -10278,6 +10278,15 @@ in its staleness check.
 - **Figures:** 2,760 figures the page shows for one stock (rows, groups, every bar's and day's card; daily and weekly) equal a separate computation from the raw broker rows; none differs.
 - **Lesson:** a new view is checked against the states of the thing it is added to, listed before the pictures are taken. Fix tested by its author only.
 
+### M1193 — After a change of ticker or timeframe, Add broker opened nothing until the page was loaded again (found 2026-12-26 by its author, checking the new Loaders against the way `main` loads pages; Add broker is on the beta since UD650, fix `b1c9f5318`)
+
+- **Symptom:** in the Terminal, change the timeframe or the ticker, then press "Add broker" in the Loaders or Broker Inventory box: nothing. The same for the new group menu (never deployed) and, by the code, the list of hidden patterns.
+- **Verified cause:** a ticker or a timeframe is built again in the same page (`app/life.ts`, UD604): `<body>` is put back as shipped and the listeners of the ended build are ended. `ui/brokerAdd.ts`, `ui/boxMenu.ts` and `app/cpHide.ts` make their element once and keep it in a variable of the module, which lives on: the second opening showed an element that is in no page. Reproduced on the build before the fix (D → W: no list, no menu, 0 elements). `app/alertPick.ts` kept its open list the same way.
+- **Class:** state of a module that holds an element of the page and is not told that the page was built again.
+- **Solution (permanent):** each registers its reset with `onEveryDispose`, the rule `app/life.ts` already states. Nothing of the load steps is changed.
+- **Tests:** `tests/data/life.test.ts` reads every module of the Terminal that keeps an element from the code and fails when it has no reset (or no reason in its list): a new module is held to it. `loaders_views_check.mjs` part `again`.
+- **Lesson:** the page checks opened each state on a fresh page, where a thing made once always works. A part that opens is tried again after a timeframe change. A change that adds to the Terminal is measured beside `main`'s own build: here the same 27 requests word for word, the chart shown after 447 ms against 452, a timeframe in 114 ms against 113, memory level in both. A first weighing said `main` leaked 6 MB a change: the probe itself held an element of each ended page (`waitForFunction` answered the element); it returned a boolean and both were level. Fix tested by its author only.
+
 ### M1301 — Chart patterns: a candidate whose rules fail when it expires is listed as an expired pattern of its type, and picked over a twin whose rules hold (found 2026-12-19 by the main agent while tracing the user's falling-wedge cases, ANTM daily; open, waiting for the user's decision CP192)
 
 - **Numbered:** M962 until the merge of `main` `046b3236` (2026-12-19): another session's entry took it (the commits before the merge say M962).

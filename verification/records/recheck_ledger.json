@@ -56690,6 +56690,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1192"
   },
   {
+   "errors": [
+    "M1193"
+   ],
+   "fix_note": "terminal/src/ui/brokerAdd.ts, boxMenu.ts, app/cpHide.ts, app/alertPick.ts",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "branch",
+   "execution": "EXEC-REFINE-23DEC",
+   "fix_commits": [
+    "b1c9f5318"
+   ],
+   "key": "errors/M1193",
+   "finding_id": "M1193",
+   "title": "After a change of ticker or timeframe, Add broker, the group menu and the hidden patterns' list opened nothing",
+   "finding": "Terminal: change the timeframe or the ticker (also one that was open before), then open: Add broker from the legend row and from both boxes, the right-click menu of Loaders, the hidden patterns' list of Chart Patterns, every list of the alert dialog; again after five changes, in two charts, and while one of them is open. One of each in the page, Esc and a click outside close it.",
+   "author_test": "By its author only: tests/data/life.test.ts (read from the code); loaders_views_check.mjs part again. The hidden patterns' list and the alert dialog's lists by the code only, not on the page.",
+   "status": "waiting",
+   "from": "fix",
+   "area": "Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1193"
+  },
+  {
    "errors": [],
    "fix_note": "",
    "recheck_action": "",
