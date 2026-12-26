@@ -24883,7 +24883,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers / does not.** Every switch of the new Screener (the menu's, "All / Any / At least"). Other EDGE pages keep the spec's wrap: not measured here.
 - **Verified.** Every switch on one line at 1440, 1280, 1024, 768, 390 and 360 px; `checks.cjs round` holds it.
 
-### M1264 — The new Screener's mockup, which every look check reads, no longer opened (found 2026-12-26 on `ef91f1f82`; fixed in `MOCKFIX`; tested by its author only)
+### M1264 — The new Screener's mockup, which every look check reads, no longer opened (found 2026-12-26 on `ef91f1f82`; fixed in `d2fa47ecf`; tested by its author only)
 
 - **Symptom.** `checks.cjs` and `gates.cjs` ended in "Timeout 30000ms exceeded" on a mockup built from `main`. The page itself builds and runs.
 - **Root cause (verified).** UD665 gave the page a name its `vite.config.ts` defines (`__EDGE_IDS__`) and a second sheet (`shared/edge-mark.css`). `verification/screener/new_screener/build.mjs` bundles the page's sources with settings of its own: it knew neither, so the script stopped at its first line.
