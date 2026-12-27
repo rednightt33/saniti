@@ -1,0 +1,49 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261227_030_trade_flow_daily_step_catalog.sql",
+  "20261227_040_feature_02_06_batch_delete_by_date.sql"
+ ],
+ "probes": [
+  [
+   "functions",
+   null,
+   "SELECT proname, position('IS NULL OR' in prosrc) AS old_bound, position('>= v_first;' in prosrc) > 0 AS by_date FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('refresh_feature_02_batch','refresh_feature_06_batch') ORDER BY 1"
+  ],
+  [
+   "catalog",
+   null,
+   "SELECT table_name, right(update_rule,200), source_code_paths[array_length(source_code_paths,1)] FROM public.\"Table_Catalog\" WHERE table_schema='public' AND table_name IN ('IDX_Stock_Flow_Daily','Feature_02_Broker_Rolling','Feature_06_Foreign_Domestic') ORDER BY 1"
+  ],
+  [
+   "f02_before",
+   null,
+   "CREATE TEMP TABLE before_02 AS SELECT to_jsonb(x) - 'calculated_at' AS r FROM (SELECT * FROM public.\"Feature_02_Broker_Rolling\" WHERE ticker = ANY(ARRAY['SCMA','LSIP','SSMS','ELSA','BUAT','ANDA','WSKT','HRUM','INDY','MAPI']) AND date >= DATE '2026-10-01') x"
+  ],
+  [
+   "f02_refresh",
+   null,
+   "SELECT public.refresh_feature_02_batch(ARRAY['SCMA','LSIP','SSMS','ELSA','BUAT','ANDA','WSKT','HRUM','INDY','MAPI'], ARRAY['2026-12-21','2026-12-23','2026-12-09','2026-12-16','2026-12-09','2026-12-15','2026-12-23','2026-12-22','2026-12-23','2026-12-18']::date[])"
+  ],
+  [
+   "f02_equal",
+   null,
+   "WITH a AS (SELECT to_jsonb(x) - 'calculated_at' AS r FROM (SELECT * FROM public.\"Feature_02_Broker_Rolling\" WHERE ticker = ANY(ARRAY['SCMA','LSIP','SSMS','ELSA','BUAT','ANDA','WSKT','HRUM','INDY','MAPI']) AND date >= DATE '2026-10-01') x) SELECT (SELECT count(*) FROM before_02) AS before, (SELECT count(*) FROM a) AS after, (SELECT count(*) FROM (SELECT r FROM a EXCEPT SELECT r FROM before_02) q) AS only_after, (SELECT count(*) FROM (SELECT r FROM before_02 EXCEPT SELECT r FROM a) q) AS only_before"
+  ],
+  [
+   "f06_before",
+   null,
+   "CREATE TEMP TABLE before_06 AS SELECT to_jsonb(x) - 'calculated_at' AS r FROM (SELECT * FROM public.\"Feature_06_Foreign_Domestic\" WHERE ticker = ANY(ARRAY['SCMA','LSIP','SSMS','ELSA','BUAT','ANDA','WSKT','HRUM','INDY','MAPI']) AND trade_date >= DATE '2026-10-01') x"
+  ],
+  [
+   "f06_refresh",
+   null,
+   "SELECT public.refresh_feature_06_batch(ARRAY['SCMA','LSIP','SSMS','ELSA','BUAT','ANDA','WSKT','HRUM','INDY','MAPI'], ARRAY['2026-12-21','2026-12-23','2026-12-09','2026-12-16','2026-12-09','2026-12-15','2026-12-23','2026-12-22','2026-12-23','2026-12-18']::date[])"
+  ],
+  [
+   "f06_equal",
+   null,
+   "WITH a AS (SELECT to_jsonb(x) - 'calculated_at' AS r FROM (SELECT * FROM public.\"Feature_06_Foreign_Domestic\" WHERE ticker = ANY(ARRAY['SCMA','LSIP','SSMS','ELSA','BUAT','ANDA','WSKT','HRUM','INDY','MAPI']) AND trade_date >= DATE '2026-10-01') x) SELECT (SELECT count(*) FROM before_06) AS before, (SELECT count(*) FROM a) AS after, (SELECT count(*) FROM (SELECT r FROM a EXCEPT SELECT r FROM before_06) q) AS only_after, (SELECT count(*) FROM (SELECT r FROM before_06 EXCEPT SELECT r FROM a) q) AS only_before"
+  ]
+ ]
+}
