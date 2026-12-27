@@ -687,7 +687,7 @@ included), UD174 A (the Screener reads everything known when it runs), UD176 A (
 
 ## 1.8 Stage 5: edge-bff (FACT)
 
-`apps/edge-bff/app/screener.py` (`Screeners`, `:740`), mounted like the Backtest module (`apps/edge-bff/app/main.py:1120`
+`apps/edge-bff/app/screener.py` (`Screeners`, `:740`), mounted like the Backtest module (`apps/edge-bff/app/main.py:1151`
 `screeners.routes`):
 
 Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session and the capability named; with
@@ -729,7 +729,7 @@ Auth (EXEC-MU-ACCOUNTS Phase 3a, CONTRACT.md 8b): every route needs the session 
   worker's `SCREENER_DEADLINE_MS` / 1000. The saved-item limits are constants (`SCREEN_LIMIT` 50, `WATCHLIST_LIMIT`
   50, `screener.py:89, 118` `SCREEN_LIMIT`; since EXEC-WATCHLIST 2A the star fills the first watchlist, so the limit is that list's
   `PER_LIST`, `apps/edge-bff/app/watchlist.py`).
-- **Page and frame**: `/screener` (`main.py:782` `screener`) and `/screener-app/` with its assets (`main.py:903-972` `page_app`) under
+- **Page and frame**: `/screener` (`main.py:853` `screener`) and `/screener-app/` with its assets (`main.py:931-1003` `page_app`) under
   `SCREENER_CSP` (`apps/edge-bff/app/main.py:180-183`: `connect-src 'self'`) until 2026-12-06; since then under `WATCHLIST_CSP` (the
   Terminal page's policy: connect-src adds the bucket), because the page shows the Terminal's issuer logos beside its
   tickers (the user: "tambahkan company logo di screener dan backtest"; `src/logos.ts`, `shared/issuer-logos.ts`), whose
@@ -1596,7 +1596,7 @@ release; it touches files protected during the Screener build.
 
 **Step 1 — formula and registry (release branch).**
 - `apps/edge-bff/terminal/src/calc/indicators.ts`: `F.ichimoku` built with `def(...)` and `DEFAULTS.ichimoku`. Length
-  parameters named so that `LENGTH_KEYS` (`indicators.ts:310`) floors them, or typed integer.
+  parameters named so that `LENGTH_KEYS` (`indicators.ts:312`) floors them, or typed integer.
 - `apps/edge-bff/terminal/src/data/indRegistry.json`: the I54 row (`id`, `cat`, `name`, `key`, `req: "HLC"`, `outs`,
   `params` with `def`, `min`, `step`, the display fields the Terminal reads). The Terminal's indicator list and the
   Backtest page read this file (`apps/edge-bff/terminal/src/main.ts:31` `IND_REG`, `apps/edge-bff/backtest/src/reg.ts:5` `IND_REG`), so both
@@ -1872,7 +1872,7 @@ on only when every leg is available.
 
 | What | File |
 |---|---|
-| Indicator formulas and defaults | `apps/edge-bff/terminal/src/calc/indicators.ts` (`DEFAULTS` `:286`, `F` `:366`) |
+| Indicator formulas and defaults | `apps/edge-bff/terminal/src/calc/indicators.ts` (`DEFAULTS` `:288`, `F` `:368`) |
 | Indicator registry (Terminal) | `apps/edge-bff/terminal/src/data/indRegistry.json` |
 | Backtest registry and its generator | `apps/edge-bff/backtest/src/core/backtest-registry.json`; `apps/backtest-worker/scripts/build-registry.mjs` |
 | Parameter contract, `Calc`, conditions | `apps/edge-bff/backtest/src/core/registry.ts` (`resolveParams` `:77`), `conditions.ts` |

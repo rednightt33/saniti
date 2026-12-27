@@ -61005,6 +61005,102 @@
    "area": "Fitur: New Screener di situs live",
    "finding": "Check on the live site's configuration with a visitor, a Free and a Paid account, and the beta's admin: (1) a plan's row changed (screener2.rows, run_presets, change_filters, conditions, saved_screens) is followed by the next request, on the page and at /api/screener2/v1/{screen,counts,why}; no question made by hand gets more than the page offers (another filter, a lab indicator, a figure of EDGE Volatile, a stock past the number shown). (2) Every ready-made screen the page sends is known as one by the server. (3) No answer, file or word names the original of EDGE Volatile or a lab indicator to anyone but the beta's admin. (4) The example is one screen on the newest data, every press opens the box, no visitor asks the service, the last one stays when the service does not answer. (5) The live site has no page, address or right of the current Screener, and an alert on a candlestick pattern still works there. (6) The beta's admin has both Screeners with the same answers as before. (7) Saved screens of before open as they were. (8) Light, dark, 390 to 1920 px.",
    "author_test": "By its author only: tests/test_screener2_rights.py, tests/test_screener2_browser.py (invented data), test_3e_example_browser.py helpers on the new example, screener2/tests/saved.test.ts, checks.cjs walk, keys, now and gates look on the mockup."
+  },
+  {
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "key": "feature/live-parity-paid-pages",
+   "finding_id": "live-parity-paid-pages",
+   "title": "Paid opens every page of the live site; the Backtest and the current Screener on the beta only",
+   "from": "feature",
+   "status": "to_check",
+   "area": "Fitur: halaman dan indikator untuk Paid di situs live",
+   "finding": "Check on the live site's configuration with a visitor, a Free and a Paid account and the live admin, and with the beta's admin: (1) Paid opens Leaderboard, Broker P&L, Pattern Scan and Alerts by the rail and by address, with their data, their Custom windows and a scan from Pattern Scan; a visitor and Free see the lock, and no data answers them. (2) The Backtest and the current Screener exist on the live site for nobody, the admin included: no rail entry, address, data route, link or word (the New Screener's Backtest button too). (3) The tabs inside EDGE work for signed-in people on the live site, are kept per account and never show another account's. (4) The rail's order and names on both sites. (5) On the beta nothing changed for the admin. (6) Migration 20261227_040 applied to a database the live site's older code runs on would open Broker P&L there: it goes with the move of `live`.",
+   "fix_commits": [
+    "fc118eef4"
+   ],
+   "author_test": "By its author only: tests/test_paid_opens_every_page.py and the suites of the live switch, tab states, guests, workspace tabs, locked tabs, examples and admin (edge-bff).",
+   "evidence": "EXEC.md EXEC-LIVE-PARITY \"Hasil tahap 3\"; ACCESS_MATRIX.md sections 1 to 3; database/migrations/20261227_040_edge_bff_paid_opens_every_page.sql"
+  },
+  {
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "key": "feature/live-parity-indicators",
+   "finding_id": "live-parity-indicators",
+   "title": "I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid",
+   "from": "feature",
+   "status": "to_check",
+   "area": "Fitur: halaman dan indikator untuk Paid di situs live",
+   "finding": "Check: (1) each of the 18 indicators in the public build draws, sets, saves and alerts as in the beta's lab build before the release, on daily, weekly, monthly and intraday charts, light and dark, desktop and phone; (2) a visitor and Free hold none of them, their data set trade_flow included; (3) the Pine ports I61-I67 against the user's scripts on TradingView on a real stock with a long suspension and one with prices below 100; (4) FL57 on a weekly and a monthly chart says how many candles it needs; (5) no public file names the original of EDGE Volatile, crypto or the AI Screener; (6) the New Screener lists the 17 to Paid without a Beta mark and its answers are those of the beta; (7) the Backtest and the current Screener on the beta give the figures they gave before.",
+   "fix_commits": [
+    "c0aa4ad32"
+   ],
+   "author_test": "By its author only: the Terminal's suites (calc 1357 tests with digests of TradingView runs of 2026-12-27, data, app, lab), tests/test_3f_public_bundles.py with every page's proof build, the registries rebuilt (hashes and versions alone changed), the Backtest's tripwire, the screener-table and alert-worker suites.",
+   "evidence": "EXEC.md EXEC-LIVE-PARITY \"Hasil tahap 3\", UD263; apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts; scripts/screener/backtest_release_record.json"
+  },
+  {
+   "fix_note": "apps/edge-bff/catalog/screener2_faces.json (new, server only), app/screener2_rights.py, screener2/src/public.json",
+   "recheck_action": "Build every page and search the public files, the answers of /api/screener2/v1 and the example for the original's name, its settings and its other outputs, as a visitor, Free and Paid.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1491"
+   ],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "key": "errors/M1491",
+   "finding_id": "M1491",
+   "title": "The new Screener's public file named the original of EDGE Volatile",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Situs live setara beta",
+   "finding": "ERRORS M1491 symptom: the scan of the public files found I54's own name in the New Screener's bundle (made on the session branch, never deployed).",
+   "fix_commits": [
+    "c0aa4ad32"
+   ],
+   "author_test": "By its author only: tests/test_3f_public_bundles.py, tests/test_screener2_rights.py.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1491"
+  },
+  {
+   "fix_note": "apps/edge-bff/shared/import-walk.mjs resolveImport, tests/test_3f_public_bundles.py copy_of_edge",
+   "recheck_action": "Run both on a clean checkout; add an import of a file that does not exist, with and without ?raw, and see the walk name it; plant a lab id in a page that imports a logo and see the scan find it.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1492"
+   ],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "key": "errors/M1492",
+   "finding_id": "M1492",
+   "title": "A page importing a picture as text stopped the checks of the public files",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Situs live setara beta",
+   "finding": "ERRORS M1492 symptom: CI jobs edge-bff-pages and edge-bff (2/2) red on main since the AI Screener: import-walk.mjs cannot resolve ../../static/model-logos/deepseek-color.svg?raw.",
+   "fix_commits": [
+    "c0aa4ad32"
+   ],
+   "author_test": "By its author only: tests/test_3f_public_bundles.py (4 passed), terminal/tests/lab (55 passed).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1492"
   }
  ]
 }
