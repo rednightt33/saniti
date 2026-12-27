@@ -31,4 +31,4 @@ WORKDIR /app/apps/asset-indicator-worker
 USER node
 EXPOSE 8080
 # the heap is capped: README.md "What it costs"
-CMD ["node", "--max-old-space-size=768", "--experimental-strip-types", "--no-warnings=ExperimentalWarning", "--import", "../backtest-worker/loader/register.mjs", "src/server.ts"]
+CMD ["node", "--max-old-space-size=256", "--experimental-strip-types", "--no-warnings=ExperimentalWarning", "--import", "../backtest-worker/loader/register.mjs", "src/server.ts"]

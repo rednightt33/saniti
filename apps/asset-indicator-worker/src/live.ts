@@ -59,5 +59,6 @@ export function join(stored: Bars, rows: readonly LiveRow[], keep: number): Join
     if (!x.closed) { forming = x.row[3]; break }
     bars.t.push(x.b); COLS.slice(1).forEach((k, i) => bars[k].push(x.row[i])); last = x.b; live++;
   }
+  if (live) for (const k of COLS) bars[k] = Array.from(Float64Array.from(bars[k]));       // the room a push leaves is given back
   return { bars, live, gap, forming };
 }

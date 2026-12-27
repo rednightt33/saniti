@@ -32,7 +32,7 @@ const LATE_S = 180;
 
 interface Side { mark: string; readings: Readings; failed: { key: string; error: string }[]; ms: number }
 interface Frame { tf: string; bars: Bars; gap: boolean; forming: number | null; price: Side; contract: Side | null; /** the end of the contract's newest whole candle */ contractAt: number | null }
-export interface Coin { ticker: string; published: Published | null; askedAt: number; seen: string; readAt: number; frames: Map<string, Frame>; loaders: Loaders[]; /** the contract's rows per timeframe, the long/short ratios of the 30 days before them, and where the files end */ rows: Map<string, { rows: Rows; before: (number | null)[]; end: number }>; error: string | null; refused: boolean }
+export interface Coin { ticker: string; published: Published | null; askedAt: number; seen: string; readAt: number; frames: Map<string, Frame>; loaders: Loaders[]; live?: Contract5m; /** the contract's rows per timeframe, the long/short ratios of the 30 days before them, and where the files end */ rows: Map<string, { files: Packed[]; before: (number | null)[]; end: number }>; error: string | null; refused: boolean }
 const PRICE = ITEMS.filter(x => x.source === 'price'), CONTRACT = ITEMS.filter(x => x.source === 'contract');
 const PATTERNS = PRICE.filter(x => x.group === 'Pattern'), PLAIN = PRICE.filter(x => x.group !== 'Pattern');
 /** the timeframes some indicator reads beside its own */
@@ -61,7 +61,7 @@ export class Room {
     for (const [i, c] of coins.entries()) {
       const mark = `${c.published?.stamp}|${seen[i]}`; if (!c.published || mark === c.seen && now - c.readAt < this.refreshMs) continue;
       let live: Live; try { live = await this.src.live(c.ticker) } catch (e) { this.down('live', e, now); return }
-      try { this.lay(c, live); c.seen = mark; c.readAt = now } catch (e) { c.error = (e as Error).message; this.log('error', 'coin_failed', { ticker: c.ticker, message: c.error }) }
+      try { this.lay(c, live); c.live = live.contract; c.seen = mark; c.readAt = now } catch (e) { c.error = (e as Error).message; this.log('error', 'coin_failed', { ticker: c.ticker, message: c.error }) }
       await new Promise(ok => setImmediate(ok));               // the server answers between two coins
     }
   }
@@ -71,10 +71,9 @@ export class Room {
     c.rows = new Map(); c.published = p;
     if (!p.contract) return;
     for (const tf of TIMEFRAMES) {
-      const rows = new Rows(TF_S[tf]), docs = p.contract.docs[tf] ?? [], from = p.bars[tf].t[0] ?? 0;
-      for (const d of docs) rows.addFile(span(d, from, Infinity));
+      const docs = p.contract.docs[tf] ?? [], from = p.bars[tf].t[0] ?? 0, files = docs.map(d => pack(span(d, from, Infinity)));
       const before = docs.map(d => span(d, from - WINDOW_DAYS * DAY, from)).sort((a, b) => (a.t[0] ?? 0) - (b.t[0] ?? 0)).flatMap(d => d.ls ?? []);
-      c.rows.set(tf, { rows, before, end: Math.max(0, ...docs.map(d => (d.t.at(-1) ?? -Infinity) + TF_S[tf])) });
+      c.rows.set(tf, { files, before, end: Math.max(0, ...docs.map(d => (d.t.at(-1) ?? -Infinity) + TF_S[tf])) });
     }
     p.contract.docs = {};
   }
@@ -89,26 +88,28 @@ export class Room {
       // an indicator that reads a longer timeframe (EDGE SMI Multitimeframe) is computed again when a candle of that one closes
       const others = [...joined].filter(([k]) => TF_S[k] > TF_S[tf] && READ.has(k)).map(([, x]) => x.bars.t.at(-1)).join(), price = was?.price.mark === mark + others ? was.price : side(mark + others, PLAIN, compute(q, PLAIN), bars, tf, compute({ ...q, bars: cut(bars, PATTERN_BARS) }, PATTERNS), cut(bars, PATTERN_BARS));
       let contract = was?.contract ?? null, contractAt = was?.contractAt ?? null;
-      if (p.contract) { const f = this.contractOn(c, tf, bars, live.contract); if (!contract || contract.mark !== f.mark) { contract = side(f.mark, CONTRACT, compute({ ...q, contract: f.figures }, CONTRACT), bars, tf); contractAt = f.at } }
+      if (p.contract) {
+        // a candle whose last 5 minutes are not closed yet is not summed from the ones before: it is not known, and read a moment later
+        const end = Math.max(live.contract.through, c.rows.get(tf)!.end), whole = bars.t.filter(t => t + TF_S[tf] <= end), mark = contractMark(p.stamp, bars, whole, TF_S[tf], live.contract);
+        if (contract?.mark !== mark) {
+          const f = this.contractOn(c, tf, bars, whole, live.contract); contract = side(mark, CONTRACT, compute({ ...q, contract: f.figures }, CONTRACT), bars, tf); contractAt = f.at;
+          if (tf === '1h') c.loaders = f.at ? [7, 30].map(d => loaders(f.rows, f.at!, d)).filter((x): x is Loaders => !!x) : [];
+        }
+      }
       c.frames.set(tf, { tf, bars, gap: j.gap, forming: j.forming, price, contract, contractAt });
     }
-    const hours = c.rows.get('1h')?.rows, at = c.frames.get('1h')?.contractAt; c.loaders = hours && at ? [7, 30].map(d => loaders(hours, at, d)).filter((x): x is Loaders => !!x) : [];
   }
-  private contractOn(c: Coin, tf: string, bars: Bars, live: Contract5m): { figures: Figures; mark: string; at: number | null } {
-    const s = TF_S[tf], { rows, before, end } = c.rows.get(tf)!;
-    rows.addLive(live.rows, live.paid);
-    // a candle whose last 5 minutes are not closed yet is not summed from the ones before: it is not known, and read a moment later
-    const ends = Math.max(live.through, end), whole = bars.t.filter(t => t + s <= ends), f = rows.on(whole, false) as any;
-    const pad = bars.t.length - whole.length, figures = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, [...v as any[], ...new Array(pad).fill(null)]])) as any; figures.step = s; figures.lsBefore = before;
-    const n = whole.length, last = (k: number) => Object.keys(f).map(x => f[x][k]).join(',');
-    let known = n - 1; while (known >= 0 && f.c[known] === null) known--;
-    return { figures, mark: `${c.published!.stamp}|${bars.t.at(-1)}|${n}|${last(n - 1)}|${last(n - 2)}|${last(n - 3)}|${live.rows.length && hashOfRows(live.rows, n ? whole[n - 1] - 3 * DAY : 0, n ? whole[n - 1] + s : 0)}`, at: known < 0 ? null : whole[known] + s };
+  private contractOn(c: Coin, tf: string, bars: Bars, whole: number[], live: Contract5m): { rows: Rows; figures: Figures; at: number | null } {
+    const s = TF_S[tf], rows = rowsOf(c, tf, live), f = rows.on(whole, false) as any, pad = bars.t.length - whole.length;
+    const figures = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, [...v as any[], ...new Array(pad).fill(null)]])) as any; figures.step = s; figures.lsBefore = c.rows.get(tf)!.before;
+    let known = whole.length - 1; while (known >= 0 && f.c[known] === null) known--;
+    return { rows, figures, at: known < 0 ? null : whole[known] + s };
   }
 
   /** the values of one indicator over the last `n` candles, computed for the question */
   series(ticker: string, tf: string, key: string, n: number) {
     const c = this.coins.get(ticker), f = c?.frames.get(tf), x = itemOf(key); if (!c || !f || !x || !c.published) return null;
-    const contract = x.source === 'contract' && c.rows.get(tf) ? { ...(c.rows.get(tf)!.rows.on(f.bars.t, false) as any), step: TF_S[tf], lsBefore: c.rows.get(tf)!.before } as Figures : null;
+    const contract = x.source === 'contract' && c.rows.get(tf) ? { ...(rowsOf(c, tf, c.live!).on(f.bars.t, false) as any), step: TF_S[tf], lsBefore: c.rows.get(tf)!.before } as Figures : null;
     const got = compute({ tf, bars: f.bars, contract, frames: Object.fromEntries([...c.frames].map(([k, v]) => [k, v.bars])), yearBars: c.published.yearBars[tf] ?? yearBarsOf(TF_S[tf]) }, [x]), v = got.values.get(key); if (!v) return null;
     const a = Math.max(0, f.bars.t.length - n), round = (y: unknown) => typeof y === 'number' && Number.isFinite(y) ? sig(y) : null;
     return { ticker, tf, key, t: f.bars.t.slice(a), close: f.bars.c.slice(a), values: Object.fromEntries(x.outs.filter(o => v[o.k]).map(o => [o.k, v[o.k].slice(a).map(round)])) };
@@ -137,7 +138,15 @@ function side(mark: string, items: readonly Item[], c: Computed, bars: Bars, tf:
 }
 /** what a reading of the candles depends on: the publication and every live candle */
 function markOf(stamp: string, b: Bars, live: number): string { const n = b.t.length; let s = `${stamp}|${n}|${b.t[n - 1]}`; for (let i = n - live; i < n; i++) s += `|${b.o[i]},${b.h[i]},${b.l[i]},${b.c[i]},${b.v[i]}`; return s }
-/** a short print of the contract's live rows since `from`: a correction of an older one is computed again too */
+/** what a contract's readings depend on: the publication, the whole candles, every live row in them, the settled rates, and whether a later row has come (a spot that did not trade is
+    told from one not heard yet by it). The rows are laid out only when this has changed */
+const contractMark = (stamp: string, b: Bars, whole: number[], s: number, live: Contract5m) => { const n = whole.length, end = n ? whole[n - 1] + s : 0; return `${stamp}|${b.t.length}|${b.t.at(-1)}|${n}|${hashOfRows(live.rows, 0, end)}|${hashOfRows([live.paid.t, live.paid.rate], -Infinity, Infinity)}|${(live.rows.at(-1)?.[0] ?? 0) >= end}` };
+/** a short print of the rows that open in [from, to) */
 function hashOfRows(rows: readonly (number | null)[][], from: number, to: number): string { let h = 2166136261; for (const r of rows) if (r[0]! >= from && r[0]! < to) for (const ch of r.join()) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return (h >>> 0).toString(36) }
+/** the contract's rows are kept as columns of numbers (NaN: none) and laid out as rows only while they are read: as rows they took two thirds of all that is kept */
+interface Packed { doc: any; cols: [string, Float64Array][] }
+const pack = (d: any): Packed => { const names = (d.columns as string[]).filter(k => d[k].some((v: unknown) => typeof v === 'number')); return { doc: { ...Object.fromEntries(Object.entries(d).filter(([k]) => !d.columns.includes(k))) }, cols: names.map(k => [k, Float64Array.from(d[k], (v: any) => typeof v === 'number' ? v : NaN)]) } };
+const unpack = (p: Packed): any => ({ ...p.doc, ...Object.fromEntries(p.cols.map(([k, v]) => [k, Array.from(v, x => Number.isNaN(x) ? null : x)])) });
+function rowsOf(c: Coin, tf: string, live: Contract5m): Rows { const r = new Rows(TF_S[tf]); for (const f of c.rows.get(tf)!.files) r.addFile(unpack(f)); r.addLive(live.rows, live.paid); return r }
 /** the rows of a published document that open in [from, to) */
 function span(doc: any, from: number, to: number): any { const t = doc.t as number[], at = (x: number) => { const i = t.findIndex(y => y >= x); return i < 0 ? t.length : i }, a = at(from), z = at(to); return { ...doc, ...Object.fromEntries(doc.columns.map((k: string) => [k, doc[k].slice(a, z)])) } }

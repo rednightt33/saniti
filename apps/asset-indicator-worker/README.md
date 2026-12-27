@@ -52,8 +52,11 @@ Outside them, 2026-12-28, by the author: 17 values (RSI, EMA, SMA, MACD, ATR, Bo
 
 ## What it costs
 
-Measured 2026-12-28 in a sandbox with 11 coins at real size: about 35 s for the first sheets, then 6 to 14 s after a 5-minute candle (10 to 23 s of processor, about 6 % of one), 525 to 585 MB of memory. By Railway's prices of 2026-12-27 (RAM $10 per GB, processor $20 per
-vCPU and month) about $7 a month; not measured there. The heap is capped at 768 MB (`Dockerfile`).
+On Railway with 11 coins (2026-12-27, 20 minutes): 518 MB on average and 0.12 of a processor, about $7.4 a month (RAM $10 per GB, processor $20 per vCPU and month).
+
+**Trial, not deployed:** of what is kept, two thirds were the contract's rows, held as rows. They are now kept as columns of numbers and laid out only for a timeframe whose contract changed. In a sandbox, side by side with the version before, 11 coins, five candles: 606 to 365 MB on average (222 to 81 MB
+kept on the heap), 12.0 to 13.7 s of processor per candle. 13,248 pieces of the sheets at nine moments of a moving market: none differs. The heap is capped at 256 MB (`Dockerfile`): the version before dies under that cap, so the two go together. Room for about 20 coins by the measured 6.5 MB of heap a coin;
+measure again before more. A smaller cap or `--max-semi-space-size=8` saves 25 to 50 MB more and costs more processor than it saves.
 
 ## Deploy
 
