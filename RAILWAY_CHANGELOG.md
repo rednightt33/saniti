@@ -38,6 +38,14 @@
 - **CI:** "Backtest look-ahead gate" was red on `eb2dedbe9`, the deploy before: line pointers of `SCREENER_ONBOARDING.md`, no figure (ERRORS M467, recurrence of this day); mended in the commit of this record.
 - **Rollback:** redeploy `5a83f1b0` (`0d35b8855`). Screens saved meanwhile stay: they are kept in the form the Screener writes itself.
 
+## 2026-12-27 — EXEC-STRATEGY-ENGINE UD970: the strategy signals' own Telegram bot, its code (ERRORS M1539); the beta (`edge-bff` `5a83f1b0` on `0d35b8855`)
+
+- **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang kode bot sinyal ini ke EDGE beta sekarang?", asked with the order of the steps, what is deployed again (the beta alone) and that the signals go by the beta's alert bot until the token is there.
+- **Sync (21:27 UTC):** `origin/main` `eb2dedbe` held (the beta ran it: `edge-bff` `27f5053b`, 20:54 UTC, UD948 below; `terminal-api` `501317b7`, 20:58 UTC, is another session's and no entry names it); nothing WAITING or BUILDING. Tests on this tree: edge-bff 23, 40, 13, 46, 12, 37 and the generated files 2, the
+  page 23 and its look check, the Terminal's link 29, the Alerts page 13, the records' tests.
+- **`main` `eb2dedbe` to `0d35b8855`** (fast-forward, 21:27 UTC): **`edge-bff` `5a83f1b0`** SUCCESS (`/version`, `/ready` 200; the alert bot's `telegram_bot_ready`; the new routes answer 401 without a sign-in, the signals' webhook 401 without its secret). No other service or migration. Rollback: redeploy `27f5053b`.
+- **Variable still to come:** `TELEGRAM_STRATEGY_BOT_TOKEN` on `edge-bff`, set by the user in the dashboard (not there when read after the deploy); `.railway/railway.ts` names it once it is. **What the live site sees:** nothing (`/version` `4355db7fa`; `/api/strategy/v1/telegram` 404).
+
 ## 2026-12-27 — UD968: a pattern's lines asked for again (ERRORS M1540); `screener-table-beta` `68ed8ee5`
 
 - **The user's go (2026-12-27):** "Oke, boleh pasang", to "Boleh saya pasang perbaikan kartu chart ke mesin Screener beta sekarang?".

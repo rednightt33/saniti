@@ -25678,7 +25678,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a call that answers "not done" instead of failing, whose caller does not read the answer. Here every caller of `enqueue` (the alerts read it; the engine did not), and any new sender of a bot.
 - **Solution (permanent):** `Keeper.tell` logs `strategy_message_not_sent` with the reason; the state carries `telegram` (`off`, `none`, `blocked`, `linked`), read with every exchange; the page shows "Link Telegram" in its head while nobody is reached and links the chat there (with UD970, the signals' own bot).
 - **Covers:** no link, a blocked bot, a chat disconnected with /stop, for whichever bot carries the messages. **Not:** a message born while nobody was linked is not sent later (it would be an old price); a send that Telegram refuses after its four tries is logged by the sender, not shown on the page.
-- **Status:** on the branch, not on the beta.
+- **Status:** on the beta since 2026-12-27.
 - **Lesson:** where a message should arrive is read from the live rows and tried with a test message before a report says it arrives.
 
 ### M1538 — Two red checks on `main` that no change of the day had caused: a true heading called stale, and an engine's image with a file nobody watched (found 2026-12-27 and 28 by reading CI; fixed in `654adac3c`, on `main` since 2026-12-27: scripts and a setting; tested by its author only)
