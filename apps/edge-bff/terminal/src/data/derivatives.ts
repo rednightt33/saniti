@@ -9,12 +9,12 @@ import { everySeen, seen } from '../../../shared/seen';
 import { edge } from '../../../shared/edge-session';
 import { derivativeDocs } from './live';
 
-export const COLUMNS = ['c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh'] as const;
+export const COLUMNS = ['c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp'] as const;
 type Name = typeof COLUMNS[number];
 export type Row = (number | null)[];
 type Col = (number | null)[];
 /** a reading at the candle's end keeps the last one known; every other figure is summed */
-const READING = new Set<Name>(['c', 'oi', 'ls', 'fr']), IS_READING = COLUMNS.map(n => READING.has(n));
+const READING = new Set<Name>(['c', 'oi', 'ls', 'fr', 'tp']), IS_READING = COLUMNS.map(n => READING.has(n)), TOP = COLUMNS.indexOf('tp');
 export const DAY = 86400, STEP = 300;
 const SECONDS: Record<string, number> = { '5m':300, '15m':900, '30m':1800, '1h':3600, '4h':14400 };
 /** the length of the rows a timeframe is read in: its own, a day for D, W and M */
@@ -39,15 +39,16 @@ export class Rows {
   private from = Infinity;                                   // the first live candle: a longer candle that began before it is the file's
   constructor(readonly step: number) {}
   addFile(doc: any): void {
-    const cols = COLUMNS.map(n => doc[n] as Col);
-    (doc.t as number[]).forEach((t, i) => this.rows.set(t, cols.map(c => c[i])));
+    const cols = COLUMNS.map(n => (doc[n] ?? []) as Col);
+    (doc.t as number[]).forEach((t, i) => this.rows.set(t, cols.map(c => c[i] ?? null)));
     this.settled(doc.paid);
     this.lay([...this.live.keys()]);
   }
   /** -> whether anything changed */
   addLive(rows: (number | null)[][], paid: any): boolean {
     const moved: number[] = [];
-    for (const [t, ...row] of rows as [number, ...Row][]) {
+    for (const [t, ...given] of rows as [number, ...Row][]) {
+      const row = COLUMNS.map((_, k) => given[k] ?? null);     // the live service has no top traders: Binance gives them a day later
       this.from = Math.min(this.from, t);
       if (String(this.live.get(t)) !== String(row)) { this.live.set(t, row); moved.push(t) }
     }
@@ -64,7 +65,9 @@ export class Rows {
       if (t < this.from) continue;
       const parts: Row[] = [];
       for (let x = t; x < t + this.step; x += STEP) { const r = this.live.get(x); if (r) parts.push(r) }
-      this.rows.set(t, this.step === STEP ? parts[0] : sumRows(parts));
+      const row = this.step === STEP ? [...parts[0]] : sumRows(parts);
+      row[TOP] ??= this.rows.get(t)?.[TOP] ?? null;            // the file's own
+      this.rows.set(t, row);
     }
   }
   /** the figures on the candles that open at `starts` (ascending): a candle's own row, or on a weekly or monthly chart (`fold`) the sum of
@@ -86,9 +89,13 @@ export class Rows {
     });
     return out;
   }
+  /** the account ratio of the rows before `start`, oldest first: what an average needs before the chart's first candle */
+  before(start: number): Col { const k = COLUMNS.indexOf('ls'); return [...this.rows.keys()].filter(t => t < start).sort((a, b) => a - b).map(t => this.rows.get(t)![k]) }
   newest(): number { return Math.max(0, ...this.live.keys()) }
 }
 
+/** the columns on the chart's candles, the length of a candle in seconds, and the account ratio before the first one */
+export type Figures = Record<Name | 'paid', Col> & { step: number; lsBefore: Col };
 export type State = 'loading' | 'ready' | 'none' | 'failed';
 const AGAIN_MS = [4_000, 15_000, 60_000];                    // as the trade flow (ERRORS M1406): a failed read is asked again, then only a later opening asks
 const POLL_MS = 10_000, LATE_MS = 180_000, KEPT = 4, OLD_MS = 12 * 3600_000, GIVEN_UP_MS = 300_000;
@@ -103,7 +110,7 @@ export class Contract {
   private stop: (() => void) | null = null;
   private asking = false;
   private heard = 0;                                         // when the live service last said it is alive
-  private memo: { key: string; out: Record<string, Col> } | null = null;
+  private memo: { key: string; out: Figures } | null = null;
   readonly made = Date.now();
   constructor(readonly ticker: string, readonly tf: string, private read = derivativeDocs, private ask = liveRows) {
     this.rows = new Rows(rowSeconds(tf));
@@ -117,9 +124,12 @@ export class Contract {
   }
   /** the live service has said nothing for a while: the newest candles stand still */
   get late(): boolean { return this.state === 'ready' && seen() && Date.now() - Math.max(this.heard, this.made) > LATE_MS }
-  on(keys: readonly string[]): Record<string, Col> {
+  on(keys: readonly string[]): Figures {
     const key = `${this.version}|${keys.length}|${keys[0]}|${keys[keys.length - 1]}`;
-    if (this.memo?.key !== key) this.memo = { key, out:this.rows.on(keys.map(startOf), this.tf === 'W' || this.tf === 'M') };
+    if (this.memo?.key !== key) {
+      const starts = keys.map(startOf), fold = this.tf === 'W' ? 7 : this.tf === 'M' ? 30 : 0;
+      this.memo = { key, out:{ ...this.rows.on(starts, fold > 0), step:fold ? fold * DAY : this.rows.step, lsBefore:fold || !starts.length ? [] : this.rows.before(starts[0]) } };
+    }
     return this.memo.out;
   }
   /** a reader that fails is not a read that failed */
