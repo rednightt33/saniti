@@ -25769,7 +25769,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; tested by its author only: `service.test.ts` (rows without lines are asked for again, a scan of nothing is not), 27 of 27, and the old code fails that test alone. Without a deploy the cards come with each timeframe's next scan, the first on Monday 28 December.
 - **Lesson:** a deploy test starts with the state the service will really find: the old sender still running.
 
-### M1539 — An upload of `terminal-publisher` took another session's daily candle check away for a minute and a half (made and found 2026-12-27 by the agent, at the deploy of UD948; put right the same hour by the next upload, `24c4a9a0`)
+### M1541 — An upload of `terminal-publisher` took another session's daily candle check away for a minute and a half (made and found 2026-12-27 by the agent, at the deploy of UD948; put right the same hour by the next upload, `24c4a9a0`)
 
 - **Symptom:** `ee180b05` (20:54:22 UTC) held no `price_scale.py`: the check of UD673 (M1502) that `b91ee81c` had run since 14:32. Nothing ran on it: a cron service, its next tick at 00:00 UTC. `24c4a9a0` (20:55:52) holds both.
 - **Verified root cause:** what ran was guessed. `main`'s records name `a09bcefb` and M1502's heading there said "the publisher's part waits for its upload"; `b91ee81c`'s log named no `daily_scale`, so it was taken for the code before it. The check writes its line only when a price file changes, and that run had none. The upload was recorded, on the other session's branch alone (`e5ad2c2cf`), found one minute too late with `git log --all -S b91ee81c`.

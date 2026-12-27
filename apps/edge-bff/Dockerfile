@@ -194,6 +194,8 @@ COPY catalog/releases.json /build/catalog/releases.json
 # the glyphs, names and stages of a chart pattern are Pattern Scan's own
 COPY pattern_scan/src/model.ts pattern_scan/src/types.ts /build/pattern_scan/src/
 COPY static/model-logos /build/static/model-logos
+# UD969: a screen saved from an answer is kept as the Screener keeps it (shared/saved-screens.ts reads the filter bar's start)
+COPY screener2/src/public.json /build/screener2/src/public.json
 COPY ai_screener/ ./
 RUN npm run build
 
