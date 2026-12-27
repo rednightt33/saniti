@@ -61057,6 +61057,77 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1469"
   },
   {
+   "fix_note": "apps/stockbit-updater/trade_flow_day.py (dates derived, whole-date fetch, check against the broker data, one transaction), updater.py step 2b, telegram-monitor trade_flow_lines and broker_fill_lines; migration 20261227_030 (catalog text)",
+   "recheck_action": "Run verification/stockbit_intraday_flow/daily_step_check_job.py (no round running): fetched rows equal the stored ones on three dates, the write test rolled back. Then a round with a new date: its trade flow equals Feature 05's Regular value a code, the publisher takes it, the five indicators reach the new date, Telegram says so. Cut the source short on a scratch database: nothing stored, the round SUCCESS with a warning, the next round takes the date.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-STOCKBIT-FLOW F4",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-STOCKBIT-FLOW",
+   "fix_commits": [
+    "3dd2b8a75"
+   ],
+   "key": "feature/EXEC-STOCKBIT-FLOW-F4",
+   "finding_id": "F4",
+   "title": "Trade Flow kept current by the Stockbit round",
+   "from": "feature",
+   "status": "to_check",
+   "area": "Data: Trade Flow harian",
+   "finding": "What a checker must check: the daily step of IDX_Stock_Flow_Daily (which dates it takes, whether a date is whole, the check against the broker data, the warning, the publication after it) and that a round without it behaves as before.",
+   "author_test": "By its author only: test_trade_flow_day.py (10), test_side_steps.py, test_telegram_monitor.py"
+  },
+  {
+   "fix_note": "apps/stockbit-updater/refresh.py PLAN_MARGIN (2 days), PLAN_UNIVERSE_MARGIN (15 minutes), PLAN_MAX_DATES (30)",
+   "recheck_action": "On a scratch database: an upload open over a round's start is seen by the next bounded plan; the dates of the last two days are read again and change nothing; more than 30 dates mean the full plan. In production: features.plan_shadow_equal of the next two rounds with new dates. Collateral: PLAN_MODE stays SHADOW, the round uses the full plan.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md UD547; ERRORS_AND_SOLUTIONS.md M1033",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-INDEX-INCREMENTAL",
+   "fix_commits": [
+    "a319df9a9"
+   ],
+   "key": "feature/UD547-margin",
+   "finding_id": "UD547",
+   "title": "The short date search of the Stockbit round, with its margin",
+   "from": "feature",
+   "status": "to_check",
+   "area": "Data: pencarian tanggal putaran Stockbit",
+   "finding": "What a checker must check: that the bounded plan misses nothing the full plan finds, but Feature 05 changed by hand and a write with the triggers off (seen by the weekly full plan).",
+   "author_test": "By its author only: test_plan_bounded.py (four new)"
+  },
+  {
+   "key": "errors/M1471",
+   "finding_id": "M1471",
+   "title": "Feature 02 takes 17 minutes of every round because its delete reads the whole table",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Data: pencarian tanggal putaran Stockbit",
+   "execution": "EXEC-STOCKBIT-DAILY-SPEED",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1471"
+   ],
+   "runs_on": "branch",
+   "fix_commits": [
+    "d0045925f"
+   ],
+   "finding": "ERRORS M1471 symptom: the Feature 02 step of the round takes 992 s for 892 stocks although its shadow run took 58 s for 880.",
+   "fix_note": "database/migrations/20261227_040_feature_02_06_batch_delete_by_date.sql: the delete of refresh_feature_02_batch and refresh_feature_06_batch by date",
+   "recheck_action": "On a scratch database run apps/stockbit-updater/test_feature_batch_delete.py; on dev read the plan of both forms of the delete (EXPLAIN of a SELECT) and compare Feature 02 and 06 rows of the newest date before and after a round (EXCEPT both ways). Collateral: Feature 03 counts equal Feature 02 groups; FEATURE_BATCH_MODE=OFF and SHADOW unchanged.",
+   "author_test": "By its author only: test_feature_batch_delete.py (6) on a scratch PostgreSQL, test_feature_batch_formula.py; not run on dev yet",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1471"
+  },
+  {
    "key": "feature/ai-screener-at",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
