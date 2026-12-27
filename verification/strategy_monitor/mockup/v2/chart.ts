@@ -1,0 +1,101 @@
+/* The chart of a setup or a trade: candles over one pane per condition that has a scale of its own, one date axis (CHART_INTERACTIONS C7). Every gesture is
+   shared/chart-zoom.ts's (wheel, drag, throw, axis stretch, Ctrl box, glide: C1-C5, C15); the reset is Pattern Scan's (right-click, Alt+R, 0). */
+import { atRest, axHover, dateZoom, reducedMotion, viewMoving, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../../../apps/edge-bff/shared/chart-zoom.ts';
+import { STEP, type Bars, type Nn } from './core.ts';
+export interface Level { k: string; v: number; lab: string; c: string; dash?: string; from?: number }
+export interface Mark { i: number; n: string; pane: number; v: number; below?: boolean; text?: string; c?: string }
+export interface Pane { k: string; n: string; name: string; at: (i: number) => Nn; series: { t: 'line' | 'dots'; v: (i: number) => Nn; c: (i: number) => string; every?: number; w?: number; dash?: string }[]; ref?: { v: number; c: string }; fmt: (v: number) => string; now: string }
+export interface View { id: string; label: string; bars: Bars; now: number; dec: number; home: [number, number]; from: number | null; to: number | null; levels: Level[]; lines: { k: string; c: string; v: (i: number) => Nn; dash?: string }[]; seg: { k: string; a: number; b: number; v: number; n: string }[]; marks: Mark[]; panes: Pane[]; zone: { e: number; x: number; p: number; sl: number; tp: number | null } | null }
+const L0 = 56, R0 = 12, T0 = 8, B0 = 26, WIB = 7 * 3600, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const hhmm = (t: number) => new Date((t + WIB) * 1000).toISOString().slice(11, 16);
+export const day = (t: number) => { const d = new Date((t + WIB) * 1000); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}` };
+export const stamp = (t: number) => `${day(t)} ${hhmm(t)}`;
+const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
+export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElement, price: (v: number, d: number) => string) {
+  let V: View | null = null, z: DWin = { x0: 0, x1: 1, y0: 0, y1: 1 }, tf = 1, hid = new Set<string>(), yAuto = true, fy: [number, number] | null = null, fyAt = 0, raf = 0, ax: AxLayer | null = null, stale = false, hov: [number, number] | null = null, held: number | null = null;
+  let G = { L: L0, R: 0, T: T0, B: 0, pb: 0 }, X = (i: number) => i, Y = (v: number) => v, lo = 0, hi = 1, pan: { p: Pane; t: number; b: number; lo: number; hi: number }[] = [];
+  const svg = () => host.querySelector(':scope > svg') as SVGSVGElement | null, f = (v: number) => v.toFixed(1);
+  const panes = () => V!.panes.filter(p => !hid.has(p.k));
+  /** the prices of the candles in view; the levels too while they do not press the candles flat */
+  function fit(x0: number, x1: number): [number, number] {
+    const b = V!.bars; let a = Infinity, q = -Infinity; for (let i = Math.max(0, Math.floor(x0)); i <= Math.min(V!.now, Math.ceil(x1)); i++) { a = Math.min(a, b.l[i]); q = Math.max(q, b.h[i]) }
+    if (!Number.isFinite(a)) return [lo, hi]; const sp = q - a; let a2 = a, q2 = q; if (!hid.has('levels')) for (const l of V!.levels) { if (l.v < a && a - l.v < sp * 1.1) a2 = Math.min(a2, l.v); if (l.v > q && l.v - q < sp * 1.1) q2 = Math.max(q2, l.v) }
+    const pad = (q2 - a2) * .09; return [a2 - pad, q2 + pad];
+  }
+  const full = () => (G.B - G.T) / Math.max(1, G.pb - G.T), ext = ([a, q]: [number, number]) => ({ y0: q - (q - a) * full(), y1: q });   // the price pane is the top of the plot: the module's value axis runs the whole height
+  function geometry() { const W = host.clientWidth, H = host.clientHeight, n = panes().length, ph = Math.max(58, Math.min(104, (H - T0 - B0) * .19)); G = { L: L0, R: W - R0, T: T0, B: H - B0, pb: H - B0 - n * ph }; return { W, H, ph } }
+  function paint() {
+    if (!V || !host.clientWidth) return; const { W, H, ph } = geometry(), { L, R, T, B, pb } = G, b = V.bars, now = V.now, t0 = performance.now(), dt = fyAt ? t0 - fyAt : 0; fyAt = t0;
+    if (yAuto) { const to = fit(z.x0, z.x1); if (!fy || reducedMotion() || dt <= 0) fy = to; else { const a = 1 - Math.exp(-dt / 50); fy = [fy[0] + (to[0] - fy[0]) * a, fy[1] + (to[1] - fy[1]) * a]; if (Math.abs(fy[0] - to[0]) + Math.abs(fy[1] - to[1]) < (to[1] - to[0]) * 1e-3) fy = to; else if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (!viewMoving(host)) paint() }) }
+      [lo, hi] = fy } else { hi = z.y1; lo = z.y1 - (z.y1 - z.y0) / full() }
+    X = i => L + (i - z.x0) / (z.x1 - z.x0) * (R - L); Y = v => T + (hi - v) / (hi - lo) * (pb - T);
+    const per = (R - L) / (z.x1 - z.x0), i0 = Math.max(0, Math.floor(z.x0)), i1 = Math.min(now, Math.ceil(z.x1)); let o = '', p = '';
+    for (const v of winTicks(lo, hi, 5).out) if (v >= lo && v <= hi) { const y = Y(v); o += `<line class="grid" x1="${L}" x2="${R}" y1="${f(y)}" y2="${f(y)}"/>`; if (y > T + 6 && y < pb - 5 && Math.abs(y - Y(b.c[now])) > 14) o += `<text class="ax" data-ax="yl" x="${L - 8}" y="${f(y + 3.5)}" text-anchor="end">${price(v, V.dec)}</text>` }
+    const steps = [900, 1800, 3600, 7200, 14400, 21600, 43200, 86400, 172800, 604800], st = steps.find(q => q / STEP * per >= 62) ?? 1209600, tAt = (i: number) => b.t[0] + i * STEP;
+    for (let t = Math.ceil((tAt(z.x0) + WIB) / st) * st - WIB; t <= tAt(z.x1); t += st) { const x = X((t - b.t[0]) / STEP); if (x < L + 16 || x > R - 16) continue; const mid = (t + WIB) % 86400 === 0; o += `<text class="ax${mid ? ' axd' : ''}" data-ax="x" x="${f(x)}" y="${B + 17}" text-anchor="middle">${mid ? day(t) : hhmm(t)}</text>` }
+    // the standby, through every pane
+    if (V.from !== null && !hid.has('standby')) { const xa = Math.max(L, X(V.from)), xb = Math.min(R, X(V.to ?? z.x1)); if (xb > xa) p += `<rect class="stb" x="${f(xa)}" y="${T}" width="${f(xb - xa)}" height="${B - T}"/>` }
+    if (held !== null) { const x = X(held), bw = Math.max(3, per); p += `<rect x="${f(x - bw / 2)}" y="${T}" width="${f(bw)}" height="${B - T}" fill="rgba(250,204,21,.3)"/>` }
+    let c = '';
+    if (V.zone && !hid.has('levels')) { const q = V.zone, xa = X(q.e - .5), xb = X(q.x), r = (a: number, d: number, k: string) => `<rect x="${f(xa)}" y="${f(Y(Math.max(a, d)))}" width="${f(Math.max(0, xb - xa))}" height="${f(Math.abs(Y(a) - Y(d)))}" fill="var(${k})" opacity=".1"/>`; c += r(q.p, q.sl, '--down') + (q.tp !== null ? r(q.p, q.tp, '--up') : '') }
+    // candles: joined into the timeframe chosen, and further where one has under 1.6 px
+    let k = tf; while (per * k < 1.6) k *= 2; const cw = Math.max(1, Math.min(11, per * k * .64)); let wu = '', wd = '', bu = '', bd = '';
+    for (let i = i0; i <= i1;) { const id = Math.floor(b.t[i] / (STEP * k)); let e = i, h = b.h[i], l = b.l[i]; while (e + 1 <= now && Math.floor(b.t[e + 1] / (STEP * k)) === id) { e++; h = Math.max(h, b.h[e]); l = Math.min(l, b.l[e]) }
+      let s = i; while (s > 0 && Math.floor(b.t[s - 1] / (STEP * k)) === id) { s--; h = Math.max(h, b.h[s]); l = Math.min(l, b.l[s]) }
+      const x = X((s + e) / 2), op = b.o[s], cl = b.c[e], w = `M${f(x)} ${f(Y(h))}V${f(Y(l))}`, q = `M${f(x - cw / 2)} ${f(Y(Math.max(op, cl)))}h${f(cw)}v${f(Math.max(1, Math.abs(Y(op) - Y(cl))))}h${f(-cw)}z`; if (cl >= op) { wu += w; bu += q } else { wd += w; bd += q } i = e + 1 }
+    c += `<path d="${wu}" stroke="var(--up)" fill="none"/><path d="${bu}" fill="var(--up)"/><path d="${wd}" stroke="var(--down)" fill="none"/><path d="${bd}" fill="var(--down)"/>`;
+    const sk = Math.max(1, Math.floor(1.2 / per)), poly = (v: (i: number) => Nn, y: (v: number) => number, every = 1) => { let d = '', pen = false; for (let i = i0; i <= i1; i += every > 1 ? 1 : sk) { const q = v(i); if (q === null) { pen = false; continue } d += (pen ? 'L' : 'M') + f(X(i)) + ' ' + f(y(q)); pen = true } return d };
+    for (const l of V.lines) if (!hid.has(l.k)) c += `<path d="${poly(l.v, Y)}" fill="none" stroke="${l.c}" stroke-width="1.4"${l.dash ? ` stroke-dasharray="${l.dash}"` : ''}/>`;
+    const num = (x: number, y: number, n: string, cl = '--text') => `<g class="nb"><circle cx="${f(x)}" cy="${f(y)}" r="8" fill="var(${cl})"/><text x="${f(x)}" y="${f(y + 3.5)}" text-anchor="middle">${n}</text></g>`; let over = '';
+    for (const s of V.seg) if (!hid.has(s.k)) { const y = Y(s.v); c += `<line x1="${f(X(s.a))}" x2="${f(X(s.b))}" y1="${f(y)}" y2="${f(y)}" stroke="var(--text)" stroke-width="1.3" stroke-dasharray="4 3"/>` }
+    for (const m of V.marks.filter(q => q.pane < 0)) { const x = X(m.i), y = Y(m.v) + (m.below ? 18 : -18); if (x > L && x < R) { over += num(x, y, m.n, m.c); if (m.text) over += `<text class="mkt" x="${f(x + 12)}" y="${f(y + 3.5)}">${esc(m.text)}</text>` } }
+    // the levels: a dashed line and a badge at the right; out of view it waits at the edge
+    const bd2: { y: number; l: Level; out: number }[] = []; if (!hid.has('levels')) for (const l of V.levels) { const y = Y(l.v), out = y < T ? -1 : y > pb ? 1 : 0; if (!out) c += `<line x1="${f(l.from !== undefined ? Math.max(L, X(l.from)) : L)}" x2="${R}" y1="${f(y)}" y2="${f(y)}" stroke="${l.c}" stroke-width="1.2" stroke-dasharray="${l.dash ?? '5 4'}"/>`; bd2.push({ y: out < 0 ? T + 11 : out > 0 ? pb - 11 : y, l, out }) }
+    bd2.sort((a, q) => a.y - q.y); for (let i = 1; i < bd2.length; i++) if (bd2[i].y - bd2[i - 1].y < 20) bd2[i].y = bd2[i - 1].y + 20; for (let i = bd2.length - 1; i >= 0; i--) { const m = i === bd2.length - 1 ? pb - 10 : bd2[i + 1].y - 20; if (bd2[i].y > m) bd2[i].y = m }
+    for (const q of bd2) { const tx = `${q.l.lab} ${price(q.l.v, V.dec)}${q.out < 0 ? ' ↑' : q.out > 0 ? ' ↓' : ''}`, w = Math.round(tx.length * 6.1 + 14); over += `<g class="bdg"><rect x="${R - 2 - w}" y="${f(q.y - 9)}" width="${w}" height="18" rx="4" fill="${q.l.c}"/><text x="${R - 2 - w / 2}" y="${f(q.y + 3.6)}" text-anchor="middle">${esc(tx)}</text></g>` }
+    { const y = Y(b.c[now]); if (y > T && y < pb) over += `<line x1="${L}" x2="${R}" y1="${f(y)}" y2="${f(y)}" stroke="var(--text-3)" stroke-dasharray="1 3"/><g class="bdg ink"><rect x="2" y="${f(y - 8)}" width="${L - 4}" height="16" rx="3"/><text x="${L / 2}" y="${f(y + 3.6)}" text-anchor="middle">${price(b.c[now], V.dec)}</text></g>` }
+    // the panes
+    pan = []; let q = ''; panes().forEach((pn, n) => { const t = pb + n * ph, bt = t + ph; let a = Infinity, d = -Infinity; for (let i = i0; i <= i1; i += sk) for (const s of pn.series) { const v = s.v(i); if (v !== null) { a = Math.min(a, v); d = Math.max(d, v) } } if (pn.ref) { a = Math.min(a, pn.ref.v); d = Math.max(d, pn.ref.v) } if (!Number.isFinite(a)) { a = 0; d = 1 } const pad = (d - a) * .1 || 1, top = t + 20; a -= pad; d += pad; pan.push({ p: pn, t: top, b: bt, lo: a, hi: d }); const y = (v: number) => top + (d - v) / (d - a) * (bt - 4 - top);
+      o += `<line class="axl" x1="${L}" x2="${R}" y1="${f(t)}" y2="${f(t)}"/>`; for (const v of winTicks(a, d, 2).out) if (y(v) > top + 2 && y(v) < bt - 8) o += `<line class="grid" x1="${L}" x2="${R}" y1="${f(y(v))}" y2="${f(y(v))}"/><text class="ax" data-ax="yl" x="${L - 8}" y="${f(y(v) + 3.5)}" text-anchor="end">${pn.fmt(v)}</text>`;
+      if (pn.ref) q += `<line x1="${L}" x2="${R}" y1="${f(y(pn.ref.v))}" y2="${f(y(pn.ref.v))}" stroke="${pn.ref.c}" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+      for (const s of pn.series) if (s.t === 'line') q += `<path d="${poly(s.v, y)}" fill="none" stroke="${s.c(0)}" stroke-width="${s.w ?? 1.5}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}/>`; else { let last = -99; for (let i = i0; i <= i1; i++) if ((b.t[i] / STEP) % 12 === 6) { const v = s.v(i), x = X(i); if (v === null || x - last < 2.2) continue; last = x; q += `<circle cx="${f(x)}" cy="${f(y(v))}" r="${Math.max(1.5, Math.min(3.2, per * 3))}" fill="${s.c(i)}"/>` } }
+      for (const m of V!.marks.filter(e => e.pane === V!.panes.indexOf(pn))) { const x = X(m.i); if (x > L && x < R) q += num(x, Math.max(top + 6, y(m.v) - 14), m.n, m.c) }
+      over += `<g class="nb"><circle cx="${L + 12}" cy="${f(t + 12)}" r="8" fill="var(--text)"/><text x="${L + 12}" y="${f(t + 15.5)}" text-anchor="middle">${pn.n}</text></g><text class="ptt" x="${L + 25}" y="${f(t + 16)}">${esc(pn.name)}<tspan dx="8" class="pv">${esc(pn.now)}</tspan></text>` });
+    o += `<line class="axl" x1="${L}" x2="${L}" y1="${T}" y2="${B}"/><line class="axl" x1="${L}" x2="${R}" y1="${B}" y2="${B}"/>`;
+    const html = `<defs><clipPath id="cp"><rect x="${L}" y="${T}" width="${R - L}" height="${B - T}"/></clipPath><clipPath id="cq"><rect x="${L}" y="${T}" width="${R - L}" height="${pb - T}"/></clipPath></defs>${o}<g clip-path="url(#cp)">${p}<g clip-path="url(#cq)">${c}</g>${q}</g>${over}`;
+    let sv = svg(); const same = sv && sv.getAttribute('width') === String(W) && sv.getAttribute('height') === String(H);
+    if (same && sv) { const lay = sv.querySelector(':scope > g.axh'); if (lay) { const rg = document.createRange(); if (sv.firstChild !== lay) { rg.setStartBefore(sv.firstChild!); rg.setEndBefore(lay); rg.deleteContents() } } else sv.textContent = ''; sv.insertAdjacentHTML('afterbegin', html); sv.setAttribute('aria-label', V.label) }
+    else { sv?.remove(); host.insertAdjacentHTML('afterbegin', `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(V.label)}">${html}</svg>`); sv = svg()! }
+    host.dataset.view = [z.x0, z.x1, lo, hi].map(v => v.toFixed(3)).join(','); host.dataset.ms = (performance.now() - t0).toFixed(1);
+    if (viewMoving(host) && ax && same) { stale = true; atRest(host, () => requestAnimationFrame(() => { if (stale) layer() })) } else layer();
+  }
+  function layer() { const sv = svg(); if (!sv) return; stale = false; sv.querySelector(':scope > g.axh')?.remove(); ax = axHover(sv, [G.L, G.R]); hover() }
+  const idx = (mx: number) => Math.round(z.x0 + (mx - G.L) / (G.R - G.L) * (z.x1 - z.x0));
+  function line(i: number) { const b = V!.bars, k = Math.max(0, Math.min(V!.now, i)), id = Math.floor(b.t[k] / (STEP * tf)); let s = k, e = k; while (s > 0 && Math.floor(b.t[s - 1] / (STEP * tf)) === id) s--; while (e < V!.now && Math.floor(b.t[e + 1] / (STEP * tf)) === id) e++; const h = Math.max(...b.h.slice(s, e + 1)), l = Math.min(...b.l.slice(s, e + 1)), u = b.c[e] - b.o[s], p = (v: number) => price(v, V!.dec);
+    ohlc.innerHTML = `<span><b>${stamp(b.t[s])}</b></span><span>O <b>${p(b.o[s])}</b></span><span>H <b>${p(h)}</b></span><span>L <b>${p(l)}</b></span><span>C <b class="${u >= 0 ? 'up' : 'dn'}">${p(b.c[e])}</b></span>` + panes().map(q => { const v = q.at(k); return v === null ? '' : `<span>${esc(q.name.split(' · ')[0].replace('EDGE ', ''))} <b>${q.fmt(v)}</b></span>` }).join('') }
+  function hover() {
+    if (!V || !ax) return; if (!hov) { ax.hide(); line(held ?? V.now); return } if (viewMoving(host)) return; if (stale) { layer(); return }
+    const [mx, my] = hov, i = idx(mx), x = X(i), pn = pan.find(q => my >= q.t - 20 && my <= q.b), yv = pn ? pn.p.fmt(pn.hi - (my - pn.t) / (pn.b - 4 - pn.t) * (pn.hi - pn.lo)) : price(hi - (my - G.T) / (G.pb - G.T) * (hi - lo), V.dec);
+    ax.show({ lines: [[x, G.T, x, G.B], [G.L, my, G.R, my]], chips: [{ ax: 'yl', x: G.L - 8, y: my + 3.5, a: 'end', t: yv }, { ax: 'x', x, y: G.B + 17, a: 'middle', t: stamp(V.bars.t[0] + i * STEP) }] }); line(i);
+  }
+  const F = (): DWin => ({ x0: -20, x1: V!.now + 400, y0: -1e6, y1: 1e6 }), homeX = () => ({ x0: V!.home[0], x1: V!.home[1] });
+  function bind() {
+    dateZoom(host as any, { view: () => (V ? { z, F: F() } : null), svg, plot: () => G, min: { x: 10 }, reset: '', resetControl: false, openRight: { last: V!.now, keep: 3 }, autoY: () => yAuto,
+      home: () => ({ ...homeX(), ...ext(fit(z.x0, z.x1)) }), atDefault: () => yAuto && Math.abs(z.x0 - V!.home[0]) < .01 && Math.abs(z.x1 - V!.home[1]) < .01, toDefault: () => { yAuto = true; return { ...z, ...homeX() } },
+      paint, hover: (x, y) => { hov = [x, y]; hover() }, leave: () => { hov = null; hover() } }); zoomSync(host);
+  }
+  let press: { x: number; y: number; ax: boolean } | null = null;
+  host.addEventListener('pointerdown', e => { menu.hidden = true; const b = host.getBoundingClientRect(), x = e.clientX - b.left; if (yAuto) Object.assign(z, ext([lo, hi])); /* the module's gestures start from the range drawn; else the automatic axis stays out of the window, so a glide can end */ press = e.button === 0 ? { x: e.clientX, y: e.clientY, ax: x < G.L || e.ctrlKey || e.metaKey } : null }, true);
+  host.addEventListener('pointermove', e => { if (press?.ax && yAuto && Math.hypot(e.clientX - press.x, e.clientY - press.y) >= 3) yAuto = false }, true);
+  host.addEventListener('pointerup', () => { press = null; requestAnimationFrame(() => { if (stale) layer() }) }, true);
+  host.addEventListener('dblclick', e => { if (e.clientX - host.getBoundingClientRect().left < G.L) { yAuto = true; fy = [lo, hi]; requestAnimationFrame(paint) } });
+  host.addEventListener('click', e => { const b = host.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (!V || x < G.L || x > G.R || y > G.B) return; const i = Math.min(V.now, idx(x)); held = held === i ? null : i; paint() });
+  host.addEventListener('contextmenu', e => { e.preventDefault(); const b = host.getBoundingClientRect(); menu.hidden = false; menu.style.left = Math.min(e.clientX, b.right - 264) + 'px'; menu.style.top = Math.min(e.clientY, b.bottom - 60) + 'px'; menu.focus() });
+  menu.addEventListener('click', () => { menu.hidden = true; zoomReset(host) }); menu.addEventListener('keydown', e => { if (e.key === 'Escape') { menu.hidden = true; host.focus() } });
+  document.addEventListener('pointerdown', e => { if (!menu.contains(e.target as Node) && !host.contains(e.target as Node)) menu.hidden = true });
+  document.addEventListener('keydown', e => { if (e.altKey && e.code === 'KeyR' && V) { e.preventDefault(); zoomReset(host) } });
+  host.addEventListener('keydown', e => { if (!V || e.ctrlKey || e.metaKey || e.altKey) return; const sp = z.x1 - z.x0, m = (z.x0 + z.x1) / 2; if (e.key === '0') { zoomReset(host); return } if (e.key === 'Escape') { held = null; paint(); return }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const d = e.key === 'ArrowLeft' ? -sp / 10 : sp / 10; z.x0 = Math.min(V.now - 3, z.x0 + d); z.x1 = z.x0 + sp } else if (e.key === '+' || e.key === '=') { z.x0 = m - sp / 2.6; z.x1 = m + sp / 2.6 } else if (e.key === '-') { z.x0 = m - sp / 1.54; z.x1 = m + sp / 1.54 } else return; e.preventDefault(); paint() });
+  new ResizeObserver(() => { if (V) { paint(); zoomSync(host) } }).observe(host);
+  return { show(v: View) { const keep = V && V.id === v.id && V.now === v.now; V = v; held = keep ? held : null; if (!keep) { yAuto = true; fy = null; z = { x0: v.home[0], x1: v.home[1], y0: 0, y1: 1 }; geometry() } paint(); bind() }, tf(k: number) { tf = k; paint() }, toggle(k: string, on: boolean) { if (on) hid.delete(k); else hid.add(k); fy = null; paint() }, hidden: () => hid };
+}

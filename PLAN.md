@@ -56,7 +56,19 @@ candle Bitget memberi expectancy 24-42% lebih rendah daripada di KuCoin.
 
 **Mockup:** `verification/strategy_monitor/mockup/strategy_monitor_mockup_v1.html` (data contoh; dibuat oleh `build.mjs` dari `mock.ts`, `mock.css`, `page.html`).
 
-**Keputusan yang ditunggu:** (1) mockup v1; (2) exchange untuk order (UD960).
+**Mockup v2 (2026-12-27), menggantikan v1:** `verification/strategy_monitor/mockup/v2/strategy_monitor_mockup_v2.html`. User sesudah melihat v1: "Saya butuh sebenarnya 2 page.
+Page pertama adalah isinya untuk memonitor. Untuk setiap ticker, untuk setiap setup, seberapa jauh variabel-variabelnya dari to meet the setup. Beserta dengan score-nya ... bentuknya table.
+Direcction | Ticker | Signal Name | Condition 1 | Condition 2 ... valuenya (in heatmap, merah semakin jauh to meet)", chart di kanan "seperti kita mendisplay terminal ... zoom in, zoom out, seperti
+trade scan. Kemudian ada indikatornya"; tab kedua "kalau seandainya kita sudah mulai enter ... trade apa yang aktif, kemudian open positionnya berapa ... titik stop loss, titik entry, titik TP". "Trade scan" dibaca
+halaman Pattern Scan.
+- Tab Setups: satu baris per ticker x sinyal, satu kotak panas per kondisi (jumlahnya mengikuti sinyal), Score, sisa waktu standby; di bawahnya kondisi sinyal yang dipilih dan skornya 24 jam terakhir.
+- Tab Trades: angka ringkas, trade terbuka (posisi harga di antara stop dan target), lalu Closed, Orders dan Against the backtest.
+- Satu chart untuk kedua tab: candle, satu panel per kondisi yang punya skala sendiri, nomor di chart sama dengan nomor kolom; interaksinya `shared/chart-zoom.ts`.
+- **Score (usulan):** tiap kondisi bernilai sama (4 kondisi = 25 masing-masing). Yang terpenuhi dihitung penuh, yang sedang ditunggu sebagian menurut kedekatannya, yang belum gilirannya nol. Untuk sinyal yang
+  kondisinya tidak berurutan (Beli 2, Short 3), rata-rata kedekatan semua kondisi. Batas "paling jauh" tiap kondisi di mockup dipilih pembuatnya, belum diukur.
+- Candle contoh dibuat acak; indikator dan aturan Merah A, C, D, E dihitung sungguhan di atasnya. Beli 2 dan Short 3 di mockup memakai aturan yang disederhanakan.
+
+**Keputusan yang ditunggu:** (1) mockup v2 dan cara menghitung Score; (2) exchange untuk order (UD960).
 
 ## ASSET-DOOR — dipindah ke `EXEC.md` EXEC-ASSET-DOOR (rencana ditulis 2026-12-17, user: "Oke tulis rencana"; menunggu go)
 
