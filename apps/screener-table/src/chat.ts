@@ -89,7 +89,7 @@ Right: stocks whose trade flow is like ASII's: "conditions":[],"like":{"stock":"
 Wrong: ASII's figures written as numbers in conditions: you do not know them. Wrong: "frekuensi spike-nya seperti BBCA 2 hari lalu" as like with FL32: it is the condition FL32 above, value_of "BBCA:2".
 - The figure of one or a few stocks ("RSI BBCA berapa?", "modal rata-rata asing di BBRI?", "berapa broker yang rugi di TLKM?"): answer "screen" with only those stocks in only, no condition, and rank by that figure, count the number of stocks. The program shows it.
 Right: "net buy asing ANTM 10 hari berapa?": "conditions":[], "only":["ANTM"], rank fnet n1 window=10 days, highest, count 1. Wrong: the same with "only":[]: that shows the highest of the whole market. Every stock a question names stands somewhere in the screen: in only, value_of, like, or as "of ANTM".
-- rank: only for "paling", "tertinggi", "terbesar", "terendah", "top 10": the first count stocks by that figure (10 when no number is said, ${MAX_RANK} at most), after the conditions. Its i and f must be a number. A ranking needs no condition of its own. Otherwise, but for the figure of a named stock, null.
+- rank: only for "paling", "tertinggi", "terbesar", "terendah", "top 10": the first count stocks by that figure (10 when no number is said, ${MAX_RANK} at most), after the conditions. Its i and f must be a number. A ranking needs no condition of its own. It takes nothing over from a condition: a rank by an indicator that a condition has too names its settings and its broker again (right: condition FL11 set ["who=Domestic"], rank FL11 set ["who=Domestic"]; wrong: rank FL11 set [], which ranks by foreigners). Otherwise, but for the figure of a named stock, null.
 - logic: "all" unless the user says atau/or ("any") or "minimal 2 dari" ("some", with need). need is 1 otherwise. It is one word for the whole screen: "any" is only for a question whose every condition is joined by atau. Where atau joins a part ("RSI di bawah 40, dan YP atau CC beli"), "any" would drop what must hold: answer "ask", say in question that one screen takes one of the two, and give each as a whole question in choices ("RSI di bawah 40 dan YP beli", "RSI di bawah 40 dan CC beli"). Two sectors, industries or indices joined by atau are no such case (they stand in stocks), nor is a number below one limit or above another (op outside). At most ${MAX_CONDITIONS} conditions. Add no condition the user did not ask for.
 
 # What the words usually mean
@@ -213,6 +213,7 @@ export async function question(q: string, turns: readonly Turn[], cat: Cat, S: S
       const { ask, note } = read(said, cat, S, heard), amiss = slip(q, ask, cat, language); if (amiss) throw amiss;
       // asked once: a second answer without the stock stands, its words may mean something else
       const gone = k ? [] : lost(q, said, ask, S); if (gone.length) throw new Refused('stocks.only', `The question names ${gone.join(', ')}, and the screen does not. Put ${gone.length > 1 ? 'them' : 'it'} in only when the question is about ${gone.length > 1 ? 'these stocks' : 'this stock'}, in value_of when others are compared with it, or as "of ${gone[0]}" for its sector.`);
+      const own = k ? null : unset(said, cat); if (own) throw own;
       return { result: { kind: 'screen', ask, note }, language, calls, refused };
     } catch (e) {
       // a stock that is not here: the person says which, once, and no second call is paid for
@@ -237,6 +238,12 @@ export function slip(q: string, a: Ask, cat: Cat, language: 'id' | 'en'): Refuse
 export function lost(q: string, said: Said, a: Ask, S: Screener): string[] {
   if (!/[a-z]/.test(q)) return []; const held = JSON.stringify([said.conditions, said.stocks, said.rank, said.like, a]).toUpperCase(), lists = [...a.uni.sec, ...a.uni.ind, ...a.uni.idx, ...a.uni.grp].map(plain);
   return [...new Set(q.match(/\b[A-Z]{4}\b/g) ?? [])].filter(t => S.at(t) >= 0 && !new RegExp(`\\b${t}\\b`).test(held) && !lists.some(l => l.startsWith(t.toLowerCase())));
+}
+/** A ranking by an indicator that a condition has with settings of its own, while the ranking names none: "domestik beli gede-gedean" kept the domestic buyers and ranked by the foreigners. Asked for once, for the usual settings may be meant */
+export function unset(said: Said, cat: Cat): Refused | null {
+  const r = said.rank; if (!r || r.set?.length || r.broker) return null; const c = (said.conditions ?? []).find(c => c.i === r.i && (c.set?.length || c.broker)); if (!c) return null;
+  const i = cat.indicators.find(i => i.id === r.i), all = (i?.p ?? []).map((q: any) => `${q.k}=${q.o[q.d].t}`).join(', '), has = [...(c.set ?? []), ...(c.broker ? [`broker ${c.broker}`] : [])].join(', ');
+  return new Refused('rank.set', `The rank reads ${r.i} with its usual settings (${all}), and the condition reads it with ${has}. Write the settings of the rank: the same as the condition's (set ${JSON.stringify(c.set ?? [])}${c.broker ? `, broker "${c.broker}"` : ''}), unless the question ranks by another.`);
 }
 /** the JSON of an answer, also from inside a code block */
 const parse = (t: string): Said => { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw new SyntaxError('no object'); const x = JSON.parse(t.slice(a, b + 1)); if (!['screen', 'days', 'stock', 'explain', 'ask', 'cannot'].includes(x?.answer)) throw new Refused('answer', `answer is ${show(x?.answer)}. Write "screen", "days", "stock", "explain", "ask" or "cannot".`); return x };

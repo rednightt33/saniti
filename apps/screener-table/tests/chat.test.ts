@@ -2,7 +2,7 @@
    model's own names with the way out, tried once more, and never more than that. */
 import { proper } from '../src/names.ts';
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { test } from 'node:test';
-import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, question, read, systemPrompt, lost, slip, tell, type Said } from '../src/chat.ts';
+import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, question, read, systemPrompt, lost, slip, tell, unset, type Said } from '../src/chat.ts';
 import { MODELS, ModelError, callModel, callSoon, type Message, type Reply } from '../src/model.ts';
 import { withPatterns } from '../src/patterns.ts';
 import { nearly, Refused, Screener } from '../src/screen.ts';
@@ -69,6 +69,13 @@ test('a stock the question names and the screen holds nowhere is asked for once;
   let r = await ask(answers); assert.equal(r.calls.length, 2); assert.match(r.refused[0], /stocks.only: The question names BBBB, and the screen does not/); assert.deepEqual((r.result as any).ask.uni.only, ['BBBB']);
   sent.length = 0; r = await ask([answers[0], answers[0]]); assert.equal(r.result.kind, 'screen'); assert.equal(r.calls.length, 2);
 });
+test('a ranking by an indicator a condition has with settings names its own; none at all is asked for once', async () => {
+  const c = (x: Record<string, unknown> = {}) => C({ i: 'FL11', op: 'above', v: 0, ...x }), rank = (x: Record<string, unknown> = {}) => ({ ...C({ i: 'FL11' }), order: 'highest', count: 10, ...x }), at = (x: Record<string, unknown>) => unset(said(x), cat);
+  assert.match(at({ conditions: [c({ set: ['who=Domestic'] })], rank: rank() })!.message, /usual settings \(.*who=Foreign.*with who=Domestic\..*set \["who=Domestic"\]/); assert.match(at({ conditions: [c({ set: ['who=One broker'], broker: 'AD' })], rank: rank() })!.message, /broker "AD"/);
+  for (const x of [{ conditions: [c({ set: ['who=Domestic'] })], rank: rank({ set: ['who=Foreign'] }) }, { conditions: [c()], rank: rank() }, { conditions: [C({ i: 'I13', set: ['period=7'] })], rank: rank() }, { conditions: [c({ set: ['who=Domestic'] })] }]) assert.equal(at(x), null);
+  const sent: any[] = [], bad = said({ conditions: [c({ set: ['who=Domestic'] })], rank: rank() }), r = await question('domestik beli gede-gedean', [], cat, S, async m => { sent.push(m); return { text: JSON.stringify(bad), cut: false, ms: 1, tokens: { in: 1, cached: 0, out: 1 }, usd: 0, provider: '' } });
+  assert.equal(r.calls.length, 2); assert.match(r.refused[0], /^rank.set: /); assert.equal(r.result.kind, 'screen');
+});
 test('sectors and industries together are the stocks of any of them; an industry narrows its own sector', () => {
   const rows = [['A', 'Financials', 'Banks'], ['B', 'Financials', 'Insurance'], ['C', 'Infrastructures', 'Toll roads'], ['D', 'Energy', 'Coal'], ['E', 'Energy', 'Oil'], ['F', 'Industrials', 'Holding'], ['G', 'Energy', 'Holding']].map(([ticker, sector, industry]) => ({ ticker, sector, industry })), of = (sec: string[], ind: string[]) => { const f = (Screener.prototype as any).trades.call({ rows }, sec, ind); return rows.filter(f).map(r => r.ticker).join('') };
   assert.deepEqual([of([], []), of(['Financials'], []), of([], ['Coal', 'Banks'])], ['ABCDEFG', 'AB', 'AD']);
@@ -87,7 +94,7 @@ test('a stock by its code, by the letters its company is called by, or asked abo
 test('the dictionary holds every indicator, every list and nothing a person did', () => {
   // an indicator the table has no figure of (its file was not published) is told as not in the data, not offered
   { const less = Object.assign(Object.create(Object.getPrototypeOf(S)), S, { has: (id: string) => !id.startsWith('pnl_') }) as Screener, x = dictionary(cat, less); assert.ok(!x.includes('\npnl_held | ') && !x.includes('## Broker profit & loss') && x.includes(' | Profit or loss on shares held')); assert.ok(x.includes('\nFL20 | ')) }
-  const d = dictionary(cat, S), p = systemPrompt(cat, S); for (const i of cat.indicators) assert.ok(d.includes(`\n${i.id} | `), i.id); for (const w of ['Banks', 'PRAJOGO-PANGESTU', 'LQ45', 'YP Broker YP', 'P/E', 'S6D | ']) assert.ok(d.includes(w), w); assert.ok(p.endsWith(d)); /* 60,000 before the eighteen of Broker P&L, Sector Analysis and the Leaderboard (UD943) */ assert.ok(p.length < 70_500, `${p.length} characters: every question pays for them`);
+  const d = dictionary(cat, S), p = systemPrompt(cat, S); for (const i of cat.indicators) assert.ok(d.includes(`\n${i.id} | `), i.id); for (const w of ['Banks', 'PRAJOGO-PANGESTU', 'LQ45', 'YP Broker YP', 'P/E', 'S6D | ']) assert.ok(d.includes(w), w); assert.ok(p.endsWith(d)); /* 60,000 before the eighteen of Broker P&L, Sector Analysis and the Leaderboard (UD943) */ assert.ok(p.length < 71_500, `${p.length} characters: every question pays for them`);
 });
 
 const reply = (x: unknown, more: Partial<Reply> = {}): Reply => ({ text: typeof x === 'string' ? x : JSON.stringify(x), cut: false, ms: 5, tokens: { in: 1, cached: 0, out: 1 }, usd: .001, provider: 'x', ...more });
