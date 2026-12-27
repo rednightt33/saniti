@@ -31120,7 +31120,7 @@ What went to the beta: the page's one rule `fdNearest` with its unit tests, the 
 **Open parts (register "Pending decisions").** UD940 (the Sector scatters), UD941 (M773, M947). A
 re-check by agents other than the author: only with the user's explicit approval, model and effort (`errors/M1460`).
 
-## EXEC-LIVE-PARITY — app.edgefinance.id setara dengan beta, dan sama cepat untuk semua jenis pengguna (rencana 2026-12-27; belum "go"; UD721, ERRORS M1490)
+## EXEC-LIVE-PARITY — app.edgefinance.id setara dengan beta, dan sama cepat untuk semua jenis pengguna (rencana 2026-12-27; tahap 1 dibangun di branch `0c345bedb`, go user "Mulai tahap 1, A1 B1"; tahap 2-5 menunggu; UD721, ERRORS M1490)
 
 **Kata-kata user (2026-12-27):** "saat ini edgefinance.id akan kita update. Secara keseluruhan. Agar sama dengan [beta] tidak ada yang disembunyikan semuanya 1:1 kecuali di bagian edgefinance.id tidak ada backtest dan alt screener dan
 hanya ada saham (for now), dan tidak ada monitor dan Dan menu yang saya screenshot" (ikon Research, Admin, Contact support); "yang ada di live nanti hanya new screener, old screener tidak ada"; Paid: "B. Buka semua, termasuk indikator baru: paling
@@ -31128,7 +31128,11 @@ mirip beta, tetapi rumusnya bisa dibaca orang."; "masalahnya tidak login dan fre
 
 **Keadaan yang diperiksa:** situs live `6c739f7fc`, `main` `fb6bbcd06`; kode, wilayah, database dan rak berkas sama; pengunjung sama lambatnya di kedua versi (M1490). Tidak ada situs terpisah dan tidak ada pembangunan ulang.
 
-**Terbuka:** (A) Contact support: tetap ada untuk yang login (usulan) atau hilang untuk semua; (B) halaman depan yang belum login: contoh Overview (usulan) atau form login.
+**Dijawab user 2026-12-27, "Mulai tahap 1, A1 B1":** (A1) Contact support tetap ada untuk yang login; (B1) alamat situs membuka contoh Overview untuk yang belum login; `/login` tetap form, juga alamat situs di peramban yang
+terakhir dipakai akun.
+
+**Hasil tahap 1 (2026-12-27, `0c345bedb`, di branch, belum di-deploy; diuji pembuatnya saja):** bukaan berikutnya pada 200 ms per permintaan: halaman contoh pengunjung 1,48-1,70 → 0,87-0,90 detik, Terminal pengunjung 1,39 → 0,88, Free 1,28-1,49 →
+0,87-0,89 dan Terminal 1,02 → 0,87 (`verification/page_load/README.md`). Semua di bawah syarat tahap 1. Belum terbukti: waktu di situs live yang sebenarnya, diukur sesudah deploy.
 
 | Tahap | Isi | Selesai bila |
 |---|---|---|

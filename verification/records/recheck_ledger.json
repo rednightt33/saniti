@@ -60829,6 +60829,31 @@
    "area": "Leaderboard: rentang di grafik peringkat",
    "finding": "ERRORS M1470 symptom: in a ranked window of the Leaderboard, a drag across \"Whole universe in rank order\" fills the table with the stocks of the range and the band goes when the button is released; pressing another window keeps the count and names other stocks; a range at the low end picked over 1M, then 1D pressed, empties the window with \"Cannot read properties of undefined (reading 't')\".",
    "author_test": "By its author only: leaderboard/tests/scope.test.ts (pills), look check RG1; the three symptoms reproduced on the build of main eedb74cea first."
+  },
+  {
+   "key": "errors/M1490",
+   "execution": "EXEC-LIVE-PARITY",
+   "area": "Kecepatan muat untuk pengunjung dan Free",
+   "run": "",
+   "finding_id": "M1490",
+   "title": "A visitor's and a Free account's pages loaded by a longer road than a paying account's",
+   "finding": "ERRORS M1490 symptom: signed out, or signed in on the Free plan, the example pages (Overview, Sector Analysis, Radar, Screener, Watchlist) and the Terminal showed their figures later than for the admin on the beta: about 1.5 to 1.7 s on the next visit with 200 ms added per request, on the live site and on main alike; seven requests waited for one another. The user: \"masalahnya tidak login dan free in terms of bagaimana website di load. Itu masih lambat sekali\".",
+   "errors": [
+    "M1490"
+   ],
+   "fix_commits": [
+    "0c345bedb"
+   ],
+   "fix_note": "app/shell_files.py (hints by reader), app/principal.py Auth.reader, app/main.py shell_page and page_app, app/examples.py held and keep_ready, static/edge-app.js visitorFrontDoor and openingAhead, static/edge-client.js reset, terminal/src/data/layoutsApi.ts savedClient right, watchlist/src/api.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_reader_hints.py, tests/test_visitor_road_browser.py, tests/test_opening_ahead_browser.py; verification/page_load/visitor_ab.mjs, main against the fix in turns.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1490",
+   "recheck_action": "As a visitor, a Free and a Paid account: open every tab of the rail by its address, twice, with 200 ms added per request; count the requests that wait for one another and the addresses asked twice. Check that a visitor's document names nothing of a locked tab and that no answer reaches a reader without the right. Open / signed out, signed in, after a sign-out and with an ended session; back and forward. Sign in in a browser that was a visitor's, and the other way: no figure of one shows to the other. Publish a new day: the example follows within a minute. Collateral: the beta's admin opens every tab as before; the Terminal's alerts, drawings, layouts and presets for a Paid account; the Watchlist's example.",
+   "from": "fix"
   }
  ]
 }
