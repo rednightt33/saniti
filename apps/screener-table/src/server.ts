@@ -14,6 +14,7 @@ import { errorFields, log } from '../../screener-worker/src/log.ts';
 import { describeConfig, loadConfig, type Config } from './config.ts';
 import { pageCatalog } from './page-catalog.ts';
 import { BadScan, readScans, withPatterns } from './patterns.ts';
+import { withPast } from './with-past.ts';
 import { loadScans, saveScans } from './scans-file.ts';
 import { MAX_SCREENS, Refused, Screener } from './screen.ts';
 import { Table, readCurrent } from './table.ts';
@@ -27,7 +28,7 @@ const AGAIN_MS = 10 * 60_000, AGAIN = 6;
 export const KEY_HEADER = 'x-screener-table-key', OWNER_HEADER = 'x-screener-owner', MAX_BODY = 262_144, /** Pattern Scan's rows: about 60 bytes each */ MAX_SCANS = 4_000_000;
 /** what one owner may ask in ten seconds, counted in conditions read (a full screen of 20 is a few milliseconds) */
 export const OWNER_BUDGET = 3_000, OWNER_WINDOW_MS = 10_000;
-const catalog = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))), PAGE = pageCatalog(catalog);
+const catalog = withPatterns(withPast(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8')))), PAGE = pageCatalog(catalog);
 export interface Service { server: http.Server; look(): Promise<void>; close(): Promise<void>; screener(): Screener | null }
 class Answered extends Error { readonly status: number; readonly body: Record<string, unknown>; readonly retryS?: number; constructor(status: number, body: Record<string, unknown>, retryS?: number) { super(String(body.message)); this.status = status; this.body = body; this.retryS = retryS } }
 

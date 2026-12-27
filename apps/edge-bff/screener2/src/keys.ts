@@ -3,13 +3,21 @@
    "FL11.n1:3:1:0@YP" = Net Flow / Turnover, value, One broker, 5 days, Regular, broker YP. */
 export interface Catalog { timeframes: string[]; indicators: Ind[]; missing: [string, string][] }
 export interface Opt { t: string; s: Record<string, unknown>; b?: 1; u?: string }
-export interface Filter { k: string; kind: 'number' | 'line' | 'signal'; l: string; u?: string; ch?: boolean; x?: boolean; a?: string; b?: string; two?: 1; st?: 1; pick?: { v: string; t: string }[] }
+export interface Filter { k: string; kind: 'number' | 'line' | 'signal'; l: string; u?: string; ch?: boolean; x?: boolean; a?: string; b?: string; two?: 1; st?: 1; pick?: { v: string; t: string }[]; past?: Past; /** the settings the Terminal starts with, where they are others than the default ones here: a comparison with its own past starts with them */ start?: Record<string, number> }
 export interface Ind { id: string; n: string; h: string; g: string; sub: string; desc: string; p: { k: string; l: string; d: number; o: Opt[] }[]; f: Filter[]; beta?: 1; now?: 1 }
 /** The unit of a filter's figure. A setting may change it ("Top 3, in %" or in rupiah), but only of the figure the indicator is
     about, its first filter: "how many brokers" stays a number of brokers. */
 export const unitOf = (i: { p: Ind['p']; f: { k: string }[] }, f: { k: string; u?: string }, p: Record<string, number>): string => (f.k === i.f[0].k ? i.p.map(q => q.o[p[q.k]].u).find(Boolean) : undefined) ?? f.u ?? '';
 /** the most days a person may ask back ("within N days") */
 export const WITHIN = 20;
+/** A figure against the stock's own past (UD948), as the Terminal's Reference line has it: standard deviations from its average, its place among its days, above or under its average. Of each: the number it starts with and of how
+    many days; the days before today are what a deviation is measured by, a place and an average count today */
+export type PastKind = 'sd' | 'pct' | 'avg'; export type Past = Partial<Record<PastKind, [number | null, number]>>;
+/** the most days back such a comparison may have held ("in the last N days"): as many are kept */
+export const PAST_WHEN = 10;
+export const pastKey = (key: string, k: PastKind): string => `${key}!${k}`;
+/** stands before the name of a class of brokers in a series' list of brokers; calc.ts puts the class's brokers there */
+export const CLASS = 'class:';
 /** stands for "this broker" in series.json; calc.ts gives the broker it computes this name */
 export const BROKER = 'YP';
 export const seriesKey = (i: Pick<Ind, 'id' | 'p'>, c: { f: string; p: Record<string, number>; two?: number; pick?: string }): string =>
