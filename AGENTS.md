@@ -13,11 +13,10 @@ table baru atau mau input di Postgres existing, misalkan harga emas dan lain seb
 MD."). Read it whole before reading a candle from a new source: a market that is not open 24 hours is not supported by the code yet (its section 5). A new
 mistake on that road adds its row to section 6 in the same commit; `scripts/tests/test_asset_price_onboarding_doc.py` fails when the document and the code part.
 
-To add a stock that trades on IDX and is not in our data (a new listing, which comes about every month, or a stock trading again after a long suspension), read `EXEC.md` EXEC-NEW-LISTINGS
-first and follow its pilot log step by step: the check against the exchange's list, the stock list, daily prices, indicators, market cap, sector figures, intraday bars, broker rows, publication, with
-what each step met (user 2026-12-27: "mention dokumen ini di agents MD"; "saham pasti ada IPO setiap bulan, jadi kita buat prosedur baku saja nanti ... dokumen tersebut akan dibuat setelah 3 saham
-tersebut done dan saya cek sudah OK atau blm"). A step run again, or a new obstacle, adds its row to that log in the same commit. The log is the reference until the user has said BUAT, ANDA and WSKT are
-right; the standard procedure is then written from it as a document of its own, and this paragraph names that document instead. The next known listings: WANG (planned 2027-01-11) and RAIN (2027-01-12).
+To add a stock that trades on IDX and is not in our data (a new listing, which comes about every month, or a stock trading again after a long suspension), follow `NEW_STOCK_ONBOARDING.md` end to end: the check against
+the exchange's list, the stock list, daily prices, indicators, market cap, sector figures, broker rows, intraday bars, publication and the final check, with the obstacles the pilot met (user 2026-12-27: "mention dokumen ini
+di agents MD"; "saham pasti ada IPO setiap bulan, jadi kita buat prosedur baku saja nanti"). It was written from the pilot of BUAT, ANDA and WSKT (`EXEC.md` EXEC-NEW-LISTINGS, the log). A new obstacle adds its row to
+its section 6 and a run adds its row to that log, in the same commit. The next known listings: WANG (planned 2027-01-11) and RAIN (2027-01-12).
 
 To add an indicator (the Terminal, the Screener and the Backtest) on the beta only, or to release one to the live site,
 follow `INDICATOR_BETA_TO_LIVE.md` literally (user 2026-11-23: "Ok untuk indicator beta to live MD, masukan ke agents md
