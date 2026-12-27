@@ -624,16 +624,6 @@ def run_stored(group, p, apply, snapshot, connections, connect, check=None, resu
     return written, needs_raw
 
 
-def raw_groups(raw):
-    """The entities staged from raw, in groups that share one read (run_raw reads the same months for all it is given):
-    the continuing ones first, then the first fills. A first fill reads from the first broker date (Feature 06's
-    cumulative nets) and, by broker, from its rows_from; in one group with it every continuing entity was read that far
-    back too, and the round of 2026-12-27 read 2016-2026 for 76 entities because one had a new member (ERRORS M1468)."""
-    todo = sorted(raw, key=lambda e: e['ticker'])
-    groups = [[e for e in todo if e['mode'] != 'first'], [e for e in todo if e['mode'] == 'first']]
-    return [g for g in groups if g]
-
-
 def run_raw(db, todo, p, apply, batch, snapshot, check=None, results=None):
     """Entities staged from raw, on the main connection: one read of IDX_Broker_Summary per month for a batch (the first
     batch's read also collapses every entity), as before UD580. Records what it staged in index_stage. check, results
@@ -701,8 +691,8 @@ def shadow_entities(db, plans, p, batch, connections, connect):
             for e in stored:
                 lock(db, e['ticker'], wait=15)
             raw += back
-        for group in raw_groups(raw):
-            run_raw(db, group, p, False, batch, None, check=check, results=results)
+        if raw:
+            run_raw(db, sorted(raw, key=lambda e: e['ticker']), p, False, batch, None, check=check, results=results)
     except Exception as exc:  # noqa: BLE001 - the public rows are the old path's: reported, not raised
         for e in plans:
             results.setdefault(e['ticker'], {'error': f'{type(exc).__name__}: {exc}'})
@@ -755,9 +745,8 @@ def run(db, tickers=None, apply=False, batch=10, until=None, since=None, snapsho
             raw += back
             if not raw:
                 window_first = min(e['window_first'] for e in stored)
-        for group in raw_groups(raw):
-            done, first = run_raw(db, group, p, apply, batch, snapshot)
-            window_first = min(window_first, first)
+        if raw:
+            done, window_first = run_raw(db, sorted(raw, key=lambda e: e['ticker']), p, apply, batch, snapshot)
             written.update(done)
         emit('complete', committed=apply, entities=len(todo), snapshot_id=snapshot, stored_warmup=len(stored) - len(back),
              raw=len(raw))
