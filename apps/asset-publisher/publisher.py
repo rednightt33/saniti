@@ -56,6 +56,7 @@ import datetime as dt
 import gzip
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -63,6 +64,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -115,8 +117,9 @@ FROM asset_venue v JOIN asset_catalog c USING (asset_key)
 LEFT JOIN asset_venue_tier t ON t.asset_class = c.asset_class AND t.venue = v.venue
 WHERE v.role = ANY (ARRAY['primary', 'prefix', 'former']) ORDER BY v.asset_key, v.used_to NULLS LAST, v.venue_key"""
 HEAD_SQL = 'SELECT coalesce(max(load_id), 0) FROM asset_load_log'
-CHANGES_SQL = """SELECT asset_key, timeframe, extract(epoch FROM min(first_bar))::bigint FROM asset_load_log
-WHERE load_id > %s AND status = 'SUCCESS' AND first_bar IS NOT NULL AND timeframe = ANY (%s) GROUP BY 1, 2"""
+# the spans that were written, each on its own: a correction of one month of 2021 leaves the years after it alone (UD966)
+CHANGES_SQL = """SELECT DISTINCT asset_key, timeframe, extract(epoch FROM first_bar)::bigint, extract(epoch FROM last_bar)::bigint FROM asset_load_log
+WHERE load_id > %s AND status = 'SUCCESS' AND first_bar IS NOT NULL AND timeframe = ANY (%s)"""
 # the loader's session lock: pg_try_advisory_lock(hashtext(name)), a single key, which pg_locks shows in two halves
 LOCK_HELD_SQL = """SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND granted AND objsubid = 1
 AND ((classid::bigint << 32) | objid::bigint) = hashtext(%s)::bigint"""
@@ -498,8 +501,8 @@ class Publisher:
         return rows
 
     def publish_series(self, a, tf, m, changed, full):
-        """One timeframe of one asset. `changed`: the first changed candle (epoch seconds) or None; `full`: every part
-        from the database."""
+        """One timeframe of one asset. `changed`: the spans that were written, (first, last) candle (epoch seconds), or None; `full`: every
+        part from the database."""
         code, key, months = a['code'], a['key'], self.months[tf]
         intraday = m.setdefault('intraday', {})
         old = intraday.get(tf) or {}
@@ -512,13 +515,14 @@ class Publisher:
         had, empty, out = entries_of(old), set(old.get('empty', [])), {}
         for pid, lo, hi in wanted:
             e = had.get(pid)
-            if not (full or (changed is not None and changed < hi) or (e is None and pid not in empty)):
+            touched = min((max(first, lo) for first, last in changed or () if first < hi and last >= lo), default=None)
+            if not (full or touched is not None or (e is None and pid not in empty)):
                 if e:
                     out[pid] = e
                 continue
             rows = None
-            if e and not full and changed is not None and changed > lo:
-                rows = self.merged(e, key, tf, lo, hi, changed)
+            if e and not full and touched is not None and touched > lo:
+                rows = self.merged(e, key, tf, lo, hi, touched)
             if rows is None:
                 rows = self.rows(BARS_SQL, (key, tf, lo, hi))
             if not rows:
@@ -681,6 +685,10 @@ class Publisher:
         with ThreadPoolExecutor(threads()) as ex:
             return dict(zip(codes, ex.map(lambda c: self.store.get_json(manifest_key(c)), codes)))
 
+    def price_days(self):
+        """{newest daily candle: how many published assets}, as the last run left them, one that found nothing new included."""
+        return dict(Counter((m or {}).get('datasets', {}).get('price', {}).get('data_through') or '' for m in self.manifests.values()))
+
     def run(self, mode, only=None):
         """-> a summary. Exit codes are main's."""
         started = time.monotonic()
@@ -714,10 +722,10 @@ class Publisher:
         everything = mode == 'backfill' or state.get('format') != FORMAT or state.get('parts') != parts or state.get('seen_load') is None
         changes = {}
         if not everything:
-            for key, tf, first in self.conn.execute(CHANGES_SQL, (state['seen_load'], [DAILY, *TIMEFRAMES])).fetchall():
-                changes.setdefault(key, {})[tf] = first
+            for key, tf, first, last in self.conn.execute(CHANGES_SQL, (state['seen_load'], [DAILY, *TIMEFRAMES])).fetchall():
+                changes.setdefault(key, {}).setdefault(tf, []).append((first, math.inf if last is None else last))
         before = self.published()
-        manifests = self.load_manifests(sorted(before | set(chosen)))
+        manifests = self.manifests = self.load_manifests(sorted(before | set(chosen)))
         gone = sorted(before - set(assets)) if not only else []
         todo, why = [], {}
         for code, a in chosen.items():
@@ -761,8 +769,7 @@ class Publisher:
             self.publish_logos(logos_due, {c: a for c, a in assets.items() if c in manifests})
         refs = self.index_refs(state.get('refs') or {})
         replaced |= {e['key'][len(PREFIX) + 1:] for n, e in (state.get('refs') or {}).items() if e.get('key') != (refs.get(n) or {}).get('key')}
-        ends = [m.get('datasets', {}).get('price', {}).get('data_through') or '' for m in manifests.values()]
-        through = max(ends, default='') or None
+        through = max(self.price_days(), default='') or None
         finished = self.clock()
         new = {'schema_version': SCHEMA_VERSION, 'format': FORMAT, 'parts': parts, 'finished_at': finished.isoformat(), 'price_through': through,
                'seen_load': state.get('seen_load') if only else head, 'assets': listed, 'left_out': left, 'refs': refs,
@@ -776,7 +783,7 @@ class Publisher:
             self.sleep(wait)                                    # no reader still holds a link to a replaced file
             failed = self.store.delete(sorted(replaced))
             log('deleted_replaced', keys=len(replaced), not_deleted=len(failed))
-        return {**new['run'], 'price_days': {d: ends.count(d) for d in set(ends)}}
+        return new['run']
 
 
 def fetch(url, timeout=30):
@@ -1026,10 +1033,11 @@ def main(argv):
                     if problems:
                         return 1
                 else:
-                    summary = Publisher(conn, store).run(mode, only)
+                    publisher = Publisher(conn, store)
+                    summary = publisher.run(mode, only)
                     if watch and not (summary or {}).get('skipped'):
                         watch.ended()                       # a run left out for a loader or another run has not ended: it counts towards `late`
-                        watch.prices(summary['price_days'])
+                        watch.prices(publisher.price_days())
             log('mode_done', mode=mode, seconds=round(time.monotonic() - started, 1))
     except BaseException as e:
         if watch and not isinstance(e, KeyboardInterrupt):

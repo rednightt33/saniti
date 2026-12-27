@@ -19,23 +19,24 @@ DAYS = [(START + i * DAY, 100.0 + i, 103.0 + i, 99.0 + i, 101.0 + i, 5.0 + i) fo
 
 
 class Exchange:
-    def __init__(self, bars, page=1000):
-        self.bars, self.asked, self.page = bars, [], page
+    def __init__(self, bars):
+        self.bars, self.asked = bars, []
 
     def __call__(self, url):
         q = dict(urllib.parse.parse_qsl(url.split("?")[1]))
         self.asked.append(q)
-        rows = [b for b in self.bars if int(q["startTime"]) <= b[0] * 1000 <= int(q["endTime"])][:self.page]
+        rows = [b for b in self.bars if int(q["startTime"]) <= b[0] * 1000 <= int(q["endTime"])][:int(q["limit"])]
         return json.dumps([[b[0] * 1000, *map(str, b[1:]), 0, "0", 1, "0", "0", "0"] for b in rows]).encode()
 
 
 def test_the_exchange_is_read_page_by_page_and_a_quiet_candle_is_left_out(monkeypatch):
     bars = DAYS[:7] + [(DAYS[7][0], 107.0, 107.0, 107.0, 107.0, 0.0)] + DAYS[8:]
-    source = Exchange(bars, page=50)
+    source = Exchange(bars)
     monkeypatch.setattr(archive, "get", source)
     monkeypatch.setattr(exact, "PAGE", 50)
     got = exact.own("BINANCE", "XUSDT", "1D", START, START + 150 * DAY)
-    assert len(got) == 149 and DAYS[7][0] not in got and got[START] == DAYS[0] and len(source.asked) == 4 and source.asked[0]["interval"] == "1d"
+    assert len(got) == 149 and DAYS[7][0] not in got and got[START] == DAYS[0] and len(source.asked) == 3 and source.asked[0]["interval"] == "1d"
+    assert list(got) == sorted(got) and [b[0] for b in exact.own("BINANCE", "XUSDT", "1D", DAYS[30][0], DAYS[33][0]).values()] == [b[0] for b in DAYS[30:33]]
 
 
 def test_a_price_makes_the_difference_and_a_cent_of_rounding_or_the_volume_does_not():
@@ -71,6 +72,8 @@ def test_only_the_named_asset_and_only_its_different_days_are_written(monkeypatc
             exact.run(conn, "r", cutoff)                        # nobody named: nothing
         monkeypatch.setenv("LOADER_ONLY", "CRYPTO:X")
         exact.run(conn, "r", cutoff)                            # without the word to write it only tells
+        assert said[-2][1]["months"] == {"2025-02": 2} and said[-1] == ("exact_end", {"1D CHECKED": 1, "1D differ": 2})
+        said.pop()
         assert before == {k: read(*k) for k in before} and [e for e, _ in said].count("exact_candle") == 2 and [e for e, _ in said].count("exact_left") == 1 and said[-1][1]["status"] == "CHECKED"
         monkeypatch.setenv("LOADER_EXACT_APPLY", "true")
         exact.run(conn, "r", cutoff)
@@ -84,4 +87,14 @@ def test_only_the_named_asset_and_only_its_different_days_are_written(monkeypatc
         assert conn.execute("SELECT count(*) FROM asset_load_log").fetchone()[0] == 1
         monkeypatch.setattr(archive, "get", Exchange([(b[0], *(x * 1000 for x in b[1:5]), b[5]) for b in DAYS]))
         exact.run(conn, "r3", cutoff)                           # another unit: not a correction
-        assert said[-1][1]["status"] == "HELD" and read(1, "1D") == theirs
+        assert said[-2][1]["status"] == "HELD" and read(1, "1D") == theirs
+        # every pair of the exchange, one month of it: the other asset is corrected in that month alone, and what the exchange has more is only counted
+        monkeypatch.setenv("LOADER_ONLY", "*")
+        monkeypatch.setenv("LOADER_EXACT_TF", "4h")
+        monkeypatch.setenv("LOADER_EXACT_FROM", "2025-01-11")
+        monkeypatch.setenv("LOADER_EXACT_TO", "2025-05-20")
+        other = [(b[0], b[1], b[2] + 7, *b[3:]) if i in (5, 45, 145) else b for i, b in enumerate(DAYS)]
+        monkeypatch.setattr(archive, "get", Exchange(sorted([*other, (DAYS[50][0] + 14400, 1.0, 2.0, 1.0, 2.0, 3.0)])))
+        exact.run(conn, "r4", cutoff)
+        assert [i for i, (b, o) in enumerate(zip(read(2, "4h"), DAYS)) if b != o] == [45] and read(2, "1D") == DAYS
+        assert said[-2][1]["not_stored"] == {"2025-02": 1} and said[-2][1]["months"] == {"2025-02": 1} and said[-1][1]["4h WRITTEN"] == 2

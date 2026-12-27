@@ -733,6 +733,43 @@ def test_a_month_without_candles_is_remembered_and_a_weekly_log_row_starts_nothi
     assert P.verify(world.db, world.store) == []
 
 
+@needs_db
+def test_the_hourly_run_tells_missing_prices_when_it_finds_nothing_to_publish(world, monkeypatch):
+    """UD964, through main: the day the price cron does not run is a day this job has nothing new, so the word may not depend on a publication"""
+    key, vkey = world.asset(1, 'AAA')
+    world.history(key, vkey, days=100)                          # the newest daily candle: 2026-12-09
+    told, at = Told(), {}
+    publisher, watch = P.Publisher, P.Watch
+    monkeypatch.setattr(P, 'Store', lambda: world.store)
+    monkeypatch.setattr(P, 'Publisher', lambda conn, store: publisher(conn, store, n=4, clock=lambda: NOW, sleep=world.sleeps.append, get=world.logo))
+    monkeypatch.setattr(P, 'Watch', lambda store: watch(store, tell=told, clock=lambda: at['now']))
+    monkeypatch.setenv('DATABASE_URL', URL)
+    monkeypatch.delenv('ASSET_PUBLISH_ONLY', raising=False)
+    for hour in range(28):                                      # every hour, 10 December 00:35 to 11 December 03:35 UTC
+        at['now'] = ts(2026, 12, 10) + 2100 + hour * 3600
+        assert P.main(['publisher.py', 'daily']) == 0
+    assert told.sent == [('prices_late', {'day': '2026-12-10', 'there': 0, 'of': 1})]
+    world.candles(key, vkey, '1D', T0 + 100 * DAY, 1)           # the cron ran after all
+    at['now'] += 3600
+    assert P.main(['publisher.py', 'daily']) == 0 and told.sent[1:] == [('prices_back', {'day': '2026-12-10', 'there': 1, 'of': 1})]
+
+
+@needs_db
+def test_a_correction_of_an_old_span_leaves_the_parts_after_it_alone(world):
+    """UD966: what is read is the span that was written, not everything since"""
+    key, vkey = world.asset(1, 'AAA')
+    world.history(key, vkey, days=100)                          # to 2026-12-09
+    world.run('backfill', older='5m')
+    before = world.manifest('CRYPTO:AAA')['intraday']['5m']
+    world.candles(key, vkey, '5m', ts(2026, 10, 10), 3, price=555.0)
+    world.candles(key, vkey, '5m', ts(2026, 12, 9), 1, price=777.0)
+    _, p = world.run(older='5m')
+    after = world.manifest('CRYPTO:AAA')['intraday']['5m']
+    assert p.read_rows == 22 * 288 + 288                        # October from the 10th on, December from the 9th on, and no November
+    assert after['files']['archive'] == before['files']['archive'] and after['older'][0] == before['older'][0] and after['older'][1] != before['older'][1]
+    assert P.verify(world.db, world.store) == []
+
+
 def test_neighbours_shows_what_changed_beside_the_assets_folder():
     """The stock files share the bucket (UD705): the digest of v1/ before and after a publication is the evidence that
     nothing of theirs was touched."""
