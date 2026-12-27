@@ -48,7 +48,9 @@ TELL_SHARE, TELL_COIN = 0.0005, 10   # UD563: the daily check tells above this s
 RELOAD_ABOVE = 50         # more changes than this for one asset: one reload instead of the bars
 CHANNEL, HEARTBEAT, EPOCH, VENUES = "asset:live", "asset:worker:heartbeat", "asset:worker:epoch", "asset:venues"
 DELAY = "asset:delay"
-READER_RULES = ("~asset:*", "resetchannels", f"&{CHANNEL}", "-@all", "+@connection", "+hget", "+hmget", "+hgetall", "+hlen", "+exists",
+FEED = "asset:derivatives"  # the keys and the channel of asset-derivative-feed, which this worker watches: a service that is gone cannot tell
+FEED_GONE_S = 300
+READER_RULES = ("~asset:*", "resetchannels", f"&{CHANNEL}", f"&{FEED}", "-@all", "+@connection", "+hget", "+hmget", "+hgetall", "+hlen", "+exists",
                 "+ttl", "+subscribe", "+unsubscribe")
 SOURCE = "Asset_Redis_Live"
 CALENDAR = "24/7 UTC"      # asset_catalog.calendar
@@ -255,6 +257,8 @@ class Worker:
         self.pruned = 0
         self.trim = asyncio.Event()                        # memory to hand back: a socket ended, or its history was read
         self.silent: dict[str, float] = {}                 # venue ("" = everything) -> since when, told
+        self.feed_seen: float | None = None                # the last heartbeat of asset-derivative-feed
+        self.feed_told: float | None = None                # since when it is gone, told
 
     # -- Redis --
 
@@ -491,6 +495,7 @@ class Worker:
         while True:
             await asyncio.sleep(HEARTBEAT_S)
             now = self.clock()
+            await self.watch_feed(now)
             size: dict[str, int] = {}
             for a in self.assets.values():
                 size[a.venue] = size.get(a.venue, 0) + 1
@@ -508,6 +513,27 @@ class Worker:
                     "at": datetime.fromtimestamp(now, WIB).strftime("%Y-%m-%d %H:%M"), "venue": venue or None,
                     "silent_s": int(now - since), "sockets_open": self.stats["sockets_open"],
                     "sockets_planned": self.stats["sockets_planned"], "reconnects": self.stats["reconnects"]})
+
+    async def watch_feed(self, now: float) -> None:
+        """Telegram when asset-derivative-feed, seen before in this Redis, gives no heartbeat for FEED_GONE_S, and when it is back."""
+        try:
+            alive, known = await self.client.exists(f"{FEED}:heartbeat"), await self.client.exists(f"{FEED}:epoch")
+        except self.redis_error:
+            return
+        if not alive and not known:                        # never ran here, or Redis started empty: nothing to say yet
+            return
+        if alive:
+            self.feed_seen = now
+        elif self.feed_seen is None:
+            self.feed_seen = now                           # this worker started after it stopped: counted from now
+        event = "resumed" if alive and self.feed_told else "silent" if now - self.feed_seen > FEED_GONE_S and not self.feed_told else None
+        if event is None:
+            return
+        since = self.feed_told or self.feed_seen
+        self.feed_told = None if event == "resumed" else self.feed_seen
+        LOG.warning("feed_%s since=%d", event, since)
+        await asyncio.to_thread(notify, event, now, {"what": "service", "at": datetime.fromtimestamp(now, WIB).strftime("%Y-%m-%d %H:%M"), "silent_s": int(now - since)},
+                                "Asset_Derivatives_Live", "asset-derivatives-service")
 
     async def rescope(self, read) -> None:
         """Every hour at :05: a coin dropped, added or moved to another exchange (the cron, 00:10 and 00:50 UTC)."""
@@ -691,14 +717,14 @@ async def daily_check(worker: Worker) -> None:
 NOTIFY_RETRY_DELAYS = (2, 4, 8, 15, 30, 60, 60)      # seconds between the tries: about 3 minutes, telegram-monitor's wake (ERRORS M662, one schedule in every sender)
 
 
-def notify(event: str, now: float, details: dict) -> bool:
+def notify(event: str, now: float, details: dict, source: str = SOURCE, prefix: str = "asset-redis") -> bool:
     """One message through telegram-monitor (it wakes from sleep: the waits cover about 3 minutes, ERRORS M662)."""
     url, secret = os.environ.get("TELEGRAM_NOTIFY_URL", "").strip(), os.environ.get("TELEGRAM_NOTIFY_SECRET", "").strip()
     if not url or not secret:
         LOG.warning("notice_skipped event=%s", event)
         return False
-    name = f"asset-redis-{event}-{datetime.fromtimestamp(now, timezone.utc).strftime('%Y%m%dT%H%M%S')}"
-    body = json.dumps({"source_table": SOURCE, "execution_id": name, "details": {"event": event, **details}}).encode()
+    name = f"{prefix}-{event}-{datetime.fromtimestamp(now, timezone.utc).strftime('%Y%m%dT%H%M%S')}"
+    body = json.dumps({"source_table": source, "execution_id": name, "details": {"event": event, **details}}).encode()
     for attempt in range(len(NOTIFY_RETRY_DELAYS) + 1):
         try:
             request = urllib.request.Request(url, data=body, method="POST",

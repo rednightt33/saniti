@@ -9,11 +9,20 @@ A contract's code can have belonged to another coin: the history before the last
 times away is cut. What is left must follow the asset's own daily closes, else the contract is held and nothing of it is stored. A spot hour is
 stored only when its candle is the stored one, in the unit the stored one has. Each series is one transaction and replaces
 what was there up to its last hour: the hours after it are the live service's (apps/asset-derivative-feed).
+
+The step `derivatives_5m` adds the same per 5 minutes for coins whose hours are loaded, month by month:
+
+  FUTURES_5M     5m candles and every 5-minute reading; the running funding rate and the liquidations as far back as TradingView has them
+  SPOT_TAKER_5M  taker buy of the 5 minutes inside the hours of SPOT_TAKER_1H
+
+The hours are the proof: a day whose candles do not add up to the stored hours is read again from its daily file, and a series that still does
+not (over 0.5 % of a month's hours) is held, nothing of it stored.
 """
 from __future__ import annotations
 
 import collections
 import json
+import math
 import multiprocessing
 import os
 import re
@@ -28,9 +37,10 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 import archive
+import tv
 from archive import DAY, FORMER, Held
 
-HOUR, UTC, VENUE = 3600, timezone.utc, "BINANCE"
+HOUR, FIVE, UTC, VENUE = 3600, 300, timezone.utc, "BINANCE"
 FILES = os.environ.get("ARCHIVE_BASE", "https://data.binance.vision")
 LIST = os.environ.get("ARCHIVE_LIST", "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision")
 FUTURES, SPOT = "data/futures/um", "data/spot"
@@ -75,11 +85,11 @@ def candle_rows(url: str) -> dict[int, Candle]:
     return out
 
 
-def by_hour(minutes: dict[int, Candle]) -> dict[int, Candle]:
+def by_hour(minutes: dict[int, Candle], step: int = HOUR) -> dict[int, Candle]:
     out: dict[int, list] = {}
     for t, (o, h, low, c, *amounts) in sorted(minutes.items()):
         if amounts[0] > 0:
-            g = out.setdefault(t // HOUR * HOUR, [o, h, low, c, 0.0, 0.0, 0, 0.0, 0.0])
+            g = out.setdefault(t // step * step, [o, h, low, c, 0.0, 0.0, 0, 0.0, 0.0])
             g[1], g[2], g[3] = max(g[1], h), min(g[2], low), c
             g[4:] = [a + b for a, b in zip(g[4:], amounts)]
     return {t: tuple(g) for t, g in out.items()}
@@ -119,13 +129,13 @@ def own_since(rows: dict[int, Candle]) -> int | None:
     return since
 
 
-def reading_rows(url: str) -> dict[int, tuple]:
+def reading_rows(url: str, step: int = HOUR) -> dict[int, tuple]:
     head, *rows = lines(url)
     at = [head.index(c) for c in READINGS]
     out = {}
     for x in rows:
-        if x[0][13:] == ":00:00":
-            out[int(datetime.fromisoformat(x[0]).replace(tzinfo=UTC).timestamp())] = tuple(float(x[i] or 0) or None if i < len(x) else None for i in at)
+        if (t := int(datetime.fromisoformat(x[0]).replace(tzinfo=UTC).timestamp())) % step == 0:
+            out[t] = tuple(float(x[i] or 0) or None if i < len(x) else None for i in at)
     return out
 
 
@@ -214,6 +224,13 @@ SETS = {
 }
 
 
+def write_log(conn, run_id: str, item: dict, name: str, cutoff: datetime, status: str, rows: int, first, last, facts: dict, error: str | None, began: float) -> None:
+    conn.execute("INSERT INTO asset_derivative_log (run_id, asset_key, dataset, source, cutoff, status, rows_written, first_time, last_time, facts, error, seconds) "
+                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                 (run_id, item["asset_key"], name, item["pair"] if name.startswith("SPOT") else item["contract"], cutoff, status, rows, first, last,
+                  Jsonb(facts), error, round(time.monotonic() - began, 1)))
+
+
 def load(conn, pool, name: str, item: dict, run_id: str, cutoff: datetime) -> dict:
     read, table, owner, columns = SETS[name]
     t0, status, error, rows, facts = time.monotonic(), "FAILED", None, [], {}
@@ -243,11 +260,153 @@ def load(conn, pool, name: str, item: dict, run_id: str, cutoff: datetime) -> di
                          (error, item["contract_key"]))
     except (psycopg.Error, OSError, ValueError, LookupError, zipfile.BadZipFile) as e:
         status, error, rows = "FAILED", f"{type(e).__name__}: {e}"[:300], []
-    conn.execute("INSERT INTO asset_derivative_log (run_id, asset_key, dataset, source, cutoff, status, rows_written, first_time, last_time, facts, error, seconds) "
-                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                 (run_id, item["asset_key"], name, item["pair"] if name == "SPOT_TAKER_1H" else item["contract"], cutoff, status, len(rows),
-                  rows[0][0] if rows else None, rows[-1][0] if rows else None, Jsonb(facts), error, round(time.monotonic() - t0, 1)))
+    write_log(conn, run_id, item, name, cutoff, status, len(rows), rows[0][0] if rows else None, rows[-1][0] if rows else None, facts, error, t0)
     return {"asset": item["asset_id"], "set": name, "status": status, "error": error, "rows": len(rows), "seconds": round(time.monotonic() - t0), **facts}
+
+
+# ---- per 5 minutes ----
+
+SETS_5M = {
+    "FUTURES_5M": (FUTURES, "asset_derivative_5m", "contract_key", SETS["FUTURES_1H"][3], "asset_derivative_1h"),
+    "SPOT_TAKER_5M": (SPOT, "asset_taker_5m", "asset_key", SETS["SPOT_TAKER_1H"][3], "asset_taker_1h"),
+}
+LIVE_ONLY = "funding_rate, liquidated_long_volume, liquidated_short_volume, liquidated_long_usdt, liquidated_short_usdt"
+
+
+def months(pool, market: str, symbol: str, since: int, end: int):
+    """(first second of the month, its 5-minute candles, the daily files' candles of given days), oldest first; a day a monthly file lacks comes from its daily one."""
+    names = [n for n in (FORMER.get(symbol) if market == SPOT else None, symbol) if n]
+    have = [(files(f"{market}/monthly/klines/{n}/5m/"), files(f"{market}/daily/klines/{n}/5m/")) for n in names]
+    month = datetime.fromtimestamp(since, UTC).replace(day=1, hour=0, minute=0, second=0)
+    while (start := int(month.timestamp())) < end:
+        rows: dict[int, Candle] = {}
+        mine = lambda got: {t: b for t, b in sorted(got.items()) if since <= t and t + FIVE <= end and b[4] > 0}   # noqa: E731
+        for monthly, daily in have:
+            if url := monthly.get(f"{month:%Y-%m}"):
+                got = candle_rows(url)
+                if any(t % FIVE for t in got):                  # after an outage Binance opened candles off the grid
+                    got = by_hour(candle_rows(url.replace("/5m/", "/1m/").replace("-5m-", "-1m-")), FIVE)
+                rows |= got
+            full = collections.Counter(t // DAY for t in rows)
+            for part in pool.map(candle_rows, [u for x, u in daily.items() if x[:7] == f"{month:%Y-%m}" and full[day(x)] < DAY // FIVE and day(x) * DAY < end]):
+                rows |= part
+        yield start, mine(rows), lambda days: mine({t: b for _, daily in have for part in pool.map(candle_rows, [u for x, u in daily.items() if day(x) in days]) for t, b in part.items()})
+        month = datetime.fromtimestamp(start + 32 * DAY, UTC).replace(day=1)
+
+
+def agree(rows: dict[int, Candle], hours: dict[int, tuple], m: int = 1) -> dict[int, float]:
+    """hour -> its unit (1, or the power of ten the stored one was scaled by) for the hours whose 5 minutes add up to the stored one.
+    `hours`: time -> (volume, value) as stored; `m`: coins per contract."""
+    out = {}
+    mine = by_hour(rows)
+    for t, (volume, value) in hours.items():
+        b = mine.get(t)
+        k = volume / b[4] / m if b else 0
+        unit = 10.0 ** round(math.log10(k)) if k > 0 else 0
+        if b and math.isclose(k, unit, rel_tol=1e-9) and (value is None or math.isclose(value, b[5], rel_tol=1e-9)):
+            out[t] = unit
+    return out
+
+
+def load_5m(conn, pool, name: str, item: dict, run_id: str, cutoff: datetime) -> dict:
+    market, table, owner, columns, hourly = SETS_5M[name]
+    t0, key, end, m = time.monotonic(), item[owner], int(cutoff.timestamp()), item["multiplier"] if market == FUTURES else 1
+    pair = item["contract"] if market == FUTURES else ARCHIVE_NAME.get(item["pair"], item["pair"])
+    written, first, last, before, facts, error, status = 0, None, None, None, collections.Counter(), None, "EMPTY"
+    try:
+        since = conn.execute(f"SELECT extract(epoch FROM min(bar_time))::bigint FROM {hourly} WHERE {owner} = %s", (key,)).fetchone()[0]
+        if since is None:
+            raise Held("its hours are not loaded")
+        before = conn.execute("SELECT max(last_time) FROM asset_derivative_log WHERE asset_key = %s AND dataset = %s AND status = 'SUCCESS'", (item["asset_key"], name)).fetchone()[0]
+        listed = files(f"{FUTURES}/daily/metrics/{pair}/") if market == FUTURES else {}
+        for start, rows, daily in months(pool, market, pair, since, end):
+            stop = int(datetime.fromtimestamp(start + 32 * DAY, UTC).replace(day=1).timestamp())
+            hours = {r[0]: r[1:] for r in conn.execute(f"SELECT extract(epoch FROM bar_time)::bigint, volume, volume_usdt FROM {hourly} WHERE {owner} = %s AND bar_time >= %s AND bar_time < %s",
+                                                       (key, datetime.fromtimestamp(start, UTC), datetime.fromtimestamp(min(stop, end), UTC)))}
+            unit = agree(rows, hours, m)
+            if wrong := {t // DAY for t in hours.keys() - unit.keys()}:        # a monthly file can be short where the daily one is whole (RAYUSDT, December 2021)
+                better = daily(wrong)
+                if len(again := agree(better, {t: v for t, v in hours.items() if t // DAY in wrong}, m)) > sum(t // DAY in wrong for t in unit):
+                    rows = dict(sorted(({t: b for t, b in rows.items() if t // DAY not in wrong} | better).items()))
+                    unit = {t: k for t, k in unit.items() if t // DAY not in wrong} | again
+                    facts["days_from_daily_files"] += len(wrong)
+            off = len(hours) - len(unit)
+            facts["hours"] += len(hours)
+            facts["hours_off"] += off
+            if off > (1 - SAME_SHARE) * len(hours):
+                raise Held(f"{datetime.fromtimestamp(start, UTC):%Y-%m}: the 5 minutes of {off} of {len(hours)} hours do not add up to the stored hour")
+            read: dict[int, tuple] = {}
+            for part in pool.map(lambda u: reading_rows(u, FIVE), [u for x, u in listed.items() if start // DAY <= day(x) <= min(stop, end) // DAY]):
+                read |= part
+            out, none = [], (None,) * 5
+            for t, b in rows.items():
+                if (k := unit.get(t // HOUR * HOUR)) is None:
+                    continue
+                if market == FUTURES:
+                    b, r = per_coin(b, m), read.get(t + FIVE, none)
+                    out.append((datetime.fromtimestamp(t, UTC), *b[:6], b[7], b[8], r[0] and scaled(r[0], m), *r[1:], key, b[6]))
+                else:
+                    out.append((datetime.fromtimestamp(t, UTC), scaled(b[4], k), scaled(b[7], k), b[5], b[8], key, item["venue_key"], b[6]))
+            facts["without_open_interest"] += sum(x[9] is None for x in out) if market == FUTURES else 0
+            with conn.transaction():
+                span = (key, datetime.fromtimestamp(start, UTC), datetime.fromtimestamp(min(stop, end), UTC))
+                had = conn.execute(f"SELECT count(*) FROM {table} WHERE {owner} = %s AND bar_time >= %s AND bar_time < %s AND bar_time <= %s", (*span, before)).fetchone()[0]
+                if before and sum(r[0] <= before for r in out) < had:
+                    raise Held(f"{datetime.fromtimestamp(start, UTC):%Y-%m}: fewer rows than the {had} stored")
+                if market == FUTURES:                           # recorded live, in no file
+                    conn.execute(f"CREATE TEMP TABLE kept ON COMMIT DROP AS SELECT bar_time, {LIVE_ONLY} FROM {table} WHERE {owner} = %s AND bar_time >= %s AND bar_time < %s "
+                                 "AND (funding_rate IS NOT NULL OR liquidated_long_volume IS NOT NULL)", span)
+                conn.execute(f"DELETE FROM {table} WHERE {owner} = %s AND bar_time >= %s AND bar_time < %s", span)
+                with conn.cursor().copy(f"COPY {table} ({columns}) FROM STDIN") as copy:
+                    for r in out:
+                        copy.write_row(r)
+                if market == FUTURES:
+                    conn.execute(f"UPDATE {table} d SET ({LIVE_ONLY}) = (SELECT {LIVE_ONLY} FROM kept k WHERE k.bar_time = d.bar_time) WHERE {owner} = %s "
+                                 "AND bar_time IN (SELECT bar_time FROM kept)", (key,))
+            if out:
+                written, first, last = written + len(out), first or out[0][0], out[-1][0]
+        status = "SUCCESS" if written else "EMPTY"
+        if written and market == FUTURES:
+            facts.update(recent(conn, item, first))
+    except Held as e:
+        status, error = "HELD", str(e)
+    except (psycopg.Error, OSError, ValueError, LookupError, zipfile.BadZipFile) as e:
+        status, error = "FAILED", f"{type(e).__name__}: {e}"[:300]
+    if status in ("HELD", "FAILED") and written and before is None:             # the months before the bad one: a first load is whole or not there
+        written, first, last = 0, None, None
+        conn.execute(f"DELETE FROM {table} WHERE {owner} = %s", (key,))
+    write_log(conn, run_id, item, name, cutoff, status, written, first, last, dict(facts), error, t0)
+    return {"asset": item["asset_id"], "set": name, "status": status, "error": error, "rows": written, "seconds": round(time.monotonic() - t0), **facts}
+
+
+def recent(conn, item: dict, first: datetime) -> dict:
+    """What only TradingView has, as far back as an anonymous session reaches: the running funding rate and the liquidated volumes. A series that does not
+    answer leaves its column empty; the live service asks for the last days again."""
+    name, m, got = TV_NAME.get(item["contract"], item["contract"]), item["multiplier"], {}
+    for series in ("_FR", "_LQSELL", "_LQBUY"):
+        try:
+            got[series] = tv.fetch_bars(f"BINANCE:{name}.P{series}", "5m", since=int(first.timestamp()), page=5000)[0]
+        except Exception as e:  # noqa: BLE001 - no such series, no connection
+            got[series] = []
+            print(json.dumps({"event": "no_series", "asset": item["asset_id"], "series": series, "error": type(e).__name__}), flush=True)
+    end, rows = int(time.time()), {}
+    for a, b in zip(got["_FR"], got["_FR"][1:] + [(end,)]):     # only the candles in which it changed are there: the last one holds
+        rows |= {t: [a[4], None, None] for t in range(a[0], b[0], FIVE)}
+    if got["_LQSELL"] and got["_LQBUY"]:                        # a forced sell closes a long; no candle there: nothing was liquidated
+        begin = max(got["_LQSELL"][0][0], got["_LQBUY"][0][0])
+        long, short = ({b[0]: scaled(b[5] or 0.0, m) for b in got[x]} for x in ("_LQSELL", "_LQBUY"))
+        for t in range(begin, end, FIVE):
+            rows.setdefault(t, [None] * 3)[1:] = long.get(t, 0.0), short.get(t, 0.0)
+    with conn.transaction():                                    # what is recorded already stays
+        conn.execute("CREATE TEMP TABLE told (bar_time timestamptz, rate double precision, long double precision, short double precision) ON COMMIT DROP")
+        with conn.cursor().copy("COPY told FROM STDIN") as copy:
+            for t, r in rows.items():
+                copy.write_row((datetime.fromtimestamp(t, UTC), *r))
+        conn.execute("ANALYZE told")
+        conn.execute("UPDATE asset_derivative_5m d SET funding_rate = coalesce(d.funding_rate, t.rate), liquidated_long_volume = coalesce(d.liquidated_long_volume, t.long), "
+                     "liquidated_short_volume = coalesce(d.liquidated_short_volume, t.short) FROM told t WHERE d.contract_key = %s AND d.bar_time = t.bar_time", (item["contract_key"],))
+    r = conn.execute("SELECT count(funding_rate), count(liquidated_long_volume) FROM asset_derivative_5m WHERE contract_key = %s", (item["contract_key"],)).fetchone()
+    return {"with_funding_rate": r[0], "with_liquidations": r[1]}
 
 
 def coin(job: tuple) -> list[dict]:
@@ -264,11 +423,11 @@ def coin(job: tuple) -> list[dict]:
             if name == "FUNDING" and not conn.execute("SELECT status = 'active' FROM asset_derivative_contract WHERE contract_key = %s",
                                                       (item["contract_key"],)).fetchone()[0]:
                 continue                                        # held or failed: no funding of a contract that is not this coin's
-            out.append(load(conn, pool, name, item, run_id, cutoff))
+            out.append((load_5m if name in SETS_5M else load)(conn, pool, name, item, run_id, cutoff))
     return out
 
 
-def todo(conn, only: list[str] | None, cutoff: datetime) -> list[dict]:
+def todo(conn, only: list[str] | None, cutoff: datetime, sets: dict = SETS) -> list[dict]:
     """The assets of derivatives.json that are active, with the data sets not loaded up to the cutoff. Writes the contracts."""
     with open(os.path.join(os.path.dirname(__file__), "derivatives.json"), encoding="utf-8") as f:
         contracts = json.load(f)["contracts"]
@@ -278,11 +437,11 @@ def todo(conn, only: list[str] | None, cutoff: datetime) -> list[dict]:
                         [(VENUE, c["contract"], c["multiplier"], c["asset_id"]) for c in contracts])
     rows = conn.execute("""
         SELECT c.asset_id, c.asset_key, k.contract_key, k.contract, k.multiplier, v.venue_key, split_part(v.venue_symbol, ':', 2),
-               ARRAY(SELECT d FROM unnest(%s::text[]) WITH ORDINALITY t(d, n) WHERE (d <> 'SPOT_TAKER_1H' OR v.venue_key IS NOT NULL) AND NOT EXISTS (
+               ARRAY(SELECT d FROM unnest(%s::text[]) WITH ORDINALITY t(d, n) WHERE (d NOT LIKE 'SPOT%%' OR v.venue_key IS NOT NULL) AND NOT EXISTS (
                    SELECT 1 FROM asset_derivative_log l WHERE l.asset_key = c.asset_key AND l.dataset = d AND l.status = 'SUCCESS' AND l.cutoff >= %s) ORDER BY n)
         FROM asset_derivative_contract k JOIN asset_catalog c USING (asset_key)
         LEFT JOIN asset_venue v ON v.asset_key = c.asset_key AND v.role = 'primary' AND v.venue = k.venue
-        WHERE c.status = 'active' AND k.venue = %s ORDER BY c.asset_key""", (list(SETS), cutoff, VENUE)).fetchall()
+        WHERE c.status = 'active' AND k.venue = %s AND (NOT %s OR k.status = 'active') ORDER BY c.asset_key""", (list(sets), cutoff, VENUE, sets is SETS_5M)).fetchall()
     names = ("asset_id", "asset_key", "contract_key", "contract", "multiplier", "venue_key", "pair", "sets")
     return [r for r in (dict(zip(names, x)) for x in rows) if r["sets"] and (not only or r["asset_id"] in only)]
 
@@ -317,11 +476,11 @@ def quality(conn, since: datetime | None = None) -> None:
         conn.execute(QUALITY, {"since": since})             # a series with older months left counts this one from its start
 
 
-def run(url: str, conn, run_id: str, cutoff: datetime) -> None:
+def run(url: str, conn, run_id: str, cutoff: datetime, sets: dict = SETS) -> None:
     from loader import say
     only = [x for x in os.environ.get("LOADER_ONLY", "").split(",") if x] or None
     workers, limit = int(os.environ.get("LOADER_WORKERS", "4")), float(os.environ.get("ARCHIVE_MAX_GB", "40")) * 1e9
-    jobs = [(url, item, run_id, cutoff, limit) for item in todo(conn, only, cutoff)]
+    jobs = [(url, item, run_id, cutoff, limit) for item in todo(conn, only, cutoff, sets)]
     say("derivatives_start", assets=len(jobs), series=sum(len(j[1]["sets"]) for j in jobs), workers=workers, cutoff=cutoff)
     total, began = collections.Counter(), time.monotonic()
 
@@ -339,7 +498,8 @@ def run(url: str, conn, run_id: str, cutoff: datetime) -> None:
         with multiprocessing.get_context("spawn").Pool(workers) as pool:
             for i, r in enumerate(pool.imap_unordered(coin, jobs), 1):
                 count(i, r)
-    quality(conn)
+    if sets is SETS:
+        quality(conn)
     for r in conn.execute("SELECT dataset, status, count(*), sum(hours_expected - hours) FROM asset_derivative_quality GROUP BY 1, 2 ORDER BY 1, 2"):
         say("derivatives_quality", dataset=r[0], status=r[1], months=r[2], hours_missing=r[3])
     say("derivatives_end", minutes=round((time.monotonic() - began) / 60, 1), **total)

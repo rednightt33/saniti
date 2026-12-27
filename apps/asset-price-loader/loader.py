@@ -129,9 +129,9 @@ def drop(conn, key: int) -> int:
 def clear(conn, key: int) -> int:
     """The candles, pairs, load log and questions of a coin go. Returns the candles removed."""
     gone = conn.execute("DELETE FROM asset_price WHERE asset_key = %s", (key,)).rowcount
-    for table in ("asset_taker_1h", "asset_load_log", "asset_silence", "asset_venue"):
+    for table in ("asset_taker_1h", "asset_taker_5m", "asset_load_log", "asset_silence", "asset_venue"):
         conn.execute(f"DELETE FROM {table} WHERE asset_key = %s", (key,))
-    conn.execute("DELETE FROM asset_derivative_log WHERE asset_key = %s AND dataset = 'SPOT_TAKER_1H'", (key,))   # the new pair's is loaded again
+    conn.execute("DELETE FROM asset_derivative_log WHERE asset_key = %s AND dataset LIKE 'SPOT%%'", (key,))   # the new pair's is loaded again
     return gone
 
 
@@ -621,6 +621,8 @@ def main() -> None:
                     archive.run(url, conn, run_id, cutoff_env())
                 elif step == "derivatives":
                     derivatives.run(url, conn, run_id, cutoff_env())
+                elif step == "derivatives_5m":
+                    derivatives.run(url, conn, run_id, cutoff_env(), derivatives.SETS_5M)
                 elif step == "daily":
                     daily.run(url, conn, run_id)
                 else:

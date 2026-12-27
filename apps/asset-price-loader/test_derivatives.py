@@ -43,7 +43,7 @@ class Archive:
             z.writestr("x.csv", text)
         self.files[key] = out.getvalue()
 
-    def candles(self, market, symbol, rows, monthly_until="2025-03", lost=()):
+    def candles(self, market, symbol, rows, monthly_until="2025-03", lost=(), timeframe="1h"):
         by = {}
         micro = market == derivatives.SPOT
         for t, b in rows.items():
@@ -54,7 +54,7 @@ class Archive:
                     by.setdefault((kind, period), []).append(",".join(map(str, (n, *b[:5], n + 1, b[5], b[6], b[7], b[8], 0))))
         head = "" if micro else "open_time,open,high,low,close,volume,close_time,quote_volume,count,taker_buy_volume,taker_buy_quote_volume,ignore\n"
         for (kind, period), x in by.items():
-            self.put(f"{market}/{kind}/klines/{symbol}/1h/{symbol}-1h-{period}.zip", head + "\n".join(x))
+            self.put(f"{market}/{kind}/klines/{symbol}/{timeframe}/{symbol}-{timeframe}-{period}.zip", head + "\n".join(x))
 
     def metrics(self, symbol, a, b, reading):
         """5-minute rows, out of order and the first one twice; `reading(t)` gives the text of the six figures"""
@@ -99,13 +99,13 @@ def database(asset="X", pair="BINANCE:XUSDT", closes=1.0, start=START, stored=No
     return conn
 
 
-def run(monkeypatch, conn, source, contract="XUSDT", multiplier=1, asset="CRYPTO:X", cutoff=CUTOFF):
+def run(monkeypatch, conn, source, contract="XUSDT", multiplier=1, asset="CRYPTO:X", cutoff=CUTOFF, sets=derivatives.SETS):
     said = []
     monkeypatch.setattr(archive, "get", source)
     monkeypatch.setattr(loader, "say", lambda event, **f: said.append((event, f)))
     monkeypatch.setattr(derivatives.json, "load", lambda f: {"contracts": [{"asset_id": asset, "contract": contract, "multiplier": multiplier}]})
     monkeypatch.setenv("LOADER_WORKERS", "1")
-    derivatives.run(PG, conn, "r", datetime.fromtimestamp(cutoff, UTC))
+    derivatives.run(PG, conn, "r", datetime.fromtimestamp(cutoff, UTC), sets)
     return {f["set"]: f for e, f in said if e == "derivatives"}, dict(said)
 
 
@@ -312,3 +312,126 @@ def test_the_contracts_are_one_per_asset_and_their_multiplier_is_in_their_name()
         name = {10 ** 6: ("1M", "1000000"), 1000: ("1000",), 1: ("",)}[c["multiplier"]]
         assert c["contract"].startswith(name) and c["contract"].endswith("USDT")
         assert c["multiplier"] > 1 or not c["contract"].startswith(("1000", "1M"))
+
+
+# ---- per 5 minutes ----
+
+FIVE = 300
+
+
+def five(a, b, price=1.0, unit=1):
+    """twelve candles whose sum is `hour`"""
+    return {t: (price, price * 1.1, price * 0.9, price, 10.0 * unit / 12, 10.0 * unit * price / 12, 7, 6.0 * unit / 12, 6.0 * unit * price / 12) for t in range(a, b, FIVE)}
+
+
+@pytest.fixture
+def tradingview(monkeypatch):
+    series = {"_FR": [(CUTOFF - DAY, 0, 0, 0, 0.0001, 0), (CUTOFF - HOUR, 0, 0, 0, 0.0002, 0)], "_LQSELL": [(CUTOFF - DAY, 1, 1, 1, 1, 5.0)], "_LQBUY": [(CUTOFF - 2 * HOUR, 1, 1, 1, 1, 3.0)]}
+    asked = []
+
+    def fetch(symbol, timeframe, **k):
+        asked.append((symbol, timeframe))
+        if series.get(symbol.split(".P")[1]) is None:
+            raise derivatives.tv.SymbolError(symbol)
+        return series[symbol.split(".P")[1]], "x"
+    monkeypatch.setattr(derivatives.tv, "fetch_bars", fetch)
+    series["asked"] = asked
+    return series
+
+
+def loaded(source, monkeypatch, multiplier=1, price=1.0):
+    """hours first, as the live database has them, then their 5 minutes"""
+    source.candles(derivatives.FUTURES, "XUSDT", five(START, CUTOFF + 5 * HOUR, price), timeframe="5m")
+    source.candles(derivatives.SPOT, "XUSDT", series(START, CUTOFF))
+    source.candles(derivatives.SPOT, "XUSDT", five(START, CUTOFF), timeframe="5m")
+    return source
+
+
+@needs_pg
+def test_five_minutes_carry_their_own_readings_and_what_only_tradingview_has(monkeypatch, tradingview):
+    source = loaded(full(), monkeypatch)
+    source.metrics("XUSDT", START, CUTOFF + DAY, lambda t: f"{t // FIVE}.0,2.0,1.5,1.25,0.8,1.1")
+    with database(stored=series(START, CUTOFF)) as conn:
+        run(monkeypatch, conn, source)
+        said, _ = run(monkeypatch, conn, source, sets=derivatives.SETS_5M)
+        assert said["FUTURES_5M"]["status"] == said["SPOT_TAKER_5M"]["status"] == "SUCCESS" and "hours_off" not in said["FUTURES_5M"]
+        got = rows(conn, "open_interest, top_account_ratio, funding_rate, liquidated_long_volume, liquidated_short_volume, liquidated_long_usdt", "asset_derivative_5m")
+        assert sorted(got) == list(range(START, CUTOFF, FIVE)) == sorted(rows(conn, "volume", "asset_taker_5m"))
+        assert all(r[:2] == (t // FIVE + 1, 1.5) for t, r in got.items())                        # the reading at the candle's close
+        begin = CUTOFF - 2 * HOUR                                                                # both sides are known from here on
+        assert got[begin - FIVE][2:] == (0.0001, None, None, None) and got[begin][2:] == (0.0001, 0.0, 3.0, None) and got[CUTOFF - FIVE][2:] == (0.0002, 0.0, 0.0, None)
+        assert got[CUTOFF - DAY - FIVE][2] is None and len(rows(conn)) == (CUTOFF - START) // HOUR
+        assert run(monkeypatch, conn, source, sets=derivatives.SETS_5M)[0] == {}                 # up to the cutoff already
+
+
+@needs_pg
+def test_a_reload_keeps_what_was_recorded_live_and_the_candles_after_the_archive(monkeypatch, tradingview):
+    source = loaded(full(), monkeypatch)
+    source.candles(derivatives.FUTURES, "XUSDT", series(START, CUTOFF + DAY))
+    source.candles(derivatives.FUTURES, "XUSDT", five(START, CUTOFF + DAY), timeframe="5m")
+    with database() as conn:
+        run(monkeypatch, conn, source)
+        run(monkeypatch, conn, source, sets=derivatives.SETS_5M)
+        conn.execute("INSERT INTO asset_derivative_5m (bar_time, open, high, low, close, volume, contract_key, funding_rate, liquidated_long_volume, liquidated_short_volume, liquidated_long_usdt, liquidated_short_usdt) "
+                     "SELECT to_timestamp(t), 1, 1, 1, 1, 9, 1, 0.5, 8, 0, 80, 0 FROM unnest(%s::bigint[]) t", ([CUTOFF, CUTOFF + DAY],))
+        run(monkeypatch, conn, source, cutoff=CUTOFF + DAY)
+        said, _ = run(monkeypatch, conn, source, cutoff=CUTOFF + DAY, sets=derivatives.SETS_5M)
+        got = rows(conn, "trades, funding_rate, liquidated_long_volume, liquidated_long_usdt", "asset_derivative_5m")
+        assert said["FUTURES_5M"]["status"] == "SUCCESS" and got[CUTOFF] == (7, 0.5, 8.0, 80.0) and got[CUTOFF + DAY] == (None, 0.5, 8.0, 80.0)
+
+
+@needs_pg
+def test_five_minutes_that_do_not_add_up_to_the_stored_hours_are_held(monkeypatch, tradingview):
+    """and a series without hours, or with fewer rows than stored, changes nothing either"""
+    source = loaded(full(), monkeypatch)
+    source.candles(derivatives.FUTURES, "XUSDT", five(START, CUTOFF, unit=1.01), timeframe="5m")
+    with database() as conn:
+        assert run(monkeypatch, conn, source, sets=derivatives.SETS_5M)[0] == {}                 # no hours yet: the contract is not active
+        run(monkeypatch, conn, source)
+        said, _ = run(monkeypatch, conn, source, sets=derivatives.SETS_5M)
+        assert said["FUTURES_5M"]["status"] == "HELD" and "do not add up" in said["FUTURES_5M"]["error"] and not rows(conn, "close", "asset_derivative_5m")
+
+
+@needs_pg
+def test_a_contract_of_a_thousand_and_a_spot_pair_that_changed_its_unit(monkeypatch, tradingview):
+    """per one coin on both sides; the spot hours stored in today's unit are a thousand times the file's"""
+    source = full()
+    source.candles(derivatives.FUTURES, "XUSDT", five(START, CUTOFF), timeframe="5m")
+    old = {t: hour(t, 1000.0, volume=0.01, buy=0.006) for t in range(START, CUTOFF, HOUR)}
+    source.candles(derivatives.SPOT, "XUSDT", old)
+    source.candles(derivatives.SPOT, "XUSDT", five(START, CUTOFF, 1000.0, unit=0.001), timeframe="5m")
+    with database(closes=0.001, stored=series(START, CUTOFF)) as conn:
+        run(monkeypatch, conn, source, multiplier=1000)
+        said, _ = run(monkeypatch, conn, source, multiplier=1000, sets=derivatives.SETS_5M)
+        assert {x["status"] for x in said.values()} == {"SUCCESS"}
+        assert rows(conn, "close, volume, open_interest", "asset_derivative_5m")[START] == (0.001, pytest.approx(10000 / 12), 1000000.0)
+        assert rows(conn, "volume, volume_usdt", "asset_taker_5m")[START] == pytest.approx((10 / 12, 10 / 12))
+
+
+@needs_pg
+def test_a_series_tradingview_does_not_have_leaves_its_column_empty(monkeypatch, tradingview):
+    tradingview["_FR"] = tradingview["_LQBUY"] = None
+    with database() as conn:
+        source = loaded(full(), monkeypatch)
+        run(monkeypatch, conn, source)
+        said, _ = run(monkeypatch, conn, source, sets=derivatives.SETS_5M)
+        assert said["FUTURES_5M"]["status"] == "SUCCESS" and set(rows(conn, "funding_rate, liquidated_long_volume", "asset_derivative_5m").values()) == {(None, None)}
+
+
+@needs_pg
+def test_a_monthly_file_that_lacks_volume_gives_way_to_the_daily_one(monkeypatch, tradingview):
+    """as RAYUSDT's of December 2021; a series whose daily files are wrong too is held whole, the good months before it included"""
+    bad = {t: b for t, b in five(at("2025-02-10"), at("2025-02-12"), unit=0.9).items()}
+    source = loaded(full(), monkeypatch)
+    good = dict(source.files)
+    source.candles(derivatives.SPOT, "XUSDT", five(START, CUTOFF) | bad, timeframe="5m")
+    monthly = {k: v for k, v in source.files.items() if "/monthly/" in k}
+    everything_bad = dict(source.files)
+    for files, status in ((good | monthly, "SUCCESS"), (everything_bad, "HELD")):
+        source.files = files
+        with database(stored=series(START, CUTOFF)) as conn:
+            run(monkeypatch, conn, source)
+            said, _ = run(monkeypatch, conn, source, sets=derivatives.SETS_5M)
+            got = rows(conn, "volume", "asset_taker_5m")
+            assert said["SPOT_TAKER_5M"]["status"] == status and len(got) == ((CUTOFF - START) // FIVE if status == "SUCCESS" else 0)
+            assert status == "HELD" or said["SPOT_TAKER_5M"]["days_from_daily_files"] == 2 and set(got.values()) == {(10.0 / 12,)}
