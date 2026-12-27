@@ -1,18 +1,18 @@
 {
   "schema": 1,
   "about": "The approved state of apps/edge-bff/backtest/src/core for scripts/screener/check_backtest_untouched.mjs: the tripwire passes a core that differs from origin/main only while its content hash is core_tree (and, while the worker is the base's, the versions are these). Recorded with --record-core and changed only by a deliberate commit (EXEC-SCREENER-FLOW-CANDLES, K2 A).",
-  "base_commit": "82e2aad83dba8ffa345fc0d97334775cf770f7e5",
-  "recorded_on": "c89f7f7aaaf8b0ebfad0ed5c686c7349212a858d",
-  "recorded_at": "2026-12-27",
-  "engine_version": "cd94f965be2b08c2",
-  "base_engine_version": "2fbf27617102c146",
-  "registry_version": "223668b1c949c28a",
-  "core_tree": "a5418afa707f675c10307b23b2516270d2c4c762a1498212818b8b97fce68e8e",
+  "base_commit": "d770942bff71b495e8d40f848217c88700067995",
+  "recorded_on": "f16f6bf3f9a6f061a5f66a8c0f77fc9ae84ffbe3",
+  "recorded_at": "2026-12-26",
+  "engine_version": "9d2bbe67fb0f3011",
+  "base_engine_version": "7b18ffbf490a858f",
+  "registry_version": "4d0c6c01cf368c19",
+  "core_tree": "9d6a3bdd5015c901eac715f6043ce80520079416aed91343eb0315e7decde8d5",
   "core_files": 22,
   "exec": {
-    "section": "EXEC-LIVE-PARITY",
-    "decision": "B. Buka semua, termasuk indikator baru: paling mirip beta, tetapi rumusnya bisa dibaca orang.",
-    "date": "2026-12-27"
+    "section": "EXEC-REFINE-23DEC",
+    "decision": "Bangun sekarang",
+    "date": "2026-12-26"
   },
-  "note": "the registry rebuilt on the released formulas: its version and the formula file's hash"
+  "note": "EDGE Volatile (I54): its entry gains the served display of the Terminal and its formula stands between marks the Terminal public build leaves out; no value changes (UD664). Net Flow Streak gains a Plot choice, drawn only (UD665)"
 }
