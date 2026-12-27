@@ -12,21 +12,26 @@ What is read again: everything from the first candle a new row of asset_derivati
 rows may have been corrected since; the older rows come from the published file. A file that is gone reads its part whole.
 """
 import datetime as dt
+import math
 
 UTC = dt.timezone.utc
 DAY = 86400
 AGAIN_S = 2 * DAY
 DAILY = '1D'
-FORMAT = 3                                                     # 3: with who opened and who closed; a file of another form is written again whole
+FORMAT = 3                                                     # 3: with fv .. es; a file of another form is written again whole
 # t: the open of the candle; c: the contract's last price; f, fu: taker buy minus taker sell on futures, in coins and USDT; s, su: the same on spot
 # (null for a coin whose spot price is not Binance's); oi: open interest in coins; ls: long accounts per short account; fr: the running funding rate;
 # lo, sh: long and short positions liquidated, in coins; tp: the top traders' long positions per short one, by size (Binance's daily files
 # only, so never live). oi, ls, fr and tp are the candle's last readings.
+# fv, sv: the volume on futures and on spot, in USDT (taker buy is half of volume and net).
 # xl, xs, yl, ys (the user 2026-12-27: "Long open", "Short", "Long close", "short close"): longs and shorts opened, longs and shorts closed, in coins, summed from
 # the 5 minutes. Open interest up while buyers hit: longs open; up while sellers hit: shorts open; down while sellers hit: longs close; down while buyers hit: shorts
 # close. A reading of the side in a hurry, for every contract has a long and a short. Five minutes without open interest at both ends say nothing.
-# The page reads its live candles by the same rule (apps/edge-bff/terminal/src/data/derivatives.ts)
-COLUMNS = ['t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp', 'xl', 'xs', 'yl', 'ys']
+# tl, ts, el, es (the user 2026-12-27: "Long trap, short trap, seberapa besar"): what is still open at the candle's end of the longs and shorts opened in the 3 days
+# before (each closing takes the same part of every one that is open): the value of those now at a loss, in USDT at the price they came in, and the mean price all of
+# them came in at (`trapped`).
+# The page reads its live candles by the same rules (apps/edge-bff/terminal/src/data/derivatives.ts)
+COLUMNS = ['t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp', 'fv', 'sv', 'xl', 'xs', 'yl', 'ys', 'tl', 'ts', 'el', 'es']
 CONTRACTS_SQL = """SELECT k.asset_key, k.contract_key, k.contract, k.venue, extract(epoch FROM min(l.first_time) FILTER (WHERE l.dataset <> 'LONG_CANDLES'))::bigint, max(l.load_id),
        bool_or(l.dataset = 'SPOT_TAKER_5M')
 FROM asset_derivative_contract k JOIN asset_derivative_log l USING (asset_key)
@@ -44,11 +49,15 @@ FUTURES_SQL = f"""WITH five AS (
   FROM asset_derivative_5m WHERE contract_key = %(key)s AND bar_time >= to_timestamp(%(lo)s - 300) AND bar_time < to_timestamp(%(hi)s) WINDOW w AS (ORDER BY bar_time))
 SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, {LAST.format('close')}, sum(2 * taker_buy_volume - volume), sum(2 * taker_buy_usdt - volume_usdt),
        {LAST.format('open_interest')}, {LAST.format('global_account_ratio')}, {LAST.format('funding_rate')}, sum(liquidated_long_volume), sum(liquidated_short_volume),
-       {LAST.format('top_position_ratio')}, {FLOW.format('moved > 0 AND net > 0')}, {FLOW.format('moved > 0 AND net < 0')}, {FLOW.format('moved < 0 AND net < 0')},
+       {LAST.format('top_position_ratio')}, sum(volume_usdt), {FLOW.format('moved > 0 AND net > 0')}, {FLOW.format('moved > 0 AND net < 0')}, {FLOW.format('moved < 0 AND net < 0')},
        {FLOW.format('moved < 0 AND net > 0')}
 FROM five WHERE bar_time >= to_timestamp(%(lo)s) GROUP BY 1"""
-SPOT_SQL = """SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, sum(2 * taker_buy_volume - volume), sum(2 * taker_buy_usdt - volume_usdt)
+SPOT_SQL = """SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, sum(2 * taker_buy_volume - volume), sum(2 * taker_buy_usdt - volume_usdt), sum(volume_usdt)
 FROM asset_taker_5m WHERE asset_key = %(key)s AND bar_time >= to_timestamp(%(lo)s) AND bar_time < to_timestamp(%(hi)s) GROUP BY 1"""
+# the 5-minute candles of `trapped`: the close, and the longs and shorts opened (above zero) or the part of all that was closed (below)
+LOTS_SQL = """SELECT extract(epoch FROM bar_time)::bigint, close, 2 * taker_buy_volume - volume, open_interest FROM asset_derivative_5m
+WHERE contract_key = %(key)s AND bar_time >= to_timestamp(%(lo)s) AND bar_time < to_timestamp(%(hi)s) ORDER BY 1"""
+HELD_S = 3 * DAY
 # the running funding rate and the liquidations before their 5 minutes begin: the longer candle's own (ERRORS M1497)
 LONG = {900: '15m', 1800: '30m', 3600: '1h', 14400: '4h', DAY: '1D'}
 LONG_SQL = """SELECT extract(epoch FROM bar_time)::bigint, funding_rate, liquidated_long_volume, liquidated_short_volume
@@ -60,6 +69,41 @@ WHERE contract_key = %s AND funding_time >= to_timestamp(%s) AND funding_time < 
 def short(v):
     """Nine figures: far under what a pane can draw, and half the bytes of a sum's own digits."""
     return None if v is None else float(f'{v:.9g}')
+
+
+def trapped(bars, ends):
+    """{end: (tl, ts, el, es)} for the candles that end at `ends` (the open of the first 5 minutes after them), from `bars`: (time, close, net taker volume, open
+    interest) per 5 minutes, oldest first. None until open interest is known for 3 days."""
+    lots, first, before, out, want, start = [[], []], None, None, {}, set(ends), 0
+    kept = [0.0, 0.0]                                            # the logarithm of what is left of a lot opened before everything
+    for t, close, net, oi in bars:
+        if oi is not None and before is not None and before[0] == t - 300 and before[1] > 0:
+            moved = oi - before[1]
+            if moved and net:
+                side = 0 if (moved > 0) == (net > 0) else 1      # opened: buyers are longs; closed: sellers were longs
+                if moved > 0:
+                    lots[side].append((t, close, moved, kept[side]))
+                else:
+                    kept[side] += math.log1p(-min(-moved / before[1], 0.999))
+        if oi is not None:
+            before, first = (t, oi), t if first is None else first
+        if t + 300 not in want or first is None or t - first < HELD_S - 300:
+            continue
+        row = []
+        for side, sign in ((0, 1), (1, -1)):
+            held = lots[side]
+            start = next((i for i, x in enumerate(held) if x[0] > t - HELD_S), len(held))
+            del held[:start]
+            loss = value = coins = 0.0
+            for _, p, n, k in held:
+                n *= math.exp(kept[side] - k)
+                coins += n
+                value += n * p
+                if (p - close) * sign > 0:
+                    loss += n * p
+            row += [loss, value / coins if coins else None]
+        out[t + 300] = (row[0], row[2], row[1], row[3])
+    return out
 
 
 def contracts(conn):
@@ -86,18 +130,30 @@ def due(conn, contract, held, now):
     return end is not None and end > held['through']
 
 
+def trapped_of(conn, contract, candles, step, lo, hi):
+    """{open of a candle: tl, ts, el, es}; the 5 minutes are read as they come, so a coin's whole history is never held."""
+    ends = {t + step if t + step <= hi else hi for t in candles}
+    with conn.transaction(), conn.cursor(name='lots') as cur:    # a server's cursor: needs a transaction
+        cur.itersize = 20_000
+        cur.execute(LOTS_SQL, {'key': contract['key'], 'lo': lo - HELD_S - 300, 'hi': hi})
+        found = trapped(cur, ends)
+    return {end - step: v for end, v in found.items()}
+
+
 def rows_of(conn, asset_key, contract, step, lo, hi):
     """One row per candle that opened in [lo, hi), from the 5-minute tables."""
     at = {'step': step, 'lo': lo, 'hi': hi}
     spot = {r[0]: r[1:] for r in conn.execute(SPOT_SQL, {**at, 'key': asset_key}).fetchall()} if contract['spot'] else {}
     futures = {r[0]: r[1:] for r in conn.execute(FUTURES_SQL, {**at, 'key': contract['key']}).fetchall()}
+    lots = trapped_of(conn, contract, futures, step, lo, hi)
     before = {r[0]: r[1:] for r in conn.execute(LONG_SQL, {**at, 'key': contract['key'], 'tf': LONG[step]}).fetchall()} if step in LONG else {}
     out = []
     for t in sorted(futures.keys() | spot.keys()):
-        c, f, fu, *readings = futures.get(t, (None,) * 13)
+        c, f, fu, *readings = futures.get(t, (None,) * 14)
         if t in before:                                         # fr, lo, sh: a candle stored there is whole there only
             readings[2:5] = [r if r is not None else x for r, x in zip(before[t], readings[2:5])]
-        out.append((t, *map(short, (c, f, fu, *spot.get(t, (None, None)), *readings))))
+        s, su, sv = spot.get(t, (None, None, None))
+        out.append((t, *map(short, (c, f, fu, s, su, *readings[:7], sv, *readings[7:], *lots.get(t, (None,) * 4)))))
     return out
 
 

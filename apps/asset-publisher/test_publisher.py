@@ -919,7 +919,7 @@ def test_the_derivatives_stand_beside_the_candles_and_agree_with_the_database(wo
     day = world.doc(m['files']['1D']['all'])
     assert len(day['t']) == (today - T0) // DAY and day['t'][0] == T0 and day['t'][-1] == today - DAY
     # a day: the sums of its 288 candles, its last readings (the ratio of a last candle without one is the one before)
-    assert day['f'][0] == sum(2 * (50 + i % 11) - 100 for i in range(288)) and day['s'][0] == 288 * 2 and day['lo'][0] == sum(i % 5 for i in range(288))
+    assert day['f'][0] == sum(2 * (50 + i % 11) - 100 for i in range(288)) and day['s'][0] == 288 * 2 and day['fv'][0] == 288 * 1000 and day['sv'][0] == 288 * 100 and day['lo'][0] == sum(i % 5 for i in range(288))
     assert day['oi'][0] == 1287 and day['ls'][0] == pytest.approx(1 + 286 * 0.0001) and day['c'][0] == 10 + 287 % 7
     assert day['tp'][0] == pytest.approx(2 + 287 * 0.0001) and day['tp'][-1] is not None      # the top traders' positions, the newest hours not read yet
     assert day['paid']['t'][:2] == [T0, T0 + 28800]
@@ -955,6 +955,29 @@ def test_who_opened_and_who_closed_is_read_per_5_minutes_and_summed_on_every_tim
             for i, t in enumerate(doc['t']):
                 mine = [parts[x] for x in range(t, t + step, 300) if x in parts]
                 assert [doc[k][i] for k in ('xl', 'xs', 'yl', 'ys')] == ([sum(p[k] for p in mine) for k in range(4)] if mine else [None] * 4), (tf, t)
+    # what is left of them after 3 days of closings, another way: each lot carried forward candle by candle
+    close = dict(world.db.execute('SELECT extract(epoch FROM bar_time)::bigint, close FROM asset_derivative_5m').fetchall())
+    first, day = min(t for t in oi if oi[t] is not None), world.doc(m['files']['1D']['all'])
+    hours = next(iter(world.doc(e) for n, e in m['files']['1h'].items() if n == 'current'))
+    for doc, step, picks in ((day, DAY, (0, 1, 2, 3, 40, len(day['t']) - 1)), (hours, 3600, (0, 7, 300, len(hours['t']) - 1))):
+        for i in picks:
+            end = doc['t'][i] + step - 300
+            if end not in close or end - first < 3 * DAY - 300:
+                assert [doc[k][i] for k in ('tl', 'ts', 'el', 'es')] == [None] * 4, (step, i)
+                continue
+            held = ([], [])
+            for t in range(end - 3 * DAY + 300, end + 1, 300):
+                if t in parts:
+                    for side, opened, closed in ((0, 0, 2), (1, 1, 3)):
+                        if parts[t][closed]:
+                            held[side][:] = [(p, n * (1 - parts[t][closed] / oi[t - 300])) for p, n in held[side]]
+                        if parts[t][opened]:
+                            held[side].append((close[t], parts[t][opened]))
+            longs, shorts = held
+            want = [sum(p * n for p, n in longs if p > close[end]), sum(p * n for p, n in shorts if p < close[end]),
+                    sum(p * n for p, n in longs) / sum(n for _, n in longs), sum(p * n for p, n in shorts) / sum(n for _, n in shorts)]
+            assert [doc[k][i] for k in ('tl', 'ts', 'el', 'es')] == pytest.approx(want), (step, i)
+    assert day['tl'][3] and day['tl'][0] is None
     assert P.verify(world.db, world.store) == []
 
 
