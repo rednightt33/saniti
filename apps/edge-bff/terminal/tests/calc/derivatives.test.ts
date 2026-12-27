@@ -28,7 +28,7 @@ describe('the indicators', () => {
       const p = { ...DEFAULTS[r.key], ref, ref_len:60, ...(show ? { show } : {}) }, whole: any = F[r.key](B, p), part: any = F[r.key](short, p);
       for (const k of Object.keys(whole)) whole[k].slice(0, cut).forEach((v: number | null, i: number) => v === null ? expect(part[k][i]).toBeNull() : expect(part[k][i]).toBeCloseTo(v, 6 - Math.ceil(Math.log10(Math.abs(v) + 1))));
     }
-  });
+  }, 30_000);                                                 // 0.8 s alone; over the default 5 s beside three other parts of the suite
   it('every setting offered changes the figure', () => {
     for (const r of rows) for (const q of r.params) {
       const base = { ...DEFAULTS[r.key], ref_len:60, days:3, ...(q.k === 'ref_sd' ? { ref:'Standard deviation' } : q.k === 'ref_pct' ? { ref:'Percentile' } : q.k === 'ref_len' ? { ref:'Percentile' } : q.k === 'ref_avg' ? { ref:'Average' } : {}) }, was = JSON.stringify(F[r.key](B, base));
