@@ -249,7 +249,7 @@ export default defineRailway(() => {
     healthcheck: "/ready",
     healthcheckTimeout: 120,
     replicas: { "sfo": 1 },
-    env: { PORT: preserve(), TERMINAL_ADMIN_KEY: preserve(), TERMINAL_BUCKET_ACCESS_KEY_ID: preserve(), TERMINAL_BUCKET_ENDPOINT: preserve(), TERMINAL_BUCKET_NAME: preserve(), TERMINAL_BUCKET_REGION: preserve(), TERMINAL_BUCKET_SECRET_ACCESS_KEY: preserve(), TERMINAL_DATABASE_URL: preserve(), TERMINAL_DB_PASSWORD: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_PROXY_SUBSCRIBER: preserve(), TERMINAL_SERVICE_KEY_ALERT_WORKER: preserve(), TERMINAL_SERVICE_KEY_BACKTEST_WORKER: preserve(), TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER: preserve(), TERMINAL_SERVICE_KEY_SCREENER_TABLE: preserve(), TERMINAL_SERVICE_KEY_SCREENER_WORKER: preserve(), TERMINAL_SERVICE_KEY_STRATEGY_WORKER: preserve() },
+    env: { PORT: preserve(), TERMINAL_ADMIN_KEY: preserve(), TERMINAL_BUCKET_ACCESS_KEY_ID: preserve(), TERMINAL_BUCKET_ENDPOINT: preserve(), TERMINAL_BUCKET_NAME: preserve(), TERMINAL_BUCKET_REGION: preserve(), TERMINAL_BUCKET_SECRET_ACCESS_KEY: preserve(), TERMINAL_DATABASE_URL: preserve(), TERMINAL_DB_PASSWORD: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_PROXY_SUBSCRIBER: preserve(), TERMINAL_SERVICE_KEY_ALERT_WORKER: preserve(), TERMINAL_SERVICE_KEY_ASSET_INDICATOR_WORKER: preserve(), TERMINAL_SERVICE_KEY_BACKTEST_WORKER: preserve(), TERMINAL_SERVICE_KEY_BROKER_PNL_WORKER: preserve(), TERMINAL_SERVICE_KEY_SCREENER_TABLE: preserve(), TERMINAL_SERVICE_KEY_SCREENER_WORKER: preserve(), TERMINAL_SERVICE_KEY_STRATEGY_WORKER: preserve() },
   });
   // EXEC-SYNC-15DES SY8 (the user 2026-12-16: "Pisah terminal-api sekarang, pekerja menyusul"; SY10 "Oke, proceed."):
   // terminal-api-live, the live site's own terminal-api (LIVE_PROMOTION.md section 1a). Created empty 2026-12-16 with its
@@ -321,6 +321,17 @@ export default defineRailway(() => {
     replicas: { "sfo": 1 },
     deploy: { restartPolicyType: "ALWAYS", sleepApplication: false },
     env: { ASSET_REDIS_URL: preserve(), PORT: preserve(), STRATEGY_FILE_ORIGIN: preserve(), STRATEGY_WORKER_KEY: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
+  });
+  // The indicator sheet of the coins (apps/asset-indicator-worker, EXEC-AI-TRADER stage 1, 2026-12-27): CLI upload (apps/asset-indicator-worker/deploy.sh), private network only, no
+  // database, one replica, never asleep: it computes after every closed 5 minutes. Nobody calls it yet but the acceptance check; it reads terminal-api with its own service account
+  // (migration 20261227_130) and Redis-Assets as edge-bff's read-only user.
+  const assetIndicatorWorker = service("asset-indicator-worker", {
+    build: { builder: "DOCKERFILE", dockerfilePath: "apps/asset-indicator-worker/Dockerfile" },
+    healthcheck: "/health",
+    healthcheckTimeout: 120,
+    replicas: { "sfo": 1 },
+    deploy: { restartPolicyType: "ALWAYS", sleepApplication: false },
+    env: { ASSET_REDIS_URL: preserve(), INDICATOR_FILE_ORIGIN: preserve(), INDICATOR_WORKER_KEY: preserve(), PORT: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
   });
   // EDGE Screener worker (apps/screener-worker, EXEC-SCREENER P3 a): built from GitHub main with the repository root as context
   // EXEC-BACKTEST-REVAMP K10 a (user 2026-11-15): a push to main is to deploy only once its GitHub checks pass (the
@@ -542,6 +553,6 @@ export default defineRailway(() => {
   });
 
   return project("lucid-patience", {
-    resources: [strategyWorker, PostgresAssets, assetPriceLoader, assetDerivativeFeed, assetPriceCron, assetPublisher, RedisAssets, assetRedisWorker, Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, screenerTable, screenerTableVolume, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
+    resources: [assetIndicatorWorker, strategyWorker, PostgresAssets, assetPriceLoader, assetDerivativeFeed, assetPriceCron, assetPublisher, RedisAssets, assetRedisWorker, Redis, terminalApiLive, idxRedisWorker, redisVolume, brokerPnlWorker, brokerPnlWorkerCache, edgeBffLive, idxIntradayCron, orcTestRunner, marketSqlGovernor, marketWebGovernor, fixedIncomePriceUsRecoveryCron, marketPythonSandbox, fixedIncomePriceUsCron, marketAiOrc, idxPriceCron, pgweb, PostgresE8GM, terminalPublisher, telegramTrigger, webGovernorTestRunner, marketAuditStore, fixedIncomePriceRecoveryCron, telegramMonitor, idxPriceRecoveryCron, terminalApi, feature04Worker, Postgres, stockbitUpdater, backtestWorker, alertWorker, screenerWorker, screenerTable, screenerTableVolume, patternWorker, edgeBff, aiDataCoverage, feature01Worker, fixedIncomePriceCron, dbOpsRunner, postgresMemoryCron, postgresVolumeThQL, postgresVolume, stockbitUpdaterVolume, fixedIncomeRepairEvidence, marketPythonSandboxData, postgresVolumeOz3T, marketWebGovernorData, marketSqlDatasets, marketAiConversationOutputs, terminalDisplay, marketAiAuditArtifacts],
   });
 });
