@@ -1008,6 +1008,39 @@ def test_a_candle_known_in_part_has_no_figure_never_the_sum_of_the_known_part(wo
 
 
 @needs_db
+def test_a_hole_after_the_last_file_read_is_no_smaller_sum_and_a_funding_file_reaches_closed_parts(world):
+    """audit-3, A3-2 to A3-5: a day with an hour missing is not summed under the day's name until Binance's file of it; the file that says so ends the holes; a month's funding file
+    corrects the parts that are closed; an extended file is the one written from nothing"""
+    a, va = world.asset(1, 'AAA')
+    world.history(a, va)
+    today = ts(2026, 12, 24)
+    perpetual(world, a, T0, today - DAY)
+    perpetual(world, a, T0, today, logged=False)                # the last day is live alone
+    world.db.execute('DELETE FROM asset_derivative_5m WHERE bar_time >= to_timestamp(%s) AND bar_time < to_timestamp(%s)', (today - 7200, today - 3600))
+    world.db.execute('DELETE FROM asset_taker_5m WHERE bar_time >= to_timestamp(%s) AND bar_time < to_timestamp(%s)', (today - 10800, today - 7200))
+    world.db.execute('DELETE FROM asset_derivative_5m WHERE bar_time = to_timestamp(%s)', (today - 3 * DAY,))      # before the last file: nobody traded
+    world.run()
+    m = world.manifest('CRYPTO:AAA')['derivatives']
+    day, hours = world.doc(m['files']['1D']['all']), world.doc(m['files']['1h']['current'])
+    assert [day[k][-1] for k in ('f', 'fv', 'xl', 'ys', 'lo', 's', 'sv')] == [None] * 7 and day['c'][-1] is not None and day['f'][-3] is not None and day['s'][-2] == 576
+    at = {t: i for i, t in enumerate(hours['t'])}
+    assert today - 7200 not in at or hours['f'][at[today - 7200]] is None
+    assert hours['f'][at[today - 10800]] is not None and hours['s'][at[today - 3600]] == 24 and hours['s'][at[today - 10800]] is None
+    assert P.verify(world.db, world.store) == []
+    # the file of the day says those hours had no trade; and the month's funding file another rate, far back
+    for name, first in (('FUTURES_5M', today - DAY), ('SPOT_TAKER_5M', today - DAY), ('FUNDING', T0)):
+        world.db.execute("INSERT INTO asset_derivative_log (run_id, asset_key, dataset, source, cutoff, status, first_time, last_time) "
+                         "VALUES ('live', %s, %s, 'test', to_timestamp(%s), 'SUCCESS', to_timestamp(%s), to_timestamp(%s))", (a, name, today, first, today - 300))
+    world.db.execute('UPDATE asset_funding_rate SET rate = 0.0007 WHERE funding_time = to_timestamp(%s)', (T0 + 28800,))
+    world.run()
+    m = world.manifest('CRYPTO:AAA')['derivatives']
+    day = world.doc(m['files']['1D']['all'])
+    assert day['f'][-1] is not None and day['fv'][-1] == 276 * 1000 and day['sv'][-1] == 276 * 100
+    assert {r for e in (m['files']['1D']['all'], *m['files']['5m'].values()) for d in [world.doc(e)] for t, r in zip(d['paid']['t'], d['paid']['rate']) if t == T0 + 28800} == {0.0007}
+    assert P.verify(world.db, world.store) == []
+
+
+@needs_db
 def test_the_derivatives_of_a_day_more_and_of_a_corrected_day_are_written_and_the_rest_stays(world):
     a, va = world.asset(1, 'AAA')
     world.history(a, va)

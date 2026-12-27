@@ -174,6 +174,13 @@ describe('the contract on the chart\'s candles', () => {
     const on = r.on([T0, T0 + 3600], false); expect([on.f, on.fv, on.s]).toEqual([[null, 12], [null, 12], [12, 12]]); expect([on.xl[0], on.xl[1]]).toEqual([null, 12]);
     const lots = (gone: number) => trapped(Array.from({ length:1000 }, (_, i) => ({ t:T0 + i * 300, c:50, moved:1, before:1000, net:i >= 100 && i < 100 + gone ? null : 1 }))); expect([lots(10)[900] === null, lots(40)[900], lots(40)[999] === null]).toEqual([false, null, false]);
   });
+  it('a hole in the live candles is no smaller sum: the file\'s row, or none (audit-3, A3-2)', () => {
+    const live = (gone: (i: number) => boolean, more: (i: number) => any = () => ({})) => Array.from({ length:288 }, (_, i) => i).filter(i => !gone(i)).map(i => [T0 + i * 300, ...row(1, more(i)).slice(0, 13)]), hour = (h: number) => T0 + h * 3600;
+    const r = new Rows(3600); r.addFile(doc([hour(2)], () => row(7))); r.addLive(live(i => (i >= 26 && i < 30) || i === 65 || i >= 282), null); const on = r.on([hour(2), hour(5), hour(6), hour(23)], false);
+    expect([on.f, on.fv, on.lo]).toEqual([[7, null, 12, 6], [7, null, 12, 6], [7, null, 12, 6]]); expect(on.c[1]).toBe(1);                                              // hour 2 is the file's, 5 has a hole, 23 is running
+    const quiet = new Rows(3600); quiet.addLive(live(i => i % 3 === 1), null); expect(quiet.on([hour(3)], false).f).toEqual([8]);                                        // a coin nobody trades every 5 minutes
+    const spot = new Rows(3600); spot.addLive(live(() => false, i => i === 40 ? { s:null, su:null, sv:null } : {}), null); expect([spot.on([hour(3), hour(4)], false).s, spot.on([hour(3)], false).f]).toEqual([[null, 12], [12]]);
+  });
   it('every live candle is asked for again now and then: a late fill is seen by a page that stays open (ERRORS M1523)', async () => {
     const asked: number[] = [], now = Date.now(); vi.useFakeTimers(); vi.setSystemTime(now);
     try { const c = new Contract('CRYPTO:X', '5m', async () => ({ contract:'X', docs:[] }), (async (_t: string, since: number) => { asked.push(since); return { rows:[[T0, ...row(1)]], paid:null, at:null } }) as any); await c.first; await (c as any).poll(); vi.setSystemTime(now + 601_000); await (c as any).poll(); await (c as any).poll(); expect(asked).toEqual([0, T0 - 1800, 0, T0 - 1800]); } finally { vi.useRealTimers() }

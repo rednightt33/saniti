@@ -335,7 +335,7 @@ export interface Words {
   /** EXEC-REFINE-17DEC RF30: the strip's pin on the Terminal (the shell writes the one that applies) */
   pinTabs: string; unpinTabs: string;
   /** a Terminal tab's price (UD194): its hover lines; {price} {date} {abs} {pct} */
-  quote: { close: string; change: string; remembered: string };
+  quote: { close: string; price?: string; change: string; remembered: string };
   /** a tab's page while it starts (ERRORS M648, UD192 A): {name} the ticker of a Terminal tab, else the page's name */
   loading: string;
 }

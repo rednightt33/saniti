@@ -23,6 +23,7 @@ export const rowSeconds = (tf: string) => SECONDS[tf] ?? DAY;
 /** who bought and who sold is not known of a candle filled from another source (TradingView gives a contract's price and volume alone, until Binance's file of the day comes): the
     candle has a price and no taker figure. What is summed from one like it is not known either: never the sum of the others under the whole candle's name (ERRORS M1521) */
 const BY_TAKER = new Set<Name>(['f', 'fu', 'fv', 'xl', 'xs', 'yl', 'ys']), IS_BY_TAKER = COLUMNS.map(n => BY_TAKER.has(n));
+const SPOT = COLUMNS.indexOf('s'), SPOTS = [SPOT, COLUMNS.indexOf('su'), COLUMNS.indexOf('sv')], IS_SUM = COLUMNS.map(n => !READING.has(n));
 const unknown = (r: Row) => r[0] !== null && r[NET] === null, LO = COLUMNS.indexOf('lo'), SH = COLUMNS.indexOf('sh');
 /** rows of one candle, oldest first, as one row */
 export function sumRows(rows: readonly Row[]): Row {
@@ -73,11 +74,12 @@ export class Rows {
   readonly paid = new Map<number, number>();
   private covers = new Map<number, number>();                // the hours a settled rate is for, where the source says it (the files do)
   private live = new Map<number, Row>();
+  private published = new Map<number, Row>();                // the files' own rows, under the live ones
   private from = Infinity;                                   // the first live candle: a longer candle that began before it is the file's
   constructor(readonly step: number) {}
   addFile(doc: any): void {
     const cols = COLUMNS.map(n => (doc[n] ?? []) as Col);
-    (doc.t as number[]).forEach((t, i) => this.rows.set(t, cols.map(c => c[i] ?? null)));
+    (doc.t as number[]).forEach((t, i) => { const row = cols.map(c => c[i] ?? null); this.rows.set(t, row); this.published.set(t, row) });
     this.settled(doc.paid);
     this.lay([...this.live.keys()]);
   }
@@ -102,11 +104,16 @@ export class Rows {
     /* what is open is carried from candle to candle, so every live one from the first that moved on is made again */
     const since = Math.min(...moved), all = [...this.live].sort((a, b) => a[0] - b[0]), lots = trapped(all.map(([t, r]) => ({ t, c:r[0], moved:this.moved(t, r), before:this.before(t), net:r[NET] })));
     const held = new Map(all.map(([t], i) => [t, lots[i]]));
+    /* a contract that trades every 5 minutes and lacks some in a candle has a hole there, not a quiet moment: the file's row where there is one, else no sum (audit-3 A3-2; the
+       files' rule is apps/asset-publisher/derivatives.py wants_all). The same of spot, whose figures can be missing beside the futures' */
+    const newest = all.length ? all[all.length - 1][0] : 0, often = (n: number) => n >= .9 * ((newest - this.from) / STEP + 1), traded = often(all.length), spotted = often(all.filter(([, r]) => r[SPOT] !== null).length);
     for (const t of new Set(all.filter(([x]) => x >= since).map(([x]) => x - x % this.step))) {
       if (t < this.from) continue;
       const parts: Row[] = [];
       for (let x = t; x < t + this.step; x += STEP) { const r = this.live.get(x); if (r) parts.push([...r.slice(0, FLOW), ...positions(this.moved(x, r), r[NET]), ...(held.get(x) ?? [null, null, null, null])]) }
-      const row = this.step === STEP ? parts[0] : sumRows(parts);
+      const row = this.step === STEP ? parts[0] : sumRows(parts), due = (Math.min(newest, t + this.step - STEP) - t) / STEP + 1;
+      if (this.step > STEP && traded && parts.length < due) { const file = this.published.get(t); if (file) { this.rows.set(t, file); continue } IS_SUM.forEach((sum, k) => { if (sum) row[k] = null }) }
+      else if (this.step > STEP && spotted && parts.some(r => r[SPOT] === null)) for (const k of SPOTS) row[k] = null;
       for (const k of FROM_FILE) row[k] ??= this.rows.get(t)?.[k] ?? null;            // the file's own: never live, or not yet known from the live candles
       this.rows.set(t, row);
     }
