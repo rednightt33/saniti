@@ -120,8 +120,9 @@ TIMEFRAMES = ('1D', '4h', '1h', '15m')
 DAILY = '1D'                                        # the timeframe read from the price file; every other one has an intraday-{tf} file
 PROFILES = ('strict', 'loose')                      # also the scheduled scans' order: Strict first (CP72 (b): both)
 # PS-R13, CP72 (a) (the user 2026-12-18: "setiap jam 11 dan setiap jam 3", "yes"): the scheduled scans, WIB, Monday to
-# Friday; a change of the times is the user's
-SCHEDULE_WIB = ('11:00', '15:00')
+# Friday; a change of the times is the user's. 20:30 (the user 2026-12-27, "Mulai bangun", told that the AI Screener needs one more
+# in the evening; EXEC UD929): after the publisher's evening runs of 19:00 and 19:30, so the patterns are of the prices' own day
+SCHEDULE_WIB = ('11:00', '15:00', '20:30')
 # the `source` the scheduled scans store (results and events): the table's CHECK (migration 20261217_020) names it so, from
 # CP56's hourly scan the schedule replaced; a Screen stores 'screen'
 SCHEDULED_SOURCE = 'hourly'

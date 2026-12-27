@@ -1,0 +1,36 @@
+/* The AI Screener's questions (POST /v1/ask, CONTRACT.md): what a person sent is checked, a question is asked of the model (chat.ts), and the screen it became is answered by the Screener itself.
+   Two limits guard the cost, neither judges a question: so many questions a minute of one person, and so many dollars a day of all (SCREENER_TABLE_ASK_USD). A question is not kept or logged. */
+import { MAX_QUESTION, MAX_TURNS, SCHEMA, question, systemPrompt, type Turn } from './chat.ts';
+import { MODELS, ModelError, Prices, callModel, type Client } from './model.ts';
+import { Refused, type Ask, type Screener } from './screen.ts';
+import { tellWords, type Told } from './words.ts';
+
+export const A_MINUTE = 10, WHOLE_MS = 60_000;
+export class NoAnswer extends Error { readonly status: number; readonly code: string; readonly retryS?: number; constructor(status: number, code: string, message: string, retryS?: number) { super(message); this.status = status; this.code = code; this.retryS = retryS } }
+const SAID: Record<string, [number, string]> = { MODEL_KEY: [424, 'The AI cannot be asked: its key is refused. The key OPENROUTER_API_KEY has to be renewed.'], MODEL_BUSY: [424, 'The AI is busy. Ask again in a minute.'], MODEL_TIMEOUT: [424, 'The AI took too long. Ask again, or choose a lower reasoning.'], MODEL_UNREACHABLE: [424, 'The AI cannot be reached. Ask again in a minute.'], MODEL_REFUSED: [424, 'The AI could not answer. Ask again, or choose the other model.'] };
+export class Questions {
+  private client: Client | null; private prices: Prices; private usd: number; private asked = new Map<string, number[]>(); private day = ''; private spent = 0; private prompt: { of: unknown; text: string } | null = null; private cat: any; private inds: Map<string, any>;
+  constructor(cat: any, model: { url: string; key: string } | null, usd: number, fetcher?: typeof fetch) { this.cat = cat; this.inds = new Map(cat.indicators.map((i: any) => [i.id, i])); this.usd = usd; this.client = model ? { ...model, timeoutMs: WHOLE_MS, ...(fetcher ? { fetch: fetcher } : {}) } : null; this.prices = new Prices({ url: model?.url ?? 'https://openrouter.ai/api/v1', ...(fetcher ? { fetch: fetcher } : {}) }) }
+  /** the days of the data an answer is of */
+  private dates(S: Screener) { const M = S.table.file.meta; return { price: M.price, broker: M.broker, patterns: Object.fromEntries(Object.entries(S.scans).map(([tf, x]) => [tf, { as_of: x.as_of, finished_at: x.finished_at }])) } }
+  async start(S: Screener) { const p = await this.prices.now(); return { on: !!this.client, models: MODELS.map(m => ({ ...m, price: p.of[m.id] ?? null })), prices_at: p.at, dates: this.dates(S), total: S.n, longest: MAX_QUESTION } }
+  /** a screen as an answer shows it: its words, the stocks that match and the days of the data */
+  screen(S: Screener, a: Ask) { const r = S.screen(a), told: Told = tellWords(a, this.inds, S.table.file.meta.lists ?? [], this.cat.radar, r.avg), { rows, near, ...rest } = r; return { ask: a, words: told, answer: { ...rest, rows: rows.slice(0, r.match) }, dates: this.dates(S) } }
+  /** what may be asked for the money: the person's minute, and the day's dollars */
+  private may(owner: string) { const now = Date.now(), xs = (this.asked.get(owner) ?? []).filter(t => now - t < 60_000); if (xs.length >= A_MINUTE) throw new NoAnswer(429, 'RATE_LIMITED', `${A_MINUTE} questions a minute at most. Ask again in ${Math.ceil((xs[0] + 60_000 - now) / 1000)} seconds.`, Math.ceil((xs[0] + 60_000 - now) / 1000)); if (this.asked.size > 5000) this.asked.clear(); this.asked.set(owner, [...xs, now]);
+    const d = new Date(now + 7 * 3600_000).toISOString().slice(0, 10); if (d !== this.day) { this.day = d; this.spent = 0 } if (this.spent >= this.usd) throw new NoAnswer(429, 'ASK_BUDGET', `The questions of today have cost the US$ ${this.usd} set for a day. Ask again tomorrow, or build the screen in the Screener.`) }
+  private turns(xs: unknown, S: Screener): Turn[] { if (xs == null) return []; if (!Array.isArray(xs)) throw new Refused('turns', 'turns must be a list of earlier questions, each {q, ask} or {q, said}; send [] for none.');
+    return xs.slice(-MAX_TURNS).map((t: any, k) => { if (typeof t?.q !== 'string') throw new Refused(`turns[${k}].q`, 'q must be the earlier question.'); return { q: t.q.slice(0, MAX_QUESTION), ...(t.ask ? { ask: S.ask(t.ask, `turns[${k}].ask.`) } : { said: String(t.said ?? '').slice(0, 300) }) } }) }
+  async ask(S: Screener, body: any, owner: string) {
+    const q = typeof body?.q === 'string' ? body.q.trim() : ''; if (!q || q.length > MAX_QUESTION) throw new Refused('q', q ? `The question is ${q.length} characters; at most ${MAX_QUESTION}. Ask it shorter.` : 'q must be the question.');
+    const m = MODELS.find(x => x.id === (body.model ?? MODELS[0].id)); if (!m) throw new Refused('model', `There is no model ${JSON.stringify(body.model)?.slice(0, 60)} here. Use ${MODELS.map(x => x.id).join(' or ')}.`); const level = body.level ?? m.level; if (!m.levels.includes(level)) throw new Refused('level', `${m.name} takes ${m.levels.join(', ')}.`); const turns = this.turns(body.turns, S);
+    if (!this.client) throw new NoAnswer(424, 'ASK_DISABLED', 'The AI Screener is switched off here: no model key is set.'); this.may(owner);
+    // the dictionary is made once for a table: the same text each time, which the provider keeps (a kept word costs a third)
+    if (this.prompt?.of !== S.table) this.prompt = { of: S.table, text: systemPrompt(this.cat, S) }; const t0 = performance.now(), c = this.client;
+    try {
+      const a = await question(q, turns, this.cat, S, async ms => { const r = await callModel({ ...c, timeoutMs: WHOLE_MS - (performance.now() - t0) }, m.id, level, ms, SCHEMA); this.spent += r.usd; return r }, this.prompt.text), sum = (f: (r: (typeof a.calls)[0]) => number) => a.calls.reduce((s, r) => s + f(r), 0);
+      const by = { model: m.id, name: m.name, level, ms: Math.round(performance.now() - t0), usd: sum(r => r.usd), tokens: { in: sum(r => r.tokens.in), cached: sum(r => r.tokens.cached), out: sum(r => r.tokens.out) }, tries: a.calls.length }, r = a.result;
+      return { language: a.language, by, refused: a.refused.length, ...(r.kind === 'screen' ? { kind: r.kind, note: r.note, ...this.screen(S, r.ask) } : r) };
+    } catch (e) { if (!(e instanceof ModelError)) throw e; const [status, words] = SAID[e.code] ?? SAID.MODEL_REFUSED; throw new NoAnswer(status, e.code, words) }
+  }
+}

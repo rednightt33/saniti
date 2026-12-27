@@ -16,7 +16,7 @@ END $preflight$;
 
 UPDATE public."Table_Catalog" SET
     update_rule = 'History from the pulled files (load_full_day.py), then a step of every Stockbit round after the broker load (apps/stockbit-updater/trade_flow_day.py): each date the broker table holds and this table lacks is read, set against the broker data (at most 0.1 % of the date''s Regular value apart) and inserted whole in one transaction; a stored date is not read again.',
-    source_code_paths = source_code_paths || ARRAY['apps/stockbit-updater/trade_flow_day.py', 'database/migrations/20261227_020_trade_flow_daily_step_catalog.sql']::text[],
+    source_code_paths = source_code_paths || ARRAY['apps/stockbit-updater/trade_flow_day.py', 'database/migrations/20261227_030_trade_flow_daily_step_catalog.sql']::text[],
     updated_at = now()
 WHERE table_schema = 'public' AND table_name = 'IDX_Stock_Flow_Daily';
 

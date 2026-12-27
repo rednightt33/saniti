@@ -99,6 +99,7 @@ PUBLISH_SIGNAL_TABLE = "public.terminal_publish_signal"
 # The daily report of asset-price-cron (EXEC-ASSET-DOOR F3): crypto candles in Postgres-Assets. It never starts the IDX publisher.
 ASSET_DAILY_SOURCE = "Asset_Price_Daily"
 ASSET_LIVE_SOURCE = "Asset_Redis_Live"      # EXEC-ASSET-DOOR F4: asset-redis-worker, only when something is wrong
+ASSET_DERIVATIVES_SOURCE = "Asset_Derivatives_Live"      # EXEC-ASSET-DERIVATIVES: asset-derivative-feed, and asset-redis-worker when it is gone
 ASSET_PUBLISH_SOURCE = "Asset_Publish"      # EXEC-CRYPTO-PAGES (UD706): asset-publisher, only when its hourly run fails, is late, or runs again
 PUBLISH_TRIGGER_SOURCES = PRICE_MONITORING_SOURCES | {STOCKBIT_SOURCE, PUBLISH_REQUEST_SOURCE}
 RAILWAY_API_URL = "https://backboard.railway.com/graphql/v2"
@@ -112,7 +113,7 @@ SUPPORTED_SOURCES = PRICE_MONITORING_SOURCES | {"Monitoring_Feature04", STOCKBIT
                                                 PUBLISH_REQUEST_SOURCE, BASIS_SOURCE, SUPPORT_SOURCE,
                                                 REDIS_CHECK_SOURCE, ACCOUNT_SOURCE, REDIS_WATCH_SOURCE,
                                                 ALERT_HEALTH_SOURCE, SCREENER_TABLE_SOURCE,
-                                                ASSET_DAILY_SOURCE, ASSET_LIVE_SOURCE, ASSET_PUBLISH_SOURCE}
+                                                ASSET_DAILY_SOURCE, ASSET_LIVE_SOURCE, ASSET_PUBLISH_SOURCE, ASSET_DERIVATIVES_SOURCE}
 MAX_REQUEST_BYTES = 16_384
 MAX_TELEGRAM_TEXT = 4_000
 JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
@@ -1481,6 +1482,39 @@ def build_asset_live_message(r: AssetLive) -> str:
             f"{d['sockets_open']} dari {d['sockets_planned']}. Worker terus mencoba; Anda dikabari saat datanya masuk lagi.")
 
 
+ASSET_DERIVATIVES_ID = re.compile(r"^asset-derivatives-(binance|readings|database|service)-(silent|resumed)-\d{8}T\d{6}$")
+# what stopped, and what goes on meanwhile
+ASSET_DERIVATIVES_WHAT = {
+    "binance": ("Data futures dari Binance (HAKA/HAKI, likuidasi, funding)", "Candle yang terlewat diisi otomatis; HAKA/HAKI-nya baru lengkap dari arsip Binance besok."),
+    "readings": ("Open interest dan long/short dari TradingView", "Data dari Binance tetap berjalan; angka yang terlewat diisi otomatis."),
+    "database": ("Penyimpanan data futures ke database", "Data ditahan di memori sampai 8 jam dan ditulis begitu database bisa dipakai."),
+    "service": ("Layanan data futures (asset-derivative-feed)", "Tidak ada tanda hidup di Redis. Data sampai 5 hari ke belakang diisi otomatis saat layanan jalan lagi."),
+}
+
+
+@dataclass(frozen=True)
+class AssetDerivatives:
+    execution_id: str
+    details: dict
+
+
+def parse_asset_derivatives(execution_id: str, details: object) -> AssetDerivatives:
+    """The live derivatives stopped or came back: one fixed shape, checked field by field."""
+    name = ASSET_DERIVATIVES_ID.fullmatch(execution_id)
+    if (not name or not isinstance(details, dict) or set(details) != {"event", "what", "at", "silent_s"} or (details["what"], details["event"]) != name.groups()
+            or type(details["silent_s"]) is not int or not 0 <= details["silent_s"] <= 10 ** 9 or not isinstance(details["at"], str) or not ASSET_LIVE_AT.fullmatch(details["at"])):
+        raise ValueError("invalid asset derivatives report")
+    return AssetDerivatives(execution_id, details)
+
+
+def build_asset_derivatives_message(r: AssetDerivatives) -> str:
+    d, (what, meanwhile) = r.details, ASSET_DERIVATIVES_WHAT[r.details["what"]]
+    length = f"{d['silent_s']} detik" if d["silent_s"] < 120 else f"{round(d['silent_s'] / 60)} menit"
+    if d["event"] == "resumed":
+        return f"✅ {what} berjalan lagi ({d['at']} WIB), setelah berhenti {length}."
+    return f"⚠️ {what} berhenti ({d['at']} WIB)\nSudah {length} tanpa data baru. {meanwhile} Anda dikabari saat berjalan lagi."
+
+
 ASSET_PUBLISH_ID = re.compile(r"^asset-publish-(failed|late|recovered)-\d{8}T\d{6}$")
 ASSET_PUBLISH_FIELDS = {"failed": {"event", "since", "error", "runs"}, "late": {"event", "since", "hours"}, "recovered": {"event", "since", "after"}}
 ASSET_PUBLISH_AFTER = {"failed": "gagal", "late": "tertinggal"}
@@ -2273,6 +2307,8 @@ class TelegramMonitor:
             health = parse_asset_daily(execution_id, details)
         if source_table == ASSET_LIVE_SOURCE:
             health = parse_asset_live(execution_id, details)
+        if source_table == ASSET_DERIVATIVES_SOURCE:
+            health = parse_asset_derivatives(execution_id, details)
         if source_table == ASSET_PUBLISH_SOURCE:
             health = parse_asset_publish(execution_id, details)
         if source_table == PUBLISH_REQUEST_SOURCE:
@@ -2354,6 +2390,8 @@ class TelegramMonitor:
                 elif isinstance(summary, AssetDaily):            # UD557: one message every day, a clean one included
                     message_ids.append(self.send_message(self.token, self.chat_id, build_asset_daily_message(summary),
                                                          asset_daily_markup(summary)))
+                elif isinstance(summary, AssetDerivatives):      # only a stop and its end
+                    message_ids.append(self.send_message(self.token, self.chat_id, build_asset_derivatives_message(summary)))
                 elif isinstance(summary, AssetLive):             # only a silence, its end or a check that found something
                     message_ids.append(self.send_message(self.token, self.chat_id, build_asset_live_message(summary)))
                 elif isinstance(summary, AssetPublish):          # only a failed or late publication of the asset files, and its end

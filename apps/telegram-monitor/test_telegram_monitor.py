@@ -1528,6 +1528,30 @@ class AssetLiveTests(unittest.TestCase):
         self.assertTrue(tm.secret_opens("main", "main", "support")(tm.ASSET_LIVE_SOURCE))
 
 
+class AssetDerivativesTests(unittest.TestCase):
+    """EXEC-ASSET-DERIVATIVES (the user 2026-12-27: "Ok, setuju ini nanti sekalian"): the live derivatives stopped, or came back."""
+
+    D = {"event": "silent", "what": "binance", "at": "2026-12-27 14:05", "silent_s": 130}
+
+    def test_what_each_notice_says(self):
+        import telegram_monitor as tm
+        say = lambda d: tm.build_asset_derivatives_message(tm.parse_asset_derivatives(f"asset-derivatives-{d['what']}-{d['event']}-20261227T070500", d))
+        self.assertIn("⚠️ Data futures dari Binance (HAKA/HAKI, likuidasi, funding) berhenti (2026-12-27 14:05 WIB)\nSudah 2 menit tanpa data baru.", say(self.D))
+        self.assertEqual(say({**self.D, "what": "readings", "event": "resumed", "silent_s": 1500}), "✅ Open interest dan long/short dari TradingView berjalan lagi (2026-12-27 14:05 WIB), setelah berhenti 25 menit.")
+        for what in tm.ASSET_DERIVATIVES_WHAT:
+            self.assertIn("Anda dikabari", say({**self.D, "what": what}))
+
+    def test_anything_else_is_refused(self):
+        import telegram_monitor as tm
+        good = "asset-derivatives-binance-silent-20261227T070500"
+        for name, d in ((good, {**self.D, "note": "x"}), (good, {**self.D, "what": "readings"}), (good, {**self.D, "silent_s": True}), (good, {**self.D, "at": "<b>"}), (good, None),
+                        ("asset-derivatives-other-silent-20261227T070500", {**self.D, "what": "other"}), (good.replace("silent", "resumed"), self.D)):
+            with self.assertRaises(ValueError):
+                tm.parse_asset_derivatives(name, d)
+        self.assertIn(tm.ASSET_DERIVATIVES_SOURCE, tm.SUPPORTED_SOURCES)
+        self.assertNotIn(tm.ASSET_DERIVATIVES_SOURCE, tm.PUBLISH_TRIGGER_SOURCES)
+
+
 class AssetPublishTests(unittest.TestCase):
     """EXEC-CRYPTO-PAGES UD706 (the user 2026-12-25: "Setuju semua usulan", proposal 5): asset-publisher's notices of its hourly run."""
 

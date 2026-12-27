@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDGE — AI Screener</title>
+<link rel="icon" href="/favicon.svg?v=20261220" type="image/svg+xml">
+<link href="/fonts/inter-400-700.css" rel="stylesheet">
+</head>
+<body>
+<!-- EXEC-SCREENER-SIMPLE UD929 (the user 2026-12-27: "opsi A dulu saja dikasih opsi tu expand", "another separate page saja di main", "Mulai bangun"): the AI
+     Screener. src/main.ts fills it from edge-bff's /api/ai-screener/v1 routes. The sub-app CSP forbids inline scripts. The entry tag below must stay exactly once. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-research" viewBox="0 0 16 16"><path d="M3 3h10v7H8l-3 3v-3H3z"/><path d="M6 6.5h4"/></symbol>
+<symbol id="i-chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+<symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+<symbol id="i-expand" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9"/></symbol>
+</defs></svg>
+<main class="askp" id="app"><header class="vh"><h1>AI Screener</h1><div class="pills" id="days"></div></header><section class="card ai" id="card" aria-label="Ask the Screener"></section></main>
+<div id="models" class="amm" role="dialog" aria-label="Choose model and reasoning" hidden></div><div id="toast" class="tst" role="status" hidden></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

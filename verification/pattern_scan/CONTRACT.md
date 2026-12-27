@@ -13,7 +13,7 @@ saat dibuka"; "CP56 bagian 1"; "Ok A"; the port "both"): the scans moved from th
 `apps/pattern-worker` (the screener-worker, which the live site's Screener uses, computes no pattern for this page; the
 Screener has no pattern condition yet, and a later one reads the stored results of section 4 without rework). edge-bff
 stores every finished scan (section 4), answers Screen from it while it is of the newest data, runs the scans that EDGE
-issues itself (since PS-R13, 2026-12-18: at 11:00 and 15:00 WIB, no longer hourly), and writes the port's event of each
+issues itself (since PS-R13, 2026-12-18: at 11:00 and 15:00 WIB, and 20:30 since 2026-12-27, no longer hourly), and writes the port's event of each
 finished scan (section 5). Only a Screen and those scans reach the worker: opening the page does not (PS-R12).
 
 ## 1. Who computes what
@@ -219,7 +219,7 @@ the process that scanned, until it restarts; the chart then reads the published 
 - **The scheduled scans (PS-R13, the user 2026-12-18: "Scan juga bukan dilakukan per jam, tapi dilakukan setiap jam 11 dan
   setiap jam 3 Ini adalah jadwalnya. Di luar jadwal itu, maka kembali ke poin 1"; CP72 (a) "yes", (b) "no, seluruh",
   confirmed "yes").** edge-bff's loop (`PatternScanLoop`, started with the other loops in `app/main.py`) ticks every
-  minute: it sends the port's events, and at 11:00 and 15:00 WIB, Monday to Friday (`app/pattern_scan.py`
+  minute: it sends the port's events, and at 11:00, 15:00 and 20:30 WIB, Monday to Friday (`app/pattern_scan.py`
   `SCHEDULE_WIB`; a change of the times is the user's), it runs the slot's scan once, in a task of its own so the port
   keeps its tick: it reads `/state` and, for each timeframe the publication serves and each profile, Strict first then
   Loose (`PatternScan.scheduled`), whose newest result is not of its data version and engine, claims (timeframe, profile,
@@ -231,7 +231,7 @@ the process that scanned, until it restarts; the chart then reads the published 
   the lab stage, the beta only), with a worker configured, `EDGE_WORKER_ENABLED` and `EDGE_PATTERN_SCAN_LOOP_ENABLED`
   (default on). One log line per run: `pattern_scan_scheduled` (`slot`, `scanned` as `tf/profile`, `failed`, `already`:
   those handled before this run, `not_storable`) or `pattern_scan_scheduled_failed`.
-- **A slot missed** (edge-bff restarting or deploying at 11:00 or 15:00). The slot due is the latest time of the schedule
+- **A slot missed** (edge-bff restarting or deploying at one of its times). The slot due is the latest time of the schedule
   that has passed today (`due_slot`; none before 11:00, and a slot of an earlier day is never run: its data is the next
   slot's). A process keeps the slot it has started; one that has just started runs the slot due once. Whether a
   (timeframe, profile) was run for the slot is read from the table, never from the process: it was when a finished row of
