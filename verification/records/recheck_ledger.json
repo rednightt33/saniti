@@ -63914,6 +63914,31 @@
     "a9ff14553"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/asset-indicator-worker",
+   "finding_id": "stage 1",
+   "title": "Every EDGE indicator of a coin per timeframe, beside its own last 30 days",
+   "errors": [],
+   "finding": "To check: every reading against the legend of the Terminal on the beta, coin by coin and timeframe by timeframe, once deployed; funding and liquidations on live data; a contract late, corrected or silent; Redis or terminal-api away and back; a coin added and removed; the words of the text sheet; the time and memory on Railway.",
+   "fix_note": "apps/asset-indicator-worker, apps/edge-bff/terminal/src/data/derivativeRows.ts",
+   "author_test": "By its author only: npm test (38), 17 values against an own calculation in Python on real candles of three coins, 11 coins at real size, the Terminal's suite (2,652).",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Status tahap 1\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the indicator sheet of the coins (a private service)",
+   "fix_commits": [
+    "747dd2d27"
+   ],
+   "from": "feature"
   }
  ]
 }
