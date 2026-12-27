@@ -12,6 +12,7 @@ Prints only status codes, error codes and counts: never a password, an address o
 (as on 2026-11-20) it no longer opens the account, and every try counts one failure toward the account's lock (100 in a
 row lock it for 24 hours, app/accounts.py), so the default run tries no sign-in: the owner signs in themself after a
 promotion. With --admin it tries once, by the username, and a 401 reads "the first password no longer opens"."""
+import dataclasses
 import http.cookiejar
 import json
 from pathlib import Path
@@ -33,15 +34,37 @@ sys.path.insert(0, str(EDGE_BFF))
 from app.principal import beta_only  # noqa: E402
 from app import lab_tabs  # noqa: E402
 from app.examples import TABS as EXAMPLE_TABS  # noqa: E402
-from test_phase3a_gates import ROUTE_CAPS as A  # noqa: E402
-try:
-    from test_phase3a_monitor_pages import ROUTE_CAPS as B  # noqa: E402
-except Exception:
-    B = {}
+from conftest import FakeOrc  # noqa: E402
+from test_route_table import calls, configured  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if a != '--admin']
 ADMIN = '--admin' in sys.argv[1:]
 BASE = ARGS[0].rstrip('/')
+
+
+def site_routes():
+    """(method, path) -> what a request without a session is answered: 404 where the live site has not the route, 401 where it needs an account.
+    Read from this checkout's own app, made as the live site with every feature on and never started (it opens no database), so a new page's
+    routes are asked too: until 2026-12-27 the list was the one two test files keep by hand, and the Alerts, the Leaderboard, the new
+    Screener and Pattern Scan were not in it. Run it from the commit the site runs. A route a visitor reaches is left out (guests)."""
+    from fastapi.routing import APIRoute
+    from app.config import Settings
+    from app.main import create_app
+    from app.security import password_verifier
+    app = create_app(dataclasses.replace(configured(Settings(
+        database_url='postgresql://nobody@127.0.0.1:1/none', orc_url='', orc_key='', owner='smoke', login='smoke',
+        password_verifier=password_verifier('not a password of anyone'), session_secret='s' * 60, origin='http://smoke.invalid', environment='local',
+        secure_cookie=False, worker_enabled=False)), site='live', multiuser=True, code_secret='c' * 40, mfa_key='m' * 40,
+        alert_worker_url='http://alert.invalid', alert_worker_key='a' * 32, pattern_worker_url='http://pattern.invalid', pattern_worker_key='p' * 32,
+        screener_table_url='http://table.invalid', screener_table_key='t' * 32, broker_pnl_worker_url='http://pnl.invalid', broker_pnl_worker_key='w' * 32),
+        None, FakeOrc())
+    needs, out = {check: key for key, check in app.state.auth._needs.items()}, {}
+    for route in app.routes:
+        if isinstance(route, APIRoute) and route.path.startswith('/api/') and app.state.visitor_dependency not in (used := set(calls(route.dependant))):
+            held = [needs[c][1] for c in used if c in needs and needs[c][0] in ('need', 'admin')]
+            if held:
+                out.update({(m, route.path): 404 if any(map(beta_only, held)) else 401 for m in route.methods})
+    return out
 
 
 def opener():
@@ -105,21 +128,17 @@ body = json.loads(raw or b'{}') if raw else {}
 err = body.get('error') if isinstance(body.get('error'), dict) else {}
 out['visitor TLKM manifest'] = {'status': st, 'code': err.get('code'), 'visitor': (err.get('details') or {}).get('visitor'),
                                 'says_sign_in': 'Sign in' in (err.get('message') or '')}
-routes = sorted(set(A) | set(B))
-wrong = {}
-counts = {'beta_only_404': 0, 'gated_401': 0, 'relay_made_up_path_404': 0}
-for (m, p), cap in ((r, (A.get(r) or B.get(r))) for r in routes):
+wrong, families = {}, {}
+counts = {'beta_only_404': 0, 'gated_401': 0}
+for (m, p), want in sorted(site_routes().items()):
     st = call(opener(), m, p)[0]
-    caps = cap if isinstance(cap, (list, tuple, set, frozenset)) else [cap]
-    # the Terminal relay is open to a visitor (its datasets are gated in the bundle, tests/test_live_terminal_locked.py),
-    # so the route table's made-up path `{path:path}` reaches terminal-api and is its 404, not a sign-in refusal
-    relay = p.startswith('/api/terminal/v1/{')
-    want = 404 if relay or any(beta_only(c) for c in caps if isinstance(c, str)) else 401
+    family = next(x for x in p.split('/')[2:] if x != 'v1')          # /api/v1/alerts and /api/screener2/v1 alike
+    families[family] = families.get(family, 0) + 1
     if st == want:
-        counts['relay_made_up_path_404' if relay else 'beta_only_404' if want == 404 else 'gated_401'] += 1
+        counts['beta_only_404' if want == 404 else 'gated_401'] += 1
     else:
         wrong[f'{m} {p}'] = {'status': st, 'expected': want}
-out['routes'] = dict(counts, total=len(routes), unexpected=wrong)
+out['routes'] = dict(counts, total=sum(families.values()), families=families, unexpected=wrong)
 # EXEC-CHART-PATTERNS CP53 B: a lab tab's address and its page app are its holders' only (the admin on the beta; on the
 # live site no one), so both answer 404 here (the declared tabs: app/lab_tabs.py, catalog/lab_tabs.json)
 out['lab tabs'] = {t: {'address': call(opener(), 'GET', f'/{t}')[0], 'page': call(opener(), 'GET', f'/{t}-app/')[0]}
