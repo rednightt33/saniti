@@ -1,0 +1,185 @@
+"""The gateway from outside, through the library Claude's side speaks too: both forms of the protocol, two traders, a real database."""
+import asyncio
+import contextlib
+import time
+
+import httpx
+import httpx2
+import psycopg
+import pytest
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+
+from conftest import KEYS
+
+BTC = 'CRYPTO:BTC'
+IDEA = dict(hypothesis='A crowd of longs at a loss sells into weakness.', rules='Go short at the next open when rsi closes below 40; out after 12 candles.', tickers=[BTC], timeframe='1h', indicators=['rsi', 'macd'])
+WHY = 'Selling pressure is fading while funding is negative; wrong if 98 breaks.'
+
+
+@contextlib.asynccontextmanager
+async def desk(url, trader='claude-1', mode='auto'):
+    async with httpx2.AsyncClient(headers={'Authorization': f'Bearer {KEYS[trader]}'}, timeout=20) as http:
+        async with Client(streamable_http_client(f'{url}/mcp', http_client=http), mode=mode) as c:
+            yield c
+
+
+def call(url, tool, /, trader='claude-1', mode='auto', **given):
+    async def run():
+        async with desk(url, trader, mode) as c:
+            r = await c.call_tool(tool, given)
+            return bool(r.is_error), r.content[0].text
+    return asyncio.run(run())
+
+
+def says(url, tool, /, **given):
+    bad, text = call(url, tool, **given)
+    assert not bad, text
+    return text
+
+
+def refuses(url, tool, said, /, **given):
+    bad, text = call(url, tool, **given)
+    assert bad and said in text, text
+
+
+def rows(database, statement):
+    with psycopg.connect(database['owner']) as c:
+        return c.execute(statement).fetchall()
+
+
+@pytest.mark.parametrize('mode', ['legacy', 'auto'])
+def test_the_tools_say_what_they_do(gateway, mode):
+    async def run():
+        async with desk(gateway, mode=mode) as c:
+            return (await c.list_tools()).tools, c.instructions
+    tools, words = asyncio.run(run())
+    assert 'You remember nothing' in words
+    reads = {t.name for t in tools if t.annotations.read_only_hint}
+    assert reads == {'read_market', 'read_sheet', 'list_indicators', 'read_recent', 'read_journal'} and len(tools) == 10
+    for t in tools:
+        assert t.title and t.description and len(t.name) <= 64 and t.annotations.destructive_hint is not True
+        assert 'trader' not in t.input_schema['properties'], 'who writes comes from the key'
+
+
+def test_nothing_is_answered_without_a_key(gateway, database):
+    before = rows(database, 'SELECT count(*) FROM ai_trader.call')
+    ask = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list', 'params': {}}
+    for h in ({}, {'Authorization': 'Bearer nope'}, {'Authorization': 'Bearer ' + 'w' * 32}):
+        for r in (httpx.post(f'{gateway}/mcp', json=ask, headers=h), httpx.get(f'{gateway}/data/history.csv?experiment=1&ticker={BTC}', headers=h), httpx.get(f'{gateway}/docs', headers=h)):
+            assert r.status_code == 401 and 'tools' not in r.text
+    h = httpx.get(f'{gateway}/health')
+    assert h.status_code == 200 and h.json() == {'ok': True} and rows(database, 'SELECT count(*) FROM ai_trader.call') == before
+    assert httpx.post(f'{gateway}/mcp', content=b'x' * 300_000, headers={'Authorization': f'Bearer {KEYS["claude-1"]}', 'content-type': 'application/json', 'accept': 'application/json, text/event-stream'}).status_code == 413
+
+
+@pytest.mark.parametrize('mode', ['legacy', 'auto'])
+def test_reading(gateway, fake, mode):
+    assert 'All coins' in says(gateway, 'read_market', mode=mode)
+    assert '1h,4h' in says(gateway, 'read_sheet', ticker=BTC, timeframes=['1h', '4h', '1h'], mode=mode)
+    all_, one = says(gateway, 'list_indicators', mode=mode), says(gateway, 'list_indicators', indicator='supertrend', mode=mode)
+    assert 'macd (MACD): macd, signal' in all_ and 'dv_bubbles' not in all_ and 'direction: Direction (state). 1 up trend' in one
+    text = says(gateway, 'read_recent', ticker=BTC, timeframe='5m', indicators=['rsi', 'macd'], candles=3, mode=mode).splitlines()
+    assert text[1] == 'time UTC,close,rsi.rsi,macd.macd,macd.signal' and len(text) == 5 and text[2].endswith(',100,,,') and text[4].endswith(',102,2,2,2')
+    assert len(says(gateway, 'read_recent', ticker=BTC, timeframe='5m', candles=2, mode=mode).splitlines()[1].split(',')) == 2
+
+
+def test_a_wrong_question_is_answered_with_what_is_right(gateway, fake):
+    refuses(gateway, 'read_sheet', '5m, 15m, 1h', ticker=BTC, timeframes=['2h'])
+    refuses(gateway, 'read_sheet', 'Held: CRYPTO:BTC', ticker='CRYPTO:NO', timeframes=['1h'])
+    refuses(gateway, 'read_sheet', 'at most 3', ticker=BTC, timeframes=['5m', '15m', '1h', '4h'])
+    refuses(gateway, 'read_recent', 'list_indicators', ticker=BTC, timeframe='1h', indicators=['nope'])
+    fake.long = True
+    try:
+        refuses(gateway, 'read_sheet', 'Ask for less', ticker=BTC, timeframes=['1h'])
+    finally:
+        fake.long = False
+    fake.down = True
+    try:
+        refuses(gateway, 'read_market', 'decide nothing on old figures')
+    finally:
+        fake.down = False
+
+
+def data(url, n, ticker=BTC, trader='claude-1'):
+    return httpx.get(f'{url}/data/history.csv', params={'experiment': n, 'ticker': ticker}, headers={'Authorization': f'Bearer {KEYS[trader]}'})
+
+
+def test_past_data_only_for_an_open_experiment_of_ones_own(gateway, database):
+    text = says(gateway, 'register_experiment', **IDEA)
+    n = int(text.split()[1])
+    assert f'{gateway}/data/history.csv?experiment={n}&ticker={BTC}' in text
+    r = data(gateway, n)
+    assert r.status_code == 200 and r.headers['content-type'].startswith('text/csv')
+    assert r.text.splitlines() == ['time,open,high,low,close,volume,rsi.rsi,macd.macd,macd.signal', '2026-12-27T19:35:00Z,1,3,0.5,2,10,,,', '2026-12-27T19:40:00Z,2,4,1,3,0,5.5,5.5,5.5']
+    assert data(gateway, n, 'CRYPTO:HYPE').status_code == 422 and data(gateway, n, trader='claude-2').status_code == 422 and data(gateway, n + 1000).status_code == 422 and data(gateway, "1' or 1=1").status_code == 422
+    refuses(gateway, 'finish_experiment', 'no experiment', trader='claude-2', experiment_id=n, verdict='supported', trades=5, note='It is not mine at all to finish.')
+    end = dict(experiment_id=n, verdict='rejected', trades=41, win_rate_pct=43.9, average_net_pct=-.12, note='No better than going in at random hours.')
+    says(gateway, 'finish_experiment', **end)
+    refuses(gateway, 'finish_experiment', 'has a result already', **{**end, 'verdict': 'supported'})
+    assert data(gateway, n).status_code == 422
+    asked = rows(database, "SELECT ok, characters > 0 FROM ai_trader.call WHERE name = 'history.csv' ORDER BY call_id")
+    assert asked == [(True, True)] + [(False, False)] * 5
+
+
+def test_a_strategy_changes_by_a_new_version_and_a_trade_stands_on_one(gateway, database, fake):
+    text = says(gateway, 'register_experiment', **IDEA)
+    n = int(text.split()[1])
+    s = dict(name='fading_sellers', rules='Long at the next open when rsi crosses above 40 on 1h.', reason='The first version, from the test.')
+    refuses(gateway, 'save_strategy', 'no result yet', **s, experiments=[n])
+    says(gateway, 'finish_experiment', experiment_id=n, verdict='supported', trades=60, win_rate_pct=51, average_net_pct=.2, note='Better than chance, though in one month only.')
+    assert 'v1' in says(gateway, 'save_strategy', **s, experiments=[n])
+    trade = dict(action='open', ticker=BTC, side='long', strategy='fading_sellers', stop=98.0, target=106.0, risk_pct=1.0, reasons=WHY)
+    refuses(gateway, 'submit_decision', 'You have no strategy', trader='claude-2', **trade)
+    refuses(gateway, 'submit_decision', 'below it', **{**trade, 'stop': 101.0})
+    refuses(gateway, 'submit_decision', 'needs a ticker', **{**trade, 'ticker': None})
+    fake.fresh = False
+    try:
+        refuses(gateway, 'submit_decision', 'late', **trade)
+    finally:
+        fake.fresh = True
+    text = says(gateway, 'submit_decision', **trade, wake_when=[dict(ticker=BTC, timeframe='1h', indicator='macd', output='signal', op='crosses_below', level=0)], next_check_minutes=240)
+    assert 'Nothing is traded' in text and 'at 100' in text
+    assert 'v2 is saved as retired' in says(gateway, 'save_strategy', **{**s, 'reason': 'It stopped working in the last weeks.'}, retired=True)
+    refuses(gateway, 'submit_decision', 'retired', **trade)
+    [(price, wake, version)] = rows(database, "SELECT price, wake, s.version FROM ai_trader.decision d JOIN ai_trader.strategy s USING (strategy_id) WHERE d.action = 'open'")
+    assert price == 100 and wake[0]['output'] == 'signal' and version == 1
+    says(gateway, 'submit_decision', action='wait', reasons='Nothing stands out on any coin right now.', next_check_minutes=60)
+
+
+def test_the_journal_is_ones_own_and_holds_what_was_done(gateway):
+    says(gateway, 'write_note', kind='lesson', text='Funding flips are late by a candle.', ticker=BTC)
+    mine, other = says(gateway, 'read_journal'), says(gateway, 'read_journal', trader='claude-2')
+    for word in ('fading_sellers v2 (retired', 'registered', 'rejected, 41 trades', 'open long CRYPTO:BTC by fading_sellers v1', 'Funding flips are late'):
+        assert word in mine, word
+    assert 'fading' not in other and 'None yet' in other and '0 registered' in other
+    assert len(says(gateway, 'read_journal', newest=1)) < len(mine)
+
+
+def test_what_is_written_cannot_be_changed(database):
+    with psycopg.connect(database['url'], autocommit=True) as c:
+        for table in ('experiment', 'experiment_result', 'strategy', 'decision', 'note', 'call'):
+            assert c.execute(f'SELECT count(*) > 0 FROM ai_trader.{table}').fetchone()[0]
+            for statement in (f"UPDATE ai_trader.{table} SET trader = 'x'", f'DELETE FROM ai_trader.{table}', f'TRUNCATE ai_trader.{table}', f'DROP TABLE ai_trader.{table}'):
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    c.execute(statement)
+
+
+def test_every_use_is_written_down_and_no_key_with_it(gateway, database):
+    got = rows(database, 'SELECT trader, name, asked::text, ok, refused FROM ai_trader.call')
+    assert {r[0] for r in got} == {'claude-1', 'claude-2'} and any(not ok and 'below' in (why or '') for *_, ok, why in got)
+    assert not any(k in str(got) for k in KEYS.values())
+
+
+def test_a_failure_inside_says_nothing_of_the_inside(gateway, monkeypatch, database):
+    with psycopg.connect(database['owner'], autocommit=True) as c:
+        c.execute('ALTER TABLE ai_trader.note RENAME TO note_gone')
+        try:
+            bad, text = call(gateway, 'write_note', kind='plan', text='It should not be kept.')
+            assert bad and 'note_gone' not in text and 'relation' not in text and 'ai_trader' not in text
+            time.sleep(5.1)                                # the answer before is kept for 5 seconds
+            assert httpx.get(f'{gateway}/health').status_code == 503
+        finally:
+            c.execute('ALTER TABLE ai_trader.note_gone RENAME TO note')
+    time.sleep(5.1)
+    assert httpx.get(f'{gateway}/health').status_code == 200

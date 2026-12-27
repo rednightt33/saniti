@@ -1,0 +1,73 @@
+"""The gateway as it runs: a real server on a port, a real PostgreSQL with the repository's own migration and a login like ai_gateway_login, and a made-up indicator service that answers in the
+real one's form (tests/fake_worker.py). AI_TRADER_TEST_POSTGRES_URL names a server where databases and roles may be made; without it the tests that need it are skipped."""
+import os
+import secrets
+import socket
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+MIGRATION = Path(__file__).resolve().parents[3] / 'database' / 'migrations' / '20261228_100_ai_trader_journal.sql'
+KEYS = {'claude-1': secrets.token_urlsafe(40), 'claude-2': secrets.token_urlsafe(40)}
+
+
+@pytest.fixture(scope='session')
+def database():
+    admin = os.environ.get('AI_TRADER_TEST_POSTGRES_URL')
+    if not admin:
+        if os.environ.get('AI_TRADER_TEST_REQUIRE_POSTGRES'):
+            pytest.fail('AI_TRADER_TEST_POSTGRES_URL is not set')
+        pytest.skip('AI_TRADER_TEST_POSTGRES_URL is not set')
+    import psycopg
+    from psycopg.conninfo import conninfo_to_dict
+    from urllib.parse import quote
+    name, login, password = f'ai_trader_{secrets.token_hex(4)}', f'gw_{secrets.token_hex(4)}', secrets.token_hex(16)
+    with psycopg.connect(admin, autocommit=True) as c:
+        c.execute('DROP ROLE IF EXISTS ai_trader_runtime') if c.execute("SELECT 1 FROM pg_roles WHERE rolname = 'ai_trader_runtime'").fetchone() else None
+        c.execute(f'CREATE DATABASE {name}')
+    p = conninfo_to_dict(admin)
+    owner = f'postgresql://{quote(p.get("user", "postgres"))}:{quote(p.get("password", "x"))}@{p.get("host", "127.0.0.1")}:{p.get("port", 5432)}/{name}'
+    with psycopg.connect(owner, autocommit=True) as c:
+        c.execute(MIGRATION.read_text())
+        c.execute(f"CREATE ROLE {login} LOGIN PASSWORD '{password}' IN ROLE ai_trader_runtime")
+    yield {'owner': owner, 'url': f'postgresql://{login}:{password}@{p.get("host", "127.0.0.1")}:{p.get("port", 5432)}/{name}'}
+    with psycopg.connect(admin, autocommit=True) as c:
+        c.execute(f'DROP DATABASE {name} WITH (FORCE)')
+        c.execute(f'DROP ROLE {login}')
+        c.execute('DROP ROLE ai_trader_runtime')
+
+
+def serve(app):
+    import uvicorn
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        port = s.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(app, host='127.0.0.1', port=port, log_level='warning', proxy_headers=False))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    for _ in range(200):
+        if server.started:
+            return f'http://127.0.0.1:{port}', lambda: (setattr(server, 'should_exit', True), thread.join(10))
+        time.sleep(.02)
+    raise RuntimeError('the server did not start')
+
+
+@pytest.fixture(scope='session')
+def fake():
+    from fake_worker import FakeWorker
+    return FakeWorker()
+
+
+@pytest.fixture(scope='session')
+def gateway(database, fake):
+    from app.config import Settings
+    from app.main import create_app
+    from app.worker import Worker
+    url, stop = serve(create_app(Settings(database['url'], 'http://127.0.0.1:1', 'w' * 32, tuple(KEYS.items())), worker=Worker('http://worker', 'w' * 32, transport=fake.transport)))
+    yield url
+    stop()

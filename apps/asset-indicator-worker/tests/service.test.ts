@@ -5,6 +5,7 @@ import type http from 'node:http';
 import type net from 'node:net';
 import { Redis } from '../../alert-worker/src/redis.ts';
 import { STEP } from '../src/bars.ts';
+import { ITEMS } from '../src/catalog.ts';
 import { loadConfig } from '../src/config.ts';
 import { AssetFiles } from '../src/files.ts';
 import { glance, readLive, withContract } from '../src/live.ts';
@@ -74,6 +75,14 @@ test('a wrong question is answered with what is wrong', async () => {
 test('the series ends where the sheet reads', async () => {
   const s = await (await get(`/v1/series?ticker=${A}&tf=1h&key=rsi&candles=30`)).json(); assert.equal(s.t.length, 30); assert.equal(s.values.rsi.at(-1), fig(s1.room, '1h', 'rsi', 'rsi').v);
   const d = await (await get(`/v1/series?ticker=${A}&tf=1h&key=dv_open_interest&candles=30`)).json(); assert.equal(d.values.oi.at(-1), fig(s1.room, '1h', 'dv_open_interest', 'oi').v);
+});
+test('the history is every candle held, with the indicators at their close; the start of a formula is left out where older candles exist', async () => {
+  const ask = async (q: string) => { const r = await get(`/v1/history?${q}`); const body = await r.json() as any; return { status: r.status, body } };
+  const { body: h } = await ask(`ticker=${A}&tf=1h&keys=rsi,dv_long_short`), b = s1.room.coins.get(A)!.frames.get('1h')!.bars, n = h.t.length;
+  assert.equal(n, b.t.length); assert.deepEqual([h.t[n - 1], h.close[n - 1], h.high[5]], [b.t[n - 1], b.c[n - 1], b.h[5]]); assert.deepEqual(Object.keys(h.columns), ['rsi.rsi', 'dv_long_short.ls']);
+  assert.equal(h.columns['rsi.rsi'][n - 1], s1.room.series(A, '1h', 'rsi', 1)!.values.rsi[0]); for (const c of Object.values<any[]>(h.columns)) assert.equal(c.length, n);
+  const five5 = (await ask(`ticker=${A}&tf=5m`)).body, held = s1.room.coins.get(A)!.frames.get('5m')!.bars.t; assert.equal(five5.t[0], held[1500]); assert.equal(five5.t.at(-1), held.at(-1));
+  assert.equal((await ask(`ticker=${A}&tf=1h&keys=nope`)).status, 422); assert.equal((await ask(`ticker=${A}&tf=1h&keys=${ITEMS.slice(0, 13).map(x => x.key).join()}`)).status, 422); assert.equal((await ask('ticker=CRYPTO:NONE&tf=1h')).status, 404);
 });
 test('the sheet as JSON and in words', async () => {
   const j = await (await get(`/v1/sheet?ticker=${A}&tf=1h`)).json(); assert.equal(j.frames.length, 1); assert.equal(j.frames[0].readings.rsi.rsi.kind, 'figure'); const t = await (await get(`/v1/sheet?ticker=${A}&as=text`)).text(); assert.match(t, /## 5m[\s\S]*### Momentum\nRelative Strength Index \(14\): RSI: [\d.]+, was [\d.]+/); assert.doesNotMatch(t, /undefined|NaN|null|\[object/); assert.match(await (await get('/v1/map?as=text')).text(), /## AAA: /);
