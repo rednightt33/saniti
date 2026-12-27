@@ -38,6 +38,9 @@ export const FOLLOW_MS = 3000;            // the indicators, Statistics and the 
 export const QUIET_MS = 1500;             // a build for a new candle waits until the page has had no input for this long
 export const REBUILD_GAP_MS = 15_000;     // at most one build for new candles per REBUILD_GAP_MS (never a loop of builds)
 const BUSY_RETRY_MS = 1000;
+/* live bars that do not join the stored candles: the files are asked for again, at most this often */
+const REFUSED_MS = 5 * 60_000;
+let refusedAt = 0;
 let lastRebuild = 0;                      // the page's clock at the last build for new candles (kept across the builds)
 let newestSeen: { id: string; key: string } | null = null;   // the newest candle of the last build (a newer one grows in)
 /** what a build in place would close or drop now: a dialog, a menu, a list, the ticker search */
@@ -115,7 +118,8 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
   const join = () => joinPart(live.storedLast, liveFeed.store.bars(live.tf, SYMBOL), keyOf);
   function draw(bars: LiveBar[]): number {
     const t0 = performance.now(), j = join();
-    if (j.refusal) {                                                       // only the bars up to the hole (UD226 a)
+    if (j.refusal) {                                                       // the files may hold by now what the stream does not (a page asleep for days, ERRORS M1523)
+      if (Date.now() - refusedAt > REFUSED_MS) { refusedAt = Date.now(); askRebuild() }                                                       // only the bars up to the hole (UD226 a)
       const ok = new Set(j.joined.map(b => b.b));
       bars = bars.filter(b => keyOf(b) <= live.storedLast || ok.has(b.b));
       if (!bars.length) return Infinity;                                   // the chart stays as it is, no build
@@ -127,7 +131,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
     if (plan.rebuild) askRebuild();
     /* UD715: the tab of EDGE takes the price the axis label takes, now (chart 1's: a chart of the multi-chart has no tab) */
     const now = j.joined[j.joined.length - 1];
-    if (now && now.c !== toldPrice && !inCell()) { toldPrice = now.c; tellPrice(SYMBOL, quoteAt(ctx.M, keyOf(now).slice(0, 10), now.c)) }
+    if (now && now.c !== toldPrice && !inCell()) { toldPrice = now.c; tellPrice(SYMBOL, quoteAt(ctx.M, keyOf(now).slice(0, 10), now.c, j.joined.map(b => ({ d:keyOf(b).slice(0, 10), c:b.c })))) }
     if (Number.isFinite(from)) { probe.draws++; probe.ms = performance.now() - t0 }
     return from;
   }

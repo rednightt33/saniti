@@ -324,10 +324,17 @@ def five(a, b, price=1.0, unit=1):
     return {t: (price, price * 1.1, price * 0.9, price, 10.0 * unit / 12, 10.0 * unit * price / 12, 7, 6.0 * unit / 12, 6.0 * unit * price / 12) for t in range(a, b, FIVE)}
 
 
+def witness(monkeypatch, spans=()):
+    """the busiest contract's liquidations: when the source wrote none down at all"""
+    monkeypatch.setattr(derivatives, "dark", lambda: tuple(spans))
+
+
 @pytest.fixture
 def tradingview(monkeypatch):
     series = {"_FR": [(CUTOFF - DAY, 0, 0, 0, 0.0001, 0), (CUTOFF - HOUR, 0, 0, 0, 0.0002, 0)], "_LQSELL": [(CUTOFF - DAY, 1, 1, 1, 1, 5.0)], "_LQBUY": [(CUTOFF - 2 * HOUR, 1, 1, 1, 1, 3.0)]}
     asked = []
+
+    witness(monkeypatch)
 
     def fetch(symbol, timeframe, **k):
         asked.append((symbol, timeframe))
@@ -480,6 +487,7 @@ def longer(step, rate_from, liquid_from, begin, off=0.0):
 def longest(monkeypatch):
     """5 minutes: the rate from a day before the cutoff, the liquidations from 90 minutes later. Every longer length reaches further back."""
     rate_from, liquid_from = CUTOFF - DAY, CUTOFF - DAY + 5400
+    witness(monkeypatch)
     state = {"off": 0.0, "begin": {"15m": CUTOFF - 3 * DAY, "30m": CUTOFF - 4 * DAY, "1h": CUTOFF - 5 * DAY, "4h": CUTOFF - 6 * DAY, "1D": CUTOFF - 8 * DAY}, "gone": ()}
 
     def fetch(symbol, timeframe, **k):
@@ -540,3 +548,48 @@ def test_a_coin_without_liquidations_there_still_gets_its_rate(monkeypatch, long
         said = run(monkeypatch, conn, source, sets=derivatives.SETS_LONG)[0]["LONG_CANDLES"]
         assert said["status"] == "SUCCESS" and conn.execute("SELECT count(*) FILTER (WHERE liquidated_long_volume IS NULL) = count(*) AND max(bar_time) < to_timestamp(%s) FROM asset_derivative_long",
                                                             (CUTOFF - DAY,)).fetchone()[0]
+
+
+def test_a_time_the_source_wrote_nothing_down_is_dark_and_a_quiet_hour_is_not(monkeypatch):
+    """28 June to 1 July 2025: no liquidation of any contract at TradingView (ERRORS M1525)"""
+    H, now = derivatives.HOUR, 1000 * derivatives.HOUR
+    assert derivatives.dark_spans([0, H, 4 * H, 20 * H], H, 26 * H) == [(5 * H, 20 * H)]                   # two quiet hours are not; the end of the series is not yet
+    assert derivatives.dark_spans([0], H, 7 * H) == [(H, 7 * H)] and derivatives.dark_spans([], H, 9 * H) == []
+    opens = {"1h": [t for t in range(900 * H, now, H)], "4h": [t for t in range(400 * H, now, 4 * H) if not 500 * H <= t < 540 * H], "1D": [t for t in range(0, now, 24 * H)]}
+    monkeypatch.setattr(derivatives.tv, "fetch_bars", lambda name, tf, **k: ([(t, 1, 1, 1, 1, 1.0) for t in opens[tf]] if name.endswith("_LQBUY") else [], "x"))
+    monkeypatch.setattr(derivatives.time, "time", lambda: now + 5)
+    derivatives.dark.cache_clear()
+    assert derivatives.dark() == ((500 * H, 540 * H),)
+    derivatives.dark.cache_clear()
+
+
+def test_what_nobody_wrote_down_is_not_told(monkeypatch):
+    """a rate carried over candles in which another was paid, and no liquidation while the source was dark: empty, never the last rate and never 0"""
+    D, item = derivatives.DAY, {"contract": "XUSDT", "asset_id": "CRYPTO:X", "multiplier": 1}
+    got = {"_FR": [(0, 0, 0, 0, 0.0001, 0), (D, 0, 0, 0, 0.0002, 0), (6 * D, 0, 0, 0, 0.0001, 0), (9 * D, 0, 0, 0, 0.0003, 0)], "_LQSELL": [(0, 1, 1, 1, 1, 5.0), (8 * D, 1, 1, 1, 1, 2.0)], "_LQBUY": [(D, 1, 1, 1, 1, 1.0)]}
+    monkeypatch.setattr(derivatives.tv, "fetch_bars", lambda name, tf, **k: (got[name.split(".P")[1]], "x"))
+    witness(monkeypatch, [(3 * D + D // 2, 5 * D + 3600)])
+    settled = [(D // 3 * k, 0.0001 if k <= 3 or k > 18 else 0.0002 if k < 12 else -0.004) for k in range(1, 30)]        # the rate of days 1 to 5 was another from the fourth day on
+    rows, rate_from, liquid_from = derivatives.told(item, "1D", D, 0, 10 * D, settled)
+    assert (rate_from, liquid_from) == (0, D)
+    assert [rows[k * D][0] for k in range(10)] == [0.0001, 0.0002, None, None, None, None, 0.0001, 0.0001, 0.0001, 0.0003]
+    assert [rows[k * D][1:] for k in range(1, 10)] == [[0.0, 1.0], [0.0, 0.0], [None, None], [None, None], [None, None], [0.0, 0.0], [0.0, 0.0], [2.0, 0.0], [0.0, 0.0]]
+
+
+@needs_pg
+def test_a_later_run_takes_back_what_was_never_known_and_keeps_what_lies_further_back(monkeypatch, longest):
+    source = loaded(full(), monkeypatch)
+    with database(stored=series(START, CUTOFF)) as conn:
+        run(monkeypatch, conn, source)
+        run(monkeypatch, conn, source, sets=derivatives.SETS_5M)
+        run(monkeypatch, conn, source, sets=derivatives.SETS_LONG)
+        read = lambda: {(tf, int(t.timestamp())): r for tf, t, *r in conn.execute("SELECT timeframe, bar_time, funding_rate, liquidated_long_volume FROM asset_derivative_long")}
+        first, hole = read(), (CUTOFF - 3 * derivatives.DAY, CUTOFF - 2 * derivatives.DAY)
+        witness(monkeypatch, [hole])
+        longest["begin"]["1D"] = CUTOFF - 4 * derivatives.DAY
+        conn.execute("DELETE FROM asset_derivative_log WHERE dataset = 'LONG_CANDLES'")
+        assert run(monkeypatch, conn, source, sets=derivatives.SETS_LONG)[0]["LONG_CANDLES"]["status"] == "SUCCESS"
+        after = read()
+        assert after.keys() == first.keys()
+        for (tf, t), (rate, long) in after.items():
+            assert rate == first[tf, t][0] and long == (None if t < hole[1] and t + derivatives.LONGER[tf] > hole[0] else first[tf, t][1]), (tf, t)

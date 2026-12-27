@@ -125,6 +125,7 @@ RETRY_MS = 2000
 BACKOFF_START_SECONDS = 1
 BACKOFF_MAX_SECONDS = 30
 WORKER_FIELDS = ('ts_ms', 'last_frame_ms', 'sockets_open', 'sockets_planned')
+ASSET_QUIET_MS = 90_000
 NO_VALUE = 'null'
 
 log = logging.getLogger('edge_bff.live')
@@ -244,12 +245,12 @@ def bar_of_message(item, timeframes=None):
             'e': link(item.get('e'))}
 
 
-def worker_of(fields):
+def worker_of(fields, names=WORKER_FIELDS):
     """The worker's heartbeat as the page may see it (counts and times only), or None when there is none."""
     if not fields:
         return None
     out = {}
-    for name in WORKER_FIELDS:
+    for name in names:
         try:
             out[name] = int(float(fields[name]))
         except (KeyError, TypeError, ValueError):
@@ -320,7 +321,7 @@ class Stream:
 
 class LiveHub:
     """The process's one subscriber and its streams (module docstring): the IDX's. AssetHub is the asset door's."""
-    channel, heartbeat, timeframes = CHANNEL, HEARTBEAT_KEY, TIMEFRAMES
+    channel, heartbeat, timeframes, worker_fields = CHANNEL, HEARTBEAT_KEY, TIMEFRAMES, WORKER_FIELDS
 
     def __init__(self, url, client_factory=None):
         self.url = url
@@ -402,7 +403,7 @@ class LiveHub:
         if force or now - self._worker_read >= WORKER_EVERY_SECONDS:
             self._worker_read = now
             try:
-                self.worker = worker_of(await self._client().hgetall(self.heartbeat))
+                self.worker = worker_of(await self._client().hgetall(self.heartbeat), self.worker_fields)
             except Exception as e:                       # noqa: BLE001 - the subscriber's own read decides the state
                 self.worker = None
                 log.warning(json.dumps({'event': 'live_worker_read_failed', 'error': type(e).__name__}))
@@ -564,7 +565,15 @@ class LiveHub:
 class AssetHub(LiveHub):
     """The asset door's subscriber (Redis-Assets, apps/asset-redis-worker): its bars are rows of one hash per ticker and
     timeframe, and beside the bars it says `reload`: a ticker's hashes were written anew."""
-    channel, heartbeat, timeframes = ASSET_CHANNEL, ASSET_HEARTBEAT, tuple(ASSET_TIMEFRAMES)
+    channel, heartbeat, timeframes, worker_fields = ASSET_CHANNEL, ASSET_HEARTBEAT, tuple(ASSET_TIMEFRAMES), (*WORKER_FIELDS, 'last_write_ms')
+
+    async def read_worker(self, force=False):
+        """A worker that lives and hears nothing gives no live prices: coins trade every second, so with no socket open, or nothing written
+        for a minute and a half, the page says "paused" and not "Live" (ERRORS M1523)."""
+        worker = await super().read_worker(force)
+        if worker and (worker.get('sockets_open') == 0 or (worker.get('last_write_ms') and time.time() * 1000 - worker['last_write_ms'] > ASSET_QUIET_MS)):
+            self.worker = worker = None
+        return worker
 
     def take(self, item):
         if not (isinstance(item, dict) and item.get('reload')):

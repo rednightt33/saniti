@@ -710,7 +710,7 @@ Tes membandingkan tabel ini dengan kodenya. Kalau angkanya diubah di kode, ubah 
 | `LIVE_WAIT_MS` | `1500` | `apps/edge-bff/terminal/src/data/liveFeed.ts` | grafik menunggu harga live paling lama |
 | `HIDDEN_PAUSE_MS` | `60_000` | `apps/edge-bff/terminal/src/data/liveFeed.ts` | aliran tab di belakang ditutup sesudah ini |
 | `POLL_MS` | `10_000` | `apps/edge-bff/terminal/src/data/derivatives.ts` | jarak menanyakan angka futures live, hanya selama halaman dilihat dan indikatornya ada |
-| `KEPT` | `4` | `apps/edge-bff/terminal/src/data/derivatives.ts` | koin dan timeframe yang angka futuresnya disimpan |
+| `KEPT` | `6` | `apps/edge-bff/terminal/src/data/derivatives.ts` | koin dan timeframe yang angka futuresnya disimpan (4 sampai 27 Desember 2026; Futures & Spot Loaders bisa membaca empat timeframe satu koin sekaligus, jadi pilihan sebelumnya ikut terbuang) |
 | `HOLD_MS` | `600` | `apps/edge-bff/terminal/src/app/firstView.ts` | bukaan pertama menunggu bagian terakhir paling lama |
 | `HOLD_MS` | `20_000` | `apps/edge-bff/shared/opening-ask.ts` | jawaban yang dikirim lebih awal ditahan paling lama |
 | `MAX_TABS` | `8` | `apps/edge-bff/shared/workspace-tabs.ts` | tab EDGE terbanyak |
