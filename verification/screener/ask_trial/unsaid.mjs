@@ -19,5 +19,7 @@ export const Q = [
   ['x13', 'RSI di bawah 30 dan ownership asing di atas 20%', ['noted']],
   ['x14', 'saham yang foreign flow-nya negatif ekstrem minggu lalu dan sekarang mulai naik', ['noted']],
   ['x15', 'apa itu MACD?', ['meaning'], R], ['x16', 'RSI itu maksudnya apa?', ['meaning'], R], ['x17', 'stochastic-nya di timeframe apa?', ['above'], TF], ['x18', 'which conditions did you use?', ['above'], TF], ['x19', 'ini dihitung dari data berapa hari?', ['above'], [['saham yang asing net buy 20 hari', { c: [c('fnet', 'n1', 'above', 0, { set: ['window=20 days'] })] }]]],
+  // a name alone wants the stocks
+  ['x21', 'golden cross', ['screen']], ['x22', 'bollinger squeeze', ['screen']], ['x23', 'rsi oversold', ['screen']], ['x24', 'bullish engulfing', ['screen']], ['x25', 'heavy foreign buying', ['screen']], ['x26', 'bolinger squeze', ['screen']], ['x27', 'macd cross up', ['screen']],
   ['x20', 'pakai moving average berapa?', ['above'], [['harga di atas MA50 dan golden cross', { c: [c('I01', 'l1', 'above', null, { set: ['period=50'] }), c('macross', 's1', 'is', null, { set: ['pair=50 and 200'] })] }]]],
 ];
