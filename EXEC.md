@@ -31236,7 +31236,7 @@ Temperature" (`catalog/screener2_faces.json`, di server saja); 17 indikator baru
 tahap 4). Tidak ada tautan halaman lain ke Screener lama yang perlu dipindah. Yang terlihat di beta sesudah dipasang: ikon New Screener pindah dari ujung menu ke bawah Screener. Batas yang perlu diketahui: simpanan satu akun 64 KB, cukup untuk 50 screen dengan tujuh kondisi (`screener2/src/saved.ts`);
 screen yang lebih besar mengisinya lebih cepat dan halaman mengatakannya.
 
-**Hasil tahap 3 (2026-12-27, go user "Mulai tahap 3"; `fc118eefd`, `c0aa4ad32`, `d7f41037b`; di branch, belum di-deploy, migrasi belum diterapkan; diuji pembuatnya saja):**
+**Hasil tahap 3 (2026-12-27, go user "Mulai tahap 3"; `fc118eef4`, `c0aa4ad32`, `d7f410371`; di branch, belum di-deploy, migrasi belum diterapkan; diuji pembuatnya saja):**
 - **Halaman:** Paid membuka Leaderboard, Broker P&L, Pattern Scan, Alerts dan tab di dalam EDGE (migrasi `20261227_040`; `auth_flows.WORKSPACE_TABS_SITES`). Pengunjung dan Free melihat ketiga halaman baru terkunci, seperti keputusan 2026-12-15. Backtest dan
   Screener lama tidak ada di live untuk siapa pun, admin juga (`principal.BETA_ONLY_PAGES`); alamatnya 404. Di live Screener baru berdiri di tempat Screener lama dengan nama "Screener", alamatnya `/screener2`.
 - **Indikator:** I61-I68 dan FL53-FL62 dirilis dengan data `trade_flow`; rumusnya pindah dari berkas khusus beta ke berkas umum (`calc/indicators.ts`, `calc/flow.ts`), jadi bisa dibaca orang yang membuka berkas situs (diterima user dengan "B"). Mesin pola chart ikut, karena
