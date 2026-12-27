@@ -62866,11 +62866,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -62893,11 +62893,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -62920,11 +62920,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -62970,11 +62970,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63020,11 +63020,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63047,11 +63047,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63074,11 +63074,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63101,11 +63101,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63128,11 +63128,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63155,11 +63155,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63182,11 +63182,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "14a80419f"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63209,11 +63209,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "14a80419f"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63236,11 +63236,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "14a80419f"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63263,11 +63263,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "14a80419f"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63313,11 +63313,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63340,11 +63340,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63367,11 +63367,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63394,11 +63394,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63421,11 +63421,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63448,11 +63448,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63475,11 +63475,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63502,11 +63502,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63529,11 +63529,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63556,11 +63556,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63583,11 +63583,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63610,11 +63610,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63637,11 +63637,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63664,11 +63664,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63691,11 +63691,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63718,11 +63718,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63745,11 +63745,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63772,11 +63772,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63799,11 +63799,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63826,11 +63826,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63853,11 +63853,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63880,11 +63880,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   },
@@ -63907,11 +63907,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "5b3fb56cb"
+    "a9ff14553"
    ],
    "from": "fix"
   }

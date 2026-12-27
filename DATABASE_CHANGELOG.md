@@ -1,5 +1,11 @@
 # Database changelog
 
+## 2026-12-27 — Postgres-Assets: funding rates and "none liquidated" nobody had recorded taken out (ERRORS M1525)
+
+- **The user's go (2026-12-27):** "setiap temuan kau verifikasi, unless butuh konfirmasi saya, sync to main and deploy again" (the crypto audit).
+- **`asset_derivative_long`** (no migration): the step `derivatives_long` run again for the 11 coins with the new rules (`asset-price-loader` `2386bf6b`, 19:33 to 19:34 UTC): 437,943 rows, 11 log rows SUCCESS (`LONG_CANDLES`, cutoff 2026-12-27T12:00Z). It replaces what lies within TradingView's reach and leaves what is older.
+- **What changed, read back in XMR's published files:** the funding rate of 535 days (2020-07-15 to 2021-12-31) from an invented +0.0100 % to unknown; liquidations from 0 to unknown on 2021-10-25 to 31, 2023-08-16 and 2025-06-28 12:00 to 07-01 16:00 UTC. No other figure of 2,519 days.
+
 ## 2026-12-27 — EXEC-STRATEGY-ENGINE S3: the Strategy Monitor's three tables and the strategy-worker's terminal-api account
 
 - **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang Strategy Monitor di beta dengan empat langkah di atas?", whose first step was the three tables.

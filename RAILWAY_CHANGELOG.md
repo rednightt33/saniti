@@ -1,5 +1,19 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the crypto data audit's 37 fixes (ERRORS M1521 to M1527); the beta (`edge-bff` `e82a181f` on `a9ff14553`), `asset-derivative-feed` `33fcab85`, `asset-price-loader` `2386bf6b`, `asset-publisher` `6a2860e9` then `8468a5c4`
+
+- **The user's go (2026-12-27):** "setiap temuan kau verifikasi, unless butuh konfirmasi saya, sync to main and deploy again".
+- **Before it:** Terminal unit tests 2,652 (one over its 5 seconds beside three other parts, 0.8 s alone, twice), `derivatives_check.mjs` seven paths, `look_check11.mjs` PASS, `ticker_switch_check.mjs` pass, feed 34, loader 31, publisher 40, edge-bff's live prices and releases, the generated-file tests (one takes 20 minutes and was left to CI: nothing it
+  reads changed). The loader's new rules were run dry on Binance's and TradingView's own answers for BTC and XMR first. Sync at 19:31 and 20:01 UTC with `origin/main` `ced4042a9`; nothing WAITING or BUILDING.
+- **1. `asset-derivative-feed` `33fcab85`** 19:31 UTC (it was `f8ff1d36`): every candle since stored for 11 contracts, `lost=0`.
+- **2. `asset-price-loader` `2386bf6b`** 19:33 UTC (it was `c37f83d8`), `LOADER_CUTOFF` 2026-12-27T12:00Z so that the set is read again: 11 of 11, 437,943 rows, 73 s (DATABASE_CHANGELOG this date).
+- **3. `asset-publisher` `6a2860e9`** 19:34 UTC (it was `a8704d14`), run once: 112 files. Read back: of XMR's 2,519 days only what nobody had recorded is gone (535 funding rates, 12 days of liquidations) and three days of the trap over a hole; no other figure differs. **`8468a5c4`** 19:57 UTC, run once more: 112 files that say whether a missing 5 minutes is a hole
+  (`every`; form 5). Read back on RAY: `futures` true, `spot` false, no figure differs.
+- **4. `main` `ced4042a9` to `a9ff14553`** (fast-forward): **`edge-bff` `e82a181f`** SUCCESS 20:01 UTC (`/version`, `/ready` 200). No other service.
+- **What the live site sees:** no code (`/version` `4355db7fa`), and no futures figure (lab).
+- **Not verified:** the signed-in page on the beta (the owner's sign-in); the live figures of 27 December against Binance's archive, which comes on 28 December about 07:45 UTC.
+- **Rollback:** redeploy `edge-bff` `8b40c21e`, `asset-publisher` `a8704d14` (its next run writes the files again in its form), `asset-derivative-feed` `f8ff1d36`.
+
 ## 2026-12-27 — EXEC-STRATEGY-ENGINE S3: the Strategy Monitor on the beta (`edge-bff` `8b40c21e` on `9abb20f03`), the new service `strategy-worker` `efcafce6`, `terminal-api` `bc910b31`
 
 - **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang Strategy Monitor di beta dengan empat langkah di atas?": three tables, the engine's right to read prices with a redeploy of the beta's data service, one new service, the beta through `main`; asked with what the live site sees (nothing) and that no order goes to an exchange.
