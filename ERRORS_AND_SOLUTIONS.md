@@ -25606,16 +25606,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); not on the live site; tested by its author only.
 - **Lesson:** a pick is kept by what was picked, not by where it stood; a rule that says "stays marked" is checked on every chart that already had the gesture, not only on the one it was written for.
 
-### M1492 — A page's import of a picture as text stopped the checks that keep unreleased items out of public files: `main` red since the AI Screener (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY while running them; fixed on the session branch with stage 3, not on `main` yet; tested by its author only)
+### M1492 — A page's import of a picture as text stopped the checks that keep unreleased items out of public files: `main` red since the AI Screener (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY while running them; fixed in `c0aa4ad32`, on the branch, not deployed; tested by its author only)
 
-- **Symptom:** CI jobs `edge-bff-pages` and `edge-bff (2/2)` fail on `cfd585c25` and `82e2aad83`: "apps/edge-bff/ai_screener/src/page.ts: cannot resolve ../../static/model-logos/deepseek-color.svg?raw". The page itself builds and works.
+- **Symptom:** CI jobs `edge-bff-pages` and `edge-bff (2/2)` fail on the commits of `main` that carry the AI Screener (2026-12-27): "apps/edge-bff/ai_screener/src/page.ts: cannot resolve ../../static/model-logos/deepseek-color.svg?raw". The page itself builds and works.
 - **Verified root cause:** (1) `apps/edge-bff/shared/import-walk.mjs` `resolveImport` looked for a file whose name ends in `?raw`, Vite's way to read a file as text; (2) `tests/test_3f_public_bundles.py` `copy_of_edge` copied the pages, `shared/` and `catalog/`, not the shell's `static/`, where the logos are.
 - **General class:** a check that follows a page's imports by rules of its own meets a form of import, or a folder, no page used before. While it stops, nothing proves that a lab item stays out of the public files, for every page, not only the new one.
 - **Solution (permanent):** the walk drops Vite's query of any import, and the copy holds every file git tracks under `static/`. The proof builds of every page passed with it (4 passed, 2026-12-27).
 - **Not covered:** an import by a package's alias of its own; the walk still refuses what it cannot resolve, by name.
 - **Lesson for new data:** none for data; a new page runs `tests/test_3f_public_bundles.py` and `terminal/tests/lab` before its first push to `main`.
 
-### M1491 — The new Screener's public file named the original of EDGE Volatile, which only a public face may stand for (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY at the scan of the public files; made in stage 2 on the session branch, fixed in stage 3 before any deploy; tested by its author only)
+### M1491 — The new Screener's public file named the original of EDGE Volatile, which only a public face may stand for (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY at the scan of the public files; made in stage 2 on the session branch; fixed in `c0aa4ad32`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** `tests/test_3f_public_bundles.py` `test_no_public_file_says_how_a_served_indicator_works` found I54's own name in the New Screener's bundle. Never on the beta or the live site.
 - **Verified root cause:** the list of public faces, the original's name with its stand-in ("EDGE Market Temperature"), lay in `apps/edge-bff/screener2/src/public.json`, a file the page is built from; the server reads it to hold the original back.
