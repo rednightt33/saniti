@@ -42,13 +42,16 @@ def turn() -> None:
 
 def own(venue: str, symbol: str, tf: str, lo: int, hi: int) -> dict[int, archive.Bar]:
     """{open time: candle} of the exchange itself, from lo up to and without hi; a candle nobody traded in is left out, as TradingView does."""
-    def page(at: int) -> list[archive.Bar]:
+    def page(name: str, at: int) -> list[archive.Bar]:
         turn()
-        query = urllib.parse.urlencode({"symbol": symbol, "interval": tf.lower(), "startTime": at * 1000, "endTime": min(hi, at + span) * 1000 - 1, "limit": PAGE})
+        query = urllib.parse.urlencode({"symbol": name, "interval": tf.lower(), "startTime": at * 1000, "endTime": min(hi, at + span) * 1000 - 1, "limit": PAGE})
         return [(k[0] // 1000, *map(float, k[1:6])) for k in json.loads(archive.get(f"{KLINES[venue]}?{query}") or b"[]")]
     span = PAGE * tv.SECONDS[tf]
     with ThreadPoolExecutor(READERS) as pool:
-        return {b[0]: b for bars in pool.map(page, range(lo, hi, span)) for b in bars if archive.sound(b)}
+        # a pair Binance renamed: the older part under its older name, where both have a candle the newer one's
+        pages = [(name, at) for name in (archive.FORMER.get(symbol), symbol) if name for at in range(lo, hi, span)]
+        found = {b[0]: b for bars in pool.map(lambda x: page(*x), pages) for b in bars if archive.sound(b)}
+    return dict(sorted(found.items()))
 
 
 def changes(ours: dict[int, tuple], theirs: dict[int, archive.Bar]) -> list[archive.Bar]:
