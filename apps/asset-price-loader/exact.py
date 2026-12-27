@@ -3,8 +3,9 @@
 TradingView's series of a pair's first years are not everywhere the exchange's (BTC, December 2017: 10 days by more than 0.1 %), so one coin's daily chart and its hourly chart tell two
 closes. The witness is the exchange's answer today (its public klines address), not the archive's monthly files, some of which end an hour early (December 2021), and not our hours summed.
 
-It runs for the assets named in LOADER_ONLY (`*`: every pair on an exchange in KLINES), the timeframes in LOADER_EXACT_TF (default 1D) and, when given, the candles from
-LOADER_EXACT_FROM up to LOADER_EXACT_TO (days); it writes only with LOADER_EXACT_APPLY=true. Without it, it only tells: how many candles would change, per month, and the first few. A candle whose volume alone differs stays. Weeks and months of a changed day are made again. A candle more than HUGE away is told and left. A series is HELD, nothing written, when more than
+It runs for the assets named in LOADER_ONLY (`*`: every pair on an exchange in KLINES) and the timeframes in LOADER_EXACT_TF (default 1D); it writes only with
+LOADER_EXACT_APPLY=true. Without it, it only tells: how many candles would change, per month, and the first few. An hour and longer are compared whole. Under an hour (millions of
+candles) only the months are asked in which the stored candles do not add up to the stored hours: so the hours are made exact first. A candle whose volume alone differs stays. Weeks and months of a changed day are made again. A candle more than HUGE away is told and left. A series is HELD, nothing written, when more than
 MOST of its candles differ: another unit or another pair, not a correction. A candle the exchange has and we do not is counted, not written. A later `backfill` of the same series brings TradingView's candles back: run this step after it.
 """
 from __future__ import annotations
@@ -16,7 +17,7 @@ import threading
 import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import archive
 import tv
@@ -55,17 +56,40 @@ def changes(ours: dict[int, tuple], theirs: dict[int, archive.Bar]) -> list[arch
     return [theirs[t] for t in sorted(ours.keys() & theirs.keys()) if archive.far(theirs[t][1:5], ours[t][:4], SAME)]
 
 
+SUSPECT = """
+WITH s AS (SELECT to_timestamp(floor(extract(epoch FROM bar_time) / 3600) * 3600) AS t, (array_agg(open ORDER BY bar_time))[1] AS o, max(high) AS h, min(low) AS l,
+                  (array_agg(close ORDER BY bar_time DESC))[1] AS c, sum(volume) AS v
+           FROM asset_price WHERE asset_key = %(a)s AND venue_key = %(v)s AND timeframe = %(tf)s GROUP BY 1)
+SELECT DISTINCT date_trunc('month', s.t AT TIME ZONE 'UTC') FROM s JOIN asset_price p ON p.asset_key = %(a)s AND p.venue_key = %(v)s AND p.timeframe = '1h' AND p.bar_time = s.t
+WHERE abs(s.o / p.open - 1) > %(same)s OR abs(s.h / p.high - 1) > %(same)s OR abs(s.l / p.low - 1) > %(same)s OR abs(s.c / p.close - 1) > %(same)s OR abs(s.v / p.volume - 1) > 0.001
+ORDER BY 1"""
+
+
+def windows(conn, item: dict, tf: str, cutoff: datetime) -> list[tuple[datetime, datetime]]:
+    """The spans to compare: everything, or under an hour the months whose candles do not add up to the hours."""
+    if tv.SECONDS[tf] >= 3600:
+        return [(datetime(1970, 1, 1, tzinfo=UTC), cutoff)]
+    found = [r[0].replace(tzinfo=UTC) for r in conn.execute(SUSPECT, {"a": item["asset_key"], "v": item["venue_key"], "tf": tf, "same": SAME})]
+    return [(m, min(cutoff, (m.replace(day=28) + timedelta(days=4)).replace(day=1))) for m in found]
+
+
 def by_month(times) -> dict[str, int]:
     return dict(sorted(collections.Counter(f"{datetime.fromtimestamp(t, UTC):%Y-%m}" for t in times).items()))
 
 
-def series(conn, item: dict, tf: str, run_id: str, cutoff: datetime, write: bool, window: tuple[int, int]) -> dict:
+def series(conn, item: dict, tf: str, run_id: str, cutoff: datetime, write: bool) -> dict:
     from loader import say
     t0 = time.monotonic()
-    ours = {r[0]: r[1:] for r in conn.execute(
-        "SELECT extract(epoch FROM bar_time)::bigint, open, high, low, close, volume FROM asset_price WHERE asset_key = %s AND venue_key = %s AND timeframe = %s "
-        "AND bar_time >= to_timestamp(%s) AND bar_time < to_timestamp(%s)", (item["asset_key"], item["venue_key"], tf, *window))}
-    theirs = own(item["venue"], item["symbol"], tf, min(ours), max(ours) + tv.SECONDS[tf]) if ours else {}
+    ours: dict[int, tuple] = {}
+    theirs: dict[int, archive.Bar] = {}
+    for window in windows(conn, item, tf, cutoff):
+        part = {r[0]: r[1:] for r in conn.execute(
+            "SELECT extract(epoch FROM bar_time)::bigint, open, high, low, close, volume FROM asset_price WHERE asset_key = %s AND venue_key = %s AND timeframe = %s "
+            "AND bar_time >= %s AND bar_time < %s", (item["asset_key"], item["venue_key"], tf, *window))}
+        ours |= part
+        theirs |= own(item["venue"], item["symbol"], tf, min(part), max(part) + tv.SECONDS[tf]) if part else {}
+    if not ours:
+        return {"asset": item["asset_id"], "tf": tf, "differ": 0, "not_stored": {}, "status": "SAME"}
     shared, off = len(ours.keys() & theirs.keys()), changes(ours, theirs)
     wild = [b for b in off if archive.far(b[1:5], ours[b[0]][:4], HUGE)]
     new = [b for b in off if b not in wild]
@@ -95,8 +119,7 @@ def run(conn, run_id: str, cutoff: datetime) -> None:
     if not only:
         raise SystemExit("the step exact needs LOADER_ONLY: it never changes every asset by itself")
     write = os.environ.get("LOADER_EXACT_APPLY") == "true"
-    day = lambda name, other: int(datetime.fromisoformat(os.environ[name]).replace(tzinfo=UTC).timestamp()) if os.environ.get(name) else other   # noqa: E731
-    window, total = (day("LOADER_EXACT_FROM", 0), day("LOADER_EXACT_TO", int(cutoff.timestamp()))), collections.Counter()
+    total: collections.Counter = collections.Counter()
     names = ("asset_id", "asset_key", "venue_key", "venue", "symbol")
     items = [dict(zip(names, r)) for r in conn.execute(
         "SELECT c.asset_id, c.asset_key, v.venue_key, v.venue, split_part(v.venue_symbol, ':', 2) FROM asset_catalog c JOIN asset_venue v USING (asset_key) "
@@ -104,7 +127,7 @@ def run(conn, run_id: str, cutoff: datetime) -> None:
     loader.say("exact_start", pairs=len(items), write=write)
     for item in items:
         for tf in os.environ.get("LOADER_EXACT_TF", "1D").split(","):
-            r = series(conn, item, tf, run_id, cutoff, write, window)
+            r = series(conn, item, tf, run_id, cutoff, write)
             total.update({f"{tf} {r['status']}": 1, f"{tf} differ": r["differ"]})
             if r["differ"] or r["not_stored"] or r["status"] == "HELD":
                 loader.say("exact", **r)

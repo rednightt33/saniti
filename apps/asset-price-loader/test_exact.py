@@ -88,13 +88,37 @@ def test_only_the_named_asset_and_only_its_different_days_are_written(monkeypatc
         monkeypatch.setattr(archive, "get", Exchange([(b[0], *(x * 1000 for x in b[1:5]), b[5]) for b in DAYS]))
         exact.run(conn, "r3", cutoff)                           # another unit: not a correction
         assert said[-2][1]["status"] == "HELD" and read(1, "1D") == theirs
-        # every pair of the exchange, one month of it: the other asset is corrected in that month alone, and what the exchange has more is only counted
+        # every pair of the exchange; what it has more is only counted
         monkeypatch.setenv("LOADER_ONLY", "*")
         monkeypatch.setenv("LOADER_EXACT_TF", "4h")
-        monkeypatch.setenv("LOADER_EXACT_FROM", "2025-01-11")
-        monkeypatch.setenv("LOADER_EXACT_TO", "2025-05-20")
-        other = [(b[0], b[1], b[2] + 7, *b[3:]) if i in (5, 45, 145) else b for i, b in enumerate(DAYS)]
+        other = [(b[0], b[1], b[2] + 7, *b[3:]) if i == 45 else b for i, b in enumerate(DAYS)]
         monkeypatch.setattr(archive, "get", Exchange(sorted([*other, (DAYS[50][0] + 14400, 1.0, 2.0, 1.0, 2.0, 3.0)])))
         exact.run(conn, "r4", cutoff)
         assert [i for i, (b, o) in enumerate(zip(read(2, "4h"), DAYS)) if b != o] == [45] and read(2, "1D") == DAYS
         assert said[-2][1]["not_stored"] == {"2025-02": 1} and said[-2][1]["months"] == {"2025-02": 1} and said[-1][1]["4h WRITTEN"] == 2
+
+
+@needs_pg
+def test_under_an_hour_only_the_months_that_do_not_add_up_to_the_hours_are_asked(monkeypatch):
+    """a monthly file of December that ends early: one 15-minute candle short, in a month of its own; January, whose candles add up, is not asked"""
+    first = int(datetime(2021, 11, 25, tzinfo=UTC).timestamp())
+    true = [(first + i * 900, 100.0 + i % 7, 110.0 + i % 11, 97.0 - i % 5, 101.0 + (i + 1) % 7, 5.0 + i % 3) for i in range(60 * 96)]
+    short = int(datetime(2021, 12, 7, 23, 30, tzinfo=UTC).timestamp())
+    stored = [(b[0], b[1], b[1], b[1], b[1], 0.1) if b[0] == short else b for b in true]
+    with psycopg.connect(PG, autocommit=True) as conn:
+        conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
+        loader.migrate(conn)
+        conn.execute("INSERT INTO asset_catalog (asset_id, asset_class, symbol, name, calendar, status) VALUES ('CRYPTO:X','CRYPTO','X','X','24/7 UTC','active')")
+        conn.execute("INSERT INTO asset_venue (asset_key, venue, venue_symbol, quote_currency, role) VALUES (1,'BINANCE','BINANCE:XUSDT','USDT','primary')")
+        with conn.cursor() as cur:
+            cur.executemany("INSERT INTO asset_price (bar_time, open, high, low, close, volume, asset_key, venue_key, timeframe) VALUES (to_timestamp(%s),%s,%s,%s,%s,%s,1,1,%s)",
+                            [(*b, "15m") for b in stored] + [(*b, "1h") for b in archive.grouped(true, 3600)])
+        source = Exchange(true)
+        monkeypatch.setattr(archive, "get", source)
+        for k, v in {"LOADER_ONLY": "CRYPTO:X", "LOADER_EXACT_TF": "15m,5m", "LOADER_EXACT_APPLY": "true"}.items():
+            monkeypatch.setenv(k, v)
+        exact.run(conn, "r", datetime(2022, 2, 1, tzinfo=UTC))
+        assert {datetime.fromtimestamp(int(q["startTime"]) / 1000, UTC).month for q in source.asked} == {12}
+        got = conn.execute("SELECT extract(epoch FROM bar_time)::bigint, open, high, low, close, volume FROM asset_price WHERE timeframe = '15m' ORDER BY 1").fetchall()
+        assert got == true
+        assert conn.execute("SELECT timeframe, bars_written FROM asset_load_log").fetchall() == [("15m", 1)]
