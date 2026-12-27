@@ -1,0 +1,38 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261227_120_edge_bff_strategy_watch.sql"
+ ],
+ "probes": [
+  [
+   "engine",
+   null,
+   "SELECT ticker, setups::text, started_at::text, candle_at::text, stopped_told_at::text FROM edge_bff.strategy_engine"
+  ],
+  [
+   "trades",
+   null,
+   "SELECT status, skipped_for, count(*) FROM edge_bff.strategy_trades GROUP BY 1, 2"
+  ],
+  [
+   "columns",
+   null,
+   "SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema='edge_bff' AND (table_name, column_name) IN (('strategy_engine','setups'),('strategy_trades','leverage')) ORDER BY 1"
+  ],
+  [
+   "reasons",
+   null,
+   "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname='strategy_trades_skipped_for_check'"
+  ],
+  [
+   "runtime_reads",
+   "edge_bff_runtime",
+   "SELECT (SELECT count(leverage) FROM edge_bff.strategy_trades), (SELECT count(setups) FROM edge_bff.strategy_engine)"
+  ],
+  [
+   "active_runs",
+   null,
+   "SELECT state, count(*) FROM edge_bff.jobs WHERE state IN ('QUEUED','RUNNING','RECOVERING') GROUP BY 1"
+  ]
+ ]
+}

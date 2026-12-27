@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-28 — UD965: the watched files of `screener-table`; and the move of `live` of 27 December, 17:22 UTC, written down by another session
+
+- **The user's go (2026-12-28):** "Setuju semua saran, kerjakan", to three proposals, the third: one line in the Screener engine's watch paths before the next move of `live`.
+- **`screener-table`:** `/apps/edge-bff/shared/screen-parts.ts` added to its watch paths (35 now), with `scripts/engine_lock.py --fill screener-table --commit HEAD --apply`, 20:25 UTC. No deployment: `b756a2be` runs as before. `engine_lock.py` says every engine is locked, against `live` and against the branch. `.railway/railway.ts` follows.
+- **The live site, 27 December 17:22 UTC (another session's deploy, not recorded by it; read from Railway):** `live` moved from `5827ebeaf` to `4355db7fa`: `edge-bff-live` `eca60040` on `4355db7fa`, `terminal-api-live` `f9514da8`, `screener-table` `8b64d02b` (its deployment of now, `b756a2be`, is of 17:35), `broker-pnl-worker` `a7b1c8f0`, `pattern-worker` `9d028375` and
+  `alert-worker` `dfe706ed`, all SUCCESS. With it: the Paid limits' guard, one box and one sentence where a visitor is asked to sign in (M1509), Net Flow Streak on intraday charts (M1500, M1503). `/version` read back `4355db7fa`.
+
 ## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the crypto data audit's 37 fixes (ERRORS M1521 to M1527); the beta (`edge-bff` `e82a181f` on `a9ff14553`), `asset-derivative-feed` `33fcab85`, `asset-price-loader` `2386bf6b`, `asset-publisher` `6a2860e9` then `8468a5c4`
 
 - **The user's go (2026-12-27):** "setiap temuan kau verifikasi, unless butuh konfirmasi saya, sync to main and deploy again".

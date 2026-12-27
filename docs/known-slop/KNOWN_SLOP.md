@@ -255,7 +255,7 @@ names what to measure.
 - **Detect (measured).** After each choice: `document.activeElement` is still the control (or its row), `scrollTop` and the
   content's top unchanged (`overflow-anchor:none` where needed); node identity kept (`PAGE_PERFORMANCE.md` rule 3; the
   page's look check guards). `apps/edge-bff/sector/tests/look/windows.mjs` XW-15 (Tab in and out of a table).
-- **Examples.** M928 (Pattern Scan: a filter that left few rows made the page shorter and the browser clamped the scroll, so the clicked heatmap count jumped up), M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
+- **Examples.** M1533 (H4: the scroll read after the list's height was cleared; H5: the focused row gone at every new candle), M928 (Pattern Scan: a filter that left few rows made the page shorter and the browser clamped the scroll, so the clicked heatmap count jumped up), M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
   RD-9, RD-10), M408 (U5), M768 (the redraw dropped the focus), M558 (a colour pick dropped the focus); ledger
   `check/C1207/C1207-D04`, `C1207-D05`, `C1207-E03`, `C1207-F05`, `C1207-H07`.
 - **Code.** Shared: `apps/edge-bff/shared/table-rove.ts:27` (one Tab stop per table, T11), `shared/focus-in-view.ts:15`
@@ -415,7 +415,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M1533 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -426,7 +426,7 @@ names what to measure.
 - **Why.** The value is checked where it is read, not where it is written (or the reverse); the guard wraps the fetch, not
   the parsing; a field kept from a simpler form the input outgrew.
 - **Detect (measured).** Fuzz each field (comma, nesting, wrong type, out of range) and read the refusal.
-- **Examples.** M635, M720, M766, M524, M725, M709, M730, M497, M486, M480 (C1 F1); ledger `3f/CAT-1`, `3f/CAT-7`, `3f/CS-3`,
+- **Examples.** M1533 (H2: a comma read as the decimal point, "10,000" saved as $10: a field that takes a large amount reads thousands and writes back what it read), M635, M720, M766, M524, M725, M709, M730, M497, M486, M480 (C1 F1); ledger `3f/CAT-1`, `3f/CAT-7`, `3f/CS-3`,
   `wf_c72ae04c-a73/3f:W2`, `phase4/wf_9a01b336-48e/support-3`.
 
 ## D. One rule in many places
@@ -1346,6 +1346,11 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1525 | A funding rate and a "none liquidated" nobody had written down (crypto audit, 2026-12-27) | KS-14, KS-19 |
 | M1526 | A day's file that never comes would have ended the corrections (crypto audit, 2026-12-27) | KS-19 |
 | M1527 | Sentences that said something else than the figure beside them (crypto audit, 2026-12-27) | KS-21 |
+| M1531 | The Strategy Monitor's server: a dead engine nobody was told of, figures that changed after the fact | KS-12, KS-21, KS-24 |
+| M1532 | The strategy engine: a condition named by the wrong road, one ticker that starved the others, a typing error that ran as another setup | KS-21, KS-22, KS-24 |
+| M1533 | The Strategy Monitor's page: "buys" of a signal not taken, 10,000 saved as 10, the fourth condition cut, a failed read never asked again, the focus and the scroll lost | KS-01, KS-03, KS-06, KS-10, KS-11, KS-21, KS-22 |
+| M1534 | The daily and 4-hour candles of a coin's first years are not its exchange's (crypto audit, 2026-12-27) | KS-23 |
+| M1536 | Nobody was told when the daily price job did not run (crypto audit, 2026-12-27) | KS-29 |
 
 ### Checker findings with no ERRORS entry
 
@@ -1372,12 +1377,12 @@ The rows of `verification/records/recheck_ledger.json` whose run is a checker's 
 - **KS-20**: `recheck-r1/R1-5`, `3f/TR-10`, `wf_c72ae04c-a73/round:R1-5`
 - **KS-21**: `live-site/wf_0799ce99-16e/visitor:F4`, `check/C1207/C1207-D11`, `check/C1207/C1207-D12`, `check/C1207/C1207-D13`, `check/C1207/C1207-E05`, `check/C1207/C1207-E08`, `check/C1207/C1207-H09`, `check/C1207/C1207-H10`, `agents_20261215-mcap/D-04`, `agents_20261215-mcap/E-03`, `agents_20261226-cp-consistency-r1/E4-1`
 - **KS-22**: `3f/CAT-1`, `3f/CAT-7`, `3f/CS-3`, `phase4/wf_9a01b336-48e/support-3`, `wf_c72ae04c-a73/3f:W2`
-- **KS-23**: `check/C1207/C1207-A04`, `check/C1207/C1207-F07`, `check/C1207/C1207-I01`, `agents_20261227-crypto-audit/agent1-A4`
+- **KS-23**: `check/C1207/C1207-A04`, `check/C1207/C1207-F07`, `check/C1207/C1207-I01`
 - **KS-24**: `a2-3e/wf_0f14e7f0-edd/TL-1`, `a2-3e/wf_0f14e7f0-edd/TL-2`, `3f/SERVE-1`, `3f/SERVE-3`, `3f/L1`, `3f/L3`, `3f/L5`, `3f/L7`, `3f/L8`, `3f/L9`, `3f/L10`, `3f/CAT-2`, `3f/CAT-6`, `3f/B1`, `3f/B3`, `3f/B7`, `3f/TR-1`, `3f/TR-2`, `3f/TR-9`, `3f/TR-13`, `3f/CS-1`, `3f/CS-4`, `3f/CS-5`, `3f/TRC2-5`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-3`, `example-mode/wf_ce647f0d-9a8/guest-exposure-4`, `wf_c72ae04c-a73/phase4:page-tests-records-6`, `wf_c72ae04c-a73/round:CRIT-3`, `wf_c72ae04c-a73/round:SERVE-3`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/guest-exposure-2`, `round-2026-11-22/round:TR-2-B3`, `agents_20261223-refine-r1/A5-F7`, `agents_20261223-refine-r1/A5-F4`, `agents_20261223-refine-r1/A1-F7`, `agents_20261223-refine-r1/A1-F3`, `agents_20261223-refine-r1/A4-F5`, `agents_20261223-refine-r1/A6-F5`
 - **KS-25**: `recheck-r1/R1-16`, `recheck-r2/R2-37`, `live-site/wf_0799ce99-16e/accounts:ACC-5`, `live-site/wf_0799ce99-16e/shared:SH3`, `a2-3e/wf_90d1d0d6-db9/ATK-1`, `a2-3e/wf_90d1d0d6-db9/ATK-2`, `a2-3e/wf_90d1d0d6-db9/ATK-3`, `a2-3e/wf_90d1d0d6-db9/CW-1`, `a2-3e/wf_90d1d0d6-db9/CW-2`, `a2-3e/wf_90d1d0d6-db9/A2C-1`, `phase4/wf_9a01b336-48e/gates-2`, `phase4/wf_9a01b336-48e/actions-1`, `phase4/wf_9a01b336-48e/actions-2`, `phase4/wf_9a01b336-48e/deploy-2`, `wf_c72ae04c-a73/a2-3e:CW-2`, `round-2026-11-22/round:R1-16`
 - **KS-26**: `check-3c/wf_02484734-f40/C3-9`, `a2-3e/wf_0f14e7f0-edd/3E-CW-1`, `3f/CAT-3`, `example-mode/wf_33a88511-3e1/guest-exposure-6`, `example-mode/wf_33a88511-3e1/pages-shell-ended-plan-example`, `wf_c72ae04c-a73/round:L2-CAT-3`, `check/C1207/C1207-C02`
 - **KS-27**: `recheck-r1/R1-2`, `recheck-r2/R2-36`, `live-site/wf_b98c2b6c-166/site:S1`, `live-site/wf_b98c2b6c-166/site:S2`, `live-site/wf_0799ce99-16e/accounts:ACC-4`, `live-site/wf_0799ce99-16e/visitor:F3`, `live-site/wf_0799ce99-16e/shared:SH1`, `live-site/wf_0799ce99-16e/shared:SH2`, `live-site/wf_0799ce99-16e/ops:F2`, `live-site/wf_0799ce99-16e/ops:F3`, `live-site/wf_0799ce99-16e/ops:F6`, `live-site/wf_0799ce99-16e/ops:F7`, `live-site/wf_0799ce99-16e/ops:F8`, `live-site/wf_0799ce99-16e/ops:F11`, `phase4/wf_9a01b336-48e/actions-4`, `wf_c72ae04c-a73/round:SH1`, `wf_c72ae04c-a73/deploy-compat`
 - **KS-28**: `recheck-r2/R2-25`, `live-site/wf_0799ce99-16e/accounts:ACC-6`, `live-site/wf_0799ce99-16e/ops:F10`, `phase4/wf_9a01b336-48e/support-2`
-- **KS-29**: `live-site/wf_b98c2b6c-166/data:D1`, `live-site/wf_b98c2b6c-166/switchon:S1`, `3f/SERVE-5`, `3f/SERVE-6`, `3f/L4`, `3f/L11`, `3f/B2`, `3f/B6`, `3f/B8`, `3f/TR-3`, `3f/TR-4`, `3f/TR-5`, `3f/TR-6`, `3f/TR-7`, `3f/TR-8`, `3f/TR-12`, `3f/BUN2-1`, `3f/BUN2-2`, `3f/BUN2-3`, `3f/BUN2-5`, `3f/CS-2`, `3f/TRC2-2`, `3f/TRC2-3`, `3f/TRC2-6`, `3f/TRC2-7`, `3f/TRC2-10`, `3f/CRIT-2`, `example-mode/wf_33a88511-3e1/tests-ci-4`, `example-mode/wf_33a88511-3e1/tests-ci-5`, `example-mode/wf_33a88511-3e1/records-promotion-2`, `example-mode/wf_ce647f0d-9a8/guest-exposure-5`, `example-mode/wf_ce647f0d-9a8/tests-records-4`, `example-mode/wf_ce647f0d-9a8/tests-records-7`, `phase4/wf_9a01b336-48e/actions-5`, `phase4/wf_9a01b336-48e/deploy-1`, `phase4/wf_9a01b336-48e/page-tests-records-1`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/view-layer-shell-storage-order-test-misses-reexport`, `agents_20261215-beta/B1-02`, `agents_20261215-beta/B3-04`, `agents_20261227-crypto-audit/agent1-A6`
+- **KS-29**: `live-site/wf_b98c2b6c-166/data:D1`, `live-site/wf_b98c2b6c-166/switchon:S1`, `3f/SERVE-5`, `3f/SERVE-6`, `3f/L4`, `3f/L11`, `3f/B2`, `3f/B6`, `3f/B8`, `3f/TR-3`, `3f/TR-4`, `3f/TR-5`, `3f/TR-6`, `3f/TR-7`, `3f/TR-8`, `3f/TR-12`, `3f/BUN2-1`, `3f/BUN2-2`, `3f/BUN2-3`, `3f/BUN2-5`, `3f/CS-2`, `3f/TRC2-2`, `3f/TRC2-3`, `3f/TRC2-6`, `3f/TRC2-7`, `3f/TRC2-10`, `3f/CRIT-2`, `example-mode/wf_33a88511-3e1/tests-ci-4`, `example-mode/wf_33a88511-3e1/tests-ci-5`, `example-mode/wf_33a88511-3e1/records-promotion-2`, `example-mode/wf_ce647f0d-9a8/guest-exposure-5`, `example-mode/wf_ce647f0d-9a8/tests-records-4`, `example-mode/wf_ce647f0d-9a8/tests-records-7`, `phase4/wf_9a01b336-48e/actions-5`, `phase4/wf_9a01b336-48e/deploy-1`, `phase4/wf_9a01b336-48e/page-tests-records-1`, `wf_c72ae04c-a73/example-mode:wf_ce647f0d-9a8/view-layer-shell-storage-order-test-misses-reexport`, `agents_20261215-beta/B1-02`, `agents_20261215-beta/B3-04`
 - **KS-30**: `live-site/wf_b98c2b6c-166/switchon:S2`, `live-site/wf_b98c2b6c-166/switchon:S5`, `live-site/wf_0799ce99-16e/ops:F1`, `live-site/wf_0799ce99-16e/ops:F5`, `3f/TR-11`, `3f/W3`, `3f/BUN2-6`, `3f/TRC2-8`, `3f/CRIT-3`, `phase4/wf_9a01b336-48e/page-tests-records-5`, `wf_c72ae04c-a73/3f:TRC2-8`, `check/C1207/C1207-A02`, `check/C1207/C1207-B03`, `check/C1207/C1207-C05`, `check/C1207/C1207-F08`, `agents_20261215-beta/B5-08`
 - **KS-39**: `agents_20261227-crypto-audit/agent3-A3-6`

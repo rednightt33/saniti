@@ -3,7 +3,7 @@
 import { F, rma } from '../../edge-bff/terminal/src/calc/indicators.ts';
 import '../../edge-bff/terminal/src/calc/edgeIndicators.ts';
 import type { Bars } from '../src/bars.ts';
-import { KIND_NAMES, Series } from '../src/kinds.ts';
+import { KIND_SPECS, Series } from '../src/kinds.ts';
 import { loadBook, readBook } from '../src/setups.ts';
 import type { Setup } from '../src/setups.ts';
 
@@ -23,7 +23,7 @@ export function walk(seed: number, n: number, p0 = 62, vol = .00235, dec = 3, t0
 export const slice = (b: Bars, a: number, z: number): Bars => ({ t: b.t.slice(a, z), o: b.o.slice(a, z), h: b.h.slice(a, z), l: b.l.slice(a, z), c: b.c.slice(a, z) });
 export const without = (b: Bars, gone: (i: number) => boolean): Bars => { const k = b.t.map((_, i) => i).filter(i => !gone(i)); return { t: k.map(i => b.t[i]), o: k.map(i => b.o[i]), h: k.map(i => b.h[i]), l: k.map(i => b.l[i]), c: k.map(i => b.c[i]) } };
 export const series = (b: Bars, dec = 3) => new Series(b, dec);
-export const book = loadBook(KIND_NAMES);
+export const book = loadBook(KIND_SPECS);
 
 /** setups the engine does not run today, as data only: the proof that it is not four setups written by hand */
 export const EXTRA: Setup[] = readBook({ watch: [], setups: [
@@ -35,7 +35,7 @@ export const EXTRA: Setup[] = readBook({ watch: [], setups: [
   { id: 'up_a', name: 'Up A', version: 1, side: 'short', order: 'sequence', standby_hours: 12, hold_hours: 24, conditions: [
     { kind: 'outside_band', tf: '1h', side: 'above', ma: 50, lookback: 50, z: 2, at_least: 1, gap: 1 }, { kind: 'cross_swing', tf: '5m', side: 'below' },
     { kind: 'oscillator_level', tf: '5m', tuner: 3, side: 'above', level: 50 }, { kind: 'candle_pattern', tf: '5m', pattern: 'bear_engulfing', same_candle: true }],
-    stop: { from: 'since_first', min_pct: 1, max_pct: 2, close_tf: '1h', emergency_r: 2, overshoot: 1.75 }, target: { atr: 4, tf: '1h', length: 14 }, paper: { risk_pct: 1, max_leverage: 2 } }] }, KIND_NAMES).setups;
+    stop: { from: 'since_first', min_pct: 1, max_pct: 2, close_tf: '1h', emergency_r: 2, overshoot: 1.75 }, target: { atr: 4, tf: '1h', length: 14 }, paper: { risk_pct: 1, max_leverage: 2 } }] }, KIND_SPECS).setups;
 
 const JAM = 3600;
 const CFG: Record<string, any> = { merah_a: { ma: 50, lb: 50, min: 2, sb: 12, tu: 3, os: -50 }, merah_c: { ma: 26, lb: 50, min: 1, sb: 24, tu: 3, os: -50 }, merah_d: { ma: 26, lb: 50, min: 1, sb: 12, tu: 8, os: -40, two: true }, merah_e: { ma: 26, lb: 100, min: 2, sb: 12, tu: 3, os: -50 } };
