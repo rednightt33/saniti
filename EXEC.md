@@ -31222,6 +31222,11 @@ terakhir dipakai akun.
 | 4. Mesin dikunci | screener-table, broker-pnl-worker, pattern-worker dan alert-worker (satu untuk dua situs, UD341) berjalan dari branch `live`; sumbernya dihubungkan oleh user di dashboard (M514); mereka membaca terminal-api-live dengan kunci sendiri, karena layanan dari `live` tidak boleh bergantung pada unggahan beta (`live_branch_services.py`); salinan uji `<layanan>-beta` hanya saat hitungan berubah (alamatnya sudah diterima `config.py` `backend_hosts`) | `live_branch_services.py` 0 masalah; deploy beta percobaan tidak mengubah versi mesin |
 | 5. Naik ke live | beta dulu, lalu `live` maju ke komit yang dijalankan beta, mesin ikut pada saat yang sama; diuji dengan akun uji Free dan Paid selama pendaftaran masih tutup; jalan kembali dicatat | smoke, ukuran tahap 1 di situs live, uji akun |
 
+**Riset pola tamu, Free dan Paid (diminta user 2026-12-27: "Ini best practice bukan? ... Coba research dulu"; halaman resmi dibaca hari itu):** tamu melihat isi sebelum diminta masuk sesuai anjuran NN/g (nngroup.com/articles/login-walls);
+hak diperiksa di server pada setiap permintaan sesuai OWASP (Authorization Cheat Sheet). Yang tidak sejalan: paket Free. TradingView Basic, Finviz Free dan Koyfin Free memberi alat yang bisa dipakai dengan jumlah kecil (screener ada di TradingView dan Finviz, Koyfin 2 layar;
+1 sampai 2 watchlist), dan menjual kedalaman, jumlah, kecepatan, alert dan ekspor. Free EDGE hampir sama dengan tamu. Tidak ada halaman yang menyebut hak pengunjung tanpa akun.
+**Ditanyakan, terbuka:** Free (A) dipakai sungguhan dengan batas kecil (usulan), (B) tetap seperti sekarang, (C) tetap, ditambah masa coba Paid 7 hari. Menentukan New Screener untuk Free di tahap 2; juga terkait izin sumber data (UD2).
+
 **Aturan selama satu mesin:** halaman beta boleh lebih baru daripada mesinnya, jadi perubahan mesin naik lebih dulu daripada halaman yang memakainya. Penerbit data tetap satu untuk kedua situs: hanya boleh menambah (LIVE_PROMOTION.md bagian 2).
 
 **Di luar rencana ini:** pendaftaran dibuka, Privacy, Terms, kontak upgrade, pembayaran. Setiap deploy meminta konfirmasi sendiri.
