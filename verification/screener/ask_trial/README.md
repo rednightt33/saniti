@@ -50,7 +50,7 @@ The ten were written with the rule they try, so they show that it works, not how
 
 ## Slips of the hand, and short questions after a screen (27 December; params `"set": "typo"`, `"set": "follow"`)
 
-`typo.mjs`, 28 questions as people type them, without @ ("cari saham bang, infra", "saham batubra yang asngnya beli 3 hri", "yp, mandiri, asing"): DeepSeek High 28, Low 28. `follow.mjs`, 19 short questions after a screen ("semua radar", "bank", "lq45", and five that start anew): High 13 and Low 13 before ERRORS M1498, 19 and 18 after it. Since ERRORS M1499 it has 31: seven whole questions after screens of other things and five changes of the screen above: High 31, Low 30, half within 1.2 s, the longest 3.0 s. Look at the time and the words of each kind of question too, not only at the answers: M1498's line made whole questions take up to a minute.
+`typo.mjs`, 28 questions as people type them, without @ ("cari saham bang, infra", "saham batubra yang asngnya beli 3 hri", "yp, mandiri, asing"): DeepSeek High 28, Low 28. `follow.mjs`, 19 short questions after a screen ("semua radar", "bank", "lq45", and five that start anew): High 13 and Low 13 before ERRORS M1498, 19 and 18 after it. Since ERRORS M1499 it has 31: seven whole questions after screens of other things and five changes of the screen above: High 31, Low 31, half within 1.4 s, the longest 2.9 s. Look at the time and the words of each kind of question too, not only at the answers: M1498's line made whole questions take up to a minute.
 
 ## One stock beside the others, the same day (`like.mjs`; params `"set": "like"`)
 
