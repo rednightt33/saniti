@@ -1314,6 +1314,12 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1470 | Leaderboard's rank chart: the picked range lost its mark at the release, and named other stocks or broke the window when the ranking changed | KS-11 |
 | M1471 | Feature 02 "in about a minute": timed without its delete, which reads the whole 15 GB table; in the real round 17 minutes | KS-13, KS-39 |
 | M1472 | One sector index with a new member made the round read ten years of broker rows for all 76 indexes | KS-13 |
+| M1473 | The Terminal's index broker files kept the figures from before a round that rewrote older dates only (agents_20261227-data-r1) | KS-20, KS-24 |
+| M1474 | Terminal: a period's end past the broker data, days of 2023 without their year, a month's return over 43 months (agents_20261227-data-r1) | KS-16, KS-21 |
+| M1475 | Catalog texts behind the code: "no automatic worker" for tables every round computes (agents_20261227-data-r1) | KS-30 |
+| M1476 | "Foreign net 5D" counts the stock's own days and only the returns said so; Pattern Scan's time in the reader's clock (agents_20261227-data-r1) | KS-21, KS-24 |
+| M1477 | Intraday candles on another scale than the daily ones, around a split (agents_20261227-data-r1) | KS-19 |
+| M1478 | A stock back after 3.5 years: "5D" figures and patterns that reach over the suspension (agents_20261227-data-r1) | KS-16, KS-21 |
 | M1483 | "Semua radar" after a screen read as a new question, its conditions gone without a word (the user, 2026-12-27) | KS-21, KS-22 |
 | M1484 | An example drawn before the list of logos came kept its initials (the user, 2026-12-27) | KS-12 |
 | M1485 | A head of three lines beside those of two, a blank band over the short ones, and a logo lower than its code (the user, 2026-12-27) | KS-01, KS-02, KS-34 |

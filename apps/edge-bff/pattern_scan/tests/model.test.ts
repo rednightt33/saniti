@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { PATTERN_TYPES } from '../../chartpatterns/src/types.ts';
 import { orderRows } from '../../shared/table-sort.ts';
-import { clearOf,
+import { wibTime, clearOf,
   ALL_TYPES, anchorLabel, cmpKey, COLS, counts, dateTicks, defaultCmp, defaultFilters, FAMS, famN, fitY, fPct, fPrice, fRp, fTimes, geoOf, GLYPH,
   historyBars, homeX, homeY, joined, joinStep, keyLab, keyMin, limits, lineAt, match, ownTarget, parseKey, patOf, PATTERNS, periodOf, placeBox, pname, POLE_BYTES, POLE_CAP, POLE_TARGET_FACTOR,
   poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, shapeAnchors, SHAPES, shapeN, scanLeft, leftWords, waiting, slotsOf, STG, STG_G, stageRank, stageTag, stageWord, endOf, TFS, tfPlace, timeAt, type Box, type Poles,
@@ -62,6 +62,13 @@ describe('the catalogue: the engine\'s 32 types as 16 shapes in 6 families', () 
   });
 });
 
+describe('the time of the last screen (ERRORS M1476)', () => {
+  it('is the exchange\'s, whatever the reader\'s clock, past midnight too', () => {
+    expect(wibTime(new Date('2026-12-27T08:00:00Z'))).toBe('Sun 27 Dec 15:00 WIB');
+    expect(wibTime(new Date('2026-12-27T17:05:00Z'))).toBe('Mon 28 Dec 00:05 WIB');
+    expect(wibTime(new Date('x'))).toBe('—');
+  });
+});
 describe('the filters only hide what the screen found', () => {
   const F = defaultFilters();
   it('the default shows the active stages of every timeframe, pattern and direction', () => {

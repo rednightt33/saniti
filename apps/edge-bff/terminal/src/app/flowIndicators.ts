@@ -309,6 +309,9 @@ export const loadersHint = (shape: string) => `<p class="ldb-hint"><span>Click a
 const ADD_SVG = '<svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>';
 const ADDED_SVG = '<svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
 
+/** a period's end that follows the view, held to the last day the data has ('' : not known) (ERRORS M1474) */
+export const endWithin = (end: string, last: string) => last && last < end ? last : end;
+
 /** title(): the selects named elsewhere or not changing the number */
 const TITLE_SKIP = /^(scope|brokers|top|rank|ranking|side|plot|boards|investors|levels|lag|num_.*|den_.*)$/;
 /** EXEC-QA5-FIX (QA 2026-11-07, Q3/F3/F2-12): selects that say what the number is, named even at their default (FL15 lots
@@ -462,6 +465,8 @@ export function initFlowIndicators(ctx: Ctx) {
   const firstBrokerDay = () => { const d0 = M.broker?.dates?.[0], fb = firstBroker(); return d0 || (fb >= 0 ? dates[fb].slice(0, 10) : '') };
   /* D19: the last day with broker data */
   const lastBrokerDay = () => { const D = M.broker?.dates; if (D?.length) return String(D[D.length - 1]).slice(0, 10); const R = ctx.flowRows; if (R) for (let k = Math.min(R.N, dates.length) - 1; k >= 0; k--) if (R.has[k]) return dates[k].slice(0, 10); return '' };
+  /* a period that ends with the view: its last day with broker data, or the view's own end where that is earlier (M1474) */
+  const heldEnd = (end: string) => endWithin(end, lastBrokerDay());
   /* EXEC-QA5-FIX (QA Q2, F2-12): rows that pass the indicator's own board and investor choice in candles a..b */
   const filterHasRows = (p: any, a: number, b: number) => {
     const R = ctx.flowRows; if (!R) return true;
@@ -618,7 +623,8 @@ export function initFlowIndicators(ctx: Ctx) {
        the last broker day read backwards); the view, its first and last day with a candle */
     const day = (k: number, end = false) => ((end && !DAY && ctx.endDates?.[k]) || dates[k]).slice(0, 10), fb = firstBrokerDay();
     const from = isDay(p.start) ? dayText(p.start.slice(0, 10) < fb && !(pickedEnd(p) && pickedEnd(p)! < fb) ? fb : p.start.slice(0, 10)) : T && s0 >= 0 && s0 < dates.length ? dayText(day(s0)) : '';
-    const to = isDay(p.end) ? dayText(p.end.slice(0, 10)) : T && T.e >= 0 ? dayText(day(Math.min(T.e, dates.length - 1), true)) : '';
+    /* and to its last day with broker data: with the prices a day ahead the view ends on a candle these figures do not hold (ERRORS M1474) */
+    const to = isDay(p.end) ? dayText(p.end.slice(0, 10)) : T && T.e >= 0 ? dayText(heldEnd(day(Math.min(T.e, dates.length - 1), true))) : '';
     const inView = (p.start ?? 'view') === 'view' && (p.end ?? 'view') === 'view';
     const head = `<div class="ldb-head" data-drag="1"><b>Loaders</b><span class="ldb-when">${from && to ? esc(whenText(p, from, to)) : ''}</span>
       <span class="ldb-acts">${periodSwitch(inView, 'Choose a period on the chart (as Alt+B); off: the candles in view')}
@@ -774,7 +780,8 @@ export function initFlowIndicators(ctx: Ctx) {
     const of = DAY ? new Map<number, [number, number]>() : null; if (DAY) for (let i = 0; i < DAY.dayOf.length; i++) { const x = of!.get(DAY.dayOf[i]); if (x) x[1] = i; else of!.set(DAY.dayOf[i], [i, i]) }
     /* the period as read: from its first candle with broker data, as the box's head says it (the view may start before the data) */
     let s = T.s; while (s < T.e && !cx.rows.has[s]) s++;
-    return { shape, s, e:T.e, ents, zones, names:!!p.names, show:true, unit:word[0].toUpperCase() + word.slice(1), costWord:p.cost === 'model' ? 'Cost held' : 'Avg buy', candles:t => of ? of.get(t) ?? null : [t, t], day:t => dayText(((!DAY && ends?.[t]) || dates[t] || '').slice(0, 10)).replace(/ \d{4}$/, '') };
+    const oneYear = String(dates[s]).slice(0, 4) === String(dates[Math.min(T.e, dates.length - 1)]).slice(0, 4);   // a day of another year says it (M1474)
+    return { shape, s, e:T.e, ents, zones, names:!!p.names, show:true, unit:word[0].toUpperCase() + word.slice(1), costWord:p.cost === 'model' ? 'Cost held' : 'Avg buy', candles:t => of ? of.get(t) ?? null : [t, t], day:t => dayText(((!DAY && ends?.[t]) || dates[t] || '').slice(0, 10)).replace(/ \d{4}$/, y => oneYear ? '' : y) };
   };
   return FLOW_REG.indicators.map(r => {
     const F = flowFormat(r.unit, Number((r as any).decimals) || undefined), byKey = Object.fromEntries(r.params.map(q => [q.key, q]));
@@ -977,7 +984,7 @@ export function initFlowIndicators(ctx: Ctx) {
       return fixedStart ? u ?? firstVisible() : null;
     };
     /* FL51's end: "view" is the last candle in view the last computation used */
-    const endOf = (p: any, key: any = p): string => (p?.end ?? 'view') === 'view' ? usedOf(key)?.end ?? lastVisible() : pickedEnd(p) && untilLatest(p) ? lastBrokerDay() || String(p.end).slice(0, 10) : String(p.end).slice(0, 10);
+    const endOf = (p: any, key: any = p): string => (p?.end ?? 'view') === 'view' ? heldEnd(usedOf(key)?.end ?? lastVisible()) : pickedEnd(p) && untilLatest(p) ? lastBrokerDay() || String(p.end).slice(0, 10) : String(p.end).slice(0, 10);
     /* EXEC-BROKER-INV-PANEL: an indicator that counts from the first candle on screen (a fixed `start`) marks its 0 in the
        pane; the pane's own broker, board and investor buttons are the user's choice for Broker Inventory (2026-11-06) */
     const zeroLabel = r.place === 'pane' && fixedStart;

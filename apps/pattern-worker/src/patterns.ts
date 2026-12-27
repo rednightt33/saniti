@@ -175,7 +175,11 @@ export function runPatternChunk(task: PatternTask, snap: ThreadSnapshot, frame: 
     else tb = frame?.view(ticker);
     const n = tb ? tb.dates.length : 0;
     if (!tb || !n) { skip('no_bars'); continue }
-    const from = task.maxBars ? Math.max(0, n - task.maxBars) : 0;
+    // UD670: no pattern reaches over a suspension of more than 60 market days (screener core restart.ts), however long ago it ended
+    const back = snap.desc.restarts?.[ticker];
+    let from = task.maxBars ? Math.max(0, n - task.maxBars) : 0;
+    if (back) while (from < n && tb.dates[from].slice(0, 10) < back) from++;
+    if (from >= n) { skip('no_bars'); continue }
     const B = tb.bars, cut = <T>(xs: ArrayLike<T>) => Array.prototype.slice.call(xs, from) as T[];
     const bars: Bars = { T: tb.dates.slice(from), O: cut(B.O), H: cut(B.H), L: cut(B.L), C: cut(B.C), V: cut(B.V) };
     try {

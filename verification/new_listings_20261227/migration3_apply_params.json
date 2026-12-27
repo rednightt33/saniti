@@ -1,0 +1,18 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261227_050_catalog_round_rules_and_own_sessions.sql"
+ ],
+ "probes": [
+  [
+   "rules",
+   null,
+   "SELECT table_name, left(update_rule,150) FROM public.\"Table_Catalog\" WHERE update_rule LIKE 'Every Stockbit round after%' ORDER BY 1"
+  ],
+  [
+   "cols",
+   null,
+   "SELECT count(*), min(definition) FROM public.\"Column_Catalog\" WHERE table_name='Feature_06_Foreign_Domestic' AND definition LIKE '%not market days%'"
+  ]
+ ]
+}

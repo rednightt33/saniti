@@ -1,5 +1,18 @@
 # Database changelog
 
+## 2026-12-27 — UD640, UD668: Trade Flow's catalog text; Feature 02 and 06's batch refresh deletes by date (ERRORS M1471)
+
+- **The user's go (2026-12-27):** "Pasang Trade Flow kalau ujinya lulus"; "Percepatan 1 saja lakukan apabila ujinya lulus."
+- **Rehearsed** (`migration_job.py` DRYRUN, job `ce900fa1`, rolled back) with the check on real data: ten stocks (ANDA, BUAT, ELSA, HRUM, INDY, LSIP, MAPI, SCMA, SSMS, WSKT), a start date of its own each, refreshed with the new functions: all 20,090 Feature 02 rows (2,160 written again) and 579 Feature 06 rows (61) since 1 October equal those stored in every column but `calculated_at`; 4.5 s and 0.4 s.
+- **`20261227_030_trade_flow_daily_step_catalog.sql`** (sha256 `4a740358…`): `Table_Catalog.update_rule` of `IDX_Stock_Flow_Daily` names the round's step. **`20261227_040_feature_02_06_batch_delete_by_date.sql`** (sha256 `feac2562…`): `refresh_feature_02_batch`, `refresh_feature_06_batch` replaced (same rows, locks and formula; the delete reads by date). Applied 09:57 UTC and read back.
+- **DATABASE_SCHEMA.md:** unchanged (no table, column or signature).
+
+## 2026-12-27 — the Stockbit round `75a363d8`: the broker rows of BUAT, ANDA and WSKT, and what is computed from them (ERRORS M1465)
+
+- **The user pressed Run Now** (06:33 UTC); SUCCESS 09:50 UTC, with the fill of `3d865de1`. 976 rows into `IDX_Broker_Summary` for 9 to 23 December: BUAT 11 dates, ANDA 7, WSKT 1; no other code changed.
+- **Read back:** on all 19 stock-days the brokers' Regular lots x 100 equal the day's volume and buys equal sells; Features 05, 02, 03 and 06 hold each date; the IHSG's broker total equals the raw total on all 11 dates; Radar 20 dates again. IDXINFRA computed again from 2024-01-02 with WSKT's past (its cumulative nets since 2016).
+- **Times:** Feature 02 992 s (M1471), Feature 06 201 s, IHSG 437 s, the 76 others 7,753 s (M1472), Radar 68 s.
+
 ## 2026-12-27 — UD929: the AI Screener tab's right (IDX Postgres)
 
 - **The user's go (2026-12-27):** "Pasang ke beta" (RAILWAY_CHANGELOG.md holds the question).

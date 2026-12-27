@@ -28,6 +28,7 @@ import re
 from pathlib import Path
 
 import radar
+import restart
 
 SCHEMA = 1
 NAME = re.compile(r'watchlist-(stocks|radar)')
@@ -127,6 +128,10 @@ RADAR_FILTERS_SQL = (f'SELECT f.filter_id, f.column_label, f.name, f.position FR
 RADAR_SQL = (f"SELECT DISTINCT ticker, filter_id FROM {RADAR} WHERE trade_date = %(r)s AND status = 'hit' "
              'AND level = %(level)s AND gate = %(gate)s AND rule_version = public.feature_07_rule_version()')
 
+# UD670 (restart.py): the days each figure counts: a return or a volatility over n days needs the close before them too
+F01_NEEDS = (0, 0, 21, 6, 61, 20, 21, 60)       # close, 1D, 1M, 5D, 3M, volume to its 20-day average, volatility 20D, from the 60-day high
+F04_NEEDS = (15, 34, 28, 50, 200)               # RSI 14, MACD histogram (26 + 9), ADX 14 (twice), EMA 50, EMA 200
+F06_NEEDS = (0, 5, 20, 252)                     # foreign net 1D, 5D, 20D, the 5D rank among the stock's own 252
 CODE = hashlib.md5(Path(__file__).read_bytes()).hexdigest()
 MAINTAINED_BY = ('daily', 'backfill', 'watchlist')    # the modes that rebuild the file when its stamp changed
 UNAVAILABLE = 'Feature_07_Radar_Result, Feature_07_Radar_Filter or idx_event_annotation missing'
@@ -186,17 +191,18 @@ def build(run, as_of=None):
     n = len(tickers)
     vals = {k: [None] * n for k in KEYS}
     last, r1d, r1m = [None] * n, [None] * n, [None] * n
-    for t, close, d1, d20, d5, d60, volr, vol20, dd60 in run(F01_SQL, {'p': p}):
+    back = restart.read(run, p)                        # UD670: the stocks back after a long suspension
+    for t, close, d1, d20, d5, d60, volr, vol20, dd60 in (back.row(p, r, F01_NEEDS) for r in run(F01_SQL, {'p': p})):
         i = at[t]
         last[i], r1d[i], r1m[i] = num(close, 2), num(d1, 4), num(d20, 4)
         vals['r5d'][i], vals['r3m'][i], vals['volr'][i] = num(d5, 4), num(d60, 4), num(volr, 4)
         vals['vol20'][i], vals['dd60'][i] = num(vol20, 4), num(dd60, 4)
-    for t, rsi, macdh, adx, e50, e200 in run(F04_SQL, {'p': p}):
+    for t, rsi, macdh, adx, e50, e200 in (back.row(p, r, F04_NEEDS) for r in run(F04_SQL, {'p': p})):
         i = at[t]
         vals['rsi'][i], vals['macdh'][i], vals['adx'][i] = num(rsi, 4), num(macdh, 4), num(adx, 4)
         vals['ema50'][i], vals['ema200'][i] = num(e50, 4), num(e200, 4)
     if b:
-        for t, f1, f5, f20, fp5 in run(F06_SQL, {'b': b}):
+        for t, f1, f5, f20, fp5 in (back.row(b, r, F06_NEEDS) for r in run(F06_SQL, {'b': b})):
             i = at[t]
             vals['fn1'][i], vals['fn5'][i], vals['fn20'][i], vals['fp5'][i] = num(f1, 0), num(f5, 0), num(f20, 0), num(fp5, 2)
     trend = [[None] * len(dates) for _ in range(n)]

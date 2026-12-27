@@ -215,7 +215,7 @@ export function start(api: OverviewApi, view: HTMLElement, opts: { example?: boo
   function renderMapBar() {
     const u = uni(), n = inUni().filter(r => r.size != null && r.size > 0).length;
     // the foreign figures are of the broker date: named when it lags the price date (QA 2026-11-15)
-    const md = marketDate(), own = ST.mm === 'perf' ? ownDays(ST.cl) : '', fbNote = (own ? `<span title="${esc(ownDaysTip(ST.cl))}">${esc(own)}</span>${DOT}` : '') + (ST.cl === 'C' && ST.clr ? `${esc(M.rangeLabel(ST.clr.a, ST.clr.b))}${DOT}` : '')
+    const md = marketDate(), own = ownDays(ST.cl), fbNote = (own ? `<span title="${esc(ownDaysTip(ST.cl))}">${esc(own)}</span>${DOT}` : '') + (ST.cl === 'C' && ST.clr ? `${esc(M.rangeLabel(ST.clr.a, ST.clr.b))}${DOT}` : '')
       + (ST.mm === 'fb' && lagging() && md ? `foreign net to ${esc(M.dateLabel(md))}${DOT}` : '');
     $('#tbar').innerHTML = `<span>Metric</span>${seg('mm', [['perf', 'Performance'], ['fb', 'Foreign buy']], 'Market map metric')}<span class="sp"></span><span class="sum">${fbNote}${n} stocks${DOT}size: <b>${esc(M.sizeLabel(day.size_basis))}</b></span>`;
     $('#tper').innerHTML = `<span>Period</span>${seg('cl', [['1D', '1D'], ['5D', '5D'], ['1M', '1M'], ['C', 'Custom']], 'Market map period')}`;

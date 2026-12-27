@@ -32,7 +32,7 @@ import { headRow, watchHeadRow } from './headrow.ts';
 import { logosArrived, wireLogos } from './logos.ts';
 import { poleStore } from './poles.ts';
 import { makeSplit } from './split.ts';
-import { ALL_TYPES, andList, defaultFilters, DIRS, esc, FAMS, keyLab, LIQ, leftWords, listCols, match, NEAR, parseKey, dayLab, PATTERNS, PBY, pglyph, plural, PROFS, readRows, rowKey, scanLeft, waiting, sectorsOf, STAGES, STG, STG_G, TFS, tfList, tfOrder, TGT, VOL, type Filters } from './model.ts';
+import { ALL_TYPES, andList, defaultFilters, DIRS, esc, FAMS, keyLab, LIQ, leftWords, listCols, match, NEAR, parseKey, dayLab, PATTERNS, PBY, pglyph, plural, PROFS, readRows, rowKey, scanLeft, wibTime, waiting, sectorsOf, STAGES, STG, STG_G, TFS, tfList, tfOrder, TGT, VOL, type Filters } from './model.ts';
 import { makeTable } from './table.ts';
 import type { Bars, PatternScanApi, Profile, Result, Row, Shares, Tf } from './types.ts';
 
@@ -222,7 +222,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     if (!r) { p.hidden = true; return }
     const tfs = tfOrder(Object.keys(r.timeframes) as Tf[]), d1 = r.timeframes['1D'], newest = tfs.map(t => r.timeframes[t]!.as_of).sort().pop() || '';
     $('pPriceT').textContent = `Prices to ${dayLab(parseKey(d1?.as_of || newest).d)}`;
-    const at = S.scanAt ? `${dayLab(new Date(Date.UTC(S.scanAt.getFullYear(), S.scanAt.getMonth(), S.scanAt.getDate())))} ${String(S.scanAt.getHours()).padStart(2, '0')}:${String(S.scanAt.getMinutes()).padStart(2, '0')}` : '—';
+    const at = S.scanAt ? wibTime(S.scanAt) : '—';
     const facts = tfs.map(t => { const x = r.timeframes[t]!, sk = x.skipped.reduce((a, b) => a + b.count, 0); return `${t} bars to ${keyLab(x.as_of)}: ${x.scanned.toLocaleString('en-US')} of ${x.stocks.toLocaleString('en-US')} stocks scanned${sk ? ` (${sk} skipped: ${x.skipped.map(s => `${s.count} ${s.reason.replace(/_/g, ' ')}`).join(', ')})` : ''}` });
     p.title = `Last screen ${at} · ${tfList(tfs)} · profile ${r.profile === 'loose' ? 'Loose' : 'Strict'}. ${facts.join('; ')}. The filters only hide what this screen found.`;
     p.hidden = false;

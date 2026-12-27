@@ -272,14 +272,17 @@ export function trailPlot(T: TrailPoint[], lim: number, hover = -1, o: { S?: num
     // the newest point first (it leads), then the first point's date unless it sits on the newest one (QA F4: "now" over
     // "20 Oct" at 0, 0), then the point under the pointer
     const near = Math.hypot(sx(fr.p.x) - sx(l.p.x), sy(fr.p.y) - sy(l.p.y)) < 16;
-    lab(l.p, l.i, l.i === last ? 'now' : dayOf(l.p.d), 'fdw-l now');
-    if (ok.length > 1 && !near) lab(fr.p, fr.i, dayOf(fr.p.d), 'fdw-l');
-    if (hover >= 0 && hover !== l.i && !T[hover]?.empty && (hover !== fr.i || near)) lab(T[hover], hover, dayOf(T[hover].d), 'fdw-l hl');
+    const day = trailDays(T);
+    lab(l.p, l.i, l.i === last ? 'now' : day(l.p.d), 'fdw-l now');
+    if (ok.length > 1 && !near) lab(fr.p, fr.i, day(fr.p.d), 'fdw-l');
+    if (hover >= 0 && hover !== l.i && !T[hover]?.empty && (hover !== fr.i || near)) lab(T[hover], hover, day(T[hover].d), 'fdw-l hl');
     return '';
   }, !!o.S);
   return { ...g, html:`<span class="fdm-ytl">Domestic (% of total buy) ↑</span>` + g.html };
 }
-export { dayOf as trailDay };
+/** the trail's dates as its map and its table write them: "05 May", with the year when the trail crosses one ("05 May 23", as the
+    Broker Inventory's axis: a stock back from a suspension has 2023 beside 2026, ERRORS M1474) */
+export const trailDays = (T: readonly { d: string }[]) => T.length && T[0].d.slice(0, 4) !== T[T.length - 1].d.slice(0, 4) ? (d: string) => `${dayOf(d)} ${d.slice(2, 4)}` : dayOf;
 
 /** the point a pointer at (mx, my) of the map's svg is on: the one whose middle is nearest, within `reach` px; where two
     are as near, the later one (it is drawn on top); -1 for none. The one rule of the map for what the pointer is on: the
