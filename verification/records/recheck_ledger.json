@@ -62476,7 +62476,7 @@
    "finding": "To check: every way two to four conditions are joined, under All, Any and At least, against each condition alone; a group with one of its conditions switched off, taken out, removed and put back; the window of + Or for the same indicator and for another; a saved screen opened again; Include and Exclude in each list, a name moved from one side to the other, both sides at once; None for the Radar with one list and with several; a signal that did not appear, for a stock without the figure; Open in Screener from the AI; the frame of joined conditions on a real phone; the questions of joined.mjs in other words.",
    "errors": [],
    "fix_commits": [
-    "FIXSHA"
+    "03b36a35b"
    ],
    "fix_note": "apps/edge-bff/shared/screen-parts.ts, apps/screener-table (screen.ts, chat.ts, words.ts, ask.ts), apps/edge-bff/screener2 (page.ts, menus.ts), apps/edge-bff/ai_screener (view.ts, page.ts, without.ts)",
    "runs_on": "branch",
@@ -62501,7 +62501,7 @@
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "fix_commits": [
-    "FIXSHA"
+    "03b36a35b"
    ],
    "from": "fix",
    "key": "errors/M1508",
@@ -62526,7 +62526,7 @@
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "fix_commits": [
-    "FIXSHA"
+    "03b36a35b"
    ],
    "from": "fix",
    "key": "errors/M1509",
