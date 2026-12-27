@@ -36,6 +36,7 @@ LIST = os.environ.get("ARCHIVE_LIST", "https://s3-ap-northeast-1.amazonaws.com/d
 FUTURES, SPOT = "data/futures/um", "data/spot"
 # a pair the archive names otherwise than TradingView (asset_venue.venue_symbol)
 ARCHIVE_NAME = {"BIANRENSHENGUSDT": "币安人生USDT"}
+TV_NAME = {there: ours for ours, there in ARCHIVE_NAME.items()}
 QUIET_DAYS, JUMP = 7, 3.0                          # another coin under the same code (ERRORS M1038)
 OFF, OFF_SHARE = 0.10, 0.05                        # a day's close this far from the asset's own; the share of such days that holds a contract
 SAME_SHARE = 0.995                                 # spot hours that equal the stored candle
@@ -293,24 +294,27 @@ FROM (SELECT *, concat_ws('; ', CASE WHEN n < want THEN want - n || ' hours with
                           CASE WHEN oi < n THEN n - oi || ' hours without open interest' END, CASE WHEN global < n THEN n - global || ' hours without the global ratio' END,
                           CASE WHEN top < n THEN n - top || ' hours without the top trader ratios' END) AS why
       FROM (SELECT asset_key, dataset, m::date AS month, (extract(epoch FROM least(m + interval '1 month', hi + interval '1 hour') - greatest(m, lo)) / 3600)::int AS want, n, oi, global, top
-            FROM (SELECT asset_key, dataset, min(lo) AS lo, max(hi) AS hi FROM month_count GROUP BY 1, 2) s
+            FROM (SELECT asset_key, dataset, CASE WHEN EXISTS (SELECT 1 FROM asset_derivative_quality q WHERE q.asset_key = month_count.asset_key AND q.dataset = month_count.dataset)
+                         THEN %(since)s ELSE min(lo) END AS lo, max(hi) AS hi FROM month_count GROUP BY asset_key, dataset) s
             CROSS JOIN LATERAL generate_series(date_trunc('month', lo), hi, interval '1 month') m
             CROSS JOIN LATERAL (SELECT coalesce(sum(c.n), 0)::int AS n, sum(c.oi)::int AS oi, sum(c.global)::int AS global, sum(c.top)::int AS top
                                 FROM month_count c WHERE c.asset_key = s.asset_key AND c.dataset = s.dataset AND c.m = m.m) x) y) z"""
 
 
-def quality(conn) -> None:
-    """One row per asset, data set and month, written again whole."""
+def quality(conn, since: datetime | None = None) -> None:
+    """One row per asset, data set and month, written again whole, or from the month of `since` on: the live service's days touch no older one."""
+    since = since and since.astimezone(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     with conn.transaction():
         conn.execute("SET LOCAL timezone = 'UTC'")
         conn.execute("SET LOCAL work_mem = '64MB'")
         conn.execute("""CREATE TEMP TABLE month_count ON COMMIT DROP AS
             SELECT k.asset_key, 'FUTURES_1H' AS dataset, date_trunc('month', bar_time) AS m, count(*) AS n, count(open_interest) AS oi, count(global_account_ratio) AS global,
                    count(*) FILTER (WHERE top_account_ratio IS NOT NULL AND top_position_ratio IS NOT NULL) AS top, min(bar_time) AS lo, max(bar_time) AS hi
-            FROM asset_derivative_1h JOIN asset_derivative_contract k USING (contract_key) GROUP BY 1, 3
-            UNION ALL SELECT asset_key, 'SPOT_TAKER_1H', date_trunc('month', bar_time), count(*), NULL, NULL, NULL, min(bar_time), max(bar_time) FROM asset_taker_1h GROUP BY 1, 3""")
-        conn.execute("DELETE FROM asset_derivative_quality")
-        conn.execute(QUALITY)
+            FROM asset_derivative_1h JOIN asset_derivative_contract k USING (contract_key) WHERE bar_time >= %(since)s GROUP BY 1, 3
+            UNION ALL SELECT asset_key, 'SPOT_TAKER_1H', date_trunc('month', bar_time), count(*), NULL, NULL, NULL, min(bar_time), max(bar_time)
+            FROM asset_taker_1h JOIN asset_catalog USING (asset_key) WHERE bar_time >= %(since)s GROUP BY 1, 3""", {"since": since or "-infinity"})
+        conn.execute("DELETE FROM asset_derivative_quality WHERE month >= %s", (since or "-infinity",))
+        conn.execute(QUALITY, {"since": since})             # a series with older months left counts this one from its start
 
 
 def run(url: str, conn, run_id: str, cutoff: datetime) -> None:

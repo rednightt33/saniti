@@ -233,8 +233,9 @@ def write_closed(conn, state: State, items: list[dict], now: float) -> dict:
 
 def bars(x: dict, series: str, since: int) -> dict[int, tuple] | None:
     """An hourly series of TradingView, time -> (open, high, low, close, volume); None when it did not answer or has no such series."""
+    name = d.TV_NAME.get(x["contract"], x["contract"])
     try:
-        return {b[0]: b[1:] for b in tv.fetch_bars(f"BINANCE:{x['contract']}.P{series}", "1h", since=since, page=max(10, min(2000, int(time.time() - since) // HOUR + 5)), timeout=30)[0]}
+        return {b[0]: b[1:] for b in tv.fetch_bars(f"BINANCE:{name}.P{series}", "1h", since=since, page=max(10, min(2000, int(time.time() - since) // HOUR + 5)), timeout=30)[0]}
     except Exception as e:  # noqa: BLE001 - no such series, no connection, no answer: the next time
         say("no_series", asset=x["asset_id"], series=series or "price", error=type(e).__name__)
         return None
@@ -374,7 +375,7 @@ def correct_futures(conn, x: dict, start: int) -> dict:
 def correct_spot(conn, x: dict, start: int) -> dict:
     name, day = x["pair"], f"{stamp(start):%Y-%m-%d}"
     url = f"{d.FILES}/{d.SPOT}/daily/klines/{name}/1h/{name}-1h-{day}.zip"
-    candles = d.candle_rows(urllib.parse.quote(url, safe=":/"))
+    candles = d.candle_rows(url)
     rows = [spot_row(x, t, b) for t, b in candles.items() if b[4] > 0]
     had = {r[0]: r[1:] for r in conn.execute("SELECT bar_time, volume, taker_buy_volume FROM asset_taker_1h WHERE asset_key = %s AND bar_time >= %s AND bar_time < %s",
                                              (x["asset_key"], stamp(start), stamp(start + DAY)))}
@@ -389,7 +390,7 @@ def correct_spot(conn, x: dict, start: int) -> dict:
 
 def correct(conn, pool, items: list[dict], now: float) -> int:
     """Every day whose files are out since the last one read, day by day and per coin; a month's funding once its file is out."""
-    today, n = int(now) // DAY * DAY, 0
+    today, n, since = int(now) // DAY * DAY, 0, now
     for x in items:
         for kind, column, run in (("futures", "until", correct_futures), ("spot", "spot_until", correct_spot)):
             while (kind == "futures" or x["pair"]) and x[column] + DAY <= today:
@@ -402,18 +403,19 @@ def correct(conn, pool, items: list[dict], now: float) -> int:
                     say("file_failed", asset=x["asset_id"], kind=kind, day=stamp(start).date(), error=type(e).__name__)
                     break
                 say("corrected", asset=x["asset_id"], kind=kind, day=stamp(start).date(), **facts)
-                x[column], n = start + DAY, n + 1
-        month = stamp(today).replace(day=1)
-        last = stamp(month.timestamp() - DAY)
-        name = x["contract"]
-        if x["funding_until"] and x["funding_until"] < last.timestamp() and archive.get(f"{d.FILES}/{d.FUTURES}/monthly/fundingRate/{name}/{name}-fundingRate-{last:%Y-%m}.zip"):
-            result = d.load(conn, pool, "FUNDING", x, f"live-{last:%Y%m}", stamp(int(now) // HOUR * HOUR))
-            say("corrected", kind="funding", **result)
-            x["funding_until"] = conn.execute("SELECT extract(epoch FROM max(last_time))::bigint FROM asset_derivative_log WHERE asset_key = %s AND dataset = 'FUNDING' AND status = 'SUCCESS'",
-                                              (x["asset_key"],)).fetchone()[0]
-            n += 1
+                x[column], n, since = start + DAY, n + 1, min(since, start - HOUR)              # its first reading belongs to the hour before
+        last, name = stamp(stamp(today).replace(day=1).timestamp() - DAY), x["contract"]
+        try:
+            if x["funding_until"] and x["funding_until"] < last.timestamp() and archive.get(f"{d.FILES}/{d.FUTURES}/monthly/fundingRate/{name}/{name}-fundingRate-{last:%Y-%m}.zip"):
+                result = d.load(conn, pool, "FUNDING", x, f"live-{last:%Y%m}", stamp(int(now) // HOUR * HOUR))
+                say("corrected", kind="funding", **result)
+                x["funding_until"] = conn.execute("SELECT extract(epoch FROM max(last_time))::bigint FROM asset_derivative_log WHERE asset_key = %s AND dataset = 'FUNDING' AND status = 'SUCCESS'",
+                                                  (x["asset_key"],)).fetchone()[0]
+                n += 1
+        except (OSError, ValueError) as e:                      # this coin the next time; the others go on
+            say("file_failed", asset=x["asset_id"], kind="funding", day=last.date(), error=type(e).__name__)
     if n:
-        d.quality(conn)                                         # shortcut: counts every month again; keep to the running months when 322 coins make it slow
+        d.quality(conn, stamp(since))
     return n
 
 

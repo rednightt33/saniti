@@ -329,6 +329,45 @@ def test_a_months_funding_file_replaces_the_live_rates(conn, world):
 
 
 @needs_pg
+def test_a_pair_in_any_script_is_read_everywhere_and_one_bad_file_stops_nobody(conn, world, monkeypatch):
+    """币安人生USDT: TradingView has its Latin name, Binance's address needs it percent encoded (it ended the service on the first of a month)"""
+    asked, real, seen = [], world.fetch_bars, []
+    conn.execute("UPDATE asset_derivative_contract SET contract = '币安人生USDT', multiplier = 1")
+    items = worker.scope(conn)
+    monkeypatch.setattr(tv, "fetch_bars", lambda symbol, *a, **k: asked.append(symbol) or real(symbol, *a, **k))
+    worker.bars(items[0], "_OI", D0)
+    assert asked == ["BINANCE:BIANRENSHENGUSDT.P_OI"]
+    monkeypatch.undo()
+
+    def urlopen(request, timeout):
+        seen.append(request.full_url)
+        raise UnicodeError if "fundingRate" in request.full_url else archive.urllib.error.HTTPError(request.full_url, 404, "", {}, None)
+    monkeypatch.setattr(archive.urllib.request, "urlopen", urlopen)
+    with ThreadPoolExecutor(2) as pool:
+        assert worker.correct(conn, pool, items + [dict(items[0])], int(datetime(2027, 1, 2, tzinfo=timezone.utc).timestamp())) == 0
+    assert all(u.isascii() for u in seen) and sum("fundingRate" in u for u in seen) == 2
+
+
+@needs_pg
+def test_the_quality_of_the_touched_months_equals_a_whole_count(conn, world):
+    start = int(datetime(2026, 11, 20, 5, tzinfo=timezone.utc).timestamp())
+    item = worker.scope(conn)[0]
+    hours = [t for t in range(start, D0 + 9 * HOUR, HOUR) if t not in (D0 - 30 * DAY, D0 - DAY, int(datetime(2026, 12, 1, tzinfo=timezone.utc).timestamp()))]
+    worker.many(conn, worker.INSERT_1H, [worker.futures_row(item, t, bar()) for t in hours])
+    worker.many(conn, worker.INSERT_SPOT, [worker.spot_row(item, t, bar()) for t in hours])
+    read = lambda: conn.execute("SELECT asset_key, dataset, month, hours_expected, hours, open_interest_hours, status, remark FROM asset_derivative_quality ORDER BY 1, 2, 3").fetchall()   # noqa: E731
+    d.quality(conn)
+    whole = read()
+    assert len(whole) == 4
+    conn.execute("UPDATE asset_derivative_quality SET hours = 1 WHERE month = '2026-12-01'")
+    d.quality(conn, stamp(D0))
+    assert read() == whole
+    conn.execute("DELETE FROM asset_derivative_quality")
+    d.quality(conn, stamp(start))
+    assert read() == whole
+
+
+@needs_pg
 def test_a_tick_keeps_what_a_database_away_could_not_take(conn, world, monkeypatch):
     items, s = worker.scope(conn), State(T - 60)
     one_hour(s)
