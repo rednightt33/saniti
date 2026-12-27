@@ -4,20 +4,20 @@ import type { Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import { DAY, windowOf } from './bars.ts';
 import type { Bars } from './bars.ts';
 import type { Item, Kind } from './catalog.ts';
-import type { Computed } from './compute.ts';
+import type { Computed, Values } from './compute.ts';
 import { crossed, read, sig } from './read.ts';
 import type { Cross, Reading } from './read.ts';
 
 export interface Read { k: string; kind: Kind; r: Reading; cross?: Cross }
 export type Readings = Map<string, Read[]>;
+export function readOne(x: Item, v: Values, bars: Bars, tf: string): Read[] {
+  const n = windowOf(tf), got: Read[] = [];
+  x.outs.forEach(o => { const r = read(o.kind, v[o.k], bars.c, n); if (!r) return; const cross = o.kind === 'figure' && x.guides.length && got.every(g => g.kind !== 'figure') ? crossed(v[o.k], x.guides, n) : null; got.push({ k: o.k, kind: o.kind, r, ...(cross ? { cross } : {}) }) });
+  return got;
+}
 export function readAll(items: readonly Item[], c: Computed, bars: Bars, tf: string): Readings {
-  const n = windowOf(tf), out: Readings = new Map();
-  for (const x of items) {
-    const v = c.values.get(x.key); if (!v) continue;
-    const got: Read[] = [];
-    x.outs.forEach(o => { const r = read(o.kind, v[o.k], bars.c, n); if (!r) return; const cross = o.kind === 'figure' && x.guides.length && got.every(g => g.kind !== 'figure') ? crossed(v[o.k], x.guides, n) : null; got.push({ k: o.k, kind: o.kind, r, ...(cross ? { cross } : {}) }) });
-    if (got.length) out.set(x.key, got);
-  }
+  const out: Readings = new Map();
+  for (const x of items) { const v = c.values.get(x.key), got = v ? readOne(x, v, bars, tf) : []; if (got.length) out.set(x.key, got) }
   return out;
 }
 

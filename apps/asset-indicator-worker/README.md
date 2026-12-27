@@ -1,6 +1,6 @@
 # asset-indicator-worker: every EDGE indicator of a coin, per timeframe, right now (EXEC-AI-TRADER stage 1)
 
-A private service that holds, for every coin with a perpetual contract, a **sheet**: each indicator of the Terminal's two registries (I01-I68 and DV01-DV17) on 5m, 15m, 1h, 4h and 1D, read on closed
+A private service that holds, for every coin with a perpetual contract, a **sheet**: each indicator of the Terminal's two registries but the chart patterns (I01-I67 and DV01-DV17) on 5m, 15m, 1h, 4h and 1D, read on closed
 candles and set beside the coin's own last 30 days. It is what an AI trader reads before it decides; nothing in it decides. It has no database, places no order and calls no model.
 
 **Deployed in `dev`** since 2026-12-27 (RAILWAY_CHANGELOG.md): private, `asset-indicator-worker.railway.internal:8080`. Nobody calls it yet but its check. "Deploy" below holds how it was put there.
@@ -53,9 +53,13 @@ Outside them, 2026-12-28, by the author: 17 values (RSI, EMA, SMA, MACD, ATR, Bo
 
 On Railway with 11 coins (2026-12-27, 20 minutes): 518 MB on average and 0.12 of a processor, about $7.4 a month (RAM $10 per GB, processor $20 per vCPU and month).
 
-**Trial, not deployed:** of what is kept, two thirds were the contract's rows, held as rows. They are now kept as columns of numbers and laid out only for a timeframe whose contract changed. In a sandbox, side by side with the version before, 11 coins, five candles: 606 to 365 MB on average (222 to 81 MB
-kept on the heap), 12.0 to 13.7 s of processor per candle. 13,248 pieces of the sheets at nine moments of a moving market: none differs. The heap is capped at 256 MB (`Dockerfile`): the version before dies under that cap, so the two go together. Room for about 20 coins by the measured 6.5 MB of heap a coin;
-measure again before more. A smaller cap or `--max-semi-space-size=8` saves 25 to 50 MB more and costs more processor than it saves.
+**Leaner since 2026-12-28** (the user: "setuju dengan penghematan, pattern scan kita takeout dulu entirely"). Side by side with the version before, 11 coins, a sandbox: 592 to 307 MB on average, 12.6 to 9.0 s of processor per 5-minute candle. What it took:
+- The contract's rows were two thirds of all that is kept: they are held as columns of numbers and laid out as rows only for a timeframe whose contract changed (`src/room.ts` `pack`, `rowsOf`, `contractMark`).
+- An indicator is read as soon as it is computed and its values let go (`src/compute.ts` `read`): half of the processor went to clearing memory that held all of them at once.
+- The chart patterns are out: 40 % of the time of the formulas.
+- The heap is capped at 256 MB and cleared by one thread (`Dockerfile`). The version before dies under that cap. 77 MB of it is kept with 11 coins, 6.5 MB a coin: room for about 20, measure before more.
+
+Every other piece of the sheets is the same: 13,113 at nine moments of a moving market, none differs.
 
 ## Deploy
 

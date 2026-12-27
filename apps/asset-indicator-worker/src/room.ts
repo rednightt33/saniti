@@ -10,13 +10,13 @@ import type { Bars } from './bars.ts';
 import { itemOf, ITEMS } from './catalog.ts';
 import type { Item } from './catalog.ts';
 import { compute, yearBarsOf } from './compute.ts';
-import type { Computed } from './compute.ts';
+import type { Input } from './compute.ts';
 import { NotSupported } from './files.ts';
 import type { Instrument, Published } from './files.ts';
 import { join } from './live.ts';
 import type { Contract5m, Live } from './live.ts';
 import { sig } from './read.ts';
-import { change, just, loaders, odd, readAll } from './sheet.ts';
+import { change, just, loaders, odd, readOne } from './sheet.ts';
 import type { Loaders, Readings } from './sheet.ts';
 
 export interface Sources { tickers: () => Promise<string[]>; files: (ticker: string, have: string) => Promise<Published | null>; live: (ticker: string) => Promise<Live>; glance: (tickers: readonly string[]) => Promise<string[]> }
@@ -83,13 +83,13 @@ export class Room {
       const yearBars = p.yearBars[tf] ?? yearBarsOf(TF_S[tf]), mark = markOf(p.stamp, bars, j.live);
       const q = { tf, bars, contract: null, frames, yearBars };
       // an indicator that reads a longer timeframe (EDGE SMI Multitimeframe) is computed again when a candle of that one closes
-      const others = [...joined].filter(([k]) => TF_S[k] > TF_S[tf] && READ.has(k)).map(([, x]) => x.bars.t.at(-1)).join(), price = was?.price.mark === mark + others ? was.price : side(mark + others, PRICE, compute(q, PRICE), bars, tf);
+      const others = [...joined].filter(([k]) => TF_S[k] > TF_S[tf] && READ.has(k)).map(([, x]) => x.bars.t.at(-1)).join(), price = was?.price.mark === mark + others ? was.price : side(mark + others, PRICE, q);
       let contract = was?.contract ?? null, contractAt = was?.contractAt ?? null;
       if (p.contract) {
         // a candle whose last 5 minutes are not closed yet is not summed from the ones before: it is not known, and read a moment later
         const end = Math.max(live.contract.through, c.rows.get(tf)!.end), whole = bars.t.filter(t => t + TF_S[tf] <= end), mark = contractMark(p.stamp, bars, whole, TF_S[tf], live.contract);
         if (contract?.mark !== mark) {
-          const f = this.contractOn(c, tf, bars, whole, live.contract); contract = side(mark, CONTRACT, compute({ ...q, contract: f.figures }, CONTRACT), bars, tf); contractAt = f.at;
+          const f = this.contractOn(c, tf, bars, whole, live.contract); contract = side(mark, CONTRACT, { ...q, contract: f.figures }); contractAt = f.at;
           if (tf === '1h') c.loaders = f.at ? [7, 30].map(d => loaders(f.rows, f.at!, d)).filter((x): x is Loaders => !!x) : [];
         }
       }
@@ -129,8 +129,9 @@ export class Room {
       coins: [...this.coins.values()].map(c => ({ ticker: c.ticker, error: c.error, frames: [...c.frames.values()].map(f => ({ tf: f.tf, candles: f.bars.t.length, ...this.clock(f, now), gap: f.gap, ms: Math.round(f.price.ms + (f.contract?.ms ?? 0)), failed: [...f.price.failed, ...(f.contract?.failed ?? [])].map(x => x.key) })) })), rss_mb: Math.round(process.memoryUsage().rss / 1048576) };
   }
 }
-function side(mark: string, items: readonly Item[], c: Computed, bars: Bars, tf: string): Side {
-  return { mark, readings: readAll(items, c, bars, tf), failed: c.failed, ms: Object.values(c.ms).reduce((a, b) => a + b, 0) };
+function side(mark: string, items: readonly Item[], q: Input): Side {
+  const readings: Readings = new Map(), c = compute(q, items, (x, v) => { const got = readOne(x, v, q.bars, q.tf); if (got.length) readings.set(x.key, got) });
+  return { mark, readings, failed: c.failed, ms: Object.values(c.ms).reduce((a, b) => a + b, 0) };
 }
 /** what a reading of the candles depends on: the publication and every live candle */
 function markOf(stamp: string, b: Bars, live: number): string { const n = b.t.length; let s = `${stamp}|${n}|${b.t[n - 1]}`; for (let i = n - live; i < n; i++) s += `|${b.o[i]},${b.h[i]},${b.l[i]},${b.c[i]},${b.v[i]}`; return s }
