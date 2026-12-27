@@ -1,8 +1,6 @@
 {
  "dry_run": true,
  "tickers": [
-  "ANDA",
-  "BUAT",
   "WSKT"
  ],
  "workers": 2,

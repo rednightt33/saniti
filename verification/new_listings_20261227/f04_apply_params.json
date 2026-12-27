@@ -2,8 +2,7 @@
  "write_from": "2026-12-27",
  "full_tickers": [
   "ANDA",
-  "BUAT",
-  "WSKT"
+  "BUAT"
  ],
  "processes": 2,
  "dry_run": false,

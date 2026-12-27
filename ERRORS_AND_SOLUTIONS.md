@@ -25569,6 +25569,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** not fixed; the check only read.
 - **Lesson for new data:** a list others read needs a process that keeps it current, and a row dropped for not being on it is told to a person, not only to a log.
 
+### M1466 — The price tool refused a stock's history that had not changed: TradingView gives two versions of one adjusted volume, a fraction of a share apart (found 2026-12-27 while adding WSKT; fixed in the tool; tested by its author only)
+
+- **Symptom:** `scripts/backfill_idx_price_ticker.py` refused WSKT's write twice: "Source fingerprint differs from approved preflight; no write performed". Nothing was written.
+- **Verified root cause (two full recordings of 1,290 bars):** one value differs, the volume of 2020-12-02: 168826597.0 in one, 168826597.89452836 in the other. Within one job every answer is equal (40 of 40); which version comes changes from job to job, so it goes with the server that answers. The tool's fingerprint compared every digit.
+- **General class:** an equality check on numbers a source computes. It can meet every stock whose history is adjusted for a split or a rights issue (volumes then have fractions); not one that was never adjusted, such as BUAT and ANDA.
+- **Solution (permanent):** the fingerprint takes dates, prices and bar times as given and the volume to six significant digits (`source_fingerprint`). Both recordings now give one mark.
+- **Covers / does not cover:** every later history written with this tool. A changed price, date or a volume that really changed is refused as before.
+- **Tests:** `scripts/tests/test_price_fingerprint.py`.
+- **Status:** in the tool since this commit; it runs by hand only, nothing to deploy; tested by its author only.
+- **Lesson:** before a guard is passed or lowered, record both answers and look at what differs.
+
 ### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)
 
 - **Symptom:** (1) a drag across the rank chart fills the table with the stocks of the range, and the grey band goes when the button is released: "di bagian screenshot 1 ini kita tidak tahu bagian mana ini in terms of the posisi". (2) With a range picked over 1D, pressing 1M keeps "112 stocks" and names others (AVJL → AEUK became AXOU → AJEC, made-up data). (3) With a range at the low end picked over 1M (595 stocks), pressing 1D (557) empties the window: "Waiting for data. Cannot read properties of undefined (reading 't')", with a Try again that gives the same.
