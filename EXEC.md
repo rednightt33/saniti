@@ -31227,6 +31227,10 @@ hak diperiksa di server pada setiap permintaan sesuai OWASP (Authorization Cheat
 1 sampai 2 watchlist), dan menjual kedalaman, jumlah, kecepatan, alert dan ekspor. Free EDGE hampir sama dengan tamu. Tidak ada halaman yang menyebut hak pengunjung tanpa akun.
 **Ditanyakan, terbuka:** Free (A) dipakai sungguhan dengan batas kecil (usulan), (B) tetap seperti sekarang, (C) tetap, ditambah masa coba Paid 7 hari. Menentukan New Screener untuk Free di tahap 2; juga terkait izin sumber data (UD2).
 
+**Pemisahan beban pengunjung: ditunda user 2026-12-27 ("Tidak perlu dulu"), tidak masuk rencana ini.** Yang ditanyakan: pengunjung dan Paid memakai satu server yang sama (edge-bff-live, satu replika), data contoh selalu dari server itu (tanpa CDN), dan
+`EDGE_GUEST_CALLS_PER_HOUR` belum disetel di live (batas per pengunjung ada). Kapasitas untuk pengunjung ramai belum diukur. Pemicu: ditanyakan lagi sebelum pendaftaran dibuka untuk umum. Hak aksesnya sendiri diperiksa di live hari itu (`6c739f7fc`, `http_smoke.py`: 51
+jalur menolak permintaan tanpa sesi, 15 jalur khusus beta 404, tidak ada yang tidak terduga); akun Free dan Paid belum dicoba dengan login.
+
 **Aturan selama satu mesin:** halaman beta boleh lebih baru daripada mesinnya, jadi perubahan mesin naik lebih dulu daripada halaman yang memakainya. Penerbit data tetap satu untuk kedua situs: hanya boleh menambah (LIVE_PROMOTION.md bagian 2).
 
 **Di luar rencana ini:** pendaftaran dibuka, Privacy, Terms, kontak upgrade, pembayaran. Setiap deploy meminta konfirmasi sendiri.
