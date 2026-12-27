@@ -25759,6 +25759,55 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
+### M1514 — The AI Screener looked 5 candles back for what a person said to lie "sessions back", and told them "Batas 'within' dinaikkan" (found 2026-12-27 by the user on the beta, a picture: "Kalau sessions back kayaknya kita pakai sessions yang paling panjang aja. Jadi user nggak perlu nanya lagi"; fixed in `6e7e8935b`, on the branch, not deployed)
+
+- **Symptom:** "@EDGE Divergence 1H detected bull previous sessions back + sekarang stochastic 1H < 40 + previosly break resistance sessions back" searched the last 5 candles and found no stock; asked "perpanjang, jangan 5candles", it searched 20 and found one. Its note then held a name of the program's own form: "Batas 'within' dinaikkan dari 5 ke 20 candle (maksimum)".
+- **Verified root cause:** the model did as told: the rules said `not said 5` for every crossing or event without a time (`apps/screener-table/src/chat.ts`, the line of `within`), and "earlier, no matter how far" is not "no time said". For the note: the rules asked for words "without ids", and `plainly` took out the ids of the dictionary, not the names of the form.
+- **General class:** (1) a limit the program sets where the person gave none, narrower than what the data holds, so that nothing is found and the person has to ask again; (2) a name of the program in what the model writes for a person.
+- **Solution (permanent):** what is said to lie in the past without how far ("sessions back", "previously", "beberapa candle lalu", "sebelumnya", "pernah", "sempat") is looked for as far back as there is, `WITHIN` (20 candles), with one right and one wrong example; a time that is named stays as named, and no time at all stays 5. `plainly` takes the names of the form out of every sentence the model writes, read from the form itself (`SCHEMA`): in quotes any of them, bare those written with a line (`value_of`).
+- **Covers:** every crossing and event, on every timeframe, in the first question and in one that follows. **Not:** "golden cross" alone (5 candles, as before); a name of the form that is an everyday word and stands without quotes ("change").
+- **Status:** on the branch; tested by its author only: `verification/screener/ask_trial/earlier.mjs` 11 of 11 on low and on high; the sets of before not worse (`questions.mjs` 102 of 103, `follow.mjs` 31 of 31, `stress.mjs` 65 of 65, on low); `chat.test.ts`.
+- **Lesson:** a default narrower than the data needs a reason a person would give; the largest one costs a longer list with its "candles ago", the smallest one an empty answer.
+
+### M1515 — "@EDGE Divergence" taken for the stock EDGE: the AI Screener asked its model twice, and at times gave no answer (found 2026-12-27 by the agent in the trial of M1514; "asked twice" on the user's picture; on the beta; fixed in `6e7e8935b`, on the branch, not deployed)
+
+- **Symptom:** a question with "@EDGE Divergence" or "@EDGE Support/Resistance" took two calls (8.3 s on the user's picture). In the trial the second answer held only the stock EDGE beside the conditions, or was cut off and could not be read: 3 of 11 questions on low.
+- **Verified root cause:** the check that a stock the question names is in the screen (`chat.ts` `lost`) takes every word of four capitals that is a stock's code. EDGE is one (and the first word of twelve indicators), so is BULL. The model had answered right; it was told "The question names EDGE, and the screen does not".
+- **General class:** a word of a name of the catalog read as a stock's code. In the names of the catalog of today two such words are there, EDGE and BULL; a new listing or a new indicator can add one.
+- **Solution (permanent):** before the codes are looked for, every name chosen after an @ that is no stock is taken out of the question (`named`, the page's own reading of an @), and a code that stands in a name of an indicator the screen uses counts as there. Both come from the catalog and the table, no list of words.
+- **Covers:** indicators, patterns, sectors, groups, presets and Radar lists chosen after an @; an indicator's name typed without it, when the screen uses it. **Not:** "net buy EDGE" beside "EDGE Divergence" in one question, typed without an @: the stock is then not asked for once more.
+- **Status:** on the branch; tested by its author only: `chat.test.ts`; `earlier.mjs` 11 of 11 with no second call (8 of 11 on low and four second calls before), 1.5 s in the middle.
+- **Lesson:** a check that sends an answer back is tried on the names the page itself offers.
+
+### M1518 — "Institutions minus retail" against its own past held nothing, and nothing said so (found 2026-12-27 by the agent, on the first full round with real figures; fixed in `914ca7355`, on the branch, not deployed)
+
+- **Symptom:** the comparison the user had named themselves ("misalakn insti vs indi, hanya ada STD band, yowis pakai STD band saja di screener") was in the menu, and no stock had a figure for it, with any period. Seen when a right answer of the AI trial could not be asked.
+- **Verified root cause:** the core keeps a figure made of broker classes to its last day (`flow-kinds.json` `current_only`, the user 2026-11-07: "pengaman n/a tanggal lampau FL34"): the classes are today's. A comparison with the past reads the days before, which were all missing.
+- **General class:** a new kind of figure over an old one takes over the old one's guards, and a figure that is empty for every stock is built, listed and offered like any other. The same guard stands on FL56 and FL57.
+- **Solution (permanent):** a series against its own past is bound with the core's own switch for earlier days (`allDates`, as the Backtest has it), by today's classes, as the Terminal draws its band; the figure itself keeps its guard, and is not taken from the longer one (`calc.ts` `bindAll`, `lendable`).
+- **Test:** `past.test.ts`: every one of these figures has a stock with the settings a person starts with, FL34 with every period, and the figure itself still nothing for earlier days.
+- **Status:** on the branch; tested by its author only.
+- **Lesson:** a new family of figures is counted before it is called done: none may be empty for the whole market without a reason that is written down.
+
+### M1517 — The Screener's page did not send the new choice, so the answer was to another question (found 2026-12-27 by the agent, on the first look at the page with real figures; fixed in `8274d5920`, on the branch, not deployed)
+
+- **Symptom:** "Aggressive buys − sells, below 1.5 SD of its 120-day average" found 196 stocks and showed "−15.48 SD"; the service, asked the same, finds 61. The page had asked for the figure itself below 1.5%.
+- **Verified root cause:** `live.ts` `wire` wrote the condition out field by field, from a list of the fields known when it was written. A field that came later was left out without a word, and what was left was a valid question.
+- **General class:** a list of what may pass, on a way where the other end checks everything anyway: what is new is dropped in silence. The place where joined conditions (`g`) and averages (`avg`) had each to be added by hand.
+- **Solution (permanent):** the page leaves out its own two marks (switched on, "today only") and sends everything else; the service refuses what it does not take.
+- **Test:** `live.test.ts`: any other field of a condition is in what is sent, one made up for the test too.
+- **Status:** on the branch; tested by its author only.
+- **Lesson:** name what stays at home, not what may go, where the receiver checks.
+
+### M1516 — The Screener's engine does not watch a file its image copies: `shared/screen-parts.ts` (found 2026-12-27 by the CI of `main`, `railway-cli-scope`, on `2ecc04e5a`; fixed in `da28cab7b`, on the branch, not deployed)
+
+- **Symptom:** `scripts/tests/test_railway_ts_patterns.py` red: "copied into the image but not in the service's watchPatterns: screener-table, /apps/edge-bff/shared/screen-parts.ts". Nothing a person sees changed: the beta's engine is a CLI upload, the shared one deploys from branch `live`.
+- **Verified root cause:** UD946 (`9f5afb857`) added the file to the engine's Dockerfile and not to `.railway/railway.ts`; the test was not among those run before that deploy.
+- **General class:** a file an image copies in, without a watch of it: a later change of that file alone would not start a deployment of the service.
+- **Solution (permanent):** the pattern stands in `.railway/railway.ts`. **Not yet:** the setting on Railway itself, a `railway config apply` with the user's go, due before the next move of `live` that carries the joined conditions.
+- **Status:** on the branch; tested by its author only: the test passes.
+- **Lesson:** a change of a Dockerfile's COPY lines runs `test_railway_ts_patterns.py` before the push.
+
 ### M1513 — The AI Screener: a stock whose old prices a corporate action has not reached stands first, with nothing to say so (found 2026-12-27 by the agent on a mock-up of UD946; on the beta; fixed in `03b36a35b`, on the beta since 2026-12-27, `edge-bff` `44d79cf1`)
 
 - **Symptom:** "RSI di bawah 40" begins with PRDA, RSI 6.91 and −82.64% in five days: a split its old prices do not carry yet. The Screener writes "Check" beside such a stock; the AI Screener had it in the row's hint alone, which a phone does not show.

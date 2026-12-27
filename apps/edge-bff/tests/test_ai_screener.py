@@ -7,6 +7,10 @@ import dataclasses
 from datetime import datetime, timezone
 import gzip
 import json
+from pathlib import Path
+import re
+from urllib.parse import unquote_plus
+import zlib
 
 from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
@@ -23,6 +27,8 @@ from test_screener2 import KEY, app, service, with_service      # noqa: F401 - f
 
 QUESTION = {'q': 'RSI di bawah 30', 'turns': [], 'model': 'deepseek/deepseek-v4.1-flash', 'level': 'low'}
 ROUTES = (('GET', '/start', None, '/v1/ask'), ('GET', '/names', None, '/v1/ask/names'), ('POST', '/ask', QUESTION, '/v1/ask'), ('POST', '/screen', {'conds': [], 'uni': {}}, '/v1/ask/screen'))
+
+PATTERN = '/patterns?p=daily,AAAA,bullish_flag,awaiting,1'
 
 
 def call(c, method, path, body=None, headers=None):
@@ -60,6 +66,7 @@ def test_the_tab_is_lab_and_held_by_no_plan(settings, store, service):          
         db(store, 'UPDATE edge_bff.sessions SET mfa_passed_at = now() WHERE revoked_at IS NULL AND user_id IS NOT NULL')
         for method, path, body, _ in ROUTES:
             assert call(c, method, path, body, h).status_code == 404, path
+        assert c.get(ai_screener.BASE + PATTERN).status_code == 404
         assert c.get('/ai_screener-app/').status_code == 404 and c.get('/ai_screener').status_code == 404
     beta = dataclasses.replace(with_service(settings, service), multiuser=True, code_secret='c' * 40, mfa_key='m' * 40)
     with TestClient(create_app(beta, store, FakeOrc())) as c:
@@ -68,13 +75,19 @@ def test_the_tab_is_lab_and_held_by_no_plan(settings, store, service):          
         h = sign_in(c, 'payer3', 'payer-password')
         for method, path, body, _ in ROUTES:
             assert call(c, method, path, body, h).status_code in (403, 404), path
+        assert c.get(ai_screener.BASE + PATTERN).status_code in (403, 404)
     assert not [x for x in service.calls if x['path'].startswith('/v1/ask')]
 
 
 # ---- Pattern Scan's rows -------------------------------------------------------------------------------------------
 
 def pattern(ticker, stage, **over):
-    return {'ticker': ticker, 'type': 'bullish_flag', 'stage': stage, 'breakout': 110, 'target': 130, 'to_breakout': 0.05, 'age_bars': 2, 'anchors': [1], 'name': 'long', **over}
+    return {'ticker': ticker, 'type': 'bullish_flag', 'stage': stage, 'breakout': 110, 'target': 130, 'to_breakout': 0.05, 'age_bars': 2, 'anchors': [1], 'name': 'long',
+            't_start': '2026-12-01', 't_confirmed': None, 'lines': [{'role': 'upper', 'a': {'t': '2026-12-01', 'price': 110}, 'b': {'t': '2026-12-20', 'price': 108}, 'x': 1},
+                                                                    {'role': 'box_low', 'a': {'t': '2026-12-01', 'price': 90}, 'b': {'t': '2026-12-20', 'price': 90}}], **over}
+
+
+SHAPE = ['2026-12-01', None, [['upper', '2026-12-01', 110, '2026-12-20', 108]]]      # what the card of its chart draws; `box_low` is never drawn
 
 
 class Store:
@@ -124,7 +137,7 @@ def test_only_the_scans_the_service_does_not_hold_are_sent(settings, service, mo
                 service.answers['/v1/patterns'] = (200, {'patterns': dict(held)}, {})
                 return await table.once()
             assert await once() == ['1D']
-            assert puts[0]['1D']['rows'] == [['AAAA', 'bullish_flag', 'awaiting', 110, 130, 0.05, 2], ['CCCC', 'bullish_flag', 'reached', 110, 130, None, 2]]
+            assert puts[0]['1D']['rows'] == [['AAAA', 'bullish_flag', 'awaiting', 110, 130, 0.05, 2, SHAPE], ['CCCC', 'bullish_flag', 'reached', 110, 130, None, 2, SHAPE]]
             assert puts[0]['1D']['finished_at'] == '2026-12-23T13:41:00Z' and puts[0]['1D']['version'] == f'{7:032x}:7'
             assert await once() == [] and store.reads == 1, 'held already: nothing read, nothing sent'
             store.put('4h', 9, [pattern('AAAA', 'forming')])
@@ -137,6 +150,35 @@ def test_only_the_scans_the_service_does_not_hold_are_sent(settings, service, mo
         finally:
             await client.aclose()
     asyncio.run(go())
+
+
+def test_the_lines_sent_are_those_pattern_scan_draws():
+    ts = (Path(__file__).parents[1] / 'pattern_scan' / 'src' / 'model.ts').read_text()
+    assert set(pattern_table.DRAWN) == set(re.findall(r"'(\w+)'", re.search(r'DRAWN_LINES[^=]*= new Set\(\[([^\]]*)\]', ts).group(1)))
+
+
+def test_a_patterns_chart_is_its_lines_with_the_candles_of_the_same_scan(app, service):     # noqa: F811
+    """UD957: the service's lines and, from memory, the candles Pattern Scan kept of that very result, for all the patterns a table
+    shows in one answer; of another result none."""
+    shape = {'from': '2026-12-01', 'broke': None, 'lines': [['upper', '2026-12-01', 110, '2026-12-20', 108]]}
+    pack = {'t0': '2026-12-22', 'd': [1], 'k': 0, 'c': [100, 2], 'o': [0, 0], 'h': [1, 1], 'l': [-1, -1]}
+    held = {'daily': 'a' * 32 + ':7', '1h': 'b' * 32 + ':9'}
+    ps = ['daily,AAAA,bullish_flag,awaiting,110.5', 'daily,BBBB,double_top,confirmed,', '1h,AAAA,bullish_flag,awaiting,110.5', 'daily,CCCC,bullish_flag,awaiting,1']
+    service.answers['/v1/patterns/shapes'] = (200, {'versions': held, 'shapes': [shape, shape, shape, None]}, {})
+    kept = app.app.state.pattern_scan.candles
+    kept.held[('1D', 'strict')] = (7, 'a' * 32, {'AAAA': zlib.compress(json.dumps(pack).encode())})
+    ask = lambda xs=ps: app.get('/api/ai-screener/v1/patterns', params=[('p', x) for x in xs])  # noqa: E731
+    r = ask()
+    assert r.json() == [{'shape': shape, 'candles': pack}, {'shape': shape, 'candles': None}, {'shape': shape, 'candles': None}, None]
+    assert r.headers['content-encoding'] == 'gzip' and r.headers['cache-control'] == 'private, no-store'
+    assert unquote_plus(service.calls[-1]['path']) == '/v1/patterns/shapes?' + '&'.join(f'p={x}' for x in ps)
+    kept.held[('1D', 'strict')] = (8, 'a' * 32, kept.held[('1D', 'strict')][2])
+    assert ask().json()[0]['candles'] is None, 'candles of a newer scan are not put under the lines of this one'
+    n = len(service.calls)
+    for bad in ('1D,AAAA,bullish_flag,awaiting,1', 'daily,a b,bullish_flag,awaiting,1', 'daily,AAAA,X,awaiting,1', 'daily,AAAA,bullish_flag,failed,1', 'daily,AAAA,bullish_flag,awaiting,x', 'AAAA'):
+        r = ask([ps[0], bad])
+        assert r.status_code == 422 and r.json()['error']['field'] == 'p' and 'right: p=1h' in r.json()['error']['message'], bad
+    assert ask([]).status_code == 422 and ask(ps * 16).status_code == 422 and len(service.calls) == n
 
 
 def test_the_evening_scan_is_after_the_publishers_runs():

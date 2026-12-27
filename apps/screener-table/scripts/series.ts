@@ -1,6 +1,6 @@
 /* Writes src/series.json (run by build-series.mjs): every figure the table holds, as the current Screener's own tests, from catalog.json.
    One series per indicator, filter and setting; a setting "One broker" makes a series that calc.ts computes for each
-   broker of a stock. The tests come from the Screener page's card builder, so the new Screener asks what the old one asks. */
+   broker of a stock; one of a class of brokers names the class, and calc.ts puts its brokers there. The tests come from the Screener page's card builder, so the new Screener asks what the old one asks. */
 import fs from 'node:fs';
 import * as St from '../../edge-bff/screener/src/state.ts';
 import * as En from '../../edge-bff/screener/src/entries.ts';
@@ -10,7 +10,8 @@ import catalog from '../catalog.json' with { type: 'json' };
 import reg from '../../edge-bff/screener/src/core/screener-registry.json' with { type: 'json' };
 import { readsFrames } from '../../edge-bff/backtest/src/core/registry.ts';
 import { dailyOnlyRef } from '../../edge-bff/screener/src/core/dailyonly.ts';
-import { BROKER, seriesKey } from '../src/keys.ts';
+import { BROKER, CLASS, seriesKey } from '../src/keys.ts';
+import { pastOf } from '../src/past.ts';
 const api: any = fixtureApi({ mcap: true } as any), cat: any = (await api.catalog()).body, { ctx } = St as any;
 ctx.catalog = cat; ctx.universe = (await api.universe()).body; ctx.entries = En.entriesOf(cat); ctx.byKey = new Map(ctx.entries.map((e: any) => [e.key, e]));
 const flows: any[] = Array.isArray((reg as any).flows) ? (reg as any).flows : Object.values((reg as any).flows), flowOf = new Map(flows.map(x => [x.id, x]));
@@ -27,13 +28,13 @@ for (const i of (catalog as any).indicators) {
   const combos: Record<string, number>[] = i.p.reduce((xs: any[], q: any) => xs.flatMap(x => q.o.map((_: any, n: number) => ({ ...x, [q.k]: n }))), [{}]);
   const group = i.g !== 'Flow' ? 'tech' : flowOf.get(i.id)?.needs === 'trade_flow' ? 'trade' : 'flow';
   for (const f of i.f) for (const p of combos) {
-    const set: any = {}; let len = 0, broker = false; for (const q of i.p) { const o = q.o[p[q.k]]; for (const [k, v] of Object.entries(o.s)) k === '~length' ? len = v as number : set[k] = v; if (o.b) { set[i.id === 'FL46' ? 'num_brokers' : 'brokers'] = BROKER; broker = true } }
+    const set: any = {}; let len = 0, broker = false, cls = ''; for (const q of i.p) { const o = q.o[p[q.k]]; for (const [k, v] of Object.entries(o.s)) k === '~length' ? len = v as number : k === 'class' ? cls = v as string : set[k] = v; if (cls) set.brokers = BROKER; if (o.b) { set[i.id === 'FL46' ? 'num_brokers' : 'brokers'] = BROKER; broker = true } }
     // whose trades are counted is said by the choice, never left to the Terminal's own start: "Top 3 buyers" once counted foreign trades only, because the Terminal opens so and shows it there (ERRORS M1258)
     const people = flowOf.get(i.id)?.params.find((q: any) => q.key === 'investors'); if (people && !('investors' in set) && !['Foreign', 'Domestic'].every(x => [people.default].flat().join().includes(x))) { refused.push(`${i.id} ${JSON.stringify(p)}: its choice does not say whose trades it counts, and the Terminal's own start is ${people.default}; add investors to the choice`); continue }
     /** a test of the current Screener with these settings, every one written out: one equal to its default is left out of a definition, and a flow default follows how many days are loaded */
     const mk = (opt: string | null | undefined, over: any = {}) => { if (!opt) return null; const card = Fo.newCard(e, [], { opt: set.side ? opt.replace('|buy|', `|${set.side}|`) : opt } as any) as any; card.params = { ...card.params, ...Object.fromEntries(Object.entries(defaults(i.id)).filter(([k]) => k in card.params && !k.startsWith('ref_'))), ...set }; Object.assign(card, over);
       const t: any = St.definitionOf({ ...St.S, cards: [{ ...card, on: true }], logic: 'all' } as any).conditions[0].test, whole = (o: any) => { if (!o || typeof o !== 'object') return; if (o.kind === 'flow' && o.metric === i.id) o.params = { ...Object.fromEntries(Object.entries(card.params).filter(([k, v]) => v !== undefined && v !== null && !/^ref/.test(k) && scalar(i.id, k))), ...o.params }; Object.values(o).forEach(whole) };
-      whole(t); return len ? JSON.parse(JSON.stringify(t).replace(/"length":252/g, `"length":${len}`)) : t };
+      whole(t); if (cls) return JSON.parse(JSON.stringify(t).replace(`"brokers":["${BROKER}"]`, `"brokers":["${CLASS}${cls}"]`)); return len ? JSON.parse(JSON.stringify(t).replace(/"length":252/g, `"length":${len}`)) : t };
     const at = (extra: any = {}) => ({ key: seriesKey(i, { f: f.k, p, ...extra }), group, ...(broker ? { broker: 1 } : {}) });
     if (f.kind === 'number') { const t = mk(f.o.val, { value: 0 }); if (!t?.metric) { refused.push(at().key); continue } /* one figure of today per stock, not a series: build.ts ownFigures */ if (t.metric.kind === 'universe' || t.metric.kind === 'xsection') { look(i.id, t.metric); continue } put({ ...at(), kind: 'num', ref: t.metric }) }
     else if (f.kind === 'line') for (const two of f.two ? i.p[0].o.map((_: any, n: number) => n) : [-1]) {
@@ -48,4 +49,5 @@ for (const i of (catalog as any).indicators) {
 for (const e of ctx.entries as any[]) if (!(catalog as any).indicators.some((i: any) => i.id === e.key) && !(catalog as any).missing.some((m: any) => m[0] === e.label) && !(catalog as any).left_out.some((m: any) => m[0] === e.key)) refused.push(`${e.key} (${e.label}): not in catalog.json; add it to indicators, or to missing or left_out with the reason`);
 if (refused.length) throw new Error(`${refused.length} entries cannot be made: ${refused.slice(0, 12).join('; ')}`);
 fs.writeFileSync(process.argv[2], JSON.stringify({ note: 'Generated by scripts/build-series.mjs from catalog.json and the Screener page\'s card builder; never edited by hand.', day, same, series: out }) + '\n');
+fs.writeFileSync(process.argv[3], JSON.stringify(pastOf(catalog as any)) + '\n');
 console.log(`${out.length} series (${out.filter(x => x.broker).length} for each broker), ${Object.keys(same).length} more keys that name one of them, ${Object.keys(day).length} indicators on the day's candles only`);

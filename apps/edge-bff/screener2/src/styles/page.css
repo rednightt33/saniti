@@ -83,3 +83,8 @@
 .cd{position:relative}.cd>.or1{position:absolute;right:10px;bottom:9px}.cd:has(>.or1)>.ps{margin-right:64px}
 .sq2{display:inline-flex}.sq2 .sq{border-radius:0}.sq2 .sq:first-child{border-radius:2px 0 0 2px}.sq2 .sq:last-child{border-radius:0 2px 2px 0}
 .why2>.anyh{grid-template-columns:minmax(0,1fr) 16px}.why2>.anyh span{color:var(--text-2);font-weight:var(--fw-regular)}.why2>.in{border-top:0;padding-left:14px}
+/* a figure against the stock's own past (UD948): what it is compared with is told, not chosen */
+.pf>.told{height:30px;display:flex;align-items:center;font-size:var(--fs-base);color:var(--text);white-space:nowrap}
+/* what the condition finds, at the field in use (UD949, option E; say-tip.ts) */
+.saytip{position:fixed;z-index:var(--z-toast);pointer-events:none;box-sizing:border-box;width:320px;max-width:calc(100vw - 16px);padding:10px 12px;border-radius:var(--r-lg);background:var(--surface);color:var(--text);box-shadow:var(--shadow-lg),0 0 0 1px var(--border);font-size:var(--fs-md);line-height:18px;overflow-wrap:break-word}.saytip[hidden]{display:none}
+.saytip b{font-weight:var(--fw-semibold);color:var(--blue)}.saytip::before{content:"";position:absolute;top:-5px;left:calc(var(--at,50%) - 5px);width:10px;height:10px;background:var(--surface);transform:rotate(45deg);box-shadow:-1px -1px 0 var(--border)}.saytip.up::before{top:auto;bottom:-5px;box-shadow:1px 1px 0 var(--border)}

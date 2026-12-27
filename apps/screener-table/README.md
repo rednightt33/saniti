@@ -9,7 +9,7 @@ publication and kept in a plain file; a question reads the lines it needs from t
 
 1. Every minute the server asks terminal-api for the newest publication (`GET /state`). A new one starts `job.ts`, a process
    of its own; the old table goes on answering.
-2. The job reads the published files (prices, corporate actions, market caps, the newest 121 broker days, trade flow, the
+2. The job reads the published files (prices, corporate actions, market caps, the newest 160 broker days, trade flow, the
    4h, 1h and 15m candles, names, lists, the Radar's boards of its 20 newest result days), each checked by size and sha256.
 3. Threads calculate stock by stock, sharing one copy of the prices and broker rows. A stock's figures are written to a
    file named by everything they were computed from. The next round uses a file again when nothing it read has changed: new
@@ -29,6 +29,8 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/calc-thread.ts`, `src/build.ts`, `src/job.ts` | the threads, the table's making, one round |
 | `src/publication.ts` | the published files, read with the clients of the screener-worker and the broker-pnl-worker |
 | `src/table.ts` | the files: a stock's, the table's, which table is in use |
+| `src/past.ts`, `src/past.json`, `src/with-past.ts`, `src/place.ts` | a figure against the stock's own past |
+| `src/say.json` | the words of the sentence that says what a condition finds, one phrase a filter |
 | `src/pages.ts`, `src/page.ts`, `src/page-pnl.ts`, `src/page-sector.ts`, `src/page-leaderboard.ts` | figures another EDGE page shows (Broker P&L, Sector Analysis, the Leaderboard), taken from the files that page reads by that page's own functions |
 | `src/duck.ts` | the DuckDB file |
 | `src/screen.ts`, `src/server.ts`, `src/config.ts` | the questions and their refusals; HTTP; the settings |
@@ -40,6 +42,13 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 every price series is calculated once more on the candles of each (`calc.ts` `onFrame`, the same formulas) and kept under its name with `^4h`, `^1h` or `^15m`. Which indicators read the day only is derived
 from the current Screener's own rule (`series.json` `day`): broker data, a stock's own row, a rank among all stocks, and the one that names its timeframes itself. One more timeframe is one more word in the catalog, as long as
 the publisher writes its file.
+
+**A figure against the stock's own past** (UD948, the user 2026-12-27: "diluar (atas /bawah) standard deviation, percentile, average / ambil default dari termianl saja setiap indicatornya"). The Terminal's Reference line as a
+condition: which indicators have it and with which numbers comes from the Terminal's own registry (`src/past.ts`; `src/past.json` is generated with `series.json`), the lines from its own functions. Kept of each figure for its newest 10 days: how many
+standard deviations it stands from its average of 120 days, its place among its 40 days, how far it is over its average of 20. These series (`<key>!sd`, `!pct`, `!avg`) read 160 broker days, and the trade flow of as many (`tradeflow-long`,
+apps/terminal-publisher/trade_flow.py); every other figure reads the newest 121 as before (`build.ts` `BASE_DAYS`), and those two groups both need are worked out once (`calc.ts` `Lent`). "One broker" has none: too many to keep so long.
+A figure of broker classes (FL34, and Institutions, Retail, Mixed, Niche as Who) takes today's classes for the days before as well, as the Terminal does; elsewhere the core keeps such a figure to its last day.
+The indicators left out, each with its reason: `catalog.json` `past.out`. What a condition finds, in a plain sentence, is written from `src/say.json` by `apps/edge-bff/screener2/src/say.ts` (UD949): a new filter needs its phrase there, and `say.test.ts` fails without it.
 
 **Figures of another page** (UD943, the user 2026-12-27: "sepertinya kita mesti buat jalur lagi yang mirip-mirip dengan currently how the screener works"). An indicator of `catalog.json` with `from` is no test of the
 current Screener: its figure is one that page shows already, in a file the publisher writes every day, worked out by the page's own functions, so no formula is written twice.

@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import { releaseFilter } from '../shared/release-filter.mjs';
+import { slimSession } from '../shared/slim-session.mjs';
 import flowRegistry from '../terminal/src/data/flowRegistry.json' with { type: 'json' };
 import indRegistry from '../terminal/src/data/indRegistry.json' with { type: 'json' };
 
@@ -18,7 +19,7 @@ function classicScriptAtEnd(): Plugin {
 export default defineConfig(() => ({
   base: '/screener2-app/',
   define: { __EDGE_IDS__: JSON.stringify(edgeIds) },
-  plugins: [releaseFilter({ lab: false }), classicScriptAtEnd()],
+  plugins: [slimSession(), releaseFilter({ lab: false }), classicScriptAtEnd()],
   worker: { plugins: () => [releaseFilter({ lab: false })] },
   // window.css is nested under .oldwin: written flat for the browsers of 2023 on
   build: { outDir: '../static/screener2-app', emptyOutDir: true, assetsDir: 'assets', sourcemap: false, target: 'es2022', cssTarget: ['chrome111', 'safari16.4', 'firefox113'],
