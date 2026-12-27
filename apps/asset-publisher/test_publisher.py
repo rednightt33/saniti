@@ -823,6 +823,28 @@ def test_no_run_for_three_hours_is_told_late_once_and_its_end_is_told():
     assert quiet.sent == []
 
 
+def test_yesterdays_prices_that_have_not_come_by_nine_are_told_once_a_day_and_their_arrival_once():
+    """UD964: asset-price-cron reports only when it ends, so its silence is told from here"""
+    store, told = MemoryStore(), Told()
+    day = lambda hour, days: watch_at(store, told, hour).prices(days)       # hour 0: 26 December 01:35 UTC
+    day(0, {'2026-12-24': 486})                                             # 08:35 WIB: not nine yet
+    day(1, {'2026-12-25': 484, '2026-12-20': 2})                            # there; two coins are silent as always
+    assert told.sent == []
+    day(24, {'2026-12-25': 484, '2026-12-20': 2})
+    for hour in (25, 26, 30):                                               # stopped after three coins
+        day(hour, {'2026-12-26': 3, '2026-12-25': 481, '2026-12-20': 2})
+    assert told.sent == [('prices_late', {'day': '2026-12-26', 'there': 3, 'of': 486})]
+    day(48, {'2026-12-26': 3, '2026-12-25': 483})                           # the next day, before nine
+    day(49, {'2026-12-26': 3, '2026-12-25': 483})                           # and the next day's are not there either
+    assert told.sent[1:] == [('prices_late', {'day': '2026-12-27', 'there': 0, 'of': 486})]
+    told.works = False
+    day(50, {'2026-12-27': 486})
+    told.works = True
+    day(51, {'2026-12-27': 486})                                            # the message that did not go out is sent by the next run
+    day(52, {'2026-12-27': 486})
+    assert told.sent[2:] == [('prices_back', {'day': '2026-12-27', 'there': 486, 'of': 486})] * 2 and store.get_json(P.PRICES_KEY) is None
+
+
 def test_a_message_that_could_not_be_sent_is_tried_again_and_a_broken_bucket_still_tells():
     store, told = MemoryStore(), Told(works=False)
     watch_at(store, told, 0).ended()
@@ -864,6 +886,9 @@ def test_the_notice_is_the_shape_telegram_monitor_takes(monkeypatch):
     store2, told2 = MemoryStore(), Told()
     watch_at(store2, told2, 1).failed(RuntimeError())
     watch_at(store2, told2, 2).ended()
+    watch_at(store2, told2, 1).prices({'2026-12-24': 9})
+    watch_at(store2, told2, 2).prices({'2026-12-25': 9})
+    assert [e for e, _ in told2.sent[-2:]] == ['prices_late', 'prices_back']
     for event, details in told.sent + told2.sent:
         r = tm.parse_asset_publish(f'asset-publish-{event}-20261226T013500', {'event': event, **details})
         assert tm.build_asset_publish_message(r)

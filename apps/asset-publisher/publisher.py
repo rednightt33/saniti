@@ -761,7 +761,8 @@ class Publisher:
             self.publish_logos(logos_due, {c: a for c, a in assets.items() if c in manifests})
         refs = self.index_refs(state.get('refs') or {})
         replaced |= {e['key'][len(PREFIX) + 1:] for n, e in (state.get('refs') or {}).items() if e.get('key') != (refs.get(n) or {}).get('key')}
-        through = max((m.get('datasets', {}).get('price', {}).get('data_through') or '' for m in manifests.values()), default='') or None
+        ends = [m.get('datasets', {}).get('price', {}).get('data_through') or '' for m in manifests.values()]
+        through = max(ends, default='') or None
         finished = self.clock()
         new = {'schema_version': SCHEMA_VERSION, 'format': FORMAT, 'parts': parts, 'finished_at': finished.isoformat(), 'price_through': through,
                'seen_load': state.get('seen_load') if only else head, 'assets': listed, 'left_out': left, 'refs': refs,
@@ -775,7 +776,7 @@ class Publisher:
             self.sleep(wait)                                    # no reader still holds a link to a replaced file
             failed = self.store.delete(sorted(replaced))
             log('deleted_replaced', keys=len(replaced), not_deleted=len(failed))
-        return new['run']
+        return {**new['run'], 'price_days': {d: ends.count(d) for d in set(ends)}}
 
 
 def fetch(url, timeout=30):
@@ -897,6 +898,8 @@ NOTIFY_RETRY_DELAYS = (2, 4, 8, 15, 30, 60, 60)      # seconds between the tries
 NOTIFY_SOURCE = 'Asset_Publish'         # apps/telegram-monitor parse_asset_publish: one fixed shape per event
 LATE_S, REPEAT_S = 3 * 3600, 6 * 3600   # no run ended for this long: late; a failure that goes on is told again after this long
 RUN_KEY, ALERT_KEY = 'run.json', 'alert.json'    # under assets/v1/: when the last run ended; the trouble told and not yet over
+PRICES_KEY = 'alert-prices.json'        # the day whose prices were told missing and have not come
+PRICES_BY_S, PRICES_ENOUGH = 2 * 3600, 0.9       # yesterday's daily candles are here by 02:00 UTC (09:00 WIB); a few coins are always silent (UD964)
 
 
 def notify(event, details, now=None):
@@ -974,6 +977,19 @@ class Watch:
         elif alert and alert.get('told') is None:
             self.store.delete([ALERT_KEY])                   # a failure nobody was told of: nothing to take back
 
+    def prices(self, days):
+        """Yesterday's daily candles, which asset-price-cron writes at 00:10 and 00:50 UTC and reports only when it ends: told once a day when they are not there by 09:00 WIB
+        (that job did not run, or stopped), and once when they are (UD964, the user 2026-12-28: "Setuju semua saran, kerjakan"). `days`: {newest daily candle: how many coins}."""
+        now = self.clock()
+        day = dt.datetime.fromtimestamp(now - 86400, dt.timezone.utc).strftime('%Y-%m-%d')
+        there, of = sum(n for d, n in days.items() if d >= day), sum(days.values())
+        told = (self.store.get_json(PRICES_KEY) or {}).get('day')
+        if of and there >= PRICES_ENOUGH * of:
+            if told and self.tell('prices_back', {'day': day, 'there': there, 'of': of}, now):
+                self.store.delete([PRICES_KEY])
+        elif of and now % 86400 >= PRICES_BY_S and told != day and self.tell('prices_late', {'day': day, 'there': there, 'of': of}, now):
+            self.store.put(PRICES_KEY, json.dumps({'day': day}, separators=(',', ':')).encode(), 'application/json')
+
 
 def main(argv):
     import psycopg
@@ -1013,6 +1029,7 @@ def main(argv):
                     summary = Publisher(conn, store).run(mode, only)
                     if watch and not (summary or {}).get('skipped'):
                         watch.ended()                       # a run left out for a loader or another run has not ended: it counts towards `late`
+                        watch.prices(summary['price_days'])
             log('mode_done', mode=mode, seconds=round(time.monotonic() - started, 1))
     except BaseException as e:
         if watch and not isinstance(e, KeyboardInterrupt):
