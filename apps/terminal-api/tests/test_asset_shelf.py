@@ -228,3 +228,29 @@ def test_a_bucket_of_the_asset_prefix_reads_only_that_shelf():
     stock = shelf_bucket(objects, PREFIX)
     assert stock.publication() == 'stock-run' and stock.manifest('BBCA') is None
     assert stock.s3.asked == [f'{PREFIX}/state.json', f'{PREFIX}/manifest/BBCA.json']
+
+
+def test_a_coins_derivatives_come_with_its_bundle_for_the_unlimited_caller_only():
+    """EXEC-ASSET-DERIVATIVES: the parts of the timeframe named, alone or with the candles, no file for a coin without a contract; lab: a
+    limited plan is told the lock."""
+    file = lambda tf, part: {'key': f'{ASSETS_PREFIX}/deriv/CRYPTO/BTC/{tf}-{part}.json.gz', 'sha256': SHA('a'), 'bytes': 9_000, 'rows': 500}
+    held = {'contract': 'BTCUSDT', 'venue': 'BINANCE', 'spot': True, 'through': 1798329600,
+            'files': {'1D': {'all': file('1D', 'all')}, '1h': {'archive': file('1h', '2025-01'), 'current': file('1h', '2026-01')}}}
+
+    class WithContract(AssetShelf):
+        def manifest(self, ticker):
+            m = super().manifest(ticker)
+            return m and {**m, **({'derivatives': held} if held else {})}
+    client, _ = client_with(WithContract)
+    ask = lambda headers, **body: client.post(f'{API}/bundle', headers=headers, json={'ticker': 'CRYPTO:BTC', 'datasets': [], **body})
+    b = ask(ADMIN, derivatives='1h').json()
+    d = b['datasets']['derivatives']
+    assert 'intraday' not in b['datasets'] and b['perpetual'] == {'contract': 'BTCUSDT', 'venue': 'BINANCE', 'spot': True}
+    assert (d['contract'], d['spot'], d['through'], d['timeframe']) == ('BTCUSDT', True, 1798329600, '1h') and [f['part'] for f in d['files']] == ['archive', 'current']
+    assert all(f['url'] and f['sha256'] for f in d['files'])
+    assert [f['part'] for f in ask(ADMIN, derivatives='1D', timeframe='1h').json()['datasets']['derivatives']['files']] == ['all']
+    assert 'derivatives' not in ask(ADMIN, timeframe='1h').json()['datasets'] and ask(ADMIN).status_code == ask(ADMIN, derivatives='1W').status_code == 400
+    limited = ask(owner(capabilities=caps(tickers='*', datasets=['price', 'intraday', 'assets'], history_days=None)), derivatives='1h').json()['datasets']['derivatives']
+    assert limited['locked'] is True and limited['capability'] == 'terminal.derivatives' and 'files' not in limited
+    held.clear()
+    assert ask(ADMIN, derivatives='1D').json()['datasets']['derivatives'] == {'timeframe': '1D', 'contract': None, 'venue': None, 'spot': None, 'through': None, 'files': []}

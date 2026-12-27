@@ -288,6 +288,45 @@ jobs:
       - run: pip install -r requirements.txt pytest==8.4.2
       - run: python -m pytest -q -p no:cacheprovider
 
+  # EXEC-ASSET-DERIVATIVES: the live derivatives, with asset-price-loader's modules and the asset database's own migrations
+  asset-derivative-feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:8.2
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: apps/asset-derivative-feed
+    env:
+      TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      TEST_REDIS_URL: redis://127.0.0.1:6379/1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest==8.4.2
+      - run: python -m pytest -q -p no:cacheprovider
+
   # EXEC-ASSET-DOOR F4: the live prices, with a Redis, the asset database's own migrations and a local TradingView
   asset-redis-worker:
     runs-on: ubuntu-latest

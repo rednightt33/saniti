@@ -16,6 +16,8 @@ import './app/grid/index';
 import '@edge-lab-algo';
 // EXEC-REFINE-23DEC D26: the band candles (they join through app/bandHooks.ts), the lab build only
 import '@edge-lab-bands';
+// EXEC-ASSET-DERIVATIVES: the indicators of a coin's perpetual contract (they join through app/derivHooks.ts), the lab build only
+import '@edge-lab-deriv';
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows
 /* EXEC-TERMINAL-REFINE R25 (UD292): the kind of the last input on <html> (data-modality), so the grey keyboard ring shows
    for the keyboard only (terminal.css --focus-ring); the page frame has its own <html>, so it does not come from EDGE's
@@ -28,7 +30,7 @@ import '../../shared/edge-mark.css';                        // UD665: the EDGE m
 import '../../shared/telegram-link.css';                    // EXEC-ALERT-TELEGRAM: the link screen of the alert dialog
 import './styles/spin.css';                                  // EXEC-BACKTEST-SPIN: the shared loading ring
 import * as L from 'lightweight-charts';
-import IND_REG from './data/indRegistry.json';
+import INDICATORS from './data/indRegistry.json';
 import { fixtureData } from './data/fixture';
 import { liveData, TerminalError } from './data/live';
 import type { Known, Market, MarketData, Point } from './data/types';
@@ -73,12 +75,16 @@ import { initAssets } from './app/assets';
 import { initLive } from './app/liveBar';
 import { inCell, gridHooks } from './app/gridHooks';
 import { algoHooks } from './app/algoHooks';
+import { derivHooks } from './app/derivHooks';
 import { askLocked, lockMark, lockWord, type LockedItem } from './app/locked';
 import { asTimeframe, isIntraday, tfLabel, tfTitle, type Timeframe } from './data/timeframe';
 import { keyedCharts, safeCharts } from './data/chartTime';
 import { densePriceAxes } from './ui/priceAxis';
 import { dateFormat } from './data/intlCache';
 import { disposeLife, lifeId, ownChart, pageShipped, restorePage, shipPage, trackLives } from './app/life';
+
+/* the price indicators: the list the Screener, the Backtest and the alerts read too, and in the lab build a coin's perpetual contract's (app/lab/deriv) */
+const IND_REG: any[] = [...INDICATORS as any[], ...(derivHooks.rows ?? [])];
 
 /* EXEC-TERMINAL-WM (user 2026-10-27: "time frame ditambah weekly dan monthly"), live: D, W and M. The page's sections
    take the candles once when they start; the same button again brings back the first view of the timeframe.

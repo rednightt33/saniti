@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the derivatives' history of HYPE
+
+- **The user's words:** "Coba sekarang tambahkan juga untuk HYPEUSDT deh"; stopped by the user before the live service was started again ("Sebelum menambahkan hype, coba kamu rekomendasikan dulu deh 10 ticker").
+- **asset-price-loader `be1a1325`** (CLI upload of `ffdd8f68`; `LOADER_STEPS` `derivatives,derivatives_5m`, `LOADER_ONLY` CRYPTO:HYPE, `LOADER_CUTOFF` 2026-12-27T00:00Z): 5 of 5 series, 211,885 rows, ended 09:01:48 UTC. No other service changed.
+- **The user's go for the live part:** "tambah HYPE saja dulu". asset-derivative-feed `ffc91b90` (a redeploy of `6f73f796`'s image, 09:06 UTC): 11 contracts, 8 spot pairs, 22 series; HYPE's 27 December filled (109 candles, 159 settlements since 1 December); the first whole
+  candle, 09:05 UTC, stored for 11 of 11 contracts at 12.9 s. Spot 7 of 8: one pair had no trade in it.
+
 ## 2026-12-27 — UD931, UD934, UD935: the AI Screener with Screen now, the Radar in any of its lists, heads that sort, like another stock, the days of one stock, one stock through every filter, text as context; `screener-table` `f891d3bd`, the beta (`edge-bff` `1d7cb445`) on `ea3d70621`
 
 - **The user's words (2026-12-27):** "Ok", to "Pasang semuanya ke beta, termasuk perbaikan tes ini?", asked with the list of what moves (the Screener's service and the beta's EDGE), that the database and the live site do not change, and that `main` had been red since the deploy before (ERRORS M1469).
@@ -25,6 +32,19 @@
 - **The user's own deploy before it (07:51 UTC):** a new `OPENROUTER_API_KEY` on market-ai-orc (`763d7a13`), and market-web-governor `73a71a3c` with it (ERRORS M545).
 - **What the live site sees:** nothing (`6c739f7f`).
 
+## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the derivatives of ten coins per 5 minutes, live in Redis, with Telegram warnings
+
+- **The user's go:** "Pasang setelah lolos", to the question that named the four steps below and the blink of the live crypto prices. The condition (the 07:00 UTC hour and 26 December against Binance's files) passed at 08:02 UTC.
+- **Sync:** `origin/main` `7fca3bcb` merged; the suites run that day: feed 31, the loader's derivatives 25, asset-redis-worker 25, telegram-monitor 84 (this one on the merged tree).
+- **1. `main` `7fca3bcb` → `38be859d`** (fast-forward, three files of `apps/telegram-monitor` only): telegram-monitor `16b07e34` SUCCESS (the source `Asset_Derivatives_Live`); no other service has these files in its watch paths.
+- **2. asset-price-loader `d562a368`** (CLI upload of `d103fa3b`; `LOADER_STEPS` `migrate,derivatives_5m`, `LOADER_ONLY` the ten coins, `LOADER_CUTOFF` 2026-12-26T00:00Z): migration `20261227_011` (`2ccccb2c…`), 17 of 17 series, 7,077,118 rows in 4.7 minutes, the cache dropped,
+  `JOB_DONE` 08:09:55.
+- **3. asset-derivative-feed `6f73f796`** (the same commit; it was `19d4fe47`): `REDIS_URL` (Redis-Assets), `TELEGRAM_NOTIFY_URL`, `TELEGRAM_NOTIFY_SECRET` set before it as references. Started 08:10 with 10 contracts, 7 spot pairs, 4 connections, 20 series; filled 3,859 futures
+  and 2,590 spot candles and took the files of 26 December for ten of ten coins.
+- **4. asset-redis-worker `cbc28149`** (the same commit; it was `5c23e558`): 486 of 486 assets answered within 30 s. It now watches the feed's heartbeat, and the sites' read-only user may hear the channel `asset:derivatives`.
+- **What the sites see:** nothing new; the crypto prices of the beta and the live site reconnected once.
+- **Way back:** asset-derivative-feed to `19d4fe47` (it writes the 1h tables as before; the 5-minute tables stay as they are), asset-redis-worker to `5c23e558`, telegram-monitor to the deployment before `16b07e34`. No table is dropped: nothing reads the new ones.
+
 ## 2026-12-27 — ERRORS M1465, EXEC-NEW-LISTINGS N5: the broker round fills a code that joined later; stockbit-updater `3d865de1`
 
 - **The user's go:** "Pasang pembaruan broker" (2026-12-27), to the question that named this one service, that the upload starts nothing and that no page changes.
@@ -43,6 +63,19 @@
 - **Read back:** over the private network (`live_check.py`, job `3207a459`, `VAR_REMOVED`): VERDICT PASS. The Radar's 20 result days; for each of the 7 lists on the 4 newest days "2 or more days in a row" is what that day and the day before both found, "new" the rest, and no near miss was found that day or the day before (439 stocks read, none odd). The 11 presets both Screeners have give the same 184 stocks; median 7.5 ms, longest 10.5 ms. No error in the logs of either service since.
 - **Not read back:** the page as a signed-in user.
 - **What the live site sees:** nothing (`6c739f7f`).
+
+## 2026-12-26 — EXEC-ASSET-DERIVATIVES: `asset-derivative-feed` (new), the live derivatives of ten coins
+
+- **The user's go (2026-12-27 WIB):** "ya", to "Boleh saya pasang layanan live 10 koin ini di Railway, termasuk tabel dan akun databasenya?", asked with the three steps, what the sites see (nothing) and what was not known yet.
+- **Sync:** `origin/main` `ef91f1f8` merged and tested with (feed 21, loader's derivatives and daily 31 tests); no file of the asset services moved on `main` since. No service of `main` deployed by this.
+- **1. asset-price-loader `902ac6d0`** (CLI upload of `6c0b4098`, 21:27:52 UTC): `LOADER_STEPS` `migrate,derivatives` to `migrate,prepare`, `ASSET_FEED_PASSWORD` new (generated, never printed), both `--skip-deploys`. Migration
+  `20261227_010_derivatives_live.sql` (`05e28871…`, equal to the file), login `asset_feed_login` (role `asset_loader`), `JOB_DONE` 21:29:24.
+- **2. `asset-derivative-feed` created** (`d42b9656-7bdf-4f71-97b9-a2c93aea93a2`, dev only, no volume, no domain). `DATABASE_URL`: references to that password and to Postgres-Assets.
+- **3. Upload `19d4fe47`** (the same commit, 21:29:59 UTC): started 21:30:27 with 10 contracts, 7 spot pairs, 4 connections; none lost. At 21:31:10 it had filled 210 futures hours, 147 spot hours, their open interest and ratio, 1,200 hours of
+  liquidations and 1,248 settlements since 1 December.
+- **`railway config plan`** (read only, not applied): of these services only the restart policy that their own `railway.json` sets. It also names drift of other sessions (`.railway/railway.ts` lacks `edge-bff.PATTERN_WORKER_URL` and `_KEY`,
+  `stockbit-updater.FEATURE_BATCH_MODE` and others): an apply would delete those variables.
+- **Way back:** remove the deployment; nothing reads its tables.
 
 ## 2026-12-27 — EXEC-LEADERBOARD LB-SCOPE-2 (UD950, UD951, UD953): the switch on Concentrated net buying, broker groups without their daily series; broker-pnl-worker `1f43bf5c`, the beta (`edge-bff`) on `6b39817c0`
 
@@ -130,6 +163,12 @@
 - **Tested before, on the merged tree:** the Terminal's 2,536 unit tests; the full `look_check11` with BBRI's rows through 2026-12-23; every point of nine maps clicked (180 clicks, 0 wrong).
 - **Read back:** the Terminal's script on the beta (`assets/index-D6he8g_l.js`) is the build tested, byte for byte. Not read back: the page as a signed-in user.
 - **What the live site sees:** nothing; it stays on `6c739f7fc`.
+## 2026-12-26 — asset-price-loader: the derivatives of ten coins (EXEC-ASSET-DERIVATIVES step 2)
+
+- **The user's go (2026-12-27 WIB):** "Coba lakukan ingestion dulu, historically, setelah historically beres, baru kita coba tes feed live, untuk 10 token tersebut dulu."
+- **Variables** (`--skip-deploys`): `LOADER_STEPS` `migrate,prepare` to `migrate,derivatives`; `LOADER_CUTOFF` `2026-12-24T05:00:00Z` to `2026-12-26T00:00:00+00:00`; `LOADER_WORKERS` 8 to 4; `LOADER_ONLY` new, ten assets.
+- **Upload** `2c117855` (CLI, `deploy.sh`, commit `48c2e7d`, on top of `origin/main` of the same minute): `JOB_DONE` 18:16 UTC, 92 s of work, the page cache dropped. No other service touched; no page changes.
+- **Way back:** nothing reads the new tables. `asset-price-loader` does nothing until its next upload.
 
 ## 2026-12-26 — UD662 (ERRORS M1198, M1199): the check round over the whole of EDGE, its findings put right; the beta (`edge-bff`) on `9e03977e1`
 
@@ -2389,7 +2428,6 @@
   screener-worker loading its files after start. The lab items need the admin's session on the beta (not checked from
   here; the re-check of RECHECK.md covers them).
 - **Not changed:** edge-bff-live, terminal-api, terminal-publisher; no variable, no migration.
-
 
 ## 2026-12-14 — terminal-publisher uploaded from `980c3d03` (EXEC-MCAP MC12): the Leaderboard's traded value (M5-1), the Sector weight history and the day files' `value_20d` (M5-3), the Screener's `mcap` file (M5-4, skipped until migration 004), the price-break list in the broker-basis Telegram (M668); the live site's pages unchanged
 
@@ -10402,18 +10440,15 @@ User: "lanjut fase 4 dan 5 dulu".
 - New optional sandbox variable `PY_SANDBOX_WORKING_TABLE_BYTES` (not set on dev: the default, half of
   `PY_SANDBOX_MAX_INTERMEDIATE_BYTES`, applies). No variable, model, provider, mode or Railway configuration change.
 
-
 ## 2026-10-11 — Feature04 SMI BBCA execution via temporary private sandbox
 
 Scope `lucid-patience` / `dev`, primary `Postgres` service `bb21a9f4-a9d3-4a51-945f-fa86b63f4b86`. Temporary private Railway sandbox `c54edee9-c495-43b2-be2d-e7ca7c98db12` used the server-resolved Postgres variable reference for a rolled-back rehearsal, forward 55-column migration, and BBCA-only 2,113-row v3 replay. No service/environment configuration, persistent compute, deployment, IaC, source writer, permissions or schedule changes. Sandbox explicitly destroyed after validation; evidence `verification/feature04/smi_execution_cleanup.json`. Credential values never stored in Git or printed. Independent Pgweb readback and feature semantic audit passed. Full report `verification/feature04/SMI_BBCA.md`; definitions of every column `FEATURE04_COLUMN_DEFINITIONS.md`.
-
 
 ## 2026-10-11 — Feature04 v3 full-source SMI execution
 
 User: "Alright, proceeed untuk semua ticker." Scope `lucid-patience` (`8aef1702-030b-49cb-9df7-5ac2e0a42691`) / `dev` (`4d3e5af2-302b-4a2e-84e2-7d7476d6ff49`) / primary `Postgres` (`bb21a9f4-a9d3-4a51-945f-fa86b63f4b86`). Temporary private sandbox `ecd8c8d5-5b5a-4d24-a0f2-62fcaa38eb66` ran the unchanged pinned Feature04 v3 engine, serial atomic backfill for 844 actual price-source tickers, global read-only validation and metadata-only coverage migration. 843 new ticker commits plus one verified BBCA skip; 1,318,633 verified rows; failed 0.
 
 No persistent service/environment configuration, IaC, permissions, source writer, deployment or scheduler changes. Source data, original indicators and BBCA payload/timestamps preserved. Credentials remained server-resolved/environment-only. Explicit sandbox destruction observed terminal DESTROYED; `verification/feature04/smi_full_execution_cleanup.json`. Full evidence `verification/feature04/SMI_ALL_TICKERS.md`.
-
 
 ## 2026-10-19 — Orc/BFF sandbox initialization recovery
 
@@ -10713,7 +10748,6 @@ was waited out at 14:05 UTC before the database migration).
   privileges and data freshness), `2105d567` (lookback_window values), `5857041a`, `b6a79f0d`, `b6c5565c`,
   `cabb5215` (M209 evidence).
 
-
 ## 2026-10-23 — One-off IHSG universe enrollment
 
 - Temporary service `ihsg-universe-once-20261023` (`b1d0b8f1-6cce-40a8-b42c-e8b043409bea`)
@@ -10731,7 +10765,6 @@ was waited out at 14:05 UTC before the database migration).
   as Not applicable. Both failures occurred before any database write. No schema,
   permanent cron, application source or existing service variable was changed.
 
-
 ## 2026-10-23 — IHSG OHLC history preflight only
 
 Temporary service ihsg-price-history-once-20261023 (2268374e-426b-46f6-9b9d-263bcada651d),
@@ -10742,7 +10775,6 @@ calendar difference; no APPLY ran and zero price rows were written. The temporar
 service was deleted after verification. Existing app configs, triggers and schedules
 were not changed. Evidence and open follow-up in verification/ihsg_price_history/
 and FUTURE_PLAN.md.
-
 
 ## 2026-10-23 — IHSG historical price apply and isolated compatibility validation
 
@@ -10759,7 +10791,6 @@ Runtime deployment and a normal latest-five IHSG queue retry remain pending;
 old application behavior is not represented as already updated. Details and logs:
 verification/ihsg_price_history/APPLY.md.
 
-
 ## 2026-10-24 — EXEC-ASK-BRANCH: Branch, side chat, UI-1024 (market-ai-orc, edge-bff)
 
 User 2026-10-24: "Ok untuk Q1 dan Q2 / Inspect sekali lagi infra kita, dan buat imlpementation plan." Rollback
@@ -10770,12 +10801,10 @@ SUCCESS; 0 EDGE runs active before the push. No variable, model or provider chan
 EDGE itself only (`frame-ancestors 'self'`, ERRORS M213). Follow-up commit `c85e3e8`: side chat panel z-index on phones, edge-bff
 `05812b61` SUCCESS (market-ai-orc SKIPPED). Live checks: EXEC.md EXEC-ASK-BRANCH-IMPL results.
 
-
 ## 2026-10-24 — edge-bff serves /index.html (ERRORS M214)
 
 User screenshot: Branch tab and side chat showed `{"detail":"Not Found"}` when EDGE was opened at `/`. edge-bff now
 serves the page at `/index.html` too. No variable or other service change.
-
 
 ## 2026-10-24 — EDGE conversation addresses /c/<id> (EXEC-CHAT-URL)
 
@@ -10784,11 +10813,9 @@ page at `/c/{conversation_id}`; EDGE uses plain paths when served by the BFF. Ro
 Commit `f90ecdc`, edge-bff `c87b8532` SUCCESS; market-ai-orc unchanged. No variable, migration or other service change.
 Live checks: EXEC.md EXEC-CHAT-URL.
 
-
 ## 2026-10-24 — EDGE attachment quotes and empty side chat (EXEC-UI-1025)
 
 edge-bff only (static EDGE files); no variable or other service change. Rollback reference: edge-bff `c87b8532`.
-
 
 ## 2026-10-24 — EDGE quote without accent bar (EXEC-UI-1025b)
 
@@ -10812,7 +10839,6 @@ six INDEX samples, zero shared legacy IHSG rows, and retained source prices. The
 was deleted after verification; no permanent schedules, variables, worker/routing/Telegram deployments,
 or AI access settings changed. Private DB archive remains. Evidence: index_tables/ under
 verification/ihsg_feature_aggregation. Daily update design is still a separate approval gate.
-
 
 ## 2026-10-25 — temporary INDEX bootstrap/vocabulary job, removed after verification
 
@@ -10950,7 +10976,6 @@ User 2026-10-25: "Ok" on `verification/terminal_api/DESIGN.md` section 5.
   project token cannot create buckets). Not created; waiting for the user.
 - Not deployed yet (needs the bucket).
 
-
 ## 2026-10-25 — terminal bucket, deployments and the verify loop (EXEC-TERMINAL-API)
 
 - Bucket `terminal-display` (`bdc9733d-28d3-44a0-bd34-f454cefe9c55`, region `sin`) created by the user in the
@@ -10964,7 +10989,6 @@ User 2026-10-25: "Ok" on `verification/terminal_api/DESIGN.md` section 5.
   (ERRORS M231). Variable `TERMINAL_PUBLISH_MODE` currently `verify`; no deployment active.
 - `railway config pull --force --variables=unmanaged` was tried and reverted: it rewrites the whole file without the
   `preserve()` entries, so `.railway/railway.ts` is unchanged and the two terminal services are not in it yet.
-
 
 ## 2026-10-25 — terminal: events, gateway to EDGE, restart policy, refreshes (EXEC-TERMINAL-API T3, T4, T6)
 

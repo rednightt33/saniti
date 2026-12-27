@@ -30416,6 +30416,208 @@ sudah ada (EXEC-FI-TERMINAL). Tes memakai satu aset buatan di luar crypto untuk 
 - **UD704** (ditanyakan 2026-12-24): hitung baca-saja harga penutupan IDX di bawah 1 sebelum T0 dipasang, karena jaminan "sama sampai bit" berlaku pasti untuk harga 1 ke atas. Usulan: ya.
 - Setiap deploy tetap ditanyakan sendiri (AGENTS.md "Deploys").
 
+## EXEC-ASSET-DERIVATIVES — data derivatif koin per jam dari Binance USDⓈ-M, dan taker buy spot, historis dulu (go langkah 1 user 2026-12-26: "Go dengan CVD spot", "Daftar OK, lanjut kode"; kode dan tes selesai di branch sesi, langkah 2 selesai 2026-12-26: 10 koin di Postgres-Assets; langkah 3, 322 koin, menunggu konfirmasi user)
+
+User 2026-12-25: "Nextnya adalah menarik data derivatif seperti funding rate dan lain-lain. Once this is done. Dan maksudnya adalah dokumen sudah jadi, kemudian terminal sudah
+secara sukses bisa mengupdate data real time dan flow harian sudah berjalan dengan baik." Pemasangan mulai hanya sesudah ketiganya (EXEC-CRYPTO-PAGES, "Dokumen onboarding harga aset").
+User 2026-12-26: saham ter-token "tak usah"; "C - kita mulai historical dulu. Untuk C kalau data likudiasi tidak ada, tidak usah. Historical 1 jam dulu"; lalu "CVD, funding rate, open interest
+adalah wajib Top Trader Account Ratio, Top Trader Position Ratio, Taker Buy/Sell Volume, Liquidation, Global Long/Short Ratio wajib".
+
+User 2026-12-26, tambahan: "Harga futures (OHLC), volume, dan jumlah transaksi: tambah ini"; "Open interest dalam USDT: tambah ini". Premium index, index price dan mark price ditawarkan dan tidak dipilih.
+
+**Cakupan:** 322 koin (`verification/asset_door/binance_futures_match_20261226.csv`, jenis kripto), kontrak perpetual USDT, per 1 jam, sejak awal kontrak.
+
+**Diperiksa di arsip `data.binance.vision` 2026-12-26:**
+
+| Data | Sumber | Sejak | Keadaan |
+|---|---|---|---|
+| CVD, Taker Buy/Sell | candle 1h (0,38 GB) | Jan 2020 | lengkap; sama persis dengan hitungan dari transaksi mentah (3 koin-hari, beda 0) |
+| Funding rate | `monthly/fundingRate` (0,01 GB) | Jan 2020 | lengkap; hanya file bulanan, jadi berakhir Nov 2026 |
+| Open interest (jumlah, nilai), Global Long/Short | `daily/metrics` (331.265 file, 3,73 GB) | BTC Sep 2020, koin lain paling awal Des 2021 | terisi |
+| Top Trader Account dan Position Ratio | file yang sama | sama | kosong di sumber selama sebagian besar 22 Jan sampai pertengahan Des 2022, di semua dari 4 koin besar yang diperiksa (per 4 hari) |
+| Liquidation | tidak ada di `futures/um`; `futures/cm` (kontrak koin) hanya 2023-06-25 s.d. 2024-10-14 | - | tidak dimuat: "kalau data likudiasi tidak ada, tidak usah". Hanya bisa direkam sejak sekarang |
+
+**Tabel (migrasi 009 di Postgres-Assets, hanya menambah):**
+- `asset_derivative_contract`: aset, kontrak, pengali (1000PEPE = 1000), tanggal mulai yang sah (`history_since`), sampai kapan.
+- `asset_derivative_1h`: satu baris per kontrak per jam: harga futures OHLC, volume, jumlah transaksi, volume beli taker (jumlah dan USDT), open interest (jumlah dan USDT), tiga rasio.
+- `asset_funding_rate`: satu baris per settlement, dengan jarak jamnya (8, 4 atau 1).
+- View: taker sell = volume − taker buy; delta = 2 × taker buy − volume; CVD = jumlah berjalan delta sejak awal kontrak. Tidak disimpan (Part A 25).
+- Log muat, tabel mutu dan baris katalog, seperti `asset_price`. Perkiraan 8,7 juta baris, sekitar 2 GB; database 27,6 GB (24 Des) menjadi sekitar 30 GB, batas 40.
+
+**Aturan data:**
+- Waktu: `bar_time` = jam buka, UTC. Open interest dan rasio = potret tepat di jam tutup (`bar_time` + 1 jam), jadi tidak melihat ke depan.
+- Potret yang tidak ada dibiarkan kosong, tidak diisi nilai sebelumnya. File Metrics tidak urut dan Sep 2020 berisi baris ganda: diurutkan dan dibuang gandanya.
+- Harga dan jumlah kontrak berpengali diubah ke satuan satu koin.
+- Jam tanpa transaksi tidak ditulis (kontrak mati tetap punya file bervolume 0).
+- Kode kontrak yang pernah dipakai koin lain dipotong: LITUSDT (jeda Jan-Des 2025, harga 0,59 menjadi 3,73) dan PUMPUSDT (Jun-Jul 2025, 0,047 menjadi 0,006). Aturan umum: jeda volume 0
+  lebih dari 7 hari disertai perubahan skala lebih dari 3 kali (M1038). CVX dan ICP punya jeda panjang tetapi koinnya sama.
+- Tiap kontrak diterima bila penutupan hariannya cocok dengan `asset_price` koin itu; yang tidak cocok ditahan dan dilaporkan.
+
+**Langkah (keadaannya di bawah):**
+1. Kode dan tes di branch sesi: langkah `derivatives` pada `apps/asset-price-loader` (memakai pembaca arsip yang ada), migrasi dilatih di PostgreSQL kosong. Tidak ada pemasangan.
+2. Uji 10 koin di layanan pemuat (konfirmasi user): BTC, ETH, PEPE, RAY, LIT, PUMP, CVX, DATA, satu koin 2026, satu koin yang harganya dari bursa lain.
+3. Semua 322 koin (konfirmasi user), satu kali jalan, aman diulang. Unduhan sekitar 4 GB; perkiraan 2-3 jam, dipastikan dari langkah 2.
+4. Pemeriksaan: kelengkapan per tahun, contoh acak lawan arsip, daftar yang ditahan, lalu cache dibersihkan dan catatan diperbarui.
+
+**Di luar rencana ini:** footprint (perlu file transaksi mentah 741 GB terkompresi), order book (132 GB; arsipnya hanya kedalaman pada 0,2 sampai 5 % dari harga, sejak 2023), pembaruan harian, data live,
+tampilan di Terminal. Pembaruan funding harian butuh API Binance, yang menolak server AS (451 dari kontainer sesi; semua layanan kripto di Railway juga di AS, belum diuji).
+
+**Pertanyaan ke user dan jawabannya (2026-12-26):**
+- D-1: footprint dan order book ditunda ke tahap 2, atau ikut sekarang?
+- D-2: likuidasi (dijawab 2026-12-26: "Oke, liquidation tidak apa-apa"): dilewati.
+- D-3: `DATA` (Data Network) dipasangkan dengan `DATAIPUSDT` hanya dari nama dan harga; ikut bila lolos uji harga?
+- D-4 (dijawab 2026-12-26: "Go dengan CVD spot"): go untuk langkah 1, kode dan tes di branch.
+- D-5 (dijawab 2026-12-26: "Go dengan CVD spot"): CVD spot ikut. `asset_price` tidak menyimpan taker buy; arsip spot Binance punya kolomnya (candle 1h, 0,40 GB, sejak Agu 2017) untuk ke-244 koin
+  yang harganya dari Binance (MON, PREDICT dan 币安人生 hanya di file harian). 78 koin lain harganya dari bursa lain: tanpa CVD spot. Tabel terpisah `asset_taker_1h`, bukan kolom `asset_price`.
+- D-1 dan D-3 berjalan dengan usul yang disebut di pertanyaan go: footprint dan order book ke tahap 2; `DATA` ikut hanya bila lolos uji harga.
+
+**Daftar per ticker, data dan periode:** `verification/asset_door/derivatif_ticker_data_periode_20261226.xlsx` (diminta user 2026-12-26: "boleh kamu specify dulu ticker-tickernya"). Dari candle harian
+ke-322 kontrak dan 244 pasangan spot: LIT dipotong pada 2025-12-23, PUMP pada 2025-07-10, LUNA spot pada 2022-05-31 (Terra lama); SUN spot ganti satuan 1000:1 (Jun 2021); 29 kontrak kehilangan
+26-28 Feb 2022 di file bulanan (SOL diperiksa: file hariannya ada), jadi hari yang hilang dibaca dari file harian.
+
+**Langkah 1, selesai 2026-12-26 di branch sesi (belum dipasang; diuji pembuatnya saja):**
+- Migrasi `database/asset_migrations/20261226_009_derivatives.sql`, langkah `derivatives` (`apps/asset-price-loader/derivatives.py`), daftar kontrak `derivatives.json`, 16 tes `test_derivatives.py`.
+- Beda dari rencana: `asset_taker_1h` hanya memuat jam yang ada di `asset_price` dari pasangan yang sama dan dicocokkan candle demi candle, jadi pergantian satuan (SUN) dan koin lama (LUNA) ikut benar
+  tanpa aturan sendiri. CVD ada di satu view, `asset_cvd_view`, dengan kolom `market` (FUTURES atau SPOT).
+- Tambahan user 2026-12-26 ("shorr interest masuk juga?", lalu "ok" untuk kolom persentase): `asset_derivative_view` memuat `global_short_pct`, `top_account_short_pct` dan `top_position_short_pct`
+  = 100 / (1 + rasio). Dihitung saat dibaca, tidak disimpan.
+- Percobaan dengan arsip asli di PostgreSQL sementara (harga pembanding diisi dari arsip Binance, bukan dari Postgres-Assets): BTC, PEPE, SUN, LUNA, RENDER, ICP, CVX, 币安人生, PUMP, LIT. 28 seri, 0 gagal,
+  678.415 baris, 94 detik. 120 jam acak dibaca ulang dari file harian dengan pembaca lain: 0 beda. PUMP dan LIT terpotong, ICP dan CVX tidak.
+- Tes: pemuat 66, `asset-publisher` 33, `asset-redis-worker` 24, semua lulus.
+- Perkiraan untuk 322 koin: sekitar 45 menit, 19 juta baris, 2,9 GB.
+
+**Langkah 2 (go user 2026-12-26: "Go uji 10 koin", untuk 27 Desember sesudah alur harian pagi terbukti bersih; dijadwalkan 09.15 WIB):** unggah `asset-price-loader` dengan `LOADER_STEPS=migrate,derivatives`, `LOADER_CUTOFF=2026-12-26T00:00:00+00:00` dan `LOADER_ONLY` 10 koin: BTC, ETH, PEPE, RAY, LIT, PUMP, CVX, DATA,
+GRAM, XMR. Syarat: hari ketiga alur harian (27 Des) bersih. Tidak pada 00:00-01:30 UTC: cron harian memakai kunci yang sama dan akan berhenti bila pemuat berjalan; selama pemuat berjalan `asset-publisher` melewati
+gilirannya.
+**Langkah 3 (menunggu konfirmasi):** sama tanpa `LOADER_ONLY`; seri yang sudah selesai dilewati. Lalu `APPLIED.sha256`, `DATABASE_CHANGELOG.md`, `RAILWAY_CHANGELOG.md`.
+
+**Arah user 2026-12-27:** "ya harusnya ambil API langsung dari Binance lah." "Karena kita butuh ini real time juga nanti." Diperiksa 2026-12-26 18:05-18:30 UTC dari kontainer sesi (AS), hanya membaca:
+- **API REST futures Binance:** 451 untuk funding, open interest dan long/short. Pindah wilayah belum tentu menolong: seorang pengguna Railway ditolak juga dari Singapura dan Belanda
+  (https://station.railway.com/questions/deployment-is-crashing-7b190d57, Apr 2026). Belum diuji dari layanan kita.
+- **WebSocket futures Binance (`fstream.binance.com/market`) menjawab:** `!markPrice@arr@1s` memuat ke-322 kontrak (funding berjalan dan waktu settlement), `kline_1h` (taker buy, jumlah transaksi), `aggTrade`, dan `!forceOrder@arr` (likuidasi).
+- **TradingView (jalur harga live kita, tanpa token), `BINANCE:<kontrak>.P_<x>`:** `OI`, `FR` (funding), `LSR` (global), `LQBUY` dan `LQSELL` (likuidasi), `PREMIUM`, `MPRICE`, `IPRICE`. 1h sejak 2026-01-01 (BTC, PEPE), 1D sejak
+  2020 (BTC). Dibanding arsip (BTC, PEPE; 22-24 Des, funding Nov): OI median beda 0,005-0,008 %; LSR nilai buka 0,012-0,013 % dari arsip (nilai tutup 0,1-0,2 %, paling jauh 8 %); funding beda paling jauh 0,0000055.
+  Rasio Top Trader tidak ditemukan di sana: hanya dari arsip harian (H+1).
+- **Koreksi D-2:** riwayat likuidasi ada di TradingView. Kelengkapan dan satuannya belum diperiksa. Ditanyakan ke user: ikut?
+- Usul: riwayat tetap dari arsip Binance (langkah 2 dan 3); funding Desember dan likuidasi dari TradingView; live: WebSocket Binance ditambah OI dan LSR dari TradingView. Belum ada go.
+
+**Langkah 2 selesai (2026-12-26 18:15 UTC; user 2026-12-27 WIB: "Coba lakukan ingestion dulu, historically, setelah historically beres, baru kita coba tes feed live, untuk 10 token tersebut dulu."):** `asset-price-loader` `2c117855`,
+27 seri, 635.604 baris, 0 gagal, 0 ditahan; `DATA` lolos (176 hari, 0 meleset). Rincian: `DATABASE_CHANGELOG.md`. Dijalankan sebelum alur harian 27 Desember, atas permintaan user.
+
+**TradingView lawan Binance, riwayat (user 2026-12-27: "verifikasi dulu data di trading view bener atau enggak historically ... juga dites in terms of seberapa update, mana yang update duluan"):** 10 koin, per jam, 1 Jan
+s.d. 25 Des 2026 (77.386 jam), tanpa token:
+- Harga OHLC dan volume futures: identik di semua jam, tidak ada jam yang hilang di salah satu.
+- Open interest: median beda 0-0,08 %, CVX 0,45 % (sebab belum diketahui); lebih dari 1 % pada 206 jam di 9 koin, dan 887 jam di CVX (nilai buka).
+- Global long/short: median 0,01 % (TradingView membulatkan 4 desimal) bila dibaca dari nilai BUKA candle; nilai tutup candle adalah bacaan 5 menit sebelumnya dan meleset sampai 39 %.
+- Funding: TradingView hanya menulis jam yang funding-nya berubah. Dibaca dengan meneruskan nilai terakhir: 13.829 dari 13.834 settlement ada, median beda di bawah 0,0000002, paling jauh 0,00019 (CVX).
+- Likuidasi: total harian BTCUSD dan ETHUSD (kontrak koin, satu-satunya arsip resmi, Jun 2023 - Okt 2024) sama persis pada 1.753 dari 1.861 hari-sisi. `LQBUY` = order BELI = posisi short yang dilikuidasi; `LQSELL` = posisi long.
+  Arsip Binance menulis tiap baris dua kali.
+
+**Sumber live (keputusan user 2026-12-27):** "lanjut tes feed live untuk 10 koin itu, kita pakai binance saja then", lalu "untuk open interest dan long/short pakai TradingView saja".
+- Binance WebSocket: harga, volume, jumlah transaksi, HAKA/HAKI dan CVD futures, funding berjalan, likuidasi (`fstream.binance.com/market`); HAKA/HAKI dan CVD spot (`data-stream.binance.vision`).
+- TradingView: open interest (`_OI`) dan global long/short (`_LSR`). Rasio Top Trader tidak ada di keduanya: arsip Binance, terlambat satu hari.
+- User 2026-12-27 "ok setuju": angka live open interest dan long/short dari TradingView dipakai dulu, lalu diganti angka arsip Binance begitu file hariannya terbit.
+- Uji: `verification/asset_door/derivatives_live_probe.py` dan `derivatives_live_check.py`, 2026-12-26 18:30 s.d. 20:06 UTC. Hanya membaca; belum ada layanan.
+
+**Hasil uji live (2026-12-26 18:30-20:06 UTC, 10 koin, dari kontainer sesi, bukan dari Railway):** dua sambungan sejajar; A diputus sengaja 12 kali, B tidak.
+- Candle Binance tiba median 0,08 detik sesudah waktunya (paling lama 0,73). Jeda antarkabar satu koin: futures median 0,64 detik, spot 2,0; koin sepi bisa diam sampai 206 dan 1.002 detik, jadi diam bukan tanda putus.
+- Pergantian jam 19:00 dan 20:00 UTC: B menerima 34 dari 34 candle penutup, median 0,2 detik, paling lama 3,1. A, yang terputus melewati pergantian jam, menerima 0 dari 34 dan kehilangan 0-0,87 % volume jam itu.
+- Putus sendiri: 2 kali (A spot 19:44:32, B spot 19:58:56), masing-masing pulih dalam 1,8 detik, tidak pernah bersamaan. Perekam lain di kontainer yang sama juga terputus dari TradingView dan Binance antara 19:43 dan
+  19:57, jadi jaringan kontainer dicurigai, belum terbukti.
+- Likuidasi: B 85, A 84. Total jam 19:00 UTC sama persis dengan `LQBUY`/`LQSELL` TradingView pada 11 dari 11 koin-sisi: TradingView bisa menambal jam yang terlewat. Menurut dokumentasi Binance alirannya mengirim
+  paling banyak satu likuidasi per kontrak per detik, jadi totalnya bisa lebih kecil dari yang sebenarnya, di kedua sumber.
+- Funding: settlement 20:00 UTC untuk 6 kontrak; perubahan terlihat 1,1-1,2 detik sesudahnya.
+- TradingView: open interest berubah tiap 30 detik (DATA, GRAM, PEPE 60). Angka penutup jam (nilai buka candle berikutnya) tersedia 41-127 detik (open interest) dan 309-338 detik (long/short) sesudah jam berganti, dan
+  tidak berubah lagi sesudahnya. Harga lebih lambat dari Binance median 0,72 detik, funding 1,1 detik (paling lama 122 di pergantian jam).
+- Belum diuji: aliran Binance dari Railway; 322 koin sekaligus; lebih dari 96 menit; angka jam 18:00 dan 19:00 lawan arsip (file harian 26 Des terbit sekitar 27 Des sore WIB; candle penutupnya di
+  `verification/asset_door/derivatives_live_closed_20261226.jsonl`).
+
+**Usul bentuk layanan live (disetujui user 2026-12-27: "ok", untuk menulis kode dan tes 10 koin tanpa memasang; pemasangan ditanyakan lagi):** satu layanan kecil baru di Railway, dua sambungan Binance sejajar, ditambah open interest dan long/short dari TradingView. Baris jam ditulis sesudah jam ditutup dan dilengkapi
+sekitar 6 menit sesudahnya. Jam yang terlewat kedua sambungan: harga, volume dan likuidasi dari TradingView, HAKA/HAKI dari arsip harian. Arsip harian Binance menggantikan angka live dan mengisi rasio Top Trader (H+1).
+Urutan: kode dan tes di branch; pasang untuk 10 koin selama 24 jam dan cocokkan dengan arsip; lalu semua koin.
+
+**Kode live, selesai 2026-12-26 20:22 UTC di branch sesi (belum dipasang; diuji pembuatnya saja):** `apps/asset-derivative-feed` (README-nya memuat aturannya), migrasi
+`database/asset_migrations/20261227_010_derivatives_live.sql` (belum dijalankan): tabel `asset_liquidation_1h`, empat kolom `asset_derivative_1h` boleh kosong, kolom likuidasi di `asset_derivative_view`.
+- Beda dari usul, lebih baik: jam spot yang terlewat diambil utuh (HAKA/HAKI ikut) dari `data-api.binance.vision`, yang menjawab dari AS; hanya futures yang menunggu arsip. Jam yang tidak ada dicari dari isi database, jadi
+  layanan yang berhenti berapa lama pun (sampai 5 hari) menambal sendiri, termasuk funding Desember.
+- Pemuat riwayat (`derivatives.py`) kini hanya mengganti sampai jam terakhir arsip: jam live sesudahnya tetap, dan tidak membuat muatan ulang ditahan.
+- Pencocokan live lawan arsip dihitung layanan sendiri tiap hari dan ditulis di `asset_derivative_log.facts`.
+- Tes: 21 tes layanan, 67 tes pemuat, semua lulus; pekerjaan CI `asset-derivative-feed` ditambahkan.
+- Dijalankan dengan data sungguhan ke PostgreSQL percobaan (10 koin): dalam 45 detik mengisi 440 jam futures, 308 jam spot, 1.248 funding dan 1.200 jam likuidasi; lalu file harian 25 Des cocok dengan isian itu: harga dan
+  volume beda 0 %, open interest paling jauh 0,02-0,61 % (CVX), long/short 0,02 %.
+- Jam 20:00 UTC (26 Des) ditulis live, 12 detik sesudah jam ditutup: 7 dari 7 candle spot sama dengan API publik Binance, HAKA/HAKI ikut; 10 dari 10 candle futures (harga, volume) dan likuidasinya sama dengan TradingView;
+  open interest dan long/short terisi pada menit 2,5 dan sama dengan bacaan pukul 21:00. 0 sambungan putus dalam 50 menit. Likuidasi jam itu dari TradingView, karena layanan baru mulai 20:17. Belum terlihat live: satu settlement funding.
+- **Pemasangan 10 koin (go user 2026-12-27: "ya"; terpasang 2026-12-26 21:30 UTC, `asset-derivative-feed` `19d4fe47`, `RAILWAY_CHANGELOG.md`):** sync dengan `main`; `ASSET_FEED_PASSWORD` di `asset-price-loader`; unggah pemuat sekali dengan `LOADER_STEPS=migrate,prepare` (migrasi 010, login `asset_feed_login`; tidak pada
+  00:00-01:30 UTC); buat layanan `asset-derivative-feed`; unggah dengan `deploy.sh`; baca log jam pertama; 24 jam kemudian baca `facts`. Mundur: hentikan layanan; tidak ada halaman yang membaca tabelnya.
+- **Jam pertama dari Railway (21:00 UTC, 26 Des):** 10 dari 10 candle futures dan 7 dari 7 candle spot tersimpan 13 detik sesudah jam ditutup, open interest dan long/short pada menit 2,5. 0 sambungan putus dalam 36 menit: aliran Binance
+  menjawab dari Railway. Memori 65 MB, CPU 0,015 vCPU. Percobaan di kontainer sesi kehilangan 8 sambungan dalam waktu yang sebagian sama, jadi jaringan kontainer makin mungkin penyebab putus saat uji.
+- **Jam kedua dan ketiga, dan pembayaran funding pertama (log layanan, dibaca 2026-12-27 00:09 UTC):** jam 22:00 dan 23:00 UTC,
+  26 Des: masing-masing 10 dari 10 futures, 7 dari 7 spot dan 10 dari 10 likuidasi, 12 sampai 13 detik sesudah jam ditutup;
+  likuidasi kini direkam dari aliran Binance, bukan dari TradingView. Open interest dan long/short 10 dari 10 pada menit 2,6.
+  Funding pukul 00:00 UTC (07.00 WIB): 10 dari 10 koin tercatat 12 detik sesudahnya. 0 sambungan putus sejak mulai 21:30 UTC.
+  Nilai funding live belum dicocokkan dengan arsip bulanan Binance (terbit awal Januari).
+- **Cek kesiapan 322 koin (diminta user 2026-12-27: "Coba cek aja sekarang untuk 10 koin tersebut, bandingkan dan apakah kita ready untuk menarik."; hanya membaca, percobaan di kontainer sesi, 05:12-05:26 UTC):**
+  - 10 koin di produksi: 8 jam berturut-turut lengkap, 0 sambungan putus. Arsip spot 26 Des sudah terbit dan dicocokkan layanan: 7 dari 7 koin, 24 jam, beda 0 % (volume dan taker buy). Candle uji live 18:00 dan 19:00 UTC:
+    spot 14 dari 14 sama persis dengan arsip; futures 20 dari 20 sama dengan TradingView. Arsip futures 26 Des belum terbit (25 Des terbit 08:12 UTC keesokannya).
+  - TradingView lawan arsip Binance, 25 Des, semua 322 kontrak (`verification/asset_door/derivatives_tv_archive_check.py`): harga dan volume beda 0 %; long/short paling jauh 0,04 %; open interest median 0,01 %, p99 0,5 %,
+    33 dari 7.727 jam di atas 1 %, paling jauh 4,3 % (GALA).
+  - Layanan dengan 322 kontrak dan 244 pasangan spot di database percobaan: 24 sambungan, 0 putus dalam 8 menit, 76 MB, CPU 0,12 termasuk pengisian. Pengisian 29 jam futures dan 5 hari likuidasi: 5 menit. Arsip spot 26 Des: 244 dari 244 beda 0 %.
+  - Ditemukan dan diperbaiki di branch: ERRORS M1480 (币安人生USDT) dan hitung mutu. Pergantian jam 06:00 UTC dengan 322 koin: 322 candle futures dan 244 spot 13 detik sesudahnya, open interest dan long/short 322 dari 322; likuidasi jam itu dari TradingView (uji mulai di tengah jam).
+  - Volume Postgres-Assets 29,3 GB; muatan 322 koin menambah sekitar 2,9 GB, batas pemuat 40 GB.
+- **Keputusan user 2026-12-27:** peringatan Telegram untuk layanan live dibangun ("Ok, setuju ini nanti sekalian"): dikerjakan bersama perluasan ke 322 koin; pemasangannya tetap ditanyakan.
+- **Arah (user 2026-12-27):** "data-data ini kan kita mau jadikan indikator di terminal khusus untuk futures." Belum dirancang. Yang perlu diputuskan: timeframe di bawah 1 jam. Arsip punya candle 1 menit ke atas dan open
+  interest serta rasio per 5 menit; TradingView per 5 menit hanya sejak awal Desember 2026 (15 menit sejak awal November; funding dan likuidasi 15 menit sejak Oktober).
+- **Keputusan user 2026-12-27:** "Kita akan mulai dari 10 koin tersebut. Dan akan bertambah . Fokus utama adalah agar terminal yang mendisplay data kripto ada juga indikator terkait dengan derivatif ini. Menggunakan data live
+  5 menit saja." Jadi 322 koin menunggu; penyimpanan perlu candle 5 menit (kini 1 jam). Menunggu pilihan indikator dari user, lalu rancangan. Diperiksa 2026-12-27: `kline_5m` futures dan spot dialirkan (BTC tiap 0,74 dan 2,18 detik);
+  arsip `klines` 5 menit futures dan spot ada; `metrics` per 5 menit. Perkiraan riwayat 5 menit 10 koin: sekitar 1 GB.
+- **Keterlambatan pada candle 5 menit (diukur 2026-12-27 06:16-06:30 UTC, `verification/asset_door/derivatives_5m_delay_probe.py`; BTC, PEPE, CVX, DATA; 2 pergantian candle):** pada seri 5 menit TradingView, bacaan di
+  tutup candle ada 13-32 detik (long/short) dan 27-58 detik (open interest; sekali 119, CVX) sesudahnya, dan tidak berubah lagi. Jadi "309-338 detik" di atas berlaku untuk seri 1 jam, bukan 5 menit.
+  Nilai buka candle 5 menit = bacaan resmi pada menit itu (25 Des, 288 bacaan per koin, BTC, PEPE, CVX): long/short median 0,011 %; open interest 0,004-0,007 %, CVX 0,59 %.
+- **Kesiapan 5 menit:** riwayat 1 jam 10 koin sudah ada; 5 menit belum ditarik; Redis-Assets hanya berisi harga spot; layanan live menulis per jam ke PostgreSQL saja.
+
+**Data 5 menit (go user 2026-12-27: "Mulai data 5 menit", untuk kode dan tes tanpa memasang; terpasang 2026-12-27 08:10 UTC, diuji pembuatnya saja):**
+- **Tabel:** migrasi `20261227_011_derivatives_5m.sql`: `asset_derivative_5m` (candle, HAKA, open interest, tiga rasio, funding berjalan, likuidasi) dan `asset_taker_5m` (spot). Tabel 1 jam dihitung darinya.
+- **Riwayat:** langkah pemuat `derivatives_5m`, per bulan, dibuktikan dengan jam yang tersimpan. Dicoba dengan arsip asli di database percobaan; hasil per koin di bawah.
+- **Layanan live** (`apps/asset-derivative-feed`): aliran 5 menit Binance dua sambungan, open interest dan long/short dari satu sambungan TradingView yang terus terbuka, tulis ke PostgreSQL 12 detik sesudah candle ditutup, Redis-Assets
+  tiap detik untuk candle berjalan (kunci `asset:derivatives:5m:*`, `asset:spot_taker:5m:*`, kanal `asset:derivatives`).
+- **Telegram** (disetujui: "Ok, setuju ini nanti sekalian"): sumber `Asset_Derivatives_Live`; layanan memberi tahu bila Binance, TradingView atau database berhenti; `asset-redis-worker` memberi tahu bila layanan itu sendiri mati.
+- **Temuan arsip:** file bulanan Binance kurang untuk 23-27 Des 2021 (RAY, CVX spot 5 menit) dan beberapa jam file 1 jam; file harian utuh. Pemuat membaca ulang dari file harian. Jam CVX 25 Des 2021 00:00 dan 26 Des 16:00, dan RAY
+  24 Des 21:00 (UTC), di `asset_taker_1h` lebih kecil dari yang sebenarnya (BTC dan ETH spot masing-masing 7 jam); candle `asset_price`-nya dari sumber yang sama dan belum diperiksa. Belum diperbaiki: ERRORS M1481.
+- **Go pemasangan (user 2026-12-27: "Pasang setelah lolos", untuk pertanyaan yang menyebut keempat langkah di bawah):** syaratnya uji tutup jam 07:00 UTC dan pencocokan arsip futures 26 Des.
+- **Uji penentu (lolos, 08:02 UTC):** 36 dari 36 candle live (3 koin) sama dengan TradingView di semua kolom, spot sama dengan Binance, jam 07:00 = jumlah 12 candle; futures 26 Des lawan arsip resmi: harga, volume, HAKA/HAKI 0 % (layanan produksi, 9 koin),
+  long/short paling jauh 0,03 %, open interest 0,05-0,7 % (per jam) dan sampai 1,4 % (satu candle 5 menit, DATA).
+- **Terpasang:** (1) telegram-monitor `16b07e34` (`main` `38be859dd`); (2) asset-price-loader `d562a368`: 17 dari 17 seri, 7.077.118 baris, 4,7 menit; (3) asset-derivative-feed `6f73f796`; (4) asset-redis-worker `cbc28149`, 486 aset terjawab.
+  Rincian: `RAILWAY_CHANGELOG.md`. Belum terlihat: satu pesan Telegram sungguhan (belum ada gangguan), dan satu hari penuh live lawan arsip (27 Des, terbit 28 Des sore).
+- **Urutan pemasangan:** (1) `main`: hanya ketiga berkas telegram-monitor (sumber baru), lewat push; isi cabang yang lain, skill ponytail dan EGM di `.claude` termasuk, tidak ikut; (2) unggah `asset-price-loader`, `LOADER_STEPS=migrate,derivatives_5m`, `LOADER_ONLY` 10 koin, cutoff hari terakhir yang
+  arsipnya terbit, tidak pada 00:00-01:30 UTC; (3) variabel `REDIS_URL`, `TELEGRAM_NOTIFY_URL`, `TELEGRAM_NOTIFY_SECRET` di `asset-derivative-feed`, lalu `deploy.sh`; (4) unggah `asset-redis-worker` (pengawas dan izin kanal; harga live kripto
+  tersambung ulang beberapa detik di beta dan situs live). Mundur: layanan live kembali ke `19d4fe47` (tabel 1 jam tetap dipakai olehnya); tabel 5 menit tidak dibaca siapa pun.
+
+**Indikator derivatif di Terminal, mockup v1 (user 2026-12-27: "Coba pakai 6 yang disarankan, kasih saya mockup ya.", lalu "Kalau bisa indikatornya divisualisasikan agar mudah dibaca ya. ... seperti change dan lain sebagainya, apakah outside
+standard deviation band, percentile, dan lain sebagainya, itu juga kalau bisa di take into account juga."):** satu berkas HTML dari Terminal asli dengan data BTC dan PEPE; kode tanpa data: `verification/asset_door/derivatives_mockup/`.
+- Enam panel: CVD Futures, CVD Spot, Open Interest, Funding Rate, Liquidations, Global Long/Short. Nilai tidak biasa ditandai pita standar deviasi (CVD, open interest: 2 SD, 100 candle) atau persentil (funding, long/short: 95, 300 candle; likuidasi: 97),
+  dari candle sampai saat itu saja. Pilihan tampilan: CVD per candle, perubahan open interest dalam persen, funding yang dibayar, persen akun short, USDT.
+- **Keputusan user 2026-12-27:** "Ok boleh", untuk saran bahwa CVD (futures dan spot) dibuka sebagai batang per candle; garis kumulatif tetap pilihan di pengaturan.
+- **HYPE dan 10 koin lagi (user 2026-12-27: "Coba sekarang tambahkan juga untuk HYPEUSDT deh, untuk indikator-indikatornya dan data-data futures. ... Saya plan untuk nambah 10 lagi.", lalu, saat berjalan: "Sebelum menambahkan hype, coba
+  kamu rekomendasikan dulu deh 10 ticker yang bisa kita tambahkan. Yang menarik"):** riwayat HYPE sudah tersimpan saat dihentikan (asset-price-loader `be1a1325`, 09:01 UTC: 5 seri, 19.342 baris 1 jam dan funding, 192.543 baris 5 menit, sampai 26 Des);
+  user 2026-12-27: "tambah HYPE saja dulu": HYPE live sejak 09:06 UTC (asset-derivative-feed `ffc91b90`, 11 kontrak). Usul dari 322 kontrak, 30 hari sampai 26 Des (omzet harian, rentang, perubahan harga dan open interest, harga spot di Binance): SOL, ZEC, XRP, DOGE, NEAR, ENA, STRK, WLD, TRUMP, ONDO;
+  cadangan BNB, SUI, TAO, ADA, LINK. Ke-10 koin itu belum ditambahkan.
+- **Biaya terukur 10 koin (27 Des, 08:20-09:00 UTC, harga Railway US$10/GB memori, US$20/vCPU, US$0,15/GB volume, US$0,05/GB egress):** layanan 84 MB, 0,0165 vCPU, 2,3 kB/s keluar; database bertambah 2,0 GB; Redis 2,7 MB: sekitar US$1,8 sebulan,
+  belum termasuk berkas dan aliran untuk Terminal.
+- **Enam indikator dibangun (go user 2026-12-27: "Ok", atas "Boleh saya mulai membangun enam indikator untuk Terminal beta, termasuk HYPE, tanpa memasangnya dulu?"); belum dipasang.** DV01 CVD Futures, DV02 CVD Spot, DV03 Open Interest, DV04 Funding Rate,
+  DV05 Liquidations, DV06 Global Long/Short: paket lab saja (admin di beta), koin saja.
+  - Alur: `asset-publisher` menulis berkas per timeframe dan bagian di samping candle, sampai akhir hari UTC terakhir (`apps/asset-publisher/derivatives.py`); terminal-api memberinya lewat `/bundle` `derivatives` dan menyebut `perpetual` pada koin yang punya kontrak;
+    dua hari terakhir sampai detik ini dibaca dari Redis-Assets lewat edge-bff `GET /api/v1/live/derivatives`, ditanya tiap 10 detik selama halaman dilihat dan indikatornya ada di grafik; layanan live kini juga menulis pembayaran funding ke Redis.
+  - Beda dari rencana: ditanya berkala, bukan aliran (candle 5 menit dan bacaan OI yang datang 13-119 detik kemudian tidak butuh aliran, dan jatah 6 aliran per akun tidak terpakai). Daftar sendiri (`terminal/src/app/lab/deriv/registry.json`) seperti rencana:
+    Screener, Backtest, Alert dan Pattern Scan tidak ikut dibangun ulang. Mingguan dan bulanan dari harian. Koin tanpa kontrak, dan CVD Spot tanpa pasangan spot Binance, redup dengan alasannya; saham tidak menampilkannya sama sekali.
+  - Baru dibanding mockup: candle yang sedang berjalan sudah berisi CVD, funding dan likuidasi (mockup: kosong); open interest dan long/short tetap menunggu candle ditutup.
+  - Tes pembuatnya: 3 tes penerbit dengan database, 1 terminal-api, 2 edge-bff, 1 layanan live, 13 tes halaman, dan `derivatives_check.mjs` (lima jalur di browser, termasuk gagal baca dan perubahan live). Dibandingkan dengan mockup pada data BTC yang sama.
+  - Pemasangan (menunggu go user), urut: (1) asset-derivative-feed, (2) terminal-api, (3) asset-publisher lalu satu putaran `daily,verify`, (4) `main` (edge-bff beta). Situs live tidak menampilkan apa pun; terminal-api dipakai kedua situs dan hanya bertambah satu bidang.
+  Tidak termasuk: Screener, Backtest, Alert, rasio Top Trader.
+- **Kontrol 27 Des 08:10-09:50 UTC (terjadwal, baca saja):** 20 candle 5 menit berturut-turut, semua koin tersimpan 12-13 detik sesudah ditutup (10, sejak 09:05 UTC 11 dengan HYPE); spot 6-8 dari 7-8 (candle tanpa transaksi tidak punya baris); tidak ada koneksi
+  putus, `redis_failed`, `tick_failed` atau peringatan; asset-redis-worker 486 dari 486. CI `main` `38be859d`: 39 dari 39 lulus.
+- Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur.
+
+
 ## EXEC-STOCKBIT-ACTIVITY — the broker import reads by broker (`/order-trade/broker/activity`) instead of by symbol (ERRORS M1066, M753) (plan and tests approved 2026-12-13)
 
 **The user's words, 2026-12-13:** "Coba saja kamu cek menggunakan kontainer sendiri instead of menggunakan railway kita.

@@ -12060,6 +12060,19 @@ in its staleness check.
   (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
+### M1178 — Binance's futures archive holds other coins under today's codes, dead contracts with files, months with days missing and columns empty for most of a year (found 2026-12-26 by its author while preparing EXEC-ASSET-DERIVATIVES; handled in the loader in `062145cca`, run on asset-price-loader `2c117855` for ten coins (2026-12-26); tested by its author only)
+
+- **Symptom:** a list of contracts made from the archive's folders matched the coins by code and would have given nine dead contracts (RAY, FTT, SC, DGB, SNT, ORBS, XCN, FUN, AI) and one of another coin (ONE); the history of LITUSDT and PUMPUSDT jumps 6.3 and 0.13 times
+  over a stop of 325 and 26 days.
+- **Verified in the files (2026-12-26):** a contract that ended keeps a daily file with volume 0; LITUSDT did not trade from 2025-02-01 to 2025-12-22 and PUMPUSDT from 2025-06-14 to 2025-07-09; the monthly files of 29 contracts lack 26 to 28 February 2022 (SOLUSDT's daily files have
+  them); both top trader ratios are empty for most of 2022-01-22 to mid December 2022 (BTC, ETH, ADA, 1000SHIB, every fourth day read); TRBUSDT has a file dated 1993. **Suspected, not verified:** that the older LITUSDT and PUMPUSDT are other coins (from the price alone).
+- **General class (M1038):** a source that keeps history by code, whose folders say what once existed, not what trades. Spot pairs (LUNAUSDT before 2022-05-31), other exchanges' archives, futures roots, reused stock tickers. It does not reach a series matched candle by candle with a stored one.
+- **Solution (permanent, data layer):** `derivatives.py` cuts at a quiet spell of over 7 days that ends more than 3 times away, holds a contract that does not follow the asset's own daily closes, reads days a month lacks from the daily files, writes no hour without a trade, and
+  leaves an empty reading NULL. A spot hour is stored only when its candle equals the stored one.
+- **Does not cover:** a code reused within 7 days or at a similar price, when the asset has no own closes that far back.
+- **Status:** in `062145cca`, on asset-price-loader `2c117855` since 2026-12-26 (a CLI upload from the session branch; not on `main`). `test_derivatives.py` (16), and ten coins loaded from the real archive into a scratch database. Tested by its author only.
+- **Lesson for new data:** match by price and trading, never by a folder's name; count the hours a file should have; look at each column per year before promising a period.
+
 ### M1177 — The cleaner of the Postgres memory has not run since asset-publisher has an hourly schedule: its guard counts every cron of the project, also one that never touches that database (found 2026-12-26 from the user's question "dari tadi Postgres tidak tidur"; there since 2026-12-25 06:39 UTC; fixed in `e5f28928a`, on postgres-memory-cron `75a5e462` since 2026-12-26 12:41 UTC; tested by its author only)
 
 - **Symptom:** Postgres stays at about 0.57 GiB when nothing works (0.27 to 0.35 after a cleaning) and at its 2 GB limit after the publisher's run (1.98 GB at 12:16 UTC). Last cleaning 2026-12-25 06:20 UTC; none in the 30 hours after it, where the days before had 1 to 7.
@@ -25659,3 +25672,26 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `leaderboard/tests/scope.test.ts` (the pills never touch nor leave the chart, 508 ranges); look check RG1 (the mark after the release against the table's title, the chart's two ends, a zoom, Escape, a click, Show chart, Clear range, another window).
 - **Status:** fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); not on the live site; tested by its author only.
 - **Lesson:** a pick is kept by what was picked, not by where it stood; a rule that says "stays marked" is checked on every chart that already had the gesture, not only on the one it was written for.
+
+### M1480 — The coins' live service could not read 币安人生USDT, and on the first of a month it would have stopped for every coin (found 2026-12-27 by a trial with all 322 contracts, before their load; fixed in `43538f5f2`, in the services since 2026-12-27 08:10 UTC; tested by its author only)
+
+- **Symptom:** in a trial of `asset-derivative-feed` with the 322 contracts on a scratch database, CRYPTO:CMC38590 (`币安人生USDT`) got no price, open interest, ratio, liquidation or funding from TradingView (`no_series` … `SymbolError`), and its daily futures file failed (`file_failed` … `UnicodeEncodeError`). The ten coins in production are not touched.
+- **Verified root cause:** (1) TradingView names the contract `BIANRENSHENGUSDT`; the service asked for Binance's own name. (2) `archive.get` handed an address with Chinese letters to `urllib`, which takes ASCII only; `correct_spot` encoded its own address, `correct_futures` and the monthly funding file did not. (3) The monthly funding read stood outside the `try` of its loop, and `tick` catches only `OSError` and `psycopg.Error`: read in the code, the `UnicodeEncodeError` would have ended the process at the first check of January, and again after every restart.
+- **General class:** a name two sources write differently, encoded by each caller instead of by the one function that sends it; and one item's failure that ends the work of all. The same mechanism: the history loader (its file lists encode the name, so it was right already), any later pair in another script, spot or futures.
+- **Solution (permanent):** `archive.get` encodes every address; `derivatives.TV_NAME` is derived from `ARCHIVE_NAME`; a coin's funding file that fails is logged and asked again the next time, the other coins go on. In the same commit the quality table is counted again only for the months the day's files touch (6.2 s to 0.5 s on 8.7 million rows): with 322 coins it would have read both tables whole at every round that found a file.
+- **Covers / does not cover:** a pair whose TradingView name differs and is not in `ARCHIVE_NAME` still has no series there; the log names it (`no_series`).
+- **Tests:** `test_a_pair_in_any_script_is_read_everywhere_and_one_bad_file_stops_nobody`, `test_the_quality_of_the_touched_months_equals_a_whole_count`; the trial again: 322 of 322 contracts.
+- **Status:** in asset-price-loader `d562a368` and asset-derivative-feed `6f73f796` since 2026-12-27; the ten coins they hold do not meet the case, the 322 will.
+- **Lesson:** before a list grows, run the whole list once against a scratch database: ten coins could not show it.
+
+### M1481 — Binance's monthly candle files are short for 23-27 December 2021 (RAYUSDT, CVXUSDT spot): their daily files are whole (found 2026-12-27 while loading the 5 minutes; handled for the 5-minute tables, loaded 2026-12-27; OPEN for the stored hours)
+
+- **Symptom:** the twelve 5-minute candles of an hour did not add up to the stored hour: RAYUSDT spot 95 of 744 hours of December 2021, CVXUSDT spot 70.
+- **Verified root cause:** the source. For those days `RAYUSDT-5m-2021-12.zip` holds less volume than `RAYUSDT-5m-2021-12-23.zip` and its neighbours, the 1m monthly file too; the daily 5m, 1m and 1h files agree with one another. The monthly **1h** file is short as
+  well in a few hours (BTCUSDT and ETHUSDT spot 7 each over their whole history, counted by the load): CVXUSDT 25 December 00:00 (1.095 coins, the daily files 2,152.889) and 26 December 16:00 (6.42, 1,099.368), RAYUSDT 24 December 21:00 (2.1, 6,623.4), all UTC. Apart from that, Binance's 5m and 1h futures files differ in up to 7 hours per contract, daily and monthly alike (29 January 2025 01:00-03:00 UTC on every contract looked at): no better source, the 5 minutes are kept and counted (`hours_off`).
+- **What it touches:** `asset_taker_1h` holds those three hours short. `asset_price` 1h passed the comparison with the same monthly file, so its candles of those hours are likely short too; not read back.
+- **General class:** a monthly archive file taken for whole because it has every row. Any pair and timeframe of those days can have it, the 5m to 1h candles of the step `archive` (UD567) included; not counted.
+- **Solution (permanent, for the 5 minutes):** `derivatives_5m` proves each hour, reads a day that fails again from its daily file, and takes an hour over the stored one when both daily files agree.
+- **Open:** the stored hours of `asset_taker_1h` and `asset_price` for 23-27 December 2021, every coin: count them against the daily files, then replace. The check that would confirm it: the same comparison over the 244 spot pairs.
+- **Tests:** `test_a_monthly_file_that_lacks_volume_gives_way_to_the_daily_one`, `test_an_hour_stored_short_gives_way_to_two_daily_files_that_agree`.
+- **Lesson:** a file with all its rows can still lack volume; compare two timeframes of one source, not only the row count.

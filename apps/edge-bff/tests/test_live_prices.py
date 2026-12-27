@@ -76,6 +76,9 @@ class FakePipeline:
     def hgetall(self, key):
         self.calls.append(('hgetall', key))
 
+    def hmget(self, key, fields):
+        self.calls.append(('hmget', key, fields))
+
     async def execute(self):
         if self.redis.reads_fail:
             raise ConnectionError('Redis is away')
@@ -83,6 +86,8 @@ class FakePipeline:
         for call in self.calls:
             if call[0] == 'hgetall':
                 out.append(dict(self.redis.hashes.get(call[1], {})))
+            elif call[0] == 'hmget':
+                out.append([self.redis.hashes.get(call[1], {}).get(field) for field in call[2]])
             else:
                 _, key, high, low, start, num = call
                 members = sorted(self.redis.zsets.get(key, {}).items(), key=lambda kv: -kv[1])

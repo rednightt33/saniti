@@ -194,6 +194,8 @@ export interface MarketData {
   /** EXEC-CRYPTO-PAGES T2: the chart is an instrument of the asset door (a coin first): its market's properties, from its
       data. It has no broker or events data (`later` is absent, as for a bond); its live candles are `live`, as a stock's */
   market?: Market;
+  /** EXEC-ASSET-DERIVATIVES: the coin's perpetual contract, when its figures are published; `spot`: its spot trades too */
+  perpetual?: { contract: string; venue: string; spot: boolean };
   /** EXEC-IHSG-FLOW (user go 2026-11-03): the ticker is an index (ref/tickers type 'index'): its broker rows are the market
       aggregate, so lots and average prices are not one security's (data/inputs.ts 'single') */
   index?: true;
