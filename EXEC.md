@@ -30611,6 +30611,8 @@ standard deviation band, percentile, dan lain sebagainya, itu juga kalau bisa di
   - Tes pembuatnya: 3 tes penerbit dengan database, 1 terminal-api, 2 edge-bff, 1 layanan live, 13 tes halaman, dan `derivatives_check.mjs` (lima jalur di browser, termasuk gagal baca dan perubahan live). Dibandingkan dengan mockup pada data BTC yang sama.
   - Pemasangan (menunggu go user), urut: (1) asset-derivative-feed, (2) terminal-api, (3) asset-publisher lalu satu putaran `daily,verify`, (4) `main` (edge-bff beta). Situs live tidak menampilkan apa pun; terminal-api dipakai kedua situs dan hanya bertambah satu bidang.
   Tidak termasuk: Screener, Backtest, Alert, rasio Top Trader.
+- **Kontrol 27 Des 08:10-09:50 UTC (terjadwal, baca saja):** 20 candle 5 menit berturut-turut, semua koin tersimpan 12-13 detik sesudah ditutup (10, sejak 09:05 UTC 11 dengan HYPE); spot 6-8 dari 7-8 (candle tanpa transaksi tidak punya baris); tidak ada koneksi
+  putus, `redis_failed`, `tick_failed` atau peringatan; asset-redis-worker 486 dari 486. CI `main` `38be859d`: 39 dari 39 lulus.
 - Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur.
 
 
