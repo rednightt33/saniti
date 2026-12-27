@@ -19,6 +19,9 @@ What changed to run on Railway instead of the user's PC:
   warrants, rights) traded on a date are loaded with the stocks, from the same broker-first answers (before
   EXEC-STOCKBIT-ACTIVITY they were found broker-first and fetched ticker-first, cross-checked). The loader owns every
   symbol of a date it loads. BROKER_LONG_CODES=false returns to four-letter symbols only;
+- ERRORS M1465 (2026-12-27): a code that joins the universe after its dates were loaded (a new listing, a stock trading
+  again) gets its rows by itself: a loaded date on which a universe code has volume and no row is read again and only the
+  rows of those codes are added (`holes`, `fill_day`); the rows the date already holds are never touched;
 - raw responses and the fetch checkpoint live on the service volume and are pruned after RAW_RETENTION_DAYS (K3);
 - VERIFY mode fetches one stored date and compares it with the table without writing.
 """
@@ -49,6 +52,7 @@ FOUR = '^[A-Z]{4}$'
 FOUR_RE = re.compile(FOUR)
 LONG_CODES = os.environ.get('BROKER_LONG_CODES', 'true').strip().lower() not in ('0', 'false', 'no', 'off')
 GAP_LOOKBACK_DAYS = 30
+HOLE_LOOKBACK_DAYS = 90    # calendar days back in which a loaded date is looked at for a universe code without rows (M1465)
 # EXEC-STOCKBIT-ACTIVITY: broker-first asks in flight (4 at a time was throttled on 117 of 672 filters, 2 on none)
 ACTIVITY_WORKERS = int(os.environ.get('BROKER_ACTIVITY_WORKERS', '2'))
 # VERIFY: an average whose last digits differ (two float computations of one quotient; 191 rows of 2026-11-09) is equal
@@ -115,6 +119,20 @@ class BrokerImport:
             WHERE p.date > n.d OR NOT EXISTS (SELECT 1 FROM public."IDX_Broker_Summary" b WHERE b."Date" = p.date)
             ORDER BY 1""").fetchall()
         return [r[0] for r in rows]
+
+    def holes(self) -> list[tuple[str, list[str]]]:
+        """(date, codes): the stocks and funds of the universe with volume on a loaded date and no broker row on it (ERRORS
+        M1465). A code whose rows Stockbit does not hold is asked once for a list of symbols: the date then comes from the
+        checkpoint. The rows of the other codes are not read again into the table (a split since then would mix two bases,
+        ERRORS M450)."""
+        return [(r[0], list(r[1])) for r in self.pg.execute(f"""
+            SELECT p.date::text, array_agg(p.ticker ORDER BY p.ticker) FROM public."Price_Stock_Indonesia_IDX" p
+            JOIN public."IDX_Stock_Universe" u ON u."Ticker" = p.ticker AND u."Security Type" <> 'index'
+            WHERE lower(p.timeframe) IN ('daily','1d','d') AND p.date >= current_date - {HOLE_LOOKBACK_DAYS}
+              AND p.volume > 0 AND p.ticker ~ '{FOUR}'
+              AND EXISTS (SELECT 1 FROM public."IDX_Broker_Summary" b WHERE b."Date" = p.date)
+              AND NOT EXISTS (SELECT 1 FROM public."IDX_Broker_Summary" b WHERE b."Date" = p.date AND b."Symbol" = p.ticker)
+            GROUP BY 1 ORDER BY 1""").fetchall()]
 
     def symbols(self) -> list[str]:
         rows = self.pg.execute(f"""
@@ -238,6 +256,40 @@ class BrokerImport:
         self.emit('date_committed', **summary)
         return summary
 
+    def fill_day(self, day: str, codes: list[str], day_symbols: list[str], payloads: list[dict]) -> dict:
+        """The rows of `codes` alone, added to a loaded date in one transaction (`holes`, ERRORS M1465): nothing the date
+        holds is changed, and the rows added are read back equal on the 15 columns."""
+        wanted = set(codes)
+        rows = [r for s, p in zip(day_symbols, payloads) if s in wanted for r in self.restore(p)]
+        if len({tuple(r[:5]) for r in rows}) != len(rows):
+            raise ValueError('Duplicate source primary key')
+        found = sorted({r[1] for r in rows})
+        if rows:
+            cols = sql.SQL(',').join(map(sql.Identifier, COLS))
+            with self.pg.transaction():
+                self.pg.execute("SET LOCAL lock_timeout='20s'")
+                self.pg.execute("SET LOCAL statement_timeout='5min'")
+                self.pg.execute('CREATE TEMP TABLE stage_fill_broker (LIKE public."IDX_Broker_Summary" INCLUDING DEFAULTS) '
+                                'ON COMMIT DROP')
+                with self.pg.cursor() as cur:
+                    with cur.copy(sql.SQL('COPY stage_fill_broker ({}) FROM STDIN').format(cols)) as copy:
+                        for row in rows:
+                            copy.write_row(row)
+                # a plain INSERT: a row that is there after all stops the date (primary key) and nothing is written
+                self.pg.execute(sql.SQL('INSERT INTO public."IDX_Broker_Summary" ({}) SELECT {} FROM stage_fill_broker').format(cols, cols))
+                different = self.pg.execute(sql.SQL('''SELECT count(*) FROM ((SELECT {c} FROM stage_fill_broker
+                    EXCEPT SELECT {c} FROM public."IDX_Broker_Summary" WHERE "Date"=%s) UNION ALL
+                    (SELECT {c} FROM public."IDX_Broker_Summary" WHERE "Date"=%s AND "Symbol" = ANY(%s)
+                    EXCEPT SELECT {c} FROM stage_fill_broker)) x''').format(c=cols), (day, day, found)).fetchone()[0]
+                if different:
+                    raise ValueError(f'Filled rows source/target mismatch: {different}; rolled back')
+                self.pg.execute('''UPDATE public.stockbit_full_broker_import_status SET row_count = row_count + %s,
+                    expected_symbols = expected_symbols + %s, completed_symbols = completed_symbols + %s, heartbeat_at = now()
+                    WHERE trade_date = %s AND state = 'completed' ''', (len(rows), len(found), len(found), day))
+        summary = dict(date=day, codes=found, rows=len(rows), without_rows=sorted(wanted - set(found)))
+        self.emit('date_filled', **summary)
+        return summary
+
     def compare_day(self, day: str, payloads: list[dict]) -> dict:
         """VERIFY: the freshly fetched rows against the stored rows of the date (four-letter only with BROKER_LONG_CODES off),
         both ways, no write."""
@@ -277,7 +329,8 @@ class BrokerImport:
         if not self.pg.execute("SELECT pg_try_advisory_lock(hashtext('stockbit-full-broker-summary-import'))").fetchone()[0]:
             raise RuntimeError('Another full broker-summary importer is active')
         dates = self.pending_dates()
-        self.emit('broker_plan', dates=dates, symbols=len(symbols))
+        holes = [(day, codes) for day, codes in self.holes() if day not in dates]
+        self.emit('broker_plan', dates=dates, symbols=len(symbols), holes=dict(holes))
         loaded = []
         for day in dates:
             manifest = hashlib.sha256(json.dumps(symbols).encode()).hexdigest()
@@ -293,6 +346,7 @@ class BrokerImport:
                 self.pg.execute('''UPDATE public.stockbit_full_broker_import_status SET state='failed',
                     error_message=%s, heartbeat_at=now() WHERE trade_date=%s''', (str(exc)[:2000], day))
                 raise
+        filled = [self.fill_day(day, codes, *self.fetch_date(day, symbols)) for day, codes in holes]
         self.pg.execute("SELECT pg_advisory_unlock(hashtext('stockbit-full-broker-summary-import'))")
-        return {'mode': 'APPLY', 'symbols': len(symbols), 'dates': dates, 'loaded': loaded,
-                'rows': sum(x['rows'] for x in loaded)}
+        return {'mode': 'APPLY', 'symbols': len(symbols), 'dates': dates, 'loaded': loaded, 'filled': filled,
+                'rows': sum(x['rows'] for x in loaded) + sum(x['rows'] for x in filled)}

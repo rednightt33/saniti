@@ -1,0 +1,38 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261227_010_universe_add_buat_anda_wskt.sql"
+ ],
+ "probes": [
+  [
+   "universe",
+   null,
+   "SELECT \"Security Type\", count(*) FROM public.\"IDX_Stock_Universe\" GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "rows",
+   null,
+   "SELECT \"Ticker\",\"Company Name\",\"Sector\",\"Industry\",\"ISIN\" FROM public.\"IDX_Stock_Universe\" WHERE \"Ticker\" IN ('BUAT','ANDA','WSKT') ORDER BY 1"
+  ],
+  [
+   "history",
+   null,
+   "SELECT \"Ticker\",valid_from,valid_to,valid_basis FROM public.\"IDX_Stock_Universe_History\" WHERE \"Ticker\" IN ('BUAT','ANDA','WSKT') ORDER BY 1"
+  ],
+  [
+   "description",
+   null,
+   "SELECT count(*) FROM public.\"Universe_Equity_Description\""
+  ],
+  [
+   "lists",
+   null,
+   "SELECT \"Ticker\",in_universe FROM public.\"Stock_List_By_Ticker\" WHERE \"Ticker\" IN ('BUAT','ANDA','WSKT') ORDER BY 1"
+  ],
+  [
+   "reader",
+   "market_ai_sql_reader",
+   "SELECT count(*) FROM public.\"IDX_Stock_Universe\" WHERE \"Ticker\"='ANDA'"
+  ]
+ ]
+}

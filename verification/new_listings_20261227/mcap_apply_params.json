@@ -1,0 +1,11 @@
+{
+ "dry_run": false,
+ "tickers": [
+  "ANDA",
+  "BUAT",
+  "WSKT"
+ ],
+ "workers": 2,
+ "max_dev_pct": 1.0,
+ "bars_margin": 250
+}

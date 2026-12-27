@@ -1,0 +1,15 @@
+{
+ "mode": "APPLY",
+ "start": "2018-01-02",
+ "end": "2026-12-23",
+ "tickers": [
+  "BUAT",
+  "ANDA",
+  "WSKT"
+ ],
+ "fingerprints": {
+  "BUAT": "b13e3d9184b69b0169dea705722683d8c684e4cd4c554c66069e43bda05a8714",
+  "ANDA": "89b129f8ac257d107e04332b034d4a2b5b3f4b11f5572a7c898f6bda0cdf565f",
+  "WSKT": "4db1b5ac392d54a3d1c00657c58fdfe6acafdb2577216ce7d495d0e2233b974c"
+ }
+}
