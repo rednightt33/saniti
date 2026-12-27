@@ -8,7 +8,7 @@
 - **Indicators:** `Feature_01_Stock_Daily` by its worker, `Feature_04_Technical_Indicator` by `verification/universe_63/f04_job.py` (`364851bc`, `3875469c`): as many rows as prices, every close equal, 7 checkpoints each; the queue 910 DONE.
 - **Market cap** (`verification/mcap/m3_history_job.py`, `ffa15c28`): WSKT 1,290 rows and 42 rows of `IDX_Shares_History`, 25 periods checked against TradingView's own figure, 0.0 % off. BUAT and ANDA have none: TradingView holds no share count of after their IPO.
 - **Sector figures:** `Feature_08_Group_Daily` worked out again for 9 to 23 December (770 rows; dry run, then written), the independent check 0 differences. Earlier dates stay as they were: WSKT is not in the Infrastructures index of 2021 to 2023.
-- **Not yet:** the broker rows of the three (BUAT from 9 December, ANDA from 15, WSKT on 23) and the IHSG's broker totals since 9 December: the next Stockbit round, after the loader's upload and with a new token. Intraday bars: the loader's run of Monday 28 December. The display files: the publisher's next daily run (19:00 WIB).
+- **Not yet:** the broker rows of the three (BUAT from 9 December, ANDA from 15, WSKT on 23) and the IHSG's broker totals since 9 December: the next Stockbit round with a valid token (the loader is uploaded, RAILWAY_CHANGELOG 2026-12-27). Intraday bars: the loader's run of Monday 28 December. The display files: the publisher's next daily run (19:00 WIB).
 - **Rollback:** delete the three tickers from the tables above and from the two lists.
 
 ## 2026-12-26 — EXEC-SCREENER-SIMPLE stage 3: the new Screener tab's right and the screener-table service's account (IDX Postgres)

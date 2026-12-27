@@ -44,7 +44,7 @@ DESC LIMIT 20`.
    `stockbit_full_broker_import_status`.
    Saham atau ETF universe yang bervolume pada tanggal yang sudah termuat (90 hari terakhir) tetapi belum punya baris broker
    di tanggal itu, misalnya saham yang baru masuk universe, dilengkapi sendiri: tanggalnya dibaca lagi dan hanya baris kode
-   itu yang ditambahkan (`holes`, `fill_day`; ERRORS M1465, berlaku sejak kode itu di-upload). Baris yang sudah ada tidak
+   itu yang ditambahkan (`holes`, `fill_day`; ERRORS M1465, sejak 2026-12-27, `3d865de1`). Baris yang sudah ada tidak
    disentuh. Rencananya ada di log `broker_plan` (`holes`), hasilnya di `broker.filled`.
 2. Feature (`refresh.py`): F05 per tanggal yang berubah, F02 dan F06 per ticker dari tanggal ubah terkecilnya, F03
    untuk setiap tanggal ≥ tanggal ubah pertama, lalu cek dan rekonsiliasi F06. Tanggal tanpa perubahan dilewati.

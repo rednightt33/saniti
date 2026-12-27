@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-27 — ERRORS M1465, EXEC-NEW-LISTINGS N5: the broker round fills a code that joined later; stockbit-updater `3d865de1`
+
+- **The user's go:** "Pasang pembaruan broker" (2026-12-27), to the question that named this one service, that the upload starts nothing and that no page changes.
+- **Before:** `origin/main` `8342928c8` merged; no round running (the newest of `Monitoring_Stockbit_Update` ended 2026-12-24), nothing in WAITING or BUILDING; the updater's 99 tests on the merged state.
+- **What:** `apps/stockbit-updater/deploy.sh` from `0f1c2ba1c`: **stockbit-updater `3d865de1`** SUCCESS 06:26 UTC. A loaded date on which a universe stock has volume and no broker row is read again and only that stock's rows are added (`holes`, `fill_day`). No variable changed (`FEATURE_BATCH_MODE=ON`, `INDEX_STAGE_MODE=ON`, `UPDATER_MODE=APPLY` read back); no round started.
+- **Next:** a round with a valid token (Run Now) adds BUAT from 9 December, ANDA from 15, WSKT on 23, their Features and the IHSG's broker totals since 9 December. It is also the first round that writes the INDEX tables with the new path (`INDEX_STAGE_MODE=ON` since 24 December).
+- **Way back:** upload the folder of `8342928c8` with the same script, or redeploy `15a79698`.
+- **Jobs of the same day on orc-test-runner:** DATABASE_CHANGELOG.md 2026-12-27.
+
 ## 2026-12-27 — UD928, ERRORS M1265: the new Screener's Radar menu (result day, near misses, days in a row) and the Radar page's open filter without a black line; `screener-table` `441b610d`, the beta (`edge-bff` `6cf5b3ea`) on `c3e0f16e7`
 
 - **The user's words (2026-12-27):** "Opsi 1 Untuk radar, Opsi B · Pengaturan per daftar" to the mockup, then "Pasang ke beta" to the question that said what moves (the Screener's service and the beta; the table made once more; the live site untouched), with the build beside the mockup.
