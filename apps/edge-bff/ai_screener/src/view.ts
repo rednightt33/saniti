@@ -87,10 +87,12 @@ function none(s: Screen, id: boolean, last: boolean): string {
   if (!xs.length) return `<div class="no0"><p>${say} ${id ? 'Menghapus satu syarat saja belum cukup.' : 'Taking one off is not enough.'}</p>${a ? `<p>${id ? `Yang paling ketat: <b>${esc(a.text)}</b>, ${a.n ? `hanya ${int(a.n)} saham yang memenuhinya` : 'tidak ada saham yang memenuhinya'}.` : `The strictest is <b>${esc(a.text)}</b>: ${a.n ? `only ${int(a.n)} ${a.n === 1 ? 'stock meets' : 'stocks meet'} it` : 'no stock meets it'}.`}</p>` : ''}</div>`;
   return `<div class="ls"><p>${say} ${id ? 'Kalau satu dihapus:' : 'With one taken off:'}</p>${xs.map(x => `<button type="button" data-x="${esc(x.k)}" data-v="${esc(x.v)}"${last ? '' : ' disabled'}><span>${id ? 'Tanpa' : 'Without'} <b>${esc(x.text)}</b></span><em>${int(x.n)} ${id ? 'saham' : x.n === 1 ? 'stock' : 'stocks'}</em></button>`).join('')}</div>`;
 }
-/** what was taken off stays in sight, and one press puts it back */
-export function gone(xs: Off[], all: boolean, last: boolean, wide: boolean): string {
+/** the conditions of the screen before that an answer left out though it holds none of its own: "semua radar" read as a new question. Told, and put back with one press, whatever the question was read as */
+export const leftOut = (r: Reply, before: Screen | null): Words[] => r.kind === 'screen' && before && !r.ask.conds.length && !r.ask.rank && !r.ask.like ? before.words.conds.filter(w => before.ask.conds.some(c => c.id === w.id)) : [];
+/** what was taken off, or left out of the answer, stays in sight, and one press puts it back */
+export function gone(xs: Off[], all: boolean, last: boolean, wide: boolean, label = 'Taken off'): string {
   if (!xs.length) return ''; const see = all ? xs : xs.slice(wide ? -2 : -1).reverse(), more = xs.length - see.length;
-  return `<div class="un gn"><span>Taken off</span>${see.map(x => `<span class="uc"><span>${esc(x.text)}</span>${last ? `<button type="button" class="bk" data-back="${esc(x.k)}|${esc(x.v)}" title="Put back" aria-label="Put back ${esc(x.text)}">${BACK}</button>` : ''}</span>`).join('')}${more ? `<button type="button" class="mo1" data-a="gone">${more} more</button>` : ''}</div>`;
+  return `<div class="un gn"><span>${label}</span>${see.map(x => `<span class="uc"><span>${esc(x.text)}</span>${last ? `<button type="button" class="bk" data-back="${esc(x.k)}|${esc(x.v)}" title="Put back" aria-label="Put back ${esc(x.text)}">${BACK}</button>` : ''}</span>`).join('')}${more ? `<button type="button" class="mo1" data-a="gone">${more} more</button>` : ''}</div>`;
 }
 /** the conditions changed and nothing was screened yet: only the button does (the user 2026-12-27: "Ada opsi lagi aja untuk klik screen now [...] hitungannya juga jadi lebih jelas") */
 export function waiting(left: number, id: boolean): string {

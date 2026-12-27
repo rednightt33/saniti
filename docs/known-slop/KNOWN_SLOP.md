@@ -1311,6 +1311,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1466 | The price tool refused an unchanged history: a volume of the source differed by a fraction of a share between two answers | KS-15 |
 | M1467 | A result worked out again that looks as before: the page did not say it had screened again, and the AI was not told what a person took off (the user, 2026-12-27) | KS-21, KS-11 |
 | M1468 | "A or B, and C", "not" and "in any Radar list" changed into what the form can hold, eight times of 90 without a word (the user, 2026-12-27) | KS-21, KS-22 |
+| M1483 | "Semua radar" after a screen read as a new question, its conditions gone without a word (the user, 2026-12-27) | KS-21, KS-22 |
 | M1470 | Leaderboard's rank chart: the picked range lost its mark at the release, and named other stocks or broke the window when the ranking changed | KS-11 |
 | M1471 | Feature 02 "in about a minute": timed without its delete, which reads the whole 15 GB table; in the real round 17 minutes | KS-13, KS-39 |
 | M1472 | One sector index with a new member made the round read ten years of broker rows for all 76 indexes | KS-13 |

@@ -61308,6 +61308,29 @@
    "tested_out_by": "",
    "evidence": "EXEC.md UD937",
    "from": "feature"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [],
+   "from": "fix",
+   "key": "errors/M1483",
+   "finding_id": "M1483",
+   "title": "The AI Screener: \"semua radar\" after a screen dropped its conditions",
+   "errors": [
+    "M1483"
+   ],
+   "finding": "ERRORS M1483 symptom: after a screen of a flow condition \"semua radar\" gave every stock of the Radar instead of those of the screen that are in it, without a word.",
+   "fix_note": "apps/screener-table/src/chat.ts, apps/edge-bff/ai_screener (view.ts leftOut, page.ts)",
+   "author_test": "By its author only: follow.mjs, chat.test.ts, view.test.ts, the page in a browser.",
+   "recheck_action": "After a screen: \"semua radar\", one Radar list, a sector, an index, \"yang likuid\" keep its conditions; \"cari saham ...\" starts anew; where conditions were left out the page says so and puts them back.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1483"
   }
  ]
 }

@@ -25637,6 +25637,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
+### M1483 — The AI Screener: "semua radar" after a screen dropped the screen's conditions (found 2026-12-27 in the trial, question d3, two runs of four; the user: "Perbaiki semua radar"; fixed on the branch, not deployed)
+
+- **Symptom:** after a screen of a flow condition "semua radar" gave every stock of the Radar instead of those of the screen that are in it. Nothing on the page said that the condition had gone.
+- **Verified root cause (19 short questions, `follow.mjs`):** the rules of a question that goes on showed "Yang bank saja" and the like, and the rules of the Radar an example that stands alone, so the model took any mention of the Radar for a new question: 5 of 7 with the Radar lost the conditions (DeepSeek Low; 4 of 7 with High), 0 of 7 with a sector, an index, a group, a size or "likuid". "sekarang cari saham bank" kept them, the other way round.
+- **General class:** a short question that only names which stocks, after a screen; every list `stocks` has, and those to come.
+- **Solution (permanent):** (1) the rule says it of every list, with what starts a new screen; (2) the service writes the conditions in force right before the question, from the request itself (`chat.ts` `question`); (3) whatever the question was read as, the page shows the conditions of the screen before that an answer with none of its own left out ("Left out"), and one press puts each back, screened again without the model (`view.ts` `leftOut`).
+- **Not covered:** an answer that has a condition of its own and dropped an earlier one says so only by its chips.
+- **Status:** on the branch; tested by its author only: `follow.mjs` High 19 of 19, Low 18 (before: 13 and 13), chat.test.ts, view.test.ts, the page in a browser.
+- **Lesson:** a rule shown by examples is read as far as its examples go: name the class, and show the page what a reading left out.
+
 ### M1471 — Feature 02 takes 17 minutes of every round because its delete reads the whole 15 GB table (found 2026-12-27 in the round `75a363d8`, the first with `FEATURE_BATCH_MODE=ON`; the figures it writes are right; fixed in `d0045925f`, migration `20261227_040`, applied 2026-12-27 (`36418d1c0`); tested by its author only)
 
 - **Symptom:** the step took 992 s for 892 stocks, the old way 1,174 to 1,322 s. The shadow round `fadcb7a7` had measured 58 s for 880 stocks, and the user was told "about 1 minute" on 2026-12-27.
