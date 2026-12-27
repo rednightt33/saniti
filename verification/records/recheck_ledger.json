@@ -61280,11 +61280,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
-    "9265edd8"
+    "4cfcdc347"
    ],
    "from": "feature"
   },
@@ -61305,11 +61305,11 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "to_check",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Pintu aset (crypto)",
    "fix_commits": [
-    "c37a7879"
+    "4cfcdc347"
    ],
    "from": "feature"
   },
@@ -61652,7 +61652,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -62197,7 +62197,7 @@
     "M1499"
    ],
    "recheck": [],
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "63cc16a6d"
@@ -62227,7 +62227,7 @@
    "errors": [
     "M1502"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "d77ef649a"
    ],
@@ -62242,7 +62242,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-LIVE-PARITY",
    "status": "waiting",
    "area": "Backtest: tripwire rilis indikator (ERRORS M553)",
@@ -62277,7 +62277,7 @@
    "errors": [
     "M1501"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "a4d9bb6ff",
     "629e7a242"
@@ -62303,7 +62303,7 @@
    "errors": [
     "M1503"
    ],
-   "runs_on": "beta",
+   "runs_on": "live",
    "fix_commits": [
     "2441d29e4"
    ],
@@ -62318,7 +62318,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62351,7 +62351,7 @@
     "555eb8678"
    ],
    "fix_note": "apps/screener-table (explain.ts, chat.ts, ask.ts, patterns.ts lookOf), apps/edge-bff/ai_screener (page.ts, view.ts explained)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: explain.test.ts, service.test.ts, explain.mjs (21 questions, two levels), a browser at 1440 and 390 px.",
    "status": "to_check",
    "open_row": "",
@@ -62368,7 +62368,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62402,7 +62402,7 @@
     "6a30578ef"
    ],
    "fix_note": "apps/screener-table (pages.ts, page-pnl.ts, publication.ts, build.ts, catalog.json, chat.ts), apps/terminal-api PAGE_FILE_SERVICES, apps/edge-bff/screener2 (the group's name)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: pages.test.ts (also on the published files: 1,193,080 figures), table.test.ts, service.test.ts, pnl.mjs (35 questions, two levels), a browser at 1440 and 390 px.",
    "status": "to_check",
    "open_row": "",
@@ -62419,7 +62419,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62453,7 +62453,7 @@
     "6a30578ef"
    ],
    "fix_note": "apps/screener-table (page-sector.ts, pages.ts, publication.ts, build.ts, screen.ts dayOf, words.ts, catalog.json, chat.ts), apps/edge-bff/ai_screener and screener2",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: pages.test.ts (also on the published files: 141,638 figures), table.test.ts, service.test.ts, sector.mjs (28 questions, two levels), a browser at 1440, 1152 and 390 px.",
    "status": "to_check",
    "open_row": "",
@@ -62479,7 +62479,7 @@
     "a81cb2412"
    ],
    "fix_note": "apps/screener-table (page-leaderboard.ts, chat.ts slip and nameOf, words.ts, screen.ts), apps/edge-bff/ai_screener (view.ts sentence)",
-   "runs_on": "beta",
+   "runs_on": "live",
    "author_test": "By its author only: pages.test.ts (also on the published files: 104,047 figures), chat.test.ts, leaderboard.mjs (20 questions), stress.mjs and stress2.mjs (114 with a right answer), two levels, a browser at 1440, 1152 and 390 px.",
    "status": "to_check",
    "open_row": "",
@@ -62496,7 +62496,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62704,7 +62704,7 @@
     "M1509"
    ],
    "recheck": [],
-   "runs_on": "beta",
+   "runs_on": "live",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "0a110375c"
