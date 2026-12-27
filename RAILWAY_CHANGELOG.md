@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-27 — UD938, ERRORS M1484 to M1486 and M1498: the AI Screener's search history, the days of its data behind a "!", no page head; `screener-table` `ba903dae`, the beta (`edge-bff` `49334b5a`) on `b0aa5b3c9`
+
+- **The user's words (2026-12-27):** "Pasang ke beta", to "Mau saya pasang semuanya ke beta sekarang?", asked with what moves (one new table, the Screener's service, the beta's EDGE), the earlier fixes that go with it, and that the live site does not change.
+- **Sync (12:51 UTC):** `origin/main` `fb0cf5b58` merged; the beta ran it (`edge-bff` `fd92b78c`), the live site `6c739f7f`; nothing WAITING or BUILDING. Targeted tests on the merged result.
+- **1. Migration `20261227_080`** (DATABASE_CHANGELOG 2026-12-27).
+- **2. `screener-table` `ba903dae`** SUCCESS (CLI upload of the paths its Dockerfile copies, `b0aa5b3c9`, `railway up --path-as-root --detach`, `RAILWAY_TOKEN` unset; it was `886f85f6`). It answered at once from the table on its disk and made a new one from the kept figures in 50 s (rows of form 6, M1486). No variable.
+- **3. `main` `fb0cf5b58` → `b0aa5b3c9`** (fast-forward, 12:56 UTC): **`edge-bff` `49334b5a`** SUCCESS (`/version` `b0aa5b3c9`, `/ready` 200). screener-worker, pattern-worker, market-ai-orc and telegram-monitor SKIPPED. Rollback: `fd92b78c`, then `886f85f6` for the service (its table is made again); the table of the history may stay.
+- **Read back** over the private network (job `2b26a730`, VERDICT PASS): every one of 865 stocks has a number under Last (29 of 862 had none before), "price from 1" takes them all; four questions of a history again in 267 ms without a model, one of a filter that has gone told so. Not signed in: `/ai_screener` 404, its history 401; on the live site 404.
+- **Not read back:** the page as a signed-in user on the beta, a real phone.
+- **What the live site sees:** nothing (`6c739f7f`).
+
 ## 2026-12-27 — UD669, UD670 and the data audit's fixes: terminal-publisher `a09bcefb`, `screener-table` `886f85f6`, telegram-monitor `45643c74`, the Screener's workers and the beta (`edge-bff` `a620cd60`) on `a2efdf401`
 
 - **The user's words (2026-12-27):** "Pasang semua saran", to "Pasang perbaikan audit sekaligus jalankan saran A untuk kedua keputusan?", asked with what moves (the beta redeployed, the publisher shared, so the live site's IHSG figures are put right too) and that the rule for a stock back after a suspension follows once built and tested.

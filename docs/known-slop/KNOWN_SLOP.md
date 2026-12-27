@@ -1322,7 +1322,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1478 | A stock back after 3.5 years: "5D" figures and patterns that reach over the suspension (agents_20261227-data-r1) | KS-16, KS-21 |
 | M1484 | An example drawn before the list of logos came kept its initials (the user, 2026-12-27) | KS-12 |
 | M1485 | A head of three lines beside those of two, a blank band over the short ones, and a logo lower than its code (the user, 2026-12-27) | KS-01, KS-02, KS-34 |
-| M1497 | "Semua radar" after a screen read as a new question, its conditions gone without a word (the user, 2026-12-27) | KS-21, KS-22 |
+| M1498 | "Semua radar" after a screen read as a new question, its conditions gone without a word (the user, 2026-12-27) | KS-21, KS-22 |
 
 ### Checker findings with no ERRORS entry
 

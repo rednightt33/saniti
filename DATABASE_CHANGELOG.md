@@ -1,5 +1,12 @@
 # Database changelog
 
+## 2026-12-27 — UD938: the AI Screener's search history, each person's own (`edge_bff.ai_screener_history`)
+
+- **The user's go (2026-12-27):** "Pasang ke beta", to "Mau saya pasang semuanya ke beta sekarang?", asked with the new table named.
+- **`20261227_080_edge_bff_ai_screener_history.sql`** (sha256 `828243b5…`), on orc-test-runner with `migration_job.py`: rehearsed (job `2e20b841`, rolled back), then applied (job `95882faf`, 12:55 UTC). Expand-only: one new table of six columns and four indexes in the operational schema `edge_bff`; no other table, role or grant changed, no market data in it.
+- **Read back:** `edge_bff_runtime` holds SELECT, INSERT, UPDATE and DELETE and reads it (0 rows); `market_ai_sql_reader` is refused (the schema is not the AI's). `edge_bff` tables stand outside `DATABASE_SCHEMA.md` and the catalogs (operational).
+- **Kept:** 90 days after a conversation's last question, 500 conversations a person; edge-bff deletes what is past it (`apps/edge-bff/app/ai_screener_history.py`). `scripts/provision_edge_bff_login.py` knows the table's grants. Rollback: `DROP TABLE edge_bff.ai_screener_history` (deletes every history).
+
 ## 2026-12-27 — UD669: twenty intraday sessions put on the daily candle's scale; the catalog's texts on rounds and own sessions (ERRORS M1477, M1475)
 
 - **The user's go (2026-12-27):** "Pasang semua saran" (UD669 A: "RDTX, CBRE, COCO, WGSH, BUAH, SAMF, KEJU, KDSI, PUDP, JECC, SONA, SPMA", 20 stock-days).
