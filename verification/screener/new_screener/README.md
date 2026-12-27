@@ -59,5 +59,5 @@ A change over 5 or 10 days is compared with a number, not crossed: the 21 days k
 The stocks wait for Screen now (UD916): a change asks the server only how many stocks the filters leave, once after the last key; the old rows are dimmed after 150 ms; a late old answer is dropped (`gates net`).
 Not measured: the real server and network (stage 0), a first visit (`PAGE_LOAD_ARCHITECTURE.md` section 7).
 
-`ask_options/` (UD929, the user 2026-12-27: "Mockup chat dulu"): `node build.mjs out.html` puts a chat into this page in three places: A the right panel, B a view of its own (Ask / Build), C the builder's place with
-the answers in the page's table. Its answers are real screens of the invented figures; what reads the question is a handful of patterns, not a model. Options, not a build: it goes when one is chosen and built.
+`ask_page/` (UD929): `node build.mjs out.html` writes the AI Screener as a page of its own in EDGE's frame (the rail with its button), over this page's invented figures: the chat as a 400 px panel, made larger by its button, the
+Monitor's model picker under the question, the conditions as understood, and "Open in Screener". What reads the question is a handful of patterns, not a model; the seconds and the cost under an answer are invented. It goes when the page is built.
