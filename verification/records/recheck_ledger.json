@@ -62289,6 +62289,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1501"
   },
   {
+   "key": "errors/M1500",
+   "finding_id": "M1500",
+   "title": "Net Flow Streak as Strip, Cells or Blocks on an intraday chart",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal",
+   "execution": "EXEC-RP-LOOK-2",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1500"
+   ],
+   "runs_on": "live",
+   "fix_commits": [
+    "cb61bcaf3"
+   ],
+   "finding": "The user, 2026-12-27, two pictures: Net Flow Streak with Histogram is normal; changed to Strip the candles stand at uneven gaps and the pane is empty though its legend reads a figure.",
+   "fix_note": "data/chartTime.ts keyedChart wraps addCustomSeries as addSeries",
+   "recheck_action": "On 5M, 15M, 1H and 4H change the Plot to Strip, Cells, Blocks and back, with a live candle, a second indicator, a two-chart layout and an asset; compare the gaps between the candles before and after; hover and zoom.",
+   "author_test": "By its author only: tests/data/crosshair.test.ts, the Terminal suite (2,623), strip_intraday_check.mjs (fails on the build before, passes after)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1500"
+  },
+  {
    "key": "errors/M1503",
    "finding_id": "M1503",
    "title": "Net Flow Streak as Cells: the tallest columns behind the title row's boxes",
