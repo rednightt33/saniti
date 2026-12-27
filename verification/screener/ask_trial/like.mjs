@@ -1,7 +1,27 @@
-/* "Like that stock": the user's own questions, 27 December 2026 (EXEC.md UD934), asked of the AI as it is. No right screen exists yet: the third is what a right answer would have to do. */
+/* One stock beside the others (EXEC.md UD934, UD935; the user, 27 December 2026): like another stock, when, in which filters, and about text that was selected. [id, question, right answers, earlier turns, text selected].
+   A right answer is a word (questions.mjs), a screen, {stock: code}, {days: code, c: conditions} or {like: code, d: days ago, of: ids of figures it must hold}. Written before any answer was read, but for l1 to l4,
+   asked once before the feature was there: four times "cannot". */
+import { c } from './questions.mjs';
+const freq = ref => c('FL32', 'n1', 'above', null, { value_of: ref }), only = (...xs) => ({ only: xs }), streak = n => c('FL26', 'n1', 'above', n), rsi = (op, v, x) => c('I13', 'n1', op, v, x), FLOW = ['FL58', 'FL59', 'FL60', 'FL62'];
 export const Q = [
-  ['l1', 'tolong berikan saya saham-saham yang trade flow-nya seperti ASII', 'the stocks whose trade flow figures are nearest to those of ASII'],
-  ['l2', 'tolong berikan saya saham-saham yang frekuensi spike-nya seperti BBCA', 'the stocks whose trades against usual are near that of BBCA'],
-  ['l3', 'tolong berikan saya saham-saham yang sekarang frekuensi spike-nya seperti BBCA 2 hari lalu', 'the same, with the figure BBCA had two days ago'],
-  ['l4', 'tolong identify kapan PWON mengalami frequency spike seperti BBCA hari ini', 'the days on which PWON had that figure or more'],
+  ['l1', 'tolong berikan saya saham-saham yang trade flow-nya seperti ASII', [{ like: 'ASII', of: FLOW }]],
+  ['l2', 'tolong berikan saya saham-saham yang frekuensi spike-nya seperti BBCA', [{ c: [freq('BBCA')] }]],
+  ['l3', 'tolong berikan saya saham-saham yang sekarang frekuensi spike-nya seperti BBCA 2 hari lalu', [{ c: [freq('BBCA:2')] }]],
+  ['l4', 'tolong identify kapan PWON mengalami frequency spike seperti BBCA hari ini', [{ days: 'PWON', c: [freq('BBCA')] }]],
+  ['l5', 'kapan PWON mengalami frequency spike seperti BBCA 21 hari lalu', [{ days: 'PWON', c: [freq('BBCA:20')] }]],
+  ['l6', 'WIIM muncul di filter mana saja yang menurut kamu menarik?', [{ stock: 'WIIM' }]],
+  ['l7', 'WIM ini appear di filter mana saja yang menurut kamu menarik', 'ask'],
+  ['l8', 'apa yang menarik dari PWON sekarang?', [{ stock: 'PWON' }]],
+  ['l9', 'dari BBCA, BBRI, BMRI, TLKM, ASII mana yang di bawah MA50', [{ c: [c('I01', 'l1', 'below', null, { set: ['period=50'] })], s: only('BBCA', 'BBRI', 'BMRI', 'TLKM', 'ASII') }]],
+  ['l10', 'ini muncul di filter mana saja?', [{ stock: 'PWON' }], [['asing beli 9 hari berturut-turut', { c: [streak(8)] }]], 'PWON PT Pakuwon Jati Tbk Properties & Real Estate 312 −0.64% +3.31% 9'],
+  ['l11', 'mana yang asingnya beli 3 hari berturut-turut?', [{ c: [streak(2)], s: only('CTRA', 'KLBF', 'PWON') }], [['saham yang trade flow-nya seperti ASII', { c: [rsi('below', 50)] }]], 'CTRA PT Ciputra Development Tbk KLBF PT Kalbe Farma Tbk PWON PT Pakuwon Jati Tbk'],
+  ['l12', 'ganti yang ini jadi 5 hari', [{ c: [rsi('below', 50), streak(4)] }], [['RSI di bawah 50 dan asing beli 3 hari berturut-turut', { c: [rsi('below', 50), streak(2)] }]], 'Net buying in a row (Foreign) 3+ days'],
+  ['l13', 'saham yang arus asingnya mirip BBCA', [{ like: 'BBCA', of: ['FL11', 'FL26'] }]],
+  ['l14', 'kapan terakhir RSI BBRI di bawah 30?', [{ days: 'BBRI', c: [rsi('below', 30)] }]],
+  ['l15', 'saham yang RSI-nya lebih tinggi dari RSI BBCA', [{ c: [rsi('above', null, { value_of: 'BBCA' })] }]],
+  ['l16', 'saham yang mirip BBCA', 'ask'],
+  ['l17', 'tanggal berapa saja asing jual BBCA lebih dari 100 miliar dalam sehari?', [{ days: 'BBCA', c: [c('fnet', 'n1', 'below', -100, { set: ['window=1 day'] })] }]],
+  ['l18', 'stocks whose momentum looks like TLKM on 21 December', [{ like: 'TLKM', d: 2, of: ['I13'] }]],
+  ['l19', 'saham yang trade flow-nya mirip dia', [{ like: 'PWON', of: FLOW }], [['PWON muncul di filter mana?', { stock: 'PWON' }]]],
+  ['l20', 'WIIM bakal naik nggak besok?', 'cannot'],
 ];

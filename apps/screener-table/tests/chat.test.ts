@@ -25,7 +25,7 @@ test('the words of the dictionary become the places of the catalog', () => {
   const flag = c({ i: 'cp_bullish_flag', f: 's1', op: 'is', v: null, within: 9, pick: 'confirmed', tf: '1h' }); assert.deepEqual([flag.op, flag.pick, flag.n, flag.tf], ['in', 'confirmed', 1, '1h']); assert.equal(c({ i: 'hammer', f: 's1', op: 'is', v: null, within: 2 }).n, 2);
 });
 test('groups, a group\'s average and a ranking', () => {
-  assert.deepEqual(get({ stocks: { ...none, industries: ['banks'], groups: ['Prajogo Pangestu'], indices: ['lq45'], cap_from: 10, value_from: 5 } }).uni, { idx: ['LQ45'], sec: [], ind: ['Banks'], grp: ['PRAJOGO-PANGESTU'], cap: [10, null], adv: 5, price: null, stale: false, brk: false, radar: {}, radar_min: null, radar_day: 0, liquid: false });
+  assert.deepEqual(get({ stocks: { ...none, industries: ['banks'], groups: ['Prajogo Pangestu'], indices: ['lq45'], cap_from: 10, value_from: 5 } }).uni, { only: [], idx: ['LQ45'], sec: [], ind: ['Banks'], grp: ['PRAJOGO-PANGESTU'], cap: [10, null], adv: 5, price: null, stale: false, brk: false, radar: {}, radar_min: null, radar_day: 0, liquid: false });
   const avg = (a: string) => get({ conditions: [C({ v: 5, average_of: a })] }).conds[0]; assert.deepEqual([avg('industry:Banks').avg, avg('industry:Banks').v], [{ k: 'ind', n: 'Banks' }, null]); assert.deepEqual(avg('own sector').avg, { k: 'own_sec', n: '' }); assert.deepEqual(avg('all').avg, { k: 'all', n: '' }); assert.deepEqual(avg('group: prajogo pangestu').avg, { k: 'grp', n: 'PRAJOGO-PANGESTU' });
   const r = get({ rank: { i: 'fnet', f: 'n1', set: ['window=20 days'], broker: null, tf: 'daily', change: 0, order: 'highest', count: 5 } }).rank!; assert.deepEqual([r.c.i, r.dir, r.n], ['fnet', 'high', 5]);
 });

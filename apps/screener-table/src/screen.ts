@@ -6,31 +6,41 @@ import type { RadarDay } from './build.ts';
 import { found, isPattern, type Pattern, type Scans } from './patterns.ts';
 import type { Table } from './table.ts';
 
-export const MAX_CONDITIONS = 20, MAX_SCREENS = 100, MAX_RANK = 100;
+export const MAX_CONDITIONS = 20, MAX_SCREENS = 100, MAX_RANK = 100, MAX_FIGURES = 12;
+/** how many days of a number are kept: today and the 20 before it (calc.ts KEEP) */
+export const DAYS_KEPT = 21;
 /** a group of stocks whose average a figure is compared with: every stock, an index, sector, industry or group by its name, or each stock's own sector or industry */
 export interface Avg { k: 'all' | 'idx' | 'sec' | 'ind' | 'grp' | 'own_sec' | 'own_ind'; n: string }
 const AVG: Record<Avg['k'], [field: string, name: string]> = { all: ['', 'every stock'], idx: ['indices', 'an index'], sec: ['sector', 'a sector'], ind: ['industry', 'an industry'], grp: ['groups', 'a group'], own_sec: ['sector', 'its own sector'], own_ind: ['industry', 'its own industry'] };
-export interface Cond { id: string; i: string; f: string; op: string; v: number | null; v2: number | null; n: number; p: Record<string, number>; sh: 0 | 5 | 10; br: string; two: number; pick: string; tf: string; avg?: Avg }
+export interface Cond { id: string; i: string; f: string; op: string; v: number | null; v2: number | null; n: number; p: Record<string, number>; sh: 0 | 5 | 10; br: string; two: number; pick: string; tf: string; avg?: Avg; ref?: Ref }
+/** the figure of one stock in place of a number: of its newest day, or of `d` of its own days (candles) before */
+export interface Ref { t: string; d: number }
+/** the `n` stocks nearest to one stock, by several figures together: each is taken as its place among all stocks today, so a percent and a rupiah weigh the same */
+export interface Like extends Ref { of: Cond[]; n: number }
 /** the first `n` of the stocks that match, by a figure from its highest (or lowest) */
 export interface Rank { c: Cond; dir: 'high' | 'low'; n: number }
 /** a Radar list in a screen: its level; `near`: the near misses in place of the stocks found; `run`: found that many result days in a row or more, "new" the first day, "" any number */
 export interface RadarPick { l: string; near: boolean; run: string }
 /** what the page offers beside any number of days, and is given the counts of */
 const RUNS = ['new', '2', '3', '5'];
-export interface Uni { idx: string[]; sec: string[]; ind: string[]; grp: string[]; cap: [number | null, number | null]; adv: number | null; price: number | null; stale: boolean; brk: boolean; radar: Record<string, RadarPick>; /** in how many of these lists a stock must be; null: in every one */ radar_min: number | null; /** result days before the Radar's newest */ radar_day: number; liquid: boolean }
-export interface Ask { logic: 'all' | 'any' | 'some'; need: number; conds: Cond[]; uni: Uni; rank?: Rank }
+export interface Uni { /** only these stocks, named by the person; [] for all */ only: string[]; idx: string[]; sec: string[]; ind: string[]; grp: string[]; cap: [number | null, number | null]; adv: number | null; price: number | null; stale: boolean; brk: boolean; radar: Record<string, RadarPick>; /** in how many of these lists a stock must be; null: in every one */ radar_min: number | null; /** result days before the Radar's newest */ radar_day: number; liquid: boolean }
+export interface Ask { logic: 'all' | 'any' | 'some'; need: number; conds: Cond[]; uni: Uni; rank?: Rank; like?: Like }
+/** what a figure is compared with was, and on which day; how many of all stocks have less, in % */
+export interface RefFigure { t: string; v: number | null; day: string | null; above: number | null; /** a round number just under (over) it: the same stocks as a condition */ bound: number | null }
+/** the days, the newest first, on which one stock met the conditions */
+export interface Days { t: string; name: string; days: { day: string | null; ago: number; chg: number | null; since: number | null; v: Record<string, number | null> }[]; of: number; from: string | null; to: string | null; /** where no day does: the nearest it came, of one condition */ best?: { day: string | null; v: number }; ref?: Record<string, RefFigure> }
 export interface Cell { ok: boolean; v: number | null; ago: number | null; na?: 1; /** the average the stock's own sector or industry has */ lim?: number | null; pat?: Pattern[] }
 export interface Row { t: string; name: string; sector: string | null; industry: string | null; last: number | null; chg: number | null; adv: number | null; cap: number | null; /** the change over 5 days and over the days of `line`, in %; today's volume over that of the 20 days before; the newest closes (line.ts) */ d5: number | null; d30: number | null; vol: number | null; line: string; note: string; met: number; near: boolean; cells: Record<string, Cell>; radar: Record<string, boolean> }
 /** One condition short of several. A stock that meets none of what is asked is not close to it: one condition, or Match Any (ERRORS M1259). */
 const almost = (met: number, need: number) => need > 1 && met === need - 1;
 /** a number with as few digits as can stand between a figure and the next one down (or up) the ranking; null where the two are equal */
 const between = (last: number, next: number, dir: 'high' | 'low'): number | null => { if (!Number.isFinite(last)) return null; if (!Number.isFinite(next)) next = last - (dir === 'high' ? 1 : -1) * Math.max(1e-6, Math.abs(last) * .05); const lo = Math.min(last, next), hi = Math.max(last, next); if (lo === hi) return null; for (let d = 1; d < 16; d++) { const x = Number(((lo + hi) / 2).toPrecision(d)); if (x > lo && x < hi) return x } return (lo + hi) / 2 };
-export interface Answer { rows: Row[]; match: number; near: number; eligible: number; total: number; pass: Record<string, number>; need: number; /** of a condition against a group's average: that average, and of how many stocks */ avg?: Record<string, { v: number | null; n: number }>; /** what the ranking cut: the figure of the last stock kept, and how many matched before it */ rank?: { v: number | null; of: number; /** a round number between the last stock kept and the next one: the same stocks as a condition */ bound: number | null } }
+export interface Answer { rows: Row[]; match: number; near: number; eligible: number; total: number; pass: Record<string, number>; need: number; /** of a condition against a group's average: that average, and of how many stocks */ avg?: Record<string, { v: number | null; n: number }>; /** of a condition against one stock's figure */ ref?: Record<string, RefFigure>; /** of a search for the nearest: the stock compared with, its own figures, and of how many stocks */ like?: { row: Row | null; day: string | null; v: Record<string, number | null>; of: number }; /** what the ranking cut: the figure of the last stock kept, and how many matched before it */ rank?: { v: number | null; of: number; /** a round number between the last stock kept and the next one: the same stocks as a condition */ bound: number | null } }
 export class Refused extends Error { readonly field: string; constructor(field: string, message: string) { super(message); this.field = field } }
 
 const OPS: Record<Filter['kind'], Record<string, string>> = { number: { gt: 'greater than', lt: 'less than', bt: 'between', no: 'not in', xu: 'crosses above', xd: 'crosses below' }, line: { ab: 'above', be: 'below', xu: 'crosses above', xd: 'crosses below' }, signal: { in: 'signal' } };
 const list = (xs: readonly string[], n = 12) => xs.slice(0, n).join(', ') + (xs.length > n ? `, ... (${xs.length} in all)` : ''), show = (x: unknown) => JSON.stringify(x)?.slice(0, 60) ?? 'nothing';
-interface Column { ok: Uint8Array; v: Float64Array; ago: Int8Array; lim?: Float64Array; avg?: { v: number | null; n: number }; pat?: Map<string, Pattern[]> }
+interface Column { ref?: RefFigure; ok: Uint8Array; v: Float64Array; ago: Int8Array; lim?: Float64Array; avg?: { v: number | null; n: number }; pat?: Map<string, Pattern[]> }
 
 export class Screener {
   private d5: Float64Array; private vol: Float64Array;
@@ -59,8 +69,18 @@ export class Screener {
     const need = logic === 'some' ? body.need : 1; if (logic === 'some' && !(Number.isInteger(need) && need >= 1 && need <= Math.max(1, conds.length))) no('need', `need is ${show(need)}. With logic "some" send a whole number from 1 to the number of conditions (${conds.length}).`);
     let rank: Rank | undefined; if (body.rank != null) { const r = body.rank, n = r.n ?? 10; if (r.dir !== 'high' && r.dir !== 'low') no('rank.dir', `rank.dir is ${show(r.dir)}. Send "high" for the highest figures first, or "low".`); if (!Number.isInteger(n) || n < 1 || n > MAX_RANK) no('rank.n', `rank.n is ${show(n)}. Send how many stocks to keep, 1 to ${MAX_RANK}.`);
       const F = this.inds.get(r.c?.i)?.f.find(f => f.k === r.c.f); if (F && F.kind !== 'number') no('rank.c.f', `${F.l} is not a figure, and a ranking needs one: choose a filter of the kind number.`); rank = { c: this.cond({ ...r.c, id: 'rank', op: 'gt', v: 0, avg: undefined }, `${at}rank.c.`), dir: r.dir, n } }
-    return { logic, need, conds, uni: this.uni(body.uni ?? {}, `${at}uni.`), ...(rank ? { rank } : {}) };
+    let like: Like | undefined; if (body.like != null) { const l = body.like, n = l.n ?? 10; if (rank) no('like', 'A screen has a ranking or a stock to be like, not both. Leave one out.'); if (!Number.isInteger(n) || n < 1 || n > MAX_RANK) no('like.n', `like.n is ${show(n)}. Send how many stocks to keep, 1 to ${MAX_RANK}.`);
+      if (!Array.isArray(l.of) || !l.of.length || l.of.length > MAX_FIGURES) no('like.of', `like.of must be a list of 1 to ${MAX_FIGURES} figures.`); const r = this.ref(l, `${at}like.`), of = l.of.map((c: any, k: number) => { const f = this.inds.get(c?.i)?.f.find(f => f.k === c.f), p = `like.of[${k}].`; if (f && f.kind !== 'number') no(`${p}f`, `${f.l} is not a figure: choose a filter of the kind number.`); const x = this.cond({ ...c, id: `f${k + 1}`, op: 'gt', v: 0, avg: undefined, ref: undefined }, at + p); this.reach(x, r.d, `${at}like.d`); return x }); like = { ...r, of, n } }
+    return { logic, need, conds, uni: this.uni(body.uni ?? {}, `${at}uni.`), ...(rank ? { rank } : {}), ...(like ? { like } : {}) };
   }
+  /** a stock of the table and how many days back its figure is read */
+  private ref(r: any, at: string): Ref {
+    const no = (f: string, m: string): never => { throw new Refused(at + f, m) }, t = String(r?.t ?? '').trim().toUpperCase(), d = r?.d ?? 0; if (!this.place.has(t)) no('t', `There is no stock ${show(r?.t)} here. Send the four letters of a stock, for example "BBCA".`);
+    if (!Number.isInteger(d) || d < 0 || d >= DAYS_KEPT) no('d', `d is ${show(d)}. Send how many trading days back the figure is read: 0 (its newest) to ${DAYS_KEPT - 1}; older days are not kept.`); return { t, d };
+  }
+  /** a day back is asked only of figures that are kept that far back (a few are of today alone: the price, the market cap) */
+  private reach(c: Cond, d: number, field: string): void { const i = this.inds.get(c.i)!, f = i.f.find(x => x.k === c.f)!, w = this.widthOf(c, i, f), most = w - 1 - c.sh; if (w && d > most) throw new Refused(field, `${i.n} is kept for ${most <= 0 ? 'the newest day only: send d 0' : `${most} days back: send d 0 to ${most}`}.`) }
+  private widthOf(c: Cond, i: Ind, f: Filter): number { const k = this.key(c, i, f); return Math.max(this.table.width(c.br ? brokerKey(k, c.br) : k), c.br ? this.table.width(brokerKey(k, NOBODY)) : 0) }
   private cond(c: any, at: string): Cond {
     const no = (f: string, m: string): never => { throw new Refused(at + f, m) }; if (!c || typeof c !== 'object') no('', 'A condition is an object {id, i, f, op, v, n, p}.');
     if (typeof c.id !== 'string' || !c.id || c.id.length > 40) no('id', 'Give the condition an id of 1 to 40 characters, for example "a".');
@@ -74,13 +94,14 @@ export class Screener {
     const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x); let v = c.v ?? null, v2 = c.v2 ?? null, avg: Avg | undefined;
     if (c.avg != null) { const a = c.avg; if (F.kind !== 'number') no('avg', `${I.n}, ${F.l} is not a number, so it has no average to compare with. Leave avg out.`); if (op !== 'gt' && op !== 'lt') no('op', `op is ${show(op)}. A figure is above ("gt") or below ("lt") an average.`); if (typeof a !== 'object' || !Object.hasOwn(AVG, a.k)) no('avg.k', `avg.k is ${show(a?.k)}. Send ${Object.entries(AVG).map(([k, x]) => `"${k}" (${x[1]})`).join(', ')}.`);
       const own = a.k === 'all' || a.k.startsWith('own'), names = own ? [] : this.names(AVG[a.k as Avg['k']][0]); if (!own && !names.includes(a.n)) no('avg.n', `There is no ${show(a.n)} among the names of ${AVG[a.k as Avg['k']][1]}. Use one of ${list(names, 70)}.`); avg = { k: a.k, n: own ? '' : a.n }; v = v2 = null }
-    if (F.kind === 'number' && !avg) { if (!num(v)) no('v', `v is ${show(c.v)}. Send the number to compare ${F.l} with${F.u ? ` (${F.u})` : ''}.`); if (op === 'bt' || op === 'no') { if (!num(v2)) no('v2', `v2 is ${show(c.v2)}. "${ops[op]}" takes two numbers: v and v2.`); if ((v2 as number) < (v as number)) no('v2', `v2 (${v2}) is below v (${v}). Send the smaller number as v.`) } }
+    let ref: Ref | undefined; if (c.ref != null) { if (avg) no('ref', 'A figure is compared with an average or with one stock, not with both. Leave one out.'); if (F.kind !== 'number') no('ref', `${I.n}, ${F.l} is not a number, so there is no figure of a stock to compare with. Leave ref out.`); if (op !== 'gt' && op !== 'lt') no('op', `op is ${show(op)}. A figure is as much as that of a stock or more ("gt"), or as little or less ("lt").`); ref = this.ref(c.ref, `${at}ref.`); v = v2 = null }
+    if (F.kind === 'number' && !avg && !ref) { if (!num(v)) no('v', `v is ${show(c.v)}. Send the number to compare ${F.l} with${F.u ? ` (${F.u})` : ''}.`); if (op === 'bt' || op === 'no') { if (!num(v2)) no('v2', `v2 is ${show(c.v2)}. "${ops[op]}" takes two numbers: v and v2.`); if ((v2 as number) < (v as number)) no('v2', `v2 (${v2}) is below v (${v}). Send the smaller number as v.`) } }
     const sh = c.sh ?? 0; if (![0, 5, 10].includes(sh)) no('sh', `sh is ${show(sh)}. Send 0 (the value), 5 or 10 (its change over that many days).`); if (sh && (F.kind !== 'number' || !F.ch)) no('sh', `${I.n}, ${F.l} is read as a value only. Send sh 0.`); if (sh && op[0] === 'x') no('sh', 'A change is compared with a number, not crossed. Send sh 0, or op "gt", "lt", "bt" or "no".');
     const dated = op[0] === 'x' || op === 'in', n = c.n ?? 1; if (dated && !(Number.isInteger(n) && n >= 1 && n <= WITHIN)) no('n', `n is ${show(n)}. Send how many ${tf === DAY ? 'trading days' : `candles of ${tf}`} back to look, a whole number from 1 (${tf === DAY ? 'today' : 'the last one'}) to ${WITHIN}.`);
     const br = c.br ?? ''; if (broker && !this.brokers.has(br)) no('br', `br is ${show(br)}. This setting reads one broker: send its code, for example "${this.brokers.values().next().value ?? 'YP'}".`);
     const two = F.two ? c.two : 0; if (F.two) { const o = I.p[0].o; if (!(Number.isInteger(two) && two >= 0 && two < o.length) || two === p[I.p[0].k]) no('two', `two is ${show(c.two)}. Send the place of the second ${I.p[0].l.toLowerCase()}, another than the first: ${o.map((x, k) => `${k} = ${x.t}`).join(', ')}.`) }
     const pick = F.pick ? c.pick : ''; if (F.pick && !F.pick.some(x => x.v === pick)) no('pick', `pick is ${show(c.pick)}. Send one of ${list(F.pick.map(x => `"${x.v}"`), 20)}.`);
-    return { id: c.id, i: I.id, f: F.k, op, v, v2, n: dated ? n : 1, p, sh, br: broker ? br : '', two, pick, tf, ...(avg ? { avg } : {}) };
+    const x: Cond = { id: c.id, i: I.id, f: F.k, op, v, v2, n: dated ? n : 1, p, sh, br: broker ? br : '', two, pick, tf, ...(avg ? { avg } : {}), ...(ref ? { ref } : {}) }; if (ref) this.reach(x, ref.d, `${at}ref.d`); return x;
   }
   private lists = new Map<string, string[]>();
   /** the names of a field of the stocks (sector, industry, indices, groups), those of the most stocks first */
@@ -94,7 +115,8 @@ export class Screener {
       if (run !== '' && !(typeof run === 'string' && /^(new|[2-9]|[1-9]\d)$/.test(run))) no(f, `run is ${show(run)}. Send "new" for the first day, "2" to "99" for that many result days in a row or more, or "".`); if (near && run) no(f, 'A near miss has no result days in a row: send run "" with near true.'); return [k, { l, near, run }] }));
     const lists = Object.keys(picks).length, least = u.radar_min ?? null; if (least !== null && !(Number.isInteger(least) && least >= 1 && least <= Math.max(1, lists))) no('radar_min', `radar_min is ${show(least)}. Send in how many of the Radar lists chosen a stock must be, 1 to ${Math.max(1, lists)}, or null for every one.`);
     const back = u.radar_day ?? 0, most = Math.max(1, this.radarDays.length) - 1; if (!Number.isInteger(back) || back < 0 || back > most) no('radar_day', `radar_day is ${show(back)}. Send how many result days before the newest one: 0 to ${most}.`);
-    return { idx: texts('idx'), sec: texts('sec'), ind: texts('ind'), grp: texts('grp'), cap: [n('cap[0]', cap[0]), n('cap[1]', cap[1])], adv: n('adv', u.adv), price: n('price', u.price), stale: yes('stale'), brk: yes('brk'), radar: picks, radar_min: least === null || least >= lists ? null : least /* one form for one meaning */, radar_day: back, liquid: yes('liquid') };
+    const only = [...new Set(texts('only').map(x => x.trim().toUpperCase()))]; for (const t of only) if (!this.place.has(t)) no('only', `There is no stock ${show(t)} here. Send the four letters of each stock, for example "BBCA".`);
+    return { only, idx: texts('idx'), sec: texts('sec'), ind: texts('ind'), grp: texts('grp'), cap: [n('cap[0]', cap[0]), n('cap[1]', cap[1])], adv: n('adv', u.adv), price: n('price', u.price), stale: yes('stale'), brk: yes('brk'), radar: picks, radar_min: least === null || least >= lists ? null : least /* one form for one meaning */, radar_day: back, liquid: yes('liquid') };
   }
 
   /* ---- the answer ---- */
@@ -131,7 +153,25 @@ export class Screener {
     // a signal is seen while its state is on, or on the day it happened, whichever is nearer
     else for (let k = 0; k < n; k++) { const s = b.t[k], x = X[k], y = X[n + k], d = x >= 0 && y >= 0 ? Math.min(x, y) : x >= 0 ? x : y >= 0 ? y : -1; v[s] = 0; if (d >= 0 && d < c.n) { ok[s] = 1; ago[s] = d } }
     }
-    return c.avg ? this.against(c, v, ago) : { ok, v, ago };
+    return c.avg ? this.against(c, v, ago) : c.ref ? this.beside(c, v, ago) : { ok, v, ago };
+  }
+  /** every stock's figure of `d` days before its newest, in the catalog's unit */
+  past(c: Cond, d: number): Float64Array {
+    const i = this.inds.get(c.i)!, f = i.f.find(x => x.k === c.f)!, key = this.key(c, i, f), unit = unitOf(i, f, c.p), scale = unit === 'Rp T' ? 1e12 : unit === 'Rp B' ? 1e9 : unit === 'Rp M' ? 1e6 : 1, v = new Float64Array(this.n).fill(NaN), need = d + c.sh + 1; if (this.moved.has(c.i)) return v;
+    for (const b of c.br ? [this.table.read(brokerKey(key, NOBODY), need), this.table.read(brokerKey(key, c.br), need)] : [this.table.read(key, need)]) { if (!b) continue; for (let k = 0; k < b.n; k++) v[b.t[k]] = b.days < need ? NaN : (b.v[d * b.n + k] - (c.sh ? b.v[(d + c.sh) * b.n + k] : 0)) / scale } return v;
+  }
+  /** a figure against that of one stock: as much or more, as little or less. The stock itself is what the others are compared with, so it is not found; of an earlier day it may be */
+  private beside(c: Cond, v: Float64Array, ago: Int8Array): Column {
+    const { t, d } = c.ref!, me = this.place.get(t)!, x = this.past(c, d)[me], ok = new Uint8Array(this.n), up = c.op === 'gt'; let below = 0, has = 0, next = up ? -Infinity : Infinity;
+    if (Number.isFinite(x)) for (let k = 0; k < this.n; k++) { if (!Number.isFinite(v[k])) continue; has++; if (v[k] < x) below++; if (up ? v[k] >= x : v[k] <= x) ok[k] = +(k !== me || d > 0); else next = up ? Math.max(next, v[k]) : Math.min(next, v[k]) }
+    return { ok, v, ago, ref: { t, v: Number.isFinite(x) ? Number(x.toPrecision(7)) : null, day: this.dayOf(me, c, d), above: has ? Math.round(100 * below / has) : null, bound: between(x, next, up ? 'high' : 'low') } };
+  }
+  /** how many days before its newest a stock's figure of a day is, or of the last day before it; the earliest kept where that is older */
+  back(t: string, c: Pick<Cond, 'i' | 'tf'>, day: string): number { const k = this.at(t); for (let d = 0; d < DAYS_KEPT; d++) { const x = this.dayOf(k, c, d); if (x !== null && x <= day) return d } return DAYS_KEPT - 1 }
+  /** the day a stock's figure of `d` days before its newest is of; null for a shorter timeframe, and for days older than are listed */
+  dayOf(k: number, c: Pick<Cond, 'i' | 'tf'>, d: number): string | null {
+    const M = this.table.file.meta, days: string[] = M.days ?? []; if (c.tf !== DAY || !days.length) return null; const r = this.rows[k], g = M.kinds?.flow?.includes(c.i) ? 'flow' : M.kinds?.trade?.includes(c.i) ? 'trade' : '', from = g ? r.last?.[g] ?? M.last?.[g] ?? 0 : 0, pos: number[] | undefined = r.pos;
+    if (!pos) return days[from + d] ?? null; const a = pos.findIndex(p => p < 0 || p >= from), p = a < 0 ? -1 : pos[a + d] ?? -1; return p < 0 ? null : days[p];
   }
   /** a figure against the average of a group's own figures: the stocks of the group that have one, however few */
   private against(c: Cond, v: Float64Array, ago: Int8Array): Column {
@@ -144,7 +184,7 @@ export class Screener {
   private radar(id: string, p: RadarPick, liquid: boolean, back: number): number[] { const x = this.radarDays[back]?.at[id]?.[p.l.toLowerCase()]?.[liquid ? 'liquid' : 'broad']; if (!x) return []; return p.near ? x.near : !p.run ? x.hit : x.hit.filter((_, i) => p.run === 'new' ? x.run[i] === 1 : x.run[i] >= +p.run) }
   /** which stocks the page's filter bar leaves */
   private inside(u: Uni): Uint8Array {
-    const has = (xs: string[], x: any) => !xs.length || (Array.isArray(x) ? x.some(y => xs.includes(y)) : xs.includes(x)), out = Uint8Array.from(this.rows, (r, k) => +(has(u.idx, r.indices ?? []) && has(u.sec, r.sector) && has(u.ind, r.industry) && has(u.grp, r.groups ?? [])
+    const has = (xs: string[], x: any) => !xs.length || (Array.isArray(x) ? x.some(y => xs.includes(y)) : xs.includes(x)), out = Uint8Array.from(this.rows, (r, k) => +(has(u.only, r.ticker) && has(u.idx, r.indices ?? []) && has(u.sec, r.sector) && has(u.ind, r.industry) && has(u.grp, r.groups ?? [])
       && (u.cap[0] === null && u.cap[1] === null || r.cap != null && r.cap >= (u.cap[0] ?? 0) * 1e12 && r.cap < (u.cap[1] ?? Infinity) * 1e12) && (u.adv === null || (r.adv20_idr ?? 0) >= u.adv * 1e9) && (u.price === null || (r.last ?? 0) >= u.price) && !(u.stale && r.stale) && !(u.brk && this.broken[k])));
     const lists = Object.entries(u.radar); if (lists.length) { const n = new Uint8Array(this.n), need = u.radar_min ?? lists.length; for (const [id, p] of lists) for (const k of new Set(this.radar(id, p, u.liquid, u.radar_day))) n[k]++; for (let k = 0; k < out.length; k++) if (n[k] < need) out[k] = 0 }
     return out;
@@ -161,12 +201,41 @@ export class Screener {
   screen(a: Ask): Answer {
     const r = this.run(a), hit: Row[] = [], near: Row[] = [], pass = a.conds.map(() => 0); let eligible = 0;
     for (let k = 0; k < this.n; k++) { if (!r.inside[k]) continue; eligible++; r.cols.forEach((c, j) => { pass[j] += c.ok[k] }); if (r.met[k] >= r.need) hit.push(this.row(k, a, r)); else if (almost(r.met[k], r.need)) near.push(this.row(k, a, r)) }
-    const pass1 = Object.fromEntries(a.conds.map((c, j) => [c.id, pass[j]])), avg = Object.fromEntries(a.conds.flatMap((c, j) => r.cols[j].avg ? [[c.id, r.cols[j].avg!]] : [])), more = Object.keys(avg).length ? { avg } : {};
+    const pass1 = Object.fromEntries(a.conds.map((c, j) => [c.id, pass[j]])), some = <T,>(f: (c: Column) => T | undefined) => Object.fromEntries(a.conds.flatMap((c, j) => { const x = f(r.cols[j]); return x === undefined ? [] : [[c.id, x]] })) as Record<string, T>, avg = some(c => c.avg), ref = some(c => c.ref), more = { ...(Object.keys(avg).length ? { avg } : {}), ...(Object.keys(ref).length ? { ref } : {}) };
+    if (a.like) { const near = this.nearest(a.like, hit), { of, d, t } = a.like, me = this.place.get(t)!; return { rows: near.rows, match: near.rows.length, near: 0, eligible, total: this.n, need: r.need, pass: pass1, ...more, like: { row: this.withFigures(this.row(me, { ...a, conds: [] }, { ...r, cols: [] }), of, near.now, null), day: this.dayOf(me, of[0], d), v: Object.fromEntries(of.map((c, j) => [c.id, near.ref[j]])), of: near.of } } }
     if (a.rank) { const { c, dir, n } = a.rank, { v } = this.column(c), of = (x: Row) => v[this.place.get(x.t)!], all = hit.filter(x => Number.isFinite(of(x))).sort((x, y) => (of(y) - of(x)) * (dir === 'high' ? 1 : -1) || (x.t < y.t ? -1 : 1)), xs = all.slice(0, n), next = all.length > n ? of(all[n]) : NaN; for (const x of xs) x.cells.rank = { ok: true, v: Number(of(x).toPrecision(7)), ago: null };
       return { rows: xs, match: xs.length, near: 0, eligible, total: this.n, need: r.need, pass: pass1, ...more, rank: { v: xs.length ? xs[xs.length - 1].cells.rank.v : null, of: hit.length, bound: between(xs.length ? of(xs[xs.length - 1]) : NaN, next, dir) } } }
     return { rows: [...hit, ...near], match: hit.length, near: near.length, eligible, total: this.n, need: r.need, pass: pass1, ...more };
   }
-  count(a: Ask): number { if (a.rank) return this.screen(a).match; const r = this.run(a); let n = 0; for (let k = 0; k < this.n; k++) n += +(r.inside[k] && r.met[k] >= r.need); return n }
+  private withFigures(x: Row, of: readonly Cond[], now: readonly Float64Array[], like: number | null): Row { const k = this.place.get(x.t)!; of.forEach((c, j) => { const v = now[j][k]; x.cells[c.id] = { ok: true, v: Number.isFinite(v) ? Number(v.toPrecision(7)) : null, ago: null, ...(Number.isFinite(v) ? {} : { na: 1 as const }) } }); x.cells.like = { ok: true, v: like, ago: null }; return x }
+  /** The stocks of `hit` nearest to one stock. A figure counts as its place among all stocks today, from 0 to 1; the distance is the root of the mean of the squared differences, so 100 is the same place in every
+      figure. A stock without one of the figures is not compared; where the stock itself has none, nothing is found */
+  private nearest(l: Like, hit: readonly Row[]): { rows: Row[]; now: Float64Array[]; ref: (number | null)[]; of: number } {
+    const me = this.place.get(l.t)!, now = l.of.map(c => this.past(c, 0)), was = l.of.map((c, j) => (l.d ? this.past(c, l.d) : now[j])[me]), sorted = now.map(v => v.filter(Number.isFinite).sort()), at = (xs: Float64Array, x: number) => { if (!Number.isFinite(x) || xs.length < 2) return NaN; let a = 0, b = xs.length; while (a < b) { const m = a + b >> 1; xs[m] < x ? a = m + 1 : b = m } let e = a; while (e < xs.length && xs[e] === x) e++; return Math.min(1, (a + Math.max(a, e - 1)) / 2 / (xs.length - 1)) };
+    const mine = sorted.map((xs, j) => at(xs, was[j])), use = mine.map(Number.isFinite), n = use.filter(Boolean).length, ref = was.map(x => Number.isFinite(x) ? Number(x.toPrecision(7)) : null); if (!n) return { rows: [], now, ref, of: 0 };
+    const all = hit.flatMap(x => { const k = this.place.get(x.t)!; if (k === me) return []; let s = 0; for (let j = 0; j < now.length; j++) if (use[j]) { const p = at(sorted[j], now[j][k]); if (Number.isNaN(p)) return []; s += (p - mine[j]) ** 2 } return [[x, 1 - Math.sqrt(s / n)] as [Row, number]] }).sort((x, y) => y[1] - x[1] || (x[0].t < y[0].t ? -1 : 1));
+    return { rows: all.slice(0, l.n).map(([x, s]) => this.withFigures(x, l.of, now, Math.round(s * 100))), now, ref, of: all.length };
+  }
+  /** The days, of the last 21, on which one stock met the conditions: figures only, each read on the day it is of. Beside each day what the price did on it, and since */
+  days(t: string, a: Ask): Days {
+    const k = this.place.get(this.ref({ t }, '').t)!, x = this.rows[k]; if (!a.conds.length) throw new Refused('conds', 'Which days are looked for: send at least one condition on a number.');
+    for (const [j, c] of a.conds.entries()) { const i = this.inds.get(c.i)!, f = i.f.find(f => f.k === c.f)!, no = (m: string): never => { throw new Refused(`conds[${j}].f`, m) }; if (f.kind !== 'number') no(`${i.n}, ${f.l} is kept for today only, so its earlier days are not known. Ask for days with a filter of the kind number.`); if (c.tf !== DAY) no(`The days of a stock are looked for in its daily figures. Send tf "${DAY}".`); if (c.avg) no('The average of a group is known for today only. Compare with a number or with one stock.'); if (this.widthOf(c, i, f) === 1) no(`${i.n} is kept for the newest day only.`) }
+    const refs: Record<string, RefFigure> = {}, at = new Map<string, Record<string, { v: number; ok: boolean }>>(), seen = a.conds.map(c => {
+      const i = this.inds.get(c.i)!, f = i.f.find(f => f.k === c.f)!, w = this.widthOf(c, i, f), vs = Array.from({ length: Math.max(0, w - c.sh) }, (_, d) => this.past(c, d)[k]); let lo = c.v ?? NaN; if (c.ref) { const r = this.beside(c, this.past(c, 0), new Int8Array(this.n)).ref!; refs[c.id] = r; lo = this.past(c, c.ref.d)[this.place.get(c.ref.t)!] }
+      const hi = c.v2 ?? NaN, pass = (d: number) => { const y = vs[d], b = vs[d + 1]; if (!Number.isFinite(y) || !Number.isFinite(lo)) return false; const q = Math.fround(y), l = Math.fround(lo), h = Math.fround(hi); return c.op === 'gt' ? c.ref ? y >= lo : q > l : c.op === 'lt' ? c.ref ? y <= lo : q < l : c.op === 'bt' ? q >= l && q <= h : c.op === 'no' ? q < l || q > h : Number.isFinite(b) && (c.op === 'xu' ? Math.fround(b) <= l && q > l : Math.fround(b) >= l && q < l) };
+      vs.forEach((v, d) => { const day = this.dayOf(k, c, d); if (!day || !Number.isFinite(v)) return; const o = at.get(day) ?? {}; o[c.id] = { v: Number(v.toPrecision(7)), ok: pass(d) }; at.set(day, o) }); return c });
+    // the price's own change on each day, and from that day's close to the newest one
+    const roc = this.inds.get('I17')!, one = { id: '', i: 'I17', f: 'n1', op: 'gt', v: 0, v2: null, n: 1, p: Object.fromEntries(roc.p.map(q => [q.k, q.o.findIndex(o => o.t === '1')])), sh: 0, br: '', two: 0, pick: '', tf: DAY } as Cond, chg = Array.from({ length: DAYS_KEPT }, (_, d) => this.past(one, d)[k]), price = new Map(chg.map((_, d) => [this.dayOf(k, one, d), d]));
+    const since = (d: number) => { let m = 1; for (let j = 0; j < d; j++) m *= 1 + chg[j] / 100; return Number.isFinite(m) ? Number(((m - 1) * 100).toPrecision(5)) : null }, need = a.logic === 'all' ? seen.length : a.logic === 'any' ? 1 : a.need, all = [...at].sort((p, q) => p[0] < q[0] ? 1 : -1).filter(([, o]) => Object.keys(o).length === seen.length);
+    const days = all.filter(([, o]) => Object.values(o).filter(y => y.ok).length >= need).map(([day, o]) => { const d = price.get(day); return { day, ago: d ?? -1, chg: d === undefined || !Number.isFinite(chg[d]) ? null : Number(chg[d].toPrecision(5)), since: d === undefined ? null : since(d), v: Object.fromEntries(Object.entries(o).map(([id, y]) => [id, y.v])) } }), c0 = seen[0], best = !days.length && seen.length === 1 && (c0.op === 'gt' || c0.op === 'lt') ? all.map(([day, o]) => ({ day, v: o[c0.id].v })).sort((p, q) => (q.v - p.v) * (c0.op === 'gt' ? 1 : -1))[0] : undefined;
+    return { t: x.ticker, name: x.name, days, of: all.length, from: all.at(-1)?.[0] ?? null, to: all[0]?.[0] ?? null, ...(best ? { best } : {}), ...(Object.keys(refs).length ? { ref: refs } : {}) };
+  }
+  count(a: Ask): number { if (a.rank || a.like) return this.screen(a).match; const r = this.run(a); let n = 0; for (let k = 0; k < this.n; k++) n += +(r.inside[k] && r.met[k] >= r.need); return n }
+  /** a stock's place in the table */
+  at(ticker: string): number { return this.place.get(ticker) ?? -1 }
+  /** the stocks a word may mean, the most traded first: a code that holds it or is one letter away, or a company's name */
+  guess(word: string): [string, string][] { const w = word.trim().toUpperCase(), one = (a: string, b: string) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, d = 0; while (i < a.length && j < b.length) if (a[i] === b[j]) { i++; j++ } else { if (++d > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++ } } return d + (a.length - i) + (b.length - j) <= 1 }; if (w.length < 2) return [];
+    const xs = this.rows.filter(r => one(r.ticker, w) || r.ticker.includes(w) || w.length > 2 && (r.name ?? '').toUpperCase().split(/\W+/).includes(w)); return xs.sort((a, b) => (b.adv20_idr ?? 0) - (a.adv20_idr ?? 0)).slice(0, 4).map(r => [r.ticker, r.name]) }
   why(ticker: string, a: Ask): Row | null { const k = this.place.get(ticker); return k === undefined ? null : this.row(k, a, this.run(a)) }
   find(q: string): [string, string][] { const s = q.trim().toLowerCase(); if (!s) return []; const starts = this.rows.filter(r => r.ticker.toLowerCase().startsWith(s)), named = this.rows.filter(r => !r.ticker.toLowerCase().startsWith(s) && (r.name ?? '').toLowerCase().includes(s)); return [...starts, ...named].slice(0, 8).map(r => [r.ticker, r.name]) }
   /** the result days back a page asks the counts of, within those there are */

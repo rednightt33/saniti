@@ -47,3 +47,8 @@ The user gave 90 questions to find the Screener's weak places. What a right answ
 
 Ten questions more about the Radar's lists and conditions taken off by hand (`questions.mjs` d1 to d10): 103 in all, on the rules as they are now. DeepSeek High 103 of 103 (2.4 s, US$ 0.53 per 1,000), DeepSeek Low 103 of 103 (2.6 s, 0.54); US$ 0.11.
 The ten were written with the rule they try, so they show that it works, not how it does on unseen words. The four misreadings of the 90 that need a rule of their own (x46, x64, x66, x87) are not put right yet (UD932).
+
+## One stock beside the others, the same day (`like.mjs`; params `"set": "like"`)
+
+Twenty questions about another stock's figure, the stocks like it, the days of one stock, the filters it is in, stocks named, text selected and a code that is not there: DeepSeek High 20 of 20 (1.8 s), Low 20 of 20 (1.4 s). Before the feature the first four were asked: four times "cannot".
+The 103 of before again on the longer rules (61,000 characters): High 102, Low 102; both read "sideways" in t12 as an ADX below 20 besides the squeeze, and say so. That can be meant; the key was left as it is. US$ 0.10 for all.

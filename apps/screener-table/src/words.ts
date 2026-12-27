@@ -2,13 +2,14 @@
    model, so a person sees what the question was read as. The names are the catalog's own. */
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
 import { ACTIVE, isPattern } from './patterns.ts';
-import type { Ask, Avg, Cond, Uni } from './screen.ts';
+import type { Ask, Avg, Cond, RefFigure, Uni } from './screen.ts';
 import { RADAR } from '../../edge-bff/ai_screener/src/without.ts';
 export interface Words { id: string; /** the chip */ text: string; /** the head of its column */ head: string; kind: 'number' | 'line' | 'signal' | 'pattern'; unit: string; tf: string; /** the average it is compared with: of which group, how much and of how many stocks */ avg?: { of: string; v: number | null; n: number } }
 /** a part of the market the screen is narrowed to: where it stands in the request (`uni[k]`, its value `v` in a list) and its chip */
 export interface Part { k: string; v: string; text: string; /** of the Radar's lists told as one part: each list, its name and what is asked of it */ lists?: { id: string; n: string; text: string }[] }
 
 const TF: Record<string, string> = { [DAY]: '1D' }, tfOf = (tf: string) => TF[tf] ?? tf, step = (tf: string, n: number) => `${n} ${tf === DAY ? 'day' : 'candle'}${n === 1 ? '' : 's'}`, plain = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: 6 }).replace('-', '−');
+const date = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
 const value = (x: number | null, u: string) => x === null ? '' : x === 0 ? '0' : u.startsWith('Rp') ? `Rp ${plain(x)}${u.slice(3)}` : u === '%' || u === '×' ? plain(x) + u : plain(x) + (u ? ` ${u}` : ''), OP: Record<string, string> = { gt: 'above', lt: 'below', bt: 'between', no: 'outside', xu: 'crossed above', xd: 'crossed below', ab: 'above', be: 'below' };
 /** settings a reader needs even when they are the default ones: whose trades, over how long */
 const TOLD = /^(who|window|group|since|top|anchor|period|against)$/;
@@ -17,21 +18,25 @@ const groupOf = (a: Avg, called: Map<string, string>) => a.k === 'all' ? 'every 
 function name(i: Ind & { p: any[] }, c: Cond): { len: string; rest: string[] } {
   const own = i.p.filter(p => !(p as any).len).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d).map(p => p.o[c.p[p.k]].b ? `broker ${c.br}` : p.o[c.p[p.k]].t); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' '), rest: own };
 }
-export function wordsOf(c: Cond, i: Ind & { h: string; s?: string; f: Filter[] }, many: boolean, called: Map<string, string>, avg?: { v: number | null; n: number }): Words {
+/** a figure by its name, without what it is compared with: "Net buying in a row (Foreign)" */
+export function titleOf(c: Cond, i: Ind & { h: string; f: Filter[] }): string { const f = i.f.find(x => x.k === c.f)!, { len, rest } = name(i as any, c); return `${i.h}${len ? ` ${len}` : ''}${i.f.length === 1 || f.l === i.h ? '' : `: ${f.l}`}${rest.length ? ` (${rest.join(', ')})` : ''}${c.tf === DAY ? '' : ` on ${tfOf(c.tf)}`}` }
+export function wordsOf(c: Cond, i: Ind & { h: string; s?: string; f: Filter[] }, many: boolean, called: Map<string, string>, avg?: { v: number | null; n: number }, ref?: RefFigure): Words {
   const f = i.f.find(x => x.k === c.f)!, unit = unitOf(i, f, c.p), { len, rest } = name(i as any, c), on = c.tf !== DAY || many ? ` on ${tfOf(c.tf)}` : '', back = (n: number) => n === 1 ? c.tf === DAY ? 'today' : 'on the last candle' : `in the last ${step(c.tf, n)}`, base = { id: c.id, unit, tf: c.tf };
   if (isPattern(i.id)) return { ...base, kind: 'pattern', head: 'Stage', text: `${i.n} on ${tfOf(c.tf)}, ${c.pick === ACTIVE ? 'still active' : c.pick === 'awaiting' ? 'awaiting breakout' : c.pick === 'reached' ? 'target reached' : (f.pick!.find(p => p.v === c.pick)?.t ?? c.pick).toLowerCase()}` };
   const who = rest.length ? ` (${rest.join(', ')})` : '', title = `${i.h}${len ? ` ${len}` : ''}`, one = i.f.length === 1;
   if (f.kind === 'signal') return { ...base, kind: 'signal', head: i.s && i.s.length < 18 ? i.s : 'Seen', text: `${title}${(one || f.l === i.h) && !f.pick ? '' : `: ${f.l}${f.pick ? ` ${f.pick.find(p => p.v === c.pick)?.t ?? ''}` : ''}`}${who}${on}${f.st && c.n === 1 ? '' : `, ${back(c.n)}`}` };
   if (f.kind === 'line') { const two = f.two ? i.p[0].o[c.two].t : '', side = f.two ? `${i.h} ${len} ${OP[c.op]} ${i.h} ${two}` : f.b === i.h ? `${f.a} ${OP[c.op]} ${title}` : f.a === 'Price' || f.a === i.h || f.a === 'Volume' ? `${f.a} ${OP[c.op]} ${f.b}${f.a === i.h || one ? '' : ` of ${title}`}` : `${title}: ${f.a} ${OP[c.op]} ${f.b}`; return { ...base, kind: 'line', head: f.two ? 'Gap' : `vs ${f.b}`.length < 18 ? `vs ${f.b}` : 'Gap', text: `${side}${who}${on}${c.op[0] === 'x' ? `, ${back(c.n)}` : ''}` } }
+  // against one stock: as much or more, as little or less, with that figure and its day
+  if (c.ref) { const day = c.ref.d ? `, ${ref?.day ? date(ref.day) : `${step(c.tf, c.ref.d)} ago`}` : ''; return { ...base, kind: 'number', head: one ? i.s ?? i.h : f.l, text: `${title}${one || f.l === i.h ? '' : `: ${f.l}`}${who}${on}${c.sh ? `, change over ${step(c.tf, c.sh)}` : ''}: ${c.op === 'gt' ? 'as much as' : 'as little as'} ${c.ref.t}${ref?.v == null ? '' : ` (${value(Number(ref.v.toPrecision(3)), unit)}${day})`} or ${c.op === 'gt' ? 'more' : 'less'}` } }
   // a count of days in a row whose other side is written as less than nothing: "below −3 days" of net buying is 4 days or more of net selling
   const other = unit === 'days' && c.op === 'lt' && Number.isInteger(c.v) && c.v! <= 0 && /net buying/i.test(title) && !c.avg; if (other) return { ...base, kind: 'number', head: one ? i.s ?? i.h : f.l, text: `${title.replace(/net buying/i, 'Net selling')}${who}${on} ${plain(1 - c.v!)}+ days` };
   const whole = unit === 'days' && c.op === 'gt' && Number.isInteger(c.v), limit = c.avg ? `the average of ${groupOf(c.avg, called)}${avg?.v == null ? '' : ` (${plain(Number(avg.v.toPrecision(3)))})`}` : c.op === 'bt' || c.op === 'no' ? `${value(c.v, unit)} ${c.op === 'bt' ? 'and' : 'to'} ${value(c.v2, unit)}` : value(c.v, unit);
   return { ...base, ...(c.avg && avg ? { avg: { of: groupOf(c.avg, called), v: avg.v, n: avg.n } } : {}), kind: 'number', head: one ? i.s ?? i.h : f.l, text: `${title}${one || f.l === i.h ? '' : `: ${f.l}`}${who}${on}${c.sh ? `, change over ${step(c.tf, c.sh)}` : ''} ${whole ? `${plain(c.v! + 1)}+ days` : `${OP[c.op]} ${limit}`}${c.op[0] === 'x' ? `, ${back(c.n)}` : ''}` };
 }
-export interface Told { conds: Words[]; rank: Words | null; stocks: Part[] }
+export interface Told { conds: Words[]; rank: Words | null; stocks: Part[]; /** the stock the others are to be like, and the figures they are compared by */ like?: { text: string; t: string; figures: Words[] } | null }
 const LIST = { sec: 'Sector', ind: 'Industry', idx: 'Index', grp: 'Group' } as const;
 function partsOf(u: Uni, called: Map<string, string>, radar: { id: string; n: string }[]): Part[] {
-  const [a, b] = u.cap, t = (x: number) => `Rp ${plain(x)}T`, out: Part[] = (Object.keys(LIST) as (keyof typeof LIST)[]).flatMap(k => u[k].map(v => ({ k, v, text: `${LIST[k]}: ${called.get(v) ?? v}` })));
+  const [a, b] = u.cap, t = (x: number) => `Rp ${plain(x)}T`, out: Part[] = u.only.length ? [{ k: 'only', v: '', text: u.only.length > 6 ? `Only ${u.only.length} stocks: ${u.only.slice(0, 5).join(', ')} ...` : `Only ${u.only.join(', ')}` }] : []; out.push(...(Object.keys(LIST) as (keyof typeof LIST)[]).flatMap(k => u[k].map(v => ({ k, v, text: `${LIST[k]}: ${called.get(v) ?? v}` }))));
   if (a !== null || b !== null) out.push({ k: 'cap', v: '', text: `Market cap ${a === null ? `below ${t(b!)}` : b === null ? `${t(a)} or more` : `${t(a)} to ${t(b)}`}` }); if (u.adv !== null) out.push({ k: 'adv', v: '', text: `Value a day Rp ${plain(u.adv)}B or more` }); if (u.price !== null) out.push({ k: 'price', v: '', text: `Price Rp ${plain(u.price)} or more` });
   const how = (p: Uni['radar'][string]) => `${p.l}${p.near ? ', near miss' : p.run === 'new' ? ', first day' : p.run ? `, ${p.run}+ days in a row` : ''}`, lists = Object.entries(u.radar).map(([id, p]) => ({ id, n: radar.find(r => r.id === id)?.n ?? id, text: how(p) }));
   if (u.radar_min === null || lists.length < 2) return [...out, ...lists.map(x => ({ k: 'radar', v: x.id, text: `Radar: ${x.n}, ${x.text}` }))];
@@ -40,7 +45,9 @@ function partsOf(u: Uni, called: Map<string, string>, radar: { id: string; n: st
   return [...out, { k: 'radar', v: RADAR, text: `Radar: in ${u.radar_min === 1 ? 'any' : `at least ${u.radar_min}`} of ${lists.length === radar.length ? `the ${lists.length} lists` : lists.length < 4 ? lists.map(x => x.n).join(' / ') : `${lists.length} lists`}${same ? `, ${same}` : ''}`, lists }];
 }
 /** the words of every condition of a request, and of its ranking ("Highest Foreign net buying (5 days), first 10") */
-export function tellWords(a: Ask, inds: Map<string, any>, lists: { code: string; name: string }[], radar: { id: string; n: string }[], avg: Record<string, { v: number | null; n: number }> = {}): Told {
-  const called = new Map(lists.map(l => [l.code, l.name])), many = [...a.conds, ...(a.rank ? [a.rank.c] : [])].some(c => c.tf !== DAY), one = (c: Cond) => wordsOf(c, inds.get(c.i), many, called, avg[c.id]);
-  const stocks = partsOf(a.uni, called, radar); if (!a.rank) return { conds: a.conds.map(one), rank: null, stocks }; const w = one({ ...a.rank.c, op: 'gt', v: 0 }); return { conds: a.conds.map(one), stocks, rank: { ...w, id: 'rank', text: `${a.rank.dir === 'high' ? 'Highest' : 'Lowest'} ${w.text.replace(/ (above \S+( \S+)?|\d+\+ days)$/, '')}, first ${a.rank.n}` } };
+export function tellWords(a: Ask, inds: Map<string, any>, lists: { code: string; name: string }[], radar: { id: string; n: string }[], avg: Record<string, { v: number | null; n: number }> = {}, ref: Record<string, RefFigure> = {}, likeDay: string | null = null): Told {
+  const called = new Map(lists.map(l => [l.code, l.name])), many = [...a.conds, ...(a.rank ? [a.rank.c] : [])].some(c => c.tf !== DAY), one = (c: Cond) => wordsOf(c, inds.get(c.i), many, called, avg[c.id], ref[c.id]);
+  const stocks = partsOf(a.uni, called, radar);
+  if (a.like) { const l = a.like, subs = [...new Set(l.of.map(c => inds.get(c.i).sub as string))], figures = l.of.map(c => ({ ...one(c), text: titleOf(c, inds.get(c.i)) })), of = l.of.length === 1 ? figures[0].text : `${subs.length === 1 ? subs[0].toLowerCase() : 'together'}, ${l.of.length} figures`; return { conds: a.conds.map(one), rank: null, stocks, like: { t: l.t, figures, text: `Like ${l.t}${l.d ? ` of ${likeDay ? date(likeDay) : `${l.d} days ago`}` : ''}: ${of}, nearest ${l.n}` } } }
+  if (!a.rank) return { conds: a.conds.map(one), rank: null, stocks }; const w = one({ ...a.rank.c, op: 'gt', v: 0 }); return { conds: a.conds.map(one), stocks, rank: { ...w, id: 'rank', text: `${a.rank.dir === 'high' ? 'Highest' : 'Lowest'} ${w.text.replace(/ (above \S+( \S+)?|\d+\+ days)$/, '')}, first ${a.rank.n}` } };
 }

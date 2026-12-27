@@ -83,7 +83,7 @@ function server(boot: any, inds: Map<string, Ind>, radar: any[]): Api {
 
 /** a condition of a ready-made screen, as page.ts reads it */
 const fromPre = (cat: any, q: any, k: number): Cond => { const i = cat.indicators.find((x: any) => x.id === q.i) as Ind, at = (key: string, t: string) => i.p.find(p => p.k === key)!.o.findIndex(o => o.t === t); return { id: 'c' + k, i: i.id, f: q.f, op: q.op, v: q.v ?? null, v2: q.v2 ?? null, n: q.n ?? 5, sh: q.sh ?? 0, p: { ...Object.fromEntries(i.p.map(p => [p.k, p.d])), ...Object.fromEntries(Object.entries(q.p ?? {}).map(([p, t]) => [p, at(p, t as string)])) }, br: q.br ?? 'YP', two: q.two ? at('period', q.two) : 0, pick: i.f.find(x => x.k === q.f)!.pick?.[0].v ?? '', on: true } };
-const FULL: Uni = { idx: [], sec: [], ind: [], grp: [], cap: [null, null], adv: null, price: null, stale: false, brk: false, radar: {}, radar_min: null, radar_day: 0, liquid: false }, PARTS = 8;
+const FULL: Uni = { only: [], idx: [], sec: [], ind: [], grp: [], cap: [null, null], adv: null, price: null, stale: false, brk: false, radar: {}, radar_min: null, radar_day: 0, liquid: false }, PARTS = 8;
 /** What the page's server needs: the stocks, the brokers, and of each filter its spread. A number or a line: nine figures from
     the lowest to the highest, for each unit its settings can give; a signal: the share of the stocks it was seen in within 1, 5 and 20 days. */
 export async function sample(boot: any, cat: any) {

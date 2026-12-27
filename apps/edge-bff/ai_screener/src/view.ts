@@ -2,12 +2,13 @@
 import { cls, int, num, pct, price, rp } from '../../shared/fmt.ts';
 import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
 import { PBY, STAGES, glyph } from '../../pattern_scan/src/model.ts';
-import type { Ask, Cell, Dates, Model, Off, Part, Pattern, Reply, Row, Screen, Words } from './api.ts';
+import type { About, Ask, Cell, Dates, Days, Model, Off, Part, Pattern, RefFigure, Told, Reply, Row, Screen, Words } from './api.ts';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 export const svg = (d: string) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const X = svg('M4 4l8 8M12 4l-8 8'), BACK = svg('M6 4L3 7l3 3M3 7h6.5a3 3 0 010 6H7'), /* the Screener's own */ PLAY = '<svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14l11-7Z"/></svg>';
-export const day = (d: string | null) => d ? new Date(d.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '') : '—';
+/** `id`: inside an Indonesian sentence */
+export const day = (d: string | null, id = false) => d ? new Date(d.slice(0, 10) + 'T00:00:00Z').toLocaleDateString(id ? 'id-ID' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '') : '—';
 const clock = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(new Date(iso)), dayOf = (iso: string) => new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 10);
 
 /* ---- a condition's figure in its column ---- */
@@ -35,36 +36,47 @@ export const shown = (s: Screen, r: Row): Pattern | undefined => { for (const w 
 /** a ranking keeps its order; a pattern's stocks come by how near their breakout is; else by the first figure */
 export function ordered(s: Screen): Row[] {
   const rows = [...s.answer.rows]; if (s.words.rank) return rows; const p = patOf(s), first = s.words.conds.find(w => w.kind === 'number'), op = first && s.ask.conds.find(c => c.id === first.id)?.op;
-  if (p) { const near = (r: Row) => { const x = shown(s, r); return x ? RANK.indexOf(x.st) * 1000 + Math.min(900, Math.abs(x.to ?? 0)) : 9e6 }; return rows.sort((a, b) => near(a) - near(b)) } if (!first) return rows.sort((a, b) => (b.adv ?? 0) - (a.adv ?? 0));
+  if (s.words.like) return rows; if (p) { const near = (r: Row) => { const x = shown(s, r); return x ? RANK.indexOf(x.st) * 1000 + Math.min(900, Math.abs(x.to ?? 0)) : 9e6 }; return rows.sort((a, b) => near(a) - near(b)) } if (!first) return rows.sort((a, b) => (b.adv ?? 0) - (a.adv ?? 0));
   const v = (r: Row) => r.cells[first.id]?.v ?? NaN, up = op === 'lt' || op === 'be' ? 1 : -1; return rows.sort((a, b) => (Number.isNaN(v(a)) ? 1 : 0) - (Number.isNaN(v(b)) ? 1 : 0) || (v(a) - v(b)) * up);
 }
 /** a column: its name in a sort, its head, the attributes of its cells, a cell, and what it is sorted by (null: last in either direction) */
-interface Col { k: string; h: string; a: string; d: (r: Row) => string; v: (r: Row) => number | string | null }
-const col = (k: string, h: string, a: string, d: Col['d'], v: Col['v']): Col => ({ k, h, a, d, v });
+interface Col<T = Row> { k: string; h: string; a: string; d: (r: T) => string; v: (r: T) => number | string | null }
+const col = <T = Row,>(k: string, h: string, a: string, d: Col<T>['d'], v: Col<T>['v']): Col<T> => ({ k, h, a, d, v });
 const hue = (t: string) => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7), change = (v: number | null) => `<span class="${cls(v)}">${pct(v)}</span>`, L = 'class="l"';
 export const face = (t: string, logo: string | null) => `<i class="fc" style="background:hsl(${hue(t)} 45% 38%)">${esc(t.slice(0, 2))}${logo ? `<img src="${esc(logo)}" alt="" loading="lazy" data-logo="${esc(t)}">` : ''}</i>`;
 export function columns(s: Screen, wide: boolean, logo: (t: string) => string | null): Col[] {
-  const pats = s.words.conds.filter(w => w.kind === 'pattern'), rest = [...(s.words.rank ? [s.words.rank] : []), ...s.words.conds.filter(w => w.kind !== 'pattern')], several = pats.length > 1 || pats.some(w => /^cp_any_/.test(s.ask.conds.find(c => c.id === w.id)!.i));
+  const pats = s.words.conds.filter(w => w.kind === 'pattern'), like = s.words.like, rest = [...(s.words.rank ? [s.words.rank] : []), ...(like ? like.figures.slice(0, wide ? 3 : 0) : []), ...s.words.conds.filter(w => w.kind !== 'pattern')], several = pats.length > 1 || pats.some(w => /^cp_any_/.test(s.ask.conds.find(c => c.id === w.id)!.i));
   const any = s.words.stocks.find(p => p.lists), dash = '<span class="mut0">—</span>', of = (r: Row, f: (p: Pattern) => string) => { const p = shown(s, r); return p ? f(p) : dash };
   const stock = col('t', 'Stock', L, r => { const p = several && !wide ? shown(s, r) : undefined; return `<span class="rs1">${face(r.t, logo(r.t))}<span><b>${esc(r.t)}</b>${wide ? `<small>${esc(r.name)}</small>` : p ? `<small>${esc(nameOf(p))}</small>` : ''}</span></span>` }, r => r.t);
+  const how = like ? [col('like', 'Alike', '', r => { const v = r.cells.like?.v; return v == null ? '<span class="mut0">compared with</span>' : `<b>${int(v)}%</b>` }, r => r.cells.like?.v ?? null)] : [];
   const by = <T,>(f: (p: Pattern) => T) => (r: Row) => { const p = shown(s, r); return p ? f(p) : null }, when = (x: boolean, ...cs: Col[]) => x ? cs : [], last = col('last', 'Last', 'data-o="1"', r => price(r.last), r => r.last), lists = (r: Row) => any!.lists!.filter(l => r.radar?.[l.id]).map(l => l.n);
   const mid: Col[] = pats.length ? [...when(wide, col('pattern', 'Pattern', L, r => of(r, p => { const all = pats.flatMap(w => r.cells[w.id]?.pat ?? []); return patName(p) + (all.length > 1 ? `<span class="mre" title="${esc(all.slice(1).map(nameOf).join(', '))}">+${all.length - 1}</span>` : '') }), by(nameOf))), col('stage', 'Stage', L, r => of(r, stage), by(p => STAGES[p.st as keyof typeof STAGES]?.n ?? p.st)), last,
       ...when(wide, col('d1', '1 day', '', r => change(r.chg), r => r.chg), col('breakout', 'Breakout', '', r => of(r, p => price(p.b)), by(p => p.b))), col('to', 'To breakout', 'data-o="2"', r => of(r, p => p.to === null ? '<span class="mut0">passed</span>' : pct(p.to, 1)), by(p => p.to)), ...when(wide, col('target', 'Target', '', r => of(r, p => price(p.g)), by(p => p.g)))]
-    : [...when(wide && !any, col('sector', 'Sector', `${L} data-o="3"`, r => esc(r.sector ?? '—'), r => r.sector)), last, col('d1', '1 day', 'data-o="2"', r => change(r.chg), r => r.chg), ...when(wide, col('d5', '5 days', '', r => change(r.d5), r => r.d5)),
+    : [...how, ...when(wide && !any && !like, col('sector', 'Sector', `${L} data-o="3"`, r => esc(r.sector ?? '—'), r => r.sector)), last, col('d1', '1 day', 'data-o="2"', r => change(r.chg), r => r.chg), ...when(wide && !like, col('d5', '5 days', '', r => change(r.d5), r => r.d5)),
       ...when(!!any, col('radar', 'Radar lists', L, r => { const xs = lists(r); return xs.length ? wide ? `${esc(xs[0])}${xs.length > 1 ? `<span class="mre" title="${esc(xs.slice(1).join(', '))}">+${xs.length - 1}</span>` : ''}` : `${xs.length}` : dash }, r => lists(r).length || null))];
   // a figure already in the table under its own head is not shown twice
   const seen = new Set(mid.map(c => c.h)), own = rest.filter(w => !seen.has(w.head) || !['1 day', 'Last'].includes(w.head));
-  return [stock, ...mid, ...own.map(w => col(`c:${w.id}`, esc(w.head), '', r => { const c = r.cells[w.id]; return `<span class="${tone(w, c)}">${esc(figure(w, c))}</span>` }, r => { const c = r.cells[w.id]; return !c || c.na ? null : c.v ?? (c.ago === null ? null : -c.ago) /* the newest first */ })), ...when(wide && !pats.length && own.length < 4 && !own.some(w => w.head === 'Value a day'), col('adv', 'Value a day', '', r => rp(r.adv), r => r.adv))];
+  return [stock, ...mid, ...own.map(w => col(`c:${w.id}`, esc(like?.figures.includes(w) ? w.text : w.head), like?.figures.includes(w) ? 'class="fg"' : '', r => { const c = r.cells[w.id]; return `<span class="${tone(w, c)}">${esc(figure(w, c))}</span>` }, r => { const c = r.cells[w.id]; return !c || c.na ? null : c.v ?? (c.ago === null ? null : -c.ago) /* the newest first */ })), ...when(wide && !pats.length && !like && own.length < 4 && !own.some(w => w.head === 'Value a day'), col('adv', 'Value a day', '', r => rp(r.adv), r => r.adv))];
 }
 /** the stocks by the heads a person clicked, as the Screener's table does; without any, in the answer's own order */
 const TEXT = ['t', 'pattern', 'stage', 'sector'], isText = (k: string) => TEXT.includes(k);
 export const sortBy = (keys: SortKey[], k: string, wide = true) => sortClick(keys, k, isText(k), wide ? 'multiple' : 'single' /* a narrow card has no room for the places of several keys */);
-export function sorted(s: Screen, cols: Col[], keys: SortKey[]): Row[] {
-  const rows = ordered(s), of = new Map(cols.map(c => [c.k, c.v])), ks = keys.filter(x => of.has(x.k)); if (!ks.length) return rows;
+export function sorted<T>(rows: T[], cols: Col<T>[], keys: SortKey[]): T[] {
+  const of = new Map(cols.map(c => [c.k, c.v])), ks = keys.filter(x => of.has(x.k)); if (!ks.length) return rows;
   return orderRows(rows, ks, (a, b, { k, dir }) => { const x = of.get(k)!(a), y = of.get(k)!(b); return x === null || y === null ? x === y ? 0 : x === null ? 1 : -1 : (typeof x === 'string' ? x.localeCompare(String(y)) : x - (y as number)) * dir });
 }
+/** a table with heads that sort. `first`: a row that stays on top, whatever the order: the stock the others are compared with */
+function grid<T>(cols: Col<T>[], all: T[], o: { sort?: SortKey[]; most: number; row: (r: T) => string; first?: T; foot?: string }): string {
+  const keys = (o.sort ?? []).filter(x => cols.some(c => c.k === x.k)), rows = sorted(all, cols, keys), xs = rows.slice(0, o.most), note = sortNote(keys, k => cols.find(c => c.k === k)!.h), line = (r: T, a: string) => `<tr ${a}>${cols.map(c => `<td ${c.a}>${c.d(r)}</td>`).join('')}</tr>`;
+  // the mark stands in the room after the head, so a click moves no column (UI_TABLES_LAYOUT.md T9)
+  const th = (c: Col<T>) => { const on = keys.find(x => x.k === c.k); return `<th scope="col" ${c.a} aria-sort="${on ? on.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="hs" data-s="${esc(c.k)}"><span>${c.h}</span><i class="ar">${sortMark(keys, c.k).trim()}</i></button></th>` };
+  // a row nobody sees, with the longest cell of every column of all the rows: the widths stay when the order or the number of rows shown changes
+  const long = (c: Col<T>) => rows.reduce((best, r) => { const t = c.d(r), n = t.replace(/<[^>]*>/g, '').length; return n > best[0] ? [n, t] as [number, string] : best }, [-1, ''] as [number, string])[1], size = rows.length > 1 ? `<tr class="sz" aria-hidden="true">${cols.map(c => `<td ${c.a}>${long(c).replace(/ (?:data-logo|title)="[^"]*"/g, '')}</td>`).join('')}</tr>` : '';
+  const left = `${rows.length > o.most ? `<button type="button" class="btn sm" data-a="all">Show all ${int(rows.length)}</button>` : ''}${keys.length ? `${note ? `<span class="sn0">${note}</span>` : ''}<button type="button" class="btn ghost sm" data-a="unsort">Clear sort</button>` : ''}`;
+  return `<div class="rt"><div class="rt-w"><table><thead><tr>${cols.map(th).join('')}</tr></thead><tbody>${o.first ? line(o.first, `class="rf" ${o.row(o.first)}`) : ''}${xs.map(r => line(r, o.row(r))).join('')}${size}</tbody></table></div>${left || o.foot ? `<div class="rt-f">${left}<span class="grow"></span>${o.foot ?? ''}</div>` : ''}</div>`;
+}
 /** what a screen asks for, part by part, in the order of its chips */
-export const partsOf = (w: Screen['words']): Off[] => [...w.stocks.map(({ k, v, text }) => ({ k, v, text })), ...w.conds.map(c => ({ k: 'cond', v: c.id, text: c.text })), ...(w.rank ? [{ k: 'rank', v: '', text: w.rank.text }] : [])];
+export const partsOf = (w: Screen['words']): Off[] => [...w.stocks.map(({ k, v, text }) => ({ k, v, text })), ...w.conds.map(c => ({ k: 'cond', v: c.id, text: c.text })), ...(w.rank ? [{ k: 'rank', v: '', text: w.rank.text }] : []), ...(w.like ? [{ k: 'like', v: '', text: w.like.text }] : [])];
 const ORD = ['', '', 'kedua', 'ketiga', 'keempat', 'kelima'];
 /** nothing matches: what each part costs, so the next step is one press and no guess. The press takes the part off; it screens nothing */
 function none(s: Screen, id: boolean, last: boolean): string {
@@ -84,35 +96,61 @@ export function waiting(left: number, id: boolean): string {
   return `<div class="nw"><button type="button" class="btn primary ready" data-a="now" aria-keyshortcuts="Alt+S"${left ? '' : ' disabled'}>${PLAY}<span>Screen now</span><kbd>Alt+S</kbd></button><span>${left ? id ? `Syarat berubah, belum dihitung ulang. ${left} syarat tersisa.` : `The conditions changed and are not screened yet: ${left} left.` : id ? 'Semua syarat dihapus. Kembalikan salah satu, atau tulis pertanyaan baru.' : 'Every condition is off. Put one back, or ask a new question.'}</span></div>`;
 }
 export function table(s: Screen, o: { last: boolean; wide: boolean; all: boolean; logo: (t: string) => string | null; id: boolean; sort?: SortKey[] }): string {
-  if (!s.answer.rows.length) return none(s, o.id, o.last);
-  const cols = columns(s, o.wide, o.logo), keys = (o.sort ?? []).filter(x => cols.some(c => c.k === x.k)), rows = sorted(s, cols, keys), most = o.all ? rows.length : o.wide ? 8 : 6, xs = rows.slice(0, most), pat = !!patOf(s), note = sortNote(keys, k => cols.find(c => c.k === k)!.h);
-  // the mark stands in the room after the head, so a click moves no column (UI_TABLES_LAYOUT.md T9)
-  const th = (c: Col) => { const on = keys.find(x => x.k === c.k); return `<th scope="col" ${c.a} aria-sort="${on ? on.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="hs" data-s="${esc(c.k)}"><span>${c.h}</span><i class="ar">${sortMark(keys, c.k).trim()}</i></button></th>` };
-  // a row nobody sees, with the longest cell of every column of all the stocks: the widths stay when the order or the number of rows shown changes
-  const long = (c: Col) => rows.reduce((best, r) => { const t = c.d(r), n = t.replace(/<[^>]*>/g, '').length; return n > best[0] ? [n, t] as [number, string] : best }, [-1, ''] as [number, string])[1], size = rows.length > 1 ? `<tr class="sz" aria-hidden="true">${cols.map(c => `<td ${c.a}>${long(c).replace(/ (?:data-logo|title)="[^"]*"/g, '')}</td>`).join('')}</tr>` : '';
-  return `<div class="rt"><div class="rt-w"><table><thead><tr>${cols.map(th).join('')}</tr></thead><tbody>${xs.map(r => `<tr data-t="${esc(r.t)}" tabindex="0" title="${pat && shown(s, r) ? `Open the pattern of ${esc(r.t)} in Pattern Scan` : `Open ${esc(r.t)} in the Terminal`}${r.note ? `. ${esc(r.note)}` : ''}">${cols.map(c => `<td ${c.a}>${c.d(r)}</td>`).join('')}</tr>`).join('')}${size}</tbody></table></div><div class="rt-f">${rows.length > most ? `<button type="button" class="btn sm" data-a="all">Show all ${int(rows.length)}</button>` : ''}${keys.length ? `${note ? `<span class="sn0">${note}</span>` : ''}<button type="button" class="btn ghost sm" data-a="unsort">Clear sort</button>` : ''}<span class="grow"></span><button type="button" class="btn sm" data-a="open">Open in Screener</button></div></div>`;
+  if (!s.answer.rows.length) return none(s, o.id, o.last); const pat = !!patOf(s), rows = ordered(s);
+  return grid(columns(s, o.wide, o.logo), rows, { sort: o.sort, most: o.all ? rows.length : o.wide ? 8 : 6, first: s.answer.like?.row ? { ...s.answer.like.row, cells: { ...Object.fromEntries(Object.entries(s.answer.like.v).map(([k, v]) => [k, { ok: true, v, ago: null }])), like: { ok: true, v: null, ago: null } } } : undefined,
+    row: r => `data-t="${esc(r.t)}" tabindex="0" title="${pat && shown(s, r) ? `Open the pattern of ${esc(r.t)} in Pattern Scan` : `Open ${esc(r.t)} in the Terminal`}${r.note ? `. ${esc(r.note)}` : ''}"`, foot: s.words.like ? '' : '<button type="button" class="btn sm" data-a="open">Open in Screener</button>' });
+}
+/** the days of one stock, the newest first: the figures of each, what the price did on it and since */
+export function daysTable(x: { stock: string; words: Told; found: Days }, o: { all: boolean; wide: boolean; id: boolean; sort?: SortKey[] }): string {
+  type D = Days['days'][number]; const ds = x.found.days; if (!ds.length) return '';
+  return grid<D>([col<D>('t', 'Day', L, d => day(d.day), d => d.day), ...x.words.conds.map(w => col<D>(`c:${w.id}`, esc(w.head), '', d => { const c = { ok: true, v: d.v[w.id], ago: null }; return `<span class="${tone(w, c)}">${esc(figure(w, c))}</span>` }, d => d.v[w.id])), col<D>('d1', 'That day', 'data-o="1"', d => change(d.chg), d => d.chg), col<D>('since', 'Since then', '', d => change(d.since), d => d.since)],
+    ds, { sort: o.sort, most: o.all ? ds.length : o.wide ? 10 : 7, row: () => `data-t="${esc(x.stock)}" tabindex="0" title="Open ${esc(x.stock)} in the Terminal"` });
+}
+/** one stock through every filter: what few stocks have comes first in each part */
+export function aboutCard(x: { stock: string; about: About }, o: { logo: (t: string) => string | null; id: boolean }): string {
+  const a = x.about, id = o.id, n = (k: number) => `${int(k)} ${id ? 'saham' : k === 1 ? 'stock' : 'stocks'}`, row = (d: string, left: string, right: string, small = '') => `<button type="button" ${d}><span><b>${left}</b>${small ? `<small>${small}</small>` : ''}</span><em>${right}</em></button>`, part = (t: string, xs: string[]) => xs.length ? `<div class="ab-p"><h3>${t}</h3>${xs.join('')}</div>` : '';
+  const at = (k: string, j: number) => `data-f="${k}:${j}"`, val = (e: About['edges'][number]) => esc(figure({ id: '', text: '', head: '', kind: 'number', unit: e.unit, tf: 'daily' }, { ok: true, v: e.v, ago: null })), place = (p: number) => p >= 50 ? id ? `lebih tinggi dari ${num(p, 0)}% saham` : `higher than ${num(p, 0)}% of stocks` : id ? `lebih rendah dari ${num(100 - p, 0)}% saham` : `lower than ${num(100 - p, 0)}% of stocks`;
+  return `<div class="ab"><div class="ab-h">${face(a.t, o.logo(a.t))}<span><b>${esc(a.t)}</b><small>${esc(a.name)}</small></span><dl><div><dt>Last</dt><dd>${price(a.last)}</dd></div><div><dt>1 day</dt><dd>${change(a.chg)}</dd></div><div><dt>5 days</dt><dd>${change(a.d5)}</dd></div><div><dt>Value a day</dt><dd>${rp(a.adv)}</dd></div></dl></div>`
+    + part(id ? 'Masuk di filter ini' : 'In these filters', a.filters.map((f, j) => row(at('filters', j), `${f.k === 'radar' ? 'Radar: ' : ''}${esc(f.n)}`, n(f.count), esc(f.why)))) + part(id ? 'Kurang satu syarat' : 'One condition short', a.near.map((f, j) => row(at('near', j), esc(f.n), '', `${id ? 'Belum' : 'Not'}: ${esc(f.lacks.join(', '))}`)))
+    + part(id ? 'Pola chart' : 'Chart patterns', a.patterns.map((p, j) => row(at('patterns', j), `Potential ${esc(p.n)}`, stage(p), `${p.tf === 'daily' ? '1D' : p.tf} · Breakout ${price(p.b)} · Target ${price(p.g)}`))) + part(id ? 'Sinyal di hari terakhirnya' : 'Signals of its newest day', a.signals.map((f, j) => row(at('signals', j), esc(f.text), n(f.count))))
+    + part(id ? 'Angka yang tidak biasa' : 'Unusual figures', a.edges.map((e, j) => row(at('edges', j), esc(e.text), val(e), place(e.above)))) + '</div>';
 }
 
 /* ---- the words around it ---- */
 export function chips(s: Pick<Screen, 'words' | 'ask'>, off: boolean, hue: (id: string) => number = id => s.words.conds.findIndex(w => w.id === id)): string {
   const x = (t: string, k: string, v: string) => off ? '' : `<button type="button" data-x="${esc(k)}" data-v="${esc(v)}" aria-label="Remove ${esc(t)}">${X}</button>`, any = s.ask.conds.length > 1 && s.ask.logic !== 'all' ? `<span class="uc lg">${s.ask.logic === 'any' ? 'Any of' : `At least ${s.ask.need} of`}</span>` : '';
-  return `<div class="un"><span>Understood as</span>${s.words.stocks.map((p: Part) => `<span class="uc"${p.lists ? ` title="${esc(p.lists.map(l => `${l.n}: ${l.text}`).join('\n'))}"` : ''}>${esc(p.text)}${x(p.text, p.k, p.v)}</span>`).join('')}${any}${s.words.conds.map(w => `<span class="uc"><i class="sq" style="background:var(--c${hue(w.id) % 6 + 1})"></i>${esc(w.text)}${x(w.text, 'cond', w.id)}</span>`).join('')}${s.words.rank ? `<span class="uc"><i class="sq" style="background:var(--text-3)"></i>${esc(s.words.rank.text)}${x(s.words.rank.text, 'rank', '')}</span>` : ''}</div>`;
+  return `<div class="un"><span>Understood as</span>${s.words.stocks.map((p: Part) => `<span class="uc"${p.lists ? ` title="${esc(p.lists.map(l => `${l.n}: ${l.text}`).join('\n'))}"` : ''}>${esc(p.text)}${x(p.text, p.k, p.v)}</span>`).join('')}${any}${s.words.conds.map(w => `<span class="uc"><i class="sq" style="background:var(--c${hue(w.id) % 6 + 1})"></i>${esc(w.text)}${x(w.text, 'cond', w.id)}</span>`).join('')}${s.words.rank ? `<span class="uc"><i class="sq" style="background:var(--text-3)"></i>${esc(s.words.rank.text)}${x(s.words.rank.text, 'rank', '')}</span>` : ''}${s.words.like ? `<span class="uc" title="${esc(s.words.like.figures.map(w => w.text).join('\n'))}"><i class="sq" style="background:var(--text-3)"></i>${esc(s.words.like.text)}${x(s.words.like.text, 'like', '')}</span>` : ''}</div>`;
 }
 /** how many, in the language of the question; an average it was compared with is told with its number of stocks */
-export function sentence(s: Screen, id: boolean, more: boolean, changed: boolean): string {
-  const n = s.answer.match, avg = s.words.conds.filter(w => w.avg && w.avg.v !== null).map(w => id ? `Rata-rata ${esc(w.head)} dari ${int(w.avg!.n)} saham (${esc(w.avg!.of)}) sekarang ${num(w.avg!.v, 1).replace('.', ',')}. ` : `The average ${esc(w.head)} of ${int(w.avg!.n)} stocks (${esc(w.avg!.of)}) is ${num(w.avg!.v, 1)} now. `).join('');
+/** what the stock compared with has itself: its figure, the day, and how it stands among all stocks. A "spike" it does not have is said */
+export function beside(conds: Words[], ref: Record<string, RefFigure> | undefined, id: boolean, spike: boolean): string {
+  return conds.flatMap(w => { const f = ref?.[w.id]; if (!f) return []; const v = esc(figure(w, { ok: true, v: f.v, ago: null })).replace('.', id ? ',' : '.'), when = f.day ? ` (${day(f.day, id)})` : ''; if (f.v === null) return [id ? `${esc(f.t)} tidak punya angka ini${when}. ` : `${esc(f.t)} has no such figure${when}. `];
+    return [`${id ? `Angka ${esc(f.t)}: <b>${v}</b>${when}, lebih tinggi dari ${int(f.above ?? 0)}% saham.` : `${esc(f.t)} has <b>${v}</b>${when}, more than ${int(f.above ?? 0)}% of stocks.`}${spike && w.unit === '×' && f.v < 1.5 ? id ? ' Itu belum lonjakan: hari biasa 1×.' : ' That is no spike: a usual day is 1×.' : ''} `] }).join('');
+}
+export const SPIKE = /spike|lonjak|melonjak|meledak/i;
+export function daysSentence(x: { stock: string; words: Told; found: Days }, id: boolean, spike: boolean): string {
+  const f = x.found, n = f.days.length, span = f.from ? ` (${day(f.from, id)} ${id ? 'sampai' : 'to'} ${day(f.to, id)})` : '', b = f.best, w = x.words.conds[0]; return beside(x.words.conds, f.ref, id, spike) + (n ? id ? `${esc(x.stock)} mengalaminya di <b>${int(n)} hari</b> dari ${int(f.of)} hari bursa terakhir${span}.` : `${esc(x.stock)} did on <b>${int(n)} ${n === 1 ? 'day' : 'days'}</b> of the last ${int(f.of)} trading days${span}.`
+    : id ? `${esc(x.stock)} belum pernah mengalaminya dalam ${int(f.of)} hari bursa terakhir${span}.${b ? ` Paling dekat: ${esc(figure(w, { ok: true, v: b.v, ago: null })).replace('.', ',')} pada ${day(b.day, true)}.` : ''}` : `${esc(x.stock)} did not in the last ${int(f.of)} trading days${span}.${b ? ` The nearest: ${esc(figure(w, { ok: true, v: b.v, ago: null }))} on ${day(b.day)}.` : ''}`);
+}
+export function aboutSentence(a: About, id: boolean): string {
+  const f = a.filters[0], n = a.filters.length; if (!n) return id ? `<b>${esc(a.t)}</b> sekarang tidak ada di preset maupun daftar Radar mana pun.${a.near.length || a.patterns.length || a.signals.length || a.edges.length ? ' Yang lain dari saham ini:' : ''}` : `<b>${esc(a.t)}</b> is in no preset and no Radar list now.${a.near.length || a.patterns.length || a.signals.length || a.edges.length ? ' What else there is:' : ''}`;
+  return id ? `<b>${esc(a.t)}</b> ada di <b>${int(n)} filter</b>. Yang paling langka: ${esc(f.n)}, hanya ${int(f.count)} saham.` : `<b>${esc(a.t)}</b> is in <b>${int(n)} ${n === 1 ? 'filter' : 'filters'}</b>. The rarest: ${esc(f.n)}, with ${int(f.count)} ${f.count === 1 ? 'stock' : 'stocks'}.`;
+}
+export function sentence(s: Screen, id: boolean, more: boolean, changed: boolean, spike = false): string {
+  if (s.words.like && s.answer.like) { const l = s.answer.like, n = s.answer.match, when = l.day ? ` (${day(l.day, id)})` : ''; if (Object.values(l.v).every(v => v === null)) return id ? `${esc(s.words.like.t)} tidak punya angka-angka ini${when}, jadi tidak ada yang bisa dibandingkan.` : `${esc(s.words.like.t)} has none of these figures${when}: there is nothing to compare.`; if (n) return id ? `Ini <b>${int(n)} saham</b> yang paling mirip dengan ${esc(s.words.like.t)}${when}, dari ${int(l.of)} yang dibandingkan.` : `These <b>${int(n)} stocks</b> are the most like ${esc(s.words.like.t)}${when}, of ${int(l.of)} compared.` }
+  const n = s.answer.match, avg = s.words.conds.filter(w => w.avg && w.avg.v !== null).map(w => id ? `Rata-rata ${esc(w.head)} dari ${int(w.avg!.n)} saham (${esc(w.avg!.of)}) sekarang ${num(w.avg!.v, 1).replace('.', ',')}. ` : `The average ${esc(w.head)} of ${int(w.avg!.n)} stocks (${esc(w.avg!.of)}) is ${num(w.avg!.v, 1)} now. `).join('') + beside(s.words.conds, s.answer.ref, id, spike);
   const left = s.words.stocks.length + s.words.conds.length + (s.words.rank ? 1 : 0); if (changed) return avg + (id ? `Sudah dihitung ulang dengan ${left} syarat yang tersisa: ${n ? `<b>${int(n)} saham</b> cocok` : 'belum ada yang cocok'}.` : `Screened again with the ${left} ${left === 1 ? 'condition' : 'conditions'} left: ${n ? `<b>${int(n)} ${n === 1 ? 'stock matches' : 'stocks match'}</b>` : 'no stock matches'}.`);
   if (!n) return avg + (id ? 'Belum ada yang cocok.' : 'No stock matches.'); if (s.answer.rank) return avg + (id ? `Ini <b>${int(n)} saham</b> teratas${s.ask.conds.length ? ` dari ${int(s.answer.rank.of)} yang cocok` : ''}.` : `These are the first <b>${int(n)} stocks</b>${s.ask.conds.length ? ` of the ${int(s.answer.rank.of)} that match` : ''}.`);
   return avg + (id ? `Ada <b>${int(n)} saham</b> yang cocok${more ? ' dari hasil sebelumnya' : ''}.` : `<b>${int(n)} ${n === 1 ? 'stock matches' : 'stocks match'}</b>${more ? ', following the last answer' : ''}.`);
 }
 /** the same screen asked again ("coba lagi, sudah saya hapus"): said in words of its own, so it is plain what was counted; null for another screen */
 export function same(was: Ask, now: Ask, gone: number, left: number, id: boolean): string | null {
-  const bare = (a: Ask) => JSON.stringify([a.conds.length > 1 ? a.logic : 'all', a.need, a.conds.map(c => ({ ...c, id: '' })), a.uni, a.rank ? { ...a.rank, c: { ...a.rank.c, id: '' } } : null]); if (bare(was) !== bare(now)) return null;
+  const bare = (a: Ask) => JSON.stringify([a.conds.length > 1 ? a.logic : 'all', a.need, a.conds.map(c => ({ ...c, id: '' })), a.uni, a.rank ? { ...a.rank, c: { ...a.rank.c, id: '' } } : null, a.like ?? null]); if (bare(was) !== bare(now)) return null;
   return gone ? id ? `Saya pakai ${left} syarat yang tersisa. ${gone} syarat yang Anda hapus tidak ikut dihitung.` : `Screened with the ${left} ${left === 1 ? 'condition' : 'conditions'} left; the ${gone} you took off ${gone === 1 ? 'is' : 'are'} not counted.` : id ? `Saya hitung lagi dengan ${left} syarat yang sama.` : `Screened again with the same ${left} ${left === 1 ? 'condition' : 'conditions'}.`;
 }
 /** the days of the data a screen reads, and the hour of the scans its patterns are of; a scan older than the prices is said so */
-export function dates(s: Screen, flow: (i: string) => boolean): string {
-  const d = s.dates, tfs = [...new Set(s.words.conds.filter(w => w.kind === 'pattern').map(w => w.tf))], cs = [...s.ask.conds, ...(s.ask.rank ? [s.ask.rank.c] : [])], scans = tfs.map(tf => d.patterns[tf]).filter(Boolean), oldest = scans.map(x => x.finished_at).sort()[0], late = oldest && dayOf(oldest) < d.price;
+export function dates(s: Pick<Screen, 'dates' | 'words' | 'ask'>, flow: (i: string) => boolean): string {
+  const d = s.dates, tfs = [...new Set(s.words.conds.filter(w => w.kind === 'pattern').map(w => w.tf))], cs = [...s.ask.conds, ...(s.ask.rank ? [s.ask.rank.c] : []), ...(s.ask.like?.of ?? [])], scans = tfs.map(tf => d.patterns[tf]).filter(Boolean), oldest = scans.map(x => x.finished_at).sort()[0], late = oldest && dayOf(oldest) < d.price;
   return `<div class="dt0">Prices to ${day(d.price)}${cs.some(c => flow(c.i)) ? ` · broker data to ${day(d.broker)}` : ''}${tfs.length ? scans.length < tfs.length ? ' · <span class="wn">not scanned yet by Pattern Scan</span>' : ` · <span${late ? ' class="wn" title="Pattern Scan has not read the newest prices yet"' : ''}>patterns scanned ${day(dayOf(oldest))}, ${clock(oldest)}</span>` : ''}</div>`;
 }
 /** an indicator read from broker data; its id says so (the catalog's Flow group: FL.., fnet) */
@@ -122,7 +160,8 @@ export const usd = (x: number) => x < .0001 ? 'under $0.0001' : `$${x.toFixed(4)
 /* ---- the way to the Screener ---- */
 /** the screen as the Screener's page opens it: a ranking becomes the condition that finds the same stocks today */
 export function forScreener(s: Screen): { name: string; conds: Ask['conds']; uni: Ask['uni']; logic: Ask['logic']; need: number } {
-  const r = s.ask.rank, b = s.answer.rank?.bound, conds = s.ask.conds.map(c => ({ ...c })), fits = s.ask.logic === 'all' || conds.length < 2; if (r && b != null && fits) conds.push({ ...r.c, id: 'rank', op: r.dir === 'high' ? 'gt' : 'lt', v: b, v2: null });
+  // a figure of another stock becomes the number that finds the same stocks today
+  const r = s.ask.rank, b = s.answer.rank?.bound, conds = s.ask.conds.map(c => { const { ref, ...x } = c, f = s.answer.ref?.[c.id]; return ref ? { ...x, v: f?.bound ?? f?.v ?? 0, v2: null } : { ...c } }), fits = s.ask.logic === 'all' || conds.length < 2; if (r && b != null && fits) conds.push({ ...r.c, id: 'rank', op: r.dir === 'high' ? 'gt' : 'lt', v: b, v2: null });
   return { name: 'From a question', conds, uni: s.ask.uni, logic: fits ? 'all' : s.ask.logic, need: s.ask.need };
 }
 
@@ -130,7 +169,7 @@ export function forScreener(s: Screen): { name: string; conds: Ask['conds']; uni
 export const FIRST = ['Bullish flag di 4 jam dan RSI harian di bawah 60', 'RSI di bawah 55 dan asing beli minimal 3 hari berturut-turut', 'Saham bank yang RSI-nya di bawah rata-rata saham bank', '10 saham dengan net buy asing terbesar minggu ini', 'Saham yang polanya bagus'];
 /** what a person is likely to ask next of this answer */
 export function next(r: Reply): string[] {
-  if (r.kind === 'ask') return []; if (r.kind !== 'screen') return FIRST.slice(0, 3); if (!r.answer.match) return []; /* nothing to narrow */ const cs = r.ask.conds, pat = cs.find(c => c.i.startsWith('cp_')), out: string[] = [];
+  if (r.kind === 'ask') return []; if (r.kind === 'stock') return [`Saham yang trade flow-nya mirip ${r.stock}`, `Kapan frekuensi ${r.stock} melonjak?`]; if (r.kind === 'days') return [`${r.stock} muncul di filter mana saja?`]; if (r.kind !== 'screen') return FIRST.slice(0, 3); if (!r.answer.match) return []; /* nothing to narrow */ const cs = r.ask.conds, pat = cs.find(c => c.i.startsWith('cp_')), out: string[] = [];
   if (pat) { if (pat.pick !== 'confirmed') out.push('Yang sudah breakout saja'); if (pat.pick !== 'awaiting') out.push('Yang hampir breakout saja'); out.push(pat.tf === 'daily' ? 'Kalau di 4 jam?' : 'Kalau di harian?') } if (!cs.some(c => ['FL26', 'fnet', 'FL11'].includes(c.i))) out.push('Yang asing juga beli 3 hari berturut-turut'); if (!r.ask.uni.ind.length && !r.ask.uni.sec.length) out.push('Yang bank saja'); if (r.ask.uni.adv === null) out.push('Yang likuid saja'); return out.slice(0, 4);
 }
 export const levelName = (l: string) => l[0].toUpperCase() + l.slice(1), usdPrice = (m: Model, k: 'in' | 'out') => m.price ? `$${m.price[k].toFixed(3)}` : '—', clockOf = (iso: string | null) => iso ? `Prices updated ${clock(iso)} WIB` : 'Prices not read';
