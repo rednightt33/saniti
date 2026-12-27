@@ -6,7 +6,7 @@ baru** ("selight as possible yang mana tidak perlu ada calculation lagi"). Karen
 yang **sudah tersimpan** di database, dibaca apa adanya. Satu-satunya hitungan adalah jarak harga ke EMA (satu pembagian
 di baris yang sama).
 
-<!-- explained-for: watchlist.py=0fd9f284452665831e3feda5b1cbb59f, app/watchlist.py=943ecc862a6c5a628be9b099f75a90de -->
+<!-- explained-for: watchlist.py=d5d787f6068eaf022e3a360256adee84, app/watchlist.py=943ecc862a6c5a628be9b099f75a90de -->
 
 ## 1. Dari mana angkanya datang
 
@@ -61,7 +61,8 @@ harian Watchlist terbit, edge-bff memotongnya sendiri (`apps/edge-bff/app/exampl
 - **Last** = harga penutupan pada tanggal harga (Feature 01 `close`). BBCA: 5.500.
 - **1D** = `return_1d_pct` Feature 01. BBCA: +0,46%.
 - **1M** = `return_20d_pct` Feature 01, yaitu 20 hari terakhir saham itu sendiri bertransaksi (kira-kira satu bulan; untuk saham yang sempat disuspensi
-  mundur lebih lama, dipertahankan user 2026-12-24, UD615 B). Tooltip kolomnya menulis itu, juga untuk Return 5D dan 3M. BBCA: +6,28%.
+  mundur lebih lama, dipertahankan user 2026-12-24, UD615 B). Tooltip kolomnya menulis itu, juga untuk Return 5D dan 3M, asing bersih 5D dan 20D, volume, volatilitas, dan jarak dari puncak 60D. BBCA: +6,28%.
+- **Saham yang kembali setelah suspensi panjang (user 2026-12-27, UD670; `apps/terminal-publisher/restart.py`):** setelah jeda lebih dari 60 hari bursa tanpa transaksi, hitungannya mulai dari awal. Setiap angka yang menghitung beberapa hari (return, asing bersih 5D dan 20D beserta peringkatnya, volume dan volatilitas 20D, puncak 60D, RSI, MACD, ADX, EMA 50 dan 200) kosong sampai saham itu punya cukup hari sejak kembali, paling lama sampai 252 hari. 1D tetap ada, dibanding penutupan terakhir sebelum suspensi, seperti di bursa. Contoh 23 Des: WSKT baru kembali setelah sekitar 3,5 tahun; 1D −6,93% tampil, angka lainnya kosong. AKKU (49 hari sejak kembali): Return 3M, puncak 60D, EMA 50, EMA 200, dan peringkat asing kosong.
 - **Trend** = garis 30 penutupan terakhir (tabel harga, penutupan final). Hijau bila penutupan terakhir ≥ penutupan
   pertama, merah bila lebih rendah. BBCA: dari 6.175 (5 Okt) ke 5.500 (13 Nov), jadi merah, meskipun 1M-nya positif
   (1M hanya 20 sesi, Trend 30 sesi).
@@ -190,7 +191,7 @@ Ditulis oleh `scripts/watchlist_formulas_doc.py --write` dari kode di repo; jang
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `watchlist.py` | `0fd9f284452665831e3feda5b1cbb59f` |
+| `watchlist.py` | `d5d787f6068eaf022e3a360256adee84` |
 | `app/watchlist.py` | `943ecc862a6c5a628be9b099f75a90de` |
 
 <!-- watchlist-live:end -->

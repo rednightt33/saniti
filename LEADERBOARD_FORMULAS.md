@@ -1,6 +1,6 @@
 # Rumus halaman Leaderboard (Flow, Participants, Nego + Cash)
 
-<!-- explained-for: leaderboard.py=96220cc8e02bc99231f92d3cf67f9c45, src/leaderboard.ts=f17b91fca29a995c4e9d0f8eea09aea7, page/model.ts=ae3c3fef4f75f87444be3ea937bd6152, page/ctx.ts=dd657984c15130cc487022556ef09c07, page/panels.ts=913d23b5683d645fb841ae9399e87f85, page/cards.ts=ba2dbc8976ed12a1484b731e2014de74 -->
+<!-- explained-for: leaderboard.py=110e5e2ce1e05b49bf53cfeff04a5d39, src/leaderboard.ts=f17b91fca29a995c4e9d0f8eea09aea7, page/model.ts=ae3c3fef4f75f87444be3ea937bd6152, page/ctx.ts=dd657984c15130cc487022556ef09c07, page/panels.ts=913d23b5683d645fb841ae9399e87f85, page/cards.ts=ba2dbc8976ed12a1484b731e2014de74 -->
 
 Dokumen ini menjelaskan setiap angka halaman Leaderboard dalam bahasa sehari-hari, dengan contoh asli dari database dev
 (data broker per 9 November 2026). Aturannya sama dengan dokumen rumus halaman lain (AGENTS.md, "Leaderboard formulas"):
@@ -56,6 +56,9 @@ keluar dari daftarnya). Angka yang datanya tidak ada ditulis kosong (`null`), ti
 
 - **Return 5D dan 1M** di jendela peringkat dan sumbu tegak f4 = Feature 01: 5 dan 20 hari terakhir saham itu sendiri
   bertransaksi, bukan sesi bursa (dipertahankan user 2026-12-24, UD615 B); tooltip kolomnya menulis itu.
+  **Saham yang kembali setelah suspensi panjang (user 2026-12-27, UD670; `apps/terminal-publisher/restart.py`):** setelah jeda
+  lebih dari 60 hari bursa tanpa transaksi, Return 5D dan 1M kosong sampai saham itu punya cukup hari sejak kembali; 1D tetap
+  ada, dibanding penutupan terakhir sebelum suspensi. Contoh 23 Des: WSKT (kembali setelah sekitar 3,5 tahun) 1D −6,93%, 5D dan 1M kosong.
 
 ### 2.2 Beli dan jual kotor asing dan domestik (f2)
 
@@ -483,7 +486,7 @@ Ditulis oleh `scripts/leaderboard_formulas_doc.py --write` dari kode di repo; ja
 
 | Kode | Sidik jari (md5) |
 |---|---|
-| `leaderboard.py` | `96220cc8e02bc99231f92d3cf67f9c45` |
+| `leaderboard.py` | `110e5e2ce1e05b49bf53cfeff04a5d39` |
 | `src/leaderboard.ts` | `f17b91fca29a995c4e9d0f8eea09aea7` |
 | `page/model.ts` | `ae3c3fef4f75f87444be3ea937bd6152` |
 | `page/ctx.ts` | `dd657984c15130cc487022556ef09c07` |

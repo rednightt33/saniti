@@ -141,6 +141,10 @@ The points the sections above leave open, as the worker answers them (the page r
   timeframe), `no_bars` (no bar of the timeframe), `insufficient_history`, `bad_data` (the engine's `health.status`),
   `engine_error` (the engine threw on that stock; logged), `scan_failed` (its chunk failed three times). `stocks` =
   `scanned` + the skipped counts = the listed stocks of the snapshot.
+- A stock back after more than 60 market days without a bar is scanned on its bars from the day it came back, on every
+  timeframe, however long ago that was (UD670, the user 2026-12-27; `screener/src/core/restart.ts`): no pattern reaches over
+  the suspension, and until it has enough new bars it is `insufficient_history`. Its `value20` starts again too (null until
+  it has 20 new bars).
 - Figures: prices (`close`, levels, anchors, lines) rounded to 4 decimals, ratios (`to_*`, `progress`, `rr`, `vol_ratio`,
   `rvol`) to 6; `value20` is the universe row's ADV20 (the Screener's: SMA20 of close x volume at the session). `close`,
   `to_*`, `progress`, `rr` and `age_bars` are read at the newest bar, also for a closed pattern; `rr` "before or at the

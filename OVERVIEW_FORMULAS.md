@@ -1,6 +1,6 @@
 # Rumus Market Overview (dev)
 
-<!-- explained-for: overview.py=d1ab730e4ed7bd2b1f147e5a498a1745, model.ts=41c726bf8eee6a85b4afee42edd0b86e, overview_stock_size=c92044bc9b3f37ce497a4fa30212a332 -->
+<!-- explained-for: overview.py=8a152a5f72d349d3dac46d0b410b010b, model.ts=41c726bf8eee6a85b4afee42edd0b86e, overview_stock_size=c92044bc9b3f37ce497a4fa30212a332 -->
 
 Dokumen ini menjelaskan **setiap angka di halaman Market Overview** (tab "Overview" di EDGE) dengan bahasa sederhana
 dan contoh angka asli dev. Pakai dokumen ini saat ingin mengubah rumus, atau saat bertanya dari mana sebuah angka
@@ -156,6 +156,7 @@ ETF dan kode indeks tidak dihitung.
   (Feature 01). 5D dan 1M menghitung **5 dan 20 hari terakhir saham itu sendiri bertransaksi**, bukan sesi bursa (dipertahankan
   user 2026-12-24, UD615 B): saham yang lama disuspensi mundur jauh lebih lama. Contoh 23 Des: TRUK 1M +333% dihitung dari 18
   September. Halaman menulisnya di Top Movers dan peta ("own last 20 trading days"). Rentang Custom menghitung sesi bursa.
+  **Saham yang kembali setelah suspensi panjang (user 2026-12-27, UD670; `apps/terminal-publisher/restart.py`):** setelah jeda lebih dari 60 hari bursa tanpa transaksi, hitungannya mulai dari awal. Angka yang menghitung beberapa hari (return 5D dan 1M, asing bersih 5D, 1M, dan 3M, posisi terhadap EMA 50 dan EMA 200) kosong sampai saham itu punya cukup hari sejak kembali, paling lama sampai 252 hari. 1D tetap ada, dibanding penutupan terakhir sebelum suspensi, seperti di bursa. Contoh 23 Des: WSKT baru kembali setelah sekitar 3,5 tahun; 1D −6,93% tampil, 5D dan 1M kosong. Saham lain yang pernah lama disuspensi terkena hanya pada angka panjang (AKKU, 49 hari sejak kembali: asing bersih 3M, EMA 50, dan EMA 200 kosong).
 - Nilai dibagi **pembagi periode** (1D: 1, 5D: 2, 1M: 4), lalu masuk ke langkah warna:
 
 | Hasil bagi | Warna |
@@ -458,7 +459,7 @@ Ditulis oleh `scripts/overview_formulas_doc.py --write` dari kode di repo; janga
 
 | Kode | Sumber | Sidik jari (md5) |
 |---|---|---|
-| `overview.py` | `apps/terminal-publisher/overview.py` (= `CODE` publisher) | `d1ab730e4ed7bd2b1f147e5a498a1745` |
+| `overview.py` | `apps/terminal-publisher/overview.py` (= `CODE` publisher) | `8a152a5f72d349d3dac46d0b410b010b` |
 | `model.ts` | `apps/edge-bff/overview/src/model.ts` | `41c726bf8eee6a85b4afee42edd0b86e` |
 | `overview_stock_size` | isi fungsi di `database/migrations/20261214_004_overview_size_market_cap.sql` | `c92044bc9b3f37ce497a4fa30212a332` |
 

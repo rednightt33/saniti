@@ -13,12 +13,14 @@ class Fake:
     def __init__(self, broker='2026-11-09', price='2026-11-13', radar='2026-11-09', counts=None):
         self.broker, self.price, self.radar, self.seen = broker, price, radar, []
         # per date: (stocks with a final close, Feature 01 rows, Feature 04 rows); complete by default
-        self.counts = counts or {}
+        self.counts, self.back = counts or {}, []        # back: restart.py's days since a stock came back (UD670)
 
     def run(self, sql, params):
         self.seen.append((sql, params))
         if sql == W.COUNTS_SQL:
             return [self.counts.get(params['d'], (3, 3, 3))]
+        if sql == W.restart.SQL:
+            return self.back
         a = {
             W.MARKET_SQL: [('IHSG',)], W.RECENT_SQL: [(d,) for d in reversed(DATES)] if self.price else [],
             W.BROKER_DATE_SQL: [(self.broker,)], W.RADAR_DATE_SQL: [(self.radar,)], W.EVENTS_LOADED_SQL: [('2026-11-09',)],

@@ -22,6 +22,7 @@ import { DataError, intradaySeries } from '../../edge-bff/backtest/src/core/data
 import type { Columnar } from '../../edge-bff/backtest/src/core/datafile.ts';
 import { dayOf, isIntradayTf } from '../../edge-bff/backtest/src/core/timekey.ts';
 import type { DataVersions, TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
+import { RESTART_HORIZON, daysFrom, restartIndex } from '../../edge-bff/screener/src/core/restart.ts';
 import { INDEX_TICKER, TickerView, materialize } from './snapshot.ts';
 
 /** The intraday file's name of a timeframe (publisher.py intraday_xsection_name; the state.json xsection key). */
@@ -111,6 +112,16 @@ export function buildFrame(doc: Columnar, sha256: string, through: string, known
     if (n < s.dates.length) { s.dates.length = n; for (const k of FIELDS) (s.bars[k] as unknown[]).length = n }
     kept.push({ t: e.t, s, cut: e.rows >= (windowBars as number) });
     N += n;
+  }
+  // UD670: a stock back after a long suspension starts again on every timeframe (restart.ts); the market's days are IHSG's here
+  const market = kept.find(k => k.t === INDEX_TICKER)?.s.dates ?? [];
+  if (market.length) for (const k of kept) {
+    if (k.t === INDEX_TICKER) continue;
+    const back = restartIndex(k.s.dates, market);
+    if (!back || daysFrom(k.s.dates, back) >= RESTART_HORIZON) continue;
+    k.s.dates.splice(0, back);
+    for (const f of FIELDS) (k.s.bars[f] as unknown[]).splice(0, back);
+    N -= back; k.cut = false;                                  // its first bar is the day it came back, not where the window cuts
   }
   // pass 2: the shared buffers
   const K = kept.length;

@@ -61077,7 +61077,7 @@
    "status": "to_check",
    "area": "Data: Trade Flow harian",
    "finding": "What a checker must check: the daily step of IDX_Stock_Flow_Daily (which dates it takes, whether a date is whole, the check against the broker data, the warning, the publication after it) and that a round without it behaves as before.",
-   "author_test": "By its author only: test_trade_flow_day.py (10), test_side_steps.py, test_telegram_monitor.py"
+   "author_test": "By its author only: test_trade_flow_day.py (10), test_side_steps.py, test_telegram_monitor.py; daily_step_check_job.py against Stockbit, 3 dates, EQUAL"
   },
   {
    "fix_note": "apps/stockbit-updater/refresh.py PLAN_MARGIN (2 days), PLAN_UNIVERSE_MARGIN (15 minutes), PLAN_MAX_DATES (30)",
@@ -61124,7 +61124,7 @@
    "finding": "ERRORS M1471 symptom: the Feature 02 step of the round takes 992 s for 892 stocks although its shadow run took 58 s for 880.",
    "fix_note": "database/migrations/20261227_040_feature_02_06_batch_delete_by_date.sql: the delete of refresh_feature_02_batch and refresh_feature_06_batch by date",
    "recheck_action": "On a scratch database run apps/stockbit-updater/test_feature_batch_delete.py; on dev read the plan of both forms of the delete (EXPLAIN of a SELECT) and compare Feature 02 and 06 rows of the newest date before and after a round (EXCEPT both ways). Collateral: Feature 03 counts equal Feature 02 groups; FEATURE_BATCH_MODE=OFF and SHADOW unchanged.",
-   "author_test": "By its author only: test_feature_batch_delete.py (6) on a scratch PostgreSQL, test_feature_batch_formula.py; not run on dev yet",
+   "author_test": "By its author only: test_feature_batch_delete.py (6) on a scratch PostgreSQL; ten stocks on dev in a rolled-back transaction, 20,669 rows equal",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1471"
   },
   {
@@ -61308,6 +61308,409 @@
    "tested_out_by": "",
    "evidence": "EXEC.md UD937",
    "from": "feature"
+  },
+  {
+   "key": "agents_20261227-data-r1/A2-1",
+   "finding_id": "A2-1",
+   "title": "The Terminal's index broker files are from before the 27 December round",
+   "errors": [
+    "M1473"
+   ],
+   "finding": "IHSG and IDXINFRA: the published broker files differ from Feature_05_..._INDEX on every date of 9 to 23 December; daily republishes an index's year only for a newer date.",
+   "fix_note": "publisher.py changed_broker_years",
+   "author_test": "By its author only: test_publisher.py (188), one new",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1473",
+   "run": "agents_20261227-data-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [
+    "c0748fd8c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-data-r1/A3-1",
+   "finding_id": "A3-1",
+   "title": "Loaders states a period end that its figures do not reach",
+   "errors": [
+    "M1474"
+   ],
+   "finding": "With the broker rows a day behind the prices, the box's head and the legend's title name the price day.",
+   "fix_note": "flowIndicators.ts endWithin, heldEnd",
+   "author_test": "By its author only: period_words.test.ts",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1474",
+   "run": "agents_20261227-data-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [
+    "c0748fd8c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-data-r1/A3-2",
+   "finding_id": "A3-2",
+   "title": "Dates without a year, so May 2023 reads as May 2026",
+   "errors": [
+    "M1474"
+   ],
+   "finding": "The Foreign x Domestic window, its map and Loaders' tooltips write day and month only; WSKT's span is 2023 to 2026.",
+   "fix_note": "fdMap.ts trailDays; flowIndicators.ts oneYear",
+   "author_test": "By its author only: period_words.test.ts",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1474",
+   "run": "agents_20261227-data-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [
+    "c0748fd8c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-data-r1/A2-3",
+   "finding_id": "A2-3",
+   "title": "Seasonality counts a suspension gap as one month",
+   "errors": [
+    "M1474"
+   ],
+   "finding": "WSKT's DEC holds the change from 5 May 2023 to 23 December 2026; TGUK's AUG 15 months, RSGK's MAR 14.",
+   "fix_note": "timeframe.ts monthsApart, monthReturns; stats.ts",
+   "author_test": "By its author only: timeframe.test.ts",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1474",
+   "run": "agents_20261227-data-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [
+    "c0748fd8c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-data-r1/A2-4",
+   "finding_id": "A2-4",
+   "title": "WSKT's event marker heads twelve events of 2023 to 2026 with the oldest date",
+   "errors": [
+    "M1474"
+   ],
+   "finding": "The tooltip's head reads '25 May 2023 · 12 events' on the candle of 23 December 2026.",
+   "fix_note": "events.ts groupDays",
+   "author_test": "By its author only: read in the code",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1474",
+   "run": "agents_20261227-data-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [
+    "c0748fd8c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-data-r1/A2-5",
+   "finding_id": "A2-5",
+   "title": "The Statistics range's hover title ends on another day than its text",
+   "errors": [
+    "M1474"
+   ],
+   "finding": "Weekly and monthly: the title uses the last candle's first day.",
+   "fix_note": "stats.ts",
+   "author_test": "By its author only: read in the code",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1474",
+   "run": "agents_20261227-data-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [
+    "c0748fd8c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-data-r1/A1-1",
+   "finding_id": "A1-1",
+   "title": "Feature 06's window columns do not say whose sessions they count",
+   "errors": [
+    "M1475"
+   ],
+   "finding": "Column_Catalog: 'over the last 5 sessions'; they are the ticker's own.",
+   "fix_note": "migration 20261227_050",
+   "author_test": "By its author only: rehearsed before it is applied",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1475",
+   "run": "agents_20261227-data-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [
+    "c0748fd8c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-data-r1/A1-2",
+   "finding_id": "A1-2",
+   "title": "Feature 02's update rule says no worker refreshes it",
+   "errors": [
+    "M1475"
+   ],
+   "finding": "Table_Catalog; the Stockbit round refreshes it.",
+   "fix_note": "migration 20261227_050 (Feature 02, 03 and the six _INDEX tables)",
+   "author_test": "By its author only: rehearsed before it is applied",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1475",
+   "run": "agents_20261227-data-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [
+    "c0748fd8c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-data-r1/A5-2",
+   "finding_id": "A5-2",
+   "title": "Foreign net 5D, 1M, 3M and 20D count the stock's own broker sessions and nothing says so",
+   "errors": [
+    "M1476"
+   ],
+   "finding": "Overview's map with Foreign buy, the Watchlist's Foreign net columns; WSKT's 5D is May 2023.",
+   "fix_note": "shared/own-days.ts ownPeriodIn; watchlist and overview app.ts",
+   "author_test": "By its author only: own-days.test.ts, both look checks",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1476",
+   "run": "agents_20261227-data-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [
+    "c0748fd8c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-data-r1/A5-3",
+   "finding_id": "A5-3",
+   "title": "Pattern Scan's 'Last screen' is in the browser's time without a zone",
+   "errors": [
+    "M1476"
+   ],
+   "finding": "pattern_scan/src/app.ts uses getHours().",
+   "fix_note": "pattern_scan model.ts wibTime",
+   "author_test": "By its author only: model.test.ts",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1476",
+   "run": "agents_20261227-data-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [
+    "c0748fd8c"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-data-r1/A2-2",
+   "finding_id": "A2-2",
+   "title": "Intraday candles on a wrong price basis around splits",
+   "errors": [
+    "M1477"
+   ],
+   "finding": "RDTX 23 November 2026: 32 for 640 on 5m to 4h; 20 stock-days of 12 stocks more than 25% off the daily close.",
+   "fix_note": "intraday_scale_job.py (20 stock-days), publisher.py intraday_scale, telegram_monitor.py",
+   "author_test": "By its author only: test_intraday_scale_job.py, test_publisher.py, test_restart.py, test_telegram_monitor.py; the 20 sessions read back",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1477",
+   "run": "agents_20261227-data-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [
+    "956b76b93"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-data-r1/A3-3",
+   "finding_id": "A3-3",
+   "title": "WSKT's 5D, 20D and streaks join May 2023 to 23 December 2026",
+   "errors": [
+    "M1478"
+   ],
+   "finding": "Terminal: F x D 5D, Inst vs Retail 20D, Net Flow Streak.",
+   "fix_note": "not fixed: asked",
+   "author_test": "",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1478",
+   "run": "agents_20261227-data-r1",
+   "open_row": "UD670",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "open",
+   "runs_on": "none",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-data-r1/A4-1",
+   "finding_id": "A4-1",
+   "title": "WSKT's 2023 foreign money is shown as current on the Watchlist and in the Overview's file",
+   "errors": [
+    "M1478"
+   ],
+   "finding": "Foreign net 5D -Rp 2.80 bn, 20D +1.08 bn, dated 23 December 2026.",
+   "fix_note": "publisher restart.py: the Watchlist and the Overview",
+   "author_test": "By its author only: restart.test.ts, snapshot.test.ts, patterns.test.ts, test_restart.py",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1478",
+   "run": "agents_20261227-data-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [
+    "fd0e52fe7"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-data-r1/A4-2",
+   "finding_id": "A4-2",
+   "title": "Both Screeners show WSKT's 2023 liquidity with no note",
+   "errors": [
+    "M1478"
+   ],
+   "finding": "Average value of 20 sessions Rp 4.07 bn; 19 of the 20 bars are of April and May 2023.",
+   "fix_note": "screener/src/core/restart.ts in the workers' snapshot and frames",
+   "author_test": "By its author only: restart.test.ts, snapshot.test.ts, patterns.test.ts, test_restart.py",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1478",
+   "run": "agents_20261227-data-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [
+    "fd0e52fe7"
+   ],
+   "from": "fix"
+  },
+  {
+   "key": "agents_20261227-data-r1/A5-1",
+   "finding_id": "A5-1",
+   "title": "Pattern Scan will show WSKT's 2022 and 2023 patterns as current",
+   "errors": [
+    "M1478"
+   ],
+   "finding": "The worker's own scan on its bars gives five Strict and nine Loose rows.",
+   "fix_note": "pattern-worker patterns.ts: bars from the day it came back",
+   "author_test": "By its author only: restart.test.ts, snapshot.test.ts, patterns.test.ts, test_restart.py",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1478",
+   "run": "agents_20261227-data-r1",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "area": "Data dan tanggal: audit 27 Desember",
+   "fix_commits": [
+    "fd0e52fe7"
+   ],
+   "from": "fix"
   }
  ]
 }

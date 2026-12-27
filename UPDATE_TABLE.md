@@ -46,7 +46,7 @@ DESC LIMIT 20`.
    di tanggal itu, misalnya saham yang baru masuk universe, dilengkapi sendiri: tanggalnya dibaca lagi dan hanya baris kode
    itu yang ditambahkan (`holes`, `fill_day`; ERRORS M1465, sejak 2026-12-27, `3d865de1`). Baris yang sudah ada tidak
    disentuh. Rencananya ada di log `broker_plan` (`holes`), hasilnya di `broker.filled`.
-1b. Trade Flow (`trade_flow_day.py`, EXEC-STOCKBIT-FLOW F4, UD640; berlaku sejak kode itu di-upload): `IDX_Stock_Flow_Daily`, beli dan
+1b. Trade Flow (`trade_flow_day.py`, EXEC-STOCKBIT-FLOW F4, UD640; berlaku sejak upload 2026-12-27, `a71391e6`): `IDX_Stock_Flow_Daily`, beli dan
    jual per saham per hari di papan Regular, tanpa pemisahan tipe investor. Tanggal yang ada di data broker tetapi belum ada di
    tabel ini dibaca (±3 detik per tanggal), dicocokkan dengan nilai Regular data broker (selisih paling banyak 0,1 %), lalu ditulis
    utuh per tanggal. Gagal = peringatan di `broker.trade_flow` dan di Telegram, putaran tetap SUCCESS (seperti 4b); putaran
@@ -422,6 +422,19 @@ yang sedang jalan di cron (`origin/main`), bukan dari branch kerja.
      yang sama (`intraday_features.run_queue`) di run itu juga, jadi tidak menunggu cron berikutnya.
    - Publikasi: perubahan tercatat di `intraday_publish_change`; run harian terminal-publisher berikutnya menerbitkan
      ulang deret itu.
+   **2b. Hari yang candle intraday-nya beda skala dengan candle hariannya** (ERRORS M1477, UD669, user 2026-12-27). Di
+   sekitar tanggal ex TradingView kadang menyesuaikan candle intraday satu atau dua hari terlalu banyak atau terlalu
+   sedikit (RDTX 23 November 2026: 32, padahal hariannya 640), kadang mulai di tengah hari atau hanya di sebagian
+   timeframe. Tarik ulang tidak menolong, karena sumbernya sendiri yang salah. Telegram harian "Basis harga lawan data
+   broker" menyebut hari-hari itu sampai sudah benar.
+   - Job: `verification/price_gap_0917/jobs/intraday_scale_job.py`, params `{"days": [["RDTX", "2026-11-23"], ...],
+     "dry_run": ..., "features": true, "snapshot_id": "<uuid baru>"}`; extras seperti langkah 2 ditambah
+     `verification/price_gap_0917/jobs/intraday_job.py`. Hanya untuk hari yang disetujui user.
+   - Yang dinilai tiap candle, bukan satu hari penuh: candle yang sudah di dalam rentang low-high harian dibiarkan; yang
+     lain dikali faktornya (volume dibagi). Candle yang berganti skala di tengah dibentuk ulang dari candle yang lebih
+     pendek. Hari yang tidak pasti tidak ditulis; `verdict` menyebut alasannya.
+   - Baris lama tersimpan di `migration_archive.index_feature_rows` dengan `snapshot_id` itu.
+   - Sesudahnya: run harian terminal-publisher menerbitkan ulang deretnya dan memeriksanya sekali lagi.
 3. **Feature 01 harian:** dihitung ulang sendiri oleh `feature-01-worker` dari antreannya. Tunggu sampai jumlah baris
    Feature 01 = jumlah baris harga saham itu.
 4. **Feature 04 harian:** jalur harian tidak bisa (ERRORS D26): sesudah harga ditulis ulang, baris antrean saham itu

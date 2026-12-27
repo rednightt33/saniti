@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-27 — UD640, UD547, UD668: the Stockbit round keeps Trade Flow current, its short date search has a margin, Feature 02 and 06 delete by date; stockbit-updater `a71391e6`, telegram-monitor `d454d2c1` (`main` `36418d1c0`)
+
+- **The user's words (2026-12-27):** "Pasang Trade Flow kalau ujinya lulus", "Tambahkan pengaman", "Pasang percepatan juga", then "Percepatan 1 saja lakukan apabila ujinya lulus." The index step's fix (M1472) is held and is not in the upload.
+- **Sync (09:56 UTC):** `origin/main` `ea3d70621` merged; the beta ran it (`edge-bff` `1d7cb445`), the live site `6c739f7f`; nothing WAITING or BUILDING; no Stockbit round running (`75a363d8` ended SUCCESS 09:50 UTC).
+- **1. Trade Flow against Stockbit** (`verification/stockbit_intraday_flow/daily_step_check_job.py`, job `dea45dcc`): VERDICT EQUAL. 23 and 9 December 2026 and 2 June 2025, 3,307 rows: fetched, stored and the broker table's sums equal; the write test of 23 December gave the same rows, rolled back.
+- **2. Migrations `20261227_030`, `20261227_040`** (DATABASE_CHANGELOG 2026-12-27).
+- **3. `stockbit-updater` `a71391e6`** SUCCESS (CLI upload of `36418d1c0`, no round started). `PLAN_MODE` stays SHADOW: the short date search is compared, not used. Rollback: redeploy `3d865de1`.
+- **4. `main` `ea3d70621` → `36418d1c0`** (fast-forward, 09:59 UTC): **`telegram-monitor` `d454d2c1`** SUCCESS (the round's message names the filled broker rows and Trade Flow). Every other service SKIPPED. Rollback: redeploy `16b07e34`.
+- **Not read back:** a round with a new trading day (Trade Flow's first own date, Feature 02's time): the next one the user starts after Monday 28 December's close.
+- **What the live site sees:** nothing.
+
 ## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the six indicators of a coin's perpetual contract on the Terminal, lab (DV01-DV06); the beta (`edge-bff` `a066c330`) on `6fc08550`
 
 - **The user's go:** "Ok", to "Boleh saya pasang enam indikator ini ke Terminal beta, dengan empat langkah di atas?", asked with the picture beside the mock-up, the four steps and what each touches.
