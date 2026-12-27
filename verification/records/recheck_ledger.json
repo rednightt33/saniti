@@ -61138,7 +61138,8 @@
    "errors": [],
    "fix_commits": [
     "bb89a80de",
-    "c9f2d4398"
+    "c9f2d4398",
+    "4ac37cd11"
    ],
    "fix_note": "apps/screener-table (names.ts, chat.ts stockOf, screen.ts stocks, sizes, nearly), apps/edge-bff/ai_screener (names.ts, page.ts, view.ts), app/ai_screener.py /names",
    "runs_on": "branch",
