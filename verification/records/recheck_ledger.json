@@ -61285,6 +61285,27 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "feature/ai-screener-efficient",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD937",
+   "title": "The AI Screener: questions with slips and without @; a question read once; a late answer asked for again; sectors and industries together",
+   "finding": "To check: the 28 questions of typo.mjs, and others with slips; \"bank, infra\" finds banks and infrastructure stocks, Energy with Coal coal alone, in the AI Screener and in the new Screener; a question asked twice is answered at once and costs nothing, by another person too, and is read anew after a new table; an answer later than 6 s comes from the second call and its level is told; MiMo is asked again with its reasoning on.",
+   "errors": [],
+   "fix_commits": [],
+   "fix_note": "apps/screener-table (screen.ts trades, ask.ts hold, model.ts callSoon, chat.ts)",
+   "runs_on": "branch",
+   "author_test": "By its author only: chat.test.ts, service.test.ts, typo.mjs, questions.mjs, like.mjs.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "As the finding says.",
+   "tested_out_by": "",
+   "evidence": "EXEC.md UD937",
+   "from": "feature"
   }
  ]
 }

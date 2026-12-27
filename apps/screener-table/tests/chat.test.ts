@@ -3,7 +3,7 @@
 import { proper } from '../src/names.ts';
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { test } from 'node:test';
 import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, question, read, systemPrompt, tell, type Said } from '../src/chat.ts';
-import { MODELS, ModelError, callModel, type Message, type Reply } from '../src/model.ts';
+import { MODELS, ModelError, callModel, callSoon, type Message, type Reply } from '../src/model.ts';
 import { withPatterns } from '../src/patterns.ts';
 import { nearly, Refused, Screener } from '../src/screen.ts';
 
@@ -77,6 +77,19 @@ test('one call when the answer can be read; the refusal goes back once, then it 
   seen.length = 0; const turn = { q: 'before', ask: get({ conditions: [C({})] }) }; await asked([reply(good)], [...Array(MAX_TURNS + 2).fill(turn), { q: 'unclear', said: 'Yang mana?' }]); assert.equal(seen[0].length, 2 + 2 * MAX_TURNS); assert.equal(JSON.parse(seen[0][2].content).conditions[0].i, 'I13'); assert.equal(JSON.parse(seen[0].at(-2)!.content).question, 'Yang mana?');
   // what a person took off by hand is said before the question that follows, and only there
   seen.length = 0; await asked([reply(good)], [{ ...turn, gone: ['MFI below 20', 'Radar: Heavy, Standard'] }]); assert.deepEqual(seen[0].filter(m => m.role === 'user').map(m => m.content), ['before', '[Taken off by hand from the screen above: MFI below 20; Radar: Heavy, Standard]\nq']);
+});
+test('an answer that does not come for a while is asked for once more, and the first to come is taken', async () => {
+  const [D, M] = MODELS, got: { level: unknown; stopped: boolean }[] = [], after = (ms: Record<string, number | 'fails'>[]) => { got.length = 0; return { url: 'x', key: 'k', timeoutMs: 400, fetch: ((_: unknown, o: RequestInit) => new Promise((ok, no) => {
+    const b = JSON.parse(String(o.body)), n = got.push({ level: b.reasoning.effort ?? b.reasoning.enabled, stopped: false }) - 1, w = ms[n].ms; let done = false; o.signal!.addEventListener('abort', () => { got[n].stopped = !done; no(o.signal!.reason) });
+    if (w === 'fails') ok(new Response('{}', { status: 400 })); else setTimeout(() => { done = true; ok(new Response(JSON.stringify({ choices: [{ message: { content: `"${n}"` }, finish_reason: 'stop' }], usage: {} }))) }, w) })) as typeof fetch } }, go = (c: any, m = D, l = 'high') => callSoon(c, m, l, [], SCHEMA, 40);
+  // in time: one call
+  let r = await go(after([{ ms: 5 }])); assert.deepEqual([r.reply.text, r.level, got.length], ['"0"', 'high', 1]);
+  // late: the second, light, comes first and the first is given up; or the first comes after all
+  r = await go(after([{ ms: 300 }, { ms: 20 }])); assert.deepEqual([r.reply.text, r.level, got.map(x => [x.level, x.stopped])], ['"1"', 'low', [['high', true], ['low', false]]]); assert.ok(r.reply.ms >= 55, 'the time the person waited');
+  r = await go(after([{ ms: 70 }, { ms: 300 }])); assert.deepEqual([r.reply.text, r.level, got.map(x => x.stopped)], ['"0"', 'high', [false, true]]);
+  // MiMo is asked again with its reasoning on; one that fails leaves the other; both late or failed is told
+  r = await go(after([{ ms: 300 }, { ms: 20 }]), M, 'on'); assert.deepEqual(got.map(x => x.level), [true, true]); r = await go(after([{ ms: 90 }, { ms: 'fails' }])); assert.equal(r.reply.text, '"0"');
+  await assert.rejects(go(after([{ ms: 'fails' }])), (e: any) => e.code === 'MODEL_REFUSED'); await assert.rejects(go(after([{ ms: 900 }, { ms: 900 }])), (e: any) => e.code === 'MODEL_TIMEOUT');
 });
 test('the call: what is sent, what comes back, and a failure by its kind', async () => {
   const got: any[] = [], turn: (() => [number, unknown])[] = [], srv = http.createServer((q, s) => { let b = ''; q.on('data', d => { b += d }); q.on('end', () => { got.push({ head: q.headers, body: JSON.parse(b) }); const [c, x] = turn.shift()!(); if (c) s.writeHead(c, { 'content-type': 'application/json' }).end(JSON.stringify(x)) }) }); await new Promise<void>(ok => srv.listen(0, '127.0.0.1', () => ok()));

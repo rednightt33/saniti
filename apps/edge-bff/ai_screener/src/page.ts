@@ -39,7 +39,7 @@ export function start(api: Api, S0: Start): void {
     const w = seen(rows[0]).map(c => c.getBoundingClientRect().width), room = (wrap.clientWidth - edge - w.reduce((a, b) => a + b, 0)) / Math.max(1, cols - 1), gap = Math.max(least, room); for (const r of rows) seen(r).forEach((c, i) => { if (i) c.style.paddingLeft = gap + 'px'; if (i === cols - 1) c.style.paddingRight = edge + 'px' }); t.style.width = '100%'; return room >= least };
   /* a table goes from narrow to wide with its card: one key is left of several in a narrow one */
   const even = (e: HTMLElement) => e.querySelectorAll<HTMLTableElement>('.rt table').forEach(t => { t.querySelectorAll<HTMLElement>('[data-o]').forEach(c => { c.hidden = false }); for (const o of [0, 1, 2, 3]) { if (o) t.querySelectorAll<HTMLElement>(`[data-o="${o}"]`).forEach(c => { c.hidden = true }); if (gaps(t)) break } });
-  const by = (r: Reply) => { const m = S.models.find(x => x.id === r.by.model); return `<div class="by">${m ? mark(m) : ''}<span>${esc(r.by.name)} · ${levelName(r.by.level)} · ${(r.by.ms / 1000).toFixed(1)} s · ${usd(r.by.usd)}${r.by.tries > 1 ? ' · asked twice' : ''}</span></div>` };
+  const by = (r: Reply) => { const m = S.models.find(x => x.id === r.by.model); return `<div class="by">${m ? mark(m) : ''}<span>${esc(r.by.name)} · ${levelName(r.by.level)} · ${r.by.tries ? `${(r.by.ms / 1000).toFixed(1)} s · ${usd(r.by.usd)}${r.by.tries > 1 ? ' · asked twice' : ''}` : 'read before, no cost'}</span></div>` };
   function paint(a: Answered): void {
     const r = a.r, id = r.language === 'id', last = talk[talk.length - 1] === a;
     if (r.kind === 'screen') {
