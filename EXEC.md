@@ -31202,7 +31202,7 @@ So the broker fill belongs in an ordinary round that also brings a new trading d
 
 **Left after 2026-12-27.** N4 (intraday, Monday's 17:30 WIB run), N5 (a token and one round; the loader is uploaded), N6 (the first publication 27 December 19:00 WIB for prices; after the round, `broker-range` for the three where the table above asks for it, and the Overview's manual mode for the IHSG's flow of 9 to 18 December), N7 (UD667's second question). Trade Flow has no daily process yet for any stock (UD640): its dates end on 23 December.
 
-## EXEC-LIVE-PARITY — app.edgefinance.id setara dengan beta, dan sama cepat untuk semua jenis pengguna (rencana 2026-12-27; tahap 1 dibangun di branch `0c345bedb`, go user "Mulai tahap 1, A1 B1"; tahap 2 dibangun di branch, go user "kita jalankan aja dulu yang ini"; tahap 3 dibangun di branch, go user "Mulai tahap 3"; belum ada yang di-deploy; tahap 4-5 menunggu; UD721, ERRORS M1490 sampai M1492)
+## EXEC-LIVE-PARITY — app.edgefinance.id setara dengan beta, dan sama cepat untuk semua jenis pengguna (rencana 2026-12-27; tahap 1 dibangun di branch `0c345bedb`, go user "Mulai tahap 1, A1 B1"; tahap 2 dibangun di branch, go user "kita jalankan aja dulu yang ini"; tahap 3 dibangun di branch, go user "Mulai tahap 3"; belum ada yang di-deploy; tahap 4-5 menunggu; UD721, ERRORS M1490 sampai M1493)
 
 **Kata-kata user (2026-12-27):** "saat ini edgefinance.id akan kita update. Secara keseluruhan. Agar sama dengan [beta] tidak ada yang disembunyikan semuanya 1:1 kecuali di bagian edgefinance.id tidak ada backtest dan alt screener dan
 hanya ada saham (for now), dan tidak ada monitor dan Dan menu yang saya screenshot" (ikon Research, Admin, Contact support); "yang ada di live nanti hanya new screener, old screener tidak ada"; Paid: "B. Buka semua, termasuk indikator baru: paling
@@ -31236,7 +31236,7 @@ Temperature" (`catalog/screener2_faces.json`, di server saja); 17 indikator baru
 tahap 4). Tidak ada tautan halaman lain ke Screener lama yang perlu dipindah. Yang terlihat di beta sesudah dipasang: ikon New Screener pindah dari ujung menu ke bawah Screener. Batas yang perlu diketahui: simpanan satu akun 64 KB, cukup untuk 50 screen dengan tujuh kondisi (`screener2/src/saved.ts`);
 screen yang lebih besar mengisinya lebih cepat dan halaman mengatakannya.
 
-**Hasil tahap 3 (2026-12-27, go user "Mulai tahap 3"; di branch, belum di-deploy, migrasi belum diterapkan; diuji pembuatnya saja):**
+**Hasil tahap 3 (2026-12-27, go user "Mulai tahap 3"; `fc118eefd`, `c0aa4ad32`, `d7f41037b`; di branch, belum di-deploy, migrasi belum diterapkan; diuji pembuatnya saja):**
 - **Halaman:** Paid membuka Leaderboard, Broker P&L, Pattern Scan, Alerts dan tab di dalam EDGE (migrasi `20261227_040`; `auth_flows.WORKSPACE_TABS_SITES`). Pengunjung dan Free melihat ketiga halaman baru terkunci, seperti keputusan 2026-12-15. Backtest dan
   Screener lama tidak ada di live untuk siapa pun, admin juga (`principal.BETA_ONLY_PAGES`); alamatnya 404. Di live Screener baru berdiri di tempat Screener lama dengan nama "Screener", alamatnya `/screener2`.
 - **Indikator:** I61-I68 dan FL53-FL62 dirilis dengan data `trade_flow`; rumusnya pindah dari berkas khusus beta ke berkas umum (`calc/indicators.ts`, `calc/flow.ts`), jadi bisa dibaca orang yang membuka berkas situs (diterima user dengan "B"). Mesin pola chart ikut, karena
@@ -31244,6 +31244,7 @@ screen yang lebih besar mengisinya lebih cepat dan halaman mengatakannya.
 - **Dicocokkan dengan TradingView (UD263):** I61, I63, I65 dan I66 dengan skrip milik user sendiri, I62 dengan aturannya yang ditulis dalam Pine: sama sampai pembulatan komputer, juga pada harga yang diam lama dan harga berkoma. I64 dan I67 sudah dicocokkan 2026-12-14.
 - **Urutan pemasangan:** `20261227_040` hanya boleh diterapkan bersama pindahnya `live`: kode live yang sekarang sudah mengenal tab Broker P&L, jadi haknya langsung membuka halaman lama itu. Rumus yang pindah mengubah versi mesin backtest-worker, screener-worker, screener-table dan
   alert-worker, jadi semuanya diunggah bersama beta.
+- **Ditemukan dan diperbaiki sambil jalan:** Screener lama (kini hanya di beta) menawarkan syarat yang lalu ditolak mesinnya untuk indikator baru (M1493); penjaga berkas umum berhenti sejak AI Screener, `main` merah karenanya (M1492); FL57 kini mengatakan kenapa belum ada gelembung (M636).
 - **Beban:** delapan indikator baru sekaligus memakan kerja halaman 10% lebih banyak daripada delapan indikator lama (register, "All seven lab indicators at once").
 
 **Ditanyakan ke user sesudah tahap 3, terbuka (dalam UD721):** (a) EDGE algo di Flow Timeline (A1-A7) dan band candle: tetap hanya untuk admin di beta (UD300, UD530), atau ikut dibuka untuk Paid di live? (b) Broker P&L di live: riwayat paling lama 1 tahun dan tanpa periode Custom di halaman utama
