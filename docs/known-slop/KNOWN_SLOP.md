@@ -1315,6 +1315,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1471 | Feature 02 "in about a minute": timed without its delete, which reads the whole 15 GB table; in the real round 17 minutes | KS-13, KS-39 |
 | M1472 | One sector index with a new member made the round read ten years of broker rows for all 76 indexes | KS-13 |
 | M1483 | "Semua radar" after a screen read as a new question, its conditions gone without a word (the user, 2026-12-27) | KS-21, KS-22 |
+| M1484 | An example drawn before the list of logos came kept its initials (the user, 2026-12-27) | KS-12 |
+| M1485 | A head of three lines beside those of two, a blank band over the short ones, and a logo lower than its code (the user, 2026-12-27) | KS-01, KS-02, KS-34 |
 
 ### Checker findings with no ERRORS entry
 

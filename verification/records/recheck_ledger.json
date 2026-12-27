@@ -61333,6 +61333,52 @@
    "author_test": "By its author only: follow.mjs, chat.test.ts, view.test.ts, the page in a browser.",
    "recheck_action": "After a screen: \"semua radar\", one Radar list, a sector, an index, \"yang likuid\" keep its conditions; \"cari saham ...\" starts anew; where conditions were left out the page says so and puts them back.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1483"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [],
+   "from": "fix",
+   "key": "errors/M1484",
+   "finding_id": "M1484",
+   "title": "The AI Screener: an example showed initials where the logo belongs",
+   "errors": [
+    "M1484"
+   ],
+   "finding": "ERRORS M1484 symptom: the example's pill with \"BB\" on the beta (the user's picture), while the tables have their logos.",
+   "fix_note": "apps/edge-bff/ai_screener (view.ts face, logosCame; page.ts)",
+   "author_test": "By its author only: view.test.ts, a browser with a late list of logos.",
+   "recheck_action": "Open the page with an empty cache: the example, a question asked, a pill in the field, the list of @ and the tables show the companies' logos; a stock without one its initials.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1484"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [],
+   "from": "fix",
+   "key": "errors/M1485",
+   "finding_id": "M1485",
+   "title": "The AI Screener: heads of a table in one to three lines, a logo lower than its code",
+   "errors": [
+    "M1485"
+   ],
+   "finding": "ERRORS M1485 symptom: \"kolomnya kurang rapih\" and \"logonya harus sejajar dengan tulisan BBCA\" (the user's two pictures).",
+   "fix_note": "apps/edge-bff/ai_screener (view.ts headOf; page.ts gaps; page.css)",
+   "author_test": "By its author only: view.test.ts, a browser at 1440, 1280, 1152, 860 and 390 px.",
+   "recheck_action": "Tables of every kind of answer, sorted too, at the laptop widths and on a phone: heads of two lines at most, in the middle over their figures, equal gaps; a pill's logo level with its code and the words beside it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1485"
   }
  ]
 }

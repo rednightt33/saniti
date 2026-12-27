@@ -25647,6 +25647,24 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; tested by its author only: `follow.mjs` High 19 of 19, Low 18 (before: 13 and 13), chat.test.ts, view.test.ts, the page in a browser.
 - **Lesson:** a rule shown by examples is read as far as its examples go: name the class, and show the page what a reading left out.
 
+### M1484 — The AI Screener: the example "Saham yang trade flow-nya mirip BBCA" showed initials where the company's logo belongs (found 2026-12-27 by the user on the beta; fixed on the branch, not deployed)
+
+- **Symptom:** the user's picture: the example's pill with "BB" on the beta, while the answers' tables have their logos.
+- **Verified root cause (code and a browser):** the examples are drawn when the page opens; the list of logos comes a moment later, and the page then drew only the answers again (`page.ts`, `talk.forEach(paint)`). A question already asked and a pill in the field had the same gap.
+- **General class:** a picture whose address comes later than what shows it; every place that draws a stock's face.
+- **Solution (permanent):** a stock's face carries its code, and when the list comes every face on the page takes its logo where it stands (`view.ts` `logosCame`); nothing is drawn anew.
+- **Status:** on the branch; tested by its author only (view.test.ts; a browser with a list that comes late: the example, the question asked, the field, the list an @ opens, and a logo that fails).
+- **Lesson:** what comes late is put into everything drawn before it, not into the part one had in mind.
+
+### M1485 — The AI Screener's table of the nearest stocks: a head of three lines beside those of two and one, and a logo lower than the code beside it (found 2026-12-27 by the user on the beta, two pictures; fixed on the branch, not deployed)
+
+- **Symptom:** "kolomnya kurang rapih": "Aggressive buys − sells (20 days)" stood in three lines, the others in two, the short heads at the bottom under an empty band; the words "compared with" took the room of the column Last. "logonya harus sejajar dengan tulisan BBCA": the logo of a pill stood lower than its code, and the pill lower than the words beside it.
+- **Verified root cause:** the figures' heads wrapped freely at 84 to 112 px, so their length decided their lines; the pill was put on the middle of the line (`vertical-align: middle`), which is not its base line, and the middle of a line is half a pixel under the middle of capital letters.
+- **General class:** a head whose lines depend on its words; a picture beside capitals centred on the line and not on the letters.
+- **Solution (permanent):** a figure's head is its name and, under it, the days or who, never more (`view.ts` `headOf`); the heads stand in the middle of their row and over the middle of their figures, which keep one right edge among themselves (`page.ts` `gaps`; the user: "Supaya middle atau align center"); the stock compared with shows 100%; a pill stands on the base line of its text and its logo on the middle of the capitals.
+- **Status:** on the branch; tested by its author only, in a browser at five widths: heads 47 px and 36 px, the gaps of a table equal (16, 19 or 33 px), the logo's middle 0.00 px from the letters' in an example, the field and a question asked, on a computer and on a phone.
+- **Lesson:** measure a picture beside words against the letters, not against the line.
+
 ### M1471 — Feature 02 takes 17 minutes of every round because its delete reads the whole 15 GB table (found 2026-12-27 in the round `75a363d8`, the first with `FEATURE_BATCH_MODE=ON`; the figures it writes are right; fixed in `d0045925f`, migration `20261227_040`, applied 2026-12-27 (`36418d1c0`); tested by its author only)
 
 - **Symptom:** the step took 992 s for 892 stocks, the old way 1,174 to 1,322 s. The shadow round `fadcb7a7` had measured 58 s for 880 stocks, and the user was told "about 1 minute" on 2026-12-27.

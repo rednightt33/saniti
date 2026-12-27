@@ -8,7 +8,7 @@ import { Said, type Api, type Ask, type Model, type Off, type Reply, type Screen
 import { coded, matching, mention, named, type Name } from './names.ts';
 import { without } from './without.ts';
 import type { SortKey } from '../../shared/table-sort.ts';
-import { FIRST, SPIKE, aboutCard, aboutSentence, asked, chips, clockOf, dates, day, daysSentence, daysTable, dressed, esc, face, forScreener, gone, isFlow, leftOut, levelName, nameRow, next, partsOf, same, sentence, shown, sortBy, svg, table, usd, usdPrice, waiting } from './view.ts';
+import { FIRST, SPIKE, aboutCard, aboutSentence, asked, chips, clockOf, dates, day, daysSentence, daysTable, dressed, esc, face, forScreener, gone, isFlow, leftOut, levelName, logosCame, nameRow, next, partsOf, same, sentence, shown, sortBy, svg, table, usd, usdPrice, waiting } from './view.ts';
 
 const store = { get: (k: 'aiscrn.model' | 'aiscrn.big') => { try { return localStorage.getItem(k) } catch { return null } }, set: (k: 'aiscrn.model' | 'aiscrn.big', v: string) => { try { localStorage.setItem(k, v) } catch { /* storage off: for this page only */ } } };
 /** what another page of this window opens: read by it at once and taken away (the Screener's `scrn.open`, Pattern Scan's `pscan.open`) */
@@ -35,8 +35,11 @@ export function start(api: Api, S0: Start): void {
 
   /* ---- an answer ---- */
   /* equal gaps between the columns (UI_TABLES_LAYOUT.md T1); a table wider than its card leaves out the columns it can spare, one by one */
+  /* a head stands over the middle of its figures, which keep one right edge among themselves (the user 2026-12-27: "Supaya middle atau align center"): what is narrower of the two gets half of the difference at its right */
+  const inner = (c: HTMLElement) => { const g = document.createRange(); g.selectNodeContents(c.querySelector('.hs>span') ?? c); return g.getBoundingClientRect().width };
   const gaps = (t: HTMLTableElement) => { const big = wide(), least = big ? 15 : 8, edge = big ? 16 : 12 /* room for a head's sort mark */, seen = (r: HTMLTableRowElement) => [...r.cells].filter(c => !c.hidden), rows = [...t.rows], cols = seen(rows[0]).length, wrap = t.parentElement!; t.style.width = 'auto'; for (const r of rows) seen(r).forEach((c, i) => { c.style.paddingLeft = i ? '0' : '12px'; c.style.paddingRight = '0' });
-    const w = seen(rows[0]).map(c => c.getBoundingClientRect().width), room = (wrap.clientWidth - edge - w.reduce((a, b) => a + b, 0)) / Math.max(1, cols - 1), gap = Math.max(least, room); for (const r of rows) seen(r).forEach((c, i) => { if (i) c.style.paddingLeft = gap + 'px'; if (i === cols - 1) c.style.paddingRight = edge + 'px' }); t.style.width = '100%'; return room >= least };
+    const half = seen(rows[0]).map((c, i) => { if (!i || c.classList.contains('l')) return [0, 0]; const h = inner(c), n = Math.max(0, ...rows.slice(1).map(r => inner(seen(r)[i]))); return [Math.max(0, n - h) / 2, Math.max(0, h - n) / 2] });
+    const w = seen(rows[0]).map(c => c.getBoundingClientRect().width), room = (wrap.clientWidth - edge - w.reduce((a, b) => a + b, 0)) / Math.max(1, cols - 1), gap = Math.max(least, room); rows.forEach((r, k) => seen(r).forEach((c, i) => { if (i) c.style.paddingLeft = gap + 'px'; c.style.paddingRight = (i === cols - 1 ? edge : 0) + half[i][k ? 1 : 0] + 'px' })); t.style.width = '100%'; return room >= least };
   /* a table goes from narrow to wide with its card: one key is left of several in a narrow one */
   const even = (e: HTMLElement) => e.querySelectorAll<HTMLTableElement>('.rt table').forEach(t => { t.querySelectorAll<HTMLElement>('[data-o]').forEach(c => { c.hidden = false }); for (const o of [0, 1, 2, 3]) { if (o) t.querySelectorAll<HTMLElement>(`[data-o="${o}"]`).forEach(c => { c.hidden = true }); if (gaps(t)) break } });
   const by = (r: Reply) => { const m = S.models.find(x => x.id === r.by.model); return `<div class="by">${m ? mark(m) : ''}<span>${esc(r.by.name)} · ${levelName(r.by.level)} · ${r.by.tries ? `${(r.by.ms / 1000).toFixed(1)} s · ${usd(r.by.usd)}${r.by.tries > 1 ? ' · asked twice' : ''}` : 'read before, no cost'}</span></div>` };
@@ -144,7 +147,7 @@ export function start(api: Api, S0: Start): void {
   document.addEventListener('error', e => { const t = (e.target as HTMLElement).dataset?.logo; if (t) { bad.add(t); (e.target as HTMLElement).remove() } }, true);
   ta.addEventListener('input', () => { on = 0; typed(); drawAt(); typed() }); ta.addEventListener('keydown', e => { if (keyAt(e)) return; if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); void ask(ta.value) } }); cp.addEventListener('submit', e => { e.preventDefault(); void ask(ta.value) });
   let rT = 0; addEventListener('resize', () => { clearTimeout(rT); rT = window.setTimeout(fit, 80) });
-  sized(); trig(); fresh(); fit(); document.fonts?.ready.then(() => { was = 0; fit() }); void api.logos().then(x => { logos = x; talk.forEach(paint) }).catch(() => {}); document.body.dataset.ready = '1';
+  sized(); trig(); fresh(); fit(); document.fonts?.ready.then(() => { was = 0; fit() }); void api.logos().then(x => { logos = x; logosCame(document, logo) }).catch(() => {}); document.body.dataset.ready = '1';
   // the prices of the models may come a moment after the page (the service reads them from OpenRouter)
   if (!S.prices_at) void wait(4000).then(() => api.start()).then(s => { S = { ...S, prices_at: s.prices_at, models: S.models.map(m => Object.assign(m, { price: s.models.find(x => x.id === m.id)?.price ?? null })) }; if (menu) drawM() }).catch(() => {});
 }
