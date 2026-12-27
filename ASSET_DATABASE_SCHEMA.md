@@ -31,7 +31,8 @@ is written by hand from `database/asset_migrations/` (the source of the exact ty
 | `asset_funding_rate` | a settlement of a contract | rate and the hours it covers |
 | `asset_taker_1h` | a closed hour of a spot pair | volume and taker buy, for the assets whose spot price comes from Binance |
 | `asset_liquidation_1h` | a closed hour of a contract | migration 010 (applied 2026-12-26): long and short positions liquidated, coins and USDT; recorded only since the live service runs |
-| `asset_derivative_5m` | a closed 5-minute candle of a contract | as `asset_derivative_1h`, with the running funding rate and the liquidations (migration 011) |
+| `asset_derivative_5m` | a closed 5-minute candle of a contract | as `asset_derivative_1h`, with the running funding rate and the liquidations (migration 011); the top traders' ratios come with Binance's daily file, never live |
+| `asset_derivative_long` | a closed 15m, 30m, 1h, 4h or 1D candle of a contract | migration 012 (applied 2026-12-27): the running funding rate and the liquidations before `asset_derivative_5m` has them, from TradingView's own candles of each length |
 | `asset_taker_5m` | a closed 5-minute candle of a spot pair | as `asset_taker_1h` (migration 011) |
 | `asset_derivative_quality` | an asset, data set and month | hours expected and present, and how many have each reading |
 | `asset_derivative_log` | a derivatives series read | status, range, rows, what the check counted |
@@ -83,6 +84,8 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 - **Per 5 minutes** (`asset_derivative_5m`, `asset_taker_5m`, migration 011; ten coins loaded on 2026-12-27): the same figures at the close of each candle, with the running funding rate and the liquidations in the same row. The three 1h tables
   are summed from them for every hour since the 5 minutes are recorded. `funding_rate` is what the next settlement would charge at that moment; what was paid is `asset_funding_rate`. A liquidation of 0: none; NULL: not recorded
   (TradingView's history begins on another day for each coin). An hour can hold more or less than its stored 1h row where Binance's monthly 1h file is short (CVXUSDT and RAYUSDT, 25-26 December 2021).
+- **Before the 5 minutes** (`asset_derivative_long`, migration 012, ERRORS M1497): TradingView gives a bounded number of candles per timeframe, so a longer one reaches further back (BTC: 1D to 2020, 4h to 2024, 1h and 30m to January 2026, 15m to October 2026). Where a figure stands here it is the one to use, the
+  candle in which the 5 minutes begin included; elsewhere the 5 minutes' sum or last value. Never sum one of its timeframes into another. The loader's step `derivatives_long` writes it and never removes a row.
 - **Live hours** (`apps/asset-derivative-feed`): the rows after the last `SUCCESS` cutoff of `asset_derivative_log` are live and are replaced by Binance's file the day after. They have no top trader ratios. An hour both
   connections missed has no taker buy until then: delta is NULL and CVD leaves the hour out.
 

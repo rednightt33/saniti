@@ -11,6 +11,16 @@
 - **Found:** `edge-bff-live` logs one line at every visitor's request (ERRORS M1499); put right on the branch, goes with the next move of `live`.
 - **`screener-table-beta`** made (service `d8786e38`, a volume of its own, 4 GB; the beta's copy while the AI Screener is built): `57354dc0` SUCCESS, an upload of the same code.
 - **Rollback:** `live` back to `6c739f7f` (`--force-with-lease`), and the rollback block of migration `_070` with it: the older code would open Broker P&L to Paid.
+## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the futures indicators' second version, lab (DV01-DV09), and the longer history of funding and liquidations; the beta (`edge-bff` `fd92b78c`) on `fb0cf5b58`
+
+- **The user's go:** "ok", to "Boleh saya pasang ke Terminal beta dan tarik riwayat panjang funding dan likuidasi untuk 11 koin?", asked with the pictures of the new look, what is written again and that the live site does not change.
+- **Sync (12:38 to 12:49 UTC):** `origin/main` merged three times while other sessions pushed; their fix of the settled funding's name in the live answer kept, the branch's dropped. The beta ran `e8e3e1c11`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **1. `main` `2527201f4` → `fb0cf5b58`** (fast-forward, 12:49 UTC): **`edge-bff` `fd92b78c`** SUCCESS (`/version` `fb0cf5b58`; it was `51a4cc7c`). Since 12:56 UTC another session's `49334b5a` (`b0aa5b3c9`) holds it.
+- **2. asset-publisher `af94ab6c`** (CLI upload; it was `b078ed8c`): the top traders' column, files of format 2. Run Now 12:52: 112 files, 28 MB. 5,471 of BTC's figures of December against Binance's own files: none differs.
+- **3. asset-price-loader `c37f83d8`** (it was `be1a1325`): `LOADER_STEPS` `migrate,derivatives_long`, `LOADER_ONLY` the 11 coins (DATABASE_CHANGELOG 2026-12-27, ERRORS M1497).
+- **4. asset-publisher `79f90a23`, `570f7b92`, `4185b34e`** (the same code: the longer candles before the 5 minutes): 75 files at 12:59 UTC; `verify` over the 11 coins: 280 files, 1,670,393 candles, 0 problems. Between them `ASSET_PUBLISH_MODE` `daily,verify` and `ASSET_PUBLISH_ONLY`; put back (`daily`, none) before the last upload.
+- **Not read back:** the page as the signed-in admin.
+- **What the live site sees:** nothing (`6c739f7f`). Rollback: redeploy the deployments named "it was"; the page of before leaves the new column aside.
 
 ## 2026-12-27 — UD938, ERRORS M1484 to M1486 and M1498: the AI Screener's search history, the days of its data behind a "!", no page head; `screener-table` `ba903dae`, the beta (`edge-bff` `49334b5a`) on `b0aa5b3c9`
 

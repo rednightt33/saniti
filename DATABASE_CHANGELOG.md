@@ -7,6 +7,12 @@
 - **Read back:** `free` and `guest`: the example of the new Screener and the cards of Alerts, Broker P&L, Leaderboard and Pattern Scan; `paid`: the five pages, all ready-made screens, own filters, 20 conditions, 50 saved screens. Operational schema `edge_bff`: no `Table_Catalog` entry, `DATABASE_SCHEMA.md` unchanged.
 - **Two accounts nobody owns** (`edge_check_free`, `edge_check_paid`, addresses of example.com, marked as test accounts with their audit rows; `verification/edge_multiuser/live_parity/check_accounts_job.py`): made for the check of the live site as each plan, switched off after it.
 - **Logs:** `verification/edge_multiuser/live_parity/rights_dryrun.log`, `rights_apply.log`. Rollback: the block at the end of `_070`, then of `_060`.
+## 2026-12-27 — Postgres-Assets: the running funding rate and the liquidations before their 5 minutes (EXEC-ASSET-DERIVATIVES, ERRORS M1497, migration 012)
+
+- **The user's go:** "ok", to "Boleh saya pasang ke Terminal beta dan tarik riwayat panjang funding dan likuidasi untuk 11 koin?" (2026-12-27).
+- **Schema:** `20261227_012_derivatives_long_candles.sql` (sha256 `9e3168dc…`, applied 12:53 UTC by asset-price-loader `c37f83d8`): `asset_derivative_long`, the data set `LONG_CANDLES` in the log's check, catalog rows. Expand-only.
+- **Data:** 11 coins from TradingView (anonymous), 438,253 rows in 1.0 minute: BTC and ETH 38,556 each, RAY 66,818, XMR 56,423, CVX 47,942, PEPE 44,503, LIT 42,099, HYPE 36,982, PUMP 35,065, GRAM 17,663, DATA 13,646. Of the figures the 5 minutes have too, 435,286 compared, none differs.
+- **Read back:** BTC's published 1D and 1H files against TradingView read again: 31,739 figures, none differs, no hole after the first.
 
 ## 2026-12-27 — UD938: the AI Screener's search history, each person's own (`edge_bff.ai_screener_history`)
 

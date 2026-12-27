@@ -25882,7 +25882,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (the way of working):** a push to `main` runs only after the folder was compared (`cd ... || exit 1`), the head's parent is `origin/main` and the file list of `git diff --name-only origin/main HEAD` was read; the push after it was made so.
 - **Lesson:** check what is about to leave, not what was meant to.
 
-### M1497 — Funding Rate (running) and Liquidations of a coin start on 1 December 2026 (BTC) on every timeframe, the daily chart too: the load asked its source for the 5 minutes only (found by the user 2026-12-27 on the beta; OPEN: the longer candles are there and not loaded)
+### M1497 — Funding Rate (running) and Liquidations of a coin start on 1 December 2026 (BTC) on every timeframe, the daily chart too: the load asked its source for the 5 minutes only (found by the user 2026-12-27; fixed the same day in `df82476a3`, in the asset services since 13:00 UTC; tested by its author only)
 
 - **Symptom:** BTC's running funding rate has values from 1 December 2026 and its liquidations from 23 November, on 5M as on D, W and M. The paid rate (the indicator's setting Show, Paid rate) is whole since January 2020.
 - **Verified root cause:** Binance publishes no history of either; TradingView is the only source of both and gives an anonymous session a bounded number of candles per series and timeframe. `derivatives.py` `recent` asks for the 5-minute series alone, and every timeframe is
@@ -25890,6 +25890,8 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Measured (2026-12-27, anonymous, BTCUSDT; first candle):** 5m 30 November (funding), 23 November (liquidations); 15m 1 October 2026; 30m and 1h 1 January 2026; 4h 1 January 2024; 1D 30 March 2020 and 18 July 2020. HYPEUSDT 4h and 1D since its listing, 30 May 2025; PEPE 4h since 1 January 2024.
   Where both are there, a longer candle equals the 5 minutes under it: 1h, 4h and 1D of BTC and HYPE, 9,303 candles of the three series, none differs (the funding rate: its last value).
 - **General class:** a figure from a source bounded per candle count, asked at one timeframe and summed to the others. The same for open interest and the ratio if they ever came from TradingView alone (today Binance's archive has them), and for any new series of that source.
-- **Solution (proposed, permanent):** the load also takes each longer timeframe's own candles before the 5 minutes begin, in a table of their own (`asset_price` keeps its timeframes the same way); the publisher uses the 5 minutes where they are and those before them. Not covered: the 5-minute chart
+- **Solution (permanent; the user's go "ok"):** the loader's step `derivatives_long` also takes each longer timeframe's own candles before the 5 minutes begin, in a table of their own (`asset_derivative_long`, migration `20261227_012`; `asset_price` keeps its timeframes the same way); the publisher uses the 5 minutes where they are and those before them. Not covered: the 5-minute chart
   itself, which stays as far back as the source gives it and grows from here on.
+- **Verified (2026-12-27):** 11 of 11 coins, 438,253 candles; of the figures both lengths have, 435,286 compared, none differs. BTC's published files: 1D from 30 March 2020 (funding) and 18 July 2020 (liquidations), 1H from 1 January 2026, no hole, equal to TradingView's
+  own candles read again. A coin loaded later takes the step after `derivatives_5m`; a run whose longer candles differ from their 5 minutes in over 0.5 % is held.
 - **Lesson for new data (Part A):** ask a bounded source how far back it goes at every timeframe a page shows, not only at the one that is stored.
