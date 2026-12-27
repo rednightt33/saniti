@@ -60791,7 +60791,7 @@
    "evidence": "EXEC.md EXEC-LEADERBOARD LB-SCOPE-2; verification/leaderboard/CONTRACT.md 2.1, 5.1",
    "errors": [],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LEADERBOARD",
    "fix_commits": [
     "9a7e6fdc0"
