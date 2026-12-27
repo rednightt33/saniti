@@ -271,7 +271,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-indicators` | I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid | `c0aa4ad32` | live |
 | Situs live setara beta | `feature/live-parity-engine-lock` | The engines of both sites locked to branch `live` | `076d62e53` | live |
 
-## Menunggu uji ulang: 1354 item
+## Menunggu uji ulang: 1355 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -626,7 +626,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener baru: tabel | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Data: harga harian | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Backtest: tripwire rilis indikator (ERRORS M553) | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
-| Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 38 | 0 | 37 | 1 | 0 | 0 |
+| Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 39 | 0 | 37 | 2 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3690,7 +3690,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1520` | The Backtest page loaded a formula file before its storage module | `c5bc47e37` | live | M1520 | 0 |
 
-### Data crypto: audit 27 Desember (38)
+### Data crypto: audit 27 Desember (39)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3732,12 +3732,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261227-crypto-audit/agent5-F13` | Liquidations 'USDT' is coins times the candle's closing price, not the value liquidated | `a9ff14553` | beta | M1527 | 0 |
 | `agents_20261227-crypto-audit/agent5-F15` | DV17 Style tab names the green colour 'Net buy' although green marks SELLING absorbed (net selling) | `a9ff14553` | beta | M1527 | 0 |
 | `agents_20261227-crypto-audit/agent5-F16` | Short Accounts (and Long/Short 'Short %') bars are GREEN for more short, while Liquidations' info promises green is always long and red always short | `a9ff14553` | beta | M1527 | 0 |
+| `errors/M1537` | Two red checks on main that no change of the day had caused | `79090a13f` | branch | M1537 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1354 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1355 |
 | `fixed` | diuji ulang agen lain: beres | 459 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3747,7 +3748,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 245 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 120 |
-| **Total** | | **2391** |
+| **Total** | | **2392** |
 
 Dari 168 baris `open`, 101 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

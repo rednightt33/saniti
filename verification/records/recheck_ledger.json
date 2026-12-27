@@ -65522,6 +65522,33 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1537",
+   "finding_id": "M1537",
+   "title": "Two red checks on main that no change of the day had caused",
+   "errors": [
+    "M1537"
+   ],
+   "finding": "\"Record statuses follow the deploys\" red on every push from 2ecc04e5a on (nine true headings called stale); \"Backend tests\" red since 9f5afb857 (screener-table copies a file its watch paths do not name).",
+   "fix_note": "ERRORS M1537, Solution",
+   "author_test": "By its author only: test_record_status.py, test_railway_ts_patterns.py, engine_lock.py read back.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1537",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "waiting",
+   "runs_on": "branch",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Data crypto: audit 27 Desember",
+   "fix_commits": [
+    "79090a13f"
+   ],
+   "from": "fix"
   }
  ]
 }
