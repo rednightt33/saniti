@@ -348,9 +348,9 @@ function wholeMenu(p: HTMLElement) {
 
 /* ---- Add a condition: every indicator with its filter, ready to add; the window stays open ---- */
 const A = { on: false, nav: 0, told: '', g: 'All', q: '', sort: 'group', draft: new Map<string, Cond>(), tf: new Map<string, string>(), back: null as HTMLElement | null };
-const RAIL: [string, string[]][] = [['', ['Price & size']], ['Technical', ['Trend', 'Momentum', 'Volatility', 'Volume', 'Price & volume', 'Price signals', 'Candlestick patterns', 'Chart patterns']], ['Flow', ['Net buying', 'Trade flow', 'Institutions & groups', 'Broker cost', 'Concentration & share', 'Trade size & blocks', 'Activity']]], GO = RAIL.flatMap(r => r[1]);
+const RAIL: [string, string[]][] = [['', ['Price & size']], ['Technical', ['Trend', 'Momentum', 'Volatility', 'Volume', 'Price & volume', 'Price signals', 'Candlestick patterns', 'Chart patterns']], ['Flow', ['Net buying', 'Trade flow', 'Institutions & groups', 'Broker cost', 'Broker profit & loss', 'Concentration & share', 'Trade size & blocks', 'Activity']]], GO = RAIL.flatMap(r => r[1]);
 /** the groups' names on the page, where the catalog's own is not plain */
-const GNAME: Record<string, string> = {'Flow': 'Brokers & foreigners', 'Trade flow': 'Aggressive buy & sell', 'Institutions & groups': 'Who is buying', 'Broker cost': "Brokers' average price", 'Concentration & share': 'Few or many brokers', 'Trade size & blocks': 'Big trades', 'Activity': 'How busy the stock is'}, gn = (g: string) => GNAME[g] ?? g;
+const GNAME: Record<string, string> = {'Flow': 'Brokers & foreigners', 'Trade flow': 'Aggressive buy & sell', 'Institutions & groups': 'Who is buying', 'Broker cost': "Brokers' average price", 'Broker profit & loss': "Brokers' profit & loss", 'Concentration & share': 'Few or many brokers', 'Trade size & blocks': 'Big trades', 'Activity': 'How busy the stock is'}, gn = (g: string) => GNAME[g] ?? g;
 /** A row stands for its indicator on the timeframe chosen in it, so that an RSI by the day and one of 15 minutes are two
     conditions: another timeframe shows that one, added or not, with the choices made so far. */
 const rowTf = (i: Ind) => A.tf.get(i.id) ?? S.cards.find(c => c.i === i.id)?.tf ?? DAY, dk = (i: Ind, tf = rowTf(i)) => `${i.id}^${tf}`, added = (i: Ind, tf = rowTf(i)) => S.cards.find(c => c.i === i.id && c.tf === tf);

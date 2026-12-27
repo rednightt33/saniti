@@ -1087,5 +1087,121 @@
 "morning_star": {},
 "evening_star": {},
 "three_white_soldiers": {},
-"three_black_crows": {}
+"three_black_crows": {},
+"pnl_held": {
+"who": [
+"{\"who\":\"all\"}",
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}",
+"{\"who\":\"one\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_sides": {
+"who": [
+"{\"who\":\"all\"}",
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_loss": {
+"who": [
+"{\"who\":\"all\"}",
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_gain": {
+"who": [
+"{\"who\":\"all\"}",
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_near": {
+"who": [
+"{\"who\":\"all\"}",
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_taken": {
+"who": [
+"{\"who\":\"all\"}",
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}",
+"{\"who\":\"one\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_net": {
+"who": [
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}",
+"{\"who\":\"one\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_corr": {
+"who": [
+"{\"who\":\"F\"}",
+"{\"who\":\"D\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+},
+"pnl_style": {
+"who": [
+"{\"who\":\"one\"}"
+],
+"period": [
+"{\"period\":\"1m\"}",
+"{\"period\":\"3m\"}",
+"{\"period\":\"6m\"}",
+"{\"period\":\"ytd\"}"
+]
+}
 }

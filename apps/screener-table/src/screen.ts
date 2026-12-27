@@ -129,6 +129,9 @@ export class Screener {
     const out = new Float64Array(this.n).fill(NaN), i = this.inds.get(id); if (!i) return out; const k = seriesKey(i, { f: i.f[0].k, p: Object.fromEntries(i.p.map(q => [q.k, words[q.k] ? q.o.findIndex(o => o.t === words[q.k]) : q.d])) }), b = this.table.read(this.same[k] ?? k, 1); if (b) for (let j = 0; j < b.n; j++) out[b.t[j]] = b.v[j]; return out;
   }
   private key(c: Cond, i: Ind, f: Filter): string { const k = seriesKey(i, { f: f.k, p: c.p, ...(f.two ? { two: c.two } : {}), ...(f.pick ? { pick: c.pick } : {}) }), own = this.same[k] ?? k; return atTf(own, c.tf) }
+  /** whether any figure of an indicator is in this table: one whose data was not published is not offered (chat.ts dictionary) */
+  has(id: string): boolean { this.held ??= new Set(this.table.keys().map(k => k.split('.')[0])); return isPattern(id) || !this.moved.has(id) && (this.held.has(id) || Object.keys(this.same).some(k => k.startsWith(`${id}.`))) }
+  private held?: Set<string>;
   /** where the figures of a filter lie now, from its lowest twentieth to its highest, in the catalog's unit, the settings the default ones; null where fewer than 20 stocks have one: it tells a reader the sign and the size of a number */
   range(id: string, filter: string): [number, number] | null {
     const i = this.inds.get(id), f = i?.f.find(x => x.k === filter); if (!i || f?.kind !== 'number') return null; const p = Object.fromEntries(i.p.map(q => [q.k, q.o[q.d].b ? 0 : q.d]));

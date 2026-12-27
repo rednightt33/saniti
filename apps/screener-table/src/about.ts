@@ -13,8 +13,8 @@ export interface Mark { text: string; count: number; ask: Ask }
 export interface Edge { text: string; sub: string; v: number; unit: string; above: number; ask: Ask }
 export interface About { t: string; name: string; sector: string | null; industry: string | null; last: number | null; chg: number | null; d5: number | null; adv: number | null; cap: number | null; line: string; note: string; of: number; filters: Found[]; near: Near[]; patterns: (Pattern & { tf: string; n: string })[]; signals: Mark[]; edges: Edge[] }
 const MOST = 6, EDGE = 5;
-/** money and shares follow the size of the company, not what the stock is doing: they are not an edge */
-const SIZE = /^(Rp|shares|lots)/;
+/** money, shares and how many brokers there are follow the size of the company, not what the stock is doing: they are not an edge */
+const SIZE = /^(Rp|shares|lots|brokers)/;
 
 /** a figure without a unit may follow the size too (a force index, a score of big trades): its larger values are then many times its middle one */
 const bySize = (v: Float64Array): boolean => { const xs = v.filter(Number.isFinite).map(Math.abs).sort(), mid = xs[xs.length >> 1]; return xs[Math.floor(xs.length * .95)] > 50 * mid };

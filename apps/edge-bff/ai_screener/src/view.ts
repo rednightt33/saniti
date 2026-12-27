@@ -15,12 +15,12 @@ export const clock = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '
 /* ---- a condition's figure in its column ---- */
 const signed = new Set(['%', 'pts', 'Rp B', 'Rp M']), SCALE: Record<string, number> = { 'Rp T': 1e12, 'Rp B': 1e9, 'Rp M': 1e6 };
 export function figure(w: Words, c: Cell | undefined): string {
-  if (!c || c.na) return '—'; const step = w.tf === 'daily' ? 'd' : ' candles'; if (w.kind === 'signal') return c.ago === null ? c.ok ? 'Yes' : '—' : c.ago === 0 ? w.tf === 'daily' ? 'Today' : 'Now' : `${c.ago}${step} ago`; const v = c.v; if (v === null) return '—';
+  if (!c || c.na) return '—'; const step = w.tf === 'daily' ? 'd' : ' candles'; if (w.st) return c.ok ? 'Yes' : '—'; if (w.kind === 'signal') return c.ago === null ? c.ok ? 'Yes' : '—' : c.ago === 0 ? w.tf === 'daily' ? 'Today' : 'Now' : `${c.ago}${step} ago`; const v = c.v; if (v === null) return '—';
   if (w.kind === 'line') return pct(v, 1); const u = w.unit, a = Math.abs(v), d = a >= 100 ? 0 : a >= 10 ? 1 : 2; if (SCALE[u]) return rp(v * SCALE[u]); if (u === 'Rp') return a >= 100 ? price(v) : num(v, 2); if (/^(days|brokers|lots|shares)$/.test(u)) return int(v);
   return u === '%' ? `${num(v, d)}%` : u === '×' ? `${num(v, 2)}×` : num(v, a < 1 ? 3 : a >= 1000 ? 0 : a >= 10 ? 1 : 2);
 }
 /** whether a figure takes the colours of up and down: money and percent that can be on either side of nothing */
-export const tone = (w: Words, c: Cell | undefined) => w.kind === 'number' && signed.has(w.unit) && /net|change|position|gain/i.test(w.text) ? cls(c?.v) : '';
+export const tone = (w: Words, c: Cell | undefined) => w.kind === 'number' && signed.has(w.unit) && /net|change|position|gain|\bprofit (or|already)/i.test(w.text) ? cls(c?.v) : '';
 
 /* ---- a chart pattern (Pattern Scan's names, stages and glyphs) ---- */
 const TIP: Record<string, string> = { forming: 'Still taking shape', awaiting: 'Complete, waiting for a close beyond the breakout price', confirmed: 'Broken out, on its way to the target', reached: 'The target was reached' };
@@ -160,15 +160,13 @@ export function same(was: Ask, now: Ask, gone: number, left: number, id: boolean
 }
 /** the days of the data a screen reads, and the hour of the scans its patterns are of: behind a small "!" after the sentence (the user 2026-12-27: "tanda seru dalam lingkaran, kecil saja"). What makes an answer doubtful is no small print:
     a scan older than the prices, or none yet, stays in sight under the table (`late`) */
-export function dates(s: Pick<Screen, 'dates' | 'words' | 'ask'>, flow: (i: string) => boolean): { why: string; late: string } {
-  const d = s.dates, tfs = [...new Set(s.words.conds.filter(w => w.kind === 'pattern').map(w => w.tf))], cs = [...s.ask.conds, ...(s.ask.rank ? [s.ask.rank.c] : []), ...(s.ask.like?.of ?? [])], scans = tfs.map(tf => d.patterns[tf]).filter(Boolean), oldest = scans.map(x => x.finished_at).sort()[0], late = oldest && dayOf(oldest) < d.price;
+export function dates(s: Pick<Screen, 'dates' | 'words'>): { why: string; late: string } {
+  const d = s.dates, tfs = [...new Set(s.words.conds.filter(w => w.kind === 'pattern').map(w => w.tf))], scans = tfs.map(tf => d.patterns[tf]).filter(Boolean), oldest = scans.map(x => x.finished_at).sort()[0], late = oldest && dayOf(oldest) < d.price;
   const none = scans.length < tfs.length, told = none ? 'Not scanned yet by Pattern Scan' : late ? `Patterns scanned ${day(dayOf(oldest))}, ${clock(oldest)}: Pattern Scan has not read the newest prices yet` : '';
-  return { why: why(d, cs.some(c => flow(c.i)), oldest && !none ? ` · patterns scanned ${day(dayOf(oldest))}, ${clock(oldest)}` : ''), late: told ? `<div class="dt0 wn">${told}</div>` : '' };
+  return { why: why(d, !!d.flow, oldest && !none ? ` · patterns scanned ${day(dayOf(oldest))}, ${clock(oldest)}` : ''), late: told ? `<div class="dt0 wn">${told}</div>` : '' };
 }
 /** the "!" itself, on the line of the sentence's last word */
 export const why = (d: Screen['dates'], broker: boolean, more = ''): string => `&nbsp;<button type="button" class="why" data-why="${`Prices to ${day(d.price)}${broker ? ` · broker data to ${day(d.broker)}` : ''}${more}`.replace(/(?<!·) (?!·)/g, '\u00a0')}" aria-label="Days of the data"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v4M8 11v.1"/></svg></button>`;
-/** an indicator read from broker data; its id says so (the catalog's Flow group: FL.., fnet) */
-export const isFlow = (i: string) => /^FL(?!(58|59|60|61|62)$)\d+$/.test(i) || i === 'fnet';
 export const usd = (x: number) => x < .0001 ? 'under $0.0001' : `$${x.toFixed(4)}`;
 
 /* ---- the way to the Screener ---- */

@@ -29,6 +29,7 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/calc-thread.ts`, `src/build.ts`, `src/job.ts` | the threads, the table's making, one round |
 | `src/publication.ts` | the published files, read with the clients of the screener-worker and the broker-pnl-worker |
 | `src/table.ts` | the files: a stock's, the table's, which table is in use |
+| `src/pages.ts` | figures another EDGE page shows (Broker P&L), taken from the files that page reads by that page's own functions |
 | `src/duck.ts` | the DuckDB file |
 | `src/screen.ts`, `src/server.ts`, `src/config.ts` | the questions and their refusals; HTTP; the settings |
 | `src/about.ts` | one stock through every filter: what it is in, and what few stocks have |
@@ -39,6 +40,17 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 every price series is calculated once more on the candles of each (`calc.ts` `onFrame`, the same formulas) and kept under its name with `^4h`, `^1h` or `^15m`. Which indicators read the day only is derived
 from the current Screener's own rule (`series.json` `day`): broker data, a stock's own row, a rank among all stocks, and the one that names its timeframes itself. One more timeframe is one more word in the catalog, as long as
 the publisher writes its file.
+
+**Figures of another page** (UD943, the user 2026-12-27: "sepertinya kita mesti buat jalur lagi yang mirip-mirip dengan currently how the screener works"). An indicator of `catalog.json` with `from` is no test of the
+current Screener: its figure is one that page shows already, in a file the publisher writes every day. `from: "broker_pnl"`: `broker_pnl-stocks-<period>` (the brokers together, foreign, domestic) and `broker_pnl-sides-<period>`
+(one broker), read by `storedRows` and `sideRows` of `apps/edge-bff/broker_pnl/src/model.ts`, so no formula of the page is written twice. Five things follow:
+- one day is kept (the file's): nothing to cross, no change over days, no "when"; the refusals say so;
+- the files are asked for by their names in the page's index (terminal-api `PAGE_FILE_SERVICES` opens the page's files to this service); one of an earlier day than the broker data is left out, and so is one that lacks a column, by name;
+- without its file an indicator has no figure: the page says that it waits, and the AI's dictionary puts it under what is not in the data (`Screener.has`);
+- the form of these figures (`pages.ts`, the page's `model.ts`, the catalog's entries) is in `ROWS`: a change makes the table again from the kept figures, in under a minute;
+- they are of no release kind yet: only the owner sees them, on the beta (`app/screener2_rights.py`; `tests/test_screener2_rights.py`).
+Of the page's five periods the 20 days are left out: 1 month is 21 days (the user 2026-12-26: "Buang yang kembar"). Another page: its files in `pageFiles`, its rows in `pageSeries`, its entries in the catalog, a comparison
+with the page's own functions as `tests/pages.test.ts` makes it (`PNL_DIR=<folder of published files>` runs that on real ones).
 
 No formula is written here. A new indicator or setting: change `catalog.json`, run `node scripts/build-series.mjs`, commit both.
 

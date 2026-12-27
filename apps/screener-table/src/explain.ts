@@ -36,7 +36,7 @@ export function thingsOf(ids: unknown, S: Screener, cat: any): Thing[] {
 export function exampleOf(S: Screener, a: Ask | null | undefined, things: Thing[], cat: any, heard: string): Example | null {
   if (!a) return null; const c: Cond | undefined = [...a.conds, ...(a.rank ? [{ ...a.rank.c, id: 'rank' }] : [])].find(c => things.some(x => x.id === c.i)); if (!c) return null;
   const i = cat.indicators.find((x: any) => x.id === c.i), f = i.f.find((x: any) => x.k === c.f); if (f.kind !== 'number') return null;
-  const r = S.screen(a), rows = r.rows.slice(0, r.match).filter(x => typeof x.cells[c.id]?.v === 'number'), up = c.op === 'lt' || c.op === 'xd' || a.rank?.dir === 'low' ? 1 : -1, said = new Set(heard.toUpperCase().match(/\b[A-Z]{4}\b/g) ?? []);
+  const r = S.screen(a), rows = r.rows.slice(0, r.match).filter(x => typeof x.cells[c.id]?.v === 'number'), up = c.op === 'lt' || c.op === 'xd' || a.rank?.dir === 'low' ? 1 : -1, said = new Set(heard.toUpperCase().match(/[A-Z0-9-]+/g) ?? []);
   const x = rows.find(x => said.has(x.t)) ?? rows.sort((p, q) => (p.cells[c.id].v! - q.cells[c.id].v!) * up)[0]; return x ? { id: c.i, t: x.t, figure: figureOf(x.cells[c.id].v!, i, f, c), of: titleOf(c, i) } : null;
 }
 
