@@ -61531,6 +61531,31 @@
    "finding": "ERRORS M1495 symptom: every scan is stored in edge_bff.pattern_scan_results and each site shows the newest one, whatever engine made it; a copy of the pattern-worker the beta alone uses would be the newest on the live site too (read from the code, never seen).",
    "author_test": "By its author only: tests/test_pattern_scan.py (54 passed).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1495"
+  },
+  {
+   "fix_note": "terminal/src/calc/edgeIndicators.ts, calc/indicators.ts as main has it, calc/flow.ts, calc/computeJob.ts, lab/index.ts, backtest/src/main.ts, screener/src/core/flowmetrics.ts OutputDepth",
+   "recheck_action": "Start every Node service from its Dockerfile's files alone; compare the 8 indicators' figures with the ones before the move; check that the pattern engine's identity did not change.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1496"
+   ],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "fix_commits": [
+    "b463b3027"
+   ],
+   "area": "Situs live setara beta",
+   "key": "errors/M1496",
+   "finding_id": "M1496",
+   "title": "Three engines would not have started with the released indicators",
+   "from": "fix",
+   "status": "waiting",
+   "finding": "ERRORS M1496 symptom: on the session branch the broker-pnl-worker's image lacked 20 files, and the chart pattern engine and the pattern-worker stopped at \"Cannot access 'END_KINDS' before initialization\", because calc/indicators.ts and the chart pattern engine loaded each other.",
+   "author_test": "By its author only: scripts/tests/test_image_imports.py, the suites of the pattern engine, the pattern-worker, the broker-pnl-worker and the Terminal.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1496"
   }
  ]
 }
