@@ -69,7 +69,7 @@
 - **Checked from inside** (`verification/strategy_monitor/s3/run_check.sh`, VERDICT PASS): 7,832 five-minute candles of HYPE equal to Postgres-Assets in every price, none missing; the stage, the score and the conditions of the four setups equal to a second reading over the database's candles; their 8, 16, 8 and 5 signals since
   1 November equal to the engine's and to the research's own reading. 165 MB of memory, 290 ms for a reading. The beta's loop writes the newest closed candle.
 - **What the live site sees:** nothing: `/version` `4355db7fa`, `/api/strategy/v1/state` 404, no variable there.
-- **Not verified:** the signed-in page on the beta (the owner's sign-in), a real Telegram message (no signal yet; the owner's chat is linked to the beta's bot).
+- **Not verified:** the signed-in page on the beta (the owner's sign-in), a real Telegram message (no signal yet). Corrected the same day: the owner's chat is linked to the live site's bot, not to the beta's, so no signal reaches Telegram until the beta's is linked too.
 - **IaC:** `.railway/railway.ts` by hand (`config pull --force` rewrites the whole file, M341).
 - **Rollback:** redeploy `edge-bff` `a382edb0`; then the two variables off `edge-bff` and the service `strategy-worker` off. The tables may stay.
 

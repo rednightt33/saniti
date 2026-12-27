@@ -490,6 +490,83 @@ def test_the_messages_reach_the_outbox(settings, store, worker):
     assert row['status'] == 'pending' and row['payload']['open']['path'] == '/strategy_monitor' and 'id' not in row['payload']
 
 
+def test_the_signals_have_a_bot_of_their_own(settings, store, worker, caplog):
+    """UD970: linked from the page, its own webhook and words, the messages in its own chat; the alert bot's chat and defaults untouched."""
+    from test_telegram_alerts import Bot
+    alert, own = '7000000001:' + 'x' * 35, '8000000002:' + 'y' * 35
+    beta = dataclasses.replace(settings, strategy_worker_url='http://worker', strategy_worker_key=KEY, telegram_alert_bot_token=alert, telegram_strategy_bot_token=own)
+    with TestClient(create_app(beta, store, FakeOrc())) as c:
+        e, bot = c.app.state.strategy, Bot()
+        tg = e.telegram
+        assert tg.purpose is telegram_alerts.SIGNALS and tg.bot == '8000000002' and c.app.state.alerts.telegram.bot == '7000000001'
+        tg.transport, tg.username = httpx.MockTransport(bot), 'edge_signals_test_bot'
+        e.client.transport, e.clock = httpx.MockTransport(worker.handler), lambda: worker.now + 20
+        e.keeper.clock, e.got, e.kept = e.clock, None, None
+        h = login(c)
+        owner = e.keeper.owner()
+        db(store, "INSERT INTO edge_bff.alert_settings(owner_key, settings) VALUES (%s, '{\"notify\": {\"telegram\": false}}')", owner)
+        e.once()
+        watched_since(store, T0 - 86400)
+        said = lambda: c.get(S.BASE + '/state').json()['telegram']
+        assert said() == 'none' and c.get(S.BASE + '/telegram').json() == {'available': True, 'link': None, 'bot': '@edge_signals_test_bot'}
+        # a signal nobody gets is said, never lost in silence
+        worker.signal('merah_a')
+        with caplog.at_level('WARNING', 'edge_bff.strategy'):
+            e.once()
+        assert 'strategy_message_not_sent' in caplog.text and 'telegram_not_linked' in caplog.text and not db(store, 'SELECT 1 FROM edge_bff.telegram_outbox')
+        assert c.post(S.BASE + '/telegram/test', headers=h).json()['error']['code'] == 'TELEGRAM_NOT_LINKED'
+        for call in (lambda x: c.post(S.BASE + '/telegram/link', headers=x), lambda x: c.post(S.BASE + '/telegram/test', headers=x), lambda x: c.delete(S.BASE + '/telegram', headers=x)):
+            assert call(ORIGIN).status_code == 403, 'a write needs the CSRF header'
+        # linked: Start in the signals' chat, by the signals' webhook only
+        code = c.post(S.BASE + '/telegram/link', headers=h).json()['url'].split('t.me/edge_signals_test_bot?start=')[1]
+
+        def update(text, path=telegram_alerts.SIGNALS.hook, token=own, chat=77):
+            who = {'id': chat, 'type': 'private', 'first_name': 'Daniel', 'username': 'danielm'}
+            return c.post(path, headers={'X-Telegram-Bot-Api-Secret-Token': telegram_alerts.webhook_secret(token)}, json={'message': {'chat': who, 'from': who, 'text': text}})
+        assert update('/start ' + code, token=alert).status_code == 401 and update('/start ' + code, path=telegram_alerts.HOOK_PATH).status_code == 401
+        assert 'expired' in update('/start ' + code, path=telegram_alerts.HOOK_PATH, token=alert).json()['text'], 'a code of this bot is nothing to the other'
+        assert update('hello', chat=88).json()['text'] == telegram_alerts.NOT_LINKED, 'a stranger is told nothing of the page'
+        assert 'Strategy signals for' in update('/start ' + code).json()['text'] and update('hello').json()['text'] == telegram_alerts.SIGNALS.one_way
+        got = c.get(S.BASE + '/telegram').json()
+        assert (got['link']['status'], got['link']['username'], 'chat_id' in got['link']) == ('linked', 'danielm', False) and said() == 'linked'
+        assert c.get('/api/v1/alerts/telegram').json() == {'available': True, 'link': None}, 'the alert bot has its own link'
+        assert db(store, 'SELECT settings FROM edge_bff.alert_settings WHERE owner_key = %s', owner)[0]['settings'] == {'notify': {'telegram': False}}
+        # the messages go to it, a test too
+        e.once()
+        worker.step()
+        worker.signal('merah_c')
+        e.once()
+        row, = db(store, 'SELECT bot, payload FROM edge_bff.telegram_outbox')
+        assert row['bot'] == '8000000002' and 'Merah C' in row['payload']['name']
+        assert c.post(S.BASE + '/telegram/test', headers=h).json() == {'sent': True}
+        assert bot.sent[-1]['chat_id'] == 77 and 'Your strategy signals arrive here.' in bot.sent[-1]['text'] and c.post(S.BASE + '/telegram/test', headers=h).status_code == 429
+        # blocked in Telegram, then disconnected: the page says each
+        tg.tested.clear()
+        bot.answers = [(403, 'Forbidden: bot was blocked by the user')]
+        r = c.post(S.BASE + '/telegram/test', headers=h)
+        assert r.json()['error']['code'] == 'TELEGRAM_BLOCKED' and '@edge_signals_test_bot is blocked' in r.json()['error']['message']
+        e.once()
+        assert said() == 'blocked'
+        assert c.delete(S.BASE + '/telegram', headers=h).json()['link'] is None and said() == 'none'
+
+
+def test_without_a_bot_of_their_own_the_signals_go_by_the_alert_bot(settings, store):
+    on = dict(strategy_worker_url='http://worker', strategy_worker_key=KEY)
+    alert, own = '7000000001:' + 'x' * 35, '8000000002:' + 'y' * 35
+    app = create_app(dataclasses.replace(settings, **on, telegram_alert_bot_token=alert), store, FakeOrc())
+    assert app.state.strategy.telegram is app.state.alerts.telegram
+    with TestClient(create_app(dataclasses.replace(settings, **on), store, FakeOrc())) as c:
+        h = login(c)
+        assert c.get(S.BASE + '/telegram').json() == {'available': False, 'link': None, 'bot': None}
+        assert c.post(S.BASE + '/telegram/link', headers=h).json()['error']['code'] == 'TELEGRAM_OFF'
+        assert c.post(telegram_alerts.SIGNALS.hook, headers={'X-Telegram-Bot-Api-Secret-Token': ''}, json={}).status_code == 401
+    dataclasses.replace(settings, telegram_alert_bot_token=alert, telegram_strategy_bot_token=own).validate()
+    for bad in ('nope', own + ' ', alert, '7000000001:' + 'z' * 35):
+        with pytest.raises(ValueError, match='TELEGRAM_STRATEGY_BOT_TOKEN') as e:
+            dataclasses.replace(settings, telegram_alert_bot_token=alert, telegram_strategy_bot_token=bad).validate()
+        assert bad not in str(e.value) or bad == 'nope', 'the refusal never repeats the token'
+
+
 # ---- with the real worker ---------------------------------------------------------------------------------------------
 
 ROOT = Path(__file__).resolve().parents[3]
