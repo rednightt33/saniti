@@ -1699,7 +1699,8 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                       'terminal/src/data/indRegistry.json', 'terminal/src/data/flowRegistry.json', 'screener2/',
                       # EXEC-SCREENER-SIMPLE UD929: the AI Screener, with Pattern Scan's names and the models' marks
                       'ai_screener/package.json', 'ai_screener/package-lock.json', 'shared', 'catalog/releases.json', 'pattern_scan/src/model.ts',
-                      'pattern_scan/src/types.ts', 'static/model-logos', 'ai_screener/',
+                      # (UD969: and the Screener's starting filters, which a screen saved from an answer is kept against)
+                      'pattern_scan/src/types.ts', 'static/model-logos', 'screener2/src/public.json', 'ai_screener/',
                       # EXEC-STRATEGY-ENGINE S2: the Strategy Monitor, laid out as Pattern Scan
                       'strategy_monitor/package.json', 'strategy_monitor/package-lock.json', 'shared', 'catalog/releases.json', 'pattern_scan/src/styles',
                       'pattern_scan/src/split.ts', 'pattern_scan/src/headrow.ts', 'strategy_monitor/', 'watchlist/package.json', 'watchlist/package-lock.json', 'shared', 'catalog/releases.json', 'watchlist/',
