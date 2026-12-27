@@ -667,6 +667,7 @@ export interface CatalogFlow {
   needs?: FlowNeed;         // additive (ERRORS M1403): the data it reads instead of the broker data, whose sessions `sessions` counts
   version?: 'terminal' | 'screener';
   depth: number | null; sessions: number; ref_depth?: Record<string, number | null>;   // ref_depth: the sessions each Reference line choice reads at the defaults (additive, EXEC-FL-SD-REF)
+  output_depth?: Record<string, number>;   // the outputs that read another number of sessions than `depth`, at the defaults (additive, ERRORS M1493)
 }
 /** Session counts of 1M, 3M, 6M and 1Y (P23 a: 21/63/126/252), from screener-metrics.json. */
 export type Periods = Record<PerfPeriod, number>;

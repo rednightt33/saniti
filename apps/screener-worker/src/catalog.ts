@@ -25,7 +25,7 @@ import type { Availability, CatalogMetric, CatalogOperators, CatalogParam, Catal
 import type { MetricDefinition, MetricsCatalog } from '../../edge-bff/screener/src/core/catalog.ts';
 import { INDICATORS, capOf, catalogIndicators } from '../../edge-bff/screener/src/core/registry.ts';
 import { availabilityMap } from '../../edge-bff/screener/src/core/validate.ts';
-import { catalogParams, indicatorDepth, refDepths, resolveFlowParams } from '../../edge-bff/screener/src/core/flowmetrics.ts';
+import { catalogParams, indicatorDepth, outputDepths, refDepths, resolveFlowParams } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import type { FlowBindContext } from '../../edge-bff/screener/src/core/flowmetrics.ts';
 import type { FlowRegistryEntry } from '../../edge-bff/screener/src/core/registry.ts';
 import type { Limits } from './config.ts';
@@ -59,7 +59,7 @@ function catalogMetric(x: MetricDefinition, a: { availability: Availability; rea
     // basis probe's reads stay in the worker: condition.ts marks the cells from them)
     extra.flow = { family: f.family, place: f.place, tip: f.tip, unit: f.unit, ...(f.collections?.length ? { collections: f.collections } : {}), outputs: f.outputs.map(({ key, kind, label, ref }) => ({ key, kind, ...(label ? { label } : {}), ...(ref ? { ref } : {}) })), default_output: f.default_output,
       params: f.params.map(p => p.key in defaults ? { ...p, default: defaults[p.key] } : p), adv_floor: f.adv_floor, needs_classification: f.needs_classification, ...(f.needs ? { needs: f.needs } : {}),
-      version: f.version, depth: f.requires ? null : depthAt(f, defaults), sessions, ...refDepthAt(f, sessions) };
+      version: f.version, depth: f.requires ? null : depthAt(f, defaults), sessions, ...refDepthAt(f, sessions), ...outputDepthAt(f, sessions) };
   }
   return { id: x.id, group: x.group, kind: x.kind, params: x.params, tests: x.tests, unit: x.unit, formula: x.formula, interpretation: x.interpretation,
     misuse: x.misuse, availability: a.availability, reason: a.reason, applies_to: x.applies_to, ...extra } as CatalogMetric;
@@ -144,6 +144,11 @@ function depthAt(f: NonNullable<MetricDefinition['flow']>, params: ReturnType<ty
 function refDepthAt(f: NonNullable<MetricDefinition['flow']>, sessions: number): { ref_depth?: Record<string, number | null> } {
   if (f.requires) return {};
   try { const d = refDepths(f, sessions); return d ? { ref_depth: d } : {} } catch { return {} }
+}
+/** ERRORS M1493: the outputs whose sessions differ from the entry's own (core outputDepths) */
+function outputDepthAt(f: NonNullable<MetricDefinition['flow']>, sessions: number): { output_depth?: Record<string, number> } {
+  if (f.requires) return {};
+  try { const d = outputDepths(f, sessions); return d ? { output_depth: d } : {} } catch { return {} }
 }
 export function catalogDoc(c: CatalogInput): Doc {
   const metrics: CatalogMetric[] = [], fundamentals: CatalogMetric[] = [];

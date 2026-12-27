@@ -15,7 +15,7 @@ import type { ScreenerIndicator } from '../../src/core/registry.ts';
 import { validateDefinition } from '../../src/core/validate.ts';
 import { vctx } from './helpers.ts';
 
-const CTX = vctx(['AAAA']);
+const CTX = { ...vctx(['AAAA']), timeframes: ['5m', '15m', '1h', '4h'] };      // an indicator that names its own timeframes (I67) finds them published
 const U = { ...UNIVERSE_DEFAULTS, price_min: null, adv20_min_idr: null };
 const refusal = (fn: () => unknown): ScreenerError | null => { try { fn(); return null } catch (e) { if (e instanceof ScreenerError) return e; throw e } };
 
@@ -45,7 +45,7 @@ const run = (ind: ScreenerIndicator, params: Record<string, unknown>, ctx = CTX)
   return { at: `definition.conditions[0].${c.at}.params`, error: refusal(() => validateDefinition({ universe: U, logic: 'all', conditions: [{ id: 'a', enabled: true, test: c.test }] }, ctx)) };
 };
 
-describe('every parameter of the 60: the catalog the page reads and the validation agree at every edge', () => {
+describe('every parameter of every indicator: the catalog the page reads and the validation agree at every edge', () => {
   const catalog = new Map<string, CatalogIndicator>(catalogIndicators({ capBudgetMs: CTX.capBudgetMs }).map(x => [x.id, x]));
   for (const ind of INDICATORS) {
     it(`${ind.id} ${ind.key}`, () => {

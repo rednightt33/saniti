@@ -39,7 +39,7 @@ describe('series()', () => {
       expect(same(fresh.tail.values, warm.tail.values)).toBe(true);
       outputs++;
     }
-    expect(outputs).toBe(137);
+    expect(outputs).toBe(242);
   });
 
   it('RSI(7) is dynamic, not default, and equals F.rsi with length 7 bit for bit', () => {

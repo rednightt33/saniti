@@ -22,7 +22,7 @@ import { isScreenerError } from '../../src/core/errors.ts';
 import { METRICS_CATALOG } from '../../src/core/catalog.ts';
 import type { MetricDefinition } from '../../src/core/catalog.ts';
 import { availabilityMap, definitionHash, presetAvailability, presetDefinitions } from '../../src/core/validate.ts';
-import { catalogParams, indicatorDepth, refDepths } from '../../src/core/flowmetrics.ts';
+import { catalogParams, indicatorDepth, outputDepths, refDepths } from '../../src/core/flowmetrics.ts';
 import type { FlowBindContext } from '../../src/core/flowmetrics.ts';
 import { DAYS, IHSG, LISTINGS, T as TK } from './data.ts';
 import { CAP_BUDGET_MS, FIXTURE_WINDOW_BARS, LIMITS as L, fixtureBarsPerYear, fixtureIndex, groupingsOf, normalize, preview as pv, run as runDef, stockListsBlock, universeRows, type FixtureData, type Market, type Tk } from './engine.ts';
@@ -81,11 +81,12 @@ function buildFlowMetrics(): CatalogMetric[] {
     let depth: number | null = null;
     if (!f.requires) try { depth = indicatorDepth(f, f.default_output, defaults) } catch { depth = null }
     const rd = f.requires ? null : refDepths(f, BROKER_SESSIONS);   // EXEC-FL-SD-REF, as the worker's catalog
+    const od = f.requires ? null : outputDepths(f, BROKER_SESSIONS);
     const version = (f as { version?: string }).version;
     return { ...catalogMetric(x, { availability:'AVAILABLE', reason:null }),
       flow:{ family:f.family, place:f.place, tip:f.tip, unit:f.unit, ...(f.collections?.length ? { collections:f.collections } : {}), outputs:f.outputs, default_output:f.default_output,
         params:f.params.map(p => p.key in defaults ? { ...p, default:defaults[p.key] } : p), adv_floor:f.adv_floor, needs_classification:f.needs_classification,
-        ...(version ? { version } : {}), depth, sessions:BROKER_SESSIONS, ...(rd ? { ref_depth:rd } : {}) } } as CatalogMetric;
+        ...(version ? { version } : {}), depth, sessions:BROKER_SESSIONS, ...(rd ? { ref_depth:rd } : {}), ...(od ? { output_depth:od } : {}) } } as CatalogMetric;
   });
 }
 const FLOW_METRICS: Map<string, CatalogMetric> = (() => {
