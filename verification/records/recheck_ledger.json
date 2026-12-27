@@ -62696,6 +62696,31 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "da28cab7b"
+   ],
+   "from": "fix",
+   "key": "errors/M1516",
+   "finding_id": "M1516",
+   "title": "The Screener's engine does not watch a file its image copies",
+   "errors": [
+    "M1516"
+   ],
+   "finding": "ERRORS M1516 symptom.",
+   "fix_note": ".railway/railway.ts screenerTable watchPatterns",
+   "author_test": "By its author only.",
+   "recheck_action": "Every COPY line of the engine's Dockerfile against its watchPatterns, in the file and on Railway after the config apply.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1516"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",

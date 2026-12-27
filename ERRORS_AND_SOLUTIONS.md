@@ -25692,6 +25692,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; tested by its author only: `chat.test.ts`; `earlier.mjs` 11 of 11 with no second call (8 of 11 on low and four second calls before), 1.5 s in the middle.
 - **Lesson:** a check that sends an answer back is tried on the names the page itself offers.
 
+### M1516 — The Screener's engine does not watch a file its image copies: `shared/screen-parts.ts` (found 2026-12-27 by the CI of `main`, `railway-cli-scope`, on `2ecc04e5a`; fixed in `da28cab7b`, on the branch, not deployed)
+
+- **Symptom:** `scripts/tests/test_railway_ts_patterns.py` red: "copied into the image but not in the service's watchPatterns: screener-table, /apps/edge-bff/shared/screen-parts.ts". Nothing a person sees changed: the beta's engine is a CLI upload, the shared one deploys from branch `live`.
+- **Verified root cause:** UD946 (`9f5afb857`) added the file to the engine's Dockerfile and not to `.railway/railway.ts`; the test was not among those run before that deploy.
+- **General class:** a file an image copies in, without a watch of it: a later change of that file alone would not start a deployment of the service.
+- **Solution (permanent):** the pattern stands in `.railway/railway.ts`. **Not yet:** the setting on Railway itself, a `railway config apply` with the user's go, due before the next move of `live` that carries the joined conditions.
+- **Status:** on the branch; tested by its author only: the test passes.
+- **Lesson:** a change of a Dockerfile's COPY lines runs `test_railway_ts_patterns.py` before the push.
+
 ### M1513 — The AI Screener: a stock whose old prices a corporate action has not reached stands first, with nothing to say so (found 2026-12-27 by the agent on a mock-up of UD946; on the beta; fixed in `03b36a35b`, on the beta since 2026-12-27, `edge-bff` `44d79cf1`)
 
 - **Symptom:** "RSI di bawah 40" begins with PRDA, RSI 6.91 and −82.64% in five days: a split its old prices do not carry yet. The Screener writes "Check" beside such a stock; the AI Screener had it in the row's hint alone, which a phone does not show.
