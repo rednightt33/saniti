@@ -62576,7 +62576,8 @@
    "finding": "To check: the window at every width and after a resize, moved and closed each way; a list of 9 and of 860 rows; the search with a code, a name, nothing found; an order chosen in the window and in the table; a row opened and the way back; the days of a stock; the keyboard through the whole list; a real phone. The Screener's filter bar and head at 360 to 2,000 px, with four dates in the head, with \"Only 3 stocks\" and \"Not 2 stocks\", for a visitor and a Free account.",
    "errors": [],
    "fix_commits": [
-    "75cec0fdb"
+    "75cec0fdb",
+    "d421c1987"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/list.ts, view.ts, page.ts; apps/edge-bff/screener2/src/page.ts, styles/menus.css, styles/page.css",
    "runs_on": "branch",
