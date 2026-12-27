@@ -62160,6 +62160,31 @@
    "finding": "ERRORS M1499 symptom: 135 lines guest_capability_dropped screener.example in the first seven minutes of edge-bff-live after the move of live to 5827ebeaf, one or more a visitor's request.",
    "author_test": "By its author only: tests/test_guest.py (17 passed).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1499"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "status": "waiting",
+   "area": "Backtest: tripwire rilis indikator (ERRORS M553)",
+   "fix_commits": [
+    "27775c955"
+   ],
+   "from": "fix",
+   "key": "errors/M1500",
+   "finding_id": "M1500",
+   "title": "The Backtest page loaded a formula file before its storage module",
+   "errors": [
+    "M1500"
+   ],
+   "finding": "ERRORS M1500 symptom: the backend test test_example_storage.py is red for the Backtest page: another module runs before the one that keeps an example's settings in memory.",
+   "fix_note": "",
+   "author_test": "By its author only: test_example_storage.py, the page's type check and both builds.",
+   "recheck_action": "",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1500"
   }
  ]
 }
