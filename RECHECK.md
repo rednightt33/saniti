@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 252 item
+## Fitur baru menunggu cek pertama: 253 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -246,8 +246,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Terminal: warna Loaders (UD660) | `feature/loaders-days-cards` | Loaders' days in green and red, and the cards of a day and a bar | `5fc2dd7c4` | live |
 | Chart patterns: the types | `feature/chart-patterns-cp217-no-base` | The Base patterns are gone from the engine, Pattern Scan and the Terminal | `1003e30b8`, `91f917e21` | live |
 | New Screener: the service (table and server) | `feature/screener-table` | The new Screener's service: calculation, table, server, DuckDB file | `995639a2b`, `880146908`, `838b0c805`, `a50900146`, `2b3083300`, `d71f4a906`, `515bf6ea3` | live |
-| New Screener: the service (table and server) | `feature/screener-past` | A figure against the stock's own past: standard deviations, percentile, average, for 23 indicators; four groups of brokers as Who | `3ad54fc4d`, `8274d5920`, `914ca7355` | branch |
-| New Screener: the service (table and server) | `feature/publisher-tradeflow-long` | terminal-publisher: the trade flow of 160 sessions in a file of its own | `8274d5920` | branch |
+| New Screener: the service (table and server) | `feature/screener-past` | A figure against the stock's own past: standard deviations, percentile, average, for 23 indicators; four groups of brokers as Who | `3ad54fc4d`, `8274d5920`, `914ca7355` | beta |
+| New Screener: the service (table and server) | `feature/publisher-tradeflow-long` | terminal-publisher: the trade flow of 160 sessions in a file of its own | `8274d5920` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener2-radar-days` | The new Screener's Radar menu: the result day, near misses and days in a row, a setting per list | `db67aaa8c` | live |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener` | The AI Screener: a question in a person's words becomes a screen (a lab tab) | `2e9a291dd`, `6718619af` | live |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-one-stock` | The AI Screener: like another stock, the days of one stock, one stock through every filter, text as context | `b70768f24` | live |
@@ -260,9 +260,10 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-leaderboard` | What the Leaderboard has beside the Screener, as indicators of the Screener and the AI Screener | `3077835ce`, `a81cb2412` | live |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-joined-left-out` | Conditions joined in part and stocks left out, in the Screener and the AI Screener | `03b36a35b` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-long-answer` | A long answer of the AI Screener in a window; Reset and Save screen in the Screener's filter bar | `75cec0fdb`, `d421c1987`, `8a366121b` | beta |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-say` | What a condition finds, in a plain sentence at the field in use | `8274d5920` | branch |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-past` | The AI Screener understands a comparison with a stock's own past and the groups of brokers | `914ca7355` | branch |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-pattern-card` | The AI Screener: a pattern's chart beside the pointer | `914ca7355` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-say` | What a condition finds, in a plain sentence at the field in use | `8274d5920` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-past` | The AI Screener understands a comparison with a stock's own past and the groups of brokers | `914ca7355` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-pattern-card` | The AI Screener: a pattern's chart beside the pointer | `914ca7355` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-save` | The AI Screener: an answer saved as one of the person's own screens | `2c90c30b6` | tanpa commit |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | live |
@@ -278,7 +279,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | branch |
 | AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | branch |
 
-## Menunggu uji ulang: 1362 item
+## Menunggu uji ulang: 1363 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -606,7 +607,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 30 | 21 | 4 | 5 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 31 | 21 | 9 | 1 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -633,7 +634,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener baru: tabel | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Data: harga harian | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Backtest: tripwire rilis indikator (ERRORS M553) | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
-| Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 39 | 0 | 37 | 2 | 0 | 0 |
+| Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 39 | 0 | 39 | 0 | 0 | 0 |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE | 2 | 0 | 1 | 1 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
@@ -3474,7 +3475,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1245` | At 125% zoom a line of the rows showed over a head that stays | `d5de1b11e`, `34741caea` | live | M1245 | 1 |
 | `errors/M1249` | The audit of the new Screener's page: Tab order, marked fields, phone rows, roles and names, contrast, breaks | `759ea3508`, `34741caea` | live | M1249 | 1 |
 
-### New Screener: the page (a lab tab) and its way to the figures (30)
+### New Screener: the page (a lab tab) and its way to the figures (31)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -3501,11 +3502,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1507` | The AI Screener: questions read wrong without a word | `a81cb2412` | live | M1507 | 0 |
 | `errors/M1512` | The new Screener: two brokers' columns under one head | `03b36a35b` | beta | M1512 | 0 |
 | `errors/M1513` | The AI Screener: a stock with unadjusted prices without a mark | `03b36a35b` | beta | M1513 | 0 |
-| `errors/M1517` | The Screener's page did not send the comparison with a stock's own past | `8274d5920` | branch | M1517 | 0 |
-| `errors/M1518` | Institutions minus retail against its own past was empty for every stock | `914ca7355` | branch | M1518 | 0 |
-| `errors/M1514` | The AI Screener: an event said to lie in the past looked for 5 candles back, a name of the form in its note | `6e7e8935b` | branch | M1514 | 0 |
-| `errors/M1515` | The AI Screener: an indicator chosen after an @ taken for the stock EDGE | `6e7e8935b` | branch | M1515 | 0 |
-| `errors/M1516` | The Screener's engine does not watch a file its image copies | `da28cab7b` | branch | M1516 | 0 |
+| `errors/M1517` | The Screener's page did not send the comparison with a stock's own past | `8274d5920` | beta | M1517 | 0 |
+| `errors/M1540` | The chart of a pattern did not show: rows without lines were taken for whole | `b5932964f` | branch | M1540 | 0 |
+| `errors/M1518` | Institutions minus retail against its own past was empty for every stock | `914ca7355` | beta | M1518 | 0 |
+| `errors/M1514` | The AI Screener: an event said to lie in the past looked for 5 candles back, a name of the form in its note | `6e7e8935b` | beta | M1514 | 0 |
+| `errors/M1515` | The AI Screener: an indicator chosen after an @ taken for the stock EDGE | `6e7e8935b` | beta | M1515 | 0 |
+| `errors/M1516` | The Screener's engine does not watch a file its image copies | `da28cab7b` | beta | M1516 | 0 |
 | `errors/M1510` | The AI Screener: a part of the question left out without a word, and no answer to what was used | `75cec0fdb` | beta | M1510 | 0 |
 | `errors/M1511` | The Screener's filter bar on two lines on a laptop | `d421c1987`, `8a366121b` | beta | M1511 | 0 |
 
@@ -3711,7 +3713,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261227-crypto-audit/agent1-A2` | Liquidations shown as zero ('None') on days the source had no data at all | `a9ff14553` | beta | M1525 | 0 |
 | `agents_20261227-crypto-audit/agent1-A3` | One missing Binance daily file stops all later corrections of that coin, silently and for good | `a9ff14553` | beta | M1526 | 0 |
 | `agents_20261227-crypto-audit/agent1-A5` | A newly listed futures contract loaded in its first month never gets its monthly funding file | `a9ff14553` | beta | M1526 | 0 |
-| `agents_20261227-crypto-audit/agent1-A6` | No alarm when the price cron itself dies or never runs | `654adac3c` | branch | M1537 | 0 |
+| `agents_20261227-crypto-audit/agent1-A6` | No alarm when the price cron itself dies or never runs | `654adac3c` | beta | M1537 | 0 |
 | `agents_20261227-crypto-audit/agent2-A2-1` | A candle summed from 5-minute rows of which some have no taker buy shows the partial sum as the whole candle (today's futures CVD, taker buy/sell, HAKA/HAKI; Open Interest Flow sho | `a9ff14553` | beta | M1521 | 0 |
 | `agents_20261227-crypto-audit/agent2-A2-2` | Futures figures never turn 'late' when Binance is silent: the heartbeat time is the service's own clock | `a9ff14553` | beta | M1523 | 0 |
 | `agents_20261227-crypto-audit/agent2-A2-3` | The price badge says 'Live' while every TradingView socket is down | `a9ff14553` | beta | M1523 | 0 |
@@ -3745,7 +3747,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261227-crypto-audit/agent5-F13` | Liquidations 'USDT' is coins times the candle's closing price, not the value liquidated | `a9ff14553` | beta | M1527 | 0 |
 | `agents_20261227-crypto-audit/agent5-F15` | DV17 Style tab names the green colour 'Net buy' although green marks SELLING absorbed (net selling) | `a9ff14553` | beta | M1527 | 0 |
 | `agents_20261227-crypto-audit/agent5-F16` | Short Accounts (and Long/Short 'Short %') bars are GREEN for more short, while Liquidations' info promises green is always long and red always short | `a9ff14553` | beta | M1527 | 0 |
-| `errors/M1538` | Two red checks on main that no change of the day had caused | `654adac3c` | branch | M1538 | 0 |
+| `errors/M1538` | Two red checks on main that no change of the day had caused | `654adac3c` | beta | M1538 | 0 |
 
 ### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (2)
 
@@ -3758,7 +3760,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1362 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1363 |
 | `fixed` | diuji ulang agen lain: beres | 459 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3766,9 +3768,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 168 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 252 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 253 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 120 |
-| **Total** | | **2406** |
+| **Total** | | **2408** |
 
 Dari 168 baris `open`, 101 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

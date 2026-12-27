@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-27 — `asset-indicator-worker` `0efca979`, leaner and without the chart patterns; the branch of stage 1 to `main` (EXEC-AI-TRADER)
+
+- **The user's go (2026-12-28 WIB):** "setuju dengan penghematan, pattern scan kita takeout dulu entirely. fix it / gabung ke main, buat ai gateway di branch", to "Boleh saya pasang versi hemat ini ke `asset-indicator-worker` di `dev`, lalu menggabungkan tahap 1 ke `main` (situs beta akan terpasang ulang,
+  tampilannya tetap sama), dan mulai membangun `ai-gateway` di branch tanpa memasangnya?".
+- **`asset-indicator-worker` `0efca979`** SUCCESS 21:50 UTC (it was `c139b739`): the contract kept as columns, an indicator let go as soon as it is read, the chart-pattern scan out, the heap capped at 256 MB and cleared by one thread. In a sandbox beside the version before: 592 to 307 MB, 12.6 to 9.0 s of
+  processor per 5-minute candle; 13,113 pieces of the sheets at nine moments, none differs but the patterns (apps/asset-indicator-worker/README.md "What it costs"). The upload was of a commit without 5 newer commits of `main`; none of them changes a file of its image.
+@@LEAN@@
+- **`main`:** brings the worker, `terminal/src/data/derivativeRows.ts` (the pure part of the contract's rows, moved out of `derivatives.ts` without a change), terminal-api's list of service accounts and the records. The beta (`edge-bff`) deploys from it and looks the same; terminal-api is a CLI upload and stays.
+- **What the live site sees:** nothing. **Rollback:** the worker to `c139b739`; the beta to the commit before.
+
 ## 2026-12-27 — EXEC-AI-TRADER stage 1: the new private service `asset-indicator-worker` `c139b739` in `dev`, `terminal-api` `501317b7`
 
 - **The user's go (2026-12-28 WIB):** "Ok", to "Boleh saya jalankan keempat langkah pemasangan itu di `dev`?": a read-only account, `terminal-api` of the beta deployed again, one new service closed to the internet, its figures against EDGE's; asked with what the live site sees (nothing).
@@ -16,6 +26,25 @@
 - **Size on Railway** in its first 10 minutes: 440 to 675 MB (the most right after a closed 5 minutes), 0.5 to 0.9 of a processor for the minute of a new candle and nothing between.
 - **IaC:** `.railway/railway.ts` by hand (`config pull --force` rewrites the whole file, M341).
 - **Rollback:** the service `asset-indicator-worker` off; then its variable off `terminal-api`. The account may stay.
+
+## 2026-12-27 — UD968: a pattern's lines asked for again (ERRORS M1540); `screener-table-beta` `68ed8ee5`
+
+- **The user's go (2026-12-27):** "Oke, boleh pasang", to "Boleh saya pasang perbaikan kartu chart ke mesin Screener beta sekarang?".
+- **`screener-table-beta` `68ed8ee5`** SUCCESS 21:23 UTC (CLI upload of the paths its Dockerfile copies at `19bef72eb`, named in its message; it was `a5802239`, made from `eb2dedbe9`: `patterns.ts` alone differs). The table of its volume was used at once, nothing worked out anew; the beta's edge-bff sent the scans again 40 s later.
+- **Read back** (`past_check.py`): 60 of 60 patterns have their lines on 1D, 4h, 1h and 15m, in 6 ms; the 67 comparisons as before.
+- **What the live site sees:** nothing. **Rollback:** `a5802239`.
+
+## 2026-12-27 — UD948, UD949, UD957: figures against a stock's own past, the sentence of a condition, the chart of a pattern; the beta (`edge-bff` `27f5053b`, `screener-table-beta` `a5802239`) on `eb2dedbe9`, `terminal-publisher` `24c4a9a0`
+
+- **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang ke beta sekarang, termasuk publisher yang dipakai bersama situs live?", asked with the four parts, what each does, and that the publisher serves the live site too.
+- **Sync (20:51 UTC):** `origin/main` `b63d72578` merged; nothing WAITING or BUILDING. Tests on the merged result: terminal-publisher 456, the engine 54, the page stages 16, the generated files 54.
+- **1. `screener-table-beta` `a5802239`** SUCCESS 20:53 UTC (CLI upload of the paths its Dockerfile copies; it was `934b8aa6`). It answered at once from the table of before and made its own by 21:04: 865 stocks, 23,717 series, 765 MB, 600 s of work (nothing kept: the figures' code is new).
+- **2. `main` `b63d72578` to `eb2dedbe9`** (fast-forward, 20:54 UTC): **`edge-bff` `27f5053b`** and **`telegram-monitor` `f034c057`** (one new file name in its messages) SUCCESS; `/version` `eb2dedbe9`, `/ready` 200.
+- **3. `terminal-publisher`**, two uploads: `ee180b05` (20:54) held this work without UD673's daily check, for what `b91ee81c` ran had been guessed (ERRORS M1541); **`24c4a9a0`** SUCCESS 20:55:52 holds both: its files against `bc140bce9`, the commit of `b91ee81c`, differ by `8274d5920` alone. Nothing ran in between. **One daily run** (Run Now, 20:57 to 21:01, 264.6 s): done, no failed family, **1 file written**, `tradeflow-long` (160 sessions, 901 stocks, 2.15 MB); `tradeflow` unchanged.
+- **Read back from the engine** (`verification/screener/new_screener/past_check.py`, on the table made after that run): all 67 comparisons of the 23 indicators have figures (the four aggressive ones against 120 days among them), each answered within 10 ms; seven series hold nothing, FL48's top 10 and foreign and FL28's 60 days, as on the author's machine. **The lines of a pattern: 0 of 60 on each timeframe**, so the card with its chart does not show yet (ERRORS M1540; the fix waits for its go). The table made after the publisher's run took 45 s.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `b756a2be` stays, its data files as before).
+- **Not verified:** the pages as the signed-in admin.
+- **Rollback:** redeploy `edge-bff` `56af297a`, `screener-table-beta` `934b8aa6`, `terminal-publisher` `b91ee81c`; `tradeflow-long` may stay, no other reader names it.
 
 ## 2026-12-28 — UD965: the watched files of `screener-table`; and the move of `live` of 27 December, 17:22 UTC, written down by another session
 

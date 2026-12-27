@@ -119,12 +119,15 @@ export function gone(xs: Off[], all: boolean, last: boolean, wide: boolean, labe
 export function waiting(left: number, id: boolean): string {
   return `<div class="nw"><button type="button" class="btn primary ready" data-a="now" aria-keyshortcuts="Alt+S"${left ? '' : ' disabled'}>${PLAY}<span>Screen now</span><kbd>Alt+S</kbd></button><span>${left ? id ? `Syarat berubah, belum dihitung ulang. ${left} syarat tersisa.` : `The conditions changed and are not screened yet: ${left} left.` : id ? 'Semua syarat dihapus. Kembalikan salah satu, atau tulis pertanyaan baru.' : 'Every condition is off. Put one back, or ask a new question.'}</span></div>`;
 }
-export const OPEN = '<button type="button" class="btn sm" data-a="open">Open in Screener</button>';
-interface Seen { wide: boolean; logo: (t: string) => string | null; sort?: SortKey[] }
+/** whether the Screener can hold the screen of an answer: stocks like another have no conditions, and a ranking alone that found nothing would leave a screen of every stock */
+const holds = (s: Screen) => !s.words.like && (forScreener(s).conds.length > 0 || !s.ask.rank && s.words.stocks.length > 0);
+/** under an answer that is a screen: kept as one of the person's own (save.ts), and opened in the Screener. `kept`: the name it was saved under; in the small panel and on a phone in one word, so that the row stays one line */
+export const acts = (kept: string | undefined, wide: boolean) => `<span class="act">${kept ? `<span class="kp" role="status" title="Saved as ${esc(kept)}">${svg('M3.5 8.5l3 3 6-7')}<span>${wide ? `Saved as <b>${esc(kept)}</b>` : 'Saved'}</span></span>` : `<button type="button" class="btn sm" data-a="save" aria-haspopup="dialog"${wide ? '' : ' aria-label="Save screen"'}>Save${wide ? ' screen' : ''}</button>`}<button type="button" class="btn sm" data-a="open">Open in Screener</button></span>`;
+interface Seen { /** the name this answer was saved under */ kept?: string; wide: boolean; logo: (t: string) => string | null; sort?: SortKey[] }
 const stocks = (s: Screen, o: Seen): Rows<Row> => { const pat = !!patOf(s);
   return { cols: columns(s, o.wide, o.logo), all: ordered(s), first: s.answer.like?.row ? { ...s.answer.like.row, cells: { ...Object.fromEntries(Object.entries(s.answer.like.v).map(([k, v]) => [k, { ok: true, v, ago: null }])), like: { ok: true, v: null, ago: null } } } : undefined,
-    row: r => `data-t="${esc(r.t)}" tabindex="0" title="${pat && shown(s, r) ? `Open the pattern of ${esc(r.t)} in Pattern Scan` : `Open ${esc(r.t)} in the Terminal`}${r.note ? `. ${esc(r.note)}` : ''}"`, foot: s.words.like ? '' : OPEN } };
-export const table = (s: Screen, o: Seen & { last: boolean; id: boolean }): string => s.answer.rows.length ? grid(stocks(s, o), o.wide ? 8 : 6, o.sort) : none(s, o.id, o.last);
+    row: r => `data-t="${esc(r.t)}" tabindex="0" title="${pat && shown(s, r) ? `Open the pattern of ${esc(r.t)} in Pattern Scan` : `Open ${esc(r.t)} in the Terminal`}${r.note ? `. ${esc(r.note)}` : ''}"`, foot: holds(s) ? acts(o.kept, o.wide) : '' } };
+export const table = (s: Screen, o: Seen & { last: boolean; id: boolean }): string => s.answer.rows.length ? grid(stocks(s, o), o.wide ? 8 : 6, o.sort) : none(s, o.id, o.last) + (holds(s) ? acts(o.kept, o.wide) : '');
 /** all the stocks of an answer, or those whose code or name has `q` */
 export const allStocks = (s: Screen, q: string, o: Seen): Lay => lay({ ...stocks(s, o), ...(q ? { keep: (r: Row) => `${r.t} ${r.name}`.toLowerCase().includes(q) } : {}) }, o.sort);
 type Dayed = { stock: string; words: Told; found: Days };

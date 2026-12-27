@@ -62646,7 +62646,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62676,6 +62676,31 @@
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "fix_commits": [
+    "b5932964f"
+   ],
+   "from": "fix",
+   "key": "errors/M1540",
+   "finding_id": "M1540",
+   "title": "The chart of a pattern did not show: rows without lines were taken for whole",
+   "errors": [
+    "M1540"
+   ],
+   "finding": "ERRORS M1540 symptom.",
+   "fix_note": "apps/screener-table/src/patterns.ts heldAs",
+   "author_test": "By its author only: service.test.ts.",
+   "recheck_action": "After a deploy of the engine alone and then of edge-bff: GET /v1/patterns names every timeframe whole, and verification/screener/new_screener/past_check.py draws 60 of 60 on each; the card shows on the page.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1540"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
     "914ca7355"
    ],
    "from": "fix",
@@ -62696,7 +62721,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62721,7 +62746,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62746,7 +62771,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62859,7 +62884,7 @@
     "914ca7355"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: past.test.ts, table.test.ts, 536,030 figures of 22 real stocks compared, a full round on real broker days.",
    "status": "to_check",
    "open_row": "",
@@ -62884,7 +62909,7 @@
     "8274d5920"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: say.test.ts (every filter, operator and choice), looked at in five sizes.",
    "status": "to_check",
    "open_row": "",
@@ -62909,7 +62934,7 @@
     "914ca7355"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: past.mjs and the older sets on the model.",
    "status": "to_check",
    "open_row": "",
@@ -62934,7 +62959,7 @@
     "914ca7355"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pat-tip.test.ts, test_ai_screener.py, test_ai_screener_browser.py, compared with the mock-up.",
    "status": "to_check",
    "open_row": "",
@@ -62942,6 +62967,31 @@
    "recheck_action": "",
    "tested_out_by": "none",
    "evidence": "apps/edge-bff/ai_screener/src/pat-tip.ts",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/ai-screener-save",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "ai-screener-save",
+   "title": "The AI Screener: an answer saved as one of the person's own screens",
+   "finding": "To check (UD969): (1) a saved answer, opened from Saved in the Screener, finds the stocks of the answer, joined conditions, stocks left out, comparisons with the past and an average among them; (2) a ranking and \"as much as BBCA\" say in the dialog what is saved; (3) the plan's number of screens, a full account and a name used again are refused or told as in the Screener; (4) a screen saved here is on another device of the account; (5) keyboard alone, the window of all rows behind the dialog, dark, 360 px; (6) saving in the Screener itself works as before.",
+   "errors": [],
+   "fix_commits": [
+    "2c90c30b6"
+   ],
+   "fix_note": "",
+   "runs_on": "none",
+   "author_test": "By its author only: save.test.ts, test_ai_screener_browser.py, test_screener2_browser.py.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "none",
+   "evidence": "apps/edge-bff/ai_screener/src/save.ts",
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
@@ -62959,7 +63009,7 @@
     "8274d5920"
    ],
    "fix_note": "",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_trade_flow.py.",
    "status": "to_check",
    "open_row": "",
@@ -63251,7 +63301,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
@@ -65873,7 +65923,7 @@
    "recheck": [],
    "tested_out_by": "none",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
@@ -65886,8 +65936,8 @@
    "finding_id": "stage 1",
    "title": "Every EDGE indicator of a coin per timeframe, beside its own last 30 days",
    "errors": [],
-   "finding": "To check: the readings against the legend of the Terminal on the beta by eye; the contract's indicators at 4h and 1D; the chart patterns; a contract late, corrected or silent; Redis or terminal-api away and back; a coin added and removed; the words of the text sheet; the memory over days.",
-   "fix_note": "apps/asset-indicator-worker, apps/edge-bff/terminal/src/data/derivativeRows.ts",
+   "finding": "To check: the readings against the legend of the Terminal on the beta by eye; the contract's indicators at 4h and 1D; a contract late, corrected or silent; Redis or terminal-api away and back; a coin added and removed; the words of the text sheet; the memory over days.",
+   "fix_note": "apps/asset-indicator-worker, apps/edge-bff/terminal/src/data/derivativeRows.ts; leaner 2026-12-28",
    "author_test": "By its author only: npm test (38), 17 values against an own calculation in Python on real candles of three coins, 11 coins at real size, the Terminal's suite (2,652); in dev 27 of 27 comparisons with the database's rows, funding and liquidations among them.",
    "recheck_action": "",
    "step8_fate": null,
