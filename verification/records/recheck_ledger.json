@@ -62591,6 +62591,31 @@
    "from": "fix",
    "area": "Cek 25 Des: Umum (Screener, Backtest, rumus, akses, regresi)",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1525"
+  },
+  {
+   "key": "feature/trade-flow-investor-split",
+   "execution": "EXEC-STOCKBIT-FLOW",
+   "area": "Trade flow table (database)",
+   "run": "",
+   "finding_id": "F5",
+   "title": "The foreign and domestic split of the trade flow, aggressive and passive, in IDX_Stock_Flow_Daily",
+   "finding": "To check: foreign plus domestic equals the total on each side; aggressive plus passive of an investor type equals the broker table's buying and selling; a row without a split is NULL and never 0; a half split, a foreign figure above the total and a written domestic figure are refused; a load of the split changes neither the total nor ingestion_time (the publisher republishes nothing); the round's daily step still inserts; the catalog's texts.",
+   "errors": [],
+   "fix_commits": [
+    "24dd56f80"
+   ],
+   "fix_note": "database/migrations/20261227_110_idx_stock_flow_daily_investor_split.sql, verification/stockbit_intraday_flow/load_investor_flow.py",
+   "runs_on": "branch",
+   "author_test": "By its author only, on a throwaway PostgreSQL 18: 884,658 rows of the total and 330,286 of the split loaded, a second load wrote 0, three wrong writes refused, an insert as the daily step makes it accepted.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-STOCKBIT-FLOW, F5; verification/stockbit_intraday_flow/README.md",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

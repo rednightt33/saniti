@@ -143,6 +143,14 @@ All 258 checked (`check_investor_flow.py`, 330,286 stock-dates): the value diffe
 Rp 2,937 trillion. The files are kept under `backup/stockbit_investor_flow/` of the bucket `terminal-display` (258, read back equal);
 `backup_investor_flow.py restore DIR` brings them back.
 
+**Into the table (prepared 2026-12-27, not applied, UD821):** migration `20261227_110` and `load_investor_flow.py`, one table with the
+total; domestic is computed there. Domestic passive buying = the total's sell side minus foreign passive buying (each trade has one buyer).
+**What a raw trade also holds** (read 2026-12-27, one trade of 2026-12-23): time, price, the broker code of buyer and seller with the investor type,
+and both order numbers. So who took the offer by broker, who absorbed whom, and the size of a whole order cut into many trades can be
+computed, but only from the raw trades; the pull kept none of these, and about 3,200 requests a date for the foreign passive trades alone are far above
+today's limit. **From the 258 files:** on stock-days of Rp 10 billion or more with a foreign net of 5 % or more of the value, foreign net
+and foreign aggressive net point opposite ways on 1,938 of 24,741 (7.8 %).
+
 ## The pulled foreign flow, cross-checked (the user 2026-12-25: "lakukan pengecekan untuk data yang sudah diinjak so far")
 
 144 dates (2026-06-02 to 2026-12-23), 182,414 stock-dates: 124,390 of stocks (four letters), 58,024 of warrants and other codes.
