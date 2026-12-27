@@ -644,6 +644,7 @@ await step('SC4 the daily nets of a group are asked for by Participants and f1 C
   a = (await set('')).asks; must(a.group === b0.group + 1 && a.whole === b0.whole + 1 && !WAIT.test(await text('#card-f2 [data-body]')), `from Participants: ${a.group - b0.group} asks`);
 });
 await step('SC2 the three switch cards at every laptop width and a phone: one line or two, alike on every card, on one left edge, nothing past the card', async () => {
+  await open();                                                       // its own page: it leaned on the step before it
   const bad = [];
   for (const w of [390, 800, 1152, 1184, 1216, 1248, 1280, 1312, 1344, 1366, 1376, 1408, 1440, 1472, 1504, 1536, 1920]) {
     await page.setViewportSize({ width: w >= 1000 ? w - 56 : w, height: 900 }); await settle(260);
