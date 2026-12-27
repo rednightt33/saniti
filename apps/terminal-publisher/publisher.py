@@ -149,7 +149,7 @@ Objects (all under v1/; <sha> is the sha256 of the object's gzip bytes, ERRORS M
                                    Feature 05 on one trade date, one file per broker date from BROKER_DAYS_FROM (EXEC-
                                    BROKER-PNL BP-SVC: the broker-pnl-worker reads them all, the screener-worker the newest
                                    BROKER_DAY_SESSIONS; verification/screener/P4_BROKER_DAYS.md); state.json
-                                   `broker_days_checked_at`, `broker_files_checked_at`, `broker_day_stamps` and `intraday_off` are the publisher's own (terminal-api
+                                   `broker_days_checked_at`, `broker_files_checked_at`, `broker_day_stamps`, `intraday_off` and `daily_off` are the publisher's own (terminal-api
                                    does not serve them).
                                    `intraday-{tf}` (EXEC-MULTI-TIMEFRAME F1, user go 2026-12-07; UD176 A): one per intraday
                                    timeframe with bars per year, the newest INTRADAY_XSECTION_BARS bars of every published
@@ -223,6 +223,7 @@ import sector
 import corp_actions
 import broker_pnl
 import leaderboard
+import price_scale
 import trade_flow
 import volatile
 
@@ -1947,6 +1948,7 @@ class Publisher:
         # through (run()), and the daily report's actions that need attention
         self.basis_cache, self.basis_through, self.basis_report, self.basis_breaks = {}, None, [], []
         self.intraday_off = []                              # the sessions off the daily scale (intraday_scale)
+        self.daily_off = []                                 # the daily candles adjusted twice (daily_scale)
         self.bytes = 0
         self.xsection = {}                                  # the index written into state.json (run())
         self.xsection_failed = []                           # xsection files whose rebuild failed (their entry kept)
@@ -2155,6 +2157,22 @@ class Publisher:
         log('planning', step='intraday', series=len(todo), full=full, timeframes=timeframes,
             without_bars_per_year=unknown, seen_before=previous.isoformat() if previous else None)
         return todo, timeframes, seen
+
+    def daily_scale(self, changed, listed):
+        """ERRORS M1502: the daily candles that carry an action twice, of the stocks whose price files change this run (`changed`:
+        their ticker-years) and of `listed`, the last run's result (price_scale.py). A check that cannot run keeps what was listed."""
+        since = {}
+        for ticker, year in [*changed, *((x['ticker'], int(x['date'][:4])) for x in listed)]:
+            since[ticker] = min(f'{year}-01-01', since.get(ticker, f'{year}-01-01'))
+        try:
+            if not since or not self.conn.execute(trade_flow.PROBE_SQL).fetchone()[0]:
+                return listed if since else []
+            found = price_scale.check(lambda sql, params: self.conn.execute(sql, params).fetchall(), since)
+        except psycopg.Error as e:
+            log('daily_scale_skipped', error=type(e).__name__)
+            return listed
+        log('daily_scale', stocks=len(since), off=len(found))
+        return found
 
     def intraday_scale(self, series, listed):
         """ERRORS M1477: the sessions of `series` (intraday_plan's, from their first changed bar on) and of `listed` (the
@@ -3002,6 +3020,9 @@ class Publisher:
                 price_breaks=len(self.basis_breaks),
                 **{k: sum(1 for x in self.basis_report if x['status'] == k) for k in ('pending', 'unresolved')},
                 raw_price=sum(1 for x in self.basis_report if x['price'] == 'raw'))
+        self.daily_off = state.get('daily_off') or []
+        if mode == 'daily':
+            self.daily_off = self.daily_scale([(t, y) for d, t, y, _ in todo if d == 'price' and kind.get(t) == 'stock'], self.daily_off)
         log('plan', mode=mode, files=len(todo), fi_files=len(fi_todo), window=[self.first_year, self.last_year],
             price_first_year=self.price_first_year, broker_first_year=self.broker_first_year, data_through=through)
         self.step('files')
@@ -3146,6 +3167,7 @@ class Publisher:
             # EXEC-SCREENER-FLOW-CANDLES P4: publisher-private (terminal-api STATE_FIELDS does not serve them)
             'broker_days_checked_at': self.broker_days_checked_at, 'broker_day_stamps': self.broker_day_stamps,
             'broker_files_checked_at': self.broker_files_checked_at, 'intraday_off': self.intraday_off,
+            'daily_off': self.daily_off,
             'finished_at': self.finished_at}).encode(), 'application/json')
         self.step('cleanup')
         log('done', mode=mode, files_planned=len(todo), files_written=self.written, mb=round(self.bytes / 1e6, 2),
@@ -4135,18 +4157,21 @@ def notify_broker_behind(run_day):
     post_notify({'source_table': 'Terminal_Broker_Freshness', 'execution_id': f'terminal-{run_day}'}, 'broker_behind_notify')
 
 
-def notify_basis(run_day, items, breaks=(), intraday=()):
+def notify_basis(run_day, items, breaks=(), intraday=(), daily=()):
     """EXEC-BACKTEST-REVAMP P9.4 (user 2026-11-16, option A: "laporan harian (log dan Telegram)"): ask telegram-monitor
     (source Broker_Basis_Report) once per day to list the recent corporate actions whose broker basis needs attention:
     pending (too few sessions after the ex date yet), unresolved, or a published close not reloaded after the action
     (ERRORS D22: the price history needs its pull again). Facts only: tickers, dates and enumerations, at most
     BASIS_REPORT_MAX items with the total. Stage C2 (lens 2 F7): the id carries a digest of the list, so a later run the
     same day sends a changed list and the same list once."""
-    listed = {'items': items, 'breaks': list(breaks), **({'intraday': list(intraday)} if intraday else {})} if breaks or intraday else items
+    more = {**({'intraday': list(intraday)} if intraday else {}), **({'daily': list(daily)} if daily else {})}
+    listed = {'items': items, 'breaks': list(breaks), **more} if breaks or more else items
     digest = hashlib.sha256(json.dumps(listed, separators=(',', ':'), sort_keys=True).encode()).hexdigest()[:8]
     details = {'date': run_day, 'total': len(items), 'items': items[:BASIS_REPORT_MAX]}
     if breaks:                       # ERRORS M668: the open price breaks (price_scale_break), in the same message
         details.update(breaks=list(breaks)[:BASIS_REPORT_MAX], breaks_total=len(breaks))
+    if daily:                        # ERRORS M1502: the daily candles adjusted twice, in the same message
+        details.update(daily=list(daily)[:BASIS_REPORT_MAX], daily_total=len(daily))
     if intraday:                     # ERRORS M1477: the intraday sessions off the daily scale, in the same message
         details.update(intraday=list(intraday)[:BASIS_REPORT_MAX], intraday_total=len(intraday))
     post_notify({'source_table': BASIS_SOURCE, 'execution_id': f'broker-basis-{run_day}-{digest}', 'details': details},
@@ -4361,8 +4386,11 @@ def main(argv):
     if mode == 'daily' and (pub.broker_behind or 0) >= 1 and stale_alert_due(started):
         notify_broker_behind(started.astimezone(WIB).date().isoformat())
     # P9.4: the recent actions whose broker basis needs attention, once a day (telegram-monitor keeps one per date)
-    if mode == 'daily' and (pub.basis_report or pub.basis_breaks or pub.intraday_off):
-        notify_basis(started.astimezone(WIB).date().isoformat(), pub.basis_report, pub.basis_breaks, pub.intraday_off)
+    # a session listed for its daily candle is not listed for its intraday bars too: they are the right ones
+    wrong = {(x['ticker'], x['date']) for x in pub.daily_off}
+    intraday = [x for x in pub.intraday_off if (x['ticker'], x['date']) not in wrong]
+    if mode == 'daily' and (pub.basis_report or pub.basis_breaks or intraday or wrong):
+        notify_basis(started.astimezone(WIB).date().isoformat(), pub.basis_report, pub.basis_breaks, intraday, pub.daily_off)
     # EXEC-SCREENER: a failed xsection file fails the run visibly once everything else is published (exit 3); so does a
     # reference file whose content-keyed copy failed (EXEC-MU-RUNTIME T5; its fixed-key copy was written)
     # EXEC-RADAR R5 (QA 2026-11-14), EXEC-OVERVIEW: a page build or put that failed is a partial publication too (file

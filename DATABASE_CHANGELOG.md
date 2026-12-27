@@ -1,5 +1,22 @@
 # Database changelog
 
+## 2026-12-27 — UD672: seventeen daily candles adjusted twice written right, and what is computed from them (ERRORS M1502)
+
+- **The user's go (2026-12-27):** "Perbaiki candle harian", to "Boleh saya perbaiki 17 candle harian itu dan menambahkan pengecekan hariannya?", asked with the examples, the twelve stocks, that the indicators and sector figures are calculated again and that a Backtest on these stocks can change a little.
+- **`Price_Stock_Indonesia_IDX`**, `verification/price_gap_0917/jobs/daily_scale_job.py` (dry run, then written 13:31 UTC): 17 of 17 rows: open, high, low, close and `market_cap` times the factor, `volume` divided by it. SDRA 2024-03-15, 03-28, 04-18 (1.048, 1.048, 1.044), PUDP 2024-06-28 (2), GMFI 2024-12-17, 12-18 (1.032), BEEF 2025-05-21, 05-22 (1.14), MINA 2025-07-03 (1.238), BUVA 2025-10-29 (1.157), CSIS 2025-12-17, 12-18 (1.057), WGSH 2026-03-31 (2), CNMA 2026-04-09 (1.02), ELPI 2026-07-01 (1.196), PEGE 2026-07-02 (1.049), SPMA 2026-07-03 (1.3). The old rows: `migration_archive.index_feature_rows`, snapshot `020a3101-8fb6-47ae-90ed-9a0baa0b7062`, source `Price_Stock_Indonesia_IDX`.
+- **Feature 01** by its worker; **Feature 04** by `verification/universe_63/f04_job.py` (`claim_repair`; the dry run differs from the stored rows from the written date on and not before): the 12 stocks, 20,548 rows, every close equal to the price, the queue 934 DONE.
+- **`Feature_08_Group_Daily`** from 14 March 2024, `verification/sector_analysis/db/backfill/backfill_job.py` (dry run without a difference; written 13:51 to 13:54 UTC, a commit per date): 662 dates, 46,340 rows, VERDICT APPLY_OK. Read back on four dates against the rows before: only groups that hold one of the 12 stocks move, with IHSG and the groups whose index they carry into. Logistics & Deliveries on 1 July 2026 -6.76% to -1.51% (ELPI), Transportation & Logistic -4.00% to -1.41%, Software on 31 March 2026 -4.42% to -1.18% (WGSH), IHSG by 0.02 points at the most. Four starts of this job before it wrote nothing (ERRORS M1501).
+- **`DATABASE_SCHEMA.md`:** unchanged. **Logs:** `verification/daily_scale_20261227/`.
+
+## 2026-12-27 — UD671: twelve more intraday sessions on the daily scale, three of the first twenty put back (ERRORS M1477, M1502)
+
+- **The user's go (2026-12-27):** "Perbaiki 25 hari", to "Perbaiki juga 25 hari itu?".
+- **`price_stock_idx_intraday`**, `verification/price_gap_0917/jobs/intraday_scale_job.py`, dry run, then written 13:14 UTC: 12 sessions (137 bars). 13 of the 25 refused (`daily_is_off` 12, `judge_unclear` 1): their intraday bars are right and the daily candle is not. **Put back** as they were before the write of 12:25 UTC (103 bars): PUDP 2024-06-28, WGSH 2026-03-31, SPMA 2026-07-03, for the same reason. The rows replaced: `migration_archive.index_feature_rows`, snapshot `d77e1a50-1b93-4a76-a935-b836d609678e`.
+- **The features:** 26 series calculated again (Feature 01 intraday 89,973 rows, Feature 04 intraday 126,769), none failed.
+- **Read back, all 45 sessions of the two rounds:** 29 equal their daily candle in high, low and close; 16 differ by the factor of a wrong daily candle, not written (UD672).
+- **Published:** the publisher by hand, done 13:22 UTC: 30 files, no failed family. Its check lists four sessions (their daily candle is the wrong one, UD672).
+- **Logs:** `verification/new_listings_20261227/scale2_dry.log`, `scale2_apply.log`.
+
 ## 2026-12-27 — EXEC-LIVE-PARITY stage 5: what each plan opens on the live site (the new Screener's rights; Leaderboard, Broker P&L and Pattern Scan for Paid)
 
 - **The user's go (2026-12-27):** "Mulai pasang ke live", with the order named ("Pindahkan situs live ke versi beta, lalu buka hak Paid di database").

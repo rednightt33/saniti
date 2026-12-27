@@ -140,7 +140,7 @@ ikut diterbitkan sendiri sejak 27 Desember 2026 (ERRORS M1473), jadi mode tangan
 | Overview, Watchlist, Sector Analysis | penerbitan pertama sesudah harga masuk | sama |
 | Corporate Actions | putaran corporate action berikutnya | - |
 | Radar | - | sesudah saham itu punya 5 hari bursa |
-| Pattern Scan | sesudah candle-nya cukup (sekitar 40 sampai 60 hari) | - |
+| Pattern Scan | sesudah punya 50 candle harian | - |
 | Harga live | hari bursa berikutnya (daftarnya dibaca 08:30 WIB) | - |
 | Intraday | sesudah loader 17:30 WIB, lalu penerbitan 19:00 WIB | - |
 

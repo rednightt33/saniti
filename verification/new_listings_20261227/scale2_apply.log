@@ -1,0 +1,38 @@
+JOB_DECLARED db_long_job
+Starting Container
+OUT {"event": "session", "ticker": "PALM", "date": "2024-03-13", "verdict": "rescale", "judged": "intraday_is_off", "factor": 1.0357692554581446, "bars": {"1h": "7/7", "4h": "2/2"}, "volume_to_daily": {"1h": 0.9999, "4h": 0.9999}}
+OUT {"event": "session", "ticker": "PALM", "date": "2024-03-14", "verdict": "rescale", "judged": "intraday_is_off", "factor": 1.0357692554722704, "bars": {"1h": "7/7", "4h": "2/2"}, "volume_to_daily": {"1h": 1.0, "4h": 1.0}}
+OUT {"event": "session", "ticker": "SDRA", "date": "2024-03-15", "verdict": "daily_is_off", "judged": "daily_is_off", "factor": 0.9541880000001108, "bars": {"1h": "0/6", "4h": "0/2"}, "volume_to_daily": {"1h": 0.9542, "4h": 0.9542}}
+OUT {"event": "session", "ticker": "SDRA", "date": "2024-03-28", "verdict": "daily_is_off", "judged": "daily_is_off", "factor": 0.9541870000057908, "bars": {"1h": "0/7", "4h": "0/2"}, "volume_to_daily": {"1h": 0.9542, "4h": 0.9542}}
+OUT {"event": "session", "ticker": "SDRA", "date": "2024-04-01", "verdict": "rescale", "judged": "intraday_is_off", "factor": 1.0480126012944793, "bars": {"1h": "7/7", "4h": "2/2"}, "volume_to_daily": {"1h": 0.9919, "4h": 0.9919}}
+OUT {"event": "session", "ticker": "SDRA", "date": "2024-04-02", "verdict": "rescale", "judged": "intraday_is_off", "factor": 1.0480126012944793, "bars": {"1h": "6/6", "4h": "2/2"}, "volume_to_daily": {"1h": 0.9998, "4h": 0.9998}}
+OUT {"event": "session", "ticker": "SDRA", "date": "2024-04-18", "verdict": "daily_is_off", "judged": "daily_is_off", "factor": 0.9576269999981963, "bars": {"1h": "0/6", "4h": "0/2"}, "volume_to_daily": {"1h": 0.9577, "4h": 0.9577}}
+OUT {"event": "session", "ticker": "TPMA", "date": "2024-06-03", "verdict": "rescale", "judged": "intraday_is_off", "factor": 1.0873016218060558, "bars": {"1h": "7/7", "4h": "2/2"}, "volume_to_daily": {"1h": 1.0, "4h": 1.0}}
+OUT {"event": "session", "ticker": "UFOE", "date": "2024-12-02", "verdict": "rescale", "judged": "intraday_is_off", "factor": 1.2670015774182677, "bars": {"1h": "7/7", "4h": "2/2"}, "volume_to_daily": {"1h": 1.0, "4h": 1.0}}
+OUT {"event": "session", "ticker": "UFOE", "date": "2024-12-03", "verdict": "rescale", "judged": "intraday_is_off", "factor": 1.2670015773874295, "bars": {"1h": "7/7", "4h": "2/2"}, "volume_to_daily": {"1h": 1.0, "4h": 1.0}}
+OUT {"event": "session", "ticker": "GMFI", "date": "2024-12-17", "verdict": "daily_is_off", "judged": "daily_is_off", "factor": 0.9693650001149101, "bars": {"15m": "0/5", "1h": "0/5", "4h": "0/2"}, "volume_to_daily": {"15m": 0.9694, "1h": 0.9694, "4h": 0.9694}}
+OUT {"event": "session", "ticker": "GMFI", "date": "2024-12-18", "verdict": "daily_is_off", "judged": "daily_is_off", "factor": 0.9693650001149101, "bars": {"15m": "0/5", "1h": "0/5", "4h": "0/2"}, "volume_to_daily": {"15m": 0.9694, "1h": 0.9694, "4h": 0.9694}}
+OUT {"event": "session", "ticker": "GMFI", "date": "2024-12-20", "verdict": "rescale", "judged": "intraday_is_off", "factor": 1.0316031629871534, "bars": {"15m": "1/4", "1h": "1/4", "4h": "1/2"}, "volume_to_daily": {"15m": 1.0, "1h": 1.0, "4h": 1.0}}
+OUT {"event": "session", "ticker": "BEEF", "date": "2025-05-21", "verdict": "daily_is_off", "judged": "daily_is_off", "factor": 0.8771919999878032, "bars": {"1h": "0/7", "4h": "0/2"}, "volume_to_daily": {"1h": 0.8709, "4h": 0.8709}}
+OUT {"event": "session", "ticker": "BEEF", "date": "2025-05-22", "verdict": "daily_is_off", "judged": "daily_is_off", "factor": 0.8771920000117186, "bars": {"1h": "0/7", "4h": "0/2"}, "volume_to_daily": {"1h": 0.8733, "4h": 0.8733}}
+OUT {"event": "session", "ticker": "MINA", "date": "2025-07-03", "verdict": "daily_is_off", "judged": "daily_is_off", "factor": 0.8079099999746153, "bars": {"1h": "0/7", "4h": "0/2"}, "volume_to_daily": {"1h": 0.7955, "4h": 0.7955}}
+OUT {"event": "session", "ticker": "BUVA", "date": "2025-10-29", "verdict": "daily_is_off", "judged": "daily_is_off", "factor": 0.8646330000024087, "bars": {"1h": "0/7", "4h": "0/2"}, "volume_to_daily": {"1h": 0.8634, "4h": 0.8634}}
+OUT {"event": "session", "ticker": "IMJS", "date": "2025-12-08", "verdict": "rescale", "judged": "intraday_is_off", "factor": 1.1202586453231749, "bars": {"15m": "23/23", "1h": "7/7", "4h": "2/2"}, "volume_to_daily": {"15m": 0.9862, "1h": 0.9862, "4h": 0.9862}}
+OUT {"event": "session", "ticker": "CSIS", "date": "2025-12-17", "verdict": "daily_is_off", "judged": "daily_is_off", "factor": 0.9462749999937097, "bars": {"15m": "0/23", "1h": "0/7", "4h": "0/2"}, "volume_to_daily": {"15m": 0.9324, "1h": 0.9324, "4h": 0.9324}}
+OUT {"event": "session", "ticker": "CSIS", "date": "2025-12-18", "verdict": "judge_unclear", "judged": "judge_unclear", "factor": 0.9462750000000001, "bars": {"15m": "0/23", "1h": "0/7", "4h": "0/2"}, "volume_to_daily": {"15m": 0.9375, "1h": 0.9375, "4h": 0.9375}}
+OUT {"event": "session", "ticker": "ELPI", "date": "2026-07-01", "verdict": "daily_is_off", "judged": "daily_is_off", "factor": 0.8361399999980786, "bars": {"15m": "0/23", "1h": "0/7", "4h": "0/2", "5m": "0/65"}, "volume_to_daily": {"15m": 0.8254, "1h": 0.8254, "4h": 0.8254, "5m": 0.8254}}
+OUT {"event": "session", "ticker": "PEGE", "date": "2026-07-02", "verdict": "daily_is_off", "judged": "daily_is_off", "factor": 0.9532519999763772, "bars": {"15m": "0/23", "1h": "0/7", "4h": "0/2", "5m": "0/67"}, "volume_to_daily": {"15m": 0.9469, "1h": 0.9469, "4h": 0.9469, "5m": 0.9469}}
+OUT {"event": "session", "ticker": "CBRE", "date": "2026-10-27", "verdict": "rescale", "judged": "intraday_is_off", "factor": 2.3454962952886014, "bars": {"15m": "4/23", "1h": "0/7", "4h": "0/2", "5m": "19/67"}, "volume_to_daily": {"15m": 0.9973, "1h": 0.9973, "4h": 0.9973, "5m": 0.9973}}
+OUT {"event": "session", "ticker": "CBRE", "date": "2026-10-28", "verdict": "rescale", "judged": "intraday_is_off", "factor": 2.345496295288602, "bars": {"15m": "10/23", "1h": "0/7", "4h": "0/2", "5m": "0/67"}, "volume_to_daily": {"15m": 0.9945, "1h": 0.9945, "4h": 0.9945, "5m": 0.9945}}
+OUT {"event": "session", "ticker": "CBRE", "date": "2026-10-29", "verdict": "rescale", "judged": "intraday_is_off", "factor": 2.3454962952886014, "bars": {"15m": "0/23", "1h": "7/7", "4h": "0/2", "5m": "0/67"}, "volume_to_daily": {"15m": 0.9971, "1h": 0.9971, "4h": 0.9971, "5m": 0.9971}}
+OUT {"event": "restore", "ticker": "PUDP", "date": "2024-06-28", "bars": 5, "closes": ["200.00000000", "200.00000000", "200.00000000", "200.00000000"]}
+OUT {"event": "restore", "ticker": "WGSH", "date": "2026-03-31", "bars": 30, "closes": ["126.00000000", "125.00000000", "126.00000000", "130.00000000"]}
+OUT {"event": "restore", "ticker": "SPMA", "date": "2026-07-03", "bars": 68, "closes": ["160.00004800", "161.53851000", "160.00004800", "160.00004800"]}
+2026-12-27T13:13:16.451129789Z [INFO]  event="intraday_features_timeframe" timeframe="5m" items=2 seconds=4.2
+2026-12-27T13:13:36.198605226Z [INFO]  event="intraday_features_timeframe" timeframe="15m" items=5 seconds=16.6
+2026-12-27T13:13:56.195702024Z [INFO]  event="intraday_features_timeframe" timeframe="1h" items=10 seconds=43.2
+2026-12-27T13:14:16.196994469Z [INFO]  event="intraday_features_timeframe" timeframe="4h" items=9 seconds=55.8
+2026-12-27T13:14:16.197007115Z [INFO]  event="intraday_features_done" items=26 done=26 failed=[] full=26 f01_rows=89973 f04_rows=126769 seconds=55.8 failed_count=0
+VERDICT {"event": "intraday_scale", "sessions": 25, "written": 15, "skipped": 13, "bars": 240, "dry_run": false, "snapshot_id": "d77e1a50-1b93-4a76-a935-b836d609678e", "features": {"items": 26, "done": 26, "full": 26, "f01_rows": 89973, "f04_rows": 126769, "seconds": 55.8, "failed": []}}
+JOB_DONE
+JOB_EXIT 0

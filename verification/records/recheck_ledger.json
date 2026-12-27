@@ -61591,9 +61591,9 @@
     "M1477"
    ],
    "finding": "RDTX 23 November 2026: 32 for 640 on 5m to 4h; 20 stock-days of 12 stocks more than 25% off the daily close.",
-   "fix_note": "intraday_scale_job.py (20 stock-days), publisher.py intraday_scale, telegram_monitor.py",
+   "fix_note": "intraday_scale_job.py (29 stock-days; its judge, the brokers' average price), publisher.py intraday_scale, telegram_monitor.py",
    "author_test": "By its author only: test_intraday_scale_job.py, test_publisher.py, test_restart.py, test_telegram_monitor.py; the 20 sessions read back",
-   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere. For each written day say from a third source (broker average price, or volume over the exchange's lots) that the daily candle was the right one.",
    "step8_fate": null,
    "step8_key": null,
    "evidence": "ERRORS_AND_SOLUTIONS.md M1477",
@@ -61602,11 +61602,12 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "live",
+   "runs_on": "branch",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
-    "956b76b93"
+    "956b76b93",
+    "7279416e2"
    ],
    "from": "fix"
   },
@@ -62160,6 +62161,107 @@
    "finding": "ERRORS M1499 symptom: 135 lines guest_capability_dropped screener.example in the first seven minutes of edge-bff-live after the move of live to 5827ebeaf, one or more a visitor's request.",
    "author_test": "By its author only: tests/test_guest.py (17 passed).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1499"
+  },
+  {
+   "key": "errors/M1502",
+   "finding_id": "M1502",
+   "title": "Seventeen daily candles adjusted twice before an ex date",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Data: harga harian",
+   "execution": "EXEC-NEW-LISTINGS",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1502"
+   ],
+   "runs_on": "branch",
+   "fix_commits": [
+    "d77ef649a"
+   ],
+   "finding": "ERRORS M1502 symptom: PUDP closes 200, 100, 200 around 28 June 2024 (Return 1D -50%, +119%); 17 daily candles of 12 stocks a factor too low.",
+   "fix_note": "daily_scale_job.py (17 candles written), publisher price_scale.py and daily_scale, telegram_monitor.py",
+   "recheck_action": "For each written day compare the close with the sessions beside it and with the brokers' average price; run price_scale.twice on the stored figures of a year; look for a day the rule misses (the last session before an ex date, a stock on the call-auction board).",
+   "author_test": "By its author only: test_daily_scale_job.py, test_price_scale.py, test_publisher.py, test_telegram_monitor.py; the rule over every figure since September 2023; the 17 days read back",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1502"
+  },
+  {
+   "key": "errors/M1500",
+   "finding_id": "M1500",
+   "title": "Net Flow Streak as Strip, Cells or Blocks on an intraday chart",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal",
+   "execution": "EXEC-RP-LOOK-2",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1500"
+   ],
+   "runs_on": "branch",
+   "fix_commits": [
+    "cb61bcaf3"
+   ],
+   "finding": "The user, 2026-12-27, two pictures: Net Flow Streak with Histogram is normal; changed to Strip the candles stand at uneven gaps and the pane is empty though its legend reads a figure.",
+   "fix_note": "data/chartTime.ts keyedChart wraps addCustomSeries as addSeries",
+   "recheck_action": "On 5M, 15M, 1H and 4H change the Plot to Strip, Cells, Blocks and back, with a live candle, a second indicator, a two-chart layout and an asset; compare the gaps between the candles before and after; hover and zoom.",
+   "author_test": "By its author only: tests/data/crosshair.test.ts, the Terminal suite (2,623), strip_intraday_check.mjs (fails on the build before, passes after)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1500"
+  },
+  {
+   "key": "errors/M1501",
+   "finding_id": "M1501",
+   "title": "Jobs on the shared runner cut or started without their database address",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Operasi: skrip restart Postgres (ERRORS M584)",
+   "execution": "EXEC-NEW-LISTINGS",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1501"
+   ],
+   "runs_on": "branch",
+   "fix_commits": [
+    "a4d9bb6ff",
+    "629e7a242"
+   ],
+   "finding": "Four starts of the sector job on 2026-12-27 (13:38 to 13:49 UTC) wrote nothing: two replaced by another session's deployment within three seconds, two ended with KeyError 'DATABASE_URL' because the script of the job before removed the variable after JOB_EXIT.",
+   "fix_note": "runner_guard.sh held() and replaced(), used by run_job.sh and run_terminal_check.sh",
+   "recheck_action": "Start a job, replace it with another deployment, and see JOB_REPLACED and code 6; a job that ended before it was replaced must still be read as ended.",
+   "author_test": "By its author only: test_run_job_guard.py with a stand-in for the Railway CLI",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1501"
+  },
+  {
+   "key": "errors/M1503",
+   "finding_id": "M1503",
+   "title": "Net Flow Streak as Cells: the tallest columns behind the title row's boxes",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal",
+   "execution": "EXEC-RP-LOOK-2",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1503"
+   ],
+   "runs_on": "branch",
+   "fix_commits": [
+    "2441d29e4"
+   ],
+   "finding": "With Plot on Cells the uppermost squares of the longest buying run are cut or hidden by the boxes Broker, Board and Investor (4H 10 columns, 1H 12).",
+   "fix_note": "stripSeries.ts titleShare, indicators.ts inst.topMargin",
+   "recheck_action": "Cells on 5M to W at pane heights from the least to half the page, with one line and two lines of title, folded and unfolded, on a phone width: no square behind the title row, the zero line in the pane.",
+   "author_test": "By its author only: strip_intraday_check.mjs (fails on the build before, passes after), look_check11.mjs, the Terminal suite",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1503"
   },
   {
    "run": "",

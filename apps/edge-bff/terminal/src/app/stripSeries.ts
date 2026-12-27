@@ -8,14 +8,15 @@ import type * as LWC from 'lightweight-charts';
 export interface StripPoint { time: LWC.Time; value: number; color: string }
 /* the forms: one row of cells, columns of cells, or two lanes of blocks (UD665) */
 export type StripMode = 'strip' | 'cells' | 'blocks';
-const CELL_PX = 18, FOOT_PX = 6, RADIUS_PX = 3, TOP_PX = 30;   // TOP_PX: the legend row's room above the cells
+const CELL_PX = 18, FOOT_PX = 6, RADIUS_PX = 3, TOP_PX = 30;   // TOP_PX: the least room for the legend row above the cells
 const LANE_PX = 25, LANE_GAP_PX = 5;                              // UD665: the two lanes of blocks, as the mockup's
 /** how far a lane's top stands above the pane's foot, px */
 const laneFoot = (up: boolean) => FOOT_PX + LANE_PX + (up ? LANE_PX + LANE_GAP_PX : 0);
 
 class StripRenderer implements LWC.ICustomSeriesPaneRenderer {
   data: LWC.PaneRendererCustomData<LWC.Time, StripPoint> | null = null;
-  constructor(private mode: StripMode) {}
+  /** titleShare: the share of the pane its title row takes, measured (indicators.ts placeRow) */
+  constructor(private mode: StripMode, private titleShare: () => number) {}
   draw(target: any) {
     const d = this.data; if (!d || !d.visibleRange) return;
     if (this.mode === 'cells') return this.cells(target, d);
@@ -47,7 +48,7 @@ class StripRenderer implements LWC.ICustomSeriesPaneRenderer {
     if (!up && !dn) return;
     target.useBitmapCoordinateSpace((scope: any) => {
       const c = scope.context as CanvasRenderingContext2D, hr = scope.horizontalPixelRatio, vr = scope.verticalPixelRatio;
-      const top = Math.round(TOP_PX * vr), foot = Math.round(FOOT_PX * vr), H = scope.bitmapSize.height - top - foot;
+      const top = Math.round(Math.max(TOP_PX, this.titleShare() * scope.mediaSize.height) * vr), foot = Math.round(FOOT_PX * vr), H = scope.bitmapSize.height - top - foot;
       const gap = Math.max(1, Math.round(1.5 * hr)), byH = Math.floor(H / (up + dn)), byW = Math.floor(d.barSpacing * hr * 0.85);
       const cell = Math.max(2, Math.min(byH, byW)), side = Math.max(1, cell - gap), y0 = top + up * cell;
       const r = Math.min(RADIUS_PX * hr, side / 3);
@@ -95,7 +96,7 @@ export function runsOf(bars: readonly { x: number; value: number | undefined }[]
 
 export class StripSeries implements LWC.ICustomSeriesPaneView<LWC.Time, StripPoint, LWC.CustomSeriesOptions> {
   private r: StripRenderer;
-  constructor(private defaults: LWC.CustomSeriesOptions, mode: StripMode = 'strip') { this.r = new StripRenderer(mode) }
+  constructor(private defaults: LWC.CustomSeriesOptions, mode: StripMode = 'strip', titleShare: () => number = () => 0) { this.r = new StripRenderer(mode, titleShare) }
   renderer() { return this.r }
   update(data: LWC.PaneRendererCustomData<LWC.Time, StripPoint>) { this.r.data = data }
   priceValueBuilder() { return [0, 1] }                     // a fixed scale: the cells sit at a fixed pixel height anyway

@@ -1,0 +1,8 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"event": "job_started", "version": "feature04-v3-smi14-5-5-th40-talib0.6.8-c0.6.4", "write_from": "2026-12-27", "full": ["BEEF", "BUVA", "CNMA", "CSIS", "ELPI", "GMFI", "MINA", "PEGE", "PUDP", "SDRA", "SPMA", "WGSH"], "dry_run": true}
+OUT {"event": "dry_run", "ticker": "BEEF", "rows": 1914, "strict": 3468, "old_candle_diffs": 2, "examples": ["2025-05-21 sma_20 calc 226.63697549999998 stored 225.26761312399995", "2025-05-21 sma_50 calc 173.3626844999996 stored 172.81493954959961", "2025-05-21 ema_12 calc 228.95643379435023 stored 224.7430110989656"], "checkpoints": ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23"], "seconds": 1.75}
+OUT {"event": "dry_run", "ticker": "BUVA", "rows": 1632, "strict": 2866, "old_candle_diffs": 3, "examples": ["2025-10-29 sma_20 calc 529.7478458960002 stored 525.5021773865003", "2025-10-29 sma_50 calc 381.3419511615998 stored 379.6436837577998", "2025-10-29 ema_12 calc 561.0063971808863 stored 547.9428017670402"], "checkpoints": ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23"], "seconds": 1.49}
+JOB_DONE
+JOB_EXIT 0
+OUT {"event": "dry_run", "ticker": "CNMA", "rows": 813, "strict": 1914, "old_candle_diffs": 2, "examples": ["2026-04-09 sma_20 calc 103.62743439999977 stored 103.52074382899977", "2026-04-09 sma_50 calc 107.54900240000002 stored 107.50632617160004", "2026-04-09 ema_12 calc 105.40139813671172 stored 105.07311945671172"], "checkpoints": ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23"], "seconds": 0.87}

@@ -66,6 +66,9 @@ for _ in $(seq 1 "${RUN_JOB_POLL_ROUNDS:-90}"); do
   sleep 20
   fetch
   ended "$LOG" && break
+  replaced $P $E $S "$id" || continue
+  fetch; ended "$LOG" && break
+  echo "JOB_REPLACED $id: another deployment took the runner before this job ended; its log says how far it came, start it again when the runner is free (ERRORS M1501)"; exit 6
 done
 # ERRORS M372 (2026-11-06): the log service can hold the job's own lines back after JOB_EXIT (a DRYRUN log missed 8 of 33
 # lines, JOB_DONE included); the log is read again until two reads 15 s apart hold the same lines

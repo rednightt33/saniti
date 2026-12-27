@@ -88,6 +88,8 @@ class FakeConn:
         self.scale_breaks = []
         self.off_scale = []                 # INTRADAY_SCALE_SQL's rows (ERRORS M1477); None: the statement fails
         self.scale_asked = []
+        self.lots = []                      # price_scale.SQL's rows (ERRORS M1502); None: the statement fails
+        self.lots_asked = []
         # EXEC-TRADE-FLOW-IND: IDX_Stock_Flow_Daily rows (ticker, date, buy value, sell value, buy lots, sell lots, buy
         # trades, sell trades, written at); None: before migration 20261224_100
         self.trade = None
@@ -194,6 +196,11 @@ class FakeConn:
             bars = self._bars(*params)
             return [(len(bars), int(bars[0][2].timestamp()) if bars else None, int(bars[-1][2].timestamp()) if bars else None,
                      float(sum(b[6] for b in bars)))]
+        if sql == pub.price_scale.SQL:
+            if self.lots is None:
+                raise pub.psycopg.errors.QueryCanceled('statement timeout')
+            self.lots_asked.append(dict(zip(params['tickers'], params['since'])))
+            return [x for x in self.lots if x[0] in params['tickers']]
         if sql == pub.INTRADAY_SCALE_SQL:
             if self.off_scale is None:
                 raise pub.psycopg.errors.QueryCanceled('statement timeout')
@@ -2573,6 +2580,31 @@ def test_a_daily_run_lists_the_intraday_sessions_off_the_daily_scale_until_they_
         q = pub.Publisher(idle, bucket, today=TODAY)
         q.market_tz = JKT
         assert [(x['kind'], x['ratio']) for x in q.intraday_scale([('BBCA', '1h', INTRADAY[2][2])], [])] == [(kind, ratio)]
+
+
+def test_a_daily_run_lists_the_daily_candles_adjusted_twice_until_they_are_right(monkeypatch):
+    """ERRORS M1502 (UD672, the user 2026-12-27): the stocks whose price files change are looked at from the first changed year on; a
+    candle that is off is looked at again on every run until it is right, and its intraday bars, the right ones, are not listed."""
+    monkeypatch.setattr(pub, 'wait', lambda s: None)
+    conn = FakeConn(PRICES, BROKERS, UNIVERSE)
+    days = [f'2026-01-{d:02d}' for d in (5, 6, 7, 8, 9, 12, 13)]
+    conn.lots = [('BBCA', d, 4.0 if d == '2026-01-08' else 2.0, 0.25 if d == '2026-01-08' else 0.5) for d in days]
+    conn.trade = conn.trade or []
+    p, _, bucket = run('daily', conn=conn)
+    off = [{'ticker': 'BBCA', 'date': '2026-01-08', 'factor': 2.0}]
+    assert p.daily_off == off == bucket.get_json('state.json')['daily_off']
+    first = min(y for t, y, *_ in ((r[0], r[1][:4]) for r in PRICES) if t == 'BBCA')
+    assert conn.lots_asked[0]['BBCA'] == f'{first}-01-01'
+    conn.lots = None                                                               # nothing changed, and the check cannot run
+    assert run('daily', conn=conn, bucket=bucket)[0].daily_off == off
+    conn.lots = []
+    assert run('daily', conn=conn, bucket=bucket)[0].daily_off == [] and conn.lots_asked[-1] == {'BBCA': '2026-01-01'}
+    asked = len(conn.lots_asked)
+    assert run('daily', conn=conn, bucket=bucket)[0].daily_off == [] and len(conn.lots_asked) == asked      # nothing to look at
+    sent = []
+    monkeypatch.setattr(pub, 'post_notify', lambda payload, event: sent.append(payload['details']))
+    pub.notify_basis('2026-01-13', [], [], [], off)
+    assert sent == [{'date': '2026-01-13', 'total': 0, 'items': [], 'daily': off, 'daily_total': 1}]
 
 
 def test_a_daily_run_without_a_recent_intraday_publication_republishes_every_series(monkeypatch):
