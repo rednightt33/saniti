@@ -1349,8 +1349,8 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1531 | The Strategy Monitor's server: a dead engine nobody was told of, figures that changed after the fact | KS-12, KS-21, KS-24 |
 | M1532 | The strategy engine: a condition named by the wrong road, one ticker that starved the others, a typing error that ran as another setup | KS-21, KS-22, KS-24 |
 | M1533 | The Strategy Monitor's page: "buys" of a signal not taken, 10,000 saved as 10, the fourth condition cut, a failed read never asked again, the focus and the scroll lost | KS-01, KS-03, KS-06, KS-10, KS-11, KS-21, KS-22 |
-| M1534 | The daily and 4-hour candles of a coin's first years are not its exchange's (crypto audit, 2026-12-27) | KS-23 |
-| M1536 | Nobody was told when the daily price job did not run (crypto audit, 2026-12-27) | KS-29 |
+| M1535 | The daily and 4-hour candles of a coin's first years are not its exchange's (crypto audit, 2026-12-27) | KS-23 |
+| M1537 | Nobody was told when the daily price job did not run (crypto audit, 2026-12-27) | KS-29 |
 
 ### Checker findings with no ERRORS entry
 

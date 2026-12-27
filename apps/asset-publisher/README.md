@@ -79,7 +79,7 @@ sends nothing. What was told is kept in the bucket (`assets/v1/alert.json`; `run
 bucket itself cannot be read the failure is told all the same, without that memory. It needs `TELEGRAM_NOTIFY_URL` and
 `TELEGRAM_NOTIFY_SECRET` on the service (references, as asset-redis-worker has them); without them nothing is sent and
 the log says `notice_skipped`. Not covered: a job that never starts again (nothing runs to tell).
-**Yesterday's prices** (UD964, ERRORS M1536): the run after 09:00 WIB that finds yesterday's daily candle of fewer than 90 % of the coins sends `prices_late`, once a day, and `prices_back` when they
+**Yesterday's prices** (UD964, ERRORS M1537): the run after 09:00 WIB that finds yesterday's daily candle of fewer than 90 % of the coins sends `prices_late`, once a day, and `prices_back` when they
 have come (`assets/v1/alert-prices.json`): asset-price-cron tells only when it ends, so its silence is told from here.
 
 Tests: `TEST_DATABASE_URL=... python -m pytest` (the database is emptied; the bucket is a dictionary). Deploy:

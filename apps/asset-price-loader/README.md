@@ -9,7 +9,7 @@ Reads candles from TradingView into Postgres-Assets (EXEC-ASSET-DOOR). A one-sho
 | `loader.py` | the steps below |
 | `daily.py` | the step `daily`, the cron |
 | `archive.py` | the step `archive`, the history older than TradingView gives |
-| `exact.py` | the step `exact`, stored candles that differ in a price from the exchange's own (UD963, ERRORS M1534) |
+| `exact.py` | the step `exact`, stored candles that differ in a price from the exchange's own (UD963, ERRORS M1535) |
 | `derivatives.py`, `derivatives.json` | the step `derivatives`; the contract of each asset |
 | `tv.py` | the TradingView client (scanner and candle socket) |
 | `deploy.sh` | uploads the committed code and the migrations with `railway up`, to `asset-price-loader` or the service named as its argument |

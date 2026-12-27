@@ -62933,7 +62933,7 @@
    "finding_id": "agent1-A4",
    "title": "BTC daily candles of December 2017 differ from Binance and from the chart's own hourly candles",
    "errors": [
-    "M1534"
+    "M1535"
    ],
    "finding": "agent 1, A4, low: shown: 14 of 135 full days of 2017-08-18..12-31; 2017-12-09 daily close 14,699.97; 2017-12-04 high and close 11,616; 2017-12-07 close 16,533.11 · should be: 14,656.07; 11,600 and 11,579; 16,599 (Binance archive, and the published 1h candles)",
    "fix_note": "",
@@ -62941,7 +62941,7 @@
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1534",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1535",
    "run": "agents_20261227-crypto-audit",
    "open_row": "EXEC.md EXEC-MU-ACCOUNTS Pending decisions UD966",
    "recheck": [],
@@ -62985,15 +62985,15 @@
    "finding_id": "agent1-A6",
    "title": "No alarm when the price cron itself dies or never runs",
    "errors": [
-    "M1536"
+    "M1537"
    ],
    "finding": "agent 1, A6, low: shown: yesterday's candle is simply missing; the only sign is that the daily Telegram message does not come · should be: a 'late' or 'failed' message as asset-publisher has",
-   "fix_note": "ERRORS M1536, Solution",
+   "fix_note": "ERRORS M1537, Solution",
    "author_test": "By its author only: test_publisher.py, test_telegram_monitor.py.",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1536",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1537",
    "run": "agents_20261227-crypto-audit",
    "open_row": "",
    "recheck": [],
@@ -65524,19 +65524,19 @@
    "step8_key": null
   },
   {
-   "key": "errors/M1537",
-   "finding_id": "M1537",
+   "key": "errors/M1538",
+   "finding_id": "M1538",
    "title": "Two red checks on main that no change of the day had caused",
    "errors": [
-    "M1537"
+    "M1538"
    ],
    "finding": "\"Record statuses follow the deploys\" red on every push from 2ecc04e5a on (nine true headings called stale); \"Backend tests\" red since 9f5afb857 (screener-table copies a file its watch paths do not name).",
-   "fix_note": "ERRORS M1537, Solution",
+   "fix_note": "ERRORS M1538, Solution",
    "author_test": "By its author only: test_record_status.py, test_railway_ts_patterns.py, engine_lock.py read back.",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
    "step8_fate": null,
    "step8_key": null,
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1537",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1538",
    "run": "",
    "open_row": "",
    "recheck": [],
