@@ -1,0 +1,8 @@
+JOB_DECLARED db_long_job
+OUT {"event": "job_started", "version": "feature04-v3-smi14-5-5-th40-talib0.6.8-c0.6.4", "write_from": "2026-12-27", "full": ["ANDA", "BUAT", "WSKT"], "dry_run": true}
+OUT {"event": "dry_run", "ticker": "ANDA", "rows": 7, "strict": 7, "old_candle_diffs": 0, "examples": ["rows calculated 7 stored 0"], "checkpoints": ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23"], "seconds": 0.06}
+OUT {"event": "dry_run", "ticker": "BUAT", "rows": 11, "strict": 11, "old_candle_diffs": 0, "examples": ["rows calculated 11 stored 0"], "checkpoints": ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22", "2026-12-23"], "seconds": 0.04}
+ERR {"event": "dry_run_failed", "ticker": "WSKT", "error": "RuntimeError: No classified Daily price history for equity/WSKT"}
+JOB_DONE
+JOB_EXIT 0
+Starting Container

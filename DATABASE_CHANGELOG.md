@@ -1,5 +1,16 @@
 # Database changelog
 
+## 2026-12-27 — EXEC-NEW-LISTINGS: BUAT, ANDA and WSKT in the stock list, with prices and indicators (UD667, ERRORS M1465, M1466)
+
+- **The user's go:** "Tambahkan ketiganya" (2026-12-27), to the question that named the stock list, the prices and the indicators. BUAT (listed 9 December), ANDA (15 December), WSKT (trading again since 23 December). Jobs on orc-test-runner, one at a time, `DATABASE_URL` removed after each; logs in `verification/new_listings_20261227/`.
+- **Stock list:** `20261227_010_universe_add_buat_anda_wskt.sql` (sha256 `48587cd6…`), rehearsed (`7ab07dec`, rolled back), applied (`f00805de`). `IDX_Stock_Universe` 951 → 954 rows (862 → 865 stocks), `Universe_Equity_Description` 907 → 910, three open rows in `IDX_Stock_Universe_History`. Name and ISIN from TradingView; sector: ANDA Energy / Oil, Gas & Coal Support, BUAT Consumer Non-Cyclicals / Personal Care Products (the sources differ), WSKT Infrastructures / Building Construction.
+- **Daily prices** (`Price_Stock_Indonesia_IDX`, TradingView, `scripts/backfill_idx_price_ticker.py`): BUAT 11 rows (9 to 23 December), ANDA 7 (15 to 23 December; `bd4840cf`), WSKT 1,290 (2018-01-02 to 2023-05-05 and 2026-12-23; `012ccffc`), 0 differences to the source. WSKT against our broker data: from 2022 the volume equals the lots on 307 of 315 days and the brokers' average price is in the day's range on all; before its rights issue of December 2021 one constant factor.
+- **Indicators:** `Feature_01_Stock_Daily` by its worker, `Feature_04_Technical_Indicator` by `verification/universe_63/f04_job.py` (`364851bc`, `3875469c`): as many rows as prices, every close equal, 7 checkpoints each; the queue 910 DONE.
+- **Market cap** (`verification/mcap/m3_history_job.py`, `ffa15c28`): WSKT 1,290 rows and 42 rows of `IDX_Shares_History`, 25 periods checked against TradingView's own figure, 0.0 % off. BUAT and ANDA have none: TradingView holds no share count of after their IPO.
+- **Sector figures:** `Feature_08_Group_Daily` worked out again for 9 to 23 December (770 rows; dry run, then written), the independent check 0 differences. Earlier dates stay as they were: WSKT is not in the Infrastructures index of 2021 to 2023.
+- **Not yet:** the broker rows of the three (BUAT from 9 December, ANDA from 15, WSKT on 23) and the IHSG's broker totals since 9 December: the next Stockbit round, after the loader's upload and with a new token. Intraday bars: the loader's run of Monday 28 December. The display files: the publisher's next daily run (19:00 WIB).
+- **Rollback:** delete the three tickers from the tables above and from the two lists.
+
 ## 2026-12-26 — EXEC-SCREENER-SIMPLE stage 3: the new Screener tab's right and the screener-table service's account (IDX Postgres)
 
 - **The user's go (2026-12-26):** "Pasang di beta" (UD920; RAILWAY_CHANGELOG.md holds the question).

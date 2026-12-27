@@ -60829,6 +60829,56 @@
    "area": "Leaderboard: rentang di grafik peringkat",
    "finding": "ERRORS M1470 symptom: in a ranked window of the Leaderboard, a drag across \"Whole universe in rank order\" fills the table with the stocks of the range and the band goes when the button is released; pressing another window keeps the count and names other stocks; a range at the low end picked over 1M, then 1D pressed, empties the window with \"Cannot read properties of undefined (reading 't')\".",
    "author_test": "By its author only: leaderboard/tests/scope.test.ts (pills), look check RG1; the three symptoms reproduced on the build of main eedb74cea first."
+  },
+  {
+   "fix_note": "apps/stockbit-updater/broker_import.py holes and fill_day (a universe code with volume on a loaded date and no broker row gets its rows there, 90 days back); migration 20261227_010 (BUAT, ANDA, WSKT in the stock list)",
+   "recheck_action": "On a scratch database: load a date without a code, add the code to the universe and its price, run the loader; only that code's rows are added, the others stay to the digit, a second round adds nothing; an index, a code outside the universe and a day without volume ask for nothing. After the first round with a token: BUAT 9 to 23 December, ANDA 15 to 23, WSKT 23 in IDX_Broker_Summary, buy lots x 100 equal to the day's volume, Features 05, 02, 03, 06 and the IHSG tables of those dates. Collateral: a round without holes behaves as before (dates, checkpoints, status rows).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1465",
+   "errors": [
+    "M1465"
+   ],
+   "fix_commits": [
+    "9c860b2cd"
+   ],
+   "key": "errors/M1465",
+   "finding_id": "M1465",
+   "title": "New listings never enter EDGE: the stock list has no process that adds them and the broker round drops their rows",
+   "area": "Data: saham baru (IPO) dan data brokernya",
+   "finding": "ERRORS M1465 symptom: no price, chart, Screener row or broker figure for BUAT (listed 9 December), ANDA (15 December) and WSKT (trading again since 23 December).",
+   "author_test": "By its author only: apps/stockbit-updater tests (99, two new); not run against Stockbit yet",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "status": "waiting",
+   "from": "fix"
+  },
+  {
+   "fix_note": "scripts/backfill_idx_price_ticker.py source_fingerprint (volume to six significant digits, all else as given)",
+   "recheck_action": "Fetch one adjusted stock's history in several jobs and compare the marks; change one price, one date and one volume by 0.01 % and see the write refused.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1466",
+   "errors": [
+    "M1466"
+   ],
+   "fix_commits": [
+    "0c5eaa4f1"
+   ],
+   "key": "errors/M1466",
+   "finding_id": "M1466",
+   "title": "The price tool refused an unchanged history for a fraction of a share",
+   "area": "Data: alat riwayat harga",
+   "finding": "ERRORS M1466 symptom: backfill_idx_price_ticker.py refused WSKT's write twice though its history had not changed.",
+   "author_test": "By its author only: scripts/tests/test_price_fingerprint.py, and both recordings of WSKT",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-NEW-LISTINGS",
+   "status": "waiting",
+   "from": "fix"
   }
  ]
 }
