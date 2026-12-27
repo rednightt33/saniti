@@ -7,11 +7,13 @@ import { expiry, read } from './engine.ts';
 import type { Compiled, Group, Reading, Signal, Step } from './engine.ts';
 import type { Cond, Nn } from './kinds.ts';
 import { num } from './kinds.ts';
-import { near, scoreAt, scores, slotNear } from './nearness.ts';
+import { near, scoreAt, scores, slotNear, slotPart } from './nearness.ts';
+import type { Part } from './nearness.ts';
 import { atrAt, plan } from './trades.ts';
 import type { Plan } from './trades.ts';
 
-export interface CondRow { n: number; name: string; rule: string; met: boolean; turn: boolean; near: number; now: string; needs: string; val: string; short: string; at: number | null }
+export interface CondRow { n: number; name: string; rule: string; met: boolean; turn: boolean; near: number; now: string; needs: string; val: string; short: string; at: number | null;
+  /** a condition of several parts (two dots, a chain of steps): how many are done, and how near the next one is */ part?: Part }
 export interface Row { ticker: string; setup: string; name: string; side: 'long' | 'short'; order: 'sequence' | 'together'; stage: number; score: number; signal: boolean; left_s: number | null;
   conditions: CondRow[]; scores: { t: number; v: number }[]; plan: Plan | null }
 export interface Facts { from: number | null; to: number | null; marks: Mark[]; segs: Seg[]; met: { name: string; t: number }[] }
@@ -39,14 +41,14 @@ function openedAt(c: Compiled, g: Group): { j: number; t: number } {
 export function row(c: Compiled, r: Reading, ticker: string, i = c.x.b.t.length - 1): Row {
   const { setup, x, slots } = c, b = x.b, seq = setup.order === 'sequence', g = r.group, k = seq ? g?.k ?? 0 : 0, now = b.t[i] + STEP, signal = r.signals.length > 0 && r.signals[r.signals.length - 1].i === i;
   const conditions = slots.map((s, q): CondRow => {
-    const base = { n: q + 1, name: s.title, rule: s.rule };
+    const base = { n: q + 1, rule: s.rule };
     if (seq && g && q < k) {
       const cond = metStep(c, g, q), first = q === 0, w = cond.metAs(g.at[q]);
-      return { ...base, met: true, turn: false, near: 1, needs: w.needs, at: first ? openedAt(c, g).t + TF_S[cond.spec.tf] : b.t[g.at[q]] + STEP, now: w.val, val: first ? `${g.count} ${g.count === 1 ? 'dot' : 'dots'}` : w.val, short: '✓' };
+      return { ...base, name: cond.title, met: true, turn: false, near: 1, needs: w.needs, at: first ? openedAt(c, g).t + TF_S[cond.spec.tf] : b.t[g.at[q]] + STEP, now: w.val, val: first ? `${g.count} ${g.count === 1 ? 'dot' : 'dots'}` : w.val, short: '✓' };
     }
-    const ptr = seq && g && q === Math.max(1, k) ? g.ptr : null, cond = nextStep(c, q, i, ptr), w = cond.say(i);
-    if (!seq && cond.met(i)) return { ...base, met: true, turn: true, near: 1, now: w.now, needs: w.needs, val: 'holds', short: '✓', at: null };
-    const v = { ...base, met: false, turn: seq ? q === k : true, near: Math.round((seq ? slotNear(c, q, i, g && k === 0 ? g.count : 0, ptr) : Math.min(.99, near(c, cond, i))) * 1000) / 1000, now: w.now, needs: w.needs, val: w.val, short: w.short, at: null };
+    const ptr = seq && g && q === Math.max(1, k) ? g.ptr : null, cond = nextStep(c, q, i, ptr), w = cond.say(i), name = cond.title;     // of a condition with two roads the nearer one, whose figures these are
+    if (!seq && cond.met(i)) return { ...base, name, met: true, turn: true, near: 1, now: w.now, needs: w.needs, val: 'holds', short: '✓', at: null };
+    const seen = g && k === 0 ? g.count : 0, p = seq ? slotPart(c, q, i, seen, ptr) : null, v = { ...base, name, met: false, turn: seq ? q === k : true, near: Math.round((seq ? slotNear(c, q, i, seen, ptr) : Math.min(.99, near(c, cond, i))) * 1000) / 1000, now: w.now, needs: w.needs, val: w.val, short: w.short, at: null, ...(p && p.of > 1 ? { part: { ...p, next: Math.round(p.next * 1000) / 1000 } } : {}) };
     // the opener with some of its events: "1 of 2"
     if (seq && q === 0 && g?.count) { const need = cond.spec.at_least as number; return { ...v, now: `${g.count} ${g.count === 1 ? 'dot' : 'dots'}`, val: `${g.count} of ${need}`, short: `${g.count}/${need}` } }
     return v;
@@ -61,8 +63,8 @@ export function facts(c: Compiled, g: Group | null): Facts {
   const { x, slots, setup } = c, b = x.b, long = setup.side === 'long', out: Facts = { ...none, from: g.first, to: g.signal >= 0 ? b.t[g.signal] + STEP : expiry(c, g) };
   for (let q = 0; q < g.k; q++) {
     const cond = metStep(c, g, q), i = g.at[q], pane = cond.pane?.(i), last = q === slots.length - 1;
-    if (q === 0) { const { j, t } = openedAt(c, g); out.met.push({ name: slots[q].title, t: t + TF_S[cond.spec.tf] }); out.marks.push({ n: 1, t, pane: 1, v: pane ? pane.v[j] as number : x.of(cond.spec.tf).b.c[j] }); continue }
-    out.met.push({ name: slots[q].title, t: b.t[i] + STEP });
+    if (q === 0) { const { j, t } = openedAt(c, g); out.met.push({ name: cond.title, t: t + TF_S[cond.spec.tf] }); out.marks.push({ n: 1, t, pane: 1, v: pane ? pane.v[j] as number : x.of(cond.spec.tf).b.c[j] }); continue }
+    out.met.push({ name: cond.title, t: b.t[i] + STEP });
     const from = cond.from?.(i); if (from) out.segs.push({ n: q + 1, a: from.at, b: b.t[i], v: from.v });
     if (pane) out.marks.push({ n: q + 1, t: b.t[i], pane: q + 1, v: pane.v[x.of(cond.spec.tf).at(i)] as number }); else { const under = long === last; out.marks.push({ n: q + 1, t: b.t[i], pane: null, v: under ? b.l[i] : b.h[i], ...(under ? { below: true } : {}) }) }
   }

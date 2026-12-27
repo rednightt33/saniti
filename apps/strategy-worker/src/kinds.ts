@@ -138,4 +138,21 @@ export const KINDS: Readonly<Record<string, Make>> = {
     return overLevel(x, s, `Candle A ${s.tf}`, `${s.tf} close ${up ? 'over' : 'under'} Candle A`, j => lv[j], up);
   },
 };
-export const KIND_NAMES: ReadonlySet<string> = new Set(Object.keys(KINDS));
+
+/** the fields a step of each kind takes, for setups.ts: a field that is missing, unknown or out of its range stops the start (a typing error must not run as
+    another setup). `opens`: its events can open a standby. A name that ends in ? may be left out. */
+export interface Field { ok: (v: unknown) => boolean; says: string }
+export interface KindSpec { fields: Readonly<Record<string, Field>>; opens?: true }
+const oneOf = (...of: string[]): Field => ({ ok: v => of.includes(v as string), says: `one of ${of.join(', ')}` });
+const whole = (a: number, z: number): Field => ({ ok: v => Number.isSafeInteger(v) && (v as number) >= a && (v as number) <= z, says: `a whole number from ${a} to ${z}` });
+const number = (a: number, z: number): Field => ({ ok: v => typeof v === 'number' && v >= a && v <= z, says: `a number from ${a} to ${z}` });
+const SIDE = oneOf('above', 'below'), LENGTH = whole(1, 1000);
+export const KIND_SPECS: Readonly<Record<string, KindSpec>> = {
+  outside_band: { opens: true, fields: { side: SIDE, ma: LENGTH, lookback: LENGTH, z: number(.1, 10), 'at_least?': whole(1, 100), 'gap?': whole(0, 100) } },
+  cross_swing: { fields: { side: SIDE } },
+  oscillator_level: { fields: { side: SIDE, tuner: whole(1, 100), level: number(-1000, 1000) } },
+  candle_pattern: { fields: { pattern: oneOf('bull_engulfing', 'bear_engulfing') } },
+  divergence: { fields: { event: oneOf('bull', 'bear', 'buy_a'), 'within_hours?': number(.1, 1000) } },
+  ema_side: { fields: { side: SIDE, length: LENGTH } },
+  candle_a: { fields: { side: SIDE, 'lookback?': LENGTH } },
+};

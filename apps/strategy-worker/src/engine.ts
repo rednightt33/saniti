@@ -15,7 +15,7 @@ import { chainsOf } from './setups.ts';
 import type { Setup } from './setups.ts';
 
 export interface Step { cond: Cond; same: boolean; early: boolean }
-export interface Slot { chains: Step[][]; title: string; rule: string }
+export interface Slot { chains: Step[][]; rule: string }
 export interface Compiled { setup: Setup; x: Series; slots: Slot[] }
 export function compile(setup: Setup, x: Series): Compiled {
   const slots = setup.conditions.map((c, k) => {
@@ -23,7 +23,7 @@ export function compile(setup: Setup, x: Series): Compiled {
     if (k === 0 && setup.order === 'sequence' && !chains[0][0].cond.holds) throw new Error(`setup ${setup.id}: a ${chains[0][0].cond.spec.kind} cannot open a standby.`);
     const one = chains.length === 1 && chains[0].length === 1, bare = (s: Step) => s.cond.rule.replace(/, \w+$/, ''), low = (q: string) => q[0].toLowerCase() + q.slice(1);
     const rule = one ? chains[0][0].cond.rule : chains.map(ch => ch.map((s, i) => i ? bare(s) : low(bare(s))).join(' then ')).join(', or ');
-    return { chains, title: chains[0][0].cond.title, rule: rule[0].toUpperCase() + rule.slice(1) };
+    return { chains, rule: rule[0].toUpperCase() + rule.slice(1) };
   });
   return { setup, x, slots };
 }

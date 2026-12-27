@@ -86,6 +86,19 @@ test('a signal carries what its chart needs: each condition with its time, in or
   assert.ok(n > 10);
 });
 
+test('a condition with two roads is named by the one that met it, in the row and in the stored facts', () => {
+  const names = new Set<string>(); let waiting = 0;
+  for (const seed of [1891, 7, 42, 303, 9001, 11, 77]) { const b = walk(seed, 60 * DAY), x = series(b), c = compile(book.setups.find(s => s.id === 'merah_d')!, x), r = read(c);
+    for (const q of r.signals) { const via = q.group!.via[1], want = via ? 'Buy A 5m' : 'Breakout 5m'; names.add(want); assert.equal(signalOut(c, q, 'CRYPTO:TEST').facts.met[1].name, want); const cut = compile(c.setup, series(slice(b, 0, q.i + 1))), w = row(cut, read(cut), 'CRYPTO:TEST'); assert.equal(w.conditions[1].name, want) }
+    const w = row(c, r, 'CRYPTO:TEST'); if (w.stage < 2) { waiting++; assert.ok(['Breakout 5m', 'Bull div 5m', 'Buy A 5m'].includes(w.conditions[1].name), w.conditions[1].name); assert.match(w.conditions[1].rule, /swing high, or a bull divergence then buy A/i) } }
+  assert.deepEqual([...names].sort(), ['Breakout 5m', 'Buy A 5m']); assert.ok(waiting > 0);
+});
+test('one dot of two: the row says what is done and how near the next one is, never that the counted dot is the next one', () => {
+  const c = compile(book.setups.find(s => s.id === 'merah_a')!, series(walk(1891, 60 * DAY))), r = read(c); let n = 0;
+  for (let i = 20 * DAY; i < 60 * DAY && n < 40; i++) if (!r.stage[i] && r.count[i] === 1) { const cut = compile(c.setup, series(slice(c.x.b, 0, i + 1))), q = row(cut, read(cut), 'T').conditions[0]; n++; i += 7;
+    assert.deepEqual([q.part!.done, q.part!.of], [1, 2]); assert.ok(q.part!.next < 1, `${q.part!.next}`); assert.ok(Math.abs(q.near - Math.min(.99, (1 + q.part!.next) / 2)) < .0011); assert.equal(q.val, '1 of 2') }
+  assert.ok(n > 5);
+});
 test('the score: met conditions in full, the one in turn by its nearness, the later ones nothing', () => {
   const b = walk(1891, 45 * DAY), c = compile(book.setups[0], series(b)), r = read(c);
   for (let i = 20 * DAY; i < b.t.length; i += 211) { const k = r.stage[i], v = scoreAt(c, r, i); if (k === 4) assert.equal(v, 100); else { assert.ok(v >= Math.floor(k * 25) && v <= (k + 1) * 25, `stage ${k}, score ${v}`) } }

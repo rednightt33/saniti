@@ -1,11 +1,11 @@
 /* From the engine's answer to what the chart draws (chart.ts View): the candles laid on a grid of 5 minutes, each condition's pane over
    them, the marks, the standby and the levels of a setup now or of a trade. */
 import { num } from '../../shared/fmt.ts';
-import { STEP, type Bars, type Level, type Mark, type Pane, type View } from './chart.ts';
+import { INK, STEP, type Bars, type Level, type Mark, type Pane, type View } from './chart.ts';
 import { ENDS } from './model.ts';
 import type { BarsAnswer, ChartAnswer, Facts, Forming, Nn, PaneAnswer, Row, Trade } from './types.ts';
 
-const RED = 'var(--red-600, var(--red))', GRN = 'var(--green-600, var(--green))', INK = 'var(--gray-900)', GREY = '#6b6b6b';
+const RED = 'var(--red-600, var(--red))', GRN = 'var(--green-600, var(--green))', GREY = '#6b6b6b';
 export const LINE = 'var(--amber-500, #f5a623)';
 /** the candles on the grid and, for each candle sent, its place there */
 export interface Grid { bars: Bars; at: Int32Array; closed: number }

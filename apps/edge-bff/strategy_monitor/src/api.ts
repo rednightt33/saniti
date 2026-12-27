@@ -13,12 +13,11 @@ async function said<T>(r: Response): Promise<T> {
   let b: any = null; try { b = await r.json() } catch { b = null } if (r.ok) return b as T; if (r.status === 401) throw new Said(SIGNED_OUT, 'SIGNED_OUT');
   const x = readError(r.status, b, r.headers.get('Retry-After')); throw new Said(isAccessRefusal(x) ? accessText(x) ?? SILENT : typeof b?.error?.message === 'string' ? b.error.message : SILENT, b?.error?.code ?? '', b?.error?.field);
 }
-async function get<T>(path: string, first = false): Promise<T> { let r: Response; try { r = await (first ? pageRead(BASE + path, { credentials: 'same-origin', headers: J }) : fetch(BASE + path, { credentials: 'same-origin', headers: J })) } catch { throw new Said(OFFLINE, 'OFFLINE') } return said<T>(r) }
+async function get<T>(path: string): Promise<T> { let r: Response; try { r = await pageRead(BASE + path, { credentials: 'same-origin', headers: J }) } catch { throw new Said(OFFLINE, 'OFFLINE') } return said<T>(r) }
 async function send<T>(method: string, path: string, body: unknown): Promise<T> { let r: Response; try { r = await edge.send(BASE + path, { method, headers: { ...J, 'content-type': 'application/json' }, body: JSON.stringify(body) }) } catch { throw new Said(OFFLINE, 'OFFLINE') } return said<T>(r) }
 const q = (o: Record<string, string | number | null>) => '?' + Object.entries(o).filter(([, v]) => v !== null).map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');
-let opened = false;
 export const api: Api = {
-  state: () => { const first = !opened; opened = true; return get<State>('/state', first) },
+  state: () => get<State>('/state'),
   past: () => get<Past>('/trades'),
   bars: (ticker, trade) => get<BarsAnswer>('/bars' + q(trade === null ? { ticker } : { trade })),
   chart: (ticker, setup, trade) => get<ChartAnswer>('/chart' + q(trade === null ? { ticker, setup } : { trade })),

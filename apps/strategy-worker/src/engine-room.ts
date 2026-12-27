@@ -8,7 +8,7 @@ import { compile, read } from './engine.ts';
 import type { Compiled, Reading } from './engine.ts';
 import { NotSupported } from './files.ts';
 import type { Instrument, Published } from './files.ts';
-import { KIND_NAMES, Series } from './kinds.ts';
+import { KIND_SPECS, Series } from './kinds.ts';
 import { join } from './live.ts';
 import type { Forming, LiveRow } from './live.ts';
 import { loadBook } from './setups.ts';
@@ -20,26 +20,29 @@ import type { Row } from './view.ts';
 
 export interface Sources { files: (ticker: string) => Promise<Published>; live: (ticker: string) => Promise<LiveRow[]> }
 type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<string, unknown>) => void;
-interface Watched { ticker: string; setups: string[]; published: Published | null; askedAt: number; x: Series | null; read: Map<string, { c: Compiled; r: Reading }>; rows: Row[]; forming: Forming | null; mark: string; live: number; gap: boolean; error: string | null; refused: boolean; ms: number }
+interface Watched { ticker: string; setups: string[]; published: Published | null; askedAt: number; triedAt: number; x: Series | null; read: Map<string, { c: Compiled; r: Reading }>; rows: Row[]; forming: Forming | null; mark: string; live: number; gap: boolean; error: string | null; refused: boolean; ms: number }
 /** a trade edge-bff keeps: not entered yet (`held` null: the prices of its signal), or open */
 export interface TradeAsk { id: string; ticker: string; setup: string; signal_t: number; extreme: number; atr: number | null; held: Held | null }
 /** the candles a chart holds: 28 days */
 export const CHART_BARS = 28 * 86400 / STEP;
 
+const last = (b: Bars) => b.t[b.t.length - 1] ?? 0;
+
 export class Room {
   readonly book: Book; readonly tickers: Map<string, Watched>; readonly gates = { files: new SourceGate('files'), live: new SourceGate('live') };
   lastTickAt: number | null = null;
   private readonly src: Sources; private readonly refreshMs: number; private readonly log: Log; private busy: Promise<void> | null = null;
-  constructor(src: Sources, refreshMs: number, log: Log = () => {}, book: Book = loadBook(KIND_NAMES)) {
+  constructor(src: Sources, refreshMs: number, log: Log = () => {}, book: Book = loadBook(KIND_SPECS)) {
     this.src = src; this.refreshMs = refreshMs; this.log = log; this.book = book;
-    this.tickers = new Map(book.watch.map(w => [w.ticker, { ...w, published: null, askedAt: 0, x: null, read: new Map(), rows: [], forming: null, mark: '', live: 0, gap: false, error: 'starting', refused: false, ms: 0 }]));
+    this.tickers = new Map(book.watch.map(w => [w.ticker, { ...w, published: null, askedAt: 0, triedAt: 0, x: null, read: new Map(), rows: [], forming: null, mark: '', live: 0, gap: false, error: 'starting', refused: false, ms: 0 }]));
   }
   /** one look at every ticker; a look still running is not doubled */
   tick(now = Date.now()): Promise<void> { return this.busy ??= this.look(now).finally(() => { this.busy = null; this.lastTickAt = Date.now() }) }
-  private async look(now: number) { for (const w of this.tickers.values()) if (!w.refused) await this.one(w, now) }
+  /** the ticker asked longest ago comes first: one whose files fail shuts the source for a while, and must not take every opening */
+  private async look(now: number) { for (const w of [...this.tickers.values()].sort((a, b) => a.triedAt - b.triedAt)) if (!w.refused) await this.one(w, now) }
   private async one(w: Watched, now: number) {
     if (now - w.askedAt >= this.refreshMs && this.gates.files.open(now)) {
-      try { w.published = await this.src.files(w.ticker); w.askedAt = now; this.gates.files.ok(); w.error = null }
+      w.triedAt = now; try { w.published = await this.src.files(w.ticker); w.askedAt = now; this.gates.files.ok() }
       catch (e) {
         if (e instanceof NotSupported) { w.refused = true; w.error = e.message; this.log('error', 'ticker_refused', { ticker: w.ticker, why: e.message }); return }
         this.down('files', e, now); if (!w.published) w.error = 'its published candles cannot be read';
@@ -48,19 +51,21 @@ export class Room {
     if (!w.published) return;
     let rows: LiveRow[] | null = null;
     if (this.gates.live.open(now)) try { rows = await this.src.live(w.ticker); this.gates.live.ok() } catch (e) { this.down('live', e, now) }
-    // Redis silent: what was read stands; its candles stay as they were until it answers or a publication holds them
-    if (rows === null && w.x) return;
-    const j = join(w.published.bars, rows ?? []); w.forming = j.forming;
+    // Redis silent, emptied or with a hole: the candles never go back. What was read stands until it answers or a publication holds newer ones
+    const j = join(w.published.bars, rows ?? []), back = w.x !== null && last(j.bars) < last(w.x.b);
+    if (rows === null && w.x && last(j.bars) <= last(w.x.b)) return;
     if (j.gap !== w.gap) this.log(j.gap ? 'warn' : 'info', j.gap ? 'live_gap' : 'live_joined', { ticker: w.ticker });
-    w.live = j.live; w.gap = j.gap;
+    w.live = j.live; w.gap = j.gap; w.forming = back ? null : j.forming; if (back) return;
     const mark = markOf(w.published, j.bars, j.live); if (mark === w.mark || !j.bars.t.length) return;
-    const t0 = performance.now(); this.compute(w, j.bars); w.mark = mark; w.ms = Math.round(performance.now() - t0);
+    const t0 = performance.now(); w.mark = mark; this.compute(w, j.bars); w.ms = Math.round(performance.now() - t0);
   }
   private down(source: 'files' | 'live', e: unknown, now: number) { this.gates[source].fail(e, now, l => { const { error, retry_in_ms } = JSON.parse(l); this.log('warn', 'source_unreadable', { source, error, message: (e as Error).message, retry_in_ms }) }) }
   private compute(w: Watched, b: Bars) {
-    const x = new Series(b, (w.published as Published).instrument.decimals), out = new Map<string, { c: Compiled; r: Reading }>(), rows: Row[] = [];
-    for (const id of w.setups) { const c = compile(this.book.setups.find(s => s.id === id)!, x), r = read(c); out.set(id, { c, r }); rows.push(row(c, r, w.ticker)) }
-    w.x = x; w.read = out; w.rows = rows;
+    const x = new Series(b, (w.published as Published).instrument.decimals), out = new Map<string, { c: Compiled; r: Reading }>(), rows: Row[] = [], failed: string[] = [];
+    // a setup that cannot be computed takes no other one with it
+    for (const id of w.setups) try { const c = compile(this.book.setups.find(s => s.id === id)!, x), r = read(c); rows.push(row(c, r, w.ticker)); out.set(id, { c, r }) }
+      catch (e) { failed.push(id); this.log('error', 'setup_failed', { ticker: w.ticker, setup: id, message: (e as Error).message }) }
+    w.error = failed.length ? `${failed.join(', ')} cannot be computed` : null; w.x = x; w.read = out; w.rows = rows;
   }
 
   /** everything edge-bff keeps: the rows, the signals whose candle opened at or after `since`, and what became of its trades */
@@ -84,7 +89,7 @@ export class Room {
       const c = w.read.get(t.setup)?.c, i = after(b, t.signal_t), at = i < b.t.length ? { t: b.t[i], o: b.o[i] } : w.forming && w.forming.t > t.signal_t ? w.forming : null;
       if (!c) return { id: t.id, error: 'the setup is not watched' }; if (!at) return { id: t.id };
       const p = plan(c, t.extreme, t.atr, at.o); h = held(c, p, at.t);
-      entry = { t: at.t, price: p.price, stop: p.stop, target: p.target, emergency: p.emergency, dist_pct: p.dist_pct, until: h.until, close_tf: h.close_tf };
+      entry = { t: at.t, price: p.price, stop: p.stop, target: p.target, emergency: p.emergency, dist_pct: p.dist_pct, too_far: p.too_far, until: h.until, close_tf: h.close_tf };
     }
     // the history must reach back to the entry: a hole before it would hide an end
     if (b.t[0] > h.entry_t) return { id: t.id, ...(entry ? { entry } : {}), error: 'its entry is older than the candles read' };
