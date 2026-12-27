@@ -31212,7 +31212,7 @@ mirip beta, tetapi rumusnya bisa dibaca orang."; "masalahnya tidak login dan fre
 terakhir dipakai akun.
 
 **Hasil tahap 1 (2026-12-27, `0c345bedb`, di branch, belum di-deploy; diuji pembuatnya saja):** bukaan berikutnya pada 200 ms per permintaan: halaman contoh pengunjung 1,48-1,70 → 0,87-0,90 detik, Terminal pengunjung 1,39 → 0,88, Free 1,28-1,49 →
-0,87-0,89 dan Terminal 1,02 → 0,87 (`verification/page_load/README.md`). Semua di bawah syarat tahap 1. Belum terbukti: waktu di situs live yang sebenarnya, diukur sesudah deploy.
+0,87-0,89 dan Terminal 1,02 → 0,87 (`verification/page_load/README.md`). Semua di bawah syarat tahap 1. Belum terbukti: waktu di situs live yang sebenarnya, diukur sesudah deploy. **Deploy ke beta ditahan oleh user 2026-12-27 ("Tahan dulu"):** beta sudah rapi dan tidak mendapat manfaat dari tahap ini; dipasang sebelum tahap 5 dengan izin tersendiri. Perbandingan sebelum itu: 150 jawaban server untuk admin beta sama, kecuali alamat `?example=1` yang tidak dibuka admin; satu perubahan terlihat, jarak 6 px dua label tanggal Overview.
 
 | Tahap | Isi | Selesai bila |
 |---|---|---|
