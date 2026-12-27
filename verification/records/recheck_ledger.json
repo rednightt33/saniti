@@ -61040,7 +61040,9 @@
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
-   "fix_commits": [],
+   "fix_commits": [
+    "77a00b48c"
+   ],
    "from": "fix",
    "key": "errors/M1469",
    "finding_id": "M1469",
