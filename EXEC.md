@@ -30582,6 +30582,12 @@ Urutan: kode dan tes di branch; pasang untuk 10 koin selama 24 jam dan cocokkan 
 - **Urutan pemasangan:** (1) `main`: hanya ketiga berkas telegram-monitor (sumber baru), lewat push; isi cabang yang lain, skill ponytail dan EGM di `.claude` termasuk, tidak ikut; (2) unggah `asset-price-loader`, `LOADER_STEPS=migrate,derivatives_5m`, `LOADER_ONLY` 10 koin, cutoff hari terakhir yang
   arsipnya terbit, tidak pada 00:00-01:30 UTC; (3) variabel `REDIS_URL`, `TELEGRAM_NOTIFY_URL`, `TELEGRAM_NOTIFY_SECRET` di `asset-derivative-feed`, lalu `deploy.sh`; (4) unggah `asset-redis-worker` (pengawas dan izin kanal; harga live kripto
   tersambung ulang beberapa detik di beta dan situs live). Mundur: layanan live kembali ke `19d4fe47` (tabel 1 jam tetap dipakai olehnya); tabel 5 menit tidak dibaca siapa pun.
+
+**Indikator derivatif di Terminal, mockup v1 (user 2026-12-27: "Coba pakai 6 yang disarankan, kasih saya mockup ya.", lalu "Kalau bisa indikatornya divisualisasikan agar mudah dibaca ya. ... seperti change dan lain sebagainya, apakah outside
+standard deviation band, percentile, dan lain sebagainya, itu juga kalau bisa di take into account juga."):** satu berkas HTML dari Terminal asli dengan data BTC dan PEPE; kode tanpa data: `verification/asset_door/derivatives_mockup/`.
+- Enam panel: CVD Futures, CVD Spot, Open Interest, Funding Rate, Liquidations, Global Long/Short. Nilai tidak biasa ditandai pita standar deviasi (CVD, open interest: 2 SD, 100 candle) atau persentil (funding, long/short: 95, 300 candle; likuidasi: 97),
+  dari candle sampai saat itu saja. Pilihan tampilan: CVD per candle, perubahan open interest dalam persen, funding yang dibayar, persen akun short, USDT.
+- Menunggu keputusan user atas mockup; pembangunan mengikuti `INDICATOR_BETA_TO_LIVE.md` Part A (beta dulu).
 - Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur.
 
 
