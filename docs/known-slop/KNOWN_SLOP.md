@@ -255,7 +255,7 @@ names what to measure.
 - **Detect (measured).** After each choice: `document.activeElement` is still the control (or its row), `scrollTop` and the
   content's top unchanged (`overflow-anchor:none` where needed); node identity kept (`PAGE_PERFORMANCE.md` rule 3; the
   page's look check guards). `apps/edge-bff/sector/tests/look/windows.mjs` XW-15 (Tab in and out of a table).
-- **Examples.** M928 (Pattern Scan: a filter that left few rows made the page shorter and the browser clamped the scroll, so the clicked heatmap count jumped up), M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
+- **Examples.** M1523 (H4: the scroll read after the list's height was cleared; H5: the focused row gone at every new candle), M928 (Pattern Scan: a filter that left few rows made the page shorter and the browser clamped the scroll, so the clicked heatmap count jumped up), M689 (Enter on a dot sent the focus to BODY), M696 (a pick rebuilt the whole card), M580 class 2 (RD-4,
   RD-9, RD-10), M408 (U5), M768 (the redraw dropped the focus), M558 (a colour pick dropped the focus); ledger
   `check/C1207/C1207-D04`, `C1207-D05`, `C1207-E03`, `C1207-F05`, `C1207-H07`.
 - **Code.** Shared: `apps/edge-bff/shared/table-rove.ts:27` (one Tab stop per table, T11), `shared/focus-in-view.ts:15`
@@ -415,7 +415,7 @@ names what to measure.
 - **Why.** The words were written for the first case and not read again for each choice the control offers.
 - **Detect (measured).** For each choice of each control, read the title, legend, unit and empty state against the
   figure's definition.
-- **Examples.** M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
+- **Examples.** M1523 (H1: the page worded a decision the server had taken otherwise), M809 (the Backtest card showed 250, the run filled 59: built on a helper's path, not the run's), M636, M764, M691, M699 (H-06, H-05, B-13), M742, M575 class 3 and 5, M576 class 4, M580 (RD-5), M586;
   ledger `check/C1207/C1207-D11`, `C1207-D12`, `C1207-D13`, `C1207-E05`, `C1207-E08`, `C1207-H09`, `C1207-H10`,
   `agents_20261215-mcap/D-04`, `E-03`, `live-site/wf_0799ce99-16e/visitor:F4`.
 
@@ -426,7 +426,7 @@ names what to measure.
 - **Why.** The value is checked where it is read, not where it is written (or the reverse); the guard wraps the fetch, not
   the parsing; a field kept from a simpler form the input outgrew.
 - **Detect (measured).** Fuzz each field (comma, nesting, wrong type, out of range) and read the refusal.
-- **Examples.** M635, M720, M766, M524, M725, M709, M730, M497, M486, M480 (C1 F1); ledger `3f/CAT-1`, `3f/CAT-7`, `3f/CS-3`,
+- **Examples.** M1523 (H2: a comma read as the decimal point, "10,000" saved as $10: a field that takes a large amount reads thousands and writes back what it read), M635, M720, M766, M524, M725, M709, M730, M497, M486, M480 (C1 F1); ledger `3f/CAT-1`, `3f/CAT-7`, `3f/CS-3`,
   `wf_c72ae04c-a73/3f:W2`, `phase4/wf_9a01b336-48e/support-3`.
 
 ## D. One rule in many places
@@ -1339,6 +1339,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1509 | The box that asks to sign in, in three shapes and five sentences (the user, 2026-12-27) | KS-07 |
 | M1510 | A part of a question left out, and the sentence that said so replaced by another (the user, 2026-12-27) | KS-21, KS-24 |
 | M1511 | The Screener's Reset and Save screen under More on a laptop, on the way to one line (the user, 2026-12-27) | KS-36 |
+| M1521 | The Strategy Monitor's server: a dead engine nobody was told of, figures that changed after the fact | KS-12, KS-21, KS-24 |
+| M1522 | The strategy engine: a condition named by the wrong road, one ticker that starved the others, a typing error that ran as another setup | KS-21, KS-22, KS-24 |
+| M1523 | The Strategy Monitor's page: "buys" of a signal not taken, 10,000 saved as 10, the fourth condition cut, a failed read never asked again, the focus and the scroll lost | KS-01, KS-03, KS-06, KS-10, KS-11, KS-21, KS-22 |
 
 ### Checker findings with no ERRORS entry
 
