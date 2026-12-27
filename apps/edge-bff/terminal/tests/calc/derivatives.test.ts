@@ -1,5 +1,5 @@
 /* EXEC-ASSET-DERIVATIVES: the formulas of DV01-DV17 against a plain computation written another way, and the contract's figures on the candles */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEFAULTS, F } from '../../src/calc/indicators';
 import { measure } from '../../src/app/lab/deriv/formulas';
 import { COLUMNS, Contract, DAY, Rows, positions, sumRows, startOf, trapped } from '../../src/data/derivatives';
@@ -139,7 +139,7 @@ describe('the contract on the chart\'s candles', () => {
     expect(r.on([T0 - 3600, T0], false).f).toEqual([7, 16]);
   });
   it('reads who opened and who closed from the live candles as the files do, from the file\'s last reading on', () => {
-    expect([positions(5, 1), positions(5, -1), positions(-5, -1), positions(-5, 1), positions(5, 0), positions(0, 1), positions(null, 1)]).toEqual([[5, 0, 0, 0], [0, 5, 0, 0], [0, 0, 5, 0], [0, 0, 0, 5], [0, 0, 0, 0], [0, 0, 0, 0], [null, null, null, null]]);
+    expect([positions(5, 1), positions(5, -1), positions(-5, -1), positions(-5, 1), positions(5, 0), positions(0, 1), positions(null, 1), positions(5, null), positions(0, null)]).toEqual([[5, 0, 0, 0], [0, 5, 0, 0], [0, 0, 5, 0], [0, 0, 0, 5], [0, 0, 0, 0], [0, 0, 0, 0], [null, null, null, null], [null, null, null, null], [0, 0, 0, 0]]);
     const part = (r: Rows, t: number[]) => { const on = r.on(t, false); return t.map((_, i) => [on.xl[i], on.xs[i], on.yl[i], on.ys[i]]) }, live = (t: number, oi: number | null, f: number) => [t, ...row(1, { oi, f }).slice(0, 10)];
     const given = [live(T0, 103, 1), live(T0 + 300, 110, -1), live(T0 + 600, null, 1), live(T0 + 900, 90, -1), live(T0 + 1200, 86, -1), live(T0 + 1500, 80, 1)];
     for (const [step, want] of [[300, [[3, 0, 0, 0], [0, 7, 0, 0], [null, null, null, null], [null, null, null, null], [0, 0, 4, 0], [0, 0, 0, 6]]], [3600, [[3, 7, 4, 6]]]] as [number, any][]) {
@@ -165,7 +165,24 @@ describe('the contract on the chart\'s candles', () => {
     r.addLive([[at(900), ...row(1, { c:c[900], f:net[900], oi:oi[900] + 30 }).slice(0, 13)]], null); expect(r.on([at(996)], false).tl[0]).not.toBe(on.tl[2]);           // a corrected reading moves every candle after it
     const t0 = performance.now(); trapped(Array.from({ length:1728 }, (_, i) => ({ t:at(i), c:50, moved:Math.sin(i), before:1000, net:Math.cos(i * 1.9) }))); expect(performance.now() - t0).toBeLessThan(120);                                          // six days of live candles
   });
+  it('a candle known in part has no figure of who bought, never the sum of the known part under its name (ERRORS M1521)', () => {
+    const at = (n: string) => COLUMNS.indexOf(n as any), known = row(2), filled = row(3, { f:null, fu:null, fv:null, xl:null, xs:null, yl:null, ys:null }), s = sumRows([filled, known, known]);
+    for (const n of ['f', 'fu', 'fv', 'xl', 'xs', 'yl', 'ys']) expect(s[at(n)], n).toBeNull(); for (const n of ['s', 'su', 'lo', 'sh']) expect(s[at(n)], n).toBe(7); expect(s[at('c')]).toBe(2);
+    expect(sumRows([row(2), row(1, { c:null, f:null, fu:null, fv:null })])[at('f')]).toBe(2);                                                                     // no trade at all in a part: nothing is missing
+    /* laid over the file from live candles, and every longer one; the trap waits until the unknown is a small part of what moved */
+    const r = new Rows(3600), live = Array.from({ length:24 }, (_, i) => [T0 + i * 300, ...row(1, { oi:100 + i, ...(i === 3 ? { f:null, fu:null, fv:null } : {}) }).slice(0, 13)]); r.addLive(live, null);
+    const on = r.on([T0, T0 + 3600], false); expect([on.f, on.fv, on.s]).toEqual([[null, 12], [null, 12], [12, 12]]); expect([on.xl[0], on.xl[1]]).toEqual([null, 12]);
+    const lots = (gone: number) => trapped(Array.from({ length:1000 }, (_, i) => ({ t:T0 + i * 300, c:50, moved:1, before:1000, net:i >= 100 && i < 100 + gone ? null : 1 }))); expect([lots(10)[900] === null, lots(40)[900], lots(40)[999] === null]).toEqual([false, null, false]);
+  });
+  it('every live candle is asked for again now and then: a late fill is seen by a page that stays open (ERRORS M1523)', async () => {
+    const asked: number[] = [], now = Date.now(); vi.useFakeTimers(); vi.setSystemTime(now);
+    try { const c = new Contract('CRYPTO:X', '5m', async () => ({ contract:'X', docs:[] }), (async (_t: string, since: number) => { asked.push(since); return { rows:[[T0, ...row(1)]], paid:null, at:null } }) as any); await c.first; await (c as any).poll(); vi.setSystemTime(now + 601_000); await (c as any).poll(); await (c as any).poll(); expect(asked).toEqual([0, T0 - 1800, 0, T0 - 1800]); } finally { vi.useRealTimers() }
+  });
+  it('open interest\'s change is of the figure beside it, in its own unit (audit-5, F1)', () => {
+    const E = { ...D, oi:line(() => 100), c:line(i => 100 - i / 10) }, o = (unit: string): any => F.dv_open_interest({ C:E.c, D:E } as any, { unit, change_len:12 }); expect([o('Coins').change[50], o('USDT').change[50]]).toEqual([0, expect.closeTo(100 * (95 / 96.2 - 1), 8)]);
+  });
   it('the hours between two settlements, for the rate of a year', () => {
+    { const r = new Rows(3600), t = Array.from({ length:12 }, (_, i) => T0 + i * 3600), d: any = doc(t, () => row(1), [[T0, 1e-4], [T0 + 28800, 1e-4]]); d.paid.h = [4, 4]; r.addFile(d); expect([r.on(t, false).gap[0], r.on(t, false).gap[9]]).toEqual([4, 4]) }      // the settlement between them is missing in the source: the hours are its own
     const r = new Rows(3600), day = Array.from({ length:30 }, (_, i) => T0 + i * 3600); r.addFile(doc(day, () => row(1), [[T0 - 28800, 1e-4], [T0, 1e-4], [T0 + 14400, 5e-5], [T0 + 18000, 1e-5]]));
     const g = r.on(day, false).gap; expect([g[0], g[3], g[4], g[5], g[29]]).toEqual([8, 8, 4, 1, 1]); const q = new Rows(3600); q.addFile(doc(day, () => row(1), [[T0, 1e-4], [T0 + 57600, 1e-4]])); expect([q.on(day, false).gap[1], q.on(day, false).gap[20]]).toEqual([null, 8]);
   });

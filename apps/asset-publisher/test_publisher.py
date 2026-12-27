@@ -982,6 +982,32 @@ def test_who_opened_and_who_closed_is_read_per_5_minutes_and_summed_on_every_tim
 
 
 @needs_db
+def test_a_candle_known_in_part_has_no_figure_never_the_sum_of_the_known_part(world):
+    """the hours the live service filled from TradingView have a price and no buyers and sellers until Binance's file of the day (ERRORS M1521); a stretch no liquidation
+    was written down in (M1525)"""
+    a, va = world.asset(1, 'AAA')
+    world.history(a, va)
+    today = ts(2026, 12, 24)
+    perpetual(world, a, T0, today)
+    hole, dark = (today - DAY, today - DAY + 8 * 3600), (today - 10 * DAY, today - 10 * DAY + 3600)
+    world.db.execute('UPDATE asset_derivative_5m SET taker_buy_volume = NULL, taker_buy_usdt = NULL, volume_usdt = NULL, trades = NULL WHERE bar_time >= to_timestamp(%s) AND bar_time < to_timestamp(%s)', hole)
+    world.db.execute('UPDATE asset_derivative_5m SET liquidated_long_volume = NULL, liquidated_short_volume = NULL WHERE bar_time >= to_timestamp(%s) AND bar_time < to_timestamp(%s)', dark)
+    world.run()
+    m = world.manifest('CRYPTO:AAA')['derivatives']
+    for tf, step in {'1D': DAY, '5m': 300, '1h': 3600, '4h': 14400}.items():
+        for doc in (world.doc(e) for e in m['files'][tf].values()):
+            for i, t in enumerate(doc['t']):
+                gone = t < hole[1] and t + step > hole[0]
+                assert all((doc[k][i] is None) == gone for k in ('f', 'fu', 'fv')) and doc['s'][i] is not None and doc['oi'][i] is not None, (tf, t)
+                assert not gone or [doc[k][i] for k in ('xl', 'xs', 'yl', 'ys')] == [None] * 4, (tf, t)
+                assert all((doc[k][i] is None) == (t < dark[1] and t + step > dark[0]) for k in ('lo', 'sh')), (tf, t)
+    day = world.doc(m['files']['1D']['all'])
+    assert day['tl'][-1] is None and day['tl'][-2] is not None                                  # a third of a day of three is more than the trap may leave out
+    assert day['paid']['h'][:3] == [8, 8, 8]
+    assert P.verify(world.db, world.store) == []
+
+
+@needs_db
 def test_the_derivatives_of_a_day_more_and_of_a_corrected_day_are_written_and_the_rest_stays(world):
     a, va = world.asset(1, 'AAA')
     world.history(a, va)

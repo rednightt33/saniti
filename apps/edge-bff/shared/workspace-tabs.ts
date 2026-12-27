@@ -597,7 +597,7 @@ export function mount(link: ShellLink, doc: Document = document): WorkspaceApi {
   const titleOf = (t: Tab) => {
     let s = nameOf(t) + (t.pinned ? ` (${W.pinned})` : '');
     if (t.q && t.page === link.tickerPage) { const dp = t.f?.decimals, c = changeOf(t.q, dp);
-      s += '\n' + W.quote.close.replace('{price}', priceText(t.q.c, dp)).replace('{date}', dayText(t.q.d))
+      s += '\n' + (t.q.s && t.q.d > t.q.s && W.quote.price || W.quote.close).replace('{price}', priceText(t.q.c, dp)).replace('{date}', dayText(t.q.d))
         + '\n' + W.quote.change.replace('{abs}', c.abs).replace('{pct}', c.pct).replace('{price}', priceText(t.q.pc, dp)).replace('{date}', dayText(t.q.pd))
         + (stale(t) ? '\n' + W.quote.remembered : '') }
     return s;

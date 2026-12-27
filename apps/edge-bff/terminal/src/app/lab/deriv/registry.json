@@ -1247,7 +1247,7 @@
 "fill": null,
 "fillOpacity": 14,
 "tip": "Posisi yang ditutup paksa: short ke atas, long ke bawah.",
-"info": "Liquidations menampilkan posisi yang ditutup paksa di futures Binance: long ke bawah (hijau, dipaksa jual) dan short ke atas (merah, dipaksa beli). Hijau selalu long dan merah selalu short di semua indikator futures. Binance mengirim paling banyak satu likuidasi per detik per kontrak, jadi angka sebenarnya bisa lebih besar. Warna penuh menandai nilai yang tidak biasa menurut garis acuan yang dipilih.",
+"info": "Liquidations menampilkan posisi yang ditutup paksa di futures Binance: long ke bawah (hijau, dipaksa jual) dan short ke atas (merah, dipaksa beli). Di panel yang memuat dua sisi, hijau selalu long dan merah selalu short. Dalam USDT, jumlah koinnya dikali harga penutupan candle. Binance mengirim paling banyak satu likuidasi per detik per kontrak, jadi angka sebenarnya bisa lebih besar. Warna penuh menandai nilai yang tidak biasa menurut garis acuan yang dipilih.",
 "display": "",
 "position": "Separate indicator pane"
 },
@@ -3146,7 +3146,11 @@
 "#f23645"
 ],
 "on": "shown",
-"every": true
+"every": true,
+"paletteLabels": [
+"Selling absorbed",
+"Buying absorbed"
+]
 },
 {
 "k": "shown",

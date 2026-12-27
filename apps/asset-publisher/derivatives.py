@@ -3,7 +3,7 @@
 The Terminal's derivatives indicators read them beside the candles: one file per timeframe and part, the parts a chart opens with (publisher.py
 "Parts": the newest block and the one before), and one file of every UTC day. All are summed from the 5-minute tables, so every timeframe agrees.
 
-  deriv/{CLASS}/{CODE}/{tf}-{part}.<sha>.json.gz   columns COLUMNS, one row per candle, and `paid`: the settled funding rates of the part
+  deriv/{CLASS}/{CODE}/{tf}-{part}.<sha>.json.gz   columns COLUMNS, one row per candle, and `paid`: the settled funding rates of the part, `h` the hours each covers
 
 A file ends with the last whole UTC day. What came after is in Redis-Assets (apps/asset-derivative-feed: today and the five days before), which the
 page puts over the file: a day published late, up to two, leaves no gap. `through` in the manifest is the end of the file (exclusive).
@@ -13,12 +13,13 @@ rows may have been corrected since; the older rows come from the published file.
 """
 import datetime as dt
 import math
+from collections import deque
 
 UTC = dt.timezone.utc
 DAY = 86400
 AGAIN_S = 2 * DAY
 DAILY = '1D'
-FORMAT = 3                                                     # 3: with fv .. es; a file of another form is written again whole
+FORMAT = 4                                                     # 4: `paid` with the hours each rate covers, no sum of a candle known in part; a file of another form is written again whole
 # t: the open of the candle; c: the contract's last price; f, fu: taker buy minus taker sell on futures, in coins and USDT; s, su: the same on spot
 # (null for a coin whose spot price is not Binance's); oi: open interest in coins; ls: long accounts per short account; fr: the running funding rate;
 # lo, sh: long and short positions liquidated, in coins; tp: the top traders' long positions per short one, by size (Binance's daily files
@@ -41,15 +42,19 @@ CHANGED_SQL = """SELECT extract(epoch FROM min(first_time))::bigint FROM asset_d
 WHERE asset_key = %s AND load_id > %s AND status = 'SUCCESS' AND dataset = ANY (ARRAY['FUTURES_5M', 'SPOT_TAKER_5M', 'LONG_CANDLES'])"""
 NEWEST_SQL = 'SELECT extract(epoch FROM max(bar_time))::bigint FROM asset_derivative_5m WHERE contract_key = %s'
 LAST = '(array_agg({0} ORDER BY bar_time DESC) FILTER (WHERE {0} IS NOT NULL))[1]'
-FLOW = 'sum(CASE WHEN moved IS NULL THEN NULL WHEN {0} THEN abs(moved) ELSE 0 END)'
+# who bought and who sold is not known of a candle the live service filled from TradingView (price and volume alone, until Binance's file of the day): what is summed from one
+# like it is empty too, never the sum of the others under the whole candle's name (ERRORS M1521; the page's data/derivatives.ts sumRows is the same rule)
+KNOWN = 'CASE WHEN count(*) FILTER (WHERE close IS NOT NULL AND taker_buy_volume IS NULL) = 0 THEN {0} END'
+FORCED = 'CASE WHEN count(*) FILTER (WHERE close IS NOT NULL AND liquidated_long_volume IS NULL) = 0 THEN sum({0}) END'      # the same of the liquidations: 0 is "none", a part nobody wrote down is not
+FLOW = KNOWN.format('sum(CASE WHEN moved IS NULL THEN NULL WHEN {0} THEN abs(moved) ELSE 0 END)')
 FUTURES_SQL = f"""WITH five AS (
   SELECT bar_time, close, volume, volume_usdt, taker_buy_volume, taker_buy_usdt, open_interest, global_account_ratio, funding_rate, liquidated_long_volume, liquidated_short_volume,
          top_position_ratio, 2 * taker_buy_volume - volume AS net,
          CASE WHEN lag(bar_time) OVER w = bar_time - interval '5 minutes' THEN open_interest - lag(open_interest) OVER w END AS moved
   FROM asset_derivative_5m WHERE contract_key = %(key)s AND bar_time >= to_timestamp(%(lo)s - 300) AND bar_time < to_timestamp(%(hi)s) WINDOW w AS (ORDER BY bar_time))
-SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, {LAST.format('close')}, sum(2 * taker_buy_volume - volume), sum(2 * taker_buy_usdt - volume_usdt),
-       {LAST.format('open_interest')}, {LAST.format('global_account_ratio')}, {LAST.format('funding_rate')}, sum(liquidated_long_volume), sum(liquidated_short_volume),
-       {LAST.format('top_position_ratio')}, sum(volume_usdt), {FLOW.format('moved > 0 AND net > 0')}, {FLOW.format('moved > 0 AND net < 0')}, {FLOW.format('moved < 0 AND net < 0')},
+SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, {LAST.format('close')}, {KNOWN.format('sum(2 * taker_buy_volume - volume)')}, {KNOWN.format('sum(2 * taker_buy_usdt - volume_usdt)')},
+       {LAST.format('open_interest')}, {LAST.format('global_account_ratio')}, {LAST.format('funding_rate')}, {FORCED.format('liquidated_long_volume')}, {FORCED.format('liquidated_short_volume')},
+       {LAST.format('top_position_ratio')}, {KNOWN.format('sum(volume_usdt)')}, {FLOW.format('moved > 0 AND net > 0')}, {FLOW.format('moved > 0 AND net < 0')}, {FLOW.format('moved < 0 AND net < 0')},
        {FLOW.format('moved < 0 AND net > 0')}
 FROM five WHERE bar_time >= to_timestamp(%(lo)s) GROUP BY 1"""
 SPOT_SQL = """SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, sum(2 * taker_buy_volume - volume), sum(2 * taker_buy_usdt - volume_usdt), sum(volume_usdt)
@@ -58,11 +63,12 @@ FROM asset_taker_5m WHERE asset_key = %(key)s AND bar_time >= to_timestamp(%(lo)
 LOTS_SQL = """SELECT extract(epoch FROM bar_time)::bigint, close, 2 * taker_buy_volume - volume, open_interest FROM asset_derivative_5m
 WHERE contract_key = %(key)s AND bar_time >= to_timestamp(%(lo)s) AND bar_time < to_timestamp(%(hi)s) ORDER BY 1"""
 HELD_S = 3 * DAY
+UNKNOWN_MOST = 0.02             # of what open interest moved in the 3 days, the part whose buyers and sellers may be unknown
 # the running funding rate and the liquidations before their 5 minutes begin: the longer candle's own (ERRORS M1497)
 LONG = {900: '15m', 1800: '30m', 3600: '1h', 14400: '4h', DAY: '1D'}
 LONG_SQL = """SELECT extract(epoch FROM bar_time)::bigint, funding_rate, liquidated_long_volume, liquidated_short_volume
 FROM asset_derivative_long WHERE contract_key = %(key)s AND timeframe = %(tf)s AND bar_time >= to_timestamp(%(lo)s) AND bar_time < to_timestamp(%(hi)s)"""
-PAID_SQL = """SELECT extract(epoch FROM funding_time)::bigint, rate FROM asset_funding_rate
+PAID_SQL = """SELECT extract(epoch FROM funding_time)::bigint, rate, interval_hours FROM asset_funding_rate
 WHERE contract_key = %s AND funding_time >= to_timestamp(%s) AND funding_time < to_timestamp(%s) ORDER BY 1"""
 
 
@@ -75,10 +81,14 @@ def trapped(bars, ends):
     """{end: (tl, ts, el, es)} for the candles that end at `ends` (the open of the first 5 minutes after them), from `bars`: (time, close, net taker volume, open
     interest) per 5 minutes, oldest first. None until open interest is known for 3 days."""
     lots, first, before, out, want, start = [[], []], None, None, {}, set(ends), 0
+    moves, sums = deque(), [0.0, 0.0]                            # what open interest moved in the 3 days, and the part of it nobody knows the side of
     kept = [0.0, 0.0]                                            # the logarithm of what is left of a lot opened before everything
     for t, close, net, oi in bars:
         if oi is not None and before is not None and before[0] == t - 300 and before[1] > 0:
             moved = oi - before[1]
+            if moved:
+                moves.append((t, abs(moved), abs(moved) if net is None else 0.0))
+                sums = [sums[0] + moves[-1][1], sums[1] + moves[-1][2]]
             if moved and net:
                 side = 0 if (moved > 0) == (net > 0) else 1      # opened: buyers are longs; closed: sellers were longs
                 if moved > 0:
@@ -87,7 +97,10 @@ def trapped(bars, ends):
                     kept[side] += math.log1p(-min(-moved / before[1], 0.999))
         if oi is not None:
             before, first = (t, oi), t if first is None else first
-        if t + 300 not in want or first is None or t - first < HELD_S - 300:
+        while moves and moves[0][0] <= t - HELD_S:
+            _, a, u = moves.popleft()
+            sums = [sums[0] - a, sums[1] - u]
+        if t + 300 not in want or first is None or t - first < HELD_S - 300 or sums[1] > UNKNOWN_MOST * sums[0]:
             continue
         row = []
         for side, sign in ((0, 1), (1, -1)):
@@ -159,7 +172,7 @@ def rows_of(conn, asset_key, contract, step, lo, hi):
 
 def doc_of(code, timeframe, part, rows, paid):
     return {'schema_version': 1, 'dataset': 'derivatives', 'ticker': code, 'timeframe': timeframe, 'part': part, 'columns': COLUMNS,
-            **{n: [r[i] for r in rows] for i, n in enumerate(COLUMNS)}, 'paid': {'t': [t for t, _ in paid], 'rate': [r for _, r in paid]}}
+            **{n: [r[i] for r in rows] for i, n in enumerate(COLUMNS)}, 'paid': {'t': [t for t, _, _ in paid], 'rate': [r for _, r, _ in paid], 'h': [h for _, _, h in paid]}}
 
 
 def parts(contract, end, timeframes, months, parts_between):

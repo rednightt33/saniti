@@ -49,7 +49,7 @@ describe('who came in during a period', () => {
 /** the chart in a timeframe over a contract that holds the rows */
 const chart = (tf: string, step: number, o: any = {}) => {
   const all = fold(FIVE, step), keys = all.map(r => new Date(r.t * 1000).toISOString().slice(0, step >= 86400 ? 10 : 16).replace('T', ' ')), hl = new Set<string>(), asked: string[] = [];
-  const contract = (t: string) => { asked.push(t); const rows = (t === '1h' ? HOURS : t === '5m' ? FIVE : all).filter(r => t !== '1h' || r.t >= (o.hoursFrom ?? 0)); return { tf:t, version:1, state:o.state ?? 'ready', begins:() => rows[0].t, between:(a: number, b: number) => rows.filter(r => r.t >= a && r.t < b) } as any };
+  const contract = (t: string) => { asked.push(t); const rows = (t === '1h' ? HOURS : t === '5m' ? FIVE : fold(FIVE, t === '4h' ? 14400 : 86400)).filter(r => r.t >= (o.begins?.[t] ?? 0)).map(r => r.t < (o.spotFrom ?? 0) ? { ...r, su:null } : r); return { tf:t, version:1, state:o.state ?? 'ready', begins:() => rows[0].t, between:(a: number, b: number) => rows.filter(r => r.t >= a && r.t < b) } as any };
   const def = entryDef((REG as any[]).find(r => r.id === 'DV12'), {}, { symbol:'CRYPTO:X', tf, live:true, keys, view:() => o.view ?? [0, keys.length - 1], hl:() => hl, price:(v: number) => v.toFixed(2) } as any, contract, 'X', v => v.toFixed(0), v => v.toFixed(1) + '%') as any;
   const P = (more: any = {}) => ({ ...Object.fromEntries(def.inputs.map((q: any) => [q.key, q.def])), ...more }); return { def, P, keys, hl, asked, text:(raw: any, p: any) => def.box(raw, p).replace(/<select.*?<\/select>/g, '').replace(/<[^>]+>/g, '|').replace(/[|\s]*\|[|\s]*/g, '|') };
 };
@@ -60,7 +60,7 @@ describe('Futures & Spot Loaders on the chart', () => {
     for (const [tf, step] of [['1h', 3600], ['4h', 14400], ['D', 86400], ['5m', 300]] as const) { const { def, P, keys, asked } = chart(tf, step), raw = def.compute(P(days)), lv = raw._lv;
       expect([keys[lv.s].slice(0, 10), keys[lv.e].slice(0, 10)], tf).toEqual(['2026-10-27', '2026-11-05']); expect(def.spanOn(P(days)), tf).toEqual([lv.s, lv.e]); expect(asked[0]).toBe(tf === '5m' ? '5m' : '1h');
       expect(raw._E.close, tf).toBe(E.close); lv.ents.forEach((e: any, k: number) => { const w = [E.long, E.short, E.spot][k]; expect(Math.abs(e.net / w.usdt - 1), tf).toBeLessThan(tf === '5m' ? .02 : 1e-9); expect([...e.foot.values()].reduce((a: any, b: any) => a + b, 0)).toBeCloseTo(e.net, 2);
-        expect(e.days.every((x: any) => x.t >= lv.s && x.t <= lv.e)).toBe(true) }) }
+        expect(e.days.every((x: any) => x.t >= FROM && x.t < TO)).toBe(true); expect([...e.foot.keys()].every((x: any) => x >= lv.s && x <= lv.e)).toBe(true) }) }
   });
   it('an hour picked is kept to the minute, on this timeframe and on another', () => {
     const { def, P } = chart('4h', 14400), p = P(def.pickPeriod('2026-10-27', '2026-11-05', ['2026-10-27 08:00', '2026-11-05 08:00']));
@@ -87,9 +87,20 @@ describe('Futures & Spot Loaders on the chart', () => {
   });
   it('says why there is nothing, and when the hours do not reach back', () => {
     for (const [state, word] of [['loading', 'Loading'], ['failed', 'Could not be loaded'], ['none', 'No futures data for this coin']]) { const { def, P, text } = chart('4h', 14400, { state }); expect(text(def.compute(P(days)), P(days))).toContain(word); expect(def.note(0, def.compute(P(days)), P(days))).toContain(word) }
-    const { def, P, text } = chart('D', 86400, { hoursFrom:day('2026-11-01') }), raw = def.compute(P(days)); expect([raw._hours, raw._E.times[0]]).toEqual([false, FROM]); expect(text(raw, P(days))).toContain('Read from the chart’s daily candles');
+    const { def, P, text } = chart('D', 86400);
     const past = { start:'2025-01-01', end:'2025-01-05' }; expect(text(def.compute(P(past)), P(past))).toContain('No futures data in this period'); expect(def.spanOn(P(past))).toEqual([-1, -1]);
   });
+  it('reads the same rows on every timeframe where the finer ones do not reach back, and names the first day it counts', () => {
+    const late = day('2026-11-01'), want = entries(fold(FIVE, 14400), FROM, TO);
+    for (const [tf, step] of [['5m', 300], ['1h', 3600], ['4h', 14400], ['D', 86400]] as const) { const { def, P, text } = chart(tf, step, { begins:{ '5m':day('2026-11-04'), '1h':late } }), p = P(days), raw = def.compute(p), t = text(raw, p);
+      expect([raw._rows, raw._E.times[0]], tf).toEqual([14400, FROM]); expect(raw._E.long.usdt, tf).toBeCloseTo(want.long.usdt, 4); expect(raw._E.spot.usdt, tf).toBeCloseTo(want.spot.usdt, 4); expect(t).toContain('Read from 4-hour candles'); expect(t).not.toContain('Counted from') }
+    /* a contract that began inside the period: its hours, not its days, and the box says from when */
+    for (const [tf, step] of [['1h', 3600], ['D', 86400]] as const) { const { def, P, text } = chart(tf, step, { begins:{ '5m':late, '1h':late, '4h':late, D:late } }), p = P(days), raw = def.compute(p), t = text(raw, p);
+      expect([raw._rows, raw._E.times[0]], tf).toEqual([3600, late]); expect(t).toContain('Counted from 1 Nov 2026: the futures data begins there'); expect(t).not.toContain('Read from') }
+    const { def, P, text } = chart('D', 86400, { spotFrom:day('2026-11-03') }), t = text(def.compute(P(days)), P(days)); expect(t).toContain('Spot counted from 3 Nov 2026: its data begins there'); expect(text(chart('D', 86400, { spotFrom:9e9 }).def.compute(P(days)), P(days))).toContain('No spot data in this period');
+  });
+  it('the days of the running week are shaded and marked', () => { const w = chart('D', 86400), keys = w.keys.filter((_, i) => i % 7 === 0), def = entryDef((REG as any[]).find(r => r.id === 'DV12'), {}, { symbol:'CRYPTO:X', tf:'W', live:true, keys, view:() => [0, 3], hl:() => undefined, price:String } as any, (() => { throw new Error('not asked') }) as any, 'X', String, String) as any;
+    expect(def.spanOn({ start:'2026-11-12', end:'2026-11-12' })).toEqual([3, 3]); expect(def.spanOn({ start:'2026-11-20', end:'2026-11-21' })).toEqual([-1, -1]) });
   it('writes a moment in UTC', () => expect([moment(day('2026-11-05') + 12 * 3600, true), moment(day('2026-11-05'), false, false)]).toEqual(['5 Nov 2026 12:00', '5 Nov']));
 });
 describe('the box keeps clear of the picked period', () => {

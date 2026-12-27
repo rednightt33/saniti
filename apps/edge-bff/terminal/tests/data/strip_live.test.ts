@@ -100,6 +100,12 @@ describe('what the Terminal says of its price', () => {
     const D = { tf:'D', storedDay:'2026-12-25', dailyClose:{ d:[...days, '2026-12-26'], c:[80, 100, 105] } };
     expect(quoteAt(D, '2026-12-26', 107)).toEqual({ d:'2026-12-26', c:107, pd:'2026-12-25', pc:100, s:'2026-12-25' });
     expect(quoteAt(D, '2026-12-27', 90)).toEqual({ d:'2026-12-27', c:90, pd:'2026-12-26', pc:105, s:'2026-12-25' });
+    /* ERRORS M1522: a coin on an intraday chart after 00:00 UTC, before the files hold yesterday: against yesterday's close as the chart's own candles have it, not the day before's */
+    const coin = { market:{ daysPerWeek:7 }, storedDay:'2026-12-25', intraday:{ days:['2026-12-24', '2026-12-25'], daily:[{ c:80 }, { c:100 }] }, ohlc:[{ time:'2026-12-25 23:00', close:100 }, { time:'2026-12-26 22:00', close:105 }, { time:'2026-12-26 23:00', close:111 }, { time:'2026-12-27 00:00', close:112 }] };
+    expect([quoteAt(coin, '2026-12-27', 113), quoteOf(coin)]).toEqual([{ d:'2026-12-27', c:113, pd:'2026-12-26', pc:111, s:'2026-12-25' }, { d:'2026-12-27', c:112, pd:'2026-12-26', pc:111, s:'2026-12-25' }]);
+    expect(quoteAt({ ...coin, ohlc:coin.ohlc.slice(0, 1) }, '2026-12-27', 113)).toBeNull();                                        // yesterday is not known: no change rather than one of two days
+    expect(quoteAt({ ...coin, market:undefined, ohlc:coin.ohlc.slice(0, 1) }, '2026-12-28', 113)?.pd).toBe('2026-12-25');          // a stock over a weekend
+    expect(quoteAt({ market:{ daysPerWeek:7 }, dailyClose:{ d:['2026-12-25', '2026-12-26'], c:[100, 103] } }, '2026-12-27', 113, [{ d:'2026-12-26', c:109 }, { d:'2026-12-27', c:113 }])).toEqual({ d:'2026-12-27', c:113, pd:'2026-12-26', pc:109 });   // the live bar of yesterday as it closed
     expect([quoteAt(D, '2026-12-24', 1), quoteAt({ ...D, fixedIncome:{} }, '2026-12-26', 1), quoteAt(D, '2026-12-26', 0)]).toEqual([null, null, null]);
   });
   it('the tab keeps it, and takes no other ticker\'s', () => {

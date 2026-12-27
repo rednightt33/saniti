@@ -30,6 +30,22 @@ export interface DailySource {
   fixedIncome?: unknown;
   /** the last session of the published daily prices */
   storedDay?: string;
+  /** a market of its own days: on one open every day the close before a day is that of the day before it */
+  market?: { daysPerWeek?: number };
+}
+interface Close { d: string; c: number }
+/** the close a day is measured against (ERRORS M1522): the newest of the published daily closes, the chart's own candles and the live bars (`joined`) before that day. An
+    intraday chart holds the days that are not published yet as candles alone: read from the published days, every coin's change was of two days from 00:00 UTC until the
+    files came. Null where a market open every day has none of the day before: a change of more days under a day's name is worse than none */
+function before(M: DailySource, src: { d: string[]; c: number[] }, day: string, joined: readonly Close[] = []): Close | null {
+  let best: Close | null = null;
+  let j = Math.min(src.d.length, src.c.length) - 1; while (j >= 0 && (src.d[j] >= day || !(src.c[j] > 0))) j--;
+  if (j >= 0) best = { d:src.d[j], c:src.c[j] };
+  const newer = (x: Close) => { if (x.d < day && x.c > 0 && (!best || x.d > best.d)) best = x };
+  if (M.intraday && M.ohlc) for (let i = M.ohlc.length - 1; i >= 0; i--) if (M.ohlc[i].time.slice(0, 10) < day) { newer({ d:M.ohlc[i].time.slice(0, 10), c:M.ohlc[i].close }); break }
+  /* the live bar of a day the page was built in: its close since then */
+  for (let i = joined.length - 1; i >= 0; i--) if (joined[i].d < day) { if (!best || joined[i].d >= best.d) best = joined[i].c > 0 ? joined[i] : best; break }
+  return best && M.market?.daysPerWeek === 7 && Date.parse(day) - Date.parse((best as Close).d) > 864e5 ? null : best;
 }
 export function quoteOf(M: DailySource): TabQuote | null {
   if (M.fixedIncome) return null;                                  // a bond's chart is its yield or price: no daily change shown
@@ -41,16 +57,15 @@ export function quoteOf(M: DailySource): TabQuote | null {
   let i = n - 1; while (i >= 0 && !(src.c[i] > 0)) i--;
   /* an intraday chart whose candles go on after the published days (the live ones, or the day's own bars): its label is their close */
   const last = M.intraday ? M.ohlc?.[M.ohlc.length - 1] : undefined, day = last?.time.slice(0, 10) ?? '';
-  if (last && i >= 0 && day > src.d[i] && last.close > 0) return { d:day, c:last.close, pd:src.d[i], pc:src.c[i], ...stored };
-  let j = i - 1; while (j >= 0 && !(src.c[j] > 0)) j--;
-  return j >= 0 ? { d:src.d[i], c:src.c[i], pd:src.d[j], pc:src.c[j], ...stored } : null;
+  const running = last && i >= 0 && day > src.d[i] && last.close > 0, d = running ? day : src.d[i], c = running ? last!.close : src.c[i], p = i >= 0 ? before(M, src, d) : null;
+  return p ? { d, c, pd:p.d, pc:p.c, ...stored } : null;
 }
-/** the figures on a live price `c` of the session `day`: against the newest close before that session. Null without one */
-export function quoteAt(M: DailySource, day: string, c: number): TabQuote | null {
+/** the figures on a live price `c` of the session `day`: against the newest close before that session (`joined`: the live bars behind it, by day). Null without one */
+export function quoteAt(M: DailySource, day: string, c: number, joined: readonly Close[] = []): TabQuote | null {
   const src = M.fixedIncome ? null : M.intraday ? { d:M.intraday.days, c:M.intraday.daily.map(r => r.c) } : M.dailyClose;
   if (!src || !(c > 0)) return null;
-  let j = Math.min(src.d.length, src.c.length) - 1; while (j >= 0 && (src.d[j] >= day || !(src.c[j] > 0))) j--;
-  return j >= 0 ? { d:day, c, pd:src.d[j], pc:src.c[j], ...(M.storedDay ? { s:M.storedDay } : {}) } : null;
+  const p = before(M, src, day, joined);
+  return p ? { d:day, c, pd:p.d, pc:p.c, ...(M.storedDay ? { s:M.storedDay } : {}) } : null;
 }
 
 /** what the EDGE shell writes of an instrument it holds no list of (UD714, ERRORS M1167; the user 2026-12-26: "tidak ada logo"): its
