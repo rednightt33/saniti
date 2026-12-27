@@ -21,8 +21,8 @@ try {
   // what is left of a round that failed or was stopped; the stocks' files are only what a round can reuse, so on a disk almost full they go
   const stocks = path.join(cfg.dir, 'stocks'); for (const f of filesUnder(stocks)) if (f.endsWith('.tmp')) fs.rmSync(f, { force: true }); const disk = fs.statfsSync(cfg.dir), free = disk.bavail * disk.bsize; if (free < ROOM && disk.blocks * disk.bsize > 2 * ROOM) { log('warn', 'disk_almost_full', { free_mb: Math.round(free / 1e6), cleared: 'stocks' }); fs.rmSync(stocks, { recursive: true, force: true }) }
   const docs = await pub.read(st, cur && was === engine && form === ROWS ? held : null); let id = cur?.id;
-  if (!docs) { writeCurrent(cfg.dir, { ...cur!, published_at: st.finished_at }); await say({ type: 'same', published_at: st.finished_at }) }
-  else { const b = await buildTable(docs, { dir: cfg.dir, threads: cfg.threads, engine }); id = b.id; await say({ type: 'table', id, published_at: st.finished_at, left_out: b.left_out }) }
+  if (!docs) { writeCurrent(cfg.dir, { ...cur!, published_at: st.finished_at }); await say({ type: 'same', published_at: st.finished_at, left_out: pub.refused.length }) }
+  else { const b = await buildTable(docs, { dir: cfg.dir, threads: cfg.threads, engine }); id = b.id; await say({ type: 'table', id, published_at: st.finished_at, left_out: b.left_out + pub.refused.length }) }
   // the AI's file is made after the Screener has its table; when it fails the Screener is not touched and the next round tries again
   if (cfg.duckdb && id) try { const { writeDuck } = await import('./duck.ts'), r = await writeDuck(cfg.dir, id); if (r) { log('info', 'duckdb', r); await say({ type: 'duckdb', id }) } } catch (e) { log('error', 'DUCKDB_FAILED', errorFields(e, true)) }
   dropCache(filesUnder(cfg.dir)); process.exit(0);

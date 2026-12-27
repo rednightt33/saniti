@@ -15,6 +15,7 @@ export async function startTerminal(first: Files) {
     if (p === '/state') return void json(200, { ...f.state, xsection: index(f.xsection) });
     const grant = (x: Record<string, Buffer>) => json(200, { finished_at: f.state.finished_at, expires_in_seconds: 120, files: (JSON.parse(b).names as string[]).map(n => ({ name: n, url: url(x[n]), ...entry(x[n]) })) });
     if (p === '/xsection') return void grant(f.xsection); if (p === '/radar' && f.radar) return void (req.method === 'POST' ? grant(f.radar) : json(200, { finished_at: f.state.finished_at, files: index(f.radar) }));
+    if (broken.has(p)) return void json(broken.get(p)!, { error: 'gateway_only' });
     const page = f.shown?.[p.slice(1)]; if (page) return void (req.method === 'POST' ? grant(page.files) : json(200, { finished_at: f.state.finished_at, files: Object.fromEntries(Object.entries(index(page.files)).map(([n, e]: any) => [n, { ...e, as_of: page.day }])) }));
     const r = /^\/reference\/(\w+)$/.exec(p); if (r && f.refs[r[1]]) return void json(200, { url: url(f.refs[r[1]]), expires_in_seconds: 120, ...entry(f.refs[r[1]]) }); json(404, { error: 'unknown' }) }) });
   await new Promise<void>(ok => server.listen(0, '127.0.0.1', () => ok()));

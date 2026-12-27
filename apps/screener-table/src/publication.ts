@@ -38,9 +38,12 @@ export class Publication {
     this.client = new TerminalClient({ ...t, ...(fetcher ? { fetch: fetcher } : {}) }); this.api = new TerminalApi({ ...api, concurrency: t.concurrency }); this.pages = new PageApi({ ...api, fileOrigin: t.fileOrigin }); this.onBucket = this.pages.fileOrigin;
   }
   state(): Promise<PublicationState> { return this.api.state() }
+  /** the lists refused or not to be had in this round. A refusal may end by itself: the engine and the live site's terminal-api deploy at the same moment, and the older one still answers that a new page's files are not
+      this service's (2026-12-27, ERRORS M1510). So they are asked for again (server.ts AGAIN), and the round says "the same" while nothing changed */
+  readonly refused: string[] = [];
   /** what a publication may lack: null when it is not there or not this service's to read (404, 403) or, in a lenient round, not to be had */
   private async maybe<T>(name: string, get: () => Promise<T>): Promise<T | null> {
-    try { return await get() } catch (e) { const d = e as DataError & { details?: { status?: number; upstream?: string } }; log('warn', 'file_left_out', { name, ...errorFields(e) }); if (d.code === 'DATA_UNAVAILABLE' && !(d.details?.status === 403 && d.details.upstream) && !this.lenient) throw e; return null }
+    try { return await get() } catch (e) { const d = e as DataError & { details?: { status?: number; upstream?: string } }; log('warn', 'file_left_out', { name, ...errorFields(e) }); if (d.code === 'DATA_UNAVAILABLE' && !(d.details?.status === 403 && d.details.upstream) && !this.lenient) throw e; if (d.code === 'DATA_UNAVAILABLE') this.refused.push(name); return null }
   }
   private async reference(name: string): Promise<{ sha256: string; doc: Columnar } | null> {
     return this.maybe(name, async () => { const r = await this.api.referenceFile(name); if (!r.sha256 || !r.bytes || !this.onBucket(r.url)) throw new DataError('DATA_MISSING', `The ${name} reference is not indexed, or not on the bucket.`, name); return { sha256: r.sha256, doc: (await this.client.file({ url: r.url, sha256: r.sha256, bytes: r.bytes }, `The ${name} reference`, name)).doc } });
@@ -67,7 +70,7 @@ export class Publication {
     const index = st.xsection ?? {}, defs = this.series, tfs = [...new Set([...defs.flatMap(d => [d.ref, d.lhs, d.rhs, d.now, d.ev]).filter(Boolean).flatMap(r => indicatorTimeframes(r, '').map(x => String(x.timeframe))), ...this.timeframes])].filter(tf => index[`intraday-${tf}`]);
     for (const n of ['price', 'actions']) if (!index[n]) throw new DataError('DATA_UNAVAILABLE', `The publication of ${st.finished_at} names no ${n} file.`, n);
     const days = Object.keys(index).filter(n => /^broker-\d{4}-\d\d-\d\d$/.test(n)).sort().slice(-BROKER_DAYS), names = ['price', 'actions', ...['mcap', 'tradeflow'].filter(n => index[n]), ...tfs.map(tf => `intraday-${tf}`), ...days];
-    const ref = await this.refs(), radar = await this.radarIndex(), shown = await this.pageIndexes({ broker: days.at(-1)?.slice('broker-'.length), price: st.price_through }), files: Record<string, string> = { reference: referenceHash(ref), brokers: crypto.createHash('sha256').update(JSON.stringify(ref.brokerList ?? [])).digest('hex'), ...Object.fromEntries([...names.map(n => [n, index[n].sha256]), ...[radar, ...shown.map(x => x[1])].flatMap(x => Object.entries(x)).map(([n, e]) => [n, e.sha256])]) };
+    const ref = await this.refs(), radar = await this.radarIndex(), shown = await this.pageIndexes({ broker: days.at(-1)?.slice('broker-'.length), price: st.price_through }), files: Record<string, string> = { reference: referenceHash(ref), brokers: crypto.createHash('sha256').update(JSON.stringify(ref.brokerList ?? [])).digest('hex'), ...Object.fromEntries([...names.map(n => [n, index[n].sha256]), ...[radar, ...shown.map(x => x[1])].flatMap(x => Object.entries(x)).map(([n, e]) => [n, e.sha256]), ...this.refused.map(n => [`${n}, its list`, 'refused'])]) };
     if (held && Object.keys(held).length === Object.keys(files).length && Object.entries(files).every(([n, s]) => held[n] === s)) return null;
     const url = new Map<string, string>(), missing: string[] = [];
     for (const n of names) if (!await this.client.cached({ ticker: 'XSECTION', generated_at: null, granted_at: 0, expires_in_seconds: null, datasets: { price: { data_through: null, first_year: null, files: [{ url: '', sha256: index[n].sha256, bytes: index[n].bytes }] } } } as never)) missing.push(n);
