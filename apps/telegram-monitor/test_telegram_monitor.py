@@ -1036,6 +1036,25 @@ class BrokerBasisReportTests(unittest.TestCase):
             with self.subTest(details=details), self.assertRaises(ValueError):
                 tm.parse_broker_basis(self.ID, details)
 
+    def test_the_daily_candles_adjusted_twice_are_listed_in_the_same_message(self):
+        # ERRORS M1499 (UD672, user 2026-12-27)
+        import telegram_monitor as tm
+        off = [{"ticker": "PUDP", "date": "2024-06-28", "factor": 2.0}, {"ticker": "ELPI", "date": "2026-07-01", "factor": 1.195972}]
+        only = tm.build_broker_basis_message(tm.parse_broker_basis(self.ID, self.details(total=0, items=[], daily=off, daily_total=3)))
+        self.assertTrue(only.startswith("⚠️ Basis harga lawan data broker (16 Nov 2026): 3 candle harian salah skala\n"))
+        self.assertIn("• PUDP 28 Jun 2024: harga seharusnya × 2\n• ELPI 01 Jul 2026: harga seharusnya × 1,196\n… dan 1 candle lainnya", only)
+        intraday = [{"ticker": "RDTX", "date": "2026-11-23", "timeframes": ["1h"], "kind": "scale", "ratio": 20.0}]
+        both = tm.build_broker_basis_message(tm.parse_broker_basis(
+            self.ID, self.details(daily=off, daily_total=2, intraday=intraday, intraday_total=1)))
+        self.assertIn("3 aksi korporasi perlu perhatian; 2 candle harian salah skala; 1 hari candle intraday tidak cocok", both)
+        for bad in ({**off[0], "factor": 1}, {**off[0], "factor": True}, {**off[0], "date": "2024-06-31"}, {**off[0], "ticker": "pudp x"},
+                    {**off[0], "note": "x"}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                tm.parse_broker_basis(self.ID, self.details(daily=[bad], daily_total=1))
+        for details in (self.details(daily=[], daily_total=0), self.details(daily=off, daily_total=1), self.details(daily=off)):
+            with self.subTest(details=details), self.assertRaises(ValueError):
+                tm.parse_broker_basis(self.ID, details)
+
     def test_the_monitor_sends_it_once_per_day(self):
         import telegram_monitor as tm
         sent, claims = [], {}
