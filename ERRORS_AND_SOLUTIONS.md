@@ -25814,7 +25814,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Also (my mistake, the same hour):** the fix was first uploaded from a branch 38 commits behind `main`, over another session's upload of a minute before (`6a0bdb0b`, 12:38 UTC). It stood for four minutes, until `main` was merged and the service uploaded again (`886f85f6`). The check for new commits had printed them, and the upload ran in the same command: a check whose answer decides the next step belongs in a command of its own, or must stop it.
 - **Lesson (for `NEW_STOCK_ONBOARDING.md`):** after a new stock's first publication, read the log of every service that reads the published files.
 
-### M1509 — A visitor asked to sign in met three shapes and five sentences, and the word "Example" (found by the user 2026-12-27; fixed on the branch; tested by its author only)
+### M1509 — A visitor asked to sign in met three shapes and five sentences, and the word "Example" (found by the user 2026-12-27; fixed in `0a110375c`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** the user, with screenshots of the live site: "bisa nggak dibuat jadi konsisten? Sign in window-nya ada yang seperti ini ... Kemudian ada yang juga yang versi corporate action. Saya tidak tahu lagi ada berapa versi", and "seharusnya tidak ada kata-kata example, hapus saja". Read on the live site as a visitor (15 places):
   a strip over the five pages shown with the data of one day (a pill "Example", a sentence, a button); a window (the button at the right) with a sentence for those pages, another for the Terminal's locked parts, another for the mailbox; and a card in the page for the five closed pages (larger title, buttons at the left, "Open the
