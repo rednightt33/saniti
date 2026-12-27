@@ -1,13 +1,24 @@
 /* The filter row: one line with the presets in it. No control changes its width, comes or goes with a choice, so nothing beside or
    under it moves (KNOWN SLOP KS-09, ERRORS M1241; the user 2026-12-26). Widths: each button's longest usual text. */
 .tb:has(>.frow){padding:14px 16px}.bx.frow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.frow .fb{justify-content:flex-start;gap:5px;flex:none;padding:0 10px}.frow .fbt{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.frow .fbn{flex:none}.frow .fb>.ic:last-child{margin-left:auto}
-.f-presets{width:112px}.f-radar{width:106px}.f-idx{width:126px}.f-sec{width:130px}.f-cap{width:112px}.f-adv,.f-price{width:126px}.f-more{width:82px}.frow .f-more .cnt{margin:0;width:16px;min-width:0;padding:0;text-align:center;flex:none}
-.frow .vl{width:1px;height:20px;background:var(--border);margin:0 5px}.frow .bx-a{margin-left:6px;color:var(--text-2);line-height:32px}.frow .bx-a[disabled]{visibility:hidden}.fgr{display:flex;align-items:center;gap:6px;flex:1 0 auto}.fgr .grow{flex:1}.fgr .btn{flex:none}   /* how many stocks are left, then Reset and Save screen at the row's end, in line with the cards under it (the user 2026-12-27: "pindahkan ke sebelah tulisan 865 stocks. Ensure alignment"). Where the row has no room they go to a second line together, never one alone (ERRORS M1255) */
-.frow .bx-n{margin-left:14px;padding:0;min-width:112px}   /* beside the buttons, not at the row's far end (the user 2026-12-26, UD914 B); as wide as its longest, so Reset stays */
-/* a laptop: the filters in one line, the count and the two buttons in one under it, both from one edge */
-@container (max-width:1786px){.fgr{flex-basis:100%}.frow .bx-n{margin-left:0}}
-@container (max-width:1518px){.bx.frow{gap:5px}.frow .vl{margin:0 3px}.f-idx{width:120px}.f-sec{width:124px}.f-cap{width:108px}}
-@container (max-width:1400px){.bx.frow{gap:4px}.frow .vl{margin:0 1px}.frow .bx-a{margin-left:4px}.f-presets{width:110px}.f-radar{width:106px}.f-idx{width:112px}.f-sec{width:114px}.f-cap{width:98px}.f-adv,.f-price{width:125px}}   /* one line to a 1366 px laptop inside EDGE */
+.frow{--p:112px;--r:106px;--i:126px;--s:130px;--c:112px;--v:126px;--m:82px}.f-presets{width:var(--p)}.f-radar{width:var(--r)}.f-idx{width:var(--i)}.f-sec{width:var(--s)}.f-cap{width:var(--c)}.f-adv,.f-price{width:var(--v)}.f-more{width:var(--m)}.frow .f-more .cnt{margin:0;width:16px;min-width:0;padding:0;text-align:center;flex:none}
+.frow .vl{width:1px;height:20px;background:var(--border);margin:0 5px}.frow .bx-a{margin-left:6px;color:var(--text-2);line-height:32px}.frow .bx-a[disabled]{visibility:hidden}
+/* how many stocks are left, beside the filters (the user 2026-12-26, UD914 B), then Reset and Save screen at the bar's end, in line with the cards under it (the user 2026-12-27: "pindahkan ke sebelah tulisan 865 stocks.
+   Ensure alignment", then "Ini jangan sampai tumpang tindih atas bawah begini ya"): one line on every laptop and desktop. Where it has less room what is in it gives way, in this order: the link Reset filters (More has it),
+   the words of the two buttons, the count (every menu's foot says it), the word More, the arrows of the lists. A tablet has whole columns, a phone two */
+.fgr{display:flex;align-items:center;gap:6px;flex:1 0 auto}.fgr .grow{flex:1}.fgr .btn{flex:none}.frow .bx-n{margin-left:14px;padding:0;min-width:112px}
+@container (min-width:761px) and (max-width:1786px){.frow .bx-a{display:none}}
+@container (min-width:761px) and (max-width:1716px){.fgr .btn{width:34px;padding:0;justify-content:center}.fgr .btn span{display:none}}
+@container (min-width:761px) and (max-width:1580px){.frow .bx-n{display:none}}
+@container (min-width:761px) and (max-width:1518px){.bx.frow{--i:120px;--s:124px;--c:108px;gap:5px}.frow .vl{margin:0 3px}.fgr{gap:5px}}
+@container (min-width:761px) and (max-width:1404px){.bx.frow{--p:110px;--i:112px;--s:114px;--c:98px;--v:125px;gap:4px}.frow .vl{margin:0 1px}.fgr{gap:4px}}
+@container (min-width:761px) and (max-width:1372px){.bx.frow{--p:90px;--m:34px}.f-presets>.ic:first-child,.f-more .fbt{display:none}.f-more{justify-content:center!important}}
+@container (min-width:761px) and (max-width:1306px){.bx.frow{--p:72px;--r:84px;--i:92px;--s:94px;--c:78px;--v:108px}.fb:not(.f-more,.f-only)>.ic{display:none}}
+/* some stocks chosen by name take a button more: the narrow form sooner */
+@container (min-width:761px) and (max-width:1940px){.bx.frow:has(.f-only){--p:72px;--r:84px;--i:92px;--s:94px;--c:78px;--v:108px;--m:34px;gap:4px}.frow:has(.f-only) :is(.bx-n,.bx-a,.f-more .fbt,.fb:not(.f-more,.f-only)>.ic,.fgr .btn span){display:none}.frow:has(.f-only) .fgr .btn{width:34px;padding:0;justify-content:center}.frow:has(.f-only) .f-more{justify-content:center!important}}
+/* a tablet or a window beside another: whole columns, every word back */
+@container (min-width:761px) and (max-width:1300px){.bx.frow:has(.f-only){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.bx.frow:has(.f-only) :is(.fb,.fgr .btn){width:auto}.bx.frow:has(.f-only) :is(.vl,.fgr .grow){display:none}.bx.frow:has(.f-only) .fgr{display:contents}.bx.frow:has(.f-only) :is(.fb:not(.f-more,.f-only)>.ic,.f-more .fbt,.fgr .btn span){display:block}.bx.frow:has(.f-only) .f-more{justify-content:flex-start!important}}
+@container (min-width:761px) and (max-width:1166px){.bx.frow:not(:has(.f-only)){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.bx.frow:not(:has(.f-only)) :is(.fb,.fgr .btn){width:auto}.bx.frow:not(:has(.f-only)) :is(.vl,.fgr .grow){display:none}.bx.frow:not(:has(.f-only)) .fgr{display:contents}.bx.frow:not(:has(.f-only)) :is(.fb:not(.f-more,.f-only)>.ic,.f-more .fbt,.fgr .btn span){display:block}.bx.frow:not(:has(.f-only)) .f-more{justify-content:flex-start!important}}
 /* the head of the results: the counts keep their room */
 .rs-h .big{min-width:104px}.rs-h .sw{min-width:150px;flex:none}.rs-h .sw.none0{visibility:hidden}.rs.nar .rs-h .big{min-width:88px}.rs.nar .rs-h .sw{min-width:142px}
 /* the menus: a head, a list that ends on a whole row (page.ts wholeMenu; --sb: its scroll bar), a foot */

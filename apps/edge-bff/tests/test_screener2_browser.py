@@ -240,6 +240,20 @@ def test_conditions_joined_in_part_and_stocks_left_out(site, chromium, store):
     assert wrong == []
 
 
+def test_the_filter_bar_is_one_line_on_every_laptop(site, chromium, store):
+    """UD954 (the user 2026-12-27: "kotak merah pindahkan ke sebelah tulisan 865 stocks. Ensure alignment", then "jangan sampai tumpang tindih atas
+    bawah begini ya"): the filters, the count, Reset and Save screen on one line, the two at the cards' right edge, and the page's head on its own."""
+    page, frame, asked, wrong = opened(chromium, site, store, 'pio', 'paid')
+    for wide in (1920, 1728, 1536, 1440, 1366, 1280):
+        page.set_viewport_size({'width': wide, 'height': 800})
+        page.wait_for_timeout(120)
+        m = frame.locator('#bar').evaluate("""bar => { const xs = [...bar.querySelectorAll('.frow button, .frow .bx-n')].filter(e => e.offsetWidth), mid = e => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2 },
+          right = e => e.getBoundingClientRect().right; return { lines: new Set(xs.map(e => Math.round(mid(e) / 6))).size, out: right(bar.querySelector('[data-a="save"]')) - right(bar.querySelector('.frow')),
+          edge: right(document.querySelector('#head [data-a="add"]')) - right(bar), head: document.querySelectorAll('#head [data-a="reset"], #head [data-a="save"]').length } }""")
+        assert m['lines'] == 1 and abs(m['out']) < 1 and abs(m['edge']) < 1 and m['head'] == 0, (wide, m)
+    assert not wrong, wrong
+
+
 def test_a_plan_that_may_not_change_opens_every_ready_made_screen_and_nothing_else(site, chromium, store):
     put(store, 'screener2.change_filters', None)
     put(store, 'screener2.rows', 5)
