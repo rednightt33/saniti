@@ -42,10 +42,12 @@ export interface SpotIn {
   /** opens at a side under the legend rows, not in the middle, so that the picked period it draws on stays in sight (DV12, the mock-up the user approved 2026-12-27; `sideOf`) */
   side?: 'left' | 'right'; axisL?: number;
 }
-/** the side a box opens at that keeps clear of a picked period (its two ends in the chart's coordinates, null: no period) and of the names after it: the right one, the left
-    one where the period runs under the right and the left is free */
-export const sideOf = (span: readonly [number, number] | null, w: number, W: number, axisL: number, axis: number, tags = 170): 'left' | 'right' =>
-  span && span[1] + tags > W - axis - w - BOX_GAP_X && span[0] >= axisL + w + 2 * BOX_GAP_X ? 'left' : 'right';
+/** the side a box stands at that keeps clear of a picked period (its two ends in the chart's coordinates, null: no period) and of the names after it: the side it is at
+    (`now`) while that one is clear, else the other where that one is, else where it is */
+export function sideOf(span: readonly [number, number] | null, w: number, W: number, axisL: number, axis: number, now: 'left' | 'right' = 'right', tags = 170): 'left' | 'right' {
+  const clear = { right:!span || span[1] + tags <= W - axis - w - BOX_GAP_X, left:!span || span[0] >= axisL + w + 2 * BOX_GAP_X }, other = now === 'left' ? 'right' : 'left';
+  return clear[now] || !clear[other] ? now : other;
+}
 /** the default place and height of a box, in the chart's coordinates */
 export function defaultSpot(s: SpotIn): Rect {
   const { W, H, axis, top, paneB, w, m, userH, narrow, others } = s, n = Math.max(1, s.stack ?? 1);

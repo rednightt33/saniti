@@ -1635,10 +1635,10 @@ export function initIndicators(ctx: Ctx) {
     /* the box is as wide as its content: a fixed table of 100 % asks for all the width there is (1424 px), one in pixels does not */
     t.style.width = [...t.querySelectorAll('col')].reduce((q, c) => q + (parseFloat((c as HTMLElement).style.width) || 0), 0) + 'px'; t.dataset.fit = String(t.parentElement!.clientWidth);
   }
-  /** the side of a box that keeps clear of its picked period: chosen when the period is picked, not again as the chart moves */
-  const boxSideOf = (inst, w: number, W: number, axis: number) => { const key = `${(inst.def.pickSpan?.(inst.params) ?? []).join()}|${W}`; if(inst.boxSide?.key === key) return inst.boxSide.at;
-    const L = chart.priceScale('left').width() || 0, i = inst.def.pickSpan?.(inst.params) ? inst.def.spanOn(inst.params) : null, x = i ? i.map(k => chart.timeScale().logicalToCoordinate(k)) : [];
-    const at = sideOf(x.length === 2 && x.every(v => v !== null) ? [L + x[0], L + x[1]] : null, w, W, L, axis); inst.boxSide = { key, at }; return at };
+  /** the side of a box that keeps clear of its picked period: chosen when the period is picked and again once the chart stands still (followView), never while it moves */
+  const boxSideOf = (inst, w: number, W: number, axis: number) => { const picked = inst.def.pickSpan?.(inst.params), key = `${(picked ?? []).join()}|${W}`, was = inst.boxSide; if(was?.key === key) return was.at;
+    const L = chart.priceScale('left').width() || 0, x = picked ? inst.def.spanOn(inst.params).map(k => chart.timeScale().logicalToCoordinate(k)) : [];
+    const at = sideOf(x.length === 2 && x.every(v => v !== null) ? [L + x[0], L + x[1]] : null, w, W, L, axis, was?.at); inst.boxSide = { key, at }; return at };
   function placeBox(inst) {
     const el = inst.box; if(!el || el.hidden || !stage.clientWidth) return;
     /* the chart's own part of the stage: all of it alone, its cell beside other charts (KS-08: in a two-chart layout the box was
@@ -2264,6 +2264,7 @@ export function initIndicators(ctx: Ctx) {
     /* EXEC-FLOW-NEW-3: what each indicator follows (its first or last candle in view), from its definition */
     list.forEach(inst => { if(!inst.def.viewBound) return; const k = inst.def.viewKey ? inst.def.viewKey(inst.params) : inst.params.anchor === 'view' ? String(fv) : null;
       if(k !== null && inst.viewAt !== k) { inst.viewAt = k; recompute(inst) } });
+    { const sided = list.filter(i => i.boxSide && i.box && !i.box.hidden); if(sided.length) { sided.forEach(i => { i.boxSide.key = null }); placeBoxes() } }
   };
   const follow = viewFollower(followView);
   followPointer(follow);
