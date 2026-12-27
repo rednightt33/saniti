@@ -12,7 +12,7 @@ sections 3 and 5): the Broker P&L page's data through this gateway (app/broker_p
   the live site for everyone, the admin's '*' included; the public auth/config does not name it;
 - the migration 20261206_050: two flags and the items family broker_pnl.criterion (the Accumulation criteria,
   tests/test_broker_pnl_criteria.py), no plan row, refuses a second run; the tab is released, the lab family is not
-  a tab of the release file; no plan holds broker_pnl.view, so a paid account is refused (UD123: the admin only).
+  a tab of the release file; the paid plan opens it since 20261227_040 (EXEC-LIVE-PARITY stage 3), its Custom periods of the main page stay the beta's.
 The page itself (apps/edge-bff/broker_pnl, built into static/broker_pnl-app) has its own tests (vitest, tests/look)."""
 import asyncio
 import dataclasses
@@ -376,16 +376,15 @@ def test_the_custom_answer_is_relayed_as_its_bytes_unless_the_privacy_filter_wou
 
 # ---- the capabilities -------------------------------------------------------------------------------------------------------
 
-def test_the_migration_adds_two_flags_and_an_items_family_no_plan_holds_and_refuses_a_second_run(database):
+def test_the_migration_adds_two_flags_and_an_items_family_and_refuses_a_second_run(database):
     with psycopg.connect(database) as c:
         rows = c.execute("SELECT capability_key, kind, data_scope, display_name FROM edge_bff.capabilities "
                          "WHERE capability_key LIKE 'broker\\_pnl%' AND capability_key NOT LIKE '%.teaser' ORDER BY 1").fetchall()
         # sorted here: the database's collation orders '.' and '_' differently (CI's put broker_pnl_lab first)
         assert sorted(rows) == [('broker_pnl.criterion', 'items', None, 'Broker P&L criteria'), ('broker_pnl.view', 'flag', None, 'Broker P&L'),
                                 ('broker_pnl_lab.custom', 'flag', None, 'Broker P&L custom period')]
-        # the tab's lock page is a right of its own since 20261215_051 (tests/test_tab_states.py): no plan opens the tab
-        assert not c.execute("SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'broker\\_pnl%' "
-                             "AND capability_key NOT LIKE '%.teaser'").fetchall()
+        # the plans that open the page: 20261227_040 (tests/test_paid_opens_every_page.py); its Custom periods of the main page are no plan's
+        assert not c.execute("SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key = 'broker_pnl_lab.custom'").fetchall()
     with psycopg.connect(database) as c, pytest.raises(psycopg.errors.RaiseException, match='ran already'):
         c.execute(MIGRATION.read_text())
     text = MIGRATION.read_text()
@@ -397,11 +396,10 @@ def test_the_tab_is_released_and_its_lab_family_is_no_tab_of_the_release_file():
     assert 'broker_pnl_lab' not in releases.CURRENT.tabs()
 
 
-def test_no_plan_holds_the_tab_so_a_paid_account_is_refused_and_the_admin_opens_it(on, store, pnl_api):
+def test_a_plan_without_the_tab_is_refused_and_paid_opens_it_without_its_custom_periods(on, store, pnl_api):
     site = dataclasses.replace(on, terminal_url=URL, terminal_proxy_key=KEY)
     with TestClient(create_app(site, store, FakeOrc())) as c:
         u = make_user(store, 'payer', 'payer-password')
-        subscribe(store, u['user_id'], 'paid')
         h = sign_in(c, 'payer', 'payer-password')
         for method, path, body in (('GET', '/api/v1/broker_pnl/index', None), ('GET', '/api/v1/broker_pnl/stock/AAAA', None),
                                    ('POST', '/api/v1/broker_pnl/aggregate', {'period': '3M'}),
@@ -411,6 +409,12 @@ def test_no_plan_holds_the_tab_so_a_paid_account_is_refused_and_the_admin_opens_
         assert not [x for x in terminal_calls() if '/broker_pnl' in x['url'] or x['url'].endswith('/bundle')]
         held = c.get('/api/v1/auth/session', headers=h).json()
         assert held['capabilities']['broker_pnl'] is True and 'broker_pnl.view' not in held['access']['capabilities']
+        subscribe(store, u['user_id'], 'paid')
+        assert c.get('/api/v1/broker_pnl/index', headers=h).status_code == 200
+        got = c.get('/api/v1/broker_pnl/criteria', headers=h).json()['criteria']
+        assert got and [x['id'] for x in got] == [e['id'] for e in releases.entries('broker_pnl_criterion') if e['stage'] == 'released']
+        r = c.post('/api/v1/broker_pnl_lab/custom', headers=h, json={'from': '2026-10-01', 'to': '2026-11-09'})
+        assert r.status_code == 403 and r.json()['error']['details']['capability'] == 'broker_pnl_lab.custom'
 
 
 def test_the_page_app_is_served_with_the_corporate_actions_policy(gw, monkeypatch, tmp_path):

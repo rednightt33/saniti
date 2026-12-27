@@ -797,13 +797,14 @@ def create_app(settings=None, store=None, orc=None):
     @app.get('/')
     @app.get('/index.html')
     @app.get('/terminal')
-    @app.get('/backtest')
     @app.get('/screener2')                  # EXEC-LIVE-PARITY stage 2: the new Screener, the only one of the live site
     @app.get('/radar')
     @app.get('/overview')
     @app.get('/sector')                     # EXEC-SECTOR-ANALYSIS S3: the Sector Analysis tab
     @app.get('/corp_actions')               # EXEC-CORP-ACTION F4: the Corporate Actions tab
     @app.get('/broker_pnl')                 # EXEC-BROKER-PNL P4: the Broker P&L tab
+    @app.get('/leaderboard')                # EXEC-LEADERBOARD
+    @app.get('/pattern_scan')               # EXEC-CHART-PATTERNS F3: the Pattern Scan tab
     @app.get('/watchlist')
     @app.get('/alerts')                     # EXEC-TERMINAL-ALERTS A8: the Alerts tab
     @app.get('/login')
@@ -839,11 +840,11 @@ def create_app(settings=None, store=None, orc=None):
             return error('NOT_FOUND', 404)
         return await shell_page(request)
 
-    # EXEC-LEADERBOARD (the user 2026-12-07: "Untuk leaderboard cukup di beta dulu for now"): a page of the shell on the
-    # beta only (principal.BETA_ONLY_PAGES), as the Monitor
-    @app.get('/leaderboard')
-    async def leaderboard_page(request: Request):
-        if not on_this_site('leaderboard'):
+    # EXEC-LIVE-PARITY stage 3 (the user 2026-12-27: "edgefinance.id tidak ada backtest"): the Backtest, a page of the beta only
+    # (principal.BETA_ONLY_PAGES), as the Monitor
+    @app.get('/backtest')
+    async def backtest_page(request: Request):
+        if not on_this_site('backtest'):
             return error('NOT_FOUND', 404)
         return await shell_page(request)
 
@@ -1009,7 +1010,7 @@ def create_app(settings=None, store=None, orc=None):
     page_app('sector-app', 'SECTOR_APP', 'sector')                  # EXEC-SECTOR-ANALYSIS S3
     page_app('corp_actions-app', 'CORP_ACTIONS_APP', 'corp_actions')  # EXEC-CORP-ACTION F4
     page_app('broker_pnl-app', 'BROKER_PNL_APP', 'broker_pnl')        # EXEC-BROKER-PNL P4
-    page_app('leaderboard-app', 'LEADERBOARD_APP', 'leaderboard')     # EXEC-LEADERBOARD (beta only)
+    page_app('leaderboard-app', 'LEADERBOARD_APP', 'leaderboard')     # EXEC-LEADERBOARD
     page_app('pattern_scan-app', 'PATTERN_SCAN_APP', 'pattern_scan')  # EXEC-CHART-PATTERNS F3
     page_app('screener2-app', 'SCREENER2_APP', 'screener2')          # EXEC-SCREENER-SIMPLE stage 3
     page_app('ai_screener-app', 'AI_SCREENER_APP', 'ai_screener')    # EXEC-SCREENER-SIMPLE UD929 (lab)

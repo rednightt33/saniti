@@ -155,6 +155,11 @@
    "kind": "flag",
    "unit": null
   },
+  "pattern_scan.teaser": {
+   "display_name": "Pattern Scan locked card",
+   "kind": "flag",
+   "unit": null
+  },
   "pattern_scan.view": {
    "display_name": "Pattern Scan",
    "kind": "flag",
@@ -489,6 +494,7 @@
    "leaderboard.teaser": true,
    "monitor.example": true,
    "overview.example": true,
+   "pattern_scan.teaser": true,
    "radar.example": true,
    "screener.example": true,
    "screener2.example": true,
@@ -524,6 +530,7 @@
    "corp_actions.teaser": true,
    "leaderboard.teaser": true,
    "overview.example": true,
+   "pattern_scan.teaser": true,
    "radar.example": true,
    "screener.example": true,
    "screener2.example": true,
@@ -546,10 +553,17 @@
   },
   "paid": {
    "alerts.view": true,
-   "broker_pnl.teaser": true,
+   "broker_pnl.criterion": {
+    "stages": [
+     "released"
+    ]
+   },
+   "broker_pnl.view": true,
    "corp_actions.view": true,
+   "leaderboard.view": true,
    "monitor.example": true,
    "overview.view": true,
+   "pattern_scan.view": true,
    "radar.view": true,
    "screener.candle_pattern": {
     "stages": [

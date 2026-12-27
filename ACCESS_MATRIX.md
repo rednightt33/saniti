@@ -75,7 +75,7 @@ Ditulis oleh `scripts/access_matrix_doc.py --write`; jangan diedit dengan tangan
 | Modul (tab) | Tidak login (paket `guest`) | Login tanpa langganan (paket `free`) | Paid (paket `paid`) | Admin (paket `admin`) |
 |---|---|---|---|---|
 | Terminal (`terminal`) | terbatas (Terminal data sets: price, live_hourly; Terminal indicators: tidak ada; Terminal tickers: BBCA) | terbatas (Terminal data sets: price, live_hourly, intraday; Terminal indicators: tidak ada; Terminal tickers: BBCA) | penuh | penuh |
-| Backtest (`backtest`) | tidak ada | tidak ada | tidak ada | penuh |
+| Backtest (`backtest`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 | Screener (`screener`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 | Watchlist (`watchlist`) | contoh | contoh | penuh | penuh |
 | Radar (`radar`) | contoh | contoh | penuh | penuh |
@@ -83,9 +83,9 @@ Ditulis oleh `scripts/access_matrix_doc.py --write`; jangan diedit dengan tangan
 | support (`support`) | tidak | ya (send) | ya (send) | penuh |
 | Sector Analysis (`sector`) | contoh | contoh | penuh | penuh |
 | Corporate Actions (`corp_actions`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
-| Broker P&L (`broker_pnl`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | terkunci (kotak upgrade) | penuh |
-| Leaderboard (`leaderboard`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | tidak ada (hanya beta) | tidak ada (hanya beta) |
-| Pattern Scan (`pattern_scan`) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) |
+| Broker P&L (`broker_pnl`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
+| Leaderboard (`leaderboard`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
+| Pattern Scan (`pattern_scan`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
 | Screener (`screener2`) | contoh | contoh | penuh | penuh |
 | AI Screener (`ai_screener`) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) |
 | Alerts (`alerts`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
@@ -101,13 +101,18 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `*` | Everything | - | - | - | ya |
 | `alerts.teaser` | Alerts locked card | ya | ya | - | - |
 | `alerts.view` | Alerts | - | - | ya | - |
-| `broker_pnl.teaser` | Broker P&L locked card | ya | ya | ya | - |
+| `broker_pnl.criterion` | Broker P&L criteria | - | - | tahap released | - |
+| `broker_pnl.teaser` | Broker P&L locked card | ya | ya | - | - |
+| `broker_pnl.view` | Broker P&L | - | - | ya | - |
 | `corp_actions.teaser` | Corporate Actions locked card | ya | ya | - | - |
 | `corp_actions.view` | Corporate Actions | - | - | ya | - |
 | `leaderboard.teaser` | Leaderboard locked card | ya | ya | - | - |
+| `leaderboard.view` | Leaderboard | - | - | ya | - |
 | `monitor.example` | Monitor example | - | ya | ya | - |
 | `overview.example` | Market Overview example | ya | ya | - | - |
 | `overview.view` | Market Overview | - | - | ya | - |
+| `pattern_scan.teaser` | Pattern Scan locked card | ya | ya | - | - |
+| `pattern_scan.view` | Pattern Scan | - | - | ya | - |
 | `radar.example` | Radar example | ya | ya | - | - |
 | `radar.view` | Radar | - | - | ya | - |
 | `screener.candle_pattern` | Screener candle patterns | - | - | tahap released | - |
@@ -157,7 +162,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `watchlist.per_list` | Tickers per watchlist (tickers) | - | - | 50 | - |
 | `watchlist.view` | Watchlist | - | - | ya | - |
 
-Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di luar yang hanya-beta atau lab): `admin.access`, `admin.manual`, `ai_screener.view`, `backtest.candle_pattern`, `backtest.example`, `backtest.flow_point_in_time`, `backtest.max_timeframes`, `backtest.queued_jobs`, `backtest.run`, `backtest.teaser`, `backtest.timeframe`, `backtest.view`, `broker_pnl.criterion`, `broker_pnl.view`, `broker_pnl_lab.custom`, `leaderboard.view`, `monitor.chat`, `monitor.model`, `monitor.teaser`, `monitor.view`, `overview.teaser`, `pattern_scan.view`, `radar.teaser`, `screener.max_timeframes`, `screener.teaser`, `screener.timeframe`, `screener2.rows`, `screener2.teaser`, `sector.teaser`, `terminal.example`, `terminal.teaser`, `watchlist.teaser`.
+Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di luar yang hanya-beta atau lab): `admin.access`, `admin.manual`, `ai_screener.view`, `backtest.candle_pattern`, `backtest.example`, `backtest.flow_point_in_time`, `backtest.max_timeframes`, `backtest.queued_jobs`, `backtest.run`, `backtest.teaser`, `backtest.timeframe`, `backtest.view`, `broker_pnl_lab.custom`, `monitor.chat`, `monitor.model`, `monitor.teaser`, `monitor.view`, `overview.teaser`, `radar.teaser`, `screener.max_timeframes`, `screener.teaser`, `screener.timeframe`, `screener2.rows`, `screener2.teaser`, `sector.teaser`, `terminal.example`, `terminal.teaser`, `watchlist.teaser`.
 
 <!-- access-matrix:end -->
 

@@ -29,6 +29,15 @@ from test_examples import gz, examples_module  # noqa: E402
 
 
 @pytest.fixture
+def beta_pages(monkeypatch):
+    """A site that still offers the Backtest and the current Screener, whose pages the live site has not (principal.BETA_ONLY_PAGES; EXEC-LIVE-PARITY
+    stages 2 and 3); before `site` makes its app."""
+    from app import auth_flows, main as edge_main, principal
+    for module, name in ((principal, 'BETA_ONLY_PAGES'), (principal, 'BETA_ONLY_TABS'), (edge_main, 'BETA_ONLY_TABS'), (auth_flows, 'BETA_ONLY_PAGES')):
+        monkeypatch.setattr(module, name, getattr(module, name) - {'screener', 'backtest'})
+
+
+@pytest.fixture
 def site(settings, store, monkeypatch):
     """The live site with visitors (registration open, so a test account can be made), and the example stored."""
     if not (ROOT / 'radar' / 'dist' / 'index.html').is_file():
@@ -444,7 +453,7 @@ def test_a_visitor_sees_the_watchlist_example_and_a_click_asks_to_sign_in(site, 
 
 
 @pytest.mark.parametrize('slow', [False, True], ids=['quick', 'slow'])
-def test_a_visitor_sees_the_backtests_stored_run_and_a_click_asks_to_sign_in(site, chromium, store, monkeypatch, slow):
+def test_a_visitor_sees_the_backtests_stored_run_and_a_click_asks_to_sign_in(beta_pages, site, chromium, store, monkeypatch, slow):
     """The Backtest's example: the page opens on the stored run of its own default setup (its request equals the stored
     one, the cards' ids aside, so the stored result is shown: the header's figures and the results view), reads only the
     example's files (no catalog, bars, job or Terminal route), shows no toast, no title, and a click asks to sign in.
@@ -516,15 +525,7 @@ def test_a_visitor_sees_the_backtests_stored_run_and_a_click_asks_to_sign_in(sit
     assert browser_storage(page) == stored_before
 
 
-@pytest.fixture
-def old_screener(monkeypatch):
-    """A site that still offers the current Screener's page (the live site does not, principal.BETA_ONLY_PAGES); before `site` makes its app."""
-    from app import auth_flows, main as edge_main, principal
-    for module, name in ((principal, 'BETA_ONLY_PAGES'), (principal, 'BETA_ONLY_TABS'), (edge_main, 'BETA_ONLY_TABS'), (auth_flows, 'BETA_ONLY_PAGES')):
-        monkeypatch.setattr(module, name, getattr(module, name) - {'screener'})
-
-
-def test_a_visitor_sees_the_screeners_stored_screen_and_its_results_and_the_browser_keeps_nothing(old_screener, site, chromium, store):
+def test_a_visitor_sees_the_screeners_stored_screen_and_its_results_and_the_browser_keeps_nothing(beta_pages, site, chromium, store):
     """The Screener's example: the page opens on the stored screen (the example's preset, examples.py SCREENER_PRESET) with the stored run's
     results, reads only the example's files (no catalog, universe, run or watchlist route of the live page), keeps
     nothing in the browser's storage and shows nothing a visitor kept there (a last screen of their own), shows no

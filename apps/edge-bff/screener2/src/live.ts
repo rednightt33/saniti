@@ -57,6 +57,6 @@ export const around: Edge = {
 export const may = (): May => {
   if (!edge.access()) return FULL;
   const n = (k: string, most: number) => { const v = edge.limit(k); return typeof v === 'number' ? Math.min(v, most) : most };
-  return { presets: edge.can('screener2.run_presets'), filters: edge.can('screener2.change_filters'), rows: typeof edge.limit('screener2.rows') === 'number', conditions: n('screener2.conditions', FULL.conditions), saved: n('screener2.saved_screens', FULL.saved) };
+  return { presets: edge.can('screener2.run_presets'), filters: edge.can('screener2.change_filters'), rows: typeof edge.limit('screener2.rows') === 'number', conditions: n('screener2.conditions', FULL.conditions), saved: n('screener2.saved_screens', FULL.saved), backtest: edge.can('backtest.view') };
 };
 export const known = (): Promise<unknown> => edge.session().catch(() => null);

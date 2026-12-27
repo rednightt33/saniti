@@ -207,7 +207,7 @@ def test_the_shell_has_the_radar_tab_and_follows_edge_nav_only_from_its_frames(s
                 page.get_by_role('button', name='Sign In', exact=True).click()
                 tabs = page.locator('.side-nav > button[class*="nav-"]')
                 tabs.first.wait_for()
-                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Overview', 'Sector Analysis', 'Watchlist', 'Monitor', 'Terminal', 'Backtest', 'Screener', 'Radar', 'Corporate Actions', 'Broker P&L', 'Leaderboard', 'Alerts'] + LAB_TABS
+                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Overview', 'Sector Analysis', 'Watchlist', 'Monitor', 'Terminal', 'Backtest', 'Screener', 'Radar', 'Corporate Actions', 'Broker P&L', 'Leaderboard', 'Alerts', 'Pattern Scan'] + LAB_TABS
                 page.locator('.side-nav button.nav-radar').click()
                 page.wait_for_url(local.origin + '/radar')
                 frame = page.locator('iframe.terminal-frame')
@@ -234,9 +234,9 @@ def test_the_radar_tab_is_hidden_when_its_data_cannot_be_read(settings, store):
         assert r.json()['capabilities']['radar'] is False
     page = (main.STATIC / 'index.html').read_text() + (main.STATIC / 'edge-app.js').read_text()   # the shell's app (R2-19)
     # 3e: the tab is left out only where the session says false (a visitor, who has no session, sees every tab)
-    assert 'const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard", "alerts", "screener2"];' in page and 'Edge.auth?.capabilities?.[r] !== false' in page
+    assert '"radar"' in page.split('const OWNER_PAGES = ')[1].split(';')[0] and 'Edge.auth?.capabilities?.[r] !== false' in page
     # EXEC-CHART-PATTERNS CP53 B: the rail is the shell's own pages and the lab tabs the session hands (railNav)
-    assert 'railNav().filter(navShown)' in page and 'const railNav = () => [...nav.map(named), ' in page
+    assert 'railNav().filter(navShown)' in page and 'const railNav = () => [...pagesNav(), ' in page
 
 
 def test_the_image_builds_the_radar_page_on_its_own():

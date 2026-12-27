@@ -33,7 +33,7 @@ def live(request, settings, store, monkeypatch):
     finally:
         on.close()
 
-TABS = ('Overview', 'Sector Analysis', 'Watchlist', 'Terminal', 'Backtest', 'Screener', 'Radar')
+TABS = ('Overview', 'Sector Analysis', 'Watchlist', 'Terminal', 'Screener', 'Radar', 'Pattern Scan')     # no Backtest since EXEC-LIVE-PARITY stage 3
 
 
 def rail(page):
@@ -56,7 +56,7 @@ def test_a_visitor_sees_every_tab_and_a_tab_it_cannot_open_asks_to_sign_in(live,
     assert drawn, f'the guest Terminal did not draw: {text[:300]}'
     words = rail(page)
     assert all(tab in words for tab in TABS), words
-    for path, tab, name in (('/backtest', 'backtest', 'Backtest'), ('/radar', 'radar', 'Radar')):
+    for path, tab, name in (('/watchlist', 'watchlist', 'Watchlist'), ('/radar', 'radar', 'Radar')):
         shell_navigate(page, path)
         card = locked_tab(page, tab)
         assert f'Sign in to open {name}' in card.inner_text(), card.inner_text()

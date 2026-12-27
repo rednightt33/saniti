@@ -237,6 +237,8 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_020_edge_bff_ai_screener_capability.sql').read_text())
             # EXEC-LIVE-PARITY stage 2: what a plan may do on the new Screener, and its rows
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_030_edge_bff_screener2_rights.sql').read_text())
+            # EXEC-LIVE-PARITY stage 3: the paid plan opens the Leaderboard, Broker P&L and Pattern Scan
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_040_edge_bff_paid_opens_every_page.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:

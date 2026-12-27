@@ -161,8 +161,9 @@ def test_on_the_live_site_the_visitor_and_the_free_plan_read_it_and_the_beta_has
         held = c.get('/api/v1/auth/session', headers=h).json()['access']['capabilities']
         # the live view keeps the data pages' examples and drops the Monitor's (beta only), which the free plan holds
         # the current Screener is a page of the beta only since EXEC-LIVE-PARITY stage 2 (the user 2026-12-27): the new one's example is there instead
-        assert {'radar.example', 'overview.example', 'watchlist.example', 'screener2.example', 'backtest.example'} <= set(held)
-        assert 'monitor.example' not in held and 'screener.example' not in held
+        # and the Backtest is a page of the beta only since stage 3 ("edgefinance.id tidak ada backtest")
+        assert {'radar.example', 'overview.example', 'watchlist.example', 'screener2.example', 'sector.example'} <= set(held)
+        assert not {'monitor.example', 'screener.example', 'backtest.example'} & set(held)
         assert db(store, "SELECT 1 FROM edge_bff.plan_capabilities WHERE plan_key = 'free' AND capability_key = 'monitor.example'")
     with TestClient(create_app(on, store, FakeOrc())) as c:                # the beta: no visitor without an account
         assert c.get('/api/v1/examples/radar/index', headers=VISITOR).status_code == 401

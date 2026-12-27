@@ -37,7 +37,7 @@ def live_site(settings, store, monkeypatch, backtest_removed):  # noqa: F811
 
 def rail_routes(page):
     """The rail's entries as the labels file names them, mapped back to their routes. A site without the current Screener names the new one
-    "Screener" (static/edge-app.js `named`, EXEC-LIVE-PARITY stage 2)."""
+    "Screener" (static/edge-app.js `pagesNav`, EXEC-LIVE-PARITY stage 2)."""
     page.locator('nav.side-nav').first.wait_for(timeout=15000)
     names = page.evaluate('''() => Object.fromEntries(Object.entries(EdgeLabels).filter(([, v]) => v && typeof v.nav === "string")
         .filter(([k]) => k !== "screener" || Edge.tabState(k) !== "absent").map(([k, v]) => [k === "screener2" && Edge.tabState("screener") === "absent" ? EdgeLabels.screener.nav : v.nav, k]))''')
@@ -98,7 +98,8 @@ def test_the_rail_and_the_addresses_follow_each_kind_of_users_rights(live_site, 
                 drawn, text = terminal_drawn(page)
                 assert drawn, f'{name}: the Terminal did not draw: {text[:300]} at {page.evaluate("() => location.pathname")}: {page.locator("body").inner_text()[150:700]!r}'
                 seen[name] = check(page, store, name)
-            assert seen['free_rail']['leaderboard'] == LOCKED and seen['paid_rail']['leaderboard'] == ABSENT, seen
+            # Paid opens every page since EXEC-LIVE-PARITY stage 3
+            assert seen['free_rail']['leaderboard'] == LOCKED and {t: seen['paid_rail'][t] for t in ('leaderboard', 'broker_pnl', 'pattern_scan')} == dict.fromkeys(('leaderboard', 'broker_pnl', 'pattern_scan'), OPEN), seen
             assert OPEN in seen['paid_rail'].values() and EXAMPLE in seen['free_rail'].values()
         finally:
             browser.close()

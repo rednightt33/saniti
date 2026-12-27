@@ -155,7 +155,7 @@ window.EdgeLabels = {
   backtest: { nav:"Backtest", frameTitle:"Backtest" },
   // EXEC-SCREENER (report FRONTEND INTEGRATION 9.7): the Screener tab next to Backtest
   screener: { nav:"Screener", frameTitle:"Stock screener" },
-  // EXEC-LIVE-PARITY stage 2: beside the current one on the beta; alone on the live site it is named Screener (static/edge-app.js named)
+  // EXEC-LIVE-PARITY stage 2: beside the current one on the beta; alone on the live site it is named Screener (static/edge-app.js pagesNav)
   screener2: { nav:"New Screener", frameTitle:"Market screener" },
   // EXEC-RADAR R7 (user 2026-11-14: "A1 S8 ikut, dan halaman tetap bernama Radar"): the Radar tab after Screener
   radar: { nav:"Radar", frameTitle:"Radar" },
@@ -168,8 +168,10 @@ window.EdgeLabels = {
   "corp_actions": { nav:"Corporate Actions", frameTitle:"Corporate actions" },
   // EXEC-BROKER-PNL P4 (the user's go 2026-12-05: "setuju UD126, go P0 sampai P6"): after Corporate Actions
   "broker_pnl": { nav:"Broker P&L", frameTitle:"Broker P&L" },
-  // EXEC-LEADERBOARD (the user's go 2026-12-07: "mulai build Leaderboard"): after Broker P&L, the beta only
+  // EXEC-LEADERBOARD (the user's go 2026-12-07: "mulai build Leaderboard"): after Broker P&L
   leaderboard: { nav:"Leaderboard", frameTitle:"Leaderboard" },
+  // EXEC-CHART-PATTERNS F3, released by EXEC-LIVE-PARITY stage 3
+  pattern_scan: { nav:"Pattern Scan", frameTitle:"Pattern Scan" },
   alerts: { nav:"Alerts", frameTitle:"Alerts" },                 // EXEC-TERMINAL-ALERTS A8
   // EXEC-WATCHLIST L5 (user go 2026-11-16): the Watchlist tab, after Overview in the rail (after Sector Analysis since
   // EXEC-SECTOR-ANALYSIS)
@@ -189,7 +191,7 @@ window.EdgeLabels = {
   workspace: { strip:"Open pages", add:"New tab (Alt+T)", newTab:"New tab", close:"Close {name}", pinned:"pinned",
     menuDuplicate:"Duplicate", menuPin:"Pin", menuUnpin:"Unpin", menuRefresh:"Refresh", menuClose:"Close",
     tabsCount:"{n} tabs", duplicated:"Duplicated", refreshed:"Refreshed", full:"{n} tabs are open. Close one to open another.",
-    heading:"Open in this tab", placeholder:"Type a ticker or a page: BBCA, radar, backtest", searchLabel:"Ticker or page",
+    heading:"Open in this tab", placeholder:"Type a ticker or a page: BBCA, radar, screener", searchLabel:"Ticker or page",
     pagesHeading:"Pages", recentHeading:"Recently opened", recentNone:"Pages you open show here.",
     recentOpen:"Open {name} in this tab", noResults:"No ticker or page matches.", noTickers:"No page matches.",
     ago:{ now:"just now", min:"{n} min ago", hour:"{n} h ago", day:"{n} d ago" },
@@ -206,7 +208,7 @@ window.EdgeLabels = {
   // misalkan Edge, - terminal, backtest, screener"): the browser tab's title on each page
   pages: { loading:"EDGE", signIn:"EDGE — Sign In", monitor:"EDGE — Monitor", terminal:"EDGE — Terminal",
     backtest:"EDGE — Backtest", screener:"EDGE — Screener", screener2:"EDGE — Screener", radar:"EDGE — Radar",
-    overview:"EDGE — Overview", sector:"EDGE — Sector Analysis", "corp_actions":"EDGE — Corporate Actions", "broker_pnl":"EDGE — Broker P&L", leaderboard:"EDGE — Leaderboard", watchlist:"EDGE — Watchlist", alerts:"EDGE — Alerts", admin:"EDGE — Admin",
+    overview:"EDGE — Overview", sector:"EDGE — Sector Analysis", "corp_actions":"EDGE — Corporate Actions", "broker_pnl":"EDGE — Broker P&L", leaderboard:"EDGE — Leaderboard", pattern_scan:"EDGE — Pattern Scan", watchlist:"EDGE — Watchlist", alerts:"EDGE — Alerts", admin:"EDGE — Admin",
     register:"EDGE — Create Account", verify:"EDGE — Enter Code", forgot:"EDGE — Forgot Password",
     reset:"EDGE — New Password", mfa:"EDGE — Authenticator",
     // EXEC-CHART-PATTERNS CP53 B: a lab tab's page; {name} its name, which the server hands with its entry (a lab tab's

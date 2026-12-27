@@ -51,10 +51,9 @@ from .config import BETA, LIVE
 from .principal import BETA_ONLY_PAGES, VISITOR_HOME, Principal
 
 # WORKSPACE-TABS (PLAN.md; the user 2026-12-10: "bangun dulu di branch", the plan's "Beta dulu; live hanya atas
-# permintaan user"): the sites whose shell shows the workspace tabs (auth/config workspace_tabs, read by
-# static/edge-app.js). The live site moves whole commits (LIVE_PROMOTION.md), so the tabs stay off there until the user
-# asks for them: then LIVE joins this set in its own commit.
-WORKSPACE_TABS_SITES = frozenset({BETA})
+# permintaan user"): the sites whose shell shows the workspace tabs to a signed-in person (auth/config workspace_tabs, read
+# by static/edge-app.js). The user asked for them on the live site on 2026-12-27 (EXEC-LIVE-PARITY: "semuanya 1:1", stage 3).
+WORKSPACE_TABS_SITES = frozenset({BETA, LIVE})
 from .security import (DEVICE_COOKIE, DEVICE_SECONDS, REGISTRATION_COOKIE as REGISTRATION, RESET_COOKIE,
                        SESSION_COOKIE, cookie_name, device_of, device_token, normal_password, password_verifier,
                        registration_path, token_hash, verify_password)

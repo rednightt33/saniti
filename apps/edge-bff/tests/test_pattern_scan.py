@@ -508,33 +508,35 @@ def test_without_a_worker_the_scan_is_switched_off_and_the_stored_results_stay_r
     assert worker.scans() == []
 
 
-def test_the_tab_is_lab_the_live_site_has_no_route_and_no_loop(settings, store, worker):
-    """pattern_scan is lab in catalog/releases.json: the live site answers 404 to everyone, the admin included, and runs
-    no scheduled scan (the tab is served there to nobody)."""
-    site = with_worker(live_of(settings), worker)
+def test_on_the_live_site_the_tab_is_a_plans_and_its_scans_run(settings, store, worker):
+    """Released (EXEC-LIVE-PARITY stage 3): the live site serves the tab, so its loop runs (a slot the other site handled is left, by the table), and
+    a visitor and an account without the tab are refused before the worker is asked."""
+    site = dataclasses.replace(with_worker(live_of(settings), worker), prelaunch_enabled=False)
     with TestClient(create_app(site, store, FakeOrc())) as c:
-        assert c.app.state.pattern_scan.served() is False and c.app.state.pattern_scan.start_loop() is None
-        make_user(store, 'adm', 'adm-password', role='admin')
-        h = sign_in(c, 'adm', 'adm-password')
-        db(store, 'UPDATE edge_bff.sessions SET mfa_passed_at = now() WHERE revoked_at IS NULL AND user_id IS NOT NULL')
-        for headers in (h, ORIGIN):
-            for method, path, body in ROUTES:
-                r = call(c, method, path, body, headers)
-                assert r.status_code == 404 and r.json()['error']['code'] == 'NOT_FOUND', (path, r.status_code, r.text)
-    assert worker.calls == []
+        assert c.app.state.pattern_scan.served() is True
+        make_user(store, 'free', 'free-password')
+        h = sign_in(c, 'free', 'free-password')
+        before = len(worker.calls)
+        for method, path, body in ROUTES:
+            r = call(c, method, path, body, h)
+            assert r.status_code == 403 and r.json()['error']['details']['capability'] == 'pattern_scan.view', (path, r.status_code, r.text)
+        assert len(worker.calls) == before
 
 
 def test_on_the_beta_a_plan_without_the_tab_is_refused_and_the_admin_reaches_it(settings, store, worker):
     beta = with_worker(dataclasses.replace(settings, multiuser=True, code_secret='c' * 40, mfa_key='m' * 40), worker)
     with TestClient(create_app(beta, store, FakeOrc())) as c:
         assert c.app.state.pattern_scan.served() is True
-        u = make_user(store, 'payer', 'payer-password')
-        subscribe(store, u['user_id'], 'paid')
+        u = make_user(store, 'payer', 'payer-password')                              # the default plan
         h = sign_in(c, 'payer', 'payer-password')
         for method, path, body in ROUTES:
             r = call(c, method, path, body, h)
             assert r.status_code == 403 and r.json()['error']['code'] == 'CAPABILITY_REQUIRED', (path, r.text)
         assert worker.scans() == []
+        subscribe(store, u['user_id'], 'paid')                                       # 20261227_040: the paid plan opens it
+        for method, path, body in ROUTES:
+            r = call(c, method, path, body, h)
+            assert r.status_code in (200, 202) or (r.status_code == 404 and '/scan/' in path), (path, r.status_code, r.text)
         c.cookies.clear()
         make_user(store, 'adm', 'adm-password', role='admin')
         h = sign_in(c, 'adm', 'adm-password')
@@ -1004,7 +1006,7 @@ def test_a_failed_scheduled_scan_gives_its_claim_back_and_a_worker_behind_is_ask
 def test_the_loop_runs_where_the_tab_is_served_with_its_switch(settings, store, worker):
     assert scans_of(settings, store, worker).start_loop() is not None
     assert scans_of(settings, store, worker, pattern_scan_loop_enabled=False).start_loop() is None
-    assert scans_of(settings, store, worker, site='live').start_loop() is None, 'a lab tab: the beta only'
+    assert scans_of(settings, store, worker, site='live').start_loop() is not None, 'released: the live site too'
 
 
 # ---- the port (CP57) and what is kept ---------------------------------------------------------------------------------

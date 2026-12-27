@@ -42,9 +42,10 @@ def test_the_config_names_the_tabs_the_live_site_does_not_offer(settings, store)
     with TestClient(create_app(live, store, FakeOrc())) as c:
         # EXEC-LEADERBOARD (the user 2026-12-07: "Untuk leaderboard cukup di beta dulu for now"): the Leaderboard too
         # EXEC-LIVE-PARITY stage 2 (the user 2026-12-27: "old screener tidak ada"): and the current Screener
-        assert c.get('/api/v1/auth/config').json()['hidden_tabs'] == ['admin', 'leaderboard', 'monitor', 'screener']
-        # WORKSPACE-TABS (PLAN.md, "Beta dulu"): the live site shows one page at a time until the user asks for the tabs
-        assert c.get('/api/v1/auth/config').json()['workspace_tabs'] is False
+        # stage 3 (the same day: "edgefinance.id tidak ada backtest", "semuanya 1:1"): the Backtest hidden, the Leaderboard shown, the tabs on
+        assert c.get('/api/v1/auth/config').json()['hidden_tabs'] == ['admin', 'backtest', 'monitor', 'screener']
+        # WORKSPACE-TABS: the user asked for them on the live site with stage 3
+        assert c.get('/api/v1/auth/config').json()['workspace_tabs'] is True
     with TestClient(create_app(settings, store, FakeOrc())) as c:          # the beta, switch off: as before, with the tabs
         assert c.get('/api/v1/auth/config').json() == {'multiuser': False, 'workspace_tabs': True}
 

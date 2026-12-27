@@ -159,17 +159,16 @@ export const STORAGE: readonly StorageEntry[] = Object.freeze([
   { key:'edge.broker_pnl.search_group', match:'exact', area:'local', kind:'browser', where:'Broker P&L', what:'the ticker search grouped by sector or not' },
   // the Corporate Actions (corp_actions/src)
   { key:'edge.corp_actions.history', match:'exact', area:'local', kind:'browser', where:'Corporate Actions', what:'the History panel folded to its rail (EXEC-REFINE-17DEC RF18)' },
-  // EXEC-CHART-PATTERNS PS-R2 (CP62 2B): a lab tab's page; its capability stays out of the public shell copy
-  // (shared/build-shell.mjs leaves a lab tab's cap out of static/edge-session.js; catalog/storage_sync.json keeps it)
-  { key:'edge.pattern_split', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the sizes of the panels' },
-  { key:'edge.pattern_poles', match:'exact', area:'local', kind:'user', sync:true, cap:'pattern_scan.view', where:'a lab tab\'s page', what:'the pole starts set on chart patterns, for the targets they give' },
+  // Pattern Scan (pattern_scan/src)
+  { key:'edge.pattern_split', match:'exact', area:'local', kind:'browser', where:'Pattern Scan', what:'the sizes of the panels' },
+  { key:'edge.pattern_poles', match:'exact', area:'local', kind:'user', sync:true, cap:'pattern_scan.view', where:'Pattern Scan', what:'the pole starts set on chart patterns, for the targets they give' },
   // the new Screener (screener2/src)
   { key:'scrn.saved', match:'exact', area:'local', kind:'user', sync:true, cap:'screener2.view', merge:true, where:'New Screener', what:'the screens a person saved: their conditions and filters, under a name' },
   { key:'scrn.cols', match:'exact', area:'local', kind:'user', sync:true, cap:'screener2.view', where:'New Screener', what:'extra columns chosen' },
   { key:'scrn.order', match:'exact', area:'local', kind:'browser', where:'New Screener', what:'column order' },
   { key:'scrn.panes', match:'exact', area:'local', kind:'browser', where:'New Screener', what:'widths of the two side panels' },
-  { key:'scrn.open', match:'exact', area:'session', kind:'user', cache:true, where:'a lab tab\'s page', what:'a screen another page asks this one to open; taken as soon as it is read' },
-  { key:'pscan.open', match:'exact', area:'session', kind:'user', cache:true, where:'a lab tab\'s page', what:'a stock\'s pattern another page asks this one to show; taken as soon as it is read' },
+  { key:'scrn.open', match:'exact', area:'session', kind:'user', cache:true, where:'New Screener', what:'a screen another page asks this one to open; taken as soon as it is read' },
+  { key:'pscan.open', match:'exact', area:'session', kind:'user', cache:true, where:'Pattern Scan', what:'a stock\'s pattern another page asks this one to show; taken as soon as it is read' },
   { key:'aiscrn.model', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the model and its reasoning chosen' },
   { key:'aiscrn.big', match:'exact', area:'local', kind:'browser', where:'a lab tab\'s page', what:'the larger size of the chat' },
 ]);

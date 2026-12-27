@@ -96,12 +96,11 @@ ITEM_KEYS = frozenset({'ids', 'stages', 'all'})
 # di jendela detail saham"): the family broker_pnl_lab (broker_pnl_lab.custom, the main page's Custom periods) is not a
 # page of the shell but lives on the beta only too. BETA_ONLY_PAGES are the shell's own pages the live site never
 # offers (auth/config hidden_tabs names them, so the public answer names no beta-only family that has no rail entry)
-# EXEC-LEADERBOARD (the user 2026-12-07: "Untuk leaderboard cukup di beta dulu for now"): the Leaderboard tab is a page
-# of the shell on the beta only: the live site names it in hidden_tabs and never holds a leaderboard.* key, '*' included,
-# even once `live` runs a commit whose catalog/releases.json lists the tab
 # EXEC-LIVE-PARITY stage 2 (the user 2026-12-27: "yang ada di live nanti hanya new screener, old screener tidak ada"): the
 # current Screener stays on the beta; the live site has the new one (screener2)
-BETA_ONLY_PAGES = frozenset({'monitor', 'admin', 'leaderboard', 'screener'})
+# Stage 3 (the user 2026-12-27: "edgefinance.id tidak ada backtest", for the admin too; the Leaderboard opened with every
+# other page: "tidak ada yang disembunyikan semuanya 1:1"): the Backtest is the beta's, the Leaderboard is on both sites
+BETA_ONLY_PAGES = frozenset({'monitor', 'admin', 'screener', 'backtest'})
 BETA_ONLY_TABS = BETA_ONLY_PAGES | {'broker_pnl_lab'}
 ADMIN_RIGHT_CAPABILITIES = frozenset(RIGHT_CAPABILITIES.values())
 # Track guest (module docstring): the one owner key of every visitor (never an account's, which are u_<hex>; config.py
