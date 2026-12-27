@@ -5,7 +5,7 @@ The Terminal's derivatives indicators read them beside the candles: one file per
 
   deriv/{CLASS}/{CODE}/{tf}-{part}.<sha>.json.gz   columns COLUMNS, one row per candle, and `paid`: the settled funding rates of the part
 
-A file ends with the last whole UTC day. What came after is in Redis-Assets (apps/asset-derivative-feed: today and the two days before), which the
+A file ends with the last whole UTC day. What came after is in Redis-Assets (apps/asset-derivative-feed: today and the five days before), which the
 page puts over the file: a day published late, up to two, leaves no gap. `through` in the manifest is the end of the file (exclusive).
 
 What is read again: everything from the first candle a new row of asset_derivative_log names, and always the last two published days, whose live

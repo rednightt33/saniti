@@ -2,7 +2,7 @@
 
    Two sources, one row form (apps/asset-publisher/derivatives.py COLUMNS):
    - the published file of the chart's timeframe, whole UTC days (/bundle `derivatives`), read once when the first such indicator is drawn;
-   - the live 5-minute candles of today and the two days before (/api/v1/live/derivatives), asked again every few seconds while the page is
+   - the live 5-minute candles of today and the five days before (/api/v1/live/derivatives), asked again every few seconds while the page is
      seen, summed into the timeframe and laid over the file: a candle that lies whole in them is theirs, corrections included.
    A weekly or monthly candle is summed from the daily rows. Kept while the page is open, so a chart built again asks nothing. */
 import { everySeen, seen } from '../../../shared/seen';

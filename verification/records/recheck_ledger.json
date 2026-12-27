@@ -61289,6 +61289,31 @@
    "from": "feature"
   },
   {
+   "key": "feature/futures-indicators-3",
+   "finding_id": "EXEC-ASSET-DERIVATIVES",
+   "title": "Futures indicators DV11-DV17 (lab), plain sentences, one colour per side, the colour legend",
+   "errors": [],
+   "finding": "Trap and Average Entry (DV11, DV12): are they the longs and shorts opened in the 3 days before each candle's end, every closing taking the same part of all that is open, valued at their entry, the same from the files and from the live candles, and none shown before 3 days are known? Taker Buy/Sell (DV13, DV14): the buyers' part of the volume of each market, unusual outside the 5th to 95th percentile of 100 candles? HAKA/HAKI Strength (DV15): each market against the mean lopsidedness of its own 100 candles before, futures and spot told apart when they agree, disagree and when a coin has no spot? Absorption (DV16, DV17): the usual move from the 300 candles before only, no later candle read, the bubble on the same candles as the full bars on every timeframe? Funding: is a year's rate right for coins that settle every 4 and every 8 hours, and when the interval changes? Is green longs and buyers and red shorts and sellers everywhere, with the legend's colours those drawn, also after the Style tab changes them, in dark mode, in a narrow window, in a folded pane and in the multi-chart grid? Does the x hide one legend only, for good, and the setting bring it back? Is Open Interest (DV03) unchanged but for its legend?",
+   "fix_note": "",
+   "author_test": "By its author only: test_publisher.py (1 extended), test_live_assets.py, test_worker.py, derivatives.test.ts and derivatives_view.test.ts (27, every new figure against a second computation), derivatives_check.mjs (six paths in the browser), pictures beside the mock-ups on the same rows of HYPE.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "c37a7879"
+   ],
+   "from": "feature"
+  },
+  {
    "key": "feature/ai-screener-at",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
