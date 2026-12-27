@@ -176,10 +176,13 @@ describe('the contract on the chart\'s candles', () => {
   });
   it('a hole in the live candles is no smaller sum: the file\'s row, or none (audit-3, A3-2)', () => {
     const live = (gone: (i: number) => boolean, more: (i: number) => any = () => ({})) => Array.from({ length:288 }, (_, i) => i).filter(i => !gone(i)).map(i => [T0 + i * 300, ...row(1, more(i)).slice(0, 13)]), hour = (h: number) => T0 + h * 3600;
-    const r = new Rows(3600); r.addFile(doc([hour(2)], () => row(7))); r.addLive(live(i => (i >= 26 && i < 30) || i === 65 || i >= 282), null); const on = r.on([hour(2), hour(5), hour(6), hour(23)], false);
+    const file = (futures: boolean, spot: boolean, t: number[] = []) => ({ ...doc(t, () => row(7)), every:{ futures, spot } });
+    const r = new Rows(3600); r.addFile(file(true, true, [hour(2)])); r.addLive(live(i => (i >= 26 && i < 30) || i === 65 || i >= 282), null); const on = r.on([hour(2), hour(5), hour(6), hour(23)], false);
     expect([on.f, on.fv, on.lo]).toEqual([[7, null, 12, 6], [7, null, 12, 6], [7, null, 12, 6]]); expect(on.c[1]).toBe(1);                                              // hour 2 is the file's, 5 has a hole, 23 is running
-    const quiet = new Rows(3600); quiet.addLive(live(i => i % 3 === 1), null); expect(quiet.on([hour(3)], false).f).toEqual([8]);                                        // a coin nobody trades every 5 minutes
-    const spot = new Rows(3600); spot.addLive(live(() => false, i => i === 40 ? { s:null, su:null, sv:null } : {}), null); expect([spot.on([hour(3), hour(4)], false).s, spot.on([hour(3)], false).f]).toEqual([[null, 12], [12]]);
+    const quiet = new Rows(3600); quiet.addFile(file(false, false)); quiet.addLive(live(i => i % 3 === 1), null); expect(quiet.on([hour(3)], false).f).toEqual([8]);    // a coin nobody trades every 5 minutes
+    const spotOf = (always: boolean, gone: (i: number) => boolean) => { const r = new Rows(3600); r.addFile(file(true, always)); r.addLive(live(() => false, i => gone(i) ? { s:null, su:null, sv:null } : {}), null); return [r.on([hour(3), hour(4), hour(23)], false).s, r.on([hour(3)], false).f] };
+    expect(spotOf(true, i => i === 40 || i === 287)).toEqual([[null, 12, 11], [12]]);                                                                                   // the newest 5 minutes: spot's first trade is still to come
+    expect(spotOf(false, i => i === 40)).toEqual([[11, 12, 12], [12]]);                                                                                                 // RAY and CVX: nobody traded in it
   });
   it('every live candle is asked for again now and then: a late fill is seen by a page that stays open (ERRORS M1523)', async () => {
     const asked: number[] = [], now = Date.now(); vi.useFakeTimers(); vi.setSystemTime(now);

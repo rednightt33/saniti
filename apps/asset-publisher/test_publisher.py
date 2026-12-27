@@ -1022,6 +1022,7 @@ def test_a_hole_after_the_last_file_read_is_no_smaller_sum_and_a_funding_file_re
     world.run()
     m = world.manifest('CRYPTO:AAA')['derivatives']
     day, hours = world.doc(m['files']['1D']['all']), world.doc(m['files']['1h']['current'])
+    assert day['every'] == hours['every'] == {'futures': True, 'spot': True}
     assert [day[k][-1] for k in ('f', 'fv', 'xl', 'ys', 'lo', 's', 'sv')] == [None] * 7 and day['c'][-1] is not None and day['f'][-3] is not None and day['s'][-2] == 576
     at = {t: i for i, t in enumerate(hours['t'])}
     assert today - 7200 not in at or hours['f'][at[today - 7200]] is None
@@ -1038,6 +1039,13 @@ def test_a_hole_after_the_last_file_read_is_no_smaller_sum_and_a_funding_file_re
     assert day['f'][-1] is not None and day['fv'][-1] == 276 * 1000 and day['sv'][-1] == 276 * 100
     assert {r for e in (m['files']['1D']['all'], *m['files']['5m'].values()) for d in [world.doc(e)] for t, r in zip(d['paid']['t'], d['paid']['rate']) if t == T0 + 28800} == {0.0007}
     assert P.verify(world.db, world.store) == []
+    # spot that nobody traded in one candle of ten: what is missing is no hole, and the files say so to the page
+    world.db.execute("DELETE FROM asset_taker_5m WHERE extract(epoch FROM bar_time)::bigint %% 3000 = 0 AND bar_time >= to_timestamp(%s)", (today - 7 * DAY,))
+    world.db.execute("INSERT INTO asset_derivative_log (run_id, asset_key, dataset, source, cutoff, status, first_time, last_time) "
+                     "VALUES ('again', %s, 'SPOT_TAKER_5M', 'test', to_timestamp(%s), 'SUCCESS', to_timestamp(%s), to_timestamp(%s))", (a, today, today - 7 * DAY, today - 300))
+    world.run()
+    day = world.doc(world.manifest('CRYPTO:AAA')['derivatives']['files']['1D']['all'])
+    assert day['every']['spot'] is False and day['s'][-1] is not None
 
 
 @needs_db

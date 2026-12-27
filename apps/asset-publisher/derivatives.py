@@ -19,7 +19,7 @@ UTC = dt.timezone.utc
 DAY = 86400
 AGAIN_S = 2 * DAY
 DAILY = '1D'
-FORMAT = 4                                                     # 4: `paid` with the hours each rate covers, no sum of a candle known in part; a file of another form is written again whole
+FORMAT = 5                                                     # 5: `every`, whether a missing 5 minutes is a hole; 4: `paid` with the hours each rate covers, no sum of a candle known in part; a file of another form is written again whole
 # t: the open of the candle; c: the contract's last price; f, fu: taker buy minus taker sell on futures, in coins and USDT; s, su: the same on spot
 # (null for a coin whose spot price is not Binance's); oi: open interest in coins; ls: long accounts per short account; fr: the running funding rate;
 # lo, sh: long and short positions liquidated, in coins; tp: the top traders' long positions per short one, by size (Binance's daily files
@@ -135,6 +135,9 @@ def contracts(conn):
             for a, k, c, v, since, load, spot, futures, of_spot in conn.execute(CONTRACTS_SQL).fetchall()}
 
 
+TRADED_ALWAYS = 0.998                                          # at most 4 candles without a trade in the week: measured 2026-12-27, 17 of 19 series have 99.95 to 100 %, spot RAY 97.3 % and CVX 78.3 %
+
+
 def wants_all(conn, contract, table):
     """The end of the days Binance's files have been read of, if a missing 5 minutes after it is a hole and not a candle nobody traded in: the coin traded in nearly every one
     of the week before. Up to that end a candle that is missing had no trade: the files say so. None: a quiet coin, of which a hole cannot be told."""
@@ -142,7 +145,7 @@ def wants_all(conn, contract, table):
         known, owner = contract['known'][table], 'contract_key' if table == 'asset_derivative_5m' else 'asset_key'
         n = known and conn.execute(f'SELECT count(*) FROM {table} WHERE {owner} = %s AND bar_time >= to_timestamp(%s) AND bar_time < to_timestamp(%s)',
                                    (contract['key'] if owner == 'contract_key' else contract['asset'], known - 7 * DAY, known)).fetchone()[0]
-        contract['dense'][table] = known if n and n >= 0.99 * 7 * DAY / 300 else None
+        contract['dense'][table] = known if n and n >= TRADED_ALWAYS * 7 * DAY / 300 else None
     return contract['dense'][table]
 
 
@@ -197,8 +200,8 @@ def rows_of(conn, asset_key, contract, step, lo, hi):
     return out
 
 
-def doc_of(code, timeframe, part, rows, paid):
-    return {'schema_version': 1, 'dataset': 'derivatives', 'ticker': code, 'timeframe': timeframe, 'part': part, 'columns': COLUMNS,
+def doc_of(code, timeframe, part, rows, paid, every):
+    return {'schema_version': 1, 'every': every, 'dataset': 'derivatives', 'ticker': code, 'timeframe': timeframe, 'part': part, 'columns': COLUMNS,
             **{n: [r[i] for r in rows] for i, n in enumerate(COLUMNS)}, 'paid': {'t': [t for t, _, _ in paid], 'rate': [r for _, r, _ in paid], 'h': [h for _, _, h in paid]}}
 
 
@@ -223,6 +226,8 @@ def publish(pub, a, m, contract, timeframes, parts_between, encode, iso):
         held = {}
     changed = pub.conn.execute(CHANGED_SQL, (a['key'], held['load'])).fetchone()[0] if held else None
     again = min(changed if changed is not None else end, held['through'] - AGAIN_S) // DAY * DAY if held else None
+    # the page lays live candles over the files and asks the same of them: is one that is missing a hole, or a moment nobody traded in
+    every = {'futures': wants_all(pub.conn, contract, 'asset_derivative_5m') is not None, 'spot': bool(contract['spot']) and wants_all(pub.conn, contract, 'asset_taker_5m') is not None}
     files = {}
     for tf, name, pid, step, lo, hi in parts(contract, end, timeframes, pub.months, parts_between):
         old = next((e for e in (held.get('files', {}).get(tf) or {}).values() if e['part'] == pid), None)
@@ -240,7 +245,7 @@ def publish(pub, a, m, contract, timeframes, parts_between, encode, iso):
             continue
         paid = pub.conn.execute(PAID_SQL, (contract['key'], lo - DAY, hi)).fetchall()      # and the day before: what was paid last at the first candle
         pub.read_rows += len(rows)
-        body, sha = encode(doc_of(a['code'], tf, pid, rows, paid))
+        body, sha = encode(doc_of(a['code'], tf, pid, rows, paid, every))
         key = pub.store_file(old, f"deriv/{a['code'].replace(':', '/')}/{tf}-{pid}.{sha}.json.gz", body, sha)
         files.setdefault(tf, {})[name] = {'key': key, 'sha256': sha, 'bytes': len(body), 'rows': len(rows), 'part': pid, 'from': iso(lo), 'to': iso(hi)}
     m['derivatives'] = {'format': FORMAT, 'contract': contract['contract'], 'venue': contract['venue'], 'spot': contract['spot'], 'load': contract['load'],

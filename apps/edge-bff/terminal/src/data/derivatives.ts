@@ -75,9 +75,11 @@ export class Rows {
   private covers = new Map<number, number>();                // the hours a settled rate is for, where the source says it (the files do)
   private live = new Map<number, Row>();
   private published = new Map<number, Row>();                // the files' own rows, under the live ones
+  private every = { futures: false, spot: false };           // the files say it: traded in every 5 minutes, so one that is missing is a hole
   private from = Infinity;                                   // the first live candle: a longer candle that began before it is the file's
   constructor(readonly step: number) {}
   addFile(doc: any): void {
+    if (doc.every) this.every = doc.every;
     const cols = COLUMNS.map(n => (doc[n] ?? []) as Col);
     (doc.t as number[]).forEach((t, i) => { const row = cols.map(c => c[i] ?? null); this.rows.set(t, row); this.published.set(t, row) });
     this.settled(doc.paid);
@@ -105,15 +107,16 @@ export class Rows {
     const since = Math.min(...moved), all = [...this.live].sort((a, b) => a[0] - b[0]), lots = trapped(all.map(([t, r]) => ({ t, c:r[0], moved:this.moved(t, r), before:this.before(t), net:r[NET] })));
     const held = new Map(all.map(([t], i) => [t, lots[i]]));
     /* a contract that trades every 5 minutes and lacks some in a candle has a hole there, not a quiet moment: the file's row where there is one, else no sum (audit-3 A3-2; the
-       files' rule is apps/asset-publisher/derivatives.py wants_all). The same of spot, whose figures can be missing beside the futures' */
-    const newest = all.length ? all[all.length - 1][0] : 0, often = (n: number) => n >= .9 * ((newest - this.from) / STEP + 1), traded = often(all.length), spotted = often(all.filter(([, r]) => r[SPOT] !== null).length);
+       files' rule is apps/asset-publisher/derivatives.py wants_all). The same of spot, whose figures can be missing beside the futures'; not in the 5 minutes just begun, where
+       the first spot trade comes after the first futures one */
+    const newest = all.length ? all[all.length - 1][0] : 0;
     for (const t of new Set(all.filter(([x]) => x >= since).map(([x]) => x - x % this.step))) {
       if (t < this.from) continue;
-      const parts: Row[] = [];
-      for (let x = t; x < t + this.step; x += STEP) { const r = this.live.get(x); if (r) parts.push([...r.slice(0, FLOW), ...positions(this.moved(x, r), r[NET]), ...(held.get(x) ?? [null, null, null, null])]) }
+      const parts: Row[] = []; let noSpot = false;
+      for (let x = t; x < t + this.step; x += STEP) { const r = this.live.get(x); if (!r) continue; noSpot ||= r[SPOT] === null && x < newest; parts.push([...r.slice(0, FLOW), ...positions(this.moved(x, r), r[NET]), ...(held.get(x) ?? [null, null, null, null])]) }
       const row = this.step === STEP ? parts[0] : sumRows(parts), due = (Math.min(newest, t + this.step - STEP) - t) / STEP + 1;
-      if (this.step > STEP && traded && parts.length < due) { const file = this.published.get(t); if (file) { this.rows.set(t, file); continue } IS_SUM.forEach((sum, k) => { if (sum) row[k] = null }) }
-      else if (this.step > STEP && spotted && parts.some(r => r[SPOT] === null)) for (const k of SPOTS) row[k] = null;
+      if (this.step > STEP && this.every.futures && parts.length < due) { const file = this.published.get(t); if (file) { this.rows.set(t, file); continue } IS_SUM.forEach((sum, k) => { if (sum) row[k] = null }) }
+      else if (this.step > STEP && this.every.spot && noSpot) for (const k of SPOTS) row[k] = null;
       for (const k of FROM_FILE) row[k] ??= this.rows.get(t)?.[k] ?? null;            // the file's own: never live, or not yet known from the live candles
       this.rows.set(t, row);
     }
