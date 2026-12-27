@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-27 — UD946, UD947, UD956: stocks left out and conditions joined in part, a long answer in a window, the filter bar; the beta (`edge-bff` `44d79cf1`, `screener-table-beta` `934b8aa6`)
+
+- **The user's go (2026-12-27):** "jadi kaya screenshot terlampir, then deploy", with a picture of the filter bar's end, to "Boleh saya pasang ke beta sekarang?", asked with what moves: the beta's engine first, then its pages through `main`; the live site unchanged.
+- **Before it:** `origin/main` (`4355db7fa`, of another session: the Paid limits, one box where a visitor is asked to sign in) merged into the session branch; this branch's M1508, M1509 and UD954 renumbered M1512, M1513, UD956. Nothing WAITING or BUILDING. Tests on the merged result: screener-table 66, the two pages' suites 45 and 24, the browser suites 10, `generated_file` 62 and 2, `gates.cjs still` (21 widths).
+- **`screener-table-beta` `934b8aa6`** (17:44 UTC, SUCCESS; it was `976e6ada`): a CLI upload of `a0be3ae06`, the paths of its Dockerfile. It answered at once from the table on its volume (`table_in_use` `2026-12-23-51af18acdce7`): nothing was worked out anew.
+- **`edge-bff` `44d79cf1`** (17:47 UTC, SUCCESS; it was `746eb984` on `4355db7fa`): `main` moved to `a0be3ae06`; `/version` read back the same.
+- **Read back from inside** (`live_check.py`, US$ 0.004): four questions, three that go on from a screen (the band that is not in the data is said; the standard deviation is said not to be used; the length of the RSI), and three screens with a group or with stocks left out counted again by hand: 309, 35 and 345 stocks, the same by hand. VERDICT PASS.
+- **The live site:** not touched by this deploy. Another session moved it to `4355db7fa` at 17:22 UTC and records that itself.
+- **Not verified:** the signed-in page on the beta, a real phone.
+- **Rollback:** `main` back to `4355db7fa` by a revert of `a0be3ae06`'s merge, and an upload of `4355db7fa` to screener-table-beta as its README says.
+
 ## 2026-12-27 — EXEC-LIVE-PARITY stage 5, step 7: the four engines locked to branch `live` (`5827ebeaf`); each site its own alert bot
 
 - **The user's go (2026-12-27):** "Kunci empat mesin", to "Boleh saya sambungkan keempat mesin itu ke branch `live`, satu per satu?". Sunday evening in Jakarta, the exchange closed.

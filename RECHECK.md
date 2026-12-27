@@ -253,8 +253,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-broker-pnl` | The figures of the Broker P&L page as indicators of the Screener and the AI Screener | `1e1f80f7b`, `6a30578ef` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-sector` | The figures of Sector Analysis as indicators of the Screener and the AI Screener | `6a30578ef` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-leaderboard` | What the Leaderboard has beside the Screener, as indicators of the Screener and the AI Screener | `3077835ce`, `a81cb2412` | beta |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-joined-left-out` | Conditions joined in part and stocks left out, in the Screener and the AI Screener | `03b36a35b` | branch |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-long-answer` | A long answer of the AI Screener in a window; Reset and Save screen in the Screener's filter bar | `75cec0fdb`, `d421c1987`, `8a366121b` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/screener-joined-left-out` | Conditions joined in part and stocks left out, in the Screener and the AI Screener | `03b36a35b` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-long-answer` | A long answer of the AI Screener in a window; Reset and Save screen in the Screener's filter bar | `75cec0fdb`, `d421c1987`, `8a366121b` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | live |
@@ -596,7 +596,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 25 | 17 | 4 | 4 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 25 | 17 | 8 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -619,7 +619,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Data: pencarian tanggal putaran Stockbit | EXEC-STOCKBIT-DAILY-SPEED | 1 | 1 | 0 | 0 | 0 | 0 |
 | Data dan tanggal: audit 27 Desember | EXEC-NEW-LISTINGS | 14 | 13 | 1 | 0 | 0 | 0 |
 | Kecepatan muat untuk pengunjung dan Free | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
-| Situs live setara beta | EXEC-LIVE-PARITY | 8 | 5 | 1 | 1 | 1 | 0 |
+| Situs live setara beta | EXEC-LIVE-PARITY | 8 | 5 | 2 | 0 | 1 | 0 |
 | Screener baru: tabel | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Data: harga harian | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
 
@@ -3486,10 +3486,10 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1505` | The AI Screener: a field's letters larger than the text around it on a phone | `d197dfee5` | beta | M1505 | 0 |
 | `errors/M1506` | The AI Screener: columns that did not say what they hold | `1e1f80f7b`, `6a30578ef` | beta | M1506 | 0 |
 | `errors/M1507` | The AI Screener: questions read wrong without a word | `a81cb2412` | beta | M1507 | 0 |
-| `errors/M1512` | The new Screener: two brokers' columns under one head | `03b36a35b` | branch | M1512 | 0 |
-| `errors/M1513` | The AI Screener: a stock with unadjusted prices without a mark | `03b36a35b` | branch | M1513 | 0 |
-| `errors/M1510` | The AI Screener: a part of the question left out without a word, and no answer to what was used | `75cec0fdb` | branch | M1510 | 0 |
-| `errors/M1511` | The Screener's filter bar on two lines on a laptop | `d421c1987`, `8a366121b` | branch | M1511 | 0 |
+| `errors/M1512` | The new Screener: two brokers' columns under one head | `03b36a35b` | beta | M1512 | 0 |
+| `errors/M1513` | The AI Screener: a stock with unadjusted prices without a mark | `03b36a35b` | beta | M1513 | 0 |
+| `errors/M1510` | The AI Screener: a part of the question left out without a word, and no answer to what was used | `75cec0fdb` | beta | M1510 | 0 |
+| `errors/M1511` | The Screener's filter bar on two lines on a laptop | `d421c1987`, `8a366121b` | beta | M1511 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -3665,7 +3665,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1496` | Three engines would not have started with the released indicators | `b463b3027` | live | M1496 | 0 |
 | `errors/M1499` | The live site logged a warning at every visitor's request | `63cc16a6d` | beta | M1499 | 0 |
 | `errors/M1508` | A Paid account was refused at 300 data files an hour in ordinary use | `a5e5f888c` | bukan kode | M1508 | 0 |
-| `errors/M1509` | A visitor asked to sign in met three shapes and five sentences | `0a110375c` | branch | M1509 | 0 |
+| `errors/M1509` | A visitor asked to sign in met three shapes and five sentences | `0a110375c` | beta | M1509 | 0 |
 
 ### Screener baru: tabel (1)
 

@@ -115,6 +115,24 @@ for m in start['models']:
             top = [x['t'] for x in sorted((x for x in all_['rows'] if x['cells']['rank']['v'] is not None), key=lambda x: (-x['cells']['rank']['v'], x['t']))][:r['n']]
             _, as_cond = call('/v1/screen', {'logic': 'all', 'conds': [{**r['c'], 'op': 'gt', 'v': a['answer']['rank']['bound']}], 'uni': a['ask']['uni']})
             say(top == [x['t'] for x in a['answer']['rows']] and sorted(top) == sorted(x['t'] for x in as_cond['rows']), 'the ranking by hand, and as a condition of the Screener', len(top))
+# ---- 5. {"after": [[question, the next one, its kind, what must stand in what is said]]}: a question that goes on from a screen; a screen with a group, or with stocks left out, is counted again by hand
+for at, (first, q, kind, words) in enumerate(PARAMS.get('after', [])):
+    m, who = start['models'][0], 'd' * 15 + str(at)
+    _, a = call('/v1/ask', {'q': first, 'turns': [], 'model': m['id'], 'level': m['level']}, owner=who)
+    s, b = call('/v1/ask', {'q': q, 'turns': [{'q': first, 'ask': a['ask']}], 'model': m['id'], 'level': m['level']}, owner=who)
+    used = b.get('used') or {}
+    told = f"{b.get('note', '')} not used: {used.get('not')} used: {[w['text'] for w in used.get('words', {}).get('conds', [])]} {[x['text'] for x in used.get('how', [])]}"
+    say(s == 200 and b['kind'] == kind and words.lower() in told.lower(), f'{first} / {q}', f"{b.get('kind')} {told}")
+for q in PARAMS.get('joined', []):
+    m = start['models'][0]
+    _, a = call('/v1/ask', {'q': q, 'turns': [], 'model': m['id'], 'level': m['level']}, owner='e' * 16)
+    ask, cs = a.get('ask') or {}, (a.get('ask') or {}).get('conds', [])
+    alone = {c['id']: {r['t'] for r in call('/v1/screen', {'logic': 'all', 'conds': [{**c, 'g': None}], 'uni': {**ask['uni'], 'not': None}})[1]['rows'] if r['met'] == 1} for c in cs}
+    everyone = {r['t']: r for r in call('/v1/screen', {'logic': 'all', 'conds': [], 'uni': {**ask['uni'], 'not': None}})[1]['rows']} if cs else {}
+    parts = [set.union(*[alone[c['id']] for c in cs if c.get('g') == g]) for g in {c['g'] for c in cs if c.get('g')}] + [alone[c['id']] for c in cs if not c.get('g')]
+    left, no = set.intersection(*parts) if parts and ask.get('logic') == 'all' else set(), ask.get('uni', {}).get('not') or {}
+    left -= {t for t, r in everyone.items() if r['sector'] in no.get('sec', []) or r['industry'] in no.get('ind', []) or t in no.get('only', [])}
+    say(bool(cs) and {r['t'] for r in a['answer']['rows']} == left, 'counted by hand: ' + q, f"{[w['text'] for w in a['words']['stocks'] + a['words']['conds']]} {a['words'].get('groups') and 'joined'} -> {a['answer']['match']} stocks, by hand {len(left)}")
 print(f'OUT cost $ {usd:.4f}')
 print('VERDICT ' + ('PASS' if not bad else 'FAIL ' + '; '.join(bad)))
 print('JOB_DONE')

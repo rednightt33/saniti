@@ -62479,7 +62479,7 @@
     "03b36a35b"
    ],
    "fix_note": "apps/edge-bff/shared/screen-parts.ts, apps/screener-table (screen.ts, chat.ts, words.ts, ask.ts), apps/edge-bff/screener2 (page.ts, menus.ts), apps/edge-bff/ai_screener (view.ts, page.ts, without.ts)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: screen.test.ts, chat.test.ts, service.test.ts, view.test.ts, test_screener2_browser.py, test_screener2_rights.py, joined.mjs (33 questions, two levels), a browser at 1536 to 360 px, light and dark.",
    "status": "to_check",
    "open_row": "",
@@ -62496,7 +62496,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62521,7 +62521,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62546,7 +62546,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62571,7 +62571,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62607,7 +62607,7 @@
     "8a366121b"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/list.ts, view.ts, page.ts; apps/edge-bff/screener2/src/page.ts, styles/menus.css, styles/page.css",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_ai_screener_browser.py, view.test.ts, gates.cjs still, rows, look, checks.cjs walk, keys, now; a browser at 1,976 to 360 px, light and dark.",
    "status": "to_check",
    "open_row": "",
@@ -62654,7 +62654,7 @@
     "M1509"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "0a110375c"
