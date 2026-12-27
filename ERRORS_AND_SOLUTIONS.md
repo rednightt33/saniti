@@ -12164,6 +12164,7 @@ in its staleness check.
   processes' first read of the ticker's manifest from the bucket's region; the 551 of M1170's read-back fits the same, unproven.
 - **Does not cover:** that first read of a ticker's manifest after each publication (0.45 s, once per process; asked, UD718); the 11 of the 36 whose time was in a reading step (`usage` 6, `lock` 3, `limits` 1, `audit` 1): those pages come from the disk when heavy
   work has pushed them out of memory (in memory the query takes 0.5 ms).
+  Seen again on both sites 2026-12-27 (6 lines on terminal-api, 7 on terminal-api-live, 0.5 to 3.3 s): the live site's seven stand in 14:05 to 14:12 UTC, the minutes in which another job read the shared database (Postgres 0.39 to 2.0 GB, its limit, from 14:01, processor 0.05 to 0.43). Outside such minutes 160 openings on each site took 21 to 36 ms, none over 200.
 - **Status:** fixed in `5460dc6bf`. `tests/test_grant_commit.py`. Tested by its author only.
 
 ### M1171 — Every open tab kept drawing its live prices behind the one shown: with coins, changing and opening tabs grew ten times slower (reported by the user 2026-12-26: "saya merasa sekarang load asset malah tambah lama, baik untuk saham dan crypto, switcihg tabs, tambah tabs jadi lebh lama juga"; on the live site since 2026-12-27 (`live` `5827ebeaf`), before that on the beta since `753d2b482`; fixed in `15c1da92e`, on the live site since 2026-12-27 (`live` `5827ebeaf`), before that on the beta since the same commit (2026-12-26, edge-bff `a8c81310`); tested by its author only)
@@ -25771,6 +25772,17 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers / does not cover:** every timeframe and every group (trade flow, broker figures), for any new or returning stock. A publication without any stock in a group is refused as before.
 - **Also (my mistake, the same hour):** the fix was first uploaded from a branch 38 commits behind `main`, over another session's upload of a minute before (`6a0bdb0b`, 12:38 UTC). It stood for four minutes, until `main` was merged and the service uploaded again (`886f85f6`). The check for new commits had printed them, and the upload ran in the same command: a check whose answer decides the next step belongs in a command of its own, or must stop it.
 - **Lesson (for `NEW_STOCK_ONBOARDING.md`):** after a new stock's first publication, read the log of every service that reads the published files.
+
+### M1504 — A Paid account is refused at 300 data files an hour in ordinary use, and the Terminal then stands empty for minutes (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY while comparing the live site's speed with the beta; open, the new numbers asked: EXEC.md UD954)
+
+- **Symptom:** on app.edgefinance.id, signed in as Paid: after some twenty minutes of opening pages, stocks and timeframes every `/bundle` and `/reference` answers 429 `LIMIT_REACHED` "Data files per hour (300)"; the Terminal is an empty page with that sentence until files of an
+  hour ago leave the count (6 minutes read). Met twice in one afternoon (14:16 and 15:07 UTC). The beta's admin has no such limit, so nobody sees it there.
+- **Verified root cause:** the numbers are those of decision D6 (2026-11-17: 60 stocks an hour, 200 a day, 300 files an hour, 500 MB a day; migration `20261118_002`), and the files count what the site asks by itself, not what the person does: read in `terminal.access_log` over 14 days, a stock in the Terminal is 5
+  files, an opening of Radar 15, Overview 11, Broker P&L 11, Sector Analysis 10, Leaderboard and Corporate Actions 3. The pages once plus 48 stocks is the whole hour; 60 stocks, which the plan allows, are 300 files alone. The beta's admin account (a person's use and tests together, not told apart): 92 hours in which
+  several stocks were opened, half of them over 212 files, a quarter over 501, one in ten over 1,036; 34 over 300, 6 over 1,500; never 60 stocks in an hour; 7 of 15 days over 500 MB, 1 over 2,000 (`verification/page_load/quota_use.py`).
+- **General class:** a limit in a unit the product chooses (files, requests) beside limits in a unit a person knows (stocks): every page added and every file cut into parts spends more of it, and no test compares the two. The same: `terminal.megabytes_per_day`, a visitor's `terminal.files_per_hour`, `EDGE_GUEST_CALLS_PER_HOUR`.
+- **Solution (proposed, waits for the user, D6 is theirs):** Paid 1,500 files an hour and 2,000 MB a day; the limits on stocks (60 an hour, 200 a day), which are what stops a mass download (UD24), stay. A test that fails when the plan's stocks an hour times the files of a stock, plus every page once, no longer fit under its files an hour.
+- **Lesson for new data:** a new page, or a file cut into parts, adds to the files each reader is counted; look at the plan's limit in the same change.
 
 ### M1500 — Net Flow Streak as Strip, Cells or Blocks on an intraday chart: the candles pushed apart, its pane empty (found by the user 2026-12-27; fixed in `cb61bcaf3`, on the branch, not deployed; tested by its author only)
 

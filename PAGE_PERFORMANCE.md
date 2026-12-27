@@ -432,6 +432,40 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   before, with 1,499 and 3,067 candles in view, now 2,448 and 5,599: every candle of the view was drawn, now several share one stroke where a candle has less
   than a pixel, `src/model.ts` `joinStep`; guard `check.mjs` G2); a row chosen at full speed, its bars held, 36.6 → 36.4 ms.
 
+- **The live site against the beta, every page, as Paid and as Free (the user 2026-12-27: "coba lakukan benchmark performance setiap modul, setiap page in terms of loading data dan lain sebagainya. Saya mau performance-nya sama seperti beta atau main. Khususnya untuk baik free ataupun paid user.").**
+  Beta (`3507338e1`, then `bc140bce9`; the admin) and live (`5827ebeaf`; two check accounts) in turns on one machine, 250 ms added to every request and 20 Mbit/s, three rounds, the median, seconds until nothing is asked or drawn any more. "Again": the browser has opened the page before.
+  A page opened from the new tab page (`first_open.cjs`; the Free pairs have their own beta column):
+
+  | Page | Beta, again | Paid, again | Beta, again (with Free) | Free, again | Beta, first | Paid, first | Free, first |
+  |---|---|---|---|---|---|---|---|
+  | Overview | 0.68 | 0.44 | 0.68 | 0.80 | 0.68 | 0.43 | 0.69 |
+  | Sector Analysis | 0.91 | 0.90 | 0.91 | 0.94 | 1.08 | 1.08 | 1.07 |
+  | Watchlist | 1.16 | 1.12 | 1.15 | 0.85 | 2.13 | 1.81 | 0.89 |
+  | Terminal | 2.13 | 1.74 | 2.31 | 1.06 | 5.59 | 3.97 | 2.11 |
+  | Screener | 1.31 | 1.31 | 1.34 | 0.91 | 3.89 | 3.26 | 0.97 |
+  | Radar | 1.30 | 1.25 | 1.27 | 0.96 | 7.95 | 6.03 | 0.95 |
+  | Corporate Actions | 1.46 | 1.50 | 1.44 | locked | 10.08 | 8.91 | locked |
+  | Broker P&L | 2.05 | 1.94 | 2.05 | locked | 5.04 | 4.09 | locked |
+  | Leaderboard | 0.93 | 0.93 | 0.93 | locked | 1.36 | 1.35 | locked |
+  | Alerts | 0.88 | 0.85 | 0.89 | locked | 1.46 | 1.16 | locked |
+  | Pattern Scan | 2.13 | 2.18 | 2.16 | locked | 4.61 | 3.90 | locked |
+
+  Paid is level with the beta or ahead of it on every page (the furthest behind 0.05 s). Free is level or ahead (Overview 0.12 s behind: the example is one wait more in a row). The Terminal's two are not one layout: the beta's admin has more on the chart. The long first openings (Corporate Actions, Radar) are
+  the logos, on both sites. A page opened from its address (`address.cjs`; the live site asks once more who is signed in after the page stands, which is not waited for):
+
+  | Page | Opening | Beta | Paid | Free | Visitor |
+  |---|---|---|---|---|---|
+  | Overview | again | 1.30 | 1.24 | 1.28 | 1.28 |
+  | Overview | first | 2.17 | 2.00 | 1.74 | 1.68 |
+  | Screener | again | 1.94 | 1.70 | 1.22 | 1.20 |
+  | Screener | first | 4.80 | 4.49 | 1.60 | 1.56 |
+  | Terminal | again | 7.02 | refused (M1504) | 1.23 | 1.48 |
+  | Terminal | first | 6.32 | refused (M1504) | 2.83 | 2.63 |
+
+  What a page does after it is open (`actions.cjs`, 34 presses on nine pages, both sites with the layout of an account that set nothing): level. Furthest behind on live: Behaviour "Add on dip" of Broker P&L 3.39 against 3.03 s (its spread 2.8 to 4.0 on both), Leaderboard "Nego + Cash" 0.85 against 0.77 s. Ahead: the Terminal's
+  timeframes 0.29 to 0.43 against 0.55 to 1.32 s, another stock 1.67 against 2.45 s. The servers behind them, asked over the private network (`two_sites_servers.py`): `/bundle` of 80 stocks 25 ms on live, 36 on the beta (the median; the most 56 and 198), a screen of one condition 12 and 10 ms.
+  What is not level: a Paid account is refused at 300 files an hour (ERRORS M1504, UD954). Both sites wait 0.5 to 3 s now and then while another job reads the shared database (ERRORS M1172). Not measured on live: a Terminal with the user's own layout (the check account had met that limit).
+
 ## 6. Updating this document
 
 A change of a load step, a hint, a cache or a file's parts also updates `PAGE_LOAD_ARCHITECTURE.md` in the same commit.
