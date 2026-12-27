@@ -4,11 +4,12 @@
 import './deriv.css';
 import { FORMS } from './formulas';
 import ROWS from './registry.json';
-import { contractOf } from '../../../data/derivatives';
+import { contractOf, type Contract } from '../../../data/derivatives';
 import { numberFormat } from '../../../data/intlCache';
 import { CONTRAST_GREY } from '../../../data/refLine';
 import { codeText } from '../../../../../shared/instrument-code';
 import { derivHooks, type DerivApi } from '../../derivHooks';
+import { entryDef } from './entryDef';
 
 const whole = numberFormat('en-US');
 const units: [number, string][] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
@@ -25,7 +26,7 @@ const LINES: Record<string, Record<string, string[]>> = {
   dv_cvd_futures:{ Cumulative:['cvd'], 'Per candle':['delta'] }, dv_cvd_spot:{ Cumulative:['cvd'], 'Per candle':['delta'] },
   dv_open_interest:{ Level:['oi'], 'Change %':['change'] }, dv_funding:{ 'Running rate':['rate'], 'Paid rate':['paid'] },
   dv_long_short:{ Ratio:['ls'], 'Long %':['ls'], 'Short %':['ls'] }, dv_liquidations:{ '':['short', 'long'] }, dv_short_interest:{ '':['short'] }, dv_ls_zscore:{ '':['z'] }, dv_ls_top:{ '':['all', 'top'] }, dv_oi_flow:{ '':['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys'] },
-  dv_trap:{ '':['trap_l', 'trap_s'] }, dv_entry:{ '':['in_l', 'in_s'] }, dv_taker_futures:{ 'Buyers %':['share'], 'Value (USDT)':['buy', 'sell'] }, dv_taker_spot:{ 'Buyers %':['share'], 'Value (USDT)':['buy', 'sell'] },
+  dv_trap:{ '':['trap_l', 'trap_s'] }, dv_entry:{ '':['in_l', 'in_s', 'in_b'] }, dv_taker_futures:{ 'Buyers %':['share'], 'Value (USDT)':['buy', 'sell'] }, dv_taker_spot:{ 'Buyers %':['share'], 'Value (USDT)':['buy', 'sell'] },
   dv_strength:{ '':['up_s', 'up_f', 'dn_s', 'dn_f', 'fut', 'spot'] }, dv_absorption:{ '':['took_l', 'took_s'] }, dv_bubbles:{ '':['held', 'net'] },
 };
 interface Range { minValue: number; maxValue: number }
@@ -36,7 +37,7 @@ const onZero = (key: string, o: any) => FLOW.has(figureOf(o)) || STACKS.has(key)
 /** the four parts of Open Interest Flow in the legend: a bar that stands on the shorts is drawn to the end of both, its figure is its own; the pale ones are read in a darker ink */
 const OWN:Record<string, string> = { open_l:'xl', open_s:'xs', close_l:'yl', close_s:'ys' }, INKS:Record<string, string> = { xl:'var(--green)', xs:'var(--red)', yl:'#4fa396', ys:'#d9717c' };
 /** longs and buyers read green, shorts and sellers red, whichever side of zero they stand on */
-const FIXED:Record<string, string> = Object.fromEntries([...['long', 'long_l', 'trap_l', 'trap_l_l', 'in_l', 'buy', 'buy_l', 'took_l', 'took_l_l'].map(k => [k, 'var(--green)']), ...['short', 'short_l', 'trap_s', 'trap_s_l', 'in_s', 'sell', 'sell_l', 'took_s', 'took_s_l'].map(k => [k, 'var(--red)'])]);
+const FIXED:Record<string, string> = Object.fromEntries([...['long', 'long_l', 'trap_l', 'trap_l_l', 'buy', 'buy_l', 'took_l', 'took_l_l'].map(k => [k, 'var(--green)']), ...['short', 'short_l', 'trap_s', 'trap_s_l', 'sell', 'sell_l', 'took_s', 'took_s_l'].map(k => [k, 'var(--red)'])]);
 /** bars green above the chosen line and grey at or below it (FL34's contrast): a level against any line, a signed figure against its average. Against a band or a percentile a signed
     figure keeps the colour of its sign, full outside and faint inside. A line is one colour, as the Flow indicators' (the user 2026-12-27: "saya suka deh bagian line chart
     yang saya screenshot ini. Terlihat rapi dan bagus": the ratio in one ink, no piece of it green or red) */
@@ -66,7 +67,6 @@ const words = (coin: string): Record<string, any> => {
       guidesFor:(p: any, at: number[]) => p.show === 'Ratio' ? at : at.map(v => v === 1 ? 50 : v),        // as many long as short
       title:(p: any) => p.show === 'Ratio' ? 'Long/Short (ratio of accounts, Binance)' : `Accounts ${p.show === 'Long %' ? 'long' : 'short'} (% of all accounts, Binance)` },
     dv_trap:{ format:(v: number) => amount(Math.abs(v)), axisFmt:(_p: any, v: number) => axis(Math.abs(v)), title:() => 'Long/Short Trap (opened in 3 days, USDT, Binance)' },
-    dv_entry:{ format:(v: number) => String(+v.toPrecision(6)), title:() => 'Average entry, 3 days (futures, Binance)' },
     dv_taker_futures:taker('Futures'), dv_taker_spot:taker('Spot'),
     dv_strength:{ noteOnly:true, format:times, axisFmt:(_p: any, v: number) => `${+Math.abs(v).toFixed(1)}×`, minMove:.1, title:() => 'HAKA/HAKI Strength (futures + spot, Binance)' },
     dv_absorption:{ format:(v: number) => amount(Math.abs(v)), axisFmt:(_p: any, v: number) => axis(Math.abs(v)), title:() => 'Absorption (USDT per candle, futures, Binance)' },
@@ -96,7 +96,7 @@ const SAYS: Record<string, (raw: any, i: number, p: any) => string> = {
   dv_long_short:(raw, i, p) => [`<b>${raw.usual[i] === 1 ? (p.show === 'Short %' ? 'More short than usual' : 'More long than usual') : raw.usual[i] === -1 ? (p.show === 'Short %' ? 'Fewer short than usual' : 'Fewer long than usual') : raw.usual[i] === 0 ? 'As usual' : ''}</b>`, 'accounts, not size'].filter(x => x !== '<b></b>').join(' · '),
   dv_ls_zscore:(raw, i, p) => `${Math.abs(raw.z[i]) > p.sd ? mark(raw.z[i] > 0, raw.z[i] > 0 ? 'More longs than usual' : 'Fewer longs than usual') : '<b>About as usual</b>'} · ratio ${raw.ls[i].toFixed(2)}, usually ${raw.mean[i].toFixed(2)}`,
   dv_ls_top:(raw, i) => raw.top[i] === null ? 'Top traders follow a day later' : '',
-  dv_oi_flow:() => '', dv_entry:() => '',
+  dv_oi_flow:() => '',
   dv_trap:(raw, i) => { const l = -raw.trap_l[i], h = raw.trap_s[i], long = l > h, at = (long ? raw.in_l : raw.in_s)[i], big = (long ? raw.big_l : raw.big_s)[i] === 1; if (!Math.max(l, h) || at === null) return 'Nobody';
     const gone = 100 * (raw.px[i] / at - 1) * (long ? 1 : -1); return ink(long, `${long ? 'Longs' : 'Shorts'} in at ${at >= 1000 ? whole.format(Math.round(at)) : +at.toPrecision(5)}, now ${pct1(gone)}${big ? ', unusually large' : ''}`) },
   dv_taker_futures:(raw, i, p) => who(raw, i, p), dv_taker_spot:(raw, i, p) => who(raw, i, p),
@@ -148,16 +148,18 @@ const takerKeys = (p: any): Key[] => p.show === 'Buyers %' ? p.plot === 'Line' ?
 /* a list of their own beside data/indRegistry.json (the user's plan, 2026-12-27): the Screener, the Backtest and the alerts read that one,
    and none of them has a coin's contract; an id no list of theirs holds is lab (catalog/releases.json) */
 derivHooks.rows = ROWS;
-let off: (() => void) | null = null;                         // the chart built last listens; the one before it no more
+const heard = new Map<string, { c: Contract; end: () => void }>();     // the chart built last listens, by timeframe; the one before it no more
 derivHooks.def = (r, base, api: DerivApi) => {
   if (!LINES[r.key]) return null;
-  off?.(); off = null;
+  for (const { end } of heard.values()) end(); heard.clear();
   /* asked with the first value one of the indicators needs, never with the chart: a chart without them reads nothing */
-  const figures = () => {
-    const c = contractOf(api.symbol, api.tf);
-    if (!off) { const end = c.listen(() => { if (!api.again()) { end(); if (off === end) off = null } }); off = end; api.hold(c.first) }
+  const contract = (tf: string) => {
+    const c = contractOf(api.symbol, tf), was = heard.get(tf);
+    if (was?.c !== c) { was?.end(); const end = c.listen(() => { if (!api.again()) { end(); if (heard.get(tf)?.c === c) heard.delete(tf) } }); heard.set(tf, { c, end }); api.hold(c.first) }
     return c;
   };
+  const figures = () => contract(api.tf);
+  if (r.key === 'dv_entry') return entryDef(r, base, api, contract, codeText(api.symbol), amount, pct1);
   const last = api.keys.length - 1;
   return {
     ...base, ...words(codeText(api.symbol))[r.key], job:undefined,
@@ -165,7 +167,7 @@ derivHooks.def = (r, base, api: DerivApi) => {
     inkOf:(pt: any, i: number, v: number, raw: any) => r.key === 'dv_oi_flow' ? INKS[OWN[pt.o.k] ?? pt.o.k] : FIXED[pt.o.k] ? FIXED[pt.o.k] : pt.o.contrast ? (raw.hit[i] === 1 ? 'var(--green)' : 'var(--text-2)') : pt.kind === 'hist' && onZero(r.key, pt.o) ? (v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : 'var(--text-3)') : null, noteClass:'dv-note', noteOuts:r.outs.map((o: any) => o.k),
     inputs:base.inputs.map((q: any) => WHEN[q.key] ? { ...q, when:WHEN[q.key] } : q),
     /* the figure of Show in the form of Plot; an average is one line, under its own name */
-    outsOf:(p: any) => r.outs.filter((o: any) => o.r === 'state' || (o.mute ? p.ref !== 'Off' && (o.k === 'up' || p.ref !== 'Average') : linesOf(r.key, p).includes(figureOf(o)) && (o.k === 'top' || o.r === 'bubble' || r.key === 'dv_entry' || (o.r === 'histogram') === (p.plot !== 'Line'))))
+    outsOf:(p: any) => r.outs.filter((o: any) => o.r === 'state' || (o.mute ? p.ref !== 'Off' && (o.k === 'up' || p.ref !== 'Average') : linesOf(r.key, p).includes(figureOf(o)) && (o.k === 'top' || o.r === 'bubble' || (o.r === 'histogram') === (p.plot !== 'Line'))))
       .map((o: any) => o.mute && p.ref === 'Average' ? { ...o, label:'Average line' } : against(r.key, p, o) ? { ...o, contrast:true, paletteFrom:'hit', palette:[CONTRAST_GREY, '#089981'], paletteLabels:['Below the line', 'Above the line'] } : o),
     ...(KEYS[r.key] ? { keys:KEYS[r.key] } : {}),
     compute:(p: any) => api.live ? api.run(r.key, p, figures().on(api.keys)) : api.run(r.key, p, undefined as any),

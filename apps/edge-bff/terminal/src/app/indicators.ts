@@ -56,7 +56,7 @@ import { AxisNames, LANE_NAMES, StripSeries, STRIP_PANE_PX } from './stripSeries
 import * as Heat from './heat';
 import { refusedAs, volatileMarket, volatileStock, type Refused, type VolatileMarket, type VolatileStock } from '../data/volatile';
 import { followPointer, viewFollower } from './viewFollow';
-import { BOX_GAP_X, BOX_M, BOX_MIN_H, BOX_MIN_W, NARROW_MIN_H, NARROW_SHARE, defaultSpot, wholeRows, type BoxMetrics, type Rect } from './boxPlace';
+import { BOX_GAP_X, BOX_M, BOX_MIN_H, BOX_MIN_W, NARROW_MIN_H, NARROW_SHARE, defaultSpot, sideOf, wholeRows, type BoxMetrics, type Rect } from './boxPlace';
 import { numberFormat } from '../data/intlCache';
 import { readNumText } from '../data/numText';
 import { plotKeyOf } from '../data/plotKey';
@@ -713,7 +713,7 @@ export function initIndicators(ctx: Ctx) {
   };
   /* EXEC-TERMINAL-FLOW-IND, live: the 39 Flow indicators of flowRegistry.json (the fixture keeps the reference's list) */
   /* EXEC-ASSET-DERIVATIVES (lab build): the indicators of a coin's perpetual contract, which read its figures beside the candles */
-  const derivApi = { symbol:ctx.SYMBOL, tf:TF, live:ctx.M.mode === 'live' && !!ctx.M.perpetual, keys:BARS.T, run:(key: string, p: any, figures: any) => F[key]({ ...BARS, D:figures } as any, p), hold:holdView,
+  const derivApi = { view:() => visibleBars(chart.timeScale().getVisibleLogicalRange(), N), hl:() => ctx.invHL, price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), symbol:ctx.SYMBOL, tf:TF, live:ctx.M.mode === 'live' && !!ctx.M.perpetual, keys:BARS.T, run:(key: string, p: any, figures: any) => F[key]({ ...BARS, D:figures } as any, p), hold:holdView,
     again:((life: unknown) => () => { const mine = life === lifeId() ? list.filter(inst => inst.def.reg?.needs) : []; mine.forEach(inst => recompute(inst)); return mine.length > 0 })(lifeId()) };
   const DEFS: any[] = [...IND_REG.map(r => r.needs && derivHooks.def?.(r, regDef(r), derivApi) || (r.served ? servedDef(r) : regDef(r))), flowDef, flowLineDef, ...(ctx.M.mode === 'live' ? initFlowIndicators(ctx) : [])];
   const defOf = id => DEFS.find(d => d.id === id);
@@ -1635,6 +1635,10 @@ export function initIndicators(ctx: Ctx) {
     /* the box is as wide as its content: a fixed table of 100 % asks for all the width there is (1424 px), one in pixels does not */
     t.style.width = [...t.querySelectorAll('col')].reduce((q, c) => q + (parseFloat((c as HTMLElement).style.width) || 0), 0) + 'px'; t.dataset.fit = String(t.parentElement!.clientWidth);
   }
+  /** the side of a box that keeps clear of its picked period: chosen when the period is picked, not again as the chart moves */
+  const boxSideOf = (inst, w: number, W: number, axis: number) => { const key = `${(inst.def.pickSpan?.(inst.params) ?? []).join()}|${W}`; if(inst.boxSide?.key === key) return inst.boxSide.at;
+    const L = chart.priceScale('left').width() || 0, i = inst.def.pickSpan?.(inst.params) ? inst.def.spanOn(inst.params) : null, x = i ? i.map(k => chart.timeScale().logicalToCoordinate(k)) : [];
+    const at = sideOf(x.length === 2 && x.every(v => v !== null) ? [L + x[0], L + x[1]] : null, w, W, L, axis); inst.boxSide = { key, at }; return at };
   function placeBox(inst) {
     const el = inst.box; if(!el || el.hidden || !stage.clientWidth) return;
     /* the chart's own part of the stage: all of it alone, its cell beside other charts (KS-08: in a two-chart layout the box was
@@ -1672,7 +1676,7 @@ export function initIndicators(ctx: Ctx) {
     } else {
       const placedByUser = b => b && (b.x !== undefined || b.y !== undefined || b.w);
       const own = list.filter(o => o.box && !o.box.hidden && !placedByUser(o.style.box)), stackW = own.reduce((t, o) => t + o.box.offsetWidth, 0);
-      ({ x, y, h } = defaultSpot({ W, H, axis, top:Math.max(44, under), paneB:(chart.panes()[0]?.getHeight?.() ?? H) - 8, w, m, userH, narrow, others:boxesBefore(inst), stack:own.length, stackW,
+      ({ x, y, h } = defaultSpot({ W, H, axis, top:Math.max(44, under), paneB:(chart.panes()[0]?.getHeight?.() ?? H) - 8, w, m, userH, narrow, others:boxesBefore(inst), stack:own.length, stackW, ...(inst.def.boxSide ? { side:boxSideOf(inst, w, W, axis), axisL:chart.priceScale('left').width() || 0 } : {}),
         ...(inst.def.boxGrow ? { foot:Math.max(H, VH - st.top) - BOX_M } : {}) }));
     }
     const hs = `${Math.round(h)}px`;
@@ -1744,7 +1748,7 @@ export function initIndicators(ctx: Ctx) {
   const paintLoaders = inst => { if(!inst.def.view) return;
     if(inst.raw?._lv) holdColors('ind' + inst.uid, inst.raw._lv.ents);           // UD660: a broker keeps its colour while it is listed
     if(!inst.lvPrim) { const fmt = { lots:(v: number) => nfCompact.format(v), price:(v: number) => ctx.priceText ? ctx.priceText(v) : spec.indicator(v), pct:(v: number) => spec.pctChange(v) };
-      inst.lvPrim = new LoadersPaint(inst, ctx, drawn, fmt); chart.panes()[0].attachPrimitive(inst.lvPrim) }
+      inst.lvPrim = new (inst.def.paint ?? LoadersPaint)(inst, ctx, drawn, fmt); chart.panes()[0].attachPrimitive(inst.lvPrim) }
     inst.lvPrim.update(); queueMicrotask(coverVolume) };
   function paintBox(inst) {
     if(!inst.def.box) return;
@@ -1785,9 +1789,9 @@ export function initIndicators(ctx: Ctx) {
         /* EXEC-INV-AUTO: the period switch shows its new state at once; a pick cancelled (Esc) puts it back */
         if(b.getAttribute('role') === 'switch') b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
         if(b.dataset.act === 'view') setFromBox(inst, Object.fromEntries(ds.map(f => [f.key, 'view'])));
-        if(b.dataset.act === 'pick') ctx.selectRangeOnChart((f, t) => setFromBox(inst, { [ds[0].key]:f, ...(ds[1] ? { [ds[1].key]:t } : {}) }), () => paintBox(inst));
+        if(b.dataset.act === 'pick') ctx.selectRangeOnChart((f, t, k) => setFromBox(inst, inst.def.spanOn ? inst.def.pickPeriod(f, t, k) : { [ds[0].key]:f, ...(ds[1] ? { [ds[1].key]:t } : {}) }), () => paintBox(inst));
       });
-      if(inst.def.view) { el.addEventListener('contextmenu', (e: any) => groupMenu(inst, e)); el.addEventListener('pointerdown', (e: any) => holdRow(inst, e)) }
+      if(inst.def.view && !inst.def.paint) { el.addEventListener('contextmenu', (e: any) => groupMenu(inst, e)); el.addEventListener('pointerdown', (e: any) => holdRow(inst, e)) }
       el.addEventListener('keydown', (e: any) => { const th = e.target.closest?.('th[data-sk]'); if(th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBox(inst, th) } });
       /* the press on a border captures the pointer to the box, so the border is read from the place, not from the event */
       el.addEventListener('dblclick', (e: any) => { const rz = (document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-rz]') as HTMLElement | null)?.dataset.rz; if(!rz) return;   // D7: the box's own size again
@@ -1898,17 +1902,18 @@ export function initIndicators(ctx: Ctx) {
       const inst = this.inst, s = this.chart && drawn(inst) ? inst.def.pickSpan?.(inst.params) : null; this.span = null; this.days = [];
       if(!s) return;
       const key = s.join('|'), D = ctx.dates;                 // the candles of the period, found once per period and candle set
-      if(this.spanAt?.key !== key || this.spanAt.D !== D || this.spanAt.n !== D.length) { let a = -1, b = -1;
-        for(let i = 0; i < D.length; i++) { const d = D[i].slice(0, 10); if(a < 0 && (ctx.endDates?.[i] || d).slice(0, 10) >= s[0]) a = i; if(d <= s[1]) b = i }   // the candles that hold its first and last day (a week holds days before its pick)
+      if(this.spanAt?.key !== key || this.spanAt.D !== D || this.spanAt.n !== D.length) { let [a, b] = inst.def.spanOn?.(inst.params) ?? [-1, -1];
+        if(!inst.def.spanOn) for(let i = 0; i < D.length; i++) { const d = D[i].slice(0, 10); if(a < 0 && (ctx.endDates?.[i] || d).slice(0, 10) >= s[0]) a = i; if(d <= s[1]) b = i }   // the candles that hold its first and last day (a week holds days before its pick)
         this.spanAt = { key, D, n:D.length, a, b } }
       const { a, b } = this.spanAt; if(a < 0 || b < a) return;
-      this.span = [a, b]; const ts = this.chart.timeScale(), W = ts.width(), day = (d: string) => longDay(d).replace(/^[A-Za-z]+,? /, '').replace(/ \d\d(\d\d)$/, " '$1");
+      this.span = [a, b]; const ts = this.chart.timeScale(), W = ts.width(), day = (d: string) => longDay(d.slice(0, 10)).replace(/^[A-Za-z]+,? /, '').replace(/ \d\d(\d\d)$/, " '$1") + (d.length > 10 ? ` ${d.slice(11, 16)}` : '');   // a period picked by the hour says it
+      const wide = DAY_LABEL * (s[0].length > 10 ? 1.4 : 1);
       /* the check of 2026-12-23: a day out of view has no label (the axis put it at its edge, under another date), and two days closer than
          their labels stand side by side around their middle (the last covered the first) */
       const at = (s[0] === s[1] ? [[a, s[0]]] : [[a, s[0]], [b, s[1]]]).map(([i, d]) => ({ x:ts.logicalToCoordinate(i as number) as number | null, t:day(d as string) }));
-      const inView = (x: number | null) => x !== null && x >= 0 && x <= W, near = at.length === 2 && at.every(q => inView(q.x)) && at[1].x! - at[0].x! < DAY_LABEL;
-      const mid = near ? Math.min(Math.max((at[0].x! + at[1].x!) / 2, DAY_LABEL), W - DAY_LABEL) : 0;
-      this.days = at.map(({ x, t }, k) => { const c = near ? mid + (k ? .5 : -.5) * DAY_LABEL : x, on = inView(x);
+      const inView = (x: number | null) => x !== null && x >= 0 && x <= W, near = at.length === 2 && at.every(q => inView(q.x)) && at[1].x! - at[0].x! < wide;
+      const mid = near ? Math.min(Math.max((at[0].x! + at[1].x!) / 2, wide), W - wide) : 0;
+      this.days = at.map(({ x, t }, k) => { const c = near ? mid + (k ? .5 : -.5) * wide : x, on = inView(x);
         return { coordinate:() => c ?? -100, text:() => t, textColor:() => '#ffffff', backColor:() => inst.def.spanColor ?? '#0070f3', visible:() => on, tickVisible:() => false } });
     }
     shade(target) {
@@ -2149,11 +2154,19 @@ export function initIndicators(ctx: Ctx) {
      as Alt+B and the box's Select on chart) and sets the parameters its definition gives for it (Loaders: the period,
      Buyers, Top 5, every investor type, cost lines on; Broker Inventory: from the first day), one step of the undo timeline */
   const pickInst = inst => { if(!inst.def.pickPeriod) return;
-    ctx.selectRangeOnChart((f: string, t: string) => { const cur = byHid(inst.hid); if(cur) setFromBox(cur, cur.def.pickPeriod(f, t)) }) };
+    ctx.selectRangeOnChart((f, t, k) => { const cur = byHid(inst.hid); if(cur) setFromBox(cur, cur.def.pickPeriod(f, t, k)) }) };
   /* EXEC-REFINE-23DEC D19 (UD542): Alt+B's period is also the period of every indicator on the chart that shades its picked
      period (def.pickSpan: Broker Inventory). Loaders takes the two dates alone (def.spanParams): its own button also
      sets its side and its lines. One undo step */
-  Ind.periodPicked = (f: string, t: string) => { for(const inst of list.filter(i => i.def.pickSpan && i.def.pickPeriod)) setFromBox(inst, (inst.def.spanParams ?? inst.def.pickPeriod)(f, t)) };
+  Ind.periodPicked = (f, t, k) => { for(const inst of list.filter(i => i.def.pickSpan && i.def.pickPeriod)) setFromBox(inst, (inst.def.spanParams ?? inst.def.pickPeriod)(f, t, k)) };
+  /* EXEC-ASSET-DERIVATIVES (the user 2026-12-27: "ini adalah ALTB ... kita bisa menghitung range-nya"): a coin has no broker summary for Alt+B to open, so there it
+     picks the period of the coin's own Loaders (lab build, DV12), put on the chart with that period when it is not there yet */
+  { const mine = derivApi.live ? DEFS.find(d => d.spanOn) : null;
+    if(mine) addEventListener('keydown', (e: KeyboardEvent) => {
+      if(!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyB' || e.repeat || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable) return;
+      e.preventDefault();
+      ctx.selectRangeOnChart((f, t, k) => { if(list.some(i => i.def === mine)) Ind.periodPicked!(f, t, k); else Ind.addPreset!(mine.id, { params:mine.pickPeriod(f, t, k) }) });
+    }) }
   /* EXEC-REFINE-17DEC RF49 (UD513 A, ERRORS M1012; the user 2026-12-19: "jalankan 70% dan perbaikan 15 dan 5 menit ... ini efek juga
      ya ke 1 jam"): a computation is timed every time it runs (app/offCompute.ts measured, per definition and candle); a registry
      indicator expected to hold a frame or more on this chart's candles is computed in the Web Worker and drawn when its answer
@@ -2819,7 +2832,7 @@ export function initIndicators(ctx: Ctx) {
          field after a pick, back to "On chart" after Esc or Cancel (the picker's) */
       if(f.kind === 'date') {
         const box = document.createElement('span'); box.className = 'idlg-ctl';
-        const inp: any = document.createElement('input'); inp.type = 'date'; inp.className = 'idlg-in'; inp.value = store_[f.key] === 'view' ? '' : store_[f.key];
+        const inp: any = document.createElement('input'); inp.type = 'date'; inp.className = 'idlg-in'; inp.value = store_[f.key] === 'view' ? '' : String(store_[f.key]).slice(0, 10);
         inp.title = 'Empty: the first visible candle'; inp.setAttribute('aria-label', f.label);
         inp.onchange = () => { store_[f.key] = inp.value || 'view'; live(recomputes) };
         const pick = document.createElement('button'); pick.type = 'button'; pick.className = 'idlg-btn'; pick.textContent = 'On chart';

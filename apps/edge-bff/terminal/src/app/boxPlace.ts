@@ -39,7 +39,13 @@ export interface SpotIn {
       user 2026-12-18, "Fix all a-d mockup"): the Broker Inventory box is drawn at its full length as the FA5 mockup, down to
       the browser window's foot where the chart area is shorter than its rows; it scrolls only when the window has no room */
   foot?: number;
+  /** opens at a side under the legend rows, not in the middle, so that the picked period it draws on stays in sight (DV12, the mock-up the user approved 2026-12-27; `sideOf`) */
+  side?: 'left' | 'right'; axisL?: number;
 }
+/** the side a box opens at that keeps clear of a picked period (its two ends in the chart's coordinates, null: no period) and of the names after it: the right one, the left
+    one where the period runs under the right and the left is free */
+export const sideOf = (span: readonly [number, number] | null, w: number, W: number, axisL: number, axis: number, tags = 170): 'left' | 'right' =>
+  span && span[1] + tags > W - axis - w - BOX_GAP_X && span[0] >= axisL + w + 2 * BOX_GAP_X ? 'left' : 'right';
 /** the default place and height of a box, in the chart's coordinates */
 export function defaultSpot(s: SpotIn): Rect {
   const { W, H, axis, top, paneB, w, m, userH, narrow, others } = s, n = Math.max(1, s.stack ?? 1);
@@ -70,7 +76,8 @@ export function defaultSpot(s: SpotIn): Rect {
      the second beside the first, as tall as its rows up to the pane): a box opens in the middle of the price pane, as
      tall as its rows (at most the pane's height under the legend rows, then it scrolls); a box after it goes beside the
      boxes before it (right of them, else left), on the same middle line, else the rows below as before */
-  {
+  if (s.side === 'left') { const x = (s.axisL ?? 0) + BOX_GAP_X, h = capAt(top); if (!hit(x, top, h)) return { x, y:top, w, h:userH === null ? wholeRows(h, m, BOX_MIN_H) : h } }
+  if (!s.side) {
     /* the boxes that open side by side are centred as one group (their widths and gaps); each box on the pane's middle line
        for its own height; a box that finds no room beside the others takes the rows below (as before) */
     /* the middle of the height it is drawn at: a box taller than its room ends under a whole row, and centred on the height before

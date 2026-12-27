@@ -2278,9 +2278,9 @@
 {
 "id": "DV12",
 "cat": "Derivatives",
-"name": "Average Entry",
+"name": "Futures & Spot Loaders",
 "key": "dv_entry",
-"short": "Avg Entry",
+"short": "Futures & Spot Loaders",
 "req": "C",
 "needs": [
 "perp"
@@ -2299,7 +2299,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#089981"
+"#f0903a"
 ]
 },
 {
@@ -2312,7 +2312,20 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#f23645"
+"#34489c"
+]
+},
+{
+"k": "in_b",
+"label": "Spot buyers",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#7accf3"
 ]
 }
 ],
@@ -2320,8 +2333,8 @@
 "guides": [],
 "fill": null,
 "fillOpacity": 14,
-"tip": "Harga masuk rata-rata long dan short dalam 3 hari.",
-"info": "Average Entry menggambar harga masuk rata-rata posisi long (hijau) dan short (merah) yang dibuka dalam 3 hari terakhir di futures Binance dan belum ditutup. Harga di bawah garis hijau: long yang baru masuk rata-rata sedang rugi. Harga di atas garis merah: short yang baru masuk rata-rata sedang rugi. Dibaca seperti Long/Short Trap.",
+"tip": "Pilih rentang di chart: siapa yang masuk, di harga berapa, kapan, dan sekarang untung atau rugi.",
+"info": "Futures & Spot Loaders menghitung siapa yang masuk selama rentang yang kamu pilih di chart (Alt+B atau Select on chart); tanpa pilihan, rentangnya candle yang terlihat. Long dan short: posisi futures Binance yang dibuka dalam rentang itu dan belum ditutup sampai akhirnya, diperkirakan dari open interest dan siapa yang agresif. Pembeli spot: jam-jam ketika beli agresif lebih besar dari jual agresif. Batang di kiri menunjukkan harga masuknya, batang di bawah waktunya, garis putus-putus harga masuk rata-ratanya. Persennya dihitung dari harga futures di akhir rentang. Long dan short adalah perkiraan, bukan catatan posisi tiap orang.",
 "display": "",
 "position": "On price"
 },
