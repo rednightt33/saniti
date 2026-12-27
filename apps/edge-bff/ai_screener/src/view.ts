@@ -1,5 +1,6 @@
 /* What an answer looks like, as text: no DOM and no request here (tests/view.test.ts). The words of a condition are the service's; the sentences around it are in the language of the question. */
 import { cls, int, num, pct, price, rp } from '../../shared/fmt.ts';
+import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
 import { PBY, STAGES, glyph } from '../../pattern_scan/src/model.ts';
 import type { Ask, Cell, Dates, Model, Off, Part, Pattern, Reply, Row, Screen, Words } from './api.ts';
 
@@ -37,19 +38,30 @@ export function ordered(s: Screen): Row[] {
   if (p) { const near = (r: Row) => { const x = shown(s, r); return x ? RANK.indexOf(x.st) * 1000 + Math.min(900, Math.abs(x.to ?? 0)) : 9e6 }; return rows.sort((a, b) => near(a) - near(b)) } if (!first) return rows.sort((a, b) => (b.adv ?? 0) - (a.adv ?? 0));
   const v = (r: Row) => r.cells[first.id]?.v ?? NaN, up = op === 'lt' || op === 'be' ? 1 : -1; return rows.sort((a, b) => (Number.isNaN(v(a)) ? 1 : 0) - (Number.isNaN(v(b)) ? 1 : 0) || (v(a) - v(b)) * up);
 }
-type Col = [head: string, attrs: string, cell: (r: Row) => string];
+/** a column: its name in a sort, its head, the attributes of its cells, a cell, and what it is sorted by (null: last in either direction) */
+interface Col { k: string; h: string; a: string; d: (r: Row) => string; v: (r: Row) => number | string | null }
+const col = (k: string, h: string, a: string, d: Col['d'], v: Col['v']): Col => ({ k, h, a, d, v });
 const hue = (t: string) => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7), change = (v: number | null) => `<span class="${cls(v)}">${pct(v)}</span>`, L = 'class="l"';
 export const face = (t: string, logo: string | null) => `<i class="fc" style="background:hsl(${hue(t)} 45% 38%)">${esc(t.slice(0, 2))}${logo ? `<img src="${esc(logo)}" alt="" loading="lazy" data-logo="${esc(t)}">` : ''}</i>`;
 export function columns(s: Screen, wide: boolean, logo: (t: string) => string | null): Col[] {
   const pats = s.words.conds.filter(w => w.kind === 'pattern'), rest = [...(s.words.rank ? [s.words.rank] : []), ...s.words.conds.filter(w => w.kind !== 'pattern')], several = pats.length > 1 || pats.some(w => /^cp_any_/.test(s.ask.conds.find(c => c.id === w.id)!.i));
   const any = s.words.stocks.find(p => p.lists), dash = '<span class="mut0">—</span>', of = (r: Row, f: (p: Pattern) => string) => { const p = shown(s, r); return p ? f(p) : dash };
-  const stock: Col = ['Stock', L, r => { const p = several && !wide ? shown(s, r) : undefined; return `<span class="rs1">${face(r.t, logo(r.t))}<span><b>${esc(r.t)}</b>${wide ? `<small>${esc(r.name)}</small>` : p ? `<small>${esc(nameOf(p))}</small>` : ''}</span></span>` }];
-  const mid: Col[] = pats.length ? [...(wide ? [['Pattern', L, r => of(r, p => { const all = pats.flatMap(w => r.cells[w.id]?.pat ?? []); return patName(p) + (all.length > 1 ? `<span class="mre" title="${esc(all.slice(1).map(nameOf).join(', '))}">+${all.length - 1}</span>` : '') })] as Col] : []), ['Stage', L, r => of(r, stage)], ['Last', 'data-o="1"', r => price(r.last)], ...(wide ? [['1 day', '', r => change(r.chg)], ['Breakout', '', r => of(r, p => price(p.b))]] as Col[] : []),
-      ['To breakout', 'data-o="2"', r => of(r, p => p.to === null ? '<span class="mut0">passed</span>' : pct(p.to, 1))], ...(wide ? [['Target', '', r => of(r, p => price(p.g))]] as Col[] : [])]
-    : [...(wide && !any ? [['Sector', L, r => esc(r.sector ?? '—')]] as Col[] : []), ['Last', 'data-o="1"', r => price(r.last)], ['1 day', 'data-o="2"', r => change(r.chg)], ...(wide ? [['5 days', '', r => change(r.d5)]] as Col[] : []), ...(any ? [['Radar lists', L, r => { const xs = any.lists!.filter(l => r.radar?.[l.id]).map(l => l.n); return xs.length ? wide ? `${esc(xs[0])}${xs.length > 1 ? `<span class="mre" title="${esc(xs.slice(1).join(', '))}">+${xs.length - 1}</span>` : ''}` : `${xs.length}` : dash }]] as Col[] : [])];
+  const stock = col('t', 'Stock', L, r => { const p = several && !wide ? shown(s, r) : undefined; return `<span class="rs1">${face(r.t, logo(r.t))}<span><b>${esc(r.t)}</b>${wide ? `<small>${esc(r.name)}</small>` : p ? `<small>${esc(nameOf(p))}</small>` : ''}</span></span>` }, r => r.t);
+  const by = <T,>(f: (p: Pattern) => T) => (r: Row) => { const p = shown(s, r); return p ? f(p) : null }, when = (x: boolean, ...cs: Col[]) => x ? cs : [], last = col('last', 'Last', 'data-o="1"', r => price(r.last), r => r.last), lists = (r: Row) => any!.lists!.filter(l => r.radar?.[l.id]).map(l => l.n);
+  const mid: Col[] = pats.length ? [...when(wide, col('pattern', 'Pattern', L, r => of(r, p => { const all = pats.flatMap(w => r.cells[w.id]?.pat ?? []); return patName(p) + (all.length > 1 ? `<span class="mre" title="${esc(all.slice(1).map(nameOf).join(', '))}">+${all.length - 1}</span>` : '') }), by(nameOf))), col('stage', 'Stage', L, r => of(r, stage), by(p => STAGES[p.st as keyof typeof STAGES]?.n ?? p.st)), last,
+      ...when(wide, col('d1', '1 day', '', r => change(r.chg), r => r.chg), col('breakout', 'Breakout', '', r => of(r, p => price(p.b)), by(p => p.b))), col('to', 'To breakout', 'data-o="2"', r => of(r, p => p.to === null ? '<span class="mut0">passed</span>' : pct(p.to, 1)), by(p => p.to)), ...when(wide, col('target', 'Target', '', r => of(r, p => price(p.g)), by(p => p.g)))]
+    : [...when(wide && !any, col('sector', 'Sector', `${L} data-o="3"`, r => esc(r.sector ?? '—'), r => r.sector)), last, col('d1', '1 day', 'data-o="2"', r => change(r.chg), r => r.chg), ...when(wide, col('d5', '5 days', '', r => change(r.d5), r => r.d5)),
+      ...when(!!any, col('radar', 'Radar lists', L, r => { const xs = lists(r); return xs.length ? wide ? `${esc(xs[0])}${xs.length > 1 ? `<span class="mre" title="${esc(xs.slice(1).join(', '))}">+${xs.length - 1}</span>` : ''}` : `${xs.length}` : dash }, r => lists(r).length || null))];
   // a figure already in the table under its own head is not shown twice
-  const seen = new Set(mid.map(c => c[0])), own = rest.filter(w => !seen.has(w.head) || !['1 day', 'Last'].includes(w.head));
-  return [stock, ...mid, ...own.map((w): Col => [esc(w.head), '', r => { const c = r.cells[w.id]; return `<span class="${tone(w, c)}">${esc(figure(w, c))}</span>` }]), ...(wide && !pats.length && own.length < 4 && !own.some(w => w.head === 'Value a day') ? [['Value a day', '', r => rp(r.adv)] as Col] : [])];
+  const seen = new Set(mid.map(c => c.h)), own = rest.filter(w => !seen.has(w.head) || !['1 day', 'Last'].includes(w.head));
+  return [stock, ...mid, ...own.map(w => col(`c:${w.id}`, esc(w.head), '', r => { const c = r.cells[w.id]; return `<span class="${tone(w, c)}">${esc(figure(w, c))}</span>` }, r => { const c = r.cells[w.id]; return !c || c.na ? null : c.v ?? (c.ago === null ? null : -c.ago) /* the newest first */ })), ...when(wide && !pats.length && own.length < 4 && !own.some(w => w.head === 'Value a day'), col('adv', 'Value a day', '', r => rp(r.adv), r => r.adv))];
+}
+/** the stocks by the heads a person clicked, as the Screener's table does; without any, in the answer's own order */
+const TEXT = ['t', 'pattern', 'stage', 'sector'], isText = (k: string) => TEXT.includes(k);
+export const sortBy = (keys: SortKey[], k: string, wide = true) => sortClick(keys, k, isText(k), wide ? 'multiple' : 'single' /* a narrow card has no room for the places of several keys */);
+export function sorted(s: Screen, cols: Col[], keys: SortKey[]): Row[] {
+  const rows = ordered(s), of = new Map(cols.map(c => [c.k, c.v])), ks = keys.filter(x => of.has(x.k)); if (!ks.length) return rows;
+  return orderRows(rows, ks, (a, b, { k, dir }) => { const x = of.get(k)!(a), y = of.get(k)!(b); return x === null || y === null ? x === y ? 0 : x === null ? 1 : -1 : (typeof x === 'string' ? x.localeCompare(String(y)) : x - (y as number)) * dir });
 }
 /** what a screen asks for, part by part, in the order of its chips */
 export const partsOf = (w: Screen['words']): Off[] => [...w.stocks.map(({ k, v, text }) => ({ k, v, text })), ...w.conds.map(c => ({ k: 'cond', v: c.id, text: c.text })), ...(w.rank ? [{ k: 'rank', v: '', text: w.rank.text }] : [])];
@@ -71,10 +83,14 @@ export function gone(xs: Off[], all: boolean, last: boolean, wide: boolean): str
 export function waiting(left: number, id: boolean): string {
   return `<div class="nw"><button type="button" class="btn primary ready" data-a="now" aria-keyshortcuts="Alt+S"${left ? '' : ' disabled'}>${PLAY}<span>Screen now</span><kbd>Alt+S</kbd></button><span>${left ? id ? `Syarat berubah, belum dihitung ulang. ${left} syarat tersisa.` : `The conditions changed and are not screened yet: ${left} left.` : id ? 'Semua syarat dihapus. Kembalikan salah satu, atau tulis pertanyaan baru.' : 'Every condition is off. Put one back, or ask a new question.'}</span></div>`;
 }
-export function table(s: Screen, o: { last: boolean; wide: boolean; all: boolean; logo: (t: string) => string | null; id: boolean }): string {
-  const rows = ordered(s), most = o.all ? rows.length : o.wide ? 8 : 6, xs = rows.slice(0, most), cols = columns(s, o.wide, o.logo), pat = !!patOf(s);
-  if (!rows.length) return none(s, o.id, o.last);
-  return `<div class="rt"><div class="rt-h"><b>${int(rows.length)} ${rows.length === 1 ? 'stock' : 'stocks'}</b><span>of ${int(s.answer.rank ? s.answer.rank.of : s.answer.eligible)}</span></div><div class="rt-w"><table><thead><tr>${cols.map(([h, a]) => `<th scope="col" ${a}>${h}</th>`).join('')}</tr></thead><tbody>${xs.map(r => `<tr data-t="${esc(r.t)}" tabindex="0" title="${pat && shown(s, r) ? `Open the pattern of ${esc(r.t)} in Pattern Scan` : `Open ${esc(r.t)} in the Terminal`}${r.note ? `. ${esc(r.note)}` : ''}">${cols.map(([, a, f]) => `<td ${a}>${f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="rt-f">${rows.length > most ? `<button type="button" class="btn sm" data-a="all">Show all ${int(rows.length)}</button>` : ''}<span class="grow"></span><button type="button" class="btn sm" data-a="open">Open in Screener</button></div></div>`;
+export function table(s: Screen, o: { last: boolean; wide: boolean; all: boolean; logo: (t: string) => string | null; id: boolean; sort?: SortKey[] }): string {
+  if (!s.answer.rows.length) return none(s, o.id, o.last);
+  const cols = columns(s, o.wide, o.logo), keys = (o.sort ?? []).filter(x => cols.some(c => c.k === x.k)), rows = sorted(s, cols, keys), most = o.all ? rows.length : o.wide ? 8 : 6, xs = rows.slice(0, most), pat = !!patOf(s), note = sortNote(keys, k => cols.find(c => c.k === k)!.h);
+  // the mark stands in the room after the head, so a click moves no column (UI_TABLES_LAYOUT.md T9)
+  const th = (c: Col) => { const on = keys.find(x => x.k === c.k); return `<th scope="col" ${c.a} aria-sort="${on ? on.dir > 0 ? 'ascending' : 'descending' : 'none'}"><button type="button" class="hs" data-s="${esc(c.k)}"><span>${c.h}</span><i class="ar">${sortMark(keys, c.k).trim()}</i></button></th>` };
+  // a row nobody sees, with the longest cell of every column of all the stocks: the widths stay when the order or the number of rows shown changes
+  const long = (c: Col) => rows.reduce((best, r) => { const t = c.d(r), n = t.replace(/<[^>]*>/g, '').length; return n > best[0] ? [n, t] as [number, string] : best }, [-1, ''] as [number, string])[1], size = rows.length > 1 ? `<tr class="sz" aria-hidden="true">${cols.map(c => `<td ${c.a}>${long(c).replace(/ (?:data-logo|title)="[^"]*"/g, '')}</td>`).join('')}</tr>` : '';
+  return `<div class="rt"><div class="rt-w"><table><thead><tr>${cols.map(th).join('')}</tr></thead><tbody>${xs.map(r => `<tr data-t="${esc(r.t)}" tabindex="0" title="${pat && shown(s, r) ? `Open the pattern of ${esc(r.t)} in Pattern Scan` : `Open ${esc(r.t)} in the Terminal`}${r.note ? `. ${esc(r.note)}` : ''}">${cols.map(c => `<td ${c.a}>${c.d(r)}</td>`).join('')}</tr>`).join('')}${size}</tbody></table></div><div class="rt-f">${rows.length > most ? `<button type="button" class="btn sm" data-a="all">Show all ${int(rows.length)}</button>` : ''}${keys.length ? `${note ? `<span class="sn0">${note}</span>` : ''}<button type="button" class="btn ghost sm" data-a="unsort">Clear sort</button>` : ''}<span class="grow"></span><button type="button" class="btn sm" data-a="open">Open in Screener</button></div></div>`;
 }
 
 /* ---- the words around it ---- */
