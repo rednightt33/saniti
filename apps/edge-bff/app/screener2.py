@@ -3,7 +3,7 @@ screener-table (apps/screener-table, its CONTRACT.md; SCREENER_TABLE_URL, SCREEN
 once per publication and answers a screen from its table; edge-bff computes nothing and keeps nothing.
 
   GET  /api/screener2/v1/catalog           the indicators, their filters and settings, the presets, the Radar's lists
-  GET  /api/screener2/v1/meta?liquid=0|1   the dates of the data, the timeframes, the lists of the filter bar
+  GET  /api/screener2/v1/meta?liquid=0|1&radar_day=0..19   the dates of the data, the timeframes, the lists of the filter bar
   GET  /api/screener2/v1/find?q=           up to 8 [ticker, name]
   POST /api/screener2/v1/screen            a screen -> the stocks that match, then those one condition short
   POST /api/screener2/v1/counts            at most 100 screens -> how many stocks match each
@@ -16,6 +16,7 @@ many conditions, the beta indicators) are not asked here yet: that is decided at
 Refusals are {"error": {code, field?, message}}: the service's own about the question, relayed at their status (400 INVALID_SCREEN names the
 place and the way out, 404, 409 CATALOG_CHANGED for a page older than the list of indicators, 413, 429 with its wait); 503 SCREENER_NOT_READY while the first table is calculated; 503 SCREENER_UNAVAILABLE when the
 service does not answer; 503 SCREENER_DISABLED where none is configured. The service learns no account: each owner is a tag (screener.owner_tag)."""
+import re
 from urllib.parse import urlencode
 
 from fastapi import Depends, Request, Response
@@ -100,8 +101,9 @@ class Screener2:
             return await self.ask(request, p, 'GET', '/v1/catalog')
 
         @app.get(BASE + '/meta')
-        async def screener2_meta(request: Request, liquid: str = '0', p: Principal = Depends(reader)):
-            return await self.ask(request, p, 'GET', f'/v1/meta?liquid={1 if liquid == "1" else 0}')
+        async def screener2_meta(request: Request, liquid: str = '0', radar_day: str = '0', p: Principal = Depends(reader)):
+            back = f'&radar_day={int(radar_day)}' if re.fullmatch(r'[1-9]\d?', radar_day) else ''
+            return await self.ask(request, p, 'GET', f'/v1/meta?liquid={1 if liquid == "1" else 0}{back}')
 
         @app.get(BASE + '/find')
         async def screener2_find(request: Request, q: str = '', p: Principal = Depends(reader)):

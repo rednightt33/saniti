@@ -9,7 +9,7 @@ beta indicators is decided by edge-bff before it asks; this service knows no acc
 | `GET /health` | `{ok, why?, checked_at, unread, behind_s, table, published_at, calculating, failures, last_error, rss_mb}`, no key. `ok` is false, with the reasons in `why`, when the publication could not be read for 15 minutes, a newer one has waited for 45, or three rounds in a row failed (`src/server.ts` `BLIND_MS`, `BEHIND_MS`, `ROUNDS`); edge-bff watches it (`app/table_health.py`) |
 | `GET /ready` | 200 once a table is open, else 503, no key |
 | `GET /v1/catalog` | what the page draws its choices from: `id` (of its content), `shape` (of what the places of its settings mean, whatever they are called), `timeframes`, `indicators`, `presets`, `radar`, `missing` (`src/page-catalog.ts`) |
-| `GET /v1/meta?liquid=0\|1` | `catalog` (the id above), `table`, `timeframes` that can be asked, `frames` (per shorter one: the newest day `through`, `per_year` candles, the `window` kept), `day_only` (the indicators read by the day only, with the reason), dates of the data (`price`, `broker`, `broker_from`, `trade`, `radar_date`, `published`), `total`, how many stocks per index, group, sector and industry, `brokers`, `stale`, `brk`, Radar counts per list and level (`liquid=1`: liquid stocks only), `waiting`: the series no stock has a figure of |
+| `GET /v1/meta?liquid=0\|1&radar_day=0..19` | `catalog` (the id above), `table`, `timeframes` that can be asked, `frames` (per shorter one: the newest day `through`, `per_year` candles, the `window` kept), `day_only` (the indicators read by the day only, with the reason), dates of the data (`price`, `broker`, `broker_from`, `trade`, `radar_date`, `published`), `total`, how many stocks per index, group, sector and industry, `brokers`, `stale`, `brk`, Radar counts per list and level (`liquid=1`: liquid stocks only), `waiting`: the series no stock has a figure of |
 | `POST /v1/screen` | an *ask* → `{table, rows, match, near, eligible, total, need, pass}`: first the stocks that match, then those one condition short of several (`near`; one condition, or "any", has none) |
 | `POST /v1/counts` | a list of at most 100 asks → how many stocks match each |
 | `POST /v1/why` | `{ticker, ask}` → that stock's row, or null |
@@ -33,7 +33,10 @@ beta indicators is decided by edge-bff before it asks; this service knows no acc
 | `br`, `two`, `pick` | the broker of "One broker", the second length of a line pair, the choice of a signal that has several |
 
 `uni`: `idx sec ind grp` (lists, [] for all), `cap` [from, to] in Rp T, `adv` in Rp B, `price`, `stale` and `brk` (true: leave
-those stocks out), `radar` {list: level}, `liquid`.
+those stocks out), `liquid`, `radar_day` (how many result days before the Radar's newest its lists are read: 0 the
+newest; the prices and conditions stay of the newest day) and `radar` {list: pick}. A pick is `{l, near?, run?}`: `l` the level; `near` true for the near misses (one condition short, and not found the
+result day before) in place of the stocks found; `run` `"2"` to `"99"` for those found that many result days in a row or more, `"new"` for their first day, `""` for any number, and none with `near`. A level
+alone (`{"S1": "Standard"}`) is the stocks found. `meta` gives `radar_days` (the newest first, up to 20), `radar` (the stocks found on the day asked for, by list and level) and `radar_more` (`near`, `new`, `2`, `3`, `5`).
 
 **A row** beside its cells: `t name sector industry last chg adv cap note met near radar`, and the page's usual columns: `d5` (the change over 5 days, %), `vol` (today's volume over the average of the 20 days before), `line` (the newest
 31 closes, each a letter of 64 levels: `apps/edge-bff/screener2/src/line.ts`) and `d30` (the change over those 30 days, %; null for a stock listed for less). `note` says what is odd about the stock: no trade on the newest day, a price

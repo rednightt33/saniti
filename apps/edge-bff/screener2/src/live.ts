@@ -31,7 +31,7 @@ export const wib = (iso: string) => { const d = new Date(iso); return Number.isN
 const named = <T extends Row | null>(r: T): T => (r ? { ...r, name: companyName(r.name ?? null) } : r);
 export const api: Api & { catalog(): Promise<Catalog> } = {
   catalog: () => read<Catalog>('/catalog'),
-  meta: async liquid => { const m = await read<Meta>(`/meta?liquid=${liquid ? 1 : 0}`); return { ...m, published: wib(m.published) } },
+  meta: async (liquid, back = 0) => { const m = await read<Meta>(`/meta?liquid=${liquid ? 1 : 0}${back ? `&radar_day=${back}` : ''}`); return { ...m, published: wib(m.published) } },
   screen: a => post<Answer>('/screen', wire(a)).then(x => ({ ...x, rows: x.rows.map(named) })), counts: xs => post<number[]>('/counts', xs.map(wire)),
   why: (t, a) => post<Row | null>('/why', { ticker: t, ask: wire(a) }).then(named), find: q => read<[string, string][]>(`/find?q=${encodeURIComponent(q)}`).then(xs => xs.map(([t, n]) => [t, companyName(n ?? null)])),
 };

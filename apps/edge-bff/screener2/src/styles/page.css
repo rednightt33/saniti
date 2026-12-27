@@ -34,6 +34,15 @@
 /* a table wider than its card fades at the edge it goes on past */
 .tw.ox{mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
 /* a menu's own class is m-<menu>: the menu's bare name was a class of another part too (.more, .sec) and took its look */
+/* the Radar menu (UD928 B): the day of the lists and the stocks looked at over all of them; a list that is chosen opens its own line */
+.rx,.rx2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px}.rx{padding:var(--s-4) var(--s-5) var(--s-5);border-bottom:1px solid var(--border)}.rx2{padding-top:6px}
+.rxf{display:grid;gap:4px;min-width:0}.rxf>span{font-size:11px;line-height:14px;color:var(--text-2)}
+:is(.rx,.rx2) .seg{display:flex;width:100%;height:32px;box-sizing:border-box}:is(.rx,.rx2) .seg button{flex:1;height:100%;padding:0 6px;font-size:12px}:is(.rx,.rx2) .sel{height:32px;width:100%;font-size:12px;padding-left:10px}.rx2 .sel:disabled{color:var(--text-3);background-color:var(--surface-2);cursor:not-allowed}
+/* between a phone and a laptop the head has no room for it and its buttons would move; the menu and the detail name the day */
+@container (min-width:761px) and (max-width:1099px){.pill.rdp{display:none}}
+.rxp{grid-column:1/-1;margin:0;font-size:12px;line-height:17px;color:var(--text-2);text-wrap:pretty}
+.m-radar .pf-f{display:flex;align-items:center;padding-right:var(--s-5)}.rxn{margin-left:auto;font-size:12px;color:var(--text-2)}.rxn b{color:var(--text);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums}
+@media(max-width:420px){:is(.rx,.rx2) .seg button{padding:0 2px;font-size:11.5px}}
 #pop .mn.m-radar{width:min(400px,calc(100vw - 16px))}#pop .mn.m-na{width:min(360px,calc(100vw - 16px))}#pop .mn:is(.m-adv,.m-cap){width:264px}
 /* no card is taller than what it holds (the user 2026-12-26: the table, then the builder); past the window's height each scrolls inside (page.ts fitRows) */
 .tw{height:auto}.g3{grid-template-rows:auto 1fr}.g3>.rs{align-self:start}.g3>.bl{align-self:start;height:auto;min-height:0}

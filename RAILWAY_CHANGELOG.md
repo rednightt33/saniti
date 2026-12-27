@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-27 — UD928, ERRORS M1265: the new Screener's Radar menu (result day, near misses, days in a row) and the Radar page's open filter without a black line; `screener-table` `441b610d`, the beta (`edge-bff` `6cf5b3ea`) on `c3e0f16e7`
+
+- **The user's words (2026-12-27):** "Opsi 1 Untuk radar, Opsi B · Pengaturan per daftar" to the mockup, then "Pasang ke beta" to the question that said what moves (the Screener's service and the beta; the table made once more; the live site untouched), with the build beside the mockup.
+- **Sync (06:01 UTC):** the branch held all of `origin/main` (`6b39817c0`, which the beta ran); nothing WAITING or BUILDING.
+- **1. `screener-table` `441b610d`** SUCCESS, listening 06:01:51 UTC (CLI upload of the paths its Dockerfile copies, `c3e0f16e7`). It answered from the table of before at once. Every figure was calculated again, not only the table put together: the upload also carries UD666's change of the registries it reads (another session, on `main` since). The new table 06:10:56 UTC: 8 min 28 s of calculation, 862 stocks, nothing waiting. Rollback: redeploy `ff1027e9`.
+- **2. `main` `fb6bbcd06` → `c3e0f16e7`** (fast-forward, 06:12:56 UTC): **`edge-bff` `6cf5b3ea`** SUCCESS (`/version` `c3e0f16e7`, `/ready` 200). No variable, no migration. Rollback: redeploy `d3f1c4c9`.
+- **Read back:** over the private network (`live_check.py`, job `3207a459`, `VAR_REMOVED`): VERDICT PASS. The Radar's 20 result days; for each of the 7 lists on the 4 newest days "2 or more days in a row" is what that day and the day before both found, "new" the rest, and no near miss was found that day or the day before (439 stocks read, none odd). The 11 presets both Screeners have give the same 184 stocks; median 7.5 ms, longest 10.5 ms. No error in the logs of either service since.
+- **Not read back:** the page as a signed-in user.
+- **What the live site sees:** nothing (`6c739f7f`).
+
 ## 2026-12-27 — EXEC-LEADERBOARD LB-SCOPE-2 (UD950, UD951, UD953): the switch on Concentrated net buying, broker groups without their daily series; broker-pnl-worker `1f43bf5c`, the beta (`edge-bff`) on `6b39817c0`
 
 - **The user's words (2026-12-27):** "deploy, siapkan jalur fall back", to "Boleh saya deploy versi baru ini ke beta, broker-pnl-worker dulu lalu halaman beta?", asked with what changes, what it reaches and the timings.
