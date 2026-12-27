@@ -218,6 +218,10 @@ class Settings:
     # only where the tab is served) and the port of a finished scan:
     # PATTERN_SCAN_EVENT_URL, the consumer its event is sent to, signed with PATTERN_SCAN_EVENT_KEY (both empty = the event
     # is stored only, no sending)
+    # EXEC-STRATEGY-ENGINE (app/strategy.py): the private strategy-worker and its shared key (both empty = the Strategy Monitor is off: 503
+    # STRATEGY_NOT_READY). The beta only, where its lab tab is served
+    strategy_worker_url: str = ''
+    strategy_worker_key: str = field(default='', repr=False)
     pattern_worker_url: str = ''
     pattern_worker_key: str = field(default='', repr=False)
     pattern_scan_loop_enabled: bool = True
@@ -372,6 +376,8 @@ class Settings:
                 alert_worker_key=os.environ.get('ALERT_WORKER_KEY', ''),
                 alert_exchange_seconds=float(os.environ.get('ALERT_EXCHANGE_SECONDS', '10')),
                 telegram_alert_bot_token=os.environ.get('TELEGRAM_ALERT_BOT_TOKEN', '').strip(),
+                strategy_worker_url=os.environ.get('STRATEGY_WORKER_URL', '').strip().rstrip('/'),
+                strategy_worker_key=os.environ.get('STRATEGY_WORKER_KEY', ''),
                 pattern_worker_url=os.environ.get('PATTERN_WORKER_URL', '').strip().rstrip('/'),
                 pattern_worker_key=os.environ.get('PATTERN_WORKER_KEY', ''),
                 pattern_scan_loop_enabled=switch_of('EDGE_PATTERN_SCAN_LOOP_ENABLED', 'true'),
@@ -534,6 +540,13 @@ class Settings:
         if self.telegram_alert_bot_token and not re.fullmatch(r'[0-9]{1,20}:[A-Za-z0-9_-]{30,100}', self.telegram_alert_bot_token):
             raise ValueError('TELEGRAM_ALERT_BOT_TOKEN is the token @BotFather gives the alert bot: digits, a colon, then letters '
                              'and digits (nothing before or after it)')
+        if bool(self.strategy_worker_url) != bool(self.strategy_worker_key):
+            raise ValueError('STRATEGY_WORKER_URL and STRATEGY_WORKER_KEY are set together or not at all')
+        if self.strategy_worker_key and len(self.strategy_worker_key) < 32:
+            raise ValueError('STRATEGY_WORKER_KEY must be at least 32 characters')
+        if self.strategy_worker_url and self.environment != 'local' and (
+                problem := backend_problem(self.strategy_worker_url, 'strategy-worker', self.site)):
+            raise ValueError(f'STRATEGY_WORKER_URL must use the Railway private strategy-worker endpoint: it {problem}')
         if bool(self.pattern_worker_url) != bool(self.pattern_worker_key):
             raise ValueError('PATTERN_WORKER_URL and PATTERN_WORKER_KEY are set together or not at all')
         if self.pattern_worker_key and len(self.pattern_worker_key) < 32:
