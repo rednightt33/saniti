@@ -1,0 +1,24 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261227_060_edge_bff_screener2_rights.sql",
+  "20261227_070_edge_bff_paid_opens_every_page.sql"
+ ],
+ "probes": [
+  [
+   "plan_tabs",
+   null,
+   "SELECT plan_key, string_agg(capability_key || '=' || value::text, ' ' ORDER BY capability_key) FROM edge_bff.plan_capabilities WHERE split_part(capability_key,'.',1) IN ('screener2','leaderboard','broker_pnl','pattern_scan','alerts') GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "test_accounts_by_plan",
+   null,
+   "SELECT coalesce(s.plan_key,'(default)') AS plan, u.status, count(*) FROM edge_bff.users u LEFT JOIN edge_bff.subscriptions s ON s.user_id = u.user_id AND s.status = 'active' WHERE u.test_account GROUP BY 1,2 ORDER BY 1,2"
+  ],
+  [
+   "capabilities_new",
+   null,
+   "SELECT capability_key, kind FROM edge_bff.capabilities WHERE capability_key LIKE 'screener2.%' OR capability_key = 'pattern_scan.teaser' ORDER BY 1"
+  ]
+ ]
+}
