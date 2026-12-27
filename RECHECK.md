@@ -254,7 +254,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-paid-pages` | Paid opens every page of the live site; the Backtest and the current Screener on the beta only | `fc118eef4` | branch |
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-indicators` | I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid | `c0aa4ad32` | branch |
 
-## Menunggu uji ulang: 1275 item
+## Menunggu uji ulang: 1277 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -331,7 +331,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener dan Backtest: kata 'session' pada kondisi intraday | EXEC-MULTI-TIMEFRAME | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek CHK1210 A1: panel kanan Institutional vs Retail | EXEC-INST-RETAIL | 6 | 6 | 0 | 0 | 0 | 0 |
 | Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow | EXEC-INST-RETAIL | 8 | 8 | 0 | 0 | 0 | 0 |
-| Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) | EXEC-INST-RETAIL | 8 | 8 | 0 | 0 | 0 | 0 |
+| Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) | EXEC-INST-RETAIL | 10 | 8 | 0 | 2 | 0 | 0 |
 | Cek CHK1210 A4: garis referensi 28 indikator Flow | EXEC-FLOW-REFLINE | 8 | 8 | 0 | 0 | 0 | 0 |
 | Cek CHK1210 A5: regresi lintas sistem | EXEC-INST-RETAIL | 6 | 6 | 0 | 0 | 0 | 0 |
 | Terminal: jendela Institutional vs Retail | EXEC-INST-RETAIL | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -1385,7 +1385,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/CHK1210/CHK1210-A2-7` | constant series reads as "outside the band" (float mean vs sd 0) | `f4aba6e7` | live | M635 | 0 |
 | `check/CHK1210/CHK1210-A2-8` | legend Level text in the faded colour (low contrast); STD + Plot Line: no Level colour picker; with STD on, the reference-line contrast does nothing (band palet | `f4aba6e7` | live | M635 | 0 |
 
-### Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) (8)
+### Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) (10)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
@@ -1393,9 +1393,11 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/CHK1210/CHK1210-A3-2` | legend value of a net-sell day coloured green (indicators.ts ~1320 colour chain lacks bubble branch). | `f4aba6e7` | live | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-3` | Relative percentile index float off-by-one: Math.floor((1 - topPct/100) * h.length) (lab/index.ts ~235); 147 X/N integer pairs differ; X=30/N=90 BBRI: 105 vs 98 | `f4aba6e7` | live | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-4` | default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label "Past sessions" counts candles; no hint. | `f4aba6e7` | live | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-4-hint` | default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label "Past sessions" counts candles; no hint. | `c0aa4ad32` | branch | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-5` | intraday charts repeat the daily bubble on every candle of the session (1H 1,663 circles). | `f4aba6e7` | live | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-6` | Style tab offers a width the bubble ignores; only one colour (sell colour color2 not editable). | `f4aba6e7` | live | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-7` | one candle without broker rows blanks Relative for the next N sessions (run reset); reproduced with a synthetic one-day gap only. | `f4aba6e7` | live | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-8` | Screener default Relative N=120 needs depth 121 > broker window 60 -> LIMIT_EXCEEDED broker_depth. | `d7f410371` | branch | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-9` | "Show when" select wider, truncated on phone. | `f4aba6e7` | live | M636 | 0 |
 
 ### Cek CHK1210 A4: garis referensi 28 indikator Flow (8)
@@ -3611,17 +3613,17 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1275 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1277 |
 | `fixed` | diuji ulang agen lain: beres | 414 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
 | `cannot_tell` | diuji ulang agen lain: tidak bisa dipastikan | 2 |
-| `open` | belum diperbaiki | 167 |
+| `open` | belum diperbaiki | 165 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 228 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 117 |
 | **Total** | | **2246** |
 
-Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
+Dari 165 baris `open`, 98 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

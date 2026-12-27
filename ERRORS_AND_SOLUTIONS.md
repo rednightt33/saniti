@@ -18297,7 +18297,7 @@ in its staleness check.
 - **Status:** FIXED (`f4aba6e7`), on the beta since 2026-12-10 (`63dcda52`); tested by its author only (unit tests; browser check of A4-1, A4-2, A4-5,
   A4-7 on BBRI with a recording build; Terminal look check).
 
-### M636 — UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble on every intraday candle, and four smaller defects (2026-12-10; found by check CHK1210 A3; fixed in `f4aba6e7`, on the live site since 2026-12-16 (`live` `2efd0af0`), before that on the beta since 2026-12-10 (`63dcda52`); tested by its author only; its two open parts closed on the session branch 2026-12-27, not deployed)
+### M636 — UD185 FL57 Group Activity Bubbles (lab): its legend read lots as a return, an off-by-one in Relative, a bubble on every intraday candle, and four smaller defects (2026-12-10; found by check CHK1210 A3; fixed in `f4aba6e7`, on the live site since 2026-12-16 (`live` `2efd0af0`), before that on the beta since 2026-12-10 (`63dcda52`); tested by its author only; its two open parts fixed in `c0aa4ad32` and `d7f410371`, on the branch, not deployed)
 
 - **Symptom (checker A3, CHK1210, on `509d68b`):** A3-1 in Return mode the legend shows FL57's net lots as a percent
   return. A3-2 a net-sell day's legend value is green. A3-3 Relative's rank is a float: 147 pairs of X and N pick one

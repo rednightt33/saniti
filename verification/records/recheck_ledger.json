@@ -20444,13 +20444,15 @@
    "tested_out_by": "none",
    "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
    "evidence": "scratchpad/check/reports/a3.md; ERRORS M636",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Carried open parts \"FL57 draws nothing without saying why\"",
-   "status": "open",
+   "open_row": "",
+   "status": "waiting",
    "from": "fix",
-   "fix_commits": [],
-   "fix_note": "the chart says nothing when N is longer than the candles",
-   "runs_on": "none",
-   "author_test": ""
+   "fix_commits": [
+    "c0aa4ad32"
+   ],
+   "fix_note": "terminal/src/app/flowIndicators.ts quiet, app/indicators.ts legend",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/bubble_note.test.ts; seen on a weekly chart, desktop and phone."
   },
   {
    "key": "check/CHK1210/CHK1210-A3-5",
@@ -20542,13 +20544,15 @@
    "tested_out_by": "none",
    "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
    "evidence": "scratchpad/check/reports/a3.md; ERRORS M636",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Carried open parts \"FL57 refused by the Screener at N 120\"",
-   "status": "open",
+   "open_row": "",
+   "status": "waiting",
    "from": "fix",
-   "fix_commits": [],
-   "fix_note": "Screener depth at N 120 (lab only)",
-   "runs_on": "none",
-   "author_test": ""
+   "fix_commits": [
+    "d7f410371"
+   ],
+   "fix_note": "screener/src/core/flowmetrics.ts resolveFlowParams (the look-back fitted to the days held)",
+   "runs_on": "branch",
+   "author_test": "By its author only: screener/tests/page/flow.test.ts, tests/core/flow.test.ts."
   },
   {
    "key": "check/CHK1210/CHK1210-A3-9",
