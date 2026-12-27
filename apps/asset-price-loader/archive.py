@@ -14,8 +14,10 @@ import io
 import math
 import multiprocessing
 import os
+import string
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -41,7 +43,8 @@ class Held(Exception):
 
 
 def get(url: str) -> bytes | None:
-    """The file, None when there is none."""
+    """The file, None when there is none. An address may name a pair in any script (币安人生USDT)."""
+    url = urllib.parse.quote(url, safe=string.printable)
     for attempt in range(6):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "python"}), timeout=60) as r:

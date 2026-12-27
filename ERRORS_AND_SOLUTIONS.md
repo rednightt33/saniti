@@ -12060,6 +12060,19 @@ in its staleness check.
   (the commit after it); 2 of 2 pass. UD652 stays asked.
 - **Status:** fixed in `257a1467f`. Tested by its author only.
 
+### M1178 — Binance's futures archive holds other coins under today's codes, dead contracts with files, months with days missing and columns empty for most of a year (found 2026-12-26 by its author while preparing EXEC-ASSET-DERIVATIVES; handled in the loader in `062145cca`, run on asset-price-loader `2c117855` for ten coins (2026-12-26); tested by its author only)
+
+- **Symptom:** a list of contracts made from the archive's folders matched the coins by code and would have given nine dead contracts (RAY, FTT, SC, DGB, SNT, ORBS, XCN, FUN, AI) and one of another coin (ONE); the history of LITUSDT and PUMPUSDT jumps 6.3 and 0.13 times
+  over a stop of 325 and 26 days.
+- **Verified in the files (2026-12-26):** a contract that ended keeps a daily file with volume 0; LITUSDT did not trade from 2025-02-01 to 2025-12-22 and PUMPUSDT from 2025-06-14 to 2025-07-09; the monthly files of 29 contracts lack 26 to 28 February 2022 (SOLUSDT's daily files have
+  them); both top trader ratios are empty for most of 2022-01-22 to mid December 2022 (BTC, ETH, ADA, 1000SHIB, every fourth day read); TRBUSDT has a file dated 1993. **Suspected, not verified:** that the older LITUSDT and PUMPUSDT are other coins (from the price alone).
+- **General class (M1038):** a source that keeps history by code, whose folders say what once existed, not what trades. Spot pairs (LUNAUSDT before 2022-05-31), other exchanges' archives, futures roots, reused stock tickers. It does not reach a series matched candle by candle with a stored one.
+- **Solution (permanent, data layer):** `derivatives.py` cuts at a quiet spell of over 7 days that ends more than 3 times away, holds a contract that does not follow the asset's own daily closes, reads days a month lacks from the daily files, writes no hour without a trade, and
+  leaves an empty reading NULL. A spot hour is stored only when its candle equals the stored one.
+- **Does not cover:** a code reused within 7 days or at a similar price, when the asset has no own closes that far back.
+- **Status:** in `062145cca`, on asset-price-loader `2c117855` since 2026-12-26 (a CLI upload from the session branch; not on `main`). `test_derivatives.py` (16), and ten coins loaded from the real archive into a scratch database. Tested by its author only.
+- **Lesson for new data:** match by price and trading, never by a folder's name; count the hours a file should have; look at each column per year before promising a period.
+
 ### M1177 — The cleaner of the Postgres memory has not run since asset-publisher has an hourly schedule: its guard counts every cron of the project, also one that never touches that database (found 2026-12-26 from the user's question "dari tadi Postgres tidak tidur"; there since 2026-12-25 06:39 UTC; fixed in `e5f28928a`, on postgres-memory-cron `75a5e462` since 2026-12-26 12:41 UTC; tested by its author only)
 
 - **Symptom:** Postgres stays at about 0.57 GiB when nothing works (0.27 to 0.35 after a cleaning) and at its 2 GB limit after the publisher's run (1.98 GB at 12:16 UTC). Last cleaning 2026-12-25 06:20 UTC; none in the 30 hours after it, where the days before had 1 to 7.
@@ -25595,7 +25608,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** in the tool since this commit; it runs by hand only, nothing to deploy; tested by its author only.
 - **Lesson:** before a guard is passed or lowered, record both answers and look at what differs.
 
-### M1467 — The AI Screener screened again after a condition was taken off and did not say so; "coba lagi, sudah saya hapus" was answered with a question (the user's picture, 2026-12-27; fixed on the branch in `d3ce45eaa`, not deployed; tested by its author only)
+### M1467 — The AI Screener screened again after a condition was taken off and did not say so; "coba lagi, sudah saya hapus" was answered with a question (the user's picture, 2026-12-27; fixed in `d3ce45eaa`, on the beta since `ea3d70621`, 2026-12-27; tested by its author only)
 
 - **Symptom:** the user took a screen of about ten conditions down to three, saw the same "Belum ada yang cocok", wrote "coba lagi sudah saya hapus", and was asked "Yang sudah dihapus yang mana?" with three choices, two of them conditions still there.
 - **Verified root cause (code):** (1) `ai_screener/src/page.ts` `off()` asks the service again at each x; `view.ts` `sentence()` tells of a change only where stocks match, so with none before and none after the page looks as if nothing had happened. (2) `turns()` sends the screen as it stands; neither the page nor `chat.ts` `question()` says that a person changed it, so the model has nothing to read "sudah saya hapus" by.
@@ -25606,7 +25619,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch, commit `d3ce45eaa`; tested by its author only.
 - **Lesson:** an action that can end in the same picture has to say that it ran.
 
-### M1468 — The Screener cannot say "A or B, and C", "not", or "in any Radar list", and the AI sometimes changed such a question without a word (the user's pictures and 90 questions, 2026-12-27; the Radar's part fixed on the branch in `d3ce45eaa`, not deployed; the rest open: UD932)
+### M1468 — The Screener cannot say "A or B, and C", "not", or "in any Radar list", and the AI sometimes changed such a question without a word (the user's pictures and 90 questions, 2026-12-27; the Radar's part fixed in `d3ce45eaa`, on the beta since `ea3d70621`, 2026-12-27; the rest open: UD932)
 
 - **Symptom:** "semua radar" became all 7 lists at once: 0 stocks, where 19 of the user's 252 are in one of them. Of 90 questions with several sides 58 were answered as asked, 24 not in full with the part named, 8 wrong without a word: x17, x18, x36 ("A atau B, dan C" as any of the three: 274 stocks where 6 are right), x27, x32 (the Radar), x64 ("hari ini" on 1-hour candles as the last candle: 0 stocks where 15 are right), x66 ("sempat di bawah 30" as a crossing down: 33 of 38), x87 ("urutkan dari RSI terendah" lost the condition of before).
 - **Verified root cause:** `screen.ts` has one logic for all conditions (`Ask.logic`), takes several Radar lists as all of them (`inside()`), has no negation and no list of stocks; the near misses it does have (`RadarPick.near`) are not in the model's form (`chat.ts` `SCHEMA`). The model then writes the nearest thing that can be written, and its note is its own word: nothing checks that a question's "atau", "bukan" or "minimal" is in the screen.
@@ -25617,7 +25630,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** the Radar's part on the branch, commit `d3ce45eaa`, tested by its author only; the rest open (EXEC.md UD932).
 - **Lesson:** test a reader of questions with what its form cannot hold, not only with what it can.
 
-### M1469 — `main` red after the AI Screener's deploy: three checks every page is held to had not been run for the new page (found 2026-12-27 by CI on `82e2aad83`; fixed on the branch in `77a00b48c`, not deployed)
+### M1469 — `main` red after the AI Screener's deploy: three checks every page is held to had not been run for the new page (found 2026-12-27 by CI on `82e2aad83`; fixed in `77a00b48c`, on the beta since `ea3d70621`, 2026-12-27)
 
 - **Symptom:** "Backend tests" red: `edge-bff (1/2)` (`test_table_rove.py`, `test_terminal_room_browser.py` at 1152 x 720), `edge-bff (2/2)` (`test_3f_public_bundles.py`), `edge-bff-pages` (the Terminal's `public-entries` and `coverage`). The page itself worked.
 - **Verified root cause (the logs):** (1) `ai_screener/src/main.ts` did not import `shared/table-rove.ts`, so its table was as many Tab stops as rows; it had arrow keys of its own. (2) `shared/import-walk.mjs`, which three suites walk every page with, could not resolve Vite's `?raw` (the models' logos). (3) The beta's menu has one lab tab more and runs past 720 px on the Monitor: it scrolls, as it is made to; the test had the number of tabs of 19 December in it.
@@ -25626,7 +25639,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; the browser test runs in CI alone (it needs PostgreSQL); tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
-### M1471 — Feature 02 takes 17 minutes of every round because its delete reads the whole 15 GB table (found 2026-12-27 in the round `75a363d8`, the first with `FEATURE_BATCH_MODE=ON`; the figures it writes are right; fixed in `d0045925f` on the branch as migration `20261227_040`, not applied; tested by its author only)
+### M1471 — Feature 02 takes 17 minutes of every round because its delete reads the whole 15 GB table (found 2026-12-27 in the round `75a363d8`, the first with `FEATURE_BATCH_MODE=ON`; the figures it writes are right; fixed in `d0045925f`, migration `20261227_040`, applied 2026-12-27 (`36418d1c0`); tested by its author only)
 
 - **Symptom:** the step took 992 s for 892 stocks, the old way 1,174 to 1,322 s. The shadow round `fadcb7a7` had measured 58 s for 880 stocks, and the user was told "about 1 minute" on 2026-12-27.
 - **Verified root cause:** `refresh_feature_02_batch` first deletes the rows it will write again, with the bound `u.p_from IS NULL OR r.date >= u.p_from` in a join with the list of stocks. PostgreSQL cannot use such a bound as an index condition: it reads every stored row of the stock since 2016 and throws nearly all away. Measured by reading only (`EXPLAIN ANALYZE`, 08:32 UTC): four stocks, 559,576 rows and 26,403 pages read to find 381 rows, 18.1 s; the same bound written plainly, four other stocks of the same size, 294 pages, 0.06 s. 4.5 s a stock over 892 stocks and four connections is about 1,000 s, the step's own time. Its counters say the same: 930 scans of the main index read 43.6 of the table's 47.2 million rows.
@@ -25714,3 +25727,34 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_reader_hints.py` (every tab for a visitor, a Free and a Paid account; the examples ready before a request; the rights named by the Terminal equal the routes'), `tests/test_visitor_road_browser.py` and `tests/test_opening_ahead_browser.py` (each read asked once, in Chromium), `ticker_switch_check.mjs`.
 - **Status:** fixed in `0c345bedb`, on the branch, not deployed; tested by its author only.
 - **Lesson:** a load change is measured for every kind of reader, not only for the admin who uses the beta.
+### M1480 — The coins' live service could not read 币安人生USDT, and on the first of a month it would have stopped for every coin (found 2026-12-27 by a trial with all 322 contracts, before their load; fixed in `43538f5f2`, in the services since 2026-12-27 08:10 UTC; tested by its author only)
+
+- **Symptom:** in a trial of `asset-derivative-feed` with the 322 contracts on a scratch database, CRYPTO:CMC38590 (`币安人生USDT`) got no price, open interest, ratio, liquidation or funding from TradingView (`no_series` … `SymbolError`), and its daily futures file failed (`file_failed` … `UnicodeEncodeError`). The ten coins in production are not touched.
+- **Verified root cause:** (1) TradingView names the contract `BIANRENSHENGUSDT`; the service asked for Binance's own name. (2) `archive.get` handed an address with Chinese letters to `urllib`, which takes ASCII only; `correct_spot` encoded its own address, `correct_futures` and the monthly funding file did not. (3) The monthly funding read stood outside the `try` of its loop, and `tick` catches only `OSError` and `psycopg.Error`: read in the code, the `UnicodeEncodeError` would have ended the process at the first check of January, and again after every restart.
+- **General class:** a name two sources write differently, encoded by each caller instead of by the one function that sends it; and one item's failure that ends the work of all. The same mechanism: the history loader (its file lists encode the name, so it was right already), any later pair in another script, spot or futures.
+- **Solution (permanent):** `archive.get` encodes every address; `derivatives.TV_NAME` is derived from `ARCHIVE_NAME`; a coin's funding file that fails is logged and asked again the next time, the other coins go on. In the same commit the quality table is counted again only for the months the day's files touch (6.2 s to 0.5 s on 8.7 million rows): with 322 coins it would have read both tables whole at every round that found a file.
+- **Covers / does not cover:** a pair whose TradingView name differs and is not in `ARCHIVE_NAME` still has no series there; the log names it (`no_series`).
+- **Tests:** `test_a_pair_in_any_script_is_read_everywhere_and_one_bad_file_stops_nobody`, `test_the_quality_of_the_touched_months_equals_a_whole_count`; the trial again: 322 of 322 contracts.
+- **Status:** in asset-price-loader `d562a368` and asset-derivative-feed `6f73f796` since 2026-12-27; the ten coins they hold do not meet the case, the 322 will.
+- **Lesson:** before a list grows, run the whole list once against a scratch database: ten coins could not show it.
+
+### M1481 — Binance's monthly candle files are short for 23-27 December 2021 (RAYUSDT, CVXUSDT spot): their daily files are whole (found 2026-12-27 while loading the 5 minutes; handled for the 5-minute tables, loaded 2026-12-27; OPEN for the stored hours)
+
+- **Symptom:** the twelve 5-minute candles of an hour did not add up to the stored hour: RAYUSDT spot 95 of 744 hours of December 2021, CVXUSDT spot 70.
+- **Verified root cause:** the source. For those days `RAYUSDT-5m-2021-12.zip` holds less volume than `RAYUSDT-5m-2021-12-23.zip` and its neighbours, the 1m monthly file too; the daily 5m, 1m and 1h files agree with one another. The monthly **1h** file is short as
+  well in a few hours (BTCUSDT and ETHUSDT spot 7 each over their whole history, counted by the load): CVXUSDT 25 December 00:00 (1.095 coins, the daily files 2,152.889) and 26 December 16:00 (6.42, 1,099.368), RAYUSDT 24 December 21:00 (2.1, 6,623.4), all UTC. Apart from that, Binance's 5m and 1h futures files differ in up to 7 hours per contract, daily and monthly alike (29 January 2025 01:00-03:00 UTC on every contract looked at): no better source, the 5 minutes are kept and counted (`hours_off`).
+- **What it touches:** `asset_taker_1h` holds those three hours short. `asset_price` 1h passed the comparison with the same monthly file, so its candles of those hours are likely short too; not read back.
+- **General class:** a monthly archive file taken for whole because it has every row. Any pair and timeframe of those days can have it, the 5m to 1h candles of the step `archive` (UD567) included; not counted.
+- **Solution (permanent, for the 5 minutes):** `derivatives_5m` proves each hour, reads a day that fails again from its daily file, and takes an hour over the stored one when both daily files agree.
+- **Open:** the stored hours of `asset_taker_1h` and `asset_price` for 23-27 December 2021, every coin: count them against the daily files, then replace. The check that would confirm it: the same comparison over the 244 spot pairs.
+- **Tests:** `test_a_monthly_file_that_lacks_volume_gives_way_to_the_daily_one`, `test_an_hour_stored_short_gives_way_to_two_daily_files_that_agree`.
+- **Lesson:** a file with all its rows can still lack volume; compare two timeframes of one source, not only the row count.
+
+### M1482 — A push to `main` carried 109 files nobody had asked for: a `cd` failed and the commands after it ran in another folder (found by the agent 2026-12-27, a minute after the push; undone on `main` in `51ad3d42c`)
+
+- **Symptom:** `main` `6fc08550` held the assistant's skills and guides of the session branch (`.claude`: EGM and one file of ponytail). A commit without them stood ready in a worktree of its own.
+- **Verified root cause:** the command line began with `cd /home/user/saniti/../../tmp/...`, which names `/home/tmp`; the shell went on after the failed `cd` and `git push origin HEAD:main` took the branch's head. Nothing between the `cd` and the push looked at what was about to go.
+- **General class:** a step with an outward effect that relies on the folder an earlier step was to set. Any push, upload (`deploy.sh` archives `HEAD` of the folder it runs in) or `git reset` in a chain.
+- **Reach:** no service reads the files; the beta deployed the intended code, every other service skipped. The files are off `main` again, `.claude` byte for byte as at `36418d1c`.
+- **Solution (the way of working):** a push to `main` runs only after the folder was compared (`cd ... || exit 1`), the head's parent is `origin/main` and the file list of `git diff --name-only origin/main HEAD` was read; the push after it was made so.
+- **Lesson:** check what is about to leave, not what was meant to.

@@ -643,6 +643,7 @@ Pola yang berulang: **perbaikan sering menambah masalah di tempat lain.** M1174 
 | `apps/terminal-api/tests/test_state_read.py` | status dan daftar berkas dibaca di latar belakang; publikasi lama tidak tersaji di bawah yang baru |
 | `apps/terminal-api/tests/test_grant_commit.py` | hanya catatan yang tidak menunggu disk |
 | `apps/terminal-api/tests/test_bucket_retry.py`, `scripts/tests/test_bucket_rule.py` | apa yang diulang, satu aturan di tiga layanan |
+| `verification/terminal_api/terminal_look/derivatives_check.mjs` | indikator futures koin: data diminta hanya bila indikatornya ada di grafik, angka live masuk tanpa membangun ulang grafik, gagal baca pulih sendiri |
 | `scripts/tests/test_page_performance_doc.py` | bagian ini sendiri: berkas, angka, dan catatan yang disebutnya masih benar |
 
 ### 7.10 Angka-angka di kode
@@ -670,6 +671,8 @@ Tes membandingkan tabel ini dengan kodenya. Kalau angkanya diubah di kode, ubah 
 | `SERIES_KEPT` | `24` | `apps/edge-bff/terminal/src/data/liveFeed.ts` | deret harga live yang disimpan |
 | `LIVE_WAIT_MS` | `1500` | `apps/edge-bff/terminal/src/data/liveFeed.ts` | grafik menunggu harga live paling lama |
 | `HIDDEN_PAUSE_MS` | `60_000` | `apps/edge-bff/terminal/src/data/liveFeed.ts` | aliran tab di belakang ditutup sesudah ini |
+| `POLL_MS` | `10_000` | `apps/edge-bff/terminal/src/data/derivatives.ts` | jarak menanyakan angka futures live, hanya selama halaman dilihat dan indikatornya ada |
+| `KEPT` | `4` | `apps/edge-bff/terminal/src/data/derivatives.ts` | koin dan timeframe yang angka futuresnya disimpan |
 | `HOLD_MS` | `600` | `apps/edge-bff/terminal/src/app/firstView.ts` | bukaan pertama menunggu bagian terakhir paling lama |
 | `HOLD_MS` | `20_000` | `apps/edge-bff/shared/opening-ask.ts` | jawaban yang dikirim lebih awal ditahan paling lama |
 | `MAX_TABS` | `8` | `apps/edge-bff/shared/workspace-tabs.ts` | tab EDGE terbanyak |

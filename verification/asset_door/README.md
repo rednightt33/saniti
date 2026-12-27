@@ -54,3 +54,12 @@ each with its unique id, name, exchange, pair, earlier exchange and logo.
 - 13 codes equal an IDX stock's (`verification/mcap/m0_rows_20261214.json`): APEX, BABY, CHIP, DATA, EDGE, ELSA, LINK, MEGA, MINA, POWR, SAFE,
   STRK, XPIN. A page keys a coin by `asset_id` (`CRYPTO:LINK`), never by its code.
 - Nothing is connected: no bucket, terminal-api or page reads it.
+
+## Coins with a Binance USDⓈ-M perpetual (2026-12-26)
+
+`binance_futures_match_20261226.csv`: the 351 of 486 assets (322 coins, 29 tokenized stocks on 20 stock contracts) that have a contract trading on
+2026-12-25 or 24, with the archive's first dates. Asked by the user on 2026-12-26 ("Identify saham atau kripto yang listed di Binance"), before any
+derivatives data is loaded. Read from asset-publisher's list (`assets/v1/ref/assets.json.gz`, 06:43 UTC) and Binance's public archive; identity checked by
+price against CoinMarketCap by `cmc_id`, or against the coin's own Binance spot pair. The futures API (`fapi.binance.com`) answered 451 from the US, so
+the official contract status was not read. Traps: a dead contract keeps a daily file with volume 0 (RAY, FTT, SC, DGB, SNT, ORBS, XCN, FUN, AI);
+the same ticker can be another coin (ONE); a contract can have another name (RAYSOLUSDT) or a multiplier (1000PEPEUSDT).

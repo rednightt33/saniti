@@ -17,6 +17,9 @@ in the form of the stock files. Every key this job names is made in one place, w
 - **The code of an asset** is `asset_catalog.asset_id`, `CLASS:CODE` (`apps/edge-bff/catalog/instrument_codes.json`,
   migration 006). An asset outside the rule, or with a calendar other than `24/7 UTC`, is left out and named in
   `state.json` `left_out` and the log.
+- **A coin's perpetual contract** (EXEC-ASSET-DERIVATIVES, 2026-12-27; `derivatives.py`): one file per timeframe and part beside its candles, and one of every day, summed from the 5-minute
+  tables; whole UTC days only (the days since are in Redis-Assets). A run writes them when a day more is stored or `asset_derivative_log` names newly loaded rows (an active contract with a loaded
+  5-minute history), and reads again from the first of those and always the last two published days. `verify` compares them too. The manifest names them under `derivatives`.
 - **What a page reads of the market** is in every manifest's `instrument`, from data (EXEC-CRYPTO-PAGES D7): `market`
   (`name`, the class as `asset_class.class_name` writes it; `timezone`, `utc_offset_seconds`, `days_per_year` and
   `days_per_week`, the calendar's own facts, `CALENDARS`), `quote`, `symbol` (the unit of the volume) and `benchmark`

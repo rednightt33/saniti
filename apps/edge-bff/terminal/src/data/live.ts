@@ -180,7 +180,7 @@ async function bundle(ticker: string, datasets: Dataset[], csrf: string, timefra
            locked, history,
            timeframes:(answer.timeframes || {}) as Record<string, { first?: string; last?: string; rows?: number; bars_per_year?: number }>,
            // EXEC-FI-TERMINAL: a government bond: its yield files beside its price files, and what it is
-           yieldFiles:refs('yield'), kind:(answer.kind || 'equity') as string, instrument:answer.instrument as any,
+           yieldFiles:refs('yield'), kind:(answer.kind || 'equity') as string, instrument:answer.instrument as any, perpetual:answer.perpetual as MarketData['perpetual'],
            tradeFlow:refs('trade_flow'),       // EXEC-TRADE-FLOW-IND: only when asked (loadTradeFlow)
            algo:answer.datasets?.algo as AlgoRef | undefined,
            // each list's announcement, as GET /reference/<name> answers it ({unavailable:true}: that route says why)
@@ -323,6 +323,14 @@ export function frameRows(ticker: string, tf: string): Promise<FrameRows | null>
   while (FRAMES.size > FRAME_CAP) FRAMES.delete(FRAMES.keys().next().value as string);
   return p;
 }
+
+/* EXEC-ASSET-DERIVATIVES: the published files of a coin's perpetual contract in one timeframe ('1D', or an intraday one), asked when an
+   indicator first reads them (data/derivatives.ts); `contract` null: the coin has none */
+export const derivativeDocs = (ticker: string, timeframe: string): Promise<{ contract: string | null; docs: any[] }> => once(async () => {
+  const d = (await api('/bundle', await session(), { ticker, datasets:[], derivatives:timeframe })).datasets?.derivatives;
+  if (!d || d.locked) throw new LockedData({ kind:'feature', id:d?.capability ?? 'terminal.derivatives', name:'Derivatives data' });
+  return { contract:d.contract ?? null, docs:await Promise.all(d.files.map((f: any) => download({ url:f.url, sha:f.sha256, bytes:f.bytes, name:`derivatives/${f.part}` }))) };
+});
 
 /* a published file outside a job (the reference files), read on the page: a failed check asks its announcement once
    more (`attempt` asks terminal-api again), then shows INTEGRITY_MESSAGE */
@@ -827,7 +835,7 @@ export async function liveData(stored: string | null, tf: Timeframe = 'D', bondM
   return {
     /* ERRORS M333: the logo list arrives after the chart (main.ts setLogos); a bond shows its country's flag */
     mode:'live', symbol:SYMBOL, ...(storedRows.length ? { storedDay:storedRows[storedRows.length - 1].d } : {}), ...(recheck ? { recheck } : {}), instruments, markets, locks, ohlc, volume, lineData, catalog, loadCompare, ihsg:[], ...(BENCH ? { loadIhsg } : {}), logosLater:logosP,
-    ...(market ? { market } : {}),
+    ...(market ? { market } : {}), ...(files.perpetual ? { perpetual:files.perpetual } : {}),
     countries:Object.fromEntries(bonds.filter((b: any) => b.country).map((b: any) => [b.ticker, b.country])),
     loadInsider, brokerClass, brokerInfo,
     ...(bond || isIndex || asset ? {} : { loadTradeFlow }),     // the day's trades by size are an IDX share's (no file for a bond, an index or an instrument of the asset door)

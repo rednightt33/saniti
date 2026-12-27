@@ -439,6 +439,10 @@ the coin is compared with (its market's benchmark) is in it, and one stream carr
 the second opening on it travels with the click. A 24-hour market's 5m snapshot is larger than the IDX's (up to 876 bars a ticker,
 three days: they must join the stored prices; 281 KB for a coin and BTC, 1.3 KB on the day's chart), sent once per connection.
 
+A coin's perpetual contract (EXEC-ASSET-DERIVATIVES, lab, 2026-12-27) is asked only when an indicator that reads it is on the chart: one more `/bundle` (`derivatives`, the chart's timeframe; one or two files) and
+the live rows of today and the two days before (`GET /api/v1/live/derivatives`), together; then the live rows' newest half hour every 10 s while the page is seen (`terminal/src/data/derivatives.ts`). The candles never wait
+for them; the first picture does, inside its 0.6 s. Kept for four coin and timeframe pairs while the page is open.
+
 ## 6. Measured (2026-12-11, before the deploy and on the beta after it)
 
 `verification/page_load/README.md` has the method and every number. Corporate Actions, rows shown:

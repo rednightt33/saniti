@@ -1,0 +1,44 @@
+/* EXEC-ASSET-DERIVATIVES: what the legend says beside a figure, which lines a choice draws, and where the indicators are offered */
+import { describe, expect, it } from 'vitest';
+import { menuItems } from '../../src/app/indMenu';
+import { derivHooks } from '../../src/app/derivHooks';
+import { said, unusual } from '../../src/app/lab/deriv/index';
+import { fits, inputsOf, needsOf } from '../../src/data/inputs';
+import OWN from '../../src/app/lab/deriv/registry.json';
+import INDICATORS from '../../src/data/indRegistry.json';
+
+const own = OWN as any[], reg = [...INDICATORS as any[], ...own], flow = { families:[], indicators:[] };
+const M = (more: any) => inputsOf({ mode:'live', ohlc:[{ time:'2026-12-27', open:1, high:1, low:1, close:1 }], volume:[{ time:'2026-12-27', value:1 }], ...more } as any);
+const api = { symbol:'CRYPTO:BTC', tf:'1h', live:false, keys:['2026-12-27 00:00'], run:() => ({}), again:() => true, hold:() => {} } as any;
+
+describe('the indicators of a perpetual contract', () => {
+  it('are listed for a coin only, muted with the reason where it has no contract or no Binance spot pair', () => {
+    const list = (more: any) => menuItems(reg, flow as any, M(more)).filter(i => /^DV/.test(i.id)).map(i => [i.id, i.why ? i.na : null]);
+    expect(list({ later:{} })).toEqual([]);                                  // a stock
+    expect(list({ market:{}, perpetual:{ contract:'BTCUSDT', spot:true } }).every(([, na]) => na === null)).toBe(true);
+    expect(list({ market:{}, perpetual:{ contract:'XMRUSDT', spot:false } }).filter(([, na]) => na)).toEqual([['DV02', 'No Binance spot pair']]);
+    expect(new Set(list({ market:{} }).map(([, na]) => na))).toEqual(new Set(['No futures data']));
+    for (const r of own) expect(fits(needsOf({ reg:r }), M({ later:{} })), r.id).toBe(false);      // a saved list keeps them parked on a stock
+  });
+  it('draw the lines of the choice, the band only with a measure, and name themselves by it', () => {
+    const def = (key: string) => derivHooks.def!(reg.find(r => r.key === key), { inputs:[] }, api);
+    const drawn = (key: string, p: any) => def(key).outsOf(p).filter((o: any) => o.r !== 'state').map((o: any) => o.k);
+    expect(drawn('dv_cvd_futures', { show:'Per candle', ref:'Off' })).toEqual(['delta']);
+    expect(drawn('dv_open_interest', { show:'Level', ref:'Percentile' })).toEqual(['oi', 'up', 'lo']);
+    expect(drawn('dv_liquidations', { ref:'Percentile' })).toEqual(['short', 'long']);
+    expect(def('dv_open_interest').title({ show:'Level', unit:'Coins' })).toBe('Open Interest (BTC)');
+    expect(def('dv_cvd_spot').title({ show:'Per candle', unit:'USDT' })).toBe('CVD Spot (per candle, USDT)');
+    expect([1234567, -45678, 9999, .5, -.00251, 0].map(def('dv_cvd_spot').format)).toEqual(['1.23M', '−45.68K', '9,999', '0.50', '−0.0025', '0']);
+    expect(def('dv_funding').format(-.0051)).toBe('−0.0051%'); expect(derivHooks.def!(reg[0], {}, api)).toBeNull();
+    expect(def('dv_funding').scaleOf({ o:{}, kind:'hist' }, { minValue:2, maxValue:3 })).toEqual({ minValue:0, maxValue:3 }); expect(def('dv_funding').scaleOf({ o:{ mute:true } }, {})).toBeNull();
+  });
+  it('say how unusual a figure is, or why there is none', () => {
+    const p = { show:'Ratio', ref:'Percentile' };
+    expect(unusual(p, 97, 1)).toBe('97th percentile <b class="up">unusually high</b>'); expect(unusual({ ref:'Standard deviation' }, -2.31, -1)).toBe('−2.3 SD <b class="down">below the band</b>');
+    const raw = { ls:[1.2, null, null], score:[61, null, null], st:[0, null, null] };
+    expect([0, 1, 2].map(i => said('dv_long_short', i, raw, p, 2, 'ready', false))).toEqual(['61st percentile', 'No data on this candle', 'Read when the candle closes']);
+    expect(said('dv_long_short', 2, raw, p, 2, 'ready', true)).toBe('Live figures are late'); expect(said('dv_long_short', 0, raw, p, 2, 'failed', false)).toBe('Could not be loaded: trying again');
+    expect(said('dv_open_interest', 0, { oi:[5], change:[-1.5], score:[.02], st:[0] }, { show:'Level', change_len:12, ref:'Standard deviation' }, 3, 'ready', false)).toBe('−1.50% in 12 candles · 0.0 SD');
+    expect(said('dv_liquidations', 0, { short:[1], long:[-1], bar_s:[1], bar_l:[0] }, { ref:'Percentile' }, 3, 'ready', false)).toContain('Shorts unusually large');
+  });
+});

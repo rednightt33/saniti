@@ -141,6 +141,9 @@ CONTRACT.md section 8b "3c in detail"; code `app/entitlements.py` (the headers),
   `edge_algo.py`), counted with the bundle; a ticker without them answers no file. Lab: only a caller whose plan is not
   limited (no owner header, or an owner holding `*`) gets them; any other gets `{locked, capability terminal.edge_algo,
   reason}` and no file (`main.py` `ALGO_LOCK`). `algo` must be a JSON boolean.
+- `/bundle` with `"derivatives": "1h"` (EXEC-ASSET-DERIVATIVES; `1D` or an intraday timeframe, also with `"datasets": []`): `datasets.derivatives` = `{timeframe, contract, venue, spot, through,
+  files}` from the manifest's `derivatives` (asset-publisher `derivatives.py`); a coin without a contract answers no file. Lab: the unlimited caller only, any other gets `{locked, capability
+  terminal.derivatives, reason}` (`DERIVATIVES_LOCK`). Every `/bundle` of a coin with one says `perpetual: {contract, venue, spot}`.
 - `/bundle` with `"references": ["tickers", ...]` (UD601 step 1, 2026-12-24, ERRORS M1081; at most 8 names) also answers
   `references: {name: <the answer of GET /reference/name> | {"unavailable": true}}`: the lists an opening page reads
   beside its ticker, granted in the same transaction (one lock, one count, one audit row of their own under `REF`). A

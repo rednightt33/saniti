@@ -373,6 +373,14 @@ def test_the_daily_check_tells_only_above_its_limits(off, told):
     assert report["bars"] == 57_600 and report["differing"] == sum(off.values()) and worth is told
 
 
+class Keys:
+    """a Redis that knows only which keys exist"""
+    names: set = set()
+
+    async def exists(self, name):
+        return int(name in self.names)
+
+
 def test_telegram_monitor_accepts_what_the_worker_sends(monkeypatch):
     """The two services meet in one fixed shape: the worker's own request goes through telegram-monitor's parser."""
     import importlib.util
@@ -389,7 +397,7 @@ def test_telegram_monitor_accepts_what_the_worker_sends(monkeypatch):
     monkeypatch.setattr(w.urllib.request, "urlopen", lambda request, timeout: sent.append(json.loads(request.data)) or Reply())
     monkeypatch.setenv("TELEGRAM_NOTIFY_URL", "http://monitor/notify")
     monkeypatch.setenv("TELEGRAM_NOTIFY_SECRET", "s")
-    clock, worker = {"t": D0 + 1000.0}, w.Worker(None, OSError, clock=lambda: clock["t"])
+    clock, worker = {"t": D0 + 1000.0}, w.Worker(Keys(), OSError, clock=lambda: clock["t"])
 
     async def sleep(_, real=asyncio.sleep):
         clock["t"] += 10
@@ -407,6 +415,9 @@ def test_telegram_monitor_accepts_what_the_worker_sends(monkeypatch):
     for x in sent:
         assert x["source_table"] in monitor.SUPPORTED_SOURCES
         assert monitor.build_asset_live_message(monitor.parse_asset_live(x["execution_id"], x["details"]))
+    sent.clear()
+    assert w.notify("silent", D0, {"what": "service", "at": "2026-12-27 14:05", "silent_s": 310}, "Asset_Derivatives_Live", "asset-derivatives-service")
+    assert sent[0]["source_table"] in monitor.SUPPORTED_SOURCES and monitor.build_asset_derivatives_message(monitor.parse_asset_derivatives(sent[0]["execution_id"], sent[0]["details"]))
 
 
 @needs_redis
@@ -422,7 +433,7 @@ def test_a_window_fits_the_compact_form():
 @pytest.mark.parametrize("quiet, told", [("", ["silent", "resumed"]), ("OKX", ["silent", "resumed"]), ("KRAKEN", [])])
 def test_silence_is_told_once_and_its_end_once(monkeypatch, quiet, told):
     clock, sent = {"t": 1000.0}, []
-    worker = w.Worker(None, OSError, clock=lambda: clock["t"])
+    worker = w.Worker(Keys(), OSError, clock=lambda: clock["t"])
     worker.assets = {f"{v}{i}": w.Asset(f"{v}{i}", f"{v}:X{i}") for v, n in (("OKX", 5), ("KRAKEN", 4), ("BINANCE", 9)) for i in range(n)}
     monkeypatch.setattr(w, "notify", lambda event, now, d: sent.append((event, d["venue"])))
 
@@ -440,6 +451,32 @@ def test_silence_is_told_once_and_its_end_once(monkeypatch, quiet, told):
     with pytest.raises(w.Stop):
         asyncio.run(worker.watch())
     assert [e for e, _ in sent] == told and {v for _, v in sent} <= {quiet or None}
+
+
+def test_the_derivatives_service_gone_is_told_once_and_its_return_too(monkeypatch):
+    """asset-derivative-feed cannot tell it is gone; one that never ran here, a short restart and an emptied Redis are no news"""
+    clock, sent, keys = {"t": 0}, [], Keys()
+    worker = w.Worker(keys, OSError, clock=lambda: clock["t"])
+    monkeypatch.setattr(w, "notify", lambda event, now, details, source, prefix: sent.append((event, details["what"], details["silent_s"], source, prefix)))
+
+    async def pass_time(names, seconds):
+        keys.names = names
+        for _ in range(seconds // 10):
+            clock["t"] += 10
+            await worker.watch_feed(clock["t"])
+    both, gone = {f"{w.FEED}:heartbeat", f"{w.FEED}:epoch"}, {f"{w.FEED}:epoch"}
+
+    async def main():
+        await pass_time(set(), 1000)
+        await pass_time(both, 100)
+        await pass_time(gone, 290)
+        await pass_time(both, 100)
+        assert not sent
+        await pass_time(gone, 1000)
+        await pass_time(both, 100)
+        await pass_time(set(), 1000)
+    asyncio.run(main())
+    assert sent == [("silent", "service", 310, "Asset_Derivatives_Live", "asset-derivatives-service"), ("resumed", "service", 1010, "Asset_Derivatives_Live", "asset-derivatives-service")]
 
 
 @needs_pg
@@ -509,6 +546,8 @@ def test_the_sites_user_reads_these_keys_and_nothing_else(monkeypatch):
                 news = site.pubsub()
                 await news.subscribe(w.CHANNEL)
                 assert (await news.get_message(timeout=1))["type"] == "subscribe"
+                await news.subscribe(w.FEED)
+                assert (await news.get_message(timeout=1))["channel"] == w.FEED
                 await news.aclose()
                 for refused in (("HSET", w.VENUES, "a", "b"), ("DEL", w.VENUES), ("PUBLISH", w.CHANNEL, "x"), ("HGETALL", "other"), ("GET", w.EPOCH),
                                 ("KEYS", "*"), ("FLUSHDB",), ("ACL", "LIST"), ("CONFIG", "GET", "*"), ("SUBSCRIBE", "idx:live")):

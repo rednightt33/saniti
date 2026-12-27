@@ -327,7 +327,8 @@ def notify(run_id: str, summary: dict) -> bool:
 
 # the logins of other services, each made once its password is set: the Telegram buttons, and the live worker (reads only)
 LOGINS = (("ASSET_DECIDER_PASSWORD", "asset_decider_login", "asset_decider"), ("ASSET_LIVE_PASSWORD", "asset_live_login", "asset_reader"),
-          ("ASSET_PUBLISH_PASSWORD", "asset_publish_login", "asset_reader"))      # asset-publisher (EXEC-CRYPTO-PAGES T1)
+          ("ASSET_PUBLISH_PASSWORD", "asset_publish_login", "asset_reader"),       # asset-publisher (EXEC-CRYPTO-PAGES T1)
+          ("ASSET_FEED_PASSWORD", "asset_feed_login", "asset_loader"))             # asset-derivative-feed, which writes (EXEC-ASSET-DERIVATIVES)
 
 
 def prepare(conn) -> None:

@@ -1,0 +1,217 @@
+diff -ruN -x indRegistry.json apps/edge-bff/terminal/src/app/indicators.ts /tmp/claude-0/s/880491391793/scratchpad/mock/apps/edge-bff/terminal/src/app/indicators.ts
+--- apps/edge-bff/terminal/src/app/indicators.ts	2026-12-26 21:25:47.415333128 +0000
++++ /tmp/claude-0/s/880491391793/scratchpad/mock/apps/edge-bff/terminal/src/app/indicators.ts	2026-12-27 08:33:35.510113871 +0000
+@@ -58,6 +58,7 @@
+ import { numberFormat } from '../data/intlCache';
+ import { readNumText } from '../data/numText';
+ import { plotKeyOf } from '../data/plotKey';
++import { DERIV_DEFS, WHEN, isDeriv, missing, select } from '../calc/derivMock';
+ import { snapBox, snapTo } from '../data/pixelSnap';
+ import { drawnColors } from '../data/drawnColors';
+ import { paletteSource } from '../data/palette';
+@@ -710,7 +711,9 @@
+     title: p => `${p.mode === 'Rolling' ? `Net buy ${p.length}D` : `Net buy (cumulative${sumFrom() ? ` from ${sumFrom()}` : ''})`} · ${p.brokers.length ? p.brokers.join(', ') : 'no broker'}`
+   };
+   /* EXEC-TERMINAL-FLOW-IND, live: the 39 Flow indicators of flowRegistry.json (the fixture keeps the reference's list) */
+-  const DEFS: any[] = [...IND_REG.map(r => r.served ? servedDef(r) : regDef(r)), flowDef, flowLineDef, ...(ctx.M.mode === 'live' ? initFlowIndicators(ctx) : [])];
++  const derivDef = (r: any) => { const d: any = regDef(r), own = d.compute, x = DERIV_DEFS[r.key](r); select(ctx.SYMBOL, TF);
++    return { ...d, ...x, job:undefined, compute:(q: any) => { select(ctx.SYMBOL, TF); return own(q) }, note:(i: number, raw: any, q: any, off = 0) => missing(i - off, raw, q, N), noteOuts:r.outs.map((o: any) => o.k), inputs:d.inputs.map((q: any) => WHEN[q.key] ? { ...q, when:WHEN[q.key] } : q) } };
++  const DEFS: any[] = [...IND_REG.map(r => isDeriv(r) ? derivDef(r) : r.served ? servedDef(r) : regDef(r)), flowDef, flowLineDef, ...(ctx.M.mode === 'live' ? initFlowIndicators(ctx) : [])];
+   const defOf = id => DEFS.find(d => d.id === id);
+   DEFS.forEach(d => { Ind.byName[d.name] = d.id; Ind.tips[d.name] = d.reg ? d.reg.tip : d.tip });
+ 
+@@ -1297,6 +1300,9 @@
+       if(!res || !res.priceRange || !lv.length) return res;
+       return { ...res, priceRange:{ minValue:Math.min(res.priceRange.minValue, ...lv), maxValue:Math.max(res.priceRange.maxValue, ...lv) } };
+     } }));
++    /* mockup: the band never flattens the figure: the pane's scale follows the figure, with a little room to see the band's edge */
++    if(isDeriv(r)) inst.parts.forEach(pt => pt.series && pt.series.applyOptions({ autoscaleInfoProvider:pt.o.mute ? () => null : orig => { const res = orig(), at = res?.priceRange; if(!at) return res;
++      const pad = pt.kind === 'hist' ? 0 : (at.maxValue - at.minValue) * .18; return { ...res, priceRange:{ minValue:pt.kind === 'hist' ? Math.min(0, at.minValue) : at.minValue - pad, maxValue:pt.kind === 'hist' ? Math.max(0, at.maxValue) : at.maxValue + pad } } } }));
+     /* UD664: a display with a range of its own: the zero in the middle, both sides as high (after the guides' provider, whose level it holds) */
+     if(panel && inst.def.rangeOf?.(inst.params, 0, 0)) inst.parts.forEach(pt => pt.series && pt.series.applyOptions({ autoscaleInfoProvider:orig => { const res = orig(), at = res?.priceRange;
+       return { ...res, priceRange:inst.def.rangeOf(inst.params, at?.minValue ?? 0, at?.maxValue ?? 0) } } }));
+@@ -2246,7 +2252,7 @@
+       // QA F2-11: an output names itself only beside another visible output ("Silent Accumulation Silent Accumulation No")
+       /* re-test R2-02: an output names itself beside another visible output, or when it is the only one shown but not the
+          first (the one the title names: FL27's Net trigger, FL29's Balance %) */
+-      const onParts = inst.parts.filter(pt => inst.style.out[pt.o.k]?.on && !pt.o.hidden), many = onParts.length > 1 || (onParts.length === 1 && onParts[0] !== inst.parts[0]);
++      const onParts = inst.parts.filter(pt => inst.style.out[pt.o.k]?.on && !pt.o.hidden && !pt.o.mute), many = onParts.length > 1 || (onParts.length === 1 && onParts[0] !== inst.parts[0]);
+       const reg = inst.def.reg, dir = inst.disp.direction, overlay = reg.zone === 'overlay';
+       /* C1207-I03: a growing list (FL23, FL52) on a candle after the broker data (the last candles, the legend's default,
+          while the prices run ahead of the brokers) still names its brokers as they read on the newest candle with broker
+@@ -2254,7 +2260,7 @@
+       const late = !!inst.def.grow && ctx.brokerEnd >= 0 && i > ctx.brokerEnd, at = late ? Math.min(i, ctx.brokerEnd + (inst.style.offset | 0)) : i;
+       let h = inst.parts.map(pt => {
+         const s = inst.style.out[pt.o.k], v = inst.disp[pt.o.k][at];
+-        if(!s.on || pt.o.hidden || v === null || v === undefined) return '';
++        if(!s.on || pt.o.hidden || pt.o.mute || v === null || v === undefined) return '';
+         /* EXEC-TERMINAL-INV-UI: a broker the rule added carries its "auto" mark; a click keeps it (FL23, FL52) */
+         const am = many && inst.raw?._auto?.includes(partKey(pt)) ? `<button type="button" class="ind-am" data-act="keep" data-b="${partKey(pt)}" aria-label="${pt.o.label} was added automatically: keep it" title="Added automatically. Click to keep ${pt.o.label}">${A_MARK}</button>`
+           : many && inst.raw?._kept?.includes(partKey(pt)) ? `<button type="button" class="ind-am is-kept" data-act="unkeep" data-b="${partKey(pt)}" aria-label="${pt.o.label} was kept: give it back to Auto-pick" title="Kept from Auto-pick (faded A). Click to give it back to Auto-pick">${A_MARK}</button>` : '';
+@@ -2278,6 +2284,7 @@
+         const txt = pt.o.quad ? `<i class="ind-w">${pt.o.qname(v)}</i>${sz != null ? ` · ${pt.o.fmt(sz)}` : ''}`
+           : overlay && pt.kind !== 'marker' && pt.kind !== 'bubble' && pt.o.scale !== 'right' ? (ret ? spec.change((v / closes[0] - 1) * 100) : ctx.priceText ? ctx.priceText(v) : spec.indicator(v)) : pt.kind === 'marker' && !pt.o.fmt && !inst.def.flow ? (v === 1 ? 'Yes' : 'No')   // ERRORS M1413 (B1-F9, B2-F5): a mark reads Yes/No
+           : pt.o.fmt ? pt.o.fmt(v) : inst.def.words ? inst.def.words(inst.params, v) : inst.def.format(v);
++        if(isDeriv(reg) && pt.kind === 'hist') return `<span style="color:${v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : 'var(--text-3)'}">${many ? `<i class="ind-ok">${pt.o.label}</i> ` : ''}${txt}</span>`;
+         return `<span style="color:${cc === '#171717' ? 'var(--text)' : cc}">${(many || pt.kind === 'marker' && !inst.def.flow) && !pt.o.bare && pt.kind !== 'seg' ? `<i class="ind-ok">${pt.o.label}</i>${am} ` : ''}${txt}</span>`;
+       }).filter(Boolean).join(' &nbsp;');
+       /* Flow: why it is empty. UD33 option B: a note about some outputs (noteOuts: those a settle rule empties) shows while
+@@ -2286,7 +2293,7 @@
+       /* ERRORS M1407 (B5-F4): with every output switched off in the Style tab there is nothing to explain, the user hid it */
+       if((!h || about || late) && inst.def.note && inst.on && inst.parts.some(pt => !pt.o.hidden) && (inst.def.box || inst.parts.some(pt => !pt.o.hidden && inst.style.out[pt.o.k]?.on))
+         && (!about || inst.parts.some(pt => about.includes(pt.o.k) && inst.style.out[pt.o.k]?.on && !pt.o.hidden))) {
+-        const n = inst.def.note(i, inst.raw, inst.params, inst.style.offset | 0); if(n) h = `${h ? `${h} &nbsp;` : ''}<span class="flow-nodata-tip">${n}</span>` }
++        const n = inst.def.note(i, inst.raw, inst.params, inst.style.offset | 0); if(n) h = `${h ? `${h} &nbsp;` : ''}<span class="flow-nodata-tip${isDeriv(reg) ? ' dv-note' : ''}">${n}</span>` }
+       if(inst.def.key && inst.on) { const qp = inst.parts.find(pt => pt.o.quad);
+         h = `<span class="ind-keys">${inst.def.key(qp ? (v: number) => quadColor(inst.style.out[qp.o.k], qp.o, v) : null)}</span>` + h }   // EXEC-DQ-SIZE: the colour key (FL49) before the reading
+       if(html(h)) b.title = b.textContent || '';          // QA R2-M4: the full value or note when the row is narrow
+diff -ruN -x indRegistry.json apps/edge-bff/terminal/src/calc/derivMock.ts /tmp/claude-0/s/880491391793/scratchpad/mock/apps/edge-bff/terminal/src/calc/derivMock.ts
+--- apps/edge-bff/terminal/src/calc/derivMock.ts	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/claude-0/s/880491391793/scratchpad/mock/apps/edge-bff/terminal/src/calc/derivMock.ts	2026-12-27 08:37:43.284609728 +0000
+@@ -0,0 +1,112 @@
++/* mockup only: the derivatives' formulas on rows the page carries (globalThis.__DERIV[ticker]['5m'|'1h'] and .paid) */
++import { DEFAULTS, F } from './indicators';
++type Row = (number | null)[];   // t, close, volume, taker buy, spot volume, spot taker buy, open interest, long/short, running rate, long and short liquidated
++const G = globalThis as any;
++const SEC: Record<string, number> = { '5m':300, '15m':900, '30m':1800, '1h':3600, '4h':14400, D:86400 };
++const cache = new Map<string, Map<number, Row>>();
++function rowsOf(): { rows: Map<number, Row>; step: number } {
++  const [code, tf] = G.__DSEL || [], set = G.__DERIV?.[String(code || '').split(':').pop()!], step = SEC[tf] || 86400;
++  if (!set || !(tf in SEC)) return { rows:new Map(), step };
++  const key = code + tf; let m = cache.get(key);
++  if (!m) {
++    m = new Map(); const add = (a: any, b: any) => a == null && b == null ? null : (a || 0) + (b || 0);
++    for (const r of set[step < 3600 ? '5m' : '1h'] as Row[]) {
++      const t = (r[0] as number) - (r[0] as number) % step, o = m.get(t);
++      if (!o) { m.set(t, [t, ...r.slice(1)]); continue }
++      o[1] = r[1]; for (const k of [2, 3, 4, 5, 9, 10]) o[k] = add(o[k], r[k]); for (const k of [6, 7, 8]) o[k] = r[k];
++    }
++    cache.set(key, m);
++  }
++  return { rows:m, step };
++}
++const at = (k: any) => typeof k === 'number' ? k : Date.parse(String(k).length > 10 ? String(k).replace(' ', 'T').slice(0, 16) + ':00Z' : String(k) + 'T00:00:00Z') / 1000;
++const F_ = F as any, D_ = DEFAULTS as any;
++type Col = (number | null)[];
++/* the measure of "unusual", from the last n candles up to this one (nothing later): a band of k standard deviations, or percentiles */
++function measure(v: Col, p: any) {
++  const N = v.length, n = Math.max(5, Math.floor(+p.ref_len || 100)), up: Col = new Array(N).fill(null), lo: Col = new Array(N).fill(null), st: Col = new Array(N).fill(null), score: Col = new Array(N).fill(null);
++  if (p.ref === 'Off') return { up, lo, st, score };
++  const win: number[] = []; let sum = 0, sq = 0; const k = +p.ref_sd || 2, q = Math.min(99.9, Math.max(50, +p.ref_pct || 95));
++  const sorted: number[] = [], find = (x: number) => { let a = 0, b = sorted.length; while (a < b) { const m = (a + b) >> 1; if (sorted[m] < x) a = m + 1; else b = m } return a };
++  for (let i = 0; i < N; i++) {
++    const x = v[i]; if (x == null) continue;
++    win.push(x); sum += x; sq += x * x; sorted.splice(find(x), 0, x);
++    if (win.length > n) { const y = win.shift()!; sum -= y; sq -= y * y; sorted.splice(find(y), 1) }
++    if (win.length < n) continue;
++    if (p.ref === 'Percentile') {
++      const at = (z: number) => { const f = (n - 1) * z / 100, g = Math.floor(f); return sorted[g] + (sorted[Math.min(n - 1, g + 1)] - sorted[g]) * (f - g) };
++      up[i] = at(q); lo[i] = at(100 - q); let c = find(x); while (c < n && sorted[c] === x) c++; score[i] = 100 * c / n;
++    } else { const m = sum / n, sd = Math.sqrt(Math.max(0, sq / n - m * m)); up[i] = m + k * sd; lo[i] = m - k * sd; score[i] = sd ? (x - m) / sd : 0 }
++    st[i] = x > up[i]! ? 1 : x < lo[i]! ? -1 : 0;
++  }
++  return { up, lo, st, score };
++}
++/* a line: 0 its own colour, 1 above the band, 2 below it. A bar: up faded 0, up strong 1, down faded 2, down strong 3 (without a measure every bar is strong) */
++const lineTone = (st: Col) => st.map(x => x == null ? 0 : x > 0 ? 1 : x < 0 ? 2 : 0);
++const barTone = (v: Col, st: Col, off: boolean) => v.map((x, i) => x == null ? null : (x >= 0 ? 0 : 2) + (off || st[i] ? 1 : 0));
++const usd = (p: any) => p.unit === 'USDT';
++function make(key: string, defaults: any, calc: (rows: (Row | undefined)[], p: any, step: number) => Record<string, Col>) {
++  D_[key] = defaults;
++  F_[key] = (B: any, p0: any = {}) => { const p = { ...defaults, ...p0 }, { rows, step } = rowsOf(); return calc((B.T || []).map((t: any) => rows.get(at(t))), p, step) };
++}
++const REF = { ref:'Standard deviation', ref_sd:2, ref_pct:95, ref_len:100 }, PCT = { ref:'Percentile', ref_sd:2, ref_pct:95, ref_len:300 };
++const col = (rows: (Row | undefined)[], f: (r: Row) => number | null): Col => rows.map(r => r ? f(r) : null);
++for (const [key, v, b] of [['dv_cvd_futures', 2, 3], ['dv_cvd_spot', 4, 5]] as const)
++  make(key, { show:'Cumulative', unit:'Coins', ...REF }, (rows, p) => {
++    const delta = col(rows, r => r[v] == null || r[b] == null ? null : (2 * (r[b] as number) - (r[v] as number)) * (usd(p) ? r[1] as number : 1));
++    let sum = 0; const cvd = delta.map(d => d == null ? null : sum += d), one = p.show === 'Per candle', m = measure(one ? delta : cvd, p);
++    return { cvd, delta, ...m, tone:lineTone(m.st), bar:barTone(delta, m.st, p.ref === 'Off') } });
++make('dv_open_interest', { show:'Level', unit:'Coins', change_len:12, ...REF }, (rows, p) => {
++  const coins = col(rows, r => r[6] as number | null), oi = usd(p) ? col(rows, r => r[6] == null ? null : (r[6] as number) * (r[1] as number)) : coins, n = Math.max(1, Math.floor(+p.change_len || 12));
++  const change = coins.map((x, i) => x == null || coins[i - n] == null ? null : (x / coins[i - n]! - 1) * 100), one = p.show === 'Change %', m = measure(one ? change : oi, p);
++  return { oi, change, ...m, tone:lineTone(m.st), bar:barTone(change, m.st, p.ref === 'Off') } });
++make('dv_funding', { show:'Running rate', ...PCT }, (rows, p, step) => {
++  const code = String((G.__DSEL || [''])[0]).split(':').pop()!, book = new Map((G.__DERIV?.[code]?.paid || []) as [number, number][]);
++  const rate = col(rows, r => r[8] == null ? null : (r[8] as number) * 100);
++  /* what was paid last, held until the next payment */
++  const times = [...book.keys()].sort((a, b) => a - b); let k = -1;
++  const paid = col(rows, r => { while (k + 1 < times.length && times[k + 1] <= (r[0] as number)) k++; return k < 0 || (r[0] as number) - times[k] > 86400 + step ? null : book.get(times[k])! * 100 });
++  const one = p.show === 'Paid rate', m = measure(one ? paid : rate, p); return { rate, paid, ...m, bar:barTone(one ? paid : rate, m.st, p.ref === 'Off') } });
++make('dv_liquidations', { unit:'Coins', ref:'Percentile', ref_sd:3, ref_pct:97, ref_len:300 }, (rows, p) => {
++  const k = (r: Row) => usd(p) ? r[1] as number : 1, short = col(rows, r => r[10] == null ? null : (r[10] as number) * k(r)), big = col(rows, r => r[9] == null ? null : (r[9] as number) * k(r));
++  const a = measure(short, p), b = measure(big, p), strong = (v: Col, st: Col) => v.map((x, i) => x == null ? null : p.ref === 'Off' || (st[i] === 1 && x > 0) ? 1 : 0);
++  return { short, long:big.map(x => x == null ? null : -x), bar_s:strong(short, a.st), bar_l:strong(big, b.st), score_s:a.score, score_l:b.score } });
++make('dv_long_short', { show:'Ratio', ...PCT }, (rows, p) => {
++  const ls = col(rows, r => { const x = r[7] as number | null; return x == null ? null : p.show === 'Long %' ? 100 * x / (1 + x) : p.show === 'Short %' ? 100 / (1 + x) : x }), m = measure(ls, p);
++  return { ls, ...m, tone:lineTone(m.st) } });
++
++/* what the registry form does not say yet: which lines a choice shows, the number's form, the level line, why a value is missing */
++const pick = (map: Record<string, string[]>) => (r: any) => (p: any) => r.outs.filter((o: any) => o.r === 'state' || (o.k === 'up' || o.k === 'lo' ? p.ref !== 'Off' : (map[p.show] || Object.values(map)[0]).includes(o.k)));
++const compact = (v: number) => { const a = Math.abs(v), s = v < 0 ? '−' : ''; if (!a) return '0'; const [n, u] = a >= 1e12 ? [a / 1e12, 'T'] : a >= 1e9 ? [a / 1e9, 'B'] : a >= 1e6 ? [a / 1e6, 'M'] : a >= 1e4 ? [a / 1e3, 'K'] : [a, '']; return s + (u ? n.toFixed(2) : n < 100 ? n.toFixed(2) : Math.round(n).toLocaleString('en-US')) + u };
++/* the axis keeps four figures: its column is as narrow as every other indicator's */
++const axis = (v: number) => { const a = Math.abs(v), s = v < 0 ? '−' : ''; if (!a) return '0'; const [n, u] = a >= 1e12 ? [a / 1e12, 'T'] : a >= 1e9 ? [a / 1e9, 'B'] : a >= 1e6 ? [a / 1e6, 'M'] : a >= 1e4 ? [a / 1e3, 'K'] : [a, '']; return s + (n >= 1000 ? Math.round(n).toLocaleString('en-US') : n >= 100 ? n.toFixed(u ? 1 : 0) : n >= 10 ? n.toFixed(u ? 2 : 1) : n.toFixed(2)) + u };
++const coin = () => String((G.__DSEL || [''])[0]).split(':').pop();
++const title = (name: string, words: Record<string, string>) => (p: any) => { const w = [words[p.show] || '', p.unit ? (p.unit === 'USDT' ? 'USDT' : coin()) : ''].filter(Boolean); return name + (w.length ? ` (${w.join(', ')})` : '') };
++const amount = { format:compact, axisFmt:(_p: any, v: number) => axis(v) };
++export const DERIV_DEFS: Record<string, any> = {
++  dv_cvd_futures:(r: any) => ({ outsOf:pick({ Cumulative:['cvd'], 'Per candle':['delta'] })(r), ...amount, title:title('CVD Futures', { 'Per candle':'per candle' }) }),
++  dv_cvd_spot:(r: any) => ({ outsOf:pick({ Cumulative:['cvd'], 'Per candle':['delta'] })(r), ...amount, title:title('CVD Spot', { 'Per candle':'per candle' }) }),
++  dv_open_interest:(r: any) => ({ outsOf:pick({ Level:['oi'], 'Change %':['change'] })(r), format:compact, axisFmt:(p: any, v: number) => p.show === 'Change %' ? (v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%' : axis(v),
++    words:(p: any, v: number) => p.show === 'Change %' ? (v < 0 ? '−' : '+') + Math.abs(v).toFixed(2) + '%' : compact(v), title:(p: any) => p.show === 'Change %' ? `Open Interest (change over ${p.change_len} candles)` : `Open Interest (${p.unit === 'USDT' ? 'USDT' : coin()})` }),
++  dv_funding:(r: any) => ({ outsOf:pick({ 'Running rate':['rate'], 'Paid rate':['paid'] })(r), format:(v: number) => (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(4) + '%', axisFmt:(_p: any, v: number) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(4), minMove:.0001, title:title('Funding Rate', { 'Running rate':'running, %', 'Paid rate':'paid, %' }) }),
++  dv_liquidations:() => ({ format:(v: number) => compact(Math.abs(v)), axisFmt:(_p: any, v: number) => axis(Math.abs(v)), title:title('Liquidations', {}) }),
++  dv_long_short:(r: any) => ({ outsOf:pick({ Ratio:['ls'] })(r), format:(v: number) => v > 10 ? v.toFixed(1) + '%' : v.toFixed(3), minMove:.001, title:title('Long/Short', { Ratio:'all accounts', 'Long %':'long accounts, %', 'Short %':'short accounts, %' }) })
++};
++export const isDeriv = (r: any) => r.key in DERIV_DEFS;
++export const select = (code: string, tf: string) => { G.__DSEL = [code, tf] };
++const nth = (v: number) => { const n = Math.round(v), t = n % 100, u = n % 10; return n + (t > 10 && t < 14 ? 'th' : u === 1 ? 'st' : u === 2 ? 'nd' : u === 3 ? 'rd' : 'th') };
++const said = (p: any, score: number | null, st: number | null) => { if (score == null) return '';
++  const pct = p.ref === 'Percentile', out = st === 1 ? (pct ? 'unusually high' : 'above the band') : st === -1 ? (pct ? 'unusually low' : 'below the band') : '';
++  return (pct ? nth(score) + ' percentile' : (Math.abs(score) < .05 ? '' : score < 0 ? '−' : '+') + Math.abs(score).toFixed(1) + ' SD') + (out ? ` <b class="dv-${st === 1 ? 'up' : 'dn'}">${out}</b>` : '') };
++/* the words after the value: how unusual it is, or why there is none */
++export const missing = (i: number, raw: any, p: any, last: number): string => {
++  if (!raw) return '';
++  if (!((G.__DSEL || [])[1] in SEC)) return 'Not in this mockup: weekly and monthly';
++  const main = ['cvd', 'oi', 'rate', 'short', 'ls'].map(k => raw[k]).find(Array.isArray) as Col;
++  if (!main || main[i] == null) return i >= last - 1 ? 'Read when the candle closes' : 'No data on this candle';
++  if (raw.score_s) { const a = raw.bar_s[i] === 1 && p.ref !== 'Off', b = raw.bar_l[i] === 1 && p.ref !== 'Off'; return a && b ? '<b class="dv-up">Both sides unusually large</b>' : a ? '<b class="dv-up">Shorts unusually large</b>' : b ? '<b class="dv-dn">Longs unusually large</b>' : '' }
++  const c = raw.oi && p?.show !== 'Change %' ? raw.change?.[i] : null, moved = c == null ? '' : `${c < 0 ? '−' : '+'}${Math.abs(c).toFixed(2)}% in ${p.change_len} candles`;
++  return [moved, said(p, raw.score?.[i] ?? null, raw.st?.[i] ?? null)].filter(Boolean).join(' · ');
++};
++/** the settings only the chosen measure reads */
++export const WHEN: Record<string, (p: any) => boolean> = { ref_sd:p => p.ref === 'Standard deviation', ref_pct:p => p.ref === 'Percentile', ref_len:p => p.ref !== 'Off' };
+diff -ruN -x indRegistry.json apps/edge-bff/terminal/src/data/rack.ts /tmp/claude-0/s/880491391793/scratchpad/mock/apps/edge-bff/terminal/src/data/rack.ts
+--- apps/edge-bff/terminal/src/data/rack.ts	2026-12-25 05:07:11.292251097 +0000
++++ /tmp/claude-0/s/880491391793/scratchpad/mock/apps/edge-bff/terminal/src/data/rack.ts	2026-12-27 08:35:48.619221620 +0000
+@@ -133,6 +133,7 @@
+ 
+ /** the hex sha256 of some bytes (WebCrypto, in a page and in a worker) */
+ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
++  if (!globalThis.crypto?.subtle) return plainSha(bytes);     // mockup: a page opened from a file or a sandboxed frame
+   const d = await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>);
+   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+ }
+@@ -192,3 +193,13 @@
+   cache.put(sha, bytes);                                     // replaces a stored copy that differed; not awaited: a failed store only loses the cache
+   return { bytes, cached:false };
+ }
++
++function plainSha(b: Uint8Array): string {
++  const K: number[] = [], H: number[] = []; for (let n = 2; K.length < 64; n++) { let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { p = false; break } if (!p) continue; const f = (x: number) => ((x - Math.floor(x)) * 4294967296) | 0; if (H.length < 8) H.push(f(Math.sqrt(n))); K.push(f(Math.cbrt(n))) }
++  const l = b.length, m = new Uint8Array(((l + 9 + 63) >> 6) << 6); m.set(b); m[l] = 128; const v = new DataView(m.buffer); v.setUint32(m.length - 4, l << 3); v.setUint32(m.length - 8, Math.floor(l / 536870912));
++  const w = new Int32Array(64), r = (x: number, n: number) => (x >>> n) | (x << (32 - n));
++  for (let o = 0; o < m.length; o += 64) { for (let i = 0; i < 16; i++) w[i] = v.getInt32(o + i * 4); for (let i = 16; i < 64; i++) { const x = w[i - 15], y = w[i - 2]; w[i] = (w[i - 16] + (r(x, 7) ^ r(x, 18) ^ (x >>> 3)) + w[i - 7] + (r(y, 17) ^ r(y, 19) ^ (y >>> 10))) | 0 }
++    let [a, c, d, e, f, g, h, j] = H; for (let i = 0; i < 64; i++) { const t = (j + (r(f, 6) ^ r(f, 11) ^ r(f, 25)) + ((f & g) ^ (~f & h)) + K[i] + w[i]) | 0, u = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & c) ^ (a & d) ^ (c & d))) | 0; j = h; h = g; g = f; f = (e + t) | 0; e = d; d = c; c = a; a = (t + u) | 0 }
++    [a, c, d, e, f, g, h, j].forEach((x, i) => { H[i] = (H[i] + x) | 0 }) }
++  return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
++}
+diff -ruN -x indRegistry.json apps/edge-bff/terminal/src/styles/terminal.css /tmp/claude-0/s/880491391793/scratchpad/mock/apps/edge-bff/terminal/src/styles/terminal.css
+--- apps/edge-bff/terminal/src/styles/terminal.css	2026-12-26 20:12:40.974141932 +0000
++++ /tmp/claude-0/s/880491391793/scratchpad/mock/apps/edge-bff/terminal/src/styles/terminal.css	2026-12-27 08:34:05.615903363 +0000
+@@ -3053,3 +3053,5 @@
+ .lv-tip .lt-at{padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--border)}
+ .lv-tip .lt-line{margin-top:4px;padding-top:4px;border-top:1px solid var(--border)}
+ .lv-tip .lt-b span{color:var(--text)}.lv-tip .up{color:var(--green);font-weight:500}.lv-tip .down{color:var(--red);font-weight:500}.lv-tip .lt-v.up,.lv-tip .lt-v.down{font-weight:600}
++
++.ind-row .flow-nodata-tip.dv-note{color:var(--text-3);margin-left:2px}.ind-row .dv-note b{font-weight:600}.ind-row .dv-note b.dv-up{color:var(--green)}.ind-row .dv-note b.dv-dn{color:var(--red)}
