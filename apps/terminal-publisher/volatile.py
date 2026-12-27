@@ -20,7 +20,10 @@ import hashlib
 import json
 import math
 import re
+from datetime import date
 from pathlib import Path
+
+import restart
 
 FILE = 'volatile-levels'
 NAME = re.compile(r'volatile-(levels)')
@@ -80,6 +83,11 @@ def level(x):
     return step if x < 0 else -step
 
 
+def days_apart(a, b):
+    """Calendar days from ISO date a to b."""
+    return (date.fromisoformat(b[:10]) - date.fromisoformat(a[:10])).days
+
+
 class Heat:
     """Fed with each stock's rows as the `price` file is built (d, o, h, l, c, v; oldest first), then asked for the document."""
 
@@ -88,10 +96,14 @@ class Heat:
 
     def add(self, ticker, rows):
         levels = [level(x) for x in excess([float(r[4]) for r in rows])]
-        value, traded = 0.0, [float(r[4]) * float(r[5] or 0) for r in rows]
+        value, traded, start = 0.0, [float(r[4]) * float(r[5] or 0) for r in rows], 0
         first, seen = None, []
         for i, r in enumerate(rows):
-            value += traded[i] - (traded[i - LIQUID_SESSIONS] if i >= LIQUID_SESSIONS else 0.0)
+            # UD670: after a long suspension the 20 days of the liquidity start again (restart.py; by the calendar here: the
+            # market's days are not read by this module)
+            if i and days_apart(rows[i - 1][0], r[0]) > restart.GAP * 7 // 5:
+                value, start = 0.0, i
+            value += traded[i] - (traded[i - LIQUID_SESSIONS] if i - start >= LIQUID_SESSIONS else 0.0)
             lv = levels[i]
             if lv is None:
                 continue

@@ -64,6 +64,7 @@ import re
 from pathlib import Path
 
 import fnstamp
+import restart
 
 SCHEMA = 1
 DAY_SESSIONS = 20                  # the newest broker dates leaderboard-day sums over (its longest window)
@@ -188,6 +189,7 @@ NONREG_PLAN_SQL = 'EXPLAIN (FORMAT JSON) ' + NONREG_SQL
 # that day's final close of each (ticker, date) of the nonreg rows: one probe of the primary key (ticker, date) each
 CLOSES_SQL = (f'SELECT k.t, k.d::text, p.close::float8 FROM unnest(%s::text[], %s::date[]) AS k(t, d) JOIN {PRICE} AS p '
               "ON p.ticker = k.t AND p.date = k.d AND p.timeframe = 'Daily' AND p.is_final")
+DAY_NEEDS = (0, 0, 6, 21)                       # DAY_SQL's close, 1D, 5D, 1M (restart.py)
 CODE = hashlib.md5(Path(__file__).read_bytes()).hexdigest()
 
 DAY_COLUMNS = ('t', 'industry', 'close', 'r1d', 'r5d', 'r1m', 'size', 'value_1d', 'value_5d', 'value_10d', 'value_1m', 'fnet_1d',
@@ -737,7 +739,7 @@ def main_stamp(conn, broker_date, sessions, basis, market_rows=None):
         market_rows = market_rows_of(conn, sessions, broker_date)
     return [broker_date, digest(sessions), *[None if v is None else str(v) for v in row],
             digest([None if v is None else str(v) for v in prices]), digest([list(r) for r in basis or ()]),
-            digest([list(r) for r in market_rows]), CODE]
+            digest([list(r) for r in market_rows]), restart.RULE, CODE]
 
 
 def of_stocks(basis, stocks):
@@ -814,7 +816,9 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     classes = {r[0]: r[3] for r in profile}
     params = {f'd{n}': day_sessions[-n] if len(day_sessions) >= n else day_sessions[0] for n in WINDOWS}
     figures = window_figures(stream(WINDOW_SQL, params), classes)
-    f01 = {r[0]: r[1:] for r in stream(DAY_SQL, (broker_date,))}
+    # UD670: the stocks back after a long suspension have no 5D and no 1M yet
+    back = restart.read(run, broker_date)
+    f01 = {r[0]: r[1:] for r in (back.row(broker_date, r, DAY_NEEDS) for r in stream(DAY_SQL, (broker_date,)))}
     sizes = {t: v for t, v in stream(SIZE_SQL, (broker_date,))}
     day = day_doc(broker_date, price_date, main[2], day_sessions, stocks, f01, sizes, figures, zs, z_through, z_note,
                   profile, lists_block(run), industry, nonreg={r[1] for r in rows})

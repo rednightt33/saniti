@@ -36,6 +36,7 @@ import re
 from pathlib import Path
 
 import fnstamp
+import restart
 
 SCHEMA = 1
 DAY_DATES = 20              # the date picker, as the Radar's (EXEC-OVERVIEW: "20 tanggal terakhir")
@@ -150,6 +151,9 @@ STAMP_SQL = (f"SELECT (SELECT max(date)::text FROM {PRICE} WHERE ticker = %(m)s 
              '(SELECT md5(coalesce(string_agg(list_key || \':\' || "Ticker", \',\' ORDER BY list_key, "Ticker"), \'\')) '
              'FROM public."Stock_List_Member"), '
              + fnstamp.closure_sql(['overview_stock_size']))
+# UD670 (restart.py): the days each figure counts: a return over n days needs the close before them too
+DAY_NEEDS = (0, 0, 6, 21, 50, 200)              # DAY_SQL: close, 1D, 5D, 1M, above EMA 50, above EMA 200
+FLOW_NEEDS = (0, 5, 20, 60)                     # STOCK_FLOW_SQL: foreign net 1D, 5D, 1M, 3M
 CODE = hashlib.md5(Path(__file__).read_bytes()).hexdigest()
 
 
@@ -207,7 +211,7 @@ def day_key(d, broker_date, has_f04, tickers, flow, fp):
     """What a day file was built from: its base (broker date, Feature 04 present, the stock list it indexes, the market
     flow rows its figures read) and the fingerprints of its inputs within the recheck window."""
     rows = [r for r in flow if broker_date and r[0] <= broker_date][-FLOW_ROWS():]
-    base = [broker_date, has_f04, tickers, digest(rows)]
+    base = [broker_date, has_f04, tickers, digest(rows), restart.RULE]
 
     def relevant(k):
         kind, day = k.split(':')[:2]
@@ -504,6 +508,7 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
     todo = [d for d in series_dates if d in with_f04 and d not in breadth]
     for k in range(0, len(todo), BREADTH_CHUNK):     # bounded statements, whatever the number of dates to count
         breadth.update({r[0]: tuple(r[1:]) for r in stream(BREADTH_SQL, (todo[k:k + BREADTH_CHUNK],))})
+    back = restart.read(stream, market_dates[-1])      # UD670: the stocks back after a long suspension
     mc = [closes.get(m, {}).get(d, (None,) * 4)[3] for d in market_dates]
     vols = [volatility(mc, i) for i in range(len(mc))]
     at = {d: i for i, d in enumerate(market_dates)}
@@ -522,12 +527,12 @@ def files(conn, names, lists, stream=None, carry=None, previous=None, present=No
         prev_d = market_dates[i - 1] if i else None
         hist = vols[i - VOL_BASE:i] if i >= VOL_BASE else []
         vol = (vols[i], below_rank(vols[i], hist) if len(hist) == VOL_BASE else None)
-        rows = [r for r in stream(DAY_SQL, (d,)) if r[0] in stock_index]
+        rows = [back.row(d, r, DAY_NEEDS) for r in stream(DAY_SQL, (d,)) if r[0] in stock_index]
         size_rows = stream(SIZE_SQL, (d,))
         sizes = {t: v for t, v, _ in size_rows}
         day_basis = size_rows[0][2] if size_rows else None
         basis = day_basis or basis
-        stock_flow = {r[0]: r for r in stream(STOCK_FLOW_SQL, (broker_date,))} if broker_date else {}
+        stock_flow = {r[0]: back.row(broker_date, r, FLOW_NEEDS) for r in stream(STOCK_FLOW_SQL, (broker_date,))} if broker_date else {}
         five = market_dates[max(0, i - INTRADAY_5D + 1)]
         bars = {'5m': [(t, c) for s, t, c in stream(INTRADAY_SQL, (m, '5m', d, d))],
                 '1h': [(t, c) for s, t, c in stream(INTRADAY_SQL, (m, '1h', five, d))]}

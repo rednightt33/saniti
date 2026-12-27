@@ -12,6 +12,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import publisher as pub  # noqa: E402
+import restart  # noqa: E402
 
 
 class FakeBucket:
@@ -88,6 +89,7 @@ class FakeConn:
         # EXEC-TRADE-FLOW-IND: IDX_Stock_Flow_Daily rows (ticker, date, buy value, sell value, buy lots, sell lots, buy
         # trades, sell trades, written at); None: before migration 20261224_100
         self.trade = None
+        self.back = []               # restart.py: (ticker, date) of the days since a stock came back (UD670)
 
     def execute(self, sql, params=()):
         self.statements.append(sql)
@@ -115,6 +117,8 @@ class FakeConn:
         return sorted(r for r in self.fixed if r[0] == ticker and r[1] == metric and lo <= r[2] <= hi)
 
     def _rows(self, sql, params):
+        if sql == restart.SQL:
+            return [r for r in self.back if r[1] <= params['day']]
         if sql == pub.MCAP_READY_SQL:
             return [(self.mcap is not None,)]
         if sql == pub.MCAP_THROUGH_SQL:
