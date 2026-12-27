@@ -61602,7 +61602,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "beta",
+   "runs_on": "branch",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -62161,6 +62161,57 @@
    "recheck_action": "For each written day compare the close with the sessions beside it and with the brokers' average price; run price_scale.twice on the stored figures of a year; look for a day the rule misses (the last session before an ex date, a stock on the call-auction board).",
    "author_test": "By its author only: test_daily_scale_job.py, test_price_scale.py, test_publisher.py, test_telegram_monitor.py; the rule over every figure since September 2023; the 17 days read back",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1499"
+  },
+  {
+   "key": "errors/M1500",
+   "finding_id": "M1500",
+   "title": "Net Flow Streak as Strip, Cells or Blocks on an intraday chart",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal",
+   "execution": "EXEC-RP-LOOK-2",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1500"
+   ],
+   "runs_on": "branch",
+   "fix_commits": [
+    "cb61bcaf3"
+   ],
+   "finding": "The user, 2026-12-27, two pictures: Net Flow Streak with Histogram is normal; changed to Strip the candles stand at uneven gaps and the pane is empty though its legend reads a figure.",
+   "fix_note": "data/chartTime.ts keyedChart wraps addCustomSeries as addSeries",
+   "recheck_action": "On 5M, 15M, 1H and 4H change the Plot to Strip, Cells, Blocks and back, with a live candle, a second indicator, a two-chart layout and an asset; compare the gaps between the candles before and after; hover and zoom.",
+   "author_test": "By its author only: tests/data/crosshair.test.ts, the Terminal suite (2,623), strip_intraday_check.mjs (fails on the build before, passes after)",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1500"
+  },
+  {
+   "key": "errors/M1501",
+   "finding_id": "M1501",
+   "title": "Jobs on the shared runner cut or started without their database address",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Operasi: skrip restart Postgres (ERRORS M584)",
+   "execution": "EXEC-NEW-LISTINGS",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1501"
+   ],
+   "runs_on": "branch",
+   "fix_commits": [
+    "a4d9bb6ff",
+    "629e7a242"
+   ],
+   "finding": "Four starts of the sector job on 2026-12-27 (13:38 to 13:49 UTC) wrote nothing: two replaced by another session's deployment within three seconds, two ended with KeyError 'DATABASE_URL' because the script of the job before removed the variable after JOB_EXIT.",
+   "fix_note": "runner_guard.sh held() and replaced(), used by run_job.sh and run_terminal_check.sh",
+   "recheck_action": "Start a job, replace it with another deployment, and see JOB_REPLACED and code 6; a job that ended before it was replaced must still be read as ended.",
+   "author_test": "By its author only: test_run_job_guard.py with a stand-in for the Railway CLI",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1501"
   }
  ]
 }
