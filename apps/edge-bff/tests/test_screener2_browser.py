@@ -249,8 +249,10 @@ def test_the_filter_bar_is_one_line_on_every_laptop(site, chromium, store):
         page.wait_for_timeout(120)
         m = frame.locator('#bar').evaluate("""bar => { const xs = [...bar.querySelectorAll('.frow button, .frow .bx-n')].filter(e => e.offsetWidth), mid = e => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2 },
           right = e => e.getBoundingClientRect().right; return { lines: new Set(xs.map(e => Math.round(mid(e) / 6))).size, out: right(bar.querySelector('[data-a="save"]')) - right(bar.querySelector('.frow')),
-          edge: right(document.querySelector('#head [data-a="add"]')) - right(bar), head: document.querySelectorAll('#head [data-a="reset"], #head [data-a="save"]').length } }""")
+          edge: right(document.querySelector('#head [data-a="add"]')) - right(bar), words: ['reset', 'save'].map(a => bar.querySelector(`[data-a="${a}"]`).innerText.trim()).join(), count: bar.querySelector('#cnt').innerText, head: document.querySelectorAll('#head [data-a="reset"], #head [data-a="save"]').length } }""")
         assert m['lines'] == 1 and abs(m['out']) < 1 and abs(m['edge']) < 1 and m['head'] == 0, (wide, m)
+        assert wide < 1366 or m['words'] == 'Reset,Save screen', (wide, m)      # the user, with a picture of the bar's end: "jadi kaya screenshot terlampir"
+        assert wide < 1440 or ' of ' in m['count'], (wide, m)
     assert not wrong, wrong
 
 

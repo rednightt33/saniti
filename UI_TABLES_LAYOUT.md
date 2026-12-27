@@ -202,8 +202,8 @@ dimasukan ke page interaction dan SLOP MD to ensure tidak kejadian lagi di desig
   folds into a menu), never wherever the browser happens to wrap.
 - A page's filter bar (its filters side by side, with the buttons at its end) is one line on every laptop and desktop, from 1152 px
   up (the user 2026-12-27, on the Screener's: "Ini jangan sampai tumpang tindih atas bawah begini ya", ERRORS M1511): where it has
-  less room what is in it gives way, in a designed order (a link that stands elsewhere too, the words of the end buttons with their
-  icon and a hint left, a count told elsewhere, a word beside an icon, the arrows); no button goes under another. A tablet has whole
+  less room what is in it gives way, in a designed order (a link that stands elsewhere too, an ornament, the arrows, a word beside an
+  icon, a count told elsewhere, and the words of the end buttons last, their icon and a hint left); no button goes under another. A tablet has whole
   columns, a phone two. Reference: `screener2/src/styles/menus.css`; check: `gates.cjs still`, `tests/test_screener2_browser.py`.
 - A sticky head (a card head, a column head, a control bar) covers the whole band between itself and the top of its scroll
   box at every width, however many lines it takes: no row of the list shows between its controls and its column heads, nor

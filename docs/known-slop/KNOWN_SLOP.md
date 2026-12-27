@@ -650,8 +650,9 @@ names what to measure.
 - **A page's filter bar is one line on every laptop and desktop.** The user, 2026-12-27, on the Screener's bar whose Reset and Save
   screen stood under More on a laptop: "Ini jangan sampai tumpang tindih atas bawah begini ya", then "Masukkan ini ke slop MD".
   Where a bar has less room, what is in it gives way, in an order that was designed; nothing goes under it: a link that stands
-  elsewhere as well, the words of the buttons at its end (their icon stays, with a hint), a count that is told elsewhere, a word
-  beside an icon, the arrows of the lists. Two lines, in whole columns, only on a tablet and a phone. **Detect:** the probe's kind
+  elsewhere as well, an ornament, the arrows of the lists, a word beside an icon, a count that is told elsewhere, and the words of
+  the buttons at its end last (their icon stays then, with a hint; the user: "jadi kaya screenshot terlampir", of the bar with every
+  word in it). Two lines, in whole columns, only on a tablet and a phone. **Detect:** the probe's kind
   `filter-bar-on-two-lines` (six controls or more side by side on two lines from 1152 px up; a look, for a bar of many choices may
   be two lines by the user's word); the page's own check counts the lines at each laptop width. Its pair: `probe/fixture.html`
   section `ks36b`. Code: `apps/edge-bff/screener2/src/styles/menus.css` (`.fgr` and the container widths under it).
