@@ -17,6 +17,13 @@ The step `derivatives_5m` adds the same per 5 minutes for coins whose hours are 
 
 The hours are the proof: a day whose candles do not add up to the stored hours is read again from its daily file, and a series that still does
 not (over 0.5 % of a month's hours) is held, nothing of it stored.
+
+The step `derivatives_long`, for coins whose 5 minutes are loaded, adds what lies before them of the two figures only TradingView has:
+
+  LONG_CANDLES   the running funding rate and the liquidations per 15 minutes, 30 minutes, hour, 4 hours and day (asset_derivative_long). The source gives
+                 a bounded number of candles per timeframe, so each longer one reaches further back (ERRORS M1497)
+
+Its proof is the time both have: a longer candle must be the sum (liquidations) or the last value (funding rate) of its 5 minutes.
 """
 from __future__ import annotations
 
@@ -390,24 +397,30 @@ def load_5m(conn, pool, name: str, item: dict, run_id: str, cutoff: datetime) ->
     return {"asset": item["asset_id"], "set": name, "status": status, "error": error, "rows": written, "seconds": round(time.monotonic() - t0), **facts}
 
 
-def recent(conn, item: dict, first: datetime) -> dict:
-    """What only TradingView has, as far back as an anonymous session reaches: the running funding rate and the liquidated volumes. A series that does not
-    answer leaves its column empty; the live service asks for the last days again."""
+def told(item: dict, timeframe: str, step: int, since: int, end: int) -> dict[int, list]:
+    """What only TradingView has, as far back as an anonymous session reaches: {open of a candle: [running funding rate, liquidated longs, shorts]}. A series
+    that does not answer leaves its figure empty."""
     name, m, got = TV_NAME.get(item["contract"], item["contract"]), item["multiplier"], {}
     for series in ("_FR", "_LQSELL", "_LQBUY"):
         try:
-            got[series] = tv.fetch_bars(f"BINANCE:{name}.P{series}", "5m", since=int(first.timestamp()), page=5000)[0]
+            got[series] = tv.fetch_bars(f"BINANCE:{name}.P{series}", timeframe, since=since, page=5000)[0]
         except Exception as e:  # noqa: BLE001 - no such series, no connection
             got[series] = []
-            print(json.dumps({"event": "no_series", "asset": item["asset_id"], "series": series, "error": type(e).__name__}), flush=True)
-    end, rows = int(time.time()), {}
+            print(json.dumps({"event": "no_series", "asset": item["asset_id"], "series": series, "timeframe": timeframe, "error": type(e).__name__}), flush=True)
+    rows = {}
     for a, b in zip(got["_FR"], got["_FR"][1:] + [(end,)]):     # only the candles in which it changed are there: the last one holds
-        rows |= {t: [a[4], None, None] for t in range(a[0], b[0], FIVE)}
+        rows |= {t: [a[4], None, None] for t in range(a[0], b[0], step)}
     if got["_LQSELL"] and got["_LQBUY"]:                        # a forced sell closes a long; no candle there: nothing was liquidated
         begin = max(got["_LQSELL"][0][0], got["_LQBUY"][0][0])
         long, short = ({b[0]: scaled(b[5] or 0.0, m) for b in got[x]} for x in ("_LQSELL", "_LQBUY"))
-        for t in range(begin, end, FIVE):
+        for t in range(begin, end, step):
             rows.setdefault(t, [None] * 3)[1:] = long.get(t, 0.0), short.get(t, 0.0)
+    return rows
+
+
+def recent(conn, item: dict, first: datetime) -> dict:
+    """What only TradingView has, into the 5 minutes; the live service asks for the last days again."""
+    rows = told(item, "5m", FIVE, int(first.timestamp()), int(time.time()))
     with conn.transaction():                                    # what is recorded already stays
         conn.execute("CREATE TEMP TABLE told (bar_time timestamptz, rate double precision, long double precision, short double precision) ON COMMIT DROP")
         with conn.cursor().copy("COPY told FROM STDIN") as copy:
@@ -418,6 +431,71 @@ def recent(conn, item: dict, first: datetime) -> dict:
                      "liquidated_short_volume = coalesce(d.liquidated_short_volume, t.short) FROM told t WHERE d.contract_key = %s AND d.bar_time = t.bar_time", (item["contract_key"],))
     r = conn.execute("SELECT count(funding_rate), count(liquidated_long_volume) FROM asset_derivative_5m WHERE contract_key = %s", (item["contract_key"],)).fetchone()
     return {"with_funding_rate": r[0], "with_liquidations": r[1]}
+
+
+# ---- the longer candles before the 5 minutes ----
+
+LONGER = {"15m": 900, "30m": 1800, "1h": HOUR, "4h": 4 * HOUR, "1D": DAY}
+SETS_LONG = {"LONG_CANDLES": LONGER}
+
+
+def differs(conn, key: int, step: int, rows: dict[int, list], rate_from: int, liquid_from: int, end: int) -> tuple[int, int]:
+    """(figures compared, figures that differ) of the longer candles that lie whole in the stored 5 minutes."""
+    low, near = min(rate_from, liquid_from), lambda a, b: a == b or a is not None and b is not None and math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-12)
+    seen = off = 0
+    for t, rate, long, short in conn.execute(
+            "SELECT extract(epoch FROM bar_time)::bigint / %s * %s AS t, (array_agg(funding_rate ORDER BY bar_time DESC) FILTER (WHERE funding_rate IS NOT NULL))[1], "
+            "sum(liquidated_long_volume), sum(liquidated_short_volume) FROM asset_derivative_5m WHERE contract_key = %s AND bar_time >= %s AND bar_time < %s GROUP BY 1",
+            (step, step, key, datetime.fromtimestamp(low, UTC), datetime.fromtimestamp(end, UTC))):
+        if t not in rows or t + step > end:
+            continue
+        for since, ours, theirs in ((rate_from, (rate,), rows[t][:1]), (liquid_from, (long, short), rows[t][1:])):
+            if t >= since and None not in theirs:
+                seen += 1
+                off += not all(near(a, b) for a, b in zip(ours, theirs))
+    return seen, off
+
+
+def load_long(conn, _pool, name: str, item: dict, run_id: str, cutoff: datetime) -> dict:
+    t0, key, end, status, error, facts, out = time.monotonic(), item["contract_key"], int(cutoff.timestamp()), "EMPTY", None, collections.Counter(), []
+    try:
+        first, *begins = conn.execute("SELECT extract(epoch FROM min(bar_time))::bigint, extract(epoch FROM min(bar_time) FILTER (WHERE funding_rate IS NOT NULL))::bigint, "
+                                      "extract(epoch FROM min(bar_time) FILTER (WHERE liquidated_long_volume IS NOT NULL))::bigint FROM asset_derivative_5m WHERE contract_key = %s", (key,)).fetchone()
+        if first is None:
+            raise Held("its 5 minutes are not loaded")
+        rate_from, liquid_from = (end if x is None else x for x in begins)
+        for timeframe, step in LONGER.items():
+            rows = told(item, timeframe, step, first, end)
+            seen, off = differs(conn, key, step, rows, rate_from, liquid_from, end)
+            facts["compared"] += seen
+            facts["differ"] += off
+            for t, (rate, long, short) in sorted(rows.items()):
+                if t < first // step * step or t + step > end:
+                    continue
+                rate, (long, short) = rate if t < rate_from else None, (long, short) if t < liquid_from else (None, None)     # the candle the 5 minutes begin in is whole here only
+                if rate is not None or long is not None:
+                    out.append((datetime.fromtimestamp(t, UTC), rate, long, short, key, timeframe))
+                    facts[timeframe] += 1
+        if facts["differ"] > (1 - SAME_SHARE) * facts["compared"]:
+            raise Held(f"{facts['differ']} of {facts['compared']} longer figures are not those of their 5 minutes")
+        if out:
+            status = "SUCCESS"
+            with conn.transaction():                            # what a run before had from further back stays: the source's reach moves on every day
+                conn.execute("CREATE TEMP TABLE longer (LIKE asset_derivative_long INCLUDING DEFAULTS) ON COMMIT DROP")
+                with conn.cursor().copy("COPY longer (bar_time, funding_rate, liquidated_long_volume, liquidated_short_volume, contract_key, timeframe) FROM STDIN") as copy:
+                    for r in out:
+                        copy.write_row(r)
+                conn.execute("INSERT INTO asset_derivative_long SELECT * FROM longer ON CONFLICT (contract_key, timeframe, bar_time) DO UPDATE SET "
+                             "funding_rate = coalesce(EXCLUDED.funding_rate, asset_derivative_long.funding_rate), "
+                             "liquidated_long_volume = coalesce(EXCLUDED.liquidated_long_volume, asset_derivative_long.liquidated_long_volume), "
+                             "liquidated_short_volume = coalesce(EXCLUDED.liquidated_short_volume, asset_derivative_long.liquidated_short_volume)")
+    except Held as e:
+        status, error, out = "HELD", str(e), []
+    except (psycopg.Error, OSError, ValueError, LookupError) as e:
+        status, error, out = "FAILED", f"{type(e).__name__}: {e}"[:300], []
+    times = [r[0] for r in out]
+    write_log(conn, run_id, item, name, cutoff, status, len(out), min(times, default=None), max(times, default=None), dict(facts), error, t0)
+    return {"asset": item["asset_id"], "set": name, "status": status, "error": error, "rows": len(out), "seconds": round(time.monotonic() - t0), **facts}
 
 
 def coin(job: tuple) -> list[dict]:
@@ -434,7 +512,7 @@ def coin(job: tuple) -> list[dict]:
             if name == "FUNDING" and not conn.execute("SELECT status = 'active' FROM asset_derivative_contract WHERE contract_key = %s",
                                                       (item["contract_key"],)).fetchone()[0]:
                 continue                                        # held or failed: no funding of a contract that is not this coin's
-            out.append((load_5m if name in SETS_5M else load)(conn, pool, name, item, run_id, cutoff))
+            out.append((load_5m if name in SETS_5M else load_long if name in SETS_LONG else load)(conn, pool, name, item, run_id, cutoff))
     return out
 
 
@@ -452,7 +530,7 @@ def todo(conn, only: list[str] | None, cutoff: datetime, sets: dict = SETS) -> l
                    SELECT 1 FROM asset_derivative_log l WHERE l.asset_key = c.asset_key AND l.dataset = d AND l.status = 'SUCCESS' AND l.cutoff >= %s) ORDER BY n)
         FROM asset_derivative_contract k JOIN asset_catalog c USING (asset_key)
         LEFT JOIN asset_venue v ON v.asset_key = c.asset_key AND v.role = 'primary' AND v.venue = k.venue
-        WHERE c.status = 'active' AND k.venue = %s AND (NOT %s OR k.status = 'active') ORDER BY c.asset_key""", (list(sets), cutoff, VENUE, sets is SETS_5M)).fetchall()
+        WHERE c.status = 'active' AND k.venue = %s AND (NOT %s OR k.status = 'active') ORDER BY c.asset_key""", (list(sets), cutoff, VENUE, sets is not SETS)).fetchall()
     names = ("asset_id", "asset_key", "contract_key", "contract", "multiplier", "venue_key", "pair", "sets")
     return [r for r in (dict(zip(names, x)) for x in rows) if r["sets"] and (not only or r["asset_id"] in only)]
 
