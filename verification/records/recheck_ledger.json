@@ -61318,7 +61318,9 @@
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
-   "fix_commits": [],
+   "fix_commits": [
+    "a826f5e41"
+   ],
    "from": "fix",
    "key": "errors/M1483",
    "finding_id": "M1483",

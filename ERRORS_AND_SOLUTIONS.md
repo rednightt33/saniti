@@ -25637,7 +25637,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
-### M1483 — The AI Screener: "semua radar" after a screen dropped the screen's conditions (found 2026-12-27 in the trial, question d3, two runs of four; the user: "Perbaiki semua radar"; fixed on the branch, not deployed)
+### M1483 — The AI Screener: "semua radar" after a screen dropped the screen's conditions (found 2026-12-27 in the trial, question d3, two runs of four; the user: "Perbaiki semua radar"; fixed on the branch in `a826f5e41`, not deployed)
 
 - **Symptom:** after a screen of a flow condition "semua radar" gave every stock of the Radar instead of those of the screen that are in it. Nothing on the page said that the condition had gone.
 - **Verified root cause (19 short questions, `follow.mjs`):** the rules of a question that goes on showed "Yang bank saja" and the like, and the rules of the Radar an example that stands alone, so the model took any mention of the Radar for a new question: 5 of 7 with the Radar lost the conditions (DeepSeek Low; 4 of 7 with High), 0 of 7 with a sector, an index, a group, a size or "likuid". "sekarang cari saham bank" kept them, the other way round.
