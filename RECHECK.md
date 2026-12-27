@@ -547,7 +547,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tabel: jarak kolom | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: gambar dan sumbu harga | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Catatan data pribadi | EXEC-ALERT-TELEGRAM | 1 | 0 | 0 | 0 | 1 | 0 |
-| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES, EXEC-ASSET-DERIVATIVES | 34 | 0 | 32 | 0 | 2 | 0 |
+| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES, EXEC-ASSET-DERIVATIVES | 34 | 0 | 31 | 0 | 3 | 0 |
 | Update broker Stockbit | EXEC-STOCKBIT-UPDATER, EXEC-STOCKBIT-ACTIVITY, EXEC-STOCKBIT-DAILY-SPEED | 3 | 0 | 3 | 0 | 0 | 0 |
 | Railway config | EXEC-WAKE-FIXES | 1 | 0 | 0 | 0 | 1 | 0 |
 | Terminal: pembukaan halaman (UD600, UD601) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
@@ -2977,7 +2977,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1176` | the search of a new tab knew no coin: a copy of the Terminal's | `b21ab356f` | beta | M1176 | 0 |
 | `errors/M1175` | a coin's tab loses its price and its change from 10 % on | `0629a8e46` | beta | M1175 | 0 |
 | `errors/M1480` | The live derivatives service could not read a pair named in Chinese letters, and would have stopped for every coin on the first of a month | `43538f5f2` | beta | M1480 | 0 |
-| `errors/M1497` | A coin's funding rate and liquidations reached back a month only, on every timeframe | `5c3b1906a` | beta | M1497 | 0 |
+| `errors/M1497` | A coin's funding rate and liquidations reached back a month only, on every timeframe | `df82476a3` | bukan kode | M1497 | 0 |
 
 ### Update broker Stockbit (3)
 
