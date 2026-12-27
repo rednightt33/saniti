@@ -106,7 +106,7 @@ export class Rows {
   private moved(t: number, row: Row): number | null { const now = row[OI], was = this.before(t); return now === null || was === null ? null : now - was }
   /** the figures on the candles that open at `starts` (ascending): a candle's own row, or on a weekly or monthly chart (`fold`) the sum of
       the days from it to the next one. `paid`: the last rate settled before the candle's end, while it is at most a day old */
-  on(starts: readonly number[], fold: boolean): Record<Name | 'paid', Col> {
+  on(starts: readonly number[], fold: boolean): Record<Name | 'paid' | 'gap', Col> {
     const n = starts.length, on: (Row | undefined)[] = new Array(n);
     if (!fold) starts.forEach((t, i) => { on[i] = this.rows.get(t) });
     else {
@@ -114,11 +114,14 @@ export class Rows {
       for (const t of [...this.rows.keys()].sort((a, b) => a - b)) { while (i + 1 < n && starts[i + 1] <= t) i++; if (n && t >= starts[i]) parts[i].push(this.rows.get(t)!) }
       parts.forEach((p, k) => { if (p.length) on[k] = sumRows(p) });
     }
-    const out = Object.fromEntries(COLUMNS.map((name, k) => [name, on.map(r => r ? r[k] : null)])) as Record<Name | 'paid', Col>;
+    const out = Object.fromEntries(COLUMNS.map((name, k) => [name, on.map(r => r ? r[k] : null)])) as Record<Name | 'paid' | 'gap', Col>;
     const at = [...this.paid.keys()].sort((a, b) => a - b); let k = -1;
+    /* `gap`: the hours between the last two settlements, 8 at most (a longer one is a settlement that is missing) */
+    out.gap = new Array(n).fill(null);
     out.paid = starts.map((t, i) => {
       const end = fold ? starts[i + 1] ?? Infinity : t + this.step;
       while (k + 1 < at.length && at[k + 1] < end) k++;
+      if (k > 0) out.gap[i] = Math.min(8, (at[k] - at[k - 1]) / 3600);
       return k < 0 || t - at[k] > DAY || !on[i] ? null : this.paid.get(at[k])!;
     });
     return out;
@@ -129,7 +132,7 @@ export class Rows {
 }
 
 /** the columns on the chart's candles, the length of a candle in seconds, and the account ratio before the first one */
-export type Figures = Record<Name | 'paid', Col> & { step: number; lsBefore: Col };
+export type Figures = Record<Name | 'paid' | 'gap', Col> & { step: number; lsBefore: Col };
 export type State = 'loading' | 'ready' | 'none' | 'failed';
 const AGAIN_MS = [4_000, 15_000, 60_000];                    // as the trade flow (ERRORS M1406): a failed read is asked again, then only a later opening asks
 const POLL_MS = 10_000, LATE_MS = 180_000, KEPT = 4, OLD_MS = 12 * 3600_000, GIVEN_UP_MS = 300_000;
