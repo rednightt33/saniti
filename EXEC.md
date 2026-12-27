@@ -31997,5 +31997,5 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - `terminal/src/data/derivatives.ts` dibagi dua: aturan murninya di `derivativeRows.ts`, supaya worker memakai aturan halaman dan bukan salinannya. 2.652 tes Terminal lulus.
 - **Beda dari rancangan yang disampaikan ke user:** lembar tidak disimpan di Redis-Assets; worker memegangnya di memori dan menjawab lewat HTTP privat, jadi tidak perlu hak tulis. Salinannya bersama tiap keputusan disimpan `ai-trader-engine` (tahap 3).
 - **Diperiksa sesudah dipasang:** 27 dari 27 perbandingan dengan hitungan ulang dari Postgres-Assets cocok, funding dan likuidasi live termasuk (RAILWAY_CHANGELOG.md 2026-12-27; `verification/ai_trader/stage1`).
-- **Dihemat (2026-12-28):** 592 ke 307 MB dan 12,6 ke 9,0 detik prosesor per candle di sandbox, angka lembarnya sama (`apps/asset-indicator-worker/README.md` "What it costs").
+- **Dihemat (2026-12-28):** di Railway 518 ke 296 MB, sekitar $7,5 ke $5 per bulan (592 ke 307 MB dan 12,6 ke 9,0 detik prosesor per candle di sandbox), angka lembarnya sama (`apps/asset-indicator-worker/README.md` "What it costs").
 - **Belum:** legend chart di beta dilihat dengan mata; indikator kontrak di 4h dan 1D; kontrak yang telat atau diam, Redis atau terminal-api yang mati lalu hidup lagi.

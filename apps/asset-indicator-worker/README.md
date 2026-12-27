@@ -51,7 +51,7 @@ Outside them, 2026-12-28, by the author: 17 values (RSI, EMA, SMA, MACD, ATR, Bo
 
 ## What it costs
 
-On Railway with 11 coins (2026-12-27, 20 minutes): 518 MB on average and 0.12 of a processor, about $7.4 a month (RAM $10 per GB, processor $20 per vCPU and month).
+On Railway with 11 coins (2026-12-27, the 13 minutes from 22:02 UTC): 296 MB on average (238 to 368) and 0.11 of a processor, about $5 a month (RAM $10 per GB, processor $20 per vCPU and month); the version before took 518 MB and 0.13, about $7.5.
 
 **Leaner since 2026-12-28** (the user: "setuju dengan penghematan, pattern scan kita takeout dulu entirely"). Side by side with the version before, 11 coins, a sandbox: 592 to 307 MB on average, 12.6 to 9.0 s of processor per 5-minute candle. What it took:
 - The contract's rows were two thirds of all that is kept: they are held as columns of numbers and laid out as rows only for a timeframe whose contract changed (`src/room.ts` `pack`, `rowsOf`, `contractMark`).
