@@ -26,15 +26,6 @@
    "strategy_messages",
    null,
    "SELECT status, count(*) FROM edge_bff.telegram_outbox WHERE idempotency_key LIKE 'strategy:%' GROUP BY 1"
-  ],
-  [
-   null,
-   "SELECT a.action, count(*) FROM terminal.access_log a JOIN terminal.subscriber s USING (subscriber_id) WHERE s.email='strategy-worker@terminal.local' GROUP BY 1"
-  ],
-  [
-   "access_log_columns",
-   null,
-   "SELECT string_agg(column_name, ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='terminal' AND table_name='access_log'"
   ]
  ]
 }
