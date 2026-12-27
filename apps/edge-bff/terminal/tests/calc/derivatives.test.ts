@@ -56,7 +56,7 @@ describe('the indicators', () => {
     const t0 = performance.now(), L = 17_000, big = { C:Array.from({ length:L }, (_, i) => 100 + Math.sin(i)), D:{ ...D, c:Array.from({ length:L }, (_, i) => 100 + Math.sin(i)), fu:Array.from({ length:L }, (_, i) => Math.sin(i * 1.3) * 1e6) } }; F.dv_absorption(big as any, {}); expect(performance.now() - t0).toBeLessThan(200);
   });
   it('the trap: what is at a loss, longs below zero and shorts above it, and the prices they came in at', () => {
-    const o: any = F.dv_trap(B, {}), e: any = F.dv_entry(B, {}); expect([o.trap_l[50], o.trap_s[50], e.in_l[50], e.in_s[50], o.trap_l[3]]).toEqual([-D.tl[50], D.ts[50], D.el[50], D.es[50], null]);
+    const o: any = F.dv_trap(B, {}); expect([o.trap_l[50], o.trap_s[50], o.in_l[50], o.in_s[50], o.trap_l[3]]).toEqual([-D.tl[50], D.ts[50], D.el[50], D.es[50], null]);
     expect(o.big_l).toEqual(measure(D.tl, { ref:'Percentile', ref_pct:95, ref_len:300 }).st.map((x, i) => D.tl[i] === null ? null : x === 1 ? 1 : 0));
   });
   it('mark what lies outside the band, or beyond the percentile', () => {

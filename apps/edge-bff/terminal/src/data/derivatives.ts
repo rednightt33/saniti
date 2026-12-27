@@ -128,6 +128,12 @@ export class Rows {
   }
   /** the account ratio of the rows before `start`, oldest first: what an average needs before the chart's first candle */
   ratiosBefore(start: number): Col { const k = COLUMNS.indexOf('ls'); return [...this.rows.keys()].filter(t => t < start).sort((a, b) => a - b).map(t => this.rows.get(t)![k]) }
+  /** the rows that open in [from, to), oldest first, by the names of their columns */
+  between(from: number, to: number): (Record<Name, number | null> & { t: number })[] {
+    return [...this.rows.keys()].filter(t => t >= from && t < to).sort((a, b) => a - b).map(t => { const r = this.rows.get(t)!; return Object.assign(Object.fromEntries(COLUMNS.map((name, k) => [name, r[k]])), { t }) as Record<Name, number | null> & { t: number } });
+  }
+  /** the first row there is */
+  begins(): number { let a = Infinity; for (const t of this.rows.keys()) if (t < a) a = t; return a }
   newest(): number { return Math.max(0, ...this.live.keys()) }
 }
 
@@ -169,6 +175,9 @@ export class Contract {
     }
     return this.memo.out;
   }
+  /** the rows themselves, for what is counted over a period and not per candle (app/lab/deriv/entryDef.ts) */
+  between(from: number, to: number) { return this.rows.between(from, to) }
+  begins(): number { return this.rows.begins() }
   /** a reader that fails is not a read that failed */
   private tell(): void { this.version++; for (const fn of [...this.listeners]) try { fn() } catch (e) { console.error('Terminal: the figures of a contract could not be drawn', e) } }
   private async files(tries: number): Promise<void> {
