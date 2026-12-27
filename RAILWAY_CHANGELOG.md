@@ -1,5 +1,14 @@
 # Railway changelog
 
+## 2026-12-27 — UD969: "Save screen" under an answer of the AI Screener; the beta (`edge-bff` `c20c9cc0`) on `bc510056f`
+
+- **The user's go (2026-12-27):** "Hilangin yang saya bulutin merah, dan deploy.", with a picture of the dialog (the sentence about a ranking circled), to "Boleh saya pasang tombol Save screen ke halaman beta sekarang?".
+- **Sync (21:44 and 21:48 UTC):** `origin/main` `0d35b8855` held, nothing WAITING or BUILDING. Tests: the AI Screener's page 60, in a browser 8, the Screener's page 31, saved screens with an account in the shell 3.
+- **`main` `0d35b8855` to `bc510056f`** (fast-forward, 21:48 UTC): **`edge-bff` `c20c9cc0`** SUCCESS (`/version` `bc510056f`, `/ready` 200). `telegram-monitor` SKIPPED; no other service, variable or migration.
+- **What the live site sees:** nothing (`/version` `4355db7fa`). **Not verified:** the page as the signed-in admin.
+- **CI:** "Backtest look-ahead gate" was red on `eb2dedbe9`, the deploy before: line pointers of `SCREENER_ONBOARDING.md`, no figure (ERRORS M467, recurrence of this day); mended in the commit of this record.
+- **Rollback:** redeploy `5a83f1b0` (`0d35b8855`). Screens saved meanwhile stay: they are kept in the form the Screener writes itself.
+
 ## 2026-12-27 — UD968: a pattern's lines asked for again (ERRORS M1540); `screener-table-beta` `68ed8ee5`
 
 - **The user's go (2026-12-27):** "Oke, boleh pasang", to "Boleh saya pasang perbaikan kartu chart ke mesin Screener beta sekarang?".

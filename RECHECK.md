@@ -263,7 +263,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-say` | What a condition finds, in a plain sentence at the field in use | `8274d5920` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-past` | The AI Screener understands a comparison with a stock's own past and the groups of brokers | `914ca7355` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-pattern-card` | The AI Screener: a pattern's chart beside the pointer | `914ca7355` | beta |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-save` | The AI Screener: an answer saved as one of the person's own screens | `2c90c30b6` | tanpa commit |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-save` | The AI Screener: an answer saved as one of the person's own screens | `2c90c30b6`, `bc510056f` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | live |
@@ -276,7 +276,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-paid-pages` | Paid opens every page of the live site; the Backtest and the current Screener on the beta only | `fc118eef4` | live |
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-indicators` | I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid | `c0aa4ad32` | live |
 | Situs live setara beta | `feature/live-parity-engine-lock` | The engines of both sites locked to branch `live` | `076d62e53` | live |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | branch |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | beta |
 
 ## Menunggu uji ulang: 1363 item
 
@@ -606,7 +606,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 21 | 0 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 3 | 0 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 31 | 21 | 9 | 1 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 31 | 21 | 10 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 3 | 0 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -634,7 +634,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Data: harga harian | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Backtest: tripwire rilis indikator (ERRORS M553) | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
 | Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 39 | 0 | 39 | 0 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE | 2 | 0 | 1 | 1 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE | 2 | 0 | 2 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3502,7 +3502,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1512` | The new Screener: two brokers' columns under one head | `03b36a35b` | beta | M1512 | 0 |
 | `errors/M1513` | The AI Screener: a stock with unadjusted prices without a mark | `03b36a35b` | beta | M1513 | 0 |
 | `errors/M1517` | The Screener's page did not send the comparison with a stock's own past | `8274d5920` | beta | M1517 | 0 |
-| `errors/M1540` | The chart of a pattern did not show: rows without lines were taken for whole | `b5932964f` | branch | M1540 | 0 |
+| `errors/M1540` | The chart of a pattern did not show: rows without lines were taken for whole | `b5932964f` | beta | M1540 | 0 |
 | `errors/M1518` | Institutions minus retail against its own past was empty for every stock | `914ca7355` | beta | M1518 | 0 |
 | `errors/M1514` | The AI Screener: an event said to lie in the past looked for 5 candles back, a name of the form in its note | `6e7e8935b` | beta | M1514 | 0 |
 | `errors/M1515` | The AI Screener: an indicator chosen after an @ taken for the stock EDGE | `6e7e8935b` | beta | M1515 | 0 |
@@ -3753,7 +3753,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1534` | Three tests of main red after the Strategy Monitor came | `db4d444b6` | beta | M1534 | 0 |
-| `errors/M1539` | A strategy message with nobody to receive it was dropped in silence | `20ecbd693` | branch | M1539 | 0 |
+| `errors/M1539` | A strategy message with nobody to receive it was dropped in silence | `20ecbd693` | beta | M1539 | 0 |
 
 ## Hitungan per status
 

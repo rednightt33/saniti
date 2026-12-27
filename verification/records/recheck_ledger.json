@@ -62671,7 +62671,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62978,13 +62978,14 @@
    "run": "",
    "finding_id": "ai-screener-save",
    "title": "The AI Screener: an answer saved as one of the person's own screens",
-   "finding": "To check (UD969): (1) a saved answer, opened from Saved in the Screener, finds the stocks of the answer, joined conditions, stocks left out, comparisons with the past and an average among them; (2) a ranking and \"as much as BBCA\" say in the dialog what is saved; (3) the plan's number of screens, a full account and a name used again are refused or told as in the Screener; (4) a screen saved here is on another device of the account; (5) keyboard alone, the window of all rows behind the dialog, dark, 360 px; (6) saving in the Screener itself works as before.",
+   "finding": "To check (UD969): (1) a saved answer, opened from Saved in the Screener, finds the stocks of the answer, joined conditions, stocks left out, comparisons with the past and an average among them; (2) a ranking and \"as much as BBCA\" are kept as the number of the day (the dialog does not say it, the user 2026-12-27), a ranking that is not kept at all is told; (3) the plan's number of screens, a full account and a name used again are refused or told as in the Screener; (4) a screen saved here is on another device of the account; (5) keyboard alone, the window of all rows behind the dialog, dark, 360 px; (6) saving in the Screener itself works as before.",
    "errors": [],
    "fix_commits": [
-    "2c90c30b6"
+    "2c90c30b6",
+    "bc510056f"
    ],
    "fix_note": "",
-   "runs_on": "none",
+   "runs_on": "beta",
    "author_test": "By its author only: save.test.ts, test_ai_screener_browser.py, test_screener2_browser.py.",
    "status": "to_check",
    "open_row": "",
@@ -65867,7 +65868,7 @@
     "20ecbd693"
    ],
    "fix_note": "apps/edge-bff/app/strategy.py (Keeper.tell, channel), strategy_monitor/src/app.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_strategy.py (test_the_signals_have_a_bot_of_their_own), look check part telegram.",
    "status": "waiting",
    "open_row": "",
@@ -65892,7 +65893,7 @@
     "20ecbd693"
    ],
    "fix_note": "apps/edge-bff/app/telegram_alerts.py (Purpose), strategy.py, hooks.py, config.py, main.py; strategy_monitor/src/telegram.ts; shared/telegram-link.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_strategy.py, test_telegram_alerts.py, test_route_table.py, look check part telegram, slop probe on both windows.",
    "status": "to_check",
    "open_row": "",

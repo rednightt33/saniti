@@ -8987,6 +8987,10 @@ in its staleness check.
   shallow clone, which a cloud session starts with (`git fetch --unshallow origin` lets it run). This is the third
   recurrence of the same lesson, so the lesson alone does not hold; a check that runs by itself before a push (the
   guards whose files a diff touches) is asked of the user as UD227 (EXEC-IDX-REDIS-PILOT register).
+- **Recurrence 2026-12-27 (EXEC-SCREENER-SIMPLE UD948, on `main`: "Backtest look-ahead gate" red on `eb2dedbe9`):** `8274d5920` added lines to
+  `apps/terminal-publisher/publisher.py`, and 31 pointers named the line above; `main.py` and `config.py` had moved five more by the next push. The documents' figures and every
+  service were right. **For the class:** `scripts/move-pointers.ts` carries each wrong pointer over git's own line diff since its line of the document was written (36 of 36 in 1.3 s, none
+  left by hand); test `scripts/tests/test_move_pointers.py`. It is run before a push that changes a file the guide cites; the gate still finds what was forgotten.
 
 ### M752 — `.railway/railway.ts` left broker-pnl-worker and its cache volume out of its resources list, so `railway config apply` would have deleted them (2026-12-15; found while matching the file to the user's 4 vCPU; fixed in `f37f87a8c`, on `main` as `fa79c3783` (2026-12-15, the user's permission; every GitHub-connected service SKIPPED, nothing applied; config file only, no service runs it); tested by its author only)
 
@@ -25667,7 +25671,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** both jobs dead at once (the publisher's own `late` needs a run too); a few coins missing (the daily message names them).
 - **Lesson:** a job's silence is told by another job that looks at its result.
 
-### M1539 — A message of the strategy engine with nobody to receive it was dropped in silence, and the page did not say that no Telegram was linked (found 2026-12-27 by its author, answering the user's "Sinyalnya sih bisa receive di mana?"; fixed on the branch in `20ecbd693`; tested by its author only)
+### M1539 — A message of the strategy engine with nobody to receive it was dropped in silence, and the page did not say that no Telegram was linked (found 2026-12-27 by its author, answering the user's "Sinyalnya sih bisa receive di mana?"; fixed in `20ecbd693`, on the beta since 2026-12-27 (`0d35b8855`); tested by its author only)
 
 - **Symptom:** none seen, for no signal had come. The owner's chat is linked to the live site's bot; the engine runs on the beta and writes by the beta's bot, where no chat is linked. The first buy signal would have reached no phone, with nothing on the page or in the log. The reports of the day also said that the chat was linked to the beta's bot, which was never read.
 - **Verified root cause:** `TelegramStore.enqueue` answers `telegram_not_linked` or `telegram_blocked` and writes nothing; an alert keeps that answer in its Log row, the strategy engine's `Keeper.tell` threw it away (`app/strategy.py`). The live rows of `edge_bff.telegram_links` name one bot, and it is `edge-bff-live`'s.
