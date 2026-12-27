@@ -60954,6 +60954,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1490",
    "recheck_action": "As a visitor, a Free and a Paid account: open every tab of the rail by its address, twice, with 200 ms added per request; count the requests that wait for one another and the addresses asked twice. Check that a visitor's document names nothing of a locked tab and that no answer reaches a reader without the right. Open / signed out, signed in, after a sign-out and with an ended session; back and forward. Sign in in a browser that was a visitor's, and the other way: no figure of one shows to the other. Publish a new day: the example follows within a minute. Collateral: the beta's admin opens every tab as before; the Terminal's alerts, drawings, layouts and presets for a Paid account; the Watchlist's example.",
    "from": "fix"
+  },
+  {
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-LIVE-PARITY \"Hasil tahap 2\"; ACCESS_MATRIX.md sections 1 and 2; apps/edge-bff/app/screener2_rights.py",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "fix_commits": [
+    "308912035",
+    "0e4a4933d",
+    "a81552b39"
+   ],
+   "key": "feature/live-parity-new-screener",
+   "finding_id": "live-parity-new-screener",
+   "title": "The new Screener on the live site: five rights of the plan, the example of visitors and Free, the current Screener on the beta only",
+   "from": "feature",
+   "status": "to_check",
+   "area": "Fitur: New Screener di situs live",
+   "finding": "Check on the live site's configuration with a visitor, a Free and a Paid account, and the beta's admin: (1) a plan's row changed (screener2.rows, run_presets, change_filters, conditions, saved_screens) is followed by the next request, on the page and at /api/screener2/v1/{screen,counts,why}; no question made by hand gets more than the page offers (another filter, a lab indicator, a figure of EDGE Volatile, a stock past the number shown). (2) Every ready-made screen the page sends is known as one by the server. (3) No answer, file or word names the original of EDGE Volatile or a lab indicator to anyone but the beta's admin. (4) The example is one screen on the newest data, every press opens the box, no visitor asks the service, the last one stays when the service does not answer. (5) The live site has no page, address or right of the current Screener, and an alert on a candlestick pattern still works there. (6) The beta's admin has both Screeners with the same answers as before. (7) Saved screens of before open as they were. (8) Light, dark, 390 to 1920 px.",
+   "author_test": "By its author only: tests/test_screener2_rights.py, tests/test_screener2_browser.py (invented data), test_3e_example_browser.py helpers on the new example, screener2/tests/saved.test.ts, checks.cjs walk, keys, now and gates look on the mockup."
   }
  ]
 }
