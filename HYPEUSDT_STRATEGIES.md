@@ -4,6 +4,7 @@ Dokumen ini khusus HYPEUSDT. Isinya 13 setup yang dicatat dari riset 24–26 Des
 
 - **Status:** hasil riset. Belum terpasang di EDGE dan belum diuji dengan uang sungguhan atau data baru.
 - **Data:** candle HYPE-USDT dari KuCoin (5 menit, 1 jam, 4 jam, harian), 7 Desember 2024 sampai 24 Desember 2026.
+- **Fast trade (Merah A sampai F):** enam strategi titik merah EDGE Volatile, dicatat 27 Desember 2026, ada di [bagian 8](#8-fast-trade--titik-merah-edge-volatile). Bagian 1 sampai 7 hanya membahas 13 setup di atas.
 - **Tidak dimuat:** S1 sampai S5 (strategi puncak tanpa syarat high baru), karena tidak punya keunggulan atau rugi. Keputusan pengguna, 26 Desember 2026.
 - **Peringatan utama:** setiap setup dicari dan diuji di data yang sama. Angka di sini menggambarkan masa lalu HYPE; hasil ke depan kemungkinan lebih rendah. Bagian 6 dan 7 menjelaskan sebabnya.
 
@@ -632,3 +633,105 @@ Kalau keunggulan sebenarnya hanya setengah dari yang tercatat, waktunya menjadi 
 - Hasil dihitung oleh satu peneliti (Claude). Daftar tradenya cocok dengan simulator kedua yang ditulis terpisah, dan aturan masuk di bagian 3 dicek ulang terhadap candle mentah untuk setiap trade. Belum diperiksa pihak lain.
 - Funding futures dan selisih harga eksekusi tidak dihitung. Setup short menahan posisi sampai 20 hari pada kasus terlama, jadi funding bisa berpengaruh.
 - Skrip perhitungannya tidak disimpan di repo ini. Untuk mengulang: ambil candle dari API publik KuCoin (`HYPE-USDT`), hitung indikator dengan kode EDGE di bagian 3, lalu terapkan aturan di bagian 3.
+
+## 8. Fast trade · Titik merah EDGE Volatile
+
+Dicatat atas permintaan pengguna, 27 Desember 2026. Enam strategi beli jangka pendek: titik merah di 1 jam memberi tanda bersiap, lalu entry dicari di 5 menit. Namanya "Merah A" sampai "Merah F" supaya tidak tertukar dengan kelas A, B, dan C di bagian 1.
+
+**Status: kandidat, belum terbukti.** Keenamnya dipilih dari ribuan setelan di data HYPE yang sama, dan belum diuji di koin lain atau data baru.
+
+### 8.1 Hasil
+
+Trade dari Januari 2025 sampai Desember 2026; biaya 0,2% per trade sudah dipotong.
+
+| Strategi | Trade | Win rate | Rata-rata menang | Rata-rata kalah | Expectancy | Selang 95% | Profit factor | 2025 | 2026 | Tanpa 5 terbaik |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Merah A** · terbaik | 50 | 52,0% | +4,03R | −1,74R | +1,26R | +0,32 … +2,20R | 2,51 | +1,84R | +0,87R | +0,57R |
+| **Merah B** · win rate tertinggi | 50 | 80,0% | +0,81R | −1,71R | +0,31R | +0,01 … +0,57R | 1,89 | +0,53R | +0,18R | +0,24R |
+| **Merah C** · trade terbanyak | 99 | 38,4% | +4,75R | −1,81R | +0,71R | +0,06 … +1,42R | 1,63 | +0,81R | +0,63R | +0,43R |
+| **Merah D** · tanpa target | 73 | 30,1% | +8,72R | −1,78R | +1,38R | +0,10 … +2,81R | 2,11 | +0,83R | +1,79R | +0,16R |
+| **Merah E** · paling selektif | 31 | 54,8% | +4,71R | −1,77R | +1,78R | +0,55 … +3,03R | 3,23 | +2,61R | +1,26R | +1,00R |
+| **Merah F** · target dekat | 43 | 74,4% | +1,17R | −1,60R | +0,47R | +0,05 … +0,85R | 2,14 | +0,72R | +0,26R | +0,20R |
+
+| Strategi | Median peak return | Rata-rata peak return | Rata-rata return per trade | Rugi terbesar satu trade | Saldo turun terdalam | Nilai akhir $100 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Merah A** | 3,77% | 5,93% | +1,38% | −3,6% | 8,9% | **$194,02** |
+| **Merah B** | 2,68% | 4,73% | +0,39% | −2,9% | 4,1% | **$120,93** |
+| **Merah C** | 2,80% | 5,06% | +0,82% | −4,9% | 19,7% | **$182,28** |
+| **Merah D** | 1,89% | 5,68% | +1,52% | −5,8% | 23,5% | **$189,45** |
+| **Merah E** | 3,83% | 6,98% | +2,13% | −3,5% | 5,5% | **$186,58** |
+| **Merah F** | 3,71% | 6,56% | +0,66% | −2,5% | 4,3% | **$131,81** |
+| Beli HYPE lalu tahan sejak 4 Januari 2025 | – | – | – | – | 67% | $296,07 |
+
+- **Peak return** = kenaikan tertinggi sesudah beli, sebelum stop loss kena, paling lama 72 jam. Belum dipotong biaya.
+- **Nilai akhir $100** = seluruh saldo dipakai di tiap trade tanpa leverage dan hasilnya diputar. Trade yang muncul saat posisi lain masih terbuka dilewati di hitungan ini saja (1 di A, 4 di C, 5 di D).
+- **Saldo turun terdalam** dihitung dari trade yang sudah selesai, belum termasuk penurunan saat posisi masih terbuka.
+
+### 8.2 Setelan tiap strategi
+
+| Setelan | Merah A | Merah B | Merah C | Merah D | Merah E | Merah F |
+| --- | --- | --- | --- | --- | --- | --- |
+| EDGE Volatile 1 jam: MA period / lookback | 50 / 50 | 26 / 100 | 26 / 50 | 26 / 50 | 26 / 100 | 20 / 50 |
+| Jumlah titik merah minimal | 2 | 1 | 1 | 1 | 2 | 2 |
+| Kedalaman (Z) minimal | −2 | −2 | −2 | −2 | −2 | −2,5 |
+| Jarak titik dalam satu gerombolan | 1 candle | 3 candle | 1 candle | 1 candle | 1 candle | 1 candle |
+| Standby sesudah titik merah terakhir | 12 jam | 48 jam | 24 jam | 12 jam | 12 jam | 48 jam |
+| Jalur entry | 1 | 2 | 1 | 1 atau 2 | 1 | 1 |
+| EDGE Stochastic 5 menit: tuner | 3 | 3 | 3 | 8 | 3 | 3 |
+| Batas oversold | −50 | −55 | −50 | −40 | −50 | −50 |
+| Target | 4 ATR | 1× risk | 6× risk | tidak ada | 6× risk | 1 ATR |
+| Keluar paling lama sesudah | 24 jam | 10 jam | 48 jam | 72 jam | 48 jam | 72 jam |
+
+### 8.3 Aturan yang sama untuk semuanya
+
+**Standby (1 jam)**
+
+1. EDGE Volatile memakai EMA, Z 2, Display Original. Titik merah = harga di bawah pita bawah, dibaca saat candle 1 jam sudah selesai.
+2. Titik merah yang terpisah paling banyak sejumlah candle di baris "jarak" dihitung sebagai satu gerombolan.
+3. Standby mulai saat gerombolan mencapai jumlah dan kedalaman minimal, dan berakhir sekian jam sesudah titik merah terakhir.
+
+**Entry (5 menit), harus berurutan**
+
+- **Jalur 1:** EDGE Bullish Price Structure memberi label "Break Swing High" selama standby, lalu EDGE Stochastic (WT1) oversold, lalu bullish engulfing pertama.
+- **Jalur 2:** bull divergence dari EDGE Divergence sesudah titik merah pertama, lalu BUY A dari EDGE Divergence selama standby, lalu EDGE Stochastic oversold, lalu bullish engulfing pertama.
+- Bullish engulfing = candle merah, lalu candle hijau yang close-nya sama atau di atas open candle merah itu.
+- Beli di open candle 5 menit berikutnya. Satu entry per gerombolan. Entry harus terjadi sebelum standby berakhir.
+
+**Stop loss (keputusan pengguna)**
+
+1. Letaknya di low terendah sejak candle titik merah pertama sampai saat beli.
+2. Kalau jaraknya kurang dari 1% dari harga beli, stop loss diturunkan ke 1%.
+3. Kalau jaraknya lebih dari 2%, trade tidak diambil.
+4. Keluar hanya kalau candle 1 jam **close** di bawah stop loss. Karena itu ruginya rata-rata 1,6 sampai 1,8R, bukan 1R.
+
+**Target** kena begitu harga menyentuhnya. ATR = ATR 14 di 1 jam dari candle terakhir yang sudah selesai saat beli.
+
+### 8.4 Tumpang tindih
+
+Persentase entry strategi di baris yang juga ada di strategi di kolom:
+
+| | A | B | C | D | E | F |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **A** | – | 18% | 100% | 34% | 46% | 58% |
+| **B** | 18% | – | 40% | 8% | 18% | 22% |
+| **C** | 51% | 20% | – | 22% | 28% | 40% |
+| **D** | 23% | 5% | 30% | – | 14% | 12% |
+| **E** | 74% | 29% | 90% | 32% | – | 61% |
+| **F** | 67% | 26% | 93% | 21% | 44% | – |
+
+A, C, E, dan F sebagian besar berisi trade yang sama, jadi jangan dijalankan bersamaan dengan risk penuh. B dan D paling berbeda dari yang lain.
+
+### 8.5 Bagaimana ditemukan
+
+- **Yang di-grid:** MA period (20, 26, 50), lookback (50, 100, 200), jarak titik (1, 3, 6), jumlah titik (1, 2, 3, 4, 6, 8), Z (−2 sampai −4), standby (12, 24, 48 jam), jalur (1, 2, salah satu, keduanya), tuner (3, 5, 8), dan batas oversold (−40 sampai −70). Totalnya 174.960 setelan, masing-masing dengan 52 cara keluar.
+- **Syarat lolos:** untung di 2025 dan di 2026. Merah A, B, C, dan D juga punya minimal 50 trade.
+- **Merah A paling kuat.** Pencarian yang sama diulang 129 kali dengan waktu entry digeser; hanya 5% yang menemukan expectancy setinggi itu (minimal 50 trade, win rate 50% ke atas, untung di dua tahun). Semua setelan yang berjarak satu langkah juga untung, rata-rata +0,95R.
+- **Merah B:** win rate setinggi itu muncul di 14% pencarian acak.
+
+### 8.6 Batasan
+
+- Peluang kebetulan yang sebenarnya lebih besar daripada angka di atas, karena data HYPE yang sama sudah dicari berkali-kali dengan aturan stop loss dan target yang berbeda.
+- Di seluruh setelan, hasil 2025 tidak meramalkan hasil 2026 (korelasi −0,01).
+- Merah D bertumpu pada beberapa trade besar: tanpa 5 trade terbaiknya, expectancy turun dari +1,38R ke +0,16R.
+- Versi awal ide titik merah ini, dengan setelan dan stop loss yang berbeda, rugi di sepuluh koin lain. Merah A sampai F sendiri belum diuji di sana.
+- Angkanya baru dihitung oleh satu penguji.
