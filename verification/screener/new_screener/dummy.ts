@@ -2,8 +2,9 @@
    page) over a table of invented figures. A figure is drawn when it is asked for: each stock has a place among the 94 that
    depends on the stock, the indicator and its settings and drifts from day to day, and the filter's spread (sample.ts) turns
    the place into a figure. The same question gives the same answer, and no formula runs in the browser. No market data. */
-import { NOBODY, WITHIN, unitOf } from '../../../apps/edge-bff/screener2/src/keys.ts';
+import { NOBODY, PAST_WHEN, WITHIN, unitOf } from '../../../apps/edge-bff/screener2/src/keys.ts';
 import { LINE_DAYS, lineOf } from '../../../apps/edge-bff/screener2/src/line.ts';
+import { placeCode } from '../../../apps/screener-table/src/place.ts';
 import { Screener } from '../../../apps/screener-table/src/screen.ts';
 import type { Api, Ask, Ind } from '../../../apps/edge-bff/screener2/src/api.ts';
 
@@ -24,7 +25,12 @@ export function server(d: any, inds: Ind[], radar: { id: string; lv: [string, st
   const figure = (q: number[], u: number) => { const x = u * (q.length - 1), k = Math.min(q.length - 2, Math.floor(x)); return q[k] + (q[k + 1] - q[k]) * (x - k) };
   /** a broker trades some of the stocks */
   const traded = (key: string, b: { t: Uint16Array; v: Float32Array; n: number; days: number }) => { const code = key.split('@')[1]; if (!code) return b; const t = b.t.filter(k => hash(T[k] + code) < .45), v = new Float32Array(t.length * b.days); for (let d = 0; d < b.days; d++) t.forEach((k, j) => { v[d * t.length + j] = b.v[d * N + k] }); return { t, v, n: t.length, days: b.days } };
+  /** against its own past (past.ts): the stock's place among the others stands for its place among its own days */
+  function past(key: string): { t: Uint16Array; v: Float32Array; n: number; days: number } {
+    const [base, kind] = key.split('!'), had = memo.get(key), v = had ?? new Float32Array(N * PAST_WHEN); if (!had) { const now = block(base), u = places(base.split('.')[0], key); for (let k = 0; k < N * PAST_WHEN; k++) v[k] = kind === 'sd' ? (u[k] - .5) * 5 : kind === 'pct' ? placeCode(Math.floor(u[k] * 39), Math.floor(u[k] * 39)) : (u[k] - .5) * Math.abs(now.v[k] || 1); memo.set(key, v) } return { t: all, v, n: N, days: PAST_WHEN };
+  }
   function block(key: string): { t: Uint16Array; v: Float32Array; n: number; days: number } {
+    if (key.includes('!')) return past(key);
     const [name0, broker] = key.split('@'), [series, tf = ''] = name0.split('^'), id = series.slice(0, series.indexOf('.')), i = by.get(id)!, part = series.slice(id.length + 1).split(/[~=]/)[0].split(':'), f = i.f.find(x => x.k === part[0])!; let v = memo.get(key); const days = f.kind === 'number' ? WITHIN + 1 : f.kind === 'line' ? 4 : 2;
     if (v) return { t: all, v, n: N, days }; v = new Float32Array(N * days);
     // a stock's own row (the last price, the day's change, the value traded, the market cap): the figure the table shows beside it
