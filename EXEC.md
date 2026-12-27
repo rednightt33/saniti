@@ -30556,6 +30556,9 @@ Urutan: kode dan tes di branch; pasang untuk 10 koin selama 24 jam dan cocokkan 
 - **Keputusan user 2026-12-27:** peringatan Telegram untuk layanan live dibangun ("Ok, setuju ini nanti sekalian"): dikerjakan bersama perluasan ke 322 koin; pemasangannya tetap ditanyakan.
 - **Arah (user 2026-12-27):** "data-data ini kan kita mau jadikan indikator di terminal khusus untuk futures." Belum dirancang. Yang perlu diputuskan: timeframe di bawah 1 jam. Arsip punya candle 1 menit ke atas dan open
   interest serta rasio per 5 menit; TradingView per 5 menit hanya sejak awal Desember 2026 (15 menit sejak awal November; funding dan likuidasi 15 menit sejak Oktober).
+- **Keputusan user 2026-12-27:** "Kita akan mulai dari 10 koin tersebut. Dan akan bertambah . Fokus utama adalah agar terminal yang mendisplay data kripto ada juga indikator terkait dengan derivatif ini. Menggunakan data live
+  5 menit saja." Jadi 322 koin menunggu; penyimpanan perlu candle 5 menit (kini 1 jam). Menunggu pilihan indikator dari user, lalu rancangan. Diperiksa 2026-12-27: `kline_5m` futures dan spot dialirkan (BTC tiap 0,74 dan 2,18 detik);
+  arsip `klines` 5 menit futures dan spot ada; `metrics` per 5 menit. Perkiraan riwayat 5 menit 10 koin: sekitar 1 GB.
 - Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur.
 
 
