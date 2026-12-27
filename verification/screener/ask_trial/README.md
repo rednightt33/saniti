@@ -105,3 +105,14 @@ the provider's (EXEC.md UD945).
 
 What it taught stands in ERRORS M1507 and EXEC.md (EXEC-SCREENER-SIMPLE, "The stress test"). Three slips are now found by the program and asked for once, whatever the model: an amount in the wrong unit (`slip`), a stock that the question names and the screen has not (`lost`), a ranking that forgot
 the settings of its condition (`unset`). They cost a second call only when they happen.
+
+## What is left out, and conditions joined in part, 27 December 2026 (UD946, `joined.mjs`)
+
+33 questions, their answers written before any was asked ("saham selain bank yang RSI-nya di bawah 40, dan YP atau CC net buy 5 hari", "RSI di bawah 30 dan golden cross, atau breakout", "saham yang tidak ada di radar mana pun", and five that go on from a screen).
+
+| Round | DeepSeek, High | DeepSeek, Low |
+|---|---|---|
+| 1 | 33 of 33; 2.7 s | 33 of 33; 2.4 s |
+
+With these the Screener answers what it had to ask back or to leave out before: in `stress.mjs` and `stress2.mjs` seven such questions have a right answer now in place of "ask" or a reading by eye.
+JOINEDSETS

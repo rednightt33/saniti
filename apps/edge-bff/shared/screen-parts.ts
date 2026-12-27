@@ -12,3 +12,5 @@ export function partsOf(conds: readonly Joined[]): number[][] {
 export const holds = (logic: string, oks: readonly boolean[]): boolean => (logic === 'any' ? oks.every(Boolean) : oks.some(Boolean));
 /** one condition alone is no group: its mark goes */
 export function untied<T extends Joined>(conds: T[]): T[] { const n = new Map<string, number>(); for (const c of conds) if (c.g) n.set(c.g, (n.get(c.g) ?? 0) + 1); for (const c of conds) if (c.g !== undefined && (n.get(c.g) ?? 0) < 2) delete c.g; return conds }
+/** the word beside a stock whose figures want a second look, from the note the service gives it; the note itself is its hint */
+export const markOf = (note: string): string => (!note ? '' : note.startsWith('Last') ? 'No trade' : note.startsWith('Its') ? 'Older data' : 'Check');

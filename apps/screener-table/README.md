@@ -129,6 +129,7 @@ The table on the volume goes on answering after a restart. A change of the formu
 `npm test` (an invented market of 6 stocks in the publisher's files, 121 broker days; about 80 seconds; CI: `backend-tests.yml`):
 - `table.test.ts`: 600 conditions drawn from the whole catalog pass the same stocks, with the same days ago and figures, as the current Screener's own planner
   and formulas (`SEED` and `DRAWS` choose others: 6,000 were run); the two shortcuts equal the formulas on every row; every filter of the catalog has its series.
+- `screen.test.ts`: conditions joined in part, what is left out and a signal that did not appear, against the same worked out by hand from each condition alone (200 invented stocks, half a second).
 - `chat.test.ts`: what the model writes becomes the request the page sends, refusals by the names it wrote, one retry, the call and its failures (no model, no table, one second).
 - `service.test.ts`: a round end to end, the DuckDB file's figures, unchanged files, new files with the broker figures used again, a broken publication, a restart, a
   file that cannot be fetched, the refusals, fifty people at once.

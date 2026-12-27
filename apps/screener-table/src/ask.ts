@@ -33,7 +33,7 @@ export class Questions {
   }
   /** where no stock matches: how many would with one part taken off, the most first, and the part the fewest stocks meet by itself. Counted from the same table, no model is asked */
   private loosen(S: Screener, a: Ask, told: Told) {
-    const parts: Part[] = [...told.stocks, ...told.conds.map(w => ({ k: 'cond', v: w.id, text: w.text }))].map(({ k, v, text }) => ({ k, v, text })); if (parts.length < 2) return {};
+    const tied = new Set(told.groups?.flatMap(g => g.ids)), word = a.logic === 'any' ? ' and ' : ' or ', parts: Part[] = [...told.stocks, ...told.conds.filter(w => !tied.has(w.id)).map(w => ({ k: 'cond', v: w.id, text: w.text })), ...(told.groups ?? []).map(g => ({ k: 'group', v: g.ids.join(','), text: g.same ? `${g.same}: ${g.own.join(word)}` : g.own.join(word) }))].map(({ k, v, text }) => ({ k, v, text })); if (parts.length < 2) return {};
     const count = (b: Ask | null) => b ? S.count(b) : 0, alone = (p: Part) => { let b: Ask | null = { ...a, rank: undefined }; for (const q of parts) if (q !== p) b = b && without(b, q.k, q.v); return count(b) };
     return { loose: parts.map(p => ({ ...p, n: count(without(a, p.k, p.v)) })).filter(x => x.n).sort((x, y) => y.n - x.n), alone: parts.map(p => ({ ...p, n: alone(p) })).sort((x, y) => x.n - y.n)[0] };
   }

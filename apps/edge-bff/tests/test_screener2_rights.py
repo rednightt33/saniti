@@ -156,7 +156,9 @@ def test_without_the_right_to_change_only_what_is_ready_made_is_asked(site, stor
         edit(x)
         return x
     edits = [lambda x: x['conds'][0].update(op='gt' if x['conds'][0]['op'] != 'gt' else 'lt'), lambda x: x['uni'].update(adv=0), lambda x: x['uni'].update(sec=['Energy']),
-             lambda x: x['uni'].update(liquid=True), lambda x: x['conds'].append(OWN), lambda x: x.update(conds=[OWN]), lambda x: x['conds'][0].update(tf='1h'),
+             lambda x: x['uni'].update(liquid=True), lambda x: x['conds'].append(OWN),
+             # stocks left out, and conditions joined in part (UD946)
+             lambda x: x['uni'].update({'not': {'sec': ['Energy']}}), lambda x: x['conds'][0].update(g='g1'), lambda x: x['uni'].update(radar={'S1': 'Loose'}, radar_min=0), lambda x: x.update(conds=[OWN]), lambda x: x['conds'][0].update(tf='1h'),
              lambda x: x['uni'].update(radar={'S1': {'l': 'Loose', 'near': False, 'run': ''}}),
              # what is left out is no filter to the service, not the page's own start
              lambda x: x['uni'].pop('adv'), lambda x: x['uni'].pop('price'), lambda x: x.pop('uni'), lambda x: x.update(uni={}), lambda x: x.update(uni=None),

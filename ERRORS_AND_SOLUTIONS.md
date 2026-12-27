@@ -25641,6 +25641,26 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
+### M1508 — The new Screener: the columns of two brokers under one head, "Net buying % One broker" (found 2026-12-27 by the agent on a mock-up of UD946; on the beta and the live site; fixed on the branch in `FIXSHA`, not deployed)
+
+- **Symptom:** a screen with the same indicator for YP and for CC has two columns that both say "Net buying % One broker": which broker a figure is of cannot be told.
+- **Verified root cause:** two columns of one indicator are told apart by the setting that differs (`page.ts` `shortD`). A broker's code is no setting: the setting is "One broker" in both, so nothing differed and the first setting's words were taken.
+- **General class:** what tells two things apart is looked for in one place, and stands in another. The AI Screener's heads had the same fault (M1506) and were put right there alone.
+- **Solution (permanent):** the broker's code is the word where the setting reads one broker.
+- **Covers:** every indicator with "One broker" (net buying, position, average price, profit and loss). **Not:** two columns that differ in the number they are compared with alone; their figures are the same.
+- **Status:** on the branch; tested by its author only: `test_screener2_browser.py`, a browser at seven widths.
+- **Lesson:** a fault of a head on one page is looked for on the page beside it, which writes its heads itself.
+
+### M1509 — The AI Screener: a stock whose old prices a corporate action has not reached stands first, with nothing to say so (found 2026-12-27 by the agent on a mock-up of UD946; on the beta; fixed on the branch in `FIXSHA`, not deployed)
+
+- **Symptom:** "RSI di bawah 40" begins with PRDA, RSI 6.91 and −82.64% in five days: a split its old prices do not carry yet. The Screener writes "Check" beside such a stock; the AI Screener had it in the row's hint alone, which a phone does not show.
+- **Verified root cause:** the service gives the note with every row; `view.ts` put it into the hint of the row and drew nothing.
+- **General class:** a warning that only a mouse finds. The same note says "No trade" and "Older data".
+- **Solution (permanent):** the Screener's own three marks stand beside the stock, under it on a phone, from one rule for both pages (`shared/screen-parts.ts` `markOf`).
+- **Covers:** every note of a row. **Not:** the order: such a stock is still where its figure puts it; the Screener's filter "Prices not adjusted" is not asked by the AI.
+- **Status:** on the branch; tested by its author only: `view.test.ts`, a browser at 1180, 390 and 360 px.
+- **Lesson:** what makes a figure doubtful is drawn, not hinted.
+
 ### M1507 — The AI Screener: questions read wrong without a word: a part joined by "atau", an amount in the wrong unit, a sector from the model's memory, "big cap" without the largest companies, a stock that was named and left out (found 2026-12-27 by the agent's stress test; the first and the last on the beta too; fixed in `a81cb2412`, on the beta since 2026-12-27, `edge-bff` `6e2a334a` and `screener-table-beta` `976e6ada`)
 
 - **Symptom:** "bullish flag di harian, sektornya leading atau improving" gave every stock that met any one of the three. "Asing jual lebih dari 1,5 triliun" was once written as 1.5 on a figure in billions, "nego > 10 M" as 10 million. "RSI lebih rendah dari BBRI dan sektornya sama" took the sector of BBRI from what the model remembers. "Saham big cap" left out BBCA, BBRI and every other company above Rp 200 trillion. "Net buy asing ANTM 10 hari terakhir berapa" was answered with the highest of the whole market, ANTM nowhere (questions for one stock's figure: five of ten in one round, both levels). "Domestik beli gede-gedean" kept the domestic buyers and ranked by the foreigners (once of six).
@@ -25649,6 +25669,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** a part joined by "atau" is asked back, each alternative as a whole question. `chat.ts` `slip` finds an amount of the question that stands in the screen a whole number of thousands off, and sends it back with the number to write; an amount that was left out is no slip. "of BBRI" stands for the sector or the industry of a stock, and the program takes it from the table. Big is 50 trillion and more. `lost` finds a stock the question names by its code and the screen holds nowhere, and asks for it once. `unset` finds a ranking by an indicator that a condition reads with settings of its own, while the ranking names none, and asks for them once.
 - **Covers:** every figure in rupiah, market cap and value a day; every stock. **Not:** an amount off by something else than thousands; leaving something out ("selain bank"), which the note says (UD946).
 - **Status:** on the beta (`662182eca`, 2026-12-27; the live site does not have the AI Screener); tested by its author only: `chat.test.ts`, the two sets of the stress test.
+- **What the fix broke:** the rule on "kapan" of a sector without a stock was read for "kapan sektor ADRO mulai lebih kuat dari IHSG?" as well (level High, one of one, `sector` run `sc6`): refused though ADRO is named. The rule says now which of the two it is first; fixed on the branch in `FIXSHA`, with UD946.
 - **Lesson:** a question's own numbers can be checked by the program: check them there.
 
 ### M1506 — The AI Screener: columns that did not say what they hold: two under one head, a state told as "Today", a change under the figure's own name (found 2026-12-27 by the agent while building UD943; fixed in `1e1f80f7b`, on the beta since 2026-12-27, `edge-bff` `6e2a334a` and `screener-table-beta` `976e6ada`)

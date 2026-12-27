@@ -30,10 +30,11 @@ edge-bff before it asks and on the answer (`apps/edge-bff/app/screener2_rights.p
 |---|---|
 | `id` | its own name in the request |
 | `i`, `f` | an indicator and one of its filters, as `catalog.json` names them |
-| `op` | number: `gt` `lt` `bt` (between) `no` (not in) `xu` `xd` (crosses above, below); line: `ab` `be` `xu` `xd`; signal: `in` |
+| `op` | number: `gt` `lt` `bt` (between) `no` (not in) `xu` `xd` (crosses above, below); line: `ab` `be` `xu` `xd`; signal: `in`, or `out`: the stocks that have the signal's figure and did not have it in those candles |
 | `v`, `v2` | the numbers, in the unit the catalog shows (`Rp B` = billions) |
-| `n` | for a crossing or a signal: within the last `n` candles of `tf` (trading days on `daily`), 1 (the last one) to 20 |
+| `n` | for a crossing or a signal: within (for `out`: not within) the last `n` candles of `tf` (trading days on `daily`), 1 (the last one) to 20 |
 | `sh` | 0 the value, 5 or 10 its change over that many candles of `tf` |
+| `g` | conditions with the same short name are joined with one another and count as one, the other way than the screen: any of them where `logic` is "all" or "some", all of them where it is "any" (`apps/edge-bff/shared/screen-parts.ts`; UD946). One alone is no group: its `g` is dropped. `need` and `met` count a group once, and the answer has `groups` {g: how many stocks it holds for} |
 | `p` | the settings: the place of each choice, from 0; one left out is the catalog's default. A setting with `len` in the catalog is how far back the indicator looks ("SMA length"); the page puts it with the value (UD926) |
 | `tf` | the candles it reads: `daily` (or left out), `4h`, `1h`, `15m`. Refused for an indicator of `meta.day_only` |
 | `br`, `two`, `pick` | the broker of "One broker", the second length of a line pair, the choice of a signal that has several |
@@ -45,7 +46,8 @@ edge-bff before it asks and on the answer (`apps/edge-bff/app/screener2_rights.p
 those stocks out), `liquid`, `radar_day` (how many result days before the Radar's newest its lists are read: 0 the
 newest; the prices and conditions stay of the newest day) and `radar` {list: pick}. A pick is `{l, near?, run?}`: `l` the level; `near` true for the near misses (one condition short, and not found the
 result day before) in place of the stocks found; `run` `"2"` to `"99"` for those found that many result days in a row or more, `"new"` for their first day, `""` for any number, and none with `near`. A level
-alone (`{"S1": "Standard"}`) is the stocks found. `radar_min` says in how many of the lists chosen a stock must be: 1 in any, 2 in at least two, `null` (or left out) in every one; a number as large as the lists chosen is `null`. `meta` gives `radar_days` (the newest first, up to 20), `radar` (the stocks found on the day asked for, by list and level) and `radar_more` (`near`, `new`, `2`, `3`, `5`).
+alone (`{"S1": "Standard"}`) is the stocks found. `radar_min` says in how many of the lists chosen a stock must be: 1 in any, 2 in at least two, `null` (or left out) in every one; a number as large as the lists chosen is `null`. 0 is in none of them.
+`not` {only?, idx?, sec?, ind?, grp?} leaves stocks out by name or by a list ("selain bank": `{"ind": ["Banks"]}`); a name that is asked for and left out at once is refused; empty lists are dropped, and `not` with them. `meta` gives `radar_days` (the newest first, up to 20), `radar` (the stocks found on the day asked for, by list and level) and `radar_more` (`near`, `new`, `2`, `3`, `5`).
 
 `rank` `{c, dir: "high" | "low", n}` keeps the first `n` (1 to 100) of the stocks that match, by the figure of the condition `c` (its `op` and `v` are not read); the answer then has `rank` `{v, of, bound}`: the last
 stock's figure, how many matched before it, and a round number between the last kept and the next (the same stocks as a condition), and no `near`. An answer with an average of a named group has `avg` `{condition: {v, n}}`.

@@ -94,3 +94,8 @@ body{margin:0}.askp{--c1:var(--sec-financials);--c2:var(--sec-properties-real-es
 @supports(-webkit-touch-callout:none){@media(pointer:coarse){
 .tx{width:calc((100% + 8px)/.8125);transform:scale(.8125);transform-origin:0 0;margin-bottom:calc(var(--tx,32px)*-.1875)}.cp textarea,.cp .hl{font-size:16px;line-height:24.6px;max-height:138px}.cp textarea{min-height:39.4px}
 .hy-s input{flex:none;width:calc((100% - 24px)/.8125);margin-right:calc((100% - 24px)*-.2308);font-size:16px;line-height:24.6px;transform:scale(.8125);transform-origin:0 50%}}}
+/* conditions joined with one another, in one frame; on a phone in as few words as it has room for, and no wider than they are (the user 2026-12-27: "jangan lebar begini, kecilin aja") */
+.uc.any{flex-wrap:wrap;gap:4px;padding:3px;border-radius:10px;background:var(--surface-2);max-width:100%;box-sizing:border-box}.rw{display:inline-flex;align-items:center;gap:6px;min-width:0}.rw em{font-style:normal;color:var(--text-2);padding-right:2px}
+.uc.any:is(.same,.each){display:inline-grid;justify-items:start}.uc.any.same{padding:4px 5px 5px}.uc.any.same>b{font-weight:400;padding:0 3px}.pl{display:flex;flex-wrap:wrap;gap:4px}.uc.any:is(.same,.each) .uc{min-height:24px}
+/* a stock whose figures want a second look: the Screener's own mark */
+.rk{font-style:normal;font-size:11px;font-weight:500;color:var(--amber-tag);margin-left:6px}small>.rk{margin-left:0}
