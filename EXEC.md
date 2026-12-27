@@ -30615,6 +30615,9 @@ standard deviation band, percentile, dan lain sebagainya, itu juga kalau bisa di
   Tidak termasuk: Screener, Backtest, Alert, rasio Top Trader.
 - **Kontrol 27 Des 08:10-09:50 UTC (terjadwal, baca saja):** 20 candle 5 menit berturut-turut, semua koin tersimpan 12-13 detik sesudah ditutup (10, sejak 09:05 UTC 11 dengan HYPE); spot 6-8 dari 7-8 (candle tanpa transaksi tidak punya baris); tidak ada koneksi
   putus, `redis_failed`, `tick_failed` atau peringatan; asset-redis-worker 486 dari 486. CI `main` `38be859d`: 39 dari 39 lulus.
+- **Kontrol 27 Des 11:50 UTC (terjadwal, baca saja):** asset-publisher 11:35 UTC `nothing_new`, tanpa kegagalan (berkas berikutnya sesudah 00:00 UTC). edge-bff: tidak ada peringatan atau kesalahan; `/live/derivatives` belum pernah diminta, jadi indikatornya belum dibuka
+  dengan akun admin. CI `main` `47bd0715`: 39 lulus, `edge-bff (1/2)` masih berjalan; di `2e3e6a5b` bagian itu merah karena kata `paid` di `live_prices.py` (perbaikannya `5bcc909a` di cabang sesi, menunggu go user untuk memasang beta). Beta sejak 11:48 UTC menjalankan
+  `2e3e6a5b` (pemasangan sesi lain, memuat indikator ini).
 - Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur.
 
 
