@@ -20,6 +20,44 @@ Aturan:
 
 Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
+## STRATEGY-ENGINE — mesin yang mendeteksi strategi trading per aset, halaman Strategy Monitor, lalu order otomatis (arah disetujui 2026-12-27; mockup v1 menunggu persetujuan; belum dibangun)
+
+**Kata-kata user (2026-12-27):** "kita akan membuat mesin di mana mesin ini secara spesifik mendeteksi Apakah sebuah aset itu fall terhadap satu
+spesifik trading strategy"; "hype dulu"; "harus disiapkanfor ticker2 lain dan strategi2 lain"; "Setuju, buat mockup" (halaman terpisah); "nanti arahnya
+adalah setiap sinyal ini akan ada automated threading. Kita akan hubungkan ke exchange via API ... Position sizing, stop loss, TP, leverage, dan lain
+sebagainya. Jadi juga disiapkan untuk itu di mesin backend"; "kalau seandainya sinyal di tag, dari sisi kita kirim order langsung ke Exchange".
+Persetujuan mockup bukan go untuk membangun.
+
+**Strategi pertama:** Merah A, C, D, E (`HYPEUSDT_STRATEGIES.md` bagian 8). Uji kecocokan untuk mesin: indikator di `main` dengan candle KuCoin 5 menit
+(1 jam dijumlah dari situ) memberi 50 / 99 / 73 / 31 trade dan $194,02 / $182,28 / $189,45 / $186,58, sama persis dengan dokumen (diukur 2026-12-27 oleh
+pembuatnya saja). Sepuluh hari candle cukup untuk menemukan 46 dari 46 sinyal lama; empat strategi untuk satu aset sekitar 0,02 detik.
+
+**Rancangan (usulan):**
+1. *Mesin deteksi*, layanan sendiri: tiap candle 5 menit selesai, tahap tiap aset x strategi dihitung ulang dari candle. Strategi adalah data (urutan tahap,
+   setelan, stop loss, target); aset adalah daftar. Sinyal ditulis sekali dengan versi strateginya.
+2. *Pengirim order*, layanan terpisah: membaca sinyal dari database, menghitung ukuran, mengirim POST ke exchange, mencocokkan posisi. Tiap strategi: Signals
+   only, Paper, atau Live. Satu id order per sinyal, supaya pengulangan tidak membeli dua kali. Kunci API tanpa hak tarik dana, disimpan hanya di layanan ini.
+3. *Halaman Strategy Monitor*, tab lab (beta, admin). Setelan EDGE Volatile tidak ditampilkan (UD666).
+
+**Stop loss:** aturan strategi menunggu close 1 jam, yang tidak dimiliki exchange. Jadi mesin yang menutup posisi, dan satu stop darurat yang lebih jauh dipasang di
+exchange untuk saat mesin mati (usulan 2,5R; belum diuji). Ukuran posisi = risk / (jarak stop x 1,75), bagian 8.7.
+
+**Riset Railway dan exchange (2026-12-27):**
+- Bisa: layanan yang selalu menyala mengirim HTTPS keluar. IP keluar tetap ada di paket Pro, tetapi bisa dipakai bersama pelanggan lain dan berubah bila region pindah
+  (docs.railway.com/networking/static-outbound-ips). Region: US West, US East, Amsterdam, Singapura (docs.railway.com/deployments/regions). Paket proyek belum dicek.
+- Bybit menolak IP Amerika dan China daratan dengan 403 (bybit-exchange.github.io/docs/v5/guide). Dari kontainer sesi ini `fapi.binance.com` menjawab 451 dan `api.bybit.com`
+  403; OKX, Bitget dan Hyperliquid menjawab data publik. Volume proyek ada di `sfo`, jadi pengirim order untuk Binance atau Bybit tidak bisa di region itu. Belum diuji dari Railway sendiri.
+- Endpoint: Bybit `POST /v5/order/create` (stop loss dan take profit ikut di order yang sama, `orderLinkId`), Binance `POST /fapi/v1/order` dan `/fapi/v1/algoOrder` untuk stop loss dan take
+  profit, Hyperliquid `POST /exchange` (`normalTpsl`, `cloid`, `updateLeverage`).
+- Belum pasti: syarat tiap exchange untuk penduduk Indonesia. Sumber sekunder menyebut situs global Binance dan Bybit ada di daftar blokir OJK; belum dicek ke dokumen OJK.
+
+**Usulan urutan:** deteksi dan halaman, Paper, testnet, lalu Live dengan modal kecil. Tiap langkah menunggu go sendiri. Ukuran kecocokan antar bursa: strategi yang sama di
+candle Bitget memberi expectancy 24-42% lebih rendah daripada di KuCoin.
+
+**Mockup:** `verification/strategy_monitor/mockup/strategy_monitor_mockup_v1.html` (data contoh; dibuat oleh `build.mjs` dari `mock.ts`, `mock.css`, `page.html`).
+
+**Keputusan yang ditunggu:** (1) mockup v1; (2) exchange untuk order (UD960).
+
 ## ASSET-DOOR — dipindah ke `EXEC.md` EXEC-ASSET-DOOR (rencana ditulis 2026-12-17, user: "Oke tulis rencana"; menunggu go)
 
 ## ASSET-DERIVATIVES — dipindah ke `EXEC.md` EXEC-ASSET-DERIVATIVES (go langkah 1 user 2026-12-26: "Go dengan CVD spot", "Daftar OK, lanjut kode")

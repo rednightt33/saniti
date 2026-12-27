@@ -1,0 +1,14 @@
+<div class="mockbar"><b>Mockup, example data</b>
+ <span class="g">Show<span class="seg sm" role="group" aria-label="State shown"><button type="button" data-demo="standby">Standby</button><button type="button" data-demo="buy">Buy signal</button><button type="button" data-demo="idle">Idle</button><button type="button" data-demo="down">Stopped</button></span></span>
+ <span class="g">Assets<span class="seg sm" role="group" aria-label="Assets shown"><button type="button" data-many="0">HYPE</button><button type="button" data-many="1">8 assets</button></span></span>
+ <span class="g">Theme<span class="seg sm" role="group" aria-label="Theme"><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button></span></span></div>
+<main class="page">
+ <header class="head"><div><h1>Strategy Monitor</h1><p>Where each asset stands in each strategy, read every 5 minutes.</p></div><div class="actions"><span id="pills"></span><button class="btn" type="button" id="pause" aria-pressed="false">Pause orders</button><button class="btn" type="button" id="set">Trading settings</button></div></header>
+ <div class="banner" id="banner" role="alert" hidden><span><b>The engine stopped reading at 21:55 WIB.</b> Stages below are from then, and new signals are missed until it is back. Telegram was told at 22:05.</span></div>
+ <section class="main"><div class="left">
+  <div class="card"><div class="card-h"><div class="ttl"><h3>Now</h3><span class="ttl-s" id="now-s"></span></div><div class="seg sm" role="group" aria-label="Stage" id="filter"></div></div><div class="tbl-wrap" id="now"></div></div>
+  <div class="card"><div class="card-h"><div class="ttl"><h3>Open positions</h3><span class="ttl-s">Simulated from the signals</span></div></div><div class="tbl-wrap" id="pos"></div></div>
+  <div class="card acct"><div class="card-h"><div class="ttl"><h3>Paper account</h3><span class="ttl-s">Strategies set to Paper, after fees</span></div></div><div class="card-b"><div id="kpis"></div><div class="eq" id="eq"></div></div></div></div>
+  <div class="card detail" id="detail"><div class="card-h"><div class="ttl"></div><button class="btn sm" type="button" id="term">Open in Terminal</button></div><div class="card-b"><div class="cv"></div><ol class="steps"></ol><div class="plan"></div></div></div></section>
+ <section class="card"><div class="foot-h"><div class="tabs" role="tablist" aria-label="History" id="tabs"><button role="tab" type="button" data-t="signals">Signals</button><button role="tab" type="button" data-t="orders">Orders</button><button role="tab" type="button" data-t="record">Against the backtest</button></div></div><div class="tbl-wrap" id="foot"></div><div class="note2" id="foot-n"></div></section>
+</main><div id="modal"></div><div id="toast"></div>
