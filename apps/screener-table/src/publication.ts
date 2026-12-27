@@ -17,13 +17,16 @@ import { TerminalApi } from '../../screener-worker/src/refresh.ts';
 import { referenceHash, type IndexEntry, type PublicationState, type SnapshotReference } from '../../screener-worker/src/snapshot.ts';
 import { STOCK_LISTS_REASONS, parseStockLists } from '../../screener-worker/src/stocklists.ts';
 import { readCatalog } from './build.ts';
+import { PAST_DAYS } from './past.ts';
 import type { SeriesDef } from './calc.ts';
 import type { Config } from './config.ts';
 import type { Page } from './page.ts';
 import { PAGES, pageInds, type PageDocs } from './pages.ts';
 
-/** the broker days read: the longest series asks for the percentile of the current day among the 120 before it (FL57) */
-export const BROKER_DAYS = 121;
+/** the broker days read: as many as a figure against its own past asks for (past.ts); every other figure reads the newest BASE_DAYS of them (build.ts) */
+export const BROKER_DAYS = PAST_DAYS;
+/** the trade flow of as many days, and the file of 60 days it stands beside until the publisher writes it (UD948) */
+const TRADE = ['tradeflow-long', 'tradeflow'];
 /** the Radar's result days read: as many as its publisher keeps a board of (apps/terminal-publisher/radar.py BOARD_DATES) */
 export const RADAR_DAYS = 20;
 /** `boards`: the newest result day first */
@@ -66,7 +69,7 @@ export class Publication {
   async read(st: PublicationState, held: Record<string, string> | null): Promise<Docs | null> {
     const index = st.xsection ?? {}, defs = this.series, tfs = [...new Set([...defs.flatMap(d => [d.ref, d.lhs, d.rhs, d.now, d.ev]).filter(Boolean).flatMap(r => indicatorTimeframes(r, '').map(x => String(x.timeframe))), ...this.timeframes])].filter(tf => index[`intraday-${tf}`]);
     for (const n of ['price', 'actions']) if (!index[n]) throw new DataError('DATA_UNAVAILABLE', `The publication of ${st.finished_at} names no ${n} file.`, n);
-    const days = Object.keys(index).filter(n => /^broker-\d{4}-\d\d-\d\d$/.test(n)).sort().slice(-BROKER_DAYS), names = ['price', 'actions', ...['mcap', 'tradeflow'].filter(n => index[n]), ...tfs.map(tf => `intraday-${tf}`), ...days];
+    const days = Object.keys(index).filter(n => /^broker-\d{4}-\d\d-\d\d$/.test(n)).sort().slice(-BROKER_DAYS), flow = TRADE.find(n => index[n]), names = ['price', 'actions', ...['mcap', flow ?? ''].filter(n => index[n]), ...tfs.map(tf => `intraday-${tf}`), ...days];
     const ref = await this.refs(), radar = await this.radarIndex(), shown = await this.pageIndexes({ broker: days.at(-1)?.slice('broker-'.length), price: st.price_through }), files: Record<string, string> = { reference: referenceHash(ref), brokers: crypto.createHash('sha256').update(JSON.stringify(ref.brokerList ?? [])).digest('hex'), ...Object.fromEntries([...names.map(n => [n, index[n].sha256]), ...[radar, ...shown.map(x => x[1])].flatMap(x => Object.entries(x)).map(([n, e]) => [n, e.sha256])]) };
     if (held && Object.keys(held).length === Object.keys(files).length && Object.entries(files).every(([n, s]) => held[n] === s)) return null;
     const url = new Map<string, string>(), missing: string[] = [];
@@ -78,8 +81,8 @@ export class Publication {
       // its link may have expired (403) or the bucket be away: a failed round; a file whose content is wrong stays wrong: left out
       try { return await f() } catch (e) { if ((e as DataError).code === 'DATA_UNAVAILABLE' && !this.lenient) throw e; const reason = String((e as Error).message).slice(0, 300); log('warn', 'file_left_out', { name: n, reason }); unreadable.push({ file: n, reason, ...((e as DataError).code === 'DATA_UNAVAILABLE' ? { later: true } : {}) }); return undefined }
     };
-    await link(['price', 'actions', 'mcap', 'tradeflow'].filter(n => names.includes(n)));
-    const price = await doc('price'), actions = await doc('actions'), mcap = index.mcap && await optional('mcap', () => doc('mcap')), tradeflow = index.tradeflow && await optional('tradeflow', () => doc('tradeflow')), broker: BrokerDay[] = [];
+    await link(['price', 'actions', 'mcap', ...TRADE].filter(n => names.includes(n)));
+    const price = await doc('price'), actions = await doc('actions'), mcap = index.mcap && await optional('mcap', () => doc('mcap')), tradeflow = flow && await optional(flow, () => doc(flow)), broker: BrokerDay[] = [];
     // a broker day that cannot be read fails the round: a window with a hole in it would give other figures than the Terminal's
     for (let k = 0; k < days.length; k += 16) { const part = days.slice(k, k + 16); await link(part); broker.push(...await Promise.all(part.map(async n => decodeBrokerDay(await doc(n), n, index[n].sha256)))) }
     const boards = Object.keys(radar).length ? await optional('radar', async () => { const g = await this.pages.grant('radar' as any, Object.keys(radar), n => radar[n] as any), days: any[] = [];

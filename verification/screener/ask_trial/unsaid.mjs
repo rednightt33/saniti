@@ -4,15 +4,16 @@ import { c } from './questions.mjs';
 const w = window => ({ set: [`window=${window}`] }), flow = (op, v, d = '5 days', x = {}) => c('FL58', 'n1', op, v, { ...w(d), ...x }), st = x => c('I15', 'n1', 'below', 40, { tf: '1h', ...x }), rsi = (op, v, x) => c('I13', 'n1', op, v, x);
 const TF = [['trade flow 5 hari yang naik dalam 5 hari terakhir dan stochastic 1 jam di bawah 40', { c: [flow('above', 0, '5 days', { change: 5 }), st()] }]], R = [['saham bank yang RSI-nya di bawah 40', { c: [rsi('below', 40)], s: { industries: ['Banks'] } }]];
 export const Q = [
-  ['x1', 'tradeflow yang negatif extreme diluar std band 5 hari lalu, kemudian naik terus', ['noted'], TF],
-  ['x2', 'tradeflow yang negatif extreme diluar std band 5 hari lalu, kemudian naik terus', ['noted', 'cannot']],
+  // since UD948 the band can be asked: past.mjs reads p19 and p20 by eye
+  ['x1', 'tradeflow yang negatif extreme diluar std band 5 hari lalu, kemudian naik terus', ['screen'], TF],
+  ['x2', 'tradeflow yang negatif extreme diluar std band 5 hari lalu, kemudian naik terus', ['screen']],
   ['x3', 'standard deviation yang dipakai apa?', ['above'], TF],
-  ['x4', 'trade flow di luar 2 standar deviasi dari biasanya', ['noted', 'cannot']],
+  ['x4', 'trade flow di luar 2 standar deviasi dari biasanya', ['1 day', '5 days'].map(d => ({ c: [flow('outside', 2, d, { past: 'sd', within: 1 })] }))],
   ['x5', 'RSI-nya pakai periode berapa?', ['above'], R],
   ['x6', 'trade flow-nya dihitung berapa hari?', ['above'], TF],
   ['x7', 'saham yang volumenya meledak 3 hari lalu, habis itu turun terus tiap hari', ['noted']],
   ['x8', 'saham RSI di bawah 40 yang ex dividen minggu depan', ['noted', 'cannot']],
-  ['x9', 'net buy asing di luar 2 standar deviasi', [{ c: [c('lb_unusual', 'n1', 'outside', -2, { v2: 2 })] }, { c: [c('lb_unusual', 'n1', 'above', 2)] }]],
+  ['x9', 'net buy asing di luar 2 standar deviasi', [{ c: [c('lb_unusual', 'n1', 'outside', -2, { v2: 2 })] }, { c: [c('lb_unusual', 'n1', 'above', 2)] }, ...['1 day', '5 days'].map(d => ({ c: [c('FL11', 'n1', 'outside', 2, { set: ['who=Foreign', `window=${d}`], past: 'sd', within: 1 })] }))]],
   ['x10', 'saham yang MACD-nya di luar 2 standar deviasi setahun', ['noted', 'cannot']],
   ['x11', 'kenapa cuma pakai 5 hari?', ['above'], TF],
   ['x12', 'syarat apa saja yang dipakai?', ['above'], R],

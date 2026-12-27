@@ -375,7 +375,7 @@ HEALTH_STAGES = {
 }
 HEALTH_FILES = {
     "price": "harga lintas-saham (Screener)", "actions": "aksi korporasi lintas-saham (Screener)",
-    "tradeflow": "trade flow lintas-saham (Screener)", "trade_flow": "file trade flow per saham",
+    "tradeflow": "trade flow lintas-saham (Screener)", "tradeflow-long": "trade flow lintas-saham, 160 hari (Screener)", "trade_flow": "file trade flow per saham",
     "tickers": "daftar saham", "brokers": "daftar broker", "logos": "daftar logo",
 }
 ERROR_CLASS = re.compile(r"^[A-Za-z_][A-Za-z0-9_.]{0,80}$")

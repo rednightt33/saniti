@@ -62,7 +62,7 @@ Modes (TERMINAL_PUBLISH_MODE, or the first argument):
                 or corporate actions changed from the changed date), broker-range the range's stocks from TERMINAL_FROM,
                 backfill writes every built stock's file again; nothing before migration 20261215_100 is applied.
   trade_flow    EXEC-TRADE-FLOW-IND (trade_flow.py): every stock's trade flow files (dataset `trade_flow`, one a year, from
-                public."IDX_Stock_Flow_Daily") and the Screener's `tradeflow` file, whatever their stamp (the first fill,
+                public."IDX_Stock_Flow_Daily") and the Screener's `tradeflow` and `tradeflow-long` files, whatever their stamp (the first fill,
                 a repair: about 0.9 M rows, 7,000 files); daily writes the ticker-years whose stamp changed, backfill
                 every one. Nothing is published before migration 20261224_100 is applied and the publisher's role can
                 read the table (state.json `trade_flow_through` stays null: the indicators that read it say so).
@@ -741,7 +741,8 @@ XSECTION_REBUILT_BY = {'price': ('daily', 'backfill', 'packs'),
                        'actions': ('daily', 'backfill', 'packs', 'events'),
                        'mcap': ('daily', 'backfill', 'packs'),
                        # EXEC-TRADE-FLOW-IND: every stock's trade flow of the Screener's window (trade_flow.py)
-                       trade_flow.XSECTION: ('daily', 'backfill', 'packs', 'trade_flow')}
+                       trade_flow.XSECTION: ('daily', 'backfill', 'packs', 'trade_flow'),
+                       trade_flow.LONG: ('daily', 'backfill', 'packs', 'trade_flow')}
 # EXEC-MCAP M5-4 (the user 2026-12-14: MC1 "1A", MC7 "pakai batas prototipe", "Bangun sektor dan screener dulu"): the
 # `mcap` xsection file, each stock's market cap at the newest final market date (public.stock_market_cap, migration
 # 20261214_004: the newest row of the 20 market sessions that holds one) and its newest free float. The Screener screens
@@ -823,6 +824,8 @@ INTRADAY_QUALITY_STAMP_SQL = ('SELECT timeframe, count(*), max(checked_at)::text
 # K1: the Screener's window, the newest 60 broker dates (the screener-worker reads those of the index, broker.ts
 # brokerWindow; the actions file's basis column covers them)
 BROKER_DAY_SESSIONS = 60
+# the trade flow files and how many sessions each holds
+TRADE_FLOW_FILES = {trade_flow.XSECTION: BROKER_DAY_SESSIONS, trade_flow.LONG: trade_flow.LONG_SESSIONS}
 # EXEC-BROKER-PNL BP-SVC (the user 2026-12-05: "Jalankan servis opsi C"): the files cover every broker date from the
 # Broker P&L's first session (broker_pnl.SESSIONS_FROM, CONTRACT 1B), so the broker-pnl-worker reads any Custom range from
 # files; the screener-worker still reads only the newest BROKER_DAY_SESSIONS of them
@@ -2298,22 +2301,22 @@ class Publisher:
         return (xsection_price_doc(columns, tickers), len(columns['t']), as_of,
                 {'tickers': len(tickers), 'packs_republished': len(repaired), 'republished': repaired[:20]})
 
-    def xsection_tradeflow(self, kind, previous=None, present=None):
-        """EXEC-TRADE-FLOW-IND: the `tradeflow` file (trade_flow.xsection_doc): the newest BROKER_DAY_SESSIONS dates of the
-        trade flow table, for the stocks the publication holds; as_of its newest date. XsectionSkipped before migration
+    def xsection_tradeflow(self, name, kind, previous=None, present=None):
+        """EXEC-TRADE-FLOW-IND: the `tradeflow` file (trade_flow.xsection_doc), or `tradeflow-long` (UD948): the newest
+        dates of the trade flow table, as many as TRADE_FLOW_FILES says, for the stocks the publication holds; as_of its newest date. XsectionSkipped before migration
         20261224_100 or while the table is empty."""
         if not trade_flow.available(self.conn):
             raise XsectionSkipped(trade_flow.UNAVAILABLE)
         # a daily run on a table whose stamps are the last run's keeps the file it indexed (its object still listed):
         # nothing is read or encoded again
-        e = (previous or {}).get(trade_flow.XSECTION)
+        e = (previous or {}).get(name)
         if self.trade_unchanged and e and (present is None or e['key'][len(PREFIX) + 1:] in present):
             raise XsectionSkipped('unchanged since the last run')
-        dates = [r[0] for r in self.conn.execute(trade_flow.XSECTION_DATES_SQL, (BROKER_DAY_SESSIONS,)).fetchall()]
+        dates = [r[0] for r in self.conn.execute(trade_flow.XSECTION_DATES_SQL, (TRADE_FLOW_FILES[name],)).fetchall()]
         if not dates:
             raise XsectionSkipped('the trade flow table has no row')
         rows = [r for r in self.conn.execute(trade_flow.XSECTION_SQL, (dates[-1],)).fetchall() if kind.get(r[0]) == 'stock']
-        doc = trade_flow.xsection_doc(SCHEMA_VERSION, rows, dates[0].isoformat(), len(dates))
+        doc = trade_flow.xsection_doc(SCHEMA_VERSION, rows, dates[0].isoformat(), len(dates), name)
         return doc, len(rows), dates[0].isoformat(), {'sessions': len(dates), 'tickers': len({r[0] for r in rows})}
 
     def xsection_mcap(self, kind):
@@ -2375,8 +2378,8 @@ class Publisher:
             doc, rows, as_of, info = self.xsection_price(kind, touched)
         elif name == 'mcap':
             doc, rows, as_of, info = self.xsection_mcap(kind)
-        elif name == trade_flow.XSECTION:
-            doc, rows, as_of, info = self.xsection_tradeflow(kind, previous, present)
+        elif name in TRADE_FLOW_FILES:
+            doc, rows, as_of, info = self.xsection_tradeflow(name, kind, previous, present)
         else:
             doc, rows, as_of, info = self.xsection_actions(kind, through['events'], previous)
         body, sha = encode(doc)
@@ -3150,8 +3153,8 @@ class Publisher:
                                    else state.get('trade_flow_through')),
             # publisher-private: the stamps' digest the indexed `tradeflow` file was built from (kept as it was when the
             # file failed or was not built by this run, so the next daily run builds it)
-            'trade_flow_stamp': (self.trade_stamp if self.trade_stamp and trade_flow.XSECTION in self.xsection
-                                 and trade_flow.XSECTION not in self.xsection_failed else state.get('trade_flow_stamp')),
+            'trade_flow_stamp': (self.trade_stamp if self.trade_stamp and all(n in self.xsection and n not in self.xsection_failed
+                                                                                         for n in TRADE_FLOW_FILES) else state.get('trade_flow_stamp')),
             'broker_behind_sessions': self.broker_behind,
             'window': [self.first_year, self.last_year], 'price_first_year': self.price_first_year,
             'broker_first_year': self.broker_first_year, 'last_mode': mode, 'xsection': self.xsection,
@@ -3994,11 +3997,11 @@ def verify_xsection(conn, bucket, kind, pack_sha):
             if columnar(rows, ACTION_COLUMNS) != {c: doc[c] for c in ACTION_COLUMNS}:
                 problems.append('the rows differ from SQL')
             problems += action_basis_problems(doc, lambda t: events_basis_rows(bucket, t))   # EXEC-PRICE-DISTORTION D-5
-        elif name == trade_flow.XSECTION:
+        elif name in TRADE_FLOW_FILES:
             # EXEC-TRADE-FLOW-IND: the file's rows are the rows SQL gives now for its sessions and the published stocks
-            dates = [r[0] for r in conn.execute(trade_flow.XSECTION_DATES_SQL, (doc.get('sessions') or BROKER_DAY_SESSIONS,)).fetchall()]
+            dates = [r[0] for r in conn.execute(trade_flow.XSECTION_DATES_SQL, (doc.get('sessions') or TRADE_FLOW_FILES[name],)).fetchall()]
             rows = [r for r in conn.execute(trade_flow.XSECTION_SQL, (dates[-1],)).fetchall() if r[0] in stocks] if dates else []
-            want = trade_flow.xsection_doc(SCHEMA_VERSION, rows, dates[0].isoformat() if dates else None, len(dates))
+            want = trade_flow.xsection_doc(SCHEMA_VERSION, rows, dates[0].isoformat() if dates else None, len(dates), name)
             if {c: doc.get(c) for c in trade_flow.XSECTION_COLUMNS} != {c: want[c] for c in trade_flow.XSECTION_COLUMNS}:
                 problems.append('the rows differ from SQL')
         elif BROKER_DAY_NAME.fullmatch(name):

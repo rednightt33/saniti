@@ -25,11 +25,20 @@ PROFILE = 'strict'                                  # the page's first profile, 
 TIMEOUT = 20
 # the stages a condition can ask for (apps/screener-table/src/patterns.ts); a pattern that ended another way is no longer one to find
 KEPT = ('forming', 'awaiting', 'confirmed', 'reached')
+# the lines Pattern Scan's own chart draws (pattern_scan/src/model.ts DRAWN_LINES; tests/test_ai_screener.py compares them)
+DRAWN = ('pole', 'upper', 'lower', 'neckline')
+
+
+def shape_of(row):
+    """What a pattern looks like on the chart (UD957): [its first bar, the bar it broke out on or None, [[role, bar, price, bar, price], ...]]."""
+    at = lambda p: [p.get('t'), p.get('price')]  # noqa: E731
+    return [row.get('t_start'), row.get('t_confirmed'), [[x['role'], *at(x.get('a') or {}), *at(x.get('b') or {})] for x in row.get('lines') or []
+                                                         if isinstance(x, dict) and x.get('role') in DRAWN]]
 
 
 def short_rows(result):
-    """A stored result's patterns as the service takes them: [ticker, type, stage, breakout, target, to_breakout, age_bars]."""
-    return [[r.get('ticker'), r.get('type'), r.get('stage'), r.get('breakout'), r.get('target'), r.get('to_breakout'), r.get('age_bars')]
+    """A stored result's patterns as the service takes them: [ticker, type, stage, breakout, target, to_breakout, age_bars, shape]."""
+    return [[r.get('ticker'), r.get('type'), r.get('stage'), r.get('breakout'), r.get('target'), r.get('to_breakout'), r.get('age_bars'), shape_of(r)]
             for r in result.get('patterns') or [] if isinstance(r, dict) and r.get('stage') in KEPT]
 
 
