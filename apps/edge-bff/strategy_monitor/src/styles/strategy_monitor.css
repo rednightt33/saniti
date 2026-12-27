@@ -3,4 +3,5 @@
 @import '../../../pattern_scan/src/styles/pattern_scan.css';
 @import '../../../shared/legend.css';
 @import '../../../shared/even-gaps.css';
+@import '../../../shared/telegram-link.css';
 @import './page.css';

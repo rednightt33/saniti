@@ -86,3 +86,9 @@ table.su td{height:52px}table.su td.ht{position:relative;padding-bottom:6px;bord
 @media (min-width:761px){@container (max-width:740px){.cdl li{grid-template-columns:20px minmax(0,1fr) max(78px,var(--nv,0px)) max(100px,var(--nd,0px)) 64px}}}
 .dialog.setg:focus{outline:none}.setg>.ferr{padding:0 24px 12px}
 @media (max-width:760px){.setg>.ferr{padding:0 16px 12px}.sr .out::before{content:"At a 1% stop: ";color:var(--text-3)}}
+
+/* the chat the messages go to (telegram.ts), after the Alerts page's row; the link window lies over the settings */
+.tgr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg);font-size:13px}.tgr .who{flex:1 1 200px;min-width:0}.tgr strong{display:block;font-weight:600;overflow-wrap:anywhere}.tgr .who span{font-size:12px;color:var(--text-3);text-wrap:pretty}.tgr .who span.neg{color:var(--red-tag)}.tgr .acts{display:flex;flex-wrap:wrap;gap:8px}#tg .ferr{margin-top:8px}
+.over{position:relative;z-index:60}.dialog.lk{width:min(440px,calc(100vw - 32px))}.dialog.lk:focus{outline:none}.lk .wh{align-items:center;padding:14px 16px 14px 24px}.lk .bd{padding:16px 24px}.lk .fo{padding:12px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+#tgn{cursor:pointer;border:0;font-family:inherit}#tgn:hover{filter:brightness(.97)}
+@media (max-width:760px){.lk .bd{padding:16px}.tgr .acts{flex:1 1 100%}}

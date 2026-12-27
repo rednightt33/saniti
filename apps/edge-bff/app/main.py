@@ -45,6 +45,7 @@ from .broker_pnl import BrokerPnl
 from .leaderboard import Leaderboard
 from .pattern_scan import PatternScan
 from .strategy import Strategy
+from .telegram_alerts import SIGNALS, TelegramAlerts
 from .volatile import Volatile
 from .watchlist import Watchlist
 from .radar import Radar
@@ -346,7 +347,8 @@ def create_app(settings=None, store=None, orc=None):
     leaderboard = Leaderboard(settings, overview)       # EXEC-LEADERBOARD (and the Overview files, under leaderboard.view)
     pattern_scan = PatternScan(settings, store)         # EXEC-CHART-PATTERNS F3, CP55 B-CP57, PS-R13: the pattern-worker, stored results, the scheduled scans
     # EXEC-STRATEGY-ENGINE: the strategy-worker's answers, the paper trades and their messages (the configured owner's Telegram)
-    strategy = Strategy(settings, store, alerts.telegram, lambda: auth.configured_owner())
+    signals = TelegramAlerts(settings, store, purpose=SIGNALS)            # UD970: the signals' own bot; without its token the alert bot carries them
+    strategy = Strategy(settings, store, signals if signals.ready else alerts.telegram, lambda: auth.configured_owner())
     screener2 = Screener2(settings)                     # EXEC-SCREENER-SIMPLE stage 3: the screener-table service
     pattern_table = PatternTable(screener2.service, pattern_scan.results)     # UD929: Pattern Scan's rows, handed to that service
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
@@ -441,6 +443,8 @@ def create_app(settings=None, store=None, orc=None):
         # EXEC-STRATEGY-ENGINE: the exchange with the strategy-worker (none without it, nor where the tab is not served: one engine, one account)
         if strategy.start_loop():
             started['tasks'].append(asyncio.create_task(strategy.loop.run()))
+            if signals.ready:                                   # a site without the engine never takes the bot's webhook
+                started['tasks'].append(asyncio.create_task(signals.run()))
         # UD929: the newest scans given to screener-table, by every site that serves Pattern Scan (the same stored scans: the second to look finds nothing to send)
         if settings.screener_table_url and pattern_scan.served():
             started['tasks'].append(asyncio.create_task(pattern_table.run()))
@@ -541,6 +545,7 @@ def create_app(settings=None, store=None, orc=None):
         if alerts.loop:
             alerts.loop.stop()
         alerts.telegram.stop()
+        signals.stop()
         alert_watch.stop()
         table_watch.stop()
         if pattern_scan.loop:
@@ -576,6 +581,7 @@ def create_app(settings=None, store=None, orc=None):
         await alert_watch.aclose()
         await table_watch.aclose()
         await alerts.telegram.aclose()
+        await signals.aclose()
         await sender.aclose()
         password_work.close()
 
@@ -1184,6 +1190,7 @@ def create_app(settings=None, store=None, orc=None):
     pattern_scan.routes(app, auth)           # EXEC-CHART-PATTERNS F3, CP56: /api/pattern-scan/v1 (pattern_scan.view)
     screener2.routes(app, auth)              # EXEC-SCREENER-SIMPLE stage 3: /api/screener2/v1 (screener2.view and its rights, app/screener2_rights.py)
     ai_screener.routes(app, auth, screener2, store, pattern_scan.candles)     # EXEC-SCREENER-SIMPLE UD929: /api/ai-screener/v1 (ai_screener.view; lab: the beta's admin)
+    signals.hook(app)
     strategy.routes(app, auth)               # EXEC-STRATEGY-ENGINE: /api/strategy/v1 (strategy_monitor.view; lab: the beta's admin)
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
     # 3e, the example mode (user 2026-11-21; ERRORS M527): /api/v1/examples/<tab>, for <tab>.example, visitors too

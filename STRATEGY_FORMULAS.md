@@ -4,7 +4,7 @@ Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab 
 koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
 rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
 
-<!-- explained-for: strategy-worker/src=fb3b9fd1054b2baed6e5866dbe7c8750, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=8829efbfcb59174eba2d1990c15aa0eb -->
+<!-- explained-for: strategy-worker/src=fb3b9fd1054b2baed6e5866dbe7c8750, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=f00ccaa89a000fb2e35afa77bb8e211d -->
 
 ## 1. Dari mana angkanya datang
 
@@ -80,6 +80,7 @@ total rugi. Di bawah 30 trade belum bisa dinilai, dan hasil ke depan biasanya le
 
 - TradingView kadang memperbaiki candle lama. Sinyal yang sudah tersimpan **tidak ditulis ulang**: barisnya tetap, trade-nya tetap diikuti dari harganya sendiri, dan selisihnya ditandai.
 - Candle terakhir lebih tua dari 15 menit: halaman menulis "Stopped" dan Telegram diberi tahu sekali, lalu sekali lagi saat mesin jalan kembali. Umur candle dibaca dari database, jadi tetap diberi tahu walau EDGE atau mesinnya baru dinyalakan ulang.
+- Pesan Telegram dikirim ke satu chat: chat yang disambungkan dari Trading settings halaman ini. Kalau belum ada chat yang tersambung, atau botnya diblokir, halaman menampilkan "Link Telegram" di bagian atas. Pesan yang lahir selama itu tidak dikirim belakangan; sinyalnya sendiri tetap tersimpan dan terlihat di halaman.
 - Mesin atau sumber candle langsung tidak menjawab, tetapi candle terakhir belum setua itu: halaman menulis "Waiting", bukan "Live".
 - Candle yang sudah dibaca tidak pernah mundur. Kalau sumber candle langsung mati, mesin memakai candle dari berkas terbit begitu ada yang lebih baru.
 - Strategi yang baru ditambahkan atau naik versi mulai dihitung sejak saat itu. Sinyal sebelumnya tidak ditulis sebagai "seen late".
@@ -132,6 +133,6 @@ Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; janga
 |---|---|
 | `strategy-worker/src` | `fb3b9fd1054b2baed6e5866dbe7c8750` |
 | `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
-| `app/strategy.py` | `8829efbfcb59174eba2d1990c15aa0eb` |
+| `app/strategy.py` | `f00ccaa89a000fb2e35afa77bb8e211d` |
 
 <!-- strategy-live:end -->

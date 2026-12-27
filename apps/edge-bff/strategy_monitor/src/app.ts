@@ -12,8 +12,9 @@ import { Said } from './api.ts';
 import { makeChart, type View } from './chart.ts';
 import { ended, health, hhmm, howNear, left, ordersOf, overFar, sg, stamp, ud, usd, usdSigned, whyNot, type Order } from './model.ts';
 import { openSettings } from './settings.ts';
+import { openLink, telegramRow } from './telegram.ts';
 import { esc, markRow, sorted, table, wireHeads, wireRows, type Col } from './tables.ts';
-import type { Api, BarsAnswer, ChartAnswer, CondRow, Past, Row, Side, State, Ticker, Trade } from './types.ts';
+import type { Api, BarsAnswer, ChartAnswer, CondRow, Past, Row, Side, State, Telegram, Ticker, Trade } from './types.ts';
 import { grid, LINE, setupView, tradeView } from './view.ts';
 
 export const POLL_MS = 5000;
@@ -162,7 +163,7 @@ export function start(api: Api) {
   function head_() {
     const h = health(S!), ok = h.ok && !refused, p = $('#pill'); p.className = `pill ${ok ? h.late ? 'warn' : 'pos' : 'neg'}`; p.title = refused || (ok ? h.late : ''); p.innerHTML = `<span class="dot"></span>${refused ? signedOut ? 'Signed out, last candle' : 'No answer, last candle' : ok ? h.late ? 'Waiting, last candle' : 'Live, candle' : h.candle === null ? 'Starting' : 'Stopped, last candle'}${h.candle === null ? '' : ` ${hhmm(h.candle)} WIB`}`;
     // one answer that fails is not told; a session that ended, or a page without an answer for 15 seconds, is
-    const cut = signedOut || misses > 2, b = $('#banner'); b.hidden = !cut && (h.ok || h.candle === null); b.innerHTML = cut ? esc(refused) : '<b>The engine stopped.</b> What you see is from its last candle, and new signals are missed until it is back.'; $('#pz').hidden = !S!.paused; $('#pauseT').textContent = S!.paused ? 'Resume orders' : 'Pause orders'; $('#pause use').setAttribute('href', S!.paused ? '#i-play' : '#i-pause'); $('#pause').setAttribute('aria-pressed', String(S!.paused));
+    const cut = signedOut || misses > 2, b = $('#banner'); b.hidden = !cut && (h.ok || h.candle === null); b.innerHTML = cut ? esc(refused) : '<b>The engine stopped.</b> What you see is from its last candle, and new signals are missed until it is back.'; $('#pz').hidden = !S!.paused; $('#tgn').hidden = !(S!.telegram === 'none' || S!.telegram === 'blocked') || !Object.values(S!.settings.telegram).some(Boolean); $('#pauseT').textContent = S!.paused ? 'Resume orders' : 'Pause orders'; $('#pause use').setAttribute('href', S!.paused ? '#i-play' : '#i-pause'); $('#pause').setAttribute('aria-pressed', String(S!.paused));
     const nb = S!.rows.filter(r => r.signal).length; $('#cntS').textContent = nb ? `${nb} buy` : String(S!.rows.filter(r => r.stage > 0).length); $('#cntS').classList.toggle('go', nb > 0); $('#cntT').textContent = String(S!.running.length);
   }
   function controls() {
@@ -191,11 +192,13 @@ export function start(api: Api) {
       asking = false } timer = window.setTimeout(poll, S ? POLL_MS : 2000);
   }
   let back: HTMLElement | null = null;
+  const chat = (t: Telegram) => { if (!S) return; S = { ...S, telegram: !t.available ? 'off' : t.link ? t.link.status : 'none' }; head_() };
   document.addEventListener('click', e => { const q = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!q || !S || $('#modal').contains(q)) return; const d = q.dataset;
     if (d.t) { st.tab = d.t as Tab; draw() } else if (d.l) { st.low = d.l as Low; drawLow() } else if (q.id === 'bSk') { st.skipped = !st.skipped; const had = st.trade; drawTrades(); if (had !== st.trade) void chosen() } else if (d.clear) { st.show = st.dir = 'all'; st.q = ''; $<HTMLInputElement>('#q').value = ''; draw() }
     else if (d.g) { const [k, v] = d.g.split(':'); if (k === 'tf') { st.tf = +v; controls(); chart.tf(st.tf) } else { (st as any)[k] = v; controls(); const had = st.sel; drawSetups(); if (had !== st.sel) void chosen() } }
     else if (q.id === 'pause') { const to = !S.paused; q.toggleAttribute('disabled', true); api.pause(to).then(a => { S = { ...S!, ...a }; head_(); toast(to ? S.running.some(t => t.status === 'entering') ? 'No new trade is opened, but the signal taken already is still bought.' : 'No new trade is opened. Open trades keep their stop and target.' : 'New trades are opened again') }, (x: Error) => toast(x.message)).finally(() => q.toggleAttribute('disabled', false)) }
-    else if (q.id === 'set') { back = q; const at = S.revision; openSettings($('#modal'), S.setups, S.settings, async s => { const a = await api.save(s, at); S = { ...S!, ...a }; draw(); toast('Settings saved') }, () => back?.focus()) }
+    else if (q.id === 'set') { back = q; const at = S.revision; openSettings($('#modal'), S.setups, S.settings, async s => { const a = await api.save(s, at); S = { ...S!, ...a }; draw(); toast('Settings saved') }, () => back?.focus(), at_ => telegramRow(at_, api, chat, toast)) }
+    else if (q.id === 'tgn') { q.toggleAttribute('disabled', true); api.telegram().then(t => { chat(t); if (S!.telegram !== 'linked') openLink(api, t.bot, n => { chat(n); toast('Telegram is linked') }, toast) }, (x: Error) => toast(x.message)).finally(() => q.toggleAttribute('disabled', false)) }
     else if (q.id === 'bOpen') { const r = st.tab === 'setups' ? S.rows.find(x => rowId(x) === st.sel) : allTrades().find(x => String(x.id) === st.trade); if (r) api.terminal(r.ticker) } });
   $<HTMLInputElement>('#q').oninput = e => { if (!S) return; st.q = (e.target as HTMLInputElement).value; const had = st.sel; drawSetups(); if (had !== st.sel) void chosen() };
   makeSplit($('#wk'), $('#dummy'), $('#splV'), $('#dummyS'), (_, rests) => { if (rests && S) { if (st.tab === 'setups') { drawSetups(); const r = S.rows.find(q => rowId(q) === st.sel); if (r) drawScore(r) } else drawTrades() } }, SPLIT);
