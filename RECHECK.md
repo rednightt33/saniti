@@ -277,7 +277,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-indicators` | I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid | `c0aa4ad32` | live |
 | Situs live setara beta | `feature/live-parity-engine-lock` | The engines of both sites locked to branch `live` | `076d62e53` | live |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-signals-bot` | The strategy signals' own Telegram bot | `20ecbd693` | beta |
-| AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | branch |
+| AI Trader: the indicator sheet of the coins (a private service) | `feature/asset-indicator-worker` | Every EDGE indicator of a coin per timeframe, beside its own last 30 days | `747dd2d27` | beta |
 | AI Trader: the gateway (a service with a public address) | `feature/ai-gateway` | The one door of the AI traders: reads the sheets, keeps the journal | `2177d146b` | branch |
 
 ## Menunggu uji ulang: 1364 item
@@ -637,7 +637,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Backtest: tripwire rilis indikator (ERRORS M553) | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
 | Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 39 | 0 | 39 | 0 | 0 | 0 |
 | Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE | 2 | 0 | 2 | 0 | 0 | 0 |
-| AI Trader: the indicator sheet of the coins (a private service) | EXEC-AI-TRADER | 1 | 0 | 0 | 1 | 0 | 0 |
+| AI Trader: the indicator sheet of the coins (a private service) | EXEC-AI-TRADER | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3762,7 +3762,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1542` | The leaner indicator worker read no coin: a contract's file with no row in the window lost its times | `7594f4f09` | branch | M1542 | 0 |
+| `errors/M1542` | The leaner indicator worker read no coin: a contract's file with no row in the window lost its times | `7594f4f09` | beta | M1542 | 0 |
 
 ## Hitungan per status
 

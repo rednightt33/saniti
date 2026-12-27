@@ -9,7 +9,8 @@
 - **`0efca979`**, SUCCESS 21:50 UTC, failed on every coin for six minutes and tried again at every look, 0.8 of a processor (M1542). `/health` answers 200 with no sheet, so Railway called it healthy; the processor's curve and the log showed it. Nobody reads the service yet. Its upload was also of a commit without 5
   newer commits of `main` (none changes a file of its image); `eb219dcb` holds them.
 - **Its figures, from inside** (`verification/ai_trader/stage1/check_lean.log`, orc-test-runner `7e2620ed`): PASS, 27 of 27, on `eb219dcb`. From 22:02 to 22:14 UTC: 296 MB on average and 0.11 of a processor, about $5 a month in place of $7.5.
-- **`main`:** brings the worker, `terminal/src/data/derivativeRows.ts` (the pure part of the contract's rows, moved out of `derivatives.ts` without a change), terminal-api's list of service accounts and the records. The beta (`edge-bff`) deploys from it and looks the same; terminal-api is a CLI upload and stays.
+- **`main` `62e639198`, the beta (`edge-bff` `127e537f`)** SUCCESS 22:31 UTC (it was `bc510056f`); `/ready` and `/terminal` answer 200, no error in its log; every other service skipped it. Before it: the generated-file tests on the merged result (the Screener's registry took 18 minutes), terminal-api 74, the
+  worker 39, the contract's 31 of the Terminal, its type check. It brings the worker, `terminal/src/data/derivativeRows.ts` (the pure part of the contract's rows, moved out of `derivatives.ts` without a change), terminal-api's list of service accounts and the records. The beta (`edge-bff`) deploys from it and looks the same; terminal-api is a CLI upload and stays.
 - **What the live site sees:** nothing. **Rollback:** the worker to `c139b739`; the beta to the commit before.
 
 ## 2026-12-27 — EXEC-AI-TRADER stage 1: the new private service `asset-indicator-worker` `c139b739` in `dev`, `terminal-api` `501317b7`
