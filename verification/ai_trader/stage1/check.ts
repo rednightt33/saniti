@@ -23,10 +23,13 @@ for (const [ticker, d] of Object.entries<any>(data)) for (const [tf, series] of 
 }
 // 2. the contract's indicators as the sheet reads them now: from the database's 5 minutes, which its live service writes itself
 for (const [ticker, d] of Object.entries<any>(data)) for (const tf of ['5m', '15m', '1h']) {
-  const f = d.sheet.frames.find((x: any) => x.tf === tf), s = TF_S[tf], open = f.closed_at - s, from = d.contract[0][0] - d.contract[0][0] % s + s, t: number[] = []; for (let x = from; x <= open; x += s) t.push(x);
-  const rows = new Rows(s); rows.addLive(d.contract.filter((r: any) => r[0] < f.closed_at), null); const fig = { ...(rows.on(t, false) as any), step: s, lsBefore: [] }, b = { t, o: fig.c, h: fig.c, l: fig.c, c: fig.c, v: t.map(() => 0) } as any;
+  const f = d.sheet.frames.find((x: any) => x.tf === tf), s = TF_S[tf], open = f.closed_at - s, stored = d.price[tf].map((r: number[]) => r[0]), end = stored.at(-1);
+  // the coin's own candles; and at 5 minutes no further back than the published files, which begin with the month before this one
+  const month = new Date(open * 1000), begin = tf === '5m' ? Date.UTC(month.getUTCFullYear(), month.getUTCMonth() - 1, 1) / 1000 : 0, first = Math.max(begin, d.contract[0][0] - d.contract[0][0] % s + s);
+  const all = [...stored, ...d.live_t[tf].filter((x: number) => x > end)].filter((x: number) => x <= open), t = all.filter((x: number) => x >= first).slice(-(tf === '5m' ? 11640 : 1e9));
+  const rows = new Rows(s); rows.addLive(d.contract.filter((r: any) => r[0] < f.closed_at && r[0] >= begin), { t: d.paid.map((r: any) => r[0]), rate: d.paid.map((r: any) => r[1]), h: d.paid.map((r: any) => r[2]) }); const fig = { ...(rows.on(t, false) as any), step: s, lsBefore: rows.ratiosBefore(t[0]) }, b = { t, o: fig.c, h: fig.c, l: fig.c, c: fig.c, v: t.map(() => 0) } as any;
   const got = readAll(CONTRACT, compute({ tf, bars: b, contract: fig, frames: {}, yearBars: 1 }, CONTRACT), b, tf); let n = 0, ranks = 0; const off: string[] = [];
-  for (const x of CONTRACT) for (const o of got.get(x.key) ?? []) { const w = f.readings[x.key]?.[o.k], r = o.r as any; if (!w || o.kind === 'line' || x.key === 'dv_funding' && o.k === 'paid') continue;
+  for (const x of CONTRACT) for (const o of got.get(x.key) ?? []) { const w = f.readings[x.key]?.[o.k], r = o.r as any; if (!w || o.kind === 'line') continue;
     // the newest reading may have come to the database after the worker read it, or the other way round: only readings of the same candle are compared
     if ((w.late ?? 0) !== (r.late ?? 0)) continue;
     for (const k of o.kind === 'figure' ? ['v', 'prev'] : o.kind === 'running' ? ['change'] : o.kind === 'state' ? ['v'] : ['on']) { n++; const a = w[k], e = r[k]; if (typeof a === 'number' && typeof e === 'number' ? Math.abs(a - e) > 2e-3 * Math.max(1e-9, Math.abs(a), Math.abs(e)) : a !== e) off.push(`${x.key}.${o.k}.${k} worker ${a} database ${e}`) }

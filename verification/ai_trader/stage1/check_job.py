@@ -21,7 +21,7 @@ now = time.time()
 print('OUT coins', len(h['coins']), 'memory', h['rss_mb'], 'MB, last look', h['last_tick_at'], flush=True)
 for c in h['coins']:
     print('OUT', c['ticker'], c['error'] or '', ' | '.join(f"{f['tf']} {f['candles']} candles, {f['age_s']} s old, {'fresh' if f['fresh'] else 'NOT FRESH'}, contract {'fresh' if f['contract_fresh'] else 'NOT FRESH'}{', gap' if f['gap'] else ''}, {f['ms']} ms{', failed ' + ','.join(f['failed']) if f['failed'] else ''}" for f in c['frames']), flush=True)
-KEEP = {'5m': 9000, '15m': 6000, '1h': 5000, '4h': 5000, '1D': 5000}
+KEEP = {'5m': 17500, '15m': 6000, '1h': 5000, '4h': 5000, '1D': 5000}
 keys = [x['key'] for x in ask('/v1/catalog')['indicators'] if x['source'] == 'price' and x['key'] != 'chart_patterns']
 data = {}
 with psycopg.connect(os.environ['ASSET_DB_URL']) as db:
@@ -36,7 +36,10 @@ with psycopg.connect(os.environ['ASSET_DB_URL']) as db:
                 2 * s.taker_buy_usdt - s.volume_usdt, f.open_interest, f.global_account_ratio, f.funding_rate, f.liquidated_long_volume, f.liquidated_short_volume, f.top_position_ratio, f.volume_usdt, s.volume_usdt
             FROM asset_catalog a JOIN asset_derivative_contract k USING (asset_key) JOIN asset_derivative_5m f USING (contract_key) LEFT JOIN asset_taker_5m s ON s.asset_key = a.asset_key AND s.bar_time = f.bar_time
             WHERE a.asset_id = %s AND f.bar_time >= now() - interval '75 days' ORDER BY 1""", (ticker,)).fetchall()]
-        print('OUT', ticker, 'rows', {tf: len(r) for tf, r in d['price'].items()}, 'contract', len(d['contract']), flush=True)
+        d['paid'] = [list(r) for r in db.execute("SELECT extract(epoch FROM r.funding_time)::bigint, r.rate, r.interval_hours FROM asset_catalog a JOIN asset_derivative_contract k USING (asset_key) JOIN asset_funding_rate r USING (contract_key) WHERE a.asset_id = %s AND r.funding_time >= now() - interval '75 days' ORDER BY 1", (ticker,)).fetchall()]
+        # the candles the worker's contract readings stand on: the coin's own, so a 5 minutes without a trade is not one
+        d['live_t'] = {tf: ask('/v1/series', ticker=ticker, tf=tf, key='rsi', candles=1000)['t'] for tf in ('5m', '15m', '1h')}
+        print('OUT', ticker, 'funding every', sorted({r[2] for r in d['paid'][-20:]}), 'hours,', 'rows', {tf: len(r) for tf, r in d['price'].items()}, 'contract', len(d['contract']), flush=True)
 text = ask('/v1/sheet', raw=True, ticker=p['tickers'][0]); json.dumps(text); print('OUT sheet in words', len(ask('/v1/sheet', raw=True, ticker=p['tickers'][0], **{'as': 'text'})), 'characters; map', len(ask('/v1/map', raw=True, **{'as': 'text'})))
 print('OUT answers, median and most in ms', {k: (round(sorted(v)[len(v) // 2]), round(max(v))) for k, v in spent.items()}, flush=True)
 json.dump({'data': data, 'now': now}, open('apps/asset-indicator-worker/in.json', 'w'))
