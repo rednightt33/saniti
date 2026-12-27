@@ -9,6 +9,7 @@ The user, 2026-12-25: "kirimkan HTML-nya. Yang akan dijadikan page nanti di admi
 | `apps/edge-bff/screener2/` | the page itself since stage 3 (2026-12-26): its document, script and sheets (its README). This mockup is built from it, so what is changed there is changed here; on the day of the move 112 states of the page, 114,000 elements, were compared with the version the user had seen: none different |
 | `names.ts` | the names of the real indices, groups and industries, so that a list is as long as it will be; their members are invented |
 | `dummy.ts` | the server of the mockup: the new service's own answers (`apps/screener-table/src/screen.ts`) over a table of invented figures drawn when asked for. No formula runs in the browser (ERRORS M1243) |
+| `serve.mjs` | `node serve.mjs <port> <key>`: the same invented server behind the service's own routes, for edge-bff run on this machine (`apps/edge-bff/tests/test_screener2_browser.py`) |
 | `sample.ts` | runs once, in Node, when the file is built: the older Screener's formulas on the synthetic market, read for how the figures of each filter spread |
 | `purge.mjs`, `look.cjs` | styles no element of the page can use are left out; `node look.cjs out.html full.html [0-3]` compares every element in 28 states of the page with a build made with `--full-css` |
 | `main.ts`, `mock.css` | the grey strip over the page with its switch of the theme, and the start on the invented server |

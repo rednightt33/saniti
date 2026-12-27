@@ -220,8 +220,43 @@
    "kind": "flag",
    "unit": null
   },
+  "screener2.change_filters": {
+   "display_name": "Your own conditions and filters",
+   "kind": "flag",
+   "unit": null
+  },
+  "screener2.conditions": {
+   "display_name": "Conditions per screen",
+   "kind": "limit",
+   "unit": "conditions"
+  },
+  "screener2.example": {
+   "display_name": "Screener example",
+   "kind": "flag",
+   "unit": null
+  },
+  "screener2.rows": {
+   "display_name": "Stocks shown per screen",
+   "kind": "limit",
+   "unit": "stocks"
+  },
+  "screener2.run_presets": {
+   "display_name": "Ready-made screens",
+   "kind": "flag",
+   "unit": null
+  },
+  "screener2.saved_screens": {
+   "display_name": "Saved screens",
+   "kind": "limit",
+   "unit": "saved screens"
+  },
+  "screener2.teaser": {
+   "display_name": "Screener locked card",
+   "kind": "flag",
+   "unit": null
+  },
   "screener2.view": {
-   "display_name": "New Screener",
+   "display_name": "Screener",
    "kind": "flag",
    "unit": null
   },
@@ -451,6 +486,7 @@
    "overview.example": true,
    "radar.example": true,
    "screener.example": true,
+   "screener2.example": true,
    "sector.example": true,
    "support.send": true,
    "terminal.charts_max": 4,
@@ -485,6 +521,7 @@
    "overview.example": true,
    "radar.example": true,
    "screener.example": true,
+   "screener2.example": true,
    "sector.example": true,
    "terminal.dataset": {
     "ids": [
@@ -527,6 +564,11 @@
    "screener.run": true,
    "screener.saved_items": 50,
    "screener.view": true,
+   "screener2.change_filters": true,
+   "screener2.conditions": 20,
+   "screener2.run_presets": true,
+   "screener2.saved_screens": 50,
+   "screener2.view": true,
    "sector.view": true,
    "support.send": true,
    "terminal.alert_emails_day": 20,

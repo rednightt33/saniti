@@ -19,7 +19,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .backtest import Backtests
-from . import catalog, lab_tabs, live_prices, logs, releases, shell_files, terminal_access
+from . import catalog, lab_tabs, live_prices, logs, releases, screener2_rights, shell_files, terminal_access
 from . import pages as page_files
 from .client import OrcClient, OrcError, public_data
 from .config import LIVE, Settings
@@ -159,7 +159,7 @@ LEADERBOARD_APP = STATIC / 'leaderboard-app'
 # Terminal's issuer logos (their list is a presigned URL on the bucket), so the Watchlist's policy
 PATTERN_SCAN_APP = STATIC / 'pattern_scan-app'
 # EXEC-SCREENER-SIMPLE stage 3 (the user 2026-12-26: "Mulai sambungkan data"): the built new Screener (apps/edge-bff/screener2 ->
-# static/screener2-app), a lab tab's frame; its data comes from /api/screener2/v1 (app/screener2.py), logos as Pattern Scan's
+# static/screener2-app), the tab's frame; its data comes from /api/screener2/v1 (app/screener2.py), logos as Pattern Scan's
 SCREENER2_APP = STATIC / 'screener2-app'
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the built Watchlist page (apps/edge-bff/watchlist -> static/watchlist-app), the
 # Watchlist tab's frame; its lists come from /api/v1/watchlist/lists and its figures from /api/v1/watchlist (file)
@@ -338,7 +338,7 @@ def create_app(settings=None, store=None, orc=None):
     pattern_scan = PatternScan(settings, store)         # EXEC-CHART-PATTERNS F3, CP55 B-CP57, PS-R13: the pattern-worker, stored results, the scheduled scans
     screener2 = Screener2(settings)                     # EXEC-SCREENER-SIMPLE stage 3: the screener-table service
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
-    examples = Examples(store, overview, watchlist.files, sector=sector)   # 3e, the example mode (ERRORS M527)
+    examples = Examples(store, overview, watchlist.files, sector=sector, screener2=screener2)   # 3e, the example mode (ERRORS M527)
     support = support_module.Support(settings, store)   # Phase 4, the contact-support panel (the user, 2026-11-22)
     notices = notices_module.Notices(settings, store)    # EXEC-SYNC-15DES: what the admins are told about an account
     # EXEC-MU-ACCOUNTS beta/live: the AI loop claims only the runs this site queued (config.py EDGE_SITE)
@@ -355,6 +355,7 @@ def create_app(settings=None, store=None, orc=None):
     # Phase 3a: the worker re-checks the owner's principal when it dispatches a queued run (monitor.chat, the model)
     worker.access = auth.owner_principal
     preferences = Preferences(store)
+    preferences.counted[screener2_rights.SAVED_KEY] = (screener2_rights.SAVED, screener2_rights.SAVED_HARD, screener2_rights.saved_count)
     account_preferences = preferences     # the name `preferences` is taken again below by a conversation route
     # the email outbox's sender loop and the auth flows (registration, codes, MFA; CONTRACT.md sections 4 and 5)
     sender = EmailSender(settings, store)
@@ -788,7 +789,7 @@ def create_app(settings=None, store=None, orc=None):
     @app.get('/index.html')
     @app.get('/terminal')
     @app.get('/backtest')
-    @app.get('/screener')
+    @app.get('/screener2')                  # EXEC-LIVE-PARITY stage 2: the new Screener, the only one of the live site
     @app.get('/radar')
     @app.get('/overview')
     @app.get('/sector')                     # EXEC-SECTOR-ANALYSIS S3: the Sector Analysis tab
@@ -834,6 +835,14 @@ def create_app(settings=None, store=None, orc=None):
     @app.get('/leaderboard')
     async def leaderboard_page(request: Request):
         if not on_this_site('leaderboard'):
+            return error('NOT_FOUND', 404)
+        return await shell_page(request)
+
+    # EXEC-LIVE-PARITY stage 2 (the user 2026-12-27: "yang ada di live nanti hanya new screener"): the current Screener, the
+    # beta only (principal.BETA_ONLY_PAGES)
+    @app.get('/screener')
+    async def screener_page(request: Request):
+        if not on_this_site('screener'):
             return error('NOT_FOUND', 404)
         return await shell_page(request)
 
@@ -993,7 +1002,7 @@ def create_app(settings=None, store=None, orc=None):
     page_app('broker_pnl-app', 'BROKER_PNL_APP', 'broker_pnl')        # EXEC-BROKER-PNL P4
     page_app('leaderboard-app', 'LEADERBOARD_APP', 'leaderboard')     # EXEC-LEADERBOARD (beta only)
     page_app('pattern_scan-app', 'PATTERN_SCAN_APP', 'pattern_scan')  # EXEC-CHART-PATTERNS F3
-    page_app('screener2-app', 'SCREENER2_APP', 'screener2')          # EXEC-SCREENER-SIMPLE stage 3 (lab)
+    page_app('screener2-app', 'SCREENER2_APP', 'screener2')          # EXEC-SCREENER-SIMPLE stage 3
     page_app('watchlist-app', 'WATCHLIST_APP', 'watchlist')
     page_app('alerts-app', 'ALERTS_APP', 'alerts', 'ALERTS_LAB_APP')  # EXEC-TERMINAL-ALERTS A8; lab build ERRORS M841
     page_app('admin-app', 'ADMIN_APP', 'admin', admin_only=True)
@@ -1150,7 +1159,7 @@ def create_app(settings=None, store=None, orc=None):
     # site, principal.BETA_ONLY_PAGES)
     leaderboard.routes(app, auth)
     pattern_scan.routes(app, auth)           # EXEC-CHART-PATTERNS F3, CP56: /api/pattern-scan/v1 (pattern_scan.view; lab: the beta's admin)
-    screener2.routes(app, auth)              # EXEC-SCREENER-SIMPLE stage 3: /api/screener2/v1 (screener2.view; lab: the beta's admin)
+    screener2.routes(app, auth)              # EXEC-SCREENER-SIMPLE stage 3: /api/screener2/v1 (screener2.view and its rights, app/screener2_rights.py)
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
     # 3e, the example mode (user 2026-11-21; ERRORS M527): /api/v1/examples/<tab>, for <tab>.example, visitors too
     examples.routes(app, auth)
@@ -1336,7 +1345,9 @@ def create_app(settings=None, store=None, orc=None):
                 # EXEC-LEADERBOARD: the Leaderboard tab, as the Broker P&L's (the beta only: hidden_tabs on the live site)
                 'leaderboard': bool(settings.terminal_url),
                 # EXEC-TERMINAL-ALERTS A8: the Alerts tab (its data is edge-bff's own tables; the alerts read terminal-api)
-                'alerts': bool(settings.terminal_url)}
+                'alerts': bool(settings.terminal_url),
+                # EXEC-LIVE-PARITY stage 2: the new Screener, where its service is configured (app/screener2.py)
+                'screener2': bool(settings.screener_table_url)}
 
     @app.get('/api/v1/auth/session')
     async def get_session(p: Principal = Depends(auth.principal)):

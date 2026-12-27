@@ -239,6 +239,8 @@ COPY catalog ./catalog
 COPY screener/src/core/screener-metrics.json ./screener/src/core/screener-metrics.json
 # UD666: the public face of an indicator whose original is the admin's (app/served.py)
 COPY screener/src/core/served.json ./screener/src/core/served.json
+# the new Screener's starting filters and public faces, the page's own file (app/screener2_rights.py)
+COPY screener2/src/public.json ./screener2/src/public.json
 COPY static ./static
 COPY --from=terminal /build/static/terminal-app ./static/terminal-app
 COPY --from=terminal /build/static/terminal-app-lab ./static/terminal-app-lab
@@ -257,6 +259,6 @@ COPY --from=watchlist /build/watchlist/dist ./static/watchlist-app
 COPY --from=alerts /build/alerts/dist ./static/alerts-app
 COPY --from=alerts /build/alerts/dist-lab ./static/alerts-app-lab
 COPY --from=admin /build/admin/dist ./static/admin-app
-RUN useradd --uid 10001 --create-home edge && chmod -R a+rX /app/app /app/catalog /app/screener /app/static
+RUN useradd --uid 10001 --create-home edge && chmod -R a+rX /app/app /app/catalog /app/screener /app/screener2 /app/static
 USER edge
 CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8080", "--workers", "1", "--no-access-log", "--no-proxy-headers"]

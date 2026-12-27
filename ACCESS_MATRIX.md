@@ -23,7 +23,8 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 | Overview, Sector Analysis | hanya tampilan depan; setiap klik membuka halaman login; hover tetap | sama, setiap klik membuka paywall | penuh | penuh |
 | Watchlist | contoh (LQ45) | contoh | penuh: 20 daftar, 50 ticker | penuh |
 | Alerts (alert di Terminal, panel Alerts, halaman Alerts; user 2026-12-17: "Alert maksimal paid 25, di LIVE maks 25, unlimited di MAIN karna hanya nutuk admin") | tab terlihat, klik membuka kotak Sign in (UD336 "3A") | tab terlihat, klik membuka kotak upgrade (UD336 "3A") | paling banyak 25 alert, semua dihitung termasuk yang dijeda dan berhenti (UD336 "1A"); di antaranya paling banyak 5 alert garis: Above By / Below By (harga sekian di atas atau di bawah sebuah garis) atau harga terhadap garis Flow yang dibaca sepanjang hari (user 2026-12-18, UD465: "tetap 25 yang basic, maksimal 5 diantaranya jenis baru"; terbuka untuk semua pengguna yang boleh membuat alert saat alert dirilis ke live: "buka untuk semua pengguna ketika di live"); email alert paling banyak 20 per hari per orang, angka yang bisa diubah (user 2026-12-17: "Ok limit 20 per hari / orang - ensure ini sifatnya variable jadi bisa kita adjust") | tanpa batas, juga tanpa batas email (user: "di MAIN which untuk saya, tidak usah ada limit") |
-| Radar, Screener | contoh; klik membuka halaman login | contoh; klik membuka paywall | penuh (Screener 50 screen tersimpan) | penuh |
+| Radar | contoh; klik membuka halaman login | contoh; klik membuka paywall | penuh | penuh |
+| Screener (hanya Screener baru, `screener2`; user 2026-12-27) | contoh: preset Golden Cross di data terbaru; klik membuka halaman login | contoh yang sama; klik membuka paywall | penuh: semua preset, filter dan kondisi sendiri, semua saham yang lolos, 20 kondisi per screen, 50 screen tersimpan; ekspor belum ada | penuh |
 | Backtest | hilang sepenuhnya (tidak di menu, tidak ada kartu) | hilang sepenuhnya | hilang sepenuhnya | penuh |
 | Corporate Actions | kartu Sign in | kotak upgrade | penuh | penuh |
 | Broker P&L | kartu Sign in | kotak upgrade | terkunci (belum ada paket) | terbuka |
@@ -47,6 +48,17 @@ beta, tetapi rumusnya bisa dibaca orang."); di live hanya ada Screener baru ("ya
 ada"); Backtest hilang untuk semua, crypto tetap mati; Contact support tetap untuk yang login dan alamat situs membuka contoh Overview untuk yang tidak
 login ("A1 B1"; halaman depan dibangun di tahap 1, 2026-12-27). Yang belum dibangun: bagian 3 diisi pada tahapnya.
 
+**Mengubah hak Screener untuk satu paket** (lima hak pilihan user 2026-12-27; `apps/edge-bff/app/screener2_rights.py`): satu baris `edge_bff.plan_capabilities` per hak, lewat langkah yang tercatat, tanpa deploy; server dan
+halaman mengikuti pada permintaan berikutnya. Paket yang diberi `screener2.view` membuka halamannya, bukan lagi contohnya.
+
+| Hak | Arti | Tanpa barisnya |
+|---|---|---|
+| `screener2.rows` | jumlah saham yang tampil, perusahaan terbesar dulu; halaman menulis "10 of 25" | semua saham |
+| `screener2.run_presets` | menjalankan preset mana pun | hanya preset pembuka halaman |
+| `screener2.change_filters` | mengubah filter, membuat kondisi sendiri, menyimpan dan membuka screen sendiri | terkunci, klik membuka kotak login atau upgrade |
+| `screener2.conditions` | jumlah kondisi per screen, paling banyak 20; preset selalu utuh | 20 |
+| `screener2.saved_screens` | jumlah screen tersimpan | 200 |
+
 ## 2. Hak sekarang, menurut kode di commit ini
 
 Sumbernya `verification/records/plan_rights.json` (paket dan haknya menurut migrasi), `apps/edge-bff/catalog/releases.json`
@@ -64,7 +76,7 @@ Ditulis oleh `scripts/access_matrix_doc.py --write`; jangan diedit dengan tangan
 |---|---|---|---|---|
 | Terminal (`terminal`) | terbatas (Terminal data sets: price, live_hourly; Terminal indicators: tidak ada; Terminal tickers: BBCA) | terbatas (Terminal data sets: price, live_hourly, intraday; Terminal indicators: tidak ada; Terminal tickers: BBCA) | penuh | penuh |
 | Backtest (`backtest`) | tidak ada | tidak ada | tidak ada | penuh |
-| Screener (`screener`) | contoh | contoh | penuh | penuh |
+| Screener (`screener`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 | Watchlist (`watchlist`) | contoh | contoh | penuh | penuh |
 | Radar (`radar`) | contoh | contoh | penuh | penuh |
 | Market Overview (`overview`) | contoh | contoh | penuh | penuh |
@@ -74,7 +86,7 @@ Ditulis oleh `scripts/access_matrix_doc.py --write`; jangan diedit dengan tangan
 | Broker P&L (`broker_pnl`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | terkunci (kotak upgrade) | penuh |
 | Leaderboard (`leaderboard`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 | Pattern Scan (`pattern_scan`) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) |
-| New Screener (`screener2`) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) | tidak ada (tahap lab) |
+| Screener (`screener2`) | contoh | contoh | penuh | penuh |
 | Alerts (`alerts`) | terkunci (kartu Sign in) | terkunci (kotak upgrade) | penuh | penuh |
 | admin (`admin`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
 | Monitor (`monitor`) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) | tidak ada (hanya beta) |
@@ -104,6 +116,12 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `screener.run` | Run screens | - | - | ya | - |
 | `screener.saved_items` | Saved screens (saved items) | - | - | 50 | - |
 | `screener.view` | Screener | - | - | ya | - |
+| `screener2.change_filters` | Your own conditions and filters | - | - | ya | - |
+| `screener2.conditions` | Conditions per screen (conditions) | - | - | 20 | - |
+| `screener2.example` | Screener example | ya | ya | - | - |
+| `screener2.run_presets` | Ready-made screens | - | - | ya | - |
+| `screener2.saved_screens` | Saved screens (saved screens) | - | - | 50 | - |
+| `screener2.view` | Screener | - | - | ya | - |
 | `sector.example` | Sector Analysis example | ya | ya | - | - |
 | `sector.view` | Sector Analysis | - | - | ya | - |
 | `support.send` | Contact support | - | ya | ya | - |
@@ -138,7 +156,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `watchlist.per_list` | Tickers per watchlist (tickers) | - | - | 50 | - |
 | `watchlist.view` | Watchlist | - | - | ya | - |
 
-Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di luar yang hanya-beta atau lab): `admin.access`, `admin.manual`, `backtest.candle_pattern`, `backtest.example`, `backtest.flow_point_in_time`, `backtest.max_timeframes`, `backtest.queued_jobs`, `backtest.run`, `backtest.teaser`, `backtest.timeframe`, `backtest.view`, `broker_pnl.criterion`, `broker_pnl.view`, `broker_pnl_lab.custom`, `leaderboard.view`, `monitor.chat`, `monitor.model`, `monitor.teaser`, `monitor.view`, `overview.teaser`, `pattern_scan.view`, `radar.teaser`, `screener.max_timeframes`, `screener.teaser`, `screener.timeframe`, `screener2.view`, `sector.teaser`, `terminal.example`, `terminal.teaser`, `watchlist.teaser`.
+Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di luar yang hanya-beta atau lab): `admin.access`, `admin.manual`, `backtest.candle_pattern`, `backtest.example`, `backtest.flow_point_in_time`, `backtest.max_timeframes`, `backtest.queued_jobs`, `backtest.run`, `backtest.teaser`, `backtest.timeframe`, `backtest.view`, `broker_pnl.criterion`, `broker_pnl.view`, `broker_pnl_lab.custom`, `leaderboard.view`, `monitor.chat`, `monitor.model`, `monitor.teaser`, `monitor.view`, `overview.teaser`, `pattern_scan.view`, `radar.teaser`, `screener.max_timeframes`, `screener.teaser`, `screener.timeframe`, `screener2.rows`, `screener2.teaser`, `sector.teaser`, `terminal.example`, `terminal.teaser`, `watchlist.teaser`.
 
 <!-- access-matrix:end -->
 
@@ -150,10 +168,10 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 | Terminal, tidak login | candle hari ini diperbarui per jam, berjeda di atas 10 menit (`live_hourly` released, migrasi `20261216_050`) | sama | berlaku di situs live sejak 2026-12-17 (`6151225e`; dibaca dari luar: candle BBCA 200, BBRI 403) |
 | Terminal, Paid | harga tertunda paling lama 10 menit di semua ticker (`live` released; paket Paid memegangnya lewat `{"all": true}`); uji beban 1.000 aliran lolos 2026-12-17 | sama | berlaku di situs live sejak 2026-12-17 (`6151225e`) |
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | migrasi `20261215_054` (ditulis, ditahan sampai go user; tidak ikut promosi) |
-| Radar, Screener | contoh | contoh, klik membuka login atau paywall | langkah 3 |
+| Radar | contoh | contoh, klik membuka login atau paywall | langkah 3 |
 | Alerts | beta (`main` `0aab91f6`): hak alert dan batasnya diterapkan (migrasi `20261217_011`, 2026-12-17, M1); tab halaman Alerts (`alerts.view` Paid, `alerts.teaser` tidak login dan Free, migrasi `20261217_013`) diterapkan 2026-12-17 (M2), beta pada `28d6f79c`; situs live belum menampilkan alert | Paid paling banyak 25 alert, di antaranya paling banyak 5 alert garis (UD465; migrasi `20261218_030`, di branch sesi, belum diterapkan di database bersama), admin tanpa batas (semua alert dihitung, termasuk dijeda dan berhenti; tidak login dan Free melihat tab dengan kotak Sign in / upgrade) | M2 (beta, dengan go user) lalu rilis ke live atas permintaan user (UD328 A, UD341) |
 | Pattern Scan (`pattern_scan`, EXEC-CHART-PATTERNS F3, tahap lab) | halaman dan asetnya hanya untuk admin di beta (`page_app`, tahap lab); di situs live 404 untuk siapa pun. Sejak CP53 B (2026-12-17) entri rel, rute, ikon dan kata-katanya tidak ada lagi di shell publik: server memberikan entrinya hanya kepada admin di beta (jawaban sesi `lab_tabs`, `catalog/lab_tabs.json`), alamat `/pattern_scan` 404 untuk yang lain, dan di situs live tidak ada yang mendapatnya, `*` juga. Hak `pattern_scan.view` ada sejak CP58 A (user 2026-12-17: "Setuju CP58 sampai CP61"; migrasi `20261217_021`, diterapkan 2026-12-17): tidak dipegang paket mana pun, jadi hanya `*` dan akun yang diberi satu per satu oleh admin (tester) | hak per paket dan kapan rilis: belum diputuskan user | keputusan user saat rilis Pattern Scan |
-| Screener baru (`screener2`, EXEC-SCREENER-SIMPLE tahap 3, tahap lab; di branch sesi, belum di-deploy) | halaman, aset dan rutenya (`/screener2-app/`, `/api/screener2/v1/*`) hanya untuk admin di beta; di situs live 404 untuk siapa pun. Tidak ada paket yang memegang `screener2.view` (migrasi `20261226_010`). Hak per indikator, batas jumlah kondisi dan indikator beta belum diatur: diputuskan sebelum dilepas (tahap 5) |
+| Screener (`screener2`, EXEC-LIVE-PARITY tahap 2) | dibangun di branch sesi 2026-12-27, belum di-deploy: di live hanya Screener baru, Screener lama hanya di beta; paket membaca haknya dari migrasi `20261227_020` (belum diterapkan) | sama | deploy tahap 5 EXEC-LIVE-PARITY; 17 indikator baru (I61-I67, FL53-FL62) terlihat Paid sesudah dirilis (tahap 3) |
 
 Baris yang tidak ada di tabel ini sudah sama.
 

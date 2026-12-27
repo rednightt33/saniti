@@ -99,7 +99,9 @@ ITEM_KEYS = frozenset({'ids', 'stages', 'all'})
 # EXEC-LEADERBOARD (the user 2026-12-07: "Untuk leaderboard cukup di beta dulu for now"): the Leaderboard tab is a page
 # of the shell on the beta only: the live site names it in hidden_tabs and never holds a leaderboard.* key, '*' included,
 # even once `live` runs a commit whose catalog/releases.json lists the tab
-BETA_ONLY_PAGES = frozenset({'monitor', 'admin', 'leaderboard'})
+# EXEC-LIVE-PARITY stage 2 (the user 2026-12-27: "yang ada di live nanti hanya new screener, old screener tidak ada"): the
+# current Screener stays on the beta; the live site has the new one (screener2)
+BETA_ONLY_PAGES = frozenset({'monitor', 'admin', 'leaderboard', 'screener'})
 BETA_ONLY_TABS = BETA_ONLY_PAGES | {'broker_pnl_lab'}
 ADMIN_RIGHT_CAPABILITIES = frozenset(RIGHT_CAPABILITIES.values())
 # Track guest (module docstring): the one owner key of every visitor (never an account's, which are u_<hex>; config.py
@@ -142,7 +144,10 @@ def beta_only(key):
         # the lock page of a tab the release file lists as released is the live site's to show, also for a page that
         # itself stays on the beta (the Leaderboard's card, EXEC-SYNC-15DES); a tab the file does not list is never named
         return not (releases.TAB.fullmatch(tab) and releases.tab_stage(tab) != LAB)
-    if tab in BETA_ONLY_TABS or family in ADMIN_RIGHT_CAPABILITIES:
+    # an item family with release stages (screener.candle_pattern, screener.metric) is a right over items every tab reads, not over
+    # the page it is named after: an alert's candlestick pattern and the new Screener's list are held by it on a site without the
+    # current Screener (EXEC-LIVE-PARITY stage 2); each item's own stage decides below
+    if tab in BETA_ONLY_TABS and family not in KIND_OF_FAMILY or family in ADMIN_RIGHT_CAPABILITIES:
         return True
     if releases.TAB.fullmatch(tab) and releases.tab_stage(tab) == LAB:
         return True

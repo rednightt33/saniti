@@ -234,9 +234,9 @@ def test_the_radar_tab_is_hidden_when_its_data_cannot_be_read(settings, store):
         assert r.json()['capabilities']['radar'] is False
     page = (main.STATIC / 'index.html').read_text() + (main.STATIC / 'edge-app.js').read_text()   # the shell's app (R2-19)
     # 3e: the tab is left out only where the session says false (a visitor, who has no session, sees every tab)
-    assert 'const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard", "alerts"];' in page and 'Edge.auth?.capabilities?.[r] !== false' in page
+    assert 'const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard", "alerts", "screener2"];' in page and 'Edge.auth?.capabilities?.[r] !== false' in page
     # EXEC-CHART-PATTERNS CP53 B: the rail is the shell's own pages and the lab tabs the session hands (railNav)
-    assert 'railNav().filter(navShown)' in page and 'const railNav = () => [...nav, ' in page
+    assert 'railNav().filter(navShown)' in page and 'const railNav = () => [...nav.map(named), ' in page
 
 
 def test_the_image_builds_the_radar_page_on_its_own():

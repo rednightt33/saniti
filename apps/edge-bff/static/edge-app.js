@@ -246,6 +246,7 @@ const paths = {
     navTerminal: element(fragment, null, element("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }), element("path", { d: "M6.5 15.5l3.5-4 3 2.5 4.5-6" })),
     navBacktest: element(fragment, null, element("circle", { cx: "12", cy: "13", r: "7.5" }), element("path", { d: "M12 9.5V13l2.5 1.5M9.5 3h5M12 3v2.5" })),
     navScreener: element("path", { d: "M4 5h16l-6 7.5V19l-4 1.5v-8z" }),
+    navScreener2: element("path", { d: "M4 5h16M7 10h10M10 15h4M14.5 18.5l1.8 1.8 3.7-3.8" }),
     // EXEC-OVERVIEW O4: the Market Overview icon of the design (four tiles, the market map)
     navOverview: element(fragment, null, element("rect", { x: "4", y: "4", width: "7", height: "7", rx: "1.5" }), element("rect", { x: "13", y: "4", width: "7", height: "7", rx: "1.5" }), element("rect", { x: "4", y: "13", width: "7", height: "7", rx: "1.5" }), element("rect", { x: "13", y: "13", width: "7", height: "7", rx: "1.5" })),
     // EXEC-SECTOR-ANALYSIS S3: the Sector Analysis icon (a pie with one slice drawn out: the market by its sectors)
@@ -359,10 +360,10 @@ function SectionTitle({ children, action }) { return element("div", { className:
 // EDGE backtest (CONTRACT.md section 10): the Backtest tab next to Terminal; EXEC-SCREENER: the Screener tab next to Backtest
 // EXEC-OVERVIEW O4 (decision 7, 2026-11-15: "OK"): the Overview tab first in the rail; EXEC-WATCHLIST L5: Watchlist after it;
 // EXEC-SECTOR-ANALYSIS S3 (the user's go 2026-11-26): Sector Analysis right after Overview
-const nav = [[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], [EdgeLabels.watchlist.nav, "watchlist"], ["Monitor", "monitor"], [EdgeLabels.terminal.nav, "terminal"], [EdgeLabels.backtest.nav, "backtest"], [EdgeLabels.screener.nav, "screener"], [EdgeLabels.radar.nav, "radar"], [EdgeLabels["corp_actions"].nav, "corp_actions"], [EdgeLabels["broker_pnl"].nav, "broker_pnl"], [EdgeLabels.leaderboard.nav, "leaderboard"], [EdgeLabels.alerts.nav, "alerts"]];   // EXEC-TERMINAL-ALERTS A8: Alerts last
+const nav = [[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], [EdgeLabels.watchlist.nav, "watchlist"], ["Monitor", "monitor"], [EdgeLabels.terminal.nav, "terminal"], [EdgeLabels.backtest.nav, "backtest"], [EdgeLabels.screener.nav, "screener"], [EdgeLabels.screener2.nav, "screener2"], [EdgeLabels.radar.nav, "radar"], [EdgeLabels["corp_actions"].nav, "corp_actions"], [EdgeLabels["broker_pnl"].nav, "broker_pnl"], [EdgeLabels.leaderboard.nav, "leaderboard"], [EdgeLabels.alerts.nav, "alerts"]];   // EXEC-TERMINAL-ALERTS A8: Alerts last
 // EXEC-RADAR R7, EXEC-OVERVIEW O4: an owner page shows only when the session says its data can be read
 // (/api/v1/auth/session capabilities)
-const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard", "alerts"];
+const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard", "alerts", "screener2"];
 // live checker S1: a tab this site does not offer (the live site: the Monitor) is never in the rail (Edge.offers).
 // 3e (CONTRACT 8b, "every tab is always shown"): an owner page is left out only where the session says its data cannot be
 // read at all (capabilities[r] false: no terminal-api); a visitor sees it too, and a tab the principal cannot open shows
@@ -371,7 +372,7 @@ const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions",
 // it, sees its example or holds its lock page (Edge.tabState); a tab it holds nothing of is absent for it
 const navShown = ([, r]) => Edge.tabState(r) !== "absent" && (!OWNER_PAGES.includes(r) || Edge.auth?.capabilities?.[r] !== false);
 // the tab of a workspace path, its name in the rail, and whether the principal may open it (<tab>.view)
-const TAB_PATHS = {"/terminal":"terminal", "/backtest":"backtest", "/screener":"screener", "/radar":"radar",
+const TAB_PATHS = {"/terminal":"terminal", "/backtest":"backtest", "/screener":"screener", "/screener2":"screener2", "/radar":"radar",
     "/overview":"overview", "/sector":"sector", "/corp_actions":"corp_actions", "/broker_pnl":"broker_pnl", "/leaderboard":"leaderboard", "/watchlist":"watchlist", "/alerts":"alerts", "/monitor":"monitor"};
 /* EXEC-CHART-PATTERNS CP53 B (the user 2026-12-17: "membangun dukungan tab lab dulu"): a tab at the lab stage is named
    nowhere in this public file. The server hands its entry, as data, to the principals that hold it (the session answer's
@@ -387,7 +388,10 @@ const labTabOk = t => !!t && typeof t === "object" && LAB_TAB_ID.test(t.id) && t
 const labTabs = () => { const list = Edge.auth?.lab_tabs; return Array.isArray(list) ? list.filter(labTabOk) : []; };
 const labTab = tab => labTabs().find(t => t.id === tab) || null;
 // the rail's pages: the ones this file names, then the lab tabs the session holds
-const railNav = () => [...nav, ...labTabs().map(t => [t.label, t.id])];
+// EXEC-LIVE-PARITY stage 2 (the user 2026-12-27: "yang ada di live nanti hanya new screener"): for a reader without the current Screener (everyone on
+// the live site) the new one is simply the Screener; the beta's admin has both, each by its own name
+const named = ([name, r]) => [r === "screener2" && Edge.tabState("screener") === "absent" ? EdgeLabels.screener.nav : name, r];
+const railNav = () => [...nav.map(named), ...labTabs().map(t => [t.label, t.id])];
 // the tab of a workspace path: one this file names, else a lab tab's address
 const tabOfPath = path => TAB_PATHS[path] || labTabs().find(t => t.path === path)?.id;
 // the rail icon of a page: its nav<Key> icon, or the lab tab's own (its path data, drawn in the rail's outline)
@@ -460,7 +464,7 @@ addEventListener("message", e => {
     const frames = [...document.querySelectorAll("iframe.terminal-frame")].map(f => f.contentWindow);
     // EXEC-REFINE-23DEC D17: the Alerts page asks for an alert's chart
     if (e.data.route === "terminal" && e.data.alert && frames.includes(e.source) && Edge.tabState("terminal") !== "absent" && openAlertChart(e.data.alert)) return;
-    if (!frames.includes(e.source) || Edge.tabState(e.data?.route) === "absent" || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist", "alerts"].includes(e.data.route)) return;
+    if (!frames.includes(e.source) || Edge.tabState(e.data?.route) === "absent" || !["terminal", "backtest", "screener", "screener2", "radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist", "alerts"].includes(e.data.route)) return;
     // WORKSPACE-TABS decision 3: a page asked from another page opens in a tab of its own (the tab already showing it,
     // else a new one, else the active tab when 8 are open); the Terminal on the ticker the page has just stored
     if (wsInUse()) workspace.link(e.data.route, e.data.route === "terminal" ? storedSymbol() : null);
@@ -1754,6 +1758,13 @@ function ScreenerPage({ go }) {
     return element(Shell, { route: "screener", go: go, chart: true },
         element("main", { className: "terminal-page" },
             element(PageFrame, { key: "/screener-app/", src: "/screener-app/", title: EdgeLabels.screener.frameTitle })));
+}
+// EXEC-SCREENER-SIMPLE, released by EXEC-LIVE-PARITY stage 2: the new Screener is its own page (/screener2-app/, built from apps/edge-bff/screener2);
+// its data comes from /api/screener2/v1 (screener2.view), an example's from /api/v1/examples/screener2
+function Screener2Page({ go }) {
+    return element(Shell, { route: "screener2", go: go, chart: true },
+        element("main", { className: "terminal-page" },
+            element(PageFrame, { key: "/screener2-app/", src: "/screener2-app/", title: EdgeLabels.screener2.frameTitle })));
 }
 // EXEC-RADAR R7 (user go 2026-11-14): the Radar is its own page (/radar-app/, built from apps/edge-bff/radar) in the same
 // kind of same-origin frame; its data comes from /api/v1/radar with this EDGE session (the owner's only).
@@ -3558,6 +3569,7 @@ const ROUTES = [
     {path:"/terminal", names:["terminal"], auth:true, title:"terminal"},
     {path:"/backtest", names:["backtest"], auth:true, title:"backtest"},
     {path:"/screener", names:["screener"], auth:true, title:"screener"},
+    {path:"/screener2", names:["screener2"], auth:true, title:"screener2"},
     {path:"/radar", names:["radar"], auth:true, title:"radar"},
     {path:"/overview", names:["overview"], auth:true, title:"overview"},
     {path:"/sector", names:["sector"], auth:true, title:"sector"},
@@ -3737,7 +3749,7 @@ function App() {
     if (tab && state === "locked") return element(LockedTabPage,{go,route:tab});
     if (tab && state === "example") return element(ExampleTabPage,{go,route:tab});
     if (wsMode) return element(WorkspacePage,{go,route:tab});
-    return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/broker_pnl" ? element(BrokerPnlPage,{go}) : shown === "/leaderboard" ? element(LeaderboardPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/alerts" ? element(AlertsPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : routeOf(shown)?.lab ? element(LabTabPage,{go,tab:routeOf(shown).lab}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
+    return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/screener2" ? element(Screener2Page,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/broker_pnl" ? element(BrokerPnlPage,{go}) : shown === "/leaderboard" ? element(LeaderboardPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/alerts" ? element(AlertsPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : routeOf(shown)?.lab ? element(LabTabPage,{go,tab:routeOf(shown).lab}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
 }
 
 // EXEC-TERMINAL-ALERTS A8 (the user 2026-12-17: "1A" toast, browser notification, email, sound and a schedule; UD332 "5A":

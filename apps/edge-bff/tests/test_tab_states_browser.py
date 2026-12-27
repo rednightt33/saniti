@@ -27,7 +27,7 @@ def live_site(settings, store, monkeypatch, backtest_removed):  # noqa: F811
     if not (ROOT / 'static' / 'terminal-app' / 'index.html').is_file():
         pytest.skip('the Terminal page is not built (cd apps/edge-bff/terminal && npm run build)')
     on = Live(dataclasses.replace(settings, site='live', guests_enabled=True, orc_url='', orc_key='',
-                                  upgrade_contact=CONTACT), store, monkeypatch)
+                                  upgrade_contact=CONTACT, screener_table_url='http://127.0.0.1:9', screener_table_key='k' * 40), store, monkeypatch)
     on.terminal.apply_header = True
     try:
         yield on
@@ -36,10 +36,11 @@ def live_site(settings, store, monkeypatch, backtest_removed):  # noqa: F811
 
 
 def rail_routes(page):
-    """The rail's entries as the labels file names them, mapped back to their routes."""
+    """The rail's entries as the labels file names them, mapped back to their routes. A site without the current Screener names the new one
+    "Screener" (static/edge-app.js `named`, EXEC-LIVE-PARITY stage 2)."""
     page.locator('nav.side-nav').first.wait_for(timeout=15000)
     names = page.evaluate('''() => Object.fromEntries(Object.entries(EdgeLabels).filter(([, v]) => v && typeof v.nav === "string")
-        .map(([k, v]) => [v.nav, k]))''')
+        .filter(([k]) => k !== "screener" || Edge.tabState(k) !== "absent").map(([k, v]) => [k === "screener2" && Edge.tabState("screener") === "absent" ? EdgeLabels.screener.nav : v.nav, k]))''')
     shown = page.locator('nav.side-nav button, nav.side-nav a').evaluate_all(
         'ns => ns.map(n => n.getAttribute("aria-label") || n.innerText || "")')
     return {names[label] for label in shown if label in names}

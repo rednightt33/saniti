@@ -169,8 +169,11 @@ stays with the admin on the beta. Today EDGE Volatile (I54).
   `withoutServed`;
 - another indicator joins by its `served` part in the registry and its entry in `served.json`; no code changes;
 - what it does not hide: the days a condition is true, from which a patient reader may guess; a condition saved with changed settings by an
-  account without the original is refused with the way out (remove it and add it again); the new Screener (a lab tab, the admin's) has
-  words of its own that name the settings (EXEC.md EXEC-SCREENER-SIMPLE stage 5, before anyone else holds the tab).
+  account without the original is refused with the way out (remove it and add it again);
+- the new Screener has a list of its own (`apps/screener-table/catalog.json`), so an indicator with a `served` part needs its face in
+  `apps/edge-bff/screener2/src/public.json` too: its names there, and for each filter offered the condition of `served.json` whose words it
+  carries (EXEC-LIVE-PARITY stage 2). edge-bff cuts the list and refuses the rest (`app/screener2_rights.py`);
+  `tests/test_screener2_rights.py` fails for an original of the list without a face.
   Tests: `terminal/tests/app/heat.test.ts`, `tests/test_volatile.py`, `tests/test_served.py`, `tests/test_3f_public_bundles.py`
   (`test_no_public_file_says_how_a_served_indicator_works`), `context.served` in the two workers' suites, `terminal-publisher/tests/test_volatile.py`.
 
@@ -296,6 +299,10 @@ its rail entry (`nav`), its address (`TAB_PATHS`, `ROUTES`, `main.py`'s shell ro
 the page switch of `App`), its rail icon (`paths.nav<Key>`), its words (`edge-labels.js`: `nav`, `frameTitle`, `pages`),
 the storage registry's texts that say "a lab tab's page", and the released list of `test_live_switch.py`; and it deletes
 the tab's entry from `catalog/lab_tabs.json`. `tests/test_lab_tabs.py` fails while a released tab is still declared.
+A tab that replaces another one on the live site leaves the old one in `principal.BETA_ONLY_PAGES` (the current Screener, EXEC-LIVE-PARITY
+stage 2, the user 2026-12-27): its page, addresses and own rights stay on the beta. A family of items named after it
+(`screener.candle_pattern`, `screener.metric`) is not part of the page: alerts and other tabs read it, each item by its own stage
+(`principal.beta_only`).
 A lab tab has no lock page (no `<tab>.teaser`: it is handed only to the holders of its view), so its release also
 adds the flag `<tab>.teaser` with a forward migration, and which plans hold it (or its view or example) is the user's
 decision at the release, written in `ACCESS_MATRIX.md` (ERRORS M852, M894). `tests/test_tab_states.py` fails when a released

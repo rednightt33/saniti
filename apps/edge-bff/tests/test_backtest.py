@@ -1696,7 +1696,7 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                       'alerts/package.json', 'alerts/package-lock.json', 'shared', 'catalog/releases.json',
                       'terminal/src/data/indRegistry.json', 'terminal/src/data/flowRegistry.json', 'alerts/',   # EXEC-TERMINAL-ALERTS A8
                       'admin/package.json', 'admin/package-lock.json', 'shared', 'catalog/releases.json', 'admin/',
-                      'requirements.txt', 'app', 'catalog', 'screener/src/core/screener-metrics.json', 'screener/src/core/served.json', 'static']
+                      'requirements.txt', 'app', 'catalog', 'screener/src/core/screener-metrics.json', 'screener/src/core/served.json', 'screener2/src/public.json', 'static']
     # the copied sources, the files at the top of each copied folder (configuration, package files, index.html, the app's
     # modules, the static files) and the three pages' sources
     top = [f'{folder}/{p.name}' for folder in ('app', 'catalog', 'static', 'terminal', 'backtest', 'screener', 'radar', 'overview', 'watchlist', 'admin')

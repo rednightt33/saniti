@@ -42,6 +42,9 @@ Two sources (TABS):
   files and every sector-stocks-<index> (a sector's stock lines, opened by a click) stay with sector.view. The page
   is a cover: every press asks for the shell's box, hover stays (shared/example-view.ts coverOnly, EXEC-SYNC-15DES step 3). Cut once per
   publication and process.
+- the new Screener's ready-made screen on the newest table (EXEC-LIVE-PARITY stage 2, the user 2026-12-27; Screener2Latest):
+  the service screener-table's own answer, its first rows and the number of all, with the list of indicators cut to what that
+  screen reads. The page is a view: every press asks for the shell's box. Made once per table and process.
 
 The guarantee is these routes: they hand out only the example's files, and only to a principal holding the tab's
 <tab>.example (auth.need(..., guests=True), before the caches); a page's live routes still need <tab>.view, and the
@@ -63,16 +66,18 @@ import time
 from fastapi import Depends, Request
 from fastapi.responses import JSONResponse, Response
 
-from . import pages as page_files, releases, served, shell_files, terminal_access
+from . import pages as page_files, releases, screener2_rights, served, shell_files, terminal_access
 from .errors import Refusal, failure_class
+from .screener2 import LIST, Screener2Error
 
 logger = logging.getLogger('edge_bff.examples')
 
 # the tabs whose page reads an example in this build (the page's own example mode: src/main.ts of each), their names in
 # the refusals and their source; a tab joins with its page
 TABS = {'radar': 'Radar', 'overview': 'Market Overview', 'watchlist': 'Watchlist', 'backtest': 'Backtest', 'screener': 'Screener',
-        'sector': 'Sector Analysis'}
-LATEST = {'overview', 'watchlist', 'sector'}            # the latest publication, trimmed; every other tab is stored
+        'sector': 'Sector Analysis', 'screener2': 'Screener'}
+LATEST = {'overview', 'watchlist', 'sector'}            # the latest publication, trimmed
+SERVICE = {'screener2'}                                 # the newest answer of the tab's own service; every other tab is stored
 NAME = re.compile(r'[a-z0-9][a-z0-9_-]{0,63}')          # edge_bff.example_files.name (example_files_name)
 SHA = re.compile(r'[0-9a-f]{64}')
 REFRESH_SECONDS = 300                                   # a capture shows within this long; nothing changes otherwise
@@ -633,10 +638,57 @@ class SectorLatest:
             return kept
 
 
+class Screener2Latest:
+    """The new Screener's opening view (the user 2026-12-27, EXEC-LIVE-PARITY stage 2): the ready-made screen `example` of
+    screener2/src/public.json on the newest table of the service screener-table (app/screener2.py): the list of indicators cut to
+    what that screen reads, the dates of the data, and its answer, the first rows the page shows (ROWS) with the number of all.
+    Asked again at most every SECONDS; made again only for another table or another list. One for every reader: no account is named."""
+    ROWS, SECONDS = 25, 60
+
+    def __init__(self, screener2, not_ready):
+        self.screener2, self.not_ready = screener2, not_ready
+        self.made = None                                  # ((table, list), the example made of them)
+        self.asked = 0.0
+        self.lock = asyncio.Lock()
+
+    def held(self):
+        return self.made[1] if self.made is not None else None
+
+    async def current(self, p):
+        s = self.screener2
+        if s is None or not s.settings.screener_table_url:
+            raise Refused(self.not_ready())
+        async with self.lock:
+            if self.made is not None and time.monotonic() - self.asked < self.SECONDS:
+                return self.made[1]
+            try:
+                meta = await s.data(LIST, 'GET', '/v1/meta?liquid=0')
+                key = (meta.get('table'), meta.get('catalog'))
+                if self.made is None or self.made[0] != key:
+                    cat = screener2_rights.example_catalog(await s.data(LIST, 'GET', '/v1/catalog'))
+                    ask = screener2_rights.preset_ask(cat, screener2_rights.PUBLIC['example'])
+                    answer = screener2_rights.first_rows(await s.data(LIST, 'POST', '/v1/screen', ask), self.ROWS)
+                    docs = {'screener2-catalog': cat, 'screener2-meta': screener2_rights.meta_of(meta, cat), 'screener2-answer': answer}
+                    files, bodies = {}, {}
+                    for name, doc in docs.items():
+                        body, sha = encode(doc)
+                        bodies[name] = (sha, body)
+                        files[name] = {'sha256': sha, 'bytes': len(body), 'rows': len(answer['rows']), 'as_of': meta.get('price')}
+                    self.made = (key, {'index': {'as_of': meta.get('price'), 'files': files}, 'bodies': bodies})
+                self.asked = time.monotonic()
+            except Screener2Error as e:
+                # the service is starting or does not answer: the last example stays, else there is none yet
+                if self.made is None:
+                    logger.warning(json.dumps({'event': 'example_not_ready', 'tab': 'screener2', 'error': type(e).__name__}))
+                    raise Refused(self.not_ready())
+            return self.made[1]
+
+
 class Examples:
     """The example of every tab of TABS (module docstring)."""
 
-    def __init__(self, store, overview, watchlist, clock=time.monotonic, sector=None):
+    def __init__(self, store, overview, watchlist, clock=time.monotonic, sector=None, screener2=None):
+        self.screener2 = screener2
         self.store, self.overview, self.watchlist, self.clock = store, overview, watchlist, clock
         self.sector = sector                              # EXEC-SECTOR-ANALYSIS: Sector Analysis's page relay
         self.sources = {}                                 # {tab: its source}, by tab_routes
@@ -703,7 +755,9 @@ class Examples:
                   'watchlist': lambda: WatchlistLatest(self.watchlist, self.overview, not_ready),
                   'sector': lambda: SectorLatest(self.sector, not_ready)}
         assert set(latest) == LATEST, 'a LATEST tab needs its source here'
-        source = self.sources[tab] = latest[tab]() if tab in LATEST else Stored(self.store, tab, self.clock)
+        service = {'screener2': lambda: Screener2Latest(self.screener2, not_ready)}
+        assert set(service) == SERVICE, 'a SERVICE tab needs its source here'
+        source = self.sources[tab] = {**latest, **service}[tab]() if tab in LATEST | SERVICE else Stored(self.store, tab, self.clock)
 
         async def kept_or_failure(p):
             try:

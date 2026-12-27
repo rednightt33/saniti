@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=29cd5a318e31530b78d2fa617aba5315e20db40406a3441727539c4c1ca7b324 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=035b5932325058049e3c4e5476143535ed06ca8295fca70ca2c1563aa23a97aa by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -171,11 +171,11 @@ var EdgeSession = (() => {
     // (shared/build-shell.mjs leaves a lab tab's cap out of static/edge-session.js; catalog/storage_sync.json keeps it)
     { key: "edge.pattern_split", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the sizes of the panels" },
     { key: "edge.pattern_poles", match: "exact", area: "local", kind: "user", sync: true, where: "a lab tab's page", what: "the pole starts set on chart patterns, for the targets they give" },
-    // EXEC-SCREENER-SIMPLE stage 3: a lab tab's page
-    { key: "scrn.saved", match: "exact", area: "local", kind: "user", sync: true, merge: true, where: "a lab tab's page", what: "the screens a person saved: their conditions and filters, under a name" },
-    { key: "scrn.cols", match: "exact", area: "local", kind: "user", sync: true, where: "a lab tab's page", what: "extra columns chosen" },
-    { key: "scrn.order", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "column order" },
-    { key: "scrn.panes", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "widths of the two side panels" }
+    // the new Screener (screener2/src)
+    { key: "scrn.saved", match: "exact", area: "local", kind: "user", sync: true, cap: "screener2.view", merge: true, where: "New Screener", what: "the screens a person saved: their conditions and filters, under a name" },
+    { key: "scrn.cols", match: "exact", area: "local", kind: "user", sync: true, cap: "screener2.view", where: "New Screener", what: "extra columns chosen" },
+    { key: "scrn.order", match: "exact", area: "local", kind: "browser", where: "New Screener", what: "column order" },
+    { key: "scrn.panes", match: "exact", area: "local", kind: "browser", where: "New Screener", what: "widths of the two side panels" }
   ]);
   function classify(key, area = "local") {
     let best = null;

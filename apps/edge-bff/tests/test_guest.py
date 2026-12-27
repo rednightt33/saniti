@@ -58,10 +58,11 @@ def test_a_visitor_reads_bbca_and_the_whole_ticker_list_and_is_refused_another_t
         # ERRORS M527), the example flags of the five data pages, and Sector Analysis's since 20261126_050
         # (EXEC-SECTOR-ANALYSIS decision J); no tab's view other than the Terminal's
         # and, since 20261215_051 (EXEC-SYNC-15DES step 3), the lock pages a visitor is shown: the Leaderboard's too,
-        # whose page itself stays on the beta; and, since 20261217_013 (EXEC-TERMINAL-ALERTS A8, UD336 3A), the Alerts lock page
+        # whose page itself stays on the beta; and, since 20261217_013 (EXEC-TERMINAL-ALERTS A8, UD336 3A), the Alerts lock page;
+        # since EXEC-LIVE-PARITY stage 2 the new Screener's example in place of the current one's, whose page stays on the beta
         assert body['access']['capabilities'] == ['alerts.teaser', 'backtest.example', 'broker_pnl.teaser', 'corp_actions.teaser',
                                                   'leaderboard.teaser', 'overview.example', 'radar.example',
-                                                  'screener.example', 'sector.example', 'terminal.view',
+                                                  'screener2.example', 'sector.example', 'terminal.view',
                                                   'watchlist.example']
         assert body['access']['limits']['terminal.tickers'] == ['BBCA']
         assert body['access']['plan'] == guest_plan(store) and r.headers['x-edge-entitlements'].startswith('db-')

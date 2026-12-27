@@ -155,6 +155,8 @@ window.EdgeLabels = {
   backtest: { nav:"Backtest", frameTitle:"Backtest" },
   // EXEC-SCREENER (report FRONTEND INTEGRATION 9.7): the Screener tab next to Backtest
   screener: { nav:"Screener", frameTitle:"Stock screener" },
+  // EXEC-LIVE-PARITY stage 2: beside the current one on the beta; alone on the live site it is named Screener (static/edge-app.js named)
+  screener2: { nav:"New Screener", frameTitle:"Market screener" },
   // EXEC-RADAR R7 (user 2026-11-14: "A1 S8 ikut, dan halaman tetap bernama Radar"): the Radar tab after Screener
   radar: { nav:"Radar", frameTitle:"Radar" },
   // EXEC-OVERVIEW O4 (decision 7, 2026-11-15): the Overview tab, first in the rail
@@ -203,7 +205,7 @@ window.EdgeLabels = {
   // EXEC-TERMINAL-IND-EDIT (user 2026-11-05: "apapun tabnya selalu tulisannya Edge, Sign In, and Monitor. Boleh diganti
   // misalkan Edge, - terminal, backtest, screener"): the browser tab's title on each page
   pages: { loading:"EDGE", signIn:"EDGE — Sign In", monitor:"EDGE — Monitor", terminal:"EDGE — Terminal",
-    backtest:"EDGE — Backtest", screener:"EDGE — Screener", radar:"EDGE — Radar",
+    backtest:"EDGE — Backtest", screener:"EDGE — Screener", screener2:"EDGE — Screener", radar:"EDGE — Radar",
     overview:"EDGE — Overview", sector:"EDGE — Sector Analysis", "corp_actions":"EDGE — Corporate Actions", "broker_pnl":"EDGE — Broker P&L", leaderboard:"EDGE — Leaderboard", watchlist:"EDGE — Watchlist", alerts:"EDGE — Alerts", admin:"EDGE — Admin",
     register:"EDGE — Create Account", verify:"EDGE — Enter Code", forgot:"EDGE — Forgot Password",
     reset:"EDGE — New Password", mfa:"EDGE — Authenticator",
@@ -231,6 +233,9 @@ window.EdgeLabels = {
     supportGuestLead:"Contact support is for EDGE accounts, so the reply can reach you by email. Sign in to send your message, or create an account.",
     supportGuestLeadClosed:"Contact support is for EDGE accounts, so the reply can reach you by email. Sign in to send your message; registration opens soon.",
     features:{ "terminal.layouts":"Saved chart layouts", "terminal.presets":"Indicator presets", "terminal.drawings":"Chart drawings", "support.send":"Contact support",
+      // EXEC-LIVE-PARITY stage 2: the new Screener's rights (app/screener2_rights.py)
+      "screener2.run_presets":"Every ready-made screen", "screener2.change_filters":"Your own conditions and filters", "screener2.rows":"All stocks of a screen",
+      "screener2.saved_screens":"More saved screens", "screener2.conditions":"More conditions in a screen",
       // EXEC-SYNC-15DES SY6: several charts in one Terminal (the arrangement button), and more charts than the plan's number
       "terminal.multichart":"Multi-chart", "terminal.charts_max":"More charts at once",
       // 3e: the Terminal's locked data (its lockedPage)
