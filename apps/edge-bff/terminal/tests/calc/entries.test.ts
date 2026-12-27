@@ -94,9 +94,9 @@ describe('Futures & Spot Loaders on the chart', () => {
 });
 describe('the box keeps clear of the picked period', () => {
   it('at the right, or at the left where the period runs under the right', () => {
-    expect([sideOf(null, 380, 1400, 60, 0), sideOf([300, 700], 380, 1400, 60, 0), sideOf([800, 1300], 380, 1400, 60, 0), sideOf([500, 850], 380, 1400, 60, 0), sideOf([200, 1300], 380, 1400, 60, 0)]).toEqual(['right', 'right', 'left', 'left', 'right']);
-    /* it stays where it is while that side is clear, and where neither is */
-    expect([sideOf([600, 700], 380, 1400, 60, 0, 'left'), sideOf([100, 700], 380, 1400, 60, 0, 'left'), sideOf([100, 1300], 380, 1400, 60, 0, 'left')]).toEqual(['left', 'right', 'left']);
+    expect([sideOf(null, 380, 1400, 60, 0), sideOf([300, 700], 380, 1400, 60, 0), sideOf([800, 1300], 380, 1400, 60, 0), sideOf([500, 850], 380, 1400, 60, 0), sideOf([500, 900], 380, 1400, 60, 0), sideOf([200, 1300], 380, 1400, 60, 0)]).toEqual(['right', 'right', 'left', 'right', 'left', 'right']);      // 12 px of a name hidden: it stays; 62: it goes
+    /* it stays where it is while that side is clear; where neither is, the side that hides less, the left end counted twice */
+    expect([sideOf([600, 700], 380, 1400, 60, 0, 'left'), sideOf([100, 700], 380, 1400, 60, 0, 'left'), sideOf([100, 1300], 380, 1400, 60, 0, 'left'), sideOf([420, 1200], 380, 1400, 60, 0)]).toEqual(['left', 'right', 'right', 'left']);
     const s = { W:1400, H:800, axis:0, top:120, paneB:700, w:380, m:{ chrome:200, natural:360, rows:[] }, userH:null, narrow:false, others:[], axisL:60 };
     expect([defaultSpot({ ...s, side:'left' }), defaultSpot({ ...s, side:'right' })].map(r => [r.x, r.y, r.h])).toEqual([[72, 120, 360], [1008, 120, 360]]); expect(defaultSpot(s).y).toBeGreaterThan(200);
   });
