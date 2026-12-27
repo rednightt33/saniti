@@ -7,7 +7,8 @@ It runs for the assets named in LOADER_ONLY (`*`: every pair on an exchange in K
 LOADER_EXACT_APPLY=true. Without it, it only tells: how many candles would change, per month, and the first few. An hour and longer are compared whole. Under an hour (millions of
 candles) only the months are asked in which the stored candles do not add up to the stored hours: so the hours are made exact first. A candle whose volume alone differs stays. Weeks and months of a changed day are made again. A candle more than HUGE away is told and left: a crash's one trade, or the time before a coin's unit changed or a share token was split (SUN, SNDKB), which
 TradingView shows in today's unit. A series is HELD, nothing written, when more than
-MOST of its candles differ: another unit or another pair, not a correction. A candle the exchange has and we do not is counted, not written. A later `backfill` of the same series brings TradingView's candles back: run this step after it.
+MOST of its candles differ: another unit or another pair, not a correction. A candle the exchange has inside the stored span and we do not
+(a cut file of the archive) is added; one that only we have is left. A later `backfill` of the same series brings TradingView's candles back: run this step after it.
 """
 from __future__ import annotations
 
@@ -96,25 +97,28 @@ def series(conn, item: dict, tf: str, run_id: str, cutoff: datetime, write: bool
         return {"asset": item["asset_id"], "tf": tf, "differ": 0, "not_stored": {}, "status": "SAME"}
     shared, off = len(ours.keys() & theirs.keys()), changes(ours, theirs)
     wild = [b for b in off if archive.far(b[1:5], ours[b[0]][:4], HUGE)]
-    new = [b for b in off if b not in wild]
+    new, gap = [b for b in off if b not in wild], sorted(theirs.keys() - ours.keys())
     facts = {"asset": item["asset_id"], "tf": tf, "stored": len(ours), "shared": shared, "differ": len(new), "left": len(wild), "months": by_month(b[0] for b in new),
-             "not_stored": by_month(theirs.keys() - ours.keys())}
-    if shared < FEWEST or len(new) > MOST * shared:
+             "not_stored": by_month(gap)}
+    if shared < FEWEST or len(new) + len(gap) > MOST * shared:
         return {**facts, "status": "HELD", "why": "too few candles in common" if shared < FEWEST else "too many differ: another unit or pair"}
     for b in new[:SHOWN] + wild[:SHOWN]:
         say("exact_left" if b in wild else "exact_candle", asset=item["asset_id"], tf=tf, at=f"{datetime.fromtimestamp(b[0], UTC):%Y-%m-%d %H:%M}", stored=list(ours[b[0]]), exchange=list(b[1:]))
-    if not write or not new:
+    if not write or not (new or gap):
         return {**facts, "status": "CHECKED"}
     with conn.transaction(), conn.cursor() as cur:
         cur.executemany("UPDATE asset_price SET open = %s, high = %s, low = %s, close = %s, volume = %s, ingestion_time = statement_timestamp() "
                         "WHERE asset_key = %s AND venue_key = %s AND timeframe = %s AND bar_time = to_timestamp(%s)",
                         [(*b[1:], item["asset_key"], item["venue_key"], tf, b[0]) for b in new])
-        if cur.rowcount != len(new):
+        if new and cur.rowcount != len(new):
             raise RuntimeError(f"{cur.rowcount} candles written, {len(new)} meant")
+        cur.executemany("INSERT INTO asset_price (bar_time, open, high, low, close, volume, asset_key, venue_key, timeframe) VALUES (to_timestamp(%s), %s, %s, %s, %s, %s, %s, %s, %s) "
+                        "ON CONFLICT DO NOTHING", [(*theirs[t], item["asset_key"], item["venue_key"], tf) for t in gap])      # another exchange's candle there stays
+        times = sorted([*(b[0] for b in new), *gap])
         archive.save(conn, {"run_id": run_id, "mode": "exact", "asset_key": item["asset_key"], "venue_key": item["venue_key"], "timeframe": tf, "cutoff": cutoff,
                             "authenticated": False, "status": "SUCCESS", "stop_reason": None, "error": None},
-                     {"written": len(new), "unsound": 0, "not_a_stored_day": 0}, [new[0][0], new[-1][0]], t0)
-    return {**facts, "status": "WRITTEN", "first": new[0][0]}
+                     {"written": len(times), "unsound": 0, "not_a_stored_day": 0}, [times[0], times[-1]], t0)
+    return {**facts, "status": "WRITTEN", "first": times[0]}
 
 
 def run(conn, run_id: str, cutoff: datetime) -> None:

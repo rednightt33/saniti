@@ -91,13 +91,14 @@ def test_only_the_named_asset_and_only_its_different_days_are_written(monkeypatc
         monkeypatch.setattr(archive, "get", Exchange([(*b[:4], b[4] * 1.1, b[5]) if i % 2 else b for i, b in enumerate(DAYS)]))
         exact.run(conn, "r3", cutoff)                           # half of the days a little off: another pair, not a correction
         assert said[-2][1]["status"] == "HELD" and read(1, "1D") == theirs
-        # every pair of the exchange; what it has more is only counted
+        # every pair of the exchange; a candle it has and we do not is added, unless another exchange's stands there
         monkeypatch.setenv("LOADER_ONLY", "*")
         monkeypatch.setenv("LOADER_EXACT_TF", "4h")
         other = [(b[0], b[1], b[2] + 7, *b[3:]) if i == 45 else b for i, b in enumerate(DAYS)]
         monkeypatch.setattr(archive, "get", Exchange(sorted([*other, (DAYS[50][0] + 14400, 1.0, 2.0, 1.0, 2.0, 3.0)])))
         exact.run(conn, "r4", cutoff)
-        assert [i for i, (b, o) in enumerate(zip(read(2, "4h"), DAYS)) if b != o] == [45] and read(2, "1D") == DAYS
+        extra = (DAYS[50][0] + 14400, 1.0, 2.0, 1.0, 2.0, 3.0)
+        assert read(2, "4h") == sorted([*other, extra]) and read(2, "1D") == DAYS
         assert said[-2][1]["not_stored"] == {"2025-02": 1} and said[-2][1]["months"] == {"2025-02": 1} and said[-1][1]["4h WRITTEN"] == 2
 
 
@@ -107,7 +108,7 @@ def test_under_an_hour_only_the_months_that_do_not_add_up_to_the_hours_are_asked
     first = int(datetime(2021, 11, 25, tzinfo=UTC).timestamp())
     true = [(first + i * 900, 100.0 + i % 7, 110.0 + i % 11, 97.0 - i % 5, 101.0 + (i + 1) % 7, 5.0 + i % 3) for i in range(60 * 96)]
     short = int(datetime(2021, 12, 7, 23, 30, tzinfo=UTC).timestamp())
-    stored = [(b[0], b[1], b[1], b[1], b[1], 0.1) if b[0] == short else b for b in true]
+    stored = [(b[0], b[1], b[1], b[1], b[1], 0.1) if b[0] == short else b for b in true if b[0] != short + 900]        # and the next one is not there
     with psycopg.connect(PG, autocommit=True) as conn:
         conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
         loader.migrate(conn)
@@ -124,4 +125,4 @@ def test_under_an_hour_only_the_months_that_do_not_add_up_to_the_hours_are_asked
         assert {datetime.fromtimestamp(int(q["startTime"]) / 1000, UTC).month for q in source.asked} == {12}
         got = conn.execute("SELECT extract(epoch FROM bar_time)::bigint, open, high, low, close, volume FROM asset_price WHERE timeframe = '15m' ORDER BY 1").fetchall()
         assert got == true
-        assert conn.execute("SELECT timeframe, bars_written FROM asset_load_log").fetchall() == [("15m", 1)]
+        assert conn.execute("SELECT timeframe, bars_written FROM asset_load_log").fetchall() == [("15m", 2)]
