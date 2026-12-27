@@ -65516,6 +65516,33 @@
    "from": "fix",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "key": "errors/M1534",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "",
+   "finding_id": "M1534",
+   "title": "Three tests of main red after the Strategy Monitor came",
+   "finding": "ERRORS M1534 symptom: terminal-api's list of service accounts, the page's polls past the shell's door, the new Screener's file 102 characters over its limit.",
+   "errors": [
+    "M1534"
+   ],
+   "fix_commits": [
+    "db4d444b6"
+   ],
+   "fix_note": "apps/edge-bff/strategy_monitor/src/api.ts, shared/edge-session.ts; apps/terminal-api/tests/test_api.py",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_first_reads.py, test_storage_registry.py, screener2 bundle.test.mjs, test_strategy_browser.py, test_api.py.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "the page's reads and its kept panel sizes; the bundle tests of every page",
+   "tested_out_by": "",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1534",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

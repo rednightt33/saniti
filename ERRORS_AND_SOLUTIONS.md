@@ -26007,6 +26007,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `tests/test_guest.py` `test_a_visitor_never_holds_everything_whatever_the_guest_plans_rows_say`.
 - **Lesson for new data:** none.
 
+### M1534 — Three tests of `main` red after the Strategy Monitor came: a list of service accounts, a page's own way to read, 102 characters too many in another page (found 2026-12-27 by the backend tests on `main` `ced4042a9`; fixed in `db4d444b6`, on the branch; tested by its author only)
+
+- **Symptom:** terminal-api's test of the service accounts did not know `strategy-worker`; `test_first_reads.py` refused the page's polls, which read past the shell's door; the new Screener's file was 160,102 characters, its limit 160,000.
+- **Verified root cause:** the first two are guards the new parts had to meet and the tests run before the deploy did not include them. The third: every page carries the registry of browser storage (`shared/edge-session.ts`), so the page's own entry there made each of them 110 characters longer, and the Screener stood at its limit.
+- **General class:** a line added to a shared file is paid by every page that carries it.
+- **Solution (permanent):** every read of the page goes through `pageRead`; the sizes of its panels are kept under `edge.pattern_split.sm`, which Pattern Scan's entry covers; the test's list has the account.
+- **Covers:** any page that uses Pattern Scan's border. **Not:** the Screener stands 15 characters under its limit: the next shared line crosses it again.
+- **Status:** the test of terminal-api on `main`; the rest on the branch, for the next deploy of the beta. Nothing the user sees changes.
+- **Lesson:** a new page runs `tests/test_first_reads.py` and the bundle tests of the pages that share its files before its first deploy.
+
 ### M1533 — The Strategy Monitor's page said what was not so, cut what mattered, and did not ask again after one failed read (found 2026-12-27 by the check round of the page, H1 to H26; fixed in `c3e9b90e` and `69534eaa`, on the beta since 2026-12-27 (`7ad90890e`); checked again by its author at the user's word)
 
 - **Symptom:** "Buys at the next open" while the orders were paused; "10,000" in the balance saved as $10; the fourth condition cut off on a window 650 to 730 px high; a long list back at its top and the keyboard's row lost at every candle; one failed read left the chart empty and the history on "Loading…"; four of six legend switches gone under 575 px;
