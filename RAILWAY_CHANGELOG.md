@@ -1,5 +1,12 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-STRATEGY-ENGINE: two red tests of `main` mended (ERRORS M1534); the beta (`edge-bff` `56af297a` on `76016ff94`)
+
+- **The user's go (2026-12-27):** "ok", to "Boleh saya pasang perapian kecil ini ke beta?", asked with what it holds: how the page reads its data and the name its panel sizes are kept under.
+- **Before it:** `origin/main` `664ae24ec` held; nothing WAITING or BUILDING. Tests: the shell's door, storage, lab tabs and shell files 26, the page in the shell 1, its look check, the new Screener's bundle 2.
+- **`main` `664ae24ec` to `76016ff94`** (fast-forward, 20:40 UTC): **`edge-bff` `56af297a`** SUCCESS (`/version`, `/ready` 200). No other service, variable or migration. Rollback: redeploy `19341209`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+
 ## 2026-12-27 — EXEC-STRATEGY-ENGINE: the Strategy Monitor's check round (45 findings, ERRORS M1531 to M1533); the beta (`edge-bff` `19341209` on `7ad90890e`), `strategy-worker` `bcb5b169`
 
 - **The user's go (2026-12-27):** "Oke, boleh.", to "Boleh saya pasang perbaikan ini ke beta?", asked with its three steps (two columns, the engine's service, the beta through `main`) and what the live site sees; then "Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.": done before the deploy, on the fixed code.
