@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { withPatterns } from '../src/patterns.ts';
-import { Refused, Screener, partsOf } from '../src/screen.ts';
+import { Refused, Screener } from '../src/screen.ts';
+import { partsOf } from '../../edge-bff/shared/screen-parts.ts';
 
 const cat = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))) as any, N = 200, SEC = ['Energy', 'Financials', 'Technology', null], IND = [['Coal', 'Oil'], ['Banks', 'Insurance'], ['Software', 'Hardware'], [null]];
 const rnd = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h = Math.imul(h ^ h >>> 15, 2246822519) >>> 0; return ((h ^ h >>> 13) >>> 0) / 2 ** 32 };
@@ -23,7 +24,7 @@ test('conditions joined in part find the same stocks as by hand', () => {
   for (const [x, f] of cases) { const want = by(f), a = S.ask({ uni: {}, ...x }); assert.deepEqual(hit(x), want, JSON.stringify(x)); assert.equal(S.count(a), want.length); assert.ok(want.length > 3 && want.length < N - 3) } assert.equal(new Set(cases.map(([, f]) => by(f).join())).size, cases.length - 1);
   // a group counts as one: the marks of a row, almost, how many it holds for; one condition alone is none
   const r = S.screen(S.ask({ conds: at('a', 'b1', 'c1'), uni: {} })); assert.equal(r.need, 2); assert.equal(Math.max(...r.rows.map(x => x.met)), 2); assert.deepEqual(r.groups, { g1: by(h => h('b') || h('c')).length }); assert.deepEqual(r.rows.filter(x => x.near).map(x => x.t).sort(), by(h => +h('a') + +(h('b') || h('c')) === 1));
-  assert.equal(S.ask({ conds: at('a1', 'b'), uni: {} }).conds[0].g, undefined); assert.equal(S.screen(S.ask({ conds: at('a', 'b'), uni: {} })).groups, undefined); assert.deepEqual(partsOf({ conds: at('a', 'b1', 'd', 'c1') }), [[0], [1, 3], [2]]);
+  assert.equal(S.ask({ conds: at('a1', 'b'), uni: {} }).conds[0].g, undefined); assert.equal(S.screen(S.ask({ conds: at('a', 'b'), uni: {} })).groups, undefined); assert.deepEqual(partsOf(at('a', 'b1', 'd', 'c1')), [[0], [1, 3], [2]]);
   // on the days of one stock as well
   const has = (id: string) => new Set(hit({ conds: [{ id, ...C[id], v: -1e6, op: 'gt' }] })), t = all.find(t => ['a', 'b', 'c'].every(k => has(k).has(t)))!, days = (x: object) => S.days(t, S.ask({ uni: {}, ...x })).days.map(d => d.day), D = Object.fromEntries(['a', 'b', 'c'].map(k => [k, days({ conds: at(k) })]));
   assert.ok(D.a.length > 3); assert.deepEqual(days({ conds: at('a', 'b1', 'c1') }), D.a.filter(d => D.b.includes(d) || D.c.includes(d))); assert.deepEqual(days({ logic: 'any', conds: at('a1', 'b1', 'c') }).sort(), [...new Set([...D.a.filter(d => D.b.includes(d)), ...D.c])].sort());

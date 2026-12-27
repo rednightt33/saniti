@@ -5,6 +5,7 @@ import { DAY, NOBODY, WITHIN, atTf, brokerKey, fits, seriesKey, unitOf, type Cat
 import type { RadarDay } from './build.ts';
 import { found, isPattern, type Pattern, type Scans } from './patterns.ts';
 import type { Table } from './table.ts';
+import { holds, partsOf, untied } from '../../edge-bff/shared/screen-parts.ts';
 
 export const MAX_CONDITIONS = 20, MAX_SCREENS = 100, MAX_RANK = 100, MAX_FIGURES = 12;
 /** how many days of a number are kept: today and the 20 before it (calc.ts KEEP) */
@@ -12,10 +13,7 @@ export const DAYS_KEPT = 21;
 /** a group of stocks whose average a figure is compared with: every stock, an index, sector, industry or group by its name, or each stock's own sector or industry */
 export interface Avg { k: 'all' | 'idx' | 'sec' | 'ind' | 'grp' | 'own_sec' | 'own_ind'; n: string }
 const AVG: Record<Avg['k'], [field: string, name: string]> = { all: ['', 'every stock'], idx: ['indices', 'an index'], sec: ['sector', 'a sector'], ind: ['industry', 'an industry'], grp: ['groups', 'a group'], own_sec: ['sector', 'its own sector'], own_ind: ['industry', 'its own industry'] };
-export interface Cond { id: string; i: string; f: string; op: string; v: number | null; v2: number | null; n: number; p: Record<string, number>; sh: 0 | 5 | 10; br: string; two: number; pick: string; tf: string; avg?: Avg; ref?: Ref; /** the group it stands in (partsOf) */ g?: string }
-/** What a screen counts, by the places of its conditions: each alone, and those of a group (`g`) as one. A group is joined the other way than the screen: any of its conditions where all must hold ("A, and B or C"), all
-    of them where any is enough ("A and B, or C") */
-export function partsOf(a: { conds: { g?: string }[] }): number[][] { const at = new Map<string, number[]>(), out: number[][] = []; a.conds.forEach((c, k) => { const x = c.g ? at.get(c.g) : undefined; if (x) return void x.push(k); const y = [k]; out.push(y); if (c.g) at.set(c.g, y) }); return out }
+export interface Cond { id: string; i: string; f: string; op: string; v: number | null; v2: number | null; n: number; p: Record<string, number>; sh: 0 | 5 | 10; br: string; two: number; pick: string; tf: string; avg?: Avg; ref?: Ref; /** the group it is joined in (shared/screen-parts.ts) */ g?: string }
 /** the figure of one stock in place of a number: of its newest day, or of `d` of its own days (candles) before */
 export interface Ref { t: string; d: number }
 /** the `n` stocks nearest to one stock, by several figures together: each is taken as its place among all stocks today, so a percent and a rupiah weigh the same */
@@ -74,9 +72,7 @@ export class Screener {
     const logic = body.logic ?? 'all'; if (!['all', 'any', 'some'].includes(logic)) no('logic', `logic is ${show(logic)}. Use "all", "any" or "some" (with need).`);
     if (!Array.isArray(body.conds)) no('conds', 'conds must be a list of conditions; send [] for none.'); if (body.conds.length > MAX_CONDITIONS) no('conds', `${body.conds.length} conditions; a screen takes at most ${MAX_CONDITIONS}. Take some out.`);
     const ids = new Set<string>(), conds = body.conds.map((c: any, k: number) => { const x = this.cond(c, `${at}conds[${k}].`); if (ids.has(x.id)) no(`conds[${k}].id`, `The id ${show(x.id)} is used twice. Give each condition its own id.`); ids.add(x.id); return x }) as Cond[];
-    // one condition alone is no group, and a group that is the whole screen is the screen joined the other way
-    const size = (g?: string) => conds.filter(c => c.g === g).length; for (const c of conds) if (c.g && size(c.g) < 2) delete c.g;
-    const parts = partsOf({ conds }).length, need = logic === 'some' ? body.need : 1; if (logic === 'some' && !(Number.isInteger(need) && need >= 1 && need <= Math.max(1, parts))) no('need', `need is ${show(need)}. With logic "some" send a whole number from 1 to the number of conditions (${parts}${parts < conds.length ? ', a group counts as one' : ''}).`);
+    const parts = partsOf(untied(conds)).length, need = logic === 'some' ? body.need : 1; if (logic === 'some' && !(Number.isInteger(need) && need >= 1 && need <= Math.max(1, parts))) no('need', `need is ${show(need)}. With logic "some" send a whole number from 1 to the number of conditions (${parts}${parts < conds.length ? ', a group counts as one' : ''}).`);
     let rank: Rank | undefined; if (body.rank != null) { const r = body.rank, n = r.n ?? 10; if (r.dir !== 'high' && r.dir !== 'low') no('rank.dir', `rank.dir is ${show(r.dir)}. Send "high" for the highest figures first, or "low".`); if (!Number.isInteger(n) || n < 1 || n > MAX_RANK) no('rank.n', `rank.n is ${show(n)}. Send how many stocks to keep, 1 to ${MAX_RANK}.`);
       const F = this.inds.get(r.c?.i)?.f.find(f => f.k === r.c.f); if (F && F.kind !== 'number') no('rank.c.f', `${F.l} is not a figure, and a ranking needs one: choose a filter of the kind number.`); rank = { c: this.cond({ ...r.c, id: 'rank', op: 'gt', v: 0, avg: undefined }, `${at}rank.c.`), dir: r.dir, n } }
     let like: Like | undefined; if (body.like != null) { const l = body.like, n = l.n ?? 10; if (rank) no('like', 'A screen has a ranking or a stock to be like, not both. Leave one out.'); if (!Number.isInteger(n) || n < 1 || n > MAX_RANK) no('like.n', `like.n is ${show(n)}. Send how many stocks to keep, 1 to ${MAX_RANK}.`);
@@ -171,7 +167,7 @@ export class Screener {
       }
     } else if (f.kind === 'line') for (let k = 0; k < n; k++) { const s = b.t[k]; v[s] = X[k]; if (!cross) ok[s] = +((X[n + k] & (c.op === 'ab' ? 1 : 2)) !== 0); else { const d = X[(c.op === 'xu' ? 2 : 3) * n + k]; if (d >= 0 && d < c.n) { ok[s] = 1; ago[s] = d } } }
     // a signal is seen while its state is on, or on the day it happened, whichever is nearer
-    else for (let k = 0; k < n; k++) { const s = b.t[k], x = X[k], y = X[n + k], d = x >= 0 && y >= 0 ? Math.min(x, y) : x >= 0 ? x : y >= 0 ? y : -1; v[s] = 0; const on = d >= 0 && d < c.n; ok[s] = +(on !== out); if (on && !out) ago[s] = d }
+    else for (let k = 0; k < n; k++) { const s = b.t[k], x = X[k], y = X[n + k], d = x >= 0 && y >= 0 ? Math.min(x, y) : x >= 0 ? x : y >= 0 ? y : -1; v[s] = 0; const on = d >= 0 && d < c.n; ok[s] = +(on !== out); if (on) ago[s] = d }
     }
     return c.avg ? this.against(c, v, ago) : c.ref ? this.beside(c, v, ago) : { ok, v, ago };
   }
@@ -217,7 +213,7 @@ export class Screener {
     return out;
   }
   private run(a: Ask) {
-    const cols = a.conds.map(c => this.column(c)), parts = partsOf(a), need = a.logic === 'all' ? parts.length : Math.min(a.logic === 'any' ? 1 : a.need, parts.length), met = new Uint8Array(this.n), groups: Record<string, Uint8Array> = {};
+    const cols = a.conds.map(c => this.column(c)), parts = partsOf(a.conds), need = a.logic === 'all' ? parts.length : Math.min(a.logic === 'any' ? 1 : a.need, parts.length), met = new Uint8Array(this.n), groups: Record<string, Uint8Array> = {};
     for (const p of parts) { let ok = cols[p[0]].ok; if (p.length > 1) { ok = ok.slice(); for (const j of p.slice(1)) for (let k = 0; k < this.n; k++) ok[k] = a.logic === 'any' ? ok[k] & cols[j].ok[k] : ok[k] | cols[j].ok[k]; groups[a.conds[p[0]].g!] = ok } for (let k = 0; k < this.n; k++) met[k] += ok[k] }
     return { cols, need, met, groups, inside: this.inside(a.uni) }
   }
@@ -257,8 +253,8 @@ export class Screener {
       vs.forEach((v, d) => { const day = this.dayOf(k, c, d); if (!day || !Number.isFinite(v)) return; const o = at.get(day) ?? {}; o[c.id] = { v: Number(v.toPrecision(7)), ok: pass(d) }; at.set(day, o) }); return c });
     // the price's own change on each day, and from that day's close to the newest one
     const roc = this.inds.get('I17')!, one = { id: '', i: 'I17', f: 'n1', op: 'gt', v: 0, v2: null, n: 1, p: Object.fromEntries(roc.p.map(q => [q.k, q.o.findIndex(o => o.t === '1')])), sh: 0, br: '', two: 0, pick: '', tf: DAY } as Cond, chg = Array.from({ length: DAYS_KEPT }, (_, d) => this.past(one, d)[k]), price = new Map(chg.map((_, d) => [this.dayOf(k, one, d), d]));
-    const since = (d: number) => { let m = 1; for (let j = 0; j < d; j++) m *= 1 + chg[j] / 100; return Number.isFinite(m) ? Number(((m - 1) * 100).toPrecision(5)) : null }, parts = partsOf(a), need = a.logic === 'all' ? parts.length : a.logic === 'any' ? 1 : a.need, holds = (o: Record<string, { ok: boolean }>) => parts.filter(p => { const on = p.map(j => o[a.conds[j].id].ok); return a.logic === 'any' ? on.every(Boolean) : on.some(Boolean) }).length >= need, all = [...at].sort((p, q) => p[0] < q[0] ? 1 : -1).filter(([, o]) => Object.keys(o).length === seen.length);
-    const days = all.filter(([, o]) => holds(o)).map(([day, o]) => { const d = price.get(day); return { day, ago: d ?? -1, chg: d === undefined || !Number.isFinite(chg[d]) ? null : Number(chg[d].toPrecision(5)), since: d === undefined ? null : since(d), v: Object.fromEntries(Object.entries(o).map(([id, y]) => [id, y.v])) } }), c0 = seen[0], best = !days.length && seen.length === 1 && (c0.op === 'gt' || c0.op === 'lt') ? all.map(([day, o]) => ({ day, v: o[c0.id].v })).sort((p, q) => (q.v - p.v) * (c0.op === 'gt' ? 1 : -1))[0] : undefined;
+    const since = (d: number) => { let m = 1; for (let j = 0; j < d; j++) m *= 1 + chg[j] / 100; return Number.isFinite(m) ? Number(((m - 1) * 100).toPrecision(5)) : null }, parts = partsOf(a.conds), need = a.logic === 'all' ? parts.length : a.logic === 'any' ? 1 : a.need, met = (o: Record<string, { ok: boolean }>) => parts.filter(p => holds(a.logic, p.map(j => o[a.conds[j].id].ok))).length >= need, all = [...at].sort((p, q) => p[0] < q[0] ? 1 : -1).filter(([, o]) => Object.keys(o).length === seen.length);
+    const days = all.filter(([, o]) => met(o)).map(([day, o]) => { const d = price.get(day); return { day, ago: d ?? -1, chg: d === undefined || !Number.isFinite(chg[d]) ? null : Number(chg[d].toPrecision(5)), since: d === undefined ? null : since(d), v: Object.fromEntries(Object.entries(o).map(([id, y]) => [id, y.v])) } }), c0 = seen[0], best = !days.length && seen.length === 1 && (c0.op === 'gt' || c0.op === 'lt') ? all.map(([day, o]) => ({ day, v: o[c0.id].v })).sort((p, q) => (q.v - p.v) * (c0.op === 'gt' ? 1 : -1))[0] : undefined;
     return { t: x.ticker, name: x.name, days, of: all.length, from: all.at(-1)?.[0] ?? null, to: all[0]?.[0] ?? null, ...(best ? { best } : {}), ...(Object.keys(refs).length ? { ref: refs } : {}) };
   }
   count(a: Ask): number { if (a.rank || a.like) return this.screen(a).match; const r = this.run(a); let n = 0; for (let k = 0; k < this.n; k++) n += +(r.inside[k] && r.met[k] >= r.need); return n }
