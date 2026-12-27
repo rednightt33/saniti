@@ -15,7 +15,7 @@ export const Q = [
   // starts anew
   ['w15', 'cari saham yang ada di radar', kept([], ANY), A], ['w16', 'sekarang cari saham bank', kept([], { industries: ['Banks'] }), B], ['w17', 'saham yang RSI-nya di atas 70', [{ c: [rsi('above', 70)] }], D], ['w18', 'ganti topik: saham lq45', kept([], { indices: ['LQ45'] }), D],
   ['w19', 'coba saham yang asing beli 3 hari berturut-turut', [{ c: [streak(2)] }], B],
-  // a whole question after screens of other things (the user, 27 December 2026: 60 seconds and no answer; ERRORS M1499)
+  // a whole question after screens of other things (the user, 27 December 2026: 60 seconds and no answer; ERRORS M1500)
   ['w20', RX, by('RX'), [...A, ['yang ada di radar S7', { c: [flow], s: radar('S7') }]]], ['w21', RX, by('RX'), Y], ['w22', RX, by('RX'), [['net buy asing 10 hari', { c: [c('fnet', 'n1', 'above', 0, { set: ['window=10 days'] })] }]]], ['w23', RX, by('RX'), K],
   ['w24', 'saham yang dibeli YP 10 hari terakhir', by('YP', '10 days'), Y], ['w25', 'saham yang RSI-nya di bawah 30', [{ c: [rsi('below', 30)] }], K], ['w26', 'cari saham yang RSI-nya di bawah 30', [{ c: [rsi('below', 30)] }], Y],
   // a change of the screen above

@@ -34,7 +34,7 @@ export function start(api: Api, S0: Start): void {
   const add = (cls: string, html: string) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; thread.append(e); return e };
   /* the newest question stays in sight: an answer longer than the view is read from its start */
   const down = () => { const q = [...thread.querySelectorAll<HTMLElement>('.me')].pop(), end = thread.scrollHeight - thread.clientHeight; thread.scrollTop = q ? Math.min(end, q.offsetTop - thread.offsetTop - 14) : 0 };
-  const wide = () => thread.clientWidth > 700, typed = () => { dress(); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 112) + 'px'; hl.style.right = ta.offsetWidth - ta.clientWidth - 6 + 'px'; hl.scrollTop = ta.scrollTop; sb.setAttribute('aria-disabled', String(!ta.value.trim() || busy || !S.on)) };
+  const wide = () => thread.clientWidth > 700, typed = () => { dress(); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, parseFloat(getComputedStyle(ta).maxHeight)) + 'px'; ta.parentElement!.style.setProperty('--tx', ta.offsetHeight + 'px') /* the room it takes, for the iPhone's smaller drawing (page.css) */; hl.style.right = ta.offsetWidth - ta.clientWidth - 6 + 'px'; hl.scrollTop = ta.scrollTop; sb.setAttribute('aria-disabled', String(!ta.value.trim() || busy || !S.on)) };
 
   /* ---- an answer ---- */
   /* equal gaps between the columns (UI_TABLES_LAYOUT.md T1); a table wider than its card leaves out the columns it can spare, one by one */

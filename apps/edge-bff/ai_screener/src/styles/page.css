@@ -35,7 +35,7 @@ body{margin:0}.askp{--c1:var(--sec-financials);--c2:var(--sec-properties-real-es
 .tst{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:300;padding:9px 14px;border-radius:10px;background:var(--text);color:var(--surface);font-size:13px;line-height:18px}.tst[hidden]{display:none}
 .rs1 .fc{position:relative;overflow:hidden}.rs1 .fc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--surface)}.rt tbody tr:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}.wn{color:var(--amber-tag)}.uc.lg{padding-right:9px;color:var(--text-2)}
 .off0{margin:10px 12px 0;padding:9px 12px;border-radius:10px;background:var(--amber-bg);color:var(--amber-tag);font-size:12.5px;line-height:18px}.cp[data-off] textarea{opacity:.6}.no0 .btn{margin-top:8px}.no0 p{margin:0 0 6px}.no0 p:last-child{margin:0}
-@media(max-width:760px){.askp{padding:12px}.xp{display:none!important}.askp .ai{width:100%}.cp textarea,.cp .hl{font-size:16px;line-height:24px}.cp textarea{min-height:36px}}
+@media(max-width:760px){.askp{padding:12px}.xp{display:none!important}.askp .ai{width:100%}}
 @media(pointer:coarse){.uc button,.sg button,.mt0,.lv0 button{position:relative}.uc button::after,.sg button::after,.mt0::after,.lv0 button::after{content:"";position:absolute;inset:-7px -3px}}
 .opening{margin:auto;padding:24px;text-align:center;font-size:13px;color:var(--text-2)}.opening p{margin:6px 0 12px}.an.dim{opacity:.55}.cho button:disabled{cursor:default;color:var(--text-2)}.cho button:disabled:hover{border-color:var(--border);box-shadow:none}
 
@@ -80,13 +80,17 @@ body{margin:0}.askp{--c1:var(--sec-financials);--c2:var(--sec-properties-real-es
 @media(hover:none){.hy-x{visibility:visible;right:2px;background:none;box-shadow:none}.hy-b{padding-right:36px}}
 @media(pointer:coarse){.hy{--hr:44px}.hy-x{width:32px;height:44px}}
 @media(max-width:960px){.hy-cl{display:inline-grid}.hy{position:absolute;z-index:5;inset:0;height:auto}.askp .hw .ai{flex:0 1 auto}}
-@media(max-width:760px){.hy-s{height:44px}.hy-s input{font-size:16px;line-height:24px}}
+@media(max-width:760px){.hy-s{height:44px}}
 .tst{display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);box-sizing:border-box}.tst:has(button){padding:5px 5px 5px 14px}.tst button{all:unset;cursor:pointer;padding:5px 10px;border-radius:7px;font-weight:600}.tst button:hover{background:color-mix(in srgb,var(--surface) 16%,transparent)}.tst button:focus-visible{outline:2px solid var(--surface)}
 /* a name chosen, a pill: in the question asked, in a question offered, and in the field, where every letter stays where the field has it (the pill's ends are shadows, the logo stands on the @) */
 .tk{display:inline-flex;align-items:baseline;gap:5px;max-width:100%;box-sizing:border-box;padding:1px 8px 1px 2px;border-radius:999px;background:var(--surface);font-weight:600}.tk .fc,.tp .fc{flex:none;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-size:7px;line-height:1;font-weight:600;font-style:normal;color:#fff}.tk .fc{position:relative;align-self:center;margin-top:-1px}.tk.nl{gap:0;padding-left:8px}.tk i:not(.fc){font-style:normal;font-weight:500;color:var(--text-3)}.tk .fc img,.tp .fc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--surface)}
 .sg .tk,.sg .tk.nl{padding:0;background:none;gap:4px}
 .hl{position:absolute;inset:0;padding-right:6px;overflow:hidden;pointer-events:none}.tx textarea{position:relative}.tx[data-p] textarea{color:transparent;caret-color:var(--text)}.tx[data-p] textarea::selection{color:transparent;background:color-mix(in srgb,var(--blue) 28%,transparent)}
 .tp{--l:-5px;--r:4px;position:relative;background:var(--sel);border-radius:8px;box-shadow:var(--l) 0 0 1.5px var(--sel),var(--r) 0 0 1.5px var(--sel);-webkit-box-decoration-break:clone;box-decoration-break:clone}.tp.r0{--r:0}.tp.nl{--l:-4px}.tp>span{position:relative;color:transparent}.tp.nl>span{color:var(--text-3)}.tp .fc{position:absolute;left:-5px;top:50%;width:14px;height:14px;transform:translateY(-50%)}
-@media(max-width:760px){.tp .fc{left:-4px;width:16px;height:16px}}
 @media(max-width:560px){.am small:has(+em){display:none}.am em{margin-left:auto}}
 @media(pointer:coarse){.am>div{padding:10px 8px}}
+/* a field's letters are as large as the words around it, in a narrow window and on a phone too (the user 2026-12-27: "font size itu harus konsisten satu dengan yang lain [...] ask in your own words, itu tulisannya masih gede sendiri"). An iPhone zooms the
+   page into a field whose letters are under 16 px: there they are 16 px and the field is drawn at 13/16 of its size, so 13 px is what is seen */
+@supports(-webkit-touch-callout:none){@media(pointer:coarse){
+.tx{width:calc((100% + 8px)/.8125);transform:scale(.8125);transform-origin:0 0;margin-bottom:calc(var(--tx,32px)*-.1875)}.cp textarea,.cp .hl{font-size:16px;line-height:24.6px;max-height:138px}.cp textarea{min-height:39.4px}
+.hy-s input{flex:none;width:calc((100% - 24px)/.8125);margin-right:calc((100% - 24px)*-.2308);font-size:16px;line-height:24.6px;transform:scale(.8125);transform-origin:0 50%}}}

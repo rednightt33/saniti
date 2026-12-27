@@ -177,13 +177,14 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 | Terminal, Paid | harga tertunda paling lama 10 menit di semua ticker (`live` released; paket Paid memegangnya lewat `{"all": true}`); uji beban 1.000 aliran lolos 2026-12-17 | sama | berlaku di situs live sejak 2026-12-17 (`6151225e`) |
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | migrasi `20261215_054` (ditulis, ditahan sampai go user; tidak ikut promosi) |
 | Radar | contoh | contoh, klik membuka login atau paywall | langkah 3 |
-| Alerts | beta (`main` `0aab91f6`): hak alert dan batasnya diterapkan (migrasi `20261217_011`, 2026-12-17, M1); tab halaman Alerts (`alerts.view` Paid, `alerts.teaser` tidak login dan Free, migrasi `20261217_013`) diterapkan 2026-12-17 (M2), beta pada `28d6f79c`; situs live belum menampilkan alert | Paid paling banyak 25 alert, di antaranya paling banyak 5 alert garis (UD465; migrasi `20261218_030`, di branch sesi, belum diterapkan di database bersama), admin tanpa batas (semua alert dihitung, termasuk dijeda dan berhenti; tidak login dan Free melihat tab dengan kotak Sign in / upgrade) | M2 (beta, dengan go user) lalu rilis ke live atas permintaan user (UD328 A, UD341) |
-| Backtest, Leaderboard, Broker P&L, Pattern Scan, indikator baru, tab di dalam EDGE (EXEC-LIVE-PARITY tahap 3) | di beta sejak 2026-12-27 (`e8e3e1c11`), belum di live: di live Paid belum melihatnya; migrasi `20261227_070` (hak Paid) belum diterapkan dan hanya boleh diterapkan bersama pindahnya live, karena kode live yang sekarang akan langsung membuka Broker P&L begitu haknya ada | sama | deploy tahap 5 EXEC-LIVE-PARITY |
-| Screener (`screener2`, EXEC-LIVE-PARITY tahap 2) | di beta sejak 2026-12-27 (`e8e3e1c11`), belum di live: di live hanya Screener baru, Screener lama hanya di beta; paket membaca haknya dari migrasi `20261227_060` (belum diterapkan) | sama | deploy tahap 5 EXEC-LIVE-PARITY; 17 indikator baru (I61-I67, FL53-FL62) dirilis bersamanya (tahap 3) |
 
 Baris yang tidak ada di tabel ini sudah sama.
 
 ### Sudah berlaku di situs live
+
+EXEC-LIVE-PARITY (promosi 2026-12-27, `live` `5827ebeaf`, migrasi `20261227_060` dan `_070`): Paid membuka Screener baru, Leaderboard, Broker P&L,
+Pattern Scan, Alerts, tab di dalam EDGE dan indikator baru; Backtest dan Screener lama hanya di beta. Dicoba di situs live hari itu sebagai pengunjung, akun Free
+dan akun Paid (`verification/edge_multiuser/live_parity/pages_check.cjs`).
 
 Baris yang sebelumnya di bagian ini (Overview dan Sector Analysis hanya tampilan depan, Backtest hanya admin,
 Leaderboard terkunci untuk tidak login dan Free, alat gambar dan multi-chart menurut hak, intraday BBCA untuk Free)

@@ -129,7 +129,8 @@ def test_a_change_of_the_guest_plans_rows_changes_what_a_visitor_sees_without_co
                 AND capability_key = 'terminal.indicator' ''', plan)
 
 
-def test_a_visitor_never_holds_everything_whatever_the_guest_plans_rows_say(guests, store, caplog):
+def test_a_visitor_never_holds_everything_whatever_the_guest_plans_rows_say(guests, store, caplog, monkeypatch):
+    monkeypatch.setattr('app.principal._DROPPED', set())
     plan = guest_plan(store)
     with TestClient(create_app(guests, store, FakeOrc())) as c:
         try:
@@ -139,6 +140,9 @@ def test_a_visitor_never_holds_everything_whatever_the_guest_plans_rows_say(gues
                 access = c.get('/api/v1/auth/guest', headers=VISITOR).json()['access']
             assert '*' not in access['capabilities'] and 'admin.access' not in access['capabilities']
             assert 'guest_capability_dropped' in caplog.text
+            lines = [m for m in caplog.messages if 'guest_capability_dropped' in m]          # once a key, however many visitors ask (M1499)
+            assert c.get('/api/v1/auth/guest', headers=VISITOR).status_code == 200
+            assert len(set(lines)) == len(lines) == len([m for m in caplog.messages if 'guest_capability_dropped' in m])
             c.get('/api/terminal/v1/manifest/BBCA', headers=VISITOR)
             assert sent_caps(terminal_calls()[-1])['admin'] is False
             r = c.get('/api/terminal/v1/manifest/TLKM', headers=VISITOR)
