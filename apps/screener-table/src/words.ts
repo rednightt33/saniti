@@ -47,15 +47,17 @@ function apart(ws: Words[], cs: Cond[], inds: Map<string, any>): Words[] {
   return ws.map((w, k) => { const same = ws.flatMap((x, j) => j !== k && x.head === w.head && cs[j].i === cs[k].i ? [j] : []), mine = own[k].filter((t, n) => t && same.some(j => own[j][n] !== t)); return mine.length ? { ...w, head: w.head.endsWith(')') ? `${w.head.slice(0, -1)}, ${mine.join(', ')})` : `${w.head} (${mine.join(', ')})` } : w });
 }
 export interface Told { conds: Words[]; rank: Words | null; stocks: Part[]; /** the stock the others are to be like, and the figures they are compared by */ like?: { text: string; t: string; figures: Words[] } | null }
-const LIST = { sec: 'Sector', ind: 'Industry', idx: 'Index', grp: 'Group' } as const;
+const LIST = { sec: 'Sector', ind: 'Industry', idx: 'Index', grp: 'Group' } as const, NOT = { idx: 'Not in ', sec: 'Not ', ind: 'Not ', grp: 'Not in group ' } as const;
 function partsOf(u: Uni, called: Map<string, string>, radar: { id: string; n: string }[]): Part[] {
   const [a, b] = u.cap, t = (x: number) => `Rp ${plain(x)}T`, out: Part[] = u.only.length ? [{ k: 'only', v: '', text: u.only.length > 6 ? `Only ${u.only.length} stocks: ${u.only.slice(0, 5).join(', ')} ...` : `Only ${u.only.join(', ')}` }] : []; out.push(...(Object.keys(LIST) as (keyof typeof LIST)[]).flatMap(k => u[k].map(v => ({ k, v, text: `${LIST[k]}: ${called.get(v) ?? v}` }))));
+  // what is left out, each list's name by itself: taken off one by one
+  if (u.not?.only) out.push({ k: 'not.only', v: '', text: u.not.only.length > 6 ? `Not ${u.not.only.length} stocks: ${u.not.only.slice(0, 5).join(', ')} ...` : `Not ${u.not.only.join(', ')}` }); for (const k of Object.keys(LIST) as (keyof typeof LIST)[]) for (const v of u.not?.[k] ?? []) out.push({ k: `not.${k}`, v, text: `${NOT[k]}${called.get(v) ?? v}` });
   if (a !== null || b !== null) out.push({ k: 'cap', v: '', text: `Market cap ${a === null ? `below ${t(b!)}` : b === null ? `${t(a)} or more` : `${t(a)} to ${t(b)}`}` }); if (u.adv !== null) out.push({ k: 'adv', v: '', text: `Value a day Rp ${plain(u.adv)}B or more` }); if (u.price !== null) out.push({ k: 'price', v: '', text: `Price Rp ${plain(u.price)} or more` });
   const how = (p: Uni['radar'][string]) => `${p.l}${p.near ? ', near miss' : p.run === 'new' ? ', first day' : p.run ? `, ${p.run}+ days in a row` : ''}`, lists = Object.entries(u.radar).map(([id, p]) => ({ id, n: radar.find(r => r.id === id)?.n ?? id, text: how(p) }));
-  if (u.radar_min === null || lists.length < 2) return [...out, ...lists.map(x => ({ k: 'radar', v: x.id, text: `Radar: ${x.n}, ${x.text}` }))];
+  if (u.radar_min === null || !lists.length || lists.length < 2 && u.radar_min) return [...out, ...lists.map(x => ({ k: 'radar', v: x.id, text: `Radar: ${x.n}, ${x.text}` }))];
   // in some of several lists is one part: taking one list off it would find fewer, not more. A list without the level asked keeps its own (lists[].text says which)
   const same = [...new Set(lists.map(x => x.text))].filter(t => lists.filter(x => x.text === t).length * 2 > lists.length)[0];
-  return [...out, { k: 'radar', v: RADAR, text: `Radar: in ${u.radar_min === 1 ? 'any' : `at least ${u.radar_min}`} of ${lists.length === radar.length ? `the ${lists.length} lists` : lists.length < 4 ? lists.map(x => x.n).join(' / ') : `${lists.length} lists`}${same ? `, ${same}` : ''}`, lists }];
+  return [...out, { k: 'radar', v: RADAR, text: `Radar: in ${u.radar_min === 0 ? 'none' : u.radar_min === 1 ? 'any' : `at least ${u.radar_min}`} of ${lists.length === radar.length ? `the ${lists.length} lists` : lists.length === 1 ? lists[0].n : lists.length < 4 ? lists.map(x => x.n).join(' / ') : `${lists.length} lists`}${same ? `, ${same}` : ''}`, lists }];
 }
 /** the words of every condition of a request, and of its ranking ("Highest Foreign net buying (5 days), first 10") */
 export function tellWords(a: Ask, inds: Map<string, any>, lists: { code: string; name: string }[], radar: { id: string; n: string }[], avg: Record<string, { v: number | null; n: number }> = {}, ref: Record<string, RefFigure> = {}, likeDay: string | null = null): Told {
