@@ -65983,6 +65983,31 @@
     "7594f4f09"
    ],
    "from": "fix"
+  },
+  {
+   "key": "feature/ai-gateway",
+   "finding_id": "stage 2",
+   "title": "The one door of the AI traders: reads the sheets, keeps the journal",
+   "errors": [],
+   "finding": "To check: a stolen or missing key; one trader reaching another's rows; past data without an open experiment; a decision that could not be carried out; the journal unchangeable; a call from Claude's own servers and from a scheduled task; the database or the indicator service away and back; what an answer says of the inside.",
+   "fix_note": "apps/ai-gateway, database/migrations/20261228_100_ai_trader_journal.sql, scripts/provision_ai_gateway_login.py, apps/asset-indicator-worker/src/room.ts history",
+   "author_test": "By its author only: 17 tests with a real PostgreSQL and the protocol's client, the worker's 40, once the whole chain with the real indicator service on Binance's candles.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-AI-TRADER, \"Status tahap 2\"",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-AI-TRADER",
+   "area": "AI Trader: the gateway (a service with a public address)",
+   "fix_commits": [
+    "2177d146b"
+   ],
+   "from": "feature"
   }
  ]
 }
