@@ -1,5 +1,21 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-STRATEGY-ENGINE S3: the Strategy Monitor on the beta (`edge-bff` `8b40c21e` on `9abb20f03`), the new service `strategy-worker` `efcafce6`, `terminal-api` `bc910b31`
+
+- **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang Strategy Monitor di beta dengan empat langkah di atas?": three tables, the engine's right to read prices with a redeploy of the beta's data service, one new service, the beta through `main`; asked with what the live site sees (nothing) and that no order goes to an exchange.
+- **Sync (19:05 and 19:22 UTC):** `origin/main` `624d9a92e` merged (records and the lab indicator of another session, already on the beta); nothing WAITING, BUILDING or staged. Tests on the merged result: strategy-worker 31, edge-bff 37, 49, 110, 17, 24 and 3, terminal-api 3, records 26.
+- **1. Migrations** `20261227_100` and `20261227_110` (DATABASE_CHANGELOG.md this date).
+- **2. `terminal-api` `bc910b31`** SUCCESS 19:11 UTC: variable `TERMINAL_SERVICE_KEY_STRATEGY_WORKER` added (a new secret, made in the command, never printed), the same build redeployed (it was `7f2c476c`). It serves the beta alone; terminal-api-live is not touched.
+- **3. Service `strategy-worker`** created in `dev` (`33442a6f-d6a7-40da-8e9e-e7f21c69d03f`), private network only, one replica, `/health`, never asleep. Variables: `STRATEGY_WORKER_KEY` (its own secret), `TERMINAL_URL`, `TERMINAL_PROXY_KEY` (a reference to terminal-api's), `STRATEGY_FILE_ORIGIN` (backtest-worker's),
+  `ASSET_REDIS_URL` (Redis-Assets as edge-bff's read-only user, by references), `PORT`. **`efcafce6`** SUCCESS 19:16 UTC (`apps/strategy-worker/deploy.sh`: the paths its Dockerfile copies).
+- **4. `edge-bff`:** `STRATEGY_WORKER_URL` and `STRATEGY_WORKER_KEY` (a reference) set without a deploy, then **`main` `624d9a92e` to `9abb20f03`** (fast-forward, 19:22 UTC): **`edge-bff` `8b40c21e`** SUCCESS (`/version` `9abb20f03`, `/ready` 200). No other service watches these paths.
+- **Checked from inside** (`verification/strategy_monitor/s3/run_check.sh`, VERDICT PASS): 7,832 five-minute candles of HYPE equal to Postgres-Assets in every price, none missing; the stage, the score and the conditions of the four setups equal to a second reading over the database's candles; their 8, 16, 8 and 5 signals since
+  1 November equal to the engine's and to the research's own reading. 165 MB of memory, 290 ms for a reading. The beta's loop writes the newest closed candle.
+- **What the live site sees:** nothing: `/version` `4355db7fa`, `/api/strategy/v1/state` 404, no variable there.
+- **Not verified:** the signed-in page on the beta (the owner's sign-in), a real Telegram message (no signal yet; the owner's chat is linked to the beta's bot).
+- **IaC:** `.railway/railway.ts` by hand (`config pull --force` rewrites the whole file, M341).
+- **Rollback:** redeploy `edge-bff` `a382edb0`; then the two variables off `edge-bff` and the service `strategy-worker` off. The tables may stay.
+
 ## 2026-12-27 — EXEC-ASSET-DERIVATIVES: Futures & Spot Loaders (DV12, lab) in place of Average Entry; the beta (`edge-bff` `a382edb0` on `05c1f3a2e`)
 
 - **The user's go (2026-12-27):** "Bangun & pasang", to "Saya bangun versi ini, ganti Average Entry, dan pasang ke beta setelah lolos uji?" (mock-ups 36 to 38).

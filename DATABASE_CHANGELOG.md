@@ -1,5 +1,13 @@
 # Database changelog
 
+## 2026-12-27 — EXEC-STRATEGY-ENGINE S3: the Strategy Monitor's three tables and the strategy-worker's terminal-api account
+
+- **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang Strategy Monitor di beta dengan empat langkah di atas?", whose first step was the three tables.
+- **`20261227_100_edge_bff_strategy.sql`** (sha256 `38a879c0…`) and **`20261227_110_terminal_strategy_worker_account.sql`** (`e74c03f1…`), on orc-test-runner with `migration_job.py`: rehearsed (job `76769f48`, rolled back), then applied (19:09 UTC). Expand-only, operational schemas `edge_bff` and
+  `terminal`: tables `strategy_engine` (4 columns), `strategy_trades` (30), `strategy_settings` (5), the capability `strategy_monitor.view` that no plan holds, one service row `strategy-worker@terminal.local`. No existing table, role, grant or row changed.
+- **Read back:** `edge_bff_runtime` holds SELECT, INSERT and UPDATE and reads the three (0 rows then); `plan_capabilities` has no row of the capability. After the beta's deploy: one row in `strategy_engine` (CRYPTO:HYPE, since 19:23:46 UTC), no trade.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schemas). **Logs:** `verification/strategy_monitor/s3/`. Rollback: the block at the end of each file (the paper trades are lost).
+
 ## 2026-12-27 — UD954: a Paid account's data limits, 1,500 files an hour and 2,000 MB a day (ERRORS M1508)
 
 - **The user's go (2026-12-27):** "Naikkan batas Paid", to "Boleh saya naikkan batas Paid di live menjadi 1.500 berkas per jam dan 2.000 MB per hari?".

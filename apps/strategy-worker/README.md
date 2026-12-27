@@ -52,9 +52,10 @@ JSON; every route except `/health` needs `x-strategy-worker-key`.
 
 ## What it costs
 
-Measured 2026-12-27 in a sandbox, 61 days of one ticker's candles, four setups: 80 ms of a processor per closed candle (288 a day) and 154 MB of memory. The heap is capped at 256 MB (`Dockerfile`).
+Measured 2026-12-27 in a sandbox, 61 days of one ticker's candles, four setups: 80 ms of a processor per closed candle (288 a day) and 154 MB of memory. The heap is capped at 256 MB (`Dockerfile`). On Railway the first minutes: 165 MB, 290 ms for a reading.
 
-## Deploy (S3; none done)
+## Deploy
 
-Each step with the user's go, in this order: migration `20261227_100_edge_bff_strategy.sql`; a service account for this worker at terminal-api (a migration as `20261217_012_terminal_alert_worker_account.sql`, and its key), allowed the data set `assets`; the service itself (private,
-one replica, health check `/health`, never asleep) with its entry in `.railway/railway.ts`; the two variables on `edge-bff`; then `main`. The live site gets neither the variables nor the tab.
+Service `strategy-worker` (`33442a6f-d6a7-40da-8e9e-e7f21c69d03f`) since 2026-12-27, private network only, one replica, `/health`, never asleep, the beta alone. Not connected to GitHub: after the user's confirmation, from a commit that contains the latest `origin/main`, run `apps/strategy-worker/deploy.sh`
+from the repository root. Then `verification/strategy_monitor/s3/run_check.sh <log>`: its answer for HYPE against the same reading over Postgres-Assets' own candles (VERDICT PASS). Its variables are references but its own key and the plain addresses (RAILWAY_CHANGELOG.md 2026-12-27); the terminal-api account is migration
+`20261227_110`. Before the live site gets the tab: a service of its own or this one locked to `live` (LIVE_PROMOTION.md section 1b; `scripts/engine_lock.py` lists it under `OWN`).

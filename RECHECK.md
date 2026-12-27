@@ -270,9 +270,9 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-paid-pages` | Paid opens every page of the live site; the Backtest and the current Screener on the beta only | `fc118eef4` | live |
 | Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-indicators` | I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid | `c0aa4ad32` | live |
 | Situs live setara beta | `feature/live-parity-engine-lock` | The engines of both sites locked to branch `live` | `076d62e53` | live |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-engine` | The strategy engine: the stages, signals, nearness, score and trade ends of the setups of setups.json | `a1e5498ca`, `3cb04bf3c`, `411181d4c` | branch |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-paper` | The paper trades, limits, settings, pause and Telegram messages of the Strategy Monitor | `707baaabd`, `411181d4c` | branch |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-page` | The Strategy Monitor's page | `411181d4c` | branch |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-engine` | The strategy engine: the stages, signals, nearness, score and trade ends of the setups of setups.json | `a1e5498ca`, `3cb04bf3c`, `411181d4c` | beta |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-paper` | The paper trades, limits, settings, pause and Telegram messages of the Strategy Monitor | `707baaabd`, `411181d4c` | beta |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | `feature/strategy-page` | The Strategy Monitor's page | `411181d4c` | beta |
 
 ## Menunggu uji ulang: 1353 item
 

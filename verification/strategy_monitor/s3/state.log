@@ -1,0 +1,13 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "engine", "ms": 3, "part": 0, "rows": [["CRYPTO:HYPE", "2026-12-27 19:23:46.643689+00", "2026-12-27 19:20:00+00", null, 416]]}
+OUT {"q": "trades", "ms": 1, "part": 0, "rows": []}
+OUT {"q": "settings", "ms": 1, "part": 0, "rows": [[0]]}
+OUT {"q": "telegram_linked", "ms": 2, "part": 0, "rows": [["9275019633", "linked", "admin", 1]]}
+OUT {"q": "strategy_messages", "ms": 1, "part": 0, "rows": []}
+Traceback (most recent call last):
+  File "/job/job.py", line 64, in <module>
+    for name, role, statement in p.get("probes") or []:
+        ^^^^^^^^^^^^^^^^^^^^^
+ValueError: not enough values to unpack (expected 3, got 2)
+JOB_EXIT 1
