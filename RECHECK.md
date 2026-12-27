@@ -632,7 +632,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Data: harga harian | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Backtest: tripwire rilis indikator (ERRORS M553) | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
 | Data crypto: audit 27 Desember | EXEC-ASSET-DERIVATIVES | 39 | 0 | 37 | 2 | 0 | 0 |
-| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE | 1 | 0 | 0 | 1 | 0 | 0 |
+| Strategy Monitor: the engine, the paper trades and the page (a lab tab) | EXEC-STRATEGY-ENGINE | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3709,7 +3709,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261227-crypto-audit/agent1-A2` | Liquidations shown as zero ('None') on days the source had no data at all | `a9ff14553` | beta | M1525 | 0 |
 | `agents_20261227-crypto-audit/agent1-A3` | One missing Binance daily file stops all later corrections of that coin, silently and for good | `a9ff14553` | beta | M1526 | 0 |
 | `agents_20261227-crypto-audit/agent1-A5` | A newly listed futures contract loaded in its first month never gets its monthly funding file | `a9ff14553` | beta | M1526 | 0 |
-| `agents_20261227-crypto-audit/agent1-A6` | No alarm when the price cron itself dies or never runs | `79090a13f` | branch | M1537 | 0 |
+| `agents_20261227-crypto-audit/agent1-A6` | No alarm when the price cron itself dies or never runs | `654adac3c` | branch | M1537 | 0 |
 | `agents_20261227-crypto-audit/agent2-A2-1` | A candle summed from 5-minute rows of which some have no taker buy shows the partial sum as the whole candle (today's futures CVD, taker buy/sell, HAKA/HAKI; Open Interest Flow sho | `a9ff14553` | beta | M1521 | 0 |
 | `agents_20261227-crypto-audit/agent2-A2-2` | Futures figures never turn 'late' when Binance is silent: the heartbeat time is the service's own clock | `a9ff14553` | beta | M1523 | 0 |
 | `agents_20261227-crypto-audit/agent2-A2-3` | The price badge says 'Live' while every TradingView socket is down | `a9ff14553` | beta | M1523 | 0 |
@@ -3743,13 +3743,13 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261227-crypto-audit/agent5-F13` | Liquidations 'USDT' is coins times the candle's closing price, not the value liquidated | `a9ff14553` | beta | M1527 | 0 |
 | `agents_20261227-crypto-audit/agent5-F15` | DV17 Style tab names the green colour 'Net buy' although green marks SELLING absorbed (net selling) | `a9ff14553` | beta | M1527 | 0 |
 | `agents_20261227-crypto-audit/agent5-F16` | Short Accounts (and Long/Short 'Short %') bars are GREEN for more short, while Liquidations' info promises green is always long and red always short | `a9ff14553` | beta | M1527 | 0 |
-| `errors/M1538` | Two red checks on main that no change of the day had caused | `79090a13f` | branch | M1538 | 0 |
+| `errors/M1538` | Two red checks on main that no change of the day had caused | `654adac3c` | branch | M1538 | 0 |
 
 ### Strategy Monitor: the engine, the paper trades and the page (a lab tab) (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1534` | Three tests of main red after the Strategy Monitor came | `db4d444b6` | branch | M1534 | 0 |
+| `errors/M1534` | Three tests of main red after the Strategy Monitor came | `db4d444b6` | beta | M1534 | 0 |
 
 ## Hitungan per status
 
