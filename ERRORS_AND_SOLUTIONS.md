@@ -25647,7 +25647,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; tested by its author only: `follow.mjs` High 19 of 19, Low 18 (before: 13 and 13), chat.test.ts, view.test.ts, the page in a browser.
 - **Lesson:** a rule shown by examples is read as far as its examples go: name the class, and show the page what a reading left out.
 
-### M1484 — The AI Screener: the example "Saham yang trade flow-nya mirip BBCA" showed initials where the company's logo belongs (found 2026-12-27 by the user on the beta; fixed on the branch, not deployed)
+### M1484 — The AI Screener: the example "Saham yang trade flow-nya mirip BBCA" showed initials where the company's logo belongs (found 2026-12-27 by the user on the beta; fixed on the branch in `1a3e25811`, not deployed)
 
 - **Symptom:** the user's picture: the example's pill with "BB" on the beta, while the answers' tables have their logos.
 - **Verified root cause (code and a browser):** the examples are drawn when the page opens; the list of logos comes a moment later, and the page then drew only the answers again (`page.ts`, `talk.forEach(paint)`). A question already asked and a pill in the field had the same gap.
@@ -25656,7 +25656,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; tested by its author only (view.test.ts; a browser with a list that comes late: the example, the question asked, the field, the list an @ opens, and a logo that fails).
 - **Lesson:** what comes late is put into everything drawn before it, not into the part one had in mind.
 
-### M1485 — The AI Screener's table of the nearest stocks: a head of three lines beside those of two and one, and a logo lower than the code beside it (found 2026-12-27 by the user on the beta, two pictures; fixed on the branch, not deployed)
+### M1485 — The AI Screener's table of the nearest stocks: a head of three lines beside those of two and one, and a logo lower than the code beside it (found 2026-12-27 by the user on the beta, two pictures; fixed on the branch in `1a3e25811`, not deployed)
 
 - **Symptom:** "kolomnya kurang rapih": "Aggressive buys − sells (20 days)" stood in three lines, the others in two, the short heads at the bottom under an empty band; the words "compared with" took the room of the column Last. "logonya harus sejajar dengan tulisan BBCA": the logo of a pill stood lower than its code, and the pill lower than the words beside it.
 - **Verified root cause:** the figures' heads wrapped freely at 84 to 112 px, so their length decided their lines; the pill was put on the middle of the line (`vertical-align: middle`), which is not its base line, and the middle of a line is half a pixel under the middle of capital letters.

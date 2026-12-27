@@ -61319,7 +61319,8 @@
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "fix_commits": [
-    "a826f5e41"
+    "a826f5e41",
+    "1a3e25811"
    ],
    "from": "fix",
    "key": "errors/M1483",
@@ -61343,7 +61344,9 @@
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
-   "fix_commits": [],
+   "fix_commits": [
+    "1a3e25811"
+   ],
    "from": "fix",
    "key": "errors/M1484",
    "finding_id": "M1484",
@@ -61366,7 +61369,9 @@
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
-   "fix_commits": [],
+   "fix_commits": [
+    "1a3e25811"
+   ],
    "from": "fix",
    "key": "errors/M1485",
    "finding_id": "M1485",
