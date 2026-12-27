@@ -79,7 +79,7 @@ const withinMax = () => ctx.catalog?.limits.find(l => l.name === 'within_max')?.
 /** the most "within" takes on this row: within_max, and on a flow indicator the broker sessions held (K1) */
 const withinOf = (e: Entry) => { const S0 = flowSessions(e); return S0 == null ? withinMax() : Math.min(withinMax(), S0) };
 /** on a flow indicator, the hint of a "within": about how many broker sessions the setup leaves (the worker judges) */
-const withinHint = (e: Entry, params: Params) => e.flow ? depthHint(flowBudget(e, params), flowWords(e)) : '';
+const withinHint = (e: Entry, params: Params, opt?: string) => e.flow ? depthHint(flowBudget(e, params, e.opts.find(o => o.key === opt)?.output), flowWords(e)) : '';
 /** the card this rule adds (fresh id among the page's cards) */
 export function cardOfRule(e: Entry, r = ruleOf(e)): Card {
   const c = newCard(e, S.cards.map(x => x.id), { opt:r.op ? e.def.opt : r.opt, value:r.value, value2:r.value2, within:r.within, params:{ ...r.params } as Card['params'],
@@ -320,7 +320,7 @@ function boxesOf(e: Entry, i: number): Box[] {
   if (o?.form === 'gap') { out.push(...gapBoxes(e, c, i, er, wu)); return words(out) }
   for (const l of fieldsOf(o, wu)) {
     const v = r[l.f], d = fdef(e, l.f);
-    const hint = l.f === 'within' ? withinHint(e, c.params as Params) : '';
+    const hint = l.f === 'within' ? withinHint(e, c.params as Params, c.opt) : '';
     out.push({ name:l.lead, unit:l.unit, def:hint ? `${d} · ${hint}` : String(d), changed:String(v) !== String(d), thr:true,
       control:`<input class="inp" type="number" step="${l.f === 'within' ? 1 : 'any'}"${l.f === 'within' ? ` min="1" max="${withinOf(e)}"` : ''} data-af="${l.f}" data-ai="${i}" value="${esc(v)}" style="--n:${String(v).length}" aria-label="${esc(l.label)}${l.unit ? ` (${esc(l.unit)})` : ''} for ${esc(e.label)}"${er[l.f] ? ` aria-invalid="true" title="${esc(er[l.f])}"` : ` title="default ${esc(d)}"`}>` });
   }

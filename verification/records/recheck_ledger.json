@@ -20444,13 +20444,15 @@
    "tested_out_by": "none",
    "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
    "evidence": "scratchpad/check/reports/a3.md; ERRORS M636",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Carried open parts \"FL57 draws nothing without saying why\"",
-   "status": "open",
+   "open_row": "",
+   "status": "waiting",
    "from": "fix",
-   "fix_commits": [],
-   "fix_note": "the chart says nothing when N is longer than the candles",
-   "runs_on": "none",
-   "author_test": ""
+   "fix_commits": [
+    "c0aa4ad32"
+   ],
+   "fix_note": "terminal/src/app/flowIndicators.ts quiet, app/indicators.ts legend",
+   "runs_on": "branch",
+   "author_test": "By its author only: terminal/tests/data/bubble_note.test.ts; seen on a weekly chart, desktop and phone."
   },
   {
    "key": "check/CHK1210/CHK1210-A3-5",
@@ -20542,13 +20544,15 @@
    "tested_out_by": "none",
    "recheck_action": "Reproduce the original finding on the beta after the deploy; look for the same mechanism elsewhere; run the tests of the fix commits' files.",
    "evidence": "scratchpad/check/reports/a3.md; ERRORS M636",
-   "open_row": "EXEC.md EXEC-MU-ACCOUNTS Carried open parts \"FL57 refused by the Screener at N 120\"",
-   "status": "open",
+   "open_row": "",
+   "status": "waiting",
    "from": "fix",
-   "fix_commits": [],
-   "fix_note": "Screener depth at N 120 (lab only)",
-   "runs_on": "none",
-   "author_test": ""
+   "fix_commits": [
+    "d7f410371"
+   ],
+   "fix_note": "screener/src/core/flowmetrics.ts resolveFlowParams (the look-back fitted to the days held)",
+   "runs_on": "branch",
+   "author_test": "By its author only: screener/tests/page/flow.test.ts, tests/core/flow.test.ts."
   },
   {
    "key": "check/CHK1210/CHK1210-A3-9",
@@ -61711,6 +61715,250 @@
     "fd0e52fe7"
    ],
    "from": "fix"
+  },
+  {
+   "key": "errors/M1490",
+   "execution": "EXEC-LIVE-PARITY",
+   "area": "Kecepatan muat untuk pengunjung dan Free",
+   "run": "",
+   "finding_id": "M1490",
+   "title": "A visitor's and a Free account's pages loaded by a longer road than a paying account's",
+   "finding": "ERRORS M1490 symptom: signed out, or signed in on the Free plan, the example pages (Overview, Sector Analysis, Radar, Screener, Watchlist) and the Terminal showed their figures later than for the admin on the beta: about 1.5 to 1.7 s on the next visit with 200 ms added per request, on the live site and on main alike; seven requests waited for one another. The user: \"masalahnya tidak login dan free in terms of bagaimana website di load. Itu masih lambat sekali\".",
+   "errors": [
+    "M1490"
+   ],
+   "fix_commits": [
+    "0c345bedb"
+   ],
+   "fix_note": "app/shell_files.py (hints by reader), app/principal.py Auth.reader, app/main.py shell_page and page_app, app/examples.py held and keep_ready, static/edge-app.js visitorFrontDoor and openingAhead, static/edge-client.js reset, terminal/src/data/layoutsApi.ts savedClient right, watchlist/src/api.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: tests/test_reader_hints.py, tests/test_visitor_road_browser.py, tests/test_opening_ahead_browser.py; verification/page_load/visitor_ab.mjs, main against the fix in turns.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1490",
+   "recheck_action": "As a visitor, a Free and a Paid account: open every tab of the rail by its address, twice, with 200 ms added per request; count the requests that wait for one another and the addresses asked twice. Check that a visitor's document names nothing of a locked tab and that no answer reaches a reader without the right. Open / signed out, signed in, after a sign-out and with an ended session; back and forward. Sign in in a browser that was a visitor's, and the other way: no figure of one shows to the other. Publish a new day: the example follows within a minute. Collateral: the beta's admin opens every tab as before; the Terminal's alerts, drawings, layouts and presets for a Paid account; the Watchlist's example.",
+   "from": "fix"
+  },
+  {
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-LIVE-PARITY \"Hasil tahap 2\"; ACCESS_MATRIX.md sections 1 and 2; apps/edge-bff/app/screener2_rights.py",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "fix_commits": [
+    "308912035",
+    "0e4a4933d",
+    "a81552b39"
+   ],
+   "key": "feature/live-parity-new-screener",
+   "finding_id": "live-parity-new-screener",
+   "title": "The new Screener on the live site: five rights of the plan, the example of visitors and Free, the current Screener on the beta only",
+   "from": "feature",
+   "status": "to_check",
+   "area": "Fitur: New Screener di situs live",
+   "finding": "Check on the live site's configuration with a visitor, a Free and a Paid account, and the beta's admin: (1) a plan's row changed (screener2.rows, run_presets, change_filters, conditions, saved_screens) is followed by the next request, on the page and at /api/screener2/v1/{screen,counts,why}; no question made by hand gets more than the page offers (another filter, a lab indicator, a figure of EDGE Volatile, a stock past the number shown). (2) Every ready-made screen the page sends is known as one by the server. (3) No answer, file or word names the original of EDGE Volatile or a lab indicator to anyone but the beta's admin. (4) The example is one screen on the newest data, every press opens the box, no visitor asks the service, the last one stays when the service does not answer. (5) The live site has no page, address or right of the current Screener, and an alert on a candlestick pattern still works there. (6) The beta's admin has both Screeners with the same answers as before. (7) Saved screens of before open as they were. (8) Light, dark, 390 to 1920 px.",
+   "author_test": "By its author only: tests/test_screener2_rights.py, tests/test_screener2_browser.py (invented data), test_3e_example_browser.py helpers on the new example, screener2/tests/saved.test.ts, checks.cjs walk, keys, now and gates look on the mockup."
+  },
+  {
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "key": "feature/live-parity-paid-pages",
+   "finding_id": "live-parity-paid-pages",
+   "title": "Paid opens every page of the live site; the Backtest and the current Screener on the beta only",
+   "from": "feature",
+   "status": "to_check",
+   "area": "Fitur: halaman dan indikator untuk Paid di situs live",
+   "finding": "Check on the live site's configuration with a visitor, a Free and a Paid account and the live admin, and with the beta's admin: (1) Paid opens Leaderboard, Broker P&L, Pattern Scan and Alerts by the rail and by address, with their data, their Custom windows and a scan from Pattern Scan; a visitor and Free see the lock, and no data answers them. (2) The Backtest and the current Screener exist on the live site for nobody, the admin included: no rail entry, address, data route, link or word (the New Screener's Backtest button too). (3) The tabs inside EDGE work for signed-in people on the live site, are kept per account and never show another account's. (4) The rail's order and names on both sites. (5) On the beta nothing changed for the admin. (6) Migration 20261227_070 applied to a database the live site's older code runs on would open Broker P&L there: it goes with the move of `live`.",
+   "fix_commits": [
+    "fc118eef4"
+   ],
+   "author_test": "By its author only: tests/test_paid_opens_every_page.py and the suites of the live switch, tab states, guests, workspace tabs, locked tabs, examples and admin (edge-bff).",
+   "evidence": "EXEC.md EXEC-LIVE-PARITY \"Hasil tahap 3\"; ACCESS_MATRIX.md sections 1 to 3; database/migrations/20261227_070_edge_bff_paid_opens_every_page.sql"
+  },
+  {
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "key": "feature/live-parity-indicators",
+   "finding_id": "live-parity-indicators",
+   "title": "I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid",
+   "from": "feature",
+   "status": "to_check",
+   "area": "Fitur: halaman dan indikator untuk Paid di situs live",
+   "finding": "Check: (1) each of the 18 indicators in the public build draws, sets, saves and alerts as in the beta's lab build before the release, on daily, weekly, monthly and intraday charts, light and dark, desktop and phone; (2) a visitor and Free hold none of them, their data set trade_flow included; (3) the Pine ports I61-I67 against the user's scripts on TradingView on a real stock with a long suspension and one with prices below 100; (4) FL57 on a weekly and a monthly chart says how many candles it needs; (5) no public file names the original of EDGE Volatile, crypto or the AI Screener; (6) the New Screener lists the 17 to Paid without a Beta mark and its answers are those of the beta; (7) the Backtest and the current Screener on the beta give the figures they gave before.",
+   "fix_commits": [
+    "c0aa4ad32"
+   ],
+   "author_test": "By its author only: the Terminal's suites (calc 1357 tests with digests of TradingView runs of 2026-12-27, data, app, lab), tests/test_3f_public_bundles.py with every page's proof build, the registries rebuilt (hashes and versions alone changed), the Backtest's tripwire, the screener-table and alert-worker suites.",
+   "evidence": "EXEC.md EXEC-LIVE-PARITY \"Hasil tahap 3\", UD263; apps/edge-bff/terminal/tests/calc/pine_epsilon.test.ts; scripts/screener/backtest_release_record.json"
+  },
+  {
+   "fix_note": "apps/edge-bff/catalog/screener2_faces.json (new, server only), app/screener2_rights.py, screener2/src/public.json",
+   "recheck_action": "Build every page and search the public files, the answers of /api/screener2/v1 and the example for the original's name, its settings and its other outputs, as a visitor, Free and Paid.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1491"
+   ],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "key": "errors/M1491",
+   "finding_id": "M1491",
+   "title": "The new Screener's public file named the original of EDGE Volatile",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Situs live setara beta",
+   "finding": "ERRORS M1491 symptom: the scan of the public files found I54's own name in the New Screener's bundle (made on the session branch, never deployed).",
+   "fix_commits": [
+    "c0aa4ad32"
+   ],
+   "author_test": "By its author only: tests/test_3f_public_bundles.py, tests/test_screener2_rights.py.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1491"
+  },
+  {
+   "fix_note": "apps/edge-bff/app/screener2_rights.py named, checked, NO_FILTER; apps/edge-bff/screener2/src/public.json uni",
+   "recheck_action": "As a Paid account on the live site's configuration: put a held-back indicator in every field of apps/screener-table/CONTRACT.md's question, nested, twice, as a list; read that the service is never asked and no answer, error or log line names its figures. As a visitor, Free and a plan without screener2.change_filters: the same questions.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1494"
+   ],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "key": "errors/M1494",
+   "finding_id": "M1494",
+   "title": "The New Screener's guard read a question's conditions alone",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Situs live setara beta",
+   "finding": "ERRORS M1494 symptom: a question written by hand with rank.c or like.of naming EDGE Volatile's original (I54) or a lab indicator passed the server's guard for a Paid account (made on the session branch, never deployed).",
+   "fix_commits": [
+    "a8162dcb2"
+   ],
+   "author_test": "By its author only: tests/test_screener2_rights.py.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1494"
+  },
+  {
+   "fix_note": "apps/edge-bff/screener/src/core/flowmetrics.ts (outputDepths, resolveFlowParams), contract.ts, screener-overlay.json, src/entries.ts (flowOwnDepth, optOff, SESSION_PARAM), src/operators.ts (budgetOf, exactOf, readsOf, secondOptions), builder.ts, add-condition.ts; apps/screener-worker/src/catalog.ts outputDepthAt",
+   "recheck_action": "On the beta's current Screener: for each of FL53 to FL62, every condition, measure and comparison the card offers at its opening numbers runs; lower and raise each number of days and read whether the page's word fits the answer; the saved screens and presets that read FL08, FL09, FL21, FL37, FL47 and FL61 give the rows they gave before.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1493"
+   ],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "key": "errors/M1493",
+   "finding_id": "M1493",
+   "title": "The current Screener offered conditions its worker refuses, for the indicators released on 2026-12-27",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Situs live setara beta",
+   "finding": "ERRORS M1493 symptom: on the beta's current Screener, EDGE Block Frequency Anomaly \"Volume z-score crosses above\" and EDGE Frequency Analyzer's percentile compared with its average were offered and refused (more than the 60 sessions held); Group Activity Bubbles' bubble at 120 candles was refused always; its bubble mark was offered as a second series; EDGE SMI Multitimeframe's tests read \"smi1 above smi2\".",
+   "fix_commits": [
+    "d7f410371"
+   ],
+   "author_test": "By its author only: screener/tests/page (1913 passed), tests/core flow, flow-ref, catalog, params, asof with a trade flow in the fixture; screener-worker, screener-table and alert-worker suites.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1493"
+  },
+  {
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "fix_commits": [
+    "076d62e53"
+   ],
+   "area": "Situs live setara beta",
+   "key": "feature/live-parity-engine-lock",
+   "finding_id": "live-parity-engine-lock",
+   "title": "The engines of both sites locked to branch `live`",
+   "from": "feature",
+   "status": "to_check",
+   "finding": "Check, after the lock (LIVE_PROMOTION.md section 1b): (1) scripts/engine_lock.py says 0, and says what is wrong for each of: an upload to an engine, a watch path taken away, an address or key pointed elsewhere, a copy left over. (2) A deploy of the beta that changes the files of all four engines leaves their deployment ids and answers as they were. (3) Both sites get the same answers from the new Screener, Broker P&L, Leaderboard, Pattern Scan and the alerts, and no account of one site sees another's. (4) With a copy on the beta: the live site's figures, scans and alerts stay the locked engine's; back again, the copy leaves nothing. (5) The live site starts and works without the Backtest's and the current Screener's workers.",
+   "author_test": "By its author only: scripts/tests/test_engine_lock.py (made-up settings), the script against the project (reads only); no engine was locked.",
+   "evidence": "EXEC.md EXEC-LIVE-PARITY \"Hasil tahap 4\"; LIVE_PROMOTION.md section 1b"
+  },
+  {
+   "fix_note": "apps/edge-bff/app/pattern_scan.py lane_of, IN_LANE, PatternStore",
+   "recheck_action": "With two edge-bff on one database, one on pattern-worker and one on pattern-worker-beta: scan both, at the same data and at newer data, with the same and another engine; read the page, /stored, /candles, the scheduled slots, the port's events and what screener-table is handed on each site. Take the copy away and see the beta read the shared results again. Collateral: the results stored before the change are read as they were.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1495"
+   ],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "fix_commits": [
+    "076d62e53"
+   ],
+   "area": "Situs live setara beta",
+   "key": "errors/M1495",
+   "finding_id": "M1495",
+   "title": "A new chart pattern engine tried on the beta would have shown its results on the live site",
+   "from": "fix",
+   "status": "waiting",
+   "finding": "ERRORS M1495 symptom: every scan is stored in edge_bff.pattern_scan_results and each site shows the newest one, whatever engine made it; a copy of the pattern-worker the beta alone uses would be the newest on the live site too (read from the code, never seen).",
+   "author_test": "By its author only: tests/test_pattern_scan.py (54 passed).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1495"
+  },
+  {
+   "fix_note": "terminal/src/calc/edgeIndicators.ts, calc/indicators.ts as main has it, calc/flow.ts, calc/computeJob.ts, lab/index.ts, backtest/src/main.ts, screener/src/core/flowmetrics.ts OutputDepth",
+   "recheck_action": "Start every Node service from its Dockerfile's files alone; compare the 8 indicators' figures with the ones before the move; check that the pattern engine's identity did not change.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1496"
+   ],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "fix_commits": [
+    "b463b3027"
+   ],
+   "area": "Situs live setara beta",
+   "key": "errors/M1496",
+   "finding_id": "M1496",
+   "title": "Three engines would not have started with the released indicators",
+   "from": "fix",
+   "status": "waiting",
+   "finding": "ERRORS M1496 symptom: on the session branch the broker-pnl-worker's image lacked 20 files, and the chart pattern engine and the pattern-worker stopped at \"Cannot access 'END_KINDS' before initialization\", because calc/indicators.ts and the chart pattern engine loaded each other.",
+   "author_test": "By its author only: scripts/tests/test_image_imports.py, the suites of the pattern engine, the pattern-worker, the broker-pnl-worker and the Terminal.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1496"
   }
  ]
 }

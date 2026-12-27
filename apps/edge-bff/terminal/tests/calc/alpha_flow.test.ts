@@ -1,10 +1,11 @@
 // EXEC-ALPHA-INDICATORS (2026-12-06): the lab Flow indicators FL53 EDGE Frequency Analyzer, FL54 EDGE Block Frequency
-// Anomaly, FL55 Foreign Strength and FL56 Broker Strength, registered from src/lab/index.ts with the kit, against values
+// Anomaly, FL55 Foreign Strength and FL56 Broker Strength, in calc/flow.ts, against values
 // computed by hand from a few broker rows (INDICATOR_BETA_TO_LIVE.md "A lab Flow indicator", step 3). The page tests run
 // the public build, whose registry leaves the lab entries out, so their registry defaults are not merged here: every
 // call names the parameters it reads (the lab build, the workers and the look-ahead gate run them with the defaults).
 import { describe, expect, it } from 'vitest';
-import { blockSpikes, percentileLine } from '../../src/lab/index';
+import { blockSpikes } from '../../src/calc/edgeIndicators';
+import { percentileLine } from '../../src/calc/flow';
 import { computeFlow, flowRows, type FlowContext } from '../../src/calc/flow';
 
 type Row = { d: string; b: string; i: string; m: string; bv: number; sv: number; bl: number; sl: number; bf?: number | null; sf?: number | null };

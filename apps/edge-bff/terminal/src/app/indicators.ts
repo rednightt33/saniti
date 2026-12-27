@@ -15,6 +15,7 @@ import { hasAlertKind } from './alertModel';
 const alertable = (inst: any) => !!(inst.def.reg || inst.def.flow) && hasAlertKind(inst.def.reg?.id ?? inst.def.flowId ?? inst.def.id, !!inst.def.flow) && !inst.def.served?.(inst.params);   // UD664: a served display has no output an alert reads
 import { A_MARK } from './autoMark';
 import { DEFAULTS, DRAWINGS, F, isN } from '../calc/indicators';
+import '../calc/edgeIndicators';      // I61-I68 in the same tables
 import { initFlowIndicators } from './flowIndicators';
 import type { Ctx } from './context';
 import { floatDialog } from '../ui/floatDialog';
@@ -2294,6 +2295,7 @@ export function initIndicators(ctx: Ctx) {
       if((!h || about || late) && inst.def.note && inst.on && inst.parts.some(pt => !pt.o.hidden) && (inst.def.box || inst.parts.some(pt => !pt.o.hidden && inst.style.out[pt.o.k]?.on))
         && (!about || inst.parts.some(pt => about.includes(pt.o.k) && inst.style.out[pt.o.k]?.on && !pt.o.hidden))) {
         const n = inst.def.note(i, inst.raw, inst.params, inst.style.offset | 0); if(n) h = `${h ? `${h} &nbsp;` : ''}<span class="flow-nodata-tip${inst.def.noteClass ? ` ${inst.def.noteClass}` : ''}">${n}</span>` }
+      if(h && inst.def.quiet && inst.on) { const n = inst.def.quiet(i - (inst.style.offset | 0), inst.raw, inst.params); if(n) h = `${h} &nbsp;<span class="flow-nodata-tip">${n}</span>` }
       if(inst.def.key && inst.on) { const qp = inst.parts.find(pt => pt.o.quad);
         h = `<span class="ind-keys">${inst.def.key(qp ? (v: number) => quadColor(inst.style.out[qp.o.k], qp.o, v) : null)}</span>` + h }   // EXEC-DQ-SIZE: the colour key (FL49) before the reading
       if(html(h)) b.title = b.textContent || '';          // QA R2-M4: the full value or note when the row is narrow

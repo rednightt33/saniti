@@ -4,7 +4,6 @@
    it stands "Breakout confirmed" with its target drawn. The walk is the one the comparison of 2026-12-18 scanned
    (300 walks of 1,500 bars; one instance per type picked with no other of its type in view). Six types have another
    instance than the mockup's since the fine-tune of the engine (MOCKUP_GONE below). */
-import '../../src/lab/index.ts';
 import { DRAWINGS } from '../../src/calc/indicators';
 import { FLAG_V0, scanPatterns } from '../../../chartpatterns/src/index.ts';
 // @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node

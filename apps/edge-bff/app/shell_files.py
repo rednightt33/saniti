@@ -26,6 +26,14 @@ Two mechanisms, both for every page of EDGE:
      in Chromium, scratchpad `hint2/`: a page sending its own If-None-Match makes two requests), so a first read is a plain
      GET; a page that keeps its own copy reads the answer's ETag (screener/src/api/live.ts `conditional`).
 
+3. The hints follow what the reader opens at the address, not whether there is a session (ERRORS M1490, the user 2026-12-27:
+   "Mulai tahap 1"; before, a visitor and a Free account got none and waited for seven requests in a row): main.py asks
+   principal.py `Auth.reader` who opens it (an account, or a visitor where the site has guests) and `tab_state` what it
+   sees there. A tab it opens: as in 2. Its example: the frame's files and the example's index with the shell's page, the
+   index and the example's files (as many as this process holds, app/examples.py `held`) with the frame's document. A lock page or no
+   tab: nothing of the page. A visitor's document also names its own access (GUEST_READ), which the shell reads next.
+   With EDGE_MULTIUSER off (the beta) every tab is open to the one account, and the hints are as in 2.
+
 Nothing here names a page: the scripts are read from index.html, the frame's files from the frame's own built
 index.html, the first reads from the routes that registered them, and the capability of each from its route's own
 dependencies (`needs_of`).
@@ -46,19 +54,25 @@ IMMUTABLE = 'public, max-age=31536000, immutable'
 # what the shell's own scripts read first (static/edge-client.js: Edge.session, readConfig), both `credentials:
 # 'same-origin'`, which a `crossorigin` preload matches
 SHELL_READS = ('/api/v1/auth/config', '/api/v1/auth/session')
+# what the shell reads next when nobody is signed in and the site has guests (static/edge-client.js visitorAccess)
+GUEST_READ = '/api/v1/auth/guest'
 
 
 def fetch_hint(url):
     return f'<link rel="preload" as="fetch" crossorigin href="{url}">'
 
 
-def first_read(app, tab, url):
+def first_read(app, tab, url, example=False):
     """Registers `url` (a path, with its query when the page sends one) as a first read of the page frame of `tab`: a GET
     the page asks as soon as its script runs, at an address it knows without any state. The frame's document hints it to
-    a session that holds what its route requires (`hints`). Called beside the route, or by the page's own module."""
-    reads = getattr(app.state, 'first_reads', None)
+    a reader that holds what its route requires (`hints`). Called beside the route, or by the page's own module.
+    `example`: a first read of the tab's example (?example=1) instead; there `url` may be a function giving the addresses
+    known now (the example's files, named by their sha256)."""
+    name = 'example_reads' if example else 'first_reads'
+    reads = getattr(app.state, name, None)
     if reads is None:
-        reads = app.state.first_reads = {}
+        reads = {}
+        setattr(app.state, name, reads)
     if url not in reads.setdefault(tab, []):
         reads[tab].append(url)
 
@@ -66,13 +80,14 @@ def first_read(app, tab, url):
 def needs_of(app, url):
     """The capabilities the GET route answering `url` requires: every auth.need dependency in its dependant tree
     (principal.py tags them `edge_need`). () when no route answers it or none requires anything: no hint (fail closed).
-    Kept per address; the routes do not change after start."""
+    Kept per path (an address may carry a sha256, which changes with a publication); the routes do not change after start."""
     known = getattr(app.state, 'first_read_needs', None)
     if known is None:
         known = app.state.first_read_needs = {}
+    url = url.split('?', 1)[0]
     if url not in known:
         from starlette.routing import Match
-        path = url.split('?', 1)[0]
+        path = url
         needs = ()
         for route in app.routes:
             match, _ = route.matches({'type': 'http', 'path': path, 'method': 'GET', 'root_path': ''})
@@ -92,12 +107,15 @@ def needs_of(app, url):
     return known[url]
 
 
-def hints(app, tab, holder):
-    """The first reads of `tab` this session may be named (a holder of every capability each one's route requires)."""
+def hints(app, tab, holder, example=False, shell=False):
+    """The first reads of `tab` (of its example with `example`) this reader may be named: a holder of every capability each
+    one's route requires. `shell`: for the shell's page, which reads the example's index itself and none of its files."""
     if holder is None:
         return []
-    return [url for url in getattr(app.state, 'first_reads', {}).get(tab, ())
-            if (needs := needs_of(app, url)) and all(holder.can(n) for n in needs)]
+    urls = []
+    for read in getattr(app.state, 'example_reads' if example else 'first_reads', {}).get(tab, ()):
+        urls += [read] if isinstance(read, str) else () if shell else read()
+    return [url for url in urls if (needs := needs_of(app, url)) and all(holder.can(n) for n in needs)]
 
 
 def with_hints(html, hints):
@@ -166,9 +184,9 @@ class ShellFiles:
         refs = dict.fromkeys(m.group(1) for m in ASSET_REF.finditer(found[0].decode('utf-8', 'replace')))
         return ''.join(f'<link rel="prefetch" href="{ref}">' for ref in refs)
 
-    def page(self, request, frame: Path | None = None):
-        """The shell's page: its scripts named by content, and the hints of mechanism 2 (`frame`: the built document of
-        the page frame this address opens, given for a request that carries a session cookie)."""
+    def page(self, request, frame: Path | None = None, reads=()):
+        """The shell's page: its scripts named by content, and the hints of mechanisms 2 and 3 (`frame`: the built document
+        of the page frame this address opens for this reader; `reads`: what the shell reads next for this reader)."""
         found = self.read(self.static / 'index.html')
         if found is None:
             return Response(status_code=404)
@@ -183,7 +201,7 @@ class ShellFiles:
             return f'<script src="{names[-1]}"></script>'
         html = SCRIPT_TAG.sub(named, html)
         hints = ''.join(f'<link rel="preload" as="script" href="{n}">' for n in names)
-        hints += ''.join(fetch_hint(url) for url in SHELL_READS)
+        hints += ''.join(fetch_hint(url) for url in (*SHELL_READS, *reads))
         if frame is not None:
             hints += self.frame_hints(frame)
         body = with_hints(html, hints).encode('utf-8')

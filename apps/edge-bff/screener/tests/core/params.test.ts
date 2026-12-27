@@ -1,7 +1,7 @@
 /* Parameter validation against the registry, through the wire (semantic review, EXEC-SCREENER; report TARGET
    ARCHITECTURE 6.1 I7 "refused, never clamped", 6.8 narrowing and caps; API CONTRACT 8.4 catalog params, 8.8
    PARAM_OUT_OF_RANGE {field, min, max, exclusive_min, integer}; TEST PLAN 10b.2 "a custom length above the default cap
-   is refused", 10b.10). For every parameter of the 60 indicators, the catalog the page builds its form from
+   is refused", 10b.10). For every parameter of every indicator, the catalog the page builds its form from
    (catalogIndicators) and validateDefinition agree at every edge, in a real condition of the output's own form: the
    minimum (inclusive or exclusive), the maximum or the derived cap of an O(N·n) parameter, whole numbers, every offered
    option and a bogus one, booleans, an unknown key; each refusal names the field path in the request and carries the
@@ -15,7 +15,7 @@ import type { ScreenerIndicator } from '../../src/core/registry.ts';
 import { validateDefinition } from '../../src/core/validate.ts';
 import { vctx } from './helpers.ts';
 
-const CTX = vctx(['AAAA']);
+const CTX = { ...vctx(['AAAA']), timeframes: ['5m', '15m', '1h', '4h'] };      // an indicator that names its own timeframes (I67) finds them published
 const U = { ...UNIVERSE_DEFAULTS, price_min: null, adv20_min_idr: null };
 const refusal = (fn: () => unknown): ScreenerError | null => { try { fn(); return null } catch (e) { if (e instanceof ScreenerError) return e; throw e } };
 
@@ -45,7 +45,7 @@ const run = (ind: ScreenerIndicator, params: Record<string, unknown>, ctx = CTX)
   return { at: `definition.conditions[0].${c.at}.params`, error: refusal(() => validateDefinition({ universe: U, logic: 'all', conditions: [{ id: 'a', enabled: true, test: c.test }] }, ctx)) };
 };
 
-describe('every parameter of the 60: the catalog the page reads and the validation agree at every edge', () => {
+describe('every parameter of every indicator: the catalog the page reads and the validation agree at every edge', () => {
   const catalog = new Map<string, CatalogIndicator>(catalogIndicators({ capBudgetMs: CTX.capBudgetMs }).map(x => [x.id, x]));
   for (const ind of INDICATORS) {
     it(`${ind.id} ${ind.key}`, () => {

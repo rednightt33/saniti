@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "screener_registry_version": "46d3adebd4360a76",
+  "screener_registry_version": "0cab208190d48418",
   "registry_version": "4d0c6c01cf368c19",
   "generated_by": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
   "sources": [
@@ -20,9 +20,14 @@
       "sha256": "ea7ebd613a840cabe08c488b74ca9c28b3e8abf1b74f5e0e4a6d63f690826366"
     },
     {
+      "role": "calc_edge",
+      "file": "apps/edge-bff/terminal/src/calc/edgeIndicators.ts",
+      "sha256": "f5bdd5905acd84c0d30b61255110448e2460f83709dc42cdacc239d6043ceb1a"
+    },
+    {
       "role": "overlay",
       "file": "apps/edge-bff/screener/src/core/screener-overlay.json",
-      "sha256": "42fed82133719128e89777ec1138e00b298f7529d0e6f4f74b01b051bc0f4c29"
+      "sha256": "990759fc0efafb401bf22976dd2eef8fb3e22907b2d89c7d6ea87f2cd3e92334"
     },
     {
       "role": "oracle",
@@ -32,7 +37,7 @@
     {
       "role": "generator",
       "file": "apps/edge-bff/screener/scripts/build-screener-registry.mjs",
-      "sha256": "12a0cc924a756fec82f7e3271651b8845cef0875904d66a3b4e450dc4009d405"
+      "sha256": "8afb9a39fb113af6f0907c7de271a3622381bc2269e929baa80e08236a9bef08"
     },
     {
       "role": "flow_registry",
@@ -47,7 +52,7 @@
     {
       "role": "flow_calc",
       "file": "apps/edge-bff/terminal/src/calc/flow.ts",
-      "sha256": "fca295b47711a77c4eff2f5b636cb8067a27cb06e04b1f0f71f885507af3a175"
+      "sha256": "577347f43daf719e68a5642bd047bc4deededcddde96b17b285589bba1be065b"
     },
     {
       "role": "flow_probe",
@@ -23556,7 +23561,7 @@
           "narrowing": [],
           "cost_class": "O(N)",
           "cost_review": {
-            "reason": "smiOfBars takes the window's highest high and lowest low from two monotonic deques (apps/edge-bff/terminal/src/lab/index.ts windowHighLow): each bar enters and leaves each deque once, so the work per bar does not grow with k_length; no built-in hides a loop (plain pushes, pops and index moves). The values equal the K-bar loop on every bar (alpha_smi_mtf.test.ts).",
+            "reason": "smiOfBars takes the window's highest high and lowest low from two monotonic deques (apps/edge-bff/terminal/src/calc/edgeIndicators.ts windowHighLow): each bar enters and leaves each deque once, so the work per bar does not grow with k_length; no built-in hides a loop (plain pushes, pops and index moves). The values equal the K-bar loop on every bar (alpha_smi_mtf.test.ts).",
             "reviewed": "2026-12-15, the user: \"Perbaiki 260, 261, 262, 259\" (UD259, option B: the SMI window as a monotonic deque, its class lowered with a reviewed reason; EXEC.md EXEC-ALPHA-SMI-MTF); kernel read by the author"
           }
         },
@@ -23832,8 +23837,8 @@
               ],
               "with_output": "smi2",
               "labels": {
-                "gt": "smi1 above smi2",
-                "lt": "smi1 below smi2"
+                "gt": "SMI +1 above SMI +2",
+                "lt": "SMI +1 below SMI +2"
               }
             },
             {
@@ -23844,8 +23849,8 @@
               ],
               "with_output": "smi2",
               "labels": {
-                "crosses_above": "smi1 crosses above smi2",
-                "crosses_below": "smi1 crosses below smi2"
+                "crosses_above": "SMI +1 crosses above SMI +2",
+                "crosses_below": "SMI +1 crosses below SMI +2"
               }
             }
           ],
@@ -24124,8 +24129,8 @@
               ],
               "with_output": "smi3",
               "labels": {
-                "gt": "smi2 above smi3",
-                "lt": "smi2 below smi3"
+                "gt": "SMI +2 above SMI +3",
+                "lt": "SMI +2 below SMI +3"
               }
             },
             {
@@ -24136,8 +24141,8 @@
               ],
               "with_output": "smi3",
               "labels": {
-                "crosses_above": "smi2 crosses above smi3",
-                "crosses_below": "smi2 crosses below smi3"
+                "crosses_above": "SMI +2 crosses above SMI +3",
+                "crosses_below": "SMI +2 crosses below SMI +3"
               }
             }
           ],

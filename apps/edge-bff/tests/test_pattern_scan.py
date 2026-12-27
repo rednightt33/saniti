@@ -508,33 +508,35 @@ def test_without_a_worker_the_scan_is_switched_off_and_the_stored_results_stay_r
     assert worker.scans() == []
 
 
-def test_the_tab_is_lab_the_live_site_has_no_route_and_no_loop(settings, store, worker):
-    """pattern_scan is lab in catalog/releases.json: the live site answers 404 to everyone, the admin included, and runs
-    no scheduled scan (the tab is served there to nobody)."""
-    site = with_worker(live_of(settings), worker)
+def test_on_the_live_site_the_tab_is_a_plans_and_its_scans_run(settings, store, worker):
+    """Released (EXEC-LIVE-PARITY stage 3): the live site serves the tab, so its loop runs (a slot the other site handled is left, by the table), and
+    a visitor and an account without the tab are refused before the worker is asked."""
+    site = dataclasses.replace(with_worker(live_of(settings), worker), prelaunch_enabled=False)
     with TestClient(create_app(site, store, FakeOrc())) as c:
-        assert c.app.state.pattern_scan.served() is False and c.app.state.pattern_scan.start_loop() is None
-        make_user(store, 'adm', 'adm-password', role='admin')
-        h = sign_in(c, 'adm', 'adm-password')
-        db(store, 'UPDATE edge_bff.sessions SET mfa_passed_at = now() WHERE revoked_at IS NULL AND user_id IS NOT NULL')
-        for headers in (h, ORIGIN):
-            for method, path, body in ROUTES:
-                r = call(c, method, path, body, headers)
-                assert r.status_code == 404 and r.json()['error']['code'] == 'NOT_FOUND', (path, r.status_code, r.text)
-    assert worker.calls == []
+        assert c.app.state.pattern_scan.served() is True
+        make_user(store, 'free', 'free-password')
+        h = sign_in(c, 'free', 'free-password')
+        before = len(worker.calls)
+        for method, path, body in ROUTES:
+            r = call(c, method, path, body, h)
+            assert r.status_code == 403 and r.json()['error']['details']['capability'] == 'pattern_scan.view', (path, r.status_code, r.text)
+        assert len(worker.calls) == before
 
 
 def test_on_the_beta_a_plan_without_the_tab_is_refused_and_the_admin_reaches_it(settings, store, worker):
     beta = with_worker(dataclasses.replace(settings, multiuser=True, code_secret='c' * 40, mfa_key='m' * 40), worker)
     with TestClient(create_app(beta, store, FakeOrc())) as c:
         assert c.app.state.pattern_scan.served() is True
-        u = make_user(store, 'payer', 'payer-password')
-        subscribe(store, u['user_id'], 'paid')
+        u = make_user(store, 'payer', 'payer-password')                              # the default plan
         h = sign_in(c, 'payer', 'payer-password')
         for method, path, body in ROUTES:
             r = call(c, method, path, body, h)
             assert r.status_code == 403 and r.json()['error']['code'] == 'CAPABILITY_REQUIRED', (path, r.text)
         assert worker.scans() == []
+        subscribe(store, u['user_id'], 'paid')                                       # 20261227_070: the paid plan opens it
+        for method, path, body in ROUTES:
+            r = call(c, method, path, body, h)
+            assert r.status_code in (200, 202) or (r.status_code == 404 and '/scan/' in path), (path, r.status_code, r.text)
         c.cookies.clear()
         make_user(store, 'adm', 'adm-password', role='admin')
         h = sign_in(c, 'adm', 'adm-password')
@@ -925,6 +927,44 @@ def test_a_site_whose_build_is_of_another_engine_than_the_worker_does_not_scan_a
         assert len(worker.scans()) == n
 
 
+def test_a_copy_of_the_worker_tried_on_the_beta_is_not_felt_on_the_live_site(settings, store, worker, database):
+    """EXEC-LIVE-PARITY stage 4 ("Satu mesin dikunci"): both sites read one table. While both ask the shared pattern-worker they share its results;
+    a site that asks a copy of its own (pattern-worker-beta) stores, reads, claims and counts apart, with the same engine or a new one, and its scans
+    are no news of the port. What a copy left behind goes a week later."""
+    shared, own = 'http://pattern-worker.railway.internal:8080', 'http://pattern-worker-beta.railway.internal:8080'
+    assert [pattern_scan.lane_of(u, s) for u, s in ((shared, 'beta'), (shared, 'live'), ('', 'beta'), (own, 'beta'), (own, 'live'), (worker.url, 'beta'))] == ['', '', '', 'beta:', '', '']
+    live, beta, copy = (pattern_scan.PatternStore(store, site, lane) for site, lane in (('live', ''), ('beta', ''), ('beta', 'beta:')))
+
+    def scan(where, engine, sha, finished):
+        worker.engine, worker.state = engine, publication(price=sha, finished=finished)
+        result = worker.result('1D', 'strict')
+        return where.save(result, gzip.compress(json.dumps(result).encode()), 'screen', where.newest('1D', 'strict'), [], 0, [('AAAA', zlib.compress(b'{}'))])
+
+    first, event = scan(live, 'cp-1', PRICE, '2026-10-27T13:00:00Z')
+    assert event and beta.newest('1D', 'strict')['result_id'] == first and copy.newest('1D', 'strict') is None and copy.last_engine() is None
+    # the copy: the same engine on the same data, then a new one on newer data, twice
+    assert scan(copy, 'cp-1', PRICE, '2026-10-27T13:00:00Z')[1] == 0
+    for engine, sha, day in (('cp-2', '7' * 64, 28), ('cp-2', '8' * 64, 29)):
+        mine = scan(copy, engine, sha, f'2026-10-{day}T13:00:00Z')[0]
+    assert (copy.newest('1D', 'strict')['result_id'], copy.newest('1D', 'strict')['engine'], copy.last_engine()['engine']) == (mine, 'cp-2', 'cp-2')
+    for site in (live, beta):
+        assert (site.newest('1D', 'strict')['result_id'], site.newest('1D', 'strict')['engine'], site.last_engine()['engine']) == (first, 'cp-1', 'cp-1')
+        assert [x[2] for x in site.candles_newer({})] == [first] and site.newest('1D', 'strict', 1) is None
+    assert [x[2] for x in copy.candles_newer({})] == [mine]
+    assert rows_of(database, "SELECT count(*) FROM edge_bff.pattern_scan_events")[0][0] == 1
+    # a slot handled by one is not handled for the other, and both may hold a claim of the same data
+    version = pattern_scan.data_version('1D', '9' * 64, None)
+    slot = datetime.now(timezone.utc) - timedelta(minutes=1)
+    assert copy.claim('4h', 'loose', version, 'hourly', 'cp-2') and ('4h', 'loose') not in live.handled(slot) and ('4h', 'loose') in copy.handled(slot)
+    assert live.claim('4h', 'loose', version, 'hourly', 'cp-1') and beta.claim('4h', 'loose', version, 'hourly', 'cp-1') is None
+    # the live site's next scan keeps the copy's newest, until a week after the copy's last
+    second = scan(live, 'cp-1', '9' * 64, '2026-10-30T13:00:00Z')[0]
+    assert live.newest('1D', 'strict')['result_id'] == second and copy.newest('1D', 'strict')['result_id'] == mine
+    db(store, "UPDATE edge_bff.pattern_scan_results SET finished_at = now() - interval '8 days'")
+    third = scan(live, 'cp-1', 'f' * 64, '2026-10-31T13:00:00Z')[0]
+    assert copy.newest('1D', 'strict') is None and [live.newest('1D', 'strict', k)['result_id'] for k in (0, 1)] == [third, second]
+
+
 def test_a_claim_after_another_instance_stored_the_version_is_refused(settings, store, worker, database):
     """ERRORS M962 (CI run 50462112904): an instance that found no stored result, then lost the race to another that
     stored it (the other's claim row became the result, freeing the claim's key), must not claim and scan the same version
@@ -1004,7 +1044,7 @@ def test_a_failed_scheduled_scan_gives_its_claim_back_and_a_worker_behind_is_ask
 def test_the_loop_runs_where_the_tab_is_served_with_its_switch(settings, store, worker):
     assert scans_of(settings, store, worker).start_loop() is not None
     assert scans_of(settings, store, worker, pattern_scan_loop_enabled=False).start_loop() is None
-    assert scans_of(settings, store, worker, site='live').start_loop() is None, 'a lab tab: the beta only'
+    assert scans_of(settings, store, worker, site='live').start_loop() is not None, 'released: the live site too'
 
 
 # ---- the port (CP57) and what is kept ---------------------------------------------------------------------------------

@@ -1,0 +1,223 @@
+"""EXEC-LIVE-PARITY stage 2 (the user 2026-12-27) in a real browser, on the live site's configuration: what each reader meets on the new Screener.
+
+- the rail names it "Screener", the current Screener is not there and its address shows none;
+- a visitor and a Free account: its example, one ready-made screen; any press opens the shell's box (sign in, upgrade);
+- Paid: every ready-made screen as the page itself asks it, own conditions, a saved screen up to the plan's number;
+- a plan without the right to change: every ready-made screen opens (the server knows the page's own question), any other control opens the box and
+  asks the server nothing; a number of stocks is said under the list.
+The service screener-table is verification/screener/new_screener/serve.mjs: its own code on invented data, no market data.
+Needs EDGE_TEST_POSTGRES_URL, Playwright with EDGE_TEST_CHROMIUM, node and the built page (cd apps/edge-bff/screener2 && npm run build)."""
+import dataclasses
+import json
+import os
+import socket
+import subprocess
+from pathlib import Path
+
+import psycopg
+import pytest
+
+playwright = pytest.importorskip('playwright.sync_api')
+
+from app.screener2_rights import PUBLIC  # noqa: E402
+from e2e_people import CHROMIUM, Live, browser_context, sign_in  # noqa: E402
+from test_3e_example_browser import KEPT, browser_storage, handlers_never_run, keep_in_browser, no_title_after_hover, page_styles_still  # noqa: E402
+from test_beta_live_site import db  # noqa: E402
+from test_plan_catalog import subscribe  # noqa: E402
+from test_principal import make_user  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+SERVE = ROOT.parents[1] / 'verification/screener/new_screener/serve.mjs'
+KEY = 's' * 40
+PRESETS = {p['id']: p['n'] for p in json.loads((ROOT.parent / 'screener-table/catalog.json').read_text())['presets']}
+SHOTS = os.environ.get('SCREENER2_SHOTS')
+
+
+@pytest.fixture(scope='module')
+def service():
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        port = s.getsockname()[1]
+    run = subprocess.Popen(['node', str(SERVE), str(port), KEY], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if (run.stdout.readline() or '').strip() != 'READY':
+        run.kill()
+        pytest.skip('the invented service did not start (npm ci in apps/edge-bff/screener2 and screener): ' + (run.stderr.read() or '')[-300:])
+    yield f'http://127.0.0.1:{port}'
+    run.kill()
+
+
+@pytest.fixture
+def site(settings, store, monkeypatch, service):
+    if not (ROOT / 'static/screener2-app/index.html').is_file() or not (ROOT / 'static/terminal-app/index.html').is_file():
+        pytest.skip('the page is not built (cd apps/edge-bff/screener2 && npm run build)')
+    on = Live(dataclasses.replace(settings, site='live', guests_enabled=True, prelaunch_enabled=False, orc_url='', orc_key='', upgrade_contact='sales@example.com',
+                                  screener_table_url=service, screener_table_key=KEY), store, monkeypatch)
+    kept = db(store, "SELECT plan_key, capability_key, value FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'screener2.%%'")
+    try:
+        yield on
+    finally:
+        on.close()
+        db(store, "DELETE FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'screener2.%%'")
+        for r in kept:
+            put(store, r['capability_key'], r['value'], r['plan_key'])
+
+
+def put(store, key, value, plan='paid'):
+    db(store, 'DELETE FROM edge_bff.plan_capabilities WHERE plan_key=%s AND capability_key=%s', plan, key)
+    if value is not None:
+        db(store, 'INSERT INTO edge_bff.plan_capabilities(plan_key, capability_key, value) VALUES (%s,%s,%s)', plan, key, psycopg.types.json.Jsonb(value))
+
+
+@pytest.fixture
+def chromium(site):
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=site.terminal.browser_args())
+        try:
+            yield browser
+        finally:
+            browser.close()
+
+
+def shot(page, name):
+    if SHOTS:
+        page.screenshot(path=f'{SHOTS}/{name}.png')
+
+
+def opened(chromium, site, store, name=None, plan=None):
+    """(page, the frame of the tab, the questions the page asked, what it said on the console) with the tab open"""
+    page = browser_context(chromium).new_page()
+    asked, wrong = [], []
+    page.on('response', lambda r: '/api/screener2/v1/' in r.url and asked.append((r.url.rsplit('/', 1)[1].split('?')[0], r.status, r.request.post_data)))
+    page.on('pageerror', lambda e: wrong.append(str(e)))
+    if name:
+        u = make_user(store, name, name + '-password')
+        if plan:
+            subscribe(store, u['user_id'], plan)
+        sign_in(page, site, name, name + '-password')
+        page.wait_for_function("() => window.Edge && Edge.auth !== null && location.pathname === '/terminal'", timeout=20000)
+    page.goto(f'{site.origin}/screener2')
+    frame = page.frame_locator('iframe.terminal-frame[src*="/screener2-app/"]')
+    page.on('console', lambda m: m.type == 'error' and wrong.append('console: ' + m.text[:300]))
+    try:
+        frame.locator('#app[data-ready="1"]').wait_for(state='attached', timeout=9000)
+    except Exception:
+        frames = page.evaluate("() => [...document.querySelectorAll('iframe')].map(f => [f.src, f.contentDocument?.body?.innerText.slice(0, 300)])")
+        raise AssertionError(f'not opened: {page.url} {asked} {wrong} {frames} ' + repr(page.locator('body').inner_text()[:300]))
+    frame.locator('tr[data-tk]').first.wait_for(timeout=20000)
+    return page, frame, asked, wrong
+
+
+def rail(page):
+    return [x.strip() for x in page.evaluate("() => [...document.querySelectorAll('nav [data-tip], nav button, nav a')].map(e => e.dataset.tip || e.getAttribute('aria-label') || e.textContent)")]
+
+
+def box(page):
+    return page.locator('.locked-dialog')
+
+
+@pytest.mark.parametrize('who', ['visitor', 'free'])
+def test_a_visitor_and_a_free_account_see_the_example_and_every_press_opens_the_box(site, chromium, store, who):
+    page, frame, asked, wrong = opened(chromium, site, store, 'fred' if who == 'free' else None)
+    assert page.locator('main.example-page[data-example-tab="screener2"]').count() == 1
+    assert PRESETS[PUBLIC['example']] in frame.locator('#head').inner_text() and asked == [] and wrong == []
+    names = rail(page)
+    assert 'Screener' in names and 'New Screener' not in names and names.count('Screener') == 1, names
+    shot(page, f'example_{who}')
+    for press in ('[data-a="add"]', '[data-a="menu:presets"]', 'tr[data-tk]', '[data-a^="sort:"]'):
+        frame.locator(press).first.click()
+        box(page).wait_for(timeout=5000)
+        words = box(page).inner_text()
+        assert 'Screener' in words and ('Sign in' in words if who == 'visitor' else 'sales@example.com' in words), words
+        page.keyboard.press('Escape')
+        box(page).wait_for(state='detached')
+        page.wait_for_timeout(450)                                    # the example asks for its box at most every 400 ms
+    assert asked == [] and wrong == []
+    # a view, as every example: no title, none of the page's own handlers, no style of a pointer or a focus
+    no_title_after_hover(page, frame)
+    handlers_never_run(page, frame, 'button:not([aria-disabled="true"]):visible')
+    page_styles_still(frame, 'screener2')
+    # nothing a person kept on this browser is read, and nothing is left there
+    before = keep_in_browser(page, site.origin, {**KEPT, 'scrn.saved': '[{"id":"x","name":"My own screen","when":"1 Dec","d":{"cards":[],"uni":{}}}]', 'scrn.cols': '["2","industry"]'})
+    page.goto(f'{site.origin}/screener2')
+    frame.locator('tr[data-tk]').first.wait_for(timeout=20000)
+    assert frame.locator('[data-a="tab:saved"] .cnt').count() == 0 and 'Industry' not in frame.locator('#tw thead').inner_text()
+    assert browser_storage(page) == before
+    # the current Screener's address is no page of this site
+    assert page.request.get(f'{site.origin}/screener').status == 404
+
+
+def test_paid_has_every_ready_made_screen_its_own_conditions_and_its_number_of_saved_screens(site, chromium, store):
+    put(store, 'screener2.saved_screens', 2)
+    put(store, 'screener2.conditions', 3)
+    page, frame, asked, wrong = opened(chromium, site, store, 'pia', 'paid')
+    assert rail(page).count('Screener') == 1 and 'New Screener' not in rail(page)
+    assert frame.locator('.lkn').count() == 0 and frame.locator('[data-a="reset"]').count() == 1
+    shot(page, 'paid')
+    frame.locator('[data-a="menu:presets"]').click()
+    frame.locator('.mo-pr').nth(1).wait_for()
+    shot(page, 'paid_presets')
+    page.keyboard.press('Escape')
+    # its own condition: added, screened
+    frame.locator('[data-a="reset"]').click()
+    frame.locator('[data-a^="quick:"]').first.click()
+    frame.locator('#head [data-a="now"]').click()
+    frame.locator('#app').evaluate("() => new Promise(ok => { const i = setInterval(() => { if (!document.querySelector('#stale:not([hidden])')) { clearInterval(i); ok() } }, 50) })")
+    assert all(s == 200 for _, s, _ in asked) and wrong == [], [a for a in asked if a[1] != 200]
+    # two saved screens, the third is told before anything is written; saving over one by its name goes on
+    def save(name):
+        frame.locator('[data-a="save"]').click()
+        frame.locator('#sn').fill(name)
+        frame.locator('[data-a="dok"]').click()
+    save('One')
+    save('Two')
+    save('Three')
+    assert 'Your plan keeps 2 saved screens' in frame.locator('#snn').inner_text()
+    shot(page, 'paid_saved_full')
+    frame.locator('#sn').fill('Two')
+    frame.locator('[data-a="dok"]').click()
+    frame.locator('#sn').wait_for(state='detached')
+    page.wait_for_timeout(1500)                                       # the account's copy goes out a second after a change
+    kept = db(store, "SELECT value FROM edge_bff.user_preferences WHERE pref_key='scrn.saved' ORDER BY updated_at DESC LIMIT 1")
+    assert sorted(x['name'] for x in json.loads(kept[0]['value'])) == ['One', 'Two']
+    # the plan's number of conditions: the fourth opens the box
+    frame.locator('#app').evaluate("() => { const p = window.__p; p.load('Three', null, { cards: ['I13', 'I01', 'I06'].map(i => p.make(p.cat.indicators.find(x => x.id === i))) }); p.go() }")
+    frame.locator('[data-a^="card:"]').first.click()
+    frame.locator('[data-a^="dup:"]').first.click()
+    box(page).wait_for(timeout=5000)
+    assert 'More conditions in a screen' in box(page).inner_text()
+    assert wrong == []
+
+
+def test_a_plan_that_may_not_change_opens_every_ready_made_screen_and_nothing_else(site, chromium, store):
+    put(store, 'screener2.change_filters', None)
+    put(store, 'screener2.rows', 5)
+    page, frame, asked, wrong = opened(chromium, site, store, 'pam', 'paid')
+    shot(page, 'locked')
+    n = frame.locator('tr[data-tk]').count()
+    match = int(frame.locator('#rsh .big').inner_text().split()[0].replace(',', ''))
+    assert n == min(5, match) and (match <= 5 or f'5 of {match} stocks are shown' in frame.locator('.more').inner_text()), (n, match)
+    # every ready-made screen as the page itself asks it is one the server knows
+    for p in PRESETS:
+        asked.clear()
+        frame.locator('#app').evaluate("async (_, id) => { const p = window.__p; document.querySelector('[data-a=\"menu:presets\"]').click(); document.querySelector(`[data-a=\"preset:${id}\"]`).click(); p.now(); "
+                                       "await new Promise(r => setTimeout(r, 60)); while (p.V.busy) await new Promise(r => setTimeout(r, 20)) }", p)
+        page.wait_for_timeout(120)
+        assert ('screen', 200) in [a[:2] for a in asked] or p == PUBLIC['opening'], (p, asked)
+        assert all(s == 200 for _, s, _ in asked), (p, [a for a in asked if a[1] != 200])
+    # any control that changes a screen opens the box and asks the server nothing
+    asked.clear()
+    for press in ('[data-a="add"]', '[data-a="save"]', '[data-a="menu:sec"]', '[data-a="menu:more"]', '[data-a="menu:radar"]', '[data-a^="on:"]', '[data-a^="del:"]', '[data-a^="card:"]', '[data-a="logic:any"]', '[data-a="ureset"]'):
+        x = frame.locator(press).first
+        if not x.count() or not x.is_visible():
+            continue
+        x.click()
+        box(page).wait_for(timeout=5000)
+        assert 'Your own conditions and filters' in box(page).inner_text(), press
+        page.keyboard.press('Escape')
+        box(page).wait_for(state='detached')
+    page.keyboard.press('Escape')
+    frame.locator('#app').evaluate("() => document.body.focus()")
+    frame.locator('tr[data-tk]').first.focus()
+    page.keyboard.press('Alt+a')
+    box(page).wait_for(timeout=5000)
+    assert asked == [] and wrong == []

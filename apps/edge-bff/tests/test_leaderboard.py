@@ -9,10 +9,9 @@ data through this gateway (app/leaderboard.py).
 - POST /api/v1/leaderboard/group and /custom check their body (the contract's group key, the dates), name every wrong
   field and what it takes, need CSRF, and relay the broker-pnl-worker's answer through client.public_data with its key
   and the owner's tag; without the worker configured they answer 503 LEADERBOARD_NOT_CONFIGURED;
-- the tab is one of principal.BETA_ONLY_PAGES: on the live site the page, its app and every route answer 404 NOT_FOUND to
-  everyone, the admin's '*' included, no one holds leaderboard.view, and auth/config names the tab in hidden_tabs;
-- the migration 20261207_050: one flag, no plan row, refuses a second run; the tab is released in the release file;
-  no plan holds leaderboard.view, so a paid account on the beta is refused.
+- the tab is on both sites (EXEC-LIVE-PARITY stage 3, the user 2026-12-27; the beta only until then): the paid plan opens it, a visitor and
+  a Free account see its card;
+- the migration 20261207_050: one flag, refuses a second run (its plan row came with 20261227_070); the tab is released in the release file.
 The page itself (apps/edge-bff/leaderboard, built into static/leaderboard-app) has its own tests (vitest, tests/look)."""
 import dataclasses
 import gzip
@@ -375,40 +374,43 @@ def test_without_the_worker_the_two_routes_say_so_and_the_files_still_come(setti
 
 # ---- the beta only (the user 2026-12-07: "Untuk leaderboard cukup di beta dulu for now") ----------------------------------
 
-def test_the_tab_is_a_beta_only_page():
-    assert 'leaderboard' in BETA_ONLY_PAGES and 'leaderboard' in BETA_ONLY_TABS
-    assert beta_only('leaderboard.view') and not beta_only('broker_pnl.view')
+def test_the_tab_is_on_both_sites():
+    """EXEC-LIVE-PARITY stage 3 (the user 2026-12-27: "tidak ada yang disembunyikan semuanya 1:1"); until then a page of the beta only (2026-12-07)."""
+    assert 'leaderboard' not in BETA_ONLY_PAGES and 'leaderboard' not in BETA_ONLY_TABS and not beta_only('leaderboard.view')
     admin = Principal(user_id=1, owner_key='o', username='a', role='admin', plan_key='admin', status='active',
                       expires_at=None, mfa_ok=True, capabilities=frozenset({'*'}))
-    assert admin.can('leaderboard.view')                                             # the beta: the admin opens it
-    assert not dataclasses.replace(admin, live=True).can('leaderboard.view')         # the live site: no one, '*' included
+    assert admin.can('leaderboard.view') and dataclasses.replace(admin, live=True).can('leaderboard.view')
 
 
-def test_the_live_site_hides_the_tab_and_refuses_every_leaderboard_route(settings, store, lb_api, monkeypatch, tmp_path):
+def test_on_the_live_site_paid_opens_the_tab_and_a_visitor_and_a_free_account_see_its_card(settings, store, lb_api, monkeypatch, tmp_path):
     (tmp_path / 'assets').mkdir()
     (tmp_path / 'index.html').write_text('<!doctype html><title>leaderboard</title>')
     (tmp_path / 'assets' / 'index-abc123.js').write_text('void 0')
     monkeypatch.setattr(main, 'LEADERBOARD_APP', tmp_path)
     site = dataclasses.replace(live_of(settings), terminal_url=URL, terminal_proxy_key=KEY, broker_pnl_worker_url=WORKER_URL,
-                               broker_pnl_worker_key=WORKER_KEY)
+                               broker_pnl_worker_key=WORKER_KEY, prelaunch_enabled=False)
+    reads = (('GET', '/api/v1/leaderboard/index', None), ('GET', '/api/v1/leaderboard/overview/index', None),
+             ('POST', '/api/v1/leaderboard/group', {'group': 'f|all|||inst'}), ('POST', '/api/v1/leaderboard/custom', {'from': '2026-10-27', 'to': '2026-11-09'}))
     with TestClient(create_app(site, store, FakeOrc())) as c:
-        assert 'leaderboard' in c.get('/api/v1/auth/config').json()['hidden_tabs']
-        make_user(store, 'adm', 'adm-password', role='admin')
-        h = sign_in(c, 'adm', 'adm-password')
-        db(store, 'UPDATE edge_bff.sessions SET mfa_passed_at = now() WHERE revoked_at IS NULL AND user_id IS NOT NULL')
-        for headers in (h, ORIGIN):
-            for method, path, body in (('GET', '/api/v1/leaderboard/index', None), ('GET', '/api/v1/leaderboard/file/leaderboard-day', None),
-                                       ('GET', '/api/v1/leaderboard/overview/index', None), ('GET', '/api/v1/leaderboard/overview/file/overview-meta', None),
-                                       ('POST', '/api/v1/leaderboard/group', {'group': 'f|all|||inst'}),
-                                       ('POST', '/api/v1/leaderboard/custom', {'from': '2026-10-27', 'to': '2026-11-09'}),
-                                       ('GET', '/leaderboard', None), ('GET', '/leaderboard-app/', None), ('GET', '/leaderboard-app/assets/index-abc123.js', None)):
-                r = c.post(path, headers=headers, json=body) if method == 'POST' else c.get(path, headers=headers)
-                assert r.status_code == 404 and r.json()['error']['code'] == 'NOT_FOUND', (path, r.status_code, r.text)
+        assert 'leaderboard' not in c.get('/api/v1/auth/config').json()['hidden_tabs'] and c.get('/leaderboard').status_code == 200
+        ask = lambda method, path, body, h: c.post(path, headers=h, json=body) if method == 'POST' else c.get(path, headers=h)
+        make_user(store, 'free', 'free-password')
+        h = sign_in(c, 'free', 'free-password')
+        for method, path, body in reads:
+            assert ask(method, path, body, ORIGIN if method == 'POST' else {}).status_code in (401, 403), path
+            r = ask(method, path, body, h)
+            assert r.status_code == 403 and r.json()['error']['code'] == 'CAPABILITY_REQUIRED', (path, r.text)
         assert not LbApi.worker_calls and not [x for x in terminal_calls() if '/leaderboard' in x['url']]
+        assert 'leaderboard.teaser' in c.get('/api/v1/auth/session', headers=h).json()['access']['capabilities']
+        u = make_user(store, 'payer', 'payer-password')
+        subscribe(store, u['user_id'], 'paid')
+        c.cookies.clear()
+        h = sign_in(c, 'payer', 'payer-password')
+        for method, path, body in reads:
+            assert ask(method, path, body, h).status_code == 200, (path, ask(method, path, body, h).text)
+        assert c.get('/leaderboard-app/', headers=h).status_code == 200
         held = c.get('/api/v1/auth/session', headers=h).json()['access']['capabilities']
-        assert 'leaderboard.view' not in held
-        # the Overview's own files stay on the live site (another tab)
-        assert c.get('/api/v1/overview/index', headers=h).status_code == 200
+        assert 'leaderboard.view' in held and 'leaderboard.teaser' not in held
 
 
 def test_the_beta_serves_the_page_and_its_app(gw, monkeypatch, tmp_path):
@@ -427,14 +429,12 @@ def test_the_beta_serves_the_page_and_its_app(gw, monkeypatch, tmp_path):
 
 # ---- the capability -----------------------------------------------------------------------------------------------------
 
-def test_the_migration_adds_one_flag_no_plan_holds_and_refuses_a_second_run(database):
+def test_the_migration_adds_one_flag_and_refuses_a_second_run(database):
     with psycopg.connect(database) as c:
         rows = c.execute("SELECT capability_key, kind, data_scope, display_name FROM edge_bff.capabilities "
                          "WHERE capability_key LIKE 'leaderboard%' AND capability_key NOT LIKE '%.teaser' ORDER BY 1").fetchall()
         assert rows == [('leaderboard.view', 'flag', None, 'Leaderboard')]
-        # the tab's lock page is a right of its own since 20261215_051 (tests/test_tab_states.py): no plan opens the tab
-        assert not c.execute("SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'leaderboard%' "
-                             "AND capability_key NOT LIKE '%.teaser'").fetchall()
+        # the plans that open it: 20261227_070 (tests/test_paid_opens_every_page.py)
     with psycopg.connect(database) as c, pytest.raises(psycopg.errors.RaiseException, match='ran already'):
         c.execute(MIGRATION.read_text())
     text = MIGRATION.read_text()
@@ -443,19 +443,6 @@ def test_the_migration_adds_one_flag_no_plan_holds_and_refuses_a_second_run(data
 
 def test_the_tab_is_released_in_the_release_file():
     assert releases.CURRENT.tabs()['leaderboard'] == 'released'
-
-
-def test_no_plan_holds_the_tab_so_a_paid_account_on_the_beta_is_refused(on, store, lb_api):
-    with TestClient(create_app(beta(on), store, FakeOrc())) as c:
-        u = make_user(store, 'payer', 'payer-password')
-        subscribe(store, u['user_id'], 'paid')
-        h = sign_in(c, 'payer', 'payer-password')
-        for method, path, body in (('GET', '/api/v1/leaderboard/index', None), ('GET', '/api/v1/leaderboard/overview/index', None),
-                                   ('POST', '/api/v1/leaderboard/group', {'group': 'f|all|||inst'}),
-                                   ('POST', '/api/v1/leaderboard/custom', {'from': '2026-10-27', 'to': '2026-11-09'})):
-            r = c.post(path, headers=h, json=body) if method == 'POST' else c.get(path, headers=h)
-            assert r.status_code == 403 and r.json()['error']['code'] == 'CAPABILITY_REQUIRED', (path, r.text)
-        assert not LbApi.worker_calls and not [x for x in terminal_calls() if '/leaderboard' in x['url']]
 
 
 # ---- UD203: the worker sleeps when idle; the page wakes it and waits while it loads ---------------------------------------

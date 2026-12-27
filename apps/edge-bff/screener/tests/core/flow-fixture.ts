@@ -4,7 +4,7 @@
    Regular, Nego, Tunai), with a Nego-only day, a broker day without a price bar, a stock without broker data and price
    bars after the last broker day, and the Terminal's way of computing a flow value on the same rows (flow.ts flowRows
    on the rows as objects, the Terminal's context, the anchor and Broker Inventory's start at the first candle). */
-import { flowRows } from '../../../terminal/src/calc/flow.ts';
+import { flowRows, tradeFlow } from '../../../terminal/src/calc/flow.ts';
 import type { FlowContext } from '../../../terminal/src/calc/flow.ts';
 import { ScreenerError } from '../../src/core/errors.ts';
 import { FLOW_BY_ID } from '../../src/core/flowmetrics.ts';
@@ -21,7 +21,7 @@ export const PRICE_BARS = 84, LEAD = 22;                  // 84 weekday bars: 22
 export const MARKET = synth('MKT', 1, PRICE_BARS, '2026-07-01').dates as string[];
 export const WINDOW = MARKET.slice(LEAD, LEAD + 60);      // the 60 loaded broker dates
 export const FIRST = WINDOW[0], LAST = WINDOW[59];
-export const FLOW_CTX: FlowBindContext = { sessions: 60, first: FIRST, last: LAST, complete: true, classification: true };
+export const FLOW_CTX: FlowBindContext = { sessions: 60, first: FIRST, last: LAST, complete: true, classification: true, tradeFlow: true };
 export const E = MARKET[PRICE_BARS - 1];                  // price_through: two sessions after the last broker day
 
 export interface Row { d: string; b: string; i: string; m: string; bv: number; sv: number; bl: number; sl: number; bf: number | null; sf: number | null }
@@ -62,15 +62,24 @@ export function without(t: TickerBars, drop: readonly string[]): TickerBars {
   const keep = t.dates.map((d, k) => drop.includes(d) ? -1 : k).filter(k => k >= 0), cut = (a: ArrayLike<unknown>) => keep.map(k => a[k]) as any;
   return { ticker: t.ticker, dates: keep.map(k => t.dates[k]), bars: { O: cut(t.bars.O), H: cut(t.bars.H), L: cut(t.bars.L), C: cut(t.bars.C), V: cut(t.bars.V), T: keep.map(k => t.dates[k]) } };
 }
-export interface Stock { t: TickerBars; rows: Row[]; store: BrokerRowsLike }
+/** EXEC-TRADE-FLOW-IND: the stock's trade flow (the Regular board's aggressive buys and sells), a row for each of its broker dates, a missing count now and then */
+export interface TradeRow { d: string; bv: number; sv: number; bl: number; sl: number; bf: number | null; sf: number | null }
+export function tradesOf(seed: number, dates: readonly string[]): TradeRow[] {
+  const r = rng(seed);
+  return dates.map(d => { const bl = Math.round(r() * 5e4), sl = Math.round(r() * 5e4), px = 900 + 200 * r();
+    return { d, bl, sl, bv: Math.round(bl * 100 * (px + 4 * r())), sv: Math.round(sl * 100 * px), bf: r() < 0.03 ? null : 1 + Math.floor(r() * 900), sf: r() < 0.03 ? null : 1 + Math.floor(r() * 900) } });
+}
+const columnsOf = (v: readonly TradeRow[]) => ({ dates: v.map(x => x.d), ...Object.fromEntries((['bv', 'sv', 'bl', 'sl', 'bf', 'sf'] as const).map(k => [k, Float64Array.from(v, x => x[k] ?? NaN)])) as Record<'bv' | 'sv' | 'bl' | 'sl' | 'bf' | 'sf', Float64Array> });
+export interface Stock { t: TickerBars; rows: Row[]; store: BrokerRowsLike; trades: TradeRow[] }
 export const PK = (x: Row, y: Row) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.b < y.b ? -1 : x.b > y.b ? 1 : x.i < y.i ? -1 : x.i > y.i ? 1 : x.m < y.m ? -1 : x.m > y.m ? 1 : 0;
 /** A stock: its price bars (without `drop`), its broker rows in the files' order (date, then the primary key: broker,
     investor type, board) as the Terminal's files and the Screener's store hold them, and the store. */
 export const stock = (ticker: string, seed: number, unsorted: Row[], drop: string[] = []): Stock => {
   const rows = [...unsorted].sort(PK);
   const t = without(synth(ticker, seed, PRICE_BARS, '2026-07-01'), drop), store = storeOf(rows);
-  const flow: TickerFlow = { first: FIRST, last: LAST, rows: () => store, classification: CLASS, memo: new Map() };
-  return { t: { ...t, flow }, rows, store };
+  const trades = tradesOf(seed + 500, [...new Set(rows.map(x => x.d))]);
+  const flow: TickerFlow = { first: FIRST, last: LAST, rows: () => store, trade: () => trades.length ? columnsOf(trades) : undefined, classification: CLASS, memo: new Map() };
+  return { t: { ...t, flow }, rows, store, trades };
 };
 /** AAAA: every window date; BBBB: broker rows on its last broker day, which has no price bar; CCCC: a Nego-only day;
     DDDD: no broker data; EEEE: broker data on the last 30 dates only. */
@@ -92,7 +101,8 @@ export function terminal(s: Stock): { ctx: FlowContext; lo: number; candles: str
   const rows = flowRows(s.rows, candles.length, d => at.get(d) ?? -1);
   const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x) ? x : null;
   const close = candles.map((_, k) => num(s.t.bars.C[lo + k])), volume = candles.map((_, k) => num(s.t.bars.V[lo + k]));
-  return { ctx: { rows, dates: candles, close, volume, insider: [], classification: CLASS }, lo, candles };
+  // the Terminal's chart holds the candle before the window too: its close is the first one's "close before" (FL59, FL61)
+  return { ctx: { rows, dates: candles, close, before: lo > 0 ? num(s.t.bars.C[lo - 1]) : null, volume, insider: [], classification: CLASS, trade: s.trades.length ? tradeFlow(s.trades, candles.length, d => at.get(d) ?? -1) : null }, lo, candles };
 }
 export const terminalParams = (id: string, p: Record<string, unknown>, first: string) => {
   const q: Record<string, unknown> = { ...p };

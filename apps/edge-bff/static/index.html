@@ -470,6 +470,12 @@ button:disabled {
   cursor: pointer;
   margin-left: 4px;
 }
+/* the visitor's Sign in button holds an icon, not a letter: in the middle of its circle (M1490; it stood 7 px left) */
+.avatar.side-signin {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
 .avatar:hover,.avatar.open {
   background: var(--accent);
   color: var(--accent-foreground);

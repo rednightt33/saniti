@@ -21,7 +21,7 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.security import password_verifier, verify_password
-from conftest import FakeOrc
+from conftest import FakeOrc, offer_beta_pages
 from test_backtest import run_next, single
 from test_phase3a_gates import BT, paid_user
 from test_principal import db, on, sign_in, workers  # noqa: F401 - the fixtures
@@ -42,12 +42,14 @@ def sites(on):
                                                                          orc_url='', orc_key='')
 
 
-def test_a_job_queued_on_the_live_site_is_dispatched_by_the_live_site_only(on, store, workers):
+def test_a_job_queued_on_the_live_site_is_dispatched_by_the_live_site_only(on, store, workers, monkeypatch):
     """A paid account's backtest queued on the live site must run under the live site's rules. Before the fix the beta's
     loop could claim it and resolve its owner with the beta's switch-off mapping (principal.owner_principal ->
     switch_off_principal: an owner EDGE_ADMIN_OWNERS does not list holds nothing), so the job ended FAILED
     CAPABILITY_REQUIRED backtest.run without any worker call. Now the beta's loop never claims it (backtest_jobs.site),
-    and the live site's loop dispatches it."""
+    and the live site's loop dispatches it. The Backtest is a page of the beta only since EXEC-LIVE-PARITY; the rule is held for
+    the day a site offers it again."""
+    offer_beta_pages(monkeypatch)
     beta, live = sites(on)
     with TestClient(create_app(live, store, FakeOrc())) as site:
         paid_user(store, 'alice')

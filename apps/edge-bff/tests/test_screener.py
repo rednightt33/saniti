@@ -1396,7 +1396,7 @@ def test_screener_tab_in_the_browser(configured, store, worker, monkeypatch, tmp
                 # admin holds on the beta follow at the end of the rail, in catalog/lab_tabs.json's order (app/lab_tabs.py;
                 # ERRORS M874, M894: Pattern Scan, CI red on main 2ea6301c)
                 assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == [
-                    'Monitor', 'Terminal', 'Backtest', 'Screener', *[t['label'] for t in lab_tabs.CURRENT.tabs]]
+                    'Monitor', 'Terminal', 'Backtest', 'Screener', 'Pattern Scan', *[t['label'] for t in lab_tabs.CURRENT.tabs]]
                 page.locator('.side-nav button.nav-screener').click()
                 page.wait_for_url(local.origin + '/screener')
                 assert page.locator('.side-nav button.nav-screener').get_attribute('aria-current') == 'page'
