@@ -165,8 +165,18 @@ export function forScreener(s: Screen): { name: string; conds: Ask['conds']; uni
   return { name: 'From a question', conds, uni: s.ask.uni, logic: fits ? 'all' : s.ask.logic, need: s.ask.need };
 }
 
+/* ---- a stock chosen with @ ---- */
+/** what is written after an @ up to the caret, or null: "seperti @wi" */
+export const mention = (text: string, caret: number): string | null => /(?:^|[\s(,.])@([\w-]{0,12})$/.exec(text.slice(0, caret))?.[1] ?? null;
+/** the stocks that fit, the codes that start with it first, then the names a word of which does, then the codes that hold it; within each the most traded first, as the list comes */
+export function matching(stocks: readonly [string, string][], q: string, most = 6): [string, string][] { const w = q.toUpperCase(), rank = ([t, n]: [string, string]) => t.startsWith(w) ? 0 : n.toUpperCase().split(/\W+/).some(x => x !== 'PT' && x !== 'TBK' && x.startsWith(w)) ? 1 : t.includes(w) ? 2 : 3; return stocks.map((x, k) => [rank(x), k, x] as const).filter(x => x[0] < 3).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, most).map(x => x[2]) }
+/** a code typed after an @ in small letters and not chosen from the list (@wiim), written as the code it is */
+export const coded = (q: string, stocks: readonly [string, string][]) => q.replace(/(^|[\s(,.])@([a-z]{2,6})\b/gi, (all, a: string, w: string) => stocks.some(x => x[0] === w.toUpperCase()) ? `${a}@${w.toUpperCase()}` : all);
+/** a question as it is shown: the stocks chosen stand out */
+export const asked = (q: string) => esc(q).replace(/@([A-Z]{2,6})\b/g, '<b class="tk">@$1</b>');
+
 /* ---- questions to go on with ---- */
-export const FIRST = ['Bullish flag di 4 jam dan RSI harian di bawah 60', 'RSI di bawah 55 dan asing beli minimal 3 hari berturut-turut', 'Saham bank yang RSI-nya di bawah rata-rata saham bank', '10 saham dengan net buy asing terbesar minggu ini', 'Saham yang polanya bagus'];
+export const FIRST = ['Bullish flag di 4 jam dan RSI harian di bawah 60', 'RSI di bawah 55 dan asing beli minimal 3 hari berturut-turut', 'Saham bank yang RSI-nya di bawah rata-rata saham bank', '10 saham dengan net buy asing terbesar minggu ini', 'Saham yang trade flow-nya mirip @BBCA'];
 /** what a person is likely to ask next of this answer */
 export function next(r: Reply): string[] {
   if (r.kind === 'ask') return []; if (r.kind === 'stock') return [`Saham yang trade flow-nya mirip ${r.stock}`, `Kapan frekuensi ${r.stock} melonjak?`]; if (r.kind === 'days') return [`${r.stock} muncul di filter mana saja?`]; if (r.kind !== 'screen') return FIRST.slice(0, 3); if (!r.answer.match) return []; /* nothing to narrow */ const cs = r.ask.conds, pat = cs.find(c => c.i.startsWith('cp_')), out: string[] = [];

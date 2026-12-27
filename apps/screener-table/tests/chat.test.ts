@@ -1,10 +1,10 @@
 /* The AI Screener's reading of a question (src/chat.ts, src/model.ts), without a model and without a table: what the model writes becomes the request the page sends, a wrong answer is refused in the
    model's own names with the way out, tried once more, and never more than that. */
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { test } from 'node:test';
-import { MAX_TURNS, SCHEMA, dictionary, question, read, systemPrompt, tell, type Said } from '../src/chat.ts';
+import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, question, read, systemPrompt, tell, type Said } from '../src/chat.ts';
 import { MODELS, ModelError, callModel, type Message, type Reply } from '../src/model.ts';
 import { withPatterns } from '../src/patterns.ts';
-import { Refused, Screener } from '../src/screen.ts';
+import { nearly, Refused, Screener } from '../src/screen.ts';
 
 const cat = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))) as any, day = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../src/series.json'), 'utf8')).day, frame = { through: '2026-12-23', per_year: 1765, window: 1500 };
 const rows = [['AAAA', 'Financials', 'Banks', ['LQ45', 'IDX30'], ['PRAJOGO-PANGESTU']], ['BBBB', 'Energy', 'Coal', ['LQ45'], []], ['CCCC', 'Properties & Real Estate', 'Real Estate Management & Development', [], []]].map(([ticker, sector, industry, indices, groups]) => ({ ticker, name: ticker, sector, industry, indices, groups, remarks: [] }));
@@ -45,6 +45,12 @@ test('the Radar: in any of its lists, in at least so many, in every one; told ba
   // a list without the level asked keeps its own; every list at once is told by its lists
   a = R([one('any', 'Strict', 'new')], 1); assert.equal(a.uni.radar.S8?.l ?? 'Standard', 'Standard'); assert.equal(a.uni.radar.S1.l, 'Strict'); assert.equal(a.uni.radar.S1.run, 'new'); a = R([one('S1'), one('S7')], null); assert.equal(a.uni.radar_min, null); assert.deepEqual(back(a).radar, [one('S1'), one('S7')]);
   a = R([one('S1'), one('S7')], 1); assert.equal(a.uni.radar_min, 1); assert.deepEqual(read(said({ stocks: { ...none, ...back(a) } }), cat, S).ask, a); assert.throws(() => R([one('S1')], 3), (e: any) => e.field === 'stocks.radar_min' && /1 to 1, or null/.test(e.message)); assert.equal(R([one('S1')], 1).uni.radar_min, null);
+});
+test('a stock by its code, by the letters its company is called by, or asked about', () => {
+  const xs = [['WIIM', 'Pt Wismilak Inti Makmur Tbk'], ['BBCA', 'Bank Central Asia Tbk'], ['PWON', 'Pakuwon Jati Tbk'], ['WIFI', 'Solusi Sinergi Digital Tbk']], T = { at: (t: string) => xs.findIndex(x => x[0] === t), name: (t: string) => xs.find(x => x[0] === t)![1], guess: (w: string) => xs.filter(x => nearly(x[0], w)) } as any, asks = (x: string, heard: string) => { try { stockOf(x, T, heard); return null } catch (e) { assert.ok(e instanceof WhichStock); return [e.word, e.near.map(y => y[0])] } };
+  assert.equal(stockOf(' wiim ', T), 'WIIM'); assert.equal(stockOf('WIM', T, 'WIM di mana'), 'WIIM'); assert.equal(stockOf('BCA', T, 'bca'), 'BBCA'); assert.equal(stockOf('BBCA', T, 'RSI di atas BCA'), 'BBCA'); assert.equal(stockOf('PWON', T, 'saham Pakuwon'), 'PWON'); assert.equal(stockOf('PWON', T, 'yang mirip PWON, bukan PWN'), 'PWON');
+  // a slip of the hand is asked about, whether the model wrote it as it is or put it right
+  assert.deepEqual(asks('PWN', 'PWN di mana'), ['PWN', ['PWON']]); assert.deepEqual(asks('PWON', 'PWN di mana'), ['PWN', ['PWON']]); assert.deepEqual(asks('QQQQ', 'QQQQ'), ['QQQQ', []]);
 });
 test('the dictionary holds every indicator, every list and nothing a person did', () => {
   const d = dictionary(cat, S), p = systemPrompt(cat, S); for (const i of cat.indicators) assert.ok(d.includes(`\n${i.id} | `), i.id); for (const w of ['Banks', 'PRAJOGO-PANGESTU', 'LQ45', 'YP Broker YP', 'P/E', 'S6D | ']) assert.ok(d.includes(w), w); assert.ok(p.endsWith(d)); assert.ok(p.length < 60_000, `${p.length} characters: every question pays for them`);

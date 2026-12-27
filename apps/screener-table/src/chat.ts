@@ -5,7 +5,7 @@
 import { DAY, WITHIN, type Filter, type Ind } from './keys.ts';
 import { GROUP } from './patterns.ts';
 import type { Message, Reply } from './model.ts';
-import { DAYS_KEPT, MAX_CONDITIONS, MAX_FIGURES, MAX_RANK, Refused, type Ref, type Ask, type Avg, type Cond, type Screener, type Uni } from './screen.ts';
+import { DAYS_KEPT, nearly, MAX_CONDITIONS, MAX_FIGURES, MAX_RANK, Refused, type Ref, type Ask, type Avg, type Cond, type Screener, type Uni } from './screen.ts';
 
 /* ---- what the model writes ---- */
 export interface SaidCond { i: string; f: string; op: string; v: number | null; v2: number | null; within: number | null; set: string[]; broker: string | null; second: string | null; pick: string | null; tf: string; change: number; average_of: string | null; value_of?: string | null }
@@ -76,10 +76,11 @@ Right: RSI below the average of bank stocks: {"i":"I13","f":"n1","op":"below","v
 - radar_min: with several lists, in how many of them a stock must be: 1 in any, 2 in at least two, null in every one. "Ada di radar", "masuk radar", "yang ada di radar saja", "semua radar", "radar mana pun" without a list's name mean in any list: do not ask which. Write the one entry {"list":"any","level":"Standard","days":""}, which stands for all the lists, and radar_min 1. Two or more lists named with "dan" take null, with "atau" 1; "minimal 2 daftar radar" is list "any" with radar_min 2.
 Right: in the Radar: "radar":[{"list":"any","level":"Standard","days":""}],"radar_min":1
 Wrong: every list written with radar_min null for "semua radar": no stock is in all of them at once.
+- "@WIIM" in a question is a stock's code the user picked from the list of stocks: use it as it is, without the @.
 - only: the codes of stocks the user names to choose among ("dari BBCA, BBRI, BMRI mana yang ..."), or that stand in the text the user selected and asks about; else []. A stock that is only compared with is not in it.
-- like: null, or for "mirip", "seperti", "yang gerakannya sama dengan" one stock in several figures at once, or near it in one: stock as in value_of, count 10 when no number is said, and 1 to ${MAX_FIGURES} figures (each a filter that is a number) that say what is alike. The program finds the nearest stocks and says how near. "trade flow" is FL58 with window=1 day, FL58 with window=5 days, FL58 with window=20 days, FL59 n1, FL59 n2, FL60 n1, FL62 n1. "arus asing": FL11 and fnet over 5 and 20 days, FL26. "momentum": I13, I17 with period=5 and period=21, I47. "volatilitas": I31, I33. For another kind take 3 to 7 figures of its part of the dictionary. "Mirip BBCA" with nothing more: ask what should be alike. rank is null with like.
+- like: null, or for "mirip", "seperti", "yang gerakannya sama dengan" one stock in several figures at once. One figure "seperti" a stock (a frequency spike, a volume, a streak, an RSI) is a condition with value_of and no like, also with a day ("seperti BBCA 2 hari lalu"); like with one figure is only for "paling dekat dengan", "mendekati" that stock's figure: stock as in value_of, count 10 when no number is said, and 1 to ${MAX_FIGURES} figures (each a filter that is a number) that say what is alike. The program finds the nearest stocks and says how near. "trade flow" is FL58 with window=1 day, FL58 with window=5 days, FL58 with window=20 days, FL59 n1, FL59 n2, FL60 n1, FL62 n1. "arus asing": FL11 and fnet over 5 and 20 days, FL26. "momentum": I13, I17 with period=5 and period=21, I47. "volatilitas": I31, I33. For another kind take 3 to 7 figures of its part of the dictionary. "Mirip BBCA" with nothing more: ask what should be alike. rank is null with like.
 Right: stocks whose trade flow is like ASII's: "conditions":[],"like":{"stock":"ASII","figures":[{"i":"FL58","f":"n1","set":["window=1 day"],"broker":null,"tf":"daily","change":0}, ... the other six],"count":10}
-Wrong: ASII's figures written as numbers in conditions: you do not know them.
+Wrong: ASII's figures written as numbers in conditions: you do not know them. Wrong: "frekuensi spike-nya seperti BBCA 2 hari lalu" as like with FL32: it is the condition FL32 above, value_of "BBCA:2".
 - rank: only for "paling", "tertinggi", "terbesar", "terendah", "top 10": the first count stocks by that figure (10 when no number is said, ${MAX_RANK} at most), after the conditions. Its i and f must be a number. A ranking needs no condition of its own. Otherwise null.
 - logic: "all" unless the user says atau/or ("any") or "minimal 2 dari" ("some", with need). need is 1 otherwise. At most ${MAX_CONDITIONS} conditions. Add no condition the user did not ask for.
 
@@ -112,14 +113,19 @@ const EACH = 'any';
 const KIND: Record<string, Avg['k']> = { index: 'idx', sector: 'sec', industry: 'ind', group: 'grp' }, LISTS = { sectors: ['sec', 'sector'], industries: ['ind', 'industry'], indices: ['idx', 'indices'], groups: ['grp', 'groups'] } as const;
 /** a stock the person wrote that is not in the table: they are asked which one they mean, the model is not */
 export class WhichStock extends Error { readonly word: string; readonly near: [string, string][]; constructor(word: string, near: [string, string][]) { super(`There is no stock ${word}.`); this.word = word; this.near = near } }
-export function stockOf(x: unknown, S: Screener): string { const w = String(x ?? '').trim().toUpperCase(); if (S.at(w) < 0) throw new WhichStock(w.slice(0, 40), S.guess(w)); return w }
+/** `heard`: all the person and the answers before said. A code the model put right by itself ("WIM" written as WIIM) is asked about as well: it is a guess at which stock is meant; a company's name, or the letters it is called by (BCA is BBCA, WIM is WIIM: Wismilak Inti Makmur), is its code */
+const initials = (name: string) => name.toUpperCase().replace(/\b(PT|TBK|PERSERO)\b/g, '').match(/\b[A-Z]/g)?.join('') ?? '';
+export function stockOf(x: unknown, S: Screener, heard = ''): string {
+  const w = String(x ?? '').trim().toUpperCase(); if (S.at(w) < 0) { const xs = S.guess(w), own = xs.filter(([, n]) => w.length > 2 && initials(n).startsWith(w)); if (own.length === 1) return own[0][0]; throw new WhichStock(w.slice(0, 40), xs) }
+  const words = new Set(heard.toUpperCase().match(/[A-Z]{2,6}/g) ?? []); if (heard && !words.has(w)) for (const y of words) if (S.at(y) < 0 && nearly(y, w) && !initials(S.name(w)).startsWith(y)) { const xs = S.guess(y); throw new WhichStock(y, xs.some(z => z[0] === w) ? xs : [[w, S.name(w)] as [string, string], ...xs].slice(0, 4)) } return w;
+}
 /** "BBCA", "BBCA:2" (trading days ago) or "BBCA:2026-12-21" (that day, or the last one before it) */
-function refOf(x: unknown, c: Pick<Cond, 'i' | 'tf'>, S: Screener, no: (m: string) => never): Ref {
-  const [, w, day] = /^\s*([A-Za-z0-9-]+)\s*(?::\s*(\d{1,3}|\d{4}-\d\d-\d\d))?\s*$/.exec(String(x)) ?? no(`It is ${show(x)}. Write a stock's code, with ":" and how many trading days ago or the day where it is not the newest: "BBCA", "BBCA:2", "BBCA:2026-12-21".`), t = stockOf(w, S); return { t, d: !day ? 0 : day.includes('-') ? S.back(t, c, day) : Number(day) };
+function refOf(x: unknown, c: Pick<Cond, 'i' | 'tf'>, S: Screener, no: (m: string) => never, heard = ''): Ref {
+  const [, w, day] = /^\s*([A-Za-z0-9-]+)\s*(?::\s*(\d{1,3}|\d{4}-\d\d-\d\d))?\s*$/.exec(String(x)) ?? no(`It is ${show(x)}. Write a stock's code, with ":" and how many trading days ago or the day where it is not the newest: "BBCA", "BBCA:2", "BBCA:2026-12-21".`), t = stockOf(w, S, heard); return { t, d: !day ? 0 : day.includes('-') ? S.back(t, c, day) : Number(day) };
 }
 export interface Turned { ask: Ask; note: string; language: 'id' | 'en' }
 /** The screen the model wrote as a request the Screener has checked; throws Refused with the place, by the model's own names, and the way out. */
-export function read(said: Said, cat: Cat, S: Screener): Turned {
+export function read(said: Said, cat: Cat, S: Screener, heard = ''): Turned {
   const by = new Map(cat.indicators.map(i => [i.id, i as Ind])), no = (f: string, m: string): never => { throw new Refused(f, m) };
   const called = new Map<string, string>(((S.table.file.meta.lists ?? []) as any[]).map(l => [plain(l.name), l.code])), nameOf = (field: string, x: string) => S.names(field).find(y => plain(y) === plain(x) || y === called.get(plain(x)));
   const place = (i: Ind, set: unknown, at: string): Record<string, number> => { const p: Record<string, number> = {}; if (!Array.isArray(set)) return p;
@@ -132,17 +138,17 @@ export function read(said: Said, cat: Cat, S: Screener): Turned {
     const op = OPS[c.op]?.[f.kind === 'number' ? 0 : 1] || (f.kind === 'signal' && c.op === 'is' ? 'in' : ''); if (!op || (f.kind === 'signal') !== (op === 'in')) no(`${at}op`, `op is ${show(c.op)}. ${i.n}, ${f.l} is ${f.kind === 'number' ? 'a number: above, below, between or outside' : f.kind === 'line' ? 'a line: above, below, crosses_above or crosses_below' : 'an event or a state: is'}.`);
     let two: number | undefined; if (f.two) { two = i.p[0].o.findIndex(o => same(c.second, o.t)); if (two < 0) no(`${at}second`, `second is ${show(c.second)}. ${f.l} compares two lengths: the fast one in set (${i.p[0].k}), the slow one in second. The lengths are ${i.p[0].o.map(o => o.t).join(', ')}.`) }
     let avg: Avg | undefined; if (c.average_of) { const a = String(c.average_of).trim(), [, kind, name] = /^(\w+)\s*:\s*(.+)$/.exec(a) ?? []; avg = same(a, 'all') ? { k: 'all', n: '' } : same(a, 'own sector') ? { k: 'own_sec', n: '' } : same(a, 'own industry') ? { k: 'own_ind', n: '' } : KIND[kind] ? { k: KIND[kind], n: nameOf(LISTS[{ index: 'indices', sector: 'sectors', industry: 'industries', group: 'groups' }[kind] as keyof typeof LISTS][1], name) ?? name } : no(`${at}average_of`, `average_of is ${show(a)}. Write "all", "own sector", "own industry", or a kind and a name of the lists: "index:LQ45", "sector:Energy", "industry:Banks", "group:Astra".`) as never }
-    const ref = c.value_of ? refOf(c.value_of, { i: i.id, tf: c.tf }, S, m => no(`${at}value_of`, m)) : undefined, own = f.kind === 'number' && !avg && !ref;
+    const ref = c.value_of ? refOf(c.value_of, { i: i.id, tf: c.tf }, S, m => no(`${at}value_of`, m), heard) : undefined, own = f.kind === 'number' && !avg && !ref;
     return { id, i: i.id, f: f.k, op, v: own ? c.v : null, v2: own ? c.v2 : null, n: f.kind === 'signal' && f.st ? 1 : c.within ?? 5, p, sh: c.change ?? 0, br: code, ...(two === undefined ? {} : { two }), pick: c.pick ?? '', tf: c.tf, ...(avg ? { avg } : {}), ...(ref ? { ref } : {}) };
   };
   if (!Array.isArray(said.conditions)) no('conditions', 'conditions must be a list.'); const conds = said.conditions.map((c, k) => cond(c, `conditions[${k}].`, `c${k + 1}`)), s = said.stocks ?? {} as SaidStocks;
-  const uni: Partial<Uni> = { ...(s.only?.length ? { only: s.only.map(x => stockOf(x, S)) } : {}), cap: [s.cap_from ?? null, s.cap_to ?? null], adv: s.value_from ?? null, price: s.price_from ?? null };
+  const uni: Partial<Uni> = { ...(s.only?.length ? { only: s.only.map(x => stockOf(x, S, heard)) } : {}), cap: [s.cap_from ?? null, s.cap_to ?? null], adv: s.value_from ?? null, price: s.price_from ?? null };
   for (const [k, [to, field]] of Object.entries(LISTS)) { const xs = (s as any)[k] ?? []; (uni as any)[to] = xs.map((x: string, n: number) => nameOf(field, x) ?? no(`stocks.${k}[${n}]`, `There is no ${show(x)} in the list stocks.${k}. Take a name exactly as it is written there, or leave it out.`)) }
   // "any" stands for all the lists; one that has not the level asked takes its first
   const picks = (s.radar ?? []).flatMap(r => { const lists: any[] = same(r.list, EACH) ? cat.radar : [{ id: r.list, lv: [] }]; return lists.map(l => [l.id, { l: !l.lv.length || l.lv.some((x: any) => x[0] === r.level) ? r.level : l.lv[0][0], near: false, run: r.days === '1' || r.days === '0' ? '' : r.days ?? '' }] as const) });
   uni.radar = Object.fromEntries(picks); if (picks.length) uni.radar_min = s.radar_min ?? ((s.radar ?? []).some(r => same(r.list, EACH)) ? 1 : null);
   const rank = said.rank ? { c: cond(said.rank, 'rank.', 'rank', true), dir: said.rank.order === 'lowest' ? 'low' : 'high', n: said.rank.count } : undefined;
-  const l = said.like, like = l ? (() => { if (!Array.isArray(l.figures) || !l.figures.length) no('like.figures', `Write 1 to ${MAX_FIGURES} figures that say what is alike.`); const of = l.figures.map((c, k) => cond(c, `like.figures[${k}].`, `f${k + 1}`, true)); return { ...refOf(l.stock, of[0], S, m => no('like.stock', m)), of, n: l.count ?? 10 } })() : undefined;
+  const l = said.like, like = l ? (() => { if (!Array.isArray(l.figures) || !l.figures.length) no('like.figures', `Write 1 to ${MAX_FIGURES} figures that say what is alike.`); const of = l.figures.map((c, k) => cond(c, `like.figures[${k}].`, `f${k + 1}`, true)); return { ...refOf(l.stock, of[0], S, m => no('like.stock', m), heard), of, n: l.count ?? 10 } })() : undefined;
   if (!conds.length && !rank && !like && JSON.stringify(uni) === JSON.stringify({ cap: [null, null], adv: null, price: null, sec: [], ind: [], idx: [], grp: [], radar: {} })) no('conditions', 'The screen asks nothing: write at least one condition, a ranking or a narrower list of stocks, or answer "ask" or "cannot".');
   try { return { ask: S.ask({ logic: conds.length > 1 ? said.logic : 'all', need: said.need, conds, uni, ...(rank ? { rank } : {}), ...(like ? { like } : {}) }), note: String(said.note ?? '').trim().slice(0, 300), language: said.language === 'en' ? 'en' : 'id' } }
   // the check's own words name the request's fields; the model is told by the names it wrote
@@ -171,16 +177,16 @@ export interface Asked { result: Result; language: 'id' | 'en'; /** the calls ma
 export async function question(q: string, turns: readonly Turn[], cat: Cat, S: Screener, call: (messages: Message[]) => Promise<Reply>, prompt = systemPrompt(cat, S), selected = ''): Promise<Asked> {
   const messages: Message[] = [{ role: 'system', content: prompt }], calls: Reply[] = [], refused: string[] = []; let language: 'id' | 'en' = 'id';
   let off = ''; for (const t of turns.slice(-MAX_TURNS)) { messages.push({ role: 'user', content: off + t.q }, { role: 'assistant', content: JSON.stringify(t.stock ? { ...(t.ask ? tell(t.ask, cat) : {}), answer: t.ask ? 'days' : 'stock', stock: t.stock } : t.ask ? tell(t.ask, cat) : { answer: 'ask', question: t.said ?? '' }) }); off = t.gone?.length ? `[Taken off by hand from the screen above: ${t.gone.join('; ')}]\n` : '' }
-  if (selected) off += `[Selected by the person in the conversation above, the question is about it: ${JSON.stringify(selected)}]\n`; messages.push({ role: 'user', content: off + q });
+  if (selected) off += `[Selected by the person in the conversation above, the question is about it: ${JSON.stringify(selected)}]\n`; messages.push({ role: 'user', content: off + q }); const heard = messages.slice(1).map(m => m.content).join(' ');
   for (let k = 0; k < 2; k++) {
     const r = await call(messages); calls.push(r); let why: string;
     try {
       const said = parse(r.text); language = said.language === 'en' ? 'en' : 'id'; const text = (x: unknown, n = 300) => String(x ?? '').trim().slice(0, n);
       if (said.answer === 'cannot') return { result: { kind: 'cannot', missing: (said.missing ?? []).map(x => text(x, 80)).filter(Boolean).slice(0, 6), note: text(said.note) }, language, calls, refused };
-      if (said.answer === 'stock') return { result: { kind: 'stock', stock: stockOf(said.stock, S), note: text(said.note) }, language, calls, refused };
-      if (said.answer === 'days') { const stock = stockOf(said.stock, S), { ask, note } = read(said, cat, S); try { S.days(stock, ask) } catch (e) { throw e instanceof Refused ? asWritten(e) : e } return { result: { kind: 'days', stock, ask, note }, language, calls, refused } }
+      if (said.answer === 'stock') return { result: { kind: 'stock', stock: stockOf(said.stock, S, heard), note: text(said.note) }, language, calls, refused };
+      if (said.answer === 'days') { const stock = stockOf(said.stock, S, heard), { ask, note } = read(said, cat, S, heard); try { S.days(stock, ask) } catch (e) { throw e instanceof Refused ? asWritten(e) : e } return { result: { kind: 'days', stock, ask, note }, language, calls, refused } }
       if (said.answer === 'ask') { const choices = (said.choices ?? []).map(c => ({ title: text(c.title, 90), detail: text(c.detail, 160) })).filter(c => c.title).slice(0, 4); if (text(said.question) && choices.length > 1) return { result: { kind: 'ask', question: text(said.question), choices }, language, calls, refused }; throw new Refused('choices', 'With answer "ask" write a question and 2 to 4 choices, each with a title and a detail.') }
-      const { ask, note } = read(said, cat, S); return { result: { kind: 'screen', ask, note }, language, calls, refused };
+      const { ask, note } = read(said, cat, S, heard); return { result: { kind: 'screen', ask, note }, language, calls, refused };
     } catch (e) {
       // a stock that is not here: the person says which, once, and no second call is paid for
       if (e instanceof WhichStock) { const id = language === 'id', say = (t: string) => new RegExp(`\\b${e.word.replace(/[^A-Z0-9-]/g, '')}\\b`, 'i').test(q) ? q.replace(new RegExp(`\\b${e.word.replace(/[^A-Z0-9-]/g, '')}\\b`, 'i'), t) : `${q} (${t})`; return { result: e.near.length ? { kind: 'ask', question: id ? `Tidak ada saham ${e.word}. Yang mana yang Anda maksud?` : `There is no stock ${e.word}. Which one do you mean?`, choices: e.near.map(([t, n]) => ({ title: say(t), detail: n })) } : { kind: 'cannot', missing: [id ? `saham ${e.word}` : `the stock ${e.word}`], note: '' }, language, calls, refused } }

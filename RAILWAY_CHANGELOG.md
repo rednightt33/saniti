@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-27 — UD931, UD934, UD935: the AI Screener with Screen now, the Radar in any of its lists, heads that sort, like another stock, the days of one stock, one stock through every filter, text as context; `screener-table` `f891d3bd`, the beta (`edge-bff` `1d7cb445`) on `ea3d70621`
+
+- **The user's words (2026-12-27):** "Ok", to "Pasang semuanya ke beta, termasuk perbaikan tes ini?", asked with the list of what moves (the Screener's service and the beta's EDGE), that the database and the live site do not change, and that `main` had been red since the deploy before (ERRORS M1469).
+- **Sync (09:40 UTC):** the branch held all of `origin/main` (`82e2aad83`); the beta ran `cfd585c25`; nothing WAITING or BUILDING.
+- **1. `screener-table` `f891d3bd`** SUCCESS (CLI upload of the paths its Dockerfile copies, `ea3d70621`; it was `76980d4d`). It answered from the table of before at once, and put the table together again by itself (`ROWS` 5: the days of the figures): 38 s, every stock's figures kept, none calculated (672 MB). No variable.
+- **2. `main` `82e2aad83` → `ea3d70621`** (fast-forward, 09:41 UTC): **`edge-bff` `1d7cb445`** SUCCESS (`/version` `ea3d70621`, `/ready` 200). Every other service SKIPPED. No migration. Rollback: redeploy `8727387f`, then `76980d4d` for the service.
+- **Read back** over the private network (`verification/screener/ask_trial/live_check.py`, jobs `f370c9be`, `c994befe`, and `88080717`): the patterns equal Pattern Scan's (640 questions, none different); the 21 days of PWON, WIIM, BBCA, ASII and TOOL, each with its date, its change and the change since, equal the closes in PostgreSQL (none different); the questions of both models read as they should, the new ones too.
+  Two runs did not end well for reasons of the script, not of the service: a column's name, and ten questions a minute of one owner, which the service refused as it should. Not signed in: `/ai_screener` 404, its routes 401; on the live site 404.
+- **Found while reading back:** "frekuensi spike-nya seperti BBCA 2 hari lalu" was read as the 10 nearest to BBCA's figure, not as much or more as the user was told (UD934). The rule is put right on the branch, with five questions more; not deployed.
+- **Not read back:** the page as a signed-in user; the button beside chosen text on a real phone.
+- **What the live site sees:** nothing (`6c739f7f`).
+
 ## 2026-12-27 — UD929: the AI Screener on the beta (a lab tab, the admin only), chart patterns in the new Screener, Pattern Scan at 20:30 too; `screener-table` `76980d4d`, the beta (`edge-bff` `8727387f`) on `cfd585c25`
 
 - **The user's words (2026-12-27):** "Pasang ke beta", to "Pasang AI Screener ke beta sekarang?", asked with what moves (a right in the database, the Screener's service with the OpenRouter key, the beta's EDGE), the trial's figures, and that the live site does not change.

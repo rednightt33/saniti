@@ -78,6 +78,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
       for (const x of xs) { out.push(s.count(x)); await new Promise(next => setImmediate(next)) } return out }
     if (at === 'POST /v1/why') { const b = await body(req), a = S.ask(ours(b?.ask), 'ask.'); if (typeof b.ticker !== 'string') throw new Refused('ticker', 'Send the stock\'s code, for example {"ticker": "BBCA", "ask": {...}}.'); spend(owner, 1 + a.conds.length); return S.why(b.ticker, a) }
     // the AI Screener: what it starts with; a question; a screen of an answer asked again (a condition taken off), without the model
+    if (at === 'GET /v1/ask/stocks') { spend(owner, 1); return S.stocks() }
     if (at === 'GET /v1/ask') { spend(owner, 1); return questions.start(S) }
     if (at === 'POST /v1/ask') { const b = await body(req), a = await questions.ask(S, { ...b, turns: Array.isArray(b?.turns) ? b.turns.map((t: any) => ({ ...t, ...(t?.ask ? { ask: ours(t.ask) } : {}) })) : b?.turns }, owner); log('info', 'ask', { kind: (a as any).kind, model: a.by.model, level: a.by.level, ms: a.by.ms, usd: a.by.usd, ...a.by.tokens, tries: a.by.tries }); return a }
     if (at === 'POST /v1/ask/screen') { const a = S.ask(ours(await body(req))); spend(owner, 1 + a.conds.length); return questions.screen(S, a) }

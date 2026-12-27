@@ -21,7 +21,7 @@ from test_principal import make_user, sign_in
 from test_screener2 import KEY, app, service, with_service      # noqa: F401 - fixtures
 
 QUESTION = {'q': 'RSI di bawah 30', 'turns': [], 'model': 'deepseek/deepseek-v4.1-flash', 'level': 'low'}
-ROUTES = (('GET', '/start', None, '/v1/ask'), ('POST', '/ask', QUESTION, '/v1/ask'), ('POST', '/screen', {'conds': [], 'uni': {}}, '/v1/ask/screen'))
+ROUTES = (('GET', '/start', None, '/v1/ask'), ('GET', '/stocks', None, '/v1/ask/stocks'), ('POST', '/ask', QUESTION, '/v1/ask'), ('POST', '/screen', {'conds': [], 'uni': {}}, '/v1/ask/screen'))
 
 
 def call(c, method, path, body=None, headers=None):

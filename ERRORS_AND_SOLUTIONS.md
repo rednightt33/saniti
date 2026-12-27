@@ -25593,7 +25593,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** in the tool since this commit; it runs by hand only, nothing to deploy; tested by its author only.
 - **Lesson:** before a guard is passed or lowered, record both answers and look at what differs.
 
-### M1467 — The AI Screener screened again after a condition was taken off and did not say so; "coba lagi, sudah saya hapus" was answered with a question (the user's picture, 2026-12-27; fixed on the branch in `d3ce45eaa`, not deployed; tested by its author only)
+### M1467 — The AI Screener screened again after a condition was taken off and did not say so; "coba lagi, sudah saya hapus" was answered with a question (the user's picture, 2026-12-27; fixed in `d3ce45eaa`, on the beta since 2026-12-27; tested by its author only)
 
 - **Symptom:** the user took a screen of about ten conditions down to three, saw the same "Belum ada yang cocok", wrote "coba lagi sudah saya hapus", and was asked "Yang sudah dihapus yang mana?" with three choices, two of them conditions still there.
 - **Verified root cause (code):** (1) `ai_screener/src/page.ts` `off()` asks the service again at each x; `view.ts` `sentence()` tells of a change only where stocks match, so with none before and none after the page looks as if nothing had happened. (2) `turns()` sends the screen as it stands; neither the page nor `chat.ts` `question()` says that a person changed it, so the model has nothing to read "sudah saya hapus" by.
@@ -25601,10 +25601,10 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** a condition taken off or put back asks nothing: the old result is set back and "Screen now" stands under the conditions (the user's own change to the mockup); after it the answer says it was screened again and with how many conditions. What was taken off stays in sight and goes back with one press. The model is told what was taken off (`Turn.gone`, `chat.ts` `question()`), and the same screen asked again is told so by the page (`view.ts` `same()`). Where nothing matches, how many stocks each condition costs (`ask.ts` `loosen()`).
 - **Covers / does not cover:** every part of a screen, the Radar's lists and the ranking included. An edit made in the Screener page after "Open in Screener" is not known to the chat.
 - **Tests:** `view.test.ts`, `chat.test.ts`, `service.test.ts`; the page walked through on real figures with its requests counted (6 for 3 questions, 2 presses and "coba lagi"); the questions d1, d2, d8 and d9 of the trial, both levels right.
-- **Status:** on the branch, commit `d3ce45eaa`; tested by its author only.
+- **Status:** on the beta since 2026-12-27 09:41 UTC, commit `d3ce45eaa`; tested by its author only.
 - **Lesson:** an action that can end in the same picture has to say that it ran.
 
-### M1468 — The Screener cannot say "A or B, and C", "not", or "in any Radar list", and the AI sometimes changed such a question without a word (the user's pictures and 90 questions, 2026-12-27; the Radar's part fixed on the branch in `d3ce45eaa`, not deployed; the rest open: UD932)
+### M1468 — The Screener cannot say "A or B, and C", "not", or "in any Radar list", and the AI sometimes changed such a question without a word (the user's pictures and 90 questions, 2026-12-27; the Radar's part fixed in `d3ce45eaa`, on the beta since 2026-12-27; the rest open: UD932)
 
 - **Symptom:** "semua radar" became all 7 lists at once: 0 stocks, where 19 of the user's 252 are in one of them. Of 90 questions with several sides 58 were answered as asked, 24 not in full with the part named, 8 wrong without a word: x17, x18, x36 ("A atau B, dan C" as any of the three: 274 stocks where 6 are right), x27, x32 (the Radar), x64 ("hari ini" on 1-hour candles as the last candle: 0 stocks where 15 are right), x66 ("sempat di bawah 30" as a crossing down: 33 of 38), x87 ("urutkan dari RSI terendah" lost the condition of before).
 - **Verified root cause:** `screen.ts` has one logic for all conditions (`Ask.logic`), takes several Radar lists as all of them (`inside()`), has no negation and no list of stocks; the near misses it does have (`RadarPick.near`) are not in the model's form (`chat.ts` `SCHEMA`). The model then writes the nearest thing that can be written, and its note is its own word: nothing checks that a question's "atau", "bukan" or "minimal" is in the screen.
@@ -25612,16 +25612,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a form that cannot hold what is asked, filled in all the same. The same in the Screener page itself, the alerts' conditions, and the Backtest's rules where they share the one logic; not in a question the form can hold, however many indicators it has (14 of the 15 with one indicator split in two or more were right; the other compares two figures).
 - **Solution (permanent), the Radar:** `uni.radar_min` says in how many of the lists chosen a stock must be; the model has it, with one entry "any" for all the lists; the Screener's Radar menu has it as "Every list / Any list". Questions d3 to d7 and d10 of the trial, both levels right.
 - **Proposed, not built, the rest:** the form learns the other things (UD932), so the words can be kept; the note is no longer the only guard. Put off by the user ("Mockup dulu saja").
-- **Status:** the Radar's part on the branch, commit `d3ce45eaa`, tested by its author only; the rest open (EXEC.md UD932).
+- **Status:** the Radar's part on the beta since 2026-12-27 09:41 UTC, commit `d3ce45eaa`, tested by its author only; the rest open (EXEC.md UD932).
 - **Lesson:** test a reader of questions with what its form cannot hold, not only with what it can.
 
-### M1469 — `main` red after the AI Screener's deploy: three checks every page is held to had not been run for the new page (found 2026-12-27 by CI on `82e2aad83`; fixed on the branch in `77a00b48c`, not deployed)
+### M1469 — `main` red after the AI Screener's deploy: three checks every page is held to had not been run for the new page (found 2026-12-27 by CI on `82e2aad83`; fixed in `77a00b48c`, on the beta since 2026-12-27)
 
 - **Symptom:** "Backend tests" red: `edge-bff (1/2)` (`test_table_rove.py`, `test_terminal_room_browser.py` at 1152 x 720), `edge-bff (2/2)` (`test_3f_public_bundles.py`), `edge-bff-pages` (the Terminal's `public-entries` and `coverage`). The page itself worked.
 - **Verified root cause (the logs):** (1) `ai_screener/src/main.ts` did not import `shared/table-rove.ts`, so its table was as many Tab stops as rows; it had arrow keys of its own. (2) `shared/import-walk.mjs`, which three suites walk every page with, could not resolve Vite's `?raw` (the models' logos). (3) The beta's menu has one lab tab more and runs past 720 px on the Monitor: it scrolls, as it is made to; the test had the number of tabs of 19 December in it.
 - **General class:** a check over every page that a new page's own tests do not name, so a targeted run leaves it out. The same can meet the next page, and the next lab tab.
 - **Solution (permanent):** the page imports the shared module and has no keys of its own; the walk reads Vite's suffixes (`?raw`, `?url`, `?inline`) as the file they name; the test asks for scrolling under 700 px and leaves 720 px to the number of lab tabs. `reference/new-page.md` names the checks every page is held to.
-- **Status:** on the branch; the browser test runs in CI alone (it needs PostgreSQL); tested by its author only.
+- **Status:** on `main` and the beta since 2026-12-27 09:41 UTC; the browser test runs in CI alone (it needs PostgreSQL); tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
 ### M1470 — Leaderboard windows, "Whole universe in rank order": the picked range lost its mark at the release, moved onto other stocks with another window, and could break the window (found 2026-12-26: the mark by the user, the rest by the agent while fixing it; fixed in `5f567229e`, on the beta since `0d744800e` (2026-12-26, edge-bff `de037f97`); tested by its author only)
