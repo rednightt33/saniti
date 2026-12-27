@@ -45,7 +45,7 @@ CUT = gzip.compress(json.dumps({'ticker': 'BBCA', 'd': ['2025-01-02'], 'c': [970
 PAGE = gzip.compress(json.dumps({'schema': 1, 'dates': ['2026-11-09']}).encode(), mtime=0)
 PAGE_SHA = hashlib.sha256(PAGE).hexdigest()
 QUOTA = {'tickers_per_hour': 60, 'tickers_per_day': 200, 'files_per_hour': 300, 'megabytes_per_day': 500}
-# the sold plan's own since 20261227_090 (UD954, ERRORS M1504)
+# the sold plan's own since 20261227_090 (UD954, ERRORS M1508)
 PAID_QUOTA = {**QUOTA, 'files_per_hour': 1500, 'megabytes_per_day': 2000}
 # what a plan holding every data set ({"all": true}) sends from the beta: terminal-api's ids, the lab one included
 # (`assets`, EXEC-CRYPTO-PAGES T2: a lab item is held on the beta by a plan that holds the family; on the live site by

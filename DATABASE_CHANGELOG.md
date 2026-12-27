@@ -1,6 +1,6 @@
 # Database changelog
 
-## 2026-12-27 — UD954: a Paid account's data limits, 1,500 files an hour and 2,000 MB a day (ERRORS M1504)
+## 2026-12-27 — UD954: a Paid account's data limits, 1,500 files an hour and 2,000 MB a day (ERRORS M1508)
 
 - **The user's go (2026-12-27):** "Naikkan batas Paid", to "Boleh saya naikkan batas Paid di live menjadi 1.500 berkas per jam dan 2.000 MB per hari?".
 - **`20261227_090_edge_bff_paid_data_limits.sql`** (sha256 `850c4678…`), on orc-test-runner with `migration_job.py`: rehearsed and rolled back, then applied 15:40 UTC. Operational schema `edge_bff`: two values of `plan_capabilities` (`terminal.files_per_hour` 300 to 1500, `terminal.megabytes_per_day` 500 to 2000)

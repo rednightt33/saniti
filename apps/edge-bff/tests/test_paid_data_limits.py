@@ -1,4 +1,4 @@
-"""ERRORS M1504, UD954, migration 20261227_090 (the user 2026-12-27: "Naikkan batas Paid"): a sold plan's limit of files, a unit the site chooses, never
+"""ERRORS M1508, UD954, migration 20261227_090 (the user 2026-12-27: "Naikkan batas Paid"): a sold plan's limit of files, a unit the site chooses, never
 binds before its limit of stocks, a unit a person knows."""
 import psycopg
 import pytest

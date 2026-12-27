@@ -62262,6 +62262,31 @@
    "recheck_action": "Cells on 5M to W at pane heights from the least to half the page, with one line and two lines of title, folded and unfolded, on a phone width: no square behind the title row, the zero line in the pane.",
    "author_test": "By its author only: strip_intraday_check.mjs (fails on the build before, passes after), look_check11.mjs, the Terminal suite",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1503"
+  },
+  {
+   "fix_note": "database/migrations/20261227_090_edge_bff_paid_data_limits.sql (values in the shared database, applied 2026-12-27 15:40 UTC; the live site and the beta read them at every request)",
+   "recheck_action": "As a Paid account on the live site: open the pages once and more than 60 openings of stocks and timeframes in the Terminal within an hour; none is refused for files. A sixty-first stock in the hour is still refused, and a Free account's limits are as before.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1508"
+   ],
+   "recheck": [],
+   "runs_on": "not_code",
+   "execution": "EXEC-LIVE-PARITY",
+   "fix_commits": [
+    "a5e5f888c"
+   ],
+   "area": "Situs live setara beta",
+   "key": "errors/M1508",
+   "finding_id": "M1508",
+   "title": "A Paid account was refused at 300 data files an hour in ordinary use",
+   "from": "fix",
+   "status": "waiting",
+   "finding": "ERRORS M1508 symptom: signed in as Paid on app.edgefinance.id, after some twenty minutes of pages, stocks and timeframes every /bundle and /reference answers 429 LIMIT_REACHED \"Data files per hour (300)\" and the Terminal stands empty for minutes.",
+   "author_test": "By its author only: tests/test_paid_data_limits.py; the live session answer read back; Terminal used past 300 files in the hour as the Paid check account.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1508"
   }
  ]
 }

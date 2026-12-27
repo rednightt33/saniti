@@ -459,12 +459,13 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   | Overview | first | 2.17 | 2.00 | 1.74 | 1.68 |
   | Screener | again | 1.94 | 1.70 | 1.22 | 1.20 |
   | Screener | first | 4.80 | 4.49 | 1.60 | 1.56 |
-  | Terminal | again | 7.02 | refused (M1504) | 1.23 | 1.48 |
-  | Terminal | first | 6.32 | refused (M1504) | 2.83 | 2.63 |
+  | Terminal | again | 7.02 | - | 1.23 | 1.48 |
+  | Terminal | first | 6.32 | - | 2.83 | 2.63 |
 
   What a page does after it is open (`actions.cjs`, 34 presses on nine pages, both sites with the layout of an account that set nothing): level. Furthest behind on live: Behaviour "Add on dip" of Broker P&L 3.39 against 3.03 s (its spread 2.8 to 4.0 on both), Leaderboard "Nego + Cash" 0.85 against 0.77 s. Ahead: the Terminal's
   timeframes 0.29 to 0.43 against 0.55 to 1.32 s, another stock 1.67 against 2.45 s. The servers behind them, asked over the private network (`two_sites_servers.py`): `/bundle` of 80 stocks 25 ms on live, 36 on the beta (the median; the most 56 and 198), a screen of one condition 12 and 10 ms.
-  What is not level: a Paid account is refused at 300 files an hour (ERRORS M1504, UD954). Both sites wait 0.5 to 3 s now and then while another job reads the shared database (ERRORS M1172). Not measured on live: a Terminal with the user's own layout (the check account had met that limit).
+  What was not level: a Paid account was refused at 300 files an hour; 1,500 since 15:40 UTC that day (ERRORS M1508, UD954). Both sites wait 0.5 to 3 s now and then while another job reads the shared database (ERRORS M1172).
+  With the user's own layout on both (`LAYOUT=beta`, four rounds, 15:41 to 15:47 UTC, none refused though the account had met the 300 within the same hour), beta then live: a stock opened first 5.44, 4.28 s; another stock 3.74, 2.08; 1H 2.06, 1.97; 15M 2.45, 1.93; daily 0.75, 0.56; the stock before 0.81, 0.62.
 
 ## 6. Updating this document
 
