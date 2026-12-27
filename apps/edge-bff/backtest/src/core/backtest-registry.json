@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "registry_version": "326dd606f01ed485",
+  "registry_version": "4d0c6c01cf368c19",
   "generated_by": "apps/backtest-worker/scripts/build-registry.mjs",
   "sources": [
     {
       "file": "apps/edge-bff/terminal/src/data/indRegistry.json",
-      "sha256": "cde1fd6ad2cba3c8cac9ed724db1dcadcd9113bf7ce9a5c0a913e63b0e53c39f"
+      "sha256": "fb8d3425937a9768921ea8dcef151b3d190e6fb55b6519f012243a969da15c7b"
     },
     {
       "file": "apps/edge-bff/terminal/src/calc/indicators.ts",
@@ -3205,42 +3205,6 @@
       "key": "chart_patterns",
       "name": "Chart Patterns",
       "reason": "EXEC-CHART-PATTERNS CP55 B (the user 2026-12-17): the Pattern Scan worker scans the patterns of every stock; the Screener and the Backtest read no pattern yet, so this indicator stays a Terminal one."
-    },
-    {
-      "id": "I69",
-      "key": "dv_cvd_futures",
-      "name": "CVD Futures",
-      "reason": "EXEC-ASSET-DERIVATIVES (the user 2026-12-27): it reads a coin's perpetual contract, which the Screener and the Backtest of IDX stocks do not have"
-    },
-    {
-      "id": "I70",
-      "key": "dv_cvd_spot",
-      "name": "CVD Spot",
-      "reason": "EXEC-ASSET-DERIVATIVES (the user 2026-12-27): it reads a coin's perpetual contract, which the Screener and the Backtest of IDX stocks do not have"
-    },
-    {
-      "id": "I71",
-      "key": "dv_open_interest",
-      "name": "Open Interest",
-      "reason": "EXEC-ASSET-DERIVATIVES (the user 2026-12-27): it reads a coin's perpetual contract, which the Screener and the Backtest of IDX stocks do not have"
-    },
-    {
-      "id": "I72",
-      "key": "dv_funding",
-      "name": "Funding Rate",
-      "reason": "EXEC-ASSET-DERIVATIVES (the user 2026-12-27): it reads a coin's perpetual contract, which the Screener and the Backtest of IDX stocks do not have"
-    },
-    {
-      "id": "I73",
-      "key": "dv_liquidations",
-      "name": "Liquidations",
-      "reason": "EXEC-ASSET-DERIVATIVES (the user 2026-12-27): it reads a coin's perpetual contract, which the Screener and the Backtest of IDX stocks do not have"
-    },
-    {
-      "id": "I74",
-      "key": "dv_long_short",
-      "name": "Global Long/Short",
-      "reason": "EXEC-ASSET-DERIVATIVES (the user 2026-12-27): it reads a coin's perpetual contract, which the Screener and the Backtest of IDX stocks do not have"
     }
   ]
 }

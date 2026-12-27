@@ -1,4 +1,4 @@
-/* EXEC-ASSET-DERIVATIVES: where the indicators of a coin's perpetual contract (lab/deriv/, the alias '@edge-lab-deriv' of the lab build only;
+/* EXEC-ASSET-DERIVATIVES: where the indicators of a coin's perpetual contract (app/lab/deriv/, the alias '@edge-lab-deriv' of the lab build only;
    the public build gets src/lab/none.ts) join the indicators, as app/bandHooks.ts does for the band candles. */
 export interface DerivApi {
   symbol: string; tf: string; live: boolean;
@@ -11,4 +11,4 @@ export interface DerivApi {
   /** the first picture waits for it, as for every read that belongs to it */
   hold: (p: Promise<unknown>) => void;
 }
-export const derivHooks: { def?: (row: any, base: any, api: DerivApi) => any | null } = {};
+export const derivHooks: { /** their registry rows, in the form of data/indRegistry.json */ rows?: any[]; def?: (row: any, base: any, api: DerivApi) => any | null } = {};

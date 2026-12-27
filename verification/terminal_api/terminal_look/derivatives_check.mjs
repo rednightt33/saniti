@@ -1,4 +1,4 @@
-/* EXEC-ASSET-DERIVATIVES: the six indicators of a coin's perpetual contract (I69-I74) on the built lab Terminal, over the stand-in of serve.mjs. The
+/* EXEC-ASSET-DERIVATIVES: the six indicators of a coin's perpetual contract (DV01-DV06) on the built lab Terminal, over the stand-in of serve.mjs. The
    contract's figures are made up here from the stand-in's own candles, in the shapes of apps/asset-publisher/derivatives.py and of edge-bff's GET
    /api/v1/live/derivatives, so a figure on the page can be compared with the one it was made from.
      node derivatives_check.mjs [folder for pictures]
@@ -100,9 +100,9 @@ const paths = {
     check('no error on the page (live)', !errors.length, errors); await page.context().close();
   },
   async 'where they are offered'() {
-    const { page, errors } = await open({ tf:'D' }), menu = async () => { await page.click('#indBtn'); await page.waitForTimeout(500); const r = await page.evaluate(() => [...document.querySelectorAll('.im-row')].filter(x => /^I(69|7[0-4])$/.test(x.dataset.id)).map(x => [x.dataset.id, x.classList.contains('na') ? x.querySelector('.pa').textContent : ''])); return r };
+    const { page, errors } = await open({ tf:'D' }), menu = async () => { await page.click('#indBtn'); await page.waitForTimeout(500); const r = await page.evaluate(() => [...document.querySelectorAll('.im-row')].filter(x => /^DV/.test(x.dataset.id)).map(x => [x.dataset.id, x.classList.contains('na') ? x.querySelector('.pa').textContent : ''])); return r };
     let m = await menu(); check('a coin with a contract: all six can be added', m.length === 6 && m.every(x => !x[1]), m); await page.keyboard.press('Escape');
-    await pick(page, 'TRXUSDT'); m = await menu(); await shoot(page, 'menu_no_spot'); check('without a Binance spot pair: CVD Spot muted, with the reason', m.filter(x => x[1]).map(x => x[0]).join() === 'I70' && /spot pair/.test(m[1][1]), m); await page.keyboard.press('Escape');
+    await pick(page, 'TRXUSDT'); m = await menu(); await shoot(page, 'menu_no_spot'); check('without a Binance spot pair: CVD Spot muted, with the reason', m.filter(x => x[1]).map(x => x[0]).join() === 'DV02' && /spot pair/.test(m[1][1]), m); await page.keyboard.press('Escape');
     check('and not drawn there', Object.keys(await legends(page)).join() === IND.filter(x => x !== 'dv_cvd_spot').join(), Object.keys(await legends(page)));
     await pick(page, 'ETHUSDT'); m = await menu(); check('a coin without a contract: all six muted', m.length === 6 && m.every(x => /not collected/.test(x[1])), m); await page.keyboard.press('Escape');
     const files = asks.files; await pick(page, 'BBRI'); m = await menu(); await page.keyboard.press('Escape');

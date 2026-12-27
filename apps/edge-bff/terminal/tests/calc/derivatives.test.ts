@@ -1,13 +1,9 @@
-/* EXEC-ASSET-DERIVATIVES: the formulas of I69-I74 against a plain computation written another way, and the contract's figures on the candles */
+/* EXEC-ASSET-DERIVATIVES: the formulas of DV01-DV06 against a plain computation written another way, and the contract's figures on the candles */
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, F } from '../../src/calc/indicators';
-import '../../src/lab/index';
-import { measure } from '../../src/lab/derivatives';
+import { measure } from '../../src/app/lab/deriv/formulas';
 import { COLUMNS, Contract, DAY, Rows, sumRows, startOf } from '../../src/data/derivatives';
-// @ts-expect-error node builtins have no types in this project (the test runs in node)
-import fs from 'node:fs';
-/* read as a file: the page's own import is the public build's, without a lab entry */
-const REG = JSON.parse(fs.readFileSync(new URL('../../src/data/indRegistry.json', import.meta.url), 'utf8'));
+import REG from '../../src/app/lab/deriv/registry.json';
 
 const N = 400, rnd = (() => { let s = 7; return () => (s = s * 16807 % 2147483647) / 2147483647 })();
 const line = (f: (i: number) => number | null) => Array.from({ length:N }, (_, i) => f(i));
@@ -18,7 +14,7 @@ const rows = (REG as any[]).filter(r => /^dv_/.test(r.key));
 
 describe('the six indicators', () => {
   it('are the registry\'s: the defaults, every output, and nothing without a contract', () => {
-    expect(rows.map(r => r.id)).toEqual(['I69', 'I70', 'I71', 'I72', 'I73', 'I74']);
+    expect(rows.map(r => r.id)).toEqual(['DV01', 'DV02', 'DV03', 'DV04', 'DV05', 'DV06']);
     for (const r of rows) {
       expect(DEFAULTS[r.key]).toEqual(Object.fromEntries(r.params.map((q: any) => [q.k, q.def])));
       const out: any = F[r.key](B, DEFAULTS[r.key]), none: any = F[r.key]({ C:D.c } as any, {});
@@ -30,6 +26,12 @@ describe('the six indicators', () => {
     for (const r of rows) for (const ref of ['Standard deviation', 'Percentile', 'Off']) for (const show of r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined]) {
       const p = { ...DEFAULTS[r.key], ref, ref_len:60, ...(show ? { show } : {}) }, whole: any = F[r.key](B, p), part: any = F[r.key](short, p);
       for (const k of Object.keys(whole)) whole[k].slice(0, cut).forEach((v: number | null, i: number) => v === null ? expect(part[k][i]).toBeNull() : expect(part[k][i]).toBeCloseTo(v, 6 - Math.ceil(Math.log10(Math.abs(v) + 1))));
+    }
+  });
+  it('every setting offered changes the figure', () => {
+    for (const r of rows) for (const q of r.params) {
+      const base = { ...DEFAULTS[r.key], ref_len:60, ...(q.k === 'ref_sd' ? { ref:'Standard deviation' } : q.k === 'ref_pct' ? { ref:'Percentile' } : {}) }, was = JSON.stringify(F[r.key](B, base));
+      for (const v of q.type === 'enum' ? q.opts.filter((o: string) => o !== (base as any)[q.k]) : [q.k === 'ref_pct' ? 80 : (base as any)[q.k] + q.step]) expect(JSON.stringify(F[r.key](B, { ...base, [q.k]:v })) !== was, `${r.id} ${q.k} ${v}`).toBe(true);
     }
   });
   it('mark what lies outside the band, or beyond the percentile', () => {

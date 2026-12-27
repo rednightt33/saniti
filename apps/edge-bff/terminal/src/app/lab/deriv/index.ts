@@ -1,11 +1,13 @@
-/* EXEC-ASSET-DERIVATIVES (the user 2026-12-27; mockup v1, "Ok boleh"): what the registry form does not say of I69-I74: which lines a choice
+/* EXEC-ASSET-DERIVATIVES (the user 2026-12-27; mockup v1, "Ok boleh"): what the registry form does not say of DV01-DV06: which lines a choice
    shows, how a figure is written, the words beside it, and where the figures come from (data/derivatives.ts). The formulas are
-   src/lab/derivatives.ts. This module is the alias '@edge-lab-deriv' of the lab build only (vite.config.ts). */
+   formulas.ts. This module is the alias '@edge-lab-deriv' of the lab build only (vite.config.ts). */
 import './deriv.css';
-import { contractOf } from '../../data/derivatives';
-import { numberFormat } from '../../data/intlCache';
-import { codeText } from '../../../../shared/instrument-code';
-import { derivHooks, type DerivApi } from '../../app/derivHooks';
+import './formulas';
+import ROWS from './registry.json';
+import { contractOf } from '../../../data/derivatives';
+import { numberFormat } from '../../../data/intlCache';
+import { codeText } from '../../../../../shared/instrument-code';
+import { derivHooks, type DerivApi } from '../../derivHooks';
 
 const whole = numberFormat('en-US');
 const units: [number, string][] = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
@@ -63,6 +65,9 @@ export function said(key: string, i: number, raw: any, p: any, last: number, sta
   return [c === null ? '' : `${sign(c)}${Math.abs(c).toFixed(2)}% in ${p.change_len} candles`, unusual(p, raw.score[i], raw.st[i]), paused].filter(Boolean).join(' · ');
 }
 
+/* a list of their own beside data/indRegistry.json (the user's plan, 2026-12-27): the Screener, the Backtest and the alerts read that one,
+   and none of them has a coin's contract; an id no list of theirs holds is lab (catalog/releases.json) */
+derivHooks.rows = ROWS;
 let off: (() => void) | null = null;                         // the chart built last listens; the one before it no more
 derivHooks.def = (r, base, api: DerivApi) => {
   if (!LINES[r.key]) return null;

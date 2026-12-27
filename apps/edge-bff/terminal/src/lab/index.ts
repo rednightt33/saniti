@@ -29,7 +29,6 @@
 
 /* ==== EXEC-ALPHA-INDICATORS (the user 2026-12-06; INDICATOR_BETA_TO_LIVE.md Part A): lab since 2026-12-06 ==== */
 import { DEFAULTS, DRAWINGS, F, SRC, def, ema, pineGe, pineGt, pineLe, pineLt, pineNe, rma, sma, srcOf, stdev, unitOf, type Bars, type Drawing, type Num, type Params, type Seg, type Series } from '../calc/indicators';
-import './derivatives';                                       // I69-I74, EXEC-ASSET-DERIVATIVES
 import { above, closeBefore, flowKit as K, registerFlow, type FlowContext, type FlowParams } from '../calc/flow';
 import { frameIndex, mtfOf } from '../calc/mtf';
 

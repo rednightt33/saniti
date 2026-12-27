@@ -1,11 +1,11 @@
 /* EXEC-ASSET-DERIVATIVES (the user 2026-12-27: "Coba pakai 6 yang disarankan", the mockup's "Ok boleh", "Ok" to building them): the six
-   indicators of a coin's perpetual contract, I69-I74. They read `B.D`, the contract's figures on the chart's candles (data/derivatives.ts:
+   indicators of a coin's perpetual contract, DV01-DV06. They read `B.D`, the contract's figures on the chart's candles (data/derivatives.ts:
    fetched, never computed from the candles), so without them every output is empty. A value at a candle reads that candle and the
    ones before it only.
 
    "Unusual" (the user: "apakah outside standard deviation band, percentile"): each value against the last n values up to it, a band of k
    standard deviations around their mean, or their percentiles. */
-import { DEFAULTS, F, type Params } from '../calc/indicators';
+import { DEFAULTS, F, type Params } from '../../../calc/indicators';
 
 type Col = (number | null)[];
 /** the contract on the candles: c its price, f/fu and s/su taker buy minus taker sell on futures and spot (coins, USDT), oi open interest

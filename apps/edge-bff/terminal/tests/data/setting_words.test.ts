@@ -56,7 +56,7 @@ describe('the history an indicator needs is asked of its formula (M1407)', () =>
   const need = (key: string, p: any = {}) => { const r = rows.find(x => x.key === key), keys = r.outs.filter((o: any) => o.r !== 'state' && o.r !== 'marker').map((o: any) => o.k), q = { ...(DEFAULTS as any)[key], ...p }; return candlesNeeded(key, q, keys, b => (F as any)[key](b, q)) };
   it('the first value of a simple average is its length', () => { expect(need('sma')).toBe(20); expect(need('sma', { length:50 })).toBe(50); expect(need('rsi', { length:5000 })).toBe(5001) });
   it('every indicator has a first value on the made-up history, and as many candles really give it', () => {
-    for (const r of rows.filter(x => (F as any)[x.key] && !x.needs))     /* `needs`: figures beside the candles, a note of its own (lab/deriv) */ { const keys = r.outs.filter((o: any) => o.r !== 'state' && o.r !== 'marker').map((o: any) => o.k); if (!keys.length) continue; expect(need(r.key), r.key).toBeGreaterThan(0) }
+    for (const r of rows.filter(x => (F as any)[x.key])) { const keys = r.outs.filter((o: any) => o.r !== 'state' && o.r !== 'marker').map((o: any) => o.k); if (!keys.length) continue; expect(need(r.key), r.key).toBeGreaterThan(0) }
   });
   it('no value at all is -1', () => { expect(firstAt({ a:[null, null, 3], b:[null, 2] }, ['a', 'b'])).toBe(1); expect(firstAt({ a:[null] }, ['a', 'x'])).toBe(-1) });
 });

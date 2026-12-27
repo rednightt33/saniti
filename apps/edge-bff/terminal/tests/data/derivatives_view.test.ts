@@ -2,23 +2,21 @@
 import { describe, expect, it } from 'vitest';
 import { menuItems } from '../../src/app/indMenu';
 import { derivHooks } from '../../src/app/derivHooks';
-import { said, unusual } from '../../src/lab/deriv/index';
+import { said, unusual } from '../../src/app/lab/deriv/index';
 import { fits, inputsOf, needsOf } from '../../src/data/inputs';
-// @ts-expect-error node builtins have no types in this project (the test runs in node)
-import fs from 'node:fs';
-/* read as a file: the page's own import is the public build's, without a lab entry */
-const REG = JSON.parse(fs.readFileSync(new URL('../../src/data/indRegistry.json', import.meta.url), 'utf8'));
+import OWN from '../../src/app/lab/deriv/registry.json';
+import INDICATORS from '../../src/data/indRegistry.json';
 
-const reg = REG as any[], own = reg.filter(r => r.needs), flow = { families:[], indicators:[] };
+const own = OWN as any[], reg = [...INDICATORS as any[], ...own], flow = { families:[], indicators:[] };
 const M = (more: any) => inputsOf({ mode:'live', ohlc:[{ time:'2026-12-27', open:1, high:1, low:1, close:1 }], volume:[{ time:'2026-12-27', value:1 }], ...more } as any);
 const api = { symbol:'CRYPTO:BTC', tf:'1h', live:false, keys:['2026-12-27 00:00'], run:() => ({}), again:() => true, hold:() => {} } as any;
 
 describe('the indicators of a perpetual contract', () => {
   it('are listed for a coin only, muted with the reason where it has no contract or no Binance spot pair', () => {
-    const list = (more: any) => menuItems(reg, flow as any, M(more)).filter(i => /^I(69|7[0-4])$/.test(i.id)).map(i => [i.id, i.why ? i.na : null]);
+    const list = (more: any) => menuItems(reg, flow as any, M(more)).filter(i => /^DV/.test(i.id)).map(i => [i.id, i.why ? i.na : null]);
     expect(list({ later:{} })).toEqual([]);                                  // a stock
     expect(list({ market:{}, perpetual:{ contract:'BTCUSDT', spot:true } }).every(([, na]) => na === null)).toBe(true);
-    expect(list({ market:{}, perpetual:{ contract:'XMRUSDT', spot:false } }).filter(([, na]) => na)).toEqual([['I70', 'No Binance spot pair']]);
+    expect(list({ market:{}, perpetual:{ contract:'XMRUSDT', spot:false } }).filter(([, na]) => na)).toEqual([['DV02', 'No Binance spot pair']]);
     expect(new Set(list({ market:{} }).map(([, na]) => na))).toEqual(new Set(['No futures data']));
     for (const r of own) expect(fits(needsOf({ reg:r }), M({ later:{} })), r.id).toBe(false);      // a saved list keeps them parked on a stock
   });
