@@ -1,11 +1,19 @@
 # Database changelog
 
+## 2026-12-27 — UD929: the AI Screener tab's right (IDX Postgres)
+
+- **The user's go (2026-12-27):** "Pasang ke beta" (RAILWAY_CHANGELOG.md holds the question).
+- **`20261227_020_edge_bff_ai_screener_capability.sql`** (sha256 `b0d55b6c…`), on orc-test-runner with `migration_job.py`: rehearsed (job `f96fd416`, rolled back), then applied (job `db3a0e40`, 08:08 UTC). Expand-only, one row.
+- **Read back:** `edge_bff.capabilities` holds `ai_screener.view` (a flag, no data scope; 83 rows in all); no row of `plan_capabilities` names it, so only the admin's `*` opens the tab.
+- **DATABASE_SCHEMA.md:** unchanged (it covers the schema `public`).
+
 ## 2026-12-27 — Postgres-Assets: the derivatives per 5 minutes (EXEC-ASSET-DERIVATIVES, migration 011)
 
 - **Schema:** `20261227_011_derivatives_5m.sql` (sha256 `2ccccb2c…`, applied 08:03 UTC by asset-price-loader `d562a368`): `asset_derivative_5m`, `asset_taker_5m`, two data sets more in the log's check, catalog rows. Expand-only.
 - **Data:** ten coins from Binance's archive up to 25 December: 3,476,280 futures and 3,600,838 spot candles, 17 of 17 series; the running funding rate and the liquidations from TradingView as far back as it has them. Each hour proved against the 1h table: 22 of 289,709
   futures hours in which Binance's own 5m and 1h files differ keep their 5 minutes, 18 spot hours are longer than the stored ones (ERRORS M1481). From 26 December the live service writes them and Binance's daily files replace them.
 - **The 1h tables** are summed from the 5 minutes since 08:10 UTC.
+
 
 ## 2026-12-27 — EXEC-NEW-LISTINGS: BUAT, ANDA and WSKT in the stock list, with prices and indicators (UD667, ERRORS M1465, M1466)
 

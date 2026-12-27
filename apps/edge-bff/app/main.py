@@ -54,6 +54,8 @@ from . import support as support_module
 from .admin import Admin
 from .screener import MESSAGES as SCREENER_MESSAGES, Screeners
 from .screener2 import Screener2
+from . import ai_screener
+from .pattern_table import PatternTable
 from .security import SESSION_COOKIE, cookie_name, csrf_token, needs_rehash, password_verifier, token_hash, verify_password
 from .store import Store, StoreError, TERMINAL
 from .throttle import (DEVICE_SIGNIN, GUEST_TOTAL_KEY, SIGNIN_IP, SIGNIN_LOGIN, SUPPORT_UPLOAD, Throttle, client_address,
@@ -161,6 +163,9 @@ PATTERN_SCAN_APP = STATIC / 'pattern_scan-app'
 # EXEC-SCREENER-SIMPLE stage 3 (the user 2026-12-26: "Mulai sambungkan data"): the built new Screener (apps/edge-bff/screener2 ->
 # static/screener2-app), a lab tab's frame; its data comes from /api/screener2/v1 (app/screener2.py), logos as Pattern Scan's
 SCREENER2_APP = STATIC / 'screener2-app'
+# EXEC-SCREENER-SIMPLE UD929 (the user 2026-12-27: "Mulai bangun"): the built AI Screener (apps/edge-bff/ai_screener -> static/ai_screener-app),
+# a lab tab's frame; its data comes from /api/ai-screener/v1 (app/ai_screener.py), logos as Pattern Scan's
+AI_SCREENER_APP = STATIC / 'ai_screener-app'
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the built Watchlist page (apps/edge-bff/watchlist -> static/watchlist-app), the
 # Watchlist tab's frame; its lists come from /api/v1/watchlist/lists and its figures from /api/v1/watchlist (file)
 WATCHLIST_APP = STATIC / 'watchlist-app'
@@ -337,6 +342,7 @@ def create_app(settings=None, store=None, orc=None):
     leaderboard = Leaderboard(settings, overview)       # EXEC-LEADERBOARD (and the Overview files, under leaderboard.view)
     pattern_scan = PatternScan(settings, store)         # EXEC-CHART-PATTERNS F3, CP55 B-CP57, PS-R13: the pattern-worker, stored results, the scheduled scans
     screener2 = Screener2(settings)                     # EXEC-SCREENER-SIMPLE stage 3: the screener-table service
+    pattern_table = PatternTable(screener2.service, pattern_scan.results)     # UD929: Pattern Scan's rows, handed to that service
     watchlist = Watchlist(settings, store)              # EXEC-WATCHLIST L3
     examples = Examples(store, overview, watchlist.files, sector=sector)   # 3e, the example mode (ERRORS M527)
     support = support_module.Support(settings, store)   # Phase 4, the contact-support panel (the user, 2026-11-22)
@@ -416,10 +422,13 @@ def create_app(settings=None, store=None, orc=None):
             started['tasks'].append(asyncio.create_task(alert_watch.run()))
         if table_watch.ready:
             started['tasks'].append(asyncio.create_task(table_watch.run()))
-        # EXEC-CHART-PATTERNS CP56 (b), CP57, PS-R13: the scheduled pattern scans (11:00 and 15:00 WIB) and the port's sending
+        # EXEC-CHART-PATTERNS CP56 (b), CP57, PS-R13: the scheduled pattern scans (11:00, 15:00 and 20:30 WIB) and the port's sending
         # (none without a pattern-worker, nor where the tab is not served: a lab tab, the beta only)
         if pattern_scan.start_loop():
             started['tasks'].append(asyncio.create_task(pattern_scan.loop.run()))
+        # UD929: the newest scans given to screener-table (the beta only: both tabs that read them are lab)
+        if settings.screener_table_url and pattern_scan.served():
+            started['tasks'].append(asyncio.create_task(pattern_table.run()))
         if settings.housekeeping_enabled:
             started['tasks'].append(asyncio.create_task(housekeeping.run()))
             # Phase 4: a support ticket's Telegram summary not accepted yet is sent again (app/support.py), by the
@@ -563,7 +572,7 @@ def create_app(settings=None, store=None, orc=None):
     app.state.table_watch = table_watch
     app.state.alert_watch = alert_watch                   # EXEC-ALERT-LINE-GAP step 7 (the same for its tests)
     app.state.alerts = alerts                             # EXEC-ALERT-TELEGRAM (tests give the bot a fake transport)
-    app.state.screener2 = screener2
+    app.state.screener2, app.state.pattern_table = screener2, pattern_table
     app.state.pattern_scan = pattern_scan                 # EXEC-CHART-PATTERNS CP56 (tests drive its loop and its state read)
 
     def error(code, status):
@@ -696,7 +705,7 @@ def create_app(settings=None, store=None, orc=None):
         # EXEC-ASK-BRANCH: the side chat frames EDGE inside EDGE, so only EDGE's own pages may frame it (another site
         # still cannot; frame-ancestors 'self' keeps the clickjacking guard). Re-check R2-19: the shell has no inline
         # script (static/edge-boot.js, static/edge-app.js), so script-src is 'self' alone, and form-action is 'self'
-        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/', '/pattern_scan-app/', '/screener2-app/', '/alerts-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/', '/leaderboard-app/')) else SHELL_CSP
+        response.headers['Content-Security-Policy'] = TERMINAL_CSP if request.url.path.startswith('/terminal-app/') else BACKTEST_CSP if request.url.path.startswith('/backtest-app/') else WATCHLIST_CSP if request.url.path.startswith(('/watchlist-app/', '/radar-app/', '/corp_actions-app/', '/broker_pnl-app/', '/screener-app/', '/pattern_scan-app/', '/screener2-app/', '/ai_screener-app/', '/alerts-app/')) else SCREENER_CSP if request.url.path.startswith(('/overview-app/', '/sector-app/', '/admin-app/', '/leaderboard-app/')) else SHELL_CSP
         return response
 
     # ERRORS R2-25: added last, so it is the outermost middleware: an exception no handler expected is answered 503
@@ -973,6 +982,7 @@ def create_app(settings=None, store=None, orc=None):
     page_app('leaderboard-app', 'LEADERBOARD_APP', 'leaderboard')     # EXEC-LEADERBOARD (beta only)
     page_app('pattern_scan-app', 'PATTERN_SCAN_APP', 'pattern_scan')  # EXEC-CHART-PATTERNS F3
     page_app('screener2-app', 'SCREENER2_APP', 'screener2')          # EXEC-SCREENER-SIMPLE stage 3 (lab)
+    page_app('ai_screener-app', 'AI_SCREENER_APP', 'ai_screener')    # EXEC-SCREENER-SIMPLE UD929 (lab)
     page_app('watchlist-app', 'WATCHLIST_APP', 'watchlist')
     page_app('alerts-app', 'ALERTS_APP', 'alerts', 'ALERTS_LAB_APP')  # EXEC-TERMINAL-ALERTS A8; lab build ERRORS M841
     page_app('admin-app', 'ADMIN_APP', 'admin', admin_only=True)
@@ -1130,6 +1140,7 @@ def create_app(settings=None, store=None, orc=None):
     leaderboard.routes(app, auth)
     pattern_scan.routes(app, auth)           # EXEC-CHART-PATTERNS F3, CP56: /api/pattern-scan/v1 (pattern_scan.view; lab: the beta's admin)
     screener2.routes(app, auth)              # EXEC-SCREENER-SIMPLE stage 3: /api/screener2/v1 (screener2.view; lab: the beta's admin)
+    ai_screener.routes(app, auth, screener2)     # EXEC-SCREENER-SIMPLE UD929: /api/ai-screener/v1 (ai_screener.view; lab: the beta's admin)
     watchlist.routes(app, auth)              # EXEC-WATCHLIST L3: the lists and the daily file
     # 3e, the example mode (user 2026-11-21; ERRORS M527): /api/v1/examples/<tab>, for <tab>.example, visitors too
     examples.routes(app, auth)

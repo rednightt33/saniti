@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-27 — UD929: the AI Screener on the beta (a lab tab, the admin only), chart patterns in the new Screener, Pattern Scan at 20:30 too; `screener-table` `76980d4d`, the beta (`edge-bff` `8727387f`) on `cfd585c25`
+
+- **The user's words (2026-12-27):** "Pasang ke beta", to "Pasang AI Screener ke beta sekarang?", asked with what moves (a right in the database, the Screener's service with the OpenRouter key, the beta's EDGE), the trial's figures, and that the live site does not change.
+- **Sync (08:05 UTC):** `origin/main` `38be859d3` merged (one change of another session, telegram-monitor, deployed by its own push); the beta ran `c3e0f16e7`; nothing WAITING or BUILDING.
+- **1. Migration `20261227_020`** (DATABASE_CHANGELOG 2026-12-27).
+- **2. `screener-table` `76980d4d`** SUCCESS, listening 08:09:29 UTC (CLI upload of the paths its Dockerfile copies, `a74b6c146`; it was `441b610d`). New variable `OPENROUTER_API_KEY`, a reference to market-ai-orc's (read back: it resolves; no value shown). The table in use was opened at once and nothing was calculated again: what the figures are made of did not change.
+- **3. `main` `38be859d3` → `cfd585c25`** (fast-forward, 08:10 UTC): **`edge-bff` `8727387f`** SUCCESS (`/version` `cfd585c25`). Every other service SKIPPED. Rollback: redeploy `6cf5b3ea`, then `441b610d` for the service (the page of before asks nothing the older service lacks).
+- **Read back** over the private network (`verification/screener/ask_trial/live_check.py`, job `abec8cbf`): VERDICT PASS. Pattern Scan's newest Strict scan of each timeframe was handed over by itself, and every one of 32 types in 5 stages on 4 timeframes finds Pattern Scan's stocks with its breakout and target (640 questions, 20,113 stocks, none different). Ten real questions
+  of the two models read as they should, 0.9 to 3.3 s, US$ 0.0105 in all; the average of the 48 banks' RSI (42.67, 28 below) and the ranking worked out again from plain screens. Not signed in: `/ai_screener` 404, its routes 401; on the live site 404.
+- **Not read back:** the page as a signed-in user. The scan of 20:30 runs first on Monday 28 December.
+- **The user's own deploy before it (07:51 UTC):** a new `OPENROUTER_API_KEY` on market-ai-orc (`763d7a13`), and market-web-governor `73a71a3c` with it (ERRORS M545).
+- **What the live site sees:** nothing (`6c739f7f`).
+
 ## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the derivatives of ten coins per 5 minutes, live in Redis, with Telegram warnings
 
 - **The user's go:** "Pasang setelah lolos", to the question that named the four steps below and the blink of the live crypto prices. The condition (the 07:00 UTC hour and 26 December against Binance's files) passed at 08:02 UTC.
@@ -12,6 +25,7 @@
 - **4. asset-redis-worker `cbc28149`** (the same commit; it was `5c23e558`): 486 of 486 assets answered within 30 s. It now watches the feed's heartbeat, and the sites' read-only user may hear the channel `asset:derivatives`.
 - **What the sites see:** nothing new; the crypto prices of the beta and the live site reconnected once.
 - **Way back:** asset-derivative-feed to `19d4fe47` (it writes the 1h tables as before; the 5-minute tables stay as they are), asset-redis-worker to `5c23e558`, telegram-monitor to the deployment before `16b07e34`. No table is dropped: nothing reads the new ones.
+
 
 ## 2026-12-27 — ERRORS M1465, EXEC-NEW-LISTINGS N5: the broker round fills a code that joined later; stockbit-updater `3d865de1`
 

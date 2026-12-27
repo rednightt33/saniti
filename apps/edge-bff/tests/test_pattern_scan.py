@@ -568,17 +568,18 @@ def scans_of(settings, store, worker, **over):
     return s
 
 
-def test_the_schedule_is_11_and_15_wib_on_exchange_days_and_a_slot_of_an_earlier_day_is_never_due():
-    """PS-R13, CP72 (a) (the user 2026-12-18: "setiap jam 11 dan setiap jam 3", "yes"): the slot due is the latest of
-    11:00 and 15:00 WIB that has passed today, Monday to Friday; none before 11:00 (yesterday's 15:00 is not caught up) and
+def test_the_schedule_is_its_times_wib_on_exchange_days_and_a_slot_of_an_earlier_day_is_never_due():
+    """PS-R13, CP72 (a) (the user 2026-12-18: "setiap jam 11 dan setiap jam 3", "yes"; 20:30 since 2026-12-27, UD929): the slot
+    due is the latest of 11:00, 15:00 and 20:30 WIB that has passed today, Monday to Friday; none before 11:00 (yesterday's last is not caught up) and
     none on a weekend."""
-    assert pattern_scan.SCHEDULE_WIB == ('11:00', '15:00')
+    assert pattern_scan.SCHEDULE_WIB == ('11:00', '15:00', '20:30')
     due = pattern_scan.due_slot
     assert due(at(17, 10, 59, 59)) is None
     assert due(at(17, 11, 0, 0)) == at(17, 11, 0, 0) and due(at(17, 14, 59)) == at(17, 11, 0, 0)
-    assert due(at(17, 15, 0, 0)) == at(17, 15, 0, 0) and due(at(17, 23, 59)) == at(17, 15, 0, 0)
+    assert due(at(17, 15, 0, 0)) == at(17, 15, 0, 0) and due(at(17, 20, 29)) == at(17, 15, 0, 0)
+    assert due(at(17, 20, 30, 0)) == at(17, 20, 30, 0) and due(at(17, 23, 59)) == at(17, 20, 30, 0)
     assert due(at(19, 12)) is None and due(at(20, 16)) is None, 'Saturday, Sunday'
-    assert due(at(21, 9)) is None, "Monday before 11:00: Friday's 15:00 is not due"
+    assert due(at(21, 9)) is None, "Monday before 11:00: Friday's last is not due"
     assert due(datetime(2026, 12, 17, 4, 0, tzinfo=timezone.utc)) == at(17, 11, 0, 0), 'the WIB clock decides'
 
 

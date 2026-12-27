@@ -1,0 +1,29 @@
+/* Asks every question of questions.mjs of each model and level through the service's own code (src/chat.ts, src/model.ts) and prints the answers, one line each. It holds the names of the sectors,
+   indices and brokers (names.json, made by names.ts) and no figure: what an answer finds is worked out later, by grade.ts. Run by job.py on Railway, where the key is. */
+import fs from 'node:fs';
+import path from 'node:path';
+import { SCHEMA, question, read, systemPrompt } from '../../../apps/screener-table/src/chat.ts';
+import { MODELS, ModelError, callModel, type Reply } from '../../../apps/screener-table/src/model.ts';
+import { withPatterns } from '../../../apps/screener-table/src/patterns.ts';
+import { Screener } from '../../../apps/screener-table/src/screen.ts';
+import { Q, saidOf } from './questions.mjs';
+
+const here = import.meta.dirname, names = JSON.parse(fs.readFileSync(path.join(here, 'names.json'), 'utf8')), cat = withPatterns(JSON.parse(fs.readFileSync(path.join(here, '../../../apps/screener-table/catalog.json'), 'utf8'))) as any;
+const S = Object.assign(new Screener({ file: { id: 'names', meta: { rows: [], same: {}, waiting: {}, empty: [], ...names.meta } }, at: new Map(), read: () => null } as any, cat), { names: (f: string) => names.lists[f], range: (i: string, f: string) => names.ranges?.[`${i}.${f}`] ?? null });
+const prompt = systemPrompt(cat, S), key = (process.env.OPENROUTER_API_KEY ?? '').trim(), only = (process.env.TRIAL_RUNS ?? '').split(',').filter(Boolean), ids = (process.env.TRIAL_IDS ?? '').split(',').filter(Boolean), say = (x: unknown) => console.log('OUT ' + JSON.stringify(x));
+const runs = MODELS.flatMap(m => m.levels.map(level => ({ m, level, run: `${m.id.split('/')[0]}-${level}` }))).filter(x => only.includes(x.run));
+say({ key: key ? key.includes('$') ? 'a reference not resolved' : 'there' : 'missing', prompt: prompt.length, runs: runs.map(x => x.run), questions: Q.length });
+for (const { m, level, run } of runs) {
+  const xs = Q.filter(x => !ids.length || ids.includes(x[0] as string)), t0 = Date.now();
+  const askOne = async (x: any) => {
+    const [id, q, , before] = x, turns = (before ?? []).map(([bq, s]: any) => ({ q: bq, ask: read(saidOf(s) as any, cat, S).ask })), replies: Reply[] = [];
+    try {
+      const a = await question(q, turns, cat, S, async ms => { const r = await callModel({ url: 'https://openrouter.ai/api/v1', key, timeoutMs: 90_000 }, m.id, level, ms, SCHEMA); replies.push(r); return r }, prompt);
+      say({ run, id, kind: a.result.kind, result: a.result, language: a.language, refused: a.refused, ms: a.calls.reduce((s, r) => s + r.ms, 0), usd: a.calls.reduce((s, r) => s + r.usd, 0), tokens: a.calls.map(r => r.tokens), by: a.calls.map(r => r.provider) });
+    } catch (e) { say({ run, id, kind: 'failed', error: e instanceof ModelError ? e.code + ' ' + e.message : String(e).slice(0, 200), text: replies.at(-1)?.text.slice(0, 300) }) }
+  };
+  // the first alone, so that the others find the dictionary in the provider's cache
+  await askOne(xs[0]); let next = 1;
+  await Promise.all(Array.from({ length: 6 }, async () => { while (next < xs.length) await askOne(xs[next++]) }));
+  say({ run, seconds: Math.round((Date.now() - t0) / 1000) });
+}

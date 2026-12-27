@@ -1,0 +1,4 @@
+/* The AI Screener's look: the EDGE design system, copied as it is from its assets (tests/styles.test.mjs), then the page's own rules. */
+@import './spec-v1.2.css' layer(page);
+@import './edge-canonical.css' layer(page);
+@import './page.css' layer(page);
