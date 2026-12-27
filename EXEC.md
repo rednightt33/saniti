@@ -30587,7 +30587,11 @@ Urutan: kode dan tes di branch; pasang untuk 10 koin selama 24 jam dan cocokkan 
 standard deviation band, percentile, dan lain sebagainya, itu juga kalau bisa di take into account juga."):** satu berkas HTML dari Terminal asli dengan data BTC dan PEPE; kode tanpa data: `verification/asset_door/derivatives_mockup/`.
 - Enam panel: CVD Futures, CVD Spot, Open Interest, Funding Rate, Liquidations, Global Long/Short. Nilai tidak biasa ditandai pita standar deviasi (CVD, open interest: 2 SD, 100 candle) atau persentil (funding, long/short: 95, 300 candle; likuidasi: 97),
   dari candle sampai saat itu saja. Pilihan tampilan: CVD per candle, perubahan open interest dalam persen, funding yang dibayar, persen akun short, USDT.
-- Menunggu keputusan user atas mockup; pembangunan mengikuti `INDICATOR_BETA_TO_LIVE.md` Part A (beta dulu).
+- **Keputusan user 2026-12-27:** "Ok boleh", untuk saran bahwa CVD (futures dan spot) dibuka sebagai batang per candle; garis kumulatif tetap pilihan di pengaturan.
+- **Rencana pembangunan (menunggu go user; hanya beta, tahap `lab`; pemasangan ditanyakan terpisah):** (1) `asset-publisher` menulis berkas derivatif per koin dan timeframe, dalam bagian yang sama dengan candle-nya (`PAGE_PERFORMANCE.md` 7);
+  (2) terminal-api memberi berkas itu lewat `/bundle`; (3) edge-bff mengalirkan `asset:derivatives` dari Redis-Assets ke Terminal; (4) enam indikator di Terminal, daftar sendiri supaya Screener dan Backtest (saham) tidak membacanya, mingguan dan
+  bulanan dari harian; koin tanpa data (dan CVD Spot untuk LIT, DATA, XMR) ditampilkan redup dengan alasannya; (5) tes, lalu perbandingan berdampingan dengan mockup sebelum pertanyaan pemasangan.
+  Tidak termasuk: Screener, Backtest, Alert, rasio Top Trader.
 - Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur.
 
 
