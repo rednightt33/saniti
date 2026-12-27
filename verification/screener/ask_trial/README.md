@@ -42,3 +42,8 @@ The user gave 90 questions to find the Screener's weak places. What a right answ
 | wrong without a word | 8 | x17, x18, x36 (or inside and), x27, x32 (the Radar), x64, x66, x87 (a rule for the model) |
 
 71 of the screens were put together again from plain screens of one condition: none different. Chart patterns and group averages are not among them (`live_check.py` reads those).
+
+## After UD931, the same day
+
+Ten questions more about the Radar's lists and conditions taken off by hand (`questions.mjs` d1 to d10): 103 in all, on the rules as they are now. DeepSeek High 103 of 103 (2.4 s, US$ 0.53 per 1,000), DeepSeek Low 103 of 103 (2.6 s, 0.54); US$ 0.11.
+The ten were written with the rule they try, so they show that it works, not how it does on unseen words. The four misreadings of the 90 that need a rule of their own (x46, x64, x66, x87) are not put right yet (UD932).

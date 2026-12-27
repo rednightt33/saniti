@@ -60955,6 +60955,56 @@
    "from": "feature",
    "step8_fate": null,
    "step8_key": null
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "none",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "d3ce45eaa"
+   ],
+   "from": "fix",
+   "key": "errors/M1467",
+   "finding_id": "M1467",
+   "title": "The AI Screener did not say it had screened again, and asked which condition was taken off",
+   "errors": [
+    "M1467"
+   ],
+   "finding": "ERRORS M1467 symptom: ten conditions taken down to three, the same \"Belum ada yang cocok\", then \"coba lagi sudah saya hapus\" answered with \"Yang sudah dihapus yang mana?\".",
+   "fix_note": "ai_screener/src/page.ts now(), change(); view.ts waiting(), gone(), none(), same(); screener-table ask.ts loosen(), chat.ts gone",
+   "author_test": "By its author only: view.test.ts, chat.test.ts, service.test.ts, the page walked through with its requests counted, trial questions d1 d2 d8 d9.",
+   "recheck_action": "Take several conditions off and put some back: no request until Screen now, one for each press; the numbers \"Tanpa ...\" equal the screen without that condition; \"coba lagi\" keeps what is left.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1467"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "none",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "d3ce45eaa"
+   ],
+   "from": "fix",
+   "key": "errors/M1468",
+   "finding_id": "M1468",
+   "title": "\"In the Radar\" was read as in every one of its lists",
+   "errors": [
+    "M1468"
+   ],
+   "finding": "ERRORS M1468 symptom, the Radar's part: \"semua radar\" became all 7 lists at once: 0 stocks, where 19 of the user's 252 are in one of them.",
+   "fix_note": "screener-table screen.ts radar_min, words.ts, chat.ts; screener2/src/page.ts Radar menu \"Stock is in\"",
+   "author_test": "By its author only: chat.test.ts, service.test.ts (counted by hand for 1, 2 and every list), trial questions d3 to d7 and d10.",
+   "recheck_action": "Ask for stocks in any, in at least 2 and in every Radar list; count them from the Radar's own lists; open the screen in the Screener and find the same stocks. The rest of M1468 is open (UD932).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1468"
   }
  ]
 }
