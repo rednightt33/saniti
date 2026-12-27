@@ -9,7 +9,7 @@ import path from 'node:path';
 import { walk } from '../../../../../verification/strategy_monitor/mockup/v4/core.ts';
 import { Room } from '../../../../strategy-worker/src/engine-room.ts';
 import type { LiveRow } from '../../../../strategy-worker/src/live.ts';
-import { KIND_NAMES } from '../../../../strategy-worker/src/kinds.ts';
+import { KIND_SPECS } from '../../../../strategy-worker/src/kinds.ts';
 import { loadBook, readBook } from '../../../../strategy-worker/src/setups.ts';
 import { replay } from '../../../../strategy-worker/src/trades.ts';
 import { signalOut } from '../../../../strategy-worker/src/view.ts';
@@ -17,12 +17,12 @@ import { EXTRA } from '../../../../strategy-worker/tests/made-up.ts';
 import type { Settings, State, Trade } from '../../src/types.ts';
 
 const HERE = import.meta.dirname, APP = path.join(HERE, '../../..'), N = 8200, END = 1798386000 + 300 * 60 * 3, NOW: Record<string, number> = { wait: 8032, buy: 8066, later: 8118, down: 8032, starting: 8032, refused: 8032 }, FEE = .2;
-const made = loadBook(KIND_NAMES), short = EXTRA[0], beli = { ...short, id: 'beli_2', name: 'Beli 2', side: 'long', conditions: [{ kind: 'ema_side', tf: '1h', length: 100, side: 'above' }, { kind: 'divergence', tf: '5m', event: 'bull', within_hours: 4 }, { kind: 'candle_a', tf: '5m', side: 'above' }] };
+const made = loadBook(KIND_SPECS), short = EXTRA[0], beli = { ...short, id: 'beli_2', name: 'Beli 2', side: 'long', conditions: [{ kind: 'ema_side', tf: '1h', length: 100, side: 'above' }, { kind: 'divergence', tf: '5m', event: 'bull', within_hours: 4 }, { kind: 'candle_a', tf: '5m', side: 'above' }] };
 const COINS: [string, number, number, number, number][] = [['HYPE', 1891, 62, .00235, 3], ['BTC', 41, 88200, .0011, 0], ['ETH', 77, 3040, .0015, 2], ['SOL', 102, 188, .0019, 2], ['XRP', 15, 2.31, .0019, 4], ['DOGE', 63, .318, .0023, 5]];
 const DATA = new Map(COINS.map(([c, seed, p, vol, dec]) => ['CRYPTO:' + c, { sym: c, dec: c === 'HYPE' ? 2 : dec, b: walk(seed, N, p, vol, END, dec) }]));
 const set = { moment: 'wait', many: false, trades: true, price: null as number | null, paused: false, revision: 0, fail: '' }; let settings: Settings | null = null, room: Room, trades: Trade[] = [], calls: string[] = [];
 async function make() {
-  const now = NOW[set.moment], all = made.setups.map(s => s.id), book = readBook({ setups: [...made.setups, beli, short], watch: set.many ? [...DATA.keys()].map(ticker => ({ ticker, setups: [...all, 'beli_2', 'short_3'] })) : [{ ticker: 'CRYPTO:HYPE', setups: all }] }, KIND_NAMES);
+  const now = NOW[set.moment], all = made.setups.map(s => s.id), book = readBook({ setups: [...made.setups, beli, short], watch: set.many ? [...DATA.keys()].map(ticker => ({ ticker, setups: [...all, 'beli_2', 'short_3'] })) : [{ ticker: 'CRYPTO:HYPE', setups: all }] }, KIND_SPECS);
   const cut = (t: string, a: number, z: number) => { const { b } = DATA.get(t)!; return { t: b.t.slice(a, z), o: b.o.slice(a, z), h: b.h.slice(a, z), l: b.l.slice(a, z), c: b.c.slice(a, z) } };
   room = new Room({ files: async t => ({ bars: cut(t, 0, 7800), instrument: { symbol: DATA.get(t)!.sym, name: DATA.get(t)!.sym, pair: DATA.get(t)!.sym + 'USDT', venue: 'Made up', quote: 'USDT', decimals: DATA.get(t)!.dec }, generated_at: 'g' }), live: async t => { const q = cut(t, 7800, now + 1); return q.t.map((x, k): LiveRow => ({ b: x, o: q.o[k], h: q.h[k], l: q.l[k], c: q.c[k], closed: true, p: x - 300 })) } }, 0, () => {}, book);
   await room.tick(); const x = room.exchange(0, []);
@@ -31,7 +31,7 @@ async function make() {
   if (set.trades) for (const s of made.setups) { const { c, r } = w.read.get(s.id)!, waiting = r.signals.filter(q => q.i === now);
     for (const q of [...replay(c, r.signals, FEE / 100), ...waiting.map(signal => ({ signal, entry_t: null, price: null, stop: null, end: null, ret: null, r: null, skipped: false }))]) { const o = signalOut(c, q.signal, 'CRYPTO:HYPE'), mine = settings.setups[s.id], dist = q.price === null ? 1 : (1 - q.stop! / q.price) * 100, size = Math.min(settings.balance * mine.risk_pct / (dist * 1.75), settings.balance * mine.max_leverage), last = w.x!.b.c[now], ret = q.price === null ? null : (q.end?.price ?? last) / q.price - 1 - FEE / 100, skip = q.skipped || o.too_far, R = q.price === null ? 0 : q.price - q.stop!;
       trades.push({ id: ++id, ticker: 'CRYPTO:HYPE', setup: s.id, version: 1, side: 'long', close: o.close, dist_pct: o.dist_pct, facts: o.facts as Trade['facts'], status: skip ? 'skipped' : q.price === null ? 'entering' : q.end ? 'closed' : 'open', skipped_for: skip ? 'stop_too_far' : null, signal_t: o.t, gone: false, entry_t: skip ? null : q.entry_t, entry: skip ? null : q.price, stop: skip ? null : q.stop, target: skip || q.price === null ? null : s.target === null ? null : 'r' in s.target ? q.price + s.target.r * R : q.price + s.target.atr * (o.atr ?? 0),
-        emergency: skip || q.price === null ? null : q.price - 2 * R, until: skip || q.entry_t === null ? null : q.entry_t + s.hold_hours * 3600, size_usd: skip || q.price === null ? null : size, risk_usd: skip || q.price === null ? null : settings.balance * mine.risk_pct / 100, exit: q.end?.price ?? null, ended_t: q.end?.t ?? null, ended_by: (q.end?.why ?? null) as Trade['ended_by'], result_pct: skip || ret === null ? null : ret * 100, result_r: skip || ret === null ? null : ret / (dist / 100), result_usd: skip || ret === null ? null : size * ret, ...(q.end || skip ? {} : { price: last }) }) } }
+        emergency: skip || q.price === null ? null : q.price - 2 * R, until: skip || q.entry_t === null ? null : q.entry_t + s.hold_hours * 3600, size_usd: skip || q.price === null ? null : size, risk_usd: skip || q.price === null ? null : size * dist * 1.75 / 100, leverage: skip || q.price === null ? null : size / settings.balance, exit: q.end?.price ?? null, ended_t: q.end?.t ?? null, ended_by: (q.end?.why ?? null) as Trade['ended_by'], result_pct: skip || ret === null ? null : ret * 100, result_r: skip || ret === null ? null : ret / (dist / 100), result_usd: skip || ret === null ? null : size * ret, ...(q.end || skip ? {} : { price: last }) }) } }
   trades.sort((a, b) => b.signal_t - a.signal_t || a.id - b.id); void t;
 }
 function state(): State {

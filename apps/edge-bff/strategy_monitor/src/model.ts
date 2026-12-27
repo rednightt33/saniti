@@ -1,6 +1,6 @@
 /* The page's pure words and figures: how a time, a dollar amount and a trade are written, and the orders a paper trade stands for. */
 import { MINUS, num } from '../../shared/fmt.ts';
-import type { End, Settings, Skip, State, Trade } from './types.ts';
+import type { CondRow, End, Skip, State, Trade } from './types.ts';
 
 const WIB = 7 * 3600, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const hhmm = (t: number) => new Date((t + WIB) * 1000).toISOString().slice(11, 16);
@@ -13,11 +13,13 @@ export const ud = (v: number) => (v > 0 ? 'up' : v < 0 ? 'dn' : '');
 /** minutes left: "8h 10m", "24m" */
 export const left = (s: number | null) => { if (s === null) return '—'; const m = Math.max(0, Math.round(s / 60)); return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}m` };
 export const ENDS: Record<End, string> = { target: 'Take profit', stop: 'Stop loss', time: 'Time limit', emergency: 'Emergency stop' };
-const SKIPS: Record<Skip, string> = { signals_only: 'Signal only', stop_too_far: 'Skipped, stop', already_open: 'Skipped, already open', max_open: 'Skipped, trade limit', day_loss: 'Skipped, daily loss', paused: 'Skipped, paused', late: 'Skipped, seen late' };
+const SKIPS: Record<Skip, string> = { signals_only: 'Signal only', stop_too_far: 'Skipped, stop', already_open: 'Skipped, already open', max_open: 'Skipped, trade limit', day_loss: 'Skipped, daily loss', paused: 'Skipped, paused', late: 'Skipped, seen late', not_watched: 'Skipped, setup taken off' };
 export const ended = (t: Trade) => t.status === 'skipped' ? SKIPS[t.skipped_for!] + (t.skipped_for === 'stop_too_far' ? ` ${num(t.dist_pct, 1)}%` : '') : t.ended_by ? ENDS[t.ended_by] : '';
 /** why a skipped signal was not bought, as a sentence */
-export const whySkipped = (t: Trade, s: Settings): string => ({ signals_only: 'Not bought: this signal is set to signals only', stop_too_far: `Not bought: the stop was ${num(t.dist_pct, 1)}% away, over 2%`, already_open: 'Not bought: this signal already had an open trade', max_open: `Not bought: ${s.max_open} trades were open`,
-  day_loss: `Not bought: the day's loss had reached ${num(s.day_loss_pct, s.day_loss_pct % 1 ? 1 : 0)}%`, paused: 'Not bought: orders were paused', late: 'Not bought: the engine read it too late' })[t.skipped_for!];
+export const whySkipped = (t: Trade): string => ({ signals_only: 'Not bought: this signal is set to signals only', stop_too_far: `Not bought: the stop was ${num(t.dist_pct, 1)}% away, farther than this setup allows`, already_open: 'Not bought: this signal already had an open trade', max_open: 'Not bought: the most open trades was reached',
+  day_loss: 'Not bought: the daily loss limit was reached', paused: 'Not bought: orders were paused', late: 'Not bought: the engine read it too late', not_watched: 'Not bought: the setup was taken off before the entry' })[t.skipped_for!];
+/** a condition that is not met yet: against the coin's own last 30 days; one of several parts says which are done, and the figure is the next part's */
+export const howNear = (c: Pick<CondRow, 'near' | 'part'>): string => c.part ? `${c.part.done} of ${c.part.of} done, the next nearer than on ${Math.round(c.part.next * 100)}% of the last 30 days` : `Nearer than on ${Math.round(c.near * 100)}% of the last 30 days`;
 /** the size a signal takes now: risk over the distance of the stop and its overshoot, at most the leverage (app/strategy.py sized) */
 export const leverageAt = (risk: number, max: number, dist: number, overshoot: number) => Math.min(risk / (dist * overshoot), max);
 

@@ -1,8 +1,8 @@
 /* The page's pure parts: the grid the candles lie on, a condition's pane and strip over it, the view of a setup and of a trade, and the
    words of trades and orders. Made-up figures. */
 import { describe, expect, it } from 'vitest';
-import { ended, health, hhmm, left, leverageAt, ordersOf, stamp, usd, usdSigned, whySkipped } from '../src/model.ts';
-import type { BarsAnswer, ChartAnswer, Facts, Settings, State, Trade } from '../src/types.ts';
+import { ended, health, hhmm, howNear, left, leverageAt, ordersOf, stamp, usd, usdSigned, whySkipped } from '../src/model.ts';
+import type { BarsAnswer, ChartAnswer, Facts, State, Trade } from '../src/types.ts';
 import { grid, setupView, tradeView } from '../src/view.ts';
 
 const T0 = 1798329600, none: Facts = { from: null, to: null, marks: [], segs: [], met: [] };        // 27 Dec 2026 00:00 UTC, a whole hour
@@ -24,7 +24,7 @@ describe('a condition\'s pane', () => {
   it('the running candle has no reading yet', () => { expect(V.panes[1].at(59)).toBe(-59); expect(V.panes[1].at(60)).toBeNull() });
   it('a hole in the candles moves the readings with their time', () => { const h = grid(bars(5, [[2, 3]]), null), W = setupView({ ticker: 'x', setup: 'y', name: '', side: 'long', order: 'sequence', stage: 0, score: 0, signal: false, left_s: null, conditions: [], scores: [], plan: null }, 'T', 2, h, answer(5)); expect([0, 1, 2, 4, 5, 7].map(i => W.panes[1].at(i))).toEqual([0, -1, null, null, -2, -4]) });
 });
-const trade = (o: Partial<Trade> = {}): Trade => ({ id: 7, ticker: 'CRYPTO:T', setup: 'merah_a', version: 1, side: 'long', close: 110, dist_pct: 1, status: 'closed', skipped_for: null, signal_t: T0 + 9 * 300, gone: false, entry_t: T0 + 3000, entry: 110, stop: 108, target: 120, emergency: 106, until: T0 + 90000, size_usd: 1000, risk_usd: 20, exit: 120, ended_t: T0 + 30 * 300, ended_by: 'target', result_pct: 8.9, result_r: 4.9, result_usd: 89,
+const trade = (o: Partial<Trade> = {}): Trade => ({ id: 7, ticker: 'CRYPTO:T', setup: 'merah_a', version: 1, side: 'long', close: 110, dist_pct: 1, status: 'closed', skipped_for: null, signal_t: T0 + 9 * 300, gone: false, entry_t: T0 + 3000, entry: 110, stop: 108, target: 120, emergency: 106, until: T0 + 90000, size_usd: 1000, risk_usd: 20, leverage: 1, exit: 120, ended_t: T0 + 30 * 300, ended_by: 'target', result_pct: 8.9, result_r: 4.9, result_usd: 89,
   facts: { from: T0, to: T0 + 3000, marks: [{ n: 1, t: T0, pane: 1, v: -3 }, { n: 2, t: T0 + 1500, pane: null, v: 106 }, { n: 4, t: T0 + 2700, pane: null, v: 108, below: true }], segs: [{ n: 2, a: T0 + 300, b: T0 + 1500, v: 105 }], met: [{ name: 'Red dots 1h', t: T0 + 3600 }, { name: 'Engulfing 5m', t: T0 + 3000 }] }, ...o });
 describe('the view of a trade', () => {
   const g = grid(bars(60), null);
@@ -33,10 +33,10 @@ describe('the view of a trade', () => {
   it('skipped for its stop: where the stop would have been', () => { const V = tradeView(trade({ status: 'skipped', skipped_for: 'stop_too_far', dist_pct: 3, entry: null, entry_t: null, stop: null, target: null }), 'T', 'Merah A', 2, g, answer(60)); expect(V.zone).toBeNull(); expect(V.levels).toHaveLength(1); expect(V.levels[0].v).toBeCloseTo(106.7) });
 });
 describe('the words', () => {
-  const S = { max_open: 3, day_loss_pct: 5 } as Settings;
   it('times are WIB', () => { expect(hhmm(T0)).toBe('07:00'); expect(stamp(T0 + 61200)).toBe('28 Dec 00:00'); expect(left(29400)).toBe('8h 10m'); expect(left(1440)).toBe('24m'); expect(left(null)).toBe('—') });
   it('dollars', () => { expect(usd(-30, 0)).toBe('−$30'); expect(usdSigned(7.04)).toBe('+$7.04'); expect(usdSigned(0)).toBe('$0.00'); expect(usd(-.001)).toBe('$0.00') });
-  it('every reason a signal was skipped for has its words', () => { for (const k of ['signals_only', 'stop_too_far', 'already_open', 'max_open', 'day_loss', 'paused', 'late'] as const) { const t = trade({ status: 'skipped', skipped_for: k }); expect(ended(t)).toMatch(/^(Skipped, |Signal only)/); expect(whySkipped(t, S)).toMatch(/^Not bought: /) } });
+  it('every reason a signal was skipped for has its words', () => { for (const k of ['signals_only', 'stop_too_far', 'already_open', 'max_open', 'day_loss', 'paused', 'late', 'not_watched'] as const) { const t = trade({ status: 'skipped', skipped_for: k }); expect(ended(t)).toMatch(/^(Skipped, |Signal only)/); expect(whySkipped(t)).toMatch(/^Not bought: /) } });
+  it('how near: a condition with a part done says so, and the figure is the next part\'s', () => { expect(howNear({ near: .3 })).toBe('Nearer than on 30% of the last 30 days'); expect(howNear({ near: .985, part: { done: 1, of: 2, next: .97 } })).toBe('1 of 2 done, the next nearer than on 97% of the last 30 days') });
   it('the size follows the risk, at most the leverage', () => { expect(leverageAt(2, 3, 1, 1.75)).toBeCloseTo(1.142857); expect(leverageAt(10, 3, 1, 1.75)).toBe(3) });
   it('the orders of a trade: bought, the two that wait, and how they end', () => {
     expect(ordersOf([trade()]).map(o => [o.order, o.status])).toEqual([['Emergency stop', 'Cancelled'], ['Take profit', 'Filled'], ['Buy', 'Filled']]);

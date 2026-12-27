@@ -245,6 +245,7 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_090_edge_bff_paid_data_limits.sql').read_text())
             # EXEC-STRATEGY-ENGINE S1: the Strategy Monitor's tables and its tab's capability, held by no plan
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_100_edge_bff_strategy.sql').read_text())
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_120_edge_bff_strategy_watch.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:

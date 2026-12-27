@@ -13,6 +13,8 @@ import type { LiveRow } from '../src/live.ts';
 import { KEY_HEADER, makeServer, tradesOf } from '../src/server.ts';
 import { replay } from '../src/trades.ts';
 import { fakeRedis, KEY, liveRows, upstream } from './fakes.ts';
+import { KIND_SPECS } from '../src/kinds.ts';
+import { readBook } from '../src/setups.ts';
 import { book, series, slice, walk } from './made-up.ts';
 
 const DAY = 288, HYPE = 'CRYPTO:HYPE', b = walk(1891, 40 * DAY), rowsOf = (a: number, z: number, running = false) => Object.entries(liveRows(b, a, z, running)).map(([k, v]) => rowOf(k, v)) as LiveRow[];
@@ -72,6 +74,29 @@ test('Redis silent or a hole: what was read stands, and the page is told', async
   const holed = roomAt(() => 37 * DAY, () => now, () => rowsOf(37 * DAY + 5, now)); await holed.tick(); const q = holed.exchange(0, []).tickers[0] as any; assert.equal(q.live, false); assert.equal(q.candle_t, b.t[37 * DAY - 1]); assert.equal(holed.health().tickers[0].gap, true);
 });
 
+test('Redis silent while a new publication comes: its newer candles are read, never older ones', async () => {
+  const now = 38 * DAY; let pub = 37 * DAY, live: LiveRow[] | Error = rowsOf(37 * DAY - 200, now, true); const src = { files: async () => ({ bars: slice(b, 0, pub), instrument: inst, generated_at: String(pub) }), live: async () => { if (live instanceof Error) throw live; return live } };
+  const room = new Room(src, 0), newest = () => (room.exchange(0, []).tickers[0] as any).candle_t; await room.tick(); assert.equal(newest(), b.t[now - 1]);
+  live = new Error('silent'); pub = 37 * DAY + 100; await room.tick(); assert.equal(newest(), b.t[now - 1], 'a publication behind the live candles takes none of them away');
+  pub = 39 * DAY; await room.tick(); assert.equal(newest(), b.t[39 * DAY - 1]);
+});
+
+test('an emptied Redis or a hole takes no candle away that was read', async () => {
+  const now = 38 * DAY; let live = rowsOf(37 * DAY - 200, now, true); const room = roomAt(() => 37 * DAY, () => now, () => live), t = () => room.exchange(0, []).tickers[0] as any; await room.tick(); assert.equal(t().candle_t, b.t[now - 1]);
+  live = []; await room.tick(); assert.deepEqual([t().candle_t, t().live, t().forming], [b.t[now - 1], false, null]);
+  live = rowsOf(37 * DAY + 5, now + 3); await room.tick(); assert.deepEqual([t().candle_t, t().live], [b.t[now - 1], false]);
+  live = rowsOf(37 * DAY - 200, now + 1); await room.tick(); assert.deepEqual([t().candle_t, t().live], [b.t[now + 1], true]);
+});
+test('a ticker whose files fail does not keep the ones after it from theirs', async () => {
+  const other = readBook({ setups: JSON.parse(JSON.stringify(book.setups)), watch: ['CRYPTO:AAA', 'CRYPTO:BBB', HYPE].map(ticker => ({ ticker, setups: ['merah_a'] })) }, KIND_SPECS), asked: string[] = [];
+  const room = new Room({ files: async t => { asked.push(t); if (t !== HYPE) throw new Error('it has no published 5-minute candles'); return { bars: slice(b, 0, 37 * DAY), instrument: inst, generated_at: 'g' } }, live: async () => rowsOf(37 * DAY - 200, 38 * DAY, true) }, 300_000, () => {}, other);
+  for (let s = 0; s < 300; s += 5) await room.tick(1e12 + s * 1000); const q = room.exchange(0, []); assert.equal((q.tickers as any[]).find(w => w.ticker === HYPE).candle_t, b.t[38 * DAY - 1], `asked: ${asked.join(' ')}`); assert.ok(asked.includes('CRYPTO:AAA') && asked.includes('CRYPTO:BBB'));
+});
+test('a setup that cannot be computed is named and takes no other one with it', async () => {
+  const mine = JSON.parse(JSON.stringify(book)); mine.setups[1].conditions[3].pattern = 'moon'; const lines: string[] = [];
+  const room = new Room({ files: async () => ({ bars: slice(b, 0, 37 * DAY), instrument: inst, generated_at: 'g' }), live: async () => [] }, 300_000, (_, e, f) => lines.push(`${e} ${(f as any)?.setup ?? ''}`), mine); await room.tick(); const q = room.exchange(0, []);
+  assert.deepEqual(q.rows.map(r => r.setup), ['merah_a', 'merah_d', 'merah_e']); assert.match((q.tickers[0] as any).error, /merah_c cannot be computed/); await room.tick(); assert.deepEqual(lines.filter(l => l.startsWith('setup_failed')), ['setup_failed merah_c'], 'said once per candle');
+});
 test('a trade is followed from its own prices: entered at the next open, ended as the replay ends it', async () => {
   const now = b.t.length - 1, room = roomAt(() => now - 200, () => now); await room.tick(); let n = 0, ended = 0;
   for (const s of book.setups) { const c = compile(s, series(slice(b, 0, now))); for (const q of replay(c, read(c).signals, .002).filter(v => !v.skipped)) {

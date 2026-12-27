@@ -23,7 +23,9 @@ export function compile(setup: Setup, x: Series): Compiled {
     if (k === 0 && setup.order === 'sequence' && !chains[0][0].cond.holds) throw new Error(`setup ${setup.id}: a ${chains[0][0].cond.spec.kind} cannot open a standby.`);
     const one = chains.length === 1 && chains[0].length === 1, bare = (s: Step) => s.cond.rule.replace(/, \w+$/, ''), low = (q: string) => q[0].toLowerCase() + q.slice(1);
     const rule = one ? chains[0][0].cond.rule : chains.map(ch => ch.map((s, i) => i ? bare(s) : low(bare(s))).join(' then ')).join(', or ');
-    return { chains, title: chains[0][0].cond.title, rule: rule[0].toUpperCase() + rule.slice(1) };
+    // "Breakout or Buy A 5m": what meets it, by any of its roads
+    const ends = chains.map(ch => ch[ch.length - 1].cond), tf = ends.every(q => q.spec.tf === ends[0].spec.tf) ? ` ${ends[0].spec.tf}` : '';
+    return { chains, title: [...new Set(ends.map(q => tf && q.title.endsWith(tf) ? q.title.slice(0, -tf.length) : q.title))].join(' or ') + tf, rule: rule[0].toUpperCase() + rule.slice(1) };
   });
   return { setup, x, slots };
 }

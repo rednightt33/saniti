@@ -38,10 +38,10 @@ class Worker:
     """The strategy-worker's answers, moved by hand: `now` the clock both sides read."""
 
     def __init__(self):
-        self.now, self.candle, self.price, self.signals, self.ends, self.entries, self.calls, self.down, self.rows = T0, T0 - 300, 100.0, [], {}, {}, [], False, []
+        self.now, self.candle, self.price, self.signals, self.ends, self.entries, self.calls, self.down, self.rows, self.setups, self.answer = T0, T0 - 300, 100.0, [], {}, {}, [], False, [], SETUPS, None
 
     def signal(self, setup, t=None, close=100.0, dist=1.0, too_far=False):
-        s = {'ticker': HYPE, 'setup': setup, 'version': 1, 'side': 'long', 't': t or self.candle, 'close': close, 'extreme': close * (1 - dist / 100), 'atr': None, 'dist_pct': dist, 'too_far': too_far,
+        s = {'ticker': HYPE, 'setup': setup, 'version': next(q['version'] for q in self.setups if q['id'] == setup), 'side': 'long', 't': t or self.candle, 'close': close, 'extreme': close * (1 - dist / 100), 'atr': None, 'dist_pct': dist, 'too_far': too_far,
              'facts': {'from': T0 - 9000, 'to': self.candle + 300, 'marks': [], 'segs': [], 'met': [{'name': 'Red dots 1h', 't': T0 - 3600}]}}
         self.signals.append(s)
         return s
@@ -54,21 +54,30 @@ class Worker:
             raise httpx.ConnectError('refused')
         if request.url.path != '/v1/exchange':
             return httpx.Response(200, json={'ticker': body['ticker'], 'to': body['to'], 'setup': body.get('setup')})
+        if self.answer is not None:
+            return httpx.Response(200, json=self.answer)
         out = []
         for t in body['trades']:
             a = {'id': t['id']}
-            if t['held'] is None and self.candle >= t['signal_t'] + 300:
+            if t['held'] is None and HYPE not in next((q['watched'] for q in self.setups if q['id'] == t['setup']), []):
+                a['error'] = 'the setup is not watched'
+            elif t['held'] is None and self.candle is not None and self.candle >= t['signal_t'] + 300:
                 p = self.price
-                a['entry'] = {'t': t['signal_t'] + 300, 'price': p, 'stop': p * .99, 'target': p * 1.06, 'emergency': p * .98, 'dist_pct': 1.0, 'until': t['signal_t'] + 300 + 86400, 'close_tf': '1h'}
+                a['entry'] = {'t': t['signal_t'] + 300, 'price': p, 'stop': p * .99, 'target': p * 1.06, 'emergency': p * .98, 'dist_pct': 1.0, 'too_far': False, 'until': t['signal_t'] + 300 + 86400, 'close_tf': '1h', **self.entries.get(t['setup'], {})}
             if t['setup'] in self.ends:
                 a['end'] = self.ends[t['setup']]
             out.append(a)
-        return httpx.Response(200, json={'at': self.now, 'setups': SETUPS, 'rows': self.rows, 'signals': [s for s in self.signals if s['t'] >= body['since']], 'trades': out,
+        return httpx.Response(200, json={'at': self.now, 'setups': self.setups, 'rows': self.rows, 'signals': [s for s in self.signals if s['t'] >= body['since']], 'trades': out,
                                          'tickers': [{'ticker': HYPE, 'symbol': 'HYPE', 'name': 'Hyperliquid', 'pair': 'HYPEUSDT', 'venue': 'Binance', 'quote': 'USDT', 'decimals': 2, 'candle_t': self.candle, 'first_t': T0 - 40 * 86400, 'price': self.price, 'forming': None, 'live': True, 'error': None}]})
 
     def step(self, n=1):
         self.now += 300 * n
         self.candle += 300 * n
+
+
+def watched_since(store, t):
+    """The engine has watched its setups since `t` (UTC seconds)."""
+    db(store, 'UPDATE edge_bff.strategy_engine SET started_at = to_timestamp(%s), setups = (SELECT jsonb_object_agg(k, %s::bigint) FROM jsonb_object_keys(setups) k)', t, t)
 
 
 @pytest.fixture
@@ -88,8 +97,15 @@ def engine(settings, store, worker, told):
     e.keeper.enqueue, e.keeper.owner = lambda c, owner, key, payload: told.append((key, payload)), lambda: 'admin'
     # the engine has watched the ticker since long before the signals of the test
     e.once()
-    db(store, "UPDATE edge_bff.strategy_engine SET started_at = %s", datetime.fromtimestamp(T0 - 86400, timezone.utc))
+    watched_since(store, T0 - 86400)
     return e
+
+
+def restarted(e):
+    """Another edge-bff on the same database, against the same worker: one that starts now."""
+    n = S.Strategy(e.settings, e.keeper.store, transport=e.client.transport, clock=e.clock)
+    n.keeper.enqueue, n.keeper.owner = e.keeper.enqueue, e.keeper.owner
+    return n
 
 
 def trades(store):
@@ -131,7 +147,50 @@ def test_the_size_never_passes_the_leverage(engine, worker, store):
     engine.once()
     worker.step()
     engine.once()
-    assert trades(store)[0]['size_usd'] == 2000
+    t, = trades(store)
+    # 2x the balance over a 1% stop overshot 1.75 times loses $35, not the 10% that the size could not carry (P5)
+    assert (t['size_usd'], round(t['risk_usd'], 6), t['leverage']) == (2000, 35, 2) and round(engine.state()['totals']['risk_usd'], 6) == 35
+    engine.trades.save({**engine.kept['settings'], 'balance': 5000}, engine.kept['revision'])
+    engine.once()
+    assert engine.state()['running'][0]['leverage'] == 2, 'the leverage of a trade is the one it was entered with (P9)'
+
+
+def test_a_stop_farther_than_allowed_at_the_price_it_buys(engine, worker, store):
+    worker.signal('merah_a', dist=1.99)
+    engine.once()
+    worker.entries['merah_a'] = {'dist_pct': 2.03, 'too_far': True}
+    worker.step()
+    engine.once()
+    t, = trades(store)
+    assert (t['status'], t['skipped_for'], t['dist_pct'], t['entry']) == ('skipped', 'stop_too_far', 2.03, None)
+
+
+def test_a_setup_taken_off_or_raised_to_a_new_version(engine, worker, store, told):
+    worker.signal('merah_a')
+    worker.signal('merah_c')
+    engine.once()
+    worker.step()
+    engine.once()
+    worker.ends['merah_a'] = {'t': worker.candle + 300, 'price': 106.0, 'why': 'target'}
+    engine.once()
+    # A rises to version 2 and gives the same candle again; it, and a setup added now, start now (P2)
+    worker.setups = [{**q, 'version': 2} if q['id'] == 'merah_a' else q for q in SETUPS] + [{**SETUPS[0], 'id': 'beli_2', 'name': 'Beli 2'}]
+    first = worker.signals[0]['t']
+    worker.signals = [{**worker.signals[0], 'version': 2}, worker.signals[1]]
+    worker.signal('beli_2', t=first)
+    engine.once()
+    assert [(t['setup'], t['version'], t['status']) for t in trades(store)] == [('merah_a', 1, 'closed'), ('merah_c', 1, 'open')]
+    worker.step()
+    worker.signal('merah_a')
+    engine.once()
+    assert (trades(store)[-1]['version'], trades(store)[-1]['status']) == (2, 'entering')
+    # taken off between the signal and its entry: nothing will ever buy it (P4)
+    worker.setups = [q for q in worker.setups if q['id'] != 'merah_a']
+    worker.signals = []
+    worker.step()
+    engine.once()
+    t = trades(store)[-1]
+    assert (t['status'], t['skipped_for']) == ('skipped', 'not_watched') and engine.state()['totals']['open'] == 1
 
 
 def test_why_paper_does_not_buy(engine, worker, store, told):
@@ -231,6 +290,73 @@ def test_a_silent_or_stopped_engine_is_told_once(engine, worker, store, told):
     assert engine.state()['reachable'] is True and len(told) == 4
 
 
+def test_the_stop_is_told_by_an_edge_bff_that_started_after_it(engine, worker, store, told):
+    """P1: what is known of the candles is the database's, not the memory of the process that read them."""
+    worker.down = True
+    e = restarted(engine)
+    e.once()
+    assert told == []
+    worker.now += 1300
+    e.once()
+    restarted(engine).once()
+    assert [p['name'] for _, p in told] == ['Strategy engine stopped'] and told[0][1]['ticker'] == 'HYPE'
+    # the worker is back but reads no candle: still stopped, told once
+    worker.down, worker.candle = False, None
+    e.once()
+    assert len(told) == 1 and e.state()['tickers'][0]['stopped'] is True
+    worker.candle = worker.now - 300
+    e.once()
+    assert [p['name'] for _, p in told][-1] == 'Strategy engine runs again' and len(told) == 2
+    # a worker that never read its files since it started: the last candle read before counts
+    worker.candle = None
+    worker.now += 1300
+    restarted(engine).once()
+    assert [p['name'] for _, p in told][-1] == 'Strategy engine stopped' and len(told) == 3
+    # no longer watched: nothing more to tell of it
+    worker.answer = {'at': worker.now, 'setups': [], 'rows': [], 'signals': [], 'trades': [], 'tickers': []}
+    e.once()
+    worker.answer, worker.down = None, True
+    worker.now += 86400
+    restarted(engine).once()
+    assert len(told) == 3 and db(store, 'SELECT setups FROM edge_bff.strategy_engine')[0]['setups'] == {}
+
+
+def test_an_answer_that_cannot_be_read_is_no_answer(engine, worker, store, told):
+    """P7: nothing of it is written, and the engine's stop is told all the same."""
+    for answer in ({'ok': True}, [], {'setups': SETUPS, 'tickers': [{'ticker': HYPE}], 'signals': [], 'trades': [], 'rows': []}):
+        worker.answer = answer
+        engine.once()
+        assert engine.state()['reachable'] is False
+    worker.now += 1300
+    engine.once()
+    assert [p['name'] for _, p in told] == ['Strategy engine stopped']
+
+
+def test_the_day_moves_on_while_the_worker_is_silent(engine, worker, store):
+    """P6: the loss of yesterday is not today's."""
+    worker.signal('merah_a')
+    engine.once()
+    worker.step()
+    worker.ends['merah_a'] = {'t': worker.candle + 300, 'price': 97.0, 'why': 'emergency'}
+    engine.once()
+    assert engine.state()['totals']['closed_today'] < 0
+    worker.down = True
+    worker.now += 86400
+    engine.once()
+    assert engine.state()['totals']['closed_today'] == 0
+
+
+def test_after_a_stop_of_days_every_signal_of_it_is_listed(engine, worker, store):
+    engine.once()
+    worker.signal('merah_a', t=worker.candle + 600)
+    worker.step(5 * 288)
+    engine.once()
+    t, = trades(store)
+    assert (t['status'], t['skipped_for']) == ('skipped', 'late')
+    engine.once()
+    assert worker.calls[-1][1]['since'] == worker.now + 20 - S.LOOK_BACK_SECONDS
+
+
 def test_two_edge_bff_write_a_signal_and_its_end_once(engine, worker, store, settings, told):
     other = S.Strategy(engine.settings, store, transport=httpx.MockTransport(worker.handler), clock=engine.clock)
     other.keeper.enqueue, other.keeper.owner = engine.keeper.enqueue, engine.keeper.owner
@@ -247,7 +373,7 @@ def test_two_edge_bff_write_a_signal_and_its_end_once(engine, worker, store, set
     # while one holds the lock the other writes nothing and keeps its last answer
     with store.connect() as c:
         c.execute("SELECT pg_advisory_xact_lock(hashtext('edge_bff.strategy'))")
-        assert engine.keeper.keep(engine.got) is None
+        assert engine.keeper.keep(engine.got, T0) is None
 
 
 def test_the_routes(settings, store, worker):
@@ -344,7 +470,7 @@ def test_the_messages_reach_the_outbox(settings, store, worker):
     owner = db(store, 'SELECT owner_key FROM edge_bff.users WHERE user_id = %s', u['user_id'])[0]['owner_key']
     e = S.Strategy(beta, store, tg, lambda: owner, transport=httpx.MockTransport(worker.handler), clock=lambda: worker.now + 20)
     e.once()
-    db(store, 'UPDATE edge_bff.strategy_engine SET started_at = %s', datetime.fromtimestamp(T0 - 86400, timezone.utc))
+    watched_since(store, T0 - 86400)
     db(store, 'INSERT INTO edge_bff.telegram_links(owner_key, bot, chat_id) VALUES (%s, %s, 77)', owner, tg.bot)
     worker.signal('merah_a')
     e.once()
@@ -380,7 +506,7 @@ def test_the_real_worker_and_edge_bff_agree(settings, store):
         now = {'t': start}
         e = S.Strategy(dataclasses.replace(settings, strategy_worker_url=f'http://127.0.0.1:{port}', strategy_worker_key=KEY), store, clock=lambda: now['t'] + 20)
         e.once()
-        db(store, 'UPDATE edge_bff.strategy_engine SET started_at = %s', datetime.fromtimestamp(start - 30 * 86400, timezone.utc))
+        watched_since(store, start - 30 * 86400)
         while True:
             r = httpx.post(f'http://127.0.0.1:{port}/step', timeout=30).json()
             now['t'] = r['now']

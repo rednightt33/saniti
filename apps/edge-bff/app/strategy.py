@@ -125,15 +125,16 @@ def settings_with_defaults(stored, setups):
 
 
 def sized(mine, balance, dist_pct, overshoot):
-    """(size, risk) in dollars of a trade whose stop lies dist_pct away."""
-    risk = balance * mine['risk_pct'] / 100
-    return min(risk / (dist_pct / 100 * overshoot), balance * mine['max_leverage']), risk
+    """(size, risk) in dollars of a trade whose stop lies dist_pct away: the risk is what that size loses there, so less than the setting where the leverage holds the size back."""
+    lost = dist_pct / 100 * overshoot
+    size = min(balance * mine['risk_pct'] / 100 / lost, balance * mine['max_leverage'])
+    return size, size * lost
 
 
 # ---- the store -------------------------------------------------------------------------------------------------------
 
 TRADE = '''trade_id, ticker, setup, version, side, signal_at, close, extreme, atr, dist_pct, facts, gone_at, status, skipped_for, entry_at, entry, stop, target,
-    emergency, until_at, close_tf, size_usd, risk_usd, ended_at, exit, ended_by, result_pct, result_r, result_usd'''
+    emergency, until_at, close_tf, size_usd, risk_usd, leverage, ended_at, exit, ended_by, result_pct, result_r, result_usd'''
 
 
 class StrategyStore:
@@ -143,6 +144,12 @@ class StrategyStore:
     def running(self):
         with self.store.connect() as c:
             return c.execute(f'SELECT {TRADE} FROM edge_bff.strategy_trades WHERE status = ANY(%s) ORDER BY trade_id', (list(RUNNING),)).fetchall()
+
+    def since(self, now):
+        """From which candle on the signals are compared: LOOK_BACK_SECONDS, or back to the last candle read before a longer stop."""
+        with self.store.connect() as c:
+            last = c.execute("SELECT min(candle_at) AS at FROM edge_bff.strategy_engine WHERE setups <> '{}'").fetchone()['at']
+        return min(now - LOOK_BACK_SECONDS, secs(last) if last else now)
 
     def save(self, settings, revision):
         with self.store.connect() as c:
@@ -190,20 +197,39 @@ class Keeper:
 
     def __init__(self, store, enqueue=None, owner=lambda: None, clock=time.time):
         self.store, self.enqueue, self.owner, self.clock = store, enqueue, owner, clock
+        self.unfollowed = set()          # the trades whose error is logged already
 
-    def keep(self, got):
+    def keep(self, got, since):
+        """`since`: the signals of candles from that moment on are in `got`."""
         now, setups = self.clock(), {s['id']: s for s in got['setups']}
         with self.store.connect() as c:
-            if not c.execute("SELECT pg_try_advisory_xact_lock(hashtext('edge_bff.strategy')) AS ok").fetchone()['ok']:
+            if not self.alone(c):
                 return None
             stored = self.settings_of(c)
             settings, notes = settings_with_defaults(stored['settings'], got['setups']), []
-            started = self.engine(c, got, now, settings, notes)
+            started = self.engine(c, got['tickers'], got['setups'], now, settings, notes)
             self.follow(c, got, setups, settings, notes)
-            self.signals(c, got, setups, settings, stored['paused'], started, now, notes)
+            self.signals(c, got, setups, settings, stored['paused'], started, now, since, notes)
             for n in notes:
                 self.tell(c, n)
             return {'settings': settings, 'paused': stored['paused'], 'revision': stored['revision'], **self.totals(c, settings, now)}
+
+    def silent(self, setups):
+        """The worker gives no answer: its stop is told from the stored candles (this edge-bff may have started after it fell silent), and the day moves on.
+        `setups`: of the last answer. The totals as they are now, or None."""
+        now = self.clock()
+        with self.store.connect() as c:
+            if not self.alone(c):
+                return None
+            settings, notes = settings_with_defaults(self.settings_of(c)['settings'], setups), []
+            self.engine(c, None, setups, now, settings, notes)
+            for n in notes:
+                self.tell(c, n)
+            return self.totals(c, settings, now)
+
+    @staticmethod
+    def alone(c):
+        return c.execute("SELECT pg_try_advisory_xact_lock(hashtext('edge_bff.strategy')) AS ok").fetchone()['ok']
 
     @staticmethod
     def settings_of(c):
@@ -214,27 +240,35 @@ class Keeper:
         if owner:
             self.enqueue(c, owner, note.pop('id'), {**note, 'open': {'words': 'Open Strategy Monitor', 'path': '/' + TAB}})
 
-    def engine(self, c, got, now, settings, notes):
-        """Each watched ticker's newest candle; a stop and a return told once. Answers since when each is watched."""
-        rows = {r['ticker']: r for r in c.execute('SELECT ticker, started_at, candle_at, stopped_told_at FROM edge_bff.strategy_engine').fetchall()}
-        out = {}
-        for t in got['tickers']:
+    def engine(self, c, tickers, setups, now, settings, notes):
+        """Each watched ticker's newest candle, and since when each setup, in its version, is watched on it; a stop and a return told once.
+        `tickers`: the worker's, or None when it is silent: the stored rows stand for it. Answers {ticker: {'setup:version': since}}."""
+        rows, out = {r['ticker']: r for r in c.execute('SELECT ticker, setups, started_at, candle_at, stopped_told_at FROM edge_bff.strategy_engine').fetchall()}, {}
+        if tickers is None:
+            tickers = [{'ticker': k, 'symbol': k.split(':')[1], 'candle_t': None} for k, r in rows.items() if r['setups']]
+        else:
+            for k in rows.keys() - {t['ticker'] for t in tickers}:
+                if rows[k]['setups']:                                 # no longer watched: nothing to tell of it
+                    c.execute("UPDATE edge_bff.strategy_engine SET setups = '{}', stopped_told_at = NULL WHERE ticker = %s", (k,))
+        for t in tickers:
             row = rows.get(t['ticker'])
-            if t['candle_t'] is None:
-                continue
             if row is None:
-                row = c.execute('INSERT INTO edge_bff.strategy_engine(ticker, candle_at) VALUES (%s, %s) RETURNING ticker, started_at, candle_at, stopped_told_at', (t['ticker'], when(t['candle_t']))).fetchone()
-            elif secs(row['candle_at']) != t['candle_t']:
-                c.execute('UPDATE edge_bff.strategy_engine SET candle_at = %s WHERE ticker = %s', (when(t['candle_t']), t['ticker']))
-            out[t['ticker']] = row['started_at'].timestamp()
-            stopped, told = now - t['candle_t'] - CANDLE_SECONDS > STOPPED_SECONDS, row['stopped_told_at']
+                row = c.execute('INSERT INTO edge_bff.strategy_engine(ticker, started_at) VALUES (%s, %s) RETURNING ticker, setups, started_at, candle_at, stopped_told_at', (t['ticker'], when(now))).fetchone()
+            watched = {f'{s["id"]}:{s["version"]}' for s in setups if t['ticker'] in s['watched']} or row['setups'].keys()
+            since = {k: row['setups'].get(k, int(now)) for k in sorted(watched)}
+            candle = t['candle_t'] if t['candle_t'] is not None else secs(row['candle_at'])       # nothing read (again): the last one that was
+            if since != row['setups'] or candle != secs(row['candle_at']):
+                c.execute('UPDATE edge_bff.strategy_engine SET setups = %s, candle_at = %s WHERE ticker = %s', (Jsonb(since), when(candle), t['ticker']))
+            out[t['ticker']] = since
+            read, told = secs(row['started_at']) if candle is None else candle + CANDLE_SECONDS, row['stopped_told_at']
+            stopped = now - read > STOPPED_SECONDS
             if stopped == (told is not None):
                 continue
             c.execute('UPDATE edge_bff.strategy_engine SET stopped_told_at = %s WHERE ticker = %s', (when(now) if stopped else None, t['ticker']))
             if settings['telegram']['stopped']:
-                at = when(t['candle_t'] + CANDLE_SECONDS).astimezone(WIB).strftime('%d %b %H:%M WIB')
-                notes.append({'id': f'strategy:engine:{t["ticker"]}:{t["candle_t"]}:{"stopped" if stopped else "back"}', 'ticker': t['symbol'], 'name': 'Strategy engine stopped' if stopped else 'Strategy engine runs again',
-                              'text': f'The last candle it read closed {at}. No new signal is read until candles come in again; open paper trades wait too.' if stopped else f'It read the candle that closed {at}.'})
+                at = when(read).astimezone(WIB).strftime('%d %b %H:%M WIB')
+                notes.append({'id': f'strategy:engine:{t["ticker"]}:{candle}:{"stopped" if stopped else "back"}', 'ticker': t['symbol'], 'name': 'Strategy engine stopped' if stopped else 'Strategy engine runs again',
+                              'text': (f'The last candle it read closed {at}.' if candle is not None else f'It has read no candle since {at}.') + ' No new signal is read until candles come in again; open paper trades wait too.' if stopped else f'It read the candle that closed {at}.'})
         return out
 
     def follow(self, c, got, setups, settings, notes):
@@ -244,11 +278,20 @@ class Keeper:
             t, e, z = running.get(a['id']), a.get('entry'), a.get('end')
             if t is None:
                 continue
+            if t['status'] == 'entering' and not e and t['ticker'] not in (setups.get(t['setup']) or {'watched': []})['watched']:
+                c.execute("UPDATE edge_bff.strategy_trades SET status = 'skipped', skipped_for = 'not_watched' WHERE trade_id = %s AND status = 'entering'", (t['trade_id'],))
+                continue
+            if t['status'] == 'entering' and e and e.get('too_far'):       # the rule reads the price it buys at, a candle after the signal's close
+                c.execute("UPDATE edge_bff.strategy_trades SET status = 'skipped', skipped_for = 'stop_too_far', dist_pct = %s WHERE trade_id = %s AND status = 'entering'", (e['dist_pct'], t['trade_id']))
+                continue
+            if a.get('error') and t['trade_id'] not in self.unfollowed:
+                self.unfollowed.add(t['trade_id'])
+                logger.warning(json.dumps({'event': 'strategy_trade_unfollowed', 'trade_id': t['trade_id'], 'ticker': t['ticker'], 'setup': t['setup'], 'error': str(a['error'])[:200]}))
             if t['status'] == 'entering' and e:
                 mine = settings['setups'].get(t['setup']) or {'risk_pct': 1, 'max_leverage': 1}
                 size, risk = sized(mine, settings['balance'], e['dist_pct'], (setups.get(t['setup']) or {}).get('overshoot', 1))
-                t = c.execute(f'''UPDATE edge_bff.strategy_trades SET status = 'open', entry_at = %s, entry = %s, stop = %s, target = %s, emergency = %s, until_at = %s, close_tf = %s, size_usd = %s, risk_usd = %s
-                    WHERE trade_id = %s AND status = 'entering' RETURNING {TRADE}''', (when(e['t']), e['price'], e['stop'], e['target'], e['emergency'], when(e['until']), e['close_tf'], size, risk, t['trade_id'])).fetchone()
+                t = c.execute(f'''UPDATE edge_bff.strategy_trades SET status = 'open', entry_at = %s, entry = %s, stop = %s, target = %s, emergency = %s, until_at = %s, close_tf = %s, size_usd = %s, risk_usd = %s, leverage = %s
+                    WHERE trade_id = %s AND status = 'entering' RETURNING {TRADE}''', (when(e['t']), e['price'], e['stop'], e['target'], e['emergency'], when(e['until']), e['close_tf'], size, risk, size / settings['balance'], t['trade_id'])).fetchone()
             if t['status'] != 'open' or not z:
                 continue
             q = 1 if t['side'] == 'long' else -1
@@ -261,9 +304,9 @@ class Keeper:
                 notes.append({'id': f'strategy:closed:{t["trade_id"]}', 'ticker': d.get('symbol') or t['ticker'], 'name': f'{s.get("name") or t["setup"]} closed, {signed(pct)}%',
                               'text': f'Ended by {END_WORDS[z["why"]]} at {z["price"]:,.{d.get("decimals", 2)}f}, bought at {t["entry"]:,.{d.get("decimals", 2)}f}.\nPaper result {signed(r)}R, {money(usd)}.'})
 
-    def signals(self, c, got, setups, settings, paused, started, now, notes):
+    def signals(self, c, got, setups, settings, paused, started, now, since, notes):
         known = {(r['ticker'], r['setup'], r['version'], secs(r['signal_at'])): r for r in c.execute(
-            'SELECT trade_id, ticker, setup, version, signal_at, gone_at FROM edge_bff.strategy_trades WHERE signal_at >= %s', (when(now - LOOK_BACK_SECONDS),)).fetchall()}
+            'SELECT trade_id, ticker, setup, version, signal_at, gone_at FROM edge_bff.strategy_trades WHERE signal_at >= %s', (when(since),)).fetchall()}
         read, order, told = {t['ticker']: t for t in got['tickers']}, {s: k for k, s in enumerate(setups)}, {}
         seen = set()
         for s in sorted(got['signals'], key=lambda s: (s['t'], order.get(s['setup'], 0))):
@@ -274,7 +317,7 @@ class Keeper:
                     c.execute('UPDATE edge_bff.strategy_trades SET gone_at = NULL WHERE trade_id = %s', (known[key]['trade_id'],))
                 continue
             closed = s['t'] + CANDLE_SECONDS
-            if s['ticker'] not in started or closed < started[s['ticker']]:
+            if closed < started[s['ticker']][f'{s["setup"]}:{s["version"]}']:       # before this setup, as it is now, was watched here
                 continue
             why = self.skip(c, s, settings, paused, closed, now)
             c.execute('''INSERT INTO edge_bff.strategy_trades(ticker, setup, version, side, signal_at, close, extreme, atr, dist_pct, facts, status, skipped_for)
@@ -340,7 +383,7 @@ def closed_today(c, now):
 # ---- what the page reads ---------------------------------------------------------------------------------------------
 
 def trade_out(t):
-    keep = ('ticker', 'setup', 'version', 'side', 'close', 'dist_pct', 'facts', 'status', 'skipped_for', 'entry', 'stop', 'target', 'emergency', 'size_usd', 'risk_usd', 'exit', 'ended_by', 'result_pct', 'result_r', 'result_usd')
+    keep = ('ticker', 'setup', 'version', 'side', 'close', 'dist_pct', 'facts', 'status', 'skipped_for', 'entry', 'stop', 'target', 'emergency', 'size_usd', 'risk_usd', 'leverage', 'exit', 'ended_by', 'result_pct', 'result_r', 'result_usd')
     return {'id': t['trade_id'], **{k: t[k] for k in keep}, 'signal_t': secs(t['signal_at']), 'entry_t': secs(t['entry_at']), 'until': secs(t['until_at']), 'ended_t': secs(t['ended_at']), 'gone': t['gone_at'] is not None}
 
 
@@ -400,25 +443,19 @@ class Strategy:
 
     def once(self):
         """One exchange with the worker, written down; the page's state is then this answer."""
-        asks = [ask_of(t) for t in self.trades.running()]
+        asks, since = [ask_of(t) for t in self.trades.running()], self.trades.since(int(self.clock()))
         try:
-            got = self.client.exchange(int(self.clock()) - LOOK_BACK_SECONDS, asks)
-        except (httpx.HTTPError, ValueError) as e:
+            got = self.client.exchange(since, asks)
+            kept = self.keeper.keep(got, since)
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:     # no answer, or one that cannot be read: nothing of it is written
             self.reachable, self.failing = False, self.failing + 1
             if self.failing in (1, 12) or self.failing % 720 == 0:
                 logger.warning(json.dumps({'event': 'strategy_exchange_failed', 'error': type(e).__name__, 'in_a_row': self.failing}))
-            if self.got is None:
-                return
-            # the worker is silent: its last candles stand, so its stop is told once they are old
-            got = {**self.got, 'signals': [], 'trades': []}
-            with self.keeper.store.connect() as c:
-                stored, notes = self.keeper.settings_of(c), []
-                self.keeper.engine(c, got, self.clock(), settings_with_defaults(stored['settings'], got['setups']), notes)
-                for n in notes:
-                    self.keeper.tell(c, n)
+            totals = self.keeper.silent(self.got['setups'] if self.got else [])
+            if totals and self.kept:
+                self.kept = {**self.kept, **totals}
             return
         self.reachable, self.failing = True, 0
-        kept = self.keeper.keep(got)
         if kept is None:
             return
         if self.kept and kept['revision'] < self.kept['revision']:        # saved while this exchange was under way: it read the settings before

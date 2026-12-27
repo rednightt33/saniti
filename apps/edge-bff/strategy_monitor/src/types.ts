@@ -2,17 +2,17 @@
    and every figure is the engine's. */
 export type Nn = number | null;
 export type Side = 'long' | 'short';
-export interface CondRow { n: number; name: string; rule: string; met: boolean; turn: boolean; near: number; now: string; needs: string; val: string; short: string; at: Nn }
+export interface CondRow { n: number; name: string; rule: string; met: boolean; turn: boolean; near: number; now: string; needs: string; val: string; short: string; at: Nn; part?: { done: number; of: number; next: number } }
 export interface Plan { price: number; stop: number; dist_pct: number; target: Nn; emergency: Nn; too_far: boolean; size_usd?: number; risk_usd?: number }
 export interface Row { ticker: string; setup: string; name: string; side: Side; order: 'sequence' | 'together'; stage: number; score: number; signal: boolean; left_s: Nn; conditions: CondRow[]; scores: { t: number; v: number }[]; plan: Plan | null }
 export interface Forming { t: number; o: number; h: number; l: number; c: number }
 export interface Ticker { ticker: string; symbol: string; name: string; pair: string; venue: string; decimals: number; candle_t: Nn; price: Nn; forming: Forming | null; live: boolean; stopped: boolean; error: string | null }
 export interface Mark { n: number; t: number; pane: Nn; v: number; below?: boolean }
 export interface Facts { from: Nn; to: Nn; marks: Mark[]; segs: { n: number; a: number; b: number; v: number }[]; met: { name: string; t: number }[] }
-export type Skip = 'signals_only' | 'stop_too_far' | 'already_open' | 'max_open' | 'day_loss' | 'paused' | 'late';
+export type Skip = 'signals_only' | 'stop_too_far' | 'already_open' | 'max_open' | 'day_loss' | 'paused' | 'late' | 'not_watched';
 export type End = 'target' | 'stop' | 'time' | 'emergency';
 export interface Trade { id: number; ticker: string; setup: string; version: number; side: Side; close: number; dist_pct: number; facts: Facts; status: 'entering' | 'open' | 'closed' | 'skipped'; skipped_for: Skip | null; signal_t: number; gone: boolean;
-  entry_t: Nn; entry: Nn; stop: Nn; target: Nn; emergency: Nn; until: Nn; size_usd: Nn; risk_usd: Nn; exit: Nn; ended_t: Nn; ended_by: End | null; result_pct: Nn; result_r: Nn; result_usd: Nn; price?: number }
+  entry_t: Nn; entry: Nn; stop: Nn; target: Nn; emergency: Nn; until: Nn; size_usd: Nn; risk_usd: Nn; leverage: Nn; exit: Nn; ended_t: Nn; ended_by: End | null; result_pct: Nn; result_r: Nn; result_usd: Nn; price?: number }
 export interface Record_ { trades: number; win_rate: Nn; avg_win: Nn; avg_loss: Nn; expectancy: Nn; profit_factor: Nn }
 export interface Setup { id: string; name: string; side: Side; overshoot: number; backtest: Record_ | null }
 export interface Settings { setups: Record<string, { mode: 'signals' | 'paper'; risk_pct: number; max_leverage: number }>; balance: number; max_open: number; day_loss_pct: number; telegram: { signal: boolean; closed: boolean; stopped: boolean } }

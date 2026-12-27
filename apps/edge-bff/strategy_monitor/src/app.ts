@@ -10,7 +10,7 @@ import { headRow, watchHeadRow } from '../../pattern_scan/src/headrow.ts';
 import { makeSplit } from '../../pattern_scan/src/split.ts';
 import { Said } from './api.ts';
 import { makeChart, type View } from './chart.ts';
-import { ended, health, hhmm, left, ordersOf, sg, stamp, ud, usd, usdSigned, whySkipped, type Order } from './model.ts';
+import { ended, health, hhmm, howNear, left, ordersOf, sg, stamp, ud, usd, usdSigned, whySkipped, type Order } from './model.ts';
 import { openSettings } from './settings.ts';
 import { esc, markRow, sorted, table, wireHeads, wireRows, type Col } from './tables.ts';
 import type { Api, BarsAnswer, ChartAnswer, CondRow, Past, Row, Side, State, Ticker, Trade } from './types.ts';
@@ -51,7 +51,7 @@ export function start(api: Api) {
   function drawConds(r: Row) {
     const n = r.conditions.length, seq = r.order === 'sequence', s = sym(r.ticker);
     $('#dT').textContent = `${s} · ${r.name}`; $('#dS').textContent = r.signal ? 'all conditions met' : seq ? (r.stage ? `${r.stage} of ${n} met, waiting for ${r.conditions[r.stage].name.toLowerCase()}` : 'not on standby yet') : `${r.stage} of ${n} hold`;
-    $('#dl').innerHTML = `<li class="hd" aria-hidden="true"><span></span><span>Condition</span><span class="r">Now</span><span class="r">Needs</span><span>How near</span></li>` + r.conditions.map(c => `<li class="${c.met ? 'done' : c.turn ? 'now' : 'todo'}${seq ? ' sq' : ''}"><span class="b">${c.met ? ic('check') : c.n}</span><span class="nm">${esc(c.rule)}</span><span class="nv r">${c.met ? (c.at ? `Met ${hhmm(c.at)}` : 'Holds') : esc(c.now)}</span><span class="nd r">${esc(c.needs)}</span><span class="ds" title="${c.met ? 'Met' : `Nearer than on ${Math.round(c.near * 100)}% of the last 30 days`}"><i class="${heat(c)}" style="width:${Math.max(4, c.near * 100)}%"></i></span></li>`).join('');
+    $('#dl').innerHTML = `<li class="hd" aria-hidden="true"><span></span><span>Condition</span><span class="r">Now</span><span class="r">Needs</span><span>How near</span></li>` + r.conditions.map(c => `<li class="${c.met ? 'done' : c.turn ? 'now' : 'todo'}${seq ? ' sq' : ''}"><span class="b">${c.met ? ic('check') : c.n}</span><span class="nm">${esc(c.rule)}</span><span class="nv r">${c.met ? (c.at ? `Met ${hhmm(c.at)}` : 'Holds') : esc(c.now)}</span><span class="nd r">${esc(c.needs)}</span><span class="ds" title="${c.met ? 'Met' : howNear(c)}"><i class="${heat(c)}" style="width:${Math.max(4, c.near * 100)}%"></i></span></li>`).join('');
   }
   /** the score of the chosen setup over the last 24 hours, every 15 minutes */
   function drawScore(r: Row) {
@@ -121,9 +121,9 @@ export function start(api: Api) {
   function facts(r: Row | null, t: Trade | null) {
     const lv = $('#lv'), steps = $('#steps'), s = S!.settings;
     if (r) { const p = r.plan, q = r.side === 'long' ? 1 : -1; steps.innerHTML = '';
-      lv.innerHTML = p ? `<span>${r.signal ? (q > 0 ? 'Buys at the next open' : 'Sells at the next open') : q > 0 ? 'If it buys now' : 'If it sells now'}</span>` + fact('Stop', `${pr(p.stop, r.ticker)} <span class="dn">${sg(-q * p.dist_pct, 1)}%</span>`) + (p.too_far ? '<span class="dn">Over 2% away, so it would be skipped</span>' : fact('Take profit', p.target !== null ? `${pr(p.target, r.ticker)} <span class="up">${sg((p.target / p.price - 1) * 100, 1)}%</span>` : 'none') + (p.size_usd ? fact('Size', `${usd(p.size_usd, 0)}, ${num(p.size_usd / s.balance, 1)}x`) : '')) : `<span>${r.order === 'sequence' ? 'No stop yet: it comes from the lowest price since the first red dot' : 'Stop and size follow this setup’s own rule'}</span>` }
+      lv.innerHTML = p ? `<span>${r.signal ? (q > 0 ? 'Buys at the next open' : 'Sells at the next open') : q > 0 ? 'If it buys now' : 'If it sells now'}</span>` + fact('Stop', `${pr(p.stop, r.ticker)} <span class="dn">${sg(-q * p.dist_pct, 1)}%</span>`) + (p.too_far ? '<span class="dn">Too far away, so it would be skipped</span>' : fact('Take profit', p.target !== null ? `${pr(p.target, r.ticker)} <span class="up">${sg((p.target / p.price - 1) * 100, 1)}%</span>` : 'none') + (p.size_usd ? fact('Size', `${usd(p.size_usd, 0)}, ${num(p.size_usd / s.balance, 1)}x`) : '')) : `<span>${r.order === 'sequence' ? 'No stop yet: it comes from the lowest price since the first red dot' : 'Stop and size follow this setup’s own rule'}</span>` }
     else if (t) { const skip = t.status === 'skipped', last = t.exit ?? t.price ?? null;
-      lv.innerHTML = fact(skip || t.entry === null ? 'Signal at' : 'Entry', pr(t.entry ?? t.close, t.ticker)) + (skip ? `<span class="dn">${esc(whySkipped(t, s))}</span>` : t.entry === null ? '<span>Bought at the next open</span>' : fact(t.exit === null ? 'Now' : 'Exit', pr(last, t.ticker)) + fact('Return', `${sg(t.result_pct ?? 0)}%, ${sg(t.result_r ?? 0)}R`, ud(t.result_pct ?? 0)) + fact('Size', `${usd(t.size_usd!, 0)}, ${num(t.size_usd! / s.balance, 1)}x`) + fact('Risk', usd(t.risk_usd!, 0)));
+      lv.innerHTML = fact(skip || t.entry === null ? 'Signal at' : 'Entry', pr(t.entry ?? t.close, t.ticker)) + (skip ? `<span class="dn">${esc(whySkipped(t))}</span>` : t.entry === null ? '<span>Bought at the next open</span>' : fact(t.exit === null ? 'Now' : 'Exit', pr(last, t.ticker)) + fact('Return', `${sg(t.result_pct ?? 0)}%, ${sg(t.result_r ?? 0)}R`, ud(t.result_pct ?? 0)) + fact('Size', `${usd(t.size_usd!, 0)}${t.leverage === null ? '' : `, ${num(t.leverage, 1)}x`}`) + fact('Risk', usd(t.risk_usd!, 0)));
       steps.innerHTML = t.facts.met.slice(0, -1).map(m => step(`<b>${esc(m.name.replace(/ \d+[mh]$/, ''))}</b> ${hhmm(m.t)}`)).join('') + (skip || t.entry_t === null ? '' : step(`<b>Bought</b> ${hhmm(t.entry_t)}`) + (t.ended_t === null ? step(`until ${stamp(t.until!)}`, true) : step(`<b>${ended(t)}</b> ${stamp(t.ended_t)}`))) }
     else { lv.innerHTML = ''; steps.innerHTML = '' }
   }
