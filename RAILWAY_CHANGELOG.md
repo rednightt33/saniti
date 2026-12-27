@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-27 — UD943: the figures of Broker P&L, Sector Analysis and the Leaderboard in the AI Screener and the new Screener; the beta (`edge-bff` `6e2a334a`, `screener-table-beta` `976e6ada`, `terminal-api` `7f2c476c`) on `662182eca`
+
+- **The user's words (2026-12-27):** "Barengin saja sama leaderboard sekalian. Kemudian stress test dengan pertanyaan-pertanyaan. Kalau ada yang perlu konfirmasi saya, feel free to tanyakan.", to "Boleh saya pasang Sector Analysis dan Broker P&L ke beta sekarang?". Read as: the Leaderboard built first, then the three together, told to the user before it was done.
+- **Sync (15:41 and 15:48 UTC):** the branch held all of `origin/main` `bc140bce9`, which the beta ran (`edge-bff` `04b0bf80`, another session's, not recorded here before); nothing WAITING or BUILDING.
+- **1. `terminal-api` `7f2c476c`** SUCCESS (CLI upload of `apps/terminal-api` without its tests; it was `8dc78a34`): the Screener's service may read the files of `broker_pnl`, `leaderboard` and `sector`. It serves the beta only. No other change.
+- **2. `screener-table-beta` `976e6ada`** SUCCESS (CLI upload of the paths its Dockerfile copies; it was `6a0e0104`): the 18 indicators of the three pages, the explanations (UD939), the rules and checks of the stress test (M1507). It answered from the table of before at once and made its table again by itself in 42 s, every stock's own figures kept: 865 stocks, 21,411 series, 686 MB.
+- **3. `main` `bc140bce9` → `662182eca`** (fast-forward, 15:49 UTC): **`edge-bff` `6e2a334a`** SUCCESS (`/version` `662182eca`, `/ready` 200): the new groups in the Screener, the columns' heads (M1506), one size of letters (M1505), the note on a slip of typing. No other service watches these paths.
+- **No variable, no migration.** Rollback: redeploy `04b0bf80`, `6a0e0104` and `8dc78a34`, in that order.
+- **Read back** over the private network (`verification/screener/ask_trial/live_check.py`, jobs `48cc6bb1`, `da9c35be`, LIVE3): 163 questions of the three pages' indicators, each setting: the same number of stocks as a table of the author's machine made from the same published files (the first job counted BUAT, ANDA and
+  WSKT too, which came after that table: 119 of 163 were off by them; without them none). The 21 days of five stocks equal PostgreSQL's closes. Real questions read as they should, 1.3 to 2.8 s. Without a session `/api/v1/ai-screener/meta` is 404 on both sites.
+- **Not read back:** the page as the signed-in user, on a computer and on a phone.
+- **What the live site sees:** nothing (`5827ebeaf`; its engine `screener-table` `ba903dae` and `terminal-api-live` `c1ca3298` are not touched).
+
 ## 2026-12-27 — ERRORS M1504: a whole question after a screen answered at once; `screener-table-beta` `6a0e0104` on `ec3582ac6`
 
 - **The user's words (2026-12-27):** "Pasang lalu bangun", to "Mau saya pasang perbaikan lambatnya ke beta sekarang, lalu bangun fitur "jelaskan" ini?". The upload waited while the beta and the live site shared one service (the question had not said that the live site would pause); since 13:42 UTC the beta has a copy of its own.
