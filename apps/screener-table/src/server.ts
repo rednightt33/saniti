@@ -12,27 +12,30 @@ import { TerminalApi } from '../../broker-pnl-worker/src/api.ts';
 import { errorFields, log } from '../../screener-worker/src/log.ts';
 import { describeConfig, loadConfig, type Config } from './config.ts';
 import { pageCatalog } from './page-catalog.ts';
+import { BadScan, loadScans, readScans, saveScans, withPatterns } from './patterns.ts';
 import { MAX_SCREENS, Refused, Screener } from './screen.ts';
 import { Table, readCurrent } from './table.ts';
+import { NoAnswer, Questions } from './ask.ts';
 
 /** past these the service says of itself that it is not well (GET /health `ok`): the publication not to be read for this long, a newer one not taken after this long, rounds failed in a row */
 export const BLIND_MS = 15 * 60_000, BEHIND_MS = 45 * 60_000, ROUNDS = 3;
 /** a file that could not be had is asked for again after this long, this many times */
 const AGAIN_MS = 10 * 60_000, AGAIN = 6;
 
-export const KEY_HEADER = 'x-screener-table-key', OWNER_HEADER = 'x-screener-owner', MAX_BODY = 262_144;
+export const KEY_HEADER = 'x-screener-table-key', OWNER_HEADER = 'x-screener-owner', MAX_BODY = 262_144, /** Pattern Scan's rows: about 60 bytes each */ MAX_SCANS = 4_000_000;
 /** what one owner may ask in ten seconds, counted in conditions read (a full screen of 20 is a few milliseconds) */
 export const OWNER_BUDGET = 3_000, OWNER_WINDOW_MS = 10_000;
-const catalog = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8')), PAGE = pageCatalog(catalog);
+const catalog = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))), PAGE = pageCatalog(catalog);
 export interface Service { server: http.Server; look(): Promise<void>; close(): Promise<void>; screener(): Screener | null }
 class Answered extends Error { readonly status: number; readonly body: Record<string, unknown>; readonly retryS?: number; constructor(status: number, body: Record<string, unknown>, retryS?: number) { super(String(body.message)); this.status = status; this.body = body; this.retryS = retryS } }
 
-export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number; execArgv?: string[]; fetch?: typeof fetch } = {}): Service {
+export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number; execArgv?: string[]; fetch?: typeof fetch; modelFetch?: typeof fetch } = {}): Service {
   /* tries: rounds failed on this publication; failures: rounds failed in a row, whatever they were of; readAt: the last time the publication could be read; behind: since when a newer one than the table's is known */
   let S: Screener | null = null, job: ChildProcess | null = null, seen = '', tries = 0, failures = 0, retryAt = 0, readAt = Date.now(), unread = 0, behind = 0, again = 0, agains = 0, calculating = false, last: string | null = null, closed = false, published = '';
   const t = cfg.terminal, api = new TerminalApi({ url: t.url, proxyKey: t.proxyKey, retries: 1, retryBaseMs: t.retryBaseMs, timeoutMs: 15_000, maxBytes: 16_000_000, fileOrigin: t.fileOrigin, ...(o.fetch ? { fetch: o.fetch } : {}) }), spent = new Map<string, { at: number; units: number }>();
+  let scans = loadScans(cfg.dir); const questions = new Questions(catalog, cfg.model, cfg.askUsd, o.modelFetch);
   /** the table on the disk put in use; false when it cannot be read: then it is taken away, and the next round makes it again from the stocks' files */
-  const open = (): boolean => { const c = readCurrent(cfg.dir); if (!c) return false; if (S?.table.file.id === c.id) { published = c.published_at; return true } try { const next = new Screener(new Table(path.join(cfg.dir, 'tables', c.id)), catalog), old = S; S = next; if (old) setTimeout(() => old.table.close(), 60_000).unref(); /* a list of counts may still be reading it */ published = c.published_at; log('info', 'table_in_use', { id: c.id, published_at: c.published_at, rss_mb: Math.round(process.memoryUsage().rss / 1e6) }); return true } catch (e) { last = `The table ${c.id} cannot be read.`; log('error', 'TABLE_UNREADABLE', errorFields(e, true)); try { fs.rmSync(path.join(cfg.dir, 'current.json'), { force: true }) } catch { /* the disk is away */ } return false } };
+  const open = (): boolean => { const c = readCurrent(cfg.dir); if (!c) return false; if (S?.table.file.id === c.id) { published = c.published_at; return true } try { const next = new Screener(new Table(path.join(cfg.dir, 'tables', c.id)), catalog), old = S; next.scans = scans; S = next; if (old) setTimeout(() => old.table.close(), 60_000).unref(); /* a list of counts may still be reading it */ published = c.published_at; log('info', 'table_in_use', { id: c.id, published_at: c.published_at, rss_mb: Math.round(process.memoryUsage().rss / 1e6) }); return true } catch (e) { last = `The table ${c.id} cannot be read.`; log('error', 'TABLE_UNREADABLE', errorFields(e, true)); try { fs.rmSync(path.join(cfg.dir, 'current.json'), { force: true }) } catch { /* the disk is away */ } return false } };
   open();
 
   /** One look at the publication; a new one, or one that failed and has waited, starts a round. */
@@ -51,7 +54,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
   /** a screen whose settings are places in another catalog than this one would be answered with other settings than it means */
   const ours = (a: any) => { if (a && typeof a === 'object' && typeof a.shape === 'string' && a.shape !== PAGE.shape) throw new Answered(409, { code: 'CATALOG_CHANGED', message: 'The Screener has a new list of indicators. Reload the page to go on with it.' }); return a };
   const same = (a: unknown) => { const h = (x: string) => crypto.createHash('sha256').update(x).digest(); return typeof a === 'string' && crypto.timingSafeEqual(h(a), h(cfg.key)) };
-  const body = (req: http.IncomingMessage) => new Promise<any>((ok, no) => { const parts: Buffer[] = []; let n = 0; req.on('data', (d: Buffer) => { n += d.length; if (n <= MAX_BODY) parts.push(d); else { parts.length = 0; no(new Answered(413, { code: 'REQUEST_TOO_LARGE', message: `The request is larger than ${MAX_BODY} bytes. Send fewer screens in one question.` })) } }); req.on('error', no); req.on('end', () => { try { ok(JSON.parse(Buffer.concat(parts).toString('utf8'))) } catch { no(new Answered(400, { code: 'INVALID_JSON', message: 'The body is not JSON. Send application/json, for example {"logic": "all", "conds": [], "uni": {}}.' })) } }) });
+  const body = (req: http.IncomingMessage, most = MAX_BODY) => new Promise<any>((ok, no) => { const parts: Buffer[] = []; let n = 0; req.on('data', (d: Buffer) => { n += d.length; if (n <= most) parts.push(d); else { parts.length = 0; no(new Answered(413, { code: 'REQUEST_TOO_LARGE', message: `The request is larger than ${most} bytes. Send fewer screens in one question.` })) } }); req.on('error', no); req.on('end', () => { try { ok(JSON.parse(Buffer.concat(parts).toString('utf8'))) } catch { no(new Answered(400, { code: 'INVALID_JSON', message: 'The body is not JSON. Send application/json, for example {"logic": "all", "conds": [], "uni": {}}.' })) } }) });
   const spend = (owner: string, units: number) => { const now = Date.now(); if (spent.size > 5000) for (const [k, x] of spent) if (now - x.at > OWNER_WINDOW_MS) spent.delete(k); let x = spent.get(owner); if (!x || now - x.at > OWNER_WINDOW_MS) spent.set(owner, x = { at: now, units: 0 }); if (x.units + units > OWNER_BUDGET) { const s = Math.ceil((x.at + OWNER_WINDOW_MS - now) / 1000); throw new Answered(429, { code: 'RATE_LIMITED', message: `Too many questions in a short time. Try again in ${s} seconds.`, retry_after_seconds: s }, s) } x.units += units };
   /** what is wrong with it now, if anything; `behind_s`: how long a newer publication has been known */
   const well = () => { const now = Date.now(), why = [...(now - readAt > BLIND_MS ? [`the publication could not be read for ${Math.round((now - readAt) / 60_000)} minutes`] : []), ...(behind && now - behind > BEHIND_MS ? [`a newer publication has waited ${Math.round((now - behind) / 60_000)} minutes`] : []), ...(failures >= ROUNDS ? [`${failures} rounds in a row failed`] : [])]; return { ok: !why.length, ...(why.length ? { why } : {}), checked_at: new Date(readAt).toISOString(), unread, behind_s: behind ? Math.round((now - behind) / 1000) : 0 } };
@@ -60,6 +63,9 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     const at = `${req.method} ${url.pathname}`; if (at === 'GET /health') return { ...well(), table: S?.table.file.id ?? null, published_at: published || null, calculating, failures, last_error: last, rss_mb: Math.round(process.memoryUsage().rss / 1e6) };
     if (at === 'GET /ready') { if (!S) throw notReady(); return { ready: true } }
     if (!same(req.headers[KEY_HEADER])) throw new Answered(401, { code: 'KEY_REJECTED', message: `Send the service key in ${KEY_HEADER}.` });
+    // Pattern Scan's newest scans, taken before the first table too
+    if (at === 'PUT /v1/patterns') { const next = readScans(await body(req, MAX_SCANS)); scans = { ...scans, ...next }; saveScans(cfg.dir, scans); if (S) S.scans = scans; log('info', 'patterns', Object.fromEntries(Object.entries(next).map(([k, x]) => [k, `${x.rows.length} of ${x.as_of}`]))); return { patterns: Object.fromEntries(Object.entries(scans).map(([k, x]) => [k, x.version])) } }
+    if (at === 'GET /v1/patterns') return { patterns: Object.fromEntries(Object.entries(scans).map(([k, x]) => [k, x.version])) };
     if (!S) throw notReady();
     const owner = req.headers[OWNER_HEADER] ?? 'shared'; if (typeof owner !== 'string' || !/^([0-9a-f]{16}|shared)$/.test(owner)) throw new Answered(400, { code: 'INVALID_OWNER', message: `${OWNER_HEADER} must be 16 characters of 0-9 and a-f.` });
     if (at === 'GET /v1/catalog') { spend(owner, 1); return PAGE }
@@ -70,6 +76,10 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
       // others are answered between two screens of a long list
       for (const x of xs) { out.push(s.count(x)); await new Promise(next => setImmediate(next)) } return out }
     if (at === 'POST /v1/why') { const b = await body(req), a = S.ask(ours(b?.ask), 'ask.'); if (typeof b.ticker !== 'string') throw new Refused('ticker', 'Send the stock\'s code, for example {"ticker": "BBCA", "ask": {...}}.'); spend(owner, 1 + a.conds.length); return S.why(b.ticker, a) }
+    // the AI Screener: what it starts with; a question; a screen of an answer asked again (a condition taken off), without the model
+    if (at === 'GET /v1/ask') { spend(owner, 1); return questions.start(S) }
+    if (at === 'POST /v1/ask') { const b = await body(req), a = await questions.ask(S, { ...b, turns: Array.isArray(b?.turns) ? b.turns.map((t: any) => ({ ...t, ...(t?.ask ? { ask: ours(t.ask) } : {}) })) : b?.turns }, owner); log('info', 'ask', { kind: (a as any).kind, model: a.by.model, level: a.by.level, ms: a.by.ms, usd: a.by.usd, ...a.by.tokens, tries: a.by.tries }); return a }
+    if (at === 'POST /v1/ask/screen') { const a = S.ask(ours(await body(req))); spend(owner, 1 + a.conds.length); return questions.screen(S, a) }
     throw new Answered(404, { code: 'NOT_FOUND', message: `There is no ${at}. CONTRACT.md lists the routes.` });
   }
   /** GET /v1/ai: the DuckDB file's name and size; GET /v1/ai/<name>: the file, or a part of it (Range), as DuckDB reads it over HTTP */
@@ -88,7 +98,7 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
   const server = http.createServer(async (req, res) => {
     const t0 = performance.now(); let url: URL; try { url = new URL(req.url ?? '/', 'http://x') } catch { return void res.writeHead(400).end() } res.on('finish', () => { if (url.pathname.startsWith('/v1')) log('info', 'http', { route: url.pathname.startsWith('/v1/ai/') ? '/v1/ai/file' : url.pathname, status: res.statusCode, ms: Math.round((performance.now() - t0) * 10) / 10 }) });
     try { if (/^\/v1\/ai(\/|$)/.test(url.pathname) && (req.method === 'GET' || req.method === 'HEAD')) { if (!same(req.headers[KEY_HEADER])) throw new Answered(401, { code: 'KEY_REJECTED', message: `Send the service key in ${KEY_HEADER}.` }); return ai(req, res, url) } send(req, res, 200, await answer(req, url)) }
-    catch (e) { if (res.headersSent) return void res.destroy(); if (e instanceof Refused) send(req, res, 400, { error: { code: 'INVALID_SCREEN', field: e.field, message: e.message } }); else if (e instanceof Answered) send(req, res, e.status, { error: e.body }, e.retryS); else { log('error', 'request_failed', errorFields(e, true)); send(req, res, 500, { error: { code: 'INTERNAL', message: 'The Screener could not answer. Try again.' } }) } }
+    catch (e) { if (res.headersSent) return void res.destroy(); if (e instanceof Refused || e instanceof BadScan) send(req, res, 400, { error: { code: 'INVALID_SCREEN', field: e.field, message: e.message } }); else if (e instanceof NoAnswer) send(req, res, e.status, { error: { code: e.code, message: e.message } }, e.retryS); else if (e instanceof Answered) send(req, res, e.status, { error: e.body }, e.retryS); else { log('error', 'request_failed', errorFields(e, true)); send(req, res, 500, { error: { code: 'INTERNAL', message: 'The Screener could not answer. Try again.' } }) } }
   });
   server.requestTimeout = 30_000;
   return { server, look, screener: () => S, close: async () => { closed = true; if (timer) clearInterval(timer); job?.kill('SIGKILL'); await new Promise<void>(r => { server.close(() => r()); server.closeAllConnections() }); S?.table.close() } };
