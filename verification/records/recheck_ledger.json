@@ -62784,7 +62784,7 @@
     "411181d4c"
    ],
    "fix_note": "apps/strategy-worker/src, setups.json",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: npm test (31), scripts/parity.ts on real KuCoin candles equal to the document, the real process on made-up sources.",
    "status": "to_check",
    "open_row": "",
@@ -62810,7 +62810,7 @@
     "411181d4c"
    ],
    "fix_note": "apps/edge-bff/app/strategy.py, app/telegram_alerts.py compose, database/migrations/20261227_100_edge_bff_strategy.sql",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_strategy.py (13, one with the real worker), tests/test_strategy_browser.py.",
    "status": "to_check",
    "open_row": "",
@@ -62835,7 +62835,7 @@
     "411181d4c"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor, pattern_scan/src/split.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: strategy_monitor/tests/look/check.mjs, vitest (20), the slop probe, the mockup and the page measured side by side at 1440 px, light and dark.",
    "status": "to_check",
    "open_row": "",
