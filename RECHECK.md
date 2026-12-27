@@ -248,8 +248,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Screener, Backtest, Alerts: EDGE Volatile tanpa setelan dan rumus (UD666) | `feature/UD666-face` | EDGE Volatile by its public face outside the Terminal | `7ddd55e42`, `0c5ed1961` | beta |
 | Fitur: Leaderboard, Follow toolbar | `feature/leaderboard-follow-toolbar` | Leaderboard: "All investors \| Follow toolbar" on Top 3 buyers vs top 3 sellers and Institution vs retail | `5f567229e` | beta |
 | Fitur: Leaderboard, Follow toolbar | `feature/leaderboard-f5-switch-short-group` | Leaderboard: the switch on Concentrated net buying, and a broker group asked without its daily series | `9a7e6fdc0` | beta |
-| Data: Trade Flow harian | `feature/EXEC-STOCKBIT-FLOW-F4` | Trade Flow kept current by the Stockbit round | `3dd2b8a75` | branch |
-| Data: pencarian tanggal putaran Stockbit | `feature/UD547-margin` | The short date search of the Stockbit round, with its margin | `a319df9a9` | branch |
+| Data: Trade Flow harian | `feature/EXEC-STOCKBIT-FLOW-F4` | Trade Flow kept current by the Stockbit round | `3dd2b8a75` | beta |
+| Data: pencarian tanggal putaran Stockbit | `feature/UD547-margin` | The short date search of the Stockbit round, with its margin | `a319df9a9` | beta |
 
 ## Menunggu uji ulang: 1271 item
 
@@ -599,7 +599,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Leaderboard: rentang di grafik peringkat | EXEC-LEADERBOARD | 1 | 0 | 1 | 0 | 0 | 0 |
 | Data: saham baru (IPO) dan data brokernya | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Data: alat riwayat harga | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Data: pencarian tanggal putaran Stockbit | EXEC-STOCKBIT-DAILY-SPEED | 1 | 0 | 0 | 1 | 0 | 0 |
+| Data: pencarian tanggal putaran Stockbit | EXEC-STOCKBIT-DAILY-SPEED | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3586,7 +3586,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1471` | Feature 02 takes 17 minutes of every round because its delete reads the whole table | `d0045925f` | branch | M1471 | 0 |
+| `errors/M1471` | Feature 02 takes 17 minutes of every round because its delete reads the whole table | `d0045925f` | beta | M1471 | 0 |
 
 ## Hitungan per status
 

@@ -61065,7 +61065,7 @@
    "evidence": "EXEC.md EXEC-STOCKBIT-FLOW F4",
    "errors": [],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-STOCKBIT-FLOW",
    "fix_commits": [
     "3dd2b8a75"
@@ -61077,7 +61077,7 @@
    "status": "to_check",
    "area": "Data: Trade Flow harian",
    "finding": "What a checker must check: the daily step of IDX_Stock_Flow_Daily (which dates it takes, whether a date is whole, the check against the broker data, the warning, the publication after it) and that a round without it behaves as before.",
-   "author_test": "By its author only: test_trade_flow_day.py (10), test_side_steps.py, test_telegram_monitor.py"
+   "author_test": "By its author only: test_trade_flow_day.py (10), test_side_steps.py, test_telegram_monitor.py; daily_step_check_job.py against Stockbit, 3 dates, EQUAL"
   },
   {
    "fix_note": "apps/stockbit-updater/refresh.py PLAN_MARGIN (2 days), PLAN_UNIVERSE_MARGIN (15 minutes), PLAN_MAX_DATES (30)",
@@ -61088,7 +61088,7 @@
    "evidence": "EXEC.md UD547; ERRORS_AND_SOLUTIONS.md M1033",
    "errors": [],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-INDEX-INCREMENTAL",
    "fix_commits": [
     "a319df9a9"
@@ -61117,14 +61117,14 @@
    "errors": [
     "M1471"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "d0045925f"
    ],
    "finding": "ERRORS M1471 symptom: the Feature 02 step of the round takes 992 s for 892 stocks although its shadow run took 58 s for 880.",
    "fix_note": "database/migrations/20261227_040_feature_02_06_batch_delete_by_date.sql: the delete of refresh_feature_02_batch and refresh_feature_06_batch by date",
    "recheck_action": "On a scratch database run apps/stockbit-updater/test_feature_batch_delete.py; on dev read the plan of both forms of the delete (EXPLAIN of a SELECT) and compare Feature 02 and 06 rows of the newest date before and after a round (EXCEPT both ways). Collateral: Feature 03 counts equal Feature 02 groups; FEATURE_BATCH_MODE=OFF and SHADOW unchanged.",
-   "author_test": "By its author only: test_feature_batch_delete.py (6) on a scratch PostgreSQL, test_feature_batch_formula.py; not run on dev yet",
+   "author_test": "By its author only: test_feature_batch_delete.py (6) on a scratch PostgreSQL; ten stocks on dev in a rolled-back transaction, 20,669 rows equal",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1471"
   }
  ]
