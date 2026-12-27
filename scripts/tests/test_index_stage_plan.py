@@ -195,6 +195,35 @@ def test_a_first_fill_is_not_planned_from_storage():
     assert e['warm'] == 'raw' and not db.sent
 
 
+def test_a_first_fill_does_not_make_the_continuing_entities_read_its_history(monkeypatch):
+    """ERRORS M1468: run_raw reads one range for all it is given, so an entity whose member history changed (first fill,
+    from the first broker date) runs in a read of its own; the continuing ones keep their warmup window."""
+    monkeypatch.setattr(x, 'market_window_start', lambda db, before, sessions=10: DAYS[max(DAYS.index(before) - 10, 0)])
+    for name in ('stage_members', 'create_read_tables'):
+        monkeypatch.setattr(x, name, lambda *a, **k: None)
+    monkeypatch.setattr(x.b, 'has_stage', lambda db: False)
+    reads, staged = [], []
+    monkeypatch.setattr(x, 'read_months', lambda db, first, last, detail, collapse, window: reads.append((first, window, sorted(detail), sorted(collapse))))
+    monkeypatch.setattr(x, 'stage_entity', lambda db, e, window, start, mode, broker_first, history: staged.append((e['ticker'], mode, window, history)) or {})
+
+    class Db:
+        def execute(self, *a):
+            return self
+
+        def transaction(self):
+            import contextlib
+            return contextlib.nullcontext()
+
+    raw = [entity(ticker='B'), entity(ticker='NEWMEMBER', mode='first', from_date=DAYS[12]), entity(ticker='A')]
+    groups = x.raw_groups(raw)
+    assert [[e['ticker'] for e in g] for g in groups] == [['A', 'B'], ['NEWMEMBER']]
+    for g in groups:
+        x.run_raw(Db(), g, {'first': DAYS[0], 'last': DAYS[39]}, False, 25, None)
+    assert reads == [(DAYS[28], DAYS[28], ['A', 'B'], ['A', 'B']), (DAYS[0], DAYS[2], ['NEWMEMBER'], ['NEWMEMBER'])]
+    assert staged == [('A', 'continue', DAYS[28], DAYS[28]), ('B', 'continue', DAYS[28], DAYS[28]), ('NEWMEMBER', 'first', DAYS[2], DAYS[0])]
+    assert x.raw_groups([]) == [] and len(x.raw_groups([entity()])) == 1
+
+
 def test_index_full_keeps_every_entity_raw_and_asks_nothing(monkeypatch):
     staged = {d: T1 for d in DAYS}
     db = fake(staged=staged, stamps=dict(staged))
