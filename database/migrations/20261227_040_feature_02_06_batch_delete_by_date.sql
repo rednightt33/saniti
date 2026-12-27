@@ -1,4 +1,4 @@
--- ERRORS M1467 (EXEC-STOCKBIT-DAILY-SPEED): the batch refresh of Feature 02 and 06 read every stored row of every ticker to
+-- ERRORS M1471 (EXEC-STOCKBIT-DAILY-SPEED): the batch refresh of Feature 02 and 06 read every stored row of every ticker to
 -- delete the few of the changed dates. The delete's bound was "u.p_from IS NULL OR r.date >= u.p_from" in a join: PostgreSQL
 -- cannot use such a bound as an index condition, so of four stocks it read 559,576 rows to find 381 (18.1 s; 0.06 s with the
 -- bound below, measured 2026-12-27 on dev). Over a round that is the whole 15 GB table once, 16 of the step's 17 minutes.

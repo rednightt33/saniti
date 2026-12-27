@@ -1,4 +1,4 @@
-"""The batch refresh of Feature 02 and 06 deletes by date (migration 20261227_040, ERRORS M1467), on a scratch PostgreSQL with
+"""The batch refresh of Feature 02 and 06 deletes by date (migration 20261227_040, ERRORS M1471), on a scratch PostgreSQL with
 the live tables' columns and indexes (UPDATER_TEST_POSTGRES_URL): the rows it leaves equal those of the functions of
 20261215_020 in every case, and its delete reads the rows of the changed dates, not every row of the tickers."""
 import os

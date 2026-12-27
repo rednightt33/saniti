@@ -60931,6 +60931,132 @@
    "from": "fix"
   },
   {
+   "key": "feature/ai-screener",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD929",
+   "title": "The AI Screener: a question in a person's words becomes a screen (a lab tab)",
+   "finding": "To check: the conditions under an answer say what was asked, and the stocks are the Screener's own for them; chart patterns equal Pattern Scan's newest Strict scan on each timeframe; a group's average and a ranking recalculated by hand; a condition taken off; Open in Screener finds the same stocks; a row opens the right pattern; what is not in the data is refused and not made up; the two limits of cost; phones and the dark theme.",
+   "errors": [],
+   "fix_commits": [
+    "2e9a291dd",
+    "6718619af"
+   ],
+   "fix_note": "apps/screener-table (chat.ts, model.ts, ask.ts, words.ts, patterns.ts, screen.ts), apps/edge-bff/ai_screener, app/ai_screener.py, app/pattern_table.py",
+   "runs_on": "beta",
+   "author_test": "By its author only: chat.test.ts, service.test.ts, view.test.ts, test_ai_screener.py, the trial of 93 questions, live_check.py on the beta (PASS).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md UD929",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/ai-screener-one-stock",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD934, UD935",
+   "title": "The AI Screener: like another stock, the days of one stock, one stock through every filter, text as context",
+   "finding": "To check: a figure of another stock, today and of an earlier day, by hand, with its day; the nearest stocks recalculated by hand from places among all stocks; the days on which a stock met a condition against the prices and the broker data; every filter told of a stock finds it when opened, and none is missing; a code that is not there; text selected by mouse, by keyboard and on a phone; Screen now and \"Only n stocks\" in the Screener.",
+   "errors": [],
+   "fix_commits": [
+    "b70768f24"
+   ],
+   "fix_note": "apps/screener-table (screen.ts ref, like, days, dayOf; about.ts; chat.ts; build.ts calendarOf), apps/edge-bff/ai_screener, screener2 page.ts only",
+   "runs_on": "branch",
+   "author_test": "By its author only: service.test.ts (days, figures and places by hand), view.test.ts, the 20 questions of like.mjs, the page on real figures.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md UD934, UD935",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "d3ce45eaa"
+   ],
+   "from": "fix",
+   "key": "errors/M1467",
+   "finding_id": "M1467",
+   "title": "The AI Screener did not say it had screened again, and asked which condition was taken off",
+   "errors": [
+    "M1467"
+   ],
+   "finding": "ERRORS M1467 symptom: ten conditions taken down to three, the same \"Belum ada yang cocok\", then \"coba lagi sudah saya hapus\" answered with \"Yang sudah dihapus yang mana?\".",
+   "fix_note": "ai_screener/src/page.ts now(), change(); view.ts waiting(), gone(), none(), same(); screener-table ask.ts loosen(), chat.ts gone",
+   "author_test": "By its author only: view.test.ts, chat.test.ts, service.test.ts, the page walked through with its requests counted, trial questions d1 d2 d8 d9.",
+   "recheck_action": "Take several conditions off and put some back: no request until Screen now, one for each press; the numbers \"Tanpa ...\" equal the screen without that condition; \"coba lagi\" keeps what is left.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1467"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "d3ce45eaa"
+   ],
+   "from": "fix",
+   "key": "errors/M1468",
+   "finding_id": "M1468",
+   "title": "\"In the Radar\" was read as in every one of its lists",
+   "errors": [
+    "M1468"
+   ],
+   "finding": "ERRORS M1468 symptom, the Radar's part: \"semua radar\" became all 7 lists at once: 0 stocks, where 19 of the user's 252 are in one of them.",
+   "fix_note": "screener-table screen.ts radar_min, words.ts, chat.ts; screener2/src/page.ts Radar menu \"Stock is in\"",
+   "author_test": "By its author only: chat.test.ts, service.test.ts (counted by hand for 1, 2 and every list), trial questions d3 to d7 and d10.",
+   "recheck_action": "Ask for stocks in any, in at least 2 and in every Radar list; count them from the Radar's own lists; open the screen in the Screener and find the same stocks. The rest of M1468 is open (UD932).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1468"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "77a00b48c"
+   ],
+   "from": "fix",
+   "key": "errors/M1469",
+   "finding_id": "M1469",
+   "title": "Three checks every page is held to had not been run for the AI Screener",
+   "errors": [
+    "M1469"
+   ],
+   "finding": "ERRORS M1469 symptom: \"Backend tests\" red on main after the AI Screener's deploy: the table rove, the import walk (?raw), the menu at 1152 x 720.",
+   "fix_note": "ai_screener/src/main.ts, shared/import-walk.mjs, tests/test_terminal_room_browser.py, new-page.md",
+   "author_test": "By its author only: test_table_rove, public-entries, coverage, test_3f_public_bundles; the browser test in CI.",
+   "recheck_action": "Tab through the AI Screener's table: one stop, the arrows between its rows; CI green on the commit that carries it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1469"
+  },
+  {
    "fix_note": "apps/stockbit-updater/trade_flow_day.py (dates derived, whole-date fetch, check against the broker data, one transaction), updater.py step 2b, telegram-monitor trade_flow_lines and broker_fill_lines; migration 20261227_030 (catalog text)",
    "recheck_action": "Run verification/stockbit_intraday_flow/daily_step_check_job.py (no round running): fetched rows equal the stored ones on three dates, the write test rolled back. Then a round with a new date: its trade flow equals Feature 05's Regular value a code, the publisher takes it, the five indicators reach the new date, Telegram says so. Cut the source short on a scratch database: nothing stored, the round SUCCESS with a warning, the next round takes the date.",
    "run": "",
@@ -60977,34 +61103,8 @@
    "author_test": "By its author only: test_plan_bounded.py (four new)"
   },
   {
-   "key": "feature/ai-screener",
-   "execution": "EXEC-SCREENER-SIMPLE",
-   "area": "New Screener: the page (a lab tab) and its way to the figures",
-   "run": "",
-   "finding_id": "UD929",
-   "title": "The AI Screener: a question in a person's words becomes a screen (a lab tab)",
-   "finding": "To check: the conditions under an answer say what was asked, and the stocks are the Screener's own for them; chart patterns equal Pattern Scan's newest Strict scan on each timeframe; a group's average and a ranking recalculated by hand; a condition taken off; Open in Screener finds the same stocks; a row opens the right pattern; what is not in the data is refused and not made up; the two limits of cost; phones and the dark theme.",
-   "errors": [],
-   "fix_commits": [
-    "2e9a291dd",
-    "6718619af"
-   ],
-   "fix_note": "apps/screener-table (chat.ts, model.ts, ask.ts, words.ts, patterns.ts, screen.ts), apps/edge-bff/ai_screener, app/ai_screener.py, app/pattern_table.py",
-   "runs_on": "beta",
-   "author_test": "By its author only: chat.test.ts, service.test.ts, view.test.ts, test_ai_screener.py, the trial of 93 questions, live_check.py on the beta (PASS).",
-   "status": "to_check",
-   "open_row": "",
-   "recheck": [],
-   "recheck_action": "",
-   "tested_out_by": "",
-   "evidence": "EXEC.md UD929",
-   "from": "feature",
-   "step8_fate": null,
-   "step8_key": null
-  },
-  {
-   "key": "errors/M1467",
-   "finding_id": "M1467",
+   "key": "errors/M1471",
+   "finding_id": "M1471",
    "title": "Feature 02 takes 17 minutes of every round because its delete reads the whole table",
    "from": "fix",
    "status": "waiting",
@@ -61015,17 +61115,17 @@
    "tested_out_by": "",
    "recheck": [],
    "errors": [
-    "M1467"
+    "M1471"
    ],
    "runs_on": "branch",
    "fix_commits": [
     "d0045925f"
    ],
-   "finding": "ERRORS M1467 symptom: the Feature 02 step of the round takes 992 s for 892 stocks although its shadow run took 58 s for 880.",
+   "finding": "ERRORS M1471 symptom: the Feature 02 step of the round takes 992 s for 892 stocks although its shadow run took 58 s for 880.",
    "fix_note": "database/migrations/20261227_040_feature_02_06_batch_delete_by_date.sql: the delete of refresh_feature_02_batch and refresh_feature_06_batch by date",
    "recheck_action": "On a scratch database run apps/stockbit-updater/test_feature_batch_delete.py; on dev read the plan of both forms of the delete (EXPLAIN of a SELECT) and compare Feature 02 and 06 rows of the newest date before and after a round (EXCEPT both ways). Collateral: Feature 03 counts equal Feature 02 groups; FEATURE_BATCH_MODE=OFF and SHADOW unchanged.",
    "author_test": "By its author only: test_feature_batch_delete.py (6) on a scratch PostgreSQL, test_feature_batch_formula.py; not run on dev yet",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1467"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1471"
   }
  ]
 }

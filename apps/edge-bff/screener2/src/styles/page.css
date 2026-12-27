@@ -36,7 +36,7 @@
 /* a menu's own class is m-<menu>: the menu's bare name was a class of another part too (.more, .sec) and took its look */
 /* the Radar menu (UD928 B): the day of the lists and the stocks looked at over all of them; a list that is chosen opens its own line */
 .rx,.rx2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px}.rx{padding:var(--s-4) var(--s-5) var(--s-5);border-bottom:1px solid var(--border)}.rx2{padding-top:6px}
-.rxf{display:grid;gap:4px;min-width:0}.rxf>span{font-size:11px;line-height:14px;color:var(--text-2)}
+.rxf{display:grid;gap:4px;min-width:0}.rxf:nth-child(3){grid-column:1/-1}.rxf>span{font-size:11px;line-height:14px;color:var(--text-2)}
 :is(.rx,.rx2) .seg{display:flex;width:100%;height:32px;box-sizing:border-box}:is(.rx,.rx2) .seg button{flex:1;height:100%;padding:0 6px;font-size:12px}:is(.rx,.rx2) .sel{height:32px;width:100%;font-size:12px;padding-left:10px}.rx2 .sel:disabled{color:var(--text-3);background-color:var(--surface-2);cursor:not-allowed}
 /* between a phone and a laptop the head has no room for it and its buttons would move; the menu and the detail name the day */
 @container (min-width:761px) and (max-width:1099px){.pill.rdp{display:none}}

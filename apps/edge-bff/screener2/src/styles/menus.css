@@ -7,7 +7,7 @@
 /* a laptop: the row stays one line; under 1442 px the count goes (every menu's foot and every condition's card say it) */
 @container (max-width:1518px){.bx.frow{gap:5px}.frow .vl{margin:0 3px}.f-idx{width:120px}.f-sec{width:124px}.f-cap{width:108px}.frow .bx-n{min-width:60px}.bx-w{display:none}}
 @container (max-width:1442px){.frow .bx-n{display:none}}
-@container (max-width:1400px){.bx.frow{gap:4px}.frow .vl{margin:0 1px}.frow .bx-a{margin-left:4px}.f-presets{width:110px}.f-radar{width:84px}.f-idx{width:112px}.f-sec{width:114px}.f-cap{width:98px}.f-adv,.f-price{width:125px}}   /* one line to a 1366 px laptop inside EDGE */
+@container (max-width:1400px){.bx.frow{gap:4px}.frow .vl{margin:0 1px}.frow .bx-a{margin-left:4px}.f-presets{width:110px}.f-radar{width:90px}.f-idx{width:112px}.f-sec{width:114px}.f-cap{width:98px}.f-adv,.f-price{width:125px}}   /* one line to a 1366 px laptop inside EDGE */
 /* the head of the results: the counts keep their room */
 .rs-h .big{min-width:104px}.rs-h .sw{min-width:150px;flex:none}.rs-h .sw.none0{visibility:hidden}.rs.nar .rs-h .big{min-width:88px}.rs.nar .rs-h .sw{min-width:142px}
 /* the menus: a head, a list that ends on a whole row (page.ts wholeMenu; --sb: its scroll bar), a foot */
