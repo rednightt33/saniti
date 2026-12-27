@@ -62467,6 +62467,159 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1507"
   },
   {
+   "key": "feature/screener-joined-left-out",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD943",
+   "title": "Conditions joined in part and stocks left out, in the Screener and the AI Screener",
+   "finding": "To check: every way two to four conditions are joined, under All, Any and At least, against each condition alone; a group with one of its conditions switched off, taken out, removed and put back; the window of + Or for the same indicator and for another; a saved screen opened again; Include and Exclude in each list, a name moved from one side to the other, both sides at once; None for the Radar with one list and with several; a signal that did not appear, for a stock without the figure; Open in Screener from the AI; the frame of joined conditions on a real phone; the questions of joined.mjs in other words.",
+   "errors": [],
+   "fix_commits": [
+    "03b36a35b"
+   ],
+   "fix_note": "apps/edge-bff/shared/screen-parts.ts, apps/screener-table (screen.ts, chat.ts, words.ts, ask.ts), apps/edge-bff/screener2 (page.ts, menus.ts), apps/edge-bff/ai_screener (view.ts, page.ts, without.ts)",
+   "runs_on": "branch",
+   "author_test": "By its author only: screen.test.ts, chat.test.ts, service.test.ts, view.test.ts, test_screener2_browser.py, test_screener2_rights.py, joined.mjs (33 questions, two levels), a browser at 1536 to 360 px, light and dark.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-SCREENER-SIMPLE, \"Left out, and joined in part\"",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "03b36a35b"
+   ],
+   "from": "fix",
+   "key": "errors/M1512",
+   "finding_id": "M1512",
+   "title": "The new Screener: two brokers' columns under one head",
+   "errors": [
+    "M1512"
+   ],
+   "finding": "ERRORS M1512 symptom.",
+   "fix_note": "apps/edge-bff/screener2/src/page.ts shortD",
+   "author_test": "By its author only.",
+   "recheck_action": "The same indicator twice with two brokers, two windows, and both, in the table, the sort note and the column menu.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1512"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "03b36a35b"
+   ],
+   "from": "fix",
+   "key": "errors/M1513",
+   "finding_id": "M1513",
+   "title": "The AI Screener: a stock with unadjusted prices without a mark",
+   "errors": [
+    "M1513"
+   ],
+   "finding": "ERRORS M1513 symptom.",
+   "fix_note": "apps/edge-bff/ai_screener/src/view.ts, shared/screen-parts.ts markOf",
+   "author_test": "By its author only.",
+   "recheck_action": "Each of the three marks in a wide and a narrow answer, also beside the name of a chart pattern.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1513"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "75cec0fdb"
+   ],
+   "from": "fix",
+   "key": "errors/M1510",
+   "finding_id": "M1510",
+   "title": "The AI Screener: a part of the question left out without a word, and no answer to what was used",
+   "errors": [
+    "M1510"
+   ],
+   "finding": "ERRORS M1510 symptom.",
+   "fix_note": "apps/edge-bff/ai_screener/src/page.ts hold and recall, app/ai_screener_history.py turn_of, apps/screener-table/src explain.ts usedOf, chat.ts plainly",
+   "author_test": "By its author only.",
+   "recheck_action": "A part that is not in the data after a screen of the same conditions, in a conversation of the history, and in English; questions for a period, a setting, a timeframe, \"syarat apa saja\", also after several answers and after a stock's days.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1510"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "d421c1987",
+    "8a366121b"
+   ],
+   "from": "fix",
+   "key": "errors/M1511",
+   "finding_id": "M1511",
+   "title": "The Screener's filter bar on two lines on a laptop",
+   "errors": [
+    "M1511"
+   ],
+   "finding": "ERRORS M1511 symptom.",
+   "fix_note": "apps/edge-bff/screener2/src/styles/menus.css, src/page.ts, src/menus.ts",
+   "author_test": "By its author only.",
+   "recheck_action": "The bar at each laptop width in EDGE (the rail open and closed), with long choices in every filter, with stocks chosen by name, zoomed to 110 and 125%, for a visitor and a Free account; the hints of the two icons.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1511"
+  },
+  {
+   "key": "feature/ai-screener-long-answer",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD947",
+   "title": "A long answer of the AI Screener in a window; Reset and Save screen in the Screener's filter bar",
+   "finding": "To check: the window at every width and after a resize, moved and closed each way; a list of 9 and of 860 rows; the search with a code, a name, nothing found; an order chosen in the window and in the table; a row opened and the way back; the days of a stock; the keyboard through the whole list; a real phone. The Screener's filter bar and head at 360 to 2,000 px, with four dates in the head, with \"Only 3 stocks\" and \"Not 2 stocks\", for a visitor and a Free account.",
+   "errors": [],
+   "fix_commits": [
+    "75cec0fdb",
+    "d421c1987",
+    "8a366121b"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/list.ts, view.ts, page.ts; apps/edge-bff/screener2/src/page.ts, styles/menus.css, styles/page.css",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_ai_screener_browser.py, view.test.ts, gates.cjs still, rows, look, checks.cjs walk, keys, now; a browser at 1,976 to 360 px, light and dark.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-SCREENER-SIMPLE, \"A long answer in a window\"",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "fix_note": "database/migrations/20261227_090_edge_bff_paid_data_limits.sql (values in the shared database, applied 2026-12-27 15:40 UTC; the live site and the beta read them at every request)",
    "recheck_action": "As a Paid account on the live site: open the pages once and more than 60 openings of stocks and timeframes in the Terminal within an hour; none is refused for files. A sixty-first stock in the hour is still refused, and a Free account's limits are as before.",
    "run": "",

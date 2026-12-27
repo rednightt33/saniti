@@ -98,11 +98,12 @@ def plain(by_id, c):
         given = c.get('p') or {}
         p = {q['k']: given.get(q['k'], q['d']) for q in ind['p']}
         broker = any(q['o'][p[q['k']]].get('b') for q in ind['p'])
-        dated = c['op'] == 'in' or c['op'] in ('xu', 'xd')
+        dated = c['op'] in ('in', 'out', 'xu', 'xd')
         number = f['kind'] == 'number'
         return (c['i'], c['f'], c['op'], float(c['v']) if number else None, float(c['v2']) if number and c['op'] in ('bt', 'no') else None,
                 int(c.get('n') or 1) if dated else 1, tuple(sorted(p.items())), int(c.get('sh') or 0) if number else 0,
-                (c.get('br') or '') if broker else '', c.get('two') if f.get('two') else 0, c.get('pick') if f.get('pick') else '', c.get('tf') or 'daily')
+                (c.get('br') or '') if broker else '', c.get('two') if f.get('two') else 0, c.get('pick') if f.get('pick') else '', c.get('tf') or 'daily',
+                c.get('g') or '')    # the group it is joined in: a ready-made screen has none, so a group is a screen of one's own
     except (KeyError, StopIteration, TypeError, IndexError, AttributeError) as e:
         raise ValueError(type(e).__name__) from None
 
@@ -141,7 +142,7 @@ def preset_ask(cat, preset_id):
 
 
 # what the service reads where a filter of the bar is left out: no filter (screen.ts `uni`), never the page's own start
-NO_FILTER = {'only': [], 'idx': [], 'sec': [], 'ind': [], 'grp': [], 'cap': [None, None], 'adv': None, 'price': None, 'stale': False, 'brk': False,
+NO_FILTER = {'not': {}, 'only': [], 'idx': [], 'sec': [], 'ind': [], 'grp': [], 'cap': [None, None], 'adv': None, 'price': None, 'stale': False, 'brk': False,
              'radar': {}, 'radar_min': None, 'radar_day': 0, 'liquid': False}
 
 

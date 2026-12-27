@@ -14,6 +14,7 @@ const mod = () => import('../src/live.ts');
 describe('what is sent', () => {
   it('leaves the page\'s own marks out and keeps the timeframe', async () => {
     const { wire } = await mod(), w = wire(ask); expect(w.conds[0]).toEqual({ id: 'a', i: 'I02', f: 'n1', op: 'gt', v: 0, v2: null, n: 1, p: { period: 6 }, sh: 0, br: 'YP', two: 0, pick: '', tf: '15m' }); expect(w.need).toBe(1); expect(wire({ ...ask, logic: 'some' }).need).toBe(2);
+    expect(wire({ ...ask, conds: [cond({ g: 'g1' })], uni: { ...ask.uni, not: { idx: ['LQ45'] } } })).toMatchObject({ conds: [{ g: 'g1' }], uni: { not: { idx: ['LQ45'] } } });
   });
   it('writes a time in WIB, and nothing for one it cannot read', async () => { const { wib } = await mod(); expect(wib('2026-12-24T00:42:21Z')).toBe('24 Dec, 07:42 WIB'); expect(wib('')).toBe('') });
 });

@@ -1,0 +1,127 @@
+"""The AI Screener's page in a real browser, its answers invented (UD947, ERRORS M1510; the user 2026-12-27: "Ini kalau kayak gini show all 207.
+Dibuka mampus. Scroll ke bawah.", then "opsi ini" with the picture of a window).
+
+- all the rows of an answer open in EDGE's one expand window: whole rows, those in view alone drawn, a search, heads that sort, closed with Esc, and the
+  conversation behind it as it was;
+- what a question asked for that is not in the data stays said, also where the conditions are those of before; what the result used is told whole.
+Needs Playwright with EDGE_TEST_CHROMIUM and the built page (cd apps/edge-bff/ai_screener && npm run build)."""
+import json
+import mimetypes
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import pytest
+
+playwright = pytest.importorskip('playwright.sync_api')
+
+from e2e_people import CHROMIUM  # noqa: E402
+
+STATIC = Path(__file__).resolve().parents[1] / 'static'
+NAMES = ['Bank Satu', 'Tambang Dua', 'Properti Tiga Sejahtera Makmur Abadi']
+ROWS = [{'t': f'{chr(65 + k // 26)}{chr(65 + k % 26)}XX', 'name': f'PT {NAMES[k % 3]} Tbk', 'sector': 'Financials' if k % 3 == 0 else 'Energy', 'industry': None, 'last': 100 + k,
+         'chg': (k % 9) - 4, 'd5': (k % 7) - 3, 'adv': 1e9 * (k + 1), 'cap': None, 'note': '', 'met': 1, 'cells': {'c1': {'ok': True, 'v': k / 10, 'ago': None}}} for k in range(207)]
+ASK = {'logic': 'all', 'need': 1, 'conds': [{'id': 'c1', 'i': 'I13', 'f': 'n1', 'op': 'lt', 'v': 40, 'v2': None, 'n': 1, 'p': {'period': 2}, 'sh': 0, 'br': '', 'two': 0, 'pick': '', 'tf': 'daily'}],
+       'uni': {'only': [], 'idx': [], 'sec': [], 'ind': [], 'grp': [], 'cap': [None, None], 'adv': None, 'price': None, 'stale': False, 'brk': False, 'radar': {}, 'radar_min': None}}
+WORDS = {'conds': [{'id': 'c1', 'text': 'RSI 14 below 40', 'head': 'RSI', 'kind': 'number', 'unit': '', 'tf': 'daily'}], 'rank': None, 'stocks': []}
+DATES = {'price': '2026-12-23', 'broker': '2026-12-23', 'patterns': {}}
+BY = {'model': 'm/x', 'name': 'Model', 'level': 'high', 'ms': 900, 'usd': .0006, 'tries': 1}
+LEFT_OUT = "Bagian 'di luar std band' tidak ada di data."
+START = {'on': True, 'models': [{'id': 'm/x', 'name': 'Model', 'levels': ['high'], 'level': 'high', 'price': None}], 'prices_at': '2026-12-27T00:00:00Z', 'dates': DATES, 'total': 900, 'longest': 600}
+
+
+def answer(q):
+    if 'yang dipakai' in q:
+        return {'kind': 'explain', 'language': 'id', 'by': BY, 'items': [], 'plain': False,
+                'used': {'ask': ASK, 'words': WORDS, 'how': [{'n': 'RSI', 'text': 'RSI length: 14 · Timeframe: 1D'}], 'not': ['Standard Deviation']}}
+    return {'kind': 'screen', 'language': 'id', 'by': BY, 'note': LEFT_OUT if 'std' in q else '', 'ask': ASK, 'words': WORDS, 'dates': DATES,
+            'answer': {'rows': ROWS, 'match': len(ROWS), 'eligible': 900, 'total': 900}}
+
+
+def serve(route):
+    path, req = urlsplit(route.request.url).path, route.request
+    if path.startswith('/api/'):
+        if path.endswith('/start'):
+            return route.fulfill(json=START)
+        if path.endswith('/ask'):
+            return route.fulfill(json=answer(json.loads(req.post_data)['q']))
+        if path.endswith('/session'):
+            return route.fulfill(json={'csrf': 'x', 'authenticated': True})
+        return route.fulfill(json={'items': []} if path.endswith('/history') else [] if path.endswith('/names') else {})
+    f = STATIC / path.lstrip('/')
+    f = f / 'index.html' if path.endswith('/') else f
+    return route.fulfill(body=f.read_bytes(), content_type=mimetypes.guess_type(f.name)[0] or 'application/octet-stream') if f.is_file() else route.fulfill(status=404)
+
+
+@pytest.fixture(params=[(1440, 900), (390, 844)], ids=['desktop', 'phone'])
+def page(request):
+    if not (STATIC / 'ai_screener-app/index.html').is_file():
+        pytest.skip('the page is not built (cd apps/edge-bff/ai_screener && npm run build)')
+    with playwright.sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True)
+        try:
+            p = browser.new_page(viewport={'width': request.param[0], 'height': request.param[1]})
+            p.errors = []
+            p.on('pageerror', lambda e: p.errors.append(str(e)))
+            p.route('**/*', serve)
+            p.goto('http://edge.test/ai_screener-app/')
+            yield p
+            assert not p.errors, p.errors
+        finally:
+            browser.close()
+
+
+def ask(p, q):
+    n = p.locator('.an .by').count()
+    p.fill('.cp textarea', q)
+    p.press('.cp textarea', 'Enter')
+    p.wait_for_function('n => document.querySelectorAll(".an .by").length > n', arg=n)
+
+
+MEASURE = """() => { const w = document.querySelector('.lw'), box = w.querySelector('.rt').getBoundingClientRect(), head = w.querySelector('th').getBoundingClientRect(), all = [...w.querySelectorAll('tr[data-t]')],
+  seen = all.filter(r => { const b = r.getBoundingClientRect(); return b.bottom > head.bottom + 1 && b.top < box.bottom - 1 }); return { drawn: all.length, first: seen[0].dataset.t, last: seen.at(-1).dataset.t,
+  over: Math.abs(seen[0].getBoundingClientRect().top - head.bottom), under: Math.abs(seen.at(-1).getBoundingClientRect().bottom - box.bottom), widths: [...w.querySelectorAll('th')].map(c => c.offsetWidth).join(), wide: w.querySelector('.rt').scrollWidth - w.querySelector('.rt').clientWidth } }"""
+
+
+def test_all_the_rows_of_an_answer_open_in_a_window_of_their_own(page):
+    ask(page, 'RSI di bawah 40')
+    shown = page.locator('.an tr[data-t]').count()
+    assert shown < 10
+    page.click('[data-a="all"]')
+    page.wait_for_selector('.lw tr[data-t]')
+    page.wait_for_timeout(300)                                    # the window has faded in, its rows are fitted
+    m = page.evaluate(MEASURE)
+    assert page.locator('.lw .xw-t').inner_text() == '207 stocks' and m['drawn'] < 60, m
+    assert m['over'] < 1.5 and m['under'] < 1.5 and m['wide'] <= 0, f'no row is cut at the window\'s foot (UI_TABLES_LAYOUT.md T2): {m}'
+    # to the end: the rows in view alone are drawn, the columns keep their widths
+    page.evaluate("() => { const r = document.querySelector('.lw .rt'); r.scrollTop = r.scrollHeight }")
+    page.wait_for_timeout(150)
+    end = page.evaluate(MEASURE)
+    assert end['last'] == ROWS[-1]['t'] and end['drawn'] < 60 and end['widths'] == m['widths'], end
+    # a search in the codes and the names, one that finds nothing, and the first Esc clears it
+    page.fill('.lw input', 'properti')
+    page.wait_for_timeout(100)
+    assert page.locator('.lw [role="status"]').inner_text() == '69 of 207 stocks'
+    page.fill('.lw input', 'zzz')
+    assert 'No stock of this list has “zzz”' in page.locator('.lw-0').inner_text() and page.locator('.lw tr[data-t]').count() == 0
+    page.press('.lw input', 'Escape')
+    page.wait_for_function("() => document.querySelectorAll('.lw tr[data-t]').length > 5")
+    # a head sorts, and the head keeps the focus; the table behind takes the order when the window closes
+    page.click('.lw th [data-s="c:c1"]')
+    page.click('.lw th [data-s="c:c1"]')
+    page.wait_for_timeout(100)
+    top = page.evaluate(MEASURE)['first']
+    assert top in (ROWS[0]['t'], ROWS[-1]['t']) and page.evaluate("() => document.activeElement.dataset.s") == 'c:c1'
+    page.keyboard.press('Escape')
+    page.wait_for_selector('.lw', state='detached')
+    assert page.locator('.an tr[data-t]').count() == shown and page.locator('.an tr[data-t]').first.get_attribute('data-t') == top
+    assert page.evaluate("() => document.activeElement.dataset.a") == 'all'
+
+
+def test_what_was_left_out_stays_said_and_what_was_used_is_told_whole(page):
+    ask(page, 'RSI di bawah 40')
+    ask(page, 'RSI yang di luar std band')                        # the same conditions: said, and the part that is not in the data as well
+    last = page.locator('.an').nth(-1).locator('p').first.inner_text() if page.locator('.an').nth(-1).locator('p').count() else ''
+    assert last.startswith('Saya hitung lagi dengan 1 syarat yang sama.') and LEFT_OUT in last, last
+    ask(page, 'standar deviasi yang dipakai apa?')
+    text = page.locator('.an').nth(-1).inner_text()
+    assert text.startswith('Standard Deviation tidak dipakai di hasil di atas. Yang dipakai hanya satu syarat ini.') and 'RSI length: 14 · Timeframe: 1D' in text, text

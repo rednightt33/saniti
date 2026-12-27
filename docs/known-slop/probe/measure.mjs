@@ -216,6 +216,16 @@ export function measure(opts = {}) {
     const off = Math.max(...lines.map(l => Math.abs(l.left - lines[0].left)));
     if (off > 1.5) add('KS-36', 'control-row-lines-apart', 'fail', el, off, lines.map(l => l.items.map(x => textOf(x.k).slice(0, 14) || label(x.k)).join(' + ')).join(' / '));
   }
+  /* a bar of filters (six controls or more side by side) on two lines on a laptop or a desktop (ERRORS M1511, the user 2026-12-27: "jangan sampai tumpang
+     tindih atas bawah begini ya"): what is in it gives way first, in an order that was designed. A fact to judge: a bar of many choices may be two lines by design */
+  if (innerWidth >= 1152) for (const el of all) {
+    const s = getComputedStyle(el);
+    if (!s.display.includes('flex') || s.flexDirection.startsWith('column')) continue;
+    const kids = [...el.children].filter(visible).filter(inFlow);
+    if (kids.filter(k => k.matches('button,select,[role="button"]')).length < 6) continue;
+    const lines = linesOf(kids);
+    if (lines.length > 1) add('KS-36', 'filter-bar-on-two-lines', 'look', el, lines.length, lines.map(l => l.items.map(x => textOf(x.k).slice(0, 14) || label(x.k)).join(' + ')).join(' / '));
+  }
   for (const g of all) {
     const s = getComputedStyle(g);
     if (!s.display.includes('flex') || s.flexDirection.startsWith('column')) continue;
