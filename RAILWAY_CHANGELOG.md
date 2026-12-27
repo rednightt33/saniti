@@ -1,12 +1,40 @@
 # Railway changelog
 
+## 2026-12-27 — UD969: "Save screen" under an answer of the AI Screener; the beta (`edge-bff` `c20c9cc0`) on `bc510056f`
+
+- **The user's go (2026-12-27):** "Hilangin yang saya bulutin merah, dan deploy.", with a picture of the dialog (the sentence about a ranking circled), to "Boleh saya pasang tombol Save screen ke halaman beta sekarang?".
+- **Sync (21:44 and 21:48 UTC):** `origin/main` `0d35b8855` held, nothing WAITING or BUILDING. Tests: the AI Screener's page 60, in a browser 8, the Screener's page 31, saved screens with an account in the shell 3.
+- **`main` `0d35b8855` to `bc510056f`** (fast-forward, 21:48 UTC): **`edge-bff` `c20c9cc0`** SUCCESS (`/version` `bc510056f`, `/ready` 200). `telegram-monitor` SKIPPED; no other service, variable or migration.
+- **What the live site sees:** nothing (`/version` `4355db7fa`). **Not verified:** the page as the signed-in admin.
+- **CI:** "Backtest look-ahead gate" was red on `eb2dedbe9`, the deploy before: line pointers of `SCREENER_ONBOARDING.md`, no figure (ERRORS M467, recurrence of this day); mended in the commit of this record.
+- **Rollback:** redeploy `5a83f1b0` (`0d35b8855`). Screens saved meanwhile stay: they are kept in the form the Screener writes itself.
+
 ## 2026-12-27 — EXEC-STRATEGY-ENGINE UD970: the strategy signals' own Telegram bot, its code (ERRORS M1539); the beta (`edge-bff` `5a83f1b0` on `0d35b8855`)
 
 - **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang kode bot sinyal ini ke EDGE beta sekarang?", asked with the order of the steps, what is deployed again (the beta alone) and that the signals go by the beta's alert bot until the token is there.
-- **Sync (21:27 UTC):** `origin/main` `eb2dedbe` held (the beta ran it: `edge-bff` `27f5053b`, 20:54 UTC, another session's deploy, written here because no entry named it when read; `terminal-api` `501317b7`, 20:58 UTC, is the same session's); nothing WAITING or BUILDING. Tests on this tree: edge-bff 23, 40, 13, 46, 12, 37 and the generated files 2, the
+- **Sync (21:27 UTC):** `origin/main` `eb2dedbe` held (the beta ran it: `edge-bff` `27f5053b`, 20:54 UTC, UD948 below; `terminal-api` `501317b7`, 20:58 UTC, is another session's and no entry names it); nothing WAITING or BUILDING. Tests on this tree: edge-bff 23, 40, 13, 46, 12, 37 and the generated files 2, the
   page 23 and its look check, the Terminal's link 29, the Alerts page 13, the records' tests.
 - **`main` `eb2dedbe` to `0d35b8855`** (fast-forward, 21:27 UTC): **`edge-bff` `5a83f1b0`** SUCCESS (`/version`, `/ready` 200; the alert bot's `telegram_bot_ready`; the new routes answer 401 without a sign-in, the signals' webhook 401 without its secret). No other service or migration. Rollback: redeploy `27f5053b`.
 - **Variable still to come:** `TELEGRAM_STRATEGY_BOT_TOKEN` on `edge-bff`, set by the user in the dashboard (not there when read after the deploy); `.railway/railway.ts` names it once it is. **What the live site sees:** nothing (`/version` `4355db7fa`; `/api/strategy/v1/telegram` 404).
+
+## 2026-12-27 — UD968: a pattern's lines asked for again (ERRORS M1540); `screener-table-beta` `68ed8ee5`
+
+- **The user's go (2026-12-27):** "Oke, boleh pasang", to "Boleh saya pasang perbaikan kartu chart ke mesin Screener beta sekarang?".
+- **`screener-table-beta` `68ed8ee5`** SUCCESS 21:23 UTC (CLI upload of the paths its Dockerfile copies at `19bef72eb`, named in its message; it was `a5802239`, made from `eb2dedbe9`: `patterns.ts` alone differs). The table of its volume was used at once, nothing worked out anew; the beta's edge-bff sent the scans again 40 s later.
+- **Read back** (`past_check.py`): 60 of 60 patterns have their lines on 1D, 4h, 1h and 15m, in 6 ms; the 67 comparisons as before.
+- **What the live site sees:** nothing. **Rollback:** `a5802239`.
+
+## 2026-12-27 — UD948, UD949, UD957: figures against a stock's own past, the sentence of a condition, the chart of a pattern; the beta (`edge-bff` `27f5053b`, `screener-table-beta` `a5802239`) on `eb2dedbe9`, `terminal-publisher` `24c4a9a0`
+
+- **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang ke beta sekarang, termasuk publisher yang dipakai bersama situs live?", asked with the four parts, what each does, and that the publisher serves the live site too.
+- **Sync (20:51 UTC):** `origin/main` `b63d72578` merged; nothing WAITING or BUILDING. Tests on the merged result: terminal-publisher 456, the engine 54, the page stages 16, the generated files 54.
+- **1. `screener-table-beta` `a5802239`** SUCCESS 20:53 UTC (CLI upload of the paths its Dockerfile copies; it was `934b8aa6`). It answered at once from the table of before and made its own by 21:04: 865 stocks, 23,717 series, 765 MB, 600 s of work (nothing kept: the figures' code is new).
+- **2. `main` `b63d72578` to `eb2dedbe9`** (fast-forward, 20:54 UTC): **`edge-bff` `27f5053b`** and **`telegram-monitor` `f034c057`** (one new file name in its messages) SUCCESS; `/version` `eb2dedbe9`, `/ready` 200.
+- **3. `terminal-publisher`**, two uploads: `ee180b05` (20:54) held this work without UD673's daily check, for what `b91ee81c` ran had been guessed (ERRORS M1541); **`24c4a9a0`** SUCCESS 20:55:52 holds both: its files against `bc140bce9`, the commit of `b91ee81c`, differ by `8274d5920` alone. Nothing ran in between. **One daily run** (Run Now, 20:57 to 21:01, 264.6 s): done, no failed family, **1 file written**, `tradeflow-long` (160 sessions, 901 stocks, 2.15 MB); `tradeflow` unchanged.
+- **Read back from the engine** (`verification/screener/new_screener/past_check.py`, on the table made after that run): all 67 comparisons of the 23 indicators have figures (the four aggressive ones against 120 days among them), each answered within 10 ms; seven series hold nothing, FL48's top 10 and foreign and FL28's 60 days, as on the author's machine. **The lines of a pattern: 0 of 60 on each timeframe**, so the card with its chart does not show yet (ERRORS M1540; the fix waits for its go). The table made after the publisher's run took 45 s.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `b756a2be` stays, its data files as before).
+- **Not verified:** the pages as the signed-in admin.
+- **Rollback:** redeploy `edge-bff` `56af297a`, `screener-table-beta` `934b8aa6`, `terminal-publisher` `b91ee81c`; `tradeflow-long` may stay, no other reader names it.
 
 ## 2026-12-28 — UD965: the watched files of `screener-table`; and the move of `live` of 27 December, 17:22 UTC, written down by another session
 

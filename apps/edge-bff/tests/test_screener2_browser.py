@@ -188,6 +188,21 @@ def test_paid_has_every_ready_made_screen_its_own_conditions_and_its_number_of_s
     assert wrong == []
 
 
+def test_a_screen_saved_from_an_answer_of_the_ai_opens_as_that_screen(site, chromium, store):
+    """UD969: the AI Screener names the screen it saved; the page opens it under its name, unchanged, and one deleted since opens by its conditions."""
+    page, frame, asked, wrong = opened(chromium, site, store, 'ana', 'paid')
+    cond = "{ id: 'c1', i: 'I13', f: 'n1', op: 'lt', v: 100, n: 1, p: {}, br: '' }"
+    for mine, want in (('s1', ['Oversold', 's1', False]), ('gone', ['From a question', None, True])):
+        frame.locator('#app').evaluate("(e, mine) => { localStorage.setItem('scrn.saved', JSON.stringify([{ id: 's1', name: 'Oversold', when: '27 Dec', d: { logic: 'all', need: 1, cards: [%s], uni: { adv: 1, price: 50 } } }]));"
+                                       " sessionStorage.setItem('scrn.open', JSON.stringify({ at: Date.now(), mine, name: 'From a question', logic: 'all', need: 1, conds: [%s], uni: {} })); location.reload() }" % (cond, cond), mine)
+        page.wait_for_timeout(300)
+        frame.locator('#app[data-ready="1"]').wait_for(state='attached', timeout=9000)
+        frame.locator('#condList .cd').first.wait_for()
+        assert frame.locator('#app').evaluate("() => { const S = window.__p.S; return [S.name, S.src && S.src.id, S.dirty] }") == want
+        assert frame.locator('tr[data-tk]').count() > 0
+    assert wrong == []
+
+
 def test_conditions_joined_in_part_and_stocks_left_out(site, chromium, store):
     """UD946 (the user 2026-12-27: "Bangun keduanya", "Pakai pilihan A"): the button + Or, the box of a group, Exclude in a list, None for the Radar."""
     page, frame, asked, wrong = opened(chromium, site, store, 'pio', 'paid')
