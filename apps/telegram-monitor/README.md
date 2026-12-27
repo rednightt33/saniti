@@ -81,6 +81,10 @@ list and 10 questions. It never starts the IDX publisher.
 wrong: no live price for 60 s (or an exchange with five coins or more for 15 minutes), its end, and a daily check (08:20 WIB) that
 found Redis unlike the database. `parse_asset_live` accepts only its fixed shapes. A clean day sends nothing.
 
+`Asset_Derivatives_Live` (EXEC-ASSET-DERIVATIVES, the user 2026-12-27: "Ok, setuju ini nanti sekalian") is asked by `asset-derivative-feed` when nothing came from
+Binance for 2 minutes, no open interest or long/short from TradingView for 20, or nothing could be stored for 15, and by `asset-redis-worker` when that service gave no
+heartbeat for 5 minutes; each once, and once more when it is back. `parse_asset_derivatives` accepts only its fixed shape.
+
 `Asset_Publish` (EXEC-CRYPTO-PAGES, UD706, the user 2026-12-25: "Setuju semua usulan") is asked by `asset-publisher` only when its
 hourly run is in trouble: `failed` (the run raised; the error's class name, since when, how many runs in a row; at most one
 message in six hours), `late` (no run ended for three hours or more: it was left out or did not start), and `recovered` (it
