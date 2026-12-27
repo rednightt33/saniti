@@ -1,5 +1,13 @@
 # Database changelog
 
+## 2026-12-27 — UD671: twelve more intraday sessions on the daily scale, three of the first twenty put back (ERRORS M1477, M1499)
+
+- **The user's go (2026-12-27):** "Perbaiki 25 hari", to "Perbaiki juga 25 hari itu?".
+- **`price_stock_idx_intraday`**, `verification/price_gap_0917/jobs/intraday_scale_job.py`, dry run, then written 13:14 UTC: 12 sessions (137 bars). 13 of the 25 refused (`daily_is_off` 12, `judge_unclear` 1): their intraday bars are right and the daily candle is not. **Put back** as they were before the write of 12:25 UTC (103 bars): PUDP 2024-06-28, WGSH 2026-03-31, SPMA 2026-07-03, for the same reason. The rows replaced: `migration_archive.index_feature_rows`, snapshot `d77e1a50-1b93-4a76-a935-b836d609678e`.
+- **The features:** 26 series calculated again (Feature 01 intraday 89,973 rows, Feature 04 intraday 126,769), none failed.
+- **Read back, all 45 sessions of the two rounds:** 29 equal their daily candle in high, low and close; 16 differ by the factor of a wrong daily candle, not written (UD672).
+- **Logs:** `verification/new_listings_20261227/scale2_dry.log`, `scale2_apply.log`.
+
 ## 2026-12-27 — UD938: the AI Screener's search history, each person's own (`edge_bff.ai_screener_history`)
 
 - **The user's go (2026-12-27):** "Pasang ke beta", to "Mau saya pasang semuanya ke beta sekarang?", asked with the new table named.
