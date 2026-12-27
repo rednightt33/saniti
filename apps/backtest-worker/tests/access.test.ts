@@ -16,6 +16,7 @@ import type { Config } from '../src/config.ts';
 import { WorkerError, toApiError } from '../src/errors.ts';
 import { testItems } from '../src/grammar.ts';
 import { contextGrants } from '../src/server.ts';
+import { beyondFace } from '../../edge-bff/screener/src/core/served.ts';
 import { checkRequest, checkSignalsRequest } from '../src/validate.ts';
 import type { References } from '../src/validate.ts';
 
@@ -344,4 +345,18 @@ test('a stop line outside allow is refused by the plan alike for a known and an 
   };
   assert.deepEqual(answer('I13'), answer('I999'));
   assert.equal((answer('I13') ?? [])[0], 'CAPABILITY_REQUIRED');
+});
+
+/* UD666: context.served over the grants, and a request held to the face (screener core served.ts) */
+test('context.served: read with the grants, a wrong one refused; a card or a grammar test asking for more than the face is found by its place', () => {
+  const allow = Object.fromEntries(ALLOW_KINDS.map(k => [k, '*']));
+  assert.deepEqual(contextGrants({ allow, served: ['I54'] }).served, ['I54']);
+  assert.equal('served' in contextGrants({ allow }), false);
+  for (const served of ['I54', ['I13'], ['I54', 'I54']]) assert.throws(() => contextGrants({ allow, served }), (e: { code: string; field: string }) => e.code === 'INVALID_CONTEXT' && e.field === 'context.served');
+  const card = (over: object) => ({ entry: { conditions: [{ id: 'a', kind: 'indicator', indicator: 'I54', lhs: { type: 'output', output: 'back_in_any' }, op: 'crosses_above', rhs: { type: 'value', value: 0.5 }, ...over }] } });
+  assert.equal(beyondFace(card({}), '', ['I54']), null);
+  assert.equal(beyondFace(card({ params: {} }), '', ['I54']), null);
+  assert.equal(beyondFace(card({ params: { ma_length: 26 } }), '', ['I54'])!.field, 'entry.conditions[0].params');
+  assert.equal(beyondFace(card({ rhs: { type: 'output', output: 'upper_z' } }), '', ['I54'])!.field, 'entry.conditions[0].rhs.output');
+  assert.equal(beyondFace(card({ params: { ma_length: 26 } }), '', []), null, 'the holder of the original');
 });

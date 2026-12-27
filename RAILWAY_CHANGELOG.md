@@ -1,5 +1,27 @@
 # Railway changelog
 
+## 2026-12-26 — EXEC-REFINE-23DEC UD666 (ERRORS M1463, M1464): EDGE Volatile by its public face in the Screener, the Backtest and Alerts; backtest-worker `87cc524d`, the beta (`edge-bff`) on `bbbea72cc`
+
+- **The user's words (2026-12-26):** "ya", to "Boleh saya pasang ke beta sekarang, termasuk layanan Screener dan Backtest?", asked with what it reaches (the beta's page, the two workers the live site shares).
+- **Sync:** `origin/main` `ef91f1f82`; while the worker was uploaded another session pushed `48c55403c` (records and the new Screener's mockup script, no service), merged as `bbbea72cc`; the targeted tests on the merge. Nothing WAITING or BUILDING.
+- **backtest-worker `87cc524d`** SUCCESS 21:26 UTC (it was `c29ce1af` of 2026-12-25, asleep): a CLI upload of the Dockerfile's 13 paths of `1f04ee8c9` (`railway up --path-as-root --detach`, `RAILWAY_TOKEN` unset), started here once before; `engine_version` `2fbf27617102c146`, the approved one (`scripts/screener/backtest_worker_baseline.json`). It adds `context.served` and carries `main`'s newer registries and pattern engine. No variable changed. Rollback `c29ce1af`.
+- **`main` `48c55403c` → `bbbea72cc`** (fast-forward, 21:27 UTC): **`edge-bff` (the beta) `bf1cf5f0`** SUCCESS (`/version` `bbbea72cc`), **screener-worker `0b64e33a`** SUCCESS (its catalog on the publication of 20:19 UTC), pattern-worker `a91cfd3e` SUCCESS (the engine `cp-323c5731059472d1`, now the one `catalog/chart_patterns.json` names); telegram-monitor SKIPPED. No migration, no variable. Rollback: `008be4ed`, `93c56903`, `bb4dd8cd`.
+- **Read back:** the public files of the Terminal, the Backtest, Alerts and the Screener on the beta are the tested build, byte for byte, and hold none of the original's words; the catalog refuses a visitor (401); `/ready` 200. Not read back: a page as a signed-in user, and a paid account's view (no such account on the beta).
+- **What the live site sees:** nothing (`6c739f7fc`): it does not send `context.served`, so the two workers answer it as before.
+
+## 2026-12-26 — EXEC-REFINE-23DEC UD664, UD665 (ERRORS M1461, M1462): EDGE Volatile's Market temperature, Net Flow Streak's Blocks, the EDGE mark; terminal-api `660ba7c5`, terminal-publisher `4bd74ea6` with one daily run, the beta (`edge-bff`) on `ef91f1f82`
+
+- **The user's words (2026-12-26):** "Pasang ke beta", to "Boleh saya pasang EDGE Volatile, Blocks, dan logo EDGE ke beta sekarang, termasuk menjalankan penerbit data satu kali?", asked with what it reaches.
+- **Sync:** `origin/main` `d4d8bd200` (another session's Leaderboard deploy, the beta on `0d744800e`) merged as `b768d316f`; conflicts in records only, both sides kept. Nothing WAITING or BUILDING.
+- **terminal-api `660ba7c5`** SUCCESS 20:12 UTC: a CLI upload of `git archive b768d316f apps/terminal-api` without its tests (`railway up --path-as-root --detach`, `RAILWAY_TOKEN` unset); it adds the page family `volatile`. It serves the beta only. Rollback `52798655`.
+- **terminal-publisher `4bd74ea6`** SUCCESS 20:13 UTC: the same way; it adds `volatile.py` and its call. No variable changed. Rollback `359d5fad`.
+- **One daily run** (Run Now): 161.6 s, `done`, **1 file written**: `v1/volatile/volatile-levels` (0.26 MB, 891 stocks, to 2026-12-23); nothing else changed, no family failed.
+- **`main` `d4d8bd200` → `b768d316f`** (20:20 UTC): **edge-bff `b6453437` FAILED** in the image build (ERRORS M1462); the beta kept running `de037f97`. screener-worker `93c56903`, pattern-worker `bb4dd8cd` and telegram-monitor `36c51ce8` SUCCESS (rollback: the deployment before each).
+- **`main` `b768d316f` → `ef91f1f82`** (20:23 UTC, the missing files copied): **`edge-bff` (the beta) `008be4ed`** SUCCESS (`/version` `ef91f1f82`). No migration, no variable. Rollback `de037f97`.
+- **Not deployed:** backtest-worker: no figure and no rule it reads changed (`check_backtest_untouched.mjs` OK); its next upload carries the new registries.
+- **Read back:** the public Terminal's script and stylesheet on the beta are the tested build, byte for byte, with none of EDGE Volatile's settings or its original words; the two new routes refuse a visitor (401); `/ready` 200. The run's shares of 23 December, 0.71 % oversold and 1.43 % overbought of 280 liquid stocks, are the agreed mockup's. Not read back: the page as a signed-in user.
+- **What the live site sees:** nothing new (`6c739f7fc`); the publisher and the three workers it shares only gained files and code.
+
 ## 2026-12-26 — EXEC-LEADERBOARD LB-SCOPE (UD952, ERRORS M1470): "Follow toolbar" and the rank chart's range; terminal-publisher `359d5fad` with one daily run, broker-pnl-worker `4d373ea1`, the beta (`edge-bff`) on `0d744800e`
 
 - **The user's words (2026-12-27 WIB):** "deploy yang ada dulu, kemudian siapkan untuk bangun keduanya.", to "Mau saya bangun keduanya dulu, atau deploy yang sudah jadi ke beta?", asked with what it reaches: the publisher, the worker, then the beta's page; the live site does not show the Leaderboard.
@@ -26,6 +48,13 @@
 
 - **`main` `33932b638` → `eedb74ce8`** (pushed by the session of `claude/compassionate-sagan-4yiuze`, 18:32:23 UTC): `edge-bff` (the beta) `cb91709e`, `pattern-worker` `181bf409` and `screener-worker` `1110ca47`, read from Railway and `/version` afterwards. That session wrote no entry by 19:59 UTC; the words of the user for it, its tests and its read-back are not known here. Rollback: redeploy `4da5a86d` (edge-bff), and the deployment before each of the two workers.
 - **What the live site sees:** the shared screener-worker runs that commit (pattern-worker is not asked by the live site yet, `LIVE_PROMOTION.md`); `edge-bff-live` unchanged (`6c739f7f`).
+
+## 2026-12-26 — UD663: the corrected test of Corporate Actions on `main`; the beta (`edge-bff`) on `33932b638`
+
+- **The user's words (2026-12-26):** "Kirim setelah lulus", after being told that `main`'s backend tests were red on a new test and that the push may deploy the beta again with the same content. Beta only; the live site does not change.
+- **Before:** on the session branch at `c2a50545b` the backend tests (both halves of edge-bff, which had not started on `2617d1e3a`), the look-ahead gate, the generated files, the record statuses and the image passed.
+- **Sync:** `origin/main` `e15b976fb` (another session's UD942, the beta on `54060ab99`) merged and tested with; nothing WAITING or BUILDING.
+- **`main` `e15b976fb` → `33932b638`** (fast-forward, 18:30:12 UTC): **`edge-bff` (the beta) `4da5a86d`** SUCCESS (`/version` `33932b638`). A test and records only: no product code beside what the beta ran. No variable, no migration. Rollback: redeploy `7df7a8c5`.
 
 ## 2026-12-26 — UD942 (ERRORS M1460): a click on the Foreign × Domestic window's map selects the point the hover names; the beta (`edge-bff`) on `54060ab99`
 

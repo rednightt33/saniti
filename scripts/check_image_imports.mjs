@@ -180,6 +180,9 @@ export function checkBuildStages(dockerfile) {
       }
       if (!SRC.test(file)) continue;
       const code = readFileSync(join(ROOT, st.files.get(file)), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+      // ERRORS M1462: a file the page's own config reads from the disk is no import, so this walk cannot tell whether the stage holds it
+      if (/^vite\.config\./.test(posix.basename(file)) && /\b(readFile|readdir)(Sync)?\s*\(/.test(code))
+        missing.push({ file: st.files.get(file), from: st.files.get(file), why: 'it reads a file from the disk, which this check cannot follow: import the file instead' });
       const specs = new Set();
       for (const re of BUILD_SPEC) for (const m of code.matchAll(re)) specs.add(m[1].replace(/\?.*$/, ''));
       for (const spec of specs) {

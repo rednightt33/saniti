@@ -40,6 +40,7 @@ import { pathToFileURL } from 'node:url';
 import type { Availability, CatalogPreset, CatalogTimeframe, Definition, Grouping } from '../../edge-bff/screener/src/core/contract.ts';
 import { WORKER_KEY_HEADER, WORKER_OWNER_HEADER, WORKER_OWNER_TAG } from '../../edge-bff/screener/src/core/contract.ts';
 import { METRICS_CATALOG } from '../../edge-bff/screener/src/core/catalog.ts';
+import { withoutSettings } from '../../edge-bff/screener/src/core/served.ts';
 import type { MetricsCatalog, PresetDefinition } from '../../edge-bff/screener/src/core/catalog.ts';
 import { tailLength } from '../../edge-bff/screener/src/core/metrics.ts';
 import type { TickerBars } from '../../edge-bff/screener/src/core/metrics.ts';
@@ -581,7 +582,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): WorkerApp {
       const n = await engine.normalize(e.definition, forPlan(s, limitsOf(e)));
       gate(n.normalized, e);                                     // P5 (K8 b) admins-only flow versions; Phase 3b allow
       // versions (additive): the registries the definition was checked against, so edge-bff stores them with the item
-      return sendJson(res, 200, { valid: true, definition_hash: n.hash, normalized: n.normalized, versions: { ...s.desc.versions } });
+      return sendJson(res, 200, { valid: true, definition_hash: n.hash, normalized: e.served?.length ? withoutSettings(n.normalized) : n.normalized, versions: { ...s.desc.versions } });
     }
     if (path === '/v1/run') {
       allow('POST');

@@ -251,7 +251,7 @@ function stat(c: Card): { txt: string; cls: string } {
   if (!condReady(c)) return { txt: 'Check fields', cls: 'warn' };
   if (!c.on) return { txt: 'Off', cls: 'neu' };
   const tk = S.sigTicker, t = DATA[tk] ? DATA[tk].dates : [];
-  const s = signalsFor(tk).series.find(x => x.c === c)?.s;
+  const s = DATA[tk] ? signalsFor(tk).series.find(x => x.c === c)?.s : undefined;      // ERRORS M1463: the stock's prices not here yet, or refused
   if (!s) return { txt: c.type === 'test' ? 'computed on the server' : '—', cls: 'neu' };
   let on = 0, n = 0;
   for (let a = 1; a < t.length; a++) if (inRange(t, a)) { n++; if (s[a]) on++ }

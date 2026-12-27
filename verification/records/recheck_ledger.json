@@ -58960,6 +58960,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1263"
   },
   {
+   "key": "errors/M1264",
+   "finding_id": "M1264",
+   "title": "The new Screener's mockup, which every look check reads, no longer opened",
+   "errors": [
+    "M1264"
+   ],
+   "finding": "ERRORS M1264 symptom.",
+   "fix_note": "verification/screener/new_screener/build.mjs",
+   "author_test": "By its author only: checks.cjs round, gates.cjs look, rows and zoom on ef91f1f82.",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "fix_commits": [
+    "d2fa47ecf"
+   ],
+   "status": "waiting",
+   "from": "fix",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1264"
+  },
+  {
    "key": "errors/M1430",
    "finding_id": "M1430",
    "title": "A Loose Screen stores nothing",
@@ -60538,6 +60563,201 @@
     "2df8fb494"
    ],
    "evidence": "ERRORS_AND_SOLUTIONS.md M1460"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "beta",
+   "from": "feature",
+   "status": "to_check",
+   "key": "feature/UD665-blocks",
+   "finding_id": "UD665-blocks",
+   "area": "Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665)",
+   "title": "Net Flow Streak: Blocks, the fifth Plot choice",
+   "finding": "Check on the beta (Terminal, BBRI and a stock with long streaks): Settings, Plot, Blocks draws one block per run of net buying (upper lane, soft green) or net selling (lower lane, soft red), as wide as the run; the figure in the legend equals the Histogram's on every day; the lanes are named Buy and Sell on the axis; zoom, pan, a colour of one's own, a hidden indicator, a reload and a saved layout keep it.",
+   "fix_commits": [
+    "1d4c6257f"
+   ],
+   "fix_note": "terminal/src/app/stripSeries.ts blocks, runsOf; flowRegistry.json FL26 plot",
+   "author_test": "strip_blocks.test.ts 5; browser pictures beside the mockup at 1440",
+   "recheck_action": "Compare Blocks with Histogram on the same stock day by day; 1440 and 390 px; weekly and monthly.",
+   "evidence": "EXEC.md UD665"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "beta",
+   "from": "feature",
+   "status": "to_check",
+   "key": "feature/UD665-mark",
+   "finding_id": "UD665-mark",
+   "area": "Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665)",
+   "title": "The EDGE mark beside the names of EDGE's own indicators in three lists",
+   "finding": "Check on the beta: in the Terminal's Indicators window, the Screener's and the new Screener's Add a condition window the EDGE mark stands right after the name of every indicator of the EDGE group (I67 in the new Screener too, named 3-Timeframe Momentum) and of no other, in every group and in a search.",
+   "fix_commits": [
+    "1d4c6257f"
+   ],
+   "fix_note": "apps/edge-bff/shared/edge-mark.ts by the registries' collections",
+   "author_test": "edge_mark tests in both builds; measured gap and middle in the browser",
+   "recheck_action": "Open the three lists at 1440 and 390 px, light and dark.",
+   "evidence": "EXEC.md UD665"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "beta",
+   "from": "feature",
+   "status": "to_check",
+   "key": "feature/UD664-temperature",
+   "finding_id": "UD664-temperature",
+   "area": "Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665)",
+   "title": "EDGE Volatile: Market temperature for everyone, the original for the admin",
+   "finding": "Check on the beta: the admin's EDGE Volatile has Display (Original, Market temperature) and Show (Whole market, This stock); a paid account has Show alone and never the dots, bands, settings or words of the original, not in the page's files either (/terminal-app/assets). Whole market: green up the share of liquid stocks oversold, red down overbought, the same on every stock; This stock: a level of 1 to 5 on exactly the days the original's dots are outside the band (green below, red above). Daily, weekly, monthly; intraday says why there is nothing; IHSG and a coin say it is not measured. An account without I54 is refused /api/v1/volatile/market.",
+   "fix_commits": [
+    "a040e0027",
+    "6aee62af7"
+   ],
+   "fix_note": "terminal-publisher/volatile.py, terminal-api page family volatile, edge-bff app/volatile.py, terminal/src/app/heat.ts, shared/release-filter.mjs servedFace and withoutServed",
+   "author_test": "volatile_fixture.json holds the publisher equal to the Terminal's formula; 104,665 levels of the real price file against the study's (150 differ by one level at a limit rounded to three decimals); test_volatile.py on both sides; heat.test.ts",
+   "recheck_action": "Compare This stock with the original's red dots on three stocks; ask the route as a free account; search the public files for the original's words.",
+   "evidence": "EXEC.md UD664; LIVE_PROMOTION.md, A served display"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1461"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "beta",
+   "status": "waiting",
+   "key": "errors/M1461",
+   "finding_id": "M1461",
+   "area": "Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665)",
+   "title": "A pane of one row of cells stood 1.4 times as high as its rows",
+   "finding": "ERRORS M1461 symptom: the Strip form of Net Flow Streak stands in a pane of 85 to 97 px where its title row and cells need 60, and the price chart loses the difference.",
+   "fix_commits": [
+    "1d4c6257f"
+   ],
+   "fix_note": "terminal/src/app/indicators.ts layoutPanes: the open panes counted after the rows-only ones; the resize watch",
+   "author_test": "By its author only: 60 px for Strip and 97 for Blocks measured alone and together",
+   "recheck_action": "Strip and Blocks alone, together and beside RSI; fold one; resize the window; the price chart takes the rest.",
+   "evidence": "ERRORS M1461",
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1462"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "beta",
+   "status": "waiting",
+   "key": "errors/M1462",
+   "finding_id": "M1462",
+   "area": "EDGE: pemasangan halaman (Docker)",
+   "title": "The new Screener's image stage lacked two files its page config read from the disk",
+   "finding": "ERRORS M1462 symptom: edge-bff deployment b6453437 failed with ENOENT /build/terminal/src/data/indRegistry.json from screener2/vite.config.ts, while every local build and the stage guard passed.",
+   "fix_commits": [
+    "ef91f1f82",
+    "e36b0e98c"
+   ],
+   "fix_note": "screener2/vite.config.ts imports the registries; the stage copies them; scripts/check_image_imports.mjs refuses a page config that reads from the disk",
+   "author_test": "By its author only: the page built from the stage's files alone, the guard run on the failed version, the deploy 008be4ed SUCCESS",
+   "recheck_action": "Remove a COPY line of a page stage, and read a file from the disk in a page config: the guard must refuse both.",
+   "evidence": "ERRORS M1462",
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "errors": [],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "beta",
+   "from": "feature",
+   "status": "to_check",
+   "key": "feature/UD666-face",
+   "finding_id": "UD666-face",
+   "area": "Screener, Backtest, Alerts: EDGE Volatile tanpa setelan dan rumus (UD666)",
+   "title": "EDGE Volatile by its public face outside the Terminal",
+   "finding": "Check as an account that is not the admin (or on the live site): the Screener's and the Backtest's Add a condition offer EDGE Volatile with ten conditions (Oversold, Became Oversold, ...), no Customize and no word of an average, a lookback or a Z; a screen and a backtest on it give the same stocks and trades as the admin's at the default settings; no answer and no page file tells a setting, another output or the formula; a request naming a setting or the output distance is refused by its place. The admin on the beta has the original as before.",
+   "fix_commits": [
+    "7ddd55e42",
+    "0c5ed1961"
+   ],
+   "fix_note": "screener/src/core/served.json, app/served.py, screener core served.ts, shared/release-filter.mjs",
+   "author_test": "tests in edge-bff and both workers; the pages looked at on a local site as a customer and as the admin; every page built from its image stage alone",
+   "recheck_action": "Open both windows as a paid account; run one screen and one backtest; read the answers in the browser's network panel.",
+   "evidence": "EXEC.md UD666"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1463"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "beta",
+   "status": "waiting",
+   "key": "errors/M1463",
+   "finding_id": "M1463",
+   "area": "Backtest: jendela Add a condition",
+   "title": "The strategy's list at the right stayed empty without the stock's prices",
+   "finding": "ERRORS M1463 symptom: with the prices of the chosen stock not loaded yet, or refused, adding a condition in the window raises an error and the bar at the right has no title, count or cards.",
+   "fix_commits": [
+    "0c5ed1961"
+   ],
+   "fix_note": "backtest/src/condwin.ts stat",
+   "author_test": "By its author only: the browser with the prices refused",
+   "recheck_action": "Open the Backtest with the price file blocked, add a condition, read the bar at the right.",
+   "evidence": "ERRORS M1463",
+   "from": "fix"
+  },
+  {
+   "run": "",
+   "errors": [
+    "M1464"
+   ],
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "",
+   "execution": "EXEC-REFINE-23DEC",
+   "runs_on": "beta",
+   "status": "waiting",
+   "key": "errors/M1464",
+   "finding_id": "M1464",
+   "area": "Pattern Scan: penanda mesin pola",
+   "title": "The pattern engine's identity file was old after a change of the formula file",
+   "finding": "ERRORS M1464 symptom: the generated-files check fails on ef91f1f82; catalog/chart_patterns.json names cp-8ac68c19e356ff94 while the pattern-worker says cp-323c5731059472d1.",
+   "fix_commits": [
+    "9ab2f04a4"
+   ],
+   "fix_note": "scripts/build_chart_patterns_identity.mjs run again",
+   "author_test": "By its author only: scripts/tests/test_registries_current.py, the four quick checks",
+   "recheck_action": "Compare the file with the chart_patterns field of the pattern-worker's start line.",
+   "evidence": "ERRORS M1464",
+   "from": "fix"
   },
   {
    "fix_note": "",

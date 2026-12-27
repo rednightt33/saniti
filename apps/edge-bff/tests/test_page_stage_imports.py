@@ -77,3 +77,15 @@ def test_the_check_finds_an_import_the_stage_does_not_copy(tmp_path):
     (ctx / 'page/src/main.ts').write_text("import { B } from '../../shared/ok';\nexport const x = B;\n")
     r = run(ctx / 'Dockerfile')
     assert r.returncode == 0, r.stdout + r.stderr
+
+    # ERRORS M1462: the page's config reading a file from the disk is no import; refused, and passes once it is one
+    (ctx / 'page/vite.config.ts').write_text("import { readFileSync } from 'node:fs';\nexport default JSON.parse(readFileSync(new URL(`../other/src/${'a'}.json`, import.meta.url), 'utf8'));\n")
+    r = run(ctx / 'Dockerfile')
+    assert r.returncode == 1 and 'page/vite.config.ts' in r.stdout and 'import the file instead' in r.stdout, r.stdout + r.stderr
+    (ctx / 'other/src/a.json').write_text('{}')
+    (ctx / 'page/vite.config.ts').write_text("import a from '../other/src/a.json' with { type: 'json' };\nexport default a;\n")
+    r = run(ctx / 'Dockerfile')
+    assert r.returncode == 1 and 'other/src/a.json' in r.stdout, r.stdout + r.stderr
+    (ctx / 'Dockerfile').write_text((ctx / 'Dockerfile').read_text().replace('COPY page/ ./', 'COPY other/src/a.json /build/other/src/a.json\nCOPY page/ ./'))
+    r = run(ctx / 'Dockerfile')
+    assert r.returncode == 0, r.stdout + r.stderr

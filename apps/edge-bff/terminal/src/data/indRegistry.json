@@ -4019,7 +4019,58 @@
 "tip": "Jarak harga penutupan dari moving average, dengan pita Z dan desil dari riwayat jaraknya sendiri.",
 "info": "EDGE Volatile mengukur seberapa jauh close dari moving average-nya dalam rupiah. Titik merah berarti jarak itu keluar dari pita rata-rata plus minus Z kali standar deviasi jarak selama periode lookback.",
 "display": "Titik jarak, desil dan pita Z di panel terpisah",
-"position": "Separate indicator pane"
+"position": "Separate indicator pane",
+"served": {
+"req": "C",
+"unit": "percent",
+"outs": [
+{
+"k": "up",
+"label": "Oversold",
+"r": "histogram",
+"role": "histogram",
+"vis": true,
+"w": 1,
+"rule": "",
+"cond": ""
+},
+{
+"k": "dn",
+"label": "Overbought",
+"r": "histogram",
+"role": "histogram",
+"vis": true,
+"w": 1,
+"rule": "",
+"cond": ""
+}
+],
+"params": [
+{
+"k": "show",
+"label": "Show",
+"type": "enum",
+"def": "Whole market",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Whole market",
+"This stock"
+]
+}
+],
+"guides": [
+0.0
+],
+"guideStyle": {
+"color": "#bdbdbd",
+"width": 1,
+"style": "solid"
+},
+"fill": null,
+"tip": "Hijau saat harga jatuh jauh dari biasanya (Oversold), merah saat naik terlalu jauh (Overbought).",
+"info": "Batang hijau ke atas berarti Oversold: harga turun jauh dari kebiasaannya. Batang merah ke bawah berarti Overbought: harga naik jauh dari kebiasaannya. Whole market menunjukkan berapa persen saham likuid yang Oversold dan Overbought hari itu; This stock menunjukkan saham ini saja, dalam lima tingkat. Keduanya bukan tanda beli atau jual.",
+"display": "Batang hijau dan merah di panel terpisah"
+}
 },
 {
 "id": "I55",

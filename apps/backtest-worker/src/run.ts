@@ -66,6 +66,7 @@ import type { Dataset, LoadedTicker, TerminalClient } from './terminal.ts';
 import { hashForm, lineageForm } from './canonical.ts';
 import { checkTest } from './grammar.ts';
 import { checkRequest, checkSignalsRequest, stocksOf } from './validate.ts';
+import { reads } from '../../edge-bff/screener/src/core/served.ts';
 import { applyLimits } from './access.ts';
 import type { Allow, PlanLimits } from './access.ts';
 import type { CheckedRequest, References } from './validate.ts';
@@ -182,7 +183,7 @@ export async function checkPublished(request: BacktestRequest, checked: CheckedR
 /** The run's context besides the request: the prior trials (edge-bff), the rights (P4-P5: from the session; none
     when absent, fail closed), and the plan's items and limits (Phase 3b, access.ts: absent, every item and the worker's
     own limits; the HTTP layer sets them from context.allow and context.limits, internal calls leave them out). */
-export interface RunContext extends Pick<JobContext, 'prior_trials' | 'owner_trials'> { rights?: readonly string[]; allow?: Allow; limits?: PlanLimits }
+export interface RunContext extends Pick<JobContext, 'prior_trials' | 'owner_trials'> { rights?: readonly string[]; allow?: Allow; limits?: PlanLimits; served?: readonly string[] }
 /** The run's environment with the worker's limits lowered to the plan's (each the smaller). */
 const withPlan = (env: RunEnv, limits: PlanLimits | undefined): RunEnv =>
   limits && Object.keys(limits).length ? { ...env, config: { ...env.config, limits: applyLimits(env.config.limits, limits) } } : env;
@@ -223,7 +224,9 @@ export async function runJob(request: unknown, context: RunContext, refs: Refs, 
      this run's data, EXEC-SENSITIVITY-FLAGS and its re-check of 2026-11-25: engine.ts columnMoves, which buildResult
      plans with too) */
   const variant_hash = await variantHash(hashForm(q));
-  const moves = columnMoves(ctx, q, hooks.shouldStop);
+  // UD666: a condition on an indicator the account has the public face of varies none of its settings: the grid takes the next axis
+  const measured = columnMoves(ctx, q, hooks.shouldStop), served = context.served ?? [];
+  const moves: typeof measured = (run, column) => !reads(run, served) && measured(run, column);
   const plan = sensitivityPlan(q, gridAccepts, moves);
   let sensitivity: ResultInput['sensitivity'] = null;
   if (plan) {

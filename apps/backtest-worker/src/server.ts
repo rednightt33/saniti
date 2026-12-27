@@ -57,6 +57,7 @@ import { errorFields, log } from './log.ts';
 import { checkPublished } from './run.ts';
 import { TerminalClient } from './terminal.ts';
 import { checkRequest } from './validate.ts';
+import { beyondFace, servedProblem } from '../../edge-bff/screener/src/core/served.ts';
 import { ALLOW_HOW, applyLimits, forAllow, limitsOf, requiredAllowOf } from './access.ts';
 import type { Allow } from './access.ts';
 import type { Allow, PlanLimits } from './access.ts';
@@ -82,16 +83,27 @@ export function rightsOf(v: unknown, field = 'context.rights'): string[] {
 }
 /** What a context grants (Phase 3b, access.ts): the rights, the plan's items (absent: every item) and the plan's
     limits (absent: the worker's own). */
-export interface Grants { rights: string[]; allow: Allow; limits: PlanLimits }
+export interface Grants { rights: string[]; allow: Allow; limits: PlanLimits; served?: readonly string[] }
+/** UD666: context.served, the indicators the account has the public face of (screener core served.ts; absent: none), and the request held to
+    it: a setting or another output of one is INVALID_CONDITION by its place. */
+function servedOf(v: unknown): { served?: readonly string[] } {
+  const wrong = servedProblem(v);
+  if (wrong) throw invalid('INVALID_CONTEXT', 'context.served', `context.served ${wrong}.`);
+  return v === undefined ? {} : { served: v as string[] };
+}
+function faceOnly(request: unknown, served: readonly string[] = []): void {
+  const more = beyondFace(request, '', served);
+  if (more) throw invalid('INVALID_CONDITION', more.field, more.message);
+}
 /** The grants of a {request, context} body's context ({rights, allow, limits}): allow required (step 3 of the 3b
     deploy order; absent, or no context at all, INVALID_CONTEXT naming context.allow); rights absent: none; limits
     absent: the worker's own. */
 export function contextGrants(c: unknown): Grants {
   if (c === undefined) throw invalid('INVALID_CONTEXT', 'context.allow', `The body has no context: send {request, context: {rights, allow, limits}}; ${ALLOW_HOW}.`);
   if (!c || typeof c !== 'object' || Array.isArray(c)) throw invalid('INVALID_CONTEXT', 'context', 'context must be an object {rights, allow, limits}.');
-  for (const k of Object.keys(c)) if (!['rights', 'allow', 'limits'].includes(k)) throw invalid('UNKNOWN_FIELD', `context.${k}`, `context.${k} is not a field of this context.`);
-  const x = c as { rights?: unknown; allow?: unknown; limits?: unknown };
-  return { rights: rightsOf(x.rights), allow: requiredAllowOf(x.allow), limits: limitsOf(x.limits) };
+  for (const k of Object.keys(c)) if (!['rights', 'allow', 'limits', 'served'].includes(k)) throw invalid('UNKNOWN_FIELD', `context.${k}`, `context.${k} is not a field of this context.`);
+  const x = c as { rights?: unknown; allow?: unknown; limits?: unknown; served?: unknown };
+  return { rights: rightsOf(x.rights), allow: requiredAllowOf(x.allow), limits: limitsOf(x.limits), ...servedOf(x.served) };
 }
 export const JOB_ID = /^bt_[0-9a-f]{32}$/;            // edge-bff backtest.py JOB_ID ('bt_' + secrets.token_hex(16))
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -257,7 +269,7 @@ export function createApp(cfg: Config): WorkerApp {
     if (typeof job_id !== 'string' || !JOB_ID.test(job_id)) throw invalid('INVALID_JOB_ID', 'job_id', 'job_id must be bt_ followed by 32 lowercase hex characters.');
     if (!context || typeof context !== 'object' || Array.isArray(context)) throw invalid('INVALID_CONTEXT', 'context', 'context is required.');
     const c = context as Record<string, unknown>;
-    for (const k of Object.keys(c)) if (!['job_id', 'prior_trials', 'owner_trials', 'rights', 'allow', 'limits'].includes(k)) throw invalid('UNKNOWN_FIELD', `context.${k}`, `context.${k} is not a field of the job context.`);
+    for (const k of Object.keys(c)) if (!['job_id', 'prior_trials', 'owner_trials', 'rights', 'allow', 'limits', 'served'].includes(k)) throw invalid('UNKNOWN_FIELD', `context.${k}`, `context.${k} is not a field of the job context.`);
     if (c.job_id !== job_id) throw invalid('INVALID_CONTEXT', 'context.job_id', 'context.job_id must equal job_id.');
     if (!Array.isArray(c.prior_trials)) throw invalid('INVALID_CONTEXT', 'context.prior_trials', 'context.prior_trials must be a list.');
     if (c.owner_trials !== undefined && !Array.isArray(c.owner_trials)) throw invalid('INVALID_CONTEXT', 'context.owner_trials', 'context.owner_trials must be a list.');
@@ -272,7 +284,7 @@ export function createApp(cfg: Config): WorkerApp {
     const prior_trials = trialsOf(c.prior_trials, 'prior_trials');
     // K6 a: the owner's trials across lines (absent from an edge-bff before it: no owner-wide deflated Sharpe)
     const owner_trials = c.owner_trials === undefined ? undefined : trialsOf(c.owner_trials as unknown[], 'owner_trials');
-    return { job_id, request, prior_trials, owner_trials, rights: rightsOf(c.rights), allow: requiredAllowOf(c.allow), limits: limitsOf(c.limits) };
+    return { job_id, request, prior_trials, owner_trials, rights: rightsOf(c.rights), allow: requiredAllowOf(c.allow), limits: limitsOf(c.limits), ...servedOf(c.served) };
   }
 
   /* ---- previews: one at a time on the preview thread, the next ones wait in arrival order ---- */
@@ -351,6 +363,7 @@ export function createApp(cfg: Config): WorkerApp {
       granted.allow = g.allow;                                             // every refusal from here on leaves through forAllow
       const out = await within('The validation', (async () => {
         const list = await refs(), checked = checkRequest(body.request, list, planned, new Set(g.rights), g.allow);
+        faceOnly(body.request, g.served);
         const q = canonicalRequest(body.request as BacktestRequest);        // the picked stocks in ticker order (PF3)
         await checkPublished(q, checked, list, { client, config: planned });
         // the hash and lineage forms (canonical.ts, K7 a, Stage C F4), as the job hashes
@@ -371,6 +384,7 @@ export function createApp(cfg: Config): WorkerApp {
       const body = (raw0 as { request: unknown }).request, g = contextGrants((raw0 as { context?: unknown }).context);
       granted.allow = g.allow;
       const left = callerWatch(res), asked = performance.now();
+      faceOnly(body, g.served);
       const list = await within('The reference list', refs());
       if (left()) return;                                                // nobody waits for it: never queued
       const picked = (body as { tickers?: unknown } | null)?.tickers;
@@ -387,12 +401,12 @@ export function createApp(cfg: Config): WorkerApp {
       starting = true;
       const left = callerWatch(res);
       let list: References, checked: CheckedRequest;
-      try { list = await within('The validation', refs()); checked = checkRequest(b.request, list, within_plan(b.limits), new Set(b.rights), b.allow) }
+      try { list = await within('The validation', refs()); checked = checkRequest(b.request, list, within_plan(b.limits), new Set(b.rights), b.allow); faceOnly(b.request, b.served) }
       finally { starting = false }
       if (left()) return;                                                // nobody waits for its 202: never started
       if (job && running(job)) return fail(res, 409, { code: 'BUSY', message: 'Another backtest is running.' });
       replaced = job && job.status.state === 'FINISHED' ? job.id : null;
-      job = startJob(b.job_id, { kind: 'job', request: b.request, context: { prior_trials: b.prior_trials, ...(b.owner_trials ? { owner_trials: b.owner_trials } : {}), rights: b.rights, allow: b.allow, limits: b.limits }, refs: list },   // the previous job and its result are dropped
+      job = startJob(b.job_id, { kind: 'job', request: b.request, context: { prior_trials: b.prior_trials, ...(b.owner_trials ? { owner_trials: b.owner_trials } : {}), rights: b.rights, allow: b.allow, limits: b.limits, ...(b.served ? { served: b.served } : {}) }, refs: list },   // the previous job and its result are dropped
         { mode: (b.request as { mode?: unknown }).mode, tickers: checked.tickers.length, broker: checked.broker });
       return send(res, 202, { job_id: b.job_id });
     }
