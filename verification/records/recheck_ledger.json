@@ -61379,12 +61379,12 @@
    "from": "feature",
    "status": "to_check",
    "area": "Fitur: halaman dan indikator untuk Paid di situs live",
-   "finding": "Check on the live site's configuration with a visitor, a Free and a Paid account and the live admin, and with the beta's admin: (1) Paid opens Leaderboard, Broker P&L, Pattern Scan and Alerts by the rail and by address, with their data, their Custom windows and a scan from Pattern Scan; a visitor and Free see the lock, and no data answers them. (2) The Backtest and the current Screener exist on the live site for nobody, the admin included: no rail entry, address, data route, link or word (the New Screener's Backtest button too). (3) The tabs inside EDGE work for signed-in people on the live site, are kept per account and never show another account's. (4) The rail's order and names on both sites. (5) On the beta nothing changed for the admin. (6) Migration 20261227_060 applied to a database the live site's older code runs on would open Broker P&L there: it goes with the move of `live`.",
+   "finding": "Check on the live site's configuration with a visitor, a Free and a Paid account and the live admin, and with the beta's admin: (1) Paid opens Leaderboard, Broker P&L, Pattern Scan and Alerts by the rail and by address, with their data, their Custom windows and a scan from Pattern Scan; a visitor and Free see the lock, and no data answers them. (2) The Backtest and the current Screener exist on the live site for nobody, the admin included: no rail entry, address, data route, link or word (the New Screener's Backtest button too). (3) The tabs inside EDGE work for signed-in people on the live site, are kept per account and never show another account's. (4) The rail's order and names on both sites. (5) On the beta nothing changed for the admin. (6) Migration 20261227_070 applied to a database the live site's older code runs on would open Broker P&L there: it goes with the move of `live`.",
    "fix_commits": [
     "fc118eef4"
    ],
    "author_test": "By its author only: tests/test_paid_opens_every_page.py and the suites of the live switch, tab states, guests, workspace tabs, locked tabs, examples and admin (edge-bff).",
-   "evidence": "EXEC.md EXEC-LIVE-PARITY \"Hasil tahap 3\"; ACCESS_MATRIX.md sections 1 to 3; database/migrations/20261227_060_edge_bff_paid_opens_every_page.sql"
+   "evidence": "EXEC.md EXEC-LIVE-PARITY \"Hasil tahap 3\"; ACCESS_MATRIX.md sections 1 to 3; database/migrations/20261227_070_edge_bff_paid_opens_every_page.sql"
   },
   {
    "fix_note": "",

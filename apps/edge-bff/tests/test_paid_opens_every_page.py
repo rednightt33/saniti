@@ -1,4 +1,4 @@
-"""EXEC-LIVE-PARITY stage 3, migration 20261227_060 (the user 2026-12-27: "tidak ada yang disembunyikan semuanya 1:1"; Paid "B. Buka semua"): what each
+"""EXEC-LIVE-PARITY stage 3, migration 20261227_070 (the user 2026-12-27: "tidak ada yang disembunyikan semuanya 1:1"; Paid "B. Buka semua"): what each
 plan sees of each page of the live site. The pages are read from the release file and the plans from the database, so a page released later without
 a decision for the paid plan, the visitors and the Free accounts fails here."""
 import psycopg
@@ -11,7 +11,7 @@ from app.principal import ABSENT, BETA_ONLY_PAGES, EXAMPLE, LOCKED, OPEN
 from conftest import FakeOrc
 from test_tab_states import MIGRATIONS, live, principals, state_of
 
-NAME = '20261227_060_edge_bff_paid_opens_every_page.sql'
+NAME = '20261227_070_edge_bff_paid_opens_every_page.sql'
 # the pages a visitor and a Free account see as an example; the Terminal opens; every other one is a locked card
 EXAMPLES = {'overview', 'sector', 'watchlist', 'radar', 'screener2'}
 

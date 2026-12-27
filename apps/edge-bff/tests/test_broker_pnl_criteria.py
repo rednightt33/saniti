@@ -132,14 +132,14 @@ def test_a_lab_criterion_is_listed_to_no_one_on_the_live_site(settings, store, p
 def test_a_principal_without_the_tab_is_refused(on, store, pnl_api):
     site = dataclasses.replace(on, terminal_url=URL, terminal_proxy_key=KEY)
     with TestClient(create_app(site, store, FakeOrc())) as c:
-        make_user(store, 'fred', 'fred-password')            # the default plan: Paid opens the page since 20261227_060
+        make_user(store, 'fred', 'fred-password')            # the default plan: Paid opens the page since 20261227_070
         h = sign_in(c, 'fred', 'fred-password')
         r = c.get('/api/v1/broker_pnl/criteria', headers=h)
         assert r.status_code == 403 and r.json()['error']['code'] == 'CAPABILITY_REQUIRED', r.text
 
 
 def test_the_released_stage_of_the_family_holds_released_criteria_only(on, store, pnl_api, lab_weak):
-    """Paid opens the tab and holds broker_pnl.criterion {"stages": ["released"]} (20261227_060): a lab criterion stays out."""
+    """Paid opens the tab and holds broker_pnl.criterion {"stages": ["released"]} (20261227_070): a lab criterion stays out."""
     site = dataclasses.replace(on, terminal_url=URL, terminal_proxy_key=KEY)
     with TestClient(create_app(site, store, FakeOrc())) as c:
         u = make_user(store, 'payer', 'payer-password')
