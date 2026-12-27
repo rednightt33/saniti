@@ -25651,6 +25651,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; tested by its author only: `test_screener2_browser.py`, a browser at seven widths.
 - **Lesson:** a fault of a head on one page is looked for on the page beside it, which writes its heads itself.
 
+### M1511 — The Screener's filter bar: Reset and Save screen under More on a laptop (found 2026-12-27 by the user on a picture of the build, UD954: "Ini jangan sampai tumpang tindih atas bawah begini ya"; made on the branch the same hour, never deployed; fixed in `d421c1987`, on the branch, not deployed)
+
+- **Symptom:** the two buttons moved into the filter bar stood on a second line under More at every laptop width (1366 to 1786 px).
+- **Verified root cause:** the bar holds about 980 px of filters, the count and the buttons 420 px more; a 1536 px laptop gives it 1,100 px. The row was allowed to wrap, and the design said nothing of what gives way.
+- **General class:** something is added to a bar that is already full, and the browser decides what goes under (KNOWN SLOP KS-36).
+- **Solution (permanent):** one line from 1,167 px of page up; its parts give way in an order (`screener2/src/styles/menus.css`): the link beside the count (it stands in More too), the words of the two buttons, the count (every menu tells it), the word More, the arrows. A tablet has whole columns, a phone two.
+- **Covers:** the bar at every width, also with "Only 3 stocks" and "Not 2 stocks" in it (from 1,300 px). **Not:** the bars of other pages: the probe's new kind `filter-bar-on-two-lines` shows them when they are next touched.
+- **Status:** on the branch; tested by its author only: `gates.cjs still` (21 widths), `test_screener2_browser.py`, the probe's self-test.
+- **Lesson:** before a control goes into a bar, measure the bar's room at each laptop width and write down what gives way. The rule is in `UI_TABLES_LAYOUT.md` L9 and KNOWN SLOP KS-36 at the user's word ("Masukkan ini ke slop MD").
+
 ### M1510 — The AI Screener left "di luar std band" out and did not say so, then had no answer to "standard deviation yang dipakai apa?" (found 2026-12-27 by the user on the beta, two pictures: "Kalau ini berarti standar deviasinya apa ya? Dipakai apa?"; fixed on the branch, not deployed: `75cec0fdb`)
 
 - **Symptom:** after a screen of trade flow that rises and a stochastic below 40, "tradeflow yang negatif extreme diluar std band 5 hari lalu, kemudian naik terus" gave the same 207 stocks with the words "Saya hitung lagi dengan 2 syarat yang sama": nothing said that the band had no part in it. "Standard deviation yang dipakai apa?" then gave "Pertanyaan itu belum bisa saya terjemahkan menjadi syarat".

@@ -109,6 +109,8 @@
   .gtb.off{table-layout:fixed} .gtb.off th{text-align:left} .gtb.off td{text-align:right} .gtb.off td:first-child,.gtb.off td:last-child{text-align:left}
   .gtb.off th:nth-child(1){width:42%} .gtb.off th:nth-child(2){width:20%} .gtb.off th:nth-child(3){width:17%} .gtb.off td:last-child,.gtb.off th:last-child{padding-left:4px}
   .gtb.even :is(th,td):not(:first-child){padding-left:22px;text-align:right} .gtb.even :is(th,td):last-child{text-align:left;padding-left:44px}
+.fbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:12px}.fbar .btn{flex:none}.fend{display:flex;gap:6px;flex:1 0 auto;justify-content:flex-end}.btn.sq{width:28px;padding:0;justify-content:center}
+#ks36b{flex-direction:column}#ks36b .side{width:auto;flex:none}#ks36b .panel{width:640px}
 </style>
 </head>
 <body>
@@ -256,6 +258,14 @@
       <div class="stk"><div class="sh">Stock &middot; Net 5D &middot; Days</div>
         <div class="rw"><span>AAAA</span><b>+1.2B</b></div><div class="rw"><span>BBBB</span><b>+0.8B</b></div><div class="rw"><span>CCCC</span><b>&minus;0.4B</b></div><div class="rw"><span>DDDD</span><b>&minus;0.9B</b></div><div class="rw"><span>EEEE</span><b>&minus;1.1B</b></div><div class="rw"><span>FFFF</span><b>&minus;1.6B</b></div><div class="rw"><span>GGGG</span><b>&minus;2.0B</b></div><div class="rw"><span>HHHH</span><b>&minus;2.4B</b></div></div>
     </div>
+  </div>
+</section>
+<section class="pair" id="ks36b">
+  <div class="side wrong"><div class="cap">KS-36 a filter bar whose last buttons go under the others</div>
+    <div class="panel wide"><div class="fbar"><button class="btn sm">Presets</button><button class="btn sm">Radar</button><button class="btn sm">All indices</button><button class="btn sm">All sectors</button><button class="btn sm">All sizes</button><button class="btn sm">Value &ge; 1B</button><button class="btn sm">More</button><span class="fend"><button class="btn sm"><svg class="ic" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3"/></svg>Reset</button><button class="btn sm"><svg class="ic" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3h8l2 2v8H3zM5.5 3v4h5V3"/></svg>Save screen</button></span></div></div>
+  </div>
+  <div class="side right"><div class="cap">One line: the words of the last two give way</div>
+    <div class="panel wide"><div class="fbar"><button class="btn sm">Presets</button><button class="btn sm">Radar</button><button class="btn sm">All indices</button><button class="btn sm">All sectors</button><button class="btn sm">All sizes</button><button class="btn sm">Value &ge; 1B</button><button class="btn sm">More</button><span class="fend"><button class="btn sm sq" title="Reset" aria-label="Reset"><svg class="ic" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3"/></svg></button><button class="btn sm sq" title="Save screen" aria-label="Save screen"><svg class="ic" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3h8l2 2v8H3zM5.5 3v4h5V3"/></svg></button></span></div></div>
   </div>
 </section>
 <section class="pair" id="ks40">

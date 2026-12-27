@@ -62567,6 +62567,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1510"
   },
   {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "d421c1987"
+   ],
+   "from": "fix",
+   "key": "errors/M1511",
+   "finding_id": "M1511",
+   "title": "The Screener's filter bar on two lines on a laptop",
+   "errors": [
+    "M1511"
+   ],
+   "finding": "ERRORS M1511 symptom.",
+   "fix_note": "apps/edge-bff/screener2/src/styles/menus.css, src/page.ts, src/menus.ts",
+   "author_test": "By its author only.",
+   "recheck_action": "The bar at each laptop width in EDGE (the rail open and closed), with long choices in every filter, with stocks chosen by name, zoomed to 110 and 125%, for a visitor and a Free account; the hints of the two icons.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1511"
+  },
+  {
    "key": "feature/ai-screener-long-answer",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "New Screener: the page (a lab tab) and its way to the figures",

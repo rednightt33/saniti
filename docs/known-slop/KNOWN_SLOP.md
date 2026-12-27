@@ -647,7 +647,16 @@ names what to measure.
   starts at the row's edge but holds one item alone (Reset alone on a second line, M943), which the page's own check
   measures (open item, EXEC-CHART-PATTERNS). Its pair: `probe/fixture.html` section `ks36`, picture
   `screenshots/ks36-laptop-rows-and-sticky-heads.png`.
+- **A page's filter bar is one line on every laptop and desktop.** The user, 2026-12-27, on the Screener's bar whose Reset and Save
+  screen stood under More on a laptop: "Ini jangan sampai tumpang tindih atas bawah begini ya", then "Masukkan ini ke slop MD".
+  Where a bar has less room, what is in it gives way, in an order that was designed; nothing goes under it: a link that stands
+  elsewhere as well, the words of the buttons at its end (their icon stays, with a hint), a count that is told elsewhere, a word
+  beside an icon, the arrows of the lists. Two lines, in whole columns, only on a tablet and a phone. **Detect:** the probe's kind
+  `filter-bar-on-two-lines` (six controls or more side by side on two lines from 1152 px up; a look, for a bar of many choices may
+  be two lines by the user's word); the page's own check counts the lines at each laptop width. Its pair: `probe/fixture.html`
+  section `ks36b`. Code: `apps/edge-bff/screener2/src/styles/menus.css` (`.fgr` and the container widths under it).
 - **Picture.** ![KS-36: a control row that wraps apart, a group split, a head that lets rows through; and the rule](screenshots/ks36-laptop-rows-and-sticky-heads.png)
+  ![KS-36: a filter bar whose last buttons go under the others; and the rule, one line](screenshots/ks36b-filter-bar-on-two-lines.png)
 - **Examples.** Found by the user 2026-12-17 (EXEC-REFINE-17DEC RF21: the Radar's Candidates head on a 14" screen, and the
   Terminal's Flow Timeline head); its ERRORS entry is written with the fix. M936 (Sector card heads: `.pctl{margin-left:auto}`
   left the controls alone at the right of a second line; the title now grows into a shared line), M937 (Broker P&L's
@@ -1327,6 +1336,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1504 | A question of its own after a screen weighed for up to 60 s, and an earlier condition kept: one rule said in two ways (the user, 2026-12-27) | KS-21, KS-22 |
 | M1505 | A field's letters 16 px beside 13 px, on a phone and in a narrow window (the user, 2026-12-27) | KS-07 |
 | M1510 | A part of a question left out, and the sentence that said so replaced by another (the user, 2026-12-27) | KS-21, KS-24 |
+| M1511 | The Screener's Reset and Save screen under More on a laptop, on the way to one line (the user, 2026-12-27) | KS-36 |
 
 ### Checker findings with no ERRORS entry
 

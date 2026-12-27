@@ -34,6 +34,8 @@ const PLANTED = {
   // that do not stand over their figures
   ks40:['KS-40', ['column-gaps-uneven', 'head-off-its-figures'], 'ks40-uneven-columns.png'],
   ks36:['KS-36', ['control-row-lines-apart', 'control-group-split', 'sticky-head-lets-rows-through'], 'ks36-laptop-rows-and-sticky-heads.png'],
+  // ERRORS M1511 (the user 2026-12-27): a bar of filters whose last buttons go under the others on a laptop; the rule's side has it on one line, its last words left out
+  ks36b:['KS-36', ['filter-bar-on-two-lines'], 'ks36b-filter-bar-on-two-lines.png'],
 };
 const shots = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 const { chromium } = loadPlaywright();
