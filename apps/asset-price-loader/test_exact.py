@@ -86,7 +86,10 @@ def test_only_the_named_asset_and_only_its_different_days_are_written(monkeypatc
         exact.run(conn, "r2", cutoff)                           # a second run finds nothing
         assert conn.execute("SELECT count(*) FROM asset_load_log").fetchone()[0] == 1
         monkeypatch.setattr(archive, "get", Exchange([(b[0], *(x * 1000 for x in b[1:5]), b[5]) for b in DAYS]))
-        exact.run(conn, "r3", cutoff)                           # another unit: not a correction
+        exact.run(conn, "r3", cutoff)                           # the exchange's own old unit, 1:1000: told and left
+        assert said[-1][1]["1D CHECKED"] == 1 and [e for e, _ in said[-22:]].count("exact_left") >= 20 and read(1, "1D") == theirs
+        monkeypatch.setattr(archive, "get", Exchange([(*b[:4], b[4] * 1.1, b[5]) if i % 2 else b for i, b in enumerate(DAYS)]))
+        exact.run(conn, "r3", cutoff)                           # half of the days a little off: another pair, not a correction
         assert said[-2][1]["status"] == "HELD" and read(1, "1D") == theirs
         # every pair of the exchange; what it has more is only counted
         monkeypatch.setenv("LOADER_ONLY", "*")

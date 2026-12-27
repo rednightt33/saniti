@@ -5,7 +5,8 @@ closes. The witness is the exchange's answer today (its public klines address), 
 
 It runs for the assets named in LOADER_ONLY (`*`: every pair on an exchange in KLINES) and the timeframes in LOADER_EXACT_TF (default 1D); it writes only with
 LOADER_EXACT_APPLY=true. Without it, it only tells: how many candles would change, per month, and the first few. An hour and longer are compared whole. Under an hour (millions of
-candles) only the months are asked in which the stored candles do not add up to the stored hours: so the hours are made exact first. A candle whose volume alone differs stays. Weeks and months of a changed day are made again. A candle more than HUGE away is told and left. A series is HELD, nothing written, when more than
+candles) only the months are asked in which the stored candles do not add up to the stored hours: so the hours are made exact first. A candle whose volume alone differs stays. Weeks and months of a changed day are made again. A candle more than HUGE away is told and left: a crash's one trade, or the time before a coin's unit changed or a share token was split (SUN, SNDKB), which
+TradingView shows in today's unit. A series is HELD, nothing written, when more than
 MOST of its candles differ: another unit or another pair, not a correction. A candle the exchange has and we do not is counted, not written. A later `backfill` of the same series brings TradingView's candles back: run this step after it.
 """
 from __future__ import annotations
@@ -98,7 +99,7 @@ def series(conn, item: dict, tf: str, run_id: str, cutoff: datetime, write: bool
     new = [b for b in off if b not in wild]
     facts = {"asset": item["asset_id"], "tf": tf, "stored": len(ours), "shared": shared, "differ": len(new), "left": len(wild), "months": by_month(b[0] for b in new),
              "not_stored": by_month(theirs.keys() - ours.keys())}
-    if shared < FEWEST or len(off) > MOST * shared:
+    if shared < FEWEST or len(new) > MOST * shared:
         return {**facts, "status": "HELD", "why": "too few candles in common" if shared < FEWEST else "too many differ: another unit or pair"}
     for b in new[:SHOWN] + wild[:SHOWN]:
         say("exact_left" if b in wild else "exact_candle", asset=item["asset_id"], tf=tf, at=f"{datetime.fromtimestamp(b[0], UTC):%Y-%m-%d %H:%M}", stored=list(ours[b[0]]), exchange=list(b[1:]))
@@ -132,7 +133,7 @@ def run(conn, run_id: str, cutoff: datetime) -> None:
         for tf in os.environ.get("LOADER_EXACT_TF", "1D").split(","):
             r = series(conn, item, tf, run_id, cutoff, write)
             total.update({f"{tf} {r['status']}": 1, f"{tf} differ": r["differ"]})
-            if r["differ"] or r["not_stored"] or r["status"] == "HELD":
+            if r["differ"] or r["not_stored"] or r.get("left") or r["status"] == "HELD":
                 loader.say("exact", **r)
             if r["status"] == "WRITTEN" and tf == "1D":
                 loader.derive(conn, cutoff, loader.ts(r["first"]), [item["asset_key"]])
