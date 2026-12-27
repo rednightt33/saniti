@@ -116,3 +116,14 @@ the settings of its condition (`unset`). They cost a second call only when they 
 
 With these the Screener answers what it had to ask back or to leave out before: in `stress.mjs` and `stress2.mjs` seven such questions have a right answer now in place of "ask" or a reading by eye.
 JOINEDSETS
+
+### What is left out is said, and questions about the result (`unsaid.mjs`, 27 December 2026, ERRORS M1510)
+
+Twenty questions: a part that is not in the data ("di luar std band", "ex dividen minggu depan"), and questions for what the result above used ("standard deviation yang dipakai apa?", "kenapa cuma 5 hari?"). `noted`: a screen whose note says what was left out; `above`: the program tells the screen above; `meaning`: what a thing means.
+
+| round | low | high |
+|---|---|---|
+| 1, before the rule of the screen above | 14 asked: the notes were all there (the page dropped them); the five questions about the result answered with what an indicator is | - |
+| 2 | 20 of 20; 1.5 s | 19 of 20; 1.7 s |
+
+The one on high asks which trade flow is meant, without the word that no band is there.

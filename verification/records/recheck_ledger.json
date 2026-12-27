@@ -62540,6 +62540,56 @@
    "author_test": "By its author only.",
    "recheck_action": "Each of the three marks in a wide and a narrow answer, also beside the name of a chart pattern.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1509"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "75cec0fdb"
+   ],
+   "from": "fix",
+   "key": "errors/M1510",
+   "finding_id": "M1510",
+   "title": "The AI Screener: a part of the question left out without a word, and no answer to what was used",
+   "errors": [
+    "M1510"
+   ],
+   "finding": "ERRORS M1510 symptom.",
+   "fix_note": "apps/edge-bff/ai_screener/src/page.ts hold and recall, app/ai_screener_history.py turn_of, apps/screener-table/src explain.ts usedOf, chat.ts plainly",
+   "author_test": "By its author only.",
+   "recheck_action": "A part that is not in the data after a screen of the same conditions, in a conversation of the history, and in English; questions for a period, a setting, a timeframe, \"syarat apa saja\", also after several answers and after a stock's days.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1510"
+  },
+  {
+   "key": "feature/ai-screener-long-answer",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD947",
+   "title": "A long answer of the AI Screener in a window; Reset and Save screen in the Screener's filter bar",
+   "finding": "To check: the window at every width and after a resize, moved and closed each way; a list of 9 and of 860 rows; the search with a code, a name, nothing found; an order chosen in the window and in the table; a row opened and the way back; the days of a stock; the keyboard through the whole list; a real phone. The Screener's filter bar and head at 360 to 2,000 px, with four dates in the head, with \"Only 3 stocks\" and \"Not 2 stocks\", for a visitor and a Free account.",
+   "errors": [],
+   "fix_commits": [
+    "75cec0fdb"
+   ],
+   "fix_note": "apps/edge-bff/ai_screener/src/list.ts, view.ts, page.ts; apps/edge-bff/screener2/src/page.ts, styles/menus.css, styles/page.css",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_ai_screener_browser.py, view.test.ts, gates.cjs still, rows, look, checks.cjs walk, keys, now; a browser at 1,976 to 360 px, light and dark.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-SCREENER-SIMPLE, \"A long answer in a window\"",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   }
  ]
 }

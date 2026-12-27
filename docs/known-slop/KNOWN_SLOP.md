@@ -1326,6 +1326,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1500 | Net Flow Streak as Strip on an intraday chart: the candles pushed apart, its pane empty (the user, 2026-12-27) | KS-24 |
 | M1504 | A question of its own after a screen weighed for up to 60 s, and an earlier condition kept: one rule said in two ways (the user, 2026-12-27) | KS-21, KS-22 |
 | M1505 | A field's letters 16 px beside 13 px, on a phone and in a narrow window (the user, 2026-12-27) | KS-07 |
+| M1510 | A part of a question left out, and the sentence that said so replaced by another (the user, 2026-12-27) | KS-21, KS-24 |
 
 ### Checker findings with no ERRORS entry
 
