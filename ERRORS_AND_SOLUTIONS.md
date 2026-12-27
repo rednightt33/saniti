@@ -25697,7 +25697,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Covers / does not cover:** words only, as the user chose; the figures are asked again for a long suspension (UD670).
 - **Tests:** `overview/tests/own-days.test.ts`, `pattern_scan/tests/model.test.ts`; the look checks of the Watchlist (46 of 46) and the Overview.
 
-### M1477 — Intraday candles on another price scale than the daily ones, a session or two around a split (found 2026-12-27 by the check agents_20261227-data-r1, A2-2; the family of M668; the 20 stock-days written 2026-12-27, UD669; the daily check in the publisher and the Telegram; tested by its author only)
+### M1477 — Intraday candles on another price scale than the daily ones, a session or two around a split (found 2026-12-27 by the check agents_20261227-data-r1, A2-2; the family of M668; the 20 stock-days written 2026-12-27, UD669; the daily check in the publisher and the Telegram, `956b76b93`; tested by its author only)
 
 - **Symptom:** RDTX (1:20, ex 24 November 2026): the 5m to 4h candles of 23 November stand at 32, the daily candle at 640. Over the whole history, 1,207,806 stock-days: 20 stock-days of 12 stocks are more than 25% off the daily close (RDTX, CBRE 30 October and 2 November 2026, COCO 8 July 2026, WGSH 31 March 2026, BUAH, SAMF, KEJU, KDSI, PUDP, JECC, SONA, SPMA); 71 of 53 stocks more than 3%.
 - **Verified:** the stored rows (`price_stock_idx_intraday`) against `Price_Stock_Indonesia_IDX`, 2026-12-27. **Suspected:** a source that adjusts its history a session late (M668's cause); not compared with the source, its daily quota was used up.

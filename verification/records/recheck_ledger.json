@@ -61587,21 +61587,23 @@
     "M1477"
    ],
    "finding": "RDTX 23 November 2026: 32 for 640 on 5m to 4h; 20 stock-days of 12 stocks more than 25% off the daily close.",
-   "fix_note": "not fixed: a write to the price table, asked",
-   "author_test": "",
+   "fix_note": "intraday_scale_job.py (20 stock-days), publisher.py intraday_scale, telegram_monitor.py",
+   "author_test": "By its author only: test_intraday_scale_job.py, test_publisher.py, test_restart.py, test_telegram_monitor.py; the 20 sessions read back",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
    "step8_fate": null,
    "step8_key": null,
    "evidence": "ERRORS_AND_SOLUTIONS.md M1477",
    "run": "agents_20261227-data-r1",
-   "open_row": "UD669",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "status": "open",
-   "runs_on": "none",
+   "status": "waiting",
+   "runs_on": "branch",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
-   "fix_commits": [],
+   "fix_commits": [
+    "956b76b93"
+   ],
    "from": "fix"
   },
   {
