@@ -30526,6 +30526,11 @@ Urutan: kode dan tes di branch; pasang untuk 10 koin selama 24 jam dan cocokkan 
   00:00-01:30 UTC); buat layanan `asset-derivative-feed`; unggah dengan `deploy.sh`; baca log jam pertama; 24 jam kemudian baca `facts`. Mundur: hentikan layanan; tidak ada halaman yang membaca tabelnya.
 - **Jam pertama dari Railway (21:00 UTC, 26 Des):** 10 dari 10 candle futures dan 7 dari 7 candle spot tersimpan 13 detik sesudah jam ditutup, open interest dan long/short pada menit 2,5. 0 sambungan putus dalam 36 menit: aliran Binance
   menjawab dari Railway. Memori 65 MB, CPU 0,015 vCPU. Percobaan di kontainer sesi kehilangan 8 sambungan dalam waktu yang sebagian sama, jadi jaringan kontainer makin mungkin penyebab putus saat uji.
+- **Jam kedua dan ketiga, dan pembayaran funding pertama (log layanan, dibaca 2026-12-27 00:09 UTC):** jam 22:00 dan 23:00 UTC,
+  26 Des: masing-masing 10 dari 10 futures, 7 dari 7 spot dan 10 dari 10 likuidasi, 12 sampai 13 detik sesudah jam ditutup;
+  likuidasi kini direkam dari aliran Binance, bukan dari TradingView. Open interest dan long/short 10 dari 10 pada menit 2,6.
+  Funding pukul 00:00 UTC (07.00 WIB): 10 dari 10 koin tercatat 12 detik sesudahnya. 0 sambungan putus sejak mulai 21:30 UTC.
+  Nilai funding live belum dicocokkan dengan arsip bulanan Binance (terbit awal Januari).
 - Terbuka sebelum 322 koin: pesan Telegram bila layanan bermasalah (perlu sumber baru di telegram-monitor); beban 322 koin belum diukur.
 
 
