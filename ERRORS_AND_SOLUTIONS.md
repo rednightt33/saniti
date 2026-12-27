@@ -25695,3 +25695,12 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Open:** the stored hours of `asset_taker_1h` and `asset_price` for 23-27 December 2021, every coin: count them against the daily files, then replace. The check that would confirm it: the same comparison over the 244 spot pairs.
 - **Tests:** `test_a_monthly_file_that_lacks_volume_gives_way_to_the_daily_one`, `test_an_hour_stored_short_gives_way_to_two_daily_files_that_agree`.
 - **Lesson:** a file with all its rows can still lack volume; compare two timeframes of one source, not only the row count.
+
+### M1482 — A push to `main` carried 109 files nobody had asked for: a `cd` failed and the commands after it ran in another folder (found by the agent 2026-12-27, a minute after the push; undone on `main` in `51ad3d42c`)
+
+- **Symptom:** `main` `6fc08550` held the assistant's skills and guides of the session branch (`.claude`: EGM and one file of ponytail). A commit without them stood ready in a worktree of its own.
+- **Verified root cause:** the command line began with `cd /home/user/saniti/../../tmp/...`, which names `/home/tmp`; the shell went on after the failed `cd` and `git push origin HEAD:main` took the branch's head. Nothing between the `cd` and the push looked at what was about to go.
+- **General class:** a step with an outward effect that relies on the folder an earlier step was to set. Any push, upload (`deploy.sh` archives `HEAD` of the folder it runs in) or `git reset` in a chain.
+- **Reach:** no service reads the files; the beta deployed the intended code, every other service skipped. The files are off `main` again, `.claude` byte for byte as at `36418d1c`.
+- **Solution (the way of working):** a push to `main` runs only after the folder was compared (`cd ... || exit 1`), the head's parent is `origin/main` and the file list of `git diff --name-only origin/main HEAD` was read; the push after it was made so.
+- **Lesson:** check what is about to leave, not what was meant to.
