@@ -25884,7 +25884,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (the way of working):** a push to `main` runs only after the folder was compared (`cd ... || exit 1`), the head's parent is `origin/main` and the file list of `git diff --name-only origin/main HEAD` was read; the push after it was made so.
 - **Lesson:** check what is about to leave, not what was meant to.
 
-### M1497 — Funding Rate (running) and Liquidations of a coin start on 1 December 2026 (BTC) on every timeframe, the daily chart too: the load asked its source for the 5 minutes only (found by the user 2026-12-27 on the beta; fixed the same day in `5c3b1906a`, in the services since 13:00 UTC; tested by its author only)
+### M1497 — Funding Rate (running) and Liquidations of a coin start on 1 December 2026 (BTC) on every timeframe, the daily chart too: the load asked its source for the 5 minutes only (found by the user 2026-12-27; fixed the same day in `df82476a3`, in the asset services since 13:00 UTC; tested by its author only)
 
 - **Symptom:** BTC's running funding rate has values from 1 December 2026 and its liquidations from 23 November, on 5M as on D, W and M. The paid rate (the indicator's setting Show, Paid rate) is whole since January 2020.
 - **Verified root cause:** Binance publishes no history of either; TradingView is the only source of both and gives an anonymous session a bounded number of candles per series and timeframe. `derivatives.py` `recent` asks for the 5-minute series alone, and every timeframe is
