@@ -3227,7 +3227,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1421` | CI red: a shared test fixture changed without its other readers | `761ada2c3` | branch | M1421 | 0 |
 | `errors/M1423` | The raw trades of 2026-05-06 carry value 0; the foreign flow pull refused the date | `b034273e2` | branch | M1423 | 0 |
 | `errors/M1424` | A date longer than the time left was read again from nothing by the foreign flow pull | `84ac0bf74` | branch | M1424 | 0 |
-| `errors/M1425` | The foreign flow pull believed empty answers of the source | `bb569c99f` | branch | M1425 | 0 |
+| `errors/M1425` | The foreign flow pull believed empty answers of the source | `bb569c99f`, `8fc08bb27` | branch | M1425 | 0 |
 
 ### Cek 25 Des: Trade Flow (24)
 
