@@ -61162,6 +61162,31 @@
     "d705fa0b"
    ],
    "from": "feature"
+  },
+  {
+   "key": "feature/asset-derivatives-indicators",
+   "finding_id": "EXEC-ASSET-DERIVATIVES",
+   "title": "The six indicators of a coin's perpetual contract on the Terminal (DV01-DV06, lab)",
+   "errors": [],
+   "finding": "On every timeframe, does each figure equal the database's 5-minute rows summed into the candle (CVD per candle and cumulative, change of open interest, liquidations), and the last reading for open interest, long/short and funding? Is the join of the published file and the live rows without a gap or a double, on the day after a publication, after a correction by Binance's daily file and when a publication is two days late? Are the band and the percentile computed from this candle and earlier ones only? Does the running candle move, and say what it waits for? Are they muted with the reason on a coin without a contract or a Binance spot pair, absent on a stock, and kept in a saved layout? Is nothing of them, name, formula or figure, given to a visitor or to the live site?",
+   "fix_note": "",
+   "author_test": "By its author only: test_publisher.py (3 of them), test_asset_shelf.py (1), test_live_assets.py (2), test_worker.py (1), derivatives.test.ts and derivatives_view.test.ts (13), derivatives_check.mjs (five paths in the browser), a picture beside the mock-up on the same rows of BTC.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "7bfca09a"
+   ],
+   "from": "feature"
   }
  ]
 }

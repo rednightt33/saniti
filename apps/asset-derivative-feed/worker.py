@@ -18,6 +18,7 @@ Redis (REDIS_URL; without it only the database is written). The database is the 
   liquidated_short_usdt, closed 0/1], today and the two UTC days before. null: not known (yet). Of the running candle the open interest is the latest
   reading and the ratio null: both are read at a close, and come 13 to 60 s after it (measured 2026-12-27).
 - asset:spot_taker:5m:{asset_id}   hash, bar_open_s -> JSON [volume, volume_usdt, trades, taker_buy_volume, taker_buy_usdt, closed 0/1].
+- asset:funding:{asset_id}         hash, settlement time -> the settled funding rate, of the same days
 - asset:derivatives:heartbeat      counters every 10 s, gone 60 s after the last. asset:derivatives:epoch: gone when Redis started empty.
 - channel asset:derivatives        JSON list of {t: asset_id, m: "F" | "S", b, v: the row}, or {t, reload: 1}: read the hashes again.
 """
