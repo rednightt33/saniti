@@ -67,6 +67,17 @@ test('a condition reads the timeframe it names: the figures of its own candles, 
   const says = (c: any, re: RegExp) => assert.throws(() => S.ask({ conds: [{ id: 'a', ...c }] }), (x: any) => re.test(x.message)); says({ i: 'FL11', f: 'n1', op: 'gt', v: 0, tf: '1h' }, /day's candles only/); says({ i: 'last', f: 'n1', op: 'gt', v: 0, tf: '15m' }, /day's candles only/); says({ i: 'I02', f: 'n1', op: 'gt', v: 0, tf: '5m' }, /Send one of "daily", "4h", "1h", "15m"/);
   for (const [tf, x] of Object.entries(M.frames) as [string, any][]) for (const [k, o] of catalog.indicators.find(i => i.id === 'I43')!.p[0].o.entries()) { const key = `I43.n1:${k}^${tf}`; assert.equal(key in S.table.file.index, fits(o.s, x), key); if (!fits(o.s, x)) says({ i: 'I43', f: 'n1', op: 'gt', v: 0, p: { [catalog.indicators.find(i => i.id === 'I43')!.p[0].k]: k }, tf }, /longer than the .* candles/) }
 });
+test('a new listing, traded for three days and without an intraday candle yet, is in the table by its day; the others keep their figures of every timeframe', async () => {
+  const at = fs.mkdtempSync(path.join(os.tmpdir(), 'screener-fresh-')), N = market({ stocks: 3, brokerDays: 40, fresh: 3 }), from = await startTerminal(N.files);
+  try {
+    const pub = new Publication(loadConfig(envFor(from.url, at)), list.series), b = await buildTable(await pub.read(await pub.state(), null) as Docs, { dir: at, threads: 2 }), X = new Screener(new Table(b.file), catalog), T = X.table.file.tickers, k = T.indexOf(N.stocks.at(-1)!);
+    try {
+      assert.equal(T.length, 3); const v = (i: string, tf?: string) => X.column(X.ask({ conds: [{ id: 'a', i, f: 'n1', op: 'gt', v: 0, p: { period: 0 }, ...(tf ? { tf } : {}) }] }).conds[0]).v;
+      for (const tf of ['15m', '1h', '4h']) { const x = v('I02', tf); assert.ok(Number.isNaN(x[k]), tf); assert.ok(T.every((_, j) => j === k || Number.isFinite(x[j])), tf) }
+      const last = X.column(X.ask({ conds: [{ id: 'a', i: 'last', f: 'n1', op: 'gt', v: 0 }] }).conds[0]).v; assert.ok(k >= 0 && Number.isFinite(last[k]), 'its day is there');
+    } finally { X.table.close() }
+  } finally { await from.close(); fs.rmSync(at, { recursive: true, force: true }) }
+});
 test('the Radar, the lists and the notes come from their files', () => {
   const m = S.meta(false) as any; assert.equal(m.radar.S1.Standard, 3); assert.equal((S.meta(true) as any).radar.S1.Standard, 1); assert.equal(m.radar.S6D.Standard, 3); assert.equal(m.radar.S2.Loose, 0); assert.deepEqual(m.idx, [['LQ45', 3]]); assert.equal(m.brokers.length, BROKERS.length); assert.equal(m.broker, M.days.at(-1)); assert.equal(m.broker_from, M.days.at(-121));
   const a = S.ask({ conds: [], uni: { radar: { S1: 'Standard' }, idx: ['LQ45'] } }), r = S.screen(a); assert.deepEqual(r.rows.map(x => x.t), ['T000', 'T002']); assert.match(S.why('T001', S.ask({ conds: [] }))!.note, /Price break|Broker lots before/);
