@@ -9,6 +9,7 @@ import gzip
 import json
 from pathlib import Path
 import re
+from urllib.parse import unquote_plus
 import zlib
 
 from fastapi.testclient import TestClient
@@ -27,7 +28,7 @@ from test_screener2 import KEY, app, service, with_service      # noqa: F401 - f
 QUESTION = {'q': 'RSI di bawah 30', 'turns': [], 'model': 'deepseek/deepseek-v4.1-flash', 'level': 'low'}
 ROUTES = (('GET', '/start', None, '/v1/ask'), ('GET', '/names', None, '/v1/ask/names'), ('POST', '/ask', QUESTION, '/v1/ask'), ('POST', '/screen', {'conds': [], 'uni': {}}, '/v1/ask/screen'))
 
-PATTERN = '/pattern?tf=daily&t=AAAA&k=bullish_flag&st=awaiting'
+PATTERN = '/patterns?p=daily,AAAA,bullish_flag,awaiting,1'
 
 
 def call(c, method, path, body=None, headers=None):
@@ -157,23 +158,27 @@ def test_the_lines_sent_are_those_pattern_scan_draws():
 
 
 def test_a_patterns_chart_is_its_lines_with_the_candles_of_the_same_scan(app, service):     # noqa: F811
-    """UD957: the service's lines and, from memory, the candles Pattern Scan kept of that very result; of another result none."""
+    """UD957: the service's lines and, from memory, the candles Pattern Scan kept of that very result, for all the patterns a table
+    shows in one answer; of another result none."""
     shape = {'from': '2026-12-01', 'broke': None, 'lines': [['upper', '2026-12-01', 110, '2026-12-20', 108]]}
     pack = {'t0': '2026-12-22', 'd': [1], 'k': 0, 'c': [100, 2], 'o': [0, 0], 'h': [1, 1], 'l': [-1, -1]}
-    service.answers['/v1/patterns/shape'] = (200, {'version': 'a' * 32 + ':7', 'shape': shape}, {})
+    held = {'daily': 'a' * 32 + ':7', '1h': 'b' * 32 + ':9'}
+    ps = ['daily,AAAA,bullish_flag,awaiting,110.5', 'daily,BBBB,double_top,confirmed,', '1h,AAAA,bullish_flag,awaiting,110.5', 'daily,CCCC,bullish_flag,awaiting,1']
+    service.answers['/v1/patterns/shapes'] = (200, {'versions': held, 'shapes': [shape, shape, shape, None]}, {})
     kept = app.app.state.pattern_scan.candles
     kept.held[('1D', 'strict')] = (7, 'a' * 32, {'AAAA': zlib.compress(json.dumps(pack).encode())})
-    ask = lambda **over: app.get('/api/ai-screener/v1/pattern', params={'tf': 'daily', 't': 'AAAA', 'k': 'bullish_flag', 'st': 'awaiting', 'b': 110.5, **over})  # noqa: E731
-    assert ask().json() == {'shape': shape, 'candles': pack}
-    assert service.calls[-1]['path'] == '/v1/patterns/shape?tf=daily&t=AAAA&k=bullish_flag&st=awaiting&b=110.5'
-    assert ask(t='BBBB').json()['candles'] is None
+    ask = lambda xs=ps: app.get('/api/ai-screener/v1/patterns', params=[('p', x) for x in xs])  # noqa: E731
+    r = ask()
+    assert r.json() == [{'shape': shape, 'candles': pack}, {'shape': shape, 'candles': None}, {'shape': shape, 'candles': None}, None]
+    assert r.headers['content-encoding'] == 'gzip' and r.headers['cache-control'] == 'private, no-store'
+    assert unquote_plus(service.calls[-1]['path']) == '/v1/patterns/shapes?' + '&'.join(f'p={x}' for x in ps)
     kept.held[('1D', 'strict')] = (8, 'a' * 32, kept.held[('1D', 'strict')][2])
-    assert ask().json()['candles'] is None, 'candles of a newer scan are not put under the lines of this one'
-    for bad, name in (({'tf': '1D'}, 'tf'), ({'t': 'a b'}, 't'), ({'k': 'X'}, 'k'), ({'st': 'failed'}, 'st')):
-        r = ask(**bad)
-        assert r.status_code == 422 and r.json()['error']['field'] == name and 'send ' in r.json()['error']['message']
-    service.answers['/v1/patterns/shape'] = (404, {'error': {'code': 'NOT_FOUND', 'message': 'That pattern is not in the newest scan any more.'}}, {})
-    assert ask().status_code == 404
+    assert ask().json()[0]['candles'] is None, 'candles of a newer scan are not put under the lines of this one'
+    n = len(service.calls)
+    for bad in ('1D,AAAA,bullish_flag,awaiting,1', 'daily,a b,bullish_flag,awaiting,1', 'daily,AAAA,X,awaiting,1', 'daily,AAAA,bullish_flag,failed,1', 'daily,AAAA,bullish_flag,awaiting,x', 'AAAA'):
+        r = ask([ps[0], bad])
+        assert r.status_code == 422 and r.json()['error']['field'] == 'p' and 'right: p=1h' in r.json()['error']['message'], bad
+    assert ask([]).status_code == 422 and ask(ps * 16).status_code == 422 and len(service.calls) == n
 
 
 def test_the_evening_scan_is_after_the_publishers_runs():

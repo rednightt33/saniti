@@ -17,7 +17,7 @@ edge-bff before it asks and on the answer (`apps/edge-bff/app/screener2_rights.p
 | `GET /v1/find?q=` | up to 8 `[ticker, name]` |
 | `PUT /v1/patterns` | Pattern Scan's newest scans (below) → `{patterns: {timeframe: version}}`; at most 12 MB, taken before the first table too |
 | `GET /v1/patterns` | `{patterns: {timeframe: version}}`: the scans held; one kept from before its lines came (UD957) says so in its version, and is sent again |
-| `GET /v1/patterns/shape?tf&t&k&st&b` | one pattern of an answer (its timeframe, stock, type, stage and breakout price) → `{version, shape: {from, broke, lines: [[role, bar, price, bar, price], ...]}}`; 404 when the newest scan has it no more |
+| `GET /v1/patterns/shapes?p=...&p=...` | up to 60 patterns of an answer, each `timeframe,stock,type,stage,breakout price` → `{versions: {timeframe: version}, shapes: [{from, broke, lines: [[role, bar, price, bar, price], ...]} or null, ...]}` in their order; null for one the newest scan has no more |
 | `GET /v1/ask` | what the AI Screener starts with: `on` (a model key is set), `models` (`id`, `name`, `levels`, `level`, `price` {in, out} in US dollars per million tokens or null), `prices_at`, `dates`, `total`, `longest` |
 | `POST /v1/ask` | a question → a screen, a question back, or what is not in the data ("The AI Screener") |
 | `POST /v1/ask/screen` | an ask → the same screen shape, without the model: a condition taken off |

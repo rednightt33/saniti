@@ -8,7 +8,7 @@ Needs Playwright with EDGE_TEST_CHROMIUM and the built page (cd apps/edge-bff/ai
 import json
 import mimetypes
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 import pytest
 
@@ -56,9 +56,9 @@ def serve(route):
             return route.fulfill(json=START)
         if path.endswith('/ask'):
             return route.fulfill(json=answer(json.loads(req.post_data)['q']))
-        if path.endswith('/pattern'):
-            ASKED.append(urlsplit(route.request.url).query)
-            return route.fulfill(json=CHART)
+        if path.endswith('/patterns'):
+            ASKED.append([v for _, v in parse_qsl(urlsplit(route.request.url).query)])
+            return route.fulfill(json=[CHART] * len(ASKED[-1]))
         if path.endswith('/session'):
             return route.fulfill(json={'csrf': 'x', 'authenticated': True})
         return route.fulfill(json={'items': []} if path.endswith('/history') else [] if path.endswith('/names') else {})
@@ -151,8 +151,10 @@ def test_the_chart_of_a_pattern_stands_beside_the_pointer_and_leaves_with_it(pag
     if page.viewport_size['width'] < 1000:
         page.evaluate("document.querySelector('[data-pt]').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'touch' }))")
         page.wait_for_timeout(300)
-        assert ASKED == [] and not page.locator('.pt').is_visible()
+        assert not page.locator('.pt').is_visible()
         return
+    page.wait_for_timeout(500)
+    assert len(ASKED) == 1, 'asked for as soon as the table stands, so the card is there with the pointer'
     name.first.hover()
     card = page.locator('.pt')
     card.wait_for(state='visible', timeout=3000)
@@ -167,7 +169,7 @@ def test_the_chart_of_a_pattern_stands_beside_the_pointer_and_leaves_with_it(pag
     card.wait_for(state='hidden', timeout=2000)
     name.first.hover()
     card.wait_for(state='visible', timeout=3000)
-    assert ASKED == ['tf=daily&t=ABXX&k=bullish_flag&st=awaiting&b=110'], 'asked once'
+    assert ASKED == [['daily,ABXX,bullish_flag,awaiting,110']], 'asked once'
     page.keyboard.press('Escape')
     assert not card.is_visible()
     page.click('.ai-h [aria-label*="arge"], .ai-h [title*="arge"]')

@@ -402,10 +402,7 @@ class KeptCandles:
     def pack(self, tf, profile, result_id, ticker):
         """One stock's packed candles of one stored result, or None: not kept, or of another result than the one asked about."""
         held = self.held.get((tf, profile))
-        if held is None or str(held[0]) != str(result_id):
-            self.soon()
-            return None
-        return loads(zlib.decompress(held[2][ticker])) if ticker in held[2] else None
+        return loads(zlib.decompress(held[2][ticker])) if held and str(held[0]) == str(result_id) and ticker in held[2] else None
 
     def body(self, profile, asked):
         """The JSON bytes of /candles for {timeframe: tickers}, from memory."""

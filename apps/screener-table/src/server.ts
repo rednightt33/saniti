@@ -24,7 +24,7 @@ export const BLIND_MS = 15 * 60_000, BEHIND_MS = 45 * 60_000, ROUNDS = 3;
 /** a file that could not be had is asked for again after this long, this many times */
 const AGAIN_MS = 10 * 60_000, AGAIN = 6;
 
-export const KEY_HEADER = 'x-screener-table-key', OWNER_HEADER = 'x-screener-owner', MAX_BODY = 262_144, /** Pattern Scan's rows with their lines: about 220 bytes each, some 2,500 a timeframe */ MAX_SCANS = 12_000_000;
+export const KEY_HEADER = 'x-screener-table-key', OWNER_HEADER = 'x-screener-owner', MAX_BODY = 262_144, /** Pattern Scan's rows with their lines: about 220 bytes each, some 2,500 a timeframe */ MAX_SCANS = 12_000_000, /** the rows a table shows and the next ones */ MOST_SHAPES = 60;
 /** what one owner may ask in ten seconds, counted in conditions read (a full screen of 20 is a few milliseconds) */
 export const OWNER_BUDGET = 3_000, OWNER_WINDOW_MS = 10_000;
 const catalog = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))), PAGE = pageCatalog(catalog);
@@ -67,8 +67,8 @@ export function createService(cfg: Config, o: { poll?: boolean; waitMs?: number;
     if (!same(req.headers[KEY_HEADER])) throw new Answered(401, { code: 'KEY_REJECTED', message: `Send the service key in ${KEY_HEADER}.` });
     // Pattern Scan's newest scans, taken before the first table too
     if (at === 'PUT /v1/patterns') { const next = readScans(await body(req, MAX_SCANS)); scans = { ...scans, ...next }; saveScans(cfg.dir, scans); if (S) S.scans = scans; log('info', 'patterns', Object.fromEntries(Object.entries(next).map(([k, x]) => [k, `${x.rows.length} of ${x.as_of}`]))); return { patterns: Object.fromEntries(Object.entries(scans).map(([k, x]) => [k, x.version])) } }
-    // one pattern's lines on the chart (UD957), of the scan an answer was made from: edge-bff puts the candles beside them
-    if (at === 'GET /v1/patterns/shape') { const q = (k: string) => url.searchParams.get(k) ?? '', scan = scans[q('tf')], shape = shapeOf(scan, q('t'), q('k'), q('st'), q('b') === '' ? null : Number(q('b'))); if (!shape) throw new Answered(404, { code: 'NOT_FOUND', message: 'That pattern is not in the newest scan any more.' }); return { version: scan.version, shape } }
+    // the lines of patterns on the chart (UD957), each "timeframe,stock,type,stage,breakout price" as an answer names it, of the scans held: edge-bff puts the candles beside them; null for one the newest scan has no more
+    if (at === 'GET /v1/patterns/shapes') { const xs = url.searchParams.getAll('p').slice(0, MOST_SHAPES).map(x => x.split(',')); return { versions: Object.fromEntries(Object.entries(scans).map(([k, x]) => [k, x.version])), shapes: xs.map(([tf, t, k, st, b]) => shapeOf(scans[tf], t, k, st, b ? Number(b) : null)) } }
     if (at === 'GET /v1/patterns') return { patterns: Object.fromEntries(Object.entries(scans).map(([k, x]) => [k, heldAs(x)])) };
     if (!S) throw notReady();
     const owner = req.headers[OWNER_HEADER] ?? 'shared'; if (typeof owner !== 'string' || !/^([0-9a-f]{16}|shared)$/.test(owner)) throw new Answered(400, { code: 'INVALID_OWNER', message: `${OWNER_HEADER} must be 16 characters of 0-9 and a-f.` });
