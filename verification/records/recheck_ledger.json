@@ -61137,7 +61137,8 @@
    "finding": "To check: @ then letters offers the names that fit, of every kind, the best fit first and no kind alone; arrows, Enter, Tab, Esc, a click and a tap; the question sent holds the names as the lists write them; \"@Healthcare Providers\" is not \"@Healthcare\"; a preset gives its own conditions; the average of @Banks is no filter to banks; the list on a phone and on a low window; an address such as a@b opens nothing; the pills in the field stand on the letters typed (a long question of several lines, scrolled, on a phone, text selected, undo, an input method that composes), Backspace takes one away whole; \"WIM\" is WIIM, \"BCA\" is BBCA, \"PWN\" is asked about.",
    "errors": [],
    "fix_commits": [
-    "bb89a80de"
+    "bb89a80de",
+    "c9f2d4398"
    ],
    "fix_note": "apps/screener-table (names.ts, chat.ts stockOf, screen.ts stocks, sizes, nearly), apps/edge-bff/ai_screener (names.ts, page.ts, view.ts), app/ai_screener.py /names",
    "runs_on": "branch",

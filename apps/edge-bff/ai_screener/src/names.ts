@@ -1,7 +1,7 @@
 /* What can be chosen with @ in a question of the AI Screener (UD936): a stock, a sector, an industry, an index, a group, a Radar list, a preset, an indicator, a
    pattern or a broker, each by its name in the Screener's own lists. The page and the service (apps/screener-table/src/names.ts) read a question's names with
    the same function, so what is shown as chosen is what the AI is told. */
-export type Kind = 'stock' | 'sector' | 'industry' | 'index' | 'group' | 'radar' | 'preset' | 'indicator' | 'pattern' | 'broker';
+export type Kind = 'stock' | 'sector' | 'industry' | 'index' | 'group' | 'radar' | 'preset' | 'indicator' | 'candle' | 'pattern' | 'broker';
 /** the kind, the name as it is written after the @, a word about it, and other names it is found by */
 export type Name = [Kind, string, string, string?];
 export interface Named { /** where its @ stands */ at: number; k: Kind; n: string }
