@@ -240,6 +240,18 @@ def test_why_paper_does_not_buy(engine, worker, store, told):
     assert {t['setup']: t['skipped_for'] for t in trades(store)[-2:]} == {'merah_c': None, 'merah_d': 'signals_only'}
 
 
+def test_the_page_is_told_what_paper_did_with_the_signal(engine, worker, store):
+    """H1: the row that signals carries paper's decision, so the page does not say "buys" of a signal it did not take."""
+    worker.rows = [{'ticker': HYPE, 'setup': k, 'signal': k != 'merah_e', 'plan': None} for k in RISK]
+    engine.trades.save({**engine.kept['settings'], 'setups': {**engine.kept['settings']['setups'], 'merah_c': {'mode': 'signals', 'risk_pct': 1, 'max_leverage': 3}}}, 0)
+    for k in ('merah_a', 'merah_c'):
+        worker.signal(k)
+    engine.once()
+    rows = {r['setup']: r for r in engine.state()['rows']}
+    assert rows['merah_a']['skipped_for'] is None and rows['merah_c']['skipped_for'] == 'signals_only'
+    assert 'skipped_for' not in rows['merah_d'] and 'skipped_for' not in rows['merah_e'], 'not written yet, and no signal'
+
+
 def test_a_signal_seen_late_or_from_before_the_start_is_not_bought(engine, worker, store, told):
     worker.signal('merah_a', t=T0 - 2 * 86400)                              # before the engine watched: not a signal of this engine
     engine.once()

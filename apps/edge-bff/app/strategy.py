@@ -372,7 +372,10 @@ class Keeper:
         running = c.execute(f'SELECT {TRADE} FROM edge_bff.strategy_trades WHERE status = ANY(%s) ORDER BY signal_at DESC, trade_id DESC', (list(RUNNING),)).fetchall()
         row = c.execute("SELECT coalesce(sum(result_usd), 0) AS usd, count(*) AS n FROM edge_bff.strategy_trades WHERE status = 'closed'").fetchone()
         over = c.execute("SELECT coalesce(max(greatest(ended_at, seen_at)), 'epoch') AS at, count(*) AS n FROM edge_bff.strategy_trades WHERE status IN ('closed', 'skipped')").fetchone()
-        return {'running': running, 'balance': settings['balance'] + row['usd'], 'closed_today': closed_today(c, now), 'over': f'{over["n"]}:{secs(over["at"])}'}
+        # what paper did with the signals of the newest candle: the page must not say "buys" of one it did not take
+        taken = {(r['ticker'], r['setup'], r['version']): r['skipped_for'] for r in c.execute(
+            'SELECT t.ticker, t.setup, t.version, t.skipped_for FROM edge_bff.strategy_trades t JOIN edge_bff.strategy_engine e USING (ticker) WHERE t.signal_at = e.candle_at').fetchall()}
+        return {'running': running, 'taken': taken, 'balance': settings['balance'] + row['usd'], 'closed_today': closed_today(c, now), 'over': f'{over["n"]}:{secs(over["at"])}'}
 
 
 def closed_today(c, now):
@@ -396,7 +399,8 @@ def state_of(got, kept, now, reachable):
         if p and mine and not p['too_far']:
             size, risk = sized(mine, settings['balance'], p['dist_pct'], setups[r['setup']]['overshoot'])
             p = {**p, 'size_usd': size, 'risk_usd': risk}
-        rows.append({**r, 'plan': p})
+        taken = (r['ticker'], r['setup'], setups[r['setup']]['version'])
+        rows.append({**r, 'plan': p, **({'skipped_for': kept['taken'][taken]} if r.get('signal') and taken in kept['taken'] else {})})
     running = []
     for t in kept['running']:
         o, price = trade_out(t), (tickers.get(t['ticker']) or {}).get('price')

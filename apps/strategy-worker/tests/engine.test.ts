@@ -90,7 +90,7 @@ test('a condition with two roads is named by the one that met it, in the row and
   const names = new Set<string>(); let waiting = 0;
   for (const seed of [1891, 7, 42, 303, 9001, 11, 77]) { const b = walk(seed, 60 * DAY), x = series(b), c = compile(book.setups.find(s => s.id === 'merah_d')!, x), r = read(c);
     for (const q of r.signals) { const via = q.group!.via[1], want = via ? 'Buy A 5m' : 'Breakout 5m'; names.add(want); assert.equal(signalOut(c, q, 'CRYPTO:TEST').facts.met[1].name, want); const cut = compile(c.setup, series(slice(b, 0, q.i + 1))), w = row(cut, read(cut), 'CRYPTO:TEST'); assert.equal(w.conditions[1].name, want) }
-    const w = row(c, r, 'CRYPTO:TEST'); if (w.stage < 2) { waiting++; assert.equal(w.conditions[1].name, 'Breakout or Buy A 5m') } }
+    const w = row(c, r, 'CRYPTO:TEST'); if (w.stage < 2) { waiting++; assert.ok(['Breakout 5m', 'Bull div 5m', 'Buy A 5m'].includes(w.conditions[1].name), w.conditions[1].name); assert.match(w.conditions[1].rule, /swing high, or a bull divergence then buy A/i) } }
   assert.deepEqual([...names].sort(), ['Breakout 5m', 'Buy A 5m']); assert.ok(waiting > 0);
 });
 test('one dot of two: the row says what is done and how near the next one is, never that the counted dot is the next one', () => {

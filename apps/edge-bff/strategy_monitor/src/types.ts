@@ -4,7 +4,8 @@ export type Nn = number | null;
 export type Side = 'long' | 'short';
 export interface CondRow { n: number; name: string; rule: string; met: boolean; turn: boolean; near: number; now: string; needs: string; val: string; short: string; at: Nn; part?: { done: number; of: number; next: number } }
 export interface Plan { price: number; stop: number; dist_pct: number; target: Nn; emergency: Nn; too_far: boolean; size_usd?: number; risk_usd?: number }
-export interface Row { ticker: string; setup: string; name: string; side: Side; order: 'sequence' | 'together'; stage: number; score: number; signal: boolean; left_s: Nn; conditions: CondRow[]; scores: { t: number; v: number }[]; plan: Plan | null }
+export interface Row { ticker: string; setup: string; name: string; side: Side; order: 'sequence' | 'together'; stage: number; score: number; signal: boolean; left_s: Nn; conditions: CondRow[]; scores: { t: number; v: number }[]; plan: Plan | null;
+  /** of a row that signals: why paper did not take it, null: it did; missing: not written yet */ skipped_for?: Skip | null }
 export interface Forming { t: number; o: number; h: number; l: number; c: number }
 export interface Ticker { ticker: string; symbol: string; name: string; pair: string; venue: string; decimals: number; candle_t: Nn; price: Nn; forming: Forming | null; live: boolean; stopped: boolean; error: string | null }
 export interface Mark { n: number; t: number; pane: Nn; v: number; below?: boolean }
