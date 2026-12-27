@@ -24,7 +24,7 @@ import tv
 UTC = timezone.utc
 KLINES = {"BINANCE": os.environ.get("SPOT_API", "https://data-api.binance.vision/api/v3/klines")}
 PAGE, FEWEST, MOST, SHOWN = 1000, 100, 0.05, 20
-READERS, APART_S = 6, 0.025                                  # pages asked side by side, 40 a second at most: Binance allows 3,000 a minute from one address
+READERS, APART_S = 24, 0.025                                 # pages asked side by side (0.6 s each from Railway), 40 a second at most: Binance allows 3,000 a minute from one address
 SAME = 5e-6             # SAME: a cent of a 8,683.92 candle is rounding, not another candle
 HUGE = 0.5                                                   # LINK on 2020-03-12: Binance's own low is 0.0001, one trade that would flatten the chart; such a candle is told, never written
 
