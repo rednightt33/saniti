@@ -31873,17 +31873,17 @@ User: "Ok", atas pertanyaan "Boleh saya pasang Strategy Monitor di beta dengan e
 - **S4 dimulai** 2026-12-27 19:23 UTC, selesai paling cepat 2027-01-03: bandingkan sinyal yang tersimpan dengan `run_check.sh` dan selisih `seen_at` dengan tutup candle-nya (paling lama 3 menit).
 - **Belum terbukti:** halaman di beta sesudah masuk sebagai admin (login milik user), dan pesan Telegram sungguhan (menunggu sinyal pertama; chat user sudah tersambung ke bot beta).
 
-### Pengecekan oleh tiga sub-agent (2026-12-27), perbaikannya di branch
+### Pengecekan oleh tiga sub-agent (2026-12-27), perbaikannya di beta
 
 User: "Sonnet 5,6 High", atas pertanyaan "Mau saya jalankan pengecekan itu, dan dengan model serta tingkat berpikir apa?". Tiga area: mesin, trade Paper dan Telegram, halaman. Laporan lengkapnya ada di `RECHECK.md` (`agents_20261227-strategy`), 45 baris: E1-E10, P1-P9, H1-H26.
 
 - **Aturan mesin terbukti benar:** bacaan dokumen yang ditulis ulang terpisah dari kode memberi 430 sinyal dan trade yang sama di candle KuCoin asli, 1.711 di candle buatan, 0 berbeda; juga tidak ada yang membaca candle sesudahnya (1.327 titik potong) dan sisi short cermin sisi long.
 - **Temuan:** 3 berat, 22 sedang, 20 ringan; beberapa ditemukan dua pengecek. Semuanya di kode: ERRORS M1531 (server), M1532 (mesin), M1533 (halaman).
 - **Diperbaiki:** `667fcdf8` dan `c3e9b90e`. Tetap seperti sebelumnya, dengan alasannya: beli tepat saat standby berakhir (E10, sama dengan backtest), nilai "1 dari 2 titik" yang tinggi (E1, sekarang kata-katanya jelas), "Time left" dan tombol "Buy" tidak ada di tabel ponsel (H26, sesuai mockup).
-- **Diuji penulisnya saja:** worker 39, edge-bff 20 dan 1 di peramban, halaman 23 dan 52 pemeriksaan baru di peramban, hasil 8.1 tetap sama. 
+- **Diuji penulisnya saja:** worker 39, edge-bff 20 dan 1 di peramban, halaman 23 dan 52 pemeriksaan baru di peramban, hasil 8.1 tetap sama.
 - **Dicek ulang oleh penulisnya, atas perintah user** (2026-12-27: "Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek."): skrip ketiga pengecek dijalankan lagi pada kode yang diperbaiki. Aturan mesin tetap sama (1.293 sinyal dan trade, 0 berbeda), 528 salah ketik di `setups.json` ditolak satu per satu kecuali yang nilainya sah,
   17 tes Paper dan 19 skrip peramban menunjukkan hasil yang seharusnya. Tiga sisa ditemukan dan diperbaiki di `69534eaa`: tempat keyboard sesudah trade selesai (H11), tombol panah saat chart masih bergerak kembali (H15), Shift+Tab di jendela setelan (H23).
-- **Belum dipasang.** Memasangnya: migrasi `20261227_120` (dua kolom, satu alasan baru), unggah `strategy-worker`, lalu `main` (`edge-bff` saja). Pemasangan ditanyakan tersendiri.
+- **Dipasang di beta 2026-12-27** (user: "Oke, boleh.", atas pertanyaan "Boleh saya pasang perbaikan ini ke beta?"): `strategy-worker` `bcb5b169`, migrasi `20261227_120`, `edge-bff` `19341209` pada `7ad90890e`. S4 (7 hari) dihitung dari sini: paling cepat selesai 2027-01-03.
 
 ### Status S0, S1 dan S2: selesai di branch (2026-12-27)
 

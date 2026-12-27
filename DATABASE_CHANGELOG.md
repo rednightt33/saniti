@@ -1,5 +1,13 @@
 # Database changelog
 
+## 2026-12-27 — EXEC-STRATEGY-ENGINE: since when each setup is watched, and a trade's leverage (ERRORS M1531)
+
+- **The user's go (2026-12-27):** "Oke, boleh.", to "Boleh saya pasang perbaikan ini ke beta?", whose first step was two small columns in the database.
+- **`20261227_120_edge_bff_strategy_watch.sql`** (sha256 `be534678…`), on orc-test-runner with `migration_job.py`: rehearsed (job `c627db3b`, rolled back), then applied (job `911b5adc`, 20:22 UTC). Expand-only, operational schema `edge_bff`: `strategy_engine.setups` (jsonb, filled for the one row from its start), `strategy_trades.leverage`, and one more
+  value of `strategy_trades.skipped_for` (`not_watched`). No row lost, no grant changed.
+- **Read back:** CRYPTO:HYPE holds its four setups since 19:23:47 UTC; `edge_bff_runtime` reads both columns; no trade yet.
+- **`DATABASE_SCHEMA.md`** and the catalogs: unchanged (operational schema). **Logs:** `verification/strategy_monitor/s3/watch_dryrun.log`, `watch_apply.log`. Rollback: the block at the end of the file.
+
 ## 2026-12-27 — Postgres-Assets: funding rates and "none liquidated" nobody had recorded taken out (ERRORS M1525)
 
 - **The user's go (2026-12-27):** "setiap temuan kau verifikasi, unless butuh konfirmasi saya, sync to main and deploy again" (the crypto audit).
