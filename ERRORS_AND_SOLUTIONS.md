@@ -25667,6 +25667,16 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Does not cover:** both jobs dead at once (the publisher's own `late` needs a run too); a few coins missing (the daily message names them).
 - **Lesson:** a job's silence is told by another job that looks at its result.
 
+### M1539 — A message of the strategy engine with nobody to receive it was dropped in silence, and the page did not say that no Telegram was linked (found 2026-12-27 by its author, answering the user's "Sinyalnya sih bisa receive di mana?"; fixed on the branch in `20ecbd693`; tested by its author only)
+
+- **Symptom:** none seen, for no signal had come. The owner's chat is linked to the live site's bot; the engine runs on the beta and writes by the beta's bot, where no chat is linked. The first buy signal would have reached no phone, with nothing on the page or in the log. The reports of the day also said that the chat was linked to the beta's bot, which was never read.
+- **Verified root cause:** `TelegramStore.enqueue` answers `telegram_not_linked` or `telegram_blocked` and writes nothing; an alert keeps that answer in its Log row, the strategy engine's `Keeper.tell` threw it away (`app/strategy.py`). The live rows of `edge_bff.telegram_links` name one bot, and it is `edge-bff-live`'s.
+- **General class:** a call that answers "not done" instead of failing, whose caller does not read the answer. Here every caller of `enqueue` (the alerts read it; the engine did not), and any new sender of a bot.
+- **Solution (permanent):** `Keeper.tell` logs `strategy_message_not_sent` with the reason; the state carries `telegram` (`off`, `none`, `blocked`, `linked`), read with every exchange; the page shows "Link Telegram" in its head while nobody is reached and links the chat there (with UD970, the signals' own bot).
+- **Covers:** no link, a blocked bot, a chat disconnected with /stop, for whichever bot carries the messages. **Not:** a message born while nobody was linked is not sent later (it would be an old price); a send that Telegram refuses after its four tries is logged by the sender, not shown on the page.
+- **Status:** on the branch, not on the beta.
+- **Lesson:** where a message should arrive is read from the live rows and tried with a test message before a report says it arrives.
+
 ### M1538 — Two red checks on `main` that no change of the day had caused: a true heading called stale, and an engine's image with a file nobody watched (found 2026-12-27 and 28 by reading CI; fixed on the branch in `654adac3c`, not deployed: scripts and a setting; tested by its author only)
 
 - **Symptom:** "Record statuses follow the deploys" red on every push from `2ecc04e5a` on; "Backend tests" red since `9f5afb857`.

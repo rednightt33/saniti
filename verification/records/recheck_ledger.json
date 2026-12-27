@@ -65803,6 +65803,58 @@
    "step8_key": null
   },
   {
+   "key": "errors/M1539",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "",
+   "finding_id": "M1539",
+   "title": "A strategy message with nobody to receive it was dropped in silence",
+   "finding": "ERRORS M1539 symptom: the engine writes by the beta's bot, where no chat is linked; a buy signal would have reached no phone, with nothing on the page or in the log.",
+   "errors": [
+    "M1539"
+   ],
+   "fix_commits": [
+    "20ecbd693"
+   ],
+   "fix_note": "apps/edge-bff/app/strategy.py (Keeper.tell, channel), strategy_monitor/src/app.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_strategy.py (test_the_signals_have_a_bot_of_their_own), look check part telegram.",
+   "status": "waiting",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "no link, a blocked bot and /stop, each said on the page and in the log; the alerts of the same account untouched",
+   "tested_out_by": "",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1539",
+   "from": "fix",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/strategy-signals-bot",
+   "execution": "EXEC-STRATEGY-ENGINE",
+   "area": "Strategy Monitor: the engine, the paper trades and the page (a lab tab)",
+   "run": "",
+   "finding_id": "UD970",
+   "title": "The strategy signals' own Telegram bot",
+   "finding": "To check: linking from the settings and from the head's button (code, expiry, a second chat, /stop, blocked); the test message; one bot's code, secret and webhook refused by the other; a site without the token; the window over the settings with the keyboard, light, dark and on a phone; the Terminal's and the Alerts page's own link window unchanged.",
+   "errors": [],
+   "fix_commits": [
+    "20ecbd693"
+   ],
+   "fix_note": "apps/edge-bff/app/telegram_alerts.py (Purpose), strategy.py, hooks.py, config.py, main.py; strategy_monitor/src/telegram.ts; shared/telegram-link.ts",
+   "runs_on": "branch",
+   "author_test": "By its author only: test_strategy.py, test_telegram_alerts.py, test_route_table.py, look check part telegram, slop probe on both windows.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-STRATEGY-ENGINE, \"Bot Telegram khusus sinyal\"",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
    "key": "errors/M1538",
    "finding_id": "M1538",
    "title": "Two red checks on main that no change of the day had caused",

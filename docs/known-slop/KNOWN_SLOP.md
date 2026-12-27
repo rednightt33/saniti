@@ -1352,6 +1352,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1533 | The Strategy Monitor's page: "buys" of a signal not taken, 10,000 saved as 10, the fourth condition cut, a failed read never asked again, the focus and the scroll lost | KS-01, KS-03, KS-06, KS-10, KS-11, KS-21, KS-22 |
 | M1535 | The daily and 4-hour candles of a coin's first years are not its exchange's (crypto audit, 2026-12-27) | KS-23 |
 | M1537 | Nobody was told when the daily price job did not run (crypto audit, 2026-12-27) | KS-29 |
+| M1539 | A strategy message with no linked Telegram was dropped in silence, and the page did not say so | KS-21, KS-24 |
 
 ### Checker findings with no ERRORS entry
 
