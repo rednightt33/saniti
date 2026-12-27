@@ -1,4 +1,4 @@
-/* What a sheet holds: every indicator of the two registries the Terminal draws from (data/indRegistry.json I01-I68 and the contract's
+/* What a sheet holds: every indicator but the chart patterns (LEFT_OUT) of the two registries the Terminal draws from (data/indRegistry.json I01-I67 and the contract's
    app/lab/deriv/registry.json DV01-DV17), with the Terminal's own defaults. Nothing is listed here by hand but what the registries do not say:
    which outputs of a contract's indicator are figures and which only drive its drawing. A new indicator in a registry is in the next
    sheet; tests/catalog.test.ts fails when one of its outputs has no kind.
@@ -79,7 +79,9 @@ function item(r: any, source: Item['source']): Item {
   return { id: r.id, key: r.key, name: r.name, group: source === 'price' ? r.cat : 'Contract', source, unit: r.unit, about: String(r.tip ?? ''), guides: r.guides ?? [], params: defaults(r), settings, req: r.req ?? 'OHLC',
     mtf: settings.filter((q: any) => q.reads_timeframe).map((q: any) => String(q.def)), dailyOnly: !!one && Array.isArray(one.opts) && one.opts.length === 1 && one.opts[0] === '1D', outs };
 }
-export const ITEMS: readonly Item[] = [...(IND as any[]).map(r => item(r, 'price')), ...((DERIV as any).indicators ?? DERIV as any[]).map((r: any) => item(r, 'contract'))];
+/** families of the registry that are not in a sheet. Pattern: the chart-pattern scan, taken out by the user (2026-12-28: "pattern scan kita takeout dulu entirely"); it was 40 % of the work */
+export const LEFT_OUT: ReadonlySet<string> = new Set(['Pattern']);
+export const ITEMS: readonly Item[] = [...(IND as any[]).filter(r => !LEFT_OUT.has(r.cat)).map(r => item(r, 'price')), ...((DERIV as any).indicators ?? DERIV as any[]).map((r: any) => item(r, 'contract'))];
 export const itemOf = (key: string): Item | undefined => ITEMS.find(x => x.key === key);
 for (const x of ITEMS) if (!F[x.key]) throw new Error(`The registry names ${x.key} and there is no formula for it.`);
 

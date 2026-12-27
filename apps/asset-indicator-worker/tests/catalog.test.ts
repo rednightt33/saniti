@@ -5,13 +5,14 @@ import IND from '../../edge-bff/terminal/src/data/indRegistry.json' with { type:
 import DERIV from '../../edge-bff/terminal/src/app/lab/deriv/registry.json' with { type: 'json' };
 import { Rows } from '../../edge-bff/terminal/src/data/derivativeRows.ts';
 import { TF_S } from '../src/bars.ts';
-import { itemOf, ITEMS, paramsFor, said } from '../src/catalog.ts';
+import { itemOf, ITEMS, LEFT_OUT, paramsFor, said } from '../src/catalog.ts';
 import { compute, yearBarsOf } from '../src/compute.ts';
 import { contractOf, fold, walk } from './fakes.ts';
 
 const deriv: any[] = (DERIV as any).indicators ?? DERIV;
-test('every indicator of both registries is in the catalog, once', () => {
-  assert.deepEqual(ITEMS.map(x => x.key), [...(IND as any[]), ...deriv].map(r => r.key)); assert.equal(new Set(ITEMS.map(x => x.id)).size, ITEMS.length);
+test('every indicator of both registries is in the catalog, once, but the families left out on purpose', () => {
+  const out = (IND as any[]).filter(r => LEFT_OUT.has(r.cat)).map(r => r.key); assert.deepEqual(out, ['chart_patterns'], 'the user took the pattern scan out, and nothing else'); assert.equal(itemOf('chart_patterns'), undefined);
+  assert.deepEqual(ITEMS.map(x => x.key), [...(IND as any[]).filter(r => !out.includes(r.key)), ...deriv].map(r => r.key)); assert.equal(new Set(ITEMS.map(x => x.id)).size, ITEMS.length);
 });
 test('every output of a contract\'s indicator is described or left out on purpose', () => {
   const unsaid = deriv.flatMap(r => r.outs.filter((o: any) => !['dv_entry', 'dv_bubbles'].includes(r.key) && said(r.key, o.k) === undefined).map((o: any) => `${r.key}.${o.k}`));

@@ -8,7 +8,7 @@ candles and set beside the coin's own last 30 days. It is what an AI trader read
 ## What it does
 
 - **Which coins** (`src/server.ts`, `src/live.ts` `withContract`): every asset of the door that trades all day and has recorded 5 minutes of a contract in Redis-Assets, asked once an hour. A new coin joins by itself.
-- **Which indicators** (`src/catalog.ts`): the registries', with the Terminal's defaults and its two that follow the candles (the anchor of VWAP, the candles of a year). A new indicator of a registry is in the next sheet; a new output of a
+- **Which indicators** (`src/catalog.ts`): the registries' but the chart patterns (`LEFT_OUT`; the user 2026-12-28: "pattern scan kita takeout dulu entirely"), 84, with the Terminal's defaults and its two that follow the candles (the anchor of VWAP, the candles of a year). A new indicator of a registry is in the next sheet; a new output of a
   contract's indicator that nobody described is read as a figure and fails `tests/catalog.test.ts` until it is.
 - **The values** (`src/compute.ts`): the Terminal's own formulas, called as its page calls them, on the files a chart opens with (`src/files.ts`) and the live candles laid over them by the page's rules (`src/live.ts`;
   the contract by `terminal/src/data/derivativeRows.ts`, the pure part of the page's module). A formula that fails is named in the sheet and empties only itself.
@@ -39,8 +39,7 @@ GET; every route except `/health` needs `x-indicator-worker-key`. `as=text` answ
 ## How much history
 
 A sheet keeps its window and 3,000 candles before it. Measured 2026-12-28 on Binance's BTC, HYPE and PEPE in all five timeframes: from 1,500 candles on, every output was that of the whole history (up to 17,856 candles) to 1 in a million, but the
-sums and indexes that count from the first candle (OBV, PVT, ADL, CVD, NVI, PVI), which is why those are read by their change. `tests/history.test.ts` holds it. The scan of the chart patterns reads the last 1,500 candles only: it was three quarters
-of all the work.
+sums and indexes that count from the first candle (OBV, PVT, ADL, CVD, NVI, PVI), which is why those are read by their change. `tests/history.test.ts` holds it.
 
 ## Tests
 

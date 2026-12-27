@@ -25,8 +25,6 @@ type Log = (level: 'info' | 'warn' | 'error', event: string, fields?: Record<str
 /** candles before the window, so that a formula's own start is long past: with 1,500 every value of BTC, HYPE and PEPE was that of the whole history (README "How much history") */
 export const WARM = 3000;
 export const keepOf = (tf: string) => windowOf(tf) + WARM;
-/** the scan of the chart patterns is three quarters of the work of all: it reads fewer candles */
-export const PATTERN_BARS = 1500;
 /** a candle is fresh until the next one is this many seconds overdue */
 const LATE_S = 180;
 
@@ -34,7 +32,6 @@ interface Side { mark: string; readings: Readings; failed: { key: string; error:
 interface Frame { tf: string; bars: Bars; gap: boolean; forming: number | null; price: Side; contract: Side | null; /** the end of the contract's newest whole candle */ contractAt: number | null }
 export interface Coin { ticker: string; published: Published | null; askedAt: number; seen: string; readAt: number; frames: Map<string, Frame>; loaders: Loaders[]; live?: Contract5m; /** the contract's rows per timeframe, the long/short ratios of the 30 days before them, and where the files end */ rows: Map<string, { files: Packed[]; before: (number | null)[]; end: number }>; error: string | null; refused: boolean }
 const PRICE = ITEMS.filter(x => x.source === 'price'), CONTRACT = ITEMS.filter(x => x.source === 'contract');
-const PATTERNS = PRICE.filter(x => x.group === 'Pattern'), PLAIN = PRICE.filter(x => x.group !== 'Pattern');
 /** the timeframes some indicator reads beside its own */
 const READ = new Set(PRICE.flatMap(x => x.mtf).map(tf => tf === 'daily' ? '1D' : tf));
 const cut = (b: Bars, n: number): Bars => ({ t: b.t.slice(-n), o: b.o.slice(-n), h: b.h.slice(-n), l: b.l.slice(-n), c: b.c.slice(-n), v: b.v.slice(-n) });
@@ -86,7 +83,7 @@ export class Room {
       const yearBars = p.yearBars[tf] ?? yearBarsOf(TF_S[tf]), mark = markOf(p.stamp, bars, j.live);
       const q = { tf, bars, contract: null, frames, yearBars };
       // an indicator that reads a longer timeframe (EDGE SMI Multitimeframe) is computed again when a candle of that one closes
-      const others = [...joined].filter(([k]) => TF_S[k] > TF_S[tf] && READ.has(k)).map(([, x]) => x.bars.t.at(-1)).join(), price = was?.price.mark === mark + others ? was.price : side(mark + others, PLAIN, compute(q, PLAIN), bars, tf, compute({ ...q, bars: cut(bars, PATTERN_BARS) }, PATTERNS), cut(bars, PATTERN_BARS));
+      const others = [...joined].filter(([k]) => TF_S[k] > TF_S[tf] && READ.has(k)).map(([, x]) => x.bars.t.at(-1)).join(), price = was?.price.mark === mark + others ? was.price : side(mark + others, PRICE, compute(q, PRICE), bars, tf);
       let contract = was?.contract ?? null, contractAt = was?.contractAt ?? null;
       if (p.contract) {
         // a candle whose last 5 minutes are not closed yet is not summed from the ones before: it is not known, and read a moment later
@@ -132,9 +129,8 @@ export class Room {
       coins: [...this.coins.values()].map(c => ({ ticker: c.ticker, error: c.error, frames: [...c.frames.values()].map(f => ({ tf: f.tf, candles: f.bars.t.length, ...this.clock(f, now), gap: f.gap, ms: Math.round(f.price.ms + (f.contract?.ms ?? 0)), failed: [...f.price.failed, ...(f.contract?.failed ?? [])].map(x => x.key) })) })), rss_mb: Math.round(process.memoryUsage().rss / 1048576) };
   }
 }
-function side(mark: string, items: readonly Item[], c: Computed, bars: Bars, tf: string, more?: Computed, moreBars?: Bars): Side {
-  const readings = readAll(items, c, bars, tf); if (more) for (const [k, v] of readAll(PATTERNS, more, moreBars!, tf)) readings.set(k, v);
-  return { mark, readings, failed: [...c.failed, ...(more?.failed ?? [])], ms: [c, more].reduce((s, x) => s + (x ? Object.values(x.ms).reduce((a, b) => a + b, 0) : 0), 0) };
+function side(mark: string, items: readonly Item[], c: Computed, bars: Bars, tf: string): Side {
+  return { mark, readings: readAll(items, c, bars, tf), failed: c.failed, ms: Object.values(c.ms).reduce((a, b) => a + b, 0) };
 }
 /** what a reading of the candles depends on: the publication and every live candle */
 function markOf(stamp: string, b: Bars, live: number): string { const n = b.t.length; let s = `${stamp}|${n}|${b.t[n - 1]}`; for (let i = n - live; i < n; i++) s += `|${b.o[i]},${b.h[i]},${b.l[i]},${b.c[i]},${b.v[i]}`; return s }
