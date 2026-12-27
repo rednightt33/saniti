@@ -69,34 +69,34 @@ def test_only_the_named_asset_and_only_its_different_days_are_written(monkeypatc
         read = lambda key, tf: conn.execute("SELECT extract(epoch FROM bar_time)::bigint, open, high, low, close, volume FROM asset_price WHERE asset_key = %s AND timeframe = %s ORDER BY 1", (key, tf)).fetchall()   # noqa: E731
         before = {(k, tf): read(k, tf) for k in (1, 2) for tf in ("1D", "4h", "1W", "1M")}
         with pytest.raises(SystemExit):
-            exact.run(conn, "r", cutoff)                        # nobody named: nothing
+            exact.run(PG, conn, "r", cutoff)                        # nobody named: nothing
         monkeypatch.setenv("LOADER_ONLY", "CRYPTO:X")
-        exact.run(conn, "r", cutoff)                            # without the word to write it only tells
+        exact.run(PG, conn, "r", cutoff)                            # without the word to write it only tells
         assert said[-2][1]["months"] == {"2025-02": 2} and said[-1] == ("exact_end", {"1D CHECKED": 1, "1D differ": 2})
         said.pop()
         assert before == {k: read(*k) for k in before} and [e for e, _ in said].count("exact_candle") == 2 and [e for e, _ in said].count("exact_left") == 1 and said[-1][1]["status"] == "CHECKED"
         monkeypatch.setenv("LOADER_EXACT_APPLY", "true")
-        exact.run(conn, "r", cutoff)
+        exact.run(PG, conn, "r", cutoff)
         after = {k: read(*k) for k in before}
         assert after[1, "1D"] == theirs and [k for k in before if before[k] != after[k]] == [(1, "1D"), (1, "1W"), (1, "1M")]
         february = int(datetime(2025, 2, 1, tzinfo=UTC).timestamp())
         assert {b[0]: b[2] for b in after[1, "1M"]}[february] == theirs[41][2]      # the month is made again from the new day
         assert conn.execute("SELECT mode, timeframe, status, bars_written, extract(epoch FROM first_bar)::bigint, extract(epoch FROM last_bar)::bigint FROM asset_load_log").fetchall() == [
             ("exact", "1D", "SUCCESS", 2, theirs[40][0], theirs[41][0])]
-        exact.run(conn, "r2", cutoff)                           # a second run finds nothing
+        exact.run(PG, conn, "r2", cutoff)                           # a second run finds nothing
         assert conn.execute("SELECT count(*) FROM asset_load_log").fetchone()[0] == 1
         monkeypatch.setattr(archive, "get", Exchange([(b[0], *(x * 1000 for x in b[1:5]), b[5]) for b in DAYS]))
-        exact.run(conn, "r3", cutoff)                           # the exchange's own old unit, 1:1000: told and left
+        exact.run(PG, conn, "r3", cutoff)                           # the exchange's own old unit, 1:1000: told and left
         assert said[-1][1]["1D CHECKED"] == 1 and [e for e, _ in said[-22:]].count("exact_left") >= 20 and read(1, "1D") == theirs
         monkeypatch.setattr(archive, "get", Exchange([(*b[:4], b[4] * 1.1, b[5]) if i % 2 else b for i, b in enumerate(DAYS)]))
-        exact.run(conn, "r3", cutoff)                           # half of the days a little off: another pair, not a correction
+        exact.run(PG, conn, "r3", cutoff)                           # half of the days a little off: another pair, not a correction
         assert said[-2][1]["status"] == "HELD" and read(1, "1D") == theirs
         # every pair of the exchange; a candle it has and we do not is added, unless another exchange's stands there
         monkeypatch.setenv("LOADER_ONLY", "*")
         monkeypatch.setenv("LOADER_EXACT_TF", "4h")
         other = [(b[0], b[1], b[2] + 7, *b[3:]) if i == 45 else b for i, b in enumerate(DAYS)]
         monkeypatch.setattr(archive, "get", Exchange(sorted([*other, (DAYS[50][0] + 14400, 1.0, 2.0, 1.0, 2.0, 3.0)])))
-        exact.run(conn, "r4", cutoff)
+        exact.run(PG, conn, "r4", cutoff)
         extra = (DAYS[50][0] + 14400, 1.0, 2.0, 1.0, 2.0, 3.0)
         assert read(2, "4h") == sorted([*other, extra]) and read(2, "1D") == DAYS
         assert said[-2][1]["not_stored"] == {"2025-02": 1} and said[-2][1]["months"] == {"2025-02": 1} and said[-1][1]["4h WRITTEN"] == 2
@@ -121,7 +121,7 @@ def test_under_an_hour_only_the_months_that_do_not_add_up_to_the_hours_are_asked
         monkeypatch.setattr(archive, "get", source)
         for k, v in {"LOADER_ONLY": "CRYPTO:X", "LOADER_EXACT_TF": "15m,5m", "LOADER_EXACT_APPLY": "true"}.items():
             monkeypatch.setenv(k, v)
-        exact.run(conn, "r", datetime(2022, 2, 1, tzinfo=UTC))
+        exact.run(PG, conn, "r", datetime(2022, 2, 1, tzinfo=UTC))
         assert {datetime.fromtimestamp(int(q["startTime"]) / 1000, UTC).month for q in source.asked} == {12}
         got = conn.execute("SELECT extract(epoch FROM bar_time)::bigint, open, high, low, close, volume FROM asset_price WHERE timeframe = '15m' ORDER BY 1").fetchall()
         assert got == true

@@ -21,6 +21,8 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
+import psycopg
+
 import archive
 import tv
 
@@ -62,11 +64,10 @@ def changes(ours: dict[int, tuple], theirs: dict[int, archive.Bar]) -> list[arch
 
 
 SUSPECT = """
-WITH s AS (SELECT to_timestamp(floor(extract(epoch FROM bar_time) / 3600) * 3600) AS t, (array_agg(open ORDER BY bar_time))[1] AS o, max(high) AS h, min(low) AS l,
-                  (array_agg(close ORDER BY bar_time DESC))[1] AS c, sum(volume) AS v
+WITH s AS (SELECT date_trunc('hour', bar_time) AS t, max(high) AS h, min(low) AS l, sum(volume) AS v
            FROM asset_price WHERE asset_key = %(a)s AND venue_key = %(v)s AND timeframe = %(tf)s GROUP BY 1)
 SELECT DISTINCT date_trunc('month', s.t AT TIME ZONE 'UTC') FROM s JOIN asset_price p ON p.asset_key = %(a)s AND p.venue_key = %(v)s AND p.timeframe = '1h' AND p.bar_time = s.t
-WHERE abs(s.o / p.open - 1) > %(same)s OR abs(s.h / p.high - 1) > %(same)s OR abs(s.l / p.low - 1) > %(same)s OR abs(s.c / p.close - 1) > %(same)s OR abs(s.v / p.volume - 1) > 0.001
+WHERE abs(s.h / p.high - 1) > %(same)s OR abs(s.l / p.low - 1) > %(same)s OR abs(s.v / p.volume - 1) > 0.001
 ORDER BY 1"""
 
 
@@ -121,7 +122,24 @@ def series(conn, item: dict, tf: str, run_id: str, cutoff: datetime, write: bool
     return {**facts, "status": "WRITTEN", "first": times[0]}
 
 
-def run(conn, run_id: str, cutoff: datetime) -> None:
+def pair(url: str, item: dict, run_id: str, cutoff: datetime, write: bool) -> list[dict]:
+    """Every timeframe of one pair, on a connection of its own."""
+    import loader
+    out = []
+    with psycopg.connect(url, autocommit=True) as conn:
+        conn.execute("SET ROLE asset_loader")
+        conn.execute("SET work_mem = '64MB'")
+        for tf in os.environ.get("LOADER_EXACT_TF", "1D").split(","):
+            r = series(conn, item, tf, run_id, cutoff, write)
+            out.append(r)
+            if r["differ"] or r["not_stored"] or r.get("left") or r["status"] == "HELD":
+                loader.say("exact", **r)
+            if r["status"] == "WRITTEN" and tf == "1D":
+                loader.derive(conn, cutoff, loader.ts(r["first"]), [item["asset_key"]])
+    return out
+
+
+def run(url: str, conn, run_id: str, cutoff: datetime) -> None:
     import loader
     only = [x for x in os.environ.get("LOADER_ONLY", "").split(",") if x]
     if not only:
@@ -133,12 +151,8 @@ def run(conn, run_id: str, cutoff: datetime) -> None:
         "SELECT c.asset_id, c.asset_key, v.venue_key, v.venue, split_part(v.venue_symbol, ':', 2) FROM asset_catalog c JOIN asset_venue v USING (asset_key) "
         "WHERE (c.asset_id = ANY (%s) OR %s) AND c.status = 'active' AND v.role IN ('primary', 'prefix') AND v.venue = ANY (%s) ORDER BY 2, 3", (only, only == ["*"], list(KLINES)))]
     loader.say("exact_start", pairs=len(items), write=write)
-    for item in items:
-        for tf in os.environ.get("LOADER_EXACT_TF", "1D").split(","):
-            r = series(conn, item, tf, run_id, cutoff, write)
-            total.update({f"{tf} {r['status']}": 1, f"{tf} differ": r["differ"]})
-            if r["differ"] or r["not_stored"] or r.get("left") or r["status"] == "HELD":
-                loader.say("exact", **r)
-            if r["status"] == "WRITTEN" and tf == "1D":
-                loader.derive(conn, cutoff, loader.ts(r["first"]), [item["asset_key"]])
-    loader.say("exact_end", **total)
+    with ThreadPoolExecutor(int(os.environ.get("LOADER_WORKERS", "4"))) as pool:      # they share one gate to Binance
+        for results in pool.map(lambda item: pair(url, item, run_id, cutoff, write), items):
+            for r in results:
+                total.update({f"{r['tf']} {r['status']}": 1, f"{r['tf']} differ": r["differ"], f"{r['tf']} added": sum(r["not_stored"].values()) if r["status"] == "WRITTEN" else 0})
+    loader.say("exact_end", **{k: v for k, v in total.items() if v})

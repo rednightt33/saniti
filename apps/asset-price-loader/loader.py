@@ -626,7 +626,7 @@ def main() -> None:
                 elif step == "archive":
                     archive.run(url, conn, run_id, cutoff_env())
                 elif step == "exact":
-                    exact.run(conn, run_id, cutoff_env())
+                    exact.run(url, conn, run_id, cutoff_env())
                 elif step == "derivatives":
                     derivatives.run(url, conn, run_id, cutoff_env())
                 elif step == "derivatives_5m":
