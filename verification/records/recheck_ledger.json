@@ -61101,6 +61101,31 @@
    ],
    "author_test": "By its author only: tests/test_3f_public_bundles.py (4 passed), terminal/tests/lab (55 passed).",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1492"
+  },
+  {
+   "fix_note": "apps/edge-bff/screener/src/core/flowmetrics.ts (outputDepths, resolveFlowParams), contract.ts, screener-overlay.json, src/entries.ts (flowOwnDepth, optOff, SESSION_PARAM), src/operators.ts (budgetOf, exactOf, readsOf, secondOptions), builder.ts, add-condition.ts; apps/screener-worker/src/catalog.ts outputDepthAt",
+   "recheck_action": "On the beta's current Screener: for each of FL53 to FL62, every condition, measure and comparison the card offers at its opening numbers runs; lower and raise each number of days and read whether the page's word fits the answer; the saved screens and presets that read FL08, FL09, FL21, FL37, FL47 and FL61 give the rows they gave before.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1493"
+   ],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "key": "errors/M1493",
+   "finding_id": "M1493",
+   "title": "The current Screener offered conditions its worker refuses, for the indicators released on 2026-12-27",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Situs live setara beta",
+   "finding": "ERRORS M1493 symptom: on the beta's current Screener, EDGE Block Frequency Anomaly \"Volume z-score crosses above\" and EDGE Frequency Analyzer's percentile compared with its average were offered and refused (more than the 60 sessions held); Group Activity Bubbles' bubble at 120 candles was refused always; its bubble mark was offered as a second series; EDGE SMI Multitimeframe's tests read \"smi1 above smi2\".",
+   "fix_commits": [
+    "d7f410371"
+   ],
+   "author_test": "By its author only: screener/tests/page (1913 passed), tests/core flow, flow-ref, catalog, params, asof with a trade flow in the fixture; screener-worker, screener-table and alert-worker suites.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1493"
   }
  ]
 }
