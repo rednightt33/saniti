@@ -58,8 +58,10 @@ class Door:
         return found
 
     async def __call__(self, scope, receive, send):
-        if scope['type'] != 'http' or scope['path'] == '/health':
+        if scope['type'] == 'lifespan' or scope['type'] == 'http' and scope['path'] == '/health':
             return await self.app(scope, receive, send)
+        if scope['type'] != 'http':                        # a web socket: nothing here speaks it, so nobody gets past the key that way
+            return await send({'type': 'websocket.close', 'code': 1008})
         trader = self.who(scope)
         if trader is None:
             ip = address(scope)

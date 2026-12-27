@@ -65991,7 +65991,7 @@
    "errors": [],
    "finding": "To check: a stolen or missing key; one trader reaching another's rows; past data without an open experiment; a decision that could not be carried out; the journal unchangeable; a call from Claude's own servers and from a scheduled task; the database or the indicator service away and back; what an answer says of the inside.",
    "fix_note": "apps/ai-gateway, database/migrations/20261228_100_ai_trader_journal.sql, scripts/provision_ai_gateway_login.py, apps/asset-indicator-worker/src/room.ts history",
-   "author_test": "By its author only: 17 tests with a real PostgreSQL and the protocol's client, the worker's 40, once the whole chain with the real indicator service on Binance's candles.",
+   "author_test": "By its author only: 18 tests with a real PostgreSQL and the protocol's client, the worker's 40, once the whole chain with the real indicator service on Binance's candles.",
    "recheck_action": "",
    "step8_fate": null,
    "step8_key": null,

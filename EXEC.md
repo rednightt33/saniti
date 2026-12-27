@@ -31996,7 +31996,7 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
 - `apps/ai-gateway`: 10 alat lewat MCP dan satu berkas data lama; `ai_trader.*` enam tabel (migrasi `20261228_100`, belum dijalankan); `asset-indicator-worker` mendapat `/v1/history`.
 - **Dijaga sistem, bukan instruksi:** data lama hanya untuk percobaan yang sudah didaftarkan dan masih terbuka; penulisnya dibaca dari kunci; jurnal tidak bisa diubah atau dihapus; harga keputusan dibaca gateway sendiri; membuka posisi butuh candle segar, strategi tersimpan, stop di sisi yang benar dan risiko paling besar 1%.
 - **Pengujian ide** dijalankan kode AI di sesinya sendiri (user: "AI bisa menarik data lewat belakang"): file CSV diunduh dengan kunci yang ditambahkan jaringan lingkungan tugas itu, jadi tidak lewat bacaan AI dan tidak memakan kuota.
-- **Diuji pembuatnya saja:** 17 tes dengan PostgreSQL sungguhan, dan sekali seluruh rantai dengan layanan indikator yang asli atas candle Binance.
+- **Diuji pembuatnya saja:** 18 tes dengan PostgreSQL sungguhan, dan sekali seluruh rantai dengan layanan indikator yang asli atas candle Binance.
 - **Belum:** pemasangan (langkahnya di `apps/ai-gateway/README.md` "Deploy"; layanan ini terbuka ke internet, jadi perlu go sendiri), sambungan di akun Claude, panggilan dari server Claude.
 
 ### Status tahap 1: terpasang di `dev` (go user 2026-12-28: "Ok") dan di `main`, diuji pembuatnya saja

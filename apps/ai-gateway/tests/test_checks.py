@@ -54,6 +54,18 @@ def test_the_door_lets_in_a_known_key_alone_and_slows_down_guessing():
     assert ask(door, good) == 200
 
 
+def test_a_web_socket_does_not_go_around_the_key():
+    out, reached = [], []
+
+    async def send(m):
+        out.append(m)
+
+    async def app(*_):
+        reached.append(1)
+    asyncio.run(Door(app, [('claude-1', 'a' * 43)])({'type': 'websocket', 'path': '/health', 'headers': []}, None, send))
+    assert not reached and out == [{'type': 'websocket.close', 'code': 1008}]
+
+
 def test_the_pace_holds_a_bounded_number_of_addresses():
     p = Pace(1)
     for i in range(10_500):
