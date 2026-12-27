@@ -20451,7 +20451,7 @@
     "c0aa4ad32"
    ],
    "fix_note": "terminal/src/app/flowIndicators.ts quiet, app/indicators.ts legend",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: terminal/tests/data/bubble_note.test.ts; seen on a weekly chart, desktop and phone."
   },
   {
@@ -20551,7 +20551,7 @@
     "d7f410371"
    ],
    "fix_note": "screener/src/core/flowmetrics.ts resolveFlowParams (the look-back fitted to the days held)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: screener/tests/page/flow.test.ts, tests/core/flow.test.ts."
   },
   {
@@ -61278,7 +61278,7 @@
     "4ac37cd11"
    ],
    "fix_note": "apps/screener-table (names.ts, chat.ts stockOf, screen.ts stocks, sizes, nearly), apps/edge-bff/ai_screener (names.ts, page.ts, view.ts), app/ai_screener.py /names",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chat.test.ts, service.test.ts, view.test.ts, like.mjs l21 to l39, the page in a browser at 1366, 1000, 390 and 360 px, light and dark.",
    "status": "to_check",
    "open_row": "",
@@ -61303,7 +61303,7 @@
     "0a58fde33"
    ],
    "fix_note": "apps/screener-table (screen.ts trades, ask.ts hold, model.ts callSoon, chat.ts)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chat.test.ts, service.test.ts, typo.mjs, questions.mjs, like.mjs.",
    "status": "to_check",
    "open_row": "",
@@ -61332,7 +61332,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61359,7 +61359,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61386,7 +61386,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61413,7 +61413,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61440,7 +61440,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61467,7 +61467,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61494,7 +61494,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61521,7 +61521,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61548,7 +61548,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61575,7 +61575,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61602,7 +61602,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61654,7 +61654,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61681,7 +61681,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61708,7 +61708,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -61731,7 +61731,7 @@
     "0c345bedb"
    ],
    "fix_note": "app/shell_files.py (hints by reader), app/principal.py Auth.reader, app/main.py shell_page and page_app, app/examples.py held and keep_ready, static/edge-app.js visitorFrontDoor and openingAhead, static/edge-client.js reset, terminal/src/data/layoutsApi.ts savedClient right, watchlist/src/api.ts",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: tests/test_reader_hints.py, tests/test_visitor_road_browser.py, tests/test_opening_ahead_browser.py; verification/page_load/visitor_ab.mjs, main against the fix in turns.",
    "status": "waiting",
    "open_row": "",
@@ -61750,7 +61750,7 @@
    "evidence": "EXEC.md EXEC-LIVE-PARITY \"Hasil tahap 2\"; ACCESS_MATRIX.md sections 1 and 2; apps/edge-bff/app/screener2_rights.py",
    "errors": [],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "308912035",
@@ -61774,7 +61774,7 @@
    "tested_out_by": "",
    "errors": [],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "key": "feature/live-parity-paid-pages",
    "finding_id": "live-parity-paid-pages",
@@ -61797,7 +61797,7 @@
    "tested_out_by": "",
    "errors": [],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "key": "feature/live-parity-indicators",
    "finding_id": "live-parity-indicators",
@@ -61822,7 +61822,7 @@
     "M1491"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "key": "errors/M1491",
    "finding_id": "M1491",
@@ -61847,7 +61847,7 @@
     "M1494"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "key": "errors/M1494",
    "finding_id": "M1494",
@@ -61872,7 +61872,7 @@
     "M1493"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "key": "errors/M1493",
    "finding_id": "M1493",
@@ -61895,7 +61895,7 @@
    "tested_out_by": "",
    "errors": [],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "076d62e53"
@@ -61920,7 +61920,7 @@
     "M1495"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "076d62e53"
@@ -61945,7 +61945,7 @@
     "M1496"
    ],
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-LIVE-PARITY",
    "fix_commits": [
     "b463b3027"

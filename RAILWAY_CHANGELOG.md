@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-LIVE-PARITY stages 1 to 4 on the beta (UD721); the beta (`edge-bff` `51a4cc7c`) on `e8e3e1c11`, `screener-table` `6a0bdb0b` then `886f85f6`
+
+- **The user's words (2026-12-27):** "Pasang ke beta", to "Boleh saya pasang ke beta sekarang?", asked with the list of what the beta shows anew (after "Kalau fase ini kita deploy ke beta, apa yang akan berubah? Specifically di beta."), that the new Screener's engine calculates again, and that the database and the live site do not change.
+- **Before it:** the tests of the merged code found three engines that would not have started (ERRORS M1496): put right first. Suites run on the commit: Terminal 2,413, Screener core, screener-table 42, broker-pnl-worker 47, pattern-worker 27, alert-worker 83, screener-worker 197 (two heap tests fail on that machine alone), the site's own (rights, pages in a browser, both sites), the Backtest guard.
+- **Sync (12:36 UTC):** `origin/main` `9b9ae8ff` held; the beta ran `a2efdf401`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **1. `screener-table` `6a0bdb0b`** SUCCESS 12:39 (CLI upload of the 142 files its Dockerfile copies, `e8e3e1c11`; it was `9717037e`). A minute later another session uploaded its own fix of the same service (`c4333bf3`, `b5e728d8b`, ERRORS M1483) from a commit without this one, then merged `main` and uploaded both together: **`886f85f6`** SUCCESS 12:43 (`7390e834f`) is what runs; its files of this service equal the session branch's `198edc578`.
+- **2. `main` `9b9ae8ff` → `e8e3e1c11`** (fast-forward, 12:39 UTC): **`edge-bff` `51a4cc7c`** SUCCESS (`/version` `e8e3e1c11`, `/ready` 200), **screener-worker `1856047a`** SUCCESS (it was `4623930c`; snapshot swapped 12:40:48), **pattern-worker `3c70875f`** SUCCESS (it was `aedbb29b`; `chart_patterns` `cp-9a25b15379a6b4e2`, the identity it had: no stored scan goes stale). Every other service SKIPPED. No migration, no variable. Rollback: redeploy the deployments named "it was" (`a620cd60` for edge-bff).
+- **`catalog/chart_patterns.json`** of `main` had stayed at the engine of before UD670's change of the pattern-worker (`cp-323c5731059472d1`); this commit holds the running one.
+- **Read back from outside, not signed in:** beta: `/screener2`, `/pattern_scan` and their page apps 200 (pages of the public list now), `/ai_screener` and the lab builds 404. Live site: `/screener2`, `/pattern_scan`, `/ai_screener` and their page apps 404 as before.
+- **Not uploaded:** backtest-worker, broker-pnl-worker, alert-worker: no figure and no rule of theirs changed; they take this code when they are locked to `live` (stage 5).
+- **Not read back:** the pages as the signed-in admin.
+- **What the live site sees:** no page (`6c739f7f`); its current Screener asks the shared screener-worker, which now names the days of each output beside an indicator's own (a field more).
+
 ## 2026-12-27 — UD640, UD547, UD668: the Stockbit round keeps Trade Flow current, its short date search has a margin, Feature 02 and 06 delete by date; stockbit-updater `a71391e6`, telegram-monitor `d454d2c1` (`main` `36418d1c0`)
 
 - **The user's words (2026-12-27):** "Pasang Trade Flow kalau ujinya lulus", "Tambahkan pengaman", "Pasang percepatan juga", then "Percepatan 1 saja lakukan apabila ujinya lulus." The index step's fix (M1472) is held and is not in the upload.
