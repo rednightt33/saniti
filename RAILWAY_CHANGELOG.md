@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-27 — UD669, UD670 and the data audit's fixes: terminal-publisher `a09bcefb`, `screener-table` `886f85f6`, telegram-monitor `45643c74`, the Screener's workers and the beta (`edge-bff` `a620cd60`) on `a2efdf401`
+
+- **The user's words (2026-12-27):** "Pasang semua saran", to "Pasang perbaikan audit sekaligus jalankan saran A untuk kedua keputusan?", asked with what moves (the beta redeployed, the publisher shared, so the live site's IHSG figures are put right too) and that the rule for a stock back after a suspension follows once built and tested.
+- **Sync:** `origin/main` `2e3e6a5ba` merged; the beta ran it (`edge-bff` `62aa26d8`), the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **1. Migration `20261227_050`** and the 20 intraday sessions (DATABASE_CHANGELOG 2026-12-27).
+- **2. terminal-publisher**, CLI uploads: `d072d6c5` (11:51 UTC, `568b24713`: the broker files of dates a round rewrote, M1473), `1ab0ac2b` (12:03, `ffb4a432e`: the suspension rule, UD670), `a09bcefb` (12:32, `9b9ae8ff3`: the daily check of the intraday candles, M1477). Run by hand at 12:11 UTC, done 12:21: 29 files written, among them the broker years of 40 dates of 13 rounds; WSKT's file shows its price and 1D, every window empty; BBCA as before. Rollback: `4bd74ea6`.
+- **3. `main` `2e3e6a5ba` → `a2efdf401`** (fast-forward, 12:15 UTC): **`edge-bff` `a620cd60`** SUCCESS (`/version` `a2efdf401`), **screener-worker `4623930c`**, **pattern-worker `aedbb29b`** SUCCESS (both serve the live site too). Rollback: `62aa26d8`; the workers' deployments before.
+- **4. `main` → `9b9ae8ff3`** (12:31 UTC): **telegram-monitor `45643c74`** SUCCESS (the report names an intraday session unlike its daily candle). Every other service SKIPPED. Rollback: `d454d2c1`.
+- **5. `screener-table`**, CLI uploads: `9717037e` (12:16, `a2efdf401`), on which every new table failed (ERRORS M1483, there since the three new stocks were published, not from this upload); `c4333bf3` (12:39, the fix) from a branch 38 commits behind `main`, over another session's `6a0bdb0b` of a minute before; `886f85f6` (12:43, `7390e834f`, `main` `e8e3e1c11` merged) holds both. The table of the 12:21 publication in use at 12:43. Rollback: `5b496b2f` (its tables fail while a stock has no intraday candle).
+- **The beta has since moved:** another session's push of 12:39 UTC, `edge-bff` `51a4cc7c` on `e8e3e1c11`.
+- **What the live site sees:** the IHSG and index broker figures of 9 to 23 December put right; a stock back after more than 60 market days without its old windows on the Overview, the Watchlist, the Leaderboard, the Screener and Pattern Scan; the 12 stocks' intraday candles once published.
+
 ## 2026-12-27 — UD640, UD547, UD668: the Stockbit round keeps Trade Flow current, its short date search has a margin, Feature 02 and 06 delete by date; stockbit-updater `a71391e6`, telegram-monitor `d454d2c1` (`main` `36418d1c0`)
 
 - **The user's words (2026-12-27):** "Pasang Trade Flow kalau ujinya lulus", "Tambahkan pengaman", "Pasang percepatan juga", then "Percepatan 1 saja lakukan apabila ujinya lulus." The index step's fix (M1472) is held and is not in the upload.

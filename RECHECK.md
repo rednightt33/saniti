@@ -246,8 +246,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener2-radar-days` | The new Screener's Radar menu: the result day, near misses and days in a row, a setting per list | `db67aaa8c` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener` | The AI Screener: a question in a person's words becomes a screen (a lab tab) | `2e9a291dd`, `6718619af` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-one-stock` | The AI Screener: like another stock, the days of one stock, one stock through every filter, text as context | `b70768f24` | beta |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-at` | The AI Screener: a name chosen with @ (stocks, sectors, industries, indexes, groups, Radar lists, presets, indicators, patterns, brokers); a slip in a code asked about | `bb89a80de`, `c9f2d4398`, `4ac37cd11` | branch |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-efficient` | The AI Screener: questions with slips and without @; a question read once; a late answer asked for again; sectors and industries together | `0a58fde33` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-at` | The AI Screener: a name chosen with @ (stocks, sectors, industries, indexes, groups, Radar lists, presets, indicators, patterns, brokers); a slip in a code asked about | `bb89a80de`, `c9f2d4398`, `4ac37cd11` | beta |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-efficient` | The AI Screener: questions with slips and without @; a question read once; a late answer asked for again; sectors and industries together | `0a58fde33` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | beta |
@@ -256,12 +256,12 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Fitur: Leaderboard, Follow toolbar | `feature/leaderboard-f5-switch-short-group` | Leaderboard: the switch on Concentrated net buying, and a broker group asked without its daily series | `9a7e6fdc0` | beta |
 | Data: Trade Flow harian | `feature/EXEC-STOCKBIT-FLOW-F4` | Trade Flow kept current by the Stockbit round | `3dd2b8a75` | beta |
 | Data: pencarian tanggal putaran Stockbit | `feature/UD547-margin` | The short date search of the Stockbit round, with its margin | `a319df9a9` | beta |
-| Fitur: New Screener di situs live | `feature/live-parity-new-screener` | The new Screener on the live site: five rights of the plan, the example of visitors and Free, the current Screener on the beta only | `308912035`, `0e4a4933d`, `a81552b39` | branch |
-| Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-paid-pages` | Paid opens every page of the live site; the Backtest and the current Screener on the beta only | `fc118eef4` | branch |
-| Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-indicators` | I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid | `c0aa4ad32` | branch |
-| Situs live setara beta | `feature/live-parity-engine-lock` | The engines of both sites locked to branch `live` | `076d62e53` | branch |
+| Fitur: New Screener di situs live | `feature/live-parity-new-screener` | The new Screener on the live site: five rights of the plan, the example of visitors and Free, the current Screener on the beta only | `308912035`, `0e4a4933d`, `a81552b39` | beta |
+| Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-paid-pages` | Paid opens every page of the live site; the Backtest and the current Screener on the beta only | `fc118eef4` | beta |
+| Fitur: halaman dan indikator untuk Paid di situs live | `feature/live-parity-indicators` | I61-I68 and FL53-FL62 released: Terminal, Alerts and the New Screener for Paid | `c0aa4ad32` | beta |
+| Situs live setara beta | `feature/live-parity-engine-lock` | The engines of both sites locked to branch `live` | `076d62e53` | beta |
 
-## Menunggu uji ulang: 1294 item
+## Menunggu uji ulang: 1295 item
 
 "Berjalan di" adalah tempat commit perbaikan berjalan (`verification/records/deployed_commits.json`): live, beta,
 branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada commit yang disebut).
@@ -338,7 +338,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Screener dan Backtest: kata 'session' pada kondisi intraday | EXEC-MULTI-TIMEFRAME | 1 | 1 | 0 | 0 | 0 | 0 |
 | Cek CHK1210 A1: panel kanan Institutional vs Retail | EXEC-INST-RETAIL | 6 | 6 | 0 | 0 | 0 | 0 |
 | Cek CHK1210 A2: pita STD FL34 dan kolom angka Flow | EXEC-INST-RETAIL | 8 | 8 | 0 | 0 | 0 | 0 |
-| Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) | EXEC-INST-RETAIL | 10 | 8 | 0 | 2 | 0 | 0 |
+| Cek CHK1210 A3: FL57 Group Activity Bubbles (lab) | EXEC-INST-RETAIL | 10 | 8 | 2 | 0 | 0 | 0 |
 | Cek CHK1210 A4: garis referensi 28 indikator Flow | EXEC-FLOW-REFLINE | 8 | 8 | 0 | 0 | 0 | 0 |
 | Cek CHK1210 A5: regresi lintas sistem | EXEC-INST-RETAIL | 6 | 6 | 0 | 0 | 0 | 0 |
 | Terminal: jendela Institutional vs Retail | EXEC-INST-RETAIL | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -610,9 +610,10 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Data: saham baru (IPO) dan data brokernya | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Data: alat riwayat harga | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Data: pencarian tanggal putaran Stockbit | EXEC-STOCKBIT-DAILY-SPEED | 1 | 0 | 1 | 0 | 0 | 0 |
-| Data dan tanggal: audit 27 Desember | EXEC-NEW-LISTINGS | 14 | 0 | 0 | 14 | 0 | 0 |
-| Kecepatan muat untuk pengunjung dan Free | EXEC-LIVE-PARITY | 1 | 0 | 0 | 1 | 0 | 0 |
-| Situs live setara beta | EXEC-LIVE-PARITY | 5 | 0 | 0 | 5 | 0 | 0 |
+| Data dan tanggal: audit 27 Desember | EXEC-NEW-LISTINGS | 14 | 0 | 14 | 0 | 0 | 0 |
+| Kecepatan muat untuk pengunjung dan Free | EXEC-LIVE-PARITY | 1 | 0 | 1 | 0 | 0 | 0 |
+| Situs live setara beta | EXEC-LIVE-PARITY | 5 | 0 | 5 | 0 | 0 | 0 |
+| Screener baru: tabel | EXEC-NEW-LISTINGS | 1 | 0 | 0 | 1 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -1401,11 +1402,11 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `check/CHK1210/CHK1210-A3-2` | legend value of a net-sell day coloured green (indicators.ts ~1320 colour chain lacks bubble branch). | `f4aba6e7` | live | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-3` | Relative percentile index float off-by-one: Math.floor((1 - topPct/100) * h.length) (lab/index.ts ~235); 147 X/N integer pairs differ; X=30/N=90 BBRI: 105 vs 98 | `f4aba6e7` | live | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-4` | default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label "Past sessions" counts candles; no hint. | `f4aba6e7` | live | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-4-hint` | default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label "Past sessions" counts candles; no hint. | `c0aa4ad32` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-4-hint` | default Relative N=120 draws nothing on W/M (99 weekly, 23 monthly candles); label "Past sessions" counts candles; no hint. | `c0aa4ad32` | beta | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-5` | intraday charts repeat the daily bubble on every candle of the session (1H 1,663 circles). | `f4aba6e7` | live | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-6` | Style tab offers a width the bubble ignores; only one colour (sell colour color2 not editable). | `f4aba6e7` | live | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-7` | one candle without broker rows blanks Relative for the next N sessions (run reset); reproduced with a synthetic one-day gap only. | `f4aba6e7` | live | M636 | 0 |
-| `check/CHK1210/CHK1210-A3-8` | Screener default Relative N=120 needs depth 121 > broker window 60 -> LIMIT_EXCEEDED broker_depth. | `d7f410371` | branch | M636 | 0 |
+| `check/CHK1210/CHK1210-A3-8` | Screener default Relative N=120 needs depth 121 > broker window 60 -> LIMIT_EXCEEDED broker_depth. | `d7f410371` | beta | M636 | 0 |
 | `check/CHK1210/CHK1210-A3-9` | "Show when" select wider, truncated on phone. | `f4aba6e7` | live | M636 | 0 |
 
 ### Cek CHK1210 A4: garis referensi 28 indikator Flow (8)
@@ -3608,42 +3609,48 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `agents_20261227-data-r1/A2-1` | The Terminal's index broker files are from before the 27 December round | `c0748fd8c` | branch | M1473 | 0 |
-| `agents_20261227-data-r1/A3-1` | Loaders states a period end that its figures do not reach | `c0748fd8c` | branch | M1474 | 0 |
-| `agents_20261227-data-r1/A3-2` | Dates without a year, so May 2023 reads as May 2026 | `c0748fd8c` | branch | M1474 | 0 |
-| `agents_20261227-data-r1/A2-3` | Seasonality counts a suspension gap as one month | `c0748fd8c` | branch | M1474 | 0 |
-| `agents_20261227-data-r1/A2-4` | WSKT's event marker heads twelve events of 2023 to 2026 with the oldest date | `c0748fd8c` | branch | M1474 | 0 |
-| `agents_20261227-data-r1/A2-5` | The Statistics range's hover title ends on another day than its text | `c0748fd8c` | branch | M1474 | 0 |
-| `agents_20261227-data-r1/A1-1` | Feature 06's window columns do not say whose sessions they count | `c0748fd8c` | branch | M1475 | 0 |
-| `agents_20261227-data-r1/A1-2` | Feature 02's update rule says no worker refreshes it | `c0748fd8c` | branch | M1475 | 0 |
-| `agents_20261227-data-r1/A5-2` | Foreign net 5D, 1M, 3M and 20D count the stock's own broker sessions and nothing says so | `c0748fd8c` | branch | M1476 | 0 |
-| `agents_20261227-data-r1/A5-3` | Pattern Scan's 'Last screen' is in the browser's time without a zone | `c0748fd8c` | branch | M1476 | 0 |
-| `agents_20261227-data-r1/A2-2` | Intraday candles on a wrong price basis around splits | `956b76b93` | branch | M1477 | 0 |
-| `agents_20261227-data-r1/A4-1` | WSKT's 2023 foreign money is shown as current on the Watchlist and in the Overview's file | `fd0e52fe7` | branch | M1478 | 0 |
-| `agents_20261227-data-r1/A4-2` | Both Screeners show WSKT's 2023 liquidity with no note | `fd0e52fe7` | branch | M1478 | 0 |
-| `agents_20261227-data-r1/A5-1` | Pattern Scan will show WSKT's 2022 and 2023 patterns as current | `fd0e52fe7` | branch | M1478 | 0 |
+| `agents_20261227-data-r1/A2-1` | The Terminal's index broker files are from before the 27 December round | `c0748fd8c` | beta | M1473 | 0 |
+| `agents_20261227-data-r1/A3-1` | Loaders states a period end that its figures do not reach | `c0748fd8c` | beta | M1474 | 0 |
+| `agents_20261227-data-r1/A3-2` | Dates without a year, so May 2023 reads as May 2026 | `c0748fd8c` | beta | M1474 | 0 |
+| `agents_20261227-data-r1/A2-3` | Seasonality counts a suspension gap as one month | `c0748fd8c` | beta | M1474 | 0 |
+| `agents_20261227-data-r1/A2-4` | WSKT's event marker heads twelve events of 2023 to 2026 with the oldest date | `c0748fd8c` | beta | M1474 | 0 |
+| `agents_20261227-data-r1/A2-5` | The Statistics range's hover title ends on another day than its text | `c0748fd8c` | beta | M1474 | 0 |
+| `agents_20261227-data-r1/A1-1` | Feature 06's window columns do not say whose sessions they count | `c0748fd8c` | beta | M1475 | 0 |
+| `agents_20261227-data-r1/A1-2` | Feature 02's update rule says no worker refreshes it | `c0748fd8c` | beta | M1475 | 0 |
+| `agents_20261227-data-r1/A5-2` | Foreign net 5D, 1M, 3M and 20D count the stock's own broker sessions and nothing says so | `c0748fd8c` | beta | M1476 | 0 |
+| `agents_20261227-data-r1/A5-3` | Pattern Scan's 'Last screen' is in the browser's time without a zone | `c0748fd8c` | beta | M1476 | 0 |
+| `agents_20261227-data-r1/A2-2` | Intraday candles on a wrong price basis around splits | `956b76b93` | beta | M1477 | 0 |
+| `agents_20261227-data-r1/A4-1` | WSKT's 2023 foreign money is shown as current on the Watchlist and in the Overview's file | `fd0e52fe7` | beta | M1478 | 0 |
+| `agents_20261227-data-r1/A4-2` | Both Screeners show WSKT's 2023 liquidity with no note | `fd0e52fe7` | beta | M1478 | 0 |
+| `agents_20261227-data-r1/A5-1` | Pattern Scan will show WSKT's 2022 and 2023 patterns as current | `fd0e52fe7` | beta | M1478 | 0 |
 
 ### Kecepatan muat untuk pengunjung dan Free (1)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1490` | A visitor's and a Free account's pages loaded by a longer road than a paying account's | `0c345bedb` | branch | M1490 | 0 |
+| `errors/M1490` | A visitor's and a Free account's pages loaded by a longer road than a paying account's | `0c345bedb` | beta | M1490 | 0 |
 
 ### Situs live setara beta (5)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1491` | The new Screener's public file named the original of EDGE Volatile | `c0aa4ad32` | branch | M1491 | 0 |
-| `errors/M1494` | The New Screener's guard read a question's conditions alone | `a8162dcb2` | branch | M1494 | 0 |
-| `errors/M1493` | The current Screener offered conditions its worker refuses, for the indicators released on 2026-12-27 | `d7f410371` | branch | M1493 | 0 |
-| `errors/M1495` | A new chart pattern engine tried on the beta would have shown its results on the live site | `076d62e53` | branch | M1495 | 0 |
-| `errors/M1496` | Three engines would not have started with the released indicators | `b463b3027` | branch | M1496 | 0 |
+| `errors/M1491` | The new Screener's public file named the original of EDGE Volatile | `c0aa4ad32` | beta | M1491 | 0 |
+| `errors/M1494` | The New Screener's guard read a question's conditions alone | `a8162dcb2` | beta | M1494 | 0 |
+| `errors/M1493` | The current Screener offered conditions its worker refuses, for the indicators released on 2026-12-27 | `d7f410371` | beta | M1493 | 0 |
+| `errors/M1495` | A new chart pattern engine tried on the beta would have shown its results on the live site | `076d62e53` | beta | M1495 | 0 |
+| `errors/M1496` | Three engines would not have started with the released indicators | `b463b3027` | beta | M1496 | 0 |
+
+### Screener baru: tabel (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1483` | A new listing without intraday candles stopped the new Screener's table | `b5e728d8b` | branch | M1483 | 0 |
 
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
 |---|---|---|
-| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1294 |
+| `waiting` | sudah diperbaiki, menunggu uji ulang oleh agen selain pembuatnya | 1295 |
 | `fixed` | diuji ulang agen lain: beres | 414 |
 | `partly` | diuji ulang agen lain: sebagian beres, sisanya belum diperbaiki | 20 |
 | `not_fixed` | diuji ulang agen lain: belum beres | 0 |
@@ -3653,7 +3660,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `obsolete` | tidak berlaku lagi | 12 |
 | `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 235 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 117 |
-| **Total** | | **2271** |
+| **Total** | | **2272** |
 
 Dari 166 baris `open`, 99 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

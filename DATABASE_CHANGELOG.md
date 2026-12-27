@@ -1,5 +1,14 @@
 # Database changelog
 
+## 2026-12-27 — UD669: twenty intraday sessions put on the daily candle's scale; the catalog's texts on rounds and own sessions (ERRORS M1477, M1475)
+
+- **The user's go (2026-12-27):** "Pasang semua saran" (UD669 A: "RDTX, CBRE, COCO, WGSH, BUAH, SAMF, KEJU, KDSI, PUDP, JECC, SONA, SPMA", 20 stock-days).
+- **`20261227_050_catalog_round_rules_and_own_sessions.sql`** (sha256 `74f5d4bd…`), rehearsed, applied and read back: `Table_Catalog.update_rule` of 8 tables names the Stockbit round, `Column_Catalog` of 50 window columns says the sessions are the ticker's own. No table, column or signature changed: `DATABASE_SCHEMA.md` unchanged.
+- **`price_stock_idx_intraday`**, `verification/price_gap_0917/jobs/intraday_scale_job.py`: two dry runs (the first left BUAH 20 October 2025 and KEJU 27 December 2024 unwritten: a 4h candle that changes scale inside itself; it is now built again from its 1h candles), then written 12:25 UTC: 20 of 20 sessions, 513 bars, one transaction each. The old rows: `migration_archive.index_feature_rows`, snapshot `82b4e7a5-d5dd-48a4-b9ff-64580c8ee643`, source `price_stock_idx_intraday`.
+- **The features:** 32 series of the 12 stocks calculated again from their first changed bar (Feature 01 intraday 96,822 rows, Feature 04 intraday 141,275), none failed, the queue empty.
+- **Read back over the whole table:** none of the 20 is further than 3% from its daily candle; the day's volume within 4% of the daily one. 55 other stock-days are further off (25 of another scale, 30 lacking bars): not written, asked as UD671.
+- **Logs:** `verification/new_listings_20261227/scale_dry.log`, `scale_apply.log`, `migration3_apply.log`.
+
 ## 2026-12-27 — UD640, UD668: Trade Flow's catalog text; Feature 02 and 06's batch refresh deletes by date (ERRORS M1471)
 
 - **The user's go (2026-12-27):** "Pasang Trade Flow kalau ujinya lulus"; "Percepatan 1 saja lakukan apabila ujinya lulus."

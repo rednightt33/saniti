@@ -68,7 +68,8 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
   const covered: Record<string, number> = {};
   for (const g of groups) { const xs = tickers.map(t => done.get(`${g} ${t}`)); covered[g] = xs.filter(Boolean).length; if (!covered[g]) continue; const plain = widths(g, false), broker = widths(g, true), P = plain.reduce((a, b) => a + b.width, 0), B = broker.reduce((a, b) => a + b.width, 0), before = T.figures;
     // two and a half thousand open files at most: one group at a time
-    const files = xs.map((d, i) => { const f = stockPath(o.dir, g, d!.ticker, d!.sig); used.push(f); return openStock(f, i, P, B) }); try { T.turn(files, plain, broker) } finally { for (const f of files) fs.closeSync(f.fd) } if (T.figures === before) throw new Error(`the ${g} series hold no figure at all`) }
+    // a stock without a file of this group (a new listing has no intraday candle before its first loader run, ERRORS M1483) is left out of its series
+    const files = xs.flatMap((d, i) => { if (!d) return []; const f = stockPath(o.dir, g, d.ticker, d.sig); used.push(f); return [openStock(f, i, P, B)] }); try { T.turn(files, plain, broker) } finally { for (const f of files) fs.closeSync(f.fd) } if (T.figures === before) throw new Error(`the ${g} series hold no figure at all`) }
   const bytes = T.close(), held = readCurrent(o.dir), empty = [...own.map(([k]) => k), ...bound.filter(b => !b.def.broker && covered[b.def.group]).map(b => b.def.key)].filter(k => !T.index[k]);
   // prices: a stock with a bar has a last close; the table is refused when a tenth of the stocks lost their figures
   const full = Math.max(0, ...bound.filter(b => b.def.group === 'tech').map(b => T.index[b.def.key]?.[1] ?? 0)); if (full < .9 * rows.length) throw new Error(`the fullest price series holds ${full} of ${rows.length} stocks`);
