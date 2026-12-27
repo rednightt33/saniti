@@ -332,9 +332,10 @@ def contract(two_redis, monkeypatch):
 
 def test_a_coins_contract_has_the_columns_of_its_files(settings, store, contract):
     assets, now = contract
-    assert list(live_prices.DERIVATIVES_COLUMNS) == named('asset-publisher/derivatives.py', 'COLUMNS')['COLUMNS']
+    files, live = named('asset-publisher/derivatives.py', 'COLUMNS')['COLUMNS'], list(live_prices.DERIVATIVES_COLUMNS)
+    assert files == [*live, 'tp']                          # the top traders come from Binance's daily files only: last, so a live row keeps its places
     page = (APPS / 'edge-bff/terminal/src/data/derivatives.ts').read_text()                # and the page reads a live row by its place
-    assert re.findall(r"'(\w+)'", re.search(r'export const COLUMNS = \[(.*?)\]', page)[1]) == list(live_prices.DERIVATIVES_COLUMNS[1:])
+    assert re.findall(r"'(\w+)'", re.search(r'export const COLUMNS = \[(.*?)\]', page)[1]) == files[1:]
     assert (live_prices.DERIVATIVES_DAYS - 1) == named('asset-derivative-feed/worker.py', 'WINDOW_DAYS')['WINDOW_DAYS']
     ask = lambda c, query: c.get(f'/api/v1/live/derivatives?{query}')
     with TestClient(create_app(dataclasses.replace(settings, live_redis_url=URL, asset_redis_url=URL), store, FakeOrc())) as c:

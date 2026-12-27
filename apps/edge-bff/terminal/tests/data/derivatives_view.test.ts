@@ -28,8 +28,9 @@ describe('the indicators of a perpetual contract', () => {
 /* every figure in both forms, whatever Show says (the user 2026-12-27) */
     const shape = (key: string, p: any) => def(key).outsOf({ ref:'Off', ...p }).filter((o: any) => o.r !== 'state').map((o: any) => o.r);
     for (const r of own) for (const show of r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined]) for (const [plot, form] of [['Histogram', 'histogram'], ['Line', 'line']]) {
-      const got = shape(r.key, { show, plot }); expect(new Set(got), `${r.id} ${show} ${plot}`).toEqual(new Set([form])); expect(got).toHaveLength(r.key === 'dv_liquidations' ? 2 : 1) }
-    expect(own.map(r => r.params.find((q: any) => q.k === 'plot').def)).toEqual(['Histogram', 'Histogram', 'Histogram', 'Histogram', 'Histogram', 'Histogram', 'Histogram']);
+      const got = shape(r.key, { show, plot }); expect(new Set(got), `${r.id} ${show} ${plot}`).toEqual(new Set(r.key === 'dv_ls_top' ? [form, 'line'] : [form])); expect(got, r.id).toHaveLength(/liquidations|ls_top/.test(r.key) ? 2 : 1) }
+    expect(own.map(r => r.params.find((q: any) => q.k === 'plot').def)).toEqual([...Array(5).fill('Histogram'), 'Line', 'Line', 'Histogram', 'Line']);
+    for (const r of own) for (const o of def(r.key).outsOf({ plot:'Line', ref:'Average' })) if (o.r === 'line') expect(o.palette, `${r.id}: a line is one colour`).toBeUndefined();
     expect(def('dv_open_interest').outsOf({ show:'Level', ref:'Average' }).map((o: any) => o.label).slice(0, 2)).toEqual(['Open interest', 'Average line']);
     const contrast = (key: string, p: any) => !!def(key).outsOf({ plot:'Histogram', ...p })[0].contrast;       // green above the line, grey not (FL34)
     expect([contrast('dv_open_interest', { show:'Level', ref:'Standard deviation' }), contrast('dv_long_short', { show:'Ratio', ref:'Average' }), contrast('dv_cvd_futures', { show:'Cumulative', ref:'Percentile' }), contrast('dv_cvd_futures', { show:'Per candle', ref:'Average' })]).toEqual([true, true, true, true]);
@@ -46,6 +47,14 @@ describe('the indicators of a perpetual contract', () => {
   it('open as the user set them (2026-12-27): a black 1 px band without its fill', () => {
     for (const r of own.filter(x => x.fill)) { const band = r.outs.filter((o: any) => o.mute);
       expect(band.map((o: any) => [o.vis, o.w, o.colors[0]]), r.id).toEqual(Array(2).fill([true, 1, '#000000'])); expect(r.fillOff, r.id).toBe(true) }
+  });
+  it('the Z-score says the ratio it stands for, and the top traders that they are a day late', () => {
+    const raw = { z:[-2.4, 1], ls:[1.39, 2], mean:[2.5, 1.5] }, p = { sd:2, days:30 };
+    expect(said('dv_ls_zscore', 0, raw, p, 1, 'ready', false)).toBe('ratio 1.39, usually 2.50 · <b class="down">unusually few longs</b>'); expect(said('dv_ls_zscore', 1, raw, p, 1, 'ready', false)).toBe('ratio 2.00, usually 1.50');
+    expect([0, 1].map(i => said('dv_ls_top', i, { all:[60, 61], top:[66, null] }, {}, 1, 'ready', false))).toEqual(['', 'Top traders follow a day later']);
+    const def = (key: string) => derivHooks.def!(reg.find(r => r.key === key), { inputs:[] }, api);
+    expect([def('dv_long_short').guidesFor({ show:'Ratio' }, [1]), def('dv_long_short').guidesFor({ show:'Long %' }, [1, 40])]).toEqual([[1], [50, 40]]);
+    expect(def('dv_ls_zscore').scaleOf({ o:{ mute:true } }, { minValue:2, maxValue:2 })).toEqual({ minValue:2, maxValue:2 }); expect(def('dv_ls_zscore').format(-1.67)).toBe('−1.7 SD');
   });
   it('say how unusual a figure is, or why there is none', () => {
     const p = { show:'Ratio', ref:'Percentile' };

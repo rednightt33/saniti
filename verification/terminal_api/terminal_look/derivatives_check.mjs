@@ -1,4 +1,4 @@
-/* EXEC-ASSET-DERIVATIVES: the indicators of a coin's perpetual contract (DV01-DV07) on the built lab Terminal, over the stand-in of serve.mjs. The
+/* EXEC-ASSET-DERIVATIVES: the indicators of a coin's perpetual contract (DV01-DV09) on the built lab Terminal, over the stand-in of serve.mjs. The
    contract's figures are made up here from the stand-in's own candles, in the shapes of apps/asset-publisher/derivatives.py and of edge-bff's GET
    /api/v1/live/derivatives, so a figure on the page can be compared with the one it was made from.
      node derivatives_check.mjs [folder for pictures]
@@ -22,12 +22,12 @@ const DATA = process.env.LOOK_DATA || mkdtempSync(join(tmpdir(), 'deriv-data-'))
 if (!process.env.LOOK_DATA) for (const [k, name] of ['px_BBRI', 'px_IHSG'].entries()) { const rows = []; for (let t = Date.UTC(2025, 0, 2), i = 0; t < Date.UTC(2026, 11, 24); t += 864e5) if (new Date(t).getUTCDay() % 6) { const c = 4000 + 3000 * k + 50 * Math.round(8 * Math.sin(i++ / 20)); rows.push([new Date(t).toISOString().slice(0, 10), c, c + 50, c - 50, c, 1e8]) } writeFileSync(join(DATA, `${name}.json`), JSON.stringify({ rows })) }
 const s = await serve(DATA, 'BBRI'); s.shelf.on = true;
 
-const STEP = { '5m':300, '15m':900, '30m':1800, '1h':3600, '4h':14400, '1D':86400 }, DAY = 86400, COLUMNS = ['t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh'];
+const STEP = { '5m':300, '15m':900, '30m':1800, '1h':3600, '4h':14400, '1D':86400 }, DAY = 86400, COLUMNS = ['t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp'];
 /* one row a candle, [t, ...]: the readings are each candle's own number, the sums come out of the candle's volume */
 const wave = (i, n) => Math.sin(i / n), five = {};
-const madeUp = code => five[code] ||= REAL ? (REAL[code.split(':')[1]]?.['5m'] || []).map(([t, c, v, b, sv, sb, oi, ls, fr, lo, sh]) => { const net = (x, y) => x == null || y == null ? null : 2 * x - y, f = net(b, v), sp = net(sb, sv); return [t, c, f, f === null ? null : f * c, sp, sp === null ? null : sp * c, oi, ls, fr, lo, sh] })
-  : s.shelf.rows(code, '5m').map((r, i) => { const [t, , , , c, v] = r, f = v * (.3 * wave(i, 40) + .2 * wave(i, 7)); return [t, c, f, f * c, f / 3, f * c / 3, 5e4 + 900 * wave(i, 300) + 60 * wave(i, 11), 1.4 + .3 * wave(i, 200) + .02 * wave(i, 5), 1e-4 * wave(i, 500), i % 37 ? 0 : v / 9, i % 29 ? 0 : v / 7] });
-const READING = new Set([1, 6, 7, 8]);
+const madeUp = (code, of = '5m') => five[code + of] ||= REAL ? (REAL[code.split(':')[1]]?.[of] || []).map(([t, c, v, b, sv, sb, oi, ls, fr, lo, sh, tp = null]) => { const net = (x, y) => x == null || y == null ? null : 2 * x - y, f = net(b, v), sp = net(sb, sv); return [t, c, f, f === null ? null : f * c, sp, sp === null ? null : sp * c, oi, ls, fr, lo, sh, tp] })
+  : s.shelf.rows(code, '5m').map((r, i) => { const [t, , , , c, v] = r, f = v * (.3 * wave(i, 40) + .2 * wave(i, 7)); return [t, c, f, f * c, f / 3, f * c / 3, 5e4 + 900 * wave(i, 300) + 60 * wave(i, 11), 1.4 + .3 * wave(i, 200) + .02 * wave(i, 5), 1e-4 * wave(i, 500), i % 37 ? 0 : v / 9, i % 29 ? 0 : v / 7, 1.8 + .2 * wave(i, 260)] });
+const READING = new Set([1, 6, 7, 8, 11]);
 const fold = (rows, step) => { const out = []; for (const r of rows) { const t = r[0] - r[0] % step, last = out.at(-1);
   if (last?.[0] === t) for (let k = 1; k < r.length; k++) { if (r[k] !== null) last[k] = READING.has(k) ? r[k] : (last[k] ?? 0) + r[k] } else out.push([t, ...r.slice(1)]) } return out };
 const paidOf = rows => { const at = rows.filter(r => r[0] % 28800 === 0); return { t:at.map(r => r[0]), rate:at.map(r => r[8] ?? 0) } };
@@ -35,7 +35,7 @@ const gz = doc => gzipSync(Buffer.from(JSON.stringify(doc))), sha = b => createH
 const CONTRACT = { 'CRYPTO:BTC':true, 'CRYPTO:PEPE':true, 'CRYPTO:TRX':false };      // TRX: a contract without a Binance spot pair; every other coin has none
 const asks = { files:0, live:0, since:[] }, state = { fail:false, extra:[] };
 
-const browser = await chromium.launch(), IND = ['dv_cvd_futures', 'dv_cvd_spot', 'dv_open_interest', 'dv_funding', 'dv_liquidations', 'dv_long_short', 'dv_short_interest'];
+const browser = await chromium.launch(), IND = ['dv_cvd_futures', 'dv_cvd_spot', 'dv_open_interest', 'dv_funding', 'dv_liquidations', 'dv_long_short', 'dv_short_interest', 'dv_ls_zscore', 'dv_ls_top'];
 async function open({ ticker = 'CRYPTO:BTC', tf = '5m', list = IND.map(def => ({ def, params:{} })), width = 1440, height = 1000, dpr = 1 }) {
   const context = await browser.newContext({ viewport:{ width, height }, deviceScaleFactor:dpr }), page = await context.newPage(), errors = [], bodies = new Map();
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()) });
@@ -45,7 +45,7 @@ async function open({ ticker = 'CRYPTO:BTC', tf = '5m', list = IND.map(def => ({
     if (body.derivatives) {
       asks.files++;
       if (state.fail) return r.fulfill({ status:500, json:{ error:{ code:'INTERNAL', message:'made to fail' } } });
-      const end = rows.at(-1)[0] - rows.at(-1)[0] % DAY, part = fold(rows.filter(x => x[0] < end), STEP[body.derivatives]), key = `/bucket/deriv/${body.ticker.replace(':', '/')}/${body.derivatives}`;
+      const end = rows.at(-1)[0] - rows.at(-1)[0] % DAY, part = fold((REAL && STEP[body.derivatives] >= 3600 ? madeUp(body.ticker, '1h') : rows).filter(x => x[0] < end), STEP[body.derivatives]), key = `/bucket/deriv/${body.ticker.replace(':', '/')}/${body.derivatives}`;
       const spot = CONTRACT[body.ticker], file = gz({ columns:COLUMNS, ...Object.fromEntries(COLUMNS.map((n, k) => [n, part.map(x => !spot && (k === 4 || k === 5) ? null : x[k])])), paid:paidOf(rows.filter(x => x[0] < end)) });
       bodies.set(key, file);
       return r.fulfill({ json:{ ticker:body.ticker, datasets:{ derivatives:{ timeframe:body.derivatives, contract:'X', venue:'BINANCE', spot, through:end, files:[{ year:null, url:s.origin + key, sha256:sha(file), bytes:file.length, rows:part.length, part:'current' }] } } } });
@@ -57,7 +57,7 @@ async function open({ ticker = 'CRYPTO:BTC', tf = '5m', list = IND.map(def => ({
     const q = new URL(r.request().url()).searchParams, rows = madeUp(q.get('ticker')), from = rows.at(-1)[0] - rows.at(-1)[0] % DAY - 2 * DAY;
     asks.live++; asks.since.push(+q.get('since'));
     const held = new Map(rows.filter(x => x[0] >= from).map(x => [x[0], x])); state.extra.forEach(x => held.set(x[0], x));
-    return r.fulfill({ json:{ ticker:q.get('ticker'), columns:COLUMNS, rows:[...held.values()].filter(x => x[0] >= +q.get('since')).sort((a, b) => a[0] - b[0]), settled:paidOf([...held.values()]), at:Math.floor(Date.now() / 1000), poll_s:10 } });
+    return r.fulfill({ json:{ ticker:q.get('ticker'), columns:COLUMNS.slice(0, -1), rows:[...held.values()].filter(x => x[0] >= +q.get('since')).sort((a, b) => a[0] - b[0]).map(x => x.slice(0, -1)), settled:paidOf([...held.values()]), at:Math.floor(Date.now() / 1000), poll_s:10 } });
   });
   await page.addInitScript(([t, f, l]) => { if (localStorage.getItem('ml.symbol')) return; localStorage.setItem('ml.symbol', t); localStorage.setItem('ml.tf', f); localStorage.setItem('ml.stats.collapsed', '1'); localStorage.setItem('ml.ind.v1', l) },
     [ticker, tf, JSON.stringify([{ def:'VOL', params:{} }, ...list])]);
@@ -87,6 +87,9 @@ const paths = {
         check(`${tf}: the sum of its 5-minute candles`, l.dv_cvd_futures?.includes(figures(r[2])) && l.dv_open_interest.includes(figures(r[6])), [r[2], l.dv_cvd_futures]) }
       for (const tf of ['W', 'M']) { await setTf(page, tf); const l = await legends(page); check(`${tf}: built from the days`, Object.keys(l).length === IND.length && l.dv_open_interest.includes(figures(last[6])), l) }
     }
+    if (!REAL) { await setTf(page, '1h'); const l = await legends(page), r = fold(madeUp('CRYPTO:BTC'), 3600), ls = r.map(x => x[7]).slice(-720), m = ls.reduce((a, b) => a + b, 0) / ls.length, z = (ls.at(-1) - m) / Math.sqrt(ls.reduce((a, b) => a + (b - m) ** 2, 0) / ls.length);
+      check('1h: the distance from the mean of 30 days', r.length < 720 || l.dv_ls_zscore.includes(`${z < 0 ? '−' : '+'}${Math.abs(z).toFixed(1)} SD`) && l.dv_ls_zscore.includes(`usually ${m.toFixed(2)}`), [r.length, z, m, l.dv_ls_zscore]);
+      check('today has no top traders yet, and says so', /Top traders follow a day later/.test(l.dv_ls_top), l.dv_ls_top) }
     check('no error on the page', !errors.length, errors); await page.context().close();
   },
   async 'live'() {

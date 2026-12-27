@@ -106,10 +106,10 @@ ASSET_CHANNEL, ASSET_HEARTBEAT, ASSET_DELAY = 'asset:live', 'asset:worker:heartb
 # EXEC-ASSET-DERIVATIVES (the user 2026-12-27, "Ok" to building the indicators): a coin's perpetual contract, live (GET
 # /api/v1/live/derivatives), from the hashes apps/asset-derivative-feed writes to Redis-Assets: 5-minute candles of today and
 # the two days before, the running one included. The rows have the columns of the published files (apps/asset-publisher/
-# derivatives.py), so the page lays them over the file. The page asks again every DERIVATIVES_POLL_SECONDS while an
+# derivatives.py) but their last, the top traders', which Binance gives a day later, so the page lays them over the file. The page asks again every DERIVATIVES_POLL_SECONDS while an
 # indicator that reads them is on its chart and seen; `since` keeps an answer to the last few candles. A holder of one of the
 # indicators is served (lab: the beta's owner; nobody on the live site)
-DERIVATIVES_ITEMS = tuple(f'terminal.indicator:DV{n:02}' for n in range(1, 8))        # app/lab/deriv/registry.json; not listed: lab
+DERIVATIVES_ITEMS = tuple(f'terminal.indicator:DV{n:02}' for n in range(1, 10))        # app/lab/deriv/registry.json; not listed: lab
 DERIVATIVES_COLUMNS = ('t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh')
 DERIVATIVES_POLL_SECONDS = 10
 DERIVATIVES_DAY, DERIVATIVES_STEP, DERIVATIVES_DAYS = 86400, 300, 3      # the length of a candle; the most days the service keeps, today included

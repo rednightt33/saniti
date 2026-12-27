@@ -50,19 +50,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#0070f3",
-"#089981"
-],
-"palette": [
-"#0070f3",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#0070f3"
 ]
 },
 {
@@ -75,19 +63,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#0070f3",
-"#089981"
-],
-"palette": [
-"#0070f3",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#0070f3"
 ]
 },
 {
@@ -100,19 +76,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#0070f3",
-"#089981"
-],
-"palette": [
-"#0070f3",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#0070f3"
 ]
 },
 {
@@ -148,16 +112,6 @@
 "mute": true,
 "opacity": 70,
 "noBadge": true
-},
-{
-"k": "tone",
-"label": "tone",
-"r": "state",
-"role": "internal_state_not_plot",
-"vis": false,
-"w": 1,
-"rule": "single_line",
-"cond": ""
 },
 {
 "k": "bar",
@@ -335,19 +289,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#7928ca",
-"#089981"
-],
-"palette": [
-"#7928ca",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#7928ca"
 ]
 },
 {
@@ -360,19 +302,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#7928ca",
-"#089981"
-],
-"palette": [
-"#7928ca",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#7928ca"
 ]
 },
 {
@@ -385,19 +315,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#7928ca",
-"#089981"
-],
-"palette": [
-"#7928ca",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#7928ca"
 ]
 },
 {
@@ -433,16 +351,6 @@
 "mute": true,
 "opacity": 70,
 "noBadge": true
-},
-{
-"k": "tone",
-"label": "tone",
-"r": "state",
-"role": "internal_state_not_plot",
-"vis": false,
-"w": 1,
-"rule": "single_line",
-"cond": ""
 },
 {
 "k": "bar",
@@ -593,19 +501,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#f5a623",
-"#089981"
-],
-"palette": [
-"#f5a623",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#f5a623"
 ]
 },
 {
@@ -618,19 +514,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#f5a623",
-"#089981"
-],
-"palette": [
-"#f5a623",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#f5a623"
 ]
 },
 {
@@ -670,19 +554,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#f5a623",
-"#089981"
-],
-"palette": [
-"#f5a623",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#f5a623"
 ]
 },
 {
@@ -722,16 +594,6 @@
 {
 "k": "hit",
 "label": "hit",
-"r": "state",
-"role": "internal_state_not_plot",
-"vis": false,
-"w": 1,
-"rule": "single_line",
-"cond": ""
-},
-{
-"k": "tone",
-"label": "tone",
 "r": "state",
 "role": "internal_state_not_plot",
 "vis": false,
@@ -915,19 +777,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#0e7490",
-"#089981"
-],
-"palette": [
-"#0e7490",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#0e7490"
 ]
 },
 {
@@ -967,19 +817,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#0e7490",
-"#089981"
-],
-"palette": [
-"#0e7490",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#0e7490"
 ]
 },
 {
@@ -1015,16 +853,6 @@
 "mute": true,
 "opacity": 70,
 "noBadge": true
-},
-{
-"k": "tone",
-"label": "tone",
-"r": "state",
-"role": "internal_state_not_plot",
-"vis": false,
-"w": 1,
-"rule": "single_line",
-"cond": ""
 },
 {
 "k": "bar",
@@ -1363,19 +1191,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#475569",
-"#089981"
-],
-"palette": [
-"#475569",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#475569"
 ]
 },
 {
@@ -1388,19 +1204,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#475569",
-"#089981"
-],
-"palette": [
-"#475569",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#475569"
 ]
 },
 {
@@ -1436,16 +1240,6 @@
 "mute": true,
 "opacity": 70,
 "noBadge": true
-},
-{
-"k": "tone",
-"label": "tone",
-"r": "state",
-"role": "internal_state_not_plot",
-"vis": false,
-"w": 1,
-"rule": "single_line",
-"cond": ""
 },
 {
 "k": "bar",
@@ -1487,7 +1281,7 @@
 "k": "plot",
 "label": "Plot",
 "type": "enum",
-"def": "Histogram",
+"def": "Line",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
 "Histogram",
@@ -1500,7 +1294,7 @@
 "k": "ref",
 "label": "Reference line",
 "type": "enum",
-"def": "Average",
+"def": "Off",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
 "Off",
@@ -1551,14 +1345,21 @@
 "hint": "Candles up to this one, never later ones"
 }
 ],
-"guides": [],
+"guides": [
+1
+],
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Perbandingan jumlah akun long dan short di token ini.",
-"info": "Global Long/Short membandingkan jumlah akun yang memegang posisi long dan short pada kontrak token ini di Binance. Di atas 1: akun long lebih banyak. Yang dihitung akun, bukan besar posisinya. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
+"info": "Global Long/Short membandingkan jumlah akun yang memegang posisi long dan short pada kontrak token ini di Binance. Di atas 1: akun long lebih banyak. Yang dihitung akun, bukan besar posisinya. Sebagai batang: hijau di atas garis acuan yang dipilih, abu-abu bila tidak.",
 "display": "",
 "position": "Separate indicator pane",
-"fillOff": true
+"fillOff": true,
+"guideStyle": {
+"color": "#737373",
+"width": 1,
+"style": "dashed"
+}
 },
 {
 "id": "DV07",
@@ -1584,19 +1385,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#b45309",
-"#089981"
-],
-"palette": [
-"#b45309",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#b45309"
 ]
 },
 {
@@ -1609,19 +1398,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#b45309",
-"#089981"
-],
-"palette": [
-"#b45309",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
+"#b45309"
 ]
 },
 {
@@ -1659,16 +1436,6 @@
 "noBadge": true
 },
 {
-"k": "tone",
-"label": "tone",
-"r": "state",
-"role": "internal_state_not_plot",
-"vis": false,
-"w": 1,
-"rule": "single_line",
-"cond": ""
-},
-{
 "k": "bar",
 "label": "bar",
 "r": "state",
@@ -1694,7 +1461,7 @@
 "k": "plot",
 "label": "Plot",
 "type": "enum",
-"def": "Histogram",
+"def": "Line",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
 "Histogram",
@@ -1707,7 +1474,7 @@
 "k": "ref",
 "label": "Reference line",
 "type": "enum",
-"def": "Average",
+"def": "Off",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
 "Off",
@@ -1758,13 +1525,265 @@
 "hint": "Candles up to this one, never later ones"
 }
 ],
-"guides": [],
+"guides": [
+50
+],
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Bagian akun yang sedang short di token ini, dalam persen.",
-"info": "Short Interest adalah bagian akun yang memegang posisi short pada kontrak token ini di Binance: 60% berarti 60 dari 100 akun short, 40 long. Yang dihitung akun, bukan besar posisinya, karena di futures jumlah posisi short selalu sama dengan long. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
+"info": "Short Interest adalah bagian akun yang memegang posisi short pada kontrak token ini di Binance: 60% berarti 60 dari 100 akun short, 40 long. Yang dihitung akun, bukan besar posisinya, karena di futures jumlah posisi short selalu sama dengan long. Sebagai batang: hijau di atas garis acuan yang dipilih, abu-abu bila tidak.",
+"display": "",
+"position": "Separate indicator pane",
+"fillOff": true,
+"guideStyle": {
+"color": "#737373",
+"width": 1,
+"style": "dashed"
+}
+},
+{
+"id": "DV08",
+"cat": "Derivatives",
+"name": "Long/Short Z-Score",
+"key": "dv_ls_zscore",
+"short": "L/S Z-Score",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "panel",
+"unit": "sd",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "z",
+"label": "Distance from usual",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#a5d8cf",
+"#089981"
+],
+"palette": [
+"#a5d8cf",
+"#089981",
+"#f8b4ba",
+"#f23645"
+],
+"paletteFrom": "bar",
+"paletteLabels": [
+"Up",
+"Up, unusual",
+"Down",
+"Down, unusual"
+]
+},
+{
+"k": "z_l",
+"label": "Distance from usual",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#475569"
+]
+},
+{
+"k": "up",
+"label": "Upper line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+},
+{
+"k": "lo",
+"label": "Lower line",
+"r": "line",
+"role": "boundary_line",
+"vis": true,
+"w": 1,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#000000"
+],
+"lineStyle": "Dashed",
+"mute": true,
+"opacity": 70,
+"noBadge": true
+},
+{
+"k": "bar",
+"label": "bar",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "ls",
+"label": "ls",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
+"k": "mean",
+"label": "mean",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+}
+],
+"params": [
+{
+"k": "plot",
+"label": "Plot",
+"type": "enum",
+"def": "Histogram",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Histogram",
+"Line"
+],
+"hint": "Bars, or one line",
+"control": "segment"
+},
+{
+"k": "days",
+"label": "Usual over the last (days)",
+"type": "integer",
+"def": 30,
+"ev": "PROPOSED_DEFAULT",
+"min": 1,
+"step": 1,
+"hint": "The average the ratio is read against; at least 20 candles"
+},
+{
+"k": "sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Beyond it a value is unusual"
+}
+],
+"guides": [],
+"fill": "up ↔ lo",
+"fillOpacity": 14,
+"tip": "Seberapa jauh rasio Long/Short dari kebiasaan koin ini sendiri.",
+"info": "Long/Short Z-Score mengukur jarak rasio Long/Short dari rata-ratanya sendiri, dalam standar deviasi. Nol berarti seperti biasanya. Hijau: akun long lebih banyak dari biasanya. Merah: lebih sedikit. Warna penuh: di luar batas yang dipilih, jadi tidak biasa. Berguna karena rasionya sendiri hampir selalu di atas 1. Yang dihitung akun, bukan besar posisinya.",
 "display": "",
 "position": "Separate indicator pane",
 "fillOff": true
+},
+{
+"id": "DV09",
+"cat": "Derivatives",
+"name": "Long/Short: All vs Top Traders",
+"key": "dv_ls_top",
+"short": "All vs Top",
+"req": "C",
+"needs": [
+"perp"
+],
+"zone": "panel",
+"unit": "percent",
+"colorRule": "distinct_lines",
+"outs": [
+{
+"k": "all",
+"label": "All accounts",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#0070f3"
+]
+},
+{
+"k": "all_b",
+"label": "All accounts",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#9cc7fb"
+]
+},
+{
+"k": "top",
+"label": "Top traders",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f5a623"
+]
+}
+],
+"params": [
+{
+"k": "plot",
+"label": "Plot",
+"type": "enum",
+"def": "Line",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Histogram",
+"Line"
+],
+"hint": "All accounts as bars or a line; the top traders are always a line",
+"control": "segment"
+}
+],
+"guides": [
+50
+],
+"tip": "Persen yang long: semua akun dibanding Top Trader.",
+"info": "Biru: dari semua akun, berapa persen yang long. Oranye: dari besar posisi Top Trader (20% akun dengan margin terbesar di Binance), berapa persen yang long. Garis putus-putus 50% berarti seimbang. Angka Top Trader baru diterbitkan Binance sehari kemudian, jadi garis oranye berhenti di hari terakhir yang sudah lengkap.",
+"display": "",
+"position": "Separate indicator pane",
+"guideStyle": {
+"color": "#737373",
+"width": 1,
+"style": "dashed"
+}
 }
 ]

@@ -17,11 +17,12 @@ UTC = dt.timezone.utc
 DAY = 86400
 AGAIN_S = 2 * DAY
 DAILY = '1D'
-FORMAT = 1
+FORMAT = 2                                                     # 2: with the top traders' column; a file of another form is written again whole
 # t: the open of the candle; c: the contract's last price; f, fu: taker buy minus taker sell on futures, in coins and USDT; s, su: the same on spot
 # (null for a coin whose spot price is not Binance's); oi: open interest in coins; ls: long accounts per short account; fr: the running funding rate;
-# lo, sh: long and short positions liquidated, in coins. oi, ls and fr are the candle's last readings
-COLUMNS = ['t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh']
+# lo, sh: long and short positions liquidated, in coins; tp: the top traders' long positions per short one, by size (Binance's daily files
+# only, so never live). oi, ls, fr and tp are the candle's last readings
+COLUMNS = ['t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp']
 CONTRACTS_SQL = """SELECT k.asset_key, k.contract_key, k.contract, k.venue, extract(epoch FROM min(l.first_time))::bigint, max(l.load_id),
        bool_or(l.dataset = 'SPOT_TAKER_5M')
 FROM asset_derivative_contract k JOIN asset_derivative_log l USING (asset_key)
@@ -32,7 +33,8 @@ WHERE asset_key = %s AND load_id > %s AND status = 'SUCCESS' AND dataset = ANY (
 NEWEST_SQL = 'SELECT extract(epoch FROM max(bar_time))::bigint FROM asset_derivative_5m WHERE contract_key = %s'
 LAST = '(array_agg({0} ORDER BY bar_time DESC) FILTER (WHERE {0} IS NOT NULL))[1]'
 FUTURES_SQL = f"""SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, {LAST.format('close')}, sum(2 * taker_buy_volume - volume), sum(2 * taker_buy_usdt - volume_usdt),
-       {LAST.format('open_interest')}, {LAST.format('global_account_ratio')}, {LAST.format('funding_rate')}, sum(liquidated_long_volume), sum(liquidated_short_volume)
+       {LAST.format('open_interest')}, {LAST.format('global_account_ratio')}, {LAST.format('funding_rate')}, sum(liquidated_long_volume), sum(liquidated_short_volume),
+       {LAST.format('top_position_ratio')}
 FROM asset_derivative_5m WHERE contract_key = %(key)s AND bar_time >= to_timestamp(%(lo)s) AND bar_time < to_timestamp(%(hi)s) GROUP BY 1"""
 SPOT_SQL = """SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, sum(2 * taker_buy_volume - volume), sum(2 * taker_buy_usdt - volume_usdt)
 FROM asset_taker_5m WHERE asset_key = %(key)s AND bar_time >= to_timestamp(%(lo)s) AND bar_time < to_timestamp(%(hi)s) GROUP BY 1"""
@@ -76,7 +78,7 @@ def rows_of(conn, asset_key, contract, step, lo, hi):
     futures = {r[0]: r[1:] for r in conn.execute(FUTURES_SQL, {**at, 'key': contract['key']}).fetchall()}
     out = []
     for t in sorted(futures.keys() | spot.keys()):
-        c, f, fu, *readings = futures.get(t, (None,) * 8)
+        c, f, fu, *readings = futures.get(t, (None,) * 9)
         out.append((t, *map(short, (c, f, fu, *spot.get(t, (None, None)), *readings))))
     return out
 
