@@ -1,5 +1,12 @@
 # Database changelog
 
+## 2026-12-27 — EXEC-LIVE-PARITY stage 5: what each plan opens on the live site (the new Screener's rights; Leaderboard, Broker P&L and Pattern Scan for Paid)
+
+- **The user's go (2026-12-27):** "Mulai pasang ke live", with the order named ("Pindahkan situs live ke versi beta, lalu buka hak Paid di database").
+- **`20261227_060_edge_bff_screener2_rights.sql`** (sha256 `2546c9e7…`) and **`20261227_070_edge_bff_paid_opens_every_page.sql`** (sha256 `e984cb06…`), on orc-test-runner with `migration_job.py`: rehearsed (job `634405c8`, rolled back), then applied (job `36701995`, 13:22 UTC), after the live site ran `5827ebeaf`. Eight capabilities added, the rows of `free`, `guest` and `paid`; Paid's two locked cards removed.
+- **Read back:** `free` and `guest`: the example of the new Screener and the cards of Alerts, Broker P&L, Leaderboard and Pattern Scan; `paid`: the five pages, all ready-made screens, own filters, 20 conditions, 50 saved screens. Operational schema `edge_bff`: no `Table_Catalog` entry, `DATABASE_SCHEMA.md` unchanged.
+- **Two accounts nobody owns** (`edge_check_free`, `edge_check_paid`, addresses of example.com, marked as test accounts with their audit rows; `verification/edge_multiuser/live_parity/check_accounts_job.py`): made for the check of the live site as each plan, switched off after it.
+- **Logs:** `verification/edge_multiuser/live_parity/rights_dryrun.log`, `rights_apply.log`. Rollback: the block at the end of `_070`, then of `_060`.
 ## 2026-12-27 — Postgres-Assets: the running funding rate and the liquidations before their 5 minutes (EXEC-ASSET-DERIVATIVES, ERRORS M1497, migration 012)
 
 - **The user's go:** "ok", to "Boleh saya pasang ke Terminal beta dan tarik riwayat panjang funding dan likuidasi untuk 11 koin?" (2026-12-27).
