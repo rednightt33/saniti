@@ -146,3 +146,12 @@ Medians of three rounds in ms until the page shows its figures, `main` at `fb6bb
 
 The live site's code (`6c739f7fc`) measured the same day as `main` for a visitor (Overview 1,493 against 1,490 again). The server's own time is not in these figures: the
 answers come from memory; on the live site the first example read after a quiet spell also waited 1.3 to 2.5 s for its cut.
+
+## Two sites side by side (2026-12-27, PAGE_PERFORMANCE.md section 5)
+
+The live site against the beta, the two in turns on one machine with nothing else running on it. The signed-in states and the results stay outside Git.
+- `first_open.cjs`: a page from the new tab page. `EDGE_SITE`, `EDGE_STATE` and `START=/overview` (an account whose start is the Terminal hides the tabs) once a site, one after the other, every round. It reads an example and a locked page too.
+- `address.cjs <out> <rounds> <readers.json> <path,...>`: a page from its address, for the beta, Paid, Free and a visitor, the first time and again. `address_trace.cjs` lists the requests of one opening in order.
+- `actions.cjs <out> <rounds> <sites.json> [page,...]`, then `actions_report.py <out>`: presses inside the open page. `LAYOUT=new` gives both sites the answer of an account that set nothing, `LAYOUT=beta` that account's own.
+- `two_sites_servers.py`: both terminal-api and both engines of the new Screener over the private network (a job of orc-test-runner). `quota_use.py`: how near people come to the plan's limit of files (a job, numbers only).
+- A Paid account is refused at 300 files an hour (ERRORS M1508): three rounds of `actions.cjs` meet it. A refused answer is counted (`failed`, `bad`): read it before a figure.
