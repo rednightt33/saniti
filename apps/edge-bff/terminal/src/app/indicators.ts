@@ -1179,7 +1179,7 @@ export function initIndicators(ctx: Ctx) {
     const el = inst.keysEl, said = JSON.stringify(keys);
     if(el.dataset.said !== said) { el.dataset.said = said; el.innerHTML = keys.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + '<button type="button" aria-label="Hide this legend" title="Hide this legend (Settings brings it back)">×</button>' }
     el.hidden = false; el.style.right = (sr.right - er.right + axis + 6) + 'px'; el.style.bottom = (sr.bottom - er.bottom + 4) + 'px';
-    if(el.scrollHeight > el.clientHeight + 2) { el.hidden = true; return 0 }                    // a phone's pane has no room for all of them: none, never half
+    if((el.lastElementChild as HTMLElement).getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 1) { el.hidden = true; return 0 }                    // a phone's pane has no room for all of them: none, never half
     return el.offsetHeight + 6;
   }
   function placeRow(inst) {
