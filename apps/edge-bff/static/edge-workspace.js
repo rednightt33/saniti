@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/instrument-code.ts, shared/instruments.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/roll-price.ts, shared/seen.ts, shared/sse.ts, shared/strip-live.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=0f07acc6ebddfb0e51a14dd3cadbcb8d72f896698865d76698351d8a04929263 by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/workspace-tabs.ts (shared/alert-open.ts, shared/instrument-code.ts, shared/instruments.ts, shared/issuer-logos.ts, shared/opening-ask.ts, shared/reference-file.ts, shared/roll-price.ts, shared/seen.ts, shared/sse.ts, shared/strip-live.ts, shared/workspace-account.ts, shared/workspace-open.ts, shared/workspace-tabs.ts) sha256=8ed43f5f6263f6c14551a2597714c0cc1cec48cbee05838e1abc4acb2d61c838 by shared/build-shell.mjs; do not edit */
 var EdgeWorkspace = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -1329,7 +1329,7 @@ var EdgeWorkspace = (() => {
       let s = nameOf(t) + (t.pinned ? ` (${W.pinned})` : "");
       if (t.q && t.page === link.tickerPage) {
         const dp = t.f?.decimals, c = changeOf(t.q, dp);
-        s += "\n" + W.quote.close.replace("{price}", priceText(t.q.c, dp)).replace("{date}", dayText(t.q.d)) + "\n" + W.quote.change.replace("{abs}", c.abs).replace("{pct}", c.pct).replace("{price}", priceText(t.q.pc, dp)).replace("{date}", dayText(t.q.pd)) + (stale(t) ? "\n" + W.quote.remembered : "");
+        s += "\n" + (t.q.s && t.q.d > t.q.s && W.quote.price || W.quote.close).replace("{price}", priceText(t.q.c, dp)).replace("{date}", dayText(t.q.d)) + "\n" + W.quote.change.replace("{abs}", c.abs).replace("{pct}", c.pct).replace("{price}", priceText(t.q.pc, dp)).replace("{date}", dayText(t.q.pd)) + (stale(t) ? "\n" + W.quote.remembered : "");
       }
       return s;
     };

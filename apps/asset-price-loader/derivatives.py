@@ -27,7 +27,9 @@ Its proof is the time both have: a longer candle must be the sum (liquidations) 
 """
 from __future__ import annotations
 
+import bisect
 import collections
+import functools
 import json
 import math
 import multiprocessing
@@ -397,9 +399,32 @@ def load_5m(conn, pool, name: str, item: dict, run_id: str, cutoff: datetime) ->
     return {"asset": item["asset_id"], "set": name, "status": status, "error": error, "rows": written, "seconds": round(time.monotonic() - t0), **facts}
 
 
-def told(item: dict, timeframe: str, step: int, since: int, end: int) -> dict[int, list]:
-    """What only TradingView has, as far back as an anonymous session reaches: {open of a candle: [running funding rate, liquidated longs, shorts]}. A series
-    that does not answer leaves its figure empty."""
+WITNESS, DARK_S = "BTCUSDT", 6 * HOUR               # Binance's busiest contract: never six hours without a liquidation of it while the source writes them down
+
+
+def dark_spans(opens, step: int, until: int) -> list[tuple[int, int]]:
+    """[from, to) of every stretch of DARK_S or more without a candle of `opens`"""
+    t = sorted(set(opens))
+    return [(a + step, b) for a, b in zip(t, t[1:] + [until]) if b - a - step >= DARK_S]
+
+
+@functools.lru_cache(maxsize=1)
+def dark() -> tuple[tuple[int, int], ...]:
+    """When TradingView wrote no liquidation down at all (28 June to 1 July 2025, every contract at once): no candle there says "nothing known" and not "nothing
+    liquidated" (ERRORS M1525). Read of the busiest contract, in the lengths that reach back; no answer is an error, never "no such time"."""
+    out, now = [], int(time.time())
+    for timeframe in ("1h", "4h", "1D"):
+        step = LONGER[timeframe]
+        opens = [b[0] for series in ("_LQSELL", "_LQBUY") for b in tv.fetch_bars(f"BINANCE:{WITNESS}.P{series}", timeframe, since=0, page=5000)[0]]
+        out += dark_spans(opens, step, now // step * step)
+    return tuple(sorted(out))
+
+
+def told(item: dict, timeframe: str, step: int, since: int, end: int, settled: list[tuple[int, float]]) -> tuple[dict[int, list], int | None, int | None]:
+    """What only TradingView has, as far back as an anonymous session reaches: {open of a candle: [running funding rate, liquidated longs, shorts]}, and from when on it has the
+    rate and the liquidations (None: that series did not answer). None where it is not known: a rate is carried over candles without one only while what was paid in them
+    (`settled`: time, rate) is that rate (XMR, July 2020 to the end of 2021, had one rate carried over 535 days, ERRORS M1525); a stretch in which the source wrote no
+    liquidation of any contract."""
     name, m, got = TV_NAME.get(item["contract"], item["contract"]), item["multiplier"], {}
     for series in ("_FR", "_LQSELL", "_LQBUY"):
         try:
@@ -409,18 +434,29 @@ def told(item: dict, timeframe: str, step: int, since: int, end: int) -> dict[in
             print(json.dumps({"event": "no_series", "asset": item["asset_id"], "series": series, "timeframe": timeframe, "error": type(e).__name__}), flush=True)
     rows = {}
     for a, b in zip(got["_FR"], got["_FR"][1:] + [(end,)]):     # only the candles in which it changed are there: the last one holds
-        rows |= {t: [a[4], None, None] for t in range(a[0], b[0], step)}
+        paid = settled[bisect.bisect_right(settled, (a[0] + step, math.inf)):bisect.bisect_right(settled, (b[0], math.inf))]
+        holds = all(abs(rate - a[4]) <= 5e-7 for _, rate in paid)
+        rows |= {t: [a[4] if holds or t == a[0] else None, None, None] for t in range(a[0], b[0], step)}
     if got["_LQSELL"] and got["_LQBUY"]:                        # a forced sell closes a long; no candle there: nothing was liquidated
         begin = max(got["_LQSELL"][0][0], got["_LQBUY"][0][0])
         long, short = ({b[0]: scaled(b[5] or 0.0, m) for b in got[x]} for x in ("_LQSELL", "_LQBUY"))
         for t in range(begin, end, step):
             rows.setdefault(t, [None] * 3)[1:] = long.get(t, 0.0), short.get(t, 0.0)
-    return rows
+        for a, b in dark():                                     # a candle that touches one is not whole either
+            for t in range(max(begin, a // step * step), min(end, b), step):
+                rows[t][1:] = None, None
+    else:
+        begin = None
+    return rows, got["_FR"][0][0] if got["_FR"] else None, begin
+
+
+def settled_rates(conn, key: int) -> list[tuple[int, float]]:
+    return conn.execute("SELECT extract(epoch FROM funding_time)::bigint, rate FROM asset_funding_rate WHERE contract_key = %s ORDER BY 1", (key,)).fetchall()
 
 
 def recent(conn, item: dict, first: datetime) -> dict:
     """What only TradingView has, into the 5 minutes; the live service asks for the last days again."""
-    rows = told(item, "5m", FIVE, int(first.timestamp()), int(time.time()))
+    rows, *_ = told(item, "5m", FIVE, int(first.timestamp()), int(time.time()), settled_rates(conn, item["contract_key"]))
     with conn.transaction():                                    # what is recorded already stays
         conn.execute("CREATE TEMP TABLE told (bar_time timestamptz, rate double precision, long double precision, short double precision) ON COMMIT DROP")
         with conn.cursor().copy("COPY told FROM STDIN") as copy:
@@ -457,15 +493,17 @@ def differs(conn, key: int, step: int, rows: dict[int, list], rate_from: int, li
 
 
 def load_long(conn, _pool, name: str, item: dict, run_id: str, cutoff: datetime) -> dict:
-    t0, key, end, status, error, facts, out = time.monotonic(), item["contract_key"], int(cutoff.timestamp()), "EMPTY", None, collections.Counter(), []
+    t0, key, end, status, error, facts, out, reach = time.monotonic(), item["contract_key"], int(cutoff.timestamp()), "EMPTY", None, collections.Counter(), [], []
     try:
         first, *begins = conn.execute("SELECT extract(epoch FROM min(bar_time))::bigint, extract(epoch FROM min(bar_time) FILTER (WHERE funding_rate IS NOT NULL))::bigint, "
                                       "extract(epoch FROM min(bar_time) FILTER (WHERE liquidated_long_volume IS NOT NULL))::bigint FROM asset_derivative_5m WHERE contract_key = %s", (key,)).fetchone()
         if first is None:
             raise Held("its 5 minutes are not loaded")
         rate_from, liquid_from = (end if x is None else x for x in begins)
+        settled = settled_rates(conn, key)
         for timeframe, step in LONGER.items():
-            rows = told(item, timeframe, step, first, end)
+            rows, *known = told(item, timeframe, step, first, end, settled)
+            reach.append((timeframe, *(None if x is None else datetime.fromtimestamp(x, UTC) for x in known)))
             seen, off = differs(conn, key, step, rows, rate_from, liquid_from, end)
             facts["compared"] += seen
             facts["differ"] += off
@@ -480,15 +518,20 @@ def load_long(conn, _pool, name: str, item: dict, run_id: str, cutoff: datetime)
             raise Held(f"{facts['differ']} of {facts['compared']} longer figures are not those of their 5 minutes")
         if out:
             status = "SUCCESS"
-            with conn.transaction():                            # what a run before had from further back stays: the source's reach moves on every day
-                conn.execute("CREATE TEMP TABLE longer (LIKE asset_derivative_long INCLUDING DEFAULTS) ON COMMIT DROP")
-                with conn.cursor().copy("COPY longer (bar_time, funding_rate, liquidated_long_volume, liquidated_short_volume, contract_key, timeframe) FROM STDIN") as copy:
+            columns = "bar_time, funding_rate, liquidated_long_volume, liquidated_short_volume, contract_key, timeframe"
+            with conn.transaction():                            # what a run before had from further back than this one stays (the source's reach moves on every day); within its reach
+                conn.execute("CREATE TEMP TABLE longer (LIKE asset_derivative_long INCLUDING DEFAULTS) ON COMMIT DROP")       # this one's word holds, an emptied figure too
+                with conn.cursor().copy(f"COPY longer ({columns}) FROM STDIN") as copy:
                     for r in out:
                         copy.write_row(r)
-                conn.execute("INSERT INTO asset_derivative_long SELECT * FROM longer ON CONFLICT (contract_key, timeframe, bar_time) DO UPDATE SET "
-                             "funding_rate = coalesce(EXCLUDED.funding_rate, asset_derivative_long.funding_rate), "
-                             "liquidated_long_volume = coalesce(EXCLUDED.liquidated_long_volume, asset_derivative_long.liquidated_long_volume), "
-                             "liquidated_short_volume = coalesce(EXCLUDED.liquidated_short_volume, asset_derivative_long.liquidated_short_volume)")
+                for timeframe, rate, liquid in reach:
+                    conn.execute(f"INSERT INTO longer ({columns}) SELECT bar_time, CASE WHEN %(r)s::timestamptz IS NULL OR bar_time < %(r)s THEN funding_rate END, "
+                                 "CASE WHEN %(l)s::timestamptz IS NULL OR bar_time < %(l)s THEN liquidated_long_volume END, CASE WHEN %(l)s::timestamptz IS NULL OR bar_time < %(l)s "
+                                 "THEN liquidated_short_volume END, contract_key, timeframe FROM asset_derivative_long WHERE contract_key = %(k)s AND timeframe = %(t)s",
+                                 {"r": rate, "l": liquid, "k": key, "t": timeframe})
+                conn.execute("DELETE FROM asset_derivative_long WHERE contract_key = %s", (key,))
+                conn.execute(f"INSERT INTO asset_derivative_long ({columns}) SELECT bar_time, max(funding_rate), max(liquidated_long_volume), max(liquidated_short_volume), contract_key, "
+                             "timeframe FROM longer GROUP BY contract_key, timeframe, bar_time HAVING max(funding_rate) IS NOT NULL OR max(liquidated_long_volume) IS NOT NULL")
     except Held as e:
         status, error, out = "HELD", str(e), []
     except (psycopg.Error, OSError, ValueError, LookupError) as e:
