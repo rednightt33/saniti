@@ -25,7 +25,7 @@ async function warm<T>(ask: () => Promise<T>): Promise<T> {
 }
 const read = <T>(path: string) => warm(() => get<T>(BASE + path)), post = <T>(path: string, body: unknown) => warm(() => send<T>('POST', BASE + path, body));
 /** what the server reads of a screen: a page's own marks (a condition switched on, "today only") stay here */
-export const wire = (a: Ask) => ({ ...(a.shape ? { shape: a.shape } : {}), logic: a.logic, need: a.logic === 'some' ? a.need : 1, uni: a.uni, conds: a.conds.map(c => ({ id: c.id, i: c.i, f: c.f, op: c.op, v: c.v, v2: c.v2, n: c.n, p: c.p, sh: c.sh, br: c.br, two: c.two, pick: c.pick, tf: c.tf })) });
+export const wire = (a: Ask) => ({ ...(a.shape ? { shape: a.shape } : {}), logic: a.logic, need: a.logic === 'some' ? a.need : 1, uni: a.uni, conds: a.conds.map(c => ({ id: c.id, i: c.i, f: c.f, op: c.op, v: c.v, v2: c.v2, n: c.n, p: c.p, sh: c.sh, br: c.br, two: c.two, pick: c.pick, tf: c.tf, ...(c.avg ? { avg: c.avg } : {}) })) });
 /** "24 Dec, 07:42 WIB" of an ISO time */
 export const wib = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(d) + ' WIB' };
 const named = <T extends Row | null>(r: T): T => (r ? { ...r, name: companyName(r.name ?? null) } : r);

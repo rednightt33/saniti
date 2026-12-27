@@ -14,6 +14,11 @@ beta indicators is decided by edge-bff before it asks; this service knows no acc
 | `POST /v1/counts` | a list of at most 100 asks → how many stocks match each |
 | `POST /v1/why` | `{ticker, ask}` → that stock's row, or null |
 | `GET /v1/find?q=` | up to 8 `[ticker, name]` |
+| `PUT /v1/patterns` | Pattern Scan's newest scans (below) → `{patterns: {timeframe: version}}`; at most 4 MB, taken before the first table too |
+| `GET /v1/patterns` | `{patterns: {timeframe: version}}`: the scans held |
+| `GET /v1/ask` | what the AI Screener starts with: `on` (a model key is set), `models` (`id`, `name`, `levels`, `level`, `price` {in, out} in US dollars per million tokens or null), `prices_at`, `dates`, `total`, `longest` |
+| `POST /v1/ask` | a question → a screen, a question back, or what is not in the data ("The AI Screener") |
+| `POST /v1/ask/screen` | an ask → the same screen shape, without the model: a condition taken off |
 | `GET /v1/ai` | the DuckDB file: `{file, bytes, path, table}` |
 | `GET`, `HEAD /v1/ai/<file>` | the file, whole or a part (`Range`) |
 
@@ -31,6 +36,7 @@ beta indicators is decided by edge-bff before it asks; this service knows no acc
 | `p` | the settings: the place of each choice, from 0; one left out is the catalog's default. A setting with `len` in the catalog is how far back the indicator looks ("SMA length"); the page puts it with the value (UD926) |
 | `tf` | the candles it reads: `daily` (or left out), `4h`, `1h`, `15m`. Refused for an indicator of `meta.day_only` |
 | `br`, `two`, `pick` | the broker of "One broker", the second length of a line pair, the choice of a signal that has several |
+| `avg` | `{k, n}` in place of `v`, for a number with `gt` or `lt`: the average of a group's own figures. `k`: `all`, `idx` `sec` `ind` `grp` (with `n`, a name of `meta`), `own_sec` or `own_ind` (each stock against its own) |
 
 `uni`: `idx sec ind grp` (lists, [] for all), `cap` [from, to] in Rp T, `adv` in Rp B, `price`, `stale` and `brk` (true: leave
 those stocks out), `liquid`, `radar_day` (how many result days before the Radar's newest its lists are read: 0 the
@@ -38,12 +44,28 @@ newest; the prices and conditions stay of the newest day) and `radar` {list: pic
 result day before) in place of the stocks found; `run` `"2"` to `"99"` for those found that many result days in a row or more, `"new"` for their first day, `""` for any number, and none with `near`. A level
 alone (`{"S1": "Standard"}`) is the stocks found. `meta` gives `radar_days` (the newest first, up to 20), `radar` (the stocks found on the day asked for, by list and level) and `radar_more` (`near`, `new`, `2`, `3`, `5`).
 
+`rank` `{c, dir: "high" | "low", n}` keeps the first `n` (1 to 100) of the stocks that match, by the figure of the condition `c` (its `op` and `v` are not read); the answer then has `rank` `{v, of, bound}`: the last
+stock's figure, how many matched before it, and a round number between the last kept and the next (the same stocks as a condition), and no `near`. An answer with an average of a named group has `avg` `{condition: {v, n}}`.
+
 **A row** beside its cells: `t name sector industry last chg adv cap note met near radar`, and the page's usual columns: `d5` (the change over 5 days, %), `vol` (today's volume over the average of the 20 days before), `line` (the newest
 31 closes, each a letter of 64 levels: `apps/edge-bff/screener2/src/line.ts`) and `d30` (the change over those 30 days, %; null for a stock listed for less). `note` says what is odd about the stock: no trade on the newest day, a price
 break, and, where a condition reads them, its own broker data or candles that end before the others' (`late` gives their last days, `{broker, "1h", ...}`). `d5` and `vol` are figures of the table (I17, `vol_ratio`).
 
 **A cell** (`rows[].cells[id]`): `ok`, `v` (the figure today in the catalog's unit; of a line, how far the first side is from
-the second), `ago` (candles of `tf` since the crossing or the signal), `na: 1` when the stock has no figure.
+the second), `ago` (candles of `tf` since the crossing or the signal), `na: 1` when the stock has no figure; `lim` the average its own sector or industry has (`avg`); `pat` the patterns of a condition on a chart
+pattern, the nearest its breakout first: `{k: type, d: 1 | -1, st: stage, b: breakout, g: target, to: % to the breakout or null, age}`.
+
+**Chart patterns** (EXEC UD929; the user 2026-12-27: "result dari pattern scan diturunkan dalam bentuk table"). Pattern Scan's types are indicators of the catalog (`src/patterns.ts`: `cp_<type>`, and
+`cp_any_bullish`, `cp_any_bearish`), a signal whose `pick` is the stage: `forming`, `awaiting`, `confirmed` (In play), `reached`, `active` (the first three). edge-bff (`app/pattern_table.py`) hands over the newest Strict scan of
+each timeframe: `{"4h": {version, as_of, finished_at, rows: [[ticker, type, stage, breakout, target, to_breakout, age_bars], ...]}}`, timeframes as Pattern Scan names them (`1D`). They are kept in `patterns.json` on the volume; a type
+or a stage not known here is left out. `meta.patterns` says which scan of each timeframe is held. A timeframe never scanned has no figure (`na`).
+
+**The AI Screener** (UD929; `src/ask.ts`, `chat.ts`, `model.ts`, `words.ts`). `POST /v1/ask` `{q, turns: [{q, ask} | {q, said}], model, level}`: `q` at most 600 characters, the newest 4 `turns` are read. The model is given
+the catalog as a dictionary and writes conditions in its words; `read` turns them into an ask and the check of every ask says what is wrong; a refusal goes back to the model once, with its words. It names no stock and writes no figure.
+The answer: `{kind, language, by: {model, name, level, ms, usd, tokens, tries}, refused}` and, by `kind`: `screen` `{note, ask, words: {conds, rank, stocks}, answer, dates}` (`words`: what each condition says, written from the ask, never by
+the model; `answer` without `near`), `ask` `{question, choices: [{title, detail}]}`, `cannot` `{missing, note}`, `unread` (two answers that could not be read). Limits: 10 questions a minute of one owner (429 `RATE_LIMITED`), the
+day's cost (429 `ASK_BUDGET`, `SCREENER_TABLE_ASK_USD`). The model's own failures are 424, with words for the person: `MODEL_KEY`, `MODEL_BUSY`, `MODEL_TIMEOUT` (60 s in all), `MODEL_UNREACHABLE`, `MODEL_REFUSED`, and `ASK_DISABLED` without a key.
+A question is neither kept nor logged; the log has its kind, model, time, tokens and cost.
 
 Rules:
 1. One bar per stock: its last one on or before the publication's price date; a Flow figure is read at the stock's last

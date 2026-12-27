@@ -2,8 +2,10 @@
    model, so a person sees what the question was read as. The names are the catalog's own. */
 import { DAY, unitOf, type Filter, type Ind } from './keys.ts';
 import { ACTIVE, isPattern } from './patterns.ts';
-import type { Ask, Avg, Cond } from './screen.ts';
-export interface Words { id: string; /** the chip */ text: string; /** the head of its column */ head: string; kind: 'number' | 'line' | 'signal' | 'pattern'; unit: string; /** what the figure is of: "days", or a candle's name on a shorter timeframe */ tf: string }
+import type { Ask, Avg, Cond, Uni } from './screen.ts';
+export interface Words { id: string; /** the chip */ text: string; /** the head of its column */ head: string; kind: 'number' | 'line' | 'signal' | 'pattern'; unit: string; tf: string; /** the average it is compared with: of which group, how much and of how many stocks */ avg?: { of: string; v: number | null; n: number } }
+/** a part of the market the screen is narrowed to: where it stands in the request (`uni[k]`, its value `v` in a list) and its chip */
+export interface Part { k: string; v: string; text: string }
 
 const TF: Record<string, string> = { [DAY]: '1D' }, tfOf = (tf: string) => TF[tf] ?? tf, step = (tf: string, n: number) => `${n} ${tf === DAY ? 'day' : 'candle'}${n === 1 ? '' : 's'}`, plain = (x: number) => x.toLocaleString('en-US', { maximumFractionDigits: 6 }).replace('-', '−');
 const value = (x: number | null, u: string) => x === null ? '' : x === 0 ? '0' : u.startsWith('Rp') ? `Rp ${plain(x)}${u.slice(3)}` : u === '%' || u === '×' ? plain(x) + u : plain(x) + (u ? ` ${u}` : ''), OP: Record<string, string> = { gt: 'above', lt: 'below', bt: 'between', no: 'outside', xu: 'crossed above', xd: 'crossed below', ab: 'above', be: 'below' };
@@ -14,18 +16,24 @@ const groupOf = (a: Avg, called: Map<string, string>) => a.k === 'all' ? 'every 
 function name(i: Ind & { p: any[] }, c: Cond): { len: string; rest: string[] } {
   const own = i.p.filter(p => !(p as any).len).filter(p => TOLD.test(p.k) || c.p[p.k] !== p.d).map(p => p.o[c.p[p.k]].b ? `broker ${c.br}` : p.o[c.p[p.k]].t); return { len: i.p.filter(p => (p as any).len).map(p => p.o[c.p[p.k]].t).join(' '), rest: own };
 }
-export function wordsOf(c: Cond, i: Ind & { h: string; s?: string; f: Filter[] }, many: boolean, called: Map<string, string>, avg?: { v: number | null }): Words {
+export function wordsOf(c: Cond, i: Ind & { h: string; s?: string; f: Filter[] }, many: boolean, called: Map<string, string>, avg?: { v: number | null; n: number }): Words {
   const f = i.f.find(x => x.k === c.f)!, unit = unitOf(i, f, c.p), { len, rest } = name(i as any, c), on = c.tf !== DAY || many ? ` on ${tfOf(c.tf)}` : '', back = (n: number) => n === 1 ? c.tf === DAY ? 'today' : 'on the last candle' : `in the last ${step(c.tf, n)}`, base = { id: c.id, unit, tf: c.tf };
   if (isPattern(i.id)) return { ...base, kind: 'pattern', head: 'Stage', text: `${i.n} on ${tfOf(c.tf)}, ${c.pick === ACTIVE ? 'still active' : c.pick === 'awaiting' ? 'awaiting breakout' : c.pick === 'reached' ? 'target reached' : (f.pick!.find(p => p.v === c.pick)?.t ?? c.pick).toLowerCase()}` };
   const who = rest.length ? ` (${rest.join(', ')})` : '', title = `${i.h}${len ? ` ${len}` : ''}`, one = i.f.length === 1;
   if (f.kind === 'signal') return { ...base, kind: 'signal', head: i.s && i.s.length < 18 ? i.s : 'Seen', text: `${title}${(one || f.l === i.h) && !f.pick ? '' : `: ${f.l}${f.pick ? ` ${f.pick.find(p => p.v === c.pick)?.t ?? ''}` : ''}`}${who}${on}${f.st && c.n === 1 ? '' : `, ${back(c.n)}`}` };
   if (f.kind === 'line') { const two = f.two ? i.p[0].o[c.two].t : '', side = f.two ? `${i.h} ${len} ${OP[c.op]} ${i.h} ${two}` : f.b === i.h ? `${f.a} ${OP[c.op]} ${title}` : f.a === 'Price' || f.a === i.h || f.a === 'Volume' ? `${f.a} ${OP[c.op]} ${f.b}${f.a === i.h || one ? '' : ` of ${title}`}` : `${title}: ${f.a} ${OP[c.op]} ${f.b}`; return { ...base, kind: 'line', head: f.two ? 'Gap' : `vs ${f.b}`.length < 18 ? `vs ${f.b}` : 'Gap', text: `${side}${who}${on}${c.op[0] === 'x' ? `, ${back(c.n)}` : ''}` } }
   const whole = unit === 'days' && c.op === 'gt' && Number.isInteger(c.v), limit = c.avg ? `the average of ${groupOf(c.avg, called)}${avg?.v == null ? '' : ` (${plain(Number(avg.v.toPrecision(3)))})`}` : c.op === 'bt' || c.op === 'no' ? `${value(c.v, unit)} ${c.op === 'bt' ? 'and' : 'to'} ${value(c.v2, unit)}` : value(c.v, unit);
-  return { ...base, kind: 'number', head: one ? i.s ?? i.h : f.l, text: `${title}${one || f.l === i.h ? '' : `: ${f.l}`}${who}${on}${c.sh ? `, change over ${step(c.tf, c.sh)}` : ''} ${whole ? `${plain(c.v! + 1)}+ days` : `${OP[c.op]} ${limit}`}${c.op[0] === 'x' ? `, ${back(c.n)}` : ''}` };
+  return { ...base, ...(c.avg && avg ? { avg: { of: groupOf(c.avg, called), v: avg.v, n: avg.n } } : {}), kind: 'number', head: one ? i.s ?? i.h : f.l, text: `${title}${one || f.l === i.h ? '' : `: ${f.l}`}${who}${on}${c.sh ? `, change over ${step(c.tf, c.sh)}` : ''} ${whole ? `${plain(c.v! + 1)}+ days` : `${OP[c.op]} ${limit}`}${c.op[0] === 'x' ? `, ${back(c.n)}` : ''}` };
 }
-export interface Told { conds: Words[]; rank: Words | null }
+export interface Told { conds: Words[]; rank: Words | null; stocks: Part[] }
+const LIST = { sec: 'Sector', ind: 'Industry', idx: 'Index', grp: 'Group' } as const;
+function partsOf(u: Uni, called: Map<string, string>, radar: { id: string; n: string }[]): Part[] {
+  const [a, b] = u.cap, t = (x: number) => `Rp ${plain(x)}T`, out: Part[] = (Object.keys(LIST) as (keyof typeof LIST)[]).flatMap(k => u[k].map(v => ({ k, v, text: `${LIST[k]}: ${called.get(v) ?? v}` })));
+  if (a !== null || b !== null) out.push({ k: 'cap', v: '', text: `Market cap ${a === null ? `below ${t(b!)}` : b === null ? `${t(a)} or more` : `${t(a)} to ${t(b)}`}` }); if (u.adv !== null) out.push({ k: 'adv', v: '', text: `Value a day Rp ${plain(u.adv)}B or more` }); if (u.price !== null) out.push({ k: 'price', v: '', text: `Price Rp ${plain(u.price)} or more` });
+  for (const [id, p] of Object.entries(u.radar)) out.push({ k: 'radar', v: id, text: `Radar: ${radar.find(r => r.id === id)?.n ?? id}, ${p.l}${p.run === 'new' ? ', first day' : p.run ? `, ${p.run}+ days in a row` : ''}` }); return out;
+}
 /** the words of every condition of a request, and of its ranking ("Highest Foreign net buying (5 days), first 10") */
-export function tellWords(a: Ask, inds: Map<string, any>, lists: { code: string; name: string }[], avg: Record<string, { v: number | null }> = {}): Told {
+export function tellWords(a: Ask, inds: Map<string, any>, lists: { code: string; name: string }[], radar: { id: string; n: string }[], avg: Record<string, { v: number | null; n: number }> = {}): Told {
   const called = new Map(lists.map(l => [l.code, l.name])), many = [...a.conds, ...(a.rank ? [a.rank.c] : [])].some(c => c.tf !== DAY), one = (c: Cond) => wordsOf(c, inds.get(c.i), many, called, avg[c.id]);
-  if (!a.rank) return { conds: a.conds.map(one), rank: null }; const w = one({ ...a.rank.c, op: 'gt', v: 0 }); return { conds: a.conds.map(one), rank: { ...w, id: 'rank', text: `${a.rank.dir === 'high' ? 'Highest' : 'Lowest'} ${w.text.replace(/ (above \S+( \S+)?|\d+\+ days)$/, '')}, first ${a.rank.n}` } };
+  const stocks = partsOf(a.uni, called, radar); if (!a.rank) return { conds: a.conds.map(one), rank: null, stocks }; const w = one({ ...a.rank.c, op: 'gt', v: 0 }); return { conds: a.conds.map(one), stocks, rank: { ...w, id: 'rank', text: `${a.rank.dir === 'high' ? 'Highest' : 'Lowest'} ${w.text.replace(/ (above \S+( \S+)?|\d+\+ days)$/, '')}, first ${a.rank.n}` } };
 }

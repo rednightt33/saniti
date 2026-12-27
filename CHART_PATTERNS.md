@@ -20,9 +20,10 @@ It is written once and read by every place that shows a pattern:
 |---|---|---|
 | Pattern Scan page (`apps/edge-bff/pattern_scan`, tab `pattern_scan`) | the market's patterns on 15m, 1h, 4h and 1D, a heatmap, filters, a table, the chosen pattern's chart | lab (the beta's admin) |
 | pattern-worker (`apps/pattern-worker`) | scans every stock of a timeframe for the page | private service |
-| edge-bff (`apps/edge-bff/app/pattern_scan.py`) | stores every finished scan, answers a Screen from it, runs the scheduled scans (11:00 and 15:00 WIB), the port of new patterns | beta |
+| edge-bff (`apps/edge-bff/app/pattern_scan.py`) | stores every finished scan, answers a Screen from it, runs the scheduled scans (11:00, 15:00 and 20:30 WIB), the port of new patterns | beta |
 | Terminal indicator I68 "Chart Patterns" (`apps/edge-bff/terminal/src/lab/index.ts`) | draws the patterns on the chart of any timeframe (the types ticked in its settings, by Status); outputs `breakout_up`, `breakout_down` of the ticked types | lab, Terminal only (CP55 B) |
 | Alerts (`apps/alert-worker`, `apps/edge-bff/shared/alert-output-kinds.json`) | an alert on I68's two outputs (events) | lab |
+| New Screener and AI Screener (`apps/screener-table/src/patterns.ts`, `apps/edge-bff/app/pattern_table.py`) | each type as a condition with its stage, read from Pattern Scan's newest Strict scans, handed over as rows; no pattern is computed there | lab (the beta's admin) |
 | Backtest | not yet (F5) | — |
 
 The engine never decides what a pattern means for a trade: every name on a page says "Potential …" (the user
@@ -134,8 +135,8 @@ change of them also makes the stored results stale.
   from them at once, without the worker (CP72 (c), option 1); a scan runs only for data the scheduled scans have not
   reached yet, or after an engine change. Scans asked at the same time are one scan (CP56).
 - **Scheduled scans** (`PatternScanLoop`, PS-R13, the user 2026-12-18: "Scan juga bukan dilakukan per jam, tapi dilakukan
-  setiap jam 11 dan setiap jam 3 Ini adalah jadwalnya. Di luar jadwal itu, maka kembali ke poin 1"): at 11:00 and 15:00
-  WIB, Monday to Friday (`SCHEDULE_WIB`), it reads `/state` and scans every timeframe the publication serves with both
+  setiap jam 11 dan setiap jam 3 Ini adalah jadwalnya. Di luar jadwal itu, maka kembali ke poin 1"): at 11:00, 15:00 and
+  20:30 WIB, Monday to Friday (`SCHEDULE_WIB`; 20:30 since 2026-12-27 for the AI Screener, after the evening's prices, UD929), it reads `/state` and scans every timeframe the publication serves with both
   profiles, Strict first then Loose (CP72 (b) "seluruh"), each one only when its newest result is not of the newest data
   and engine, so a slot whose data did not change wakes nothing; then it stores it and writes the port's events of new
   patterns and new breakouts (`edge_bff.pattern_scan_events`, sent signed to `PATTERN_SCAN_EVENT_URL` when set, CP57).

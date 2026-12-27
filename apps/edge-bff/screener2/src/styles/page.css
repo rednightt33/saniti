@@ -72,3 +72,5 @@
 @container (max-width:1480px){.pg .head .btn kbd{display:none}.btn.now{width:118px}}
 @container (max-width:1290px){.pg .head{flex-wrap:wrap}.hd-t{flex:1 0 100%;max-width:none}.pg .head .actions{flex:1 1 100%;flex-wrap:wrap}}
 @container (max-width:760px){.pg .head .actions{width:100%}.btn.now{width:auto}.pg .head .pills{flex-wrap:wrap}.scn .ttl{white-space:normal}}
+/* a group's average in place of a number (UD929) */
+.vavg{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);flex-wrap:wrap;font-size:var(--fs-12,12px);line-height:18px;color:var(--text-2)}

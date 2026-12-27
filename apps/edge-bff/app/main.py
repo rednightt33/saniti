@@ -422,7 +422,7 @@ def create_app(settings=None, store=None, orc=None):
             started['tasks'].append(asyncio.create_task(alert_watch.run()))
         if table_watch.ready:
             started['tasks'].append(asyncio.create_task(table_watch.run()))
-        # EXEC-CHART-PATTERNS CP56 (b), CP57, PS-R13: the scheduled pattern scans (11:00 and 15:00 WIB) and the port's sending
+        # EXEC-CHART-PATTERNS CP56 (b), CP57, PS-R13: the scheduled pattern scans (11:00, 15:00 and 20:30 WIB) and the port's sending
         # (none without a pattern-worker, nor where the tab is not served: a lab tab, the beta only)
         if pattern_scan.start_loop():
             started['tasks'].append(asyncio.create_task(pattern_scan.loop.run()))

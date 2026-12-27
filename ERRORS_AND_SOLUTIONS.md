@@ -20716,6 +20716,8 @@ in its staleness check.
   --redeploy`, with the user's approval), checked by a `*_provider_credit` line again. (2) In the round's alerting work
   (group A, ops:F2): a Telegram alert when a provider key is refused or expires within 7 days, and for every alert of
   that work.
+- **Still so on 2026-12-27** (found again by the AI Screener's trial, EXEC UD929): the key of market-ai-orc answers 401; both monitors' lines of 07:01 UTC say so (`web_provider_key_invalid`, `ai_provider_credit_unknown`). The user was
+  told where to put a new key the same day; after it market-web-governor is redeployed with the user's confirmation, and screener-table reads the same key by reference.
 - **Lesson:** a credential with an end date needs an alert before the date, not a log line after it.
 
 ### M544 — Verified checker findings left unsolved when the work moved to the next phase (2026-11-22; found by the user; FIXED as working rules, AGENTS.md "Findings and fixes")
