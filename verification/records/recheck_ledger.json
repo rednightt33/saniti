@@ -62504,17 +62504,17 @@
     "03b36a35b"
    ],
    "from": "fix",
-   "key": "errors/M1508",
-   "finding_id": "M1508",
+   "key": "errors/M1512",
+   "finding_id": "M1512",
    "title": "The new Screener: two brokers' columns under one head",
    "errors": [
-    "M1508"
+    "M1512"
    ],
-   "finding": "ERRORS M1508 symptom.",
+   "finding": "ERRORS M1512 symptom.",
    "fix_note": "apps/edge-bff/screener2/src/page.ts shortD",
    "author_test": "By its author only.",
    "recheck_action": "The same indicator twice with two brokers, two windows, and both, in the table, the sort note and the column menu.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1508"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1512"
   },
   {
    "run": "",
@@ -62529,17 +62529,17 @@
     "03b36a35b"
    ],
    "from": "fix",
-   "key": "errors/M1509",
-   "finding_id": "M1509",
+   "key": "errors/M1513",
+   "finding_id": "M1513",
    "title": "The AI Screener: a stock with unadjusted prices without a mark",
    "errors": [
-    "M1509"
+    "M1513"
    ],
-   "finding": "ERRORS M1509 symptom.",
+   "finding": "ERRORS M1513 symptom.",
    "fix_note": "apps/edge-bff/ai_screener/src/view.ts, shared/screen-parts.ts markOf",
    "author_test": "By its author only.",
    "recheck_action": "Each of the three marks in a wide and a narrow answer, also beside the name of a chart pattern.",
-   "evidence": "ERRORS_AND_SOLUTIONS.md M1509"
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1513"
   },
   {
    "run": "",

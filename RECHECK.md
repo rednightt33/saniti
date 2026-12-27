@@ -3486,8 +3486,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1505` | The AI Screener: a field's letters larger than the text around it on a phone | `d197dfee5` | beta | M1505 | 0 |
 | `errors/M1506` | The AI Screener: columns that did not say what they hold | `1e1f80f7b`, `6a30578ef` | beta | M1506 | 0 |
 | `errors/M1507` | The AI Screener: questions read wrong without a word | `a81cb2412` | beta | M1507 | 0 |
-| `errors/M1508` | The new Screener: two brokers' columns under one head | `03b36a35b` | branch | M1508 | 0 |
-| `errors/M1509` | The AI Screener: a stock with unadjusted prices without a mark | `03b36a35b` | branch | M1509 | 0 |
+| `errors/M1512` | The new Screener: two brokers' columns under one head | `03b36a35b` | branch | M1512 | 0 |
+| `errors/M1513` | The AI Screener: a stock with unadjusted prices without a mark | `03b36a35b` | branch | M1513 | 0 |
 | `errors/M1510` | The AI Screener: a part of the question left out without a word, and no answer to what was used | `75cec0fdb` | branch | M1510 | 0 |
 | `errors/M1511` | The Screener's filter bar on two lines on a laptop | `d421c1987` | branch | M1511 | 0 |
 

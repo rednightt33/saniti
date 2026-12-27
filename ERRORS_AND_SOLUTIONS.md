@@ -25641,7 +25641,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
-### M1508 — The new Screener: the columns of two brokers under one head, "Net buying % One broker" (found 2026-12-27 by the agent on a mock-up of UD946; on the beta and the live site; fixed on the branch in `03b36a35b`, not deployed)
+### M1512 — The new Screener: the columns of two brokers under one head, "Net buying % One broker" (found 2026-12-27 by the agent on a mock-up of UD946; on the beta and the live site; fixed on the branch in `03b36a35b`, not deployed)
 
 - **Symptom:** a screen with the same indicator for YP and for CC has two columns that both say "Net buying % One broker": which broker a figure is of cannot be told.
 - **Verified root cause:** two columns of one indicator are told apart by the setting that differs (`page.ts` `shortD`). A broker's code is no setting: the setting is "One broker" in both, so nothing differed and the first setting's words were taken.
@@ -25651,7 +25651,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; tested by its author only: `test_screener2_browser.py`, a browser at seven widths.
 - **Lesson:** a fault of a head on one page is looked for on the page beside it, which writes its heads itself.
 
-### M1511 — The Screener's filter bar: Reset and Save screen under More on a laptop (found 2026-12-27 by the user on a picture of the build, UD954: "Ini jangan sampai tumpang tindih atas bawah begini ya"; made on the branch the same hour, never deployed; fixed in `d421c1987`, on the branch, not deployed)
+### M1511 — The Screener's filter bar: Reset and Save screen under More on a laptop (found 2026-12-27 by the user on a picture of the build, UD956: "Ini jangan sampai tumpang tindih atas bawah begini ya"; made on the branch the same hour, never deployed; fixed in `d421c1987`, on the branch, not deployed)
 
 - **Symptom:** the two buttons moved into the filter bar stood on a second line under More at every laptop width (1366 to 1786 px).
 - **Verified root cause:** the bar holds about 980 px of filters, the count and the buttons 420 px more; a 1536 px laptop gives it 1,100 px. The row was allowed to wrap, and the design said nothing of what gives way.
@@ -25671,7 +25671,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1509 — The AI Screener: a stock whose old prices a corporate action has not reached stands first, with nothing to say so (found 2026-12-27 by the agent on a mock-up of UD946; on the beta; fixed on the branch in `03b36a35b`, not deployed)
+### M1513 — The AI Screener: a stock whose old prices a corporate action has not reached stands first, with nothing to say so (found 2026-12-27 by the agent on a mock-up of UD946; on the beta; fixed on the branch in `03b36a35b`, not deployed)
 
 - **Symptom:** "RSI di bawah 40" begins with PRDA, RSI 6.91 and −82.64% in five days: a split its old prices do not carry yet. The Screener writes "Check" beside such a stock; the AI Screener had it in the row's hint alone, which a phone does not show.
 - **Verified root cause:** the service gives the note with every row; `view.ts` put it into the hint of the row and drew nothing.

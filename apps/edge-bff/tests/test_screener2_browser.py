@@ -241,7 +241,7 @@ def test_conditions_joined_in_part_and_stocks_left_out(site, chromium, store):
 
 
 def test_the_filter_bar_is_one_line_on_every_laptop(site, chromium, store):
-    """UD954 (the user 2026-12-27: "kotak merah pindahkan ke sebelah tulisan 865 stocks. Ensure alignment", then "jangan sampai tumpang tindih atas
+    """UD956 (the user 2026-12-27: "kotak merah pindahkan ke sebelah tulisan 865 stocks. Ensure alignment", then "jangan sampai tumpang tindih atas
     bawah begini ya"): the filters, the count, Reset and Save screen on one line, the two at the cards' right edge, and the page's head on its own."""
     page, frame, asked, wrong = opened(chromium, site, store, 'pio', 'paid')
     for wide in (1920, 1728, 1536, 1440, 1366, 1280):
