@@ -919,7 +919,7 @@ def test_the_derivatives_stand_beside_the_candles_and_agree_with_the_database(wo
     day = world.doc(m['files']['1D']['all'])
     assert len(day['t']) == (today - T0) // DAY and day['t'][0] == T0 and day['t'][-1] == today - DAY
     # a day: the sums of its 288 candles, its last readings (the ratio of a last candle without one is the one before)
-    assert day['f'][0] == sum(2 * (50 + i % 11) - 100 for i in range(288)) and day['s'][0] == 288 * 2 and day['lo'][0] == sum(i % 5 for i in range(288))
+    assert day['f'][0] == sum(2 * (50 + i % 11) - 100 for i in range(288)) and day['s'][0] == 288 * 2 and day['fv'][0] == 288 * 1000 and day['sv'][0] == 288 * 100 and day['lo'][0] == sum(i % 5 for i in range(288))
     assert day['oi'][0] == 1287 and day['ls'][0] == pytest.approx(1 + 286 * 0.0001) and day['c'][0] == 10 + 287 % 7
     assert day['tp'][0] == pytest.approx(2 + 287 * 0.0001) and day['tp'][-1] is not None      # the top traders' positions, the newest hours not read yet
     assert day['paid']['t'][:2] == [T0, T0 + 28800]
@@ -928,6 +928,56 @@ def test_the_derivatives_stand_beside_the_candles_and_agree_with_the_database(wo
     for tf in ('5m', '15m', '30m', '1h', '4h'):                 # every timeframe holds the same sum of December
         rows = [world.doc(e) for e in m['files'][tf].values()]
         assert sum(f for d in rows for t, f in zip(d['t'], d['f']) if t >= ts(2026, 12, 1)) == sum(five['f']), tf
+    assert P.verify(world.db, world.store) == []
+
+
+@needs_db
+def test_who_opened_and_who_closed_is_read_per_5_minutes_and_summed_on_every_timeframe(world):
+    a, va = world.asset(1, 'AAA')
+    world.history(a, va)
+    today = ts(2026, 12, 24)
+    perpetual(world, a, T0, today)
+    n = '(extract(epoch FROM bar_time)::bigint / 300)'
+    world.db.execute(f"UPDATE asset_derivative_5m SET open_interest = CASE WHEN {n} % 97 = 5 THEN NULL ELSE 1000 + {n} * 37 % 101 END, taker_buy_volume = 40 + {n} * 13 % 21")
+    world.db.execute(f"DELETE FROM asset_derivative_5m WHERE {n} % 211 = 9")
+    world.run()
+    rows = world.db.execute('SELECT extract(epoch FROM bar_time)::bigint, open_interest, 2 * taker_buy_volume - volume FROM asset_derivative_5m ORDER BY 1').fetchall()
+    oi = {t: x for t, x, _ in rows}
+    parts = {}                                                  # 5 minutes -> longs opened, shorts opened, longs closed, shorts closed; none without a reading at both ends
+    for t, x, net in rows:
+        if x is not None and oi.get(t - 300) is not None:
+            up, buyers = x > oi[t - 300], net > 0
+            parts[t] = [abs(x - oi[t - 300]) if net and x != oi[t - 300] and (up, buyers) == side else 0 for side in ((True, True), (True, False), (False, False), (False, True))]
+    assert all(any(p[k] for p in parts.values()) for k in range(4)) and any(t not in parts for t in oi)
+    m = world.manifest('CRYPTO:AAA')['derivatives']
+    for tf, step in {'1D': DAY, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400}.items():
+        for doc in (world.doc(e) for e in m['files'][tf].values()):
+            for i, t in enumerate(doc['t']):
+                mine = [parts[x] for x in range(t, t + step, 300) if x in parts]
+                assert [doc[k][i] for k in ('xl', 'xs', 'yl', 'ys')] == ([sum(p[k] for p in mine) for k in range(4)] if mine else [None] * 4), (tf, t)
+    # what is left of them after 3 days of closings, another way: each lot carried forward candle by candle
+    close = dict(world.db.execute('SELECT extract(epoch FROM bar_time)::bigint, close FROM asset_derivative_5m').fetchall())
+    first, day = min(t for t in oi if oi[t] is not None), world.doc(m['files']['1D']['all'])
+    hours = next(iter(world.doc(e) for n, e in m['files']['1h'].items() if n == 'current'))
+    for doc, step, picks in ((day, DAY, (0, 1, 2, 3, 40, len(day['t']) - 1)), (hours, 3600, (0, 7, 300, len(hours['t']) - 1))):
+        for i in picks:
+            end = doc['t'][i] + step - 300
+            if end not in close or end - first < 3 * DAY - 300:
+                assert [doc[k][i] for k in ('tl', 'ts', 'el', 'es')] == [None] * 4, (step, i)
+                continue
+            held = ([], [])
+            for t in range(end - 3 * DAY + 300, end + 1, 300):
+                if t in parts:
+                    for side, opened, closed in ((0, 0, 2), (1, 1, 3)):
+                        if parts[t][closed]:
+                            held[side][:] = [(p, n * (1 - parts[t][closed] / oi[t - 300])) for p, n in held[side]]
+                        if parts[t][opened]:
+                            held[side].append((close[t], parts[t][opened]))
+            longs, shorts = held
+            want = [sum(p * n for p, n in longs if p > close[end]), sum(p * n for p, n in shorts if p < close[end]),
+                    sum(p * n for p, n in longs) / sum(n for _, n in longs), sum(p * n for p, n in shorts) / sum(n for _, n in shorts)]
+            assert [doc[k][i] for k in ('tl', 'ts', 'el', 'es')] == pytest.approx(want), (step, i)
+    assert day['tl'][3] and day['tl'][0] is None
     assert P.verify(world.db, world.store) == []
 
 

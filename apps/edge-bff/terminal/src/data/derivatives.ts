@@ -2,19 +2,19 @@
 
    Two sources, one row form (apps/asset-publisher/derivatives.py COLUMNS):
    - the published file of the chart's timeframe, whole UTC days (/bundle `derivatives`), read once when the first such indicator is drawn;
-   - the live 5-minute candles of today and the two days before (/api/v1/live/derivatives), asked again every few seconds while the page is
+   - the live 5-minute candles of today and the five days before (/api/v1/live/derivatives), asked again every few seconds while the page is
      seen, summed into the timeframe and laid over the file: a candle that lies whole in them is theirs, corrections included.
    A weekly or monthly candle is summed from the daily rows. Kept while the page is open, so a chart built again asks nothing. */
 import { everySeen, seen } from '../../../shared/seen';
 import { edge } from '../../../shared/edge-session';
 import { derivativeDocs } from './live';
 
-export const COLUMNS = ['c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp'] as const;
+export const COLUMNS = ['c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp', 'fv', 'sv', 'xl', 'xs', 'yl', 'ys', 'tl', 'ts', 'el', 'es'] as const;
 type Name = typeof COLUMNS[number];
 export type Row = (number | null)[];
 type Col = (number | null)[];
 /** a reading at the candle's end keeps the last one known; every other figure is summed */
-const READING = new Set<Name>(['c', 'oi', 'ls', 'fr', 'tp']), IS_READING = COLUMNS.map(n => READING.has(n)), TOP = COLUMNS.indexOf('tp');
+const READING = new Set<Name>(['c', 'oi', 'ls', 'fr', 'tp', 'tl', 'ts', 'el', 'es']), IS_READING = COLUMNS.map(n => READING.has(n)), TOP = COLUMNS.indexOf('tp'), OI = COLUMNS.indexOf('oi'), NET = COLUMNS.indexOf('f'), FLOW = COLUMNS.indexOf('xl'), HELD = COLUMNS.indexOf('tl'), FROM_FILE = [TOP, HELD, HELD + 1, HELD + 2, HELD + 3];
 export const DAY = 86400, STEP = 300;
 const SECONDS: Record<string, number> = { '5m':300, '15m':900, '30m':1800, '1h':3600, '4h':14400 };
 /** the length of the rows a timeframe is read in: its own, a day for D, W and M */
@@ -26,6 +26,33 @@ export function sumRows(rows: readonly Row[]): Row {
     let out: number | null = null;
     for (const r of rows) { const v = r[k]; if (v !== null) out = IS_READING[k] ? v : (out ?? 0) + v }
     return out;
+  });
+}
+/** who opened and who closed in 5 minutes, [longs opened, shorts opened, longs closed, shorts closed] in coins: the rule of apps/asset-publisher/derivatives.py (xl, xs, yl,
+    ys), for the candles that are not in the files yet */
+export function positions(moved: number | null, net: number | null): Row {
+  if (moved === null) return [null, null, null, null];
+  const n = net ?? 0, side = moved > 0 ? (n > 0 ? 0 : n < 0 ? 1 : -1) : moved < 0 ? (n < 0 ? 2 : n > 0 ? 3 : -1) : -1;
+  return [0, 1, 2, 3].map(k => k === side ? Math.abs(moved) : 0);
+}
+/** what is left of the longs and shorts opened in 3 days, at the end of each 5 minutes of `rows` (oldest first; `moved`: the change of open interest, `net`: taker buy minus taker
+    sell) -> [longs at a loss, shorts at a loss, the longs' mean price, the shorts'], the rule of apps/asset-publisher/derivatives.py `trapped`; null until 3 days are known */
+export const HELD_BARS = 864;
+export function trapped(rows: { t: number; c: number | null; moved: number | null; before: number | null; net: number | null }[]): (Row | null)[] {
+  const lots: [number, number, number, number][][] = [[], []], kept = [0, 0], first = rows[0]?.t ?? 0;
+  return rows.map(({ t, c, moved, before, net }) => {
+    if (moved && net && before && c !== null) {
+      const side = (moved > 0) === (net > 0) ? 0 : 1;        // opened: buyers are longs; closed: sellers were longs
+      if (moved > 0) lots[side].push([t, c, moved, kept[side]]); else kept[side] += Math.log1p(-Math.min(-moved / before, .999));
+    }
+    if (c === null || t - first < (HELD_BARS - 1) * STEP) return null;
+    const [l, s] = [1, -1].map((sign, side) => {
+      const held = lots[side]; while (held.length && held[0][0] <= t - HELD_BARS * STEP) held.shift();
+      let loss = 0, value = 0, coins = 0;
+      for (const [, p, n, k] of held) { const left = n * Math.exp(kept[side] - k); coins += left; value += left * p; if ((p - c) * sign > 0) loss += left * p }
+      return [loss, coins ? value / coins : null];
+    });
+    return [l[0], s[0], l[1], s[1]];
   });
 }
 /** a candle's start from its key ('2026-12-27' or '2026-12-27 08:05', the coin's clock: UTC) */
@@ -48,7 +75,7 @@ export class Rows {
   addLive(rows: (number | null)[][], paid: any): boolean {
     const moved: number[] = [];
     for (const [t, ...given] of rows as [number, ...Row][]) {
-      const row = COLUMNS.map((_, k) => given[k] ?? null);     // the live service has no top traders: Binance gives them a day later
+      const row = COLUMNS.map((_, k) => given[k] ?? null);     // no top traders: Binance gives them a day later
       this.from = Math.min(this.from, t);
       if (String(this.live.get(t)) !== String(row)) { this.live.set(t, row); moved.push(t) }
     }
@@ -61,18 +88,25 @@ export class Rows {
     return news;
   }
   private lay(moved: number[]): void {
-    for (const t of new Set(moved.map(x => x - x % this.step))) {
+    if (!moved.length) return;
+    /* what is open is carried from candle to candle, so every live one from the first that moved on is made again */
+    const since = Math.min(...moved), all = [...this.live].sort((a, b) => a[0] - b[0]), lots = trapped(all.map(([t, r]) => ({ t, c:r[0], moved:this.moved(t, r), before:this.before(t), net:r[NET] })));
+    const held = new Map(all.map(([t], i) => [t, lots[i]]));
+    for (const t of new Set(all.filter(([x]) => x >= since).map(([x]) => x - x % this.step))) {
       if (t < this.from) continue;
       const parts: Row[] = [];
-      for (let x = t; x < t + this.step; x += STEP) { const r = this.live.get(x); if (r) parts.push(r) }
-      const row = this.step === STEP ? [...parts[0]] : sumRows(parts);
-      row[TOP] ??= this.rows.get(t)?.[TOP] ?? null;            // the file's own
+      for (let x = t; x < t + this.step; x += STEP) { const r = this.live.get(x); if (r) parts.push([...r.slice(0, FLOW), ...positions(this.moved(x, r), r[NET]), ...(held.get(x) ?? [null, null, null, null])]) }
+      const row = this.step === STEP ? parts[0] : sumRows(parts);
+      for (const k of FROM_FILE) row[k] ??= this.rows.get(t)?.[k] ?? null;            // the file's own: never live, or not yet known from the live candles
       this.rows.set(t, row);
     }
   }
+  /** open interest at the start of one live candle; before the first of them stands the file's candle that ends there */
+  private before(t: number): number | null { return (t === this.from ? this.rows.get(t - this.step) : this.live.get(t - STEP))?.[OI] ?? null }
+  private moved(t: number, row: Row): number | null { const now = row[OI], was = this.before(t); return now === null || was === null ? null : now - was }
   /** the figures on the candles that open at `starts` (ascending): a candle's own row, or on a weekly or monthly chart (`fold`) the sum of
       the days from it to the next one. `paid`: the last rate settled before the candle's end, while it is at most a day old */
-  on(starts: readonly number[], fold: boolean): Record<Name | 'paid', Col> {
+  on(starts: readonly number[], fold: boolean): Record<Name | 'paid' | 'gap', Col> {
     const n = starts.length, on: (Row | undefined)[] = new Array(n);
     if (!fold) starts.forEach((t, i) => { on[i] = this.rows.get(t) });
     else {
@@ -80,22 +114,25 @@ export class Rows {
       for (const t of [...this.rows.keys()].sort((a, b) => a - b)) { while (i + 1 < n && starts[i + 1] <= t) i++; if (n && t >= starts[i]) parts[i].push(this.rows.get(t)!) }
       parts.forEach((p, k) => { if (p.length) on[k] = sumRows(p) });
     }
-    const out = Object.fromEntries(COLUMNS.map((name, k) => [name, on.map(r => r ? r[k] : null)])) as Record<Name | 'paid', Col>;
+    const out = Object.fromEntries(COLUMNS.map((name, k) => [name, on.map(r => r ? r[k] : null)])) as Record<Name | 'paid' | 'gap', Col>;
     const at = [...this.paid.keys()].sort((a, b) => a - b); let k = -1;
+    /* `gap`: the hours between the last two settlements, 8 at most (a longer one is a settlement that is missing) */
+    out.gap = new Array(n).fill(null);
     out.paid = starts.map((t, i) => {
       const end = fold ? starts[i + 1] ?? Infinity : t + this.step;
       while (k + 1 < at.length && at[k + 1] < end) k++;
+      if (k > 0) out.gap[i] = Math.min(8, (at[k] - at[k - 1]) / 3600);
       return k < 0 || t - at[k] > DAY || !on[i] ? null : this.paid.get(at[k])!;
     });
     return out;
   }
   /** the account ratio of the rows before `start`, oldest first: what an average needs before the chart's first candle */
-  before(start: number): Col { const k = COLUMNS.indexOf('ls'); return [...this.rows.keys()].filter(t => t < start).sort((a, b) => a - b).map(t => this.rows.get(t)![k]) }
+  ratiosBefore(start: number): Col { const k = COLUMNS.indexOf('ls'); return [...this.rows.keys()].filter(t => t < start).sort((a, b) => a - b).map(t => this.rows.get(t)![k]) }
   newest(): number { return Math.max(0, ...this.live.keys()) }
 }
 
 /** the columns on the chart's candles, the length of a candle in seconds, and the account ratio before the first one */
-export type Figures = Record<Name | 'paid', Col> & { step: number; lsBefore: Col };
+export type Figures = Record<Name | 'paid' | 'gap', Col> & { step: number; lsBefore: Col };
 export type State = 'loading' | 'ready' | 'none' | 'failed';
 const AGAIN_MS = [4_000, 15_000, 60_000];                    // as the trade flow (ERRORS M1406): a failed read is asked again, then only a later opening asks
 const POLL_MS = 10_000, LATE_MS = 180_000, KEPT = 4, OLD_MS = 12 * 3600_000, GIVEN_UP_MS = 300_000;
@@ -128,7 +165,7 @@ export class Contract {
     const key = `${this.version}|${keys.length}|${keys[0]}|${keys[keys.length - 1]}`;
     if (this.memo?.key !== key) {
       const starts = keys.map(startOf), fold = this.tf === 'W' ? 7 : this.tf === 'M' ? 30 : 0;
-      this.memo = { key, out:{ ...this.rows.on(starts, fold > 0), step:fold ? fold * DAY : this.rows.step, lsBefore:fold || !starts.length ? [] : this.rows.before(starts[0]) } };
+      this.memo = { key, out:{ ...this.rows.on(starts, fold > 0), step:fold ? fold * DAY : this.rows.step, lsBefore:fold || !starts.length ? [] : this.rows.ratiosBefore(starts[0]) } };
     }
     return this.memo.out;
   }

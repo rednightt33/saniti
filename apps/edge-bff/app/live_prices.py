@@ -105,14 +105,14 @@ ASSET_SNAPSHOT_BARS = 1000
 ASSET_CHANNEL, ASSET_HEARTBEAT, ASSET_DELAY = 'asset:live', 'asset:worker:heartbeat', 'asset:delay'
 # EXEC-ASSET-DERIVATIVES (the user 2026-12-27, "Ok" to building the indicators): a coin's perpetual contract, live (GET
 # /api/v1/live/derivatives), from the hashes apps/asset-derivative-feed writes to Redis-Assets: 5-minute candles of today and
-# the two days before, the running one included. The rows have the columns of the published files (apps/asset-publisher/
+# the five days before, the running one included. The rows have the columns of the published files (apps/asset-publisher/
 # derivatives.py) but their last, the top traders', which Binance gives a day later, so the page lays them over the file. The page asks again every DERIVATIVES_POLL_SECONDS while an
 # indicator that reads them is on its chart and seen; `since` keeps an answer to the last few candles. A holder of one of the
 # indicators is served (lab: the beta's owner; nobody on the live site)
-DERIVATIVES_ITEMS = tuple(f'terminal.indicator:DV{n:02}' for n in range(1, 10))        # app/lab/deriv/registry.json; not listed: lab
-DERIVATIVES_COLUMNS = ('t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh')
+DERIVATIVES_ITEMS = tuple(f'terminal.indicator:DV{n:02}' for n in range(1, 18))        # app/lab/deriv/registry.json; not listed: lab
+DERIVATIVES_COLUMNS = ('t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp', 'fv', 'sv')    # tp: never live
 DERIVATIVES_POLL_SECONDS = 10
-DERIVATIVES_DAY, DERIVATIVES_STEP, DERIVATIVES_DAYS = 86400, 300, 3      # the length of a candle; the most days the service keeps, today included
+DERIVATIVES_DAY, DERIVATIVES_STEP, DERIVATIVES_DAYS = 86400, 300, 6      # the length of a candle; the most days the service keeps, today included
 DERIVATIVES_HEARTBEAT = 'asset:derivatives:heartbeat'
 # EXEC-TERMINAL-ALERTS A7 (UD327 A, UD334 B): a list's quotes (GET /api/v1/live/quotes): a ticker's newest daily bar and the
 # one it links to, read from Redis at most once per QUOTE_SECONDS in a process whatever the number of pages asking; the
@@ -623,7 +623,7 @@ def derivatives_row(t, futures, spot):
     try:
         f = json.loads(futures) if futures else [None] * 18
         s = json.loads(spot) if spot else [None] * 6
-        return [t, f[3], net(f[7], f[4]), net(f[8], f[5]), net(s[3], s[0]), net(s[4], s[1]), f[9], f[11], f[12], f[13], f[14]]
+        return [t, f[3], net(f[7], f[4]), net(f[8], f[5]), net(s[3], s[0]), net(s[4], s[1]), f[9], f[11], f[12], f[13], f[14], None, f[5], s[1]]
     except (ValueError, TypeError, IndexError):
         return None
 

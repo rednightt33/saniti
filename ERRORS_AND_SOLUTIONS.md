@@ -25642,44 +25642,44 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
-### M1512 — The new Screener: the columns of two brokers under one head, "Net buying % One broker" (found 2026-12-27 by the agent on a mock-up of UD946; on the beta and the live site; fixed on the branch in `03b36a35b`, not deployed)
+### M1512 — The new Screener: the columns of two brokers under one head, "Net buying % One broker" (found 2026-12-27 by the agent on a mock-up of UD946; met on both sites; fixed in `03b36a35b`, on the beta since 2026-12-27, `edge-bff` `44d79cf1`)
 
 - **Symptom:** a screen with the same indicator for YP and for CC has two columns that both say "Net buying % One broker": which broker a figure is of cannot be told.
 - **Verified root cause:** two columns of one indicator are told apart by the setting that differs (`page.ts` `shortD`). A broker's code is no setting: the setting is "One broker" in both, so nothing differed and the first setting's words were taken.
 - **General class:** what tells two things apart is looked for in one place, and stands in another. The AI Screener's heads had the same fault (M1506) and were put right there alone.
 - **Solution (permanent):** the broker's code is the word where the setting reads one broker.
 - **Covers:** every indicator with "One broker" (net buying, position, average price, profit and loss). **Not:** two columns that differ in the number they are compared with alone; their figures are the same.
-- **Status:** on the branch; tested by its author only: `test_screener2_browser.py`, a browser at seven widths.
+- **Status:** on the beta; tested by its author only: `test_screener2_browser.py`, a browser at seven widths.
 - **Lesson:** a fault of a head on one page is looked for on the page beside it, which writes its heads itself.
 
-### M1511 — The Screener's filter bar: Reset and Save screen under More on a laptop (found 2026-12-27 by the user on a picture of the build, UD956: "Ini jangan sampai tumpang tindih atas bawah begini ya"; made on the branch the same hour, never deployed; fixed in `d421c1987`, on the branch, not deployed)
+### M1511 — The Screener's filter bar: Reset and Save screen under More on a laptop (found 2026-12-27 by the user on a picture of the build, UD956: "Ini jangan sampai tumpang tindih atas bawah begini ya"; made the same hour while UD956 was built, that form never installed; fixed in `d421c1987`, on the beta since 2026-12-27, `edge-bff` `44d79cf1`)
 
 - **Symptom:** the two buttons moved into the filter bar stood on a second line under More at every laptop width (1366 to 1786 px).
 - **Verified root cause:** the bar holds about 980 px of filters, the count and the buttons 420 px more; a 1536 px laptop gives it 1,100 px. The row was allowed to wrap, and the design said nothing of what gives way.
 - **General class:** something is added to a bar that is already full, and the browser decides what goes under (KNOWN SLOP KS-36).
 - **Solution (permanent):** one line from 1,167 px of page up; its parts give way in an order (`screener2/src/styles/menus.css`): the link beside the count (it stands in More too), the star, the arrows of the lists, the word More, the count (every menu tells it), and the words of the two buttons last (the user: "jadi kaya screenshot terlampir"). A tablet has whole columns, a phone two.
 - **Covers:** the bar at every width, also with "Only 3 stocks" and "Not 2 stocks" in it (from 1,300 px). **Not:** the bars of other pages: the probe's new kind `filter-bar-on-two-lines` shows them when they are next touched.
-- **Status:** on the branch; tested by its author only: `gates.cjs still` (21 widths), `test_screener2_browser.py`, the probe's self-test.
+- **Status:** on the beta; tested by its author only: `gates.cjs still` (21 widths), `test_screener2_browser.py`, the probe's self-test.
 - **Lesson:** before a control goes into a bar, measure the bar's room at each laptop width and write down what gives way. The rule is in `UI_TABLES_LAYOUT.md` L9 and KNOWN SLOP KS-36 at the user's word ("Masukkan ini ke slop MD").
 
-### M1510 — The AI Screener left "di luar std band" out and did not say so, then had no answer to "standard deviation yang dipakai apa?" (found 2026-12-27 by the user on the beta, two pictures: "Kalau ini berarti standar deviasinya apa ya? Dipakai apa?"; fixed on the branch, not deployed: `75cec0fdb`)
+### M1510 — The AI Screener left "di luar std band" out and did not say so, then had no answer to "standard deviation yang dipakai apa?" (found 2026-12-27 by the user on the beta, two pictures: "Kalau ini berarti standar deviasinya apa ya? Dipakai apa?"; fixed in `75cec0fdb`, on the beta since 2026-12-27, `edge-bff` `44d79cf1` and `screener-table-beta` `934b8aa6`)
 
 - **Symptom:** after a screen of trade flow that rises and a stochastic below 40, "tradeflow yang negatif extreme diluar std band 5 hari lalu, kemudian naik terus" gave the same 207 stocks with the words "Saya hitung lagi dengan 2 syarat yang sama": nothing said that the band had no part in it. "Standard deviation yang dipakai apa?" then gave "Pertanyaan itu belum bisa saya terjemahkan menjadi syarat".
 - **Verified root cause (the question asked of the model again, `verification/screener/ask_trial/unsaid.mjs`):** the model did write it: "Bagian 'di luar std band' tidak ada di data, jadi yang dipakai hanya trade flow yang naik dibanding 5 hari lalu". The page put its own sentence for a screen asked again (`page.ts` `hold`, made for "coba lagi") in the place of that note. The Screener has no standard deviation band for the trade flow: FL58 has its period alone (1, 5, 10, 20 days); the band is the Terminal's "Reference line". For the second question the rules knew what a thing means, not what the screen above used: the model answered with the text of the indicator Standard Deviation, which was not used, or with nothing that could be read (the beta).
 - **General class:** what an answer says it left out is dropped on its way to the person. The same: an answer read again from the search history had no note at all (it was not kept). And a question about the result itself had no kind of answer.
 - **Solution (permanent):** the page's sentence stands before the note, never in its place; the history keeps the note (at most 300 characters, no figure) and shows it again; `explain` takes "screen" for the screen above, and the program, not the model, tells all its conditions with their settings and what was asked about that it does not use (`explain.ts` `usedOf`); no id of the dictionary stands in what the model writes for the person (`chat.ts` `plainly`: "(lb_unusual)").
 - **Covers:** any part that is not in the data, in every kind of answer; any question for a period, a setting, a timeframe or the conditions of the result. **Not:** a condition taken off by hand and screened again (its answer begins without the first note); the band itself, which is UD948.
-- **Status:** on the branch; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
+- **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1513 — The AI Screener: a stock whose old prices a corporate action has not reached stands first, with nothing to say so (found 2026-12-27 by the agent on a mock-up of UD946; on the beta; fixed on the branch in `03b36a35b`, not deployed)
+### M1513 — The AI Screener: a stock whose old prices a corporate action has not reached stands first, with nothing to say so (found 2026-12-27 by the agent on a mock-up of UD946; on the beta; fixed in `03b36a35b`, on the beta since 2026-12-27, `edge-bff` `44d79cf1`)
 
 - **Symptom:** "RSI di bawah 40" begins with PRDA, RSI 6.91 and −82.64% in five days: a split its old prices do not carry yet. The Screener writes "Check" beside such a stock; the AI Screener had it in the row's hint alone, which a phone does not show.
 - **Verified root cause:** the service gives the note with every row; `view.ts` put it into the hint of the row and drew nothing.
 - **General class:** a warning that only a mouse finds. The same note says "No trade" and "Older data".
 - **Solution (permanent):** the Screener's own three marks stand beside the stock, under it on a phone, from one rule for both pages (`shared/screen-parts.ts` `markOf`).
 - **Covers:** every note of a row. **Not:** the order: such a stock is still where its figure puts it; the Screener's filter "Prices not adjusted" is not asked by the AI.
-- **Status:** on the branch; tested by its author only: `view.test.ts`, a browser at 1180, 390 and 360 px.
+- **Status:** on the beta; tested by its author only: `view.test.ts`, a browser at 1180, 390 and 360 px.
 - **Lesson:** what makes a figure doubtful is drawn, not hinted.
 
 ### M1507 — The AI Screener: questions read wrong without a word: a part joined by "atau", an amount in the wrong unit, a sector from the model's memory, "big cap" without the largest companies, a stock that was named and left out (found 2026-12-27 by the agent's stress test; the first and the last on the beta too; fixed in `a81cb2412`, on the beta since 2026-12-27, `edge-bff` `6e2a334a` and `screener-table-beta` `976e6ada`)
@@ -25855,7 +25855,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Also (my mistake, the same hour):** the fix was first uploaded from a branch 38 commits behind `main`, over another session's upload of a minute before (`6a0bdb0b`, 12:38 UTC). It stood for four minutes, until `main` was merged and the service uploaded again (`886f85f6`). The check for new commits had printed them, and the upload ran in the same command: a check whose answer decides the next step belongs in a command of its own, or must stop it.
 - **Lesson (for `NEW_STOCK_ONBOARDING.md`):** after a new stock's first publication, read the log of every service that reads the published files.
 
-### M1509 — A visitor asked to sign in met three shapes and five sentences, and the word "Example" (found by the user 2026-12-27; fixed in `0a110375c`, on the branch, not deployed; tested by its author only)
+### M1509 — A visitor asked to sign in met three shapes and five sentences, and the word "Example" (found by the user 2026-12-27; fixed in `0a110375c`, on the beta since 2026-12-27 with `main` `4355db7fa`; tested by its author only)
 
 - **Symptom:** the user, with screenshots of the live site: "bisa nggak dibuat jadi konsisten? Sign in window-nya ada yang seperti ini ... Kemudian ada yang juga yang versi corporate action. Saya tidak tahu lagi ada berapa versi", and "seharusnya tidak ada kata-kata example, hapus saja". Read on the live site as a visitor (15 places):
   a strip over the five pages shown with the data of one day (a pill "Example", a sentence, a button); a window (the button at the right) with a sentence for those pages, another for the Terminal's locked parts, another for the mailbox; and a card in the page for the five closed pages (larger title, buttons at the left, "Open the
@@ -25952,6 +25952,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** the line is written once a key and process. What is left out is the same as before.
 - **Tests:** `tests/test_guest.py` `test_a_visitor_never_holds_everything_whatever_the_guest_plans_rows_say`.
 - **Lesson for new data:** none.
+
+### M1520 — The Backtest page loaded a formula file before the module that keeps an example's settings in memory (found 2026-12-27 by the backend tests on `main` `33de61ad1`; fixed in `c5bc47e37`, on the beta since 2026-12-27; tested by its author only)
+
+- **Symptom:** `tests/test_example_storage.py` red: `backtest: ../../shared/example-storage.ts must be the first module request (after @edge-lab)`.
+- **Verified root cause:** the split of I61-I68 into a file of their own (`b463b3027`, M1496) put its import above `example-storage.ts` in `apps/edge-bff/backtest/src/main.ts`. Nothing a person sees changed: neither that file nor the formula files it loads name localStorage, sessionStorage or IndexedDB.
+- **General class:** a module added at the top of a page's entry. The test derives the pages that show an example (Radar, Watchlist, Backtest, Screener) and holds the order on each; the other three are right.
+- **Solution (permanent):** the two lines change places; the formulas still come before the page that reads them.
+- **Lesson:** run `tests/test_example_storage.py` after a change of a page's `main.ts`. Two sessions fixed it the same day; the other's commit reached `main` first and is the one that runs. This entry was numbered M1500 and M1510 on its branch, both taken on `main` meanwhile.
 
 ### M1496 — Three engines would not have started with the released indicators: the formula file and the chart pattern engine loaded each other, and one image lacked files (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY in the tests before the deploy to the beta; made in stage 3 of the same work; fixed in `b463b3027`, on the live site since 2026-12-27 (`live` `5827ebeaf`), before that on the beta since `e8e3e1c11`, 2026-12-27; tested by its author only)
 
