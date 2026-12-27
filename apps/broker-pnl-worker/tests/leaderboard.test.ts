@@ -199,6 +199,29 @@ test('Follow toolbar: a group answer carries f3 and f5 of the group\'s brokers o
   } finally { await w.close() }
 });
 
+test('UD951: `daily: false` is the whole answer without the daily nets, kept apart from it; anything but true or false is refused', async () => {
+  const { w, base } = await start(M);
+  try {
+    await w.leaderboard.tick();
+    const [c1, c2] = [...classOf(M).keys()].sort();
+    for (const group of ['f|all|||all', 'all|all|||niche', `all|sel||${c1}|all`, `mix|sel||${c1}F${c2}D|all`]) {
+      const short = await call(base, 'POST', '/v1/leaderboard/group', { group, daily: false }, H);
+      const whole = await call(base, 'POST', '/v1/leaderboard/group', { group }, H);
+      assert.equal(short.status, 200, short.text); assert.equal(short.body.cached, false); assert.equal(whole.body.cached, false, 'the short answer was given for the whole one');
+      assert.ok(!('daily' in short.body) && whole.body.daily.fnet, group);
+      const { daily, ...rest } = whole.body; assert.deepEqual(short.body, rest, group);
+      assert.ok(short.text.length < whole.text.length);
+      // `daily: true` is the whole answer, the same kept one; each is kept
+      assert.deepEqual({ ...(await call(base, 'POST', '/v1/leaderboard/group', { group, daily: true }, H)).body, cached: false }, whole.body);
+      assert.equal((await call(base, 'POST', '/v1/leaderboard/group', { group, daily: false }, H)).body.cached, true);
+    }
+    for (const daily of ['false', 0, null]) {
+      const bad = await call(base, 'POST', '/v1/leaderboard/group', { group: 'f|all|||all', daily }, H);
+      assert.equal(bad.status, 400); assert.equal(bad.body.fields[0].field, 'daily'); assert.match(bad.body.fields[0].problem, /^true or false/);
+    }
+  } finally { await w.close() }
+});
+
 test('a mixed group (UD162) sums each chosen broker with its own investor types: BK Foreign + DX Domestic', async () => {
   const { w, base } = await start(M);
   try {

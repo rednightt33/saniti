@@ -60783,6 +60783,29 @@
    "author_test": "By its author only: publisher test_leaderboard.py (leaderboard-investor against the rows), worker leaderboard.test.ts (five kinds of group and a Custom range against a restatement), leaderboard/tests/scope.test.ts, look check SC1, SC2."
   },
   {
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-LEADERBOARD LB-SCOPE-2; verification/leaderboard/CONTRACT.md 2.1, 5.1",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "beta",
+   "execution": "EXEC-LEADERBOARD",
+   "fix_commits": [
+    "9a7e6fdc0"
+   ],
+   "key": "feature/leaderboard-f5-switch-short-group",
+   "finding_id": "leaderboard-f5-switch-short-group",
+   "title": "Leaderboard: the switch on Concentrated net buying, and a broker group asked without its daily series",
+   "from": "feature",
+   "status": "to_check",
+   "area": "Fitur: Leaderboard, Follow toolbar",
+   "finding": "Check: (1) Concentrated net buying on All investors gives the figures of before whatever the toolbar says. (2) On Follow toolbar its k and CR3 equal LEADERBOARD_FORMULAS.md 2.4 computed again from Feature 05 for Foreign, Domestic, a class, ten or more chosen brokers and a Custom range. (3) Fewer than 20 stocks: the card and the window say how many of how many; none: the panel says why and the way out; fewer than ten chosen brokers: refused with the reason and nothing asked; no percentile in a buyer-count group of fewer than 5 stocks. (4) The Flow tab asks a group once with daily false; Participants, its windows and f1 Custom ask the whole answer once, and Flow then reads it; no panel stays waiting or empty while the whole one comes, and a refused one says so with Try again. (5) The worker's answer without `daily` in the request is the answer of before; with daily false the same without the series; anything but true or false is refused with the field's name at edge-bff and at the worker. (6) Twenty different groups at once are answered within 2 s.",
+   "author_test": "By its author only: worker leaderboard.test.ts (UD951), 12 whole answers byte-equal to the code on the beta, edge-bff test_leaderboard.py, leaderboard/tests/scope.test.ts, look check SC1 to SC4 and every other step, a load test over HTTP on synthetic data of the real size."
+  },
+  {
    "fix_note": "apps/edge-bff/leaderboard/src/charts.ts drawDist (the band and pills drawn from the window's state, pillsAt), src/windows.ts rankWin (the range kept with the names of its stocks; let go when the ranking has others there), src/table.ts update(rows, fits)",
    "recheck_action": "In each ranked window (f1, f2, f3, f5, f6, p4, b2): drag a range in the middle, at both ends and over two stocks; compare the pills with the table's title and rows; zoom, Reset zoom, click a stock, sort, search, Enlarge table and Show chart, resize, change the theme; press Escape while dragging; Clear range; then change the window, Liquidity, Universe and the switch with a range picked. Collateral: a click still picks one stock, the wheel and Shift + wheel still work, the scatter windows and the tables of the other windows are unchanged.",
    "run": "",

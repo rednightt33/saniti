@@ -1,5 +1,19 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-LEADERBOARD LB-SCOPE-2 (UD950, UD951, UD953): the switch on Concentrated net buying, broker groups without their daily series; broker-pnl-worker `1f43bf5c`, the beta (`edge-bff`) on `6b39817c0`
+
+- **The user's words (2026-12-27):** "deploy, siapkan jalur fall back", to "Boleh saya deploy versi baru ini ke beta, broker-pnl-worker dulu lalu halaman beta?", asked with what changes, what it reaches and the timings.
+- **Sync (05:12 UTC, again before each step):** `origin/main` `9980620c` merged (one conflict, RECHECK.md, written again from the ledger); the beta already ran it (`88e4a449`, 05:06 UTC, a push of another session not in this file); nothing WAITING or BUILDING.
+- **broker-pnl-worker `1f43bf5c`** SUCCESS 05:17 UTC (it was `4d373ea1`): a CLI upload of the Dockerfile's 13 paths of `6b39817c0` (`railway up --path-as-root --detach`, `RAILWAY_TOKEN` unset). Variables, volume and `sleepApplication` unchanged. The Broker P&L's routes are unchanged.
+- **`main` `9980620c` → `6b39817c0`** (fast-forward, 05:18 UTC): **`edge-bff` (the beta) `d3f1c4c9`** SUCCESS (`/version` `6b39817c0`, `/ready` 200). No other service, no migration, no variable.
+- **The way back, in this order (each step is a deploy: the user's go):**
+  1. *Fast, the page only:* Railway → edge-bff → Deployments → `88e4a449` → Rollback. The page of before works with the worker of now (a request without `daily` gets the whole answer, byte-equal to before), so the worker stays. It holds until the next push to `main`, which deploys `main` again.
+  2. *Lasting:* `git checkout 9980620c -- apps/edge-bff/leaderboard apps/edge-bff/app/leaderboard.py apps/edge-bff/tests/test_leaderboard.py LEADERBOARD_FORMULAS.md scripts/leaderboard_formulas_doc.py`, then `python3 scripts/leaderboard_formulas_doc.py --write`, commit, push to `main`. First look whether a later commit changed those files. Tried on 2026-12-27 as a `git revert` of `9a7e6fdc0`: the page's, the relay's and the worker's code come back equal to `9980620c`; the one conflict is the look check.
+  3. *The worker, only after the page:* Rollback to `4d373ea1`. **Never the worker alone:** the page of now sends `daily`, which that worker refuses, so every broker filter of the Flow tab would show an error.
+  No data to restore: neither the publisher nor the database changed.
+- **Tested before, on the merged tree:** the page's 149 unit tests, the worker's 47, the routes' 18, the look check's timing, switch and window steps (every step on the branch before the merge), the tests marked `generated_file` except the Screener's registry, which does not end in this container.
+- **Read back:** the page's script on the beta is the build tested, byte for byte; the worker listens. Not read back: the page as a signed-in user, and an answer of the worker on the beta.
+
 ## 2026-12-27 — ERRORS M1464: the relays' walk knows the routes of Market temperature; the beta (`edge-bff`) on `9980620c0`
 
 - **The user's words (2026-12-27):** "Kirim ke main", to "Boleh saya kirim perbaikan tes ini ke main sekarang?", asked with what it does: `main`'s backend tests were red on two tests; the beta is deployed again with the same content.
