@@ -15,12 +15,12 @@ export const clock = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '
 /* ---- a condition's figure in its column ---- */
 const signed = new Set(['%', 'pts', 'Rp B', 'Rp M']), SCALE: Record<string, number> = { 'Rp T': 1e12, 'Rp B': 1e9, 'Rp M': 1e6 };
 export function figure(w: Words, c: Cell | undefined): string {
-  if (!c || c.na) return '—'; const step = w.tf === 'daily' ? 'd' : ' candles'; if (w.kind === 'signal') return c.ago === null ? c.ok ? 'Yes' : '—' : c.ago === 0 ? w.tf === 'daily' ? 'Today' : 'Now' : `${c.ago}${step} ago`; const v = c.v; if (v === null) return '—';
-  if (w.kind === 'line') return pct(v, 1); const u = w.unit, a = Math.abs(v), d = a >= 100 ? 0 : a >= 10 ? 1 : 2; if (SCALE[u]) return rp(v * SCALE[u]); if (u === 'Rp') return a >= 100 ? price(v) : num(v, 2); if (/^(days|brokers|lots|shares)$/.test(u)) return int(v);
-  return u === '%' ? `${num(v, d)}%` : u === '×' ? `${num(v, 2)}×` : num(v, a < 1 ? 3 : a >= 1000 ? 0 : a >= 10 ? 1 : 2);
+  if (!c || c.na) return '—'; const step = w.tf === 'daily' ? 'd' : ' candles'; if (w.st) return c.ok ? 'Yes' : '—'; if (w.kind === 'signal') return c.ago === null ? c.ok ? 'Yes' : '—' : c.ago === 0 ? w.tf === 'daily' ? 'Today' : 'Now' : `${c.ago}${step} ago`; const v = c.v; if (v === null) return '—';
+  if (w.kind === 'line') return pct(v, 1); const u = w.unit, a = Math.abs(v), d = a >= 100 ? 0 : a >= 10 ? 1 : 2; if (SCALE[u]) return rp(v * SCALE[u]); if (u === 'Rp') return a >= 100 ? price(v) : num(v, 2); if (w.whole || /^(days|brokers|lots|shares)$/.test(u)) return int(v);
+  return u === '%' ? `${num(v, d)}%` : u === 'pts' ? num(v, d) : u === '×' ? `${num(v, 2)}×` : num(v, a < 1 ? 3 : a >= 1000 ? 0 : a >= 10 ? 1 : 2);
 }
 /** whether a figure takes the colours of up and down: money and percent that can be on either side of nothing */
-export const tone = (w: Words, c: Cell | undefined) => w.kind === 'number' && signed.has(w.unit) && /net|change|position|gain/i.test(w.text) ? cls(c?.v) : '';
+export const tone = (w: Words, c: Cell | undefined) => w.kind === 'number' && signed.has(w.unit) && /net|change|position|gain|\bprofit (or|already)/i.test(w.text) ? cls(c?.v) : '';
 
 /* ---- a chart pattern (Pattern Scan's names, stages and glyphs) ---- */
 const TIP: Record<string, string> = { forming: 'Still taking shape', awaiting: 'Complete, waiting for a close beyond the breakout price', confirmed: 'Broken out, on its way to the target', reached: 'The target was reached' };
@@ -52,17 +52,17 @@ export const logosCame = (root: ParentNode, logo: (t: string) => string | null) 
 const headOf = (t: string) => { const [, name, of] = /^(.+?) \(([^()]+)\)$/.exec(t) ?? [t, t, '']; return `<span class="fg1" title="${esc(t)}">${esc(name)}</span>${of ? `<small>${esc(of)}</small>` : ''}` };
 export function columns(s: Screen, wide: boolean, logo: (t: string) => string | null): Col[] {
   const pats = s.words.conds.filter(w => w.kind === 'pattern'), like = s.words.like, rest = [...(s.words.rank ? [s.words.rank] : []), ...(like ? like.figures.slice(0, wide ? 3 : 0) : []), ...s.words.conds.filter(w => w.kind !== 'pattern')], several = pats.length > 1 || pats.some(w => /^cp_any_/.test(s.ask.conds.find(c => c.id === w.id)!.i));
-  const any = s.words.stocks.find(p => p.lists), dash = '<span class="mut0">—</span>', of = (r: Row, f: (p: Pattern) => string) => { const p = shown(s, r); return p ? f(p) : dash };
+  const byInd = rest.some(w => w.industry), any = s.words.stocks.find(p => p.lists), dash = '<span class="mut0">—</span>', of = (r: Row, f: (p: Pattern) => string) => { const p = shown(s, r); return p ? f(p) : dash };
   const stock = col('t', 'Stock', L, r => { const p = several && !wide ? shown(s, r) : undefined; return `<span class="rs1">${face(r.t, logo(r.t))}<span><b>${esc(r.t)}</b>${wide ? `<small>${esc(r.name)}</small>` : p ? `<small>${esc(nameOf(p))}</small>` : ''}</span></span>` }, r => r.t);
   const how = like ? [col('like', 'Alike', '', r => { const v = r.cells.like?.v; return v == null ? '<span class="mut0" title="The stock the others are compared with">100%</span>' : `<b>${int(v)}%</b>` }, r => r.cells.like?.v ?? null)] : [];
   const by = <T,>(f: (p: Pattern) => T) => (r: Row) => { const p = shown(s, r); return p ? f(p) : null }, when = (x: boolean, ...cs: Col[]) => x ? cs : [], last = col('last', 'Last', 'data-o="1"', r => price(r.last), r => r.last), lists = (r: Row) => any!.lists!.filter(l => r.radar?.[l.id]).map(l => l.n);
   const mid: Col[] = pats.length ? [...when(wide, col('pattern', 'Pattern', L, r => of(r, p => { const all = pats.flatMap(w => r.cells[w.id]?.pat ?? []); return patName(p) + (all.length > 1 ? `<span class="mre" title="${esc(all.slice(1).map(nameOf).join(', '))}">+${all.length - 1}</span>` : '') }), by(nameOf))), col('stage', 'Stage', L, r => of(r, stage), by(p => STAGES[p.st as keyof typeof STAGES]?.n ?? p.st)), last,
       ...when(wide, col('d1', '1 day', '', r => change(r.chg), r => r.chg), col('breakout', 'Breakout', '', r => of(r, p => price(p.b)), by(p => p.b))), col('to', 'To breakout', 'data-o="2"', r => of(r, p => p.to === null ? '<span class="mut0">passed</span>' : pct(p.to, 1)), by(p => p.to)), ...when(wide, col('target', 'Target', '', r => of(r, p => price(p.g)), by(p => p.g)))]
-    : [...how, ...when(wide && !any && !like, col('sector', 'Sector', `${L} data-o="3"`, r => esc(r.sector ?? '—'), r => r.sector)), last, col('d1', '1 day', 'data-o="2"', r => change(r.chg), r => r.chg), ...when(wide && !like, col('d5', '5 days', '', r => change(r.d5), r => r.d5)),
+    : [...how, ...when(wide && !any && !like, col('sector', byInd ? 'Industry' : 'Sector', `${L} data-o="3"`, r => byInd ? `<span class="cut" title="${esc(r.industry ?? '')}">${esc(r.industry ?? '—')}</span>` : esc(r.sector ?? '—'), r => (byInd ? r.industry : r.sector) ?? null)), last, col('d1', '1 day', 'data-o="2"', r => change(r.chg), r => r.chg), ...when(wide && !like, col('d5', '5 days', '', r => change(r.d5), r => r.d5)),
       ...when(!!any, col('radar', 'Radar lists', L, r => { const xs = lists(r); return xs.length ? wide ? `${esc(xs[0])}${xs.length > 1 ? `<span class="mre" title="${esc(xs.slice(1).join(', '))}">+${xs.length - 1}</span>` : ''}` : `${xs.length}` : dash }, r => lists(r).length || null))];
   // a figure already in the table under its own head is not shown twice
   const seen = new Set(mid.map(c => c.h)), own = rest.filter(w => !seen.has(w.head) || !['1 day', 'Last'].includes(w.head));
-  return [stock, ...mid, ...own.map(w => col(`c:${w.id}`, like?.figures.includes(w) ? headOf(w.text) : esc(w.head), like?.figures.includes(w) ? 'class="fg"' : '', r => { const c = r.cells[w.id]; return `<span class="${tone(w, c)}">${esc(figure(w, c))}</span>` }, r => { const c = r.cells[w.id]; return !c || c.na ? null : c.v ?? (c.ago === null ? null : -c.ago) /* the newest first */ })), ...when(wide && !pats.length && !like && own.length < 4 && !own.some(w => w.head === 'Value a day'), col('adv', 'Value a day', '', r => rp(r.adv), r => r.adv))];
+  return [stock, ...mid, ...own.map(w => col(`c:${w.id}`, like?.figures.includes(w) ? headOf(w.text) : w.head.endsWith(')') ? headOf(w.head) : esc(w.head), like?.figures.includes(w) || w.head.endsWith(')') ? 'class="fg"' : '', r => { const c = r.cells[w.id]; return `<span class="${tone(w, c)}">${esc(figure(w, c))}</span>` }, r => { const c = r.cells[w.id]; return !c || c.na ? null : c.v ?? (c.ago === null ? null : -c.ago) /* the newest first */ })), ...when(wide && !pats.length && !like && own.length < 4 && !own.some(w => w.head === 'Value a day'), col('adv', 'Value a day', '', r => rp(r.adv), r => r.adv))];
 }
 /** the stocks by the heads a person clicked, as the Screener's table does; without any, in the answer's own order */
 const TEXT = ['t', 'pattern', 'stage', 'sector'], isText = (k: string) => TEXT.includes(k);
@@ -144,11 +144,16 @@ export function aboutSentence(a: About, id: boolean): string {
   const f = a.filters[0], n = a.filters.length; if (!n) return id ? `<b>${esc(a.t)}</b> sekarang tidak ada di preset maupun daftar Radar mana pun.${a.near.length || a.patterns.length || a.signals.length || a.edges.length ? ' Yang lain dari saham ini:' : ''}` : `<b>${esc(a.t)}</b> is in no preset and no Radar list now.${a.near.length || a.patterns.length || a.signals.length || a.edges.length ? ' What else there is:' : ''}`;
   return id ? `<b>${esc(a.t)}</b> ada di <b>${int(n)} filter</b>. Yang paling langka: ${esc(f.n)}, hanya ${int(f.count)} saham.` : `<b>${esc(a.t)}</b> is in <b>${int(n)} ${n === 1 ? 'filter' : 'filters'}</b>. The rarest: ${esc(f.n)}, with ${int(f.count)} ${f.count === 1 ? 'stock' : 'stocks'}.`;
 }
+/** what something means, under its name in the catalog: which one the question was read as */
+export const explained = (r: Extract<Reply, { kind: 'explain' }>): string => r.items.map(x => `<div class="ex"><b>${esc(x.n)}</b><p>${esc(x.text)}</p></div>`).join('') + (r.plain && r.language === 'id' ? '<p class="dt0">Ini teks katalognya apa adanya, dalam bahasa Inggris.</p>' : '');
 export function sentence(s: Screen, id: boolean, more: boolean, changed: boolean, spike = false): string {
   if (s.words.like && s.answer.like) { const l = s.answer.like, n = s.answer.match, when = l.day ? ` (${day(l.day, id)})` : ''; if (Object.values(l.v).every(v => v === null)) return id ? `${esc(s.words.like.t)} tidak punya angka-angka ini${when}, jadi tidak ada yang bisa dibandingkan.` : `${esc(s.words.like.t)} has none of these figures${when}: there is nothing to compare.`; if (n) return id ? `Ini <b>${int(n)} saham</b> yang paling mirip dengan ${esc(s.words.like.t)}${when}, dari ${int(l.of)} yang dibandingkan.` : `These <b>${int(n)} stocks</b> are the most like ${esc(s.words.like.t)}${when}, of ${int(l.of)} compared.` }
   const n = s.answer.match, avg = s.words.conds.filter(w => w.avg && w.avg.v !== null).map(w => id ? `Rata-rata ${esc(w.head)} dari ${int(w.avg!.n)} saham (${esc(w.avg!.of)}) sekarang ${num(w.avg!.v, 1).replace('.', ',')}. ` : `The average ${esc(w.head)} of ${int(w.avg!.n)} stocks (${esc(w.avg!.of)}) is ${num(w.avg!.v, 1)} now. `).join('') + beside(s.words.conds, s.answer.ref, id, spike);
   const left = s.words.stocks.length + s.words.conds.length + (s.words.rank ? 1 : 0); if (changed) return avg + (id ? `Sudah dihitung ulang dengan ${left} syarat yang tersisa: ${n ? `<b>${int(n)} saham</b> cocok` : 'belum ada yang cocok'}.` : `Screened again with the ${left} ${left === 1 ? 'condition' : 'conditions'} left: ${n ? `<b>${int(n)} ${n === 1 ? 'stock matches' : 'stocks match'}</b>` : 'no stock matches'}.`);
-  if (!n) return avg + (id ? 'Belum ada yang cocok.' : 'No stock matches.'); if (s.answer.rank) return avg + (id ? `Ini <b>${int(n)} saham</b> teratas${s.ask.conds.length ? ` dari ${int(s.answer.rank.of)} yang cocok` : ''}.` : `These are the first <b>${int(n)} stocks</b>${s.ask.conds.length ? ` of the ${int(s.answer.rank.of)} that match` : ''}.`);
+  if (!n) return avg + (id ? 'Belum ada yang cocok.' : 'No stock matches.'); const own = s.words.rank && !s.ask.conds.length && s.ask.uni.only?.length === n ? s.words.rank : null;
+  // the figure of the stocks that were named: said, for one of them
+  if (own) return n === 1 ? `${esc(s.answer.rows[0].t)}: ${esc(own.text)} <b>${esc(figure(own, s.answer.rows[0].cells.rank))}</b>.` : id ? `Ini angkanya untuk ${int(n)} saham itu.` : `Here are the figures of these ${int(n)} stocks.`;
+  if (s.answer.rank) return avg + (id ? `Ini <b>${int(n)} saham</b> teratas${s.ask.conds.length ? ` dari ${int(s.answer.rank.of)} yang cocok` : ''}.` : `These are the first <b>${int(n)} stocks</b>${s.ask.conds.length ? ` of the ${int(s.answer.rank.of)} that match` : ''}.`);
   return avg + (id ? `Ada <b>${int(n)} saham</b> yang cocok${more ? ' dari hasil sebelumnya' : ''}.` : `<b>${int(n)} ${n === 1 ? 'stock matches' : 'stocks match'}</b>${more ? ', following the last answer' : ''}.`);
 }
 /** the same screen asked again ("coba lagi, sudah saya hapus"): said in words of its own, so it is plain what was counted; null for another screen */
@@ -158,15 +163,13 @@ export function same(was: Ask, now: Ask, gone: number, left: number, id: boolean
 }
 /** the days of the data a screen reads, and the hour of the scans its patterns are of: behind a small "!" after the sentence (the user 2026-12-27: "tanda seru dalam lingkaran, kecil saja"). What makes an answer doubtful is no small print:
     a scan older than the prices, or none yet, stays in sight under the table (`late`) */
-export function dates(s: Pick<Screen, 'dates' | 'words' | 'ask'>, flow: (i: string) => boolean): { why: string; late: string } {
-  const d = s.dates, tfs = [...new Set(s.words.conds.filter(w => w.kind === 'pattern').map(w => w.tf))], cs = [...s.ask.conds, ...(s.ask.rank ? [s.ask.rank.c] : []), ...(s.ask.like?.of ?? [])], scans = tfs.map(tf => d.patterns[tf]).filter(Boolean), oldest = scans.map(x => x.finished_at).sort()[0], late = oldest && dayOf(oldest) < d.price;
+export function dates(s: Pick<Screen, 'dates' | 'words'>): { why: string; late: string } {
+  const d = s.dates, tfs = [...new Set(s.words.conds.filter(w => w.kind === 'pattern').map(w => w.tf))], scans = tfs.map(tf => d.patterns[tf]).filter(Boolean), oldest = scans.map(x => x.finished_at).sort()[0], late = oldest && dayOf(oldest) < d.price;
   const none = scans.length < tfs.length, told = none ? 'Not scanned yet by Pattern Scan' : late ? `Patterns scanned ${day(dayOf(oldest))}, ${clock(oldest)}: Pattern Scan has not read the newest prices yet` : '';
-  return { why: why(d, cs.some(c => flow(c.i)), oldest && !none ? ` · patterns scanned ${day(dayOf(oldest))}, ${clock(oldest)}` : ''), late: told ? `<div class="dt0 wn">${told}</div>` : '' };
+  return { why: why(d, !!d.flow, oldest && !none ? ` · patterns scanned ${day(dayOf(oldest))}, ${clock(oldest)}` : ''), late: told ? `<div class="dt0 wn">${told}</div>` : '' };
 }
 /** the "!" itself, on the line of the sentence's last word */
 export const why = (d: Screen['dates'], broker: boolean, more = ''): string => `&nbsp;<button type="button" class="why" data-why="${`Prices to ${day(d.price)}${broker ? ` · broker data to ${day(d.broker)}` : ''}${more}`.replace(/(?<!·) (?!·)/g, '\u00a0')}" aria-label="Days of the data"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v4M8 11v.1"/></svg></button>`;
-/** an indicator read from broker data; its id says so (the catalog's Flow group: FL.., fnet) */
-export const isFlow = (i: string) => /^FL(?!(58|59|60|61|62)$)\d+$/.test(i) || i === 'fnet';
 export const usd = (x: number) => x < .0001 ? 'under $0.0001' : `$${x.toFixed(4)}`;
 
 /* ---- the way to the Screener ---- */

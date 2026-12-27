@@ -230,6 +230,13 @@ Nama netral (keputusan A, UD67 2A): "Rotation map", sumbu "Relative strength" da
 prototipe dihapus (keputusan H). Rumus kartu mengikuti audit prototipe final (`verification/sector_analysis/final/
 formulas.md`), dengan periode keputusan E. "pp" = poin persentase (selisih dua persen).
 
+**Dipakai juga oleh Screener baru dan AI Screener** (UD943, user 27 Des 2026: "Maksudnya lanjut ke sektor analisis."): enam indikator
+di `apps/screener-table/catalog.json` (`sec_gain`, `sec_rank`, `sec_map`, `sec_breadth`, `sec_up`, `vs_sector`) memberi setiap saham
+angka sektornya atau industrinya: selisih return dengan IHSG, peringkat dan rating, kuadran rotasi, % saham di atas EMA50/200, %
+saham naik 1D, dan return saham dikurangi return sektornya. Dihitung dari file yang sama dengan fungsi halaman ini (`model.ts`), untuk 21
+sesi terakhir. Mengubah rumus di sini mengubahnya di sana juga; `apps/screener-table/tests/pages.test.ts` membandingkan keduanya.
+Beda kecil: peringkat dan rating di sana ada untuk 1W, 1M, 3M dan YTD, dan peringkat industri hanya menghitung industri yang punya level.
+
 ### 8.1 Tab Overview
 - **Baris KPI:** IHSG 5D (5.197,61; −50,27 poin; −0,96%); "Beating IHSG 5D" = jumlah sektor dengan return 5D − IHSG 5D
   > 0: **4 / 11** (Financials +0,95 pp, Transportation & Logistic +0,90, Healthcare +0,70, Industrials +0,51);

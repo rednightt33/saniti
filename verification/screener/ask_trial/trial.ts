@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SCHEMA, question, read, systemPrompt } from '../../../apps/screener-table/src/chat.ts';
+import { FORM, WRITES, explain } from '../../../apps/screener-table/src/explain.ts';
 import { MODELS, ModelError, callSoon, type Reply } from '../../../apps/screener-table/src/model.ts';
 import { withPatterns } from '../../../apps/screener-table/src/patterns.ts';
 import { Screener } from '../../../apps/screener-table/src/screen.ts';
@@ -11,7 +12,7 @@ import { saidOf } from './questions.mjs';
 // which questions: a file of this folder (questions, wide, like)
 const { Q } = await import(`./${process.env.TRIAL_SET || 'questions'}.mjs`) as { Q: any[] };
 const here = import.meta.dirname, names = JSON.parse(fs.readFileSync(path.join(here, 'names.json'), 'utf8')), cat = withPatterns(JSON.parse(fs.readFileSync(path.join(here, '../../../apps/screener-table/catalog.json'), 'utf8'))) as any;
-const S = Object.assign(new Screener({ file: { id: 'names', meta: { rows: (names.stocks ?? []).map(([ticker, name]: [string, string]) => ({ ticker, name, remarks: [] })), same: {}, waiting: {}, empty: [], ...names.meta } }, at: new Map((names.stocks ?? []).map((x: [string, string], k: number) => [x[0], k])), read: () => null, width: () => 21 } as any, cat), { names: (f: string) => names.lists[f], range: (i: string, f: string) => names.ranges?.[`${i}.${f}`] ?? null });
+const S = Object.assign(new Screener({ file: { id: 'names', meta: { rows: (names.stocks ?? []).map(([ticker, name, sector, industry]: string[]) => ({ ticker, name, sector, industry, remarks: [] })), same: {}, waiting: {}, empty: [], ...names.meta } }, at: new Map((names.stocks ?? []).map((x: [string, string], k: number) => [x[0], k])), read: () => null, width: () => 21 } as any, cat), { has: () => true, names: (f: string) => names.lists[f], range: (i: string, f: string) => names.ranges?.[`${i}.${f}`] ?? null });
 const prompt = systemPrompt(cat, S), key = (process.env.OPENROUTER_API_KEY ?? '').trim(), only = (process.env.TRIAL_RUNS ?? '').split(',').filter(Boolean), ids = (process.env.TRIAL_IDS ?? '').split(',').filter(Boolean), say = (x: unknown) => console.log('OUT ' + JSON.stringify(x));
 const runs = MODELS.flatMap(m => m.levels.map(level => ({ m, level, run: `${m.id.split('/')[0]}-${level}` }))).filter(x => only.includes(x.run));
 say({ key: key ? key.includes('$') ? 'a reference not resolved' : 'there' : 'missing', prompt: prompt.length, runs: runs.map(x => x.run), questions: Q.length });
@@ -21,6 +22,8 @@ for (const { m, level, run } of runs) {
     const [id, q, , before, selected] = x, turns = (before ?? []).map(([bq, s, gone]: any) => typeof s === 'string' ? { q: bq, said: s } : s.stock ? { q: bq, stock: s.stock } : { q: bq, ask: read(saidOf(s) as any, cat, S).ask, ...(gone ? { gone } : {}) }), replies: Reply[] = [], read1: string[] = [];
     try {
       const a = await question(q, turns, cat, S, async ms => { const x = await callSoon({ url: 'https://openrouter.ai/api/v1', key, timeoutMs: 60_000 }, m, level, ms, SCHEMA); replies.push(x.reply); read1.push(x.level); return x.reply }, prompt, selected);
+      // what something means: the second call, with an example of the trial's own (it holds no figures)
+      if (a.result.kind === 'explain') { const calls: Reply[] = [], things = a.result.things, fl = things.find(x => x.id === 'FL11'), ex = fl && before ? { id: 'FL11', t: 'SIDO', figure: '53.7%', of: 'Net buying, % of value (broker RX, 5 days)' } : null, x = await explain(things, ex, q, a.language, S, async ms => { const y = await callSoon({ url: 'https://openrouter.ai/api/v1', key, timeoutMs: 60_000 }, { ...m, again: WRITES }, WRITES, ms, FORM); calls.push(y.reply); return y.reply }); say({ run, id, q, kind: 'explain', ids: things.map(x => x.id), texts: x.items.map(y => y.text), plain: x.plain, tries: calls.length, ms: [...a.calls, ...calls].reduce((s, r) => s + r.ms, 0), of: calls.map(r => r.ms), usd: [...a.calls, ...calls].reduce((s, r) => s + r.usd, 0), tokens: [...a.calls, ...calls].map(r => r.tokens) }); return }
       say({ run, id, kind: a.result.kind, result: a.result, language: a.language, refused: a.refused, ms: a.calls.reduce((s, r) => s + r.ms, 0), usd: a.calls.reduce((s, r) => s + r.usd, 0), tokens: a.calls.map(r => r.tokens), by: a.calls.map(r => r.provider), level: read1 });
     } catch (e) { say({ run, id, kind: 'failed', error: e instanceof ModelError ? e.code + ' ' + e.message : String(e).slice(0, 200), text: replies.at(-1)?.text.slice(0, 300) }) }
   };

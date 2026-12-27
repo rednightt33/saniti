@@ -1273,9 +1273,10 @@ export function initIndicators(ctx: Ctx) {
         paneIdx = s.getPane().paneIndex(); inst.parts.push({ o, kind:'strip', series:s });
         if(o.r === 'blocks') s.attachPrimitive(new AxisNames(LANE_NAMES, axisInk, () => drawn(inst)));
       }
-      /* EXEC-RP-LOOK-2 C (user 2026-11-08 "Kolom kotak tanpa ruang kosong"): one square per unit of the value, stacked from 0 */
+      /* EXEC-RP-LOOK-2 C (user 2026-11-08 "Kolom kotak tanpa ruang kosong"): one square per unit of the value, stacked from 0,
+         under the title row as measured (ERRORS M1503: a fixed 30 px left the tallest column behind the row's boxes) */
       else if(o.r === 'cells') {
-        const s = chart.addCustomSeries(new StripSeries((L as any).customSeriesDefaultOptions, 'cells'), { ...opts, ...own, lastValueVisible:false, priceLineVisible:false,
+        const s = chart.addCustomSeries(new StripSeries((L as any).customSeriesDefaultOptions, 'cells', () => inst.topMargin ?? PANE_TOP), { ...opts, ...own, lastValueVisible:false, priceLineVisible:false,
           priceFormat:{ type:'custom', formatter:() => '', minMove:1 } }, paneIdx);
         paneIdx = s.getPane().paneIndex(); inst.parts.push({ o, kind:'cells', series:s });
       }

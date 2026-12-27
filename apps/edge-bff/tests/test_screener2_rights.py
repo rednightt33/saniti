@@ -283,7 +283,10 @@ def test_the_shared_file_names_what_the_list_and_the_faces_have():
         for k, test in f['filters'].items():
             assert test in filters[k]['o'].values(), (k, test)
     # an entry the release file does not list waits for its release, as everywhere: a new kind of entry reaches no plan by itself
-    assert rights.held_back('NOT_LISTED') == (True, None) and not rights.shown(None, 'NOT_LISTED') and all(rights.held_back(i)[1] for i in by_id)
+    assert rights.held_back('NOT_LISTED') == (True, None) and not rights.shown(None, 'NOT_LISTED')
+    # another page's figures (catalog.json `from`: UD943, Broker P&L's) are of no release kind yet: the owner's on the beta alone, until they are given one
+    pages = {i for i, x in by_id.items() if x.get('from')}
+    assert pages and all(rights.held_back(i) == (True, None) for i in pages) and all(rights.held_back(i)[1] for i in set(by_id) - pages)
     # every filter of the bar the service reads has its "no filter" here, and the page's start names each (screen.ts `Uni`)
     uni = __import__('re').search(r'export interface Uni \{(.*?)\}\n', (ROOT.parent / 'screener-table/src/screen.ts').read_text(), __import__('re').S).group(1)
     names = set(__import__('re').findall(r'(\w+)\??: ', __import__('re').sub(r'/\*.*?\*/', '', uni)))

@@ -18,7 +18,7 @@ from .screener2 import failure
 logger = logging.getLogger('edge_bff')
 ID = re.compile(r'ais_[0-9a-f]{32}\Z')
 DAYS, HOURS, MOST, TURNS, SHOWN = 90, 1, 500, 40, 6      # kept days, hours to put a removed one back, conversations an owner, questions of one, questions shown again
-KINDS = ('screen', 'days', 'stock')                      # a question back, one that has no data or was not understood found nothing to come back to
+KINDS = ('screen', 'days', 'stock')                      # a question back, what something means, one that has no data or was not understood found nothing to come back to
 OLD, GONE = f"asked_at < now() - interval '{DAYS} days'", f"removed_at < now() - interval '{HOURS} hours'"
 
 

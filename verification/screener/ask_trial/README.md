@@ -50,9 +50,58 @@ The ten were written with the rule they try, so they show that it works, not how
 
 ## Slips of the hand, and short questions after a screen (27 December; params `"set": "typo"`, `"set": "follow"`)
 
-`typo.mjs`, 28 questions as people type them, without @ ("cari saham bang, infra", "saham batubra yang asngnya beli 3 hri", "yp, mandiri, asing"): DeepSeek High 28, Low 28. `follow.mjs`, 19 short questions after a screen ("semua radar", "bank", "lq45", and five that start anew): High 13 and Low 13 before ERRORS M1498, 19 and 18 after it.
+`typo.mjs`, 28 questions as people type them, without @ ("cari saham bang, infra", "saham batubra yang asngnya beli 3 hri", "yp, mandiri, asing"): DeepSeek High 28, Low 28. `follow.mjs`, 19 short questions after a screen ("semua radar", "bank", "lq45", and five that start anew): High 13 and Low 13 before ERRORS M1498, 19 and 18 after it. Since ERRORS M1504 it has 31: seven whole questions after screens of other things and five changes of the screen above: High 31, Low 31, half within 1.4 s, the longest 2.9 s. Look at the time and the words of each kind of question too, not only at the answers: M1498's line made whole questions take up to a minute.
+
+`explain.mjs`, 21 questions about what something means (UD939), with three that are to be refused and three that are a search: DeepSeek High and Low read all 21 as they should; half within 1.7 s with the call that writes (2.7 s and up to 14 s while it reasoned: it runs without). The trial prints the texts, read by eye; it is not graded by `grade.ts`.
 
 ## One stock beside the others, the same day (`like.mjs`; params `"set": "like"`)
 
 Twenty questions about another stock's figure, the stocks like it, the days of one stock, the filters it is in, stocks named, text selected and a code that is not there: DeepSeek High 20 of 20 (1.8 s), Low 20 of 20 (1.4 s). Nineteen were added after the deploy of 27 December (l21 to l39: one figure "seperti" a stock with a day, a slip in a code, the letters a company is called by, stocks, sectors, industries, indexes, groups, a preset, a Radar list, a pattern and a broker chosen with @): all right, High and Low. Before the feature the first four were asked: four times "cannot".
 The 103 of before again on the longer rules (61,000 characters): High 102, Low 102; both read "sideways" in t12 as an ADX below 20 besides the squeeze, and say so. That can be meant; the key was left as it is. US$ 0.10 for all.
+
+## The Broker P&L page's figures, 27 December 2026 (UD943, `pnl.mjs`)
+
+35 questions, their answers written before any was read ("YP lagi rugi di saham apa aja?", "saham yang mayoritas brokernya sedang rugi", "net buy asing terbesar tahun ini"); four of them are of the figures beside them, which must not be drawn to the new names.
+
+| Round | DeepSeek, High | DeepSeek, Low |
+|---|---|---|
+| 1 | 34 of 35; 1.8 s | 34 of 35; 1.7 s |
+| 2, labels made shorter, one right reading added | 35 of 35; 5.1 s | 35 of 35; 4.3 s |
+
+The one of round 1: "saham yang harga rata-rata beli @YP di bawah harga sekarang" was read as the average price of the last 20 days (FL17), which the words say as well. The other sets with the longer dictionary: questions 103 of 103, follow 31 of 31 on both levels, typo 28 of 28.
+**The seconds are the provider's, not the dictionary's.** Round 1 and `follow` were answered by CoreWeave (half within 1.3 to 1.8 s), round 2, `questions` and `typo` by Reka (half within 3.9 to 5.1 s, twice the words); before the change CoreWeave answered all (1.2 to 1.6 s). EXEC.md UD945.
+
+## Sector Analysis's figures, 27 December 2026 (UD943 stage 2, `sector.mjs`)
+
+28 questions, written before any answer was read ("saham RSI di bawah 40 di sektor yang lebih kuat dari IHSG", "sektor yang baru masuk Improving", "saham yang kalah dari industrinya lebih dari 10 poin sebulan ini"); five are of what stands beside them (a sector that is only named, the stock against IHSG, the average of its sector).
+
+| Round | DeepSeek, High | DeepSeek, Low |
+|---|---|---|
+| 1 | 27 of 28, the 28th right as well: the list had one way of writing it; 1.7 s | the same; 1.6 s |
+| 2, the names made shorter | 27 of 28 | 26 of 28 |
+| 3, "read against 100" back in the dictionary, "kapan sektor ADRO" named in the rules | 28 of 28; 4.1 s | 28 of 28; 5.6 s |
+
+The other sets with the dictionary as it is now: questions 103 of 103, Broker P&L 35 of 35 and follow 31 of 31 on both levels. The seconds are the provider's again: CoreWeave in round 1, River in round 3 (EXEC.md UD945).
+Round 2 taught: a name shortened for the eye had carried what the model needs ("Momentum, 100 is unchanged"); what a figure is read against belongs in its description. And a twin that had slipped in: net buying over 1 month (21 days) beside the 20 days there were; asked for a month, the model took now the one, now the other. Taken out.
+
+## The Leaderboard's figures, 27 December 2026 (UD943 stage 3, `leaderboard.mjs`)
+
+20 questions, written before any answer was read ("saham bank yang ada nego di atas 50 miliar dan harganya diskon", "saham yang dibeli asing secara tidak biasa"); some are of the figures there were (the top brokers' score, the share of Nego). 20 of 20 on both levels.
+
+## The stress test, 27 December 2026 (`stress.mjs`, `stress2.mjs`)
+
+The user: "Kemudian stress test dengan pertanyaan-pertanyaan." Several conditions of several pages in one question, slang and typing slips, amounts, conversations, what the Screener has not, what is no question for it, long ones. `stress.mjs`: 64 questions with a right answer, 7 to be read by eye.
+`stress2.mjs`: the weaknesses the first half showed, in other clothes, and other kinds of question; written before any of these was asked. A right reading that was added after an answer was read says so in the file.
+
+| Round | `stress.mjs`, High | Low | `stress2.mjs`, High | Low |
+|---|---|---|---|---|
+| 1 | 61 of 64; 2.2 s | 61 of 64; 2.1 s | 37 of 42; 5.3 s | 39 of 42; 4.4 s |
+| 2, the first rules | 62 of 64; 2.5 s | 62 of 64; 2.3 s | 48 of 50; 4.7 s | 50 of 50; 4.0 s |
+| 3, `slip` | 64 of 64; 1.6 s | 63 of 64; 1.5 s | 47 of 50; 5.4 s | 48 of 50; 4.1 s |
+| 4, `lost` and `unset`, as it runs on the beta | **64 of 64; 4.0 s** | **64 of 64; 3.2 s** | **49 of 50; 4.2 s** | **49 of 50; 2.8 s** |
+
+(In round 3 `stress.mjs` had `lost` already.) The two of round 4: "saham AAPL di atas MA50" shows the stocks here above their MA50 with a note that AAPL is not one of them (High); "sektor apa saja yang lagi improving" was read as the ones that just became so, which its note says (Low). The seconds are
+the provider's (EXEC.md UD945).
+
+What it taught stands in ERRORS M1507 and EXEC.md (EXEC-SCREENER-SIMPLE, "The stress test"). Three slips are now found by the program and asked for once, whatever the model: an amount in the wrong unit (`slip`), a stock that the question names and the screen has not (`lost`), a ranking that forgot
+the settings of its condition (`unset`). They cost a second call only when they happen.

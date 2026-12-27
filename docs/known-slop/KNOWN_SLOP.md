@@ -454,7 +454,7 @@ names what to measure.
 - **Examples.** M1084 (the sign-in's landing page became the last tab; the site's own address asks the same question, and drew that page's
   empty place with the tabs hidden: open every address that asks where to land, the bare one first, `test_site_address_browser.py`), M1032 (a hidden series moved to a scale of its own for the axis' sake; the drawings, the shared crosshair and a
   pane's drawings still read prices through it), M784 (Shift + wheel pans every zooming chart of the Leaderboard but the rank chart, which keeps its own wheel), M488, M489, M520, M521, M523, M518, M552, M636, M637, M730, M747, M635, M480, M481, M482, M506, M522, M527;
-  ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate). Found by the user: M1320 (two readers of one chart pattern split by a length: the first stopped at the threshold "because the other takes over", the other refused the shape, and nobody showed it).
+  ledger `3f/L1`, `3f/B1`, `3f/TR-1`, `a2-3e/wf_0f14e7f0-edd/TL-1`, `example-mode/wf_ce647f0d-9a8/guest-exposure-1`. Also found by CI: M820 (the data sets' exception read by the two scans, not by the lab-build gate). Found by the user: M1320 (two readers of one chart pattern split by a length: the first stopped at the threshold "because the other takes over", the other refused the shape, and nobody showed it), M1500 (candle keys turned into numbers on one of the chart library's two ways to make a series: `apps/edge-bff/terminal/src/data/chartTime.ts`, check `strip_intraday_check.mjs`).
 
 ## E. Access, accounts and services
 
@@ -1323,6 +1323,9 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1484 | An example drawn before the list of logos came kept its initials (the user, 2026-12-27) | KS-12 |
 | M1485 | A head of three lines beside those of two, a blank band over the short ones, and a logo lower than its code (the user, 2026-12-27) | KS-01, KS-02, KS-34 |
 | M1498 | "Semua radar" after a screen read as a new question, its conditions gone without a word (the user, 2026-12-27) | KS-21, KS-22 |
+| M1500 | Net Flow Streak as Strip on an intraday chart: the candles pushed apart, its pane empty (the user, 2026-12-27) | KS-24 |
+| M1504 | A question of its own after a screen weighed for up to 60 s, and an earlier condition kept: one rule said in two ways (the user, 2026-12-27) | KS-21, KS-22 |
+| M1505 | A field's letters 16 px beside 13 px, on a phone and in a narrow window (the user, 2026-12-27) | KS-07 |
 
 ### Checker findings with no ERRORS entry
 

@@ -1,0 +1,27 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "plan", "mode": "APPLY", "first": "2024-03-14", "last": "2026-12-23", "dates": 662, "groups": 70, "existing_rows": 99820, "existing_from": "2021-01-25", "existing_to": "2026-12-23"}
+OUT {"q": "dates", "done": 100, "of": 662, "rows": 7000, "seconds": 18.3}
+OUT {"q": "dates", "done": 200, "of": 662, "rows": 14000, "seconds": 33.6}
+OUT {"q": "dates", "done": 300, "of": 662, "rows": 21000, "seconds": 47.5}
+OUT {"q": "dates", "done": 400, "of": 662, "rows": 28000, "seconds": 64.6}
+OUT {"q": "dates", "done": 500, "of": 662, "rows": 35000, "seconds": 77.7}
+OUT {"q": "dates", "done": 600, "of": 662, "rows": 42000, "seconds": 88.2}
+OUT {"q": "dates", "done": 662, "of": 662, "rows": 46340, "seconds": 93.8}
+OUT {"q": "validate", "date": "2024-03-14", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2024-03-15", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2024-07-01", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2024-03-18", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2024-06-28", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2025-07-03", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2025-10-29", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2026-03-31", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2026-07-01", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2025-08-14", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2026-07-03", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2026-12-23", "differences": 0, "first": []}
+OUT {"q": "reconcile", "dates_with_another_group_count": 0, "dates": 662, "breadth_dates": 14, "breadth_differences": [], "validated_dates": 12, "differences": 0, "negative_levels": 0, "null_levels": 682}
+OUT {"q": "done", "seconds": 97.6, "rows": 46340, "dates": 662}
+VERDICT APPLY_OK
+JOB_DONE
+JOB_EXIT 0

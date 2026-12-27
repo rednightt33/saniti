@@ -183,7 +183,7 @@ def test_a_question_answered_is_kept_and_shown_again_without_the_model(app, serv
 
 
 def test_what_found_nothing_to_come_back_to_is_not_kept(app, service, store):                    # noqa: F811
-    for kind in ('ask', 'cannot', 'unread'):
+    for kind in ('ask', 'cannot', 'unread', 'explain'):
         service.answers['/v1/ask'] = (200, {'kind': kind, 'language': 'id'}, {})
         assert call(app, 'POST', '/ask', {**QUESTION, 'chat': CHAT}, app.h).status_code == 200
     service.answers['/v1/ask'] = (429, {'error': {'code': 'RATE_LIMITED', 'message': 'Later.'}}, {})

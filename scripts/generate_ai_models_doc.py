@@ -96,7 +96,9 @@ PURPOSE = {
         "syarat Screener. Model hanya menulis syarat; layanan memeriksanya dan mengambil sahamnya. Satu panggilan, paling "
         "banyak dua bila jawaban pertama ditolak pemeriksaan. Bila belum dijawab dalam 6 detik, model yang sama ditanya sekali "
         "lagi (DeepSeek dengan reasoning low, MiMo tetap on) dan jawaban yang datang lebih dulu dipakai (callSoon). Pertanyaan "
-        "yang sama pada data yang sama tidak dipanggilkan lagi: hasil bacaannya disimpan di memori (ask.ts).",
+        "yang sama pada data yang sama tidak dipanggilkan lagi: hasil bacaannya disimpan di memori (ask.ts). Pertanyaan tentang "
+        "arti sesuatu (UD939, explain.ts) memakai panggilan kedua yang pendek, model yang sama tanpa reasoning: menulis ulang "
+        "teks katalog dalam bahasa pertanyaan; angka dan kode saham yang tidak ada di teks atau contoh ditolak.",
     "market-ai-backend:orchestrator.py:_tool_loop":
         "Loop AI layanan lama market-ai-backend.",
 }

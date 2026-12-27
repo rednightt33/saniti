@@ -61591,9 +61591,9 @@
     "M1477"
    ],
    "finding": "RDTX 23 November 2026: 32 for 640 on 5m to 4h; 20 stock-days of 12 stocks more than 25% off the daily close.",
-   "fix_note": "intraday_scale_job.py (20 stock-days), publisher.py intraday_scale, telegram_monitor.py",
+   "fix_note": "intraday_scale_job.py (29 stock-days; its judge, the brokers' average price), publisher.py intraday_scale, telegram_monitor.py",
    "author_test": "By its author only: test_intraday_scale_job.py, test_publisher.py, test_restart.py, test_telegram_monitor.py; the 20 sessions read back",
-   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
+   "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere. For each written day say from a third source (broker average price, or volume over the exchange's lots) that the daily candle was the right one.",
    "step8_fate": null,
    "step8_key": null,
    "evidence": "ERRORS_AND_SOLUTIONS.md M1477",
@@ -61602,11 +61602,12 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "live",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
-    "956b76b93"
+    "956b76b93",
+    "7279416e2"
    ],
    "from": "fix"
   },
@@ -62162,6 +62163,31 @@
    "evidence": "ERRORS_AND_SOLUTIONS.md M1499"
   },
   {
+   "key": "errors/M1502",
+   "finding_id": "M1502",
+   "title": "Seventeen daily candles adjusted twice before an ex date",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Data: harga harian",
+   "execution": "EXEC-NEW-LISTINGS",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1502"
+   ],
+   "runs_on": "beta",
+   "fix_commits": [
+    "d77ef649a"
+   ],
+   "finding": "ERRORS M1502 symptom: PUDP closes 200, 100, 200 around 28 June 2024 (Return 1D -50%, +119%); 17 daily candles of 12 stocks a factor too low.",
+   "fix_note": "daily_scale_job.py (17 candles written), publisher price_scale.py and daily_scale, telegram_monitor.py",
+   "recheck_action": "For each written day compare the close with the sessions beside it and with the brokers' average price; run price_scale.twice on the stored figures of a year; look for a day the rule misses (the last session before an ex date, a stock on the call-auction board).",
+   "author_test": "By its author only: test_daily_scale_job.py, test_price_scale.py, test_publisher.py, test_telegram_monitor.py; the rule over every figure since September 2023; the 17 days read back",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1502"
+  },
+  {
    "run": "",
    "open_row": "",
    "tested_out_by": "",
@@ -62185,6 +62211,260 @@
    "author_test": "By its author only: test_example_storage.py, the page's type check and both builds.",
    "recheck_action": "",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1500"
+  },
+  {
+   "key": "errors/M1501",
+   "finding_id": "M1501",
+   "title": "Jobs on the shared runner cut or started without their database address",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Operasi: skrip restart Postgres (ERRORS M584)",
+   "execution": "EXEC-NEW-LISTINGS",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1501"
+   ],
+   "runs_on": "beta",
+   "fix_commits": [
+    "a4d9bb6ff",
+    "629e7a242"
+   ],
+   "finding": "Four starts of the sector job on 2026-12-27 (13:38 to 13:49 UTC) wrote nothing: two replaced by another session's deployment within three seconds, two ended with KeyError 'DATABASE_URL' because the script of the job before removed the variable after JOB_EXIT.",
+   "fix_note": "runner_guard.sh held() and replaced(), used by run_job.sh and run_terminal_check.sh",
+   "recheck_action": "Start a job, replace it with another deployment, and see JOB_REPLACED and code 6; a job that ended before it was replaced must still be read as ended.",
+   "author_test": "By its author only: test_run_job_guard.py with a stand-in for the Railway CLI",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1501"
+  },
+  {
+   "key": "errors/M1503",
+   "finding_id": "M1503",
+   "title": "Net Flow Streak as Cells: the tallest columns behind the title row's boxes",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Terminal",
+   "execution": "EXEC-RP-LOOK-2",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1503"
+   ],
+   "runs_on": "beta",
+   "fix_commits": [
+    "2441d29e4"
+   ],
+   "finding": "With Plot on Cells the uppermost squares of the longest buying run are cut or hidden by the boxes Broker, Board and Investor (4H 10 columns, 1H 12).",
+   "fix_note": "stripSeries.ts titleShare, indicators.ts inst.topMargin",
+   "recheck_action": "Cells on 5M to W at pane heights from the least to half the page, with one line and two lines of title, folded and unfolded, on a phone width: no square behind the title row, the zero line in the pane.",
+   "author_test": "By its author only: strip_intraday_check.mjs (fails on the build before, passes after), look_check11.mjs, the Terminal suite",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1503"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "ec3582ac6"
+   ],
+   "from": "fix",
+   "key": "errors/M1504",
+   "finding_id": "M1504",
+   "title": "The AI Screener: a whole question after a screen took up to 60 s and sometimes kept an earlier condition",
+   "errors": [
+    "M1504"
+   ],
+   "finding": "ERRORS M1504 symptom: \"Saham yang net buy oleh @RX selama 5 hari\" after other questions: 60 s without an answer, 26 s asked again; the pictures of the user.",
+   "fix_note": "apps/screener-table/src/chat.ts (the rules of a question that goes on; the line before a question)",
+   "author_test": "By its author only: follow.mjs (31 questions, High 31, Low 31), the other sets, chat.test.ts.",
+   "recheck_action": "Whole questions after screens of every kind (a broker, foreigners, the Radar, an industry, one stock, a question back): the time and the words of each; nothing of before kept. Changes and narrowings: all else kept.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1504"
+  },
+  {
+   "key": "feature/ai-screener-explain",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD939",
+   "title": "The AI Screener says what a figure, a pattern, a Radar list or a broker means",
+   "finding": "To check: a question of meaning is explained, a search is not, advice and what is not in the catalog are refused; the text says no more than the catalog; no number and no stock of its own, in Indonesian and English; the example is the stock the question names, else the first of the screen above, with the figure the page shows; two or three things at once; the 16 shapes of Pattern Scan against CHART_PATTERNS.md section 4; the screen above stays the one gone on from; a text that cannot be written again shows the catalog's own; nothing of it enters the history.",
+   "errors": [],
+   "fix_commits": [
+    "555eb8678"
+   ],
+   "fix_note": "apps/screener-table (explain.ts, chat.ts, ask.ts, patterns.ts lookOf), apps/edge-bff/ai_screener (page.ts, view.ts explained)",
+   "runs_on": "beta",
+   "author_test": "By its author only: explain.test.ts, service.test.ts, explain.mjs (21 questions, two levels), a browser at 1440 and 390 px.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md UD939",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "d197dfee5"
+   ],
+   "from": "fix",
+   "key": "errors/M1505",
+   "finding_id": "M1505",
+   "title": "The AI Screener: a field's letters larger than the text around it on a phone",
+   "errors": [
+    "M1505"
+   ],
+   "finding": "ERRORS M1505 symptom, the user's words.",
+   "fix_note": "apps/edge-bff/ai_screener (page.css, page.ts typed)",
+   "author_test": "By its author only: styles.test.mjs, a browser at 1440, 700 and 390 px.",
+   "recheck_action": "The computed size of every field and its placeholder beside its text at every width; on a real iPhone: no zoom on focus, the pills on their letters, the caret where one types.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1505"
+  },
+  {
+   "key": "feature/ai-screener-broker-pnl",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD943",
+   "title": "The figures of the Broker P&L page as indicators of the Screener and the AI Screener",
+   "finding": "To check: each of the nine indicators gives the page's own figure for the same stock, investor, broker and period (Broker P&L beside the answer), one broker with domestic and foreign clients included; 1, 3, 6 months and this year; money in the right unit; nothing where the page has none; the day of the broker data is named; crossing, change over days, shorter candles and \"when\" are refused in words; questions about brokers in profit or at a loss, their average price, profit taken and net buying over months are read as such, and those about days and weeks still take the older figures; only the owner sees them; a publication without these files leaves the rest as it is.",
+   "errors": [],
+   "fix_commits": [
+    "1e1f80f7b",
+    "6a30578ef"
+   ],
+   "fix_note": "apps/screener-table (pages.ts, page-pnl.ts, publication.ts, build.ts, catalog.json, chat.ts), apps/terminal-api PAGE_FILE_SERVICES, apps/edge-bff/screener2 (the group's name)",
+   "runs_on": "beta",
+   "author_test": "By its author only: pages.test.ts (also on the published files: 1,193,080 figures), table.test.ts, service.test.ts, pnl.mjs (35 questions, two levels), a browser at 1440 and 390 px.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-SCREENER-SIMPLE, \"The AI Screener and the figures of Broker P&L\"",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "1e1f80f7b",
+    "6a30578ef"
+   ],
+   "from": "fix",
+   "key": "errors/M1506",
+   "finding_id": "M1506",
+   "title": "The AI Screener: columns that did not say what they hold",
+   "errors": [
+    "M1506"
+   ],
+   "finding": "ERRORS M1506 symptom.",
+   "fix_note": "apps/screener-table/src/words.ts (apart, naming, st, whole, industry), apps/edge-bff/ai_screener/src/view.ts (figure, columns)",
+   "author_test": "By its author only: service.test.ts, view.test.ts, a browser at 1440 and 390 px.",
+   "recheck_action": "Answers with one figure asked twice: two brokers, two lengths, two timeframes, a change beside the value, three at once; the heads stay whole at 1152 and 390 px; a state in every kind of screen.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1506"
+  },
+  {
+   "key": "feature/ai-screener-sector",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD943",
+   "title": "The figures of Sector Analysis as indicators of the Screener and the AI Screener",
+   "finding": "To check: each of the six indicators gives the page's own figure of the stock's sector and of its industry (Sector Analysis beside the answer): gain against IHSG over a week, a month, three months and this year, rank and rating, the quadrant and the day it was entered, relative strength and momentum, stocks above EMA 50 and 200, stocks up today, the stock against its sector; the same some days back, a crossing, a change over 5 and 10 days, \"kapan\"; a stock without a sector has none; industries without a level that day; the names (\"Industry gain vs IHSG\"), the Industry column; a sector that is only named still narrows stocks, and the stock against IHSG and the average of its sector still take the older figures; only the owner sees them.",
+   "errors": [],
+   "fix_commits": [
+    "6a30578ef"
+   ],
+   "fix_note": "apps/screener-table (page-sector.ts, pages.ts, publication.ts, build.ts, screen.ts dayOf, words.ts, catalog.json, chat.ts), apps/edge-bff/ai_screener and screener2",
+   "runs_on": "beta",
+   "author_test": "By its author only: pages.test.ts (also on the published files: 141,638 figures), table.test.ts, service.test.ts, sector.mjs (28 questions, two levels), a browser at 1440, 1152 and 390 px.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-SCREENER-SIMPLE, \"The AI Screener and the figures of Broker P&L\", stage 2",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "key": "feature/ai-screener-leaderboard",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD943",
+   "title": "What the Leaderboard has beside the Screener, as indicators of the Screener and the AI Screener",
+   "finding": "To check: each figure of the three indicators beside the Leaderboard's own (Nego + Cash and Participants): the premium, the average price, the value, against its usual, the foreign net, over 1, 5, 10 and 20 days, Nego and Cash; the z-score and the percentile, foreign and domestic; a stock without a deal; a stock whose split is not settled; the same some days back; the figures there were (FL24, FL34, FL26, FL30) are still taken for what they are; the answers to a question for one stock's figure; an amount in the wrong unit is put right; a part joined by atau is asked back.",
+   "errors": [],
+   "fix_commits": [
+    "3077835ce",
+    "a81cb2412"
+   ],
+   "fix_note": "apps/screener-table (page-leaderboard.ts, chat.ts slip and nameOf, words.ts, screen.ts), apps/edge-bff/ai_screener (view.ts sentence)",
+   "runs_on": "beta",
+   "author_test": "By its author only: pages.test.ts (also on the published files: 104,047 figures), chat.test.ts, leaderboard.mjs (20 questions), stress.mjs and stress2.mjs (114 with a right answer), two levels, a browser at 1440, 1152 and 390 px.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-SCREENER-SIMPLE, \"The AI Screener and the figures of Broker P&L\", stage 3 and the stress test",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "a81cb2412"
+   ],
+   "from": "fix",
+   "key": "errors/M1507",
+   "finding_id": "M1507",
+   "title": "The AI Screener: questions read wrong without a word",
+   "errors": [
+    "M1507"
+   ],
+   "finding": "ERRORS M1507 symptom.",
+   "fix_note": "apps/screener-table/src/chat.ts (rules, slip, nameOf), screen.ts groupOf",
+   "author_test": "By its author only: chat.test.ts, stress.mjs, stress2.mjs.",
+   "recheck_action": "Questions with a part joined by atau, of every kind of condition; amounts in miliar, triliun, juta, M, T, B in both languages on figures of every unit; stocks whose sector is not the one people think; big cap.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1507"
   }
  ]
 }

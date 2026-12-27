@@ -29,6 +29,7 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/calc-thread.ts`, `src/build.ts`, `src/job.ts` | the threads, the table's making, one round |
 | `src/publication.ts` | the published files, read with the clients of the screener-worker and the broker-pnl-worker |
 | `src/table.ts` | the files: a stock's, the table's, which table is in use |
+| `src/pages.ts`, `src/page.ts`, `src/page-pnl.ts`, `src/page-sector.ts`, `src/page-leaderboard.ts` | figures another EDGE page shows (Broker P&L, Sector Analysis, the Leaderboard), taken from the files that page reads by that page's own functions |
 | `src/duck.ts` | the DuckDB file |
 | `src/screen.ts`, `src/server.ts`, `src/config.ts` | the questions and their refusals; HTTP; the settings |
 | `src/about.ts` | one stock through every filter: what it is in, and what few stocks have |
@@ -39,6 +40,24 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 every price series is calculated once more on the candles of each (`calc.ts` `onFrame`, the same formulas) and kept under its name with `^4h`, `^1h` or `^15m`. Which indicators read the day only is derived
 from the current Screener's own rule (`series.json` `day`): broker data, a stock's own row, a rank among all stocks, and the one that names its timeframes itself. One more timeframe is one more word in the catalog, as long as
 the publisher writes its file.
+
+**Figures of another page** (UD943, the user 2026-12-27: "sepertinya kita mesti buat jalur lagi yang mirip-mirip dengan currently how the screener works"). An indicator of `catalog.json` with `from` is no test of the
+current Screener: its figure is one that page shows already, in a file the publisher writes every day, worked out by the page's own functions, so no formula is written twice.
+
+| `from` | Files | The page's functions | Days kept |
+|---|---|---|---|
+| `broker_pnl` (`src/page-pnl.ts`) | `broker_pnl-stocks-<period>` (the brokers together, foreign, domestic), `broker_pnl-sides-<period>` (one broker) | `storedRows`, `sideRows` of `apps/edge-bff/broker_pnl/src/model.ts` | the newest alone |
+| `sector` (`src/page-sector.ts`) | `sector-meta`, `sector-series`, the newest `sector-day-<date>` | `ret`, `retAt`, `rankOf`, `rate`, `rotation`, `quad`, `breadthLine`, `aud1d` of `apps/edge-bff/sector/src/model.ts` | 21, as a price has; a stock's gain against its own sector: the newest alone |
+| `leaderboard` (`src/page-leaderboard.ts`) | `leaderboard-day`, `leaderboard-nonreg-recent` | `nrPerStock`, `nrPrem`, `nrPx`, `nrFNet`, `nrStockSeries`, `ownAvgRatio` of `apps/edge-bff/leaderboard/src/model.ts` | the Nego and Cash deals: 21; net buying against its past year: the newest alone |
+
+- a figure of one day has nothing to cross, no change and no "when"; the refusals say so. The filter's `ch` and `x` in the catalog say which ones have days;
+- the files are asked for by their names in the page's index (terminal-api `PAGE_FILE_SERVICES` opens the page's files to this service); one of an earlier day than the broker data (`broker_pnl`, `leaderboard`) or the prices (`sector`) is left out, and so is one
+  that lacks a part, by name;
+- without its files an indicator has no figure: the page says that it waits, and the AI's dictionary puts it under what is not in the data (`Screener.has`);
+- the form of these figures (`src/pages.ts` `FORMULAS`, the catalog's entries) is in `ROWS`: a change makes the table again from the kept figures, in under a minute;
+- they are of no release kind yet: only the owner sees them, on the beta (`app/screener2_rights.py`; `tests/test_screener2_rights.py`).
+Of Broker P&L's five periods the 20 days are left out: 1 month is 21 days (the user 2026-12-26: "Buang yang kembar"); and of net buying over months the 1 month, which the 20 days of net buying are. Of the Leaderboard only what the Screener had not: the top brokers' score, institutions against retail, the concentration, the days in a row and the share of Nego were there. One more page: a file like the three, an entry of `PAGES`, its entries in the catalog, and a comparison with the page's own
+functions as `tests/pages.test.ts` makes it (`PNL_DIR=<folder of published files>` runs that on real ones).
 
 No formula is written here. A new indicator or setting: change `catalog.json`, run `node scripts/build-series.mjs`, commit both.
 
