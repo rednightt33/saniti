@@ -1,7 +1,7 @@
 /* The chart of a setup or a trade: candles over one pane per condition that has a scale of its own, one date axis (CHART_INTERACTIONS C7). Every gesture is
    shared/chart-zoom.ts's (wheel, drag, throw, axis stretch, Ctrl box, glide: C1-C5, C15); the reset is Pattern Scan's (right-click, Alt+R, 0).
    Taken from the agreed mockup (verification/strategy_monitor/mockup/v4/chart.ts); the candles lie on a grid of 5 minutes, so an index is a time. */
-import { atRest, axHover, dateZoom, reducedMotion, viewMoving, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
+import { atRest, axHover, dateZoom, reducedMotion, viewMoving, viewStop, winTicks, zoomReset, zoomSync, type AxLayer, type DWin } from '../../shared/chart-zoom.ts';
 import { day, hhmm, stamp } from './model.ts';
 import type { Nn } from './types.ts';
 export const STEP = 300, WIB = 7 * 3600;
@@ -103,7 +103,7 @@ export function makeChart(host: HTMLElement, ohlc: HTMLElement, menu: HTMLElemen
   document.addEventListener('pointerdown', e => { if (!menu.contains(e.target as Node) && !host.contains(e.target as Node)) menu.hidden = true });
   document.addEventListener('keydown', e => { if (e.altKey && e.code === 'KeyR' && V) { e.preventDefault(); zoomReset(host) } });
   host.addEventListener('keydown', e => { if (!V || e.ctrlKey || e.metaKey || e.altKey) return; const sp = z.x1 - z.x0, m = (z.x0 + z.x1) / 2; if (e.key === '0') { zoomReset(host); return } if (e.key === 'Escape') { held = null; paint(); return }
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const d = e.key === 'ArrowLeft' ? -sp / 10 : sp / 10; z.x0 = Math.max(LEFT, Math.min(V.now - 3, z.x0 + d)); z.x1 = z.x0 + sp } else if (e.key === '+' || e.key === '=' || e.key === '-') { const f0 = F(), w = Math.max(LEAST, Math.min(f0.x1 - f0.x0, e.key === '-' ? sp * 1.3 : sp / 1.3)); z.x0 = Math.max(f0.x0, Math.min(f0.x1 - w, m - w / 2)); z.x1 = z.x0 + w } else return; e.preventDefault(); paint() });
+    if (['ArrowLeft', 'ArrowRight', '+', '=', '-'].includes(e.key)) viewStop(host); if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const d = e.key === 'ArrowLeft' ? -sp / 10 : sp / 10; z.x0 = Math.max(LEFT, Math.min(V.now - 3, z.x0 + d)); z.x1 = z.x0 + sp } else if (e.key === '+' || e.key === '=' || e.key === '-') { const f0 = F(), w = Math.max(LEAST, Math.min(f0.x1 - f0.x0, e.key === '-' ? sp * 1.3 : sp / 1.3)); z.x0 = Math.max(f0.x0, Math.min(f0.x1 - w, m - w / 2)); z.x1 = z.x0 + w } else return; e.preventDefault(); paint() });
   new ResizeObserver(() => { if (V) { paint(); zoomSync(host) } }).observe(host);
   return { show(v: View) { const was = V, keep = !!was && was.id === v.id, moved = keep && was!.bars.t[0] !== v.bars.t[0] ? (was!.bars.t[0] - v.bars.t[0]) / STEP : 0, home = keep && yAuto && atHome(); V = v;
     // the prices' own width on the left: 0.00001380 needs more than 61.25

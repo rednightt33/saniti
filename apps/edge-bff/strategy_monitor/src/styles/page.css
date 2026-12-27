@@ -84,5 +84,5 @@ table.su td{height:52px}table.su td.ht{position:relative;padding-bottom:6px;bord
 /* the figures' columns as wide as the longest of them (app.ts drawConds): a price of nine decimals too */
 @media (min-width:761px){.cdl li{grid-template-columns:20px minmax(0,1fr) max(84px,var(--nv,0px)) max(108px,var(--nd,0px)) 96px}}
 @media (min-width:761px){@container (max-width:740px){.cdl li{grid-template-columns:20px minmax(0,1fr) max(78px,var(--nv,0px)) max(100px,var(--nd,0px)) 64px}}}
-.setg>.ferr{padding:0 24px 12px}
+.dialog.setg:focus{outline:none}.setg>.ferr{padding:0 24px 12px}
 @media (max-width:760px){.setg>.ferr{padding:0 16px 12px}.sr .out::before{content:"At a 1% stop: ";color:var(--text-3)}}

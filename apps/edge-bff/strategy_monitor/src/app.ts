@@ -35,8 +35,12 @@ export function start(api: Api) {
   const pastRead = () => past !== null && pastOf === S!.over;
   /** draws a list again and gives the keyboard its row or its head back */
   function holding(el: HTMLElement, draw: () => void) {
-    const a = document.activeElement, q = a instanceof HTMLElement && el.contains(a) ? a.closest<HTMLElement>('tr[data-id],th[data-k]') : null, at = !q ? '' : q.dataset.id ? `tr[data-id="${CSS.escape(q.dataset.id)}"]` : `th[data-k="${q.dataset.k}"]`; draw(); if (at) el.querySelector<HTMLElement>(at)?.focus({ preventScroll: true });
+    const a = document.activeElement, q = a instanceof HTMLElement && el.contains(a) ? a.closest<HTMLElement>('tr[data-id],th[data-k]') : null, at = !q ? '' : q.dataset.id ? `tr[data-id="${CSS.escape(q.dataset.id)}"]` : `th[data-k="${q.dataset.k}"]`; draw(); if (!at) return;
+    const to = el.querySelector<HTMLElement>(at); if (to) to.focus({ preventScroll: true }); else if (q!.dataset.id) moved = q!.dataset.id;
   }
+  /** the row the keyboard was on left its list: a trade that ended stands in the other one, once that is read */
+  let moved = '';
+  function follow() { if (!moved || document.activeElement !== document.body) { moved = ''; return } const to = $(`#lt tr[data-id="${CSS.escape(moved)}"]`); if (to) { moved = ''; to.focus({ preventScroll: true }) } }
 
   /* ---- Setups ---- */
   function drawSetups() {
@@ -117,7 +121,7 @@ export function start(api: Api) {
   }
   function drawTrades() {
     const shown = [...open(), ...(st.skipped ? over() : real())]; if (!shown.some(t => String(t.id) === st.trade) && (pastRead() || !st.trade)) st.trade = String(shown[0]?.id ?? '');
-    drawKpis(); holding($('#ot'), drawOpen); holding($('#lt'), drawLow);
+    drawKpis(); holding($('#ot'), drawOpen); holding($('#lt'), drawLow); follow();
   }
 
   /* ---- the chart of the setup or the trade chosen ---- */
