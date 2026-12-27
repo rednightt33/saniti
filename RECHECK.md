@@ -248,7 +248,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-one-stock` | The AI Screener: like another stock, the days of one stock, one stock through every filter, text as context | `b70768f24` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-at` | The AI Screener: a name chosen with @ (stocks, sectors, industries, indexes, groups, Radar lists, presets, indicators, patterns, brokers); a slip in a code asked about | `bb89a80de`, `c9f2d4398`, `4ac37cd11` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-efficient` | The AI Screener: questions with slips and without @; a question read once; a late answer asked for again; sectors and industries together | `0a58fde33` | beta |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-history` | The AI Screener: each person's search history beside the chat; the days of the data behind a small "!" | `2529194a4` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-history` | The AI Screener: each person's search history beside the chat; the days of the data behind a small "!" | `2529194a4` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | beta |
@@ -590,7 +590,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Alert | EXEC-TERMINAL-ALERTS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Pattern Scan: perbaikan | EXEC-CHART-PATTERNS | 21 | 0 | 21 | 0 | 0 | 0 |
 | New Screener: the page on made-up data | EXEC-SCREENER-SIMPLE | 3 | 0 | 3 | 0 | 0 | 0 |
-| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 17 | 0 | 13 | 4 | 0 | 0 |
+| New Screener: the page (a lab tab) and its way to the figures | EXEC-SCREENER-SIMPLE | 17 | 0 | 17 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: angka | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: Loaders, tombol, ponsel | EXEC-REFINE-23DEC | 3 | 0 | 3 | 0 | 0 | 0 |
 | Cek 26 Des: Terminal: indikator | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -614,7 +614,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Data dan tanggal: audit 27 Desember | EXEC-NEW-LISTINGS | 14 | 0 | 14 | 0 | 0 | 0 |
 | Kecepatan muat untuk pengunjung dan Free | EXEC-LIVE-PARITY | 1 | 0 | 1 | 0 | 0 | 0 |
 | Situs live setara beta | EXEC-LIVE-PARITY | 5 | 0 | 5 | 0 | 0 | 0 |
-| Screener baru: tabel | EXEC-NEW-LISTINGS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Screener baru: tabel | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3467,10 +3467,10 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1467` | The AI Screener did not say it had screened again, and asked which condition was taken off | `d3ce45eaa` | beta | M1467 | 0 |
 | `errors/M1468` | "In the Radar" was read as in every one of its lists | `d3ce45eaa` | beta | M1468 | 0 |
 | `errors/M1469` | Three checks every page is held to had not been run for the AI Screener | `77a00b48c` | beta | M1469 | 0 |
-| `errors/M1497` | The AI Screener: "semua radar" after a screen dropped its conditions | `a826f5e41`, `1a3e25811` | branch | M1497 | 0 |
-| `errors/M1484` | The AI Screener: an example showed initials where the logo belongs | `1a3e25811` | branch | M1484 | 0 |
-| `errors/M1485` | The AI Screener: heads of a table in one to three lines, a logo lower than its code | `1a3e25811` | branch | M1485 | 0 |
-| `errors/M1486` | The price of a stock whose broker or trade data ends early was written over by the day that data ends | `16d89b0bc` | branch | M1486 | 0 |
+| `errors/M1498` | The AI Screener: "semua radar" after a screen dropped its conditions | `a826f5e41`, `1a3e25811` | beta | M1498 | 0 |
+| `errors/M1484` | The AI Screener: an example showed initials where the logo belongs | `1a3e25811` | beta | M1484 | 0 |
+| `errors/M1485` | The AI Screener: heads of a table in one to three lines, a logo lower than its code | `1a3e25811` | beta | M1485 | 0 |
+| `errors/M1486` | The price of a stock whose broker or trade data ends early was written over by the day that data ends | `16d89b0bc` | beta | M1486 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
@@ -3649,7 +3649,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1483` | A new listing without intraday candles stopped the new Screener's table | `b5e728d8b` | branch | M1483 | 0 |
+| `errors/M1483` | A new listing without intraday candles stopped the new Screener's table | `b5e728d8b` | beta | M1483 | 0 |
 
 ## Hitungan per status
 
