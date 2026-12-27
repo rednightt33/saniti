@@ -58,3 +58,6 @@ A change over 5 or 10 days is compared with a number, not crossed: the 21 days k
 
 The stocks wait for Screen now (UD916): a change asks the server only how many stocks the filters leave, once after the last key; the old rows are dimmed after 150 ms; a late old answer is dropped (`gates net`).
 Not measured: the real server and network (stage 0), a first visit (`PAGE_LOAD_ARCHITECTURE.md` section 7).
+
+`radar_options/` (UD928, the user 2026-12-27): `node build.mjs out.html` writes one page on invented data with three ways the Radar menu can hold the result day, a near miss and the days in a
+row, and four marks for the open filter in the Radar page's stock panel (that page's own markup and sheet). Options, not a build: it goes when one is chosen and built.

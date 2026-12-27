@@ -1,0 +1,11 @@
+/* the second part: the Radar page's own sheet above this; here only where things stand and the four marks */
+.doc2{font:400 14px/21px var(--sans);color:var(--text)}.two{display:flex;flex-wrap:wrap;gap:28px 24px;align-items:flex-start}.two>div:first-child{width:min(380px,100%)}.pvw{margin-top:12px}.pvw .pv{width:100%}
+.h3{font-size:14px;line-height:20px;font-weight:600;margin:0}.p{margin:4px 0 0;font-size:13px;line-height:19px;color:var(--text-2)}.p b{color:var(--text);font-weight:600}
+.ops{flex:1;min-width:min(460px,100%);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:16px}
+.op{padding:14px 16px 16px;cursor:pointer;display:block}.op>div{margin-top:12px}.op.chosen{border-color:transparent;box-shadow:var(--shadow)}.op .gw{margin-top:12px;font-size:12px;line-height:18px}.alt{margin:12px 0 6px;font-size:12px;line-height:16px;color:var(--text-2)}
+/* the marks: no black line */
+:is(.o-r,.o-u,.o-k,.o-b) .fwr-t.me,:is(.o-r,.o-u,.o-k,.o-b) .fwr-t.on.me{border-color:transparent}
+.o-r .fwr-t.me{background:var(--surface);box-shadow:var(--shadow)}
+.o-u .fwr-t{position:relative}.o-u .fwr-t.me::after{content:"";position:absolute;left:10px;right:10px;bottom:-6px;height:2px;border-radius:2px;background:var(--text)}
+.o-k .fwr-t.fwr-t.me,:host([data-theme="dark"]) .o-r .fwr-t.me{background:var(--text);color:var(--surface);--fm-2:color-mix(in srgb,var(--surface) 45%,var(--text));--fm-off:color-mix(in srgb,var(--surface) 60%,var(--text));--fm-off2:color-mix(in srgb,var(--surface) 35%,var(--text))}.o-k .fwr-t.fwr-t.me i,:host([data-theme="dark"]) .o-r .fwr-t.me i{color:var(--surface)}
+.o-b .fwr-t.fwr-t.me{background:var(--blue-bg);color:var(--blue-tag);--fm-2:color-mix(in srgb,var(--blue) 35%,transparent)}.o-b .fwr-t.fwr-t.me i{color:var(--blue-tag)}
