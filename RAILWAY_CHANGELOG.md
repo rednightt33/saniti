@@ -8,7 +8,7 @@
   processor per 5-minute candle; 13,113 pieces of the sheets at nine moments, none differs but the patterns (apps/asset-indicator-worker/README.md "What it costs").
 - **`0efca979`**, SUCCESS 21:50 UTC, failed on every coin for six minutes and tried again at every look, 0.8 of a processor (M1542). `/health` answers 200 with no sheet, so Railway called it healthy; the processor's curve and the log showed it. Nobody reads the service yet. Its upload was also of a commit without 5
   newer commits of `main` (none changes a file of its image); `eb219dcb` holds them.
-- **Its figures, from inside** (`verification/ai_trader/stage1/check_lean.log`, orc-test-runner `7e2620ed`): PASS, 27 of 27, on `eb219dcb`; 314 MB two minutes after its start.
+- **Its figures, from inside** (`verification/ai_trader/stage1/check_lean.log`, orc-test-runner `7e2620ed`): PASS, 27 of 27, on `eb219dcb`. From 22:02 to 22:14 UTC: 296 MB on average and 0.11 of a processor, about $5 a month in place of $7.5.
 - **`main`:** brings the worker, `terminal/src/data/derivativeRows.ts` (the pure part of the contract's rows, moved out of `derivatives.ts` without a change), terminal-api's list of service accounts and the records. The beta (`edge-bff`) deploys from it and looks the same; terminal-api is a CLI upload and stays.
 - **What the live site sees:** nothing. **Rollback:** the worker to `c139b739`; the beta to the commit before.
 
@@ -37,6 +37,14 @@
 - **What the live site sees:** nothing (`/version` `4355db7fa`). **Not verified:** the page as the signed-in admin.
 - **CI:** "Backtest look-ahead gate" was red on `eb2dedbe9`, the deploy before: line pointers of `SCREENER_ONBOARDING.md`, no figure (ERRORS M467, recurrence of this day); mended in the commit of this record.
 - **Rollback:** redeploy `5a83f1b0` (`0d35b8855`). Screens saved meanwhile stay: they are kept in the form the Screener writes itself.
+
+## 2026-12-27 — EXEC-STRATEGY-ENGINE UD970: the strategy signals' own Telegram bot, its code (ERRORS M1539); the beta (`edge-bff` `5a83f1b0` on `0d35b8855`)
+
+- **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang kode bot sinyal ini ke EDGE beta sekarang?", asked with the order of the steps, what is deployed again (the beta alone) and that the signals go by the beta's alert bot until the token is there.
+- **Sync (21:27 UTC):** `origin/main` `eb2dedbe` held (the beta ran it: `edge-bff` `27f5053b`, 20:54 UTC, UD948 below; `terminal-api` `501317b7`, 20:58 UTC, is another session's and no entry names it); nothing WAITING or BUILDING. Tests on this tree: edge-bff 23, 40, 13, 46, 12, 37 and the generated files 2, the
+  page 23 and its look check, the Terminal's link 29, the Alerts page 13, the records' tests.
+- **`main` `eb2dedbe` to `0d35b8855`** (fast-forward, 21:27 UTC): **`edge-bff` `5a83f1b0`** SUCCESS (`/version`, `/ready` 200; the alert bot's `telegram_bot_ready`; the new routes answer 401 without a sign-in, the signals' webhook 401 without its secret). No other service or migration. Rollback: redeploy `27f5053b`.
+- **Variable still to come:** `TELEGRAM_STRATEGY_BOT_TOKEN` on `edge-bff`, set by the user in the dashboard (not there when read after the deploy); `.railway/railway.ts` names it once it is. **What the live site sees:** nothing (`/version` `4355db7fa`; `/api/strategy/v1/telegram` 404).
 
 ## 2026-12-27 — UD968: a pattern's lines asked for again (ERRORS M1540); `screener-table-beta` `68ed8ee5`
 
