@@ -31948,7 +31948,7 @@ konfirmasi sendiri.
 2. **Stop darurat 2R di Paper.** *A (usulan):* ikut disimulasikan, karena begitulah nanti di exchange. *B:* tidak, supaya Paper persis sama dengan aturan dokumen.
 3. **Setelan awal Paper.** *Usulan:* saldo $1.000; risk 2% untuk A dan E, 1% untuk C dan D (dokumen 8.7 menilai C dan D "Hindari" di risk 5%); leverage maksimal 3x; paling banyak 3 trade terbuka; berhenti hari itu di rugi 5%. Semuanya bisa diubah di halaman.
 
-## EXEC-AI-TRADER — AI (Claude) yang membaca indikator EDGE, mencari strateginya sendiri dan bertrading dengan uang simulasi; kripto dulu (rencana dibahas 2026-12-28; go user untuk tahap 1: "Oke, mulai dulu tahap 1."; tahap 1 terpasang di `dev` 2026-12-27 dan di `main`; tahap 2 dibangun di branch)
+## EXEC-AI-TRADER — AI (Claude) yang membaca indikator EDGE, mencari strateginya sendiri dan bertrading dengan uang simulasi; kripto dulu (rencana dibahas 2026-12-28; go user untuk tahap 1: "Oke, mulai dulu tahap 1."; tahap 1 terpasang di `dev` 2026-12-27 dan di `main`; tahap 2 dibangun di branch `claude/ai-gateway`, belum dipasang)
 
 ### Kata-kata user (2026-12-28)
 
