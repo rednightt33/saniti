@@ -94,7 +94,9 @@ PURPOSE = {
     "screener-table:model.ts:callModel":
         "AI Screener (EXEC-SCREENER-SIMPLE UD929, halaman lab di beta): satu pertanyaan bahasa sehari-hari diubah menjadi "
         "syarat Screener. Model hanya menulis syarat; layanan memeriksanya dan mengambil sahamnya. Satu panggilan, paling "
-        "banyak dua bila jawaban pertama ditolak pemeriksaan.",
+        "banyak dua bila jawaban pertama ditolak pemeriksaan. Bila belum dijawab dalam 6 detik, model yang sama ditanya sekali "
+        "lagi (DeepSeek dengan reasoning low, MiMo tetap on) dan jawaban yang datang lebih dulu dipakai (callSoon). Pertanyaan "
+        "yang sama pada data yang sama tidak dipanggilkan lagi: hasil bacaannya disimpan di memori (ask.ts).",
     "market-ai-backend:orchestrator.py:_tool_loop":
         "Loop AI layanan lama market-ai-backend.",
 }

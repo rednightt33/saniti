@@ -41,7 +41,7 @@ edge-bff before it asks and on the answer (`apps/edge-bff/app/screener2_rights.p
 
 | `ref` | `{t, d}` in place of `v`, for a number with `gt` (as much or more) or `lt` (as little or less): the same figure of the stock `t`, of its newest day (`d` 0) or up to 20 of its trading days before; refused for a figure kept for the newest day only. The stock itself is not found by its own newest figure |
 
-`uni`: `only` (codes of stocks, [] for all), `idx sec ind grp` (lists, [] for all), `cap` [from, to] in Rp T, `adv` in Rp B, `price`, `stale` and `brk` (true: leave
+`uni`: `only` (codes of stocks, [] for all), `idx sec ind grp` (lists, [] for all; sectors and industries together are the stocks of any of them, and an industry of a chosen sector narrows that sector: Energy with Coal is coal alone, Infrastructures with Banks is both; every other list narrows further), `cap` [from, to] in Rp T, `adv` in Rp B, `price`, `stale` and `brk` (true: leave
 those stocks out), `liquid`, `radar_day` (how many result days before the Radar's newest its lists are read: 0 the
 newest; the prices and conditions stay of the newest day) and `radar` {list: pick}. A pick is `{l, near?, run?}`: `l` the level; `near` true for the near misses (one condition short, and not found the
 result day before) in place of the stocks found; `run` `"2"` to `"99"` for those found that many result days in a row or more, `"new"` for their first day, `""` for any number, and none with `near`. A level
@@ -78,7 +78,7 @@ and `alone`: the part the fewest stocks meet by itself), `ask` `{question, choic
 `stock` `{note, stock, about}` (`src/about.ts`: the presets and Radar lists the stock is in, with how many stocks are, those it is one condition short of, its patterns, the signals of its newest day, and its figures at the edge of the market, 5% on either side; what few stocks have comes first), `cannot` `{missing, note}`, `unread` (two answers that could not be read).
 A stock that is not in the table is asked back by the service itself with the nearest codes (`ask`), without a second call. `selected`, at most 600 characters: text a person chose in the conversation, said to the model before the question. A turn may be `{q, stock, ask?}`: an answer about a stock, or its days. Limits: 10 questions a minute of one owner (429 `RATE_LIMITED`), the
 day's cost (429 `ASK_BUDGET`, `SCREENER_TABLE_ASK_USD`). The model's own failures are 424, with words for the person: `MODEL_KEY`, `MODEL_BUSY`, `MODEL_TIMEOUT` (60 s in all), `MODEL_UNREACHABLE`, `MODEL_REFUSED`, and `ASK_DISABLED` without a key.
-`POST /v1/ask/days` `{stock, ask}` gives the days of an ask made elsewhere, no model.
+The same question (letters and spaces apart), after the same turns, about the same table is read by the model once: `by.tries` 0 and `by.usd` 0 then, and nothing of the minute's ten is taken. An answer not there after 6 s is asked for once more, of the same model, and the first is taken: `by.level` says with which reasoning. `GET /v1/ask/names` is what a person chooses from with @: `[kind, name, a word about it, other names it is found by]` of every stock (the most traded first), sector, industry, index, group, Radar list, preset, indicator, candle, chart pattern and broker (`src/names.ts`). A question holds them as `@name`; the service finds them again and tells the model what each one is. `POST /v1/ask/days` `{stock, ask}` gives the days of an ask made elsewhere, no model.
 A question is neither kept nor logged; the log has its kind, model, time, tokens and cost.
 
 Rules:

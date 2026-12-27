@@ -1,4 +1,5 @@
 /* What an answer looks like, as text: no DOM and no request here (tests/view.test.ts). The words of a condition are the service's; the sentences around it are in the language of the question. */
+import { named, type Kind, type Name, type Named } from './names.ts';
 import { cls, int, num, pct, price, rp } from '../../shared/fmt.ts';
 import { orderRows, sortClick, sortMark, sortNote, type SortKey } from '../../shared/table-sort.ts';
 import { PBY, STAGES, glyph } from '../../pattern_scan/src/model.ts';
@@ -165,8 +166,19 @@ export function forScreener(s: Screen): { name: string; conds: Ask['conds']; uni
   return { name: 'From a question', conds, uni: s.ask.uni, logic: fits ? 'all' : s.ask.logic, need: s.ask.need };
 }
 
+/* ---- what is chosen with @ (names.ts) ---- */
+const KINDS: Record<Exclude<Kind, 'stock'>, string> = { sector: 'Sector', industry: 'Industry', index: 'Index', group: 'Group', radar: 'Radar list', preset: 'Preset', indicator: 'Indicator', candle: 'Candle', pattern: 'Chart pattern', broker: 'Broker' };
+type Logo = (t: string) => string | null;
+/** a row of the list an @ opens; a stock has its logo, and nothing else has an icon (the user 2026-12-27: "selain saham, gak usah pake icon") */
+export const nameRow = ([k, n, more]: Name, logo: Logo) => `${k === 'stock' ? face(n, logo(n)) : '<i class="nf"></i>'}<b>${esc(n)}</b><small>${esc(more)}</small>${k === 'stock' ? '' : `<em>${KINDS[k]}</em>`}`;
+const parts = (q: string, xs: readonly Named[], pill: (x: Named, text: string) => string) => { let out = '', at = 0; for (const x of xs) { if (x.at < at) continue; const end = x.at + 1 + x.n.length; out += esc(q.slice(at, x.at)) + pill(x, q.slice(x.at + 1, end)); at = end } return out + esc(q.slice(at)) };
+/** a question as it is shown: each name chosen a pill that starts with the stock's logo, or with its @; until the list is read, the codes of stocks */
+export const asked = (q: string, names: readonly Name[] | null, logo: Logo): string => parts(q, names ? named(q, names) : [...q.matchAll(/(?<![^\s(,.])@([A-Z]{2,6})\b/g)].map(m => ({ at: m.index, k: 'stock' as const, n: m[1] })), (x, t) => `<span class="tk${x.k === 'stock' ? '' : ' nl'}">${x.k === 'stock' ? face(x.n, logo(x.n)) : '<i>@</i>'}${esc(t)}</span>`);
+/** the same under the field a question is written in: every letter where the field has it, the logo in the place of the @ */
+export const dressed = (q: string, xs: readonly Named[], logo: Logo): string => parts(q, xs, (x, t) => `<span class="tp${/\s|^$/.test(q[x.at + 1 + x.n.length] ?? '') ? '' : ' r0'}${x.k === 'stock' ? '' : ' nl'}"><span>@${x.k === 'stock' ? face(x.n, logo(x.n)) : ''}</span>${esc(t)}</span>`) + '\u200b';
+
 /* ---- questions to go on with ---- */
-export const FIRST = ['Bullish flag di 4 jam dan RSI harian di bawah 60', 'RSI di bawah 55 dan asing beli minimal 3 hari berturut-turut', 'Saham bank yang RSI-nya di bawah rata-rata saham bank', '10 saham dengan net buy asing terbesar minggu ini', 'Saham yang polanya bagus'];
+export const FIRST = ['Bullish flag di 4 jam dan RSI harian di bawah 60', 'RSI di bawah 55 dan asing beli minimal 3 hari berturut-turut', 'Saham bank yang RSI-nya di bawah rata-rata saham bank', '10 saham dengan net buy asing terbesar minggu ini', 'Saham yang trade flow-nya mirip @BBCA'];
 /** what a person is likely to ask next of this answer */
 export function next(r: Reply): string[] {
   if (r.kind === 'ask') return []; if (r.kind === 'stock') return [`Saham yang trade flow-nya mirip ${r.stock}`, `Kapan frekuensi ${r.stock} melonjak?`]; if (r.kind === 'days') return [`${r.stock} muncul di filter mana saja?`]; if (r.kind !== 'screen') return FIRST.slice(0, 3); if (!r.answer.match) return []; /* nothing to narrow */ const cs = r.ask.conds, pat = cs.find(c => c.i.startsWith('cp_')), out: string[] = [];

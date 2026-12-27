@@ -25616,7 +25616,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (permanent):** a condition taken off or put back asks nothing: the old result is set back and "Screen now" stands under the conditions (the user's own change to the mockup); after it the answer says it was screened again and with how many conditions. What was taken off stays in sight and goes back with one press. The model is told what was taken off (`Turn.gone`, `chat.ts` `question()`), and the same screen asked again is told so by the page (`view.ts` `same()`). Where nothing matches, how many stocks each condition costs (`ask.ts` `loosen()`).
 - **Covers / does not cover:** every part of a screen, the Radar's lists and the ranking included. An edit made in the Screener page after "Open in Screener" is not known to the chat.
 - **Tests:** `view.test.ts`, `chat.test.ts`, `service.test.ts`; the page walked through on real figures with its requests counted (6 for 3 questions, 2 presses and "coba lagi"); the questions d1, d2, d8 and d9 of the trial, both levels right.
-- **Status:** on the branch, commit `d3ce45eaa`; tested by its author only.
+- **Status:** on the beta since 2026-12-27 09:41 UTC, commit `d3ce45eaa`; tested by its author only.
 - **Lesson:** an action that can end in the same picture has to say that it ran.
 
 ### M1468 — The Screener cannot say "A or B, and C", "not", or "in any Radar list", and the AI sometimes changed such a question without a word (the user's pictures and 90 questions, 2026-12-27; the Radar's part fixed in `d3ce45eaa`, on the beta since `ea3d70621`, 2026-12-27; the rest open: UD932)
@@ -25627,7 +25627,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **General class:** a form that cannot hold what is asked, filled in all the same. The same in the Screener page itself, the alerts' conditions, and the Backtest's rules where they share the one logic; not in a question the form can hold, however many indicators it has (14 of the 15 with one indicator split in two or more were right; the other compares two figures).
 - **Solution (permanent), the Radar:** `uni.radar_min` says in how many of the lists chosen a stock must be; the model has it, with one entry "any" for all the lists; the Screener's Radar menu has it as "Every list / Any list". Questions d3 to d7 and d10 of the trial, both levels right.
 - **Proposed, not built, the rest:** the form learns the other things (UD932), so the words can be kept; the note is no longer the only guard. Put off by the user ("Mockup dulu saja").
-- **Status:** the Radar's part on the branch, commit `d3ce45eaa`, tested by its author only; the rest open (EXEC.md UD932).
+- **Status:** the Radar's part on the beta since 2026-12-27 09:41 UTC, commit `d3ce45eaa`, tested by its author only; the rest open (EXEC.md UD932).
 - **Lesson:** test a reader of questions with what its form cannot hold, not only with what it can.
 
 ### M1469 — `main` red after the AI Screener's deploy: three checks every page is held to had not been run for the new page (found 2026-12-27 by CI on `82e2aad83`; fixed in `77a00b48c`, on the beta since `ea3d70621`, 2026-12-27)
@@ -25636,7 +25636,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Verified root cause (the logs):** (1) `ai_screener/src/main.ts` did not import `shared/table-rove.ts`, so its table was as many Tab stops as rows; it had arrow keys of its own. (2) `shared/import-walk.mjs`, which three suites walk every page with, could not resolve Vite's `?raw` (the models' logos). (3) The beta's menu has one lab tab more and runs past 720 px on the Monitor: it scrolls, as it is made to; the test had the number of tabs of 19 December in it.
 - **General class:** a check over every page that a new page's own tests do not name, so a targeted run leaves it out. The same can meet the next page, and the next lab tab.
 - **Solution (permanent):** the page imports the shared module and has no keys of its own; the walk reads Vite's suffixes (`?raw`, `?url`, `?inline`) as the file they name; the test asks for scrolling under 700 px and leaves 720 px to the number of lab tabs. `reference/new-page.md` names the checks every page is held to.
-- **Status:** on the branch; the browser test runs in CI alone (it needs PostgreSQL); tested by its author only.
+- **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
 ### M1471 — Feature 02 takes 17 minutes of every round because its delete reads the whole 15 GB table (found 2026-12-27 in the round `75a363d8`, the first with `FEATURE_BATCH_MODE=ON`; the figures it writes are right; fixed in `d0045925f`, migration `20261227_040`, applied 2026-12-27 (`36418d1c0`); tested by its author only)
