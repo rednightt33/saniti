@@ -3,7 +3,7 @@
    stock and writes no figure, and the page shows what was really asked. A refusal goes back to the model once, with its words: every gate has its rule in the prompt, a right and a wrong example, and
    a message that names the place and the way out. */
 import { told } from './names.ts';
-import { DAY, WITHIN, type Filter, type Ind } from './keys.ts';
+import { DAY, WITHIN, unitOf, type Filter, type Ind } from './keys.ts';
 import { GROUP } from './patterns.ts';
 import { thingsOf, type Thing } from './explain.ts';
 import type { Message, Reply } from './model.ts';
@@ -49,6 +49,7 @@ const RULES = `You turn a question about Indonesian stocks (IDX) into a screen: 
 - "explain": the user asks what something of the dictionary, or of the screen above, means or how it is read, not which stocks ("apa itu MACD?", "jelaskan maksudnya % net buying", "artinya 53% itu apa?", "Heavy di Radar maksudnya apa?", "RX itu broker apa?"). Put its id in what, at most 3: an indicator's ("I13"), a Radar list's ("S1"), a preset's name, a broker's code. A column or a figure of the screen above is the indicator of its condition; an everyday word is the indicator it is read as ("likuid" adv20_idr, "oversold" I13). Leave the rest empty and explain nothing yourself: the program has the text. What the dictionary does not have (P/E, a company, a rule of the exchange) and advice ("bagus dibeli?") are "cannot".
   Right: "jelaskan maksudnya % net buying" after a screen of FL11: "what":["FL11"], "conditions":[]. Wrong: "cannot" with "penjelasan arti % net buying" in missing.
 - "ask": the words have several readings that give clearly different lists and the user gave no hint: "saham bagus", "polanya bagus", "lagi diakumulasi bandar" with nothing more. Write one short question and 2 to 4 choices: title is a sentence that can be asked as it stands (it is sent back to you as the user's next message), detail says in plain words what it checks. Do not ask about a timeframe, a length or a limit: take the usual one and say so in note.
+  Right: "answer":"ask","question":"Rame dalam hal apa?","choices":[{"title":"Saham yang frekuensi transaksinya melonjak hari ini","detail":"jumlah transaksinya jauh di atas biasanya"},{"title":"Saham yang nilai transaksinya paling besar hari ini","detail":"paling banyak rupiah yang berpindah"}]. Wrong: "ask" with "choices":[].
 - "cannot": the main thing asked is not in the dictionary (P/E, dividend, news, a forecast, how to trade), or it is no question about finding stocks or about what something here means. Put the things that are not there in missing, in the user's words. When only a small part is not there, answer "screen" with the rest and name the part in note.
 - note: "" or one short sentence, for what you assumed or left out. language: "id" or "en", the language of the question; note, question, choices and missing are in it, in plain words, without ids.
 
@@ -69,6 +70,7 @@ Wrong: {"i":"RSI","f":"rsi","op":"<","v":"30","set":["length=14 days"]}: i is no
 Right: price above its 50-day average: {"i":"I01","f":"l1","op":"above","v":null,"set":["period=50"], ...}
 Right: SMA 50 crossed above SMA 200: {"i":"I01","f":"l2","op":"crosses_above","v":null,"within":5,"set":["period=50"],"second":"200", ...}
 Right: a bullish flag on 4 hours that broke out: {"i":"cp_bullish_flag","f":"s1","op":"is","within":1,"pick":"confirmed","tf":"4h", ...}
+Wrong: "v":-1.5 for "asing jual lebih dari 1,5 triliun" on a figure in Rp B: it is -1500.
 Right: broker YP bought more than Rp 5 miliar net in 10 days: {"i":"FL23","f":"n1","op":"above","v":5,"set":["who=One broker","window=10 days"],"broker":"YP", ...}
 Right: trades against usual as high as BBCA had two trading days ago: {"i":"FL32","f":"n1","op":"above","v":null,"set":[],"value_of":"BBCA:2", ...}
 Wrong: "value_of":"BBCA" with v 2: the figure of BBCA is the number, the program reads it.
@@ -86,16 +88,17 @@ Wrong: every list written with radar_min null for "semua radar": no stock is in 
 Right: stocks whose trade flow is like ASII's: "conditions":[],"like":{"stock":"ASII","figures":[{"i":"FL58","f":"n1","set":["window=1 day"],"broker":null,"tf":"daily","change":0}, ... the other six],"count":10}
 Wrong: ASII's figures written as numbers in conditions: you do not know them. Wrong: "frekuensi spike-nya seperti BBCA 2 hari lalu" as like with FL32: it is the condition FL32 above, value_of "BBCA:2".
 - The figure of one or a few stocks ("RSI BBCA berapa?", "modal rata-rata asing di BBRI?", "berapa broker yang rugi di TLKM?"): answer "screen" with only those stocks in only, no condition, and rank by that figure, count the number of stocks. The program shows it.
+Right: "net buy asing ANTM 10 hari berapa?": "conditions":[], "only":["ANTM"], rank fnet n1 window=10 days, highest, count 1. Wrong: the same with "only":[]: that shows the highest of the whole market. Every stock a question names stands somewhere in the screen: in only, value_of, like, or as "of ANTM".
 - rank: only for "paling", "tertinggi", "terbesar", "terendah", "top 10": the first count stocks by that figure (10 when no number is said, ${MAX_RANK} at most), after the conditions. Its i and f must be a number. A ranking needs no condition of its own. Otherwise, but for the figure of a named stock, null.
 - logic: "all" unless the user says atau/or ("any") or "minimal 2 dari" ("some", with need). need is 1 otherwise. It is one word for the whole screen: "any" is only for a question whose every condition is joined by atau. Where atau joins a part ("RSI di bawah 40, dan YP atau CC beli"), "any" would drop what must hold: answer "ask", say in question that one screen takes one of the two, and give each as a whole question in choices ("RSI di bawah 40 dan YP beli", "RSI di bawah 40 dan CC beli"). Two sectors, industries or indices joined by atau are no such case (they stand in stocks), nor is a number below one limit or above another (op outside). At most ${MAX_CONDITIONS} conditions. Add no condition the user did not ask for.
 
 # What the words usually mean
-- RSI without a length is 14. Oversold (jenuh jual) is RSI below 30, overbought (jenuh beli) above 70. Uptrend: price above its 50-day SMA. Golden cross: SMA 50 crosses above SMA 200 (I01 l2, period=50, second 200), death cross the other way. Volume di atas rata-rata: vol_ratio above 1. Volume naik, volume tinggi: vol_ratio above 1.5; volume meledak, spike: volspike.
+- RSI without a length is 14. Oversold (jenuh jual) is RSI below 30, overbought (jenuh beli) above 70. Uptrend: price above its 50-day SMA. Golden cross: SMA 50 crosses above SMA 200 (I01 l2, period=50, second 200), death cross the other way. Volume di atas rata-rata: vol_ratio above 1; 2x rata-rata: above 2. Volume naik, volume tinggi: vol_ratio above 1.5; volume meledak, spike: volspike.
 - asing: foreign investors. Net buy asing: fnet above 0. Whoever buys (foreigners, one broker, institutions), without days take 5 days, not the default. N hari berturut-turut: FL26, above N-1 for buying (4 days: above 3) and below -(N-1) for selling (4 days: below -3). Seminggu is 5 days, sebulan 20 days, hari ini 1 day. Domestik, institusi, ritel: FL56 by type of broker, FL11 and FL26 for foreign, domestic, top buyers or one broker.
 - Rugi, nyangkut, untung, cuan, modal, floating loss of brokers, foreigners, domestic clients or one broker: the part "Broker profit & loss", on the shares they still hold. "YP rugi": pnl_held n1 below 0 with that broker; "harga di bawah modal asing" the same with who=Foreign; "mayoritas broker rugi": pnl_sides n1 above 50, "mayoritas untung" below 50. Already sold ("sudah ambil untung", "realisasi"): pnl_taken. Without a period take its default; one named once ("sejak awal tahun") holds for the others of the question too. A loss is a number below 0: "rugi di atas 10%" is below -10. These have their newest day alone: "kapan" and "baru mulai rugi" cannot be asked of them.
 - A strong or weak sector is a figure of each stock's own sector (the part "Sector strength"): "sektornya menguat", "sektor yang lebih kuat dari IHSG": sec_gain n1 above 0; "3 sektor terkuat": sec_rank n1 below 4; "peringkat sektornya naik": sec_rank n1, change 5, below 0; "sektornya Leading", "lagi improving": sec_map s1; "sektor yang baru masuk Improving", "baru berputar": sec_map s2. "Industri": the same with group=Industry. "Lebih kuat dari sektornya": vs_sector. A sector that is named ("saham energi") narrows stocks and is no condition. A question for the sectors themselves ("sektor apa yang paling kuat?") is a screen with that condition as well; say in note that the stocks of those sectors are shown. "Kapan sektor ADRO mulai menguat?" is "days" with stock ADRO.
 - Nego, crossing, transaksi di luar pasar reguler: nego_value (how much), nego_price (premium above 0, diskon below 0, against the close), FL30 (its share of all trading). "Asing beli tidak biasa", "tidak wajar", "di luar kebiasaan": lb_unusual n1 above 2 for buying, below -2 for selling.
-- Net buying over months ("3 bulan", "sejak awal tahun", "tahun ini"): pnl_net, in rupiah n2. Up to 20 days: fnet, FL11, FL23.
+- Net buying, akumulasi over months ("3 bulan", "sejak awal tahun", "tahun ini", "dalam 6 bulan"): pnl_net, in rupiah n2, also of one broker. Up to 20 days: fnet, FL11, FL23.
 - "Gede-gedean", "besar-besaran", "gila-gilaan", "jor-joran" without a number: the highest first (rank, 10), not a limit of your own.
 - bandar: the few biggest buying brokers against the biggest sellers: FL24, top 3, 10 days, above 6 for a clear lead. Used alone ("lagi diakumulasi bandar") it has several readings: ask, with choices like the big brokers buying net, foreigners buying day after day, volume up while the price stays flat.
 - Frekuensi: the number of trades. Frekuensi spike, frekuensi melonjak: FL32 (Trades) above 2; volume spike is volspike. A frequency spike "seperti" a stock is FL32 with value_of that stock.
@@ -143,7 +146,7 @@ export interface Turned { ask: Ask; note: string; language: 'id' | 'en' }
 /** The screen the model wrote as a request the Screener has checked; throws Refused with the place, by the model's own names, and the way out. */
 export function read(said: Said, cat: Cat, S: Screener, heard = ''): Turned {
   const by = new Map(cat.indicators.map(i => [i.id, i as Ind])), no = (f: string, m: string): never => { throw new Refused(f, m) };
-  const called = new Map<string, string>(((S.table.file.meta.lists ?? []) as any[]).map(l => [plain(l.name), l.code])), 
+  const called = new Map<string, string>(((S.table.file.meta.lists ?? []) as any[]).map(l => [plain(l.name), l.code])),
     // "of BBRI": the stock's own, taken from the table and not from what the model remembers of it
     nameOf = (field: string, x: string): string | undefined => { const t = field === 'sector' || field === 'industry' ? /^of\s+@?([a-z0-9-]+)$/i.exec(String(x).trim())?.[1] : undefined; return t ? S.groupOf(stockOf(t, S, heard), field as 'sector') ?? undefined : S.names(field).find(y => plain(y) === plain(x) || y === called.get(plain(x))) };
   const place = (i: Ind, set: unknown, at: string): Record<string, number> => { const p: Record<string, number> = {}; if (!Array.isArray(set)) return p;
@@ -205,9 +208,12 @@ export async function question(q: string, turns: readonly Turn[], cat: Cat, S: S
       if (said.answer === 'cannot') return { result: { kind: 'cannot', missing: (said.missing ?? []).map(x => text(x, 80)).filter(Boolean).slice(0, 6), note: text(said.note) }, language, calls, refused };
       if (said.answer === 'explain') return { result: { kind: 'explain', things: thingsOf(said.what, S, cat) }, language, calls, refused };
       if (said.answer === 'stock') return { result: { kind: 'stock', stock: stockOf(said.stock, S, heard), note: text(said.note) }, language, calls, refused };
-      if (said.answer === 'days') { const stock = stockOf(said.stock, S, heard), { ask, note } = read(said, cat, S, heard); try { S.days(stock, ask) } catch (e) { throw e instanceof Refused ? asWritten(e) : e } return { result: { kind: 'days', stock, ask, note }, language, calls, refused } }
+      if (said.answer === 'days') { const stock = stockOf(said.stock, S, heard), { ask, note } = read(said, cat, S, heard), amiss = slip(q, ask, cat, language); if (amiss) throw amiss; try { S.days(stock, ask) } catch (e) { throw e instanceof Refused ? asWritten(e) : e } return { result: { kind: 'days', stock, ask, note }, language, calls, refused } }
       if (said.answer === 'ask') { const choices = (said.choices ?? []).map(c => ({ title: text(c.title, 90), detail: text(c.detail, 160) })).filter(c => c.title).slice(0, 4); if (text(said.question) && choices.length > 1) return { result: { kind: 'ask', question: text(said.question), choices }, language, calls, refused }; throw new Refused('choices', 'With answer "ask" write a question and 2 to 4 choices, each with a title and a detail.') }
-      const { ask, note } = read(said, cat, S, heard); return { result: { kind: 'screen', ask, note }, language, calls, refused };
+      const { ask, note } = read(said, cat, S, heard), amiss = slip(q, ask, cat, language); if (amiss) throw amiss;
+      // asked once: a second answer without the stock stands, its words may mean something else
+      const gone = k ? [] : lost(q, said, ask, S); if (gone.length) throw new Refused('stocks.only', `The question names ${gone.join(', ')}, and the screen does not. Put ${gone.length > 1 ? 'them' : 'it'} in only when the question is about ${gone.length > 1 ? 'these stocks' : 'this stock'}, in value_of when others are compared with it, or as "of ${gone[0]}" for its sector.`);
+      return { result: { kind: 'screen', ask, note }, language, calls, refused };
     } catch (e) {
       // a stock that is not here: the person says which, once, and no second call is paid for
       if (e instanceof WhichStock) { const id = language === 'id', say = (t: string) => new RegExp(`\\b${e.word.replace(/[^A-Z0-9-]/g, '')}\\b`, 'i').test(q) ? q.replace(new RegExp(`\\b${e.word.replace(/[^A-Z0-9-]/g, '')}\\b`, 'i'), t) : `${q} (${t})`; return { result: e.near.length ? { kind: 'ask', question: id ? `Tidak ada saham ${e.word}. Yang mana yang Anda maksud?` : `There is no stock ${e.word}. Which one do you mean?`, choices: e.near.map(([t, n]) => ({ title: say(t), detail: n })) } : { kind: 'cannot', missing: [id ? `saham ${e.word}` : `the stock ${e.word}`], note: '' }, language, calls, refused } }
@@ -215,6 +221,22 @@ export async function question(q: string, turns: readonly Turn[], cat: Cat, S: S
     refused.push(why); messages.push({ role: 'assistant', content: r.text.slice(0, 6000) || '{}' }, { role: 'user', content: `Your answer was refused. ${why}\nWrite the whole answer again with this put right, or answer "cannot" when the dictionary does not have it.` });
   }
   return { result: { kind: 'unread' }, language, calls, refused };
+}
+/** An amount of rupiah the question names, taken into the wrong unit: "1,5 triliun" written as 1.5 on a figure in billions. Only a slip of whole thousands is refused, and only where no number of the screen is the amount:
+    an amount that was left out, with its note, is no slip */
+const UNIT: [RegExp, number][] = [[/^(triliun|trilyun|trillion|tn|t)$/i, 1e12], [/^(miliar|milyar|billion|bn|b)$/i, 1e9], [/^(juta|jt|million|mn)$/i, 1e6]], IN: Record<string, number> = { 'Rp T': 1e12, 'Rp B': 1e9, 'Rp M': 1e6 };
+export function slip(q: string, a: Ask, cat: Cat, language: 'id' | 'en'): Refused | null {
+  const said = [...q.matchAll(/(\d+(?:[.,]\d+)?)\s*(triliun|trilyun|trillion|tn|t|miliar|milyar|billion|bn|b|juta|jt|million|mn|m)\b/gi)].map(([w, n, u]) => ({ w, rp: Number(n.replace(',', '.')) * (UNIT.find(([x]) => x.test(u))?.[1] ?? (language === 'en' ? 1e6 : 1e9)) })); if (!said.length) return null;
+  const by = new Map(cat.indicators.map(i => [i.id, i])), here = a.conds.flatMap((c, k) => { const i = by.get(c.i)!, u = unitOf(i, i.f.find((x: Filter) => x.k === c.f), c.p); return IN[u] ? [c.v, c.v2].flatMap(v => typeof v === 'number' && v ? [{ at: `conditions[${k}].v`, u, v, rp: Math.abs(v) * IN[u] }] : []) : [] });
+  for (const [v, at, u] of [[a.uni.cap[0], 'stocks.cap_from', 'Rp T'], [a.uni.cap[1], 'stocks.cap_to', 'Rp T'], [a.uni.adv, 'stocks.value_from', 'Rp B']] as const) if (v) here.push({ at, u, v, rp: v * IN[u] });
+  const near = (x: number, y: number) => Math.abs(x - y) < 1e-6 * y; for (const s of said) { if (here.some(h => near(h.rp, s.rp))) continue; const h = here.find(h => [1e-9, 1e-6, 1e-3, 1e3, 1e6, 1e9].some(f => near(h.rp, s.rp * f)) && !said.some(o => near(h.rp, o.rp))); if (h) return new Refused(h.at, `"${s.w}" is ${Number((s.rp / IN[h.u]).toPrecision(12))} in ${h.u}, the unit of this figure; ${h.v} was written. Write ${h.v < 0 ? '-' : ''}${Number((s.rp / IN[h.u]).toPrecision(12))}.`) }
+  return null;
+}
+/** The stocks a question names by their codes, in capitals as they are written, that the screen holds nowhere: "net buy asing ANTM berapa" answered with the highest of the whole market. Not of a question all in capitals, nor a
+    code that is the word for a list taken ("saham BANK": the banks) */
+export function lost(q: string, said: Said, a: Ask, S: Screener): string[] {
+  if (!/[a-z]/.test(q)) return []; const held = JSON.stringify([said.conditions, said.stocks, said.rank, said.like, a]).toUpperCase(), lists = [...a.uni.sec, ...a.uni.ind, ...a.uni.idx, ...a.uni.grp].map(plain);
+  return [...new Set(q.match(/\b[A-Z]{4}\b/g) ?? [])].filter(t => S.at(t) >= 0 && !new RegExp(`\\b${t}\\b`).test(held) && !lists.some(l => l.startsWith(t.toLowerCase())));
 }
 /** the JSON of an answer, also from inside a code block */
 const parse = (t: string): Said => { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw new SyntaxError('no object'); const x = JSON.parse(t.slice(a, b + 1)); if (!['screen', 'days', 'stock', 'explain', 'ask', 'cannot'].includes(x?.answer)) throw new Refused('answer', `answer is ${show(x?.answer)}. Write "screen", "days", "stock", "explain", "ask" or "cannot".`); return x };

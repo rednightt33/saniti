@@ -2,14 +2,14 @@
    model's own names with the way out, tried once more, and never more than that. */
 import { proper } from '../src/names.ts';
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { test } from 'node:test';
-import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, question, read, systemPrompt, tell, type Said } from '../src/chat.ts';
+import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, question, read, systemPrompt, lost, slip, tell, type Said } from '../src/chat.ts';
 import { MODELS, ModelError, callModel, callSoon, type Message, type Reply } from '../src/model.ts';
 import { withPatterns } from '../src/patterns.ts';
 import { nearly, Refused, Screener } from '../src/screen.ts';
 
 const cat = withPatterns(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../catalog.json'), 'utf8'))) as any, day = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../src/series.json'), 'utf8')).day, frame = { through: '2026-12-23', per_year: 1765, window: 1500 };
 const rows = [['AAAA', 'Financials', 'Banks', ['LQ45', 'IDX30'], ['PRAJOGO-PANGESTU']], ['BBBB', 'Energy', 'Coal', ['LQ45'], []], ['CCCC', 'Properties & Real Estate', 'Real Estate Management & Development', [], []]].map(([ticker, sector, industry, indices, groups]) => ({ ticker, name: ticker, sector, industry, indices, groups, remarks: [] }));
-const S = new Screener({ file: { id: 'names', meta: { rows, same: {}, waiting: {}, empty: [], day, frames: { '4h': frame, '1h': frame, '15m': frame }, brokers: [{ code: 'YP', name: 'Broker YP' }], lists: [{ kind: 'KONGLO', code: 'PRAJOGO-PANGESTU', name: 'Prajogo Pangestu' }] } }, at: new Map(rows.map((r, k) => [r.ticker, k])), keys: () => cat.indicators.map((i: any) => `${i.id}.n1`), read: () => null } as any, cat);
+const S = new Screener({ file: { id: 'names', meta: { rows, same: {}, waiting: {}, empty: [], day, frames: { '4h': frame, '1h': frame, '15m': frame }, brokers: [{ code: 'YP', name: 'Broker YP' }], lists: [{ kind: 'KONGLO', code: 'PRAJOGO-PANGESTU', name: 'Prajogo Pangestu' }] } }, at: new Map(rows.map((r, k) => [r.ticker, k])), keys: () => cat.indicators.map((i: any) => `${i.id}.n1`), width: () => 21, read: () => null } as any, cat);
 const C = (x: Record<string, unknown>) => ({ i: 'I13', f: 'n1', op: 'below', v: 30, v2: null, within: null, set: [], broker: null, second: null, pick: null, tf: 'daily', change: 0, average_of: null, ...x }), none = { sectors: [], industries: [], indices: [], groups: [], cap_from: null, cap_to: null, value_from: null, price_from: null, radar: [] };
 const said = (x: Record<string, unknown> = {}): Said => ({ answer: 'screen', language: 'id', note: '', logic: 'all', need: 1, conditions: [], stocks: none, rank: null, what: [], question: '', choices: [], missing: [], ...x }) as any, get = (x: Record<string, unknown>) => read(said(x), cat, S).ask;
 const no = (x: Record<string, unknown>, field: string, words: RegExp) => { try { get(x) } catch (e) { assert.ok(e instanceof Refused, String(e)); assert.equal(e.field, field, e.message); assert.match(e.message, words); return } assert.fail(`${field} was taken`) };
@@ -51,6 +51,24 @@ test('the sector or the industry of a stock is the table\'s own, also as the ave
   assert.deepEqual(get({ conditions: [C({})], stocks: { ...none, sectors: ['of BBBB'] } }).uni.sec, ['Energy']); assert.deepEqual(get({ conditions: [C({})], stocks: { ...none, industries: ['of @aaaa', 'Coal'] } }).uni.ind, ['Banks', 'Coal']); assert.deepEqual(get({ conditions: [C({ v: null, average_of: 'industry:of AAAA' })] }).conds[0].avg, { k: 'ind', n: 'Banks' });
   assert.throws(() => get({ conditions: [C({})], stocks: { ...none, sectors: ['of ZZZZ'] } }), WhichStock); no({ conditions: [C({})], stocks: { ...none, indices: ['of BBBB'] } }, 'stocks.indices[0]', /There is no "of BBBB"/);
 });
+test('an amount taken into the wrong unit is refused with the number to write; one that is right, left out or no amount is not', () => {
+  const at = (q: string, x: Record<string, unknown>, language: 'id' | 'en' = 'id') => slip(q, get(x), cat, language), net = (v: number) => ({ conditions: [C({ i: 'fnet', op: 'below', v })] }), cap = (from: number) => ({ conditions: [C({})], stocks: { ...none, cap_from: from } });
+  assert.match(at('asing jual lebih dari 1,5 triliun', net(-1.5))!.message, /"1,5 triliun" is 1500 in Rp B, the unit of this figure; -1.5 was written. Write -1500/); assert.equal(at('asing jual lebih dari 1,5 triliun', net(-1.5))!.field, 'conditions[0].v'); assert.equal(at('asing jual lebih dari 1,5 triliun', net(-1500)), null);
+  assert.match(at('market cap di atas 500 miliar', cap(500))!.message, /is 0.5 in Rp T/); assert.equal(at('market cap di atas 500 miliar', cap(.5)), null);
+  // M is miliar in an Indonesian question, million in an English one
+  assert.equal(at('net asing > 10 M', net(10)), null); assert.match(at('net asing > 10 M', net(.01))!.message, /is 10 in Rp B/); assert.equal(at('foreign net above 500M', net(.5), 'en'), null); assert.match(at('foreign net above 500M', net(500), 'en')!.message, /is 0.5 in Rp B/);
+  // left out, of another figure, or two amounts of which one is the other's thousandfold
+  assert.equal(at('laba di atas 1 triliun, RSI di bawah 30', { conditions: [C({})] }), null); assert.equal(at('RSI di 15m', { conditions: [C({ v: 15 })] }), null); assert.equal(at('net asing di atas 1 miliar, market cap di atas 1 triliun', { conditions: [C({ i: 'fnet', op: 'above', v: 1 })], stocks: { ...none, cap_from: 1 } }), null);
+});
+test('a stock the question names and the screen holds nowhere is asked for once; a second answer without it stands', async () => {
+  const at = (q: string, x: Record<string, unknown>) => lost(q, said(x), get(x), S), rank = { ...C({ i: 'fnet' }), order: 'highest', count: 1 };
+  assert.deepEqual(at('net buy asing BBBB berapa?', { rank }), ['BBBB']); assert.deepEqual(at('net buy asing BBBB berapa?', { rank, stocks: { ...none, only: ['BBBB'] } }), []); assert.deepEqual(at('RSI di bawah AAAA', { conditions: [C({ v: null, value_of: 'AAAA' })] }), []); assert.deepEqual(at('sesektor dengan BBBB, RSI di bawah 30', { conditions: [C({})], stocks: { ...none, sectors: ['of BBBB'] } }), []);
+  // capitals throughout, no stock of ours, small letters
+  assert.deepEqual(at('SAHAM AAAA RSI DI BAWAH 30', { conditions: [C({})] }), []); assert.deepEqual(at('MACD dan LQ45, ZZZZ, aaaa', { conditions: [C({})] }), []);
+  const sent: any[] = [], answers = [said({ rank }), said({ rank, stocks: { ...none, only: ['BBBB'] } })], ask = (xs: any[]) => question('net buy asing BBBB berapa?', [], cat, S, async m => { sent.push(m); return { text: JSON.stringify(xs[sent.length - 1]), cut: false, ms: 1, tokens: { in: 1, cached: 0, out: 1 }, usd: 0, provider: '' } });
+  let r = await ask(answers); assert.equal(r.calls.length, 2); assert.match(r.refused[0], /stocks.only: The question names BBBB, and the screen does not/); assert.deepEqual((r.result as any).ask.uni.only, ['BBBB']);
+  sent.length = 0; r = await ask([answers[0], answers[0]]); assert.equal(r.result.kind, 'screen'); assert.equal(r.calls.length, 2);
+});
 test('sectors and industries together are the stocks of any of them; an industry narrows its own sector', () => {
   const rows = [['A', 'Financials', 'Banks'], ['B', 'Financials', 'Insurance'], ['C', 'Infrastructures', 'Toll roads'], ['D', 'Energy', 'Coal'], ['E', 'Energy', 'Oil'], ['F', 'Industrials', 'Holding'], ['G', 'Energy', 'Holding']].map(([ticker, sector, industry]) => ({ ticker, sector, industry })), of = (sec: string[], ind: string[]) => { const f = (Screener.prototype as any).trades.call({ rows }, sec, ind); return rows.filter(f).map(r => r.ticker).join('') };
   assert.deepEqual([of([], []), of(['Financials'], []), of([], ['Coal', 'Banks'])], ['ABCDEFG', 'AB', 'AD']);
@@ -69,7 +87,7 @@ test('a stock by its code, by the letters its company is called by, or asked abo
 test('the dictionary holds every indicator, every list and nothing a person did', () => {
   // an indicator the table has no figure of (its file was not published) is told as not in the data, not offered
   { const less = Object.assign(Object.create(Object.getPrototypeOf(S)), S, { has: (id: string) => !id.startsWith('pnl_') }) as Screener, x = dictionary(cat, less); assert.ok(!x.includes('\npnl_held | ') && !x.includes('## Broker profit & loss') && x.includes(' | Profit or loss on shares held')); assert.ok(x.includes('\nFL20 | ')) }
-  const d = dictionary(cat, S), p = systemPrompt(cat, S); for (const i of cat.indicators) assert.ok(d.includes(`\n${i.id} | `), i.id); for (const w of ['Banks', 'PRAJOGO-PANGESTU', 'LQ45', 'YP Broker YP', 'P/E', 'S6D | ']) assert.ok(d.includes(w), w); assert.ok(p.endsWith(d)); /* 60,000 before the eighteen of Broker P&L, Sector Analysis and the Leaderboard (UD943) */ assert.ok(p.length < 68_500, `${p.length} characters: every question pays for them`);
+  const d = dictionary(cat, S), p = systemPrompt(cat, S); for (const i of cat.indicators) assert.ok(d.includes(`\n${i.id} | `), i.id); for (const w of ['Banks', 'PRAJOGO-PANGESTU', 'LQ45', 'YP Broker YP', 'P/E', 'S6D | ']) assert.ok(d.includes(w), w); assert.ok(p.endsWith(d)); /* 60,000 before the eighteen of Broker P&L, Sector Analysis and the Leaderboard (UD943) */ assert.ok(p.length < 70_500, `${p.length} characters: every question pays for them`);
 });
 
 const reply = (x: unknown, more: Partial<Reply> = {}): Reply => ({ text: typeof x === 'string' ? x : JSON.stringify(x), cut: false, ms: 5, tokens: { in: 1, cached: 0, out: 1 }, usd: .001, provider: 'x', ...more });

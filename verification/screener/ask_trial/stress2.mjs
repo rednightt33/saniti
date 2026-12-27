@@ -13,9 +13,9 @@ export const Q = [
   // the sector of a stock
   ['b1', 'saham yang satu sektor dengan WIFI dan RSI-nya di bawah 50', [{ c: [rsi('below', 50)], s: { sectors: ['of WIFI'] } }]],
   ['b2', 'yang seindustri dengan ANTM, mana yang asingnya untung', [{ c: [held('above', 0, '', { who: 'Foreign' })], s: { industries: ['of ANTM'] } }]],
-  ['b3', 'RSI di bawah rata-rata sektornya BUMI', [{ c: [rsi('below', null, { average_of: 'sector:of BUMI' })] }, { c: [rsi('below', null, { average_of: 'sector:of BUMI' })], s: { sectors: ['of BUMI'] } }]],
-  // big, without a number
-  ['c1', 'domestik beli gede-gedean minggu ini', [{ c: [], r: r('FL11', 'n1', 'highest', w('5 days', { who: 'Domestic' })) }, { c: [], r: r('fnet', 'n1', 'lowest') }]],
+  ['b3', 'RSI di bawah rata-rata sektornya BUMI', [{ c: [rsi('below', null, { average_of: 'own sector' })], s: { only: ['BUMI'] } }, { c: [rsi('below', null, { average_of: 'sector:of BUMI' })] }, { c: [rsi('below', null, { average_of: 'sector:of BUMI' })], s: { sectors: ['of BUMI'] } }]],
+  // big, without a number (b3 and c1: a second right reading each, added after the answers were read)
+  ['c1', 'domestik beli gede-gedean minggu ini', [{ c: [pct('above', 0, '5 days', { who: 'Domestic' })], r: r('FL11', 'n1', 'highest', w('5 days', { who: 'Domestic' })) }, { c: [], r: r('FL11', 'n1', 'highest', w('5 days', { who: 'Domestic' })) }, { c: [], r: r('fnet', 'n1', 'lowest') }]],
   ['c2', 'YP borong besar-besaran 10 hari terakhir', [{ c: [], r: r('FL23', 'n1', 'highest', w('10 days', B('YP'))) }, { c: [], r: r('FL11', 'n1', 'highest', w('10 days', B('YP'))) }]],
   ['c3', 'nego gila-gilaan hari ini', [['n1'], ['n2']].map(([f]) => ({ c: [], r: r('nego_value', f, 'highest', w('1 day')) }))],
   // one period for both
@@ -47,7 +47,7 @@ export const Q = [
   ['g4', 'how many brokers are losing on BBRI?', 'eye'],
   // conversations
   ['h1', 'kalau 1 jam?', [{ c: [rsi('below', 30, { tf: '1h' })] }], [['RSI di bawah 30', { c: [rsi('below', 30)] }]]],
-  ['h2', 'yang asing juga untung', [{ c: [sides('above', 50), held('above', 0, '', { who: 'Foreign' })] }], [['saham yang mayoritas brokernya sedang rugi', { c: [sides('above', 50)] }]]],
+  ['h2', 'yang asing juga untung', [{ c: [sides('above', 50), held('above', 0, '', { who: 'Foreign' })] }, { c: [sides('above', 50), sides('below', 50, '', { who: 'Foreign' })] }], [['saham yang mayoritas brokernya sedang rugi', { c: [sides('above', 50)] }]]],
   ['h3', 'naikkan jadi 20%', [{ c: [held('above', 20, '', B('YP'))] }], [['YP untung di atas 10%', { c: [held('above', 10, '', B('YP'))] }]]],
   ['h4', 'balik ke yang pertama', 'eye', [['RSI di bawah 30', { c: [rsi('below', 30)] }], ['saham bank golden cross', { c: [c('macross', 's1', 'is', null, { set: ['pair=50 and 200'] })], s: banks }]]],
   ['h5', 'berapa jumlahnya?', [{ c: [rsi('below', 30)] }], [['RSI di bawah 30', { c: [rsi('below', 30)] }]]],

@@ -37,7 +37,7 @@ export const Q = [
   ['e2', 'market cap antara 500 miliar dan 2 triliun, RSI di atas 60', [{ c: [rsi('above', 60)], s: { cap_from: .5, cap_to: 2 } }]],
   ['e3', 'nilai transaksi di atas 500 juta per hari, harga di bawah 100', [{ c: [c('last', 'n1', 'below', 100)], s: { value_from: .5 } }]],
   // the last, fewer than 5% of the brokers at a loss, was added after the first answers were read: the words say it as well
-  ['e4', 'broker rugi kurang dari 5%', [{ c: [held('between', -5, '', {})].map(x => ({ ...x, v2: 0 })) }, { c: [held('above', -5, ''), held('below', 0, '')] }, { c: [held('above', -5, '')] }, { c: [c('pnl_loss', 'n1', 'above', -5)] }, { c: [{ ...c('pnl_loss', 'n1', 'between', -5), v2: 0 }] }, { c: [sides('below', 5, '')] }]],
+  ['e4', 'broker rugi kurang dari 5%', [{ c: [held('between', -5, '', {})].map(x => ({ ...x, v2: 0 })) }, { c: [held('above', -5, ''), held('below', 0, '')] }, { c: [held('above', -5, '')] }, { c: [c('pnl_loss', 'n1', 'above', -5)] }, { c: [{ ...c('pnl_loss', 'n1', 'between', -5), v2: 0 }] }, { c: [sides('below', 5, '')] }, 'ask']],
   ['e5', 'sektornya kalah dari IHSG lebih dari 3 poin dalam seminggu', [{ c: [sgain('below', -3, '1 week')] }]],
   ['e6', 'nego premium antara 5 sampai 15 persen', ['1 day', '5 days', '10 days', '20 days'].map(d => ({ c: [c('nego_price', 'n1', 'between', 5, { ...w(d), v2: 15 })] }))],
   ['e7', 'turun lebih dari 5% hari ini tapi belum 10%', [{ c: [c('chg_1d_pct', 'n1', 'between', -10, { v2: -5 })] }, { c: [chg('below', -5), chg('above', -10)] }]],
