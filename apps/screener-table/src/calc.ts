@@ -124,9 +124,11 @@ export const brokersOf = (R: BrokerRowsLike): string[] => { const u = new Uint8A
 export function barOf(dates: readonly string[], E: string, days?: Iterable<string>): number {
   const at = evaluationBar(dates, E); if (!days) return at; const has = days instanceof Set ? days : new Set(days); for (let i = at; i >= 0; i--) if (has.has(dates[i])) return i; return -1;
 }
-/** Every plain series of a group (`bound`, none of them for one broker) on a stock. */
-export function stockBlock(bound: readonly Bound[], s: StockInput, at: number, share = true): Float32Array {
-  const { t, full } = reader(s, s.rows, share), out = new Float32Array(bound.reduce((a, b) => a + b.width, 0)); let o = 0; for (const b of bound) { compute(b, t, full, at, out, o); o += b.width } return out;
+/** Series worked out once for two groups: the figures compared with their own past are made over more days (past.ts), and the figures of today are the newest of them */
+export interface Lent { keys: ReadonlySet<string>; full: (r: ResolvedSeries) => ArrayLike<number | null | undefined> }
+/** Every plain series of a group (`bound`, none of them for one broker) on a stock. `lent`: series that are taken from another reader of the same bars */
+export function stockBlock(bound: readonly Bound[], s: StockInput, at: number, share = true, lent?: Lent): Float32Array {
+  const own = reader(s, s.rows, share), { t } = own, full = lent ? (r: ResolvedSeries) => (lent.keys.has(r.key) ? lent : own).full(r) : own.full, out = new Float32Array(bound.reduce((a, b) => a + b.width, 0)); let o = 0; for (const b of bound) { compute(b, t, full, at, out, o); o += b.width } return out;
 }
 /** The series of one broker on a stock. `whole: true` runs them on every row (the tests compare). */
 export function brokerBlock(bound: readonly Bound[], s: StockInput, R: BrokerRowsLike, code: string, at: number, whole = false): Float32Array {
