@@ -174,7 +174,7 @@ export class Screener {
   back(t: string, c: Pick<Cond, 'i' | 'tf'>, day: string): number { const k = this.at(t); for (let d = 0; d < DAYS_KEPT; d++) { const x = this.dayOf(k, c, d); if (x !== null && x <= day) return d } return DAYS_KEPT - 1 }
   /** the day a stock's figure of `d` days before its newest is of; null for a shorter timeframe, and for days older than are listed */
   dayOf(k: number, c: Pick<Cond, 'i' | 'tf'>, d: number): string | null {
-    const M = this.table.file.meta, days: string[] = M.days ?? []; if (c.tf !== DAY || !days.length) return null; const r = this.rows[k], g = M.kinds?.flow?.includes(c.i) ? 'flow' : M.kinds?.trade?.includes(c.i) ? 'trade' : '', from = g ? r.last?.[g] ?? M.last?.[g] ?? 0 : 0, pos: number[] | undefined = r.pos;
+    const M = this.table.file.meta, days: string[] = M.days ?? []; if (c.tf !== DAY || !days.length) return null; const r = this.rows[k], g = M.kinds?.flow?.includes(c.i) ? 'flow' : M.kinds?.trade?.includes(c.i) ? 'trade' : '', from = g ? r.cal?.last?.[g] ?? M.last?.[g] ?? 0 : 0, pos: number[] | undefined = r.cal?.pos;
     if (!pos) return days[from + d] ?? null; const a = pos.findIndex(p => p < 0 || p >= from), p = a < 0 ? -1 : pos[a + d] ?? -1; return p < 0 ? null : days[p];
   }
   /** a figure against the average of a group's own figures: the stocks of the group that have one, however few */
