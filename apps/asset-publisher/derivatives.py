@@ -23,13 +23,13 @@ FORMAT = 2                                                     # 2: with the top
 # lo, sh: long and short positions liquidated, in coins; tp: the top traders' long positions per short one, by size (Binance's daily files
 # only, so never live). oi, ls, fr and tp are the candle's last readings
 COLUMNS = ['t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp']
-CONTRACTS_SQL = """SELECT k.asset_key, k.contract_key, k.contract, k.venue, extract(epoch FROM min(l.first_time))::bigint, max(l.load_id),
+CONTRACTS_SQL = """SELECT k.asset_key, k.contract_key, k.contract, k.venue, extract(epoch FROM min(l.first_time) FILTER (WHERE l.dataset <> 'LONG_CANDLES'))::bigint, max(l.load_id),
        bool_or(l.dataset = 'SPOT_TAKER_5M')
 FROM asset_derivative_contract k JOIN asset_derivative_log l USING (asset_key)
-WHERE k.status = 'active' AND l.status = 'SUCCESS' AND l.dataset = ANY (ARRAY['FUTURES_5M', 'SPOT_TAKER_5M'])
+WHERE k.status = 'active' AND l.status = 'SUCCESS' AND l.dataset = ANY (ARRAY['FUTURES_5M', 'SPOT_TAKER_5M', 'LONG_CANDLES'])
 GROUP BY k.asset_key, k.contract_key, k.contract, k.venue HAVING bool_or(l.dataset = 'FUTURES_5M')"""
 CHANGED_SQL = """SELECT extract(epoch FROM min(first_time))::bigint FROM asset_derivative_log
-WHERE asset_key = %s AND load_id > %s AND status = 'SUCCESS' AND dataset = ANY (ARRAY['FUTURES_5M', 'SPOT_TAKER_5M'])"""
+WHERE asset_key = %s AND load_id > %s AND status = 'SUCCESS' AND dataset = ANY (ARRAY['FUTURES_5M', 'SPOT_TAKER_5M', 'LONG_CANDLES'])"""
 NEWEST_SQL = 'SELECT extract(epoch FROM max(bar_time))::bigint FROM asset_derivative_5m WHERE contract_key = %s'
 LAST = '(array_agg({0} ORDER BY bar_time DESC) FILTER (WHERE {0} IS NOT NULL))[1]'
 FUTURES_SQL = f"""SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, {LAST.format('close')}, sum(2 * taker_buy_volume - volume), sum(2 * taker_buy_usdt - volume_usdt),
@@ -38,6 +38,10 @@ FUTURES_SQL = f"""SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(ste
 FROM asset_derivative_5m WHERE contract_key = %(key)s AND bar_time >= to_timestamp(%(lo)s) AND bar_time < to_timestamp(%(hi)s) GROUP BY 1"""
 SPOT_SQL = """SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, sum(2 * taker_buy_volume - volume), sum(2 * taker_buy_usdt - volume_usdt)
 FROM asset_taker_5m WHERE asset_key = %(key)s AND bar_time >= to_timestamp(%(lo)s) AND bar_time < to_timestamp(%(hi)s) GROUP BY 1"""
+# the running funding rate and the liquidations before their 5 minutes begin: the longer candle's own (ERRORS M1497)
+LONG = {900: '15m', 1800: '30m', 3600: '1h', 14400: '4h', DAY: '1D'}
+LONG_SQL = """SELECT extract(epoch FROM bar_time)::bigint, funding_rate, liquidated_long_volume, liquidated_short_volume
+FROM asset_derivative_long WHERE contract_key = %(key)s AND timeframe = %(tf)s AND bar_time >= to_timestamp(%(lo)s) AND bar_time < to_timestamp(%(hi)s)"""
 PAID_SQL = """SELECT extract(epoch FROM funding_time)::bigint, rate FROM asset_funding_rate
 WHERE contract_key = %s AND funding_time >= to_timestamp(%s) AND funding_time < to_timestamp(%s) ORDER BY 1"""
 
@@ -76,9 +80,12 @@ def rows_of(conn, asset_key, contract, step, lo, hi):
     at = {'step': step, 'lo': lo, 'hi': hi}
     spot = {r[0]: r[1:] for r in conn.execute(SPOT_SQL, {**at, 'key': asset_key}).fetchall()} if contract['spot'] else {}
     futures = {r[0]: r[1:] for r in conn.execute(FUTURES_SQL, {**at, 'key': contract['key']}).fetchall()}
+    before = {r[0]: r[1:] for r in conn.execute(LONG_SQL, {**at, 'key': contract['key'], 'tf': LONG[step]}).fetchall()} if step in LONG else {}
     out = []
     for t in sorted(futures.keys() | spot.keys()):
         c, f, fu, *readings = futures.get(t, (None,) * 9)
+        if t in before:                                         # fr, lo, sh: a candle stored there is whole there only
+            readings[2:5] = [r if r is not None else x for r, x in zip(before[t], readings[2:5])]
         out.append((t, *map(short, (c, f, fu, *spot.get(t, (None, None)), *readings))))
     return out
 

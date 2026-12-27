@@ -9,6 +9,13 @@
 - **Published:** the publisher by hand, done 13:22 UTC: 30 files, no failed family. Its check lists four sessions (their daily candle is the wrong one, UD672).
 - **Logs:** `verification/new_listings_20261227/scale2_dry.log`, `scale2_apply.log`.
 
+## 2026-12-27 — Postgres-Assets: the running funding rate and the liquidations before their 5 minutes (EXEC-ASSET-DERIVATIVES, ERRORS M1497, migration 012)
+
+- **The user's go:** "ok", to "Boleh saya pasang ke Terminal beta dan tarik riwayat panjang funding dan likuidasi untuk 11 koin?" (2026-12-27).
+- **Schema:** `20261227_012_derivatives_long_candles.sql` (sha256 `9e3168dc…`, applied 12:53 UTC by asset-price-loader `c37f83d8`): `asset_derivative_long`, the data set `LONG_CANDLES` in the log's check, catalog rows. Expand-only.
+- **Data:** 11 coins from TradingView (anonymous), 438,253 rows in 1.0 minute: BTC and ETH 38,556 each, RAY 66,818, XMR 56,423, CVX 47,942, PEPE 44,503, LIT 42,099, HYPE 36,982, PUMP 35,065, GRAM 17,663, DATA 13,646. Of the figures the 5 minutes have too, 435,286 compared, none differs.
+- **Read back:** BTC's published 1D and 1H files against TradingView read again: 31,739 figures, none differs, no hole after the first.
+
 ## 2026-12-27 — UD938: the AI Screener's search history, each person's own (`edge_bff.ai_screener_history`)
 
 - **The user's go (2026-12-27):** "Pasang ke beta", to "Mau saya pasang semuanya ke beta sekarang?", asked with the new table named.

@@ -7,10 +7,13 @@ image's files are all watched; it reads the live site's terminal-api with a key 
 on, `<engine>-beta`, is reached by the beta alone and exists only while it is in use.
 
 Everything is read when it runs: the engines a site can call from apps/edge-bff/app/config.py, an image's files from its Dockerfile, settings, sources and
-variables from the live project. Names and references are printed, never a value. Reads only.
+variables from the live project. Names and references are printed, never a value. Reads only, except with --apply.
 
     python3 scripts/engine_lock.py                 # against origin/live; exit 1 with what is missing and how to do it
     python3 scripts/engine_lock.py --commit HEAD   # as if `live` stood at that commit (before a promotion)
+    python3 scripts/engine_lock.py --fill sites    # what step 2 of section 1b sets on edge-bff-live and terminal-api-live, printed; with --apply it is
+                                                   # set, without a deployment (the services take it at their next one: the move of `live`)
+    python3 scripts/engine_lock.py --fill pattern-worker   # what step 4 sets on that engine itself, before its source is connected
 """
 from __future__ import annotations
 
@@ -105,6 +108,24 @@ def missing(engine: str, prefix: str, now: dict, code: dict, sites: dict) -> lis
     return out
 
 
+def to_fill(engine: str, prefix: str, now: dict, code: dict, sites: dict) -> dict[str, dict]:
+    """What `missing` names and can be set by a call: {service: {variable: value}}, addresses inside the project and references alone, and for the
+    engine itself the settings of its service under "settings". The source and the beta's own variables are no part of it."""
+    variables, key = now["variables"], REFERENCE.match(now["variables"].get("TERMINAL_PROXY_KEY") or "")
+    if not key:
+        raise SystemExit(f"{engine}: TERMINAL_PROXY_KEY is no reference; name the terminal-api account it uses first")
+    want = {SITE_LIVE: {f"{prefix}_URL": f"http://{engine}.railway.internal:8080", f"{prefix}_KEY": f"${{{{{engine}.{prefix}_KEY}}}}"},
+            API_LIVE: {key.group(2): f"${{{{terminal-api.{key.group(2)}}}}}"},
+            engine: {"TERMINAL_URL": f"http://{API_LIVE}.railway.internal:8080", "TERMINAL_PROXY_KEY": f"${{{{{API_LIVE}.{key.group(2)}}}}}"}}
+    held = {**sites, engine: variables}
+    out = {service: {k: v for k, v in values.items() if held[service].get(k) != v} for service, values in want.items()}
+    if key.group(2) in sites[API_LIVE]:
+        out[API_LIVE] = {}
+    settings = {"rootDirectory": "/", "dockerfilePath": f"apps/{engine}/Dockerfile", "healthcheckPath": now["health"] or code.get("health"),
+                "watchPatterns": patterns_for(engine, code["paths"], code["folders"])}
+    return {**out, "settings": settings}
+
+
 def left_over(names: set[str], engines: dict[str, str], sites: dict) -> list[str]:
     """Variables of the beta's own backends on the live site, and copies nothing uses."""
     out = [f"take {prefix}_URL and {prefix}_KEY off {SITE_LIVE}: {OWN[service]}"
@@ -135,7 +156,10 @@ def code_at(engine: str, commit: str) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--commit", default=f"origin/{LIVE}")
-    commit = parser.parse_args().commit
+    parser.add_argument("--fill", metavar="sites|ENGINE", help="print what is to be set there")
+    parser.add_argument("--apply", action="store_true", help="with --fill: set it, without a deployment (the user's go first)")
+    args = parser.parse_args()
+    commit = args.commit
     import railway_reference_consumers as railway
     ids = {s["name"]: s["id"] for s in railway.services(railway.PROJECT)}
     at = {"p": railway.PROJECT, "e": railway.DEV}
@@ -157,6 +181,34 @@ def main() -> int:
 
     engines = backends((ROOT / "apps/edge-bff/app/config.py").read_text())
     sites = {name: variables(name) for name in (SITE_BETA, SITE_LIVE, API_LIVE)}
+
+    def put(name, values):
+        for k, v in sorted(values.items()):
+            print(f"  {name}.{k} = {v}")
+        if args.apply and values:
+            railway.graphql("mutation($i:VariableCollectionUpsertInput!){ variableCollectionUpsert(input:$i) }",
+                            {"i": {"projectId": railway.PROJECT, "environmentId": railway.DEV, "serviceId": ids[name], "variables": values,
+                                   "replace": False, "skipDeploys": True}})
+            now = variables(name)
+            wrong = [k for k, v in values.items() if now.get(k) != v]
+            print(f"  {name}: " + (f"not as set: {wrong}" if wrong else "read back as set; no deployment"))
+
+    locked = {e: p for e, p in sorted(engines.items()) if e not in OWN}
+    if args.fill:
+        if args.fill != "sites" and args.fill not in locked:
+            parser.error(f"--fill takes sites or one of {', '.join(locked)}")
+        fills = {e: to_fill(e, p, service(e), code_at(e, commit), sites) for e, p in locked.items() if args.fill in ("sites", e)}
+        if args.fill == "sites":
+            for name in (API_LIVE, SITE_LIVE):
+                put(name, {k: v for f in fills.values() for k, v in f[name].items()})
+        else:
+            put(args.fill, fills[args.fill][args.fill])
+            print(f"  settings: {fills[args.fill]['settings']}")
+            if args.apply:
+                railway.graphql("mutation($s:String!,$e:String!,$i:ServiceInstanceUpdateInput!){ serviceInstanceUpdate(serviceId:$s, environmentId:$e, input:$i) }",
+                                {"s": ids[args.fill], "e": railway.DEV, "i": fills[args.fill]["settings"]})
+                print(f"  {args.fill}: settings written")
+        return 0
     open_ = 0
     for engine, prefix in sorted(engines.items()):
         if engine in OWN:

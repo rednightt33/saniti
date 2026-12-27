@@ -85,10 +85,10 @@ itself: it is refused there until it is locked, or gets its reason in the script
 
 1. The beta runs the target commit, and the engines and `terminal-api` were uploaded from it and checked on the beta. What is locked later is what runs already.
 2. Variables, without a deployment (`railway variables --set ... --skip-deploys`): on `terminal-api-live` the service keys, on `edge-bff-live` the engines' addresses and keys, as
-   `engine_lock.py --commit <target>` lists them.
+   `engine_lock.py --commit <target>` lists them; `--fill sites` prints them and `--fill sites --apply` sets them (references and addresses only, read back).
 3. `live` moves (section 4). `terminal-api-live` and `edge-bff-live` deploy; the engines still run the upload of the same commit.
 4. Engine by engine, `pattern-worker` first (it sleeps, so it is the least felt), `alert-worker` last (its waiting firings are in memory: choose a time outside market hours): its
-   settings and its two variables, then the user connects the source (ERRORS M514: the dashboard, Settings → Source; branch `live` before the first deployment, the dashboard takes `main` by
+   settings and its two variables (`--fill <engine> --apply`), then the user connects the source (ERRORS M514: the dashboard, Settings → Source; branch `live` before the first deployment, the dashboard takes `main` by
    itself). Read the deployment (branch `live`, SUCCESS), its `/health`, and the page of the engine on both sites, before the next.
 5. `BACKTEST_WORKER_*` and `SCREENER_WORKER_*` come off `edge-bff-live`, and their `SHARED` entries out of `scripts/live_branch_services.py`; `railway config pull --force` records it all.
 6. `engine_lock.py` and `live_branch_services.py` both say 0. The proof: the next deploy of the beta leaves the engines' deployment ids as they were.
@@ -424,12 +424,12 @@ stage: `live` at a commit at or after `fb4a5c3c` (the preview stage reached the 
 
    The HTTP smoke expects:
    - `/ready` 200, and CSP and HSTS on the page;
-   - `hidden_tabs` holding the beta-only pages (`admin`, `monitor`, `leaderboard`; `principal.BETA_ONLY_PAGES`) and no
+   - `hidden_tabs` holding the beta-only pages (`principal.BETA_ONLY_PAGES`: `admin`, `backtest`, `monitor`, `screener`) and no
      lab tab (since 2026-11-22 no public answer names one);
    - `lab tabs`: every lab tab's address and page app 404 (CP53 B, `catalog/lab_tabs.json`);
    - a visitor's BBCA open and another ticker refused with the sign-in words;
-   - `routes.unexpected` `{}`. Beta-only routes answer 404. Gated routes answer 401. The Terminal relay's made-up path
-     answers 404;
+   - `routes.unexpected` `{}`. Beta-only routes answer 404, gated routes 401. The routes are read from the code of the checkout, so run
+     it from the commit the site runs (`tests/test_live_smoke.py` runs it against that code before the move);
    - registration 403 `REGISTRATION_CLOSED` while in pre-launch;
    - a foreign origin 403;
    - an unknown login 401;
