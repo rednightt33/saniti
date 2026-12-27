@@ -57,7 +57,7 @@ async function open({ ticker = 'CRYPTO:BTC', tf = '5m', list = IND.map(def => ({
     const q = new URL(r.request().url()).searchParams, rows = madeUp(q.get('ticker')), from = rows.at(-1)[0] - rows.at(-1)[0] % DAY - 2 * DAY;
     asks.live++; asks.since.push(+q.get('since'));
     const held = new Map(rows.filter(x => x[0] >= from).map(x => [x[0], x])); state.extra.forEach(x => held.set(x[0], x));
-    return r.fulfill({ json:{ ticker:q.get('ticker'), columns:COLUMNS.slice(0, -1), rows:[...held.values()].filter(x => x[0] >= +q.get('since')).sort((a, b) => a[0] - b[0]).map(x => x.slice(0, -1)), settled:paidOf([...held.values()]), at:Math.floor(Date.now() / 1000), poll_s:10 } });
+    return r.fulfill({ json:{ ticker:q.get('ticker'), columns:COLUMNS.slice(0, -1), rows:[...held.values()].filter(x => x[0] >= +q.get('since')).sort((a, b) => a[0] - b[0]).map(x => x.slice(0, -1)), paid:paidOf([...held.values()]), at:Math.floor(Date.now() / 1000), poll_s:10 } });
   });
   await page.addInitScript(([t, f, l]) => { if (localStorage.getItem('ml.symbol')) return; localStorage.setItem('ml.symbol', t); localStorage.setItem('ml.tf', f); localStorage.setItem('ml.stats.collapsed', '1'); localStorage.setItem('ml.ind.v1', l) },
     [ticker, tf, JSON.stringify([{ def:'VOL', params:{} }, ...list])]);

@@ -175,8 +175,10 @@ def test_user_one_on_the_live_site_holds_no_beta_only_capability_and_still_needs
         sign_in_admin(c, store)
         access = c.get('/api/v1/auth/session').json()['access']
         caps = access['capabilities']
-        assert '*' not in caps and 'terminal.view' in caps and 'backtest.run' in caps, caps
-        assert not [k for k in caps if k.split('.')[0] in ('monitor', 'admin') or k == 'backtest.flow_point_in_time']
+        assert '*' not in caps and 'terminal.view' in caps and 'screener2.change_filters' in caps, caps
+        # the Backtest too since EXEC-LIVE-PARITY stage 3 (the user 2026-12-27: "edgefinance.id tidak ada backtest")
+        assert not [k for k in caps if k.split('.')[0] in ('monitor', 'admin', 'backtest', 'screener')]
+        assert c.get('/api/v1/backtests/catalog').status_code == 404 and c.get('/backtest').status_code == 404
         assert access['mfa_ok'] is True and access['version'].startswith('db-')
         assert c.get('/api/v1/conversations').status_code == 404
         p = app.state.auth.owner_principal(settings.owner)

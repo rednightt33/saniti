@@ -62,7 +62,8 @@ describe('every flow condition the page offers is one the core accepts, and read
     for (const t of ['multi', 'enum', 'integer']) expect(types).toContain(t);
     const boards = flows().flatMap(e => e.params).find(p => p.type === 'multi')!;
     expect(boards.options!.length).toBeGreaterThan(1);
-    expect(listItems('', ALL, 'group').filter(it => it.entry?.flow).length).toBe(ctx.entries.filter(e => e.flow).length);
+    // (an entry of two collections is listed under each: its copies aside)
+    expect(listItems('', ALL, 'group').filter(it => it.entry?.flow && !it.copy).length).toBe(ctx.entries.filter(e => e.flow).length);
   });
   it('the card\'s own conditions on every drawn output', () => {
     let n = 0;

@@ -151,12 +151,12 @@ export class Contract {
     try {
       const newest = this.rows.newest(), a = await this.ask(this.ticker, newest ? newest - 6 * STEP : 0);   // a closed candle's readings follow within minutes
       if (a.at) this.heard = a.at * 1000;
-      if (this.rows.addLive(a.rows, a.settled)) this.tell();
+      if (this.rows.addLive(a.rows, a.paid)) this.tell();
     } catch { /* the next turn asks again; `late` says so meanwhile */ }
     finally { this.asking = false }
   }
 }
-interface LiveAnswer { rows: (number | null)[][]; settled: { t: number[]; rate: number[] }; at: number | null }
+interface LiveAnswer { rows: (number | null)[][]; paid: { t: number[]; rate: number[] }; at: number | null }
 async function liveRows(ticker: string, since: number): Promise<LiveAnswer> {
   const res = await edge.send(`/api/v1/live/derivatives?ticker=${encodeURIComponent(ticker)}&since=${since}`, {});
   if (!res.ok) throw new Error(`live derivatives answered ${res.status}`);

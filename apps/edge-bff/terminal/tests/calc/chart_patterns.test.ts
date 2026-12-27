@@ -3,8 +3,8 @@
 // (the reversal tests' double bottom and its mirror): the events on the engine's confirmation bars and nowhere else, no
 // event on a short series, causality on data cut at t, and the drawing's names and points.
 import { describe, expect, it } from 'vitest';
-import '../../src/lab/index.ts';
 import { DRAWINGS, F } from '../../src/calc/indicators';
+import '../../src/calc/edgeIndicators';      // I61-I68 in the same tables
 import { FLAG_V0, scanPatterns } from '../../../chartpatterns/src/index.ts';
 import { barKey } from '../../src/data/timeframe';
 

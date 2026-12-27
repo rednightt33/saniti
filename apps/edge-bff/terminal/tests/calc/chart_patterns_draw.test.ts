@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { INSTANCES, MOCKUP, MOCKUP_GONE, cardStart, instance, walk } from './cp_instances';
 import { DRAWINGS } from '../../src/calc/indicators';
+import '../../src/calc/edgeIndicators';      // I61-I68 in the same tables
 import { FLAG_V0, PATTERN_TYPES, scanPatterns } from '../../../chartpatterns/src/index.ts';
 import { lowerTfWords } from '../../../shared/lower-tf';
 // @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node

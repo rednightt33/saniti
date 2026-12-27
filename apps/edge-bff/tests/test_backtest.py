@@ -1701,7 +1701,7 @@ def test_the_image_context_leaves_out_caches_tests_and_build_output_at_any_depth
                       'alerts/package.json', 'alerts/package-lock.json', 'shared', 'catalog/releases.json',
                       'terminal/src/data/indRegistry.json', 'terminal/src/data/flowRegistry.json', 'alerts/',   # EXEC-TERMINAL-ALERTS A8
                       'admin/package.json', 'admin/package-lock.json', 'shared', 'catalog/releases.json', 'admin/',
-                      'requirements.txt', 'app', 'catalog', 'screener/src/core/screener-metrics.json', 'screener/src/core/served.json', 'static']
+                      'requirements.txt', 'app', 'catalog', 'screener/src/core/screener-metrics.json', 'screener/src/core/served.json', 'screener2/src/public.json', 'static']
     # the copied sources, the files at the top of each copied folder (configuration, package files, index.html, the app's
     # modules, the static files) and the three pages' sources
     top = [f'{folder}/{p.name}' for folder in ('app', 'catalog', 'static', 'terminal', 'backtest', 'screener', 'radar', 'overview', 'watchlist', 'admin')
@@ -2189,7 +2189,7 @@ def test_backtest_tab_in_the_browser(configured, store, worker, monkeypatch, tmp
                 page.get_by_role('button', name='Sign In', exact=True).click()
                 tabs = page.locator('.side-nav > button[class*="nav-"]')   # EXEC-NAV-LEFT: the pages' menu on the left, icons only
                 tabs.first.wait_for()
-                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Monitor', 'Terminal', 'Backtest', 'Screener'] + LAB_TABS   # EXEC-SCREENER: Screener last; the lab tabs after the pages a session without terminal-api still opens
+                assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == ['Monitor', 'Terminal', 'Backtest', 'Screener', 'Pattern Scan'] + LAB_TABS   # EXEC-SCREENER: Screener last; the lab tabs after the pages a session without terminal-api still opens
                 page.locator('.side-nav button.nav-backtest').click()
                 page.wait_for_url(local.origin + '/backtest')
                 assert page.locator('.side-nav button.nav-backtest').get_attribute('aria-current') == 'page'

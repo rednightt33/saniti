@@ -28,11 +28,11 @@ describe('UD457: a line beside an indicator\'s bars is off when the indicator is
     for (const d of DEFS) {
       const o = outs(d); if (!o.some((x: any) => x.r === 'histogram')) continue;
       const lines = o.filter((x: any) => x.r === 'line' && !x.hidden && !byDisplay(x));
-      for (const l of lines) { expect([d.id, l.k, l.vis]).toEqual([d.id, l.k, false]); checked.push(`${d.id}.${l.k}`) }
+      // FL58's Slow line has its own switch among the settings, on by the user's choice (UD637, 2026-12-24: "Setelan oke.")
+      for (const l of lines) { expect([d.id, l.k, l.vis]).toEqual([d.id, l.k, `${d.id}.${l.k}` === 'FL58.slow']); checked.push(`${d.id}.${l.k}`) }
     }
-    // the released ones the user's list named are among those read (a rule over the registry, not these ids); FL53 and
-    // FL54 are lab items, out of this public build's registry: their rule is drawnOuts, below
-    for (const k of ['FL11.change', 'FL34.change']) expect(checked).toContain(k);
+    // the released ones the user's list named are among those read (a rule over the registry, not these ids)
+    for (const k of ['FL11.change', 'FL34.change', 'FL53.average', 'FL54.average']) expect(checked).toContain(k);
   });
   it('a line-only indicator keeps its line on (its line is the indicator: FL55, FL56)', () => {
     for (const d of DEFS) {

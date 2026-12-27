@@ -153,8 +153,9 @@ def test_a_plan_limit_of_a_worker_is_sent_under_the_workers_name_each_product_it
     both = principal({'screener.max_timeframes': ('limit', 2), 'backtest.max_timeframes': ('limit', 3)})
     assert (limits_of(both, 'screener'), limits_of(both, 'backtest')) == ({'max_timeframes': 2}, {'max_timeframes': 3})
     assert limits_of(principal({}), 'screener') == {}
-    # the live site's view keeps a plan's limits (they are not beta-only)
-    assert limits_of(live_view(both), 'backtest') == {'max_timeframes': 3}
+    # the live site's view drops both with their pages: the Backtest and the current Screener are the beta's (EXEC-LIVE-PARITY stage 3), and the
+    # routes that ask these workers answer 404 there (tests/test_live_switch.py), so no worker is asked without its limit
+    assert limits_of(live_view(both), 'backtest') == limits_of(live_view(both), 'screener') == {}
     # an unrelated limit of the plan is edge-bff's own, never sent to a worker
     assert limits_of(principal({'screener.saved_items': ('limit', 5)}), 'screener') == {}
     # the digest of the context follows the limit, so a cache keyed on it never serves another plan's answer

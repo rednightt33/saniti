@@ -48,13 +48,12 @@ from .accounts import ACCOUNT_SESSIONS, EMAIL, EMAIL_MAX, RESERVED_USERNAMES, US
 from .errors import Refusal
 from .mailer import OutboxStore, enqueue
 from .config import BETA, LIVE
-from .principal import BETA_ONLY_PAGES, Principal
+from .principal import BETA_ONLY_PAGES, VISITOR_HOME, Principal
 
 # WORKSPACE-TABS (PLAN.md; the user 2026-12-10: "bangun dulu di branch", the plan's "Beta dulu; live hanya atas
-# permintaan user"): the sites whose shell shows the workspace tabs (auth/config workspace_tabs, read by
-# static/edge-app.js). The live site moves whole commits (LIVE_PROMOTION.md), so the tabs stay off there until the user
-# asks for them: then LIVE joins this set in its own commit.
-WORKSPACE_TABS_SITES = frozenset({BETA})
+# permintaan user"): the sites whose shell shows the workspace tabs to a signed-in person (auth/config workspace_tabs, read
+# by static/edge-app.js). The user asked for them on the live site on 2026-12-27 (EXEC-LIVE-PARITY: "semuanya 1:1", stage 3).
+WORKSPACE_TABS_SITES = frozenset({BETA, LIVE})
 from .security import (DEVICE_COOKIE, DEVICE_SECONDS, REGISTRATION_COOKIE as REGISTRATION, RESET_COOKIE,
                        SESSION_COOKIE, cookie_name, device_of, device_token, normal_password, password_verifier,
                        registration_path, token_hash, verify_password)
@@ -809,6 +808,8 @@ class AuthFlows:
             hidden = sorted(BETA_ONLY_PAGES) if settings.site == LIVE else []
             return {'multiuser': True, 'registration': not settings.prelaunch, 'prelaunch': settings.prelaunch,
                     'guests': settings.guests, 'upgrade_contact': settings.upgrade_contact or None, 'hidden_tabs': hidden,
+                    # B1 (the user 2026-12-27): the tab a visitor sees at the site's own address, null without visitors
+                    'visitor_home': VISITOR_HOME if settings.guests else None,
                     'workspace_tabs': settings.site in WORKSPACE_TABS_SITES,
                     # the footer's Privacy and Terms links, null until their texts exist (EXEC option A, 2026-11-20)
                     'legal': {'privacy': settings.privacy_url or None, 'terms': settings.terms_url or None}}

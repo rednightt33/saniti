@@ -27,9 +27,8 @@ its gzip bytes go to the page as they came when client.public_bytes finds nothin
 terminal_access.refused_answer (400 INVALID_INPUT with the worker's sentence for the person as details.reason and the
 message, check C1207-C02; 429 BUSY with the wait, never a plan limit; 404 not refreshed).
 
-The tab leaderboard is one of principal.BETA_ONLY_PAGES (the user 2026-12-07: "cukup di beta dulu"): on the live site
-no one holds leaderboard.view, '*' included, so every route here answers 404 NOT_FOUND there, and auth/config names the
-tab in hidden_tabs.
+The tab was the beta's only from 2026-12-07 ("cukup di beta dulu") until EXEC-LIVE-PARITY stage 3 (the user 2026-12-27: "B. Buka semua"): every
+sold plan holds leaderboard.view, on both sites; a visitor and the free plan see its lock (leaderboard.teaser).
 
 Every refusal names its cause and the way out (AGENTS.md "Gates and evidence" (d)). The page: apps/edge-bff/leaderboard."""
 from __future__ import annotations

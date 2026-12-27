@@ -5,6 +5,7 @@ import { companyName } from '../../shared/company-name.ts';
 import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
 import { issuerLogoSrc, readIssuerLogos } from '../../shared/issuer-logos.ts';
 import { warmDelay } from '../../shared/warming.ts';
+import { FULL, type May } from './rights.ts';
 import { Said, type Answer, type Api, type Ask, type Catalog, type Edge, type Meta, type Row } from './api.ts';
 
 edge.ahead = pageAhead();
@@ -52,3 +53,10 @@ export const around: Edge = {
   terminal: t => { try { localStorage.setItem(TERMINAL_SYMBOL, t) } catch { /* storage off: its own symbol */ } try { parent.postMessage({ type: 'edge-nav', route: 'terminal' }, location.origin) } catch { /* not framed */ } },
   logos: () => readIssuerLogos(() => get('/api/terminal/v1/reference/logos')), logoSrc: issuerLogoSrc,
 };
+/** what the account may do here, as the session says it (the server decides again at every question); before a session is read nothing is held back */
+export const may = (): May => {
+  if (!edge.access()) return FULL;
+  const n = (k: string, most: number) => { const v = edge.limit(k); return typeof v === 'number' ? Math.min(v, most) : most };
+  return { presets: edge.can('screener2.run_presets'), filters: edge.can('screener2.change_filters'), rows: typeof edge.limit('screener2.rows') === 'number', conditions: n('screener2.conditions', FULL.conditions), saved: n('screener2.saved_screens', FULL.saved), backtest: edge.can('backtest.view') };
+};
+export const known = (): Promise<unknown> => edge.session().catch(() => null);

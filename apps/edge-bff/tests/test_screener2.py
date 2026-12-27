@@ -1,5 +1,5 @@
 """EXEC-SCREENER-SIMPLE stage 3: the new Screener in edge-bff (app/screener2.py) against a fake screener-table service that is a real local HTTP
-server speaking its routes (apps/screener-table/CONTRACT.md). It checks: the tab's access (lab: the live site 404, a plan without the tab 403, the
+server speaking its routes (apps/screener-table/CONTRACT.md). It checks: the tab's access (a plan without the tab 403, the
 beta's admin through), CSRF on every POST, what reaches the service (its key, the owner's tag and never the owner, the question as sent), the
 service's answers byte for byte, its refusals relayed with their place and words, a service that is loading, gone, or not configured, the
 configuration's own checks, and the migration. The answers are small test documents, not market data."""
@@ -156,25 +156,19 @@ def test_without_the_service_the_page_is_told(settings, store, service):
         assert r.status_code == 503 and r.json()['error']['code'] == 'SCREENER_UNAVAILABLE' and 'Try again' in r.json()['error']['message']
 
 
-def test_the_tab_is_lab_and_held_by_no_plan(settings, store, service):
-    """The live site has no such route, the admin included; on the beta a plan without the tab is refused, a visitor signs in first."""
-    with TestClient(create_app(with_service(live_of(settings), service), store, FakeOrc())) as c:
-        make_user(store, 'adm2', 'adm-password', role='admin')
-        h = sign_in(c, 'adm2', 'adm-password')
-        db(store, 'UPDATE edge_bff.sessions SET mfa_passed_at = now() WHERE revoked_at IS NULL AND user_id IS NOT NULL')
-        for method, path, body in ROUTES:
-            assert call(c, method, path, body, h).status_code == 404, path
-        assert c.get('/screener2-app/').status_code == 404 and c.get('/screener2').status_code == 404
-    beta = dataclasses.replace(with_service(settings, service), multiuser=True, code_secret='c' * 40, mfa_key='m' * 40)
-    with TestClient(create_app(beta, store, FakeOrc())) as c:
+def test_the_tab_is_on_both_sites_and_needs_a_plan_that_holds_it(settings, store, service):
+    """Released (EXEC-LIVE-PARITY stage 2): the live site's admin asks it through; a visitor and a Free account are refused by the right they
+    lack, before the service is asked. What each reader may ask: tests/test_screener2_rights.py."""
+    with TestClient(create_app(dataclasses.replace(with_service(live_of(settings), service), prelaunch_enabled=False), store, FakeOrc())) as c:
         for method, path, body in ROUTES:
             assert call(c, method, path, body, ORIGIN).status_code in (401, 403), path
-        u = make_user(store, 'payer2', 'payer-password')
-        subscribe(store, u['user_id'], 'paid')
-        h = sign_in(c, 'payer2', 'payer-password')
+        make_user(store, 'fred2', 'fred-password')
+        h = sign_in(c, 'fred2', 'fred-password')
         for method, path, body in ROUTES:
-            assert call(c, method, path, body, h).status_code in (403, 404), path
-    assert service.calls == []
+            r = call(c, method, path, body, h)
+            assert r.status_code == 403 and r.json()['error']['details']['capability'] == 'screener2.view', path
+        assert service.calls == []
+        assert c.get('/screener2').status_code == 200 and c.get('/screener').status_code == 404
 
 
 def test_the_configuration_is_whole_and_private(settings):

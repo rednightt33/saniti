@@ -122,6 +122,8 @@ def test_config_with_the_switch_on(app):
                                                      'guests': False, 'upgrade_contact': None, 'hidden_tabs': [],
                                                      # WORKSPACE-TABS: the tabs show on the beta (its site here)
                                                      'workspace_tabs': True,
+                                                     # no visitors here, so no page of theirs (B1, 2026-12-27)
+                                                     'visitor_home': None,
                                                      'legal': {'privacy': None, 'terms': None}}
 
 
