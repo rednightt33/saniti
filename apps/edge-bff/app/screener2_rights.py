@@ -49,15 +49,15 @@ PUBLIC = read()
 
 
 def held_back(i):
-    """Whether an indicator of the service's list waits for its release (an id no release kind lists is a figure of the list itself:
-    a price, a size; the lists of the current Screener name them so too)."""
+    """(whether an indicator of the service's list waits for its release, its release kind). An id the release file does not list is held back, as
+    everywhere (app/releases.py: unlisted is lab): a new kind of entry in the list, a chart pattern of a lab tab, reaches no plan by itself."""
     kind = releases.kind_of(i, KINDS)
-    return kind is not None and releases.held_back(releases.stage_of(kind, i)), kind
+    return kind is None or releases.held_back(releases.stage_of(kind, i)), kind
 
 
 def shown(p, i):
     back, kind = held_back(i)
-    return not back or p is not None and holds_entry(p, kind, i)
+    return not back or kind is not None and p is not None and holds_entry(p, kind, i)
 
 
 def face(ind):
@@ -83,7 +83,7 @@ def worded(who, text):
 def view_of(p, cat):
     """The service's catalog as this reader gets it (module docstring)."""
     originals = served.holds_originals(p)
-    inds = [ind if originals or ind['id'] not in PUBLIC['faces'] else face(ind) for ind in cat['indicators'] if shown(p, ind['id'])]
+    inds = [ind if originals or ind['id'] not in PUBLIC['faces'] else face(ind) for ind in cat['indicators'] if originals or shown(p, ind['id'])]
     has = {ind['id']: {x['k'] for x in ind['f']} for ind in inds}
     return {**cat, 'indicators': inds, 'presets': [x for x in cat['presets'] if all(c['f'] in has.get(c['i'], ()) for c in x['c'])]}
 

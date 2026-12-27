@@ -53,7 +53,7 @@ export interface KeptCandles { versions?: Partial<Record<Tf, string>>; candles: 
 
 export interface PatternScanApi {
   scan(timeframes: Tf[], profile: Profile): Promise<ScanAnswer>;
-  /** CP56: the stored results of these timeframes as they are (the scheduled scans' at 11:00 and 15:00 WIB, or an earlier
+  /** CP56: the stored results of these timeframes as they are (the scheduled scans' at 11:00, 15:00 and 20:30 WIB, or an earlier
       screen's), null when none is stored; the page shows them when it opens and screens only on the Screen button or Alt+S
       (PS-R12) */
   stored(timeframes: Tf[], profile: Profile): Promise<Stored | null>;

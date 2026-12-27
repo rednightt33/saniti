@@ -60900,7 +60900,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "status": "waiting",
    "from": "fix"
@@ -60925,10 +60925,36 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "status": "waiting",
    "from": "fix"
+  },
+  {
+   "key": "feature/ai-screener",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD929",
+   "title": "The AI Screener: a question in a person's words becomes a screen (a lab tab)",
+   "finding": "To check: the conditions under an answer say what was asked, and the stocks are the Screener's own for them; chart patterns equal Pattern Scan's newest Strict scan on each timeframe; a group's average and a ranking recalculated by hand; a condition taken off; Open in Screener finds the same stocks; a row opens the right pattern; what is not in the data is refused and not made up; the two limits of cost; phones and the dark theme.",
+   "errors": [],
+   "fix_commits": [
+    "2e9a291dd",
+    "6718619af"
+   ],
+   "fix_note": "apps/screener-table (chat.ts, model.ts, ask.ts, words.ts, patterns.ts, screen.ts), apps/edge-bff/ai_screener, app/ai_screener.py, app/pattern_table.py",
+   "runs_on": "beta",
+   "author_test": "By its author only: chat.test.ts, service.test.ts, view.test.ts, test_ai_screener.py, the trial of 93 questions, live_check.py on the beta (PASS).",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md UD929",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
   },
   {
    "key": "errors/M1490",

@@ -31,6 +31,8 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/table.ts` | the files: a stock's, the table's, which table is in use |
 | `src/duck.ts` | the DuckDB file |
 | `src/screen.ts`, `src/server.ts`, `src/config.ts` | the questions and their refusals; HTTP; the settings |
+| `src/patterns.ts`, `src/scans-file.ts` | Pattern Scan's types as indicators, and its newest scans as edge-bff hands them over; the file they are kept in |
+| `src/chat.ts`, `src/model.ts`, `src/ask.ts`, `src/words.ts` | the AI Screener: the dictionary and the reading of what the model wrote; the call through OpenRouter; a question from start to answer with its limits; a condition in words |
 
 **Timeframes** (the user 2026-12-26: "daily 4H1H dan 15M, tapi setelah pasar tutup", "setiap indikator itu bisa dipilih spesifik dia mau pakai time frame yang mana"). `catalog.json` `timeframes` lists them;
 every price series is calculated once more on the candles of each (`calc.ts` `onFrame`, the same formulas) and kept under its name with `^4h`, `^1h` or `^15m`. Which indicators read the day only is derived
@@ -51,6 +53,7 @@ A publication with under 90% of the stocks in use is refused. `/health` says whe
 Required: `SCREENER_TABLE_KEY`, `TERMINAL_URL`, `TERMINAL_PROXY_KEY` (this service's own key at terminal-api),
 `SCREENER_TABLE_FILE_ORIGIN`, `SCREENER_TABLE_DIR` (the volume). With a value of their own: `PORT` 8080,
 `SCREENER_TABLE_THREADS` 4, `SCREENER_TABLE_POLL_S` 60, `SCREENER_TABLE_DUCKDB` true, `SCREENER_TABLE_JOB_MINUTES` 60.
+For the AI Screener: `OPENROUTER_API_KEY` (a reference to market-ai-orc's; without it only its questions are off), `SCREENER_TABLE_ASK_USD` 2 (what the questions of a day may cost), `OPENROUTER_BASE_URL`.
 
 ## For the AI
 
@@ -103,6 +106,7 @@ The table on the volume goes on answering after a restart. A change of the formu
 `npm test` (an invented market of 6 stocks in the publisher's files, 121 broker days; about 80 seconds; CI: `backend-tests.yml`):
 - `table.test.ts`: 600 conditions drawn from the whole catalog pass the same stocks, with the same days ago and figures, as the current Screener's own planner
   and formulas (`SEED` and `DRAWS` choose others: 6,000 were run); the two shortcuts equal the formulas on every row; every filter of the catalog has its series.
+- `chat.test.ts`: what the model writes becomes the request the page sends, refusals by the names it wrote, one retry, the call and its failures (no model, no table, one second).
 - `service.test.ts`: a round end to end, the DuckDB file's figures, unchanged files, new files with the broker figures used again, a broken publication, a restart, a
   file that cannot be fetched, the refusals, fifty people at once.
 

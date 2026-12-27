@@ -1,4 +1,4 @@
-/* generated from apps/edge-bff/shared/edge-session.ts sha256=035b5932325058049e3c4e5476143535ed06ca8295fca70ca2c1563aa23a97aa by shared/build-shell.mjs; do not edit */
+/* generated from apps/edge-bff/shared/edge-session.ts sha256=095b9619a2a80e85889d7272bb59e9f1dc59efd647c4c498a884c4e91b617d48 by shared/build-shell.mjs; do not edit */
 var EdgeSession = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -175,7 +175,11 @@ var EdgeSession = (() => {
     { key: "scrn.saved", match: "exact", area: "local", kind: "user", sync: true, cap: "screener2.view", merge: true, where: "New Screener", what: "the screens a person saved: their conditions and filters, under a name" },
     { key: "scrn.cols", match: "exact", area: "local", kind: "user", sync: true, cap: "screener2.view", where: "New Screener", what: "extra columns chosen" },
     { key: "scrn.order", match: "exact", area: "local", kind: "browser", where: "New Screener", what: "column order" },
-    { key: "scrn.panes", match: "exact", area: "local", kind: "browser", where: "New Screener", what: "widths of the two side panels" }
+    { key: "scrn.panes", match: "exact", area: "local", kind: "browser", where: "New Screener", what: "widths of the two side panels" },
+    { key: "scrn.open", match: "exact", area: "session", kind: "user", cache: true, where: "a lab tab's page", what: "a screen another page asks this one to open; taken as soon as it is read" },
+    { key: "pscan.open", match: "exact", area: "session", kind: "user", cache: true, where: "a lab tab's page", what: "a stock's pattern another page asks this one to show; taken as soon as it is read" },
+    { key: "aiscrn.model", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the model and its reasoning chosen" },
+    { key: "aiscrn.big", match: "exact", area: "local", kind: "browser", where: "a lab tab's page", what: "the larger size of the chat" }
   ]);
   function classify(key, area = "local") {
     let best = null;

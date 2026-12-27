@@ -277,6 +277,8 @@ def test_the_shared_file_names_what_the_list_and_the_faces_have():
         # the condition a filter's words are of is the one the filter reads (catalog.json `o`)
         for k, test in f['filters'].items():
             assert test in filters[k]['o'].values(), (k, test)
+    # an entry the release file does not list waits for its release, as everywhere: a new kind of entry reaches no plan by itself
+    assert rights.held_back('NOT_LISTED') == (True, None) and not rights.shown(None, 'NOT_LISTED') and all(rights.held_back(i)[1] for i in by_id)
     page = (ROOT / 'screener2/src/page.ts').read_text()
     assert 'structuredClone(PUBLIC.uni)' in page and 'opening = PUBLIC.opening' in page
     # the page's own names of the rights are the server's

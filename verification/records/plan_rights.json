@@ -15,6 +15,11 @@
    "kind": "flag",
    "unit": null
   },
+  "ai_screener.view": {
+   "display_name": "AI Screener",
+   "kind": "flag",
+   "unit": null
+  },
   "alerts.teaser": {
    "display_name": "Alerts locked card",
    "kind": "flag",

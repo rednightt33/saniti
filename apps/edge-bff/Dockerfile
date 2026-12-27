@@ -183,6 +183,20 @@ COPY terminal/src/data/indRegistry.json terminal/src/data/flowRegistry.json /bui
 COPY screener2/ ./
 RUN npm run build
 
+# EXEC-SCREENER-SIMPLE UD929 (the user 2026-12-27: "Mulai bangun"): the AI Screener's page (ai_screener/, TypeScript + Vite; its answers come from the
+# screener-table service through /api/ai-screener/v1) is built here into ../static/ai_screener-app. Not kept in git.
+FROM node:22-slim AS ai_screener
+WORKDIR /build/ai_screener
+COPY ai_screener/package.json ai_screener/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY shared /build/shared
+COPY catalog/releases.json /build/catalog/releases.json
+# the glyphs, names and stages of a chart pattern are Pattern Scan's own
+COPY pattern_scan/src/model.ts pattern_scan/src/types.ts /build/pattern_scan/src/
+COPY static/model-logos /build/static/model-logos
+COPY ai_screener/ ./
+RUN npm run build
+
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the Watchlist page (watchlist/, TypeScript + Vite, the approved light mockup
 # watchlist_light_mockup.html) is built here into its dist/ and copied into static/watchlist-app. It shares no source with
 # the other pages and computes no figure: every number is the publisher's (watchlist/watchlist-stocks.*.json.gz), relayed
@@ -255,6 +269,7 @@ COPY --from=broker_pnl /build/static/broker_pnl-app ./static/broker_pnl-app
 COPY --from=leaderboard /build/static/leaderboard-app ./static/leaderboard-app
 COPY --from=pattern_scan /build/static/pattern_scan-app ./static/pattern_scan-app
 COPY --from=screener2 /build/static/screener2-app ./static/screener2-app
+COPY --from=ai_screener /build/static/ai_screener-app ./static/ai_screener-app
 COPY --from=watchlist /build/watchlist/dist ./static/watchlist-app
 COPY --from=alerts /build/alerts/dist ./static/alerts-app
 COPY --from=alerts /build/alerts/dist-lab ./static/alerts-app-lab

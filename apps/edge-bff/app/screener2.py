@@ -105,14 +105,14 @@ class Screener2:
         except rights.Unknown as e:
             raise failure(400, 'INVALID_SCREEN', field=str(e)) from None
 
-    async def ask(self, request, who, method, path, body=None):
+    async def ask(self, request, who, method, path, body=None, timeout=TIMEOUT):
         """The service's answer as the page gets it: its own bytes (gzip as they came), never kept by the browser; without a `request`
         the answer itself, for edge-bff to read. `who`: the principal, or a name of edge-bff's own (LIST)."""
         owner = who if isinstance(who, str) else who.owner_key
         if not self.settings.screener_table_url:
             raise failure(503, 'SCREENER_DISABLED')
         try:
-            answer = await self.service.call(method, path, body=body, timeout=TIMEOUT, owner=owner, relay=request is not None and accepts_gzip(request))
+            answer = await self.service.call(method, path, body=body, timeout=timeout, owner=owner, relay=request is not None and accepts_gzip(request))
         except WorkerNotReady as e:
             raise failure(503, 'SCREENER_NOT_READY', e.error.get('message'), headers={'Retry-After': str(e.retry_after)}) from e
         except WorkerUnavailable as e:
@@ -124,6 +124,9 @@ class Screener2:
                 return Response(answer.gz, media_type='application/json', headers={'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding'})
             return Response(answer.raw, media_type='application/json')
         found = error_of(answer.data)
+        # the AI Screener's model (app/ai_screener.py): refused, busy, too late or switched off, in the service's words
+        if answer.status == 424 and found and isinstance(found.get('message'), str):
+            raise failure(503, found['code'], found['message'])
         if not (answer.status in RELAYED or answer.status == 409 and (found or {}).get('code') == 'CATALOG_CHANGED') or not found or not isinstance(found.get('message'), str):
             raise failure(503, 'SCREENER_UNAVAILABLE')
         wait = (answer.data.get('error') or {}).get('retry_after_seconds')

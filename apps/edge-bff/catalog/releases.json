@@ -265,6 +265,7 @@
     {"id": "leaderboard", "stage": "released"},
     {"id": "pattern_scan", "stage": "lab"},
     {"id": "screener2", "stage": "released"},
+    {"id": "ai_screener", "stage": "lab"},
     {"id": "alerts", "stage": "released"}
   ]
 }

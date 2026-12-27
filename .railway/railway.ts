@@ -335,7 +335,7 @@ export default defineRailway(() => {
     replicas: { "sfo": 1 },
     deploy: { restartPolicyType: "ALWAYS", limitOverride: { containers: { memoryBytes: 4000000000 } } },
     volumeMounts: { "/data": screenerTableVolume },
-    env: { PORT: preserve(), SCREENER_TABLE_DIR: preserve(), SCREENER_TABLE_FILE_ORIGIN: preserve(), SCREENER_TABLE_KEY: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
+    env: { OPENROUTER_API_KEY: preserve(), PORT: preserve(), SCREENER_TABLE_DIR: preserve(), SCREENER_TABLE_FILE_ORIGIN: preserve(), SCREENER_TABLE_KEY: preserve(), TERMINAL_PROXY_KEY: preserve(), TERMINAL_URL: preserve() },
   });
   // EDGE pattern worker (apps/pattern-worker; EXEC-CHART-PATTERNS CP55 B, the user 2026-12-17: "B — Worker hanya untuk halaman
   // Pattern Scan"): the Pattern Scan page's chart pattern scans, moved out of the screener-worker so the Screener's worker

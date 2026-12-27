@@ -4,7 +4,7 @@
    (Strict or Loose); the pattern-worker finds them, edge-bff stores and relays them (src/api.ts) and this page draws,
    filters and sorts them: the filters only hide what the screen found, no score anywhere (the only quality mark is
    Textbook, CP50).
-   The page opens with the stored results of its default timeframes (CP56: the scheduled scans' at 11:00 and 15:00 WIB, or
+   The page opens with the stored results of its default timeframes (CP56: the scheduled scans' at 11:00, 15:00 and 20:30 WIB, or
    an earlier screen's, kept by edge-bff) and nothing else: a screen runs only on the Screen button or Alt+S (PS-R12, the
    user 2026-12-18: "visiting the pattern scan page harusnya tidak membangunkan worker. hanya melakukan klik screen now (1)
    yang akan membangunkan dan menjalankan screen"); it answers from the stored results while they are of the newest data,
@@ -459,6 +459,15 @@ export function start(api: PatternScanApi, root: HTMLElement) {
     if (e.altKey && (e.code === 'KeyR' || e.key === 'r' || e.key === 'R')) { e.preventDefault(); chart.resetView() }
   });
 
+  /** a pattern another page asks this one to show (the AI Screener's rows, UD929): taken once, at the start or when it is put there. The list is narrowed to the stock on its timeframe, every
+      stage and any liquidity, and the pattern's row is chosen */
+  function handed() {
+    let x: any = null; try { x = JSON.parse(sessionStorage.getItem('pscan.open') ?? 'null'); sessionStorage.removeItem('pscan.open') } catch { return }
+    if (typeof x?.ticker !== 'string' || !(Date.now() - x.at < 60_000) || !S.result) return;
+    const r = S.rows.find(y => y.ticker === x.ticker && y.tf === x.tf && y.type === x.type) ?? S.rows.find(y => y.ticker === x.ticker); if (!r) { toast(`${x.ticker} has no pattern in this screen`); return }
+    S.F = { ...defaultFilters(), tf: r.tf, liq: 'all', st: 'all', q: x.ticker }; $<HTMLInputElement>('q').value = x.ticker; heat.clearCell(); S.sel = rowKey(r); all();
+  }
+
   let tT = 0;
   function toast(m: string) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(tT); tT = window.setTimeout(() => (t.hidden = true), 3200) }
 
@@ -475,6 +484,7 @@ export function start(api: PatternScanApi, root: HTMLElement) {
         const kept = await api.stored(tfs, S.profile);
         if (S.result || S.busy) { /* a screen pressed meanwhile answers */ } else if (kept) show(kept.result, tfs, S.profile, kept.stale); else { S.none = true; all() }
       } catch (e) { if (!S.result && !S.busy) { S.error = e instanceof PatternScanError ? e.message : 'The stored screens could not be read. Try again in a minute.'; all() } }
+      handed(); addEventListener('storage', e => { if (e.key === 'pscan.open' && e.newValue) handed() });
       root.setAttribute('aria-busy', 'false'); document.body.dataset.ready = '1';
     },
     rerender() { chart.redraw() },
