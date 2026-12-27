@@ -89,3 +89,24 @@ def test_an_older_commit_that_lacks_an_engine_is_told(tmp_path):
         assert lock.code_at('new-engine', 'HEAD')['absent'] == ['apps/new-engine/Dockerfile', 'apps/new-engine/src']
     finally:
         lock.ROOT = root
+
+
+@pytest.mark.parametrize('engine', sorted(ENGINES))
+def test_what_fill_sets_is_what_the_check_asks_for(engine):
+    """--fill writes only addresses inside the project and references; after it only the source is left, the step the user alone can do (ERRORS M514)."""
+    prefix, code = ENGINES[engine], lock.code_at(engine, 'HEAD')
+    now = {'variables': {'TERMINAL_URL': 'http://terminal-api.railway.internal:8080', 'TERMINAL_PROXY_KEY': '${{terminal-api.TERMINAL_SERVICE_KEY_X}}'},
+           'root': None, 'dockerfile': None, 'health': None if code['health'] else '/ready', 'watch': [], 'repo': None, 'branch': None, 'deployed': None}
+    sites = {'edge-bff': {f'{prefix}_URL': f'http://{engine}.railway.internal:8080', f'{prefix}_KEY': f'${{{{{engine}.{prefix}_KEY}}}}'},
+             'edge-bff-live': {}, 'terminal-api-live': {}}
+    before, fill = lock.missing(engine, prefix, now, code, sites), lock.to_fill(engine, prefix, now, code, sites)
+    assert len(before) > 5
+    for service in ('edge-bff-live', 'terminal-api-live'):
+        sites[service].update(fill[service])
+    now['variables'].update(fill[engine])
+    got = fill['settings']
+    now.update(root=got['rootDirectory'], dockerfile=got['dockerfilePath'], health=got['healthcheckPath'], watch=got['watchPatterns'])
+    left = lock.missing(engine, prefix, now, code, sites)
+    assert len(left) == 1 and left[0].startswith('connect the source'), left
+    assert all(v.startswith('${{') or '.railway.internal:8080' in v for values in (fill['edge-bff-live'], fill['terminal-api-live'], fill[engine]) for v in values.values())
+    assert not any(lock.to_fill(engine, prefix, now, code, sites)[s] for s in ('edge-bff-live', 'terminal-api-live', engine))

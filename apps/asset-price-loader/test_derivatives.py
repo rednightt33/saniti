@@ -465,3 +465,78 @@ def test_an_hour_the_source_itself_writes_two_ways_keeps_its_five_minutes(monkey
         got = rows(conn, "volume", "asset_derivative_5m")
         assert said["FUTURES_5M"]["status"] == "SUCCESS" and said["FUTURES_5M"]["hours_off"] == 1 and len(got) == (CUTOFF - START) // FIVE and got[odd] == (pytest.approx(8.0 / 12),)
         assert rows(conn, "volume")[odd] == (10.0,)
+
+
+# ---- the longer candles before the 5 minutes (ERRORS M1497) ----
+
+def longer(step, rate_from, liquid_from, begin, off=0.0):
+    """TradingView's candles of one length from `begin` to the cutoff: what the 5 minutes of `tradingview` below sum to where they are, else the candle's own figures"""
+    fr = [(t, 0, 0, 0, 0.0003 if t + step <= rate_from else 0.0001 if t + step <= CUTOFF - HOUR else 0.0002, 0) for t in range(begin, CUTOFF, step)]
+    side = lambda x: [(t, 1, 1, 1, 1, x * step / FIVE + (off if t >= liquid_from else 0)) for t in range(begin, CUTOFF, step)]
+    return {"_FR": fr, "_LQSELL": side(2.0), "_LQBUY": side(1.0)}
+
+
+@pytest.fixture
+def longest(monkeypatch):
+    """5 minutes: the rate from a day before the cutoff, the liquidations from 90 minutes later. Every longer length reaches further back."""
+    rate_from, liquid_from = CUTOFF - DAY, CUTOFF - DAY + 5400
+    state = {"off": 0.0, "begin": {"15m": CUTOFF - 3 * DAY, "30m": CUTOFF - 4 * DAY, "1h": CUTOFF - 5 * DAY, "4h": CUTOFF - 6 * DAY, "1D": CUTOFF - 8 * DAY}, "gone": ()}
+
+    def fetch(symbol, timeframe, **k):
+        series = symbol.split(".P")[1]
+        if series in state["gone"]:
+            raise derivatives.tv.SymbolError(symbol)
+        if timeframe == "5m":
+            each = lambda x: [(t, 1, 1, 1, 1, x) for t in range(liquid_from, CUTOFF, FIVE)]
+            return {"_FR": [(rate_from, 0, 0, 0, 0.0001, 0), (CUTOFF - HOUR, 0, 0, 0, 0.0002, 0)], "_LQSELL": each(2.0), "_LQBUY": each(1.0)}[series], "x"
+        return longer(derivatives.LONGER[timeframe], rate_from, liquid_from, state["begin"][timeframe], state["off"])[series], "x"
+    monkeypatch.setattr(derivatives.tv, "fetch_bars", fetch)
+    return state
+
+
+@needs_pg
+def test_the_longer_candles_end_where_the_five_minutes_begin(monkeypatch, longest):
+    source = loaded(full(), monkeypatch)
+    with database(stored=series(START, CUTOFF)) as conn:
+        run(monkeypatch, conn, source)
+        assert run(monkeypatch, conn, source, sets=derivatives.SETS_LONG)[0]["LONG_CANDLES"]["status"] == "HELD"            # no 5 minutes yet
+        assert conn.execute("SELECT count(*) FROM asset_derivative_long").fetchone()[0] == 0
+        conn.execute("DELETE FROM asset_derivative_log WHERE dataset = 'LONG_CANDLES'")
+        run(monkeypatch, conn, source, sets=derivatives.SETS_5M)
+        said = run(monkeypatch, conn, source, sets=derivatives.SETS_LONG)[0]["LONG_CANDLES"]
+        assert said["status"] == "SUCCESS" and said["compared"] > 100 and not said.get("differ"), said
+        got = {(tf, int(t.timestamp())): r for tf, t, *r in conn.execute("SELECT timeframe, bar_time, funding_rate, liquidated_long_volume, liquidated_short_volume FROM asset_derivative_long")}
+        for tf, step in derivatives.LONGER.items():
+            mine = sorted(t for x, t in got if x == tf)
+            begin, liquid = longest["begin"][tf], CUTOFF - DAY + 5400
+            assert mine == list(range(begin, liquid, step)), tf                                  # the candle the liquidations begin in is there whole
+            assert got[tf, begin] == [0.0003, 2.0 * step / FIVE, step / FIVE]
+            assert all((r[0] is None) == (t >= CUTOFF - DAY) for (x, t), r in got.items() if x == tf)      # the rate has 5 minutes from a day before on
+        # a later run, the source's reach moved on: what is stored stays
+        longest["begin"] = {tf: CUTOFF - 2 * DAY for tf in derivatives.LONGER}
+        conn.execute("DELETE FROM asset_derivative_log WHERE dataset = 'LONG_CANDLES'")
+        assert run(monkeypatch, conn, source, sets=derivatives.SETS_LONG)[0]["LONG_CANDLES"]["status"] == "SUCCESS"
+        assert conn.execute("SELECT count(*) FROM asset_derivative_long").fetchone()[0] == len(got)
+
+
+@needs_pg
+def test_longer_candles_that_are_not_their_five_minutes_are_held(monkeypatch, longest):
+    source = loaded(full(), monkeypatch)
+    with database(stored=series(START, CUTOFF)) as conn:
+        run(monkeypatch, conn, source)
+        run(monkeypatch, conn, source, sets=derivatives.SETS_5M)
+        longest["off"] = 0.5
+        said = run(monkeypatch, conn, source, sets=derivatives.SETS_LONG)[0]["LONG_CANDLES"]
+        assert said["status"] == "HELD" and "not those of their 5 minutes" in said["error"] and conn.execute("SELECT count(*) FROM asset_derivative_long").fetchone()[0] == 0
+
+
+@needs_pg
+def test_a_coin_without_liquidations_there_still_gets_its_rate(monkeypatch, longest):
+    source = loaded(full(), monkeypatch)
+    with database(stored=series(START, CUTOFF)) as conn:
+        run(monkeypatch, conn, source)
+        run(monkeypatch, conn, source, sets=derivatives.SETS_5M)
+        longest["gone"] = ("_LQBUY",)
+        said = run(monkeypatch, conn, source, sets=derivatives.SETS_LONG)[0]["LONG_CANDLES"]
+        assert said["status"] == "SUCCESS" and conn.execute("SELECT count(*) FILTER (WHERE liquidated_long_volume IS NULL) = count(*) AND max(bar_time) < to_timestamp(%s) FROM asset_derivative_long",
+                                                            (CUTOFF - DAY,)).fetchone()[0]

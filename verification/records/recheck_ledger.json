@@ -62110,6 +62110,31 @@
    "author_test": "By its author only: service.test.ts with a stock whose trade data ends early.",
    "recheck_action": "On the newest table: every stock has a number under Last equal to its published close; \"price from\" takes in the stocks that had none; the days of a stock that stopped trading (PTPP, BTPN) are its own.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1486"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "status": "waiting",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "5c3b1906a"
+   ],
+   "from": "fix",
+   "key": "errors/M1497",
+   "finding_id": "M1497",
+   "title": "A coin's funding rate and liquidations reached back a month only, on every timeframe",
+   "errors": [
+    "M1497"
+   ],
+   "finding": "ERRORS M1497 symptom: BTC's running funding rate had values from 1 December 2026 and its liquidations from 23 November, on 5M as on D, W and M; asked by the user (\"hanya ready dari 1 Desember 2026 ... Apakah ini memang intended?\").",
+   "fix_note": "",
+   "author_test": "By its author only: test_derivatives.py (3 more), test_publisher.py (1 more); in the load 435,286 figures against their 5 minutes, none differs; BTC's published 1D and 1H files against TradingView read again, none of 31,739 differs.",
+   "recheck_action": "",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1497"
   }
  ]
 }
