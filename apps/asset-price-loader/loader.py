@@ -604,7 +604,11 @@ def main() -> None:
                 raise SystemExit("the database cannot be reached") from None
             time.sleep(3)
     with conn:
-        assert conn.execute("SELECT pg_try_advisory_lock(hashtext('asset-price-loader'))").fetchone()[0], "another loader runs"
+        for attempt in range(60):                               # an upload starts beside the run it replaces, which ends within a minute
+            if conn.execute("SELECT pg_try_advisory_lock(hashtext('asset-price-loader'))").fetchone()[0]:
+                break
+            assert attempt < 59, "another loader runs"
+            time.sleep(3)
         for step in steps:
             t0 = time.monotonic()
             if step == "migrate":
