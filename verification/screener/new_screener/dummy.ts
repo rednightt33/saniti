@@ -27,6 +27,8 @@ export function server(d: any, inds: Ind[], radar: { id: string; lv: [string, st
   function block(key: string): { t: Uint16Array; v: Float32Array; n: number; days: number } {
     const [name0, broker] = key.split('@'), [series, tf = ''] = name0.split('^'), id = series.slice(0, series.indexOf('.')), i = by.get(id)!, part = series.slice(id.length + 1).split(/[~=]/)[0].split(':'), f = i.f.find(x => x.k === part[0])!; let v = memo.get(key); const days = f.kind === 'number' ? WITHIN + 1 : f.kind === 'line' ? 4 : 2;
     if (v) return { t: all, v, n: N, days }; v = new Float32Array(N * days);
+    // a signal whose stocks were given (build.mjs --with)
+    if (d.seen?.[name0]) { v.fill(-1); for (const k of d.seen[name0]) v[k] = 0 } else
     // a stock's own row (the last price, the day's change, the value traded, the market cap): the figure the table shows beside it
     if (id in R[0]) R.forEach((r, k) => { for (let d = 0; d < days; d++) v![d * N + k] = r[id] ?? NaN });
     else if (broker !== NOBODY) {

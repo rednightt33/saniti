@@ -5,12 +5,15 @@ import { pageCatalog } from '../../../apps/screener-table/src/page-catalog.ts'; 
 const here = path.dirname(fileURLToPath(import.meta.url)), old = path.join(here, '../old_refined_mockup');
 const common = { bundle: true, write: false, logLevel: 'warning', plugins: [cardTf, dates, release], loader: { '.json': 'json', '.css': 'empty' } };
 const cat = JSON.parse(rd(path.join(E, '../screener-table/catalog.json')));
+// --with=file.ts: more entries of the dictionary with invented figures of their own (ask_page/patterns.ts: its `catalog` before the figures are drawn, its `data` after)
+const more = process.argv.find(a => a.startsWith('--with='))?.slice(7), extra = more && await import('data:text/javascript;base64,' + Buffer.from((await esbuild.build({ ...common, entryPoints: [path.resolve(more)], platform: 'node', format: 'esm' })).outputFiles[0].text).toString('base64')); extra?.catalog(cat);
 // the Screener's formulas run here, once, for the spread of the invented figures; the page carries no formula
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scrn-')), pre = path.join(tmp, 'pre.mjs'), code = `export { boot } from ${JSON.stringify(path.join(old, 'interactive/pre.ts'))}; export { sample } from ${JSON.stringify(path.join(here, 'sample.ts'))};`;
 fs.writeFileSync(pre, (await esbuild.build({ ...common, stdin: { contents: code, resolveDir: here, loader: 'ts' }, platform: 'node', format: 'esm' })).outputFiles[0].text);
 const from = await import(pathToFileURL(pre).href), made = await from.sample(await from.boot(), cat); fs.rmSync(tmp, { recursive: true });
 // what is published of the shorter timeframes (state.json of 23 December), and the indicators read by the day only
 Object.assign(made.data, { day: JSON.parse(rd(path.join(E, '../screener-table/src/series.json'))).day, frames: { '4h': { through: made.data.price, per_year: 504, window: 1500 }, '1h': { through: made.data.price, per_year: 1765, window: 1500 }, '15m': { through: made.data.price, per_year: 5647, window: 1500 } } });
+extra?.data(made.data);
 const boot = { data: made.data, published: '24 Dec, 07:42 WIB', catalog: pageCatalog(cat) };
 // what the page's own build gives it: the names its vite.config.ts defines and the sheets its entry imports, so the mockup follows the page (ERRORS M1264)
 const app = path.join(E, 'screener2'), { define } = (await import(pathToFileURL(path.join(app, 'vite.config.ts')).href)).default(), sheets = [...rd(path.join(app, 'src/main.ts')).matchAll(/^import '([^']+\.css)';/gm)].map(m => path.join(app, 'src', m[1])); if (!sheets.length) throw new Error('src/main.ts imports no sheet');
