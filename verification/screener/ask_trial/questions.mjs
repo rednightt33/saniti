@@ -1,10 +1,11 @@
 /* The AI Screener's trial (UD929): questions as people type them, and for each what a right answer is. `want`: a list of right screens, each {c: conditions, s: stocks, r: rank, logic}; a condition is
    [indicator, filter, op, number, {settings of the model's form}]. "ask" and "cannot" are right answers of their own. None of them stands in the prompt (src/chat.ts) word for word. */
-const c = (i, f, op, v = null, x = {}) => ({ i, f, op, v, v2: null, within: ['is', 'crosses_above', 'crosses_below'].includes(op) ? 5 : null, set: [], broker: null, second: null, pick: null, tf: 'daily', change: 0, average_of: null, ...x });
+export const c = (i, f, op, v = null, x = {}) => ({ i, f, op, v, v2: null, within: ['is', 'crosses_above', 'crosses_below'].includes(op) ? 5 : null, set: [], broker: null, second: null, pick: null, tf: 'daily', change: 0, average_of: null, ...x });
 const r = (i, f, order, count = 10, x = {}) => ({ i, f, set: [], broker: null, tf: 'daily', change: 0, order, count, ...x });
 const rsi = (op, v, x) => c('I13', 'n1', op, v, x), sma = (n, op = 'above', x = {}) => c('I01', 'l1', op, null, { set: [`period=${n}`], ...x }), fnet = (op, v, w = '5 days') => c('fnet', 'n1', op, v, { set: [`window=${w}`] }), streak = n => c('FL26', 'n1', 'above', n), cp = (k, pick = 'active', tf = 'daily') => c('cp_' + k, 's1', 'is', null, { pick, tf, within: 1 });
 const cross = (a, b, w = 5) => c('I01', 'l2', 'crosses_above', null, { set: [`period=${a}`], second: String(b), within: w }), pair = (p, w = 5) => c('macross', 's1', 'is', null, { set: [`pair=${p}`], within: w }), chg = (op, v) => c('chg_1d_pct', 'n1', op, v), yp = (b, w = '5 days', v = 0) => [...(w === '1 day' ? [] : [c('FL23', 'n1', 'above', v, { set: ['who=One broker', `window=${w}`], broker: b })]), c('FL11', 'n1', 'above', v, { set: ['who=One broker', `window=${w}`], broker: b })];
 const ev = (i, f = 's1', w = 5, x = {}) => c(i, f, 'is', null, { within: w, ...x }), W = (f, ws = [1, 2, 3, 5]) => ws.map(f), each = (a, b) => a.flatMap(x => b.map(y => [x, y]));
+const flow = c('FL58', 'n1', 'crosses_above', 0), radar = (...xs) => ({ radar: xs.map(list => ({ list, level: 'Standard', days: '' })) }), ANY = n => ({ ...radar('any'), radar_min: n });
 export const Q = [
   // indicators
   ['t1', 'saham yang RSI-nya di bawah 30', [{ c: [rsi('below', 30)] }]],
@@ -104,5 +105,16 @@ export const Q = [
   ['b23', 'ganti ke sektor energi', [{ c: [sma(200)], s: { sectors: ['Energy'] } }], [['saham bank di atas MA200', { c: [sma(200)], s: { industries: ['Banks'] } }]]],
   ['b24', 'mana yang layak dibeli buat jangka panjang?', ['ask', 'cannot']],
   ['b25', 'saham yang laba bersihnya naik', 'cannot'],
+  // the Radar's lists, and conditions taken off by hand (UD931): an earlier turn may say what was taken off
+  ['d1', 'coba lagi sudah saya hapus', [{ c: [flow, streak(2)], s: radar('S7') }], [['yang asing juga beli 3 hari berturut-turut', { c: [flow, streak(2)], s: radar('S7') }, ['Radar: Heavy foreign buying, Standard', 'Radar: A few brokers do the buying, Standard', 'Radar: Foreign buying, 5 days, Standard']]]],
+  ['d2', 'ulang dong', [{ c: [rsi('below', 40), sma(50)] }], [['RSI di bawah 40 dan di atas MA50', { c: [rsi('below', 40), sma(50)] }]]],
+  ['d3', 'semua radar', [{ c: [flow], s: ANY(1) }], [['aggressive buy baru berubah positif', { c: [flow] }]]],
+  ['d4', 'dari 252 saham tersebut, boleh filter yang hanya ada di radar saja?', [{ c: [flow], s: ANY(1) }], [['aggressive buy baru berubah positif', { c: [flow] }]]],
+  ['d5', 'saham yang masuk minimal 2 daftar radar', [{ c: [], s: ANY(2) }]],
+  ['d6', 'masuk radar Heavy foreign buying atau Institutions in, retail out', [{ c: [], s: { ...radar('S1', 'S7'), radar_min: 1 } }]],
+  ['d7', 'yang ada di radar Heavy foreign buying dan juga A few brokers do the buying', [{ c: [], s: radar('S1', 'S3') }]],
+  ['d8', 'balikin radar yang tadi saya hapus', [{ c: [flow], s: radar('S7') }], [['institusi masuk ritel keluar di radar, aggressive buy baru positif', { c: [flow] }, ['Radar: Institutions in, retail out, Standard']]]],
+  ['d9', 'coba lagi tapi yang likuid saja', [{ c: [flow, streak(2)], s: { value_from: 10 } }], [['asing beli 3 hari dan aggressive buy baru positif', { c: [flow, streak(2)] }, ['RSI 14 below 60']]]],
+  ['d10', 'stocks on any radar list with RSI below 50', [{ c: [rsi('below', 50)], s: ANY(1) }]],
 ];
 export const saidOf = x => ({ answer: 'screen', language: 'id', note: '', logic: x.logic ?? 'all', need: 1, conditions: x.c, stocks: { sectors: [], industries: [], indices: [], groups: [], cap_from: null, cap_to: null, value_from: null, price_from: null, radar: [], ...x.s }, rank: x.r ?? null, question: '', choices: [], missing: [] });

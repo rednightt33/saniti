@@ -26,6 +26,7 @@ Kode masalah (M, P, S, G, W, R, C, D) merujuk ke `ERRORS_AND_SOLUTIONS.md`.
 
 User: "Nextnya adalah menarik data derivatif seperti funding rate dan lain-lain. Once this is done. Dan maksudnya adalah dokumen sudah jadi, kemudian terminal sudah
 secara sukses bisa mengupdate data real time dan flow harian sudah berjalan dengan baik." Mulai hanya sesudah ketiganya (EXEC-CRYPTO-PAGES, "Dokumen onboarding harga aset").
+- **Hanya di beta** (user 2026-12-27: "ada beberapa yg tidak ke live ya ... 2 indikator crypto specific (funding etc)"): setiap indikator, halaman dan kumpulan data dari sini masuk `apps/edge-bff/catalog/releases.json` sebagai `lab`; ke situs live hanya dengan permintaan user.
 - Jalannya: `ASSET_PRICE_ONBOARDING.md`. Funding rate bukan harga, jadi tabel baru di Postgres-Assets dengan `asset_key` yang sama (bagian 2), bukan kolom di `asset_price`.
 - Ditanyakan dulu saat rencananya ditulis: data apa saja (funding rate, open interest, likuidasi, rasio long/short), bursa mana, seberapa jauh ke belakang, untuk koin mana,
   dan dipakai di mana (indikator Terminal, Screener, atau disimpan dulu).

@@ -141,8 +141,8 @@ def preset_ask(cat, preset_id):
 
 
 # what the service reads where a filter of the bar is left out: no filter (screen.ts `uni`), never the page's own start
-NO_FILTER = {'idx': [], 'sec': [], 'ind': [], 'grp': [], 'cap': [None, None], 'adv': None, 'price': None, 'stale': False, 'brk': False, 'radar': {},
-             'radar_day': 0, 'liquid': False}
+NO_FILTER = {'only': [], 'idx': [], 'sec': [], 'ind': [], 'grp': [], 'cap': [None, None], 'adv': None, 'price': None, 'stale': False, 'brk': False,
+             'radar': {}, 'radar_min': None, 'radar_day': 0, 'liquid': False}
 
 
 def plain_ask(by_id, ask):
@@ -151,6 +151,17 @@ def plain_ask(by_id, ask):
     # one condition matches the same whatever the way conditions combine
     return (logic if len(conds) > 1 else 'all', ask.get('need') if logic == 'some' and len(conds) > 1 else 1, conds,
             json.dumps({**NO_FILTER, **(ask.get('uni') or {})}, sort_keys=True))
+
+
+def named(ask, at=''):
+    """[(place, object)] of every part of a question that names an indicator (`i`), at any depth: its conditions, the figure a ranking orders by, the
+    figures two stocks are compared by, and whatever a later question adds. The service answers with each one's figures."""
+    if isinstance(ask, dict):
+        found = [(at, ask)] if 'i' in ask else []
+        return found + [x for k, v in ask.items() for x in named(v, f'{at}.{k}' if at else str(k))]
+    if isinstance(ask, list):
+        return [x for n, v in enumerate(ask) for x in named(v, f'{at}[{n}]')]
+    return []
 
 
 class Unknown(Exception):
@@ -185,10 +196,10 @@ def checked(p, cat, ask, counting=False):
         if ready is None and most < len(ask['conds']) and most < CONDITIONS_HARD:         # past the service's own number the service says it
             raise Refusal(403, 'LIMIT_REACHED', {'limit': CONDITIONS, 'allowed': most, 'needed': len(ask['conds'])})
         # an indicator, or a filter of one, that the reader's list does not hold: the service has it, so it is refused here
-        for n, c in enumerate(ask['conds']):
+        for place, c in [(f'conds[{n}]', c) for n, c in enumerate(ask['conds'])] + named({k: v for k, v in ask.items() if k != 'conds'}):
             ind = by_id.get(c.get('i')) if isinstance(c.get('i'), str) else None
             if ind is None or c.get('f') not in {x['k'] for x in ind['f']}:
-                raise Unknown(f'conds[{n}]')
+                raise Unknown(place)
         return ask
     if ready is None:
         raise p.refusal(EDIT)

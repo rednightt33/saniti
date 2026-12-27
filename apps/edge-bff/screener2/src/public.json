@@ -1,6 +1,6 @@
 {
   "note": "Read by the page (src/page.ts) and by edge-bff (app/screener2_rights.py; the image copies it). uni: the filters a new screen and a ready-made one start with; opening: the ready-made screen the page opens on; example: the one a visitor's and a Free account's example shows. A public file: it names no indicator (the public faces are catalog/screener2_faces.json, the server's).",
-  "uni": {"idx": [], "sec": [], "ind": [], "grp": [], "cap": [null, null], "adv": 1, "price": 50, "stale": false, "brk": false, "radar": {}, "radar_day": 0, "liquid": false},
+  "uni": {"only": [], "idx": [], "sec": [], "ind": [], "grp": [], "cap": [null, null], "adv": 1, "price": 50, "stale": false, "brk": false, "radar": {}, "radar_min": null, "radar_day": 0, "liquid": false},
   "opening": "bavg",
   "example": "golden"
 }

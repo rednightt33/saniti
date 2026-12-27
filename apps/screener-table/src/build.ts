@@ -11,10 +11,10 @@ import { REGISTRY_VERSION } from '../../edge-bff/backtest/src/core/registry.ts';
 import { SCREENER_REGISTRY_VERSION } from '../../edge-bff/screener/src/core/registry.ts';
 import { returnRankAll } from '../../edge-bff/screener/src/core/xsection.ts';
 import { log } from '../../screener-worker/src/log.ts';
-import { buildSnapshot, flowContextOf, materialize, type SnapshotDesc } from '../../screener-worker/src/snapshot.ts';
+import { buildSnapshot, flowContextOf, materialize, tradeDaysOf, type SnapshotDesc } from '../../screener-worker/src/snapshot.ts';
 import { ENGINE_VERSION } from '../../screener-worker/src/version.ts';
 import { FrameView, type FrameDesc } from '../../screener-worker/src/intraday.ts';
-import { bindAll, onFrame, type Bound, type SeriesDef } from './calc.ts';
+import { KEEP, bindAll, onFrame, type Bound, type SeriesDef } from './calc.ts';
 import type { StockDone } from './calc-thread.ts';
 import { DAY, seriesKey, type Catalog, type FrameInfo } from './keys.ts';
 import type { Docs, RadarDocs } from './publication.ts';
@@ -30,7 +30,7 @@ export const readCatalog = (): Catalog & { radar: { id: string; lv: [string, str
 /** what a kept figure was computed with: the formulas, the list of series and how they are read */
 export const engineOf = (): string => sha([ENGINE_VERSION, String(FORMAT), ...['series.json', 'calc.ts', 'calc-thread.ts', '../../edge-bff/screener2/src/keys.ts'].map(f => sha(fs.readFileSync(path.join(HERE, f))))].join()).slice(0, 16);
 /** what a stock's own row holds beside the figures; another form makes the table again from the kept figures, without calculating them */
-export const ROWS = '4';
+export const ROWS = '5';
 /** what the series are bound against, the same in the job and in every thread */
 export const contextOf = (desc: SnapshotDesc): BindContext => ({ capBudgetMs: 1e9, index: materialize(desc, desc.index), withinMax: 130, flow: flowContextOf(desc) }) as any;
 
@@ -74,9 +74,10 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
   const full = Math.max(0, ...bound.filter(b => b.def.group === 'tech').map(b => T.index[b.def.key]?.[1] ?? 0)); if (full < .9 * rows.length) throw new Error(`the fullest price series holds ${full} of ${rows.length} stocks`);
   // a stock whose broker data or shorter candles end before the others' (it did not trade, or its file is late): told on its row
   const ends = new Map(short.map(x => [`tech-${x.tf}`, [x.tf, infoOf(x.view.desc).through] as const])), own1 = (t: string) => { const late: Record<string, string> = {}, f = done.get(`flow ${t}`)?.last; if (f && desc.data.flow_through && f < desc.data.flow_through) late.broker = f; for (const [g, [tf, to]] of ends) { const l = done.get(`${g} ${t}`)?.last; if (l && l < to) late[tf] = l } return Object.keys(late).length ? { late } : {} };
+  const calendar = calendarOf(desc, rows.map(r => at.get(r.ticker)!), series, t => done.get(`flow ${t}`)?.last ?? null);
   const table: TableFile = { id, made_at: new Date().toISOString(), tickers, index: T.index, meta: {
     engine, same, day, frames: Object.fromEntries(short.map(x => [x.tf, infoOf(x.view.desc)])), published_at: state.finished_at, price: desc.data.price_through, broker: desc.data.flow_through, broker_first: desc.data.broker_window?.first ?? null, broker_days: desc.data.broker_window?.sessions ?? 0, trade: desc.data.trade_flow_through ?? null, evaluation_date: E,
-    rows: rows.map((r, k) => ({ ...r, ...lines[k], ...own1(r.ticker) })), settings: settingsOf(readCatalog()), basis: desc.flowBasis ?? {}, lists: desc.stockLists.lists.map(l => ({ kind: l.kind, code: l.code, name: l.name })), brokers: (ref.brokerList ?? []).map(b => ({ code: b.code, name: b.name ?? '', cls: (b as any).cls ?? null })), radar: radarOf(docs.radar, tickers), waiting: refused, unreadable: stats.unusable, empty } };
+    ...calendar.meta, rows: rows.map((r, k) => ({ ...r, ...lines[k], ...own1(r.ticker), ...calendar.rows[k] })), settings: settingsOf(readCatalog()), basis: desc.flowBasis ?? {}, lists: desc.stockLists.lists.map(l => ({ kind: l.kind, code: l.code, name: l.name })), brokers: (ref.brokerList ?? []).map(b => ({ code: b.code, name: b.name ?? '', cls: (b as any).cls ?? null })), radar: radarOf(docs.radar, tickers), waiting: refused, unreadable: stats.unusable, empty } };
   fs.writeFileSync(path.join(dir, 'table.json'), JSON.stringify(table)); fs.rmSync(file, { recursive: true, force: true }); fs.renameSync(dir, file);
   writeCurrent(o.dir, { id, files: { ...files, engine, rows: ROWS }, published_at: state.finished_at, bytes, stocks: rows.length });
   // the table before this one: the server that has it open reads on until it opens the new one (the space is given back then)
@@ -86,6 +87,16 @@ export async function buildTable(docs: Docs, o: BuildOptions): Promise<Built> {
   lap('write');
   log('info', 'table', { id, engine, previous: held?.id ?? null, stocks: rows.length, series: Object.keys(T.index).length, figures: T.figures, mb: Math.round(bytes / 1e6), seconds, groups: per, thread_seconds: Math.round(sum(d => d.ms) / 1000), rss_mb: Math.round(Math.max(rss, process.memoryUsage().rss) / 1e6), waiting: Object.keys(refused).length, empty: empty.length, unreadable: stats.unusable, broker_days: table.meta.broker_days });
   return { id, file, left_out: docs.unreadable.filter(u => u.later).length, seconds, series: Object.keys(T.index).length, figures: T.figures, bytes };
+}
+/** The days the kept figures are of (screen.ts `dayOf`): the market's, the newest first, and of a stock whose own bars are other days their places among them. A figure of broker or trade data is
+    counted back from the stock's last day with such data: `last` says where that is, of the market and of a stock that ends elsewhere. `kinds`: the indicators of the two */
+const DAYS = 260, OWN = KEEP + 25;
+export function calendarOf(desc: SnapshotDesc, stocks: readonly number[], series: readonly SeriesDef[], flowLast: (ticker: string) => string | null): { meta: { days: string[]; last: Record<string, number>; kinds: Record<string, string[]> }; rows: { pos?: number[]; last?: Record<string, number> }[] } {
+  const E = desc.data.evaluation_date, m = materialize(desc, desc.index).dates, days = m.slice(0, evaluationBar(m, E) + 1).slice(-DAYS).reverse(), place = new Map(days.map((d, k) => [d, k])), of = (d: string | null | undefined) => d ? days.findIndex(x => x <= d) : -1, trade = desc.trade?.dates.length ? desc.trade : null;
+  const last = { flow: of(desc.data.flow_through), trade: of(desc.data.trade_flow_through) }, ids = (g: string) => [...new Set(series.filter(s => s.group === g).map(s => s.key.split('.')[0]))];
+  return { meta: { days, last, kinds: { flow: ids('flow'), trade: ids('trade') } }, rows: stocks.map(j => {
+    const t = desc.tickers[j], b = materialize(desc, j).dates, own = b.slice(0, evaluationBar(b, E) + 1).slice(-OWN).reverse().map(d => place.get(d) ?? -1), f = of(flowLast(t)), x = of(trade ? tradeDaysOf(trade, j)?.dates.at(-1) : null), mine = { ...(f >= 0 && f !== last.flow ? { flow: f } : {}), ...(x >= 0 && x !== last.trade ? { trade: x } : {}) };
+    return { ...(own.length === OWN && own.every((p, k) => p === k) ? {} : { pos: own }), ...(Object.keys(mine).length ? { last: mine } : {}) } }) };
 }
 /** The figures of a stock's own row (the Screener's: snapshot.ts) and its rank by return, as series of one day; `lines`: the newest closes as a line, and their change in % */
 function ownFigures(desc: SnapshotDesc): { own: [string, number[]][]; lines: { line: string; d30: number | null }[] } {

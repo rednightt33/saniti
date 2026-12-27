@@ -60,4 +60,4 @@ A change over 5 or 10 days is compared with a number, not crossed: the 21 days k
 The stocks wait for Screen now (UD916): a change asks the server only how many stocks the filters leave, once after the last key; the old rows are dimmed after 150 ms; a late old answer is dropped (`gates net`).
 Not measured: the real server and network (stage 0), a first visit (`PAGE_LOAD_ARCHITECTURE.md` section 7).
 
-The mockups of the AI Screener (UD929: `ask_options/`, `ask_page/`) are in Git history up to `cfd585c25`: the page is built (`apps/edge-bff/ai_screener`).
+The mockups of the AI Screener (UD929: `ask_options/`, `ask_page/`; UD931: `ask_off/`) are in Git history up to `cfd585c25` and `91b2e1e29`: the page is built (`apps/edge-bff/ai_screener`).

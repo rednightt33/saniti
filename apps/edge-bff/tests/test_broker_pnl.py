@@ -12,7 +12,7 @@ sections 3 and 5): the Broker P&L page's data through this gateway (app/broker_p
   the live site for everyone, the admin's '*' included; the public auth/config does not name it;
 - the migration 20261206_050: two flags and the items family broker_pnl.criterion (the Accumulation criteria,
   tests/test_broker_pnl_criteria.py), no plan row, refuses a second run; the tab is released, the lab family is not
-  a tab of the release file; the paid plan opens it since 20261227_040 (EXEC-LIVE-PARITY stage 3), its Custom periods of the main page stay the beta's.
+  a tab of the release file; the paid plan opens it since 20261227_060 (EXEC-LIVE-PARITY stage 3), its Custom periods of the main page stay the beta's.
 The page itself (apps/edge-bff/broker_pnl, built into static/broker_pnl-app) has its own tests (vitest, tests/look)."""
 import asyncio
 import dataclasses
@@ -383,7 +383,7 @@ def test_the_migration_adds_two_flags_and_an_items_family_and_refuses_a_second_r
         # sorted here: the database's collation orders '.' and '_' differently (CI's put broker_pnl_lab first)
         assert sorted(rows) == [('broker_pnl.criterion', 'items', None, 'Broker P&L criteria'), ('broker_pnl.view', 'flag', None, 'Broker P&L'),
                                 ('broker_pnl_lab.custom', 'flag', None, 'Broker P&L custom period')]
-        # the plans that open the page: 20261227_040 (tests/test_paid_opens_every_page.py); its Custom periods of the main page are no plan's
+        # the plans that open the page: 20261227_060 (tests/test_paid_opens_every_page.py); its Custom periods of the main page are no plan's
         assert not c.execute("SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key = 'broker_pnl_lab.custom'").fetchall()
     with psycopg.connect(database) as c, pytest.raises(psycopg.errors.RaiseException, match='ran already'):
         c.execute(MIGRATION.read_text())

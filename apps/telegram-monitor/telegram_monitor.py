@@ -306,6 +306,9 @@ class StockbitUpdateSummary:
     incomplete: tuple[tuple[str, str], ...] = ()
     # EXEC-STOCK-CATALOG: the stock list step's result (stock_lists.run); a FAILED step is a warning of the round
     stock_lists: dict = field(default_factory=dict)
+    # the broker step's own result: `filled` (codes that joined after their dates were loaded, ERRORS M1465) and
+    # `trade_flow` (EXEC-STOCKBIT-FLOW F4; a failure is a warning of the round)
+    broker: dict = field(default_factory=dict)
 
 
 def fetch_stockbit_update_summary(
@@ -335,7 +338,7 @@ def fetch_stockbit_update_summary(
         execution_id=execution_id, mode=str(row[0]), status=str(row[1]), started_at=row[2], finished_at=row[3],
         token_expires_at=row[4], broker_dates=tuple(row[5] or ()), broker_rows=row[6], features=row[7] or {},
         index_result=row[8] or {}, events=row[9] or {}, verify=(row[10] or {}).get("verify") or {},
-        last_error=row[11], incomplete=incomplete, stock_lists=row[12] or {},
+        last_error=row[11], incomplete=incomplete, stock_lists=row[12] or {}, broker=row[10] or {},
     )
 
 
@@ -1650,6 +1653,39 @@ def stock_list_lines(result: dict) -> list[str]:
     return lines
 
 
+def broker_fill_lines(filled) -> list[str]:
+    """ERRORS M1465: the codes whose missing rows the round added on dates loaded before (broker_import.fill_day)."""
+    days: dict[str, int] = {}
+    without: set[str] = set()
+    for item in filled if isinstance(filled, list) else []:
+        for code in item.get("codes") or []:
+            days[code] = days.get(code, 0) + 1
+        without.update(item.get("without_rows") or [])
+    out = []
+    if days:
+        names = [f"{code} {n} tanggal" for code, n in sorted(days.items())]
+        out.append("Dilengkapi untuk saham yang baru masuk daftar: " + ", ".join(names[:15]) + (f" (+{len(names) - 15})" if len(names) > 15 else ""))
+    if without:
+        out.append("⚠️ Ada volume tetapi tidak ada baris broker di Stockbit: " + ", ".join(sorted(without)[:15]))
+    return out
+
+
+def trade_flow_lines(result) -> list[str]:
+    """EXEC-STOCKBIT-FLOW F4: the round's trade flow step (trade_flow_day.run, kept in broker.trade_flow). A failure is a
+    warning, the round stands (as the Radar's); the next round asks the date again."""
+    if not isinstance(result, dict) or not result or result.get("skipped"):
+        return []
+    if result.get("error"):
+        return ["⚠️ Trade Flow tidak diperbarui (data lama tetap; Broker Summary tidak terpengaruh, diulang di ronde berikut): "
+                + str(result["error"])[:400]]
+    dates, failed = result.get("dates") or [], result.get("failed") or {}
+    out = [f"Trade Flow: {len(dates)} tanggal ditambah (sampai {max(dates)})"] if dates else []
+    if failed:
+        day = min(failed)
+        out.append(f"⚠️ Trade Flow: {len(failed)} tanggal belum masuk (diulang di ronde berikut): {str(failed[day])[:250]}")
+    return out
+
+
 def radar_lines(result) -> list[str]:
     """EXEC-RADAR R2: the Radar step of the round (refresh_radar, kept in features.radar). A failure is a warning, the round
     stands (as the stock lists', decision D2); the next round redoes what the data says is stale."""
@@ -1705,6 +1741,8 @@ def build_stockbit_messages(summary: StockbitUpdateSummary, max_length: int = MA
         lines.append(f"Broker Summary: {dates} • rows {summary.broker_rows or 0}")
         for day, remark in summary.incomplete:  # EXEC-LOADER-M217: loaded, but remarked by the database
             lines.append(f"⚠️ {day}: {remark}")
+        lines += broker_fill_lines(summary.broker.get("filled"))
+        lines += trade_flow_lines(summary.broker.get("trade_flow"))
         changed = summary.features.get("changed_dates")
         if changed is not None:
             lines.append(f"Feature 02/03/05/06: {len(changed)} tanggal di-refresh" + (f" (dari {changed[0]})" if changed else ""))

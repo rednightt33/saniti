@@ -22,16 +22,16 @@ PROVEN = {
     'refresh_feature_06': '20261022_005_rename_feature_05_06_and_date_index.sql',
     'feature_02_insert': '20261215_020_feature_02_06_batch.sql',
     'feature_06_insert': '20261215_020_feature_02_06_batch.sql',
-    'refresh_feature_02_batch': '20261215_020_feature_02_06_batch.sql',
-    'refresh_feature_06_batch': '20261215_020_feature_02_06_batch.sql',
+    'refresh_feature_02_batch': '20261227_040_feature_02_06_batch_delete_by_date.sql',
+    'refresh_feature_06_batch': '20261227_040_feature_02_06_batch_delete_by_date.sql',
 }
 HASHES = {
     'refresh_feature_02': '0148cf719039b749',
     'refresh_feature_06': '65064deff346250e',
     'feature_02_insert': '36ab0ef45a7f8cbd',
     'feature_06_insert': '016b042e38d5b387',
-    'refresh_feature_02_batch': 'fbb14333d3d29c3d',
-    'refresh_feature_06_batch': 'a9060e8b82f0756c',
+    'refresh_feature_02_batch': '3ea1cbafca3cc4da',
+    'refresh_feature_06_batch': 'eca545b7c8360efb',
 }
 DEFINITION = r'CREATE (?:OR REPLACE )?FUNCTION public\.{name}\(.*?\bAS\s+(\$[a-z_]*\$)(.*?)\1'
 

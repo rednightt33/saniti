@@ -1,0 +1,19 @@
+{
+ "mode": "APPLY",
+ "migrations": [
+  "20261227_030_trade_flow_daily_step_catalog.sql",
+  "20261227_040_feature_02_06_batch_delete_by_date.sql"
+ ],
+ "probes": [
+  [
+   "functions",
+   null,
+   "SELECT proname, position('IS NULL OR' in prosrc) AS old_bound, position('>= v_first;' in prosrc) > 0 AS by_date FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('refresh_feature_02_batch','refresh_feature_06_batch') ORDER BY 1"
+  ],
+  [
+   "catalog",
+   null,
+   "SELECT table_name, right(update_rule,200), source_code_paths[array_length(source_code_paths,1)] FROM public.\"Table_Catalog\" WHERE table_schema='public' AND table_name IN ('IDX_Stock_Flow_Daily','Feature_02_Broker_Rolling','Feature_06_Foreign_Domestic') ORDER BY 1"
+  ]
+ ]
+}

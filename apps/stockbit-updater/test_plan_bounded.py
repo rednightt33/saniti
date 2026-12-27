@@ -73,9 +73,14 @@ def both(c):
     return cands, why, full, bounded
 
 
+def aged(c, ago='10 days'):
+    c.execute('UPDATE public.broker_summary_date_quality SET checked_at = checked_at - %s::interval', (ago,))
+
+
 def start(c):
     base.load(c, [base.row(D0, 'AAAA'), base.row(D1, 'AAAA'), base.row(D2, 'AAAA', buy=300)])
-    refreshed(c)   # the round starts after these writes: they are older than the watermark
+    aged(c)        # written well before the round: older than the watermark and its margin
+    refreshed(c)
 
 
 def test_no_watermark_means_full(db):
@@ -117,6 +122,51 @@ def test_universe_change_means_full(db):
     db.execute("""INSERT INTO public."IDX_Stock_Universe_History" VALUES ('CCCC', now(), NULL)""")
     cands, why, _, _ = both(db)
     assert cands is None and why == 'IDX_Stock_Universe changed since the last refresh'
+
+
+def test_an_upload_that_runs_over_a_rounds_start_is_seen_by_the_next_one(db):
+    """UD547: its statement is stamped before the round's start, its commit comes after the round's plan."""
+    start(db)
+    with psycopg.connect(os.environ['DATABASE_URL']) as upload:
+        base.load(upload, [base.row(D0, 'AAAA', broker='ZZ')])
+        db.execute("""INSERT INTO public."Monitoring_Stockbit_Update" (mode, status, started_at, features)
+                      VALUES ('APPLY', 'SUCCESS', clock_timestamp(), '{"plan_used": "FULL"}')""")
+        assert refresh.plan(db.execute(refresh.PER_DATE_FULL).fetchall()) == ([], [])       # not committed: that round cannot see it
+        upload.commit()
+    cands, why, full, bounded = both(db)
+    stamp, mark = db.execute("""SELECT (SELECT checked_at FROM public.broker_summary_date_quality WHERE trade_date = %s),
+                                       (SELECT max(started_at) FROM public."Monitoring_Stockbit_Update")""", (D0,)).fetchone()
+    assert stamp < mark and why is None and cands == [D0]
+    assert bounded == full == ([D0], [D0])
+
+
+def test_the_dates_of_the_last_days_are_read_again_and_change_nothing(db):
+    base.load(db, [base.row(D0, 'AAAA')])
+    aged(db)
+    base.load(db, [base.row(D1, 'AAAA'), base.row(D2, 'AAAA')])
+    refreshed(db)
+    cands, why, full, bounded = both(db)
+    assert cands == [D1, D2] and why is None and bounded == full == ([], [])
+
+
+def test_too_many_dates_mean_full(db, monkeypatch):
+    start(db)
+    monkeypatch.setattr(refresh, 'PLAN_MAX_DATES', 1)
+    base.load(db, [base.row(D0, 'AAAA', broker='ZZ'), base.row(D1, 'AAAA', broker='ZZ')])
+    cands, why, _, _ = both(db)
+    assert cands is None and why == '2 dates written since the last refresh (more than 1)'
+
+
+def test_what_only_the_weekly_full_plan_sees(db):
+    """The limits told to the user (UD547): Feature 05 changed by hand, and a write with the table's triggers off."""
+    start(db)
+    db.execute(f'UPDATE {refresh.F05} SET buy_value = buy_value + 1 WHERE trade_date = %s', (D1,))
+    db.execute('ALTER TABLE public."IDX_Broker_Summary" DISABLE TRIGGER USER')
+    db.execute('UPDATE public."IDX_Broker_Summary" SET "Buy Value" = 999 WHERE "Date" = %s', (D2,))
+    _, _, full, bounded = both(db)
+    assert full[0] == [D1, D2] and bounded == ([], [])
+    db.execute("""UPDATE public."Monitoring_Stockbit_Update" SET started_at = now() - interval '8 days'""")
+    assert refresh.bounded_candidates(db)[1] == 'no full plan in the last 7 days'
 
 
 def test_no_full_plan_for_seven_days_means_full(db):

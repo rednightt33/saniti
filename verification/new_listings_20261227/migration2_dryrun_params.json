@@ -1,0 +1,49 @@
+{
+ "mode": "DRYRUN",
+ "migrations": [
+  "20261227_030_trade_flow_daily_step_catalog.sql",
+  "20261227_040_feature_02_06_batch_delete_by_date.sql"
+ ],
+ "probes": [
+  [
+   "functions",
+   null,
+   "SELECT proname, position('IS NULL OR' in prosrc) AS old_bound, position('>= v_first;' in prosrc) > 0 AS by_date FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('refresh_feature_02_batch','refresh_feature_06_batch') ORDER BY 1"
+  ],
+  [
+   "catalog",
+   null,
+   "SELECT table_name, right(update_rule,200), source_code_paths[array_length(source_code_paths,1)] FROM public.\"Table_Catalog\" WHERE table_schema='public' AND table_name IN ('IDX_Stock_Flow_Daily','Feature_02_Broker_Rolling','Feature_06_Foreign_Domestic') ORDER BY 1"
+  ],
+  [
+   "f02_before",
+   null,
+   "SELECT ticker, count(*) AS rows, count(*) FILTER (WHERE calculated_at >= transaction_timestamp()) AS written_now, md5(string_agg(h, '' ORDER BY h)) AS mark FROM (SELECT ticker, calculated_at, md5((to_jsonb(x) - 'calculated_at')::text) AS h FROM public.\"Feature_02_Broker_Rolling\" x WHERE ticker IN ('SCMA','LSIP','SSMS','ELSA','BUAT','ANDA','WSKT','HRUM','INDY','MAPI') AND date >= DATE '2026-10-01') y GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "f02_refresh",
+   null,
+   "SELECT public.refresh_feature_02_batch(ARRAY['SCMA','LSIP','SSMS','ELSA','BUAT','ANDA','WSKT','HRUM','INDY','MAPI'], ARRAY['2026-12-21','2026-12-23','2026-12-09','2026-12-16','2026-12-09','2026-12-15','2026-12-23','2026-12-22','2026-12-23','2026-12-18']::date[])"
+  ],
+  [
+   "f02_after",
+   null,
+   "SELECT ticker, count(*) AS rows, count(*) FILTER (WHERE calculated_at >= transaction_timestamp()) AS written_now, md5(string_agg(h, '' ORDER BY h)) AS mark FROM (SELECT ticker, calculated_at, md5((to_jsonb(x) - 'calculated_at')::text) AS h FROM public.\"Feature_02_Broker_Rolling\" x WHERE ticker IN ('SCMA','LSIP','SSMS','ELSA','BUAT','ANDA','WSKT','HRUM','INDY','MAPI') AND date >= DATE '2026-10-01') y GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "f06_before",
+   null,
+   "SELECT ticker, count(*) AS rows, count(*) FILTER (WHERE calculated_at >= transaction_timestamp()) AS written_now, md5(string_agg(h, '' ORDER BY h)) AS mark FROM (SELECT ticker, calculated_at, md5((to_jsonb(x) - 'calculated_at')::text) AS h FROM public.\"Feature_06_Foreign_Domestic\" x WHERE ticker IN ('SCMA','LSIP','SSMS','ELSA','BUAT','ANDA','WSKT','HRUM','INDY','MAPI') AND trade_date >= DATE '2026-10-01') y GROUP BY 1 ORDER BY 1"
+  ],
+  [
+   "f06_refresh",
+   null,
+   "SELECT public.refresh_feature_06_batch(ARRAY['SCMA','LSIP','SSMS','ELSA','BUAT','ANDA','WSKT','HRUM','INDY','MAPI'], ARRAY['2026-12-21','2026-12-23','2026-12-09','2026-12-16','2026-12-09','2026-12-15','2026-12-23','2026-12-22','2026-12-23','2026-12-18']::date[])"
+  ],
+  [
+   "f06_after",
+   null,
+   "SELECT ticker, count(*) AS rows, count(*) FILTER (WHERE calculated_at >= transaction_timestamp()) AS written_now, md5(string_agg(h, '' ORDER BY h)) AS mark FROM (SELECT ticker, calculated_at, md5((to_jsonb(x) - 'calculated_at')::text) AS h FROM public.\"Feature_06_Foreign_Domestic\" x WHERE ticker IN ('SCMA','LSIP','SSMS','ELSA','BUAT','ANDA','WSKT','HRUM','INDY','MAPI') AND trade_date >= DATE '2026-10-01') y GROUP BY 1 ORDER BY 1"
+  ]
+ ]
+}

@@ -34,7 +34,8 @@ admin (memegang semua hak, kecuali tab hanya-beta dan item tahap lab, yang mati 
 | Contact support | tidak | ya | ya | ya |
 | Indikator I61-I68 dan FL53-FL62 (user 2026-12-27: "termasuk indikator baru"), di Terminal, Alerts dan Screener | tidak | tidak | ya | ya |
 | Item yang masih tahap lab, timeframe intraday Screener lama dan Backtest | tidak | tidak | tidak | tidak |
-| Aset di luar saham Indonesia di Terminal (crypto; data set `assets`, tahap lab; user 2026-12-24: beta, admin saja) | tidak | tidak | tidak | tidak (hanya beta) |
+| AI Screener (user 2026-12-27: "tidak ke live") | tidak | tidak | tidak | tidak (hanya beta) |
+| Aset di luar saham Indonesia di Terminal (crypto; data set `assets`, tahap lab; user 2026-12-24: beta, admin saja) dan indikator khusus crypto (funding dan sejenisnya; user 2026-12-27: "tidak ke live") | tidak | tidak | tidak | tidak (hanya beta) |
 
 Catatan user untuk tidak login dan Free: klik di luar yang diizinkan membuka halaman login (tidak login) atau paywall
 (Free); keadaan hover tetap aktif. Terminal "tahap berikutnya" dibangun tetapi mati sampai user memberi go ("Sampai saya
@@ -47,7 +48,7 @@ Tidak ada pertanyaan terbuka pada tabel ini.
 **Keputusan user 2026-12-27 (EXEC-LIVE-PARITY), sudah masuk tabel di atas:** Paid membuka semua halaman beta, termasuk Leaderboard, Broker P&L, Pattern Scan, tab di dalam EDGE dan indikator baru
 ("B. Buka semua, termasuk indikator baru: paling mirip beta, tetapi rumusnya bisa dibaca orang."); di live hanya ada Screener baru ("yang ada di live nanti hanya new screener, old screener tidak ada"); Backtest hilang untuk semua, admin juga
 ("tidak ada backtest"); crypto tetap mati; Contact support tetap untuk yang login dan alamat situs membuka contoh Overview untuk yang tidak login ("A1 B1"). Ditanyakan, terbuka: EDGE algo di Flow Timeline, band candle, periode Custom di halaman
-utama Broker P&L dan AI Screener (`EXEC.md`, UD721) tetap di beta.
+utama Broker P&L (`EXEC.md`, UD721) tetap di beta sampai dijawab.
 
 **Mengubah hak Screener untuk satu paket** (lima hak pilihan user 2026-12-27; `apps/edge-bff/app/screener2_rights.py`): satu baris `edge_bff.plan_capabilities` per hak, lewat langkah yang tercatat, tanpa deploy; server dan
 halaman mengikuti pada permintaan berikutnya. Paket yang diberi `screener2.view` membuka halamannya, bukan lagi contohnya.
@@ -177,8 +178,8 @@ Hak yang ada tetapi tidak dipegang paket mana pun (hanya admin lewat `*`, di lua
 | Terminal tahap berikutnya | data broker BBCA tertutup | terbuka untuk tidak login dan Free, sesudah go user | migrasi `20261215_054` (ditulis, ditahan sampai go user; tidak ikut promosi) |
 | Radar | contoh | contoh, klik membuka login atau paywall | langkah 3 |
 | Alerts | beta (`main` `0aab91f6`): hak alert dan batasnya diterapkan (migrasi `20261217_011`, 2026-12-17, M1); tab halaman Alerts (`alerts.view` Paid, `alerts.teaser` tidak login dan Free, migrasi `20261217_013`) diterapkan 2026-12-17 (M2), beta pada `28d6f79c`; situs live belum menampilkan alert | Paid paling banyak 25 alert, di antaranya paling banyak 5 alert garis (UD465; migrasi `20261218_030`, di branch sesi, belum diterapkan di database bersama), admin tanpa batas (semua alert dihitung, termasuk dijeda dan berhenti; tidak login dan Free melihat tab dengan kotak Sign in / upgrade) | M2 (beta, dengan go user) lalu rilis ke live atas permintaan user (UD328 A, UD341) |
-| Backtest, Leaderboard, Broker P&L, Pattern Scan, indikator baru, tab di dalam EDGE (EXEC-LIVE-PARITY tahap 3) | dibangun di branch sesi 2026-12-27, belum di-deploy: di live Paid belum melihatnya; migrasi `20261227_040` (hak Paid) belum diterapkan dan hanya boleh diterapkan bersama pindahnya live, karena kode live yang sekarang akan langsung membuka Broker P&L begitu haknya ada | sama | deploy tahap 5 EXEC-LIVE-PARITY |
-| Screener (`screener2`, EXEC-LIVE-PARITY tahap 2) | dibangun di branch sesi 2026-12-27, belum di-deploy: di live hanya Screener baru, Screener lama hanya di beta; paket membaca haknya dari migrasi `20261227_030` (belum diterapkan) | sama | deploy tahap 5 EXEC-LIVE-PARITY; 17 indikator baru (I61-I67, FL53-FL62) dirilis di branch yang sama (tahap 3) |
+| Backtest, Leaderboard, Broker P&L, Pattern Scan, indikator baru, tab di dalam EDGE (EXEC-LIVE-PARITY tahap 3) | dibangun di branch sesi 2026-12-27, belum di-deploy: di live Paid belum melihatnya; migrasi `20261227_060` (hak Paid) belum diterapkan dan hanya boleh diterapkan bersama pindahnya live, karena kode live yang sekarang akan langsung membuka Broker P&L begitu haknya ada | sama | deploy tahap 5 EXEC-LIVE-PARITY |
+| Screener (`screener2`, EXEC-LIVE-PARITY tahap 2) | dibangun di branch sesi 2026-12-27, belum di-deploy: di live hanya Screener baru, Screener lama hanya di beta; paket membaca haknya dari migrasi `20261227_050` (belum diterapkan) | sama | deploy tahap 5 EXEC-LIVE-PARITY; 17 indikator baru (I61-I67, FL53-FL62) dirilis di branch yang sama (tahap 3) |
 
 Baris yang tidak ada di tabel ini sudah sama.
 

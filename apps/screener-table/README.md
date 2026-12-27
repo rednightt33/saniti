@@ -31,6 +31,7 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/table.ts` | the files: a stock's, the table's, which table is in use |
 | `src/duck.ts` | the DuckDB file |
 | `src/screen.ts`, `src/server.ts`, `src/config.ts` | the questions and their refusals; HTTP; the settings |
+| `src/about.ts` | one stock through every filter: what it is in, and what few stocks have |
 | `src/patterns.ts`, `src/scans-file.ts` | Pattern Scan's types as indicators, and its newest scans as edge-bff hands them over; the file they are kept in |
 | `src/chat.ts`, `src/model.ts`, `src/ask.ts`, `src/words.ts` | the AI Screener: the dictionary and the reading of what the model wrote; the call through OpenRouter; a question from start to answer with its limits; a condition in words |
 

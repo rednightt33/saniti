@@ -62,8 +62,15 @@ SELECT d, f05, source_missing, idx FROM j WHERE f05 OR idx ORDER BY 1"""
 PER_DATE_FULL = PER_DATE = PER_DATE_TEMPLATE.format(dates='true', f_dates='true')
 PER_DATE_BOUNDED = PER_DATE_TEMPLATE.format(dates='"Date" = ANY(%(dates)s)', f_dates='trade_date = ANY(%(dates)s)')
 PLAN_FULL_EVERY = timedelta(days=7)
+# UD547 (the user 2026-12-27: "Tambahkan pengaman"): a write is stamped when its statement runs and seen when it commits. A
+# long upload that began before a round and ended after its plan carries a stamp older than that round's start, so the bounded
+# plan looks this far back before the watermark; the stock list is changed by one short statement. More candidate dates than
+# PLAN_MAX_DATES cost as much as the whole read (43 dates: 310 s, 22 dates: 2.5 s; EXEC.md EXEC-INDEX-INCREMENTAL).
+PLAN_MARGIN = timedelta(days=2)
+PLAN_UNIVERSE_MARGIN = timedelta(minutes=15)
+PLAN_MAX_DATES = 30
 # The last round whose refresh succeeded (its start is the watermark), the last full plan, the dates written since the
-# watermark (every write statement on IDX_Broker_Summary stamps broker_summary_date_quality.checked_at per date,
+# watermark less PLAN_MARGIN (every write statement on IDX_Broker_Summary stamps broker_summary_date_quality.checked_at per date,
 # trigger broker_summary_remark_new; TRUNCATE does not, the weekly full plan covers it) and any universe change since.
 PLAN_STATE = """
 WITH w AS (SELECT max(started_at) AS mark FROM public."Monitoring_Stockbit_Update"
@@ -72,9 +79,9 @@ WITH w AS (SELECT max(started_at) AS mark FROM public."Monitoring_Stockbit_Updat
             WHERE mode = 'APPLY' AND status = 'SUCCESS' AND features ->> 'plan_used' = 'FULL')
 SELECT w.mark, f.mark,
        (SELECT coalesce(array_agg(trade_date ORDER BY trade_date), '{}') FROM public.broker_summary_date_quality q
-         WHERE q.checked_at > w.mark),
+         WHERE q.checked_at > w.mark - %(margin)s),
        EXISTS (SELECT 1 FROM public."IDX_Stock_Universe_History" h
-                WHERE h.recorded_from > w.mark OR h.recorded_to > w.mark)
+                WHERE h.recorded_from > w.mark - %(universe_margin)s OR h.recorded_to > w.mark - %(universe_margin)s)
 FROM w, f"""
 
 ROW_DIFF = f"""SELECT (SELECT count(*) FROM {SRC} WHERE "Date" = %(d)s AND "Symbol" IN {UNIVERSE}),
@@ -326,7 +333,8 @@ PLAN_INFO: dict = {}  # how the last plan was made (kept in Monitoring_Stockbit_
 
 def bounded_candidates(c, now=None):
     """(candidate dates, None) for the bounded plan, or (None, why the full plan is needed)."""
-    mark, full_mark, dates, universe_changed = c.execute(PLAN_STATE).fetchone()
+    mark, full_mark, dates, universe_changed = c.execute(
+        PLAN_STATE, {'margin': PLAN_MARGIN, 'universe_margin': PLAN_UNIVERSE_MARGIN}).fetchone()
     if mark is None:
         return None, 'no earlier successful refresh'
     if universe_changed:
@@ -334,6 +342,8 @@ def bounded_candidates(c, now=None):
     now = now or c.execute('SELECT now()').fetchone()[0]
     if full_mark is None or now - full_mark > PLAN_FULL_EVERY:
         return None, 'no full plan in the last 7 days'
+    if len(dates) > PLAN_MAX_DATES:
+        return None, f'{len(dates)} dates written since the last refresh (more than {PLAN_MAX_DATES})'
     return list(dates), None
 
 

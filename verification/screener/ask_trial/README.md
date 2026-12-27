@@ -30,3 +30,25 @@ What round 1 taught, put right for every indicator and not for the question alon
 - the group a figure is compared with is not a filter; a triangle without a direction breaks up; "above average" is above 1; whoever buys, without days, is 5 days.
 
 Limits: the questions are the author's own, in Indonesian (one in English); real ones will differ. Chart patterns are graded by the screen, not by the stocks. Round 3 ran on rules written after round 2, so its 93 is no measure of unseen questions; round 2's 25 are.
+
+## 90 questions with several sides, 27 December 2026 (`wide.mjs`, read with `wide_read.ts`; params `"set": "wide"`)
+
+The user gave 90 questions to find the Screener's weak places. What a right answer is was written before any answer was read; one answer each, DeepSeek High, US$ 0.06, 4.0 s the middle one, 9 of 10 within 11.5 s.
+
+| | Questions | Which |
+|---|---|---|
+| answered as asked | 58 | all others; one indicator split in two or more: 14 of 15 |
+| not in full, and said so | 24 | x8, x40, x80 (a figure against a figure), x16, x19-x23, x28, x29, x31 (or inside and; not; the Radar), x35, x41, x46, x56, x58, x61, x68-x71, x79, x81 |
+| wrong without a word | 8 | x17, x18, x36 (or inside and), x27, x32 (the Radar), x64, x66, x87 (a rule for the model) |
+
+71 of the screens were put together again from plain screens of one condition: none different. Chart patterns and group averages are not among them (`live_check.py` reads those).
+
+## After UD931, the same day
+
+Ten questions more about the Radar's lists and conditions taken off by hand (`questions.mjs` d1 to d10): 103 in all, on the rules as they are now. DeepSeek High 103 of 103 (2.4 s, US$ 0.53 per 1,000), DeepSeek Low 103 of 103 (2.6 s, 0.54); US$ 0.11.
+The ten were written with the rule they try, so they show that it works, not how it does on unseen words. The four misreadings of the 90 that need a rule of their own (x46, x64, x66, x87) are not put right yet (UD932).
+
+## One stock beside the others, the same day (`like.mjs`; params `"set": "like"`)
+
+Twenty questions about another stock's figure, the stocks like it, the days of one stock, the filters it is in, stocks named, text selected and a code that is not there: DeepSeek High 20 of 20 (1.8 s), Low 20 of 20 (1.4 s). Before the feature the first four were asked: four times "cannot".
+The 103 of before again on the longer rules (61,000 characters): High 102, Low 102; both read "sideways" in t12 as an ADX below 20 besides the squeeze, and say so. That can be meant; the key was left as it is. US$ 0.10 for all.

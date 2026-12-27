@@ -1,4 +1,5 @@
 /* What is kept of a saved screen, and that nothing of it is lost (src/saved.ts). */
+import PAGE from '../src/page.ts?raw';
 import { describe, expect, it } from 'vitest';
 import type { Cond } from '../src/api.ts';
 import PUBLIC from '../src/public.json' with { type: 'json' };
@@ -21,6 +22,12 @@ describe('a saved screen', () => {
 });
 describe('a control the account does not hold', () => {
   const none = { ...FULL, presets: false, filters: false, rows: true };
+  it('a control that changes the screen (it ends in go()) needs the right, one added later too', () => {
+    const act = PAGE.slice(PAGE.indexOf('const ACT:')), body = act.slice(0, act.indexOf('\n};')), at = [...body.matchAll(/(?:^|[ {,])([a-z]\w*): (?:async )?(?:\([^)]*\)|\w+) =>/gm)];
+    const changing = at.map((m, k) => [m[1], body.slice(m.index, at[k + 1]?.index)]).filter(([, text]) => /(?<!\.)\bgo\(\)/.test(text)).map(([name]) => name);
+    expect(changing.length).toBeGreaterThan(8);
+    expect(changing.filter(name => lockOf(none, name, '', 'bavg') !== 'screener2.change_filters')).toEqual([]);
+  });
   it('asks for the right it needs; looking stays free', () => {
     for (const [name, arg] of [['add', ''], ['menu', 'sec'], ['menu', 'br:c1'], ['menu', 'hc:c1'], ['on', 'c1'], ['save', ''], ['mine', 'x']]) expect(lockOf(none, name, arg, 'bavg')).toBe('screener2.change_filters');
     expect([lockOf(none, 'preset', 'golden', 'bavg'), lockOf(none, 'preset', 'bavg', 'bavg'), lockOf(none, 'near', '', 'bavg')]).toEqual(['screener2.run_presets', '', 'screener2.rows']);

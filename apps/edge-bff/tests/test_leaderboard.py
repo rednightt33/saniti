@@ -11,7 +11,7 @@ data through this gateway (app/leaderboard.py).
   and the owner's tag; without the worker configured they answer 503 LEADERBOARD_NOT_CONFIGURED;
 - the tab is on both sites (EXEC-LIVE-PARITY stage 3, the user 2026-12-27; the beta only until then): the paid plan opens it, a visitor and
   a Free account see its card;
-- the migration 20261207_050: one flag, refuses a second run (its plan row came with 20261227_040); the tab is released in the release file.
+- the migration 20261207_050: one flag, refuses a second run (its plan row came with 20261227_060); the tab is released in the release file.
 The page itself (apps/edge-bff/leaderboard, built into static/leaderboard-app) has its own tests (vitest, tests/look)."""
 import dataclasses
 import gzip
@@ -434,7 +434,7 @@ def test_the_migration_adds_one_flag_and_refuses_a_second_run(database):
         rows = c.execute("SELECT capability_key, kind, data_scope, display_name FROM edge_bff.capabilities "
                          "WHERE capability_key LIKE 'leaderboard%' AND capability_key NOT LIKE '%.teaser' ORDER BY 1").fetchall()
         assert rows == [('leaderboard.view', 'flag', None, 'Leaderboard')]
-        # the plans that open it: 20261227_040 (tests/test_paid_opens_every_page.py)
+        # the plans that open it: 20261227_060 (tests/test_paid_opens_every_page.py)
     with psycopg.connect(database) as c, pytest.raises(psycopg.errors.RaiseException, match='ran already'):
         c.execute(MIGRATION.read_text())
     text = MIGRATION.read_text()

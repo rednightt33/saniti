@@ -14,7 +14,7 @@ export const IMPORT = /(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\
 export function resolveImport(from, spec, aliases = {}) {
   if (Object.hasOwn(aliases, spec)) return aliases[spec];
   if (!spec.startsWith('.')) return null;                       // packages (vite, the fonts) are not repository modules
-  const base = path.resolve(path.dirname(from), spec.replace(/\?\w+$/, ''));      // Vite's import of a file as text ("logo.svg?raw")
+  const base = path.resolve(path.dirname(from), spec.replace(/\?(?:raw|url|inline)$/, ''));   // Vite's suffixes name the same file (ERRORS M1469)
   for (const c of [base, `${base}.ts`, path.join(base, 'index.ts')]) if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
   throw new Error(`${path.relative(ROOT, from)}: cannot resolve ${spec}`);
 }

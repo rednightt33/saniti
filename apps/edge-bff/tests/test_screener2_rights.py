@@ -113,6 +113,11 @@ def test_the_list_of_a_plan_holds_released_indicators_and_the_public_face_of_an_
         for path, body in (('/screen', ask([OWN, bad])), ('/counts', [ask([OWN, bad])]), ('/why', {'ticker': 'AAAA', 'ask': ask([OWN, bad])})):
             r = call(site, 'POST', path, body, h)
             assert (r.status_code, r.json()['error']['code'], r.json()['error']['field']) == (400, 'INVALID_SCREEN', 'conds[1]'), (bad['i'], path)
+    # wherever a question names it: the figure a ranking orders by, those two stocks are compared by, a part nobody has thought of yet (ERRORS M1494)
+    hidden = {**OWN, 'i': 'I54', 'f': 'n1', 'p': {}}
+    for part, at in (({'rank': {'c': hidden, 'dir': 'high', 'n': 10}}, 'rank.c'), ({'like': {'t': 'AAAA', 'd': 0, 'n': 5, 'of': [OWN, hidden]}}, 'like.of[1]'), ({'later': [{'x': hidden}]}, 'later[0].x')):
+        r = call(site, 'POST', '/screen', {**ask([OWN]), **part}, h)
+        assert (r.status_code, r.json()['error']['code'], r.json()['error']['field']) == (400, 'INVALID_SCREEN', at)
     assert len(posted(service)) == before
     # the service's own words about it carry the public name
     service.answers['/v1/screen'] = (400, {'error': {'code': 'INVALID_SCREEN', 'field': 'conds[0].n', 'message': 'EDGE Far from Average takes 1 to 20 days.'}}, {})
@@ -279,6 +284,10 @@ def test_the_shared_file_names_what_the_list_and_the_faces_have():
             assert test in filters[k]['o'].values(), (k, test)
     # an entry the release file does not list waits for its release, as everywhere: a new kind of entry reaches no plan by itself
     assert rights.held_back('NOT_LISTED') == (True, None) and not rights.shown(None, 'NOT_LISTED') and all(rights.held_back(i)[1] for i in by_id)
+    # every filter of the bar the service reads has its "no filter" here, and the page's start names each (screen.ts `Uni`)
+    uni = __import__('re').search(r'export interface Uni \{(.*?)\}\n', (ROOT.parent / 'screener-table/src/screen.ts').read_text(), __import__('re').S).group(1)
+    names = set(__import__('re').findall(r'(\w+)\??: ', __import__('re').sub(r'/\*.*?\*/', '', uni)))
+    assert names == set(rights.NO_FILTER) == set(rights.PUBLIC['uni']), names ^ set(rights.NO_FILTER)
     page = (ROOT / 'screener2/src/page.ts').read_text()
     assert 'structuredClone(PUBLIC.uni)' in page and 'opening = PUBLIC.opening' in page
     # the page's own names of the rights are the server's

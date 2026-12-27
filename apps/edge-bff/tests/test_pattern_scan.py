@@ -533,7 +533,7 @@ def test_on_the_beta_a_plan_without_the_tab_is_refused_and_the_admin_reaches_it(
             r = call(c, method, path, body, h)
             assert r.status_code == 403 and r.json()['error']['code'] == 'CAPABILITY_REQUIRED', (path, r.text)
         assert worker.scans() == []
-        subscribe(store, u['user_id'], 'paid')                                       # 20261227_040: the paid plan opens it
+        subscribe(store, u['user_id'], 'paid')                                       # 20261227_060: the paid plan opens it
         for method, path, body in ROUTES:
             r = call(c, method, path, body, h)
             assert r.status_code in (200, 202) or (r.status_code == 404 and '/scan/' in path), (path, r.status_code, r.text)
