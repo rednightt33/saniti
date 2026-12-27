@@ -128,6 +128,26 @@ def test_a_stock_list_failure_is_a_warning_and_the_round_goes_on(rnd):
     assert 'lists boom' in lists.obj['failed']
 
 
+def test_the_trade_flow_runs_after_the_broker_load_and_its_failure_is_a_warning(rnd, monkeypatch):
+    """EXEC-STOCKBIT-FLOW F4 (UD640): on the loader's own fetcher, before the Features; recorded in `broker.trade_flow`."""
+    log, sent, conns, order, state = rnd
+
+    def flow(pg, get_json, emit):
+        order.append('trade_flow')
+        if state.get('flow_fail'):
+            raise OSError('flow boom')
+        return {'dates': ['2026-12-11'], 'rows': 9, 'failed': {}}
+    monkeypatch.setattr(updater.trade_flow_day, 'run', flow)
+    for fail, expected in ((False, {'dates': ['2026-12-11'], 'rows': 9, 'failed': {}}), (True, {'error': 'OSError: flow boom'})):
+        state['flow_fail'] = fail
+        del log[:], order[:]
+        assert updater.main() == 0
+        assert order.index('broker_end') < order.index('trade_flow') < order.index('features')
+        saved = [p['broker'].obj for sql, p in log if 'SET broker' in sql and isinstance(p, dict) and 'broker' in p]
+        assert saved[-1]['trade_flow'] == expected
+        assert ended(log)[-1]['status'] == 'SUCCESS'
+
+
 def test_a_failed_broker_fetch_stops_the_event_load(rnd, monkeypatch):
     log, sent, conns, order, state = rnd
 
