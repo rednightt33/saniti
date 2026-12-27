@@ -33,7 +33,7 @@ async function run(key, cond, dir, far = 0) {
     const stream = r => r.type === 'EventSource' || r.type === 'WebSocket' || /text\/event-stream/.test(r.mime || '') || /\/stream(\?|$)|\/live\b/.test(r.url);
     const pending = () => [...reqs.values()].filter(r => r.t1 === undefined && !stream(r) && !SHELL.test(r.url) && !/worker/i.test(r.url) && Date.now() - r.t0 < 15000).length;
     const quiet = async (ms, cap) => { const t = Date.now(); while (Date.now() - t < cap) { if (!pending() && Date.now() - last > ms) return true; await page.waitForTimeout(50) } return false };
-    await page.goto(B + '/'); await page.waitForSelector('.edge-ws[data-ws="on"] .ws-tab', { timeout: 30000 }); await quiet(1000, 25000);
+    await page.goto(B + (process.env.START || '/')); await page.waitForSelector('.edge-ws[data-ws="on"] .ws-tab', { timeout: 30000 }); await quiet(1000, 25000);
     await page.click('.ws-add'); await page.waitForSelector('.ws-ntp .ws-pgc'); await quiet(800, 8000);
     if (key === '?') return { keys: await page.evaluate(() => [...document.querySelectorAll('.ws-ntp .ws-pgc')].map(b => [b.dataset.pick, b.textContent.trim()])) };
     // NOAHEAD: the same browser without the page's kept reads (UD647), so the page asks them itself as before: the other half of a pair
@@ -41,7 +41,7 @@ async function run(key, cond, dir, far = 0) {
     const before = new Set(reqs.keys());
     const t0 = await page.evaluate(k => { const b = document.querySelector('.ws-ntp .ws-pgc[data-pick="' + k + '"]'); if (!b) return 0; const t = Date.now(); b.click(); return t }, key);
     if (!t0) return { key, cond, error: 'no button' };
-    const look = () => page.evaluate(() => { const f = document.querySelector('.ws-frame.on'), cover = document.querySelector('.ws-load'); let d = null; try { d = f && f.contentDocument } catch {}
+    const look = () => page.evaluate(() => { const seen = e => !!e && e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden', card = [...document.querySelectorAll('.locked-tab')].find(seen); if (card) return { frame: true, cover: false, ready: 'complete', text: card.innerText.length + 200, mut: window.__mut, long: 0, nodes: 0 }; const f = document.querySelector('.ws-frame.on') || [...document.querySelectorAll('iframe.terminal-frame')].find(seen), cover = document.querySelector('.ws-load'); let d = null; try { d = f && f.contentDocument } catch {}
       const w = f && f.contentWindow; if (d && d.documentElement && !d.__seen) { d.__seen = true; w.__mut = Date.now(); new MutationObserver(() => { w.__mut = Date.now() }).observe(d.documentElement, { childList:true, subtree:true, characterData:true, attributes:true }) }
       return { frame: !!f, cover: !!cover && !cover.hidden, ready: d ? d.readyState : '', text: d && d.body ? d.body.innerText.length : 0, mut: (w && w.__mut) || 0, long: Math.round((w && w.__long) || 0), nodes: d ? d.getElementsByTagName('*').length : 0 } }).catch(() => null);
     let shown = null, text = null, done = null, l = null; const cap = Date.now() + 14000;

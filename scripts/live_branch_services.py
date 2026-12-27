@@ -32,10 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LIVE = "live"
 # Services the live site still shares with the beta, by the user's words; each entry ends with the split of that
 # service (LIVE_PROMOTION.md section 1a). An entry is a recorded open part, not a permission to add one.
-WORKERS = 'the user 2026-12-16: "Pisah terminal-api sekarang, pekerja menyusul" (EXEC-SYNC-15DES SY8)'
 SHARED = {
-    "screener-worker": WORKERS,
-    "backtest-worker": WORKERS,
     "telegram-monitor": "the one Telegram bot of the project: it sends the notices of both sites (EXEC.md option A, "
                         "2026-11-22); no page of the live site is built from its code",
 }

@@ -225,7 +225,7 @@ export const W = {
     sub: (d: string, locked: boolean, wl: string) => `Return since ${d} · the 10 largest by ${byWeight(wl)}` + (locked ? '' : ` · ${AUTO}`),
     foot: 'top/bottom 2 coloured',
     loading: 'Loading the stocks’ daily closes…',
-    missing: (ex: boolean) => (ex ? 'The stock lines are not part of the example. Sign in or upgrade to see them.' : 'The stock lines of this sector are not published yet. They appear after the next sector update.'),
+    missing: (ex: boolean) => (ex ? 'Sign in or upgrade to see the stock lines.' : 'The stock lines of this sector are not published yet. They appear after the next sector update.'),
     failed: 'The stock lines could not be read. Try again in a minute.',
     none: (s: string) => `No stock of ${s} has daily closes for this period.`,
     index: (s: string) => `${s} index`, legend: 'Lines on the chart',
@@ -459,7 +459,7 @@ export const W = {
     clickLine: tap('Click = highlight · Ctrl or Cmd click = add or remove · click again or Esc = clear', 'Tap = highlight · long press = add or remove · tap again = clear'),   // RF13
     zoomIndustry: tap('Click = zoom into the industry · Ctrl or Cmd click = add', 'Tap = zoom into the industry · long press = add'),
     noStocks: 'The stocks of this sector are not published yet.',
-    exampleStocks: 'The stocks are not part of the example. Sign in or upgrade to see them.',
+    exampleStocks: 'Sign in or upgrade to see the stocks.',
     ctrlAdds: tap('click = highlight · Ctrl or Cmd click = add or remove · click again or Esc = clear', 'tap = highlight · long press = add or remove · tap again = clear'),
     cellAdds: tap('click a cell = highlight sector + horizon · Ctrl or Cmd click adds or removes', 'tap a cell = highlight sector + horizon · long press adds or removes'),
     indAdds: tap('click = show · Ctrl or Cmd click adds an industry', 'tap = show · long press adds an industry'),

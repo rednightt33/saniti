@@ -16,7 +16,7 @@ playwright = pytest.importorskip('playwright.sync_api')
 
 from e2e_people import (CHROMIUM, PASSWORD, ROOT, Live, browser_context, register, shell_navigate, sign_in,  # noqa: E402
                         terminal_drawn)
-from test_guest_browser import CONTACT, chromium  # noqa: E402,F401
+from test_guest_browser import CONTACT, chromium, search_and_choose  # noqa: E402,F401
 from test_principal import make_user  # noqa: E402
 
 
@@ -34,6 +34,12 @@ def live(request, settings, store, monkeypatch):
         on.close()
 
 TABS = ('Overview', 'Sector Analysis', 'Watchlist', 'Terminal', 'Screener', 'Radar', 'Pattern Scan')     # no Backtest since EXEC-LIVE-PARITY stage 3
+
+
+SAME = """() => { const b = [...document.querySelectorAll('.lock-box')].pop(), t = s => (b.querySelector(s)?.innerText || '').trim(), c = s => { const e = b.querySelector(s); if (!e) return ''; const g = getComputedStyle(e);
+  return [g.fontSize, g.letterSpacing, g.lineHeight, g.fontFamily.slice(0, 20), g.fontWeight, g.color, g.paddingTop, g.paddingLeft, g.justifyContent, g.backgroundColor].join(' ') }, r = getComputedStyle(b);
+  return { lead: t('.dialog-head small'), buttons: [...b.querySelectorAll('.locked-actions button')].map(x => x.innerText.trim()), width: Math.round(b.getBoundingClientRect().width), radius: r.borderTopLeftRadius,
+    ground: r.backgroundColor, look: ['.dialog-head', '.dialog-head strong', '.dialog-head small', '.locked-actions', '.locked-actions .btn.primary'].map(c) } }"""
 
 
 def rail(page):
@@ -66,12 +72,43 @@ def test_a_visitor_sees_every_tab_and_a_tab_it_cannot_open_asks_to_sign_in(live,
         assert card.get_by_role('button', name='Create account').count() == 1        # registration is open here
         assert page.locator('iframe.terminal-frame').count() == 0                     # no app, no data route asked
         assert all(t in rail(page) for t in TABS)                                      # the rail is kept
-    card.get_by_role('button', name='Open the Terminal').click()
-    page.wait_for_function("() => location.pathname === '/terminal'")
     # a visitor has the new Screener only (EXEC-LIVE-PARITY stage 2)
     shell_navigate(page, '/screener2')
     locked_tab(page, 'screener2').get_by_role('button', name='Sign in').click()
     page.wait_for_function("() => location.pathname === '/login'")
+
+
+def test_the_box_that_asks_to_sign_in_is_one_wherever_it_stands(live, chromium):
+    """The user 2026-12-27 ("Sign in window-nya ada yang seperti ini ... ada juga yang versi corporate action ... Kita rapikan saja"): a page a
+    visitor cannot open, a locked part of the Terminal, a saved layout and the mailbox show the same box, sentence and button."""
+    page = browser_context(chromium).new_page()
+    page.goto(live.origin + '/terminal')
+    drawn, text = terminal_drawn(page)
+    assert drawn, text[:300]
+    seen = {}
+    frame = page.frame_locator('iframe.terminal-frame')
+    def window(name):
+        page.locator('.locked-dialog').wait_for(timeout=10000)
+        page.wait_for_function("() => [...document.querySelectorAll('.locked-actions button')].length === 2")      # the registration's answer is in
+        page.wait_for_timeout(300)                                                                                  # the window's own motion has ended
+        seen[name] = page.evaluate(SAME)
+        page.locator('.locked-dialog .dialog-head button[aria-label="Close"]').click()
+        page.locator('.locked-dialog').wait_for(state='detached', timeout=10000)
+        page.wait_for_timeout(450)
+    frame.locator('#flowLock').click()
+    window('broker data')
+    search_and_choose(page, 'BBRI')
+    window('another stock')
+    page.get_by_role('button', name='Contact support').first.click()
+    window('mailbox')
+    for tab in ('watchlist', 'radar'):
+        shell_navigate(page, f'/{tab}')
+        locked_tab(page, tab).get_by_role('button', name='Create account').wait_for(timeout=10000)
+        seen[tab] = page.evaluate(SAME)
+    one = seen['broker data']
+    assert one['lead'] == 'This needs an EDGE account. Sign in, or create one.' and one['buttons'] == ['Create account', 'Sign in'], one
+    odd = {name: {k: [(x, y) for x, y in zip(box[k], one[k]) if x != y] if k == 'look' else (box[k], one[k]) for k in box if box[k] != one[k]} for name, box in seen.items() if box != one}
+    assert odd == {}, odd
 
 
 def test_a_free_account_is_told_a_tab_is_not_in_its_plan_and_keeps_its_terminal(live, chromium):
