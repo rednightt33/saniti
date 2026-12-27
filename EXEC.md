@@ -31927,7 +31927,7 @@ konfirmasi sendiri.
 2. **Stop darurat 2R di Paper.** *A (usulan):* ikut disimulasikan, karena begitulah nanti di exchange. *B:* tidak, supaya Paper persis sama dengan aturan dokumen.
 3. **Setelan awal Paper.** *Usulan:* saldo $1.000; risk 2% untuk A dan E, 1% untuk C dan D (dokumen 8.7 menilai C dan D "Hindari" di risk 5%); leverage maksimal 3x; paling banyak 3 trade terbuka; berhenti hari itu di rugi 5%. Semuanya bisa diubah di halaman.
 
-## EXEC-AI-TRADER — AI (Claude) yang membaca indikator EDGE, mencari strateginya sendiri dan bertrading dengan uang simulasi; kripto dulu (rencana dibahas 2026-12-28; go user untuk tahap 1: "Oke, mulai dulu tahap 1."; tahap 1 dibangun di branch, belum dipasang)
+## EXEC-AI-TRADER — AI (Claude) yang membaca indikator EDGE, mencari strateginya sendiri dan bertrading dengan uang simulasi; kripto dulu (rencana dibahas 2026-12-28; go user untuk tahap 1: "Oke, mulai dulu tahap 1."; tahap 1 terpasang di `dev` 2026-12-27 20:59 UTC, belum di `main`)
 
 ### Kata-kata user (2026-12-28)
 
@@ -31970,9 +31970,10 @@ Setiap pemasangan meminta konfirmasi sendiri (AGENTS.md "Deploys").
   tiba sebagai dua pesan terpisah. Tidak satu pun dari lima panggilan "Tim" memakai sub-agent: pendapat lain atas angka yang sama tidak mengubah keputusan, jadi sub-agent perlu data yang baru. Belum diuji: panggilan dari Railway, sub-agent.
 - **Tahap 1:** `apps/asset-indicator-worker/README.md` ("How much history", "Tests", "What it costs").
 
-### Status tahap 1: dibangun di branch `claude/asset-indicator-worker` (2026-12-28), diuji pembuatnya saja
+### Status tahap 1: terpasang di `dev` (go user 2026-12-28: "Ok"), kodenya di branch `claude/asset-indicator-worker`, diuji pembuatnya saja
 
 - 85 indikator dari kedua registry (I01-I68, DV01-DV17), 5 timeframe, koin yang punya kontrak ditemukan sendiri. 38 tes; 17 nilai sama dengan hitungan Python tersendiri atas candle asli BTC, HYPE dan PEPE.
 - `terminal/src/data/derivatives.ts` dibagi dua: aturan murninya di `derivativeRows.ts`, supaya worker memakai aturan halaman dan bukan salinannya. 2.652 tes Terminal lulus.
 - **Beda dari rancangan yang disampaikan ke user:** lembar tidak disimpan di Redis-Assets; worker memegangnya di memori dan menjawab lewat HTTP privat, jadi tidak perlu hak tulis. Salinannya bersama tiap keputusan disimpan `ai-trader-engine` (tahap 3).
-- **Belum:** dicocokkan dengan chart di beta atas data live, funding dan likuidasi atas data asli, pemasangan (langkahnya di README "Deploy"; akun terminal-api baru memasang ulang terminal-api).
+- **Diperiksa sesudah dipasang:** 27 dari 27 perbandingan dengan hitungan ulang dari Postgres-Assets cocok, funding dan likuidasi live termasuk (RAILWAY_CHANGELOG.md 2026-12-27; `verification/ai_trader/stage1`).
+- **Belum:** merge ke `main` (memasang ulang beta, jadi perlu go sendiri; terminal-api diunggah dengan CLI dan tidak ikut); legend chart di beta dilihat dengan mata; indikator kontrak di 4h dan 1D; pola chart; kontrak yang telat atau diam, Redis atau terminal-api yang mati lalu hidup lagi.

@@ -3,7 +3,7 @@
 A private service that holds, for every coin with a perpetual contract, a **sheet**: each indicator of the Terminal's two registries (I01-I68 and DV01-DV17) on 5m, 15m, 1h, 4h and 1D, read on closed
 candles and set beside the coin's own last 30 days. It is what an AI trader reads before it decides; nothing in it decides. It has no database, places no order and calls no model.
 
-**Not deployed** (2026-12-28, on the branch): "Deploy" below holds the steps, each with the user's go.
+**Deployed in `dev`** since 2026-12-27 (RAILWAY_CHANGELOG.md): private, `asset-indicator-worker.railway.internal:8080`. Nobody calls it yet but its check. "Deploy" below holds how it was put there.
 
 ## What it does
 
@@ -60,5 +60,5 @@ vCPU and month) about $7 a month; not measured there. The heap is capped at 768 
 A new private service in `dev`, not connected to GitHub. Each step with the user's confirmation:
 1. A service account of terminal-api: a migration as `20261227_110_terminal_strategy_worker_account.sql` (`asset-indicator-worker@terminal.local`) and `TERMINAL_SERVICE_KEY_ASSET_INDICATOR_WORKER` on terminal-api, which redeploys it. It must be an unlimited caller: the contract's files are answered to no other.
 2. The service with its variables (its own key; the others as references), then `apps/asset-indicator-worker/deploy.sh` from a commit that contains the latest `origin/main`.
-3. The sheet of one coin against the Terminal's legend on the beta, indicator by indicator.
-4. `.railway/railway.ts`, `scripts/engine_lock.py` (`OWN`), PROJECT_CONTEXT.md and RAILWAY_CHANGELOG.md.
+3. `verification/ai_trader/stage1/run_check.sh <log>`: its figures against the same formulas over the database's rows. Again after every deploy.
+4. `.railway/railway.ts`, PROJECT_CONTEXT.md and RAILWAY_CHANGELOG.md. Not `scripts/engine_lock.py`: its list holds the backends edge-bff's config names, and no site names this one.

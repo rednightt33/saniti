@@ -1,5 +1,22 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-AI-TRADER stage 1: the new private service `asset-indicator-worker` `c139b739` in `dev`, `terminal-api` `501317b7`
+
+- **The user's go (2026-12-28 WIB):** "Ok", to "Boleh saya jalankan keempat langkah pemasangan itu di `dev`?": a read-only account, `terminal-api` of the beta deployed again, one new service closed to the internet, its figures against EDGE's; asked with what the live site sees (nothing).
+- **Before it:** nothing staged, WAITING or BUILDING but two services of another session (`asset-price-loader`, `screener-table-beta`), not touched. Tests: the worker 38, the Terminal 2,652, terminal-api's account tests 4.
+- **1. Migration** `20261227_130` (DATABASE_CHANGELOG.md this date).
+- **2. `terminal-api` `501317b7`** SUCCESS 20:58 UTC: variable `TERMINAL_SERVICE_KEY_ASSET_INDICATOR_WORKER` added (a new secret, made in the command, never printed), the same build redeployed (it was `bc910b31`). It serves the beta alone; terminal-api-live is not touched. The beta's `/ready` answered 200 throughout.
+- **3. Service `asset-indicator-worker`** created in `dev` (`977f35d9-898c-40f6-af83-b228518bc0ce`), private network only, one replica, `/health`, never asleep. Variables: `INDICATOR_WORKER_KEY` (its own secret), `TERMINAL_URL`, `TERMINAL_PROXY_KEY` (a reference to terminal-api's), `INDICATOR_FILE_ORIGIN` (backtest-worker's),
+  `ASSET_REDIS_URL` (Redis-Assets as edge-bff's read-only user, by references), `PORT`. **`c139b739`** SUCCESS 20:59 UTC (`apps/asset-indicator-worker/deploy.sh` on the branch `claude/asset-indicator-worker`; the 21 commits of `main` it did not hold change no file of its image). It found the 11 coins with a contract by itself; no warning since.
+- **What the live site sees, and the beta:** nothing: no page or service calls it yet.
+- **4. Its figures, from inside the private network** (`verification/ai_trader/stage1/run_check.sh`, orc-test-runner `ddc7c40f`): PASS, 27 of 27. The same formulas over Postgres-Assets' own rows, a road the worker does not take: 67 candle indicators at five timeframes for BTC, HYPE and PEPE
+  (100,440 values of the last 30 stored candles), and the 17 contract indicators at 5m, 15m and 1h for BTC, HYPE, PEPE and XMR on the live candle of 21:00 UTC, funding and liquidations among them. The first run (`7d133c21`, `check_first.log`) said 5 differ; the check was wrong, not the worker, which was not
+  changed: it took every funding interval for 8 hours (HYPE pays every 4), counted 5 minutes in which XMR did not trade, and read further back than the published files. The live hour of 20:00 UTC against Binance's own candles, own code: close, RSI, EMA and ADX of BTC, HYPE and PEPE equal to five digits.
+  Not checked: the contract's indicators at 4h and 1D, the chart patterns, the other seven coins value by value, and the legend of the chart on the beta by eye.
+- **Size on Railway** in its first 10 minutes: 440 to 675 MB (the most right after a closed 5 minutes), 0.5 to 0.9 of a processor for the minute of a new candle and nothing between.
+- **IaC:** `.railway/railway.ts` by hand (`config pull --force` rewrites the whole file, M341).
+- **Rollback:** the service `asset-indicator-worker` off; then its variable off `terminal-api`. The account may stay.
+
 ## 2026-12-28 — UD965: the watched files of `screener-table`; and the move of `live` of 27 December, 17:22 UTC, written down by another session
 
 - **The user's go (2026-12-28):** "Setuju semua saran, kerjakan", to three proposals, the third: one line in the Screener engine's watch paths before the next move of `live`.
