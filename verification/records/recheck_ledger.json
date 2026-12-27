@@ -62426,7 +62426,7 @@
    "errors": [],
    "fix_commits": [
     "3077835ce",
-    "FIXSHA"
+    "a81cb2412"
    ],
    "fix_note": "apps/screener-table (page-leaderboard.ts, chat.ts slip and nameOf, words.ts, screen.ts), apps/edge-bff/ai_screener (view.ts sentence)",
    "runs_on": "branch",
@@ -62451,7 +62451,7 @@
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "fix_commits": [
-    "FIXSHA"
+    "a81cb2412"
    ],
    "from": "fix",
    "key": "errors/M1507",
