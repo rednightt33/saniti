@@ -175,3 +175,51 @@ def test_the_chart_of_a_pattern_stands_beside_the_pointer_and_leaves_with_it(pag
     page.click('.ai-h [aria-label*="arge"], .ai-h [title*="arge"]')
     page.locator('.pnm[data-pt]').hover()
     card.wait_for(state='visible', timeout=3000)
+
+
+def test_an_answer_is_saved_as_a_screen_of_the_persons_own(page):
+    """UD969 (the user 2026-12-27: "kasih opsi di setiap jawaban AI untuk bisa menambahkan itu sebagai screen user"): from the answer and from the window of all its
+    rows; Esc leaves the window behind it open; what the Screener is given to open is the saved one."""
+    ask(page, 'RSI di bawah 40')
+    foot = page.locator('.an .rt-f')
+    tops = foot.evaluate("e => [...e.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().top))")
+    assert len(tops) == 3 and len(set(tops)) == 1, f'one line, on a phone too: {foot.inner_text()}'
+    page.click('.an [data-a="save"]')
+    dialog = page.locator('dialog.svd')
+    assert dialog.locator('input').input_value() == 'RSI 14 below 40' and page.evaluate("() => document.activeElement.tagName") == 'INPUT'
+    b = dialog.bounding_box()
+    assert b['x'] >= 0 and b['x'] + b['width'] <= page.viewport_size['width']
+    page.keyboard.press('Escape')
+    dialog.wait_for(state='detached')
+    assert page.evaluate("() => [document.activeElement.dataset.a, localStorage.getItem('scrn.saved')]") == ['save', None], 'nothing kept, and the focus where it was'
+    # over the window of all the rows: its keys are its own
+    page.click('.an [data-a="all"]')
+    page.click('.lw [data-a="save"]')
+    page.keyboard.press('Tab')
+    assert page.evaluate("() => !!document.activeElement.closest('dialog')"), 'the focus stays in the dialog'
+    page.keyboard.press('Escape')
+    dialog.wait_for(state='detached')
+    assert page.locator('.lw').is_visible()
+    page.click('.lw [data-a="save"]')
+    dialog.locator('input').fill('')
+    page.keyboard.press('Enter')
+    assert dialog.locator('[role="status"]').inner_text() == 'Give the screen a name.'
+    dialog.locator('input').fill('Oversold')
+    page.keyboard.press('Enter')
+    dialog.wait_for(state='detached')
+    kept = json.loads(page.evaluate("() => localStorage.getItem('scrn.saved')"))
+    assert [(x['name'], [(c['i'], c['op'], c['v'], c['p']) for c in x['d']['cards']]) for x in kept] == [('Oversold', [('I13', 'lt', 40, {'period': 2})])]
+    assert page.evaluate("() => document.activeElement.dataset.a") == 'open'
+    page.keyboard.press('Escape')
+    page.wait_for_selector('.lw', state='detached')
+    said = page.locator('.an .kp')
+    assert said.get_attribute('title') == 'Saved as Oversold' and page.locator('.an [data-a="save"]').count() == 0
+    if page.viewport_size['width'] > 1000:
+        assert said.inner_text() == 'Saved', 'in the small card in one word'
+        page.click('.ai-h .xp')
+        assert said.inner_text() == 'Saved as Oversold'
+    # the Screener opens that screen, under its name
+    page.click('.an [data-a="open"]')
+    handed = json.loads(page.evaluate("() => sessionStorage.getItem('scrn.open')"))
+    assert handed['mine'] == kept[0]['id'] and handed['conds'][0]['i'] == 'I13'
+    assert page.errors == []

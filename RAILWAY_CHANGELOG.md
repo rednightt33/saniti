@@ -1,5 +1,33 @@
 # Railway changelog
 
+## 2026-12-27 — UD969: "Save screen" under an answer of the AI Screener; the beta (`edge-bff` `c20c9cc0`) on `bc510056f`
+
+- **The user's go (2026-12-27):** "Hilangin yang saya bulutin merah, dan deploy.", with a picture of the dialog (the sentence about a ranking circled), to "Boleh saya pasang tombol Save screen ke halaman beta sekarang?".
+- **Sync (21:44 and 21:48 UTC):** `origin/main` `0d35b8855` held, nothing WAITING or BUILDING. Tests: the AI Screener's page 60, in a browser 8, the Screener's page 31, saved screens with an account in the shell 3.
+- **`main` `0d35b8855` to `bc510056f`** (fast-forward, 21:48 UTC): **`edge-bff` `c20c9cc0`** SUCCESS (`/version` `bc510056f`, `/ready` 200). `telegram-monitor` SKIPPED; no other service, variable or migration.
+- **What the live site sees:** nothing (`/version` `4355db7fa`). **Not verified:** the page as the signed-in admin.
+- **CI:** "Backtest look-ahead gate" was red on `eb2dedbe9`, the deploy before: line pointers of `SCREENER_ONBOARDING.md`, no figure (ERRORS M467, recurrence of this day); mended in the commit of this record.
+- **Rollback:** redeploy `5a83f1b0` (`0d35b8855`). Screens saved meanwhile stay: they are kept in the form the Screener writes itself.
+
+## 2026-12-27 — UD968: a pattern's lines asked for again (ERRORS M1540); `screener-table-beta` `68ed8ee5`
+
+- **The user's go (2026-12-27):** "Oke, boleh pasang", to "Boleh saya pasang perbaikan kartu chart ke mesin Screener beta sekarang?".
+- **`screener-table-beta` `68ed8ee5`** SUCCESS 21:23 UTC (CLI upload of the paths its Dockerfile copies at `19bef72eb`, named in its message; it was `a5802239`, made from `eb2dedbe9`: `patterns.ts` alone differs). The table of its volume was used at once, nothing worked out anew; the beta's edge-bff sent the scans again 40 s later.
+- **Read back** (`past_check.py`): 60 of 60 patterns have their lines on 1D, 4h, 1h and 15m, in 6 ms; the 67 comparisons as before.
+- **What the live site sees:** nothing. **Rollback:** `a5802239`.
+
+## 2026-12-27 — UD948, UD949, UD957: figures against a stock's own past, the sentence of a condition, the chart of a pattern; the beta (`edge-bff` `27f5053b`, `screener-table-beta` `a5802239`) on `eb2dedbe9`, `terminal-publisher` `24c4a9a0`
+
+- **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang ke beta sekarang, termasuk publisher yang dipakai bersama situs live?", asked with the four parts, what each does, and that the publisher serves the live site too.
+- **Sync (20:51 UTC):** `origin/main` `b63d72578` merged; nothing WAITING or BUILDING. Tests on the merged result: terminal-publisher 456, the engine 54, the page stages 16, the generated files 54.
+- **1. `screener-table-beta` `a5802239`** SUCCESS 20:53 UTC (CLI upload of the paths its Dockerfile copies; it was `934b8aa6`). It answered at once from the table of before and made its own by 21:04: 865 stocks, 23,717 series, 765 MB, 600 s of work (nothing kept: the figures' code is new).
+- **2. `main` `b63d72578` to `eb2dedbe9`** (fast-forward, 20:54 UTC): **`edge-bff` `27f5053b`** and **`telegram-monitor` `f034c057`** (one new file name in its messages) SUCCESS; `/version` `eb2dedbe9`, `/ready` 200.
+- **3. `terminal-publisher`**, two uploads: `ee180b05` (20:54) held this work without UD673's daily check, for what `b91ee81c` ran had been guessed (ERRORS M1541); **`24c4a9a0`** SUCCESS 20:55:52 holds both: its files against `bc140bce9`, the commit of `b91ee81c`, differ by `8274d5920` alone. Nothing ran in between. **One daily run** (Run Now, 20:57 to 21:01, 264.6 s): done, no failed family, **1 file written**, `tradeflow-long` (160 sessions, 901 stocks, 2.15 MB); `tradeflow` unchanged.
+- **Read back from the engine** (`verification/screener/new_screener/past_check.py`, on the table made after that run): all 67 comparisons of the 23 indicators have figures (the four aggressive ones against 120 days among them), each answered within 10 ms; seven series hold nothing, FL48's top 10 and foreign and FL28's 60 days, as on the author's machine. **The lines of a pattern: 0 of 60 on each timeframe**, so the card with its chart does not show yet (ERRORS M1540; the fix waits for its go). The table made after the publisher's run took 45 s.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `b756a2be` stays, its data files as before).
+- **Not verified:** the pages as the signed-in admin.
+- **Rollback:** redeploy `edge-bff` `56af297a`, `screener-table-beta` `934b8aa6`, `terminal-publisher` `b91ee81c`; `tradeflow-long` may stay, no other reader names it.
+
 ## 2026-12-28 — UD965: the watched files of `screener-table`; and the move of `live` of 27 December, 17:22 UTC, written down by another session
 
 - **The user's go (2026-12-28):** "Setuju semua saran, kerjakan", to three proposals, the third: one line in the Screener engine's watch paths before the next move of `live`.
@@ -52,7 +80,7 @@
 - **Checked from inside** (`verification/strategy_monitor/s3/run_check.sh`, VERDICT PASS): 7,832 five-minute candles of HYPE equal to Postgres-Assets in every price, none missing; the stage, the score and the conditions of the four setups equal to a second reading over the database's candles; their 8, 16, 8 and 5 signals since
   1 November equal to the engine's and to the research's own reading. 165 MB of memory, 290 ms for a reading. The beta's loop writes the newest closed candle.
 - **What the live site sees:** nothing: `/version` `4355db7fa`, `/api/strategy/v1/state` 404, no variable there.
-- **Not verified:** the signed-in page on the beta (the owner's sign-in), a real Telegram message (no signal yet; the owner's chat is linked to the beta's bot).
+- **Not verified:** the signed-in page on the beta (the owner's sign-in), a real Telegram message (no signal yet). Corrected the same day: the owner's chat is linked to the live site's bot, not to the beta's, so no signal reaches Telegram until the beta's is linked too.
 - **IaC:** `.railway/railway.ts` by hand (`config pull --force` rewrites the whole file, M341).
 - **Rollback:** redeploy `edge-bff` `a382edb0`; then the two variables off `edge-bff` and the service `strategy-worker` off. The tables may stay.
 

@@ -10,6 +10,6 @@ describe.skipIf(!existsSync(dir))('the production bundle', () => {
 });
 describe('the page\'s sheet', () => {
   const css = f => readFileSync(new URL(`../src/styles/${f}`, import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '');
-  it('comes after Pattern Scan\'s and the shared parts', () => expect([...css('strategy_monitor.css').matchAll(/@import '([^']+)'/g)].map(m => m[1])).toEqual(['../../../pattern_scan/src/styles/pattern_scan.css', '../../../shared/legend.css', '../../../shared/even-gaps.css', './page.css']));
+  it('comes after Pattern Scan\'s and the shared parts', () => expect([...css('strategy_monitor.css').matchAll(/@import '([^']+)'/g)].map(m => m[1])).toEqual(['../../../pattern_scan/src/styles/pattern_scan.css', '../../../shared/legend.css', '../../../shared/even-gaps.css', '../../../shared/telegram-link.css', './page.css']));
   it('draws no focus in blue and hides nothing of the mockup\'s strip', () => { for (const [, sel, body] of css('page.css').matchAll(/([^{}]+)\{([^{}]*)\}/g)) if (/:focus/.test(sel)) expect(body, sel).not.toMatch(/--blue/); expect(css('page.css')).not.toContain('mockbar') });
 });

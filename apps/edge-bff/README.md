@@ -1099,6 +1099,8 @@ secrets never appear in `repr(Settings)`):
 only, like every loop switch), `EDGE_EMAIL_FROM`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `EDGE_SITE` (beta/live).
 `TELEGRAM_ALERT_BOT_TOKEN` (EXEC-ALERT-TELEGRAM, `alerts/CONTRACT.md` section 8): this site's own alert bot; empty = no Telegram
 channel. Each site has its own bot; never the operations bot's token (its webhook would be taken over).
+`TELEGRAM_STRATEGY_BOT_TOKEN` (EXEC-STRATEGY-ENGINE UD970): the strategy signals' own bot, only on the site that runs the
+strategy engine; empty = the alert bot carries the signals. Never the alert bot's token: edge-bff refuses to start with it.
 
 Preferences (`app/preferences.py`, contract 4b, user 2026-11-16): an account's preferences and saved items that the
 pages kept only in the browser come back on any device. `GET /api/v1/preferences` gives every key of the principal's

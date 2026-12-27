@@ -311,6 +311,10 @@ The channel `telegram` beside toast, browser and email. The channels have one li
   written to only by the bot it pressed Start in, so the beta and the live site have a bot each, and every row names its bot
   (the number before the token's colon). At its start edge-bff asks the bot's name (getMe) and sets its webhook to
   `<origin>/api/v1/hooks/telegram/alerts` (setWebhook, `message` and `my_chat_member` only).
+- **A second bot, one code (EXEC-STRATEGY-ENGINE UD970, the user 2026-12-27).** What a bot is for is its `Purpose`: `ALERTS`, or
+  `SIGNALS`, the strategy signals' bot (`TELEGRAM_STRATEGY_BOT_TOKEN`). It has a link, a webhook
+  (`/api/v1/hooks/telegram/signals`) and words of its own, is linked from the Strategy Monitor (`/api/strategy/v1/telegram`), and
+  leaves the alerts' link and defaults alone. A further bot is a further `Purpose` and its entry in `hooks.HOOK_ROUTES`.
 - **The webhook** is in `hooks.HOOK_ROUTES`: it takes a call only with the header `X-Telegram-Bot-Api-Secret-Token` that
   setWebhook was given, an HMAC of the token (no second secret to keep). Private chats only; the reply goes in the webhook's
   answer.

@@ -54,12 +54,13 @@ export const POLL_MS = 2500;
 
 export interface LinkScreen { box: HTMLElement; phase(): LinkPhase; main(): void; stop(): void }
 /** The screen, started: `code` makes a link, `state` reads the account's, `linked` hands the state once the chat is linked. */
-export function linkScreen(o: { code(): Promise<LinkCode>; state(): Promise<TelegramState>; linked(s: TelegramState): void;
+/** `bot`: the chat's name in the steps, when it is not the alert bot */
+export function linkScreen(o: { bot?: string; code(): Promise<LinkCode>; state(): Promise<TelegramState>; linked(s: TelegramState): void;
   failed(e: unknown): void; onPhase(p: LinkPhase): void }): LinkScreen {
-  const box = document.createElement('div'); box.className = 'tg-screen';
-  box.innerHTML = `<div class="tg-link"><div class="tg-qr" role="img" aria-label="QR code that opens the chat with EDGE Alerts in Telegram"></div><ol class="tg-steps">
+  const box = document.createElement('div'), bot = (o.bot ?? 'EDGE Alerts').replace(/[&<>"]/g, ''); box.className = 'tg-screen';
+  box.innerHTML = `<div class="tg-link"><div class="tg-qr" role="img" aria-label="QR code that opens the chat with ${bot} in Telegram"></div><ol class="tg-steps">
     <li><i>1</i><span>Scan the code with your phone, or press Open Telegram on this device.</span></li>
-    <li><i>2</i><span>Press <b>Start</b> in the chat with EDGE Alerts.</span></li>
+    <li><i>2</i><span>Press <b>Start</b> in the chat with ${bot}.</span></li>
     <li><i>3</i><span>Come back here. This window updates by itself.</span></li></ol></div><p class="tg-wait" role="status"></p>`;
   const qr = box.querySelector('.tg-qr') as HTMLElement, wait = box.querySelector('.tg-wait') as HTMLElement;
   let phase: LinkPhase = 'asking', got: LinkCode | null = null, live = true, timer = 0, reading = false;

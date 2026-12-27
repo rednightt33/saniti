@@ -52,8 +52,8 @@ export function found(scan: Scan | undefined, id: string, stage: string): Map<st
 
 /** the shape of a pattern as an answer names it: the stock, the kind, the stage and the breakout price */
 export function shapeOf(scan: Scan | undefined, t: string, k: string, st: string, b: number | null): Shape | null { const j = scan?.rows.findIndex(r => r.t === t && r.k === k && r.st === st && r.b === b) ?? -1; return j < 0 ? null : scan!.shapes?.[j] ?? null }
-/** how a scan is named to edge-bff, which sends what is not held under its name: one kept without its shapes asks to be sent again */
-export const heldAs = (x: Scan): string => x.shapes ? x.version : `${x.version} without shapes`;
+/** how a scan is named to edge-bff, which sends what is not held under its name: one held without a single shape asks to be sent again, a file from before UD957 as well as rows an edge-bff from before it sent while the new one was being deployed (ERRORS M1540) */
+export const heldAs = (x: Scan): string => !x.rows.length || x.shapes?.some(y => y) ? x.version : `${x.version} without shapes`;
 export class BadScan extends Error { readonly field: string; constructor(field: string, message: string) { super(message); this.field = field } }
 const TF = /^(1D|4h|1h|15m)$/;
 /** What edge-bff sends: {"4h": {version, as_of, finished_at, rows: [[ticker, type, stage, breakout, target, to_breakout, age, shape], ...]}}, Pattern Scan's names of the timeframes; a stage not kept here is left out. The shape, [first bar, breakout's bar or null, [[role, bar, price, bar, price], ...]], may be missing */
