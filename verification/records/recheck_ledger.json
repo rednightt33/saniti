@@ -62621,6 +62621,56 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "6e7e8935b"
+   ],
+   "from": "fix",
+   "key": "errors/M1514",
+   "finding_id": "M1514",
+   "title": "The AI Screener: an event said to lie in the past looked for 5 candles back, a name of the form in its note",
+   "errors": [
+    "M1514"
+   ],
+   "finding": "ERRORS M1514 symptom.",
+   "fix_note": "apps/screener-table/src/chat.ts RULES (within, note), plainly, FORM",
+   "author_test": "By its author only.",
+   "recheck_action": "Events \"sessions back\", \"sebelumnya\", \"pernah\" on every timeframe, also in a question that follows; a time that is named; no time at all; notes in both languages without a name of the form.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1514"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "6e7e8935b"
+   ],
+   "from": "fix",
+   "key": "errors/M1515",
+   "finding_id": "M1515",
+   "title": "The AI Screener: an indicator chosen after an @ taken for the stock EDGE",
+   "errors": [
+    "M1515"
+   ],
+   "finding": "ERRORS M1515 symptom.",
+   "fix_note": "apps/screener-table/src/chat.ts lost",
+   "author_test": "By its author only.",
+   "recheck_action": "Questions with @EDGE indicators, with BULL in capitals, with the stock EDGE itself, and with both; how many calls each takes.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1515"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
    "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",

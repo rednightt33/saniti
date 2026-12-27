@@ -1339,6 +1339,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1509 | The box that asks to sign in, in three shapes and five sentences (the user, 2026-12-27) | KS-07 |
 | M1510 | A part of a question left out, and the sentence that said so replaced by another (the user, 2026-12-27) | KS-21, KS-24 |
 | M1511 | The Screener's Reset and Save screen under More on a laptop, on the way to one line (the user, 2026-12-27) | KS-36 |
+| M1514 | "Sessions back" looked for 5 candles back alone, and a name of the program in the answer's note (the user, 2026-12-27) | KS-21, KS-35 |
 
 ### Checker findings with no ERRORS entry
 
