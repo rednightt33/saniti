@@ -61975,7 +61975,7 @@
    "errors": [
     "M1483"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "b5e728d8b"
    ],
@@ -61984,6 +61984,157 @@
    "recheck_action": "Build a table from a market with a stock that has daily candles only (tests/market.ts `fresh`), on the code before the fix and on this one; look for other readers that take every stock to have every file.",
    "author_test": "By its author only: table.test.ts (7), service.test.ts (24), chat.test.ts (12); the live table made from the 12:21 UTC publication",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1483"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "a826f5e41",
+    "1a3e25811"
+   ],
+   "from": "fix",
+   "key": "errors/M1498",
+   "finding_id": "M1498",
+   "title": "The AI Screener: \"semua radar\" after a screen dropped its conditions",
+   "errors": [
+    "M1498"
+   ],
+   "finding": "ERRORS M1498 symptom: after a screen of a flow condition \"semua radar\" gave every stock of the Radar instead of those of the screen that are in it, without a word.",
+   "fix_note": "apps/screener-table/src/chat.ts, apps/edge-bff/ai_screener (view.ts leftOut, page.ts)",
+   "author_test": "By its author only: follow.mjs, chat.test.ts, view.test.ts, the page in a browser.",
+   "recheck_action": "After a screen: \"semua radar\", one Radar list, a sector, an index, \"yang likuid\" keep its conditions; \"cari saham ...\" starts anew; where conditions were left out the page says so and puts them back.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1498"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "1a3e25811"
+   ],
+   "from": "fix",
+   "key": "errors/M1484",
+   "finding_id": "M1484",
+   "title": "The AI Screener: an example showed initials where the logo belongs",
+   "errors": [
+    "M1484"
+   ],
+   "finding": "ERRORS M1484 symptom: the example's pill with \"BB\" on the beta (the user's picture), while the tables have their logos.",
+   "fix_note": "apps/edge-bff/ai_screener (view.ts face, logosCame; page.ts)",
+   "author_test": "By its author only: view.test.ts, a browser with a late list of logos.",
+   "recheck_action": "Open the page with an empty cache: the example, a question asked, a pill in the field, the list of @ and the tables show the companies' logos; a stock without one its initials.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1484"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "1a3e25811"
+   ],
+   "from": "fix",
+   "key": "errors/M1485",
+   "finding_id": "M1485",
+   "title": "The AI Screener: heads of a table in one to three lines, a logo lower than its code",
+   "errors": [
+    "M1485"
+   ],
+   "finding": "ERRORS M1485 symptom: \"kolomnya kurang rapih\" and \"logonya harus sejajar dengan tulisan BBCA\" (the user's two pictures).",
+   "fix_note": "apps/edge-bff/ai_screener (view.ts headOf; page.ts gaps; page.css)",
+   "author_test": "By its author only: view.test.ts, a browser at 1440, 1280, 1152, 860 and 390 px.",
+   "recheck_action": "Tables of every kind of answer, sorted too, at the laptop widths and on a phone: heads of two lines at most, in the middle over their figures, equal gaps; a pill's logo level with its code and the words beside it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1485"
+  },
+  {
+   "key": "feature/ai-screener-history",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD938",
+   "title": "The AI Screener: each person's search history beside the chat; the days of the data behind a small \"!\"",
+   "finding": "To check: a question answered with stocks, days or one stock enters the history, a question back, \"cannot\" and an error do not; nobody reads, removes or writes into another person's; a line opened is worked out on the newest table without a model and says how many there were then; the next question goes on in the same conversation; one removed, all removed, Undo; what is asked after the conversation on the page was removed is a new one; the search finds a later question too; a conversation whose indicator or stock has gone is told so; 90 days, 500 conversations, 40 questions; an answer never waits for its history (the table away, the database slow); the list with 500 lines, whole lines at every height; arrows, Delete, Tab, Esc, a phone, a window made narrow while the list is open; the \"!\" by mouse, Tab and tap, and its words for each kind of answer; a scan older than the prices stays in sight.",
+   "errors": [],
+   "fix_commits": [
+    "2529194a4"
+   ],
+   "fix_note": "apps/edge-bff (app/ai_screener_history.py, app/ai_screener.py, ai_screener/src/history.ts, page.ts, view.ts, shared/why-tip.ts, screener2/src/page.ts), apps/screener-table (ask.ts again, server.ts), database/migrations/20261227_080",
+   "runs_on": "beta",
+   "author_test": "By its author only: test_ai_screener.py (10), test_two_users_every_route.py, history.test.ts, service.test.ts, a browser inside the shell at 390 to 1536 px, light and dark.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-SCREENER-SIMPLE, UD938",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "beta",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "16d89b0bc"
+   ],
+   "from": "fix",
+   "key": "errors/M1486",
+   "finding_id": "M1486",
+   "title": "The price of a stock whose broker or trade data ends early was written over by the day that data ends",
+   "errors": [
+    "M1486"
+   ],
+   "finding": "ERRORS M1486 symptom: \"—\" under Last for 29 of 862 stocks, and \"price from\" leaves them out.",
+   "fix_note": "apps/screener-table (build.ts cal, ROWS 6; screen.ts dayOf)",
+   "author_test": "By its author only: service.test.ts with a stock whose trade data ends early.",
+   "recheck_action": "On the newest table: every stock has a number under Last equal to its published close; \"price from\" takes in the stocks that had none; the days of a stock that stopped trading (PTPP, BTPN) are its own.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1486"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "status": "waiting",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "5c3b1906a"
+   ],
+   "from": "fix",
+   "key": "errors/M1497",
+   "finding_id": "M1497",
+   "title": "A coin's funding rate and liquidations reached back a month only, on every timeframe",
+   "errors": [
+    "M1497"
+   ],
+   "finding": "ERRORS M1497 symptom: BTC's running funding rate had values from 1 December 2026 and its liquidations from 23 November, on 5M as on D, W and M; asked by the user (\"hanya ready dari 1 Desember 2026 ... Apakah ini memang intended?\").",
+   "fix_note": "",
+   "author_test": "By its author only: test_derivatives.py (3 more), test_publisher.py (1 more); in the load 435,286 figures against their 5 minutes, none differs; BTC's published 1D and 1H files against TradingView read again, none of 31,739 differs.",
+   "recheck_action": "",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1497"
   }
  ]
 }

@@ -1,5 +1,19 @@
 # Database changelog
 
+## 2026-12-27 — Postgres-Assets: the running funding rate and the liquidations before their 5 minutes (EXEC-ASSET-DERIVATIVES, ERRORS M1497, migration 012)
+
+- **The user's go:** "ok", to "Boleh saya pasang ke Terminal beta dan tarik riwayat panjang funding dan likuidasi untuk 11 koin?" (2026-12-27).
+- **Schema:** `20261227_012_derivatives_long_candles.sql` (sha256 `9e3168dc…`, applied 12:53 UTC by asset-price-loader `c37f83d8`): `asset_derivative_long`, the data set `LONG_CANDLES` in the log's check, catalog rows. Expand-only.
+- **Data:** 11 coins from TradingView (anonymous), 438,253 rows in 1.0 minute: BTC and ETH 38,556 each, RAY 66,818, XMR 56,423, CVX 47,942, PEPE 44,503, LIT 42,099, HYPE 36,982, PUMP 35,065, GRAM 17,663, DATA 13,646. Of the figures the 5 minutes have too, 435,286 compared, none differs.
+- **Read back:** BTC's published 1D and 1H files against TradingView read again: 31,739 figures, none differs, no hole after the first.
+
+## 2026-12-27 — UD938: the AI Screener's search history, each person's own (`edge_bff.ai_screener_history`)
+
+- **The user's go (2026-12-27):** "Pasang ke beta", to "Mau saya pasang semuanya ke beta sekarang?", asked with the new table named.
+- **`20261227_080_edge_bff_ai_screener_history.sql`** (sha256 `828243b5…`), on orc-test-runner with `migration_job.py`: rehearsed (job `2e20b841`, rolled back), then applied (job `95882faf`, 12:55 UTC). Expand-only: one new table of six columns and four indexes in the operational schema `edge_bff`; no other table, role or grant changed, no market data in it.
+- **Read back:** `edge_bff_runtime` holds SELECT, INSERT, UPDATE and DELETE and reads it (0 rows); `market_ai_sql_reader` is refused (the schema is not the AI's). `edge_bff` tables stand outside `DATABASE_SCHEMA.md` and the catalogs (operational).
+- **Kept:** 90 days after a conversation's last question, 500 conversations a person; edge-bff deletes what is past it (`apps/edge-bff/app/ai_screener_history.py`). `scripts/provision_edge_bff_login.py` knows the table's grants. Rollback: `DROP TABLE edge_bff.ai_screener_history` (deletes every history).
+
 ## 2026-12-27 — UD669: twenty intraday sessions put on the daily candle's scale; the catalog's texts on rounds and own sessions (ERRORS M1477, M1475)
 
 - **The user's go (2026-12-27):** "Pasang semua saran" (UD669 A: "RDTX, CBRE, COCO, WGSH, BUAH, SAMF, KEJU, KDSI, PUDP, JECC, SONA, SPMA", 20 stock-days).

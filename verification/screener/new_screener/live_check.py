@@ -56,6 +56,17 @@ rows = a.get('rows', [])
 usual = {'line of 31': sum(len(r.get('line') or '') == 31 for r in rows), '30 days': sum(r.get('d30') is not None for r in rows), '5 days': sum(r.get('d5') is not None for r in rows), 'volume': sum(r.get('vol') is not None for r in rows)}
 out('the usual columns', stocks=len(rows), ms=ms, **usual)
 bad += [k for k, n in usual.items() if n < .95 * max(1, len(rows))]
+# every stock's price is a number (ERRORS M1486: the day its broker data ends was written over it), and a history's questions again (UD938): no model is asked
+odd = [r['t'] for r in rows if not isinstance(r.get('last'), (int, float))]
+_, cheap, _ = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'conds': [], 'uni': {'price': 1}})
+late = [r for r in rows if r.get('note')]
+out('prices', stocks=len(rows), not_a_number=odd, priced_from_1=cheap.get('match'), with_a_note=len(late), some=[[r['t'], r['last'], r['note'][:40]] for r in late[:4]])
+bad += ['a price that is no number'] * bool(odd) + ['price from 1 leaves stocks out'] * (cheap.get('match') != len(rows))
+rsi = {'conds': [{'id': 'c1', 'i': 'I13', 'f': 'n1', 'op': 'lt', 'v': 55}], 'uni': {}}
+status, again, ms = ask('POST', '/v1/ask/again', {'turns': [{'kind': 'screen', 'ask': rsi}, {'kind': 'stock', 'stock': 'BBCA'}, {'kind': 'days', 'stock': 'PWON', 'ask': rsi}, {'kind': 'screen', 'ask': {'conds': [{'id': 'c1', 'i': 'GONE', 'f': 'n1', 'op': 'lt', 'v': 1}]}}]})
+xs = again.get('answers', [])
+out('a history again', status=status, ms=ms, kinds=[x['kind'] for x in xs], found=xs[0]['answer']['match'] if xs else None, words=[w['text'] for w in xs[0]['words']['conds']] if xs else None)
+bad += ['a history again'] * ([x['kind'] for x in xs] != ['screen', 'stock', 'days', 'gone'])
 # what the check round of 2026-12-26 found, on the real table (ERRORS M1258, M1260)
 def passed(i, f, op, v=None, p=None, uni=None):
     d = next(x for x in cat['indicators'] if x['id'] == i)

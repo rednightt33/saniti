@@ -1,5 +1,30 @@
 # Railway changelog
 
+## 2026-12-27 — UD938, ERRORS M1484 to M1486 and M1498: the AI Screener's search history, the days of its data behind a "!", no page head; `screener-table` `ba903dae`, the beta (`edge-bff` `49334b5a`) on `b0aa5b3c9`
+
+- **The user's words (2026-12-27):** "Pasang ke beta", to "Mau saya pasang semuanya ke beta sekarang?", asked with what moves (one new table, the Screener's service, the beta's EDGE), the earlier fixes that go with it, and that the live site does not change.
+- **Sync (12:51 UTC):** `origin/main` `fb0cf5b58` merged; the beta ran it (`edge-bff` `fd92b78c`), the live site `6c739f7f`; nothing WAITING or BUILDING. Targeted tests on the merged result.
+- **1. Migration `20261227_080`** (DATABASE_CHANGELOG 2026-12-27).
+- **2. `screener-table` `ba903dae`** SUCCESS (CLI upload of the paths its Dockerfile copies, `b0aa5b3c9`, `railway up --path-as-root --detach`, `RAILWAY_TOKEN` unset; it was `886f85f6`). It answered at once from the table on its disk and made a new one from the kept figures in 50 s (rows of form 6, M1486). No variable.
+- **3. `main` `fb0cf5b58` → `b0aa5b3c9`** (fast-forward, 12:56 UTC): **`edge-bff` `49334b5a`** SUCCESS (`/version` `b0aa5b3c9`, `/ready` 200). screener-worker, pattern-worker, market-ai-orc and telegram-monitor SKIPPED. Rollback: `fd92b78c`, then `886f85f6` for the service (its table is made again); the table of the history may stay.
+- **Read back** over the private network (job `2b26a730`, VERDICT PASS): every one of 865 stocks has a number under Last (29 of 862 had none before), "price from 1" takes them all; four questions of a history again in 267 ms without a model, one of a filter that has gone told so. Not signed in: `/ai_screener` 404, its history 401; on the live site 404.
+- **Not read back:** the page as a signed-in user on the beta, a real phone.
+- **What the live site sees:** nothing (`6c739f7f`).
+
+## 2026-12-27 — EXEC-LIVE-PARITY stages 1 to 4 on the beta (UD721); the beta (`edge-bff` `51a4cc7c`) on `e8e3e1c11`, `screener-table` `6a0bdb0b` then `886f85f6`
+
+- **The user's words (2026-12-27):** "Pasang ke beta", to "Boleh saya pasang ke beta sekarang?", asked with the list of what the beta shows anew (after "Kalau fase ini kita deploy ke beta, apa yang akan berubah? Specifically di beta."), that the new Screener's engine calculates again, and that the database and the live site do not change.
+- **Before it:** the tests of the merged code found three engines that would not have started (ERRORS M1496): put right first. Suites run on the commit: Terminal 2,413, Screener core, screener-table 42, broker-pnl-worker 47, pattern-worker 27, alert-worker 83, screener-worker 197 (two heap tests fail on that machine alone), the site's own (rights, pages in a browser, both sites), the Backtest guard.
+- **Sync (12:36 UTC):** `origin/main` `9b9ae8ff` held; the beta ran `a2efdf401`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **1. `screener-table` `6a0bdb0b`** SUCCESS 12:39 (CLI upload of the 142 files its Dockerfile copies, `e8e3e1c11`; it was `9717037e`). A minute later another session uploaded its own fix of the same service (`c4333bf3`, `b5e728d8b`, ERRORS M1483) from a commit without this one, then merged `main` and uploaded both together: **`886f85f6`** SUCCESS 12:43 (`7390e834f`) is what runs; its files of this service equal the session branch's `198edc578`.
+- **2. `main` `9b9ae8ff` → `e8e3e1c11`** (fast-forward, 12:39 UTC): **`edge-bff` `51a4cc7c`** SUCCESS (`/version` `e8e3e1c11`, `/ready` 200), **screener-worker `1856047a`** SUCCESS (it was `4623930c`; snapshot swapped 12:40:48), **pattern-worker `3c70875f`** SUCCESS (it was `aedbb29b`; `chart_patterns` `cp-9a25b15379a6b4e2`, the identity it had: no stored scan goes stale). Every other service SKIPPED. No migration, no variable. Rollback: redeploy the deployments named "it was" (`a620cd60` for edge-bff).
+- **`catalog/chart_patterns.json`** of `main` had stayed at the engine of before UD670's change of the pattern-worker (`cp-323c5731059472d1`); this commit holds the running one.
+- **The new table** of `screener-table`: `2026-12-23-2b74acbadd91`, 12:52:49 UTC, 865 stocks, 17,730 series, all calculated again in 9 minutes, the table before answering meanwhile. The file for the AI's SQL was not written (`DUCKDB_FAILED`), as in the upload before this one: a stock without a broker row on the newest day has its last price overwritten in its own row, since `ea3d70621` (ERRORS M1486); the page's Last column had the same fault for those stocks. The session that found it installed its fix at 12:56 UTC (`screener-table` `ba903dae`, the beta on `b0aa5b3c9`, which holds this commit): the table again in 39 s, the SQL file written.
+- **Read back from outside, not signed in:** beta: `/screener2`, `/pattern_scan` and their page apps 200 (pages of the public list now), `/ai_screener` and the lab builds 404. Live site: `/screener2`, `/pattern_scan`, `/ai_screener` and their page apps 404 as before.
+- **Not uploaded:** backtest-worker, broker-pnl-worker, alert-worker: no figure and no rule of theirs changed; they take this code when they are locked to `live` (stage 5).
+- **Not read back:** the pages as the signed-in admin.
+- **What the live site sees:** no page (`6c739f7f`); its current Screener asks the shared screener-worker, which now names the days of each output beside an indicator's own (a field more).
+
 ## 2026-12-27 — UD669, UD670 and the data audit's fixes: terminal-publisher `a09bcefb`, `screener-table` `886f85f6`, telegram-monitor `45643c74`, the Screener's workers and the beta (`edge-bff` `a620cd60`) on `a2efdf401`
 
 - **The user's words (2026-12-27):** "Pasang semua saran", to "Pasang perbaikan audit sekaligus jalankan saran A untuk kedua keputusan?", asked with what moves (the beta redeployed, the publisher shared, so the live site's IHSG figures are put right too) and that the rule for a stock back after a suspension follows once built and tested.
@@ -11,6 +36,18 @@
 - **5. `screener-table`**, CLI uploads: `9717037e` (12:16, `a2efdf401`), on which every new table failed (ERRORS M1483, there since the three new stocks were published, not from this upload); `c4333bf3` (12:39, the fix) from a branch 38 commits behind `main`, over another session's `6a0bdb0b` of a minute before; `886f85f6` (12:43, `7390e834f`, `main` `e8e3e1c11` merged) holds both. The table of the 12:21 publication in use at 12:43. Rollback: `5b496b2f` (its tables fail while a stock has no intraday candle).
 - **The beta has since moved:** another session's push of 12:39 UTC, `edge-bff` `51a4cc7c` on `e8e3e1c11`.
 - **What the live site sees:** the IHSG and index broker figures of 9 to 23 December put right; a stock back after more than 60 market days without its old windows on the Overview, the Watchlist, the Leaderboard, the Screener and Pattern Scan; the 12 stocks' intraday candles once published.
+
+## 2026-12-27 — UD936, UD937: the AI Screener's @ (every name the Screener knows), questions with slips, a question read once, a late answer asked for again; `screener-table` `5b496b2f`, the beta (`edge-bff` `62aa26d8`) on `2e3e6a5ba`
+
+- **The user's words (2026-12-27):** "Pasang ke beta", to "Pasang semuanya ke beta?", asked with what moves (the Screener's service and the beta's EDGE), that the database and the live site do not change, and the one question that still goes wrong now and then ("semua radar" after a screen).
+- **Sync (11:47 UTC):** the branch held all of `origin/main` (`47bd07155`); the beta ran `6fc085503`; nothing WAITING or BUILDING.
+- **1. `screener-table` `5b496b2f`** SUCCESS (CLI upload of the paths its Dockerfile copies, `2e3e6a5ba`; it was `f891d3bd`). It answered from the table on its disk at once; none was made again. No variable.
+- **2. `main` `47bd07155` → `2e3e6a5ba`** (fast-forward, 11:48 UTC): **`edge-bff` `62aa26d8`** SUCCESS (`/version` `2e3e6a5ba`, `/ready` 200). telegram-monitor and market-ai-orc SKIPPED. No migration. Rollback: redeploy the `edge-bff` deployment of `6fc085503`, then `f891d3bd` for the service.
+- **Read back** over the private network (job `c8ac5482`): 1,326 names, none with brackets; "cari saham bang, infra" 104 stocks, 48 of Banks and 56 of Infrastructures, and the same question again in 30 ms with no call and no cost; brokers named without @ (YP, Mandiri Sekuritas CC, foreigners); @BANKS, @Relative Strength Index, @Hammer, @Golden Cross, @LQ45; "seperti BBCA 2 hari lalu" as much or more (UD934's rule); WIM is WIIM, PWN is asked about.
+  Not signed in: `/ai_screener` 404, its routes 401; on the live site 404.
+- **Not read back:** the page as a signed-in user (the companies' logos in the pills), a real phone; a late answer in the service itself (seen in the trial, three times in 28).
+- **What the live site sees:** nothing (`6c739f7f`).
+
 
 ## 2026-12-27 — UD640, UD547, UD668: the Stockbit round keeps Trade Flow current, its short date search has a margin, Feature 02 and 06 delete by date; stockbit-updater `a71391e6`, telegram-monitor `d454d2c1` (`main` `36418d1c0`)
 
