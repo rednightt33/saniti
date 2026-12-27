@@ -1,5 +1,37 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-LIVE-PARITY stage 5, step 7: the four engines locked to branch `live` (`5827ebeaf`); each site its own alert bot
+
+- **The user's go (2026-12-27):** "Kunci empat mesin", to "Boleh saya sambungkan keempat mesin itu ke branch `live`, satu per satu?". Sunday evening in Jakarta, the exchange closed.
+- **Before it:** what each engine ran and what `live` holds are the same in every watched file, for all four. pattern-worker was still connected to `main` (a push to `main` that touched it would have been on the live site at once); the other three were CLI uploads.
+- **One after the other**, each source `rednightt33/saniti`, branch `live`, root `/`, Wait for CI off, connected through the user's Railway connection, each read back SUCCESS on `5827ebeaf` and looked at on both sites before the next:
+  1. **pattern-worker `d8c4dcb6`** (15:58 UTC; it was `3c70875f`): connecting alone was SKIPPED (no watched file differs), so the commit was deployed once for its new variables. Pattern Scan on both sites.
+  2. **broker-pnl-worker `ff4ecae8`** (16:01; it was the upload `5f8eb033`): staged for `dev` and accepted alone, since an empty copy of the service stands in `production`. Broker P&L and the Leaderboard on both sites.
+  3. **screener-table `66ea2769`** (16:04; it was the upload `ba903dae`): it answered at once from the table on its volume. The Screener on both sites (the beta from its own copy).
+  4. **alert-worker `f87aaa04`** (16:06; it was the upload `b403bd72`): it read both sites' alerts and the bars of the beta's one; on the live site an alert made, read and deleted.
+- **The live site's alert bot, by the user in the dashboard:** `TELEGRAM_ALERT_BOT_TOKEN` of `edge-bff-live` (@EDGEAlertsPublicBot, the value parked there since 13:19). Redeployed by it: **`edge-bff-live` `7363bd0c`** SUCCESS on `5827ebeaf`; its log says the bot is ready, and a link made there opens that bot.
+- **Variables taken off `edge-bff-live`**, no deployment: `TELEGRAM_ALERT_BOT_TOKEN_PARKED` (the same value as the one in use), `BACKTEST_WORKER_URL`, `BACKTEST_WORKER_KEY`, `SCREENER_WORKER_URL`, `SCREENER_WORKER_KEY`.
+- **The watch paths of screener-table** hold the files of the next version too (`main` copies seven more into its image), so the next move of `live` deploys it.
+- **`python3 scripts/engine_lock.py`:** every engine is locked. **`python3 scripts/live_branch_services.py`:** 6 services on `live`, 0 problems. `.railway/railway.ts` by hand (sources, watch paths, variable names; `config pull --force` rewrites the whole file, M341).
+- **Rollback of an engine:** its source off, then an upload of `5827ebeaf` as its README says.
+
+## 2026-12-27 — The beta's own alert bot (`edge-bff` `20a2684a` on `fd4df46b1`)
+
+- **By the user in the dashboard (2026-12-27, "sudah saya tukar ya"):** `TELEGRAM_ALERT_BOT_TOKEN` of `edge-bff` is a new bot's, @EDGEAlertsBetaBot. Redeployed by it: `20a2684a` SUCCESS, 16:02 UTC, on `main` `fd4df46b1` (records only since `662182eca`); its log says the bot is ready. A chat belongs to a bot, so the chat linked before is linked anew.
+
+## 2026-12-27 — UD943: the figures of Broker P&L, Sector Analysis and the Leaderboard in the AI Screener and the new Screener; the beta (`edge-bff` `6e2a334a`, `screener-table-beta` `976e6ada`, `terminal-api` `7f2c476c`) on `662182eca`
+
+- **The user's words (2026-12-27):** "Barengin saja sama leaderboard sekalian. Kemudian stress test dengan pertanyaan-pertanyaan. Kalau ada yang perlu konfirmasi saya, feel free to tanyakan.", to "Boleh saya pasang Sector Analysis dan Broker P&L ke beta sekarang?". Read as: the Leaderboard built first, then the three together, told to the user before it was done.
+- **Sync (15:41 and 15:48 UTC):** the branch held all of `origin/main` `bc140bce9`, which the beta ran (`edge-bff` `04b0bf80`, another session's, not recorded here before); nothing WAITING or BUILDING.
+- **1. `terminal-api` `7f2c476c`** SUCCESS (CLI upload of `apps/terminal-api` without its tests; it was `8dc78a34`): the Screener's service may read the files of `broker_pnl`, `leaderboard` and `sector`. It serves the beta only. No other change.
+- **2. `screener-table-beta` `976e6ada`** SUCCESS (CLI upload of the paths its Dockerfile copies; it was `6a0e0104`): the 18 indicators of the three pages, the explanations (UD939), the rules and checks of the stress test (M1507). It answered from the table of before at once and made its table again by itself in 42 s, every stock's own figures kept: 865 stocks, 21,411 series, 686 MB.
+- **3. `main` `bc140bce9` → `662182eca`** (fast-forward, 15:49 UTC): **`edge-bff` `6e2a334a`** SUCCESS (`/version` `662182eca`, `/ready` 200): the new groups in the Screener, the columns' heads (M1506), one size of letters (M1505), the note on a slip of typing. No other service watches these paths.
+- **No variable, no migration.** Rollback: redeploy `04b0bf80`, `6a0e0104` and `8dc78a34`, in that order.
+- **Read back** over the private network (`verification/screener/ask_trial/live_check.py`, jobs `48cc6bb1`, `da9c35be`, `05b46ab3`): 163 questions of the three pages' indicators, each setting: the same number of stocks as a table of the author's machine made from the same published files (the first job counted BUAT, ANDA and
+  WSKT too, which came after that table: 119 of 163 were off by them; without them none). The 21 days of five stocks equal PostgreSQL's closes. Fourteen real questions read as they should, 1.3 to 4.5 s, two of them explanations ("z-score itu apa?", "premi nego"). One job more ended without its key (another job of the trial was putting its variable away at that moment) and was run again. Without a session `/api/v1/ai-screener/meta` is 404 on both sites.
+- **Not read back:** the page as the signed-in user, on a computer and on a phone.
+- **What the live site sees:** nothing (`5827ebeaf`; its engine `screener-table` `ba903dae` and `terminal-api-live` `c1ca3298` are not touched).
+
 ## 2026-12-27 — ERRORS M1504: a whole question after a screen answered at once; `screener-table-beta` `6a0e0104` on `ec3582ac6`
 
 - **The user's words (2026-12-27):** "Pasang lalu bangun", to "Mau saya pasang perbaikan lambatnya ke beta sekarang, lalu bangun fitur "jelaskan" ini?". The upload waited while the beta and the live site shared one service (the question had not said that the live site would pause); since 13:42 UTC the beta has a copy of its own.

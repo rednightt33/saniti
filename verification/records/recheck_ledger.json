@@ -61602,7 +61602,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -62177,7 +62177,7 @@
    "errors": [
     "M1502"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "d77ef649a"
    ],
@@ -62202,7 +62202,7 @@
    "errors": [
     "M1500"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "cb61bcaf3"
    ],
@@ -62227,7 +62227,7 @@
    "errors": [
     "M1501"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "a4d9bb6ff",
     "629e7a242"
@@ -62253,7 +62253,7 @@
    "errors": [
     "M1503"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "2441d29e4"
    ],
@@ -62268,7 +62268,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62301,7 +62301,7 @@
     "555eb8678"
    ],
    "fix_note": "apps/screener-table (explain.ts, chat.ts, ask.ts, patterns.ts lookOf), apps/edge-bff/ai_screener (page.ts, view.ts explained)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: explain.test.ts, service.test.ts, explain.mjs (21 questions, two levels), a browser at 1440 and 390 px.",
    "status": "to_check",
    "open_row": "",
@@ -62318,7 +62318,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62352,7 +62352,7 @@
     "6a30578ef"
    ],
    "fix_note": "apps/screener-table (pages.ts, page-pnl.ts, publication.ts, build.ts, catalog.json, chat.ts), apps/terminal-api PAGE_FILE_SERVICES, apps/edge-bff/screener2 (the group's name)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pages.test.ts (also on the published files: 1,193,080 figures), table.test.ts, service.test.ts, pnl.mjs (35 questions, two levels), a browser at 1440 and 390 px.",
    "status": "to_check",
    "open_row": "",
@@ -62369,7 +62369,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62403,7 +62403,7 @@
     "6a30578ef"
    ],
    "fix_note": "apps/screener-table (page-sector.ts, pages.ts, publication.ts, build.ts, screen.ts dayOf, words.ts, catalog.json, chat.ts), apps/edge-bff/ai_screener and screener2",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pages.test.ts (also on the published files: 141,638 figures), table.test.ts, service.test.ts, sector.mjs (28 questions, two levels), a browser at 1440, 1152 and 390 px.",
    "status": "to_check",
    "open_row": "",
@@ -62429,7 +62429,7 @@
     "a81cb2412"
    ],
    "fix_note": "apps/screener-table (page-leaderboard.ts, chat.ts slip and nameOf, words.ts, screen.ts), apps/edge-bff/ai_screener (view.ts sentence)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: pages.test.ts (also on the published files: 104,047 figures), chat.test.ts, leaderboard.mjs (20 questions), stress.mjs and stress2.mjs (114 with a right answer), two levels, a browser at 1440, 1152 and 390 px.",
    "status": "to_check",
    "open_row": "",
@@ -62446,7 +62446,7 @@
    "open_row": "",
    "tested_out_by": "",
    "recheck": [],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-SCREENER-SIMPLE",
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
@@ -62465,6 +62465,56 @@
    "author_test": "By its author only: chat.test.ts, stress.mjs, stress2.mjs.",
    "recheck_action": "Questions with a part joined by atau, of every kind of condition; amounts in miliar, triliun, juta, M, T, B in both languages on figures of every unit; stocks whose sector is not the one people think; big cap.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1507"
+  },
+  {
+   "fix_note": "database/migrations/20261227_090_edge_bff_paid_data_limits.sql (values in the shared database, applied 2026-12-27 15:40 UTC; the live site and the beta read them at every request)",
+   "recheck_action": "As a Paid account on the live site: open the pages once and more than 60 openings of stocks and timeframes in the Terminal within an hour; none is refused for files. A sixty-first stock in the hour is still refused, and a Free account's limits are as before.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1508"
+   ],
+   "recheck": [],
+   "runs_on": "not_code",
+   "execution": "EXEC-LIVE-PARITY",
+   "fix_commits": [
+    "a5e5f888c"
+   ],
+   "area": "Situs live setara beta",
+   "key": "errors/M1508",
+   "finding_id": "M1508",
+   "title": "A Paid account was refused at 300 data files an hour in ordinary use",
+   "from": "fix",
+   "status": "waiting",
+   "finding": "ERRORS M1508 symptom: signed in as Paid on app.edgefinance.id, after some twenty minutes of pages, stocks and timeframes every /bundle and /reference answers 429 LIMIT_REACHED \"Data files per hour (300)\" and the Terminal stands empty for minutes.",
+   "author_test": "By its author only: tests/test_paid_data_limits.py; the live session answer read back; Terminal used past 300 files in the hour as the Paid check account.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1508"
+  },
+  {
+   "fix_note": "apps/edge-bff/static/edge-app.js lockBox, static/edge-labels.js locked and example, static/index.html .lock-box; terminal/src/main.ts (the history line)",
+   "recheck_action": "As a visitor and as a Free account: every place that asks to sign in or to upgrade (the five pages with the data of one day, the five closed pages, the Terminal's locked parts, a saved layout, the mailbox), light and dark, 1440 and 390 px: one shape, one sentence, the button at the right; no word \"example\"; the Terminal's corner shows only the price's line.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1509"
+   ],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "fix_commits": [
+    "0a110375c"
+   ],
+   "area": "Situs live setara beta",
+   "key": "errors/M1509",
+   "finding_id": "M1509",
+   "title": "A visitor asked to sign in met three shapes and five sentences",
+   "from": "fix",
+   "status": "waiting",
+   "finding": "ERRORS M1509 symptom (the user, with screenshots of the live site): the window that asks to sign in has one look on the Overview and another on Corporate Actions, \"Saya tidak tahu lagi ada berapa versi\"; the word \"Example\" stands on the strip over the page.",
+   "author_test": "By its author only: the browser tests named in M1509; pictures before and after on the live site's data.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1509"
   }
  ]
 }

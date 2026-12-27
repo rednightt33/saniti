@@ -198,7 +198,7 @@ export function initLive(ctx: Ctx, rebuild: () => Promise<boolean>) {
       return;
     }
     if (!text) { own?.remove(); own = null; return }
-    if (!own) own = chartNote(ctx.container, 'live-note');   // ERRORS M829: under the history note, never over it
+    if (!own) own = chartNote(ctx.container, 'live-note');   // ERRORS M829: a line of the one stack, never over another
     if (own.textContent !== text) own.textContent = text;
     placeNote(own);
   }

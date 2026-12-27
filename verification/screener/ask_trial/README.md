@@ -83,3 +83,25 @@ The one of round 1: "saham yang harga rata-rata beli @YP di bawah harga sekarang
 
 The other sets with the dictionary as it is now: questions 103 of 103, Broker P&L 35 of 35 and follow 31 of 31 on both levels. The seconds are the provider's again: CoreWeave in round 1, River in round 3 (EXEC.md UD945).
 Round 2 taught: a name shortened for the eye had carried what the model needs ("Momentum, 100 is unchanged"); what a figure is read against belongs in its description. And a twin that had slipped in: net buying over 1 month (21 days) beside the 20 days there were; asked for a month, the model took now the one, now the other. Taken out.
+
+## The Leaderboard's figures, 27 December 2026 (UD943 stage 3, `leaderboard.mjs`)
+
+20 questions, written before any answer was read ("saham bank yang ada nego di atas 50 miliar dan harganya diskon", "saham yang dibeli asing secara tidak biasa"); some are of the figures there were (the top brokers' score, the share of Nego). 20 of 20 on both levels.
+
+## The stress test, 27 December 2026 (`stress.mjs`, `stress2.mjs`)
+
+The user: "Kemudian stress test dengan pertanyaan-pertanyaan." Several conditions of several pages in one question, slang and typing slips, amounts, conversations, what the Screener has not, what is no question for it, long ones. `stress.mjs`: 64 questions with a right answer, 7 to be read by eye.
+`stress2.mjs`: the weaknesses the first half showed, in other clothes, and other kinds of question; written before any of these was asked. A right reading that was added after an answer was read says so in the file.
+
+| Round | `stress.mjs`, High | Low | `stress2.mjs`, High | Low |
+|---|---|---|---|---|
+| 1 | 61 of 64; 2.2 s | 61 of 64; 2.1 s | 37 of 42; 5.3 s | 39 of 42; 4.4 s |
+| 2, the first rules | 62 of 64; 2.5 s | 62 of 64; 2.3 s | 48 of 50; 4.7 s | 50 of 50; 4.0 s |
+| 3, `slip` | 64 of 64; 1.6 s | 63 of 64; 1.5 s | 47 of 50; 5.4 s | 48 of 50; 4.1 s |
+| 4, `lost` and `unset`, as it runs on the beta | **64 of 64; 4.0 s** | **64 of 64; 3.2 s** | **49 of 50; 4.2 s** | **49 of 50; 2.8 s** |
+
+(In round 3 `stress.mjs` had `lost` already.) The two of round 4: "saham AAPL di atas MA50" shows the stocks here above their MA50 with a note that AAPL is not one of them (High); "sektor apa saja yang lagi improving" was read as the ones that just became so, which its note says (Low). The seconds are
+the provider's (EXEC.md UD945).
+
+What it taught stands in ERRORS M1507 and EXEC.md (EXEC-SCREENER-SIMPLE, "The stress test"). Three slips are now found by the program and asked for once, whatever the model: an amount in the wrong unit (`slip`), a stock that the question names and the screen has not (`lost`), a ranking that forgot
+the settings of its condition (`unset`). They cost a second call only when they happen.

@@ -142,7 +142,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `terminal.dataset` | Terminal data sets | price, live_hourly | price, live_hourly, intraday | semua | - |
 | `terminal.drawings` | Chart drawings | - | - | ya | - |
 | `terminal.drawings_max` | Places with drawings (places) | - | - | 5000 | - |
-| `terminal.files_per_hour` | Data files per hour (files) | - | 300 | 300 | - |
+| `terminal.files_per_hour` | Data files per hour (files) | - | 300 | 1500 | - |
 | `terminal.flow_indicator` | Terminal Flow indicators | - | - | tahap released | - |
 | `terminal.history_days` | Terminal history (days) | 730 | 730 | - | - |
 | `terminal.indicator` | Terminal indicators | tidak ada | tidak ada | tahap released | - |
@@ -150,7 +150,7 @@ Aturannya (`apps/edge-bff/app/principal.py` `tab_state`): yang pertama dipegang 
 | `terminal.layouts_max` | Saved layouts (layouts) | - | - | 50 | - |
 | `terminal.line_alerts_max` | Line alerts held (alerts) | - | - | 5 | - |
 | `terminal.live_streams` | Live price streams (streams) | - | 6 | 6 | - |
-| `terminal.megabytes_per_day` | Data per day (megabytes) | - | 500 | 500 | - |
+| `terminal.megabytes_per_day` | Data per day (megabytes) | - | 500 | 2000 | - |
 | `terminal.multichart` | Multi-chart | - | ya | ya | - |
 | `terminal.presets` | Indicator presets | - | - | ya | - |
 | `terminal.presets_max` | Saved indicator presets (presets) | - | - | 100 | - |

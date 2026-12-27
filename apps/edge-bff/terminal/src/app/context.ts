@@ -34,8 +34,8 @@ export const store = {
     comes later (a stock whose broker data the principal holds) and open otherwise (broker data locked, a bond, the
     fixture). One rule for main.ts drawRights and the panels (stats.ts, broker.ts). */
 /** ERRORS M829 (seen on the live site 2026-12-17 after the hourly candle's release: "Last 730 days of history" and
-    "Hourly · prices as of 15:00:00 WIB" drawn over each other): the chart's notes at its top right (the history window,
-    the intraday note, the live badge) are lines of one stack (`.tf-notes`), so two of them never draw over each other,
+    "Hourly · prices as of 15:00:00 WIB" drawn over each other): the chart's notes at its top right (the intraday note,
+    the live badge; the history window's line is gone since the user's word of 2026-12-27) are lines of one stack (`.tf-notes`), so two of them never draw over each other,
     whichever appear together. A new note of the chart is made here, never placed on its own. */
 export function chartNote(container: HTMLElement, cls = ''): HTMLElement {
   const host = container.parentElement || document.body;
