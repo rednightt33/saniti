@@ -22174,6 +22174,8 @@ in its staleness check.
 
 ### M510 — edge-bff's browser tests fail on GitHub's runner, a different few each run, while every local run passes them (2026-11-20; TEMPORARY rerun in CI, root cause OPEN)
 
+- **Again 2026-12-27:** Backend tests of `main` `9980620c0` (run 52060629339, edge-bff 2/2): the same test at 390-844, the same button, three tries; green on the next commit `fb6bbcd06`, which holds it. In the look-ahead gate of the branch the same day
+  (run 52019791829) a timing test of the backtest-worker failed once too: `server.test.ts` "preview_end" counted one preview ahead instead of two; green in `main`'s run of the same commit. Neither is a change of that commit.
 - **Again 2026-12-26:** Backend tests of `main` `15c1da92e` (run 51908457956, edge-bff 1/2): `test_visual.py::test_responsive_history_details_preferences_and_keyboard[390-844]`, the "Add bookmark" button of the phone's history not
   visible in 5 s, three tries (as on 2026-12-14, M611); green for the same commit on the branch's run and 5 of 5 here. The commit touches neither the Monitor nor its history. UD208 stays asked.
 - **Seen locally too (2026-11-20, the A2 build):** `tests/test_answer_view.py::test_sources_list_the_answers_tables_with_an_export_request`
