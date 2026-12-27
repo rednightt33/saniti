@@ -586,7 +586,6 @@ def main() -> None:
     import archive
     import daily                                                # they read this module
     import derivatives
-    import venues
 
     steps = [s for s in os.environ.get("LOADER_STEPS", "").split(",") if s]
     if not steps:
@@ -626,8 +625,6 @@ def main() -> None:
                     derivatives.run(url, conn, run_id, cutoff_env(), derivatives.SETS_5M)
                 elif step == "derivatives_long":
                     derivatives.run(url, conn, run_id, cutoff_env(), derivatives.SETS_LONG)
-                elif step == "venue_oi":
-                    venues.run(conn, run_id, cutoff_env())
                 elif step == "daily":
                     daily.run(url, conn, run_id)
                 else:
