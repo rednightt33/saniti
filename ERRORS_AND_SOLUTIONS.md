@@ -25606,7 +25606,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** in the tool since this commit; it runs by hand only, nothing to deploy; tested by its author only.
 - **Lesson:** before a guard is passed or lowered, record both answers and look at what differs.
 
-### M1467 — The AI Screener screened again after a condition was taken off and did not say so; "coba lagi, sudah saya hapus" was answered with a question (the user's picture, 2026-12-27; fixed in `d3ce45eaa`, on the beta since 2026-12-27; tested by its author only)
+### M1467 — The AI Screener screened again after a condition was taken off and did not say so; "coba lagi, sudah saya hapus" was answered with a question (the user's picture, 2026-12-27; fixed in `d3ce45eaa`, on the beta since `ea3d70621`, 2026-12-27; tested by its author only)
 
 - **Symptom:** the user took a screen of about ten conditions down to three, saw the same "Belum ada yang cocok", wrote "coba lagi sudah saya hapus", and was asked "Yang sudah dihapus yang mana?" with three choices, two of them conditions still there.
 - **Verified root cause (code):** (1) `ai_screener/src/page.ts` `off()` asks the service again at each x; `view.ts` `sentence()` tells of a change only where stocks match, so with none before and none after the page looks as if nothing had happened. (2) `turns()` sends the screen as it stands; neither the page nor `chat.ts` `question()` says that a person changed it, so the model has nothing to read "sudah saya hapus" by.
@@ -25617,7 +25617,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta since 2026-12-27 09:41 UTC, commit `d3ce45eaa`; tested by its author only.
 - **Lesson:** an action that can end in the same picture has to say that it ran.
 
-### M1468 — The Screener cannot say "A or B, and C", "not", or "in any Radar list", and the AI sometimes changed such a question without a word (the user's pictures and 90 questions, 2026-12-27; the Radar's part fixed in `d3ce45eaa`, on the beta since 2026-12-27; the rest open: UD932)
+### M1468 — The Screener cannot say "A or B, and C", "not", or "in any Radar list", and the AI sometimes changed such a question without a word (the user's pictures and 90 questions, 2026-12-27; the Radar's part fixed in `d3ce45eaa`, on the beta since `ea3d70621`, 2026-12-27; the rest open: UD932)
 
 - **Symptom:** "semua radar" became all 7 lists at once: 0 stocks, where 19 of the user's 252 are in one of them. Of 90 questions with several sides 58 were answered as asked, 24 not in full with the part named, 8 wrong without a word: x17, x18, x36 ("A atau B, dan C" as any of the three: 274 stocks where 6 are right), x27, x32 (the Radar), x64 ("hari ini" on 1-hour candles as the last candle: 0 stocks where 15 are right), x66 ("sempat di bawah 30" as a crossing down: 33 of 38), x87 ("urutkan dari RSI terendah" lost the condition of before).
 - **Verified root cause:** `screen.ts` has one logic for all conditions (`Ask.logic`), takes several Radar lists as all of them (`inside()`), has no negation and no list of stocks; the near misses it does have (`RadarPick.near`) are not in the model's form (`chat.ts` `SCHEMA`). The model then writes the nearest thing that can be written, and its note is its own word: nothing checks that a question's "atau", "bukan" or "minimal" is in the screen.
@@ -25628,7 +25628,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** the Radar's part on the beta since 2026-12-27 09:41 UTC, commit `d3ce45eaa`, tested by its author only; the rest open (EXEC.md UD932).
 - **Lesson:** test a reader of questions with what its form cannot hold, not only with what it can.
 
-### M1469 — `main` red after the AI Screener's deploy: three checks every page is held to had not been run for the new page (found 2026-12-27 by CI on `82e2aad83`; fixed in `77a00b48c`, on the beta since 2026-12-27)
+### M1469 — `main` red after the AI Screener's deploy: three checks every page is held to had not been run for the new page (found 2026-12-27 by CI on `82e2aad83`; fixed in `77a00b48c`, on the beta since `ea3d70621`, 2026-12-27)
 
 - **Symptom:** "Backend tests" red: `edge-bff (1/2)` (`test_table_rove.py`, `test_terminal_room_browser.py` at 1152 x 720), `edge-bff (2/2)` (`test_3f_public_bundles.py`), `edge-bff-pages` (the Terminal's `public-entries` and `coverage`). The page itself worked.
 - **Verified root cause (the logs):** (1) `ai_screener/src/main.ts` did not import `shared/table-rove.ts`, so its table was as many Tab stops as rows; it had arrow keys of its own. (2) `shared/import-walk.mjs`, which three suites walk every page with, could not resolve Vite's `?raw` (the models' logos). (3) The beta's menu has one lab tab more and runs past 720 px on the Monitor: it scrolls, as it is made to; the test had the number of tabs of 19 December in it.
@@ -25637,7 +25637,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
-### M1471 — Feature 02 takes 17 minutes of every round because its delete reads the whole 15 GB table (found 2026-12-27 in the round `75a363d8`, the first with `FEATURE_BATCH_MODE=ON`; the figures it writes are right; fixed in `d0045925f` on the branch as migration `20261227_040`, not applied; tested by its author only)
+### M1471 — Feature 02 takes 17 minutes of every round because its delete reads the whole 15 GB table (found 2026-12-27 in the round `75a363d8`, the first with `FEATURE_BATCH_MODE=ON`; the figures it writes are right; fixed in `d0045925f`, migration `20261227_040`, applied 2026-12-27 (`36418d1c0`); tested by its author only)
 
 - **Symptom:** the step took 992 s for 892 stocks, the old way 1,174 to 1,322 s. The shadow round `fadcb7a7` had measured 58 s for 880 stocks, and the user was told "about 1 minute" on 2026-12-27.
 - **Verified root cause:** `refresh_feature_02_batch` first deletes the rows it will write again, with the bound `u.p_from IS NULL OR r.date >= u.p_from` in a join with the list of stocks. PostgreSQL cannot use such a bound as an index condition: it reads every stored row of the stock since 2016 and throws nearly all away. Measured by reading only (`EXPLAIN ANALYZE`, 08:32 UTC): four stocks, 559,576 rows and 26,403 pages read to find 381 rows, 18.1 s; the same bound written plainly, four other stocks of the same size, 294 pages, 0.06 s. 4.5 s a stock over 892 stocks and four connections is about 1,000 s, the step's own time. Its counters say the same: 930 scans of the main index read 43.6 of the table's 47.2 million rows.
@@ -25695,3 +25695,12 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Open:** the stored hours of `asset_taker_1h` and `asset_price` for 23-27 December 2021, every coin: count them against the daily files, then replace. The check that would confirm it: the same comparison over the 244 spot pairs.
 - **Tests:** `test_a_monthly_file_that_lacks_volume_gives_way_to_the_daily_one`, `test_an_hour_stored_short_gives_way_to_two_daily_files_that_agree`.
 - **Lesson:** a file with all its rows can still lack volume; compare two timeframes of one source, not only the row count.
+
+### M1482 — A push to `main` carried 109 files nobody had asked for: a `cd` failed and the commands after it ran in another folder (found by the agent 2026-12-27, a minute after the push; undone on `main` in `51ad3d42c`)
+
+- **Symptom:** `main` `6fc08550` held the assistant's skills and guides of the session branch (`.claude`: EGM and one file of ponytail). A commit without them stood ready in a worktree of its own.
+- **Verified root cause:** the command line began with `cd /home/user/saniti/../../tmp/...`, which names `/home/tmp`; the shell went on after the failed `cd` and `git push origin HEAD:main` took the branch's head. Nothing between the `cd` and the push looked at what was about to go.
+- **General class:** a step with an outward effect that relies on the folder an earlier step was to set. Any push, upload (`deploy.sh` archives `HEAD` of the folder it runs in) or `git reset` in a chain.
+- **Reach:** no service reads the files; the beta deployed the intended code, every other service skipped. The files are off `main` again, `.claude` byte for byte as at `36418d1c`.
+- **Solution (the way of working):** a push to `main` runs only after the folder was compared (`cd ... || exit 1`), the head's parent is `origin/main` and the file list of `git diff --name-only origin/main HEAD` was read; the push after it was made so.
+- **Lesson:** check what is about to leave, not what was meant to.

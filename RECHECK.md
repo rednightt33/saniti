@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 230 item
+## Fitur baru menunggu cek pertama: 231 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -220,10 +220,10 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Pintu aset (crypto) | `feature/crypto-pages-t3` | EXEC-CRYPTO-PAGES T3: the live prices of a coin in the Terminal (beta, administrator) | `257a1467f` | beta |
 | Pintu aset (crypto) | `feature/asset-price-onboarding-doc` | ASSET_PRICE_ONBOARDING.md: the road of a new asset's prices from the outside source to the Terminal | `257a1467f` | beta |
 | Pintu aset (crypto) | `feature/tab-live-price` | The price in the EDGE tabs is the live price, digit by digit (way 8) | `0629a8e46` | beta |
-| Pintu aset (crypto) | `feature/asset-derivatives` | The coins' perpetual contracts per hour, their funding and the spot taker buy, from Binance's archive | `062145cca`, `5a6cd5c28` | branch |
-| Pintu aset (crypto) | `feature/asset-derivatives-live` | The live service of the coins' derivatives: two Binance connections, TradingView's open interest and ratio, the daily files the day after | `90587b42`, `bd71151e`, `43538f5f2` | branch |
-| Pintu aset (crypto) | `feature/asset-derivatives-5m` | The derivatives per 5 minutes: the history step, the live service with Redis, the Telegram warnings | `d705fa0b` | branch |
-| Pintu aset (crypto) | `feature/asset-derivatives-indicators` | The six indicators of a coin's perpetual contract on the Terminal (DV01-DV06, lab) | `7bfca09a` | branch |
+| Pintu aset (crypto) | `feature/asset-derivatives` | The coins' perpetual contracts per hour, their funding and the spot taker buy, from Binance's archive | `062145cca`, `5a6cd5c28` | beta |
+| Pintu aset (crypto) | `feature/asset-derivatives-live` | The live service of the coins' derivatives: two Binance connections, TradingView's open interest and ratio, the daily files the day after | `90587b42`, `bd71151e`, `43538f5f2` | beta |
+| Pintu aset (crypto) | `feature/asset-derivatives-5m` | The derivatives per 5 minutes: the history step, the live service with Redis, the Telegram warnings | `d705fa0b` | beta |
+| Pintu aset (crypto) | `feature/asset-derivatives-indicators` | The six indicators of a coin's perpetual contract on the Terminal (DV01-DV06, lab) | `7bfca09a` | beta |
 | Update broker Stockbit | `feature/stockbit-side-steps` | stockbit-updater: the event reload and the stock lists run beside the broker load and the Feature steps, joined before the Radar | `96c93a2b5` | beta |
 | Update broker Stockbit | `feature/round-functions-jit-off` | refresh_feature_02, _06 and _03 run with jit = off (migration 20261215_010) | `9ccdd69e9` | beta |
 | Update broker Stockbit | `feature/feature-02-06-batch-functions` | Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD588) | `fcb333865` | beta |
@@ -247,14 +247,15 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener` | The AI Screener: a question in a person's words becomes a screen (a lab tab) | `2e9a291dd`, `6718619af` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-one-stock` | The AI Screener: like another stock, the days of one stock, one stock through every filter, text as context | `b70768f24` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-at` | The AI Screener: a name chosen with @ (stocks, sectors, industries, indexes, groups, Radar lists, presets, indicators, patterns, brokers); a slip in a code asked about | `bb89a80de`, `c9f2d4398`, `4ac37cd11` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-efficient` | The AI Screener: questions with slips and without @; a question read once; a late answer asked for again; sectors and industries together | `0a58fde33` | branch |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | beta |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | beta |
 | Screener, Backtest, Alerts: EDGE Volatile tanpa setelan dan rumus (UD666) | `feature/UD666-face` | EDGE Volatile by its public face outside the Terminal | `7ddd55e42`, `0c5ed1961` | beta |
 | Fitur: Leaderboard, Follow toolbar | `feature/leaderboard-follow-toolbar` | Leaderboard: "All investors \| Follow toolbar" on Top 3 buyers vs top 3 sellers and Institution vs retail | `5f567229e` | beta |
 | Fitur: Leaderboard, Follow toolbar | `feature/leaderboard-f5-switch-short-group` | Leaderboard: the switch on Concentrated net buying, and a broker group asked without its daily series | `9a7e6fdc0` | beta |
-| Data: Trade Flow harian | `feature/EXEC-STOCKBIT-FLOW-F4` | Trade Flow kept current by the Stockbit round | `3dd2b8a75` | branch |
-| Data: pencarian tanggal putaran Stockbit | `feature/UD547-margin` | The short date search of the Stockbit round, with its margin | `a319df9a9` | branch |
+| Data: Trade Flow harian | `feature/EXEC-STOCKBIT-FLOW-F4` | Trade Flow kept current by the Stockbit round | `3dd2b8a75` | beta |
+| Data: pencarian tanggal putaran Stockbit | `feature/UD547-margin` | The short date search of the Stockbit round, with its margin | `a319df9a9` | beta |
 
 ## Menunggu uji ulang: 1272 item
 
@@ -541,7 +542,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Tabel: jarak kolom | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Terminal: gambar dan sumbu harga | EXEC-REFINE-23DEC | 1 | 0 | 1 | 0 | 0 | 0 |
 | Catatan data pribadi | EXEC-ALERT-TELEGRAM | 1 | 0 | 0 | 0 | 1 | 0 |
-| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES, EXEC-ASSET-DERIVATIVES | 33 | 0 | 30 | 1 | 2 | 0 |
+| Pintu aset (crypto) | EXEC-ASSET-DOOR, EXEC-CRYPTO-PAGES, EXEC-ASSET-DERIVATIVES | 33 | 0 | 31 | 0 | 2 | 0 |
 | Update broker Stockbit | EXEC-STOCKBIT-UPDATER, EXEC-STOCKBIT-ACTIVITY, EXEC-STOCKBIT-DAILY-SPEED | 3 | 0 | 3 | 0 | 0 | 0 |
 | Railway config | EXEC-WAKE-FIXES | 1 | 0 | 0 | 0 | 1 | 0 |
 | Terminal: pembukaan halaman (UD600, UD601) | EXEC-REFINE-23DEC | 2 | 0 | 2 | 0 | 0 | 0 |
@@ -604,7 +605,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Leaderboard: rentang di grafik peringkat | EXEC-LEADERBOARD | 1 | 0 | 1 | 0 | 0 | 0 |
 | Data: saham baru (IPO) dan data brokernya | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
 | Data: alat riwayat harga | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
-| Data: pencarian tanggal putaran Stockbit | EXEC-STOCKBIT-DAILY-SPEED | 1 | 0 | 0 | 1 | 0 | 0 |
+| Data: pencarian tanggal putaran Stockbit | EXEC-STOCKBIT-DAILY-SPEED | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -2963,7 +2964,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1177` | the cleaner of the Postgres memory stopped by another database's hourly cron | `e5f28928a` | beta | M1177 | 0 |
 | `errors/M1176` | the search of a new tab knew no coin: a copy of the Terminal's | `b21ab356f` | beta | M1176 | 0 |
 | `errors/M1175` | a coin's tab loses its price and its change from 10 % on | `0629a8e46` | beta | M1175 | 0 |
-| `errors/M1480` | The live derivatives service could not read a pair named in Chinese letters, and would have stopped for every coin on the first of a month | `43538f5f2` | branch | M1480 | 0 |
+| `errors/M1480` | The live derivatives service could not read a pair named in Chinese letters, and would have stopped for every coin on the first of a month | `43538f5f2` | beta | M1480 | 0 |
 
 ### Update broker Stockbit (3)
 
@@ -3592,7 +3593,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1471` | Feature 02 takes 17 minutes of every round because its delete reads the whole table | `d0045925f` | branch | M1471 | 0 |
+| `errors/M1471` | Feature 02 takes 17 minutes of every round because its delete reads the whole table | `d0045925f` | beta | M1471 | 0 |
 
 ## Hitungan per status
 
@@ -3606,9 +3607,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 167 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 230 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 231 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 117 |
-| **Total** | | **2245** |
+| **Total** | | **2246** |
 
 Dari 167 baris `open`, 100 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

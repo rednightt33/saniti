@@ -729,6 +729,9 @@ class Mirror:
 
 # ---- Telegram ----
 
+NOTIFY_RETRY_DELAYS = (2, 4, 8, 15, 30, 60, 60)      # seconds between the tries: about 3 minutes, telegram-monitor's wake (ERRORS M662, one schedule in every sender)
+
+
 def notify(what: str, event: str, now: float, since: float) -> None:
     """One message through telegram-monitor (it wakes from sleep: the waits cover about 3 minutes, ERRORS M662). Never the address or the secret in a log."""
     url, secret = os.environ.get("TELEGRAM_NOTIFY_URL", "").strip(), os.environ.get("TELEGRAM_NOTIFY_SECRET", "").strip()
@@ -737,8 +740,9 @@ def notify(what: str, event: str, now: float, since: float) -> None:
         return
     body = {"source_table": "Asset_Derivatives_Live", "execution_id": f"asset-derivatives-{what}-{event}-{stamp(now):%Y%m%dT%H%M%S}",
             "details": {"event": event, "what": what, "at": f"{stamp(now) + timedelta(hours=7):%Y-%m-%d %H:%M}", "silent_s": int(now - since)}}
-    for wait in (0, 10, 30, 60, 90):
-        time.sleep(wait)
+    for attempt in range(len(NOTIFY_RETRY_DELAYS) + 1):
+        if attempt:
+            time.sleep(NOTIFY_RETRY_DELAYS[attempt - 1])
         try:
             with urllib.request.urlopen(urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers={"Content-Type": "application/json", "X-Notify-Secret": secret}), timeout=20) as r:
                 if 200 <= r.status < 300:
