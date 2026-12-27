@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-ASSET-DERIVATIVES: eight more futures indicators, lab (DV10-DV17), plain sentences and a colour legend; the beta (`edge-bff` `401498ae` on `4cfcdc347`), `asset-publisher` `a8704d14`, `asset-derivative-feed` `f8ff1d36`
+
+- **The user's go (2026-12-27):** "Pasang setelah lolos", to "Sesudah semuanya jadi dan lolos uji, boleh langsung saya pasang ke Terminal beta?", which named the indicators, the files of 11 coins written again once, the live service's update and the live site unchanged. The choices after it (two taker indicators, absorption in the bubbles, the
+  market named in the strength figure, a legend that hides) are in `EXEC.md`.
+- **Before it, all tests passed:** publisher 38, live 11, feed 31, the Terminal's unit tests 2,632, the lab pages and the two sites 60, `derivatives_check.mjs` six paths, `look_check11.mjs` PASS on the merged build. Sync at 17:49 UTC with `origin/main` `a0be3ae06`; nothing WAITING or BUILDING.
+- **1. `asset-derivative-feed` `f8ff1d36`** SUCCESS 17:49 UTC (CLI upload; it was `db133910`): five full days in Redis-Assets before today, two before. Its start said 11 contracts, 8 spot pairs, Redis there; the candle of 17:45 was filled again after the start, 17:50 written with 11 contracts and 8 spot pairs, lost=0.
+- **2. `asset-publisher` `a8704d14`** SUCCESS 17:49 UTC (CLI upload; it was `4185b34e`), run by hand 17:51 to 17:54: 11 coins, 112 files, 57.3 MB, 173 s (form 3: `fv`, `sv`, `xl`, `xs`, `yl`, `ys`, `tl`, `ts`, `el`, `es`). A coin's hour file is about twice its size (BTC 2026: 398 to 769 KB), read only where one of these indicators is on the chart.
+  Compared with a second computation from Binance's archive, HYPE and BTC, every hour of 2026 (8,640 each; each 37th for the open positions): none differs by more than 0.1 % but one figure of each coin that is almost zero.
+- **3. `main` `b9460e3b5` to `4cfcdc347`** (fast-forward): **`edge-bff` `401498ae`** SUCCESS (`/version`, `/ready` 200). `GET /api/v1/live/derivatives` gives `tp` (always empty), `fv` and `sv` after `sh`, and six days.
+- **No variable, no migration.** Rollback: redeploy `edge-bff`'s deployment before this one; the two services may stay (the older page reads the files by name and leaves the new columns out).
+- **What the live site sees:** nothing: the indicators are lab, and `live` is not moved.
+
 ## 2026-12-27 — UD946, UD947, UD956: stocks left out and conditions joined in part, a long answer in a window, the filter bar; the beta (`edge-bff` `44d79cf1`, `screener-table-beta` `934b8aa6`)
 
 - **The user's go (2026-12-27):** "jadi kaya screenshot terlampir, then deploy", with a picture of the filter bar's end, to "Boleh saya pasang ke beta sekarang?", asked with what moves: the beta's engine first, then its pages through `main`; the live site unchanged.
@@ -139,7 +151,7 @@
 
 - **The user's go:** "Ok", to "Boleh saya pasang enam indikator ini ke Terminal beta, dengan empat langkah di atas?", asked with the picture beside the mock-up, the four steps and what each touches.
 - **Sync (10:15 UTC):** `origin/main` `36418d1c` merged; the beta ran `ea3d7062`; nothing WAITING or BUILDING.
-- **1. asset-derivative-feed `db133910`** (CLI upload of `6fc08550`; it was `ffc91b90`): the settled funding rates go to Redis-Assets too (`asset:funding:*`). 11 contracts, 22 series, started between two candles.
+- **1. asset-derivative-feed `db133910`** (CLI upload of `6fc08550`; it was `db133910`): the settled funding rates go to Redis-Assets too (`asset:funding:*`). 11 contracts, 22 series, started between two candles.
 - **2. terminal-api `8dc78a34`** (the same commit, without its tests; it was `660ba7c5`): `/bundle` `derivatives` and `perpetual`. 978 manifests read ahead, none failed. It serves the beta only: the live site has terminal-api-live.
 - **3. asset-publisher `688de64f`**, then `b078ed8c` (the same code; it was `1788398d`): `ASSET_PUBLISH_MODE` `daily,verify` and `ASSET_PUBLISH_ONLY` the 11 coins for one run (10:37-10:43 UTC): 112 files, 25.3 MB, 790,803 rows read in 98 s; `verify` 0 differences over the 11 coins'
   candles (1,670,393) and derivatives files. Both variables put back (`daily`, none) before the second upload.
