@@ -1,4 +1,4 @@
-"""ERRORS M1478, UD670: a stock back after more than 60 market days has no figure that would reach over its suspension: the rule
+"""ERRORS M1478, UD670 (and M1477, UD669, at the end): a stock back after more than 60 market days has no figure that would reach over its suspension: the rule
 (restart.py), the statement on a throwaway Postgres (PUBLISHER_TEST_POSTGRES_URL) and what the pages' files hold."""
 from __future__ import annotations
 
@@ -79,3 +79,30 @@ def test_the_statement_finds_the_stocks_and_their_days():
         back = restart.read(lambda sql, p: c.execute(sql, p).fetchall(), days[-1])
         assert back.days == {'AWAY': [d.isoformat() for d in days[-3:]], 'LONG': [d.isoformat() for d in days[-10:]]}
         assert list(restart.read(lambda sql, p: c.execute(sql, p).fetchall(), days[-4]).days) == ['DONE', 'LONG']   # before AWAY came back, and DONE not yet back a year
+
+
+@pytest.mark.skipif(not URL, reason='PUBLISHER_TEST_POSTGRES_URL is not set (a throwaway Postgres)')
+def test_the_intraday_statement_compares_whole_sessions_with_the_daily_candle():
+    """ERRORS M1477: publisher.INTRADAY_SCALE_SQL: a session off by its close, by an early bar only, or in one timeframe only."""
+    import psycopg
+    import publisher as pub
+    tz = dt.timezone(dt.timedelta(hours=7))
+    with psycopg.connect(URL, autocommit=True) as c, c.transaction(force_rollback=True):
+        c.execute('DROP TABLE IF EXISTS public."Price_Stock_Indonesia_IDX", public.price_stock_idx_intraday CASCADE')
+        c.execute('CREATE TABLE public."Price_Stock_Indonesia_IDX" (ticker text, date date, timeframe text, is_final boolean, high numeric, low numeric, close numeric)')
+        c.execute('CREATE TABLE public.price_stock_idx_intraday (ticker text, timeframe text, bar_time timestamptz, session_date date, high numeric, low numeric, close numeric)')
+        def session(ticker, tf, day, *bars):
+            for i, (h, l, cl) in enumerate(bars):
+                c.execute('INSERT INTO public.price_stock_idx_intraday VALUES (%s, %s, %s, %s, %s, %s, %s)',
+                          (ticker, tf, dt.datetime(2026, 11, day, 9 + i, tzinfo=tz), dt.date(2026, 11, day), h, l, cl))
+        for ticker in ('WHOL', 'EARL', 'FINE'):
+            for day in (20, 23):
+                c.execute('INSERT INTO public."Price_Stock_Indonesia_IDX" VALUES (%s, %s, \'Daily\', true, 660, 640, 640)', (ticker, dt.date(2026, 11, day)))
+        good, twice = [(660, 645, 650), (650, 640, 640)], [(33, 32.25, 32.5), (32.5, 32, 32)]
+        session('WHOL', '1h', 23, *twice); session('WHOL', '5m', 23, *good); session('WHOL', '1h', 20, *twice)
+        session('EARL', '1h', 23, twice[0], good[1]); session('FINE', '1h', 23, *good); session('FINE', '1h', 24, *twice)   # no daily candle yet
+        since = dt.datetime(2026, 11, 23, tzinfo=tz)
+        ask = [('WHOL', '1h'), ('WHOL', '5m'), ('EARL', '1h'), ('FINE', '1h')]
+        rows = c.execute(pub.INTRADAY_SCALE_SQL, {'tickers': [a[0] for a in ask], 'timeframes': [a[1] for a in ask], 'since': [since] * 4,
+                                                  'off': pub.INTRADAY_SCALE_OFF}).fetchall()
+    assert [(*r[:3], *(round(x, 3) for x in r[3:])) for r in rows] == [('EARL', '1h', '2026-11-23', 1.0, 19.845, 1.015), ('WHOL', '1h', '2026-11-23', 20.0, 20.0, 20.0)]

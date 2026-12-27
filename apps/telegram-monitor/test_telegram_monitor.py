@@ -1013,6 +1013,29 @@ class BrokerBasisReportTests(unittest.TestCase):
             with self.subTest(details=details), self.assertRaises((ValueError, KeyError)):
                 tm.parse_broker_basis(self.ID, details)
 
+    def test_the_intraday_sessions_off_the_daily_scale_are_listed_in_the_same_message(self):
+        # ERRORS M1477 (UD669, user 2026-12-27)
+        import telegram_monitor as tm
+        off = [{"ticker": "RDTX", "date": "2026-11-23", "timeframes": ["4h", "5m", "1h", "15m"], "kind": "scale", "ratio": 20.0},
+               {"ticker": "ZYRX", "date": "2025-11-17", "timeframes": ["1h", "4h"], "kind": "bars", "ratio": 1.2065}]
+        only = tm.build_broker_basis_message(tm.parse_broker_basis(
+            self.ID, self.details(total=0, items=[], intraday=off, intraday_total=3)))
+        self.assertTrue(only.startswith("⚠️ Basis harga lawan data broker (16 Nov 2026): 3 hari candle intraday tidak cocok\n"))
+        self.assertIn("• RDTX 23 Nov 2026 (5m, 15m, 1h, 4h): beda skala, harga harian = intraday × 20\n", only)
+        self.assertIn("• ZYRX 17 Nov 2025 (1h, 4h): sebagian candle hilang, penutupan harian = intraday × 1,2065\n… dan 1 hari lainnya", only)
+        brk = [{"ticker": "PSSI", "ratio": 1.033333, "through": "2026-11-05", "since": "2026-12-11", "ex": None, "type": None}]
+        both = tm.build_broker_basis_message(tm.parse_broker_basis(
+            self.ID, self.details(breaks=brk, breaks_total=1, intraday=off, intraday_total=2)))
+        self.assertIn("3 aksi korporasi perlu perhatian; 1 patahan harga; 2 hari candle intraday tidak cocok", both)
+        for bad in ({**off[0], "ratio": 1}, {**off[0], "ratio": True}, {**off[0], "kind": "other"}, {**off[0], "timeframes": []}, {**off[0], "timeframes": ["2h"]},
+                    {**off[0], "timeframes": [["5m"]]}, {**off[0], "date": "2026-02-30"}, {**off[0], "ticker": "rdtx x"}, {**off[0], "note": "x"}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                tm.parse_broker_basis(self.ID, self.details(intraday=[bad], intraday_total=1))
+        for details in (self.details(intraday=[], intraday_total=0), self.details(intraday=off, intraday_total=1),
+                        self.details(intraday=off)):
+            with self.subTest(details=details), self.assertRaises(ValueError):
+                tm.parse_broker_basis(self.ID, details)
+
     def test_the_monitor_sends_it_once_per_day(self):
         import telegram_monitor as tm
         sent, claims = [], {}
