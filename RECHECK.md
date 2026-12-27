@@ -226,7 +226,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Pintu aset (crypto) | `feature/asset-derivatives-indicators` | The indicators of a coin's perpetual contract on the Terminal (DV01-DV09, lab) | `7bfca09a` | live |
 | Pintu aset (crypto) | `feature/open-interest-flow` | Open Interest Flow (DV10, lab): longs and shorts opened and closed per candle | `4cfcdc347` | beta |
 | Pintu aset (crypto) | `feature/futures-indicators-3` | Futures indicators DV11-DV17 (lab), plain sentences, one colour per side, the colour legend | `4cfcdc347` | beta |
-| Pintu aset (crypto) | `feature/futures-spot-loaders` | Futures & Spot Loaders (DV12, lab) in place of Average Entry | - | tanpa commit |
+| Pintu aset (crypto) | `feature/futures-spot-loaders` | Futures & Spot Loaders (DV12, lab) in place of Average Entry | `05c1f3a2e` | beta |
 | Update broker Stockbit | `feature/stockbit-side-steps` | stockbit-updater: the event reload and the stock lists run beside the broker load and the Feature steps, joined before the Radar | `96c93a2b5` | live |
 | Update broker Stockbit | `feature/round-functions-jit-off` | refresh_feature_02, _06 and _03 run with jit = off (migration 20261215_010) | `9ccdd69e9` | live |
 | Update broker Stockbit | `feature/feature-02-06-batch-functions` | Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD588) | `fcb333865` | live |

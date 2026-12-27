@@ -1,5 +1,13 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-ASSET-DERIVATIVES: Futures & Spot Loaders (DV12, lab) in place of Average Entry; the beta (`edge-bff` `a382edb0` on `05c1f3a2e`)
+
+- **The user's go (2026-12-27):** "Bangun & pasang", to "Saya bangun versi ini, ganti Average Entry, dan pasang ke beta setelah lolos uji?" (mock-ups 36 to 38).
+- **Before it, all tests passed:** the Terminal's unit tests 2,645, `derivatives_check.mjs` seven paths (the new one computes the figures again), `look_check11.mjs` PASS, `ticker_switch_check.mjs` pass, the known-slop probe at eight widths (two faults of the phone's head fixed), releases and built pages 29. Sync at 18:57 UTC with
+  `origin/main` `2ecc04e5a`; nothing WAITING or BUILDING.
+- **`main` `2ecc04e5a` to `05c1f3a2e`** (fast-forward): **`edge-bff` `a382edb0`** SUCCESS 18:58 UTC (`/version`, `/ready` 200). No other service, variable or migration. Rollback: redeploy `401498ae`.
+- **What the live site sees:** nothing: the indicator is lab, and `live` is not moved (`/version` `4355db7fa`).
+
 ## 2026-12-27 — EXEC-ASSET-DERIVATIVES: eight more futures indicators, lab (DV10-DV17), plain sentences and a colour legend; the beta (`edge-bff` `401498ae` on `4cfcdc347`), `asset-publisher` `a8704d14`, `asset-derivative-feed` `f8ff1d36`
 
 - **The user's go (2026-12-27):** "Pasang setelah lolos", to "Sesudah semuanya jadi dan lolos uji, boleh langsung saya pasang ke Terminal beta?", which named the indicators, the files of 11 coins written again once, the live service's update and the live site unchanged. The choices after it (two taker indicators, absorption in the bubbles, the
