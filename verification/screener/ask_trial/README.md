@@ -138,7 +138,7 @@ What was wrong was wrong once in a set, never twice the same: "asing" left out o
 22 questions, their answers written first. First round on the low level 14 of 19 (three are read by eye): where a setting was not named the program took the Terminal's own start, while the model told the person the usual one ("Net buy asing 5
 hari (default)" answered with the three top buyers of one day). The settings of the list hold now, and the rule says today where no time is said, and a rank against the past. Second round 19 of 19, 1.7 s in the middle.
 
-**Every set at once** (`every.mjs`, 510 questions): for a change that touches what every question reads. RESULT_LINE
+**Every set at once** (`every.mjs`, 510 questions): for a change that touches what every question reads. 27 December 2026, low level: 487 of 493 right (17 are read by eye), 1.5 s in the middle, 9 of 10 within 2.6 s, $0.35 per 1,000; the six that were not are one each of six sets, and right in the round before but for "saham yang dibeli YP 10 hari terakhir", which kept "liquid" of the screen above. The names and ranges must come from a table that holds every page's figures: with one that had none of Broker P&L, "rugi lebih dari 1 triliun" was written as above 1,000 three times of three, for the dictionary did not show that a loss lies under 0.
 
 ### What is left out is said, and questions about the result (`unsaid.mjs`, 27 December 2026, ERRORS M1510)
 
