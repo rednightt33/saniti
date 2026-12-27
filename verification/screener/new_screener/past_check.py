@@ -49,11 +49,11 @@ for i in cat['indicators']:
 # the lines of the patterns an answer shows
 for tf in ('daily', '4h', '1h', '15m'):
     _, a, _ = ask('POST', '/v1/screen', {'logic': 'all', 'need': 1, 'uni': {}, 'conds': [{'id': 'a', 'i': 'cp_any_bullish', 'f': 's1', 'op': 'in', 'v': None, 'v2': None, 'n': 1, 'p': {}, 'sh': 0, 'br': '', 'two': 0, 'pick': 'active', 'tf': tf}]})
-    ps = [x for r in a.get('rows', []) for x in r['cells']['a'].get('pat', [])[:1]][:60]
+    ps = [{**x, 'stock': r['t']} for r in a.get('rows', []) for x in r['cells']['a'].get('pat', [])[:1]][:60]
     if not ps:
         out('patterns ' + tf, found=0)
         continue
-    status, b, ms = ask('GET', '/v1/patterns/shapes?' + urllib.parse.urlencode([('p', ','.join(str('' if y is None else y) for y in (tf, x['t'], x['k'], x['st'], x['b']))) for x in ps]))
+    status, b, ms = ask('GET', '/v1/patterns/shapes?' + urllib.parse.urlencode([('p', ','.join(str('' if y is None else y) for y in (tf, x['stock'], x['k'], x['st'], x['b']))) for x in ps]))
     drawn = sum(bool(x and x['lines']) for x in b.get('shapes', []))
     out('patterns ' + tf, asked=len(ps), drawn=drawn, status=status, ms=ms)
     if drawn < len(ps):
