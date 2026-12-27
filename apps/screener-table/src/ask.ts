@@ -5,7 +5,7 @@
 import crypto from 'node:crypto';
 import { about } from './about.ts';
 import { MAX_QUESTION, MAX_TURNS, SCHEMA, question, stockOf, systemPrompt, WhichStock, type Asked, type Turn } from './chat.ts';
-import { FORM, WRITES, exampleOf, explain, type Explained } from './explain.ts';
+import { FORM, WRITES, exampleOf, explain, usedOf, type Explained } from './explain.ts';
 import { MODELS, ModelError, Prices, callSoon, type Client, type Message, type Reply } from './model.ts';
 import { Refused, type Ask, type Screener } from './screen.ts';
 import { tellWords, type Part, type Told } from './words.ts';
@@ -56,7 +56,9 @@ export class Questions {
       const call = (lv: string, form: unknown) => async (ms: Message[]) => { const { reply, level: read } = await callSoon({ ...c, timeoutMs: WHOLE_MS - (performance.now() - t0) }, form === FORM ? { ...m, again: lv } : m, lv, ms, form); if (form === SCHEMA) used = read; this.spent += reply.usd; return reply };
       const reading = known ?? question(q, turns, this.cat, S, call(level, SCHEMA), this.prompt.text, selected); if (!known) this.hold(key, reading); const a = await reading, r = a.result, calls = known ? [] : [...a.calls], tries = calls.length, sum = (f: (r: Reply) => number) => calls.reduce((s, r) => s + f(r), 0); let said: Explained | null = null;
       // what something means: the program's own text and a figure of the screen above, written again in the language of the question by a second, short call
-      if (r.kind === 'explain') { const before = turns.findLast(t => t.ask && !t.stock)?.ask, ex = exampleOf(S, before, r.things, this.cat, `${selected} ${q}`), k2 = JSON.stringify([m.id, r.things.map(x => x.id), a.language, ex, q.toLowerCase()]), have = this.told.get(k2), mine: Reply[] = [];
+      // what the screen above used is the program's to tell: no second call
+      if (r.kind === 'explain' && r.above) { const b = turns.findLast(t => t.ask)!.ask!; said = { kind: 'explain', items: [], plain: false, used: usedOf(b, this.screen(S, b).words, r.things, this.cat) } }
+      else if (r.kind === 'explain') { const before = turns.findLast(t => t.ask && !t.stock)?.ask, ex = exampleOf(S, before, r.things, this.cat, `${selected} ${q}`), k2 = JSON.stringify([m.id, r.things.map(x => x.id), a.language, ex, q.toLowerCase()]), have = this.told.get(k2), mine: Reply[] = [];
         const going = have ?? explain(r.things, ex, q, a.language, S, async ms => { const x = await call(WRITES, FORM)(ms); mine.push(x); return x }).then(x => ({ ...x, calls: mine })); if (!have) { this.told.set(k2, going); going.then(x => { if (x.plain) this.told.delete(k2) }, () => this.told.delete(k2)); if (this.told.size > HELD) this.told.delete(this.told.keys().next().value!) }
         const { calls: more, ...x } = await going; if (!have) calls.push(...more); said = x }
       const by = { model: m.id, name: m.name, level: used, ms: Math.round(performance.now() - t0), usd: sum(r => r.usd), tokens: { in: sum(r => r.tokens.in), cached: sum(r => r.tokens.cached), out: sum(r => r.tokens.out) }, tries };

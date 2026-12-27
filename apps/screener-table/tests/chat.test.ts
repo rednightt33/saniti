@@ -2,7 +2,7 @@
    model's own names with the way out, tried once more, and never more than that. */
 import { proper } from '../src/names.ts';
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { test } from 'node:test';
-import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, question, read, systemPrompt, lost, slip, tell, unset, type Said } from '../src/chat.ts';
+import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, plainly, question, read, systemPrompt, lost, slip, tell, unset, type Said } from '../src/chat.ts';
 import { MODELS, ModelError, callModel, callSoon, type Message, type Reply } from '../src/model.ts';
 import { withPatterns } from '../src/patterns.ts';
 import { nearly, Refused, Screener } from '../src/screen.ts';
@@ -109,6 +109,12 @@ test('the dictionary holds every indicator, every list and nothing a person did'
 });
 
 const reply = (x: unknown, more: Partial<Reply> = {}): Reply => ({ text: typeof x === 'string' ? x : JSON.stringify(x), cut: false, ms: 5, tokens: { in: 1, cached: 0, out: 1 }, usd: .001, provider: 'x', ...more });
+test('what the screen above used is asked about as "screen", with what else is meant; without a screen above it is refused; no id stands in what the person reads', async () => {
+  const seen: Message[][] = [], go = async (what: string[], turns: any[]) => question('standar deviasi yang dipakai apa?', turns, cat, S, async m => { seen.push([...m]); return reply(said({ answer: 'explain', what })) }, 'P'), turn = { q: 'before', ask: get({ conditions: [C({})] }) };
+  let a = await go(['screen', 'I32'], [turn]); assert.deepEqual([a.result.kind, (a.result as any).above, (a.result as any).things.map((x: any) => x.id), a.calls.length], ['explain', true, ['I32'], 1]); a = await go(['screen'], [turn, { q: 'x', said: 'Yang mana?' }]); assert.deepEqual([(a.result as any).above, (a.result as any).things], [true, []]); a = await go(['I32'], [turn]); assert.equal((a.result as any).above, undefined);
+  a = await go(['screen'], []); assert.equal(a.result.kind, 'unread'); assert.match(a.refused[0], /^what: There is no screen above/);
+  assert.equal(plainly('Yang ada hanya net buying terhadap masa lalunya (lb_unusual), bukan FL58.', cat), 'Yang ada hanya net buying terhadap masa lalunya, bukan Aggressive buys − sells.'); assert.equal(plainly(' Saham yang breakout, 20 hari di S&P500 ', cat), 'Saham yang breakout, 20 hari di S&P500'); assert.equal(plainly(null, cat), '');
+});
 test('one call when the answer can be read; the refusal goes back once, then it is given up', async () => {
   const seen: Message[][] = [], asked = (xs: Reply[], turns: any[] = []) => question('q', turns, cat, S, async m => { seen.push([...m]); return xs.shift()! }, 'P');
   const good = said({ conditions: [C({})] }), bad = said({ conditions: [C({ set: ['period=15'] })] }); let a = await asked([reply('```json\n' + JSON.stringify(good) + '\n```')]); assert.equal(a.result.kind, 'screen'); assert.equal(a.calls.length, 1);

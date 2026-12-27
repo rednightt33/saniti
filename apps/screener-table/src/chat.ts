@@ -5,7 +5,7 @@
 import { told } from './names.ts';
 import { DAY, WITHIN, unitOf, type Filter, type Ind } from './keys.ts';
 import { GROUP } from './patterns.ts';
-import { thingsOf, type Thing } from './explain.ts';
+import { ABOVE, thingsOf, type Thing } from './explain.ts';
 import type { Message, Reply } from './model.ts';
 import { DAYS_KEPT, nearly, MAX_CONDITIONS, MAX_FIGURES, MAX_RANK, Refused, type Ref, type Ask, type Avg, type Cond, type Screener, type Uni } from './screen.ts';
 import { partsOf } from '../../edge-bff/shared/screen-parts.ts';
@@ -49,6 +49,8 @@ const RULES = `You turn a question about Indonesian stocks (IDX) into a screen: 
 - "stock": the user asks about one stock itself: in which filters, presets, Radar lists or patterns it is, what is interesting or unusual about it, how it stands ("WIIM muncul di filter mana saja?", "apa yang menarik dari PWON?"). Put it in stock and leave the rest empty: the program looks through every filter. Not for a forecast, news, or whether to buy it: that is "cannot".
 - "explain": the user asks what something of the dictionary, or of the screen above, means or how it is read, not which stocks ("apa itu MACD?", "jelaskan maksudnya % net buying", "artinya 53% itu apa?", "Heavy di Radar maksudnya apa?", "RX itu broker apa?"). Put its id in what, at most 3: an indicator's ("I13"), a Radar list's ("S1"), a preset's name, a broker's code. A column or a figure of the screen above is the indicator of its condition; an everyday word is the indicator it is read as ("likuid" adv20_idr, "oversold" I13). Leave the rest empty and explain nothing yourself: the program has the text. What the dictionary does not have (P/E, a company, a rule of the exchange) and advice ("bagus dibeli?") are "cannot".
   Right: "jelaskan maksudnya % net buying" after a screen of FL11: "what":["FL11"], "conditions":[]. Wrong: "cannot" with "penjelasan arti % net buying" in missing.
+  A question for what the screen above used, which conditions, which setting, how many days ("syarat apa saja yang dipakai?", "RSI-nya pakai periode berapa?", "kenapa cuma 5 hari?") is "what":["screen"]: the program tells its conditions and settings. With the id of the thing asked about, when the dictionary has it, the program says as well whether it was used.
+  Right: "standar deviasi yang dipakai apa?" after a screen of FL58: "what":["screen","I32"]. Wrong: "what":["I32"] alone: that tells what a standard deviation is, and it was not used.
 - "ask": the words have several readings that give clearly different lists and the user gave no hint: "saham bagus", "polanya bagus", "lagi diakumulasi bandar" with nothing more. Write one short question and 2 to 4 choices: title is a sentence that can be asked as it stands (it is sent back to you as the user's next message), detail says in plain words what it checks. Do not ask about a timeframe, a length or a limit: take the usual one and say so in note.
   Right: "answer":"ask","question":"Rame dalam hal apa?","choices":[{"title":"Saham yang frekuensi transaksinya melonjak hari ini","detail":"jumlah transaksinya jauh di atas biasanya"},{"title":"Saham yang nilai transaksinya paling besar hari ini","detail":"paling banyak rupiah yang berpindah"}]. Wrong: "ask" with "choices":[].
 - "cannot": the main thing asked is not in the dictionary (P/E, dividend, news, a forecast, how to trade), or it is no question about finding stocks or about what something here means. Put the things that are not there in missing, in the user's words. When only a small part is not there, answer "screen" with the rest and name the part in note.
@@ -181,7 +183,7 @@ export function read(said: Said, cat: Cat, S: Screener, heard = ''): Turned {
   const rank = said.rank ? { c: cond(said.rank, 'rank.', 'rank', true), dir: said.rank.order === 'lowest' ? 'low' : 'high', n: said.rank.count } : undefined;
   const l = said.like, like = l ? (() => { if (!Array.isArray(l.figures) || !l.figures.length) no('like.figures', `Write 1 to ${MAX_FIGURES} figures that say what is alike.`); const of = l.figures.map((c, k) => cond(c, `like.figures[${k}].`, `f${k + 1}`, true)); return { ...refOf(l.stock, of[0], S, m => no('like.stock', m), heard), of, n: l.count ?? 10 } })() : undefined;
   if (!conds.length && !rank && !like && JSON.stringify(uni) === JSON.stringify({ cap: [null, null], adv: null, price: null, sec: [], ind: [], idx: [], grp: [], radar: {} })) no('conditions', 'The screen asks nothing: write at least one condition, a ranking or a narrower list of stocks, or answer "ask" or "cannot".');
-  try { return { ask: S.ask({ logic: whole && conds.length > 1 ? 'any' : conds.length > 1 ? said.logic : 'all', need: said.need, conds, uni, ...(rank ? { rank } : {}), ...(like ? { like } : {}) }), note: String(said.note ?? '').trim().slice(0, 300), language: said.language === 'en' ? 'en' : 'id' } }
+  try { return { ask: S.ask({ logic: whole && conds.length > 1 ? 'any' : conds.length > 1 ? said.logic : 'all', need: said.need, conds, uni, ...(rank ? { rank } : {}), ...(like ? { like } : {}) }), note: plainly(said.note, cat), language: said.language === 'en' ? 'en' : 'id' } }
   // the check's own words name the request's fields; the model is told by the names it wrote
   catch (e) { throw e instanceof Refused ? asWritten(e) : e }
 }
@@ -198,11 +200,16 @@ export function tell(a: Ask, cat: Cat): Pick<Said, 'answer' | 'logic' | 'need' |
     like: a.like ? { stock: a.like.t + (a.like.d ? `:${a.like.d}` : ''), figures: a.like.of.map(c => ({ ...rest(by.get(c.i)!, c) })), count: a.like.n } : null };
 }
 
+/** what the model writes for the person holds no id of the dictionary: one that slipped in ("net buying terhadap masa lalunya sendiri (lb_unusual)") goes, or gives way to its name. An id that is an everyday word ("breakout") is one */
+export function plainly(x: unknown, cat: Cat, n = 300): string {
+  let t = String(x ?? '').trim(); if (/[A-Za-z]+[\d_]/.test(t)) for (const i of cat.indicators) if (/[\d_]/.test(i.id) && t.includes(i.id)) t = t.replace(new RegExp(`\\s*\\(${i.id}\\)`, 'g'), '').replace(new RegExp(`(?<![\\w])${i.id}(?![\\w])`, 'g'), i.n); return t.slice(0, n);
+}
+
 /* ---- the question ---- */
 /** an earlier turn: the question, and the screen it gave (as it stands now, a condition taken off in the page included) or what was answered instead */
 export interface Turn { q: string; ask?: Ask | null; said?: string; /** what the person took off that screen by hand, in the words of its chips */ gone?: string[]; /** an answer about one stock ("stock"), or its days ("days", with the conditions in ask) */ stock?: string }
 export const MAX_TURNS = 4, MAX_QUESTION = 600;
-export type Result = { kind: 'explain'; things: Thing[] } | { kind: 'screen'; ask: Ask; note: string } | { kind: 'days'; stock: string; ask: Ask; note: string } | { kind: 'stock'; stock: string; note: string } | { kind: 'ask'; question: string; choices: { title: string; detail: string }[] } | { kind: 'cannot'; missing: string[]; note: string } | { kind: 'unread' };
+export type Result = { kind: 'explain'; things: Thing[]; /** asked about the screen above: what it used */ above?: boolean } | { kind: 'screen'; ask: Ask; note: string } | { kind: 'days'; stock: string; ask: Ask; note: string } | { kind: 'stock'; stock: string; note: string } | { kind: 'ask'; question: string; choices: { title: string; detail: string }[] } | { kind: 'cannot'; missing: string[]; note: string } | { kind: 'unread' };
 export interface Asked { result: Result; language: 'id' | 'en'; /** the calls made, one or two, with what each cost */ calls: Reply[]; refused: string[] }
 /** One question: the model's answer read and checked; one more try, with the refusal's words, when it cannot be read. */
 export async function question(q: string, turns: readonly Turn[], cat: Cat, S: Screener, call: (messages: Message[]) => Promise<Reply>, prompt = systemPrompt(cat, S), selected = ''): Promise<Asked> {
@@ -214,9 +221,10 @@ export async function question(q: string, turns: readonly Turn[], cat: Cat, S: S
   for (let k = 0; k < 2; k++) {
     const r = await call(messages); calls.push(r); let why: string;
     try {
-      const said = parse(r.text); language = said.language === 'en' ? 'en' : 'id'; const text = (x: unknown, n = 300) => String(x ?? '').trim().slice(0, n);
+      const said = parse(r.text); language = said.language === 'en' ? 'en' : 'id'; const text = (x: unknown, n = 300) => plainly(x, cat, n);
       if (said.answer === 'cannot') return { result: { kind: 'cannot', missing: (said.missing ?? []).map(x => text(x, 80)).filter(Boolean).slice(0, 6), note: text(said.note) }, language, calls, refused };
-      if (said.answer === 'explain') return { result: { kind: 'explain', things: thingsOf(said.what, S, cat) }, language, calls, refused };
+      if (said.answer === 'explain') { const ids = said.what ?? [], above = ids.some(x => same(x, ABOVE)), rest = ids.filter(x => !same(x, ABOVE)); if (above && !turns.some(t => t.ask)) throw new Refused('what', `There is no screen above this question, so "${ABOVE}" stands for nothing. Write the id of what is asked about ("I13"), or answer "cannot".`);
+        return { result: { kind: 'explain', things: above && !rest.length ? [] : thingsOf(rest, S, cat), ...(above ? { above } : {}) }, language, calls, refused } }
       if (said.answer === 'stock') return { result: { kind: 'stock', stock: stockOf(said.stock, S, heard), note: text(said.note) }, language, calls, refused };
       if (said.answer === 'days') { const stock = stockOf(said.stock, S, heard), { ask, note } = read(said, cat, S, heard), amiss = slip(q, ask, cat, language); if (amiss) throw amiss; try { S.days(stock, ask) } catch (e) { throw e instanceof Refused ? asWritten(e) : e } return { result: { kind: 'days', stock, ask, note }, language, calls, refused } }
       if (said.answer === 'ask') { const choices = (said.choices ?? []).map(c => ({ title: text(c.title, 90), detail: text(c.detail, 160) })).filter(c => c.title).slice(0, 4); if (text(said.question) && choices.length > 1) return { result: { kind: 'ask', question: text(said.question), choices }, language, calls, refused }; throw new Refused('choices', 'With answer "ask" write a question and 2 to 4 choices, each with a title and a detail.') }

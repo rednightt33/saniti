@@ -5,8 +5,11 @@ import { presetAsk } from './about.ts';
 import { ownNames } from './names.ts';
 import { isPattern, lookOf } from './patterns.ts';
 import { Refused, type Ask, type Cond, type Screener } from './screen.ts';
-import { figureOf, tellWords, titleOf } from './words.ts';
+import { figureOf, tellWords, titleOf, type Told } from './words.ts';
 import type { Message, Reply } from './model.ts';
+
+/** in `what`: the screen above itself, what it used and with which settings ("standard deviation yang dipakai apa?") */
+export const ABOVE = 'screen';
 
 /** the reasoning of the call that writes: none. The text is there and its numbers are checked; with it, five words were thought for each one written */
 export const WRITES = 'off';
@@ -14,7 +17,9 @@ export const MOST = 3, LONGEST_TEXT = 900;
 /** `facts`: the program's sentences about it */
 export interface Thing { id: string; n: string; facts: string[] }
 export interface Example { id: string; t: string; figure: string; of: string }
-export interface Explained { kind: 'explain'; items: { n: string; text: string }[]; /** the catalog's own words, not written again */ plain: boolean }
+export interface Explained { kind: 'explain'; items: { n: string; text: string }[]; /** the catalog's own words, not written again */ plain: boolean; used?: Used }
+/** what the screen above used: itself with its words, how each of its figures is worked out, and what was asked about that it does not use */
+export interface Used { ask: Ask; words: Told; how: { n: string; text: string }[]; not: string[] }
 
 /** the text beside an indicator tells of its field as well ("Compares today's figure with your number."): that is of the Screener's form, not of what it means */
 const meaning = (t: string) => t.split(/(?<=[.!?])\s+/).filter(x => !/^Compares\b/.test(x)).join(' ') || t;
@@ -31,6 +36,12 @@ export function thingsOf(ids: unknown, S: Screener, cat: any): Thing[] {
     const b = M.brokers.find((y: any) => same(y.code, id)); if (b) return { id: b.code, n: `Broker ${b.code}`, facts: [`${b.code} is the broker ${b.name}.`, ...(b.cls ? [`Its clients, as EDGE classes them: ${b.cls}.`] : [])] };
     throw new Refused('what', `There is no ${JSON.stringify(x.slice(0, 40))} in the dictionary. Write the id at the start of a line of the dictionary (FL11), a Radar list's (S1), a broker's code (YP), or answer "cannot" when the dictionary does not have it.`);
   });
+}
+/** the settings of a screen's figures, those left as they are included: the program's own words, so what was not used is never said to be */
+export function usedOf(a: Ask, words: Told, things: Thing[], cat: any): Used {
+  const cs: Cond[] = [...a.conds, ...(a.rank ? [{ ...a.rank.c, id: 'rank' } as Cond] : []), ...(a.like?.of ?? [])], by = new Map<string, any>(cat.indicators.map((i: any) => [i.id, i]));
+  const how = cs.map(c => { const i = by.get(c.i), set = i.p.map((q: any) => { const o = q.o[c.p[q.k]]; return `${q.l}: ${o.t}${o.b && c.br ? ` (${c.br})` : ''}` }); return { n: i.n, text: [...set, ...(isPattern(i.id) || set.length || c.tf !== 'daily' ? [`Timeframe: ${c.tf === 'daily' ? '1D' : c.tf}`] : []), ...(i.fix ? [i.fix] : [])].join(' · ') } });
+  return { ask: a, words, how: how.filter((x, k) => x.text && how.findIndex(y => y.n === x.n && y.text === x.text) === k), not: things.filter(x => !cs.some(c => c.i === x.id)).map(x => x.n) };
 }
 /** a figure of the screen above as the example: of the stock the question names, else the first of the answer; none where the screen holds no such figure */
 export function exampleOf(S: Screener, a: Ask | null | undefined, things: Thing[], cat: any, heard: string): Example | null {

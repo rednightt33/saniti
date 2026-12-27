@@ -1,0 +1,59 @@
+/* A long answer whole, in EDGE's one expand window (UD947, the user 2026-12-27: "Ini kalau kayak gini show all 207. Dibuka mampus. Scroll ke bawah.", then "opsi ini"
+   with the picture of the window): what was asked and its conditions stay above, a search and the heads that sort work on the rows, and only the rows in view are drawn
+   (PAGE_PERFORMANCE.md rule 4). The conversation behind it keeps its first rows, so the next question is not hundreds of rows away. */
+import { openExpandWindow } from '../../shared/expand-window.ts';
+import { fitList } from '../../shared/table-fit.ts';
+import { int } from '../../shared/fmt.ts';
+import type { Lay } from './view.ts';
+
+/** how wide the text of a cell is, whatever its box */
+const inner = (c: HTMLElement) => { const g = document.createRange(); g.selectNodeContents(c.querySelector('.hs>span') ?? c); return g.getBoundingClientRect().width };
+/* equal gaps between the columns (UI_TABLES_LAYOUT.md T1); a head stands over the middle of its figures, which keep one right edge among themselves (the user 2026-12-27:
+   "Supaya middle atau align center"): what is narrower of the two gets half of the difference at its right */
+const gaps = (t: HTMLTableElement, big: boolean, side: number) => { const least = big ? 15 : 8, edge = side || (big ? 16 : 12) /* room for a head's sort mark */, seen = (r: HTMLTableRowElement) => [...r.cells].filter(c => !c.hidden), rows = [...t.rows].filter(r => r.cells.length > 1), cols = seen(rows[0]).length, wrap = t.parentElement!; t.style.width = 'auto'; for (const r of rows) seen(r).forEach((c, i) => { c.style.paddingLeft = i ? '0' : (side || 12) + 'px'; c.style.paddingRight = '0' });
+  const half = seen(rows[0]).map((c, i) => { if (!i || c.classList.contains('l')) return [0, 0]; const h = inner(c), n = Math.max(0, ...rows.slice(1).map(r => inner(seen(r)[i]))); return [Math.max(0, n - h) / 2, Math.max(0, h - n) / 2] });
+  const w = seen(rows[0]).map(c => c.getBoundingClientRect().width), room = (wrap.clientWidth - edge - w.reduce((a, b) => a + b, 0)) / Math.max(1, cols - 1), gap = Math.max(least, room); rows.forEach((r, k) => seen(r).forEach((c, i) => { if (i) c.style.paddingLeft = gap + 'px'; c.style.paddingRight = (i === cols - 1 ? edge : 0) + half[i][k ? 1 : 0] + 'px' })); t.style.width = '100%'; return room >= least };
+/** a table wider than its box leaves out the columns it can spare, one by one. `side`: the room at both ends, where it is not a card's */
+export const even = (e: HTMLElement, big: boolean, side = 0) => e.querySelectorAll<HTMLTableElement>('.rt table').forEach(t => { t.querySelectorAll<HTMLElement>('[data-o]').forEach(c => { c.hidden = false }); for (const o of [0, 1, 2, 3]) { if (o) t.querySelectorAll<HTMLElement>(`[data-o="${o}"]`).forEach(c => { c.hidden = true }); if (gaps(t, big, side)) break } });
+
+const FIND = '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>', MORE = 8;
+export interface Whole { /** a new order: the heads and the rows, and the head it came from keeps the focus */ order: (k: string) => void; wide: () => boolean }
+/** `lay`: the rows found, in their order; `of`: what a row is, one and more */
+export function openList(v: { title: string; sub: string; chips: (wide: boolean) => string; of: [string, string]; find: boolean; foot: string; lay: (q: string, wide: boolean) => Lay; closed: () => void }): Whole {
+  const w = openExpandWindow({ title: v.title, sub: v.sub, cls: 'lw', width: 1080, height: 760, keepEsc: 'input:not(:placeholder-shown)', onResize: () => draw(), onClose: v.closed }), wide = () => w.body.clientWidth > 700;
+  if (v.find) w.tools.innerHTML = `<label class="hy-s">${FIND}<input type="search" placeholder="Find a stock" aria-label="Find a stock in this list" autocomplete="off"></label>`;
+  w.body.innerHTML = `<div class="lw-c"></div><div class="rt" tabindex="-1"><div class="rt-w"><table><thead></thead><tbody></tbody></table></div><p class="lw-0" hidden></p></div><div class="lw-f"><span role="status"></span><span class="lw-s"></span><span class="grow"></span>${v.foot}</div>`;
+  const q = w.tools.querySelector('input'), at = <T extends HTMLElement>(s: string) => w.body.querySelector<T>(s)!, box = at('.rt'), t = at<HTMLTableElement>('table'), head = at('thead'), tb = at('tbody'), none = at('.lw-0'), total = v.lay('', true).n; let l: Lay, rh = 0, own = 0, from = 0, to = 0;
+  /** a row takes the widths of the heads: what was measured is kept, so nothing moves while the list scrolls */
+  const dress = (r: Element) => { const s = tb.querySelector<HTMLTableRowElement>('.sz')!; [...(r as HTMLTableRowElement).cells].forEach((c, i) => { c.style.cssText = s.cells[i].style.cssText; c.hidden = s.cells[i].hidden; if (rh) c.style.height = rh + 'px' }) };
+  const make = (a: number, b: number): HTMLTableRowElement[] => { const e = document.createElement('tbody'); let h = ''; for (let k = a; k < b; k++) h += l.line(k); e.innerHTML = h; return [...e.rows] };
+  /** the rows in view and a few more; those that stay keep their elements, and with them the focus */
+  function rows(anew = false): void {
+    const h = rh || own || 42, n = l.n, a = Math.max(0, Math.min(n, Math.floor(box.scrollTop / h) - MORE)), b = Math.min(n, Math.ceil((box.scrollTop + Math.min(box.clientHeight, w.body.clientHeight) /* while it is being fitted the list has no height of its own */) / h) + MORE); if (!anew && a === from && b === to) return;
+    const up = tb.querySelector<HTMLElement>('.gu')!, down = tb.querySelector<HTMLElement>('.gd')!, had = tb.contains(document.activeElement); let kept = [...tb.querySelectorAll<HTMLElement>('tr[data-k]')];
+    if (anew || b <= from || a >= to) { kept.forEach(r => r.remove()); kept = []; from = to = a }
+    const put = (x: number, y: number, before: Element) => { for (const [i, r] of make(x, y).entries()) { r.dataset.k = String(x + i); dress(r); before.before(r) } };
+    for (const r of kept) if (+r.dataset.k! < a || +r.dataset.k! >= b) r.remove();
+    if (a < from) put(a, from, tb.querySelector('tr[data-k]') ?? down); if (b > to) put(Math.max(to, a), b, down);
+    from = a; to = b; up.style.height = a * h + 'px'; down.style.height = (n - b) * h + 'px'; up.hidden = !a; down.hidden = b >= n; if (had && !tb.contains(document.activeElement)) box.focus({ preventScroll: true });
+  }
+  /** whole rows in the room the window gives them (UI_TABLES_LAYOUT.md T2) */
+  const fit = () => fitList(box, { rows: 'tr[data-t]', total: l.n + (l.first ? 1 : 0), setRow: h => { rh = h ?? 0; tb.querySelectorAll('tr[data-t]').forEach(dress); if (!h) own = tb.querySelector('tr[data-k]')?.getBoundingClientRect().height ?? 42; rows() } });
+  function found(): void {
+    const n = l.n, s = q?.value.trim(); at('[role=status]').textContent = `${s ? `${int(n)} of ${int(total)}` : int(total)} ${v.of[total === 1 ? 0 : 1]}`; none.hidden = n > 0; none.textContent = `No stock of this list has “${s}” in its code or name.`;
+    at('.lw-s').innerHTML = l.note ? `<span class="sn0">${l.note}</span><button type="button" class="btn ghost sm" data-a="unsort">Clear sort</button>` : '';
+  }
+  /** everything, measured again: when it opens, on another size, on another order */
+  function draw(): void {
+    const big = wide(); l = v.lay(q?.value.trim().toLowerCase() ?? '', big); at('.lw-c').innerHTML = v.chips(big); head.innerHTML = l.head; t.style.tableLayout = ''; rh = 0;
+    tb.innerHTML = `<tr class="gu" aria-hidden="true" hidden><td></td></tr>${l.first}<tr class="gd" aria-hidden="true" hidden><td></td></tr>${l.size()}`; from = to = 0;
+    for (const [i, r] of make(0, Math.min(l.n, 20)).entries()) { r.dataset.k = String(i); tb.querySelector('.gd')!.before(r); to = i + 1 }
+    even(w.body, big, big ? 24 : 16); const ths = [...head.querySelectorAll('th')], ws = ths.map(c => c.getBoundingClientRect().width); ths.forEach((c, i) => { c.style.width = ws[i] + 'px' }); t.style.tableLayout = 'fixed'; found(); fit(); rows();
+  }
+  q?.addEventListener('input', () => { l = v.lay(q.value.trim().toLowerCase(), wide()); box.scrollTop = 0; rows(true); found(); fit() });
+  box.addEventListener('scroll', () => rows(), { passive: true });
+  draw();
+  return { wide, order: k => { box.scrollTop = 0; draw(); (k ? head.querySelector<HTMLElement>(`[data-s="${CSS.escape(k)}"]`) : head.querySelector<HTMLElement>('.hs'))?.focus({ preventScroll: true }) } };
+}
+/** the title of the window: how many, of what */
+export const titleOf = (n: number, of: [string, string]) => `${int(n)} ${of[n === 1 ? 0 : 1]}`;
