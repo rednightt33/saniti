@@ -2469,16 +2469,6 @@ input[type=number]::placeholder {
 .mn.radar {
   width: min(380px, calc(100vw - 16px));
 }
-.radh {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-4);
-  padding: var(--s-4) var(--s-5);
-  font-size: var(--fs-sm);
-  color: var(--text-2);
-  border-bottom: 1px solid var(--border);
-}
 .radr {
   padding: var(--s-4) var(--s-5);
   display: grid;

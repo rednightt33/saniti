@@ -1,0 +1,8 @@
+Starting Container
+JOB_DECLARED db_long_job
+RESULT {"ticker": "BUAT", "rc": 0, "seconds": 2.2, "selected_rows": 11, "first": "2026-12-09", "last": "2026-12-23", "missing_vs_bbca": 2157, "no_trade_proven": 2157, "unproven": [], "extra": [], "zero_volume": 0, "fingerprint": "b13e3d9184b69b0169dea705722683d8c684e4cd4c554c66069e43bda05a8714", "committed": null, "error": null}
+RESULT {"ticker": "ANDA", "rc": 0, "seconds": 0.9, "selected_rows": 7, "first": "2026-12-15", "last": "2026-12-23", "missing_vs_bbca": 2161, "no_trade_proven": 2161, "unproven": [], "extra": [], "zero_volume": 0, "fingerprint": "89b129f8ac257d107e04332b034d4a2b5b3f4b11f5572a7c898f6bda0cdf565f", "committed": null, "error": null}
+RESULT {"ticker": "WSKT", "rc": 0, "seconds": 1.1, "selected_rows": 1290, "first": "2018-01-02", "last": "2026-12-23", "missing_vs_bbca": 878, "no_trade_proven": 878, "unproven": [], "extra": [], "zero_volume": 0, "fingerprint": "4db1b5ac392d54a3d1c00657c58fdfe6acafdb2577216ce7d495d0e2233b974c", "committed": null, "error": null}
+SUMMARY {"mode": "PREFLIGHT", "codes": 3, "ok": 3, "refused": [], "rows": 0}
+JOB_DONE PREFLIGHT
+JOB_EXIT 0

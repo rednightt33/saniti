@@ -1,0 +1,11 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG APPLY 20261227_010_universe_add_buat_anda_wskt.sql sha256=48587cd68a8992d5545db01003d365f35004e81a39cac4d651a416f3bad1ac0c
+OUT {"q": "universe", "ms": 3, "part": 0, "rows": [["fund", 45], ["index", 44], ["stock", 865]]}
+OUT {"q": "rows", "ms": 1, "part": 0, "rows": [["ANDA", "PT Andalan Artha Primanusa Tbk", "Energy", "Oil, Gas & Coal Support", "ID1000215908"], ["BUAT", "PT Bumi Atsiri Prima Tbk", "Consumer Non-Cyclicals", "Personal Care Products", "ID1000215809"], ["WSKT", "PT Waskita Karya (Persero) Tbk Class B", "Infrastructures", "Building Construction", "ID1000126105"]]}
+OUT {"q": "history", "ms": 1, "part": 0, "rows": [["ANDA", "2026-12-27", null, "FIRST_CAPTURE"], ["BUAT", "2026-12-27", null, "FIRST_CAPTURE"], ["WSKT", "2026-12-27", null, "FIRST_CAPTURE"]]}
+OUT {"q": "description", "ms": 2, "part": 0, "rows": [[910]]}
+OUT {"q": "lists", "ms": 2, "part": 0, "rows": [["ANDA", true], ["BUAT", true], ["WSKT", true]]}
+OUT {"q": "reader", "ms": 1, "part": 0, "rows": [[1]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

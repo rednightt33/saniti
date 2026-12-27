@@ -1,0 +1,6 @@
+Starting Container
+JOB_DECLARED db_long_job
+RESULT {"ticker": "WSKT", "rc": 0, "seconds": 2.4, "selected_rows": 1290, "first": "2018-01-02", "last": "2026-12-23", "missing_vs_bbca": 878, "no_trade_proven": 878, "unproven": [], "extra": [], "zero_volume": 0, "fingerprint": "26ede2ec9b60c88ab9043a9b8f2c0a7f6440132b9d11ed546fec1106ea0e472f", "committed": {"event": "history_committed", "ticker": "WSKT", "inserted_rows": 1290, "preserved_existing_rows": 0, "stored_rows": 1290, "first": "2018-01-02", "last": "2026-12-23", "mismatches": 0, "fingerprint": "26ede2ec9b60c88ab9043a9b8f2c0a7f6440132b9d11ed546fec1106ea0e472f"}, "error": null}
+SUMMARY {"mode": "APPLY", "codes": 1, "ok": 1, "refused": [], "rows": 1290}
+JOB_DONE APPLY
+JOB_EXIT 0

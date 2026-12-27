@@ -10,7 +10,7 @@ publication and kept in a plain file; a question reads the lines it needs from t
 1. Every minute the server asks terminal-api for the newest publication (`GET /state`). A new one starts `job.ts`, a process
    of its own; the old table goes on answering.
 2. The job reads the published files (prices, corporate actions, market caps, the newest 121 broker days, trade flow, the
-   4h, 1h and 15m candles, names, lists, the Radar's newest board), each checked by size and sha256.
+   4h, 1h and 15m candles, names, lists, the Radar's boards of its 20 newest result days), each checked by size and sha256.
 3. Threads calculate stock by stock, sharing one copy of the prices and broker rows. A stock's figures are written to a
    file named by everything they were computed from. The next round uses a file again when nothing it read has changed: new
    prices leave the broker figures alone, one corrected stock is computed alone, a job that was stopped goes on.

@@ -1,0 +1,13 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"q": "plan", "mode": "APPLY", "first": "2026-12-09", "last": "2026-12-23", "dates": 11, "groups": 70, "existing_rows": 99820, "existing_from": "2021-01-25", "existing_to": "2026-12-23"}
+OUT {"q": "dates", "done": 11, "of": 11, "rows": 770, "seconds": 0.9}
+OUT {"q": "validate", "date": "2026-12-09", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2026-12-15", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2026-12-16", "differences": 0, "first": []}
+OUT {"q": "validate", "date": "2026-12-23", "differences": 0, "first": []}
+OUT {"q": "reconcile", "dates_with_another_group_count": 0, "dates": 11, "breadth_dates": 11, "breadth_differences": [], "validated_dates": 4, "differences": 0, "negative_levels": 0, "null_levels": 4}
+OUT {"q": "done", "seconds": 2.8, "rows": 770, "dates": 11}
+VERDICT APPLY_OK
+JOB_DONE
+JOB_EXIT 0

@@ -1,5 +1,24 @@
 # Railway changelog
 
+## 2026-12-27 — ERRORS M1465, EXEC-NEW-LISTINGS N5: the broker round fills a code that joined later; stockbit-updater `3d865de1`
+
+- **The user's go:** "Pasang pembaruan broker" (2026-12-27), to the question that named this one service, that the upload starts nothing and that no page changes.
+- **Before:** `origin/main` `8342928c8` merged; no round running (the newest of `Monitoring_Stockbit_Update` ended 2026-12-24), nothing in WAITING or BUILDING; the updater's 99 tests on the merged state.
+- **What:** `apps/stockbit-updater/deploy.sh` from `0f1c2ba1c`: **stockbit-updater `3d865de1`** SUCCESS 06:26 UTC. A loaded date on which a universe stock has volume and no broker row is read again and only that stock's rows are added (`holes`, `fill_day`). No variable changed (`FEATURE_BATCH_MODE=ON`, `INDEX_STAGE_MODE=ON`, `UPDATER_MODE=APPLY` read back); no round started.
+- **Next:** a round with a valid token (Run Now) adds BUAT from 9 December, ANDA from 15, WSKT on 23, their Features and the IHSG's broker totals since 9 December. It is also the first round that writes the INDEX tables with the new path (`INDEX_STAGE_MODE=ON` since 24 December).
+- **Way back:** upload the folder of `8342928c8` with the same script, or redeploy `15a79698`.
+- **Jobs of the same day on orc-test-runner:** DATABASE_CHANGELOG.md 2026-12-27.
+
+## 2026-12-27 — UD928, ERRORS M1265: the new Screener's Radar menu (result day, near misses, days in a row) and the Radar page's open filter without a black line; `screener-table` `441b610d`, the beta (`edge-bff` `6cf5b3ea`) on `c3e0f16e7`
+
+- **The user's words (2026-12-27):** "Opsi 1 Untuk radar, Opsi B · Pengaturan per daftar" to the mockup, then "Pasang ke beta" to the question that said what moves (the Screener's service and the beta; the table made once more; the live site untouched), with the build beside the mockup.
+- **Sync (06:01 UTC):** the branch held all of `origin/main` (`6b39817c0`, which the beta ran); nothing WAITING or BUILDING.
+- **1. `screener-table` `441b610d`** SUCCESS, listening 06:01:51 UTC (CLI upload of the paths its Dockerfile copies, `c3e0f16e7`). It answered from the table of before at once. Every figure was calculated again, not only the table put together: the upload also carries UD666's change of the registries it reads (another session, on `main` since). The new table 06:10:56 UTC: 8 min 28 s of calculation, 862 stocks, nothing waiting. Rollback: redeploy `ff1027e9`.
+- **2. `main` `fb6bbcd06` → `c3e0f16e7`** (fast-forward, 06:12:56 UTC): **`edge-bff` `6cf5b3ea`** SUCCESS (`/version` `c3e0f16e7`, `/ready` 200). No variable, no migration. Rollback: redeploy `d3f1c4c9`.
+- **Read back:** over the private network (`live_check.py`, job `3207a459`, `VAR_REMOVED`): VERDICT PASS. The Radar's 20 result days; for each of the 7 lists on the 4 newest days "2 or more days in a row" is what that day and the day before both found, "new" the rest, and no near miss was found that day or the day before (439 stocks read, none odd). The 11 presets both Screeners have give the same 184 stocks; median 7.5 ms, longest 10.5 ms. No error in the logs of either service since.
+- **Not read back:** the page as a signed-in user.
+- **What the live site sees:** nothing (`6c739f7f`).
+
 ## 2026-12-27 — EXEC-LEADERBOARD LB-SCOPE-2 (UD950, UD951, UD953): the switch on Concentrated net buying, broker groups without their daily series; broker-pnl-worker `1f43bf5c`, the beta (`edge-bff`) on `6b39817c0`
 
 - **The user's words (2026-12-27):** "deploy, siapkan jalur fall back", to "Boleh saya deploy versi baru ini ke beta, broker-pnl-worker dulu lalu halaman beta?", asked with what changes, what it reaches and the timings.
@@ -13,6 +32,12 @@
   No data to restore: neither the publisher nor the database changed.
 - **Tested before, on the merged tree:** the page's 149 unit tests, the worker's 47, the routes' 18, the look check's timing, switch and window steps (every step on the branch before the merge), the tests marked `generated_file` except the Screener's registry, which does not end in this container.
 - **Read back:** the page's script on the beta is the build tested, byte for byte; the worker listens. Not read back: the page as a signed-in user, and an answer of the worker on the beta.
+
+## 2026-12-27 — ERRORS M1464: the relays' walk knows the routes of Market temperature; the beta (`edge-bff`) on `9980620c0`
+
+- **The user's words (2026-12-27):** "Kirim ke main", to "Boleh saya kirim perbaikan tes ini ke main sekarang?", asked with what it does: `main`'s backend tests were red on two tests; the beta is deployed again with the same content.
+- **Sync:** `origin/main` was still `bbbea72cc`, the commit the beta ran; nothing WAITING or BUILDING.
+- **`main` `bbbea72cc` → `9980620c0`** (fast-forward, 05:06 UTC): **`edge-bff` (the beta) `88e4a449`** SUCCESS (`/version` `9980620c0`, `/ready` 200). One test and records: no product code; the Terminal's and the Backtest's scripts have the names they had. Every other service SKIPPED. No variable, no migration. Rollback: redeploy `bf1cf5f0`.
 - **What the live site sees:** nothing (`6c739f7fc`).
 
 ## 2026-12-26 — EXEC-REFINE-23DEC UD666 (ERRORS M1463, M1464): EDGE Volatile by its public face in the Screener, the Backtest and Alerts; backtest-worker `87cc524d`, the beta (`edge-bff`) on `bbbea72cc`

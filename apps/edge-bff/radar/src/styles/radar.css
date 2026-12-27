@@ -1173,8 +1173,10 @@ img.slg{object-fit:cover;background:var(--surface-2)}
 .fwr-t b{font-size:var(--fs-12);line-height:20px;font-weight:var(--fw-semibold)}
 .fwr-t i{font-style:normal;font-size:10px;line-height:12px;color:var(--text-3)}
 .fwr-t.on{background:var(--gray-100);color:var(--text)}.fwr-t.on i{color:var(--text);font-weight:var(--fw-semibold)}
-.fwr-t.me{border-color:var(--border-2)}.fwr-t.on.me{border-color:var(--text)}
 :root[data-theme="dark"] .fwr-t.on{background:var(--gray-300)}
+/* the filter whose page is open stands out as a chosen stock's card does, by its shadow and no line (UD928, the user 2026-12-27: "Jangan ada border hitam"); in the dark theme it takes the fill of a chosen segment */
+.fwr-t.me,.fwr-t.on.me{background:var(--surface);box-shadow:var(--shadow)}
+:root[data-theme="dark"] .fwr-t.me{background:var(--text);color:var(--surface);--fm-2:color-mix(in srgb,var(--surface) 45%,var(--text));--fm-off:color-mix(in srgb,var(--surface) 60%,var(--text));--fm-off2:color-mix(in srgb,var(--surface) 35%,var(--text))}:root[data-theme="dark"] .fwr-t.me i{color:var(--surface)}
 .fwtip{width:264px;max-width:none;box-sizing:border-box;padding:var(--s-5) var(--s-6)}
 .fw-h{display:flex;align-items:center;gap:var(--s-4);margin-bottom:var(--s-3)}.fw-h b{font-weight:var(--fw-semibold);color:var(--text)}
 .fwtip p{margin:0 0 var(--s-4);color:var(--text-2);font-size:var(--fs-12);line-height:17px}

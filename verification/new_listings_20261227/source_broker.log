@@ -1,0 +1,7 @@
+Starting Container
+JOB_DECLARED db_long_job
+OUT {"pair": [0, 1], "rows": [1290, 1290], "only": [0, 0], "differ": {"open": 0, "high": 0, "low": 0, "close": 0, "volume": 0, "source_bar_time": 0}, "examples": []}
+OUT {"fingerprint_raw": "87680a19208957c0aa9ea58e2116bcf33b4458bfa5d057d342748ab19c12f5b0"}
+OUT {"broker_days_without_bar": [], "by_year": {"2018": {"days": 240, "no_broker": 0, "volume_equal": 0, "vwap_in_range": 0, "median_lots_over_volume": 0.888732, "median_vwap_over_close": 1.128004}, "2019": {"days": 245, "no_broker": 0, "volume_equal": 0, "vwap_in_range": 0, "median_lots_over_volume": 0.888732, "median_vwap_over_close": 1.126946}, "2020": {"days": 242, "no_broker": 0, "volume_equal": 0, "vwap_in_range": 0, "median_lots_over_volume": 0.888009, "median_vwap_over_close": 1.129419}, "2021": {"days": 247, "no_broker": 0, "volume_equal": 4, "vwap_in_range": 4, "median_lots_over_volume": 0.88869, "median_vwap_over_close": 1.130214}, "2022": {"days": 246, "no_broker": 0, "volume_equal": 239, "vwap_in_range": 246, "median_lots_over_volume": 1.0, "median_vwap_over_close": 1.002144}, "2023": {"days": 69, "no_broker": 0, "volume_equal": 68, "vwap_in_range": 69, "median_lots_over_volume": 1.0, "median_vwap_over_close": 1.001894}, "2026": {"days": 1, "no_broker": 1, "volume_equal": 0, "vwap_in_range": 0, "median_lots_over_volume": null, "median_vwap_over_close": null}}}
+JOB_DONE
+JOB_EXIT 0
