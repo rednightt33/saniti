@@ -1,0 +1,22 @@
+{
+ "steps": [
+  {
+   "mode": "broker-range",
+   "from": "2016-01-01",
+   "to": "2026-12-31",
+   "tickers": [
+    "ANDA",
+    "BUAT",
+    "WSKT"
+   ]
+  },
+  {
+   "mode": "verify",
+   "tickers": [
+    "ANDA",
+    "BUAT",
+    "WSKT"
+   ]
+  }
+ ]
+}

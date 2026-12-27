@@ -278,6 +278,28 @@ class TelegramMonitorTests(unittest.TestCase):
         self.assertIn("⚠️ Syarat berubah (tanggal/nominal/rasio/harga): 2 aksi korporasi", moved)
         self.assertNotIn("Yang berubah", text({"new": 1, "changed": 0, "removed": 0}))      # a round before F2
 
+    def test_a_round_names_the_codes_it_filled_and_the_trade_flow(self):
+        """ERRORS M1465 and EXEC-STOCKBIT-FLOW F4: both are read from the round's `broker` result."""
+        def text(broker):
+            return build_stockbit_messages(StockbitUpdateSummary(
+                execution_id="x", mode="APPLY", status="SUCCESS",
+                started_at=datetime(2026, 12, 28, 13, 0, tzinfo=timezone.utc),
+                finished_at=datetime(2026, 12, 28, 14, 0, tzinfo=timezone.utc), token_expires_at=None,
+                broker_dates=("2026-12-28",), broker_rows=21000, features={}, index_result={}, events={}, verify={},
+                last_error=None, broker=broker))[0]
+        full = text({"filled": [{"date": "2026-12-22", "codes": ["ANDA", "BUAT"], "rows": 150, "without_rows": []},
+                                {"date": "2026-12-23", "codes": ["BUAT"], "rows": 80, "without_rows": ["ZZZZ"]}],
+                     "trade_flow": {"dates": ["2026-12-24", "2026-12-28"], "rows": 2100, "failed": {}}})
+        self.assertIn("Dilengkapi untuk saham yang baru masuk daftar: ANDA 1 tanggal, BUAT 2 tanggal", full)
+        self.assertIn("tidak ada baris broker di Stockbit: ZZZZ", full)
+        self.assertIn("Trade Flow: 2 tanggal ditambah (sampai 2026-12-28)", full)
+        warned = text({"trade_flow": {"dates": [], "failed": {"2026-12-28": "TradeFlowError: 2026-12-28: not stored"}}})
+        self.assertIn("⚠️ Trade Flow: 1 tanggal belum masuk (diulang di ronde berikut): TradeFlowError", warned)
+        self.assertIn("⚠️ Trade Flow tidak diperbarui", text({"trade_flow": {"error": "OSError: x"}}))
+        for quiet in ({}, {"filled": [], "trade_flow": {"dates": [], "failed": {}}}, {"trade_flow": {"skipped": "no table"}}):
+            self.assertNotIn("Trade Flow", text(quiet))
+            self.assertNotIn("Dilengkapi", text(quiet))
+
     def test_an_incomplete_broker_date_is_named_with_its_remark(self):
         """EXEC-LOADER-M217: a date the database remarked INCOMPLETE is listed under the round; the load stands."""
         value = StockbitUpdateSummary(

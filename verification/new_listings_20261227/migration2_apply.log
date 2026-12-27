@@ -1,0 +1,8 @@
+Starting Container
+JOB_DECLARED db_long_job
+MIG APPLY 20261227_030_trade_flow_daily_step_catalog.sql sha256=4a740358eabd2c21fc79aa69bebf9a2eaeac0fc2909fd1aeb307107607ae1a22
+MIG APPLY 20261227_040_feature_02_06_batch_delete_by_date.sql sha256=feac25620e73ad0b9129397ebd34035a926cb1f5e697d3094c1a30cf347ebd49
+OUT {"q": "functions", "ms": 4, "part": 0, "rows": [["refresh_feature_02_batch", 0, true], ["refresh_feature_06_batch", 0, true]]}
+OUT {"q": "catalog", "ms": 8, "part": 0, "rows": [["Feature_02_Broker_Rolling", " IDX_Stock_Universe are computed; rows already stored for codes outside the universe (codes not four letters up to 2026-08-31, four-letter codes outside the universe) are kept and no longer refreshed.", "database/migrations/20261227_040_feature_02_06_batch_delete_by_date.sql"], ["Feature_06_Foreign_Domestic", " IDX_Stock_Universe are computed; rows already stored for codes outside the universe (codes not four letters up to 2026-08-31, four-letter codes outside the universe) are kept and no longer refreshed.", "database/migrations/20261227_040_feature_02_06_batch_delete_by_date.sql"], ["IDX_Stock_Flow_Daily", "e broker table holds and this table lacks is read, set against the broker data (at most 0.1 % of the date's Regular value apart) and inserted whole in one transaction; a stored date is not read again.", "database/migrations/20261227_030_trade_flow_daily_step_catalog.sql"]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0

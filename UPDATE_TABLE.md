@@ -46,6 +46,11 @@ DESC LIMIT 20`.
    di tanggal itu, misalnya saham yang baru masuk universe, dilengkapi sendiri: tanggalnya dibaca lagi dan hanya baris kode
    itu yang ditambahkan (`holes`, `fill_day`; ERRORS M1465, sejak 2026-12-27, `3d865de1`). Baris yang sudah ada tidak
    disentuh. Rencananya ada di log `broker_plan` (`holes`), hasilnya di `broker.filled`.
+1b. Trade Flow (`trade_flow_day.py`, EXEC-STOCKBIT-FLOW F4, UD640; berlaku sejak kode itu di-upload): `IDX_Stock_Flow_Daily`, beli dan
+   jual per saham per hari di papan Regular, tanpa pemisahan tipe investor. Tanggal yang ada di data broker tetapi belum ada di
+   tabel ini dibaca (±3 detik per tanggal), dicocokkan dengan nilai Regular data broker (selisih paling banyak 0,1 %), lalu ditulis
+   utuh per tanggal. Gagal = peringatan di `broker.trade_flow` dan di Telegram, putaran tetap SUCCESS (seperti 4b); putaran
+   berikutnya mencoba tanggal itu lagi.
 2. Feature (`refresh.py`): F05 per tanggal yang berubah, F02 dan F06 per ticker dari tanggal ubah terkecilnya, F03
    untuk setiap tanggal ≥ tanggal ubah pertama, lalu cek dan rekonsiliasi F06. Tanggal tanpa perubahan dilewati.
 3. INDEX: hanya bila ada tanggal broker berubah atau harga IHSG lebih baru (`index_needed`).
