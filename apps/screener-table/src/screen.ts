@@ -177,7 +177,7 @@ export class Screener {
   back(t: string, c: Pick<Cond, 'i' | 'tf'>, day: string): number { const k = this.at(t); for (let d = 0; d < DAYS_KEPT; d++) { const x = this.dayOf(k, c, d); if (x !== null && x <= day) return d } return DAYS_KEPT - 1 }
   /** the day a stock's figure of `d` days before its newest is of; null for a shorter timeframe, and for days older than are listed */
   dayOf(k: number, c: Pick<Cond, 'i' | 'tf'>, d: number): string | null {
-    const M = this.table.file.meta, days: string[] = M.days ?? []; if (c.tf !== DAY || !days.length) return null; const r = this.rows[k], g = M.kinds?.flow?.includes(c.i) ? 'flow' : M.kinds?.trade?.includes(c.i) ? 'trade' : '', from = g ? r.cal?.last?.[g] ?? M.last?.[g] ?? 0 : 0, pos: number[] | undefined = r.cal?.pos;
+    const M = this.table.file.meta, days: string[] = M.days ?? []; if (c.tf !== DAY || !days.length) return null; if (M.kinds?.broker?.includes(c.i)) return days[(M.last?.flow ?? 0) + d] ?? null; const r = this.rows[k], g = M.kinds?.flow?.includes(c.i) ? 'flow' : M.kinds?.trade?.includes(c.i) ? 'trade' : '', from = g ? r.cal?.last?.[g] ?? M.last?.[g] ?? 0 : 0, pos: number[] | undefined = r.cal?.pos;
     if (!pos || M.kinds?.market?.includes(c.i)) return days[from + d] ?? null; const a = pos.findIndex(p => p < 0 || p >= from), p = a < 0 ? -1 : pos[a + d] ?? -1; return p < 0 ? null : days[p];
   }
   /** a figure against the average of a group's own figures: the stocks of the group that have one, however few */
@@ -247,6 +247,8 @@ export class Screener {
   count(a: Ask): number { if (a.rank || a.like) return this.screen(a).match; const r = this.run(a); let n = 0; for (let k = 0; k < this.n; k++) n += +(r.inside[k] && r.met[k] >= r.need); return n }
   /** a stock's place in the table */
   at(ticker: string): number { return this.place.get(ticker) ?? -1 }
+  /** a stock's own sector or industry, as the lists name it */
+  groupOf(ticker: string, field: 'sector' | 'industry'): string | null { return this.rows[this.at(ticker)]?.[field] ?? null }
   name(ticker: string): string { return this.rows[this.at(ticker)]?.name ?? '' }
   /** every stock's code and name, the most traded first: what a person chooses one from with @ */
   stocks(): [string, string][] { return [...this.rows].sort((a, b) => (b.adv20_idr ?? 0) - (a.adv20_idr ?? 0) || (a.ticker < b.ticker ? -1 : 1)).map(r => [r.ticker, r.name]) }

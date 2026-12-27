@@ -4,12 +4,13 @@
 import type { Ind } from './keys.ts';
 import type { Page, PageDocs, PageInd, Series } from './page.ts';
 import { brokerPnl } from './page-pnl.ts';
+import { leaderboard } from './page-leaderboard.ts';
 import { sector } from './page-sector.ts';
 
-export const PAGES: Record<string, Page> = { broker_pnl: brokerPnl, sector };
+export const PAGES: Record<string, Page> = { broker_pnl: brokerPnl, sector, leaderboard };
 export type { PageDocs } from './page.ts';
 /** where the formulas of these pages are: a change there makes the figures again (build.ts ROWS) */
-export const FORMULAS = ['pages.ts', 'page.ts', 'page-pnl.ts', 'page-sector.ts', '../../edge-bff/broker_pnl/src/model.ts', '../../edge-bff/sector/src/model.ts'];
+export const FORMULAS = ['pages.ts', 'page.ts', 'page-pnl.ts', 'page-sector.ts', 'page-leaderboard.ts', '../../edge-bff/broker_pnl/src/model.ts', '../../edge-bff/sector/src/model.ts', '../../edge-bff/leaderboard/src/model.ts'];
 /** the indicators that read a page's files (of one page: `from`), and why they have no shorter candles */
 export const pageInds = (cat: { indicators: Ind[] }, from?: string): PageInd[] => (cat.indicators as PageInd[]).filter(i => from ? i.from === from : i.from);
 export const DAY_ONLY = 'a figure of whole trading days';

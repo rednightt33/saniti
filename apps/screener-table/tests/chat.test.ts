@@ -47,6 +47,10 @@ test('the Radar: in any of its lists, in at least so many, in every one; told ba
   a = R([one('any', 'Strict', 'new')], 1); assert.equal(a.uni.radar.S8?.l ?? 'Standard', 'Standard'); assert.equal(a.uni.radar.S1.l, 'Strict'); assert.equal(a.uni.radar.S1.run, 'new'); a = R([one('S1'), one('S7')], null); assert.equal(a.uni.radar_min, null); assert.deepEqual(back(a).radar, [one('S1'), one('S7')]);
   a = R([one('S1'), one('S7')], 1); assert.equal(a.uni.radar_min, 1); assert.deepEqual(read(said({ stocks: { ...none, ...back(a) } }), cat, S).ask, a); assert.throws(() => R([one('S1')], 3), (e: any) => e.field === 'stocks.radar_min' && /1 to 1, or null/.test(e.message)); assert.equal(R([one('S1')], 1).uni.radar_min, null);
 });
+test('the sector or the industry of a stock is the table\'s own, also as the average compared with; a stock that is not here is asked about', () => {
+  assert.deepEqual(get({ conditions: [C({})], stocks: { ...none, sectors: ['of BBBB'] } }).uni.sec, ['Energy']); assert.deepEqual(get({ conditions: [C({})], stocks: { ...none, industries: ['of @aaaa', 'Coal'] } }).uni.ind, ['Banks', 'Coal']); assert.deepEqual(get({ conditions: [C({ v: null, average_of: 'industry:of AAAA' })] }).conds[0].avg, { k: 'ind', n: 'Banks' });
+  assert.throws(() => get({ conditions: [C({})], stocks: { ...none, sectors: ['of ZZZZ'] } }), WhichStock); no({ conditions: [C({})], stocks: { ...none, indices: ['of BBBB'] } }, 'stocks.indices[0]', /There is no "of BBBB"/);
+});
 test('sectors and industries together are the stocks of any of them; an industry narrows its own sector', () => {
   const rows = [['A', 'Financials', 'Banks'], ['B', 'Financials', 'Insurance'], ['C', 'Infrastructures', 'Toll roads'], ['D', 'Energy', 'Coal'], ['E', 'Energy', 'Oil'], ['F', 'Industrials', 'Holding'], ['G', 'Energy', 'Holding']].map(([ticker, sector, industry]) => ({ ticker, sector, industry })), of = (sec: string[], ind: string[]) => { const f = (Screener.prototype as any).trades.call({ rows }, sec, ind); return rows.filter(f).map(r => r.ticker).join('') };
   assert.deepEqual([of([], []), of(['Financials'], []), of([], ['Coal', 'Banks'])], ['ABCDEFG', 'AB', 'AD']);
@@ -65,7 +69,7 @@ test('a stock by its code, by the letters its company is called by, or asked abo
 test('the dictionary holds every indicator, every list and nothing a person did', () => {
   // an indicator the table has no figure of (its file was not published) is told as not in the data, not offered
   { const less = Object.assign(Object.create(Object.getPrototypeOf(S)), S, { has: (id: string) => !id.startsWith('pnl_') }) as Screener, x = dictionary(cat, less); assert.ok(!x.includes('\npnl_held | ') && !x.includes('## Broker profit & loss') && x.includes(' | Profit or loss on shares held')); assert.ok(x.includes('\nFL20 | ')) }
-  const d = dictionary(cat, S), p = systemPrompt(cat, S); for (const i of cat.indicators) assert.ok(d.includes(`\n${i.id} | `), i.id); for (const w of ['Banks', 'PRAJOGO-PANGESTU', 'LQ45', 'YP Broker YP', 'P/E', 'S6D | ']) assert.ok(d.includes(w), w); assert.ok(p.endsWith(d)); /* 60,000 before the fifteen of Broker P&L and Sector Analysis (UD943) */ assert.ok(p.length < 64_500, `${p.length} characters: every question pays for them`);
+  const d = dictionary(cat, S), p = systemPrompt(cat, S); for (const i of cat.indicators) assert.ok(d.includes(`\n${i.id} | `), i.id); for (const w of ['Banks', 'PRAJOGO-PANGESTU', 'LQ45', 'YP Broker YP', 'P/E', 'S6D | ']) assert.ok(d.includes(w), w); assert.ok(p.endsWith(d)); /* 60,000 before the eighteen of Broker P&L, Sector Analysis and the Leaderboard (UD943) */ assert.ok(p.length < 68_500, `${p.length} characters: every question pays for them`);
 });
 
 const reply = (x: unknown, more: Partial<Reply> = {}): Reply => ({ text: typeof x === 'string' ? x : JSON.stringify(x), cut: false, ms: 5, tokens: { in: 1, cached: 0, out: 1 }, usd: .001, provider: 'x', ...more });

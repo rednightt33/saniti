@@ -29,7 +29,7 @@ Anything that fails in 1 to 4 leaves the old table answering and is tried again 
 | `src/calc-thread.ts`, `src/build.ts`, `src/job.ts` | the threads, the table's making, one round |
 | `src/publication.ts` | the published files, read with the clients of the screener-worker and the broker-pnl-worker |
 | `src/table.ts` | the files: a stock's, the table's, which table is in use |
-| `src/pages.ts`, `src/page.ts`, `src/page-pnl.ts`, `src/page-sector.ts` | figures another EDGE page shows (Broker P&L, Sector Analysis), taken from the files that page reads by that page's own functions |
+| `src/pages.ts`, `src/page.ts`, `src/page-pnl.ts`, `src/page-sector.ts`, `src/page-leaderboard.ts` | figures another EDGE page shows (Broker P&L, Sector Analysis, the Leaderboard), taken from the files that page reads by that page's own functions |
 | `src/duck.ts` | the DuckDB file |
 | `src/screen.ts`, `src/server.ts`, `src/config.ts` | the questions and their refusals; HTTP; the settings |
 | `src/about.ts` | one stock through every filter: what it is in, and what few stocks have |
@@ -48,14 +48,15 @@ current Screener: its figure is one that page shows already, in a file the publi
 |---|---|---|---|
 | `broker_pnl` (`src/page-pnl.ts`) | `broker_pnl-stocks-<period>` (the brokers together, foreign, domestic), `broker_pnl-sides-<period>` (one broker) | `storedRows`, `sideRows` of `apps/edge-bff/broker_pnl/src/model.ts` | the newest alone |
 | `sector` (`src/page-sector.ts`) | `sector-meta`, `sector-series`, the newest `sector-day-<date>` | `ret`, `retAt`, `rankOf`, `rate`, `rotation`, `quad`, `breadthLine`, `aud1d` of `apps/edge-bff/sector/src/model.ts` | 21, as a price has; a stock's gain against its own sector: the newest alone |
+| `leaderboard` (`src/page-leaderboard.ts`) | `leaderboard-day`, `leaderboard-nonreg-recent` | `nrPerStock`, `nrPrem`, `nrPx`, `nrFNet`, `nrStockSeries`, `ownAvgRatio` of `apps/edge-bff/leaderboard/src/model.ts` | the Nego and Cash deals: 21; net buying against its past year: the newest alone |
 
 - a figure of one day has nothing to cross, no change and no "when"; the refusals say so. The filter's `ch` and `x` in the catalog say which ones have days;
-- the files are asked for by their names in the page's index (terminal-api `PAGE_FILE_SERVICES` opens the page's files to this service); one of an earlier day than the broker data (`broker_pnl`) or the prices (`sector`) is left out, and so is one
+- the files are asked for by their names in the page's index (terminal-api `PAGE_FILE_SERVICES` opens the page's files to this service); one of an earlier day than the broker data (`broker_pnl`, `leaderboard`) or the prices (`sector`) is left out, and so is one
   that lacks a part, by name;
 - without its files an indicator has no figure: the page says that it waits, and the AI's dictionary puts it under what is not in the data (`Screener.has`);
 - the form of these figures (`src/pages.ts` `FORMULAS`, the catalog's entries) is in `ROWS`: a change makes the table again from the kept figures, in under a minute;
 - they are of no release kind yet: only the owner sees them, on the beta (`app/screener2_rights.py`; `tests/test_screener2_rights.py`).
-Of Broker P&L's five periods the 20 days are left out: 1 month is 21 days (the user 2026-12-26: "Buang yang kembar"); and of net buying over months the 1 month, which the 20 days of net buying are. One more page: a file like the two, an entry of `PAGES`, its entries in the catalog, and a comparison with the page's own
+Of Broker P&L's five periods the 20 days are left out: 1 month is 21 days (the user 2026-12-26: "Buang yang kembar"); and of net buying over months the 1 month, which the 20 days of net buying are. Of the Leaderboard only what the Screener had not: the top brokers' score, institutions against retail, the concentration, the days in a row and the share of Nego were there. One more page: a file like the three, an entry of `PAGES`, its entries in the catalog, and a comparison with the page's own
 functions as `tests/pages.test.ts` makes it (`PNL_DIR=<folder of published files>` runs that on real ones).
 
 No formula is written here. A new indicator or setting: change `catalog.json`, run `node scripts/build-series.mjs`, commit both.

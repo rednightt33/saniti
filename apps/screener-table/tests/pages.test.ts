@@ -1,4 +1,4 @@
-/* The figures taken from the files of Broker P&L and Sector Analysis (src/pages.ts) against what those pages show of the same files, by the pages' own code. PNL_DIR names a folder of published files (<name>.json.gz): the same
+/* The figures taken from the files of Broker P&L, Sector Analysis and the Leaderboard (src/pages.ts) against what those pages show of the same files, by the pages' own code. PNL_DIR names a folder of published files (<name>.json.gz): the same
    comparison then runs on them, every stock and every broker of the four periods. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
@@ -11,6 +11,8 @@ import { PAGES, pageInds, pageSeries } from '../src/pages.ts';
 import { BROKERS } from './market.ts';
 import { pnlFiles, shown, sidesOf, type Shown } from './pnl.ts';
 import { M, calc, drillRows, sectorFiles } from './sector.ts';
+import { leaderboardFiles } from './leaderboard.ts';
+import { nrFNet, nrPerStock, nrPrem, nrPx, ownAvgRatio } from '../../edge-bff/leaderboard/src/model.ts';
 
 const cat = readCatalog(), pageFile = (n: string, x: any) => PAGES.broker_pnl.read(n, x), pageFiles = () => PAGES.broker_pnl.files(pageInds(cat, 'broker_pnl'), []), ind = (id: string) => pageInds(cat).find(i => i.id === id)!, codes = BROKERS.map(b => b[0] as string), WHO = [['All brokers', undefined], ['Foreign', 'F'], ['Domestic', 'D']] as const;
 /** the page's figure of each filter: a share there is a percent here */
@@ -62,6 +64,26 @@ test('every figure of a sector or an industry is the one Sector Analysis shows, 
   assert.deepEqual([...r.of].sort(), pageInds(cat, 'sector').flatMap(i => i.f.map(f => `${i.id}.${f.k}`)).sort(), 'a filter of the catalog no comparison reached');
   for (const [n, x, re] of [['sector-series', { dates: [] }, /sector-series lacks dates, index, sector, breadth, industry/], ['sector-day-2026-01-02', { date: 'x', stocks: { i: [] } }, /lacks stocks/], ['sector-meta', null, /lacks sectors, stocks, periods/]] as const) assert.throws(() => PAGES.sector.read(n, x), re);
   const files = sectorFiles(dates, ['T000']); delete files['sector-series']; assert.ok(PAGES.sector.series(pageInds(cat, 'sector'), files, ['T000']).every(x => !x[2].size));
+});
+/** the Leaderboard: the figures of `leaderboard-day` as the page reads them, and the deals of a window beside the page's own sums of the same rows; the value and the price once more by hand */
+function compareDeals(files: Record<string, any>, back: number[]): { figures: number; of: Set<string> } {
+  const inds = pageInds(cat, 'leaderboard'), day = files['leaderboard-day'], R = files['leaderboard-nonreg-recent'], T = [...day.stocks.t, 'NEWS'] as string[], S = new Map(PAGES.leaderboard.series(inds, Object.fromEntries(Object.entries(files).map(([n, x]) => [n, PAGES.leaderboard.read(n, x)])), T).map(([k, w, m]) => [k, { w, m }])), seen = new Set<string>(), E = R.sessions.length - 1, c = (k: string) => R.columns.indexOf(k); let figures = 0;
+  const say = (id: string, p: Record<string, number>, k: number, d: number, want: number | null | undefined) => { const [i, f] = id.split('.'), key = seriesKey(ind(i), { f, p }), s = S.get(key)!, got = s.m.get(k)?.[d] ?? NaN, w = want ?? NaN; assert.ok(Number.isNaN(w) ? Number.isNaN(got) : Math.abs(got - w) <= 1e-9 * Math.max(1, Math.abs(w)), `${key} ${T[k]} ${d} days ago: ${got}, the page ${w}`); if (s.m.size) seen.add(id); figures += +!Number.isNaN(w) };
+  const rows = R.rows.map((r: any[]) => ({ d: r[c('d')], t: r[c('t')], board: r[c('board')], v: r[c('value')], px: r[c('price')], close: r[c('close')], prem: r[c('prem_pct')], fb: r[c('fbuy')], fs: r[c('fsell')], buyers: [], sellers: [] }));
+  T.forEach((t, k) => { const j = day.stocks.t.indexOf(t), z = day.stocks.foreign_z5[j]; say('lb_unusual.n1', { who: 0 }, k, 0, z); say('lb_unusual.n1', { who: 1 }, k, 0, z == null ? null : -z); say('lb_unusual.n2', { who: 0 }, k, 0, day.stocks.foreign_pctl5[j]); say('lb_unusual.n2', { who: 1 }, k, 0, day.stocks.domestic_pctl5[j]) });
+  for (const [board, b] of ['nego', 'cash'].entries()) for (const [window, n] of [1, 5, 10, 20].entries()) for (const d of back) { const on = new Set(R.sessions.slice(E - d - n + 1, E - d + 1)), mine = rows.filter((r: any) => r.board === b && on.has(r.d)), page = nrPerStock(mine);
+    T.forEach((t, k) => { const known = t !== 'NEWS', o = page.get(t), own = mine.filter((r: any) => r.t === t), per = R.sessions.map(() => 0) as number[]; for (const [i, v] of R.daily[b][t] ?? []) per[i] = v; const p = { window, board }, sum = own.reduce((a: number, r: any) => a + r.v, 0);
+      say('nego_value.n1', p, k, d, known ? sum : null); if (o) assert.ok(Math.abs(o.v - sum) < 1); say('nego_value.n3', p, k, d, !known ? null : o ? nrFNet(o) : 0); say('nego_value.n2', p, k, d, known ? ownAvgRatio(per, E - d, n, 0) : null); say('nego_price.n1', p, k, d, o && nrPrem(o)); say('nego_price.n2', p, k, d, o && nrPx(o));
+      if (own.length && own.every((r: any) => typeof r.prem === 'number')) assert.ok(Math.abs(own.reduce((a: number, r: any) => a + r.prem * r.v, 0) / sum - S.get(seriesKey(ind('nego_price'), { f: 'n1', p }))!.m.get(k)![d]) < 1e-6) }) }
+  return { figures, of: seen };
+}
+test('every figure of the Leaderboard is the one that page shows: the past year, the deals outside the market and their price, today and on the days before', () => {
+  const dates = Array.from({ length: 312 }, (_, k) => new Date(Date.UTC(2025, 11, 1 + k)).toISOString().slice(0, 10)), T = Array.from({ length: 13 }, (_, k) => `T${String(k).padStart(3, '0')}`), files = leaderboardFiles(dates, T), r = compareDeals(files, [0, 1, 7, 20]); assert.ok(r.figures > 1500, `${r.figures}`);
+  assert.deepEqual([...r.of].sort(), pageInds(cat, 'leaderboard').flatMap(i => i.f.map(f => `${i.id}.${f.k}`)).sort(), 'a filter of the catalog no comparison reached');
+  assert.throws(() => PAGES.leaderboard.read('leaderboard-day', { stocks: { t: [] } }), /leaderboard-day lacks foreign_z5, foreign_pctl5, domestic_pctl5/); assert.throws(() => PAGES.leaderboard.read('leaderboard-nonreg-recent', { rows: [] }), /lacks sessions, nego, cash/); assert.throws(() => PAGES.leaderboard.read('leaderboard-nonreg-recent', { ...files['leaderboard-nonreg-recent'], columns: ['d', 't'] }), /lacks the columns board, value/);
+});
+test('the published Leaderboard files of PNL_DIR', { skip: !process.env.PNL_DIR && 'PNL_DIR names no folder' }, () => {
+  const files = Object.fromEntries(PAGES.leaderboard.files(pageInds(cat, 'leaderboard'), []).map(n => [n, JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(process.env.PNL_DIR!, `${n}.json.gz`))).toString('utf8'))])); console.log(JSON.stringify({ files: Object.keys(files), figures: compareDeals(files, [0, 1, 5, 10, 20]).figures }));
 });
 test('the published sector files of PNL_DIR', { skip: !process.env.PNL_DIR && 'PNL_DIR names no folder' }, () => {
   const all = fs.readdirSync(process.env.PNL_DIR!).filter(f => /^sector-(meta|series|day-.*)\.json\.gz$/.test(f)).map(f => f.replace('.json.gz', '')), files = Object.fromEntries(PAGES.sector.files(pageInds(cat, 'sector'), all).map(n => [n, JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(process.env.PNL_DIR!, `${n}.json.gz`))).toString('utf8'))]));

@@ -115,6 +115,13 @@ Aturan spesifikasi (keputusan 8), sama untuk semua panel dan semua grup:
 Contoh BBCA 9 Nov dengan 252 pembanding: net 5 sesi Rp 1.155,46 M, **z = 1,10, persentil 94,84** (Feature 06 memberi z
 yang sama 1,105; persentilnya midrank, sama pada BBCA). `z5_n` menuliskan banyak pembanding yang dipakai.
 
+**Dipakai juga oleh Screener baru dan AI Screener** (UD943, user 27 Des 2026: "Barengin saja sama leaderboard sekalian."): tiga
+indikator di `apps/screener-table/catalog.json` mengambil angka halaman ini dari file yang sama dengan fungsi `model.ts`: `lb_unusual`
+(z-score dan persentil bagian ini, asing dan domestik), `nego_price` (premi tertimbang dan harga rata-rata, bagian 3 dan 5.6) dan
+`nego_value` (nilai, × rata-rata setahunnya, net asing di luar pasar reguler). Saham tanpa transaksi Nego di jendela itu bernilai 0,
+dan preminya kosong. `apps/screener-table/tests/pages.test.ts` membandingkan keduanya. Angka lain halaman ini sudah ada di Screener
+dengan rumus Terminal (FL24, FL34, FL16, FL38, FL26, FL30) dan tidak diambil dua kali.
+
 ### 2.7 Follow toolbar: f3, f5 dan f6 untuk investor atau broker tertentu
 
 Keputusan user 26 Desember 2026 ("B, bangun keduanya"; f5 sejak 27 Desember, UD950). Panel f3 (Top 3 buyers vs top 3

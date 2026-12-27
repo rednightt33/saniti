@@ -180,6 +180,8 @@ test('a figure of the Broker P&L page: told once in words, with the day of the b
   // two columns that would stand under one head are told apart by what differs; one, or two of another kind, are left as they are
   const heads = async (...cs: any[]) => (await ask(...cs)).words.conds.map((w: any) => w.head), yp = { i: 'pnl_held', p: { who: 3, period: 1 }, br: 'YP' }; assert.deepEqual(await heads(yp, { ...yp, br: 'PD' }), ['Profit or loss, % (YP)', 'Profit or loss, % (PD)']); assert.deepEqual(await heads(yp, { ...yp, br: 'PD', p: { who: 3, period: 2 } }), ['Profit or loss, % (YP, 3 months)', 'Profit or loss, % (PD, 6 months)']); assert.deepEqual(await heads(yp, { i: 'FL26' }), ['Profit or loss, %', 'Days in a row']);
   assert.deepEqual(await heads({ i: 'I13' }, { i: 'I13', tf: '4h' }), ['RSI', 'RSI (4h)']); assert.deepEqual(await heads({ i: 'I13' }, { i: 'I13', v: 20 }), ['RSI', 'RSI']);
+  // the figure of a stock that is named: its name, no ranking
+  const named = async (only: string[], n: number) => (await call('/v1/ask/screen', { conds: [], uni: { only }, rank: { c: { i: 'pnl_held', f: 'n1' }, dir: 'high', n } })).body.words.rank.text; assert.equal(await named(['T000'], 1), 'Profit or loss, % (All brokers, 3 months)'); assert.equal(await named(['T000', 'T002'], 1), 'Highest Profit or loss, % (All brokers, 3 months), first 1');
   r = await ask({ i: 'pnl_held', sh: 5 }); assert.match(r.error.message, /read as a value only\. Send sh 0/);
 });
 test('a figure of a sector or an industry: its name says which, its head too; a move into a quadrant has its day, standing in one has none', async () => {

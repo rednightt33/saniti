@@ -9,8 +9,8 @@ export type PageDocs = Record<string, unknown>;
 export interface Page {
   /** the day its files must be of: that of the broker data, or of the prices. An earlier one would stand under the other's date, so it is left out until it is made */
   day: 'broker' | 'price';
-  /** what its figures are counted by (screen.ts dayOf): the stock's days with broker data, or the market's days */
-  kind: 'flow' | 'market';
+  /** what its figures are counted by (screen.ts dayOf): the stock's days with broker data, the market's days, or its days up to the newest broker data */
+  kind: 'flow' | 'market' | 'broker';
   /** the files read, of those there are */
   files(inds: PageInd[], there: readonly string[]): string[];
   /** a file as far as it is read, checked; throws where a part is not there */

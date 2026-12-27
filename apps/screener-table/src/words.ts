@@ -62,5 +62,8 @@ export function tellWords(a: Ask, inds: Map<string, any>, lists: { code: string;
   const called = new Map(lists.map(l => [l.code, l.name])), many = [...a.conds, ...(a.rank ? [a.rank.c] : [])].some(c => c.tf !== DAY), one = (c: Cond) => wordsOf(c, inds.get(c.i), many, called, avg[c.id], ref[c.id]);
   const stocks = partsOf(a.uni, called, radar);
   if (a.like) { const l = a.like, subs = [...new Set(l.of.map(c => inds.get(c.i).sub as string))], figures = l.of.map(c => ({ ...one(c), text: titleOf(c, inds.get(c.i)) })), of = l.of.length === 1 ? figures[0].text : `${subs.length === 1 ? subs[0].toLowerCase() : 'together'}, ${l.of.length} figures`; return { conds: apart(a.conds.map(one), a.conds, inds), rank: null, stocks, like: { t: l.t, figures, text: `Like ${l.t}${l.d ? ` of ${likeDay ? date(likeDay) : `${l.d} days ago`}` : ''}: ${of}, nearest ${l.n}` } } }
-  if (!a.rank) return { conds: apart(a.conds.map(one), a.conds, inds), rank: null, stocks }; const w = one({ ...a.rank.c, op: 'gt', v: 0 }); return { conds: apart(a.conds.map(one), a.conds, inds), stocks, rank: { ...w, id: 'rank', text: `${a.rank.dir === 'high' ? 'Highest' : 'Lowest'} ${w.text.replace(/ (above \S+( \S+)?|\d+\+ days)$/, '')}, first ${a.rank.n}` } };
+  if (!a.rank) return { conds: apart(a.conds.map(one), a.conds, inds), rank: null, stocks }; const w = one({ ...a.rank.c, op: 'gt', v: 0 });
+  // the figure of the stocks named, all of them shown: no ranking to a reader ("RSI BBCA berapa?")
+  if (a.uni.only.length && a.uni.only.length <= a.rank.n && !a.conds.length) return { conds: [], stocks, rank: { ...w, id: 'rank', text: titleOf(a.rank.c, inds.get(a.rank.c.i)) } };
+  return { conds: apart(a.conds.map(one), a.conds, inds), stocks, rank: { ...w, id: 'rank', text: `${a.rank.dir === 'high' ? 'Highest' : 'Lowest'} ${w.text.replace(/ (above \S+( \S+)?|\d+\+ days)$/, '')}, first ${a.rank.n}` } };
 }
