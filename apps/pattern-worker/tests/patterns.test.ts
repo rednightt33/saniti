@@ -341,3 +341,24 @@ test('a scan stopped by a publication swap: its chunks are cancelled in the pool
   await until(() => !w.app.pool.lanesView()[SYSTEM] && w.app.pool.threads.every(t => !t.busy));
   assert.equal(w.app.pool.stats.killed, killed);
 });
+
+test('UD670: no pattern reaches over a suspension of more than 60 market days (ERRORS M1478); one over a shorter gap is found as before', async () => {
+  const pub = publication({}, 3, 420) as ReturnType<typeof publication> & { prices: Record<string, unknown[][]>; ref: string[][] };
+  const days = pub.prices.IHSG.map(r => r[0] as string), cl = closes(), n = days.length;
+  // the double bottom, then `away` market days without a bar, then three bars at its last close
+  const back = (away: number) => { const at = n - 3 - away - cl.length, last = cl[cl.length - 1];
+    assert.ok(at >= 0, 'the calendar holds the formation and the gap');
+    const row = (d: string, o: number, c: number) => [d, o, Math.max(o, c) + 0.2, Math.min(o, c) - 0.2, c, 1000];
+    return [...cl.map((c, i) => row(days[at + i], i ? cl[i - 1] : c, c)), ...days.slice(-3).map(d => row(d, last, last))] };
+  pub.prices.BACK = back(61); pub.prices.NEAR = back(60);
+  for (const t of ['BACK', 'NEAR']) pub.ref.push([t, t, 'stock', 'Energy', 'Coal']);
+  const { app, port } = await start(pub);
+  assert.deepEqual(Object.keys(app.state().current!.desc.restarts), ['BACK']);
+  const { last } = await scan(port, { timeframes: ['1D'], profile: 'strict' });
+  assert.equal(last.status, 200);
+  const of = (t: string) => (last.body.result.patterns as { ticker: string }[]).filter(r => r.ticker === t).length;
+  assert.ok(of('NEAR') > 0, 'the same formation after 60 days away');
+  assert.equal(of('BACK'), 0);
+  const skipped = last.body.result.timeframes['1D'].skipped as { reason: string; count: number }[];
+  assert.ok(skipped.some(x => x.reason === 'insufficient_history' && x.count >= 2), JSON.stringify(skipped));    // SHORT and BACK
+});

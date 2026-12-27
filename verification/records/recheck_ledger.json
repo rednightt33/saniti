@@ -61637,21 +61637,23 @@
     "M1478"
    ],
    "finding": "Foreign net 5D -Rp 2.80 bn, 20D +1.08 bn, dated 23 December 2026.",
-   "fix_note": "the words: M1476; the figures: asked",
-   "author_test": "",
+   "fix_note": "publisher restart.py: the Watchlist and the Overview",
+   "author_test": "By its author only: restart.test.ts, snapshot.test.ts, patterns.test.ts, test_restart.py",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
    "step8_fate": null,
    "step8_key": null,
    "evidence": "ERRORS_AND_SOLUTIONS.md M1478",
    "run": "agents_20261227-data-r1",
-   "open_row": "UD670",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "status": "open",
-   "runs_on": "none",
+   "status": "waiting",
+   "runs_on": "branch",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
-   "fix_commits": [],
+   "fix_commits": [
+    "fd0e52fe7"
+   ],
    "from": "fix"
   },
   {
@@ -61662,21 +61664,23 @@
     "M1478"
    ],
    "finding": "Average value of 20 sessions Rp 4.07 bn; 19 of the 20 bars are of April and May 2023.",
-   "fix_note": "not fixed: asked",
-   "author_test": "",
+   "fix_note": "screener/src/core/restart.ts in the workers' snapshot and frames",
+   "author_test": "By its author only: restart.test.ts, snapshot.test.ts, patterns.test.ts, test_restart.py",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
    "step8_fate": null,
    "step8_key": null,
    "evidence": "ERRORS_AND_SOLUTIONS.md M1478",
    "run": "agents_20261227-data-r1",
-   "open_row": "UD670",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "status": "open",
-   "runs_on": "none",
+   "status": "waiting",
+   "runs_on": "branch",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
-   "fix_commits": [],
+   "fix_commits": [
+    "fd0e52fe7"
+   ],
    "from": "fix"
   },
   {
@@ -61687,21 +61691,23 @@
     "M1478"
    ],
    "finding": "The worker's own scan on its bars gives five Strict and nine Loose rows.",
-   "fix_note": "not fixed: asked",
-   "author_test": "",
+   "fix_note": "pattern-worker patterns.ts: bars from the day it came back",
+   "author_test": "By its author only: restart.test.ts, snapshot.test.ts, patterns.test.ts, test_restart.py",
    "recheck_action": "Reproduce it on the code before the fix and on this one; look for the same mechanism elsewhere.",
    "step8_fate": null,
    "step8_key": null,
    "evidence": "ERRORS_AND_SOLUTIONS.md M1478",
    "run": "agents_20261227-data-r1",
-   "open_row": "UD670",
+   "open_row": "",
    "recheck": [],
    "tested_out_by": "",
-   "status": "open",
-   "runs_on": "none",
+   "status": "waiting",
+   "runs_on": "branch",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
-   "fix_commits": [],
+   "fix_commits": [
+    "fd0e52fe7"
+   ],
    "from": "fix"
   }
  ]
