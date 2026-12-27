@@ -54,3 +54,10 @@ runner_free() {
     *) echo "RUNNER_BUSY $last_id ($last_status): wait until it finishes (ERRORS M210/M227)"; return 5 ;;
   esac
 }
+# ERRORS M1501: two sessions that find the runner free within the same seconds both start; Railway keeps the later deployment and
+# removes the earlier, whose log then never gets an end line. replaced <project> <environment> <service> <deployment>: returns 0
+# when that deployment was removed (the caller reads its log once more: a job that ended first was not cut)
+replaced() {
+  timeout 60 railway deployment list -p "$1" -e "$2" -s "$3" --json 2>/dev/null \
+    | python3 -c "import sys,json;d=json.load(sys.stdin);sys.exit(0 if any(x['id']==sys.argv[1] and x['status']=='REMOVED' for x in d) else 1)" "$4" 2>/dev/null
+}

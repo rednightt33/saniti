@@ -107,3 +107,19 @@ def test_every_runner_script_uses_the_shared_guard():
         text = script.read_text()
         assert 'runner_guard.sh' in text and 'runner_free $P $E $S' in text, script
         assert "grep -q 'JOB_DONE" not in text, script
+
+
+@pytest.mark.parametrize('status, gone', [('REMOVED', True), ('SUCCESS', False), ('CRASHED', False)])
+def test_a_job_another_deployment_replaced_is_seen(tmp_path, status, gone):
+    """ERRORS M1501: two sessions started within three seconds; the first job never ran and its script waited on."""
+    (tmp_path / 'railway').write_text(FAKE_RAILWAY)
+    (tmp_path / 'railway').chmod(0o755)
+    env = {**os.environ, 'PATH': f'{tmp_path}:{os.environ["PATH"]}',
+           'FAKE_LIST': json.dumps([{'id': 'dep-2', 'status': 'SUCCESS'}, {'id': 'dep-1', 'status': status}])}
+    run = subprocess.run(['bash', '-c', f'. "{GUARD}"; replaced p e s dep-1'], env=env, capture_output=True, text=True)
+    assert (run.returncode == 0) is gone
+
+
+def test_every_runner_script_looks_for_a_replaced_job():
+    for script in CALLERS:
+        assert 'replaced $P $E $S "$id"' in script.read_text(), script

@@ -47,5 +47,6 @@ for _ in $(seq 1 45); do
   sleep 20
   timeout 60 railway logs "$id" -p $P -s $S -e $E --deployment --lines 2000 > "$LOG" 2>&1
   ended "$LOG" && break
+  replaced $P $E $S "$id" && { echo "JOB_REPLACED $id: another deployment took the runner before this job ended; start it again when the runner is free (ERRORS M1501)"; exit 6; }
 done
 grep "^OUT \|^ERR \|VERDICT\|Traceback\|JOB_DONE\|JOB_EXIT" "$LOG" | cut -c1-400
