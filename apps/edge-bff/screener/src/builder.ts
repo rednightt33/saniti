@@ -78,7 +78,7 @@ function condRow(c: Card): string {
   const vals = o && o.value === 'input' && o.form !== 'gap' ? `<div class="vrow"><input class="inp" type="number" step="any" data-c="${c.id}" data-k="value" value="${c.value}" ${inv('value')} aria-label="${o.between ? 'From' : 'Value'}">${o.between ? `<span class="unit">–</span><input class="inp" type="number" step="any" data-c="${c.id}" data-k="value2" value="${c.value2}" ${inv('value2')} aria-label="To">` : ''}${u ? `<span class="unit">${esc(u)}</span>` : ''}</div>${err('value')}${err('value2')}` : '';
   // a flow indicator's "within": at most the broker sessions held, with about how many the setup leaves as a hint (K1:
   // the worker judges the setup, its refusal shown on this card)
-  const S0 = e.flow ? flowSessions(e) : null, wmax = S0 == null ? withinMax() : Math.min(withinMax(), S0), wh = e.flow ? depthHint(flowBudget(e, c.params), flowWords(e)) : '';
+  const S0 = e.flow ? flowSessions(e) : null, wmax = S0 == null ? withinMax() : Math.min(withinMax(), S0), wh = e.flow ? depthHint(flowBudget(e, c.params, o?.output), flowWords(e)) : '';
   // EXEC-MULTI-TIMEFRAME F4: "within" counts the bars of the card's timeframe (sessions on daily)
   const wu = withinUnit(cardTf(c));
   const within = o?.within ? `<div class="vrow"><span class="unit">within</span><input class="inp" type="number" min="1" max="${wmax}" step="1" data-c="${c.id}" data-k="within" value="${c.within}" ${inv('within')} aria-label="Within ${esc(wu)}"${wh ? ` title="${esc(wh)}"` : ''}><span class="unit">${esc(wu)}${wh ? ` · ${esc(wh)}` : ''}</span></div>${err('within')}` : '';

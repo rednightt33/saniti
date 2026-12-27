@@ -651,7 +651,7 @@ def test_every_owner_route_is_in_the_refusal_table():
 def test_the_dataset_ids_come_from_terminal_apis_own_definitions():
     from typing import get_args
     from app.main import BUNDLE_DATASET, FilesRequest
-    assert DATED == get_args(BUNDLE_DATASET) and set(DATASETS) == set(DATED) | {'intraday', 'reference'}
+    assert DATED == get_args(BUNDLE_DATASET) and set(DATASETS) == set(DATED) | {'intraday', 'reference', 'assets'}
     assert set(get_args(FilesRequest.model_fields['dataset'].annotation)) <= set(DATED)
 
 

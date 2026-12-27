@@ -15,6 +15,7 @@
      8. (D30) the picked period's days are not two blue pills with white text and the year, side by side when they are close;
      9. a drag or a wheel writes the legend's line or the Broker inventory's while the candle under the pointer is the same, or
         asks the legend for its width (M1095).
+   10. A price axis that takes another width keeps the dates in view (ERRORS M1198).
    Usage (build the Terminal first: cd apps/edge-bff/terminal && npm run build): node kept_view_check.mjs [OUT] */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -189,6 +190,17 @@ const clicks = async () => {
     for (const e of L) { let was = e.innerHTML; new MutationObserver(() => { w.writes++; if (e.innerHTML === was) w.same++; was = e.innerHTML }).observe(e, { childList:true, characterData:true, subtree:true }) }
     const d = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth'); Object.defineProperty(t.parentElement, 'clientWidth', { get() { window.__w.asks++; return d.get.call(this) } }) });
   await back(p, 220); await p.waitForTimeout(900); const w = await p.evaluate(() => window.__w); check('9 a drag writes no legend line over itself and asks for no width', w.same === 0 && w.asks <= 1, w);
+  /* 10: a price axis that takes another width (a filter's longer labels, a value badge) is nobody's move: the dates in view stay, with the
+     pointer on the Flow Timeline as well, and the axes settle (ERRORS M1198: the first candles left the view, and with them the period's total) */
+  const ax = who => p.evaluate(k => { const c = window.__mcChart.ctx, r = c.chart.timeScale().getVisibleLogicalRange(), f = c.flowChart.timeScale().getVisibleLogicalRange();
+    window.__n = 0; for (const x of [c.chart, c.flowChart]) x.timeScale().subscribeSizeChange(() => { window.__n++ }); const w = c[k].priceScale('left').width(); c[k].applyOptions({ leftPriceScale:{ minimumWidth:w + 14 } }); return { from:r.from, to:r.to, f:f.from, w } }, who);
+  const fl = await p.evaluate(() => { const r = document.getElementById('flowChart').getBoundingClientRect(); return { x:r.left + r.width / 2, y:r.top + r.height / 2 } });
+  for (const who of ['chart', 'flowChart']) for (const on of [false, true]) {
+    if (on) await p.mouse.move(fl.x, fl.y); else await p.mouse.move(700, 20); await p.waitForTimeout(500);
+    const a = await ax(who); await p.waitForTimeout(700);
+    const z = await p.evaluate(() => { const c = window.__mcChart.ctx, r = c.chart.timeScale().getVisibleLogicalRange(), f = c.flowChart.timeScale().getVisibleLogicalRange(); return { from:r.from, to:r.to, f:f.from, w:c.chart.priceScale('left').width(), fw:c.flowChart.priceScale('left').width(), n:window.__n } });
+    check(`10 the ${who} axis 14 px wider${on ? ', the pointer on the Flow Timeline' : ''}: the same dates`, Math.abs(a.from - z.from) < .01 && Math.abs(a.to - z.to) < .01 && Math.abs(z.f - z.from) < .01 && z.w >= a.w + 14 && z.w === z.fw && z.n <= 8, { a, z });
+  }
   await p.context().close();
 };
 try { await Promise.all([views(), clicks()]) } catch (e) { bad.push('ran to its end'); R.error = String(e.stack || e).slice(0, 600) }

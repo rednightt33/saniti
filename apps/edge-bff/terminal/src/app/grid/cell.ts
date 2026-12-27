@@ -9,7 +9,7 @@ import { edge } from '../../../../shared/edge-session';
 import { WS_KEY, copyPairs, openTabs } from '../../../../shared/workspace-open';
 import { GRID_BASE_KEY, applyState } from '../layouts';
 import { layoutCell } from './layoutGrid';
-import { TF_LIST } from './interval';
+import { isTimeframe } from '../../data/timeframe';
 import { MAX_CHARTS } from './arrange';
 import { CELL_SPACE, cellSpace, droppedTabs, fromOf, handOverGrid, seedPlan, tabOf, tabSpace } from './syncState';
 
@@ -109,6 +109,6 @@ export function cellBoot() {
   /* EXEC-REFINE-17DEC RF19: `ts=1` says the address's timeframe is the one Sync Interval holds every chart to, so it wins
      over the chart's stored one (coordinator.ts frameSrc); else the stored one wins, the address's is a new chart's */
   const tf = P.get('tf');
-  if (tf && TF_LIST.includes(tf) && (P.get('ts') === '1' ? store.get('ml.tf') !== tf : !store.get('ml.tf'))) { store.set('ml.tf', tf); OWN.add('ml.tf') }
+  if (tf && isTimeframe(tf) && (P.get('ts') === '1' ? store.get('ml.tf') !== tf : !store.get('ml.tf'))) { store.set('ml.tf', tf); OWN.add('ml.tf') }
   if (!document.getElementById('mc-size')) { const st = document.createElement('style'); st.id = 'mc-size'; document.head.appendChild(st) }
 }

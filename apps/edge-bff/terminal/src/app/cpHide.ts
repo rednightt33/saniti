@@ -12,13 +12,14 @@
      another selects that one, Ctrl (⌘) + click adds or removes one, a click outside every pattern or Esc clears all but the
      locked ones (Lock beside Hide, kept with the chart as the hidden list: cpLockedOf, cpLock);
    - the hidden list (cpHiddenOf, cpHide, cpShow), kept in the I68 entry's style (saved with the chart in `ml.ind.v1`, which
-     the account keeps too), per ticker and timeframe, each pattern by its key (lab/index.ts: the engine's id, its type and the
+     the account keeps too), per ticker and timeframe, each pattern by its key (calc/indicators.ts: the engine's id, its type and the
      bar keys of its points); never in its parameters, which the outputs, the Backtest, the Screener and the alerts read;
    - the DOM: the Hide button at the end of the pattern's name label with its tooltip, the "… hidden · Undo" note at the foot
      of the chart (CpHideUi), and the list of hidden patterns opened from the legend's "N hidden" (openHiddenList).
    Pure parts are tested in tests/calc/chart_patterns_hide.test.ts; the DOM by
    verification/terminal_api/terminal_look/i68_hide_check.mjs. */
 import { floatAt } from '../ui/floatPlace';
+import { onEveryDispose } from './life';
 
 /** a pattern takes the hover from another after the pointer rests on it this long (ms) */
 export const CP_SWITCH_MS = 250;
@@ -195,6 +196,7 @@ export class CpHideUi {
 /* ---- the list of hidden patterns, from the legend's chip ---- */
 export interface CpListItem { k: string; n: string; c: string; dates: string; stage: string }
 let listEl: HTMLDivElement | null = null, listFor: HTMLElement | null = null, listShow: ((k: string) => void) | null = null;
+onEveryDispose(() => { listEl = listFor = null; listShow = null });   // the list and its listeners went with the page (app/life.ts; ERRORS M1193)
 const escHtml = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
 export const hiddenListOpen = (chip?: HTMLElement) => !!listEl && !listEl.hidden && (!chip || listFor === chip);
 export function closeHiddenList(focusChip = false) {

@@ -62,6 +62,15 @@ html,body{height:100%}
 .c:disabled{opacity:1;color:var(--text-3)}
 .bd .again{margin-top:var(--s-4)}
 .bd .np{font-size:var(--fs-sm);color:var(--text-3);padding-top:var(--s-4);line-height:var(--lh-tight)}
+/* numbers a person types read blue (the user 2026-12-24 and 2026-12-25); a length or a limit, 28 px high as the menus beside it */
+.num:not([aria-invalid="true"]){color:var(--blue)} .num{font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;height:28px;background:var(--surface);padding:0 var(--s-4)}
+.num::placeholder{color:var(--text-3);font-weight:var(--fw-regular)} .num[aria-invalid="true"]{border-color:var(--red);color:var(--red-tag)}
+.set .num{width:64px;text-align:right}
+.qk{display:flex;gap:var(--s-2);justify-content:flex-end;padding:2px 0 var(--s-3)} .qk .btn{min-width:32px;padding:0 var(--s-3);color:var(--text-2);background:var(--surface)} .qk .btn.on{background:var(--sel);color:var(--text);font-weight:var(--fw-semibold)}
+.own{border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);padding:var(--s-3) var(--s-4) var(--s-3) var(--s-3);display:grid;gap:var(--s-3)} .own.on{background:var(--pick)}
+.ow2{display:flex;align-items:center;gap:var(--s-3);min-height:28px} .ow2 .sel{width:auto;flex:none;max-width:116px} .ow1 .sel{width:100%} .ow2 .num{flex:1 1 40px;min-width:0;width:40px;max-width:84px}
+.ow2 .un{font-size:var(--fs-sm);color:var(--text-3);white-space:nowrap} .ow2 .k{margin-left:auto;font-size:var(--fs-12);font-weight:var(--fw-medium);color:var(--text-2);min-width:22px;text-align:right} .own.on .k{font-weight:var(--fw-semibold)}
+.ow2 .k.z{color:var(--text-3)} .bad{font-size:var(--fs-sm);color:var(--red-tag);line-height:var(--lh-tight)}
 .nohit{padding:var(--s-8);color:var(--text-3);font-size:var(--fs-md)}
 /* results */
 .rs{display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden}
@@ -129,7 +138,7 @@ html,body{height:100%}
   .fp.show{display:flex}
   .fp-h{flex-wrap:wrap} .fp-h .ttl{display:flex;align-items:center;justify-content:space-between;flex:0 0 100%;font-size:var(--fs-xl);font-weight:var(--fw-semibold)}
   .fp-f{display:block;padding:var(--s-6);border-top:1px solid var(--border)}
-  .chip{height:auto;min-height:28px;border-radius:14px}.chip>button{height:auto;min-height:26px;white-space:normal;line-height:1.35;padding-top:4px;padding-bottom:4px}.g{height:44px}.f>button.m{min-height:43px}.c{min-height:44px}
+  .chip{height:auto;min-height:28px;border-radius:14px}.chip>button{height:auto;min-height:26px;white-space:normal;line-height:1.35;padding-top:4px;padding-bottom:4px}.g{height:44px}.f>button.m{min-height:43px}.c{min-height:44px}.num,.set .sel,.own .sel{height:36px}.qk .btn{height:32px;min-width:40px}
   .rs-h{padding:var(--s-6)} .rs-h #clr{order:1} .rs-h .lg{order:2;flex:1 1 100%} .rs-h .srch{order:3;flex:1 1 100%;margin-left:0} .chips{padding:0 var(--s-6) var(--s-6)} .rk{padding:0 var(--s-6) var(--s-5)}
   .ft{margin-top:auto;padding:var(--s-5) var(--s-6)}
   .tbl th:first-child,.tbl td:first-child{padding-left:var(--s-6)} .tbl .sub{max-width:104px} .logo{display:none} .stk{grid-template-columns:auto}

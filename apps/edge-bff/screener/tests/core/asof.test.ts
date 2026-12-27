@@ -48,15 +48,18 @@ const resolveAgain = (r: ResolvedSeries, ctx: { index: TickerBars }): ResolvedSe
 
 describe('every series a condition reads is causal: its value at a bar never reads a later bar', () => {
   const ctx = { ...OPTS, index: IX };
-  it('the 76 registry outputs at their start parameters and the declared derived series', () => {
+  it('every registry output at its start parameters and the declared derived series', () => {
     const list: ResolvedSeries[] = [];
-    for (const ind of INDICATORS) for (const o of ind.outputs) list.push(resolveSeries({ kind: 'indicator', indicator: ind.id, output: o.key, params: { ...ind.start_params } }, 'x', ctx));
+    // an indicator that names its own timeframes (I67) reads the daily bars this fixture has; its intraday bars: terminal/tests/calc/alpha_smi_mtf.test.ts
+    const daily = (ind: typeof INDICATORS[number]) => Object.fromEntries(ind.params.filter(p => p.options?.includes('1h') && p.options.includes('daily')).map(p => [p.key, 'daily']));
+    for (const ind of INDICATORS) for (const o of ind.outputs) list.push(resolveSeries({ kind: 'indicator', indicator: ind.id, output: o.key, params: { ...ind.start_params, ...daily(ind) } }, 'x', ctx));
     list.push(...declaredDerivedSeries(ctx));
     expect(list.length).toBeGreaterThan(76);
     const moved = new Set<string>(), bad = list.map(r => causal(r, ctx, () => moved.add(r.label))).filter(Boolean);
     expect(bad).toEqual([]);
     // each changes on one of the tickers, so a read of a later bar in it can show (cuts.ts)
-    expect(list.map(r => r.label).filter(l => !moved.has(l))).toEqual([]);
+    // (I67's crossings need two timeframes; on one they never happen)
+    expect(list.map(r => r.label).filter(l => !moved.has(l) && !/^I67\.x12_/.test(l))).toEqual([]);
   });
   it('every pattern signal at its catalog defaults (a candlestick pattern that fires on no ticker there also at its settings\' limits and options)', () => {
     const bad: string[] = [], moved = new Set<string>();

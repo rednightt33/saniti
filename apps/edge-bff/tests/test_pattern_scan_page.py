@@ -51,7 +51,7 @@ def test_the_page_its_policy_and_its_stage(settings, store, frame):
         login(c)
         assert c.get('/pattern_scan').status_code == 200
         if LAB:                                                                     # its rail entry, handed by the server
-            assert [t['id'] for t in c.get('/api/v1/auth/session').json()['lab_tabs']] == ['pattern_scan']
+            assert 'pattern_scan' in [t['id'] for t in c.get('/api/v1/auth/session').json()['lab_tabs']]    # beside other lab tabs (screener2)
         page = c.get('/pattern_scan-app/')
         assert page.status_code == 200 and 'Pattern Scan frame' in page.text
         # the Watchlist's policy: no inline script, the bucket only for the logo list (the Terminal's issuer logos)
@@ -59,13 +59,12 @@ def test_the_page_its_policy_and_its_stage(settings, store, frame):
         assert csp == main.WATCHLIST_CSP and "script-src 'self';" in csp and 'connect-src' in csp
         asset = c.get('/pattern_scan-app/assets/probe-1.js')
         assert asset.status_code == 200 and asset.headers['cache-control'] == ('private' if LAB else 'public') + ', max-age=31536000, immutable'
-    if LAB:
-        live = dataclasses.replace(live_of(settings), environment='local')
-        with TestClient(create_app(live, store, FakeOrc())) as c:
-            sign_in_admin(c, store)                                                 # '*' past the second factor
-            assert c.get('/pattern_scan-app/').status_code == 404                  # never on the live site, '*' included
-            assert c.get('/pattern_scan').status_code == 404
-            assert c.get('/api/v1/auth/session').json()['lab_tabs'] == []
+    live = dataclasses.replace(live_of(settings), environment='local')
+    with TestClient(create_app(live, store, FakeOrc())) as c:
+        sign_in_admin(c, store)                                                     # '*' past the second factor
+        want = 404 if LAB else 200                                                  # a lab tab never on the live site, '*' included
+        assert c.get('/pattern_scan-app/').status_code == want and c.get('/pattern_scan').status_code == want
+        assert c.get('/api/v1/auth/session').json()['lab_tabs'] == []
 
 
 def test_the_tab_is_declared_and_not_named_in_the_shell():
@@ -75,9 +74,9 @@ def test_the_tab_is_declared_and_not_named_in_the_shell():
     page = (main.STATIC / 'index.html').read_text() + (main.STATIC / 'edge-app.js').read_text()
     labels = (main.STATIC / 'edge-labels.js').read_text()
     if not LAB:
-        assert '"pattern_scan"' in labels and '"pattern_scan"' in page
+        assert 'pattern_scan: { nav:"Pattern Scan", frameTitle:"Pattern Scan" }' in labels and '[EdgeLabels.pattern_scan.nav, "pattern_scan"]' in page
         return
-    assert lab_tabs.CURRENT.tabs == [{'id': 'pattern_scan', 'label': 'Pattern Scan', 'icon': [
+    assert [t for t in lab_tabs.CURRENT.tabs if t['id'] == 'pattern_scan'] == [{'id': 'pattern_scan', 'label': 'Pattern Scan', 'icon': [
         'M3.5 20h17', 'M5 16.5 9.5 5.5', 'M9.5 5.5l9 3.5M9.5 10.5l9 3.5', 'M17 16.5l3-3']}]
     for text in (page, labels):
         assert 'pattern_scan' not in text and 'Pattern Scan' not in text
@@ -104,7 +103,11 @@ def test_the_shell_opens_the_pattern_scan_frame(settings, store, frame):
                 tabs = page.locator('.side-nav > button[class*="nav-"]')
                 tabs.first.wait_for()
                 labels = [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())]
-                assert labels[-1] == 'Pattern Scan', labels
+                last = [t['label'] for t in lab_tabs.CURRENT.tabs]
+                assert labels[-len(last):] == last and 'Pattern Scan' in labels, labels      # the lab tabs last, as declared
+                # released (EXEC-LIVE-PARITY stage 3): the beta's admin keeps the order the rail had
+                order = [x for x in ('Alerts', 'Pattern Scan', 'New Screener', *last) if x in labels]     # a page whose data is not set up here is left out
+                assert LAB or labels[-len(order):] == order, labels
                 assert page.locator('.side-nav button.nav-pattern_scan svg').count() == 1          # its icon is drawn
                 page.locator('.side-nav button.nav-pattern_scan').click()
                 page.wait_for_url(local.origin + '/pattern_scan')

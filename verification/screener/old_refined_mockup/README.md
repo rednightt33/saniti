@@ -132,3 +132,22 @@ header's Export button: "tanpa tombole export ini, tidak perlu ada".
   screen", "Method and sources" and "Send to Backtest" (not available yet): the four are gone with it. "Export CSV" for
   selected rows stays in the table's toolbar, and a saved screen is still duplicated in the Saved tab. On the real page the
   same menu holds "Method & sources": if the mockup is applied, its new place is for the user to say.
+
+## The new Screener on this template (2026-12-25)
+
+The user, with the file of option B: "pake template yang ini, coba edit dulu". `node interactive/build.mjs <out.html> --new` builds it from
+the same code (`interactive/new.ts` holds what differs; without `--new` option B is built as before). Made-up data, as option B.
+
+- The list follows every change at once: no Screen now, in the header, the builder's foot or a column's box.
+- No number is typed (the user 2026-12-25: "Untuk length, coba siapkan yang umum saja deh ... Kita buat parameterize saja semua"): lengths, limits,
+  "within", "at least", value a day, price, market cap are lists, in the page and its two windows (`interactive/lists.ts`, one place). Lengths: SMA 5, 10,
+  20, 50, 100, 150, 200; EMA 5, 9, 12, 20, 21, 26, 50, 100, 200; RSI 7, 9, 14, 21, 28; other settings `../param_mockup/gen.py`, or their standard. The
+  values of a limit come from the ready choices of the same measure and the round numbers around them. One chosen broker. The general "Operator…" tool is gone (FL01, which has no
+  condition of its own, still opens on it in the Add window).
+- "Ready choice" in a condition: 702 of the 872 choices of `../param_catalog.json` (`ready.py` writes `ready.json`). The other 170 are filters or
+  sides the page's cards do not hold ("MACD below signal", a band's distance): open, for the build plan.
+- Radar: a filter beside the indices, seven filters with their levels, saved with a screen and named in "Why it passed". It always narrows the list, also under
+  "Any". Its hits here are invented.
+- Checked by its author only: every ready choice runs without an error; every condition of every indicator with the first and last value of each of its lists
+  (1,169 conditions, 2,064 picks, 0 refused); no number or date field in the page, Add a condition or More filters; Radar, saving, the Add window, 1384, 1152 and 390 px;
+  option B's own 22 steps on its build. `slop_probe`: the kinds option B already has (KS-01, KS-06, KS-36), and on a phone the mockup's own strip on two lines.

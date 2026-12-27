@@ -22,7 +22,7 @@ export function eventWords([a, d, role]: [string, string, string?]): string {
   return Number.isNaN(t.getTime()) ? name : `${name} ${t.getUTCDate()} ${MON[t.getUTCMonth()]}`;
 }
 
-const call = savedClient('/api/v1/watchlist', 'list');
+const call = savedClient('/api/v1/watchlist', 'list', 'watchlist.view');
 export const watchlistApi = {
   lists: () => call<{ lists: WList[]; limits: WLimit[] }>('GET', '/lists'),
   create: (name: string, tickers: string[] = []) => call<{ list: WList }>('POST', '/lists', { name, tickers }),

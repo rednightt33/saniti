@@ -18,8 +18,10 @@ import { describe, expect, it } from 'vitest';
 import { ROOT, pageEntries, pages, reachable } from '../../../shared/import-walk.mjs';
 import { EDGE_BFF, REGISTRIES, RELEASES, filtered, labAlias, readStages } from '../../../shared/release-filter.mjs';
 
-/** JSON files a public entry reaches that are not registries, each with why it names no item (none today). */
-const NAMES_NO_ITEM = {};
+/** JSON files a public entry reaches that are not registries, each with why it names no item. */
+const NAMES_NO_ITEM = {
+  'screener2/src/public.json': 'the filter bar a new screen starts with and the names of two ready-made screens, which the page looks up in the list the server hands it',
+};
 const ITEMS = JSON.parse(fs.readFileSync(RELEASES, 'utf8')).items;
 const COVERED = new Set(REGISTRIES.map(r => r.file));
 const entriesOf = edge => pages(edge).flatMap(page => pageEntries(page, { edge, aliases: labAlias({ lab: false }) }));

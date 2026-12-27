@@ -131,12 +131,12 @@ subtraction. It resumes, waits for a new token after a 401, and lets a running S
 A stock whose trades all have one aggressor side has no row for the other side in `top-stock`, so the full-day file's `foreign_value` is blank there
 although foreigners may have traded (BRNA and TBMS, 2026-12-23; 0 to 2 stocks a date on four dates): a blank is "not given", never 0.
 The raw trades of 2026-05-06 all carry value 0: a trade's value is then price x lots x 100, the same figure on every other date
-read (ERRORS M1423).
+read (ERRORS M1523).
 The time windows of the date being read are kept in `OUT_DIR_windows/` until it is written, so a stopped date goes on where it was
-(ERRORS M1424).
+(ERRORS M1524).
 The source can answer with an empty list for trades that exist (since 2026-12-27): an empty answer counts only when questions that must
 have trades are answered around it, else the pull waits. A date whose three direct reads cannot be made is not written, its windows
-stay, and a later round checks it from them (ERRORS M1425).
+stay, and a later round checks it from them (ERRORS M1525).
 **Finished 2026-12-27 at 258 dates, 2025-11-27 to 2026-12-23** (the user: "Cukup 258 tanggal", UD820): `running-trade` then answered about
 4 questions a minute, and a date needs about 3,200. 2025-10-01 to 2025-11-26 (41 dates) has no foreign split: "not given", never 0.
 All 258 checked (`check_investor_flow.py`, 330,286 stock-dates): the value differs from the broker table by Rp 1,014,000 at most, in
@@ -154,7 +154,7 @@ Read-only; nothing loaded. `check_investor_flow.py` (16 s) and `check_investor_d
   passive) and domestic buying and selling (total minus foreign) equal it to the rupiah on 124,357 of 124,357 stocks' dates it holds
   (foreign buying Rp 630.40 tn, selling 698.88; domestic 1,210.99 and 1,142.51). Trades equal but for RELF 2026-07-10, lots but
   for 168 dates that differ by one ratio on all sides (the split basis above). Warrants: 28,457 compared, 1 differs
-  (MAPADRCU6A 2026-07-27, domestic selling). Both exceptions are the broker table's own (ERRORS M1422).
+  (MAPADRCU6A 2026-07-27, domestic selling). Both exceptions are the broker table's own (ERRORS M1522).
 - **Not comparable:** 33 stock-dates the broker table lacks (MKNT 14, BUAT 11, ANDA 7, WSKT 1: UD811) and the warrants after 2026-08-31.
 - **No value below 0** in any of the six parts (foreign and domestic, buy, sell and passive; value, lots, trades).
 - **Every trade read again without a filter and sorted here:** 27 of 27 stock-dates, 76,204 trades (24 spread over the dates, 3 large:

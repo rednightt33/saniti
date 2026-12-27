@@ -53,8 +53,8 @@ import type { DayView, Snapshot } from './book.ts';
 import { pack, packedBytes, withTail } from './packed.ts';
 import type { Packed } from './packed.ts';
 import { Demand } from './demand.ts';
-import { LB_CACHE, LB_GZIP_LEVEL, LbRefresher, customAnswer, groupAnswer, groupAsk, inlineLb, lbCustomAsk, lbInThread, lbRange, lbSnapshotBytes } from './leaderboard.ts';
-import type { GroupAsk, LbCustomAsk, LbSnap } from './leaderboard.ts';
+import { LB_CACHE, LB_GZIP_LEVEL, LbRefresher, answerKey, customAnswer, groupAnswer, groupAsk, inlineLb, lbCustomAsk, lbInThread, lbRange, lbSnapshotBytes } from './leaderboard.ts';
+import type { GroupRequest, LbCustomAsk, LbSnap } from './leaderboard.ts';
 
 export const KEY_HEADER = 'x-broker-pnl-worker-key';
 export const OWNER_HEADER = 'x-broker-pnl-owner';
@@ -220,11 +220,11 @@ export function createWorker(d: Deps): Worker {
   }
   /** The answer's JSON without its closing brace (the `cached` tail is added per request), computed and written on the
       event loop: the scheduled work (its slot is held for this only). */
-  async function computeLb(ls: LbSnap, route: 'lb_group' | 'lb_custom', ask: GroupAsk | LbCustomAsk): Promise<Buffer> {
+  async function computeLb(ls: LbSnap, route: 'lb_group' | 'lb_custom', ask: GroupRequest | LbCustomAsk): Promise<Buffer> {
     const t0 = performance.now();
-    const answer = route === 'lb_group' ? groupAnswer(ls, ask as GroupAsk) : customAnswer(ls, ask as LbCustomAsk);
+    const answer = route === 'lb_group' ? groupAnswer(ls, ask as GroupRequest) : customAnswer(ls, ask as LbCustomAsk);
     const text = JSON.stringify(answer);
-    log('info', route === 'lb_group' ? 'leaderboard_group' : 'leaderboard_custom', { key: ask.key, bytes: text.length, ms: Math.round(performance.now() - t0) });
+    log('info', route === 'lb_group' ? 'leaderboard_group' : 'leaderboard_custom', { key: answerKey(ask), bytes: text.length, ms: Math.round(performance.now() - t0) });
     return Buffer.from(text.slice(0, -1));
   }
   /** An answer's head packed once per answer (callers that joined share it), in the thread pool after its slot is free. */
@@ -339,7 +339,7 @@ export function createWorker(d: Deps): Worker {
         const ls = leaderboard.held;
         if (!ls) throw lbNotReady();
         if (route === 'lb_custom') lbRange(ls, (ask as LbCustomAsk).from, (ask as LbCustomAsk).to);   // refused before it waits
-        const key = `${ls.sid} ${route} ${ask.key}`, hit = lbCache.get(key);
+        const key = `${ls.sid} ${route} ${answerKey(ask)}`, hit = lbCache.get(key);
         line.cached = !!hit;
         if (hit) { status = 200; bytes = sendPacked(req, res, hit, tailOf(true)); return }
         const { answer, ...how } = await computed(`lb ${key}`, 'aggregate', owner, () => computeLb(ls, route, ask), res, LB_GZIP_LEVEL);

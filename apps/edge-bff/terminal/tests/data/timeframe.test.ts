@@ -1,6 +1,6 @@
 // EXEC-TERMINAL-WM (user 2026-10-27: weekly and monthly candles from the daily sessions; "G1", "K1").
 import { describe, expect, it } from 'vitest';
-import { aggregateRows, bucketKey, buckets, candleOf, PERIODS_PER_YEAR, monthReturns, slotsAhead } from '../../src/data/timeframe';
+import { aggregateRows, bucketKey, buckets, candleOf, PERIODS_PER_YEAR, monthReturns, monthsApart, slotsAhead } from '../../src/data/timeframe';
 import { onCandles } from '../../src/app/drawings';
 
 const row = (d: string, o: number, h: number, l: number, c: number, v: number | null = 10) => ({ d, o, h, l, c, v });
@@ -63,5 +63,10 @@ describe('what is ahead of the last candle, and calendar months (ERRORS M1098)',
     const r = monthReturns(d, c).map(m => [m.month, m.end, +(m.to / m.from - 1).toFixed(6)]);
     expect(r).toEqual([[8, '2026-09-30', -0.1], [9, '2026-10-01', 0.1]]);
     expect(monthReturns([], [])).toEqual([]);
+  });
+  it('gives a month after a suspension no return: its close before lies months back (ERRORS M1474)', () => {
+    const d = ['2023-04-28', '2023-05-05', '2026-12-23', '2027-01-29'], c = [230, 202, 188, 200];
+    expect(monthReturns(d, c).map(m => [m.month, m.end])).toEqual([[4, '2023-05-05'], [0, '2027-01-29']]);
+    expect([monthsApart('2026-12-23', '2027-01-04'), monthsApart('2023-05-05', '2026-12-23'), monthsApart('2026-12-01', '2026-12-23')]).toEqual([1, 43, 0]);
   });
 });

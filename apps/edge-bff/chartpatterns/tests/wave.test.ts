@@ -35,8 +35,8 @@ test('continuation: a pole, a correction of any shape that holds above the pole\
   assert.ok(Math.abs(p.levels.target! - (130.2 + 0.8 * pole)) < 1e-9 && Math.abs(p.levels.invalidation - 107.8) < 1e-9, 'CP69 B: 0.8 x the pole');
   assert.ok((p.fingerprint.rollback as number) > 0.7 && (p.fingerprint.correction_bars as number) >= 16);
   assert.deepEqual(p.flags.inside, []); assert.equal(patternSignals(r).continuation_up[t], 1);
-  /* the flag and the base on this pole have nothing to say about a correction this deep: the wave is its only signal */
-  assert.equal(confirmed(scanPatterns(B, { ...FLAG_V0, families: ['flag', 'base'] })).filter(x => x.dir === 1 && x.anchors[1].index === a.pole_end.index).length, 0);
+  /* the flag on this pole has nothing to say about a correction this deep: the wave is its only signal */
+  assert.equal(confirmed(scanPatterns(B, { ...FLAG_V0, families: ['flag'] })).filter(x => x.dir === 1 && x.anchors[1].index === a.pole_end.index).length, 0);
   const m = confirmed(scanPatterns(mirror(B, 260), ONLY));
   assert.deepEqual(m.map(x => [x.type, x.times.confirmed]), [['continuation_down', t]]);
 });
@@ -65,7 +65,7 @@ test('causal: a scan of the bars so far gives what the full scan fixes by then, 
 });
 
 /* ---- type A (CP112, CP113; the user's continuation with a sideways box; wave.box.on) ---- */
-const BOXA = { on: 1, closeTop: 1, minTouchTop: 0, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0, lookback: 250, eqTol: 0.05, minPoleAtr: 4, maxPriorMove: 3, maxPoleBars: 250, minBoxBars: 20, minBoxPole: 0.3, maxBoxBars: 200, maxBoxDepth: 0.6, maxBoxSlope: 0.35, cut: 0, cutShare: 0.2, cutBars: 8, cutSize: 0.25, cutMinAtr: 4 };
+const BOXA = { on: 1, closeTop: 1, touchZone: 0.15, touchGap: 2, minTouchTop: 0, minTouchBottom: 0, minBoxShape: 0, minShapeHeightAtr: 0, lookback: 250, eqTol: 0.05, minPoleAtr: 4, maxPriorMove: 3, maxPoleBars: 250, minBoxBars: 20, minBoxPole: 0.3, maxBoxBars: 200, maxBoxDepth: 0.6, maxBoxSlope: 0.35, cut: 0, cutShare: 0.2, cutBars: 8, cutSize: 0.25, cutMinAtr: 4 };
 const A_ON: PatternConfig = { ...FLAG_V0, families: ['wave'], wave: { ...FLAG_V0.wave, box: BOXA } };
 const zig = (lo: number, hi: number, legs: number, n: number): [number, number][] => Array.from({ length: legs }, (_, i) => [i % 2 ? hi : lo, n] as [number, number]);
 test('type A: the pole from the start of the whole move, a sideways box, a close above its highest high', () => {

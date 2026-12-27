@@ -147,10 +147,10 @@ function brokenBox(env: Env, v: View, h1: Pivot) {
   return best;
 }
 /** the zigzag in the box (CP120): the touches of its top and of its bottom over the bars after the pole's top and before
-    u (a bar whose high, or low, comes within sideways.touchZone of the box's height of the line, "candle menyentuh";
-    touches more than sideways.touchGap bars apart count apart, as sideways.ts counts them) */
+    u (a bar whose high, or low, comes within box.touchZone of the box's height of the line, "candle menyentuh";
+    touches more than box.touchGap bars apart count apart; sideways.ts counts its own the same way with its own zone) */
 function touches(env: Env, c: Cand, v: View, u: number) {
-  const a = c.pts[1].x, top = boxTop(c, v, u), low = c.x4 >= 0 ? c.p4 : top, zone = env.config.sideways.touchZone * (top - low), gap = env.config.sideways.touchGap;
+  const a = c.pts[1].x, top = boxTop(c, v, u), low = c.x4 >= 0 ? c.p4 : top, zone = env.config.wave.box.touchZone * (top - low), gap = env.config.wave.box.touchGap;
   let up = 0, down = 0, lu = -Infinity, ld = -Infinity;
   for(let x = a + 1; x < u; x++){
     if(v.hi[x] >= top - zone){ if(x - lu > gap) up++; lu = x }
@@ -348,6 +348,8 @@ function shortReading(env: Env, v: View, sw: Pivot[], m: number, box = boxPole(e
 
 export const wave: Detector = {
   family: 'wave', usesPole: true,
+  /* the box may take over from the short reading on the breakout bar itself: the correction was shown, as the short one */
+  shownFirst: c => c.data.ltf === 1,
   propose(env, v, sw, _t) {
     const m = sw.length;
     if(m < 2 || sw[m - 1].kind !== 'H') return [];
@@ -478,6 +480,13 @@ export const wave: Detector = {
      box of the same top on its own higher line, 69 tops in Strict): of the readings of one top the earliest breakout is
      the pattern, the others name it. A short reading marked potentially of a lower timeframe is that timeframe's own
      and stays beside the main timeframe's box (CP129) */
-  same: (c, env) => `${c.data.ltf === 1 && c.confirmedAt !== null && c.confirmedAt - 1 - c.pts[1].x < env.config.wave.box.minBoxBars ? 'l' : ''}${c.pts[1].x}${c.pts.length > 2 ? ':' + c.pts[2].x : ''}`,   // a continued box (CP117) is the box after a failed breakout: its own signal
+  /* a short reading that ended without a breakout is one of its top's readings whichever is shown, the box or the short one that
+     broke out: it stood beside the latter as a second pattern (check round 2026-12-26, E2-3) */
+  same: (c, env) => {
+    const at = `${c.pts[1].x}${c.pts.length > 2 ? ':' + c.pts[2].x : ''}`;   // a continued box (CP117) is the box after a failed breakout: its own signal
+    if(c.data.ltf !== 1) return at;
+    if(c.confirmedAt === null) return c.outcomeAt === null ? at : [at, 'l' + at];
+    return c.confirmedAt - 1 - c.pts[1].x < env.config.wave.box.minBoxBars ? 'l' + at : at;
+  },
   order: c => c.data.box === 1 ? [0, c.pts[1].x, c.pts.length > 2 ? c.pts[2].x : 0] : c.data.ltf === 1 ? [1, c.firstSeen, -c.pts[0].x] : [c.firstSeen, -c.pts[0].x],
 };

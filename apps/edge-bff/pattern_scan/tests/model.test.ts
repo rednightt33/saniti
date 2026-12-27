@@ -4,10 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import { PATTERN_TYPES } from '../../chartpatterns/src/types.ts';
 import { orderRows } from '../../shared/table-sort.ts';
-import { clearOf,
+import { wibTime, clearOf,
   ALL_TYPES, anchorLabel, cmpKey, COLS, counts, dateTicks, defaultCmp, defaultFilters, FAMS, famN, fitY, fPct, fPrice, fRp, fTimes, geoOf, GLYPH,
   historyBars, homeX, homeY, joined, joinStep, keyLab, keyMin, limits, lineAt, match, ownTarget, parseKey, patOf, PATTERNS, periodOf, placeBox, pname, POLE_BYTES, POLE_CAP, POLE_TARGET_FACTOR,
-  poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, shapeAnchors, SHAPES, shapeN, slotsOf, STG, stageRank, stageTag, stageWord, endOf, TFS, tfPlace, timeAt, type Box, type Poles,
+  poleNear, poleOf, poleOk, poleStep, putPole, readPoles, readRows, shapeAnchors, SHAPES, shapeN, scanLeft, leftWords, waiting, slotsOf, STG, STG_G, stageRank, stageTag, stageWord, endOf, TFS, tfPlace, timeAt, type Box, type Poles,
 } from '../src/model.ts';
 import type { Row } from '../src/types.ts';
 
@@ -18,22 +18,26 @@ const row = (o: Partial<Row> = {}): Row => ({
   anchors: [], lines: [], value20: 5e9, rvol: 1.2, ...o,
 });
 
-describe('the catalogue: the engine\'s 36 types as 18 shapes in 7 families', () => {
+describe('the catalogue: the engine\'s 32 types as 16 shapes in 6 families', () => {
   it('names every type of the engine once, each shape with its up and its down type', () => {
     expect(PATTERNS.map(p => p.k).sort()).toEqual([...PATTERN_TYPES].sort());
-    expect(SHAPES.length).toBe(18); expect(FAMS.length).toBe(7);
-    expect(new Set(SHAPES.map(s => s.f))).toEqual(new Set([0, 1, 2, 3, 4, 5, 6]));
+    expect(SHAPES.length).toBe(16); expect(FAMS.length).toBe(6);
+    expect(new Set(SHAPES.map(s => s.f))).toEqual(new Set([0, 1, 2, 3, 4, 5]));
     for (const s of SHAPES) expect(GLYPH[s.s], s.s).toBeTruthy();
-    expect(PATTERNS.filter(p => p.d === 1).length).toBe(18);
+    expect(PATTERNS.filter(p => p.d === 1).length).toBe(16);
+  });
+  it('the Base kinds are gone from the catalogue (the user 2026-12-25, "hapus base", CP217); a row of one stored by an older engine is not shown', () => {
+    expect([...SHAPES.map(s => s.n), ...FAMS].filter(n => /base/i.test(n))).toEqual([]);
+    expect(match(row({ type: 'rally_base_rally' }), defaultFilters())).toBe(false); expect(match(row(), defaultFilters())).toBe(true);
   });
   it('every pattern found is named "Potential …"; a type the catalogue does not know keeps its own words', () => {
-    expect(pname({ type: 'rally_base_drop', dir: -1 })).toBe('Potential Rally-Base-Drop');
+    expect(pname({ type: 'support_breakdown', dir: -1 })).toBe('Potential Support Breakdown');
     expect(pname({ type: 'new_shape_up', dir: 1 })).toBe('Potential New Shape Up');
     expect(patOf('new_shape_up', 1).s).toBe('');
   });
   it('the stage words: "In play" for the engine\'s confirmed (PS-R10, CP67), without an arrow; a closed one by how it ended (CP83)', () => {
     expect(stageWord({ stage: 'confirmed', t_confirmed: '2026-12-01' })).toBe('In play');
-    expect(STG.map(x => x[1])).toEqual(['Active', 'Forming', 'Awaiting', 'In play', 'Every closed', 'Reached', 'Failed', 'Expired', 'Not broken out']);
+    expect(STG.map(x => x[1])).toEqual(['All', 'Active', 'Forming', 'Awaiting', 'In play', 'Closed', 'Reached', 'Failed', 'Expired', 'Not broken out']);
     expect(STG.find(x => x[1] === 'In play')![0]).toBe('confirmed');
     /* a failure or an expiry before any breakout is not a failed or an expired breakout, with or without the worker's kind */
     expect(stageWord({ stage: 'failed', t_confirmed: null })).toBe('Not broken out');
@@ -58,6 +62,13 @@ describe('the catalogue: the engine\'s 36 types as 18 shapes in 7 families', () 
   });
 });
 
+describe('the time of the last screen (ERRORS M1476)', () => {
+  it('is the exchange\'s, whatever the reader\'s clock, past midnight too', () => {
+    expect(wibTime(new Date('2026-12-27T08:00:00Z'))).toBe('Sun 27 Dec 15:00 WIB');
+    expect(wibTime(new Date('2026-12-27T17:05:00Z'))).toBe('Mon 28 Dec 00:05 WIB');
+    expect(wibTime(new Date('x'))).toBe('—');
+  });
+});
 describe('the filters only hide what the screen found', () => {
   const F = defaultFilters();
   it('the default shows the active stages of every timeframe, pattern and direction', () => {
@@ -74,6 +85,26 @@ describe('the filters only hide what the screen found', () => {
     expect(pick('closed')).toHaveLength(5); expect(pick('act')).toHaveLength(0);
     expect(endOf(row({ stage: 'failed', t_confirmed: '2026-12-01', end_kind: 'no_breakout' }))).toBe('no_breakout');   // the worker's kind wins
   });
+  it('the page opens on patterns of 1B a day or more, a stock without a figure left out (CP245)', () => {
+    expect(F.liq).toBe('1b'); expect(match(row({ value20: 1e9 }), F)).toBe(true); expect(match(row({ value20: 9.9e8 }), F)).toBe(false); expect(match(row({ value20: null }), F)).toBe(false);
+  });
+  it('how long a running screen still takes, from the pace of the timeframes not finished (CP246)', () => {
+    expect(scanLeft([])).toBe(null); expect(scanLeft([{ t: 0, by: { '1D': 0 } }, { t: 20000, by: { '1D': 0 } }])).toBe(null);
+    // one timeframe at 1% a second, half done: 50 s; two sharing the worker's time: what each would need, halved over the two
+    expect(scanLeft([{ t: 0, by: { '1D': 0.3 } }, { t: 20000, by: { '1D': 0.5 } }])).toBeCloseTo(50000, 0);
+    expect(scanLeft([{ t: 0, by: { '1D': 1, '4h': 0, '1h': 0 } }, { t: 10000, by: { '1D': 1, '4h': 0.1, '1h': 0.05 } }])).toBeCloseTo((90000 + 190000) / 2, 0);
+    expect([null, 20000, 61000].map(x => leftWords(x))).toEqual(['Reading prices…', 'Under 1 min left', 'About 2 min left']);
+    // 1h and 15m have not begun while 4h goes on: the time of 4h, and what comes after it (B8-F1); nothing begun, or one that stands still: not known
+    const by = { '1D': 1, '4h': 0.6, '1h': 0, '15m': 0 } as const;
+    expect(scanLeft([{ t: 0, by: { '1D': 1, '4h': 0.4, '1h': 0, '15m': 0 } }, { t: 20000, by }])).toBeCloseTo(40000, 0); expect(waiting(by)).toEqual(['1h', '15m']);
+    expect(leftWords(40000, waiting(by), ['4h'])).toBe('4h: under 1 min, then 1h and 15m'); expect(waiting({ '1D': 0, '4h': 0 })).toEqual([]);
+    expect(scanLeft([{ t: 0, by }, { t: 20000, by }])).toBe(null);
+  });
+  it('a stage alone, its group, or all: every pattern is in exactly one stage, one group and in All (CP245)', () => {
+    const ends = [row({ stage: 'forming' }), row({ stage: 'awaiting' }), row({ stage: 'confirmed', t_confirmed: '2026-12-01' }), row({ stage: 'reached', t_confirmed: '2026-12-01' }), row({ stage: 'failed', t_confirmed: '2026-12-01' }), row({ stage: 'expired', t_confirmed: '2026-12-01' }), row({ stage: 'failed', t_confirmed: null })];
+    const n = (st: string) => ends.filter(r => match(r, { ...F, st })).length;
+    expect(n('all')).toBe(7); expect(STG_G.map(g => [n(g.k), g.in.reduce((a, [k]) => a + n(k), 0)])).toEqual([[3, 3], [4, 4]]); expect(STG_G.every(g => g.in.every(([k]) => n(k) === 1))).toBe(true);
+  });
   it('quality, liquidity, volume, sector, distance, target and search', () => {
     expect(match(row({ textbook: true }), F)).toBe(true); expect(match(row(), F)).toBe(true);   // CP95: Textbook is a mark, no filter
     expect(match(row({ value20: 5e9 }), { ...F, liq: '10b' })).toBe(false); expect(match(row({ value20: null }), { ...F, liq: '1b' })).toBe(false);
@@ -88,11 +119,18 @@ describe('the filters only hide what the screen found', () => {
     const G = { ...F, tf: '4h' as const, pats: new Set(['double_top']), dir: 'bear' };
     expect(match(row(), G)).toBe(false); expect(match(row(), G, { noTf: true, noPat: true, noDir: true })).toBe(true);
   });
+  it('CP253 (1): a family counts the types chosen of it, all of them while none is; so a lit count is the rows the list shows', () => {
+    const c = new Map([['cup_and_handle|4h', 9], ['cup_breakout|4h', 14], ['cup_short_handle|4h', 8], ['inverted_cup_short_handle|4h', 3]]), f = FAMS.indexOf('Cup');
+    expect(f).toBeGreaterThan(-1); expect(famN(c, f, '4h', 1)).toBe(31);
+    expect(famN(c, f, '4h', 1, new Set(['cup_short_handle']))).toBe(8); expect(famN(c, f, '4h', 1, new Set(['cup_short_handle', 'cup_breakout']))).toBe(22);
+    expect(famN(c, f, '4h', -1, new Set(['cup_short_handle']))).toBe(3);            // none of this way chosen: what the filter leaves out
+    expect(famN(c, f, '4h', 1, new Set(['double_top']))).toBe(31);
+  });
   it('the heatmap counts by type and timeframe, a family as the sum of its shapes', () => {
     const c = counts([row(), row({ id: 'b' }), row({ type: 'bearish_pennant', dir: -1 }), row({ tf: '4h' })]);
     const flag = SHAPES.find(s => s.s === 'flag')!;
     expect(shapeN(c, flag, '1D', 1)).toBe(2); expect(famN(c, 0, '1D', -1)).toBe(1); expect(famN(c, 0, '4h', 1)).toBe(1);
-    expect(ALL_TYPES().size).toBe(36);
+    expect(ALL_TYPES().size).toBe(32);
   });
 });
 

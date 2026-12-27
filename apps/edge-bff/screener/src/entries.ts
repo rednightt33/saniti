@@ -318,10 +318,10 @@ function metricEntry(m: CatalogMetric, kind: 'metric' | 'fundamental', indicator
    the output's kind takes (the operators block's not_on, OPERATORS.md section 4), and the universal operators. Nothing
    here names an indicator: every rule is read from the catalog's parameters, outputs, kinds and depth. ------------ */
 
-/** An int parameter that counts sessions read back (a window, a baseline, the recent sessions; its label or key says
-    days, sessions or window): the indicator's depth grows with it, one session per session (K1; the core's depth probe
+/** An int parameter that counts sessions read back (a window, a baseline, a length, a look-back, the recent sessions; its label or
+    key says so): the indicator's depth grows with it, one session per session (K1; the core's depth probe
     gives exactly that for every such parameter of the registry the indicator reads at that setup). */
-const SESSION_PARAM = /\b(days?|sessions?|window|baseline|recent)\b/i;
+const SESSION_PARAM = /\b(days?|sessions?|candles|window|baseline|length|look-?back|recent)\b/i;
 /** The kinds whose values are whole numbers, where "=" and "!=" apply (K7, user 2026-11-07: a day count, a 0/1 signal,
     a broker count): the operators block's own `whole` flag on a type where the catalog gives one, else these. */
 const WHOLE_KINDS: readonly string[] = ['D', 'F', 'B'];
@@ -442,26 +442,30 @@ export function flowOutputs(e: Entry, params: ParamMap = defaultParams(e)): Flow
     defaults (the worker's own figure), plus the change of each session-count parameter, which a select, a capped
     baseline or a run limit can make wrong; null when the catalog does not know it. The worker is the one authority
     (its refusal LIMIT_EXCEEDED broker_depth is shown on the card that reads too far): the page never refuses by it. */
-export function flowOwnDepth(e: Entry, params: ParamMap = defaultParams(e)): number | null {
+export function flowOwnDepth(e: Entry, params: ParamMap = defaultParams(e), output?: string): number | null {
   const f = e.flow; if (!f || typeof f.depth !== 'number') return null;
   // EXEC-FL-SD-REF: with a Reference line chosen (a reference condition) the card reads its reference test, whose sessions at
   // the defaults the catalog gives per choice (ref_depth); a number shown only with another choice reads nothing
   const line = e.params.find(p => p.key === 'ref'), rd = line ? f.ref_depth?.[String(params[line.key] ?? line.default)] : undefined;
   let d = typeof rd === 'number' ? rd : f.depth;
+  // an output that reads another number of sessions than the entry's own (ERRORS M1493; the core's flowmetrics.ts OutputDepth, a module this page never
+  // imports); a reference test by the output it tests
+  const own = output && (f as { output_depth?: Record<string, number> }).output_depth?.[f.outputs.find(o => o.key === output)?.ref?.of ?? output];
+  if (typeof own === 'number') d += own - f.depth;
   for (const p of e.params) if (p.sessions && whenHolds(p, params, e.params)) { const v = params[p.key], d0 = p.default; if (typeof v === 'number' && Number.isFinite(v) && typeof d0 === 'number') d += v - d0 }
   return Math.max(1, d);
 }
 /** The sessions an operator and its test may still read on a flow series at this setup (K1, OPERATORS.md section 3:
     the indicator's own sessions plus the operator's N, length or within are at most the loaded broker sessions), as a
     hint (flowOwnDepth); null when not known or not a flow entry. */
-export function flowBudget(e: Entry, params: ParamMap = defaultParams(e)): number | null {
-  const own = flowOwnDepth(e, params);
+export function flowBudget(e: Entry, params: ParamMap = defaultParams(e), output?: string): number | null {
+  const own = flowOwnDepth(e, params, output);
   return own == null || !e.flow ? null : e.flow.sessions - own;
 }
 /** The sessions left at the catalog's own setup, where the depth is the worker's figure: what the page may leave out of
     its lists (a measure or a test over sessions that cannot fit); null at any other setup (the worker judges it). */
-export function flowExactBudget(e: Entry, params: ParamMap = defaultParams(e)): number | null {
-  return e.flow && e.params.every(p => isDefP(p, params[p.key])) ? flowBudget(e, params) : null;
+export function flowExactBudget(e: Entry, params: ParamMap = defaultParams(e), output?: string): number | null {
+  return e.flow && e.params.every(p => isDefP(p, params[p.key])) ? flowBudget(e, params, output) : null;
 }
 /** The broker sessions the Screener holds: the hard maximum of a session field on a flow series (none fits beyond it). */
 export const flowSessions = (e: Entry): number | null => e.flow ? e.flow.sessions : null;
@@ -474,7 +478,7 @@ export const flowWords = (e: Entry): string => FLOW_DATA_WORDS[flowDataOfEntry(e
     no room for a Reference line or a cross, at a baseline of 30 it has. The words name the numbers to lower. */
 export function optOff(e: Entry, o: Opt, params: ParamMap = defaultParams(e)): string | undefined {
   if (o.disabled || !o.reads || !e.flow) return o.disabled;
-  const at = withPins(e, params, o.key), own = flowOwnDepth(e, at), S0 = e.flow.sessions;
+  const at = withPins(e, params, o.key), own = flowOwnDepth(e, at, o.output), S0 = e.flow.sessions;
   if (own == null || own + o.reads.more <= S0) return undefined;
   const lower = shownParams(e, at, o.output ? [o.output] : []).filter(p => p.sessions && typeof at[p.key] === 'number' && (at[p.key] as number) > (p.min ?? 1)).map(p => p.label || p.key);
   return `The Screener holds the last ${S0} sessions of ${flowWords(e)} and ${e.label}${o.reads.what ? ` ${o.reads.what}` : ''} reads ${own + o.reads.more} at these settings, more than it holds, so this condition is not offered${lower.length ? ` until ${lower.join(' or ')} is lower` : ''}.`;
@@ -505,7 +509,7 @@ function flowEntry(m: CatalogMetric, cat: CatalogResponse): Entry {
   const f = m.flow!, w = cat.data.broker_window ?? null, ops = cat.operators;
   const base: Entry = { ...metricEntry(m, 'metric', cat.indicators), params:flowParamsOf(f, w), flow:f, window:w, opts:[], ...(ops ? { ops } : {}),
     ...(f.collections?.length ? { collections:f.collections } : {}) };
-  const budget = flowBudget(base), outs = flowOutputs(base), multi = outs.filter(o => !o.ref).length > 1;
+  const outs = flowOutputs(base), multi = outs.filter(o => !o.ref).length > 1;
   const opts: Opt[] = [];
   for (const o of outs) {
     if (o.ref) continue;                   // a reference test is read through its own conditions (below)
@@ -547,8 +551,10 @@ function flowEntry(m: CatalogMetric, cat: CatalogResponse): Entry {
   const params = base.params.map(p => opts.some(o => o.pin && p.key in o.pin) ? { ...p, pinned:true } : p);
   // the entry opens on its own conditions, never on a Reference line's (an entry with none of its own opens on the operator)
   const first = opts.find(x => !x.pin && outs.find(o => o.key === x.output)?.drawn) ?? opts.find(x => !x.pin);
+  // "within" opens on what every cross that is offered has room for
+  const within = Math.min(5, ...opts.filter(o => o.within && !optOff(base, o)).map(o => flowBudget(base, undefined, o.output) ?? 5));
   const usable = opts.length > 0 || (!!ops && outs.some(o => o.drawn));
-  return { ...base, params, opts, def:{ opt:first?.key || '', value:0, value2:'', within:budget == null ? 5 : Math.max(1, Math.min(5, budget)) },
+  return { ...base, params, opts, def:{ opt:first?.key || '', value:0, value2:'', within },
     ...(base.available && !usable ? { available:false, availability:'REQUIRES_DATA' as Availability, reason:'No test is offered on this flow indicator here yet.' } : {}) };
 }
 

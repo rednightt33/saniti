@@ -12,8 +12,26 @@ describe('price decimals derived from the data', () => {
     expect(priceDecimals([0.1 + 0.2, 7123.45 * 1])).toBe(2);
     expect(priceDecimals([NaN, Infinity, 50])).toBe(0);
   });
-  it('a price with more decimals than the cap keeps the cap', () => {
-    expect(priceDecimals([1 / 3], 4)).toBe(4);
+  it('a price of 1 and more with more decimals than the cap keeps the cap', () => {
+    expect(priceDecimals([10 / 3], 4)).toBe(4);
+    expect(priceDecimals([2.3456, 2.35], 2)).toBe(2);
+  });
+  /* ERRORS M1130: the cap is for prices of 1 and more; below 1 the price's own decimals, at most 6 significant digits */
+  it('a price below 1 takes the decimals it is written with, whatever the cap of a share', () => {
+    expect(priceDecimals([0.00000412, 0.00000398], 2)).toBe(8);        // a coin at 0.000004 wrote 0.00
+    expect(priceDecimals([0.12345, 0.1201], 2)).toBe(5);
+    expect(priceDecimals([0.5, 1320], 2)).toBe(1);
+    expect(priceText(0.00000412, priceDecimals([0.00000412], 2))).toBe('0.00000412');
+  });
+  it('a price below 0.000001 is not "written exactly" by 0', () => {
+    expect(priceDecimals([4.1e-7, 3.9e-7], 2)).toBe(8);                // read 0 decimals: the rounding test saw 0
+    expect(priceDecimals([1.25e-10], 2)).toBe(12);
+    expect(priceDecimals([0, 50], 2)).toBe(0);                         // a price of 0 itself needs none
+  });
+  it('below 1 the most is six significant digits', () => {
+    expect(priceDecimals([1 / 3], 4)).toBe(6);
+    expect(priceDecimals([0.000001234567891], 2)).toBe(11);
+    expect(barDecimals([{ open:0.00000412, high:0.0000042, low:0.0000041, close:0.00000415 }], 2)).toBe(8);
   });
   it('an index feed with three decimals is capped at two for a share or an index (reviewer 2: IHSG 4,904.287)', () => {
     expect(barDecimals([{ open:4904.287, high:4910.5, low:4890.114, close:4904.287 }], 2)).toBe(2);

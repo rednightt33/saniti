@@ -155,6 +155,8 @@ window.EdgeLabels = {
   backtest: { nav:"Backtest", frameTitle:"Backtest" },
   // EXEC-SCREENER (report FRONTEND INTEGRATION 9.7): the Screener tab next to Backtest
   screener: { nav:"Screener", frameTitle:"Stock screener" },
+  // EXEC-LIVE-PARITY stage 2: beside the current one on the beta; alone on the live site it is named Screener (static/edge-app.js pagesNav)
+  screener2: { nav:"New Screener", frameTitle:"Market screener" },
   // EXEC-RADAR R7 (user 2026-11-14: "A1 S8 ikut, dan halaman tetap bernama Radar"): the Radar tab after Screener
   radar: { nav:"Radar", frameTitle:"Radar" },
   // EXEC-OVERVIEW O4 (decision 7, 2026-11-15): the Overview tab, first in the rail
@@ -166,8 +168,10 @@ window.EdgeLabels = {
   "corp_actions": { nav:"Corporate Actions", frameTitle:"Corporate actions" },
   // EXEC-BROKER-PNL P4 (the user's go 2026-12-05: "setuju UD126, go P0 sampai P6"): after Corporate Actions
   "broker_pnl": { nav:"Broker P&L", frameTitle:"Broker P&L" },
-  // EXEC-LEADERBOARD (the user's go 2026-12-07: "mulai build Leaderboard"): after Broker P&L, the beta only
+  // EXEC-LEADERBOARD (the user's go 2026-12-07: "mulai build Leaderboard"): after Broker P&L
   leaderboard: { nav:"Leaderboard", frameTitle:"Leaderboard" },
+  // EXEC-CHART-PATTERNS F3, released by EXEC-LIVE-PARITY stage 3
+  pattern_scan: { nav:"Pattern Scan", frameTitle:"Pattern Scan" },
   alerts: { nav:"Alerts", frameTitle:"Alerts" },                 // EXEC-TERMINAL-ALERTS A8
   // EXEC-WATCHLIST L5 (user go 2026-11-16): the Watchlist tab, after Overview in the rail (after Sector Analysis since
   // EXEC-SECTOR-ANALYSIS)
@@ -187,7 +191,7 @@ window.EdgeLabels = {
   workspace: { strip:"Open pages", add:"New tab (Alt+T)", newTab:"New tab", close:"Close {name}", pinned:"pinned",
     menuDuplicate:"Duplicate", menuPin:"Pin", menuUnpin:"Unpin", menuRefresh:"Refresh", menuClose:"Close",
     tabsCount:"{n} tabs", duplicated:"Duplicated", refreshed:"Refreshed", full:"{n} tabs are open. Close one to open another.",
-    heading:"Open in this tab", placeholder:"Type a ticker or a page: BBCA, radar, backtest", searchLabel:"Ticker or page",
+    heading:"Open in this tab", placeholder:"Type a ticker or a page: BBCA, radar, screener", searchLabel:"Ticker or page",
     pagesHeading:"Pages", recentHeading:"Recently opened", recentNone:"Pages you open show here.",
     recentOpen:"Open {name} in this tab", noResults:"No ticker or page matches.", noTickers:"No page matches.",
     ago:{ now:"just now", min:"{n} min ago", hour:"{n} h ago", day:"{n} d ago" },
@@ -203,8 +207,8 @@ window.EdgeLabels = {
   // EXEC-TERMINAL-IND-EDIT (user 2026-11-05: "apapun tabnya selalu tulisannya Edge, Sign In, and Monitor. Boleh diganti
   // misalkan Edge, - terminal, backtest, screener"): the browser tab's title on each page
   pages: { loading:"EDGE", signIn:"EDGE — Sign In", monitor:"EDGE — Monitor", terminal:"EDGE — Terminal",
-    backtest:"EDGE — Backtest", screener:"EDGE — Screener", radar:"EDGE — Radar",
-    overview:"EDGE — Overview", sector:"EDGE — Sector Analysis", "corp_actions":"EDGE — Corporate Actions", "broker_pnl":"EDGE — Broker P&L", leaderboard:"EDGE — Leaderboard", watchlist:"EDGE — Watchlist", alerts:"EDGE — Alerts", admin:"EDGE — Admin",
+    backtest:"EDGE — Backtest", screener:"EDGE — Screener", screener2:"EDGE — Screener", radar:"EDGE — Radar",
+    overview:"EDGE — Overview", sector:"EDGE — Sector Analysis", "corp_actions":"EDGE — Corporate Actions", "broker_pnl":"EDGE — Broker P&L", leaderboard:"EDGE — Leaderboard", pattern_scan:"EDGE — Pattern Scan", watchlist:"EDGE — Watchlist", alerts:"EDGE — Alerts", admin:"EDGE — Admin",
     register:"EDGE — Create Account", verify:"EDGE — Enter Code", forgot:"EDGE — Forgot Password",
     reset:"EDGE — New Password", mfa:"EDGE — Authenticator",
     // EXEC-CHART-PATTERNS CP53 B: a lab tab's page; {name} its name, which the server hands with its entry (a lab tab's
@@ -218,28 +222,26 @@ window.EdgeLabels = {
   locked: {
     mark:"Locked",
     guestTitle:"Sign in to open {name}",
-    guestLead:"Without an account EDGE shows part of the Terminal. Sign in to see more, or create an account.",
-    guestLeadClosed:"Without an account EDGE shows part of the Terminal. Sign in to see more; registration opens soon.",
+    // one box and one sentence wherever a visitor is asked to sign in: a page, an example, the Terminal, the mailbox (the user 2026-12-27: "bisa nggak dibuat jadi konsisten?")
+    guestLead:"This needs an EDGE account. Sign in, or create one.",
+    guestLeadClosed:"This needs an EDGE account. Registration opens soon.",
     signIn:"Sign in", register:"Create account",
     upgradeTitle:"{name} is not in your plan",
-    upgradeLead:"Your EDGE plan does not include this yet. Upgrading is coming soon.",
+    upgradeLead:"Your EDGE plan does not include this yet.",
     contact:"Contact us to upgrade:", contactSoon:"How to contact us about upgrading will be shown here soon.",
     close:"Close",
     // Phase 4, the contact-support panel: a visitor's click on the rail's mailbox (an account without support.send gets
     // the upgrade box under features["support.send"])
     supportGuestTitle:"Sign in to contact support",
-    supportGuestLead:"Contact support is for EDGE accounts, so the reply can reach you by email. Sign in to send your message, or create an account.",
-    supportGuestLeadClosed:"Contact support is for EDGE accounts, so the reply can reach you by email. Sign in to send your message; registration opens soon.",
     features:{ "terminal.layouts":"Saved chart layouts", "terminal.presets":"Indicator presets", "terminal.drawings":"Chart drawings", "support.send":"Contact support",
+      // EXEC-LIVE-PARITY stage 2: the new Screener's rights (app/screener2_rights.py)
+      "screener2.run_presets":"Every ready-made screen", "screener2.change_filters":"Your own conditions and filters", "screener2.rows":"All stocks of a screen",
+      "screener2.saved_screens":"More saved screens", "screener2.conditions":"More conditions in a screen",
       // EXEC-SYNC-15DES SY6: several charts in one Terminal (the arrangement button), and more charts than the plan's number
       "terminal.multichart":"Multi-chart", "terminal.charts_max":"More charts at once",
       // 3e: the Terminal's locked data (its lockedPage)
       "terminal.dataset:broker":"Broker data", "terminal.dataset:events":"Corporate actions",
       "terminal.dataset:intraday":"Intraday charts" },
-    // 3e: a tab the principal cannot open (LockedTabPage)
-    tabGuestLead:"{name} needs an EDGE account. Sign in to open it, or create an account.",
-    tabGuestLeadClosed:"{name} needs an EDGE account. Sign in to open it; registration opens soon.",
-    tabUpgradeLead:"Your EDGE plan does not include {name} yet. Upgrading is coming soon.",
     // an account whose plan ended (access.expired_plan): renewing opens the tab again
     tabEndedTitle:"Your plan has ended", tabEndedLead:"Your {plan} plan has ended, so {name} is closed for now. Renew the plan to open it again; your data is kept.",
     contactRenew:"Contact us to renew:",
@@ -269,18 +271,15 @@ window.EdgeLabels = {
   },
   // EXEC-MU-ACCOUNTS 3e, the example mode as the user set it on 2026-11-21 (ERRORS M527; static/edge-app.js
   // ExampleTabPage): a tab the principal cannot open shows its example, a view of one day ({name}: the tab, {date}: the
-  // day of its data); a click on it opens the lock box with these leads (sign in for a visitor, the paywall for an account)
+  // day of its data); a click on it opens the lock box (`locked`: sign in for a visitor, the paywall for an account)
   example: {
-    badge:"Example", loading:"Opening the {name} example…", frameTitle:"{name} example",
-    banner:"{name} with the data of {date}, as a view of that day.", bannerNoDate:"{name}, as a view of one day.",
-    guest:"Sign in to use {name} itself.", guestClosed:"Sign in to use {name} itself; registration opens soon.",
-    account:"Your plan does not include {name} itself yet; upgrading is coming soon.",
+    // the word "example" stands nowhere a person reads (the user 2026-12-27: "seharusnya tidak ada kata-kata example, hapus saja"); the note keeps the day of the data
+    loading:"Opening {name}…", frameTitle:"{name}, the data of one day",
+    banner:"{name} with the data of {date}.", bannerNoDate:"{name} with the data of one day.",
+    guest:"Sign in to use {name}.", guestClosed:"Sign in to use {name}; registration opens soon.",
+    account:"Your plan does not include {name} yet; upgrading is coming soon.",
     // an account whose plan ended (access.expired_plan; the 3e checker 3E-CW-1 on the example too)
-    ended:"Your {plan} plan has ended, so {name} shows this view of one day. Renew the plan to use {name} itself again; your data is kept.",
-    dialogEndedLead:"This is an example of {name}: a view of one day. Your {plan} plan has ended; renew it to use {name} itself again. Your data is kept.",
-    dialogGuestLead:"This is an example of {name}: a view of one day. Sign in to use {name} itself, or create an account.",
-    dialogGuestLeadClosed:"This is an example of {name}: a view of one day. Sign in to use {name} itself; registration opens soon.",
-    dialogUpgradeLead:"This is an example of {name}: a view of one day. Your EDGE plan does not include {name} itself yet. Upgrading is coming soon."
+    ended:"Your {plan} plan has ended, so {name} shows the data of one day. Renew the plan to use {name} again; your data is kept."
   },
   // EXEC-MU-ACCOUNTS Phase 1 (contract section 4; user: English labels): the account pages. A refusal shows the
   // server's own message (error.message); `errors` is the fallback by code when the server sends none.

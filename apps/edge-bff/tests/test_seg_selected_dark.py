@@ -63,6 +63,16 @@ def test_the_shell_mini_tabs():
                      r'\.mini-tabs button\.active\{background:var\(--text\);color:var\(--surface\);box-shadow:none;\}', html)
 
 
+def is_system(sel, body):
+    """the system's own dark rule, as written or repeated for a part of a page (`.oldwin .seg button`, the new Screener's Add
+    window; ERRORS M1197): each selector ends in the system's, and it declares what the system declares, nothing else"""
+    plain = lambda t: re.sub(r'\s+|"', '', t).rstrip(';')
+    rule = plain(dark_rule(SYSTEM.read_text()))
+    ends, says = [x[x.index('.segbutton'):] for x in re.findall(r':root:is\(.*?\)\.segbutton:is\([^)]*\)(?::hover)?', rule)], rule[rule.index('{') + 1:-1]
+    parts = [plain(x) for x in re.split(r',(?![^(]*\))', sel)]
+    return bool(ends) and plain(body) == says and all(p.startswith(':root:is(.dark,[data-theme=dark])') and any(p.endswith(e) for e in ends) for p in parts)
+
+
 def test_no_page_rule_outranks_the_dark_rule():
     """ERRORS M980 (2026-12-18, the overdue RF4 check): the Backtest condition window's own rules for its selected segments
     (`#cw .seg button.on`, `#cw #cwSide button.on`: an id outranks the rule's classes) kept the light raised white in the
@@ -77,7 +87,7 @@ def test_no_page_rule_outranks_the_dark_rule():
             continue
         css = re.sub(r'/\*.*?\*/', '', css_path.read_text(), flags=re.S)
         for sel, body in re.findall(r'([^{}]+)\{([^{}]*)\}', css):
-            if re.search(r'(\.on\b|aria-(pressed|selected|checked)="true")', sel) and re.search(r'background[^;]*!important', body) \
-                    and ':root:is(.dark,[data-theme="dark"]) .seg button:is(' not in sel:
+            if re.search(r'(\.on\b|aria-(pressed|selected|checked)="?true"?)', sel) and re.search(r'background[^;]*!important', body) \
+                    and not is_system(sel, body):
                 contest.append(f'{css_path.relative_to(EDGE)}: {sel.strip()[:80]}')
     assert contest == [], contest

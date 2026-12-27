@@ -2,7 +2,7 @@
    migration of the marks and stamps of the same login), and the account preferences (registry `sync`) are copied to the
    server with GET/PUT /api/v1/preferences (B1b's routes, mocked here). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkUser, identityOf, LAST_LOGIN_KEY, noteIdentity, preferences, sessionClient, SYNC_KEYS, STORAGE } from '../../../shared/edge-session';
+import { checkUser, identityOf, LAST_LOGIN_KEY, mergeById, noteIdentity, preferences, sessionClient, SYNC_KEYS, STORAGE } from '../../../shared/edge-session';
 import { ownCopy, stampCopy } from '../../src/data/drawingsApi';
 
 function memoryStorage() {
@@ -134,6 +134,20 @@ describe('account preferences (contract 4b)', () => {
     local.setItem('scr.last', '{"a":2.5}'); p.note('scr.last');
     await vi.waitFor(() => expect(s.rows.get('scr.last')).toEqual({ value:'{"a":3}', version:5 }));
     expect(local.getItem('scr.last')).toBe('{"a":3}');
+  });
+  it('ERRORS M1261: a list of saved screens written by two devices keeps the screens of both; a deletion on either side holds', async () => {
+    const A = { id:'a', n:1 }, B = { id:'b', n:1 }, C = { id:'c', n:1 }, D = { id:'d', n:1 }, J = JSON.stringify, key = 'scrn.saved';
+    const s = server({ [key]:{ value:J([A, B]), version:1 } }), p = preferences(s, { delayMs:0 });
+    await p.load(); s.rows.set(key, { value:J([C, B]), version:4 });           // the other device added C and took A away
+    local.setItem(key, J([D, A, { ...B, n:2 }])); p.note(key);                 // this one added D and changed B
+    await vi.waitFor(() => expect(s.rows.get(key)).toEqual({ value:J([D, { ...B, n:2 }, C]), version:5 }));
+    expect(local.getItem(key)).toBe(J([D, { ...B, n:2 }, C]));                 // the page reads it from the storage event
+    // a save made while the first is on its way is not lost, nor does it take the other side's place
+    s.rows.set(key, { value:J([C, B, A]), version:9 }); const send = s.send; let once = true;
+    (s as any).send = async (u: string, i: any) => { if (once && i?.method === 'PUT') { once = false; local.setItem(key, J([{ id:'e' }, D, { ...B, n:2 }, C])) } return send(u, i) };
+    local.setItem(key, J([D, { ...B, n:2 }, C, { id:'x' }])); p.note(key);
+    await vi.waitFor(() => expect(JSON.parse(s.rows.get(key)!.value as string).map((x: any) => x.id).sort()).toEqual(['a', 'b', 'c', 'e']));   // D was taken away over there
+    expect(mergeById(null, '{"not":"a list"}', '[]')).toBeNull(); expect(mergeById('[]', J([A]), J([B]))).toBe(J([A, B]));
   });
   it('a change is written a moment later with its version; a 409 takes the server value', async () => {
     const s = server({ 'scr.last':{ value:'{"a":1}', version:1 } });

@@ -5,9 +5,9 @@ foreign flow buy = foreign buying (top-stock, FOREIGN) - foreign buying whose se
 domestic flow = the full-day flow (pull_full_day.py) - foreign flow; it is not stored.
 A date is kept only when: no row of the wrong side or investor; the foreign totals equal the full-day file's foreign_value; every
 result lies between 0 and the stock's flow (value, lots, trades); and three stocks read directly equal the subtraction.
-A window of the day already read is kept in OUT_DIR_windows until its date is written, so a stopped date goes on where it was (M1424).
+A window of the day already read is kept in OUT_DIR_windows until its date is written, so a stopped date goes on where it was (M1524).
 When the source answers no trades by stock, the third check cannot be made: the date is not written, its windows stay, and a later run
-checks it from them (M1425). An empty answer is never believed by itself (ended()).
+checks it from them (M1525). An empty answer is never believed by itself (ended()).
 An expired token is read again from Railway every 5 minutes; a Stockbit round that runs goes first; 3 failed dates in a row stop it."""
 import csv,gzip,json,os,random,shutil,sys,threading,time
 from concurrent.futures import ThreadPoolExecutor
@@ -19,7 +19,7 @@ stat={'req':0,'429':0,'other':0,'empty':0,'out':0,'kept':0}; lock=threading.Lock
 class Expired(Exception): pass
 class Unanswered(Exception): pass
 def rupiah(t):
-    """a trade's value. The source writes 0 on whole dates (2026-05-06, ERRORS M1423); price x lots x 100 is the same figure
+    """a trade's value. The source writes 0 on whole dates (2026-05-06, ERRORS M1523); price x lots x 100 is the same figure
     (3,000 of 3,000 trades of six other dates, 2026-12-26)."""
     v=f(t['value']['raw']) or f(t['price'])*f(t['lot'])*100
     if v<=0: raise RuntimeError(f'a trade without a value and without a price: {t["id"]}')
@@ -38,7 +38,7 @@ def ask(k):
         if c in (400,403) or bad==6: raise RuntimeError(f'raw trades {c} {str(j)[:120]}')
         time.sleep(3*bad)
 def ended(q,d,sym):
-    """the source can answer 200 with an empty list for trades that exist (M1425). An empty answer counts as the end only when the same
+    """the source can answer 200 with an empty list for trades that exist (M1525). An empty answer counts as the end only when the same
     question stays empty four times (ten when the source failed so in the last 10 minutes), each between questions that must have
     trades and were answered. Returns [] or the rows found."""
     out=0

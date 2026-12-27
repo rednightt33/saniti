@@ -45,7 +45,12 @@ CUT = gzip.compress(json.dumps({'ticker': 'BBCA', 'd': ['2025-01-02'], 'c': [970
 PAGE = gzip.compress(json.dumps({'schema': 1, 'dates': ['2026-11-09']}).encode(), mtime=0)
 PAGE_SHA = hashlib.sha256(PAGE).hexdigest()
 QUOTA = {'tickers_per_hour': 60, 'tickers_per_day': 200, 'files_per_hour': 300, 'megabytes_per_day': 500}
-ALL_DATASETS = ['price', 'broker', 'events', 'yield', 'trade_flow', 'intraday', 'reference']
+# the sold plan's own since 20261227_090 (UD954, ERRORS M1508)
+PAID_QUOTA = {**QUOTA, 'files_per_hour': 1500, 'megabytes_per_day': 2000}
+# what a plan holding every data set ({"all": true}) sends from the beta: terminal-api's ids, the lab one included
+# (`assets`, EXEC-CRYPTO-PAGES T2: a lab item is held on the beta by a plan that holds the family; on the live site by
+# nobody, test_the_asset_shelf_is_closed_on_the_live_site_for_everyone_the_administrator_included)
+ALL_DATASETS = ['price', 'broker', 'events', 'yield', 'trade_flow', 'intraday', 'reference', 'assets']
 
 
 class FakeApi:
@@ -207,7 +212,9 @@ def test_the_dataset_and_quota_names_are_terminal_apis_own():
     used = set(re.findall(r"limits\['([a-z_]+)'\]", (TERMINAL_API / 'quota.py').read_text().split('def check(')[1]
                           .split('\ndef ')[0]))
     assert used - {'history_per_hour'} == set(terminal_access.QUOTA)      # history_per_hour keeps the default (CONTRACT)
-    assert terminal_access.DATASET_IDS == terminal_access.DATASETS + ('intraday', 'reference')
+    extra = next(ast.literal_eval(n.value) for n in ast.walk(ast.parse((TERMINAL_API / 'entitlements.py').read_text()))
+                 if isinstance(n, ast.Assign) and any(getattr(t, 'id', None) == 'EXTRA_DATASETS' for t in n.targets))
+    assert terminal_access.DATASET_IDS == terminal_access.DATASETS + extra == terminal_access.DATASETS + ('intraday', 'reference', 'assets')
 
 
 # ---- the header: from the principal only ---------------------------------------------------------------------------
@@ -372,7 +379,7 @@ def test_a_paid_principal_gets_every_ticker_and_dataset(switched_on, store):
             call = terminal_calls()[-1]
             assert call['headers']['x-terminal-proxy-owner'] == user['owner_key']
             assert sent_caps(call) == {'v': 1, 'version': r.headers['x-edge-entitlements'], 'admin': False, 'tickers': '*',
-                                       'datasets': ALL_DATASETS, 'history_days': None, 'quota': QUOTA}
+                                       'datasets': ALL_DATASETS, 'history_days': None, 'quota': PAID_QUOTA}
         # a plan narrowed by an override: refused at once, on the next request. The catalog takes a Terminal limit
         # only once the account's Backtest and Screener are closed, since their workers read every stock (re-check
         # R1-36, user decision 2026-11-19 "2a", migration 20261119_030: the capabilities marked every_stock)
@@ -391,7 +398,7 @@ def test_principal_capped_and_limit_read_the_quota_rows(switched_on, store):
     subscribe(store, user, paid_plan(store))
     app = create_app(switched_on, store, FakeOrc())
     p = owner_principal(switched_on, app.state.auth.accounts, user['owner_key'])
-    for name, value in QUOTA.items():
+    for name, value in PAID_QUOTA.items():
         assert p.limit(f'terminal.{name}') == value and p.capped(f'terminal.{name}', 10 ** 9) == value
     free = owner_principal(switched_on, app.state.auth.accounts, make_user(store, 'fay', 'fay-password')['owner_key'])
     assert terminal_access.capabilities(free)['quota'] == QUOTA
@@ -585,7 +592,13 @@ def test_the_proxy_key_and_the_terminal_headers_live_in_one_builder():
 def test_every_forwarded_get_route_is_known_to_the_check():
     """terminal_access.check refuses a GET it does not know (fail closed); every GET route the proxy forwards is one it
     knows, so a new route regex without its check is a failing request, not an open one."""
-    alternatives = main.TERMINAL_ROUTES['GET'].pattern.split('|')
+    # the routes are the pattern's alternatives at its top level (a ticker's own two forms are a group inside one)
+    pattern, alternatives, depth, start = main.TERMINAL_ROUTES['GET'].pattern, [], 0, 0
+    for k, ch in enumerate(pattern):
+        depth += (ch == '(') - (ch == ')')
+        if ch == '|' and depth == 0:
+            alternatives.append(pattern[start:k]); start = k + 1
+    alternatives.append(pattern[start:])
     heads = {a.split('/')[0] for a in alternatives if '/' in a}
     assert heads == {'manifest', 'reference', 'history', 'logo', 'cut'}, heads
     assert main.TERMINAL_ROUTES['POST'].pattern == 'files|bundle'
@@ -604,7 +617,7 @@ def test_every_forwarded_get_route_is_known_to_the_check():
 
 # ---- the migration -------------------------------------------------------------------------------------------------
 
-def test_the_quota_migration_holds_d6s_numbers_for_paid_and_free(store):
+def test_the_quota_rows_hold_ud954s_numbers_for_paid_and_d6s_for_free(store):
     rows = db(store, '''SELECT p.plan_key, pc.capability_key, pc.value, c.kind, c.unit, c.display_name
         FROM edge_bff.plan_capabilities pc JOIN edge_bff.capabilities c USING (capability_key)
         JOIN edge_bff.plans p USING (plan_key) WHERE pc.capability_key LIKE 'terminal.%%_per_%%' ''')
@@ -612,7 +625,7 @@ def test_the_quota_migration_holds_d6s_numbers_for_paid_and_free(store):
     for r in rows:
         assert r['kind'] == 'limit' and r['unit'] and r['display_name'], r
         by_plan.setdefault(r['plan_key'], {})[r['capability_key'].removeprefix('terminal.')] = r['value']
-    assert by_plan == {paid_plan(store): QUOTA, db(store, 'SELECT plan_key FROM edge_bff.plans WHERE is_default')[0]['plan_key']: QUOTA}
+    assert by_plan == {paid_plan(store): PAID_QUOTA, db(store, 'SELECT plan_key FROM edge_bff.plans WHERE is_default')[0]['plan_key']: QUOTA}
     assert not db(store, '''SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'terminal.%%_per_%%'
         AND plan_key IN (SELECT plan_key FROM edge_bff.plan_capabilities WHERE capability_key = '*' AND value = 'true'::jsonb)''')
 
@@ -643,3 +656,66 @@ def test_the_quota_migrations_verify_block_refuses_a_wrong_value(database):
 def db_rows(database):
     with psycopg.connect(database) as conn:
         return conn.execute("SELECT 1 FROM edge_bff.plan_capabilities WHERE capability_key LIKE 'terminal.%_per_%'").fetchall()
+
+
+# ---- EXEC-CRYPTO-PAGES T2: the asset shelf ------------------------------------------------------------------------------
+def test_the_asset_code_and_the_paths_that_carry_it_are_the_instrument_rule():
+    rules = json.loads((ROOT / 'apps/edge-bff/catalog/instrument_codes.json').read_text())
+    assert f'^{terminal_access.ASSET.pattern}$' == rules['asset']
+    assert terminal_access.INSTRUMENT == f"(?:{rules['idx'][1:-1]}|{rules['asset'][1:-1]})"
+    get = main.TERMINAL_ROUTES['GET']
+    for path in ('manifest/CRYPTO:BTC', 'logo/CRYPTO:BTC', 'cut/CRYPTO:BTC/price', 'cut/CRYPTO:BTC/intraday', 'manifest/BBCA', 'logo/BBCA',
+                 'reference/assets', 'reference/asset_logos'):
+        assert get.fullmatch(path), path
+    for path in ('manifest/crypto:BTC', 'logo/CRYPTO:', 'logo/C:BTC', 'logo/CRYPTO:BTC/x', 'manifest/CRYPTO:BTC:X', 'cut/CRYPTO:btc/price',
+                 'logo/CRYPTO/BTC'):
+        assert not get.fullmatch(path), path
+    assert main.TERMINAL_BYTES.fullmatch('cut/CRYPTO:BTC/price') and not main.TERMINAL_BYTES.fullmatch('manifest/CRYPTO:BTC')
+
+
+ASSET_ASKS = [('POST', 'bundle', b'{"ticker":"CRYPTO:BTC","datasets":["price"]}'), ('GET', 'manifest/CRYPTO:BTC', None),
+              ('GET', 'logo/CRYPTO:BTC', None), ('GET', 'cut/CRYPTO:BTC/price', None), ('GET', 'reference/assets', None),
+              ('GET', 'reference/asset_logos', None), ('GET', 'reference/assets/cut', None)]
+
+
+def test_the_asset_shelf_is_closed_on_the_live_site_for_everyone_the_administrator_included(settings):
+    """D4: the data set `assets` is lab. On the live site nobody holds a lab key, and an administrator's request is
+    otherwise forwarded unchanged to a terminal-api that takes its word (admin: every data set): the relay refuses it."""
+    beta = switch_off_principal(settings, settings.owner)
+    live = dataclasses.replace(beta, live=True)
+    assert beta.can('terminal.dataset:assets') and not live.can('terminal.dataset:assets')
+    for method, path, body in ASSET_ASKS:
+        assert terminal_access.check(beta, method, path, httpx.QueryParams(), body) == body       # the beta: unchanged
+        with pytest.raises(terminal_access.Refusal) as e:
+            terminal_access.check(live, method, path, httpx.QueryParams(), body)
+        assert e.value.status == 403 and e.value.code == 'CAPABILITY_REQUIRED' and e.value.details['capability'] == 'terminal.dataset:assets', path
+    # a stock's request on the live site is the administrator's own bytes, as before
+    stock = b'{"ticker": "TLKM",  "datasets": ["broker"], "packs": true}'
+    assert terminal_access.check(live, 'POST', 'bundle', httpx.QueryParams(), stock) == stock
+    for path in ('manifest/TLKM', 'logo/TLKM', 'reference/tickers', 'reference/logos', 'state'):
+        assert terminal_access.check(live, 'GET', path, httpx.QueryParams(), None) is None
+    # a stock's bundle that also asks the asset lists loses those names and nothing else
+    both = b'{"ticker":"TLKM","datasets":["price"],"references":["tickers","assets","logos","asset_logos"]}'
+    assert json.loads(terminal_access.check(live, 'POST', 'bundle', httpx.QueryParams(), both)) == \
+        {'ticker': 'TLKM', 'datasets': ['price'], 'references': ['tickers', 'logos']}
+    assert terminal_access.check(beta, 'POST', 'bundle', httpx.QueryParams(), both) == both
+
+
+def test_an_account_reads_an_asset_only_with_the_data_set_and_the_ticker():
+    without = principal(limits={}, grants={'terminal.dataset': {'ids': ['price', 'reference']}}, kinds={'terminal.dataset': 'items'})
+    assert 'assets' not in terminal_access.capabilities(without)['datasets']
+    for method, path, body in ASSET_ASKS:
+        with pytest.raises(terminal_access.Refusal) as e:
+            terminal_access.check(without, method, path, httpx.QueryParams(), body)
+        assert e.value.details['capability'] == 'terminal.dataset:assets', path
+    held = principal(limits={}, grants={'terminal.dataset': {'ids': ['price', 'assets']}}, kinds={'terminal.dataset': 'items'})
+    assert terminal_access.capabilities(held)['datasets'] == ['price', 'assets']
+    assert json.loads(terminal_access.check(held, 'POST', 'bundle', httpx.QueryParams(), ASSET_ASKS[0][2]))['ticker'] == 'CRYPTO:BTC'
+    # a plan with a ticker list does not hold a code outside it, an asset's included
+    listed = principal(limits={'terminal.tickers': ['BBCA']}, grants={'terminal.dataset': {'ids': ['price', 'assets']}}, kinds={'terminal.dataset': 'items'})
+    with pytest.raises(terminal_access.Refusal) as e:
+        terminal_access.check(listed, 'POST', 'bundle', httpx.QueryParams(), ASSET_ASKS[0][2])
+    assert e.value.details['capability'] == 'terminal.tickers'
+    # the same account on the live site: the lab key is not held there
+    with pytest.raises(terminal_access.Refusal):
+        terminal_access.check(dataclasses.replace(held, live=True), 'POST', 'bundle', httpx.QueryParams(), ASSET_ASKS[0][2])

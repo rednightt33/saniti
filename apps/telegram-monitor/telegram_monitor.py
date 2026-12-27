@@ -80,8 +80,12 @@ ACCOUNT_SOURCE = "EDGE_Account"
 # edge-bff's own secret, as EDGE_Support (EDGE_BFF_SOURCES), and accepted only in the fixed shape
 # parse_alert_worker_health checks: an enumeration, the site, a time and numbers, never free text.
 ALERT_HEALTH_SOURCE = "Alert_Worker_Health"
+# EXEC-SCREENER-SIMPLE (ERRORS M1257: a calculation that failed or could not read its data told nobody): edge-bff's watcher of
+# screener-table's /health (apps/edge-bff/app/table_health.py, the beta's only), opened by edge-bff's own secret and accepted
+# only in the fixed shape parse_screener_table_health checks: an enumeration, the site, a time, a day and numbers.
+SCREENER_TABLE_SOURCE = "Screener_Table_Health"
 # the sources TELEGRAM_SUPPORT_SECRET opens (the secret only edge-bff holds); TELEGRAM_NOTIFY_SECRET opens every other
-EDGE_BFF_SOURCES = frozenset({SUPPORT_SOURCE, ACCOUNT_SOURCE, ALERT_HEALTH_SOURCE})
+EDGE_BFF_SOURCES = frozenset({SUPPORT_SOURCE, ACCOUNT_SOURCE, ALERT_HEALTH_SOURCE, SCREENER_TABLE_SOURCE})
 # EXEC-IDX-REDIS-PILOT tahap 1, 1.6 (user 2026-12-10: "Setuju, D-1 A, D-2 sesuai saran, lanjut tahap 1"; the plan: "candle
 # tutup di Redis dibandingkan dengan price_stock_idx_intraday dan Price_Stock_Indonesia_IDX; selisih dilaporkan ke
 # Telegram"): idx-redis-worker's daily check after the crons and the publisher. Only the worker reads Redis, so the
@@ -95,6 +99,8 @@ PUBLISH_SIGNAL_TABLE = "public.terminal_publish_signal"
 # The daily report of asset-price-cron (EXEC-ASSET-DOOR F3): crypto candles in Postgres-Assets. It never starts the IDX publisher.
 ASSET_DAILY_SOURCE = "Asset_Price_Daily"
 ASSET_LIVE_SOURCE = "Asset_Redis_Live"      # EXEC-ASSET-DOOR F4: asset-redis-worker, only when something is wrong
+ASSET_DERIVATIVES_SOURCE = "Asset_Derivatives_Live"      # EXEC-ASSET-DERIVATIVES: asset-derivative-feed, and asset-redis-worker when it is gone
+ASSET_PUBLISH_SOURCE = "Asset_Publish"      # EXEC-CRYPTO-PAGES (UD706): asset-publisher, only when its hourly run fails, is late, or runs again
 PUBLISH_TRIGGER_SOURCES = PRICE_MONITORING_SOURCES | {STOCKBIT_SOURCE, PUBLISH_REQUEST_SOURCE}
 RAILWAY_API_URL = "https://backboard.railway.com/graphql/v2"
 RUN_NOW_MUTATION = """
@@ -106,7 +112,8 @@ SUPPORTED_SOURCES = PRICE_MONITORING_SOURCES | {"Monitoring_Feature04", STOCKBIT
                                                 CONSENSUS_SOURCE, AUDIT_QUEUE_SOURCE, POSTGRES_RESTART_SOURCE,
                                                 PUBLISH_REQUEST_SOURCE, BASIS_SOURCE, SUPPORT_SOURCE,
                                                 REDIS_CHECK_SOURCE, ACCOUNT_SOURCE, REDIS_WATCH_SOURCE,
-                                                ALERT_HEALTH_SOURCE, ASSET_DAILY_SOURCE, ASSET_LIVE_SOURCE}
+                                                ALERT_HEALTH_SOURCE, SCREENER_TABLE_SOURCE,
+                                                ASSET_DAILY_SOURCE, ASSET_LIVE_SOURCE, ASSET_PUBLISH_SOURCE, ASSET_DERIVATIVES_SOURCE}
 MAX_REQUEST_BYTES = 16_384
 MAX_TELEGRAM_TEXT = 4_000
 JAKARTA_TZ = ZoneInfo("Asia/Jakarta")
@@ -299,6 +306,9 @@ class StockbitUpdateSummary:
     incomplete: tuple[tuple[str, str], ...] = ()
     # EXEC-STOCK-CATALOG: the stock list step's result (stock_lists.run); a FAILED step is a warning of the round
     stock_lists: dict = field(default_factory=dict)
+    # the broker step's own result: `filled` (codes that joined after their dates were loaded, ERRORS M1465) and
+    # `trade_flow` (EXEC-STOCKBIT-FLOW F4; a failure is a warning of the round)
+    broker: dict = field(default_factory=dict)
 
 
 def fetch_stockbit_update_summary(
@@ -328,7 +338,7 @@ def fetch_stockbit_update_summary(
         execution_id=execution_id, mode=str(row[0]), status=str(row[1]), started_at=row[2], finished_at=row[3],
         token_expires_at=row[4], broker_dates=tuple(row[5] or ()), broker_rows=row[6], features=row[7] or {},
         index_result=row[8] or {}, events=row[9] or {}, verify=(row[10] or {}).get("verify") or {},
-        last_error=row[11], incomplete=incomplete, stock_lists=row[12] or {},
+        last_error=row[11], incomplete=incomplete, stock_lists=row[12] or {}, broker=row[10] or {},
     )
 
 
@@ -357,7 +367,7 @@ HEALTH_ID = re.compile(r"^terminal-publish-(manual-)?\d{4}-\d{2}-\d{2}-\d{4}(-sl
 HEALTH_STAGES = {
     "connect": "koneksi database", "start": "persiapan", "plan": "perencanaan", "files": "menulis file data",
     "packs": "menulis paket harga", "intraday": "menulis harga intraday", "xsection": "file Screener", "radar": "file Radar", "overview": "file Overview", "watchlist": "file Watchlist", "sector": "file Sector Analysis", "corp_actions": "file Corporate Actions", "broker_pnl": "file Broker P&L",
-    "leaderboard": "file Leaderboard", "edge_algo": "EDGE algo (anggota dan file per saham)",
+    "leaderboard": "file Leaderboard", "volatile": "batang EDGE Volatile", "edge_algo": "EDGE algo (anggota dan file per saham)",
     "trade_flow": "file trade flow per saham",
     "manifests": "menulis daftar isi",
     "refs": "file referensi", "state": "menulis state.json", "cleanup": "bersih-bersih",
@@ -870,6 +880,7 @@ BASIS_TYPES = {"STOCK_SPLIT": "stock split", "REVERSE_SPLIT": "reverse split", "
                "RIGHT_ISSUE": "rights issue", "STOCK_DIVIDEND": "dividen saham"}
 BASIS_STATUSES = {"terms", "same", "pending", "unresolved"}
 BASIS_MAX_ITEMS = 30
+INTRADAY_ORDER = ("5m", "15m", "1h", "4h")
 
 
 @dataclass(frozen=True)
@@ -881,17 +892,26 @@ class BrokerBasisReport:
     # ERRORS M668: the open price breaks (price_scale_break): ticker, ratio, old through, first seen, ex date, type
     breaks: tuple[tuple[str, float, str, str, str | None, str | None], ...] = ()
     breaks_total: int = 0
+    # ERRORS M1477: the intraday sessions unlike their daily candle: ticker, date, timeframes, scale or bars, daily / intraday
+    intraday: tuple[tuple[str, str, tuple[str, ...], str, float], ...] = ()
+    intraday_total: int = 0
+    # ERRORS M1502: the daily candles that carry a corporate action twice: ticker, date, the factor the price is multiplied by
+    daily: tuple[tuple[str, str, float], ...] = ()
+    daily_total: int = 0
 
 
 def parse_broker_basis(execution_id: str, details: object) -> BrokerBasisReport:
     """terminal-publisher's daily broker basis report, checked field by field; anything else is a ValueError (400)."""
     match = BASIS_ID.fullmatch(execution_id)
     base = {"date", "total", "items"}
-    if not match or not isinstance(details, dict) or set(details) not in (base, base | {"breaks", "breaks_total"}):
+    parts = [k for k in ("breaks", "intraday", "daily") if isinstance(details, dict) and k in details]
+    if not match or not isinstance(details, dict) or set(details) != base | set(parts) | {f"{k}_total" for k in parts}:
         raise ValueError("invalid broker basis report")
     day, total, items = details["date"], details["total"], details["items"]
     breaks = parse_price_breaks(details) if "breaks" in details else ((), 0)
-    least = 0 if breaks[1] else 1                     # a report of price breaks only lists no action (ERRORS M668)
+    intraday = parse_intraday_sessions(details) if "intraday" in details else ((), 0)
+    daily = parse_daily_candles(details) if "daily" in details else ((), 0)
+    least = 0 if breaks[1] or intraday[1] or daily[1] else 1      # a report of price breaks only lists no action (ERRORS M668)
     if day != match.group(1) or isinstance(total, bool) or not isinstance(total, int) or not least <= total <= 100_000:
         raise ValueError("invalid broker basis report")
     if not isinstance(items, list) or not min(total, 1) <= len(items) <= min(total, BASIS_MAX_ITEMS):
@@ -912,7 +932,7 @@ def parse_broker_basis(execution_id: str, details: object) -> BrokerBasisReport:
                 or not (status in ("pending", "unresolved") or price == "raw")):
             raise ValueError("invalid broker basis item")
         out.append((ticker, ex, typ, status, price))
-    return BrokerBasisReport(execution_id, day, total, tuple(out), *breaks)
+    return BrokerBasisReport(execution_id, day, total, tuple(out), *breaks, *intraday, *daily)
 
 
 def _iso_day(value: object) -> bool:
@@ -947,6 +967,44 @@ def parse_price_breaks(details: dict) -> tuple[tuple, int]:
     return tuple(out), count
 
 
+def parse_intraday_sessions(details: dict) -> tuple[tuple, int]:
+    """ERRORS M1477: the intraday sessions unlike their daily candle (another scale, or bars missing), checked field by field."""
+    items, count = details["intraday"], details["intraday_total"]
+    if (isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 100_000
+            or not isinstance(items, list) or not 1 <= len(items) <= min(count, BASIS_MAX_ITEMS)):
+        raise ValueError("invalid intraday sessions")
+    out = []
+    for item in items:
+        if not isinstance(item, dict) or set(item) != {"ticker", "date", "timeframes", "kind", "ratio"}:
+            raise ValueError("invalid intraday session")
+        ticker, day, tfs, kind, ratio = (item[k] for k in ("ticker", "date", "timeframes", "kind", "ratio"))
+        if (not (isinstance(ticker, str) and BASIS_TICKER.fullmatch(ticker)) or not _iso_day(day)
+                or not isinstance(tfs, list) or not tfs or not set(map(str, tfs)) <= set(INTRADAY_ORDER)
+                or kind not in ("scale", "bars") or isinstance(ratio, bool)
+                or not isinstance(ratio, (int, float)) or not math.isfinite(ratio) or ratio <= 0 or ratio == 1):
+            raise ValueError("invalid intraday session")
+        out.append((ticker, day, tuple(sorted(tfs, key=INTRADAY_ORDER.index)), kind, float(ratio)))
+    return tuple(out), count
+
+
+def parse_daily_candles(details: dict) -> tuple[tuple, int]:
+    """ERRORS M1502: the daily candles adjusted twice, checked field by field."""
+    items, count = details["daily"], details["daily_total"]
+    if (isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 100_000
+            or not isinstance(items, list) or not 1 <= len(items) <= min(count, BASIS_MAX_ITEMS)):
+        raise ValueError("invalid daily candles")
+    out = []
+    for item in items:
+        if not isinstance(item, dict) or set(item) != {"ticker", "date", "factor"}:
+            raise ValueError("invalid daily candle")
+        ticker, day, factor = item["ticker"], item["date"], item["factor"]
+        if (not (isinstance(ticker, str) and BASIS_TICKER.fullmatch(ticker)) or not _iso_day(day) or isinstance(factor, bool)
+                or not isinstance(factor, (int, float)) or not math.isfinite(factor) or factor <= 0 or factor == 1):
+            raise ValueError("invalid daily candle")
+        out.append((ticker, day, float(factor)))
+    return tuple(out), count
+
+
 def pack_lines(lines: list[str], max_length: int = MAX_TELEGRAM_TEXT) -> list[str]:
     """Lines packed into messages of at most max_length characters, in order (a line longer than that is cut)."""
     out, cur = [], ""
@@ -969,7 +1027,9 @@ def build_broker_basis_messages(report: BrokerBasisReport, max_length: int = MAX
 def build_broker_basis_message(report: BrokerBasisReport) -> str:
     when = lambda d: datetime.strptime(d, "%Y-%m-%d").strftime("%d %b %Y")
     heads = ([f"{report.total} aksi korporasi perlu perhatian"] if report.total else []) + (
-        [f"{report.breaks_total} patahan harga"] if report.breaks_total else [])
+        [f"{report.breaks_total} patahan harga"] if report.breaks_total else []) + (
+        [f"{report.daily_total} candle harian salah skala"] if report.daily_total else []) + (
+        [f"{report.intraday_total} hari candle intraday tidak cocok"] if report.intraday_total else [])
     lines = [f"⚠️ Basis harga lawan data broker ({when(report.date)}): {'; '.join(heads)}"]
     for ticker, ex, typ, status, price in report.items:
         why = []
@@ -982,15 +1042,29 @@ def build_broker_basis_message(report: BrokerBasisReport) -> str:
         lines.append(f"• {ticker} {BASIS_TYPES[typ]}, ex {when(ex)}: {'; '.join(why)}")
     if report.total > len(report.items):
         lines.append(f"… dan {report.total - len(report.items)} lainnya (log terminal-publisher, event broker_basis).")
+    ratio = lambda r: f"{r:.4f}".rstrip("0").rstrip(".").replace(".", ",")
     if report.breaks:                                      # ERRORS M668: idx-price-cron's check against TradingView
         lines.append("Patahan harga: riwayat harga harian tersimpan beda skala dengan TradingView (perlu tarik ulang):")
-        ratio = lambda r: f"{r:.4f}".rstrip("0").rstrip(".").replace(".", ",")
         for ticker, r, through, since, ex, typ in report.breaks:
             after = f"; sesudah {BASIS_TYPES[typ]} ex {when(ex)}" if ex else ""
             lines.append(f"• {ticker}: harga sampai {when(through)} = TradingView × {ratio(r)}{after}; "
                          f"terlihat sejak {when(since)}")
         if report.breaks_total > len(report.breaks):
             lines.append(f"… dan {report.breaks_total - len(report.breaks)} patahan lainnya (tabel price_scale_break).")
+    if report.daily:                                       # ERRORS M1502: terminal-publisher's check against the exchange's lots
+        lines.append("Candle harian disesuaikan dua kali oleh TradingView (perbaikan: UPDATE_TABLE.md bagian C, langkah 1b):")
+        for ticker, day, factor in report.daily:
+            lines.append(f"• {ticker} {when(day)}: harga seharusnya × {ratio(factor)}")
+        if report.daily_total > len(report.daily):
+            lines.append(f"… dan {report.daily_total - len(report.daily)} candle lainnya (log terminal-publisher, event daily_scale).")
+    if report.intraday:                                    # ERRORS M1477: terminal-publisher's check against the daily candle
+        lines.append("Candle intraday tidak cocok dengan candle hariannya (beda skala: UPDATE_TABLE.md bagian C, langkah 2b):")
+        for ticker, day, tfs, kind, r in report.intraday:
+            why = (f"beda skala, harga harian = intraday × {ratio(r)}" if kind == "scale" else
+                   f"sebagian candle hilang, penutupan harian = intraday × {ratio(r)}")
+            lines.append(f"• {ticker} {when(day)} ({', '.join(tfs)}): {why}")
+        if report.intraday_total > len(report.intraday):
+            lines.append(f"… dan {report.intraday_total - len(report.intraday)} hari lainnya (log terminal-publisher, event intraday_scale).")
     lines.append("Langkah sesudah aksi korporasi: UPDATE_TABLE.md bagian C. Backtest mengosongkan nilai yang belum cocok.")
     return "\n".join(lines)
 
@@ -1251,6 +1325,62 @@ def build_alert_worker_health_message(health: AlertWorkerHealth) -> str:
     return f"✅ Alert worker normal lagi\n{line} {where}"
 
 
+SCREENER_TABLE_ID = re.compile(r"^screener-table-(beta|live)-(failing|down|normal)-(\d{4}-\d{2}-\d{2})-(\d{6})$")
+SCREENER_TABLE_EVENTS = ("failing", "down", "normal")       # apps/edge-bff/app/table_health.py EVENTS
+SCREENER_TABLE_MAX = 10_000_000
+
+
+@dataclass(frozen=True)
+class ScreenerTableHealth:
+    execution_id: str
+    site: str
+    event: str
+    at: datetime
+    table_day: date | None              # the day of the prices the Screener shows now
+    failures: int                       # rounds failed in a row
+    behind_minutes: int                 # how long a newer publication has been waiting
+    unread_minutes: int                 # since when the publication cannot be read
+    minutes: int | None                 # how long the service itself has not answered
+
+
+def parse_screener_table_health(execution_id: str, details: object) -> ScreenerTableHealth:
+    """edge-bff's report of the new Screener's calculation (app/table_health.py details), checked field by field; anything
+    else is a ValueError (400). The id names the site, the event and the time (WIB) the details carry."""
+    match = SCREENER_TABLE_ID.fullmatch(execution_id)
+    keys = ("event", "site", "at", "table_day", "failures", "behind_minutes", "unread_minutes", "minutes")
+    if not match or not isinstance(details, dict) or set(details) != set(keys):
+        raise ValueError("invalid screener table health")
+    event, site, at, day, failures, behind, unread, minutes = (details[k] for k in keys)
+    if (site, event) != match.group(1, 2) or not isinstance(at, str) or at != f"{match.group(3)} {match.group(4)[:2]}:{match.group(4)[2:4]}:{match.group(4)[4:]}":
+        raise ValueError("invalid screener table health")
+    try:
+        when = datetime.strptime(at, "%Y-%m-%d %H:%M:%S").replace(tzinfo=JAKARTA_TZ)
+        table_day = None if day is None else date.fromisoformat(day)
+    except (TypeError, ValueError):
+        raise ValueError("invalid screener table health time") from None
+    whole = lambda v: not isinstance(v, bool) and isinstance(v, int) and 0 <= v <= SCREENER_TABLE_MAX
+    if not (whole(failures) and whole(behind) and whole(unread) and (minutes is None or whole(minutes))) or (event == "down") != (minutes is not None):
+        raise ValueError("invalid screener table health detail")
+    return ScreenerTableHealth(execution_id, site, event, when, table_day, failures, behind, unread, minutes)
+
+
+def build_screener_table_message(health: ScreenerTableHealth) -> str:
+    span = lambda m: f"{m} menit" if m < 120 else f"{round(m / 60)} jam"
+    where = f"Dicek oleh EDGE situs {health.site}, {health.at.strftime('%a %d %b %Y %H:%M')} WIB."
+    shown = f"Screener baru sekarang memakai data {health.table_day.strftime('%a %d %b %Y')}." if health.table_day else "Screener baru belum punya data."
+    if health.event == "down":
+        return (f"🔴 Layanan Screener baru tidak menjawab sejak sekitar {span(health.minutes)}\n"
+                f"Selama itu halaman Screener baru tidak bisa dipakai. {where} Lihat status dan log layanan screener-table di Railway.")
+    if health.event == "normal":
+        return f"✅ Hitungan Screener baru normal lagi\n{shown} {where}"
+    why = ([f"{health.failures} hitungan gagal berturut-turut"] if health.failures else []) + (
+        [f"data terbit yang lebih baru sudah menunggu {span(health.behind_minutes)}"] if health.behind_minutes else []) + (
+        [f"data terbit tidak terbaca sejak {span(health.unread_minutes)}"] if health.unread_minutes >= 15 else [])
+    return (f"⚠️ Hitungan Screener baru bermasalah: {'; '.join(why) or 'layanannya melapor tidak sehat'}\n"
+            f"{shown} Halaman tetap bisa dipakai dengan data itu, dan layanan mencoba lagi sendiri. {where} "
+            "Lihat log layanan screener-table di Railway (ROUND_FAILED, state_unavailable).")
+
+
 LOADER_NAME = re.compile(r"^[a-z][a-z0-9-]{0,63}$")
 
 
@@ -1416,6 +1546,81 @@ def build_asset_live_message(r: AssetLive) -> str:
             f"{d['sockets_open']} dari {d['sockets_planned']}. Worker terus mencoba; Anda dikabari saat datanya masuk lagi.")
 
 
+ASSET_DERIVATIVES_ID = re.compile(r"^asset-derivatives-(binance|readings|database|service)-(silent|resumed)-\d{8}T\d{6}$")
+# what stopped, and what goes on meanwhile
+ASSET_DERIVATIVES_WHAT = {
+    "binance": ("Data futures dari Binance (HAKA/HAKI, likuidasi, funding)", "Candle yang terlewat diisi otomatis; HAKA/HAKI-nya baru lengkap dari arsip Binance besok."),
+    "readings": ("Open interest dan long/short dari TradingView", "Data dari Binance tetap berjalan; angka yang terlewat diisi otomatis."),
+    "database": ("Penyimpanan data futures ke database", "Data ditahan di memori sampai 8 jam dan ditulis begitu database bisa dipakai."),
+    "service": ("Layanan data futures (asset-derivative-feed)", "Tidak ada tanda hidup di Redis. Data sampai 5 hari ke belakang diisi otomatis saat layanan jalan lagi."),
+}
+
+
+@dataclass(frozen=True)
+class AssetDerivatives:
+    execution_id: str
+    details: dict
+
+
+def parse_asset_derivatives(execution_id: str, details: object) -> AssetDerivatives:
+    """The live derivatives stopped or came back: one fixed shape, checked field by field."""
+    name = ASSET_DERIVATIVES_ID.fullmatch(execution_id)
+    if (not name or not isinstance(details, dict) or set(details) != {"event", "what", "at", "silent_s"} or (details["what"], details["event"]) != name.groups()
+            or type(details["silent_s"]) is not int or not 0 <= details["silent_s"] <= 10 ** 9 or not isinstance(details["at"], str) or not ASSET_LIVE_AT.fullmatch(details["at"])):
+        raise ValueError("invalid asset derivatives report")
+    return AssetDerivatives(execution_id, details)
+
+
+def build_asset_derivatives_message(r: AssetDerivatives) -> str:
+    d, (what, meanwhile) = r.details, ASSET_DERIVATIVES_WHAT[r.details["what"]]
+    length = f"{d['silent_s']} detik" if d["silent_s"] < 120 else f"{round(d['silent_s'] / 60)} menit"
+    if d["event"] == "resumed":
+        return f"✅ {what} berjalan lagi ({d['at']} WIB), setelah berhenti {length}."
+    return f"⚠️ {what} berhenti ({d['at']} WIB)\nSudah {length} tanpa data baru. {meanwhile} Anda dikabari saat berjalan lagi."
+
+
+ASSET_PUBLISH_ID = re.compile(r"^asset-publish-(failed|late|recovered)-\d{8}T\d{6}$")
+ASSET_PUBLISH_FIELDS = {"failed": {"event", "since", "error", "runs"}, "late": {"event", "since", "hours"}, "recovered": {"event", "since", "after"}}
+ASSET_PUBLISH_AFTER = {"failed": "gagal", "late": "tertinggal"}
+
+
+@dataclass(frozen=True)
+class AssetPublish:
+    execution_id: str
+    details: dict
+
+
+def parse_asset_publish(execution_id: str, details: object) -> AssetPublish:
+    """asset-publisher's notice of its hourly run (EXEC-CRYPTO-PAGES, UD706): it failed, no run ended for hours, or it runs again.
+    One fixed shape per event; `since` is a WIB minute, `error` an exception's class name, never its text."""
+    bad = ValueError("invalid asset publish report")
+    name = ASSET_PUBLISH_ID.fullmatch(execution_id)
+    if not name or not isinstance(details, dict) or details.get("event") != name[1] or set(details) != ASSET_PUBLISH_FIELDS[name[1]]:
+        raise bad
+    whole = lambda v: not isinstance(v, bool) and isinstance(v, int) and 0 <= v <= 10 ** 6
+    if not isinstance(details["since"], str) or not ASSET_LIVE_AT.fullmatch(details["since"]):
+        raise bad
+    if name[1] == "failed" and not (isinstance(details["error"], str) and re.fullmatch(r"[A-Za-z]{1,60}", details["error"]) and whole(details["runs"]) and details["runs"] >= 1):
+        raise bad
+    if name[1] == "late" and not (whole(details["hours"]) and details["hours"] >= 1):
+        raise bad
+    if name[1] == "recovered" and details["after"] not in ASSET_PUBLISH_AFTER:
+        raise bad
+    return AssetPublish(execution_id, details)
+
+
+def build_asset_publish_message(r: AssetPublish) -> str:
+    d = r.details
+    if d["event"] == "failed":
+        again = "" if d["runs"] == 1 else f" Sudah {d['runs']} kali berturut-turut."
+        return (f"⚠️ Publikasi file crypto gagal ({d['error']})\nGagal sejak {d['since']} WIB.{again} Halaman tetap memakai file terakhir; "
+                "job mencoba lagi tiap jam, dan Anda dikabari saat berjalan lagi.")
+    if d["event"] == "late":
+        return (f"⚠️ Publikasi file crypto tertinggal\nJalan terakhir yang selesai: {d['since']} WIB, {d['hours']} jam lalu (seharusnya tiap jam). "
+                "Jalan ini sedang mencoba lagi; Anda dikabari saat selesai.")
+    return f"✅ Publikasi file crypto berjalan lagi, setelah {ASSET_PUBLISH_AFTER[d['after']]} sejak {d['since']} WIB."
+
+
 def parse_publish_request(execution_id: str, details: object) -> tuple[str, int]:
     """Terminal_Publish_Request: (loader, changed) in a fixed shape; anything else is a ValueError (400)."""
     if not isinstance(details, dict) or set(details) != {"loader", "changed"}:
@@ -1512,6 +1717,39 @@ def stock_list_lines(result: dict) -> list[str]:
     return lines
 
 
+def broker_fill_lines(filled) -> list[str]:
+    """ERRORS M1465: the codes whose missing rows the round added on dates loaded before (broker_import.fill_day)."""
+    days: dict[str, int] = {}
+    without: set[str] = set()
+    for item in filled if isinstance(filled, list) else []:
+        for code in item.get("codes") or []:
+            days[code] = days.get(code, 0) + 1
+        without.update(item.get("without_rows") or [])
+    out = []
+    if days:
+        names = [f"{code} {n} tanggal" for code, n in sorted(days.items())]
+        out.append("Dilengkapi untuk saham yang baru masuk daftar: " + ", ".join(names[:15]) + (f" (+{len(names) - 15})" if len(names) > 15 else ""))
+    if without:
+        out.append("⚠️ Ada volume tetapi tidak ada baris broker di Stockbit: " + ", ".join(sorted(without)[:15]))
+    return out
+
+
+def trade_flow_lines(result) -> list[str]:
+    """EXEC-STOCKBIT-FLOW F4: the round's trade flow step (trade_flow_day.run, kept in broker.trade_flow). A failure is a
+    warning, the round stands (as the Radar's); the next round asks the date again."""
+    if not isinstance(result, dict) or not result or result.get("skipped"):
+        return []
+    if result.get("error"):
+        return ["⚠️ Trade Flow tidak diperbarui (data lama tetap; Broker Summary tidak terpengaruh, diulang di ronde berikut): "
+                + str(result["error"])[:400]]
+    dates, failed = result.get("dates") or [], result.get("failed") or {}
+    out = [f"Trade Flow: {len(dates)} tanggal ditambah (sampai {max(dates)})"] if dates else []
+    if failed:
+        day = min(failed)
+        out.append(f"⚠️ Trade Flow: {len(failed)} tanggal belum masuk (diulang di ronde berikut): {str(failed[day])[:250]}")
+    return out
+
+
 def radar_lines(result) -> list[str]:
     """EXEC-RADAR R2: the Radar step of the round (refresh_radar, kept in features.radar). A failure is a warning, the round
     stands (as the stock lists', decision D2); the next round redoes what the data says is stale."""
@@ -1567,6 +1805,8 @@ def build_stockbit_messages(summary: StockbitUpdateSummary, max_length: int = MA
         lines.append(f"Broker Summary: {dates} • rows {summary.broker_rows or 0}")
         for day, remark in summary.incomplete:  # EXEC-LOADER-M217: loaded, but remarked by the database
             lines.append(f"⚠️ {day}: {remark}")
+        lines += broker_fill_lines(summary.broker.get("filled"))
+        lines += trade_flow_lines(summary.broker.get("trade_flow"))
         changed = summary.features.get("changed_dates")
         if changed is not None:
             lines.append(f"Feature 02/03/05/06: {len(changed)} tanggal di-refresh" + (f" (dari {changed[0]})" if changed else ""))
@@ -2125,10 +2365,16 @@ class TelegramMonitor:
             health = parse_redis_watch(execution_id, details)
         if source_table == ALERT_HEALTH_SOURCE:
             health = parse_alert_worker_health(execution_id, details)
+        if source_table == SCREENER_TABLE_SOURCE:
+            health = parse_screener_table_health(execution_id, details)
         if source_table == ASSET_DAILY_SOURCE:
             health = parse_asset_daily(execution_id, details)
         if source_table == ASSET_LIVE_SOURCE:
             health = parse_asset_live(execution_id, details)
+        if source_table == ASSET_DERIVATIVES_SOURCE:
+            health = parse_asset_derivatives(execution_id, details)
+        if source_table == ASSET_PUBLISH_SOURCE:
+            health = parse_asset_publish(execution_id, details)
         if source_table == PUBLISH_REQUEST_SOURCE:
             loader, changed = parse_publish_request(execution_id, details)
             with psycopg.connect(self.database_url) as connection:
@@ -2203,11 +2449,17 @@ class TelegramMonitor:
                 elif isinstance(summary, AlertWorkerHealth):     # EXEC-ALERT-LINE-GAP step 7: each warning and return, once
                     message_ids.append(self.send_message(self.token, self.chat_id,
                                                          build_alert_worker_health_message(summary)))
+                elif isinstance(summary, ScreenerTableHealth):   # ERRORS M1257: each warning and return, once
+                    message_ids.append(self.send_message(self.token, self.chat_id, build_screener_table_message(summary)))
                 elif isinstance(summary, AssetDaily):            # UD557: one message every day, a clean one included
                     message_ids.append(self.send_message(self.token, self.chat_id, build_asset_daily_message(summary),
                                                          asset_daily_markup(summary)))
+                elif isinstance(summary, AssetDerivatives):      # only a stop and its end
+                    message_ids.append(self.send_message(self.token, self.chat_id, build_asset_derivatives_message(summary)))
                 elif isinstance(summary, AssetLive):             # only a silence, its end or a check that found something
                     message_ids.append(self.send_message(self.token, self.chat_id, build_asset_live_message(summary)))
+                elif isinstance(summary, AssetPublish):          # only a failed or late publication of the asset files, and its end
+                    message_ids.append(self.send_message(self.token, self.chat_id, build_asset_publish_message(summary)))
                 elif isinstance(summary, ConsensusReport):       # every weekly report is sent, a clean one included
                     message_ids.append(self.send_message(self.token, self.chat_id, build_consensus_message(summary)))
                 elif isinstance(summary, StockbitUpdateSummary):

@@ -7,6 +7,8 @@ STOCKBIT_TOKEN. Restart policy NEVER is set on the service instance (.railway/ra
 The user replaces the Railway variable STOCKBIT_TOKEN and deploys (decision K2 A); this process then
 1. checks the token's expiry (the JWT `exp`, never printed),
 2. loads the IDX_Broker_Summary dates the data says are missing (broker_import.py),
+2b. adds the trade flow (buy and sell) of the dates its table lacks (trade_flow_day.py, EXEC-STOCKBIT-FLOW F4); a failure of
+   this step is a warning in broker.trade_flow, the round stays SUCCESS (as 4b),
 3. refreshes Feature 05 -> 02 -> 03, 05 -> 06 and the INDEX tables for every date that changed (refresh.py),
 4. reloads the Stockbit corporate actions, insider movements and idx_event_annotation (K4,
    apps/stockbit-event-annotation/job.py, its own full pull and reconciliation),
@@ -49,6 +51,7 @@ sys.path[:0] = ['/app/updater', '/app/scripts']
 import broker_import  # noqa: E402
 import refresh  # noqa: E402
 import stock_lists  # noqa: E402
+import trade_flow_day  # noqa: E402
 
 MONITOR = 'public."Monitoring_Stockbit_Update"'
 EVENTS_JOB = Path('/app/events/job.py')
@@ -389,6 +392,14 @@ def main() -> int:
             steps['broker'] = loader.run()
             record(pg, execution_id, broker=steps['broker'], broker_dates=steps['broker']['dates'],
                    broker_rows=steps['broker']['rows'])
+            # EXEC-STOCKBIT-FLOW F4 (UD640): the trade flow of the dates just loaded, about 3 seconds a date. A failure is a
+            # warning of the round, as the Radar's: the next round asks the date again. Kept in `broker`.
+            try:
+                steps['trade_flow'] = trade_flow_day.run(pg, lambda path: loader.fetch.get_json(path)[0], emit)
+            except Exception as exc:  # noqa: BLE001 - recorded and sent as a warning; the round's data steps go on
+                steps['trade_flow'] = {'error': f'{type(exc).__name__}: {exc}'[:400]}
+                emit('trade_flow_step_failed', error=steps['trade_flow']['error'])
+            record(pg, execution_id, broker={**steps['broker'], 'trade_flow': steps['trade_flow']})
             steps['features'] = refresh.refresh_broker_features(emit)
             record(pg, execution_id, features=steps['features'])
             if refresh.index_needed(bool(steps['features']['changed_dates'])):

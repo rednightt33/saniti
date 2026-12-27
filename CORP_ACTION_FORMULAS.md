@@ -130,7 +130,7 @@ Angka tidak pernah ditampilkan bila tidak pasti benar. Statusnya ikut di berkas,
 | `upcoming` | hari acuan sesudah sesi terakhir bursa (penutupan terakhir terbaru dari semua saham): belum terjadi |
 | `no_date` | sumber tidak memberi hari acuan (dividen tanpa cum date dan ex date, tender tanpa akhir periode) |
 | `before_first_price` | sebelum harga pertama tersimpan (2 Januari 2018) |
-| `no_price` | tidak ada harga dalam 10 hari sebelum hari acuan, ticker tanpa harga, atau harga saham itu berhenti sebelum hari acuannya (disuspensi atau delisting: PLIN, SUPR, IBST, EDGE) |
+| `no_price` | tidak ada harga dalam 10 hari sebelum hari acuan, ticker tanpa harga, atau harga saham itu berhenti sebelum hari acuannya (disuspensi atau delisting: PLIN, SUPR, IBST, EDGE). Untuk event yang akan datang, penutupan terakhir saham itu lebih dari 10 hari sebelum sesi terakhir bursa (halaman, `STALE_DAYS`; contoh IBST, dividen Rp 111,04 ex 7 Januari 2027: penutupan terakhirnya 20 April 2026) |
 | `basis_uncertain` | ada aksi sesudahnya yang tidak bisa dipastikan (rasio kosong, uji ambigu atau gagal) |
 | `off_grid` | harga yang dihitung balik tidak jatuh di fraksi BEI: ada aksi yang tidak tercatat di Stockbit atau rasionya salah (contoh SMRA, ASJT, SOCI, SAPX, SDRA) |
 | `action_between` | (penutupan terakhir) ada split, bonus atau rights di antara hari acuan dan penutupan terakhir, jadi skalanya beda |

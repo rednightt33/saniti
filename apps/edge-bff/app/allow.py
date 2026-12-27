@@ -25,7 +25,7 @@ refuse_context), when the call is made (a queued backtest reads its owner's prin
 import hashlib
 import json
 
-from . import releases
+from . import releases, served
 from .catalog import holds_entry, ungated
 from .errors import display_name, words
 from .rights import rights_of
@@ -137,13 +137,17 @@ def limits_of(principal, worker):
 
 
 def context_of(principal, worker):
-    """The worker's context {rights, allow, limits} of a principal."""
-    return {'rights': rights_of(principal), 'allow': allow_of(principal, worker), 'limits': limits_of(principal, worker)}
+    """The worker's context {rights, allow, limits} of a principal, and `served` (UD666, app/served.py): the indicators it has the
+    public face of, whose settings and other outputs the worker refuses and never tells. Left out when it holds none of them or holds
+    the originals (the admin on the beta), so a worker before the field serves that session as it did."""
+    allowed = allow_of(principal, worker)
+    faced = [i for i in served.ids(principal) if allowed['indicator'] == EVERYTHING or i in allowed['indicator']]
+    return {'rights': rights_of(principal), 'allow': allowed, 'limits': limits_of(principal, worker), **({'served': faced} if faced else {})}
 
 
 def digest(context):
-    """A short fingerprint of a context's rights, allow and limits (a cache key part)."""
-    raw = json.dumps([context.get('rights'), context.get('allow'), context.get('limits')], sort_keys=True,
+    """A short fingerprint of a context's rights, allow, limits and served (a cache key part)."""
+    raw = json.dumps([context.get('rights'), context.get('allow'), context.get('limits'), context.get('served')], sort_keys=True,
                      separators=(',', ':')).encode()
     return hashlib.sha256(raw).hexdigest()[:16]
 

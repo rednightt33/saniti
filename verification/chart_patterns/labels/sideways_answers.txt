@@ -1,0 +1,95 @@
+# Gallery SE1 (CP219, sent 2026-12-25), answered by the user 2026-12-25, as pasted
+SE1 m01=R m02=Y m03=Y m04=Y m05=Y m06=Y m07=Y m08=Y m09=Y m10=Y m11=Y m12=Y m13=R m14=R m15=Y m16=Y m17=Y m18=Y m19=Y m20=Y m21=Y m22=Y m23=Y m24=R
+m02: lower TF
+m08: lower TF
+m09: lower TF
+m10: lower TF
+m11: lower TF
+m12: lower TF
+m19: lower tf
+m20: lower tf
+m21: lower tf
+
+# Galleries SE2 to SE6 (CP220, sent 2026-12-25), answered by the user 2026-12-25, as pasted
+SE2 a01=R a02=Y a03=R a04=R a05=Y a06=R a07=R a08=R a09=F a10=R a11=F a12=Y a13=R a14=F a15=F a16=Y a17=Y a18=Y a19=Y a20=Y a21=F a22=F a23=F a24=Y
+SE3 b01=Y b02=F b03=F b04=R b05=F b06=R b07=R b08=F b09=F b10=M b11=Y b12=F b13=M b14=F b15=Y b16=F b17=F b18=Y b19=Y b20=F b21=Y b22=Y b23=Y b24=F
+SE4 c01=F c02=M c03=M c04=Y c05=F c06=F c07=M c08=R c09=F c10=F c11=F c12=R c13=Y c14=R c15=R c16=R c17=Y c18=R c19=Y c20=F c21=Y c22=R c23=Y c24=R
+c08: too short
+c18: tidak horizontal, banyak candle yg keluar diatas border atas di awal2nya
+SE5 d01=F d02=N d03=R d04=F d05=F d06=F d07=F d08=F d09=R d10=R d11=R d12=F d13=F d14=F d15=R d16=R d17=R d18=R d19=F d20=R d21=R d22=R d23=F d24=R
+SE6 e01=F e02=R e03=Y e04=Y e05=Y e06=R e07=Y e08=F e09=F e10=Y e11=R e12=F e13=R e14=Y e15=R e16=R e17=Y e18=Y e19=Y e20=Y e21=R e22=F e23=R e24=Y
+"Yang time frame utama zigzagnya kurang jelas, tapi untuk lower time frame most of the time sudah hampir benar."
+"zigzagnya harus lebih jelas, dan ya karena sideways kan berarti tidak boleh ada satu candle atau dua candle yang ada di atas horizontal line sebelum dinyatakan breakout."
+
+# Gallery SM1 (CP221, the engine's own boxes, sent 2026-12-25), answered by the user 2026-12-25, as pasted
+SM1 n01=Y n02=Y n03=N n04=F n05=N n06=R n07=R n08=R n09=R n10=Y n11=R n12=Y n13=R n14=Y n15=F n16=R n17=F n18=F n19=F n20=F n21=F n22=F n23=F n24=R
+"Kemudian lihat screenshot yang saya kirim [n03, n05]. Keduanya punya kesamaan yang mana membuat ini bukan sideways. Yang mana harga naik dulu, kemudian baru ada channel di bawahnya candle peak, yang mana peak candle (bulatan merah) itu tidak termasuk atau tidak berada di dalam channel."
+
+# Gallery SM2 (CP222, the engine's own boxes, sent 2026-12-25), answered by the user 2026-12-25, as pasted
+SM2 p01=Y p02=Y p03=Y p04=Y p05=Y p06=Y p07=Y p08=Y p09=F p10=R p11=Y p12=Y p13=Y p14=Y p15=R p16=Y p17=R p18=Y p19=R p20=F p21=F p22=F p23=R p24=F
+p02: somehow right, karna yg spt ini biasa breakdownnya kenceng
+p13: same, yg kaya gini biasa breakdownnya kenceng
+p15: not sure
+
+# Gallery SE7 (CP223, the agent's eye with the turns joined, sent 2026-12-25), answered by the user 2026-12-25, as pasted
+SE7 f01=F f02=F f03=F f04=F f05=F f06=F f07=F f08=R f09=R f10=Y f11=F f12=Y f13=F f14=F f15=F f16=F f17=F f18=Y f19=F f20=F f21=F f22=Y f23=F f24=Y
+"yang di screenshot lampir sebenarnya sudah alright. Kebanyakan time frame yang kamu kasih itu lower time frame, yang main time frame sebenarnya bedanya kalau saya boleh notice adalah jarak horizontal atas dan horizontal bawah. Kalau semakin tinggi atau gapnya semakin tinggi, then it's likely a main time frame sideways."
+"Tapi tetap ada panjang minimal. Dan sesuai dengan aturan yang tadi kamu research, ataupun berdasarkan sampel-sampel kita sebelumnya."
+
+# Gallery SM3 (CP224, the engine's own boxes, sent 2026-12-25), answered by the user 2026-12-25, as pasted
+SM3 q01=Y q02=F q03=Y q04=Y q05=F q06=Y q07=Y q08=Y q09=Y q10=Y q11=Y q12=Y q13=L q14=Y q15=F q16=Y q17=Y q18=F q19=Y q20=F q21=M q22=Y q23=Y q24=Y
+"[sketch: one leg from the lower horizontal line to the upper one, marked 1] yg di liat coba ke tinggi jaraj horizontal atas dan bawah + berapa banyak candlenya. Ini lebih untuk menentukan keakurasian apakah sebuah pattern it's indeed sideways, dan kalau sideways dia lower time frame atau main time frame. Coba lakukan lagi pengecekan dengan mata kamu. Kasih saya HTML. Dari situ kita ambil distribusinya. Menggunakan distribusi tersebut untuk fine tune mesin yang ada di branch sebelum melakukan uji-uji lainnya."
+
+# Gallery SE8 (CP226, by the agent's eye on charts of 220 bars, sent 2026-12-25), answered by the user 2026-12-25, as pasted
+SE8 g01=F g02=F g03=Y g04=M g05=F g06=Y g07=Y g08=Y g09=F g10=R g11=Y g12=Y g13=Y g14=Y g15=F g16=R g17=Y g18=Y g19=Y g20=Y g21=F g22=R g23=M g24=F
+g04: garis horizontal tidak sejajar dengan titik panah biru
+g17: ini bisa jadi fat sideways, start dr garis merah
+# the two pictures with it: on g04 an arrow at the first top, about a quarter of the height under the upper line; on g17 two red
+# lines that start about 38 candles before the box, at the low before it, and run to the breakout
+
+# Gallery SM4 (CP227, the engine's own boxes, sent 2026-12-25), answered by the user 2026-12-26, as pasted
+SM4 s01=Y s02=M s03=F s04=R s05=R s06=F s07=R s08=Y s09=F s10=R s11=Y s12=Y s13=R s14=R s15=F s16=F s17=Y s18=Y s19=F s20=F s21=Y s22=Y s23=Y s24=F
+s01: ok, fat sideways
+s13: bukan fat, tidak nyentuh hirozhtal line bbrp kali dan tdk sejajar
+s21: ini bagus
+s23: bagus juga
+"hampir ada kaya double top + double bottom b besar kalau fat sideways di dalam horizontalnya"
+
+# Gallery SM5 (CP228, the engine's own boxes, sent 2026-12-26), answered by the user 2026-12-26, as pasted, with two pictures and a sketch
+SM5 t01=L t02=F t03=F t04=Y t05=Y t06=Y t07=Y t08=F t09=F t10=F t11=F t12=F t13=R t14=N t15=R t16=R t17=R t18=F t19=R t20=R t21=R t22=F t23=R t24=Y
+t01: line atas mulai dari titik merah eharusnya
+t13: not sure, jarak antara garis horizontal merits sideways timeframe utama, tapi zig zag didalamnya blm terbentuk
+t14: ini penant, bukan horizontal
+t15: not sure, jarak antara garis horizontal merits sideways timeframe utama, tapi zig zag didalamnya blm terbentuk
+t16: zig zag kurang jelas, both untuk lower and higher tf
+"liat ss untuk main tf sideways. kalau bisa baik high/ close atau wick 1 dan 2 sejajar dengan jarak 1 dan 2 (X) yang proper."
+# the pictures: t01, a red upper line at the box's second top, under the engine's, which the last rise before the breakout had set, and
+# starting at its first top, 11 candles after the engine's start; t14, a red line falling over the first and the second top. The sketch:
+# two horizontal lines, a top "1" at the upper one, down to the lower one, a top "2" at the upper one, X between them, down and up again
+
+# Gallery SM6 (CP229, the engine's own boxes, Strict, sent 2026-12-26), answered by the user 2026-12-26, as pasted, with a sketch
+SM6 u01=Y u02=R u03=R u04=F u05=F u06=Y u07=Y u08=L u09=Y u10=Y u11=Y u12=F u13=Y u14=Y u15=R u16=Y u17=Y u18=Y u19=Y u20=Y u21=F u22=F u23=Y u24=Y
+"yang ragu adalah A dan B biasanya tidak menyentuh (either close atau wicknya) garis horizontal yang sama. Misal A 97 tapi B 92"
+# the sketch: twice a box of two lines; on the left two tops A and B at the upper line with a bottom between them, on the right two
+# bottoms A and B at the lower line with a top between them
+
+# Gallery SM7 (CP231, the engine's own boxes, Strict, sent 2026-12-26), answered by the user 2026-12-26, as pasted, with six pictures
+SM7 v01=Y v02=Y v03=N v04=R v05=F v06=F v07=F v08=Y v09=F v10=F v11=F v12=Y v13=F v14=F v15=R v16=L v17=R v18=Y v19=F v20=F v21=F v22=Y v23=Y v24=Y
+v03 (on the picture): di tolak karna tidak ada 1 pun (minimla bahkan 2) menyentuh horizontnal line bawah
+v04: sama, horizontal line bawah tidak di sentuh, tapi sekalinya di snetuh malah langsung breakout..
+v08: ini di terima, hiroznlta line bawah di  snetuh 2 x dengan jarak antara titik cukup jauh sblm dia breakout
+v15: titik A kurang jelas that they are a swing high
+v16 (on the picture): garis merah yang benar, swing high 1 dan 2 quite pop
+"actually kalo kamu note kita ada indikator EDGE price structure, maybe bisa dipakai juga" and "hype 15 menit"
+# the pictures: v03, an arrow at the box's first bar, two candles over the low before it; v16, red lines from the second blue point on, the
+# upper one at the second top; HYPE/USDT 15 minutes in the Terminal with EDGE Price Structure on, the stretch 21 Dec 2026 18:15 to
+# 22 Dec 10:30 framed: swing low LL 64.10, swing high LH, swing low HL 64.25, swing high LH, then the fall; two red lines over it, the
+# upper at the two highs (about 65.6), the lower at the first low
+# a second HYPE/USDT 15 minutes picture sent right after it, no words: EDGE Price Structure on, the stretch 11 Dec 2026 17:45 to 13 Dec 01:45
+# framed; two red lines, the upper over Swing High HH (about 23:00), HH (07:15) and a high at 14:30 of 12 Dec, the lower under Swing Low HL
+# (03:15) and LL (18:30); the price leaves upwards after the frame
+
+# Gallery SM8 (CP232, the engine's own boxes, Strict, sent 2026-12-26), answered by the user 2026-12-26, as pasted, with a picture of w24
+SM8 w01=Y w02=Y w03=Y w04=Y w05=R w06=Y w07=Y w08=R w09=F w10=F w11=Y w12=Y w13=Y w14=F w15=Y w16=F w17=Y w18=Y w19=Y w20=Y w21=M w22=Y w23=F w24=R
+w24: yang seperti ini jangan ada harusnya, horizontal line bawah tidak di  touch sama sekali
+w24 (on the picture, an arrow from the second bottom to the lower line): kalua titik ini touch ke horizontal line Bawah, baru pantas disebuty sideways.

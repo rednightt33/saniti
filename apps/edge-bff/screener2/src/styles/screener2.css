@@ -1,0 +1,10 @@
+/* The new Screener's look (EXEC-SCREENER-SIMPLE): 1. the EDGE design system, copied as it is from its assets (tests/styles.test.mjs), 2. the template
+   the user chose, 3. the page's own rules, all in one layer; then the Add window, outside it, as it is on the current Screener. */
+@import './spec-v1.2.css' layer(page);
+@import './edge-canonical.css' layer(page);
+@import './template.css' layer(page);
+@import '../../../shared/broker-row.css' layer(page);
+@import './page.css' layer(page);
+@import './menus.css' layer(page);
+@import './window-base.css';
+@import './window.css';

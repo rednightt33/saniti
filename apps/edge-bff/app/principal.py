@@ -49,7 +49,7 @@ mungkin di show ke user. jadi design harus plug and play dan fluid"; verificatio
   data relay and the catalogs the Terminal reads. Every other route keeps answering 401 UNAUTHENTICATED, so the page
   goes to sign-in;
 - it never holds everything, the admin access, an admin right or a beta-only capability, whatever the plan's rows say
-  (fail closed, logged guest_capability_dropped); its owner key is GUEST_OWNER for every visitor (terminal-api's one
+  (fail closed, logged guest_capability_dropped, once a key and process: M1499); its owner key is GUEST_OWNER for every visitor (terminal-api's one
   guest owner row), and `client` names the visitor: an HMAC of its client address (guest_client), which terminal-api
   counts its quotas by (x-terminal-client). The address is the client's X-Forwarded-For entry, the hop Railway's
   edge adds to every request it forwards (client_of); without a readable address (no header or not an IP address; the
@@ -96,16 +96,21 @@ ITEM_KEYS = frozenset({'ids', 'stages', 'all'})
 # di jendela detail saham"): the family broker_pnl_lab (broker_pnl_lab.custom, the main page's Custom periods) is not a
 # page of the shell but lives on the beta only too. BETA_ONLY_PAGES are the shell's own pages the live site never
 # offers (auth/config hidden_tabs names them, so the public answer names no beta-only family that has no rail entry)
-# EXEC-LEADERBOARD (the user 2026-12-07: "Untuk leaderboard cukup di beta dulu for now"): the Leaderboard tab is a page
-# of the shell on the beta only: the live site names it in hidden_tabs and never holds a leaderboard.* key, '*' included,
-# even once `live` runs a commit whose catalog/releases.json lists the tab
-BETA_ONLY_PAGES = frozenset({'monitor', 'admin', 'leaderboard'})
+# EXEC-LIVE-PARITY stage 2 (the user 2026-12-27: "yang ada di live nanti hanya new screener, old screener tidak ada"): the
+# current Screener stays on the beta; the live site has the new one (screener2)
+# Stage 3 (the user 2026-12-27: "edgefinance.id tidak ada backtest", for the admin too; the Leaderboard opened with every
+# other page: "tidak ada yang disembunyikan semuanya 1:1"): the Backtest is the beta's, the Leaderboard is on both sites
+BETA_ONLY_PAGES = frozenset({'monitor', 'admin', 'screener', 'backtest'})
 BETA_ONLY_TABS = BETA_ONLY_PAGES | {'broker_pnl_lab'}
 ADMIN_RIGHT_CAPABILITIES = frozenset(RIGHT_CAPABILITIES.values())
 # Track guest (module docstring): the one owner key of every visitor (never an account's, which are u_<hex>; config.py
 # refuses it for EDGE_OWNER and EDGE_ADMIN_OWNERS), and the role and status a guest principal names (it has no account)
 VISITOR = 'visitor'
 GUEST_CLIENT_LABEL = b'edge_bff.guest_client\x00'
+READER_SECONDS = 30                     # Auth.reader: how long a page's document may go by the guest plan last read
+# the tab a visitor sees first, at the site's own address (B1, the user 2026-12-27: "A1 B1", the Market Overview's example
+# instead of the sign-in form); the shell reads it from /api/v1/auth/config (visitor_home) and never names it itself
+VISITOR_HOME = 'overview'
 
 
 # EXEC-SYNC-15DES step 3 (the user 2026-12-15; migration 20261215_051): what a principal sees of a tab is the first of
@@ -138,7 +143,10 @@ def beta_only(key):
         # the lock page of a tab the release file lists as released is the live site's to show, also for a page that
         # itself stays on the beta (the Leaderboard's card, EXEC-SYNC-15DES); a tab the file does not list is never named
         return not (releases.TAB.fullmatch(tab) and releases.tab_stage(tab) != LAB)
-    if tab in BETA_ONLY_TABS or family in ADMIN_RIGHT_CAPABILITIES:
+    # an item family with release stages (screener.candle_pattern, screener.metric) is a right over items every tab reads, not over
+    # the page it is named after: an alert's candlestick pattern and the new Screener's list are held by it on a site without the
+    # current Screener (EXEC-LIVE-PARITY stage 2); each item's own stage decides below
+    if tab in BETA_ONLY_TABS and family not in KIND_OF_FAMILY or family in ADMIN_RIGHT_CAPABILITIES:
         return True
     if releases.TAB.fullmatch(tab) and releases.tab_stage(tab) == LAB:
         return True
@@ -377,6 +385,7 @@ def guest_client(secret, address):
 
 # what a visitor never holds, whatever the guest plan's rows say (module docstring)
 GUEST_NEVER = frozenset({EVERYTHING, ADMIN_ACCESS}) | ADMIN_RIGHT_CAPABILITIES
+_DROPPED = set()          # the keys already logged: a plan may hold a page's row for the beta alone, and this runs at every visitor's request (M1499)
 
 
 def guest_principal(row, client):
@@ -385,7 +394,9 @@ def guest_principal(row, client):
     the beta-only keys (dropped and logged), and `live` set so no beta-only item is held either."""
     grants, kinds = read_grants(row.get('grants'))
     for key in sorted(k for k in grants if k in GUEST_NEVER or beta_only(k)):
-        logger.warning(json.dumps({'event': 'guest_capability_dropped', 'capability': key}))
+        if key not in _DROPPED:
+            _DROPPED.add(key)
+            logger.warning(json.dumps({'event': 'guest_capability_dropped', 'capability': key}))
         grants.pop(key)
         kinds.pop(key)
     capabilities = frozenset(k for k, kind in kinds.items() if kind == 'flag' and grants[k] is True)
@@ -433,6 +444,7 @@ class Auth:
         self.flags = frozenset()                         # the catalog's flag capabilities (refresh_names; live_view)
         self.seed = None                                 # {user_id, username} of user #1 once seeded (main.py lifespan)
         self._needs = {}
+        self.guest_reader = None                         # (when, the guest principal) of `reader`, kept READER_SECONDS
         # re-check R1-29: each module's HARD of a plan limit (ceiling), so the session answer reports what is applied
         self.ceilings = {}
 
@@ -595,6 +607,27 @@ class Auth:
         except Exception:                                         # noqa: BLE001
             return None
         return p if p is not None and p.mfa_ok else None
+
+    async def reader(self, request):
+        """Who opens the page of this request, for what its document may name (app/shell_files.py mechanism 3, ERRORS M1490;
+        never for an answer's data): (the session's principal past its second factor, or the guest principal where a
+        request carries no session cookie and the site has guests, else None; whether it is a visitor). The guest plan is
+        the same for every visitor, so it is kept READER_SECONDS: the pages of a crowd of visitors ask the database for it once. Never
+        raises. With EDGE_MULTIUSER off there is one account and no example: (None, False), nothing is read."""
+        if not self.settings.multiuser:
+            return None, False
+        if self.session_token(request):
+            return await self.holder(request), False
+        if not self.settings.guests:
+            return None, False
+        now = time.monotonic()
+        if self.guest_reader is None or now - self.guest_reader[0] >= READER_SECONDS:
+            try:
+                row = await asyncio.to_thread(self.accounts.guest_plan)
+                self.guest_reader = (now, self.site_view(guest_principal(row, '')) if row else None)
+            except Exception:                                     # noqa: BLE001 - a hint only; asked again by the next page
+                return None, True
+        return self.guest_reader[1], True
 
     async def resolve(self, token):
         """The Principal of a session token, or None (no, revoked, expired or idle session; a disabled account)."""

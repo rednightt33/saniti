@@ -32,7 +32,7 @@ console.log('refresh ms',Date.now()-t0, cat.status, JSON.stringify(cat.body?.dat
 
 const ctx={rights:['flow_point_in_time'],allow:{indicator:'*',flow_indicator:'*',candle_pattern:'*',screener_metric:'*',timeframe:'*'}};
 const M='/tmp/claude-0/s/499767158357/scratchpad/mock/'; const tests=JSON.parse(fs.readFileSync(M+process.argv[2],'utf8')); const tf=process.argv[3]&&process.argv[3]!=='-'?process.argv[3]:''; const out=process.argv[5];
-let i=0, seq=0; const res:any[]=new Array(tests.length).fill(null); const t1=Date.now(); const sg=(x:any)=>x==null?null:+Number(x).toPrecision(5);
+let i=0, seq=0; const res:any[]=new Array(tests.length).fill(null); const t1=Date.now(); const sg=(x:any)=>x==null?null:+Number(x).toPrecision(9);
 const work=async(w:number)=>{ for(;;){ const k=i++; if(k>=tests.length) return; if(!tests[k]) continue;
   const r=await call(port,'POST','/v1/run',{schema_version:1,client_order:{page:`p${w}`,seq:++seq},context:ctx,definition:{universe:{security_types:['stock'],price_min:50,adv20_min_idr:1e9},conditions:[{id:'a',enabled:true,test:tests[k]}],logic:'all',...(tf?{timeframe:tf}:{})},options:{exhaustive:true,explain:false}},auth(OWNER_A));
   const b=r.body; if(r.status!==200) res[k]={e:(b?.error?.code??r.status)+': '+String(b?.error?.message).slice(0,160)}; else { const m=b.rows.filter((x:any)=>x.status==='match'); if(k<3) console.log(JSON.stringify(m[0]??null).slice(0,900));

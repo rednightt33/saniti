@@ -1,0 +1,8 @@
+Starting Container
+JOB_DECLARED db_long_job
+RESULT {"ticker": "BUAT", "rc": 0, "seconds": 3.3, "selected_rows": 11, "first": "2026-12-09", "last": "2026-12-23", "missing_vs_bbca": 2157, "no_trade_proven": 2157, "unproven": [], "extra": [], "zero_volume": 0, "fingerprint": "b13e3d9184b69b0169dea705722683d8c684e4cd4c554c66069e43bda05a8714", "committed": {"event": "history_committed", "ticker": "BUAT", "inserted_rows": 11, "preserved_existing_rows": 0, "stored_rows": 11, "first": "2026-12-09", "last": "2026-12-23", "mismatches": 0, "fingerprint": "b13e3d9184b69b0169dea705722683d8c684e4cd4c554c66069e43bda05a8714"}, "error": null}
+RESULT {"ticker": "ANDA", "rc": 0, "seconds": 0.8, "selected_rows": 7, "first": "2026-12-15", "last": "2026-12-23", "missing_vs_bbca": 2161, "no_trade_proven": 2161, "unproven": [], "extra": [], "zero_volume": 0, "fingerprint": "89b129f8ac257d107e04332b034d4a2b5b3f4b11f5572a7c898f6bda0cdf565f", "committed": {"event": "history_committed", "ticker": "ANDA", "inserted_rows": 7, "preserved_existing_rows": 0, "stored_rows": 7, "first": "2026-12-15", "last": "2026-12-23", "mismatches": 0, "fingerprint": "89b129f8ac257d107e04332b034d4a2b5b3f4b11f5572a7c898f6bda0cdf565f"}, "error": null}
+RESULT {"ticker": "WSKT", "rc": 1, "seconds": 1.0, "selected_rows": 1290, "first": "2018-01-02", "last": "2026-12-23", "missing_vs_bbca": 878, "no_trade_proven": 878, "unproven": [], "extra": [], "zero_volume": 0, "fingerprint": "87680a19208957c0aa9ea58e2116bcf33b4458bfa5d057d342748ab19c12f5b0", "committed": null, "error": "ValueError: Source fingerprint differs from approved preflight; no write performed"}
+SUMMARY {"mode": "APPLY", "codes": 3, "ok": 2, "refused": ["WSKT"], "rows": 18}
+JOB_DONE APPLY
+JOB_EXIT 0

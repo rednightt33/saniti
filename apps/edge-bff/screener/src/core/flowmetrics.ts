@@ -170,7 +170,7 @@ function emptyChoice(e: FlowRegistryEntry, params: Record<string, FlowParamValue
 
 /** The parameters of a flow reference, checked and complete (normalized: every condition parameter stated, so a request
     that leaves a default out hashes as one that states it). A parameter left out takes the registry default (flow.ts
-    flowDefaults; a screener parameter its own default, P5b), except `baseline` when the indicator at its default would read more sessions than `sessions` (the
+    flowDefaults; a screener parameter its own default, P5b), except its baseline when the indicator at its default would read more sessions than `sessions` (the
     loaded window, FLOW_DESIGN_SESSIONS without one): it is lowered by the excess, never below its minimum (K1: "60
     dikurangi jendela"). An unknown key, a kind that only draws, or a value outside its rule is refused. */
 export function resolveFlowParams(e: FlowRegistryEntry, given: unknown, field: string, sessions = FLOW_DESIGN_SESSIONS, output?: string): Record<string, FlowParamValue> {
@@ -184,15 +184,12 @@ export function resolveFlowParams(e: FlowRegistryEntry, given: unknown, field: s
   const defaults = flowDefaults(e.id), out: Record<string, FlowParamValue> = {};
   for (const p of specs) out[p.key] = checkParam(e, p, Object.prototype.hasOwnProperty.call(g, p.key) ? g[p.key] : p.screener ? structuredClone(p.default) : defaults[p.key], `${field}.params.${p.key}`);
   emptyChoice(e, out, field);
-  // K1: a built-in baseline left out is capped to the window less the indicator's own window (derived, flowDepth)
-  const base = specs.find(p => p.key === 'baseline' && p.kind === 'int');
-  if (base && !Object.prototype.hasOwnProperty.call(g, 'baseline')) {
-    // (a Reference line's test: on its series, so the baseline is the one its card shows; EXEC-FL-SD-REF)
-    const o0 = output ?? e.default_output, o = e.outputs.find(x => x.key === o0)?.ref?.of ?? o0, d = indicatorDepth(e, o, out);
-    if (d !== null && d > sessions) {
-      const lowered = Math.max(base.min ?? 1, (out.baseline as number) - (d - sessions));
-      if (lowered < (out.baseline as number)) out.baseline = lowered;
-    }
+  // K1: a built-in baseline (FL57 calls it `lookback`) left out is capped to the window less the indicator's own window (derived, flowDepth), by
+  // the output that reads the most: one number for the whole entry, the one its card shows (ERRORS M636, A3-8)
+  const base = specs.find(p => (p.key === 'baseline' || p.key === 'lookback') && p.kind === 'int' && !p.screener);
+  if (base && !Object.prototype.hasOwnProperty.call(g, base.key)) {
+    const v = out[base.key] as number, d = Math.max(0, ...e.outputs.filter(o => !o.ref).map(o => indicatorDepth(e, o.key, out) ?? 0));
+    if (d > sessions) out[base.key] = Math.min(v, Math.max(base.min ?? 1, v - (d - sessions)));
   }
   /* EXEC-FL-SD-REF: the Reference line's parameters are stated only while a line is chosen, each number only with its
      own choice (a condition without a line keeps the form, and the hashes, it had before the line reached the Screener),
@@ -238,6 +235,16 @@ export function refDepths(e: FlowRegistryEntry, sessions: number): Record<string
   if (!test || !line) return null;
   return Object.fromEntries((line.options || []).map(optionValue).filter(v => v !== line.default)
     .map(v => [v, indicatorDepth(e, test.key, resolveFlowParams(e, { ref: v }, 'catalog', sessions))]));
+}
+/** The catalog's word for outputDepths' answer, beside `depth` in an entry's `flow` part (screener-worker catalog.ts writes it, the page's entries.ts reads
+    it). Here and not in contract.ts: the chart pattern engine's identity reads that file, and a change there makes every stored pattern scan stale. */
+export interface OutputDepth { output_depth?: Record<string, number> }
+/** The outputs that read another number of sessions than the entry's own output at the catalog's numbers (FL54: an average of 55 beside a z-score of
+    60), so the page judges each output by its own (ERRORS M1493). null where every output reads the same. */
+export function outputDepths(e: FlowRegistryEntry, sessions: number): Record<string, number> | null {
+  const at = catalogParams(e, sessions), own = indicatorDepth(e, e.default_output, at), out: Record<string, number> = {};
+  for (const o of e.outputs) if (!o.ref) { const d = indicatorDepth(e, o.key, at); if (d !== null && d !== own) out[o.key] = d }
+  return Object.keys(out).length ? out : null;
 }
 
 /* ---- outputs -------------------------------------------------------------------------------------------------------- */

@@ -7,6 +7,7 @@ crypto) and from then on from the table asset_venue_tier. Every rule that decide
 """
 from __future__ import annotations
 
+import bisect
 import collections
 import json
 import sys
@@ -24,14 +25,23 @@ TIERS = ["BINANCE", "BYBIT", "KUCOIN", "OKX", "GATE", "KRAKEN", "BITGET", "MEXC"
 # quotes in order, per exchange. BINANCE:...USD is no Binance market but an index (its bars start on 2016-12-24, before
 # Binance's first own bar of 2017-08-17; 28 symbols read 2026-12-24)
 QUOTES = {v: ["USDT", "USDC"] if v == "BINANCE" else ["USDT", "USD", "USDC"] for v in TIERS}
+# their traded value is nearly the same for unrelated coins (audit 2026-12-24): never chosen because they look busy
+UNPROVEN = {"MEXC", "HTX"}
+LATE = 3 * 86400                                              # a pair whose 4h candles begin this much after its days is used from then on
+WEEK, HALF, NEAR, TENTH = 7 * 86400, 0.5, 0.02, 0.1          # traded(): the window, the share of its 5m candles, the price, the value
 YEARS = 10
 DAY = 86400
 NAME_PRICE = 0.1
 LONG_HOLE_DAYS, REUSE_RATIO, RISE_RATIO = 90, 3.0, 20.0      # own_start; measured on 4,637 pairs 2026-12-24
-# coins the user wants out (2026-12-24: "drop saja coin2 itu, tidak perlu ada", UD558; "Keluarkan 6", UD559), cmc id -> symbol; `seed` removes their prices
+# coins the user wants out (2026-12-24: "drop saja coin2 itu, tidak perlu ada", UD558; "Keluarkan 6", UD559; "drop this coin", UD564; "ok drop keluarkan", UD566), cmc id -> symbol; `seed` removes their prices
 DROPPED = {39683: "USDGO", 37006: "SPYX", 38067: "SPYon", 38094: "QQQon", 38093: "NVDAon", 2299: "ELF", 39042: "POWER",
            38029: "TSLAon", 37028: "INTCX", 38014: "MUon", 38001: "GOOGLon", 3330: "USDP",
-           37057: "QQQX", 42398: "POD", 40175: "MUx", 28735: "UNP", 8049: "TORN", 1320: "ARDR"}
+           37057: "QQQX", 42398: "POD", 40175: "MUx", 28735: "UNP", 8049: "TORN", 1320: "ARDR",
+           33120: "INIT", 29256: "USDY", 4041: "MX",
+           40671: "OUSD", 38942: "USDsui", 42594: "SHLDx", 31379: "ZCHF", 32796: "EURCV", 39549: "FIDD", 35954: "LION",
+           2982: "MVL", 36901: "SN44", 4943: "DAI", 41878: "CATE", 36288: "EDGE", 2545: "ABT", 22620: "ACX",
+           2273: "UQC", 3801: "BORA", 28340: "SMART", 3957: "LEO", 32864: "AUSD", 33849: "HSK", 19891: "USDD",
+           38935: "TGBP", 36896: "VANTA"}
 
 
 def match(coins: list[dict], tv_coins: list[dict]) -> tuple[dict, dict]:
@@ -96,6 +106,28 @@ def own_start(bars: list[tuple], long_holes: bool = True) -> int | None:
 
 def _far(a: float, b: float) -> bool:
     return max(a / b, b / a) > REUSE_RATIO
+
+
+def traded(order: list[str], week: dict[str, list[tuple]], now: int, current: str | None = None) -> str | None:
+    """The first pair of `order` that really trades (UD565), None when none does. Of the week's 5m candles: half hold a trade
+    (Bitget fills empty ones with volume 0), the price stays within NEAR of the pairs' median (the median of its hourly
+    differences: one print proves nothing), and the value is a tenth of the busiest pair's or more, and no less than `current`'s."""
+    real = {s: [b for b in week.get(s) or [] if b[5] and now - WEEK <= b[0] < now] for s in order}
+    value = {s: sum(b[4] * b[5] for b in bars) for s, bars in real.items()}
+    hours = range(now - WEEK + DAY, now, 3600)
+    close = {}
+    for s, bars in real.items():
+        times = [b[0] for b in bars]
+        close[s] = [bars[i - 1][4] if (i := bisect.bisect_right(times, h)) else None for h in hours]
+    middle = [median(x) if (x := [c[i] for c in close.values() if c[i]]) else None for i in range(len(hours))]
+    trusted = [s for s in order if s.split(":")[0] not in UNPROVEN]
+    top = max((value[s] for s in trusted), default=0)
+    for s in trusted:
+        apart = [abs(c / m - 1) for c, m in zip(close[s], middle) if c and m]
+        if (len(real[s]) >= HALF * WEEK / 300 and apart and median(apart) <= NEAR and value[s] >= TENTH * top
+                and value[s] >= value.get(current, 0)):
+            return s
+    return None
 
 
 def plan_asset(pairs: list[dict], daily: dict[str, list[tuple]], added: int = 0) -> dict | None:
@@ -182,7 +214,51 @@ def main() -> None:
                 errors.append({"symbol": symbol, "error": error})
             if len(daily) % 250 == 0:
                 print(f"read {len(daily)}/{len(symbols)} errors {len(errors)}", flush=True)
+    end = int(now.timestamp())
+
+    def recent(symbol):
+        for attempt in range(4):
+            try:
+                return symbol, tv.fetch_bars(symbol, "5m", since=end - WEEK, timeout=60, max_pages=1, page=2100)[0]
+            except tv.SymbolError:
+                return symbol, []
+            except Exception:  # noqa: BLE001
+                time.sleep(2 * attempt)
+        return symbol, []
+
+    with ThreadPoolExecutor(workers) as pool:
+        week = dict(pool.map(recent, symbols))
+    for ps in pairs.values():
+        prefer(ps, traded([p["symbol"] for p in ps], week, end))
+
+    def begins(symbol):
+        for attempt in range(4):
+            try:
+                return symbol, tv.fetch_bars(symbol, "4h", since=since, timeout=60)
+            except tv.SymbolError:
+                break
+            except Exception:  # noqa: BLE001
+                time.sleep(2 * attempt)
+        return symbol, ([], "unread")
+
+    firsts = [next((p["symbol"] for p in ps if daily.get(p["symbol"])), None) for ps in pairs.values() if len(ps) > 1]
+    with ThreadPoolExecutor(workers) as pool:
+        for symbol, (four, reason) in pool.map(begins, [s for s in firsts if s]):
+            daily[symbol] = from_intraday(daily[symbol], four, reason)
     json.dump(build(now, since, coins, found, refused, pairs, daily, errors), open(out, "w"), separators=(",", ":"))
+
+
+def from_intraday(daily: list[tuple], four: list[tuple], reason: str) -> list[tuple]:
+    """The days of a pair from where its 4h candles begin, when the source has no older ones (`server_end`) and has the days: the exchange
+    before it then fills every timeframe, not only the days (TRAC on Gate: days since 2024-04, 4h since 2025-11)."""
+    if not daily or not four or reason != "server_end" or four[0][0] <= daily[0][0] + LATE:
+        return daily
+    return [b for b in daily if b[0] >= four[0][0] - four[0][0] % DAY]
+
+
+def prefer(pairs: list[dict], symbol: str | None) -> None:
+    """The pair that really trades comes first; the order of the exchanges decides when none does."""
+    pairs.sort(key=lambda p: p["symbol"] != symbol)
 
 
 def added(coin: dict) -> int:

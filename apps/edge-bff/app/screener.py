@@ -35,7 +35,7 @@ from .errors import plan_cap
 from . import wake
 from .principal import Principal
 from .allow import NOTHING, context_of, digest, named
-from . import releases, shell_files
+from . import releases, served, shell_files
 from .catalog import holds_entry, holds_every, tab_hidden, tab_kind, timeframes_kept
 from .rights import ADMIN_RIGHTS, POINT_IN_TIME, refuse_context, rights_of
 from .watchlist import LISTS, PER_LIST, WatchlistStore
@@ -66,7 +66,8 @@ RELAYED = {'INVALID_INPUT': 422, 'INVALID_CONDITION': 422, 'UNKNOWN_INDICATOR': 
 PENDING_RETRY_SECONDS = 2                           # report 8.8 and 6d.4 rule 3: Retry-After of a DATA_VERSION_PENDING
 # Not derivable: the most bytes edge-bff reads of one worker answer (as received, and again once inflated). The worker
 # caps its own answers (SCREENER_MAX_RESPONSE_BYTES, 2 MB of JSON initially, report 8.9); this is only the backstop
-# against an answer outside its API, far above any answer the worker's cap lets through.
+# against an answer outside its API, far above any answer the worker's cap lets through. A worker of the same protocol whose
+# answers are not capped so gives its own (ScreenerWorker answer_bytes: the pattern-worker's, app/pattern_scan.py ANSWER_BYTES).
 WORKER_ANSWER_BYTES = 16 * 1024 * 1024
 PEEK_BYTES = 4096        # of a relayed gzip answer, the inflated head read for its versions (they open every answer)
 PEEK_PRICE = re.compile(rb'"price_data"\s*:\s*"([^"\\]{1,200})"')
@@ -257,20 +258,21 @@ def owner_tag(key, owner):
     return hmac.new(key.encode(), owner.encode(), hashlib.sha256).hexdigest()[:16]
 
 
-def inflate(gz):
-    """The JSON bytes of a gzip answer, at most WORKER_ANSWER_BYTES; ValueError for a broken or larger stream."""
+def inflate(gz, most=None):
+    """The JSON bytes of a gzip answer, at most `most` (WORKER_ANSWER_BYTES); ValueError for a broken or larger stream."""
+    most = most or WORKER_ANSWER_BYTES
     try:
         d = zlib.decompressobj(16 + zlib.MAX_WBITS)
-        raw = d.decompress(gz, WORKER_ANSWER_BYTES + 1)
+        raw = d.decompress(gz, most + 1)
     except zlib.error as e:
         raise ValueError('broken gzip stream') from e
-    if len(raw) > WORKER_ANSWER_BYTES or not d.eof:
-        raise ValueError('gzip answer too large or cut short')
+    if len(raw) > most or not d.eof:
+        raise ValueError(f'gzip answer over {most} bytes or cut short')
     return raw
 
 
-async def inflated(gz):
-    return inflate(gz) if len(gz) <= INLINE_BYTES // 8 else await asyncio.to_thread(inflate, gz)
+async def inflated(gz, most=None):
+    return inflate(gz, most) if len(gz) <= INLINE_BYTES // 8 else await asyncio.to_thread(inflate, gz, most)
 
 
 def peeked(gz):
@@ -321,8 +323,9 @@ class ScreenerWorker:
     up to its deadline, and calls holding threads of the default pool would hold up every request that checks the
     session there (main.py session; the backtest.py WorkerClient.acall rule)."""
 
-    def __init__(self, settings, client=None, url=None, key=None, key_header=WORKER_KEY_HEADER, service='screener-worker'):
+    def __init__(self, settings, client=None, url=None, key=None, key_header=WORKER_KEY_HEADER, service='screener-worker', answer_bytes=None):
         self.settings = settings
+        self.answer_bytes = answer_bytes      # None: WORKER_ANSWER_BYTES, read at each call
         self.client = client      # made on first use, on the loop that uses it
         # EXEC-CHART-PATTERNS CP55 B: the pattern-worker speaks the same protocol with its own address, key and key header
         # (app/pattern_scan.py); the screener-worker's are the settings' (read at each call) and x-screener-worker-key
@@ -374,7 +377,7 @@ class ScreenerWorker:
             logger.warning(json.dumps({'event': f'{self.service.replace("-", "_")}_unreachable', 'path': path, 'error': type(e).__name__}))
             raise WorkerUnavailable() from e
         if received is None:
-            logger.error(json.dumps({'event': f'{self.service.replace("-", "_")}_answer_too_large', 'path': path, 'allowed': WORKER_ANSWER_BYTES}))
+            logger.error(json.dumps({'event': f'{self.service.replace("-", "_")}_answer_too_large', 'path': path, 'allowed': self.answer_bytes or WORKER_ANSWER_BYTES}))
             raise WorkerUnavailable()
         encoding = sent.get('content-encoding', '').strip().lower()
         if encoding not in ('', 'identity', 'gzip'):
@@ -390,7 +393,7 @@ class ScreenerWorker:
                 raise WorkerUnavailable()
             return Answer(status, None, gz, None, etag, price, published)
         try:
-            raw = received if gz is None else await inflated(gz)
+            raw = received if gz is None else await inflated(gz, self.answer_bytes)
         except ValueError:
             raise WorkerUnavailable()
         try:
@@ -410,15 +413,14 @@ class ScreenerWorker:
             raise WorkerUnavailable()
         return Answer(status, raw, gz, data, etag, price_data_of(data), published_of(data))
 
-    @staticmethod
-    async def receive(client, method, path, content, headers, timeout):
+    async def receive(self, client, method, path, content, headers, timeout):
         """(status, headers, the body as received, still encoded) of one call; the body None once it passed
-        WORKER_ANSWER_BYTES (reading stops there and the connection is closed)."""
+        the most this worker may answer (reading stops there and the connection is closed)."""
         async with client.stream(method, path, content=content, headers=headers, timeout=timeout or CONTROL_TIMEOUT) as response:
             chunks, size = [], 0
             async for chunk in response.aiter_raw():
                 size += len(chunk)
-                if size > WORKER_ANSWER_BYTES:
+                if size > (self.answer_bytes or WORKER_ANSWER_BYTES):
                     return response.status_code, response.headers, None
                 chunks.append(chunk)
             return response.status_code, response.headers, b''.join(chunks)
@@ -911,7 +913,8 @@ class Screeners:
           without `p`, a held-back (lab or preview) preset is (3f checker CAT-6). A kept held-back preset carries its
           stage as `release`;
         - EXEC-MULTI-TIMEFRAME F4: `timeframes` keeps only the intraday timeframes the session's allow holds (the list the
-          worker accepts; catalog.timeframes_kept), a held-back one marked with its stage.
+          worker accepts; catalog.timeframes_kept), a held-back one marked with its stage;
+        - UD666: an indicator whose original is the admin's is its public face for everyone else (served.face).
         Kept per what decides the answer: the document, the entries left out and the lab ones kept, the allow, and the
         presets held (their ids, so two principals share a copy only when they hold the same presets: 3f checker CAT-4,
         on the live site the admin's grants matched those of an account without screener.preset)."""
@@ -937,10 +940,12 @@ class Screeners:
         lab_presets_kept = frozenset(i for i in lab_presets if held is None or i in held)
         tf_allowed = '*' if allow is None else allow.get('timeframe', [])
         tfs, tfs_changed = timeframes_kept(index['timeframes'], tf_allowed)
-        if not out and not lab_kept and everything and held is None and not lab_presets_kept and not tfs_changed:
+        # UD666: an indicator whose original is the admin's, by its public face for everyone else (app/served.py)
+        faced = frozenset(served.ids(p)) & {entry['id'] for name, _, _, entry in index['items'] if name == 'indicators'}
+        if not out and not lab_kept and everything and held is None and not lab_presets_kept and not tfs_changed and not faced:
             return doc
         key = (doc.etag, frozenset(out), frozenset(lab_kept.items()), None if everything else dumps(allow), held,
-               lab_presets_kept, dumps(tfs) if tfs_changed else None)
+               lab_presets_kept, dumps(tfs) if tfs_changed else None, faced)
         hit = self.restricted.get(key)
         if hit is None:
             data = loads(doc.raw)
@@ -950,6 +955,8 @@ class Screeners:
                         data[name] = [({**e, 'release': lab_kept[item_key(name, e)]} if item_key(name, e) in lab_kept
                                        else e)
                                       for e in data[name] if item_key(name, e) not in out]
+                if faced:
+                    data['indicators'] = [served.face(e) if item_id(e) in faced else e for e in data['indicators']]
             if tfs_changed and isinstance(data, dict):
                 data['timeframes'] = tfs
             if not everything and isinstance(data, dict) and isinstance(data.get('presets'), list):

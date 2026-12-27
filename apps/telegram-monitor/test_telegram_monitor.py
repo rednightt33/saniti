@@ -278,6 +278,28 @@ class TelegramMonitorTests(unittest.TestCase):
         self.assertIn("⚠️ Syarat berubah (tanggal/nominal/rasio/harga): 2 aksi korporasi", moved)
         self.assertNotIn("Yang berubah", text({"new": 1, "changed": 0, "removed": 0}))      # a round before F2
 
+    def test_a_round_names_the_codes_it_filled_and_the_trade_flow(self):
+        """ERRORS M1465 and EXEC-STOCKBIT-FLOW F4: both are read from the round's `broker` result."""
+        def text(broker):
+            return build_stockbit_messages(StockbitUpdateSummary(
+                execution_id="x", mode="APPLY", status="SUCCESS",
+                started_at=datetime(2026, 12, 28, 13, 0, tzinfo=timezone.utc),
+                finished_at=datetime(2026, 12, 28, 14, 0, tzinfo=timezone.utc), token_expires_at=None,
+                broker_dates=("2026-12-28",), broker_rows=21000, features={}, index_result={}, events={}, verify={},
+                last_error=None, broker=broker))[0]
+        full = text({"filled": [{"date": "2026-12-22", "codes": ["ANDA", "BUAT"], "rows": 150, "without_rows": []},
+                                {"date": "2026-12-23", "codes": ["BUAT"], "rows": 80, "without_rows": ["ZZZZ"]}],
+                     "trade_flow": {"dates": ["2026-12-24", "2026-12-28"], "rows": 2100, "failed": {}}})
+        self.assertIn("Dilengkapi untuk saham yang baru masuk daftar: ANDA 1 tanggal, BUAT 2 tanggal", full)
+        self.assertIn("tidak ada baris broker di Stockbit: ZZZZ", full)
+        self.assertIn("Trade Flow: 2 tanggal ditambah (sampai 2026-12-28)", full)
+        warned = text({"trade_flow": {"dates": [], "failed": {"2026-12-28": "TradeFlowError: 2026-12-28: not stored"}}})
+        self.assertIn("⚠️ Trade Flow: 1 tanggal belum masuk (diulang di ronde berikut): TradeFlowError", warned)
+        self.assertIn("⚠️ Trade Flow tidak diperbarui", text({"trade_flow": {"error": "OSError: x"}}))
+        for quiet in ({}, {"filled": [], "trade_flow": {"dates": [], "failed": {}}}, {"trade_flow": {"skipped": "no table"}}):
+            self.assertNotIn("Trade Flow", text(quiet))
+            self.assertNotIn("Dilengkapi", text(quiet))
+
     def test_an_incomplete_broker_date_is_named_with_its_remark(self):
         """EXEC-LOADER-M217: a date the database remarked INCOMPLETE is listed under the round; the load stands."""
         value = StockbitUpdateSummary(
@@ -991,6 +1013,48 @@ class BrokerBasisReportTests(unittest.TestCase):
             with self.subTest(details=details), self.assertRaises((ValueError, KeyError)):
                 tm.parse_broker_basis(self.ID, details)
 
+    def test_the_intraday_sessions_off_the_daily_scale_are_listed_in_the_same_message(self):
+        # ERRORS M1477 (UD669, user 2026-12-27)
+        import telegram_monitor as tm
+        off = [{"ticker": "RDTX", "date": "2026-11-23", "timeframes": ["4h", "5m", "1h", "15m"], "kind": "scale", "ratio": 20.0},
+               {"ticker": "ZYRX", "date": "2025-11-17", "timeframes": ["1h", "4h"], "kind": "bars", "ratio": 1.2065}]
+        only = tm.build_broker_basis_message(tm.parse_broker_basis(
+            self.ID, self.details(total=0, items=[], intraday=off, intraday_total=3)))
+        self.assertTrue(only.startswith("⚠️ Basis harga lawan data broker (16 Nov 2026): 3 hari candle intraday tidak cocok\n"))
+        self.assertIn("• RDTX 23 Nov 2026 (5m, 15m, 1h, 4h): beda skala, harga harian = intraday × 20\n", only)
+        self.assertIn("• ZYRX 17 Nov 2025 (1h, 4h): sebagian candle hilang, penutupan harian = intraday × 1,2065\n… dan 1 hari lainnya", only)
+        brk = [{"ticker": "PSSI", "ratio": 1.033333, "through": "2026-11-05", "since": "2026-12-11", "ex": None, "type": None}]
+        both = tm.build_broker_basis_message(tm.parse_broker_basis(
+            self.ID, self.details(breaks=brk, breaks_total=1, intraday=off, intraday_total=2)))
+        self.assertIn("3 aksi korporasi perlu perhatian; 1 patahan harga; 2 hari candle intraday tidak cocok", both)
+        for bad in ({**off[0], "ratio": 1}, {**off[0], "ratio": True}, {**off[0], "kind": "other"}, {**off[0], "timeframes": []}, {**off[0], "timeframes": ["2h"]},
+                    {**off[0], "timeframes": [["5m"]]}, {**off[0], "date": "2026-02-30"}, {**off[0], "ticker": "rdtx x"}, {**off[0], "note": "x"}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                tm.parse_broker_basis(self.ID, self.details(intraday=[bad], intraday_total=1))
+        for details in (self.details(intraday=[], intraday_total=0), self.details(intraday=off, intraday_total=1),
+                        self.details(intraday=off)):
+            with self.subTest(details=details), self.assertRaises(ValueError):
+                tm.parse_broker_basis(self.ID, details)
+
+    def test_the_daily_candles_adjusted_twice_are_listed_in_the_same_message(self):
+        # ERRORS M1502 (UD672, user 2026-12-27)
+        import telegram_monitor as tm
+        off = [{"ticker": "PUDP", "date": "2024-06-28", "factor": 2.0}, {"ticker": "ELPI", "date": "2026-07-01", "factor": 1.195972}]
+        only = tm.build_broker_basis_message(tm.parse_broker_basis(self.ID, self.details(total=0, items=[], daily=off, daily_total=3)))
+        self.assertTrue(only.startswith("⚠️ Basis harga lawan data broker (16 Nov 2026): 3 candle harian salah skala\n"))
+        self.assertIn("• PUDP 28 Jun 2024: harga seharusnya × 2\n• ELPI 01 Jul 2026: harga seharusnya × 1,196\n… dan 1 candle lainnya", only)
+        intraday = [{"ticker": "RDTX", "date": "2026-11-23", "timeframes": ["1h"], "kind": "scale", "ratio": 20.0}]
+        both = tm.build_broker_basis_message(tm.parse_broker_basis(
+            self.ID, self.details(daily=off, daily_total=2, intraday=intraday, intraday_total=1)))
+        self.assertIn("3 aksi korporasi perlu perhatian; 2 candle harian salah skala; 1 hari candle intraday tidak cocok", both)
+        for bad in ({**off[0], "factor": 1}, {**off[0], "factor": True}, {**off[0], "date": "2024-06-31"}, {**off[0], "ticker": "pudp x"},
+                    {**off[0], "note": "x"}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                tm.parse_broker_basis(self.ID, self.details(daily=[bad], daily_total=1))
+        for details in (self.details(daily=[], daily_total=0), self.details(daily=off, daily_total=1), self.details(daily=off)):
+            with self.subTest(details=details), self.assertRaises(ValueError):
+                tm.parse_broker_basis(self.ID, details)
+
     def test_the_monitor_sends_it_once_per_day(self):
         import telegram_monitor as tm
         sent, claims = [], {}
@@ -1115,7 +1179,7 @@ class EdgeAccountTests(unittest.TestCase):
     def test_edge_bffs_secret_opens_it_and_the_main_secret_does_not(self):
         import telegram_monitor as tm
         self.assertIn(tm.ACCOUNT_SOURCE, tm.SUPPORTED_SOURCES)
-        self.assertEqual(tm.EDGE_BFF_SOURCES, {tm.SUPPORT_SOURCE, tm.ACCOUNT_SOURCE, tm.ALERT_HEALTH_SOURCE})
+        self.assertEqual(tm.EDGE_BFF_SOURCES, {tm.SUPPORT_SOURCE, tm.ACCOUNT_SOURCE, tm.ALERT_HEALTH_SOURCE, tm.SCREENER_TABLE_SOURCE})
         own = tm.secret_opens("support-secret", "main-secret", "support-secret")
         main = tm.secret_opens("main-secret", "main-secret", "support-secret")
         self.assertTrue(own(tm.ACCOUNT_SOURCE) and own(tm.SUPPORT_SOURCE))
@@ -1297,6 +1361,45 @@ class RedisWatchTests(unittest.TestCase):
                 parse_redis_watch(execution_id, details)
 
 
+class ScreenerTableHealthTests(unittest.TestCase):
+    """ERRORS M1257: edge-bff's report of the new Screener's calculation (apps/edge-bff/app/table_health.py), source
+    Screener_Table_Health, opened by edge-bff's own secret and accepted in one fixed shape."""
+    ID = "screener-table-beta-failing-2026-12-28-181500"
+
+    @staticmethod
+    def details(**over):
+        return {"event": "failing", "site": "beta", "at": "2026-12-28 18:15:00", "table_day": "2026-12-23", "failures": 3,
+                "behind_minutes": 52, "unread_minutes": 0, "minutes": None, **over}
+
+    def read(self, execution_id, **over):
+        import telegram_monitor as tm
+        return tm.build_screener_table_message(tm.parse_screener_table_health(execution_id, self.details(**over)))
+
+    def test_each_event_reads_in_plain_words(self):
+        self.assertEqual(self.read(self.ID), (
+            "⚠️ Hitungan Screener baru bermasalah: 3 hitungan gagal berturut-turut; data terbit yang lebih baru sudah menunggu 52 menit\n"
+            "Screener baru sekarang memakai data Wed 23 Dec 2026. Halaman tetap bisa dipakai dengan data itu, dan layanan mencoba lagi "
+            "sendiri. Dicek oleh EDGE situs beta, Mon 28 Dec 2026 18:15 WIB. Lihat log layanan screener-table di Railway "
+            "(ROUND_FAILED, state_unavailable)."))
+        self.assertIn("tidak terbaca sejak 3 jam", self.read(self.ID, failures=0, behind_minutes=0, unread_minutes=180))
+        self.assertIn("tidak menjawab sejak sekitar 15 menit", self.read("screener-table-beta-down-2026-12-28-181500", event="down", minutes=15,
+                                                                         table_day=None, failures=0, behind_minutes=0))
+        self.assertTrue(self.read("screener-table-beta-normal-2026-12-28-181500", event="normal", failures=0, behind_minutes=0).startswith("✅"))
+
+    def test_only_the_fixed_shape_is_taken(self):
+        import telegram_monitor as tm
+        for execution_id, details in ((self.ID, self.details(site="live")), (self.ID, self.details(event="down")), (self.ID, self.details(at="2026-12-28 18:16:00")),
+                                      (self.ID, self.details(failures="3")), (self.ID, self.details(table_day="kemarin")), (self.ID, {**self.details(), "note": "x"}),
+                                      (self.ID, self.details(minutes=5)), ("screener-table-beta-failing-2026-12-28", self.details()), (self.ID, None)):
+            with self.assertRaises(ValueError, msg=(execution_id, details)):
+                tm.parse_screener_table_health(execution_id, details)
+
+    def test_it_is_opened_by_edge_bffs_own_secret_only(self):
+        import telegram_monitor as tm
+        self.assertIn(tm.SCREENER_TABLE_SOURCE, tm.EDGE_BFF_SOURCES)
+        self.assertIn(tm.SCREENER_TABLE_SOURCE, tm.SUPPORTED_SOURCES)
+
+
 class AlertWorkerHealthTests(unittest.TestCase):
     """EXEC-ALERT-LINE-GAP step 7 (the user, 2026-12-18: "waktu putaran di /health worker dan peringatan Telegram bila
     melewati anggaran"): edge-bff's report of the alert worker's health (apps/edge-bff/app/alert_health.py), source
@@ -1465,6 +1568,61 @@ class AssetLiveTests(unittest.TestCase):
         self.assertIn(tm.ASSET_LIVE_SOURCE, tm.SUPPORTED_SOURCES)
         self.assertNotIn(tm.ASSET_LIVE_SOURCE, tm.PUBLISH_TRIGGER_SOURCES)
         self.assertTrue(tm.secret_opens("main", "main", "support")(tm.ASSET_LIVE_SOURCE))
+
+
+class AssetDerivativesTests(unittest.TestCase):
+    """EXEC-ASSET-DERIVATIVES (the user 2026-12-27: "Ok, setuju ini nanti sekalian"): the live derivatives stopped, or came back."""
+
+    D = {"event": "silent", "what": "binance", "at": "2026-12-27 14:05", "silent_s": 130}
+
+    def test_what_each_notice_says(self):
+        import telegram_monitor as tm
+        say = lambda d: tm.build_asset_derivatives_message(tm.parse_asset_derivatives(f"asset-derivatives-{d['what']}-{d['event']}-20261227T070500", d))
+        self.assertIn("⚠️ Data futures dari Binance (HAKA/HAKI, likuidasi, funding) berhenti (2026-12-27 14:05 WIB)\nSudah 2 menit tanpa data baru.", say(self.D))
+        self.assertEqual(say({**self.D, "what": "readings", "event": "resumed", "silent_s": 1500}), "✅ Open interest dan long/short dari TradingView berjalan lagi (2026-12-27 14:05 WIB), setelah berhenti 25 menit.")
+        for what in tm.ASSET_DERIVATIVES_WHAT:
+            self.assertIn("Anda dikabari", say({**self.D, "what": what}))
+
+    def test_anything_else_is_refused(self):
+        import telegram_monitor as tm
+        good = "asset-derivatives-binance-silent-20261227T070500"
+        for name, d in ((good, {**self.D, "note": "x"}), (good, {**self.D, "what": "readings"}), (good, {**self.D, "silent_s": True}), (good, {**self.D, "at": "<b>"}), (good, None),
+                        ("asset-derivatives-other-silent-20261227T070500", {**self.D, "what": "other"}), (good.replace("silent", "resumed"), self.D)):
+            with self.assertRaises(ValueError):
+                tm.parse_asset_derivatives(name, d)
+        self.assertIn(tm.ASSET_DERIVATIVES_SOURCE, tm.SUPPORTED_SOURCES)
+        self.assertNotIn(tm.ASSET_DERIVATIVES_SOURCE, tm.PUBLISH_TRIGGER_SOURCES)
+
+
+class AssetPublishTests(unittest.TestCase):
+    """EXEC-CRYPTO-PAGES UD706 (the user 2026-12-25: "Setuju semua usulan", proposal 5): asset-publisher's notices of its hourly run."""
+
+    FAILED = {"event": "failed", "since": "2026-12-26 08:35", "error": "EndpointConnectionError", "runs": 1}
+    LATE = {"event": "late", "since": "2026-12-26 08:36", "hours": 4}
+    BACK = {"event": "recovered", "since": "2026-12-26 08:35", "after": "failed"}
+
+    def test_what_each_notice_says(self):
+        import telegram_monitor as tm
+        say = lambda event, d: tm.build_asset_publish_message(tm.parse_asset_publish(f"asset-publish-{event}-20261226T013500", d))
+        self.assertEqual(say("failed", self.FAILED), "⚠️ Publikasi file crypto gagal (EndpointConnectionError)\nGagal sejak 2026-12-26 08:35 WIB. Halaman tetap "
+                         "memakai file terakhir; job mencoba lagi tiap jam, dan Anda dikabari saat berjalan lagi.")
+        self.assertIn("WIB. Sudah 7 kali berturut-turut. Halaman", say("failed", {**self.FAILED, "runs": 7}))
+        self.assertIn("Jalan terakhir yang selesai: 2026-12-26 08:36 WIB, 4 jam lalu (seharusnya tiap jam).", say("late", self.LATE))
+        self.assertEqual(say("recovered", self.BACK), "✅ Publikasi file crypto berjalan lagi, setelah gagal sejak 2026-12-26 08:35 WIB.")
+        self.assertIn("setelah tertinggal sejak", say("recovered", {**self.BACK, "after": "late"}))
+
+    def test_anything_else_is_refused(self):
+        import telegram_monitor as tm
+        good = "asset-publish-failed-20261226T013500"
+        for name, d in ((good, {**self.FAILED, "note": "x"}), (good, {**self.FAILED, "error": "a b"}), (good, {**self.FAILED, "error": "<b>x</b>"}), (good, {**self.FAILED, "runs": 0}),
+                        (good, {**self.FAILED, "runs": True}), (good, {**self.FAILED, "since": "2026-12-26"}), (good, self.LATE), (good, None),
+                        ("asset-publish-late-20261226T013500", {**self.LATE, "hours": 0}), ("asset-publish-recovered-20261226T013500", {**self.BACK, "after": "x"}),
+                        ("asset-publish-other-20261226T013500", self.FAILED), ("asset-publish-failed-2026", self.FAILED)):
+            with self.assertRaises(ValueError):
+                tm.parse_asset_publish(name, d)
+        self.assertIn(tm.ASSET_PUBLISH_SOURCE, tm.SUPPORTED_SOURCES)
+        self.assertNotIn(tm.ASSET_PUBLISH_SOURCE, tm.PUBLISH_TRIGGER_SOURCES)          # it never starts the IDX publisher
+        self.assertTrue(tm.secret_opens("main", "main", "support")(tm.ASSET_PUBLISH_SOURCE))
 
 
 class AssetDailyTests(unittest.TestCase):

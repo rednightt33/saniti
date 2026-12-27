@@ -42,6 +42,9 @@ Two sources (TABS):
   files and every sector-stocks-<index> (a sector's stock lines, opened by a click) stay with sector.view. The page
   is a cover: every press asks for the shell's box, hover stays (shared/example-view.ts coverOnly, EXEC-SYNC-15DES step 3). Cut once per
   publication and process.
+- the new Screener's ready-made screen on the newest table (EXEC-LIVE-PARITY stage 2, the user 2026-12-27; Screener2Latest):
+  the service screener-table's own answer, its first rows and the number of all, with the list of indicators cut to what that
+  screen reads. The page is a view: every press asks for the shell's box. Made once per table and process.
 
 The guarantee is these routes: they hand out only the example's files, and only to a principal holding the tab's
 <tab>.example (auth.need(..., guests=True), before the caches); a page's live routes still need <tab>.view, and the
@@ -63,19 +66,22 @@ import time
 from fastapi import Depends, Request
 from fastapi.responses import JSONResponse, Response
 
-from . import releases, terminal_access
+from . import pages as page_files, releases, screener2_rights, served, shell_files, terminal_access
 from .errors import Refusal, failure_class
+from .screener2 import LIST, Screener2Error
 
 logger = logging.getLogger('edge_bff.examples')
 
 # the tabs whose page reads an example in this build (the page's own example mode: src/main.ts of each), their names in
 # the refusals and their source; a tab joins with its page
 TABS = {'radar': 'Radar', 'overview': 'Market Overview', 'watchlist': 'Watchlist', 'backtest': 'Backtest', 'screener': 'Screener',
-        'sector': 'Sector Analysis'}
-LATEST = {'overview', 'watchlist', 'sector'}            # the latest publication, trimmed; every other tab is stored
+        'sector': 'Sector Analysis', 'screener2': 'Screener'}
+LATEST = {'overview', 'watchlist', 'sector'}            # the latest publication, trimmed
+SERVICE = {'screener2'}                                 # the newest answer of the tab's own service; every other tab is stored
 NAME = re.compile(r'[a-z0-9][a-z0-9_-]{0,63}')          # edge_bff.example_files.name (example_files_name)
 SHA = re.compile(r'[0-9a-f]{64}')
 REFRESH_SECONDS = 300                                   # a capture shows within this long; nothing changes otherwise
+PREPARE_SECONDS = 60                                    # keep_ready: a new publication's examples are cut within this long
 
 LIST_SQL = ('SELECT name, as_of::text AS as_of, rows, bytes, sha256, made_at FROM edge_bff.example_files '
             'WHERE tab = %s ORDER BY name')
@@ -374,10 +380,15 @@ def _names(value, ids, found):
     return found
 
 
+def _original(e):
+    """Whether a catalog entry is the original of a served indicator (app/served.py): it still holds settings."""
+    return isinstance(e, dict) and e.get('id') in served.FACES and bool(e.get('params'))
+
+
 def released_doc(doc, lab):
     """(the document as the narrowest principal sees it under this release file, the ids of `lab` it still names)."""
     from .catalog import tab_list
-    from .screener import PRESET_KIND, preset_reads
+    from .screener import PRESET_KIND, listed, preset_reads
     if not isinstance(doc, dict):
         return doc, _names(doc, lab, set())
     out, gone = doc, set()
@@ -391,6 +402,9 @@ def released_doc(doc, lab):
             not releases.held_back(releases.stage_of(PRESET_KIND, x['id'])) and not preset_reads(x, gone | lab))]
         if len(presets) != len(doc['presets']):
             out = {**out, 'presets': presets}
+    # UD666: a visitor's example shows an indicator whose original is the admin's by its public face
+    if any(_original(e) for e in listed(out, 'indicators')):
+        out = {**out, 'indicators': [served.face(e) if _original(e) else e for e in out['indicators']]}
     return out, _names(out, lab, set())
 
 
@@ -399,7 +413,7 @@ def released_view(tab, index, bodies):
     again (its sha256 and bytes in the index with it). Raises ExampleDataError('item_not_released') when a file still
     names an item that is not released; logs the ids (item ids, no data value)."""
     lab = not_released()
-    if index is None or not lab:
+    if index is None or not (lab or served.FACES):
         return index, bodies
     named, files, out = set(), dict(index['files']), {}
     for name, (sha, body) in bodies.items():
@@ -448,6 +462,9 @@ class Stored:
                            for r in rows}}
         return released_view(self.tab, index, bodies)
 
+    def held(self):
+        return self.kept
+
     async def current(self, p):
         """The kept example, read again when older than REFRESH_SECONDS; a failed read keeps the last good one. Raises
         when nothing was ever read and the read fails."""
@@ -477,6 +494,9 @@ class OverviewLatest:
         self.pages, self.not_ready = pages, not_ready
         self.made = None                                  # (the live files' sha256s, the example made of them)
         self.lock = asyncio.Lock()
+
+    def held(self):
+        return self.made[1] if self.made is not None else None
 
     async def current(self, p):
         pages = self.pages
@@ -525,6 +545,9 @@ class WatchlistLatest:
         self.made = None                                  # (the two live files' sha256s, the example made of them)
         self.lock = asyncio.Lock()
 
+    def held(self):
+        return self.made[1] if self.made is not None else None
+
     async def current(self, p):
         if not self.watchlist.settings.terminal_url:
             raise Refused(self.not_ready())
@@ -572,6 +595,9 @@ class SectorLatest:
         self.made = None                                  # (the live files' sha256s, the example made of them)
         self.lock = asyncio.Lock()
 
+    def held(self):
+        return self.made[1] if self.made is not None else None
+
     async def current(self, p):
         pages = self.pages
         if pages is None or not pages.settings.terminal_url:
@@ -612,12 +638,100 @@ class SectorLatest:
             return kept
 
 
+class Screener2Latest:
+    """The new Screener's opening view (the user 2026-12-27, EXEC-LIVE-PARITY stage 2): the ready-made screen `example` of
+    screener2/src/public.json on the newest table of the service screener-table (app/screener2.py): the list of indicators cut to
+    what that screen reads, the dates of the data, and its answer, the first rows the page shows (ROWS) with the number of all.
+    Asked again at most every SECONDS; made again only for another table or another list. One for every reader: no account is named."""
+    ROWS, SECONDS = 25, 60
+
+    def __init__(self, screener2, not_ready):
+        self.screener2, self.not_ready = screener2, not_ready
+        self.made = None                                  # ((table, list), the example made of them)
+        self.asked = 0.0
+        self.lock = asyncio.Lock()
+
+    def held(self):
+        return self.made[1] if self.made is not None else None
+
+    async def current(self, p):
+        s = self.screener2
+        if s is None or not s.settings.screener_table_url:
+            raise Refused(self.not_ready())
+        async with self.lock:
+            if self.made is not None and time.monotonic() - self.asked < self.SECONDS:
+                return self.made[1]
+            try:
+                meta = await s.data(LIST, 'GET', '/v1/meta?liquid=0')
+                key = (meta.get('table'), meta.get('catalog'))
+                if self.made is None or self.made[0] != key:
+                    cat = screener2_rights.example_catalog(await s.data(LIST, 'GET', '/v1/catalog'))
+                    ask = screener2_rights.preset_ask(cat, screener2_rights.PUBLIC['example'])
+                    answer = screener2_rights.first_rows(await s.data(LIST, 'POST', '/v1/screen', ask), self.ROWS)
+                    docs = {'screener2-catalog': cat, 'screener2-meta': screener2_rights.meta_of(meta, cat), 'screener2-answer': answer}
+                    files, bodies = {}, {}
+                    for name, doc in docs.items():
+                        body, sha = encode(doc)
+                        bodies[name] = (sha, body)
+                        files[name] = {'sha256': sha, 'bytes': len(body), 'rows': len(answer['rows']), 'as_of': meta.get('price')}
+                    self.made = (key, {'index': {'as_of': meta.get('price'), 'files': files}, 'bodies': bodies})
+                self.asked = time.monotonic()
+            except Screener2Error as e:
+                # the service is starting or does not answer: the last example stays, else there is none yet
+                if self.made is None:
+                    logger.warning(json.dumps({'event': 'example_not_ready', 'tab': 'screener2', 'error': type(e).__name__}))
+                    raise Refused(self.not_ready())
+            return self.made[1]
+
+
 class Examples:
     """The example of every tab of TABS (module docstring)."""
 
-    def __init__(self, store, overview, watchlist, clock=time.monotonic, sector=None):
+    def __init__(self, store, overview, watchlist, clock=time.monotonic, sector=None, screener2=None):
+        self.screener2 = screener2
         self.store, self.overview, self.watchlist, self.clock = store, overview, watchlist, clock
         self.sector = sector                              # EXEC-SECTOR-ANALYSIS: Sector Analysis's page relay
+        self.sources = {}                                 # {tab: its source}, by tab_routes
+        self.missed = {}                                  # {tab: why its example was not ready last time} (keep_ready's log)
+
+    def held(self, tab):
+        """The addresses of the tab's example files as this process holds them now ([] before the first cut): what the
+        page's example asks right after its index (app/shell_files.py mechanism 3, ERRORS M1490). Read from memory only."""
+        source = self.sources.get(tab)
+        now = source.held() if source is not None else None
+        files = ((now or {}).get('index') or {}).get('files') or {}
+        return [f'/api/v1/examples/{tab}/file/{name}?sha={f["sha256"]}' for name, f in files.items()]
+
+    async def prepare(self, principal):
+        """Every tab's example, made now when its publication or capture is newer than the one held. `principal` is the
+        site's owner ('*': no quota counted). Nothing raises: a tab that cannot be made is made at its first request, as
+        before, and logged once until it changes."""
+        for tab, source in self.sources.items():
+            try:
+                kept = await source.current(principal)
+                why = None if kept['index'] is not None else 'not_ready'
+            except Refused:
+                why = 'refused'
+            except Exception as e:  # noqa: BLE001 - the class only
+                why = failure_class(e)
+            if why != self.missed.get(tab):
+                self.missed[tab] = why
+                logger.info(json.dumps({'event': 'example_ready' if why is None else 'example_not_ready', 'tab': tab,
+                                        **({'why': why} if why else {})}))
+
+    async def keep_ready(self, owner):
+        """ERRORS M1490: a visitor who came first after a publication waited 1.3 to 2.5 s for the example to be cut
+        (edge-bff-live, 2026-12-27). The loop asks every PREPARE_SECONDS whether there is a newer one (the page relay's index,
+        from terminal-api's memory) and cuts it then. `owner`: a blocking call giving the site's owner's principal."""
+        await asyncio.sleep(page_files.WARM_DELAY_S)
+        while True:
+            try:
+                principal = await asyncio.to_thread(owner)
+                if principal is not None and terminal_access.admin(principal):
+                    await self.prepare(principal)
+            except Exception as e:  # noqa: BLE001 - asked again at the next turn
+                logger.warning(json.dumps({'event': 'examples_prepare_failed', 'error': failure_class(e)}))
+            await asyncio.sleep(PREPARE_SECONDS)
 
     def routes(self, app, auth):
         for tab, label in TABS.items():
@@ -641,7 +755,9 @@ class Examples:
                   'watchlist': lambda: WatchlistLatest(self.watchlist, self.overview, not_ready),
                   'sector': lambda: SectorLatest(self.sector, not_ready)}
         assert set(latest) == LATEST, 'a LATEST tab needs its source here'
-        source = latest[tab]() if tab in LATEST else Stored(self.store, tab, self.clock)
+        service = {'screener2': lambda: Screener2Latest(self.screener2, not_ready)}
+        assert set(service) == SERVICE, 'a SERVICE tab needs its source here'
+        source = self.sources[tab] = {**latest, **service}[tab]() if tab in LATEST | SERVICE else Stored(self.store, tab, self.clock)
 
         async def kept_or_failure(p):
             try:
@@ -689,5 +805,8 @@ class Examples:
             return Response(body, media_type='application/json', headers={
                 'Content-Encoding': 'gzip', 'ETag': f'"{current[:32]}"', 'Cache-Control': 'private, no-cache'})
 
+        # M1490: what the page's example asks at its start, hinted with its document to a reader holding <tab>.example
+        shell_files.first_read(app, tab, f'/api/v1/examples/{tab}/index', example=True)
+        shell_files.first_read(app, tab, lambda: self.held(tab), example=True)
         app.get(f'/api/v1/examples/{tab}/index', name=f'{tab}_example_index')(example_index)
         app.get(f'/api/v1/examples/{tab}/file/{{name}}', name=f'{tab}_example_file')(example_file)

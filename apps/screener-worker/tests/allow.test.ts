@@ -427,3 +427,40 @@ test('forAllow cuts a registry list to the items held and leaves every other ref
   assert.deepEqual(forAllow(own, ALLOW_ALL), own);                               // everything held: unchanged
   assert.deepEqual(forAllow(own, null), own);                                    // no allow read yet (a malformed body)
 });
+
+/* UD666 (screener core served.ts): an indicator the account has the public face of runs by its conditions; a setting or another output is
+   refused by its place before the normalizer fills or names anything, and no answer tells the settings it runs with. */
+test('context.served: a face is run by its conditions only, and no answer tells its settings', async () => {
+  const I54 = (over: object = {}) => ({ kind: 'indicator', indicator: 'I54', output: 'outside_any', ...over });
+  const def = (ref: object) => ({ universe: U, conditions: [{ id: 'a', enabled: true, test: { kind: 'state', lhs: ref, op: 'gt', rhs: { value: 0.5 } } }], logic: 'all' });
+  const FACE = { allow: ALL, limits: {}, served: ['I54'] }, OWN = { allow: ALL, limits: {} };
+  const ask = (path: string, definition: unknown, context: unknown, more: object = {}) => call(port, 'POST', path, { schema_version: 1, definition, context, ...more }, auth(OWNER_A));
+  const secret = /ma_length|lookback_length|z_multiplier|decile|ma_type|"EMA"/;
+  // the settings a saved screen names are refused with the way out, at its place, in a validation, a run, a preview and one entry of the counts
+  const wrong = def(I54({ params: { ma_length: 26 } }));
+  const other = { ...def(I54()), conditions: [{ id: 'a', enabled: true, test: { kind: 'value', metric: I54({ output: 'distance' }), op: 'gt', value: 0 } }] };
+  for (const [d, at] of [[wrong, 'lhs.params'], [other, 'metric.output']] as const) for (const [path, more] of [['/v1/validate', {}], ['/v1/run', { client_order: { page: 's', seq: 1 } }],
+    ['/v1/preview', { client_order: { page: 's', seq: 1 }, ticker: ticker(), data_version: dataVersion() }]] as const) {
+    const r = await ask(path, d, FACE, more);
+    assert.deepEqual([r.status, r.body.error.code, r.body.error.field], [422, 'INVALID_CONDITION', `definition.conditions[0].test.${at}`], path);
+    assert.doesNotMatch(r.body.error.message, secret);
+    assert.equal((await ask(path, d, OWN, { ...more, ...('client_order' in more ? { client_order: { page: 'o', seq: 1 } } : {}) })).status, 200, `${path}: the original's holder`);
+  }
+  const counts = await call(port, 'POST', '/v1/counts', { schema_version: 1, definitions: [{ item_id: 'x', definition: wrong }, { item_id: 'y', definition: def(I54()) }], context: FACE }, auth(OWNER_A));
+  assert.deepEqual([counts.status, counts.body.counts[0].error.field, typeof counts.body.counts[1].match_count], [200, 'definitions[0].definition.conditions[0].test.lhs.params', 'number']);
+  // the condition runs, on the defaults, and nothing of them is in an answer, a cached one included (the holder of the original ran it first)
+  const run = (context: unknown, seq: number) => ask('/v1/run', def(I54()), context, { client_order: { page: 'r', seq } });
+  const [a, b] = [await run(OWN, 1), await run(FACE, 2)];
+  assert.deepEqual([a.status, b.status], [200, 200]);
+  assert.deepEqual(b.body.rows, a.body.rows);
+  assert.doesNotMatch(JSON.stringify(b.body), secret);
+  const v = await ask('/v1/validate', def(I54({ params: {} })), FACE);
+  assert.equal(v.status, 200);
+  assert.doesNotMatch(JSON.stringify(v.body), secret);
+  assert.match(JSON.stringify((await ask('/v1/validate', def(I54()), OWN)).body), secret, 'control: the holder of the original is told them');
+  // a context edge-bff did not form
+  for (const served of ['I54', ['I13'], ['I54', 'I54'], [1]]) {
+    const r = await ask('/v1/validate', def(I54()), { ...FACE, served });
+    assert.deepEqual([r.status, r.body.error.code, r.body.error.field], [422, 'INVALID_CONTEXT', 'context.served']);
+  }
+});

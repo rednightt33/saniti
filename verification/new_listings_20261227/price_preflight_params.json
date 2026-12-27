@@ -1,0 +1,10 @@
+{
+ "mode": "PREFLIGHT",
+ "start": "2018-01-02",
+ "end": "2026-12-23",
+ "tickers": [
+  "BUAT",
+  "ANDA",
+  "WSKT"
+ ]
+}

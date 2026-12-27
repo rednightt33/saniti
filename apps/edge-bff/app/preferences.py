@@ -100,9 +100,11 @@ class PreferenceStore:
             return c.execute('''SELECT pref_key, value, version, updated_at FROM edge_bff.user_preferences
                 WHERE owner_key=%s ORDER BY pref_key''', (owner,)).fetchall()
 
-    def put(self, owner, key, value, version):
+    def put(self, owner, key, value, version, cap=None):
         """(row, created) after an optimistic write, serialised per owner (the limits count every key of the owner).
-        Refusals: 409 PREFERENCE_CONFLICT (stale or missing version) with the current row, 422 PREFERENCE_LIMIT."""
+        Refusals: 409 PREFERENCE_CONFLICT (stale or missing version) with the current row, 422 PREFERENCE_LIMIT. `cap`: (the plan limit's
+        key, its number, how many items a value holds) of a key whose value is a list of saved items (`counted`): 403 LIMIT_REACHED for
+        more than the plan's number, unless the value holds no more than the row does (an account over a lowered number removes one at a time)."""
         with self.store.connect() as c:
             c.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))', ('preferences:' + owner,))
             size = c.execute('SELECT octet_length(%s::jsonb::text) AS n', (Jsonb(value),)).fetchone()['n']
@@ -113,6 +115,10 @@ class PreferenceStore:
             if (current['version'] if current else None) != version:
                 raise Refusal(409, 'PREFERENCE_CONFLICT', {'key': key, 'current': jsonable_encoder(item_of(current))
                                                            if current else None})
+            if cap is not None:
+                limit, most, count = cap
+                if (n := count(value)) > most and n > (count(current['value']) if current else 0):
+                    raise Refusal(403, 'LIMIT_REACHED', {'limit': limit, 'allowed': most, 'needed': n})
             held = c.execute('''SELECT count(*) AS keys, coalesce(sum(octet_length(value::text)), 0) AS bytes
                 FROM edge_bff.user_preferences WHERE owner_key=%s AND pref_key<>%s''', (owner, key)).fetchone()
             if current is None and held['keys'] + 1 > KEYS:
@@ -130,6 +136,8 @@ class PreferenceStore:
 class Preferences:
     def __init__(self, store):
         self.store = PreferenceStore(store)
+        # {key: (the plan limit's key, the module's own most, how many items a value holds)} of the keys that keep a list of saved items
+        self.counted = {}
 
     async def answer(self, p):
         """GET /api/v1/preferences's answer for the principal: the keys it may read, and the limits. ERRORS M651 (UD196 B):
@@ -152,6 +160,8 @@ class Preferences:
                 except Exception:                         # noqa: BLE001 - the plain phrase stays
                     pass
                 raise p.refusal(CAPABILITY_OF[key])
-            row, created = await asyncio.to_thread(self.store.put, p.owner_key, checked_key(key), value, version)
+            cap = self.counted.get(key)
+            row, created = await asyncio.to_thread(self.store.put, p.owner_key, checked_key(key), value, version,
+                                                   (cap[0], p.capped(cap[0], cap[1]), cap[2]) if cap else None)
             return JSONResponse(jsonable_encoder({'key': row['pref_key'], **item_of(row)}),
                                 status_code=201 if created else 200)

@@ -16,6 +16,10 @@ describe('the search of the Add broker list', () => {
     expect(brokerMatches(codes, names, 'MIRAE')).toEqual(['YP']);
     expect(brokerMatches(codes, names, 'zz')).toEqual([]);
   });
+  it('a name is found by the start of a word, never inside one: BK is not "... Tbk" (check round 2026-12-26, B2-F3)', () => {
+    expect(brokerMatches(['BK', 'GR', 'LG'], { BK:{ name:'J.P. Morgan' }, GR:{ name:'PT Panin Sekuritas Tbk' }, LG:{ name:'PT Trimegah Sekuritas Indonesia Tbk' } } as any, 'bk')).toEqual(['BK']);
+    expect(brokerMatches(['GR', 'LG'], { GR:{ name:'PT Panin Sekuritas Tbk' }, LG:{ name:'PT Trimegah Sekuritas Indonesia Tbk' } } as any, 'panin sek')).toEqual(['GR']);
+  });
   it('a broker without a name is found by its code', () => expect(brokerMatches(['ZP'], {}, 'z')).toEqual(['ZP']));
 });
 

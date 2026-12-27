@@ -22,10 +22,13 @@ describe('IHSG on the chart\'s candles', () => {
   it('is what Relative performance reads, and an empty or non-finite answer is said, not drawn', () => {
     const live = readFileSync(new URL('../../src/data/live.ts', import.meta.url), 'utf8');
     // EXEC-IDX-REDIS-PILOT tahap 1: IHSG's rows with its live bars after its newest stored one (withLive, the hand-off rule)
-    expect(live).toMatch(/return ihsgOnCandles\(dates, alignTo\(dates, withLive\('IHSG', await ihsgRows\(\)\), intraday \? dates : ends\)\);/);
+    // EXEC-CRYPTO-PAGES T2: the benchmark is IHSG for an IDX security, an asset's is the one its market names (BENCH)
+    expect(live).toMatch(/const BENCH = market \? market\.benchmark\?\.ticker \?\? null : 'IHSG';/);
+    expect(live).toMatch(/return ihsgOnCandles\(dates, alignTo\(dates, withLive\(BENCH!, await ihsgRows\(\)\), intraday \? dates : ends\)\);/);
     expect(live).not.toMatch(/: NaN;/);
     const stats = readFileSync(new URL('../../src/app/stats.ts', import.meta.url), 'utf8');
     expect(stats).toMatch(/if \(sr\.some\(p => Number\.isFinite\(p\.value\)\)\) ihsgSeries = sr; else ihsgNone = true;/);
-    expect(stats).toMatch(/ihsgNone \? empty\('No IHSG data for this chart'\)/);
+    expect(stats).toMatch(/ihsgNone \? empty\(`No \$\{BENCH\} data for this chart`\)/);
+    expect(stats).toMatch(/BENCH = MK \? MK\.benchmark\?\.label \?\? '' : 'IHSG'/);
   });
 });

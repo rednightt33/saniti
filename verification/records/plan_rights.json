@@ -15,6 +15,11 @@
    "kind": "flag",
    "unit": null
   },
+  "ai_screener.view": {
+   "display_name": "AI Screener",
+   "kind": "flag",
+   "unit": null
+  },
   "alerts.teaser": {
    "display_name": "Alerts locked card",
    "kind": "flag",
@@ -150,6 +155,11 @@
    "kind": "flag",
    "unit": null
   },
+  "pattern_scan.teaser": {
+   "display_name": "Pattern Scan locked card",
+   "kind": "flag",
+   "unit": null
+  },
   "pattern_scan.view": {
    "display_name": "Pattern Scan",
    "kind": "flag",
@@ -216,6 +226,46 @@
    "unit": null
   },
   "screener.view": {
+   "display_name": "Screener",
+   "kind": "flag",
+   "unit": null
+  },
+  "screener2.change_filters": {
+   "display_name": "Your own conditions and filters",
+   "kind": "flag",
+   "unit": null
+  },
+  "screener2.conditions": {
+   "display_name": "Conditions per screen",
+   "kind": "limit",
+   "unit": "conditions"
+  },
+  "screener2.example": {
+   "display_name": "Screener example",
+   "kind": "flag",
+   "unit": null
+  },
+  "screener2.rows": {
+   "display_name": "Stocks shown per screen",
+   "kind": "limit",
+   "unit": "stocks"
+  },
+  "screener2.run_presets": {
+   "display_name": "Ready-made screens",
+   "kind": "flag",
+   "unit": null
+  },
+  "screener2.saved_screens": {
+   "display_name": "Saved screens",
+   "kind": "limit",
+   "unit": "saved screens"
+  },
+  "screener2.teaser": {
+   "display_name": "Screener locked card",
+   "kind": "flag",
+   "unit": null
+  },
+  "screener2.view": {
    "display_name": "Screener",
    "kind": "flag",
    "unit": null
@@ -444,8 +494,10 @@
    "leaderboard.teaser": true,
    "monitor.example": true,
    "overview.example": true,
+   "pattern_scan.teaser": true,
    "radar.example": true,
    "screener.example": true,
+   "screener2.example": true,
    "sector.example": true,
    "support.send": true,
    "terminal.charts_max": 4,
@@ -478,8 +530,10 @@
    "corp_actions.teaser": true,
    "leaderboard.teaser": true,
    "overview.example": true,
+   "pattern_scan.teaser": true,
    "radar.example": true,
    "screener.example": true,
+   "screener2.example": true,
    "sector.example": true,
    "terminal.dataset": {
     "ids": [
@@ -499,10 +553,17 @@
   },
   "paid": {
    "alerts.view": true,
-   "broker_pnl.teaser": true,
+   "broker_pnl.criterion": {
+    "stages": [
+     "released"
+    ]
+   },
+   "broker_pnl.view": true,
    "corp_actions.view": true,
+   "leaderboard.view": true,
    "monitor.example": true,
    "overview.view": true,
+   "pattern_scan.view": true,
    "radar.view": true,
    "screener.candle_pattern": {
     "stages": [
@@ -522,6 +583,11 @@
    "screener.run": true,
    "screener.saved_items": 50,
    "screener.view": true,
+   "screener2.change_filters": true,
+   "screener2.conditions": 20,
+   "screener2.run_presets": true,
+   "screener2.saved_screens": 50,
+   "screener2.view": true,
    "sector.view": true,
    "support.send": true,
    "terminal.alert_emails_day": 20,
@@ -535,7 +601,7 @@
    },
    "terminal.drawings": true,
    "terminal.drawings_max": 5000,
-   "terminal.files_per_hour": 300,
+   "terminal.files_per_hour": 1500,
    "terminal.flow_indicator": {
     "stages": [
      "released"
@@ -550,7 +616,7 @@
    "terminal.layouts_max": 50,
    "terminal.line_alerts_max": 5,
    "terminal.live_streams": 6,
-   "terminal.megabytes_per_day": 500,
+   "terminal.megabytes_per_day": 2000,
    "terminal.multichart": true,
    "terminal.presets": true,
    "terminal.presets_max": 100,

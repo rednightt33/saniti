@@ -246,6 +246,7 @@ const paths = {
     navTerminal: element(fragment, null, element("rect", { x: "3", y: "4", width: "18", height: "16", rx: "2" }), element("path", { d: "M6.5 15.5l3.5-4 3 2.5 4.5-6" })),
     navBacktest: element(fragment, null, element("circle", { cx: "12", cy: "13", r: "7.5" }), element("path", { d: "M12 9.5V13l2.5 1.5M9.5 3h5M12 3v2.5" })),
     navScreener: element("path", { d: "M4 5h16l-6 7.5V19l-4 1.5v-8z" }),
+    navScreener2: element("path", { d: "M4 5h16M7 10h10M10 15h4M14.5 18.5l1.8 1.8 3.7-3.8" }),
     // EXEC-OVERVIEW O4: the Market Overview icon of the design (four tiles, the market map)
     navOverview: element(fragment, null, element("rect", { x: "4", y: "4", width: "7", height: "7", rx: "1.5" }), element("rect", { x: "13", y: "4", width: "7", height: "7", rx: "1.5" }), element("rect", { x: "4", y: "13", width: "7", height: "7", rx: "1.5" }), element("rect", { x: "13", y: "13", width: "7", height: "7", rx: "1.5" })),
     // EXEC-SECTOR-ANALYSIS S3: the Sector Analysis icon (a pie with one slice drawn out: the market by its sectors)
@@ -255,6 +256,7 @@ const paths = {
     // EXEC-BROKER-PNL P4: the Broker P&L icon (the prototype's: a price path over a dashed cost line and a base line)
     "navBroker_pnl": element(fragment, null, element("path", { d: "M4 19h16" }), element("path", { d: "M4 9h16", "stroke-dasharray": "2 2.5" }), element("path", { d: "M5 6l4 6 4-2 6 7" })),
     // EXEC-LEADERBOARD: the Leaderboard icon (a podium: the ranked places, in the rail's outline)
+    navPattern_scan: element("path", { d: "M3.5 20h17M5 16.5 9.5 5.5M9.5 5.5l9 3.5M9.5 10.5l9 3.5M17 16.5l3-3" }),
     navLeaderboard: element(fragment, null, element("path", { d: "M3.5 20h17" }), element("path", { d: "M9 20V8.5h6V20" }), element("path", { d: "M3.5 20v-7H9M15 20v-4.5h5.5V20" }), element("path", { d: "M12 3.5v2" })),
     // EXEC-WATCHLIST L5: the Watchlist icon of the design (the eye, i-watch)
     // EXEC-TERMINAL-ALERTS A8: the Alerts tab, the alarm clock of the Terminal's right rail (TERMINAL_RIGHT_PANELS_MOCKUP.html)
@@ -359,10 +361,10 @@ function SectionTitle({ children, action }) { return element("div", { className:
 // EDGE backtest (CONTRACT.md section 10): the Backtest tab next to Terminal; EXEC-SCREENER: the Screener tab next to Backtest
 // EXEC-OVERVIEW O4 (decision 7, 2026-11-15: "OK"): the Overview tab first in the rail; EXEC-WATCHLIST L5: Watchlist after it;
 // EXEC-SECTOR-ANALYSIS S3 (the user's go 2026-11-26): Sector Analysis right after Overview
-const nav = [[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], [EdgeLabels.watchlist.nav, "watchlist"], ["Monitor", "monitor"], [EdgeLabels.terminal.nav, "terminal"], [EdgeLabels.backtest.nav, "backtest"], [EdgeLabels.screener.nav, "screener"], [EdgeLabels.radar.nav, "radar"], [EdgeLabels["corp_actions"].nav, "corp_actions"], [EdgeLabels["broker_pnl"].nav, "broker_pnl"], [EdgeLabels.leaderboard.nav, "leaderboard"], [EdgeLabels.alerts.nav, "alerts"]];   // EXEC-TERMINAL-ALERTS A8: Alerts last
+const nav = [[EdgeLabels.overview.nav, "overview"], [EdgeLabels.sector.nav, "sector"], [EdgeLabels.watchlist.nav, "watchlist"], ["Monitor", "monitor"], [EdgeLabels.terminal.nav, "terminal"], [EdgeLabels.backtest.nav, "backtest"], [EdgeLabels.screener.nav, "screener"], [EdgeLabels.radar.nav, "radar"], [EdgeLabels["corp_actions"].nav, "corp_actions"], [EdgeLabels["broker_pnl"].nav, "broker_pnl"], [EdgeLabels.leaderboard.nav, "leaderboard"], [EdgeLabels.alerts.nav, "alerts"], [EdgeLabels.pattern_scan.nav, "pattern_scan"], [EdgeLabels.screener2.nav, "screener2"]];   // EXEC-LIVE-PARITY: the two released later in the order the beta had them
 // EXEC-RADAR R7, EXEC-OVERVIEW O4: an owner page shows only when the session says its data can be read
 // (/api/v1/auth/session capabilities)
-const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard", "alerts"];
+const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions", "broker_pnl", "leaderboard", "alerts", "screener2"];
 // live checker S1: a tab this site does not offer (the live site: the Monitor) is never in the rail (Edge.offers).
 // 3e (CONTRACT 8b, "every tab is always shown"): an owner page is left out only where the session says its data cannot be
 // read at all (capabilities[r] false: no terminal-api); a visitor sees it too, and a tab the principal cannot open shows
@@ -371,8 +373,8 @@ const OWNER_PAGES = ["overview", "sector", "watchlist", "radar", "corp_actions",
 // it, sees its example or holds its lock page (Edge.tabState); a tab it holds nothing of is absent for it
 const navShown = ([, r]) => Edge.tabState(r) !== "absent" && (!OWNER_PAGES.includes(r) || Edge.auth?.capabilities?.[r] !== false);
 // the tab of a workspace path, its name in the rail, and whether the principal may open it (<tab>.view)
-const TAB_PATHS = {"/terminal":"terminal", "/backtest":"backtest", "/screener":"screener", "/radar":"radar",
-    "/overview":"overview", "/sector":"sector", "/corp_actions":"corp_actions", "/broker_pnl":"broker_pnl", "/leaderboard":"leaderboard", "/watchlist":"watchlist", "/alerts":"alerts", "/monitor":"monitor"};
+const TAB_PATHS = {"/terminal":"terminal", "/backtest":"backtest", "/screener":"screener", "/screener2":"screener2", "/radar":"radar",
+    "/overview":"overview", "/sector":"sector", "/corp_actions":"corp_actions", "/broker_pnl":"broker_pnl", "/leaderboard":"leaderboard", "/pattern_scan":"pattern_scan", "/watchlist":"watchlist", "/alerts":"alerts", "/monitor":"monitor"};
 /* EXEC-CHART-PATTERNS CP53 B (the user 2026-12-17: "membangun dukungan tab lab dulu"): a tab at the lab stage is named
    nowhere in this public file. The server hands its entry, as data, to the principals that hold it (the session answer's
    lab_tabs: the admin on the beta; apps/edge-bff/app/lab_tabs.py, catalog/lab_tabs.json): its id, its name (label), its
@@ -387,7 +389,11 @@ const labTabOk = t => !!t && typeof t === "object" && LAB_TAB_ID.test(t.id) && t
 const labTabs = () => { const list = Edge.auth?.lab_tabs; return Array.isArray(list) ? list.filter(labTabOk) : []; };
 const labTab = tab => labTabs().find(t => t.id === tab) || null;
 // the rail's pages: the ones this file names, then the lab tabs the session holds
-const railNav = () => [...nav, ...labTabs().map(t => [t.label, t.id])];
+// EXEC-LIVE-PARITY stage 2 (the user 2026-12-27: "yang ada di live nanti hanya new screener"): for a reader without the current Screener (everyone on
+// the live site) the new one stands in its place under its name; the beta's admin has both, the new one at the end as before
+const pagesNav = () => Edge.tabState("screener") !== "absent" ? nav
+    : nav.filter(([, r]) => r !== "screener2").map(e => e[1] === "screener" ? [e[0], "screener2"] : e);
+const railNav = () => [...pagesNav(), ...labTabs().map(t => [t.label, t.id])];
 // the tab of a workspace path: one this file names, else a lab tab's address
 const tabOfPath = path => TAB_PATHS[path] || labTabs().find(t => t.path === path)?.id;
 // the rail icon of a page: its nav<Key> icon, or the lab tab's own (its path data, drawn in the rail's outline)
@@ -413,7 +419,12 @@ let shellGo = null;
 let workspace = null, wsCause = "load", appView = null, appRoute = null;
 const wideScreen = () => !(typeof matchMedia === "function" && matchMedia("(max-width:720px)").matches);
 const wsInUse = () => !!workspace && wideScreen();
-const TICKER_RE = /^[A-Z0-9]{1,12}$/;
+// a ticker is an instrument's code: an IDX code or an asset's CLASS:CODE (shared/instrument-code.ts, through the workspace's
+// copy: EXEC-CRYPTO-PAGES T2); the IDX rule alone where the workspace script is not there
+const TICKER_RE = { test: s => typeof EdgeWorkspace !== "undefined" && EdgeWorkspace.isInstrumentCode ? EdgeWorkspace.isInstrumentCode(s) : /^[A-Z0-9]{1,12}$/.test(s) };
+/* the ticker an address names, as the Terminal reads it (terminal/src/app/tab.ts tabSymbol, ERRORS M1106): typed by hand, ?s=tlkm is
+   TLKM. Read in capitals alone, the tab kept the ticker it had while the address named another (check round agents_20261226-all-r1 B10-F1) */
+const addressTicker = search => (new URLSearchParams(search).get("s") || "").trim().toUpperCase() || null;
 // the ticker a new Terminal tab opens on: the account's last (ml.symbol, set by the page that asks for the Terminal)
 const storedSymbol = () => { try { const s = localStorage.getItem("ml.symbol"); return s && TICKER_RE.test(s) ? s : null; } catch { return null; } };
 // whether this account opens a tab's page (else the shell shows its example or lock page under the strip; App below)
@@ -439,6 +450,10 @@ const wsLink = {
     get pinIcon() { return `<svg class="room-pin-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${ROOM_PIN_D}"/></svg>`; },
     defaultSymbol: storedSymbol,
     tickersAllowed: () => tabOpens("terminal"),
+    // UD715 b: the coins of the asset door, for the search of a new tab
+    holdsAssets: () => Edge.holdsItem("dataset", "assets"),
+    // UD715: the tickers the plan holds (none named: every one), for the live prices of the strip
+    holds: t => { const held = Edge.auth?.access?.limits?.["terminal.tickers"]; return !Array.isArray(held) || held.includes(t); },
     route: (page, sym, how) => appRoute?.(page, sym, how),
     changed: () => { if (appView) updateValue(appView, "wsTick", n => n + 1); },
     // EXEC-REFINE-23DEC D11: the account's copy of the tabs (shared/workspace-account.ts), sent as a preference is
@@ -451,7 +466,7 @@ addEventListener("message", e => {
     const frames = [...document.querySelectorAll("iframe.terminal-frame")].map(f => f.contentWindow);
     // EXEC-REFINE-23DEC D17: the Alerts page asks for an alert's chart
     if (e.data.route === "terminal" && e.data.alert && frames.includes(e.source) && Edge.tabState("terminal") !== "absent" && openAlertChart(e.data.alert)) return;
-    if (!frames.includes(e.source) || Edge.tabState(e.data?.route) === "absent" || !["terminal", "backtest", "screener", "radar", "overview", "sector", "corp_actions", "broker_pnl", "leaderboard", "watchlist", "alerts"].includes(e.data.route)) return;
+    if (!frames.includes(e.source) || Edge.tabState(e.data?.route) === "absent" || !nav.some(([, r]) => r === e.data.route && r !== "monitor")) return;
     // WORKSPACE-TABS decision 3: a page asked from another page opens in a tab of its own (the tab already showing it,
     // else a new one, else the active tab when 8 are open); the Terminal on the ticker the page has just stored
     if (wsInUse()) workspace.link(e.data.route, e.data.route === "terminal" ? storedSymbol() : null);
@@ -1068,46 +1083,36 @@ function DialogShell({ title, description, close, children, className = "", retu
                 element(IconButton, { icon: "close", title: "Close", onClick: close })),
             children));
 }
-// track guest (decision 1 of 2026-11-19; words EdgeLabels.locked; the look the design system's dialog, the shell's
-// DialogShell): a visitor without an account is asked to sign in (or to create an account while registration is open,
-// GET /api/v1/auth/config), an account is told the item is not in its plan, upgrading is coming soon (D7 "segera hadir")
-// and the contact of EDGE_UPGRADE_CONTACT, shown as text, or that it comes soon
-function LockedDialog({ item, guest, go, close }) {
-    const v = currentView, L = EdgeLabels.locked, A = EdgeLabels.access;
-    const config = initialValue(v, "config", () => null);
-    onLifecycle(v, "config", () => { let live = true; Edge.config().then(c => { if (live) updateValue(v, "config", c); }); return () => { live = false; }; }, []);
-    // 3e, the example mode: a click on an example page names the page by its name in the rail, not the Terminal
-    const example = item.kind === "example", X = EdgeLabels.example;
-    const name = (example && tabOfPath(`/${item.id}`) && tabName(item.id)) || (item.kind === "feature" && L.features[item.id]) || item.name || item.id;
-    // Phase 4: the rail's mailbox asks a visitor to sign in (kind "support")
-    const support = item.kind === "support";
-    const title = support && guest ? L.supportGuestTitle : (guest ? L.guestTitle : L.upgradeTitle).replace("{name}", name);
-    const open = config?.registration === true;
-    // the dialog's first focus is its main button (DialogShell focuses [data-dialog-initial-focus])
+// What a person sees in place of something they cannot open: one box, its words (EdgeLabels.locked) and its parts written here alone, whether it
+// stands in a window (LockedDialog) or in a page (LockedTabPage). The user 2026-12-27: "bisa nggak dibuat jadi konsisten? Sign in window-nya ...".
+// track guest (decision 1 of 2026-11-19): a visitor is asked to sign in (or to create an account while registration is open, GET
+// /api/v1/auth/config); an account is told the item is not in its plan, upgrading is coming soon (D7 "segera hadir") and the contact of
+// EDGE_UPGRADE_CONTACT, or that it comes soon; one whose plan ended is told to renew (the 3e checker 3E-CW-1). `way`: the main button of an
+// account's box, [text, what it does]: close the window, or the page that is open to it. First focus: the main button (DialogShell).
+function lockBox({ title, name, guest, config, go, close, way }) {
+    const L = EdgeLabels.locked, open = config?.registration === true, contact = config?.upgradeContact || null, ended = endedPlan(guest);
     const primary = (text, onClick) => element("button", { type: "button", className: "btn primary", "data-dialog-initial-focus": true, onClick },
         " ", element("span", { className: "btn-label" }, text));
-    const guestLead = support ? (open ? L.supportGuestLead : L.supportGuestLeadClosed)
-        : example ? (open ? X.dialogGuestLead : X.dialogGuestLeadClosed).replace(/\{name\}/g, name) : open ? L.guestLead : L.guestLeadClosed;
-    if (guest) return element(DialogShell, { title, description: guestLead, close, className: "locked-dialog" },
-        element("div", { className: "locked-actions" },
-            open && element(Button, { onClick: () => { close(); go("/register"); } }, L.register),
-            primary(L.signIn, () => { close(); go("/login"); })));
-    const contact = config?.upgradeContact || null;
-    // the 3e checker 3E-CW-1, every lock surface (the example-mode checker, ERRORS M527): an ended plan renews
-    const ended = endedPlan(false);
-    if (ended) return element(DialogShell, { title: L.tabEndedTitle.replace("{name}", name),
-            description: (example ? X.dialogEndedLead : L.tabEndedLead).replace(/\{name\}/g, name).replace("{plan}", ended), close, className: "locked-dialog" },
-        element("div", { className: "locked-body" },
-            element("p", { className: "locked-contact" }, contact ? [L.contactRenew, " ", element("strong", null, contact)] : L.contactSoon)),
-        element("div", { className: "locked-actions" },
-            primary(L.close, close)));
-    return element(DialogShell, { title, description: example ? X.dialogUpgradeLead.replace(/\{name\}/g, name) : L.upgradeLead, close, className: "locked-dialog" },
-        element("div", { className: "locked-body" },
-            element("span", { className: "pill locked-soon" }, A.comingSoon),
-            contact ? element("p", { className: "locked-contact" }, L.contact, " ", element("strong", null, contact))
-                : element("p", { className: "locked-contact" }, L.contactSoon)),
-        element("div", { className: "locked-actions" },
-            primary(L.close, close)));
+    const to = path => () => { close?.(); go(path); };
+    if (guest) return { title: title || L.guestTitle.replace("{name}", name), lead: open ? L.guestLead : L.guestLeadClosed,
+        parts: [element("div", { className: "locked-actions" }, open && element(Button, { onClick: to("/register") }, L.register), primary(L.signIn, to("/login")))] };
+    const call = text => element("p", { className: "locked-contact" }, contact ? [text, " ", element("strong", null, contact)] : L.contactSoon);
+    return { title: ended ? L.tabEndedTitle : L.upgradeTitle.replace("{name}", name), lead: ended ? L.tabEndedLead.replace("{name}", name).replace("{plan}", ended) : L.upgradeLead,
+        parts: [element("div", { className: "locked-body" }, !ended && element("span", { className: "pill locked-soon" }, EdgeLabels.access.comingSoon), call(ended ? L.contactRenew : L.contact)),
+            element("div", { className: "locked-actions" }, way && primary(...way))] };
+}
+const lockConfig = v => {
+    const config = initialValue(v, "config", () => null);
+    onLifecycle(v, "config", () => { let live = true; Edge.config().then(c => { if (live) updateValue(v, "config", c); }); return () => { live = false; }; }, []);
+    return config;
+};
+function LockedDialog({ item, guest, go, close }) {
+    const L = EdgeLabels.locked, config = lockConfig(currentView);
+    // 3e, the example mode: a click on an example page names the page by its name in the rail, not the Terminal
+    const name = (item.kind === "example" && tabOfPath(`/${item.id}`) && tabName(item.id)) || (item.kind === "feature" && L.features[item.id]) || item.name || item.id;
+    // Phase 4: the rail's mailbox asks a visitor to sign in (kind "support")
+    const box = lockBox({ title: item.kind === "support" && guest ? L.supportGuestTitle : "", name, guest, config, go, close, way: [L.close, close] });
+    return element(DialogShell, { title: box.title, description: box.lead, close, className: "locked-dialog lock-box" }, ...box.parts);
 }
 // EXEC-MU-ACCOUNTS 3e, the example mode as the user set it on 2026-11-21 (EXEC.md option A; ERRORS M527): a tab the
 // principal cannot open shows its example when the server serves one to this principal (GET
@@ -1145,8 +1150,7 @@ function ExampleTabPage({ go, route, guest = false }) {
     const v = currentView, X = EdgeLabels.example, L = EdgeLabels.locked, name = tabName(route);
     const who = guest ? "guest:" : `user:${Edge.auth?.login || ""}`;
     const found = initialValue(v, "found", () => ({}));
-    const config = initialValue(v, "config", () => null);
-    onLifecycle(v, "config", () => { let live = true; Edge.config().then(c => { if (live) updateValue(v, "config", c); }); return () => { live = false; }; }, []);
+    const config = lockConfig(v);
     freshAccess(v, guest, route);
     onLifecycle(v, "example", () => { let live = true;
         exampleIndex(route, who).then(d => { if (live) updateValue(v, "found", was => ({...was, [`${who}\t${route}`]: d || false})); });
@@ -1161,7 +1165,6 @@ function ExampleTabPage({ go, route, guest = false }) {
     return element(Shell, { route, go, chart: true, guest },
         element("main", { className: "terminal-page example-page", "data-example-tab": route },
             element("div", { className: "example-bar", role: "note" },
-                element("span", { className: "pill example-pill" }, X.badge),
                 element("span", { className: "example-text" }, (date ? X.banner : X.bannerNoDate).replace("{name}", name).replace("{date}", date), " ",
                     guest ? (open ? X.guest : X.guestClosed).replace("{name}", name)
                           : ended ? [X.ended.replace(/\{name\}/g, name).replace("{plan}", ended), " ", contact ? [L.contactRenew, " ", element("strong", null, contact)] : L.contactSoon]
@@ -1172,37 +1175,18 @@ function ExampleTabPage({ go, route, guest = false }) {
             element(PageFrame, { key: `/${route}-app/?example=1`, src: `/${route}-app/?example=1`, title: X.frameTitle.replace("{name}", name) })));
 }
 // 3e (CONTRACT 8b, "the rail and the frames"; decision 1 of 2026-11-19): a tab the principal cannot open keeps its place
-// in the rail and opens this page instead of its app (whose data routes would refuse): a visitor is asked to sign in (or
-// to create an account while registration is open), an account is told the tab is not in its plan, upgrading is coming
-// soon (D7) and the contact (EDGE_UPGRADE_CONTACT) or that it comes soon. The words are EdgeLabels.locked; the look is the
-// design system's empty state. The example mode (decision D4) is to take its place for a tab whose example the plan holds
+// in the rail and opens this page instead of its app (whose data routes would refuse): the same box as the window's (lockBox),
+// in the middle of the page. The example mode (decision D4) is to take its place for a tab whose example the plan holds
 function LockedTabPage({ go, route, guest = false }) {
-    const v = currentView, L = EdgeLabels.locked, A = EdgeLabels.access, name = tabName(route);
-    const config = initialValue(v, "config", () => null);
-    onLifecycle(v, "config", () => { let live = true; Edge.config().then(c => { if (live) updateValue(v, "config", c); }); return () => { live = false; }; }, []);
+    const v = currentView, L = EdgeLabels.locked, config = lockConfig(v);
     freshAccess(v, guest, route);                       // this page asks the server nothing else (freshAccess above)
-    const open = config?.registration === true, contact = config?.upgradeContact || null;
-    const ended = endedPlan(guest);
-    const terminal = route !== "terminal" && element(Button, { onClick: () => go("/terminal") }, L.openTerminal);
-    const body = guest
-        ? [element("h1", { className: "locked-tab-title", id: "locked-tab-title" }, L.guestTitle.replace("{name}", name)),
-           element("p", { className: "locked-tab-lead" }, (open ? L.tabGuestLead : L.tabGuestLeadClosed).replace("{name}", name)),
-           element("div", { className: "locked-actions" }, terminal,
-               open && element(Button, { onClick: () => go("/register") }, L.register),
-               element(Button, { kind: "primary", onClick: () => go("/login") }, L.signIn))]
-        : ended
-        ? [element("h1", { className: "locked-tab-title", id: "locked-tab-title" }, L.tabEndedTitle.replace("{name}", name)),
-           element("p", { className: "locked-tab-lead" }, L.tabEndedLead.replace("{name}", name).replace("{plan}", ended)),
-           element("p", { className: "locked-contact" }, contact ? [L.contactRenew, " ", element("strong", null, contact)] : L.contactSoon),
-           element("div", { className: "locked-actions" }, terminal)]
-        : [element("h1", { className: "locked-tab-title", id: "locked-tab-title" }, L.upgradeTitle.replace("{name}", name)),
-           element("p", { className: "locked-tab-lead" }, L.tabUpgradeLead.replace("{name}", name)),
-           element("span", { className: "pill locked-soon" }, A.comingSoon),
-           element("p", { className: "locked-contact" }, contact ? [L.contact, " ", element("strong", null, contact)] : L.contactSoon),
-           element("div", { className: "locked-actions" }, terminal)];
+    const box = lockBox({ name: tabName(route), guest, config, go, way: route !== "terminal" && [L.openTerminal, () => go("/terminal")] });
     return element(Shell, { route, go, guest },
         element("main", { className: "locked-tab", "data-locked-tab": route },
-            element("section", { className: "locked-tab-card", "aria-labelledby": "locked-tab-title" }, ...body)));
+            element("section", { className: "locked-tab-card lock-box", "aria-labelledby": "locked-tab-title" },
+                element("div", { className: "dialog-head" }, element("div", null,
+                    element("h1", { className: "locked-tab-title", id: "locked-tab-title" }, element("strong", null, box.title)), element("small", null, box.lead))),
+                ...box.parts)));
 }
 function SettingsDialog({close,returnFocusRef}) {
  return element(DialogShell,{title:"Appearance",description:"Preferences for this browser",close,returnFocusRef},element(Button,{onClick:themeState.toggle},"Switch theme"));
@@ -1746,6 +1730,13 @@ function ScreenerPage({ go }) {
         element("main", { className: "terminal-page" },
             element(PageFrame, { key: "/screener-app/", src: "/screener-app/", title: EdgeLabels.screener.frameTitle })));
 }
+// EXEC-SCREENER-SIMPLE, released by EXEC-LIVE-PARITY stage 2: the new Screener is its own page (/screener2-app/, built from apps/edge-bff/screener2);
+// its data comes from /api/screener2/v1 (screener2.view), an example's from /api/v1/examples/screener2
+function Screener2Page({ go }) {
+    return element(Shell, { route: "screener2", go: go, chart: true },
+        element("main", { className: "terminal-page" },
+            element(PageFrame, { key: "/screener2-app/", src: "/screener2-app/", title: EdgeLabels.screener2.frameTitle })));
+}
 // EXEC-RADAR R7 (user go 2026-11-14): the Radar is its own page (/radar-app/, built from apps/edge-bff/radar) in the same
 // kind of same-origin frame; its data comes from /api/v1/radar with this EDGE session (the owner's only).
 function RadarPage({ go }) {
@@ -1780,8 +1771,7 @@ function BrokerPnlPage({ go }) {
 }
 // EXEC-LEADERBOARD (the user's go 2026-12-07: "mulai build Leaderboard"): the Leaderboard is its own page
 // (/leaderboard-app/, built from apps/edge-bff/leaderboard) in the same kind of same-origin frame; its data comes from
-// /api/v1/leaderboard and /api/v1/overview (leaderboard.view: the admin on the beta only, the user 2026-12-07: "Untuk
-// leaderboard cukup di beta dulu for now"; the live site hides the tab, auth/config hidden_tabs).
+// /api/v1/leaderboard and /api/v1/overview (leaderboard.view; on both sites since EXEC-LIVE-PARITY stage 3).
 // EXEC-CHART-PATTERNS CP53 B: a lab tab the session holds (labTabs) is its own page (/<id>-app/, served to its holders
 // only) in the same kind of same-origin frame, titled with the name the server handed
 function LabTabPage({ go, tab }) {
@@ -1793,6 +1783,13 @@ function LeaderboardPage({ go }) {
     return element(Shell, { route: "leaderboard", go: go, chart: true },
         element("main", { className: "terminal-page" },
             element(PageFrame, { key: "/leaderboard-app/", src: "/leaderboard-app/", title: EdgeLabels.leaderboard.frameTitle })));
+}
+// EXEC-CHART-PATTERNS F3, released by EXEC-LIVE-PARITY stage 3: Pattern Scan is its own page (/pattern_scan-app/, built from
+// apps/edge-bff/pattern_scan); its data comes from /api/pattern-scan/v1 (pattern_scan.view)
+function PatternScanPage({ go }) {
+    return element(Shell, { route: "pattern_scan", go: go, chart: true },
+        element("main", { className: "terminal-page" },
+            element(PageFrame, { key: "/pattern_scan-app/", src: "/pattern_scan-app/", title: EdgeLabels.pattern_scan.frameTitle })));
 }
 function SectorPage({ go }) {
     return element(Shell, { route: "sector", go: go, chart: true },
@@ -3549,12 +3546,14 @@ const ROUTES = [
     {path:"/terminal", names:["terminal"], auth:true, title:"terminal"},
     {path:"/backtest", names:["backtest"], auth:true, title:"backtest"},
     {path:"/screener", names:["screener"], auth:true, title:"screener"},
+    {path:"/screener2", names:["screener2"], auth:true, title:"screener2"},
     {path:"/radar", names:["radar"], auth:true, title:"radar"},
     {path:"/overview", names:["overview"], auth:true, title:"overview"},
     {path:"/sector", names:["sector"], auth:true, title:"sector"},
     {path:"/corp_actions", names:["corp_actions"], auth:true, title:"corp_actions"},
     {path:"/broker_pnl", names:["broker_pnl"], auth:true, title:"broker_pnl"},
     {path:"/leaderboard", names:["leaderboard"], auth:true, title:"leaderboard"},
+    {path:"/pattern_scan", names:["pattern_scan"], auth:true, title:"pattern_scan"},
     {path:"/watchlist", names:["watchlist"], auth:true, title:"watchlist"},
     {path:"/alerts", names:["alerts"], auth:true, title:"alerts"},
     // Phase 4: the admin page of the beta (main.py /admin; the live site answers 404); opened by admin.access
@@ -3583,8 +3582,15 @@ function App() {
     onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);tabsOffered=c.workspaceTabs===true;updateValue(viewRecord,"workspaceTabs",tabsOffered);}});return()=>{live=false;};},[]);
     // EXEC-CHART-PATTERNS CP53 B: the address read before the session was (currentPath above) took a lab tab's address
     // for the sign-in page, as its route comes with the session (labRoutes); with the session the address is read again
-    onLifecycle(viewRecord,"auth",()=>{const sync=()=>{alertNotices.start();updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);updateValue(viewRecord,"path",p=>p==="/login"&&currentPath()!=="/login"?currentPath():p);};addEventListener("edge-auth",sync);Promise.all([openingAhead,Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess():null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
+    onLifecycle(viewRecord,"auth",()=>{const sync=()=>{alertNotices.start();updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);updateValue(viewRecord,"path",p=>p==="/login"&&currentPath()!=="/login"?currentPath():p);};addEventListener("edge-auth",sync);Promise.all([openingAhead,Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess().then(()=>visitorFrontDoor(c)):null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
     const path = initialValue(viewRecord, "path", currentPath), setPath = next => updateValue(viewRecord, "path", next);
+    // B1 (the user 2026-12-27, "A1 B1"): the site's own address shows a visitor what EDGE is, the example of the tab the server
+    // names (auth/config visitor_home), instead of the sign-in form; /login stays the form. A browser whose last session was an
+    // account's keeps the form at that address: its person comes back to sign in
+    const visitorFrontDoor = c => { const last = window.EdgeSession?.lastLogin?.() || "", home = c.visitorHome && routeOf(c.visitorHome);
+        if (Edge.auth || routeLocation().pathname !== "/" || !home || Edge.tabState(c.visitorHome) === "absent" || (last && last !== window.EdgeSession.GUEST_IDENTITY)) return;
+        routeHistory.replaceState({}, "", home.path);
+        setPath(home.path); setLoc(home.path); };
     // which account page shows, or null for a workspace page: a session that waits for the authenticator (access.next
     // "mfa") always shows /mfa; signed in, the account pages lead to the workspace; an `open` page needs registration
     // open; /mfa also shows without a session (a sign-in answered MFA_REQUIRED and holds a pending session)
@@ -3682,7 +3688,7 @@ function App() {
         if (!workspace) return;
         const tab = tabOfPath(path), how = wsCause; wsCause = "go";
         if (!wideScreen() || !tab || tab === "monitor" || routeOf(path)?.auth === false) { workspace.show(false); return; }
-        if (how !== "ws") workspace.follow(tab, tab === "terminal" ? new URLSearchParams(routeLocation().search).get("s") : null, how);
+        if (how !== "ws") workspace.follow(tab, tab === "terminal" ? addressTicker(routeLocation().search) : null, how);
         workspace.show(true);
     }, [loc, path, workspace, wsWanted]);
     // the account's access changed (a plan raised or lowered; the locked page and a press on its tab read it again with
@@ -3721,7 +3727,7 @@ function App() {
     if (tab && state === "locked") return element(LockedTabPage,{go,route:tab});
     if (tab && state === "example") return element(ExampleTabPage,{go,route:tab});
     if (wsMode) return element(WorkspacePage,{go,route:tab});
-    return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/broker_pnl" ? element(BrokerPnlPage,{go}) : shown === "/leaderboard" ? element(LeaderboardPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/alerts" ? element(AlertsPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : routeOf(shown)?.lab ? element(LabTabPage,{go,tab:routeOf(shown).lab}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
+    return shown === "/terminal" ? element(TerminalPage,{go}) : shown === "/backtest" ? element(BacktestPage,{go}) : shown === "/screener" ? element(ScreenerPage,{go}) : shown === "/screener2" ? element(Screener2Page,{go}) : shown === "/radar" ? element(RadarPage,{go}) : shown === "/overview" ? element(OverviewPage,{go}) : shown === "/sector" ? element(SectorPage,{go}) : shown === "/corp_actions" ? element(CorpActionsPage,{go}) : shown === "/broker_pnl" ? element(BrokerPnlPage,{go}) : shown === "/leaderboard" ? element(LeaderboardPage,{go}) : shown === "/pattern_scan" ? element(PatternScanPage,{go}) : shown === "/watchlist" ? element(WatchlistPage,{go}) : shown === "/alerts" ? element(AlertsPage,{go}) : shown === "/admin" ? element(AdminPage,{go}) : routeOf(shown)?.lab ? element(LabTabPage,{go,tab:routeOf(shown).lab}) : Edge.offers("monitor") ? element(Monitor,{go}) : element(TerminalPage,{go});
 }
 
 // EXEC-TERMINAL-ALERTS A8 (the user 2026-12-17: "1A" toast, browser notification, email, sound and a schedule; UD332 "5A":
@@ -3866,19 +3872,24 @@ const alertNotices = (() => {
      starts; the page takes an answer when it asks the same. The write token is the kept one of that session; the server
      decides on the browser's cookie as for any request. No session, another account or a plan without the Terminal: dropped.
      Another session of the same account (its token differs), or none kept: sent once the session answered.
+     A browser that was a visitor's (the mark is GUEST_IDENTITY, ERRORS M1490) sends its last opening too, without a token: a
+     visitor has no session to protect, and the server answers it as it answers any visitor.
    App waits for this read of the session (its "auth" lifecycle), so both are settled before it draws a page. */
 const openingAhead = (() => {
     const read = () => Edge.firstSession(), stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
-    const here = routeLocation(), sym = new URLSearchParams(here.search).get("s");
+    const here = routeLocation(), sym = addressTicker(here.search);
     if (here.pathname !== "/terminal" || typeof EdgeWorkspace === "undefined") return read();
     const tick = sym && TICKER_RE.test(sym) ? sym : null, tabs = wideScreen() ? stored(EdgeWorkspace.WS_KEY) : null;
     const tab = tabs ? EdgeWorkspace.tabAtLoad(tabs, "terminal", tick) : null;
     const mark = () => window.EdgeSession?.lastLogin?.() || "", was = mark();
     const kept = () => tab || !tabs ? EdgeWorkspace.keptAsk(stored(EdgeWorkspace.OPENING_KEY), tab ? tab.id : "", tick) : null;
-    const account = was && was !== window.EdgeSession.GUEST_IDENTITY, token = account && kept() ? EdgeWorkspace.keptToken(stored(EdgeWorkspace.OPENING_KEY)) : "";
-    if (token) EdgeWorkspace.askOpening(kept(), token);
+    const visitor = !!was && was === window.EdgeSession.GUEST_IDENTITY;
+    const account = was && !visitor, token = account && kept() ? EdgeWorkspace.keptToken(stored(EdgeWorkspace.OPENING_KEY)) : "";
+    if (token || visitor && kept()) EdgeWorkspace.askOpening(kept(), token);
     if (tab && account) EdgeWorkspace.openEarly(tab.id, wsLink.frameSrc("terminal", tab.sym));
     return read().then(session => {
+        // ERRORS M1490: a browser that was a visitor's and still has no session: what was sent is the page's
+        if (visitor && !session && mark() === was) return session;
         const same = !!session && !session.access?.next && mark() === was, opens = !!session && !session.access?.next && tabOpens("terminal");
         if (!same) EdgeWorkspace.dropEarly();
         if (!same || !opens || token !== session.csrf_token) {

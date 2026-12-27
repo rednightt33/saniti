@@ -92,6 +92,16 @@ export function build(o = {}) {
     rows.sort((a, b) => (a[0] < b[0] ? 1 : -1));
     return { schema: 1, broker_date: BD, sessions: nrSessions, columns: ['d', 't', 'board', 'value', 'lots', 'price', 'close', 'prem_pct', 'fbuy', 'fsell', 'tx_buy', 'tx_sell', 'single', 'buyers', 'sellers'], rows, notes: [], means: {} };
   })();
+  /* f3, f5 and f6 of one client investor type (leaderboard-investor) or of a group ("Follow toolbar"), from a random stream of
+     their own, so the figures above stay what they were */
+  const figs = (seed, group) => {
+    const g = rng([...seed].reduce((s, c) => s * 33 + c.charCodeAt(0), 11) % 2147483647 || 5), col = f => tickers.map(() => f()), p3 = () => [0, 1, 2].map(() => BROKERS[Math.floor(g() * BROKERS.length)]), out = {};
+    for (const w of ['1d', '5d', '10d']) { out[`top3_score_${w}`] = col(() => (g() - 0.5) * 24); out[`top3_buyers_${w}`] = col(p3); out[`top3_sellers_${w}`] = col(p3) }
+    for (const w of ['1d', '5d', '1m']) { out[`k_${w}`] = col(() => Math.floor(g() * 14)); out[`cr3_${w}`] = col(() => 0.4 + g() * 0.6) }
+    if (!group) for (const w of ['5d', '20d']) { out[`inst_retail_${w}`] = col(() => (g() - 0.5) * 40); out[`inst_top_broker_${w}`] = col(() => BROKERS[Math.floor(g() * 5)]); out[`inst_top_share_${w}`] = col(() => g() * 100) }
+    return out;
+  };
+  const investor = { schema: 1, broker_date: BD, t: day.stocks.t, F: figs('F'), D: figs('D'), means: {} };
   /* the worker's answers: a group is a share of the foreign net with its own sign mix, per group key (made up), on the
      worker's own 300 broker dates (apps/broker-pnl-worker/src/leaderboard.ts WINDOW), which start 19 sessions before the
      281 of overview-stocks, as in production (C1207-E01: a window must never mix the two lists) */
@@ -101,16 +111,16 @@ export function build(o = {}) {
     const daily = Object.fromEntries(tickers.map((t, i) => [t, [...Array.from({ length: early }, () => (g() - 0.5) * (size[i] ?? 1e9) * 0.1), ...fnet[i].map(v => (v === null ? null : v * f * (g() < 0.3 ? -1 : 1)))]]));
     const d = tickers.map(t => daily[t]);
     const st = { t: tickers, n1: d.map(a => sum(a, GE, GE)), n5: d.map(a => sum(a, GE - 4, GE)), n20: d.map(a => sum(a, GE - 19, GE)), b1: size.map(x => x * 0.2), s1: size.map(x => x * 0.18), b5: size.map(x => x), s5: size.map(x => x * 0.9) };
-    st.nv5 = st.n5.map((v, i) => (v / (size[i] * 5)) * 100); st.nv20 = st.n20.map((v, i) => (v / (size[i] * 20)) * 100); st.z5 = st.n5.map(() => (g() - 0.5) * 4); st.pctl5 = st.n5.map(() => g() * 100); st.z5_n = st.n5.map(() => 252);
+    st.nv5 = st.n5.map((v, i) => (v / (size[i] * 5)) * 100); st.nv20 = st.n20.map((v, i) => (v / (size[i] * 20)) * 100); st.z5 = st.n5.map(() => (g() - 0.5) * 4); st.pctl5 = st.n5.map(() => g() * 100); st.z5_n = st.n5.map(() => 252); Object.assign(st, figs(key, true));
     const net = wdates.map((_, j) => d.reduce((s, a) => s + (a[j] ?? 0), 0)), tv = [...Array.from({ length: early }, () => 9e12), ...turnover];
     return { as_of: BD, group: key, dates: wdates, brokers: [], market: { net, buy: net.map(v => Math.abs(v) * 3), sell: net.map(v => Math.abs(v) * 2.8), turnover: tv, share: net.map(() => 10 + g() * 20) }, stocks: st, daily: { fnet: daily }, cached: false };
   }
   function custom(from, to, key) {
-    const a = Math.max(0, bdates.findIndex(d => d >= from)), b = bdates.indexOf(to), k = Math.max(1, b - a + 1), c = rng(a * 1000 + b);
-    const rows = tickers.map((t, i) => { const fn = sum(fnet[i], a, b); return [t, size[i] * k, size[i] * k * 0.3, size[i] * k * 0.28, size[i] * k * 0.2, size[i] * k * 0.22, fn, (c() - 0.5) * 30, pick3(), pick3(), Math.floor(8 + c() * 40), 0.3 + c() * 0.6, (c() - 0.5) * 50, BROKERS[0], c() * 100, ...(key ? [size[i] * k * 0.1, size[i] * k * 0.09, fn * 0.3] : [])] });
-    return { as_of: BD, from, to, sessions: k, columns: ['t', 'value', 'fbuy', 'fsell', 'dbuy', 'dsell', 'fnet', 'top3_score', 'top3_buyers', 'top3_sellers', 'k', 'cr3', 'inst_retail', 'inst_top_broker', 'inst_top_share', ...(key ? ['gbuy', 'gsell', 'gnet'] : [])], rows, cached: false };
+    const a = Math.max(0, bdates.findIndex(d => d >= from)), b = bdates.indexOf(to), k = Math.max(1, b - a + 1), c = rng(a * 1000 + b), kg = rng(a * 1000 + b + (key ?? '').length + 3), gp3 = () => [0, 1, 2].map(() => BROKERS[Math.floor(kg() * BROKERS.length)]);
+    const rows = tickers.map((t, i) => { const fn = sum(fnet[i], a, b); return [t, size[i] * k, size[i] * k * 0.3, size[i] * k * 0.28, size[i] * k * 0.2, size[i] * k * 0.22, fn, (c() - 0.5) * 30, pick3(), pick3(), Math.floor(8 + c() * 40), 0.3 + c() * 0.6, (c() - 0.5) * 50, BROKERS[0], c() * 100, ...(key ? [size[i] * k * 0.1, size[i] * k * 0.09, fn * 0.3, (kg() - 0.5) * 20, gp3(), gp3(), Math.floor(kg() * 14), 0.4 + kg() * 0.6, (kg() - 0.5) * 30, BROKERS[1], kg() * 100] : [])] });
+    return { as_of: BD, from, to, sessions: k, columns: ['t', 'value', 'fbuy', 'fsell', 'dbuy', 'dsell', 'fnet', 'top3_score', 'top3_buyers', 'top3_sellers', 'k', 'cr3', 'inst_retail', 'inst_top_broker', 'inst_top_share', ...(key ? ['gbuy', 'gsell', 'gnet', 'gtop3_score', 'gtop3_buyers', 'gtop3_sellers', 'gk', 'gcr3', 'ginst_retail', 'ginst_top_broker', 'ginst_top_share'] : [])], rows, cached: false };
   }
-  return { files: { 'overview-meta': meta, 'overview-series': series, 'overview-stocks': stocksFile, 'leaderboard-day': day, 'leaderboard-nonreg': nonreg,
+  return { files: { 'overview-meta': meta, 'overview-series': series, 'overview-stocks': stocksFile, 'leaderboard-day': day, 'leaderboard-investor': investor, 'leaderboard-nonreg': nonreg,
     'leaderboard-nonreg-recent': realRecent ?? recentOf(nonreg) }, group, custom, tickers, bdates, wdates };
 }
 /** leaderboard-nonreg-recent from leaderboard-nonreg, by the publisher's rule (leaderboard.py recent_doc, CONTRACT.md 3.1):

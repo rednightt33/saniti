@@ -61,9 +61,11 @@ FIELDS = ('v', 'version', 'admin', 'tickers', 'datasets', 'history_days', 'quota
 EXAMPLE = ('{"v":1,"version":"db-0123456789ab","admin":false,"tickers":["BBCA"],"datasets":["price"],'
            '"history_days":730,"quota":{"files_per_hour":300}}')
 ADMIN_EXAMPLE = '{"v":1,"version":"env","admin":true,"tickers":"*","datasets":"*","history_days":null,"quota":{}}'
-# the datasets beside the per-ticker file datasets (main.py BUNDLE_DATASET): a ticker's intraday bars and the
-# reference files (ticker list, broker list, logos, fixed income, stock lists)
-EXTRA_DATASETS = ('intraday', 'reference')
+# the datasets beside the per-ticker file datasets (main.py BUNDLE_DATASET): a ticker's intraday bars, the
+# reference files (ticker list, broker list, logos, fixed income, stock lists) and, EXEC-CRYPTO-PAGES T2 (user go
+# 2026-12-25), `assets`: every instrument of the asset shelf (bucket.ASSETS_PREFIX: an asset's files, the asset list
+# and the assets' logos). An asset is read with `assets` and the datasets it asks, as an IDX code is read with them alone.
+EXTRA_DATASETS = ('intraday', 'reference', 'assets')
 
 
 class HeaderError(ValueError):

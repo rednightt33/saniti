@@ -63,7 +63,7 @@ describe('a worker that is waking up', () => {
     C.group(who); await vi.advanceTimersByTimeAsync(WARM_WAIT_MS + 1);
     expect(S.src.group).toHaveBeenCalledTimes(WARM_WAIT_MS / 5000 + 1);
     expect(C.group(who).wait).toBe(W.wait.group('These figures are being prepared.'));
-    S.groups.clear();
+    S.groups.clear(); S.shorts.clear();
     S.src.group = vi.fn(async () => { throw new DataError('LEADERBOARD_UNAVAILABLE', 'down', 503) }) as never;
     C.group(who); await vi.advanceTimersByTimeAsync(0);
     expect(S.src.group).toHaveBeenCalledTimes(1); expect(C.group(who).wait).toBe(W.wait.group('down'));

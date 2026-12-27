@@ -1,0 +1,158 @@
+"""EXEC-ASSET-DERIVATIVES, the display files of a coin's perpetual contract (the user 2026-12-27: "Ok", to building the six indicators).
+
+The Terminal's derivatives indicators read them beside the candles: one file per timeframe and part, the parts a chart opens with (publisher.py
+"Parts": the newest block and the one before), and one file of every UTC day. All are summed from the 5-minute tables, so every timeframe agrees.
+
+  deriv/{CLASS}/{CODE}/{tf}-{part}.<sha>.json.gz   columns COLUMNS, one row per candle, and `paid`: the settled funding rates of the part
+
+A file ends with the last whole UTC day. What came after is in Redis-Assets (apps/asset-derivative-feed: today and the two days before), which the
+page puts over the file: a day published late, up to two, leaves no gap. `through` in the manifest is the end of the file (exclusive).
+
+What is read again: everything from the first candle a new row of asset_derivative_log names, and always the last two published days, whose live
+rows may have been corrected since; the older rows come from the published file. A file that is gone reads its part whole.
+"""
+import datetime as dt
+
+UTC = dt.timezone.utc
+DAY = 86400
+AGAIN_S = 2 * DAY
+DAILY = '1D'
+FORMAT = 2                                                     # 2: with the top traders' column; a file of another form is written again whole
+# t: the open of the candle; c: the contract's last price; f, fu: taker buy minus taker sell on futures, in coins and USDT; s, su: the same on spot
+# (null for a coin whose spot price is not Binance's); oi: open interest in coins; ls: long accounts per short account; fr: the running funding rate;
+# lo, sh: long and short positions liquidated, in coins; tp: the top traders' long positions per short one, by size (Binance's daily files
+# only, so never live). oi, ls, fr and tp are the candle's last readings
+COLUMNS = ['t', 'c', 'f', 'fu', 's', 'su', 'oi', 'ls', 'fr', 'lo', 'sh', 'tp']
+CONTRACTS_SQL = """SELECT k.asset_key, k.contract_key, k.contract, k.venue, extract(epoch FROM min(l.first_time) FILTER (WHERE l.dataset <> 'LONG_CANDLES'))::bigint, max(l.load_id),
+       bool_or(l.dataset = 'SPOT_TAKER_5M')
+FROM asset_derivative_contract k JOIN asset_derivative_log l USING (asset_key)
+WHERE k.status = 'active' AND l.status = 'SUCCESS' AND l.dataset = ANY (ARRAY['FUTURES_5M', 'SPOT_TAKER_5M', 'LONG_CANDLES'])
+GROUP BY k.asset_key, k.contract_key, k.contract, k.venue HAVING bool_or(l.dataset = 'FUTURES_5M')"""
+CHANGED_SQL = """SELECT extract(epoch FROM min(first_time))::bigint FROM asset_derivative_log
+WHERE asset_key = %s AND load_id > %s AND status = 'SUCCESS' AND dataset = ANY (ARRAY['FUTURES_5M', 'SPOT_TAKER_5M', 'LONG_CANDLES'])"""
+NEWEST_SQL = 'SELECT extract(epoch FROM max(bar_time))::bigint FROM asset_derivative_5m WHERE contract_key = %s'
+LAST = '(array_agg({0} ORDER BY bar_time DESC) FILTER (WHERE {0} IS NOT NULL))[1]'
+FUTURES_SQL = f"""SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, {LAST.format('close')}, sum(2 * taker_buy_volume - volume), sum(2 * taker_buy_usdt - volume_usdt),
+       {LAST.format('open_interest')}, {LAST.format('global_account_ratio')}, {LAST.format('funding_rate')}, sum(liquidated_long_volume), sum(liquidated_short_volume),
+       {LAST.format('top_position_ratio')}
+FROM asset_derivative_5m WHERE contract_key = %(key)s AND bar_time >= to_timestamp(%(lo)s) AND bar_time < to_timestamp(%(hi)s) GROUP BY 1"""
+SPOT_SQL = """SELECT extract(epoch FROM bar_time)::bigint / %(step)s * %(step)s, sum(2 * taker_buy_volume - volume), sum(2 * taker_buy_usdt - volume_usdt)
+FROM asset_taker_5m WHERE asset_key = %(key)s AND bar_time >= to_timestamp(%(lo)s) AND bar_time < to_timestamp(%(hi)s) GROUP BY 1"""
+# the running funding rate and the liquidations before their 5 minutes begin: the longer candle's own (ERRORS M1497)
+LONG = {900: '15m', 1800: '30m', 3600: '1h', 14400: '4h', DAY: '1D'}
+LONG_SQL = """SELECT extract(epoch FROM bar_time)::bigint, funding_rate, liquidated_long_volume, liquidated_short_volume
+FROM asset_derivative_long WHERE contract_key = %(key)s AND timeframe = %(tf)s AND bar_time >= to_timestamp(%(lo)s) AND bar_time < to_timestamp(%(hi)s)"""
+PAID_SQL = """SELECT extract(epoch FROM funding_time)::bigint, rate FROM asset_funding_rate
+WHERE contract_key = %s AND funding_time >= to_timestamp(%s) AND funding_time < to_timestamp(%s) ORDER BY 1"""
+
+
+def short(v):
+    """Nine figures: far under what a pane can draw, and half the bytes of a sum's own digits."""
+    return None if v is None else float(f'{v:.9g}')
+
+
+def contracts(conn):
+    """{asset_key: its contract} of every contract whose 5-minute history is loaded; none where the tables are not made yet."""
+    if conn.execute("SELECT to_regclass('asset_derivative_5m')").fetchone()[0] is None:
+        return {}
+    return {a: {'key': k, 'contract': c, 'venue': v, 'since': since, 'load': load, 'spot': spot}
+            for a, k, c, v, since, load, spot in conn.execute(CONTRACTS_SQL).fetchall()}
+
+
+def end_of(conn, contract, now):
+    """The end of the last whole UTC day stored (a day's last candle opens at 23:55); a day the live service still writes is not one."""
+    newest = conn.execute(NEWEST_SQL, (contract['key'],)).fetchone()[0]
+    return None if newest is None else min((newest + 300) // DAY * DAY, int(now) // DAY * DAY)
+
+
+def due(conn, contract, held, now):
+    """Whether the files of a contract are to be written: none yet, another form or contract, newly loaded rows, or a day more."""
+    if not contract:
+        return bool(held)                                       # no longer active: its files go
+    if not held or held.get('format') != FORMAT or held.get('contract') != contract['contract'] or held.get('load') != contract['load']:
+        return True
+    end = end_of(conn, contract, now)
+    return end is not None and end > held['through']
+
+
+def rows_of(conn, asset_key, contract, step, lo, hi):
+    """One row per candle that opened in [lo, hi), from the 5-minute tables."""
+    at = {'step': step, 'lo': lo, 'hi': hi}
+    spot = {r[0]: r[1:] for r in conn.execute(SPOT_SQL, {**at, 'key': asset_key}).fetchall()} if contract['spot'] else {}
+    futures = {r[0]: r[1:] for r in conn.execute(FUTURES_SQL, {**at, 'key': contract['key']}).fetchall()}
+    before = {r[0]: r[1:] for r in conn.execute(LONG_SQL, {**at, 'key': contract['key'], 'tf': LONG[step]}).fetchall()} if step in LONG else {}
+    out = []
+    for t in sorted(futures.keys() | spot.keys()):
+        c, f, fu, *readings = futures.get(t, (None,) * 9)
+        if t in before:                                         # fr, lo, sh: a candle stored there is whole there only
+            readings[2:5] = [r if r is not None else x for r, x in zip(before[t], readings[2:5])]
+        out.append((t, *map(short, (c, f, fu, *spot.get(t, (None, None)), *readings))))
+    return out
+
+
+def doc_of(code, timeframe, part, rows, paid):
+    return {'schema_version': 1, 'dataset': 'derivatives', 'ticker': code, 'timeframe': timeframe, 'part': part, 'columns': COLUMNS,
+            **{n: [r[i] for r in rows] for i, n in enumerate(COLUMNS)}, 'paid': {'t': [t for t, _ in paid], 'rate': [r for _, r in paid]}}
+
+
+def parts(contract, end, timeframes, months, parts_between):
+    """[(timeframe, the name a manifest gives the file, part id, seconds of a candle, from, to)]: what is published."""
+    out = [(DAILY, 'all', 'all', DAY, contract['since'] // DAY * DAY, end)]
+    for tf, step in timeframes.items():
+        blocks = parts_between(contract['since'], end - 1, months[tf])[-2:]
+        names = ('archive', 'current')[-len(blocks):]
+        out += [(tf, name, pid, step, lo, min(hi, end)) for name, (pid, lo, hi) in zip(names, blocks)]
+    return out
+
+
+def publish(pub, a, m, contract, timeframes, parts_between, encode, iso):
+    """Writes the files of one coin that changed and names them in its manifest."""
+    end = contract and end_of(pub.conn, contract, pub.clock().timestamp())
+    if not contract or not end or end <= contract['since']:
+        m.pop('derivatives', None)
+        return
+    held = m.get('derivatives') or {}
+    if held.get('format') != FORMAT or held.get('contract') != contract['contract'] or held.get('spot') != contract['spot']:
+        held = {}
+    changed = pub.conn.execute(CHANGED_SQL, (a['key'], held['load'])).fetchone()[0] if held else None
+    again = min(changed if changed is not None else end, held['through'] - AGAIN_S) // DAY * DAY if held else None
+    files = {}
+    for tf, name, pid, step, lo, hi in parts(contract, end, timeframes, pub.months, parts_between):
+        old = next((e for e in (held.get('files', {}).get(tf) or {}).values() if e['part'] == pid), None)
+        if old and again >= hi and hi <= held['through']:       # a closed part nothing touched
+            files.setdefault(tf, {})[name] = old
+            continue
+        start, kept = lo, []
+        if old and again > lo:
+            doc = pub.store.get_json(old['key'].split('/', 2)[2])
+            if doc and doc.get('columns') == COLUMNS:
+                start = again // step * step
+                kept = [r for r in zip(*(doc[c] for c in COLUMNS)) if r[0] < start]
+        rows = kept + rows_of(pub.conn, a['key'], contract, step, start, hi)
+        if not rows:
+            continue
+        paid = pub.conn.execute(PAID_SQL, (contract['key'], lo - DAY, hi)).fetchall()      # and the day before: what was paid last at the first candle
+        pub.read_rows += len(rows)
+        body, sha = encode(doc_of(a['code'], tf, pid, rows, paid))
+        key = pub.store_file(old, f"deriv/{a['code'].replace(':', '/')}/{tf}-{pid}.{sha}.json.gz", body, sha)
+        files.setdefault(tf, {})[name] = {'key': key, 'sha256': sha, 'bytes': len(body), 'rows': len(rows), 'part': pid, 'from': iso(lo), 'to': iso(hi)}
+    m['derivatives'] = {'format': FORMAT, 'contract': contract['contract'], 'venue': contract['venue'], 'spot': contract['spot'], 'load': contract['load'],
+                        'since': contract['since'], 'through': end, 'files': files}
+
+
+def differences(conn, store, a, m, contract):
+    """The published files against the database, candle by candle -> what differs."""
+    held, code = m.get('derivatives'), a['code']
+    if not held or not contract:
+        return [] if bool(held) == bool(contract) else [f'{code} derivatives: ' + ('files without a contract' if held else 'a contract without files')]
+    out = []
+    steps = {DAILY: DAY, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400}
+    for tf, named in held['files'].items():
+        for e in named.values():
+            doc = store.get_json(e['key'].split('/', 2)[2])
+            lo, hi = (int(dt.datetime.fromisoformat(e[k]).timestamp()) for k in ('from', 'to'))
+            want = rows_of(conn, a['key'], contract, steps[tf], lo, hi)
+            got = [tuple(r) for r in zip(*(doc[c] for c in COLUMNS))] if doc else None
+            if got != want:
+                out.append(f"{code} derivatives {tf} {e['part']}: " + ('the file is not in the bucket' if got is None else f'{len(got)} candles published, {len(want)} in the database, not the same'))
+    return out

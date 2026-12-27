@@ -103,6 +103,20 @@ another must have finished asking before the next is opened, or its requests tak
 The stand-in for terminal-api answers 404 for `/api/terminal/v1/state`, so the Alerts page's read of it is never kept here: its
 figure after is one wait longer than on the deployed site. The figures: PAGE_PERFORMANCE.md section 5.
 
+## Another ticker in the Terminal: the first time, and one that comes back (2026-12-26)
+
+`ticker_switch.mjs` (ERRORS M1173, M1174): the built Terminal on the look checks' stand-in with made-up prices of the real sizes. `time`: ms from
+the click until the new chart is drawn, with a delay on every request. `memory`: what the page holds after each change. About 30 s each.
+
+```bash
+cd apps/edge-bff/terminal && npm run build && cd -
+node verification/page_load/ticker_switch.mjs time D 200
+node verification/page_load/ticker_switch.mjs memory 5m 9
+```
+
+On 2026-12-26, day's chart, 200 ms: a stock 499 and 542 ms the first time, 74 and 63 when it came back; a coin 482 and 255, then 65 and 48. Memory
+on 5M with three years of brokers: 64 MB at the opening, 203 after eight changes and 203 after nine. PAGE_PERFORMANCE.md section 7 says how to read them.
+
 ## What this does not show
 
 - The time between edge-bff, terminal-api and the bucket (another region) is not in it: the stand-in answers at once. The
@@ -112,3 +126,32 @@ figure after is one wait longer than on the deployed site. The figures: PAGE_PER
   (register UD199).
 - A local server and an added delay are not a real line. The beta is measured again after the push of `main`
   (PAGE_PERFORMANCE.md section 5).
+
+## A page opened by a visitor or a Free account (ERRORS M1490, 2026-12-27)
+
+`visitor_front.py <checkout> <port>` runs a checkout's own edge-bff as the live site (no database) and answers `/api/` with the live site's public visitor
+answers, kept in memory; the pages are built first (`npm ci`, `npm run build`, the `dist` folders copied to `static/<page>-app` as the Dockerfile does).
+`READER=free` makes the reader a signed-in Free account (its session made there from the visitor's answer). `node visitor_ab.mjs <pages> <rounds>
+<out.jsonl> <name>=<port> <name>=<port>` opens each page twice in a new browser (first, again), the versions in turns, 200 ms and 20 Mbit/s per request.
+Medians of three rounds in ms until the page shows its figures, `main` at `fb6bbcd06` against the branch, 2026-12-27:
+
+| Page | Visitor, first | Visitor, again | Free, first | Free, again |
+|---|---|---|---|---|
+| Overview | 2,003 → 1,175 | 1,483 → 871 | 1,599 → 1,178 | 1,282 → 871 |
+| Sector Analysis | 2,121 → 1,214 | 1,481 → 889 | 1,699 → 1,239 | 1,295 → 875 |
+| Radar | 2,006 → 1,163 | 1,502 → 889 | 1,602 → 1,176 | 1,335 → 893 |
+| Screener | 2,049 → 1,136 | 1,499 → 897 | 1,628 → 1,166 | 1,305 → 894 |
+| Watchlist | 2,176 → 1,143 | 1,701 → 870 | 1,781 → 1,146 | 1,493 → 880 |
+| Terminal, BBCA | 2,360 → 1,801 | 1,389 → 875 | 1,963 → 1,847 | 1,016 → 867 |
+
+The live site's code (`6c739f7fc`) measured the same day as `main` for a visitor (Overview 1,493 against 1,490 again). The server's own time is not in these figures: the
+answers come from memory; on the live site the first example read after a quiet spell also waited 1.3 to 2.5 s for its cut.
+
+## Two sites side by side (2026-12-27, PAGE_PERFORMANCE.md section 5)
+
+The live site against the beta, the two in turns on one machine with nothing else running on it. The signed-in states and the results stay outside Git.
+- `first_open.cjs`: a page from the new tab page. `EDGE_SITE`, `EDGE_STATE` and `START=/overview` (an account whose start is the Terminal hides the tabs) once a site, one after the other, every round. It reads an example and a locked page too.
+- `address.cjs <out> <rounds> <readers.json> <path,...>`: a page from its address, for the beta, Paid, Free and a visitor, the first time and again. `address_trace.cjs` lists the requests of one opening in order.
+- `actions.cjs <out> <rounds> <sites.json> [page,...]`, then `actions_report.py <out>`: presses inside the open page. `LAYOUT=new` gives both sites the answer of an account that set nothing, `LAYOUT=beta` that account's own.
+- `two_sites_servers.py`: both terminal-api and both engines of the new Screener over the private network (a job of orc-test-runner). `quota_use.py`: how near people come to the plan's limit of files (a job, numbers only).
+- A Paid account is refused at 300 files an hour (ERRORS M1508): three rounds of `actions.cjs` meet it. A refused answer is counted (`failed`, `bad`): read it before a figure.

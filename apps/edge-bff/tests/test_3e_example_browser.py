@@ -25,7 +25,15 @@ from test_principal import db, make_user  # noqa: E402
 
 from example_docs import (RADAR_AS_OF as AS_OF, BACKTEST_AS_OF, OVERVIEW_DAYS, SCREENER_AS_OF,  # noqa: E402
                           backtest_example, overview_files, radar_example, screener_example, watchlist_files)
+from conftest import offer_beta_pages  # noqa: E402
 from test_examples import gz, examples_module  # noqa: E402
+
+
+@pytest.fixture
+def beta_pages(monkeypatch):
+    """A site that still offers the Backtest and the current Screener, whose pages the live site has not (principal.BETA_ONLY_PAGES; EXEC-LIVE-PARITY
+    stages 2 and 3); before `site` makes its app."""
+    offer_beta_pages(monkeypatch)
 
 
 @pytest.fixture
@@ -132,7 +140,8 @@ INTERACTION_LEFT = r"""() => {
 def page_styles_still(frame, page_dir):
     """The example-mode checker (ERRORS M527): no style of a pointer over, a focus or a press is left in the page (a CSS
     tooltip opens without a script), while the page's built CSS has them (the check's self-test)."""
-    built = ''.join(f.read_text() for f in (ROOT / page_dir / 'dist').rglob('*.css'))
+    # a page builds into its own dist or straight into static/<page>-app (its vite.config.ts outDir)
+    built = ''.join(f.read_text() for at in (ROOT / page_dir / 'dist', ROOT / f'static/{page_dir}-app') for f in at.rglob('*.css'))
     assert re.search(r':hover\b', built), f'{page_dir}: the built CSS has no :hover to take out'
     assert frame.locator('body').evaluate(INTERACTION_LEFT) == []
 
@@ -175,7 +184,7 @@ def test_a_visitor_sees_the_radar_example_as_a_view_of_its_day(site, chromium):
     page.goto(site.origin + '/radar')
     frame = open_example(page)
     note = page.locator('.example-bar').inner_text()
-    assert 'Example' in note and 'Radar with the data of Fri 6 Nov 2026' in note and 'Sign in to use Radar itself' in note
+    assert 'Radar with the data of Fri 6 Nov 2026' in note and 'Sign in to use Radar' in note and 'example' not in note.lower(), note
     # the page's data came from the example's files only
     urls = asked(requests)
     assert [u for u in urls if '/api/v1/radar/' in u] == []
@@ -202,7 +211,7 @@ def test_a_visitor_sees_the_radar_example_as_a_view_of_its_day(site, chromium):
     box = page.locator('.locked-dialog')
     box.wait_for(timeout=10000)
     text = box.inner_text()
-    assert 'Sign in to open Radar' in text and 'This is an example of Radar' in text, text
+    assert 'Sign in to open Radar' in text and 'This needs an EDGE account' in text and 'example' not in text.lower(), text
     assert box.get_by_role('button', name='Sign in').count() == 1
     assert frame.locator('body').evaluate('() => location.hash') == hash_before
     box.locator('.dialog-head button[aria-label="Close"]').click()
@@ -237,11 +246,11 @@ def test_a_free_account_gets_the_paywall_and_a_paid_one_the_live_radar(site, chr
     signed_in_workspace(page)
     frame = open_example(page)
     note = page.locator('.example-bar').inner_text()
-    assert 'Your plan does not include Radar itself yet' in note and CONTACT in note, note
+    assert 'Your plan does not include Radar yet' in note and CONTACT in note, note
     frame.locator('button').first.click()
     box = page.locator('.locked-dialog')
     box.wait_for(timeout=10000)
-    assert 'Radar is not in your plan' in box.inner_text() and 'This is an example of Radar' in box.inner_text()
+    assert 'Radar is not in your plan' in box.inner_text() and 'an example' not in box.inner_text().lower()
     site.subscribe('freda_example', 'paid')
     page.reload()
     signed_in_workspace(page) if page.url.endswith('/terminal') else None
@@ -433,7 +442,7 @@ def test_a_visitor_sees_the_watchlist_example_and_a_click_asks_to_sign_in(site, 
     frame.locator('button').first.click()
     box = page.locator('.locked-dialog')
     box.wait_for(timeout=10000)
-    assert 'Sign in to open Watchlist' in box.inner_text() and 'This is an example of Watchlist' in box.inner_text()
+    assert 'Sign in to open Watchlist' in box.inner_text() and 'This needs an EDGE account' in box.inner_text()
     box.locator('.dialog-head button[aria-label="Close"]').click()
     page.wait_for_timeout(450)
     no_title_after_hover(page, frame)
@@ -443,7 +452,7 @@ def test_a_visitor_sees_the_watchlist_example_and_a_click_asks_to_sign_in(site, 
 
 
 @pytest.mark.parametrize('slow', [False, True], ids=['quick', 'slow'])
-def test_a_visitor_sees_the_backtests_stored_run_and_a_click_asks_to_sign_in(site, chromium, store, monkeypatch, slow):
+def test_a_visitor_sees_the_backtests_stored_run_and_a_click_asks_to_sign_in(beta_pages, site, chromium, store, monkeypatch, slow):
     """The Backtest's example: the page opens on the stored run of its own default setup (its request equals the stored
     one, the cards' ids aside, so the stored result is shown: the header's figures and the results view), reads only the
     example's files (no catalog, bars, job or Terminal route), shows no toast, no title, and a click asks to sign in.
@@ -493,7 +502,7 @@ def test_a_visitor_sees_the_backtests_stored_run_and_a_click_asks_to_sign_in(sit
     frame.locator('.js-run').first.click()
     box = page.locator('.locked-dialog')
     box.wait_for(timeout=10000)
-    assert 'Sign in to open Backtest' in box.inner_text() and 'This is an example of Backtest' in box.inner_text()
+    assert 'Sign in to open Backtest' in box.inner_text() and 'This needs an EDGE account' in box.inner_text()
     assert frame.locator('#main.vres').count() == 1 and frame.locator('#toast').text_content() == ''
     assert sum('/file/backtest-request' in u for u in requests) == 1
     box.locator('.dialog-head button[aria-label="Close"]').click()
@@ -515,11 +524,12 @@ def test_a_visitor_sees_the_backtests_stored_run_and_a_click_asks_to_sign_in(sit
     assert browser_storage(page) == stored_before
 
 
-def test_a_visitor_sees_the_screeners_stored_screen_and_its_results_and_the_browser_keeps_nothing(site, chromium, store):
+def test_a_visitor_sees_the_screeners_stored_screen_and_its_results_and_the_browser_keeps_nothing(beta_pages, site, chromium, store):
     """The Screener's example: the page opens on the stored screen (the example's preset, examples.py SCREENER_PRESET) with the stored run's
     results, reads only the example's files (no catalog, universe, run or watchlist route of the live page), keeps
     nothing in the browser's storage and shows nothing a visitor kept there (a last screen of their own), shows no
-    toast and no title, and a click asks to sign in."""
+    toast and no title, and a click asks to sign in. The page is the beta's since EXEC-LIVE-PARITY stage 2 (the live site has the new Screener:
+    tests/test_screener2_browser.py), so this runs on a site that still offers it."""
     if not (ROOT / 'screener' / 'dist' / 'index.html').is_file():
         pytest.skip('the Screener page is not built (cd apps/edge-bff/screener && npm run build)')
     files = screener_example()
@@ -560,4 +570,4 @@ def test_a_visitor_sees_the_screeners_stored_screen_and_its_results_and_the_brow
     frame.locator('button:visible:not([disabled]):not([aria-disabled="true"])').first.click()
     box = page.locator('.locked-dialog')
     box.wait_for(timeout=10000)
-    assert 'Sign in to open Screener' in box.inner_text() and 'This is an example of Screener' in box.inner_text()
+    assert 'Sign in to open Screener' in box.inner_text() and 'This needs an EDGE account' in box.inner_text()

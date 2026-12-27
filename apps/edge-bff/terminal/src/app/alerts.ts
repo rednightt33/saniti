@@ -100,6 +100,17 @@ function alertButton(): void {
   ev.after(b);
 }
 
+/** EXEC-CRYPTO-PAGES T2 (the mock-up of 2026-12-25): on an instrument no alert reads yet (an instrument of the asset door:
+    the alert worker reads the exchange's files) the toolbar's Alert button keeps its place, muted, takes no click and says
+    why; nothing else on the page offers an alert (main.ts does not make the alerts' surface, as in the fixture) */
+export function alertsNotYet(market: string): void {
+  alertButton();
+  const b = document.getElementById('alertBtn'); if (!b) return;
+  b.classList.add('mk-na'); b.setAttribute('aria-disabled', 'true'); b.removeAttribute('aria-keyshortcuts'); b.removeAttribute('aria-haspopup');
+  b.title = `Alerts are not available for ${market} yet`;
+  b.onclick = e => { e.preventDefault(); e.stopPropagation() };
+}
+
 export function initAlerts(ctx: Ctx, tf: string | undefined): AlertsSurface {
   const ticker = ctx.SYMBOL, timeframe = alertTimeframe(tf);
   let alerts: Alert[] = [], notify: Partial<Notify> | undefined, schedule: Schedule | undefined;

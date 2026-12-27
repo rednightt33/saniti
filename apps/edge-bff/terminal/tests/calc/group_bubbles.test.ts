@@ -1,9 +1,9 @@
-// UD185 (the user 2026-12-09/10): the lab Flow indicator FL57 Group Activity Bubbles, registered from src/lab/index.ts with
+// UD185 (the user 2026-12-09/10): the Flow indicator FL57 Group Activity Bubbles, made in calc/flow.ts with
 // the kit, against values computed by hand (INDICATOR_BETA_TO_LIVE.md "A lab Flow indicator", step 3). `net` is the group's
 // net lots of the candle; `shown` the chosen rule: relative (|net| in the top X% of the N candles before it), a minimum of
 // lots, or every candle with a net. The page tests run the public build, so every call names the parameters it reads.
 import { describe, expect, it } from 'vitest';
-import { bubbleShown } from '../../src/lab/index';
+import { bubbleShown } from '../../src/calc/flow';
 import { computeFlow, flowRows, type FlowContext } from '../../src/calc/flow';
 
 type Row = { d: string; b: string; i: string; m: string; bv: number; sv: number; bl: number; sl: number; bf?: number | null; sf?: number | null };

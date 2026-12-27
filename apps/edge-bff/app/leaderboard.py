@@ -3,16 +3,16 @@
 data, for the principal of each request.
 
   GET  /api/v1/leaderboard/index, /api/v1/leaderboard/file/<name>?sha=
-       the publisher's family leaderboard (leaderboard-day, leaderboard-nonreg, leaderboard-nonreg-recent; CONTRACT.md
-       sections 2, 3 and 3.1), relayed by the
-       page-files mechanism (app/pages.py PageFiles), behind leaderboard.view
+       the publisher's family leaderboard (leaderboard-day, leaderboard-investor, leaderboard-nonreg,
+       leaderboard-nonreg-recent; CONTRACT.md sections 2, 2.1, 3 and 3.1), relayed by the page-files mechanism
+       (app/pages.py PageFiles), behind leaderboard.view
   GET  /api/v1/leaderboard/overview/index, /api/v1/leaderboard/overview/file/<name>?sha=
        the Overview files the page reads (overview-meta, overview-series, overview-stocks: names, sectors, the IHSG line,
        series.flow and every stock's daily foreign net per broker date), the Overview's own PageFiles (its caches and its
        counting, R1-5) under leaderboard.view, so the page needs no overview.view (CONTRACT.md section 1: "LB-PAGE decides
        how edge-bff grants it")
-  POST /api/v1/leaderboard/group   {"group": "<inv>|<brk>||<codes>|<cls>"}
-       one broker group's figures: the broker-pnl-worker's POST /v1/leaderboard/group (CONTRACT.md 5.1; EXEC-LEADERBOARD
+  POST /api/v1/leaderboard/group   {"group": "<inv>|<brk>||<codes>|<cls>", "daily"?: false}
+       one broker group's figures (daily false: without every stock's daily net, for the Flow tab; UD951): the broker-pnl-worker's POST /v1/leaderboard/group (CONTRACT.md 5.1; EXEC-LEADERBOARD
        decision 6), behind leaderboard.view (CSRF: a POST)
   POST /api/v1/leaderboard/custom  {"from": date, "to": date, "group"?: key}
        every stock's figures over a custom range of broker dates, computed exactly (decision 7): the worker's POST
@@ -27,9 +27,8 @@ its gzip bytes go to the page as they came when client.public_bytes finds nothin
 terminal_access.refused_answer (400 INVALID_INPUT with the worker's sentence for the person as details.reason and the
 message, check C1207-C02; 429 BUSY with the wait, never a plan limit; 404 not refreshed).
 
-The tab leaderboard is one of principal.BETA_ONLY_PAGES (the user 2026-12-07: "cukup di beta dulu"): on the live site
-no one holds leaderboard.view, '*' included, so every route here answers 404 NOT_FOUND there, and auth/config names the
-tab in hidden_tabs.
+The tab was the beta's only from 2026-12-07 ("cukup di beta dulu") until EXEC-LIVE-PARITY stage 3 (the user 2026-12-27: "B. Buka semua"): every
+sold plan holds leaderboard.view, on both sites; a visitor and the free plan see its lock (leaderboard.teaser).
 
 Every refusal names its cause and the way out (AGENTS.md "Gates and evidence" (d)). The page: apps/edge-bff/leaderboard."""
 from __future__ import annotations
@@ -52,8 +51,8 @@ from .screener import owner_tag
 
 FAMILY = 'leaderboard'
 # the publisher's file names (apps/terminal-publisher/leaderboard.py; CONTRACT.md section 1)
-NAME = re.compile(r'leaderboard-(?:day|nonreg|nonreg-recent)')
-NAMES = 'leaderboard-day, leaderboard-nonreg, leaderboard-nonreg-recent'
+NAME = re.compile(r'leaderboard-(?:day|investor|nonreg|nonreg-recent)')
+NAMES = 'leaderboard-day, leaderboard-investor, leaderboard-nonreg, leaderboard-nonreg-recent'
 # the Overview files the page reads (CONTRACT.md section 1), under leaderboard.view
 OVERVIEW_NAME = re.compile(r'overview-(?:meta|series|stocks)')
 OVERVIEW_NAMES = 'overview-meta, overview-series, overview-stocks'
@@ -85,6 +84,7 @@ FIELDS = {
     'from': ('from must be a date (YYYY-MM-DD) among the broker dates the Leaderboard holds (the newest 312, the '
              'history of the Nego and Cash rows; a range outside them is refused with the first and the newest date)'),
     'to': 'to must be a date (YYYY-MM-DD) on or after from',
+    'daily': 'daily is true (as when it is left out) or false: whether the answer carries every stock\'s daily net',
 }
 
 
@@ -138,7 +138,11 @@ def group_key(key):
 
 
 def group_request(raw):
-    return {'group': group_key(body_of(raw).get('group'))}
+    d = body_of(raw)
+    daily = d.get('daily', True)
+    if not isinstance(daily, bool):
+        raise invalid('daily')
+    return {'group': group_key(d.get('group')), **({} if daily else {'daily': False})}
 
 
 def iso_date(v):

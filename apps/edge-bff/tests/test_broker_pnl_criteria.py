@@ -15,7 +15,6 @@ import copy
 import dataclasses
 import json
 
-import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
@@ -133,29 +132,19 @@ def test_a_lab_criterion_is_listed_to_no_one_on_the_live_site(settings, store, p
 def test_a_principal_without_the_tab_is_refused(on, store, pnl_api):
     site = dataclasses.replace(on, terminal_url=URL, terminal_proxy_key=KEY)
     with TestClient(create_app(site, store, FakeOrc())) as c:
-        u = make_user(store, 'payer', 'payer-password')
-        subscribe(store, u['user_id'], 'paid')
-        h = sign_in(c, 'payer', 'payer-password')
+        make_user(store, 'fred', 'fred-password')            # the default plan: Paid opens the page since 20261227_070
+        h = sign_in(c, 'fred', 'fred-password')
         r = c.get('/api/v1/broker_pnl/criteria', headers=h)
         assert r.status_code == 403 and r.json()['error']['code'] == 'CAPABILITY_REQUIRED', r.text
 
 
-def test_the_released_stage_of_the_family_holds_released_criteria_only(on, store, pnl_api, lab_weak, database):
-    """The plan that later opens the tab holds broker_pnl.criterion {"stages": ["released"]}: a lab criterion stays out."""
-    with psycopg.connect(database, autocommit=True) as c:
-        c.execute("INSERT INTO edge_bff.plan_capabilities(plan_key, capability_key, value) VALUES "
-                  "('paid', 'broker_pnl.view', 'true'), ('paid', 'broker_pnl.criterion', '{\"stages\": [\"released\"]}')")
-    try:
-        site = dataclasses.replace(on, terminal_url=URL, terminal_proxy_key=KEY)
-        with TestClient(create_app(site, store, FakeOrc())) as c:
-            u = make_user(store, 'payer', 'payer-password')
-            subscribe(store, u['user_id'], 'paid')
-            h = sign_in(c, 'payer', 'payer-password')
-            r = c.get('/api/v1/broker_pnl/criteria', headers=h)
-            assert r.status_code == 200, r.text
-            assert [x['id'] for x in r.json()['criteria']] == ['net', 'steady']
-    finally:
-        with psycopg.connect(database, autocommit=True) as c:
-            # only the two rows this test added: the plan's other rows of the family (its teaser, 20261215_051) stay
-            c.execute("DELETE FROM edge_bff.plan_capabilities WHERE plan_key = 'paid' "
-                      "AND capability_key IN ('broker_pnl.view', 'broker_pnl.criterion')")
+def test_the_released_stage_of_the_family_holds_released_criteria_only(on, store, pnl_api, lab_weak):
+    """Paid opens the tab and holds broker_pnl.criterion {"stages": ["released"]} (20261227_070): a lab criterion stays out."""
+    site = dataclasses.replace(on, terminal_url=URL, terminal_proxy_key=KEY)
+    with TestClient(create_app(site, store, FakeOrc())) as c:
+        u = make_user(store, 'payer', 'payer-password')
+        subscribe(store, u['user_id'], 'paid')
+        h = sign_in(c, 'payer', 'payer-password')
+        r = c.get('/api/v1/broker_pnl/criteria', headers=h)
+        assert r.status_code == 200, r.text
+        assert [x['id'] for x in r.json()['criteria']] == ['net', 'steady']

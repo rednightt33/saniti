@@ -87,19 +87,28 @@ async function exampleJson<T>(url: string): Promise<T> {
   try { data = await r.json() } catch { data = null }
   if (!r.ok) {
     const e = data && typeof data.error === 'object' ? data.error : null;
-    throw new WatchlistError(e?.code || `HTTP_${r.status}`, e?.message || 'The example could not be read. Try again in a minute.', r.status);
+    throw new WatchlistError(e?.code || `HTTP_${r.status}`, e?.message || 'The list could not be read. Try again in a minute.', r.status);
   }
   return data as T;
 }
 const exampleFile = <T>(name: string, sha: string) => exampleJson<T>(`${EXAMPLE}/file/${enc(name)}?sha=${enc(sha)}`);
-const viewOnly = (): never => { throw new WatchlistError('EXAMPLE', 'This is an example: sign in or upgrade to change it.', 403) };
+const viewOnly = (): never => { throw new WatchlistError('EXAMPLE', 'Sign in or upgrade to change it.', 403) };
+/* the page asks the list and the stocks at once, and both start from the index: one read for the two, of one publication (ERRORS
+   M1490: each asked its own, the second after the first); asked again once it has answered, so a later reading is a new one */
+let indexRead: Promise<WatchlistIndex> | null = null;
+const exampleIndex = () => indexRead ??= exampleJson<WatchlistIndex>(`${EXAMPLE}/index`).finally(() => { indexRead = null });
+const exampleLists = async (index: WatchlistIndex): Promise<ListsAnswer> => {
+  const e = index.files['watchlist-lists'];
+  if (!e) throw new WatchlistError('EXAMPLE_NOT_READY', 'This list is not ready yet.', 404);
+  return exampleFile<ListsAnswer>('watchlist-lists', e.sha256);
+};
 export const example: WatchlistApi = {
-  index: () => exampleJson<WatchlistIndex>(`${EXAMPLE}/index`),
+  index: exampleIndex,
   file: exampleFile,
   lists: async () => {
-    const index = await exampleJson<WatchlistIndex>(`${EXAMPLE}/index`), e = index.files['watchlist-lists'];
-    if (!e) throw new WatchlistError('EXAMPLE_NOT_READY', 'The example list is not ready yet.', 404);
-    return exampleFile<ListsAnswer>('watchlist-lists', e.sha256);
+    try { return await exampleLists(await exampleIndex()) }
+    // a newer publication replaced the file meanwhile: from the index as it is now, once
+    catch (e) { if (e instanceof WatchlistError && e.status === 409) return exampleLists(await exampleIndex()); throw e }
   },
   create: async () => viewOnly(), rename: async () => viewOnly(), setIndicators: async () => viewOnly(),
   setIndicatorsAll: async () => viewOnly(), remove: async () => viewOnly(), addTickers: async () => viewOnly(),

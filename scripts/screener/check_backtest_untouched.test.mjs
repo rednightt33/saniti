@@ -88,7 +88,8 @@ function regen() {
 function labIndicator() {
   const r = rows();
   writeRows([...r, { ...r[0], id: NEW, key: 'tw_sma', name: 'Tripwire SMA', short: 'TWSMA' }]);
-  append(LAB, '\nDEFAULTS.tw_sma = { ...DEFAULTS.sma };\nF.tw_sma = F.sma;\n');
+  // names of its own: the lab module imports the tables only while it holds a formula
+  append(LAB, "\nimport { DEFAULTS as TW_DEFAULTS, F as TW_F } from '../calc/indicators';\nTW_DEFAULTS.tw_sma = { ...TW_DEFAULTS.sma };\nTW_F.tw_sma = TW_F.sma;\n");
   regen();
 }
 

@@ -12,7 +12,7 @@ approved departure from the page's 1:1 rule (section 10).
 | Part | Path | Owns |
 |---|---|---|
 | Shared core (pure TS, no DOM, no Node API) | `apps/edge-bff/backtest/src/core/` | registry + parameter validation (`registry.ts`), conditions (`conditions.ts`), signals, ranking, calendar and portfolio exclusions (`signals.ts`), broker flow (`flow.ts`), contract (`contract.ts`), page catalog and templates (`catalog.ts`), data-file decoding (`datafile.ts`), engine (`engine.ts`), statistics and robustness (`stats.ts`, `robustness.ts`), result assembly (`ledger.ts`, `result.ts`), hashes (`hash.ts`), the 20 candlestick patterns (`candles.ts` evaluating `candle-registry.json`; EXEC-SCREENER-FLOW-CANDLES P6: used by the Screener, not offered by the Backtest yet, so no request reads them) |
-| Indicator formulas | `apps/edge-bff/terminal/src/calc/indicators.ts`, the lab ones in `apps/edge-bff/terminal/src/lab/index.ts` | one function per registry indicator (the released ones in the Terminal module, K1 = C; the lab ones registered by the workers' '@edge-lab'); never copied |
+| Indicator formulas | `apps/edge-bff/terminal/src/calc/indicators.ts`, I61-I68 in `calc/edgeIndicators.ts` beside it, the lab ones in `apps/edge-bff/terminal/src/lab/index.ts` | one function per registry indicator (the released ones in the Terminal module, K1 = C; the lab ones registered by the workers' '@edge-lab'); never copied |
 | Worker (Node 22, private) | `apps/backtest-worker/` | HTTP service, request checks, terminal-api client, cache, job runner (worker_threads), catalog endpoint |
 | edge-bff (Python) | `apps/edge-bff/app/` | public API `/api/v1/backtests…`, job tables, queue loop, trials, result storage, `/backtest` route |
 | Page (Vite + TS) | `apps/edge-bff/backtest/` | UI 1:1 with `backtest.html` (the portfolio stock picker aside, PF7), preview signals, rendering, CSV export |
@@ -1105,6 +1105,9 @@ O3b-1).** Every context (validate, signals, jobs) carries, beside `rights`:
   context without `allow`, is 422 `INVALID_CONTEXT` at `context.allow`, the message naming how to pass it with a right
   and a wrong example (`access.ts ALLOW_HOW`). A `/v1/signals` body without the `{request, context}` wrapper (the bare
   preview of an edge-bff from before P5) is refused the same way. `limits` stays optional (absent: the worker's).
+- `context.served` (UD666; absent: none): the indicators the account has the public face of (`screener/src/core/served.json`). `/v1/validate`,
+  `/v1/signals` and `/v1/jobs` refuse a setting or an output the face does not offer, 422 `INVALID_CONDITION` at its place, and the
+  sensitivity grid of a run varies no setting of such an indicator (the next axis of the entry, else `x_param` `none`; `run.ts`).
 - Internal calls (tests, the look-ahead gate suite: `checkRequest`, `checkSignalsRequest`, `runJob`, `runSignals`
   without `allow`) get every item; only the HTTP layer (`server.ts contextGrants`, `checkJobBody`) reads the context.
 

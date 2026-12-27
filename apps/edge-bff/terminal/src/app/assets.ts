@@ -15,18 +15,19 @@ import type { Ctx, FilterApi } from './context';
 import { ColorBoxHost } from './colorPicker';
 import { floatDialog } from '../ui/floatDialog';
 import { followerEcho } from './crosshairLead';
-import { $, brokerEnd, cls, hasLogos, logoHtml, keyOf, onLogos, rupiah, spin, store } from './context';
+import { $, brokerEnd, cls, hasLogos, labelOf, logoHtml, keyOf, onLogos, rupiah, spin, store } from './context';
 import { countedCandles, cumulativeFrom, fitFlowHead, FLOW_CUMULATIVE_FROM, VIEW_REST_MS } from './flow';
 import { lifeId } from './life';
 import { holdView, restTimers, sayWhenLate } from './firstView';
 import type { AssetBar, Bar, Combo, Instrument } from '../data/types';
-import { priceText, recentDecimals } from '../data/priceFormat';
+import { FEED_DECIMALS, priceText, recentDecimals } from '../data/priceFormat';
 import { UNIT } from '../data/timeframe';
 import { anchorTimeScale } from '../data/chartTime';
 import { askLocked, LockedData, lockMark, lockWord, type LockedItem } from './locked';
 import { dateFormat } from '../data/intlCache';
 import { liveFeed } from '../data/liveFeed';
 import { attachSmoothNav, drawToolArmed, type Nav } from './smoothNav';
+import { holdAtAxis } from './holdAtAxis';
 import { withRoom } from '../data/priceRoom';
 
 export const MAX_ASSETS = 2;
@@ -95,13 +96,17 @@ interface FlowPane {
 interface Asset { ticker: string; name: string; opts: AssetOpts; bars: AssetBar[]; at: Map<string, number>; series: any; row: HTMLElement;
   state: 'loading' | 'ready' | 'failed' | 'locked'; pane: FlowPane | null;
   lock?: LockedItem;                                     // 3e: an asset the principal does not hold says Locked (the box)
-  bond: boolean }                                        // EXEC-FI-TERMINAL: a government bond: its yield, no Flow Timeline
+  bond: boolean;                                         // EXEC-FI-TERMINAL: a government bond: its yield, no Flow Timeline
+  /** EXEC-CRYPTO-PAGES T2: the market's name beside the asset's name (IDX, or an asset class as its data names it), and
+      whether the instrument has broker data at all (an instrument of the asset door has none: no Flow Timeline) */
+  market: string; noFlow: boolean }
 
 export function initAssets(ctx: Ctx) {
   if (ctx.M.mode !== 'live' || !ctx.M.loadAsset) return;
   const { L, chart, SYMBOL, dates, N, idxByTime, INSTRUMENTS } = ctx;
   const assets: Asset[] = [];
   const nameOf = (t: string) => (INSTRUMENTS.find(r => r[0] === t) || [t, t])[1] as string;
+  const marketOf = (t: string) => INSTRUMENTS.find(r => r[0] === t)?.[4]?.group || 'IDX';
   const known = new Set(INSTRUMENTS.map(r => r[0]));
   /* EXEC-IDX-REDIS-PILOT tahap 1: the added assets are streamed beside the chart's ticker (data/liveFeed.ts; a request with
      the same tickers keeps the open stream) */
@@ -154,8 +159,8 @@ export function initAssets(ctx: Ctx) {
   }
   function paintRow(a: Asset, i = ctx.lastTipIdx) {
     const r = a.row;
-    (r.querySelector('.as-name') as HTMLElement).textContent = `${a.name} · ${a.bond ? 'Yield' : 'IDX'}`;
-    (r.querySelector('.as-name') as HTMLElement).title = a.ticker;
+    (r.querySelector('.as-name') as HTMLElement).textContent = `${a.name} · ${a.bond ? 'Yield' : a.market}`;
+    (r.querySelector('.as-name') as HTMLElement).title = labelOf(a.ticker);
     const b = r.querySelector('.as-chg') as HTMLElement;
     const at = barAt(a, Math.min(i, N - 1)), bar = a.bars[at];
     if (a.state === 'loading') b.innerHTML = spin('Loading');
@@ -177,7 +182,9 @@ export function initAssets(ctx: Ctx) {
   // a bond's yield keeps its own figures in Return mode (a yield is not rebased to a return)
   /* EXEC-TERMINAL-LOOK 2: an added asset's default ticks follow its own prices, with thousands separators (a share 1,320) */
   const decOf = new WeakMap<object, number>();
-  const assetDecimals = (a: Asset) => { let d = decOf.get(a.bars); if (d == null) { d = recentDecimals(a.bars as any[], 2); decOf.set(a.bars, d) } return d };   // ERRORS M682: recent prices
+  /* ERRORS M682: recent prices; UD714: an instrument of another market takes its source's (the asset list's), as its own chart does */
+  const placeOf = (t: string) => INSTRUMENTS.find(r => r[0] === t)?.[4];
+  const assetDecimals = (a: Asset) => { let d = decOf.get(a.bars); if (d == null) { d = placeOf(a.ticker)?.decimals ?? recentDecimals(a.bars as any[], ctx.M.isAsset?.(a.ticker) ? FEED_DECIMALS : 2); decOf.set(a.bars, d) } return d };
   const priceFormat = (a: Asset): any => ret() && !a.bond ? ctx.formatMode()
     : a.opts.minTick === 'default' ? (a.bond ? { type:'price', precision:3, minMove:.001 }
       : { type:'custom', minMove:10 ** -assetDecimals(a), formatter:(v: number) => priceText(v, assetDecimals(a)) })
@@ -246,9 +253,9 @@ export function initAssets(ctx: Ctx) {
     const opts: AssetOpts = { ...defaultOpts(slot, others), ...savedDefaults(), ...(saved || {}) };
     if (!saved && used.has(opts.color)) opts.color = ASSET_COLORS.find(c => !used.has(c)) || opts.color;
     if (!saved && opts.scale === 'right' && (others.some(o => o.scale === 'right') || ctx.Ind?.rightUsed?.())) opts.scale = 'own';   // an indicator's lots or rupiah are on it (M1102)
-    const bond = !!ctx.M.isBond?.(ticker);
-    if (bond) opts.flow = false;                           // a bond has no broker data: no Flow Timeline
-    const a: Asset = { ticker, name:nameOf(ticker), opts, bars:[], at:new Map(), series:null, row:null as any, state:'loading', pane:null, bond };
+    const bond = !!ctx.M.isBond?.(ticker), noFlow = bond || !!ctx.M.isAsset?.(ticker);
+    if (noFlow) opts.flow = false;                         // a bond or an instrument of the asset door has no broker data: no Flow Timeline
+    const a: Asset = { ticker, name:nameOf(ticker), opts, bars:[], at:new Map(), series:null, row:null as any, state:'loading', pane:null, bond, market:marketOf(ticker), noFlow };
     a.row = buildRow(a);
     assets.splice(Math.min(slot, assets.length), 0, a);
     rows.replaceChildren(...assets.map(x => x.row));
@@ -292,7 +299,7 @@ export function initAssets(ctx: Ctx) {
        plain click outside discards, as a click on its grey layer did; a press outside while a colour box is open closes the box
        only (checker S-7) */
     const unfloat = floatDialog(back, { press:() => cbox.pressOutside(), outside:() => close(false) });
-    back.querySelector('h2').textContent = `${a.name} · ${a.bond ? 'Yield' : 'IDX'}`;
+    back.querySelector('h2').textContent = `${a.name} · ${a.bond ? 'Yield' : a.market}`;
     const body = back.querySelector('.idlg-body'), dlg = back.querySelector('.idlg');
     const o = a.opts;
     const live = () => apply(a);
@@ -326,7 +333,7 @@ export function initAssets(ctx: Ctx) {
       body.innerHTML = '';
       if (tab === 'Inputs') {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'idlg-in as-sym';
-        b.innerHTML = `${hasLogos() ? logoHtml(a.ticker, 'tk-sm') : ''}<span>${a.ticker}</span>`;
+        b.innerHTML = `${hasLogos() ? logoHtml(a.ticker, 'tk-sm') : ''}<span>${labelOf(a.ticker)}</span>`;
         b.title = 'Change the asset';
         b.onclick = () => ctx.openTickerSearch?.(b, { label:'Change asset', tag, pick:(r: Instrument) => {
           if (tag(r[0])) return;
@@ -350,7 +357,7 @@ export function initAssets(ctx: Ctx) {
         body.appendChild(row('Override min tick', sel(TICKS, o.minTick, v => { o.minTick = v as AssetOpts['minTick']; live() })));
       } else {
         body.appendChild(row('Show on the chart', toggle(o.visible, v => { o.visible = v; live() })));
-        if (!a.bond) body.appendChild(row('Flow Timeline below the chart', toggle(o.flow, v => { o.flow = v; live() })));
+        if (!a.noFlow) body.appendChild(row('Flow Timeline below the chart', toggle(o.flow, v => { o.flow = v; live() })));
       }
     }
     const close = (keep: boolean) => {
@@ -566,7 +573,8 @@ export function initAssets(ctx: Ctx) {
       if (e.key === 'ArrowUp') { setH(cur + 16); e.preventDefault() } else if (e.key === 'ArrowDown') { setH(cur - 16); e.preventDefault() }
     });
     /* time range, crosshair */
-    fc.timeScale().subscribeVisibleLogicalRangeChange(() => { if (pane.synced && pane.over) syncRange(fc, chart); requestAnimationFrame(ctx.syncAxisWidths); pane.placeNoData() });
+    const hold = holdAtAxis(fc, host);
+    fc.timeScale().subscribeVisibleLogicalRangeChange(() => { if (pane.synced && pane.over && !hold.turning()) syncRange(fc, chart); requestAnimationFrame(ctx.syncAxisWidths); pane.placeNoData() });
     /* only a pointer over this pane moves the others: a crosshair put here from code (the chart's hover) also fires this
        event a frame later, which sent it back to the chart and redrew everything again (EXEC-TERMINAL-LAG) */
     host.addEventListener('pointerenter', () => { pane.over = true }); host.addEventListener('pointerleave', () => { pane.over = false });
@@ -686,7 +694,7 @@ export function initAssets(ctx: Ctx) {
      the time range itself follows on every frame */
   let rest: unknown = 0; const life = lifeId();
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
-    panes().forEach(p => syncRange(chart, p.chart));
+    if (!ctx.chartHold?.turning()) panes().forEach(p => syncRange(chart, p.chart));   // an axis that widened gives the dates back right after
     restTimers.clear(rest);
     rest = restTimers.set(() => { if (life !== lifeId()) return; assets.forEach(a => { if (a.pane) { if (cumFrom === 'view') computeCum(a.pane); paneSummary(a.pane); paneTip(a, ctx.lastTipIdx) } }) }, VIEW_REST_MS);
   });

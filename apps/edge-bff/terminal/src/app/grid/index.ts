@@ -6,10 +6,11 @@ import { pickTicker } from '../pick';
 import './grid.css';
 import { gridHooks } from '../gridHooks';
 import type { Ctx } from '../context';
+import { cssText, labelOf } from '../context';
+import { tfText } from '../../data/timeframe';
 import { CELL, cellBoot, ownDefault } from './cell';
 import { startGrid } from './coordinator';
 
-const TFL: Record<string, string> = { '5m':'5M', '15m':'15M', '1h':'1H', '4h':'4H', D:'D', W:'W', M:'M' };
 let grid: ReturnType<typeof startGrid> | null = null;
 let label: HTMLStyleElement | null = null;
 
@@ -28,7 +29,7 @@ gridHooks.life = (ctx: Ctx) => {
   (window as any).__mcChart = { ctx, pick:(t: string) => pickTicker(t, ctx.SYMBOL) };
   if (CELL) {                                               // a chart frame names its ticker and timeframe in its legend
     if (!label) { label = document.createElement('style'); document.head.appendChild(label) }
-    label.textContent = `#flowTip::before{content:"${ctx.SYMBOL}  ${TFL[(ctx.M as any).tf || 'D'] || ''}";font-weight:600;color:var(--text);margin-right:10px;white-space:pre}`;
+    label.textContent = `#flowTip::before{content:"${cssText(labelOf(ctx.SYMBOL))}  ${tfText((ctx.M as any).tf || 'D')}";font-weight:600;color:var(--text);margin-right:10px;white-space:pre}`;
     return;
   }
   grid?.life(ctx);

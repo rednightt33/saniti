@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 // @ts-expect-error: the Terminal's tsconfig has no Node types; vitest runs in Node
 import { join } from 'node:path';
-import '../../src/lab/index';
 import { computeFlow, flowRows, tradeFlow, type FlowContext } from '../../src/calc/flow';
 
 const DIR: string = (globalThis as any).process?.env?.TRADE_FLOW_PARITY_DIR || '';

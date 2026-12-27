@@ -3,6 +3,7 @@
 // public build (the Terminal's src/lab/none.ts), its src/lab/index.ts in the lab build edge-bff serves only to the admin
 import '@edge-lab';
 import '../../shared/example-storage.ts';       // 3e: next (after the lab module, 3f), so an example keeps nothing of the browser (ERRORS M527)
+import '../../terminal/src/calc/edgeIndicators.ts';   // the released formulas of I61-I68, in every build (ERRORS M1496)
 import '../../shared/table-rove.ts';   // UD245 A: one Tab stop per table, the arrow keys between its rows (after the storage module: tests/test_example_storage.py)
 import '../../shared/focus-modality.ts';   // UD75: the focus ring follows the last input (no ring after a mouse or a touch)
 import '../../shared/select-title.ts';   // a select's chosen text whole in its tooltip (KS-01)

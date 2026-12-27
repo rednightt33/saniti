@@ -60,8 +60,14 @@ export function initEvents(ctx: Ctx) {
   const layer = document.createElement('div'); layer.className = 'ev-layer'; wrapEl.appendChild(layer);
   const tip = $('evTip');
   const esc = (t: unknown) => String(t).replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' } as Record<string, string>)[c]);
+  /* the group's days: one, or its first and last (a candle of a week, or the first one after a suspension, holds the events of
+     many days: the head named the oldest alone, ERRORS M1474) */
+  const groupDays = (group: MarketEvent[]) => {
+    const g = [...group].sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0), a = g[0], b = g[g.length - 1], of = (e: MarketEvent) => e.label || e.date;
+    return a.date === b.date ? of(a) : `${of(a)} – ${of(b)}`;
+  };
   function showTip(el: HTMLElement, group: MarketEvent[], up = false) {
-    tip.innerHTML = `<div class="d">${up ? 'Upcoming · ' : ''}${group[0].label || group[0].date}${group.length > 1 ? ` · ${group.length} events` : ''}</div>` + group.map(e => `<div class="it"><div class="t"><span class="ev-chip" style="background:${T[e.type].color}">${T[e.type].letter}</span>${esc(e.title)}</div><dl>${e.rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`).join('');
+    tip.innerHTML = `<div class="d">${up ? 'Upcoming · ' : ''}${groupDays(group)}${group.length > 1 ? ` · ${group.length} events` : ''}</div>` + group.map(e => `<div class="it"><div class="t"><span class="ev-chip" style="background:${T[e.type].color}">${T[e.type].letter}</span>${esc(e.title)}</div><dl>${e.rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></div>`).join('');
     tip.hidden = false;
     const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
     tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
@@ -74,7 +80,9 @@ export function initEvents(ctx: Ctx) {
   const RAIL = 24, railed = ctx.M.mode === 'live';
   // 3e: events the principal does not hold (MarketData.lockedData) draw no rail and no marker: the Events button says
   // Locked (main.ts lockedPage), and an empty 24 px rail under the dates would read as "no events"
-  const eventsLocked = (ctx.M.lockedData || []).includes('events');
+  /* EXEC-CRYPTO-PAGES T2: the same for an instrument that has no events at all (MarketData.noEvents: an instrument of the asset
+     door, a bond): its Events button is not shown, so the empty rail could not even be switched off */
+  const eventsLocked = (ctx.M.lockedData || []).includes('events') || !!ctx.M.noEvents;
   let sig = '';
   // RF44: a chart frame of the grid shows no events layer (grid.css), so it never lays one out
   const inFrame = document.documentElement.classList.contains('ml-cell');

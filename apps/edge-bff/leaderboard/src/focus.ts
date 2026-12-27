@@ -4,7 +4,7 @@
    page body (and out of an open window). */
 
 /** the attributes that name a control (never a figure or a tooltip, which a redraw may change; `value` only a checkbox's) */
-const NAMES = ['data-f', 'data-w', 'data-ws', 'data-view', 'data-v', 'data-cust', 'data-q', 'data-sec', 'data-k', 'data-i', 'data-t', 'data-x', 'data-g', 'data-rm', 'value', 'id'];
+const NAMES = ['data-f', 'data-w', 'data-scope', 'data-ws', 'data-view', 'data-v', 'data-cust', 'data-q', 'data-sec', 'data-k', 'data-i', 'data-t', 'data-x', 'data-g', 'data-rm', 'value', 'id'];
 const q = (v: string) => `"${v.replace(/["\\]/g, '\\$&')}"`;
 
 /** a selector for `el` within `root`: its tag and naming attributes, after those of its ancestors below `root` */

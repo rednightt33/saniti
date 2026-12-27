@@ -54,6 +54,9 @@ Dockerfile copies every module the start command loads (ERRORS M405).
 
 ## Deploy
 
+**Locked to branch `live` since 2026-12-27 (LIVE_PROMOTION.md section 1b; `python3 scripts/engine_lock.py`): it serves both sites, reads `terminal-api-live` and deploys when `live` moves, never by `railway up`. A change is tried on a copy,
+`alert-worker-beta`, uploaded as below under that name.**
+
 Railway service `alert-worker` (`bdc23616-da8f-43ae-97db-1ec52416987b`, created 2026-12-17 in EXEC-TERMINAL-ALERTS
 M1 with the user's "Go M1"), private network only (`http://alert-worker.railway.internal:8080`). Not connected to
 GitHub: each deploy is a CLI upload, with the user's confirmation, from a commit that contains the latest `origin/main`:

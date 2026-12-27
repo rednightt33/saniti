@@ -30,7 +30,7 @@ from fastapi.testclient import TestClient
 import uvicorn
 
 from app.errors import MESSAGES
-from app import allow, errors, lab_tabs, main, screener
+from app import allow, errors, lab_tabs, main, screener, served
 from app.main import create_app
 from conftest import FakeOrc
 # the conftest settings' switch-off owner is an admin (Phase 3a): its whole context (Phase 3b: allow "*" for every kind)
@@ -1396,7 +1396,7 @@ def test_screener_tab_in_the_browser(configured, store, worker, monkeypatch, tmp
                 # admin holds on the beta follow at the end of the rail, in catalog/lab_tabs.json's order (app/lab_tabs.py;
                 # ERRORS M874, M894: Pattern Scan, CI red on main 2ea6301c)
                 assert [tabs.nth(k).get_attribute('aria-label') for k in range(tabs.count())] == [
-                    'Monitor', 'Terminal', 'Backtest', 'Screener', *[t['label'] for t in lab_tabs.CURRENT.tabs]]
+                    'Monitor', 'Terminal', 'Backtest', 'Screener', 'Pattern Scan', *[t['label'] for t in lab_tabs.CURRENT.tabs]]
                 page.locator('.side-nav button.nav-screener').click()
                 page.wait_for_url(local.origin + '/screener')
                 assert page.locator('.side-nav button.nav-screener').get_attribute('aria-current') == 'page'
@@ -1449,7 +1449,7 @@ def test_screener_rights_from_the_session_and_the_catalog_per_session(configured
             c.post('/api/v1/screener/run', headers=c.headers_for, json=run_body(seq=8))
             # Phase 3b: the whole context ('*' for the admin, every released id for the paid plan)
             assert worker.called('/v1/run')[-1]['body']['context'] == (
-                ADMIN_CONTEXT if rights else {'rights': [], 'allow': paid_allow(), 'limits': {}})
+                ADMIN_CONTEXT if rights else {'rights': [], 'allow': paid_allow(), 'limits': {}, 'served': sorted(served.FACES)})      # UD666
     assert seen[True] != seen[False]
 
 

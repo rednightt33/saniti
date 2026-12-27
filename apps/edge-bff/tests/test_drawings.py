@@ -189,3 +189,31 @@ def test_provisioned_login_reaches_the_drawings_table_with_its_grants(database, 
         with psycopg.connect(database, autocommit=True) as conn:
             conn.execute('DROP OWNED BY edge_bff_login')
             conn.execute('DROP ROLE edge_bff_login')
+
+
+# ---- EXEC-CRYPTO-PAGES T2 (the user's go 2026-12-25): the drawings of an asset's chart ------------------------------------
+def test_an_assets_drawings_are_kept_under_its_code_and_only_with_the_asset_shelf(app, settings, store):
+    """An instrument that is not an IDX security is named CLASS:CODE (catalog/instrument_codes.json); its drawings are kept
+    as a stock's are (the tables' check: migration 20261225_031). The asset shelf is a lab data set: without it nothing is
+    read or written under an asset's code."""
+    r = put(app, ticker='CRYPTO:BTC')
+    assert r.status_code == 201 and r.json()['ticker'] == 'CRYPTO:BTC', r.text
+    assert put(app, ticker='CRYPTO:BTC', set_id=PANE).status_code == 201
+    listed = app.get('/api/v1/terminal/drawings', params={'ticker': 'CRYPTO:BTC'}).json()
+    assert [s['set_id'] for s in listed['sets']] == ['chart', PANE]
+    assert app.get('/api/v1/terminal/drawings', params={'ticker': 'BTC'}).json()['sets'] == []      # the stock code BTC is another instrument
+    assert app.delete(f'/api/v1/terminal/drawings/CRYPTO:BTC/{PANE}', headers=app.h).status_code == 204
+    for bad in ('crypto:BTC', 'CRYPTO:', 'C:BTC', 'CRYPTO:BTC:X', 'CRYPTO:btc'):
+        r = put(app, ticker=bad)
+        assert r.status_code == 422 and r.json()['error']['field'] == 'ticker', (bad, r.text)
+    # the live site: nobody holds a lab key there, so an asset's drawings are refused; a stock's are checked as before
+    import dataclasses
+    from app.drawings import Drawings
+    from app.errors import Refusal
+    from app.principal import switch_off_principal
+    beta = switch_off_principal(settings, settings.owner)
+    live = dataclasses.replace(beta, live=True)
+    assert Drawings.ticker('CRYPTO:BTC', beta) == 'CRYPTO:BTC' and Drawings.ticker('ASII', live) == 'ASII'
+    with pytest.raises(Refusal) as e:
+        Drawings.ticker('CRYPTO:BTC', live)
+    assert e.value.status == 403 and e.value.details['capability'] == 'terminal.dataset:assets'
