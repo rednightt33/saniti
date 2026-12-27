@@ -2,7 +2,7 @@
    model's own names with the way out, tried once more, and never more than that. */
 import { proper } from '../src/names.ts';
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { test } from 'node:test';
-import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, plainly, question, read, systemPrompt, lost, slip, tell, unset, type Said } from '../src/chat.ts';
+import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, plainly, question, read, systemPrompt, either, lost, slip, tell, unset, type Said } from '../src/chat.ts';
 import { MODELS, ModelError, callModel, callSoon, type Message, type Reply } from '../src/model.ts';
 import { withPatterns } from '../src/patterns.ts';
 import { nearly, Refused, Screener } from '../src/screen.ts';
@@ -109,6 +109,13 @@ test('the dictionary holds every indicator, every list and nothing a person did'
 });
 
 const reply = (x: unknown, more: Partial<Reply> = {}): Reply => ({ text: typeof x === 'string' ? x : JSON.stringify(x), cut: false, ms: 5, tokens: { in: 1, cached: 0, out: 1 }, usd: .001, provider: 'x', ...more });
+test('a question that says "atau" and a screen without a choice: asked for once, with the way out', async () => {
+  const three = [C({}), C({ i: 'I17' }), C({ i: 'FL26', op: 'above', v: 2 })], a = (x: Record<string, unknown> = {}) => get({ conditions: three, ...x }), q = 'RSI di bawah 30 dan (naik atau asing beli)';
+  const e = either(q, a())!; assert.equal(e.field, 'logic'); assert.match(e.message, /"\(?naik atau asing".*"group":"a"/); assert.equal(either(q, a({ logic: 'any' })), null); assert.equal(either(q, a({ conditions: [three[0], ...three.slice(1).map(c => ({ ...c, group: 'a' }))] })), null);
+  // a number or two names joined by it is no choice between conditions
+  assert.equal(either('RSI 30 atau lebih rendah dan naik', a()), null); assert.equal(either('saham bank atau batu bara yang RSI-nya di bawah 30 dan naik', a({ stocks: { ...none, industries: ['Banks', 'Coal'] } })), null); assert.equal(either('RSI di bawah 30 atau di atas 70, dan naik', a({ conditions: [C({ op: 'outside', v: 30, v2: 70 }), three[1]] })), null); assert.equal(either('RSI di bawah 30 dan naik', a()), null);
+  let n = 0; const r = await question(q, [], cat, S, async () => { n++; return reply(said({ conditions: three })) }, 'P'); assert.deepEqual([r.result.kind, n, r.refused.length], ['screen', 2, 1], 'the second answer stands');
+});
 test('what the screen above used is asked about as "screen", with what else is meant; without a screen above it is refused; no id stands in what the person reads', async () => {
   const seen: Message[][] = [], go = async (what: string[], turns: any[]) => question('standar deviasi yang dipakai apa?', turns, cat, S, async m => { seen.push([...m]); return reply(said({ answer: 'explain', what })) }, 'P'), turn = { q: 'before', ask: get({ conditions: [C({})] }) };
   let a = await go(['screen', 'I32'], [turn]); assert.deepEqual([a.result.kind, (a.result as any).above, (a.result as any).things.map((x: any) => x.id), a.calls.length], ['explain', true, ['I32'], 1]); a = await go(['screen'], [turn, { q: 'x', said: 'Yang mana?' }]); assert.deepEqual([(a.result as any).above, (a.result as any).things], [true, []]); a = await go(['I32'], [turn]); assert.equal((a.result as any).above, undefined);

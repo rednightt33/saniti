@@ -115,7 +115,23 @@ the settings of its condition (`unset`). They cost a second call only when they 
 | 1 | 33 of 33; 2.7 s | 33 of 33; 2.4 s |
 
 With these the Screener answers what it had to ask back or to leave out before: in `stress.mjs` and `stress2.mjs` seven such questions have a right answer now in place of "ask" or a reading by eye.
-JOINEDSETS
+The other sets again with the rules of this day (27 December 2026, evening; low / high; median 1.3 to 2.1 s, about US$ 0.35 per 1,000 questions, most of the dictionary kept by the provider):
+
+| set | low | high |
+|---|---|---|
+| questions | - | 103 of 103, then 102 of 103 |
+| follow | 31 of 31 | 31 of 31 |
+| pnl | 34 of 35 | 35 of 35 |
+| sector | 28 of 28 | 28 of 28 |
+| leaderboard | 20 of 20 | 20 of 20 |
+| like | - | 38 of 39 |
+| typo | - | 27 of 28, then 28 of 28 (a name alone, "bolinger squeze", was told what it means: it wants the stocks now) |
+| stress | 64 of 65 | 65 of 65 |
+| stress2 | 53 of 53 | 53 of 53 |
+| explain | read: 23 answers, each from the catalog's own text | read |
+| joined | 33, 33, then 31 of 33 | 33 of 33, three times |
+
+What was wrong was wrong once in a set, never twice the same: "asing" left out of a floating loss, a day left out of "looks like TLKM on 21 December" (said in the note), and on low "di atas MA50 dan (golden cross atau breakout)" without its "atau". The program asks the model once more now where a question says "atau" and nothing in the screen is a choice (`chat.ts` `either`).
 
 ### What is left out is said, and questions about the result (`unsaid.mjs`, 27 December 2026, ERRORS M1510)
 
@@ -125,5 +141,6 @@ Twenty questions: a part that is not in the data ("di luar std band", "ex divide
 |---|---|---|
 | 1, before the rule of the screen above | 14 asked: the notes were all there (the page dropped them); the five questions about the result answered with what an indicator is | - |
 | 2 | 20 of 20; 1.5 s | 19 of 20; 1.7 s |
+| 3, with seven names alone ("golden cross", "bolinger squeze") | 27 of 27 | 26 of 27 |
 
 The one on high asks which trade flow is meant, without the word that no band is there.

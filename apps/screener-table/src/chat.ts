@@ -231,7 +231,7 @@ export async function question(q: string, turns: readonly Turn[], cat: Cat, S: S
       const { ask, note } = read(said, cat, S, heard), amiss = slip(q, ask, cat, language); if (amiss) throw amiss;
       // asked once: a second answer without the stock stands, its words may mean something else
       const gone = k ? [] : lost(q, said, ask, S); if (gone.length) throw new Refused('stocks.only', `The question names ${gone.join(', ')}, and the screen does not. Put ${gone.length > 1 ? 'them' : 'it'} in only when the question is about ${gone.length > 1 ? 'these stocks' : 'this stock'}, in value_of when others are compared with it, or as "of ${gone[0]}" for its sector.`);
-      const own = k ? null : unset(said, cat); if (own) throw own;
+      const own = k ? null : unset(said, cat) ?? either(q, ask); if (own) throw own;
       return { result: { kind: 'screen', ask, note }, language, calls, refused };
     } catch (e) {
       // a stock that is not here: the person says which, once, and no second call is paid for
@@ -262,6 +262,12 @@ export function unset(said: Said, cat: Cat): Refused | null {
   const r = said.rank; if (!r || r.set?.length || r.broker) return null; const c = (said.conditions ?? []).find(c => c.i === r.i && (c.set?.length || c.broker)); if (!c) return null;
   const i = cat.indicators.find(i => i.id === r.i), all = (i?.p ?? []).map((q: any) => `${q.k}=${q.o[q.d].t}`).join(', '), has = [...(c.set ?? []), ...(c.broker ? [`broker ${c.broker}`] : [])].join(', ');
   return new Refused('rank.set', `The rank reads ${r.i} with its usual settings (${all}), and the condition reads it with ${has}. Write the settings of the rank: the same as the condition's (set ${JSON.stringify(c.set ?? [])}${c.broker ? `, broker "${c.broker}"` : ''}), unless the question ranks by another.`);
+}
+/** A question that says "atau" while every condition of the screen must hold and nothing in it is a choice: "di atas MA50 dan (golden cross atau breakout)" gave the stocks with all three. Asked for once: the word may join two names or a number */
+export function either(q: string, a: Ask): Refused | null {
+  const w = /(\S+\s+)?\b(atau|or)\b(?!\s+(?:lebih|kurang|sama|more|less|equal))(\s+\S+)?/i.exec(q); if (!w || a.logic !== 'all' || a.conds.length < 2 || a.conds.some(c => c.g || c.op === 'no')) return null;
+  const u = a.uni, lists = [[...u.sec, ...u.ind], u.idx, u.grp, u.only ?? [], Object.keys(u.radar), ...Object.values(u.not ?? {})]; if (lists.some(l => l!.length > 1)) return null;
+  return new Refused('logic', `The question says "${w[0].trim()}", and in this screen every condition must hold. Give the conditions that "${w[2]}" joins one letter in group ("group":"a" on each of them, null on the others), or take logic "any" where it joins all of them. Where it joins no two conditions, write the same screen again.`);
 }
 /** the JSON of an answer, also from inside a code block */
 const parse = (t: string): Said => { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw new SyntaxError('no object'); const x = JSON.parse(t.slice(a, b + 1)); if (!['screen', 'days', 'stock', 'explain', 'ask', 'cannot'].includes(x?.answer)) throw new Refused('answer', `answer is ${show(x?.answer)}. Write "screen", "days", "stock", "explain", "ask" or "cannot".`); return x };

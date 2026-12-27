@@ -29969,7 +29969,7 @@ year, foreign and domestic), `nego_price` (the premium or discount of Nego deals
 - **The Screener:** a button "+ Or" on each condition ("+ And" where the screen is of any) opens the list of indicators at that one; the same condition again is not taken. A box "Any of these" holds them, with how many stocks it passes; one can be taken out of it. Indices, sectors, groups and
   industries have Include and Exclude, the Radar None, a signal "Not today" and "Not in the last". The marks of a row and "Met" count a group once.
 - **The AI Screener** writes `group`, `without`, `is_not` and `radar_min` 0 (`chat.ts`), and tells them in one frame; in a narrow window in short, what they have in common once: 194 px in place of 332.
-- **Trial** (`joined.mjs`, 33 questions with their answers written first): 33 of 33 on both levels in the first round, 2.4 to 2.7 s.
+- **Trial** (`joined.mjs`, 33 questions with their answers written first): 33 of 33 on both levels in the first round, 2.4 to 2.7 s; once in three rounds the low level left the "atau" of a part out, so the program asks the model again where a question says "atau" and nothing in the screen is a choice (`chat.ts` `either`).
 - **Found on the way:** M1512 (two brokers' columns under one head), M1513 (a stock whose old prices are not adjusted, unmarked in the AI Screener).
 - **To know at a deploy:** the service first, then the pages: a service that does not know `g` and `not` leaves them out without a word. The live site's Screener does not know them until `live` moves; a screen saved on the beta with one of them would there be read without it.
 
