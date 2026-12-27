@@ -119,6 +119,7 @@ ikut diterbitkan sendiri sejak 27 Desember 2026 (ERRORS M1473), jadi mode tangan
 
 ### 9. Pemeriksaan akhir
 
+- [ ] Log semua layanan yang membaca file terbitan (screener-worker, screener-table, pattern-worker, broker-pnl-worker) sesudah penerbitan pertama: tidak ada kegagalan.
 - [ ] Terminal: candle, tanggal, dan volume saham itu sama dengan TradingView untuk seluruh harinya.
 - [ ] Broker: lot beli = lot jual = volume, per hari.
 - [ ] IHSG: total beli hari-hari yang diisi mundur sama antara tabel indeks dan file yang terbit.
@@ -172,5 +173,6 @@ Ini benar, bukan kerusakan:
 | Putaran broker 3 jam | saham yang kembali punya riwayat broker lama | langkah 6 **[kembali]**, ERRORS M1472 |
 | Penghapusan baris Feature 02 dan 06 lambat | syarat hapus ditulis di dalam penggabungan tabel | selesai, migration `20261227_040`, ERRORS M1471 |
 | File broker hari-hari yang diisi mundur tidak terbit; IHSG hari itu terlalu kecil | penerbit hanya melihat tanggal terbaru | selesai, ERRORS M1473 |
+| Tabel Screener baru berhenti diperbarui untuk **semua** saham | saham baru belum punya candle intraday, dan penyusun tabel menganggap pasti ada | selesai, ERRORS M1483 |
 | Run Now penerbit tidak menerbitkan apa pun | ditekan dalam 20 menit sesudah 07:00, 08:00, 08:30, atau 19:30 WIB: dianggap jadwal cadangan, yang hanya memeriksa | tekan lagi sesudah 20 menit |
 | "5D" WSKT menghitung dari Mei 2023 | jendela menghitung hari saham itu sendiri | selesai untuk halaman angka dan pola, UD670, ERRORS M1478 |
