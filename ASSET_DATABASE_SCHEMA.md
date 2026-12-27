@@ -31,6 +31,8 @@ is written by hand from `database/asset_migrations/` (the source of the exact ty
 | `asset_funding_rate` | a settlement of a contract | rate and the hours it covers |
 | `asset_taker_1h` | a closed hour of a spot pair | volume and taker buy, for the assets whose spot price comes from Binance |
 | `asset_liquidation_1h` | a closed hour of a contract | migration 010 (applied 2026-12-26): long and short positions liquidated, coins and USDT; recorded only since the live service runs |
+| `asset_derivative_5m` | a closed 5-minute candle of a contract | as `asset_derivative_1h`, with the running funding rate and the liquidations (migration 011) |
+| `asset_taker_5m` | a closed 5-minute candle of a spot pair | as `asset_taker_1h` (migration 011) |
 | `asset_derivative_quality` | an asset, data set and month | hours expected and present, and how many have each reading |
 | `asset_derivative_log` | a derivatives series read | status, range, rows, what the check counted |
 | `table_catalog`, `column_catalog` | a table, a column | meaning, unit and time rule |
@@ -78,7 +80,7 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 - **Funding** covers `interval_hours`, which changes over time for a contract: compare rates per hour. Binance publishes a month's file after it ends.
 - **Liquidations** (`asset_liquidation_1h`, migration 010): Binance has no file of them for these contracts, so there are only the hours the live service recorded. Binance streams at most one per contract and
   second, so a violent hour is understated. Zeros: none in that hour; no row: not recorded; `*_usdt` NULL: the hour comes from TradingView.
-- **Per 5 minutes** (`asset_derivative_5m`, `asset_taker_5m`, migration 011, not applied yet): the same figures at the close of each candle, with the running funding rate and the liquidations in the same row. The three 1h tables
+- **Per 5 minutes** (`asset_derivative_5m`, `asset_taker_5m`, migration 011; ten coins loaded on 2026-12-27): the same figures at the close of each candle, with the running funding rate and the liquidations in the same row. The three 1h tables
   are summed from them for every hour since the 5 minutes are recorded. `funding_rate` is what the next settlement would charge at that moment; what was paid is `asset_funding_rate`. A liquidation of 0: none; NULL: not recorded
   (TradingView's history begins on another day for each coin). An hour can hold more or less than its stored 1h row where Binance's monthly 1h file is short (CVXUSDT and RAYUSDT, 25-26 December 2021).
 - **Live hours** (`apps/asset-derivative-feed`): the rows after the last `SUCCESS` cutoff of `asset_derivative_log` are live and are replaced by Binance's file the day after. They have no top trader ratios. An hour both
@@ -91,6 +93,6 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 ## Changing it
 
 Add a file to `database/asset_migrations/` and its line to `APPLIED.sha256`; the loader's step `migrate` applies what is new and refuses
-a changed old file (`APPLIED.sha256` lists the files applied on Postgres-Assets; 006 was applied on 2026-12-25 02:42 UTC, 007 the same day at 17:31 UTC; 008 on 2026-12-26 at 06:19 UTC, 009 the same day at 18:15 UTC). A new
+a changed old file (`APPLIED.sha256` lists the files applied on Postgres-Assets; 006 was applied on 2026-12-25 02:42 UTC, 007 the same day at 17:31 UTC; 008 on 2026-12-26 at 06:19 UTC, 009 the same day at 18:15 UTC and 010 at 21:29; 011 on 2026-12-27 at 08:03 UTC). A new
 class of assets, from its source to the Terminal: `ASSET_PRICE_ONBOARDING.md`. Code, steps and how to run: `apps/asset-price-loader/README.md`. Evidence of the load:
 `verification/asset_door/`.

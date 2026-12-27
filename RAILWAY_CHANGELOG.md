@@ -1,5 +1,18 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the derivatives of ten coins per 5 minutes, live in Redis, with Telegram warnings
+
+- **The user's go:** "Pasang setelah lolos", to the question that named the four steps below and the blink of the live crypto prices. The condition (the 07:00 UTC hour and 26 December against Binance's files) passed at 08:02 UTC.
+- **Sync:** `origin/main` `7fca3bcb` merged; the suites run that day: feed 31, the loader's derivatives 25, asset-redis-worker 25, telegram-monitor 84 (this one on the merged tree).
+- **1. `main` `7fca3bcb` → `38be859d`** (fast-forward, three files of `apps/telegram-monitor` only): telegram-monitor `16b07e34` SUCCESS (the source `Asset_Derivatives_Live`); no other service has these files in its watch paths.
+- **2. asset-price-loader `d562a368`** (CLI upload of `d103fa3b`; `LOADER_STEPS` `migrate,derivatives_5m`, `LOADER_ONLY` the ten coins, `LOADER_CUTOFF` 2026-12-26T00:00Z): migration `20261227_011` (`2ccccb2c…`), 17 of 17 series, 7,077,118 rows in 4.7 minutes, the cache dropped,
+  `JOB_DONE` 08:09:55.
+- **3. asset-derivative-feed `6f73f796`** (the same commit; it was `19d4fe47`): `REDIS_URL` (Redis-Assets), `TELEGRAM_NOTIFY_URL`, `TELEGRAM_NOTIFY_SECRET` set before it as references. Started 08:10 with 10 contracts, 7 spot pairs, 4 connections, 20 series; filled 3,859 futures
+  and 2,590 spot candles and took the files of 26 December for ten of ten coins.
+- **4. asset-redis-worker `cbc28149`** (the same commit; it was `5c23e558`): 486 of 486 assets answered within 30 s. It now watches the feed's heartbeat, and the sites' read-only user may hear the channel `asset:derivatives`.
+- **What the sites see:** nothing new; the crypto prices of the beta and the live site reconnected once.
+- **Way back:** asset-derivative-feed to `19d4fe47` (it writes the 1h tables as before; the 5-minute tables stay as they are), asset-redis-worker to `5c23e558`, telegram-monitor to the deployment before `16b07e34`. No table is dropped: nothing reads the new ones.
+
 ## 2026-12-27 — ERRORS M1465, EXEC-NEW-LISTINGS N5: the broker round fills a code that joined later; stockbit-updater `3d865de1`
 
 - **The user's go:** "Pasang pembaruan broker" (2026-12-27), to the question that named this one service, that the upload starts nothing and that no page changes.

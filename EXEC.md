@@ -30566,8 +30566,8 @@ Urutan: kode dan tes di branch; pasang untuk 10 koin selama 24 jam dan cocokkan 
   Nilai buka candle 5 menit = bacaan resmi pada menit itu (25 Des, 288 bacaan per koin, BTC, PEPE, CVX): long/short median 0,011 %; open interest 0,004-0,007 %, CVX 0,59 %.
 - **Kesiapan 5 menit:** riwayat 1 jam 10 koin sudah ada; 5 menit belum ditarik; Redis-Assets hanya berisi harga spot; layanan live menulis per jam ke PostgreSQL saja.
 
-**Data 5 menit (go user 2026-12-27: "Mulai data 5 menit", untuk kode dan tes tanpa memasang; selesai di branch 2026-12-27, belum dipasang, diuji pembuatnya saja):**
-- **Tabel:** migrasi `20261227_011_derivatives_5m.sql` (belum dijalankan): `asset_derivative_5m` (candle, HAKA, open interest, tiga rasio, funding berjalan, likuidasi) dan `asset_taker_5m` (spot). Tabel 1 jam dihitung darinya.
+**Data 5 menit (go user 2026-12-27: "Mulai data 5 menit", untuk kode dan tes tanpa memasang; terpasang 2026-12-27 08:10 UTC, diuji pembuatnya saja):**
+- **Tabel:** migrasi `20261227_011_derivatives_5m.sql`: `asset_derivative_5m` (candle, HAKA, open interest, tiga rasio, funding berjalan, likuidasi) dan `asset_taker_5m` (spot). Tabel 1 jam dihitung darinya.
 - **Riwayat:** langkah pemuat `derivatives_5m`, per bulan, dibuktikan dengan jam yang tersimpan. Dicoba dengan arsip asli di database percobaan; hasil per koin di bawah.
 - **Layanan live** (`apps/asset-derivative-feed`): aliran 5 menit Binance dua sambungan, open interest dan long/short dari satu sambungan TradingView yang terus terbuka, tulis ke PostgreSQL 12 detik sesudah candle ditutup, Redis-Assets
   tiap detik untuk candle berjalan (kunci `asset:derivatives:5m:*`, `asset:spot_taker:5m:*`, kanal `asset:derivatives`).
@@ -30575,6 +30575,10 @@ Urutan: kode dan tes di branch; pasang untuk 10 koin selama 24 jam dan cocokkan 
 - **Temuan arsip:** file bulanan Binance kurang untuk 23-27 Des 2021 (RAY, CVX spot 5 menit) dan beberapa jam file 1 jam; file harian utuh. Pemuat membaca ulang dari file harian. Jam CVX 25 Des 2021 00:00 dan 26 Des 16:00, dan RAY
   24 Des 21:00 (UTC), di `asset_taker_1h` lebih kecil dari yang sebenarnya (BTC dan ETH spot masing-masing 7 jam); candle `asset_price`-nya dari sumber yang sama dan belum diperiksa. Belum diperbaiki: ERRORS M1481.
 - **Go pemasangan (user 2026-12-27: "Pasang setelah lolos", untuk pertanyaan yang menyebut keempat langkah di bawah):** syaratnya uji tutup jam 07:00 UTC dan pencocokan arsip futures 26 Des.
+- **Uji penentu (lolos, 08:02 UTC):** 36 dari 36 candle live (3 koin) sama dengan TradingView di semua kolom, spot sama dengan Binance, jam 07:00 = jumlah 12 candle; futures 26 Des lawan arsip resmi: harga, volume, HAKA/HAKI 0 % (layanan produksi, 9 koin),
+  long/short paling jauh 0,03 %, open interest 0,05-0,7 % (per jam) dan sampai 1,4 % (satu candle 5 menit, DATA).
+- **Terpasang:** (1) telegram-monitor `16b07e34` (`main` `38be859dd`); (2) asset-price-loader `d562a368`: 17 dari 17 seri, 7.077.118 baris, 4,7 menit; (3) asset-derivative-feed `6f73f796`; (4) asset-redis-worker `cbc28149`, 486 aset terjawab.
+  Rincian: `RAILWAY_CHANGELOG.md`. Belum terlihat: satu pesan Telegram sungguhan (belum ada gangguan), dan satu hari penuh live lawan arsip (27 Des, terbit 28 Des sore).
 - **Urutan pemasangan:** (1) `main`: hanya ketiga berkas telegram-monitor (sumber baru), lewat push; isi cabang yang lain, skill ponytail dan EGM di `.claude` termasuk, tidak ikut; (2) unggah `asset-price-loader`, `LOADER_STEPS=migrate,derivatives_5m`, `LOADER_ONLY` 10 koin, cutoff hari terakhir yang
   arsipnya terbit, tidak pada 00:00-01:30 UTC; (3) variabel `REDIS_URL`, `TELEGRAM_NOTIFY_URL`, `TELEGRAM_NOTIFY_SECRET` di `asset-derivative-feed`, lalu `deploy.sh`; (4) unggah `asset-redis-worker` (pengawas dan izin kanal; harga live kripto
   tersambung ulang beberapa detik di beta dan situs live). Mundur: layanan live kembali ke `19d4fe47` (tabel 1 jam tetap dipakai olehnya); tabel 5 menit tidak dibaca siapa pun.
