@@ -94,17 +94,16 @@ class Screener2:
         return await self.ask(None, who, method, path, body)
 
     async def allowed(self, p, asks, counting=False):
-        """The rights of the reader, before the service is asked (screener2_rights.checked); nothing for the one who gets the originals."""
+        """The questions to ask for this reader, by its rights and before the service is asked (screener2_rights.checked); as they came for the
+        one who gets the originals."""
         if served.holds_originals(p):
-            return
+            return asks
         shapes = {a['shape'] for a in asks if isinstance(a, dict) and isinstance(a.get('shape'), str)}
         cat = rights.view_of(p, await self.catalog(shapes.pop() if len(shapes) == 1 else None))
-        for a in asks:
-            refused = rights.checked(p, cat, a, counting)
-            if isinstance(refused, rights.Unknown):
-                raise failure(400, 'INVALID_SCREEN', field=str(refused))
-            if refused is not None:
-                raise refused
+        try:
+            return [rights.checked(p, cat, a, counting) for a in asks]
+        except rights.Unknown as e:
+            raise failure(400, 'INVALID_SCREEN', field=str(e)) from None
 
     async def ask(self, request, who, method, path, body=None):
         """The service's answer as the page gets it: its own bytes (gzip as they came), never kept by the browser; without a `request`
@@ -170,8 +169,7 @@ class Screener2:
 
         @app.post(BASE + '/screen')
         async def screener2_screen(request: Request, p: Principal = Depends(writer)):
-            ask = await self.body(request)
-            await self.allowed(p, [ask])
+            ask, = await self.allowed(p, [await self.body(request)])
             if p.limit(rights.ROWS) is None:
                 return await self.ask(request, p, 'POST', '/v1/screen', ask)
             return packed(request, rights.cut(p, await self.data(p, 'POST', '/v1/screen', ask)))
@@ -179,7 +177,8 @@ class Screener2:
         @app.post(BASE + '/counts')
         async def screener2_counts(request: Request, p: Principal = Depends(writer)):
             asks = await self.body(request)
-            await self.allowed(p, asks if isinstance(asks, list) else [], counting=True)
+            if isinstance(asks, list):                            # what is no list is the service's to explain
+                asks = await self.allowed(p, asks, counting=True)
             return await self.ask(request, p, 'POST', '/v1/counts', asks)
 
         @app.post(BASE + '/why')
@@ -187,5 +186,6 @@ class Screener2:
             body = await self.body(request)
             if p.limit(rights.ROWS) is not None:                  # any stock's place in a screen: more than the stocks shown
                 raise p.refusal(rights.ROWS)
-            await self.allowed(p, [body.get('ask')] if isinstance(body, dict) else [])
+            if isinstance(body, dict):
+                body = {**body, 'ask': (await self.allowed(p, [body.get('ask')]))[0]}
             return await self.ask(request, p, 'POST', '/v1/why', body)

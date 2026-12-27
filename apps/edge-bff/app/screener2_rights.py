@@ -10,8 +10,8 @@ Five rights of the plan, rows of edge_bff.plan_capabilities (migration 20261227_
 The service screener-table knows no accounts, so edge-bff holds every one of them here, before it asks (`checked`) and on the answer
 (`cut`); the page only shows what the session says it holds. Fail closed: a question that is neither a ready-made screen the reader may
 open nor allowed as a changed one is refused with the right it needs. A ready-made screen is recognised by what it asks, not by a name the
-page sends: its conditions and filters as the catalog writes them, settings left out read as their default (`plain`, the service's own
-reading of a condition, apps/screener-table/src/screen.ts `cond` and `uni`).
+page sends: its conditions and filters as the catalog writes them, what is left out read as the service reads it (`plain`, `NO_FILTER`:
+apps/screener-table/src/screen.ts `cond` and `uni`); the service is then asked the server's own copy of it.
 
 The catalog a reader gets (`view_of`): an indicator held back by its release stage only to the one who holds it (catalog.holds_entry), and one
 whose original is the admin's by its public face (UD666; screener2/src/public.json with the words of screener/src/core/served.json). A
@@ -139,45 +139,62 @@ def preset_ask(cat, preset_id):
             'uni': {**PUBLIC['uni'], **(preset.get('u') or {})}}
 
 
+# what the service reads where a filter of the bar is left out: no filter (screen.ts `uni`), never the page's own start
+NO_FILTER = {'idx': [], 'sec': [], 'ind': [], 'grp': [], 'cap': [None, None], 'adv': None, 'price': None, 'stale': False, 'brk': False, 'radar': {},
+             'radar_day': 0, 'liquid': False}
+
+
 def plain_ask(by_id, ask):
-    uni = {**PUBLIC['uni'], **(ask.get('uni') or {})}
     conds = tuple(plain(by_id, c) for c in ask['conds'])
     logic = ask.get('logic') or 'all'
     # one condition matches the same whatever the way conditions combine
-    return (logic if len(conds) > 1 else 'all', ask.get('need') if logic == 'some' and len(conds) > 1 else 1, conds, json.dumps(uni, sort_keys=True))
+    return (logic if len(conds) > 1 else 'all', ask.get('need') if logic == 'some' and len(conds) > 1 else 1, conds,
+            json.dumps({**NO_FILTER, **(ask.get('uni') or {})}, sort_keys=True))
 
 
-class Unknown(str):
+class Unknown(Exception):
     """A condition the reader's list does not hold, by its place in the question."""
 
 
 def checked(p, cat, ask, counting=False):
-    """None when the reader may ask this, else the refusal (errors.Refusal), or an Unknown. `cat`: the list as this reader gets it (view_of). `counting`: how many stocks
-    pass, no stock named: any ready-made screen may be counted, the menu shows the numbers beside their names."""
+    """The question to ask the service for this reader; its refusal is raised (errors.Refusal), or Unknown. `cat`: the list as this reader gets it
+    (view_of). `counting`: how many stocks pass, no stock named: any ready-made screen may be counted, the menu shows the numbers beside their
+    names. A reader who may not change a screen is asked for the ready-made one as the server writes it, never as it was sent: what is checked is
+    what is asked, however a question left out or added to is read."""
     by_id = {i['id']: i for i in cat['indicators']}
     if not isinstance(ask, dict) or not isinstance(ask.get('conds'), list) or not all(isinstance(c, dict) for c in ask['conds']):
-        return None                                                 # not a question: the service says how one looks
+        if p.can(EDIT):
+            return ask                                              # not a question: the service says how one looks
+        raise p.refusal(EDIT)
     # a ready-made screen is known by what it asks; the reader may open it whatever its number of conditions. Counting without a condition is how
     # many stocks a screen's filters leave: a ready-made screen's filters are part of it
     bare = counting and not ask['conds']
+    ready = own = None
     try:
         asked = plain_ask(by_id, ask)
-        ready = next((x['id'] for x in cat['presets'] if plain_ask(by_id, {**preset_ask(cat, x['id']), **({'conds': []} if bare else {})}) == asked), None)
-    except ValueError:
+        for x in cat['presets']:
+            own = {**preset_ask(cat, x['id']), **({'conds': []} if bare else {})}
+            if plain_ask(by_id, own) == asked:
+                ready = x['id']
+                break
+    except (ValueError, TypeError):
         ready = None
-    if ready is not None and (counting or p.can(RUN) or ready == PUBLIC['opening']):
-        return None
-    if not p.can(EDIT):
-        return p.refusal(RUN if ready is not None else EDIT)
-    most = p.capped(CONDITIONS, CONDITIONS_HARD)
-    if most < len(ask['conds']) and most < CONDITIONS_HARD:         # past the service's own number the service says it
-        return Refusal(403, 'LIMIT_REACHED', {'limit': CONDITIONS, 'allowed': most, 'needed': len(ask['conds'])})
-    # an indicator, or a filter of one, that the reader's list does not hold: the service has it, so it is refused here
-    for n, c in enumerate(ask['conds']):
-        ind = by_id.get(c.get('i')) if isinstance(c.get('i'), str) else None
-        if ind is None or c.get('f') not in {x['k'] for x in ind['f']}:
-            return Unknown(f'conds[{n}]')
-    return None
+    if p.can(EDIT):
+        most = p.capped(CONDITIONS, CONDITIONS_HARD)
+        if ready is None and most < len(ask['conds']) and most < CONDITIONS_HARD:         # past the service's own number the service says it
+            raise Refusal(403, 'LIMIT_REACHED', {'limit': CONDITIONS, 'allowed': most, 'needed': len(ask['conds'])})
+        # an indicator, or a filter of one, that the reader's list does not hold: the service has it, so it is refused here
+        for n, c in enumerate(ask['conds']):
+            ind = by_id.get(c.get('i')) if isinstance(c.get('i'), str) else None
+            if ind is None or c.get('f') not in {x['k'] for x in ind['f']}:
+                raise Unknown(f'conds[{n}]')
+        return ask
+    if ready is None:
+        raise p.refusal(EDIT)
+    if not (counting or p.can(RUN) or ready == PUBLIC['opening']):
+        raise p.refusal(RUN)
+    # the names the page gave its conditions come back in the answer; a list of another shape is the service's to refuse
+    return {**own, **({'shape': ask['shape']} if 'shape' in ask else {}), 'conds': [{**c, 'id': sent.get('id')} for c, sent in zip(own['conds'], ask['conds'])]}
 
 
 def first_rows(answer, most):

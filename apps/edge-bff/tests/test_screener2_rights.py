@@ -152,17 +152,26 @@ def test_without_the_right_to_change_only_what_is_ready_made_is_asked(site, stor
         return x
     edits = [lambda x: x['conds'][0].update(op='gt' if x['conds'][0]['op'] != 'gt' else 'lt'), lambda x: x['uni'].update(adv=0), lambda x: x['uni'].update(sec=['Energy']),
              lambda x: x['uni'].update(liquid=True), lambda x: x['conds'].append(OWN), lambda x: x.update(conds=[OWN]), lambda x: x['conds'][0].update(tf='1h'),
-             lambda x: x['uni'].update(radar={'S1': {'l': 'Loose', 'near': False, 'run': ''}})]
+             lambda x: x['uni'].update(radar={'S1': {'l': 'Loose', 'near': False, 'run': ''}}),
+             # what is left out is no filter to the service, not the page's own start
+             lambda x: x['uni'].pop('adv'), lambda x: x['uni'].pop('price'), lambda x: x.pop('uni'), lambda x: x.update(uni={}), lambda x: x.update(uni=None),
+             lambda x: x['conds'][0].pop('op'), lambda x: x['conds'][0].update(v=True), lambda x: x.update(conds='none'), lambda x: x.update(conds=[1])]
     before = len(service.calls)
     for n, edit in enumerate(edits):
         for path, body in (('/screen', changed(edit)), ('/counts', [changed(edit)]), ('/why', {'ticker': 'AAAA', 'ask': changed(edit)})):
             r = call(site, 'POST', path, body, h)
             assert r.status_code == 403 and r.json()['error']['details']['capability'] == 'screener2.change_filters', (n, path)
-    # a question that is not one is the service's to explain; nothing refused reached it
+    # nothing refused reached the service
     assert [x['path'] for x in service.calls[before:] if x['path'] in ('/v1/screen', '/v1/counts', '/v1/why')] == []
     # a mark of the page's own or a setting left at its default changes nothing of a ready-made screen
     same = changed(lambda x: x['conds'][0].update(id='zz', br='AK', two=3) or x['conds'][0].pop('tf'))
     assert call(site, 'POST', '/screen', same, h).status_code == 200
+    # what the service is asked is the server's own copy of the screen, with the page's names of its conditions; a key of the reader's own goes no further
+    same['uni']['radar_day'] = 0
+    same['conds'][0]['extra'] = same['extra'] = 'x'
+    assert call(site, 'POST', '/screen', same, h).status_code == 200
+    sent, own = posted(service)[-1], ready(opening)
+    assert sent == {**own, 'conds': [{**c, 'id': s['id']} for c, s in zip(own['conds'], same['conds'])]}
 
 
 def test_a_number_of_stocks_is_cut_here_with_the_numbers_of_the_whole(site, store, service, rows):   # noqa: F811
