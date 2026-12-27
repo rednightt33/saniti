@@ -1309,7 +1309,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1460 | A click on a map point selected its neighbour: the hover read the nearest point, the click an invisible circle larger than the dot | KS-23 |
 | M1465 | The stock list is read as complete and nothing adds a new listing: BUAT, ANDA and WSKT were in no page, and the broker round dropped their rows with only a log line | KS-19 |
 | M1466 | The price tool refused an unchanged history: a volume of the source differed by a fraction of a share between two answers | KS-15 |
-| M1467 | Feature 02 "in about a minute": measured into a small shadow table on a warm cache; in the real round it takes 20 minutes as before | KS-39 |
+| M1467 | Feature 02 "in about a minute": timed without its delete, which reads the whole 15 GB table; in the real round 17 minutes | KS-13, KS-39 |
 | M1468 | One sector index with a new member made the round read ten years of broker rows for all 76 indexes | KS-13 |
 | M1470 | Leaderboard's rank chart: the picked range lost its mark at the release, and named other stocks or broke the window when the ranking changed | KS-11 |
 
