@@ -31231,6 +31231,10 @@ hak diperiksa di server pada setiap permintaan sesuai OWASP (Authorization Cheat
 `EDGE_GUEST_CALLS_PER_HOUR` belum disetel di live (batas per pengunjung ada). Kapasitas untuk pengunjung ramai belum diukur. Pemicu: ditanyakan lagi sebelum pendaftaran dibuka untuk umum. Hak aksesnya sendiri diperiksa di live hari itu (`6c739f7fc`, `http_smoke.py`: 51
 jalur menolak permintaan tanpa sesi, 15 jalur khusus beta 404, tidak ada yang tidak terduga); akun Free dan Paid belum dicoba dengan login.
 
+**Hak per fitur di semua modul (diminta user 2026-12-27: "bisa nggak kodenya dibuat semudah mungkin agar ketika kita menambahkan atau mengurangi fitur untuk free user mudah. Bukan hanya untuk modul new skinner, tapi untuk semua modul. Jika ya, seberapa besar prosesnya?"; diusulkan,
+menunggu go):** Terminal sudah bekerja begitu (27 hak, `terminal/src/app/locked.ts`); sepuluh modul lain hanya punya dibuka penuh, contoh, atau terkunci. Usulan: satu daftar fitur (nama, modul, data yang dibutuhkan), satu lapisan kunci bersama untuk semua halaman, server memotong data menurut
+daftar yang sama dan menolak yang tidak terdaftar, dan tabel paket x fitur yang bisa diubah di halaman Admin dengan riwayat. Urutan: fondasi dan New Screener (tahap 2), lalu modul lain satu per satu (tahap 3); yang belum diubah tetap memakai contoh. Daftar fitur tiap modul ditunjukkan ke user sebelum dibangun.
+
 **Aturan selama satu mesin:** halaman beta boleh lebih baru daripada mesinnya, jadi perubahan mesin naik lebih dulu daripada halaman yang memakainya. Penerbit data tetap satu untuk kedua situs: hanya boleh menambah (LIVE_PROMOTION.md bagian 2).
 
 **Di luar rencana ini:** pendaftaran dibuka, Privacy, Terms, kontak upgrade, pembayaran. Setiap deploy meminta konfirmasi sendiri.
