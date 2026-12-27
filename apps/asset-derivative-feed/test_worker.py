@@ -554,7 +554,7 @@ def test_an_emptied_redis_is_written_anew_and_an_old_day_leaves(conn, world, mir
 
 
 @needs_pg
-def test_redis_away_stops_nothing_and_ends_with_the_whole_window(conn, world, mirror, clock):
+def test_redis_away_stops_nothing_and_ends_with_the_whole_window(conn, world, mirror, clock, monkeypatch):
     items, s, real = worker.scope(conn), State(T - 60), mirror.client
     mirror.closed(conn, items, D0)
     mirror.client = worker.redis.Redis(port=1, socket_connect_timeout=1)
@@ -564,8 +564,12 @@ def test_redis_away_stops_nothing_and_ends_with_the_whole_window(conn, world, mi
     mirror.closed(conn, items, T + STEP)
     assert mirror.whole
     mirror.client = real
-    mirror.closed(conn, items, T + STEP)
+    monkeypatch.setenv("DATABASE_URL", PG)
+    worker.refill(items, mirror)                                            # without waiting for the next candle
     assert held(mirror).keys() == {T} and not mirror.whole
+    mirror.client.flushdb()
+    worker.refill(items, mirror)                                            # nothing known of it yet
+    assert not held(mirror)
 
 
 def test_a_row_stays_in_rediss_compact_form():

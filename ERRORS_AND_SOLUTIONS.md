@@ -25591,3 +25591,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `test_a_pair_in_any_script_is_read_everywhere_and_one_bad_file_stops_nobody`, `test_the_quality_of_the_touched_months_equals_a_whole_count`; the trial again: 322 of 322 contracts.
 - **Status:** on the branch, not deployed; the service in production (ten coins) runs the code before it, which does not meet the case.
 - **Lesson:** before a list grows, run the whole list once against a scratch database: ten coins could not show it.
+
+### M1481 — Binance's monthly candle files are short for 23-27 December 2021 (RAYUSDT, CVXUSDT spot): their daily files are whole (found 2026-12-27 while loading the 5 minutes; handled for the 5-minute tables on the branch, OPEN for the stored hours)
+
+- **Symptom:** the twelve 5-minute candles of an hour did not add up to the stored hour: RAYUSDT spot 95 of 744 hours of December 2021, CVXUSDT spot 70.
+- **Verified root cause:** the source. For those days `RAYUSDT-5m-2021-12.zip` holds less volume than `RAYUSDT-5m-2021-12-23.zip` and its neighbours, the 1m monthly file too; the daily 5m, 1m and 1h files agree with one another. The monthly **1h** file is short as
+  well in a few hours (BTCUSDT and ETHUSDT spot 7 each over their whole history, counted by the load): CVXUSDT 25 December 00:00 (1.095 coins, the daily files 2,152.889) and 26 December 16:00 (6.42, 1,099.368), RAYUSDT 24 December 21:00 (2.1, 6,623.4), all UTC. Apart from that, Binance's 5m and 1h futures files differ in up to 7 hours per contract, daily and monthly alike (29 January 2025 01:00-03:00 UTC on every contract looked at): no better source, the 5 minutes are kept and counted (`hours_off`).
+- **What it touches:** `asset_taker_1h` holds those three hours short. `asset_price` 1h passed the comparison with the same monthly file, so its candles of those hours are likely short too; not read back.
+- **General class:** a monthly archive file taken for whole because it has every row. Any pair and timeframe of those days can have it, the 5m to 1h candles of the step `archive` (UD567) included; not counted.
+- **Solution (permanent, for the 5 minutes):** `derivatives_5m` proves each hour, reads a day that fails again from its daily file, and takes an hour over the stored one when both daily files agree.
+- **Open:** the stored hours of `asset_taker_1h` and `asset_price` for 23-27 December 2021, every coin: count them against the daily files, then replace. The check that would confirm it: the same comparison over the 244 spot pairs.
+- **Tests:** `test_a_monthly_file_that_lacks_volume_gives_way_to_the_daily_one`, `test_an_hour_stored_short_gives_way_to_two_daily_files_that_agree`.
+- **Lesson:** a file with all its rows can still lack volume; compare two timeframes of one source, not only the row count.

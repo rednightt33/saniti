@@ -627,7 +627,7 @@ class Mirror:
     """What the sites read. Closed candles come from the database, the running one from memory; the lock keeps an older picture from landing last."""
 
     def __init__(self, client):
-        self.client, self.lock, self.whole, self.failed = client, threading.Lock(), True, 0.0
+        self.client, self.lock, self.whole, self.failed, self.refilled = client, threading.Lock(), True, 0.0, 0.0
 
     def guard(self, work, *args) -> None:
         """Redis away: the service goes on, and everything is written again once it is back."""
@@ -800,6 +800,18 @@ def beside(state: State, items: list[dict], mirror: Mirror | None) -> None:
             say("beside_failed", error=f"{type(e).__name__}: {e}"[:200])
 
 
+def refill(items: list[dict], mirror: Mirror | None) -> None:
+    """Redis came back or was emptied between two rounds: the whole window at once, asked at most every 10 seconds."""
+    if not mirror or not mirror.whole or time.time() - mirror.refilled < 10:
+        return
+    mirror.refilled = time.time()
+    try:
+        with database() as conn:
+            mirror.closed(conn, items, 0)
+    except (psycopg.Error, OSError) as e:
+        say("tick_failed", error=f"{type(e).__name__}: {e}"[:200])
+
+
 def main() -> None:
     for attempt in range(10):                                   # private DNS needs a few seconds after a start
         try:
@@ -833,6 +845,7 @@ def main() -> None:
             due = [j for j in todo if j[0] <= now]
             if not due:
                 time.sleep(1)
+                refill(items, mirror)
                 continue
             todo = [j for j in todo if j[0] > now]
             try:

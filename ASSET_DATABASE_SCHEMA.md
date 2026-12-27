@@ -78,6 +78,9 @@ catches what has none). Key: `(asset_key, timeframe, bar_time)`, which is also t
 - **Funding** covers `interval_hours`, which changes over time for a contract: compare rates per hour. Binance publishes a month's file after it ends.
 - **Liquidations** (`asset_liquidation_1h`, migration 010): Binance has no file of them for these contracts, so there are only the hours the live service recorded. Binance streams at most one per contract and
   second, so a violent hour is understated. Zeros: none in that hour; no row: not recorded; `*_usdt` NULL: the hour comes from TradingView.
+- **Per 5 minutes** (`asset_derivative_5m`, `asset_taker_5m`, migration 011, not applied yet): the same figures at the close of each candle, with the running funding rate and the liquidations in the same row. The three 1h tables
+  are summed from them for every hour since the 5 minutes are recorded. `funding_rate` is what the next settlement would charge at that moment; what was paid is `asset_funding_rate`. A liquidation of 0: none; NULL: not recorded
+  (TradingView's history begins on another day for each coin). An hour can hold more or less than its stored 1h row where Binance's monthly 1h file is short (CVXUSDT and RAYUSDT, 25-26 December 2021).
 - **Live hours** (`apps/asset-derivative-feed`): the rows after the last `SUCCESS` cutoff of `asset_derivative_log` are live and are replaced by Binance's file the day after. They have no top trader ratios. An hour both
   connections missed has no taker buy until then: delta is NULL and CVD leaves the hour out.
 

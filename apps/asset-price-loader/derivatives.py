@@ -319,6 +319,7 @@ def load_5m(conn, pool, name: str, item: dict, run_id: str, cutoff: datetime) ->
             raise Held("its hours are not loaded")
         before = conn.execute("SELECT max(last_time) FROM asset_derivative_log WHERE asset_key = %s AND dataset = %s AND status = 'SUCCESS'", (item["asset_key"], name)).fetchone()[0]
         listed = files(f"{FUTURES}/daily/metrics/{pair}/") if market == FUTURES else {}
+        hourly_files = files(f"{market}/daily/klines/{pair}/1h/")
         for start, rows, daily in months(pool, market, pair, since, end):
             stop = int(datetime.fromtimestamp(start + 32 * DAY, UTC).replace(day=1).timestamp())
             hours = {r[0]: r[1:] for r in conn.execute(f"SELECT extract(epoch FROM bar_time)::bigint, volume, volume_usdt FROM {hourly} WHERE {owner} = %s AND bar_time >= %s AND bar_time < %s",
@@ -330,11 +331,21 @@ def load_5m(conn, pool, name: str, item: dict, run_id: str, cutoff: datetime) ->
                     rows = dict(sorted(({t: b for t, b in rows.items() if t // DAY not in wrong} | better).items()))
                     unit = {t: k for t, k in unit.items() if t // DAY not in wrong} | again
                     facts["days_from_daily_files"] += len(wrong)
+                for x in sorted({t // DAY for t in hours.keys() - unit.keys()}):              # the stored hour is the short one when both daily files say so (CVXUSDT, 25 December 2021)
+                    if url := hourly_files.get(f"{datetime.fromtimestamp(x * DAY, UTC):%Y-%m-%d}"):
+                        proof = {t: (b[4], b[5]) for t, b in candle_rows(url).items() if t in hours and t not in unit and b[4] > 0}
+                        for t in agree(better, proof):
+                            rows = {k: b for k, b in rows.items() if k // HOUR * HOUR != t} | {k: b for k, b in better.items() if k // HOUR * HOUR == t}
+                            unit[t] = collections.Counter(unit.values()).most_common(1)[0][0] if unit else 1.0
+                            facts["hours_the_stored_one_is_short"] += 1
+                    rows = dict(sorted(rows.items()))
             off = len(hours) - len(unit)
             facts["hours"] += len(hours)
             facts["hours_off"] += off
             if off > (1 - SAME_SHARE) * len(hours):
                 raise Held(f"{datetime.fromtimestamp(start, UTC):%Y-%m}: the 5 minutes of {off} of {len(hours)} hours do not add up to the stored hour")
+            for t in hours.keys() - unit.keys():                # Binance's own 5m and 1h files differ there, daily and monthly (29 January 2025): no better source, and a hole would be worse
+                unit[t] = collections.Counter(unit.values()).most_common(1)[0][0]
             read: dict[int, tuple] = {}
             for part in pool.map(lambda u: reading_rows(u, FIVE), [u for x, u in listed.items() if start // DAY <= day(x) <= min(stop, end) // DAY]):
                 read |= part

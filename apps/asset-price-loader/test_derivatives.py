@@ -435,3 +435,33 @@ def test_a_monthly_file_that_lacks_volume_gives_way_to_the_daily_one(monkeypatch
             got = rows(conn, "volume", "asset_taker_5m")
             assert said["SPOT_TAKER_5M"]["status"] == status and len(got) == ((CUTOFF - START) // FIVE if status == "SUCCESS" else 0)
             assert status == "HELD" or said["SPOT_TAKER_5M"]["days_from_daily_files"] == 2 and set(got.values()) == {(10.0 / 12,)}
+
+
+@needs_pg
+def test_an_hour_stored_short_gives_way_to_two_daily_files_that_agree(monkeypatch, tradingview):
+    """as CVXUSDT's of 25 December 2021: the monthly 1h file, and so the stored hour, has a thousandth of the volume"""
+    short, stored = at("2025-02-10") + 5 * HOUR, series(START, CUTOFF)
+    source = loaded(full(), monkeypatch)
+    daily = {k: v for k, v in source.files.items() if "/daily/" in k}
+    source.candles(derivatives.SPOT, "XUSDT", stored | {short: hour(short, volume=0.01, buy=0.006)})
+    source.files |= daily
+    with database(stored=stored) as conn:
+        run(monkeypatch, conn, source)
+        assert rows(conn, "volume", "asset_taker_1h")[short] == (0.01,)
+        said, _ = run(monkeypatch, conn, source, sets=derivatives.SETS_5M)
+        assert said["SPOT_TAKER_5M"]["status"] == "SUCCESS" and said["SPOT_TAKER_5M"]["hours_the_stored_one_is_short"] == 1
+        assert rows(conn, "volume", "asset_taker_5m") == {t: (10.0 / 12,) for t in range(START, CUTOFF, FIVE)}
+
+
+@needs_pg
+def test_an_hour_the_source_itself_writes_two_ways_keeps_its_five_minutes(monkeypatch, tradingview):
+    """as every contract's of 29 January 2025: no hole, and the count says how many"""
+    odd = at("2025-02-10") + 5 * HOUR
+    source = loaded(full(), monkeypatch)
+    source.candles(derivatives.FUTURES, "XUSDT", five(START, CUTOFF) | five(odd, odd + HOUR, unit=0.8), timeframe="5m")
+    with database() as conn:
+        run(monkeypatch, conn, source)
+        said, _ = run(monkeypatch, conn, source, sets=derivatives.SETS_5M)
+        got = rows(conn, "volume", "asset_derivative_5m")
+        assert said["FUTURES_5M"]["status"] == "SUCCESS" and said["FUTURES_5M"]["hours_off"] == 1 and len(got) == (CUTOFF - START) // FIVE and got[odd] == (pytest.approx(8.0 / 12),)
+        assert rows(conn, "volume")[odd] == (10.0,)

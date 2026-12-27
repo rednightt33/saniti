@@ -60909,6 +60909,33 @@
    "recheck_action": "Run the service with all 322 contracts on a scratch database and with a clock past the first of a month; compare the quality table of a touched month with a whole count.",
    "evidence": "ERRORS M1480",
    "from": "fix"
+  },
+  {
+   "key": "feature/asset-derivatives-5m",
+   "finding_id": "EXEC-ASSET-DERIVATIVES",
+   "title": "The derivatives per 5 minutes: the history step, the live service with Redis, the Telegram warnings",
+   "errors": [
+    "M1481"
+   ],
+   "finding": "Does each stored 5-minute candle equal the file (candle, taker buy, open interest, ratios at its close)? Is an hour the sum of its twelve, and is a stored hour with its taker buy never replaced by one without? Is a short monthly file seen and the daily one taken? Is a reading written to the candle it closes, live and after a gap? Are zero and unknown liquidations told apart? Does a reload keep what was recorded live? Does Redis hold the same closed candles as the database, never an older state after a newer one, and come back whole after it was away or emptied? Is each stop told once, its end too, and a service that is gone by the other worker?",
+   "fix_note": "",
+   "author_test": "By its author only: test_worker.py (31), test_derivatives.py (25), asset-redis-worker (25), the Telegram tests; the ten coins from the real archive into scratch databases; the service on the real streams with a scratch database and Redis.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "branch",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "d705fa0b"
+   ],
+   "from": "feature"
   }
  ]
 }
