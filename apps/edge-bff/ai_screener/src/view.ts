@@ -167,16 +167,15 @@ export function forScreener(s: Screen): { name: string; conds: Ask['conds']; uni
 }
 
 /* ---- what is chosen with @ (names.ts) ---- */
-const KINDS: Record<Exclude<Kind, 'stock'>, [string, string]> = { sector: ['Sector', 'M8 2.2V8h5.8M13.8 8A5.8 5.8 0 118 2.2'], industry: ['Industry', 'M2.5 13.5V7l3.6 2.4V7l3.6 2.4V3h3.8v10.5z'], index: ['Index', 'M3.5 13V9M8 13V3.5M12.5 13V6.5'], group: ['Group', 'M8 2.5v3.2M4 10.3V8h8v2.3M8 5.7V8M2.5 10.3h3v3h-3zM10.5 10.3h3v3h-3z'], radar: ['Radar list', 'M8 8l4-4M13.6 8A5.6 5.6 0 118 2.4M10.6 8A2.6 2.6 0 118 5.4'], preset: ['Preset', 'M2.5 4.5h11M4.8 8h6.4M6.8 11.5h2.4'], indicator: ['Indicator', 'M2.5 11l3.4-4 2.8 2.6 4.8-5.6'], candle: ['Candle', 'M5.3 2.3v2.2M5.3 11v2.7M3.6 4.5H7V11H3.6zM10.9 3.4v2.3M10.9 9.8v2.7M9.2 5.7h3.4v4.1H9.2z'], pattern: ['Chart pattern', 'M2.5 12.5l2.6-6 2.4 3.6 3-7 3 5'], broker: ['Broker', 'M2.5 13.5h11M4 13.5V7.2M8 13.5V7.2M12 13.5V7.2M2.8 7.2L8 2.8l5.2 4.4z'] };
+const KINDS: Record<Exclude<Kind, 'stock'>, string> = { sector: 'Sector', industry: 'Industry', index: 'Index', group: 'Group', radar: 'Radar list', preset: 'Preset', indicator: 'Indicator', candle: 'Candle', pattern: 'Chart pattern', broker: 'Broker' };
 type Logo = (t: string) => string | null;
-const icon = (k: Kind, n: string, logo: Logo) => k === 'stock' ? face(n, logo(n)) : `<i class="fc kd">${svg(KINDS[k][1])}</i>`;
-/** a row of the list an @ opens */
-export const nameRow = ([k, n, more]: Name, logo: Logo) => `${icon(k, n, logo)}<b>${esc(n)}</b><small>${esc(more)}</small>${k === 'stock' ? '' : `<em>${KINDS[k][0]}</em>`}`;
+/** a row of the list an @ opens; a stock has its logo, and nothing else has an icon (the user 2026-12-27: "selain saham, gak usah pake icon") */
+export const nameRow = ([k, n, more]: Name, logo: Logo) => `${k === 'stock' ? face(n, logo(n)) : '<i class="nf"></i>'}<b>${esc(n)}</b><small>${esc(more)}</small>${k === 'stock' ? '' : `<em>${KINDS[k]}</em>`}`;
 const parts = (q: string, xs: readonly Named[], pill: (x: Named, text: string) => string) => { let out = '', at = 0; for (const x of xs) { if (x.at < at) continue; const end = x.at + 1 + x.n.length; out += esc(q.slice(at, x.at)) + pill(x, q.slice(x.at + 1, end)); at = end } return out + esc(q.slice(at)) };
-/** a question as it is shown: each name chosen a pill with the stock's logo, or the icon of what it is; until the list is read, the codes of stocks */
-export const asked = (q: string, names: readonly Name[] | null, logo: Logo): string => parts(q, names ? named(q, names) : [...q.matchAll(/(?<![^\s(,.])@([A-Z]{2,6})\b/g)].map(m => ({ at: m.index, k: 'stock' as const, n: m[1] })), (x, t) => `<span class="tk">${icon(x.k, x.n, logo)}${esc(t)}</span>`);
+/** a question as it is shown: each name chosen a pill that starts with the stock's logo, or with its @; until the list is read, the codes of stocks */
+export const asked = (q: string, names: readonly Name[] | null, logo: Logo): string => parts(q, names ? named(q, names) : [...q.matchAll(/(?<![^\s(,.])@([A-Z]{2,6})\b/g)].map(m => ({ at: m.index, k: 'stock' as const, n: m[1] })), (x, t) => `<span class="tk${x.k === 'stock' ? '' : ' nl'}">${x.k === 'stock' ? face(x.n, logo(x.n)) : '<i>@</i>'}${esc(t)}</span>`);
 /** the same under the field a question is written in: every letter where the field has it, the logo in the place of the @ */
-export const dressed = (q: string, xs: readonly Named[], logo: Logo): string => parts(q, xs, (x, t) => `<span class="tp${/\s|^$/.test(q[x.at + 1 + x.n.length] ?? '') ? '' : ' r0'}"><span>@${icon(x.k, x.n, logo)}</span>${esc(t)}</span>`) + '\u200b';
+export const dressed = (q: string, xs: readonly Named[], logo: Logo): string => parts(q, xs, (x, t) => `<span class="tp${/\s|^$/.test(q[x.at + 1 + x.n.length] ?? '') ? '' : ' r0'}${x.k === 'stock' ? '' : ' nl'}"><span>@${x.k === 'stock' ? face(x.n, logo(x.n)) : ''}</span>${esc(t)}</span>`) + '\u200b';
 
 /* ---- questions to go on with ---- */
 export const FIRST = ['Bullish flag di 4 jam dan RSI harian di bawah 60', 'RSI di bawah 55 dan asing beli minimal 3 hari berturut-turut', 'Saham bank yang RSI-nya di bawah rata-rata saham bank', '10 saham dengan net buy asing terbesar minggu ini', 'Saham yang trade flow-nya mirip @BBCA'];

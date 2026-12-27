@@ -1,5 +1,6 @@
 /* The AI Screener's reading of a question (src/chat.ts, src/model.ts), without a model and without a table: what the model writes becomes the request the page sends, a wrong answer is refused in the
    model's own names with the way out, tried once more, and never more than that. */
+import { proper } from '../src/names.ts';
 import assert from 'node:assert/strict'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import type { AddressInfo } from 'node:net'; import { test } from 'node:test';
 import { WhichStock, stockOf, MAX_TURNS, SCHEMA, dictionary, question, read, systemPrompt, tell, type Said } from '../src/chat.ts';
 import { MODELS, ModelError, callModel, type Message, type Reply } from '../src/model.ts';
@@ -45,6 +46,10 @@ test('the Radar: in any of its lists, in at least so many, in every one; told ba
   // a list without the level asked keeps its own; every list at once is told by its lists
   a = R([one('any', 'Strict', 'new')], 1); assert.equal(a.uni.radar.S8?.l ?? 'Standard', 'Standard'); assert.equal(a.uni.radar.S1.l, 'Strict'); assert.equal(a.uni.radar.S1.run, 'new'); a = R([one('S1'), one('S7')], null); assert.equal(a.uni.radar_min, null); assert.deepEqual(back(a).radar, [one('S1'), one('S7')]);
   a = R([one('S1'), one('S7')], 1); assert.equal(a.uni.radar_min, 1); assert.deepEqual(read(said({ stocks: { ...none, ...back(a) } }), cat, S).ask, a); assert.throws(() => R([one('S1')], 3), (e: any) => e.field === 'stocks.radar_min' && /1 to 1, or null/.test(e.message)); assert.equal(R([one('S1')], 1).uni.radar_min, null);
+});
+test('an indicator chosen with @ has a name in words, without brackets', () => {
+  const names = cat.indicators.map((i: any) => proper(i)); assert.deepEqual(names.filter((n: string) => /[()]/.test(n)), []);
+  const by = (id: string) => proper(cat.indicators.find((i: any) => i.id === id)); assert.deepEqual(['I13', 'I01', 'I04', 'I05', 'I07', 'I25', 'I43', 'I06'].map(by), ['Relative Strength Index', 'Simple Moving Average', 'Hull Moving Average', 'Kaufman Adaptive Moving Average', 'Average Directional Index', 'Percentage Price Oscillator', 'Volume Weighted Average Price', 'MACD']); assert.equal(by('hammer'), 'Hammer');
 });
 test('a stock by its code, by the letters its company is called by, or asked about', () => {
   const xs = [['WIIM', 'Pt Wismilak Inti Makmur Tbk'], ['BBCA', 'Bank Central Asia Tbk'], ['PWON', 'Pakuwon Jati Tbk'], ['WIFI', 'Solusi Sinergi Digital Tbk']], T = { at: (t: string) => xs.findIndex(x => x[0] === t), name: (t: string) => xs.find(x => x[0] === t)![1], guess: (w: string) => xs.filter(x => nearly(x[0], w)) } as any, asks = (x: string, heard: string) => { try { stockOf(x, T, heard); return null } catch (e) { assert.ok(e instanceof WhichStock); return [e.word, e.near.map(y => y[0])] } };

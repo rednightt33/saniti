@@ -31,7 +31,7 @@ export type Reply = { language: 'id' | 'en'; by: By } & (({ kind: 'screen'; note
 export interface Model { id: string; name: string; levels: string[]; level: string; price: { in: number; out: number } | null }
 export interface Start { on: boolean; models: Model[]; prices_at: string | null; dates: Dates; total: number; longest: number }
 export interface Turn { q: string; ask?: Ask; said?: string; gone?: string[]; stock?: string }
-export interface Api { start(): Promise<Start>; ask(q: string, turns: Turn[], model: string, level: string, selected?: string): Promise<Reply>; screen(a: Ask): Promise<Screen>; logos(): Promise<Record<string, string>>; /** what can be chosen with @, its names in capitals (the user 2026-12-27: "@BANKS capslock jadi rapih") */ names(): Promise<Name[]>; go(route: string): void }
+export interface Api { start(): Promise<Start>; ask(q: string, turns: Turn[], model: string, level: string, selected?: string): Promise<Reply>; screen(a: Ask): Promise<Screen>; logos(): Promise<Record<string, string>>; /** what can be chosen with @ */ names(): Promise<Name[]>; go(route: string): void }
 
 export class Said extends Error { code?: string; after?: number | null; constructor(m: string, code?: string, after?: number | null) { super(m); this.code = code; this.after = after } }
 edge.ahead = pageAhead();
@@ -50,7 +50,7 @@ export const api: Api = {
   start: () => warm(() => get<Start>(`${BASE}/start`)),
   ask: (q, turns, model, level, selected) => send<Reply>('/ask', { q, turns, model, level, ...(selected ? { selected } : {}) }).then(r => r.kind === 'screen' ? named(r) : r.kind === 'stock' ? { ...r, about: { ...r.about, name: companyName(r.about.name ?? null) } } : r.kind === 'days' ? { ...r, found: { ...r.found, name: companyName(r.found.name ?? null) } } : r),
   screen: a => warm(() => send<Screen>('/screen', a)).then(named),
-  names: () => warm(() => get<Name[]>(`${BASE}/names`)).then(xs => xs.map(([k, n, more, also]) => [k, n.toUpperCase(), k === 'stock' ? companyName(more ?? null) : more ?? '', also] as Name)),
+  names: () => warm(() => get<Name[]>(`${BASE}/names`)).then(xs => xs.map(([k, n, more, also]) => [k, n, k === 'stock' ? companyName(more ?? null) : more ?? '', also] as Name)),
   logos: () => readIssuerLogos(() => get('/api/terminal/v1/reference/logos')),
   // the shell opens a page only for its own frame (static/edge-app.js, "edge-nav")
   go: route => { try { parent.postMessage({ type: 'edge-nav', route }, location.origin) } catch { /* not framed */ } },
