@@ -61274,7 +61274,7 @@
     "4ac37cd11"
    ],
    "fix_note": "apps/screener-table (names.ts, chat.ts stockOf, screen.ts stocks, sizes, nearly), apps/edge-bff/ai_screener (names.ts, page.ts, view.ts), app/ai_screener.py /names",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chat.test.ts, service.test.ts, view.test.ts, like.mjs l21 to l39, the page in a browser at 1366, 1000, 390 and 360 px, light and dark.",
    "status": "to_check",
    "open_row": "",
@@ -61299,7 +61299,7 @@
     "0a58fde33"
    ],
    "fix_note": "apps/screener-table (screen.ts trades, ask.ts hold, model.ts callSoon, chat.ts)",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: chat.test.ts, service.test.ts, typo.mjs, questions.mjs, like.mjs.",
    "status": "to_check",
    "open_row": "",

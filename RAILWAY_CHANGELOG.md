@@ -1,5 +1,16 @@
 # Railway changelog
 
+## 2026-12-27 — UD936, UD937: the AI Screener's @ (every name the Screener knows), questions with slips, a question read once, a late answer asked for again; `screener-table` `5b496b2f`, the beta (`edge-bff` `62aa26d8`) on `2e3e6a5ba`
+
+- **The user's words (2026-12-27):** "Pasang ke beta", to "Pasang semuanya ke beta?", asked with what moves (the Screener's service and the beta's EDGE), that the database and the live site do not change, and the one question that still goes wrong now and then ("semua radar" after a screen).
+- **Sync (11:47 UTC):** the branch held all of `origin/main` (`47bd07155`); the beta ran `6fc085503`; nothing WAITING or BUILDING.
+- **1. `screener-table` `5b496b2f`** SUCCESS (CLI upload of the paths its Dockerfile copies, `2e3e6a5ba`; it was `f891d3bd`). It answered from the table on its disk at once; none was made again. No variable.
+- **2. `main` `47bd07155` → `2e3e6a5ba`** (fast-forward, 11:48 UTC): **`edge-bff` `62aa26d8`** SUCCESS (`/version` `2e3e6a5ba`, `/ready` 200). telegram-monitor and market-ai-orc SKIPPED. No migration. Rollback: redeploy the `edge-bff` deployment of `6fc085503`, then `f891d3bd` for the service.
+- **Read back** over the private network (job `c8ac5482`): 1,326 names, none with brackets; "cari saham bang, infra" 104 stocks, 48 of Banks and 56 of Infrastructures, and the same question again in 30 ms with no call and no cost; brokers named without @ (YP, Mandiri Sekuritas CC, foreigners); @BANKS, @Relative Strength Index, @Hammer, @Golden Cross, @LQ45; "seperti BBCA 2 hari lalu" as much or more (UD934's rule); WIM is WIIM, PWN is asked about.
+  Not signed in: `/ai_screener` 404, its routes 401; on the live site 404.
+- **Not read back:** the page as a signed-in user (the companies' logos in the pills), a real phone; a late answer in the service itself (seen in the trial, three times in 28).
+- **What the live site sees:** nothing (`6c739f7f`).
+
 ## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the six indicators of a coin's perpetual contract on the Terminal, lab (DV01-DV06); the beta (`edge-bff` `a066c330`) on `6fc08550`
 
 - **The user's go:** "Ok", to "Boleh saya pasang enam indikator ini ke Terminal beta, dengan empat langkah di atas?", asked with the picture beside the mock-up, the four steps and what each touches.
