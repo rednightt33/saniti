@@ -61314,6 +61314,31 @@
    "from": "feature"
   },
   {
+   "key": "feature/futures-spot-loaders",
+   "finding_id": "EXEC-ASSET-DERIVATIVES",
+   "title": "Futures & Spot Loaders (DV12, lab) in place of Average Entry",
+   "errors": [],
+   "finding": "A period picked with Alt+B, the box's switch, the legend's icon and the settings' dates: are exactly the candles picked counted, first and last included, on 5M to M, and does every label (the box's head, the two marks on the axis, the price below the table, the cards) name the same days and minutes? Are the amounts, the averages and the gains the same when the timeframe changes, against Binance's own 5-minute archive within the error the code names, with the latest data, across the join of the published file and the live candles, for a coin with holes in open interest, without a spot pair, and before hourly data begins? Do the switch off (the candles in view), Period until, Show, Unit, the eyes, the highlight, undo, a saved chart, a folded legend, two charts, the phone and the dark theme work as in Loaders? Is Loaders itself (FL51) unchanged? Does Alt+B on a stock still open the broker summary?",
+   "fix_note": "",
+   "author_test": "By its author only: entries.test.ts (13, each lot against a plain loop, the same figures on five timeframes), derivatives_check.mjs path 'the loaders of a period' (figures computed again in the check), the published hourly file of HYPE against Binance's 5 minutes, pictures beside mock-ups 36 to 38.",
+   "recheck_action": "",
+   "step8_fate": null,
+   "step8_key": null,
+   "evidence": "EXEC.md EXEC-ASSET-DERIVATIVES",
+   "run": "",
+   "open_row": "",
+   "recheck": [],
+   "tested_out_by": "none",
+   "status": "to_check",
+   "runs_on": "beta",
+   "execution": "EXEC-ASSET-DERIVATIVES",
+   "area": "Pintu aset (crypto)",
+   "fix_commits": [
+    "05c1f3a2e"
+   ],
+   "from": "feature"
+  },
+  {
    "key": "feature/ai-screener-at",
    "execution": "EXEC-SCREENER-SIMPLE",
    "area": "New Screener: the page (a lab tab) and its way to the figures",

@@ -27,7 +27,7 @@ export function initRangeSelect(ctx: Ctx) {
   const wrap = $('chart').parentElement as HTMLElement;
   let active: (() => void) | null = null;
 
-  ctx.selectRangeOnChart = (done: (from: string, to: string) => void, cancelled?: () => void) => {
+  ctx.selectRangeOnChart = (done: (from: string, to: string, candles: [string, string]) => void, cancelled?: () => void) => {
     active?.();
     /* RF35: the control that started the pick (the focus now: a window's Custom, the calendar hands it back to its anchor),
        then every marked surface over the chart's box steps aside; one that held the focus lets it go */
@@ -98,7 +98,7 @@ export function initRangeSelect(ctx: Ctx) {
       const x1 = xOf(e);
       if (!firstClick && Math.abs(x1 - x0) < 3) { firstClick = true; paint(x1); return }   // the first click: wait for the second
       const s = sessions(x0, x1);
-      stop(!!s); if (s) { done(s[0].slice(0, 10), endOf(s[1])); refocus() }
+      stop(!!s); if (s) { done(s[0].slice(0, 10), endOf(s[1]), s); refocus() }
     };
     /* RF35: Esc is the pick's alone (window, capture: before a stepped-aside dialog's own Esc, the lock's, the drawer's) */
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); stop() } };

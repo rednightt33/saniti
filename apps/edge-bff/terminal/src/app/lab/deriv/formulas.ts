@@ -6,6 +6,7 @@
    "Unusual" (the user: "apakah outside standard deviation band, percentile"): each value against the last n values up to it, a band of k
    standard deviations around their mean, or their percentiles. */
 import { DEFAULTS, F, type Params } from '../../../calc/indicators';
+import { entries } from './entries';
 
 type Col = (number | null)[];
 /** the contract on the candles: c its price, f/fu and s/su taker buy minus taker sell on futures and spot (coins, USDT), oi open interest
@@ -114,7 +115,7 @@ add('dv_long_short', { show:'Long %', plot:'Line', ...PCT, ref:'Off' }, ['ls', '
 
 /* the user 2026-12-27 ("tambahin aja usul A dan usul B jadi separate indicators"), after "BTC malah value-nya di atas 1 terus":
    A: how far the ratio is from the coin's own usual, in standard deviations from its mean of the last days, whatever the timeframe */
-const DAY = 86400, FEWEST = 20;
+const DAY = 86400, HOURS = 3600, FEWEST = 20;
 add('dv_ls_zscore', { plot:'Histogram', days:30, sd:2 }, ['z', 'up', 'lo', 'bar', 'ls', 'mean'], (D, p, n) => {
   const before = D.lsBefore ?? [], k = Math.max(.1, +p.sd || 2), len = Math.max(FEWEST, Math.round(Math.max(1, +p.days || 30) * DAY / (D.step ?? DAY)));
   const m = measure([...before, ...D.ls], { ref:'Standard deviation', ref_sd:1, ref_len:len }), cut = (v: Col) => v.slice(before.length), z = cut(m.score), up = cut(m.up), lo = cut(m.lo);
@@ -141,7 +142,11 @@ const under = (v: Col): Col => v.map(x => x === null ? null : -x || 0), of = (v:
 add('dv_trap', { plot:'Histogram' }, ['trap_l', 'trap_s', 'big_l', 'big_s', 'in_l', 'in_s', 'px'], (D, _p, n) => {
   const l = of(D.tl, n), s = of(D.ts, n); return { trap_l:under(l), trap_s:s, big_l:large(l, 300), big_s:large(s, 300), in_l:of(D.el, n), in_s:of(D.es, n), px:D.c };
 });
-add('dv_entry', {}, ['in_l', 'in_s'], (D, _p, n) => ({ in_l:of(D.el, n), in_s:of(D.es, n) }));
+/* over the chart's own candles, each candle's average of what came in since the first one; the chart itself counts a chosen period from the contract's rows (entryDef.ts) */
+add('dv_entry', {}, ['in_l', 'in_s', 'in_b'], (D, _p, n) => {
+  const at = (v: Col | undefined, i: number) => v?.[i] ?? null, E = entries(Array.from({ length:n }, (_, i) => ({ t:i * HOURS, c:D.c[i], su:D.su[i], oi:D.oi[i], xl:at(D.xl, i), xs:at(D.xs, i), yl:at(D.yl, i), ys:at(D.ys, i) })), 0, n * HOURS);
+  return { in_l:E.long.line, in_s:E.short.line, in_b:E.spot.line };
+});
 
 /* who hits the offer (HAKA) and who the bid (HAKI) ("siapa yang makan kanan, which is HAKA, how aggressive they are"): the buyers' part of the volume around 50 %, or both sides in USDT */
 const buyers = (V: Col | undefined, U: Col, n: number): Col => each(n, i => { const v = V?.[i] ?? null, u = U[i]; return v === null || v <= 0 || u === null ? null : 50 + 50 * u / v });
