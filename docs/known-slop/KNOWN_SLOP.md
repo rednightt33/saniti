@@ -1306,6 +1306,7 @@ they show. A new such entry adds its row here, in id order, in the same task (RE
 | M1439 | Pattern Scan: the line under a sorted list cut, labels on candles on a narrow chart, Reset alone on a line, three smaller ones (agents_20261226-cp-consistency-r1) | KS-01, KS-05, KS-08, KS-10, KS-36 |
 | M1440 | Records and derived files behind the code: the pattern documents, the engine's identity, two registries (agents_20261226-cp-consistency-r1) | KS-20, KS-24, KS-30 |
 | M1460 | A click on a map point selected its neighbour: the hover read the nearest point, the click an invisible circle larger than the dot | KS-23 |
+| M1465 | The stock list is read as complete and nothing adds a new listing: BUAT, ANDA and WSKT were in no page, and the broker round dropped their rows with only a log line | KS-19 |
 | M1470 | Leaderboard's rank chart: the picked range lost its mark at the release, and named other stocks or broke the window when the ranking changed | KS-11 |
 
 ### Checker findings with no ERRORS entry
