@@ -1167,6 +1167,21 @@ export function initIndicators(ctx: Ctx) {
     /* QA M5: the row takes keyboard focus, so Tab reveals its controls (:focus-within) as the pointer does */
     if(inst.def.pane !== 'sub') { box.classList.add('on-hover'); inst.row.tabIndex = 0 }   // QA round 2: no aria-label, so the row's own name and value are read
   }
+  /* the colours of a pane in words, at its bottom left (the user 2026-12-27, for the futures indicators of a coin: "label atau legend seperti ini, biar gampang saya bacanya"; "Untuk legend
+     kasih opsi untuk hide ya"). `def.keys(params)` -> [output, its palette index (null: its one colour), words]; the setting `legend` or the × puts it away -> the room it takes, px */
+  const keyInk = (inst: any, k: string, i: number | null) => { const s = inst.style.out[k], o = inst.parts.find(pt => pt.o.k === k)?.o; if(!s || !o) return null;
+    return o.contrast ? (i ? s.cAbove || o.palette[1] : s.cBelow || o.palette[0]) : i !== null && o.palette ? palInk(s, o, i) : s.color };
+  function placeKeys(inst: any, er: DOMRect, sr: DOMRect, axis: number): number {
+    const keys = inst.def.keys && inst.params.legend !== 'Hide' && !inst.fold && inst.on !== false ? inst.def.keys(inst.params).map(([k, i, text]) => [keyInk(inst, k, i), text]).filter(x => x[0]) : [];
+    if(!keys.length || er.height < 90) { if(inst.keysEl) inst.keysEl.hidden = true; return 0 }
+    if(!inst.keysEl) { const el = inst.keysEl = document.createElement('div'); el.className = 'ind-keys-box'; stage.appendChild(el);
+      el.onclick = (e: any) => { if(!e.target.closest('button')) return; inst.params = { ...inst.params, legend:'Hide' }; recompute(inst); placeRow(inst); save(); Ind.onChange && Ind.onChange() } }
+    const el = inst.keysEl, said = JSON.stringify(keys);
+    if(el.dataset.said !== said) { el.dataset.said = said; el.innerHTML = keys.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + '<button type="button" aria-label="Hide this legend" title="Hide this legend (Settings brings it back)">×</button>' }
+    el.hidden = false; el.style.right = (sr.right - er.right + axis + 6) + 'px'; el.style.bottom = (sr.bottom - er.bottom + 4) + 'px';
+    if((el.lastElementChild as HTMLElement).getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 1) { el.hidden = true; return 0 }                    // a phone's pane has no room for all of them: none, never half
+    return el.offsetHeight + 6;
+  }
   function placeRow(inst) {
     if(inst.def.pane !== 'sub' || !inst.series) return;
     const el = inst.series.getPane().getHTMLElement(); if(!el) return;
@@ -1203,11 +1218,12 @@ export function initIndicators(ctx: Ctx) {
        the filters to a second line) must not move the drawing */
     const at = inst.row.matches(':hover,:focus-within') || inst.row.classList.contains('hov');
     if(!at || !inst.titleH) inst.titleH = inst.row.offsetHeight;
+    const room = placeKeys(inst, er, sr, axis), low = room ? Math.min(.45, Math.max(.06, room / er.height)) : .06;
     const want = inst.fold ? 0.2 : paneTop(er.height, { height:inst.titleH, narrow:document.documentElement.classList.contains('ind-narrow'),
       boxes:[...inst.row.querySelectorAll(':scope > .ind-flt, :scope > .ind-fltbtn')].some((b: any) => b.offsetWidth > 0),
       strip:!!inst.parts?.length && inst.parts.every((pt: any) => pt.kind === 'strip') });
-    if(Math.abs((inst.topMargin ?? PANE_TOP) - want) > 0.01) { inst.topMargin = want; const k = inst.series.getPane().paneIndex();
-      for(const side of ['right', 'left']) try { chart.priceScale(side, k).applyOptions({ scaleMargins:{ top:want, bottom:.06 } }) } catch(e) { /* no such scale */ } }
+    if(Math.abs((inst.topMargin ?? PANE_TOP) - want) > 0.01 || Math.abs((inst.lowMargin ?? .06) - low) > .01) { inst.topMargin = want; inst.lowMargin = low; const k = inst.series.getPane().paneIndex();
+      for(const side of ['right', 'left']) try { chart.priceScale(side, k).applyOptions({ scaleMargins:{ top:want, bottom:low } }) } catch(e) { /* no such scale */ } }
     if(inst.row.classList.contains('flt-open')) fltPlace();
     // the row is watched as the pane is: its values, which come after it, may need a second line (ERRORS M1080)
     if(inst.watch !== el) { if(inst.ro) inst.ro.disconnect(); inst.ro = new ResizeObserver(() => placeRow(inst)); inst.ro.observe(el); inst.ro.observe(inst.row); inst.watch = el }
@@ -1318,7 +1334,7 @@ export function initIndicators(ctx: Ctx) {
     if(panel && left) chart.priceScale('left', paneIdx).applyOptions({ visible:true, scaleMargins:{ top:PANE_TOP, bottom:.06 } });
     /* a strip's cells sit under the legend row of its short pane (EXEC-RP-LOOK-2 C) */
     const strip = inst.parts.length && inst.parts.every(pt => pt.kind === 'strip');
-    if(panel) { inst.topMargin = undefined; chart.priceScale('right', paneIdx).applyOptions({ scaleMargins:strip ? { top:.5, bottom:.1 } : { top:PANE_TOP, bottom:.06 } }); layoutPanes() }   // placeRow measures the room its title needs
+    if(panel) { inst.topMargin = inst.lowMargin = undefined; chart.priceScale('right', paneIdx).applyOptions({ scaleMargins:strip ? { top:.5, bottom:.1 } : { top:PANE_TOP, bottom:.06 } }); layoutPanes() }   // placeRow measures the room its title needs
   }
   /* EXEC-ALPHA-SMI-MTF: a registry row's `guideParams` names parameters whose values are guide levels too (Pine's
      `hline(input)`: Overbought and Oversold), so a level follows its parameter and is never a data series of the
@@ -1409,7 +1425,7 @@ export function initIndicators(ctx: Ctx) {
         /* CHK1210-A3-5: on an intraday chart the session's figure is on every candle of the session: its mark goes on the
            session's last candle only */
         const lastOfDay = (i: number) => !DAY || i === N - 1 || DAY.dayOf[i] !== DAY.dayOf[i + 1];
-        const on0 = inst.disp[pt.o.on || 'shown'] || [], on = DAY ? on0.map((x, i) => lastOfDay(i) ? x : null) : on0, column = p.style === 'column', host = ctx.chartStyle === 'line' || ctx.displayMode === 'return' ? ctx.mainLine : ctx.candle;
+        const on0 = inst.disp[pt.o.on || 'shown'] || [], on = DAY && !pt.o.every ? on0.map((x, i) => lastOfDay(i) ? x : null) : on0, column = p.style === 'column', host = ctx.chartStyle === 'line' || ctx.displayMode === 'return' ? ctx.mainLine : ctx.candle;
         const big = Math.max(1, ...(a || []).map((v, i) => on[i] === 1 && isN(v) ? Math.abs(v) : 0)), share = (v: number) => Math.sqrt(Math.abs(v) / big);
         if(pt.plugin && pt.host !== host) { pt.plugin.detach(); pt.plugin = null }
         if(!pt.plugin) { pt.plugin = L.createSeriesMarkers(host, []); pt.host = host }
@@ -1955,7 +1971,7 @@ export function initIndicators(ctx: Ctx) {
     inst.series = fresh; inst.sType = want;
     /* the margin placeRow measured is gone with this one, so what it remembers goes too: a plot changed in the settings (Histogram,
        Line) kept the first one for good (ERRORS M1149) */
-    if(sub) { inst.topMargin = undefined; chart.priceScale('right', inst.series.getPane().paneIndex()).applyOptions({ scaleMargins:{ top:PANE_TOP, bottom:.06 } }); layoutPanes() }
+    if(sub) { inst.topMargin = inst.lowMargin = undefined; chart.priceScale('right', inst.series.getPane().paneIndex()).applyOptions({ scaleMargins:{ top:PANE_TOP, bottom:.06 } }); layoutPanes() }
   }
   const LINE_COLORS = ['#171717', '#f5a623', '#7928ca', '#12a594', '#d6409f'];
   function refreshLines(inst) {                              // one series per line (e.g. per broker); rebuilt on every change, there are only a few
@@ -1974,7 +1990,7 @@ export function initIndicators(ctx: Ctx) {
     paintRow(inst);
   }
   function refresh(inst) {                                   // redraw one indicator from its cached values
-    refreshPlot(inst);
+    refreshPlot(inst); if(inst.def.keys) placeRow(inst);
     if(inst.pid && ctx.paneDraw) { ctx.paneDraw.attach(inst); ctx.paneDraw.rebind(inst); ctx.paneDraw.show(inst) }   // EXEC-DRAW-PANES: series that came late, new series, folded or hidden
   }
   /* the price chart's right axis carries one unit: that of the first indicator on it (or an added asset's price). Lines in
@@ -2277,6 +2293,7 @@ export function initIndicators(ctx: Ctx) {
            so its legend is its title alone, as FL52's (the user 2026-12-07: "tidak perlu ada value indicatornya karna akan
            terlalu panjang"): six values of Top 3 Both ran the hovered row 147 px past a 1152 px window (KS-04) */
         if(inst.def.box && inst.raw?._labels && pt.o.k !== 'total') return '';
+        if(inst.def.noteOnly) return '';                       // its sentence names every value
         if(late) return many && inst.raw?._labels?.includes(partKey(pt)) ? `<span style="color:${s.color === '#171717' ? 'var(--text)' : s.color}"><i class="ind-ok">${pt.o.label}</i>${am}</span>` : '';
         const prev = inst.disp[pt.o.k][i - 1];
         const c = pt.kind === 'marker' ? (v === 1 ? s.color : 'var(--text-3)') : pt.o.quad ? quadColor(s, pt.o, v) : pt.kind === 'strip' || pt.kind === 'cells' || pt.kind === 'bubble' ? (v >= 0 ? s.color : s.color2) : pt.kind === 'seg' || pt.kind === 'dots' ? (dir && dir[i] === -1 ? s.color2 : s.color)
@@ -2286,9 +2303,10 @@ export function initIndicators(ctx: Ctx) {
         /* EXEC-QA5-FIX (agent 5 F8): a line on the price reads in the price's own decimals, as the price axis (2,903 · 3,316) */
         /* EXEC-DQ-SIZE (FL49): the quadrant's name and the bar's size */
         const sz = pt.o.quad ? inst.raw?.[pt.o.size]?.[i - (inst.style.offset | 0)] : null;
+        const own = inst.def.figure?.(pt, at - (inst.style.offset | 0), inst.raw) ?? v;   // a stacked bar ends at the sum of its parts: its own part is what the legend says
         const txt = pt.o.quad ? `<i class="ind-w">${pt.o.qname(v)}</i>${sz != null ? ` · ${pt.o.fmt(sz)}` : ''}`
           : overlay && pt.kind !== 'marker' && pt.kind !== 'bubble' && pt.o.scale !== 'right' ? (ret ? spec.change((v / closes[0] - 1) * 100) : ctx.priceText ? ctx.priceText(v) : spec.indicator(v)) : pt.kind === 'marker' && !pt.o.fmt && !inst.def.flow ? (v === 1 ? 'Yes' : 'No')   // ERRORS M1413 (B1-F9, B2-F5): a mark reads Yes/No
-          : pt.o.fmt ? pt.o.fmt(v) : inst.def.words ? inst.def.words(inst.params, v) : inst.def.format(v);
+          : pt.o.fmt ? pt.o.fmt(v) : inst.def.words ? inst.def.words(inst.params, own) : inst.def.format(own);
         const ownInk = inst.def.inkOf?.(pt, at, v, inst.disp);
         if(ownInk) return `<span style="color:${ownInk}">${many ? `<i class="ind-ok">${pt.o.label}</i> ` : ''}${txt}</span>`;
         return `<span style="color:${cc === '#171717' ? 'var(--text)' : cc}">${(many || pt.kind === 'marker' && !inst.def.flow) && !pt.o.bare && pt.kind !== 'seg' ? `<i class="ind-ok">${pt.o.label}</i>${am} ` : ''}${txt}</span>`;
@@ -2453,6 +2471,7 @@ export function initIndicators(ctx: Ctx) {
     if(inst.rowRO) inst.rowRO.disconnect();
     if(inst.foldBtn) inst.foldBtn.remove();
     if(inst.moveBox) inst.moveBox.remove();
+    if(inst.keysEl) inst.keysEl.remove();
     if(inst.box) inst.box.remove();
     if(inst.lvPrim) { try { chart.panes()[0].detachPrimitive(inst.lvPrim) } catch(e) { /* a pane being removed */ } inst.lvPrim = null; queueMicrotask(coverVolume) }
     closeBrokerAdd();

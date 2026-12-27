@@ -17,7 +17,7 @@ kunci run + id temuan.
 - Hasilnya (fixed, partly, not fixed, cannot tell) ditulis ke ledger di tugas yang sama, lalu file ini ditulis
   ulang.
 
-## Fitur baru menunggu cek pertama: 242 item
+## Fitur baru menunggu cek pertama: 244 item
 
 Fitur yang belum pernah dicek oleh agen mana pun (UD125, keputusan user 2026-12-05: daftar dulu, lalu dicek
 sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbaikan di bawah; setiap agen menerima
@@ -224,6 +224,8 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | Pintu aset (crypto) | `feature/asset-derivatives-live` | The live service of the coins' derivatives: two Binance connections, TradingView's open interest and ratio, the daily files the day after | `90587b42`, `bd71151e`, `43538f5f2` | live |
 | Pintu aset (crypto) | `feature/asset-derivatives-5m` | The derivatives per 5 minutes: the history step, the live service with Redis, the Telegram warnings | `d705fa0b` | live |
 | Pintu aset (crypto) | `feature/asset-derivatives-indicators` | The indicators of a coin's perpetual contract on the Terminal (DV01-DV09, lab) | `7bfca09a` | live |
+| Pintu aset (crypto) | `feature/open-interest-flow` | Open Interest Flow (DV10, lab): longs and shorts opened and closed per candle | `9265edd8` | branch |
+| Pintu aset (crypto) | `feature/futures-indicators-3` | Futures indicators DV11-DV17 (lab), plain sentences, one colour per side, the colour legend | `c37a7879` | branch |
 | Update broker Stockbit | `feature/stockbit-side-steps` | stockbit-updater: the event reload and the stock lists run beside the broker load and the Feature steps, joined before the Radar | `96c93a2b5` | live |
 | Update broker Stockbit | `feature/round-functions-jit-off` | refresh_feature_02, _06 and _03 run with jit = off (migration 20261215_010) | `9ccdd69e9` | live |
 | Update broker Stockbit | `feature/feature-02-06-batch-functions` | Feature 02 and 06 for many tickers in one statement (migration 20261215_020, UD588) | `fcb333865` | live |
@@ -586,7 +588,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek 25 Des: Visual dan interaksi semua indikator Terminal | EXEC-TRADE-FLOW-IND | 65 | 65 | 0 | 0 | 0 | 0 |
 | Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 2 | 2 | 0 | 0 | 0 | 0 |
 | Chart patterns: the engine | EXEC-CHART-PATTERNS | 1 | 1 | 0 | 0 | 0 | 0 |
-| Terminal | EXEC-CRYPTO-PAGES, EXEC-RP-LOOK-2 | 3 | 0 | 2 | 0 | 1 | 0 |
+| Terminal | EXEC-CRYPTO-PAGES, EXEC-RP-LOOK-2 | 2 | 0 | 1 | 0 | 1 | 0 |
 | terminal-api dan publisher | EXEC-CRYPTO-PAGES | 1 | 1 | 0 | 0 | 0 | 0 |
 | Dokumen dan CI | EXEC-CRYPTO-PAGES | 2 | 2 | 0 | 0 | 0 | 0 |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | EXEC-REFINE-23DEC | 4 | 4 | 0 | 0 | 0 | 0 |
@@ -622,6 +624,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Situs live setara beta | EXEC-LIVE-PARITY | 8 | 5 | 2 | 0 | 1 | 0 |
 | Screener baru: tabel | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Data: harga harian | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
+| Backtest: tripwire rilis indikator (ERRORS M553) | EXEC-LIVE-PARITY | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -3373,12 +3376,11 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1339` | The refined engine takes about twice the time a stock | `76b324f8e` | live | M1339 | 1 |
 
-### Terminal (3)
+### Terminal (2)
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1157` | The Terminal's look check failed on a page that draws right (three lines) | `5aee3e20d` | bukan kode | M1157 | 0 |
-| `errors/M1500` | Net Flow Streak as Strip, Cells or Blocks on an intraday chart | `cb61bcaf3` | beta | M1500 | 0 |
 | `errors/M1503` | Net Flow Streak as Cells: the tallest columns behind the title row's boxes | `2441d29e4` | beta | M1503 | 0 |
 
 ### terminal-api dan publisher (1)
@@ -3679,6 +3681,12 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 |---|---|---|---|---|---|
 | `errors/M1502` | Seventeen daily candles adjusted twice before an ex date | `d77ef649a` | beta | M1502 | 0 |
 
+### Backtest: tripwire rilis indikator (ERRORS M553) (1)
+
+| Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
+|---|---|---|---|---|---|
+| `errors/M1520` | The Backtest page loaded a formula file before its storage module | `c5bc47e37` | beta | M1520 | 0 |
+
 ## Hitungan per status
 
 | Status | Arti | Jumlah |
@@ -3691,9 +3699,9 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `open` | belum diperbaiki | 166 |
 | `accepted` | diterima user apa adanya | 11 |
 | `obsolete` | tidak berlaku lagi | 12 |
-| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 242 |
+| `to_check` | fitur baru, belum pernah dicek agen: menunggu cek pertama | 244 |
 | `checked` | fitur sudah dicek agen; temuannya menjadi baris sendiri | 117 |
-| **Total** | | **2299** |
+| **Total** | | **2301** |
 
 Dari 166 baris `open`, 99 punya baris pemilik di PLAN.md atau EXEC.md dan 67 belum
 (aturan 1: setiap bagian yang terbuka butuh pemilik dan pemicu).

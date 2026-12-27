@@ -1,5 +1,5 @@
 /* EXEC-ASSET-DERIVATIVES (the user 2026-12-27: "Coba pakai 6 yang disarankan", the mockup's "Ok boleh", "Ok" to building them): the
-   indicators of a coin's perpetual contract, DV01-DV09. They read `B.D`, the contract's figures on the chart's candles (data/derivatives.ts:
+   indicators of a coin's perpetual contract, DV01-DV17. They read `B.D`, the contract's figures on the chart's candles (data/derivatives.ts:
    fetched, never computed from the candles), so without them every output is empty. A value at a candle reads that candle and the
    ones before it only.
 
@@ -10,8 +10,9 @@ import { DEFAULTS, F, type Params } from '../../../calc/indicators';
 type Col = (number | null)[];
 /** the contract on the candles: c its price, f/fu and s/su taker buy minus taker sell on futures and spot (coins, USDT), oi open interest
     (coins), ls long accounts per short account, fr the running funding rate, paid the last settled one, lo/sh liquidated longs and shorts (coins),
-    tp the top traders' long positions per short one; step a candle's seconds, lsBefore the account ratio before the first candle */
-export interface ContractBars { c: Col; f: Col; fu: Col; s: Col; su: Col; oi: Col; ls: Col; fr: Col; lo: Col; sh: Col; paid: Col; tp?: Col; step?: number; lsBefore?: Col }
+    tp the top traders' long positions per short one, xl/xs longs and shorts opened, yl/ys closed (coins), fv/sv the volume on futures and spot (USDT),
+    tl/ts recent longs and shorts at a loss (USDT), el/es the mean price the recent ones came in at, gap the hours between two settlements; step a candle's seconds, lsBefore the account ratio before the first candle */
+export interface ContractBars { c: Col; f: Col; fu: Col; s: Col; su: Col; oi: Col; ls: Col; fr: Col; lo: Col; sh: Col; paid: Col; tp?: Col; xl?: Col; xs?: Col; yl?: Col; ys?: Col; fv?: Col; sv?: Col; tl?: Col; ts?: Col; el?: Col; es?: Col; gap?: Col; step?: number; lsBefore?: Col }
 
 const empty = (n: number): Col => new Array(n).fill(null);
 /** up, lo: the band's edges; st: 1 above it, -1 below, 0 inside; score: how far (standard deviations from the mean, or the percentile) */
@@ -60,7 +61,8 @@ const times = (a: number | null, b: number | null) => a === null || b === null ?
 
 /** each figure is drawn as bars or as a line, whatever it is (the user 2026-12-27: "Untuk semua indikator dibikin 2 opsi deh, bisa di-display as line atau sebagai bar
     chart"): the second form is an output of its own, so each keeps its colours -> the figure it draws */
-export const FORMS: Record<string, string> = { cvd_b:'cvd', delta_l:'delta', oi_l:'oi', change_l:'change', rate_l:'rate', paid_l:'paid', short_l:'short', long_l:'long', ls_b:'ls', short_b:'short', z_l:'z', all_b:'all' };
+export const FORMS: Record<string, string> = { cvd_b:'cvd', delta_l:'delta', oi_l:'oi', change_l:'change', rate_l:'rate', paid_l:'paid', short_l:'short', long_l:'long', ls_b:'ls', short_b:'short', z_l:'z', all_b:'all',
+  trap_l_l:'trap_l', trap_s_l:'trap_s', share_l:'share', buy_l:'buy', sell_l:'sell', took_l_l:'took_l', took_s_l:'took_s' };
 const bothForms = (o: Record<string, Col>) => { for (const [k, of] of Object.entries(FORMS)) if (of in o) o[k] = o[of]; return o };
 
 function add(key: string, defaults: Params, outs: string[], calc: (D: ContractBars, p: Params, n: number) => Record<string, Col>) {
@@ -75,7 +77,7 @@ for (const [key, coins, usdt] of [['dv_cvd_futures', 'f', 'fu'], ['dv_cvd_spot',
   add(key, { show:'Per candle', plot:'Histogram', unit:'Coins', ...SD }, ['cvd', 'delta', 'up', 'lo', 'bar', 'hit'], (D, p) => {
     const delta = D[p.unit === 'USDT' ? usdt : coins], one = p.show === 'Per candle';
     let sum = 0; const cvd = delta.map(d => d === null ? null : sum += d), v = one ? delta : cvd, m = measure(v, p);
-    return { cvd, delta, ...m, bar:barTone(delta, m.st, p.ref === 'Off'), hit:hitOf(v, m.st) };
+    return { cvd, delta, buyers:buyers(D[key === 'dv_cvd_spot' ? 'sv' : 'fv'], D[usdt], delta.length), ...m, bar:barTone(delta, m.st, p.ref === 'Off'), hit:hitOf(v, m.st) };
   });
 
 /* bars, green above the chosen line and grey at or below it (the user 2026-12-27: "Untuk open interest pakai bar saja ... Kalau dia warna hijau, berarti
@@ -87,12 +89,13 @@ add('dv_open_interest', { show:'Level', plot:'Histogram', unit:'Coins', change_l
   return { oi, change, ...m, bar:barTone(change, m.st, p.ref === 'Off'), hit:hitOf(v, m.st) };
 });
 
-add('dv_funding', { show:'Running rate', plot:'Histogram', ...PCT }, ['rate', 'paid', 'up', 'lo', 'bar', 'hit'], (D, p) => {
-  const rate = D.fr.map(x => times(x, 100)), paid = D.paid.map(x => times(x, 100)), v = p.show === 'Paid rate' ? paid : rate, m = measure(v, p);
+/* a year of the rate, for a coin is settled every 1, 4 or 8 hours and the same normal rate then reads 0.005 % or 0.01 % (the user 2026-12-27: "jadi meaningnya straightforward") */
+add('dv_funding', { show:'Running rate', per:'A year', plot:'Histogram', ...PCT }, ['rate', 'paid', 'up', 'lo', 'bar', 'hit'], (D, p) => {
+  const by = (v: Col): Col => v.map((x, i) => times(x, p.per === 'A payment' ? 100 : 100 * 365 * 24 / (D.gap?.[i] ?? 8))), rate = by(D.fr), paid = by(D.paid), v = p.show === 'Paid rate' ? paid : rate, m = measure(v, p);
   return { rate, paid, ...m, bar:barTone(v, m.st, p.ref === 'Off'), hit:hitOf(v, m.st) };
 });
 
-add('dv_liquidations', { plot:'Histogram', unit:'Coins', ...PCT, ref_sd:3, ref_pct:97 }, ['short', 'long', 'bar_s', 'bar_l'], (D, p, n) => {
+add('dv_liquidations', { plot:'Histogram', unit:'USDT', ...PCT, ref_sd:3, ref_pct:97 }, ['short', 'long', 'bar_s', 'bar_l'], (D, p, n) => {
   const side = (v: Col) => p.unit === 'USDT' ? each(n, i => times(v[i], D.c[i])) : v, short = side(D.sh), long = side(D.lo);
   const large = (v: Col) => { const { st } = measure(v, p); return v.map((x, i) => x === null ? null : p.ref === 'Off' || (st[i] === 1 && x > 0) ? 1 : 0) };
   return { short, long:long.map(x => x === null ? null : -x || 0), bar_s:large(short), bar_l:large(long) };
@@ -101,12 +104,12 @@ add('dv_liquidations', { plot:'Histogram', unit:'Coins', ...PCT, ref_sd:3, ref_p
 /* the short side alone (the user 2026-12-27: "short interest-nya belum ada ya"): of 100 accounts with a position, how many are short */
 add('dv_short_interest', { plot:'Line', ...PCT, ref:'Off' }, ['short', 'up', 'lo', 'bar', 'hit'], (D, p) => {
   const short = D.ls.map(x => x === null ? null : 100 / (1 + x)), m = measure(short, p);
-  return { short, ...m, bar:barTone(short, m.st, true), hit:hitOf(short, m.st) };
+  return { short, usual:measure(short, PCT).st, ...m, bar:barTone(short, m.st, true), hit:hitOf(short, m.st) };
 });
 
-add('dv_long_short', { show:'Ratio', plot:'Line', ...PCT, ref:'Off' }, ['ls', 'up', 'lo', 'bar', 'hit'], (D, p) => {
+add('dv_long_short', { show:'Long %', plot:'Line', ...PCT, ref:'Off' }, ['ls', 'up', 'lo', 'bar', 'hit'], (D, p) => {
   const ls = D.ls.map(x => x === null ? null : p.show === 'Long %' ? 100 * x / (1 + x) : p.show === 'Short %' ? 100 / (1 + x) : x), m = measure(ls, p);
-  return { ls, ...m, bar:barTone(ls, m.st, true), hit:hitOf(ls, m.st) };
+  return { ls, usual:measure(ls, PCT).st, ...m, bar:barTone(ls, m.st, true), hit:hitOf(ls, m.st) };
 });
 
 /* the user 2026-12-27 ("tambahin aja usul A dan usul B jadi separate indicators"), after "BTC malah value-nya di atas 1 terus":
@@ -120,3 +123,52 @@ add('dv_ls_zscore', { plot:'Histogram', days:30, sd:2 }, ['z', 'up', 'lo', 'bar'
 /* B: all accounts against the top traders (the fifth of the accounts with the largest margin), both as the share that is long: accounts for all, the size of the positions for the top */
 const long = (v: Col): Col => v.map(x => x === null || x === undefined ? null : 100 * x / (1 + x));
 add('dv_ls_top', { plot:'Line' }, ['all', 'top'], (D, _p, n) => ({ all:long(D.ls), top:D.tp ? long(D.tp) : empty(n) }));
+
+/* who opened and who closed (the user 2026-12-27: "Long open hijau pekat, Long close hijau muda, Short merah pekat, short close merah muda"; "Yang saya maksud cara 2 adalah
+   cara 2 di sini"): opened above zero, closed below it. In percent of the open interest the candle began with (what is open at its end less what the candle added), or in
+   USDT at the candle's price ("in value"). The bars of one side stand on each other: `open_l` and `close_l` are drawn to the end of both, with the shorts in front */
+add('dv_oi_flow', { plot:'Histogram', unit:'% of OI' }, ['open_l', 'open_s', 'close_l', 'close_s', 'xl', 'xs', 'yl', 'ys'], (D, p, n) => {
+  const parts = [D.xl, D.xs, D.yl, D.ys].map(v => v ?? empty(n)), net = (i: number) => parts[0][i]! + parts[1][i]! - parts[2][i]! - parts[3][i]!;
+  const by = each(n, i => { if (parts.some(v => v[i] === null)) return null; if (p.unit === 'USDT') return D.c[i]; const began = D.oi[i] === null ? 0 : D.oi[i]! - net(i); return began > 0 ? 100 / began : null });
+  const [xl, xs, yl, ys] = parts.map(v => v.map((x, i) => times(x, by[i]))), both = (a: Col, b: Col) => each(n, i => a[i] === null || b[i] === null ? null : a[i]! + b[i]!);
+  return { open_l:both(xl, xs), open_s:xs, close_l:under(both(yl, ys)), close_s:under(ys), xl, xs, yl:under(yl), ys:under(ys) };
+});
+
+/* what is left of the longs and shorts opened in 3 days and is at a loss now (the user 2026-12-27: "Long trap, short trap, seberapa besar"), longs below zero, shorts above it; and
+   the mean price the recent ones came in at, on the price */
+const large = (v: Col, n: number, pct = 95): Col => measure(v, { ref:'Percentile', ref_pct:pct, ref_len:n }).st.map((x, i) => v[i] === null ? null : x === 1 ? 1 : 0);
+const under = (v: Col): Col => v.map(x => x === null ? null : -x || 0), of = (v: Col | undefined, n: number) => v ?? empty(n);
+add('dv_trap', { plot:'Histogram' }, ['trap_l', 'trap_s', 'big_l', 'big_s', 'in_l', 'in_s', 'px'], (D, _p, n) => {
+  const l = of(D.tl, n), s = of(D.ts, n); return { trap_l:under(l), trap_s:s, big_l:large(l, 300), big_s:large(s, 300), in_l:of(D.el, n), in_s:of(D.es, n), px:D.c };
+});
+add('dv_entry', {}, ['in_l', 'in_s'], (D, _p, n) => ({ in_l:of(D.el, n), in_s:of(D.es, n) }));
+
+/* who hits the offer (HAKA) and who the bid (HAKI) ("siapa yang makan kanan, which is HAKA, how aggressive they are"): the buyers' part of the volume around 50 %, or both sides in USDT */
+const buyers = (V: Col | undefined, U: Col, n: number): Col => each(n, i => { const v = V?.[i] ?? null, u = U[i]; return v === null || v <= 0 || u === null ? null : 50 + 50 * u / v });
+for (const [key, v, u] of [['dv_taker_futures', 'fv', 'fu'], ['dv_taker_spot', 'sv', 'su']] as const)
+  add(key, { show:'Buyers %', plot:'Histogram' }, ['share', 'buy', 'sell', 'tone', 'big_b', 'big_s', 'pct', 'st'], (D, _p, n) => {
+    const pct = buyers(D[v], D[u], n), { st } = measure(pct, { ref:'Percentile', ref_pct:95, ref_len:100 }), side = (sign: number): Col => each(n, i => pct[i] === null ? null : (D[v]![i]! + sign * D[u][i]!) / 2);
+    return { share:pct.map(x => x === null ? null : x - 50), buy:side(1), sell:under(side(-1)), tone:barTone(pct.map(x => x === null ? null : x - 50), st, false), big_b:pct.map((x, i) => x === null ? null : st[i] === 1 ? 1 : 0), big_s:pct.map((x, i) => x === null ? null : st[i] === -1 ? 1 : 0), pct, st };
+  });
+/* futures and spot in one pane, each named ("mesti di-specify nih. Pasarnya itu apa?"): how lopsided each is against its own usual (the mean distance from 50 % of the 100 candles
+   before), futures nearest to zero, spot on top of it, or on the other side of zero when it disagrees */
+const strength = (pct: Col): Col => { const w: number[] = []; let sum = 0; return pct.map(x => { if (x === null) return null; const d = Math.abs(x - 50), out = w.length < 100 ? null : sum > 0 ? (x - 50) / (sum / 100) : 0; w.push(d); sum += d; if (w.length > 100) sum -= w.shift()!; return out }) };
+add('dv_strength', { plot:'Histogram' }, ['up_s', 'up_f', 'dn_s', 'dn_f', 'fut', 'spot', 'pf', 'ps'], (D, _p, n) => {
+  const pf = buyers(D.fv, D.fu, n), ps = buyers(D.sv, D.su, n), fut = strength(pf), spot = strength(ps), on = (g: (f: number, s: number) => number): Col => each(n, i => fut[i] === null ? null : g(fut[i]!, spot[i] ?? 0));
+  return { up_f:on(f => Math.max(0, f)), up_s:on((f, s) => Math.max(0, f) + Math.max(0, s)), dn_f:on(f => Math.min(0, f)), dn_s:on((f, s) => Math.min(0, f) + Math.min(0, s)), fut, spot, pf, ps };
+});
+
+/* absorption (the user 2026-12-27): a net flow on futures and how little of it reached the price. What the price usually does for such a flow is the line through zero of the 300
+   candles before; the part the price did not follow is what somebody took in. Large: the flow above the 95th percentile of those 300 and less than a quarter of the usual move */
+function absorbed(D: ContractBars, n: number) {
+  const N = 300, net = D.fu, ret = each(n, i => { const a = D.c[i], b = i ? D.c[i - 1] : null; return a === null || !b ? null : 100 * (a / b - 1) }), size = measure(net.map((x, i) => x === null || ret[i] === null ? null : Math.abs(x)), { ref:'Percentile', ref_pct:95, ref_len:N }).up;
+  const usual = empty(n), took = empty(n), big = empty(n), w: [number, number][] = []; let xy = 0, xx = 0, edge: number | null = null;
+  for (let i = 0; i < n; i++) {
+    const x = net[i], y = ret[i]; if (x === null || y === null) continue;
+    if (w.length === N && xx > 0 && xy > 0 && edge !== null) { const e = xy / xx * x, done = e ? y / e : 1; usual[i] = e; took[i] = -x * Math.min(1, Math.max(0, 1 - done)) || 0; big[i] = Math.abs(x) > edge && done < .25 ? 1 : 0 }
+    w.push([x * y, x * x]); xy += x * y; xx += x * x; if (w.length > N) { const o = w.shift()!; xy -= o[0]; xx -= o[1] } edge = size[i];
+  }
+  return { net, ret, usual, took, big };
+}
+add('dv_absorption', { plot:'Histogram' }, ['took_l', 'took_s', 'big', 'net', 'ret', 'usual'], (D, _p, n) => { const a = absorbed(D, n); return { ...a, took_l:a.took.map(x => x === null ? null : Math.max(0, x)), took_s:a.took.map(x => x === null ? null : Math.min(0, x)) } });
+add('dv_bubbles', {}, ['held', 'shown', 'net', 'ret', 'usual'], (D, _p, n) => { const a = absorbed(D, n); return { ...a, held:a.took.map((x, i) => a.big[i] === 1 ? x : null), shown:a.big } });

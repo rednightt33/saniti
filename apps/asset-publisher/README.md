@@ -20,6 +20,8 @@ in the form of the stock files. Every key this job names is made in one place, w
 - **A coin's perpetual contract** (EXEC-ASSET-DERIVATIVES, 2026-12-27; `derivatives.py`): one file per timeframe and part beside its candles, and one of every day, summed from the 5-minute
   tables; whole UTC days only (the days since are in Redis-Assets). A run writes them when a day more is stored or `asset_derivative_log` names newly loaded rows (an active contract with a loaded
   5-minute history), and reads again from the first of those and always the last two published days. `verify` compares them too. The manifest names them under `derivatives`.
+  Form 3 adds the volume on futures and on spot in USDT (`fv`, `sv`), what is left at a loss of the longs and shorts opened in 3 days with their mean entry (`tl`, `ts`, `el`, `es`: `trapped`), and who opened and who closed (`xl`, `xs`, `yl`, `ys`: longs and shorts opened, longs and shorts closed, coins), read per 5 minutes from the change of open interest and the side in a hurry; the
+  page reads its live candles by the same rules (`positions` and `trapped` in `apps/edge-bff/terminal/src/data/derivatives.ts`). A new form writes every coin's files again, once.
 - **What a page reads of the market** is in every manifest's `instrument`, from data (EXEC-CRYPTO-PAGES D7): `market`
   (`name`, the class as `asset_class.class_name` writes it; `timezone`, `utc_offset_seconds`, `days_per_year` and
   `days_per_week`, the calendar's own facts, `CALENDARS`), `quote`, `symbol` (the unit of the volume) and `benchmark`

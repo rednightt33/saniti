@@ -539,7 +539,7 @@ def test_the_running_candle_is_there_at_once_and_the_closed_one_is_the_databases
 @needs_pg
 def test_an_emptied_redis_is_written_anew_and_an_old_day_leaves(conn, world, mirror, clock):
     items, s = worker.scope(conn), State(T - 60)
-    first = D0 - 2 * DAY
+    first = D0 - worker.WINDOW_DAYS * DAY
     worker.many(conn, worker.INSERT_FILE, [worker.candle_row(items[0], t, bar()) for t in (first - STEP, first, T)])
     mirror.closed(conn, items, T)
     assert held(mirror).keys() == {first, T}

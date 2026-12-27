@@ -1,2 +1,10 @@
 .ind-row .flow-nodata-tip.dv-note{color:var(--text-3);margin-left:2px}
 .ind-row .dv-note b{font-weight:600}
+.ind-keys-box{position:absolute;left:var(--ax-l,94px);z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:1px 12px;width:fit-content;max-height:34px;overflow:hidden;padding:1px 6px 1px 0;border-radius:4px;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--text-2);font-size:11px;line-height:16px;pointer-events:none}
+.ind-keys-box[hidden]{display:none}
+.ind-keys-box span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.ind-keys-box i{width:10px;height:10px;border-radius:2px;flex:none}
+.ind-keys-box button{position:relative;width:16px;height:16px;padding:0;border:0;background:none;color:var(--text-3);font-size:13px;line-height:16px;cursor:pointer;pointer-events:auto}
+.ind-keys-box button::before{content:'';position:absolute;inset:-4px}
+.ind-keys-box button:hover{color:var(--text)}
+@media (pointer:coarse){.ind-keys-box button::before{inset:-14px}}

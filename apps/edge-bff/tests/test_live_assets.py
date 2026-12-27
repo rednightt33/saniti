@@ -333,7 +333,8 @@ def contract(two_redis, monkeypatch):
 def test_a_coins_contract_has_the_columns_of_its_files(settings, store, contract):
     assets, now = contract
     files, live = named('asset-publisher/derivatives.py', 'COLUMNS')['COLUMNS'], list(live_prices.DERIVATIVES_COLUMNS)
-    assert files == [*live, 'tp']                          # the top traders come from Binance's daily files only: last, so a live row keeps its places
+    # the top traders come from Binance's daily files only, and who opened and closed is read from the live rows by the page itself: last, so a live row keeps its places
+    assert files == [*live, 'xl', 'xs', 'yl', 'ys', 'tl', 'ts', 'el', 'es']
     page = (APPS / 'edge-bff/terminal/src/data/derivatives.ts').read_text()                # and the page reads a live row by its place
     assert re.findall(r"'(\w+)'", re.search(r'export const COLUMNS = \[(.*?)\]', page)[1]) == files[1:]
     assert (live_prices.DERIVATIVES_DAYS - 1) == named('asset-derivative-feed/worker.py', 'WINDOW_DAYS')['WINDOW_DAYS']
@@ -344,8 +345,8 @@ def test_a_coins_contract_has_the_columns_of_its_files(settings, store, contract
         r = ask(c, 'ticker=CRYPTO:BTC')
         assert r.status_code == 200 and r.headers['cache-control'] == 'no-store', r.text
         body = r.json()
-        assert body['rows'] == [[now - 720, 11, 20, 200, -10, -90, 5000, 1.5, 0.0001, 2, 3], [now - 420, 11, 20, 200, None, None, 5001, 1.5, 0.0001, 2, 3],
-                                [now - 120, 11, 20, 200, None, None, 5002, 1.5, 0.0001, 2, 3]]
+        assert body['rows'] == [[now - 720, 11, 20, 200, -10, -90, 5000, 1.5, 0.0001, 2, 3, None, 1100, 550], [now - 420, 11, 20, 200, None, None, 5001, 1.5, 0.0001, 2, 3, None, 1100, None],
+                                [now - 120, 11, 20, 200, None, None, 5002, 1.5, 0.0001, 2, 3, None, 1100, None]]
         assert body['paid'] == {'t': [D0 - 28800, D0], 'rate': [-0.0001, 0.0002]} and body['at'] == now - 3 and body['poll_s'] == 10
         assert [row[0] for row in ask(c, f'ticker=CRYPTO:BTC&since={now - 200}').json()['rows']] == [now - 420, now - 120]
         assert ask(c, 'ticker=CRYPTO:ETH').json()['rows'] == []                        # a coin without a contract
