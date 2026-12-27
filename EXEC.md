@@ -31177,6 +31177,7 @@ are right. The next listings it will serve: WANG (planned 2027-01-11) and RAIN (
 | 8 | N2 and N3, WSKT | the tool's guard corrected (ERRORS M1466: the two answers differ by a fraction of a share), then the write (`012ccffc`), Feature 01 by its worker, Feature 04 by the job (`3875469c`) | 1,290 rows each, every close equal, the queue 910 DONE | Railway started one job without the database's address (it ended at its first line, nothing written): a start is repeated until the job's own first line is there |
 | 9 | Market cap, sector | `m3_history_job.py` for WSKT (`ffa15c28`); `verification/sector_analysis/db/backfill/backfill_job.py` from the first listing day (dry run, then written) | WSKT 1,290 rows; sector figures of 9 to 23 December, 0 differences | the sector figures of a new stock's first days are not worked out by the daily run: this job is a step of the procedure |
 | 10 | N5, loader | stockbit-updater uploaded with the fill (`3d865de1`, from `0f1c2ba1c`; the user 2026-12-27: "Pasang pembaruan broker") | SUCCESS, no round started | needed once: from now on a code added to the stock list with its prices gets its missing broker rows (90 days back) at the next round by itself |
+| 11 | N5, the round | the user pressed Run Now (`75a363d8`, 2026-12-27 06:33 UTC, token to 17:49 UTC) | the plan names the 11 dates and only the three codes (BUAT 11, ANDA 7, WSKT 1), no new date | running when written |
 
 **When each page shows a new stock** (the user 2026-12-27: "kapan kira-kira 3 ticker ini bisa diakses di terminal, screener, broker PNL, leaderboard, dan lain sebagainya? dokumenkamu sudah mengcater ini kan?"; read in
 `apps/terminal-publisher`, 2026-12-27). Runs of the publisher: 07:00 to 08:30 and 19:00, 19:30 WIB every day, and by itself after a finished price run or broker round.
@@ -31191,8 +31192,8 @@ are right. The next listings it will serve: WANG (planned 2027-01-11) and RAIN (
 | Pattern Scan | when the stock has enough candles | none |
 | Live price | the next trading day, the list is read at 08:30 WIB | none |
 | Intraday (5m to 4h) | the loader at 17:30 WIB of the next trading day, then the publisher | none |
-| Trade Flow | none until UD640 | none |
+| Trade Flow (lab: the admin on the beta) | the same run, for the dates `IDX_Stock_Flow_Daily` holds: it was loaded for every code of the exchange, so BUAT (11 dates), ANDA (7) and WSKT (1) are in it to 23 December. New dates wait for the daily step (UD640) | none |
 
 So the broker fill belongs in an ordinary round that also brings a new trading day: then only a returning stock's older years are left to publish by hand.
 
-**Left after 2026-12-27.** N4 (intraday, Monday's 17:30 WIB run), N5 (a token and one round; the loader is uploaded), N6 (the first publication 27 December 19:00 WIB for prices; after the round, `broker-range` for the three where the table above asks for it, and the Overview's manual mode for the IHSG's flow of 9 to 18 December), N7 (UD667's second question). Trade Flow (`IDX_Stock_Flow_Daily`) has no daily process yet (UD640), so the three have none until it does.
+**Left after 2026-12-27.** N4 (intraday, Monday's 17:30 WIB run), N5 (a token and one round; the loader is uploaded), N6 (the first publication 27 December 19:00 WIB for prices; after the round, `broker-range` for the three where the table above asks for it, and the Overview's manual mode for the IHSG's flow of 9 to 18 December), N7 (UD667's second question). Trade Flow has no daily process yet for any stock (UD640): its dates end on 23 December.
