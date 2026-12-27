@@ -291,7 +291,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Sector Analysis: cek 3 Breadth (5 agen Sonnet medium, 28 Nov 2026) | EXEC-SECTOR-ANALYSIS | 2 | 2 | 0 | 0 | 0 | 0 |
 | EDGE lintas halaman: cek 3 (5 agen Sonnet medium, 28 Nov 2026) | EXEC-RADAR-VIEW | 7 | 7 | 0 | 0 | 0 | 0 |
 | Radar dan Sector: screenshot user sesudah cek 3 (28 Nov 2026) | EXEC-RADAR-VIEW, EXEC-SECTOR-ANALYSIS | 6 | 6 | 0 | 0 | 0 | 0 |
-| Operasi: skrip restart Postgres (ERRORS M584) | EXEC-CORP-ACTION, EXEC-NEW-LISTINGS | 2 | 1 | 0 | 1 | 0 | 0 |
+| Operasi: skrip restart Postgres (ERRORS M584) | EXEC-CORP-ACTION, EXEC-NEW-LISTINGS | 2 | 1 | 1 | 0 | 0 | 0 |
 | EDGE: halaman Corporate Actions dan CI (ERRORS M585) | EXEC-CORP-ACTION | 1 | 1 | 0 | 0 | 0 | 0 |
 | Corporate Actions: tampilan (ca-check1 V) | EXEC-CORP-ACTION | 13 | 13 | 0 | 0 | 0 | 0 |
 | Corporate Actions: interaksi (ca-check1 I) | EXEC-CORP-ACTION | 20 | 20 | 0 | 0 | 0 | 0 |
@@ -580,7 +580,7 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Cek 25 Des: Visual dan interaksi semua indikator Terminal | EXEC-TRADE-FLOW-IND | 65 | 65 | 0 | 0 | 0 | 0 |
 | Chart patterns: continuation (the pause after a pole) | EXEC-CHART-PATTERNS | 2 | 2 | 0 | 0 | 0 | 0 |
 | Chart patterns: the engine | EXEC-CHART-PATTERNS | 1 | 1 | 0 | 0 | 0 | 0 |
-| Terminal | EXEC-CRYPTO-PAGES, EXEC-RP-LOOK-2 | 3 | 0 | 0 | 2 | 1 | 0 |
+| Terminal | EXEC-CRYPTO-PAGES, EXEC-RP-LOOK-2 | 3 | 0 | 2 | 0 | 1 | 0 |
 | terminal-api dan publisher | EXEC-CRYPTO-PAGES | 1 | 1 | 0 | 0 | 0 | 0 |
 | Dokumen dan CI | EXEC-CRYPTO-PAGES | 2 | 2 | 0 | 0 | 0 | 0 |
 | Terminal: Loaders empat tab, Broker Inventory, Radar Day N (UD658) | EXEC-REFINE-23DEC | 4 | 4 | 0 | 0 | 0 | 0 |
@@ -611,11 +611,11 @@ branch (belum di-deploy), bukan kode (catatan saja), tanpa commit (tidak ada com
 | Data: saham baru (IPO) dan data brokernya | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Data: alat riwayat harga | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
 | Data: pencarian tanggal putaran Stockbit | EXEC-STOCKBIT-DAILY-SPEED | 1 | 1 | 0 | 0 | 0 | 0 |
-| Data dan tanggal: audit 27 Desember | EXEC-NEW-LISTINGS | 14 | 13 | 0 | 1 | 0 | 0 |
+| Data dan tanggal: audit 27 Desember | EXEC-NEW-LISTINGS | 14 | 13 | 1 | 0 | 0 | 0 |
 | Kecepatan muat untuk pengunjung dan Free | EXEC-LIVE-PARITY | 1 | 1 | 0 | 0 | 0 | 0 |
 | Situs live setara beta | EXEC-LIVE-PARITY | 6 | 5 | 1 | 0 | 0 | 0 |
 | Screener baru: tabel | EXEC-NEW-LISTINGS | 1 | 1 | 0 | 0 | 0 | 0 |
-| Data: harga harian | EXEC-NEW-LISTINGS | 1 | 0 | 0 | 1 | 0 | 0 |
+| Data: harga harian | EXEC-NEW-LISTINGS | 1 | 0 | 1 | 0 | 0 | 0 |
 
 2 item sudah dua ronde diuji ulang. Aturan 8 membolehkan paling banyak dua ronde, lalu sisanya masuk
 register keputusan; uji berikutnya hanya dengan keputusan user:
@@ -998,7 +998,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M584` | The Postgres restart check refused on every run once a service of another environment existed | `f0390901` | live | M584 | 0 |
-| `errors/M1501` | Jobs on the shared runner cut or started without their database address | `a4d9bb6ff`, `629e7a242` | branch | M1501 | 0 |
+| `errors/M1501` | Jobs on the shared runner cut or started without their database address | `a4d9bb6ff`, `629e7a242` | beta | M1501 | 0 |
 
 ### EDGE: halaman Corporate Actions dan CI (ERRORS M585) (1)
 
@@ -3372,8 +3372,8 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
 | `errors/M1157` | The Terminal's look check failed on a page that draws right (three lines) | `5aee3e20d` | bukan kode | M1157 | 0 |
-| `errors/M1500` | Net Flow Streak as Strip, Cells or Blocks on an intraday chart | `cb61bcaf3` | branch | M1500 | 0 |
-| `errors/M1503` | Net Flow Streak as Cells: the tallest columns behind the title row's boxes | `2441d29e4` | branch | M1503 | 0 |
+| `errors/M1500` | Net Flow Streak as Strip, Cells or Blocks on an intraday chart | `cb61bcaf3` | beta | M1500 | 0 |
+| `errors/M1503` | Net Flow Streak as Cells: the tallest columns behind the title row's boxes | `2441d29e4` | beta | M1503 | 0 |
 
 ### terminal-api dan publisher (1)
 
@@ -3629,7 +3629,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `agents_20261227-data-r1/A1-2` | Feature 02's update rule says no worker refreshes it | `c0748fd8c` | live | M1475 | 0 |
 | `agents_20261227-data-r1/A5-2` | Foreign net 5D, 1M, 3M and 20D count the stock's own broker sessions and nothing says so | `c0748fd8c` | live | M1476 | 0 |
 | `agents_20261227-data-r1/A5-3` | Pattern Scan's 'Last screen' is in the browser's time without a zone | `c0748fd8c` | live | M1476 | 0 |
-| `agents_20261227-data-r1/A2-2` | Intraday candles on a wrong price basis around splits | `956b76b93`, `7279416e2` | branch | M1477 | 0 |
+| `agents_20261227-data-r1/A2-2` | Intraday candles on a wrong price basis around splits | `956b76b93`, `7279416e2` | beta | M1477 | 0 |
 | `agents_20261227-data-r1/A4-1` | WSKT's 2023 foreign money is shown as current on the Watchlist and in the Overview's file | `fd0e52fe7` | live | M1478 | 0 |
 | `agents_20261227-data-r1/A4-2` | Both Screeners show WSKT's 2023 liquidity with no note | `fd0e52fe7` | live | M1478 | 0 |
 | `agents_20261227-data-r1/A5-1` | Pattern Scan will show WSKT's 2022 and 2023 patterns as current | `fd0e52fe7` | live | M1478 | 0 |
@@ -3661,7 +3661,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 
 | Kunci | Temuan | Commit perbaikan | Berjalan di | ERRORS | Ronde uji ulang sebelumnya |
 |---|---|---|---|---|---|
-| `errors/M1502` | Seventeen daily candles adjusted twice before an ex date | `d77ef649a` | branch | M1502 | 0 |
+| `errors/M1502` | Seventeen daily candles adjusted twice before an ex date | `d77ef649a` | beta | M1502 | 0 |
 
 ## Hitungan per status
 

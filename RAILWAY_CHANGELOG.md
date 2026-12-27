@@ -1,5 +1,15 @@
 # Railway changelog
 
+## 2026-12-27 — UD673: the daily candle check, and Net Flow Streak's forms on intraday charts (ERRORS M1500, M1502, M1503); the beta (`edge-bff` `04b0bf80`) on `bc140bce9`, `telegram-monitor` `a479f75b`, `terminal-publisher` `b91ee81c`
+
+- **The user's word (2026-12-27):** "Ok", to "Boleh saya pasang perbaikan Net Flow Streak ke beta dan pengecekan candle harian ke layanan penerbit data dan Telegram sekarang?", asked with what moves, that both services serve the live site too, that its look does not change, and the red Backtest test of another session on `main`.
+- **Sync (14:29 to 14:31 UTC):** `origin/main` `3507338e1` held whole by the branch; the beta ran `204d350bf` (`edge-bff` `1e023aa8`), the live site `5827ebeaf`; nothing WAITING or BUILDING.
+- **1. `main` `3507338e1` → `bc140bce9`** (fast-forward, 14:31 UTC): **`edge-bff` `04b0bf80`** SUCCESS (`/version` `bc140bce9`), **`telegram-monitor` `a479f75b`** SUCCESS.
+- **2. terminal-publisher `b91ee81c`** (CLI upload of `bc140bce9`; it was `a09bcefb`) SUCCESS. Run Now 14:33 to 14:38 UTC on it: done, no failed family, no file to write (no price changed since the run of 14:00), 48 intraday series on their daily scale. The daily check itself works on stocks whose price files change: its first run is that of Monday 28 December, 19:00 WIB (a reading is set for 20:25 WIB).
+- **Read back:** the Terminal's script and style the beta serves are byte for byte the build that was tested; `strip_intraday_check.mjs` passes on them (1H, 4H, D; every form). Not read back: the page as the signed-in admin.
+- **What the live site sees:** its data as before; Net Flow Streak as Strip, Cells or Blocks stays wrong there on 5M to 4H until `live` moves.
+- **Rollback:** redeploy `1e023aa8` (edge-bff) and `a09bcefb` (terminal-publisher); the newer telegram-monitor also reads the older message.
+
 ## 2026-12-27 — EXEC-LIVE-PARITY stage 5: the live site as the beta (`edge-bff-live` `f16c9be9`, `terminal-api-live` `c1ca3298`) on `5827ebeaf`; alert-worker `b403bd72`, broker-pnl-worker `5f8eb033`
 
 - **The user's words (2026-12-27):** "Mulai pasang ke live", to "Boleh saya mulai memasang ke situs live dengan urutan ini?", asked with the five steps, what is needed of the user, the $5 a month of the engine's copy, the two things that stay different and that the market is closed until Monday.

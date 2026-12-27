@@ -61602,7 +61602,7 @@
    "recheck": [],
    "tested_out_by": "",
    "status": "waiting",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "execution": "EXEC-NEW-LISTINGS",
    "area": "Data dan tanggal: audit 27 Desember",
    "fix_commits": [
@@ -62177,7 +62177,7 @@
    "errors": [
     "M1502"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "d77ef649a"
    ],
@@ -62202,7 +62202,7 @@
    "errors": [
     "M1500"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "cb61bcaf3"
    ],
@@ -62227,7 +62227,7 @@
    "errors": [
     "M1501"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "a4d9bb6ff",
     "629e7a242"
@@ -62253,7 +62253,7 @@
    "errors": [
     "M1503"
    ],
-   "runs_on": "branch",
+   "runs_on": "beta",
    "fix_commits": [
     "2441d29e4"
    ],
