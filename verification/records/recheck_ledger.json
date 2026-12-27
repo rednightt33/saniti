@@ -62136,6 +62136,31 @@
    "author_test": "By its author only: test_derivatives.py (3 more), test_publisher.py (1 more); in the load 435,286 figures against their 5 minutes, none differs; BTC's published 1D and 1H files against TradingView read again, none of 31,739 differs.",
    "recheck_action": "",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1497"
+  },
+  {
+   "key": "errors/M1499",
+   "finding_id": "M1499",
+   "title": "Seventeen daily candles adjusted twice before an ex date",
+   "from": "fix",
+   "status": "waiting",
+   "area": "Data: harga harian",
+   "execution": "EXEC-NEW-LISTINGS",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "errors": [
+    "M1499"
+   ],
+   "runs_on": "branch",
+   "fix_commits": [
+    "d77ef649a"
+   ],
+   "finding": "ERRORS M1499 symptom: PUDP closes 200, 100, 200 around 28 June 2024 (Return 1D -50%, +119%); 17 daily candles of 12 stocks a factor too low.",
+   "fix_note": "daily_scale_job.py (17 candles written), publisher price_scale.py and daily_scale, telegram_monitor.py",
+   "recheck_action": "For each written day compare the close with the sessions beside it and with the brokers' average price; run price_scale.twice on the stored figures of a year; look for a day the rule misses (the last session before an ex date, a stock on the call-auction board).",
+   "author_test": "By its author only: test_daily_scale_job.py, test_price_scale.py, test_publisher.py, test_telegram_monitor.py; the rule over every figure since September 2023; the 17 days read back",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1499"
   }
  ]
 }

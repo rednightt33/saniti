@@ -376,8 +376,9 @@ dengan faktor yang diukur publisher per aksi (blok `basis` berkas events, ERRORS
 - Badge di Screener dan Backtest (EXEC-PRICE-DISTORTION, satu aturan `apps/edge-bff/screener/src/core/pricecheck.ts`):
   saham yang lompatan harga di tanggal ex-nya masih ada di riwayat tersimpan mendapat badge "Price break" di baris
   Screener dan di trade Backtest yang membacanya, di tanggal berapa pun; sesudah tarik ulang (C2) badge itu hilang
-  sendiri. Badge "Price anomaly" (gerak sehari lebih dari 35 % tanpa aksi tercatat, misalnya WGSH 2026-03-31) tidak
-  hilang dengan tarik ulang bila TradingView menyimpan bar yang sama (UD45: badge tetap, data apa adanya). Tidak ada
+  sendiri. Badge "Price anomaly" (gerak sehari lebih dari 35 % tanpa aksi tercatat) tidak
+  hilang dengan tarik ulang bila TradingView menyimpan bar yang sama (UD45: badge tetap, data apa adanya; sejak 2026-12-27
+  dikecualikan untuk candle yang terbukti disesuaikan dua kali, langkah 1b, misalnya WGSH 2026-03-31). Tidak ada
   saham yang disembunyikan: kedua chip penyembunyi mati kecuali user menyalakannya.
 - Pesan Telegram yang sama juga memuat bagian "Patahan harga" (ERRORS M668, user 2026-12-11: "60 bar, gabung saja
   dengan pesan telegram Basis harga lawan data broker"). Setiap hari `idx-price-cron` mencocokkan 60 bar terakhir
@@ -406,6 +407,16 @@ yang sedang jalan di cron (`origin/main`), bukan dari branch kerja.
    - Satu hari boleh berasio lain (`six_odd_day`): candle harian TradingView hari itu disesuaikan dua kali, sedangkan
      bar intraday-nya tidak. Hari itu ditulis dari candle tersimpan ÷ rasio utama (aturan M313, user 2026-10-31).
      Contoh 2026-12-11: PSSI 2026-11-02 dan BMAS 2026-11-18. Laporkan hari seperti ini ke user.
+   **1b. Candle harian yang disesuaikan dua kali** (ERRORS M1499, UD672, user 2026-12-27). Satu atau beberapa hari sebelum
+   tanggal ex, TradingView kadang memasang faktor aksi dua kali pada harga dan volume satu hari (PUDP 28 Juni 2024: 200, 100,
+   200). Tarik ulang mengembalikan kesalahannya. Telegram harian menyebutnya "candle harian salah skala" beserta pengalinya
+   (`apps/terminal-publisher/price_scale.py`: volume candle ÷ lot bursa hari itu melompat sendirian).
+   - Job: `verification/price_gap_0917/jobs/daily_scale_job.py`, params `{"days": [["PUDP", "2024-06-28"], ...], "dry_run": ...,
+     "snapshot_id": "<uuid baru>"}`; extras `verification/price_gap_0917/jobs/intraday_job.py`, `price_update.py`, `recovery_window.py`,
+     `requirements.txt` idx-price-cron. Hanya untuk hari yang disetujui user.
+   - Sebuah hari hanya ditulis bila dua sumber terpisah memberi faktor yang sama: candle intraday-nya dan volume terhadap lot
+     bursa. Harga dan kapitalisasi dikali faktor, volume dibagi; baris lama masuk arsip.
+   - Sesudahnya langkah 3 sampai 5 di bawah, dengan angka sektor mulai dari hari pasar sebelum hari pertama yang ditulis.
 2. **Bar intraday** (5m, 15m, 1h, 4h; `verification/price_gap_0917/jobs/intraday_job.py`, params `{"tickers": [kode],
    "timeframes": ["5m","15m","1h","4h"], "dry_run": ..., "features": true}`; extras `price_update.py`,
    `intraday_update.py`, `intraday_features.py`, folder `features/feature04` dan sebuah `requirements.txt` berisi paket
