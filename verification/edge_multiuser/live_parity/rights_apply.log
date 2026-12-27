@@ -1,0 +1,10 @@
+Starting Container
+OUT {"q": "capabilities_new", "ms": 2, "part": 0, "rows": [["pattern_scan.teaser", "flag"], ["screener2.change_filters", "flag"], ["screener2.conditions", "limit"], ["screener2.example", "flag"], ["screener2.rows", "limit"], ["screener2.run_presets", "flag"]]}
+OUT {"q": "capabilities_new", "ms": 2, "part": 1, "rows": [["screener2.saved_screens", "limit"], ["screener2.teaser", "flag"], ["screener2.view", "flag"]]}
+JOB_DONE MIGRATION APPLY
+JOB_EXIT 0
+JOB_DECLARED db_long_job
+MIG APPLY 20261227_060_edge_bff_screener2_rights.sql sha256=2546c9e70185a07cbe165138a1f35708a996baeb955a333f7317e675d34717b7
+MIG APPLY 20261227_070_edge_bff_paid_opens_every_page.sql sha256=e984cb06b7ffcb475f0376bff3e94163611819ec031b844421d810d052823848
+OUT {"q": "plan_tabs", "ms": 1, "part": 0, "rows": [["free", "alerts.teaser=true broker_pnl.teaser=true leaderboard.teaser=true pattern_scan.teaser=true screener2.example=true"], ["guest", "alerts.teaser=true broker_pnl.teaser=true leaderboard.teaser=true pattern_scan.teaser=true screener2.example=true"], ["paid", "alerts.view=true broker_pnl.criterion={\"stages\": [\"released\"]} broker_pnl.view=true leaderboard.view=true pattern_scan.view=true screener2.change_filters=true screener2.conditions=20 screener2.run_presets=true screener2.saved_screens=50 screener2.view=true"]]}
+OUT {"q": "test_accounts_by_plan", "ms": 5, "part": 0, "rows": []}

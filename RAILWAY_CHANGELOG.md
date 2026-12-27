@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-LIVE-PARITY stage 5: the live site as the beta (`edge-bff-live` `f16c9be9`, `terminal-api-live` `c1ca3298`) on `5827ebeaf`; alert-worker `b403bd72`, broker-pnl-worker `5f8eb033`
+
+- **The user's words (2026-12-27):** "Mulai pasang ke live", to "Boleh saya mulai memasang ke situs live dengan urutan ini?", asked with the five steps, what is needed of the user, the $5 a month of the engine's copy, the two things that stay different and that the market is closed until Monday.
+- **Sync (13:12 UTC):** the branch held all of `origin/main`; the beta ran `b0aa5b3c9`, the live site `6c739f7f`; nothing WAITING or BUILDING.
+- **1. The beta first.** `main` `c838494d6` → `5827ebeaf` (fast-forward): **`edge-bff` `93a400af`** SUCCESS. CLI uploads of the same commit: **broker-pnl-worker `5f8eb033`** SUCCESS (it was `1f43bf5c`), **alert-worker `b403bd72`** SUCCESS (it was `e8eead8b` of 24 December); it read the beta's one alert and its bars at once.
+- **2. Variables without a deployment** (`engine_lock.py --fill sites --apply`): on `terminal-api-live` the references `TERMINAL_SERVICE_KEY_ALERT_WORKER`, `_BROKER_PNL_WORKER`, `_SCREENER_TABLE`, `_SCREENER_WORKER`; on `edge-bff-live` the addresses and keys (references) of the four engines. `TELEGRAM_ALERT_BOT_TOKEN` empty there until the beta has a bot of its own; its value waits as `TELEGRAM_ALERT_BOT_TOKEN_PARKED`.
+- **3. `live` `6c739f7f` → `5827ebeaf`** (fast-forward, 13:17 UTC). No deployment began within two minutes (ERRORS M817 again): asked for at the pushed commit (`serviceInstanceDeployV2`): **`edge-bff-live` `f16c9be9`** SUCCESS 13:20 (it was `1f9f86e7`; `/version` `5827ebeaf`), **`terminal-api-live` `c1ca3298`** SUCCESS. Then the two migrations (DATABASE_CHANGELOG 2026-12-27).
+- **Read back from outside:** `http_smoke.py`: 139 routes, 67 of the beta alone 404, 72 gated 401, none unexpected; registration closed; every example of the live site's tabs with its files. In a browser (`verification/edge_multiuser/live_parity/pages_check.cjs`): Paid opens the eleven pages, each with its figures; Free sees five examples, the Terminal on BBCA and five locked pages; a visitor the same with "Sign in". No Backtest, Monitor, Admin or current Screener for anyone.
+- **Found:** `edge-bff-live` logs one line at every visitor's request (ERRORS M1499); put right on the branch, goes with the next move of `live`.
+- **`screener-table-beta`** made (service `d8786e38`, a volume of its own, 4 GB; the beta's copy while the AI Screener is built): `57354dc0` SUCCESS, an upload of the same code.
+- **Rollback:** `live` back to `6c739f7f` (`--force-with-lease`), and the rollback block of migration `_070` with it: the older code would open Broker P&L to Paid.
+
 ## 2026-12-27 — UD938, ERRORS M1484 to M1486 and M1498: the AI Screener's search history, the days of its data behind a "!", no page head; `screener-table` `ba903dae`, the beta (`edge-bff` `49334b5a`) on `b0aa5b3c9`
 
 - **The user's words (2026-12-27):** "Pasang ke beta", to "Mau saya pasang semuanya ke beta sekarang?", asked with what moves (one new table, the Screener's service, the beta's EDGE), the earlier fixes that go with it, and that the live site does not change.
