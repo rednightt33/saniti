@@ -180,7 +180,7 @@ From the user's decisions (DECIDED 2026-10-28, `EXEC.md` EXEC-SCREENER) and the 
    `tests/core/pricecheck.test.ts`, `tests/core/lookback.test.ts` "PRICE_BREAK_IN_LOOKBACK at the edge of each lookback".
    - **Flow cells (D-5; the user 2026-11-24: "berikut juga untuk cell flownya?", yes).** A flow cell is marked only when
      its output reads what is distorted, a fact the registry generator derives per output by its basis probe
-     (`apps/edge-bff/screener/scripts/build-screener-registry.mjs:1337` `basisReads`, section 1.10): `reads` the broker
+     (`apps/edge-bff/screener/scripts/build-screener-registry.mjs:1339` `basisReads`, section 1.10): `reads` the broker
      lots, the close, the volume. Over the sessions it reads (`apps/edge-bff/screener/src/core/condition.ts:670`
      `flowStart`: its `flowDepth` plus the test's `within`, ending at the evaluated candle, or from the loaded window's
      start when `reads_from` is `window_start`; a window test adds its own sessions), it carries
@@ -595,7 +595,7 @@ with K - 1 it rose 1.6 times.
 | Series LRU (custom parameters) and the pinned tails | `seriesKey` (`metrics.ts:348`) per ticker | one share of `SCREENER_CACHE_BYTES` per compute thread; pinned tails not counted | `metrics.ts:355` `SeriesCache`, `snapshot.ts:666-678` `SeriesCache` |
 | One request's views | ticker | `CALC_KEEP` 256 tickers hold a `Calc` (released on eviction) | `run.ts:645` `CALC_KEEP`, `:661` `screenEnv` |
 | Disk cache of the files | sha256 | `SCREENER_CACHE_DIR_BYTES` in `SCREENER_CACHE_DIR` (the container's disk, no volume) | `TerminalClient` `DiskCache` |
-| Catalog and universe documents | the publication and its outcome | one each | `apps/screener-worker/src/catalog.ts:153-173` `catalogDoc` (JSON, gzip level 9, `ETag` = sha256 of the JSON bytes) |
+| Catalog and universe documents | the publication and its outcome | one each | `apps/screener-worker/src/catalog.ts:154-174` `catalogDoc` (JSON, gzip level 9, `ETag` = sha256 of the JSON bytes) |
 
 `SCREENER_CACHE_BYTES` is split K + 1 ways (`apps/screener-worker/src/config.ts:136` `cacheShare`). Every cache is dropped with its snapshot.
 Two owners with one definition share one computation byte for byte (test `tests/server.test.ts` "the result cache: two
@@ -615,7 +615,7 @@ window and refused after it ...".
 Header `x-screener-worker-key` (at least 32 characters, compared in constant time, `server.ts:181-185` `sameKey`) on every route
 except `/health` and `/ready`; `x-screener-owner` (16 hex: the first 16 of HMAC-SHA256(`SCREENER_WORKER_KEY`,
 `owner_key`) computed by edge-bff) selects the owner's lane and budget (`server.ts:542-547` `ownerOf`). Routes (`server.ts` header
-`:5-16` `WorkerHealth`, `contract.ts:800` `WORKER_ROUTES`): `GET /health` (versions, `published_at`, `snapshot_age_seconds`, refresh
+`:5-16` `WorkerHealth`, `contract.ts:799` `WORKER_ROUTES`): `GET /health` (versions, `published_at`, `snapshot_age_seconds`, refresh
 state), `GET /ready` (200 only with a loaded snapshot, else 503 `SCREENER_NOT_READY` with `Retry-After`: the Railway
 healthcheck), `GET /v1/catalog` and `/v1/universe` (`ETag`, `304`), `POST /v1/run`, `/v1/preview`, `/v1/counts` (gzip
 with `ETag`), `POST /v1/validate` (`{valid, definition_hash, normalized, versions}`; `versions` is additive,
@@ -914,7 +914,7 @@ set; `REQUIRES_DATA` when `requires.file` is not in the publication's `state.jso
 not a file the worker reads (below); else `AVAILABLE`. Columns are checked only against an index entry that lists them,
 and the entries terminal-api serves carry no column list, so today only the file name is checked. `NOT_APPLICABLE` is
 per ticker, from `applies_to`. The worker takes the map at each swap (`apps/screener-worker/src/server.ts:377` `metricAvailability`,
-`apps/screener-worker/src/catalog.ts:42-42` `metricAvailability`, with the names of the files the snapshot was built
+`apps/screener-worker/src/catalog.ts:43-43` `metricAvailability`, with the names of the files the snapshot was built
 from) and again, by the same rule, at a skip-unchanged advance from that publication's index (`server.ts:406` `metricAvailability`).
 Tests: `tests/core/catalog.test.ts` "derives availability from the published index: flow needs its files, technical
 metrics need none, a decision wins" and "counts a published file only when the reader reads it". Nothing is enumerated
@@ -1014,7 +1014,7 @@ Every byte cache is keyed by content or by version, so a new publication never s
 
 Every worker limit is an environment variable **with no default**: the service does not start without it (backtest
 worker convention; `apps/screener-worker/src/config.ts`). Each limit is published in the catalog's `limits[]` with its
-rule, one right and one wrong example generated from the value (`apps/screener-worker/src/catalog.ts:73-112`
+rule, one right and one wrong example generated from the value (`apps/screener-worker/src/catalog.ts:74-113`
 `limitEntries`; AGENTS.md "Gates and evidence"), and the page words every refusal from that entry. The proposed dev
 values below are LOCAL (`BENCHMARK_LOCAL.md` section 8) unless marked; the worker README "Configuration" has every
 variable.
@@ -1194,7 +1194,7 @@ Notes: "no" for terminal-api rests on `/xsection` validating names against the i
 service that reads `/xsection` needs its name in `XSECTION_SERVICES` (`apps/terminal-api/app/main.py:90`). "A wire kind
 the first time" means the first macro series needs one new reference kind in `contract.ts` `MetricRef` and in
 `apps/edge-bff/screener/src/core/catalog.ts:263` `KINDS` (worked example 2.13); a fundamental or a universe attribute is `kind: 'universe'`, read from a
-field of the worker's universe row (`condition.ts:321-335` `universeSpec`; `apps/edge-bff/screener/src/core/contract.ts:743-752` `UniverseRow`), so
+field of the worker's universe row (`condition.ts:321-335` `universeSpec`; `apps/edge-bff/screener/src/core/contract.ts:742-751` `UniverseRow`), so
 it needs no new kind (2.14). "File list" means the worker's list of files it reads (today `PHASE1_FILES`,
 `apps/screener-worker/src/snapshot.ts:87`): a file outside it is never downloaded, never enters the skip-unchanged rule
 or `sid`, and its metrics show `REQUIRES_DATA` whatever the index names (section 1.11). The one exception is the
@@ -1596,7 +1596,7 @@ release; it touches files protected during the Screener build.
 
 **Step 1 — formula and registry (release branch).**
 - `apps/edge-bff/terminal/src/calc/indicators.ts`: `F.ichimoku` built with `def(...)` and `DEFAULTS.ichimoku`. Length
-  parameters named so that `LENGTH_KEYS` (`indicators.ts:312`) floors them, or typed integer.
+  parameters named so that `LENGTH_KEYS` (`indicators.ts:310`) floors them, or typed integer.
 - `apps/edge-bff/terminal/src/data/indRegistry.json`: the I54 row (`id`, `cat`, `name`, `key`, `req: "HLC"`, `outs`,
   `params` with `def`, `min`, `step`, the display fields the Terminal reads). The Terminal's indicator list and the
   Backtest page read this file (`apps/edge-bff/terminal/src/main.ts:87` `IND_REG`, `apps/edge-bff/backtest/src/reg.ts:5` `IND_REG`), so both
@@ -1872,7 +1872,7 @@ on only when every leg is available.
 
 | What | File |
 |---|---|
-| Indicator formulas and defaults | `apps/edge-bff/terminal/src/calc/indicators.ts` (`DEFAULTS` `:288`, `F` `:368`) |
+| Indicator formulas and defaults | `apps/edge-bff/terminal/src/calc/indicators.ts` (`DEFAULTS` `:286`, `F` `:366`) |
 | Indicator registry (Terminal) | `apps/edge-bff/terminal/src/data/indRegistry.json` |
 | Backtest registry and its generator | `apps/edge-bff/backtest/src/core/backtest-registry.json`; `apps/backtest-worker/scripts/build-registry.mjs` |
 | Parameter contract, `Calc`, conditions | `apps/edge-bff/backtest/src/core/registry.ts` (`resolveParams` `:77`), `conditions.ts` |
