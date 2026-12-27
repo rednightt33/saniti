@@ -21,7 +21,7 @@ Reads candles from TradingView into Postgres-Assets (EXEC-ASSET-DOOR). A one-sho
 | `archive` | 1h, 30m, 15m and 5m older than TradingView gives, from the exchange's own public archive (below); no token |
 | `derivatives` | the perpetual contracts per hour, their funding, and the taker buy of the spot pairs, from Binance's archive (below); no token |
 | `derivatives_5m` | the same per 5 minutes, for coins whose hours are loaded (below); name them in `LOADER_ONLY`: all 322 would be about 35 GB |
-| `derivatives_long` | for coins whose 5 minutes are loaded: the running funding rate and the liquidations before them, per 15m, 30m, 1h, 4h and 1D (below) |
+| `derivatives_long` | for coins whose 5 minutes are loaded: the running funding rate and the liquidations before them, per 15m, 30m, 1h, 4h and 1D (below). A rate is carried over candles without one only while the settled rates in them equal it; no liquidation is 0 only where BTC had one within 6 hours; a run replaces what lies within the source's reach (ERRORS M1525). A second run needs a later `LOADER_CUTOFF` |
 | `derive` | builds 1W and 1M from 1D |
 | `crosscheck` | compares 1W and 1M of five assets with the source's own |
 | `quality` | counts bars per class, timeframe and day |

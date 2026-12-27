@@ -25642,6 +25642,60 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
+### M1521 — A candle known in part was shown as the whole candle: the futures figures of 27 December held the hours from 08:10 UTC alone (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 2 A2-1, agent 3 A3-1 and A3-2; fixed in `5b3fb56cb` and `14a80419f`, not deployed; tested by its author only)
+
+- **Symptom:** on the beta the daily (and 4-hour) candle of 27 December of CVD Futures, Taker Buy/Sell Futures and what is built on them summed 08:10 UTC onward (HYPE 09:05), for all 11 coins, under the day's name; Open Interest Flow said 0 for the hours before. Size on real data: BTC's 26 December is -392 coins, from 08:10 alone -517; HYPE -136,603 against -60,066. The file of the day would have carried it from 00:35 UTC to about 08:35.
+- **Verified root cause:** candles filled from TradingView have price and volume and no taker buy (the live service's start at 08:10 filled 980 of the day). `sum()` in SQL and `sumRows` on the page pass over an empty part. The live service's own hourly sum already left such an hour empty; the two display paths did not have the rule. The same with 5 minutes missing altogether, and with spot's.
+- **General class:** a sum over parts of which some are not known. It can meet every figure summed over time from a source with holes (macro, cross-asset volume, funding paid).
+- **Solution (permanent):** a sum with an unknown part is empty, in the files (`derivatives.py` KNOWN, FORCED, `wants_all`) and on the page (`sumRows`, `positions`, `Rows.lay`), and the legend says why ("A part of this candle is not known yet: Binance's file of the day comes the next morning"). A missing 5 minutes is a hole only after the last file read and only for a contract traded nearly every 5 minutes; else it had no trade. Long/Short Trap waits while more than 2 % of what open interest moved in its 3 days is of unknown side.
+- **Does not cover:** a coin traded so seldom that a hole looks like a quiet moment.
+- **Lesson:** a source that fills holes with fewer columns makes every sum over it partial. Each summing path needs the rule "all parts known, or nothing".
+
+### M1522 — A coin's change in EDGE's tab was of two days every morning from 07:00 to about 07:41 WIB (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 4 F1; fixed in `5b3fb56cb` and `14a80419f`, not deployed; tested by its author only)
+
+- **Symptom:** on a 5-minute to 4-hour chart, from 00:00 UTC until the files hold yesterday: BTC at 49,465.75 read -0.88 % (against 25 December), where +0.24 % (against 26 December) was right: the other sign.
+- **Verified root cause:** `app/tab.ts` took "the newest published daily close before today" however old. Between midnight and the publication that is the day before yesterday. On a daily chart the close was a copy made when the page was built.
+- **General class:** a "previous day" read as "the last row there is". Every change, gap and ratio to a previous period.
+- **Solution (permanent):** the close comes from the newest of the published days, the chart's own candles and the live bars; in a market open every day it must be of the day before, else no change is shown.
+- **Lesson:** a figure "since the previous X" checks that the row it reads is the previous X.
+
+### M1523 — Data that stood still under "Live" (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 2 A2-2 to A2-4, agent 4 F2, F3, F5, F6; fixed in `5b3fb56cb` and `14a80419f`, not deployed; tested by its author only)
+
+- **Symptom (five paths):** (1) the price badge said "Live" with every TradingView connection down, for the worker's heartbeat goes on; (2) the futures figures never said "late" while Binance was silent: the heartbeat's time was the service's own clock; (3) one group of contracts, or spot, could stand still unseen by the alarm while another was heard; (4) a live stream silent for minutes was not opened again; (5) a page asleep for three nights said "back after the next price update" for ever, and an hour half filled after an outage stayed so for up to 12 hours on an open page.
+- **Verified root cause:** each path asked "does the messenger live" and not "when was the source last heard"; and a page read again only the newest half hour, never what was corrected behind it.
+- **Solution (permanent):** the feed's heartbeat carries when Binance was last heard on its quietest connection, which the alarm follows too (spot 10 minutes later); edge-bff calls the asset worker absent with no socket open or nothing written for 90 seconds; the page opens a stream silent for 50 seconds again, asks the files again at most every 5 minutes while the live bars do not join, and asks for every live candle again every 10 minutes.
+- **Does not cover:** a single exchange of coins gone silent while the others speak (the badge shows the old time beside "Live"; Telegram tells it after 15 minutes).
+- **Lesson:** a heartbeat says when the source was last heard, not that the process lives.
+
+### M1524 — Futures & Spot Loaders read a period from other rows on other timeframes, and from the first row there is under the dates picked (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 5 F3, F6, F7, F8, F9 and a suspicion; fixed in `5b3fb56cb` and `14a80419f`, not deployed; tested by its author only)
+
+- **Symptom:** BTC, 1 November 2024 to 10 February 2025: longs 6.00B on a 1-hour chart (counted from 1 January, unsaid), 6.94B on a daily one; spot 2.98B on the daily, 7.44B on the 4-hour chart. HYPE from before its listing: spot 187M on D, 372M on 1h, with a note that hourly data did not reach back, which it did. A period of the running week had no marks on a weekly chart.
+- **Verified root cause:** the choice of rows asked only "is this an hour or less", and compared the start of the hourly file with the period's start instead of the contract's.
+- **Solution (permanent):** one chain on every timeframe: the chart's own rows under an hour, the hours, 4 hours, the days: the first that reaches the period's start or the contract's own beginning. The box says from when it counted, when longer candles were read, and from when spot is there. A card names the moment a position came in, not its candle's place.
+- **Lesson:** a fallback says so where the figure stands, and its condition is tested with an instrument younger than the period.
+
+### M1525 — A funding rate and a "none liquidated" that nobody had written down (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 1 A1 and A2, agent 2 (a suspicion); fixed in `5b3fb56cb` and `14a80419f`, not deployed; tested by its author only)
+
+- **Symptom:** XMR's running funding rate stood at +0.0100 % for 535 days (15 July 2020 to 31 December 2021), while Binance charged -0.49 % to +0.43 % a payment. Liquidations read 0 ("None") for every contract from 28 June 12:00 to 1 July 2025 16:00 UTC, with 0.34 to 4.8 billion dollars traded every 4 hours; also 25 to 31 October 2021 and 16 August 2023.
+- **Verified root cause:** TradingView writes a rate only when it changes and a liquidation only when there is one, so "no candle" was read as "the same" and "none", also where the source itself had stopped. Read back at the source: BTC, ETH and PEPE have the same single hole of 19 four-hour candles; XMR's rate has no candle for those 535 days.
+- **General class:** a sparse source: the absence of a row has two meanings.
+- **Solution (permanent):** a rate is carried only while the rates settled in between equal it; no liquidation means none only where Binance's busiest contract had one within 6 hours. Both in the loader (`told`, `dark`) and in the live service's fill. A run of LONG_CANDLES replaces what lies within its reach, emptied figures too.
+- **Needs:** one run of the loader's LONG_CANDLES for the 11 coins, then the files.
+- **Lesson:** for a sparse source name the witness that tells "nothing happened" from "nobody was looking".
+
+### M1526 — One day's file that Binance never publishes would have ended a coin's corrections for good (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 1 A3 and A5; fixed in `5b3fb56cb` and `14a80419f`, not deployed; tested by its author only)
+
+- **Symptom:** none yet. The live service reads Binance's day files in order and stops at one that is not there. XMR's readings of 17 December 2023 are in no file though the later days are.
+- **Solution (permanent):** after three days, and only when a later day has its files, the day is passed over and keeps what was heard live (`left_out` in the log). A contract that never had a funding file gets its first one.
+- **Lesson:** "wait for it" needs an end, and the end must not fire when the whole source is away.
+
+### M1527 — Words that said something else than the figure beside them (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 5 F1, F2, F4, F5, F10 to F16, agent 4 F4 and F7; fixed in `5b3fb56cb` and `14a80419f`, not deployed; tested by its author only)
+
+- **Symptom:** Open Interest in USDT with the change of coins beside it (BTC 21 December: "+5.23%" while the USDT figure fell 6.00 %; the other sign on about a fifth of the candles); Long/Short Trap: "Longs in at X, now +0.3%" where X is the mean of all recent longs and not of those trapped; "Sellers ahead, unusual" when selling was unusually weak; "unusual" for anything above an average; "Top traders follow a day later" on days of 2022 that never had them; "No data" for a warm-up; "30 days" on a weekly chart that read 20 weeks; a yearly funding rate halved after a settlement missing in Binance's file (HYPE 24 June: 5.5 % for 10.95 %); "Net buy" for selling absorbed; "Data through 20:00" of a candle that ends at midnight; a running price called "Close".
+- **Verified root cause:** the sentences were written for the default setting and the usual candle; other units, references, timeframes and gaps were not read.
+- **Solution (permanent):** each says what its figure is in every setting; the change is of the figure beside it; the files carry the hours a settled rate covers (`paid.h`, form 4).
+- **Lesson:** read every sentence once in each unit, reference, timeframe, at the first candle, at a gap and on the newest candle.
+
 ### M1512 — The new Screener: the columns of two brokers under one head, "Net buying % One broker" (found 2026-12-27 by the agent on a mock-up of UD946; met on both sites; fixed in `03b36a35b`, on the beta since 2026-12-27, `edge-bff` `44d79cf1`)
 
 - **Symptom:** a screen with the same indicator for YP and for CC has two columns that both say "Net buying % One broker": which broker a figure is of cannot be told.
