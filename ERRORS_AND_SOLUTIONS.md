@@ -25667,6 +25667,15 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the branch; tested by its author only, in a browser at five widths: heads 47 px and 36 px, the gaps of a table equal (16, 19 or 33 px), the logo's middle 0.00 px from the letters' in an example, the field and a question asked, on a computer and on a phone.
 - **Lesson:** measure a picture beside words against the letters, not against the line.
 
+### M1486 — The price of a stock whose broker or trade data ends before the others' was not a price: the new Screener and the AI Screener showed "—", and "price from" left the stock out (found 2026-12-27 by the agent in a picture of its own page, PTPP; fixed on the branch in `16d89b0bc`, not deployed)
+
+- **Symptom:** PTPP stood in an answer of the AI Screener with "—" under Last beside a change of −2.42%. In the table of 23 December 29 of 862 stocks were so (ABDA, ALTO, BBMD, BTPN, FIRE, IGAR, KDSI, MORA, PTPP ...); 25 of them had not traded for some time, four had. Wrong from this too: the Screener's filter "price from" (such a stock never passed), a sort by Last, the card of one stock.
+- **Verified root cause:** `build.ts` writes a stock's row as one object from four (`{...r, ...lines, ...own1, ...calendar.rows}`). Since `b70768f24` (2026-12-27, the days of one stock) the fourth names the day a stock's own broker and trade data end `last`; the first names the price `last`. The later one wins, without a word, only where a stock has such a day: read on the table itself, `last` was `{"flow": 58, "trade": 58}`.
+- **General class:** objects from several places spread into one: a name two of them use is lost silently, and only in the rows that carry both.
+- **Solution (permanent):** the calendar's part stands under a key of its own (`cal`), so no name of it can meet one of the row's; `screen.ts` `dayOf` reads it there. The row's form is new (`ROWS` 6): the service makes its table again from the kept figures at its next start, without calculating them.
+- **Status:** on the branch; tested by its author only: `service.test.ts` now has a stock whose trade data ends four days early, and holds every row's price against the published close and that stock's figures against their own last day.
+- **Lesson:** a new per-stock fact goes under a key of its own; the test market must hold a stock that differs from the others in what is added.
+
 ### M1471 — Feature 02 takes 17 minutes of every round because its delete reads the whole 15 GB table (found 2026-12-27 in the round `75a363d8`, the first with `FEATURE_BATCH_MODE=ON`; the figures it writes are right; fixed in `d0045925f`, migration `20261227_040`, applied 2026-12-27 (`36418d1c0`); tested by its author only)
 
 - **Symptom:** the step took 992 s for 892 stocks, the old way 1,174 to 1,322 s. The shadow round `fadcb7a7` had measured 58 s for 880 stocks, and the user was told "about 1 minute" on 2026-12-27.
