@@ -1,6 +1,6 @@
 """Local stand-in: the real edge-bff of one checkout for every page file, the live site's own answers for /api/ (public,
-visitor only; kept in memory after the first read). argv: checkout port. PROTO=1 adds the early hints a visitor does not get
-today (ERRORS M1490, a prototype for the measurement). Not a server for anything else: README.md "A page opened by a visitor"."""
+visitor only; kept in memory after the first read). argv: checkout port. READER=free: a signed-in Free account in
+place of the visitor. Not a server for anything else: README.md "A page opened by a visitor"."""
 import os, sys, json, asyncio, logging
 W, PORT = sys.argv[1], int(sys.argv[2])
 os.chdir(W + '/apps/edge-bff'); sys.path.insert(0, '.')
@@ -33,26 +33,39 @@ async def ask(method, path, body=b'', headers=None):
     return kept[key]
 import gzip
 def plain(a): return json.loads(gzip.decompress(a[2]) if a[1].get('content-encoding') == 'gzip' else a[2])
-PAGES = {'terminal','overview','sector','radar','screener','watchlist'}
-import re
-from pathlib import Path
-def hint(u): return f'<link rel="preload" as="fetch" crossorigin href="{u}">'
-async def proto(scope, receive, send):
-    """Prototype: a visitor (no session cookie) gets the early hints a signed-in reader gets."""
-    p = scope['path'].strip('/'); pg = p[:-4] if p.endswith('-app') else p
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=inner), base_url=O) as c:
-        r = await c.get(scope['path'], params=scope['query_string'].decode(), headers={'accept-encoding': 'identity'})
-    html = r.text; ex = pg != 'terminal'; idx = f'/api/v1/examples/{pg}/index'
-    if p.endswith('-app'):
-        d = plain(await ask('GET', idx)) if ex else None
-        hs = [hint(idx)] + [hint(f'/api/v1/examples/{pg}/file/{n}?sha={f["sha256"]}') for n, f in d['files'].items()] if ex else [hint(f'/api/v1/catalog/{k}') for k in ('indicator','flow_indicator','dataset')]
-    else:
-        doc = (Path('static') / f'{pg}-app' / 'index.html').read_text()
-        hs = [hint('/api/v1/auth/guest')] + ([hint(idx)] if ex else []) + [f'<link rel="prefetch" href="{u}">' for u in dict.fromkeys(re.findall(r'(?:src|href)="(/' + pg + r'-app/assets/[^"]+)"', doc))]
-    html = html.replace('<head>', '<head>' + ''.join(hs), 1) if '<head>' in html else ''.join(hs) + html
-    await GZipMiddleware(Response(html, r.status_code, media_type='text/html', headers={'cache-control': 'private, no-cache'}), 500)(scope, receive, send)
+READER = os.environ.get('READER', 'visitor')      # visitor, or free: a signed-in account of the Free plan (made here, no session store)
+FREE = {'plan': 'free', 'role': 'user', 'status': 'active', 'mfa_ok': True}
+from app import principal as P, examples as X
+from app.principal import Auth
+ACCESS = {}                                        # the live site's own answer of auth/guest
+def row():
+    caps, limits = ACCESS['capabilities'], ACCESS['limits']
+    return {'plan_key': 'guest', 'versions': {}, 'grants': {**{k: {'kind': 'flag', 'value': True} for k in caps},
+            **{k: {'kind': 'list' if isinstance(v, list) else 'limit', 'value': v} for k, v in limits.items()}}}
+P.AccountStore.guest_plan = lambda self: row()
+if hasattr(X.Examples, 'held'):
+    HELD = {}
+    X.Examples.held = lambda self, tab: [f'/api/v1/examples/{tab}/file/{n}?sha={f["sha256"]}' for n, f in HELD.get(tab, {}).items()]
+if READER == 'free':
+    Auth.session_token = lambda self, request: 'free'
+    async def holder(self, request): return P.guest_principal(row(), '')
+    Auth.holder = holder
+def as_free(path, a):
+    """An account's answers made from the visitor's: the session, and 403 where the site answers a visitor 401."""
+    if path == '/api/v1/auth/session':
+        d = plain(kept[('GET', '/api/v1/auth/guest', b'')])
+        d.update(authenticated=True, visitor=False, login='free', username='free', csrf_token='t' * 43, owner_key='u_free', preferences={}, lab_tabs=[])
+        d['access'] = {**d['access'], **FREE, 'owner_key': 'u_free'}
+        return 200, {'content-type': 'application/json'}, json.dumps(d).encode()
+    if a[0] == 401: return 403, {'content-type': 'application/json'}, b'{"error":{"code":"CAPABILITY_REQUIRED","message":"not in the plan","details":{}}}'
+    return a
+async def ready():
+    ACCESS.update(plain(await ask('GET', '/api/v1/auth/guest'))['access'])
+    for tab in ('overview', 'sector', 'radar', 'screener', 'watchlist'):
+        d = plain(await ask('GET', f'/api/v1/examples/{tab}/index'))
+        if hasattr(X.Examples, 'held'): HELD[tab] = d.get('files') or {}
 async def app(scope, receive, send):
-    if os.environ.get('PROTO') and scope['type'] == 'http' and scope['method'] == 'GET' and scope['path'].strip('/').removesuffix('-app') in PAGES: return await proto(scope, receive, send)
+    if not ACCESS: await ready()
     if scope['type'] != 'http' or not scope['path'].startswith('/api/'): return await inner(scope, receive, send)
     q = Request(scope, receive); body = await q.body(); path = scope['path'] + (('?' + scope['query_string'].decode()) if scope['query_string'] else '')
     if path.endswith('/bundle') and b'"references"' in body:
@@ -61,6 +74,8 @@ async def app(scope, receive, send):
             d = plain(a); d['references'] = {n: plain(r) for n in refs for r in [await ask('GET', f'/api/terminal/v1/reference/{n}')] if r[0] == 200}
             return await Response(json.dumps(d), 200, media_type='application/json')(scope, receive, send)
     else: a = await ask(q.method, path, body)
+    if READER == 'free': a = as_free(path, a)
+    if path == '/api/v1/auth/config' and hasattr(P, 'VISITOR_HOME'): a = (200, {'content-type': 'application/json'}, json.dumps({**plain(a), 'visitor_home': P.VISITOR_HOME}).encode())
     tag = a[1].get('etag')
     if tag and q.headers.get('if-none-match') == tag: return await Response(status_code=304, headers={k: v for k, v in a[1].items() if k in ('etag', 'cache-control')})(scope, receive, send)
     await Response(a[2], a[0], headers=a[1])(scope, receive, send)

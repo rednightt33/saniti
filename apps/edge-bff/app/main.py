@@ -36,7 +36,7 @@ from .shell_files import ShellFiles
 from .presets import Presets
 from .accounts import EMAIL_MAX, PENDING_CHECKED
 from .passwords import PasswordWork
-from .principal import BETA_ONLY_TABS, Auth, Principal
+from .principal import BETA_ONLY_TABS, EXAMPLE, OPEN, VISITOR_HOME, Auth, Principal, tab_state
 from .drawings import Drawings
 from .overview import Overview
 from .sector import Sector
@@ -398,6 +398,11 @@ def create_app(settings=None, store=None, orc=None):
                 return
             await page_files.warm_all(settings, owner)
         started['tasks'].append(asyncio.create_task(warm_pages()))
+        # M1490: the examples are cut from a new publication before anyone asks for one, where accounts and visitors see
+        # them (the beta has one account, which opens every tab)
+        if settings.multiuser:
+            started['tasks'].append(asyncio.create_task(examples.keep_ready(
+                lambda: auth.owner_principal(auth.configured_owner()))))
         if not settings.worker_enabled:
             return
         if settings.ai_worker:
@@ -557,6 +562,7 @@ def create_app(settings=None, store=None, orc=None):
     app.state.worker, app.state.store, app.state.backtests = worker, store, backtests
     app.state.screeners = screeners
     app.state.auth_flows, app.state.email_sender = flows, sender
+    app.state.examples = examples                         # M1490 (tests make the examples as the loop does)
     app.state.auth = auth                                 # EXEC-MU-ACCOUNTS Phase 1 (tests add routes with need and admin)
     app.state.support = support                           # Phase 4 (tests give its Telegram client a fake transport)
     app.state.notices = notices                           # EXEC-SYNC-15DES (tests give it a fake transport and a clock)
@@ -756,13 +762,25 @@ def create_app(settings=None, store=None, orc=None):
     frame_docs = {}
 
     async def shell_page(request):
-        frame, found = None, frame_docs.get(request.url.path.strip('/') + '-app')
-        if found is not None and auth.session_token(request):
-            try:
+        frame, reads = None, []
+        try:
+            # ERRORS M1490: what the document names follows what this reader sees of the tab (shell_files mechanism 3), not
+            # whether it has a session: a visitor and a Free account open a tab's example
+            reader, visitor = await auth.reader(request)
+            tab = request.url.path.strip('/') or (VISITOR_HOME if visitor else '')
+            state = tab_state(reader, tab) if reader is not None else None
+            found = frame_docs.get(tab + '-app')
+            # no reader behind a session cookie: the switch off (one account, every tab open) or a second factor still due
+            shown = state in (OPEN, EXAMPLE) if reader is not None else bool(auth.session_token(request))
+            if visitor:
+                reads.append(shell_files.GUEST_READ)
+            if state == EXAMPLE:
+                reads += shell_files.hints(app, tab, reader, example=True, shell=True)
+            if found is not None and shown:
                 frame = await found(request)
-            except Exception:  # noqa: BLE001 - a hint only: the page is served without it
-                frame = None
-        return shell.page(request, frame)
+        except Exception:  # noqa: BLE001 - hints only: the page is served without them
+            pass
+        return shell.page(request, frame, reads)
 
     # The page builds its links as <page>#/<route> (index.html staticUrl); opened at "/" that page is index.html, so
     # /index.html is served too (user 2026-10-24: a Branch tab and the side chat showed {"detail":"Not Found"})
@@ -935,9 +953,12 @@ def create_app(settings=None, store=None, orc=None):
             # UD647 (shared/opening-ask.ts AHEAD): the shell sent this page's reads of its last opening with the click that
             # opens it, so the document names none: a read is asked once, by the shell or by the document
             ahead = request.query_params.get('ahead') == '1'
-            first = None if ahead else getattr(request.app.state, 'first_reads', {}).get(tab)
-            holder = await auth.holder(request) if first else None
-            answer = shell.frame_page(request, target, shell_files.hints(request.app, tab, holder))
+            # M1490: the page's example (?example=1, shared/example-view.ts) reads its index and files at once, also for a
+            # visitor
+            example = request.query_params.get('example') == '1'
+            first = None if ahead else getattr(request.app.state, 'example_reads' if example else 'first_reads', {}).get(tab)
+            holder = None if not first else (await auth.reader(request))[0] if example else await auth.holder(request)
+            answer = shell.frame_page(request, target, shell_files.hints(request.app, tab, holder, example))
             return answer if answer is not None else error('NOT_FOUND', 404)
 
         frame_docs[prefix] = document

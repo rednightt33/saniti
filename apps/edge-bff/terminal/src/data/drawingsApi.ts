@@ -49,7 +49,7 @@ const keepCopy = (local: string, text: string) => { const stamped = stampCopy(te
 const foreign = (local: string) => { const v = store.get(local); return stampedCopy(v) && ownCopy(v, signedIn()) === null };
 
 const BASE = '/api/v1/terminal/drawings';
-const call = savedClient(BASE, 'drawing');
+const call = savedClient(BASE, 'drawing', 'terminal.drawings');
 /* an instrument's code: an IDX code or an asset's CLASS:CODE (shared/instrument-code.ts; app/drawings.py takes the same) */
 export const TICKER = { test:(s: string) => isInstrumentCode(s) };
 export const SET_ID = /^(chart|flow|pane_[0-9a-f]{16})$/;  // app/drawings.py, migration 20261107_001

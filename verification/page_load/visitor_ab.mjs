@@ -1,6 +1,7 @@
 import { createRequire } from 'module'; import fs from 'fs';
 let pw; try { pw = createRequire('/usr/lib/node_modules/')('playwright'); } catch { pw = createRequire(import.meta.url)('playwright'); }
-const [,,pagesArg,reps,out]=process.argv; const S={live:'http://localhost:8101',main:'http://localhost:8102',proto:'http://localhost:8103'};
+// argv: pages rounds out name=port name=port ... (the versions, opened in turns)
+const [,,pagesArg,reps,out,...sites]=process.argv; const S=Object.fromEntries(sites.map(x=>{const [n,p]=x.split('=');return [n,`http://localhost:${p}`]}));
 const b=await pw.chromium.launch();
 async function one(site,pg){ const c=await b.newContext({viewport:{width:1440,height:900}}); const g=await c.newPage(); const res=[];
   const cdp=await c.newCDPSession(g); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:200,downloadThroughput:20e6/8,uploadThroughput:5e6/8});
@@ -16,5 +17,5 @@ async function one(site,pg){ const c=await b.newContext({viewport:{width:1440,he
     const rs=[...R.values()]; res.push({site,pg,visit,shown,done:Math.max(...rs.map(r=>r.z||0)),n:rs.length,net:rs.filter(r=>!r.k).length,rs});
     for(const [e,h] of [['requestWillBeSent',on.s],['loadingFinished',on.f],['loadingFailed',on.f],['requestServedFromCache',on.c]]) cdp.off('Network.'+e,h); }
   await c.close(); return res; }
-for(let r=0;r<+reps;r++) for(const pg of pagesArg.split(',')) for(const site of (r%2?['proto','main']:['main','proto'])) for(const x of await one(site,pg)) fs.appendFileSync(out,JSON.stringify({r,...x})+'\n');
+for(let r=0;r<+reps;r++) for(const pg of pagesArg.split(',')) for(const site of (r%2?Object.keys(S).reverse():Object.keys(S))) for(const x of await one(site,pg)) fs.appendFileSync(out,JSON.stringify({r,...x})+'\n');
 await b.close();

@@ -3592,8 +3592,15 @@ function App() {
     onLifecycle(viewRecord,"config",()=>{let live=true;Edge.config().then(c=>{if(live){updateValue(viewRecord,"open",c.multiuser);updateValue(viewRecord,"prelaunch",c.prelaunch===true);updateValue(viewRecord,"guests",c.guests===true);tabsOffered=c.workspaceTabs===true;updateValue(viewRecord,"workspaceTabs",tabsOffered);}});return()=>{live=false;};},[]);
     // EXEC-CHART-PATTERNS CP53 B: the address read before the session was (currentPath above) took a lab tab's address
     // for the sign-in page, as its route comes with the session (labRoutes); with the session the address is read again
-    onLifecycle(viewRecord,"auth",()=>{const sync=()=>{alertNotices.start();updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);updateValue(viewRecord,"path",p=>p==="/login"&&currentPath()!=="/login"?currentPath():p);};addEventListener("edge-auth",sync);Promise.all([openingAhead,Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess():null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
+    onLifecycle(viewRecord,"auth",()=>{const sync=()=>{alertNotices.start();updateValue(viewRecord,"authenticated",Boolean(Edge.auth));updateValue(viewRecord,"accessVersion",Edge.auth?.access?.version ?? null);updateValue(viewRecord,"path",p=>p==="/login"&&currentPath()!=="/login"?currentPath():p);};addEventListener("edge-auth",sync);Promise.all([openingAhead,Edge.config()]).then(([,c])=>!Edge.auth&&c?.guests===true?Edge.visitorAccess().then(()=>visitorFrontDoor(c)):null).then(()=>{sync();updateValue(viewRecord,"checked",true);});return()=>removeEventListener("edge-auth",sync);},[]);
     const path = initialValue(viewRecord, "path", currentPath), setPath = next => updateValue(viewRecord, "path", next);
+    // B1 (the user 2026-12-27, "A1 B1"): the site's own address shows a visitor what EDGE is, the example of the tab the server
+    // names (auth/config visitor_home), instead of the sign-in form; /login stays the form. A browser whose last session was an
+    // account's keeps the form at that address: its person comes back to sign in
+    const visitorFrontDoor = c => { const last = window.EdgeSession?.lastLogin?.() || "", home = c.visitorHome && routeOf(c.visitorHome);
+        if (Edge.auth || routeLocation().pathname !== "/" || !home || Edge.tabState(c.visitorHome) === "absent" || (last && last !== window.EdgeSession.GUEST_IDENTITY)) return;
+        routeHistory.replaceState({}, "", home.path);
+        setPath(home.path); setLoc(home.path); };
     // which account page shows, or null for a workspace page: a session that waits for the authenticator (access.next
     // "mfa") always shows /mfa; signed in, the account pages lead to the workspace; an `open` page needs registration
     // open; /mfa also shows without a session (a sign-in answered MFA_REQUIRED and holds a pending session)
@@ -3875,6 +3882,8 @@ const alertNotices = (() => {
      starts; the page takes an answer when it asks the same. The write token is the kept one of that session; the server
      decides on the browser's cookie as for any request. No session, another account or a plan without the Terminal: dropped.
      Another session of the same account (its token differs), or none kept: sent once the session answered.
+     A browser that was a visitor's (the mark is GUEST_IDENTITY, ERRORS M1490) sends its last opening too, without a token: a
+     visitor has no session to protect, and the server answers it as it answers any visitor.
    App waits for this read of the session (its "auth" lifecycle), so both are settled before it draws a page. */
 const openingAhead = (() => {
     const read = () => Edge.firstSession(), stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -3884,10 +3893,13 @@ const openingAhead = (() => {
     const tab = tabs ? EdgeWorkspace.tabAtLoad(tabs, "terminal", tick) : null;
     const mark = () => window.EdgeSession?.lastLogin?.() || "", was = mark();
     const kept = () => tab || !tabs ? EdgeWorkspace.keptAsk(stored(EdgeWorkspace.OPENING_KEY), tab ? tab.id : "", tick) : null;
-    const account = was && was !== window.EdgeSession.GUEST_IDENTITY, token = account && kept() ? EdgeWorkspace.keptToken(stored(EdgeWorkspace.OPENING_KEY)) : "";
-    if (token) EdgeWorkspace.askOpening(kept(), token);
+    const visitor = !!was && was === window.EdgeSession.GUEST_IDENTITY;
+    const account = was && !visitor, token = account && kept() ? EdgeWorkspace.keptToken(stored(EdgeWorkspace.OPENING_KEY)) : "";
+    if (token || visitor && kept()) EdgeWorkspace.askOpening(kept(), token);
     if (tab && account) EdgeWorkspace.openEarly(tab.id, wsLink.frameSrc("terminal", tab.sym));
     return read().then(session => {
+        // ERRORS M1490: a browser that was a visitor's and still has no session: what was sent is the page's
+        if (visitor && !session && mark() === was) return session;
         const same = !!session && !session.access?.next && mark() === was, opens = !!session && !session.access?.next && tabOpens("terminal");
         if (!same) EdgeWorkspace.dropEarly();
         if (!same || !opens || token !== session.csrf_token) {

@@ -63,7 +63,7 @@ import time
 from fastapi import Depends, Request
 from fastapi.responses import JSONResponse, Response
 
-from . import releases, served, terminal_access
+from . import pages as page_files, releases, served, shell_files, terminal_access
 from .errors import Refusal, failure_class
 
 logger = logging.getLogger('edge_bff.examples')
@@ -76,6 +76,7 @@ LATEST = {'overview', 'watchlist', 'sector'}            # the latest publication
 NAME = re.compile(r'[a-z0-9][a-z0-9_-]{0,63}')          # edge_bff.example_files.name (example_files_name)
 SHA = re.compile(r'[0-9a-f]{64}')
 REFRESH_SECONDS = 300                                   # a capture shows within this long; nothing changes otherwise
+PREPARE_SECONDS = 60                                    # keep_ready: a new publication's examples are cut within this long
 
 LIST_SQL = ('SELECT name, as_of::text AS as_of, rows, bytes, sha256, made_at FROM edge_bff.example_files '
             'WHERE tab = %s ORDER BY name')
@@ -456,6 +457,9 @@ class Stored:
                            for r in rows}}
         return released_view(self.tab, index, bodies)
 
+    def held(self):
+        return self.kept
+
     async def current(self, p):
         """The kept example, read again when older than REFRESH_SECONDS; a failed read keeps the last good one. Raises
         when nothing was ever read and the read fails."""
@@ -485,6 +489,9 @@ class OverviewLatest:
         self.pages, self.not_ready = pages, not_ready
         self.made = None                                  # (the live files' sha256s, the example made of them)
         self.lock = asyncio.Lock()
+
+    def held(self):
+        return self.made[1] if self.made is not None else None
 
     async def current(self, p):
         pages = self.pages
@@ -533,6 +540,9 @@ class WatchlistLatest:
         self.made = None                                  # (the two live files' sha256s, the example made of them)
         self.lock = asyncio.Lock()
 
+    def held(self):
+        return self.made[1] if self.made is not None else None
+
     async def current(self, p):
         if not self.watchlist.settings.terminal_url:
             raise Refused(self.not_ready())
@@ -580,6 +590,9 @@ class SectorLatest:
         self.made = None                                  # (the live files' sha256s, the example made of them)
         self.lock = asyncio.Lock()
 
+    def held(self):
+        return self.made[1] if self.made is not None else None
+
     async def current(self, p):
         pages = self.pages
         if pages is None or not pages.settings.terminal_url:
@@ -626,6 +639,47 @@ class Examples:
     def __init__(self, store, overview, watchlist, clock=time.monotonic, sector=None):
         self.store, self.overview, self.watchlist, self.clock = store, overview, watchlist, clock
         self.sector = sector                              # EXEC-SECTOR-ANALYSIS: Sector Analysis's page relay
+        self.sources = {}                                 # {tab: its source}, by tab_routes
+        self.missed = {}                                  # {tab: why its example was not ready last time} (keep_ready's log)
+
+    def held(self, tab):
+        """The addresses of the tab's example files as this process holds them now ([] before the first cut): what the
+        page's example asks right after its index (app/shell_files.py mechanism 3, ERRORS M1490). Read from memory only."""
+        source = self.sources.get(tab)
+        now = source.held() if source is not None else None
+        files = ((now or {}).get('index') or {}).get('files') or {}
+        return [f'/api/v1/examples/{tab}/file/{name}?sha={f["sha256"]}' for name, f in files.items()]
+
+    async def prepare(self, principal):
+        """Every tab's example, made now when its publication or capture is newer than the one held. `principal` is the
+        site's owner ('*': no quota counted). Nothing raises: a tab that cannot be made is made at its first request, as
+        before, and logged once until it changes."""
+        for tab, source in self.sources.items():
+            try:
+                kept = await source.current(principal)
+                why = None if kept['index'] is not None else 'not_ready'
+            except Refused:
+                why = 'refused'
+            except Exception as e:  # noqa: BLE001 - the class only
+                why = failure_class(e)
+            if why != self.missed.get(tab):
+                self.missed[tab] = why
+                logger.info(json.dumps({'event': 'example_ready' if why is None else 'example_not_ready', 'tab': tab,
+                                        **({'why': why} if why else {})}))
+
+    async def keep_ready(self, owner):
+        """ERRORS M1490: a visitor who came first after a publication waited 1.3 to 2.5 s for the example to be cut
+        (edge-bff-live, 2026-12-27). The loop asks every PREPARE_SECONDS whether there is a newer one (the page relay's index,
+        from terminal-api's memory) and cuts it then. `owner`: a blocking call giving the site's owner's principal."""
+        await asyncio.sleep(page_files.WARM_DELAY_S)
+        while True:
+            try:
+                principal = await asyncio.to_thread(owner)
+                if principal is not None and terminal_access.admin(principal):
+                    await self.prepare(principal)
+            except Exception as e:  # noqa: BLE001 - asked again at the next turn
+                logger.warning(json.dumps({'event': 'examples_prepare_failed', 'error': failure_class(e)}))
+            await asyncio.sleep(PREPARE_SECONDS)
 
     def routes(self, app, auth):
         for tab, label in TABS.items():
@@ -649,7 +703,7 @@ class Examples:
                   'watchlist': lambda: WatchlistLatest(self.watchlist, self.overview, not_ready),
                   'sector': lambda: SectorLatest(self.sector, not_ready)}
         assert set(latest) == LATEST, 'a LATEST tab needs its source here'
-        source = latest[tab]() if tab in LATEST else Stored(self.store, tab, self.clock)
+        source = self.sources[tab] = latest[tab]() if tab in LATEST else Stored(self.store, tab, self.clock)
 
         async def kept_or_failure(p):
             try:
@@ -697,5 +751,8 @@ class Examples:
             return Response(body, media_type='application/json', headers={
                 'Content-Encoding': 'gzip', 'ETag': f'"{current[:32]}"', 'Cache-Control': 'private, no-cache'})
 
+        # M1490: what the page's example asks at its start, hinted with its document to a reader holding <tab>.example
+        shell_files.first_read(app, tab, f'/api/v1/examples/{tab}/index', example=True)
+        shell_files.first_read(app, tab, lambda: self.held(tab), example=True)
         app.get(f'/api/v1/examples/{tab}/index', name=f'{tab}_example_index')(example_index)
         app.get(f'/api/v1/examples/{tab}/file/{{name}}', name=f'{tab}_example_file')(example_file)

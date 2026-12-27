@@ -106,6 +106,10 @@ ADMIN_RIGHT_CAPABILITIES = frozenset(RIGHT_CAPABILITIES.values())
 # refuses it for EDGE_OWNER and EDGE_ADMIN_OWNERS), and the role and status a guest principal names (it has no account)
 VISITOR = 'visitor'
 GUEST_CLIENT_LABEL = b'edge_bff.guest_client\x00'
+READER_SECONDS = 30                     # Auth.reader: how long a page's document may go by the guest plan last read
+# the tab a visitor sees first, at the site's own address (B1, the user 2026-12-27: "A1 B1", the Market Overview's example
+# instead of the sign-in form); the shell reads it from /api/v1/auth/config (visitor_home) and never names it itself
+VISITOR_HOME = 'overview'
 
 
 # EXEC-SYNC-15DES step 3 (the user 2026-12-15; migration 20261215_051): what a principal sees of a tab is the first of
@@ -433,6 +437,7 @@ class Auth:
         self.flags = frozenset()                         # the catalog's flag capabilities (refresh_names; live_view)
         self.seed = None                                 # {user_id, username} of user #1 once seeded (main.py lifespan)
         self._needs = {}
+        self.guest_reader = None                         # (when, the guest principal) of `reader`, kept READER_SECONDS
         # re-check R1-29: each module's HARD of a plan limit (ceiling), so the session answer reports what is applied
         self.ceilings = {}
 
@@ -595,6 +600,27 @@ class Auth:
         except Exception:                                         # noqa: BLE001
             return None
         return p if p is not None and p.mfa_ok else None
+
+    async def reader(self, request):
+        """Who opens the page of this request, for what its document may name (app/shell_files.py mechanism 3, ERRORS M1490;
+        never for an answer's data): (the session's principal past its second factor, or the guest principal where a
+        request carries no session cookie and the site has guests, else None; whether it is a visitor). The guest plan is
+        the same for every visitor, so it is kept READER_SECONDS: the pages of a crowd of visitors ask the database for it once. Never
+        raises. With EDGE_MULTIUSER off there is one account and no example: (None, False), nothing is read."""
+        if not self.settings.multiuser:
+            return None, False
+        if self.session_token(request):
+            return await self.holder(request), False
+        if not self.settings.guests:
+            return None, False
+        now = time.monotonic()
+        if self.guest_reader is None or now - self.guest_reader[0] >= READER_SECONDS:
+            try:
+                row = await asyncio.to_thread(self.accounts.guest_plan)
+                self.guest_reader = (now, self.site_view(guest_principal(row, '')) if row else None)
+            except Exception:                                     # noqa: BLE001 - a hint only; asked again by the next page
+                return None, True
+        return self.guest_reader[1], True
 
     async def resolve(self, token):
         """The Principal of a session token, or None (no, revoked, expired or idle session; a disabled account)."""

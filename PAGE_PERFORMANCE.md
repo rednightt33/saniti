@@ -562,6 +562,7 @@ Aturan praktis: **waktu ≈ jumlah tunggu berurutan × jarak ke server.** Dari I
 | 2026-12-26 | Catatan akses tidak menunggu disk | 16 dari 1.989 di atas 100 ms, paling lama 411 ms | tidak ada; paling lama 18 ms | M1172 |
 | 2026-12-26 | Daftar berkas semua aset dibaca lebih dulu | bukaan pertama di server 389-701 ms | 17-45 ms | M1173 |
 | 2026-12-26 | Aset yang kembali digambar dari simpanan | saham 507 ms, koin 670 ms | 63-88 ms, 40-65 ms | M1173 |
+| 2026-12-27 | Pengunjung dan Free mendapat jalan muat yang sama: petunjuk awal menurut apa yang dibuka pembaca, contoh dipotong sebelum diminta | halaman contoh 1,48-1,70 detik, Terminal pengunjung 1,39 | 0,87-0,90 detik, Terminal 0,88 (uji, bukaan berikutnya) | M1490 |
 | 2026-12-26 | Bangunan lama benar-benar dilepas dari memori | bertambah sekitar 80 MB tiap ganti aset | berhenti naik di sekitar 200-285 MB | M1091, M1174 |
 
 ### 7.6 Kalau terasa lambat: urutan memeriksa
@@ -582,6 +583,7 @@ Alat ukur:
 | `verification/asset_door/ud719_live_check.py` | di server yang sebenarnya: bukaan pertama 60 aset |
 | `verification/asset_door/ud714_live_check.py` | di server yang sebenarnya: bukaan sesudah lebih dari satu menit sepi |
 | `verification/asset_door/commit_wait_check.py` | apakah disk database membuat pencatatan menunggu |
+| `verification/page_load/visitor_front.py`, `verification/page_load/visitor_ab.mjs` | halaman untuk pengunjung dan Free, dua versi berpasangan |
 | `verification/page_load/measure_ab.py`, `verification/page_load/ahead_ab.py` | halaman EDGE sebelum dan sesudah, berpasangan |
 
 ### 7.7 Kegagalan yang pernah terjadi dan obatnya
@@ -603,6 +605,8 @@ Alat ukur:
 | Gerakan mouse berat dengan banyak gambar | Pustaka gambar menyalin semua candle tiap gerakan | Satu salinan sampai datanya berubah | M1109 |
 | Permintaan yang dikirim lebih awal menggantung 20 detik | Halaman ternyata tidak membutuhkannya | Diakhiri begitu bukaan selesai | M1145 |
 | Unduhan yang gagal ditulis "tidak ada data" dan tidak pernah dicoba lagi | "Belum terbit" dan "gagal dibaca" dijadikan satu jawaban, dan kegagalannya ikut disimpan | Dua jawaban berbeda; yang gagal tidak disimpan dan dicoba lagi | M1406 |
+| Pengunjung dan akun Free lambat padahal beta cepat | Percepatan diberikan menurut ada tidaknya sesi atau hak penuh; jalan muat contoh tidak pernah diukur | Petunjuk awal menurut yang dibuka pembaca; setiap jenis pembaca diukur | M1490 |
+| Halaman menunggu jawaban yang pasti menolak | Bacaan milik akun diminta juga untuk pembaca tanpa haknya | Dijawab di halaman dari hak yang sudah diketahui | M1490 |
 | Permintaan yang sama dikirim lagi tiap ganti timeframe | Simpanannya ikut hilang bersama bangunannya | Disimpan selama asetnya dan publikasinya sama | M1406 |
 | Harga dan persentase koin hilang dari tab | Lebar tab dihitung untuk nama saham empat huruf | Lebar mengikuti nama | M1175 |
 | Layout yang diminta tertimpa layout lama | Jawaban penyimpanan yang terlambat dipakai tanpa memeriksa apakah masih berlaku | Jawaban hanya dipakai bila yang dibicarakan masih terbuka | M1168 |
@@ -634,6 +638,7 @@ Pola yang berulang: **perbaikan sering menambah masalah di tempat lain.** M1174 
 | `apps/edge-bff/terminal/tests/data/opening_ask.test.ts`, `apps/edge-bff/terminal/tests/data/page_ahead.test.ts` | permintaan yang berangkat bersama klik |
 | `apps/edge-bff/tests/test_opening_ahead_browser.py` | setiap permintaan pada bukaan, di kerangka yang sebenarnya |
 | `apps/edge-bff/tests/test_tabs_live_browser.py` | tab di belakang tidak menggambar; harga di tab sama dengan label grafik |
+| `apps/edge-bff/tests/test_reader_hints.py`, `apps/edge-bff/tests/test_visitor_road_browser.py` | pengunjung, Free dan Paid di setiap tab: petunjuk awal, contoh yang siap sebelum diminta, halaman depan |
 | `apps/edge-bff/tests/test_first_reads.py` | halaman tidak membaca di luar pintu bersama |
 | `apps/terminal-api/tests/test_state_read.py` | status dan daftar berkas dibaca di latar belakang; publikasi lama tidak tersaji di bawah yang baru |
 | `apps/terminal-api/tests/test_grant_commit.py` | hanya catatan yang tidak menunggu disk |

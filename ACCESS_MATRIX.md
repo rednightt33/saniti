@@ -41,6 +41,12 @@ Terminal membuka beberapa chart menurut hak `terminal.multichart` dan jumlah `te
 paket; tanpa hak, tombol susunan chart tampil terkunci dan membuka kotak Sign in (tidak login) atau kotak upgrade.
 Tidak ada pertanyaan terbuka pada tabel ini.
 
+**Keputusan user 2026-12-27 (EXEC-LIVE-PARITY), menggantikan baris tabel di atas begitu tahapnya dibangun:** Paid membuka semua halaman
+beta, termasuk Leaderboard, Broker P&L, Pattern Scan, tab di dalam EDGE dan indikator baru ("B. Buka semua, termasuk indikator baru: paling mirip
+beta, tetapi rumusnya bisa dibaca orang."); di live hanya ada Screener baru ("yang ada di live nanti hanya new screener, old screener tidak
+ada"); Backtest hilang untuk semua, crypto tetap mati; Contact support tetap untuk yang login dan alamat situs membuka contoh Overview untuk yang tidak
+login ("A1 B1"; halaman depan dibangun di tahap 1, 2026-12-27). Yang belum dibangun: bagian 3 diisi pada tahapnya.
+
 ## 2. Hak sekarang, menurut kode di commit ini
 
 Sumbernya `verification/records/plan_rights.json` (paket dan haknya menurut migrasi), `apps/edge-bff/catalog/releases.json`
