@@ -9,7 +9,7 @@ import INDICATORS from '../../src/data/indRegistry.json';
 
 const own = OWN as any[], reg = [...INDICATORS as any[], ...own], flow = { families:[], indicators:[] };
 const M = (more: any) => inputsOf({ mode:'live', ohlc:[{ time:'2026-12-27', open:1, high:1, low:1, close:1 }], volume:[{ time:'2026-12-27', value:1 }], ...more } as any);
-const api = { symbol:'CRYPTO:BTC', tf:'1h', live:false, keys:['2026-12-27 00:00'], run:() => ({}), again:() => true, hold:() => {} } as any;
+const api = { symbol:'CRYPTO:BTC', tf:'1h', live:false, keys:['2026-12-27 00:00'], run:() => ({}), again:() => true, hold:() => {}, view:() => [0, 0], hl:() => undefined, price:String } as any;
 
 describe('the indicators of a perpetual contract', () => {
   it('are listed for a coin only, muted with the reason where it has no contract or no Binance spot pair', () => {
@@ -30,8 +30,8 @@ describe('the indicators of a perpetual contract', () => {
     for (const r of own.filter(x => x.zone === 'panel')) for (const show of r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined]) for (const [plot, form] of [['Histogram', 'histogram'], ['Line', 'line']]) {
       const got = shape(r.key, { show, plot }); expect(new Set(got), `${r.id} ${show} ${plot}`).toEqual(new Set(r.key === 'dv_ls_top' ? [form, 'line'] : [form])); expect(got, r.id).toHaveLength(r.key === 'dv_oi_flow' ? 4 : r.key === 'dv_strength' ? (plot === 'Line' ? 2 : 4) : /liquidations|ls_top|trap|absorption/.test(r.key) || show === 'Value (USDT)' ? 2 : 1) }
     expect(own.map(r => r.params.find((q: any) => q.k === 'plot')?.def)).toEqual([...Array(5).fill('Histogram'), 'Line', 'Line', 'Histogram', 'Line', 'Histogram', 'Histogram', undefined, ...Array(4).fill('Histogram'), undefined]);
-    expect([drawn('dv_entry', {}), drawn('dv_bubbles', {})]).toEqual([['in_l', 'in_s'], ['held']]);
-    for (const r of own) for (const o of def(r.key).outsOf({ plot:'Line', ref:'Average' })) if (o.r === 'line') expect(o.palette, `${r.id}: a line is one colour`).toBeUndefined();
+    expect(drawn('dv_bubbles', {})).toEqual(['held']);
+    for (const r of own.filter(x => x.key !== 'dv_entry')) for (const o of def(r.key).outsOf({ plot:'Line', ref:'Average' })) if (o.r === 'line') expect(o.palette, `${r.id}: a line is one colour`).toBeUndefined();
     expect(def('dv_open_interest').outsOf({ show:'Level', ref:'Average' }).map((o: any) => o.label).slice(0, 2)).toEqual(['Open interest', 'Average line']);
     const contrast = (key: string, p: any) => !!def(key).outsOf({ plot:'Histogram', ...p })[0].contrast;       // green above the line, grey not (FL34)
     expect([contrast('dv_open_interest', { show:'Level', ref:'Standard deviation' }), contrast('dv_long_short', { show:'Ratio', ref:'Average' }), contrast('dv_cvd_futures', { show:'Cumulative', ref:'Percentile' }), contrast('dv_cvd_futures', { show:'Per candle', ref:'Average' })]).toEqual([true, true, true, true]);

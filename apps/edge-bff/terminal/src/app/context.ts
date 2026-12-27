@@ -161,7 +161,7 @@ export interface IndSurface {
   /** whether the chart shows an indicator over broker data, which arrive after the candles (main.ts later) */
   waitsForBroker?: () => boolean;
   /** EXEC-REFINE-23DEC D19: a period picked with Alt+B (Broker Inventory's lines on the chart take it, one undo step) */
-  periodPicked?: (from: string, to: string) => void;
+  periodPicked?: (from: string, to: string, candles?: [string, string]) => void;
   /** EXEC-IND-PRESETS: add an indicator from a preset (one undo step); the chart's indicators of an id, as presets read them;
       the presets module's "save this one" (set by presets.ts) */
   addPreset?: (defId: string, config: any, presetId?: string) => unknown;
@@ -284,7 +284,8 @@ export interface Ctx {
   redrawFlow?: () => void;
   brokerPanelFailed?: () => void;
   /* EXEC-TERMINAL-PANELS: drag a period on the main chart (rangeSelect.ts) */
-  selectRangeOnChart: (done: (from: string, to: string) => void, cancelled?: () => void) => void;
+  /** the days picked, and the first and the last candle themselves (their keys: an intraday period begins at an hour) */
+  selectRangeOnChart: (done: (from: string, to: string, candles: [string, string]) => void, cancelled?: () => void) => void;
   crosshairAt: (i: number | null) => void;           // flow.ts: both charts' crosshair on session i
   /* flow.ts: the session under the crosshair, whichever chart or panel leads it (null: none). A crosshair put on a chart
      from code fires no crosshair event (lightweight-charts 5.2.1), so a panel that follows the crosshair listens here, not

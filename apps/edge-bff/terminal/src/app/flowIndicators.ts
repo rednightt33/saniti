@@ -249,7 +249,7 @@ export const LOADER_VIEW_INPUTS = [
   { key:'groups', label:'Groups', kind:'list', def:[] as any[], when:() => false },
 ];
 const EYE_ON = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8S4 3.7 8 3.7 14.5 8 14.5 8 12 12.3 8 12.3 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.9"/>', EYE_OFF = EYE_ON + '<path d="M2.5 13.5l11-11"/></svg>';
-const eyeSvg = (on: boolean) => on ? EYE_ON + '</svg>' : EYE_OFF;
+export const eyeSvg = (on: boolean) => on ? EYE_ON + '</svg>' : EYE_OFF;
 const CHEV = '<svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
 /** the picked period's end on Broker Inventory (Loaders has its own in the registry): set by the pick, not a field of the dialog */
 const END_INPUT = { key:'end', label:'End', kind:'date', def:'view', when:() => false };
@@ -281,9 +281,12 @@ const ADD_BROKER_SVG = '<svg viewBox="0 0 20 20" width="14" height="14" fill="no
 const addBrokerBtn = '<button type="button" class="ldb-addb" data-act="addb" aria-haspopup="dialog" aria-expanded="false">' + ADD_BROKER_SVG + 'Add broker</button>';
 /** the list's foot: not one of its rows (the rows are the brokers: what sorts, counts and is measured as a row) */
 const addBrokerFoot = (cols: number) => `<tfoot><tr class="ldb-addrow"><td colspan="${cols}">${addBrokerBtn}</td></tr></tfoot>`;
+const CHEV_DD = '<svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+/** a choice of a box as a compact dropdown (Loaders' and a coin's, app/lab/deriv/entryDef.ts) */
+export const boxSelect = (key: string, name: string, opts: [string, string][], cur: string) => `<label class="ldb-dd"><span class="ldb-dd-n">${esc(name)}</span><span class="ldb-dd-v">${esc((opts.find(o => o[0] === cur) || opts[0] || ['', ''])[1])}</span>${CHEV_DD}<select data-param="${key}" aria-label="${esc(name)}">${opts.map(([v, t]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 /** the box's row "Lines until", only while a period is picked */
-const untilRow = (p: any, shape = 'lines') => !pickedEnd(p) ? '' : `<div class="ldb-ctl ldb-until"><span class="ldb-dd-n" id="ldb-until-l">${shape === 'lines' ? 'Lines until' : shape === 'days' ? 'Period until' : 'Zones until'}</span><span class="ldb-sg" role="group" aria-label="${shape === 'lines' ? 'Lines until' : shape === 'days' ? 'Period until' : 'Zones until'}">${(['pick', 'latest'] as const).map(v =>
-  `<button type="button" data-param="until" data-v="${v}" aria-pressed="${untilLatest(p) === (v === 'latest')}" title="${v === 'pick' ? 'The lines and the figures stop at the last day of the picked period' : 'The lines and the figures go on from the start of the pick to the latest broker data'}">${UNTIL_LABELS[v]}</button>`).join('')}</span></div>`;
+export const untilRow = (p: any, shape = 'lines', data = 'broker data') => !pickedEnd(p) ? '' : `<div class="ldb-ctl ldb-until"><span class="ldb-dd-n" id="ldb-until-l">${shape === 'lines' ? 'Lines until' : shape === 'days' ? 'Period until' : 'Zones until'}</span><span class="ldb-sg" role="group" aria-label="${shape === 'lines' ? 'Lines until' : shape === 'days' ? 'Period until' : 'Zones until'}">${(['pick', 'latest'] as const).map(v =>
+  `<button type="button" data-param="until" data-v="${v}" aria-pressed="${untilLatest(p) === (v === 'latest')}" title="${v === 'pick' ? 'The lines and the figures stop at the last day of the picked period' : 'The lines and the figures go on from the start of the pick to the latest ' + data}">${UNTIL_LABELS[v]}</button>`).join('')}</span></div>`;
 /* EXEC-REFINE-23DEC D21 (UD525, the user 2026-12-23: "baik di showbox, indikator, loaders, dan broker inventory overlay, kolomnya harus
    bisa di-sort?", "Mute juga ikut"): the two boxes' columns sort as every EDGE table (shared/table-sort.ts: a click adds a
    column, a second turns it round, a third takes it out). Unsorted, the groups in their own order and every head grey; sorted,
@@ -633,13 +636,11 @@ export function initFlowIndicators(ctx: Ctx) {
       <button type="button" class="ldb-x" data-param="box" data-v="false" aria-label="Hide the box" title="Hide the box (Settings → Show box brings it back; the chart keeps what it shows)">×</button></span></div><div class="ldb-ctl ldb-tabs"><span class="ldb-sg" role="group" aria-label="View">${SHAPES.map(v => `<button type="button" data-param="shape" data-v="${v}" aria-pressed="${v === shape}">${SHAPE_LABELS[v]}</button>`).join('')}</span></div>${untilRow(p, shape)}`;
     /* option E (user 2026-11-08: "Opsi E sudah oke"): the side the box lists and how many, as labelled choices; each one is
        the indicator's own parameter (data-param), the same as in its Settings */
-    /* user 2026-12-07 (Loaders box option 4, "Dropdown ringkas tapi ensure font size sama untuk Investor, Show dan Top"):
+    /* `boxSelect` above. User 2026-12-07 (Loaders box option 4, "Dropdown ringkas tapi ensure font size sama untuk Investor, Show dan Top"):
        each choice is a compact dropdown, its name and its value in one font size (the name grey, the value ink); a native
        select keeps the keyboard and screen readers; the box's change handler sets the parameter */
-    const CHEV_DD = '<svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
-    const dd = (key: string, name: string, opts: [string, string][], cur: string) => `<label class="ldb-dd"><span class="ldb-dd-n">${esc(name)}</span><span class="ldb-dd-v">${esc((opts.find(o => o[0] === cur) || opts[0] || ['', ''])[1])}</span>${CHEV_DD}<select data-param="${key}" aria-label="${esc(name)}">${opts.map(([v, t]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
     const optsOf = (key: string) => (FLOW_REG.indicators.find(x => x.id === 'FL51')!.params.find(q => q.key === key)!.options || []) as [string, string][];
-    const seg = (key: string, cur: string) => dd(key, key === 'side' ? 'Show' : 'Top', key === 'top' ? optsOf(key).map(([v, t]) => [v, t.replace(/^Top\s*/i, '')] as [string, string]) : optsOf(key), String(cur));
+    const seg = (key: string, cur: string) => boxSelect(key, key === 'side' ? 'Show' : 'Top', key === 'top' ? optsOf(key).map(([v, t]) => [v, t.replace(/^Top\s*/i, '')] as [string, string]) : optsOf(key), String(cur));
     /* user 2026-11-08 ("kasih opsi to display cost line ... di bagian floating"): the same parameter as Settings' */
     /* EXEC-INV-AUTO (user 2026-12-07): a checkbox (the box's change handler sets the parameter) */
     const lines = `<label class="ldb-chk" title="Cost lines of the loaders on the price chart"><input type="checkbox" data-param="lines"${p.lines ? ' checked' : ''}>Cost lines</label>`;
@@ -648,7 +649,7 @@ export function initFlowIndicators(ctx: Ctx) {
     const invOpts = (FLOW_REG.indicators.find(x => x.id === 'FL51')!.params.find(q => q.key === 'investors')?.options || []) as string[];
     const invNow = (Array.isArray(p.investors) ? p.investors : invOpts) as string[], invAll = invOpts.every(o => invNow.includes(o));
     const invCur = invAll ? invOpts.join(',') : invNow.length === 1 ? invNow[0] : invOpts.join(',');
-    const inv = invOpts.length > 1 ? dd('investors', 'Investor', [[invOpts.join(','), 'All'], ...invOpts.map(o => [o, o] as [string, string])], invCur) : '';
+    const inv = invOpts.length > 1 ? boxSelect('investors', 'Investor', [[invOpts.join(','), 'All'], ...invOpts.map(o => [o, o] as [string, string])], invCur) : '';
     const tick = (key: string, on: boolean, val: boolean, text: string, tip: string) => `<label class="ldb-chk" title="${esc(tip)}"><input type="checkbox" data-param="${key}"${val ? '' : ' data-not="1"'}${on ? ' checked' : ''}>${esc(text)}</label>`;
     const ctl = `<div class="ldb-ctl">${seg('side', p.side ?? 'both')}${seg('top', String(p.top ?? '3'))}${inv}${shape === 'lines' ? lines : ''}</div>`
       /* the user 2026-12-26: "overlay maksudnya adalah backgrond orange ini": the shading of a picked period, in every view */
