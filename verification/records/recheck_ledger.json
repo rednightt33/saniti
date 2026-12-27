@@ -61065,7 +61065,9 @@
    "title": "The AI Screener: a stock chosen with @; a slip in a code asked about",
    "finding": "To check: @ then letters of a code or of a name offers the stocks that fit; arrows, Enter, Tab, Esc, a click and a tap; the question sent holds the code; the list on a phone; an address such as a@b opens nothing; \"WIM\" is WIIM, \"BCA\" is BBCA, \"PWN\" is asked about.",
    "errors": [],
-   "fix_commits": [],
+   "fix_commits": [
+    "bb89a80de"
+   ],
    "fix_note": "apps/screener-table (chat.ts stockOf, screen.ts stocks, nearly), apps/edge-bff/ai_screener (page.ts, view.ts), app/ai_screener.py /stocks",
    "runs_on": "branch",
    "author_test": "By its author only: chat.test.ts, service.test.ts, view.test.ts, like.mjs l21 to l31, the page in a browser at 1000, 390 and 360 px.",
