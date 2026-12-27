@@ -7,6 +7,13 @@
 - **The live site, 27 December 17:22 UTC (another session's deploy, not recorded by it; read from Railway):** `live` moved from `5827ebeaf` to `4355db7fa`: `edge-bff-live` `eca60040` on `4355db7fa`, `terminal-api-live` `f9514da8`, `screener-table` `8b64d02b` (its deployment of now, `b756a2be`, is of 17:35), `broker-pnl-worker` `a7b1c8f0`, `pattern-worker` `9d028375` and
   `alert-worker` `dfe706ed`, all SUCCESS. With it: the Paid limits' guard, one box and one sentence where a visitor is asked to sign in (M1509), Net Flow Streak on intraday charts (M1500, M1503). `/version` read back `4355db7fa`.
 
+## 2026-12-27 — EXEC-STRATEGY-ENGINE: two red tests of `main` mended (ERRORS M1534); the beta (`edge-bff` `56af297a` on `76016ff94`)
+
+- **The user's go (2026-12-27):** "ok", to "Boleh saya pasang perapian kecil ini ke beta?", asked with what it holds: how the page reads its data and the name its panel sizes are kept under.
+- **Before it:** `origin/main` `664ae24ec` held; nothing WAITING or BUILDING. Tests: the shell's door, storage, lab tabs and shell files 26, the page in the shell 1, its look check, the new Screener's bundle 2.
+- **`main` `664ae24ec` to `76016ff94`** (fast-forward, 20:40 UTC): **`edge-bff` `56af297a`** SUCCESS (`/version`, `/ready` 200). No other service, variable or migration. Rollback: redeploy `19341209`.
+- **What the live site sees:** nothing (`/version` `4355db7fa`).
+
 ## 2026-12-27 — EXEC-STRATEGY-ENGINE: the Strategy Monitor's check round (45 findings, ERRORS M1531 to M1533); the beta (`edge-bff` `19341209` on `7ad90890e`), `strategy-worker` `bcb5b169`
 
 - **The user's go (2026-12-27):** "Oke, boleh.", to "Boleh saya pasang perbaikan ini ke beta?", asked with its three steps (two columns, the engine's service, the beta through `main`) and what the live site sees; then "Setelah diperbaiki, kamu cek kembali. Bukan melewati subagent, kamu yang cek.": done before the deploy, on the fixed code.
