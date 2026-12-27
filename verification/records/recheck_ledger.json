@@ -62576,7 +62576,8 @@
    "status": "waiting",
    "area": "New Screener: the page (a lab tab) and its way to the figures",
    "fix_commits": [
-    "d421c1987"
+    "d421c1987",
+    "8a366121b"
    ],
    "from": "fix",
    "key": "errors/M1511",
@@ -62602,7 +62603,8 @@
    "errors": [],
    "fix_commits": [
     "75cec0fdb",
-    "d421c1987"
+    "d421c1987",
+    "8a366121b"
    ],
    "fix_note": "apps/edge-bff/ai_screener/src/list.ts, view.ts, page.ts; apps/edge-bff/screener2/src/page.ts, styles/menus.css, styles/page.css",
    "runs_on": "branch",

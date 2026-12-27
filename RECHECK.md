@@ -254,7 +254,7 @@ sekaligus). Satu ronde cek yang disetujui user mengambil item ini bersama perbai
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-sector` | The figures of Sector Analysis as indicators of the Screener and the AI Screener | `6a30578ef` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-leaderboard` | What the Leaderboard has beside the Screener, as indicators of the Screener and the AI Screener | `3077835ce`, `a81cb2412` | beta |
 | New Screener: the page (a lab tab) and its way to the figures | `feature/screener-joined-left-out` | Conditions joined in part and stocks left out, in the Screener and the AI Screener | `03b36a35b` | branch |
-| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-long-answer` | A long answer of the AI Screener in a window; Reset and Save screen in the Screener's filter bar | `75cec0fdb`, `d421c1987` | branch |
+| New Screener: the page (a lab tab) and its way to the figures | `feature/ai-screener-long-answer` | A long answer of the AI Screener in a window; Reset and Save screen in the Screener's filter bar | `75cec0fdb`, `d421c1987`, `8a366121b` | branch |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-blocks` | Net Flow Streak: Blocks, the fifth Plot choice | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD665-mark` | The EDGE mark beside the names of EDGE's own indicators in three lists | `1d4c6257f` | live |
 | Terminal: EDGE Volatile, Net Flow Streak, tanda EDGE (UD664, UD665) | `feature/UD664-temperature` | EDGE Volatile: Market temperature for everyone, the original for the admin | `a040e0027`, `6aee62af7` | live |
@@ -3489,7 +3489,7 @@ register keputusan; uji berikutnya hanya dengan keputusan user:
 | `errors/M1512` | The new Screener: two brokers' columns under one head | `03b36a35b` | branch | M1512 | 0 |
 | `errors/M1513` | The AI Screener: a stock with unadjusted prices without a mark | `03b36a35b` | branch | M1513 | 0 |
 | `errors/M1510` | The AI Screener: a part of the question left out without a word, and no answer to what was used | `75cec0fdb` | branch | M1510 | 0 |
-| `errors/M1511` | The Screener's filter bar on two lines on a laptop | `d421c1987` | branch | M1511 | 0 |
+| `errors/M1511` | The Screener's filter bar on two lines on a laptop | `d421c1987`, `8a366121b` | branch | M1511 | 0 |
 
 ### Cek 26 Des: Terminal: angka (1)
 
