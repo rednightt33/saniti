@@ -400,6 +400,9 @@ Measured on the Broker P&L page at its real size (849 stocks, 3M), Chromium, fro
   (`tests/test_tab_states_browser.py`, a guard). The numbers of 2026-12-14 above were taken on other data and are not
   comparable. To be measured on the beta after its deploy.
 
+- **Strategy Monitor (EXEC-STRATEGY-ENGINE S2, a lab tab, 2026-12-27; measured in this sandbox only, not deployed):** its state is prepared by the strategy-worker and held in edge-bff's memory (rule 1); an open page asks it every 5 s, only while it is seen, and draws
+  nothing when it did not change (`strategy_monitor/tests/look/check.mjs` lists). A row chosen 7-9 ms, a trade chosen 10, a sort 16, a tab 19-23 ms (budget 100); one ticker's state 2.8 kB, its 28 days of candles 76 kB and a setup's panes 22 kB, gzip, read again once per closed candle. `/state` is its hinted first read.
+
 - **Pattern Scan (EXEC-CHART-PATTERNS F3, lab on the beta, 2026-12-17; measured in this sandbox only):** built to rules 1, 3 and
   4: the patterns are the screener-worker's (a POST, its key polled every 0.7 s while it answers 202, the progress in the
   Screen button), the page filters and sorts the rows it holds, a selection changes two rows' marks (the rows stay the same

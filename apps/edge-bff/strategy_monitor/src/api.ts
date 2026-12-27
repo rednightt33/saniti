@@ -1,0 +1,29 @@
+/* The page's only data path: edge-bff's /api/strategy/v1 routes on this origin with this EDGE session (app/strategy.py). A read of the
+   candles is answered again from the browser's cache while the engine has no newer one (ETag). */
+import { accessText, edge, isAccessRefusal, readError } from '../../shared/edge-session.ts';
+import { pageAhead, pageRead } from '../../shared/opening-ask.ts';
+import type { Api, BarsAnswer, ChartAnswer, Past, Settings, State } from './types.ts';
+
+edge.ahead = pageAhead();
+export const BASE = '/api/strategy/v1';
+export class Said extends Error { code: string; field?: string; constructor(message: string, code = '', field?: string) { super(message); this.code = code; this.field = field } }
+const OFFLINE = 'EDGE could not be reached. Check your connection; the page asks again by itself.', SIGNED_OUT = 'Your EDGE session ended. Sign in again, then open the Strategy Monitor.', SILENT = 'The Strategy Monitor did not answer. The page asks again by itself.';
+const J = { accept: 'application/json' };
+async function said<T>(r: Response): Promise<T> {
+  let b: any = null; try { b = await r.json() } catch { b = null } if (r.ok) return b as T; if (r.status === 401) throw new Said(SIGNED_OUT, 'SIGNED_OUT');
+  const x = readError(r.status, b, r.headers.get('Retry-After')); throw new Said(isAccessRefusal(x) ? accessText(x) ?? SILENT : typeof b?.error?.message === 'string' ? b.error.message : SILENT, b?.error?.code ?? '', b?.error?.field);
+}
+async function get<T>(path: string, first = false): Promise<T> { let r: Response; try { r = await (first ? pageRead(BASE + path, { credentials: 'same-origin', headers: J }) : fetch(BASE + path, { credentials: 'same-origin', headers: J })) } catch { throw new Said(OFFLINE, 'OFFLINE') } return said<T>(r) }
+async function send<T>(method: string, path: string, body: unknown): Promise<T> { let r: Response; try { r = await edge.send(BASE + path, { method, headers: { ...J, 'content-type': 'application/json' }, body: JSON.stringify(body) }) } catch { throw new Said(OFFLINE, 'OFFLINE') } return said<T>(r) }
+const q = (o: Record<string, string | number | null>) => '?' + Object.entries(o).filter(([, v]) => v !== null).map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');
+let opened = false;
+export const api: Api = {
+  state: () => { const first = !opened; opened = true; return get<State>('/state', first) },
+  past: () => get<Past>('/trades'),
+  bars: (ticker, trade) => get<BarsAnswer>('/bars' + q(trade === null ? { ticker } : { trade })),
+  chart: (ticker, setup, trade) => get<ChartAnswer>('/chart' + q(trade === null ? { ticker, setup } : { trade })),
+  save: (settings: Settings, revision) => send('PUT', '/settings', { settings, revision }),
+  pause: paused => send('POST', '/pause', { paused }),
+  // the shell opens a page only for its own frame (static/edge-app.js "edge-nav"); the Terminal opens on the ticker stored here
+  terminal: ticker => { try { localStorage.setItem('ml.symbol', ticker) } catch { /* storage off: the Terminal opens on its own */ } try { parent.postMessage({ type: 'edge-nav', route: 'terminal', tf: '5m' }, location.origin) } catch { /* not framed */ } },
+};

@@ -1,0 +1,129 @@
+# Rumus Strategy Monitor
+
+Dokumen ini menjelaskan setiap angka di halaman **Strategy Monitor** (EDGE, tab lab di beta, hanya admin) dalam bahasa sederhana. Halamannya menjawab dua pertanyaan: seberapa dekat sebuah
+koin dengan syarat sebuah strategi, dan apa yang terjadi kalau sinyalnya dibeli dengan uang simulasi (Paper). Aturan strateginya sendiri ada di `HYPEUSDT_STRATEGIES.md` bagian 8; status dan
+rencananya di `EXEC.md` EXEC-STRATEGY-ENGINE.
+
+<!-- explained-for: strategy-worker/src=559b6474797801cf12f63f932c278d89, setups.json=021a0b5989201a38981b7117ec8ad6b7, app/strategy.py=4a285fa899035e75a31e35c18501b991 -->
+
+## 1. Dari mana angkanya datang
+
+- **Candle.** Candle 5 menit yang sudah terbit (satu sampai dua bulan) disambung dengan candle berjalan dari TradingView. Candle 1 jam dan 4 jam dijumlah dari situ, dengan jam UTC. Kalau ada candle yang hilang di
+  sambungannya, mesin tidak menebak: ia berhenti di candle terakhir yang utuh, dan halaman menyebut jamnya.
+- **Hanya candle yang sudah tutup** yang dihitung. Harga yang masih bergerak hanya dipakai untuk menggambar candle terakhir dan menghitung hasil trade yang sedang berjalan.
+- **Harga HYPE memakai Binance** sejak 25 September 2026, KuCoin sebelumnya. Aturan yang sama di bursa lain memberi sinyal yang sebagian berbeda.
+
+## 2. Kondisi, dan artinya "terpenuhi"
+
+Tiap strategi punya beberapa kondisi. Untuk Merah A, C, D dan E urutannya wajib:
+
+1. **Red dots 1h.** Titik merah = harga jauh di bawah rata-ratanya menurut EDGE Volatile, dibaca saat candle 1 jam tutup. Titik yang terpisah paling banyak satu candle dihitung satu gerombolan. Kalau jumlahnya cukup, strategi masuk
+   masa siap (**Standby**), dan masa itu berakhir sekian jam sesudah titik merah terakhir ("Time left").
+2. **Breakout 5m.** Candle 5 menit tutup di atas puncak (swing high) terakhir. Merah D punya jalan kedua: bull divergence, lalu Buy A.
+3. **Oversold 5m.** Garis EDGE Stochastic turun di bawah batasnya.
+4. **Engulfing 5m.** Candle hijau yang menutup candle merah sebelumnya. Boleh terjadi di candle yang sama dengan nomor 3.
+
+Kondisi yang belum gilirannya ditulis abu-abu. Ia bisa saja sedang "benar" menurut chart, tetapi belum dihitung. Karena itu **strip hijau** di bawah tiap indikator berarti "syarat ini terpenuhi kalau dibaca sendiri", sedangkan **centang hijau** di tabel
+berarti "terpenuhi pada gilirannya". Satu gerombolan titik merah hanya memberi satu sinyal.
+
+**Contoh** (candle contoh dari mockup): Merah A punya 14 titik merah dan breakout di 74,06, jadi dua dari empat kondisi terpenuhi. EDGE Stochastic masih 36, harus di bawah −50. Strip di bawah EDGE Stochastic punya empat potongan hijau di jam-jam
+sebelumnya, tetapi semuanya terjadi sebelum breakout, jadi tidak dihitung.
+
+## 3. "How near": seberapa dekat
+
+Keputusan user 2026-12-27 (UD961): dibandingkan dengan **30 hari terakhir koin itu sendiri**. Angka 80% berarti "sekarang lebih dekat daripada 80% waktu selama 30 hari itu".
+
+- Jaraknya diukur menurut jenis kondisi: berapa persen harga harus bergerak (titik merah, breakout, engulfing), atau berapa angka indikator harus turun (oversold).
+- Terpenuhi = 100%. Belum bisa diukur = 0%, misalnya harga sudah di atas puncak terakhir ("above now"): puncak baru harus terbentuk dulu.
+- Butuh 2 titik merah dan baru ada 1: nilainya separuh, ditambah separuh dari kedekatan titik berikutnya.
+- Kondisi 1 jam dibandingkan dengan pembacaan 1 jam, kondisi 5 menit dengan pembacaan 5 menit. Kalau candle yang ada kurang dari 30 hari (awal Maret, paling sedikit 28 hari), dipakai semua yang ada.
+- Warnanya: merah tua di bawah 30%, merah muda sampai 75%, kuning sampai 90%, hijau muda di atasnya, hijau bila terpenuhi.
+
+## 4. Score
+
+Tiap kondisi bernilai sama. Yang terpenuhi dihitung penuh, yang sedang ditunggu dihitung sesuai kedekatannya, yang belum gilirannya nol.
+
+**Contoh:** Merah A dengan 2 dari 4 kondisi terpenuhi dan EDGE Stochastic lebih dekat daripada 30% waktu: (1 + 1 + 0,30 + 0) / 4 = **58**. Strategi yang syaratnya harus benar bersamaan (belum ada yang aktif) memakai rata-rata semua kondisinya.
+
+Score hanya ukuran kedekatan. Score 90 bukan berarti peluang untung 90%. Grafik "Score, last 24 hours" menghitungnya setiap 15 menit, masing-masing dari data yang sudah ada saat itu saja.
+
+## 5. Sinyal, stop, target
+
+- **Beli** di harga buka candle 5 menit sesudah kondisi terakhir terpenuhi.
+- **Stop** di harga terendah sejak titik merah pertama. Kalau jaraknya kurang dari 1%, dipasang di 1%. Kalau lebih dari 2%, sinyalnya tidak diambil.
+- Stop hanya berlaku saat **candle 1 jam tutup** di bawahnya, jadi ruginya bisa lebih dari 1R.
+- **Stop darurat** (keputusan user 2026-12-27) dipasang di 2 kali jarak stop dan berlaku begitu harga menyentuhnya. Di data HYPE 2025 dan 2026 rugi terburuk mengecil dari −4,61R menjadi sekitar −2,2R.
+- **Target** berlaku begitu tersentuh. Lewat **batas waktu**, trade ditutup di harga tutup candle itu.
+- Kalau dalam satu candle dua harga sama-sama tersentuh, yang lebih buruk yang dihitung. Kalau candle dibuka melewati harga stop darurat, dipakai harga bukanya.
+
+## 6. Uang simulasi (Paper)
+
+- **Risk** = persen dari saldo awal, tidak membesar saat saldo tumbuh.
+- **Ukuran** = risk / (jarak stop x 1,75), paling besar leverage maksimal x saldo awal. Angka 1,75 karena rugi rata-rata strategi ini sekitar 1,75R (`HYPEUSDT_STRATEGIES.md` 8.7). **Contoh:** saldo $1.000, risk 2%, stop 1%:
+  20 / (0,01 x 1,75) = **$1.143**, atau 1,1x.
+- **Result** = perubahan harga dikurangi biaya 0,2% (0,1% saat beli, 0,1% saat jual). **In R** = result dibagi jarak stop. **Contoh:** beli 100, stop 99, target 106 tersentuh: 6% − 0,2% = +5,8%, atau +5,8R, atau $66 untuk ukuran $1.143.
+- **Tidak dibeli** kalau, diperiksa berurutan: stop terlalu jauh, terbaca lebih dari 10 menit sesudah candle-nya, strategi disetel "Signals only", dijeda, strategi itu masih punya trade di koin yang sama, jumlah trade terbuka penuh, atau rugi hari itu (WIB)
+  sudah mencapai batas. Alasannya tersimpan dan terlihat lewat "Show skipped".
+- **If all stops hit** menjumlah risk semua trade yang terbuka. Merah A, C dan E sering membeli di candle yang sama, jadi angka ini bisa beberapa kali risk satu trade.
+- **Belum dihitung:** biaya pendanaan (funding) dan selisih harga saat order terisi.
+
+## 7. Against the backtest
+
+Baris atas adalah trade Paper sejak mesin menyala; baris abu-abu adalah hasil di `HYPEUSDT_STRATEGIES.md` 8.1 (2025 dan 2026, KuCoin, tanpa stop darurat). Win rate = persen trade yang untung; expectancy = rata-rata hasil per trade dalam R; profit factor = total untung dibagi
+total rugi. Di bawah 30 trade belum bisa dinilai, dan hasil ke depan biasanya lebih rendah daripada backtest karena setelannya dipilih di data yang sama.
+
+## 8. Kalau data berubah atau mesin berhenti
+
+- TradingView kadang memperbaiki candle lama. Sinyal yang sudah tersimpan **tidak ditulis ulang**: barisnya tetap, trade-nya tetap diikuti dari harganya sendiri, dan selisihnya ditandai.
+- Candle terakhir lebih tua dari 15 menit: halaman menulis "Stopped" dan Telegram diberi tahu sekali, lalu sekali lagi saat mesin jalan kembali.
+- Mesin tidak menyimpan apa pun. Saat menyala lagi, semuanya dihitung ulang dari candle dan hasilnya sama.
+
+## 9. Nilai yang berlaku sekarang
+
+<!-- strategy-live:start -->
+
+Ditulis oleh `scripts/strategy_formulas_doc.py --write` dari kode di repo; jangan diedit dengan tangan.
+
+| Strategi | Versi | Arah | Kondisi, berurutan | Standby | Paling lama | Stop | Target | Risk awal Paper |
+|---|---|---|---|---|---|---|---|---|
+| Merah A | 1 | long | 1. `outside_band` 1h (side below, ma 50, lookback 50, z 2, at_least 2, gap 1); 2. `cross_swing` 5m (side above); 3. `oscillator_level` 5m (tuner 3, side below, level -50); 4. `candle_pattern` 5m (pattern bull_engulfing, same_candle True) | 12 jam | 24 jam | close 1h, 1% sampai 2%, darurat 2R | 4 x ATR 14 (1h) | 2%, 3x |
+| Merah C | 1 | long | 1. `outside_band` 1h (side below, ma 26, lookback 50, z 2, at_least 1, gap 1); 2. `cross_swing` 5m (side above); 3. `oscillator_level` 5m (tuner 3, side below, level -50); 4. `candle_pattern` 5m (pattern bull_engulfing, same_candle True) | 24 jam | 48 jam | close 1h, 1% sampai 2%, darurat 2R | 6 x risk | 1%, 3x |
+| Merah D | 1 | long | 1. `outside_band` 1h (side below, ma 26, lookback 50, z 2, at_least 1, gap 1); 2. `cross_swing` 5m (side above) atau `divergence` 5m (event bull, early True) lalu `divergence` 5m (event buy_a, same_candle True); 3. `oscillator_level` 5m (tuner 8, side below, level -40); 4. `candle_pattern` 5m (pattern bull_engulfing, same_candle True) | 12 jam | 72 jam | close 1h, 1% sampai 2%, darurat 2R | tidak ada | 1%, 3x |
+| Merah E | 1 | long | 1. `outside_band` 1h (side below, ma 26, lookback 100, z 2, at_least 2, gap 1); 2. `cross_swing` 5m (side above); 3. `oscillator_level` 5m (tuner 3, side below, level -50); 4. `candle_pattern` 5m (pattern bull_engulfing, same_candle True) | 12 jam | 48 jam | close 1h, 1% sampai 2%, darurat 2R | 6 x risk | 2%, 3x |
+
+| Ticker yang diawasi | Strategi |
+|---|---|
+| `CRYPTO:HYPE` | merah_a, merah_c, merah_d, merah_e |
+
+| Jenis kondisi (`src/kinds.ts`) | Isinya |
+|---|---|
+| `outside_band` | the EDGE Volatile dot outside its band (side below: a red dot under the lower band) |
+| `cross_swing` | a close through the last confirmed swing high (above) or low (below) |
+| `oscillator_level` | the EDGE Stochastic line (WT1) beyond a level |
+| `candle_pattern` | a candle that closes at or beyond the open of the opposite candle before it |
+| `divergence` | an EDGE Divergence event: at this candle, or in the last `within_hours` |
+| `ema_side` | a close over or under an EMA of its own timeframe |
+| `candle_a` | EDGE Price Action: a close beyond Candle A |
+
+| Konstanta (`app/strategy.py`) | Nilai | Arti |
+|---|---|---|
+| `LATE_SECONDS` | 600 | sinyal yang baru terbaca sesudah sekian detik tidak dibeli |
+| `STOPPED_SECONDS` | 900 | candle terakhir setua ini: mesin dianggap berhenti (detik) |
+| `FEE_SIDE_PCT` | 0.1 | biaya tiap sisi trade Paper (%) |
+| `LOOK_BACK_SECONDS` | 259200 | sinyal yang dibandingkan lagi dengan yang tersimpan (detik) |
+
+| Setelan Paper | Boleh dari | sampai | Awalnya |
+|---|---|---|---|
+| risk per trade (% saldo awal) | 0.1 | 10 | per strategi |
+| leverage maksimal | 1 | 20 | per strategi |
+| saldo awal Paper ($) | 10 | 10000000 | 1000 |
+| trade terbuka paling banyak | 1 | 20 | 3 |
+| berhenti hari itu di rugi (% saldo awal) | 0.5 | 50 | 5 |
+
+| Kode | Sidik jari (md5) |
+|---|---|
+| `strategy-worker/src` | `559b6474797801cf12f63f932c278d89` |
+| `setups.json` | `021a0b5989201a38981b7117ec8ad6b7` |
+| `app/strategy.py` | `4a285fa899035e75a31e35c18501b991` |
+
+<!-- strategy-live:end -->

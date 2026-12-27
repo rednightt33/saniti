@@ -1,0 +1,60 @@
+# strategy-worker: which setup is a coin near to, right now (EXEC-STRATEGY-ENGINE)
+
+A private service that reads each watched ticker's 5-minute candles and says, on every closed one, how near the ticker is to each trading setup of `setups.json`, its signals, and where a
+trade's own prices end it. It computes only: it has no database, sends no message and knows no balance or person. edge-bff (`apps/edge-bff/app/strategy.py`) is its one caller: it stores the
+signals and the paper trades, sizes them, holds the limits and the pause and tells Telegram. The page is `apps/edge-bff/strategy_monitor`. The figures in plain Indonesian: `STRATEGY_FORMULAS.md`.
+
+**Not deployed yet** (2026-12-27, on the branch): "Deploy" below holds the steps of S3, each with the user's go.
+
+## What it does
+
+- **Candles** (`src/files.ts`, `src/live.ts`): the published 5m parts of the asset (one or two months) through terminal-api, and the live ones of `Redis-Assets`, joined by their links: the published ones win, and a hole
+  takes nothing after it. Higher timeframes are summed from 5m on UTC days (`src/bars.ts`). Only closed candles are read; the running one gives a trade's entry price (its open does not change) and the price shown.
+- **A reading** (`src/engine.ts`): everything is computed again from the candles whenever a closed one is new or was corrected, so a restart loses nothing. The stage at a candle never reads a later one (`tests/engine.test.ts`).
+- **How near, the score** (`src/nearness.ts`): against the ticker's own last 30 days (UD961).
+- **Trades** (`src/trades.ts`): the end of a trade is read from its stored prices alone, also when its signal is no longer found.
+
+## A setup
+
+One entry of `setups.json`; `src/setups.ts` checks it at the start and names what is wrong. `order: "sequence"`: the first condition opens the standby (`at_least` events, at most `gap` candles between two; `standby_hours`
+after the last), the others are met one after another. `order: "together"`: all hold on one candle. A condition is one step, or `any` of several chains of steps. The kinds are the entries of `KINDS` (`src/kinds.ts`); a step may be met on the
+candle that met the one before it only with `same_candle`, and before its turn only with `early`.
+
+**A new setup or ticker** is data:
+1. Measure it first on real candles of that ticker (`scripts/parity.ts` shows how). Merah A, C, D and E are measured on HYPE alone; an early version of the red-dot idea lost money on ten other coins.
+2. Add the setup, or the ticker under `watch`. A changed rule of a setup raises its `version`: stored signals name theirs.
+3. `npm test`; `python3 scripts/strategy_formulas_doc.py --write` and its explanation; the look check of the page when a setup has another number of conditions.
+4. A new kind is one function in `KINDS` with its words, its distance and its tests, in both directions.
+
+A ticker whose market closes (an IDX stock) is refused with the reason: a standby in hours has no meaning there yet.
+
+## Routes
+
+JSON; every route except `/health` needs `x-strategy-worker-key`.
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET /health` | | the sources, and per ticker its candles, the newest one's age, a hole, an error, the time of a reading, the memory |
+| `POST /v1/exchange` | `{since, trades: [{id, ticker, setup, signal_t, extreme, atr, held}]}` | `{tickers, rows, signals, trades: [{id, entry?, end?}], setups}` |
+| `POST /v1/bars` | `{ticker, to}` | 28 days of candles, ending at `to` or now |
+| `POST /v1/chart` | `{ticker, setup, to}` | the panes, their strips, the marks and the levels over them; no setting of EDGE Volatile (UD666) |
+
+## Configuration
+
+`STRATEGY_WORKER_KEY`, `TERMINAL_URL`, `TERMINAL_PROXY_KEY`, `STRATEGY_FILE_ORIGIN`, `ASSET_REDIS_URL` (the read-only user), optional `PORT`, `STRATEGY_TICK_SECONDS` (5) and `STRATEGY_REFRESH_SECONDS` (300): `src/config.ts`. edge-bff:
+`STRATEGY_WORKER_URL` and `STRATEGY_WORKER_KEY`, on the beta alone.
+
+## Run and test
+
+- `npm test`: the engine against the research script's own reading on made-up markets, no look-ahead, 30 days against the whole history, two setups from data alone, a price over 80,000 and one under 0.001, holes, a silent source, a restart, the API.
+- `node --import ../backtest-worker/loader/register.mjs scripts/parity.ts <candles.json>`: real candles against `HYPEUSDT_STRATEGIES.md` 8.1. On 2026-12-27, KuCoin: 50, 99, 73 and 31 trades and $194.02, $182.28, $189.45, $186.58, all equal to the document.
+- With edge-bff and its database: `apps/edge-bff/tests/test_strategy.py`; with the shell and the page in a browser: `tests/test_strategy_browser.py`; the page alone: `strategy_monitor/tests/look/check.mjs`.
+
+## What it costs
+
+Measured 2026-12-27 in a sandbox, 61 days of one ticker's candles, four setups: 80 ms of a processor per closed candle (288 a day) and 154 MB of memory. The heap is capped at 256 MB (`Dockerfile`).
+
+## Deploy (S3; none done)
+
+Each step with the user's go, in this order: migration `20261227_100_edge_bff_strategy.sql`; a service account for this worker at terminal-api (a migration as `20261217_012_terminal_alert_worker_account.sql`, and its key), allowed the data set `assets`; the service itself (private,
+one replica, health check `/health`, never asleep) with its entry in `.railway/railway.ts`; the two variables on `edge-bff`; then `main`. The live site gets neither the variables nor the tab.

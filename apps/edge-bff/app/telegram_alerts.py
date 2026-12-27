@@ -128,23 +128,26 @@ def _foot(*parts):
 def compose(items, origin):
     """One message of the firings `items` (payloads, oldest first): (text as Telegram's HTML, the button's words, its link)."""
     delayed = lambda i: DELAYED if i.get('delayed') else ''
+    # EXEC-STRATEGY-ENGINE H: a message of another page names the button and the page it opens (`open`); alerts have none
+    there = lambda i: (i['open']['words'], origin + i['open']['path'])
     if len(items) == 1:
         i = items[0]
         text = '\n'.join(x for x in (f'<b>{html.escape(i["ticker"], False)} · {html.escape(i["name"], False)}</b>', html.escape(i.get('text') or '', False),
                                      _foot(reading(i), i.get('data'), delayed(i))) if x)
-        return text, 'Open chart', f'{origin}/terminal?s={i["ticker"]}'
+        return (text, *there(i)) if i.get('open') else (text, 'Open chart', f'{origin}/terminal?s={i["ticker"]}')
     same = len({i.get('data') for i in items}) == 1
-    lines, used = [f'<b>{len(items)} alerts</b>'], 0
+    strategies = all(i.get('open') for i in items)
+    lines, used = [f'<b>{len(items)} {"messages" if strategies else "alerts"}</b>'], 0
     foot = _foot(items[0].get('data') if same else '', DELAYED if any(i.get('delayed') for i in items) else '')
     for i in items[:LISTED]:
-        line = f'\n<b>{html.escape(i["ticker"], False)}</b> {html.escape(i["name"], False)}\n{_foot(reading(i), "" if same else i.get("data"))}'.rstrip()
+        line = f'\n<b>{html.escape(i["ticker"], False)}</b> {html.escape(i["name"], False)}\n{html.escape(i["text"], False) if i.get("open") else _foot(reading(i), "" if same else i.get("data"))}'.rstrip()
         if sum(map(len, lines)) + len(line) + len(foot) > TEXT_MAX:
             break
         lines.append(line)
         used += 1
     if used < len(items):
         lines.append(f'\n+{len(items) - used} more in EDGE')
-    return '\n'.join([*lines, *([f'\n{foot}'] if foot else [])]), 'Open Alerts', f'{origin}/alerts'
+    return ('\n'.join([*lines, *([f'\n{foot}'] if foot else [])]), *(there(items[0]) if strategies else ('Open Alerts', f'{origin}/alerts')))
 
 
 def linked_words(account):

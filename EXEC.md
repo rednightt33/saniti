@@ -17613,6 +17613,9 @@ Order of the services (CONTRACT 17, rollback floors):
   | UD951 | (answered in part 2026-12-27, the same words: (1), the answer without the daily series for the Flow tab, built on the branch 2026-12-27 as LB-SCOPE-2 on the user's go "ok, mulai bangun keduanya di branch"; on the beta since `6b39817c0`, UD953; (2) and (3) stay open) (asked 2026-12-27 with context, to the user's "fokus saya ... adalah agar broker PNL worker tetap efisien. Karena page ini akan dipakai oleh multi-user. Kamu nanti akan suggest juga broker PNL kalau bisa diefisiensikan lebih lanjut") EXEC-LEADERBOARD LB-SCOPE: which efficiency steps of broker-pnl-worker to build. Measured on synthetic data of the real size (844 stocks, 312 dates, 20,579 rows a date): a group answer is 583 to 1,436 KB gzip, of which the daily series per stock is all but 57 to 96 KB, and the Flow tab reads that series only for a Custom range of f1. Proposed: (1) the answer without the daily series for the Flow tab, the series when Participants or a Custom range asks (10 to 15 times fewer bytes per user and group; worker and page); (2) the 12 class groups (4 classes x Foreign, Domestic, both) prepared as files by the publisher, so a class is never the worker's work (UD163's proposal without a new table; larger); (3) the two parts of a group kept in the cache apart. Nothing of these is built | 2026-12-27 in chat | the worker's load with many users | before the Leaderboard is released to the live site |
   | UD952 | (done 2026-12-26 19:28-19:52 UTC: terminal-publisher `359d5fad` with one daily run, broker-pnl-worker `4d373ea1`, `main` `0d744800e` on the beta, RAILWAY_CHANGELOG; answered 2026-12-27 WIB: "deploy yang ada dulu") (asked 2026-12-27 with context) EXEC-LEADERBOARD LB-SCOPE: the beta deploy of "Follow toolbar" and the rank chart's range (ERRORS M1470). Three services, in this order: terminal-publisher (CLI upload and one run in the mode `leaderboard`, which writes `leaderboard-investor`), broker-pnl-worker (CLI upload), then `main` (edge-bff, the beta). The live site does not show the Leaderboard (`BETA_ONLY_PAGES`). Until the first two run, a panel that follows the toolbar says what it waits for | 2026-12-27 in chat | the two features on the beta | the user's confirmation for that deploy |
   | UD953 | (done 2026-12-27 05:17-05:18 UTC: broker-pnl-worker `1f43bf5c`, `main` `6b39817c0` on the beta, the way back in RAILWAY_CHANGELOG; answered: "deploy, siapkan jalur fall back") (asked 2026-12-27 with context) EXEC-LEADERBOARD LB-SCOPE-2: deploy the switch of f5 and the group answer without the daily series to the beta? It reaches broker-pnl-worker first (a CLI upload), then `main` (edge-bff, the beta); the publisher, the database and the live site do not change. The order matters: the page of now works with the new worker, the new page is refused by the worker of now (it does not know `daily`). Holds back: both parts on the beta. |
+  | UD960 | (asked 2026-12-27 with context; not needed for EXEC-STRATEGY-ENGINE S0 to S6) EXEC-STRATEGY-ENGINE J: which exchange the orders of the strategy engine go to. Binance and Bybit refuse an order from a US server, so the order service must then run in another region; the exchange's own terms and the Indonesian rules for the account are the user's to confirm | 2026-12-27 | the order service only | before the order service is planned |
+  | UD961 | (answered 2026-12-27: "Go, pakai usulan Anda"; the three proposals, S0 to S2 on the branch; the deploy S3 is asked on its own) EXEC-STRATEGY-ENGINE: the go for S0 to S2 (built on the branch, nothing deployed), with three choices: how near a condition is, against the last 30 days of the ticker (proposed) or fixed limits; the emergency stop at 2R in Paper too (proposed) or not; the first Paper settings ($1,000, risk 2% A and E, 1% C and D, at most 3x, 3 open trades, 5% a day) | 2026-12-27 | EXEC-STRATEGY-ENGINE S0 | before S0 starts |
+  | UD962 | (asked 2026-12-27 with context) EXEC-STRATEGY-ENGINE S3: the go to put the Strategy Monitor on the beta (migration 20261227_100, a service account at terminal-api and its redeploy, the new service strategy-worker, two variables on edge-bff, then `main`); the live site sees nothing. Before it, whether sub-agents check the build first, with which model and effort | 2026-12-27 | EXEC-STRATEGY-ENGINE S3 to S6 | when the user wants to see it live |
   | UD954 | (answered 2026-12-27: "Naikkan batas Paid"; done 15:40 UTC, `20261227_090`, read back on the live site) (asked 2026-12-27 with context) The hourly and daily data limits of a Paid account on the live site (decision D6 of 2026-11-17: 300 files an hour, 500 MB a day; 60 stocks an hour, 200 a day). ERRORS M1508: ordinary use meets the 300 (a stock is 5 files, the pages once about 60), the Terminal then stands empty for minutes. Proposal: 1,500 files an hour and 2,000 MB a day, the limits on stocks as they are. | The live site for Paid accounts as fast and as open as the beta. | Before accounts are sold. |
   | UD955 | (ordered 2026-12-27, built the same day on the branch, waits for its deploy) "Ini yang saya screenshot seharusnya tidak ada kata-kata example, hapus saja. Kemudian bisa nggak dibuat jadi konsisten? ... Boleh dijabarkan ada berapa versi ... Kita rapikan saja."; "ini cukup hourly prices as of aja, last 730 days tidak usah ada." ERRORS M1509. | Visitors and Free accounts of the live site. | With the next move of `live`. |
   | UD658 | (asked 2026-12-25 with mockups `mockup_radar_loaders.html`, made on the Radar page and the Terminal themselves; nothing built) Six items of the user on main: (1) Radar: a tooltip on the "Day N" tag; (2) Radar, one filter: "Stocks found per day" "replace this with something helpful": proposed one card with two tabs, "In the filter now" (each stock's days in the filter over 60 sessions, its price and the price against IHSG since it was found) and "What followed" (the entries of the last 250 sessions 5, 10 and 20 sessions later against IHSG, beside any stock; the count per day leaves); (3) "semacam grid atau matrix kalau 1 saham maka biar bisa liat dia appear dimana saja": Board / Matrix on the Radar board (a row a stock, a column a filter) and, in the side panel of both pages, one stock over every filter; (4) Top brokers: a click also adds the broker to Loaders, its cost drawn when Cost lines is on; Alt+B also sets Loaders' period, "dibedain aja warnanya jangan biru" (amber); (5) Loaders told apart from Broker Inventory: A a price profile (proposed), B dashed cost lines, C daily bubbles; (6) Broker Inventory: a broker the user adds shows whatever Net accum and Net dist say. Verified in the code: `Ind.brokerPicked` gives a pick to `joinsPicks` lists only (FL23, FL52); `Ind.periodPicked` leaves Loaders out on purpose, as its pick also sets its side and Top N; `netShown` hides by the net alone (flowIndicators.ts, the user's own brokers too). Measured on the published Radar files (250 sessions to 2026-12-23, from the close after the entry): 49 to 52 % of the entries of each filter beat IHSG after 5 sessions, any stock 48 %; found by 5 filters or more 56 % (426 entries). The user, 2026-12-25, on items (1), (4) and (6): "permintaan ini di catat, nanti dijalankan bersamaan dengan yang lain": noted, built together with the others at the user's word; on (5): "lets focus on how we can display loaders dulu deh.. boleh kasih opsi2?": a gallery of options. (2) and (3) not answered yet. After the ten options (a price profile among them) the user, 2026-12-25: the aim is "average purchase price for selected period for each broker", readable with Broker Inventory on; a profile hides "tanggal berapa" a broker added or sold and "siapa saja"; "mungkin boleh research dulu". Researched and shown on the same data (`mockup_avg_buy_per_broker.html`): A (proposed) a lane a broker under the chart (net bought and sold by day, the colour says whether a buy raised or lowered the average), the averages as tags on the price axis and a line for the clicked broker alone; B that one line without the lanes; C a small chart a broker. The user, 2026-12-25: the box names the brokers already; what is missing is "berapa cost each broker loeaders dan sellers di chart"; "volume profile is good, we can start from there". Shown next (`mockup_profile_cost.html`): 1 one profile, a colour and code a broker, each broker's average buy as a tag at the period's edge (proposed); 2 a profile a broker; in both a click on a broker marks the candles it bought or sold on. The user's idea, 2026-12-25: "kenapa tidak kita buat stacked bar chart ... dari top leoaders and sellers itu, kapan mereka beli dan jual?": shown (`mockup_profile_stacked.html`): under the price profile, one stacked bar a day, net bought up and net sold down, a broker in one colour in both; A on its own scale (proposed, in a pane of its own so the volume stays), B on the volume's scale. Corrected by the user: "bukan di taruh di panel terpisah tapi gabung di overlay chartnya.. coba cek how we display volume bar": the bars stand at the foot of the price chart as the volume does (`mockup_profile_overlay.html`; chart.ts: the volume's own scale, the lowest 18 %): A bought up and sold down from a zero line (proposed, the volume pale behind), B all from the foot. "ada opsi lain gak ya bagaimana kita bisa display these kind of data?": six ways in the same place (`mockup_beli_jual_6_opsi.html`): 1 the two groups alone, a broker's own on a click (proposed), 2 a row of bars a broker, 3 a row of tiles a broker, 4 bubbles, 5 the day's largest buyer and seller, 6 stacks of five days. Item (7), the user 2026-12-25: the volume bars too tall beside TradingView's, "catat untuk dikerjakan bersamaan dengan yang lain nanti" (ERRORS M1190, the cause not found yet). The user, 2026-12-26: a new indicator beside Loaders, "sama konsepnya seperti loaders sekarang, tapi instead of yang di show adalah line, yang di show adalah opsi 5, opsi 10, opsi 4 ... bisa di atur dari menu boxnya": Loaders keeps its lines. Shown (`mockup_loaders_profile.html`): name proposed Loaders Profile; its box's View: Profile + days (5 of the six ways, his picture), Profile + zone (10) and Zone only (4 of the ten options); Zone until, Show, Top, Broker labels, Add broker. To confirm: the name, and that 4 is the cost zone, not the bubbles (4 of the six). The user's changes of 2026-12-26 to that box (`mockup_loaders_profile_2.html`): (a) Add broker opens the same drop-down as Loaders has today ("tidak usah di tambahkan ke mockup, but di ingat saja nanti saat pembuatan"); (b) Broker labels off by default, and off also takes the broker codes off the profile's bars; (c) Hide overlay: only the box stays; (d) the cost tag's type lighter (12 px, weight 500, was 13 px 600); (e) Ctrl + click (Cmd on a Mac) on brokers makes a group of them in the box, with its own total and, on the chart, the group alone with one average. Read by the agent, to confirm: one group at a time, a grouped broker also stays in its own list. The user, 2026-12-26: "Beberapa grup". Shown (`mockup_loaders_profile_3.html`): one hold of Ctrl makes one group, the next hold a new one, up to 3 (a limit proposed by the agent); each group is one row that folds, with its colour, total and average; a click on the row shows or hides it on the chart, and the groups shown stand together to compare; Add to group, × per broker, Remove group. The user, 2026-12-26, on how a group is made: "Namanya adalah control, klik kiri, kemudian user harus klik kanan dulu, kemudian ada kayak grup" and "klik kiri bisa milih broker, tapi kalau grup harus kontrol klik kiri, lebih dari 2 broker, kemudian klik kanan". This replaces one hold of Ctrl = one group. Shown (`mockup_loaders_profile_4.html`): a click picks one broker, Ctrl + click picks more (no group yet, the chart shows the picked ones), a right-click opens the Terminal's own menu (`.dr-menu`) with Group (from 2 brokers on, as read by the agent), Add to a group that exists, Clear selection; on a group's row Hide on the chart and Remove group; Esc closes the menu, then the selection, then the groups. The user, 2026-12-26: "kita pakai indikator loader saja. Jadi 3 tab ini ... kita tambahkan saja. Jadi akan ada 4 tab. Yang pertama adalah tab existing" (no new indicator); an eye on a group's row "tujuannya untuk hide"; groups, loaders and sellers together in Zone only; the date pills' colour "aneh"; "bikin versi yang benar-benar ready sesuai dengan loader saat ini". Shown (`mockup_loaders_4_tab.html`): the Terminal itself with Loaders' real box, built from a copy of `main` 500695d33 with the change of `verification/loaders_views/prototype.patch` (its README: what is open for the build); an eye also on the loaders and on the sellers; the pills white on orange #b45309; item (7)'s cause found (M1190). The user on that mockup, 2026-12-26: "opsi untuk hide overlay -- overlay maksudnya adalah backgrond orange ini"; the average tags' lines "tidak perlu ada garis ini"; "mengklik label atau broker di top brokers akan menambah broker di loaders ya apabila broker tersebut belum ditambahkan. Kalau sudah ditambahkan maka akan meng-highlight"; "bar dibawahnya kita buat pendek saja". Shown (`mockup_loaders_4_tab_v3.html`, the patch follows): Hide overlay takes the shading alone, in all four tabs, the two days stay marked; the tags without lines; the pick from the right panel (one undo step; the + of a Loaders row changes nothing in Loaders); the daily bars 13 % of the pane instead of 21 %. The user, 2026-12-26: "Terbuka, bangun semua": the go to build items (1) the tooltip on the Radar's Day N, (4) Loaders with its four tabs, the pick from Top brokers and Alt+B, (5) one with (4), (6) the user's own brokers always shown in Broker Inventory, (7) the volume's height (M1190). Not in it: (2) and (3), the Radar's card and matrix, whose mockups are not answered. Built on the branch (`2056ade2e`, `ae447ac5b`); the page equals the agreed mockup in five states (only EDGE's own menu icon differs, which a file cannot show). The user, 2026-12-26: "Pasang ke beta kalau semua pemeriksaan lulus": the go for this deploy to the beta, on that condition; "Ok, ensure benar dulu" (the change read again: M1192); "Coba kamu sync dulu ke main. Cara kita meload page sekarang sudah banyak yang beda. Ensure cara tersebut tidak diganggu-gugat ketika kita nanti mendeploy. Karena yang kita deploy ini sifatnya adalah penambahan": merged with main `7b425ce3d`, no file of the load steps differs from main, the same 27 requests and times beside main's own build, and what this addition lacked of main's rules fixed (M1193). "Lanjut pasang ke beta kalau semua lulus": the go again, on the same condition. On the beta since `b4e298511` (`dc7d4971`, 10:42 UTC). Holds back: (2) and (3), the Radar's card and matrix. |
@@ -31728,3 +31731,155 @@ daftar yang sama dan menolak yang tidak terdaftar, dan tabel paket x fitur yang 
 **Aturan selama satu mesin:** halaman beta boleh lebih baru daripada mesinnya, jadi perubahan mesin naik lebih dulu daripada halaman yang memakainya. Penerbit data tetap satu untuk kedua situs: hanya boleh menambah (LIVE_PROMOTION.md bagian 2).
 
 **Di luar rencana ini:** pendaftaran dibuka, Privacy, Terms, kontak upgrade, pembayaran. Setiap deploy meminta konfirmasi sendiri.
+
+## EXEC-STRATEGY-ENGINE — mesin yang mendeteksi strategi trading per aset, halaman Strategy Monitor, dan trade Paper; HYPE dulu (rencana ditulis 2026-12-27 atas permintaan user "siapkan plan"; go user 2026-12-27 untuk S0 sampai S2 di branch, belum dipasang)
+
+Persetujuan menulis rencana bukan perintah jalan. Tidak ada layanan, migrasi atau halaman yang dibuat sebelum user memberi go, dan setiap pemasangan ditanyakan tersendiri (AGENTS.md "Deploys").
+
+### Kata-kata user (2026-12-27)
+
+- "kita akan membuat mesin di mana mesin ini secara spesifik mendeteksi Apakah sebuah aset itu fall terhadap satu spesifik trading strategy"; "hype dulu"; "harus disiapkanfor ticker2 lain dan strategi2 lain".
+- "nanti arahnya adalah setiap sinyal ini akan ada automated threading. Kita akan hubungkan ke exchange via API ... Position sizing, stop loss, TP, leverage ... Jadi juga disiapkan untuk itu di mesin backend"; "kalau
+  seandainya sinyal di tag, dari sisi kita kirim order langsung ke Exchange".
+- "Saya butuh sebenarnya 2 page. Page pertama adalah isinya untuk memonitor. Untuk setiap ticker, untuk setiap setup, seberapa jauh variabel-variabelnya dari to meet the setup. Beserta dengan score-nya ... Direcction | Ticker |
+  Signal Name | Condition 1 | Condition 2 ... in heatmap, merah semakin jauh to meet"; tab kedua "trade apa yang aktif, kemudian open positionnya berapa ... titik stop loss, titik entry, titik TP".
+- "Ok, polish lagi designnya"; dari 10 opsi: "Strip di bawah tiap indikator" (opsi 1: hijau = syaratnya terpenuhi, dibaca sendiri, tanpa melihat giliran).
+
+### Acuan tampilan
+
+`verification/strategy_monitor/mockup/v4/strategy_monitor_mockup_v4.html` (candle contoh; aturan strategi dihitung sungguhan). Dua tab di kiri, satu chart di kanan, gaya Pattern Scan. Versi v1 sampai v3 ada di riwayat Git.
+
+### Yang sudah diukur (2026-12-27; diuji pembuatnya saja, berkas kerjanya di luar repo)
+
+1. **Rumus di `main` cukup.** `alpha_volatile`, `alpha_price_structure`, `alpha_divergence` dan `alpha_stochastic` dengan candle KuCoin 5 menit (1 jam dijumlah dari situ) memberi 50 / 99 / 73 / 31 trade untuk Merah A / C / D / E dan
+   $194,02 / $182,28 / $189,45 / $186,58, sama persis dengan `HYPEUSDT_STRATEGIES.md` 8.1.
+2. **Ringan.** Empat strategi untuk satu aset sekitar 0,02 detik dengan 10 hari candle; 10 hari cukup untuk 46 dari 46 sinyal lama yang diuji.
+3. **Bursa mengubah hasil.** HYPE di EDGE memakai Binance sejak 2026-09-25. Aturan yang sama di Bitget (15 Januari 2025 sampai 20 Desember 2026) memberi expectancy 24-42% lebih rendah daripada di KuCoin; semuanya tetap positif.
+4. **Stop darurat di exchange tidak merusak strategi.** Disentuh harga, dipasang di 2x jarak stop, biaya 0,2%, terisi tepat di harganya:
+
+   | | A | C | D | E |
+   |---|---:|---:|---:|---:|
+   | KuCoin, tanpa: expectancy / rugi terburuk | +1,26R / −3,19R | +0,71R / −4,54R | +1,38R / −4,61R | +1,78R / −3,19R |
+   | KuCoin, 2R | +1,29R / −2,20R | +0,76R / −2,20R | +1,47R / −2,20R | +1,80R / −2,20R |
+   | Bitget, tanpa | +1,04R / −3,07R | +0,44R / −4,56R | +0,77R / −5,22R | +1,26R / −3,07R |
+   | Bitget, 2R | +1,05R / −2,20R | +0,49R / −2,20R | +0,86R / −2,20R | +1,27R / −2,20R |
+
+   Di 2,5R (usulan pertama) hasilnya sedikit lebih rendah daripada 2R di hampir semua baris. Harga yang melompat melewati stop bisa rugi lebih dari 2,2R.
+
+### Rancangan
+
+```
+Candle tersimpan (terminal-api, assets/v1) --+
+                                             +--> strategy-worker --> edge-bff (beta) --> halaman Strategy Monitor
+Candle berjalan (Redis-Assets, baca saja) ---+     menghitung,         menyimpan,           |
+                                                   tanpa database      Telegram             +--> Terminal
+```
+
+**Pembagian tugas (pola alert-worker, `apps/edge-bff/alerts/CONTRACT.md` bagian 1):**
+
+| Bagian | Tugasnya | Tidak pernah |
+|---|---|---|
+| `strategy-worker` (baru, privat) | membaca candle, menghitung tahap, jarak, sinyal, dan akhir tiap trade; seri untuk chart | menyimpan, mengirim pesan, tahu saldo atau orang |
+| edge-bff (`app/strategy.py`, beta saja) | menyimpan sinyal dan trade, ukuran posisi, batas, jeda, Telegram, rute halaman | menghitung indikator atau syarat |
+| halaman (`apps/edge-bff/strategy_monitor`) | menggambar | memuat rumus atau setelan indikator (UD666) |
+
+Kenapa layanan baru dan bukan alert-worker: alert-worker terkunci ke `live` dan membaca satu syarat, sedangkan ini urutan tahap yang ingat (gerombolan titik, tembus, oversold). Kenapa worker tanpa database: tahap selalu dihitung
+ulang dari candle, jadi restart tidak menghilangkan apa pun.
+
+**A. Strategi sebagai data.** Satu berkas `apps/strategy-worker/setups.json`: nama, arah, daftar kondisi (jenis, timeframe, setelan), berurutan atau serentak, lama standby, aturan stop, target, batas waktu, versi. Kode hanya mengenal *jenis* kondisi
+(`outside_band`, `cross_swing`, `oscillator_level`, `candle_pattern`, `divergence`); tiap jenis punya tiga jawaban: terpenuhi atau tidak, seberapa jauh, dan kalimatnya. Strategi baru dari jenis yang ada = tambah data. Jenis baru = satu fungsi dan
+tesnya. Tidak ada nama strategi atau ticker di kode.
+
+**B. Ticker sebagai data.** Daftar `{ticker, setups}` di berkas yang sama, mulai `CRYPTO:HYPE` dengan Merah A, C, D, E. Harga, desimal dan jam pasarnya dibaca dari manifest. Aset yang pasarnya tidak buka 24 jam ditolak saat start dengan
+alasannya, karena standby 12-24 jam belum punya arti di sana.
+
+**C. Candle.** Berkas 5 menit yang terbit (blok `archive` + `current`: satu sampai dua bulan) disambung dengan Redis-Assets (hari ini + 2 hari) memakai `prev_open_s`; sambungan yang putus tidak dipakai dan dilaporkan. 1 jam dijumlah dari 5 menit. Hanya candle
+yang sudah tutup yang dihitung. Klien berkasnya kecil dan milik worker ini: klien backtest-worker menolak kode `CLASS:CODE` dan dipakai mesin yang terkunci, jadi tidak diubah.
+
+**D. Sinyal tidak pernah ditulis ulang.** edge-bff menulis tiap sinyal sekali (kunci: ticker, strategi, versi, waktu candle). TradingView kadang memperbaiki candle lama (ERRORS M1044); bila hitungan ulang tidak lagi memberi sinyal itu, barisnya tetap dan
+selisihnya dicatat. Sinyal yang terbaca lebih dari 10 menit sesudah candle-nya ditandai `late`.
+
+**E. Trade Paper.** Beli di open 5 menit berikutnya, biaya 0,1% per sisi. Keluar: target tersentuh, close 1 jam di bawah stop, batas waktu, atau stop darurat 2R (keputusan 2). Ukuran = risk / (jarak stop x 1,75), dibatasi leverage maksimal; risk dari saldo
+awal, tidak membesar. Sinyal dilewati dengan alasan yang tersimpan: stop di atas 2%, sudah ada trade strategi itu, batas jumlah trade, batas rugi harian, dijeda, atau terlambat.
+
+**F. Tabel** (migrasi expand-only, skema `edge_bff`, hanya `edge_bff_runtime`): `strategy_trades` (satu baris per sinyal: kondisi dan waktunya, harga, stop, target, status, alasan, hasil, ukuran), `strategy_settings` (mode, risk, leverage, saldo, batas, jeda,
+Telegram), `strategy_engine` (candle terakhir yang terbaca, versi mesin). Tab Orders di tahap ini diturunkan dari trade; tabel order nyata datang bersama tahap Live.
+
+**G. Rute** (`/api/strategy/v1`, admin di beta): `state` (tabel Setups, skor 24 jam, kesehatan mesin; disajikan dari ingatan edge-bff), `chart` (candle, seri indikator, strip, tanda, level), `trades`, `settings`, `pause`. Harga berjalan memakai aliran
+yang sudah ada (`/api/v1/live/bars`). Halaman yang tidak terlihat tidak meminta apa pun.
+
+**H. Telegram** lewat bot alert dan `telegram_outbox` yang ada: sinyal beli (strategi yang muncul bersamaan jadi satu pesan), trade selesai, dan mesin berhenti. Yang terakhir dikirim edge-bff bila candle terakhir lebih tua dari 15 menit, supaya mesin yang mati
+tetap terlaporkan.
+
+**I. Halaman**: tab lab `strategy_monitor` (`catalog/lab_tabs.json`, `releases.json`): hanya admin di beta, tertutup di situs live untuk semua orang. Bentuknya persis mockup v4.
+
+**J. Siap untuk order sungguhan, belum dibuat.** Mode per strategi sudah ada (Signals only, Paper, Live terkunci). Nanti `strategy-orders` menjadi layanan sendiri: kunci API tanpa hak tarik dana hanya di sana, satu id order per sinyal, region yang diterima exchange
+(Binance dan Bybit menolak IP Amerika), dan stop darurat sebagai order di exchange. Rencananya ditulis sesudah UD960 dijawab.
+Riset 2026-12-27 untuk tahap itu: Railway bisa mengirim HTTPS keluar 24 jam; IP keluar tetap ada di paket Pro, bisa dipakai bersama pelanggan lain dan berubah bila region pindah (docs.railway.com/networking/static-outbound-ips; paket proyek
+belum dicek); region Singapura dan Amsterdam ada, volume proyek di `sfo`. Dari kontainer sesi `fapi.binance.com` menjawab 451 dan `api.bybit.com` 403; OKX, Bitget dan Hyperliquid menjawab data publik; belum diuji dari Railway. Endpoint: Bybit
+`POST /v5/order/create` (stop dan target ikut, `orderLinkId`), Binance `POST /fapi/v1/order` dan `/fapi/v1/algoOrder`, Hyperliquid `POST /exchange` (`normalTpsl`, `cloid`). Sumber sekunder menyebut situs global Binance dan Bybit ada di daftar blokir OJK;
+belum dicek ke dokumen OJK.
+
+### Langkah
+
+| Langkah | Isi | Selesai bila |
+|---|---|---|
+| **S0. Inti dan kecocokan** (tanpa pasang) | `apps/strategy-worker/src`: jenis kondisi, urutan tahap, trade, skor; tes | 50 / 99 / 73 / 31 trade dan empat nilai akhir $ di atas keluar lagi dari kode baru; candle KuCoin diambil saat uji, tidak masuk Git |
+| **S1. Layanan dan penyimpanan** (tanpa pasang) | server worker, sambungan candle, migrasi, `app/strategy.py`, Telegram | tes lulus, termasuk Redis putus, candle berlubang, restart, candle diperbaiki, dua sinyal di satu candle |
+| **S2. Halaman** (tanpa pasang) | `apps/edge-bff/strategy_monitor` dari mockup v4 | gambar mockup dan halaman berdampingan dikirim ke user; pemeriksaan lebar, gelap, zoom dan anggaran waktu lulus |
+| **S3. Pasang di beta** | urutan: migrasi, akun layanan di terminal-api, `strategy-worker`, lalu `main` | tahap HYPE di halaman sama dengan hitungan S0 atas candle yang sama |
+| **S4. Berjalan 7 hari** | mesin mencatat, tidak ada perubahan aturan | 0 sinyal terlewat atau berlebih dibanding hitungan ulang dari Postgres-Assets; tiap sinyal tersimpan paling lama 3 menit sesudah candle-nya tutup |
+| **S5. Tanda di Terminal** | "Open in Terminal" membawa tanda dan level; sebelum itu tombolnya hanya membuka HYPE 5 menit | diperiksa seperti perubahan Terminal lain |
+| **S6. Ticker dan strategi lain** | satu per satu, sebagai data | ada hasil uji untuk ticker itu lebih dulu: versi awal ide titik merah rugi di sepuluh koin lain, dan Merah A, C, D, E belum diuji di sana |
+
+S0 sampai S2 dikerjakan di branch dengan satu go. S3 meminta konfirmasi sendiri. Yang dijangkau S3: Postgres (tiga tabel baru), terminal-api (situs live memakai terminal-api-live sendiri; hanya satu akun layanan baru, lalu deploy ulang), satu layanan baru, dan beta. Situs live tidak
+memperlihatkan apa pun.
+
+### Uji bahwa ini mesin, bukan empat strategi yang ditulis tangan
+
+- **Strategi lain, aturan serentak:** Short 3 (bear divergence 5 menit, close 1 jam di bawah Candle A, EMA 1 jam dan 4 jam) dijalankan dari data saja di tes, sebagai arah jual. Tidak diaktifkan.
+- **Ticker lain:** `CRYPTO:BTC` (desimal dan harga berbeda) dan satu koin berharga di bawah 0,001 melewati jalur yang sama.
+- **Yang memang tidak berlaku:** saham IDX. Pasarnya tutup malam hari, jadi "12 jam standby" harus dirancang dulu; mesin menolaknya dengan alasan, bukan menghitung salah.
+- **Tidak melihat masa depan:** tahap di candle t sama dengan tahap yang dihitung dari data yang dipotong di t, untuk semua strategi.
+- **Jendela baca:** tahap dari 30 hari candle sama dengan tahap dari seluruh riwayat, di contoh acak.
+
+### Risiko
+
+| Risiko | Penjagaannya |
+|---|---|
+| Hasil ke depan lebih rendah dari backtest | dinyatakan di halaman ("Against the backtest"), dan hasil disebut terlalu dini sebelum 30 trade |
+| Merah A, C dan E sering membeli di candle yang sama | batas jumlah trade terbuka dan angka "If all stops hit" menghitung semuanya |
+| Beta sering di-deploy ulang | worker terpisah dari beta; sinyal selama edge-bff berhenti masuk saat menyala lagi, bertanda `late` bila lewat 10 menit |
+| Harga TradingView berhenti | sambungan yang putus tidak dihitung; halaman dan Telegram menyebut candle terakhir |
+| Biaya | perkiraan 2026-12-27 dengan tarif Railway (RAM $10 per GB dan CPU $20 per vCPU per bulan, docs.railway.com/pricing/plans): HYPE saja sekitar $2 sampai $5 per bulan, hampir seluruhnya memori. Terukur: satu bacaan 60 hari candle, 4 strategi, 87 ms CPU dan 203 MB; pembanding alert-worker rata-rata 516 MB dan 0,0005 vCPU (25-27 Desember). Memori worker dibatasi dan diukur lagi di S3 |
+
+### Catatan yang ikut diperbarui saat dibangun
+
+`STRATEGY_FORMULAS.md` (penjelasan tiap angka dalam bahasa sederhana, dengan generator dan tesnya seperti dokumen rumus lain), `apps/strategy-worker/README.md` dan kontraknya, `PROJECT_CONTEXT.md`, `ACCESS_MATRIX.md`, `DATABASE_CHANGELOG.md`,
+`RAILWAY_CHANGELOG.md`, `.railway/railway.ts`, tabel kepatuhan `CHART_INTERACTIONS.md` dan `UI_TABLES_LAYOUT.md`, `PAGE_PERFORMANCE.md`, buku cek ulang, dan `AGENTS.md` (cara menambah strategi atau ticker).
+
+### Status: S0, S1 dan S2 selesai di branch (2026-12-27), belum dipasang
+
+Diuji pembuatnya saja; cek ulang oleh sub-agent menunggu persetujuan user (AGENTS.md, Findings and fixes 8).
+
+| Langkah | Bukti |
+|---|---|
+| S0 | `apps/strategy-worker/scripts/parity.ts` atas candle KuCoin: 50, 99, 73, 31 trade dan $194,02, $182,28, $189,45, $186,58, sama dengan dokumen; dengan stop darurat 2R rugi terburuk −2,20R di keempatnya. `npm test` 31 lulus: sinyal sama dengan skrip riset di lima pasar buatan, tidak melihat masa depan, 30 hari = seluruh riwayat, Short 3 dan satu strategi kebalikan dari data saja, harga di atas 80.000 dan di bawah 0,001 |
+| S1 | `apps/edge-bff/tests/test_strategy.py` 13 lulus, satu di antaranya dengan mesin sungguhan; proses sungguhan: 80 ms per candle, memori 154 MB |
+| S2 | dibandingkan dengan mockup v4 pada candle dan saat yang sama, 1440 px: 34 bagian Setups tanpa beda ukuran, huruf atau warna; `strategy_monitor/tests/look/check.mjs` semua lulus; slop probe 0 gagal; `test_strategy_browser.py`: kerangka EDGE, halaman, server, database dan mesin sekaligus |
+
+**Beda dari rancangan di bawah:** (1) harga berjalan dibaca lewat `state` setiap 5 detik, bukan aliran `/api/v1/live/bars`: satu jalan untuk semua angka, dan hanya selama halaman terlihat; (2) ikon Trading settings memakai gerigi EDGE yang sama
+dengan halaman lain (aturan satu ikon setelan, ERRORS M1427), bukan ikon mockup; (3) Red dots menulis jam titik merah terakhir sebelum breakout; (4) tabel `strategy_engine` satu baris per ticker; (5) layanan belum ditulis di `.railway/railway.ts`
+karena berkas itu mencerminkan proyek yang berjalan: ditulis saat S3.
+
+**Yang belum terbukti:** candle HYPE dari Binance lewat terminal-api dan Redis-Assets yang sungguhan (semua uji memakai server tiruan atau candle buatan), dan pesan Telegram sungguhan. Keduanya diperiksa di S3.
+
+### Keputusan user (UD961, dijawab 2026-12-27)
+
+User: "Go, pakai usulan Anda", atas pertanyaan "Boleh saya mulai membangun ketiga bagian itu di branch, dengan usulan di tabel?" (S0, S1 dan S2 di branch, tanpa pemasangan). Usulan A di ketiga butir di bawah berlaku. S3 (pasang di beta) tetap meminta
+konfirmasi sendiri.
+
+1. **Skala "seberapa jauh"** untuk warna dan Score. *A (usulan):* dibanding 30 hari terakhir ticker itu sendiri; 80% berarti lebih dekat daripada 80% waktu itu, jadi berlaku untuk koin mana pun. *B:* batas tetap seperti di mockup, mudah dijelaskan tetapi harus disetel
+   per koin. Cara menghitung Score-nya sama di keduanya: tiap kondisi bernilai sama, yang belum gilirannya nol.
+2. **Stop darurat 2R di Paper.** *A (usulan):* ikut disimulasikan, karena begitulah nanti di exchange. *B:* tidak, supaya Paper persis sama dengan aturan dokumen.
+3. **Setelan awal Paper.** *Usulan:* saldo $1.000; risk 2% untuk A dan E, 1% untuk C dan D (dokumen 8.7 menilai C dan D "Hindari" di risk 5%); leverage maksimal 3x; paling banyak 3 trade terbuka; berhenti hari itu di rugi 5%. Semuanya bisa diubah di halaman.

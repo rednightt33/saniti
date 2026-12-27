@@ -1,0 +1,93 @@
+/* EXEC-STRATEGY-ENGINE S0: the engine against the research's own reading, against itself on data cut at a candle, and against a
+   shorter history. The figures of HYPEUSDT_STRATEGIES.md 8.1 on real candles: scripts/parity.ts (market data never enters Git). */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { higher } from '../src/bars.ts';
+import { compile, read } from '../src/engine.ts';
+import { scoreAt } from '../src/nearness.ts';
+import { atrAt, plan } from '../src/trades.ts';
+import { chart, row, signalOut } from '../src/view.ts';
+import { book, EXTRA, reference, series, slice, T0, walk, without } from './made-up.ts';
+
+const DAY = 288;
+test('the four setups give the research script\'s signals, stops and ATR, on five made-up markets', () => {
+  let n = 0;
+  for (const seed of [1891, 7, 42, 303, 9001]) {
+    const b = walk(seed, 60 * DAY), x = series(b);
+    for (const s of book.setups) {
+      const c = compile(s, x), got = read(c).signals, want = reference(b, s.id); n += want.length;
+      assert.deepEqual(got.map(q => q.t), want.map(q => q.t), `${s.id}, seed ${seed}: the signals' candles`);
+      got.forEach((q, k) => { const p = plan(c, q.extreme, want[k].atr, b.c[q.i]); assert.equal(q.extreme, want[k].low); assert.ok(Math.abs(p.dist_pct - want[k].dist) < 1e-9); if (s.target && 'atr' in s.target) assert.equal(atrAt(c, q.i), want[k].atr) });
+    }
+  }
+  assert.ok(n > 60, `only ${n} signals compared`);
+});
+
+test('nothing at a candle reads a later one: stage, events, score, row and signals on data cut there', () => {
+  const b = walk(11, 40 * DAY), x = series(b);
+  for (const s of [...book.setups, ...EXTRA]) {
+    const c = compile(s, x), r = read(c), spots = [...r.signals.slice(-6).flatMap(q => [q.i, q.i + 1]), ...Array.from({ length: 14 }, (_, k) => 15 * DAY + k * 487 + 3)].filter(i => i > 12 * DAY && i < b.t.length);
+    for (const i of spots) {
+      const cut = compile(s, series(slice(b, 0, i + 1))), q = read(cut);
+      assert.equal(q.stage[i], r.stage[i], `${s.id} at ${i}: stage`); assert.equal(q.count[i], r.count[i], `${s.id} at ${i}: events`);
+      assert.deepEqual(q.signals.map(z => [z.i, z.extreme]), r.signals.filter(z => z.i <= i).map(z => [z.i, z.extreme]), `${s.id} at ${i}: signals`);
+      assert.equal(scoreAt(cut, q, i), scoreAt(c, r, i), `${s.id} at ${i}: score`);
+      const w = row(cut, q, 'CRYPTO:TEST'); assert.equal(w.score, scoreAt(c, r, i)); assert.equal(w.signal, r.signals.some(z => z.i === i));
+    }
+  }
+});
+
+test('30 days of candles say what the whole history says', () => {
+  const b = walk(77, 120 * DAY), x = series(b), W = 30 * DAY; let n = 0;
+  for (const s of book.setups) {
+    const r = read(compile(s, x));
+    for (const i of [...r.signals.filter(q => q.i > W).filter((_, k) => k % 3 === 0).map(q => q.i), 50 * DAY + 17, 90 * DAY + 101]) {
+      const c = compile(s, series(slice(b, i + 1 - W, i + 1))), q = read(c); n++;
+      assert.equal(q.stage[W - 1], r.stage[i], `${s.id} at ${i}`);
+      const a = r.signals.find(z => z.i === i), z = q.signals.find(y => y.i === W - 1); assert.equal(z?.extreme, a?.extreme);
+    }
+  }
+  assert.ok(n > 15);
+});
+
+test('other setups run from data alone: conditions that hold together, and the four turned over to the short side', () => {
+  const b = walk(5, 150 * DAY), x = series(b);
+  for (const s of EXTRA) {
+    const c = compile(s, x), r = read(c); assert.ok(r.signals.length > 2, `${s.id}: ${r.signals.length} signals`);
+    for (const q of r.signals) { const p = plan(c, q.extreme, atrAt(c, q.i), b.c[q.i]); assert.ok(p.stop > p.price && (p.target === null || p.target < p.price) && (p.emergency as number) > p.stop, `${s.id}: a short's stop lies over its price, its target under`); assert.ok(q.extreme >= b.h[q.i]) }
+    const w = row(c, r, 'CRYPTO:TEST'); assert.equal(w.conditions.length, 4); if (s.order === 'together') { assert.equal(w.left_s, null); assert.ok(w.conditions.every(q => q.turn)) }
+  }
+  // together: a signal is the first candle on which all hold, not every candle
+  const c = compile(EXTRA[0], x), r = read(c), all = (i: number) => c.slots.every(q => q.chains[0][0].cond.met(i));
+  for (const q of r.signals) { assert.ok(all(q.i)); assert.ok(!all(q.i - 1)) }
+});
+
+test('another coin runs the same way: a price over 80,000 and one under 0.001', () => {
+  for (const [p, vol, dec] of [[88200, .0021, 1], [.00042, .0026, 8]] as const) {
+    const b = walk(19, 60 * DAY, p, vol, dec), x = series(b, dec);
+    for (const s of book.setups) { const c = compile(s, x), r = read(c); assert.deepEqual(r.signals.map(q => q.t), reference(b, s.id).map(q => q.t)); const w = row(c, r, 'CRYPTO:TEST'), g = chart(c, r, b.t.length - 900, b.t.length - 1);
+      assert.ok(w.conditions.every(q => !/NaN|undefined|Infinity/.test(JSON.stringify(q)))); assert.ok(g.panes.every(q => q.v.some(v => v !== null && v !== 0)), 'a pane of a small price keeps its figures') }
+  }
+});
+
+test('missing candles: hours go by the clock, and no signal is lost where the candles are there', () => {
+  const b = walk(1891, 30 * DAY), h = higher(without(b, i => i % 12 === 11), 3600), full = higher(b, 3600);
+  assert.deepEqual(h.t, full.t);
+  // the hour's last candle never traded: the hour is closed by the clock, at the next candle's open
+  assert.equal(h.closed[10], -1); assert.equal(h.closed[11], 0); assert.equal(h.ends[10], 1);
+  assert.equal(T0 % 86400, 0);
+  for (const s of book.setups) assert.doesNotThrow(() => { const c = compile(s, series(without(b, i => i % 97 < 3 || i % 12 === 0))); const r = read(c); row(c, r, 'CRYPTO:TEST'); chart(c, r, 0, c.x.b.t.length - 1); r.signals.forEach(q => signalOut(c, q, 'CRYPTO:TEST')) });
+});
+
+test('a signal carries what its chart needs: each condition with its time, in order', () => {
+  const b = walk(1891, 60 * DAY), x = series(b); let n = 0;
+  for (const s of book.setups) { const c = compile(s, x); for (const q of read(c).signals) { const o = signalOut(c, q, 'CRYPTO:TEST'); n++;
+    assert.equal(o.facts.met.length, 4); assert.equal(o.facts.marks.length, 4); assert.ok(o.facts.met.every((m, k) => !k || m.t >= o.facts.met[k - 1].t)); assert.equal(o.facts.met[3].t, q.t + 300); assert.equal(o.facts.marks[3].below, true); assert.ok((o.facts.from as number) < q.t) } }
+  assert.ok(n > 10);
+});
+
+test('the score: met conditions in full, the one in turn by its nearness, the later ones nothing', () => {
+  const b = walk(1891, 45 * DAY), c = compile(book.setups[0], series(b)), r = read(c);
+  for (let i = 20 * DAY; i < b.t.length; i += 211) { const k = r.stage[i], v = scoreAt(c, r, i); if (k === 4) assert.equal(v, 100); else { assert.ok(v >= Math.floor(k * 25) && v <= (k + 1) * 25, `stage ${k}, score ${v}`) } }
+  const i = r.signals[r.signals.length - 1].i; assert.equal(scoreAt(c, r, i), 100); assert.ok(scoreAt(c, r, i + 1) < 100, 'a used group no longer counts');
+});

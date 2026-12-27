@@ -197,6 +197,20 @@ COPY static/model-logos /build/static/model-logos
 COPY ai_screener/ ./
 RUN npm run build
 
+# EXEC-STRATEGY-ENGINE S2 (the user 2026-12-27: "Go, pakai usulan Anda"): the Strategy Monitor's page (strategy_monitor/, TypeScript + Vite; its
+# figures come from the strategy-worker through /api/strategy/v1) is built here into ../static/strategy_monitor-app. Not kept in git.
+FROM node:22-slim AS strategy_monitor
+WORKDIR /build/strategy_monitor
+COPY strategy_monitor/package.json strategy_monitor/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY shared /build/shared
+COPY catalog/releases.json /build/catalog/releases.json
+# laid out as Pattern Scan: its sheet, its panels' borders and its head row
+COPY pattern_scan/src/styles /build/pattern_scan/src/styles
+COPY pattern_scan/src/split.ts pattern_scan/src/headrow.ts /build/pattern_scan/src/
+COPY strategy_monitor/ ./
+RUN npm run build
+
 # EXEC-WATCHLIST L5 (user go 2026-11-16): the Watchlist page (watchlist/, TypeScript + Vite, the approved light mockup
 # watchlist_light_mockup.html) is built here into its dist/ and copied into static/watchlist-app. It shares no source with
 # the other pages and computes no figure: every number is the publisher's (watchlist/watchlist-stocks.*.json.gz), relayed
@@ -270,6 +284,7 @@ COPY --from=leaderboard /build/static/leaderboard-app ./static/leaderboard-app
 COPY --from=pattern_scan /build/static/pattern_scan-app ./static/pattern_scan-app
 COPY --from=screener2 /build/static/screener2-app ./static/screener2-app
 COPY --from=ai_screener /build/static/ai_screener-app ./static/ai_screener-app
+COPY --from=strategy_monitor /build/static/strategy_monitor-app ./static/strategy_monitor-app
 COPY --from=watchlist /build/watchlist/dist ./static/watchlist-app
 COPY --from=alerts /build/alerts/dist ./static/alerts-app
 COPY --from=alerts /build/alerts/dist-lab ./static/alerts-app-lab
