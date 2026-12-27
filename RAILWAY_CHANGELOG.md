@@ -1,5 +1,21 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the six indicators of a coin's perpetual contract on the Terminal, lab (DV01-DV06); the beta (`edge-bff` `a066c330`) on `6fc08550`
+
+- **The user's go:** "Ok", to "Boleh saya pasang enam indikator ini ke Terminal beta, dengan empat langkah di atas?", asked with the picture beside the mock-up, the four steps and what each touches.
+- **Sync (10:15 UTC):** `origin/main` `36418d1c` merged; the beta ran `ea3d7062`; nothing WAITING or BUILDING.
+- **1. asset-derivative-feed `db133910`** (CLI upload of `6fc08550`; it was `ffc91b90`): the settled funding rates go to Redis-Assets too (`asset:funding:*`). 11 contracts, 22 series, started between two candles.
+- **2. terminal-api `8dc78a34`** (the same commit, without its tests; it was `660ba7c5`): `/bundle` `derivatives` and `perpetual`. 978 manifests read ahead, none failed. It serves the beta only: the live site has terminal-api-live.
+- **3. asset-publisher `688de64f`**, then `b078ed8c` (the same code; it was `1788398d`): `ASSET_PUBLISH_MODE` `daily,verify` and `ASSET_PUBLISH_ONLY` the 11 coins for one run (10:37-10:43 UTC): 112 files, 25.3 MB, 790,803 rows read in 98 s; `verify` 0 differences over the 11 coins'
+  candles (1,670,393) and derivatives files. Both variables put back (`daily`, none) before the second upload.
+- **4. `main` `36418d1c` → `6fc08550`** (fast-forward, 10:44 UTC): **`edge-bff` `a066c330`** SUCCESS (`/version` `6fc08550`, `/ready` 200). Every other service SKIPPED.
+- **More than intended went to `main`:** the push took the whole session branch, 109 files of the assistant's skills and guides (`.claude`: EGM, one of ponytail) with it, instead of a commit without them: a `cd` had failed and the commands after it ran in the branch's folder. No service reads
+  them. They are taken off `main` again with this record; `.claude` is as it was at `36418d1c`.
+- **Read back from outside:** `GET /api/v1/live/derivatives` 401 without a session on the beta, 404 on the live site; the lab page 404 on both.
+- **HYPE's published files against Binance's own archive** (25 and 26 December, 576 candles of 5 minutes, and the two days of the daily file): close, both taker differences, open interest and the long/short ratio, no difference.
+- **Not read back:** the page as the signed-in admin.
+- **What the live site sees:** nothing (`6c739f7f`). Rollback: redeploy the deployments named "it was"; the page of before asks nothing the newer services lack.
+
 ## 2026-12-27 — EXEC-ASSET-DERIVATIVES: the derivatives' history of HYPE
 
 - **The user's words:** "Coba sekarang tambahkan juga untuk HYPEUSDT deh"; stopped by the user before the live service was started again ("Sebelum menambahkan hype, coba kamu rekomendasikan dulu deh 10 ticker").

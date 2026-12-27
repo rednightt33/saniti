@@ -30602,7 +30602,7 @@ standard deviation band, percentile, dan lain sebagainya, itu juga kalau bisa di
   cadangan BNB, SUI, TAO, ADA, LINK. Ke-10 koin itu belum ditambahkan.
 - **Biaya terukur 10 koin (27 Des, 08:20-09:00 UTC, harga Railway US$10/GB memori, US$20/vCPU, US$0,15/GB volume, US$0,05/GB egress):** layanan 84 MB, 0,0165 vCPU, 2,3 kB/s keluar; database bertambah 2,0 GB; Redis 2,7 MB: sekitar US$1,8 sebulan,
   belum termasuk berkas dan aliran untuk Terminal.
-- **Enam indikator dibangun (go user 2026-12-27: "Ok", atas "Boleh saya mulai membangun enam indikator untuk Terminal beta, termasuk HYPE, tanpa memasangnya dulu?"); belum dipasang.** DV01 CVD Futures, DV02 CVD Spot, DV03 Open Interest, DV04 Funding Rate,
+- **Enam indikator dibangun (go user 2026-12-27: "Ok", atas "Boleh saya mulai membangun enam indikator untuk Terminal beta, termasuk HYPE, tanpa memasangnya dulu?"); dipasang ke beta 2026-12-27 10:44 UTC (go user "Ok", atas "Boleh saya pasang enam indikator ini ke Terminal beta, dengan empat langkah di atas?").** DV01 CVD Futures, DV02 CVD Spot, DV03 Open Interest, DV04 Funding Rate,
   DV05 Liquidations, DV06 Global Long/Short: paket lab saja (admin di beta), koin saja.
   - Alur: `asset-publisher` menulis berkas per timeframe dan bagian di samping candle, sampai akhir hari UTC terakhir (`apps/asset-publisher/derivatives.py`); terminal-api memberinya lewat `/bundle` `derivatives` dan menyebut `perpetual` pada koin yang punya kontrak;
     dua hari terakhir sampai detik ini dibaca dari Redis-Assets lewat edge-bff `GET /api/v1/live/derivatives`, ditanya tiap 10 detik selama halaman dilihat dan indikatornya ada di grafik; layanan live kini juga menulis pembayaran funding ke Redis.
@@ -30610,7 +30610,8 @@ standard deviation band, percentile, dan lain sebagainya, itu juga kalau bisa di
     Screener, Backtest, Alert dan Pattern Scan tidak ikut dibangun ulang. Mingguan dan bulanan dari harian. Koin tanpa kontrak, dan CVD Spot tanpa pasangan spot Binance, redup dengan alasannya; saham tidak menampilkannya sama sekali.
   - Baru dibanding mockup: candle yang sedang berjalan sudah berisi CVD, funding dan likuidasi (mockup: kosong); open interest dan long/short tetap menunggu candle ditutup.
   - Tes pembuatnya: 3 tes penerbit dengan database, 1 terminal-api, 2 edge-bff, 1 layanan live, 13 tes halaman, dan `derivatives_check.mjs` (lima jalur di browser, termasuk gagal baca dan perubahan live). Dibandingkan dengan mockup pada data BTC yang sama.
-  - Pemasangan (menunggu go user), urut: (1) asset-derivative-feed, (2) terminal-api, (3) asset-publisher lalu satu putaran `daily,verify`, (4) `main` (edge-bff beta). Situs live tidak menampilkan apa pun; terminal-api dipakai kedua situs dan hanya bertambah satu bidang.
+  - Pemasangan, urut: asset-derivative-feed `db133910`, terminal-api `8dc78a34`, asset-publisher (11 koin, 112 berkas, 25,3 MB; `verify`: 0 perbedaan), `main` `6fc08550` (edge-bff beta `a066c330`). Rinciannya di RAILWAY_CHANGELOG. Situs live tidak menampilkan apa pun:
+    ia memakai terminal-api miliknya sendiri (terminal-api-live), yang tidak disentuh. Belum dilihat dengan akun admin.
   Tidak termasuk: Screener, Backtest, Alert, rasio Top Trader.
 - **Kontrol 27 Des 08:10-09:50 UTC (terjadwal, baca saja):** 20 candle 5 menit berturut-turut, semua koin tersimpan 12-13 detik sesudah ditutup (10, sejak 09:05 UTC 11 dengan HYPE); spot 6-8 dari 7-8 (candle tanpa transaksi tidak punya baris); tidak ada koneksi
   putus, `redis_failed`, `tick_failed` atau peringatan; asset-redis-worker 486 dari 486. CI `main` `38be859d`: 39 dari 39 lulus.
