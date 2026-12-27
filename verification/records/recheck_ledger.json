@@ -63003,7 +63003,7 @@
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "79090a13f"
+    "654adac3c"
    ],
    "from": "fix"
   },
@@ -65538,7 +65538,7 @@
     "db4d444b6"
    ],
    "fix_note": "apps/edge-bff/strategy_monitor/src/api.ts, shared/edge-session.ts; apps/terminal-api/tests/test_api.py",
-   "runs_on": "branch",
+   "runs_on": "beta",
    "author_test": "By its author only: test_first_reads.py, test_storage_registry.py, screener2 bundle.test.mjs, test_strategy_browser.py, test_api.py.",
    "status": "waiting",
    "open_row": "",
@@ -65573,7 +65573,7 @@
    "execution": "EXEC-ASSET-DERIVATIVES",
    "area": "Data crypto: audit 27 Desember",
    "fix_commits": [
-    "79090a13f"
+    "654adac3c"
    ],
    "from": "fix"
   }
