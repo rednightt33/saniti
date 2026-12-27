@@ -10,7 +10,7 @@ export const svg = (d: string) => `<svg viewBox="0 0 16 16" width="16" height="1
 const X = svg('M4 4l8 8M12 4l-8 8'), BACK = svg('M6 4L3 7l3 3M3 7h6.5a3 3 0 010 6H7'), /* the Screener's own */ PLAY = '<svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14l11-7Z"/></svg>';
 /** `id`: inside an Indonesian sentence */
 export const day = (d: string | null, id = false) => d ? new Date(d.slice(0, 10) + 'T00:00:00Z').toLocaleDateString(id ? 'id-ID' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '') : '—';
-const clock = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(new Date(iso)), dayOf = (iso: string) => new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 10);
+export const clock = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(new Date(iso)), dayOf = (iso: string) => new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 10);
 
 /* ---- a condition's figure in its column ---- */
 const signed = new Set(['%', 'pts', 'Rp B', 'Rp M']), SCALE: Record<string, number> = { 'Rp T': 1e12, 'Rp B': 1e9, 'Rp M': 1e6 };
@@ -156,11 +156,15 @@ export function same(was: Ask, now: Ask, gone: number, left: number, id: boolean
   const bare = (a: Ask) => JSON.stringify([a.conds.length > 1 ? a.logic : 'all', a.need, a.conds.map(c => ({ ...c, id: '' })), a.uni, a.rank ? { ...a.rank, c: { ...a.rank.c, id: '' } } : null, a.like ?? null]); if (bare(was) !== bare(now)) return null;
   return gone ? id ? `Saya pakai ${left} syarat yang tersisa. ${gone} syarat yang Anda hapus tidak ikut dihitung.` : `Screened with the ${left} ${left === 1 ? 'condition' : 'conditions'} left; the ${gone} you took off ${gone === 1 ? 'is' : 'are'} not counted.` : id ? `Saya hitung lagi dengan ${left} syarat yang sama.` : `Screened again with the same ${left} ${left === 1 ? 'condition' : 'conditions'}.`;
 }
-/** the days of the data a screen reads, and the hour of the scans its patterns are of; a scan older than the prices is said so */
-export function dates(s: Pick<Screen, 'dates' | 'words' | 'ask'>, flow: (i: string) => boolean): string {
+/** the days of the data a screen reads, and the hour of the scans its patterns are of: behind a small "!" after the sentence (the user 2026-12-27: "tanda seru dalam lingkaran, kecil saja"). What makes an answer doubtful is no small print:
+    a scan older than the prices, or none yet, stays in sight under the table (`late`) */
+export function dates(s: Pick<Screen, 'dates' | 'words' | 'ask'>, flow: (i: string) => boolean): { why: string; late: string } {
   const d = s.dates, tfs = [...new Set(s.words.conds.filter(w => w.kind === 'pattern').map(w => w.tf))], cs = [...s.ask.conds, ...(s.ask.rank ? [s.ask.rank.c] : []), ...(s.ask.like?.of ?? [])], scans = tfs.map(tf => d.patterns[tf]).filter(Boolean), oldest = scans.map(x => x.finished_at).sort()[0], late = oldest && dayOf(oldest) < d.price;
-  return `<div class="dt0">Prices to ${day(d.price)}${cs.some(c => flow(c.i)) ? ` · broker data to ${day(d.broker)}` : ''}${tfs.length ? scans.length < tfs.length ? ' · <span class="wn">not scanned yet by Pattern Scan</span>' : ` · <span${late ? ' class="wn" title="Pattern Scan has not read the newest prices yet"' : ''}>patterns scanned ${day(dayOf(oldest))}, ${clock(oldest)}</span>` : ''}</div>`;
+  const none = scans.length < tfs.length, told = none ? 'Not scanned yet by Pattern Scan' : late ? `Patterns scanned ${day(dayOf(oldest))}, ${clock(oldest)}: Pattern Scan has not read the newest prices yet` : '';
+  return { why: why(d, cs.some(c => flow(c.i)), oldest && !none ? ` · patterns scanned ${day(dayOf(oldest))}, ${clock(oldest)}` : ''), late: told ? `<div class="dt0 wn">${told}</div>` : '' };
 }
+/** the "!" itself, on the line of the sentence's last word */
+export const why = (d: Screen['dates'], broker: boolean, more = ''): string => `&nbsp;<button type="button" class="why" data-why="${`Prices to ${day(d.price)}${broker ? ` · broker data to ${day(d.broker)}` : ''}${more}`.replace(/(?<!·) (?!·)/g, '\u00a0')}" aria-label="Days of the data"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.8v4M8 11v.1"/></svg></button>`;
 /** an indicator read from broker data; its id says so (the catalog's Flow group: FL.., fnet) */
 export const isFlow = (i: string) => /^FL(?!(58|59|60|61|62)$)\d+$/.test(i) || i === 'fnet';
 export const usd = (x: number) => x < .0001 ? 'under $0.0001' : `$${x.toFixed(4)}`;

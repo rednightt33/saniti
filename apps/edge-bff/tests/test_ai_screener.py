@@ -9,6 +9,7 @@ import gzip
 import json
 
 from fastapi.testclient import TestClient
+from psycopg.types.json import Jsonb
 
 from app import ai_screener, pattern_scan, pattern_table
 from app.main import create_app
@@ -141,3 +142,101 @@ def test_only_the_scans_the_service_does_not_hold_are_sent(settings, service, mo
 def test_the_evening_scan_is_after_the_publishers_runs():
     """The user 2026-12-27: one more scheduled scan, so the patterns are of the evening's prices (19:00 and 19:30 WIB)."""
     assert pattern_scan.SCHEDULE_WIB == ('11:00', '15:00', '20:30')
+
+
+# ---- the search history (UD938) ----
+CHAT, OTHER = 'ais_' + 'a' * 32, 'ais_' + 'b' * 32
+ASK = {'conds': [{'id': 'c1', 'i': 'I13', 'f': 'n1', 'op': 'lt', 'v': 30}], 'uni': {}}
+
+
+def screen(n, *rows, **more):
+    return (200, {'kind': 'screen', 'language': 'id', 'note': '', 'by': {'usd': .001}, 'ask': ASK, 'words': {'conds': [], **more},
+                  'answer': {'match': n, 'rows': [{'t': t, 'adv': a, 'cells': {'c1': {'v': 1.5}}} for t, a in rows]}}, {})
+
+
+def rows(store):
+    return db(store, 'SELECT * FROM edge_bff.ai_screener_history ORDER BY history_id')
+
+
+def test_a_question_answered_is_kept_and_shown_again_without_the_model(app, service, store):     # noqa: F811
+    service.answers['/v1/ask'] = screen(4, ('AAAA', 5), ('BBBB', 50), ('CCCC', None), ('DDDD', 9))
+    assert call(app, 'POST', '/ask', {**QUESTION, 'q': ' RSI di  bawah 30 ', 'chat': CHAT}, app.h).status_code == 200
+    assert 'chat' not in service.calls[-1]['body'], 'the id is the history\'s, the service is not told'
+    kept, = rows(store)
+    turn, = kept['turns']
+    assert {k: turn[k] for k in ('q', 'kind', 'language', 'ask', 'n', 'top')} == {
+        'q': 'RSI di bawah 30', 'kind': 'screen', 'language': 'id', 'ask': ASK, 'n': 4, 'top': ['BBBB', 'DDDD', 'AAAA']}
+    assert 'cells' not in json.dumps(kept['turns']) and 'usd' not in json.dumps(kept['turns']), 'no figure and no cost is kept'
+    # the next question of the conversation; the stock the others are like is not one of those found
+    service.answers['/v1/ask'] = screen(2, ('BBCA', 99), ('EEEE', 1), like={'t': 'BBCA'})
+    call(app, 'POST', '/ask', {**QUESTION, 'q': 'yang mirip BBCA', 'chat': CHAT}, app.h)
+    service.answers['/v1/ask'] = (200, {'kind': 'stock', 'language': 'en', 'stock': 'WIIM', 'about': {}}, {})
+    call(app, 'POST', '/ask', {**QUESTION, 'q': 'WIIM?', 'chat': OTHER}, app.h)
+    items = app.get(ai_screener.BASE + '/history').json()['items']
+    assert [(i['id'], i['q'], i['more'], i['n'], i['top']) for i in items] == [
+        (OTHER, 'WIIM?', '', None, ['WIIM']), (CHAT, 'RSI di bawah 30', 'yang mirip BBCA', 2, ['EEEE'])]
+    service.answers['/v1/ask/again'] = (200, {'answers': [{'kind': 'screen', 'ask': ASK}, {'kind': 'gone'}]}, {})
+    again = app.get(f'{ai_screener.BASE}/history/{CHAT}').json()
+    assert service.calls[-1]['path'] == '/v1/ask/again' and service.calls[-1]['body'] == {
+        'turns': [{'kind': 'screen', 'ask': ASK, 'stock': None}, {'kind': 'screen', 'ask': ASK, 'stock': None}]}
+    assert [(t['q'], t['n'], t['answer']['kind'], t['answer']['language']) for t in again['turns']] == [('RSI di bawah 30', 4, 'screen', 'id'), ('yang mirip BBCA', 2, 'gone', 'id')]
+
+
+def test_what_found_nothing_to_come_back_to_is_not_kept(app, service, store):                    # noqa: F811
+    for kind in ('ask', 'cannot', 'unread'):
+        service.answers['/v1/ask'] = (200, {'kind': kind, 'language': 'id'}, {})
+        assert call(app, 'POST', '/ask', {**QUESTION, 'chat': CHAT}, app.h).status_code == 200
+    service.answers['/v1/ask'] = (429, {'error': {'code': 'RATE_LIMITED', 'message': 'Later.'}}, {})
+    call(app, 'POST', '/ask', {**QUESTION, 'chat': CHAT}, app.h)
+    service.answers['/v1/ask'] = screen(1, ('AAAA', 5))
+    for chat in (None, 5, 'x', 'ais_' + 'A' * 32, CHAT + '\n'):                                  # no id of a conversation: answered, not kept
+        assert call(app, 'POST', '/ask', {**QUESTION, 'chat': chat}, app.h).status_code == 200
+    assert rows(store) == []
+
+
+def test_a_history_is_its_owners_alone_and_what_is_removed_can_be_put_back(app, service, store):  # noqa: F811
+    service.answers['/v1/ask'] = screen(1, ('AAAA', 5))
+    for chat in (CHAT, OTHER):
+        call(app, 'POST', '/ask', {**QUESTION, 'chat': chat}, app.h)
+    db(store, "UPDATE edge_bff.ai_screener_history SET owner_key = 'someone' WHERE history_id = %s", OTHER)
+    H = ai_screener.BASE + '/history'
+    assert [i['id'] for i in app.get(H).json()['items']] == [CHAT]
+    assert app.get(f'{H}/{OTHER}').status_code == 404 and app.delete(f'{H}/{OTHER}', headers=app.h).status_code == 404
+    call(app, 'POST', '/ask', {**QUESTION, 'q': 'lain', 'chat': OTHER}, app.h)                    # another's conversation is not written into
+    assert [len(r['turns']) for r in rows(store)] == [1, 1]
+    assert app.delete(f'{H}/{CHAT}', headers=ORIGIN).status_code == 403                          # CSRF
+    assert app.delete(f'{H}/{CHAT}', headers=app.h).json() == {'removed': [CHAT]} and app.get(H).json()['items'] == []
+    assert app.get(f'{H}/{CHAT}').status_code == 404
+    assert app.post(H + '/restore', headers=app.h, json={'ids': [CHAT, OTHER]}).json() == {'restored': 1}
+    assert app.delete(H, headers=app.h).json() == {'removed': [CHAT]}                             # all of one's own, nobody else's
+    for bad in ({}, {'ids': 'x'}, {'ids': ['x']}, {'ids': [1]}, []):
+        assert app.post(H + '/restore', headers=app.h, json=bad).status_code == 422, bad
+    assert [r['removed_at'] is None for r in rows(store)] == [False, True]
+
+
+def test_what_is_past_its_time_goes(app, service, store):                                        # noqa: F811
+    service.answers['/v1/ask'] = screen(1, ('AAAA', 5))
+    ids = ['ais_' + f'{k:032x}' for k in range(4)]
+    for chat in ids[:3]:
+        call(app, 'POST', '/ask', {**QUESTION, 'chat': chat}, app.h)
+    db(store, "UPDATE edge_bff.ai_screener_history SET asked_at = now() - interval '91 days' WHERE history_id = %s", ids[0])
+    db(store, "UPDATE edge_bff.ai_screener_history SET removed_at = now() - interval '61 minutes' WHERE history_id = %s", ids[1])
+    assert [i['id'] for i in app.get(ai_screener.BASE + '/history').json()['items']] == [ids[2]], 'not listed even before it is deleted'
+    assert app.post(ai_screener.BASE + '/history/restore', headers=app.h, json={'ids': [ids[1]]}).json() == {'restored': 0}
+    call(app, 'POST', '/ask', {**QUESTION, 'chat': ids[3]}, app.h)
+    assert [r['history_id'] for r in rows(store)] == ids[2:]
+    # a long conversation keeps its newest questions
+    db(store, "UPDATE edge_bff.ai_screener_history SET turns = %s WHERE history_id = %s", Jsonb([rows(store)[-1]['turns'][0]] * 40), ids[3])
+    call(app, 'POST', '/ask', {**QUESTION, 'q': 'terakhir', 'chat': ids[3]}, app.h)
+    last = [r for r in rows(store) if r['history_id'] == ids[3]][0]['turns']
+    assert len(last) == 40 and last[-1]['q'] == 'terakhir'
+
+
+def test_an_answer_never_waits_for_its_history(app, service, store):                             # noqa: F811
+    db(store, 'ALTER TABLE edge_bff.ai_screener_history RENAME TO ai_screener_history_away')
+    try:
+        service.answers['/v1/ask'] = screen(1, ('AAAA', 5))
+        assert call(app, 'POST', '/ask', {**QUESTION, 'chat': CHAT}, app.h).json()['kind'] == 'screen'
+        assert app.get(ai_screener.BASE + '/history').json() == {'items': []}                    # the migration not applied yet: an empty history
+    finally:
+        db(store, 'ALTER TABLE edge_bff.ai_screener_history_away RENAME TO ai_screener_history')

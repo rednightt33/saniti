@@ -10,7 +10,7 @@ import { Refused, type Ask, type Screener } from './screen.ts';
 import { tellWords, type Part, type Told } from './words.ts';
 import { without } from '../../edge-bff/ai_screener/src/without.ts';
 
-export const A_MINUTE = 10, WHOLE_MS = 60_000, MAX_SELECTED = 600, HELD = 2000;
+export const A_MINUTE = 10, WHOLE_MS = 60_000, MAX_SELECTED = 600, HELD = 2000, MOST_AGAIN = 10;
 export class NoAnswer extends Error { readonly status: number; readonly code: string; readonly retryS?: number; constructor(status: number, code: string, message: string, retryS?: number) { super(message); this.status = status; this.code = code; this.retryS = retryS } }
 const SAID: Record<string, [number, string]> = { MODEL_KEY: [424, 'The AI cannot be asked: its key is refused. The key OPENROUTER_API_KEY has to be renewed.'], MODEL_BUSY: [424, 'The AI is busy. Ask again in a minute.'], MODEL_TIMEOUT: [424, 'The AI took too long. Ask again, or choose a lower reasoning.'], MODEL_UNREACHABLE: [424, 'The AI cannot be reached. Ask again in a minute.'], MODEL_REFUSED: [424, 'The AI could not answer. Ask again, or choose the other model.'] };
 export class Questions {
@@ -24,6 +24,11 @@ export class Questions {
   /** the days on which one stock met the conditions: their words, and each day with its figures */
   days(S: Screener, t: string, a: Ask) { const r = S.days(t, a); return { stock: t, ask: a, words: tellWords(a, this.inds, S.table.file.meta.lists ?? [], this.cat.radar, {}, r.ref), found: r, dates: this.dates(S) } }
   stock(S: Screener, t: string) { return { stock: t, about: about(S, this.cat, t), dates: this.dates(S) } }
+  /** questions of a history again: what each was read as is answered from the table in use, no model is asked. One whose request the Screener no longer takes (an indicator that has gone) is told so, the others are answered */
+  again(S: Screener, body: any) {
+    const xs = body?.turns; if (!Array.isArray(xs) || !xs.length || xs.length > MOST_AGAIN) throw new Refused('turns', `turns must be a list of 1 to ${MOST_AGAIN} answers, each {kind, ask} or {kind, ask, stock} or {kind, stock}.`);
+    return { answers: xs.map((t: any) => { try { if (t?.kind === 'screen') return { kind: 'screen', ...this.screen(S, S.ask(t.ask)) }; const stock = stockOf(t?.stock, S); return t.kind === 'stock' ? { kind: 'stock', ...this.stock(S, stock) } : { kind: 'days', ...this.days(S, stock, S.ask(t.ask)) } } catch (e) { if (e instanceof Refused || e instanceof WhichStock) return { kind: 'gone' }; throw e } }) };
+  }
   /** where no stock matches: how many would with one part taken off, the most first, and the part the fewest stocks meet by itself. Counted from the same table, no model is asked */
   private loosen(S: Screener, a: Ask, told: Told) {
     const parts: Part[] = [...told.stocks, ...told.conds.map(w => ({ k: 'cond', v: w.id, text: w.text }))].map(({ k, v, text }) => ({ k, v, text })); if (parts.length < 2) return {};

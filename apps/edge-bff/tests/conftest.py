@@ -235,6 +235,8 @@ def database():
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261226_010_edge_bff_screener2_capability.sql').read_text())
             # EXEC-SCREENER-SIMPLE UD929: the AI Screener tab's capability, held by no plan
             c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_020_edge_bff_ai_screener_capability.sql').read_text())
+            # EXEC-SCREENER-SIMPLE UD938: the AI Screener's search history
+            c.execute((Path(__file__).resolve().parents[3]/'database/migrations/20261227_060_edge_bff_ai_screener_history.sql').read_text())
             c.execute('CREATE TABLE public.market_private(secret text)')
         yield url
     finally:
@@ -272,7 +274,7 @@ def plan_rows_kept(request):
 def store(database):
     # EXEC-SCREENER (migration 20261028_001): with the saved screener items and the watchlist; EXEC-MU-ACCOUNTS: and the
     # sign-in throttle, so one test's wrong passwords never limit another's sign-in
-    with psycopg.connect(database) as c:c.execute('TRUNCATE edge_bff.sessions,edge_bff.jobs,edge_bff.conversation_ui,edge_bff.screener_items,edge_bff.watchlist_items,edge_bff.watchlist_lists,edge_bff.terminal_layouts,edge_bff.indicator_presets,edge_bff.terminal_drawings,edge_bff.auth_throttle,edge_bff.users,edge_bff.user_preferences,edge_bff.email_outbox,edge_bff.email_suppression,edge_bff.email_hook_events,edge_bff.admin_audit,edge_bff.payment_events,edge_bff.payment_orders CASCADE')  # admin_audit by name: 20261119_040 dropped its foreign keys to users, so the cascade no longer reaches it
+    with psycopg.connect(database) as c:c.execute('TRUNCATE edge_bff.sessions,edge_bff.jobs,edge_bff.conversation_ui,edge_bff.screener_items,edge_bff.ai_screener_history,edge_bff.watchlist_items,edge_bff.watchlist_lists,edge_bff.terminal_layouts,edge_bff.indicator_presets,edge_bff.terminal_drawings,edge_bff.auth_throttle,edge_bff.users,edge_bff.user_preferences,edge_bff.email_outbox,edge_bff.email_suppression,edge_bff.email_hook_events,edge_bff.admin_audit,edge_bff.payment_events,edge_bff.payment_orders CASCADE')  # admin_audit by name: 20261119_040 dropped its foreign keys to users, so the cascade no longer reaches it
     s = RoleStore(database, APP_ROLE) if APP_ROLE else Store(database)
     # ERRORS M539: the store's pool is closed after each test; left to the garbage collector, idle connections piled up
     # (68 idle after 116 tests, a peak of 98 of 100) until a later test failed 'too many clients already'

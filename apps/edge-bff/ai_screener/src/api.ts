@@ -27,11 +27,15 @@ export interface About { t: string; name: string; sector: string | null; industr
 export interface Dates { price: string; broker: string | null; patterns: Record<string, { as_of: string; finished_at: string }> }
 export interface Screen { ask: Ask; words: Told; answer: { rows: Row[]; match: number; eligible: number; total: number; rank?: { v: number | null; of: number; bound: number | null }; /** where nothing matches: what is found with one part taken off, the most first; `alone`: the part the fewest stocks meet */ loose?: (Off & { n: number })[]; alone?: Off & { n: number }; ref?: Record<string, RefFigure>; like?: { row: Row | null; day: string | null; v: Record<string, number | null>; of: number } }; dates: Dates }
 export interface By { model: string; name: string; level: string; ms: number; usd: number; tries: number }
-export type Reply = { language: 'id' | 'en'; by: By } & (({ kind: 'screen'; note: string } & Screen) | { kind: 'days'; note: string; stock: string; ask: Ask; words: Told; found: Days; dates: Dates } | { kind: 'stock'; note: string; stock: string; about: About; dates: Dates } | { kind: 'ask'; question: string; choices: { title: string; detail: string }[] } | { kind: 'cannot'; missing: string[]; note: string } | { kind: 'unread' });
+export type Reply = { language: 'id' | 'en'; /** none: an old question worked out again, no model was asked */ by?: By } & (({ kind: 'screen'; note: string } & Screen) | { kind: 'days'; note: string; stock: string; ask: Ask; words: Told; found: Days; dates: Dates } | { kind: 'stock'; note: string; stock: string; about: About; dates: Dates } | { kind: 'ask'; question: string; choices: { title: string; detail: string }[] } | { kind: 'cannot'; missing: string[]; note: string } | { kind: 'unread' });
 export interface Model { id: string; name: string; levels: string[]; level: string; price: { in: number; out: number } | null }
 export interface Start { on: boolean; models: Model[]; prices_at: string | null; dates: Dates; total: number; longest: number }
 export interface Turn { q: string; ask?: Ask; said?: string; gone?: string[]; stock?: string }
-export interface Api { start(): Promise<Start>; ask(q: string, turns: Turn[], model: string, level: string, selected?: string): Promise<Reply>; screen(a: Ask): Promise<Screen>; logos(): Promise<Record<string, string>>; /** what can be chosen with @ */ names(): Promise<Name[]>; go(route: string): void }
+/** a conversation in the history: its first question, those after it as one text, how many stocks its last answer found (null: none were counted) and up to three of them */
+export interface Past { id: string; at: string; q: string; more: string; n: number | null; top: string[] }
+/** a question of it again: how many there were then, and its answer on the newest table; `gone`: the Screener no longer takes its conditions */
+export interface Again { q: string; at: string; n: number | null; answer: Reply | { kind: 'gone'; language: 'id' | 'en' } }
+export interface Api { start(): Promise<Start>; /** `chat`: the conversation the history keeps it under */ ask(q: string, turns: Turn[], model: string, level: string, selected: string, chat: string): Promise<Reply>; history(): Promise<Past[]>; recall(id: string): Promise<Again[]>; /** one, or all; the ids that went */ forget(id?: string): Promise<string[]>; restore(ids: string[]): Promise<unknown>; screen(a: Ask): Promise<Screen>; logos(): Promise<Record<string, string>>; /** what can be chosen with @ */ names(): Promise<Name[]>; go(route: string): void }
 
 export class Said extends Error { code?: string; after?: number | null; constructor(m: string, code?: string, after?: number | null) { super(m); this.code = code; this.after = after } }
 edge.ahead = pageAhead();
@@ -42,13 +46,17 @@ async function said<T>(r: Response): Promise<T> {
   const x = readError(r.status, b, r.headers.get('Retry-After')); throw new Said(isAccessRefusal(x) ? accessText(x) ?? SILENT : typeof b?.error?.message === 'string' ? b.error.message : SILENT, x.code, x.retryAfter);
 }
 async function get<T>(url: string): Promise<T> { let r: Response; try { r = await pageRead(url, { credentials: 'same-origin', headers: J }) } catch { throw new Said(OFFLINE) } return said<T>(r) }
-async function send<T>(path: string, body: unknown): Promise<T> { let r: Response; try { r = await edge.send(BASE + path, { method: 'POST', headers: { ...J, 'content-type': 'application/json' }, body: JSON.stringify(body) }) } catch { throw new Said(OFFLINE) } return said<T>(r) }
+async function send<T>(path: string, body?: unknown, method = 'POST'): Promise<T> { let r: Response; try { r = await edge.send(BASE + path, { method, headers: body === undefined ? J : { ...J, 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }) } catch { throw new Said(OFFLINE) } return said<T>(r) }
 /** a service still preparing its figures is asked again after the wait it names (shared/warming.ts); a question is not: it would be paid for twice */
 async function warm<T>(ask: () => Promise<T>): Promise<T> { for (let waited = 0; ;) try { return await ask() } catch (e) { const ms = e instanceof Said ? warmDelay(e.code, e.after, waited) : null; if (ms === null) throw e; waited += ms; await new Promise(r => setTimeout(r, ms)) } }
 const named = <T extends Screen>(x: T): T => ({ ...x, answer: { ...x.answer, rows: x.answer.rows.map(r => ({ ...r, name: companyName(r.name ?? null) })), ...(x.answer.like?.row ? { like: { ...x.answer.like, row: { ...x.answer.like.row, name: companyName(x.answer.like.row.name ?? null) } } } : {}) } });
+/** the names of companies as EDGE writes them */
+const whole = <T extends Reply | Again['answer']>(r: T): T => (r.kind === 'screen' ? named(r) : r.kind === 'stock' ? { ...r, about: { ...r.about, name: companyName(r.about.name ?? null) } } : r.kind === 'days' ? { ...r, found: { ...r.found, name: companyName(r.found.name ?? null) } } : r) as T;
 export const api: Api = {
   start: () => warm(() => get<Start>(`${BASE}/start`)),
-  ask: (q, turns, model, level, selected) => send<Reply>('/ask', { q, turns, model, level, ...(selected ? { selected } : {}) }).then(r => r.kind === 'screen' ? named(r) : r.kind === 'stock' ? { ...r, about: { ...r.about, name: companyName(r.about.name ?? null) } } : r.kind === 'days' ? { ...r, found: { ...r.found, name: companyName(r.found.name ?? null) } } : r),
+  ask: (q, turns, model, level, selected, chat) => send<Reply>('/ask', { q, turns, model, level, chat, ...(selected ? { selected } : {}) }).then(whole),
+  history: () => get<{ items: Past[] }>(`${BASE}/history`).then(x => x.items), recall: id => warm(() => get<{ turns: Again[] }>(`${BASE}/history/${id}`)).then(x => x.turns.map(t => ({ ...t, answer: whole(t.answer) }))),
+  forget: id => send<{ removed: string[] }>('/history' + (id ? '/' + id : ''), undefined, 'DELETE').then(x => x.removed), restore: ids => send('/history/restore', { ids }),
   screen: a => warm(() => send<Screen>('/screen', a)).then(named),
   names: () => warm(() => get<Name[]>(`${BASE}/names`)).then(xs => xs.map(([k, n, more, also]) => [k, n, k === 'stock' ? companyName(more ?? null) : more ?? '', also] as Name)),
   logos: () => readIssuerLogos(() => get('/api/terminal/v1/reference/logos')),

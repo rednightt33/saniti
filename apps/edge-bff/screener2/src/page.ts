@@ -13,6 +13,7 @@ import { rankSearch, searchCache } from '../../shared/indicator-search.ts';
 import { anyClass, brokerRow, brokerTitle } from '../../shared/broker-picker.ts';
 import '../../shared/focus-modality.ts';
 import '../../shared/table-rove.ts';
+import { hideWhy, whyTips } from '../../shared/why-tip.ts';
 import { everySeen, onSeen } from '../../shared/seen.ts';
 import { EDGE_MARK } from '../../shared/edge-mark.ts';
 import { DAY, atTf, fits, seriesKey, unitOf as unitIn } from './keys.ts';
@@ -340,12 +341,6 @@ function wholeMenu(p: HTMLElement) {
   p.style.setProperty('--sb', l.offsetWidth - l.clientWidth + 'px'); l.scrollTop = at;   // measured at its full height the list may have been pushed up
 }
 
-/* ---- a small "!": what stands behind a word, on hover, focus or a tap ---- */
-const tip = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ttip', id: 'whytip', hidden: true })); tip.setAttribute('role', 'tooltip'); let tipFor: HTMLElement | null = null;
-function hideTip() { tipFor?.removeAttribute('aria-describedby'); tipFor = null; tip.hidden = true }
-function showTip(el: HTMLElement) { hideTip(); tipFor = el; tip.innerHTML = `<span class="t">${esc(el.dataset.whyt!)}</span>${esc(el.dataset.why!)}`; tip.hidden = false; el.setAttribute('aria-describedby', 'whytip'); const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.round(Math.max(8, Math.min(document.documentElement.clientWidth - w - 8, r.left + r.width / 2 - w / 2))) + 'px'; tip.style.top = Math.round(r.bottom + 6 + h > innerHeight ? r.top - h - 6 : r.bottom + 6) + 'px' }
-const whyOf = (t: EventTarget | null) => t instanceof Element ? t.closest<HTMLElement>('.why') : null;
-
 /* ---- Add a condition: every indicator with its filter, ready to add; the window stays open ---- */
 const A = { on: false, nav: 0, told: '', g: 'All', q: '', sort: 'group', draft: new Map<string, Cond>(), tf: new Map<string, string>(), back: null as HTMLElement | null };
 const RAIL: [string, string[]][] = [['', ['Price & size']], ['Technical', ['Trend', 'Momentum', 'Volatility', 'Volume', 'Price & volume', 'Price signals', 'Candlestick patterns', 'Chart patterns']], ['Flow', ['Net buying', 'Trade flow', 'Institutions & groups', 'Broker cost', 'Concentration & share', 'Trade size & blocks', 'Activity']]], GO = RAIL.flatMap(r => r[1]);
@@ -518,13 +513,13 @@ document.addEventListener('change', e => {
 });
 const endRename = (keep: boolean) => { const i = $('rn') as HTMLInputElement | null; if (!V.rename || !i) return; V.rename = false; const n = i.value.trim(); if (keep && n && n !== S.name) { S.name = n; if (S.src) { S.dirty = true; V.base = '' } } head(); builder() };
 document.addEventListener('focusout', e => { if ((e.target as HTMLElement).id === 'rn') setTimeout(() => endRename(true)) });
-document.addEventListener('focusin', e => { const w = whyOf(e.target); if (w) showTip(w); else if (tipFor) hideTip() }); document.addEventListener('pointerover', e => { const w = whyOf(e.target); if (w) { if (w !== tipFor) showTip(w) } else if (tipFor) hideTip() }); document.addEventListener('scroll', e => { if ((e.target as HTMLElement).matches?.('.scr,.dt-b')) more(); if (tipFor) hideTip(); if (popK && !$('pop').contains(e.target as Node)) placePop() }, true);   // a menu's own scroll moves nothing under it
+whyTips(); document.addEventListener('scroll', e => { if ((e.target as HTMLElement).matches?.('.scr,.dt-b')) more(); if (popK && !$('pop').contains(e.target as Node)) placePop() }, true);   // a menu's own scroll moves nothing under it
 document.addEventListener('keydown', e => {
   // Alt with a letter by its place on the keyboard, not in a field that takes words: there it may type a letter. The page's own Alt+T wins over the shell's new tab (tests/test_shell_keys.py)
   const words = /^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement).tagName) && /^(text|search|)$/.test((e.target as HTMLInputElement).type ?? ''), key = e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.repeat && !words ? e.code : '';
   const t = e.target as HTMLElement, typing = /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) && (t as HTMLInputElement).type !== 'checkbox';
   if (t.id === 'rn' && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); return endRename(e.key === 'Enter') }
-  if (e.key === 'Escape') { if (tipFor) return hideTip(); if (popK) return closePop(true); if (dlg) return closeDlg(); if (A.on) return closeAdd(); return }
+  if (e.key === 'Escape') { if (hideWhy()) return; if (popK) return closePop(true); if (dlg) return closeDlg(); if (A.on) return closeAdd(); return }
   if (t.id === 'pq' && e.key === 'Enter' && popK.startsWith('br:')) return $('pop').querySelector<HTMLElement>('.brow')?.click();
   // Tab past either end of a menu closes it, back on what opened it
   if (popK && e.key === 'Tab' && $('pop').contains(t)) { const xs = stops($('pop')).filter(x => x.offsetParent), i = xs.indexOf(t); if (e.shiftKey ? i <= 0 : i === xs.length - 1) { e.preventDefault(); return closePop(true) } }
