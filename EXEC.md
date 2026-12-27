@@ -31262,7 +31262,7 @@ screen yang lebih besar mengisinya lebih cepat dan halaman mengatakannya.
 - **Mengunci hanya bisa saat live naik, jadi langkah Railway-nya masuk tahap 5.** Cabang `live` (`6c739f7f`, 17 Desember) belum memuat kode screener-table, pattern-worker dan alert-worker; mesin yang disambungkan sekarang gagal dibangun, dan beta ikut mati karena memakai mesin
   yang sama. Yang dikunci nanti adalah versi yang sudah berjalan di beta.
 - **Mesin dua situs:** screener-table, broker-pnl-worker, pattern-worker, alert-worker. Mesin Backtest dan Screener lama milik beta saja (halamannya hanya di beta), alamatnya dicabut dari situs live di tahap 5.
-- **Pemeriksa:** `scripts/engine_lock.py` membaca Railway dan kode, lalu menulis setiap langkah yang masih kurang per mesin; hari ini 35 langkah lebih (belum dikerjakan). Mesin baru otomatis ikut diperiksa.
+- **Pemeriksa:** `scripts/engine_lock.py` membaca Railway dan kode, lalu menulis setiap langkah yang masih kurang per mesin; hari ini 35 langkah, belum dikerjakan (`076d62e53`). Mesin baru otomatis ikut diperiksa.
 - **Ditemukan dan diperbaiki:** hasil Pattern Scan kedua situs ada di satu tabel, jadi mesin pola yang dicoba di beta akan langsung tampil di live; sekarang hasil mesin salinan disimpan dan dibaca terpisah (M1495).
 - **Mengubah mesin sesudah dikunci:** dicoba di salinan `<mesin>-beta` yang hanya dipakai beta, lalu naik bersama live (LIVE_PROMOTION.md bagian 1b). Selama AI Screener dibangun, screener-table punya salinan terus; ukuran sehari 0,27 GB dan 0,12 vCPU, sekitar $5 sebulan menurut harga Railway.
 

@@ -25672,7 +25672,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Tests:** `screener/tests/page/flow.test.ts` (every condition the page offers is accepted, all 58 indicators), `flow-ref.test.ts`, `plain-words.test.ts`; the fixture now holds a trade flow, so FL58-FL62 are compared with the Terminal bit for bit in the core's tests too.
 - **Lesson for new data:** a new indicator with outputs of different lengths needs nothing by hand; its settings that count days say so in their label.
 
-### M1495 — A new chart pattern engine tried on the beta would have shown its results on the live site, because both sites keep them in one table (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY stage 4, before the live site had Pattern Scan; fixed in FIXCOMMIT, on the branch, not deployed; tested by its author only)
+### M1495 — A new chart pattern engine tried on the beta would have shown its results on the live site, because both sites keep them in one table (found 2026-12-27 by the main agent of EXEC-LIVE-PARITY stage 4, before the live site had Pattern Scan; fixed in `076d62e53`, on the branch, not deployed; tested by its author only)
 
 - **Symptom:** none seen: the live site has no Pattern Scan yet. Read from the code: a scan is stored in `edge_bff.pattern_scan_results`, one row a data version and engine, and each site shows the newest one whatever engine made it. A copy of the pattern-worker that the beta alone uses would be the newest on the live site too.
 - **Verified root cause:** `app/pattern_scan.py` `PatternStore` was made for one worker shared by both sites (CP56, CP60 B); nothing says which worker made a row.

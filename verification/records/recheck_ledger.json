@@ -61301,6 +61301,54 @@
    ],
    "author_test": "By its author only: screener/tests/page (1913 passed), tests/core flow, flow-ref, catalog, params, asof with a trade flow in the fixture; screener-worker, screener-table and alert-worker suites.",
    "evidence": "ERRORS_AND_SOLUTIONS.md M1493"
+  },
+  {
+   "fix_note": "",
+   "recheck_action": "",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "fix_commits": [
+    "076d62e53"
+   ],
+   "area": "Situs live setara beta",
+   "key": "feature/live-parity-engine-lock",
+   "finding_id": "live-parity-engine-lock",
+   "title": "The engines of both sites locked to branch `live`",
+   "from": "feature",
+   "status": "to_check",
+   "finding": "Check, after the lock (LIVE_PROMOTION.md section 1b): (1) scripts/engine_lock.py says 0, and says what is wrong for each of: an upload to an engine, a watch path taken away, an address or key pointed elsewhere, a copy left over. (2) A deploy of the beta that changes the files of all four engines leaves their deployment ids and answers as they were. (3) Both sites get the same answers from the new Screener, Broker P&L, Leaderboard, Pattern Scan and the alerts, and no account of one site sees another's. (4) With a copy on the beta: the live site's figures, scans and alerts stay the locked engine's; back again, the copy leaves nothing. (5) The live site starts and works without the Backtest's and the current Screener's workers.",
+   "author_test": "By its author only: scripts/tests/test_engine_lock.py (made-up settings), the script against the project (reads only); no engine was locked.",
+   "evidence": "EXEC.md EXEC-LIVE-PARITY \"Hasil tahap 4\"; LIVE_PROMOTION.md section 1b"
+  },
+  {
+   "fix_note": "apps/edge-bff/app/pattern_scan.py lane_of, IN_LANE, PatternStore",
+   "recheck_action": "With two edge-bff on one database, one on pattern-worker and one on pattern-worker-beta: scan both, at the same data and at newer data, with the same and another engine; read the page, /stored, /candles, the scheduled slots, the port's events and what screener-table is handed on each site. Take the copy away and see the beta read the shared results again. Collateral: the results stored before the change are read as they were.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "errors": [
+    "M1495"
+   ],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-LIVE-PARITY",
+   "fix_commits": [
+    "076d62e53"
+   ],
+   "area": "Situs live setara beta",
+   "key": "errors/M1495",
+   "finding_id": "M1495",
+   "title": "A new chart pattern engine tried on the beta would have shown its results on the live site",
+   "from": "fix",
+   "status": "waiting",
+   "finding": "ERRORS M1495 symptom: every scan is stored in edge_bff.pattern_scan_results and each site shows the newest one, whatever engine made it; a copy of the pattern-worker the beta alone uses would be the newest on the live site too (read from the code, never seen).",
+   "author_test": "By its author only: tests/test_pattern_scan.py (54 passed).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1495"
   }
  ]
 }
