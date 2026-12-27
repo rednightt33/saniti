@@ -23,18 +23,29 @@ describe('the indicators of a perpetual contract', () => {
   it('draw the lines of the choice, the band only with a measure, and name themselves by it', () => {
     const def = (key: string) => derivHooks.def!(reg.find(r => r.key === key), { inputs:[] }, api);
     const drawn = (key: string, p: any) => def(key).outsOf(p).filter((o: any) => o.r !== 'state').map((o: any) => o.k);
-    expect(drawn('dv_cvd_futures', { show:'Per candle', ref:'Off' })).toEqual(['delta']);
-    expect(drawn('dv_open_interest', { show:'Level', ref:'Percentile' })).toEqual(['oi', 'up', 'lo']);
-    expect(drawn('dv_liquidations', { ref:'Percentile' })).toEqual(['short', 'long']);
+    expect(drawn('dv_cvd_futures', { show:'Per candle', plot:'Histogram', ref:'Off' })).toEqual(['delta']);
+    expect(drawn('dv_open_interest', { show:'Level', ref:'Percentile' })).toEqual(['oi', 'up', 'lo']); expect(drawn('dv_open_interest', { show:'Level', ref:'Average' })).toEqual(['oi', 'up']);
+/* every figure in both forms, whatever Show says (the user 2026-12-27) */
+    const shape = (key: string, p: any) => def(key).outsOf({ ref:'Off', ...p }).filter((o: any) => o.r !== 'state').map((o: any) => o.r);
+    for (const r of own) for (const show of r.params.find((q: any) => q.k === 'show')?.opts ?? [undefined]) for (const [plot, form] of [['Histogram', 'histogram'], ['Line', 'line']]) {
+      const got = shape(r.key, { show, plot }); expect(new Set(got), `${r.id} ${show} ${plot}`).toEqual(new Set([form])); expect(got).toHaveLength(r.key === 'dv_liquidations' ? 2 : 1) }
+    expect(own.map(r => r.params.find((q: any) => q.k === 'plot').def)).toEqual(['Histogram', 'Histogram', 'Histogram', 'Histogram', 'Histogram', 'Histogram', 'Histogram']);
+    expect(def('dv_open_interest').outsOf({ show:'Level', ref:'Average' }).map((o: any) => o.label).slice(0, 2)).toEqual(['Open interest', 'Average line']);
+    const contrast = (key: string, p: any) => !!def(key).outsOf({ plot:'Histogram', ...p })[0].contrast;       // green above the line, grey not (FL34)
+    expect([contrast('dv_open_interest', { show:'Level', ref:'Standard deviation' }), contrast('dv_long_short', { show:'Ratio', ref:'Average' }), contrast('dv_cvd_futures', { show:'Cumulative', ref:'Percentile' }), contrast('dv_cvd_futures', { show:'Per candle', ref:'Average' })]).toEqual([true, true, true, true]);
+    expect([contrast('dv_cvd_futures', { show:'Per candle', ref:'Standard deviation' }), contrast('dv_funding', { show:'Paid rate', ref:'Percentile' }), contrast('dv_open_interest', { show:'Level', ref:'Off' }), contrast('dv_liquidations', { ref:'Average' })]).toEqual([false, false, false, false]);
+    const ink = (key: string, o: string, v: number, raw: any = {}) => def(key).inkOf({ kind:'hist', o:{ k:o, contrast:!!raw.hit } }, 0, v, raw);
+    expect([ink('dv_cvd_spot', 'delta', -1), ink('dv_cvd_spot', 'cvd_b', -1), ink('dv_long_short', 'ls_b', 1.2), ink('dv_open_interest', 'oi', 5, { hit:[1] })]).toEqual(['var(--red)', null, null, 'var(--green)']);
+    expect(drawn('dv_liquidations', { plot:'Histogram', ref:'Percentile' })).toEqual(['short', 'long']);
     expect(def('dv_open_interest').title({ show:'Level', unit:'Coins' })).toBe('Open Interest (BTC)');
     expect(def('dv_cvd_spot').title({ show:'Per candle', unit:'USDT' })).toBe('CVD Spot (per candle, USDT)');
     expect([1234567, -45678, 9999, .5, -.00251, 0].map(def('dv_cvd_spot').format)).toEqual(['1.23M', '−45.68K', '9,999', '0.50', '−0.0025', '0']);
     expect(def('dv_funding').format(-.0051)).toBe('−0.0051%'); expect(derivHooks.def!(reg[0], {}, api)).toBeNull();
-    expect(def('dv_funding').scaleOf({ o:{}, kind:'hist' }, { minValue:2, maxValue:3 })).toEqual({ minValue:0, maxValue:3 }); expect(def('dv_funding').scaleOf({ o:{ mute:true } }, {})).toBeNull();
+    expect(def('dv_funding').scaleOf({ o:{ k:'rate' }, kind:'hist' }, { minValue:2, maxValue:3 })).toEqual({ minValue:0, maxValue:3 }); expect(def('dv_funding').scaleOf({ o:{ mute:true } }, {})).toBeNull(); expect(def('dv_cvd_futures').scaleOf({ o:{ k:'cvd_b' }, kind:'hist' }, { minValue:0, maxValue:200 }, () => ({ minValue:100, maxValue:200 })).minValue).toBe(82);     // from the lowest in view, not from 0
   });
-  it('open as the user set them (2026-12-27): a black 1 px band without its fill, Funding Rate as it was', () => {
-    for (const r of own.filter(x => x.fill)) { const band = r.outs.filter((o: any) => o.mute), black = r.key !== 'dv_funding';
-      expect(band.map((o: any) => [o.vis, o.w, o.colors[0]]), r.id).toEqual(Array(2).fill([true, 1, black ? '#000000' : '#a3a3a3'])); expect(!!r.fillOff, r.id).toBe(black) }
+  it('open as the user set them (2026-12-27): a black 1 px band without its fill', () => {
+    for (const r of own.filter(x => x.fill)) { const band = r.outs.filter((o: any) => o.mute);
+      expect(band.map((o: any) => [o.vis, o.w, o.colors[0]]), r.id).toEqual(Array(2).fill([true, 1, '#000000'])); expect(r.fillOff, r.id).toBe(true) }
   });
   it('say how unusual a figure is, or why there is none', () => {
     const p = { show:'Ratio', ref:'Percentile' };
@@ -44,6 +55,8 @@ describe('the indicators of a perpetual contract', () => {
     expect([0, 1, 2].map(i => said('dv_long_short', i, raw, p, 2, 'ready', false))).toEqual(['61st percentile', 'No data on this candle', 'Read when the candle closes']);
     expect(said('dv_long_short', 2, raw, p, 2, 'ready', true)).toBe('Live figures are late'); expect(said('dv_long_short', 0, raw, p, 2, 'failed', false)).toBe('Could not be loaded: trying again');
     expect(said('dv_open_interest', 0, { oi:[5], change:[-1.5], score:[.02], st:[0] }, { show:'Level', change_len:12, ref:'Standard deviation' }, 3, 'ready', false)).toBe('−1.50% in 12 candles · 0.0 SD');
+    const oi = (st: number) => said('dv_open_interest', 0, { oi:[5], change:[1], up:[4], score:[null], st:[st] }, { show:'Level', change_len:12, ref:'Average', ref_avg:20 }, 3, 'ready', false);
+    expect([oi(1), oi(-1)]).toEqual(['+1.00% in 12 candles · <b class="up">above its average of 20</b>', '+1.00% in 12 candles · below its average of 20']);
     expect(said('dv_liquidations', 0, { short:[1], long:[-1], bar_s:[1], bar_l:[0] }, { ref:'Percentile' }, 3, 'ready', false)).toContain('Shorts unusually large');
   });
 });

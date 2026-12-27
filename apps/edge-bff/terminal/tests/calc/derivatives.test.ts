@@ -30,8 +30,8 @@ describe('the indicators', () => {
   });
   it('every setting offered changes the figure', () => {
     for (const r of rows) for (const q of r.params) {
-      const base = { ...DEFAULTS[r.key], ref_len:60, ...(q.k === 'ref_sd' ? { ref:'Standard deviation' } : q.k === 'ref_pct' ? { ref:'Percentile' } : {}) }, was = JSON.stringify(F[r.key](B, base));
-      for (const v of q.type === 'enum' ? q.opts.filter((o: string) => o !== (base as any)[q.k]) : [q.k === 'ref_pct' ? 80 : (base as any)[q.k] + q.step]) expect(JSON.stringify(F[r.key](B, { ...base, [q.k]:v })) !== was, `${r.id} ${q.k} ${v}`).toBe(true);
+      const base = { ...DEFAULTS[r.key], ref_len:60, ...(q.k === 'ref_sd' ? { ref:'Standard deviation' } : q.k === 'ref_pct' ? { ref:'Percentile' } : q.k === 'ref_len' ? { ref:'Percentile' } : q.k === 'ref_avg' ? { ref:'Average' } : {}) }, was = JSON.stringify(F[r.key](B, base));
+      if (q.k !== 'plot') for (const v of q.type === 'enum' ? q.opts.filter((o: string) => o !== (base as any)[q.k]) : [q.k === 'ref_pct' ? 80 : (base as any)[q.k] + q.step]) expect(JSON.stringify(F[r.key](B, { ...base, [q.k]:v })) !== was, `${r.id} ${q.k} ${v}`).toBe(true);
     }
   });
   it('mark what lies outside the band, or beyond the percentile', () => {
@@ -53,6 +53,15 @@ describe('the indicators', () => {
       expect(seen).toBeGreaterThan(200);
     }
     expect(measure([5, 5, 5, 5, 5, 5], { ref:'Standard deviation', ref_len:5 }).score.slice(-1)).toEqual([0]);   // no spread: never "unusual"
+  });
+  it('open interest is green above the chosen line, whichever it is, and grey at or below it', () => {
+    for (const ref of ['Average', 'Standard deviation', 'Percentile'] as const) for (const show of ['Level', 'Change %']) {
+      const o: any = F.dv_open_interest(B, { ref, show, ref_len:50, ref_sd:1, ref_pct:90 }), v = show === 'Level' ? o.oi : o.change; let green = 0, grey = 0;
+      v.forEach((x: number | null, i: number) => { if (x === null) { expect(o.hit[i]).toBeNull(); return } const want = o.up[i] !== null && x > o.up[i] ? 1 : 0; expect(o.hit[i], `${ref} ${show} ${i}`).toBe(want); want ? green++ : grey++ });
+      expect(Math.min(green, grey), `${ref} ${show}`).toBeGreaterThan(3);
+    }
+    const a: any = F.dv_open_interest(B, { ref_avg:7 }), w = D.oi.slice(0, 40).filter((x: any) => x !== null).slice(-7); expect(a.up[39]).toBeCloseTo(w.reduce((x: number, y: number) => x + y, 0) / 7, 6); expect(a.lo.every((x: any) => x === null)).toBe(true);
+    expect((F.dv_open_interest({ C:[5, 5, 5, 5], D:{ ...D, oi:[5, 5, 5, 5], c:[1, 1, 1, 1] } } as any, { ref_avg:3 }) as any).hit).toEqual([0, 0, 0, 0]);       // equal to its line is not above it
   });
   it('sum, change and turn as their names say', () => {
     const cum: any = F.dv_cvd_futures(B, { show:'Cumulative', unit:'USDT' }), oi: any = F.dv_open_interest(B, { change_len:5 }), liq: any = F.dv_liquidations(B, {}), ls: any = F.dv_long_short(B, { show:'Short %' }), pay: any = F.dv_funding(B, { show:'Paid rate' });

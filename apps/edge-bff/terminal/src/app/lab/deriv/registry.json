@@ -14,30 +14,6 @@
 "colorRule": "distinct_lines",
 "outs": [
 {
-"k": "cvd",
-"label": "CVD",
-"r": "line",
-"role": "numeric_line",
-"vis": true,
-"w": 2,
-"rule": "single_line",
-"cond": "",
-"colors": [
-"#0070f3"
-],
-"palette": [
-"#0070f3",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
-]
-},
-{
 "k": "delta",
 "label": "Taker buy − sell",
 "r": "histogram",
@@ -62,6 +38,81 @@
 "Up, unusual",
 "Down",
 "Down, unusual"
+]
+},
+{
+"k": "delta_l",
+"label": "Taker buy − sell",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#0070f3",
+"#089981"
+],
+"palette": [
+"#0070f3",
+"#089981",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Inside the band",
+"Above the band",
+"Below the band"
+]
+},
+{
+"k": "cvd_b",
+"label": "CVD",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#0070f3",
+"#089981"
+],
+"palette": [
+"#0070f3",
+"#089981",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Inside the band",
+"Above the band",
+"Below the band"
+]
+},
+{
+"k": "cvd",
+"label": "CVD",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#0070f3",
+"#089981"
+],
+"palette": [
+"#0070f3",
+"#089981",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Inside the band",
+"Above the band",
+"Below the band"
 ]
 },
 {
@@ -117,6 +168,16 @@
 "w": 1,
 "rule": "single_line",
 "cond": ""
+},
+{
+"k": "hit",
+"label": "hit",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
 }
 ],
 "params": [
@@ -134,6 +195,19 @@
 "control": "segment"
 },
 {
+"k": "plot",
+"label": "Plot",
+"type": "enum",
+"def": "Histogram",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Histogram",
+"Line"
+],
+"hint": "Bars, or one line",
+"control": "segment"
+},
+{
 "k": "unit",
 "label": "Unit",
 "type": "enum",
@@ -148,26 +222,27 @@
 },
 {
 "k": "ref",
-"label": "Mark unusual values by",
+"label": "Reference line",
 "type": "enum",
 "def": "Standard deviation",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
-"Standard deviation",
+"Off",
+"Average",
 "Percentile",
-"Off"
+"Standard deviation"
 ],
-"hint": "A band of standard deviations around the average, or the highest and lowest percentiles"
+"hint": "What a value is read against"
 },
 {
-"k": "ref_sd",
-"label": "Standard deviations",
-"type": "number",
-"def": 2,
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
 "ev": "PROPOSED_DEFAULT",
-"min": 0.5,
-"step": 0.5,
-"hint": "Half the width of the band"
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
 },
 {
 "k": "ref_pct",
@@ -178,6 +253,16 @@
 "min": 50,
 "step": 1,
 "hint": "95: the highest and the lowest 5 %"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
 },
 {
 "k": "ref_len",
@@ -214,30 +299,6 @@
 "colorRule": "distinct_lines",
 "outs": [
 {
-"k": "cvd",
-"label": "CVD",
-"r": "line",
-"role": "numeric_line",
-"vis": true,
-"w": 2,
-"rule": "single_line",
-"cond": "",
-"colors": [
-"#7928ca"
-],
-"palette": [
-"#7928ca",
-"#089981",
-"#f23645"
-],
-"paletteFrom": "tone",
-"paletteLabels": [
-"Inside the band",
-"Above the band",
-"Below the band"
-]
-},
-{
 "k": "delta",
 "label": "Taker buy − sell",
 "r": "histogram",
@@ -262,6 +323,81 @@
 "Up, unusual",
 "Down",
 "Down, unusual"
+]
+},
+{
+"k": "delta_l",
+"label": "Taker buy − sell",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#7928ca",
+"#089981"
+],
+"palette": [
+"#7928ca",
+"#089981",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Inside the band",
+"Above the band",
+"Below the band"
+]
+},
+{
+"k": "cvd_b",
+"label": "CVD",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#7928ca",
+"#089981"
+],
+"palette": [
+"#7928ca",
+"#089981",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Inside the band",
+"Above the band",
+"Below the band"
+]
+},
+{
+"k": "cvd",
+"label": "CVD",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#7928ca",
+"#089981"
+],
+"palette": [
+"#7928ca",
+"#089981",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Inside the band",
+"Above the band",
+"Below the band"
 ]
 },
 {
@@ -317,6 +453,16 @@
 "w": 1,
 "rule": "single_line",
 "cond": ""
+},
+{
+"k": "hit",
+"label": "hit",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
 }
 ],
 "params": [
@@ -334,6 +480,19 @@
 "control": "segment"
 },
 {
+"k": "plot",
+"label": "Plot",
+"type": "enum",
+"def": "Histogram",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Histogram",
+"Line"
+],
+"hint": "Bars, or one line",
+"control": "segment"
+},
+{
 "k": "unit",
 "label": "Unit",
 "type": "enum",
@@ -348,26 +507,27 @@
 },
 {
 "k": "ref",
-"label": "Mark unusual values by",
+"label": "Reference line",
 "type": "enum",
 "def": "Standard deviation",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
-"Standard deviation",
+"Off",
+"Average",
 "Percentile",
-"Off"
+"Standard deviation"
 ],
-"hint": "A band of standard deviations around the average, or the highest and lowest percentiles"
+"hint": "What a value is read against"
 },
 {
-"k": "ref_sd",
-"label": "Standard deviations",
-"type": "number",
-"def": 2,
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
 "ev": "PROPOSED_DEFAULT",
-"min": 0.5,
-"step": 0.5,
-"hint": "Half the width of the band"
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
 },
 {
 "k": "ref_pct",
@@ -378,6 +538,16 @@
 "min": 50,
 "step": 1,
 "hint": "95: the highest and the lowest 5 %"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
 },
 {
 "k": "ref_len",
@@ -416,6 +586,31 @@
 {
 "k": "oi",
 "label": "Open interest",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f5a623",
+"#089981"
+],
+"palette": [
+"#f5a623",
+"#089981",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Inside the band",
+"Above the band",
+"Below the band"
+]
+},
+{
+"k": "oi_l",
+"label": "Open interest",
 "r": "line",
 "role": "numeric_line",
 "vis": true,
@@ -423,7 +618,8 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#f5a623"
+"#f5a623",
+"#089981"
 ],
 "palette": [
 "#f5a623",
@@ -443,7 +639,7 @@
 "r": "histogram",
 "role": "histogram_bars",
 "vis": true,
-"w": 1,
+"w": 2,
 "rule": "single_line",
 "cond": "",
 "colors": [
@@ -462,6 +658,31 @@
 "Up, unusual",
 "Down",
 "Down, unusual"
+]
+},
+{
+"k": "change_l",
+"label": "Change %",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f5a623",
+"#089981"
+],
+"palette": [
+"#f5a623",
+"#089981",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Inside the band",
+"Above the band",
+"Below the band"
 ]
 },
 {
@@ -499,6 +720,16 @@
 "noBadge": true
 },
 {
+"k": "hit",
+"label": "hit",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
+},
+{
 "k": "tone",
 "label": "tone",
 "r": "state",
@@ -534,6 +765,19 @@
 "control": "segment"
 },
 {
+"k": "plot",
+"label": "Plot",
+"type": "enum",
+"def": "Histogram",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Histogram",
+"Line"
+],
+"hint": "Bars, or one line",
+"control": "segment"
+},
+{
 "k": "unit",
 "label": "Unit",
 "type": "enum",
@@ -558,26 +802,27 @@
 },
 {
 "k": "ref",
-"label": "Mark unusual values by",
+"label": "Reference line",
 "type": "enum",
-"def": "Standard deviation",
+"def": "Average",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
-"Standard deviation",
+"Off",
+"Average",
 "Percentile",
-"Off"
+"Standard deviation"
 ],
-"hint": "A band of standard deviations around the average, or the highest and lowest percentiles"
+"hint": "What a value is read against"
 },
 {
-"k": "ref_sd",
-"label": "Standard deviations",
-"type": "number",
-"def": 2,
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
 "ev": "PROPOSED_DEFAULT",
-"min": 0.5,
-"step": 0.5,
-"hint": "Half the width of the band"
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
 },
 {
 "k": "ref_pct",
@@ -588,6 +833,16 @@
 "min": 50,
 "step": 1,
 "hint": "95: the highest and the lowest 5 %"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
 },
 {
 "k": "ref_len",
@@ -604,7 +859,7 @@
 "fill": "up ↔ lo",
 "fillOpacity": 14,
 "tip": "Jumlah posisi futures yang masih terbuka.",
-"info": "Open Interest adalah jumlah posisi yang masih terbuka di kontrak perpetual Binance, dibaca saat candle ditutup. Naik: posisi baru dibuka. Turun: posisi ditutup atau dilikuidasi. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
+"info": "Open Interest adalah jumlah posisi yang masih terbuka di kontrak perpetual Binance, dibaca saat candle ditutup. Naik: posisi baru dibuka. Turun: posisi ditutup atau dilikuidasi. Batang hijau berarti nilainya di atas garis acuan yang dipilih (rata-rata, standar deviasi atau persentil), abu-abu berarti tidak. Batang dimulai dari nilai terendah di layar, bukan dari nol, supaya perubahannya terlihat.",
 "display": "",
 "position": "Separate indicator pane",
 "fillOff": true
@@ -651,6 +906,31 @@
 ]
 },
 {
+"k": "rate_l",
+"label": "Running rate",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#0e7490",
+"#089981"
+],
+"palette": [
+"#0e7490",
+"#089981",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Inside the band",
+"Above the band",
+"Below the band"
+]
+},
+{
 "k": "paid",
 "label": "Paid",
 "r": "histogram",
@@ -678,6 +958,31 @@
 ]
 },
 {
+"k": "paid_l",
+"label": "Paid",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#0e7490",
+"#089981"
+],
+"palette": [
+"#0e7490",
+"#089981",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Inside the band",
+"Above the band",
+"Below the band"
+]
+},
+{
 "k": "up",
 "label": "Upper line",
 "r": "line",
@@ -687,7 +992,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#a3a3a3"
+"#000000"
 ],
 "lineStyle": "Dashed",
 "mute": true,
@@ -704,7 +1009,7 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#a3a3a3"
+"#000000"
 ],
 "lineStyle": "Dashed",
 "mute": true,
@@ -730,6 +1035,16 @@
 "w": 1,
 "rule": "single_line",
 "cond": ""
+},
+{
+"k": "hit",
+"label": "hit",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
 }
 ],
 "params": [
@@ -747,27 +1062,41 @@
 "control": "segment"
 },
 {
+"k": "plot",
+"label": "Plot",
+"type": "enum",
+"def": "Histogram",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Histogram",
+"Line"
+],
+"hint": "Bars, or one line",
+"control": "segment"
+},
+{
 "k": "ref",
-"label": "Mark unusual values by",
+"label": "Reference line",
 "type": "enum",
 "def": "Percentile",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
-"Standard deviation",
+"Off",
+"Average",
 "Percentile",
-"Off"
+"Standard deviation"
 ],
-"hint": "A band of standard deviations around the average, or the highest and lowest percentiles"
+"hint": "What a value is read against"
 },
 {
-"k": "ref_sd",
-"label": "Standard deviations",
-"type": "number",
-"def": 2,
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
 "ev": "PROPOSED_DEFAULT",
-"min": 0.5,
-"step": 0.5,
-"hint": "Half the width of the band"
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
 },
 {
 "k": "ref_pct",
@@ -778,6 +1107,16 @@
 "min": 50,
 "step": 1,
 "hint": "95: the highest and the lowest 5 %"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
 },
 {
 "k": "ref_len",
@@ -798,7 +1137,8 @@
 "tip": "Biaya berkala antara posisi long dan short.",
 "info": "Funding Rate positif: posisi long membayar short. Negatif: short membayar long. Running rate adalah angka berjalan menuju pembayaran berikutnya; Paid rate hanya angka yang benar-benar dibayar, tiap 4 atau 8 jam. Warna penuh menandai nilai yang tidak biasa: di luar pita standar deviasi atau melewati persentil yang dipilih, dihitung dari candle itu dan yang sebelumnya.",
 "display": "",
-"position": "Separate indicator pane"
+"position": "Separate indicator pane",
+"fillOff": true
 },
 {
 "id": "DV05",
@@ -861,6 +1201,32 @@
 ]
 },
 {
+"k": "short_l",
+"label": "Shorts",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#089981"
+]
+},
+{
+"k": "long_l",
+"label": "Longs",
+"r": "line",
+"role": "numeric_line",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#f23645"
+]
+},
+{
 "k": "bar_s",
 "label": "bar_s",
 "r": "state",
@@ -883,6 +1249,19 @@
 ],
 "params": [
 {
+"k": "plot",
+"label": "Plot",
+"type": "enum",
+"def": "Histogram",
+"ev": "PROPOSED_DEFAULT",
+"opts": [
+"Histogram",
+"Line"
+],
+"hint": "Bars, or one line",
+"control": "segment"
+},
+{
 "k": "unit",
 "label": "Unit",
 "type": "enum",
@@ -897,26 +1276,27 @@
 },
 {
 "k": "ref",
-"label": "Mark unusual values by",
+"label": "Reference line",
 "type": "enum",
 "def": "Percentile",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
-"Standard deviation",
+"Off",
+"Average",
 "Percentile",
-"Off"
+"Standard deviation"
 ],
-"hint": "A band of standard deviations around the average, or the highest and lowest percentiles"
+"hint": "What a value is read against"
 },
 {
-"k": "ref_sd",
-"label": "Standard deviations",
-"type": "number",
-"def": 3,
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
 "ev": "PROPOSED_DEFAULT",
-"min": 0.5,
-"step": 0.5,
-"hint": "Half the width of the band"
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
 },
 {
 "k": "ref_pct",
@@ -927,6 +1307,16 @@
 "min": 50,
 "step": 1,
 "hint": "95: the highest and the lowest 5 %"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 3,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
 },
 {
 "k": "ref_len",
@@ -973,7 +1363,33 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#475569"
+"#475569",
+"#089981"
+],
+"palette": [
+"#475569",
+"#089981",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Inside the band",
+"Above the band",
+"Below the band"
+]
+},
+{
+"k": "ls_b",
+"label": "Long/Short",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#475569",
+"#089981"
 ],
 "palette": [
 "#475569",
@@ -1040,6 +1456,16 @@
 "w": 1,
 "rule": "single_line",
 "cond": ""
+},
+{
+"k": "hit",
+"label": "hit",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
 }
 ],
 "params": [
@@ -1058,27 +1484,41 @@
 "control": "segment"
 },
 {
-"k": "ref",
-"label": "Mark unusual values by",
+"k": "plot",
+"label": "Plot",
 "type": "enum",
-"def": "Percentile",
+"def": "Histogram",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
-"Standard deviation",
-"Percentile",
-"Off"
+"Histogram",
+"Line"
 ],
-"hint": "A band of standard deviations around the average, or the highest and lowest percentiles"
+"hint": "Bars, or one line",
+"control": "segment"
 },
 {
-"k": "ref_sd",
-"label": "Standard deviations",
-"type": "number",
-"def": 2,
+"k": "ref",
+"label": "Reference line",
+"type": "enum",
+"def": "Average",
 "ev": "PROPOSED_DEFAULT",
-"min": 0.5,
-"step": 0.5,
-"hint": "Half the width of the band"
+"opts": [
+"Off",
+"Average",
+"Percentile",
+"Standard deviation"
+],
+"hint": "What a value is read against"
+},
+{
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
+"ev": "PROPOSED_DEFAULT",
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
 },
 {
 "k": "ref_pct",
@@ -1089,6 +1529,16 @@
 "min": 50,
 "step": 1,
 "hint": "95: the highest and the lowest 5 %"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
 },
 {
 "k": "ref_len",
@@ -1134,7 +1584,33 @@
 "rule": "single_line",
 "cond": "",
 "colors": [
-"#b45309"
+"#b45309",
+"#089981"
+],
+"palette": [
+"#b45309",
+"#089981",
+"#f23645"
+],
+"paletteFrom": "tone",
+"paletteLabels": [
+"Inside the band",
+"Above the band",
+"Below the band"
+]
+},
+{
+"k": "short_b",
+"label": "Short accounts",
+"r": "histogram",
+"role": "histogram_bars",
+"vis": true,
+"w": 2,
+"rule": "single_line",
+"cond": "",
+"colors": [
+"#b45309",
+"#089981"
 ],
 "palette": [
 "#b45309",
@@ -1201,31 +1677,55 @@
 "w": 1,
 "rule": "single_line",
 "cond": ""
+},
+{
+"k": "hit",
+"label": "hit",
+"r": "state",
+"role": "internal_state_not_plot",
+"vis": false,
+"w": 1,
+"rule": "single_line",
+"cond": ""
 }
 ],
 "params": [
 {
-"k": "ref",
-"label": "Mark unusual values by",
+"k": "plot",
+"label": "Plot",
 "type": "enum",
-"def": "Percentile",
+"def": "Histogram",
 "ev": "PROPOSED_DEFAULT",
 "opts": [
-"Standard deviation",
-"Percentile",
-"Off"
+"Histogram",
+"Line"
 ],
-"hint": "A band of standard deviations around the average, or the highest and lowest percentiles"
+"hint": "Bars, or one line",
+"control": "segment"
 },
 {
-"k": "ref_sd",
-"label": "Standard deviations",
-"type": "number",
-"def": 2,
+"k": "ref",
+"label": "Reference line",
+"type": "enum",
+"def": "Average",
 "ev": "PROPOSED_DEFAULT",
-"min": 0.5,
-"step": 0.5,
-"hint": "Half the width of the band"
+"opts": [
+"Off",
+"Average",
+"Percentile",
+"Standard deviation"
+],
+"hint": "What a value is read against"
+},
+{
+"k": "ref_avg",
+"label": "Average of the last (candles)",
+"type": "integer",
+"def": 20,
+"ev": "PROPOSED_DEFAULT",
+"min": 2,
+"step": 1,
+"hint": "This candle and the ones before it"
 },
 {
 "k": "ref_pct",
@@ -1236,6 +1736,16 @@
 "min": 50,
 "step": 1,
 "hint": "95: the highest and the lowest 5 %"
+},
+{
+"k": "ref_sd",
+"label": "Standard deviations",
+"type": "number",
+"def": 2,
+"ev": "PROPOSED_DEFAULT",
+"min": 0.5,
+"step": 0.5,
+"hint": "Half the width of the band"
 },
 {
 "k": "ref_len",
