@@ -60929,6 +60929,29 @@
    "execution": "EXEC-NEW-LISTINGS",
    "status": "waiting",
    "from": "fix"
+  },
+  {
+   "fix_note": "apps/stockbit-updater/trade_flow_day.py (dates derived, whole-date fetch, check against the broker data, one transaction), updater.py step 2b, telegram-monitor trade_flow_lines and broker_fill_lines; migration 20261227_020 (catalog text)",
+   "recheck_action": "Run verification/stockbit_intraday_flow/daily_step_check_job.py (no round running): fetched rows equal the stored ones on three dates, the write test rolled back. Then a round with a new date: its trade flow equals Feature 05's Regular value a code, the publisher takes it, the five indicators reach the new date, Telegram says so. Cut the source short on a scratch database: nothing stored, the round SUCCESS with a warning, the next round takes the date.",
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md EXEC-STOCKBIT-FLOW F4",
+   "errors": [],
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-STOCKBIT-FLOW",
+   "fix_commits": [
+    "3dd2b8a75"
+   ],
+   "key": "feature/EXEC-STOCKBIT-FLOW-F4",
+   "finding_id": "F4",
+   "title": "Trade Flow kept current by the Stockbit round",
+   "from": "feature",
+   "status": "to_check",
+   "area": "Data: Trade Flow harian",
+   "finding": "What a checker must check: the daily step of IDX_Stock_Flow_Daily (which dates it takes, whether a date is whole, the check against the broker data, the warning, the publication after it) and that a round without it behaves as before.",
+   "author_test": "By its author only: test_trade_flow_day.py (10), test_side_steps.py, test_telegram_monitor.py"
   }
  ]
 }
