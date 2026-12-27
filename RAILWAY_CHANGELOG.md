@@ -1,5 +1,17 @@
 # Railway changelog
 
+## 2026-12-27 — UD948, UD949, UD957: figures against a stock's own past, the sentence of a condition, the chart of a pattern; the beta (`edge-bff` `27f5053b`, `screener-table-beta` `a5802239`) on `eb2dedbe9`, `terminal-publisher` `24c4a9a0`
+
+- **The user's go (2026-12-27):** "Ok", to "Boleh saya pasang ke beta sekarang, termasuk publisher yang dipakai bersama situs live?", asked with the four parts, what each does, and that the publisher serves the live site too.
+- **Sync (20:51 UTC):** `origin/main` `b63d72578` merged; nothing WAITING or BUILDING. Tests on the merged result: terminal-publisher 456, the engine 54, the page stages 16, the generated files 54.
+- **1. `screener-table-beta` `a5802239`** SUCCESS 20:53 UTC (CLI upload of the paths its Dockerfile copies; it was `934b8aa6`). It answered at once from the table of before and made its own by 21:04: 865 stocks, 23,717 series, 765 MB, 600 s of work (nothing kept: the figures' code is new).
+- **2. `main` `b63d72578` to `eb2dedbe9`** (fast-forward, 20:54 UTC): **`edge-bff` `27f5053b`** and **`telegram-monitor` `f034c057`** (one new file name in its messages) SUCCESS; `/version` `eb2dedbe9`, `/ready` 200.
+- **3. `terminal-publisher`**, two uploads: `ee180b05` (20:54) held this work without UD673's daily check, for what `b91ee81c` ran had been guessed (ERRORS M1539); **`24c4a9a0`** SUCCESS 20:55:52 holds both: its files against `bc140bce9`, the commit of `b91ee81c`, differ by `8274d5920` alone. Nothing ran in between. **One daily run** (Run Now, 20:57 to 21:01, 264.6 s): done, no failed family, **1 file written**, `tradeflow-long` (160 sessions, 901 stocks, 2.15 MB); `tradeflow` unchanged.
+- **Read back from the engine** (`verification/screener/new_screener/past_check.py`, on the table made after that run): all 67 comparisons of the 23 indicators have figures (the four aggressive ones against 120 days among them), each answered within 10 ms; seven series hold nothing, FL48's top 10 and foreign and FL28's 60 days, as on the author's machine. **The lines of a pattern: 0 of 60 on each timeframe**, so the card with its chart does not show yet (ERRORS M1540; the fix waits for its go). The table made after the publisher's run took 45 s.
+- **What the live site sees:** nothing (`/version` `4355db7fa`; its engine `b756a2be` stays, its data files as before).
+- **Not verified:** the pages as the signed-in admin.
+- **Rollback:** redeploy `edge-bff` `56af297a`, `screener-table-beta` `934b8aa6`, `terminal-publisher` `b91ee81c`; `tradeflow-long` may stay, no other reader names it.
+
 ## 2026-12-28 — UD965: the watched files of `screener-table`; and the move of `live` of 27 December, 17:22 UTC, written down by another session
 
 - **The user's go (2026-12-28):** "Setuju semua saran, kerjakan", to three proposals, the third: one line in the Screener engine's watch paths before the next move of `live`.

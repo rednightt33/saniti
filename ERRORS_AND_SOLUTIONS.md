@@ -25642,7 +25642,7 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** solved. On `main` and the beta since 2026-12-27 09:41 UTC; "Backend tests" run 52089623151 on `ea3d70621` is green, `edge-bff (1/2)` (the browser test at 1152 x 720 with it), `(2/2)` and `edge-bff-pages` included; tested by its author only.
 - **Lesson:** a new page runs every test that lists the pages, before its deploy: `grep -l "vite.config.ts" apps/edge-bff/tests/*.py`, and the Terminal's `tests/lab`.
 
-### M1535 — The daily and 4-hour candles of Binance pairs' first years are not Binance's: 40 coins' days and 67 coins' 4-hour candles, BTC in December 2017 among them (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 1 A4, its size measured 2026-12-28; BTC's fix is built on the branch in `654adac3c`, not deployed; the other coins open, UD966; tested by its author only)
+### M1535 — The daily and 4-hour candles of Binance pairs' first years are not Binance's: 40 coins' days and 67 coins' 4-hour candles, BTC in December 2017 among them (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 1 A4, its size measured 2026-12-28; BTC's fix is in `654adac3c`, on `main` since 2026-12-27; its run is the work of the session that built it, UD966; the other coins open, UD966; tested by its author only)
 
 - **Symptom:** BTC's daily close of 9 December 2017 is 14,699.97 on the daily chart and 14,656.07 on the 1-hour one. 14 days of BTC differ.
 - **Verified root cause:** the daily and 4-hour candles come from TradingView, the older hours from Binance's own archive. TradingView's series of the first years are not everywhere what Binance gives. Measured on every whole candle of the 159 coins with archive hours (`verification/asset_door/longer_vs_hourly.py`, read-only): 371 of 171,017 days in 40 coins and 2,275 of
@@ -25660,14 +25660,14 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Solution (proposed):** the step `exact` for those timeframes, whose witness is Binance's address and not its files.
 - **Lesson:** a source's bulk file is not its answer: sample it against the live address, and a check that lets 2 % pass says which 2 %.
 
-### M1537 — Nobody was told when the daily job of the coins' prices did not run (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 1 A6; fixed in `654adac3c`, not deployed; tested by its author only)
+### M1537 — Nobody was told when the daily job of the coins' prices did not run (found 2026-12-27 by the check round agents_20261227-crypto-audit, agent 1 A6; fixed in `654adac3c`, on `main` since 2026-12-27; its services are uploaded by the session that built it, UD966; tested by its author only)
 
 - **Symptom:** none yet. asset-price-cron sends its message when it ends; a job that does not start, or dies, sends nothing, and the only sign is a message that stays away.
 - **Solution (permanent):** asset-publisher, which runs every hour, tells once a day after 09:00 WIB when fewer than 90 % of the coins have yesterday's daily candle, with how many, and once when they have come (UD964).
 - **Does not cover:** both jobs dead at once (the publisher's own `late` needs a run too); a few coins missing (the daily message names them).
 - **Lesson:** a job's silence is told by another job that looks at its result.
 
-### M1538 — Two red checks on `main` that no change of the day had caused: a true heading called stale, and an engine's image with a file nobody watched (found 2026-12-27 and 28 by reading CI; fixed on the branch in `654adac3c`, not deployed: scripts and a setting; tested by its author only)
+### M1538 — Two red checks on `main` that no change of the day had caused: a true heading called stale, and an engine's image with a file nobody watched (found 2026-12-27 and 28 by reading CI; fixed in `654adac3c`, on `main` since 2026-12-27: scripts and a setting; tested by its author only)
 
 - **Symptom:** "Record statuses follow the deploys" red on every push from `2ecc04e5a` on; "Backend tests" red since `9f5afb857`.
 - **Verified root cause:** (1) `scripts/record_status.py` promised in a comment to read "on the beta and the live site" as the live claim, and its pattern did not, so nine true headings were called stale; the move of `live` to `4355db7fa` was in no changelog entry. (2) `screener-table`'s image copies `apps/edge-bff/shared/screen-parts.ts`, and the service's watch paths did not name
@@ -25759,53 +25759,72 @@ view; a client-supplied id is checked against the caller's ownership on every pa
 - **Status:** on the beta; tested by its author only: `unsaid.mjs` (20 questions, 20 of 20 on low and 19 of 20 on high, where one asks which trade flow is meant), `chat.test.ts`, `service.test.ts`, `view.test.ts`, `test_ai_screener.py`, `test_ai_screener_browser.py`.
 - **Lesson:** a sentence of the program is added to what the model says it could not do; it never replaces it.
 
-### M1514 — The AI Screener looked 5 candles back for what a person said to lie "sessions back", and told them "Batas 'within' dinaikkan" (found 2026-12-27 by the user on the beta, a picture: "Kalau sessions back kayaknya kita pakai sessions yang paling panjang aja. Jadi user nggak perlu nanya lagi"; fixed in `6e7e8935b`, on the branch, not deployed)
+### M1540 — The chart of a pattern does not show on the beta: the engine took rows without their lines for whole (found 2026-12-27 by the agent, by reading the deployed service back after the deploy of UD957; on the beta since 2026-12-27 (`eb2dedbe9`); fixed in `b5932964f`, on the branch, not deployed)
+
+- **Symptom:** `past_check.py` on `screener-table-beta` `a5802239`: of 60 patterns a timeframe asked for their lines, 0 have any, on all four. The page shows no card then, and says nothing.
+- **Verified root cause:** the deploy's order. The new engine started 20:53 with the scans of its volume, without lines, and named them "... without shapes", so that they would be sent again. At 20:55:06 the edge-bff of before (`56af297a`) did so, without lines, for it knows none; the new one started at 20:55:21. `heldAs` (`apps/screener-table/src/patterns.ts`) looked only whether the list of shapes was there, and `readScans` always makes one, of nothing where nothing came: the scan carried its plain name, and the new edge-bff sent nothing more. Reproduced: rows of the old form and of the new got the same name `v1`.
+- **General class:** a receiver that says "I hold version X" by the data's name alone while the form of what is sent grew: a sender of before fills it with the old form in the minutes both run, and nothing asks again until the data changes. A service-first deploy always has those minutes. The same mechanism could reach any store filled by version: Pattern Scan's stored results, the pages' tables of the engine. Not a file named by its content (the publisher's), whose name changes with its form.
+- **Solution (permanent):** `heldAs` names a scan whole only when a line is there, or when it has no rows: what came without is asked for again until the new edge-bff sends it. In the minutes of a deploy the old one sends its rows each minute (four small files), no more.
+- **Covers:** the beta now, and the same order when the live site gets it. **Not:** a scan of which a part of the rows has lines; none is made so.
+- **Status:** on the branch; tested by its author only: `service.test.ts` (rows without lines are asked for again, a scan of nothing is not), 27 of 27, and the old code fails that test alone. Without a deploy the cards come with each timeframe's next scan, the first on Monday 28 December.
+- **Lesson:** a deploy test starts with the state the service will really find: the old sender still running.
+
+### M1539 — An upload of `terminal-publisher` took another session's daily candle check away for a minute and a half (made and found 2026-12-27 by the agent, at the deploy of UD948; put right the same hour by the next upload, `24c4a9a0`)
+
+- **Symptom:** `ee180b05` (20:54:22 UTC) held no `price_scale.py`: the check of UD673 (M1502) that `b91ee81c` had run since 14:32. Nothing ran on it: a cron service, its next tick at 00:00 UTC. `24c4a9a0` (20:55:52) holds both.
+- **Verified root cause:** what ran was guessed. `main`'s records name `a09bcefb` and M1502's heading there said "the publisher's part waits for its upload"; `b91ee81c`'s log named no `daily_scale`, so it was taken for the code before it. The check writes its line only when a price file changes, and that run had none. The upload was recorded, on the other session's branch alone (`e5ad2c2cf`), found one minute too late with `git log --all -S b91ee81c`.
+- **General class:** a service that is uploaded by hand by more than one session, where nothing on the service itself says which commit runs: terminal-publisher, terminal-api, broker-pnl-worker, backtest-worker, the asset services. A silent log is not evidence that code is absent.
+- **Solution:** the upload was made again from the commit that holds both; its files against `bc140bce9`, the commit of `b91ee81c`, differ by `8274d5920` alone. **Not yet (UD967, asked):** every upload carries its commit (`railway up --message <commit>`, read back in the deployment's `cliMessage`), so that the next session reads it from Railway and not from a record that may stand on a branch. A service deployed from GitHub does not need it: its deployment names its commit.
+- **Status:** done for this deploy; one daily run on `24c4a9a0`, no failed family.
+- **Lesson:** before an upload over a deployment `main` does not name, search every branch for its id (`git fetch`, `git log --all -S <id>`) before the upload, never after; if no record names it, ask.
+
+### M1514 — The AI Screener looked 5 candles back for what a person said to lie "sessions back", and told them "Batas 'within' dinaikkan" (found 2026-12-27 by the user on the beta, a picture: "Kalau sessions back kayaknya kita pakai sessions yang paling panjang aja. Jadi user nggak perlu nanya lagi"; fixed in `6e7e8935b`, on the beta since 2026-12-27 (`eb2dedbe9`))
 
 - **Symptom:** "@EDGE Divergence 1H detected bull previous sessions back + sekarang stochastic 1H < 40 + previosly break resistance sessions back" searched the last 5 candles and found no stock; asked "perpanjang, jangan 5candles", it searched 20 and found one. Its note then held a name of the program's own form: "Batas 'within' dinaikkan dari 5 ke 20 candle (maksimum)".
 - **Verified root cause:** the model did as told: the rules said `not said 5` for every crossing or event without a time (`apps/screener-table/src/chat.ts`, the line of `within`), and "earlier, no matter how far" is not "no time said". For the note: the rules asked for words "without ids", and `plainly` took out the ids of the dictionary, not the names of the form.
 - **General class:** (1) a limit the program sets where the person gave none, narrower than what the data holds, so that nothing is found and the person has to ask again; (2) a name of the program in what the model writes for a person.
 - **Solution (permanent):** what is said to lie in the past without how far ("sessions back", "previously", "beberapa candle lalu", "sebelumnya", "pernah", "sempat") is looked for as far back as there is, `WITHIN` (20 candles), with one right and one wrong example; a time that is named stays as named, and no time at all stays 5. `plainly` takes the names of the form out of every sentence the model writes, read from the form itself (`SCHEMA`): in quotes any of them, bare those written with a line (`value_of`).
 - **Covers:** every crossing and event, on every timeframe, in the first question and in one that follows. **Not:** "golden cross" alone (5 candles, as before); a name of the form that is an everyday word and stands without quotes ("change").
-- **Status:** on the branch; tested by its author only: `verification/screener/ask_trial/earlier.mjs` 11 of 11 on low and on high; the sets of before not worse (`questions.mjs` 102 of 103, `follow.mjs` 31 of 31, `stress.mjs` 65 of 65, on low); `chat.test.ts`.
+- **Status:** on the beta; tested by its author only: `verification/screener/ask_trial/earlier.mjs` 11 of 11 on low and on high; the sets of before not worse (`questions.mjs` 102 of 103, `follow.mjs` 31 of 31, `stress.mjs` 65 of 65, on low); `chat.test.ts`.
 - **Lesson:** a default narrower than the data needs a reason a person would give; the largest one costs a longer list with its "candles ago", the smallest one an empty answer.
 
-### M1515 — "@EDGE Divergence" taken for the stock EDGE: the AI Screener asked its model twice, and at times gave no answer (found 2026-12-27 by the agent in the trial of M1514; "asked twice" on the user's picture; on the beta; fixed in `6e7e8935b`, on the branch, not deployed)
+### M1515 — "@EDGE Divergence" taken for the stock EDGE: the AI Screener asked its model twice, and at times gave no answer (found 2026-12-27 by the agent in the trial of M1514; "asked twice" on the user's picture; on the beta; fixed in `6e7e8935b`, on the beta since 2026-12-27 (`eb2dedbe9`))
 
 - **Symptom:** a question with "@EDGE Divergence" or "@EDGE Support/Resistance" took two calls (8.3 s on the user's picture). In the trial the second answer held only the stock EDGE beside the conditions, or was cut off and could not be read: 3 of 11 questions on low.
 - **Verified root cause:** the check that a stock the question names is in the screen (`chat.ts` `lost`) takes every word of four capitals that is a stock's code. EDGE is one (and the first word of twelve indicators), so is BULL. The model had answered right; it was told "The question names EDGE, and the screen does not".
 - **General class:** a word of a name of the catalog read as a stock's code. In the names of the catalog of today two such words are there, EDGE and BULL; a new listing or a new indicator can add one.
 - **Solution (permanent):** before the codes are looked for, every name chosen after an @ that is no stock is taken out of the question (`named`, the page's own reading of an @), and a code that stands in a name of an indicator the screen uses counts as there. Both come from the catalog and the table, no list of words.
 - **Covers:** indicators, patterns, sectors, groups, presets and Radar lists chosen after an @; an indicator's name typed without it, when the screen uses it. **Not:** "net buy EDGE" beside "EDGE Divergence" in one question, typed without an @: the stock is then not asked for once more.
-- **Status:** on the branch; tested by its author only: `chat.test.ts`; `earlier.mjs` 11 of 11 with no second call (8 of 11 on low and four second calls before), 1.5 s in the middle.
+- **Status:** on the beta; tested by its author only: `chat.test.ts`; `earlier.mjs` 11 of 11 with no second call (8 of 11 on low and four second calls before), 1.5 s in the middle.
 - **Lesson:** a check that sends an answer back is tried on the names the page itself offers.
 
-### M1518 — "Institutions minus retail" against its own past held nothing, and nothing said so (found 2026-12-27 by the agent, on the first full round with real figures; fixed in `914ca7355`, on the branch, not deployed)
+### M1518 — "Institutions minus retail" against its own past held nothing, and nothing said so (found 2026-12-27 by the agent, on the first full round with real figures; fixed in `914ca7355`, on the beta since 2026-12-27 (`eb2dedbe9`))
 
 - **Symptom:** the comparison the user had named themselves ("misalakn insti vs indi, hanya ada STD band, yowis pakai STD band saja di screener") was in the menu, and no stock had a figure for it, with any period. Seen when a right answer of the AI trial could not be asked.
 - **Verified root cause:** the core keeps a figure made of broker classes to its last day (`flow-kinds.json` `current_only`, the user 2026-11-07: "pengaman n/a tanggal lampau FL34"): the classes are today's. A comparison with the past reads the days before, which were all missing.
 - **General class:** a new kind of figure over an old one takes over the old one's guards, and a figure that is empty for every stock is built, listed and offered like any other. The same guard stands on FL56 and FL57.
 - **Solution (permanent):** a series against its own past is bound with the core's own switch for earlier days (`allDates`, as the Backtest has it), by today's classes, as the Terminal draws its band; the figure itself keeps its guard, and is not taken from the longer one (`calc.ts` `bindAll`, `lendable`).
 - **Test:** `past.test.ts`: every one of these figures has a stock with the settings a person starts with, FL34 with every period, and the figure itself still nothing for earlier days.
-- **Status:** on the branch; tested by its author only.
+- **Status:** on the beta; tested by its author only.
 - **Lesson:** a new family of figures is counted before it is called done: none may be empty for the whole market without a reason that is written down.
 
-### M1517 — The Screener's page did not send the new choice, so the answer was to another question (found 2026-12-27 by the agent, on the first look at the page with real figures; fixed in `8274d5920`, on the branch, not deployed)
+### M1517 — The Screener's page did not send the new choice, so the answer was to another question (found 2026-12-27 by the agent, on the first look at the page with real figures; fixed in `8274d5920`, on the beta since 2026-12-27 (`eb2dedbe9`))
 
 - **Symptom:** "Aggressive buys − sells, below 1.5 SD of its 120-day average" found 196 stocks and showed "−15.48 SD"; the service, asked the same, finds 61. The page had asked for the figure itself below 1.5%.
 - **Verified root cause:** `live.ts` `wire` wrote the condition out field by field, from a list of the fields known when it was written. A field that came later was left out without a word, and what was left was a valid question.
 - **General class:** a list of what may pass, on a way where the other end checks everything anyway: what is new is dropped in silence. The place where joined conditions (`g`) and averages (`avg`) had each to be added by hand.
 - **Solution (permanent):** the page leaves out its own two marks (switched on, "today only") and sends everything else; the service refuses what it does not take.
 - **Test:** `live.test.ts`: any other field of a condition is in what is sent, one made up for the test too.
-- **Status:** on the branch; tested by its author only.
+- **Status:** on the beta; tested by its author only.
 - **Lesson:** name what stays at home, not what may go, where the receiver checks.
 
-### M1516 — The Screener's engine does not watch a file its image copies: `shared/screen-parts.ts` (found 2026-12-27 by the CI of `main`, `railway-cli-scope`, on `2ecc04e5a`; fixed in `da28cab7b`, on the branch, not deployed)
+### M1516 — The Screener's engine does not watch a file its image copies: `shared/screen-parts.ts` (found 2026-12-27 by the CI of `main`, `railway-cli-scope`, on `2ecc04e5a`; fixed in `da28cab7b`, on `main` since 2026-12-27 (`eb2dedbe9`); the setting on Railway itself by another session, UD965)
 
 - **Symptom:** `scripts/tests/test_railway_ts_patterns.py` red: "copied into the image but not in the service's watchPatterns: screener-table, /apps/edge-bff/shared/screen-parts.ts". Nothing a person sees changed: the beta's engine is a CLI upload, the shared one deploys from branch `live`.
 - **Verified root cause:** UD946 (`9f5afb857`) added the file to the engine's Dockerfile and not to `.railway/railway.ts`; the test was not among those run before that deploy.
 - **General class:** a file an image copies in, without a watch of it: a later change of that file alone would not start a deployment of the service.
-- **Solution (permanent):** the pattern stands in `.railway/railway.ts`. **Not yet:** the setting on Railway itself, a `railway config apply` with the user's go, due before the next move of `live` that carries the joined conditions.
-- **Status:** on the branch; tested by its author only: the test passes.
+- **Solution (permanent):** the pattern stands in `.railway/railway.ts`. The setting on Railway itself: another session, with the user's go, 2026-12-27 20:25 UTC (UD965).
+- **Status:** done; tested by its author only: the test passes.
 - **Lesson:** a change of a Dockerfile's COPY lines runs `test_railway_ts_patterns.py` before the push.
 
 ### M1513 — The AI Screener: a stock whose old prices a corporate action has not reached stands first, with nothing to say so (found 2026-12-27 by the agent on a mock-up of UD946; on the beta; fixed in `03b36a35b`, on the beta since 2026-12-27, `edge-bff` `44d79cf1`)
