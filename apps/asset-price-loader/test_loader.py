@@ -380,10 +380,10 @@ def test_a_coin_found_later_is_activated_and_the_rest_stays(db):
 
 def test_the_cache_is_dropped_after_a_run_and_never_fails_it(db, monkeypatch, capsys):
     """UD562 A: twice when nothing works, waits while a job holds an advisory lock, and only the owner may call it."""
-    waits = []
-    monkeypatch.setattr(loader.time, "sleep", waits.append)
+    waits, pause = [], loader.time.sleep
+    monkeypatch.setattr(loader.time, "sleep", lambda s: (waits.append(s), pause(0.1)))   # 30: an autovacuum of the tests before it still works; that wait is the rule itself
     loader.evict(db)
-    assert waits == [75] and capsys.readouterr().out.count('"evicted":true') == 2
+    assert [w for w in waits if w != 30] == [75] and capsys.readouterr().out.count('"evicted":true') == 2
     with psycopg.connect(URL, autocommit=True) as job:
         job.execute("SELECT pg_advisory_lock(1)")
         loader.evict(db, wait=-1)

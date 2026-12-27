@@ -877,3 +877,104 @@ def test_the_notice_is_the_shape_telegram_monitor_takes(monkeypatch):
     body = json.loads(sent[0].data)
     assert body == {'source_table': 'Asset_Publish', 'execution_id': 'asset-publish-late-19700102T000000', 'details': {'event': 'late', 'since': '2026-12-26 08:35', 'hours': 4}}
     assert sent[0].get_header('X-notify-secret') == 's3cret' and 's3cret' not in sent[0].data.decode()
+
+
+# ---- the derivatives beside the candles (derivatives.py) -----------------------------------------------------------------
+
+def perpetual(world, key, start, end, spot=True, factor=1.0, logged=True):
+    """5-minute candles of a contract from `start` to `end`, and the settlements of each 8 hours; each figure is its own number."""
+    db = world.db
+    db.execute("INSERT INTO asset_derivative_contract (asset_key, venue, contract, quote_currency, multiplier, history_since, status) "
+               "VALUES (%s, 'BINANCE', 'AAAUSDT', 'USDT', 1, to_timestamp(%s), 'active') ON CONFLICT DO NOTHING", (key, start))
+    ck = db.execute('SELECT contract_key FROM asset_derivative_contract WHERE asset_key = %s', (key,)).fetchone()[0]
+    n, at = (end - start) // 300, {'k': ck, 's': start, 'n': (end - start) // 300, 'f': factor, 'a': key}
+    db.execute("""INSERT INTO asset_derivative_5m (contract_key, bar_time, open, high, low, close, volume, volume_usdt, taker_buy_volume, taker_buy_usdt, open_interest,
+                  global_account_ratio, funding_rate, liquidated_long_volume, liquidated_short_volume)
+                  SELECT %(k)s, to_timestamp(%(s)s + i * 300), 10, 20, 9, 10 + i %% 7, 100, 1000, (50 + i %% 11) * %(f)s, 500 + i %% 13, 1000 + i, CASE WHEN i %% 48 = 47 THEN NULL ELSE 1 + i * 0.0001 END,
+                  0.0001, i %% 5, i %% 3 FROM generate_series(0, %(n)s - 1) i
+                  ON CONFLICT (contract_key, bar_time) DO UPDATE SET taker_buy_volume = EXCLUDED.taker_buy_volume""", at)
+    db.execute("""INSERT INTO asset_funding_rate (contract_key, funding_time, rate, interval_hours)
+                  SELECT %(k)s, to_timestamp(t), 0.0001, 8 FROM generate_series(%(s)s, %(s)s + (%(n)s - 1) * 300, 28800) t ON CONFLICT DO NOTHING""", at)
+    if spot:
+        db.execute("""INSERT INTO asset_taker_5m (asset_key, venue_key, bar_time, volume, taker_buy_volume, volume_usdt, taker_buy_usdt, trades)
+                      SELECT %(a)s, 1, to_timestamp(%(s)s + i * 300), 10, 6, 100, 60, 1 FROM generate_series(0, %(n)s - 1) i ON CONFLICT DO NOTHING""", at)
+    for name in (('FUTURES_5M', 'SPOT_TAKER_5M') if spot else ('FUTURES_5M',)) if logged else ():
+        db.execute("INSERT INTO asset_derivative_log (run_id, asset_key, dataset, source, cutoff, status, first_time, last_time) "
+                   "VALUES ('t', %s, %s, 'test', to_timestamp(%s), 'SUCCESS', to_timestamp(%s), to_timestamp(%s))", (key, name, end, start, end - 300))
+
+
+@needs_db
+def test_the_derivatives_stand_beside_the_candles_and_agree_with_the_database(world):
+    a, va = world.asset(1, 'AAA')
+    b, vb = world.asset(2, 'BBB')
+    world.history(a, va)
+    world.history(b, vb)
+    today = ts(2026, 12, 24)
+    perpetual(world, a, T0, today + 6 * 3600)                   # today is still being written
+    world.run()
+    m = world.manifest('CRYPTO:AAA')['derivatives']
+    assert (m['contract'], m['spot'], m['through']) == ('AAAUSDT', True, today) and 'derivatives' not in world.manifest('CRYPTO:BBB')
+    assert {tf: list(f) for tf, f in m['files'].items()} == {'1D': ['all'], '5m': ['archive', 'current'], '15m': ['archive', 'current'], '30m': ['current'],
+                                                            '1h': ['current'], '4h': ['current']}
+    day = world.doc(m['files']['1D']['all'])
+    assert len(day['t']) == (today - T0) // DAY and day['t'][0] == T0 and day['t'][-1] == today - DAY
+    # a day: the sums of its 288 candles, its last readings (the ratio of a last candle without one is the one before)
+    assert day['f'][0] == sum(2 * (50 + i % 11) - 100 for i in range(288)) and day['s'][0] == 288 * 2 and day['lo'][0] == sum(i % 5 for i in range(288))
+    assert day['oi'][0] == 1287 and day['ls'][0] == pytest.approx(1 + 286 * 0.0001) and day['c'][0] == 10 + 287 % 7
+    assert day['paid']['t'][:2] == [T0, T0 + 28800]
+    five = world.doc(m['files']['5m']['current'])
+    assert five['t'][0] == ts(2026, 12, 1) and five['t'][-1] == today - 300 and five['paid']['t'][0] == ts(2026, 11, 30)
+    for tf in ('5m', '15m', '30m', '1h', '4h'):                 # every timeframe holds the same sum of December
+        rows = [world.doc(e) for e in m['files'][tf].values()]
+        assert sum(f for d in rows for t, f in zip(d['t'], d['f']) if t >= ts(2026, 12, 1)) == sum(five['f']), tf
+    assert P.verify(world.db, world.store) == []
+
+
+@needs_db
+def test_the_derivatives_of_a_day_more_and_of_a_corrected_day_are_written_and_the_rest_stays(world):
+    a, va = world.asset(1, 'AAA')
+    world.history(a, va)
+    today = ts(2026, 12, 24)
+    perpetual(world, a, T0, today)
+    world.run()
+    first = world.manifest('CRYPTO:AAA')['derivatives']
+    assert world.run()[0] == {'nothing_new': True}
+    # the next day: the current parts and the day file, nothing else; the candles are not touched
+    world.now = NOW + dt.timedelta(days=1)
+    perpetual(world, a, today, today + DAY, logged=False)
+    done, p = world.run()
+    second = world.manifest('CRYPTO:AAA')['derivatives']
+    assert done['why'] == {'derivatives': 1} and second['through'] == today + DAY and p.read_rows < 60_000
+    assert [k for k in world.store.puts if k.startswith(('price/', 'intraday/', 'pack/'))] == []
+    assert second['files']['5m']['archive'] == first['files']['5m']['archive'] and second['files']['5m']['current'] != first['files']['5m']['current']
+    assert P.verify(world.db, world.store) == []
+    # Binance's own file of an old day replaces its rows: the log names the day, so its part is written again
+    old = ts(2026, 11, 10)
+    perpetual(world, a, old, old + DAY, factor=1.01)
+    assert world.run()[0]['why'] == {'derivatives': 1}
+    third = world.manifest('CRYPTO:AAA')['derivatives']
+    assert third['files']['5m']['archive'] != second['files']['5m']['archive'] and P.verify(world.db, world.store) == []
+    # a change nobody logged is named by verify; a contract no longer active leaves with its files, and cleanup knows the ones named
+    world.db.execute("UPDATE asset_derivative_5m SET taker_buy_volume = 1 WHERE bar_time = to_timestamp(%s)", (old,))
+    assert any('derivatives 5m 2026-11' in d for d in P.verify(world.db, world.store))
+    assert P.cleanup(world.store, NOW + dt.timedelta(days=30)) == []
+    world.db.execute("UPDATE asset_derivative_contract SET status = 'held', status_reason = 'test'")
+    world.run()
+    assert 'derivatives' not in world.manifest('CRYPTO:AAA') and not any(k.startswith('deriv/') for k in world.store.list())
+
+
+@needs_db
+def test_a_new_month_moves_the_derivatives_parts_too(world):
+    a, va = world.asset(1, 'AAA')
+    world.history(a, va)
+    perpetual(world, a, T0, ts(2026, 12, 31), spot=False)
+    world.now = dt.datetime(2026, 12, 31, 12, tzinfo=UTC)
+    world.run()
+    before = world.manifest('CRYPTO:AAA')['derivatives']
+    perpetual(world, a, ts(2026, 12, 31), ts(2027, 1, 2), spot=False, logged=False)
+    world.now = dt.datetime(2027, 1, 2, 12, tzinfo=UTC)
+    world.run()
+    after = world.manifest('CRYPTO:AAA')['derivatives']
+    assert before['spot'] is False and [e['part'] for e in after['files']['5m'].values()] == ['2026-12', '2027-01']
+    assert world.doc(after['files']['5m']['archive'])['t'][-1] == ts(2027, 1, 1) - 300 and set(world.doc(after['files']['5m']['current'])['s']) == {None}
+    assert P.verify(world.db, world.store) == []

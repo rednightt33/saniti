@@ -20,6 +20,14 @@
 - **Read back:** `edge_bff.capabilities` holds `ai_screener.view` (a flag, no data scope; 83 rows in all); no row of `plan_capabilities` names it, so only the admin's `*` opens the tab.
 - **DATABASE_SCHEMA.md:** unchanged (it covers the schema `public`).
 
+## 2026-12-27 — Postgres-Assets: the derivatives per 5 minutes (EXEC-ASSET-DERIVATIVES, migration 011)
+
+- **Schema:** `20261227_011_derivatives_5m.sql` (sha256 `2ccccb2c…`, applied 08:03 UTC by asset-price-loader `d562a368`): `asset_derivative_5m`, `asset_taker_5m`, two data sets more in the log's check, catalog rows. Expand-only.
+- **Data:** ten coins from Binance's archive up to 25 December: 3,476,280 futures and 3,600,838 spot candles, 17 of 17 series; the running funding rate and the liquidations from TradingView as far back as it has them. Each hour proved against the 1h table: 22 of 289,709
+  futures hours in which Binance's own 5m and 1h files differ keep their 5 minutes, 18 spot hours are longer than the stored ones (ERRORS M1481). From 26 December the live service writes them and Binance's daily files replace them.
+- **The 1h tables** are summed from the 5 minutes since 08:10 UTC.
+
+
 ## 2026-12-27 — EXEC-NEW-LISTINGS: BUAT, ANDA and WSKT in the stock list, with prices and indicators (UD667, ERRORS M1465, M1466)
 
 - **The user's go:** "Tambahkan ketiganya" (2026-12-27), to the question that named the stock list, the prices and the indicators. BUAT (listed 9 December), ANDA (15 December), WSKT (trading again since 23 December). Jobs on orc-test-runner, one at a time, `DATABASE_URL` removed after each; logs in `verification/new_listings_20261227/`.
@@ -30,6 +38,23 @@
 - **Sector figures:** `Feature_08_Group_Daily` worked out again for 9 to 23 December (770 rows; dry run, then written), the independent check 0 differences. Earlier dates stay as they were: WSKT is not in the Infrastructures index of 2021 to 2023.
 - **Not yet:** the broker rows of the three (BUAT from 9 December, ANDA from 15, WSKT on 23) and the IHSG's broker totals since 9 December: the next Stockbit round with a valid token (the loader is uploaded, RAILWAY_CHANGELOG 2026-12-27). Intraday bars: the loader's run of Monday 28 December. The display files: the publisher's next daily run (19:00 WIB).
 - **Rollback:** delete the three tickers from the tables above and from the two lists.
+
+## 2026-12-26 — EXEC-ASSET-DERIVATIVES: migration 010, the live derivatives (Postgres-Assets, not the IDX database)
+
+- **`database/asset_migrations/20261227_010_derivatives_live.sql`** (`05e28871…`, the job's print equals the file), asset-price-loader `902ac6d0`, 21:28:07 UTC: table `asset_liquidation_1h`; `volume_usdt`, `trades`, `taker_buy_volume` and
+  `taker_buy_usdt` of `asset_derivative_1h` may be NULL (a live hour both connections missed, until the daily file); four liquidation columns at the end of `asset_derivative_view`; catalog rows. No row changed.
+- **Login `asset_feed_login`** (role `asset_loader`, five connections at most) by the step `prepare`, for asset-derivative-feed, which writes these tables every hour from 21:31 UTC.
+- **Not read back by SQL:** the database has no address outside Railway; the figures are the jobs' own logs.
+
+## 2026-12-26 — EXEC-ASSET-DERIVATIVES step 2: the derivatives' tables and ten coins (Postgres-Assets, not the IDX database)
+
+- **The user's go (2026-12-27 WIB):** "Coba lakukan ingestion dulu, historically ... untuk 10 token tersebut dulu."
+- **`database/asset_migrations/20261226_009_derivatives.sql`** (`966c09a8…`, the job's print equals the file), by asset-price-loader `2c117855` 18:15:08 UTC: six tables (`asset_derivative_contract`, `_1h`, `_log`, `_quality`, `asset_funding_rate`,
+  `asset_taker_1h`), two views (`asset_derivative_view`, `asset_cvd_view`) and their catalog rows. Expand-only: no table that was there is changed.
+- **Loaded from Binance's public archive** up to 2026-12-26 00:00 UTC (funding to 30 November, the archive's last month), 18:15:08 to 18:16:40 UTC: BTC, ETH, PEPE, RAY, LIT, PUMP, CVX, DATA, GRAM, XMR; 27 series, 635,604 rows, none held or failed.
+- **Checks of the run:** the contracts' daily closes against `asset_price`: 1 of 12,066 shared days over 10 % off (PUMP). Spot hours against `asset_price` 1h: 15 of 302,150 differ and were left out (BTC 8, ETH 7). LIT and PUMP cut at the change of coin.
+- **Not read back by SQL:** the database has no address outside Railway; the figures are the job's own log.
+
 
 ## 2026-12-26 — EXEC-SCREENER-SIMPLE stage 3: the new Screener tab's right and the screener-table service's account (IDX Postgres)
 

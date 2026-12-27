@@ -31,6 +31,7 @@ Objects (all under assets/v1/; <sha> is the sha256 of the object's gzip bytes; a
   price/{CLASS}/{CODE}/{year}.<sha>.json.gz      daily candles of one year, columns d,o,h,l,c,v (d: the UTC day)
   pack/{CLASS}/{CODE}/price.<sha>.json.gz        every daily candle in one file (a chart's only download)
   intraday/{CLASS}/{CODE}/{tf}-{part}.<sha>.json.gz   columns t (bar open, epoch seconds UTC),o,h,l,c,v of one part
+  deriv/{CLASS}/{CODE}/{tf}-{part}.<sha>.json.gz the coin's perpetual contract beside its candles (derivatives.py)
   manifest/{CLASS}/{CODE}.json                   as a stock's: datasets.price, packs.price, intraday, plus kind "asset" and
                                                  `instrument` (name, exchange, pairs with their switch times, units)
   ref/assets.json.gz, ref/logos.json.gz          the list of assets; their logos (fixed keys, and a content-keyed copy
@@ -64,6 +65,8 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+import derivatives
 
 HERE = Path(__file__).resolve().parent
 SCHEMA_VERSION = 1
@@ -424,6 +427,7 @@ def named_keys(manifest):
     entries = [f for ds in m.get('datasets', {}).values() for f in ds.get('files', {}).values()]
     entries += list(m.get('packs', {}).values())
     entries += [e for s in m.get('intraday', {}).values() for e in entries_of(s).values()]
+    entries += [e for files in (m.get('derivatives') or {}).get('files', {}).values() for e in files.values()]
     return {e['key'][len(PREFIX) + 1:] for e in entries if str(e.get('key', '')).startswith(f'{PREFIX}/')}
 
 
@@ -437,6 +441,7 @@ class Publisher:
         self.months = {tf: part_months(s) for tf, s in TIMEFRAMES.items()}
         self.written = self.bytes = self.read_rows = self.reread = 0
         self.ref_written = {}
+        self.contracts = {}             # the coins with a perpetual contract (derivatives.py), read once a run
 
     # ---- one file ----------------------------------------------------------------------------------------------------
     def store_file(self, entry, key, body, sha):
@@ -551,6 +556,8 @@ class Publisher:
             self.publish_series(a, tf, m, changes.get(tf), full)
         if not m.get('intraday'):
             m.pop('intraday', None)
+        if full or derivatives.due(self.conn, self.contracts.get(a['key']), m.get('derivatives'), self.clock().timestamp()):
+            derivatives.publish(self, a, m, self.contracts.get(a['key']), TIMEFRAMES, parts_between, encode, iso)
         m.update({'schema_version': SCHEMA_VERSION, 'format': FORMAT, 'ticker': code, 'kind': 'asset', 'instrument': a['instrument'],
                   'signature': signature(a['instrument'], self.older), 'generated_at': self.clock().isoformat()})
         self.uploads.wait()
@@ -696,6 +703,7 @@ class Publisher:
         if left:
             log('left_out', assets=len(left), why=left)
         chosen = {c: a for c, a in assets.items() if not only or c in only}
+        self.contracts = derivatives.contracts(self.conn)
         if mode == 'logos':
             self.publish_logos(chosen, assets)
             refs = self.index_refs(state.get('refs') or {})
@@ -715,7 +723,8 @@ class Publisher:
         for code, a in chosen.items():
             m = manifests.get(code)
             reason = 'all' if everything else 'new' if not m else 'pairs' if m.get('signature') != signature(a['instrument'], self.older) \
-                else 'candles' if a['key'] in changes else 'name' if m.get('instrument') != a['instrument'] else None
+                else 'candles' if a['key'] in changes else 'name' if m.get('instrument') != a['instrument'] \
+                else 'derivatives' if derivatives.due(self.conn, self.contracts.get(a['key']), m.get('derivatives'), self.clock().timestamp()) else None
             if reason:
                 todo.append((a, reason))
                 why[reason] = why.get(reason, 0) + 1
@@ -736,7 +745,7 @@ class Publisher:
             m = manifests.get(code) or {}
             was = named_keys(m)
             full = reason in ('all', 'new', 'pairs')
-            self.publish_asset(a, m, {} if full or reason == 'name' else changes.get(a['key'], {}), full)
+            self.publish_asset(a, m, {} if full or reason in ('name', 'derivatives') else changes.get(a['key'], {}), full)
             manifests[code] = m
             replaced |= was - named_keys(m)
             if n % 25 == 0 or n == len(todo):
@@ -783,6 +792,7 @@ def verify(conn, store, only=None):
     problems, files, candles = [], 0, 0
     older = set(((store.get_json('state.json') or {}).get('parts') or {}).get('older', []))
     with_candles = []
+    contracts = derivatives.contracts(conn)
 
     def same(what, entry, rows, columns):
         nonlocal files, candles
@@ -806,6 +816,7 @@ def verify(conn, store, only=None):
         if not m:
             problems.append(f'{code}: no manifest')
             continue
+        problems += derivatives.differences(conn, store, a, m, contracts.get(a['key']))
         daily = conn.execute(DAILY_SQL, (a['key'],)).fetchall()
         if daily:
             with_candles.append(code)

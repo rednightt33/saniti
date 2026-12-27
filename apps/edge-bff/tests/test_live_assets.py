@@ -12,6 +12,7 @@ import asyncio
 import dataclasses
 import importlib.util
 import json
+import re
 import sys
 import types
 from pathlib import Path
@@ -296,3 +297,72 @@ def test_the_setting_names_a_read_only_user_too():
     with pytest.raises(ValueError, match='EDGE_ASSET_REDIS_URL must name the read-only user'):
         settings.validate()
     assert 'reader-password' not in repr(dataclasses.replace(settings, asset_redis_url=URL))
+
+
+# ---- a coin's perpetual contract (EXEC-ASSET-DERIVATIVES) -----------------------------------------------------------------
+
+APPS = Path(__file__).resolve().parents[2]
+
+
+def named(path, *names):
+    """The named top-level definitions of another service's module, without its imports."""
+    import ast
+    tree = ast.parse((APPS / path).read_text())
+    of = lambda n: getattr(n, 'name', None) or (getattr(n.targets[0], 'id', None) if isinstance(n, ast.Assign) else None)
+    space = {'rounded': lambda v: v, 'futures': None}
+    exec(compile(ast.Module([n for n in tree.body if of(n) in names], []), path, 'exec'), space)   # noqa: S102 - this repository's own code
+    return space
+
+
+@pytest.fixture
+def contract(two_redis, monkeypatch):
+    """BTC's contract as the feed writes it: two closed candles (the second without a spot trade) and the running one."""
+    _, assets = two_redis
+    feed = named('asset-derivative-feed/worker.py', 'futures_fields', 'spot_fields', 'name_of')
+    now = D0 + 2 * 3600 + 120
+    monkeypatch.setattr(live_prices, 'wall_clock', lambda: now)
+    put = lambda market, t, row: assets.hashes.setdefault(feed['name_of'](market, 'CRYPTO:BTC'), {}).__setitem__(str(t), json.dumps(row))
+    for k, t in enumerate((now - 720, now - 420, now - 120)):
+        put('F', t, feed['futures_fields']((10, 12, 9, 11, 100, 1100, 7, 60, 650, 5000 + k, 55000, 1.5, 0.0001, 2, 3, None, None), 1))
+    put('S', now - 720, feed['spot_fields']((50, 550, 5, 20, 230), 1))
+    assets.hashes[feed['name_of']('P', 'CRYPTO:BTC')] = {str(D0): '0.0002', str(D0 - 28800): '-0.0001'}
+    assets.hashes['asset:derivatives:heartbeat'] = {'at': str(now - 3)}
+    return assets, now
+
+
+def test_a_coins_contract_has_the_columns_of_its_files(settings, store, contract):
+    assets, now = contract
+    assert list(live_prices.DERIVATIVES_COLUMNS) == named('asset-publisher/derivatives.py', 'COLUMNS')['COLUMNS']
+    page = (APPS / 'edge-bff/terminal/src/data/derivatives.ts').read_text()                # and the page reads a live row by its place
+    assert re.findall(r"'(\w+)'", re.search(r'export const COLUMNS = \[(.*?)\]', page)[1]) == list(live_prices.DERIVATIVES_COLUMNS[1:])
+    assert (live_prices.DERIVATIVES_DAYS - 1) == named('asset-derivative-feed/worker.py', 'WINDOW_DAYS')['WINDOW_DAYS']
+    ask = lambda c, query: c.get(f'/api/v1/live/derivatives?{query}')
+    with TestClient(create_app(dataclasses.replace(settings, live_redis_url=URL, asset_redis_url=URL), store, FakeOrc())) as c:
+        assert ask(c, 'ticker=CRYPTO:BTC').status_code == 401
+        login(c)
+        r = ask(c, 'ticker=CRYPTO:BTC')
+        assert r.status_code == 200 and r.headers['cache-control'] == 'no-store', r.text
+        body = r.json()
+        assert body['rows'] == [[now - 720, 11, 20, 200, -10, -90, 5000, 1.5, 0.0001, 2, 3], [now - 420, 11, 20, 200, None, None, 5001, 1.5, 0.0001, 2, 3],
+                                [now - 120, 11, 20, 200, None, None, 5002, 1.5, 0.0001, 2, 3]]
+        assert body['paid'] == {'t': [D0 - 28800, D0], 'rate': [-0.0001, 0.0002]} and body['at'] == now - 3 and body['poll_s'] == 10
+        assert [row[0] for row in ask(c, f'ticker=CRYPTO:BTC&since={now - 200}').json()['rows']] == [now - 420, now - 120]
+        assert ask(c, 'ticker=CRYPTO:ETH').json()['rows'] == []                        # a coin without a contract
+        assert [ask(c, q).status_code for q in ('ticker=BBCA', 'ticker=', 'ticker=CRYPTO:BTC&since=-1', 'ticker=CRYPTO:BTC,CRYPTO:ETH')] == [422] * 4
+        assets.hashes['asset:derivatives:5m:CRYPTO:BTC'][str(now - 420)] = '[1,2'       # a row that cannot be read is left out
+        assert [row[0] for row in ask(c, 'ticker=CRYPTO:BTC').json()['rows']] == [now - 720, now - 120]
+        assets.reads_fail = True
+        r = ask(c, 'ticker=CRYPTO:BTC')
+        assert (r.status_code, r.json()['error']['code']) == (503, 'LIVE_UNAVAILABLE')
+
+
+def test_a_coins_contract_is_the_beta_owners_while_its_indicators_are_lab(on, settings, store, contract, live_plan):  # noqa: F811
+    lia = make_user(store, 'lia', 'lia-password-1', role='user')
+    subscribe(store, lia, live_plan)
+    with TestClient(create_app(dataclasses.replace(on, live_redis_url=URL, asset_redis_url=URL), store, FakeOrc())) as c:
+        sign_in(c, 'lia', 'lia-password-1')
+        r = c.get('/api/v1/live/derivatives?ticker=CRYPTO:BTC')
+        assert r.status_code in (403, 404) and 'rows' not in r.text
+    live = dataclasses.replace(live_of(settings), live_redis_url=URL, asset_redis_url=URL, prelaunch_enabled=False)
+    with TestClient(create_app(live, store, FakeOrc())) as c:
+        assert c.get('/api/v1/live/derivatives?ticker=CRYPTO:BTC').status_code in (401, 404)
