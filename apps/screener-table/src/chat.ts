@@ -2,7 +2,8 @@
    the conditions in the catalog's own words; `read` turns them into the request every page sends, and the Screener's own check of a request (screen.ts `ask`) says what is wrong. So the model names no
    stock and writes no figure, and the page shows what was really asked. A refusal goes back to the model once, with its words: every gate has its rule in the prompt, a right and a wrong example, and
    a message that names the place and the way out. */
-import { told } from './names.ts';
+import { namesOf, told } from './names.ts';
+import { named } from '../../edge-bff/ai_screener/src/names.ts';
 import { DAY, WITHIN, unitOf, type Filter, type Ind } from './keys.ts';
 import { GROUP } from './patterns.ts';
 import { ABOVE, thingsOf, type Thing } from './explain.ts';
@@ -26,6 +27,9 @@ export const SCHEMA = obj({ answer: one('screen', 'days', 'stock', 'explain', 'a
   rank: { anyOf: [{ type: 'null' }, obj({ i: T, f: T, set: L, broker: S0, tf: one(DAY, '4h', '1h', '15m'), change: { type: 'integer', enum: [0, 5, 10] }, order: one('highest', 'lowest'), count: { type: 'integer' } })] },
   like: { anyOf: [{ type: 'null' }, obj({ stock: T, figures: { type: 'array', items: obj({ i: T, f: T, set: L, broker: S0, tf: one(DAY, '4h', '1h', '15m'), change: { type: 'integer', enum: [0, 5, 10] } }) }, count: { type: 'integer' } })] },
   question: T, choices: { type: 'array', items: obj({ title: T, detail: T }) }, missing: L });
+
+/** the names of the form, from the form itself: they are no words for a person. In quotes any of them, bare those written with a line ("value_of"), which no language has */
+const NAMES = [...new Set((JSON.stringify(SCHEMA).match(/"properties":\{|"(\w+)":(?=\{)/g) ?? []).map(x => x.slice(1, x.indexOf('"', 1))).filter(x => x.length > 1 && !['properties', 'items'].includes(x)))], FORM = new RegExp(`['"\u2018\u201c\`](?:${NAMES.join('|')})['"\u2019\u201d\`]|\\b(?:${NAMES.filter(x => x.includes('_')).join('|')})\\b`, 'g');
 
 /* ---- the dictionary: the catalog's own words ---- */
 type Cat = { indicators: any[]; radar: any[]; missing: [string, string][]; timeframes: string[] };
@@ -54,13 +58,14 @@ const RULES = `You turn a question about Indonesian stocks (IDX) into a screen: 
 - "ask": the words have several readings that give clearly different lists and the user gave no hint: "saham bagus", "polanya bagus", "lagi diakumulasi bandar" with nothing more. Write one short question and 2 to 4 choices: title is a sentence that can be asked as it stands (it is sent back to you as the user's next message), detail says in plain words what it checks. Do not ask about a timeframe, a length or a limit: take the usual one and say so in note.
   Right: "answer":"ask","question":"Rame dalam hal apa?","choices":[{"title":"Saham yang frekuensi transaksinya melonjak hari ini","detail":"jumlah transaksinya jauh di atas biasanya"},{"title":"Saham yang nilai transaksinya paling besar hari ini","detail":"paling banyak rupiah yang berpindah"}]. Wrong: "ask" with "choices":[].
 - "cannot": the main thing asked is not in the dictionary (P/E, dividend, news, a forecast, how to trade), or it is no question about finding stocks or about what something here means. Put the things that are not there in missing, in the user's words. When only a small part is not there, answer "screen" with the rest and name the part in note.
-- note: "" or one short sentence, for what you assumed or left out. language: "id" or "en", the language of the question; note, question, choices and missing are in it, in plain words, without ids.
+- note: "" or one short sentence, for what you assumed or left out. language: "id" or "en", the language of the question; note, question, choices and missing are in it, in plain words, without ids and without the names of this form: "dicari sampai 20 candle ke belakang", not "within dinaikkan ke 20".
 
 # How a condition is written
 - i and f: an id and one of its filters, exactly as the dictionary writes them. Never invent one.
 - op: a number takes above, below, between, outside, and crosses_above or crosses_below only where the filter says "can cross". A line takes above, below, crosses_above, crosses_below: the first side against the second ("Price vs SMA" above: the price is above the SMA). An event or a state takes is, or is_not where the user says it is not so ("tidak golden cross", "belum breakout", "sektornya bukan yang lagging"): the stocks where it did not happen in those candles, or where the state is another. A number or a line has no is_not: "tidak di atas 70" is below.
 - v and v2: the number to compare with, in the filter's unit: "Rp B" is miliar (billion), "Rp T" is triliun (trillion), "Rp M" is juta (million). In the question "M" is miliar when it is Indonesian ("nego > 10 M": 10 in Rp B) and million when it is English; "jt" is juta, "T" triliun. A line, an event and a state take null. "above" is strictly above: for a count, "minimal 3 hari" is above 2.
-- within: how many candles back a crossing or an event may be, 1 (today, the last candle) to ${WITHIN}. "hari ini" 1, "minggu ini" 5, "bulan ini" 20, not said 5. A state takes 1. Otherwise null.
+- within: how many candles back a crossing or an event may be, 1 (today, the last candle) to ${WITHIN}. "hari ini" 1, "minggu ini" 5, "bulan ini" 20. Said to lie in the past without how far ("sessions back", "previously", "beberapa candle lalu", "sebelumnya", "pernah", "sempat"): ${WITHIN}, the longest there is, for the person should not have to ask again. No time said at all: 5. A state takes 1. Otherwise null.
+  Right: "stochastic 1H di bawah 40, sebelumnya sempat break resistance": the break has "within":${WITHIN}. Wrong: "within":5 there, a number nobody said.
 - set: only the settings that differ from the default (marked *), each "name=choice" with a choice written in the dictionary, without what stands in {}. A length that is not offered: take the nearest one and say so in note.
 - broker: the two-letter code when a setting's choice "needs broker", else null. second: the slow length of a filter that "needs second", else null. pick: one of the filter's picks, else null.
 - tf: "daily", or the shorter candles the user names ("4 jam" 4h, "1 jam" 1h, "15 menit" 15m). A timeframe named for one thing is not that of the others. An indicator marked [daily only] takes daily.
@@ -202,7 +207,8 @@ export function tell(a: Ask, cat: Cat): Pick<Said, 'answer' | 'logic' | 'need' |
 
 /** what the model writes for the person holds no id of the dictionary: one that slipped in ("net buying terhadap masa lalunya sendiri (lb_unusual)") goes, or gives way to its name. An id that is an everyday word ("breakout") is one */
 export function plainly(x: unknown, cat: Cat, n = 300): string {
-  let t = String(x ?? '').trim(); if (/[A-Za-z]+[\d_]/.test(t)) for (const i of cat.indicators) if (/[\d_]/.test(i.id) && t.includes(i.id)) t = t.replace(new RegExp(`\\s*\\(${i.id}\\)`, 'g'), '').replace(new RegExp(`(?<![\\w])${i.id}(?![\\w])`, 'g'), i.n); return t.slice(0, n);
+  // a name of the form goes: "Batas 'within' dinaikkan ke 20" (ERRORS M1514)
+  let t = String(x ?? '').trim().replace(FORM, '').replace(/ {2,}/g, ' ').replace(/ ([.,;:)])/g, '$1').trim(); if (/[A-Za-z]+[\d_]/.test(t)) for (const i of cat.indicators) if (/[\d_]/.test(i.id) && t.includes(i.id)) t = t.replace(new RegExp(`\\s*\\(${i.id}\\)`, 'g'), '').replace(new RegExp(`(?<![\\w])${i.id}(?![\\w])`, 'g'), i.n); return t.slice(0, n);
 }
 
 /* ---- the question ---- */
@@ -230,7 +236,7 @@ export async function question(q: string, turns: readonly Turn[], cat: Cat, S: S
       if (said.answer === 'ask') { const choices = (said.choices ?? []).map(c => ({ title: text(c.title, 90), detail: text(c.detail, 160) })).filter(c => c.title).slice(0, 4); if (text(said.question) && choices.length > 1) return { result: { kind: 'ask', question: text(said.question), choices }, language, calls, refused }; throw new Refused('choices', 'With answer "ask" write a question and 2 to 4 choices, each with a title and a detail.') }
       const { ask, note } = read(said, cat, S, heard), amiss = slip(q, ask, cat, language); if (amiss) throw amiss;
       // asked once: a second answer without the stock stands, its words may mean something else
-      const gone = k ? [] : lost(q, said, ask, S); if (gone.length) throw new Refused('stocks.only', `The question names ${gone.join(', ')}, and the screen does not. Put ${gone.length > 1 ? 'them' : 'it'} in only when the question is about ${gone.length > 1 ? 'these stocks' : 'this stock'}, in value_of when others are compared with it, or as "of ${gone[0]}" for its sector.`);
+      const gone = k ? [] : lost(q, said, ask, S, cat); if (gone.length) throw new Refused('stocks.only', `The question names ${gone.join(', ')}, and the screen does not. Put ${gone.length > 1 ? 'them' : 'it'} in only when the question is about ${gone.length > 1 ? 'these stocks' : 'this stock'}, in value_of when others are compared with it, or as "of ${gone[0]}" for its sector.`);
       const own = k ? null : unset(said, cat) ?? either(q, ask); if (own) throw own;
       return { result: { kind: 'screen', ask, note }, language, calls, refused };
     } catch (e) {
@@ -252,9 +258,10 @@ export function slip(q: string, a: Ask, cat: Cat, language: 'id' | 'en'): Refuse
   return null;
 }
 /** The stocks a question names by their codes, in capitals as they are written, that the screen holds nowhere: "net buy asing ANTM berapa" answered with the highest of the whole market. Not of a question all in capitals, nor a
-    code that is the word for a list taken ("saham BANK": the banks) */
-export function lost(q: string, said: Said, a: Ask, S: Screener): string[] {
-  if (!/[a-z]/.test(q)) return []; const held = JSON.stringify([said.conditions, said.stocks, said.rank, said.like, a]).toUpperCase(), lists = [...a.uni.sec, ...a.uni.ind, ...a.uni.idx, ...a.uni.grp].map(plain);
+    code that is the word for a list taken ("saham BANK": the banks). A stock is called EDGE and one BULL: a name chosen after an @, and the name of what the screen uses ("@EDGE Divergence", "BULL divergence"), is no stock (ERRORS M1515) */
+export function lost(q: string, said: Said, a: Ask, S: Screener, cat: Cat): string[] {
+  if (!/[a-z]/.test(q)) return []; for (const x of named(q, namesOf(S, cat))) if (x.k !== 'stock') q = q.slice(0, x.at) + ' '.repeat(x.n.length + 1) + q.slice(x.at + x.n.length + 1);
+  const used = new Set([...a.conds, ...(a.rank ? [a.rank.c] : []), ...(a.like?.of ?? [])].map(c => c.i)), held = JSON.stringify([said.conditions, said.stocks, said.rank, said.like, a, cat.indicators.filter(i => used.has(i.id)).map(i => [i.n, i.s, i.y])]).toUpperCase(), lists = [...a.uni.sec, ...a.uni.ind, ...a.uni.idx, ...a.uni.grp].map(plain);
   return [...new Set(q.match(/\b[A-Z]{4}\b/g) ?? [])].filter(t => S.at(t) >= 0 && !new RegExp(`\\b${t}\\b`).test(held) && !lists.some(l => l.startsWith(t.toLowerCase())));
 }
 /** A ranking by an indicator that a condition has with settings of its own, while the ranking names none: "domestik beli gede-gedean" kept the domestic buyers and ranked by the foreigners. Asked for once, for the usual settings may be meant */
