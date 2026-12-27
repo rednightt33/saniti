@@ -110,10 +110,10 @@ On Railway (2026-12-26, 862 stocks, 121 real broker days, 4 threads): everything
 
 ## Deploy
 
-**This service answers the live site (since 2026-12-27, `live` `5827ebeaf`); the beta reads its own copy, `screener-table-beta` (LIVE_PROMOTION.md section 1b). A change for the beta is uploaded as below to
+**This service answers the live site and is locked to branch `live` (since 2026-12-27); the beta reads its own copy, `screener-table-beta` (LIVE_PROMOTION.md section 1b). A change for the beta is uploaded as below to
 `screener-table-beta`, never to `screener-table`: an upload there is on the live site at once and the beta does not get it. `screener-table` takes the change from branch `live`, when `live` moves.**
 
-A service of its own, not GitHub-connected: with the user's go, from a commit that holds the newest `origin/main`, upload the paths the Dockerfile copies (nothing else of the repository):
+The copy is not GitHub-connected: with the user's go, from a commit that holds the newest `origin/main`, upload the paths the Dockerfile copies (nothing else of the repository):
 
 ```bash
 git archive HEAD apps/screener-table/Dockerfile $(grep '^COPY' apps/screener-table/Dockerfile | awk '{for (i = 2; i < NF; i++) print $i}' | sort -u) | tar -x -C <an empty folder>

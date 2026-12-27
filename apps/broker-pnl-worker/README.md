@@ -223,8 +223,8 @@ screener-worker's `SCREENER_IDLE_POLL_S`); a missing or invalid variable stops t
 
 ## Deploy (proposed; each step waits for the user's confirmation, AGENTS.md "Deploys")
 
-**From the lock on (LIVE_PROMOTION.md section 1b; `python3 scripts/engine_lock.py` says whether it holds) this engine serves the live site and is deployed from branch `live` only: never `railway up` to it. A change
-is tried on a copy, `broker-pnl-worker-beta`, uploaded as below under that name.**
+**Locked to branch `live` since 2026-12-27 (LIVE_PROMOTION.md section 1b; `python3 scripts/engine_lock.py`): it serves both sites, reads `terminal-api-live` and deploys when `live` moves, never by `railway up`. A change is tried on a copy,
+`broker-pnl-worker-beta`, uploaded as below under that name.**
 
 A new service, not GitHub-connected at first (a CLI upload from the repository root, as the backtest-worker), declared in
 `.railway/railway.ts` (commented block) once it exists.

@@ -1,5 +1,24 @@
 # Railway changelog
 
+## 2026-12-27 — EXEC-LIVE-PARITY stage 5, step 7: the four engines locked to branch `live` (`5827ebeaf`); each site its own alert bot
+
+- **The user's go (2026-12-27):** "Kunci empat mesin", to "Boleh saya sambungkan keempat mesin itu ke branch `live`, satu per satu?". Sunday evening in Jakarta, the exchange closed.
+- **Before it:** what each engine ran and what `live` holds are the same in every watched file, for all four. pattern-worker was still connected to `main` (a push to `main` that touched it would have been on the live site at once); the other three were CLI uploads.
+- **One after the other**, each source `rednightt33/saniti`, branch `live`, root `/`, Wait for CI off, connected through the user's Railway connection, each read back SUCCESS on `5827ebeaf` and looked at on both sites before the next:
+  1. **pattern-worker `d8c4dcb6`** (15:58 UTC; it was `3c70875f`): connecting alone was SKIPPED (no watched file differs), so the commit was deployed once for its new variables. Pattern Scan on both sites.
+  2. **broker-pnl-worker `ff4ecae8`** (16:01; it was the upload `5f8eb033`): staged for `dev` and accepted alone, since an empty copy of the service stands in `production`. Broker P&L and the Leaderboard on both sites.
+  3. **screener-table `66ea2769`** (16:04; it was the upload `ba903dae`): it answered at once from the table on its volume. The Screener on both sites (the beta from its own copy).
+  4. **alert-worker `f87aaa04`** (16:06; it was the upload `b403bd72`): it read both sites' alerts and the bars of the beta's one; on the live site an alert made, read and deleted.
+- **The live site's alert bot, by the user in the dashboard:** `TELEGRAM_ALERT_BOT_TOKEN` of `edge-bff-live` (@EDGEAlertsPublicBot, the value parked there since 13:19). Redeployed by it: **`edge-bff-live` `7363bd0c`** SUCCESS on `5827ebeaf`; its log says the bot is ready, and a link made there opens that bot.
+- **Variables taken off `edge-bff-live`**, no deployment: `TELEGRAM_ALERT_BOT_TOKEN_PARKED` (the same value as the one in use), `BACKTEST_WORKER_URL`, `BACKTEST_WORKER_KEY`, `SCREENER_WORKER_URL`, `SCREENER_WORKER_KEY`.
+- **The watch paths of screener-table** hold the files of the next version too (`main` copies seven more into its image), so the next move of `live` deploys it.
+- **`python3 scripts/engine_lock.py`:** every engine is locked. **`python3 scripts/live_branch_services.py`:** 6 services on `live`, 0 problems. `.railway/railway.ts` by hand (sources, watch paths, variable names; `config pull --force` rewrites the whole file, M341).
+- **Rollback of an engine:** its source off, then an upload of `5827ebeaf` as its README says.
+
+## 2026-12-27 — The beta's own alert bot (`edge-bff` `20a2684a` on `fd4df46b1`)
+
+- **By the user in the dashboard (2026-12-27, "sudah saya tukar ya"):** `TELEGRAM_ALERT_BOT_TOKEN` of `edge-bff` is a new bot's, @EDGEAlertsBetaBot. Redeployed by it: `20a2684a` SUCCESS, 16:02 UTC, on `main` `fd4df46b1` (records only since `662182eca`); its log says the bot is ready. A chat belongs to a bot, so the chat linked before is linked anew.
+
 ## 2026-12-27 — UD943: the figures of Broker P&L, Sector Analysis and the Leaderboard in the AI Screener and the new Screener; the beta (`edge-bff` `6e2a334a`, `screener-table-beta` `976e6ada`, `terminal-api` `7f2c476c`) on `662182eca`
 
 - **The user's words (2026-12-27):** "Barengin saja sama leaderboard sekalian. Kemudian stress test dengan pertanyaan-pertanyaan. Kalau ada yang perlu konfirmasi saya, feel free to tanyakan.", to "Boleh saya pasang Sector Analysis dan Broker P&L ke beta sekarang?". Read as: the Leaderboard built first, then the three together, told to the user before it was done.

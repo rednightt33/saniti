@@ -411,7 +411,7 @@ memori." Every deploy waits for the user's confirmation, asked with context (wha
 reaches, what the live site sees) and given for that deploy; an earlier go or an approved plan is not a confirmation.
 A deploy is any action that starts a deployment of a Railway service:
 - a push, merge or fast-forward of `main` (the beta's `edge-bff` and every GitHub-connected service whose watch paths
-  it touches deploy from it: the shared workers (until an engine is locked, section "The live site"), terminal-api, the publisher and market-ai-orc reach the live site
+  it touches deploy from it: the publisher, a price feed and market-ai-orc reach the live site
   too);
 - moving `live` (the rules of "The live site" below hold as well);
 - a CLI upload (`railway up`, `deploy.sh`, the backtest-worker's upload), `railway redeploy`, a Run Now that deploys,
@@ -471,7 +471,7 @@ admin only, every feature first) and the live site (`edge-bff-live`, app.edgefin
 - `edge-bff-live` deploys only from branch `live` (Wait for CI off since 2026-11-23, section "Deploys"). Never `railway up` to it: a CLI upload skips both
   `live` and CI, and the next push to `live` silently replaces it (live checker after the switch-on, F6).
 - The engines both sites use (screener-table, broker-pnl-worker, pattern-worker, alert-worker) are one of each, locked to branch `live` (the user 2026-12-27: "Satu mesin dikunci"), so
-  a deploy of the beta is not felt on the live site. The live site calls them since 2026-12-27 (`5827ebeaf`), so never `railway up` to one of them, whether or not `python3 scripts/engine_lock.py` already says the lock holds; the beta's new Screener reads `screener-table-beta`: a change is tried on a copy
+  a deploy of the beta is not felt on the live site (all four since 2026-12-27; `python3 scripts/engine_lock.py`). Never `railway up` to one of them; the beta's new Screener reads `screener-table-beta`: a change is tried on a copy
   `<engine>-beta` the beta alone uses (`LIVE_PROMOTION.md` section 1b). An engine that writes to the shared database keeps a copy's rows apart from the live site's.
 - `live` moves only to a commit the beta already runs (its latest SUCCESS deployment), with the
   user's go; record it in RAILWAY_CHANGELOG.md. Rollback: EXEC.md option A.
