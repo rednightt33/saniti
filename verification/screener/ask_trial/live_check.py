@@ -56,11 +56,30 @@ with psycopg.connect(os.environ['DATABASE_URL']) as c:
                     prices += sorted((p['b'], p['g'] if p['g'] is not None else -1) for p in pats) != mine
         say(not wrong and not prices, f'{tf}: every type and stage finds Pattern Scan\'s stocks', f'{asked} questions, {found} stocks in all, {wrong} different, {prices} with other prices')
 
-# ---- 2. real questions
+# ---- 2. the days of the figures, against the prices in PostgreSQL (UD934)
+def days(stock, conds, more={}):
+    return call('/v1/ask/days', {'stock': stock, 'ask': {'logic': 'all', 'conds': conds, 'uni': {}, **more}})
+
+
+roc = next(i for i in cat['indicators'] if i['id'] == 'I17')
+one = {q['k']: next(n for n, o in enumerate(q['o']) if o['t'] == '1') for q in roc['p']}
+with psycopg.connect(os.environ['DATABASE_URL']) as c:
+    c.execute('SET default_transaction_read_only = on')
+    for t in ('PWON', 'WIIM', 'BBCA', 'ASII', 'TOOL'):
+        s, a = days(t, [{'id': 'a', 'i': 'I17', 'f': 'n1', 'op': 'gt', 'v': -1e6, 'p': one}])
+        if s != 200:
+            say(False, f'{t}: its days', (s, a))
+            continue
+        mine = {d['day']: d for d in a['found']['days']}
+        px = c.execute("""SELECT trade_date::text, close FROM public."Price_Stock_Indonesia_IDX" WHERE ticker = %s AND trade_date <= %s ORDER BY trade_date DESC LIMIT 22""", (t, meta['price'])).fetchall()
+        off = [d for (d, x), (_, y) in zip(px, px[1:]) if d not in mine or abs(mine[d]['v']['a'] - (float(x) / float(y) - 1) * 100) > .01 or abs(mine[d]['since'] - (float(px[0][1]) / float(x) - 1) * 100) > .02]
+        say(not off and len(mine) == 21, f'{t}: 21 days, each with its date, its change and the change since', f'{min(mine)} to {max(mine)}, {len(off)} different')
+
+# ---- 3. real questions
 start = call('/v1/ask')[1]
 say(start['on'] and len(start['models']) == 2 and start['models'][0]['level'] == 'high', 'the page starts', {'models': [(m['name'], m['level'], m['price']) for m in start['models']], 'dates': start['dates']})
 QUESTIONS = ['Bullish flag di 4 jam dan RSI harian di bawah 60', 'saham bank yang RSI-nya di bawah rata-rata saham bank', '10 saham dengan net buy asing terbesar minggu ini', 'double bottom harian yang sudah breakout', 'asing jualan 4 hari berturut-turut tapi harganya naik hari ini',
-             'saham yang polanya bagus', 'PER di bawah 10']
+             'saham yang polanya bagus', 'PER di bawah 10', 'saham likuid yang trade flow-nya seperti ASII', 'saham yang frekuensi spike-nya seperti BBCA 2 hari lalu', 'kapan PWON mengalami frequency spike seperti BBCA hari ini', 'WIIM muncul di filter mana saja yang menarik?', 'WIM muncul di filter mana saja?', 'saham yang ada di radar saja']
 usd = 0
 for m in start['models']:
     for q in QUESTIONS if m is start['models'][0] else QUESTIONS[:3]:
@@ -69,8 +88,8 @@ for m in start['models']:
             say(False, q, (s, a))
             continue
         usd += a['by']['usd']
-        read = a.get('question') or a.get('missing') or [w['text'] for w in a['words']['stocks'] + a['words']['conds']] + ([a['words']['rank']['text']] if a['words']['rank'] else [])
-        say(a['kind'] == ('ask' if 'bagus' in q else 'cannot' if 'PER' in q else 'screen'), f"{m['name']}: {q}", f"{a['kind']} {read} -> {a['answer']['match'] if a['kind'] == 'screen' else '-'} stocks, {a['by']['ms']} ms, $ {a['by']['usd']:.5f}")
+        read = a.get('question') or a.get('missing') or (f"{len(a['found']['days'])} days, {a['found'].get('ref')}" if a['kind'] == 'days' else {k: len(v) for k, v in a['about'].items() if isinstance(v, list)} if a['kind'] == 'stock' else None) or ([a['words']['like']['text']] if a['words'].get('like') else []) + [w['text'] for w in a['words']['stocks'] + a['words']['conds']] + ([a['words']['rank']['text']] if a['words']['rank'] else [])
+        say(a['kind'] == ('ask' if 'bagus' in q or 'WIM ' in q else 'cannot' if 'PER' in q else 'days' if 'kapan' in q else 'stock' if 'WIIM' in q else 'screen'), f"{m['name']}: {q}", f"{a['kind']} {read} -> {a['answer']['match'] if a['kind'] == 'screen' else '-'} stocks, {a['by']['ms']} ms, $ {a['by']['usd']:.5f}")
         if a['kind'] == 'screen' and a['answer'].get('avg'):
             _, all_ = call('/v1/screen', {'logic': 'all', 'conds': [{**a['ask']['conds'][0], 'avg': None, 'op': 'gt', 'v': -1e9}], 'uni': {**a['ask']['uni']}})
             v = [r['cells'][a['ask']['conds'][0]['id']]['v'] for r in all_['rows']]

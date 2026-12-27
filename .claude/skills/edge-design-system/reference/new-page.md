@@ -45,6 +45,9 @@ Watchlist's lines and add the new page beside them. Read `AGENTS.md` first (plan
 ## 5. Checks before release
 - Unit tests of `model.ts`; the bundle test; the BFF tests (`tests/test_<page>.py`, `tests/test_<page>_page.py`);
   the shell nav tests (`test_overview`, `test_radar`, `test_backtest` count the rail).
+- The checks over every page, which a run of the page's own tests leaves out (ERRORS M1469): `tests/test_table_rove.py` (`src/main.ts` imports
+  `../../shared/table-rove.ts`), `tests/test_focus_ring.py`, `tests/test_ui_consistency.py`, `tests/test_3f_public_bundles.py`, and in `terminal/`
+  `npx vitest run tests/lab/public-entries.test.mjs tests/lab/coverage.test.mjs`.
 - Browser checks at 1440 / 1152 / 390 / 360 px and dark mode: no sideways scroll, no console error, Inter loaded.
 - Every CI suite, not only the page's own: a document's line-pointer test lives in another app (ERRORS M467).
 - Independent recalculation of the figures from PostgreSQL when the page shows numbers.

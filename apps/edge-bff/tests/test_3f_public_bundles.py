@@ -149,11 +149,11 @@ def libraries():
 
 
 def copy_of_edge(dest):
-    """A copy of the pages' sources, the libraries they import, shared/ and catalog/ (every file git tracks or would
+    """A copy of the pages' sources, the libraries they import, shared/, catalog/ and the models' logos (every file git tracks or would
     track) under dest/apps/edge-bff, each page's node_modules linked to the repository's."""
     repo = EDGE.parents[1]
     names = subprocess.run(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--',
-                            *[f'apps/edge-bff/{d}' for d in (*pages(), *libraries(), 'shared', 'catalog')]],
+                            *[f'apps/edge-bff/{d}' for d in (*pages(), *libraries(), 'shared', 'catalog', 'static/model-logos')]],     # the logos: imported by the AI Screener
                            cwd=repo, capture_output=True, check=True).stdout.decode().split('\0')
     for rel in filter(None, names):
         if (repo / rel).is_file():

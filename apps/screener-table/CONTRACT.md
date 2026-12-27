@@ -38,14 +38,23 @@ beta indicators is decided by edge-bff before it asks; this service knows no acc
 | `br`, `two`, `pick` | the broker of "One broker", the second length of a line pair, the choice of a signal that has several |
 | `avg` | `{k, n}` in place of `v`, for a number with `gt` or `lt`: the average of a group's own figures. `k`: `all`, `idx` `sec` `ind` `grp` (with `n`, a name of `meta`), `own_sec` or `own_ind` (each stock against its own) |
 
-`uni`: `idx sec ind grp` (lists, [] for all), `cap` [from, to] in Rp T, `adv` in Rp B, `price`, `stale` and `brk` (true: leave
+| `ref` | `{t, d}` in place of `v`, for a number with `gt` (as much or more) or `lt` (as little or less): the same figure of the stock `t`, of its newest day (`d` 0) or up to 20 of its trading days before; refused for a figure kept for the newest day only. The stock itself is not found by its own newest figure |
+
+`uni`: `only` (codes of stocks, [] for all), `idx sec ind grp` (lists, [] for all), `cap` [from, to] in Rp T, `adv` in Rp B, `price`, `stale` and `brk` (true: leave
 those stocks out), `liquid`, `radar_day` (how many result days before the Radar's newest its lists are read: 0 the
 newest; the prices and conditions stay of the newest day) and `radar` {list: pick}. A pick is `{l, near?, run?}`: `l` the level; `near` true for the near misses (one condition short, and not found the
 result day before) in place of the stocks found; `run` `"2"` to `"99"` for those found that many result days in a row or more, `"new"` for their first day, `""` for any number, and none with `near`. A level
-alone (`{"S1": "Standard"}`) is the stocks found. `meta` gives `radar_days` (the newest first, up to 20), `radar` (the stocks found on the day asked for, by list and level) and `radar_more` (`near`, `new`, `2`, `3`, `5`).
+alone (`{"S1": "Standard"}`) is the stocks found. `radar_min` says in how many of the lists chosen a stock must be: 1 in any, 2 in at least two, `null` (or left out) in every one; a number as large as the lists chosen is `null`. `meta` gives `radar_days` (the newest first, up to 20), `radar` (the stocks found on the day asked for, by list and level) and `radar_more` (`near`, `new`, `2`, `3`, `5`).
 
 `rank` `{c, dir: "high" | "low", n}` keeps the first `n` (1 to 100) of the stocks that match, by the figure of the condition `c` (its `op` and `v` are not read); the answer then has `rank` `{v, of, bound}`: the last
 stock's figure, how many matched before it, and a round number between the last kept and the next (the same stocks as a condition), and no `near`. An answer with an average of a named group has `avg` `{condition: {v, n}}`.
+
+`like` `{t, d, of: [figures], n}` finds the `n` (1 to 100) stocks nearest to the stock `t`, of the stocks that match, by 1 to 12 figures together (conditions whose `op` and `v` are not read); not with `rank`. Each figure counts as its place among all stocks
+today, 0 to 1; the distance is the root of the mean of the squared differences, and `cells.like.v` is 100 less it in percent. A stock without one of the figures is not compared. The answer has `like` `{row, day, v, of}`: the stock compared with, the day and
+its figures, and how many were compared; each row has the figures as cells `f1`, `f2` ... An answer with `ref` has `ref` `{condition: {t, v, day, above, bound}}`: the stock's figure, its day, the percent of stocks with less, and a round number that finds the same stocks.
+
+**The days of the figures** (`meta.days`, the market's newest 260; a stock's own places among them in `rows[].pos` where it did not trade each day; `last`: where broker and trade data end): `Screener.dayOf`. A number is kept for 21 days, a line, a signal and the
+figures of the newest day alone (price, market cap, rank of return) are not.
 
 **A row** beside its cells: `t name sector industry last chg adv cap note met near radar`, and the page's usual columns: `d5` (the change over 5 days, %), `vol` (today's volume over the average of the 20 days before), `line` (the newest
 31 closes, each a letter of 64 levels: `apps/edge-bff/screener2/src/line.ts`) and `d30` (the change over those 30 days, %; null for a stock listed for less). `note` says what is odd about the stock: no trade on the newest day, a price
@@ -60,11 +69,15 @@ pattern, the nearest its breakout first: `{k: type, d: 1 | -1, st: stage, b: bre
 each timeframe: `{"4h": {version, as_of, finished_at, rows: [[ticker, type, stage, breakout, target, to_breakout, age_bars], ...]}}`, timeframes as Pattern Scan names them (`1D`). They are kept in `patterns.json` on the volume; a type
 or a stage not known here is left out. `meta.patterns` says which scan of each timeframe is held. A timeframe never scanned has no figure (`na`).
 
-**The AI Screener** (UD929; `src/ask.ts`, `chat.ts`, `model.ts`, `words.ts`). `POST /v1/ask` `{q, turns: [{q, ask} | {q, said}], model, level}`: `q` at most 600 characters, the newest 4 `turns` are read. The model is given
+**The AI Screener** (UD929; `src/ask.ts`, `chat.ts`, `model.ts`, `words.ts`). `POST /v1/ask` `{q, turns: [{q, ask, gone?} | {q, said}], model, level}`: `gone` the chips of what a person took off that screen by hand (`ask` is already without it), said to the model before the question that follows; `q` at most 600 characters, the newest 4 `turns` are read. The model is given
 the catalog as a dictionary and writes conditions in its words; `read` turns them into an ask and the check of every ask says what is wrong; a refusal goes back to the model once, with its words. It names no stock and writes no figure.
 The answer: `{kind, language, by: {model, name, level, ms, usd, tokens, tries}, refused}` and, by `kind`: `screen` `{note, ask, words: {conds, rank, stocks}, answer, dates}` (`words`: what each condition says, written from the ask, never by
-the model; `answer` without `near`), `ask` `{question, choices: [{title, detail}]}`, `cannot` `{missing, note}`, `unread` (two answers that could not be read). Limits: 10 questions a minute of one owner (429 `RATE_LIMITED`), the
+the model; the Radar's lists of a `radar_min` are one part, `v: "any"`, with its `lists`; `answer` without `near`, and, where no stock matches and there are two parts or more, `loose` `[{k, v, text, n}]`: how many would match with that part taken off, the most first, none where that is 0,
+and `alone`: the part the fewest stocks meet by itself), `ask` `{question, choices: [{title, detail}]}`, `days` `{note, stock, ask, words, found}` (`found` `{t, name, days: [{day, ago, chg, since, v}], of, from, to, best?, ref?}`: the days, of the last 21, on which one stock met the conditions, numbers on daily candles only; `chg` that day's price, `since` from its close to the newest, `best` the nearest where no day did),
+`stock` `{note, stock, about}` (`src/about.ts`: the presets and Radar lists the stock is in, with how many stocks are, those it is one condition short of, its patterns, the signals of its newest day, and its figures at the edge of the market, 5% on either side; what few stocks have comes first), `cannot` `{missing, note}`, `unread` (two answers that could not be read).
+A stock that is not in the table is asked back by the service itself with the nearest codes (`ask`), without a second call. `selected`, at most 600 characters: text a person chose in the conversation, said to the model before the question. A turn may be `{q, stock, ask?}`: an answer about a stock, or its days. Limits: 10 questions a minute of one owner (429 `RATE_LIMITED`), the
 day's cost (429 `ASK_BUDGET`, `SCREENER_TABLE_ASK_USD`). The model's own failures are 424, with words for the person: `MODEL_KEY`, `MODEL_BUSY`, `MODEL_TIMEOUT` (60 s in all), `MODEL_UNREACHABLE`, `MODEL_REFUSED`, and `ASK_DISABLED` without a key.
+`POST /v1/ask/days` `{stock, ask}` gives the days of an ask made elsewhere, no model.
 A question is neither kept nor logged; the log has its kind, model, time, tokens and cost.
 
 Rules:

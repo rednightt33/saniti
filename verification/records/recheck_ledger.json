@@ -60957,6 +60957,106 @@
    "step8_key": null
   },
   {
+   "key": "feature/ai-screener-one-stock",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "run": "",
+   "finding_id": "UD934, UD935",
+   "title": "The AI Screener: like another stock, the days of one stock, one stock through every filter, text as context",
+   "finding": "To check: a figure of another stock, today and of an earlier day, by hand, with its day; the nearest stocks recalculated by hand from places among all stocks; the days on which a stock met a condition against the prices and the broker data; every filter told of a stock finds it when opened, and none is missing; a code that is not there; text selected by mouse, by keyboard and on a phone; Screen now and \"Only n stocks\" in the Screener.",
+   "errors": [],
+   "fix_commits": [
+    "b70768f24"
+   ],
+   "fix_note": "apps/screener-table (screen.ts ref, like, days, dayOf; about.ts; chat.ts; build.ts calendarOf), apps/edge-bff/ai_screener, screener2 page.ts only",
+   "runs_on": "branch",
+   "author_test": "By its author only: service.test.ts (days, figures and places by hand), view.test.ts, the 20 questions of like.mjs, the page on real figures.",
+   "status": "to_check",
+   "open_row": "",
+   "recheck": [],
+   "recheck_action": "",
+   "tested_out_by": "",
+   "evidence": "EXEC.md UD934, UD935",
+   "from": "feature",
+   "step8_fate": null,
+   "step8_key": null
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "d3ce45eaa"
+   ],
+   "from": "fix",
+   "key": "errors/M1467",
+   "finding_id": "M1467",
+   "title": "The AI Screener did not say it had screened again, and asked which condition was taken off",
+   "errors": [
+    "M1467"
+   ],
+   "finding": "ERRORS M1467 symptom: ten conditions taken down to three, the same \"Belum ada yang cocok\", then \"coba lagi sudah saya hapus\" answered with \"Yang sudah dihapus yang mana?\".",
+   "fix_note": "ai_screener/src/page.ts now(), change(); view.ts waiting(), gone(), none(), same(); screener-table ask.ts loosen(), chat.ts gone",
+   "author_test": "By its author only: view.test.ts, chat.test.ts, service.test.ts, the page walked through with its requests counted, trial questions d1 d2 d8 d9.",
+   "recheck_action": "Take several conditions off and put some back: no request until Screen now, one for each press; the numbers \"Tanpa ...\" equal the screen without that condition; \"coba lagi\" keeps what is left.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1467"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "d3ce45eaa"
+   ],
+   "from": "fix",
+   "key": "errors/M1468",
+   "finding_id": "M1468",
+   "title": "\"In the Radar\" was read as in every one of its lists",
+   "errors": [
+    "M1468"
+   ],
+   "finding": "ERRORS M1468 symptom, the Radar's part: \"semua radar\" became all 7 lists at once: 0 stocks, where 19 of the user's 252 are in one of them.",
+   "fix_note": "screener-table screen.ts radar_min, words.ts, chat.ts; screener2/src/page.ts Radar menu \"Stock is in\"",
+   "author_test": "By its author only: chat.test.ts, service.test.ts (counted by hand for 1, 2 and every list), trial questions d3 to d7 and d10.",
+   "recheck_action": "Ask for stocks in any, in at least 2 and in every Radar list; count them from the Radar's own lists; open the screen in the Screener and find the same stocks. The rest of M1468 is open (UD932).",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1468"
+  },
+  {
+   "run": "",
+   "open_row": "",
+   "tested_out_by": "",
+   "recheck": [],
+   "runs_on": "branch",
+   "execution": "EXEC-SCREENER-SIMPLE",
+   "status": "waiting",
+   "area": "New Screener: the page (a lab tab) and its way to the figures",
+   "fix_commits": [
+    "77a00b48c"
+   ],
+   "from": "fix",
+   "key": "errors/M1469",
+   "finding_id": "M1469",
+   "title": "Three checks every page is held to had not been run for the AI Screener",
+   "errors": [
+    "M1469"
+   ],
+   "finding": "ERRORS M1469 symptom: \"Backend tests\" red on main after the AI Screener's deploy: the table rove, the import walk (?raw), the menu at 1152 x 720.",
+   "fix_note": "ai_screener/src/main.ts, shared/import-walk.mjs, tests/test_terminal_room_browser.py, new-page.md",
+   "author_test": "By its author only: test_table_rove, public-entries, coverage, test_3f_public_bundles; the browser test in CI.",
+   "recheck_action": "Tab through the AI Screener's table: one stop, the arrows between its rows; CI green on the commit that carries it.",
+   "evidence": "ERRORS_AND_SOLUTIONS.md M1469"
+  },
+  {
    "key": "feature/asset-derivatives",
    "finding_id": "EXEC-ASSET-DERIVATIVES",
    "title": "The coins' perpetual contracts per hour, their funding and the spot taker buy, from Binance's archive",
